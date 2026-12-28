@@ -512,6 +512,8 @@ unsigned int skeleton_step_rows_led(const SkeletonStepCfg *args);
 unsigned int skeleton_step_tree_added_called(const SkeletonStepCfg *args);
 // the work of `reddo_skeleton_tree_ranged` (skeleton_editor.h)
 unsigned int skeleton_step_tree_ranged_called(const SkeletonStepCfg *args);
+// the work of `reddo_skeleton_tree_alike` (skeleton_editor_tree.h)
+unsigned int skeleton_step_tree_alike_called(const SkeletonStepCfg *args);
 // the work of `reddo_skeleton_tree_gathered` (skeleton_editor.h)
 unsigned int skeleton_step_tree_gathered_called(const SkeletonStepCfg *args);
 // the rest of the pointer on an image ended at `now_ms`. 1 where the image preview then shows

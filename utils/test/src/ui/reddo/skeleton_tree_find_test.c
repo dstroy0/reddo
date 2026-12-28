@@ -97,6 +97,11 @@ static void gathered_checked(void)
     check_that((reddo_skeleton_tree_find.gathered(&find) == 2u) && (first == 2u) &&
                    (nodes[1] == REDDO2D_SKELETON_PLACE(REDDO2D_SKELETON_BONE, 5u)),
                "a bone gives each bone under it");
+    find.at = 2u;
+    check_that((reddo_skeleton_tree_find.beside(&find) == 1u) && (first == 4u),
+               "the rows beside a row are those under its parent");
+    find.at = 4u;
+    check_that((reddo_skeleton_tree_find.beside(&find) == 0u) && (first == 5u), "a row with no parent has each row");
 }
 
 int program_main(int word_count, char **words)

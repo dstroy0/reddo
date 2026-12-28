@@ -209,3 +209,20 @@ unsigned int reddo_skeleton_tree_find_gathered(const ReddoSkeletonTreeFindCfg *a
     }
     return count;
 }
+
+unsigned int reddo_skeleton_tree_find_beside(const ReddoSkeletonTreeFindCfg *args)
+{
+    const unsigned int depth = args->rows_read[args->at].depth;
+    unsigned int first = args->at;
+    while ((first != 0u) && (args->rows_read[first - 1u].depth >= depth))
+    {
+        first -= 1u;
+    }
+    unsigned int after = args->at + 1u;
+    while ((after < args->count) && (args->rows_read[after].depth >= depth))
+    {
+        after += 1u;
+    }
+    *args->first_out = after;
+    return first;
+}

@@ -54,6 +54,9 @@ unsigned int reddo_skeleton_tree_find_slotted(const ReddoSkeletonTreeFindCfg *ar
 // the bones under it. Without `every`, the folders inside it give none, and nor do the child bones of a child bone. The
 // row of the first of them goes into `first_out`, `count` for none. `nodes_out` has room for a node more than the rows
 unsigned int reddo_skeleton_tree_find_gathered(const ReddoSkeletonTreeFindCfg *args);
+// The rows under the parent of the row `at`. The answer is the first of them, and the row after the last goes into
+// `first_out`. The rows at the depth of the row `at` are its siblings
+unsigned int reddo_skeleton_tree_find_beside(const ReddoSkeletonTreeFindCfg *args);
 
 struct ReddoSkeletonTreeFindCfg
 {
@@ -94,9 +97,10 @@ typedef struct
     void (*undotted)(const ReddoSkeletonTreeFindCfg *args);
     unsigned int (*slotted)(const ReddoSkeletonTreeFindCfg *args);
     unsigned int (*gathered)(const ReddoSkeletonTreeFindCfg *args);
+    unsigned int (*beside)(const ReddoSkeletonTreeFindCfg *args);
 } ReddoSkeletonTreeFindNs;
 EMBED_TABLE_LAYOUT(ReddoSkeletonTreeFindNs, lined, placed, named, identified, animation, foldered, node, noded, skin,
-                   slot, undotted, slotted, gathered);
+                   slot, undotted, slotted, gathered, beside);
 EMBED_TABLE_STORAGE ReddoSkeletonTreeFindNs reddo_skeleton_tree_find EMBED_UNUSED = {
     .lined = reddo_skeleton_tree_find_lined,
     .placed = reddo_skeleton_tree_find_placed,
@@ -111,6 +115,7 @@ EMBED_TABLE_STORAGE ReddoSkeletonTreeFindNs reddo_skeleton_tree_find EMBED_UNUSE
     .undotted = reddo_skeleton_tree_find_undotted,
     .slotted = reddo_skeleton_tree_find_slotted,
     .gathered = reddo_skeleton_tree_find_gathered,
+    .beside = reddo_skeleton_tree_find_beside,
 };
 
 #endif

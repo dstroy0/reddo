@@ -94,6 +94,7 @@
     "menu.preferences.spine.only-pinned-skins": "Only pinned skins",
     "menu.preferences.spine.pan-momentum": "Pan momentum",
     "menu.preferences.spine.toolbar-position": "Toolbar position",
+    "menu.preferences.spine.toolbar-position-in-animate-mode": "Toolbar position in animate mode",
     "menu.preferences.spine.toolbar-text-labels": "Toolbar text labels",
     "menu.preferences.spine.default-curve": "Default curve",
     "menu.preferences.spine.sync-mode": "Sync mode",

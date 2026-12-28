@@ -330,6 +330,8 @@ unsigned long long skeleton_act_vertices_imaged_called(const SkeletonActCfg *arg
 // The line from 1 of the statement of the selected attachment, read from the text of the view `key`. Where `begins`
 // is 1, a drag of the selected vertices begins at `x`, `y`. With `written` at 1, its first move joins the last write
 unsigned long long skeleton_act_vertices_grabbed(const SkeletonActCfg *args);
+// the work of `reddo_skeleton_vertices_all` (skeleton_editor_tree.h)
+int skeleton_act_vertices_all_called(const SkeletonActCfg *args);
 // the work of `reddo_skeleton_vertices_pressed` (skeleton_editor.h)
 unsigned long long skeleton_act_vertices_pressed_called(const SkeletonActCfg *args);
 // the work of `reddo_skeleton_vertices_tooled` (skeleton_editor.h)

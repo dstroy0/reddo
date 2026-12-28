@@ -812,6 +812,29 @@ unsigned long long skeleton_act_vertices_pressed_called(const SkeletonActCfg *ar
                                                            .written = 0});
 }
 
+int skeleton_act_vertices_all_called(const SkeletonActCfg *args)
+{
+    unsigned long long picked = 0ULL;
+    for (unsigned int word = 0u; word < REDDO2D_EDIT_VERTEX_WORDS; word += 1u)
+    {
+        picked |= args->state->shape->vertex_picks[word];
+    }
+    const int edits = args->state->shape->path_editing ||
+                      (skeleton_read_mesh_editing(&(SkeletonReadCfg){.state = args->state}) != 0u);
+    if ((args->state->shape->shape == 0u) || (!edits && (picked == 0ULL)))
+    {
+        return 0;
+    }
+    unsigned int count = 0u;
+    (void)skeleton_read_origin_vertices(&(SkeletonReadCfg){.state = args->state, .count_out = &count});
+    for (unsigned int vertex = 0u; (vertex < count) && (vertex < REDDO2D_EDIT_VERTICES); vertex += 1u)
+    {
+        args->owns->shape->vertex_picks[vertex / 64u] |= 1ULL << (vertex % 64u);
+    }
+    skeleton_call_order_followed(&(SkeletonCallCfg){.state = args->state, .owns = args->owns});
+    return 1;
+}
+
 int skeleton_act_vertices_tooled_called(const SkeletonActCfg *args)
 {
     // an attachment takes no shear, and a press of the Pose tool in empty space begins a box

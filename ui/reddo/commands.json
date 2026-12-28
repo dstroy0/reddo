@@ -323,6 +323,7 @@
             { "label": "menu.preferences.spine.row-height", "command": "row-height", "args": "<count>", "setting": true },
             { "label": "menu.preferences.spine.tree-indentation", "command": "tree-indentation", "args": "<count>", "setting": true },
             { "label": "menu.preferences.spine.toolbar-position", "command": "toolbar-position", "args": "[left|center|right]", "setting": true },
+            { "label": "menu.preferences.spine.toolbar-position-in-animate-mode", "command": "toolbar-position-in-animate-mode", "args": "[same|left|center|right]", "setting": true },
             { "label": "menu.preferences.spine.toolbar-text-labels", "command": "toolbar-text-labels", "args": "[automatic|shown|hidden]", "setting": true },
             { "label": "menu.preferences.spine.default-curve", "command": "default-curve", "args": "[linear|stepped|bezier|last-chosen]", "setting": true },
             { "label": "menu.preferences.spine.sync-mode", "command": "sync-mode", "args": "[graph|dopesheet]", "setting": true },

@@ -715,6 +715,7 @@ static unsigned int skeletonview_moved(const WorkCfg *args)
 // With Double click shortcuts off, the second press of a double press is one more press
 static unsigned int skeletonview_press_counted(const WorkCfg *args)
 {
+    skeletonview_keys_pressed(&(SkeletonviewCtx){.work = args});
     if (args->clicks < 2u)
     {
         return skeletonview_press(args);
@@ -864,6 +865,7 @@ static void skeletonview_pointed(const WorkCfg *args)
     const int on_rows = (index >= REDDO_SKELETONVIEW_CONSTRAINT) &&
                         (index < (REDDO_SKELETONVIEW_CONSTRAINT +
                                   (REDDO_SKELETON_CONSTRAINT_ROWS * REDDO_SKELETONVIEW_CONSTRAINT_PARTS)));
+    skeletonview_notes_pointed(&(SkeletonviewCtx){.work = &under, .shown = &shown});
     skeletonview_grid_pointed(&(SkeletonviewCtx){.work = args, .shown = &shown, .laid = &laid}, on_rows);
     EMBED_CALL(skeletonview_plot_pointed, SkeletonviewCtx, .work = args, .shown = &shown, .laid = &laid,
                .at = plotted ? 1u : 0u);

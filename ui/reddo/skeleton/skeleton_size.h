@@ -38,7 +38,8 @@
 #define REDDO_SKELETON_SIZE_PINNED 12u
 #define REDDO_SKELETON_SIZE_CRUMBS 13u
 #define REDDO_SKELETON_SIZE_TICKS 14u
-#define REDDO_SKELETON_SIZES 15u
+#define REDDO_SKELETON_SIZE_ANIMATE_BAR 15u
+#define REDDO_SKELETON_SIZES 16u
 // the most parents that the breadcrumbs of the viewport show
 #define REDDO_SKELETON_CRUMBS 32u
 

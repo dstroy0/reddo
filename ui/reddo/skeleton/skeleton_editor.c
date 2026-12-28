@@ -2158,6 +2158,11 @@ unsigned int reddo_skeleton_tree_ranged(const ReddoSkeletonEditorCfg *args)
     return skeleton_step_tree_ranged_called(&(SkeletonStepCfg){.state = &s_state, .owns = &s_own, .args = args});
 }
 
+unsigned int reddo_skeleton_tree_alike(const ReddoSkeletonEditorCfg *args)
+{
+    return skeleton_step_tree_alike_called(&(SkeletonStepCfg){.state = &s_state, .owns = &s_own, .args = args});
+}
+
 unsigned int reddo_skeleton_tree_gathered(const ReddoSkeletonEditorCfg *args)
 {
     return skeleton_step_tree_gathered_called(&(SkeletonStepCfg){.state = &s_state, .owns = &s_own, .args = args});
@@ -3503,6 +3508,11 @@ unsigned long long reddo_skeleton_vertices_imaged(const ReddoSkeletonEditorCfg *
 unsigned long long reddo_skeleton_vertices_pressed(const ReddoSkeletonEditorCfg *args)
 {
     return skeleton_act_vertices_pressed_called(&(SkeletonActCfg){.state = &s_state, .owns = &s_own, .args = args});
+}
+
+int reddo_skeleton_vertices_all(const ReddoSkeletonEditorCfg *args)
+{
+    return skeleton_act_vertices_all_called(&(SkeletonActCfg){.state = &s_state, .owns = &s_own, .args = args});
 }
 
 int reddo_skeleton_vertices_alike(const ReddoSkeletonEditorCfg *args)

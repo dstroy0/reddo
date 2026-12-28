@@ -481,7 +481,7 @@ its bones, its target and its order. In animate mode the pasted values are chang
 
 A bone that a constraint moves is hollow in the viewport, and each other bone with a length has a fill in its color. In
 the tree, a bone has a link for each constraint that moves it, and a target has a crosshair. A press on one of these
-annotations selects its constraint.
+annotations selects its constraint. While the pointer is on one, each annotation of the same constraint is lit.
 
 Each constraint has the icon of its kind in the tree, and that of a path constraint has the color of its first bone. A
 constraint that moves nothing is dim, with a slash over its icon. The skins on show do not have such a constraint, or
@@ -575,6 +575,10 @@ a slash makes a folder in a folder. The other edits of a folder work on each rec
 | Delete | deletes the records |
 | New Skin, New Event, New Animation | puts the new record into the folder |
 | Reset | puts the constraints of the folder in the order that fits them, in setup mode |
+
+After a press in the tree or in the viewport, Ctrl+A selects each sibling of the selection with its type. The next
+Ctrl+A selects each node of that type. With vertices in the selection, Ctrl+A selects each vertex of the attachment.
+After a press in the Dopesheet or in the Graph, it selects keys.
 
 A press of the middle button on a folder selects the records in it. A double press selects those of its folders too. A
 double press of the middle button on a bone selects each bone under it.
@@ -1134,7 +1138,8 @@ grid on, the viewport shows the pixels of the skeleton as they are, as pixel art
 Editor frame rate is the frames a second that reddo draws at most, 0 to 240. At 0, reddo draws at each refresh of the
 display. With Show FPS on, the title bar shows the frames a second in a play. It is off at the start.
 
-Toolbar position puts the main toolbar at the left, in the center or at the right of its row. Toolbar text labels shows
+Toolbar position puts the main toolbar at the left, in the center or at the right of its row. Toolbar position in
+animate mode gives animate mode a position of its own, and with `same` both modes have one. Toolbar text labels shows
 the names of its tools beside their icons, or hides them. Automatic hides them where the toolbar does not fit.
 
 Breadcrumbs is the most parents, 0 to 32, that the viewport shows for the selected item, as in Spine 4.3. They stand

@@ -2,8 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeletonview_notes.c: the annotations of the tree, as Spine has them, at the left of the visibility dots. A bone that
 // a constraint moves has a link, and the target of a constraint has a crosshair. A row has an icon for each such
-// constraint, and a press on an icon selects its constraint
+// constraint, and a press on an icon selects its constraint. While the pointer is on one icon, each icon of the same
+// constraint is lit, as in Spine 4.3
 #include "skeletonview_internal.h"
+
+// the constraint of the icon under the pointer, REDDO2D_NONE for none
+static unsigned int s_noted = REDDO2D_NONE;
 
 // the place of the annotation `at` of the row `rect`, the first one next to the visibility dot
 static Rect notes_place(const SkeletonviewCtx *args)
@@ -29,9 +33,23 @@ void skeletonview_notes_draw(const SkeletonviewCtx *args)
         if (icon != EMBED_NULL)
         {
             EMBED_CALL(raster_xy_color.mask_bits, RasterXYColorCfg, .raster = work->raster, .mask_bits = icon,
-                       .x = place.x, .y = place.y, .color = work->palette->text_2, .clip = work->rect);
+                       .x = place.x, .y = place.y,
+                       .color = ((row->notes[at] & ~REDDO_SKELETON_NOTE_TARGET) == s_noted) ? work->palette->signal
+                                                                                            : work->palette->text_2,
+                       .clip = work->rect);
         }
     }
+}
+
+void skeletonview_notes_pointed(const SkeletonviewCtx *args)
+{
+    const unsigned int index = args->work->index;
+    const unsigned int place = index - REDDO_SKELETONVIEW_NOTES;
+    const unsigned int row = place / REDDO_SKELETON_NOTES;
+    const unsigned int note = place % REDDO_SKELETON_NOTES;
+    const int on = (index >= REDDO_SKELETONVIEW_NOTES) && (index != WORK_NOTHING) && (row < args->shown->rows) &&
+                   (note < args->shown->tree[row].note_count);
+    s_noted = on ? (args->shown->tree[row].notes[note] & ~REDDO_SKELETON_NOTE_TARGET) : REDDO2D_NONE;
 }
 
 int skeletonview_notes_hit(const SkeletonviewCtx *args)

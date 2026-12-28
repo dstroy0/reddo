@@ -186,6 +186,10 @@ static void toolbar_settings_checked(const Work *work, const WindowFrame *frame)
     check_that((whole > 0) && (half == (whole / 2)) &&
                    ((last.x + last.width + REDDO_SKELETONVIEW_PAD) == (right.bar.x + right.bar.width)),
                "the toolbar stands at the left, in the center or at the right of its row");
+    const int animate = s_looked_shown.mode == REDDO_SKELETON_EDITOR_ANIMATE;
+    const SkeletonviewLaid own = toolbar_laid(work, frame, REDDO_SKELETON_SIZE_ANIMATE_BAR, 3u, wide);
+    check_that(own.posing.x == (animate ? right.posing.x : left.posing.x),
+               "the position of animate mode moves the toolbar in animate mode alone");
     check_that(((right.words[REDDO_SKELETONVIEW_TOOLS].x - left.words[REDDO_SKELETONVIEW_TOOLS].x) == whole) &&
                    ((right.values[1].x - left.values[1].x) == whole) &&
                    ((right.weighing.x - left.weighing.x) == whole) &&

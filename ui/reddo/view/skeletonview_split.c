@@ -1,6 +1,6 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// skeletonview_split.c: the pane of Split of Spine for a bone, in the middle of the viewport. Its title stands in its
+// skeletonview_split.c: the pane of Split of Spine for a bone, at the top of the viewport. Its title stands in its
 // top row. Under it stand the field and the slider of the number of bones, then Nested and Fibonacci, then OK and
 // Cancel.
 //
@@ -47,7 +47,8 @@ void skeletonview_split_laid(const SkeletonviewCtx *args)
     const int height = (4 * high) + (3 * gap) + (2 * pad);
     const Rect view = laid->viewport;
     const int left = view.x + ((view.width - width) / 2);
-    const int top = view.y + ((view.height - height) / 2);
+    // the pane stands at the top, and thus the marks on the bones stay on show under it
+    const int top = view.y + pad;
     // a viewport smaller than the pane shows its top left
     const int x = (left > view.x) ? left : view.x;
     const int y = (top > view.y) ? top : view.y;
@@ -225,7 +226,7 @@ static void split_mark_draw(const SkeletonviewCtx *args, const Reddo2dBakeBone *
     const float side_y = (across / length) * half;
     const float x = bone->x0 + (across * share);
     const float y = bone->y0 + (down * share);
-    skeletonview_frame_line(args, x - side_x, y - side_y, x + side_x, y + side_y, args->work->palette->signal);
+    skeletonview_frame_line(args, x - side_x, y - side_y, x + side_x, y + side_y, args->work->palette->text);
 }
 
 void skeletonview_split_marks_draw(const SkeletonviewCtx *args)

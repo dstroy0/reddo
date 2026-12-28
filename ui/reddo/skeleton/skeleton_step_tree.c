@@ -927,6 +927,45 @@ unsigned int skeleton_step_tree_gathered_called(const SkeletonStepCfg *args)
     return line;
 }
 
+unsigned int skeleton_step_tree_alike_called(const SkeletonStepCfg *args)
+{
+    const ReddoSkeletonTreeRow *const tree = args->state->tree->tree;
+    const unsigned int rows = args->state->tree->rows;
+    const unsigned int lead =
+        skeleton_step_rows_lead_kept(&(SkeletonStepCfg){.state = args->state, .owns = args->owns});
+    unsigned int *const nodes =
+        (lead < rows) ? g_platform_guard->temporary_buf_alloc(((embed_word)rows + 1u) * EMBED_SIZEOF(unsigned int),
+                                                              g_skeleton_owner)
+                      : EMBED_NULL;
+    if (nodes == EMBED_NULL)
+    {
+        return 0u;
+    }
+    unsigned int after = rows;
+    const unsigned int first = SKELETON_READ_FOUND(reddo_skeleton_tree_find.beside, .at = lead, .first_out = &after);
+    int whole = 1;
+    for (unsigned int row = first; row < after; row += 1u)
+    {
+        const int beside = (tree[row].kind == tree[lead].kind) && (tree[row].depth == tree[lead].depth);
+        whole = whole && (!beside || skeleton_edit_row_held(
+                                         &(SkeletonEditCfg){.state = args->state, .owns = args->owns, .row = row}));
+    }
+    // with each sibling in the selection, each node of the kind goes in
+    unsigned int count = 0u;
+    for (unsigned int row = whole ? 0u : first; row < (whole ? rows : after); row += 1u)
+    {
+        const int goes = (tree[row].kind == tree[lead].kind) && (whole || (tree[row].depth == tree[lead].depth));
+        nodes[count] =
+            goes ? skeleton_read_tree_row_node(&(SkeletonReadCfg){.state = args->state, .row = row}) : REDDO2D_NONE;
+        count += (nodes[count] != REDDO2D_NONE) ? 1u : 0u;
+    }
+    skeleton_step_rows_chosen(
+        &(SkeletonStepCfg){.state = args->state, .owns = args->owns, .nodes_out = nodes, .count = count, .alone = 1});
+    g_platform_guard->buf_release(nodes, g_skeleton_owner);
+    return skeleton_step_rows_led(
+        &(SkeletonStepCfg){.state = args->state, .owns = args->owns, .next = lead, .lead = lead});
+}
+
 unsigned int skeleton_step_tree_linked_called(const SkeletonStepCfg *args)
 {
     const SkeletonEditor *const editor = args->state->editor;

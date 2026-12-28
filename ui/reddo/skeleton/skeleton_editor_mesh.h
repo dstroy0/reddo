@@ -102,8 +102,9 @@ typedef struct
     unsigned long long (*imaged)(const ReddoSkeletonEditorCfg *args);
     int (*alike)(const ReddoSkeletonEditorCfg *args);
     int (*reset)(const ReddoSkeletonEditorCfg *args);
+    int (*all)(const ReddoSkeletonEditorCfg *args);
 } ReddoSkeletonVerticesNs;
-EMBED_TABLE_LAYOUT(ReddoSkeletonVerticesNs, pressed, shaped, keyed, tooled, emptied, imaged, alike, reset);
+EMBED_TABLE_LAYOUT(ReddoSkeletonVerticesNs, pressed, shaped, keyed, tooled, emptied, imaged, alike, reset, all);
 EMBED_TABLE_STORAGE ReddoSkeletonVerticesNs reddo_skeleton_vertices EMBED_UNUSED = {
     .pressed = reddo_skeleton_vertices_pressed,
     .shaped = reddo_skeleton_vertices_shaped,
@@ -113,6 +114,7 @@ EMBED_TABLE_STORAGE ReddoSkeletonVerticesNs reddo_skeleton_vertices EMBED_UNUSED
     .imaged = reddo_skeleton_vertices_imaged,
     .alike = reddo_skeleton_vertices_alike,
     .reset = reddo_skeleton_vertices_reset,
+    .all = reddo_skeleton_vertices_all,
 };
 
 // The tools of Edit Path of Spine. New makes the path again from new knots. Create puts a knot on a curve, and Delete

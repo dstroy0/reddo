@@ -752,6 +752,17 @@ static void drawer_checked(Raster *raster, Work *work, const WindowFrame *frame,
     check_that((both == WORK_CURSOR) && !event_taken("attacks/hit"), "a double press ends the old selection");
     // the bones `arm` and `aim` are the second and the third one of the file
     check_that(arm_picks() == 6ULL, "a double press on a bone selects each bone under it");
+    (void)loom_pressed(work, frame, REDDO2D_TREE_EVENT, "attacks/hit", 1u);
+    check_that((key_typed(work, frame, "Mod+A") == (int)WORK_CURSOR) && event_taken("attacks/hit") &&
+                   event_taken("attacks/swing") && !event_taken("attacks/heavy/slam") && !event_taken("step"),
+               "Select All after a press in the tree selects each sibling of the same type");
+    check_that((key_typed(work, frame, "Mod+A") == (int)WORK_CURSOR) && event_taken("attacks/heavy/slam") &&
+                   event_taken("step"),
+               "the next Select All selects each node of that type");
+    (void)loom_pressed(work, frame, REDDO2D_TREE_BONE, "arm", 1u);
+    check_that((key_typed(work, frame, "Mod+A") == (int)WORK_CURSOR) && (arm_picks() == 6ULL),
+               "Select All on a bone selects its siblings");
+    check_that((key_typed(work, frame, "Mod+A") == (int)WORK_CURSOR) && (arm_picks() == 7ULL), "and then each bone");
     (void)loom_pressed(work, frame, REDDO2D_TREE_FOLDER, "legs", 1u);
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_PROPERTIES) == (int)WORK_EDITED) &&
                    view_holds(key, "ik legs/reach bones root.arm target root.aim order 2\n") &&

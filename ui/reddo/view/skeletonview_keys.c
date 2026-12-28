@@ -91,6 +91,42 @@ static unsigned int keys_selected(const WorkCfg *work, unsigned int which)
     return WORK_CURSOR;
 }
 
+// 1 where the last press was on the tree or in the viewport, and Select All then takes nodes and vertices
+static int s_keys_nodes;
+
+void skeletonview_keys_pressed(const SkeletonviewCtx *args)
+{
+    const unsigned int index = args->work->index;
+    const int nodes = (index == REDDO_SKELETONVIEW_VIEWPORT) ||
+                      ((index >= REDDO_SKELETONVIEW_ROWS) && (index < REDDO_SKELETONVIEW_SHEET));
+    ReddoSkeletonEditorShown shown;
+    SkeletonviewLaid laid;
+    EMBED_CALL(skeletonview_read, SkeletonviewCtx, .work = args->work, .shown_out = &shown, .laid_out = &laid);
+    const int foot = (laid.ruler.height > 0) && (args->work->y >= laid.ruler.y);
+    s_keys_nodes = nodes ? 1 : (foot ? 0 : s_keys_nodes);
+}
+
+// Select All of Spine 4.3 for the vertices of the selected attachment, or else for the nodes of the tree. WORK_PASSED
+// where the last press was in the view at the foot, or where nothing is the selection
+static unsigned int keys_nodes_all(const ReddoSkeletonEditorShown *shown)
+{
+    if (!s_keys_nodes)
+    {
+        return WORK_PASSED;
+    }
+    if (EMBED_CALL(reddo_skeleton_vertices.all, ReddoSkeletonEditorCfg, .key = shown->key))
+    {
+        return WORK_TAKEN;
+    }
+    const unsigned int line = EMBED_CALL(reddo_skeleton_tree.alike, ReddoSkeletonEditorCfg, .key = shown->key);
+    if (line == 0u)
+    {
+        return WORK_PASSED;
+    }
+    EMBED_CALL(skeletonview_cursor_put, SkeletonviewCtx, .key = shown->key, .line = line);
+    return WORK_CURSOR;
+}
+
 // The keys of Spine for the selection: Page Up and Page Down through its history, and Ctrl with a digit for a group.
 // WORK_PASSED for another key
 static unsigned int keys_selection(const WorkCfg *work)
@@ -273,6 +309,11 @@ unsigned int skeletonview_key(const WorkCfg *args)
     {
         ReddoSkeletonEditorShown shown;
         EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
+        const unsigned int nodes = keys_nodes_all(&shown);
+        if (nodes != WORK_PASSED)
+        {
+            return nodes;
+        }
         if (shown.tab == REDDO_SKELETON_EDITOR_GRAPH)
         {
             EMBED_CALL(reddo_skeleton_rows.all, ReddoSkeletonEditorCfg, .key = EMBED_NULL);

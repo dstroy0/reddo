@@ -58,6 +58,10 @@ unsigned int reddo_skeleton_tree_ranged(const ReddoSkeletonEditorCfg *args);
 // of the folders in it, or of its child bones, go in too. The answer is the line from 1 that the cursor of the text
 // takes, or 0 where the row has none (skeleton_editor.c)
 unsigned int reddo_skeleton_tree_gathered(const ReddoSkeletonEditorCfg *args);
+// Select All of Spine 4.3 for the nodes of the tree. Each sibling of the lead node with its type goes into the
+// selection. Where the selection has each of them, each node of that type goes in. The answer is the line from 1 that
+// the cursor of the text takes, or 0 where nothing is the selection (skeleton_step_tree.c)
+unsigned int reddo_skeleton_tree_alike(const ReddoSkeletonEditorCfg *args);
 // The selection ended. The active animation stays, and it is then not the selection (skeleton_editor.c)
 void reddo_skeleton_tree_deselected(const ReddoSkeletonEditorCfg *args);
 // The nodes of the type `at` of REDDO_SKELETON_RELATED_* that the selection belongs to or uses, as the new selection.
@@ -92,9 +96,10 @@ typedef struct
     int (*foldered)(const ReddoSkeletonEditorCfg *args);
     int (*dropped)(const ReddoSkeletonEditorCfg *args);
     int (*skinned)(const ReddoSkeletonEditorCfg *args);
+    unsigned int (*alike)(const ReddoSkeletonEditorCfg *args);
 } ReddoSkeletonTreeNs;
 EMBED_TABLE_LAYOUT(ReddoSkeletonTreeNs, opened, turned, put, closed, added, ranged, gathered, deselected, linked,
-                   exported, foldered, dropped, skinned);
+                   exported, foldered, dropped, skinned, alike);
 EMBED_TABLE_STORAGE ReddoSkeletonTreeNs reddo_skeleton_tree EMBED_UNUSED = {
     .opened = reddo_skeleton_tree_opened,
     .turned = reddo_skeleton_tree_turned,
@@ -109,6 +114,7 @@ EMBED_TABLE_STORAGE ReddoSkeletonTreeNs reddo_skeleton_tree EMBED_UNUSED = {
     .foldered = reddo_skeleton_tree_foldered,
     .dropped = reddo_skeleton_tree_dropped,
     .skinned = reddo_skeleton_tree_skinned,
+    .alike = reddo_skeleton_tree_alike,
 };
 
 // The picker of the system opened for the folder of the picked group, Images or Audio. 1 where it opened
@@ -296,6 +302,9 @@ unsigned long long reddo_skeleton_vertices_pressed(const ReddoSkeletonEditorCfg 
 // vertex becomes the selection where that vertex has a mark, else each vertex with none, as in Spine. 1, or 0 for no
 // vertex there (skeleton_editor.c)
 int reddo_skeleton_vertices_alike(const ReddoSkeletonEditorCfg *args);
+// Each vertex of the selected attachment put into the selection. 1, or 0 where the edit of its vertices is off and none
+// of them is in the selection (skeleton_act_mesh.c)
+int reddo_skeleton_vertices_all(const ReddoSkeletonEditorCfg *args);
 // A drag of the tool of the toolbar on the selected attachment begun, from the press at `x`, `y` in empty space.
 // Rotate, Translate and Scale change the selected vertices, or each vertex where the selection has none. A release with
 // no move deselects the vertices. 1, or 0 with no attachment as the selection or a tool that takes none

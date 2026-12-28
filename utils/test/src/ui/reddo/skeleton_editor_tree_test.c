@@ -1808,8 +1808,10 @@ static void warnings_checked(Raster *raster, Work *work, const WindowFrame *fram
     check_that((hand->warned == 0u) && (arm->warned == 0u) && (glove->warned == 1u) && (sway->warned == 1u) &&
                    (follow->warned == 0u),
                "an attachment and a constraint show their warnings in the tree, and a bone has none");
-    check_that((follow->inactive == 1u) && (sway->inactive == 0u) && (arm->inactive == 0u),
+    const ReddoSkeletonTreeRow *const nub = &shown.tree[tree_row_found(REDDO2D_TREE_BONE, "nub")];
+    check_that((follow->inactive == 1u) && (sway->inactive == 0u),
                "a constraint whose mixes are all 0 is inactive in the tree");
+    check_that((arm->inactive == 1u) && (nub->inactive == 0u), "a bone of a skin that is off is inactive in the tree");
     check_that((follow->constraint == REDDO2D_CONSTRAINT_PATH) && (sway->constraint == REDDO2D_CONSTRAINT_PHYSICS) &&
                    (arm->constraint == REDDO2D_NONE),
                "a constraint has the icon of its kind");

@@ -74,12 +74,17 @@ EMBED_INLINE int skeletonview_toolbar_measured(const SkeletonviewCtx *args)
                       .pixels = laid->bar.width - used);
 }
 
-// the main toolbar moved right by its share of the room after it, as Toolbar position asks: none, half or all
+// The main toolbar moved right by its share of the room after it, as Toolbar position asks: none, half or all. Animate
+// mode can have a position of its own
 EMBED_INLINE int skeletonview_toolbar_shift(const SkeletonviewCtx *args)
 {
-    // the setting is 2 at most
-    const int share =
-        (int)EMBED_CALL(reddo_skeleton_size.value, ReddoSkeletonSizeCfg, .at = REDDO_SKELETON_SIZE_TOOLBAR);
+    const unsigned int first =
+        EMBED_CALL(reddo_skeleton_size.value, ReddoSkeletonSizeCfg, .at = REDDO_SKELETON_SIZE_TOOLBAR);
+    const unsigned int own =
+        EMBED_CALL(reddo_skeleton_size.value, ReddoSkeletonSizeCfg, .at = REDDO_SKELETON_SIZE_ANIMATE_BAR);
+    const int animate = args->shown->mode == REDDO_SKELETON_EDITOR_ANIMATE;
+    // the word `same` comes before the positions, and a position is 2 at most
+    const int share = (int)((animate && (own != 0u)) ? (own - 1u) : first);
     const int room = args->laid->bar.x + args->laid->bar.width - args->x;
     return (room > 0) ? ((room * share) / 2) : 0;
 }
@@ -133,7 +138,7 @@ void skeletonview_rows_laid(const SkeletonviewCtx *args)
         x += gap + ((at + 1u == REDDO_SKELETONVIEW_TOOLS) ? (2 * pad) : 0);
     }
     laid->automatic.x = x + (2 * pad);
-    const int shift = EMBED_CALL(skeletonview_toolbar_shift, SkeletonviewCtx, .laid = laid,
+    const int shift = EMBED_CALL(skeletonview_toolbar_shift, SkeletonviewCtx, .shown = args->shown, .laid = laid,
                                  .x = laid->automatic.x + laid->automatic.width + pad);
     Rect *const parts[3] = {&laid->posing, &laid->weighing, &laid->automatic};
     for (unsigned int at = 0u; at < 3u; at += 1u)

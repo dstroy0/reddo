@@ -1173,6 +1173,8 @@ unsigned int skeletonview_position_press(const SkeletonviewCtx *args);
 // The annotations of the row `at` of the tree, whose place is `rect`, drawn (skeletonview_notes.c). The next calls
 // give the one under the pointer, and press it
 void skeletonview_notes_draw(const SkeletonviewCtx *args);
+// the pointer with no press on the part `index` of `work`, which lights each annotation of the same constraint
+void skeletonview_notes_pointed(const SkeletonviewCtx *args);
 int skeletonview_notes_hit(const SkeletonviewCtx *args);
 unsigned int skeletonview_notes_press(const SkeletonviewCtx *args);
 
@@ -1284,6 +1286,9 @@ void skeletonview_tree_drag_ended(void);
 int skeletonview_tree_drag_ready(void);
 void skeletonview_tree_drag_followed(const SkeletonviewCtx *args);
 void skeletonview_tree_drag_again(const SkeletonviewCtx *args);
+// The place of a press with the button of `work` kept, for Select All. The tree and the viewport count as one place, and
+// the view at the foot as another (skeletonview_keys.c)
+void skeletonview_keys_pressed(const SkeletonviewCtx *args);
 // The pane of Split of a bone laid out (skeletonview_split.c). The next five find its part under the pointer, take a
 // press, a move and a key, and draw it. They are in that file too
 void skeletonview_split_laid(const SkeletonviewCtx *args);
