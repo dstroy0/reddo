@@ -229,7 +229,7 @@ unsigned int skeletonview_constraint_press(const SkeletonviewCtx *args)
     const unsigned int part = place % REDDO_SKELETONVIEW_CONSTRAINT_PARTS;
     if (shown->row[at].type == REDDO_SKELETON_CONSTRAINT_MAP)
     {
-        const SkeletonviewCtx own = {.work = args->work, .shown = args->shown, .at = at};
+        const SkeletonviewCtx own = {.work = args->work, .shown = args->shown, .laid = args->laid, .at = at};
         return skeletonview_grid_press(&own, part);
     }
     if ((shown->row[at].edits != 0u) &&

@@ -367,7 +367,7 @@ static unsigned int skeletonview_press(const WorkCfg *args)
         return evented;
     }
     const unsigned int constrained =
-        EMBED_CALL(skeletonview_constraint_press, SkeletonviewCtx, .work = args, .shown = &shown);
+        EMBED_CALL(skeletonview_constraint_press, SkeletonviewCtx, .work = args, .shown = &shown, .laid = &laid);
     if (constrained != WORK_PASSED)
     {
         return constrained;
@@ -823,7 +823,7 @@ static void skeletonview_released(const WorkCfg *args)
     EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
     (void)EMBED_CALL(skeletonview_parent_released, SkeletonviewCtx, .work = args, .shown = &shown);
     (void)skeletonview_drawn_released();
-    skeletonview_grid_released();
+    skeletonview_grid_released(&(SkeletonviewCtx){.work = args, .shown = &shown});
     EMBED_CALL(skeletonview_weights_released, SkeletonviewCtx, .work = args, .shown = &shown);
     EMBED_CALL(skeletonview_weights_clicked, SkeletonviewCtx, .work = args, .shown = &shown);
     (void)EMBED_CALL(reddo_skeleton_playback.released, ReddoSkeletonEditorCfg, .key = shown.key);
@@ -861,6 +861,10 @@ static void skeletonview_pointed(const WorkCfg *args)
     const int plotted = (shown.tab == REDDO_SKELETON_EDITOR_GRAPH) && (index >= REDDO_SKELETONVIEW_PLOT) &&
                         (index != REDDO_SKELETONVIEW_PLOT_RULER) &&
                         (index < (REDDO_SKELETONVIEW_PLOT_HANDLES + (2u * REDDO_SKELETON_GRAPH_KEYS)));
+    const int on_rows = (index >= REDDO_SKELETONVIEW_CONSTRAINT) &&
+                        (index < (REDDO_SKELETONVIEW_CONSTRAINT +
+                                  (REDDO_SKELETON_CONSTRAINT_ROWS * REDDO_SKELETONVIEW_CONSTRAINT_PARTS)));
+    skeletonview_grid_pointed(&(SkeletonviewCtx){.work = args, .shown = &shown, .laid = &laid}, on_rows);
     EMBED_CALL(skeletonview_plot_pointed, SkeletonviewCtx, .work = args, .shown = &shown, .laid = &laid,
                .at = plotted ? 1u : 0u);
     EMBED_CALL(reddo_skeleton_bone.pointed, ReddoSkeletonEditorCfg, .x = place.x, .y = place.y, .grip = place.grip,

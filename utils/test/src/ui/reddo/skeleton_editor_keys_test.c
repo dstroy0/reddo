@@ -1545,6 +1545,34 @@ static void grid_checked(Raster *raster, Work *work, const WindowFrame *frame, c
     check_that((key_typed(work, frame, "Enter") == (int)WORK_EDITED) &&
                    view_holds(key, "mixShearY 0 x.rotate \"0 0 360 7.2\"\n"),
                "the most of the target types, and the scale of the map follows it");
+    drawn(raster, work, frame, palette);
+    int wire_x = 0;
+    int wire_y = 0;
+    // the wire goes from the node of Translate X up to the node of Rotate, and it begins level
+    (void)grid_part_found(work, frame, "Translate X", 6u, &wire_x, &wire_y);
+    int node_x = 0;
+    int node_y = 0;
+    (void)grid_part_found(work, frame, "Translate X", 2u, &node_x, &node_y);
+    const unsigned int wired =
+        REDDO_SKELETONVIEW_CONSTRAINT + (constraint_row("Translate X") * REDDO_SKELETONVIEW_CONSTRAINT_PARTS) + 6u;
+    (void)key_pressed(work, frame, wired, wire_x, node_y + 3, 0u, 1u);
+    check_that(shown_read().field_open &&
+                   (shown_read().field == (REDDO_SKELETON_FIELD_GRID + REDDO_SKELETON_GRID_SCALES +
+                                           (REDDO2D_PROPERTY_X * REDDO2D_PROPERTIES) + REDDO2D_PROPERTY_ROTATE)),
+               "a press on a wire opens the field of its scale");
+    (void)field_typed(work, frame, "360");
+    check_that((key_typed(work, frame, "Enter") == (int)WORK_EDITED) && view_holds(key, "x.rotate \"0 0 360 3.6\"\n"),
+               "the scale types in percent, and the most of the target follows it");
+    arm_undone(work, frame, key);
+    drawn(raster, work, frame, palette);
+    (void)grid_part_found(work, frame, "Translate Y", 2u, &node_x, &node_y);
+    (void)key_pressed(work, frame,
+                      REDDO_SKELETONVIEW_CONSTRAINT +
+                          (constraint_row("Translate Y") * REDDO_SKELETONVIEW_CONSTRAINT_PARTS) + 2u,
+                      node_x + 1, node_y + 1, 0u, 1u);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    check_that(view_holds(key, "y.y \"0 0 100 1\""), "a click on a node puts a wire straight across");
+    arm_undone(work, frame, key);
     check_that((grid_wired(work, frame, "Scale Y", 3u, "Translate X", 2u) == WORK_EDITED) &&
                    view_holds(key, "x.scaleY \"0 0 1 0.02\"") && view_holds(key, "x.rotate \"0 0 360 7.2\""),
                "a drag from the bones to the target puts a second wire on one property");

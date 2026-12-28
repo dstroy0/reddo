@@ -105,6 +105,31 @@ static void mapped_checked(void)
     check_that(worded(&grid, REDDO2D_PROPERTY_X, REDDO2D_PROPERTY_ROTATE, "x.rotate", "\"10 5 95 4.5\"", 1) &&
                    worded(&grid, REDDO2D_PROPERTY_SHEAR_Y, REDDO2D_PROPERTY_Y, "shearY.y", "\"3 7 7 0\"", 1),
                "a map that no edit changes has its own numbers again");
+    ReddoSkeletonTransformGrid scaled = grid;
+    const ReddoSkeletonTransformGridCfg wire = {.grid_read = &scaled,
+                                                .grid_out = &scaled,
+                                                .from = REDDO2D_PROPERTY_X,
+                                                .to = REDDO2D_PROPERTY_ROTATE,
+                                                .scale = 2.0f};
+    check_that((reddo_skeleton_transform_grid.scale(&wire) == 4.5f) &&
+                   (reddo_skeleton_transform_grid.scaled(&wire) == 1) &&
+                   (reddo_skeleton_transform_grid.scale(&wire) == 2.0f) &&
+                   (scaled.numbers[REDDO2D_PROPERTY_ROTATE][REDDO_SKELETON_GRID_TO_MAX] == 45.0f),
+               "the scale of one of two wires moves the most of the bones");
+    // Rotate is the first property, and its bit is the lowest
+    scaled.wires[REDDO2D_PROPERTY_X] = 1u;
+    const ReddoSkeletonTransformGridCfg alone = {.grid_read = &scaled,
+                                                 .grid_out = &scaled,
+                                                 .from = REDDO2D_PROPERTY_X,
+                                                 .to = REDDO2D_PROPERTY_ROTATE,
+                                                 .scale = 4.0f};
+    check_that((reddo_skeleton_transform_grid.scaled(&alone) == 1) &&
+                   (scaled.numbers[REDDO2D_PROPERTY_X][REDDO_SKELETON_GRID_FROM_MAX] == 20.0f) &&
+                   (scaled.numbers[REDDO2D_PROPERTY_ROTATE][REDDO_SKELETON_GRID_TO_MAX] == 45.0f),
+               "the scale of a wire alone moves the most of the target");
+    const ReddoSkeletonTransformGridCfg none = {
+        .grid_out = &scaled, .from = REDDO2D_PROPERTY_X, .to = REDDO2D_PROPERTY_ROTATE, .scale = 0.0f};
+    check_that(reddo_skeleton_transform_grid.scaled(&none) == 0, "no range of the target gives a scale of 0");
     grid.numbers[REDDO2D_PROPERTY_X][REDDO_SKELETON_GRID_FROM_MAX] = 10.0f;
     check_that(worded(&grid, REDDO2D_PROPERTY_X, REDDO2D_PROPERTY_ROTATE, "x.rotate", "\"10 5 95 0\"", 1),
                "a range of the target with no width has a scale of 0");

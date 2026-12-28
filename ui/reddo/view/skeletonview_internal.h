@@ -570,6 +570,22 @@ EMBED_INLINE int skeletonview_plot_y(const SkeletonviewCtx *args)
     return (int)arith_round_f32(arith_min_f32(arith_max_f32(y, -SKELETONVIEW_PLOT_FAR), SKELETONVIEW_PLOT_FAR));
 }
 
+// the square of the distance in pixels from the pointer of `work` to the line between the places `from` and `to`
+EMBED_INLINE float skeletonview_line_far(const WorkCfg *work, const float *from, const float *to)
+{
+    const float across = to[0] - from[0];
+    const float down = to[1] - from[1];
+    // a place of the pointer is a few thousand pixels, which a float holds
+    const float over_x = (float)work->x - from[0];
+    const float over_y = (float)work->y - from[1];
+    const float length = (across * across) + (down * down);
+    const float share =
+        arith_clamp_f32(((over_x * across) + (over_y * down)) / ((length > 0.0f) ? length : 1.0f), 0.0f, 1.0f);
+    const float far_x = over_x - (share * across);
+    const float far_y = over_y - (share * down);
+    return (far_x * far_x) + (far_y * far_y);
+}
+
 // the line from the frame and value `from` to `to` of the plot of the Graph, in `color`, clipped to the plot
 EMBED_INLINE void skeletonview_plot_line_draw(const SkeletonviewCtx *args)
 {
@@ -1117,7 +1133,9 @@ void skeletonview_grid_wires_draw(const SkeletonviewCtx *args);
 // A move of the pointer while a press holds a wire of the grid. The wire ends at the first node of the other half. With
 // no wire it gives WORK_PASSED. The release of the press comes next (skeletonview_grid.c)
 unsigned int skeletonview_grid_moved(const SkeletonviewCtx *args);
-void skeletonview_grid_released(void);
+void skeletonview_grid_released(const SkeletonviewCtx *args);
+// The pointer over the grid with no press, where `on` is 1. The wire under it shows its scale (skeletonview_grid.c)
+void skeletonview_grid_pointed(const SkeletonviewCtx *args, int on);
 int skeletonview_constraint_hit(const SkeletonviewCtx *args);
 unsigned int skeletonview_constraint_press(const SkeletonviewCtx *args);
 int skeletonview_constraint_wheel(const SkeletonviewCtx *args);

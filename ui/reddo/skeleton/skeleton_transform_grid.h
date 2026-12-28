@@ -15,7 +15,10 @@ typedef struct ReddoSkeletonTransformGridCfg ReddoSkeletonTransformGridCfg;
 #define REDDO_SKELETON_GRID_TO_MIN 2u
 #define REDDO_SKELETON_GRID_TO_MAX 3u
 #define REDDO_SKELETON_GRID_NUMBERS 4u
-#define REDDO_SKELETON_GRID_FIELDS (REDDO2D_PROPERTIES * REDDO_SKELETON_GRID_NUMBERS)
+// the fields of the grid: the numbers of each line, and then the scale of each wire in percent. The scale of the wire
+// from a property to another has the place REDDO_SKELETON_GRID_SCALES + from * REDDO2D_PROPERTIES + to
+#define REDDO_SKELETON_GRID_SCALES (REDDO2D_PROPERTIES * REDDO_SKELETON_GRID_NUMBERS)
+#define REDDO_SKELETON_GRID_FIELDS (REDDO_SKELETON_GRID_SCALES + (REDDO2D_PROPERTIES * REDDO2D_PROPERTIES))
 // the bytes of a map in a statement: its key, or its four numbers in quotes
 #define REDDO_SKELETON_GRID_WORD 96u
 
@@ -39,6 +42,13 @@ void reddo_skeleton_transform_grid_turned(const ReddoSkeletonTransformGridCfg *a
 // REDDO_SKELETON_GRID_WORD bytes. A range of the target with no width gives a scale of 0. 1 where `grid_read` has the
 // wire
 int reddo_skeleton_transform_grid_worded(const ReddoSkeletonTransformGridCfg *args);
+// The scale of the wire from `from` to `to`: the range on the bones over the range on the target. It is 1 where both
+// are as wide, and 0 for a range of the target with no width
+float reddo_skeleton_transform_grid_scale(const ReddoSkeletonTransformGridCfg *args);
+// `grid_out` with the scale `scale` on that wire, as Spine 4.3 changes it. The most of the target moves. Where the
+// property of the target has more wires, the most of the bones moves in its place. 1, or 0 where no range gives that
+// scale
+int reddo_skeleton_transform_grid_scaled(const ReddoSkeletonTransformGridCfg *args);
 
 struct ReddoSkeletonTransformGridCfg
 {
@@ -48,6 +58,7 @@ struct ReddoSkeletonTransformGridCfg
     unsigned int from;
     unsigned int to;
     unsigned int number;
+    float scale;
     char *key_out;
     char *word_out;
 };
@@ -58,13 +69,17 @@ typedef struct
     int (*wired)(const ReddoSkeletonTransformGridCfg *args);
     void (*turned)(const ReddoSkeletonTransformGridCfg *args);
     int (*worded)(const ReddoSkeletonTransformGridCfg *args);
+    float (*scale)(const ReddoSkeletonTransformGridCfg *args);
+    int (*scaled)(const ReddoSkeletonTransformGridCfg *args);
 } ReddoSkeletonTransformGridNs;
-EMBED_TABLE_LAYOUT(ReddoSkeletonTransformGridNs, read, wired, turned, worded);
+EMBED_TABLE_LAYOUT(ReddoSkeletonTransformGridNs, read, wired, turned, worded, scale, scaled);
 EMBED_TABLE_STORAGE ReddoSkeletonTransformGridNs reddo_skeleton_transform_grid EMBED_UNUSED = {
     .read = reddo_skeleton_transform_grid_read,
     .wired = reddo_skeleton_transform_grid_wired,
     .turned = reddo_skeleton_transform_grid_turned,
     .worded = reddo_skeleton_transform_grid_worded,
+    .scale = reddo_skeleton_transform_grid_scale,
+    .scaled = reddo_skeleton_transform_grid_scaled,
 };
 
 #endif

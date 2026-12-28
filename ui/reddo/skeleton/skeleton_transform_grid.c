@@ -86,16 +86,44 @@ void reddo_skeleton_transform_grid_turned(const ReddoSkeletonTransformGridCfg *a
     args->grid_out->wires[args->from] ^= GRID_BIT(args->to);
 }
 
+float reddo_skeleton_transform_grid_scale(const ReddoSkeletonTransformGridCfg *args)
+{
+    const float *const from = args->grid_read->numbers[args->from];
+    const float *const to = args->grid_read->numbers[args->to];
+    const float wide = from[REDDO_SKELETON_GRID_FROM_MAX] - from[REDDO_SKELETON_GRID_FROM_MIN];
+    const float reach = to[REDDO_SKELETON_GRID_TO_MAX] - to[REDDO_SKELETON_GRID_TO_MIN];
+    return (wide != 0.0f) ? (reach / wide) : 0.0f;
+}
+
+int reddo_skeleton_transform_grid_scaled(const ReddoSkeletonTransformGridCfg *args)
+{
+    float *const from = args->grid_out->numbers[args->from];
+    float *const to = args->grid_out->numbers[args->to];
+    const float wide = from[REDDO_SKELETON_GRID_FROM_MAX] - from[REDDO_SKELETON_GRID_FROM_MIN];
+    const float reach = to[REDDO_SKELETON_GRID_TO_MAX] - to[REDDO_SKELETON_GRID_TO_MIN];
+    const unsigned int wires = args->grid_out->wires[args->from];
+    if ((wires & (wires - 1u)) != 0u)
+    {
+        to[REDDO_SKELETON_GRID_TO_MAX] = to[REDDO_SKELETON_GRID_TO_MIN] + (wide * args->scale);
+        return wide != 0.0f;
+    }
+    if ((args->scale == 0.0f) || (reach == 0.0f))
+    {
+        return 0;
+    }
+    from[REDDO_SKELETON_GRID_FROM_MAX] = from[REDDO_SKELETON_GRID_FROM_MIN] + (reach / args->scale);
+    return 1;
+}
+
 int reddo_skeleton_transform_grid_worded(const ReddoSkeletonTransformGridCfg *args)
 {
     const ReddoSkeletonTransformGrid *const grid = args->grid_read;
     const float *const from = grid->numbers[args->from];
     const float *const to = grid->numbers[args->to];
-    const float wide = from[REDDO_SKELETON_GRID_FROM_MAX] - from[REDDO_SKELETON_GRID_FROM_MIN];
-    const float reach = to[REDDO_SKELETON_GRID_TO_MAX] - to[REDDO_SKELETON_GRID_TO_MIN];
     // a float widens to a double with no loss
     const double numbers[4] = {(double)from[REDDO_SKELETON_GRID_FROM_MIN], (double)to[REDDO_SKELETON_GRID_TO_MIN],
-                               (double)to[REDDO_SKELETON_GRID_TO_MAX], (wide != 0.0f) ? (double)(reach / wide) : 0.0};
+                               (double)to[REDDO_SKELETON_GRID_TO_MAX],
+                               (double)reddo_skeleton_transform_grid_scale(args)};
     VerbaLinea key = mmgr_line_over(args->key_out, REDDO_SKELETON_GRID_WORD);
     mmgr_line_put(&key, s_words[args->from]);
     mmgr_line_ch(&key, '.');

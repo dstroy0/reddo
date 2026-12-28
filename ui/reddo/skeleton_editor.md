@@ -414,6 +414,10 @@ target are at the left, and those on the bones are at the right. A drag from a n
 side puts a wire there. The same drag takes that wire away. A wire maps the range of its property on the target to the
 range of its property on the bones.
 
+A click on a node puts a wire straight across. The wire under the pointer shows its scale in setup mode, and a press on
+the wire opens its field. At 100 percent both ranges are as wide. A new scale moves the Max of the target. Where that
+property has more than one wire, it moves the Max on the bones.
+
 Local Source reads the target in its own space, and Local Target moves the bones in theirs. Additive adds to the pose of
 the bones. Clamp keeps each property inside its range.
 

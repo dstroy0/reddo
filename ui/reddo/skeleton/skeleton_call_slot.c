@@ -137,7 +137,21 @@ void skeleton_call_constraint_followed(const SkeletonCallCfg *args)
                    .places = REDDO_CONSTRAINT_PLACES, .text_out = args->owns->constraint->texts[at]);
     }
     args->owns->constraint->row_count = count;
-    for (unsigned int at = 0u; read->found && (at < REDDO_SKELETON_GRID_FIELDS); at += 1u)
+    for (unsigned int at = 0u; read->found && (at < (REDDO2D_PROPERTIES * REDDO2D_PROPERTIES)); at += 1u)
+    {
+        const unsigned int from = at / REDDO2D_PROPERTIES;
+        const unsigned int to = at % REDDO2D_PROPERTIES;
+        char *const text = args->owns->constraint->grid_texts[REDDO_SKELETON_GRID_SCALES + at];
+        text[0] = '\0';
+        if (((read->grid.wires[from] >> to) & 1u) != 0u)
+        {
+            EMBED_CALL(reddo_skeleton_number.put, ReddoSkeletonNumberCfg,
+                       .number = 100.0f * EMBED_CALL(reddo_skeleton_transform_grid.scale, ReddoSkeletonTransformGridCfg,
+                                                     .grid_read = &read->grid, .from = from, .to = to),
+                       .places = REDDO_CONSTRAINT_PLACES, .text_out = text);
+        }
+    }
+    for (unsigned int at = 0u; read->found && (at < REDDO_SKELETON_GRID_SCALES); at += 1u)
     {
         const unsigned int line = at / REDDO_SKELETON_GRID_NUMBERS;
         const unsigned int number = at % REDDO_SKELETON_GRID_NUMBERS;

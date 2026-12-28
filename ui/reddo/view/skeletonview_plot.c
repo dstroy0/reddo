@@ -278,22 +278,6 @@ static void plot_point_placed(const SkeletonviewCtx *args, const ReddoSkeletonGr
                                      .place = point->value);
 }
 
-// the square of the distance in pixels from the pointer of `work` to the line between the places `from` and `to`
-static float plot_line_far(const WorkCfg *work, const float *from, const float *to)
-{
-    const float across = to[0] - from[0];
-    const float down = to[1] - from[1];
-    // a place of the pointer is a few thousand pixels, which a float holds
-    const float over_x = (float)work->x - from[0];
-    const float over_y = (float)work->y - from[1];
-    const float length = (across * across) + (down * down);
-    const float share =
-        arith_clamp_f32(((over_x * across) + (over_y * down)) / ((length > 0.0f) ? length : 1.0f), 0.0f, 1.0f);
-    const float far_x = over_x - (share * across);
-    const float far_y = over_y - (share * down);
-    return (far_x * far_x) + (far_y * far_y);
-}
-
 void skeletonview_plot_pointed(const SkeletonviewCtx *args)
 {
     const ReddoSkeletonEditorShown *const shown = args->shown;
@@ -317,7 +301,7 @@ void skeletonview_plot_pointed(const SkeletonviewCtx *args)
         {
             // the two places take turns, and each point goes to pixels one time
             plot_point_placed(args, &points[at], places[at % 2u]);
-            const float away = plot_line_far(work, places[(at + 1u) % 2u], places[at % 2u]);
+            const float away = skeletonview_line_far(work, places[(at + 1u) % 2u], places[at % 2u]);
             // where two curves are as near, the last one drawn wins
             found = (away <= least) ? row : found;
             least = arith_min_f32(away, least);

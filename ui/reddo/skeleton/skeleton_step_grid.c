@@ -102,10 +102,33 @@ static int grid_taken(const SkeletonStepCfg *args)
            (args->state->editor->mode == REDDO_SKELETON_EDITOR_SETUP);
 }
 
+// the number that the field `at` of the grid holds, the scale of a wire in percent
+static float grid_held(const SkeletonStepCfg *args, unsigned int at)
+{
+    const ReddoSkeletonTransformGrid *const grid = &args->owns->constraint->read.grid;
+    const unsigned int wire = at - REDDO_SKELETON_GRID_SCALES;
+    return (at < REDDO_SKELETON_GRID_SCALES)
+               ? grid->numbers[at / REDDO_SKELETON_GRID_NUMBERS][at % REDDO_SKELETON_GRID_NUMBERS]
+               : (100.0f * EMBED_CALL(reddo_skeleton_transform_grid.scale, ReddoSkeletonTransformGridCfg,
+                                      .grid_read = grid, .from = wire / REDDO2D_PROPERTIES,
+                                      .to = wire % REDDO2D_PROPERTIES));
+}
+
 // the number `at` of the grid made `number`: 1 where the text changed
 static int grid_numbered(const SkeletonStepCfg *args, unsigned int at, float number)
 {
     ReddoSkeletonTransformGrid grid = args->owns->constraint->read.grid;
+    if (at >= REDDO_SKELETON_GRID_SCALES)
+    {
+        const unsigned int wire = at - REDDO_SKELETON_GRID_SCALES;
+        grid.plain = 0;
+        return (number != grid_held(args, at)) &&
+               EMBED_CALL(reddo_skeleton_transform_grid.scaled, ReddoSkeletonTransformGridCfg, .grid_out = &grid,
+                          .from = wire / REDDO2D_PROPERTIES, .to = wire % REDDO2D_PROPERTIES,
+                          .scale = number / 100.0f) &&
+               skeleton_step_grid_put(&(SkeletonStepCfg){
+                   .state = args->state, .owns = args->owns, .grid_read = &grid, .drag = REDDO_TEXT_BEGUN});
+    }
     float *const held = &grid.numbers[at / REDDO_SKELETON_GRID_NUMBERS][at % REDDO_SKELETON_GRID_NUMBERS];
     if (*held == number)
     {
@@ -130,8 +153,7 @@ int skeleton_step_grid_typed(const SkeletonStepCfg *args)
     {
         return 0;
     }
-    const float held = args->owns->constraint->read.grid
-                           .numbers[args->at / REDDO_SKELETON_GRID_NUMBERS][args->at % REDDO_SKELETON_GRID_NUMBERS];
+    const float held = grid_held(args, args->at);
     return grid_numbered(args, args->at,
                          EMBED_CALL(reddo_skeleton_number.acted, ReddoSkeletonNumberCfg, .act = act, .number = held,
                                     .operand = operand, .math = &math));
@@ -147,7 +169,7 @@ int skeleton_step_grid_stepped(const SkeletonStepCfg *args)
     const unsigned int line = args->at / REDDO_SKELETON_GRID_NUMBERS;
     // a scale goes by tenths, as its offset does
     const int scales = (line == REDDO2D_PROPERTY_SCALE_X) || (line == REDDO2D_PROPERTY_SCALE_Y);
-    const float held = args->owns->constraint->read.grid.numbers[line][args->at % REDDO_SKELETON_GRID_NUMBERS];
+    const float held = grid_held(args, args->at);
     return grid_numbered(args, args->at, held + (args->steps * (scales ? 0.1f : 1.0f)));
 }
 
