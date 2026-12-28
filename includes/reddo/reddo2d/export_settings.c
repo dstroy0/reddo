@@ -153,6 +153,7 @@ static const SettingRow s_rows[] = {
     SETTING_AT(SETTING_TRUTH, SETTING_RENDER, "renderImages", images),
     SETTING_AT(SETTING_TRUTH, SETTING_RENDER, "renderBones", bones),
     SETTING_AT(SETTING_TRUTH, SETTING_RENDER, "renderOthers", others),
+    SETTING_AT(SETTING_TRUTH, SETTING_RENDER, "renderTitle", title),
     SETTING_AT(SETTING_NUMBER, SETTING_RENDER, "scale", scale),
     SETTING_AT(SETTING_NUMBER, SETTING_RENDER, "fitWidth", fit[0]),
     SETTING_AT(SETTING_NUMBER, SETTING_RENDER, "fitHeight", fit[1]),

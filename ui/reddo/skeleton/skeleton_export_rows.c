@@ -124,6 +124,7 @@ static const ExportRow s_rows[] = {
     {.label = "Bones", .line = "Render", .formats = EXPORT_IMAGES, .place = EXPORT_AT(bones)},
     {.label = "Images", .line = "Render", .formats = EXPORT_IMAGES, .place = EXPORT_AT(images)},
     {.label = "Others", .line = "Render", .formats = EXPORT_IMAGES, .place = EXPORT_AT(others)},
+    {.label = "Title text", .line = "Render", .formats = EXPORT_IMAGES, .place = EXPORT_AT(title)},
     {.label = "Smoothing",
      .form = REDDO_SKELETON_EXPORT_NUMBER,
      .formats = EXPORT_IMAGES,

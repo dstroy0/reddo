@@ -549,6 +549,45 @@ static void refused_checked(void)
     check_that(drawn("gone/", REDDO2D_NONE) == REDDO2D_UNKNOWN, "the data formats do not draw");
 }
 
+// The title over the frame of the animation, and as a layer of a PSD. A system with no sans font refuses it
+static void title_checked(void)
+{
+    settings_begun(REDDO2D_FORMAT_PNG);
+    s_settings.export_type = REDDO2D_EXPORT_POSE;
+    s_settings.title = 1u;
+    s_settings.scale = 600.0;
+    const unsigned int answer = drawn("title.png", REDDO2D_NONE);
+    if (answer == REDDO2D_UNREAD)
+    {
+        check_that(1, "a system with no sans font refuses the title");
+        return;
+    }
+    check_that((answer == REDDO2D_READ) && png_is("title.png", 60u, 60u) && (pixel(30u, 50u) == CHECK_RED),
+               "a title leaves the size of the frame and the image under it");
+    unsigned int bright = 0u;
+    unsigned int dark = 0u;
+    for (unsigned int across = 0u; across < 60u; across += 1u)
+    {
+        for (unsigned int down = 0u; down < 18u; down += 1u)
+        {
+            const unsigned int color = pixel(across, down);
+            bright += ((color & 0xffu) > 0xc0u) ? 1u : 0u;
+            dark += (((color >> 16u) & 0xffu) < 0x80u) ? 1u : 0u;
+        }
+    }
+    check_that((bright > 8u) && (dark > 100u), "the title is a bright text on a dark ground at the top of the frame");
+    settings_begun(REDDO2D_FORMAT_PSD);
+    s_settings.export_type = REDDO2D_EXPORT_POSE;
+    s_settings.encoding = REDDO2D_ENCODING_RAW;
+    s_settings.title = 1u;
+    check_that((drawn("title.psd", REDDO2D_NONE) == REDDO2D_READ) && (file_read("title.psd") != 0ULL) &&
+                   (s_file[42] == 0xffu) && (s_file[43] == 0xfeu) &&
+                   (counted("\x05"
+                            "title",
+                            6u) == 1u),
+               "a PSD of the pose has the title as a layer of its own");
+}
+
 int program_main(int word_count, char **words)
 {
     static const char *const s_folders[] = {"png",  "bounds", "range",  "skins",   "each",  "jpeg",
@@ -572,6 +611,7 @@ int program_main(int word_count, char **words)
     overlay_checked();
     moving_checked();
     layers_checked();
+    title_checked();
     compression_checked();
     smoothing_checked();
     refused_checked();

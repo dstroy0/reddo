@@ -109,6 +109,7 @@ typedef struct
     unsigned int images;
     unsigned int bones;
     unsigned int others;
+    unsigned int title;
     double scale;
     double fit[2];
     unsigned int enlarge;

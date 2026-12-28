@@ -17,6 +17,7 @@
 #include "export_frames.h"
 #include "export_overlay.h"
 #include "export_sink.h"
+#include "export_title.h"
 #include "exported.h"
 #include "graphics/compositor/compositor.h"
 #include "graphics/raster/raster_resampled.h"
@@ -40,11 +41,12 @@
 #define RENDER_BOUNDS 0u
 #define RENDER_DRAW 1u
 #define RENDER_PREVIEW 2u
-// The parts of a picture: its background, its images, and the bones with the other attachments
+// The parts of a picture: its background, its images, the bones with the other attachments, and its title
 #define RENDER_GROUND 1u
 #define RENDER_IMAGES 2u
 #define RENDER_OVERLAY 4u
-#define RENDER_EACH (RENDER_GROUND | RENDER_IMAGES | RENDER_OVERLAY)
+#define RENDER_TITLE 8u
+#define RENDER_EACH (RENDER_GROUND | RENDER_IMAGES | RENDER_OVERLAY | RENDER_TITLE)
 
 // A file of the export. It holds its box in the units of the world as left, top, right and bottom, and 1 where the box
 // is there. Then come its frames, the frames with those of the pauses, and the skin, the animation and the frame that
@@ -87,8 +89,8 @@ typedef struct
 // The files follow with their count, and the file
 // and the frame of the walk. Then come the outlines of a pose with their places, and the images of the attachments.
 // Next are the open file, the raster of a frame, and the room of the encoder. Then come the bytes of the frames of a
-// video and of their sound, and the sound itself, EMBED_NULL for none. Next are the frames that wait for the pack. Last
-// are the frames that the pass of a preview went by
+// video and of their sound, and the sound itself, EMBED_NULL for none. Next are the frames that wait for the pack, and
+// the frames that the pass of a preview went by. Last are the font of the title and the title of the frame
 typedef struct
 {
     const Reddo2dExportCfg *args;
@@ -121,6 +123,8 @@ typedef struct
     RenderSound *sound;
     ExportFrames packed;
     unsigned int passed;
+    Reddo2dExportTitle title;
+    char titled[REDDO2D_EXPORT_TITLE_BYTES];
 } ExportRender;
 
 // 1 where each frame of the export has a file of its own
@@ -570,6 +574,11 @@ static unsigned int render_painted(ExportRender *render, const RenderFile *file,
                             .outlines = render->outlines_count, .places_read = render->places, .view_read = &view,
                             .raster = raster, .owner = args->owner);
     }
+    if ((answer == REDDO2D_READ) && ((parts & RENDER_TITLE) != 0u) && (settings->title != 0u))
+    {
+        answer = EMBED_CALL(reddo2d_export_title.drawn, Reddo2dExportTitleCfg, .title = &render->title,
+                            .text = render->titled, .raster = raster, .owner = args->owner);
+    }
     return answer;
 }
 
@@ -646,8 +655,9 @@ static int render_slot_shown(const ExportRender *render, unsigned int slot)
 }
 
 // The pose of the render drawn as the layers of the PSD `at`. The background goes first, then each attachment in the
-// draw order. The bones and the other attachments are the last layer. The clips stay in each layer. The blend mode of a
-// `slot` goes to its layer, and so the attachment draws with none. The pose comes back as it was
+// draw order. The bones and the other attachments go over them, and the title is the last layer. The clips stay in each
+// layer. The blend mode of a `slot` goes to its layer, and so the attachment draws with none. The pose comes back as it
+// was
 static unsigned int render_layers_drawn(ExportRender *render, unsigned int at)
 {
     const Reddo2dExportSettings *const settings = render->settings;
@@ -656,7 +666,8 @@ static unsigned int render_layers_drawn(ExportRender *render, unsigned int at)
     const unsigned int slots = (settings->images != 0u) ? skeleton->count.slots : 0u;
     const unsigned int ground = (settings->has_background != 0u) ? 1u : 0u;
     const unsigned int over = ((settings->bones != 0u) || (settings->others != 0u)) ? 1u : 0u;
-    unsigned int layers = ground + over;
+    const unsigned int titled = (settings->title != 0u) ? 1u : 0u;
+    unsigned int layers = ground + over + titled;
     // the names of the layers that are not an attachment have 10 bytes at most
     embed_word names = 10u;
     for (unsigned int slot = 0u; slot < slots; slot += 1u)
@@ -702,8 +713,11 @@ static unsigned int render_layers_drawn(ExportRender *render, unsigned int at)
         unsigned int *const attachment = &render->pose.slots[slot].attachment;
         *attachment = (shown[slot] != REDDO2D_NONE) ? shown[slot] : *attachment;
     }
-    return ((answer == REDDO2D_READ) && (over != 0u))
-               ? render_layer_put(render, at, RENDER_OVERLAY, "bones", REDDO2D_BLEND_NORMAL, 0u)
+    answer = ((answer == REDDO2D_READ) && (over != 0u))
+                 ? render_layer_put(render, at, RENDER_OVERLAY, "bones", REDDO2D_BLEND_NORMAL, 0u)
+                 : answer;
+    return ((answer == REDDO2D_READ) && (titled != 0u))
+               ? render_layer_put(render, at, RENDER_TITLE, "title", REDDO2D_BLEND_NORMAL, 0u)
                : answer;
 }
 
@@ -775,6 +789,22 @@ static unsigned int render_previewed(ExportRender *render, unsigned int at)
     return (answer == REDDO2D_READ) ? REDDO2D_STOPPED : answer;
 }
 
+// The title of the frame `named` put into the render: the name of its animation, or that of the skeleton for the
+// current pose. An export of more than one skin has the name of the skin before it
+static void render_titled(ExportRender *render, const RenderFile *named)
+{
+    const Reddo2dSkeleton *const skeleton = render->skeleton;
+    // the two names and the dash between them fit the title
+    VerbaLinea line = mmgr_line_over(render->titled, EMBED_SIZEOF(render->titled));
+    if (render->skins_count > 1u)
+    {
+        mmgr_line_put(&line, (named->skin == REDDO2D_NONE) ? "none" : skeleton->skins[named->skin].name);
+        mmgr_line_put(&line, " - ");
+    }
+    mmgr_line_put(&line, render_alone(render->settings) ? skeleton->name : skeleton->animations[named->animation].name);
+    (void)mmgr_line_finish(&line);
+}
+
 // The pose of the render at the frame `index` of the animation `animation` in the skin `skin`, for the file `at`. The
 // first pass boxes it, and the second one draws it. The pass of a preview goes on to its frame. The pose stays for
 // `times` frames
@@ -788,6 +818,7 @@ static unsigned int render_visited(ExportRender *render, const RenderFile *named
                                                                 .skeleton_read = render->skeleton, .at = *shown);
         *shown = kept ? *shown : REDDO2D_NONE;
     }
+    render_titled(render, named);
     if (render->pass == RENDER_PREVIEW)
     {
         const unsigned int last = render->frames - 1u;
@@ -1138,6 +1169,10 @@ static unsigned int render_called(const Reddo2dExportCfg *args, unsigned int pas
         answer = render_found(render);
         answer = (answer == REDDO2D_READ) ? render_counted(render) : answer;
         answer = (answer == REDDO2D_READ) ? render_sound_begun(render, pass) : answer;
+        answer = ((answer == REDDO2D_READ) && (settings->title != 0u))
+                     ? EMBED_CALL(reddo2d_export_title.begun, Reddo2dExportTitleCfg, .title = &render->title,
+                                  .owner = args->owner)
+                     : answer;
         void *const tables = (answer == REDDO2D_READ) ? render_tables_laid(render) : EMBED_NULL;
         if (tables != EMBED_NULL)
         {
@@ -1149,6 +1184,7 @@ static unsigned int render_called(const Reddo2dExportCfg *args, unsigned int pas
         {
             answer = (answer == REDDO2D_READ) ? REDDO2D_NO_CELL : answer;
         }
+        EMBED_CALL(reddo2d_export_title.ended, Reddo2dExportTitleCfg, .title = &render->title, .owner = args->owner);
         render_sound_ended(render);
         g_platform_guard->buf_release(render, args->owner);
     }

@@ -1574,6 +1574,12 @@ and the frame follow it.
 - Animation repeat plays each animation more than one time. Pause after holds its last frame for some seconds.
 - Render draws the bones, the images and the other attachments. Others are the attachments `path`, `clipping`,
   `boundingbox` and `point`.
+- Title text draws the name of the animation at the top of each frame, on a dark ground. The current pose has the name
+  of the skeleton. An export of more than one skin has the name of the skin before it.
+
+  The text uses the sans font of the system, and a system with no such font refuses the export. A character that the
+  font does not have shows as `?`.
+  In a PSD of the current pose, the title is the layer over all the others. The settings file has it as `renderTitle`.
 - Smoothing takes the images from the nearest pixel at 0 to bicubic at 11. Multisample AA smooths the edges.
 - Crop exports a box of the world. Maximum bounds gives each file the box of all of them.
 - Size is a scale in percent, or a box that the image fits. Enlarge lets a small image grow to the box, and Pad fills

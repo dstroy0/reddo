@@ -147,6 +147,8 @@ The atlas unpacks all the same.
 | Video | AVI and MOV, with sound |
 | Web | HTML, one page that plays the skeleton |
 
+An image or a video can have a title text: the name of the animation, at the top of each frame.
+
 The HTML page needs no server and no other file. It has a timeline, the speed, the animations, the skins and the full
 screen. The page holds the text of the skeleton and the images that it shows, and thus a reader of the page can take
 them.
