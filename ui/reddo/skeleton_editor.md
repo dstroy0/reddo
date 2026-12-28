@@ -1036,6 +1036,17 @@ draws each selected bone over the next bone, and a step down draws it under the 
 parent in the text. Thus the bones under it go up with it, and it does not go down past its parent. Preferences gives
 the two commands keys.
 
+These commands of the menu Skeleton have no hotkey at the start, and Preferences gives them one, as in Spine 4.3:
+
+| Command | What it does |
+|---|---|
+| Draw Order Top, Draw Order Bottom | draw the selected `slot` or folder over each other one, or under each other one |
+| Region - Mesh | makes a mesh of each selected region, or a region of each selected mesh |
+| Sequence | turns Sequence of the selected attachment |
+| New Slider | makes a slider for the selected animation |
+| Weights Overlay | turns the overlay of the Weights tool, and picks the tool where another one is on |
+| Weights Strength +1, Weights Strength -1 | change the strength of the brush by 1%, or the weight of Direct |
+
 Key Constrained of the menu Skeleton keys the selected bones as their constraints leave them, as in Spine 4.3. Thus it
 turns the motion of an ik or of a physics constraint into keys. A tool whose values no constraint changed takes no key.
 The command has no hotkey at the start.

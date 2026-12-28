@@ -9,6 +9,7 @@
 #include "reddo_parts.h"
 #include "skeleton/skeleton_editor_bone.h"
 #include "skeleton/skeleton_editor_keys.h"
+#include "skeleton/skeleton_editor_mesh.h"
 #include "skeleton/skeleton_editor_tree.h"
 #include "skeleton/skeleton_physics.h"
 
@@ -31,6 +32,10 @@ typedef struct
 #define HOTKEY_FORWARD 1u
 #define HOTKEY_END 2u
 #define HOTKEY_JUMP 10u
+// a step of the strength of the brush, and the place of Overlay in the checks of the Weights tool
+#define HOTKEY_STRENGTH 0.01f
+#define HOTKEY_OVERLAY 1u
+_Static_assert(REDDO_SKELETON_WEIGHTS_OVERLAY == (1u << HOTKEY_OVERLAY), "Overlay is the second check");
 
 // the skeleton view as it is now
 static ReddoSkeletonEditorShown hotkey_view(void)
@@ -86,6 +91,91 @@ static void act_hovered(unsigned int at)
 static void act_bones_ordered(unsigned int at)
 {
     (void)EMBED_CALL(reddo_skeleton_value.ordered, ReddoSkeletonEditorCfg, .at = at);
+}
+
+// the picked `slot` or folder drawn over each other one for `at` 0, and under each other one for 1
+static void act_drawn(unsigned int at)
+{
+    // the count of the slots is a small number, far inside an int
+    const int steps = (int)REDDO2D_SLOTS;
+    (void)EMBED_CALL(reddo_skeleton_draw_order.stepped, ReddoSkeletonEditorCfg, .steps = (at == 0u) ? steps : -steps);
+}
+
+// the cursor of the text of the view `key` on the line `line` of a new statement, from 1. The line 0 is no statement
+static void hotkey_cursor_put(const char *key, unsigned int line)
+{
+    if (line != 0u)
+    {
+        (void)EMBED_CALL(reddo_text.placed, ReddoTextCfg, .key = key, .from = {(unsigned long long)line - 1ULL, 0ULL});
+    }
+}
+
+// each selected region a mesh, or each selected mesh a region
+static void act_meshed(unsigned int at)
+{
+    (void)at;
+    const ReddoSkeletonEditorShown shown = hotkey_view();
+    hotkey_cursor_put(shown.key, EMBED_CALL(reddo_skeleton_mesh.turned, ReddoSkeletonEditorCfg, .key = shown.key));
+}
+
+// a new slider for the selected animation
+static void act_slider_made(unsigned int at)
+{
+    (void)at;
+    const ReddoSkeletonEditorShown shown = hotkey_view();
+    if (shown.properties == REDDO_SKELETON_PROPERTIES_ANIMATION)
+    {
+        hotkey_cursor_put(shown.key, EMBED_CALL(reddo_skeleton_choose.begun, ReddoSkeletonEditorCfg, .key = shown.key,
+                                                .at = REDDO2D_CONSTRAINT_SLIDER));
+    }
+}
+
+// Sequence of the selected attachment turned, where the Inspector shows its rows
+static void act_sequenced(unsigned int at)
+{
+    (void)at;
+    const ReddoSkeletonEditorShown shown = hotkey_view();
+    if ((shown.constraint.rows != 0u) && (shown.constraint.row[0].label != EMBED_NULL) &&
+        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = shown.constraint.row[0].label, .other = "Sequence",
+                   .cap = LABEL_MAX_LEN))
+    {
+        (void)EMBED_CALL(reddo_skeleton_constraint.pressed, ReddoSkeletonEditorCfg, .at = 0u, .to = 0u);
+    }
+}
+
+// The strength of the brush of the Weights tool a hundredth more for `at` 0, and a hundredth less for 1. Direct takes
+// the step on its weight
+static void act_strengthened(unsigned int at)
+{
+    const ReddoSkeletonEditorShown shown = hotkey_view();
+    if (shown.tool != REDDO_SKELETON_TOOL_WEIGHTS)
+    {
+        return;
+    }
+    const unsigned int slider = (shown.weights.brush == REDDO_SKELETON_WEIGHTS_DIRECT)
+                                    ? REDDO_SKELETON_WEIGHTS_WEIGHT
+                                    : REDDO_SKELETON_WEIGHTS_STRENGTH;
+    (void)EMBED_CALL(reddo_skeleton_weights.slid, ReddoSkeletonEditorCfg, .key = shown.key, .at = slider,
+                     .place = shown.weights.sliders[slider] + ((at == 0u) ? HOTKEY_STRENGTH : -HOTKEY_STRENGTH));
+    // the step is a whole drag of the slider
+    EMBED_CALL(reddo_skeleton_editor.released, ReddoSkeletonEditorCfg, .now_ms = clock_milliseconds());
+}
+
+// Overlay of the Weights tool turned. With another tool on, the Weights tool comes on with its overlay
+static void act_overlaid(unsigned int at)
+{
+    (void)at;
+    const ReddoSkeletonEditorShown shown = hotkey_view();
+    const int tooled = shown.tool == REDDO_SKELETON_TOOL_WEIGHTS;
+    if (!tooled)
+    {
+        EMBED_CALL(reddo_skeleton_editor.picked, ReddoSkeletonEditorCfg, .tool = REDDO_SKELETON_TOOL_WEIGHTS,
+                   .axes = shown.axes);
+    }
+    if (tooled || ((shown.weights.checks & REDDO_SKELETON_WEIGHTS_OVERLAY) == 0u))
+    {
+        EMBED_CALL(reddo_skeleton_weights.checked, ReddoSkeletonEditorCfg, .at = HOTKEY_OVERLAY);
+    }
 }
 
 // the filter `at` turned in the view on show at the foot, the Dopesheet or the Graph
@@ -197,6 +287,14 @@ static const Hotkey s_hotkeys[] = {
     {.command = "attachment-hover", .act = act_hovered},
     {.command = "bone-order-up", .act = act_bones_ordered},
     {.command = "bone-order-down", .act = act_bones_ordered, .at = 1u},
+    {.command = "draw-order-top", .act = act_drawn},
+    {.command = "draw-order-bottom", .act = act_drawn, .at = 1u},
+    {.command = "region-mesh", .act = act_meshed},
+    {.command = "sequence", .act = act_sequenced},
+    {.command = "new-slider", .act = act_slider_made},
+    {.command = "weights-overlay", .act = act_overlaid},
+    {.command = "weights-strength-up", .act = act_strengthened},
+    {.command = "weights-strength-down", .act = act_strengthened, .at = 1u},
     {.command = "play-forward", .act = act_played, .at = REDDO_SKELETON_EDITOR_PLAY, .animates = 1},
     {.command = "play-backward", .act = act_played, .at = REDDO_SKELETON_EDITOR_REVERSE, .animates = 1},
     {.command = "first-frame", .act = act_played, .at = REDDO_SKELETON_EDITOR_FIRST, .animates = 1},

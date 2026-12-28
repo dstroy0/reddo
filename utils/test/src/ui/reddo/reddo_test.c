@@ -23,6 +23,7 @@
 #include "../../../../../ui/reddo/reddo.c"
 #include "../../../../../ui/reddo/reddo_icons.h"
 #include "../../../../../ui/reddo/skeleton/skeleton_editor_keys.h"
+#include "../../../../../ui/reddo/skeleton/skeleton_editor_mesh.h"
 #include "../../../../../ui/reddo/view/gameview_play.h"
 #include "../../check/check.h"
 #include "../../check/test_clock.h"
@@ -897,6 +898,38 @@ static int reddo_hotkey_pressed(Reddo *reddo, const char *name)
     return done;
 }
 
+// the command `name` run as a hotkey, and then the view read again
+static int reddo_hotkey_done(Reddo *reddo, const char *name)
+{
+    const int done = EMBED_CALL(reddo_hotkey_run, ReddoCfg, .reddo = reddo, .text = name);
+    reddo_viewed(reddo);
+    return done == 1;
+}
+
+// The hotkeys of the Weights tool. Overlay picks the tool the first time, and the two steps move the strength of a
+// brush, and the weight of Direct
+static void reddo_weights_hotkeys_checked(Reddo *reddo)
+{
+    const float begun = reddo->shown.weights.sliders[REDDO_SKELETON_WEIGHTS_STRENGTH];
+    check_that(reddo_hotkey_done(reddo, "weights-strength-down") &&
+                   (reddo->shown.weights.sliders[REDDO_SKELETON_WEIGHTS_STRENGTH] == begun),
+               "the strength stays while another tool is on");
+    check_that(reddo_hotkey_done(reddo, "weights-overlay") && (reddo->shown.tool == REDDO_SKELETON_TOOL_WEIGHTS) &&
+                   ((reddo->shown.weights.checks & REDDO_SKELETON_WEIGHTS_OVERLAY) != 0u),
+               "Weights Overlay picks the Weights tool with its overlay");
+    check_that(reddo_hotkey_done(reddo, "weights-overlay") && (reddo->shown.tool == REDDO_SKELETON_TOOL_WEIGHTS) &&
+                   ((reddo->shown.weights.checks & REDDO_SKELETON_WEIGHTS_OVERLAY) == 0u),
+               "a second Weights Overlay turns the overlay off");
+    EMBED_CALL(reddo_skeleton_weights.moded, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_WEIGHTS_ADD);
+    (void)reddo_hotkey_done(reddo, "weights-strength-down");
+    (void)reddo_hotkey_done(reddo, "weights-strength-down");
+    (void)reddo_hotkey_done(reddo, "weights-strength-up");
+    const float strength = reddo->shown.weights.sliders[REDDO_SKELETON_WEIGHTS_STRENGTH];
+    check_that((strength < (begun - 0.005f)) && (strength > (begun - 0.015f)) && (reddo->shown.weights.slider == 0u),
+               "a step changes the strength by a hundredth and holds no slider");
+    EMBED_CALL(reddo_skeleton_weights.moded, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_WEIGHTS_DIRECT);
+}
+
 // The hotkeys of the skeleton view: their first keys, a key that a person gives, and a command with no key at first
 static void reddo_hotkeys_checked(Reddo *reddo)
 {
@@ -923,6 +956,7 @@ static void reddo_hotkeys_checked(Reddo *reddo)
                "the menus and the door run a hotkey by its command, and Copy is one for a skeleton");
     reddo_viewed(reddo);
     const int scaled = reddo->shown.tool == REDDO2D_TOOL_SCALE;
+    reddo_weights_hotkeys_checked(reddo);
     reddo->work.open = reddo_gameview_work_table();
     check_that(scaled && !reddo_hotkey_pressed(reddo, "C") && (reddo_hotkey_barred(reddo, "rotate-tool") == 1) &&
                    (reddo_hotkey_barred(reddo, "copy") == REACH_NONE),
