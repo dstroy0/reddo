@@ -11,8 +11,9 @@ source "$TOP/deps/export/includes/program/build_parts/library.sh"
 source "$TOP/deps/window/includes/window/window_sources.sh"
 source "$TOP/deps/export/includes/program/build_parts/lto_words.sh"
 source "$TOP/deps/export/includes/program/build_parts/compile_objects.sh"
-# the rulesets of reddo2d, which each program of reddo bundles
-LIBRARY_FILES=(--files rulesets .rrs "$TOP/includes/reddo/reddo2d/rulesets")
+source "$TOP/includes/reddo/web/web_parts.sh"
+# the rulesets of reddo2d and the web player, which each program of reddo bundles
+LIBRARY_FILES=(--files rulesets .rrs "$TOP/includes/reddo/reddo2d/rulesets" --files web_parts .part "$WEB_PARTS")
 source "$TOP/includes/reddo/reddo2d/pool_words.sh"
 JOBS="${JOBS:-$(nproc 2> /dev/null || echo 4)}"
 
@@ -84,7 +85,8 @@ reddo_target() {
     mkdir -p "$OUT/library"
 }
 
-# the library of includes with MMgr for the target, and the bundler of what the code of includes reads from a program
+# The library of includes with MMgr for the target, and the bundler of what the code of includes reads from a program.
+# Then comes the web player, which the bundler puts into a program
 reddo_library() {
     library_sources_found
     compile_objects "$OUT/library/objects" "${LIBRARY_SOURCES[@]}" || return 1
@@ -96,6 +98,7 @@ reddo_library() {
     ENTRY_WORDS=()
     bundler_linked "$BUNDLER" "$OUT/library/library.a" "$EXPORT_TOP/includes/program/bundle/library_bundle.c" ||
         { echo "  build failed: the bundler of reddo did not link"; return 1; }
+    web_parts_built
 }
 
 # What the program $1 gives the code of includes, into the C file BUNDLED: the catalog $2 of its commands, the notes $3 of

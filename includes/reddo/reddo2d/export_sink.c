@@ -143,7 +143,7 @@ unsigned long long reddo2d_export_sink_room(const Reddo2dExportSinkCfg *args)
 const char *reddo2d_export_sink_extension(const Reddo2dExportSinkCfg *args)
 {
     static const char *const s_extensions[REDDO2D_FORMATS] = {".json", ".skel", ".gif", ".png", ".png",
-                                                              ".psd",  ".jpg",  ".avi", ".mov"};
+                                                              ".psd",  ".jpg",  ".avi", ".mov", ".html"};
     const unsigned int format = args->settings_read->format;
     return s_extensions[(format < REDDO2D_FORMATS) ? format : REDDO2D_FORMAT_PNG];
 }

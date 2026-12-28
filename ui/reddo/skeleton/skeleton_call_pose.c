@@ -184,7 +184,8 @@ void skeleton_call_exports_skeleton_used(const SkeletonCallCfg *args)
     const unsigned int first = (args->skeleton->count.animations != 0u) ? 0u : REDDO2D_NONE;
     exports->started = EMBED_CALL(
         reddo_skeleton_exporter.started, ReddoSkeletonExporterCfg, .skeleton_read = args->skeleton,
-        .again = exports->again, .preview = exports->preview, .animation = (active != REDDO2D_NONE) ? active : first,
+        .key = args->state->editor->key, .again = exports->again, .preview = exports->preview,
+        .animation = (active != REDDO2D_NONE) ? active : first,
         .skin = skeleton_read_skin_of(&(SkeletonReadCfg){.state = args->state, .skeleton = args->skeleton}),
         .pins_read = args->state->skins->pins.places, .pins = args->state->skins->pins.count, .pose_read = pose);
     if (pose != EMBED_NULL)

@@ -33,7 +33,7 @@
 // 1 where the panel shows: it is open, and the format is one of images
 static int preview_open(const ReddoSkeletonExporterShown *exporter)
 {
-    return (exporter->preview.open != 0u) && (exporter->settings->format >= REDDO2D_FORMAT_GIF);
+    return (exporter->preview.open != 0u) && REDDO2D_FORMAT_DRAWS(exporter->settings->format);
 }
 
 // the frame of the panel as a viewport of its own, with the box of the frame of the export through the camera

@@ -47,11 +47,13 @@ static const char *const s_export_buttons[REDDO_SKELETONVIEW_EXPORT_BUTTONS] = {
 static const char *const s_export_outputs[] = {"Output folder", "Output file", "Output prefix"};
 // the head of each format, and the head over the first format of a group
 static const char *const s_export_titles[REDDO2D_FORMATS] = {
-    "Export JSON", "Export Binary", "Export GIF", "Export PNG",          "Export Animated PNG",
-    "Export PSD",  "Export JPEG",   "Export AVI", "Export QuickTime MOV"};
-static const char *const s_export_heads[REDDO2D_FORMATS] = {
-    [REDDO2D_FORMAT_JSON] = "Data", [REDDO2D_FORMAT_GIF] = "Image", [REDDO2D_FORMAT_AVI] = "Video"};
-#define EXPORT_HEADS 3
+    "Export JSON", "Export Binary", "Export GIF", "Export PNG",           "Export Animated PNG",
+    "Export PSD",  "Export JPEG",   "Export AVI", "Export QuickTime MOV", "Export HTML"};
+static const char *const s_export_heads[REDDO2D_FORMATS] = {[REDDO2D_FORMAT_JSON] = "Data",
+                                                            [REDDO2D_FORMAT_GIF] = "Image",
+                                                            [REDDO2D_FORMAT_AVI] = "Video",
+                                                            [REDDO2D_FORMAT_HTML] = "Web"};
+#define EXPORT_HEADS 4
 
 // the sizes of the pane in pixels of the window: the step of a row, its height, the room between two parts, and the
 // widths
@@ -111,7 +113,7 @@ static unsigned int export_rows(const SkeletonviewCtx *args, unsigned int *rows)
 // the format of `args` has a rule before the settings of its own, which the data formats do not have
 static int export_ruled(const SkeletonviewCtx *args)
 {
-    return args->shown->exporter.settings->format >= REDDO2D_FORMAT_GIF;
+    return REDDO2D_FORMAT_DRAWS(args->shown->exporter.settings->format);
 }
 
 static ReddoSkeletonExportPlace export_place(unsigned int row)
@@ -293,7 +295,7 @@ static void export_buttons_laid(const SkeletonviewCtx *args, const ExportSizes *
 {
     const int across = sizes->button + sizes->gap;
     const int right = foot.x + foot.width - sizes->button;
-    const int images = args->shown->exporter.settings->format >= REDDO2D_FORMAT_GIF;
+    const int images = REDDO2D_FORMAT_DRAWS(args->shown->exporter.settings->format);
     const Rect none = {0, 0, 0, 0};
     buttons[EXPORT_DEFAULTS] = images ? (Rect){right - across, top, sizes->button, sizes->high} : none;
     buttons[EXPORT_PREVIEW] = images ? (Rect){right, top, sizes->button, sizes->high} : none;

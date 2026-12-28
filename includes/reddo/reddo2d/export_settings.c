@@ -72,9 +72,9 @@ typedef struct
     unsigned int count;
 } SettingTable;
 
-static const char *const s_classes[REDDO2D_FORMATS] = {"export-json", "export-binary", "export-gif",
-                                                       "export-png",  "export-apng",   "export-psd",
-                                                       "export-jpeg", "export-avi",    "export-mov"};
+static const char *const s_classes[REDDO2D_FORMATS] = {"export-json", "export-binary", "export-gif",  "export-png",
+                                                       "export-apng", "export-psd",    "export-jpeg", "export-avi",
+                                                       "export-mov",  "export-html"};
 // the words of the two data formats with no `export-` before them, which the files of Spine 4.2 have too
 static const char *const s_short_classes[] = {"json", "binary"};
 
@@ -154,7 +154,7 @@ static const SettingRow s_rows[] = {
     SETTING_AT(SETTING_NUMBER, SETTING_RENDER, "fitWidth", fit[0]),
     SETTING_AT(SETTING_NUMBER, SETTING_RENDER, "fitHeight", fit[1]),
     SETTING_AT(SETTING_TRUTH, SETTING_RENDER, "enlarge", enlarge),
-    SETTING_AT(SETTING_COLOR, SETTING_RENDER, "background", background),
+    SETTING_AT(SETTING_COLOR, SETTING_RENDER | SETTING_BIT(REDDO2D_FORMAT_HTML), "background", background),
     SETTING_AT(SETTING_NUMBER, SETTING_RENDER, "fps", fps),
     SETTING_AT(SETTING_TRUTH, SETTING_RENDER, "lastFrame", last_frame),
     SETTING_AT(SETTING_NUMBER, SETTING_RENDER, "cropWidth", crop_size[0]),

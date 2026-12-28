@@ -1470,6 +1470,7 @@ format keeps its own.
 | `PNG`, `JPEG` | an image for each frame |
 | `PSD` | one file with a layer for each frame, or a file for each frame |
 | `AVI`, `MOV` | a video, with the sounds of its event keys |
+| `HTML` | one page that plays the skeleton in a browser |
 
 A press on a check turns it, and a press on a choice takes its next word. A number has a field, which also takes `+`,
 `-`, `*` or `/` before a number. The slider beside the field goes over the usual range, and the field takes a number
@@ -1531,11 +1532,31 @@ the skeleton keep their hull with Polygons, and Grid puts them into cells of one
 
 Texture Unpacker writes each image of an atlas into a folder. Unpremultiply alpha takes the alpha out of the colors.
 
+### The page of an HTML export
+
+The page is one file, and it opens from a disk or from a web server. It has the web player of reddo in it. That
+player is the engine of reddo2d as WebAssembly. Thus the page draws the skeleton as the editor does, with its meshes, its
+constraints and its physics.
+
+- The page starts with the current animation and the current skins. The pinned skins stay on.
+- It lists each animation and each skin with `Export` on.
+- Its bar has Play and Pause, the timeline, the speed, the animations, the skins and the full screen. The space bar
+  plays and pauses too.
+- Background gives the page a color. With Transparent on, the page shows a checkerboard.
+- A slow device draws fewer pixels while the animation plays, and a pause draws each pixel.
+
+The page has the text of the skeleton with its comments, and each image that an attachment shows. A person with the
+page can take them out of it. The page plays no sound. The browser needs WebGL, and WebAssembly with its SIMD.
+
+The build of reddo makes the player with clang and `wasm-ld`. A build with no WebAssembly in its compiler refuses the
+export.
+
 ### The words of the command line
 
 | Word | Work |
 |---|---|
 | `reddo export <skeleton> <folder> json` | the JSON. `binary`, `json+pack` and `binary+pack` are the other kinds |
+| `reddo export <skeleton> <folder>/ html` | the page `<skeleton>.html` in the folder |
 | `reddo export <skeleton> <folder> <settings>` | the export of a settings file |
 | `reddo export <settings>` | the same, with `input` and `output` from the settings |
 | `reddo pack <images> <folder> <name>` | an atlas of a folder of images. A settings file can stand for the name |

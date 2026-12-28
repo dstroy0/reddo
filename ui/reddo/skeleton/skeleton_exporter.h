@@ -166,6 +166,7 @@ struct ReddoSkeletonExporterCfg
     const Reddo2dPose *pose_read;
     ReddoSkeletonExporterShown *shown_out;
     const Reddo2dPsd *psd_read;
+    const char *key;
 };
 
 typedef struct

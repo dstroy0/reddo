@@ -1,0 +1,326 @@
+<!doctype html>
+<!-- reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>reddo</title>
+<style>
+:root { color-scheme: dark; --ground: #14122e; --bar: #1d1a42; --line: #38336e; --text: #e8e6fa; --dim: #a8a4cf; --lit: #8f7bff; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--ground); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+#stage { flex: 1; min-height: 0; position: relative; }
+#stage.clear { background: repeating-conic-gradient(#1f1c40 0 25%, #191636 0 50%) 0 0 / 32px 32px; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#said { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--dim); }
+#said[hidden] { display: none; }
+#bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; background: var(--bar); border-top: 1px solid var(--line); }
+#bar label { display: flex; align-items: center; gap: 6px; color: var(--dim); }
+#bar label[hidden] { display: none; }
+button, select { min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: #27235a; color: var(--text); font: inherit; }
+button { min-width: 36px; display: inline-grid; place-items: center; cursor: pointer; }
+button:hover, select:hover { border-color: var(--lit); }
+:focus-visible { outline: 2px solid var(--lit); outline-offset: 2px; }
+button svg { width: 16px; height: 16px; fill: currentColor; }
+select { max-width: 40vw; }
+#time { flex: 1 1 160px; min-width: 120px; accent-color: var(--lit); }
+#clock { min-width: 12ch; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main id="stage"><canvas id="view" role="img" aria-label="The animation"></canvas><p id="said" role="status">Loading</p></main>
+<div id="bar" role="group" aria-label="Playback">
+<button id="play" type="button" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="mark" d=""/></svg></button>
+<input id="time" type="range" min="0" max="1" step="any" value="0" aria-label="Timeline">
+<output id="clock" for="time">0.00 / 0.00</output>
+<label>Speed <select id="speed"><option value="0.1">10%</option><option value="0.25">25%</option><option value="0.5">50%</option><option value="1" selected>100%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+<label id="animations">Animation <select id="animation"></select></label>
+<label id="skins">Skin <select id="skin"></select></label>
+<button id="full" type="button" aria-label="Full screen"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h5v2H3v3H1zM10 1h5v5h-2V3h-3zM1 10h2v3h3v2H1zM13 10h2v5h-5v-2h3z"/></svg></button>
+</div>
+<!--parts-->
+<script>
+"use strict";
+// The script of the web player. The parts of the page come before it, each byte of them in base64:
+// - `module` is the engine, a module of WebAssembly (web_player.c).
+// - `files` has a line for each file, its path and then its bytes.
+// - `settings` has a line for each setting of the export, its name and then its value.
+const part = (id) => document.getElementById(id);
+const reads = new TextDecoder();
+const writes = new TextEncoder();
+const PAUSE = "M3 2h4v12H3zM9 2h4v12H9z";
+const PLAY = "M4 2l10 6-10 6z";
+// the share of the stage that the box of the animation fills
+const FILL = 0.9;
+// The milliseconds of a frame that are too many for smooth play, and the frames that one measure takes. A slow device
+// draws fewer pixels while it plays, down to the least share of them
+const SLOW = 20;
+const MEASURE = 12;
+const LEAST = 0.35;
+
+function bytesOf(text) {
+    const chars = atob(text);
+    const bytes = new Uint8Array(chars.length);
+    for (let at = 0; at < chars.length; at += 1) {
+        bytes[at] = chars.charCodeAt(at);
+    }
+    return bytes;
+}
+
+// the pairs of the part `id`, each a text and its bytes
+function pairsOf(id) {
+    return part(id).textContent.trim().split("\n").filter((line) => line !== "").map((line) => {
+        const [name, value] = line.split(" ");
+        return [reads.decode(bytesOf(name)), bytesOf(value || "")];
+    });
+}
+
+function say(text) {
+    part("said").textContent = text;
+    part("said").hidden = text === "";
+}
+
+// The canvas shows a frame through WebGL. The frame of the engine has its bytes as blue, green, red and alpha, and the
+// shader puts them in the order of the canvas
+function screenOf(canvas) {
+    const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
+    if (!gl) {
+        throw new Error("This browser gives the page no WebGL.");
+    }
+    const begin = () => {
+        const program = gl.createProgram();
+        const shaders = [
+            [gl.VERTEX_SHADER, "attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x+1.0,1.0-a.y)*0.5;gl_Position=vec4(a,0.0,1.0);}"],
+            [gl.FRAGMENT_SHADER, "precision mediump float;varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v).bgra;}"],
+        ];
+        for (const [kind, source] of shaders) {
+            const shader = gl.createShader(kind);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            gl.attachShader(program, shader);
+        }
+        gl.bindAttribLocation(program, 0, "a");
+        gl.linkProgram(program);
+        gl.useProgram(program);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    };
+    begin();
+    canvas.addEventListener("webglcontextlost", (event) => event.preventDefault());
+    canvas.addEventListener("webglcontextrestored", begin);
+    return {
+        most: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+        show(pixels, width, height) {
+            canvas.width = canvas.width === width ? canvas.width : width;
+            canvas.height = canvas.height === height ? canvas.height : height;
+            gl.viewport(0, 0, width, height);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        },
+    };
+}
+
+// the engine with the files of the page in it
+async function engineOf() {
+    let calls;
+    const page = {
+        clock: () => performance.now(),
+        said: (text, length) => console.log(reads.decode(new Uint8Array(calls.memory.buffer, text, length))),
+    };
+    const { instance } = await WebAssembly.instantiate(bytesOf(part("module").textContent.trim()), { page });
+    calls = instance.exports;
+    const text = () => {
+        const room = new Uint8Array(calls.memory.buffer, calls.player_text(), 256);
+        return reads.decode(room.subarray(0, room.indexOf(0)));
+    };
+    if (!calls.player_begun()) {
+        throw new Error("This browser gives the page too little memory.");
+    }
+    for (const [path, bytes] of pairsOf("files")) {
+        new Uint8Array(calls.memory.buffer).set([...writes.encode(path), 0], calls.player_text());
+        const place = calls.player_file(bytes.length);
+        if (!place) {
+            throw new Error(`The page has no room for ${path}.`);
+        }
+        new Uint8Array(calls.memory.buffer).set(bytes, place);
+    }
+    if (!calls.player_opened()) {
+        throw new Error(`The skeleton does not open. Line ${calls.player_line()}: ${text()}`);
+    }
+    return { calls, text };
+}
+
+async function run() {
+    const given = pairsOf("settings").map(([name, value]) => [name, reads.decode(value)]);
+    const settings = new Map(given);
+    const { calls, text } = await engineOf();
+    const canvas = part("view");
+    const screen = screenOf(canvas);
+    const ground = settings.get("background") || "";
+    part("stage").style.background = ground;
+    part("stage").classList.toggle("clear", ground === "");
+    calls.player_name();
+    document.title = text();
+    canvas.setAttribute("aria-label", text());
+
+    // each name that the export takes, in the list `id`
+    const listed = (id, count, name, exported) => {
+        for (let at = 0; at < count; at += 1) {
+            if (exported(at)) {
+                name(at);
+                part(id).add(new Option(text(), String(at)));
+            }
+        }
+        const first = [...part(id).options].findIndex((option) => option.text === settings.get(id));
+        part(id).selectedIndex = Math.max(first, part(id).options.length === 0 ? -1 : 0);
+    };
+    listed("animation", calls.player_animations(), calls.player_animation_name, calls.player_animation_exported);
+    listed("skin", calls.player_skins(), calls.player_skin_name, calls.player_skin_exported);
+    part("animations").hidden = part("animation").options.length === 0;
+    part("skins").hidden = part("skin").options.length < 2;
+
+    let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let duration = 0;
+    let last = 0;
+    let stale = true;
+    let detail = 1;
+    let spent = 0;
+    let frames = 0;
+    let box = [0, 0, 1, 1];
+
+    const boxed = () => {
+        const at = part("animation").value;
+        calls.player_boxed(at === "" ? 0xffffffff : Number(at));
+        box = [0, 1, 2, 3].map((edge) => calls.player_box(edge));
+        stale = true;
+    };
+    const marked = () => {
+        part("mark").setAttribute("d", playing ? PAUSE : PLAY);
+        part("play").setAttribute("aria-label", playing ? "Pause" : "Play");
+        stale = true;
+    };
+    const drawn = () => {
+        const ratio = (window.devicePixelRatio || 1) * (playing ? detail : 1);
+        const width = Math.max(1, Math.min(screen.most, Math.round(canvas.clientWidth * ratio)));
+        const height = Math.max(1, Math.min(screen.most, Math.round(canvas.clientHeight * ratio)));
+        const across = Math.max(box[2] - box[0], 1);
+        const down = Math.max(box[3] - box[1], 1);
+        const scale = Math.min(width / across, height / down) * FILL;
+        const left = width / 2 - ((box[0] + box[2]) / 2) * scale;
+        const top = height / 2 - ((box[1] + box[3]) / 2) * scale;
+        const place = calls.player_drawn(width, height, scale, left, top);
+        if (!place) {
+            throw new Error(`The frame does not draw. ${text()}`);
+        }
+        screen.show(new Uint8Array(calls.memory.buffer, place, width * height * 4), width, height);
+    };
+    const timed = () => {
+        const time = calls.player_time();
+        part("time").value = String(time);
+        part("clock").textContent = `${time.toFixed(2)} / ${duration.toFixed(2)}`;
+    };
+    const measured = (begun) => {
+        spent += performance.now() - begun;
+        frames += 1;
+        if (frames === MEASURE) {
+            detail = spent / frames > SLOW ? Math.max(LEAST, detail * 0.8) : detail;
+            spent = 0;
+            frames = 0;
+        }
+    };
+    const frame = (now) => {
+        // a page that was not on show does not catch up
+        const seconds = Math.min(Math.max(now - last, 0), 100) / 1000;
+        last = now;
+        try {
+            if (playing && duration > 0) {
+                const begun = performance.now();
+                calls.player_stepped(seconds * Number(part("speed").value));
+                drawn();
+                timed();
+                measured(begun);
+                stale = true;
+            } else if (stale) {
+                drawn();
+                timed();
+                stale = false;
+            }
+            requestAnimationFrame(frame);
+        } catch (error) {
+            say(error.message);
+        }
+    };
+    const played = (mixes) => {
+        const at = part("animation").value;
+        duration = at === "" ? 0 : calls.player_played(Number(at), mixes);
+        part("time").max = String(duration || 1);
+        part("time").disabled = duration === 0;
+    };
+
+    for (const [, pin] of given.filter(([name]) => name === "pin")) {
+        for (let at = 0; at < calls.player_skins(); at += 1) {
+            calls.player_skin_name(at);
+            if (text() === pin) {
+                calls.player_pinned(at);
+            }
+        }
+    }
+    calls.player_dressed(part("skin").value === "" ? 0xffffffff : Number(part("skin").value));
+    played(0);
+    boxed();
+    marked();
+    say("");
+
+    part("play").addEventListener("click", () => {
+        playing = !playing;
+        marked();
+    });
+    part("time").addEventListener("input", () => {
+        playing = false;
+        calls.player_sought(Number(part("time").value));
+        marked();
+    });
+    part("animation").addEventListener("change", () => {
+        played(1);
+        boxed();
+    });
+    part("skin").addEventListener("change", () => {
+        calls.player_dressed(Number(part("skin").value));
+        boxed();
+    });
+    part("full").hidden = !document.fullscreenEnabled;
+    part("full").addEventListener("click", () => {
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+        } else {
+            document.documentElement.requestFullscreen();
+        }
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === " " && !(event.target instanceof HTMLButtonElement) && !(event.target instanceof HTMLSelectElement)) {
+            event.preventDefault();
+            part("play").click();
+        }
+    });
+    new ResizeObserver(() => {
+        stale = true;
+    }).observe(canvas);
+    requestAnimationFrame((now) => {
+        last = now;
+        frame(now);
+    });
+}
+
+run().catch((error) => say(error.message));
+</script>
+</body>
+</html>

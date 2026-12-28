@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // reddo_export.c: the word `export` of reddo. `reddo export <skeleton> <folder> <export> [--clean]` exports a skeleton
-// as the command line of Spine does (export.h). The export is `json`, `json+pack`, `binary` or `binary+pack`. Else it
-// is the path of a settings file that Save of the Export dialog gives (export_settings.h).
+// as the command line of Spine does (export.h). The export is `json`, `json+pack`, `binary`, `binary+pack` or `html`.
+// Else it is the path of a settings file that Save of the Export dialog gives (export_settings.h).
 //
 // `reddo export <settings> [--clean]` takes the skeleton and the folder from `input` and `output` of the settings. In
 // place of a skeleton, a folder exports each skeleton in it, in the order of their names. With Skeletons at the one
@@ -29,10 +29,9 @@ typedef struct
 } ReddoExportWord;
 
 static const ReddoExportWord s_words[] = {
-    {"json", REDDO2D_FORMAT_JSON, 0u},
-    {"json+pack", REDDO2D_FORMAT_JSON, 1u},
-    {"binary", REDDO2D_FORMAT_BINARY, 0u},
-    {"binary+pack", REDDO2D_FORMAT_BINARY, 1u},
+    {"json", REDDO2D_FORMAT_JSON, 0u},     {"json+pack", REDDO2D_FORMAT_JSON, 1u},
+    {"binary", REDDO2D_FORMAT_BINARY, 0u}, {"binary+pack", REDDO2D_FORMAT_BINARY, 1u},
+    {"html", REDDO2D_FORMAT_HTML, 0u},
 };
 // the end of the name of a skeleton file, and the bytes of a name of a file at most
 #define REDDO_EXPORT_END ".skeleton"

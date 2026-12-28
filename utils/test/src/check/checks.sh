@@ -51,7 +51,7 @@ done
 SHARED=("${WINDOW_SOURCES[@]}" "${BODY_SOURCES[@]}" "$HERE/check.c" "$HERE/test_clock.c")
 while IFS= read -r source; do
     SHARED+=("$source")
-done < <(find "$TOP/includes/reddo" -name '*.c' -not -name '*_audio.c' | sort)
+done < <(find "$TOP/includes/reddo" -name '*.c' -not -name '*_audio.c' -not -path '*/web/*' | sort)
 PROGRAM_SOURCES=()
 if [ -n "$PROGRAM" ]; then
     while IFS= read -r source; do

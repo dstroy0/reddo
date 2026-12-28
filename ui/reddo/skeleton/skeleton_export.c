@@ -58,7 +58,7 @@ static const ExportNote s_notes[] = {
 #define EXPORT_SECONDS_DIGITS 3u
 
 static const char *const s_formats[REDDO2D_FORMATS] = {"JSON", "Binary", "GIF", "PNG", "APNG",
-                                                       "PSD",  "JPEG",   "AVI", "MOV"};
+                                                       "PSD",  "JPEG",   "AVI", "MOV", "HTML"};
 
 // the row `at` of the table or of the texture packer, and the first row for a place past the table
 static const ExportRow *export_row(unsigned int at)

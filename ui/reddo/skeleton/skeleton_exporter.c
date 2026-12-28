@@ -108,6 +108,8 @@ typedef struct
     char path[PATH_MAX_LEN];
     char folder[PATH_MAX_LEN];
     SkeletonTextCopy copy;
+    PlatformText page;
+    int paged;
     void (*woken)(void);
     int (*opened)(const char *path, VerbaLinea *said);
     int (*imported)(const char *path, const Reddo2dPsdSettings *settings);
@@ -169,6 +171,34 @@ static unsigned int exporter_state(void)
     return ticket_order_done(&s_exporter_workers.jobs, s_exporter.ticket) ? EXPORTER_ENDED : EXPORTER_RUNS;
 }
 
+// the text of the skeleton put on the text that an export of HTML reads
+static void exporter_page_put(const EachTextLengthCfg *args)
+{
+    // the text of a view is under REDDO2D_FILE_BYTES, which a size holds
+    (void)mmgr_line_put_n(&s_exporter.page.line, args->text, (embed_word)args->length);
+}
+
+// The text of the view `key` kept for the worker, where the export of the task is one of HTML
+static void exporter_page_kept(const char *key)
+{
+    s_exporter.paged = (s_exporter.run.format == REDDO2D_FORMAT_HTML) && (key != EMBED_NULL);
+    if (s_exporter.paged)
+    {
+        platform_text_begun(&s_exporter.page, REDDO2D_FILE_BYTES + 1ULL, platform_owner_place(EXPORTER_OWNER),
+                            PLATFORM_TIER_MOVABLE);
+        (void)EMBED_CALL(reddo_text.whole, ReddoTextCfg, .key = key, .each = exporter_page_put);
+    }
+}
+
+static void exporter_page_ended(void)
+{
+    if (s_exporter.paged)
+    {
+        platform_text_ended(&s_exporter.page);
+    }
+    s_exporter.paged = 0;
+}
+
 // the end of the task and of its wake waited for
 static void exporter_waited(void)
 {
@@ -177,6 +207,7 @@ static void exporter_waited(void)
     s_exporter.runs = 0u;
     // the worker has no more use for the skeleton of the task
     skeleton_text_copy_ended(&s_exporter.copy);
+    exporter_page_ended();
 }
 
 // the settings that Pack Settings shows
@@ -486,6 +517,9 @@ static void exporter_exported(const Reddo2dSkeleton *skeleton, const Reddo2dPose
     platform_text_begun(&notes, EXPORTER_NOTES, platform_owner_place(EXPORTER_OWNER), PLATFORM_TIER_MOVABLE);
     exporter->answer =
         EMBED_CALL(reddo2d_export.ran, Reddo2dExportCfg, .skeleton_read = skeleton, .folder = exporter->folder,
+                   .text = exporter->paged ? platform_text_bytes(&exporter->page) : EMBED_NULL,
+                   // the text is under REDDO2D_FILE_BYTES, which fits an unsigned int
+                   .length = exporter->paged ? (unsigned int)platform_text_size(&exporter->page) : 0u,
                    .out = exporter->run.output, .settings_read = &exporter->run, .project = named ? name : EMBED_NULL,
                    .animation = exporter->animation, .skin = exporter->skin, .pins_read = exporter->pins,
                    .pins = exporter->pins_count, .pose_read = pose, .sheet = &exporter->sheet, .owner = EXPORTER_OWNER,
@@ -673,15 +707,17 @@ int reddo_skeleton_exporter_started(const ReddoSkeletonExporterCfg *args)
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = exporter->pins, .src = args->pins_read,
                    .bytes = exporter->pins_count * EMBED_SIZEOF(unsigned int));
     }
-    const int posed = (exporter->run.format >= REDDO2D_FORMAT_GIF) &&
+    const int posed = REDDO2D_FORMAT_DRAWS(exporter->run.format) &&
                       (exporter->run.export_type == REDDO2D_EXPORT_POSE) && (args->pose_read != EMBED_NULL);
     if (!posed)
     {
+        exporter_page_kept(args->key);
         const int begins = skeleton_text_copy_made(args->skeleton_read, &exporter->copy) &&
                            exporter_begun(REDDO_SKELETON_EXPORTER_EXPORT);
         if (!begins)
         {
             skeleton_text_copy_ended(&exporter->copy);
+            exporter_page_ended();
         }
         return begins;
     }

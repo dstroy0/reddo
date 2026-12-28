@@ -26,9 +26,10 @@ static const char *const s_reasons[] = {
     ("a sound is not a WAV file of PCM in 8 or 16 bits, an MP3 file or an OGG file of Vorbis, in 1 or 2 channels, from "
      "8000 to 192000 frames a second"),
     "the caller stopped the bake",
+    "this program has no web player, as its build had no WebAssembly",
 };
 
-_Static_assert((EMBED_SIZEOF(s_reasons) / EMBED_SIZEOF(s_reasons[0])) == (REDDO2D_STOPPED + 1u),
+_Static_assert((EMBED_SIZEOF(s_reasons) / EMBED_SIZEOF(s_reasons[0])) == (REDDO2D_WEB_MISSING + 1u),
                "each answer of reddo2d.h must have its reason");
 
 // The reason of each answer of the read of a game, as the answers table of game_format.md gives it. EMBED_NULL is an
@@ -54,9 +55,10 @@ static const char *const s_game_reasons[] = {
     "a file does not read",
     EMBED_NULL,
     EMBED_NULL,
+    EMBED_NULL,
 };
 
-_Static_assert((EMBED_SIZEOF(s_game_reasons) / EMBED_SIZEOF(s_game_reasons[0])) == (REDDO2D_STOPPED + 1u),
+_Static_assert((EMBED_SIZEOF(s_game_reasons) / EMBED_SIZEOF(s_game_reasons[0])) == (REDDO2D_WEB_MISSING + 1u),
                "each answer of reddo2d.h must have its place in the reasons of a game");
 
 const char *reddo2d_answer_reason(const Reddo2dAnswerCfg *args)

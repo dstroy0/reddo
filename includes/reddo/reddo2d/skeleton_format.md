@@ -562,3 +562,4 @@ the name of the skeleton. The preview only plays: the edits are in the skeleton 
 | `REDDO2D_MARKUP` | markup does not close, or an end tag names another element |
 | `REDDO2D_UNWRITTEN` | a file does not write |
 | `REDDO2D_UNREAD` | a file does not read |
+| `REDDO2D_WEB_MISSING` | an export of HTML from a program whose build had no WebAssembly |

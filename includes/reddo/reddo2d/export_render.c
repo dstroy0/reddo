@@ -1122,7 +1122,7 @@ static unsigned int render_called(const Reddo2dExportCfg *args, unsigned int pas
                             .art = &sheet->art, .owner = args->owner, .line_out = args->line_out);
     }
     *args->step_out = (answer == REDDO2D_READ) ? REDDO2D_SHEET_BAKE : *args->step_out;
-    const int data = settings->format < REDDO2D_FORMAT_GIF;
+    const int data = !REDDO2D_FORMAT_DRAWS(settings->format);
     answer = ((answer == REDDO2D_READ) && data) ? REDDO2D_UNKNOWN : answer;
     answer = ((answer == REDDO2D_READ) && !(settings->fps > 0.0)) ? REDDO2D_RANGE : answer;
     ExportRender *const render = (answer == REDDO2D_READ)

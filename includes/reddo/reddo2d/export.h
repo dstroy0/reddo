@@ -113,6 +113,19 @@ unsigned int reddo2d_export_rendered(const Reddo2dExportCfg *args);
 // color carries its alpha. A side past REDDO2D_EXPORT_PREVIEW_SIDE shrinks there. The answers are those of
 // reddo2d_export_rendered
 unsigned int reddo2d_export_previewed(const Reddo2dExportCfg *args);
+// The skeleton as one page of HTML that plays it in a browser, by the settings `settings_read`. The page has the web
+// player of reddo, the text of the skeleton, and the images that its attachments show. It needs no server.
+//
+// `text` is the text of the skeleton, also where `skeleton_read` gives its records. An `out` that ends with a `/` is a
+// folder, and the page takes the name of the skeleton there. Else `out` is the path of the page. The page starts with
+// `animation` and `skin`, and with the `pins` pinned skins at `pins_read`. It lists each animation and each skin with
+// `Export` on.
+//
+// The answer is REDDO2D_READ, or a refusal of the read, or one of these (export_html.c):
+// - REDDO2D_WEB_MISSING where the program has no web player.
+// - REDDO2D_NAME_UNKNOWN for an attachment whose image is on no disk, at its line.
+// - REDDO2D_UNREAD with no text, REDDO2D_UNWRITTEN for a page that does not write, and REDDO2D_NO_CELL.
+unsigned int reddo2d_export_html(const Reddo2dExportCfg *args);
 // The export that the format of `settings_read` asks for. A data format goes into the folder `out` through
 // reddo2d_export_data, with the settings in place of the arguments. A format of images goes through
 // reddo2d_export_rendered, which reads `out` as the output of Spine. The answer is that of the call
@@ -172,14 +185,16 @@ typedef struct
     unsigned int (*data)(const Reddo2dExportCfg *args);
     unsigned int (*rendered)(const Reddo2dExportCfg *args);
     unsigned int (*previewed)(const Reddo2dExportCfg *args);
+    unsigned int (*html)(const Reddo2dExportCfg *args);
     unsigned int (*ran)(const Reddo2dExportCfg *args);
     unsigned int (*folder)(const Reddo2dExportCfg *args);
 } Reddo2dExportNs;
-EMBED_TABLE_LAYOUT(Reddo2dExportNs, data, rendered, previewed, ran, folder);
+EMBED_TABLE_LAYOUT(Reddo2dExportNs, data, rendered, previewed, html, ran, folder);
 EMBED_TABLE_STORAGE Reddo2dExportNs reddo2d_export EMBED_UNUSED = {
     .data = reddo2d_export_data,
     .rendered = reddo2d_export_rendered,
     .previewed = reddo2d_export_previewed,
+    .html = reddo2d_export_html,
     .ran = reddo2d_export_ran,
     .folder = reddo2d_export_folder,
 };

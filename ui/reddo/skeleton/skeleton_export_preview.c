@@ -175,7 +175,7 @@ int reddo_skeleton_export_preview_due(const ReddoSkeletonExportPreviewCfg *args)
     const int corners = (hold >= REDDO_SKELETON_EXPORT_PREVIEW_CORNER) && (hold < REDDO_SKELETON_EXPORT_PREVIEW_ROWS);
     const int crops = (hold == REDDO_SKELETON_EXPORT_PREVIEW_MOVES) || corners;
     // a data format has no image
-    const int images = args->settings_read->format >= REDDO2D_FORMAT_GIF;
+    const int images = REDDO2D_FORMAT_DRAWS(args->settings_read->format);
     if ((s_preview.open == 0u) || !images || crops || (preview_state() != PREVIEW_IDLE))
     {
         return 0;

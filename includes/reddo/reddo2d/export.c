@@ -184,5 +184,5 @@ unsigned int reddo2d_export_ran(const Reddo2dExportCfg *args)
         each.extension = settings->extension;
         return reddo2d_export_data(&each);
     }
-    return reddo2d_export_rendered(&each);
+    return (settings->format == REDDO2D_FORMAT_HTML) ? reddo2d_export_html(&each) : reddo2d_export_rendered(&each);
 }

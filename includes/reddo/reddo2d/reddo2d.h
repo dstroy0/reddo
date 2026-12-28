@@ -102,6 +102,7 @@ typedef struct
 #define REDDO2D_UNREAD 17u
 #define REDDO2D_SOUND_FORMAT 18u
 #define REDDO2D_STOPPED 19u
+#define REDDO2D_WEB_MISSING 20u
 
 // the place that names no record of a table
 #define REDDO2D_NONE 0xffffffffu
