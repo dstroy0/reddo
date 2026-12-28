@@ -303,6 +303,9 @@ typedef struct
     unsigned int graph_first;
     int locked[REDDO_SKELETON_EDITOR_FOOT];
     unsigned int graph_anchor;
+    // the row of the curve under the pointer, REDDO2D_NONE for none, and the frame and the value of the pointer
+    unsigned int graph_hover;
+    float graph_hover_at[2];
     unsigned int filter_out[REDDO_SKELETON_EDITOR_FOOT];
     int filtering[REDDO_SKELETON_EDITOR_FOOT];
     int filter_open;

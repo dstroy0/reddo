@@ -555,7 +555,16 @@ static void plot_edits_checked(Work *work, const WindowFrame *frame, const char 
                    view_holds(key, "time 1\nroot.rotate(deg 1") && !view_holds(key, "deg 180)") &&
                    (shown_read().graph_keys[shown_read().graph[2].first_key + 1u].value > 180.0f),
                "a drag of a key straight up keeps its time and raises its value");
-    check_that(undone(work, frame, key), "one undo takes back the drag up");
+    const ReddoSkeletonEditorShown moving = shown_read();
+    check_that(moving.graph_moving && near(moving.graph_origin[0], 2.0f) && near(moving.graph_origin[1], 180.0f),
+               "while the drag goes on, the Graph has the place that the key came from");
+    check_that(undone(work, frame, key) && !shown_read().graph_moving, "one undo takes back the drag up");
+    EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = middle_y);
+    check_that((shown_read().graph_hover == 2u) && (shown_read().graph_context == 2u),
+               "the curve under the pointer is the context curve");
+    EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = -1, .y = -1);
+    check_that((shown_read().graph_hover == REDDO2D_NONE) && (shown_read().graph_context == 2u),
+               "with the pointer off the curves, the context curve stays");
     check_that((key_pressed(work, frame, first, start_x, start_y, 0u, 1u) == (int)WORK_TAKEN) &&
                    (moved_to(work, frame, middle_x, start_y, MOD_ALT) == WORK_EDITED) &&
                    view_holds(key, "time 0.5\nroot.rotate(deg 0)\ntime 1.5\nroot.rotate(deg 180)\n") &&

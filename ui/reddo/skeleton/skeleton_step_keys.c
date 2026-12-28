@@ -650,6 +650,16 @@ int skeleton_step_played_called(const SkeletonStepCfg *args)
     return 1;
 }
 
+void skeleton_step_graph_hovered_called(const SkeletonStepCfg *args)
+{
+    SkeletonGraph *const graph = args->owns->graph;
+    const int on = args->args->at < graph->graph_rows;
+    graph->graph_hover = on ? args->args->at : REDDO2D_NONE;
+    graph->graph_anchor = on ? args->args->at : graph->graph_anchor;
+    graph->graph_hover_at[0] = args->args->x;
+    graph->graph_hover_at[1] = args->args->y;
+}
+
 void skeleton_step_graph_boxed_called(const SkeletonStepCfg *args)
 {
     args->owns->key_picks->selections = (args->args->adds != 0) ? args->owns->key_picks->selections : 0u;

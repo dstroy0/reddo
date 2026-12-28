@@ -883,6 +883,14 @@ typedef struct
     const ReddoSkeletonGraphPoint *graph_points;
     unsigned int graph_point_count;
     unsigned int graph_first;
+    // The row of the context curve, which Select All takes first, and that of the curve under the pointer. Each is
+    // REDDO2D_NONE for none. Then come the frame and the value of the pointer
+    unsigned int graph_context;
+    unsigned int graph_hover;
+    float graph_hover_at[2];
+    // 1 while a drag moves keys of the plot, and the frame and the value of the pressed key at its press
+    int graph_moving;
+    float graph_origin[2];
     float plot[4];
     int graph_auto;
     int plot_boxing;

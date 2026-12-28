@@ -20,6 +20,8 @@
 // the most lines of the grid of the values, and the most places after the point of a number of the grid
 #define GRAPH_LINES 64u
 #define GRAPH_PLACES 4u
+// the black over the color of the context curve
+#define GRAPH_DARK 0x58000000u
 
 // The color of the curve of the row `row`. The type of its keys gives it, as in Spine. The curves of a color key take
 // the red, the green and the blue that they key, and alpha takes the second text color
@@ -328,7 +330,11 @@ EMBED_INLINE void graph_curve_draw(const SkeletonviewCtx *args)
     const Palette *const palette = work->palette;
     const ReddoSkeletonEditorShown *const shown = args->shown;
     const ReddoSkeletonGraphRow *const row = &shown->graph[args->at];
-    const Color color = graph_color(palette, row);
+    // the context curve is darker, as in Spine 4.3
+    const Color plain = graph_color(palette, row);
+    const Color color = (args->at == shown->graph_context)
+                            ? EMBED_CALL(color_over, RasterCfg, .background_color = plain, .color = GRAPH_DARK)
+                            : plain;
     // the curve in the store stands dim behind the curve on show
     const SkeletonviewCtx dim = {.work = work, .shown = shown, .laid = args->laid, .color = palette->text_3};
     for (unsigned int at = 1u; shown->graph_storing && (at < row->stored_points); at += 1u)
@@ -460,4 +466,5 @@ void skeletonview_graph_draw(const SkeletonviewCtx *args)
     EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work,
                .rect = (Rect){x, laid->ruler.y, 1, laid->ruler.height + laid->keys.height}, .color = palette->signal);
     EMBED_CALL(skeletonview_plot_box_draw, SkeletonviewCtx, .work = work, .shown = shown, .laid = laid);
+    EMBED_CALL(skeletonview_plot_marks_draw, SkeletonviewCtx, .work = work, .shown = shown, .laid = laid);
 }

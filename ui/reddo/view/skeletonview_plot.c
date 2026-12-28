@@ -10,7 +10,11 @@
 // scales them in time, as in Spine
 #include "skeletonview_internal.h"
 
+#include "base/arith/arith.h"
 #include "window/input_event.h"
+
+// the bytes of the word of a curve in its name, with the marks between its parts
+#define PLOT_WORD_BYTES 32u
 
 // whether the square of `reach` pixels each side of the frame and the value `at` of the plot holds the place of `work`
 static int plot_square_holds(const SkeletonviewCtx *args, const float *at, int reach)
@@ -261,5 +265,122 @@ void skeletonview_plot_box_draw(const SkeletonviewCtx *args)
     {
         EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = args->work, .rect = (Rect){plot.x, y, plot.width, 1},
                    .color = args->work->palette->text);
+    }
+}
+
+// the place of the point `point` of the plot in pixels, into the 2 numbers at `place_out`
+static void plot_point_placed(const SkeletonviewCtx *args, const ReddoSkeletonGraphPoint *point, float *place_out)
+{
+    // a place stops SKELETONVIEW_PLOT_FAR pixels from the plot, which a float holds
+    place_out[0] = (float)EMBED_CALL(skeletonview_plot_x, SkeletonviewCtx, .shown = args->shown, .laid = args->laid,
+                                     .place = point->frame);
+    place_out[1] = (float)EMBED_CALL(skeletonview_plot_y, SkeletonviewCtx, .shown = args->shown, .laid = args->laid,
+                                     .place = point->value);
+}
+
+// the square of the distance in pixels from the pointer of `work` to the line between the places `from` and `to`
+static float plot_line_far(const WorkCfg *work, const float *from, const float *to)
+{
+    const float across = to[0] - from[0];
+    const float down = to[1] - from[1];
+    // a place of the pointer is a few thousand pixels, which a float holds
+    const float over_x = (float)work->x - from[0];
+    const float over_y = (float)work->y - from[1];
+    const float length = (across * across) + (down * down);
+    const float share =
+        arith_clamp_f32(((over_x * across) + (over_y * down)) / ((length > 0.0f) ? length : 1.0f), 0.0f, 1.0f);
+    const float far_x = over_x - (share * across);
+    const float far_y = over_y - (share * down);
+    return (far_x * far_x) + (far_y * far_y);
+}
+
+void skeletonview_plot_pointed(const SkeletonviewCtx *args)
+{
+    const ReddoSkeletonEditorShown *const shown = args->shown;
+    const WorkCfg *const work = args->work;
+    const int side = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_KEY);
+    // a reach of a few pixels is far inside a float
+    const float reach = (float)((side / 2) + 1);
+    float least = reach * reach;
+    unsigned int found = REDDO2D_NONE;
+    for (unsigned int row = 0u; (args->at != 0u) && (row < shown->graph_rows); row += 1u)
+    {
+        const ReddoSkeletonGraphRow *const curve = &shown->graph[row];
+        if ((curve->kind != REDDO2D_DOPESHEET_TIMELINE) || (curve->shown == 0u) || (curve->points == 0u))
+        {
+            continue;
+        }
+        const ReddoSkeletonGraphPoint *const points = &shown->graph_points[curve->first_point];
+        float places[2][2];
+        plot_point_placed(args, &points[0], places[0]);
+        for (unsigned int at = 1u; at < curve->points; at += 1u)
+        {
+            // the two places take turns, and each point goes to pixels one time
+            plot_point_placed(args, &points[at], places[at % 2u]);
+            const float away = plot_line_far(work, places[(at + 1u) % 2u], places[at % 2u]);
+            // where two curves are as near, the last one drawn wins
+            found = (away <= least) ? row : found;
+            least = arith_min_f32(away, least);
+        }
+    }
+    const SkeletonviewPlotPlace place = EMBED_CALL(skeletonview_plot_place, SkeletonviewCtx, .shown = shown,
+                                                   .laid = args->laid, .x = work->x, .y = work->y);
+    EMBED_CALL(reddo_skeleton_rows.hovered, ReddoSkeletonEditorCfg, .at = found, .x = place.frame, .y = place.value);
+}
+
+// the name of the curve `row` beside the pointer: its record, its property and its word, on the ground of a pane
+static void plot_name_draw(const SkeletonviewCtx *args, const ReddoSkeletonGraphRow *row)
+{
+    const WorkCfg *const work = args->work;
+    const Rect plot = args->laid->keys;
+    char name[(2u * REDDO2D_CHAIN_BYTES) + PLOT_WORD_BYTES];
+    VerbaLinea line = mmgr_line_over(name, EMBED_SIZEOF(name));
+    mmgr_line_put(&line, row->record);
+    mmgr_line_put(&line, ": ");
+    mmgr_line_put(&line, row->name);
+    if (row->word[0] != '\0')
+    {
+        mmgr_line_ch(&line, ' ');
+        mmgr_line_put(&line, row->word);
+    }
+    (void)mmgr_line_finish(&line);
+    const int pad = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_PAD);
+    const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = name);
+    const int x = EMBED_CALL(skeletonview_plot_x, SkeletonviewCtx, .shown = args->shown, .laid = args->laid,
+                             .place = args->shown->graph_hover_at[0]);
+    const int y = EMBED_CALL(skeletonview_plot_y, SkeletonviewCtx, .shown = args->shown, .laid = args->laid,
+                             .place = args->shown->graph_hover_at[1]);
+    // the name stands over the pointer at its right, and it stays inside the plot
+    const int most = (plot.x + plot.width) - width;
+    const int left = ((x + pad) < most) ? (x + pad) : most;
+    const int above = (y - args->laid->row) - pad;
+    const Rect rect = {(left > plot.x) ? left : plot.x, (above > plot.y) ? above : (y + pad), width, args->laid->row};
+    EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work, .rect = rect, .color = work->palette->surface);
+    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = rect, .x = rect.x + pad, .text = name,
+               .length = line.at, .color = work->palette->text);
+}
+
+void skeletonview_plot_marks_draw(const SkeletonviewCtx *args)
+{
+    const ReddoSkeletonEditorShown *const shown = args->shown;
+    const WorkCfg *const work = args->work;
+    if (shown->graph_moving)
+    {
+        const int side =
+            EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_KEY);
+        EMBED_CALL(skeletonview_plot_square_draw, SkeletonviewCtx, .work = work, .shown = shown, .laid = args->laid,
+                   .color = work->palette->text_2, .to = shown->graph_origin, .pixels = side);
+        EMBED_CALL(skeletonview_plot_square_draw, SkeletonviewCtx, .work = work, .shown = shown, .laid = args->laid,
+                   .color = work->palette->well, .to = shown->graph_origin, .pixels = side - 2);
+        return;
+    }
+    if ((shown->graph_hover >= shown->graph_rows) || shown->plot_boxing)
+    {
+        return;
+    }
+    const ReddoSkeletonGraphRow *const row = &shown->graph[shown->graph_hover];
+    if ((row->kind == REDDO2D_DOPESHEET_TIMELINE) && (row->shown != 0u) && (row->points != 0u))
+    {
+        plot_name_draw(args, row);
     }
 }

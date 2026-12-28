@@ -556,6 +556,8 @@ int skeleton_step_played_called(const SkeletonStepCfg *args);
 // The box of the plot moved to the frame `frame` and the value `value`. The selection is the selection at the start
 // of the box, and each key of a curve on show that the box holds
 void skeleton_step_plot_swept(const SkeletonStepCfg *args);
+// the work of `reddo_skeleton_graph_hovered` (skeleton_editor_keys.h)
+void skeleton_step_graph_hovered_called(const SkeletonStepCfg *args);
 // the work of `reddo_skeleton_graph_boxed` (skeleton_editor.h)
 void skeleton_step_graph_boxed_called(const SkeletonStepCfg *args);
 // the ghosts made again where what they show changed. 1 while they need the pose bake to stay open

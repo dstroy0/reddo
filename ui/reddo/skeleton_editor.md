@@ -997,6 +997,10 @@ it is. Alt at the press on a handle makes its key `separate` first, and Alt down
 Shift holds the handle on its line through its key, and changes its length alone. Ctrl with Shift changes the
 length of the other handle of the same key by the same share.
 
+The name of the curve under the pointer shows beside it, and the curve becomes the context curve, as in Spine 4.3. The
+plot draws the context curve darker. Select All takes the keys of that curve first, and then those of each curve on show.
+While a drag moves keys, a ring stands where the pressed key was.
+
 The curve buttons Linear, Stepped and Bezier stand in a strip at the foot of the Graph. A press on one gives each
 selected key that curve of its own, as one step of undo. Bezier gives the handles of a line, a third and two thirds
 into the step, and Bezier on a bezier resets them so. A key with no curve of its own takes none for the curve of its

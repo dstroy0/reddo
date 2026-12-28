@@ -230,6 +230,10 @@ int reddo_skeleton_graph_curved(const ReddoSkeletonEditorCfg *args);
 // _EASE_IN, as one step of undo (dopesheet.h). 1 where the text changed
 int reddo_skeleton_graph_shaped(const ReddoSkeletonEditorCfg *args);
 
+// The pointer over the plot with no press: `at` is the row of the curve under it, and a place past the rows is none.
+// `x` and `y` are its frame and its value. The curve becomes the context curve, as in Spine 4.3, and with none under
+// the pointer the last one stays
+void reddo_skeleton_graph_hovered(const ReddoSkeletonEditorCfg *args);
 // the key `at` of the Graph deleted alone, as one step of undo: 1 where the text changed
 int reddo_skeleton_graph_deleted(const ReddoSkeletonEditorCfg *args);
 
@@ -317,8 +321,9 @@ typedef struct
     int (*held)(const ReddoSkeletonEditorCfg *args);
     int (*dragged)(const ReddoSkeletonEditorCfg *args);
     unsigned int (*dropped)(const ReddoSkeletonEditorCfg *args);
+    void (*hovered)(const ReddoSkeletonEditorCfg *args);
 } ReddoSkeletonRowsNs;
-EMBED_TABLE_LAYOUT(ReddoSkeletonRowsNs, locked, refreshed, selected, all, held, dragged, dropped);
+EMBED_TABLE_LAYOUT(ReddoSkeletonRowsNs, locked, refreshed, selected, all, held, dragged, dropped, hovered);
 EMBED_TABLE_STORAGE ReddoSkeletonRowsNs reddo_skeleton_rows EMBED_UNUSED = {
     .locked = reddo_skeleton_rows_locked,
     .refreshed = reddo_skeleton_rows_refreshed,
@@ -327,6 +332,7 @@ EMBED_TABLE_STORAGE ReddoSkeletonRowsNs reddo_skeleton_rows EMBED_UNUSED = {
     .held = reddo_skeleton_rows_held,
     .dragged = reddo_skeleton_rows_dragged,
     .dropped = reddo_skeleton_rows_dropped,
+    .hovered = reddo_skeleton_graph_hovered,
 };
 
 // the filters of the Graph and of the Dopesheet, and their menu

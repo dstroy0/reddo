@@ -2428,6 +2428,11 @@ int reddo_skeleton_graph_stretched(const ReddoSkeletonEditorCfg *args)
         &(SkeletonActCfg){.state = &s_state, .owns = &s_own, .args = args, .moved_out = reddo_skeleton_plot.stretched});
 }
 
+void reddo_skeleton_graph_hovered(const ReddoSkeletonEditorCfg *args)
+{
+    skeleton_step_graph_hovered_called(&(SkeletonStepCfg){.state = &s_state, .owns = &s_own, .args = args});
+}
+
 void reddo_skeleton_graph_boxed(const ReddoSkeletonEditorCfg *args)
 {
     skeleton_step_graph_boxed_called(&(SkeletonStepCfg){.state = &s_state, .owns = &s_own, .args = args});

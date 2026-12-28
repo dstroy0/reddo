@@ -91,6 +91,14 @@ void skeleton_make_shown(const SkeletonMakeCfg *args, ReddoSkeletonEditorShown *
         .graph_points = args->state->graph->graph_points,
         .graph_point_count = args->state->graph->graph_point_count,
         .graph_first = args->state->graph->graph_first,
+        .graph_context = args->state->graph->graph_anchor,
+        .graph_hover = args->state->graph->graph_hover,
+        .graph_hover_at = {args->state->graph->graph_hover_at[0], args->state->graph->graph_hover_at[1]},
+        .graph_moving = args->state->curve_drag->held && args->state->curve_drag->written &&
+                        (args->state->curve_drag->anchor != REDDO2D_NONE) &&
+                        (args->state->curve_drag->handle == REDDO2D_NONE) &&
+                        (args->state->curve_drag->edge == REDDO2D_NONE),
+        .graph_origin = {args->state->curve_drag->anchor_frame, args->state->curve_drag->anchor_value},
         .plot = {args->state->graph->plot[0], args->state->graph->plot[1], args->state->graph->plot[2],
                  args->state->graph->plot[3]},
         .graph_auto = args->state->graph->graph_auto,

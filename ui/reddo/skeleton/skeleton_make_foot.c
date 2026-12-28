@@ -45,6 +45,7 @@ int skeleton_make_sheet_key_kept(const void *context, const Reddo2dSkeleton *ske
 
 static void skeleton_make_graph(const SkeletonMakeCfg *args, const Reddo2dSkeleton *skeleton)
 {
+    const unsigned int before = args->owns->graph->graph_rows;
     args->owns->graph->graph_rows = 0u;
     args->owns->graph->graph_key_count = 0u;
     args->owns->graph->graph_point_count = 0u;
@@ -79,6 +80,8 @@ static void skeleton_make_graph(const SkeletonMakeCfg *args, const Reddo2dSkelet
         .sheet_keys = REDDO_SKELETON_EDITOR_SHEET_KEYS, .rows_out = args->owns->graph->graph,
         .keys_out = args->owns->graph->graph_keys, .points_out = args->owns->graph->graph_points,
         .owner = g_skeleton_owner);
+    // the rows under the pointer changed with their count, and the next move of the pointer finds its curve again
+    args->owns->graph->graph_hover = (count.rows == before) ? args->owns->graph->graph_hover : REDDO2D_NONE;
     args->owns->graph->graph_rows = count.rows;
     args->owns->graph->graph_key_count = count.keys;
     args->owns->graph->graph_point_count = count.points;

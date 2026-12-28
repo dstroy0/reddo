@@ -83,12 +83,11 @@ static void graph_curve_put(const GraphCurve *curve, unsigned int value, unsigne
                                    keys,
                                    "",
                                    "",
-                                   .part = part};
-    graph_words_put(args, sheet,
-                    single ? EMBED_CALL(reddo2d_graph.name, Reddo2dGraphCfg, .skeleton_read = args->skeleton_read,
-                                        .key_read = first, .value = value)
-                           : EMBED_NULL,
-                    row);
+                                   .part = part,
+                                   .word = EMBED_CALL(reddo2d_graph.name, Reddo2dGraphCfg,
+                                                      .skeleton_read = args->skeleton_read, .key_read = first,
+                                                      .value = value)};
+    graph_words_put(args, sheet, single ? row->word : EMBED_NULL, row);
     for (unsigned int setup = 0u; (curves != 0u) && (setup < 2u); setup += 1u)
     {
         float rest[REDDO2D_CURVES] = {0.0f};

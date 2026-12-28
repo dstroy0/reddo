@@ -857,6 +857,12 @@ static void skeletonview_pointed(const WorkCfg *args)
         inside ? EMBED_CALL(skeletonview_handle_found, SkeletonviewCtx, .work = args, .shown = &shown, .laid = &laid)
                : 0u;
     EMBED_CALL(reddo_skeleton_handle.pointed, ReddoSkeletonEditorCfg, .at = handle);
+    // a floating pane over the plot has an index of its own
+    const int plotted = (shown.tab == REDDO_SKELETON_EDITOR_GRAPH) && (index >= REDDO_SKELETONVIEW_PLOT) &&
+                        (index != REDDO_SKELETONVIEW_PLOT_RULER) &&
+                        (index < (REDDO_SKELETONVIEW_PLOT_HANDLES + (2u * REDDO_SKELETON_GRAPH_KEYS)));
+    EMBED_CALL(skeletonview_plot_pointed, SkeletonviewCtx, .work = args, .shown = &shown, .laid = &laid,
+               .at = plotted ? 1u : 0u);
     EMBED_CALL(reddo_skeleton_bone.pointed, ReddoSkeletonEditorCfg, .x = place.x, .y = place.y, .grip = place.grip,
                .at = inside ? 1u : 0u);
 }

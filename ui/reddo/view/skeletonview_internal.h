@@ -1452,5 +1452,11 @@ unsigned int skeletonview_plot_moved(const SkeletonviewCtx *args);
 // The box of a drag in the plot, as an outline of the link color from its corners. With no drag of a box, the box of
 // the selected keys where they stand at more than one frame (skeletonview_plot.c)
 void skeletonview_plot_box_draw(const SkeletonviewCtx *args);
+// The curve on show under the pointer of `work` given to the editor, or none where `at` is 0 for a pointer off the plot
+// (skeletonview_plot.c)
+void skeletonview_plot_pointed(const SkeletonviewCtx *args);
+// The name of the curve under the pointer, beside it. While a drag moves keys, a ring stands where the pressed key was
+// (skeletonview_plot.c)
+void skeletonview_plot_marks_draw(const SkeletonviewCtx *args);
 
 #endif

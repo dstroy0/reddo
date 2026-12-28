@@ -27,8 +27,11 @@ typedef struct ReddoSkeletonCurvesCfg ReddoSkeletonCurvesCfg;
 //
 // Last come its item, a place of the table of names, and the place of the attachment that it keys. Each is
 // REDDO2D_NONE where the row has none. The line of the statement of the item follows (dopesheet_row.h). Then comes the
-// type of its keys (skeleton_key_type.h). The place among the curves on show of its property ends the record.
-// The row whose place is 0 shows the name of the property (skeleton_graph_row.h).
+// type of its keys (skeleton_key_type.h).
+//
+// The place among the curves on show of its property comes next. The row whose place is 0 shows the name of the
+// property (skeleton_graph_row.h). The word of the curve ends the record, such as x. It is empty for a property with
+// one curve.
 //
 // A property with no curve, such as Attach, has one row with no key and no point. The row of an event and the row of
 // the draw order are rows of a record with their timeline
@@ -54,6 +57,7 @@ typedef struct
     unsigned int item;
     unsigned int type;
     unsigned int part;
+    const char *word;
 } ReddoSkeletonGraphRow;
 
 // a point of a curve of the Graph: its frame and its value

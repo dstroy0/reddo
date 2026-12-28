@@ -119,6 +119,7 @@ void reddo_skeleton_curve_drag_anchored(const ReddoSkeletonCurveDragCfg *args)
     drag->anchor = REDDO2D_NONE;
     drag->anchor_row = row;
     drag->anchor_value = held ? args->keys[args->at].value : 0.0f;
+    drag->anchor_frame = held ? args->keys[args->at].frame : 0.0f;
     for (unsigned int at = 0u; at < drag->count; at += 1u)
     {
         ReddoSkeletonTakeValue *const curve = &drag->curves[at];
