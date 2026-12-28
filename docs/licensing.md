@@ -11,6 +11,8 @@ You can use this work under the AGPL-3.0-or-later. That will always be free. To 
 
 **A game for consumers** takes the AGPL with the game exception, and needs no permission. The game can convey its own code under any terms, and it can keep that code closed. A change to reddo itself stays under the AGPL, and each person who receives the game can get the source of the change.
 
+A game with loot boxes, gambling or predatory engagement tactics does not get the exception. See [the conditions of use](condition_of_use.md).
+
 The exception is for consumer games alone. It does not reach a commercial application, a medical, clinical or scientific use, research, training, or the compression or archiving of data as a product or a service. Each of those uses falls under the AGPL, or under a commercial contract or an educator's license. See [`LICENSES/AdditionRef-Game-exception.txt`](https://github.com/dstroy0/reddo/blob/main/LICENSES/AdditionRef-Game-exception.txt).
 
 | license                  | text                                                                                                                                                                             | terms                                                                |

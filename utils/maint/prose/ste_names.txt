@@ -57,6 +57,7 @@ flattening
 floating
 folding
 formatting
+gambling
 globbing
 grouping
 halting

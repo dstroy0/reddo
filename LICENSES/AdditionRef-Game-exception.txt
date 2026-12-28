@@ -32,6 +32,28 @@ storage, transfer or archiving of data as a product or a service; and an industr
 governmental or military use. A program that adds game elements to such a use is not a Game, and a
 program that contains a Game is not a Game for its other parts.
 
+"Predatory Design" is any of the following in a program, or in a service that a program uses:
+
+  (a) a loot box: the sale, for money or for anything that money buys, of a chance at an item, where
+      the player does not know before the payment what the player gets;
+
+  (b) gambling: a stake of money, or of anything that a person can buy or sell for money, on an
+      outcome of chance; or
+
+  (c) a predatory engagement tactic: a design whose purpose is to make a player pay or keep playing
+      by deceit, pressure or compulsion. That includes, without limit: a false countdown or a false
+      shortage; a price, or the odds of an outcome, that the program hides or obscures; an obstacle
+      made in order to sell its removal; a loss of what a player has because the player stops or
+      stays away; a way to leave, to cancel or to get money back that is harder than the way in; and
+      an offer aimed at a player because the player is a child or spends by compulsion.
+
+A reward of chance that a player gets by play alone, with no payment, is not a loot box. Chance in
+the rules of a program with no stake of value, such as dice or cards, is not gambling. A sale where
+the player sees before the payment what it is and what it costs in money is not Predatory Design by
+itself, and (c) still applies to how the program makes it.
+
+A program that contains Predatory Design is not a Game, from the first day it contains it.
+
 A file is an "Independent Module" if it is part of a Game, and it either requires the Runtime
 Library for execution after a Compilation Process, or makes use of an interface provided by the
 Runtime Library, but is not otherwise based on the Runtime Library.

@@ -16,7 +16,9 @@ of three alternatives. It does not apply them to anyone who has not signed an Or
 
 A GAME FOR CONSUMERS DOES NOT NEED THIS LICENSE. The Game Exception lets a Game, as it defines one,
 use reddo and keep its own code closed. This license is for a closed product or service that is not
-such a Game, and for a Game whose maker does not convey the source of its changes to reddo.
+such a Game, and for a Game whose maker does not convey the source of its changes to reddo. A game
+with loot boxes, gambling or predatory engagement tactics is not such a Game, and Section 7.6 of
+this license forbids them too.
 
 This document is an alternative to AGPL-3.0-or-later. It is not a term added to that license, it
 does not modify that license, and it restricts no right that license gives to anyone. Nothing in it
@@ -65,9 +67,9 @@ R.3  The terms of this license protect the following interests, which together a
             continue after his death and provide for a successor bound to the Purpose.
 
        (f)  The people the work can reach. A product made with the Software can hold what people
-            keep closed, can hold data about its players, and can reach systems that belong to
-            others. Section 7 exists so that commercial use of the Software does not become a
-            route for harm to any of them.
+            keep closed, can hold data about its players, can prey on them, and can reach systems
+            that belong to others. Section 7 exists so that commercial use of the Software does not
+            become a route for harm to any of them.
 
 R.4  The parties agree that each interest in R.3 is legitimate, and that none of them is satisfied
      by a right to recover damages alone. Each term of this license that sets a fee, requires a
@@ -443,10 +445,16 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      belongs to has given permission in writing. Licensee Group reports a weakness it finds in a
      system of another person to that person first, in private.
 
-7.6  Who decides. Whether material is Closed Material, and whether a use is within a permission
+7.6  Predatory Design. No Covered Offering contains Predatory Design: loot boxes, gambling, or
+     predatory engagement tactics. "Predatory Design" has the meaning the Game Exception gives it
+     in the version of reddo the Order Form covers, and it applies here to every product and
+     service, whether or not it is a Game, and to each of its users as it applies to a player.
+     Licensee Group does not use the Software to make Predatory Design for any person.
+
+7.7  Who decides. Whether material is Closed Material, and whether a use is within a permission
      under Section 7.2, is decided by the written statement of the person who holds it.
 
-7.7  Scope. This Section binds only Licensee Group, and only because the Licensee signed an Order
+7.8  Scope. This Section binds only Licensee Group, and only because the Licensee signed an Order
      Form. It places no obligation on any person who uses the Software under AGPL-3.0-or-later, and
      it places no restriction on any use of the Software that AGPL-3.0-or-later permits. After a
      Contract ends it continues only as Section 22.1 states.
@@ -831,7 +839,8 @@ R.6  Where a term of this license can be read more than one way, the reading tha
        (h)  as to the conditions of use: used Closed Material without the permission Section 7.2
             requires, or after the person who holds it stated in writing that the use is outside
             that permission; named a person in breach of Section 7.3; published data in breach of
-            Section 7.4; or attacked a system, or tested its security, in breach of Section 7.5.
+            Section 7.4; attacked a system, or tested its security, in breach of Section 7.5; or
+            made or offered Predatory Design in breach of Section 7.6.
 
      This list is closed. Each act in it defeats an interest named in R.3 in a way the Licensor
      cannot reliably detect, measure or reverse once it has happened. For that reason the parties

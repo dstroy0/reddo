@@ -54,7 +54,8 @@ R.2  The terms of this license protect the following interests, which together a
             terms continue after his death and provide for a successor bound to the Purpose.
 
        (e)  The people the work can reach. A work made with the Software can hold what people keep
-            closed, can hold data about its players, and can reach systems that belong to others.
+            closed, can hold data about its players, can prey on them, and can reach systems that
+            belong to others.
             Section 7 exists so that use of the Software under a Grant does not become a route for
             harm to any of them.
 
@@ -410,10 +411,16 @@ formed under Section 2.3.
      has given permission in writing. The Licensee reports a weakness it finds in a system of
      another person to that person first, in private.
 
-7.6  Who decides. Whether material is Closed Material, and whether a use is within a permission
+7.6  Predatory Design. No Grant Work contains Predatory Design: loot boxes, gambling, or predatory
+     engagement tactics. "Predatory Design" has the meaning the Game Exception gives it in the
+     version of reddo the Grant covers, and it applies here to every Grant Work, whether or not it
+     is a Game, and to each of its users as it applies to a player. Teaching about Predatory
+     Design, and research into it that offers it to no player for payment, are not a breach.
+
+7.7  Who decides. Whether material is Closed Material, and whether a use is within a permission
      under Section 7.2, is decided by the written statement of the person who holds it.
 
-7.7  Scope. This Section binds only the Licensee and each Authorized Participant, and only because
+7.8  Scope. This Section binds only the Licensee and each Authorized Participant, and only because
      each accepted a Grant or a Sharing Permission in writing. It places no obligation on any
      person who uses the Software under AGPL-3.0-or-later, and it places no restriction on any use
      of the Software that AGPL-3.0-or-later permits. After a Grant ends it continues only as
@@ -697,7 +704,8 @@ formed under Section 2.3.
         (f)  as to the conditions of use: uses Closed Material without the permission Section 7.2
              requires, or after the person who holds it stated in writing that the use is outside
              that permission; names a person in breach of Section 7.3; publishes data in breach of
-             Section 7.4; or attacks a system, or tests its security, in breach of Section 7.5.
+             Section 7.4; attacks a system, or tests its security, in breach of Section 7.5; or
+             makes or offers Predatory Design in breach of Section 7.6.
 
       This list is closed. The notice states the facts the Licensor relies on, and the Licensor
       decides in good faith whether conduct within this Section occurred.
