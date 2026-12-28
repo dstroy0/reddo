@@ -339,6 +339,10 @@ static void camera_keys_ended(void)
     {
         (void)skeletonview_camera_released();
     }
+    if ((s_hold.move_key != CAMERA_FREE) && skeletonview_pan_released())
+    {
+        EMBED_CALL(reddo_skeleton_editor.released, ReddoSkeletonEditorCfg, .now_ms = clock_milliseconds());
+    }
     s_hold.zoom_key = s_hold.horizontal ? 0 : s_hold.zoom_key;
     s_hold.move_key = CAMERA_FREE;
     s_hold.horizontal = 0;
@@ -394,6 +398,11 @@ static void camera_held(const SkeletonviewCtx *args, int does)
     s_hold.x = (float)(middle.x - laid->box.x) / laid->units;
     s_hold.y = (float)(middle.y - laid->box.y) / laid->units;
     s_hold.units = laid->units;
+}
+
+int skeletonview_camera_pan_key(void)
+{
+    return s_hold.pan_key;
 }
 
 int skeletonview_camera_key_press(const SkeletonviewCtx *args)
@@ -512,7 +521,7 @@ int skeletonview_camera_released(void)
 void skeletonview_camera_pointed(const SkeletonviewCtx *args, int inside)
 {
     s_hold.pointer = (SkeletonviewPointer){.x = args->work->x, .y = args->work->y, .inside = inside};
-    if (s_hold.move_key == CAMERA_FREE)
+    if ((s_hold.move_key == CAMERA_FREE) || ((s_hold.does == CAMERA_FREE) && skeletonview_pan_moved(args)))
     {
         return;
     }
@@ -522,6 +531,10 @@ void skeletonview_camera_pointed(const SkeletonviewCtx *args, int inside)
         if (inside)
         {
             camera_held(args, s_hold.move_key);
+        }
+        else if (s_hold.move_key == CAMERA_PANS)
+        {
+            (void)skeletonview_pan_begun(args);
         }
         return;
     }

@@ -1383,6 +1383,9 @@ The panel of the zoom in the viewport has the same two buttons. Their keys are `
 While `J` is down, a drag with the left button pans the viewport, and while `U` is down it zooms. A drag with the right
 button and `Ctrl` zooms too. Up zooms in, and down zooms out. The same drags pan and zoom the Outline pane.
 
+`J` with a left drag also pans the tree, the Dopesheet, the Graph, and the panes Timeline and Audio, as in Spine 4.3. Pan
+Move pans the one under the pointer with no button (`skeletonview_pan.c`).
+
 Timeline in the menu Window opens and closes the floating Timeline pane. It has the controls of the playback, and the
 ruler of the Dopesheet. The wheel over the ruler zooms, and so does the slider. A drag with the right button pans. The
 button beside the slider shows every key.

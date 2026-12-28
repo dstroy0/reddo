@@ -1523,6 +1523,47 @@ static void slider_checked(Raster *raster, Work *work, const WindowFrame *frame,
     EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
 }
 
+// J with a left drag pans the tree by whole rows, no further than its first row. A press with J down picks no row
+static void tree_pan_checked(Work *work, const WindowFrame *frame)
+{
+    static char s_tall[4096];
+    VerbaLinea line = mmgr_line_over(s_tall, EMBED_SIZEOF(s_tall));
+    mmgr_line_put(&line, "skeleton tall\nsize 16 16\nbone root\n");
+    for (unsigned int bone = 0u; bone < 80u; bone += 1u)
+    {
+        mmgr_line_put(&line, "bone root.b");
+        mmgr_line_decimal(&line, bone, 1u);
+        mmgr_line_put(&line, " length 1\n");
+    }
+    check_that(mmgr_line_finish(&line) != 0u, "the skeleton with 80 bones is whole");
+    file_written("skel/tall.skeleton", s_tall);
+    char key_text[NAME_MAX_LEN];
+    const char *const key = view_opened("skel/tall.skeleton", key_text);
+    (void)EMBED_CALL(reddo_skeleton_editor.opened, ReddoSkeletonEditorCfg, .key = key);
+    baked("skel/tall.skeleton", s_tall, 1ULL);
+    (void)editor_stepped(key, "skel/tall.skeleton");
+    work->scroll = 0u;
+    int x = 0;
+    int y = 0;
+    check_that(part_found(work, frame, REDDO_SKELETONVIEW_ROWS + 6u, &x, &y), "the seventh row of the tree shows");
+    reddo_skeletonview_camera_given(&(Input){.type = INPUT_KEY_PRESSED, .name = "J"});
+    const int answer = EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame,
+                                  .index = REDDO_SKELETONVIEW_ROWS + 6u, .x = x, .y = y);
+    (void)moved_to(work, frame, x, y - (3 * REDDO_SKELETONVIEW_ROW), 0u);
+    const unsigned int panned = work->scroll;
+    (void)moved_to(work, frame, x, y - REDDO_SKELETONVIEW_ROW, 0u);
+    const unsigned int back = work->scroll;
+    (void)moved_to(work, frame, x, y + (5 * REDDO_SKELETONVIEW_ROW), 0u);
+    check_that((answer == (int)WORK_TAKEN) && (panned == 3u) && (back == 1u) && (work->scroll == 0u) &&
+                   !shown_read().bone.offered,
+               "J with a left drag pans the rows of the tree, and selects none");
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    (void)moved_to(work, frame, x, y - (3 * REDDO_SKELETONVIEW_ROW), 0u);
+    check_that(work->scroll == 0u, "after the release a move pans nothing");
+    reddo_skeletonview_camera_given(&(Input){.type = INPUT_KEY_RELEASED, .name = "J"});
+    EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
+}
+
 // Select Slider: the first slider with none selected, then the next one, and the first one again after the last. The
 // physics constraint between them stays out of it, and a skeleton with none of the kind keeps its selection
 static void slider_selected_checked(Work *work, const WindowFrame *frame)
@@ -2127,6 +2168,7 @@ int program_main(int word_count, char **words)
     choose_checked(&room.raster, &room.work, &room.frame, room.palette);
     slider_checked(&room.raster, &room.work, &room.frame, room.palette);
     slider_selected_checked(&room.work, &room.frame);
+    tree_pan_checked(&room.work, &room.frame);
     settings_checked(&room.raster, &room.work, &room.frame, room.palette);
     notes_checked(&room.raster, &room.work, &room.frame, room.palette);
     warnings_checked(&room.raster, &room.work, &room.frame, room.palette);

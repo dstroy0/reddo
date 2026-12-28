@@ -1512,6 +1512,27 @@ static void sheet_view_checked(Work *work, const WindowFrame *frame, const char 
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = ruler_x, .y = row_y);
     check_that((panned == from) && (shown_read().sheet_first == 0u) && (shown_read().sheet_from == from),
                "a drag back puts the columns and the rows back, and a move after the release pans nothing");
+    // J with a left drag, and Pan Move with no button, pan as the right drag does
+    reddo_skeletonview_camera_given(&(Input){.type = INPUT_KEY_PRESSED, .name = "J"});
+    (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame, .index = REDDO_SKELETONVIEW_SHEET,
+                     .x = middle_x, .y = row_y);
+    (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x + (width / 2),
+                     .y = row_y - REDDO_SKELETONVIEW_ROW);
+    const int keyed = (shown_read().sheet_from == 0.0f) && (shown_read().sheet_first == 1u);
+    (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = row_y);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    reddo_skeletonview_camera_given(&(Input){.type = INPUT_KEY_RELEASED, .name = "J"});
+    check_that(keyed && (shown_read().sheet_from == from), "J with a left drag pans the Dopesheet");
+    reddo_skeletonview_camera_keyed(REDDO_SKELETONVIEW_PAN_MOVE);
+    EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = row_y);
+    EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = middle_x + (width / 2),
+               .y = row_y - REDDO_SKELETONVIEW_ROW);
+    const int pointed = (shown_read().sheet_from == 0.0f) && (shown_read().sheet_first == 1u);
+    EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = row_y);
+    reddo_skeletonview_camera_given(&(Input){.type = INPUT_KEY_RELEASED, .name = "M"});
+    EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = ruler_x, .y = row_y);
+    check_that(pointed && (shown_read().sheet_from == from),
+               "Pan Move pans the Dopesheet, and the release of its key ends the pan");
     (void)EMBED_CALL(window_work.right_press, WorkCfg, .work = work, .frame = frame, .index = REDDO_SKELETONVIEW_SHEET,
                      .x = middle_x, .y = row_y);
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x - (width / 16), .y = row_y,

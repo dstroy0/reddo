@@ -293,7 +293,9 @@ static unsigned int skeletonview_press(const WorkCfg *args)
                    .at = args->index - REDDO_PANEL_SPACES);
         return WORK_TAKEN;
     }
-    if (reddo_consoleview_pressed(args))
+    if (reddo_consoleview_pressed(args) ||
+        (skeletonview_camera_pan_key() &&
+         EMBED_CALL(skeletonview_pan_begun, SkeletonviewCtx, .work = args, .shown = &shown, .laid = &laid)))
     {
         return WORK_TAKEN;
     }
@@ -643,7 +645,8 @@ static unsigned int skeletonview_moved(const WorkCfg *args)
     {
         return stroked;
     }
-    if (EMBED_CALL(skeletonview_click_still, SkeletonviewCtx, .work = args) ||
+    if (EMBED_CALL(skeletonview_pan_moved, SkeletonviewCtx, .work = args, .shown = &shown, .laid = &laid) ||
+        EMBED_CALL(skeletonview_click_still, SkeletonviewCtx, .work = args) ||
         EMBED_CALL(skeletonview_parent_moved, SkeletonviewCtx, .work = args, .shown = &shown, .laid = &laid) ||
         EMBED_CALL(skeletonview_drawn_moved, SkeletonviewCtx, .work = args, .shown = &shown, .laid = &laid) ||
         EMBED_CALL(skeletonview_camera_moved, SkeletonviewCtx, .work = args, .laid = &laid) ||
@@ -807,6 +810,7 @@ static void skeletonview_right_clicked(void)
 static void skeletonview_released(const WorkCfg *args)
 {
     const int clicked = skeletonview_camera_released();
+    (void)skeletonview_pan_released();
     if (EMBED_CALL(reddo_view_panels.released, ReddoViewPanelsCfg, .work = args))
     {
         return;
@@ -842,7 +846,8 @@ static void skeletonview_pointed(const WorkCfg *args)
         EMBED_CALL(skeletonview_found, SkeletonviewCtx, .work = &under, .shown = &shown, .laid = &laid) &&
         (index == REDDO_SKELETONVIEW_VIEWPORT) &&
         !EMBED_CALL(glass_raster_rect.rect_empty, RasterRectCfg, .rect = laid.box);
-    skeletonview_camera_pointed(&(SkeletonviewCtx){.work = args, .laid = &laid}, inside);
+    under.index = index;
+    skeletonview_camera_pointed(&(SkeletonviewCtx){.work = &under, .shown = &shown, .laid = &laid}, inside);
     const int covers = (index >= REDDO_SKELETONVIEW_TREE_FILTER) && (index < REDDO_SKELETONVIEW_TREE_SEARCH);
     EMBED_CALL(skeletonview_picture_pointed, SkeletonviewCtx, .work = args, .at = covers ? 1u : 0u);
     const SkeletonviewPlace place = EMBED_CALL(skeletonview_place, SkeletonviewCtx, .work = args, .laid = &laid);

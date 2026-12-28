@@ -1056,6 +1056,14 @@ void skeletonview_camera_middle_press(const SkeletonviewCtx *args);
 int skeletonview_camera_moved(const SkeletonviewCtx *args);
 // the end of the press: 1 where it was a click of the right button with no pan
 int skeletonview_camera_released(void);
+// 1 while J is down
+int skeletonview_camera_pan_key(void);
+// The pan of the tree, of the view at the foot or of a pane begun. The pointer of `work` is on the part `index` of it.
+// 1, or 0 where nothing there pans. Then come its move, which answers 1 while it holds, and its end, which answers 1
+// where there was one (skeletonview_pan.c)
+int skeletonview_pan_begun(const SkeletonviewCtx *args);
+int skeletonview_pan_moved(const SkeletonviewCtx *args);
+int skeletonview_pan_released(void);
 // the pointer moved with no button down, which pans or zooms while the key of a move is down
 void skeletonview_camera_pointed(const SkeletonviewCtx *args, int inside);
 SkeletonviewPointer skeletonview_camera_pointer(void);
