@@ -28,6 +28,7 @@
 #include "program/machine/report.h"
 #include "reddo_bar.h"
 #include "reddo_icons.h"
+#include "reddo_mark.h"
 #include "reddo_pace.h"
 #include "reddo_parts.h"
 #include "reddo_project.h"
@@ -72,11 +73,8 @@
 #include "window/window_ground.h"
 #include "window/work.h"
 
-// the line of the eye in the bar, as a share of its side
-#define REDDO_MARK_LINE (6.75f / 255.2f)
-
-// the color that reddo adds to the palette: that of the eye in the bar, on the rung of 88 of the ladder
-static const TokenColor s_mark_color = {"wordmark.eye", FORMATS_RGB(0xdcu, 0xddu, 0xecu)};
+// the color that reddo adds to the palette: that of its mark in the bar, on the rung of 88 of the ladder
+static const TokenColor s_mark_color = {"reddo.mark", FORMATS_RGB(0xdcu, 0xddu, 0xecu)};
 
 // The folder at `path` opened in the file manager of the system. 1, or 0 with the reason on `said`
 static int reddo_export_opened(const char *path, VerbaLinea *said);
@@ -85,7 +83,7 @@ static int reddo_export_opened(const char *path, VerbaLinea *said);
 // ticked. Where the window owes a frame, the chrome and the view drawn and the raster shown. Then the pacer told the
 // next deadline
 static void reddo_framed(const ReddoCfg *args);
-// The chrome begun with the tools of reddo, its eye home in the bar and the claim's switch on. The frame holds one
+// The chrome begun with the tools of reddo, its mark home in the bar and the claim's switch on. The frame holds one
 // view, with no tools in the bar. The paint of the lattice wakes the window. 1, or 0 where the lattice has no place
 static int reddo_chrome_begun(const ReddoCfg *args);
 // the chrome let go and the rasters given back
@@ -96,7 +94,7 @@ static int reddo_chrome_pressed(const ReddoCfg *args);
 // The release `input`: the beads spring back, and a control pressed and let go over itself acts
 static void reddo_chrome_released(const ReddoCfg *args);
 // A move of the pointer to the place of `input`, or the pointer gone from the window where `input` is EMBED_NULL. The
-// tip follows the tool, the control or the eye that the pointer is on, as the tip of tab does (ui/gui/src/window.c).
+// tip follows the tool, the control or the mark that the pointer is on, as the tip of tab does (ui/gui/src/window.c).
 // The window then owes a frame where the chrome moved or a tip went
 static void reddo_chrome_moved(const ReddoCfg *args);
 // the tip gone, as a press or a key takes it. The window owes a frame where a tip showed
@@ -106,7 +104,7 @@ static void reddo_chrome_ticked(const ReddoCfg *args);
 // the base of the frame under the view, then the corners of the panes
 static void reddo_chrome_ground(const ReddoCfg *args);
 // The parts over the view: the outline, and the strip with the tools of the editor's state lit. Then the bar, the
-// controls, the status bar, and the eye. Last the tip, over every part
+// controls, the status bar, and the mark. Last the tip, over every part
 static void reddo_chrome_parts(const ReddoCfg *args);
 // where the place of `input` is on the window, one of HIT_*
 static unsigned int reddo_chrome_hit(const ReddoCfg *args);
@@ -482,7 +480,7 @@ static void reddo_export_ticked(Reddo *reddo)
     }
 }
 
-// The frame drawn: the base, the view where the large name is not there, and the chrome's parts and the eye over them.
+// The frame drawn: the base, the view where the large name is not there, and the chrome's parts and the mark over them.
 // Then the raster shown with the borders of the window
 static void reddo_drawn(Reddo *reddo)
 {
@@ -933,7 +931,7 @@ static void reddo_displayed(const CallbackCfgEachDisplayedCfg *args)
     EMBED_CALL(reddo_framed, ReddoCfg, .reddo = reddo);
 }
 
-// a change of the system's wish for less motion: the claim, the eye and the lattice take it
+// a change of the system's wish for less motion: the claim, the mark and the lattice take it
 static void reddo_motion(void *context)
 {
     // Explicit cast reads the context as the state that the open gave
@@ -964,7 +962,7 @@ static const SystemEvents s_reddo_events = {
 // The strip holds the tools of the editor of the file. Each tool runs its command of the menus, as a key
 // or the door runs it.
 //
-// A rest on a tool shows the label of its command in a tip at the right of the tool. A rest on a control or on the eye
+// A rest on a tool shows the label of its command in a tip at the right of the tool. A rest on a control or on the mark
 // shows its name in a tip over it. The status bar shows the active animation and its frame.
 // The last row of the Console shows at its left, and a press on it shows the Console
 
@@ -1420,7 +1418,7 @@ static void reddo_chrome_tip_cleared(const ReddoCfg *args)
 }
 
 // The tip for the pointer at x, y, as the tips of tab are (ui/gui/src/window.c). A tool of the strip shows the
-// label and the keys of its command at the right of its button. A control shows its name over it, and the eye in the
+// label and the keys of its command at the right of its button. A control shows its name over it, and the mark in the
 // bar shows the name of the program over it. No tip shows elsewhere
 static void reddo_tip_pointed(Reddo *reddo, int x, int y)
 {
@@ -1527,8 +1525,8 @@ static void reddo_chrome_parts(const ReddoCfg *args)
     EMBED_CALL(window_menubar_glyphs_frame.titles_draw, WindowMenubarGlyphsFrameCfg, .menubar_read = &reddo->menubar,
                .raster = reddo->raster, .palette = reddo->palette, .frame = &reddo->frame);
     reddo_toolbar_drawn(args);
-    EMBED_CALL(window_bar_mark.draw, BarMarkCfg, .frame = &reddo->frame, .raster = reddo->raster, .name = "eye",
-               .line = REDDO_MARK_LINE, .color = reddo->palette->program[0]);
+    EMBED_CALL(reddo_mark.draw, ReddoMarkCfg, .frame = &reddo->frame, .raster = reddo->raster,
+               .color = reddo->palette->program[0]);
     // the open menus go over every part, and the tip over them
     EMBED_CALL(window_menubar_glyphs_frame.menus_draw, WindowMenubarGlyphsFrameCfg, .menubar_read = &reddo->menubar,
                .raster = reddo->raster, .palette = reddo->palette, .frame = &reddo->frame);

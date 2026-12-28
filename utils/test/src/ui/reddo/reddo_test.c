@@ -279,6 +279,34 @@ static int reddo_tip_shows(Reddo *reddo, const char *label, Rect anchor)
            (tip->anchor.height == anchor.height);
 }
 
+// The mark drawn on the square `square` of the frame, which is black before it. The foot of the prism has the color of
+// the mark, and a corner of the square and its hollow stay black
+static void reddo_mark_checked(Reddo *reddo, Rect square)
+{
+    Raster *const raster = reddo->raster;
+    const Color color = FORMATS_RGB(255u, 255u, 255u);
+    const Rect clip = raster->clip;
+    raster->clip = (Rect){0, 0, 0, 0};
+    for (int row = 0; row < square.height; row += 1)
+    {
+        for (int column = 0; column < square.width; column += 1)
+        {
+            raster->pixels[((embed_word)(square.y + row) * raster->width) + (embed_word)(square.x + column)] =
+                0xff000000u;
+        }
+    }
+    EMBED_CALL(reddo_mark.draw, ReddoMarkCfg, .frame = &reddo->frame, .raster = reddo->raster, .color = color);
+    raster->clip = clip;
+    // the places are shares of the side: the foot at 13 of 16 down its middle, and the hollow over it at 11 of 16
+    const embed_word middle = (embed_word)(square.x + (square.width / 2));
+    const Color foot = raster->pixels[((embed_word)(square.y + ((square.height * 13) / 16)) * raster->width) + middle];
+    const Color hollow =
+        raster->pixels[((embed_word)(square.y + ((square.height * 11) / 16)) * raster->width) + middle];
+    const Color corner = raster->pixels[((embed_word)square.y * raster->width) + (embed_word)square.x];
+    check_that((square.width > 0) && ((foot & 0xffu) > 0x80u) && (hollow == 0xff000000u) && (corner == 0xff000000u),
+               "the mark is the prism of the icon of reddo");
+}
+
 // The tips of the controls and of the eye. Each control shows its name over it, as the controls of tab do. The eye in
 // the bar shows the name of the program over it, as the eye of tab does
 static void reddo_tips_checked(Reddo *reddo)
@@ -293,8 +321,9 @@ static void reddo_tips_checked(Reddo *reddo)
                    "a rest on a control shows its name over it");
     }
     reddo_rested(reddo, REDDO_TEST_MIDDLE_X, 8);
-    const Rect eye = EMBED_CALL(window_bar_mark.rect, BarMarkCfg, .frame = &reddo->frame);
-    check_that(reddo_tip_shows(reddo, "orior", eye), "a rest on the eye shows the name of the program over it");
+    const Rect mark = EMBED_CALL(window_bar_mark.rect, BarMarkCfg, .frame = &reddo->frame);
+    check_that(reddo_tip_shows(reddo, "reddo", mark), "a rest on the mark shows the name of the program over it");
+    reddo_mark_checked(reddo, mark);
     reddo_rested(reddo, REDDO_TEST_MIDDLE_X, REDDO_TEST_MIDDLE_Y);
     check_that(!tip->displayed, "off the bar, the tip goes");
 }

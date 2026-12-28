@@ -5,7 +5,7 @@
 // game, it holds the room and the inspector. It holds no control of the IDE.
 //
 // The window has the chrome of tab: the lattice, the glass and the outline of the work. It also has the bar with its
-// title, the controls and the eye, and the claim. The strip down the left holds the tools of reddo, and the status bar
+// title, the controls and the mark, and the claim. The strip down the left holds the tools of reddo, and the status bar
 // shows the state of the editor.
 //
 // Reddo opens a view of the file and runs the skeleton editor on that view. Reddo keeps the text of the view, its undo,
@@ -97,7 +97,7 @@
 #define REDDO_GAME_TOOLS 3u
 
 // the rectangles of the hit test that the caption gives way to: the titles, the open menus, the toolbar, and
-// the eye in the bar
+// the mark in the bar
 #define REDDO_HIT_CLIENTS (MENUBAR_TITLES + MENUBAR_MENU_LEVELS + 2u)
 
 // what holds the view: nothing, a press of the left button, or a press of the right button

@@ -360,7 +360,7 @@ ReddoTipPlace reddo_tip_place(const Reddo *reddo, int x, int y)
     else if (EMBED_CALL(glass_raster_rect.rect_holds, RasterRectCfg,
                         .rect = EMBED_CALL(window_bar_mark.rect, BarMarkCfg, .frame = &reddo->frame), .x = x, .y = y))
     {
-        place.label = "orior";
+        place.label = "reddo";
         place.anchor = EMBED_CALL(window_bar_mark.rect, BarMarkCfg, .frame = &reddo->frame);
     }
     else
