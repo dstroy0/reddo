@@ -190,13 +190,13 @@ static void link_checked(Work *work, const WindowFrame *frame)
 
 // The tree settings of Spine on a skeleton whose bone root.hat is a skin bone, with no active skin. At first, the
 // viewport hides the bone that is not active, and the tree shows its row. The two skins stay open, each with a row of
-// the bone. Hide skin bones and constraints hides the row under root alone. With Hide
-// viewport skin bones off, each bone is active, and so the bone and its row show
+// the bone. Hide skin bones and constraints hides the row under root alone. With Show
+// inactive skin bones on, each bone is active, and so the bone and its row show
 static void skins_hidden_checked(Work *work, const WindowFrame *frame)
 {
     const unsigned long long *bits = shown_read().bones_shown;
     check_that(!shown_read().view_settings[REDDO_SKELETON_SETTING_TREE_SKIN] &&
-                   shown_read().view_settings[REDDO_SKELETON_SETTING_VIEWPORT_SKIN] && ((bits[0] & 3ULL) == 1ULL) &&
+                   !shown_read().view_settings[REDDO_SKELETON_SETTING_INACTIVE_SKIN] && ((bits[0] & 3ULL) == 1ULL) &&
                    (tree_rows_counted(REDDO2D_TREE_BONE, "hat") == 3u),
                "at first the viewport hides a skin bone that is not active, and the tree shows its row");
     EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_TREE_SKIN);
@@ -204,13 +204,13 @@ static void skins_hidden_checked(Work *work, const WindowFrame *frame)
                    (tree_rows_counted(REDDO2D_TREE_BONE, "hat") == 2u),
                "Hide skin bones and constraints hides the row of the bone that is not active");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_VIEWPORT_SKIN);
+    EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN);
     bits = shown_read().bones_shown;
-    check_that(!shown_read().view_settings[REDDO_SKELETON_SETTING_VIEWPORT_SKIN] && ((bits[0] & 3ULL) == 3ULL) &&
+    check_that(shown_read().view_settings[REDDO_SKELETON_SETTING_INACTIVE_SKIN] && ((bits[0] & 3ULL) == 3ULL) &&
                    (tree_rows_counted(REDDO2D_TREE_BONE, "hat") == 3u),
-               "with Hide viewport skin bones off each bone is active, and the bone and its row show");
+               "with Show inactive skin bones on each bone is active, and the bone and its row show");
     EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_TREE_SKIN);
-    EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_VIEWPORT_SKIN);
+    EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN);
 }
 
 // A skin bone that two skins name. A press on its skin icon opens both skins and picks the bone under each of them, as
@@ -345,10 +345,10 @@ static void skins_keys_checked(Work *work, const WindowFrame *frame)
     (void)stepped_at(key, 0ULL);
     EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg,
                .at = REDDO_SKELETON_SETTING_SKIN_ATTACHMENTS);
-    EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_VIEWPORT_SKIN);
+    EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN);
     check_that(shown_read().sheet_rows == 3u,
-               "with Hide viewport skin bones off, the keys of the skin bone show with no active skin");
-    EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_VIEWPORT_SKIN);
+               "with Show inactive skin bones on, the keys of the skin bone show with no active skin");
+    EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_TAB + REDDO_SKELETON_EDITOR_GRAPH);
     const unsigned int graph = shown_read().graph_rows;
     (void)pressed(work, frame, REDDO_SKELETONVIEW_ROW_BUTTONS + tree_row_found(REDDO2D_TREE_SKIN, "crown"));

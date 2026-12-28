@@ -20,8 +20,9 @@
 // or the one that the curve buttons of the Graph gave last.
 //
 // Sync mode is the view that the other one follows while Sync is on. Only pinned skins, 0 or 1, is the part of Show all
-// skin attachments that leaves the other skins out. The last is Breadcrumbs, the most parents
-// of the selection that the viewport shows, 0 for no breadcrumbs. Then the count of the settings
+// skin attachments that leaves the other skins out. Breadcrumbs is the most parents of the selection that the viewport
+// shows, 0 for no breadcrumbs. The last is Fewer ticks, 0 or 1, for the rulers of the timeline (skeleton_ticks.h). Then
+// the count of the settings
 #define REDDO_SKELETON_SIZE_ROW 0u
 #define REDDO_SKELETON_SIZE_INDENT 1u
 #define REDDO_SKELETON_SIZE_BONE 2u
@@ -36,7 +37,8 @@
 #define REDDO_SKELETON_SIZE_SYNC 11u
 #define REDDO_SKELETON_SIZE_PINNED 12u
 #define REDDO_SKELETON_SIZE_CRUMBS 13u
-#define REDDO_SKELETON_SIZES 14u
+#define REDDO_SKELETON_SIZE_TICKS 14u
+#define REDDO_SKELETON_SIZES 15u
 // the most parents that the breadcrumbs of the viewport show
 #define REDDO_SKELETON_CRUMBS 32u
 

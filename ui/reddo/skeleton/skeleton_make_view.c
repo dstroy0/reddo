@@ -126,7 +126,7 @@ void skeleton_make_shown(const SkeletonMakeCfg *args, ReddoSkeletonEditorShown *
                  &(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_SKIN_NAMES}),
              skeleton_read_setting_on(&(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_TREE_SKIN}),
              skeleton_read_setting_on(
-                 &(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_VIEWPORT_SKIN}),
+                 &(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN}),
              skeleton_read_setting_on(
                  &(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_SKELETON_NAMES}),
              skeleton_read_setting_on(&(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_CONFIRM}),

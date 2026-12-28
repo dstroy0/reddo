@@ -2565,7 +2565,7 @@ static void skeleton_editor_changes_followed(void)
     {
         skeleton_editor_changes_cleared();
     }
-    // A pose bake of an older put of the file reads the text again. With Hide viewport skin bones off, each bone is
+    // A pose bake of an older put of the file reads the text again. With Show inactive skin bones on, each bone is
     // active, and the pose bake shows the attachments of the skin bones
     const int posing =
         changes || skeleton_read_skinned(&s_read) || (s_skins.pins.count != 0u) ||
@@ -2573,7 +2573,7 @@ static void skeleton_editor_changes_followed(void)
         skeleton_read_mesh_viewed(&s_read) || skeleton_read_slots_hidden(&s_read) ||
         skeleton_read_picture_viewed(&s_read) ||
         (s_tree.bones_skinned &&
-         !skeleton_read_setting_on(&(SkeletonReadCfg){.state = &s_state, .at = REDDO_SKELETON_SETTING_VIEWPORT_SKIN}));
+         skeleton_read_setting_on(&(SkeletonReadCfg){.state = &s_state, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN}));
     // the ghosts keep the pose bake open where they show poses that the bake does not have. The edges and the sharp
     // frame keep it open too
     const int kept = posing || skeleton_read_ghosts_posing(&s_read) || skeleton_read_highlight_posing(&s_read) ||

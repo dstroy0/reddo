@@ -599,12 +599,12 @@ ellipsis then stands in their place, as in Spine: `girl/head` shows as `...head`
 setting starts off.
 
 A skin bone or a skin constraint is active only where the active skin names it, as in Spine. The view settings of the
-tree for them in the Preferences are Hide skin bones and constraints and Hide viewport skin bones. The first starts off,
-and the second starts on, as Spine keeps it. With Hide skin bones and constraints on, the tree shows no row for a bone or a
+tree for them in the Preferences are Hide skin bones and constraints and Show inactive skin bones. Both start off, as
+in Spine. With Hide skin bones and constraints on, the tree shows no row for a bone or a
 constraint that is not active. The bones under such a bone show no rows too. The rows under a skin stay.
 
-With Hide viewport skin bones on, the viewport, the Dopesheet and the Graph show no bone that is not active. A press or
-a box in the viewport does not pick such a bone. With it off, each bone is active, and its attachments show. The skin
+With Show inactive skin bones off, the viewport, the Dopesheet and the Graph show no bone that is not active. A press or
+a box in the viewport does not pick such a bone. With it on, each bone is active, and its attachments show. The skin
 still chooses the skin constraints.
 
 Each animation in the tree has a visibility dot at the right of its row, as in Spine. A press on the dot makes the
@@ -1119,6 +1119,10 @@ the names of its tools beside their icons, or hides them. Automatic hides them w
 Breadcrumbs is the most parents, 0 to 32, that the viewport shows for the selected item, as in Spine 4.3. They stand
 under the mode switch, from the parent that is the furthest up to the item. A press on one selects it. At 0, the
 viewport shows no breadcrumbs, and 10 is the start.
+
+The Dopesheet, the Graph and the Timeline pane have a ruler with numbers. Their step divides the frames of a second, as
+in Spine: 5, 10 or 15 frames at 30 frames a second. Longer steps are whole seconds. With Fewer ticks on, the steps are 1, 2
+and 5 times a power of 10 frames. It is off at the start.
 
 With Interface animations off, the buttons, the panes and the ground of the window do not move. It is on at the start.
 

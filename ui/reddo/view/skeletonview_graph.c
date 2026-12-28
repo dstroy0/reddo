@@ -17,9 +17,6 @@
 #include "base/arith/arith.h"
 #include "window/input_event.h"
 
-// the steps between two numbers of the ruler, in frames, from the least
-#define GRAPH_STEPS 9u
-static const unsigned int s_steps[GRAPH_STEPS] = {1u, 2u, 5u, 10u, 20u, 50u, 100u, 200u, 500u};
 // the most lines of the grid of the values, and the most places after the point of a number of the grid
 #define GRAPH_LINES 64u
 #define GRAPH_PLACES 4u
@@ -286,24 +283,19 @@ EMBED_INLINE void graph_grid_draw(const SkeletonviewCtx *args)
     }
 }
 
-// The ruler of the plot: a tick at each step of frames, with its number over it. The step is the least of s_steps
-// whose numbers stand REDDO_SKELETONVIEW_TICKS apart
+// The ruler of the plot: a tick at each step of frames, with its number over it. The step is that of the
+// Dopesheet at the scale of the plot (skeletonview_sheet_view.c)
 EMBED_INLINE void graph_ruler_draw(const SkeletonviewCtx *args)
 {
     const WorkCfg *const work = args->work;
     const Palette *const palette = work->palette;
     const Rect ruler = args->laid->ruler;
     const float *const box = args->shown->plot;
-    const int apart =
-        EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_TICKS);
+    SkeletonviewLaid scaled = {0};
     // a width in pixels is far inside a float
-    const float pixels = (float)((ruler.width > 0) ? ruler.width : 1) / ((box[2] > 0.0f) ? box[2] : 1.0f);
-    unsigned int step = s_steps[GRAPH_STEPS - 1u];
-    for (unsigned int at = GRAPH_STEPS; at > 0u; at -= 1u)
-    {
-        // a step of frames is a few hundred, far inside a float
-        step = (((float)s_steps[at - 1u] * pixels) >= (float)apart) ? s_steps[at - 1u] : step;
-    }
+    scaled.step = (float)((ruler.width > 0) ? ruler.width : 1) / ((box[2] > 0.0f) ? box[2] : 1.0f);
+    const unsigned int step =
+        EMBED_CALL(skeletonview_sheet_step, SkeletonviewCtx, .work = work, .shown = args->shown, .laid = &scaled);
     const float first = arith_ceil_f32(arith_max_f32(box[0], 0.0f) / (float)step) * (float)step;
     const int foot = ruler.y + ruler.height;
     for (unsigned int at = 0u; at < GRAPH_LINES; at += 1u)

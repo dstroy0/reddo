@@ -101,14 +101,14 @@ EMBED_INLINE void reddo_skeleton_frames_put(VerbaLinea *line, unsigned int frame
 #define REDDO_SKELETON_EDITOR_FOOT 2u
 
 // The view settings, as Spine names them. Those of the Dopesheet are Toolbar, Rows and Sync. Those of the tree are Show
-// all skin attachments, Hide skin names, Hide skin bones and constraints, Hide viewport skin bones, and Hide skeleton
+// all skin attachments, Hide skin names, Hide skin bones and constraints, Show inactive skin bones, and Hide skeleton
 // names. Delete confirmation and Double click shortcuts are those of the whole editor. Then come Auto scroll of the
 // tree and Tooltips. Show slot folders under bones and Show slot paths of the tree follow.
 //
 // Then come the settings of the behavior. Those of the Dopesheet are Box select pause, Jump to frame and Jump to key.
 // Those of the Graph are Drag to edit, Jump to frame and Jump to key. Last come Middle mouse pans and Zoom to mouse.
 //
-// Then come their count, and their first state with a bit for each that is on. Toolbar, Rows, Hide viewport skin bones,
+// Then come their count, and their first state with a bit for each that is on. Toolbar, Rows,
 // Delete confirmation, Double click shortcuts and Auto scroll start on. Of the behavior, Jump to frame of the Graph and
 // Middle mouse pans start off, as in Spine
 #define REDDO_SKELETON_SETTING_TOOLBAR 0u
@@ -117,7 +117,7 @@ EMBED_INLINE void reddo_skeleton_frames_put(VerbaLinea *line, unsigned int frame
 #define REDDO_SKELETON_SETTING_SKIN_ATTACHMENTS 3u
 #define REDDO_SKELETON_SETTING_SKIN_NAMES 4u
 #define REDDO_SKELETON_SETTING_TREE_SKIN 5u
-#define REDDO_SKELETON_SETTING_VIEWPORT_SKIN 6u
+#define REDDO_SKELETON_SETTING_INACTIVE_SKIN 6u
 #define REDDO_SKELETON_SETTING_SKELETON_NAMES 7u
 #define REDDO_SKELETON_SETTING_CONFIRM 8u
 #define REDDO_SKELETON_SETTING_DOUBLE 9u
@@ -144,7 +144,7 @@ EMBED_INLINE void reddo_skeleton_frames_put(VerbaLinea *line, unsigned int frame
 #define REDDO_SKELETON_SETTING_PIXEL_GRID 30u
 #define REDDO_SKELETON_SETTING_SHOW_FPS 31u
 #define REDDO_SKELETON_SETTINGS 32u
-#define REDDO_SKELETON_SETTINGS_FIRST 0x3D6BCF43u
+#define REDDO_SKELETON_SETTINGS_FIRST 0x3D6BCF03u
 
 // the kept boxes of the Dopesheet at most
 #define REDDO_SKELETON_SHEET_BOXES 8u

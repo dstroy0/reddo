@@ -17,8 +17,8 @@ void skeleton_make_tree_used(const void *call, const Reddo2dSkeleton *skeleton, 
     const unsigned int active = (skin != REDDO2D_NONE) ? (skin + 1u) : 0u;
     EMBED_CALL(reddo2d_pose.active, Reddo2dPoseCfg, .skeleton_read = skeleton, .skin = skin,
                .pins_read = args->state->skins->pins.places, .pins = args->state->skins->pins.count,
-               .every_bone = !skeleton_read_setting_on(
-                   &(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_VIEWPORT_SKIN}),
+               .every_bone = skeleton_read_setting_on(
+                   &(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN}),
                .bones_out = args->owns->tree->bones_shown, .constraints_out = args->owns->tree->constraints_shown);
     const int hidden =
         skeleton_read_setting_on(&(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_TREE_SKIN});

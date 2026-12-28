@@ -160,8 +160,8 @@ void reddo_skeleton_sheet_current_turned(const ReddoSkeletonEditorCfg *args);
 // stands in their place.
 //
 // A skin bone or a skin constraint is not active where the active skin does not name it. With Hide skin bones and
-// constraints on, the tree shows no row for it. With Hide viewport skin bones on, the viewport, the Dopesheet and the
-// Graph show no bone that is not active. With it off, each bone is active, and so shows with its attachments
+// constraints on, the tree shows no row for it. With Show inactive skin bones off, the viewport, the Dopesheet
+// and the Graph show no bone that is not active. With it on, each bone is active, and so shows with its attachments
 void reddo_skeleton_sheet_setting_turned(const ReddoSkeletonEditorCfg *args);
 // the view setting `at` on where `on` is 1, and off where it is 0. Where it is so already, nothing changes
 void reddo_skeleton_sheet_setting_set(const ReddoSkeletonEditorCfg *args);

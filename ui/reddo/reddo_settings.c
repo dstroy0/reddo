@@ -56,7 +56,7 @@ static const char *const s_spine_keys[REDDO_SKELETON_SETTINGS] = {"spine.toolbar
                                                                   "spine.show-all-skin-attachments",
                                                                   "spine.hide-skin-names",
                                                                   "spine.hide-skin-bones",
-                                                                  "spine.hide-viewport-skin-bones",
+                                                                  "spine.show-inactive-skin-bones",
                                                                   "spine.hide-skeleton-names",
                                                                   "spine.delete-confirmation",
                                                                   "spine.double-click-shortcuts",
@@ -125,7 +125,7 @@ static const char *const s_number_keys[REDDO_SKELETON_SIZES] = {
     "spine.row-height",        "spine.tree-indentation",    "spine.bone-scale",           "spine.background-size",
     "spine.smoothing",         "spine.automatic-backup",    "spine.default-timeline-fps", "spine.editor-frame-rate",
     "spine.toolbar-position",  "spine.toolbar-text-labels", "spine.default-curve",        "spine.sync-mode",
-    "spine.only-pinned-skins", "spine.breadcrumbs"};
+    "spine.only-pinned-skins", "spine.breadcrumbs",         "spine.fewer-ticks"};
 
 // The words of a setting that is a choice, in the order of its numbers. A setting that is a number has none
 #define NUMBER_WORDS 4u
@@ -135,6 +135,7 @@ static const char *const s_number_words[REDDO_SKELETON_SIZES][NUMBER_WORDS] = {
     [REDDO_SKELETON_SIZE_CURVE] = {"linear", "stepped", "bezier", "last-chosen"},
     [REDDO_SKELETON_SIZE_SYNC] = {"graph", "dopesheet"},
     [REDDO_SKELETON_SIZE_PINNED] = {"off", "on"},
+    [REDDO_SKELETON_SIZE_TICKS] = {"off", "on"},
 };
 
 int reddo_spine_choice(unsigned int at, const char *value, unsigned int *number)

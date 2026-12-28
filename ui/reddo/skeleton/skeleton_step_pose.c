@@ -87,7 +87,7 @@ void skeleton_step_ghosts_followed(const SkeletonStepCfg *args)
         key.loop = (unsigned int)(args->state->play->loop != 0);
         key.stepped = (args->state->playback->checks >> REDDO_SKELETON_PLAYBACK_STEPPED) & 1u;
         key.skinned = (unsigned int)skeleton_read_setting_on(
-            &(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_VIEWPORT_SKIN});
+            &(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN});
         key.imaged = (unsigned int)skeleton_read_option_on(&(SkeletonReadCfg){
             .state = args->state, .kind = REDDO_SKELETON_OPTION_IMAGES, .column = REDDO_SKELETON_OPTION_SHOW});
     }

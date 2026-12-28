@@ -215,7 +215,7 @@ int skeleton_read_ghosts_poses(const SkeletonReadCfg *args)
     const int stepped = ((args->state->playback->checks >> REDDO_SKELETON_PLAYBACK_STEPPED) & 1u) != 0u;
     const int skins =
         args->state->tree->bones_skinned &&
-        !skeleton_read_setting_on(&(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_VIEWPORT_SKIN});
+        skeleton_read_setting_on(&(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN});
     // a ghost shows no physics, and the bake of the servers has it
     return stepped || skins || (args->state->physics->sprung != 0ULL) || skeleton_read_skinned(args) ||
            (args->state->skins->pins.count != 0u) || skeleton_read_slots_hidden(args) ||

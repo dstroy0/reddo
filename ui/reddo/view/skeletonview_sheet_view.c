@@ -6,14 +6,12 @@
 //
 // The wheel over the ruler zooms the columns round the pointer, and the wheel over the rows scrolls them. A right drag
 // pans the columns and the rows, as Spine navigates its Dopesheet
+#include "../skeleton/skeleton_size.h"
+#include "../skeleton/skeleton_ticks.h"
 #include "skeletonview_internal.h"
 #include "skeletonview_slides.h"
 
 #include "base/arith/arith.h"
-
-// the steps between two numbers of the ruler, in frames, from the least
-#define SHEET_STEPS 9u
-static const unsigned int s_steps[SHEET_STEPS] = {1u, 2u, 5u, 10u, 20u, 50u, 100u, 200u, 500u};
 
 int skeletonview_sheet_place_x(const SkeletonviewCtx *args)
 {
@@ -105,13 +103,14 @@ unsigned int skeletonview_sheet_step(const SkeletonviewCtx *args)
 {
     const int apart =
         EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = args->work, .pixels = REDDO_SKELETONVIEW_TICKS);
-    unsigned int step = s_steps[SHEET_STEPS - 1u];
-    for (unsigned int at = SHEET_STEPS; at > 0u; at -= 1u)
-    {
-        // a step of frames is a few hundred, far inside a float
-        step = (((float)s_steps[at - 1u] * args->laid->step) >= (float)apart) ? s_steps[at - 1u] : step;
-    }
-    return step;
+    const unsigned int fewer =
+        EMBED_CALL(reddo_skeleton_size.value, ReddoSkeletonSizeCfg, .at = REDDO_SKELETON_SIZE_TICKS);
+    // the pixels between two numbers are a few hundred at most, far inside a float
+    return reddo_skeleton_ticks_step(
+        &(ReddoSkeletonTicksCfg){.fps = args->shown->playback.sliders[REDDO_SKELETON_PLAYBACK_FPS],
+                                 .fewer = fewer != 0u,
+                                 .pixels = args->laid->step,
+                                 .apart = (float)apart});
 }
 
 void skeletonview_sheet_ruler_draw(const SkeletonviewCtx *args)

@@ -1235,7 +1235,8 @@ static void reddo_preferences_checked(Reddo *reddo)
     EMBED_CALL(reddo_preferences_read, ReddoCfg, .reddo = reddo);
     reddo_viewed(reddo);
     check_that(reddo_row_at(reddo, "spine.toolbar", "on") && reddo_row_at(reddo, "spine.sync", "off") &&
-                   reddo_row_at(reddo, "spine.hide-viewport-skin-bones", "on") &&
+                   reddo_row_at(reddo, "spine.show-inactive-skin-bones", "off") &&
+                   reddo_row_at(reddo, "spine.fewer-ticks", "off") &&
                    reddo_row_at(reddo, "spine.hide-skeleton-names", "off") &&
                    reddo_row_at(reddo, "spine.delete-confirmation", "on") &&
                    reddo_row_at(reddo, "spine.double-click-shortcuts", "on") &&

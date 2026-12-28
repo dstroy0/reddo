@@ -12,7 +12,8 @@ static const ReddoSkeletonSizeRange s_ranges[REDDO_SKELETON_SIZES] = {
     {1u, 60u, 30u},    {0u, 240u, 0u},
     {0u, 2u, 0u},      {0u, 2u, 0u},
     {0u, 3u, 0u},      {0u, 1u, 0u},
-    {0u, 1u, 0u},      {0u, REDDO_SKELETON_CRUMBS, 10u}};
+    {0u, 1u, 0u},      {0u, REDDO_SKELETON_CRUMBS, 10u},
+    {0u, 1u, 0u}};
 
 // The value of each setting, and 1 in `given` after a put
 typedef struct

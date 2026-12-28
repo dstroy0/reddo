@@ -1055,7 +1055,7 @@ void skeleton_step_sheet_setting_turned_called(const SkeletonStepCfg *args)
     {
         args->owns->dopesheet->sheet_turned ^= 1u << args->args->at;
     }
-    // Each setting of the tree changes its rows. Hide viewport skin bones changes the active bones and the pose too
+    // Each setting of the tree changes its rows. Show inactive skin bones changes the active bones and the pose too
     if ((args->args->at >= REDDO_SKELETON_SETTING_SKIN_ATTACHMENTS) &&
         (args->args->at <= REDDO_SKELETON_SETTING_SLOT_PATHS))
     {
@@ -1065,11 +1065,11 @@ void skeleton_step_sheet_setting_turned_called(const SkeletonStepCfg *args)
     // that each of them shows
     if ((args->args->at == REDDO_SKELETON_SETTING_SYNC) ||
         (args->args->at == REDDO_SKELETON_SETTING_SKIN_ATTACHMENTS) ||
-        (args->args->at == REDDO_SKELETON_SETTING_VIEWPORT_SKIN))
+        (args->args->at == REDDO_SKELETON_SETTING_INACTIVE_SKIN))
     {
         job_ring_run(args->state->jobs->ring, args->state->jobs->sheet_read, EMBED_NULL);
     }
-    if (args->args->at == REDDO_SKELETON_SETTING_VIEWPORT_SKIN)
+    if (args->args->at == REDDO_SKELETON_SETTING_INACTIVE_SKIN)
     {
         job_ring_run(args->state->jobs->ring, args->state->jobs->changes_followed, EMBED_NULL);
     }
