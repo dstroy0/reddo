@@ -627,6 +627,17 @@ static void options_checked(Work *work, const WindowFrame *frame)
     check_that(shown_read().bone_hovered == 6ULL, "a hidden bone shows while the pointer is on it");
     (void)pressed(work, frame, bones + REDDO_SKELETON_OPTION_SHOW);
     check_that(shown_read().bone_hovered == 0ULL, "with the bones on show, no bone counts as hidden");
+    // the breadcrumbs of an attachment go up to the root, and a press on one selects it
+    const unsigned int crumb = REDDO_SKELETONVIEW_TAGS + tree_row_found(REDDO2D_TREE_BONE, "root");
+    (void)name_clicked(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_ATTACHMENT, "top"), 0u);
+    check_that(part_found(work, frame, crumb, &x, &y), "the pointer finds the breadcrumb of a parent");
+    EMBED_CALL(reddo_skeleton_size.put, ReddoSkeletonSizeCfg, .at = REDDO_SKELETON_SIZE_CRUMBS, .value = 0u);
+    check_that(!part_found(work, frame, crumb, &x, &y), "with 0 parents the viewport shows no breadcrumbs");
+    EMBED_CALL(reddo_skeleton_size.put, ReddoSkeletonSizeCfg, .at = REDDO_SKELETON_SIZE_CRUMBS, .value = 1u);
+    check_that(!part_found(work, frame, crumb, &x, &y), "with 1 parent the breadcrumbs end at the slot");
+    EMBED_CALL(reddo_skeleton_size.put, ReddoSkeletonSizeCfg, .at = REDDO_SKELETON_SIZE_CRUMBS, .value = 10u);
+    (void)name_clicked(work, frame, crumb, 0u);
+    check_that(arm_picks() == 1ULL, "a press on a breadcrumb selects its bone");
     // the name tags of each kind
     EMBED_CALL(reddo_skeleton_bones.cleared, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
     check_that(shown_read().tag_count == 0u, "the viewport shows no name tag at the start");

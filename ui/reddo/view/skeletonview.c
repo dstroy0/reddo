@@ -64,6 +64,7 @@ void skeletonview_laid(const SkeletonviewCtx *args)
     EMBED_CALL(skeletonview_properties_laid, SkeletonviewCtx, .work = work, .shown = args->shown, .laid_out = laid);
     EMBED_CALL(skeletonview_choose_laid, SkeletonviewCtx, .work = work, .shown = args->shown, .laid_out = laid);
     EMBED_CALL(skeletonview_paths_laid, SkeletonviewCtx, .work = work, .shown = args->shown, .laid_out = laid);
+    EMBED_CALL(skeletonview_crumbs_laid, SkeletonviewCtx, .work = work, .shown = args->shown, .laid_out = laid);
     EMBED_CALL(skeletonview_duplicate_laid, SkeletonviewCtx, .work = work, .shown = args->shown, .laid_out = laid);
     EMBED_CALL(skeletonview_split_laid, SkeletonviewCtx, .work = work, .shown = args->shown, .laid_out = laid);
     EMBED_CALL(skeletonview_tree_edit_laid, SkeletonviewCtx, .work = work, .shown = args->shown, .laid_out = laid);
@@ -207,6 +208,10 @@ static int skeletonview_half_found(const SkeletonviewCtx *args)
                 return 1;
             }
         }
+    }
+    if (EMBED_CALL(skeletonview_crumbs_hit, SkeletonviewCtx, .work = work, .laid = laid))
+    {
+        return 1;
     }
     const int graph = shown->tab == REDDO_SKELETON_EDITOR_GRAPH;
     if (graph ? EMBED_CALL(skeletonview_graph_hit, SkeletonviewCtx, .work = work, .shown = shown, .laid = laid)

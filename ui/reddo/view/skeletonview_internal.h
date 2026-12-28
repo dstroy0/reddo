@@ -214,6 +214,10 @@ typedef struct
     Rect tree_edit_parts[REDDO_SKELETONVIEW_TREE_EDIT_PARTS];
     Rect rulers[2];
     Rect values[REDDO_SKELETON_VALUES];
+    // the breadcrumbs from the selected item up, with their rows of the tree and their count
+    Rect crumbs[REDDO_SKELETON_CRUMBS + 1u];
+    unsigned int crumb_rows[REDDO_SKELETON_CRUMBS + 1u];
+    unsigned int crumb_count;
 } SkeletonviewLaid;
 
 typedef struct
@@ -746,6 +750,11 @@ void skeletonview_dot_draw(const SkeletonviewCtx *args);
 // comes an ellipsis for the start of the name that Hide skin names leaves out. The answer is the place where the name
 // of the row starts (skeletonview_outlines.c)
 int skeletonview_row_skin_draw(const SkeletonviewCtx *args);
+// The breadcrumbs of the selected item laid under the mode switch, after the mesh tools. Then come the search for the
+// one under the pointer, which puts the part of its name tag, and their draw (skeletonview_crumbs.c)
+void skeletonview_crumbs_laid(const SkeletonviewCtx *args);
+int skeletonview_crumbs_hit(const SkeletonviewCtx *args);
+void skeletonview_crumbs_draw(const SkeletonviewCtx *args);
 // the tools of Edit Path laid at the top of the viewport while Edit Path is on (skeletonview_paths.c)
 void skeletonview_paths_laid(const SkeletonviewCtx *args);
 // the tools of Edit Path drawn while it is on, with the tool lit

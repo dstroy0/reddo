@@ -1094,6 +1094,10 @@ display. With Show FPS on, the title bar shows the frames a second in a play. It
 Toolbar position puts the main toolbar at the left, in the center or at the right of its row. Toolbar text labels shows
 the names of its tools beside their icons, or hides them. Automatic hides them where the toolbar does not fit.
 
+Breadcrumbs is the most parents, 0 to 32, that the viewport shows for the selected item, as in Spine 4.3. They stand
+under the mode switch, from the parent that is the furthest up to the item. A press on one selects it. At 0, the
+viewport shows no breadcrumbs, and 10 is the start.
+
 With Interface animations off, the buttons, the panes and the ground of the window do not move. It is on at the start.
 
 Keyboard Shortcuts in Preferences lists the hotkeys of the skeleton view with the other commands, and a person gives each

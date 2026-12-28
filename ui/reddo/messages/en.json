@@ -71,6 +71,7 @@
     "menu.preferences.spine.background-gradient": "Background: Gradient",
     "menu.preferences.spine.background-size": "Background: Size",
     "menu.preferences.spine.bone-scale": "Bone scale",
+    "menu.preferences.spine.breadcrumbs": "Breadcrumbs",
     "menu.preferences.spine.default-timeline-fps": "Default timeline FPS",
     "menu.preferences.spine.delete-confirmation": "Delete confirmation",
     "menu.preferences.spine.dopesheet-box-select-pause": "Dopesheet: Box select pause",

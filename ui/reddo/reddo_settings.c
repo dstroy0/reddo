@@ -122,10 +122,10 @@ unsigned int reddo_spine_setting(const char *key)
 
 // The keys of the settings that are numbers in reddo's folder, in the order of REDDO_SKELETON_SIZE_*
 static const char *const s_number_keys[REDDO_SKELETON_SIZES] = {
-    "spine.row-height",       "spine.tree-indentation",    "spine.bone-scale",           "spine.background-size",
-    "spine.smoothing",        "spine.automatic-backup",    "spine.default-timeline-fps", "spine.editor-frame-rate",
-    "spine.toolbar-position", "spine.toolbar-text-labels", "spine.default-curve",        "spine.sync-mode",
-    "spine.only-pinned-skins"};
+    "spine.row-height",        "spine.tree-indentation",    "spine.bone-scale",           "spine.background-size",
+    "spine.smoothing",         "spine.automatic-backup",    "spine.default-timeline-fps", "spine.editor-frame-rate",
+    "spine.toolbar-position",  "spine.toolbar-text-labels", "spine.default-curve",        "spine.sync-mode",
+    "spine.only-pinned-skins", "spine.breadcrumbs"};
 
 // The words of a setting that is a choice, in the order of its numbers. A setting that is a number has none
 #define NUMBER_WORDS 4u
