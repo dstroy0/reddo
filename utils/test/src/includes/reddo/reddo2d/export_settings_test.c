@@ -139,6 +139,36 @@ static void words_checked(void)
                "a file with no quotes and with a comment reads");
 }
 
+// the change `text` over the settings of the check, or over their packer where `packer` is 1
+static unsigned int changed(const char *text, int packer)
+{
+    // a change of the check is a few bytes
+    return EMBED_CALL(reddo2d_export_settings.changed, Reddo2dExportSettingsCfg, .text = text,
+                      .length = (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 4096u),
+                      .settings = &s_settings, .packer = packer ? &s_settings.packer : EMBED_NULL, .owner = g_owner,
+                      .line_out = &s_line);
+}
+
+// the changes of the option --set of the command line
+static void changed_checked(void)
+{
+    (void)settings_read(s_png, &s_settings);
+    check_that((changed("fps=24", 0) == REDDO2D_READ) && (s_settings.fps == 24.0) && (s_settings.scale == 50.0),
+               "a change sets its member, and each other member stays");
+    check_that((changed("skin=front arm", 0) == REDDO2D_READ) && same(s_settings.skin, "front arm") &&
+                   (changed("exportType=pose", 0) == REDDO2D_READ) && (s_settings.export_type == REDDO2D_EXPORT_POSE),
+               "a text and a word need no quotes");
+    s_settings.pack = 0u;
+    check_that((changed("packAtlas.maxWidth=512", 0) == REDDO2D_READ) && (s_settings.packer.most[0] == 512.0) &&
+                   (s_settings.pack == 1u) && (changed("maxHeight=256", 1) == REDDO2D_READ) &&
+                   (s_settings.packer.most[1] == 256.0),
+               "a change of the packer sets its member and turns the pack on");
+    check_that((changed("fsp=24", 0) == REDDO2D_UNKNOWN) && (changed("fps", 0) == REDDO2D_UNKNOWN) &&
+                   (changed("fp=24", 0) == REDDO2D_UNKNOWN) && (changed("packAtlas.fps=2", 0) == REDDO2D_UNKNOWN) &&
+                   (changed("fps=fast", 0) != REDDO2D_READ) && (s_settings.fps == 24.0),
+               "a name that the settings do not have refuses, and so does a value of another type");
+}
+
 // the settings of the packer written as a `pack.json`, and read back over the defaults
 static void packer_checked(void)
 {
@@ -173,6 +203,7 @@ int program_main(int word_count, char **words)
     written_checked();
     version_checked();
     words_checked();
+    changed_checked();
     packer_checked();
     return check_ended();
 }

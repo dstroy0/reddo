@@ -41,6 +41,9 @@
 
 // the most bytes of a word of a list
 #define SETTING_WORD_BYTES REDDO2D_SETTING_BYTES
+// the member of the packer of an export, and the bytes of a change of a member at most
+#define SETTING_ATLAS "packAtlas"
+#define SETTING_CHANGE_BYTES 1024u
 // the room of a settings file at most
 #define SETTING_FILE_BYTES (1u << 20u)
 
@@ -164,7 +167,7 @@ static const SettingRow s_rows[] = {
     SETTING_WORD_AT(SETTING_MULTI, "outputType", output_type, s_output_words),
     SETTING_AT(SETTING_NUMBER, SETTING_REPEAT, "animationRepeat", repeat),
     SETTING_AT(SETTING_NUMBER, SETTING_REPEAT, "animationPause", pause),
-    SETTING_AT(SETTING_PACKER, SETTING_PACKED, "packAtlas", packer),
+    SETTING_AT(SETTING_PACKER, SETTING_PACKED, SETTING_ATLAS, packer),
     SETTING_WORD_AT(SETTING_DATA, "packSource", pack_source, s_source_words),
     SETTING_WORD_AT(SETTING_DATA, "packTarget", pack_target, s_target_words),
     SETTING_AT(SETTING_TRUTH, SETTING_DATA, "warnings", warnings),
@@ -547,10 +550,11 @@ static unsigned int setting_file_read(const Reddo2dExportSettingsCfg *args, Spin
         unsigned int none = 0u;
         return setting_rows_read(import, 0u, &s_packer_table, REDDO2D_FORMAT_JSON, args->packer, &none);
     }
-    const unsigned int node = spine_member(import, 0u, "class");
-    unsigned int format = REDDO2D_FORMATS;
-    unsigned int answer =
-        (node == 0u) ? REDDO2D_NO_HEAD : setting_word_read(import, node, s_classes, REDDO2D_FORMATS, &format);
+    const unsigned int node = (args->over == 0u) ? spine_member(import, 0u, "class") : 0u;
+    unsigned int format = (args->over == 0u) ? REDDO2D_FORMATS : args->settings->format;
+    unsigned int answer = (args->over != 0u) ? REDDO2D_READ
+                          : (node == 0u)     ? REDDO2D_NO_HEAD
+                                             : setting_word_read(import, node, s_classes, REDDO2D_FORMATS, &format);
     answer = (answer == REDDO2D_UNKNOWN)
                  ? setting_word_read(import, node, s_short_classes, SPINE_ROWS(s_short_classes), &format)
                  : answer;
@@ -559,7 +563,10 @@ static unsigned int setting_file_read(const Reddo2dExportSettingsCfg *args, Spin
         return answer;
     }
     Reddo2dExportSettings *const settings = args->settings;
-    EMBED_CALL(reddo2d_export_settings_begun, Reddo2dExportSettingsCfg, .format = format, .settings = settings);
+    if (args->over == 0u)
+    {
+        EMBED_CALL(reddo2d_export_settings_begun, Reddo2dExportSettingsCfg, .format = format, .settings = settings);
+    }
     unsigned int packer = 0u;
     answer = setting_rows_read(import, 0u, &s_table, format, settings, &packer);
     if ((answer == REDDO2D_READ) && (packer != 0u))
@@ -649,6 +656,61 @@ unsigned int reddo2d_export_settings_read(const Reddo2dExportSettingsCfg *args)
 unsigned int reddo2d_export_settings_packer_read(const Reddo2dExportSettingsCfg *args)
 {
     return setting_text_read(args);
+}
+
+// 1 where `table` has a member of the `length` bytes at `name` for the format `format`
+static int setting_named(const SettingTable *table, unsigned int format, const char *name, embed_word length)
+{
+    int found = 0;
+    for (unsigned int at = 0u; !found && (at < table->count); at += 1u)
+    {
+        const char *const own = table->rows[at].name;
+        found = ((table->rows[at].formats & SETTING_BIT(format)) != 0u) &&
+                (EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = own, .cap = REDDO2D_SETTING_BYTES) == length) &&
+                EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = name, .other = own, .cap = length);
+    }
+    return found;
+}
+
+unsigned int reddo2d_export_settings_changed(const Reddo2dExportSettingsCfg *args)
+{
+    *args->line_out = 0u;
+    const char *const equal =
+        EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = args->text, .cap = args->length, .byte = '=');
+    if ((equal == EMBED_NULL) || (args->length > SETTING_CHANGE_BYTES))
+    {
+        return REDDO2D_UNKNOWN;
+    }
+    // the sign lies inside the text
+    const embed_word name = (embed_word)(equal - args->text);
+    const embed_word head = EMBED_SIZEOF(SETTING_ATLAS) - 1u;
+    const int packs =
+        (args->packer == EMBED_NULL) && (name > (head + 1u)) && (args->text[head] == '.') &&
+        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = args->text, .other = SETTING_ATLAS, .cap = name);
+    const embed_word from = packs ? (head + 1u) : 0u;
+    const int packer = packs || (args->packer != EMBED_NULL);
+    if (!setting_named(packer ? &s_packer_table : &s_table, packer ? REDDO2D_FORMAT_JSON : args->settings->format,
+                       args->text + from, name - from) ||
+        (packs && !setting_named(&s_table, args->settings->format, SETTING_ATLAS, head)))
+    {
+        return REDDO2D_UNKNOWN;
+    }
+    // the member goes through the read of a file, as an object of the Minimal form with that member alone
+    char object[SETTING_CHANGE_BYTES + 32u];
+    VerbaLinea line = mmgr_line_over(object, EMBED_SIZEOF(object));
+    mmgr_line_put(&line, packs ? "{" SETTING_ATLAS ":{" : "{");
+    mmgr_line_put_n(&line, args->text + from, name - from);
+    mmgr_line_ch(&line, ':');
+    mmgr_line_put_n(&line, equal + 1, args->length - name - 1u);
+    mmgr_line_put(&line, packs ? "}}" : "}");
+    Reddo2dExportSettingsCfg read = *args;
+    read.text = object;
+    // the object is a few hundred bytes
+    read.length = (unsigned int)mmgr_line_finish(&line);
+    read.over = 1u;
+    const unsigned int answer = setting_text_read(&read);
+    *args->line_out = 0u;
+    return answer;
 }
 
 // the terminated text `text`, shorter than `room` bytes, in quotes

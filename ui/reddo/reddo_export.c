@@ -40,6 +40,22 @@ static const ReddoExportWord s_words[] = {
 #define REDDO_EXPORT_NOTES 1048576u
 #define REDDO_EXPORT_WORDS (EMBED_SIZEOF(s_words) / EMBED_SIZEOF(s_words[0]))
 
+// The option that changes a member of the settings, and those of a run at most
+#define REDDO_EXPORT_SET "--set"
+#define REDDO_EXPORT_SETS 64u
+// the words of an export at most with no options, the two words of the program among them
+#define REDDO_EXPORT_ARGUMENTS 5u
+
+// The words of a run that are no option, with their count, and the changes of its options. `cleans` is 1 for --clean
+typedef struct
+{
+    const char *words[REDDO_EXPORT_ARGUMENTS];
+    unsigned int count;
+    const char *sets[REDDO_EXPORT_SETS];
+    unsigned int sets_count;
+    int cleans;
+} ReddoExportRun;
+
 // 1 where the word `one` is `other`
 static int export_word_is(const char *one, const char *other)
 {
@@ -272,11 +288,45 @@ static int export_folder(const char *input, const char *out, const Reddo2dExport
     return refused ? 1 : 0;
 }
 
+// The words of the run `args` put into `run`. 1, or 0 where they are those of no export
+static int export_run_read(const ReddoWordsCfg *args, ReddoExportRun *run)
+{
+    for (int at = 0; at < args->count; at += 1)
+    {
+        const char *const word = args->words[at];
+        if (export_word_is(word, "--clean"))
+        {
+            run->cleans = 1;
+        }
+        else if (export_word_is(word, REDDO_EXPORT_SET))
+        {
+            at += 1;
+            if ((at >= args->count) || (run->sets_count >= REDDO_EXPORT_SETS))
+            {
+                return 0;
+            }
+            run->sets[run->sets_count] = args->words[at];
+            run->sets_count += 1u;
+        }
+        else if (run->count < REDDO_EXPORT_ARGUMENTS)
+        {
+            run->words[run->count] = word;
+            run->count += 1u;
+        }
+        else
+        {
+            return 0;
+        }
+    }
+    return (run->count == REDDO_EXPORT_ARGUMENTS) || (run->count == 3u);
+}
+
 int reddo_exported(const ReddoWordsCfg *args)
 {
-    const int cleans = (args->count > 3) && export_word_is(args->words[args->count - 1], "--clean");
-    const int count = args->count - (cleans ? 1 : 0);
-    if ((count != 5) && (count != 3))
+    // a run of reddo exports one time
+    static ReddoExportRun s_run;
+    s_run = (ReddoExportRun){0};
+    if (!export_run_read(args, &s_run))
     {
         EMBED_CALL(reddo_said, ReddoCfg, .text = command_line_message("reddo.export-usage"));
         EMBED_CALL(reddo_said, ReddoCfg, .text = "\n");
@@ -286,18 +336,30 @@ int reddo_exported(const ReddoWordsCfg *args)
     static Reddo2dExportSettings s_settings;
     static const Reddo2dSheet s_none;
     unsigned int line = 0u;
-    const char *const word = args->words[count - 1];
+    const char *const word = s_run.words[s_run.count - 1u];
     unsigned int answer = export_settings_read(word, &s_settings, &line);
-    const int given = count == 5;
+    // a refusal of a change names the change
+    const char *refused = word;
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < s_run.sets_count); at += 1u)
+    {
+        refused = s_run.sets[at];
+        // a word of a command line is far inside an unsigned int
+        const unsigned int length =
+            (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = refused, .cap = PATH_MAX_LEN);
+        answer = EMBED_CALL(reddo2d_export_settings.changed, Reddo2dExportSettingsCfg, .text = refused,
+                            .length = length, .settings = &s_settings, .owner = REDDO_EXPORT_OWNER, .line_out = &line);
+    }
+    refused = (answer == REDDO2D_READ) ? word : refused;
+    const int given = s_run.count == REDDO_EXPORT_ARGUMENTS;
     const int whole = given || ((s_settings.input[0] != '\0') && (s_settings.output[0] != '\0'));
     // the word of an export alone, and a file with no `input` or no `output`, give no path
     answer = ((answer == REDDO2D_READ) && !whole) ? REDDO2D_NO_HEAD : answer;
     if (answer != REDDO2D_READ)
     {
-        return export_refused(word, &s_none, answer, line, REDDO2D_SHEET_SKELETON);
+        return export_refused(refused, &s_none, answer, line, REDDO2D_SHEET_SKELETON);
     }
-    s_settings.clean = cleans ? 1u : s_settings.clean;
-    const char *const input = given ? args->words[2] : s_settings.input;
+    s_settings.clean = s_run.cleans ? 1u : s_settings.clean;
+    const char *const input = given ? s_run.words[2] : s_settings.input;
     const int several = platform_folder_is(input);
     char out[REDDO2D_ART_PATH];
     VerbaLinea path = mmgr_line_over(out, EMBED_SIZEOF(out));
@@ -311,8 +373,8 @@ int reddo_exported(const ReddoWordsCfg *args)
     // the output of the settings is a path from the folder of the skeleton
     const int beside = given || EMBED_CALL(reddo_path_whole, ReddoPathCfg, .path = s_settings.output,
                                            .folder = several ? input : folder, .name_out = output);
-    mmgr_line_put(&path, given ? args->words[3] : output);
-    if (given && !export_filed(args->words[3], &s_settings, several))
+    mmgr_line_put(&path, given ? s_run.words[3] : output);
+    if (given && !export_filed(s_run.words[3], &s_settings, several))
     {
         mmgr_line_ch(&path, '/');
     }

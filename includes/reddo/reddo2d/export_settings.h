@@ -156,6 +156,11 @@ unsigned int reddo2d_export_settings_read(const Reddo2dExportSettingsCfg *args);
 // The members of the `pack.json` in the `length` bytes at `text` put over the settings `packer`. A member that the file
 // leaves out stays as it is. The answer is that of the read above
 unsigned int reddo2d_export_settings_packer_read(const Reddo2dExportSettingsCfg *args);
+// The member that the `length` bytes at `text` give as `<name>=<value>`, put over the settings `settings`, or over
+// `packer` where that is there. The value has the form that the file of Save gives it, and a text needs no quotes. A
+// member of the packer of an export is `packAtlas.<name>`, and it turns the pack on. The answer is that of the read
+// above, and REDDO2D_UNKNOWN for a name that the format of the settings does not have
+unsigned int reddo2d_export_settings_changed(const Reddo2dExportSettingsCfg *args);
 // The settings `settings_read` put on `text_out` as the file that Save gives, one member on a line. The members are
 // those of the format of the settings. The answer is REDDO2D_READ, or REDDO2D_TOO_LARGE past the bound of the text
 unsigned int reddo2d_export_settings_written(const Reddo2dExportSettingsCfg *args);
@@ -178,6 +183,8 @@ struct Reddo2dExportSettingsCfg
     PlatformText *text_out;
     const CellOwner *owner;
     unsigned int *line_out;
+    // 1 for a read over the settings as they are, with no defaults and no class first
+    unsigned int over;
 };
 
 typedef struct
@@ -185,16 +192,19 @@ typedef struct
     void (*begun)(const Reddo2dExportSettingsCfg *args);
     unsigned int (*read)(const Reddo2dExportSettingsCfg *args);
     unsigned int (*packer_read)(const Reddo2dExportSettingsCfg *args);
+    unsigned int (*changed)(const Reddo2dExportSettingsCfg *args);
     unsigned int (*written)(const Reddo2dExportSettingsCfg *args);
     unsigned int (*packer_written)(const Reddo2dExportSettingsCfg *args);
     const char *(*class_word)(const Reddo2dExportSettingsCfg *args);
     int (*several)(const Reddo2dExportSettingsCfg *args);
 } Reddo2dExportSettingsNs;
-EMBED_TABLE_LAYOUT(Reddo2dExportSettingsNs, begun, read, packer_read, written, packer_written, class_word, several);
+EMBED_TABLE_LAYOUT(Reddo2dExportSettingsNs, begun, read, packer_read, changed, written, packer_written, class_word,
+                   several);
 EMBED_TABLE_STORAGE Reddo2dExportSettingsNs reddo2d_export_settings EMBED_UNUSED = {
     .begun = reddo2d_export_settings_begun,
     .read = reddo2d_export_settings_read,
     .packer_read = reddo2d_export_settings_packer_read,
+    .changed = reddo2d_export_settings_changed,
     .written = reddo2d_export_settings_written,
     .packer_written = reddo2d_export_settings_packer_written,
     .class_word = reddo2d_export_settings_class,

@@ -1,16 +1,16 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // reddo_pack.c: the word `pack` of reddo, which packs a folder of images as the command line of Spine does (export.h).
-// The word is `reddo pack <images> <folder> <name|settings> [<name>] [--project <skeleton>]`.
+// The word is `reddo pack <images> <folder> <name|settings> [<name>] [--project <skeleton>] [--set <name>=<value>]`.
 //
 // The third argument is the path of a settings file where a file is at that path. The atlas then has the name `<name>`,
 // or that of the settings file. Else the argument is the name of the atlas, and the packer has the settings that Spine
 // starts from. A `pack.json` in a folder of images changes the settings for that folder.
 //
-// Each `--project` gives a skeleton, and the images that its meshes show keep the boxes of those meshes.
-// The word `unpack` is `reddo unpack <atlas> <folder> [<pages>] [--unpremultiply] [--project <skeleton>]`. It writes
-// each image of the atlas into the folder (atlas_unpack.h). The pages are in the folder `<pages>`, or beside the atlas.
-// With
+// Each `--set` changes a member of the settings after their file. Each `--project` gives a skeleton, and the images
+// that its meshes show keep the boxes of those meshes. The word `unpack` is `reddo unpack <atlas> <folder> [<pages>]
+// [--unpremultiply] [--project <skeleton>]`. It writes each image of the atlas into the folder (atlas_unpack.h). The
+// pages are in the folder `<pages>`, or beside the atlas. With
 // `--project`, the pixels outside the meshes of an image from Polygons are clear.
 //
 // The work of the two words is that of the two panes of reddo (skeleton_packer.h).
@@ -30,17 +30,21 @@
 #define REDDO_UNPACK_STRAIGHT "--unpremultiply"
 // the skeletons of a pack or of an unpack at most
 #define REDDO_PACK_PROJECTS 64u
+// the changes of the settings of a pack at most
+#define REDDO_PACK_SETS 64u
 // the arguments before the first option, the two words of the program among them
 #define REDDO_PACK_ARGUMENTS 6u
 
 // The words of a pack: the images, the folder, the name or the settings, and the name. Those of an unpack are the
 // atlas, the folder and the pages. A word that is not there is EMBED_NULL. Then come the skeletons and their count, and
-// 1 in `straight` for the option of an unpack
+// the changes of the settings and theirs. Last is 1 in `straight` for the option of an unpack
 typedef struct
 {
     const char *words[REDDO_PACK_ARGUMENTS];
     const char *projects[REDDO_PACK_PROJECTS];
     unsigned int projects_count;
+    const char *sets[REDDO_PACK_SETS];
+    unsigned int sets_count;
     unsigned int straight;
 } ReddoPackWords;
 
@@ -65,6 +69,16 @@ static unsigned int pack_words_read(const ReddoWordsCfg *args, ReddoPackWords *w
             }
             words->projects[words->projects_count] = args->words[at];
             words->projects_count += 1u;
+        }
+        else if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = word, .other = "--set", .cap = EMBED_SIZEOF("--set")))
+        {
+            at += 1;
+            if ((at >= args->count) || (words->sets_count >= REDDO_PACK_SETS))
+            {
+                return 0;
+            }
+            words->sets[words->sets_count] = args->words[at];
+            words->sets_count += 1u;
         }
         else if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = word, .other = REDDO_UNPACK_STRAIGHT,
                             .cap = EMBED_SIZEOF(REDDO_UNPACK_STRAIGHT)))
@@ -106,7 +120,7 @@ static int pack_refused(const char *path, unsigned int answer, unsigned int line
 int reddo_unpacked(const ReddoWordsCfg *args)
 {
     const unsigned int count = pack_words_read(args, &s_words);
-    if ((count < (REDDO_UNPACK_ARGUMENTS - 1u)) || (count > REDDO_UNPACK_ARGUMENTS))
+    if ((count < (REDDO_UNPACK_ARGUMENTS - 1u)) || (count > REDDO_UNPACK_ARGUMENTS) || (s_words.sets_count != 0u))
     {
         EMBED_CALL(reddo_said, ReddoCfg, .text = command_line_message("reddo.unpack-usage"));
         EMBED_CALL(reddo_said, ReddoCfg, .text = "\n");
@@ -148,6 +162,20 @@ int reddo_packed(const ReddoWordsCfg *args)
         if (answer != REDDO2D_READ)
         {
             return pack_refused(given, answer, line);
+        }
+    }
+    for (unsigned int at = 0u; at < s_words.sets_count; at += 1u)
+    {
+        const char *const change = s_words.sets[at];
+        // a word of a command line is far inside an unsigned int
+        const unsigned int length =
+            (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = change, .cap = PATH_MAX_LEN);
+        const unsigned int changed = EMBED_CALL(
+            reddo2d_export_settings.changed, Reddo2dExportSettingsCfg, .text = change, .length = length,
+            .settings = &s_settings, .packer = &s_settings.packer, .owner = REDDO_PACK_OWNER, .line_out = &line);
+        if (changed != REDDO2D_READ)
+        {
+            return pack_refused(change, changed, 0u);
         }
     }
     if (filed && !EMBED_CALL(reddo_path_stemmed, ReddoPathCfg, .path = given, .name_out = name))

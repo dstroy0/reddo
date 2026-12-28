@@ -1581,5 +1581,9 @@ export.
 | `reddo pack <images> <folder> <name>` | an atlas of a folder of images. A settings file can stand for the name |
 | `reddo unpack <atlas> <folder>` | the images of an atlas |
 
+`--set <name>=<value>` changes a member of the settings, after their file, and a run can have many. The names are those
+of a settings file: `--set fps=12`. A member of the packer of an export starts with `packAtlas.`, such as
+`--set packAtlas.maxWidth=512`, and the pack has the same names with no start.
+
 A folder of skeletons in place of the skeleton exports each of them. `--clean` turns on Animation clean up. `--project
 <skeleton>` gives the pack the hulls of the meshes of that skeleton.

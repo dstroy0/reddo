@@ -152,7 +152,8 @@ The HTML page needs no server and no other file. It has a timeline, the speed, t
 screen. The page holds the text of the skeleton and the images that it shows, and thus a reader of the page can take
 them.
 
-The command line exports too: `reddo export hero.skeleton out/ html`. [The skeleton
+The command line exports too: `reddo export hero.skeleton out/ html`. `--set fps=12` changes one
+setting. [The skeleton
 editor](ui/reddo/skeleton_editor.md) gives each setting.
 
 ## Build

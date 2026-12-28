@@ -73,6 +73,9 @@ static int said_has(const char *part)
 
 // `reddo export` on the skeleton `input` and the output `out` in the folder of the check, EMBED_NULL for neither. A
 // `word` with a dot is a settings file there. The answer is the exit of the program
+// the change of the next export for its option --set, EMBED_NULL for none
+static char *s_change;
+
 static int exported(const char *input, const char *out, const char *word)
 {
     static char s_paths[3][PATH_MAX_LEN];
@@ -81,7 +84,8 @@ static int exported(const char *input, const char *out, const char *word)
     char plain[] = "json+pack";
     const int filed =
         EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = word, .cap = PATH_MAX_LEN, .byte = '.') != EMBED_NULL;
-    char *words[5] = {program, name, EMBED_NULL, EMBED_NULL, EMBED_NULL};
+    char set[] = "--set";
+    char *words[7] = {program, name, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL};
     int count = 2;
     if (input != EMBED_NULL)
     {
@@ -94,7 +98,9 @@ static int exported(const char *input, const char *out, const char *word)
     path_of(word, s_paths[2]);
     words[count] = filed ? s_paths[2] : plain;
     s_line = mmgr_line_over(s_said, EMBED_SIZEOF(s_said));
-    const ReddoWordsCfg given = {count + 1, words};
+    words[count + 1] = set;
+    words[count + 2] = s_change;
+    const ReddoWordsCfg given = {(s_change != EMBED_NULL) ? (count + 3) : (count + 1), words};
     const int answer = reddo_exported(&given);
     (void)mmgr_line_finish(&s_line);
     return answer;
@@ -154,6 +160,16 @@ static void beside_checked(void)
 
 static void folder_checked(void)
 {
+    char quick[] = "fps=8";
+    char wrong[] = "fsp=1";
+    s_change = quick;
+    check_that((exported("in/one.skeleton", "quick", "png.export.json") == 0) && file_took("quick/move_0.png") &&
+                   file_took("quick/move_3.png"),
+               "the option --set changes a member of the settings file");
+    s_change = wrong;
+    check_that((exported("in/one.skeleton", "quick", "png.export.json") == 1) && said_has("fsp=1"),
+               "a change with a name that Spine does not have is a refusal");
+    s_change = EMBED_NULL;
     check_that((exported("in", "all", "json") == 0) && file_took("all/one.json") && file_took("all/two.json"),
                "a folder exports each skeleton in it, and no other file");
     check_that((exported("in", "drawn", "png.export.json") == 0) && file_took("drawn/one/move_0.png") &&
