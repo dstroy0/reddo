@@ -637,6 +637,8 @@ static void lists_checked(Work *work, const WindowFrame *frame)
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     check_that(view_holds(key, "skin crown bones root\n"), "a skin of the view drops on a bone of the tree");
     text_undone(key);
+    // the press of the drag made the skin the active one
+    (void)list_pressed(work, frame, name, 1u);
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
     const int made = list_pressed(work, frame, REDDO_SKELETONVIEW_SKINS + REDDO_SKELETONVIEW_LIST_BUTTON, 1u);
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
