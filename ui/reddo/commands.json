@@ -1,7 +1,7 @@
 {
   "line": [
     { "label": "reddo.help.bake", "command": "bake", "args": "<skeleton|game> <folder>" },
-    { "label": "reddo.help.export", "command": "export", "args": "[<skeleton|folder of skeletons> <folder>] json[+pack]|binary[+pack]|<settings> [--clean]" },
+    { "label": "reddo.help.export", "command": "export", "args": "[<skeleton|folder of skeletons> <folder>] json[+pack]|binary[+pack]|html|<settings> [--clean]" },
     { "label": "reddo.help.pack", "command": "pack", "args": "<images> <folder> <name|settings> [<name>] [--project <skeleton>]" },
     { "label": "reddo.help.unpack", "command": "unpack", "args": "<atlas> <folder> [<pages>] [--unpremultiply]" }
   ],

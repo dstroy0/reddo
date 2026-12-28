@@ -60,14 +60,8 @@ def checks_summed(label, text, code):
 
 
 def bash():
-    """The bash the scripts run under: on Windows, Git's, not the System32 one that opens WSL."""
-    if os.name != "nt":
-        return "bash"
-    # the bash of toolchains.json passes over System32 and WindowsApps, where the bash that opens WSL is
-    found = toolchain_where.where("bash")
-    if found is None:
-        raise SystemExit("Git's bash was not found")
-    return found
+    """The bash that runs the scripts. On Windows it is that of Git, as the one of System32 opens WSL. The lookup needs no imp."""
+    return toolchain_where.bootstrap_bash()
 
 
 def processor_seconds(process, job=None):

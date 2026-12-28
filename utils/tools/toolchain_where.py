@@ -50,7 +50,7 @@ def host_named():
 
 
 def bootstrap_bash():
-    """The bash that builds imp before imp is there to find one. On Windows it is Git's, which Git keeps in its own
+    """The bash that runs the scripts, found with no imp. On Windows it is Git's, which Git keeps in its own
     folder beside the git on the PATH, since the bash of System32 opens WSL. Elsewhere it is the bash on the PATH."""
     if os.name != "nt":
         return "bash"
@@ -65,7 +65,7 @@ def bootstrap_bash():
                 return path
         parent = os.path.dirname(folder)
         folder = parent if parent != folder else None
-    raise SystemExit("Git's bash was not found beside the git on the PATH, and imp is not built to find one")
+    raise SystemExit("Git's bash was not found beside the git on the PATH")
 
 
 def built():

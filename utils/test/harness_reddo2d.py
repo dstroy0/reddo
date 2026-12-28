@@ -6,13 +6,14 @@
     `harness.py reddo2d reddo [name...]`    each *_test.c under utils/test/src/ui/reddo, or those named.
     `harness.py reddo2d audio [name...]`    each *_test.c under utils/test/src/includes/reddo/audio, or those named.
     `harness.py reddo2d physics [name...]`  each *_test.c under utils/test/src/includes/reddo/physics, or those named.
+    `harness.py reddo2d web`              the module of the web player built, and its checks run under node.
 
     `harness.py reddo2d demo`             the demo game built, and played to its end from its replay.
     `harness.py reddo2d lights [--at S]`  the lights example played from its replay on the harness's display, and its
                                           window pictured after S seconds to build/harness/lights.png. `--game` plays
                                           another game named lights from the same replay.
-    `harness.py reddo2d full`             the checks of physics, of reddo2d, of reddo and of the sound, the main
-                                          program, the player and the demo, with one summary.
+    `harness.py reddo2d full`             the checks of each part and of the web player, the main program, the
+                                          player and the demo, with one summary.
 
     `harness.py source cross FILE...`     each file compiled for Linux on x86_64 and aarch64 and for macOS on arm64.
     `harness.py source prose`             the comment check of utils/maint/prose, its findings in the changed files.
@@ -39,6 +40,7 @@ REDDO2D_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo",
 REDDO_CHECKS = os.path.join(ROOT, "utils", "test", "src", "ui", "reddo", "reddo_test.sh")
 AUDIO_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "audio", "audio_test.sh")
 PHYSICS_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "physics", "physics_test.sh")
+WEB_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "web", "web_test.sh")
 REDDO_BUILD = os.path.join(ROOT, "ui", "reddo", "build.sh")
 GAME_BUILD = os.path.join(ROOT, "ui", "reddo_player", "build.sh")
 DEMO_GAME = os.path.join(ROOT, "examples", "reddo2d", "demo.game")
@@ -117,6 +119,11 @@ def cmd_audio(a):
 def cmd_physics(a):
     """The checks of physics, each *_test.c under utils/test/src/includes/reddo/physics, or those named"""
     return checks_ran(PHYSICS_CHECKS, a.names, "physics check")
+
+
+def cmd_web(a):
+    """The module of the web player built, and its checks under node"""
+    return harness_cli.streamed([harness_cli.bash(), WEB_CHECKS])
 
 
 def game_program(label):
@@ -233,12 +240,13 @@ def cmd_lights(a):
 
 
 def cmd_full(a):
-    """The checks of physics, of reddo2d, of reddo and of the sound. Then the main program and the player built, and
-    the demo played. Each step runs where the steps before it pass, and one summary follows"""
+    """The checks of physics, of reddo2d, of reddo, of the sound and of the web player. Then the main program and the
+    player built, and the demo played. Each step runs where the steps before it pass, and one summary follows"""
     steps = (("physics check", lambda: checks_ran(PHYSICS_CHECKS, [], "physics check")),
              ("reddo2d check", lambda: checks_ran(REDDO2D_CHECKS, [], "reddo2d check")),
              ("reddo check", lambda: checks_ran(REDDO_CHECKS, [], "reddo check")),
              ("audio check", lambda: checks_ran(AUDIO_CHECKS, [], "audio check")),
+             ("web check", lambda: cmd_web(a)),
              ("reddo build", lambda: harness_cli.streamed([harness_cli.bash(), REDDO_BUILD])),
              ("player build", lambda: harness_cli.streamed([harness_cli.bash(), GAME_BUILD])),
              ("demo", lambda: cmd_demo(a)))
@@ -359,6 +367,8 @@ def register(sub):
     p = reddo2d.add_parser("physics", help="each *_test.c under utils/test/src/includes/reddo/physics, or those named")
     p.add_argument("names", nargs="*", help="checks by name")
     p.set_defaults(fn=cmd_physics)
+    p = reddo2d.add_parser("web", help="the module of the web player built, and its checks run under node")
+    p.set_defaults(fn=cmd_web)
     p = reddo2d.add_parser("demo", help="the demo game built, and played to its end from its replay")
     p.set_defaults(fn=cmd_demo)
     p = reddo2d.add_parser("lights", help="the lights example played from its replay on the harness's display, and "

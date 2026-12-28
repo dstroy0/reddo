@@ -21,6 +21,8 @@ of the regions of an atlas.
 - **The player** ([`ui/reddo_player/`](ui/reddo_player)),
   the program `reddo_player`, plays a `.game` in a window of its own. It records the inputs of a play,
   and it plays a record again.
+- **The web player** ([`includes/reddo/web/`](includes/reddo/web)) plays a skeleton in a browser. It is the same
+  engine as a module of WebAssembly, and it draws through WebGL. An export of HTML has it inside.
 
 ## The window
 
@@ -119,9 +121,30 @@ edges of a mesh. A value that the skeleton format cannot hold stops the import o
 the file and the reason. The error gives the line of a JSON export, or the byte of a binary export.
 The atlas unpacks all the same.
 
+### Export
+
+**File > Export** (Ctrl+E) writes the skeleton in one of these formats:
+
+| Kind | Formats |
+|---|---|
+| Data | Spine JSON for the versions 3.5 to 4.3, and Spine binary, each with or without a texture atlas |
+| Image | GIF, PNG, APNG, PSD and JPEG |
+| Video | AVI and MOV, with sound |
+| Web | HTML, one page that plays the skeleton |
+
+The HTML page needs no server and no other file. It has a timeline, the speed, the animations, the skins and the full
+screen. The page holds the text of the skeleton and the images that it shows, and thus a reader of the page can take
+them.
+
+The command line exports too: `reddo export hero.skeleton out/ html`. [The skeleton
+editor](ui/reddo/skeleton_editor.md) gives each setting.
+
 ## Build
 
 reddo needs Clang, CMake, Ninja and a shell. On Windows the shell of Git runs the scripts.
+
+The web player also needs the target WebAssembly of Clang, and `wasm-ld` of LLVM. The build goes on where one of them is
+not there, and the program then refuses an export of HTML.
 
 ```sh
 git clone --recurse-submodules https://github.com/dstroy0/reddo.git
@@ -145,6 +168,7 @@ python utils/test/harness.py reddo2d check     # the engine
 python utils/test/harness.py reddo2d reddo     # the main program and its editor
 python utils/test/harness.py reddo2d physics   # the physics
 python utils/test/harness.py reddo2d audio     # the sound
+python utils/test/harness.py reddo2d web       # the web player, which needs node
 ```
 
 The names of checks after a command run those checks alone.
