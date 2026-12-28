@@ -536,6 +536,45 @@ static void bone_keys_checked(Raster *raster, Work *work, const WindowFrame *fra
     (void)pressed(work, frame, first + REDDO_SKELETONVIEW_BONE_ICON);
     (void)pressed(work, frame, pane + 1u);
     check_that(view_holds(key, "bone root x -6 y -6 length 4\n"), "the shape of a bone has no key");
+    // a drag of the button of Icon turns the icon, and the way back takes the key out
+    int icon_x = 0;
+    int icon_y = 0;
+    (void)part_found(work, frame, first + REDDO_SKELETONVIEW_BONE_ICON, &icon_x, &icon_y);
+    (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame,
+                     .index = first + REDDO_SKELETONVIEW_BONE_ICON, .x = icon_x, .y = icon_y);
+    (void)moved_to(work, frame, icon_x + 2, icon_y, 0u);
+    check_that(view_holds(key, "bone root x -6 y -6 length 4\n") && part_found(work, frame, pane + 1u, &x, &y),
+               "a move of two pixels is still the press that opens the icons");
+    (void)moved_to(work, frame, icon_x + 200, icon_y, 0u);
+    check_that(view_holds(key, "bone root x -6 y -6 length 4 iconRotation -160\n") &&
+                   !part_found(work, frame, pane + 1u, &x, &y),
+               "a drag of the button of Icon turns the icon and closes the icons");
+    (void)moved_to(work, frame, icon_x, icon_y, 0u);
+    check_that(view_holds(key, "bone root x -6 y -6 length 4\n"), "the drag back to its start takes the key out");
+    (void)moved_to(work, frame, icon_x + 30, icon_y, 0u);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    (void)moved_to(work, frame, icon_x + 60, icon_y, 0u);
+    check_that(view_holds(key, "bone root x -6 y -6 length 4 iconRotation 30\n"),
+               "after the release a move does not turn the icon");
+    // the slider under the icons gives the size
+    (void)pressed(work, frame, first + REDDO_SKELETONVIEW_BONE_ICON);
+    int size_x = 0;
+    int size_y = 0;
+    check_that(part_found(work, frame, pane + REDDO_SKELETONVIEW_BONE_PANE_SIZE, &size_x, &size_y),
+               "the slider of the size is under the icons");
+    (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame,
+                     .index = pane + REDDO_SKELETONVIEW_BONE_PANE_SIZE, .x = size_x, .y = size_y);
+    (void)moved_to(work, frame, size_x + 4000, size_y, 0u);
+    check_that(view_holds(key, " iconSize 4"), "the right end of the slider is the greatest size");
+    drawn(raster, work, frame, palette);
+    (void)moved_to(work, frame, size_x - 4000, size_y, 0u);
+    check_that(view_holds(key, " iconSize 0.25"), "the left end of the slider is the least size");
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    arm_undone(work, frame, key);
+    check_that(view_holds(key, "bone root x -6 y -6 length 4 iconRotation 30\n"), "one undo takes the whole drag back");
+    arm_undone(work, frame, key);
+    check_that(view_holds(key, "bone root x -6 y -6 length 4\n"), "one undo takes the turn back");
+    (void)pressed(work, frame, first + REDDO_SKELETONVIEW_BONE_ICON);
     // the color, with its picker
     (void)pressed(work, frame, first + REDDO_SKELETONVIEW_BONE_COLOR);
     drawn(raster, work, frame, palette);

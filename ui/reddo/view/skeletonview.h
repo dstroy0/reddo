@@ -221,7 +221,9 @@
 #define REDDO_SKELETONVIEW_BONE_PANE_HUE 2u
 #define REDDO_SKELETONVIEW_BONE_PANE_FIELD 3u
 #define REDDO_SKELETONVIEW_BONE_PANE_ALPHA 4u
-#define REDDO_SKELETONVIEW_BONE_PANE_PARTS 24u
+// the slider of the size of the icon, under the icons
+#define REDDO_SKELETONVIEW_BONE_PANE_SIZE 24u
+#define REDDO_SKELETONVIEW_BONE_PANE_PARTS 25u
 // The pane of Split from REDDO_SKELETONVIEW_SPLIT: the ground, the slider and the field of the number, the two options,
 // then OK and Cancel
 #define REDDO_SKELETONVIEW_SPLIT 0x1C00000u

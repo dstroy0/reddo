@@ -597,6 +597,9 @@ typedef struct
     unsigned int pane;
     ReddoSkeletonColorPick pick;
     unsigned int held;
+    // the turn of the icon at the press on its button, and the size or the turn that the drag gave last
+    float turn;
+    float given;
     int written;
 } BoneColor;
 

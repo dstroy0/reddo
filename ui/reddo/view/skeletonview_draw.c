@@ -157,7 +157,8 @@ EMBED_INLINE void skeletonview_modes_draw(const SkeletonviewCtx *args)
     }
 }
 
-// The mark at the origin of the bone `at`: its icon `text`, or a crosshair for a bone with no icon and no length
+// The mark at the origin of the bone `at`: its icon `text`, or a crosshair for a bone with no icon and no
+// length. The icon has the scale `place` and the turn `turn`
 EMBED_INLINE void skeletonview_bone_mark_draw(const SkeletonviewCtx *args)
 {
     const SkeletonviewLaid *const laid = args->laid;
@@ -172,9 +173,12 @@ EMBED_INLINE void skeletonview_bone_mark_draw(const SkeletonviewCtx *args)
     if (args->text[0] != '\0')
     {
         EMBED_CALL(skeletonview_bone_icon_draw, SkeletonviewCtx, .work = &inside, .rect = (Rect){x, y, 0, 0},
-                   .text = args->text, .color = args->color,
-                   .pixels = EMBED_CALL(skeletonview_bone_scaled, SkeletonviewCtx, .work = args->work,
-                                        .pixels = (int)REDDO_SKELETONVIEW_ICON));
+                   .text = args->text, .color = args->color, .turn = args->turn,
+                   // an icon has a few hundred pixels at most
+                   .pixels = (int)(((float)EMBED_CALL(skeletonview_bone_scaled, SkeletonviewCtx, .work = args->work,
+                                                      .pixels = (int)REDDO_SKELETONVIEW_ICON) *
+                                    args->place) +
+                                   0.5f));
         return;
     }
     const float across = bone->x1 - bone->x0;
@@ -300,7 +304,8 @@ EMBED_INLINE void skeletonview_viewport_draw(const SkeletonviewCtx *args)
         const unsigned int listed = (shown->weights.bone_at != EMBED_NULL) ? shown->weights.bone_at[at] : 0u;
         const Color color = (listed != 0u) ? skeletonview_weights_color(listed - 1u) : (lit ? palette->signal : own);
         EMBED_CALL(skeletonview_bone_mark_draw, SkeletonviewCtx, .work = work, .shown = shown, .laid = laid, .at = at,
-                   .text = (look != EMBED_NULL) ? look->icon : "", .color = color);
+                   .text = (look != EMBED_NULL) ? look->icon : "", .color = color,
+                   .place = (look != EMBED_NULL) ? look->size : 1.0f, .turn = (look != EMBED_NULL) ? look->turn : 0.0f);
         // a bone that a constraint moves is hollow
         EMBED_CALL(skeletonview_bone_shape_draw, SkeletonviewCtx, .work = work, .shown = shown, .laid = laid, .at = at,
                    .color = color, .lit = (look != EMBED_NULL) ? look->constrained : 0ULL);

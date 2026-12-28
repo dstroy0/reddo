@@ -1,9 +1,13 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeletonview_bone_pane.c: the panes of Icon and Color of a bone, and of the colors and Blending of a `slot`. A pane
-// stands over the viewport, beside its button in the Inspector. The icons stand in the order of Spine, and the icon of
-// the bone is lit. The picker of a color has the square, the bar of the hue, and the field of the digits under them.
-// The color of a `slot` has a bar of the alpha too. The blends stand in a column, and the blend of the `slot` is lit.
+// stands over the viewport, beside its button in the Inspector.
+//
+// The icons stand in the order of Spine, and the icon of the bone is lit. The slider under them has the size of the
+// icon, and a drag of the button of Icon turns the icon.
+//
+// The picker of a color has the square, the bar of the hue, and the field of the digits under them. The color of a
+// `slot` has a bar of the alpha too. The blends stand in a column, and the blend of the `slot` is lit.
 //
 // A press on an icon gives it to each selected bone. A press outside the pane closes it, and the press then goes on
 #include "skeletonview_internal.h"
@@ -14,13 +18,19 @@
 #define PANE_SQUARE 144
 #define PANE_BAR 20
 #define PANE_CELL 4
+// the most pixels that the pointer moves in a press on the button of Icon that is no drag
+#define PANE_STILL 3
+// a degree in radians
+#define PANE_RADIANS (3.14159265358979323846 / 180.0)
+// the most pixels of a side of an icon in the viewport
+#define PANE_ICON_SIDE 256
 
 static const char *const s_pane_icons[REDDO_SKELETONVIEW_BONE_ICONS] = {
     "",        "circle",      "square",   "triangle",  "diamond", "romanII",     "ik",        "gear",  "arrowLeftRight",
     "arrows",  "arrowUpDown", "handLeft", "handRight", "eye",     "muzzleFlash", "particles", "mouth", "warning",
     "arrowsB", "diamondB",    "spiral",   "star",      "asterisk"};
 _Static_assert((REDDO_SKELETONVIEW_BONE_ICONS <= (PANE_COLUMNS * PANE_ROWS)) &&
-                   (REDDO_SKELETONVIEW_BONE_PANE_PARTS == (REDDO_SKELETONVIEW_BONE_ICONS + 1u)) &&
+                   (REDDO_SKELETONVIEW_BONE_PANE_SIZE == (REDDO_SKELETONVIEW_BONE_ICONS + 1u)) &&
                    (REDDO_SKELETONVIEW_BONE_PANE_FIELD < REDDO_SKELETONVIEW_BONE_PANE_PARTS),
                "skeletonview_bone_pane.c: the icons fill the grid, and the ground stands before them");
 
@@ -149,7 +159,7 @@ void skeletonview_bone_pane_laid(const SkeletonviewCtx *args)
     const int bars = (alphas ? 2 : 1) * (gap + hue);
     const int high = bar - (2 * gap);
     const int width = (icons ? (PANE_COLUMNS * bar) : (square + bars)) + (2 * pad);
-    const int height = (icons ? (PANE_ROWS * bar) : (square + gap + high)) + (2 * pad);
+    const int height = (icons ? ((PANE_ROWS + 1) * bar) : (square + gap + high)) + (2 * pad);
     laid->bone_pane[0] = pane_placed(args, button, width, height);
     const int x = laid->bone_pane[0].x;
     const int y = laid->bone_pane[0].y;
@@ -160,6 +170,8 @@ void skeletonview_bone_pane_laid(const SkeletonviewCtx *args)
         const int row = (int)(at / PANE_COLUMNS);
         laid->bone_pane[at + 1u] = (Rect){x + pad + (column * bar), y + pad + (row * bar), bar, bar};
     }
+    laid->bone_pane[REDDO_SKELETONVIEW_BONE_PANE_SIZE] =
+        icons ? (Rect){x + pad, y + pad + (PANE_ROWS * bar) + gap, PANE_COLUMNS * bar, high} : (Rect){0, 0, 0, 0};
     if (!icons)
     {
         laid->bone_pane[REDDO_SKELETONVIEW_BONE_PANE_SQUARE] = (Rect){x + pad, y + pad, square, square};
@@ -221,6 +233,11 @@ unsigned int skeletonview_bone_pane_press(const SkeletonviewCtx *args)
     {
         return WORK_TAKEN;
     }
+    if ((pane == REDDO_SKELETON_BONE_PANE_ICON) && (part == REDDO_SKELETONVIEW_BONE_PANE_SIZE))
+    {
+        EMBED_CALL(reddo_skeleton_bone_color.pressed, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_BONE_ICON_SIZE);
+        return pane_dragged(&(SkeletonviewCtx){.work = args->work, .laid = args->laid, .at = part});
+    }
     if (pane == REDDO_SKELETON_BONE_PANE_ICON)
     {
         return EMBED_CALL(reddo_skeleton_bone_color.iconed, ReddoSkeletonEditorCfg, .name = s_pane_icons[part - 1u])
@@ -251,6 +268,39 @@ unsigned int skeletonview_bone_pane_press(const SkeletonviewCtx *args)
     return pane_dragged(&(SkeletonviewCtx){.work = args->work, .laid = args->laid, .at = part});
 }
 
+// the place of the press on the button of Icon, and whether the press is a drag yet
+static int s_icon_x;
+static int s_icon_drags;
+
+void skeletonview_bone_icon_held(const SkeletonviewCtx *args)
+{
+    s_icon_x = args->work->x;
+    s_icon_drags = 0;
+    EMBED_CALL(reddo_skeleton_bone_color.pressed, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_BONE_ICON_TURN);
+}
+
+// The icon turned by a degree for each pixel that the pointer went across since the press on its button. The first
+// moves of a few pixels leave it, and the drag closes the pane that the press opened
+static unsigned int pane_icon_turned(const SkeletonviewCtx *args)
+{
+    const int still = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = args->work, .pixels = PANE_STILL);
+    const int across = args->work->x - s_icon_x;
+    if (!s_icon_drags && (across <= still) && (across >= -still))
+    {
+        return WORK_TAKEN;
+    }
+    if (!s_icon_drags && (args->shown->picker.pane != REDDO_SKELETON_BONE_PANE_NONE))
+    {
+        EMBED_CALL(reddo_skeleton_bone_color.opened, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_BONE_PANE_NONE);
+    }
+    s_icon_drags = 1;
+    // a move across the window is a few thousand pixels, and the scale of the frame is a percentage
+    return EMBED_CALL(reddo_skeleton_bone_color.dragged, ReddoSkeletonEditorCfg,
+                      .x = (float)across * 100.0f / (float)args->work->frame->scale)
+               ? WORK_EDITED
+               : WORK_TAKEN;
+}
+
 unsigned int skeletonview_bone_pane_moved(const SkeletonviewCtx *args)
 {
     if (!EMBED_CALL(reddo_skeleton_bone_color.held, ReddoSkeletonEditorCfg, .key = EMBED_NULL))
@@ -258,6 +308,15 @@ unsigned int skeletonview_bone_pane_moved(const SkeletonviewCtx *args)
         return WORK_PASSED;
     }
     const unsigned int held = args->shown->picker.held;
+    if (held == REDDO_SKELETON_BONE_ICON_TURN)
+    {
+        return pane_icon_turned(args);
+    }
+    if (held == REDDO_SKELETON_BONE_ICON_SIZE)
+    {
+        return pane_dragged(
+            &(SkeletonviewCtx){.work = args->work, .laid = args->laid, .at = REDDO_SKELETONVIEW_BONE_PANE_SIZE});
+    }
     const unsigned int barred = (held == REDDO_SKELETON_BONE_COLOR_ALPHA) ? REDDO_SKELETONVIEW_BONE_PANE_ALPHA
                                                                           : REDDO_SKELETONVIEW_BONE_PANE_SQUARE;
     return pane_dragged(
@@ -279,6 +338,57 @@ unsigned int skeletonview_bone_pane_key(const SkeletonviewCtx *args)
     return WORK_PASSED;
 }
 
+// The cover of `mask` at `x`, `y`, between the middles of its pixels, and 0 outside of it
+static float icon_cover(const RasterMask *mask, float x, float y)
+{
+    const float left = arith_floor_f32(x);
+    const float top = arith_floor_f32(y);
+    float cover = 0.0f;
+    for (unsigned int corner = 0u; corner < 4u; corner += 1u)
+    {
+        const float across = left + (float)(corner & 1u);
+        const float down = top + (float)(corner >> 1u);
+        const int inside =
+            (across >= 0.0f) && (down >= 0.0f) && (across < (float)mask->width) && (down < (float)mask->height);
+        const float share = (1.0f - arith_abs_f32(x - across)) * (1.0f - arith_abs_f32(y - down));
+        // a place inside the mask is a small whole number
+        cover += inside ? (share * (float)mask->cover[((embed_word)down * mask->width) + (embed_word)across]) : 0.0f;
+    }
+    return cover;
+}
+
+// `mask` drawn round the middle of the rect of `args`, turned by the degrees of `turn`. Each pixel takes the cover of
+// the place that the turn brings there
+static void icon_turned_draw(const SkeletonviewCtx *args, const RasterMask *mask)
+{
+    // a square of three halves of the side holds the icon at each turn
+    const unsigned int side = mask->width + (mask->width / 2u) + 2u;
+    unsigned char *const cover = g_platform_guard->temporary_buf_alloc((embed_word)side * side, g_skeleton_owner);
+    if (cover == EMBED_NULL)
+    {
+        return;
+    }
+    const double angle = (double)args->turn * PANE_RADIANS;
+    const float across = (float)arith_cos(angle);
+    const float down = (float)arith_sin(angle);
+    const float middle = (float)(side - 1u) * 0.5f;
+    const float own = (float)(mask->width - 1u) * 0.5f;
+    for (unsigned int at = 0u; at < (side * side); at += 1u)
+    {
+        const float x = (float)(at % side) - middle;
+        const float y = (float)(at / side) - middle;
+        // a cover is 255 at most, and the half rounds it
+        cover[at] =
+            (unsigned char)(icon_cover(mask, own + (x * across) + (y * down), own + (y * across) - (x * down)) + 0.5f);
+    }
+    const RasterMask turned = {.width = side, .height = side, .cover = cover};
+    EMBED_CALL(raster_xy_color.mask_bits, RasterXYColorCfg, .raster = args->work->raster, .mask_bits = &turned,
+               .x = args->rect.x + ((args->rect.width - (int)side) / 2),
+               .y = args->rect.y + ((args->rect.height - (int)side) / 2), .color = args->color,
+               .clip = args->work->rect);
+    g_platform_guard->buf_release(cover, g_skeleton_owner);
+}
+
 void skeletonview_bone_icon_draw(const SkeletonviewCtx *args)
 {
     const WorkCfg *const work = args->work;
@@ -289,7 +399,8 @@ void skeletonview_bone_icon_draw(const SkeletonviewCtx *args)
     const int own_side =
         EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = (int)REDDO_SKELETONVIEW_ICON);
     // an icon's side is far inside an int and stays positive at any scale
-    const unsigned int side = (unsigned int)((args->pixels > 0) ? args->pixels : own_side);
+    const int sized = (args->pixels > 0) ? args->pixels : own_side;
+    const unsigned int side = (unsigned int)((sized < PANE_ICON_SIDE) ? sized : PANE_ICON_SIDE);
     char name[REDDO2D_CHAIN_BYTES + 8u];
     VerbaLinea line = mmgr_line_over(name, EMBED_SIZEOF(name));
     mmgr_line_put(&line, "bone_");
@@ -301,6 +412,11 @@ void skeletonview_bone_icon_draw(const SkeletonviewCtx *args)
     const RasterMask *const mask = (own != EMBED_NULL) ? own
                                                        : EMBED_CALL(window_icons.icon, IconsCfg, .name = "bone_bone",
                                                                     .size = side, .stroke = stroke);
+    if ((mask != EMBED_NULL) && (args->turn != 0.0f))
+    {
+        icon_turned_draw(args, mask);
+        return;
+    }
     if (mask != EMBED_NULL)
     {
         EMBED_CALL(raster_xy_color.mask_bits, RasterXYColorCfg, .raster = work->raster, .mask_bits = mask,
@@ -434,6 +550,19 @@ void skeletonview_bone_pane_draw(const SkeletonviewCtx *args)
             EMBED_CALL(skeletonview_bone_icon_draw, SkeletonviewCtx, .work = work, .rect = rect,
                        .text = s_pane_icons[at], .color = palette->text);
         }
+        char text[REDDO_SKELETON_FIELD_BYTES * 2u];
+        VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+        mmgr_line_put(&line, "Size ");
+        // a size of 4 at most gives a small whole number
+        mmgr_line_decimal(&line, (unsigned long long)((shown->bone.icon_size * 100.0f) + 0.5f), 1u);
+        mmgr_line_put(&line, "%");
+        const SkeletonviewSlider slider = {
+            .rect = laid->bone_pane[REDDO_SKELETONVIEW_BONE_PANE_SIZE],
+            .text = text,
+            .length = mmgr_line_finish(&line),
+            .share = arith_clamp_f32(shown->bone.icon_size / REDDO_SKELETON_BONE_ICON_MOST, 0.0f, 1.0f),
+            .held = shown->picker.held == REDDO_SKELETON_BONE_ICON_SIZE};
+        skeletonview_slider_draw(work, &slider);
         return;
     }
     pane_picker_draw(args);

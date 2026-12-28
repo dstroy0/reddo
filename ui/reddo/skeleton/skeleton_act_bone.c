@@ -18,6 +18,8 @@ void skeleton_act_picker_shown(const SkeletonActCfg *args)
                                : offers[ghosts ? 0u : args->owns->color->pane];
     args->owns->color->pane = offered ? args->owns->color->pane : REDDO_SKELETON_BONE_PANE_NONE;
     args->shown_out_out->pane = args->owns->color->pane;
+    // a drag of the button of Icon goes on with no pane
+    args->shown_out_out->held = args->owns->color->held;
     if (!skeleton_read_color_picking(&(SkeletonReadCfg){.state = args->state}))
     {
         return;
@@ -46,7 +48,6 @@ void skeleton_act_picker_shown(const SkeletonActCfg *args)
     args->shown_out_out->value = args->owns->color->pick.value;
     // a byte fits a float
     args->shown_out_out->alpha = (float)args->owns->color->pick.alpha / 255.0f;
-    args->shown_out_out->held = args->owns->color->held;
 }
 
 int skeleton_act_bone_keys_put(const SkeletonActCfg *args)

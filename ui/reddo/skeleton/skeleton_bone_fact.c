@@ -24,6 +24,9 @@ void reddo_skeleton_bone_fact_read(const ReddoSkeletonBoneFactCfg *args)
         // a color of eight digits fits an unsigned int
         args->looks_out[at].color = (unsigned int)skeleton->bones[at].value[REDDO2D_BONE_COLOR];
         args->looks_out[at].constrained = 0u;
+        // the scale and the turn of an icon are small numbers of the text
+        args->looks_out[at].size = (float)skeleton->bones[at].value[REDDO2D_BONE_ICON_SIZE];
+        args->looks_out[at].turn = (float)skeleton->bones[at].value[REDDO2D_BONE_ICON_ROTATION];
         EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = args->looks_out[at].icon, .src = skeleton->bones[at].icon,
                    .cap = REDDO2D_CHAIN_BYTES);
     }

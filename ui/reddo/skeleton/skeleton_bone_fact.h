@@ -20,11 +20,14 @@ typedef struct
     float length;
 } ReddoSkeletonBoneFact;
 
-// the color 0xRRGGBBAA of a bone, 1 where a constraint moves it, and its icon, empty for the shape of a bone
+// The color 0xRRGGBBAA of a bone, and 1 where a constraint moves it. Then come the scale of its icon, the turn of the
+// icon in degrees, and the icon, empty for the shape of a bone
 typedef struct
 {
     unsigned int color;
     unsigned int constrained;
+    float size;
+    float turn;
     char icon[REDDO2D_CHAIN_BYTES];
 } ReddoSkeletonBoneLook;
 

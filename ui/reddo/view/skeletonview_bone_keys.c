@@ -152,6 +152,11 @@ unsigned int skeletonview_bone_keys_press(const SkeletonviewCtx *args)
         EMBED_CALL(reddo_skeleton_bone_color.opened, ReddoSkeletonEditorCfg,
                    .at = (at == REDDO_SKELETONVIEW_BONE_ICON) ? REDDO_SKELETON_BONE_PANE_ICON
                                                               : REDDO_SKELETON_BONE_PANE_COLOR);
+        if (at == REDDO_SKELETONVIEW_BONE_ICON)
+        {
+            // a drag of the button turns the icon
+            EMBED_CALL(skeletonview_bone_icon_held, SkeletonviewCtx, .work = args->work);
+        }
         return WORK_TAKEN;
     }
     return EMBED_CALL(reddo_skeleton_bone_keys.turned, ReddoSkeletonEditorCfg, .at = at) ? WORK_EDITED : WORK_TAKEN;
@@ -221,7 +226,7 @@ void skeletonview_bone_keys_draw(const SkeletonviewCtx *args)
     EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work, .rect = icon,
                .color = (shown->picker.pane == REDDO_SKELETON_BONE_PANE_ICON) ? palette->selection : palette->well);
     EMBED_CALL(skeletonview_bone_icon_draw, SkeletonviewCtx, .work = work, .rect = icon, .text = shown->bone.icon,
-               .color = palette->text);
+               .turn = shown->bone.icon_turn, .color = palette->text);
     EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work, .rect = laid->bone_keys[REDDO_SKELETONVIEW_BONE_COLOR],
                .color = 0xff000000u | (shown->bone.color >> 8u));
     const int open = shown->field_open && (shown->field == REDDO_SKELETON_FIELD_LENGTH);

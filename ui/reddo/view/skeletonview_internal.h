@@ -232,6 +232,8 @@ typedef struct
     unsigned long long length;
     Color color;
     float place;
+    // the turn of an icon in degrees
+    float turn;
     int start;
     unsigned long long lit;
     const char *key;
@@ -1140,6 +1142,8 @@ void skeletonview_clear_draw(const SkeletonviewCtx *args);
 void skeletonview_bone_pane_laid(const SkeletonviewCtx *args);
 int skeletonview_bone_pane_hit(const SkeletonviewCtx *args);
 unsigned int skeletonview_bone_pane_press(const SkeletonviewCtx *args);
+// the press on the button of Icon, whose drag turns the icon
+void skeletonview_bone_icon_held(const SkeletonviewCtx *args);
 unsigned int skeletonview_bone_pane_moved(const SkeletonviewCtx *args);
 unsigned int skeletonview_bone_pane_key(const SkeletonviewCtx *args);
 void skeletonview_bone_pane_draw(const SkeletonviewCtx *args);

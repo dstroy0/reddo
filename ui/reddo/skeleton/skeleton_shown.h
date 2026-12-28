@@ -385,6 +385,12 @@ typedef struct
 #define REDDO_SKELETON_BONE_COLOR_SQUARE 0u
 #define REDDO_SKELETON_BONE_COLOR_HUE 1u
 #define REDDO_SKELETON_BONE_COLOR_ALPHA 2u
+// the parts of the icon that a press holds too: the slider of its size, and its button, which a drag turns
+#define REDDO_SKELETON_BONE_ICON_SIZE 3u
+#define REDDO_SKELETON_BONE_ICON_TURN 4u
+// the least and the greatest scale of an icon that the slider gives
+#define REDDO_SKELETON_BONE_ICON_LEAST 0.25f
+#define REDDO_SKELETON_BONE_ICON_MOST 4.0f
 // the count of the blends of a `slot`
 #define REDDO_SKELETON_SLOT_BLENDS 4u
 
@@ -413,9 +419,11 @@ typedef struct
     unsigned int separate;
     const char *length;
     int length_locked;
-    // the color 0xRRGGBBAA, and the icon
+    // the color 0xRRGGBBAA, and the icon with its scale and its turn in degrees
     unsigned int color;
     const char *icon;
+    float icon_size;
+    float icon_turn;
 } ReddoSkeletonBoneShown;
 
 // The properties of the picked `slot`. `offered` is 0 where the selection has no `slot`. `animates` is 1 where the

@@ -293,7 +293,8 @@ void reddo_skeleton_bone_color_opened(const ReddoSkeletonEditorCfg *args);
 // The icon `name` given to each selected bone, empty for the shape of a bone. 1 where the text changed
 int reddo_skeleton_bone_color_iconed(const ReddoSkeletonEditorCfg *args);
 // A press on the part `at` of the picker, whether a press holds a part, and the move to the place `x`, `y` of the part.
-// The place goes from 0 to 1 on each side. The move answers 1 where the text changed
+// The place goes from 0 to 1 on each side. A press on the button of Icon holds the turn of the icon, and `x` is then
+// the degrees since the press. The move answers 1 where the text changed
 void reddo_skeleton_bone_color_pressed(const ReddoSkeletonEditorCfg *args);
 int reddo_skeleton_bone_color_held(const ReddoSkeletonEditorCfg *args);
 int reddo_skeleton_bone_color_dragged(const ReddoSkeletonEditorCfg *args);

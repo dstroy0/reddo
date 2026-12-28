@@ -105,6 +105,8 @@ void skeleton_work_bone_keys_shown(const SkeletonWorkCfg *args)
     args->shown_out->length_locked = !setup;
     args->shown_out->color = args->state->bone_looks[lead].color;
     args->shown_out->icon = args->state->bone_looks[lead].icon;
+    args->shown_out->icon_size = args->state->bone_looks[lead].size;
+    args->shown_out->icon_turn = args->state->bone_looks[lead].turn;
 }
 
 int skeleton_work_split_kept(const SkeletonWorkCfg *args)

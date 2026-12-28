@@ -232,8 +232,42 @@ int skeleton_step_bone_color_typed(const SkeletonStepCfg *args)
                                                       .drag = REDDO_TEXT_ALONE});
 }
 
+// The size or the turn of the icon of each selected bone at the place `x` of the drag. The size goes by twentieths, and
+// the turn by whole degrees from -180 to 180. A value that the format takes by itself leaves the text. 1 where the text
+// changed
+static int bone_icon_dragged(const SkeletonStepCfg *args)
+{
+    const int turns = args->owns->color->held == REDDO_SKELETON_BONE_ICON_TURN;
+    const float share = arith_clamp_f32(args->args->x, 0.0f, 1.0f);
+    const float size = arith_max_f32(arith_round_f32(share * REDDO_SKELETON_BONE_ICON_MOST * 20.0f) / 20.0f,
+                                     REDDO_SKELETON_BONE_ICON_LEAST);
+    const float degrees = arith_round_f32(args->owns->color->turn + args->args->x);
+    const float turn = degrees - (360.0f * arith_round_f32(degrees / 360.0f));
+    const float now = turns ? turn : size;
+    if (now == args->owns->color->given)
+    {
+        return 0;
+    }
+    args->owns->color->given = now;
+    char text[REDDO_SKELETON_FIELD_BYTES];
+    EMBED_CALL(reddo_skeleton_number.put, ReddoSkeletonNumberCfg, .number = now, .places = 100.0, .text_out = text);
+    const int changed = skeleton_step_bone_key_put(
+        &(SkeletonStepCfg){.state = args->state,
+                           .owns = args->owns,
+                           .key_word = turns ? "iconRotation" : "iconSize",
+                           .word = (now == (turns ? 0.0f : 1.0f)) ? EMBED_NULL : text,
+                           .drag = args->owns->color->written ? REDDO_TEXT_JOINED : REDDO_TEXT_BEGUN});
+    args->owns->color->written = args->owns->color->written || changed;
+    return changed;
+}
+
 int skeleton_step_bone_color_dragged_called(const SkeletonStepCfg *args)
 {
+    if ((args->owns->color->held == REDDO_SKELETON_BONE_ICON_SIZE) ||
+        (args->owns->color->held == REDDO_SKELETON_BONE_ICON_TURN))
+    {
+        return bone_icon_dragged(args);
+    }
     const float across = arith_max_f32(arith_min_f32(args->args->x, 1.0f), 0.0f);
     const float down = arith_max_f32(arith_min_f32(args->args->y, 1.0f), 0.0f);
     const unsigned int before =

@@ -102,9 +102,13 @@ Length takes a number, and a `+`, `*` or `/` before it works on the length of ea
 always shows the name of the bone. With Select off, a press or a box in the viewport passes over the bone, and the tree
 still selects it.
 
-Icon opens the icons of Spine, and Color opens a picker with the saturation, the value, the hue and six hex digits. The
-tree shows the icon of each bone in its color. The viewport draws the bone in its color, with its icon at its origin. A
-bone with no length and no icon draws as a crosshair.
+Icon opens the icons of Spine. The slider under them gives the icon of each selected bone its size, from 25% to 400%. A
+drag of the button Icon to the left or the right turns the icon, by a degree for each pixel, as in Spine 4.3. The
+viewport draws the icon at that size and turn, and the tree keeps it upright.
+
+Color opens a picker with the saturation, the value, the hue and six hex digits. The tree shows the icon of each bone in
+its color. The viewport draws the bone in its color, with its icon at its origin. A bone with no length and no icon
+draws as a crosshair.
 
 A press on the row of a `slot` in the tree shows the properties of the `slot` in the Inspector, as in Spine. Color opens
 the picker with a bar for the alpha, and its field takes eight hex digits. The left half of its button shows the color

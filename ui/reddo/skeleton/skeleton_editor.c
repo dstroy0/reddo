@@ -676,7 +676,12 @@ int reddo_skeleton_bone_color_iconed(const ReddoSkeletonEditorCfg *args)
 
 void reddo_skeleton_bone_color_pressed(const ReddoSkeletonEditorCfg *args)
 {
+    const unsigned int lead = skeleton_read_bone_lead(&s_read);
     s_color.held = args->at;
+    s_color.turn = (lead != REDDO2D_NONE) ? s_bone_looks[lead].turn : 0.0f;
+    s_color.given = (lead == REDDO2D_NONE)                        ? 0.0f
+                    : (args->at == REDDO_SKELETON_BONE_ICON_TURN) ? s_bone_looks[lead].turn
+                                                                  : s_bone_looks[lead].size;
     s_color.written = 0;
 }
 
