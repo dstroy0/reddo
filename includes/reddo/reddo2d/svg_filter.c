@@ -354,7 +354,8 @@ static unsigned int filter_primitive_run(SvgFilter *filter, unsigned int node, c
     filter_results_left(filter);
     filter->count += 1u;
     answer = (answer == REDDO2D_READ) ? svg_filter_subregion(filter, node, inputs, count, result->box) : answer;
-    if (answer == REDDO2D_READ)
+    // a result that no later primitive reads has no plane
+    if ((answer == REDDO2D_READ) && (result->pixels != EMBED_NULL))
     {
         filter_boxed(filter, result->pixels, result->box);
     }

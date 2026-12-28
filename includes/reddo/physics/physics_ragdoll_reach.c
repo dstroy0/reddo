@@ -120,7 +120,9 @@ static void reach_solved(PhysicsRagdoll *ragdoll, const PhysicsReach *reach, emb
     const embed_i64 over = (distance - whole) + softness;
     const embed_i64 span = (softness > 0) ? (2 * softness) : 1;
     const embed_i64 part = (over * PHYSICS_ONE) / span;
-    const embed_i64 short_share = ((part < PHYSICS_ONE) ? part : PHYSICS_ONE) - PHYSICS_ONE;
+    // the share eases a reach past its start alone, and the bounds from 0 to 1 keep its square small for each other one
+    const embed_i64 begun = (part > 0) ? part : 0;
+    const embed_i64 short_share = ((begun < PHYSICS_ONE) ? begun : PHYSICS_ONE) - PHYSICS_ONE;
     const embed_i64 eased =
         over - ((softness * (PHYSICS_ONE - ((short_share * short_share) / PHYSICS_ONE))) / PHYSICS_ONE);
     const embed_i64 wanted = ((softness > 0) && (over > 0)) ? (distance - eased) : distance;

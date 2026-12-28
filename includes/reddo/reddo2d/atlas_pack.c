@@ -137,9 +137,8 @@ static int atlas_pack_recorded(AtlasPack *pack, unsigned int page, const Raster 
     if (page > 0u)
     {
         const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES);
-        // the cast keeps the bits of the byte
         const int digit = (length != 0u) &&
-                          (EMBED_CALL(cellul.digit, CatenaFinitaCfg, .byte = (unsigned char)name[length - 1u]) != 0);
+                          (EMBED_CALL(cellul.digit, CatenaFinitaCfg, .src = name, .at = length - 1u) != EMBED_FALSE);
         mmgr_line_put(&line, digit ? pack->args->settings_read->separator : "");
         mmgr_line_decimal(&line, page + 1ULL, 1u);
     }

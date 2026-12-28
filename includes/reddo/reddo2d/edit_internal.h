@@ -19,8 +19,13 @@ EMBED_INLINE unsigned int edit_text_next(const Reddo2dEditCfg *args, const State
 // The bytes of the text of `args` from `from` to `to` onto `out`, with a line break where the text ends with none
 EMBED_INLINE void edit_text_put(const Reddo2dEditCfg *args, unsigned int from, unsigned int to)
 {
+    // an edit with no text has an empty run at each line
+    if (to <= from)
+    {
+        return;
+    }
     (void)mmgr_line_put_n(args->out, args->text + from, (embed_word)to - from);
-    if ((to == args->length) && (to > from) && (args->text[to - 1u] != '\n'))
+    if ((to == args->length) && (args->text[to - 1u] != '\n'))
     {
         mmgr_line_ch(args->out, '\n');
     }

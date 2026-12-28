@@ -185,6 +185,17 @@ static void scales_checked(void)
             EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_pages[1].name, .other = "ui-half2.png", .cap = 32u) &&
             (atlas_read("scales/1/ui.atlas") == 2u),
         "the pages of all folders at one scale go into one atlas");
+    // a name that ends with a digit has the separator before the number of a page
+    folder_made("digits/more");
+    image_written("digits/a.png", 8u, 8u, 0xffff0000u);
+    image_written("digits/more/b.png", 8u, 8u, 0xff00ff00u);
+    packer_begun();
+    s_packer.suffixes_count = 1u;
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_packer.suffixes[0], .src = "-2", .bytes = EMBED_SIZEOF("-2"));
+    check_that((packed("digits", "digit", EMBED_NULL) == REDDO2D_READ) && (atlas_read("digit/ui-2.atlas") == 2u) &&
+                   EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_pages[0].name, .other = "ui-2.png", .cap = 32u) &&
+                   EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_pages[1].name, .other = "ui-2_2.png", .cap = 32u),
+               "the second page of a name that ends with a digit has the separator before its number");
 }
 
 // Auto scale puts two images of 32 by 32 on one page of 48 by 48, and also an image that is larger than the page

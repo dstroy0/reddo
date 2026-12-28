@@ -95,7 +95,9 @@ void physics_ragdoll_reached_lanes(PhysicsRagdoll *ragdoll, const PhysicsReach *
     const RagdollWides soft = (RagdollWides)(softness > 0);
     const RagdollWides span = lanes_select(soft, 2 * softness, lanes_splat(1));
     const RagdollWides part = (over * PHYSICS_ONE) / span;
-    const RagdollWides short_share = __builtin_elementwise_min(part, one) - one;
+    // the share is from 0 to 1, as in the scalar form
+    const RagdollWides begun = __builtin_elementwise_max(part, lanes_splat(0));
+    const RagdollWides short_share = __builtin_elementwise_min(begun, one) - one;
     const RagdollWides eased = over - ((softness * (one - ((short_share * short_share) / PHYSICS_ONE))) / PHYSICS_ONE);
     const RagdollWides wanted = lanes_select(soft & (RagdollWides)(over > 0), distance - eased, distance);
     const RagdollWides apart = lanes_select((RagdollWides)(upper > lower), upper - lower, lower - upper);
