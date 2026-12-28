@@ -27,12 +27,15 @@
 // the convex polygons of the clips on show, and the triangles that a clip cuts
 #define REDDO2D_METRICS_CLIPPING_POLYGONS 10u
 #define REDDO2D_METRICS_CLIPPED_TRIANGLES 11u
-// The metrics of the animation. A timeline is one property of one record. A bezier curve is one value between two keys
-#define REDDO2D_METRICS_TIMELINES 12u
-#define REDDO2D_METRICS_KEYS 13u
-#define REDDO2D_METRICS_BEZIERS 14u
-#define REDDO2D_METRICS_DEFORM_VERTICES 15u
-#define REDDO2D_METRICS_COUNT 16u
+// The metrics of the animations that the pose applies: their count, and the sums of their timelines and keys. They are
+// the animation of the pose and that of each slider with a mix. A timeline is one property of one record. A bezier
+// curve is one value between two keys
+#define REDDO2D_METRICS_ANIMATIONS 12u
+#define REDDO2D_METRICS_TIMELINES 13u
+#define REDDO2D_METRICS_KEYS 14u
+#define REDDO2D_METRICS_BEZIERS 15u
+#define REDDO2D_METRICS_DEFORM_VERTICES 16u
+#define REDDO2D_METRICS_COUNT 17u
 
 // the vertices of a clip at most that the parts of a clip take
 #define REDDO2D_METRICS_CLIP_VERTICES 768u

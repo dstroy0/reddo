@@ -129,8 +129,9 @@ void reddo_skeleton_sheet_shift_turned(const ReddoSkeletonEditorCfg *args);
 // Offset of Spine turned on or off. While it is on, each move of keys moves them inside the loop, as Ctrl and Alt do.
 // Offset goes before Shift
 void reddo_skeleton_sheet_offset_turned(const ReddoSkeletonEditorCfg *args);
-// Adjust of Spine turned on or off. While it is on, a drag of a bone in animate mode with Rotate, Translate or Scale
-// changes keys. Each selected key of the timeline of the tool on that bone takes the change of the drag
+// Adjust of Spine turned on or off, and Auto Key goes off as Adjust comes on. While it is on, a drag of a bone in
+// animate mode with Rotate, Translate or Scale changes keys. Each selected key of the timeline of the tool on that bone
+// takes the change of the drag
 void reddo_skeleton_sheet_adjust_turned(const ReddoSkeletonEditorCfg *args);
 // The columns of the Dopesheet zoomed by `rows` turns of the wheel round the column `x`. A turn down zooms out, and the
 // view shows each frame at most

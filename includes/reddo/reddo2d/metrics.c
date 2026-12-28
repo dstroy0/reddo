@@ -15,6 +15,7 @@
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
+#include "pose_internal.h"
 
 // the numbers of the count: its record, the two sets of numbers, their areas, and the clip that is open
 typedef struct
@@ -229,16 +230,17 @@ static unsigned int metrics_deformed(const Reddo2dSkeleton *skeleton, const Redd
     return (at < skeleton->count.attachments) ? metrics_source(skeleton, &skeleton->attachments[at])->vertices : 0u;
 }
 
-// The keys of the animation counted. 1, or 0 where the pool gives no cell for their sort
-static int metrics_keys_counted(Metrics *metrics)
+// The keys of the animation `animation_at` added to the counts. 1, or 0 where the pool gives no cell for their sort
+static int metrics_keys_counted(Metrics *metrics, unsigned int animation_at)
 {
     const Reddo2dMetricsCfg *const args = metrics->args;
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
-    if (args->animation >= skeleton->count.animations)
+    if (animation_at >= skeleton->count.animations)
     {
         return 1;
     }
-    const Reddo2dAnimation *const animation = &skeleton->animations[args->animation];
+    metrics->counts[REDDO2D_METRICS_ANIMATIONS] += 1u;
+    const Reddo2dAnimation *const animation = &skeleton->animations[animation_at];
     const unsigned int count = animation->keys;
     if (count == 0u)
     {
@@ -283,6 +285,21 @@ static int metrics_keys_counted(Metrics *metrics)
     return 1;
 }
 
+// The animation that the constraint `at` applies to the pose, and REDDO2D_NONE where it applies none. A slider applies
+// one while it has a mix, and while it and its bone are active (pose_slider.c)
+static unsigned int metrics_slid(const Reddo2dMetricsCfg *args, unsigned int at)
+{
+    const Reddo2dSkeleton *const skeleton = args->skeleton_read;
+    const Reddo2dPose *const pose = args->pose_read;
+    const Reddo2dConstraint *const slider = &skeleton->constraints[at];
+    const int mixed = (slider->kind == REDDO2D_CONSTRAINT_SLIDER) && pose_bit(pose->constraints_active, at) &&
+                      (pose->constraint[at][REDDO2D_SLIDER_MIX] != 0.0f);
+    const int bound = mixed && (slider->links != 0u);
+    const int applied =
+        mixed && (!bound || pose_bit(pose->bones_active, REDDO2D_SKELETON_INDEX(skeleton->links[slider->first_link])));
+    return applied ? REDDO2D_SKELETON_INDEX(slider->target) : REDDO2D_NONE;
+}
+
 int reddo2d_metrics_counted(const Reddo2dMetricsCfg *args)
 {
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
@@ -296,7 +313,11 @@ int reddo2d_metrics_counted(const Reddo2dMetricsCfg *args)
     // the area of a skeleton is a few million units, far inside an unsigned int
     metrics.counts[REDDO2D_METRICS_AREA] = (unsigned int)arith_round_f32(metrics.area);
     metrics.picked[REDDO2D_METRICS_AREA] = (unsigned int)arith_round_f32(metrics.picked_area);
-    const int counted = metrics_keys_counted(&metrics);
+    int counted = metrics_keys_counted(&metrics, args->animation);
+    for (unsigned int at = 0u; at < skeleton->count.constraints; at += 1u)
+    {
+        counted = metrics_keys_counted(&metrics, metrics_slid(args, at)) && counted;
+    }
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = args->counts_out, .src = metrics.counts,
                .bytes = EMBED_SIZEOF(metrics.counts));
     if (args->picked_out != EMBED_NULL)

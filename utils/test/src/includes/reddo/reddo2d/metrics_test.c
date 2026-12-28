@@ -27,6 +27,7 @@ static const char s_text[] = "skeleton metrics\n"
                              "slot root.net attachment net\n"
                              "slot root.empty\n"
                              "ik root.point bones root.arm target root.goal\n"
+                             "slider sway animation sway mix 0\n"
                              "skin default\n"
                              "attachment root.mask.cut clipping\n"
                              "vertices -8 -8 8 -8 8 0 0 0 0 8 -8 8\n"
@@ -56,6 +57,10 @@ static const char s_text[] = "skeleton metrics\n"
                              "root.net.deform(net offset 0)\n"
                              "vertices 1 0\n"
                              "event step\n"
+                             "end\n"
+                             "animation sway\n"
+                             "time 0\n"
+                             "root.goal.rotate(deg 5)\n"
                              "end\n";
 
 // The text of the check read into its skeleton, then its setup pose put in the world. The answer is the answer of the
@@ -118,7 +123,7 @@ static void numbers_checked(void)
                                      .counts_out = counts,
                                      .picked_out = picked};
     check_that(reddo2d_metrics.counted(&asked) == 1, "the metrics of a pose count");
-    check_that((counts[REDDO2D_METRICS_BONES] == 4u) && (counts[REDDO2D_METRICS_CONSTRAINTS] == 1u) &&
+    check_that((counts[REDDO2D_METRICS_BONES] == 4u) && (counts[REDDO2D_METRICS_CONSTRAINTS] == 2u) &&
                    (counts[REDDO2D_METRICS_SLOTS] == 4u),
                "the bones, the constraints and the slots of the skeleton count");
     check_that(counts[REDDO2D_METRICS_BONE_TRANSFORMS] == 6u,
@@ -139,6 +144,17 @@ static void numbers_checked(void)
                "each property has a timeline, and the draw order has one key at a time");
     check_that((counts[REDDO2D_METRICS_BEZIERS] == 3u) && (counts[REDDO2D_METRICS_DEFORM_VERTICES] == 3u),
                "a bezier counts for each value of its key, and a deform has the vertices of its mesh");
+    check_that(counts[REDDO2D_METRICS_ANIMATIONS] == 1u, "a slider with no mix applies no animation");
+    // the slider is the second constraint
+    s_pose.constraint[1][REDDO2D_SLIDER_MIX] = 0.5f;
+    check_that((reddo2d_metrics.counted(&asked) == 1) && (counts[REDDO2D_METRICS_ANIMATIONS] == 2u) &&
+                   (counts[REDDO2D_METRICS_TIMELINES] == 6u) && (counts[REDDO2D_METRICS_KEYS] == 9u),
+               "a slider with a mix adds its animation to the metrics");
+    Reddo2dMetricsCfg still = asked;
+    still.animation = REDDO2D_NONE;
+    check_that((reddo2d_metrics.counted(&still) == 1) && (counts[REDDO2D_METRICS_ANIMATIONS] == 1u) &&
+                   (counts[REDDO2D_METRICS_TIMELINES] == 1u),
+               "with no animation the metrics have that of the slider alone");
 }
 
 // the parts of the polygon of `vertices` vertices at `places`

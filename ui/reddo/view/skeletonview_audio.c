@@ -307,7 +307,7 @@ void skeletonview_audio_draw(const SkeletonviewCtx *args)
     SkeletonviewLaid port = {0};
     EMBED_CALL(skeletonview_ruled_port, SkeletonviewCtx, .shown = shown, .laid = args->laid, .laid_out = &port,
                .at = REDDO_SKELETON_PANE_AUDIO);
-    EMBED_CALL(audio_grid_draw, SkeletonviewCtx, .work = work, .laid = &port, .rect = plot);
+    EMBED_CALL(audio_grid_draw, SkeletonviewCtx, .work = work, .shown = args->shown, .laid = &port, .rect = plot);
     for (unsigned int row = 0u; row < audio->row_count; row += 1u)
     {
         EMBED_CALL(audio_wave_draw, SkeletonviewCtx, .work = work, .shown = shown, .laid = &port, .rect = plot,

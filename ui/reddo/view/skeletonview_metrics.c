@@ -1,7 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeletonview_metrics.c: the floating Metrics pane of the skeleton view (skeletonview_panes.c), as the Metrics view of
-// Spine. Its columns are Skeletons, Attachments and Animation, and the last one shows in animate mode alone.
+// Spine. Its columns are Skeletons, Attachments and Animation. The last one shows in animate mode, and in setup mode
+// while a slider applies an animation.
 //
 // With an attachment as the selection, some rows show two numbers. The first one is for the selected attachments, and
 // the second one for all of them
@@ -17,7 +18,7 @@
 // the names of the columns, the first metric of each, and the end of the last
 static const char *const s_metrics_columns[METRICS_COLUMNS] = {"Skeletons", "Attachments", "Animation"};
 static const unsigned int s_metrics_first[METRICS_COLUMNS + 1u] = {REDDO2D_METRICS_BONES, REDDO2D_METRICS_TOTAL,
-                                                                   REDDO2D_METRICS_TIMELINES, REDDO2D_METRICS_COUNT};
+                                                                   REDDO2D_METRICS_ANIMATIONS, REDDO2D_METRICS_COUNT};
 // the words of the metrics, as Spine names them
 static const char *const s_metrics_words[REDDO2D_METRICS_COUNT] = {
     [REDDO2D_METRICS_BONES] = "Bones",
@@ -32,15 +33,18 @@ static const char *const s_metrics_words[REDDO2D_METRICS_COUNT] = {
     [REDDO2D_METRICS_AREA] = "Area (sq px)",
     [REDDO2D_METRICS_CLIPPING_POLYGONS] = "Clipping polygons",
     [REDDO2D_METRICS_CLIPPED_TRIANGLES] = "Clipped triangles",
+    [REDDO2D_METRICS_ANIMATIONS] = "Animations applied",
     [REDDO2D_METRICS_TIMELINES] = "Timelines",
     [REDDO2D_METRICS_KEYS] = "Keys",
     [REDDO2D_METRICS_BEZIERS] = "Bezier curves",
     [REDDO2D_METRICS_DEFORM_VERTICES] = "Deform vertices"};
 
-// the columns on show: Animation shows in animate mode alone
+// the columns on show: Animation shows in animate mode, and while the pose applies an animation
 static unsigned int metrics_columns(const ReddoSkeletonEditorShown *shown)
 {
-    return (shown->mode == REDDO_SKELETON_EDITOR_ANIMATE) ? METRICS_COLUMNS : (METRICS_COLUMNS - 1u);
+    const int shows =
+        (shown->mode == REDDO_SKELETON_EDITOR_ANIMATE) || (shown->metrics.counts[REDDO2D_METRICS_ANIMATIONS] != 0u);
+    return shows ? METRICS_COLUMNS : (METRICS_COLUMNS - 1u);
 }
 
 void skeletonview_metrics_laid(const SkeletonviewCtx *args)

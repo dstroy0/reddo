@@ -153,7 +153,7 @@ screen. The page holds the text of the skeleton and the images that it shows, an
 them.
 
 The command line exports too: `reddo export hero.skeleton out/ html`. `--set fps=12` changes one
-setting. [The skeleton
+setting, and the variable `REDDO_ARGS` holds arguments for each run. [The skeleton
 editor](ui/reddo/skeleton_editor.md) gives each setting.
 
 ## Build

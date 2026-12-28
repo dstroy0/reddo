@@ -2467,6 +2467,11 @@ static void adjust_checked(Work *work, const WindowFrame *frame, const char *key
     text_undone(key);
     check_that(undone(work, frame, key) && !shown_read().sheet_adjust,
                "two more undos take back the keys of translate, and a second press turns Adjust off");
+    EMBED_CALL(reddo_skeleton_key.automatic, ReddoSkeletonEditorCfg, .key = key);
+    const int automatic = shown_read().auto_key;
+    (void)pressed(work, frame, REDDO_SKELETONVIEW_SHIFTING + 2u);
+    check_that(automatic && !shown_read().auto_key, "Auto Key goes off as Adjust comes on");
+    (void)pressed(work, frame, REDDO_SKELETONVIEW_SHIFTING + 2u);
 }
 
 // The keys of animate mode with Translate, at the frame 0 of the animation turn. The lit bone has a key of Rotate

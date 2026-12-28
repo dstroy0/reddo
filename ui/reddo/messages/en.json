@@ -247,6 +247,7 @@
     "menu.window.reddo-project": "Project",
     "menu.window.reddo-scene": "Scene",
     "menu.window.reddo-setup": "Setup",
+    "reddo.args-refused": "REDDO_ARGS has a quote with no end, or too many words",
     "reddo.backup-not-written": "the backup is not written",
     "reddo.bake-usage": "Usage: reddo bake <skeleton|game> <folder>",
     "reddo.batch": "Batch",

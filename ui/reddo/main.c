@@ -1,9 +1,12 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // main.c: the entry of reddo, its pool, and the text of a refusal. The words `bake <skeleton|game> <folder>` bake the
-// sheets and open no window (reddo_bake.c). Each other word runs the program (reddo.c)
+// sheets and open no window (reddo_bake.c). Each other word runs the program (reddo.c). An export, a pack and an unpack
+// take the arguments of the variable REDDO_ARGS too (reddo_shared.c)
 #include "console.h"
 #include "reddo.h"
+#include "reddo_settings.h"
+#include "reddo_shared.h"
 
 // The pool of reddo, the regions of the temporary tier among them. The editor keeps each page of the bake of its
 // skeleton, and a large skeleton of Spine gives 1 GiB of pages. A bake after an edit makes its pages before the store
@@ -43,6 +46,29 @@ int reddo_refused(const ReddoCfg *args)
     return 1;
 }
 
+// The run `run` of the words `args` with the shared arguments among them. The answer is the exit of the program
+static int main_shared(const ReddoWordsCfg *args, int (*run)(const ReddoWordsCfg *args))
+{
+    // a program has one run
+    // the text has room for the longest variable, and the join refuses one that is too long
+    static char s_text[QUERY_ENVIRONMENT_MAX_LEN];
+    static char s_bytes[REDDO_SHARED_BYTES];
+    static char *s_words[REDDO_SHARED_WORDS];
+    if (!reddo_setting_read(REDDO_SHARED_NAME, s_text, EMBED_SIZEOF(s_text)))
+    {
+        return run(args);
+    }
+    const ReddoWordsCfg joined = {EMBED_CALL(reddo_shared_joined, ReddoSharedCfg, .text = s_text, .count = args->count,
+                                             .words = args->words, .words_out = s_words, .bytes_out = s_bytes),
+                                  s_words};
+    if (joined.count == 0)
+    {
+        reddo_message_said("reddo.args-refused");
+        return 2;
+    }
+    return run(&joined);
+}
+
 int program_main(int word_count, char **words)
 {
     (void)pool_made(POOL_BYTES);
@@ -55,17 +81,17 @@ int program_main(int word_count, char **words)
     if ((word_count >= 2) &&
         EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[1], .other = "export", .cap = EMBED_SIZEOF("export")))
     {
-        return reddo_exported(&given);
+        return main_shared(&given, reddo_exported);
     }
     if ((word_count >= 2) &&
         EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[1], .other = "pack", .cap = EMBED_SIZEOF("pack")))
     {
-        return reddo_packed(&given);
+        return main_shared(&given, reddo_packed);
     }
     if ((word_count >= 2) &&
         EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[1], .other = "unpack", .cap = EMBED_SIZEOF("unpack")))
     {
-        return reddo_unpacked(&given);
+        return main_shared(&given, reddo_unpacked);
     }
     return reddo_ran(&given);
 }

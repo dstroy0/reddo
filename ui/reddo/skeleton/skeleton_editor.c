@@ -2939,6 +2939,8 @@ void reddo_skeleton_sheet_adjust_turned(const ReddoSkeletonEditorCfg *args)
 {
     (void)args;
     s_dopesheet.sheet_adjust = !s_dopesheet.sheet_adjust;
+    // Adjust changes the keys that are there, and Auto Key sets new ones
+    s_tools.auto_key = s_tools.auto_key && !s_dopesheet.sheet_adjust;
 }
 
 static int skeleton_editor_rows_tracked(void)

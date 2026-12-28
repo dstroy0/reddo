@@ -1086,6 +1086,8 @@ Shift, Offset and Adjust stand in the strip at the foot of the Dopesheet. A pres
 lit while it is on. While Shift is on, each drag of keys in the Dopesheet carries the keys after them, as Alt does. While Offset is
 on, each drag moves the keys inside the loop, as Ctrl and Alt do. Offset goes before Shift.
 
+Adjust turns Auto Key off as it comes on, as in Spine 4.3.
+
 While Adjust is on, a drag of a bone in animate mode with Rotate, Translate or Scale changes keys. It changes the
 selected keys of the timeline of its tool on that bone. Each of those keys takes the change of the drag, as a key button gives the values
 of a key. Keys of 0, 50 and 85 with a turn of 15 become 15, 65 and 100. One undo takes back the drag. Where no
@@ -1394,7 +1396,8 @@ game. With an attachment as the selection, the first of two numbers is for the s
 - Vertex transforms counts a vertex once for each of its bones.
 - Area is the sum of the triangles on show, in square pixels.
 - `Clipping polygons` counts the convex polygons of the clips on show, and Clipped triangles the triangles that they cut.
-- Timelines, Keys, Bezier curves and Deform vertices are those of the active animation, and show in animate mode.
+- Animations applied counts the active animation, and that of each slider with a mix. Timelines, Keys, Bezier curves and
+  Deform vertices are the sums of those animations. In setup mode they show while a slider applies one.
 
 Outline in the menu Window opens and closes the floating Outline pane. It shows the pose of the viewport with no bones
 and no selection. The wheel zooms it round the pointer, and a drag with the right button pans it. Its slider zooms it
@@ -1588,6 +1591,10 @@ export.
 `--set <name>=<value>` changes a member of the settings, after their file, and a run can have many. The names are those
 of a settings file: `--set fps=12`. A member of the packer of an export starts with `packAtlas.`, such as
 `--set packAtlas.maxWidth=512`, and the pack has the same names with no start.
+
+The variable `REDDO_ARGS` of the environment holds arguments for each export, pack and unpack, as `SPINE_ARGS` of Spine
+4.3 does. Blanks part them, and a part in double quotes keeps its blanks. An option of the command line comes after
+them, and thus its `--set` wins.
 
 A folder of skeletons in place of the skeleton exports each of them. `--clean` turns on Animation clean up. `--project
 <skeleton>` gives the pack the hulls of the meshes of that skeleton.
