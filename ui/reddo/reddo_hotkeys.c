@@ -132,6 +132,13 @@ static void act_pictured(unsigned int at)
     (void)EMBED_CALL(reddo_skeleton_files.picturing, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
 }
 
+// a slider selected, or the one after the selected one
+static void act_slider_selected(unsigned int at)
+{
+    (void)at;
+    reddo_skeletonview_constraint_next(REDDO2D_CONSTRAINT_SLIDER);
+}
+
 // a new slider for the selected animation
 static void act_slider_made(unsigned int at)
 {
@@ -329,6 +336,7 @@ static const Hotkey s_hotkeys[] = {
     {.command = "region-mesh", .act = act_meshed},
     {.command = "sequence", .act = act_sequenced},
     {.command = "image-path", .act = act_pictured},
+    {.command = "select-slider", .act = act_slider_selected},
     {.command = "new-slider", .act = act_slider_made},
     {.command = "weights-overlay", .act = act_overlaid},
     {.command = "weights-strength-up", .act = act_strengthened},

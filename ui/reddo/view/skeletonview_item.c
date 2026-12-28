@@ -80,3 +80,38 @@ unsigned int skeletonview_item_press(const SkeletonviewCtx *args)
     skeletonview_parent_dropped();
     return answer;
 }
+
+void reddo_skeletonview_constraint_next(unsigned int kind)
+{
+    ReddoSkeletonEditorShown shown;
+    EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
+    // the lines of a row count from 1, and the line of the cursor from 0
+    Position cursor = {0ULL, 0ULL};
+    const unsigned long long lit =
+        EMBED_CALL(reddo_text.cursor, ReddoTextCfg, .key = shown.key, .cursor = &cursor) ? (cursor.line + 1ULL) : 0ULL;
+    // the first row of the kind, and the first one after the selected one of the kind
+    unsigned int first = shown.rows;
+    unsigned int next = shown.rows;
+    int past = 0;
+    for (unsigned int at = 0u; at < shown.rows; at += 1u)
+    {
+        const ReddoSkeletonTreeRow *const row = &shown.tree[at];
+        if ((row->kind != REDDO2D_TREE_CONSTRAINT) || (row->constraint != kind))
+        {
+            continue;
+        }
+        first = (first == shown.rows) ? at : first;
+        next = (past && (next == shown.rows)) ? at : next;
+        past = past || reddo_skeletonview_row_lit(&shown, at, lit);
+    }
+    const unsigned int found = (next < shown.rows) ? next : first;
+    if (found == shown.rows)
+    {
+        return;
+    }
+    // the press on the row of the tree selects it alone, and no drag begins
+    const WorkCfg press = {.clicks = 1u};
+    (void)EMBED_CALL(skeletonview_row_press, SkeletonviewCtx, .work = &press, .shown = &shown, .at = found);
+    skeletonview_drawn_dropped();
+    skeletonview_parent_dropped();
+}

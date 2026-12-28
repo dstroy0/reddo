@@ -1523,6 +1523,47 @@ static void slider_checked(Raster *raster, Work *work, const WindowFrame *frame,
     EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
 }
 
+// Select Slider: the first slider with none selected, then the next one, and the first one again after the last. The
+// physics constraint between them stays out of it, and a skeleton with none of the kind keeps its selection
+static void slider_selected_checked(Work *work, const WindowFrame *frame)
+{
+    static const char s_dial[] = "skeleton dial\n"
+                                 "size 16 16\n"
+                                 "bone root\n"
+                                 "bone root.arm length 4\n"
+                                 "slider low animation turn\n"
+                                 "physics sway bone root.arm order 1\n"
+                                 "slider high animation rest order 2\n"
+                                 "animation turn\n"
+                                 "time 0\n"
+                                 "root.rotate(deg 0)\n"
+                                 "end\n"
+                                 "animation rest\n"
+                                 "time 0\n"
+                                 "root.rotate(deg 5)\n"
+                                 "end\n";
+    file_written("skel/dial.skeleton", s_dial);
+    char key_text[NAME_MAX_LEN];
+    const char *const key = view_opened("skel/dial.skeleton", key_text);
+    (void)EMBED_CALL(reddo_skeleton_editor.opened, ReddoSkeletonEditorCfg, .key = key);
+    baked("skel/dial.skeleton", s_dial, 1ULL);
+    (void)editor_stepped(key, "skel/dial.skeleton");
+    (void)row_pressed(work, frame, REDDO2D_TREE_BONE, "arm");
+    check_that(shown_read().bone.offered, "a bone is the selection before Select Slider");
+    reddo_skeletonview_constraint_next(REDDO2D_CONSTRAINT_SLIDER);
+    check_that(!shown_read().bone.offered && constraint_shows("Animation", "turn"),
+               "Select Slider selects the first slider in place of the bone, and the Inspector shows it");
+    reddo_skeletonview_constraint_next(REDDO2D_CONSTRAINT_SLIDER);
+    check_that(constraint_shows("Animation", "rest"),
+               "a second Select Slider goes to the next slider, past the physics constraint");
+    reddo_skeletonview_constraint_next(REDDO2D_CONSTRAINT_SLIDER);
+    check_that(constraint_shows("Animation", "turn"), "after the last slider comes the first one");
+    reddo_skeletonview_constraint_next(REDDO2D_CONSTRAINT_PATH);
+    check_that(constraint_shows("Animation", "turn") && view_holds(key, s_dial),
+               "with no constraint of the kind, the selection and the text stay");
+    EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
+}
+
 // Copy and paste of the settings between two constraints of a kind, as Spine has them: the bones, the target and the
 // order stay. In animate mode a paste is a change that K keys. A constraint of another kind takes nothing
 static void settings_checked(Raster *raster, Work *work, const WindowFrame *frame, const Palette *palette)
@@ -2085,6 +2126,7 @@ int program_main(int word_count, char **words)
     folders_checked(&room.raster, &room.work, &room.frame, room.palette);
     choose_checked(&room.raster, &room.work, &room.frame, room.palette);
     slider_checked(&room.raster, &room.work, &room.frame, room.palette);
+    slider_selected_checked(&room.work, &room.frame);
     settings_checked(&room.raster, &room.work, &room.frame, room.palette);
     notes_checked(&room.raster, &room.work, &room.frame, room.palette);
     warnings_checked(&room.raster, &room.work, &room.frame, room.palette);

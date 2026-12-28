@@ -529,6 +529,10 @@ int reddo_skeletonview_row_lit(const ReddoSkeletonEditorShown *shown, unsigned i
 // of a drag. It keeps whether Alt is down for the brushes of the Weights tool, and the answer is 1 where the pane shows
 // another brush (skeletonview_camera.c)
 int reddo_skeletonview_camera_given(const Input *input);
+// A constraint of the kind `kind`, REDDO2D_CONSTRAINT_*, as the selection. Where one of them is the selection, it is
+// the next one of the tree, and the first one after the last. A skeleton with none keeps its selection
+// (skeletonview_item.c)
+void reddo_skeletonview_constraint_next(unsigned int kind);
 // the viewport turned over from left to right, or back (skeletonview_flip.c)
 void reddo_skeletonview_flipped(void);
 // The commands of the camera that hold while their key is down. Three pan or zoom by a move with no button, and the
