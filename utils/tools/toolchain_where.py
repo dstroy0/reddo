@@ -1,56 +1,26 @@
 #!/usr/bin/env python3
 # reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-"""The path of a toolchain's program as this tree's imp finds it, for the scripts under utils/.
-
-imp finds a tool by the folder that the reader chose for it, the PATH, then the folders that includes/develop/toolchains/toolchains.json
-names (`imp file toolchains where`). The shell has the same call in ui/cli/toolchain_where.sh.
+"""The path of the program of a toolchain on this machine, for the scripts under utils/.
 
     from utils.tools import toolchain_where
 
-    toolchain_where.where("cuda")               # nvcc's path, or None
-    toolchain_where.where("cuda", "nvdisasm")   # a program beside it
-    toolchain_where.where("docker", quiet=True) # no line printed
+    toolchain_where.where("llvm", "clang-query")
 
-imp is the plain build of the tree for this machine. Where the tree has none yet, the lookup builds it first. Where imp finds none, `where` prints how to give the folder, and returns None. With `quiet`, it
-prints nothing.
+The lookup reads the PATH first, and then the folders where Windows keeps its debuggers and LLVM. Where it finds none,
+`where` prints the name of the program and returns None. With `quiet`, it prints nothing.
 """
 
 import os
-import platform
 import shutil
-import subprocess
 import sys
-import threading
-import time
 
-from utils.tools import findroot
-
-
-# one build of imp at a time, for the suites that look up tools from threads of their own
-BUILT = threading.Lock()
-
-
-def host_named():
-    """(target, program suffix, imp's name) of this machine, as ui/cli/build.sh names them."""
-    system = platform.system()
-    if system == "Windows" or sys.platform == "cygwin":
-        host, suffix = "x86_64-pc-windows-msvc", ".exe"
-    elif system == "Darwin":
-        host, suffix = "%s-apple-darwin" % platform.machine(), ""
-    else:
-        host, suffix = "%s-unknown-linux-gnu" % platform.machine(), ""
-    name = "imp"
-    with open(findroot.at("bin_names.tsv"), encoding="utf-8") as names:
-        for line in names:
-            fields = line.rstrip("\n").split("\t")
-            if len(fields) > 1 and fields[0] == "cli":
-                name = fields[1]
-    return host, suffix, name
+# the folders of Windows that hold a program off the PATH: the debuggers of the SDK, and LLVM
+FOLDERS = (("ProgramFiles(x86)", "Windows Kits", "10", "Debuggers", "x64"), ("ProgramFiles", "LLVM", "bin"))
 
 
 def bootstrap_bash():
-    """The bash that runs the scripts, found with no imp. On Windows it is Git's, which Git keeps in its own
+    """The bash that runs the scripts. On Windows it is Git's, which Git keeps in its own
     folder beside the git on the PATH, since the bash of System32 opens WSL. Elsewhere it is the bash on the PATH."""
     if os.name != "nt":
         return "bash"
@@ -68,58 +38,15 @@ def bootstrap_bash():
     raise SystemExit("Git's bash was not found beside the git on the PATH")
 
 
-def built():
-    """The plain build's imp of this tree for this machine, or None where the tree has none. The lookup takes no imp
-    of a coverage or a sanitizer build. Such a build can be older than the tree, and its imp can lack a word that the
-    lookup asks."""
-    host, suffix, name = host_named()
-    plain = findroot.at("build", "cli", host, name + suffix)
-    return plain if os.path.isfile(plain) else None
-
-
-def imp():
-    """The imp of this tree for this machine, built by ui/cli/build.sh where the tree has none yet. Its output goes to
-    stderr, which leaves stdout to the path a caller reads."""
-    with BUILT:
-        found = built()
-        if found is None:
-            # Processes that start together share one build. The first to make the folder holds the lock, which
-            # ui/cli/toolchain_where.sh makes the same way. A process that waited finds the imp that the first built
-            lock = findroot.at("build", "cli", "imp_building")
-            os.makedirs(os.path.dirname(lock), exist_ok=True)
-            while True:
-                try:
-                    os.mkdir(lock)
-                    break
-                except FileExistsError:
-                    time.sleep(1)
-            try:
-                if built() is None:
-                    # each line of the build goes to sys.stderr as Python holds it, which the harness tees to its log
-                    with subprocess.Popen([bootstrap_bash(), "ui/cli/build.sh"], cwd=findroot.root(),
-                                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                          text=True, errors="replace") as build:
-                        for line in build.stdout:
-                            sys.stderr.write(line)
-            finally:
-                os.rmdir(lock)
-            found = built()
-    if found is None:
-        raise SystemExit("ui/cli/build.sh built no imp for this machine")
-    return found
-
-
 def where(tool, program=None, quiet=False):
-    """The path of `tool`'s program, or of `program` beside it, as imp finds it, else None."""
-    words = [imp(), "file", "toolchains", "where", tool] + ([program] if program else [])
-    answer = subprocess.run(words, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace",
-                            check=False)
-    if answer.returncode == 0 and answer.stdout.strip():
-        return answer.stdout.strip().splitlines()[0]
-    if not quiet:
-        print(answer.stderr.strip(), file=sys.stderr)
-        print("  harness.py doctor names each toolchain that is missing, and how to get it", file=sys.stderr)
-    return None
+    """The path of the program `program` of the toolchain `tool`, or of `tool` itself with no program given. None
+    where this machine has none."""
+    name = program or tool
+    folders = [os.path.join(os.environ[first], *rest) for first, *rest in FOLDERS if first in os.environ]
+    found = shutil.which(name) or shutil.which(name, path=os.pathsep.join(folders))
+    if (found is None) and not quiet:
+        print("%s is not on the PATH. Install it, or put its folder there" % name, file=sys.stderr)
+    return found
 
 
 if __name__ == "__main__":

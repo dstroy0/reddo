@@ -1,19 +1,19 @@
-# Stick Fighter, Game Design Document (Orior Engine)
+# Stick Fighter, Game Design Document (reddo)
 
 ## 1. Game Overview
 
 ### 1.1 Concept
 
-Stick Fighter is a fast, deterministic, frame-accurate 2D fight game on Orior's native 2D sprite and software
+Stick Fighter is a fast, deterministic, frame-accurate 2D fight game on reddo's native 2D sprite and software
 rasterizer stack. It has minimalist stick-figure fighters, exaggerated limb kinematics, and crunchy impact physics. It
 gives the snappy feel of classic early-2000s Flash stick-fighter animations. It has no runtime garbage collection and
 no non-deterministic floating-point drift.
 
 ### 1.2 Target Platforms
 
-- Desktop (Native): Windows (`Win32`), Linux (`X11` direct protocol), and macOS (`AppKit`) through `tabvla`.
+- Desktop (Native): Windows (`Win32`), Linux (`X11` direct protocol), and macOS (`AppKit`) through `reddo`.
 - Architectures: `x86-64` and `AArch64`.
-- Headless / Replay Verification: `impero` (`imp`) runs the game from the command line. It steps the game frame by
+- Headless / Replay Verification: `reddo_player` runs the game from the command line. It steps the game frame by
   frame, deterministic, for AI practice and regression tests.
 
 ### 1.3 Target Audience
@@ -103,20 +103,20 @@ A balanced all-rounder with rushdown tools. Its design teaches the core space be
 
 - Arcade Mode: Classic 8-stage ladder, with AI reaction windows that get faster, and a final boss encounter.
 - Versus Mode: Local 1v1 (keyboard split or dual HID controllers), best-of-3 rounds with a count, and instant rematch.
-- Practice Mode: Live AABB hitbox/hurtbox overlays, frame-by-frame steps through `impero`, input history tape, dummy
+- Practice Mode: Live AABB hitbox/hurtbox overlays, frame-by-frame steps through `reddo_player`, input history tape, dummy
   guard/recovery toggles, and frame-advantage readouts.
 - Survival Mode: Single-round gauntlet with no end, with partial health recovery per KO, and enemy aggression that scales
   up.
 
-## 7. Technical Architecture (Orior Integration)
+## 7. Technical Architecture (reddo Integration)
 
 ### 7.1 Core Systems
 
 - Memory Model (`MMgr`): All fighter states, hitboxes, particle pools, and replay buffers live inside a single
   pre-allocated, cache-aligned static arena. Zero dynamic heap allocations (`malloc`/`free`) occur during play.
-- Split-Brain Execution (`impero` + `tabvla`):
-  - `impero` owns the deterministic simulation loop, collision solver, state machine, and input ring buffer.
-  - `tabvla` reads the triple-buffered framebuffer pointer to present frames natively on `Win32`, `X11`, or `AppKit`.
+- Split-Brain Execution (`reddo_player` + `reddo`):
+  - `reddo_player` owns the deterministic simulation loop, collision solver, state machine, and input ring buffer.
+  - `reddo` reads the triple-buffered framebuffer pointer to present frames natively on `Win32`, `X11`, or `AppKit`.
 - Deterministic Physics: `16.16` fixed-point position, velocity, and gravity integrators guarantee bit-identical
   outcomes across `x86-64` and `AArch64` for replay verification.
 
@@ -168,9 +168,9 @@ if (aabb_overlaps(attacker_world_box, defender_hurtbox)) {
 ## 8. Development Roadmap
 
 - Phase 1, Deterministic Core & Prototype: Fixed-point `Actor` kinematics, `MMgr` arena setup, `Raze` basic normals,
-  AABB hitboxes, and the damage-clipped render of `tabvla`.
+  AABB hitboxes, and the damage-clipped render of `reddo`.
 - Phase 2, Combat Depth & Lab Tools: Cancel windows, juggle gravity scales, special moves, hit-stop, and Practice Mode
-  hitbox/frame-step overlays through `impero`.
+  hitbox/frame-step overlays through `reddo_player`.
 - Phase 3, Roster & Modes: More stick fighters with distinct archetypes (zoner, grappler, rushdown), Arcade ladder,
   Survival mode, and deterministic state-machine AI.
 - Phase 4, Audio, Replay & Polish: Lock-free PCM audio mixer, compact binary input-replay records (`BLAKE3`
@@ -179,7 +179,7 @@ if (aabb_overlaps(attacker_world_box, defender_hurtbox)) {
 ## 9. Risks & Mitigations
 
 - Risk: Input latency across different OS window backends (`Win32`, `X11`, `AppKit`).
-  - Mitigation: Poll raw HID/keyboard events directly inside the `impero` tick boundary, before the simulation step.
+  - Mitigation: Poll raw HID/keyboard events directly inside the `reddo_player` tick boundary, before the simulation step.
     Thus the input samples do not depend on the OS compositor vsync.
 - Risk: Fast stick limbs are hard to follow by eye during multi-hit combos.
   - Mitigation: Render high-contrast smear frames and motion trails that scale with velocity on active attack ticks.
@@ -189,6 +189,6 @@ if (aabb_overlaps(attacker_world_box, defender_hurtbox)) {
 
 ## 10. Summary
 
-Stick Fighter pairs classic Flash-era stick-figure choreography with Orior's deterministic, zero-GC C11 engine. The
+Stick Fighter pairs classic Flash-era stick-figure choreography with reddo's deterministic, zero-GC C11 engine. The
 visuals stay minimalist, the physics stays fixed-point, and the render stays strictly damage-clipped. Thus the game
 delivers instant tactile feedback, rock-solid frame data, and the same performance on each platform.

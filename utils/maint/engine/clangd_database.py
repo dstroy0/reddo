@@ -9,7 +9,7 @@
 #
 # Each folder of the trees below that holds a header is on the include path. This path holds more than run.sh and
 # CMakeLists.txt name. For a source of an example, the folders of the example come first. For a source in a version
-# folder of an example, such as v2, the folders of that version come before them. Each program of ui, such as ui/cli,
+# folder of an example, such as v2, the folders of that version come before them. Each program of ui, such as ui/reddo,
 # is a scope of its own in the same way.
 #
 # Two headers of one program can have one name where each include of that name finds its header from its own folder.
@@ -106,7 +106,7 @@ VERSION_FOLDER = re.compile(r"^v[0-9]+$")
 # examples/miner/v2. For every other tree, the program is "".
 def scope_of(path):
     parts = os.path.relpath(path, ROOT).replace("\\", "/").split("/")
-    # each program of ui, such as ui/cli or ui/gui, is a scope: two programs can each have a header of one name
+    # each program of ui, such as ui/reddo or ui/reddo_player, is a scope: two programs can each have a header of one name
     if (len(parts) > 2) and (parts[0] == "ui"):
         return "/".join(parts[:2])
     if (len(parts) <= 2) or (parts[0] != "examples"):
@@ -149,9 +149,9 @@ def c_headers(files, by_name):
 
 
 # CUDA, and the GPU's architecture as run.sh reads it. On Windows, also the MSVC toolset and the Windows SDK that
-# clang's CUDA headers need. This tree's imp finds each
+# clang's CUDA headers need. The PATH gives each
 def toolchain():
-    nvcc = toolchain_where.where("cuda", quiet=True)
+    nvcc = toolchain_where.where("nvcc", quiet=True)
     # the code follows a link to nvcc, such as /usr/local/bin/nvcc, to the toolkit's own bin folder
     cuda = os.path.dirname(os.path.dirname(os.path.realpath(nvcc))) if nvcc else ""
     capability = ""

@@ -33,7 +33,6 @@ from utils.tools import findroot  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness_cli  # noqa: E402
-import harness_unity  # noqa: E402
 
 ROOT = findroot.root()
 REDDO2D_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "reddo2d", "reddo2d_test.sh")
@@ -93,7 +92,7 @@ def checks_ran(script, names, label):
 
     A script that ends with no check fails, and the call prints its exit code"""
     seen = []
-    code = harness_cli.streamed([harness_cli.bash(), script, *names], seen=seen, env=harness_unity.suite_env())
+    code = harness_cli.streamed([harness_cli.bash(), script, *names], seen=seen, env=harness_cli.suite_env())
     failed, failing, exits = harness_cli.checks_summed(label, "".join(seen), code)
     if not exits:
         print("%s: the script ran no check, exit %d" % (label, code), flush=True)
@@ -130,8 +129,8 @@ def game_program(label):
     """The path of the player of the host, or None where it is not there.
 
     The call prints the miss under `label`"""
-    target, suffix, _ = harness_unity.host_target()
-    program = os.path.join(ROOT, "build", "cli", target, harness_unity.program_name(ROOT, "reddo_player") + suffix)
+    target, suffix = harness_cli.host_target()
+    program = os.path.join(ROOT, "build", "cli", target, harness_cli.program_name(ROOT, "reddo_player") + suffix)
     if os.path.isfile(program):
         return program
     print("%s: %s is not there. Run `harness.py reddo2d full` or the player's build.sh" %

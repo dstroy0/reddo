@@ -1,17 +1,7 @@
 # reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-"""harness.py build and harness.py source: the builds of the window's program and MMgr's suites. Also the reads of
-the C sources by the compiler and the tools of the linker.
+"""harness.py source: the reads of the C sources by the compiler and the tools of the linker.
 
-    Run `harness.py build gui` to build the release program of the window. It first ends each window that runs it.
-    Run `harness.py build cli [TARGET]` to build the program of the command line, with its debug information.
-    Run `harness.py build image` to build the Linux test image from ui/test/docker.
-
-    Run `harness.py build mmgr [--suffix S] [--flags F] [--tests R]` to build MMgr's Unity suites under
-    build/mmgr_tests<S>. It gives the owner queue the room that orior gives it. It runs the accuracy suites, or
-    those that R matches.
-
-    Run `harness.py source tidy` to run clang-tidy and cppcheck in that image. The reports go under build/sonarqube.
     Run `harness.py source analyze <source>...` to run the clang static analyzer over C sources or folders. The
     findings go to build/harness/out/analyze.txt.
     Run `harness.py source syntax <source>...` to check each C source with the compiler alone. It builds nothing.
@@ -21,12 +11,10 @@ the C sources by the compiler and the tools of the linker.
     Run `harness.py source names` to search the lines that the change adds for the names that the tree bans.
 
     Run `harness.py source tests-syntax` to check the C file of each ui test. The errors go to build/harness/out.
-    Run `harness.py source frames` to list each CLI function with a stack frame of 64 KB or more.
-    Run `harness.py source static-sizes <list>` to list the .bss and .data bytes of each object, the largest last.
-    Run `harness.py source static-symbols <name>...` to list the zero-filled statics of a CLI object.
+    Run `harness.py source frames` to list each function with a stack frame of 64 KB or more.
 
-    Run `harness.py source format` to run clang-format over the C of ui and includes/platform. It lists the files
-    that change.
+    Run `harness.py source format` to run clang-format over the C of ui, includes and utils/test/src. It
+    lists the files that change.
 
     Run `harness.py source format-only [folder]...` to sort each changed C file. A file is format where clang-format
     of its committed text gives its text in the tree, else edited. The list goes to build/harness/out/format_only.tsv.
@@ -60,170 +48,17 @@ from utils.tools import toolchain_where  # noqa: E402
 import harness_lift  # noqa: E402
 import harness_part  # noqa: E402
 import harness_includes  # noqa: E402
-import harness_reaches  # noqa: E402
 import harness_move  # noqa: E402
 import harness_reddo2d  # noqa: E402
 import harness_rename  # noqa: E402
-import harness_unity  # noqa: E402
 
 ROOT = findroot.root()
 BUILD = os.path.join(ROOT, "build")
 OUT = os.path.join(BUILD, "harness", "out")
-MMGR = os.path.join(ROOT, "deps", "mmgr")
-EMBEDDED_TYPES = os.path.join(ROOT, "deps", "embedded_types")
-MMGR_FLAGS = ["-I", os.path.join(MMGR, "include"), "-I", os.path.join(MMGR, "src"), "-I", os.path.join(EMBEDDED_TYPES, "include"), "-DMMGR_ENABLE_DMA=0", "-DMMGR_ENABLE_EXTRAM=0", "-DMMGR_ALIGN_BYTES=32", "-DMMGR_CARCER_OWNERS=1024u",
-              "-DMMGR_CARCER_REGIONS=16u", "-DMMGR_CARCER_REGION_BYTES=4194304u", "-DMMGR_CARCER_LARGE_REGION_BYTES=68157440u",
-              "-include", os.path.join(ROOT, "ui", "cli", "src", "cli_owners.h"), "-include", os.path.join(ROOT, "ui", "r2d", "r2d_owners.h")]
+# The words that a source of reddo compiles with, as `harness.py source cross` gives them, less its own
+WORDS = [word for word in harness_reddo2d.CROSS_WORDS if (word not in ("-std=c11", "-fsyntax-only")) and not word.startswith("-W")]
 FRAME_LARGEST = 65536
 FRAME_JOBS = 16
-MIB = 1048576.0
-
-
-def tail(path, count):
-    with open(path, encoding="utf-8", errors="replace") as retained:
-        return "".join(retained.readlines()[-count:])
-
-
-def grep(path, pattern, count):
-    with open(path, encoding="utf-8", errors="replace") as retained:
-        return [line.rstrip("\n") for line in retained if re.search(pattern, line)][:count]
-
-
-def cmd_build_gui(a):
-    import harness_window
-
-    if os.name == "nt":
-        harness_window.windows_ended()
-    import harness_cli
-
-    log = os.path.join(BUILD, "gui_build.log")
-    with open(log, "wb") as out:
-        built = subprocess.run([harness_cli.bash(), os.path.join(ROOT, "ui", "cli", "build.sh"), "window"], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT)
-    return built_reported(log, built)
-
-
-def built_reported(log, built):
-    """The report of a run of ui/cli/build.sh from its log: 0 where it built, 1 where it did not.
-
-    ui/cli/build_needs.sh starts each line of its list with "  needs:", and the report shows all of them. A build
-    that stopped on the list shows the list alone, because the list tells what to do. A build that failed for another
-    reason also shows its errors. A note of the list, such as the note on lld, does not hide them.
-    """
-    needs = grep(log, r"^  needs:", 60)
-    if needs:
-        print("\n".join(needs))
-    if built.returncode != 0:
-        if not (needs and needs[-1].endswith("Then run the build again.")):
-            print("\n".join(grep(log, r"^error", 5)))
-            print(tail(log, 3), end="")
-        return 1
-    print(tail(log, 1), end="")
-    return 0
-
-
-def cmd_build_cli(a):
-    """The command line's program, its debug information kept in a file next to it, for the host or for `a.target`."""
-    import harness_window
-
-    # a window runs the program as its session's far end, and Windows writes no program that is running
-    if os.name == "nt":
-        harness_window.windows_ended()
-    import harness_cli
-
-    log = os.path.join(BUILD, "cli_build.log")
-    words = [harness_cli.bash(), os.path.join(ROOT, "ui", "cli", "build.sh")] + ([a.target] if a.target else [])
-    with open(log, "wb") as out:
-        built = subprocess.run(words, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT)
-    return built_reported(log, built)
-
-
-def cmd_build_tessera(a):
-    """tessera's host programs, the system's daemon and tessera_run, built and published to build/tessera_host
-    (includes/compute/tessera/build.sh). Under WSL the same command builds and publishes the Linux programs."""
-    import harness_cli
-
-    out = os.path.join(BUILD, "tessera_host_build")
-    os.makedirs(out, exist_ok=True)
-    env = dict(os.environ)
-    env["BUILD_OUT"] = out.replace("\\", "/")
-    log = os.path.join(BUILD, "tessera_build.log")
-    words = [harness_cli.bash(), os.path.join(ROOT, "includes", "compute", "tessera", "build.sh")]
-    with open(log, "wb") as written:
-        built = subprocess.run(words, cwd=ROOT, env=env, stdout=written, stderr=subprocess.STDOUT)
-    if built.returncode != 0:
-        print("\n".join(grep(log, r"error|failed", 8)))
-        print(tail(log, 3), end="")
-        return 1
-    print(tail(log, 1), end="")
-    return 0
-
-
-def cmd_build_mmgr(a):
-    tree = os.path.join(BUILD, "mmgr_tests" + a.suffix)
-    # Unity's generator runs on the Ruby that this tree's imp finds, first on the PATH of the build
-    ruby = toolchain_where.where("ruby")
-    if ruby is None:
-        return 1
-    env = dict(os.environ)
-    env["PATH"] = os.path.dirname(ruby) + os.pathsep + env.get("PATH", "")
-    configure_log = tree + "_configure.log"
-    build_log = tree + "_build.log"
-    with open(configure_log, "wb") as out:
-        configured = subprocess.run(
-            ["cmake", "-S", MMGR, "-B", tree, "-G", "Ninja", "-DMMGR_BUILD_TESTS=ON", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_COMPILER=clang", "-DCMAKE_C_FLAGS=-DMMGR_CARCER_OWNERS=1024u " + a.flags, "-DFETCHCONTENT_SOURCE_DIR_EMBEDDED_TYPES=" + EMBEDDED_TYPES.replace("\\", "/")],
-            cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT,
-        )
-    if configured.returncode != 0:
-        print(tail(configure_log, 20), end="")
-        return 1
-    with open(build_log, "wb") as out:
-        # one compile for each processor
-        built = subprocess.run(["cmake", "--build", tree, "--parallel", str(os.cpu_count() or 4)], cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT)
-    if built.returncode != 0:
-        print("\n".join(grep(build_log, "error", 20)))
-        return 1
-    ran = subprocess.run(["ctest", "--test-dir", tree, "-R", a.tests, "--output-on-failure"], cwd=ROOT, env=env, capture_output=True, text=True, errors="replace")
-    print("".join((ran.stdout + ran.stderr).splitlines(keepends=True)[-25:]), end="")
-    return ran.returncode
-
-
-TEST_IMAGE = "orior-test-window"
-TIDY_CHECKS = "clang-analyzer-*,bugprone-*,cert-*,concurrency-*,performance-*,misc-*,-misc-include-cleaner,-bugprone-easily-swappable-parameters,-misc-no-recursion"
-TIDY_OUT = "build/sonarqube/clang-tidy.txt"
-CPPCHECK_OUT = "build/sonarqube/cppcheck.xml"
-
-
-def cmd_build_image(a):
-    """The Linux test image built from ui/test/docker, the one the window's suite runs in and the C analysis runs in."""
-    log = os.path.join(BUILD, "image_build.log")
-    with open(log, "wb") as out:
-        built = subprocess.run(["docker", "build", "-t", TEST_IMAGE, os.path.join(ROOT, "ui", "test", "docker")], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT)
-    if built.returncode != 0:
-        print(tail(log, 12), end="")
-        return 1
-    print(tail(log, 1), end="")
-    return 0
-
-
-def cmd_source_tidy(a):
-    """clang-tidy with the checks of the clang static analyzer, and cppcheck, over the C sources of the CLI and the
-    query. They run in the Linux test image with the words of the build. Their reports go under build/sonarqube, and
-    the SonarQube scan imports them."""
-    os.makedirs(os.path.join(BUILD, "sonarqube"), exist_ok=True)
-    words = "-std=c11 -I deps/mmgr/include -I deps/mmgr/src -I deps/embedded_types/include -DMMGR_ENABLE_DMA=0 -DMMGR_ENABLE_EXTRAM=0 -DMMGR_ALIGN_BYTES=32 -DMMGR_ENABLE_HW_MEM_CAPACITY_CB=1 -DMMGR_CARCER_OWNERS=1024u -DMMGR_CARCER_REGIONS=16u -DMMGR_CARCER_REGION_BYTES=4194304u -DMMGR_CARCER_LARGE_REGION_BYTES=68157440u -include ui/cli/src/cli_owners.h"
-    inside = (
-        "find %s -name '*.c' -not -path '*/bundle/*' | sort > build/sonarqube/tidy_files.txt"
-        " && xargs -a build/sonarqube/tidy_files.txt -P %d -I{} sh -c \"clang-tidy -quiet -checks='%s' {} -- %s 2>/dev/null\" > %s"
-        "; cppcheck --quiet --enable=warning,style,performance,portability --std=c11 --language=c --inline-suppr --xml --xml-version=2"
-        " -D__clang__=1 -D__GNUC__=13 -DEMBED_WORD_BITS=64 %s --file-list=build/sonarqube/tidy_files.txt --output-file=%s; wc -l < %s"
-    ) % (" ".join(a.folders), FRAME_JOBS, TIDY_CHECKS, words, TIDY_OUT, " ".join(re.findall(r"-I \S+|-D\S+", words) + ["--include=ui/cli/src/cli_owners.h"]), CPPCHECK_OUT, TIDY_OUT)
-    top = ROOT.replace("\\", "/")
-    ran = subprocess.run(["docker", "run", "--rm", "-v", top + ":/usr/src", "-w", "/usr/src", TEST_IMAGE, "sh", "-c", inside], cwd=ROOT, capture_output=True, text=True, errors="replace")
-    print((ran.stdout + ran.stderr).strip()[-2000:])
-    if ran.returncode != 0:
-        return 1
-    print("clang-tidy: %s, cppcheck: %s" % (TIDY_OUT, CPPCHECK_OUT))
-    return 0
 
 
 def cmd_source_analyze(a):
@@ -244,7 +79,7 @@ def cmd_source_analyze(a):
     def findings_of(source):
         how = ["-fsyntax-only", "-ferror-limit=0"] if a.compile_only else ["--analyze", "--analyzer-output", "text", "-Xclang", "-analyzer-checker=" + bound, "-o", os.devnull]
         said = subprocess.run(
-            ["clang", *how, "-std=c11", "-I", ROOT, "-I", os.path.join(ROOT, "build", "unity", "src"), "-DUNITY_INCLUDE_DOUBLE", "-DUNITY_NORETURN=_Noreturn", *MMGR_FLAGS, "-DMMGR_ENABLE_HW_MEM_CAPACITY_CB=1", source],
+            ["clang", *how, "-std=c11", "-I", ROOT, "-I", os.path.join(ROOT, "build", "unity", "src"), "-DUNITY_INCLUDE_DOUBLE", "-DUNITY_NORETURN=_Noreturn", *WORDS, source],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -269,33 +104,14 @@ def cmd_source_analyze(a):
     return 0
 
 
-def device_folders(source):
-    """The folders of headers for a source of the device or of an example, as include words. A program of the device names
-    a header of the engine with no folder. The folders are each folder of the engine, the simulations, the codecs, the
-    period and tessera that holds a tracked header. An example gets its own folders too."""
-    if not (source.endswith(".cu") or source.startswith(("src/cu/", "examples/"))):
-        return []
-    tops = ["src/cu/engine", "src/sims/cu", "includes/codecs", "includes/file_defs/dicom", "includes/formats/dicom", "includes/compute/period", "includes/compute/tessera"]
-    parts = source.split("/")
-    if parts[0] == "examples":
-        tops.append("/".join(parts[:3]) if len(parts) > 3 else "/".join(parts[:2]))
-    listed = subprocess.run(["git", "-C", ROOT, "ls-files", "--", *("%s/**/*.h" % top for top in tops), *("%s/*.h" % top for top in tops)], capture_output=True, text=True, check=True)
-    return sorted({os.path.dirname(name) for name in listed.stdout.splitlines()})
-
-
 def cmd_source_syntax(a):
-    """Each source checked by the compiler alone. A .cu or a .cpp source goes through the C++ compiler as host code with
-    no device, as the build of its program gives it. EMBED_CALL leaves out each member that is zero, and so the C++
-    check gives no warning for that. The folders of a.include go to the compiler before those of device_folders. The
-    errors print before the warnings, and thus the bound of the text cuts no error."""
+    """Each source checked by the compiler alone, with the folders of a.include first. The errors print before the
+    warnings, and thus the bound of the text cuts no error."""
     status = 0
     warns = ["-W" + named for named in a.warn]
     folders = [word for folder in a.include for word in ("-I", os.path.join(ROOT, *folder.split("/")))]
     for source in a.sources:
-        cxx = source.endswith((".cu", ".cpp"))
-        own = [word for folder in device_folders(source.replace("\\", "/")) for word in ("-I", os.path.join(ROOT, *folder.split("/")))]
-        words = ["c++", "-std=c++20", "-DPLATFORM_DEVICE_ABSENT", "-D__CUDACC_VER_MAJOR__=0", "-D__CUDACC_VER_MINOR__=0", "-Wno-missing-field-initializers", "-x", "c++"] if cxx else ["cc", "-std=c11"]
-        said = subprocess.run([*words, "-Wall", "-Wextra", *warns, "-fsyntax-only", *folders, *own, *MMGR_FLAGS, *harness_unity.WINDOW_WORDS, os.path.join(ROOT, source)], capture_output=True, text=True, errors="replace")
+        said = subprocess.run(["clang", "-std=c11", "-Wall", "-Wextra", *warns, "-fsyntax-only", *folders, *WORDS, os.path.join(ROOT, source)], cwd=ROOT, capture_output=True, text=True, errors="replace")
         text = said.stdout + said.stderr
         if said.returncode == 0 and not text.strip():
             print("%s: clean" % source)
@@ -322,7 +138,7 @@ def cmd_source_tests_syntax(a):
 
     def errors_of(source):
         said = subprocess.run(
-            ["clang", "-std=c11", "-fsyntax-only", "-I", ROOT, "-I", unity, "-DUNITY_INCLUDE_DOUBLE", "-DUNITY_NORETURN=_Noreturn", *MMGR_FLAGS, source],
+            ["clang", "-std=c11", "-fsyntax-only", "-I", ROOT, "-I", unity, "-DUNITY_INCLUDE_DOUBLE", "-DUNITY_NORETURN=_Noreturn", *WORDS, source],
             capture_output=True,
             text=True,
             errors="replace",
@@ -348,7 +164,7 @@ def cmd_source_tests_syntax(a):
 def frame_lines(source):
     compiler = os.environ.get("CC", "clang")
     said = subprocess.run(
-        [compiler, "--target=x86_64-pc-windows-msvc", "-std=c11", "-O2", "-c", "-o", os.devnull, "-Wframe-larger-than=%d" % FRAME_LARGEST, *MMGR_FLAGS, "-DMMGR_ENABLE_HW_MEM_CAPACITY_CB=1", source],
+        [compiler, "--target=x86_64-pc-windows-msvc", "-std=c11", "-O2", "-c", "-o", os.devnull, "-Wframe-larger-than=%d" % FRAME_LARGEST, *WORDS, source],
         capture_output=True, text=True, errors="replace",
     )
     return [line for line in (said.stdout + said.stderr).splitlines() if "stack frame size" in line]
@@ -356,7 +172,7 @@ def frame_lines(source):
 
 def cmd_source_frames(a):
     listed = os.path.join(BUILD, "harness", "frames.txt")
-    sources = [os.path.join(folder, name) for top in ("ui/cli/src", "includes/platform") for folder, _, names in os.walk(os.path.join(ROOT, *top.split("/"))) for name in names if name.endswith(".c")]
+    sources = [os.path.join(folder, name) for top in ("ui", "includes") for folder, _, names in os.walk(os.path.join(ROOT, *top.split("/"))) for name in names if name.endswith(".c")]
     with concurrent.futures.ThreadPoolExecutor(max_workers=FRAME_JOBS) as pool:
         found = [line for lines in pool.map(frame_lines, sorted(sources)) for line in lines]
     os.makedirs(os.path.dirname(listed), exist_ok=True)
@@ -364,48 +180,6 @@ def cmd_source_frames(a):
         out.write("".join(line + "\n" for line in found))
     print("\n".join(found))
     print("%d functions, %s" % (len(found), listed))
-    return 0
-
-
-def section_bytes(path):
-    said = subprocess.run(["llvm-readobj", "--sections", path], capture_output=True, text=True, errors="replace")
-    total = 0
-    taking = False
-    for line in said.stdout.splitlines():
-        if re.search(r"Name: \.(bss|data)\b", line):
-            taking = True
-        elif "Name:" in line:
-            taking = False
-        elif taking and "RawDataSize:" in line:
-            total += int(line.split()[1])
-    return total
-
-
-def cmd_source_static_sizes(a):
-    os.makedirs(OUT, exist_ok=True)
-    listed = os.path.join(OUT, "static_sizes.txt")
-    with open(a.list, encoding="utf-8") as retained:
-        objects = [line.strip() for line in retained if line.strip()]
-    sized = sorted((section_bytes(path), path) for path in objects)
-    with open(listed, "w", encoding="utf-8", newline="\n") as out:
-        out.write("".join("%d %s\n" % pair for pair in sized))
-    print("total %.1f MiB" % (sum(size for size, _ in sized) / MIB))
-    for size, path in sized[-40:]:
-        print("%9.1f MiB  %s" % (size / MIB, path))
-    return 0
-
-
-def cmd_source_static_symbols(a):
-    for name in a.names:
-        path = os.path.join(BUILD, "cli", "x86_64-pc-windows-msvc", "objects", "ui__cli__src__%s.c.o" % name)
-        sections = subprocess.run(["llvm-objdump", "-h", path], capture_output=True, text=True, errors="replace").stdout
-        end = next((int(line.split()[2], 16) for line in sections.splitlines() if len(line.split()) > 2 and line.split()[1] == ".bss"), 0)
-        symbols = subprocess.run(["llvm-nm", "-n", path], capture_output=True, text=True, errors="replace").stdout
-        statics = [(int(parts[0], 16), parts[2]) for parts in (line.split() for line in symbols.splitlines()) if len(parts) == 3 and parts[1] in "bB"]
-        sized = [((statics[at + 1][0] if at + 1 < len(statics) else end) - start, symbol) for at, (start, symbol) in enumerate(statics)]
-        print("== " + name)
-        for size, symbol in sorted(sized, reverse=True)[:6]:
-            print("%10.1f KiB  %s" % (size / 1024.0, symbol))
     return 0
 
 
@@ -419,8 +193,7 @@ FORMAT_BATCH = 200
 
 def cmd_source_format(a):
     os.makedirs(OUT, exist_ok=True)
-    # the lattice stays as it is until the window's own computing replaces it
-    files = sorted(os.path.join(folder, name) for top in ("ui/gui/src", "ui/cli/src", "ui/query/src", "includes/platform") for folder, _, names in os.walk(os.path.join(ROOT, *top.split("/"))) for name in names if name.endswith((".c", ".h")) and name not in ("lattice.c", "lattice.h"))
+    files = sorted(os.path.join(folder, name) for top in ("ui", "includes", "utils/test/src") for folder, _, names in os.walk(os.path.join(ROOT, *top.split("/"))) for name in names if name.endswith((".c", ".h")))
     before = {path: digest(path) for path in files}
     # a few at a time, since every file on one command line passes the length Windows takes
     for at in range(0, len(files), FORMAT_BATCH):
@@ -637,7 +410,7 @@ CELL_TAKE = re.compile(r"persistent_buf_alloc\(|\bplatform_cell_(?:taken|cleared
 CELL_RELEASE = re.compile(r"\b(?:buf_release|platform_cell_released)\(\s*(?:\(void \*\)\s*(?:\(uintptr_t\)\s*)?)?([A-Za-z_][\w>.\[\]-]*)")
 # the lines that a take of the platform has at max, its tier among them
 CELL_TAKE_LINES = 5
-CELL_SOURCES = (".c", ".cpp", ".cu", ".h")
+CELL_SOURCES = (".c", ".h")
 CELL_OWNER = re.compile(r"(g_\w+_owner|args->owner|owner)\s*\)")
 CELL_FUNCTION = re.compile(r"^(?:static |EMBED_INLINE |[A-Za-z_][\w *]*\b)[\w *]*?\b([A-Za-z_]\w*)\s*\([^;]*$")
 CELL_ASSIGN = re.compile(r"(?<![=!<>])=(?!=)")
@@ -1002,7 +775,7 @@ def cmd_source_byte_loops(a):
     def loops_of(source):
         said = subprocess.run(
             [query, *words, source, "--", "-std=c11", "-I", ROOT, "-I", os.path.join(ROOT, "build", "unity", "src"), "-DUNITY_INCLUDE_DOUBLE",
-             "-DUNITY_NORETURN=_Noreturn", *MMGR_FLAGS, "-DMMGR_ENABLE_HW_MEM_CAPACITY_CB=1", "-DBLOCK_PARTS_OWN(part_)=part_(TAB_BEADS,2u)part_(THEME_IMAGE,1u)part_(PREFERENCES,1u)part_(PREFERENCES_GROUND,2u)part_(DIALOG,1u)part_(DIALOG_GROUND,2u)part_(FLOATED,1u)part_(WORDMARK_UNDER,1u)part_(WORDMARK_NAME,1u)part_(WORDMARK_FLIGHT,1u)part_(WORDMARK_WORK,1u)",
+             "-DUNITY_NORETURN=_Noreturn", *WORDS, "-DBLOCK_PARTS_OWN(part_)=part_(TAB_BEADS,2u)part_(THEME_IMAGE,1u)part_(PREFERENCES,1u)part_(PREFERENCES_GROUND,2u)part_(DIALOG,1u)part_(DIALOG_GROUND,2u)part_(FLOATED,1u)part_(WORDMARK_UNDER,1u)part_(WORDMARK_NAME,1u)part_(WORDMARK_FLIGHT,1u)part_(WORDMARK_WORK,1u)",
              *byte_loop_target(source)],
             cwd=ROOT, capture_output=True, text=True, errors="replace",
         )
@@ -1051,54 +824,31 @@ def cmd_source_byte_loops(a):
 
 def register(sub):
     """The build and source groups' commands added to harness.py's subparsers."""
-    group = sub.add_parser("build", help="the window's program and MMgr's suites built")
-    build = group.add_subparsers(dest="command", required=True)
-    p = build.add_parser("gui", help="the window's release program, every window running from it ended first")
-    p.set_defaults(fn=cmd_build_gui)
-    p = build.add_parser("cli", help="the command line's program, its debug information next to it, every window ended first")
-    p.add_argument("target", nargs="?", default="", help="the target triple, the host's where none is named")
-    p.set_defaults(fn=cmd_build_cli)
-    p = build.add_parser("tessera", help="the system's tessera daemon and tessera_run, built and published to build/tessera_host")
-    p.set_defaults(fn=cmd_build_tessera)
-    p = build.add_parser("mmgr", help="MMgr's Unity suites built and the accuracy suites run")
-    p.add_argument("--suffix", default="", help="the build tree's suffix under build/mmgr_tests")
-    p.add_argument("--flags", default="", help="C flags past the tree's own")
-    p.add_argument("--tests", default=".", help="the suites run, as ctest matches their names; every suite built by default")
-    p.set_defaults(fn=cmd_build_mmgr)
-    p = build.add_parser("image", help="the Linux test image built from ui/test/docker")
-    p.set_defaults(fn=cmd_build_image)
-
     group = sub.add_parser("source", help="the C sources read by the compiler and the linker's tools")
     source = group.add_subparsers(dest="command", required=True)
-    p = source.add_parser("syntax", help="each C, C++ or CUDA source checked by the compiler alone, nothing built")
+    p = source.add_parser("syntax", help="each C source checked by the compiler alone, nothing built")
     p.add_argument("sources", nargs="+", help="repository-relative")
     p.add_argument("--warn", action="append", default=[], help="a warning more, as conversion for -Wconversion, each finding written in full")
     p.add_argument("--include", action="append", default=[], metavar="FOLDER", help="a folder of headers, from the top of the tree")
     p.set_defaults(fn=cmd_source_syntax)
     p = source.add_parser("tests-syntax", help="every ui test's C file checked, the errors to build/harness/out/tests_syntax.txt")
     p.set_defaults(fn=cmd_source_tests_syntax)
-    p = source.add_parser("frames", help="each CLI function whose stack frame is 64 KB or more, to build/harness/frames.txt")
+    p = source.add_parser("frames", help="each function whose stack frame is 64 KB or more, to build/harness/frames.txt")
     p.set_defaults(fn=cmd_source_frames)
-    p = source.add_parser("static-sizes", help="each object's .bss and .data bytes, to build/harness/out/static_sizes.txt")
-    p.add_argument("list", help="a file naming one object a line")
-    p.set_defaults(fn=cmd_source_static_sizes)
-    p = source.add_parser("static-symbols", help="the zero-filled statics of CLI objects, largest first")
-    p.add_argument("names", nargs="+", help="the source's name under ui/cli/src, without .c")
-    p.set_defaults(fn=cmd_source_static_symbols)
-    p = source.add_parser("format", help="clang-format over ui/gui/src, ui/cli/src, ui/query/src and includes/platform, the files changed listed")
+    p = source.add_parser("format", help="clang-format over ui, includes and utils/test/src, the files changed listed")
     p.set_defaults(fn=cmd_source_format)
     p = source.add_parser("format-only", help="each changed C file as format, edited or new against clang-format of its committed text, to build/harness/out/format_only.tsv")
     p.add_argument("folders", nargs="*", default=["."], help="the folders or files read, from the top of the tree")
     p.set_defaults(fn=cmd_source_format_only)
     p = source.add_parser("repeats", help="the runs of C lines located in two or more places under the folder, the longest first")
-    p.add_argument("folder", nargs="?", default="includes/window", help="the folder read, from the top of the tree")
+    p.add_argument("folder", nargs="?", default="includes/reddo", help="the folder read, from the top of the tree")
     p.add_argument("lines", nargs="?", type=int, default=6, help="the fewest folded lines a run has")
     p.set_defaults(fn=cmd_source_repeats)
     p = source.add_parser("unreached", help="each function under the folder that no code of the product reaches, to build/harness/out/unreached.txt")
     p.add_argument("folder", nargs="?", default="ui", help="the folder read, from the top of the tree")
     p.set_defaults(fn=cmd_source_unreached)
     p = source.add_parser("cells", help="every persistent take under the folder with its function, target, releases and escape class, to build/harness/out/cells.tsv")
-    p.add_argument("folder", nargs="?", default="ui/cli/src", help="the folder under the tree to read, ui/cli/src by default")
+    p.add_argument("folder", nargs="?", default="ui", help="the folder under the tree to read, ui by default")
     p.set_defaults(fn=cmd_source_cells)
     p = source.add_parser("byte-loops", help="each loop that steps one byte at a time over a text, to build/harness/out/byte_loops.tsv")
     p.add_argument("folders", nargs="*", default=["ui", "includes"], help="the folders or sources read, from the top of the tree")
@@ -1111,13 +861,9 @@ def register(sub):
     p.add_argument("--notes", action="store_true", help="each finding's path through the code written after it")
     p.add_argument("--compile-only", action="store_true", help="the compiler's errors and warnings alone, with no analysis")
     p.set_defaults(fn=cmd_source_analyze)
-    p = source.add_parser("tidy", help="clang-tidy with the static analyzer, and cppcheck, in the Linux image, their reports under build/sonarqube")
-    p.add_argument("--folders", nargs="+", default=["ui/cli/src", "ui/query/src", "includes/platform"], help="the folders read, from the top of the tree")
-    p.set_defaults(fn=cmd_source_tidy)
     harness_rename.register(source)
     harness_move.register(source)
     harness_includes.register(source)
-    harness_reaches.register(source)
     harness_lift.register(source)
     harness_part.register(source)
     harness_reddo2d.register_source(source)

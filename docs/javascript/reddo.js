@@ -1,20 +1,18 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 //
-// The name on the landing page pours together out of liquid. One filter does it: moving noise
-// pushes the name apart, a soft spread copy of it is cut at a hard edge and the pieces read as
-// drops that run together, and the cut copy gives way to the name itself. Every term falls to zero
-// over the run and the filter comes off at the end, which leaves the name exactly as the page draws
-// it.
+// The name on the first page pours together as a liquid does. One filter does it. Noise that moves pushes the name apart,
+// and a hard edge cuts a soft copy of it. The pieces then read as drops that run together, and the copy gives way to the
+// name. At the end of the run the filter comes off, and the name is as the page draws it.
 //
-// The line beside the name waits as a pile of its own characters. While the name is still settling, a
-// beam leaves the name and runs through the line, and each character leaves the pile for its place as
-// the beam reaches that place. At the end the line is set back to plain text.
+// The line beside the name waits as a pile of its characters. A beam leaves the name before the name is whole, and it
+// runs through the line. Each character leaves the pile for its place as the beam gets there. At the end the line is
+// plain text again.
 //
-// The two runs overlap: the beam starts before the pour ends, by an amount drawn at random on each
-// load between REDDO_OVERLAP_MIN_MS and REDDO_OVERLAP_MAX_MS.
+// The beam starts before the pour ends. The time between them is random on each load, from REDDO_OVERLAP_MIN_MS to
+// REDDO_OVERLAP_MAX_MS.
 //
-// Where the reader asks for reduced motion, or this file does not run, both are drawn plain.
+// Where the reader asks for reduced motion, or this file does not run, the page shows both as plain text.
 
 const REDDO_FLUID_MS = 2600;
 const REDDO_OVERLAP_MIN_MS = 450;
@@ -23,10 +21,10 @@ const REDDO_BEAM_MS = 650;
 const REDDO_PART_MS = 520;
 const REDDO_SVG = "http://www.w3.org/2000/svg";
 
-function oriorFluidFilter() {
+function reddoFluidFilter() {
   const found = document.getElementById("reddo-fluid");
   if (found) {
-    return found.oriorParts;
+    return found.reddoParts;
   }
   const make = (name, attrs, parent) => {
     const node = document.createElementNS(REDDO_SVG, name);
@@ -85,12 +83,12 @@ function oriorFluidFilter() {
       filter,
     ),
   };
-  filter.oriorParts = parts;
+  filter.reddoParts = parts;
   return parts;
 }
 
-function oriorPour(name, done) {
-  const parts = oriorFluidFilter();
+function reddoPour(name, done) {
+  const parts = reddoFluidFilter();
   parts.noise.setAttribute("seed", String(Math.floor(Math.random() * 1000)));
   name.style.filter = "url(#reddo-fluid)";
   name.style.opacity = "0";
@@ -128,11 +126,10 @@ function oriorPour(name, done) {
   requestAnimationFrame(frame);
 }
 
-// Split the line into one box per character and pile the characters in rows that narrow toward the top,
-// each turned at random. The characters of a word sit together in one unbreaking run, so the line
-// wraps where the plain text wraps, between words. The place of a character in the line is where its
-// box sits, and the pile is an offset from it: taking the offset away puts the character home.
-function oriorPile(line) {
+// Split the line into one box for each character. Pile the characters in rows that narrow toward the top, each at a
+// random turn. The characters of a word stay together in one run. Thus the line wraps between words, as the plain text
+// does. The place of a character is where its box sits, and the pile is an offset from it.
+function reddoPile(line) {
   const text = line.textContent;
   line.setAttribute("aria-label", text);
   line.textContent = "";
@@ -174,24 +171,24 @@ function oriorPile(line) {
     }
     const box = characters[i];
     const home = box.getBoundingClientRect();
-    box.oriorHomeX = home.left + home.width / 2;
+    box.reddoHomeX = home.left + home.width / 2;
     const x = heapX + (seat - (width - 1) / 2) * em * 0.42 + (Math.random() - 0.5) * em * 0.2;
     const y = lineBox.top + lineBox.height * 0.5 - row * em * 0.48;
     const dx = x - (home.left + home.width / 2);
     const dy = y - (home.top + home.height / 2);
     const turn = (Math.random() - 0.5) * 140;
-    box.oriorHeap = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${turn.toFixed(0)}deg)`;
-    box.style.transform = box.oriorHeap;
+    box.reddoHeap = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${turn.toFixed(0)}deg)`;
+    box.style.transform = box.reddoHeap;
     box.style.opacity = "0.55";
     seat += 1;
   }
   return { line, text, characters };
 }
 
-// The beam starts at the right edge of the name, or at the start of the line where the line has
-// wrapped under the name, and runs at a constant speed to the end of the line. A character leaves the
-// pile at the moment the head of the beam crosses the middle of its place.
-function oriorAssemble(name, pile) {
+// The beam starts at the right edge of the name. Where the line wraps under the name, it starts at the start of the line.
+// It runs at one speed to the end of the line. A character leaves the pile as the head of the beam crosses the middle of
+// its place.
+function reddoAssemble(name, pile) {
   const { line, text, characters } = pile;
   const title = line.parentElement;
   const titleBox = title.getBoundingClientRect();
@@ -217,12 +214,12 @@ function oriorAssemble(name, pile) {
   const ink = getComputedStyle(line).color;
   let last = 0;
   for (const box of characters) {
-    const across = (box.oriorHomeX - from) / (to - from);
+    const across = (box.reddoHomeX - from) / (to - from);
     const delay = Math.max(0, Math.min(1, across)) * REDDO_BEAM_MS;
     last = Math.max(last, delay);
     box.animate(
       [
-        { transform: box.oriorHeap, opacity: 0.55, color: ink, textShadow: "0 0 0 rgba(111, 220, 180, 0)" },
+        { transform: box.reddoHeap, opacity: 0.55, color: ink, textShadow: "0 0 0 rgba(111, 220, 180, 0)" },
         { color: "#6fdcb4", textShadow: "0 0 0.6em rgba(111, 220, 180, 0.8)", opacity: 1, offset: 0.2 },
         {
           transform: "translate(0, 0) rotate(0deg)",
@@ -244,10 +241,9 @@ function oriorAssemble(name, pile) {
   );
 }
 
-// The lattice behind the hero: a square grid of points, each moved off its place by an amount that
-// is zero at the left and grows toward the right, so the band reads from a pattern to its shuffled
-// copy. A point in place is drawn in the signal colour, and a moved one passes through the link blue
-// to violet. The draw is seeded, so every load draws the same lattice, and it holds still.
+// The lattice behind the name is a square grid of points, each off its place by an amount. The amount is zero at the left
+// and grows toward the right. A point in its place has the color of the signal, and one off it goes through blue to
+// violet. The draw has a seed, and thus every load draws the same lattice.
 const REDDO_LATTICE_STEP = 22;
 const REDDO_LATTICE_SEED = 1729;
 
@@ -258,7 +254,7 @@ const REDDO_LATTICE_STOPS = [
   [180, 156, 255],
 ];
 
-function oriorShade(loose) {
+function reddoShade(loose) {
   const along = loose * (REDDO_LATTICE_STOPS.length - 1);
   const low = Math.min(Math.floor(along), REDDO_LATTICE_STOPS.length - 2);
   const part = along - low;
@@ -267,7 +263,7 @@ function oriorShade(loose) {
   );
 }
 
-function oriorRandom(seed) {
+function reddoRandom(seed) {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -278,7 +274,7 @@ function oriorRandom(seed) {
   };
 }
 
-function oriorLattice(hero) {
+function reddoLattice(hero) {
   let canvas = hero.querySelector(":scope > .reddo-lattice");
   if (!canvas) {
     canvas = document.createElement("canvas");
@@ -293,7 +289,7 @@ function oriorLattice(hero) {
   const pen = canvas.getContext("2d");
   pen.setTransform(scale, 0, 0, scale, 0, 0);
   pen.clearRect(0, 0, box.width, box.height);
-  const draw = oriorRandom(REDDO_LATTICE_SEED);
+  const draw = reddoRandom(REDDO_LATTICE_SEED);
   const step = REDDO_LATTICE_STEP;
   for (let y = step / 2; y < box.height; y += step) {
     for (let x = step / 2; x < box.width; x += step) {
@@ -305,7 +301,7 @@ function oriorLattice(hero) {
       const px = x + Math.cos(turn) * shift * reach;
       const py = y + Math.sin(turn) * shift * reach;
       const retained = 1 - loose;
-      const [red, green, blue] = oriorShade(loose);
+      const [red, green, blue] = reddoShade(loose);
       const alpha = 0.36 + 0.16 * retained;
       pen.fillStyle = `rgba(${red}, ${green}, ${blue}, ${alpha.toFixed(3)})`;
       pen.beginPath();
@@ -315,12 +311,11 @@ function oriorLattice(hero) {
   }
 }
 
-// The pile is measured from where each character sits, so it waits for the face the line is set in,
-// for at max REDDO_FONT_WAIT_MS. A face that comes later than that moves the characters, and the line
-// is set right again when it is set back to plain text.
+// The pile starts from the place of each character. Thus it waits for the face of the line, for REDDO_FONT_WAIT_MS at
+// most. A face that comes later moves the characters, and the line is right again once it is plain text.
 const REDDO_FONT_WAIT_MS = 700;
 
-function oriorFontsReady(node) {
+function reddoFontsReady(node) {
   const style = getComputedStyle(node);
   const wanted = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   const loaded = document.fonts ? document.fonts.load(wanted).catch(() => null) : Promise.resolve();
@@ -328,13 +323,13 @@ function oriorFontsReady(node) {
   return Promise.race([loaded, waited]);
 }
 
-let oriorLatticeWait = 0;
+let reddoLatticeWait = 0;
 window.addEventListener("resize", () => {
-  window.clearTimeout(oriorLatticeWait);
-  oriorLatticeWait = window.setTimeout(() => {
+  window.clearTimeout(reddoLatticeWait);
+  reddoLatticeWait = window.setTimeout(() => {
     const hero = document.querySelector(".reddo-hero");
     if (hero) {
-      oriorLattice(hero);
+      reddoLattice(hero);
     }
   }, 150);
 });
@@ -342,7 +337,7 @@ window.addEventListener("resize", () => {
 document$.subscribe(() => {
   const hero = document.querySelector(".reddo-hero");
   if (hero) {
-    oriorLattice(hero);
+    reddoLattice(hero);
   }
   const name = document.querySelector(".reddo-title h1");
   if (!name) {
@@ -359,11 +354,11 @@ document$.subscribe(() => {
     release();
     return;
   }
-  oriorFontsReady(line || name).then(() => {
-    const pile = line ? oriorPile(line) : null;
-    oriorPour(name, () => {
+  reddoFontsReady(line || name).then(() => {
+    const pile = line ? reddoPile(line) : null;
+    reddoPour(name, () => {
       if (pile) {
-        oriorAssemble(name, pile);
+        reddoAssemble(name, pile);
       }
     });
     release();

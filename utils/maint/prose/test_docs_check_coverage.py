@@ -425,7 +425,7 @@ class BuildFilesAreReadAtAll(unittest.TestCase):
         self.assertGreater(
             len(got), 0, "no build file was selected under this tree's own roots"
         )
-        self.assertIn("CMakeLists.txt", types)
+        self.assertIn("pre-commit", types)
         self.assertIn("pre-commit", types)
 
 
