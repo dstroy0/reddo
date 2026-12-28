@@ -1517,8 +1517,8 @@ static void sheet_view_checked(Work *work, const WindowFrame *frame, const char 
                            .index = REDDO_SKELETONVIEW_SHEET, .x = middle_x, .y = row_y) == WORK_TAKEN) &&
                    (EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x + (width / 2),
                                .y = row_y - REDDO_SKELETONVIEW_ROW) == WORK_TAKEN) &&
-                   (shown_read().sheet_from == 0.0f) && (shown_read().sheet_first == 1u),
-               "a right drag pans the columns to the first frame and the rows up by one row");
+                   (shown_read().sheet_from == 0.0f) && (shown_read().sheet_first == 0u),
+               "a right drag that goes across first pans the columns to the first frame, and leaves the rows");
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = row_y);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     const float panned = shown_read().sheet_from;
@@ -1531,7 +1531,7 @@ static void sheet_view_checked(Work *work, const WindowFrame *frame, const char 
                      .x = middle_x, .y = row_y);
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x + (width / 2),
                      .y = row_y - REDDO_SKELETONVIEW_ROW);
-    const int keyed = (shown_read().sheet_from == 0.0f) && (shown_read().sheet_first == 1u);
+    const int keyed = (shown_read().sheet_from == 0.0f) && (shown_read().sheet_first == 0u);
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = row_y);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     reddo_skeletonview_camera_given(&(Input){.type = INPUT_KEY_RELEASED, .name = "J"});
@@ -1540,12 +1540,21 @@ static void sheet_view_checked(Work *work, const WindowFrame *frame, const char 
     EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = row_y);
     EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = middle_x + (width / 2),
                .y = row_y - REDDO_SKELETONVIEW_ROW);
-    const int pointed = (shown_read().sheet_from == 0.0f) && (shown_read().sheet_first == 1u);
+    const int pointed = (shown_read().sheet_from == 0.0f) && (shown_read().sheet_first == 0u);
     EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = row_y);
     reddo_skeletonview_camera_given(&(Input){.type = INPUT_KEY_RELEASED, .name = "M"});
     EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = ruler_x, .y = row_y);
     check_that(pointed && (shown_read().sheet_from == from),
-               "Pan Move pans the Dopesheet, and the release of its key ends the pan");
+               "Pan Move pans the Dopesheet along one axis, and the release of its key ends the pan");
+    (void)EMBED_CALL(window_work.right_press, WorkCfg, .work = work, .frame = frame, .index = REDDO_SKELETONVIEW_SHEET,
+                     .x = middle_x, .y = row_y);
+    (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x + 2,
+                     .y = row_y - REDDO_SKELETONVIEW_ROW);
+    const unsigned int lower = shown_read().sheet_first;
+    (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x + (width / 2), .y = row_y);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    check_that((lower == 1u) && (shown_read().sheet_first == 0u) && (shown_read().sheet_from == from),
+               "a right drag that goes down first pans the rows alone");
     (void)EMBED_CALL(window_work.right_press, WorkCfg, .work = work, .frame = frame, .index = REDDO_SKELETONVIEW_SHEET,
                      .x = middle_x, .y = row_y);
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x - (width / 16), .y = row_y,
@@ -1750,6 +1759,19 @@ static void preview_checked(Work *work, const WindowFrame *frame, const char *ke
                    (right_pressed(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_TRACKS + 1u) == WORK_TAKEN) &&
                    (shown_read().preview.animations[1] == REDDO2D_NONE),
                "a right press on a track empties it");
+    int track_x = 0;
+    int track_y = 0;
+    const unsigned int second = part + REDDO_SKELETONVIEW_PREVIEW_TRACKS + 1u;
+    (void)part_found(work, frame, second, &track_x, &track_y);
+    const WorkCfg middle = {.work = work, .frame = frame, .index = second, .x = track_x, .y = track_y};
+    const int put = window_work.middle_press(&middle) == WORK_TAKEN;
+    const unsigned int active = shown_read().preview.animations[1];
+    check_that(put && (active < shown_read().preview.list_count) &&
+                   EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = shown_read().preview.list[active].name,
+                              .other = shown_read().span->name, .cap = REDDO2D_CHAIN_BYTES) &&
+                   (window_work.middle_press(&middle) == WORK_TAKEN) && (shown_read().preview.animations[1] == active),
+               "a middle press on a track puts the active animation on it, and a second one leaves it there");
+    (void)right_pressed(work, frame, second);
     (void)pressed(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_TRACKS);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     (void)pressed(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_LIST);
@@ -1840,6 +1862,14 @@ static void sheet_box_checked(Work *work, const WindowFrame *frame, const char *
                    (shown_read().sheet_boxes[0] == 0.0f) && (shown_read().sheet_boxes[2] == 4.0f),
                "a drag of the right edge scales the keys from the left edge, and the box with them");
     check_that(undone(work, frame, key), "one undo takes back the scale of the box");
+    sheet_boxed(-0.4f, 2.4f, 0, 6000ULL, 6400ULL);
+    const int turned =
+        EMBED_CALL(reddo_skeleton_sheet.edged, ReddoSkeletonEditorCfg, .at = 0u, .place = 0.0f) &&
+        EMBED_CALL(reddo_skeleton_sheet.swept, ReddoSkeletonEditorCfg, .place = 5.0f, .row_place = 1.0f, .flips = 1);
+    EMBED_CALL(reddo_skeleton_editor.released, ReddoSkeletonEditorCfg, .now_ms = 7000ULL);
+    check_that(turned && view_holds(key, "time 1\nroot.rotate(deg 180)\ntime 2\nroot.rotate(deg 0)\n"),
+               "Ctrl with a drag of the left edge past the right one reverses the keys at their distances");
+    check_that(undone(work, frame, key), "one undo takes back the reverse of the keys");
 }
 
 // 1 where the key `at` of the bone row of the Dopesheet is in the selection

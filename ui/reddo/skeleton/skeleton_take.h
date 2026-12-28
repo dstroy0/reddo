@@ -73,7 +73,8 @@ void reddo_skeleton_take_restored(const ReddoSkeletonTakeCfg *args);
 // the first selected key stays at 0 or later unless `wraps`
 double reddo_skeleton_take_shift(const ReddoSkeletonTakeCfg *args);
 // The factor of a drag of `frames` frames on an edge of a box of keys. The edge is at the frame `moving`, and the other
-// edge stays at `pivot`. The drag goes by whole frames unless `free`
+// edge stays at `pivot`. The drag goes by whole frames unless `free`. With `mirrors` at 1, the keys keep their
+// distances. The factor is then -1 for an edge past the pivot, and 1 for each other one
 double reddo_skeleton_take_factor(const ReddoSkeletonTakeCfg *args);
 // Offset of Spine: the selected keys moved `shift` seconds inside the loop from `loop_from` to `loop_to`, both 0 for
 // the loop of the animation. 1, or 0 where the keys or the text have no room
@@ -123,6 +124,7 @@ struct ReddoSkeletonTakeCfg
     int wraps;
     double moving;
     double pivot;
+    int mirrors;
     double shift;
     double loop_from;
     double loop_to;

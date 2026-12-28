@@ -16,7 +16,7 @@ int skeleton_step_box_edge_moved(const SkeletonStepCfg *args)
     // a drag across the Dopesheet is far inside the places of a double
     const double factor = EMBED_CALL(reddo_skeleton_take.factor, ReddoSkeletonTakeCfg,
                                      .frames = (double)(args->place_f32 - edge->pressed), .free = args->free,
-                                     .moving = edge->moving, .pivot = edge->pivot);
+                                     .moving = edge->moving, .pivot = edge->pivot, .mirrors = args->on);
     if (factor == edge->factor)
     {
         return 0;
@@ -474,8 +474,11 @@ int skeleton_step_sheet_swept_called(const SkeletonStepCfg *args)
     ReddoSkeletonTake *const take = args->owns->keys_take;
     if (skeleton_read_box_edge_held(&(SkeletonReadCfg){.state = args->state}))
     {
-        return skeleton_step_box_edge_moved(&(SkeletonStepCfg){
-            .state = args->state, .owns = args->owns, .place_f32 = args->args->place, .free = args->args->free});
+        return skeleton_step_box_edge_moved(&(SkeletonStepCfg){.state = args->state,
+                                                               .owns = args->owns,
+                                                               .place_f32 = args->args->place,
+                                                               .free = args->args->free,
+                                                               .on = args->args->flips});
     }
     if (args->owns->dopesheet->boxing)
     {

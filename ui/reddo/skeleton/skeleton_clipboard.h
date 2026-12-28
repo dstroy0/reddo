@@ -6,12 +6,15 @@
 #define REDDO_SKELETON_CLIPBOARD_H
 #include "../../../includes/reddo/reddo2d/skeleton.h"
 #include "platform/platform_pool.h"
+#include "skeleton_row_set.h"
 
 typedef struct ReddoSkeletonClipboardCfg ReddoSkeletonClipboardCfg;
 
 // The clipboard: its keys as elements of Reddo2dDopesheetEntry, their count, their lines, and the time of the first
 // key. The lines of each key are at the place `from` of its record. The keys and the lines are on the movable tier,
-// since they outlast the copy that makes them. Last, 1 once the two have their owner
+// since they outlast the copy that makes them. Then comes 1 once the two have their owner. Last are the
+// records of the selection of the copy in their order. Each is an identity, and thus an edit of the text keeps the
+// order
 typedef struct
 {
     PlatformArray keys;
@@ -19,6 +22,7 @@ typedef struct
     PlatformText text;
     double first;
     int begun;
+    ReddoSkeletonRowSet chosen;
 } ReddoSkeletonClipboard;
 
 // The keys of the animation `animation` with a line of the `lines_count` sorted lines at `lines_read` copied into the
@@ -31,8 +35,12 @@ int reddo_skeleton_clipboard_copied(const ReddoSkeletonClipboardCfg *args);
 // onto a bone of them, and a key of a `slot` onto a `slot`. A deform key or a sequence key goes onto an attachment.
 //
 // Keys of one record go onto each of the nodes of their kind. Keys of several records go in the order of the skeleton,
-// those of the first record onto the first node. Where each of the nodes gave keys, or there is none, each key goes
-// onto its own record. The answer is the count of the new keys, 0 where the pool has no room
+// those of the first record onto the first node. The bones go by `ranks_read`, the place of each bone in the selection.
+// The bones that gave the keys go by `sources_read`, their places in the selection of the copy. EMBED_NULL for one of
+// the two is the order of the skeleton.
+//
+// Where each of the nodes gave keys, or there is none, each key goes onto its own record. The answer is the count of
+// the new keys, 0 where the pool has no room
 unsigned int reddo_skeleton_clipboard_pasted(const ReddoSkeletonClipboardCfg *args);
 
 struct ReddoSkeletonClipboardCfg
@@ -47,6 +55,9 @@ struct ReddoSkeletonClipboardCfg
     unsigned int at;
     const unsigned int *nodes_read;
     unsigned int nodes_count;
+    const ReddoSkeletonRowSet *chosen_read;
+    const unsigned int *ranks_read;
+    const unsigned int *sources_read;
     PlatformArray *keys_out;
     PlatformText *text_out;
 };

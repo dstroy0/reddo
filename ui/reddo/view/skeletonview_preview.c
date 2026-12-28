@@ -2,13 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeletonview_preview.c: the floating Preview of the skeleton view, as the Preview view of Spine shows a skeleton. The
 // frame of the tracks plays at the top of the pane (skeletonview_panes.c). The list of animations stands at the bottom
-// left. The track controls stand at the
-// bottom right: the track buttons, then Speed, Mix and Alpha, then Repeat, Hold Previous and Additive.
+// left. The track controls stand at the bottom right: the track buttons, then Speed, Mix and Alpha, then Repeat, Hold
+// Previous and Additive.
 //
 // A press on a track button makes it the active track. Another row of track buttons shows once the last track on show
 // has an animation, up to 15 tracks. A press on an animation sets it on the active track, or empties the track where it
-// plays that animation. A right press on a track button empties the track. A right press on an animation puts the
-// cursor on its statement, which selects it in the tree. A drag on a slider moves its value with the pointer
+// plays that animation.
+//
+// A middle press on a track button puts the active animation of the editor on that track. A right
+// press on a track button empties the track. A right press on an animation puts the cursor on its statement, which
+// selects it in the tree. A drag on a slider moves its value with the pointer
 #include "skeletonview_internal.h"
 
 #include "base/arith/arith.h"
@@ -162,6 +165,29 @@ unsigned int skeletonview_preview_press(const SkeletonviewCtx *args)
     {
         EMBED_CALL(reddo_skeleton_preview.tracked, ReddoSkeletonEditorCfg,
                    .at = part - REDDO_SKELETONVIEW_PREVIEW_TRACKS);
+    }
+    return WORK_TAKEN;
+}
+
+unsigned int skeletonview_preview_middle_press(const SkeletonviewCtx *args)
+{
+    const ReddoSkeletonPreviewShown *const preview = &args->shown->preview;
+    const unsigned int track = args->at - REDDO_SKELETONVIEW_PREVIEW_TRACKS;
+    if ((args->at < REDDO_SKELETONVIEW_PREVIEW_TRACKS) || (args->at >= REDDO_SKELETONVIEW_PREVIEW_SLIDERS))
+    {
+        return WORK_PASSED;
+    }
+    unsigned int listed = 0u;
+    while ((listed < preview->list_count) && !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = preview->list[listed].name,
+                                                         .other = args->shown->span->name, .cap = REDDO2D_CHAIN_BYTES))
+    {
+        listed += 1u;
+    }
+    EMBED_CALL(reddo_skeleton_preview.tracked, ReddoSkeletonEditorCfg, .at = track);
+    // a second set of the same animation empties the track, and thus one that plays it stays
+    if ((args->shown->span->frames != 0u) && (listed < preview->list_count) && (preview->animations[track] != listed))
+    {
+        (void)EMBED_CALL(reddo_skeleton_preview.animated, ReddoSkeletonEditorCfg, .at = listed);
     }
     return WORK_TAKEN;
 }

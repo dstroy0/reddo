@@ -65,7 +65,7 @@ int skeleton_call_clip_copied_called(const SkeletonCallCfg *args)
         !EMBED_CALL(reddo_skeleton_clipboard.copied, ReddoSkeletonClipboardCfg, .clip = args->owns->clipboard,
                     .key = args->state->editor->key, .animation = args->state->play->span.name,
                     .lines_read = args->state->key_picks->selection, .lines_count = args->state->key_picks->selections,
-                    .owner = g_skeleton_owner))
+                    .chosen_read = &args->state->row_sets->chosen, .owner = g_skeleton_owner))
     {
         return 0;
     }
@@ -96,10 +96,19 @@ unsigned int skeleton_call_clip_filled(const void *context, const Reddo2dSkeleto
                       : REDDO2D_NONE;
     const unsigned int count = held + ((alone[held] != REDDO2D_NONE) ? 1u : 0u);
     const int several = read->count > 1u;
+    // the order of the selection of the copy and of the selection now, each in this read of the text
+    ReddoSkeletonRowPlaces sources;
+    ReddoSkeletonRowPlaces chosen;
+    EMBED_CALL(reddo_skeleton_row_set.placed, ReddoSkeletonRowSetCfg, .rows_read = args->state->tree->tree,
+               .tree_places_read = args->state->tree->tree_places, .rows = args->state->tree->rows,
+               .set_read = &args->owns->clipboard->chosen, .places_out = &sources, .owner = g_skeleton_owner);
+    EMBED_CALL(reddo_skeleton_row_set.placed, ReddoSkeletonRowSetCfg, .rows_read = args->state->tree->tree,
+               .tree_places_read = args->state->tree->tree_places, .rows = args->state->tree->rows,
+               .set_read = &args->state->row_sets->chosen, .places_out = &chosen, .owner = g_skeleton_owner);
     return EMBED_CALL(reddo_skeleton_clipboard.pasted, ReddoSkeletonClipboardCfg, .clip = args->owns->clipboard,
                       .skeleton = skeleton, .at = animation, .nodes_read = several ? read->nodes : alone,
-                      .nodes_count = several ? read->count : count, .keys_out = keys, .text_out = text,
-                      .owner = g_skeleton_owner);
+                      .nodes_count = several ? read->count : count, .ranks_read = chosen.ranks,
+                      .sources_read = sources.ranks, .keys_out = keys, .text_out = text, .owner = g_skeleton_owner);
 }
 
 unsigned int skeleton_call_compensated(const SkeletonCallCfg *args)

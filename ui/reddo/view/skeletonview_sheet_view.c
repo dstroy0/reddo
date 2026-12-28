@@ -5,13 +5,28 @@
 // middle of its column.
 //
 // The wheel over the ruler zooms the columns round the pointer, and the wheel over the rows scrolls them. A right drag
-// pans the columns and the rows, as Spine navigates its Dopesheet
+// pans the columns or the rows, as Spine navigates its Dopesheet. The first pixels of the drag choose the axis
 #include "../skeleton/skeleton_size.h"
 #include "../skeleton/skeleton_ticks.h"
 #include "skeletonview_internal.h"
 #include "skeletonview_slides.h"
 
 #include "base/arith/arith.h"
+
+// the pixels that a drag goes before it chooses its axis
+#define SHEET_PAN_CHOICE 4
+
+// The pan of the Dopesheet: the pixel of its press, and its axis
+#define SHEET_PAN_FREE 0u
+#define SHEET_PAN_ACROSS 1u
+#define SHEET_PAN_DOWN 2u
+typedef struct
+{
+    int x;
+    int y;
+    unsigned int axis;
+} SheetPan;
+static SheetPan s_sheet_pan;
 
 int skeletonview_sheet_place_x(const SkeletonviewCtx *args)
 {
@@ -87,14 +102,26 @@ unsigned int skeletonview_sheet_right_press(const SkeletonviewCtx *args)
                                                                : REDDO_SKELETON_EDITOR_SHEET_ROWS);
     const SkeletonviewPlotPlace share = EMBED_CALL(sheet_share, SkeletonviewCtx, .work = work, .laid = laid);
     EMBED_CALL(reddo_skeleton_sheet.pan_held, ReddoSkeletonEditorCfg, .x = share.frame, .y = share.value);
+    s_sheet_pan = (SheetPan){.x = work->x, .y = work->y, .axis = SHEET_PAN_FREE};
     return WORK_TAKEN;
 }
 
 int skeletonview_sheet_dragged(const SkeletonviewCtx *args)
 {
-    const SkeletonviewPlotPlace share =
-        EMBED_CALL(sheet_share, SkeletonviewCtx, .work = args->work, .laid = args->laid);
-    return ((args->work->mods & MOD_ALT) != 0u)
+    const int across = args->work->x - s_sheet_pan.x;
+    const int down = args->work->y - s_sheet_pan.y;
+    const int wide = (across < 0) ? -across : across;
+    const int high = (down < 0) ? -down : down;
+    const int stretches = (args->work->mods & MOD_ALT) != 0u;
+    const int chooses = !stretches && (s_sheet_pan.axis == SHEET_PAN_FREE) &&
+                        ((wide >= SHEET_PAN_CHOICE) || (high >= SHEET_PAN_CHOICE));
+    s_sheet_pan.axis = chooses ? ((wide >= high) ? SHEET_PAN_ACROSS : SHEET_PAN_DOWN) : s_sheet_pan.axis;
+    // the axis that the pan leaves stays at the place of its press
+    WorkCfg work = *args->work;
+    work.x = (stretches || (s_sheet_pan.axis == SHEET_PAN_ACROSS)) ? work.x : s_sheet_pan.x;
+    work.y = (s_sheet_pan.axis == SHEET_PAN_DOWN) ? work.y : s_sheet_pan.y;
+    const SkeletonviewPlotPlace share = EMBED_CALL(sheet_share, SkeletonviewCtx, .work = &work, .laid = args->laid);
+    return stretches
                ? EMBED_CALL(reddo_skeleton_sheet.stretched, ReddoSkeletonEditorCfg, .x = share.frame)
                : EMBED_CALL(reddo_skeleton_sheet.panned, ReddoSkeletonEditorCfg, .x = share.frame, .y = share.value);
 }

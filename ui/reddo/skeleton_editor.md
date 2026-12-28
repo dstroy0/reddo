@@ -872,8 +872,10 @@ Box select pause off, a quick release keeps the box too.
 
 Ctrl keeps the
 boxes before it, and a box without Ctrl takes their place. A drag of an edge of a kept box scales the selected keys in
-time from its other edge. The keys move by whole frames, or with the pointer with Shift. A press on a key outside the
-selection, Ctrl+A, a delete and a move of the keys end the kept boxes.
+time from its other edge. The keys move by whole frames, or with the pointer with Shift. With
+Ctrl the keys keep their distances, and a drag past the other edge reverses them, as in Spine.
+
+A press on a key outside the selection, Ctrl+A, a delete and a move of the keys end the kept boxes.
 
 Space, Escape and a double press in the viewport end the selection of a bone, and the Dopesheet then shows each row.
 
@@ -1273,6 +1275,8 @@ A press on a track button makes it the active track. Where the last track on sho
 has an animation, another row of tracks shows, up to 15 tracks. A press on an animation sets it on the active track,
 as setAnimation does. A second press empties the track over its Mix, as setEmptyAnimation does.
 
+A middle press on a track button puts the active animation of the editor on that track, as in Spine.
+
 A right press on a track button empties that track, and a right press on an animation puts the cursor on its
 statement. Speed and Alpha change the track at once. Mix, Repeat, Hold Previous and Additive apply to the next
 animation set on the track. Track 0 shows no Alpha, Hold Previous or Additive. An edit of the text plays at once, and
@@ -1455,9 +1459,10 @@ Paste Keys Hold of the menu Skeleton pastes the same keys. Where a pasted key ha
 curve between the two is then linear. The command has no hotkey at the start.
 
 The wheel over the ruler of the Dopesheet zooms its frames round the pointer. The view shows 2 frames at least. At most
-it shows 100 frames, or two times each frame of a longer animation. The wheel over the rows scrolls them. A right drag pans the frames left and
-right and the rows up and down, as Spine pans them. Alt with a right drag to the right zooms in, and to the left it
-zooms out.
+it shows 100 frames, or two times each frame of a longer animation. The wheel over the rows scrolls them.
+
+A right drag pans the frames left and right, or the rows up and down, as Spine pans them. The first pixels of the drag
+choose one of the two. Alt with a right drag to the right zooms in, and to the left it zooms out.
 
 Current in the bar is lit while it is on. While it is on, the frames
 follow the frame on show in a playback. Where that frame leaves the view, it goes to its left edge.
@@ -1478,8 +1483,8 @@ color of a `slot` onto the `slot` of the selection. A deform key goes onto the a
 a sequence key. Each other key stays on its own record, and so does a key where the selection is of another kind.
 
 Keys of one bone go onto each selected bone. Keys of several bones go onto the selected bones in the order of the
-skeleton, those of the first bone onto the first one. Where each selected bone gave keys itself, each key goes back onto
-its own bone. The keys of slots and of attachments go the same way.
+selection. Those of the first bone of the copy go onto the first one. Where each selected bone gave keys itself, each key
+goes back onto its own bone. The keys of slots and of attachments go the same way, in the order of the skeleton.
 
 A key that its new place cannot take stays out, and the toast counts the keys that went in. An attachment takes a deform
 key where it has a vertex for each offset, and a sequence key where it has a `sequence`. A bone with X and Y of a
@@ -1622,5 +1627,8 @@ is not in the skeleton is a refusal, and the skeleton then stays as it is.
 A path can have wildcards in its last part, as in Spine 4.3: `*` is any characters, and `?` is any one character. An
 import and an export take one for their files, and `--project` of a pack takes one too (`reddo_pattern.c`).
 
-A folder of skeletons in place of the skeleton exports each of them. `--clean` turns on Animation clean up. `--project
+A folder of skeletons in place of the skeleton exports each of them. A JSON or a binary has the name of its skeleton.
+Thus a second skeleton of one name is a refusal, and the first file stays.
+
+`--clean` turns on Animation clean up. `--project
 <skeleton>` gives the pack the hulls of the meshes of that skeleton.

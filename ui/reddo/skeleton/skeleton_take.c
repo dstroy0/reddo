@@ -166,7 +166,9 @@ double reddo_skeleton_take_shift(const ReddoSkeletonTakeCfg *args)
 
 double reddo_skeleton_take_factor(const ReddoSkeletonTakeCfg *args)
 {
-    return (take_frame(args->moving + args->frames, args->free) - args->pivot) / (args->moving - args->pivot);
+    const double factor =
+        (take_frame(args->moving + args->frames, args->free) - args->pivot) / (args->moving - args->pivot);
+    return args->mirrors ? ((factor < 0.0) ? -1.0 : 1.0) : factor;
 }
 
 int reddo_skeleton_take_offset(const ReddoSkeletonTakeCfg *args)

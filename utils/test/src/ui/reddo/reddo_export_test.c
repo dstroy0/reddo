@@ -194,6 +194,17 @@ static void settings_checked(void)
                "the input of a settings file can be a folder");
 }
 
+// two skeletons of one name, in files of two names
+static void alike_checked(void)
+{
+    check_that((exported("same", "same_out", "json") == 1) && said_has("b.skeleton") && !said_has("a.skeleton") &&
+                   file_took("same_out/one.json"),
+               "a second skeleton of one name is a refusal, and the file of the first one stays");
+    check_that((exported("same", "same_drawn", "png.export.json") == 0) && file_took("same_drawn/a/move_0.png") &&
+                   file_took("same_drawn/b/move_0.png"),
+               "the images of two skeletons of one name go into two folders");
+}
+
 static void refused_checked(void)
 {
     check_that((exported(EMBED_NULL, EMBED_NULL, "json") == 1) && said_has("json+pack"),
@@ -229,11 +240,16 @@ int program_main(int argument_count, char **argument_values)
     text_written("in/two.skeleton", s_two);
     text_written("in/one.skeleton", s_one);
     text_written("in/note.txt", "a note\n");
+    path_of("same", path);
+    (void)platform_folders_made(path, 0755u);
+    text_written("same/a.skeleton", s_one);
+    text_written("same/b.skeleton", s_one);
     const embed_word before = mmgr_owner_in_use(g_reddo_owner);
     one_checked();
     beside_checked();
     folder_checked();
     settings_checked();
+    alike_checked();
     refused_checked();
     check_that(mmgr_owner_in_use(g_reddo_owner) == before, "each cell of the exports goes back");
     return check_ended();

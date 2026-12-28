@@ -28,6 +28,10 @@ int reddo_skeleton_clipboard_copied(const ReddoSkeletonClipboardCfg *args)
                    .lines_read = args->lines_read, .lines_count = args->lines_count, .least_out = &first,
                    .keys_out = &clip->keys, .text_out = &clip->text);
     clip->first = (count != 0u) ? first : clip->first;
+    if ((count != 0u) && (args->chosen_read != EMBED_NULL))
+    {
+        clip->chosen = *args->chosen_read;
+    }
     // a read that found no key left the two as they were, and one that failed left other counts
     clip->count = (count != 0u) ? count : ((clip->keys.count == clip->count) ? clip->count : 0u);
     return count != 0u;
@@ -91,9 +95,58 @@ static unsigned int clip_source(const ClipPaste *paste, const Reddo2dDopesheetEn
     return (node == REDDO2D_NONE) ? REDDO2D_SKELETON_PLACE(kind, CLIP_LOST) : node;
 }
 
+// The place of the bone `node` among the bones `nodes` in the order of `ranks`, and their count where they have it not
+static unsigned int clip_ranked_place(const ClipNodes *nodes, const unsigned int *ranks, unsigned int node)
+{
+    if (clip_node_place(nodes, node) >= nodes->count)
+    {
+        return nodes->count;
+    }
+    const unsigned int rank = ranks[REDDO2D_SKELETON_INDEX(node)];
+    unsigned int place = 0u;
+    for (unsigned int at = 0u; at < nodes->count; at += 1u)
+    {
+        const unsigned int other = REDDO2D_SKELETON_INDEX(nodes->nodes[at]);
+        // a bone that the skeleton has not stands after each other one
+        place += ((other < REDDO2D_BONES) && (ranks[other] < rank)) ? 1u : 0u;
+    }
+    return place;
+}
+
+// The bones `targets` put into the order of their ranks, for one put of the keys of each bone. `sources` are the bones
+// that gave the keys. The node of `onto` at the place of a bone takes its keys, REDDO2D_NONE for no node
+static void clip_bones_ordered(const ReddoSkeletonClipboardCfg *args, const ClipNodes *sources,
+                               const ClipNodes *targets, unsigned int *onto)
+{
+    unsigned int ordered[REDDO2D_BONES];
+    for (unsigned int at = 0u; at < REDDO2D_BONES; at += 1u)
+    {
+        onto[at] = REDDO2D_NONE;
+        ordered[at] = REDDO2D_NONE;
+    }
+    const int ranked = (args->ranks_read != EMBED_NULL) && (args->sources_read != EMBED_NULL);
+    for (unsigned int at = 0u; ranked && (at < targets->count); at += 1u)
+    {
+        const unsigned int place = clip_ranked_place(targets, args->ranks_read, targets->nodes[at]);
+        ordered[(place < REDDO2D_BONES) ? place : 0u] = targets->nodes[at];
+    }
+    for (unsigned int at = 0u; ranked && (at < sources->count); at += 1u)
+    {
+        const unsigned int bone = REDDO2D_SKELETON_INDEX(sources->nodes[at]);
+        const unsigned int place =
+            (bone < REDDO2D_BONES) ? clip_ranked_place(sources, args->sources_read, sources->nodes[at]) : REDDO2D_BONES;
+        if (place < REDDO2D_BONES)
+        {
+            onto[bone] = ordered[place];
+        }
+    }
+}
+
 // The nodes of `targets` that take a key of the node `source`, one of the nodes `sources` of the keys of its kind. A
-// run of no node keeps the key on its own record. `left` is 1 where no node takes the key
-static ClipNodes clip_targets(const ClipNodes *sources, const ClipNodes *targets, unsigned int source, int *left)
+// run of no node keeps the key on its own record. `left` is 1 where no node takes the key. `onto` has the node of each
+// bone that gave keys, and it is EMBED_NULL for the order of the skeleton
+static ClipNodes clip_targets(const ClipNodes *sources, const ClipNodes *targets, unsigned int source,
+                              const unsigned int *onto, int *left)
 {
     unsigned int held = 0u;
     for (unsigned int at = 0u; at < targets->count; at += 1u)
@@ -113,6 +166,12 @@ static ClipNodes clip_targets(const ClipNodes *sources, const ClipNodes *targets
         *left = REDDO2D_SKELETON_INDEX(source) == CLIP_LOST;
         return own;
     }
+    const unsigned int bone = REDDO2D_SKELETON_INDEX(source);
+    if ((onto != EMBED_NULL) && (bone < REDDO2D_BONES))
+    {
+        *left = onto[bone] == REDDO2D_NONE;
+        return *left ? own : (ClipNodes){.nodes = &onto[bone], .count = 1u};
+    }
     const unsigned int place = clip_node_place(sources, source);
     *left = place >= targets->count;
     return *left ? own : (ClipNodes){.nodes = targets->nodes + place, .count = 1u};
@@ -122,6 +181,10 @@ static ClipNodes clip_targets(const ClipNodes *sources, const ClipNodes *targets
 static unsigned int clip_keys_pasted(const ClipPaste *paste)
 {
     const ReddoSkeletonClipboardCfg *const args = paste->args;
+    const ClipNodes bones = clip_nodes(paste->sources, paste->count, REDDO2D_SKELETON_BONE);
+    const ClipNodes takers = clip_nodes(args->nodes_read, args->nodes_count, REDDO2D_SKELETON_BONE);
+    unsigned int bones_onto[REDDO2D_BONES];
+    clip_bones_ordered(args, &bones, &takers, bones_onto);
     unsigned int made = 0u;
     for (unsigned int at = 0u; at < args->clip->count; at += 1u)
     {
@@ -133,7 +196,9 @@ static unsigned int clip_keys_pasted(const ClipPaste *paste)
         {
             const ClipNodes from = clip_nodes(paste->sources, paste->count, kind);
             const ClipNodes targets = clip_nodes(args->nodes_read, args->nodes_count, kind);
-            onto = clip_targets(&from, &targets, clip_source(paste, key), &left);
+            const int ranked = (kind == REDDO2D_SKELETON_BONE) && (args->ranks_read != EMBED_NULL) &&
+                               (args->sources_read != EMBED_NULL);
+            onto = clip_targets(&from, &targets, clip_source(paste, key), ranked ? bones_onto : EMBED_NULL, &left);
         }
         // a key on its own record goes once
         const unsigned int times = left ? 0u : ((onto.count != 0u) ? onto.count : 1u);

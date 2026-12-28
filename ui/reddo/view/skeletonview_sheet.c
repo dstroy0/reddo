@@ -258,10 +258,11 @@ unsigned int skeletonview_sheet_swept(const SkeletonviewCtx *args)
     const WorkCfg *const work = args->work;
     const SheetPlace place =
         EMBED_CALL(sheet_place, SkeletonviewCtx, .shown = args->shown, .laid = args->laid, .x = work->x, .y = work->y);
-    const int written = EMBED_CALL(
-        reddo_skeleton_sheet.swept, ReddoSkeletonEditorCfg, .place = place.frame, .row_place = place.row,
-        .free = (work->mods & MOD_SHIFT) != 0u, .carries = (work->mods & (MOD_ALT | MOD_CONTROL)) == MOD_ALT,
-        .offsets = (work->mods & (MOD_ALT | MOD_CONTROL)) == (MOD_ALT | MOD_CONTROL), .now_ms = clock_milliseconds());
+    const int written =
+        EMBED_CALL(reddo_skeleton_sheet.swept, ReddoSkeletonEditorCfg, .place = place.frame, .row_place = place.row,
+                   .free = (work->mods & MOD_SHIFT) != 0u, .carries = (work->mods & (MOD_ALT | MOD_CONTROL)) == MOD_ALT,
+                   .offsets = (work->mods & (MOD_ALT | MOD_CONTROL)) == (MOD_ALT | MOD_CONTROL),
+                   .flips = (work->mods & (MOD_ALT | MOD_CONTROL)) == MOD_CONTROL, .now_ms = clock_milliseconds());
     // the window takes the view anew after a move of a box. Thus it draws the box again
     return written ? WORK_EDITED : (args->shown->boxing ? WORK_CURSOR : WORK_PASSED);
 }

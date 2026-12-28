@@ -913,6 +913,16 @@ static unsigned int skeletonview_middle_press(const WorkCfg *args)
         return EMBED_CALL(skeletonview_row_middle_press, SkeletonviewCtx, .work = args, .shown = &shown,
                           .at = args->index - REDDO_SKELETONVIEW_ROWS);
     }
+    const unsigned int previewed = REDDO_SKELETONVIEW_PANE(REDDO_SKELETON_PANE_PREVIEW);
+    if ((args->index >= previewed) && (args->index < (previewed + REDDO_SKELETONVIEW_PANE_SPAN)))
+    {
+        const unsigned int tracked = EMBED_CALL(skeletonview_preview_middle_press, SkeletonviewCtx, .work = args,
+                                                .shown = &shown, .at = args->index - previewed);
+        if (tracked != WORK_PASSED)
+        {
+            return tracked;
+        }
+    }
     if (shown.view_settings[REDDO_SKELETON_SETTING_MIDDLE])
     {
         EMBED_CALL(skeletonview_half_taken, SkeletonviewCtx, .work = args);

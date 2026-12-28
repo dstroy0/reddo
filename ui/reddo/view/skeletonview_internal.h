@@ -969,6 +969,8 @@ unsigned int skeletonview_preview_press(const SkeletonviewCtx *args);
 // The right press of `work` on the part `at` of the Preview. WORK_CURSOR on an animation, else WORK_TAKEN
 // (skeletonview_preview.c)
 unsigned int skeletonview_preview_right_press(const SkeletonviewCtx *args);
+// a press of the middle button on the part `at` of the Preview, WORK_PASSED off its track buttons
+unsigned int skeletonview_preview_middle_press(const SkeletonviewCtx *args);
 // 1 where the wheel of `work` turns over the list of animations of the Preview, which then scrolls
 // (skeletonview_preview.c)
 int skeletonview_preview_wheel(const SkeletonviewCtx *args);
@@ -1286,8 +1288,8 @@ void skeletonview_tree_drag_ended(void);
 int skeletonview_tree_drag_ready(void);
 void skeletonview_tree_drag_followed(const SkeletonviewCtx *args);
 void skeletonview_tree_drag_again(const SkeletonviewCtx *args);
-// The place of a press with the button of `work` kept, for Select All. The tree and the viewport count as one place, and
-// the view at the foot as another (skeletonview_keys.c)
+// The place of a press with the button of `work` kept, for Select All. The tree and the viewport count as one place,
+// and the view at the foot as another (skeletonview_keys.c)
 void skeletonview_keys_pressed(const SkeletonviewCtx *args);
 // The pane of Split of a bone laid out (skeletonview_split.c). The next five find its part under the pointer, take a
 // press, a move and a key, and draw it. They are in that file too

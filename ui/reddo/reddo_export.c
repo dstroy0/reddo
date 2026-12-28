@@ -14,6 +14,7 @@
 // the reason. The path is that of the settings for a refusal of the settings
 #include "../../includes/reddo/reddo2d/export.h"
 #include "../../includes/reddo/reddo2d/export_sink.h"
+#include "../../includes/reddo/reddo2d/statement.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "reddo.h"
 #include "reddo_pattern.h"
@@ -134,16 +135,60 @@ static void export_warned(const char *path, PlatformText *notes)
     }
 }
 
-// The skeleton at `path` exported by `settings` into `out` (export.h). The call makes its
-// folder where that is not there. The
-// answer is 0, or 1 for a refusal
-static int export_written(const char *path, const char *out, const Reddo2dExportSettings *settings)
+// The names of the skeletons that a run exported, with their count, for the paths that name several
+typedef struct
+{
+    char (*names)[REDDO2D_CHAIN_BYTES];
+    unsigned int count;
+} ReddoExportNames;
+
+// The name of the skeleton of the `length` bytes at `text` kept in `names`, which has room for it. 1, or 0 where one
+// before it has the name, whatever its case, as a file system can take the two for one file. A text with no name keeps
+// none, and its read gives the refusal
+static int export_name_kept(ReddoExportNames *names, const char *text, unsigned int length)
+{
+    unsigned int at = 0u;
+    char *const name = names->names[names->count];
+    name[0] = '\0';
+    while ((name[0] == '\0') && (at < length))
+    {
+        const StatementLine line = statement_line(text, length, at);
+        StatementWord words[REDDO2D_WORDS];
+        unsigned int count = 0u;
+        const int heads = (statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ) &&
+                          (count > 1u) && statement_word_is(words[0], "skeleton");
+        if (heads && (words[1].length < REDDO2D_CHAIN_BYTES))
+        {
+            EMBED_CALL(memor.cpy, MemoriaCfg, .dst = name, .src = words[1].text, .bytes = words[1].length);
+            name[words[1].length] = '\0';
+        }
+        at = heads ? length : line.next;
+    }
+    int alone = 1;
+    for (unsigned int other = 0u; (name[0] != '\0') && (other < names->count); other += 1u)
+    {
+        alone = alone && !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = names->names[other], .other = name,
+                                     .cap = REDDO2D_CHAIN_BYTES, .ci = 1);
+    }
+    names->count += (alone && (name[0] != '\0')) ? 1u : 0u;
+    return alone;
+}
+
+// The skeleton at `path` exported by `settings` into `out` (export.h). The call makes its folder where that is not
+// there. A data file of a name that `names` has is a refusal, and EMBED_NULL is a run of one skeleton. The answer is 0,
+// or 1 for a refusal
+static int export_written(const char *path, const char *out, const Reddo2dExportSettings *settings,
+                          ReddoExportNames *names)
 {
     // the skeletons of a folder export one after the other, and each export gives its cells back
     static Reddo2dSheet s_sheet;
     char *text = EMBED_NULL;
     unsigned long long got = 0ULL;
     unsigned int answer = EMBED_CALL(reddo_file_read, ReddoFileCfg, .path = path, .text_out = &text, .got_out = &got);
+    // a data file has the name of its skeleton, and the images of each skeleton have a folder of their own
+    const int alike = (answer == REDDO2D_READ) && (names != EMBED_NULL) && (settings->format <= REDDO2D_FORMAT_BINARY);
+    // the text is under 64 MiB, as the read checks, and fits an unsigned int
+    answer = (alike && !export_name_kept(names, text, (unsigned int)got)) ? REDDO2D_TWICE : answer;
     char made[REDDO2D_ART_PATH];
     EMBED_CALL(reddo_path_foldered, ReddoPathCfg, .path = out, .format = settings->format, .name_out = made);
     answer = ((answer == REDDO2D_READ) && !platform_folders_made(made, 0755u)) ? REDDO2D_UNWRITTEN : answer;
@@ -192,7 +237,8 @@ static int export_filed(const char *out, const Reddo2dExportSettings *settings, 
 
 // The skeleton `name` of the folder `input` exported into `out`. The images of a skeleton go into a folder with its
 // name, as two skeletons can have an animation of one name. The answer is 0, or 1 for a refusal
-static int export_named(const char *input, const char *name, const char *out, const Reddo2dExportSettings *settings)
+static int export_named(const char *input, const char *name, const char *out, const Reddo2dExportSettings *settings,
+                        ReddoExportNames *names)
 {
     static const Reddo2dSheet s_none;
     char path[PATH_MAX_LEN];
@@ -217,7 +263,7 @@ static int export_named(const char *input, const char *name, const char *out, co
         mmgr_line_ch(&line, '/');
     }
     whole = (mmgr_line_finish(&line) != 0u) && whole;
-    return whole ? export_written(path, into, settings)
+    return whole ? export_written(path, into, settings, names)
                  : export_refused(name, &s_none, REDDO2D_TEXT_LONG, 0u, REDDO2D_SHEET_SKELETON);
 }
 
@@ -235,11 +281,20 @@ static int export_several(const char *input, const char *out, const Reddo2dExpor
     {
         return export_refused(input, &s_none, REDDO2D_UNREAD, 0u, REDDO2D_SHEET_SKELETON);
     }
+    // each name takes a place, and the test of the last one needs one more
+    ReddoExportNames names = {.names = g_platform_guard->temporary_buf_alloc(
+                                  ((embed_word)files.count + 1u) * REDDO2D_CHAIN_BYTES, REDDO_EXPORT_OWNER)};
+    if (names.names == EMBED_NULL)
+    {
+        g_platform_guard->buf_release(files.names, REDDO_EXPORT_OWNER);
+        return export_refused(input, &s_none, REDDO2D_NO_CELL, 0u, REDDO2D_SHEET_SKELETON);
+    }
     int refused = 0;
     for (unsigned int at = 0u; at < files.count; at += 1u)
     {
-        refused = (export_named(files.folder, files.names[at], out, settings) != 0) || refused;
+        refused = (export_named(files.folder, files.names[at], out, settings, &names) != 0) || refused;
     }
+    g_platform_guard->buf_release(names.names, REDDO_EXPORT_OWNER);
     g_platform_guard->buf_release(files.names, REDDO_EXPORT_OWNER);
     return refused ? 1 : 0;
 }
@@ -340,5 +395,5 @@ int reddo_exported(const ReddoWordsCfg *args)
     {
         return export_refused(word, &s_none, REDDO2D_TEXT_LONG, 0u, REDDO2D_SHEET_SKELETON);
     }
-    return several ? export_several(input, out, &s_settings) : export_written(input, out, &s_settings);
+    return several ? export_several(input, out, &s_settings) : export_written(input, out, &s_settings, EMBED_NULL);
 }

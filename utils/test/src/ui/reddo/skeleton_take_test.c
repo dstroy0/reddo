@@ -157,6 +157,11 @@ static void drag_checked(void)
     check_that(EMBED_CALL(reddo_skeleton_take.factor, ReddoSkeletonTakeCfg, .frames = 9.6, .moving = 10.0,
                           .pivot = 0.0) == 2.0,
                "an edge of a box gives the factor from the other edge");
+    check_that((EMBED_CALL(reddo_skeleton_take.factor, ReddoSkeletonTakeCfg, .frames = 9.6, .moving = 10.0,
+                           .pivot = 0.0, .mirrors = 1) == 1.0) &&
+                   (EMBED_CALL(reddo_skeleton_take.factor, ReddoSkeletonTakeCfg, .frames = -13.0, .moving = 10.0,
+                               .pivot = 0.0, .mirrors = 1) == -1.0),
+               "an edge that mirrors turns the keys round past the other edge, and keeps their distances");
 }
 
 static void offset_checked(void)

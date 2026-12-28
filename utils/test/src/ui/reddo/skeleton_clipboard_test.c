@@ -23,13 +23,16 @@ static const char s_pairs[] = "skeleton o\nfps 10\nbone root\nbone root.a x 4\nb
                               "root.c.translate(px 1 2)\nroot.d.translatex(px 3)\nend\n";
 
 // A copy of keys of the pairs and its paste. It has the sorted lines of the keys with their count. Then come the names
-// of the nodes that take the keys, and the time
+// of the nodes that take the keys, and the time. Last are the places of the bones in the selection of the paste and of
+// the copy, EMBED_NULL for the order of the skeleton
 typedef struct
 {
     unsigned int lines[2];
     unsigned int count;
     const char *onto[2];
     double seconds;
+    const unsigned int *ranks;
+    const unsigned int *sources;
 } PairsUse;
 
 // the new keys of a paste of the clipboard onto the nodes of the use at `context`
@@ -54,8 +57,8 @@ static unsigned int pairs_filled(const void *context, const Reddo2dSkeleton *ske
         count += 1u;
     }
     return EMBED_CALL(reddo_skeleton_clipboard.pasted, ReddoSkeletonClipboardCfg, .clip = &s_clip, .skeleton = skeleton,
-                      .at = animation, .nodes_read = nodes, .nodes_count = count, .keys_out = keys, .text_out = text,
-                      .owner = g_skeleton_owner);
+                      .at = animation, .nodes_read = nodes, .nodes_count = count, .ranks_read = use->ranks,
+                      .sources_read = use->sources, .keys_out = keys, .text_out = text, .owner = g_skeleton_owner);
 }
 
 // The keys of the clipboard pasted as `use` gives it: the count of the new keys, and the line of the last of them in
@@ -103,6 +106,25 @@ static void pairs_checked(void)
     check_that(pairs((PairsUse){.lines = {24u, 25u}, .count = 2u, .onto = {"root.c", "root.d"}, .seconds = 0.5}, 2u,
                      "time 0.5\nroot.c.rotate(deg 1)\nroot.d.rotate(deg 2)\ntime 1\n"),
                "keys of two bones go onto two other bones in their order");
+    // the bones are root, a, b, c and d, and each of the two selections took its second bone first
+    static const unsigned int s_ahead[REDDO2D_BONES] = {9u, 0u, 1u, 0u, 1u};
+    static const unsigned int s_turned[REDDO2D_BONES] = {9u, 1u, 0u, 1u, 0u};
+    check_that(pairs((PairsUse){.lines = {24u, 25u},
+                                .count = 2u,
+                                .onto = {"root.c", "root.d"},
+                                .seconds = 0.5,
+                                .ranks = s_turned,
+                                .sources = s_ahead},
+                     2u, "time 0.5\nroot.d.rotate(deg 1)\nroot.c.rotate(deg 2)\ntime 1\n"),
+               "the first bone of the copy goes onto the bone that the selection took first");
+    check_that(pairs((PairsUse){.lines = {24u, 25u},
+                                .count = 2u,
+                                .onto = {"root.c", "root.d"},
+                                .seconds = 0.5,
+                                .ranks = s_turned,
+                                .sources = s_turned},
+                     2u, "time 0.5\nroot.c.rotate(deg 1)\nroot.d.rotate(deg 2)\ntime 1\n"),
+               "two selections of the same order pair their bones by that order");
     check_that(pairs((PairsUse){.lines = {24u, 25u}, .count = 2u, .onto = {"root.b"}, .seconds = 0.5}, 2u,
                      "time 0.5\nroot.a.rotate(deg 1)\nroot.b.rotate(deg 2)\ntime 1\n"),
                "keys of two bones stay on their bones where the selected bone is one of them");
