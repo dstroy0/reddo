@@ -5,7 +5,6 @@
 // (formats/ico/ico_write.h)
 #include "../../../../../../includes/reddo/icon/reddo_icon.h"
 #include "base/pool/pool.h"
-#include "file_defs/qry/writer/qry_member.h"
 #include "formats/ico/ico_write.h"
 #include "platform/owners.h"
 #include "platform/platform.h"
@@ -34,7 +33,7 @@ static int prism_drawn(unsigned int size, Color *pixels)
 }
 
 // The icon that `drawn` draws written as the file `name`: 1, or 0 with the reason put. The file goes in one cell of the
-// temporary tier at the count of its bytes. The writer of the run then takes the file whole
+// temporary tier at the count of its bytes. The system then writes the file whole
 static int file_written(const char *name, IcoWriteDrawn *drawn)
 {
     const IcoWriteCfg sizes = {.sizes = s_sizes, .count = (unsigned int)ICON_SIZES};
@@ -50,7 +49,7 @@ static int file_written(const char *name, IcoWriteDrawn *drawn)
     const unsigned int answer =
         EMBED_CALL(formats_ico_write.written, IcoWriteCfg, .sizes = s_sizes, .count = (unsigned int)ICON_SIZES,
                    .drawn = drawn, .pixels = s_pixels, .out = (unsigned char *)cell, .room = count, .size_out = &size);
-    const int written = (answer == ICO_WRITTEN) && (qry_member_written(name, cell, size) != 0ULL);
+    const int written = (answer == ICO_WRITTEN) && platform_file_written(name, cell, size);
     platform_cell_released(cell, platform_place_g_program_owner);
     put_line(name, written ? " written, 16 to 256"
                            : ((answer == ICO_WRITE_UNDRAWN) ? " was not drawn" : " could not be written"));
