@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // dopesheet_rate.c: the Timeline FPS of Spine changed in the text of a skeleton. The statement `fps` takes the new
 // value, and each key stays on its frame. A time in the text is in seconds, and so it changes with the fps. The times
-// are those of the keys, of the start of an animation, and of the handles of a bezier.
+// are those of the keys, of the start of an animation and of the handles of a bezier. Those of a slider and of its keys
+// are times too.
 //
 // A key close to a whole frame goes to that frame, and a key between two frames keeps its place between them. Each
 // other line of the text stays as it is
 #include "dopesheet_internal.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "skeleton_internal.h"
 #include "statement.h"
 
 // the seconds that a key can be off its frame, as a text can round a time to a thousandth
@@ -69,37 +71,105 @@ static const char *rate_word_put(const DopesheetRate *rate, const char *from, St
     return word.text + word.length;
 }
 
+// The times of the key `line` at the new fps, put with the bytes before them. `own` is the start of its statement, and
+// `open` its bracket. The answer is the end of the last time, or `from` where the key has none
+static const char *rate_key_put(const DopesheetRate *rate, const SkeletonKeyLine *own, const char *open,
+                                const char *from)
+{
+    StatementWord words[REDDO2D_WORDS];
+    unsigned int count = 0u;
+    const char *const end = own->verb + own->rest;
+    // the bracket lies inside the statement
+    const char *const close =
+        EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = open, .cap = (embed_word)(end - open), .byte = ')');
+    if (close == EMBED_NULL)
+    {
+        return from;
+    }
+    // The value of a key of `time` is a time of the animation that its slider applies. Thus it changes with the fps too
+    const int slides =
+        statement_word_is((StatementWord){.text = own->verb, .length = (unsigned int)(open - own->verb)}, "time");
+    const char *at = from;
+    // the values lie between the brackets of one statement, far inside an unsigned int
+    const unsigned int inside = (unsigned int)(close - open) - 1u;
+    if (slides && (statement_words_split(open + 1, inside, words, &count) == REDDO2D_READ) && (count == 1u))
+    {
+        at = rate_word_put(rate, at, words[0], 1);
+    }
+    // The words after the brackets of a key are its curve. The first and the third number of each four are times, and
+    // each number is a time for a slider. The curve lies inside the statement, far inside an unsigned int
+    const unsigned int rest = (unsigned int)(end - close) - 1u;
+    const int curved = (statement_words_split(close + 1, rest, words, &count) == REDDO2D_READ) &&
+                       (count > RATE_HANDLES) && statement_word_is(words[0], "curve") &&
+                       statement_word_is(words[1], "bezier");
+    // a word after the handles is no number, and it stays
+    for (unsigned int word = RATE_HANDLES; curved && (word < count); word += slides ? 1u : 2u)
+    {
+        at = rate_word_put(rate, at, words[word], 0);
+    }
+    return at;
+}
+
+// The times of the slider of the `count` words at `words` at the new fps, put with the bytes before them. Its frame,
+// the ends of its range and its scale are in seconds. `end` is the end of the statement. The answer is the end of the
+// last one, or `from` for none
+static const char *rate_slider_put(const DopesheetRate *rate, const StatementWord *words, unsigned int count,
+                                   const char *from, const char *end)
+{
+    const char *at = from;
+    int boned = 0;
+    int scaled = 0;
+    // the keys and their values come in pairs after the word of the kind and the name
+    for (unsigned int word = 2u; (word + 1u) < count; word += 2u)
+    {
+        const int scales = statement_word_is(words[word], "scale");
+        const int times = statement_word_is(words[word], "time") || statement_word_is(words[word], "to") ||
+                          statement_word_is(words[word], "max");
+        boned = boned || statement_word_is(words[word], "bone");
+        scaled = scaled || scales;
+        at = (scales || times) ? rate_word_put(rate, at, words[word + 1u], times) : at;
+    }
+    if (boned && !scaled)
+    {
+        // a slider with no `scale` has 1 second for each unit, and the new fps gives it another one
+        const char *const past = statement_word_end(end, words[count - 1u]);
+        (void)mmgr_line_put_n(rate->out, at, (embed_word)(past - at));
+        mmgr_line_put(rate->out, " scale ");
+        dopesheet_number_put(rate->out, rate_time(rate, 1.0, 0));
+        at = past;
+    }
+    return at;
+}
+
 // The times of the line `line` at the new fps, put with the bytes before them. The answer is the end of the last one,
 // or `from` where the line has none
 static const char *rate_line_put(const DopesheetRate *rate, StatementLine line, const char *from)
 {
+    SkeletonKeyLine own;
+    const char *const open =
+        (skeleton_key_line(line.text, line.length, &own) == REDDO2D_READ)
+            ? EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = own.verb, .cap = own.rest, .byte = '(')
+            : EMBED_NULL;
+    if (open != EMBED_NULL)
+    {
+        return rate_key_put(rate, &own, open, from);
+    }
     StatementWord words[REDDO2D_WORDS];
     unsigned int count = 0u;
-    const char *const close =
-        EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = line.text, .cap = line.length, .byte = ')');
-    if (close != EMBED_NULL)
-    {
-        // The words after the brackets of a key are its curve. The first and the third number of each four are times.
-        // The brackets lie inside the line, far inside an unsigned int
-        const unsigned int rest = (unsigned int)(close - line.text) + 1u;
-        const int curved = (statement_words_split(close + 1, line.length - rest, words, &count) == REDDO2D_READ) &&
-                           (count > RATE_HANDLES) && statement_word_is(words[0], "curve") &&
-                           statement_word_is(words[1], "bezier");
-        const char *at = from;
-        // a word after the handles is no number, and it stays
-        for (unsigned int word = RATE_HANDLES; curved && (word < count); word += 2u)
-        {
-            at = rate_word_put(rate, at, words[word], 0);
-        }
-        return at;
-    }
     const int timed = statement_begins(line, "time");
     const int animates = statement_begins(line, "animation");
-    if ((!timed && !animates) || (statement_words_split(line.text, line.length, words, &count) != REDDO2D_READ))
+    const int slides = statement_begins(line, "slider");
+    if ((!timed && !animates && !slides) ||
+        (statement_words_split(line.text, line.length, words, &count) != REDDO2D_READ))
     {
         return from;
     }
-    unsigned int word = 1u;
+    if (slides)
+    {
+        return rate_slider_put(rate, words, count, from, line.text + line.length);
+    }
+    // the name of an animation can be `start`, and the keys come after it
+    unsigned int word = animates ? 2u : 1u;
     while (animates && (word < count) && !statement_word_is(words[word], "start"))
     {
         word += 1u;

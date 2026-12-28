@@ -1392,6 +1392,7 @@ one of the list. A drag of a name changes the order.
 Playback in the menu Window opens and closes the floating Playback pane.
 
 - Timeline FPS is the `fps` of the text. Each key stays on its frame, and so each time in the text changes with it.
+  A slider stays on its frame too, with its range and its scale.
 - Speed is the speed of the play in percent, from 1 to 200. The text does not have it.
 - With Stepped on, each key holds up to the next one.
 - With Interpolated on, a play shows the poses between the frames. With it off, a play shows the frames alone.

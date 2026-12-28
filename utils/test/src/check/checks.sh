@@ -90,7 +90,8 @@ if [ -n "$SANITIZE" ]; then
             case "$SANITIZE" in
                 undefined) SANITIZE_LINK=("$RUNTIMES/clang_rt.ubsan_standalone-x86_64.lib" -ldbghelp) ;;
                 *)
-                    SANITIZE_LINK=("$RUNTIMES/clang_rt.asan_dynamic-x86_64.lib" -ldbghelp
+                    # the sanitizer puts room round each local, and the frames of a check then need a larger stack
+                    SANITIZE_LINK=("$RUNTIMES/clang_rt.asan_dynamic-x86_64.lib" -ldbghelp -Wl,/stack:67108864
                         "-Wl,/wholearchive:$RUNTIMES/clang_rt.asan_static_runtime_thunk-x86_64.lib")
                     # the program finds the library of the runtime on PATH
                     PATH="$(cygpath -u "$RUNTIMES"):$PATH" ;;

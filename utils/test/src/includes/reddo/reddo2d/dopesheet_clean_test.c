@@ -435,6 +435,26 @@ static void rate_checked(void)
                         "skeleton c\nfps 10\nbone root\nanimation nod\ntime 0.1\nroot.rotate(deg 0)\nend\n"),
                "a rounded time goes to its whole frame");
     check_that(!rated_as(s_tens, 0.0, s_tens), "an fps of 0 is a refusal");
+    static const char s_slid_tens[] =
+        "skeleton c\nfps 10\nbone root\n"
+        "slider dial animation go time 0.3\n"
+        "slider knob animation go bone root property rotate from 5 to 0.1 scale 0.02 max 2\n"
+        "slider \"far (1)\" animation go bone root\n"
+        "animation go\ntime 0.4\nroot.rotate(deg 0)\nend\n"
+        "animation \"by (2)\" start 0.2\ntime 0\n"
+        "dial.time(0.1) curve bezier 0.1 0.2 0.3 0.4\n"
+        "time 0.4\ndial.time(0.2)\ndial.mix(0.5)\nend\n";
+    static const char s_slid_twenties[] =
+        "skeleton c\nfps 20\nbone root\n"
+        "slider dial animation go time 0.15\n"
+        "slider knob animation go bone root property rotate from 5 to 0.05 scale 0.01 max 1\n"
+        "slider \"far (1)\" animation go bone root scale 0.5\n"
+        "animation go\ntime 0.2\nroot.rotate(deg 0)\nend\n"
+        "animation \"by (2)\" start 0.1\ntime 0\n"
+        "dial.time(0.05) curve bezier 0.05 0.1 0.15 0.2\n"
+        "time 0.2\ndial.time(0.1)\ndial.mix(0.5)\nend\n";
+    check_that(rated_as(s_slid_tens, 20.0, s_slid_twenties),
+               "a slider and its keys stay on the frames of the animation that it applies");
 }
 
 // Stepped: a pose between two keys holds the first of them, with a curve of its own too
