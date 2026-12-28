@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// skeletonview_split.c: the pane of Split of Spine for a bone, at the top of the viewport. Its title stands in its
-// top row. Under it stand the field and the slider of the number of bones, then those of the percentage under its
-// title. Nested and Fibonacci follow, then OK and Cancel.
+// skeletonview_split.c: the pane of Split of Spine for a bone. It stands at the top of the viewport, or at its foot
+// where it covers a bone that it splits. Its title stands in its top row. Under it stand the field and the slider of
+// the number of bones, then those of the percentage under its title. Nested and Fibonacci follow, then OK and Cancel.
 //
 // While the pane is open, marks across each bone show where the new bones end, as in Spine 4.3.
 //
@@ -30,6 +30,68 @@ _Static_assert((REDDO_SKELETONVIEW_SPLIT_NESTED ==
                    (REDDO_SKELETONVIEW_SPLIT_PARTS == (REDDO_SKELETONVIEW_SPLIT_OK + 2u)),
                "skeletonview_split.c: the options stand after the numbers, and OK and Cancel after them");
 
+// The bones that the open pane splits as one rectangle of the viewport, with the reach of a mark round it. It is empty
+// where the view has no bones
+static Rect split_bones_box(const SkeletonviewCtx *args)
+{
+    const ReddoSkeletonEditorShown *const shown = args->shown;
+    const SkeletonviewLaid *const laid = args->laid_out;
+    const int reach = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = args->work, .pixels = SPLIT_MARK);
+    int edges[4] = {0, 0, 0, 0};
+    int found = 0;
+    const unsigned int count =
+        ((shown->bones != EMBED_NULL) && (shown->split.picks != EMBED_NULL)) ? shown->head->bones : 0u;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        if (((shown->split.picks[at / 64u] >> (at % 64u)) & 1ULL) == 0ULL)
+        {
+            continue;
+        }
+        const Reddo2dBakeBone *const bone = &shown->bones[at];
+        const float ends[4] = {bone->x0, bone->y0, bone->x1, bone->y1};
+        for (unsigned int end = 0u; end < 4u; end += 1u)
+        {
+            const unsigned int axis = end % 2u;
+            const int pixel = EMBED_CALL(skeletonview_placed, SkeletonviewCtx, .laid = laid, .place = ends[end],
+                                         .start = (axis == 0u) ? laid->box.x : laid->box.y);
+            edges[axis] = (!found || (pixel < edges[axis])) ? pixel : edges[axis];
+            edges[axis + 2u] = (!found || (pixel > edges[axis + 2u])) ? pixel : edges[axis + 2u];
+            // the first two ends give the first corner
+            found = found || (end == 1u);
+        }
+    }
+    // a viewport turned over shows the left end at the right
+    const int turned[2] = {skeletonview_flip_x(laid, edges[0]), skeletonview_flip_x(laid, edges[2])};
+    const int left = (turned[0] < turned[1]) ? turned[0] : turned[1];
+    const Rect box = {left - reach, edges[1] - reach, (edges[2] - edges[0]) + (2 * reach),
+                      (edges[3] - edges[1]) + (2 * reach)};
+    return found ? box : (Rect){0, 0, 0, 0};
+}
+
+// The place of the pane of `width` by `height` pixels, which leaves the bones of the split on show. The places along the
+// top of the viewport go first, then those along its foot. Where each covers a bone, it is the middle of the top. A
+// viewport smaller than the pane shows its top left
+static Rect split_place(const SkeletonviewCtx *args, int width, int height, int pad)
+{
+    const Rect view = args->laid_out->viewport;
+    const Rect bones = split_bones_box(args);
+    const int lefts[3] = {view.x + ((view.width - width) / 2), view.x + pad, view.x + view.width - width - pad};
+    const int tops[2] = {view.y + pad, view.y + view.height - height - pad};
+    Rect place = {0, 0, 0, 0};
+    int found = 0;
+    for (unsigned int at = 0u; at < 6u; at += 1u)
+    {
+        const int left = lefts[at % 3u];
+        const int top = tops[at / 3u];
+        const Rect here = {(left > view.x) ? left : view.x, (top > view.y) ? top : view.y, width, height};
+        const int covers = (here.x < (bones.x + bones.width)) && (bones.x < (here.x + here.width)) &&
+                           (here.y < (bones.y + bones.height)) && (bones.y < (here.y + here.height));
+        place = ((at == 0u) || (!found && !covers)) ? here : place;
+        found = found || !covers;
+    }
+    return place;
+}
+
 void skeletonview_split_laid(const SkeletonviewCtx *args)
 {
     const WorkCfg *const work = args->work;
@@ -52,13 +114,9 @@ void skeletonview_split_laid(const SkeletonviewCtx *args)
     const int width = inner + (2 * pad);
     const int rows = (2 * (int)REDDO_SKELETON_SPLIT_NUMBERS) + 2;
     const int height = (rows * high) + ((rows - 1) * gap) + (2 * pad);
-    const Rect view = laid->viewport;
-    const int left = view.x + ((view.width - width) / 2);
-    // the pane stands at the top, and thus the marks on the bones stay on show under it
-    const int top = view.y + pad;
-    // a viewport smaller than the pane shows its top left
-    const int x = (left > view.x) ? left : view.x;
-    const int y = (top > view.y) ? top : view.y;
+    const Rect place = split_place(args, width, height, pad);
+    const int x = place.x;
+    const int y = place.y;
     const int half = (inner - gap) / 2;
     const int first = x + pad;
     const int second = first + half + gap;
@@ -67,8 +125,8 @@ void skeletonview_split_laid(const SkeletonviewCtx *args)
     laid->split_parts[0] = (Rect){x, y, width, height};
     for (unsigned int field = 0u; field < REDDO_SKELETON_SPLIT_NUMBERS; field += 1u)
     {
-        // the line of the slider stands at the right half of its row, and the field at the left half. The numbers are
-        // two, and the rows fit an int
+        // the line of the slider stands at the right half of its row, and the field at the left half.
+        // The numbers are two, and the rows fit an int
         const int slider_y = y + pad + (((2 * (int)field) + 1) * (high + gap));
         const unsigned int part = field * REDDO_SKELETONVIEW_SPLIT_STEP;
         laid->split_parts[REDDO_SKELETONVIEW_SPLIT_SLIDER + part] = (Rect){first, slider_y, inner, high};
@@ -83,7 +141,8 @@ void skeletonview_split_laid(const SkeletonviewCtx *args)
 int skeletonview_split_hit(const SkeletonviewCtx *args)
 {
     const WorkCfg *const work = args->work;
-    // a part of the pane stands over its ground, and so the search goes from the last part to the ground
+    // a part of the pane stands over its ground, and so the search goes from the last part to the
+    // ground
     for (unsigned int at = REDDO_SKELETONVIEW_SPLIT_PARTS; at > 0u; at -= 1u)
     {
         if (EMBED_CALL(glass_raster_rect.rect_holds, RasterRectCfg, .rect = args->laid->split_parts[at - 1u],
@@ -96,7 +155,8 @@ int skeletonview_split_hit(const SkeletonviewCtx *args)
     return 0;
 }
 
-// OK on the pane of the view `key`: the bones split, and the cursor of the text on the statement of the bone on show
+// OK on the pane of the view `key`: the bones split, and the cursor of the text on the statement of
+// the bone on show
 static unsigned int split_taken(const char *key)
 {
     const unsigned int line = EMBED_CALL(reddo_skeleton_split.put, ReddoSkeletonEditorCfg, .key = key);

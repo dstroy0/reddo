@@ -1801,6 +1801,18 @@ static void bone_split_checked(Work *work, const WindowFrame *frame)
                    (shown_read().split.number[REDDO_SKELETON_SPLIT_COUNT] == 4u) &&
                    (shown_read().split.options == 0u) && view_holds(key, s_fork),
                "Split opens its pane with four bones and no option");
+    // the arm lies along the middle of the viewport, from -4 to 8
+    const Rect box = arm_box(frame);
+    int covered = 0;
+    for (unsigned int at = 0u; at <= 12u; at += 1u)
+    {
+        // a step of the check is a small whole number
+        const unsigned int hit =
+            (unsigned int)EMBED_CALL(window_work.hit, WorkCfg, .work_read = work, .frame = frame,
+                                     .x = arm_pixel(box, (float)at - 4.0f), .y = arm_row(box, 0.0f));
+        covered = covered || ((hit >= pane) && (hit < (pane + REDDO_SKELETONVIEW_SPLIT_PARTS)));
+    }
+    check_that(!covered, "the pane of Split leaves the bone on show");
     (void)pressed(work, frame, pane + REDDO_SKELETONVIEW_SPLIT_NESTED);
     (void)pressed(work, frame, pane + REDDO_SKELETONVIEW_SPLIT_FIBONACCI);
     (void)pressed(work, frame, pane + REDDO_SKELETONVIEW_SPLIT_FIELD);

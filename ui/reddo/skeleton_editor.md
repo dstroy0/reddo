@@ -728,7 +728,8 @@ Percentage goes from 10 to 200, and it makes each new bone that part of the leng
 bone is half as long as the one before it. With 100, the percentage changes no length. With Fibonacci on, it works on
 the lengths that Fibonacci gives.
 
-While the pane of Split is open, marks across each bone show where the new bones end. One undo takes all of it back.
+While the pane of Split is open, marks across each bone show where the new bones end. The pane takes a place at the
+top or at the foot of the viewport that leaves those bones on show. One undo takes all of it back.
 
 A press on an attachment picks it. Set Parent of Spine then stands under the tree, and `P` turns it on too
 (`edit_parent.c`). It takes the next press on a `slot` or on a bone, and a drag of the attachment onto one does the
