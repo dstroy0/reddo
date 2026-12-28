@@ -31,8 +31,8 @@ file itself. It keeps its own undo. **reddo2d** is its editor of skeletons, on t
 [The skeleton editor](ui/reddo/skeleton_editor.md) gives each tool, view and key.
 
 The commands of reddo are in its catalog, [`ui/reddo/commands.json`](ui/reddo/commands.json). Each command runs from the
-menu and from its keyboard shortcut. Where impero is on the machine, `imp reddo <command>` sends one to the window that is
-open on the folder.
+menu and from its keyboard shortcut. An open window also takes each command from another
+program through its door (`ui/reddo/reddo_drive.c`).
 
 The chrome of the window is that of the toolkit in `deps/window`: the lattice, the glass, the bar, the controls
 and the claim. The strip down the left holds its tools: Setup, Animate, Dopesheet, Graph and Play. The status bar shows the
@@ -74,10 +74,10 @@ middle of the view: an empty one, or one with a freeform, a sprite or a spot lig
 a global light. Component adds a Light 2D, a Shadow Caster 2D or a Composite Shadow Caster 2D to the object
 of the selected instance. One undo takes each back.
 
-The command `imp reddo reddo-batching` shows the light batches of the frame in place of the keys. A batch is a
+The command `reddo-batching` of the menu Window shows the light batches of the frame in place of the keys. A batch is a
 run of layers with the same lamps and the same casters. A press on a lamp shows its tiles and its edges.
 
-The command `imp reddo reddo-profiler` shows the 2D profiler in place of the keys, and the game plays. Each row
+The command `reddo-profiler` of the menu Window shows the 2D profiler in place of the keys, and the game plays. Each row
 gives the last value and the greatest value. The first rows are the times of the frame, its physics, its
 gather, and the planes, field, color and volume of its light. The next rows count the lamps, the edges and
 the commands. The last rows count the sprites, the atlases, the tilemaps, and the normal, light and shadow
@@ -102,9 +102,8 @@ animate mode makes its animations. [The skeleton editor](ui/reddo/skeleton_edito
 ### Spine import
 
 reddo imports Spine skeleton data from its JSON export (`.json`) or its binary export (`.skel`), versions
-3.5 to 4.3. Run **Assets > Import Spine Skeleton** (Ctrl+Alt+I), or `imp reddo import-spine <json|skel>...`
-with reddo open, and the path of each file from the project root. A file that does not import does not
-stop the next one. For each file, the import:
+3.5 to 4.3. Run **Assets > Import Spine Skeleton** (Ctrl+Alt+I), or `reddo import` at the command line.
+A file that does not import does not stop the next one. For each file, the import:
 
 1. Converts the bones, slots, skins, constraints, attachments and animations to a `.skeleton` file
    beside the export, with the same base name.

@@ -1159,8 +1159,8 @@ With Interface animations off, the buttons, the panes and the ground of the wind
 Keyboard Shortcuts in Preferences lists the hotkeys of the skeleton view with the other commands, and a person gives each
 its own keys there (`reddo_hotkeys.c`). Simulate, Deterministic, Select Previous Keys and each filter of the Dopesheet
 and the Graph have a command with no keys at the start. That of a filter turns it in the view on show. Cut, Copy,
-Paste, Select All, Rename, Duplicate and Delete in the menu Edit act on a skeleton too. At the command line,
-`imp reddo <command>` runs each of them.
+Paste, Select All, Rename, Duplicate and Delete in the menu Edit act on a skeleton too. An open window
+takes each of them from another program too, through its door (`reddo_drive.c`).
 
 A rest of the pointer on a button of the view shows the name of its command, and its keys. A command with no keys shows
 its name alone, and Keyboard Shortcuts lists it under that name. With Tooltips off, only F1 shows it.
@@ -1207,7 +1207,7 @@ one closes. The old file stays as its last save left it.
 The top of the ZIP file is the folder that holds all of them. Thus `images ../art` finds its images in the unpacked
 files too. Images or sounds at a path from the root of a drive are a refusal, as the unpacked skeleton cannot find them.
 
-At the command line, `imp reddo new-project <file>` and the others of these commands take the path. They do not write over a
+From another program, `new-project <file>` and the others of these commands take the path. They do not write over a
 file.
 
 `Import PSD` in the menu Assets makes a skeleton from a PSD or PSB file of Photoshop, as in Spine (`psd_import.h`). The
@@ -1242,7 +1242,7 @@ settings, after a change in the image editor. A press on the path opens the pane
 settings. The path of a file that is not there is orange. In the tree, each image that the last import wrote has an icon
 of layers.
 
-The file needs 8 bits for each channel, in RGB or in gray. At the command line, `imp reddo import-psd <psd>` takes
+The file needs 8 bits for each channel, in RGB or in gray. From another program, `import-psd <psd>` takes
 `--scale <number>`, `--pad <pixels>`, `--no-trim`, and `--hidden` for the layers that do not show. `--delete`, `--into` and
 `--replace` are the three checks above. An image has a padding of 1 pixel where no option gives another.
 
