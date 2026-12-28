@@ -9,11 +9,13 @@
 // 3. player_opened reads the skeleton and its images.
 // 4. player_played and player_dressed choose the animation and the skin.
 // 5. player_stepped and player_drawn give each frame.
+// 6. player_met gives the sounds that the last step met, and the page plays them.
 //
 // A call from a script has numbers alone, and thus these calls take no struct. An address and a count of bytes fit 32
 // bits in the memory of the module
 #include "../reddo2d/answer.h"
 #include "../reddo2d/sheet.h"
+#include "../reddo2d/soundtrack.h"
 #include "../reddo2d/state.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "graphics/raster/raster_smooth.h"
@@ -38,10 +40,13 @@
 // the poses of an animation that its box takes, and how many times the size of the head the search for the box is
 #define PLAYER_BOX_POSES 40u
 #define PLAYER_BOX_REACH 4.0f
+// the sounds that one step gives the page at most
+#define PLAYER_MET 32u
 
 // The player: the sheet, the state with its setup pose and the pose on show, and the physics. Then come the animation
 // and the skin, the pinned skins with their count, and the line of a refusal. Then comes the box of the animation, as
-// left, top, right and bottom in the world. Last is the room for a text to and from the script
+// left, top, right and bottom in the world. The sounds of the events follow, and those that the last step met with
+// their count. Last is the room for a text to and from the script
 typedef struct
 {
     Reddo2dSheet sheet;
@@ -56,6 +61,9 @@ typedef struct
     unsigned int pins_count;
     unsigned int line;
     float box[4];
+    Reddo2dSoundBank bank;
+    Reddo2dSoundtrackKey met[PLAYER_MET];
+    unsigned int met_count;
     char text[WEB_FILE_PATH];
 } WebPlayer;
 static WebPlayer s_player = {.animation = REDDO2D_NONE, .skin = REDDO2D_NONE};
@@ -130,6 +138,9 @@ WEB_EXPORT("player_opened") int player_opened(void)
         return 0;
     }
     s_player.opened = 1u;
+    // a sound that does not read stays silent, and the skeleton plays
+    (void)EMBED_CALL(reddo2d_sound_bank.read, Reddo2dSoundBankCfg, .bank = &s_player.bank,
+                     .skeleton_read = &s_player.sheet.skeleton, .folder = PLAYER_FOLDER, .owner = PLAYER_OWNER);
     EMBED_CALL(reddo2d_state.cleared, Reddo2dStateCfg, .state = &s_player.state);
     player_setup();
     player_rested();
@@ -223,21 +234,79 @@ WEB_EXPORT("player_played") double player_played(unsigned int at, unsigned int m
     return s_player.sheet.skeleton.animations[at].duration;
 }
 
-// the state moved on by `seconds`, and its pose
-WEB_EXPORT("player_stepped") void player_stepped(double seconds)
-{
-    if (s_player.opened != 0u)
-    {
-        EMBED_CALL(reddo2d_state.stepped, Reddo2dStateCfg, .state = &s_player.state, .delta = seconds);
-        player_posed();
-    }
-}
-
 // the entry that plays, or EMBED_NULL where no animation plays
 static Reddo2dTrackEntry *player_entry(void)
 {
     Reddo2dStateTrack *const track = &s_player.state.tracks[0];
     return (track->count != 0u) ? &track->entries[track->count - 1u].play : EMBED_NULL;
+}
+
+// The state moved on by `seconds`, and its pose. The sounds of the event keys from the time before the step up to the
+// time after it are those that the step met
+WEB_EXPORT("player_stepped") void player_stepped(double seconds)
+{
+    s_player.met_count = 0u;
+    if (s_player.opened == 0u)
+    {
+        return;
+    }
+    const Reddo2dTrackEntry *entry = player_entry();
+    const double from = (entry != EMBED_NULL) ? (entry->start + entry->track_time) : 0.0;
+    EMBED_CALL(reddo2d_state.stepped, Reddo2dStateCfg, .state = &s_player.state, .delta = seconds);
+    entry = player_entry();
+    if (entry != EMBED_NULL)
+    {
+        s_player.met_count =
+            EMBED_CALL(reddo2d_soundtrack.met, Reddo2dSoundtrackCfg, .skeleton_read = &s_player.sheet.skeleton,
+                       .bank_read = &s_player.bank, .animation = entry->animation, .from = from,
+                       .to = entry->start + entry->track_time, .keys_out = s_player.met, .count = PLAYER_MET);
+    }
+    player_posed();
+}
+
+// The count of the sounds of the skeleton. The frames of the sound `at` come next, and the place of their samples. A
+// frame has a sample of 16 bits for the left and one for the right, at player_sound_rate frames a second. A sound that
+// does not read has no frame
+WEB_EXPORT("player_sounds") unsigned int player_sounds(void)
+{
+    return s_player.bank.count;
+}
+
+WEB_EXPORT("player_sound_rate") unsigned int player_sound_rate(void)
+{
+    return AUDIO_RATE;
+}
+
+WEB_EXPORT("player_sound_frames") unsigned int player_sound_frames(unsigned int at)
+{
+    return ((at < s_player.bank.count) && (s_player.bank.answer[at] == REDDO2D_READ)) ? s_player.bank.sounds[at].count
+                                                                                      : 0u;
+}
+
+WEB_EXPORT("player_sound") const embed_i16 *player_sound(unsigned int at)
+{
+    return (player_sound_frames(at) != 0u) ? s_player.bank.sounds[at].frames : EMBED_NULL;
+}
+
+// The count of the sounds that the last step met. The sound `at` of them comes next, then its volume and its balance
+WEB_EXPORT("player_met") unsigned int player_met(void)
+{
+    return s_player.met_count;
+}
+
+WEB_EXPORT("player_met_sound") unsigned int player_met_sound(unsigned int at)
+{
+    return s_player.met[at % PLAYER_MET].sound;
+}
+
+WEB_EXPORT("player_met_volume") float player_met_volume(unsigned int at)
+{
+    return s_player.met[at % PLAYER_MET].volume;
+}
+
+WEB_EXPORT("player_met_balance") float player_met_balance(unsigned int at)
+{
+    return s_player.met[at % PLAYER_MET].balance;
 }
 
 // the time of the animation on show, in seconds from its begin
@@ -256,6 +325,7 @@ WEB_EXPORT("player_sought") void player_sought(double seconds)
     {
         return;
     }
+    s_player.met_count = 0u;
     (void)player_played(s_player.animation, 0u);
     Reddo2dTrackEntry *const entry = player_entry();
     if (entry != EMBED_NULL)

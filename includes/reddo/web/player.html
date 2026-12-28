@@ -38,6 +38,7 @@ select { max-width: 40vw; }
 <label>Speed <select id="speed"><option value="0.1">10%</option><option value="0.25">25%</option><option value="0.5">50%</option><option value="1" selected>100%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
 <label id="animations">Animation <select id="animation"></select></label>
 <label id="skins">Skin <select id="skin"></select></label>
+<button id="sound" type="button" aria-label="Mute" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path id="wave" d=""/></svg></button>
 <button id="full" type="button" aria-label="Full screen"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h5v2H3v3H1zM10 1h5v5h-2V3h-3zM1 10h2v3h3v2H1zM13 10h2v5h-5v-2h3z"/></svg></button>
 </div>
 <!--parts-->
@@ -52,6 +53,8 @@ const reads = new TextDecoder();
 const writes = new TextEncoder();
 const PAUSE = "M3 2h4v12H3zM9 2h4v12H9z";
 const PLAY = "M4 2l10 6-10 6z";
+const LOUD = "M1 5h3l4-3v12l-4-3H1zM10 5a4 4 0 0 1 0 6zM10 2a6 6 0 0 1 0 12v-1.5a4.5 4.5 0 0 0 0-9z";
+const MUTE = "M1 5h3l4-3v12l-4-3H1zM10 5.4l1.1-1.1 1.9 1.9 1.9-1.9L16 5.4 14.1 7.3 16 9.2l-1.1 1.1L13 8.4l-1.9 1.9L10 9.2l1.9-1.9z";
 // the share of the stage that the box of the animation fills
 const FILL = 0.9;
 // The milliseconds of a frame that are too many for smooth play, and the frames that one measure takes. A slow device
@@ -129,6 +132,78 @@ function screenOf(canvas) {
     };
 }
 
+// The sounds of the skeleton through the audio of the browser, or null for a skeleton with none. A browser lets no page
+// sound before a press or a key, and thus the audio starts with the first one. The samples go into the browser once
+function soundsOf(calls) {
+    const count = calls.player_sounds();
+    const frames = Array.from({ length: count }, (_, at) => calls.player_sound_frames(at));
+    if (!window.AudioContext || !frames.some((each) => each > 0)) {
+        return null;
+    }
+    const audio = new AudioContext();
+    const loudness = audio.createGain();
+    loudness.connect(audio.destination);
+    const buffers = frames.map((each, at) => {
+        if (each === 0) {
+            return null;
+        }
+        const buffer = audio.createBuffer(2, each, calls.player_sound_rate());
+        const samples = new Int16Array(calls.memory.buffer, calls.player_sound(at), each * 2);
+        for (let side = 0; side < 2; side += 1) {
+            const channel = buffer.getChannelData(side);
+            for (let frame = 0; frame < each; frame += 1) {
+                channel[frame] = samples[frame * 2 + side] / 32768;
+            }
+        }
+        return buffer;
+    });
+    const sounding = new Set();
+    let muted = false;
+    return {
+        get muted() {
+            return muted;
+        },
+        // the sounds of the last step. A balance to one side takes its share from the other side, as in the editor
+        met() {
+            for (let at = 0; audio.state === "running" && at < calls.player_met(); at += 1) {
+                const balance = calls.player_met_balance(at);
+                const volume = calls.player_met_volume(at);
+                const source = audio.createBufferSource();
+                const splits = audio.createChannelSplitter(2);
+                const joins = audio.createChannelMerger(2);
+                source.buffer = buffers[calls.player_met_sound(at)];
+                source.connect(splits);
+                [1 - Math.max(balance, 0), 1 + Math.min(balance, 0)].forEach((share, side) => {
+                    const gain = audio.createGain();
+                    gain.gain.value = volume * share;
+                    splits.connect(gain, side);
+                    gain.connect(joins, 0, side);
+                });
+                joins.connect(loudness);
+                source.addEventListener("ended", () => {
+                    sounding.delete(source);
+                    joins.disconnect();
+                });
+                sounding.add(source);
+                source.start();
+            }
+        },
+        // each sound that plays ends, for another place or another animation
+        cut() {
+            sounding.forEach((source) => source.stop());
+            sounding.clear();
+        },
+        turned() {
+            muted = !muted;
+            loudness.gain.value = muted ? 0 : 1;
+        },
+        // the sounds go on with the play and wait with it
+        plays(playing) {
+            (playing ? audio.resume() : audio.suspend()).catch(() => undefined);
+        },
+    };
+}
+
 // the engine with the files of the page in it
 async function engineOf() {
     let calls;
@@ -165,6 +240,7 @@ async function run() {
     const { calls, text } = await engineOf();
     const canvas = part("view");
     const screen = screenOf(canvas);
+    const sounds = soundsOf(calls);
     const ground = settings.get("background") || "";
     part("stage").style.background = ground;
     part("stage").classList.toggle("clear", ground === "");
@@ -206,6 +282,9 @@ async function run() {
     const marked = () => {
         part("mark").setAttribute("d", playing ? PAUSE : PLAY);
         part("play").setAttribute("aria-label", playing ? "Pause" : "Play");
+        if (sounds) {
+            sounds.plays(playing);
+        }
         stale = true;
     };
     const drawn = () => {
@@ -245,6 +324,9 @@ async function run() {
             if (playing && duration > 0) {
                 const begun = performance.now();
                 calls.player_stepped(seconds * Number(part("speed").value));
+                if (sounds) {
+                    sounds.met();
+                }
                 drawn();
                 timed();
                 measured(begun);
@@ -264,6 +346,13 @@ async function run() {
         duration = at === "" ? 0 : calls.player_played(Number(at), mixes);
         part("time").max = String(duration || 1);
         part("time").disabled = duration === 0;
+        if (sounds) {
+            sounds.cut();
+        }
+    };
+    const heard = () => {
+        part("wave").setAttribute("d", sounds.muted ? MUTE : LOUD);
+        part("sound").setAttribute("aria-label", sounds.muted ? "Unmute" : "Mute");
     };
 
     for (const [, pin] of given.filter(([name]) => name === "pin")) {
@@ -286,6 +375,9 @@ async function run() {
     });
     part("time").addEventListener("input", () => {
         playing = false;
+        if (sounds) {
+            sounds.cut();
+        }
         calls.player_sought(Number(part("time").value));
         marked();
     });
@@ -297,6 +389,17 @@ async function run() {
         calls.player_dressed(Number(part("skin").value));
         boxed();
     });
+    part("sound").hidden = !sounds;
+    if (sounds) {
+        heard();
+        part("sound").addEventListener("click", () => {
+            sounds.turned();
+            heard();
+        });
+        for (const name of ["pointerdown", "keydown"]) {
+            document.addEventListener(name, () => sounds.plays(playing));
+        }
+    }
     part("full").hidden = !document.fullscreenEnabled;
     part("full").addEventListener("click", () => {
         if (document.fullscreenElement) {

@@ -128,6 +128,54 @@ checked(Math.abs(small.player_time() - 0.8) < 1e-9, "the search for the box leav
 frame = drawn(small, 80, 60, 2, 40, 30);
 checked(frame.length === 4800 && frame[30 * 80 + 76] === 0xffff0000, "a frame takes a new size and scale");
 
+// a WAV file of one channel at 48000 samples a second, whose 480 samples are 8192
+const wave = Buffer.alloc(44 + 960);
+wave.write("RIFF", 0);
+wave.writeUInt32LE(36 + 960, 4);
+wave.write("WAVEfmt ", 8);
+[[16, 16], [24, 48000], [28, 96000], [40, 960]].forEach(([at, value]) => wave.writeUInt32LE(value, at));
+[[20, 1], [22, 1], [32, 2], [34, 16]].forEach(([at, value]) => wave.writeUInt16LE(value, at));
+wave.write("data", 36);
+for (let at = 0; at < 480; at += 1) {
+    wave.writeInt16LE(8192, 44 + at * 2);
+}
+const loud = player([["page/sounds/hit.wav", wave], ["page/skeleton", writes.encode(`skeleton a
+size 8 8
+fps 10
+audio sounds
+bone root
+event hit audio hit volume 0.5 balance -1
+event gone audio gone
+animation beat
+time 0
+event hit
+time 0.5
+event gone
+event hit volume 1 balance 0
+time 1
+root.translate(px 1 0)
+end
+`)]]);
+checked(loud.player_opened() === 1, `a skeleton with a sound opens: ${text(loud)}, line ${loud.player_line()}`);
+checked(loud.player_sounds() === 2 && loud.player_sound_frames(0) === 480 && loud.player_sound_frames(1) === 0,
+    "the page gets the frames of a sound, and none of a sound that is not there");
+const samples = new Int16Array(loud.memory.buffer, loud.player_sound(0), 4);
+checked(samples.every((each) => each === 8192), "a sample goes to the left and to the right");
+loud.player_played(0, 0);
+loud.player_stepped(0.1);
+checked(loud.player_met() === 1 && loud.player_met_sound(0) === 0 && loud.player_met_volume(0) === 0.5 &&
+    loud.player_met_balance(0) === -1, "the first step meets the key at the begin, with its volume and its balance");
+loud.player_stepped(0.1);
+checked(loud.player_met() === 0, "a step with no key meets no sound");
+loud.player_stepped(0.35);
+checked(loud.player_met() === 1 && loud.player_met_volume(0) === 1, "a step meets the key that it goes over");
+loud.player_stepped(0.5);
+checked(loud.player_met() === 1 && loud.player_met_volume(0) === 0.5, "the next play meets its first key");
+loud.player_sought(0.45);
+checked(loud.player_met() === 0, "a seek meets no sound");
+loud.player_stepped(0.1);
+checked(loud.player_met() === 1 && loud.player_met_volume(0) === 1, "the play goes on from the place of a seek");
+
 const none = player([["page/skeleton", skeleton]]);
 checked(none.player_opened() === 1, "a skeleton with no image files opens");
 const wrong = player([["page/skeleton", writes.encode("skeleton a\nsize 8 8\nfps 1\nbone root\nnothing\n")]]);

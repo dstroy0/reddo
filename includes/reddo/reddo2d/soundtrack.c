@@ -131,3 +131,51 @@ unsigned int reddo2d_soundtrack_counted(const Reddo2dSoundtrackCfg *args)
     }
     return answer;
 }
+
+// the volume or the balance `value` from -1 to 1
+static float track_part(double value)
+{
+    // a part of a gain needs no more than a float has
+    return (float)((value > 1.0) ? 1.0 : ((value < -1.0) ? -1.0 : value));
+}
+
+unsigned int reddo2d_soundtrack_met(const Reddo2dSoundtrackCfg *args)
+{
+    const Reddo2dSkeleton *const skeleton = args->skeleton_read;
+    const Reddo2dSoundBank *const bank = args->bank_read;
+    const Reddo2dAnimation *const animation = &skeleton->animations[args->animation];
+    const double duration = animation->duration;
+    const unsigned int end = track_bound(skeleton, animation, REDDO2D_TIMELINE_EVENT + 1u);
+    unsigned int met = 0u;
+    for (unsigned int at = track_bound(skeleton, animation, REDDO2D_TIMELINE_EVENT); (at < end) && (met < args->count);
+         at += 1u)
+    {
+        const Reddo2dKey *const key = &skeleton->keys[animation->first_key + at];
+        const unsigned int sound = track_sound(bank, key);
+        // the first play whose key lies at `from` or after it
+        const double plays =
+            ((duration > 0.0) && (args->from > key->time)) ? arith_ceil((args->from - key->time) / duration) : 0.0;
+        const double place = (plays * duration) + key->time;
+        if ((sound != REDDO2D_NONE) && (bank->answer[sound] == REDDO2D_READ) && (place >= args->from) &&
+            (place < args->to))
+        {
+            args->keys_out[met] = (Reddo2dSoundtrackKey){.sound = sound,
+                                                         .volume = track_part(key->value[REDDO2D_EVENT_VOLUME]),
+                                                         .balance = track_part(key->value[REDDO2D_EVENT_BALANCE])};
+            met += 1u;
+        }
+    }
+    return met;
+}
+
+void reddo2d_soundtrack_events(const Reddo2dSoundtrackCfg *args)
+{
+    const Reddo2dSkeleton *const skeleton = args->skeleton_read;
+    const Reddo2dAnimation *const animation = &skeleton->animations[args->animation];
+    const unsigned int end = track_bound(skeleton, animation, REDDO2D_TIMELINE_EVENT + 1u);
+    for (unsigned int at = track_bound(skeleton, animation, REDDO2D_TIMELINE_EVENT); at < end; at += 1u)
+    {
+        const unsigned int event = REDDO2D_SKELETON_INDEX(skeleton->keys[animation->first_key + at].target);
+        args->events_out[event / 64u] |= 1ULL << (event % 64u);
+    }
+}

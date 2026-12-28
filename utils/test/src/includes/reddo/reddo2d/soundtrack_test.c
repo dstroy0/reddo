@@ -128,6 +128,34 @@ static void bank_checked(void)
                "a folder of sounds with a root of its own does not follow the skeleton");
 }
 
+// the sounds that a loop of `animation` meets from `from` up to `to`, with the first two at `keys`
+static unsigned int met(unsigned int animation, double from, double to, Reddo2dSoundtrackKey *keys)
+{
+    return EMBED_CALL(reddo2d_soundtrack.met, Reddo2dSoundtrackCfg, .skeleton_read = &s_sheet.skeleton,
+                      .bank_read = &s_bank, .animation = animation, .from = from, .to = to, .keys_out = keys,
+                      .count = 2u);
+}
+
+static void met_checked(void)
+{
+    Reddo2dSoundtrackKey keys[2];
+    check_that((met(0u, 0.0, 0.1, keys) == 1u) && (keys[0].sound == 0u) && (keys[0].volume == 0.5f) &&
+                   (keys[0].balance == 0.0f),
+               "a step from the begin meets the key at 0, with its volume");
+    check_that((met(0u, 0.1, 0.5, keys) == 0u) && (met(0u, 0.5, 0.6, keys) == 1u) && (keys[0].sound == 1u) &&
+                   (keys[0].balance == 1.0f),
+               "a key counts for the step that begins at it, and not for the one that ends there");
+    check_that((met(0u, 0.9, 1.1, keys) == 1u) && (keys[0].sound == 0u) && (met(0u, 7.45, 7.55, keys) == 1u) &&
+                   (keys[0].sound == 1u),
+               "a loop meets its keys in each play");
+    check_that((met(0u, 0.0, 9.0, keys) == 2u) && (met(1u, 0.0, 9.0, keys) == 0u),
+               "a long step meets each key once, and a sound that does not read has no place");
+    unsigned long long events[REDDO2D_EVENTS / 64u] = {0ULL};
+    EMBED_CALL(reddo2d_soundtrack.events, Reddo2dSoundtrackCfg, .skeleton_read = &s_sheet.skeleton, .animation = 0u,
+               .events_out = events);
+    check_that(events[0] == 11ULL, "the events of an animation are those that its keys name");
+}
+
 static void track_checked(void)
 {
     unsigned int count = 0u;
@@ -254,6 +282,7 @@ int program_main(int word_count, char **words)
     if (read == REDDO2D_READ)
     {
         bank_checked();
+        met_checked();
         track_checked();
         EMBED_CALL(reddo2d_sound_bank.ended, Reddo2dSoundBankCfg, .bank = &s_bank, .owner = g_view_owner);
     }

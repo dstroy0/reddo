@@ -29,6 +29,15 @@ typedef struct
     unsigned long long at;
 } Reddo2dSoundtrack;
 
+// A sound that a play meets: its place in the bank, and the volume and the balance of its key. The volume goes from -1
+// to 1, and the balance from -1 for the left to 1 for the right
+typedef struct
+{
+    unsigned int sound;
+    float volume;
+    float balance;
+} Reddo2dSoundtrackKey;
+
 // `track` begun on `skeleton_read` with the sounds of `bank_read`. It is silent up to its first animation
 void reddo2d_soundtrack_begun(const Reddo2dSoundtrackCfg *args);
 // The animation `animation` put next on `track`, for `plays` plays one after the other. One second of the animation has
@@ -39,6 +48,14 @@ void reddo2d_soundtrack_mixed(const Reddo2dSoundtrackCfg *args);
 // The keys of the animation `animation` that start a sound of `bank_read`, counted into `count_out`. The answer is
 // REDDO2D_READ, or the refusal of the first sound that does not read, with the line of its event in `line_out`
 unsigned int reddo2d_soundtrack_counted(const Reddo2dSoundtrackCfg *args);
+
+// The sounds that a loop of the animation `animation` meets from the time `from` up to the time `to`, into `keys_out`
+// in the order of their keys. The two are seconds from the begin of the first play. A key counts once, also where the
+// time holds more than one play. The answer is their count, `count` at most. A sound that does not read has no place
+// there
+unsigned int reddo2d_soundtrack_met(const Reddo2dSoundtrackCfg *args);
+// A bit for each event that a key of the animation `animation` names, put into the words at `events_out`
+void reddo2d_soundtrack_events(const Reddo2dSoundtrackCfg *args);
 
 struct Reddo2dSoundtrackCfg
 {
@@ -52,6 +69,10 @@ struct Reddo2dSoundtrackCfg
     unsigned int count;
     unsigned int *count_out;
     unsigned int *line_out;
+    double from;
+    double to;
+    Reddo2dSoundtrackKey *keys_out;
+    unsigned long long *events_out;
 };
 
 typedef struct
@@ -60,13 +81,17 @@ typedef struct
     void (*animated)(const Reddo2dSoundtrackCfg *args);
     void (*mixed)(const Reddo2dSoundtrackCfg *args);
     unsigned int (*counted)(const Reddo2dSoundtrackCfg *args);
+    unsigned int (*met)(const Reddo2dSoundtrackCfg *args);
+    void (*events)(const Reddo2dSoundtrackCfg *args);
 } Reddo2dSoundtrackNs;
-EMBED_TABLE_LAYOUT(Reddo2dSoundtrackNs, begun, animated, mixed, counted);
+EMBED_TABLE_LAYOUT(Reddo2dSoundtrackNs, begun, animated, mixed, counted, met, events);
 EMBED_TABLE_STORAGE Reddo2dSoundtrackNs reddo2d_soundtrack EMBED_UNUSED = {
     .begun = reddo2d_soundtrack_begun,
     .animated = reddo2d_soundtrack_animated,
     .mixed = reddo2d_soundtrack_mixed,
     .counted = reddo2d_soundtrack_counted,
+    .met = reddo2d_soundtrack_met,
+    .events = reddo2d_soundtrack_events,
 };
 
 #endif

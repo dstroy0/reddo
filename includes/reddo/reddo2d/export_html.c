@@ -5,8 +5,8 @@
 // (includes/reddo/web/web_parts.sh). The export puts the module, the text of the skeleton, its images and the settings
 // into the page, each byte of them in base64.
 //
-// An image that no attachment shows stays out of the page, and a sound does too. A file has the path that the engine
-// asks for in the page. Thus the art reads there as it reads from a disk (web_files.h)
+// An image that no attachment shows stays out of the page. So does a sound that no exported animation plays. A file has
+// the path that the engine asks for in the page. Thus the art reads there as it reads from a disk (web_files.h)
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "codecs/base64/base64.h"
 #include "export_internal.h"
@@ -15,6 +15,7 @@
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
+#include "soundtrack.h"
 
 // the most bytes of a page
 #define HTML_BYTES (1ULL << 30u)
@@ -89,6 +90,36 @@ static void html_part_ended(HtmlPage *page)
     html_put(page, "</script>\n");
 }
 
+// The file at the path `disk` put on the page with the path `inside`. A file that does not read is the refusal
+// `refusal`
+static void html_file_put(HtmlPage *page, const char *disk, const char *inside, unsigned int refusal)
+{
+    const CellOwner *const owner = page->args->owner;
+    unsigned long long size = 0ULL;
+    if (!platform_file_size(disk, &size) || (size >= HTML_BYTES))
+    {
+        page->answer = refusal;
+        return;
+    }
+    // the size is below HTML_BYTES, as checked, and fits a size
+    unsigned char *const bytes = g_platform_guard->temporary_buf_alloc((embed_word)size + 1u, owner);
+    if (bytes == EMBED_NULL)
+    {
+        page->answer = REDDO2D_NO_CELL;
+        return;
+    }
+    unsigned long long got = 0ULL;
+    if (platform_file_read(disk, bytes, size, &got))
+    {
+        html_pair(page, inside, bytes, (embed_word)got);
+    }
+    else
+    {
+        page->answer = refusal;
+    }
+    g_platform_guard->buf_release(bytes, owner);
+}
+
 // The file `name` of the images `images`, or the SVG file `images` where `name` is empty, put on the page. The path on
 // the disk goes from the folder of the skeleton, and the path in the page from the folder of the page
 static void html_image_put(HtmlPage *page, const char *images, const char *name)
@@ -110,29 +141,11 @@ static void html_image_put(HtmlPage *page, const char *images, const char *name)
         mmgr_line_put(lines[at], name);
     }
     const int fits = (mmgr_line_finish(&from) != 0u) && (mmgr_line_finish(&into) != 0u);
-    unsigned long long size = 0ULL;
-    if (!fits || !platform_file_size(disk, &size) || (size >= HTML_BYTES))
+    page->answer = fits ? page->answer : REDDO2D_TEXT_LONG;
+    if (fits)
     {
-        page->answer = fits ? REDDO2D_NAME_UNKNOWN : REDDO2D_TEXT_LONG;
-        return;
+        html_file_put(page, disk, inside, REDDO2D_NAME_UNKNOWN);
     }
-    // the size is below HTML_BYTES, as checked, and fits a size
-    unsigned char *const bytes = g_platform_guard->temporary_buf_alloc((embed_word)size + 1u, args->owner);
-    if (bytes == EMBED_NULL)
-    {
-        page->answer = REDDO2D_NO_CELL;
-        return;
-    }
-    unsigned long long got = 0ULL;
-    if (platform_file_read(disk, bytes, size, &got))
-    {
-        html_pair(page, inside, bytes, (embed_word)got);
-    }
-    else
-    {
-        page->answer = REDDO2D_NAME_UNKNOWN;
-    }
-    g_platform_guard->buf_release(bytes, args->owner);
 }
 
 // The line of the first attachment of `skeleton` that has a bit in `missing`, 0 for none
@@ -187,6 +200,60 @@ static void html_images_put(HtmlPage *page)
         }
     }
     EMBED_CALL(reddo2d_media_files.ended, Reddo2dMediaFilesCfg, .files = &files, .owner = args->owner);
+}
+
+// The sounds of the events that a key of an exported animation names, put on the page. Two events with one path have
+// one file there. A sound that is on no disk is a refusal at the line of its event
+static void html_sounds_put(HtmlPage *page)
+{
+    const Reddo2dExportCfg *const args = page->args;
+    const Reddo2dSkeleton *const skeleton = &args->sheet->skeleton;
+    const int rooted = EMBED_CALL(reddo2d_art.rooted, Reddo2dArtCfg, .images = skeleton->audio);
+    const embed_word folder = html_length(args->folder, REDDO2D_ART_PATH);
+    unsigned long long events[REDDO2D_EVENTS / 64u] = {0ULL};
+    for (unsigned int at = 0u; at < skeleton->count.animations; at += 1u)
+    {
+        if (skeleton->animations[at].exported != 0u)
+        {
+            EMBED_CALL(reddo2d_soundtrack.events, Reddo2dSoundtrackCfg, .skeleton_read = skeleton, .animation = at,
+                       .events_out = events);
+        }
+    }
+    for (unsigned int event = 0u; (page->answer == REDDO2D_READ) && (event < skeleton->count.events); event += 1u)
+    {
+        const unsigned int *const path = &skeleton->events[event].text[2u * REDDO2D_EVENT_AUDIO];
+        const char *const name = skeleton->strings + path[0];
+        int put = (path[1] != 0u) && (((events[event / 64u] >> (event % 64u)) & 1ULL) != 0ULL);
+        for (unsigned int before = 0u; put && (before < event); before += 1u)
+        {
+            const unsigned int *const other = &skeleton->events[before].text[2u * REDDO2D_EVENT_AUDIO];
+            const int named = ((events[before / 64u] >> (before % 64u)) & 1ULL) != 0ULL;
+            put = !named || (other[1] != path[1]) ||
+                  (EMBED_CALL(memor.cmp, MemoriaCfg, .src = name, .other = skeleton->strings + other[0],
+                              .bytes = path[1]) != 0);
+        }
+        if (!put)
+        {
+            continue;
+        }
+        char disk[REDDO2D_ART_PATH];
+        char inside[HTML_PATH];
+        page->answer = EMBED_CALL(reddo2d_sound_bank.found, Reddo2dSoundBankCfg, .folder = args->folder,
+                                  .audio = skeleton->audio, .name = name, .name_length = path[1], .path_out = disk);
+        if (page->answer == REDDO2D_READ)
+        {
+            // a path in the folder of the skeleton has that folder and a slash at its begin
+            VerbaLinea into = mmgr_line_over(inside, EMBED_SIZEOF(inside));
+            mmgr_line_put(&into, rooted ? "" : HTML_FOLDER);
+            mmgr_line_put(&into, rooted ? disk : (disk + folder + 1u));
+            page->answer = (mmgr_line_finish(&into) != 0u) ? REDDO2D_READ : REDDO2D_TEXT_LONG;
+        }
+        if (page->answer == REDDO2D_READ)
+        {
+            html_file_put(page, disk, inside, REDDO2D_UNREAD);
+        }
+        *args->line_out = (page->answer == REDDO2D_READ) ? *args->line_out : skeleton->events[event].line;
+    }
 }
 
 // a line of the settings: the setting `name` with the text `value`
@@ -285,6 +352,7 @@ static void html_page_made(HtmlPage *page, const BundledFile *head, const Bundle
     html_part_begun(page, "files");
     html_pair(page, HTML_SKELETON, args->text, args->length);
     html_images_put(page);
+    html_sounds_put(page);
     html_part_ended(page);
     html_part_begun(page, "settings");
     html_settings_put(page);

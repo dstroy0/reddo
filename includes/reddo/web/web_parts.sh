@@ -52,6 +52,7 @@ web_module_built() {
                   "$TOP/deps/window/includes/graphics" "$TOP/deps/export/includes/graphics" \
                   "$TOP/deps/export/includes/base/arith" "$TOP/deps/export/includes/base/ingest" \
                   "$TOP/deps/export/includes/codecs" "$TOP/deps/export/includes/formats/png" "$TOP/deps/export/includes/formats/jpeg" \
+                  "$TOP/deps/export/includes/formats/mp3" "$TOP/deps/export/includes/formats/ogg" \
                   -name '*.c' -not -name '*_audio.c' -not -name 'font_families.c' \
                   -not -name 'locus_carcerum.c' | sort)
     WORDS=("$CC" "--target=$WEB_TARGET" -std=c11 -O3 -msimd128 -mbulk-memory -ffreestanding -ffunction-sections

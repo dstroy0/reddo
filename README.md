@@ -149,9 +149,9 @@ The atlas unpacks all the same.
 
 An image or a video can have a title text: the name of the animation, at the top of each frame.
 
-The HTML page needs no server and no other file. It has a timeline, the speed, the animations, the skins and the full
-screen. The page holds the text of the skeleton and the images that it shows, and thus a reader of the page can take
-them.
+The HTML page needs no server and no other file. It has a timeline, the speed, the animations, the skins, the sound
+and the full screen. The page holds the text of the skeleton, its images and its sounds, and thus a reader of the page
+can take them.
 
 The command line exports too: `reddo export hero.skeleton out/ html`. `--set fps=12` changes one
 setting, and the variable `REDDO_ARGS` holds arguments for each run. `reddo import *.json` makes a skeleton of each file, and

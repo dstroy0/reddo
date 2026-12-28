@@ -22,13 +22,18 @@ static unsigned int s_step;
 
 // a skeleton with an image in a folder, and one that no attachment shows beside it
 static const char s_text[] =
-    "skeleton box\nsize 40 40\nfps 10\nimages pics\nbone root\nslot root.a attachment square\nskin default\n"
-    "attachment root.a.square region path in/red width 8 height 8\nend\nskin blue\nend\n"
-    "animation move\ntime 0\nroot.translate(px 0 0)\nend\n"
+    "skeleton box\nsize 40 40\nfps 10\nimages pics\naudio sounds\nbone root\nslot root.a attachment square\n"
+    "skin default\nattachment root.a.square region path in/red width 8 height 8\nend\nskin blue\nend\n"
+    "event step audio far/step\nevent again audio far/step\nevent idle audio idle\n"
+    "animation move\ntime 0\nevent step\nevent again\nroot.translate(px 0 0)\nend\n"
     "animation still\ntime 0\nroot.translate(px 0 0)\nend\n";
 // the same with an image that is on no disk, at the line 8
 static const char s_lost[] = "skeleton box\nsize 40 40\nfps 10\nimages pics\nbone root\nslot root.a attachment square\n"
                              "skin default\nattachment root.a.square region path gone width 8 height 8\nend\n";
+
+// a sound that is on no disk, at the line 5
+static const char s_silent[] = "skeleton box\nsize 40 40\nfps 10\nbone root\nevent step audio gone\n"
+                               "animation move\ntime 0\nevent step\nend\n";
 
 // the path of `relative` in the folder of the check into `path`
 static void path_of(const char *relative, char *path)
@@ -115,6 +120,10 @@ int program_main(int word_count, char **words)
     (void)platform_folders_made(inner, 0755u);
     // the export puts the bytes of an image in the page as they are
     file_put("pics/in/red.png", "the bytes of an image");
+    path_of("sounds/far", inner);
+    (void)platform_folders_made(inner, 0755u);
+    file_put("sounds/far/step.wav", "the bytes of a sound");
+    file_put("sounds/idle.wav", "a sound that nothing plays");
     file_put("pics/other.png", "an image that nothing shows");
     EMBED_CALL(reddo2d_export_settings.begun, Reddo2dExportSettingsCfg, .settings = &s_settings,
                .format = REDDO2D_FORMAT_HTML);
@@ -127,6 +136,12 @@ int program_main(int word_count, char **words)
                "a folder takes a page with the name of the skeleton");
     check_that(page_pairs("page/skeleton", s_text), "the page has the text of the skeleton");
     check_that(page_pairs("page/pics/in/red.png", "the bytes of an image"), "the page has an image that shows");
+    check_that(page_pairs("page/sounds/far/step.wav", "the bytes of a sound") &&
+                   !page_pairs("page/sounds/idle.wav", "a sound that nothing plays"),
+               "the page has the sound of a key, and no sound that nothing plays");
+    check_that((exported(s_silent, "silent.html") == REDDO2D_UNREAD) && (s_line == 5u),
+               "a sound that is on no disk is a refusal at the line of its event");
+    check_that((exported(s_text, "") == REDDO2D_READ) && page_read("box.html"), "the page writes again");
     check_that(!page_pairs("page/pics/other.png", "an image that nothing shows"),
                "an image that nothing shows stays out");
     check_that(page_pairs("animation", "still") && page_pairs("skin", "blue") && page_pairs("pin", "default"),
