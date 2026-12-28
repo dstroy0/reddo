@@ -98,7 +98,7 @@ def trimmed(path, text, lines, flags):
 
 def cmd_source_includes(a):
     if not os.path.isfile(COMMANDS):
-        print("no %s: a build writes it (harness.py build gui)" % os.path.relpath(COMMANDS, ROOT))
+        print("no %s: a build writes it (ui/reddo/build.sh)" % os.path.relpath(COMMANDS, ROOT))
         return 1
     entries = entries_read()
     wrong = 0

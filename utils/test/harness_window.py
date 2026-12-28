@@ -34,8 +34,6 @@ through harness_win32.py, and on an X11 display through harness_x11.py, which ha
 - `harness.py window wiggle [--rounds 40] [--seed 1]`: the system's cursor over the edges with a wobble. It counts
   activations, almost, near misses, passes and leaves.
 - `harness.py window in-job --id N`: whether a process sits in a job, or on POSIX in a process group of its own.
-- `harness.py window check [NAME...] [--on HOST | --docker]`: the window's C checked here, or on a Linux host over ssh
-  or in the harness's Linux image (harness_window_host.py).
 
 The window's program is build/cli/<target>/<gui>, .exe on Windows, as ui/reddo/build.sh writes it, gui as bin_names.tsv
 names it. Every start ends the windows of that program first. One window therefore runs at a time. Its process id
