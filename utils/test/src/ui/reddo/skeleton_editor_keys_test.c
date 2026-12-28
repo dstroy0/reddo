@@ -148,6 +148,50 @@ static void background_checked(Raster *raster, Work *work, const WindowFrame *fr
     ground_cleared();
 }
 
+// the pointer at the place `x`, `y` with no button down
+static void camera_pointed(Work *work, const WindowFrame *frame, int x, int y)
+{
+    EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = x, .y = y);
+}
+
+// The commands that pan and zoom by a move with no button, from the middle `x`, `y` of the viewport, and the zoom by a
+// drag across. The release of a key ends each one
+static void camera_moves_checked(Work *work, const WindowFrame *frame, int x, int y)
+{
+    EMBED_CALL(reddo_skeleton_camera.placed, ReddoSkeletonEditorCfg, .zoom = 8.0f, .x = 8.0f, .y = 8.0f);
+    reddo_skeletonview_camera_keyed(REDDO_SKELETONVIEW_PAN_MOVE);
+    camera_pointed(work, frame, x, y);
+    camera_pointed(work, frame, x + 16, y - 8);
+    // the keys of a system repeat while they are down, and the pan goes on from its place
+    reddo_skeletonview_camera_keyed(REDDO_SKELETONVIEW_PAN_MOVE);
+    camera_pointed(work, frame, x + 32, y - 8);
+    check_that(camera_at(8.0f, 4.0f, 9.0f), "Pan Move pans with no button");
+    reddo_skeletonview_camera_given(KEY_RELEASED_INPUT("M", 0u));
+    camera_pointed(work, frame, x, y);
+    check_that(camera_at(8.0f, 4.0f, 9.0f), "the release of its key ends Pan Move");
+    EMBED_CALL(reddo_skeleton_camera.placed, ReddoSkeletonEditorCfg, .zoom = 8.0f, .x = 8.0f, .y = 8.0f);
+    reddo_skeletonview_camera_keyed(REDDO_SKELETONVIEW_ZOOM_MOVE);
+    camera_pointed(work, frame, x + 32, y);
+    camera_pointed(work, frame, x + 32, y - 100);
+    reddo_skeletonview_camera_given(KEY_RELEASED_INPUT("M", 0u));
+    check_that(camera_at(16.0f, 10.0f, 8.0f), "Zoom Move zooms in with a move up");
+    EMBED_CALL(reddo_skeleton_camera.placed, ReddoSkeletonEditorCfg, .zoom = 8.0f, .x = 8.0f, .y = 8.0f);
+    reddo_skeletonview_camera_keyed(REDDO_SKELETONVIEW_ZOOM_MOVE_HORIZONTAL);
+    camera_pointed(work, frame, x, y);
+    camera_pointed(work, frame, x + 100, y + 60);
+    reddo_skeletonview_camera_given(KEY_RELEASED_INPUT("M", 0u));
+    check_that(camera_at(16.0f, 8.0f, 8.0f), "Zoom Move Horizontal zooms in with a move to the right");
+    EMBED_CALL(reddo_skeleton_camera.placed, ReddoSkeletonEditorCfg, .zoom = 8.0f, .x = 8.0f, .y = 8.0f);
+    reddo_skeletonview_camera_keyed(REDDO_SKELETONVIEW_ZOOM_DRAG_HORIZONTAL);
+    camera_pointed(work, frame, x + 50, y);
+    check_that(camera_at(8.0f, 8.0f, 8.0f), "Zoom Drag Horizontal does nothing before its press");
+    (void)key_pressed(work, frame, REDDO_SKELETONVIEW_VIEWPORT, x, y, 0u, 1u);
+    (void)moved_to(work, frame, x + 100, y, 0u);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    reddo_skeletonview_camera_given(KEY_RELEASED_INPUT("M", 0u));
+    check_that(camera_at(16.0f, 8.0f, 8.0f), "Zoom Drag Horizontal zooms in with a drag to the right");
+}
+
 // The drags of Spine that pan and zoom, from the middle `x`, `y` of the viewport. They are those of the left button
 // with J and with U, and that of the right button with Ctrl. A release of the key and a blur each end its hold
 static void camera_drags_checked(Work *work, const WindowFrame *frame, int x, int y)
@@ -188,6 +232,7 @@ static void camera_drags_checked(Work *work, const WindowFrame *frame, int x, in
     // the press is 4 units right of the middle at the zoom 8, and 2 units at the zoom 16
     check_that(camera_at(16.0f, 10.0f, 8.0f), "a drag up with U down doubles the zoom round the press");
     reddo_skeletonview_camera_given(&(Input){.type = INPUT_BLUR});
+    camera_moves_checked(work, frame, x, y);
     EMBED_CALL(reddo_skeleton_camera.placed, ReddoSkeletonEditorCfg, .zoom = 8.0f, .x = 8.0f, .y = 8.0f);
     (void)key_pressed(work, frame, REDDO_SKELETONVIEW_VIEWPORT, x + 32, y, 0u, 1u);
     (void)moved_to(work, frame, x + 32, y - 100, 0u);

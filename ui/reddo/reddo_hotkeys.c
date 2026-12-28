@@ -87,6 +87,12 @@ static void act_hovered(unsigned int at)
     (void)EMBED_CALL(reddo_skeleton_bone.hovers, ReddoSkeletonEditorCfg, .on = 1);
 }
 
+// a pan or a zoom of the viewport that holds until the release of a key (skeletonview_camera.c)
+static void act_camera(unsigned int at)
+{
+    reddo_skeletonview_camera_keyed(at);
+}
+
 // each selected bone drawn one place later for `at` 0, and one place earlier for 1
 static void act_bones_ordered(unsigned int at)
 {
@@ -276,6 +282,10 @@ static const Hotkey s_hotkeys[] = {
     {.command = "show-all-bones-slots", .key = "Mod+H"},
     {.command = "zoom-whole", .key = "Mod+F"},
     {.command = "zoom-fit", .key = "Mod+Shift+F"},
+    {.command = "pan-move", .act = act_camera, .at = REDDO_SKELETONVIEW_PAN_MOVE},
+    {.command = "zoom-move", .act = act_camera, .at = REDDO_SKELETONVIEW_ZOOM_MOVE},
+    {.command = "zoom-move-horizontal", .act = act_camera, .at = REDDO_SKELETONVIEW_ZOOM_MOVE_HORIZONTAL},
+    {.command = "zoom-drag-horizontal", .act = act_camera, .at = REDDO_SKELETONVIEW_ZOOM_DRAG_HORIZONTAL},
     {.command = "simulate", .act = act_checked, .at = REDDO_SKELETON_PHYSICS_SIMULATE},
     {.command = "deterministic", .act = act_checked, .at = REDDO_SKELETON_PHYSICS_DETERMINISTIC},
     {.command = "toggle-visibility", .act = act_hidden},

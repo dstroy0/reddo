@@ -842,7 +842,7 @@ static void skeletonview_pointed(const WorkCfg *args)
         EMBED_CALL(skeletonview_found, SkeletonviewCtx, .work = &under, .shown = &shown, .laid = &laid) &&
         (index == REDDO_SKELETONVIEW_VIEWPORT) &&
         !EMBED_CALL(glass_raster_rect.rect_empty, RasterRectCfg, .rect = laid.box);
-    skeletonview_camera_pointed(&(SkeletonviewCtx){.work = args}, inside);
+    skeletonview_camera_pointed(&(SkeletonviewCtx){.work = args, .laid = &laid}, inside);
     const int covers = (index >= REDDO_SKELETONVIEW_TREE_FILTER) && (index < REDDO_SKELETONVIEW_TREE_SEARCH);
     EMBED_CALL(skeletonview_picture_pointed, SkeletonviewCtx, .work = args, .at = covers ? 1u : 0u);
     const SkeletonviewPlace place = EMBED_CALL(skeletonview_place, SkeletonviewCtx, .work = args, .laid = &laid);

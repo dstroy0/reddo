@@ -8,6 +8,10 @@
 // While J is down, a drag with the left button pans, and while U is down it zooms. A drag with the right button and
 // Ctrl zooms too. Up zooms in and down zooms out, and the place of the press stays where it is.
 //
+// Pan Move, Zoom Move, Zoom Move Horizontal and Zoom Drag Horizontal of Spine are commands that a person gives a key.
+// While that key is down, a move pans or zooms with no button, and the drag zooms with the left button. A horizontal
+// one zooms in to the right.
+//
 // The Outline pane has a camera of its own (skeletonview_outline.c), and so has the preview of the Export pane
 // (skeletonview_export_preview.c). Their calls give a layout with the frame of the pane as the viewport, and the camera
 // of the pane as `at`.
@@ -62,6 +66,9 @@ typedef struct
     float units;
     int pan_key;
     int zoom_key;
+    // what a move with no button does while the key of a command is down, and 1 where the zoom goes across
+    int move_key;
+    int horizontal;
     SkeletonviewPointer pointer;
 } SkeletonviewCamera;
 
@@ -309,10 +316,32 @@ int skeletonview_camera_wheel(const SkeletonviewCtx *args)
     return 1;
 }
 
+void reddo_skeletonview_camera_keyed(unsigned int at)
+{
+    const int drags = at == REDDO_SKELETONVIEW_ZOOM_DRAG_HORIZONTAL;
+    const int moves = (at == REDDO_SKELETONVIEW_PAN_MOVE) ? CAMERA_PANS : CAMERA_ZOOMING;
+    s_hold.horizontal = drags || (at == REDDO_SKELETONVIEW_ZOOM_MOVE_HORIZONTAL);
+    s_hold.zoom_key = drags || s_hold.zoom_key;
+    s_hold.move_key = drags ? CAMERA_FREE : moves;
+}
+
+// the end of a command that holds while its key is down, and of the pan or the zoom that it began
+static void camera_keys_ended(void)
+{
+    if ((s_hold.move_key != CAMERA_FREE) && (s_hold.does == s_hold.move_key))
+    {
+        (void)skeletonview_camera_released();
+    }
+    s_hold.zoom_key = s_hold.horizontal ? 0 : s_hold.zoom_key;
+    s_hold.move_key = CAMERA_FREE;
+    s_hold.horizontal = 0;
+}
+
 int reddo_skeletonview_camera_given(const Input *input)
 {
     if (input->type == INPUT_BLUR)
     {
+        camera_keys_ended();
         s_hold.pan_key = 0;
         s_hold.zoom_key = 0;
         const int hovered = EMBED_CALL(reddo_skeleton_bone.hovers, ReddoSkeletonEditorCfg, .on = 0);
@@ -323,7 +352,11 @@ int reddo_skeletonview_camera_given(const Input *input)
     {
         return 0;
     }
-    // a person gives Attachment Hover its keys, and the release of any key ends it
+    // a person gives Attachment Hover and the commands of the camera their keys, and the release of any key ends them
+    if (!down)
+    {
+        camera_keys_ended();
+    }
     const int hovered = !down && EMBED_CALL(reddo_skeleton_bone.hovers, ReddoSkeletonEditorCfg, .on = 0);
     if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = input->name, .other = "Alt", .cap = 16ULL))
     {
@@ -439,7 +472,7 @@ int skeletonview_camera_moved(const SkeletonviewCtx *args)
     const float down = (float)(work->y - s_hold.pressed_y);
     if (s_hold.does == CAMERA_ZOOMING)
     {
-        camera_drag_zoomed(args, down);
+        camera_drag_zoomed(args, s_hold.horizontal ? -across : down);
         return 1;
     }
     const int still = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = CAMERA_STILL);
@@ -470,6 +503,20 @@ int skeletonview_camera_released(void)
 void skeletonview_camera_pointed(const SkeletonviewCtx *args, int inside)
 {
     s_hold.pointer = (SkeletonviewPointer){.x = args->work->x, .y = args->work->y, .inside = inside};
+    if (s_hold.move_key == CAMERA_FREE)
+    {
+        return;
+    }
+    // the first move begins the pan or the zoom at its place, and it goes on past the viewport until the release
+    if (s_hold.does == CAMERA_FREE)
+    {
+        if (inside)
+        {
+            camera_held(args, s_hold.move_key);
+        }
+        return;
+    }
+    (void)skeletonview_camera_moved(args);
 }
 
 SkeletonviewPointer skeletonview_camera_pointer(void)

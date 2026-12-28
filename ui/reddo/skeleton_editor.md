@@ -1046,6 +1046,9 @@ These commands of the menu Skeleton have no hotkey at the start, and Preferences
 | New Slider | makes a slider for the selected animation |
 | Weights Overlay | turns the overlay of the Weights tool, and picks the tool where another one is on |
 | Weights Strength +1, Weights Strength -1 | change the strength of the brush by 1%, or the weight of Direct |
+| Pan Move, Zoom Move | pan or zoom the viewport with the pointer and no button, while the key is down |
+| Zoom Move Horizontal | does as Zoom Move, and a move to the right zooms in |
+| Zoom Drag Horizontal | zooms in with a left drag to the right, while the key is down |
 
 Key Constrained of the menu Skeleton keys the selected bones as their constraints leave them, as in Spine 4.3. Thus it
 turns the motion of an ik or of a physics constraint into keys. A tool whose values no constraint changed takes no key.

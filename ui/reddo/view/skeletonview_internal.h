@@ -1046,6 +1046,7 @@ void skeletonview_camera_middle_press(const SkeletonviewCtx *args);
 int skeletonview_camera_moved(const SkeletonviewCtx *args);
 // the end of the press: 1 where it was a click of the right button with no pan
 int skeletonview_camera_released(void);
+// the pointer moved with no button down, which pans or zooms while the key of a move is down
 void skeletonview_camera_pointed(const SkeletonviewCtx *args, int inside);
 SkeletonviewPointer skeletonview_camera_pointer(void);
 // the selection in the middle of the viewport, or the whole frame with no selection. `lit` is the line of the cursor
