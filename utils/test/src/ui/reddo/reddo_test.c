@@ -1178,11 +1178,11 @@ static void reddo_unsaved_checked(Reddo *reddo)
 static void reddo_preferences_checked(Reddo *reddo)
 {
     char home_before[PATH_MAX_LEN] = {0};
-    (void)EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "ORIOR_HOME",
+    (void)EMBED_CALL(query_name_value_internal.environment_read, QueryNameValueCtx, .name = "REDDO_HOME",
                      .value_out = home_before, .capacity = EMBED_SIZEOF(home_before));
     char home[PATH_MAX_LEN];
     check_folder("reddo_home", home);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "REDDO_HOME", .value = home);
     reddo_backup_checked(reddo);
     WindowPreferencesView *const view = &reddo->preferences_view;
     EMBED_CALL(reddo_preferences_read, ReddoCfg, .reddo = reddo);
@@ -1303,7 +1303,7 @@ static void reddo_preferences_checked(Reddo *reddo)
     reddo_preferences_toggled(&(ReddoCfg){.reddo = reddo});
     reddo->game = 0;
     EMBED_CALL(window_preferences_view.zoom_stepped, WindowPreferencesViewCfg, .view = view, .by = 0);
-    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "ORIOR_HOME", .value = home_before);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = "REDDO_HOME", .value = home_before);
 }
 
 // The top of the tree is its whole path, whichever slashes its setting has. The door finds the window by that path

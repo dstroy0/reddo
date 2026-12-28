@@ -1142,7 +1142,7 @@ smoothing, and thus a clear pixel gives no color to the pixels beside it.
 
 Automatic backup is the minutes, 0 to 30, after which a text with changes goes into the folder of the backups. At 0, no
 such copy goes there. A copy of the file also goes there just before each save. The name of a copy ends with its date and
-its time. `Backups` in the menu File opens that folder, `reddo/backups` in reddo's folder.
+its time. `Backups` in the menu File opens that folder, `backups` in reddo's folder.
 
 `New Project` in the menu File, or Ctrl+N, makes a skeleton with a root bone at the path of the picker (`reddo_files.c`).
 Its frames a second are those of the setting Default timeline FPS, 1 to 60. `Open Project`, or Ctrl+O, opens a skeleton

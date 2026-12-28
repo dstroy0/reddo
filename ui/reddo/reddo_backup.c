@@ -8,7 +8,7 @@
 #include "reddo.h"
 
 // the folder of the backups in the folder of reddo
-#define BACKUP_FOLDER "/reddo/backups"
+#define BACKUP_FOLDER "/backups"
 // the milliseconds of a minute
 #define BACKUP_MINUTE_MS 60000ULL
 

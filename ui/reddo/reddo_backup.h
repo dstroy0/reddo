@@ -16,7 +16,7 @@ typedef struct
     unsigned long long due_ms;
 } ReddoBackup;
 
-// The folder of the backups into `folder_out`, PATH_MAX_LEN bytes. It is `reddo/backups` in the folder of reddo. 1, or
+// The folder of the backups into `folder_out`, PATH_MAX_LEN bytes. It is `backups` in the folder of reddo. 1, or
 // 0 where the system names no such folder or its path is too long
 int reddo_backup_folder(const ReddoBackupCfg *args);
 // The file at `path` copied into the folder of the backups, as it is before a save. A file that is not there yet has

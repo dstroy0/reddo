@@ -821,8 +821,8 @@ def cmd_icon(a):
 
 
 def orior_home():
-    """orior's own folder, where it retains its state, as home.c finds it. That is ORIOR_HOME where set. Else it is
-    orior in the user's APPDATA folder on Windows, and in $XDG_CONFIG_HOME or ~/.config elsewhere."""
+    """The folder that reddo and orior share, which has the file of each open window. That is ORIOR_HOME where set. Else
+    it is orior in the user's APPDATA folder on Windows, and in $XDG_CONFIG_HOME or ~/.config elsewhere."""
     if os.environ.get("ORIOR_HOME"):
         return os.environ["ORIOR_HOME"]
     if os.name == "nt":
@@ -969,7 +969,8 @@ def frames_window_started():
     suite.copy_tree(os.path.join(suite.SUITE, "fixtures", "tree"), tree)
     os.makedirs(os.path.join(run, "home"), exist_ok=True)
     env = dict(os.environ)
-    env.update({"ORIOR_HOME": os.path.join(run, "home"), "ORIOR_ROOT": tree, "ORIOR_NO_REPORTS": "1"})
+    env.update({"REDDO_HOME": os.path.join(run, "home"), "ORIOR_HOME": os.path.join(run, "home"), "ORIOR_ROOT": tree,
+                "REDDO_NO_REPORTS": "1"})
     program = suite.window_program(gui_name())
     process = subprocess.Popen([program], cwd=tree, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     until = time.monotonic() + 60

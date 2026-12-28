@@ -5,8 +5,7 @@
 // opens
 #include "reddo_parts.h"
 
-// the file of the paths in reddo's folder, and its folder
-#define RECENT_FOLDER "/reddo"
+// the file of the paths in reddo's folder
 #define RECENT_FILE "/recent.txt"
 // the name of the rows in the catalog of the commands, and the command that a row runs on its path
 #define RECENT_ROWS "recent-projects"
@@ -19,20 +18,14 @@
 static int recent_named(char *path, int makes)
 {
     char folder[PATH_MAX_LEN];
-    char home[PATH_MAX_LEN];
-    if (!EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = home))
+    if (!EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = folder))
     {
         return 0;
     }
-    VerbaLinea line = mmgr_line_over(folder, EMBED_SIZEOF(folder));
-    mmgr_line_put(&line, home);
-    mmgr_line_put(&line, RECENT_FOLDER);
-    const int fits = mmgr_line_ok(&line);
-    (void)mmgr_line_finish(&line);
-    line = mmgr_line_over(path, PATH_MAX_LEN);
+    VerbaLinea line = mmgr_line_over(path, PATH_MAX_LEN);
     mmgr_line_put(&line, folder);
     mmgr_line_put(&line, RECENT_FILE);
-    const int named = fits && mmgr_line_ok(&line);
+    const int named = mmgr_line_ok(&line);
     (void)mmgr_line_finish(&line);
     return named && (!makes || platform_folders_made(folder, 0755u));
 }

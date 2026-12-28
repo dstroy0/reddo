@@ -25,7 +25,7 @@
 // the texts that are open at once at most: the file of reddo, and the maps that the game editor writes
 #define TEXTS_MOST 32u
 // the folder of the shadows in the folder of reddo
-#define TEXT_SHADOWS "/reddo/texts"
+#define TEXT_SHADOWS "/texts"
 // the bytes of the end of a name beside a file: the number of the process and a word
 #define TEXT_ENDING 48u
 // a column past the end of each line
