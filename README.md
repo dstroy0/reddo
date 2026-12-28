@@ -3,6 +3,8 @@
 reddo makes and plays 2D games. It has an engine of sprites, skeletons, physics and sound, an editor in a window of its
 own, and a player.
 
+![A room of a game in the Scene, with its lights and its shadows](docs/images/game_lights.png)
+
 ## The engine
 
 reddo2d ([`includes/reddo/reddo2d/`](includes/reddo/reddo2d)) is a sprite engine for 2D games. Two
@@ -50,6 +52,8 @@ On a `.game` file, reddo shows the room as the game draws it. A press selects an
 its handles move it. The Hierarchy at the left shows the room with its layers, its lights and its instances,
 and a press on a row selects it. An arrow opens or closes a row, and with Alt each row under it too.
 
+![The example game Stick Fighter in the Scene, with the Hierarchy and the Inspector](docs/images/game_fighters.png)
+
 The Inspector at the right shows a section for each statement of the selection, with its keys. A press on
 the head of a section closes or opens it. Enter writes a key into the text.
 
@@ -88,6 +92,8 @@ textures. A press on a row puts it into the chart at the foot of the frame.
 A `.skeleton` file opens in reddo2d, which works as the editor of Spine 4.3 does. Setup mode makes the skeleton, and
 animate mode makes its animations. [The skeleton editor](ui/reddo/skeleton_editor.md) gives all of it.
 
+![A skeleton in setup mode, with a bone selected](docs/images/skeleton_setup.png)
+
 - **Bones and slots.** The tools Rotate, Translate, Scale, Shear, Pose and Create work in the viewport, with number
   fields beside them. The Hierarchy has the bones, the slots, the skins, the constraints and the draw order.
 - **Attachments.** Regions, meshes, linked meshes, paths, `boundingbox`, clips and points. A mesh takes weights from a
@@ -98,6 +104,10 @@ animate mode makes its animations. [The skeleton editor](ui/reddo/skeleton_edito
   or their bones. Color has a picker for the slots, the attachments and the bones. Metrics counts what the skeleton costs in a game, and Problems lists its faults.
 - **Images.** The images of a skeleton are PNG files, JPEG files or the groups of an SVG file. A PSD file imports as a skeleton, and it can import again after a change. The texture packer writes an
   atlas, and it unpacks one.
+
+![An animation in the Dopesheet, with `Ghosting` round the frame on show](docs/images/skeleton_dopesheet.png)
+
+![The same animation in the Graph](docs/images/skeleton_graph.png)
 
 ### Spine import
 
