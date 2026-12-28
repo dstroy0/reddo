@@ -24,9 +24,8 @@ The exception is for consumer games alone. It does not reach a commercial applic
 
 Every commercial contract and every educator's license includes [the conditions of use](condition_of_use.md).
 
-- Section 7A binds whoever signs or accepts the license to every one of those conditions. That covers every closed product or work made under the license, and what it puts out.
-- Section 7 binds them to the terms of the speakers for any language data.
-- No order form or grant can change Section 7A. Breaking it can end the license at once.
+- Section 7 binds whoever signs or accepts the license to every one of those conditions. That covers every closed product or work made under the license.
+- No order form or grant can change Section 7. Breaking it can end the license at once.
 
 ## Educators
 

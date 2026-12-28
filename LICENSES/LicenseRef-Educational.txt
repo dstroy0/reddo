@@ -1,6 +1,6 @@
 reddo Educator's License
 SPDX license identifier: LicenseRef-Educational
-Version 1.0
+Version 2.0
 
 Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 
@@ -8,16 +8,20 @@ THIS DOCUMENT DOES NOT GRANT ANYTHING BY BEING READ.
 
 It states the terms of a license that exists only when the Licensor has issued a Grant to a named
 person in writing and that person has accepted it. Absent a Grant, every use of reddo falls
-under AGPL-3.0-or-later, and this document has no effect on that use. The SPDX expression
-"AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational" in a source file records
-that these terms are one of three alternatives. It does not apply them to anyone who holds no Grant.
+under AGPL-3.0-or-later with the reddo Game Exception, and this document has no effect on that use.
+The SPDX expression "AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR
+LicenseRef-Educational" in a source file records that these terms are one of three alternatives. It
+does not apply them to anyone who holds no Grant.
+
+A CLASS THAT USES REDDO UNDER AGPL-3.0-OR-LATER DOES NOT NEED THIS LICENSE. It is for teaching and
+research that combines reddo with material that cannot go under that license.
 
 This document is an alternative to AGPL-3.0-or-later. It is not a term added to that license, it
 does not modify that license, and it restricts no right that license gives to anyone. Nothing in it
 charges for any act that license permits. It is not an open source license.
 
-This version supersedes every earlier text issued under the name LicenseRef-Educational, in the
-way Section 15.9 states.
+This version supersedes every earlier text issued for reddo under the name LicenseRef-Educational,
+in the way Section 15.9 states.
 
 
 RECITALS
@@ -25,15 +29,13 @@ RECITALS
 R.1  The author of the Software stated the purpose of this work in these words, reproduced here
      without the capital letters of the original:
 
-       "we aren't here to take anything from anyone, we are here to answer long standing
-       important questions to humanity and if I could do that alone I would, but I will not
-       live long enough to do it unless I have a great deal of help."
+       "we aren't here to take anything from anyone"
 
 R.2  The terms of this license protect the following interests, which together are the "Purpose":
 
-       (a)  The research. The Software exists to answer long-standing questions. Finishing that
-            work needs more help than the author can give alone, and royalties from academic
-            work that becomes a product are one way that help is paid for.
+       (a)  The engine. The Software exists so that people can make games and the tools for them.
+            The work on it needs more help than the author can give alone, and royalties from
+            academic work that becomes a product are one way that help is paid for.
 
        (b)  The people whose work produced the value. When academic work becomes a product, the
             students, research staff and faculty whose ideas were commercialized are the people
@@ -41,28 +43,20 @@ R.2  The terms of this license protect the following interests, which together a
             before it reaches them. A Trustee Share exists so that part of it reaches them and
             pays for their further research.
 
-       (c)  The communities whose languages the work studies. Some software under these terms
-            reads, measures or reproduces language material that the author did not create and
-            does not own. Rights in that material, and decisions about it, rest with its
-            speakers, their communities and other rights holders. The author claims no ownership
-            of it and no authority over it. Section 7 exists so that no use of the Software
-            extracts from those communities: speakers are credited, withdrawals are carried out,
-            and each community's own decisions about its material govern.
+       (c)  The system of access. The Software is free under AGPL-3.0-or-later, free for a Game
+            under the Game Exception, free of charge to educators under this license, and paid for
+            under LicenseRef-Commercial. Those routes stay open only while no one uses a cheaper
+            route to take commercial value the paid route prices. The terms on commercialization,
+            reporting and termination keep this license available to every educator who uses it in
+            good faith.
 
-       (d)  The system of access. The Software is free under AGPL-3.0-or-later, free of charge to
-            educators under this license, and paid for under LicenseRef-Commercial. Those routes
-            stay open only while no one uses a cheaper route to take commercial value the paid
-            route prices. The terms on commercialization, reporting and termination keep this
-            license available to every educator who uses it in good faith.
+       (d)  Continuity. The author will not live long enough to finish this work alone. These
+            terms continue after his death and provide for a successor bound to the Purpose.
 
-       (e)  Continuity. The author will not live long enough to finish this work alone. These
-            terms continue after his death, provide for a successor bound to the Purpose, and
-            give the originating communities standing of their own.
-
-       (f)  The people the work can reach. The Software reads what people write and speak, what
-            they hold closed, and scans of their bodies, and it measures systems that belong to
-            others. Section 7A exists so that use of the Software under a Grant does not become a
-            route for harm to any of them.
+       (e)  The people the work can reach. A work made with the Software can hold what people keep
+            closed, can hold data about its players, and can reach systems that belong to others.
+            Section 7 exists so that use of the Software under a Grant does not become a route for
+            harm to any of them.
 
 R.3  The parties agree that each interest in R.2 is legitimate, and that none of them is satisfied
      by a right to recover damages alone. Each term of this license that sets a royalty, requires
@@ -98,6 +92,10 @@ R.5  Where a term of this license can be read more than one way, the reading tha
      A "Dependency" is a repository or source tree that reddo pins by a git submodule entry
      (a gitlink) or fetches by a CMake FetchContent declaration, and each Dependency of it.
 
+     A game, a skeleton, an animation, an atlas, art, sound, or another file that a person makes
+     with the tools of the Software is not the Software, except to the extent that it contains a
+     copy of the Software, as an export with the web player in it does.
+
 1.3  "In this license". A file is in this license where its own SPDX license identifier names
      LicenseRef-Educational, or where it carries no SPDX license identifier and the license
      statement of the nearest directory above it that has a license statement names
@@ -108,8 +106,8 @@ R.5  Where a term of this license can be read more than one way, the reading tha
 
 1.4  Exclusions. The Software does not include:
 
-       (a)  Community Language Material or Third-Party Material, whatever file or directory holds
-            it and whatever identifier or license statement names this license;
+       (a)  Third-Party Material, whatever file or directory holds it and whatever identifier or
+            license statement names this license;
 
        (b)  a file, in reddo or in a Dependency, whose own SPDX license identifier, or the
             license statement of the nearest directory above it that has one, states that no
@@ -151,8 +149,9 @@ R.5  Where a term of this license can be read more than one way, the reading tha
      not for commercial advantage or in the course of for-profit activity. Use by or on behalf of a
      commercial entity is not an Academic Purpose, including research use. Research whose results
      a person may prevent from being published is not an Academic Purpose, unless that person is
-     the Licensee, the Institution, a research participant, or an Originating Community acting
-     under its Community Terms.
+     the Licensee, the Institution, a research participant, or a holder of Closed Material acting
+     on the terms Section 7.2 describes. A game, an animation or a tool that a student makes for
+     coursework is within Academic Purposes.
 
 1.12 "Described Use" means the use described in the Licensee's request, as the Grant records it.
 
@@ -166,8 +165,8 @@ R.5  Where a term of this license can be read more than one way, the reading tha
 1.15 "Authorized Participant" means a person within a Sharing Permission under Section 6 who has
      accepted these terms in writing.
 
-1.16 "Publication" means any paper, thesis, dissertation, poster, presentation, book, dataset
-     description, software release note or other research output. "Course Material" means any
+1.16 "Publication" means any paper, thesis, dissertation, poster, presentation, book, software
+     release note or other research output. "Course Material" means any
      syllabus, lecture, assignment or other teaching material.
 
 1.17 "Contract" has the meaning LicenseRef-Commercial gives it: an Order Form signed by the
@@ -176,43 +175,22 @@ R.5  Where a term of this license can be read more than one way, the reading tha
 1.18 "AGPL-3.0-or-later" means the GNU Affero General Public License, version 3 or any later
      version published by the Free Software Foundation. Where this license uses a term that
      AGPL-3.0-or-later defines, including "convey", "propagate", "modify", "covered work" and
-     "Corresponding Source", it has the meaning that license gives it.
+     "Corresponding Source", it has the meaning that license gives it. "Game Exception" means the
+     reddo Game Exception, AdditionRef-Game-exception, an additional permission under section 7 of
+     that license, and "Game" has the meaning it gives. For a file that carries the Game
+     Exception, each reference in this license to AGPL-3.0-or-later, to what it permits and to its
+     conditions includes the Game Exception.
 
-1.19 "Community Language Material" means recordings of speech, transcriptions, word forms, texts,
-     lexical or grammatical data, and any other record of a language, that originate with the
-     speakers of that language or their community, together with every Derived Artifact.
-
-1.20 "Derived Artifact" means any representation, encoding, model, set of weights or parameters,
-     or other artifact derived from Community Language Material. A published measurement or
-     statistic from which no part of that material, and no speaker's voice, can be reconstructed
-     is not a Derived Artifact.
-
-1.21 "Originating Community" means, for particular Community Language Material, the community of
-     the speaker as the source of that material records it, and any other community whose
-     protocol the source records as applying to it. Where material has more than one such
-     community, each is an Originating Community for that material.
-
-1.22 "Governing Body" means the body an Originating Community designates to act for it on matters
-     concerning its language or cultural material, and where it has designated none, each body
-     that the community's own governance recognizes as acting for it on those matters. Section
-     12.4 applies when a Governing Body ceases or is replaced.
-
-1.23 "Community Terms" means, for particular Community Language Material and as in force at the
-     time of the act in question: (a) the written protocols and conditions of its Originating
-     Community; (b) any Traditional Knowledge Label or Biocultural Label that the Originating
-     Community has itself applied to it (a "Label"); and (c) any condition set by the speaker, as
-     the source records it.
-
-1.24 "Including" means including without limitation. "Days" means calendar days. A reference to a
+1.19 "Including" means including without limitation. "Days" means calendar days. A reference to a
      statute includes it as amended and any provision that replaces it.
 
-1.25 These terms are defined where they first appear: "Purpose" in R.2; "Credit Block" in 4.2;
-     "Credit Record" in 5.3; "Sharing Permission" in 6.2; "Speaker Credit" in 7.4; "Closed
-     Material" in 7A.2; "Reliant Activity", "Licensee Side", "Commercialization Event",
-     "Commercialization Value", "Commercialization Notice" and "Joinder" in Section 8; "Royalty",
-     "Royalty Schedule", "Royalty Period", "Royalty Report", "Research Trustee", "Trustee Share"
-     and "Research Contributors" in Section 9; "Successor Licensor" in 13.1; "Earlier Text",
-     "Earlier License" and "Supersession Notice" in 15.9.
+1.20 These terms are defined where they first appear: "Purpose" in R.2; "Credit Block" in 4.2;
+     "Credit Record" in 5.3; "Sharing Permission" in 6.2; "Closed Material" in 7.2; "Reliant
+     Activity", "Licensee Side", "Commercialization Event", "Commercialization Value",
+     "Commercialization Notice" and "Joinder" in Section 8; "Royalty", "Royalty Schedule",
+     "Royalty Period", "Royalty Report", "Research Trustee", "Trustee Share" and "Research
+     Contributors" in Section 9; "Successor Licensor" in 13.1; "Earlier Text", "Earlier License"
+     and "Supersession Notice" in 15.9.
 
 
 2. HOW A GRANT IS ISSUED
@@ -229,8 +207,7 @@ R.5  Where a term of this license can be read more than one way, the reading tha
 
 2.4  A Grant identifies:
 
-       (a)  this document, by its version and by the SHA-256 digest of its text with {PROJECT}
-            left unsubstituted;
+       (a)  this document, by its version and by the SHA-256 digest of its text;
 
        (b)  the Royalty Schedule, by version and SHA-256 digest; and
 
@@ -251,12 +228,9 @@ R.5  Where a term of this license can be read more than one way, the reading tha
      law and forum under Section 15.8. No Grant, and no later writing between the Licensor and the
      Licensee, changes:
 
-       (a)  Section 3.3, Section 7A, Section 8.2, Section 14, or a definition any of them uses;
+       (a)  Section 3.3, Section 7, Section 8.2, Section 14, or a definition any of them uses; or
 
-       (b)  the Trustee Share, or any Section a Research Trustee may enforce under Section 12.3; or
-
-       (c)  any Section a Governing Body may enforce under Section 12.1, except by a writing that
-            Governing Body has signed.
+       (b)  the Trustee Share, or any Section a Research Trustee may enforce under Section 12.1.
 
 2.7  Delivery of unpublished files. The Licensor delivers files of the Software that are not
      published only where the Grant states the delivery and identifies the files. Nothing in this
@@ -306,19 +280,14 @@ meet them is outside the Grant, and any permission for that act comes from AGPL-
      Block, unaltered, in a NOTICE file, in its documentation where it is not conveyed as files,
      and in any interface that displays legal notices, in this order:
 
-       (a)  where it includes, is derived from or processes Community Language Material, the
-            Speaker Credit under Section 7.4;
+       (a)  the Software, the Licensor, each Code Contributor the Software's notices name, and the
+            copyright notice in the Software; and
 
-       (b)  where it includes or is derived from a published corpus or dataset, the credit that
-            corpus or dataset requires; and
+       (b)  where it includes Third-Party Material, the credit that material requires.
 
-       (c)  the Software, the Licensor, each Code Contributor the Software's notices name, and the
-            copyright notice in the Software.
-
-     A designation by a Governing Body under Section 7.4(a) applies to copies conveyed after the
-     Licensee has notice of it from any source. The Licensor may revise the Credit Block only to
-     correct a name or a notice, and a revision applies to copies conveyed after the Licensee
-     receives it.
+     The credits screen of a game is an interface that displays legal notices. The Licensor may
+     revise the Credit Block only to correct a name or a notice, and a revision applies to copies
+     conveyed after the Licensee receives it.
 
 4.3  Marking. Every modified version the Licensee conveys is marked as modified, with the date of
      modification, and is not presented as the Licensor's unmodified Software.
@@ -335,7 +304,7 @@ meet them is outside the Grant, and any permission for that act comes from AGPL-
 
 5. OBLIGATIONS OF THE LICENSEE
 
-The obligations in this Section and in Sections 6.3, 7, 7A, 8.9, 8.10, 9.3, 9.4 and 9.7 to 9.10 are
+The obligations in this Section and in Sections 6.3, 7, 8.9, 8.10, 9.3, 9.4 and 9.7 to 9.10 are
 promises the Licensee makes by accepting a Grant. They are enforceable as terms of the agreement
 formed under Section 2.3.
 
@@ -351,19 +320,17 @@ formed under Section 2.3.
      gives it in every acknowledgment the Licensee controls.
 
 5.3  Credit Record. The Licensee keeps a list of the Publications and Course Materials within
-     Sections 5.1, 5.2 and 7.4 and of the credit each gives (the "Credit Record"). The Licensee
+     Sections 5.1 and 5.2 and of the credit each gives (the "Credit Record"). The Licensee
      delivers it with each Royalty Report that claims the reduction in Section 9.4(c), and
      otherwise within the period the Royalty Schedule states after a written request, which the
      Licensor may make no more often than Section 9.8 permits an audit.
 
-5.4  Personal data. Where the Licensee's use involves recordings of, or other data about,
-     identifiable people, the Licensee complies with the data protection law that applies to that
-     data.
+5.4  Personal data. Where the Licensee's use involves data about identifiable people, players among
+     them, the Licensee complies with the data protection law that applies to that data.
 
-5.5  Names. The Licensee does not use the name of the Licensor, of any Originating Community or
-     Governing Body, of any speaker, of any Code Contributor, or of any Research Trustee to state
-     or imply endorsement, sponsorship, approval or official status, except as the Credit Block or
-     the Speaker Credit requires or as the person named permits in writing.
+5.5  Names. The Licensee does not use the name of the Licensor, of any Code Contributor, or of any
+     Research Trustee to state or imply endorsement, sponsorship, approval or official status,
+     except as the Credit Block requires or as the person named permits in writing.
 
 5.6  Compliance with law. The Licensee complies with the law that applies to its exercise of the
      Grant, including export control and data protection law.
@@ -416,160 +383,42 @@ formed under Section 2.3.
      Section 2 or is named in a Sharing Permission.
 
 
-7. COMMUNITY LANGUAGE MATERIAL
+7. CONDITIONS OF USE
 
-7.1  Where this Section applies. This Section applies only where the Software includes, is derived
-     from or processes Community Language Material, or where the Licensee uses Community Language
-     Material with the Software. Where neither is the case, this Section imposes nothing.
+7.1  Where this Section applies. This Section applies to every use the Licensee makes of the
+     Software under a Grant, and to every Grant Work.
 
-7.2  What the Licensor does not claim. The Licensor does not own Community Language Material, is
-     not its guardian or custodian, holds no authority over it, and grants no right in it. Nothing
-     in this license claims, licenses or implies ownership of Community Language Material or of any
-     community's words. The Licensor does not apply Traditional Knowledge Labels or Biocultural
-     Labels, which only an Originating Community applies. Nothing in this license states or implies
-     that any use conforms to any Indigenous data governance framework or protocol, and the
-     Licensee makes no such statement about its own use unless the body that governs that framework
-     or protocol has confirmed it in writing.
-
-7.3  Permission from those who hold it. Access to and use of Community Language Material require
-     the permission of those who hold the rights in it, on their terms. This license is not that
-     permission. The Licensee follows the Community Terms for any Community Language Material the
-     Licensee uses.
-
-7.4  Speaker Credit. In every Publication, Course Material, dataset and conveyed copy the Licensee
-     controls that presents or relies on Community Language Material, the Licensee gives the
-     following credit (the "Speaker Credit"):
-
-       (a)  credit in the order and form each Governing Body concerned designates, from the time
-            the Licensee has notice of the designation from any source;
-
-       (b)  until a Governing Body has designated an order, the speaker as the source records the
-            speaker, together with the Originating Community, credited first, before the linguist
-            who recorded or published the material, any transcriber, the Software and the
-            Licensor;
-
-       (c)  where the source does not name the speaker, a statement that the speaker is not named,
-            with no other person put in the speaker's place; and
-
-       (d)  where the Community Terms bar naming a person, including a person who has died, the
-            credit the Community Terms permit.
-
-     Where the author order of a Publication is decided by its author group or by its publisher,
-     the Licensee proposes the Speaker Credit to them in writing, and places it first in the
-     acknowledgments and in any data availability statement the Licensee controls.
-
-7.5  Withdrawal. Community Language Material is withdrawn when a speaker, a speaker's heir or
-     designated representative, or a Governing Body gives written notice withdrawing it. A later
-     signed version of an inventory that no longer lists material, and that states whose request
-     the change records, is notice of that person's withdrawal. After the Licensee receives notice
-     of a withdrawal from any source:
-
-       (a)  the Licensee stops using and conveying the withdrawn material and every Derived
-            Artifact made from it at once;
-
-       (b)  within the period the Governing Body sets, or where it sets none, the period the
-            Royalty Schedule states, the Licensee destroys every copy of them in the Licensee's
-            possession or control, except that where the notice does not come from a Governing
-            Body, the Licensee may wait for that Governing Body's confirmation before destroying
-            them, inside the same period; and
-
-       (c)  the Licensee confirms in writing, to the person who gave notice and to the Licensor,
-            that this has been done.
-
-     A withdrawal needs no reason and does not expire. The Licensee need not retract a Publication
-     issued before receiving notice, and makes no new use of the withdrawn material.
-
-7.6  Voice and speech patterns. The Licensee does not use Community Language Material, alone or
-     with the Software or other tools, to train, fit or condition a system that produces speech in
-     a speaker's voice or in an Originating Community's speech patterns, unless the Community Terms
-     permit that use by name.
-
-7.7  Review of generated language. The Licensee does not publish, convey or present to users, as a
-     form of an Originating Community's language, output generated or regenerated from Community
-     Language Material, unless a speaker of that language, or a person the Governing Body
-     designates, has reviewed it first. The Licensee marks any such output it publishes, conveys or
-     presents as generated.
-
-7.8  Who decides. Whether a use conforms to a Label or to Community Terms is decided by the
-     Governing Body's written statement. The Licensee does not use Community Language Material
-     contrary to a Label or to Community Terms of which the Licensee has notice. Where an
-     Originating Community or its Governing Body sets terms for its material by any instrument,
-     those terms govern the Licensee's use of that material in place of this Section to the extent
-     they differ from it.
-
-7.9  More than one community. Where material has more than one Originating Community and their
-     designations, Community Terms or withdrawal periods differ, the Licensee meets each of them it
-     can, follows the most restrictive where they cannot all be met, and refers the conflict to the
-     Governing Bodies concerned. The Licensor does not decide it.
-
-7.10 Recordings. The Licensee does not redistribute recordings of speakers except as the Community
-     Terms permit.
-
-7.11 No commercial right. Nothing in this license, including Sections 8 and 9, permits the
-     commercialization of Community Language Material or of any Grant Work that includes it or is
-     derived from it. That requires the written permission of each Originating Community concerned
-     and of any other rights holders.
-
-7.12 Changes to Community Terms. Where the Licensor receives new Community Terms, a withdrawal, or a
-     designation under Section 7.4(a), the Licensor forwards it to each Licensee the Licensor knows
-     to be using the material concerned. A Licensee is bound by new Community Terms, and by a
-     withdrawal, from the time the Licensee has notice of them, from any source.
-
-7.13 Scope. The duties in this Section concern Community Language Material and Derived Artifacts.
-     They place no restriction on any use of the Software that AGPL-3.0-or-later permits. After a
-     Grant ends they continue only as Section 15.6 states.
-
-7A. CONDITIONS OF USE
-
-7A.1 Where this Section applies. This Section applies to every use the Licensee makes of the
-     Software under a Grant, to every Grant Work, and to the output of either. Section 7 continues
-     to govern Community Language Material, and where both Sections apply, the Licensee meets both.
-
-7A.2 Closed material. "Closed Material" means material that a people, a community, a family or
+7.2  Closed material. "Closed Material" means material that a people, a community, a family or
      another holder keeps under restriction, open to some people and closed to the rest, whatever
-     file, repository or service holds it. Before the Licensee reads, measures, reproduces,
-     publishes or otherwise uses Closed Material with the Software or a Grant Work, the Licensee
-     obtains the permission in writing of each person who holds it, on that person's terms, and
-     keeps a written record of each permission for as long as the Licensee holds the material.
+     file, repository or service holds it. Before the Licensee puts Closed Material into a Grant
+     Work, or reproduces, publishes or otherwise uses it with the Software, the Licensee obtains
+     the permission in writing of each person who holds it, on that person's terms, and keeps a
+     written record of each permission for as long as the Licensee holds the material.
      That a copy is available to the Licensee is not permission. Where those terms refuse a use,
      the Licensee does not make it.
 
-7A.3 Naming a writer. The Licensee does not use the Software or a Grant Work to name the writer,
-     speaker or author of a work, or to narrow who that person may be, unless that person has
-     agreed in writing to be named. The Licensee does not present a match produced with the
-     Software as proof of who made a work.
+7.3  Naming a person. The Licensee does not use the Software or a Grant Work to name a player or
+     any other person, or to narrow who that person may be, unless that person has agreed to be
+     named.
 
-7A.4 Who made a thing. The Licensee does not offer a reading of the Software or of a Grant Work as
-     evidence that a work was made by a person, copied, or produced by a machine.
+7.4  Data about people. The Licensee uses data about identifiable people, players among them, with
+     the Software or a Grant Work only where the Licensee is entitled to hold that data and only on
+     the terms under which the data was given.
 
-7A.5 A patient. The Licensee uses medical images, and other medical data about a person, with the
-     Software or a Grant Work only where the Licensee is entitled to hold that data and only on the
-     terms under which the data was given. The Licensee does not publish, convey or make available
-     a scan, a header, or any output of the Software from which a patient can be named, and does
-     not present output of the Software or of a Grant Work as medical advice.
+7.5  Systems of others. The Licensee does not use the Software or a Grant Work to attack a system
+     that does not belong to the Licensee, or to test its security, unless whoever it belongs to
+     has given permission in writing. The Licensee reports a weakness it finds in a system of
+     another person to that person first, in private.
 
-7A.6 Systems of others. The Licensee does not use the Software or a Grant Work to test, measure or
-     attack a system, a key, a signature or a chain that does not belong to the Licensee, unless
-     whoever it belongs to has given permission in writing. The Licensee reports a weakness it
-     finds in a system of another person to that person first, in private. The Licensee does not
-     present a reading of the Software as showing a weakness in SHA-256.
+7.6  Who decides. Whether material is Closed Material, and whether a use is within a permission
+     under Section 7.2, is decided by the written statement of the person who holds it.
 
-7A.7 Reporting a result. Where the Licensee publishes a result produced with the Software, or
-     presents one to any person as a finding, the Licensee states with it the null it was measured
-     against, the positive control, and the bar the result had to clear.
+7.7  Scope. This Section binds only the Licensee and each Authorized Participant, and only because
+     each accepted a Grant or a Sharing Permission in writing. It places no obligation on any
+     person who uses the Software under AGPL-3.0-or-later, and it places no restriction on any use
+     of the Software that AGPL-3.0-or-later permits. After a Grant ends it continues only as
+     Section 15.6 states.
 
-7A.8 Data about people. The Licensee complies with the data protection law that applies to data
-     about identifiable people that the Licensee reads, measures or holds with the Software or a
-     Grant Work.
-
-7A.9 Who decides. Whether material is Closed Material, and whether a use is within a permission
-     under Section 7A.2, is decided by the written statement of the person who holds it.
-
-7A.10 Scope. This Section binds only the Licensee and each Authorized Participant, and only because
-      each accepted a Grant or a Sharing Permission in writing. It places no obligation on any
-      person who uses the Software under AGPL-3.0-or-later, and it places no restriction on any use
-      of the Software that AGPL-3.0-or-later permits. After a Grant ends it continues only as
-      Section 15.6 states.
 
 8. COMMERCIALIZATION AND CONVERSION
 
@@ -713,7 +562,7 @@ formed under Section 2.3.
 
        (e)  the percentage of understatement for Section 10.4(b);
 
-       (f)  the periods for Sections 5.3, 7.5(b), 9.3, 9.7, 9.8 and 10.3;
+       (f)  the periods for Sections 5.3, 9.3, 9.7, 9.8 and 10.3;
 
        (g)  the currency in which the Royalty is paid; and
 
@@ -745,7 +594,7 @@ formed under Section 2.3.
 
        (b)  every Royalty Report for the Grant Work was delivered when due; and
 
-       (c)  the Credit Record shows that the credit Sections 5.2 and 7.4 require was given in the
+       (c)  the Credit Record shows that the credit Section 5.2 requires was given in the
             Publications and Course Materials the Licensee controls.
 
      These reductions are part of the price. Where a condition is not met, the rate is the rate the
@@ -842,37 +691,24 @@ formed under Section 2.3.
              an Authorized Participant, including a person whose request the Licensor declined, or
              discloses Non-Public Software in breach of Section 5.7;
 
-        (e)  knowingly removes, alters or reorders a Credit Block, or a Speaker Credit, in a copy
-             the Licensee conveys;
-
-        (f)  after the period in Section 7.5(b) has run, uses, conveys or keeps withdrawn material,
-             or a Derived Artifact made from it, or redistributes a recording in breach of Section
-             7.10;
-
-        (g)  acts contrary to Section 7.6;
-
-        (h)  continues a use of Community Language Material after the Governing Body has stated in
-             writing, under Section 7.8, that the use is contrary to a Label or to Community Terms;
+        (e)  knowingly removes, alters or reorders a Credit Block in a copy the Licensee conveys;
              or
 
-        (i)  as to the conditions of use: uses Closed Material without the permission Section 7A.2
+        (f)  as to the conditions of use: uses Closed Material without the permission Section 7.2
              requires, or after the person who holds it stated in writing that the use is outside
-             that permission; names a person in breach of Section 7A.3; publishes data in breach of
-             Section 7A.5; or tests a system in breach of Section 7A.6.
+             that permission; names a person in breach of Section 7.3; publishes data in breach of
+             Section 7.4; or attacks a system, or tests its security, in breach of Section 7.5.
 
       This list is closed. The notice states the facts the Licensor relies on, and the Licensor
-      decides in good faith whether conduct within this Section occurred. A Governing Body may give
-      a notice under items (e) to (h) for material of its Originating Community, with the same
-      effect.
+      decides in good faith whether conduct within this Section occurred.
 
 10.5  Why these events are material. Each event in Section 10.4 is a material part of the agreed
       exchange. The Grant is given free of charge in exchange for disclosure, accurate reporting,
       keeping the Software and any Non-Public Software among the people the Licensor has permitted,
-      and respect for the credit and the decisions of speakers and their communities. Later
-      performance cannot undo harm from these events: value concealed or routed elsewhere has
-      already left the Royalty terms, a copy or a confidential file passed on cannot be recalled,
-      and a payment cannot restore a withdrawn recording or a speaker's misattributed words, or
-      take back a name, a scan or a closed text once published.
+      and respect for credit and for the people Section 7 protects. Later performance cannot undo
+      harm from these events: value concealed or routed elsewhere has already left the Royalty
+      terms, a copy or a confidential file passed on cannot be recalled, and a payment cannot take
+      back a name, data about a person or Closed Material once published.
 
 10.6  Cure. Where the Licensee breaches any obligation in this license that is not an event in
       Section 10.4, and does not cure the breach within 30 days after receiving written notice
@@ -914,7 +750,7 @@ formed under Section 2.3.
       permits is unlicensed. The Licensor may pursue every remedy the law provides for it,
       including actual damages and profits, statutory damages and the increase in statutory
       damages for willful infringement under 17 U.S.C. section 504, and costs and attorney's fees
-      under 17 U.S.C. section 505. The Credit Block, the Speaker Credit, the copyright notices in
+      under 17 U.S.C. section 505. The Credit Block, the copyright notices in
       the Software and the terms on which the Software is licensed are copyright management
       information, and their removal or alteration is subject to the remedies in 17 U.S.C. section
       1203 where the conditions of 17 U.S.C. section 1202 are met.
@@ -926,52 +762,25 @@ formed under Section 2.3.
       Section 5.7. This Section reaches no file held under AGPL-3.0-or-later.
 
 11.3  No sum for breach beyond what the law provides. Apart from the Royalty, interest under
-      Section 9.9, audit costs under Section 9.8, and any Community Compensation under Section
-      11.5, no sum is payable under this license on account of a breach. Additional recovery for
-      bad faith comes only from the statutes named in Sections 11.1 and 11.2, and this license
-      neither adds to it nor limits it.
+      Section 9.9 and audit costs under Section 9.8, no sum is payable under this license on
+      account of a breach. Additional recovery for bad faith comes only from the statutes named in
+      Sections 11.1 and 11.2, and this license neither adds to it nor limits it.
 
-11.4  Injunctive relief. The Licensee acknowledges that a breach of Section 7 or 7A harms speakers,
-      their communities and the people R.2(f) names in ways money does not measure or repair. The
-      Licensor, the Licensee and a Governing Body may each seek interim or injunctive relief from a
-      court at any time, and doing so waives no agreement to arbitrate. This acknowledgment is
-      evidence for the court or tribunal to weigh, and it does not bind the court's or tribunal's
-      discretion.
+11.4  Injunctive relief. The Licensee acknowledges that a breach of Section 7 harms the people
+      R.2(e) names in ways money does not measure or repair. The Licensor and the Licensee may
+      each seek interim or injunctive relief from a court at any time, and doing so waives no
+      agreement to arbitrate. This acknowledgment is evidence for the court or tribunal to weigh,
+      and it does not bind the court's or tribunal's discretion.
 
-11.5  Community Compensation. A Grant may state a sum payable to a Governing Body for an event in
-      Section 10.4(e) to (h), but only where that Governing Body, advised by its own counsel, has
-      set the sum in a writing the Grant identifies. The sum is payable to the Governing Body. No
-      part of it is payable to the Licensor. It is agreed because harm to the dignity and cultural
-      authority of a community is real and difficult to prove, and it is paid in place of damages
-      for that harm, without addition to them. Where no Grant states a sum, none is payable under
-      this Section.
-
-11.6  Remedies are cumulative, and no one recovers twice for the same loss.
+11.5  Remedies are cumulative, and no one recovers twice for the same loss.
 
 
 12. THIRD-PARTY BENEFICIARIES
 
-12.1  Originating Communities. Each Originating Community of Community Language Material to which
-      Section 7 applies is an intended third-party beneficiary of Section 4.2(a), Section 5.5 as it
-      concerns its name and its speakers' names, Section 7, Section 10.4(e) to (h), Section 10.8,
-      Section 11.4, Section 11.5, this Section 12, Section 15.6 as it concerns Section 7, and
-      Section 15.8 as it concerns a Governing Body. Acting through its Governing Body, it may
-      enforce those terms in its own name, seek injunctive relief and receive Community
-      Compensation, independently of the Licensor and whether or not the Licensor acts.
-
-12.2  Vesting. Those rights vest when the Grant takes effect. The Licensor and the Licensee cannot
-      amend, waive or release them, by a Grant, a later version of this document or any other
-      writing, except by a writing the Governing Body has signed. A Governing Body may confirm its
-      acceptance in writing at any time, and its rights vest without it.
-
-12.3  Research Trustee. The Research Trustee is an intended third-party beneficiary of Section
+12.1  Research Trustee. The Research Trustee is an intended third-party beneficiary of Section
       8.12 and Sections 9.5 to 9.9, and may enforce payment of the Trustee Share in its own name.
 
-12.4  Change of Governing Body. Where a Governing Body ceases to exist, or its Originating Community
-      designates another body, the rights and the notices of the earlier body pass to the body the
-      community designates next. No right lapses in the interval.
-
-12.5  No other beneficiary. No other person, including the Institution, is a third-party
+12.2  No other beneficiary. No other person, including the Institution, is a third-party
       beneficiary of this license.
 
 
@@ -994,20 +803,16 @@ formed under Section 2.3.
       good faith. Recital R.4 does not apply to the Successor Licensor.
 
 13.4  Stewardship instrument. Where the instrument under which the Successor Licensor holds the
-      copyright gives a Governing Body, or another person, the right to enforce this license if the
-      Successor Licensor does not, that body or person may enforce it to the extent the instrument
-      provides.
+      copyright gives another person the right to enforce this license if the Successor Licensor
+      does not, that person may enforce it to the extent the instrument provides.
 
-13.5  Community rights do not depend on succession. The rights of Originating Communities under
-      Section 12 continue whether or not a Successor Licensor exists or acts.
-
-13.6  Paying a Successor Licensor. After receiving written notice from a Successor Licensor with
+13.5  Paying a Successor Licensor. After receiving written notice from a Successor Licensor with
       reasonable evidence of its authority, each person who owes the Royalty reports and pays as
       that notice directs. Amounts that fell due before that person received the notice remain
       owed, and are paid within the period Section 9.3 allows, counted from receipt of the notice,
       without interest for the time before that receipt.
 
-13.7  Statutory termination. Nothing in this license waives or limits any right the law gives an
+13.6  Statutory termination. Nothing in this license waives or limits any right the law gives an
       author, or an author's heirs or successors, to terminate a grant, including under 17 U.S.C.
       section 203.
 
@@ -1034,8 +839,7 @@ formed under Section 2.3.
 15.2  The text that governs. A Grant is governed by the version of this document the Grant
       identifies under Section 2.4, together with the Royalty Schedule and the form of Joinder the
       Grant identifies. A later version of this document applies to an issued Grant only where the
-      Licensee accepts it in writing, and it never reduces rights vested in a Governing Body under
-      Section 12 without a writing that body has signed.
+      Licensee accepts it in writing.
 
 15.3  Order of documents. Where a Grant and this document conflict, the Grant controls, subject to
       Section 2.6. Where this document and the Royalty Schedule conflict, this document controls.
@@ -1052,12 +856,8 @@ formed under Section 2.3.
         Section 5.1 to 5.3  (Attribution, credit, Credit Record), for work done under the Grant;
         Section 5.5         (Names);
         Section 5.7         (Non-Public Software), for as long as Section 5.7(d) states;
-        Section 7           (Community Language Material), for Community Language Material and
-                            Derived Artifacts obtained or made during the Term, for as long as the
-                            person holds any of them, and Section 7.4 for every Publication, Course
-                            Material and dataset that presents or relies on that material;
-        Section 7A          (Conditions of use), for as long as the person holds material, data
-                            or output obtained or made with the Software during the Term;
+        Section 7           (Conditions of use), for as long as the person holds Closed Material or
+                            data about people obtained with the Software during the Term;
         Section 8          (Commercialization and conversion) and Section 9 (Royalty), for Grant
                             Works, for the period Sections 9.11 and 9.13 state;
         Section 10.8        (Effect of ending);
@@ -1073,23 +873,23 @@ formed under Section 2.3.
       the Software that AGPL-3.0-or-later permits continues after the ending.
 
 15.7  Notices. Notices are given in writing, which includes email: to the Licensor at the address
-      in Section 19; to the Licensee at the address used under Section 2.1 or a later address the
-      Licensee gives in writing; and to a Governing Body at the address it gives.
+      in Section 19; and to the Licensee at the address used under Section 2.1 or a later address the
+      Licensee gives in writing.
 
 15.8  Governing law and disputes. The Grant states the governing law and the forum. Where it states
       none, this license is governed by the law of the State of the United States in which the
       Licensor resides on the Grant Date, without regard to its conflict of laws rules, and the
       state and federal courts of that State have jurisdiction. Where a Grant provides for
-      arbitration, the Licensor, the Licensee and any Governing Body may each still seek interim or
-      injunctive relief from a court. In any dispute under this license, the prevailing party,
-      whether Licensor, Licensee or Governing Body, recovers its reasonable attorney's fees and
-      costs. A Governing Body may bring its claims in any court that has jurisdiction over them.
+      arbitration, the Licensor and the Licensee may each still seek interim or injunctive relief
+      from a court. In any dispute under this license, the prevailing party, whether Licensor or
+      Licensee, recovers its reasonable attorney's fees and costs.
 
 15.9  Earlier licenses. This version supersedes every earlier text that carries the identifier
-      LicenseRef-Educational or the title Educator's License, in any repository of the Licensor,
-      and that is not a version of this document (an "Earlier Text"). A license issued under an
-      Earlier Text is an "Earlier License". From the date the Licensor publishes this version, the
-      Licensor issues no license under an Earlier Text. Earlier Licenses are superseded as follows:
+      LicenseRef-Educational or the title Educator's License in the repository of reddo (an
+      "Earlier Text"). It changes no license of another repository of the Licensor. A license
+      issued under an Earlier Text is an "Earlier License". From the date the Licensor publishes
+      this version, the Licensor issues no license under an Earlier Text. Earlier Licenses are
+      superseded as follows:
 
         (a)  The Licensor gives the holder of an Earlier License written notice (a "Supersession
              Notice") that ends the Earlier License under the right to end it for any reason that
@@ -1123,8 +923,8 @@ formed under Section 2.3.
 
 All rights not expressly granted in Section 3 are reserved to the Licensor, except those
 AGPL-3.0-or-later gives of its own force. No right is granted in any trademark, no right is granted
-in Third-Party Material or in Community Language Material, and no patent license is granted beyond
-what AGPL-3.0-or-later grants of its own force.
+in Third-Party Material, and no patent license is granted beyond what AGPL-3.0-or-later grants of
+its own force.
 
 
 17. DISCLAIMER OF WARRANTY
@@ -1132,9 +932,8 @@ what AGPL-3.0-or-later grants of its own force.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
 NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND
 NONINFRINGEMENT. THE LICENSOR DOES NOT WARRANT THAT THE SOFTWARE IS FIT FOR ANY SAFETY-RELATED,
-LIFE-CRITICAL, OR OTHERWISE HAZARDOUS APPLICATION, OR THAT ANY PERSON HAS A RIGHT TO USE COMMUNITY
-LANGUAGE MATERIAL OR THIRD-PARTY MATERIAL. WHERE THE SOFTWARE INCLUDES A LANGUAGE TOOL, THE LICENSOR
-DOES NOT WARRANT THAT ITS OUTPUT IS A FORM OF THE LANGUAGE IT WAS DRAWN FROM.
+LIFE-CRITICAL, OR OTHERWISE HAZARDOUS APPLICATION, OR THAT ANY PERSON HAS A RIGHT TO USE THIRD-PARTY
+MATERIAL.
 
 
 18. LIMITATION OF LIABILITY

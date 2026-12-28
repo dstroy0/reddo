@@ -1,6 +1,6 @@
 reddo Commercial License
 SPDX license identifier: LicenseRef-Commercial
-Version 1.0
+Version 2.0
 
 Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 
@@ -8,11 +8,15 @@ THIS DOCUMENT DOES NOT GRANT ANYTHING BY BEING READ.
 
 It states the terms of a commercial license that exists only when the Licensor and a licensee have
 both signed an Order Form that incorporates these terms. Absent a signed Order Form, every use of
-reddo falls under AGPL-3.0-or-later, and this document has no effect on that use. Nothing here
-is an offer that anyone can accept by clicking, downloading, installing, paying or using. The SPDX
-expression "AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational" in a source file
-records that these terms are one of three alternatives. It does not apply them to anyone who has
-not signed an Order Form.
+reddo falls under AGPL-3.0-or-later with the reddo Game Exception, and this document has no effect
+on that use. Nothing here is an offer that anyone can accept by clicking, downloading, installing,
+paying or using. The SPDX expression "AGPL-3.0-or-later WITH AdditionRef-Game-exception OR
+LicenseRef-Commercial OR LicenseRef-Educational" in a source file records that these terms are one
+of three alternatives. It does not apply them to anyone who has not signed an Order Form.
+
+A GAME FOR CONSUMERS DOES NOT NEED THIS LICENSE. The Game Exception lets a Game, as it defines one,
+use reddo and keep its own code closed. This license is for a closed product or service that is not
+such a Game, and for a Game whose maker does not convey the source of its changes to reddo.
 
 This document is an alternative to AGPL-3.0-or-later. It is not a term added to that license, it
 does not modify that license, and it restricts no right that license gives to anyone. Nothing in it
@@ -24,19 +28,18 @@ RECITALS
 R.1  The author of the Software stated the purpose of this work in these words, reproduced here
      without the capital letters of the original:
 
-       "we aren't here to take anything from anyone, we are here to answer long standing
-       important questions to humanity and if I could do that alone I would, but I will not
-       live long enough to do it unless I have a great deal of help."
+       "we aren't here to take anything from anyone"
 
 R.2  The Software is published under AGPL-3.0-or-later so that anyone may read, run, study, change
-     and share it without paying. That route stays open. This license exists for use that
-     AGPL-3.0-or-later does not permit: shipping or operating the Software inside a closed product
-     or service.
+     and share it without paying, and with the Game Exception so that a Game for consumers may
+     keep its own code closed. Those routes stay open. This license exists for use that neither
+     permits: shipping or operating the Software inside a closed product or service that is not
+     such a Game, or shipping a modified version of it with the modifications closed.
 
 R.3  The terms of this license protect the following interests, which together are the "Purpose":
 
-       (a)  The research. Fees paid under this license fund the continued research and the help
-            needed to finish it. The Licensor may direct part of them to the place where the work
+       (a)  The engine. Fees paid under this license fund the continued work on the Software and
+            the help it needs. The Licensor may direct part of them to the place where the work
             that produced the value was done.
 
        (b)  The people whose work produced the value. When academic work becomes a product, the
@@ -45,32 +48,25 @@ R.3  The terms of this license protect the following interests, which together a
             before it reaches them. A Trustee Share exists so that part of it reaches them and
             pays for their further research.
 
-       (c)  The system of access. The Software is free under AGPL-3.0-or-later, free of charge to
-            educators under LicenseRef-Educational, and paid for under this license. Those routes
+       (c)  The system of access. The Software is free under AGPL-3.0-or-later, free for a Game
+            under the Game Exception, free of charge to educators under LicenseRef-Educational,
+            and paid for under this license. Those routes
             stay open only while no one uses a cheaper route to take commercial value the paid
             route prices, whether by leaving use unreported, by moving value to related parties,
             by routing work through an educational or academic arrangement, or by transferring the
             license through a sale or merger. Every licensee's adherence keeps the other routes
             available.
 
-       (d)  The communities whose languages the work studies. Some software under these terms
-            reads, measures or reproduces language material that the author did not create and
-            does not own. Rights in that material, and decisions about it, rest with its speakers,
-            their communities and other rights holders. The author claims no ownership of it and
-            no authority over it. Section 7 exists so that commercial use of the Software does not
-            become a route for taking from those communities.
+       (d)  The record of origin. A modified version presented as the original, or a product
+            presented as not made with the Software, takes the credit for the work of others and
+            sends reports of its faults to the wrong place.
 
-       (e)  The record of origin. Results produced with the Software are checked against the code
-            and the data that produced them. A result credited to the wrong source, or a modified
-            version presented as the original, cannot be checked.
+       (e)  Continuity. The author will not live long enough to finish this work alone. These terms
+            continue after his death and provide for a successor bound to the Purpose.
 
-       (f)  Continuity. The author will not live long enough to finish this work alone. These terms
-            continue after his death, provide for a successor bound to the Purpose, and give the
-            originating communities standing of their own.
-
-       (g)  The people the work can reach. The Software reads what people write and speak, what
-            they hold closed, and scans of their bodies, and it measures systems that belong to
-            others. Section 7A exists so that commercial use of the Software does not become a
+       (f)  The people the work can reach. A product made with the Software can hold what people
+            keep closed, can hold data about its players, and can reach systems that belong to
+            others. Section 7 exists so that commercial use of the Software does not become a
             route for harm to any of them.
 
 R.4  The parties agree that each interest in R.3 is legitimate, and that none of them is satisfied
@@ -94,9 +90,9 @@ R.6  Where a term of this license can be read more than one way, the reading tha
 
 1.2  "Software" means the following, in source code, object code or any other form, in each
      version of reddo the Order Form covers, to the extent the Licensor holds the copyright in
-     it or has the right to license it under these terms, and subject to Section 1.37:
+     it or has the right to license it under these terms, and subject to Section 1.31:
 
-       (a)  each file of reddo that is in this license under Section 1.36;
+       (a)  each file of reddo that is in this license under Section 1.30;
 
        (b)  the code in each Dependency, at the commit that version of reddo pins or fetches;
             and
@@ -106,6 +102,10 @@ R.6  Where a term of this license can be read more than one way, the reading tha
 
      A "Dependency" is a repository or source tree that reddo pins by a git submodule entry
      (a gitlink) or fetches by a CMake FetchContent declaration, and each Dependency of it.
+
+     A game, a skeleton, an animation, an atlas, art, sound, or another file that a person makes
+     with the tools of the Software is not the Software, except to the extent that it contains a
+     copy of the Software, as an export with the web player in it does.
 
 1.3  "Third-Party Material" means any work distributed with the Software, read by it, or used to
      test or measure it, in which the Licensor neither holds the copyright nor has the right to
@@ -130,9 +130,9 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      in a person is Control of it.
 
 1.9  "Order Form" means a written instrument, signed by the Licensor and the Licensee, that
-     incorporates this license by name, by version and by the SHA-256 digest of its text with
-     {PROJECT} left unsubstituted, and states the items Schedule A requires,
-     together with its schedules and every amendment signed by both parties.
+     incorporates this license by name, by version and by the SHA-256 digest of its text, and
+     states the items Schedule A requires, together with its schedules and every amendment signed
+     by both parties.
 
 1.10 "Contract" means an Order Form together with this license, as incorporated in it. A Contract is
      the written agreement under LicenseRef-Commercial that LicenseRef-Educational refers to.
@@ -144,10 +144,14 @@ R.6  Where a term of this license can be read more than one way, the reading tha
 1.13 "AGPL-3.0-or-later" means the GNU Affero General Public License, version 3 or any later version
      published by the Free Software Foundation. Where this license uses a term that
      AGPL-3.0-or-later defines, including "convey", "propagate", "modify", "covered work" and
-     "Corresponding Source", it has the meaning that license gives it.
+     "Corresponding Source", it has the meaning that license gives it. "Game Exception" means the
+     reddo Game Exception, AdditionRef-Game-exception, an additional permission under section 7 of
+     that license, and "Game" has the meaning it gives. For a file that carries the Game
+     Exception, each reference in this license to AGPL-3.0-or-later, to what it permits and to its
+     conditions includes the Game Exception.
 
-1.14 "Covered Offering" means any product, service, device, firmware, library, application,
-     platform, dataset, model or deployment of any member of Licensee Group, whether or not it is
+1.14 "Covered Offering" means any game, product, service, device, firmware, library, application,
+     game engine, tool, platform or deployment of any member of Licensee Group, whether or not it is
      sold, that incorporates the Software, is combined or linked with it, is derived from it, or
      makes its functionality available to any person. Making functionality available through an
      interface, service, device or system of a third party is making it available.
@@ -155,7 +159,8 @@ R.6  Where a term of this license can be read more than one way, the reading tha
 1.15 "AGPL-Compliant Offering" means a Covered Offering for which Licensee Group, for every copy
      conveyed and every deployment made, meets every condition of AGPL-3.0-or-later that applies,
      including the conditions on offering Corresponding Source in sections 4, 5, 6 and 13 of that
-     license.
+     license. A Game that meets every condition of the Game Exception is an AGPL-Compliant
+     Offering, and its own code can stay closed.
 
 1.16 "Licensed Product" means a Covered Offering the Order Form names as one, and a Covered
      Offering brought within the Commercial Grant under Section 10.2.
@@ -193,51 +198,24 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      "Royalty", "Royalty Schedule", "Research Trustee" and "Trustee Share" have the meanings that
      license gives them, and Section 12.7 applies the last three to fees under a Contract.
 
-1.26 "Community Language Material" means recordings of speech, transcriptions, word forms, texts,
-     lexical or grammatical data, and any other record of a language, that originate with the
-     speakers of that language or their community, together with every Derived Artifact.
-
-1.27 "Derived Artifact" means any representation, encoding, model, set of weights or parameters,
-     or other artifact derived from Community Language Material. A published measurement or
-     statistic from which no part of that material, and no speaker's voice, can be reconstructed
-     is not a Derived Artifact.
-
-1.28 "Originating Community" means, for particular Community Language Material, the community of
-     the speaker as the source of that material records it, and any other community whose
-     protocol the source records as applying to it. Where material has more than one such
-     community, each is an Originating Community for that material.
-
-1.29 "Governing Body" means the body an Originating Community designates to act for it on matters
-     concerning its language or cultural material, and where it has designated none, each body
-     that the community's own governance recognizes as acting for it on those matters. Section
-     7.12 applies when a Governing Body ceases or is replaced.
-
-1.30 "Community Terms" means, for particular Community Language Material and as in force at the
-     time of the act in question: (a) the written protocols and conditions of its Originating
-     Community; (b) any Traditional Knowledge Label or Biocultural Label that the Originating
-     Community has itself applied to it (a "Label"); and (c) any condition set by the speaker, as
-     the source records it.
-
-1.31 "Withdrawal" has the meaning given in Section 7.5.
-
-1.32 "Credit Block" means the attribution text in the Software's NOTICE file, or where the Software
+1.26 "Credit Block" means the attribution text in the Software's NOTICE file, or where the Software
      has no NOTICE file, its copyright notice and the citation in its CITATION.cff file, together
      with any further text the Order Form adds, in the order Section 5.3 requires. The Licensor may
      revise it only to correct a name or a notice, and a revision applies to copies distributed
      after the Licensee receives it.
 
-1.33 "Copyright Term" means, for a version of the Software, the period ending when the last
+1.27 "Copyright Term" means, for a version of the Software, the period ending when the last
      copyright the Licensor holds in that version expires.
 
-1.34 "Successor Licensor" has the meaning given in Section 21.4. "Royalty Base" has the meaning
+1.28 "Successor Licensor" has the meaning given in Section 21.4. "Royalty Base" has the meaning
      given in Section 9. "Excess Use" and "Excess Use Fee" have the meanings given in Section 10.
-     "Change of Control" has the meaning given in Section 13.4. "Speaker Credit" has the meaning
-     given in Section 5.3. "Closed Material" has the meaning given in Section 7A.2.
+     "Change of Control" has the meaning given in Section 13.4. "Closed Material" has the meaning
+     given in Section 7.2.
 
-1.35 "Including" means including without limitation. "Days" means calendar days. A reference to a
+1.29 "Including" means including without limitation. "Days" means calendar days. A reference to a
      statute includes it as amended and any provision that replaces it.
 
-1.36 "In this license". A file is in this license where its own SPDX license identifier names
+1.30 "In this license". A file is in this license where its own SPDX license identifier names
      LicenseRef-Commercial, or where it carries no SPDX license identifier and the license
      statement of the nearest directory above it that has a license statement names
      LicenseRef-Commercial as a license the files of that directory are offered under. A "license
@@ -245,10 +223,10 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      which licenses the files of that directory are offered under, or that no license is granted
      for them. A copy of the text of a license is not, by itself, a license statement.
 
-1.37 Exclusions. The Software does not include:
+1.31 Exclusions. The Software does not include:
 
-       (a)  Community Language Material or Third-Party Material, whatever file or directory holds
-            it and whatever identifier or license statement names this license;
+       (a)  Third-Party Material, whatever file or directory holds it and whatever identifier or
+            license statement names this license;
 
        (b)  a file, in reddo or in a Dependency, whose own SPDX license identifier, or the
             license statement of the nearest directory above it that has one, states that no
@@ -260,7 +238,7 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      A file excluded under (c) becomes part of the Software on the day the last of those Code
      Contributors signs.
 
-1.38 "Code Contributor" means a person, other than the Licensor, who holds copyright in any part
+1.32 "Code Contributor" means a person, other than the Licensor, who holds copyright in any part
      of a file of reddo or of a Dependency. "Contributor Agreement" means a written agreement,
      signed by a Code Contributor, under which that Code Contributor keeps its copyright and its
      credit and permits the Licensor to license its contributions under LicenseRef-Commercial and
@@ -287,13 +265,10 @@ R.6  Where a term of this license can be read more than one way, the reading tha
 
 2.5  Protected terms. No Order Form, and no amendment, changes:
 
-       (a)  Section 3, Section 7A, Section 10.8, Section 18, or a definition any of them uses,
-            including Sections 1.13 and 1.15;
+       (a)  Section 3, Section 7, Section 10.8, Section 18, or a definition any of them uses,
+            including Sections 1.13 and 1.15; or
 
-       (b)  Section 12.7, or any other section a Research Trustee may enforce under it; or
-
-       (c)  a Community Schedule, or any section an Originating Community may enforce under Section
-            7.8, except by a writing its Governing Body has signed.
+       (b)  Section 12.7, or any other section a Research Trustee may enforce under it.
 
      An Order Form may change any other section as Section 2.4 provides.
 
@@ -327,7 +302,8 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      conditions, and no fee under this license is measured on an AGPL-Compliant Offering.
      AGPL-3.0-or-later does not permit conveying a covered work without meeting its conditions on
      Corresponding Source, or operating a modified version for users who interact with it remotely
-     without the offer its section 13 requires. Doing either without the Commercial Grant is
+     without the offer its section 13 requires, except as the Game Exception permits for a Game.
+     Doing either outside that exception and without the Commercial Grant is
      licensed neither by AGPL-3.0-or-later nor by this license.
 
 3.5  A Grant is issued to a named individual and confers no commercial right. Nothing Licensee
@@ -399,26 +375,15 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      that the Licensed Product carries the Credit Block, unaltered, in its documentation, in its
      notices file, and in any screen or interface that displays legal notices, in this order:
 
-       (a)  where the Licensed Product includes, is derived from or processes Community Language
-            Material, the Speaker Credit: the credit that each Governing Body concerned has
-            designated, from the time Licensee Group has notice of the designation from any source,
-            and until a Governing Body has designated one, the speaker as the source records the
-            speaker, together with the Originating Community, placed before the linguist who
-            recorded or published the material, any transcriber, the Software and the Licensor;
+       (a)  the Software, the Licensor, each Code Contributor the Software's notices name, and the
+            copyright notice in the Software;
 
-       (b)  where it includes or is derived from a published corpus or dataset, the credit that
-            corpus or dataset requires;
+       (b)  where it includes Third-Party Material, the credit that material requires; and
 
-       (c)  the Software, the Licensor, each Code Contributor the Software's notices name, and the
-            copyright notice in the Software; and
-
-       (d)  any further text the Order Form adds.
+       (c)  any further text the Order Form adds.
 
      Where a Licensed Product is not distributed as files, its documentation carries the Credit
-     Block. Where the source of Community Language Material does not name the speaker, the Speaker
-     Credit states that the speaker is not named and puts no other person in the speaker's place.
-     Where the Community Terms bar naming a person, including a person who has died, the Speaker
-     Credit is the credit the Community Terms permit.
+     Block. The credits screen of a game is a screen that displays legal notices.
 
 5.4  Notices. The Licensee may exercise the Commercial Grant provided that it does not remove or
      alter any copyright notice, SPDX identifier, license notice or Credit Block in the Software,
@@ -431,11 +396,10 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      Licensee Group distributes in source code form is marked as modified, with the date of
      modification.
 
-5.6  Names. Licensee Group does not use the name of the Licensor, of any Originating Community or
-     Governing Body, of any speaker, of any Code Contributor, of any Research Trustee, or of any
-     Designated Payee to state or imply endorsement,
-     sponsorship, approval or official status, except as the Credit Block requires or as the person
-     named permits in writing.
+5.6  Names. Licensee Group does not use the name of the Licensor, of any Code Contributor, of any
+     Research Trustee, or of any Designated Payee to state or imply endorsement, sponsorship,
+     approval or official status, except as the Credit Block requires or as the person named
+     permits in writing.
 
 
 6. RESERVATION OF RIGHTS
@@ -444,183 +408,48 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      AGPL-3.0-or-later gives of its own force. No right arises by implication, estoppel or course
      of dealing.
 
-6.2  No right is granted in any trademark, service mark, trade name or logo of the Licensor, of any
-     Originating Community, or of any other person.
+6.2  No right is granted in any trademark, service mark, trade name or logo of the Licensor or of
+     any other person.
 
-6.3  No right is granted in Third-Party Material or in Community Language Material.
-
-
-7. COMMUNITY LANGUAGE MATERIAL
-
-7.1  Where this Section applies. This Section applies only where the Software includes, is derived
-     from or processes Community Language Material, or where Licensee Group uses the Software or a
-     Covered Offering with Community Language Material. Where neither is the case, this Section
-     imposes nothing.
-
-7.2  What the Licensor does not claim. The Licensor does not own Community Language Material, is not
-     its guardian or custodian, holds no authority over it, and grants no right in it. Material the
-     Licensor holds privately, including any closed corpus, is not licensed by this license and is
-     not delivered under a Contract. Nothing in this license claims, licenses or implies ownership
-     of Community Language Material or of any community's words. The Licensor does not apply
-     Traditional Knowledge Labels or Biocultural Labels, which only an Originating Community
-     applies. Nothing in this license
-     permits the commercial use of Community Language Material. That requires the written
-     permission of each Originating Community concerned and of any other rights holders.
-
-7.3  Permission from those who hold it. Before a Covered Offering includes, is derived from, is
-     trained, fitted or conditioned on, or processes Community Language Material, the Licensee
-     obtains the permission the Community Terms require from the Originating Community or its
-     Governing Body, and the permission any other rights holder requires, and keeps a written
-     record of each permission for as long as Licensee Group holds the material.
-
-7.4  Obligations. Where this Section applies, Licensee Group:
-
-       (a)  follows the Community Terms for the material it uses;
-
-       (b)  gives the credit Section 5.3(a) describes in every publication, dataset, product
-            documentation and data availability statement it controls that presents or relies on
-            the material, placed first in the acknowledgments where it does not control author
-            order;
-
-       (c)  does not use Community Language Material, alone or with the Software, a Covered
-            Offering or other tools, to train, fit or condition a system that produces speech in a
-            speaker's voice or in an Originating Community's speech patterns, unless the Community
-            Terms permit that use by name;
-
-       (d)  does not redistribute recordings of speakers except as the Community Terms permit;
-
-       (e)  does not publish, convey or present to users, as a form of an Originating Community's
-            language, output generated or regenerated from Community Language Material, unless a
-            speaker of that language, or a person the Governing Body designates, has reviewed it
-            first, and marks any such output it publishes, conveys or presents as generated;
-
-       (f)  does not state or imply that a Covered Offering or its output is made, approved or
-            endorsed by an Originating Community, or conforms to any Indigenous data governance
-            framework or protocol, unless the Governing Body, or the body that governs that
-            framework or protocol, has said so in writing; and
-
-       (g)  complies with the data protection law that applies to recordings of, and other data
-            about, identifiable people.
-
-7.5  Withdrawal. Community Language Material is withdrawn (a "Withdrawal") when a speaker, a
-     speaker's heir or designated representative, or a Governing Body gives written notice
-     withdrawing it. A later signed version of an inventory that no longer lists material, and that
-     states whose request the change records, is notice of that person's Withdrawal. After
-     Licensee Group receives notice of a Withdrawal from any source:
-
-       (a)  it stops using, conveying and making available the withdrawn material and every
-            Derived Artifact made from it, including in every Covered Offering, at once;
-
-       (b)  within the period the Governing Body sets, or where it sets none, the period the Order
-            Form states under Schedule A item A.13, it destroys every copy of them in its
-            possession or control, except that where the notice does not come from a Governing
-            Body, it may wait for that Governing Body's confirmation before destroying them, inside
-            the same period; and
-
-       (c)  it confirms in writing, to the person who gave notice and to the Licensor, that this
-            has been done.
-
-     A Withdrawal needs no reason and does not expire. Licensee Group need not retract a
-     publication issued before it received notice, and makes no new use of withdrawn material.
-
-7.6  Who decides. Whether a use conforms to a Label or to Community Terms is decided by the
-     Governing Body's written statement. Where an Originating Community or its Governing Body sets
-     terms for its material by any instrument, those terms govern Licensee Group's use of that
-     material in place of this Section to the extent they differ from it.
-
-7.7  Notice of new terms. Where the Licensor receives new Community Terms, a Withdrawal, or a
-     designation of credit under Section 5.3(a), the Licensor forwards it to each licensee the
-     Licensor knows to be using the material concerned. Licensee Group is bound by new Community
-     Terms, and by a Withdrawal, from the time it has notice of them, from any source.
-
-7.8  Originating Communities as beneficiaries. Each Originating Community, acting through its
-     Governing Body, is an intended third-party beneficiary of this Section 7, of Sections 5.3(a),
-     5.6 as it concerns its name and its speakers' names, 16.3(e) and 16.6, of Schedule B, of
-     Section 22.1 as it concerns Section 7, and of Sections 17, 19 and 20 as they apply to those
-     Sections. It may enforce them in its own name, including by seeking injunctive relief, without
-     joining the Licensor. Its rights vest on the Effective Date and cannot be varied or released,
-     by an Order Form, an amendment or any other writing, except by a writing its Governing Body
-     has signed. For the purposes of the Contracts (Rights of Third Parties) Act 1999 and any
-     similar law, each Originating Community is identified by the description in Section 1.28.
-     The Licensor acts for an Originating Community only where its Governing Body asks the
-     Licensor to in writing.
-
-7.9  Community Schedule. Where the Order Form includes a Community Schedule under Schedule B that a
-     Governing Body has set and signed, Licensee Group also performs it. Where a Community Schedule
-     states a sum payable to the Governing Body on a stated act, the parties record that the harm
-     that act causes falls on the dignity of speakers and the authority of a community over its
-     language, that it is hard to prove in money, that the Governing Body set the sum, and that the
-     sum is proportionate to the community's interest in the performance of this Section. The sum
-     is payable to the Governing Body. No part of it is payable to the Licensor.
-
-7.10 Scope. This Section binds only Licensee Group, and only because the Licensee signed an Order
-     Form. It places no obligation on any person who uses the Software under AGPL-3.0-or-later. Its
-     duties concern Community Language Material and Derived Artifacts, and they place no
-     restriction on any use of the Software that AGPL-3.0-or-later permits. After a Contract ends
-     they continue only as Section 22.1 states.
-
-7.11 More than one community. Where material has more than one Originating Community and their
-     designations, Community Terms or Withdrawal periods differ, Licensee Group meets each of them
-     it can, follows the most restrictive where they cannot all be met, and refers the conflict to
-     the Governing Bodies concerned. The Licensor does not decide it.
-
-7.12 Change of Governing Body. Where a Governing Body ceases to exist, or its Originating Community
-     designates another body, the rights and the notices of the earlier body pass to the body the
-     community designates next. No right lapses in the interval.
+6.3  No right is granted in Third-Party Material.
 
 
-7A. CONDITIONS OF USE
+7. CONDITIONS OF USE
 
-7A.1 Where this Section applies. This Section applies to every Licensed Product, to every Covered
-     Offering that is not an AGPL-Compliant Offering, and to the output of either. Section 7
-     continues to govern Community Language Material, and where both Sections apply, Licensee
-     Group meets both.
+7.1  Where this Section applies. This Section applies to every Licensed Product, and to every
+     Covered Offering that is not an AGPL-Compliant Offering.
 
-7A.2 Closed material. "Closed Material" means material that a people, a community, a family or
+7.2  Closed material. "Closed Material" means material that a people, a community, a family or
      another holder keeps under restriction, open to some people and closed to the rest, whatever
-     file, repository or service holds it. Before Licensee Group reads, measures, reproduces,
-     publishes or otherwise uses Closed Material with the Software or a Covered Offering, Licensee
+     file, repository or service holds it. Before Licensee Group puts Closed Material into a
+     Covered Offering, or reproduces, publishes or otherwise uses it with the Software, Licensee
      Group obtains the permission in writing of each person who holds it, on that person's terms,
      and keeps a written record of each permission for as long as Licensee Group holds the
      material.
      That a copy is available to Licensee Group is not permission. Where those terms refuse a use,
      Licensee Group does not make it.
 
-7A.3 Naming a writer. Licensee Group does not use the Software or a Covered Offering to name the
-     writer, speaker or author of a work, or to narrow who that person may be, unless that person
-     has agreed in writing to be named. Licensee Group does not present a match produced with the
-     Software as proof of who made a work.
+7.3  Naming a person. Licensee Group does not use the Software or a Covered Offering to name a
+     player or any other person, or to narrow who that person may be, unless that person has agreed
+     to be named.
 
-7A.4 Who made a thing. Licensee Group does not offer a reading of the Software or of a Covered
-     Offering as evidence that a work was made by a person, copied, or produced by a machine.
+7.4  Data about people. Licensee Group uses data about identifiable people, players among them,
+     with the Software or a Covered Offering only where Licensee Group is entitled to hold that
+     data and only on the terms under which the data was given, and complies with the data
+     protection law that applies to it.
 
-7A.5 A patient. Licensee Group uses medical images, and other medical data about a person, with the
-     Software or a Covered Offering only where Licensee Group is entitled to hold that data and
-     only on the terms under which the data was given. Licensee Group does not publish, convey or
-     make available a scan, a header, or any output of the Software from which a patient can be
-     named, and does not present output of the Software or of a Covered Offering as medical advice.
+7.5  Systems of others. Licensee Group does not use the Software or a Covered Offering to attack a
+     system that does not belong to Licensee Group, or to test its security, unless whoever it
+     belongs to has given permission in writing. Licensee Group reports a weakness it finds in a
+     system of another person to that person first, in private.
 
-7A.6 Systems of others. Licensee Group does not use the Software or a Covered Offering to test,
-     measure or attack a system, a key, a signature or a chain that does not belong to Licensee
-     Group, unless whoever it belongs to has given permission in writing. Licensee Group reports a
-     weakness it finds in a system of another person to that person first, in private. Licensee
-     Group does not present a reading of the Software as showing a weakness in SHA-256.
+7.6  Who decides. Whether material is Closed Material, and whether a use is within a permission
+     under Section 7.2, is decided by the written statement of the person who holds it.
 
-7A.7 Reporting a result. Where Licensee Group publishes a result produced with the Software, or
-     presents one to any person as a finding, Licensee Group states with it the null it was
-     measured against, the positive control, and the bar the result had to clear.
-
-7A.8 Data about people. Licensee Group complies with the data protection law that applies to data
-     about identifiable people that Licensee Group reads, measures or holds with the Software or a
-     Covered Offering.
-
-7A.9 Who decides. Whether material is Closed Material, and whether a use is within a permission
-     under Section 7A.2, is decided by the written statement of the person who holds it.
-
-7A.10 Scope. This Section binds only Licensee Group, and only because the Licensee signed an Order
-      Form. It places no obligation on any person who uses the Software under AGPL-3.0-or-later,
-      and it places no restriction on any use of the Software that AGPL-3.0-or-later permits.
-      After a Contract ends it continues only as Section 22.1 states.
+7.7  Scope. This Section binds only Licensee Group, and only because the Licensee signed an Order
+     Form. It places no obligation on any person who uses the Software under AGPL-3.0-or-later, and
+     it places no restriction on any use of the Software that AGPL-3.0-or-later permits. After a
+     Contract ends it continues only as Section 22.1 states.
 
 
 8. FEES
@@ -935,8 +764,8 @@ R.6  Where a term of this license can be read more than one way, the reading tha
 
 14.2 Reports, audit results and the fees stated in an Order Form are confidential to both parties.
      Either party may disclose them to its professional advisers, to a court or tribunal, and as
-     the law requires. The Licensor may also disclose them to a Designated Payee, to a Successor
-     Licensor, and, as to Section 7, to a Governing Body.
+     the law requires. The Licensor may also disclose them to a Designated Payee and to a Successor
+     Licensor.
 
 14.3 This Section does not apply to information that is or becomes public other than through a
      breach of a Contract, that the recipient knew before receiving it without a duty to keep it
@@ -991,30 +820,23 @@ R.6  Where a term of this license can be read more than one way, the reading tha
        (d)  purported to sublicense, assign or transfer in breach of Section 13, or completed a
             Change of Control without the notice or the written agreement Section 13.5 requires;
 
-       (e)  as to Community Language Material: continued to use, convey or make available withdrawn
-            material or a Derived Artifact made from it after the period in Section 7.5(b);
-            knowingly removed or reordered the credit Section 5.3(a) requires; used material in a
-            way Section 7.4(c) prohibits; or continued a use of Community Language Material after
-            the Governing Body stated in writing, under Section 7.6, that the use is contrary to a
-            Label or to Community Terms;
-
-       (f)  knowingly removed or altered a Credit Block or a notice Section 5.4 protects, or
+       (e)  knowingly removed or altered a Credit Block or a notice Section 5.4 protects, or
             misrepresented the origin of the Software;
 
-       (g)  refused or obstructed an audit under Section 11, or destroyed or altered records
+       (f)  refused or obstructed an audit under Section 11, or destroyed or altered records
             Section 11.2 requires to be kept;
 
-       (h)  disclosed Non-Public Software in breach of Section 14; or
+       (g)  disclosed Non-Public Software in breach of Section 14; or
 
-       (i)  as to the conditions of use: used Closed Material without the permission Section 7A.2
+       (h)  as to the conditions of use: used Closed Material without the permission Section 7.2
             requires, or after the person who holds it stated in writing that the use is outside
-            that permission; named a person in breach of Section 7A.3; published data in breach of
-            Section 7A.5; or tested a system in breach of Section 7A.6.
+            that permission; named a person in breach of Section 7.3; published data in breach of
+            Section 7.4; or attacked a system, or tested its security, in breach of Section 7.5.
 
-     This list is closed. Each act in it defeats an interest named in R.3 in a way the Licensor, or
-     an Originating Community, cannot reliably detect, measure or reverse once it has happened. For
-     that reason the parties agree that the Licensee's adherence to each is a material part of the
-     agreed exchange, and that no period to cure applies to any of them.
+     This list is closed. Each act in it defeats an interest named in R.3 in a way the Licensor
+     cannot reliably detect, measure or reverse once it has happened. For that reason the parties
+     agree that the Licensee's adherence to each is a material part of the agreed exchange, and
+     that no period to cure applies to any of them.
 
 16.4 Termination after notice and cure. Either party may terminate a Contract by written notice
      where the other party materially breaches it, other than by an act listed in Section 16.3, and
@@ -1065,11 +887,10 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      502 to 505 and under the equivalent law of any other country. A Contract does not fix,
      multiply or limit any of those amounts. The law sets them.
 
-17.2 Copyright management information. The Credit Block, the speaker and performer credit it
-     carries, the copyright notices in the Software, and the terms on which the Software is
-     licensed are copyright management information. Their removal or alteration is subject to the
-     remedies in 17 U.S.C. section 1203, where the conditions of 17 U.S.C. section 1202 are met, and
-     to the equivalent law of any other country.
+17.2 Copyright management information. The Credit Block, the copyright notices in the Software, and
+     the terms on which the Software is licensed are copyright management information. Their
+     removal or alteration is subject to the remedies in 17 U.S.C. section 1203, where the
+     conditions of 17 U.S.C. section 1202 are met, and to the equivalent law of any other country.
 
 17.3 Trade secrets. Where Non-Public Software, or other information the Licensor keeps secret, is a
      trade secret, its misappropriation is subject to the remedies in 18 U.S.C. section 1836(b)(3),
@@ -1082,17 +903,16 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      damages measured by the fee a willing licensor would have charged for the use taken, and where
      the law allows it, an account of the profits Licensee Group made from the breach.
 
-17.5 Injunctive relief. The Licensee acknowledges that a breach of Section 5, 7, 7A, 12, 13 or 14
-     harms interests named in R.3, that the harm is hard to measure in money, and that it continues
-     for as long as copies, Derived Artifacts, output or disclosed information remain in use. Either
-     party, and an Originating Community under Section 7.8, may seek injunctive relief for such a
-     breach. This acknowledgment is evidence for the court or tribunal to weigh, and it does not
-     bind the court's or tribunal's discretion.
+17.5 Injunctive relief. The Licensee acknowledges that a breach of Section 5, 7, 12, 13 or 14 harms
+     interests named in R.3, that the harm is hard to measure in money, and that it continues for
+     as long as copies or disclosed information remain in use. Either party may seek injunctive
+     relief for such a breach. This acknowledgment is evidence for the court or tribunal to weigh,
+     and it does not bind the court's or tribunal's discretion.
 
 17.6 Fees and costs. In any action, arbitration or other proceeding arising out of or relating to a
      Contract, the prevailing party recovers its reasonable attorneys' fees, expert fees and costs
      from the party against which it prevails. This applies equally to the Licensor, to the
-     Licensee, and to an Originating Community or a Designated Payee enforcing a right it holds.
+     Licensee, and to a Research Trustee or a Designated Payee enforcing a right it holds.
 
 17.7 Remedies are cumulative, and no one recovers twice for the same loss.
 
@@ -1134,12 +954,12 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      it, is governed by the law the Order Form names, without regard to that law's rules on
      conflict of laws.
 
-19.4 Relief from a court. Either party, and an Originating Community under Section 7.8, may apply
-     to a court of competent jurisdiction for interim, provisional or conservatory relief, including
-     an injunction, at any time, including before the tribunal is constituted, and for recognition
-     and enforcement of an award. An application of that kind is compatible with the agreement to
-     arbitrate and does not waive it. A party that files a claim in court for that relief asks the
-     court at the same time to stay any other claim pending the arbitration.
+19.4 Relief from a court. Either party may apply to a court of competent jurisdiction for interim,
+     provisional or conservatory relief, including an injunction, at any time, including before the
+     tribunal is constituted, and for recognition and enforcement of an award. An application of
+     that kind is compatible with the agreement to arbitrate and does not waive it. A party that
+     files a claim in court for that relief asks the court at the same time to stay any other claim
+     pending the arbitration.
 
 19.5 Expedited procedure. Where the rules the Order Form names provide an expedited procedure, a
      claim within its limits proceeds under it.
@@ -1158,11 +978,6 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      terms of its Order Form are within its lawful capacity. To the extent its law permits, it
      waives immunity from suit, and from enforcement of an award or judgment, for claims arising
      out of or relating to its Contract.
-
-19.9 Originating Communities. This Section binds an Originating Community only where its Governing
-     Body elects in writing to proceed under it. Otherwise it may bring a claim under Section 7.8 in
-     any court having jurisdiction, and the Licensee does not object to that court on the ground of
-     this Section.
 
 
 20. LIMITATION PERIODS AND ACCRUAL
@@ -1220,12 +1035,8 @@ R.6  Where a term of this license can be read more than one way, the reading tha
      or successors, to terminate a grant, including under 17 U.S.C. section 203.
 
 21.9 Stewardship instrument. Where the instrument under which the Successor Licensor holds the
-     copyright gives a Governing Body, or another person, the right to enforce a Contract if the
-     Successor Licensor does not, that body or person may enforce it to the extent the instrument
-     provides.
-
-21.10 Community rights do not depend on succession. The rights of Originating Communities under
-      Section 7.8 continue whether or not a Successor Licensor exists or acts.
+     copyright gives another person the right to enforce a Contract if the Successor Licensor does
+     not, that person may enforce it to the extent the instrument provides.
 
 
 22. SURVIVAL
@@ -1234,14 +1045,9 @@ R.6  Where a term of this license can be read more than one way, the reading tha
 
        Section 3   (Relationship to AGPL-3.0-or-later and the other licenses);
        Section 5.6 (Names);
-       Section 7   (Community Language Material), for Community Language Material and Derived
-                   Artifacts obtained or made during the Term, for as long as any member of
-                   Licensee Group holds any of them, and Section 7.4(b) for every publication,
-                   dataset, product documentation and data availability statement that presents
-                   or relies on that material;
-       Section 7A  (Conditions of use), for as long as any member of Licensee Group holds material,
-                   data or output obtained or made with the Software during the Term, or offers a
-                   Licensed Product made during the Term;
+       Section 7   (Conditions of use), for as long as any member of Licensee Group holds Closed
+                   Material or data about people obtained with the Software during the Term, or
+                   offers a Licensed Product made during the Term;
        Section 8   (Fees) and Section 9 (Royalty Base), for fees that accrued before the end or
                    during a Wind-Down Period;
        Section 10  (Excess Use and conversion), for use before the end;
@@ -1274,8 +1080,7 @@ EXCEPT AS THE ORDER FORM EXPRESSLY STATES, THE SOFTWARE IS PROVIDED "AS IS", WIT
 KIND, EXPRESS OR IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 PURPOSE, TITLE AND NONINFRINGEMENT. THE LICENSOR DOES NOT WARRANT THAT THE SOFTWARE IS FIT FOR ANY
 SAFETY-RELATED, LIFE-CRITICAL OR OTHERWISE HAZARDOUS APPLICATION, OR THAT ANY PERSON HAS A RIGHT TO
-USE COMMUNITY LANGUAGE MATERIAL OR THIRD-PARTY MATERIAL. WHERE THE SOFTWARE INCLUDES A LANGUAGE
-TOOL, THE LICENSOR DOES NOT WARRANT THAT ITS OUTPUT IS A FORM OF THE LANGUAGE IT WAS DRAWN FROM.
+USE THIRD-PARTY MATERIAL.
 
 
 24. LIMITATION OF LIABILITY
@@ -1285,19 +1090,19 @@ INDIRECT, INCIDENTAL, SPECIAL OR CONSEQUENTIAL DAMAGES, OR FOR LOST PROFITS, REV
 ARISING OUT OF OR RELATING TO A CONTRACT OR THE SOFTWARE, AND THE LICENSOR'S TOTAL LIABILITY FOR ALL
 CLAIMS ARISING OUT OF OR RELATING TO A CONTRACT DOES NOT EXCEED THE AMOUNT THE ORDER FORM STATES.
 THIS SECTION DOES NOT LIMIT THE LICENSEE'S LIABILITY FOR FEES, FOR EXCESS USE, UNDER SECTION 25, OR
-FOR A BREACH OF SECTION 5, 7, 7A, 12, 13 OR 14, AND IT DOES NOT LIMIT ANY LIABILITY THE LAW DOES NOT
+FOR A BREACH OF SECTION 5, 7, 12, 13 OR 14, AND IT DOES NOT LIMIT ANY LIABILITY THE LAW DOES NOT
 PERMIT TO BE LIMITED.
 
 
 25. INDEMNITY
 
 25.1 The Licensee defends and indemnifies the Licensor, each Successor Licensor and each Designated
-     Payee against every claim brought by a third party, including an Originating Community or a
-     rights holder in Community Language Material or Third-Party Material, and against the losses,
-     damages, fines and reasonable attorneys' fees that result from it, to the extent the claim
-     arises out of a Covered Offering, out of Licensee Group's use of Community Language Material or
-     Third-Party Material, or out of a breach of a Contract by a member of Licensee Group. This does
-     not apply to the extent a claim arises out of the Licensor's own breach of a Contract.
+     Payee against every claim brought by a third party, including a holder of Closed Material or a
+     rights holder in Third-Party Material, and against the losses, damages, fines and reasonable
+     attorneys' fees that result from it, to the extent the claim arises out of a Covered Offering,
+     out of Licensee Group's use of Closed Material or Third-Party Material, or out of a breach of
+     a Contract by a member of Licensee Group. This does not apply to the extent a claim arises out
+     of the Licensor's own breach of a Contract.
 
 25.2 This Section covers claims brought by third parties. Fees and costs in proceedings between the
      parties are governed by Section 17.6.
@@ -1371,46 +1176,20 @@ Required. Where one of these is blank, Section 2.3 applies.
        19.8 requires.
   A.12 The forms, object code, source code or both, in which each Licensed Product is distributed
        under Section 4.1(c).
-  A.13 The period for carrying out a Withdrawal where no Governing Body has set one, under Section
-       7.5(b).
 
 Optional.
 
-  A.14 The Affiliates the Commercial Grant extends to, and the distributors and resellers under
+  A.13 The Affiliates the Commercial Grant extends to, and the distributors and resellers under
        Section 13.2 with the terms that apply to them.
-  A.15 A Rate Card, attached or identified by version and SHA-256 digest.
-  A.16 Deductions from the Royalty Base under Section 9.7.
-  A.17 Designated Payees, the percentage each receives, and whether each is an intended
+  A.14 A Rate Card, attached or identified by version and SHA-256 digest.
+  A.15 Deductions from the Royalty Base under Section 9.7.
+  A.16 Designated Payees, the percentage each receives, and whether each is an intended
        third-party beneficiary under Section 8.6.
-  A.18 Terms set in advance for a Change of Control under Section 13.5.
-  A.19 Further text for the Credit Block under Section 5.3(d).
-  A.20 Support, maintenance and warranty terms.
-  A.21 Whether fees paid to the Licensor are credited against the part of a Royalty under a Grant
+  A.17 Terms set in advance for a Change of Control under Section 13.5.
+  A.18 Further text for the Credit Block under Section 5.3(c).
+  A.19 Support, maintenance and warranty terms.
+  A.20 Whether fees paid to the Licensor are credited against the part of a Royalty under a Grant
        that is payable to the Licensor, under Section 12.5.
-  A.22 Whether the Order Form is intended to take effect as a deed under Section 20.4.
-  A.23 One or more Community Schedules under Schedule B.
-  A.24 Changes to this license, each naming the section it changes, under Section 2.4.
-  A.25 The Royalty Schedule for Section 12.7, identified by version and SHA-256 digest.
-
-
-SCHEDULE B: COMMUNITY SCHEDULE
-
-A Community Schedule is set by a Governing Body and signed by it. By signing, the Governing Body
-accepts the rights Section 7.8 gives the Originating Community it acts for. A Community Schedule
-states:
-
-  B.1  The Originating Community, its Governing Body, and the person who signs for the Governing
-       Body.
-  B.2  The Community Language Material concerned, and the permission given, naming each use it
-       permits.
-  B.3  The Community Terms, identified by the instrument that holds them, and how later versions are
-       given to the Licensee.
-  B.4  The credit for Section 5.3(a).
-  B.5  The period for carrying out a Withdrawal under Section 7.5.
-  B.6  Who reviews generated language output under Section 7.4(e).
-  B.7  Any benefit the Governing Body requires in return for its permission.
-  B.8  Any sum payable to the Governing Body on a stated act under Section 7.9, with the Governing
-       Body's statement that it set the sum.
-  B.9  Whether the Governing Body elects to proceed under Section 19, and the forum for its claims
-       where it does not.
-  B.10 The Governing Body's address for notices.
+  A.21 Whether the Order Form is intended to take effect as a deed under Section 20.4.
+  A.22 Changes to this license, each naming the section it changes, under Section 2.4.
+  A.23 The Royalty Schedule for Section 12.7, identified by version and SHA-256 digest.
