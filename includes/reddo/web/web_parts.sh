@@ -11,7 +11,7 @@ WEB_FOLDER="$TOP/includes/reddo/web"
 WEB_OUT="$TOP/build/web"
 WEB_PARTS="$WEB_OUT/parts"
 WEB_TARGET="wasm32-unknown-unknown"
-# The word has 64 bits, as a pool of a word of 32 bits holds 8 MiB at most (web_pool.c). The room of a ring then counts
+# The word has 64 bits, as a pool of a word of 32 bits holds 8 MiB at most. The room of a ring then counts
 # words of 32 bits. The pool of a page is smaller than that of a program, as the memory of a module is 4 GiB at most
 WEB_REGION_WORDS=(-DEMBED_WORD_BITS=64 -DMMGR_RING_WORDS=128u -DMMGR_CARCER_REGIONS=1u -DMMGR_CARCER_REGION_BYTES=4194304u -DMMGR_CARCER_LARGE_REGION_BYTES=134217728u)
 
@@ -42,7 +42,7 @@ web_module_built() {
     local source newer="" object
     local program_words=("${WORDS[@]}") module="$WEB_OUT/module.wasm"
     local sources=("$WEB_FOLDER/web_files.c" "$WEB_FOLDER/web_platform.c" "$WEB_FOLDER/web_player.c"
-        "$WEB_FOLDER/web_pool.c" "$TOP/deps/export/includes/platform/platform_carcer.c"
+        "$TOP/deps/export/includes/platform/platform_pool.c" "$TOP/deps/export/includes/platform/platform_carcer.c"
         "$WEB_OUT/rulesets.c")
     web_rulesets_written "$WEB_OUT/rulesets.c"
     # The list of the fonts of the system is no part of a page. platform_carcer.c holds the cellblock of MMgr whole
