@@ -93,5 +93,10 @@ int program_main(int word_count, char **words)
     {
         return main_shared(&given, reddo_unpacked);
     }
+    if ((word_count >= 2) &&
+        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[1], .other = "import", .cap = EMBED_SIZEOF("import")))
+    {
+        return reddo_imported(&given);
+    }
     return reddo_ran(&given);
 }

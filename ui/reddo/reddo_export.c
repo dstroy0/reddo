@@ -5,9 +5,9 @@
 // Else it is the path of a settings file that Save of the Export dialog gives (export_settings.h).
 //
 // `reddo export <settings> [--clean]` takes the skeleton and the folder from `input` and `output` of the settings. In
-// place of a skeleton, a folder exports each skeleton in it, in the order of their names. With Skeletons at the one
-// that the settings name, that one alone goes out. The images of each skeleton of a folder go into a folder with its
-// name.
+// place of a skeleton, a folder or a path with wildcards exports each skeleton of it, in the order of their names. With
+// Skeletons at the one that the settings name, that one alone goes out. The images of each skeleton of a folder go into
+// a folder with its name.
 //
 //
 // The word opens no window. A refusal goes to the standard error as a compiler gives a fault: the path, the line and
@@ -16,6 +16,7 @@
 #include "../../includes/reddo/reddo2d/export_sink.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "reddo.h"
+#include "reddo_pattern.h"
 
 // the owner of the cells of the export, the owner of reddo
 #define REDDO_EXPORT_OWNER g_reddo_owner
@@ -33,9 +34,8 @@ static const ReddoExportWord s_words[] = {
     {"binary", REDDO2D_FORMAT_BINARY, 0u}, {"binary+pack", REDDO2D_FORMAT_BINARY, 1u},
     {"html", REDDO2D_FORMAT_HTML, 0u},
 };
-// the end of the name of a skeleton file, and the bytes of a name of a file at most
+// the end of the name of a skeleton file
 #define REDDO_EXPORT_END ".skeleton"
-#define REDDO_EXPORT_NAME 256u
 // the bytes of the warnings of an export at most
 #define REDDO_EXPORT_NOTES 1048576u
 #define REDDO_EXPORT_WORDS (EMBED_SIZEOF(s_words) / EMBED_SIZEOF(s_words[0]))
@@ -190,43 +190,6 @@ static int export_filed(const char *out, const Reddo2dExportSettings *settings, 
     return (settings->format <= REDDO2D_FORMAT_BINARY) || slashed || file;
 }
 
-// A walk of a folder: the names of its skeletons at `names`, each with REDDO_EXPORT_NAME bytes, EMBED_NULL for the pass
-// that counts. Then come the room of the table and the count of the skeletons
-typedef struct
-{
-    char (*names)[REDDO_EXPORT_NAME];
-    unsigned int room;
-    unsigned int count;
-} ReddoExportWalk;
-
-// one entry of the folder: a skeleton file counts, and its name goes into the table
-static void export_heard(void *context, const char *name, int folder)
-{
-    ReddoExportWalk *const walk = (ReddoExportWalk *)context;
-    const embed_word end = EMBED_SIZEOF(REDDO_EXPORT_END) - 1u;
-    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = REDDO_EXPORT_NAME);
-    const int skeleton = !folder && (length > end) && (length < REDDO_EXPORT_NAME) &&
-                         EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = name + length - end, .cap = end,
-                                    .other = REDDO_EXPORT_END, .ci = 1);
-    if (!skeleton || ((walk->names != EMBED_NULL) && (walk->count >= walk->room)))
-    {
-        return;
-    }
-    if (walk->names != EMBED_NULL)
-    {
-        EMBED_CALL(memor.set, MemoriaCfg, .dst = walk->names[walk->count], .val = 0u, .bytes = REDDO_EXPORT_NAME);
-        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = walk->names[walk->count], .src = name, .bytes = length);
-    }
-    walk->count += 1u;
-}
-
-// the order of two names, each 0 after its end
-static int export_order(const void *left, const void *right)
-{
-    // the difference of two bytes fits an int
-    return (int)EMBED_CALL(memor.cmp, MemoriaCfg, .src = left, .other = right, .bytes = REDDO_EXPORT_NAME);
-}
-
 // The skeleton `name` of the folder `input` exported into `out`. The images of a skeleton go into a folder with its
 // name, as two skeletons can have an animation of one name. The answer is 0, or 1 for a refusal
 static int export_named(const char *input, const char *name, const char *out, const Reddo2dExportSettings *settings)
@@ -258,33 +221,26 @@ static int export_named(const char *input, const char *name, const char *out, co
                  : export_refused(name, &s_none, REDDO2D_TEXT_LONG, 0u, REDDO2D_SHEET_SKELETON);
 }
 
-// Each skeleton of the folder `input` exported into `out`. A refusal of one skeleton does not stop the next one. The
-// answer is 0, or 1 for a refusal and for a folder with no skeleton
-static int export_folder(const char *input, const char *out, const Reddo2dExportSettings *settings)
+// Each skeleton that the path `input` names exported into `out`: those of a folder, or those of a pattern
+// (reddo_pattern.h). A refusal of one skeleton does not stop the next one. The answer is 0, or 1 for a refusal and for
+// a path that names no skeleton
+static int export_several(const char *input, const char *out, const Reddo2dExportSettings *settings)
 {
     static const Reddo2dSheet s_none;
-    ReddoExportWalk walk = {.names = EMBED_NULL};
-    if (!platform_folder_listed(input, export_heard, &walk) || (walk.count == 0u))
+    static const char *const s_ends[] = {REDDO_EXPORT_END};
+    ReddoPatternFiles files;
+    const int listed = EMBED_CALL(reddo_pattern_listed, ReddoPatternCfg, .path = input, .ends_read = s_ends, .ends = 1u,
+                                  .files_out = &files, .owner = REDDO_EXPORT_OWNER);
+    if (!listed || (files.count == 0u))
     {
         return export_refused(input, &s_none, REDDO2D_UNREAD, 0u, REDDO2D_SHEET_SKELETON);
     }
-    // the count widens before the product, and the second half is the room of the sort
-    walk.room = walk.count;
-    walk.names =
-        g_platform_guard->temporary_buf_alloc((embed_word)walk.room * 2u * REDDO_EXPORT_NAME, REDDO_EXPORT_OWNER);
-    if (walk.names == EMBED_NULL)
+    int refused = 0;
+    for (unsigned int at = 0u; at < files.count; at += 1u)
     {
-        return export_refused(input, &s_none, REDDO2D_NO_CELL, 0u, REDDO2D_SHEET_SKELETON);
+        refused = (export_named(files.folder, files.names[at], out, settings) != 0) || refused;
     }
-    walk.count = 0u;
-    int refused = !platform_folder_listed(input, export_heard, &walk);
-    (void)EMBED_CALL(memor.sort, MemoriaCfg, .dst = walk.names, .bytes = REDDO_EXPORT_NAME,
-                     .scratch = walk.names + walk.room, .count = walk.count, .order = export_order);
-    for (unsigned int at = 0u; at < walk.count; at += 1u)
-    {
-        refused = (export_named(input, walk.names[at], out, settings) != 0) || refused;
-    }
-    g_platform_guard->buf_release(walk.names, REDDO_EXPORT_OWNER);
+    g_platform_guard->buf_release(files.names, REDDO_EXPORT_OWNER);
     return refused ? 1 : 0;
 }
 
@@ -360,7 +316,9 @@ int reddo_exported(const ReddoWordsCfg *args)
     }
     s_settings.clean = s_run.cleans ? 1u : s_settings.clean;
     const char *const input = given ? s_run.words[2] : s_settings.input;
-    const int several = platform_folder_is(input);
+    const ReddoPatternCfg pattern = {.path = input};
+    const int folder_given = platform_folder_is(input);
+    const int several = folder_given || reddo_pattern_is(&pattern);
     char out[REDDO2D_ART_PATH];
     VerbaLinea path = mmgr_line_over(out, EMBED_SIZEOF(out));
     char folder[PATH_MAX_LEN];
@@ -372,7 +330,7 @@ int reddo_exported(const ReddoWordsCfg *args)
     }
     // the output of the settings is a path from the folder of the skeleton
     const int beside = given || EMBED_CALL(reddo_path_whole, ReddoPathCfg, .path = s_settings.output,
-                                           .folder = several ? input : folder, .name_out = output);
+                                           .folder = folder_given ? input : folder, .name_out = output);
     mmgr_line_put(&path, given ? s_run.words[3] : output);
     if (given && !export_filed(s_run.words[3], &s_settings, several))
     {
@@ -382,5 +340,5 @@ int reddo_exported(const ReddoWordsCfg *args)
     {
         return export_refused(word, &s_none, REDDO2D_TEXT_LONG, 0u, REDDO2D_SHEET_SKELETON);
     }
-    return several ? export_folder(input, out, &s_settings) : export_written(input, out, &s_settings);
+    return several ? export_several(input, out, &s_settings) : export_written(input, out, &s_settings);
 }

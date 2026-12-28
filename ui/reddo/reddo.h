@@ -254,6 +254,11 @@ int reddo_exported(const ReddoWordsCfg *args);
 // images into the atlas of the name. The answer is the exit of the program (reddo_pack.c)
 int reddo_packed(const ReddoWordsCfg *args);
 
+// The word `import`: `reddo import <file>... [--merge <skeleton> [--animation <name>] [--replace]]` imports the files
+// of Spine and of Photoshop, or merges their animations into the skeleton. The answer is the exit of the program
+// (reddo_import_words.c)
+int reddo_imported(const ReddoWordsCfg *args);
+
 // The word `unpack`: `reddo unpack <atlas> <folder> [<pages>] [--unpremultiply] [--project <skeleton>]` writes each
 // image of the atlas into the folder. The answer is the exit of the program (reddo_pack.c)
 int reddo_unpacked(const ReddoWordsCfg *args);
@@ -318,6 +323,16 @@ int reddo_refused(const ReddoCfg *args);
 // A file of the last import that a person changed stays, and the new one goes beside it. Then reddo starts on the first
 // skeleton that went. 1 where each file went, or 0 with each reason shown (reddo_import_file.c)
 int reddo_import_files(const ReddoCfg *args);
+// The file `path` imported in the same way, with no window, a PSD with the settings `psd` where they are not
+// EMBED_NULL. 1, or 0 with each reason said (reddo_import_file.c)
+int reddo_import_alone(Reddo *reddo, const char *path, const Reddo2dPsdSettings *psd);
+// The text of the skeleton that the JSON or the binary `path` imports as, onto `text_out`, with no file written. 1, or
+// 0 with the reason said (reddo_import_file.c)
+int reddo_import_text(Reddo *reddo, const char *path, PlatformText *text_out);
+// The option `word` of Import PSD with the word `value` after it put into `settings`. The answer is the count of the
+// words that the option takes. It is 0 for a word that is no option, and 3 for a value that does not read
+// (reddo_import_file.c)
+unsigned int reddo_import_option(const char *word, const char *value, Reddo2dPsdSettings *settings);
 // The files at `words`, each a PSD at its path from the top of the tree, imported in the same way (psd_import.h). The
 // options after them are `--scale <number>`, `--pad <pixels>`, `--no-trim`, and `--hidden` for the layers that do not
 // show. `--delete` deletes the images of the last import that this one does not write.

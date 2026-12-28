@@ -693,6 +693,44 @@ static int reddo_import_file(Reddo *reddo, const char *path, const Reddo2dPsdSet
     return whole;
 }
 
+int reddo_import_alone(Reddo *reddo, const char *path, const Reddo2dPsdSettings *psd)
+{
+    char opened[PATH_MAX_LEN];
+    return reddo_import_file(reddo, path, psd, opened);
+}
+
+int reddo_import_text(Reddo *reddo, const char *path, PlatformText *text_out)
+{
+    ReddoImport import;
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = &import, .val = 0u, .bytes = EMBED_SIZEOF(import));
+    if (!reddo_import_paths_laid(reddo, path, &import))
+    {
+        return reddo_import_refused(reddo, path, 0u, 0u, REDDO2D_TEXT_LONG);
+    }
+    PlatformText *const texts[REDDO_IMPORT_TEXTS] = {&import.text, &import.notes, &import.parts, &import.errors};
+    for (unsigned int at = 0u; at < REDDO_IMPORT_TEXTS; at += 1u)
+    {
+        platform_text_begun(texts[at], REDDO2D_FILE_BYTES, platform_place_g_skeleton_owner, PLATFORM_TIER_MOVABLE);
+    }
+    const unsigned int answer = reddo_import_found(&import);
+    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&import.text) : EMBED_NULL;
+    const unsigned int given = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
+    if (bytes != EMBED_NULL)
+    {
+        // the text is under REDDO2D_FILE_BYTES, which an embed_word holds
+        (void)mmgr_line_put_n(&text_out->line, bytes, (embed_word)platform_text_size(&import.text));
+    }
+    for (unsigned int at = REDDO_IMPORT_TEXTS; at > 0u; at -= 1u)
+    {
+        platform_text_ended(texts[at - 1u]);
+    }
+    if (import.bytes != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(import.bytes, g_reddo_owner);
+    }
+    return (given == REDDO2D_READ) || reddo_import_refused(reddo, import.source, import.line, import.byte, given);
+}
+
 // The `count` files at `words` imported in their order, and reddo started on the first skeleton that went. 1 where each
 // file went, or 0 with each reason shown
 static int reddo_import_words(Reddo *reddo, const char *const *words, unsigned int count, const Reddo2dPsdSettings *psd)
@@ -718,12 +756,9 @@ int reddo_import_files(const ReddoCfg *args)
     return reddo_import_words(args->reddo, args->words, args->count, EMBED_NULL);
 }
 
-// The option `word` of Import PSD with the word `value` after it put into `settings`. The answer is the count of the
-// words that the option takes. It is 0 for a word that is no option, and REDDO_IMPORT_ODD for a value that does not
-// read
 #define REDDO_IMPORT_ODD 3u
 #define REDDO_IMPORT_OPTIONS 7u
-static unsigned int reddo_import_option(const char *word, const char *value, Reddo2dPsdSettings *settings)
+unsigned int reddo_import_option(const char *word, const char *value, Reddo2dPsdSettings *settings)
 {
     static const char *const s_options[REDDO_IMPORT_OPTIONS] = {"--scale",  "--pad",  "--no-trim", "--hidden",
                                                                 "--delete", "--into", "--replace"};

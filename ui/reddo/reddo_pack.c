@@ -20,6 +20,7 @@
 #include "../../includes/reddo/reddo2d/export_settings.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "reddo.h"
+#include "reddo_pattern.h"
 #include "skeleton/skeleton_packer.h"
 
 // the owner of the cells of the pack, the owner of reddo
@@ -52,6 +53,42 @@ typedef struct
 static ReddoPackWords s_words;
 static Reddo2dSheet s_sheet;
 
+// The skeleton that the path `path` names put into `words`, or each skeleton of a path with wildcards
+// (reddo_pattern.h). 1, or 0 for more skeletons than a run takes, and for a pattern that names none
+static int pack_projects_read(const char *path, ReddoPackWords *words)
+{
+    // the paths last as long as the run, which reads its words one time
+    static char s_paths[REDDO_PACK_PROJECTS][PATH_MAX_LEN];
+    static const char *const s_ends[] = {".skeleton"};
+    const ReddoPatternCfg pattern = {.path = path};
+    if (!reddo_pattern_is(&pattern))
+    {
+        const int fits = words->projects_count < REDDO_PACK_PROJECTS;
+        words->projects[words->projects_count % REDDO_PACK_PROJECTS] = path;
+        words->projects_count += fits ? 1u : 0u;
+        return fits;
+    }
+    ReddoPatternFiles files;
+    int whole = EMBED_CALL(reddo_pattern_listed, ReddoPatternCfg, .path = path, .ends_read = s_ends, .ends = 1u,
+                           .files_out = &files, .owner = REDDO_PACK_OWNER) &&
+                (files.count != 0u) && (files.count <= (REDDO_PACK_PROJECTS - words->projects_count));
+    for (unsigned int at = 0u; whole && (at < files.count); at += 1u)
+    {
+        VerbaLinea line = mmgr_line_over(s_paths[words->projects_count], PATH_MAX_LEN);
+        mmgr_line_put(&line, files.folder);
+        mmgr_line_put(&line, "/");
+        mmgr_line_put(&line, files.names[at]);
+        whole = mmgr_line_finish(&line) != 0u;
+        words->projects[words->projects_count] = s_paths[words->projects_count];
+        words->projects_count += 1u;
+    }
+    if (files.names != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(files.names, REDDO_PACK_OWNER);
+    }
+    return whole;
+}
+
 // The arguments of the word put into `words`. The answer is the count of those that are no option, or 0 where they are
 // those of no pack and of no unpack
 static unsigned int pack_words_read(const ReddoWordsCfg *args, ReddoPackWords *words)
@@ -63,12 +100,10 @@ static unsigned int pack_words_read(const ReddoWordsCfg *args, ReddoPackWords *w
         if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = word, .other = "--project", .cap = EMBED_SIZEOF("--project")))
         {
             at += 1;
-            if ((at >= args->count) || (words->projects_count >= REDDO_PACK_PROJECTS))
+            if ((at >= args->count) || !pack_projects_read(args->words[at], words))
             {
                 return 0;
             }
-            words->projects[words->projects_count] = args->words[at];
-            words->projects_count += 1u;
         }
         else if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = word, .other = "--set", .cap = EMBED_SIZEOF("--set")))
         {

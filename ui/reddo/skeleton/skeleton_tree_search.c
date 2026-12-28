@@ -14,9 +14,11 @@
 #define SEARCH_SIGNS "*?\\.+^${}()|[]"
 #define SEARCH_ESCAPED "*?/\\"
 
-// the wildcards of the text `text`, `length` bytes, written into `line` as a regular expression
-static void tree_search_wild(const char *text, unsigned long long length, VerbaLinea *line)
+void reddo_skeleton_tree_search_wild(const ReddoSkeletonTreeSearchCfg *args)
 {
+    const char *const text = args->text;
+    const unsigned long long length = args->length;
+    VerbaLinea *const line = args->line_out;
     unsigned long long at = 0ULL;
     while (at < length)
     {
@@ -95,7 +97,8 @@ int reddo_skeleton_tree_search_matched(const ReddoSkeletonTreeSearchCfg *args)
     }
     else
     {
-        tree_search_wild(text, length, &pattern);
+        EMBED_CALL(reddo_skeleton_tree_search_wild, ReddoSkeletonTreeSearchCfg, .text = text, .length = length,
+                   .line_out = &pattern);
     }
     (void)mmgr_line_finish(&pattern);
     // an expression that reads only with no `u` reads as the find of a page reads one

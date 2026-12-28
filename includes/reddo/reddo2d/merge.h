@@ -1,0 +1,67 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// merge.h: the animations of one skeleton put into the text of another one, as the merge of the import of Spine 4.3
+// (merge.c)
+#ifndef REDDO2D_MERGE_H
+#define REDDO2D_MERGE_H
+#include "embed_dispatch_layout.h"
+#include "platform/platform.h"
+#include "platform/platform_pool.h"
+#include "reddo2d.h"
+
+// the text that a refusal belongs to: the one that takes the animations, or the one that gives them
+#define REDDO2D_MERGE_INTO 0u
+#define REDDO2D_MERGE_FROM 1u
+
+// a text of a skeleton with its length
+typedef struct
+{
+    const char *text;
+    unsigned int length;
+} Reddo2dMergeText;
+
+// The counts of a merge. The first is that of the new animations. Then come those that take the place of one with the
+// same name, and those that stay out as their name is there
+typedef struct
+{
+    unsigned int added;
+    unsigned int replaced;
+    unsigned int kept;
+} Reddo2dMergeCounts;
+
+typedef struct Reddo2dMergeCfg Reddo2dMergeCfg;
+
+// The text `into` with the animations of the text `from`, onto the empty text `text_out`. Each new animation goes to
+// the end in the order of `from`, as its own bytes. The names at `names_read` pick the animations, and with 0 `names`
+// each of them goes. An animation whose name `into` has stays out. With `replaces` 1 it takes the place of that one.
+//
+// The call reads the new text whole. The answer is REDDO2D_READ, or a refusal of a read. `refused_out` gets
+// REDDO2D_MERGE_* for its text, and `line_out` its line there, 0 for none. An animation that names a bone that `into`
+// does not have is such a refusal. A name of `names_read` that `from` does not have is REDDO2D_NAME_UNKNOWN with no
+// line
+unsigned int reddo2d_merge_animations(const Reddo2dMergeCfg *args);
+
+struct Reddo2dMergeCfg
+{
+    Reddo2dMergeText into;
+    Reddo2dMergeText from;
+    const char *const *names_read;
+    unsigned int names;
+    int replaces;
+    PlatformText *text_out;
+    Reddo2dMergeCounts *counts_out;
+    unsigned int *refused_out;
+    unsigned int *line_out;
+    const CellOwner *owner;
+};
+
+typedef struct
+{
+    unsigned int (*animations)(const Reddo2dMergeCfg *args);
+} Reddo2dMergeNs;
+EMBED_TABLE_LAYOUT(Reddo2dMergeNs, animations);
+EMBED_TABLE_STORAGE Reddo2dMergeNs reddo2d_merge EMBED_UNUSED = {
+    .animations = reddo2d_merge_animations,
+};
+
+#endif

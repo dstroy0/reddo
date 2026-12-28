@@ -20,6 +20,9 @@ typedef struct ReddoSkeletonTreeSearchCfg ReddoSkeletonTreeSearchCfg;
 // No text matches no row. 1, or 0 where the text is no regular expression or passes REDDO_SKELETON_SEARCH_BYTES. Its
 // cell comes from `owner`, and a pool with no room gives no match
 int reddo_skeleton_tree_search_matched(const ReddoSkeletonTreeSearchCfg *args);
+// the wildcards of the `length` bytes at `text`, and each other character of it, put on `line_out` as a regular
+// expression
+void reddo_skeleton_tree_search_wild(const ReddoSkeletonTreeSearchCfg *args);
 // The next row with a match after the row `at`, or the one before it where `forward` is 0. The step goes round the
 // tree and passes the rows that a filter leaves out. An `at` past the rows begins at an end of the tree. REDDO2D_NONE
 // for no such row
@@ -34,6 +37,7 @@ struct ReddoSkeletonTreeSearchCfg
     unsigned int at;
     int forward;
     unsigned int *matched_out;
+    VerbaLinea *line_out;
     const CellOwner *owner;
 };
 
@@ -41,11 +45,13 @@ typedef struct
 {
     int (*matched)(const ReddoSkeletonTreeSearchCfg *args);
     unsigned int (*stepped)(const ReddoSkeletonTreeSearchCfg *args);
+    void (*wild)(const ReddoSkeletonTreeSearchCfg *args);
 } ReddoSkeletonTreeSearchNs;
-EMBED_TABLE_LAYOUT(ReddoSkeletonTreeSearchNs, matched, stepped);
+EMBED_TABLE_LAYOUT(ReddoSkeletonTreeSearchNs, matched, stepped, wild);
 EMBED_TABLE_STORAGE ReddoSkeletonTreeSearchNs reddo_skeleton_tree_search EMBED_UNUSED = {
     .matched = reddo_skeleton_tree_search_matched,
     .stepped = reddo_skeleton_tree_search_stepped,
+    .wild = reddo_skeleton_tree_search_wild,
 };
 
 #endif
