@@ -35,6 +35,8 @@ row color color color default 989898ff
 row visible visible truth default true
 row name name truth default false
 row select select truth default true
+row iconSize iconSize number default 1
+row iconRotation iconRotation number default 0
 row icon icon word
 
 record slot at slot

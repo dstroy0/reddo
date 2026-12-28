@@ -67,6 +67,8 @@ row transform transform word default normal
 row skin skin truth default false
 row color color color default 9b9b9bff
 nop icon
+nop iconSize
+nop iconRotation
 nop visible
 nop name
 nop select

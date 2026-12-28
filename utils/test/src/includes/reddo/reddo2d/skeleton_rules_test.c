@@ -25,6 +25,8 @@ static const StatementKey s_bone_keys[] = {{"x", REDDO2D_BONE_X, STATEMENT_NUMBE
                                            {"skin", REDDO2D_BONE_SKIN, STATEMENT_TRUTH, 0u},
                                            {"color", REDDO2D_BONE_COLOR, STATEMENT_COLOR, 0u},
                                            {"icon", 0u, STATEMENT_NAME, 0u},
+                                           {"iconSize", REDDO2D_BONE_ICON_SIZE, STATEMENT_NUMBER, 0u},
+                                           {"iconRotation", REDDO2D_BONE_ICON_ROTATION, STATEMENT_NUMBER, 0u},
                                            {"visible", REDDO2D_BONE_VISIBLE, STATEMENT_TRUTH, 0u},
                                            {"name", REDDO2D_BONE_NAME, STATEMENT_TRUTH, 0u},
                                            {"select", REDDO2D_BONE_SELECT, STATEMENT_TRUTH, 0u}};
@@ -207,8 +209,8 @@ static const char *const s_property[] = {"rotate", "x", "y", "scaleX", "scaleY",
 static const char *const s_scale[] = {"none", "uniform", "volume"};
 
 // the values of a record that gives none, by their places
-static const double s_bone_defaults[REDDO2D_BONE_VALUES] = {0.0, 0.0, 0.0, 1.0,         1.0, 0.0, 0.0,
-                                                            0.0, 0.0, 0.0, 0x989898ffu, 1.0, 0.0, 1.0};
+static const double s_bone_defaults[REDDO2D_BONE_VALUES] = {0.0, 0.0, 0.0,         1.0, 1.0, 0.0, 0.0, 0.0,
+                                                            0.0, 0.0, 0x989898ffu, 1.0, 0.0, 1.0, 1.0, 0.0};
 static const double s_slot_defaults[REDDO2D_SLOT_VALUES] = {0xffffffffu, 0.0, 0.0, 1.0};
 static const double s_constraint_defaults[4][REDDO2D_CONSTRAINT_VALUES] = {
     {0.0, 0.0, 1.0, 0.0, 1.0},

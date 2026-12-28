@@ -497,6 +497,20 @@ static void essential_checked(void)
     s_essential = 0;
 }
 
+// The size and the turn of the icon of a bone, which version 4.3 has. The turn has the other sign in Spine, where y
+// goes up. The text of the JSON and the binary both give them back
+static void icon_checked(void)
+{
+    static const char s_icon[] = "skeleton a\nfps 24\nbone root color ff0000ff icon ik iconSize 2 iconRotation 45\n"
+                                 "bone root.arm x 3 icon star\nanimation a\ntime 0\nroot.rotate(deg 5)\nend\n";
+    // the scale 2 and the turn of -45 degrees
+    static const char s_look[] = {0x40, 0, 0, 0, (char)0xc2, 0x34, 0, 0};
+    embed_word size = 0u;
+    check_that((packed(s_icon, &size) == REDDO2D_READ) && file_has(size, s_look, EMBED_SIZEOF(s_look)),
+               "the binary has the size and the turn of the icon of a bone");
+    whole_checked(s_icon, "icon43");
+}
+
 static void refusals_checked(void)
 {
     static const char s_mesh[] = "skeleton a\nbone root\nslot root.a\nskin default\nattachment root.a.b mesh hull 4\n"
@@ -528,6 +542,7 @@ int program_main(int word_count, char **words)
     rules_begun(CHECK_SPINE_LATE);
     rows_checked();
     whole_checked(s_skeleton, "whole43");
+    icon_checked();
     whole_checked(s_late, "late");
     sequence_checked();
     refusals_checked();

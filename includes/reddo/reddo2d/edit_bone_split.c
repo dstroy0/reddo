@@ -200,9 +200,10 @@ static void split_ends(float length, unsigned int count, int fibonacci, float *e
 // checks, and one that does not nest takes the turn too
 static void split_keys_put(StatementLine line, int nests, VerbaLinea *out)
 {
-    static const char *const s_keys[] = {"color",  "icon",   "visible", "name",   "select",  "rotation",
-                                         "scaleX", "scaleY", "shearX",  "shearY", "inherit", "transform"};
-    const unsigned int kinds = nests ? 5u : (unsigned int)(EMBED_SIZEOF(s_keys) / EMBED_SIZEOF(s_keys[0]));
+    static const char *const s_keys[] = {"color",  "icon",   "iconSize", "iconRotation", "visible",
+                                         "name",   "select", "rotation", "scaleX",       "scaleY",
+                                         "shearX", "shearY", "inherit",  "transform"};
+    const unsigned int kinds = nests ? 7u : (unsigned int)(EMBED_SIZEOF(s_keys) / EMBED_SIZEOF(s_keys[0]));
     StatementWord words[REDDO2D_WORDS];
     unsigned int count = 0u;
     const int reads = statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ;

@@ -83,11 +83,10 @@ static void binary_bones_put(SpineBinary *binary)
             {
                 spine_binary_text_put(binary, "icon", icon);
             }
-            // the size and the turn of the icon, which only the editor of Spine reads
             if (late)
             {
-                (void)spine_binary_float(binary);
-                (void)spine_binary_float(binary);
+                spine_binary_float_put(binary, "iconSize", 1.0);
+                spine_binary_float_put(binary, "iconRotation", 0.0);
             }
             spine_binary_mark_put(binary, "visible", spine_binary_truth(binary), EMBED_TRUE);
         }

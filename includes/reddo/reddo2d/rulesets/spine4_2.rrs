@@ -71,6 +71,8 @@ row inherit inherit word default normal
 row skin skin truth default false
 row color color color default 9b9b9bff nonessential true
 row icon icon word nonessential true
+nop iconSize
+nop iconRotation
 row visible visible truth default true nonessential true
 nop name
 nop select

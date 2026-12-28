@@ -66,6 +66,8 @@ row length length number default 0
 row transform transform word default normal
 row color color color default 9b9b9bff
 nop icon
+nop iconSize
+nop iconRotation
 nop visible
 nop name
 nop select

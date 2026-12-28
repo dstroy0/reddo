@@ -134,6 +134,8 @@ the editor imports the file again with them. The bake does not read the file.
 | `skin` | a truth: whether the bone is only in the skins that name it | `false` |
 | `color` | the color of the bone in the editor | `989898ff` |
 | `icon` | the icon of the bone in the editor | none |
+| `iconSize` | the scale of the icon | 1 |
+| `iconRotation` | the turn of the icon in degrees | 0 |
 | `visible` | a truth | `true` |
 | `name` | a truth: whether the viewport always shows the name of the bone | `false` |
 | `select` | a truth: whether a press in the viewport selects the bone | `true` |

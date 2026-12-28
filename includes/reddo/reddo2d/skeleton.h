@@ -85,7 +85,8 @@ EMBED_INLINE unsigned int skeleton_kind_scopes(unsigned int kind)
     return REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_EVENT + (kind - REDDO2D_SKELETON_EVENT));
 }
 
-// The values of a bone. `inherit` is a code of REDDO2D_INHERIT_*, and `color` is 0xRRGGBBAA
+// The values of a bone. `inherit` is a code of REDDO2D_INHERIT_*, and `color` is 0xRRGGBBAA. The size of the icon is a
+// scale, and its turn is in degrees
 #define REDDO2D_BONE_X 0u
 #define REDDO2D_BONE_Y 1u
 #define REDDO2D_BONE_ROTATION 2u
@@ -100,7 +101,9 @@ EMBED_INLINE unsigned int skeleton_kind_scopes(unsigned int kind)
 #define REDDO2D_BONE_VISIBLE 11u
 #define REDDO2D_BONE_NAME 12u
 #define REDDO2D_BONE_SELECT 13u
-#define REDDO2D_BONE_VALUES 14u
+#define REDDO2D_BONE_ICON_SIZE 14u
+#define REDDO2D_BONE_ICON_ROTATION 15u
+#define REDDO2D_BONE_VALUES 16u
 
 // the codes of `inherit`, in the order of their words in skeleton_format.md
 #define REDDO2D_INHERIT_NORMAL 0u

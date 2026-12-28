@@ -71,6 +71,8 @@ row inherit inherit word default normal
 row skin skin truth default false
 row color color color default 9b9b9bff nonessential true
 row icon icon word nonessential true
+row iconSize iconSize number default 1 nonessential true
+row iconRotation iconRotation number negate true default 0 nonessential true
 row visible visible truth default true nonessential true
 nop name
 nop select
@@ -547,9 +549,8 @@ field length float
 field skin truth
 field color color nonessential true
 field icon text nonessential true
-# the size and the turn of the icon, which reddo2d does not have
-field "" float default 1 nonessential true
-field "" float default 0 nonessential true
+field iconSize float default 1 nonessential true
+field iconRotation float default 0 nonessential true
 field visible truth nonessential true
 
 record bytes at slot
