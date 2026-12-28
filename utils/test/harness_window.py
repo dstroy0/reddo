@@ -9,7 +9,7 @@ through harness_win32.py, and on an X11 display through harness_x11.py, which ha
 - `harness.py window watch [--seconds 25]`: started alone with its output kept, ended after.
 - `harness.py window shot [--id N] [--width 480] [--height 320] [--to NAME] [--crop X Y W H] [--half]`: its top-left
   pictured to build/harness/window_shot.png, or to NAME.png. A width or a height of 0 takes the whole window.
-- `harness.py window rest|press|read|probe|r2d`: a window driven and read live, as a person and a debugger do
+- `harness.py window rest|press|read|probe|reddo`: a window driven and read live, as a person and a debugger do
   (harness_window_live.py).
 - `harness.py window zoom [--x --y --width --height --scale]`: a part drawn larger to build/harness/window_zoom.png.
 - `harness.py window record [--for 3000] [--start]`: recorded as a video at the display's rate, lossless, into
@@ -79,7 +79,7 @@ def bin_named(wanted):
 
 
 def gui_name():
-    return bin_named("gui")
+    return bin_named("reddo")
 
 
 def host_target():
@@ -147,7 +147,7 @@ def windows_ended():
 def window_placed(process_id, display, titled=True):
     """The process's window waited for and moved onto the display's working area. It stays above every other window
     there, the telemetry's windows too. The window of a started tab has its own title; with `titled` 0 the place
-    takes any title, as r2d's title is the name of its file. A window under the person's pointer goes to the side of the
+    takes any title, as reddo's title is the name of its file. A window under the person's pointer goes to the side of the
     display that the pointer is not on, where one has the room. Else the moves of that pointer join the moves that the
     harness posts. True once it is there."""
     win = screen()
@@ -616,7 +616,7 @@ class WindowPipe:
 
 
 _JOINED = []
-# the handle of a window that has no pipe of its own, as r2d. The command posts its moves to the window's queue
+# the handle of a window that has no pipe of its own, as reddo. The command posts its moves to the window's queue
 _POSTED = []
 # the handle of the window that a move goes to where its pipe has no pointer command
 _QUEUED = []
@@ -794,50 +794,29 @@ def cmd_pointer(a):
     return code
 
 
-GUI_CHECKS = os.path.join(ROOT, "utils", "test", "src", "ui", "gui", "gui_test.sh")
-
-
-def cmd_check(a):
-    """The window's C checked without a display: every *_test.c under utils/test/src/ui/gui, or those named."""
-    import harness_cli
-
-    if a.docker or (a.on is not None):
-        import harness_window_host
-
-        return harness_window_host.checks_on_host(a)
-    seen = []
-    env = harness_cli.checks_env(a)
-    if a.only:
-        env["ORIOR_WINDOW_CHECKS"] = a.only
-    code = harness_cli.streamed([harness_cli.bash(), GUI_CHECKS, *a.names], seen=seen, env=env)
-    failed, failing, _ = harness_cli.checks_summed("window check", "".join(seen), code)
-    return code or (1 if (failed or failing) else 0)
+# the program that writes the icon file of reddo
+REDDO_ICON_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "icon", "icon_test.sh")
 
 
 def cmd_icon(a):
-    """The icon files of the programs. The run builds utils/test/src/ui/gui/icon_file.c as it builds a check, and runs
-    it. Each file goes beside the .rc that names it. A build on Windows compiles that .rc into its program. The file
-    orior.ico is the icon of tab. The file reddo.ico is the icon of r2d and of reddo2d."""
+    """The icon file of the programs. The run builds reddo_icon_file.c as it builds a check, and runs it. The file goes
+    beside the .rc that names it. A build on Windows compiles that .rc into its program."""
     import harness_cli
     import shutil
 
-    icons = (("orior.ico", ("ui", "gui", "src")), ("reddo.ico", ("includes", "reddo", "icon")))
-    written = [os.path.join(ROOT, "build", "gui_test", name) for name, _ in icons]
-    for path in written:
-        if os.path.exists(path):
-            os.remove(path)
-    code = harness_cli.streamed([harness_cli.bash(), GUI_CHECKS, "icon_file"])
+    path = os.path.join(ROOT, "build", "icon_test", "reddo.ico")
+    if os.path.exists(path):
+        os.remove(path)
+    code = harness_cli.streamed([harness_cli.bash(), REDDO_ICON_CHECKS, "reddo_icon_file"])
     if code:
         return code
     # The script prints the exit of the program and does not return it. An absent file is thus the failure
-    absent = [os.path.basename(path) for path in written if not os.path.exists(path)]
-    if absent:
-        print("icon: not written: %s" % ", ".join(absent), flush=True)
+    if not os.path.exists(path):
+        print("icon: not written: reddo.ico", flush=True)
         return 1
-    for path, (name, folder) in zip(written, icons):
-        retained = os.path.join(ROOT, *folder, name)
-        shutil.copyfile(path, retained)
-        print("icon: %s, %d bytes" % (os.path.relpath(retained, ROOT), os.path.getsize(retained)), flush=True)
+    retained = os.path.join(ROOT, "includes", "reddo", "icon", "reddo.ico")
+    shutil.copyfile(path, retained)
+    print("icon: %s, %d bytes" % (os.path.relpath(retained, ROOT), os.path.getsize(retained)), flush=True)
     return 0
 
 
@@ -1869,15 +1848,7 @@ def register(sub):
     p.add_argument("words", nargs="+", help="on|off|lock|free|read, or nudge dx dy [count]")
     p.add_argument("--id", type=int, default=0, help="the window's process, the started one where 0")
     p.set_defaults(fn=cmd_raw)
-    p = window.add_parser("check", help="the window's C checked without a display, every check where none is named")
-    p.add_argument("names", nargs="*", help="checks by name, raster or glyphs, each a *_test.c under utils/test/src/ui/gui")
-    p.add_argument("--sanitize", choices=("address", "thread"), default="", help="the checks built and run under this sanitizer, a report failing its check")
-    p.add_argument("--owners", action="store_true", help="each check's end prints MMgr's owner table, every owner's bytes now and its peak")
-    p.add_argument("--only", default="", help="of window_test.c, the checks named here alone, separated by commas, as table or saves,closes")
-    p.add_argument("--on", nargs="?", const="", default=None, metavar="HOST", help="the checks run on this Linux host over ssh, as user@host; alone, on the host the preference checks.host names (harness_window_host.py)")
-    p.add_argument("--docker", action="store_true", help="the checks run in the harness's Linux image, the container orior-ui-linux (harness_window_host.py)")
-    p.set_defaults(fn=cmd_check)
-    p = window.add_parser("icon", help="the icon files of the programs on Windows: orior.ico for tab, and reddo.ico for r2d and reddo2d")
+    p = window.add_parser("icon", help="the icon file of the programs on Windows, reddo.ico, written anew")
     p.set_defaults(fn=cmd_icon)
     p = window.add_parser("session", help="the tree's retained session in orior's state: written from the tabs given, or printed")
     p.add_argument("tabs", nargs="*", help="the tabs' paths from the tree's top, in order")

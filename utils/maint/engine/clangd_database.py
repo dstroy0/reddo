@@ -44,7 +44,7 @@ OUT = os.path.join(ROOT, "build", "compile_commands.json")
 # as C. Every entry takes the folders and settings that file_defs.sh gives a program that links MMgr
 # (FILE_DEFS_MMGR_FLAGS)
 LIBRARIES = tuple(os.path.join(ROOT, "deps", name) for name in ("mmgr", "embedded_types"))
-FILE_DEFS = os.path.join(ROOT, "includes", "file_defs", "file_defs.sh")
+FILE_DEFS = os.path.join(ROOT, "deps", "base", "includes", "file_defs", "file_defs.sh")
 ASSIGNED = re.compile(r'^([A-Z_]+)="([^"]*)"$', re.MULTILINE)
 MMGR_FLAGS = re.compile(r"^FILE_DEFS_MMGR_FLAGS=\(([^)]*)\)", re.MULTILINE)
 
@@ -238,13 +238,13 @@ def main():
                       "include path cannot tell them apart" % (path, text))
                 return 1
     reached = c_headers(files, by_name)
-    # imp finds the toolkits, and the tree builds imp to ask it. A reader of the C alone, such as bounds_check.py,
+    # imp finds the toolkits, and a tree with a CUDA source builds imp to ask it. A reader of the C alone, such as bounds_check.py,
     # needs neither the toolkits nor that build
-    cuda, architecture, host = ("", "sm_86", []) if options.no_toolchain else toolchain()
+    cuda, architecture, host = ("", "sm_86", []) if options.no_toolchain or not any(path.endswith(".cu") and ("/deps/" not in path) for path in files) else toolchain()
     folders = {scope: ["-I" + directory for directory in sorted(found)] for scope, found in header_folders.items()}
     # the owners of the programs, which each build of a program includes ahead of every source (platform_places.h)
-    owners = [word for name in ("ui/cli/src/cli_owners.h", "ui/r2d/r2d_owners.h") for word in ("-include", slashed(os.path.join(ROOT, name)))]
-    includes = library_flags() + owners + folders[""] + ["-I" + slashed(ROOT)]
+    owners = [word for name in ("ui/reddo/reddo_owners.h",) for word in ("-include", slashed(os.path.join(ROOT, name)))]
+    includes = library_flags() + owners + folders[""] + ["-I" + slashed(os.path.join(ROOT, name)) for name in ("", "includes", "deps/base/includes", "deps/window/includes")]
     cuda_flags = ["clang++", "-xcuda", "--cuda-gpu-arch=" + architecture, "-Wno-unknown-cuda-version", "-std=c++17"]
     if cuda:
         cuda_flags.insert(2, "--cuda-path=" + cuda)

@@ -1,0 +1,97 @@
+# reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+#
+# The builds of reddo and its checks, by its own harness, on the runner of each system. They run on each push to main and
+# each pull request that changes the code, its dependencies or its checks. The job fails where a build or a check fails.
+
+name: reddo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ui/**"
+      - "includes/**"
+      - "deps/**"
+      - "examples/**"
+      - "utils/test/**"
+      - ".github/workflows/reddo.yml"
+      - "!**/*.md"
+  pull_request:
+    paths:
+      - "ui/**"
+      - "includes/**"
+      - "deps/**"
+      - "examples/**"
+      - "utils/test/**"
+      - ".github/workflows/reddo.yml"
+      - "!**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A run on main goes to its end, since pushes come faster than it does, and the newest push waits for it. A newer push to
+# a pull request stops the run that it makes stale
+concurrency:
+  group: reddo-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential clang lld llvm cmake ninja-build xvfb fonts-dejavu-core
+
+      # the archiver of LLVM, which reads an object of any optimization, comes from Homebrew. The builds keep the clang of
+      # Xcode through CC
+      - name: macOS tools
+        if: runner.os == 'macOS'
+        run: |
+          brew install llvm ninja
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "CC=/usr/bin/clang" >> "$GITHUB_ENV"
+
+      - name: The main program
+        run: bash ui/reddo/build.sh
+
+      - name: The player
+        run: bash ui/reddo_player/build.sh
+
+      - name: The checks of the physics
+        run: python utils/test/harness.py reddo2d physics
+
+      - name: The checks of the sound
+        run: python utils/test/harness.py reddo2d audio
+
+      - name: The checks of the engine
+        run: python utils/test/harness.py reddo2d check
+
+      # a check of the main program can open a window, and Linux has an X display in memory for it
+      - name: The checks of the main program
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s '-screen 0 1920x1080x24 -dpi 96' python utils/test/harness.py reddo2d reddo
+
+      - name: The checks of the main program
+        if: runner.os != 'Linux'
+        run: python utils/test/harness.py reddo2d reddo

@@ -96,7 +96,7 @@ def cli_driven(options):
 
     import harness_window
 
-    window_built(bin_named("gui"))
+    window_built(bin_named("reddo"))
     harness_window.windows_ended()
     display = harness_window.display_numbered(options.monitor)
     words = [sys.executable, "-I", os.path.join(SUITE, "cli_sweep.py"), "--display", display]

@@ -1,9 +1,9 @@
-# reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+# orior - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 """harness.py reddo2d: the checks of the sprite engine and its demo. The source group gains the checks of a change.
 
     `harness.py reddo2d check [name...]`  each *_test.c under utils/test/src/includes/reddo/reddo2d, or those named.
-    `harness.py reddo2d r2d [name...]`    each *_test.c under utils/test/src/ui/r2d, or those named.
+    `harness.py reddo2d reddo [name...]`    each *_test.c under utils/test/src/ui/reddo, or those named.
     `harness.py reddo2d audio [name...]`    each *_test.c under utils/test/src/includes/reddo/audio, or those named.
     `harness.py reddo2d physics [name...]`  each *_test.c under utils/test/src/includes/reddo/physics, or those named.
 
@@ -11,8 +11,8 @@
     `harness.py reddo2d lights [--at S]`  the lights example played from its replay on the harness's display, and its
                                           window pictured after S seconds to build/harness/lights.png. `--game` plays
                                           another game named lights from the same replay.
-    `harness.py reddo2d full`             the window's checks, the checks of physics, of reddo2d and of r2d, the
-                                          window, the game compositor and the demo, with one summary.
+    `harness.py reddo2d full`             the checks of physics, of reddo2d, of reddo and of the sound, the main
+                                          program, the player and the demo, with one summary.
 
     `harness.py source cross FILE...`     each file compiled for Linux on x86_64 and aarch64 and for macOS on arm64.
     `harness.py source prose`             the comment check of utils/maint/prose, its findings in the changed files.
@@ -35,12 +35,12 @@ import harness_cli  # noqa: E402
 import harness_unity  # noqa: E402
 
 ROOT = findroot.root()
-GUI_CHECKS = os.path.join(ROOT, "utils", "test", "src", "ui", "gui", "gui_test.sh")
 REDDO2D_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "reddo2d", "reddo2d_test.sh")
-R2D_CHECKS = os.path.join(ROOT, "utils", "test", "src", "ui", "r2d", "r2d_test.sh")
+REDDO_CHECKS = os.path.join(ROOT, "utils", "test", "src", "ui", "reddo", "reddo_test.sh")
 AUDIO_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "audio", "audio_test.sh")
 PHYSICS_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "physics", "physics_test.sh")
-GAME_BUILD = os.path.join(ROOT, "ui", "reddo2d", "build.sh")
+REDDO_BUILD = os.path.join(ROOT, "ui", "reddo", "build.sh")
+GAME_BUILD = os.path.join(ROOT, "ui", "reddo_player", "build.sh")
 DEMO_GAME = os.path.join(ROOT, "examples", "reddo2d", "demo.game")
 DEMO_FOLDER = os.path.join(ROOT, "build", "demo_try")
 DOCS_CHECK = os.path.join(ROOT, "utils", "maint", "prose", "docs_check")
@@ -51,8 +51,8 @@ CROSS_WORDS = ["-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wconversion", 
                "-Wdouble-promotion", "-Wfloat-conversion", "-I", "deps/mmgr/include", "-I", "deps/mmgr/src",
                "-I", "deps/embedded_types/include", "-DMMGR_ENABLE_DMA=0", "-DMMGR_ENABLE_EXTRAM=0",
                "-DMMGR_ALIGN_BYTES=32", "-DMMGR_ENABLE_HW_MEM_CAPACITY_CB=1",
-               "-include", "ui/cli/src/cli_owners.h", "-include", "ui/r2d/r2d_owners.h",
-               "-DBLOCK_PARTS_OWN(part_)=part_(TAB_BEADS,2u)part_(THEME_IMAGE,1u)part_(PREFERENCES,1u)part_(PREFERENCES_GROUND,2u)part_(DIALOG,1u)part_(DIALOG_GROUND,2u)part_(FLOATED,1u)part_(WORDMARK_UNDER,1u)part_(WORDMARK_NAME,1u)part_(WORDMARK_FLIGHT,1u)part_(WORDMARK_WORK,1u)"]
+               "-I", "includes", "-I", "deps/base/includes", "-I", "deps/window/includes",
+               "-include", "ui/reddo/reddo_owners.h", "-DBLOCK_PARTS_OWN(part_)=part_(DIALOG,1u)"]
 # A warning that the house style gives and keeps: a compound literal names the fields that it sets, and no others
 CROSS_HOUSE = "missing field"
 # The names that the tree bans, each as its length and the SHA-256 of its lower case. The file holds no name
@@ -104,9 +104,9 @@ def cmd_check(a):
     return checks_ran(REDDO2D_CHECKS, a.names, "reddo2d check")
 
 
-def cmd_r2d(a):
-    """The checks of r2d, each *_test.c under utils/test/src/ui/r2d, or those named"""
-    return checks_ran(R2D_CHECKS, a.names, "r2d check")
+def cmd_reddo(a):
+    """The checks of reddo, each *_test.c under utils/test/src/ui/reddo, or those named"""
+    return checks_ran(REDDO_CHECKS, a.names, "reddo check")
 
 
 def cmd_audio(a):
@@ -120,20 +120,20 @@ def cmd_physics(a):
 
 
 def game_program(label):
-    """The path of the game compositor of the host, or None where it is not there.
+    """The path of the player of the host, or None where it is not there.
 
     The call prints the miss under `label`"""
     target, suffix, _ = harness_unity.host_target()
-    program = os.path.join(ROOT, "build", "cli", target, harness_unity.program_name(ROOT, "game_compositor") + suffix)
+    program = os.path.join(ROOT, "build", "cli", target, harness_unity.program_name(ROOT, "reddo_player") + suffix)
     if os.path.isfile(program):
         return program
-    print("%s: %s is not there. Run `harness.py reddo2d full` or the game compositor's build.sh" %
+    print("%s: %s is not there. Run `harness.py reddo2d full` or the player's build.sh" %
           (label, os.path.relpath(program, ROOT)), flush=True)
     return None
 
 
 def cmd_demo(a):
-    """The game compositor built, and the demo game played in its window from its replay. The run passes where the game
+    """The player built, and the demo game played in its window from its replay. The run passes where the game
     plays each step of the replay to its end. The replay has the inputs alone, and the check `game_digest` compares the
     digests of the steps"""
     code = harness_cli.streamed([harness_cli.bash(), GAME_BUILD])
@@ -233,14 +233,14 @@ def cmd_lights(a):
 
 
 def cmd_full(a):
-    """The checks of the window, of physics, of reddo2d and of r2d. Then the window and the game compositor built, and
+    """The checks of physics, of reddo2d, of reddo and of the sound. Then the main program and the player built, and
     the demo played. Each step runs where the steps before it pass, and one summary follows"""
-    steps = (("window check", lambda: checks_ran(GUI_CHECKS, [], "window check")),
-             ("physics check", lambda: checks_ran(PHYSICS_CHECKS, [], "physics check")),
+    steps = (("physics check", lambda: checks_ran(PHYSICS_CHECKS, [], "physics check")),
              ("reddo2d check", lambda: checks_ran(REDDO2D_CHECKS, [], "reddo2d check")),
-             ("r2d check", lambda: checks_ran(R2D_CHECKS, [], "r2d check")),
-             ("window build", lambda: harness_cli.streamed([harness_cli.bash(), harness_cli.CLI_BUILD, "window"])),
-             ("game compositor build", lambda: harness_cli.streamed([harness_cli.bash(), GAME_BUILD])),
+             ("reddo check", lambda: checks_ran(REDDO_CHECKS, [], "reddo check")),
+             ("audio check", lambda: checks_ran(AUDIO_CHECKS, [], "audio check")),
+             ("reddo build", lambda: harness_cli.streamed([harness_cli.bash(), REDDO_BUILD])),
+             ("player build", lambda: harness_cli.streamed([harness_cli.bash(), GAME_BUILD])),
              ("demo", lambda: cmd_demo(a)))
     results = []
     for name, step in steps:
@@ -350,9 +350,9 @@ def register(sub):
     p = reddo2d.add_parser("check", help="each *_test.c under utils/test/src/includes/reddo/reddo2d, or those named")
     p.add_argument("names", nargs="*", help="checks by name, pose or edit")
     p.set_defaults(fn=cmd_check)
-    p = reddo2d.add_parser("r2d", help="each *_test.c under utils/test/src/ui/r2d, or those named")
+    p = reddo2d.add_parser("reddo", help="each *_test.c under utils/test/src/ui/reddo, or those named")
     p.add_argument("names", nargs="*", help="checks by name")
-    p.set_defaults(fn=cmd_r2d)
+    p.set_defaults(fn=cmd_reddo)
     p = reddo2d.add_parser("audio", help="each *_test.c under utils/test/src/includes/reddo/audio, or those named")
     p.add_argument("names", nargs="*")
     p.set_defaults(fn=cmd_audio)
@@ -367,8 +367,8 @@ def register(sub):
     p.add_argument("--to", default="lights", help="the name of the picture under build/harness")
     p.add_argument("--game", default=LIGHTS_GAME, help="a game named lights in place of the example, for its replay")
     p.set_defaults(fn=cmd_lights)
-    p = reddo2d.add_parser("full", help="the window's checks, the checks of reddo2d, the window and the game "
-                           "compositor built, and the demo, with one summary")
+    p = reddo2d.add_parser("full", help="each check of reddo, the main program and the player built, and "
+                           "the demo, with one summary")
     p.set_defaults(fn=cmd_full)
 
 
