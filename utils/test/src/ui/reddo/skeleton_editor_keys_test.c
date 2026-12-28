@@ -1988,8 +1988,8 @@ static void sequences_checked(Raster *raster, Work *work, const WindowFrame *fra
     (void)row_pressed(work, frame, REDDO2D_TREE_ATTACHMENT, "box");
     check_that(shown_read().constraint.rows == 0u, "a region with shapes has no check Sequence");
     (void)row_pressed(work, frame, REDDO2D_TREE_ATTACHMENT, "walk2");
-    check_that((shown_read().constraint.rows == 1u) && (constraint_row("Sequence") == ROW_CHECK) &&
-                   (shown_read().constraint.row[ROW_CHECK].lit == 0u),
+    check_that((shown_read().constraint.rows == 2u) && (constraint_row("Sequence") == ROW_CHECK) &&
+                   constraint_shows("Path", "walk2") && (shown_read().constraint.row[ROW_CHECK].lit == 0u),
                "a region with an image has the check Sequence, off");
     check_that((sequence_pressed(work, frame, ROW_CHECK, 0u) == (int)WORK_EDITED) &&
                    view_holds(key, "walk2 region width 8 height 8 path walk count 3 setup 1\n") &&
@@ -2054,8 +2054,17 @@ static void sequences_checked(Raster *raster, Work *work, const WindowFrame *fra
     (void)row_pressed(work, frame, REDDO2D_TREE_ATTACHMENT, "walk2");
     check_that((sequence_pressed(work, frame, ROW_CHECK, 0u) == (int)WORK_EDITED) &&
                    view_holds(key, "walk2 region width 8 height 8 path walk3\n") && !view_holds(key, "sequence(") &&
-                   view_holds(key, "root.rotate(deg 0)\n") && (shown_read().constraint.rows == 1u),
+                   view_holds(key, "root.rotate(deg 0)\n") && (shown_read().constraint.rows == 2u),
                "the check off gives the path its number back and takes the keys out");
+    check_that(
+        constraint_shows("Path", "walk3") && (constraint_typed(work, frame, "Path", "my walk") == (int)WORK_EDITED) &&
+            view_holds(key, "walk2 region width 8 height 8 path \"my walk\"\n") && constraint_shows("Path", "my walk"),
+        "Path takes a typed path, with quotes round one with a blank");
+    check_that((constraint_typed(work, frame, "Path", "walk2") == (int)WORK_EDITED) &&
+                   view_holds(key, "walk2 region width 8 height 8\n") && constraint_shows("Path", "walk2"),
+               "the name of the attachment takes the path out");
+    arm_undone(work, frame, key);
+    arm_undone(work, frame, key);
     arm_undone(work, frame, key);
     check_that(view_holds(key, "loopReverse 1 0.2)\n") && view_holds(key, "path walk count 3 setup 2\n"),
                "one undo takes the sequence and its keys back");

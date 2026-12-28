@@ -160,6 +160,15 @@ unsigned int skeleton_step_choose_begun_called(const SkeletonStepCfg *args)
 
 unsigned int skeleton_step_choose_turned_called(const SkeletonStepCfg *args)
 {
+    if (skeleton_call_sequence_offered(&(SkeletonCallCfg){.state = args->state, .owns = args->owns}))
+    {
+        // the pencil of the path of an image opens the file dialog
+        if (skeleton_read_sequence_path_row(&(SkeletonReadCfg){.state = args->state, .at = args->args->at}))
+        {
+            (void)skeleton_call_files_picturing_called(&(SkeletonCallCfg){.state = args->state, .owns = args->owns});
+        }
+        return 0u;
+    }
     const unsigned int mode =
         skeleton_call_constraint_choice(&(SkeletonCallCfg){.state = args->state, .at = args->args->at});
     const int again = args->owns->choose->mode == mode;

@@ -463,10 +463,22 @@ void skeleton_read_sequence_shown(const SkeletonReadCfg *args)
                .changed_read = args->state->sequence->changed, .shown_out = args->shown_out);
 }
 
+int skeleton_read_sequence_path_row(const SkeletonReadCfg *args)
+{
+    return (args->at < args->state->sequence->row_count) &&
+           (args->state->sequence->rows[args->at] == REDDO_SKELETON_SEQUENCE_PATH);
+}
+
 const char *skeleton_read_sequence_text(const SkeletonReadCfg *args)
 {
     const unsigned int row = (args->at < args->state->sequence->row_count) ? args->state->sequence->rows[args->at]
                                                                            : REDDO_SKELETON_SEQUENCE_CHECK;
+    if (row == REDDO_SKELETON_SEQUENCE_PATH)
+    {
+        return skeleton_read_sequence_locked(&(SkeletonReadCfg){.state = args->state, .row = row})
+                   ? EMBED_NULL
+                   : args->state->sequence->read.path;
+    }
     const int numbered = (row == REDDO_SKELETON_SEQUENCE_RANGE) || (row == REDDO_SKELETON_SEQUENCE_FPS) ||
                          (row == REDDO_SKELETON_SEQUENCE_FRAME);
     return (numbered && !skeleton_read_sequence_locked(&(SkeletonReadCfg){.state = args->state, .row = row}))

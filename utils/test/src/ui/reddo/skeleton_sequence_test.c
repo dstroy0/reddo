@@ -77,15 +77,15 @@ static void read_checked(void)
     unsigned int rows[REDDO_SKELETON_SEQUENCE_ROWS];
     check_that(setup.found && (setup.sequence.count == 4u) && (setup.sequence.start == 2u) &&
                    (EMBED_CALL(reddo_skeleton_sequence.rows, ReddoSkeletonSequenceCfg, .read = &setup,
-                               .rows_out = rows) == 3u) &&
-                   (rows[2] == REDDO_SKELETON_SEQUENCE_FRAME) &&
+                               .rows_out = rows) == 4u) &&
+                   (rows[2] == REDDO_SKELETON_SEQUENCE_FRAME) && (rows[3] == REDDO_SKELETON_SEQUENCE_PATH) &&
                    row_says(&setup, 0, REDDO_SKELETON_SEQUENCE_RANGE, "2-5") &&
                    row_says(&setup, 0, REDDO_SKELETON_SEQUENCE_FRAME, "1"),
-               "setup mode shows the check, the range and the frame");
+               "setup mode shows the check, the range, the frame and the path");
     const ReddoSkeletonSequenceRead loops = read_at(0u, 2u, EMBED_NULL, EMBED_NULL);
     check_that((loops.amounts[REDDO2D_SEQUENCE_INDEX] == 2.0) && !loops.keyed &&
                    (EMBED_CALL(reddo_skeleton_sequence.rows, ReddoSkeletonSequenceCfg, .read = &loops, .animates = 1,
-                               .rows_out = rows) == REDDO_SKELETON_SEQUENCE_ROWS) &&
+                               .rows_out = rows) == REDDO_SKELETON_SEQUENCE_PATH) &&
                    row_says(&loops, 1, REDDO_SKELETON_SEQUENCE_FPS, "10") &&
                    row_says(&loops, 1, REDDO_SKELETON_SEQUENCE_FRAME, "2"),
                "animate mode shows the key before the frame on show, played up to it");
@@ -161,7 +161,7 @@ static void rows_checked(void)
                                      .shown_out = &shown};
     call.count = reddo_skeleton_sequence.rows(&call);
     reddo_skeleton_sequence.shown(&call);
-    check_that((shown.rows == REDDO_SKELETON_SEQUENCE_ROWS) && (shown.row[0].lit == 1u) && (shown.row[0].locked == 1) &&
+    check_that((shown.rows == REDDO_SKELETON_SEQUENCE_PATH) && (shown.row[0].lit == 1u) && (shown.row[0].locked == 1) &&
                    (shown.row[1].state == REDDO_SKELETON_EDITOR_KEY_KEYED) && (shown.row[1].beside == 1),
                "animate mode locks the check, and the range has the key button");
     check_that((shown.row[2].lit == REDDO_SKELETON_CONSTRAINT_CHOICES) && (shown.row[3].lit == 0u) &&

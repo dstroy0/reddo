@@ -536,6 +536,12 @@ int skeleton_step_sequence_typed(const SkeletonStepCfg *args)
     char act = '=';
     float operand = 0.0f;
     ReddoSkeletonMath math;
+    if (row == REDDO_SKELETON_SEQUENCE_PATH)
+    {
+        return (args->length < REDDO2D_CHAIN_BYTES) &&
+               skeleton_step_image_path_put(&(SkeletonStepCfg){
+                   .state = args->state, .owns = args->owns, .key = args->state->editor->key, .path = args->text});
+    }
     if (row == REDDO_SKELETON_SEQUENCE_RANGE)
     {
         return skeleton_step_sequence_ranged(
@@ -557,7 +563,8 @@ int skeleton_step_sequence_typed(const SkeletonStepCfg *args)
 int skeleton_step_sequence_stepped(const SkeletonStepCfg *args)
 {
     if ((skeleton_read_sequence_text(&(SkeletonReadCfg){.state = args->state, .at = args->at}) == EMBED_NULL) ||
-        (args->owns->sequence->rows[args->at] == REDDO_SKELETON_SEQUENCE_RANGE))
+        (args->owns->sequence->rows[args->at] == REDDO_SKELETON_SEQUENCE_RANGE) ||
+        (args->owns->sequence->rows[args->at] == REDDO_SKELETON_SEQUENCE_PATH))
     {
         return 0;
     }

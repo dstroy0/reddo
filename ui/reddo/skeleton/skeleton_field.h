@@ -42,8 +42,8 @@ typedef struct
 
 // what the field `field` belongs to
 ReddoSkeletonFieldOwner reddo_skeleton_field_owner(const ReddoSkeletonFieldCfg *args);
-// 1 where the field takes words, as a name or a path. `paths` is 1 while the rows of a constraint show the files of a
-// folder
+// 1 where the field takes words, as a name or a path. `paths` is 1 while the row of the field is the path of a folder
+// or of an image
 int reddo_skeleton_field_worded(const ReddoSkeletonFieldCfg *args);
 // 1 where the field takes a step by a key. The digits of a color and a text have none, and nor has the bar
 int reddo_skeleton_field_steps(const ReddoSkeletonFieldCfg *args);

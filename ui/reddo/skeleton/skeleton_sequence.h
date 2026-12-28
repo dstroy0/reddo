@@ -12,14 +12,16 @@
 #include "skeleton_run.h"
 
 // The rows: the check, and the range beside it. In animate mode the modes that go on come next, those that go in
-// reverse, FPS, and Frame beside it. In setup mode Frame comes after the range
+// reverse, FPS, and Frame beside it. In setup mode Frame comes after the range. Last is the path of the image, in setup
+// mode alone, which the attachment has with no sequence too
 #define REDDO_SKELETON_SEQUENCE_CHECK 0u
 #define REDDO_SKELETON_SEQUENCE_RANGE 1u
 #define REDDO_SKELETON_SEQUENCE_MODES 2u
 #define REDDO_SKELETON_SEQUENCE_REVERSES 3u
 #define REDDO_SKELETON_SEQUENCE_FPS 4u
 #define REDDO_SKELETON_SEQUENCE_FRAME 5u
-#define REDDO_SKELETON_SEQUENCE_ROWS 6u
+#define REDDO_SKELETON_SEQUENCE_PATH 6u
+#define REDDO_SKELETON_SEQUENCE_ROWS 7u
 
 // The read of the selected attachment: whether it can take a sequence, its line and its path, and its sequence. Then
 // comes the attachment that its keys name, REDDO2D_NONE where it takes none. A linked mesh with Timelines takes the

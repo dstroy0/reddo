@@ -597,7 +597,9 @@ int skeleton_read_sequence_put(const SkeletonReadCfg *args);
 int skeleton_read_sequence_locked(const SkeletonReadCfg *args);
 // the rows of the sequence of the selected attachment into `shown_out`
 void skeleton_read_sequence_shown(const SkeletonReadCfg *args);
-// the text of the number field in the row `at` of the sequence, EMBED_NULL for a row that takes no text now
+// 1 where the row `at` of the sequence is the path of the image
+int skeleton_read_sequence_path_row(const SkeletonReadCfg *args);
+// the text of the field in the row `at` of the sequence, EMBED_NULL for a row that takes no text now
 const char *skeleton_read_sequence_text(const SkeletonReadCfg *args);
 // the number of the row `row` on show, FPS or Frame
 double skeleton_read_sequence_number_held(const SkeletonReadCfg *args);

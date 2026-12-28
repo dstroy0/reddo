@@ -123,8 +123,9 @@ unsigned int reddo_skeleton_sequence_rows(const ReddoSkeletonSequenceCfg *args)
     {
         const int played = (row == REDDO_SKELETON_SEQUENCE_MODES) || (row == REDDO_SKELETON_SEQUENCE_REVERSES) ||
                            (row == REDDO_SKELETON_SEQUENCE_FPS);
-        const int shows = (row == REDDO_SKELETON_SEQUENCE_CHECK) ||
-                          ((read->sequence.count != 0u) && !(setup && played) &&
+        const int named = row == REDDO_SKELETON_SEQUENCE_PATH;
+        const int shows = (row == REDDO_SKELETON_SEQUENCE_CHECK) || (named && setup) ||
+                          (!named && (read->sequence.count != 0u) && !(setup && played) &&
                            (setup || (row <= REDDO_SKELETON_SEQUENCE_RANGE) || (read->keyer != REDDO2D_NONE)));
         args->rows_out[count] = row;
         count += shows ? 1u : 0u;
@@ -344,7 +345,8 @@ _Static_assert((REDDO2D_SEQUENCE_HOLD == 0u) && (REDDO2D_SEQUENCE_PINGPONG == 3u
 
 int reddo_skeleton_sequence_locked(const ReddoSkeletonSequenceCfg *args)
 {
-    return !args->setup && ((args->row <= REDDO_SKELETON_SEQUENCE_RANGE) || !args->keys);
+    const int own = (args->row <= REDDO_SKELETON_SEQUENCE_RANGE) || (args->row == REDDO_SKELETON_SEQUENCE_PATH);
+    return !args->setup && (own || !args->keys);
 }
 
 unsigned int reddo_skeleton_sequence_moded(const ReddoSkeletonSequenceCfg *args)
@@ -359,10 +361,11 @@ unsigned int reddo_skeleton_sequence_moded(const ReddoSkeletonSequenceCfg *args)
 void reddo_skeleton_sequence_shown(const ReddoSkeletonSequenceCfg *args)
 {
     // the labels of the rows, and those that stand beside the row before them
-    static const char *const s_labels[REDDO_SKELETON_SEQUENCE_ROWS] = {"Sequence", "", "", "", "FPS", "Frame"};
+    static const char *const s_labels[REDDO_SKELETON_SEQUENCE_ROWS] = {"Sequence", "", "", "", "FPS", "Frame", "Path"};
     static const unsigned int s_types[REDDO_SKELETON_SEQUENCE_ROWS] = {
         REDDO_SKELETON_CONSTRAINT_CHECK, REDDO_SKELETON_CONSTRAINT_NUMBER, REDDO_SKELETON_CONSTRAINT_WORDS,
-        REDDO_SKELETON_CONSTRAINT_WORDS, REDDO_SKELETON_CONSTRAINT_NUMBER, REDDO_SKELETON_CONSTRAINT_NUMBER};
+        REDDO_SKELETON_CONSTRAINT_WORDS, REDDO_SKELETON_CONSTRAINT_NUMBER, REDDO_SKELETON_CONSTRAINT_NUMBER,
+        REDDO_SKELETON_CONSTRAINT_NUMBER};
     const ReddoSkeletonSequenceRead *const read = args->read;
     const int animates = args->keys && (read->keyer != REDDO2D_NONE);
     const unsigned int keyed = read->keyed ? REDDO_SKELETON_EDITOR_KEY_KEYED : REDDO_SKELETON_EDITOR_KEY_NONE;
@@ -385,8 +388,12 @@ void reddo_skeleton_sequence_shown(const ReddoSkeletonSequenceCfg *args)
         args->shown_out->row[at] = (ReddoSkeletonConstraintRow){
             .label = s_labels[row],
             .type = s_types[row],
-            .text = args->texts_read[at],
-            .lit = worded ? word : (unsigned int)(read->sequence.count != 0u),
+            // a path is longer than the text of a number
+            .text = (row == REDDO_SKELETON_SEQUENCE_PATH) ? read->path : args->texts_read[at],
+            // the pencil opens the file dialog
+            .edits = ((row == REDDO_SKELETON_SEQUENCE_PATH) && args->setup) ? 1u : 0u,
+            .lit =
+                worded ? word : (unsigned int)((row != REDDO_SKELETON_SEQUENCE_PATH) && (read->sequence.count != 0u)),
             .state = ((row == REDDO_SKELETON_SEQUENCE_RANGE) && animates) ? state : REDDO_SKELETON_EDITOR_KEY_OFF,
             .locked = EMBED_CALL(reddo_skeleton_sequence_locked, ReddoSkeletonSequenceCfg, .row = row,
                                  .setup = args->setup, .keys = args->keys),

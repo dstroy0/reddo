@@ -217,6 +217,9 @@ int skeleton_step_editor_compensate_moved(const SkeletonStepCfg *args);
 int skeleton_step_files_path_put(const SkeletonStepCfg *args);
 // the work of `reddo_skeleton_files_browsed` (skeleton_editor.h)
 int skeleton_step_files_browsed_called(const SkeletonStepCfg *args);
+// The path `path` as that of the image of the selected region or mesh in the view `key`. An empty one, or the name of
+// the attachment, takes the path out. 1 where the text changed
+int skeleton_step_image_path_put(const SkeletonStepCfg *args);
 // the work of `reddo_skeleton_files_pictured` (skeleton_editor.h)
 int skeleton_step_files_pictured_called(const SkeletonStepCfg *args);
 // the value `value` of the row `rule` put into the statement of the picked constraint. `drag` is the step of undo

@@ -76,7 +76,10 @@ unsigned int skeleton_read_field_number(const SkeletonReadCfg *args)
 
 ReddoSkeletonFieldCfg skeleton_read_field_read(const SkeletonReadCfg *args)
 {
-    return (ReddoSkeletonFieldCfg){.field = args->field, .paths = skeleton_read_files_offered(args)};
+    const int rows = (args->field >= REDDO_SKELETON_FIELD_CONSTRAINT) && (args->field < REDDO_SKELETON_FIELD_GRID);
+    const int image = rows && skeleton_read_sequence_path_row(&(SkeletonReadCfg){
+                                  .state = args->state, .at = args->field - REDDO_SKELETON_FIELD_CONSTRAINT});
+    return (ReddoSkeletonFieldCfg){.field = args->field, .paths = skeleton_read_files_offered(args) || image};
 }
 
 const char *skeleton_read_field_export_text(const SkeletonReadCfg *args)
