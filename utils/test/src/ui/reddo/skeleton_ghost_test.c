@@ -137,9 +137,10 @@ static void lines_checked(void)
     const ReddoSkeletonGhostShape boned = {.bones = s_bones, .bone_count = 2u};
     count = EMBED_CALL(reddo_skeleton_ghost.boned, ReddoSkeletonGhostCfg, .settings = &settings, .ghost = &ghost,
                        .shape = boned, .lines_out = s_lines, .room = LINES);
-    check_that((count == REDDO_SKELETON_GHOST_BONE_LINES) && (s_lines[0].ends[2] == 12.0f) &&
-                   (s_lines[0].ends[3] == 5.0f) && (s_lines[1].ends[2] == 100.0f) && (s_lines[3].ends[2] == 0.0f),
-               "Bones has the edge of each bone with a length");
+    check_that((count == (2u + REDDO_SKELETON_GHOST_BONE_LINES)) && (s_lines[0].ends[0] == -0.5f) &&
+                   (s_lines[1].ends[3] == 2.5f) && (s_lines[2].ends[2] == 12.0f) && (s_lines[2].ends[3] == 5.0f) &&
+                   (s_lines[3].ends[2] == 100.0f) && (s_lines[5].ends[2] == 0.0f),
+               "Bones has a mark for a bone with no length, and the edge of each other one");
 }
 
 // the frame of the side `check` of Motion Vectors, 3 frames from the frame `at` of an animation of 10 frames

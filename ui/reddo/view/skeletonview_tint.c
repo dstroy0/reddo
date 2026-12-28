@@ -261,7 +261,7 @@ void skeletonview_tint_draw(const SkeletonviewCtx *args)
     const Rect area = parts[REDDO_SKELETONVIEW_TINT_BAR + REDDO_SKELETON_TINT_HELD_AREA];
     if (!tint->offered)
     {
-        static const char s_none[] = "No slot selected";
+        static const char s_none[] = "Nothing selected";
         EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = area, .x = area.x, .text = s_none,
                    .length = EMBED_SIZEOF(s_none) - 1ULL, .color = palette->text_2);
         return;

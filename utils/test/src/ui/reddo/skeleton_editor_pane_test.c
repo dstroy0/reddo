@@ -516,8 +516,8 @@ static void ghosts_checked(Work *work, const WindowFrame *frame)
     (void)list_pressed(work, frame, option + REDDO_SKELETON_GHOST_BONED, 1u);
     const ReddoSkeletonGhostsShown bones = shown_read().ghosts;
     (void)list_pressed(work, frame, option + REDDO_SKELETON_GHOST_BONED, 1u);
-    // the one bone with a length has four lines, after the four of the image
-    check_that((bones.line_count == 8u) && (bones.lines[7].color == bones.lines[0].color) &&
+    // the four lines of the image come first. The two bones with no length have two each, and the other one has four
+    check_that((bones.line_count == 12u) && (bones.lines[11].color == bones.lines[0].color) &&
                    (shown_read().ghosts.line_count == 4u),
                "with Bones on, a ghost shows its bones in its color");
     (void)list_pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_BONE, "idle"), 1u);

@@ -383,16 +383,19 @@ int skeleton_act_ghosts_posed(const SkeletonActCfg *args)
                                                                             .pose = pose,
                                                                             .outlines = args->shape->outlines,
                                                                             .places_out = args->shape->places});
-        args->shape->bone_count = skeleton->count.bones;
+        unsigned int bones = 0u;
         for (unsigned int at = 0u; at < skeleton->count.bones; at += 1u)
         {
             const Reddo2dPoseBone *const bone = &pose->bones[at];
             const int own = !boned || (((args->owns->ghosts->bones[at / 64u] >> (at % 64u)) & 1ULL) != 0ULL);
-            // a length of a bone is far inside the range of a float, and a bone with no length does not show
-            const float length = own ? (float)skeleton->bones[at].value[REDDO2D_BONE_LENGTH] : 0.0f;
-            args->shape->bones[at] = (Reddo2dBakeBone){bone->world_x, bone->world_y, bone->world_x + (bone->a * length),
-                                                       bone->world_y + (bone->c * length)};
+            // a length of a bone is far inside the range of a float
+            const float length = (float)skeleton->bones[at].value[REDDO2D_BONE_LENGTH];
+            // a bone that does not show gives its place to the next one
+            args->shape->bones[bones] = (Reddo2dBakeBone){
+                bone->world_x, bone->world_y, bone->world_x + (bone->a * length), bone->world_y + (bone->c * length)};
+            bones += own ? 1u : 0u;
         }
+        args->shape->bone_count = bones;
     }
     unsigned int line = 0u;
     const int answer =

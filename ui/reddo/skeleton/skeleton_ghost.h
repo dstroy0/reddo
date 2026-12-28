@@ -74,8 +74,7 @@ typedef struct
     ReddoSheetFrame sheet;
 } ReddoSkeletonGhost;
 
-// The outlines of a pose, their count, and their vertices. Then come its bones and their count. A bone that does not
-// show has its tip at its origin
+// The outlines of a pose, their count, and their vertices. Then come its bones and their count
 typedef struct
 {
     const Reddo2dBakeOutline *outlines;
@@ -114,7 +113,7 @@ typedef struct
     unsigned int color;
 } ReddoSkeletonGhostLine;
 
-// the lines of one bone
+// the most lines of one bone
 #define REDDO_SKELETON_GHOST_BONE_LINES 4u
 
 typedef struct ReddoSkeletonGhostCfg ReddoSkeletonGhostCfg;
@@ -135,8 +134,8 @@ void reddo_skeleton_ghost_put(const ReddoSkeletonGhostCfg *args);
 // Xray: the edge of each image of `shape` as lines, with the move of `ghost`. `hulls` has the hull of each attachment.
 // The lines go into `lines_out` after its first `count` lines. The answer is the new count, at most `room`
 unsigned int reddo_skeleton_ghost_rayed(const ReddoSkeletonGhostCfg *args);
-// The option Bones: the edge of each bone of `shape` as lines, with the move and the color of `ghost`. The lines go out
-// as those of Xray do
+// The option Bones: the edge of each bone of `shape` as lines, with the move and the color of `ghost`. A bone with no
+// length has a mark. The lines go out as those of Xray do
 unsigned int reddo_skeleton_ghost_boned(const ReddoSkeletonGhostCfg *args);
 // the frame that Motion Vectors compares with the frame `at`, on the side `check` of it
 float reddo_skeleton_ghost_side(const ReddoSkeletonGhostCfg *args);

@@ -19,6 +19,8 @@
 #define GHOST_BONE_SIDE 5.0f
 #define GHOST_BONE_AHEAD_SHARE 0.2f
 #define GHOST_BONE_SIDE_SHARE 0.12f
+// the reach of the mark of a bone with no length, in units
+#define GHOST_BONE_MARK 1.5f
 
 int reddo_skeleton_ghost_checked(const ReddoSkeletonGhostCfg *args)
 {
@@ -323,6 +325,13 @@ unsigned int reddo_skeleton_ghost_boned(const ReddoSkeletonGhostCfg *args)
         const float length = arith_hypot_f32(across, down);
         if (length <= 0.0f)
         {
+            // a bone with no length has its mark, as in the viewport
+            const float level[4] = {bone->x0 + (float)move_x - GHOST_BONE_MARK, bone->y0 + (float)move_y,
+                                    bone->x0 + (float)move_x + GHOST_BONE_MARK, bone->y0 + (float)move_y};
+            const float upright[4] = {bone->x0 + (float)move_x, bone->y0 + (float)move_y - GHOST_BONE_MARK,
+                                      bone->x0 + (float)move_x, bone->y0 + (float)move_y + GHOST_BONE_MARK};
+            count = ghost_line_put(args, count, level, color);
+            count = ghost_line_put(args, count, upright, color);
             continue;
         }
         // the shape of a bone of the viewport: its sides stand a short way along it (skeletonview_bone_shape.c)

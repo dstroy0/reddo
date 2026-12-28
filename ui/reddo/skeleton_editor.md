@@ -1367,7 +1367,8 @@ another frame. Ghosts show in animate mode, and the text does not have them. A c
 - With Anchor on, the steps of Frames count from the frame 0.
 - With On top on, the ghosts draw over the skeleton.
 - With Loop on, and Repeat on, the ghosts go past the ends of the animation.
-- With Bones on, each ghost shows its bones too, in its color. The two selects can then be None.
+- With Bones on, each ghost shows its bones too, in its color. A bone with no length has a mark. The two selects can then
+  be None.
 - X offset and Y offset move a ghost by that many pixels for each frame of its distance.
 - The number of each slider can have a fraction. A smaller Frame step draws more ghosts, and takes more time.
 - The button with a bone shows the ghosts of the slots of the selected bones alone. Lock keeps those bones, and Refresh
