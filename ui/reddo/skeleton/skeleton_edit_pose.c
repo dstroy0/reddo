@@ -108,6 +108,8 @@ void skeleton_edit_ghosts_buttoned_called(const SkeletonEditCfg *args)
     args->owns->ghosts->chosen = bones ? !args->owns->ghosts->chosen : args->owns->ghosts->chosen;
     args->owns->ghosts->locked =
         (args->args->at == REDDO_SKELETON_GHOST_LOCK) ? !args->owns->ghosts->locked : args->owns->ghosts->locked;
+    args->owns->ghosts->hidden =
+        (args->args->at == REDDO_SKELETON_GHOST_SHOWN) ? !args->owns->ghosts->hidden : args->owns->ghosts->hidden;
     args->owns->ghosts->serial += bones ? 1ULL : 0ULL;
     // the first button takes the selection too, and thus Lock has the bones of that press
     if ((bones && args->owns->ghosts->chosen) || (args->args->at == REDDO_SKELETON_GHOST_REFRESH))

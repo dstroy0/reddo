@@ -7,12 +7,10 @@
 //
 // An image that no attachment shows stays out of the page, and a sound does too. A file has the path that the engine
 // asks for in the page. Thus the art reads there as it reads from a disk (web_files.h)
-#include "answer.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "codecs/base64/base64.h"
 #include "export_internal.h"
 #include "export_sink.h"
-#include "exported.h"
 #include "media_files.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"

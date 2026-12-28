@@ -267,7 +267,8 @@ embed_word skeleton_work_ghosts_layer_laid(const SkeletonWorkCfg *args)
 
 int skeleton_work_ghosts_lines_taken(const SkeletonWorkCfg *args)
 {
-    const unsigned int count = args->shapes * args->state->editor->head.outline_room;
+    const ReddoSheetHead *const head = &args->state->editor->head;
+    const unsigned int count = args->shapes * (head->outline_room + (REDDO_SKELETON_GHOST_BONE_LINES * head->bones));
     if (count <= args->owns->ghosts->line_room)
     {
         return 1;

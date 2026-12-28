@@ -5,7 +5,8 @@
 // the name of a section folds it.
 //
 // The first row of a section has its checks. Then come its two colors and its two selects, and then its sliders. The
-// options stand under the sections: Anchor, On top and Loop, the buttons of the bones, and the two offsets.
+// options stand under the sections: Anchor, On top, Loop and Bones, then the buttons, and the two offsets. The last
+// button shows and hides all ghosts.
 //
 // A press on a color opens the picker, and a press on a select opens its list (skeletonview_bone_pane.c)
 #include "skeletonview_internal.h"
@@ -15,8 +16,8 @@
 // the width of the pane at the scale 1, and the rows of an open section
 #define GHOSTS_WIDTH 320
 #define GHOSTS_SECTION_ROWS (2 + (int)REDDO_SKELETON_GHOST_SECTION_SLIDERS)
-// the row of the options and one for each offset
-#define GHOSTS_OPTION_ROWS 3
+// the row of the options, the row of the buttons, and one for each offset
+#define GHOSTS_OPTION_ROWS 4
 // a row has this many equal shares: the name of a section takes the first ones, and each check the rest
 #define GHOSTS_SHARES 20
 
@@ -26,7 +27,7 @@ static const char *const s_ghosts_checks[REDDO_SKELETON_GHOST_CHECKS] = {"Before
 static const char *const s_ghosts_sliders[REDDO_SKELETON_GHOST_SLIDERS] = {
     "Before frames", "After frames", "Frame step", "Before frames", "After frames", "Key frame step",
     "Before frames", "After frames", "Threshold",  "X offset",      "Y offset"};
-static const char *const s_ghosts_options[REDDO_SKELETON_GHOST_OPTIONS] = {"Anchor", "On top", "Loop"};
+static const char *const s_ghosts_options[REDDO_SKELETON_GHOST_OPTIONS] = {"Anchor", "On top", "Loop", "Bones"};
 // the ways of the select of the images, and then those of the select of the outline
 static const char *const s_ghosts_ways[2][REDDO_SKELETON_GHOST_WAYS] = {{"None", "Images", "Solid"},
                                                                         {"None", "Silhouette", "Xray"}};
@@ -108,6 +109,7 @@ void skeletonview_ghosts_laid(const SkeletonviewCtx *args)
     {
         parts[REDDO_SKELETONVIEW_GHOST_OPTION + at] = ghosts_part(row, 5 * (int)at, 5);
     }
+    row.y += high;
     for (unsigned int at = 0u; at < REDDO_SKELETON_GHOST_BUTTONS; at += 1u)
     {
         const int from = ((int)REDDO_SKELETON_GHOST_BUTTONS - (int)at) * high;
@@ -274,7 +276,7 @@ void skeletonview_ghosts_draw(const SkeletonviewCtx *args)
                    .lit = (unsigned long long)((ghosts->options >> at) & 1u));
     }
     const int locked = ((ghosts->buttons >> REDDO_SKELETON_GHOST_LOCK) & 1u) != 0u;
-    const char *const icons[REDDO_SKELETON_GHOST_BUTTONS] = {"bone_bone", locked ? "lock" : "unlock", "refresh"};
+    const char *const icons[REDDO_SKELETON_GHOST_BUTTONS] = {"bone_bone", locked ? "lock" : "unlock", "refresh", "eye"};
     for (unsigned int at = 0u; at < REDDO_SKELETON_GHOST_BUTTONS; at += 1u)
     {
         EMBED_CALL(skeletonview_control_draw, SkeletonviewCtx, .work = work,

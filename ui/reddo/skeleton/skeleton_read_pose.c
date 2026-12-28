@@ -194,7 +194,8 @@ int skeleton_read_ghosts_wanted(const SkeletonReadCfg *args)
     const unsigned int any = args->state->ghosts->settings.checks[REDDO_SKELETON_GHOST_FRAMES] |
                              args->state->ghosts->settings.checks[REDDO_SKELETON_GHOST_KEYS] |
                              args->state->ghosts->settings.checks[REDDO_SKELETON_GHOST_MOTION];
-    return (any != 0u) && (editor->mode == REDDO_SKELETON_EDITOR_ANIMATE) && (args->state->play->span.frames != 0u);
+    return (any != 0u) && !args->state->ghosts->hidden && (editor->mode == REDDO_SKELETON_EDITOR_ANIMATE) &&
+           (args->state->play->span.frames != 0u);
 }
 
 int skeleton_read_ghosts_boned(const SkeletonReadCfg *args)
@@ -231,13 +232,21 @@ int skeleton_read_ghosts_outlined(const SkeletonReadCfg *args)
         .at = args->state->play->span.first + (unsigned int)args->frame, .outlines_out = args->shape_out->outlines,
         .places_out = args->shape_out->places, .count = REDDO2D_SLOTS, .room = REDDO_SKELETON_OUTLINE_VERTICES);
     args->shape_out->count = held ? editor->head.outlines : 0u;
+    const int boned =
+        held && EMBED_CALL(reddo_sheets.bones, CliServersSheetsCfg, .path = editor->path, .puts = editor->head.puts,
+                           .at = args->state->play->span.first + (unsigned int)args->frame,
+                           .bones_out = args->shape_out->bones);
+    args->shape_out->bone_count = boned ? editor->head.bones : 0u;
     return held;
 }
 
 ReddoSkeletonGhostShape skeleton_read_ghosts_shape_read(const SkeletonReadCfg *args)
 {
-    return (ReddoSkeletonGhostShape){
-        .outlines = args->shape->outlines, .count = args->shape->count, .places = args->shape->places};
+    return (ReddoSkeletonGhostShape){.outlines = args->shape->outlines,
+                                     .count = args->shape->count,
+                                     .places = args->shape->places,
+                                     .bones = args->shape->bones,
+                                     .bone_count = args->shape->bone_count};
 }
 
 void skeleton_read_ghosts_framed(const SkeletonReadCfg *args)
@@ -264,7 +273,8 @@ ReddoSkeletonGhostsShown skeleton_read_ghosts_shown(const SkeletonReadCfg *args)
                                       .options = args->state->ghosts->settings.options,
                                       .buttons =
                                           (args->state->ghosts->chosen ? (1u << REDDO_SKELETON_GHOST_BONES) : 0u) |
-                                          (args->state->ghosts->locked ? (1u << REDDO_SKELETON_GHOST_LOCK) : 0u),
+                                          (args->state->ghosts->locked ? (1u << REDDO_SKELETON_GHOST_LOCK) : 0u) |
+                                          (args->state->ghosts->hidden ? 0u : (1u << REDDO_SKELETON_GHOST_SHOWN)),
                                       .layer = {.page = SKELETON_EDITOR_GHOST_PAGE,
                                                 .width = args->state->ghosts->layer.width,
                                                 .height = args->state->ghosts->layer.height,

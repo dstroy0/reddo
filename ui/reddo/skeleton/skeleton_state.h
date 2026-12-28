@@ -1105,12 +1105,14 @@ typedef struct
     unsigned long long due_ms;
 } SkeletonSharp;
 
-// the outlines of a pose, their count and their vertices
+// the outlines of a pose, their count and their vertices, and then its bones and their count
 typedef struct
 {
     Reddo2dBakeOutline outlines[REDDO2D_SLOTS];
     unsigned int count;
     float places[2u * REDDO_SKELETON_OUTLINE_VERTICES];
+    Reddo2dBakeBone bones[REDDO2D_BONES];
+    unsigned int bone_count;
 } GhostShape;
 
 // What the ghosts show. First come the puts of the file, the changes of `Ghosting` and of the skins, and the hidden
@@ -1133,7 +1135,8 @@ typedef struct
 } GhostKey;
 
 // `Ghosting`. First come its settings, the folded sections and the slider of the drag plus 1. Then come whether the
-// ghosts show some bones alone, whether Lock is on, and a bit for each bone. `serial` counts the changes of these.
+// ghosts show some bones alone, whether Lock is on, and whether the button of all ghosts hides them. A bit for each
+// bone follows, and `serial` counts the changes of these.
 //
 // Then come what the ghosts show now, and whether they took the pose bake. The layer and its room in pixels follow,
 // with its rectangle in the frame, and then the lines, their room and their count. Last comes the hull of each mesh,
@@ -1147,6 +1150,7 @@ typedef struct
     unsigned int slider;
     int chosen;
     int locked;
+    int hidden;
     unsigned long long bones[REDDO_SKELETON_PICK_WORDS];
     unsigned long long serial;
     GhostKey key;

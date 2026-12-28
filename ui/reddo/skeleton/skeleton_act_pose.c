@@ -383,6 +383,16 @@ int skeleton_act_ghosts_posed(const SkeletonActCfg *args)
                                                                             .pose = pose,
                                                                             .outlines = args->shape->outlines,
                                                                             .places_out = args->shape->places});
+        args->shape->bone_count = skeleton->count.bones;
+        for (unsigned int at = 0u; at < skeleton->count.bones; at += 1u)
+        {
+            const Reddo2dPoseBone *const bone = &pose->bones[at];
+            const int own = !boned || (((args->owns->ghosts->bones[at / 64u] >> (at % 64u)) & 1ULL) != 0ULL);
+            // a length of a bone is far inside the range of a float, and a bone with no length does not show
+            const float length = own ? (float)skeleton->bones[at].value[REDDO2D_BONE_LENGTH] : 0.0f;
+            args->shape->bones[at] = (Reddo2dBakeBone){bone->world_x, bone->world_y, bone->world_x + (bone->a * length),
+                                                       bone->world_y + (bone->c * length)};
+        }
     }
     unsigned int line = 0u;
     const int answer =
@@ -493,6 +503,7 @@ void skeleton_act_ghosts_drawn(const SkeletonActCfg *args)
     }
     Color *const rows = plane + most;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = rows, .val = 0, .bytes = 2u * (embed_word)width * EMBED_SIZEOF(Color));
+    const int boned = ((args->owns->ghosts->settings.options >> REDDO_SKELETON_GHOST_BONED) & 1u) != 0u;
     for (unsigned int at = 0u; at < args->count; at += 1u)
     {
         const ReddoSkeletonGhost *const ghost = &args->owns->ghost_list[at];
@@ -505,9 +516,9 @@ void skeleton_act_ghosts_drawn(const SkeletonActCfg *args)
                                                                    .owns = args->owns,
                                                                    .ghost = ghost,
                                                                    .plane = plane,
-                                                                   .shape = rayed ? args->shape : EMBED_NULL,
+                                                                   .shape = (rayed || boned) ? args->shape : EMBED_NULL,
                                                                    .out = &pixels})
-                    : (rayed &&
+                    : ((rayed || boned) &&
                        skeleton_act_ghosts_shaped(&(SkeletonActCfg){
                            .state = args->state, .owns = args->owns, .frame = ghost->frame, .shape = args->shape}));
         if (held && layered)
@@ -525,6 +536,16 @@ void skeleton_act_ghosts_drawn(const SkeletonActCfg *args)
                                &(SkeletonReadCfg){.state = args->state, .shape = args->shape}),
                            .hulls = args->owns->ghosts->hulls, .lines_out = args->owns->ghosts->lines,
                            .count = args->owns->ghosts->line_count, .room = args->owns->ghosts->line_room);
+        }
+        if (held && boned)
+        {
+            args->owns->ghosts->line_count =
+                EMBED_CALL(reddo_skeleton_ghost.boned, ReddoSkeletonGhostCfg, .settings = &args->owns->ghosts->settings,
+                           .ghost = ghost,
+                           .shape = skeleton_read_ghosts_shape_read(
+                               &(SkeletonReadCfg){.state = args->state, .shape = args->shape}),
+                           .lines_out = args->owns->ghosts->lines, .count = args->owns->ghosts->line_count,
+                           .room = args->owns->ghosts->line_room);
         }
     }
     g_platform_guard->buf_release(plane, g_skeleton_owner);

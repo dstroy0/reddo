@@ -495,6 +495,19 @@ static void ghosts_checked(Work *work, const WindowFrame *frame)
     const ReddoSkeletonGhostsShown rayed = shown_read().ghosts;
     check_that((rayed.layer.width == 0u) && (rayed.line_count == 4u) && (rayed.lines[0].color == 0xa0ff200fu),
                "Xray shows the edge of each image as lines");
+    (void)list_pressed(work, frame, ghosts + REDDO_SKELETONVIEW_GHOST_BUTTON + REDDO_SKELETON_GHOST_SHOWN, 1u);
+    const ReddoSkeletonGhostsShown hid = shown_read().ghosts;
+    (void)list_pressed(work, frame, ghosts + REDDO_SKELETONVIEW_GHOST_BUTTON + REDDO_SKELETON_GHOST_SHOWN, 1u);
+    check_that((hid.line_count == 0u) && ((hid.buttons >> REDDO_SKELETON_GHOST_SHOWN) == 0u) &&
+                   (hid.checks[REDDO_SKELETON_GHOST_FRAMES] != 0u) && (shown_read().ghosts.line_count == 4u),
+               "the button with an eye hides all ghosts, and shows them again with their settings");
+    (void)list_pressed(work, frame, option + REDDO_SKELETON_GHOST_BONED, 1u);
+    const ReddoSkeletonGhostsShown bones = shown_read().ghosts;
+    (void)list_pressed(work, frame, option + REDDO_SKELETON_GHOST_BONED, 1u);
+    // the one bone with a length has four lines, after the four of the image
+    check_that((bones.line_count == 8u) && (bones.lines[7].color == bones.lines[0].color) &&
+                   (shown_read().ghosts.line_count == 4u),
+               "with Bones on, a ghost shows its bones in its color");
     (void)list_pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_BONE, "idle"), 1u);
     (void)list_pressed(work, frame, ghosts + REDDO_SKELETONVIEW_GHOST_BUTTON + REDDO_SKELETON_GHOST_BONES, 1u);
     const unsigned int idle = shown_read().ghosts.line_count;

@@ -12,6 +12,14 @@
 // the least number that a field of a slider of frames takes, as a step of 0 has no end
 #define GHOST_STEP_LEAST 0.1f
 
+// The corners of the shape of a bone. Then come the most units from its origin to its sides, and from its middle line
+// to a side. A short bone has each as a share of its length
+#define GHOST_BONE_CORNERS REDDO_SKELETON_GHOST_BONE_LINES
+#define GHOST_BONE_AHEAD 12.0f
+#define GHOST_BONE_SIDE 5.0f
+#define GHOST_BONE_AHEAD_SHARE 0.2f
+#define GHOST_BONE_SIDE_SHARE 0.12f
+
 int reddo_skeleton_ghost_checked(const ReddoSkeletonGhostCfg *args)
 {
     return ((args->settings->checks[args->section] >> args->check) & 1u) != 0u;
@@ -45,8 +53,9 @@ static unsigned int ghost_added(const ReddoSkeletonGhostCfg *args, unsigned int 
                                   .color = args->settings->colors[color],
                                   .images = args->settings->looks[2u * section],
                                   .outline = args->settings->looks[(2u * section) + 1u]};
-    // a ghost with no image and no outline shows nothing
-    return count + (((ghost->images | ghost->outline) != 0u) ? 1u : 0u);
+    // a ghost with nothing to show stays out
+    const unsigned int bones = (args->settings->options >> REDDO_SKELETON_GHOST_BONED) & 1u;
+    return count + (((ghost->images | ghost->outline | bones) != 0u) ? 1u : 0u);
 }
 
 // The ghosts of Frames in the list from the entry `count` on. Anchor counts the steps from the frame 0
@@ -292,6 +301,45 @@ unsigned int reddo_skeleton_ghost_rayed(const ReddoSkeletonGhostCfg *args)
             const unsigned int next = ((from + 1u) < edge) ? (from + 1u) : 0u;
             const float ends[4] = {own[2u * from] + x, own[(2u * from) + 1u] + y, own[2u * next] + x,
                                    own[(2u * next) + 1u] + y};
+            count = ghost_line_put(args, count, ends, color);
+        }
+    }
+    return count;
+}
+
+unsigned int reddo_skeleton_ghost_boned(const ReddoSkeletonGhostCfg *args)
+{
+    const ReddoSkeletonGhostShape *const shape = &args->shape;
+    const Color color = ghost_raster_color(args->ghost->color);
+    int move_x = 0;
+    int move_y = 0;
+    ghost_moved(args->settings, args->ghost, &move_x, &move_y);
+    unsigned int count = args->count;
+    for (unsigned int at = 0u; at < shape->bone_count; at += 1u)
+    {
+        const Reddo2dBakeBone *const bone = &shape->bones[at];
+        const float across = bone->x1 - bone->x0;
+        const float down = bone->y1 - bone->y0;
+        const float length = arith_hypot_f32(across, down);
+        if (length <= 0.0f)
+        {
+            continue;
+        }
+        // the shape of a bone of the viewport: its sides stand a short way along it (skeletonview_bone_shape.c)
+        const float ahead = arith_clamp_f32(GHOST_BONE_AHEAD / length, 0.0f, GHOST_BONE_AHEAD_SHARE);
+        const float side = arith_clamp_f32(GHOST_BONE_SIDE / length, 0.0f, GHOST_BONE_SIDE_SHARE);
+        // a move is a few thousand pixels, far inside a float
+        const float x = bone->x0 + (float)move_x;
+        const float y = bone->y0 + (float)move_y;
+        const float corners[GHOST_BONE_CORNERS + 1u][2] = {
+            {x, y},
+            {x + (ahead * across) - (side * down), y + (ahead * down) + (side * across)},
+            {x + across, y + down},
+            {x + (ahead * across) + (side * down), y + (ahead * down) - (side * across)},
+            {x, y}};
+        for (unsigned int from = 0u; from < GHOST_BONE_CORNERS; from += 1u)
+        {
+            const float ends[4] = {corners[from][0], corners[from][1], corners[from + 1u][0], corners[from + 1u][1]};
             count = ghost_line_put(args, count, ends, color);
         }
     }

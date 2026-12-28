@@ -83,6 +83,22 @@ gather, and the planes, field, color and volume of its light. The next rows coun
 the commands. The last rows count the sprites, the atlases, the tilemaps, and the normal, light and shadow
 textures. A press on a row puts it into the chart at the foot of the frame.
 
+### The skeleton editor
+
+A `.skeleton` file opens in reddo2d, which works as the editor of Spine 4.3 does. Setup mode makes the skeleton, and
+animate mode makes its animations. [The skeleton editor](ui/reddo/skeleton_editor.md) gives all of it.
+
+- **Bones and slots.** The tools Rotate, Translate, Scale, Shear, Pose and Create work in the viewport, with number
+  fields beside them. The Hierarchy has the bones, the slots, the skins, the constraints and the draw order.
+- **Attachments.** Regions, meshes, linked meshes, paths, `boundingbox`, clips and points. A mesh takes weights from a
+  brush, and Trace makes its hull from its image.
+- **Constraints.** IK, transform, path, physics and slider.
+- **Animation.** The Dopesheet and the Graph hold the keys and their curves. Auto Key sets a key at each change.
+- **Views.** Preview plays tracks with their mixes. `Ghosting` shows the poses round the frame on show, with their images
+  or their bones. Metrics counts what the skeleton costs in a game, and Problems lists its faults.
+- **Images.** A PSD file imports as a skeleton, and it can import again after a change. The texture packer writes an
+  atlas, and it unpacks one.
+
 ### Spine import
 
 reddo imports Spine skeleton data from its JSON export (`.json`) or its binary export (`.skel`), versions

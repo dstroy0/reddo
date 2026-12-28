@@ -37,15 +37,18 @@
 #define REDDO_SKELETON_GHOST_SLIDERS (REDDO_SKELETON_GHOST_OFFSETS + 2u)
 #define REDDO_SKELETON_GHOST_FRAMES_MOST 30.0f
 #define REDDO_SKELETON_GHOST_OFFSET_MOST 100.0f
-// the options, a bit for each, and the buttons of the bones
+// The options, a bit for each. With the last one, a ghost shows its bones. Then come the buttons of the bones, and the
+// button that shows and hides all ghosts
 #define REDDO_SKELETON_GHOST_ANCHOR 0u
 #define REDDO_SKELETON_GHOST_TOP 1u
 #define REDDO_SKELETON_GHOST_LOOP 2u
-#define REDDO_SKELETON_GHOST_OPTIONS 3u
+#define REDDO_SKELETON_GHOST_BONED 3u
+#define REDDO_SKELETON_GHOST_OPTIONS 4u
 #define REDDO_SKELETON_GHOST_BONES 0u
 #define REDDO_SKELETON_GHOST_LOCK 1u
 #define REDDO_SKELETON_GHOST_REFRESH 2u
-#define REDDO_SKELETON_GHOST_BUTTONS 3u
+#define REDDO_SKELETON_GHOST_SHOWN 3u
+#define REDDO_SKELETON_GHOST_BUTTONS 4u
 
 // The numbers of `Ghosting`. First come a bit for each check of each section, the colors 0xRRGGBBAA and the ways of the
 // selects. Then come the numbers of the sliders, and a bit for each option
@@ -71,12 +74,15 @@ typedef struct
     ReddoSheetFrame sheet;
 } ReddoSkeletonGhost;
 
-// the outlines of a pose, their count, and their vertices
+// The outlines of a pose, their count, and their vertices. Then come its bones and their count. A bone that does not
+// show has its tip at its origin
 typedef struct
 {
     const Reddo2dBakeOutline *outlines;
     unsigned int count;
     const float *places;
+    const Reddo2dBakeBone *bones;
+    unsigned int bone_count;
 } ReddoSkeletonGhostShape;
 
 // The pixels of a ghost, each multiplied by its alpha, with the pixels from one row to the next. Then comes its
@@ -108,6 +114,9 @@ typedef struct
     unsigned int color;
 } ReddoSkeletonGhostLine;
 
+// the lines of one bone
+#define REDDO_SKELETON_GHOST_BONE_LINES 4u
+
 typedef struct ReddoSkeletonGhostCfg ReddoSkeletonGhostCfg;
 
 // 1 where the check `check` of the section `section` is on
@@ -126,6 +135,9 @@ void reddo_skeleton_ghost_put(const ReddoSkeletonGhostCfg *args);
 // Xray: the edge of each image of `shape` as lines, with the move of `ghost`. `hulls` has the hull of each attachment.
 // The lines go into `lines_out` after its first `count` lines. The answer is the new count, at most `room`
 unsigned int reddo_skeleton_ghost_rayed(const ReddoSkeletonGhostCfg *args);
+// The option Bones: the edge of each bone of `shape` as lines, with the move and the color of `ghost`. The lines go out
+// as those of Xray do
+unsigned int reddo_skeleton_ghost_boned(const ReddoSkeletonGhostCfg *args);
 // the frame that Motion Vectors compares with the frame `at`, on the side `check` of it
 float reddo_skeleton_ghost_side(const ReddoSkeletonGhostCfg *args);
 // Motion Vectors: a line from each vertex of an image of `shape` to its place in `other`, on the side `check`. A line
@@ -177,19 +189,21 @@ typedef struct
     embed_word (*laid)(const ReddoSkeletonGhostCfg *args);
     void (*put)(const ReddoSkeletonGhostCfg *args);
     unsigned int (*rayed)(const ReddoSkeletonGhostCfg *args);
+    unsigned int (*boned)(const ReddoSkeletonGhostCfg *args);
     float (*side)(const ReddoSkeletonGhostCfg *args);
     unsigned int (*vectors)(const ReddoSkeletonGhostCfg *args);
     void (*hulls)(const ReddoSkeletonGhostCfg *args);
     float (*slid)(const ReddoSkeletonGhostCfg *args);
     float (*ended)(const ReddoSkeletonGhostCfg *args);
 } ReddoSkeletonGhostNs;
-EMBED_TABLE_LAYOUT(ReddoSkeletonGhostNs, checked, listed, laid, put, rayed, side, vectors, hulls, slid, ended);
+EMBED_TABLE_LAYOUT(ReddoSkeletonGhostNs, checked, listed, laid, put, rayed, boned, side, vectors, hulls, slid, ended);
 EMBED_TABLE_STORAGE ReddoSkeletonGhostNs reddo_skeleton_ghost EMBED_UNUSED = {
     .checked = reddo_skeleton_ghost_checked,
     .listed = reddo_skeleton_ghost_listed,
     .laid = reddo_skeleton_ghost_laid,
     .put = reddo_skeleton_ghost_put,
     .rayed = reddo_skeleton_ghost_rayed,
+    .boned = reddo_skeleton_ghost_boned,
     .side = reddo_skeleton_ghost_side,
     .vectors = reddo_skeleton_ghost_vectors,
     .hulls = reddo_skeleton_ghost_hulls,

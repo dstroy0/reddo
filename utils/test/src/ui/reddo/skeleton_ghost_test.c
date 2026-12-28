@@ -133,6 +133,13 @@ static void lines_checked(void)
     check_that(EMBED_CALL(reddo_skeleton_ghost.rayed, ReddoSkeletonGhostCfg, .settings = &settings, .ghost = &ghost,
                           .shape = shape, .hulls = hulls, .lines_out = s_lines, .count = 7u, .room = LINES) == LINES,
                "the lines stop at their room");
+    static const Reddo2dBakeBone s_bones[2] = {{1.0f, 1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 100.0f, 0.0f}};
+    const ReddoSkeletonGhostShape boned = {.bones = s_bones, .bone_count = 2u};
+    count = EMBED_CALL(reddo_skeleton_ghost.boned, ReddoSkeletonGhostCfg, .settings = &settings, .ghost = &ghost,
+                       .shape = boned, .lines_out = s_lines, .room = LINES);
+    check_that((count == REDDO_SKELETON_GHOST_BONE_LINES) && (s_lines[0].ends[2] == 12.0f) &&
+                   (s_lines[0].ends[3] == 5.0f) && (s_lines[1].ends[2] == 100.0f) && (s_lines[3].ends[2] == 0.0f),
+               "Bones has the edge of each bone with a length");
 }
 
 // the frame of the side `check` of Motion Vectors, 3 frames from the frame `at` of an animation of 10 frames
