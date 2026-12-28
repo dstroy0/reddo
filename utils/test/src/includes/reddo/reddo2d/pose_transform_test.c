@@ -107,6 +107,13 @@ static void world_checked(void)
     check_that(posed(CHECK_TEXT("root.turn.under", "local true x.x \"0 0 1 1\"")) && near(under->world_x, 0.0f) &&
                    near(under->world_y, 10.0f),
                "the bone goes by its parent as its target does, where the text does not say");
+    // the pose of an editor and of a bake stands at the place that the text gives
+    const int placed = read_of(CHECK_TEXT("root.follow", "x.x \"0 20 80 1\" y.y \"0 0 80 2\"")) == REDDO2D_READ;
+    EMBED_CALL(reddo2d_pose.setup, Reddo2dPoseCfg, .skeleton_read = &s_skeleton, .pose = &s_pose, .skin = REDDO2D_NONE,
+               .x = 100.0f, .y = 200.0f);
+    EMBED_CALL(reddo2d_pose.world, Reddo2dPoseCfg, .pose = &s_pose);
+    check_that(placed && near(follow->world_x, 130.0f) && near(follow->world_y, 210.0f),
+               "a map of a place in the world goes from the place of the pose");
     check_that(posed(CHECK_TEXT("root.follow", "mixX 0 mixY 0")) && near(follow->applied.rotation, 30.0f) &&
                    near(follow->applied.scale_x, 2.0f) && near(follow->applied.x, 1.0f),
                "with no map each property goes to itself");

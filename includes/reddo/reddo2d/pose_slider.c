@@ -62,8 +62,7 @@ void pose_slider_applied(Reddo2dPose *pose, unsigned int constraint_at, unsigned
         }
         // the read gives a code of the words of `property`
         const unsigned int property = (unsigned int)slider->value[REDDO2D_SLIDER_PROPERTY];
-        const float value =
-            pose_property(&pose->bones[bone], property, slider->value[REDDO2D_SLIDER_LOCAL] != 0.0, EMBED_NULL);
+        const float value = pose_property(pose, bone, property, slider->value[REDDO2D_SLIDER_LOCAL] != 0.0, EMBED_NULL);
         time = slider->value[REDDO2D_SLIDER_TO] +
                (((double)value - slider->value[REDDO2D_SLIDER_FROM]) * slider->value[REDDO2D_SLIDER_SCALE]);
         time = arith_max(time, (slider->value[REDDO2D_SLIDER_LOOP] != 0.0) ? time : 0.0);

@@ -206,11 +206,7 @@ static void editor_refused(const char *path, unsigned int line, unsigned int ans
     // a refusal is at most REDDO_GAME_EDITOR_REFUSAL_BYTES, which an unsigned int holds
     s_editor.refusal_length = (unsigned int)length;
     s_editor.cell_refused = (answer == REDDO2D_NO_CELL) ? 1u : 0u;
-    // the console has the refusal of the first read, and a read again for the same reason adds no line
-    if ((s_editor.cell_refused == 0u) || (s_editor.retried == 0u))
-    {
-        EMBED_CALL(reddo_console.put, ReddoConsoleCfg, .text = s_editor.refusal, .length = length);
-    }
+    EMBED_CALL(reddo_console.put, ReddoConsoleCfg, .text = s_editor.refusal, .length = length);
 }
 
 // the marks of a game that no longer runs taken back, with the cell of its frame
@@ -232,6 +228,8 @@ static void editor_ended(void)
         EMBED_CALL(reddo2d_runner.ended, Reddo2dRunnerCfg, .runner = &s_editor.runner);
     }
     editor_stopped();
+    // the refusal of the text before leaves the console with it
+    EMBED_CALL(reddo_console.taken, ReddoConsoleCfg, .text = s_editor.refusal, .length = s_editor.refusal_length);
     s_editor.refusal_length = 0u;
     s_editor.cell_refused = 0u;
 }

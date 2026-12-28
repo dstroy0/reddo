@@ -530,6 +530,9 @@ static int skeleton_sheet_read(void)
     }
     editor->count = count;
     const unsigned long long had = editor->head.puts;
+    // a head is a few thousand bytes, and one editor reads it
+    static ReddoSheetHead s_had;
+    s_had = editor->head;
     if (!EMBED_CALL(reddo_sheets.head, CliServersSheetsCfg, .path = editor->path, .head_out = &editor->head))
     {
         editor->head = (ReddoSheetHead){0};
@@ -544,6 +547,8 @@ static int skeleton_sheet_read(void)
         s_picks.pick_bones = editor->head.bones;
         s_picks.pick_next = 0u;
     }
+    // the refusal of the text before goes, and the text that reads again has none
+    EMBED_CALL(reddo_console.taken, ReddoConsoleCfg, .text = s_had.refusal, .length = s_had.refusal_length);
     EMBED_CALL(reddo_console.put, ReddoConsoleCfg, .text = editor->head.refusal, .length = editor->head.refusal_length);
     skeleton_editor_tree_read();
     skeleton_move_span_found(&(SkeletonMoveCfg){.state = &s_state, .owns = &s_own});

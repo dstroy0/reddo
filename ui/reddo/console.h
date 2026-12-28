@@ -30,6 +30,9 @@ typedef struct ReddoConsoleCfg ReddoConsoleCfg;
 // The first line of the `length` bytes at `text` put into the Console as a row of the type `type`. An empty line puts
 // nothing
 void reddo_console_put(const ReddoConsoleCfg *args);
+// The row of the type `type` with the first line of the `length` bytes at `text` taken out. The Unity editor does so
+// with an error of a source that compiles again. The newest row is then the last one
+void reddo_console_taken(const ReddoConsoleCfg *args);
 // each row taken out
 void reddo_console_cleared(const ReddoConsoleCfg *args);
 // the count of the rows
@@ -55,14 +58,16 @@ typedef struct
     unsigned int (*rows)(const ReddoConsoleCfg *args);
     int (*row)(const ReddoConsoleCfg *args);
     unsigned int (*last)(const ReddoConsoleCfg *args);
+    void (*taken)(const ReddoConsoleCfg *args);
 } ReddoConsoleNs;
-EMBED_TABLE_LAYOUT(ReddoConsoleNs, put, cleared, rows, row, last);
+EMBED_TABLE_LAYOUT(ReddoConsoleNs, put, cleared, rows, row, last, taken);
 EMBED_TABLE_STORAGE ReddoConsoleNs reddo_console EMBED_UNUSED = {
     .put = reddo_console_put,
     .cleared = reddo_console_cleared,
     .rows = reddo_console_rows,
     .row = reddo_console_row,
     .last = reddo_console_last,
+    .taken = reddo_console_taken,
 };
 
 #endif

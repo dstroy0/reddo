@@ -79,6 +79,12 @@ int program_main(int word_count, char **words)
                    EMBED_CALL(reddo_console.row, ReddoConsoleCfg, .at = 2u, .row_out = &row) &&
                    (row->type == REDDO_CONSOLE_LOG),
                "a log and an error with the same text are two rows");
+    EMBED_CALL(reddo_console.taken, ReddoConsoleCfg, .text = "a.game:3: a name", .length = 16u);
+    check_that((rows() == 2u) && row_is(0u, "b.game:1: a name", 1u) &&
+                   (EMBED_CALL(reddo_console.last, ReddoConsoleCfg, .at = 0u) == 1u),
+               "a row taken out leaves the others, and the newest one is the last");
+    EMBED_CALL(reddo_console.taken, ReddoConsoleCfg, .text = "c.game:1: a name", .length = 16u);
+    check_that(rows() == 2u, "a text with no row takes none out");
     EMBED_CALL(reddo_console.cleared, ReddoConsoleCfg, .at = 0u);
     check_that(rows() == 0u, "Clear takes out each row");
     char text[REDDO_CONSOLE_BYTES + 8u];

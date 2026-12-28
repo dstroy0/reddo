@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // pose_internal.h: what the sources of the pose share. That is the matrix of one bone from its applied values, as
 // Bone.updateWorldTransform of the runtimes of Spine gives it. Then it is the applied values of one bone from its
-// matrix, as Bone.updateAppliedTransform gives them, and the apply of one constraint. The sources of the pose, the edits of
-// a bone and a vertex, and the metrics alone include this
+// matrix, as Bone.updateAppliedTransform gives them, and the apply of one constraint. The sources of the pose, the
+// edits of a bone and a vertex, and the metrics alone include this
 #ifndef REDDO2D_POSE_INTERNAL_H
 #define REDDO2D_POSE_INTERNAL_H
 #include "base/arith/arith.h"
@@ -107,10 +107,11 @@ EMBED_INLINE void pose_bone_set(Reddo2dPose *pose, unsigned int bone, Reddo2dPos
     pose->bones[bone].applied = value;
     pose_bone_world(pose, bone);
 }
-// The property `property` of the bone `bone`, one of REDDO2D_PROPERTY_*, as Spine 4.3 reads one. It comes from the
+// The property `property` of the bone `bone_at`, one of REDDO2D_PROPERTY_*, as Spine 4.3 reads one. It comes from the
 // applied values with `local` 1, and else from the world. `offsets` has a number for each property that goes onto it,
-// or is EMBED_NULL. A turn in the world goes from 0 down to -360 degrees (pose_transform.c)
-float pose_property(const Reddo2dPoseBone *bone, unsigned int property, int local, const float *offsets);
+// or is EMBED_NULL. A place in the world is the way from the place of the pose. A turn in the world goes from 0 down to -360 degrees (pose_transform.c)
+float pose_property(const Reddo2dPose *pose, unsigned int bone_at, unsigned int property, int local,
+                    const float *offsets);
 // The value that the map `map` of a transform constraint gives its property where the property of the target is
 // `value`. With `clamps` 1 it stays inside the range of the map (pose_transform.c)
 float pose_transform_mapped(const Reddo2dTransformMap *map, float value, int clamps);

@@ -40,34 +40,66 @@ static void console_written(ReddoConsoleRow *row, const char *text, embed_word l
     row->times = 1u;
 }
 
-void reddo_console_put(const ReddoConsoleCfg *args)
+// The first line of the text of `args` as the row `wanted`. The answer is the place of the row of the Console with the
+// same text and type. It is the count of the rows for none, and REDDO_CONSOLE_ROWS + 1 for an empty line
+static unsigned int console_found(const ReddoConsoleCfg *args, ReddoConsoleRow *wanted)
 {
     // the text of a row is its first line, as the list of the Unity editor shows it
     const embed_word length = EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = args->text,
                                          .cap = (embed_word)args->length, .other = "\r\n", .other_cap = 2u);
     if (length == 0u)
     {
+        return REDDO_CONSOLE_ROWS + 1u;
+    }
+    console_written(wanted, args->text, length);
+    wanted->type = args->type;
+    unsigned int found = s_console.count;
+    for (unsigned int at = 0u; (found == s_console.count) && (at < s_console.count); at += 1u)
+    {
+        const ReddoConsoleRow *const row = console_at(at);
+        const int same =
+            (row->type == wanted->type) && (row->length == wanted->length) &&
+            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = row->text, .other = wanted->text, .bytes = wanted->length) == 0);
+        found = same ? at : found;
+    }
+    return found;
+}
+
+void reddo_console_put(const ReddoConsoleCfg *args)
+{
+    ReddoConsoleRow wanted;
+    const unsigned int found = console_found(args, &wanted);
+    if (found > REDDO_CONSOLE_ROWS)
+    {
         return;
     }
-    ReddoConsoleRow wanted;
-    console_written(&wanted, args->text, length);
-    wanted.type = args->type;
-    for (unsigned int at = 0u; at < s_console.count; at += 1u)
+    if (found < s_console.count)
     {
-        ReddoConsoleRow *const row = console_at(at);
-        if ((row->type == wanted.type) && (row->length == wanted.length) &&
-            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = row->text, .other = wanted.text, .bytes = wanted.length) == 0))
-        {
-            row->times += 1u;
-            s_console.last = at;
-            return;
-        }
+        console_at(found)->times += 1u;
+        s_console.last = found;
+        return;
     }
     const int full = s_console.count == REDDO_CONSOLE_ROWS;
     s_console.first = full ? ((s_console.first + 1u) % REDDO_CONSOLE_ROWS) : s_console.first;
     s_console.count += full ? 0u : 1u;
     s_console.last = s_console.count - 1u;
     *console_at(s_console.last) = wanted;
+}
+
+void reddo_console_taken(const ReddoConsoleCfg *args)
+{
+    ReddoConsoleRow wanted;
+    const unsigned int found = console_found(args, &wanted);
+    if (found >= s_console.count)
+    {
+        return;
+    }
+    for (unsigned int at = found; (at + 1u) < s_console.count; at += 1u)
+    {
+        *console_at(at) = *console_at(at + 1u);
+    }
+    s_console.count -= 1u;
+    s_console.last = (s_console.count != 0u) ? (s_console.count - 1u) : 0u;
 }
 
 void reddo_console_cleared(const ReddoConsoleCfg *args)

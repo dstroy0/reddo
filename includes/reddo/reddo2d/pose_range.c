@@ -134,10 +134,11 @@ static void range_arc_put(BoneRange *range, const Reddo2dPoseBone *bone, PoseMat
 static void range_bone_put(BoneRange *range, const Reddo2dPose *pose, unsigned int bone_at)
 {
     const Reddo2dPoseBone *const bone = &pose->bones[bone_at];
-    const PoseMatrix world = {.a = 1.0f, .d = 1.0f};
+    // a place in the world is a value from the place of the pose
+    const PoseMatrix world = {.a = 1.0f, .d = 1.0f, .x = pose->x, .y = pose->y};
     const PoseMatrix axes = range->local ? pose_parent(pose, bone_at) : world;
-    const float own[2] = {range->local ? bone->applied.x : bone->world_x,
-                          range->local ? bone->applied.y : bone->world_y};
+    const float own[2] = {range->local ? bone->applied.x : (bone->world_x - pose->x),
+                          range->local ? bone->applied.y : (bone->world_y - pose->y)};
     if ((range->has & (RANGE_X | RANGE_Y)) != 0u)
     {
         range_box_put(range, axes, own);
@@ -170,7 +171,7 @@ static void range_transform_put(BoneRange *range, const Reddo2dPose *pose, unsig
     {
         return;
     }
-    const Reddo2dPoseBone *const target = &pose->bones[REDDO2D_SKELETON_INDEX(constraint->target)];
+    const unsigned int target = REDDO2D_SKELETON_INDEX(constraint->target);
     const int adds = values[REDDO2D_TRANSFORM_RELATIVE] != 0.0f;
     range->local = values[REDDO2D_TRANSFORM_LOCAL_TARGET] != 0.0f;
     for (unsigned int link = 0u; link < constraint->links; link += 1u)
@@ -187,11 +188,11 @@ static void range_transform_put(BoneRange *range, const Reddo2dPose *pose, unsig
             }
             const float value =
                 pose_transform_mapped(map,
-                                      pose_property(target, map->from, values[REDDO2D_TRANSFORM_LOCAL] != 0.0f,
+                                      pose_property(pose, target, map->from, values[REDDO2D_TRANSFORM_LOCAL] != 0.0f,
                                                     &values[REDDO2D_TRANSFORM_ROTATION]),
                                       1);
             const float base =
-                adds ? (pose_property(&pose->bones[bone_at], map->to, range->local, EMBED_NULL) - (value * mix)) : 0.0f;
+                adds ? (pose_property(pose, bone_at, map->to, range->local, EMBED_NULL) - (value * mix)) : 0.0f;
             const float share = adds ? mix : 1.0f;
             range_ends_put(range, map->to, base + (map->offset * share), base + (map->max * share));
         }

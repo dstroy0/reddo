@@ -34,8 +34,10 @@ static float transform_wrapped(float radians)
     return radians + over + under;
 }
 
-float pose_property(const Reddo2dPoseBone *bone, unsigned int property, int local, const float *offsets)
+float pose_property(const Reddo2dPose *pose, unsigned int bone_at, unsigned int property, int local,
+                    const float *offsets)
 {
+    const Reddo2dPoseBone *const bone = &pose->bones[bone_at];
     const float *const adds = (offsets != EMBED_NULL) ? offsets : s_no_offsets;
     if (local)
     {
@@ -60,8 +62,8 @@ float pose_property(const Reddo2dPoseBone *bone, unsigned int property, int loca
     const float add_y = adds[REDDO2D_PROPERTY_Y];
     const float worlds[REDDO2D_PROPERTIES] = {
         [REDDO2D_PROPERTY_ROTATE] = (turn > 0.0f) ? (turn - 360.0f) : turn,
-        [REDDO2D_PROPERTY_X] = (add_x * bone->a) + (add_y * bone->b) + bone->world_x,
-        [REDDO2D_PROPERTY_Y] = (add_x * bone->c) + (add_y * bone->d) + bone->world_y,
+        [REDDO2D_PROPERTY_X] = (add_x * bone->a) + (add_y * bone->b) + (bone->world_x - pose->x),
+        [REDDO2D_PROPERTY_Y] = (add_x * bone->c) + (add_y * bone->d) + (bone->world_y - pose->y),
         [REDDO2D_PROPERTY_SCALE_X] = arith_hypot_f32(bone->a, bone->c) + adds[REDDO2D_PROPERTY_SCALE_X],
         [REDDO2D_PROPERTY_SCALE_Y] = arith_hypot_f32(bone->b, bone->d) + adds[REDDO2D_PROPERTY_SCALE_Y],
         [REDDO2D_PROPERTY_SHEAR_Y] = shear + adds[REDDO2D_PROPERTY_SHEAR_Y]};
@@ -112,8 +114,9 @@ static void transform_scaled(float *across, float *down, float value, float mix,
 }
 
 // The value `value` of the property `property` put on the matrix and the place of the bone `bone` in the world, by its
-// mix. With `adds` 1 it goes onto the value there
-static void transform_world_put(Reddo2dPoseBone *bone, unsigned int property, float value, float mix, int adds)
+// mix. With `adds` 1 it goes onto the value there. A place is a value from the place of the pose
+static void transform_world_put(const Reddo2dPose *pose, Reddo2dPoseBone *bone, unsigned int property, float value,
+                                float mix, int adds)
 {
     switch (property)
     {
@@ -123,10 +126,10 @@ static void transform_world_put(Reddo2dPoseBone *bone, unsigned int property, fl
         return;
     }
     case REDDO2D_PROPERTY_X:
-        bone->world_x += (value - (adds ? 0.0f : bone->world_x)) * mix;
+        bone->world_x += (value - (adds ? 0.0f : (bone->world_x - pose->x))) * mix;
         return;
     case REDDO2D_PROPERTY_Y:
-        bone->world_y += (value - (adds ? 0.0f : bone->world_y)) * mix;
+        bone->world_y += (value - (adds ? 0.0f : (bone->world_y - pose->y))) * mix;
         return;
     case REDDO2D_PROPERTY_SCALE_X:
         transform_scaled(&bone->a, &bone->c, value, mix, adds);
@@ -174,7 +177,7 @@ void pose_transform_applied(Reddo2dPose *pose, unsigned int constraint_at, unsig
     const int clamps = values[REDDO2D_TRANSFORM_CLAMP] != 0.0f;
     const Reddo2dTransformMap *const maps = (constraint->maps != 0u) ? constraint->map : s_selves;
     const unsigned int count = (constraint->maps != 0u) ? constraint->maps : REDDO2D_PROPERTIES;
-    const Reddo2dPoseBone *const target = &pose->bones[REDDO2D_SKELETON_INDEX(constraint->target)];
+    const unsigned int target = REDDO2D_SKELETON_INDEX(constraint->target);
     for (unsigned int link = 0u; (mixed != 0.0f) && (link < constraint->links); link += 1u)
     {
         const unsigned int bone_at = REDDO2D_SKELETON_INDEX(skeleton->links[constraint->first_link + link]);
@@ -188,14 +191,15 @@ void pose_transform_applied(Reddo2dPose *pose, unsigned int constraint_at, unsig
             {
                 continue;
             }
-            const float value = pose_transform_mapped(map, pose_property(target, map->from, local, offsets), clamps);
+            const float value =
+                pose_transform_mapped(map, pose_property(pose, target, map->from, local, offsets), clamps);
             if (local_target)
             {
                 transform_local_put(&own, map->to, value, mix, adds);
             }
             else
             {
-                transform_world_put(bone, map->to, value, mix, adds);
+                transform_world_put(pose, bone, map->to, value, mix, adds);
             }
         }
         if (local_target)
