@@ -115,6 +115,11 @@ EMBED_TABLE_STORAGE ReddoSkeletonTreeNs reddo_skeleton_tree EMBED_UNUSED = {
 int reddo_skeleton_files_browsing(const ReddoSkeletonEditorCfg *args);
 // The folder that a person chose there put into the text of the view `key`, once. 1 where the text changed
 int reddo_skeleton_files_browsed(const ReddoSkeletonEditorCfg *args);
+// The picker of the system opened for the image of the selected region or mesh. 1 where it opened. Then comes the PNG
+// file at the whole path `path` as that image, which `browsed` puts too. 1 where the text changed, and 0 for a file
+// that is not in the folder of Images
+int reddo_skeleton_files_picturing(const ReddoSkeletonEditorCfg *args);
+int reddo_skeleton_files_pictured(const ReddoSkeletonEditorCfg *args);
 // Refresh of Spine: the files under Images and Audio read again, and the rows of the tree with them. A change of a file
 // beside the skeleton does this too
 void reddo_skeleton_files_refreshed(const ReddoSkeletonEditorCfg *args);
@@ -145,8 +150,11 @@ typedef struct
     unsigned int (*dropped)(const ReddoSkeletonEditorCfg *args);
     unsigned int (*placed)(const ReddoSkeletonEditorCfg *args);
     int (*merged)(const ReddoSkeletonEditorCfg *args);
+    int (*picturing)(const ReddoSkeletonEditorCfg *args);
+    int (*pictured)(const ReddoSkeletonEditorCfg *args);
 } ReddoSkeletonFilesNs;
-EMBED_TABLE_LAYOUT(ReddoSkeletonFilesNs, browsing, browsed, refreshed, lit, dropped, placed, merged);
+EMBED_TABLE_LAYOUT(ReddoSkeletonFilesNs, browsing, browsed, refreshed, lit, dropped, placed, merged, picturing,
+                   pictured);
 EMBED_TABLE_STORAGE ReddoSkeletonFilesNs reddo_skeleton_files EMBED_UNUSED = {
     .browsing = reddo_skeleton_files_browsing,
     .browsed = reddo_skeleton_files_browsed,
@@ -155,6 +163,8 @@ EMBED_TABLE_STORAGE ReddoSkeletonFilesNs reddo_skeleton_files EMBED_UNUSED = {
     .dropped = reddo_skeleton_files_dropped,
     .placed = reddo_skeleton_files_placed,
     .merged = reddo_skeleton_files_merged,
+    .picturing = reddo_skeleton_files_picturing,
+    .pictured = reddo_skeleton_files_pictured,
 };
 
 // New of a constraint of the kind `at`, REDDO2D_CONSTRAINT_*, for the selected bones of the view `key`. The next press

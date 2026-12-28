@@ -125,6 +125,13 @@ static void act_meshed(unsigned int at)
     hotkey_cursor_put(shown.key, EMBED_CALL(reddo_skeleton_mesh.turned, ReddoSkeletonEditorCfg, .key = shown.key));
 }
 
+// the picker of the system opened for the image of the selected attachment
+static void act_pictured(unsigned int at)
+{
+    (void)at;
+    (void)EMBED_CALL(reddo_skeleton_files.picturing, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
+}
+
 // a new slider for the selected animation
 static void act_slider_made(unsigned int at)
 {
@@ -321,6 +328,7 @@ static const Hotkey s_hotkeys[] = {
     {.command = "draw-order-bottom", .act = act_drawn, .at = 1u},
     {.command = "region-mesh", .act = act_meshed},
     {.command = "sequence", .act = act_sequenced},
+    {.command = "image-path", .act = act_pictured},
     {.command = "new-slider", .act = act_slider_made},
     {.command = "weights-overlay", .act = act_overlaid},
     {.command = "weights-strength-up", .act = act_strengthened},

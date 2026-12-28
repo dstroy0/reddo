@@ -207,6 +207,7 @@
         { "label": "menu.skeleton.draw-order-bottom", "command": "draw-order-bottom" },
         { "label": "menu.skeleton.region-mesh", "command": "region-mesh" },
         { "label": "menu.skeleton.sequence", "command": "sequence" },
+        { "label": "menu.skeleton.image-path", "command": "image-path" },
         { "label": "menu.skeleton.new-slider", "command": "new-slider" },
         { "label": "menu.skeleton.weights-overlay", "command": "weights-overlay" },
         { "label": "menu.skeleton.weights-strength-up", "command": "weights-strength-up" },

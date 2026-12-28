@@ -159,6 +159,7 @@
     "menu.skeleton.draw-order-bottom": "Draw Order Bottom",
     "menu.skeleton.region-mesh": "Region - Mesh",
     "menu.skeleton.sequence": "Sequence",
+    "menu.skeleton.image-path": "Image Path",
     "menu.skeleton.new-slider": "New Slider",
     "menu.skeleton.weights-overlay": "Weights Overlay",
     "menu.skeleton.weights-strength-up": "Weights Strength +1",

@@ -49,6 +49,9 @@ void reddo_skeleton_media_ended(const ReddoSkeletonMediaCfg *args);
 // The path `path` of a folder into `path_out`, of REDDO2D_CHAIN_BYTES. A folder inside `folder` gives its path from
 // there, and another folder its whole path. 1, or 0 for a path that a skeleton cannot name
 int reddo_skeleton_media_relative(const ReddoSkeletonMediaCfg *args);
+// The name that a skeleton gives the image at the whole path `path`, into `path_out` of REDDO2D_CHAIN_BYTES. That is
+// its path from the folder of Images with no `.png`. 1, or 0 for a file that is not a PNG file in that folder
+int reddo_skeleton_media_named(const ReddoSkeletonMediaCfg *args);
 
 struct ReddoSkeletonMediaCfg
 {
@@ -73,8 +76,9 @@ typedef struct
     void (*refreshed)(const ReddoSkeletonMediaCfg *args);
     void (*ended)(const ReddoSkeletonMediaCfg *args);
     int (*relative)(const ReddoSkeletonMediaCfg *args);
+    int (*named)(const ReddoSkeletonMediaCfg *args);
 } ReddoSkeletonMediaNs;
-EMBED_TABLE_LAYOUT(ReddoSkeletonMediaNs, followed, shown, limited, lit, unlit, refreshed, ended, relative);
+EMBED_TABLE_LAYOUT(ReddoSkeletonMediaNs, followed, shown, limited, lit, unlit, refreshed, ended, relative, named);
 EMBED_TABLE_STORAGE ReddoSkeletonMediaNs reddo_skeleton_media EMBED_UNUSED = {
     .followed = reddo_skeleton_media_followed,
     .shown = reddo_skeleton_media_shown,
@@ -84,6 +88,7 @@ EMBED_TABLE_STORAGE ReddoSkeletonMediaNs reddo_skeleton_media EMBED_UNUSED = {
     .refreshed = reddo_skeleton_media_refreshed,
     .ended = reddo_skeleton_media_ended,
     .relative = reddo_skeleton_media_relative,
+    .named = reddo_skeleton_media_named,
 };
 
 #endif

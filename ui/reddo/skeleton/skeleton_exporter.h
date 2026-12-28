@@ -33,7 +33,9 @@
 // Import of the Import PSD pane, and the picker of its file
 #define REDDO_SKELETON_EXPORTER_PSD 14u
 #define REDDO_SKELETON_EXPORTER_PSD_FILE 15u
-#define REDDO_SKELETON_EXPORTER_TASKS 16u
+// the picker of the image of an attachment, whose path goes to REDDO_SKELETON_EXPORTER_MEDIA too
+#define REDDO_SKELETON_EXPORTER_IMAGE_FILE 16u
+#define REDDO_SKELETON_EXPORTER_TASKS 17u
 
 // the dialogs: Export, Pack Settings, the Texture Packer, the Texture Unpacker and Import PSD
 #define REDDO_SKELETON_EXPORTER_EXPORTS 0u

@@ -782,6 +782,24 @@ static void files_dropped_checked(Work *work, const WindowFrame *frame)
                    view_holds(key, "attachment root.old.arm region x 2 rotation 30\n"
                                    "attachment root.old.red/hand region x 2 rotation 30\n"),
                "the selected files drop on an attachment together, and take its transform");
+    // Image Path: another image of the folder gives the attachment a path, and its own name takes the path out
+    char image[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = "pics/red/hand.png", .joined = image);
+    check_that(EMBED_CALL(reddo_skeleton_files.pictured, ReddoSkeletonEditorCfg, .key = key, .path = image) &&
+                   view_holds(key, "attachment root.old.arm region x 2 rotation 30 path red/hand\n"),
+               "the chosen file is the image of the selected attachment");
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = "pics/arm.png", .joined = image);
+    check_that(EMBED_CALL(reddo_skeleton_files.pictured, ReddoSkeletonEditorCfg, .key = key, .path = image) &&
+                   view_holds(key, "attachment root.old.arm region x 2 rotation 30\n"),
+               "the image of its own name needs no path");
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = "skel/arm.png", .joined = image);
+    const int outside = EMBED_CALL(reddo_skeleton_files.pictured, ReddoSkeletonEditorCfg, .key = key, .path = image);
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = "pics/clap.wav", .joined = image);
+    check_that(!outside &&
+                   !EMBED_CALL(reddo_skeleton_files.pictured, ReddoSkeletonEditorCfg, .key = key, .path = image),
+               "a file outside of the folder of Images, or one that is no PNG file, changes nothing");
+    arm_undone(work, frame, key);
+    arm_undone(work, frame, key);
     arm_undone(work, frame, key);
     baked("skel/drops.skeleton", text, 3ULL);
     (void)editor_stepped(key, "skel/drops.skeleton");

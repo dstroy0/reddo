@@ -217,6 +217,8 @@ int skeleton_step_editor_compensate_moved(const SkeletonStepCfg *args);
 int skeleton_step_files_path_put(const SkeletonStepCfg *args);
 // the work of `reddo_skeleton_files_browsed` (skeleton_editor.h)
 int skeleton_step_files_browsed_called(const SkeletonStepCfg *args);
+// the work of `reddo_skeleton_files_pictured` (skeleton_editor.h)
+int skeleton_step_files_pictured_called(const SkeletonStepCfg *args);
 // the value `value` of the row `rule` put into the statement of the picked constraint. `drag` is the step of undo
 int skeleton_step_constraint_written(const SkeletonStepCfg *args);
 // The timelines of the bits `bits` of the constraint at the place `constraint` made changes, whose values are in the

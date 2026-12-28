@@ -128,6 +128,8 @@ void skeleton_call_constraint_read_used(const void *call, const Reddo2dSkeleton 
 void skeleton_call_constraint_followed(const SkeletonCallCfg *args);
 // the work of `reddo_skeleton_files_browsing` (skeleton_editor.h)
 int skeleton_call_files_browsing_called(const SkeletonCallCfg *args);
+// the work of `reddo_skeleton_files_picturing` (skeleton_editor.h)
+int skeleton_call_files_picturing_called(const SkeletonCallCfg *args);
 // the name whose pencil takes the next press, REDDO_CONSTRAINT_NAMES for none
 unsigned int skeleton_call_constraint_name_chosen(const SkeletonCallCfg *args);
 // the properties of the picked constraint into `shown_out`

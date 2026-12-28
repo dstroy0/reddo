@@ -993,7 +993,18 @@ int reddo_skeleton_files_browsing(const ReddoSkeletonEditorCfg *args)
 
 int reddo_skeleton_files_browsed(const ReddoSkeletonEditorCfg *args)
 {
-    return skeleton_step_files_browsed_called(&(SkeletonStepCfg){.state = &s_state, .args = args});
+    return skeleton_step_files_browsed_called(&(SkeletonStepCfg){.state = &s_state, .owns = &s_own, .args = args});
+}
+
+int reddo_skeleton_files_picturing(const ReddoSkeletonEditorCfg *args)
+{
+    return skeleton_call_files_picturing_called(
+        &(SkeletonCallCfg){.state = &s_state, .owns = &s_own, .args_read = args});
+}
+
+int reddo_skeleton_files_pictured(const ReddoSkeletonEditorCfg *args)
+{
+    return skeleton_step_files_pictured_called(&(SkeletonStepCfg){.state = &s_state, .owns = &s_own, .args = args});
 }
 
 int reddo_skeleton_files_merged(const ReddoSkeletonEditorCfg *args)

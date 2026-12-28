@@ -3,6 +3,8 @@
 // skeleton_step_folder.c: the changes of the folders, the files and the parents, and Find and replace
 #include "skeleton_step.h"
 
+#include "../../../includes/reddo/reddo2d/statement.h"
+
 unsigned int skeleton_step_parent_bone_put_called(const SkeletonStepCfg *args)
 {
     if (!skeleton_read_bone_parents(&(SkeletonReadCfg){.state = args->state}) ||
@@ -160,6 +162,33 @@ int skeleton_step_files_path_put(const SkeletonStepCfg *args)
     return answer;
 }
 
+int skeleton_step_files_pictured_called(const SkeletonStepCfg *args)
+{
+    char path[REDDO2D_CHAIN_BYTES];
+    const unsigned int row = args->state->picked->attachment_row;
+    if ((skeleton_read_mesh_offered(&(SkeletonReadCfg){.state = args->state}) == REDDO_SKELETON_MESH_NONE) ||
+        (row >= args->state->tree->rows) ||
+        !EMBED_CALL(reddo_skeleton_media.named, ReddoSkeletonMediaCfg, .path = args->args->path, .path_out = path))
+    {
+        return 0;
+    }
+    const ReddoSkeletonTreeRow *const picked = &args->state->tree->tree[row];
+    // an image of the name of its attachment needs no path. A name with a blank has quotes in the text
+    const int own = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = path, .other = &picked->name[picked->hidden],
+                               .cap = REDDO2D_CHAIN_BYTES);
+    char word[(2u * REDDO2D_CHAIN_BYTES) + 3u];
+    VerbaLinea line = mmgr_line_over(word, EMBED_SIZEOF(word));
+    statement_name_put(&line, path);
+    (void)mmgr_line_finish(&line);
+    return skeleton_step_line_word_put(&(SkeletonStepCfg){.state = args->state,
+                                                          .owns = args->owns,
+                                                          .key = args->args->key,
+                                                          .key_word = "path",
+                                                          .word = own ? EMBED_NULL : word,
+                                                          .line = picked->line,
+                                                          .drag = REDDO_TEXT_ALONE});
+}
+
 int skeleton_step_files_browsed_called(const SkeletonStepCfg *args)
 {
     const char *const chosen =
@@ -167,6 +196,17 @@ int skeleton_step_files_browsed_called(const SkeletonStepCfg *args)
     if ((chosen == EMBED_NULL) || (chosen[0] == '\0'))
     {
         return 0;
+    }
+    if ((*args->state->files_browsing) == REDDO2D_MEDIA_KINDS)
+    {
+        char image[REDDO2D_ART_PATH];
+        EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = image, .src = chosen, .cap = EMBED_SIZEOF(image));
+        EMBED_CALL(reddo_skeleton_exporter.typed, ReddoSkeletonExporterCfg, .at = REDDO_SKELETON_EXPORTER_MEDIA,
+                   .text = "", .length = 0u);
+        return skeleton_step_files_pictured_called(
+            &(SkeletonStepCfg){.state = args->state,
+                               .owns = args->owns,
+                               .args = &(ReddoSkeletonEditorCfg){.key = args->args->key, .path = image}});
     }
     char folder[PATH_MAX_LEN];
     char path[REDDO2D_CHAIN_BYTES];

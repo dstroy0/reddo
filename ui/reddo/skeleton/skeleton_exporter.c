@@ -77,6 +77,8 @@ static const ExporterTask s_tasks[REDDO_SKELETON_EXPORTER_TASKS] = {
     [REDDO_SKELETON_EXPORTER_PSD] = {REDDO_SKELETON_EXPORTER_PSDS, 0u, 0u, 0u},
     [REDDO_SKELETON_EXPORTER_PSD_FILE] = {REDDO_SKELETON_EXPORTER_PSDS, 1u, PICK_FILE,
                                           REDDO_SKELETON_EXPORTER_PSD_PATH},
+    [REDDO_SKELETON_EXPORTER_IMAGE_FILE] = {REDDO_SKELETON_EXPORTER_EXPORTS, 1u, PICK_FILE,
+                                            REDDO_SKELETON_EXPORTER_MEDIA},
 };
 
 // The state. First come the settings of each format, the format on show, and the skeleton with its view and its folder.

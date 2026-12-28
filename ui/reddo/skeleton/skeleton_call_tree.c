@@ -42,6 +42,18 @@ int skeleton_call_files_browsing_called(const SkeletonCallCfg *args)
     return 1;
 }
 
+int skeleton_call_files_picturing_called(const SkeletonCallCfg *args)
+{
+    if ((skeleton_read_mesh_offered(&(SkeletonReadCfg){.state = args->state}) == REDDO_SKELETON_MESH_NONE) ||
+        !EMBED_CALL(reddo_skeleton_exporter.asked, ReddoSkeletonExporterCfg, .at = REDDO_SKELETON_EXPORTER_IMAGE_FILE))
+    {
+        return 0;
+    }
+    // no kind of a folder: the file is the image of an attachment
+    (*args->owns->files_browsing) = REDDO2D_MEDIA_KINDS;
+    return 1;
+}
+
 unsigned int skeleton_call_tree_row_one(const SkeletonCallCfg *args)
 {
     const unsigned int picked = skeleton_read_picked_row(&(SkeletonReadCfg){.state = args->state});

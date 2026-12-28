@@ -1043,6 +1043,7 @@ These commands of the menu Skeleton have no hotkey at the start, and Preferences
 | Draw Order Top, Draw Order Bottom | draw the selected `slot` or folder over each other one, or under each other one |
 | Region - Mesh | makes a mesh of each selected region, or a region of each selected mesh |
 | Sequence | turns Sequence of the selected attachment |
+| Image Path | opens the file dialog for the image of the selected region or mesh, a PNG file in the folder of Images |
 | New Slider | makes a slider for the selected animation |
 | Weights Overlay | turns the overlay of the Weights tool, and picks the tool where another one is on |
 | Weights Strength +1, Weights Strength -1 | change the strength of the brush by 1%, or the weight of Direct |
