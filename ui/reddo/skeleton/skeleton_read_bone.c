@@ -237,7 +237,8 @@ ReddoSkeletonPickedPress skeleton_read_transforms_press(const SkeletonReadCfg *a
                                       // a line of a text under REDDO2D_FILE_BYTES fits an unsigned int
                                       .line = (unsigned int)line,
                                       .tool = REDDO2D_TOOL_TRANSLATE,
-                                      .axes = REDDO2D_AXES_LOCAL,
+                                      // a copy keeps the values that the constraints leave a bone too
+                                      .axes = REDDO2D_AXES_CONSTRAINED,
                                       .every = 1};
 }
 

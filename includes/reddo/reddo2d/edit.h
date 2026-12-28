@@ -43,11 +43,12 @@ typedef struct Reddo2dEditTrace Reddo2dEditTrace;
 #define REDDO2D_TOOL_SCALE 2u
 #define REDDO2D_TOOL_SHEAR 3u
 #define REDDO2D_TOOLS 4u
-// the axes of the tools of Spine
+// The axes of the tools of Spine. Constrained is Local with the values that the constraints leave the bone
 #define REDDO2D_AXES_LOCAL 0u
 #define REDDO2D_AXES_PARENT 1u
 #define REDDO2D_AXES_WORLD 2u
-#define REDDO2D_AXES 3u
+#define REDDO2D_AXES_CONSTRAINED 3u
+#define REDDO2D_AXES 4u
 
 // The bit of each value of a bone that a move changes, by its place in the values of a bone (skeleton.h)
 #define REDDO2D_EDIT_BIT(value_) (1u << (value_))
@@ -101,7 +102,12 @@ typedef struct
 // A drag of one bone. It holds the tool and the axes, the matrix of the parent as the bone reads it, and the matrix of
 // the bone. Then come the values of the statement of the bone, and whether the bone is a root. Then come the place of
 // the press and the place of the last move. Last come the turn of the pointer round the origin since the press, in
-// degrees, and whether Shear takes the axis x of the bone
+// degrees, and whether Shear takes the axis x of the bone.
+//
+// A drag of a bone in the axes Constrained has `constrains` at 1. Then `constrained` has the values that the
+// constraints leave the bone. `follows` says how far those of the tool go for one unit of the values of the statement.
+// Its first two are the first number of the tool, by a change of the first and of the second value. The last two are
+// the second number
 typedef struct
 {
     unsigned int tool;
@@ -116,13 +122,18 @@ typedef struct
     float last_y;
     float turned;
     unsigned int shear_x;
+    unsigned int constrains;
+    Reddo2dPoseValues constrained;
+    float follows[4];
 } Reddo2dEditDrag;
 
-// A copied transform: the name of its bone or of its `slot`, its values, and its matrix in the world
+// A copied transform: the name of its bone or of its `slot`, its values, those that the constraints leave it, and its
+// matrix in the world
 typedef struct
 {
     char name[REDDO2D_CHAIN_BYTES];
     Reddo2dPoseValues local;
+    Reddo2dPoseValues constrained;
     Reddo2dEditMatrix world;
 } Reddo2dEditTransform;
 

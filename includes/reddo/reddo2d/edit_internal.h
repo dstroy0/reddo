@@ -29,6 +29,14 @@ EMBED_INLINE void edit_text_put(const Reddo2dEditCfg *args, unsigned int from, u
 // The sign of a turn of the world on the values of the bone of `drag`. It is -1 where the parent reflects and the bone
 // takes the reflection of its parent, else 1 (edit.c)
 float edit_turn_sign(const Reddo2dEditDrag *drag);
+// The values that the constraints leave the bone of `args` into its drag, with the ways of the numbers of its tool.
+// With no constraint or no room in the pool, the drag keeps `constrains` at 0 and works as in Local
+// (edit_constrained.c)
+void edit_constrained_read(const Reddo2dEditCfg *args);
+// The constrained values `values_out` of the drag of `args` turned into those of the statement, for the tool `tool` in
+// the axes `axes`. The bits `changed` name those that the tool changed, and the answer names those of the statement. A
+// number that a constraint holds has none. In other axes the values stay (edit_constrained.c)
+unsigned int edit_constrained_put(const Reddo2dEditCfg *args);
 // 1 where the bits of `picks` name the bone `bone`, else 0 (edit_bone.c)
 int edit_bone_picked(const unsigned long long *picks, unsigned int bone);
 // The statement of a bone, the `length` bytes at `text`, onto `out` with `value_word` for the key `key_word`,

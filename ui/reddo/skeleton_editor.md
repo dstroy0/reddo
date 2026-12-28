@@ -19,12 +19,20 @@ The editor draws each path, `boundingbox` and clip of the frame over it, in the 
 them (`bake.h`). A path draws its curves, and a `boundingbox` and a clip draw the edges of their polygon.
 
 The main toolbar of Spine stands at the foot. It holds the Pose tool, the tools Rotate, Translate, Scale and Shear,
-then the axes Local, Parent and World. A press on a word picks it, and the word of each pick is lit. The keys of Spine
-pick the tools: B Pose, C Rotate, V Translate, X Scale and Z Shear.
+then the axes Local, Parent, World and Constrained. A press on a word picks it, and the word of each pick is lit. The
+keys of Spine pick the tools: B Pose, C Rotate, V Translate, X Scale and Z Shear. The commands `local-axes`,
+`parent-axes`, `world-axes` and `constrained-axes` pick the axes. They have no keys at the start, and Preferences gives
+them some.
 
 Under the word of each tool stand its number fields, while a bone is the selection. They show the values of the bone in
 the picked axes. Local measures the place from the parent along the axes of the bone, and Parent along those of the
 parent. World measures it from the origin of the world, and there Rotate shows the angle in the world.
+
+Constrained is Local with the values that the constraints leave the bone (`edit_constrained.c`). The number fields and
+the handles show those, and a drag or a number works on them. The statement or the key of the bone takes the value that
+gives the new one through its constraints. A constraint with a mix of 50 lets a value go by a half, and thus the
+statement takes twice the change. A constraint with a mix of 100 on a value holds it, and the tools leave that value as
+it is. An attachment and a vertex have no constraints, and they work as in Local.
 
 Scale shows the scale of the bone, and in World that scale with the scale of its parents. While a field of Scale is
 open, it shows the scale of the bone alone, and a new number is that scale. Shear shows the values of the bone in each
@@ -145,7 +153,8 @@ trace of the options.
 
 Ctrl+C copies the transforms of the selected bones and attachments, or the places of the selected vertices. The copy has
 the values of each one and its place in the world. Ctrl+V asks for World or Local, and Escape closes the question. Local
-gives the values, and World puts each one at its copied place in the world.
+gives the values, and World puts each one at its copied place in the world. While the toolbar has the axes `Constrained`,
+the question has that word in place of Local. It gives a bone the values that the constraints left the copied bone.
 
 A drag of an attachment onto another one in the tree copies its transform and asks the same question for the other
 one (`skeletonview_parent.c`).

@@ -56,8 +56,8 @@ _Static_assert((REDDO_SKELETONVIEW_PRESET_WORDS == REDDO2D_DOPESHEET_PRESETS) &&
 // The words of the toolbar, the words of the mode switch, and the names of the icons of the controls of the playback.
 // Then comes the word of Auto Key. Last come the words of the tabs, the words of the Graph, its curve buttons, and its
 // preset buttons
-static const char *const reddo_skeletonview_words[REDDO_SKELETONVIEW_WORDS] = {"Rotate", "Translate", "Scale", "Shear",
-                                                                               "Local",  "Parent",    "World"};
+static const char *const reddo_skeletonview_words[REDDO_SKELETONVIEW_WORDS] = {
+    "Rotate", "Translate", "Scale", "Shear", "Local", "Parent", "World", "Constrained"};
 // the words of the mode switch, as Spine names its modes
 static const char *const reddo_skeletonview_modes[REDDO_SKELETONVIEW_MODES] = {"Setup", "Animate"};
 // the icons of the controls of the playback, in the order of REDDO_SKELETON_EDITOR_FIRST and on

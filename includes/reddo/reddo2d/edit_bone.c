@@ -138,17 +138,18 @@ unsigned int reddo2d_edit_bone_drawn(const Reddo2dEditCfg *args)
 }
 
 // The axes that the tool of `drag` counts a way along: those of the bone, of its parent, or of the world. Translate
-// counts along the turn of the bone in the units of its parent. Scale and Shear always count along the axes of the
-// bone. Axes with no inverse give way to those of the world
+// counts along the turn of the bone in the units of its parent. Constrained takes the turn that the constraints leave.
+// Scale and Shear always count along the axes of the bone. Axes with no inverse give way to those of the world
 static PoseMatrix bone_axes(const Reddo2dEditDrag *drag)
 {
     const PoseMatrix plain = {.a = 1.0f, .d = 1.0f};
     const int scales = drag->tool >= REDDO2D_TOOL_SCALE;
-    const int local = scales || (drag->axes == REDDO2D_AXES_LOCAL);
+    const int local = scales || (drag->axes == REDDO2D_AXES_LOCAL) || (drag->axes == REDDO2D_AXES_CONSTRAINED);
     const int translates = drag->tool == REDDO2D_TOOL_TRANSLATE;
     const Reddo2dEditMatrix *const from = (local && !translates) ? &drag->world : &drag->parent;
-    const float cosine = (local && translates) ? pose_cos(drag->local.rotation) : 1.0f;
-    const float sine = (local && translates) ? pose_sin(drag->local.rotation) : 0.0f;
+    const float turn = drag->constrains ? drag->constrained.rotation : drag->local.rotation;
+    const float cosine = (local && translates) ? pose_cos(turn) : 1.0f;
+    const float sine = (local && translates) ? pose_sin(turn) : 0.0f;
     const PoseMatrix axes = {.a = (from->a * cosine) + (from->b * sine),
                              .b = (from->b * cosine) - (from->a * sine),
                              .c = (from->c * cosine) + (from->d * sine),

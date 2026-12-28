@@ -7,11 +7,20 @@
 
 #include "cellularum_laboro/cellularum_laboro.h"
 
-// the title of the pane, and the words of its buttons
+// The title of the pane, and the words of its buttons. While the toolbar has the axes Constrained, the
+// second button has that word in place of Local
 static const char s_paste_title[] = "Paste";
 static const char *const s_paste_words[REDDO_SKELETONVIEW_PASTE_PARTS] = {"", "World", "Local"};
 _Static_assert((REDDO_SKELETONVIEW_PASTE_WORLD == 1u) && (REDDO_SKELETONVIEW_PASTE_PARTS == 3u),
                "skeletonview_paste.c: World and Local stand after the ground of the pane");
+static const char s_paste_constrained[] = "Constrained";
+
+// the word of the button `part` for the axes of the toolbar
+static const char *paste_word(const SkeletonviewCtx *args, unsigned int part)
+{
+    const int constrained = args->shown->axes == REDDO2D_AXES_CONSTRAINED;
+    return (constrained && (part == (REDDO_SKELETONVIEW_PASTE_WORLD + 1u))) ? s_paste_constrained : s_paste_words[part];
+}
 
 void skeletonview_paste_laid(const SkeletonviewCtx *args)
 {
@@ -29,8 +38,11 @@ void skeletonview_paste_laid(const SkeletonviewCtx *args)
     const int pad = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_PAD);
     const int gap = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_GAP);
     const int high = bar - (2 * gap);
-    const int side = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                .text = s_paste_words[REDDO_SKELETONVIEW_PASTE_WORLD]);
+    const int world = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                 .text = s_paste_words[REDDO_SKELETONVIEW_PASTE_WORLD]);
+    const int other = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                 .text = paste_word(args, REDDO_SKELETONVIEW_PASTE_WORLD + 1u));
+    const int side = (world > other) ? world : other;
     // the pane is two words wide and two rows high
     const int width = (2 * side) + gap + (2 * pad);
     const int height = (2 * high) + (2 * pad) + gap;
@@ -74,7 +86,9 @@ unsigned int skeletonview_paste_press(const SkeletonviewCtx *args)
     {
         return WORK_TAKEN;
     }
-    const unsigned int axes = (part == REDDO_SKELETONVIEW_PASTE_WORLD) ? REDDO2D_AXES_WORLD : REDDO2D_AXES_LOCAL;
+    const unsigned int local =
+        (args->shown->axes == REDDO2D_AXES_CONSTRAINED) ? REDDO2D_AXES_CONSTRAINED : REDDO2D_AXES_LOCAL;
+    const unsigned int axes = (part == REDDO_SKELETONVIEW_PASTE_WORLD) ? REDDO2D_AXES_WORLD : local;
     return EMBED_CALL(reddo_skeleton_transform.pasted, ReddoSkeletonEditorCfg, .key = args->shown->key, .axes = axes)
                ? WORK_EDITED
                : WORK_TAKEN;
@@ -136,6 +150,6 @@ void skeletonview_paste_draw(const SkeletonviewCtx *args)
     for (unsigned int at = REDDO_SKELETONVIEW_PASTE_WORLD; at < REDDO_SKELETONVIEW_PASTE_PARTS; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->paste_parts[at],
-                   .text = s_paste_words[at], .lit = 0ULL);
+                   .text = paste_word(args, at), .lit = 0ULL);
     }
 }

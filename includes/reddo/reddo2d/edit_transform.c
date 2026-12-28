@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // edit_transform.c: the paste of a copied transform and of copied vertices, as in Spine. A copy keeps the values of a
 // bone or of an attachment, and its matrix in the world. A paste in the axes Local gives the values. A paste in World
-// gives the values that put the matrix at the same place in the world, under the parent that the thing has
+// gives the values that put the matrix at the same place in the world, under the parent that the thing has. A paste in
+// Constrained gives the values that the constraints left the copied bone
 #include "edit_internal.h"
 
 // the values that a paste sets. The length and the inherit of a bone are its own
@@ -24,7 +25,7 @@ unsigned int reddo2d_edit_transform_pasted(const Reddo2dEditCfg *args)
     const Reddo2dEditTransform *const copy = args->copy_read;
     Reddo2dPoseValues *const values = args->values_out;
     const Reddo2dEditMatrix *const parent = &drag->parent;
-    *values = copy->local;
+    *values = (args->axes == REDDO2D_AXES_CONSTRAINED) ? copy->constrained : copy->local;
     values->length = drag->local.length;
     values->inherit = drag->local.inherit;
     if (args->axes == REDDO2D_AXES_WORLD)

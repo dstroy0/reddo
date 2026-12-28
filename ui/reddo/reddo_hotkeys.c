@@ -182,6 +182,13 @@ static void act_strengthened(unsigned int at)
     EMBED_CALL(reddo_skeleton_editor.released, ReddoSkeletonEditorCfg, .now_ms = clock_milliseconds());
 }
 
+// the axes `at` of the transform tools picked, with the tool that is on
+static void act_axed(unsigned int at)
+{
+    const ReddoSkeletonEditorShown shown = hotkey_view();
+    EMBED_CALL(reddo_skeleton_editor.picked, ReddoSkeletonEditorCfg, .tool = shown.tool, .axes = at);
+}
+
 // Overlay of the Weights tool turned. With another tool on, the Weights tool comes on with its overlay
 static void act_overlaid(unsigned int at)
 {
@@ -338,6 +345,10 @@ static const Hotkey s_hotkeys[] = {
     {.command = "image-path", .act = act_pictured},
     {.command = "select-slider", .act = act_slider_selected},
     {.command = "new-slider", .act = act_slider_made},
+    {.command = "local-axes", .act = act_axed, .at = REDDO2D_AXES_LOCAL},
+    {.command = "parent-axes", .act = act_axed, .at = REDDO2D_AXES_PARENT},
+    {.command = "world-axes", .act = act_axed, .at = REDDO2D_AXES_WORLD},
+    {.command = "constrained-axes", .act = act_axed, .at = REDDO2D_AXES_CONSTRAINED},
     {.command = "weights-overlay", .act = act_overlaid},
     {.command = "weights-strength-up", .act = act_strengthened},
     {.command = "weights-strength-down", .act = act_strengthened, .at = 1u},

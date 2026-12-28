@@ -1410,7 +1410,7 @@ typedef struct
 } SkeletonTransforms;
 
 // the marks of what the last read saw
-#define VALUES_MARKS 8u
+#define VALUES_MARKS 9u
 
 // the kinds of a selection with numbers: a bone, a region, and an attachment with vertices
 #define VALUES_BONE 0u

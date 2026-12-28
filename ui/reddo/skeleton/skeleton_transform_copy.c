@@ -19,6 +19,7 @@ void reddo_skeleton_transform_copy_put(const ReddoSkeletonTransformCopyCfg *args
     {
         Reddo2dEditTransform *const copy = &copied->copy[copied->count];
         copy->local = args->drag->local;
+        copy->constrained = (args->drag->constrains != 0u) ? args->drag->constrained : args->drag->local;
         copy->world = args->drag->world;
         EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = copy->name, .src = args->name, .cap = EMBED_SIZEOF(copy->name));
         copied->count += 1u;

@@ -319,7 +319,8 @@ void skeleton_call_drag_skeleton_posed(const SkeletonCallCfg *args)
     press.alone = posing;
     press.tool = posing ? REDDO2D_TOOL_TRANSLATE : args->state->tools->tool;
     EMBED_CALL(reddo2d_edit.begun, Reddo2dEditCfg, .pose_read = pose, .bone = bone, .tool = press.tool,
-               .axes = args->state->tools->axes, .x = read->x, .y = read->y, .drag = &args->owns->drag->drag);
+               .axes = args->state->tools->axes, .x = read->x, .y = read->y, .drag = &args->owns->drag->drag,
+               .owner = g_skeleton_owner);
     skeleton_work_bones_begun(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns, .press = &press});
     read->begun = 1;
     g_platform_guard->buf_release(pose, g_skeleton_owner);
@@ -430,7 +431,7 @@ void skeleton_call_values_set_made(const SkeletonCallCfg *args)
         if (!adds)
         {
             EMBED_CALL(reddo2d_edit.begun, Reddo2dEditCfg, .pose_read = args->pose_out, .bone = own, .tool = press.tool,
-                       .axes = press.axes, .drag = kept);
+                       .axes = press.axes, .drag = kept, .owner = g_skeleton_owner);
         }
         Reddo2dPoseValues values;
         const unsigned int changed = skeleton_call_values_one_put(&(SkeletonCallCfg){.state = args->state,
@@ -493,7 +494,7 @@ void skeleton_call_values_posed(const SkeletonCallCfg *args)
     if (bone != REDDO2D_NONE)
     {
         EMBED_CALL(reddo2d_edit.begun, Reddo2dEditCfg, .pose_read = pose, .bone = bone, .tool = tool,
-                   .axes = args->state->tools->axes, .drag = drag);
+                   .axes = args->state->tools->axes, .drag = drag, .owner = g_skeleton_owner);
     }
     else if (region != REDDO2D_NONE)
     {
@@ -569,7 +570,8 @@ int skeleton_call_values_followed(const SkeletonCallCfg *args)
                                                    args->state->skins->serial,
                                                    args->state->changes->change_serial,
                                                    editor->count,
-                                                   args->state->shape->shape};
+                                                   args->state->shape->shape,
+                                                   args->state->tools->axes};
     if ((EMBED_CALL(memor.cmp, MemoriaCfg, .src = seen, .other = args->owns->values->marks,
                     .bytes = EMBED_SIZEOF(seen)) == 0) &&
         (EMBED_CALL(memor.cmp, MemoriaCfg, .src = args->state->shape->vertex_picks, .other = args->owns->values->picks,

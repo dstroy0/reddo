@@ -1902,6 +1902,66 @@ static void bone_split_checked(Work *work, const WindowFrame *frame)
     EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
 }
 
+// The axes Constrained. The fields show the values that the constraint leaves the bone, and a number and a drag go back
+// through it. The way down has the whole mix, and thus it stays. A paste gives another bone the constrained values
+static void constrained_checked(Work *work, const WindowFrame *frame)
+{
+    static const char s_tied[] = "skeleton tied\n"
+                                 "x -8\n"
+                                 "y -8\n"
+                                 "size 16 16\n"
+                                 "bone root\n"
+                                 "bone root.goal x 4 y 4\n"
+                                 "bone root.half x -4 y 2 length 3\n"
+                                 "bone root.free x 5 y -5 length 2\n"
+                                 "transform pull bones root.half target root.goal mixRotate 0 mixX 0.5 mixY 1 "
+                                 "mixScaleX 0 mixScaleY 0 mixShearY 0\n";
+    file_written("skel/tied.skeleton", s_tied);
+    char key_text[NAME_MAX_LEN];
+    const char *const key = view_opened("skel/tied.skeleton", key_text);
+    (void)EMBED_CALL(reddo_skeleton_editor.opened, ReddoSkeletonEditorCfg, .key = key);
+    baked("skel/tied.skeleton", s_tied, 1ULL);
+    (void)editor_stepped(key, "skel/tied.skeleton");
+    EMBED_CALL(reddo_skeleton_editor.picked, ReddoSkeletonEditorCfg, .tool = REDDO2D_TOOL_TRANSLATE,
+               .axes = REDDO2D_AXES_LOCAL);
+    rows_picked(work, frame, REDDO2D_TREE_BONE, "half", EMBED_NULL);
+    (void)editor_stepped(key, "skel/tied.skeleton");
+    check_that(value_is(1u, "-4") && value_is(2u, "2"), "Local shows the place of the statement");
+    (void)pressed(work, frame, REDDO_SKELETONVIEW_WORD + REDDO_SKELETONVIEW_TOOLS + REDDO2D_AXES_CONSTRAINED);
+    (void)editor_stepped(key, "skel/tied.skeleton");
+    check_that((shown_read().axes == REDDO2D_AXES_CONSTRAINED) && value_is(1u, "0") && value_is(2u, "4"),
+               "a press on Constrained shows the place that the constraint leaves the bone");
+    (void)pressed(work, frame, REDDO_SKELETONVIEW_VALUES + 1u);
+    (void)field_typed(work, frame, "1");
+    check_that((key_typed(work, frame, "Enter") == (int)WORK_EDITED) &&
+                   view_holds(key, "bone root.half x -2 y 2 length 3\n"),
+               "a number goes back through the constraint into the statement");
+    arm_undone(work, frame, key);
+    (void)pressed(work, frame, REDDO_SKELETONVIEW_VALUES + 2u);
+    (void)field_typed(work, frame, "7");
+    (void)key_typed(work, frame, "Enter");
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    check_that(view_holds(key, s_tied), "a number that the constraint holds whole changes nothing");
+    (void)arm_pressed(work, frame, 1.0f, 4.0f, 0u);
+    (void)arm_moved(work, frame, 2.0f, 6.0f);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    check_that(view_holds(key, "bone root.half x -2 y 2 length 3\n"),
+               "a drag moves the bone with the pointer along the way that is free");
+    arm_undone(work, frame, key);
+    rows_picked(work, frame, REDDO2D_TREE_BONE, "half", EMBED_NULL);
+    (void)key_typed(work, frame, "Mod+C");
+    rows_picked(work, frame, REDDO2D_TREE_BONE, "free", EMBED_NULL);
+    (void)key_typed(work, frame, "Mod+V");
+    check_that(
+        (pressed(work, frame, REDDO_SKELETONVIEW_PASTE + REDDO_SKELETONVIEW_PASTE_WORLD + 1u) == (int)WORK_EDITED) &&
+            view_holds(key, "bone root.free x 0 y 4 length 2\n"),
+        "a paste in Constrained gives the place that the constraint left the copied bone");
+    arm_undone(work, frame, key);
+    EMBED_CALL(reddo_skeleton_editor.picked, ReddoSkeletonEditorCfg, .tool = REDDO2D_TOOL_ROTATE,
+               .axes = REDDO2D_AXES_LOCAL);
+    EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
+}
+
 // The shape of a bone in the viewport has a fill between its sides. A bone that a constraint moves has its lines alone
 static void bone_shape_checked(Raster *raster, Work *work, const WindowFrame *frame, const Palette *palette)
 {
@@ -1961,6 +2021,7 @@ int program_main(int word_count, char **words)
     bone_parent_checked(&room.work, &room.frame);
     slot_parent_checked(&room.work, &room.frame);
     bone_split_checked(&room.work, &room.frame);
+    constrained_checked(&room.work, &room.frame);
     bone_checked(&room.raster, &room.work, &room.frame, room.palette);
     bone_shape_checked(&room.raster, &room.work, &room.frame, room.palette);
     return room_ended(&room);

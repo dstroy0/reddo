@@ -7,6 +7,7 @@
 // rotation and a scale on the bone of its `slot`, as a bone has on its parent. Setup mode alone changes an attachment,
 // and Shear changes none
 #include "skeleton_picked_drag.h"
+#include "../reddo_owners.h"
 
 #include "base/arith/arith.h"
 #include "skeleton_vertex_number.h"
@@ -146,7 +147,8 @@ void reddo_skeleton_picked_drag_begun(const ReddoSkeletonPickedDragCfg *args)
         }
         kept->bones[kept->count] = at;
         EMBED_CALL(reddo2d_edit.begun, Reddo2dEditCfg, .pose_read = press->pose, .bone = at, .tool = press->tool,
-                   .axes = press->axes, .x = press->x, .y = press->y, .drag = &kept->drags[kept->count]);
+                   .axes = press->axes, .x = press->x, .y = press->y, .drag = &kept->drags[kept->count],
+                   .owner = g_skeleton_owner);
         kept->count += 1u;
     }
     if (several && (press->tool < REDDO2D_TOOL_SHEAR))

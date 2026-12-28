@@ -11,8 +11,8 @@
 // the fields: one for Rotate, then two for each of Translate, Scale and Shear
 #define REDDO_SKELETON_VALUES 7u
 // the axes that the numbers have a row for
-#define REDDO_SKELETON_VALUE_AXES 3u
-_Static_assert((REDDO2D_AXES_LOCAL == 0u) && (REDDO2D_AXES_WORLD + 1u == REDDO_SKELETON_VALUE_AXES),
+#define REDDO_SKELETON_VALUE_AXES 4u
+_Static_assert((REDDO2D_AXES_LOCAL == 0u) && (REDDO2D_AXES == REDDO_SKELETON_VALUE_AXES),
                "skeleton_value_field.h: the numbers have a row for each of the axes");
 _Static_assert((REDDO2D_TOOL_ROTATE == 0u) && ((2u * REDDO2D_TOOLS) - 1u == REDDO_SKELETON_VALUES),
                "skeleton_value_field.h: Rotate has one field, and each tool after it has two");

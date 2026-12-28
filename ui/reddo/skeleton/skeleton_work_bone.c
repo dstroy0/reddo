@@ -412,7 +412,7 @@ void skeleton_work_transforms_bones_pasted(const SkeletonWorkCfg *args)
         {
             Reddo2dPoseValues values;
             EMBED_CALL(reddo2d_edit.begun, Reddo2dEditCfg, .pose_read = args->pose_out, .bone = own,
-                       .tool = args->press->tool, .axes = args->press->axes, .drag = kept);
+                       .tool = args->press->tool, .axes = args->press->axes, .drag = kept, .owner = g_skeleton_owner);
             const unsigned int changed = EMBED_CALL(reddo2d_edit_transform.pasted, Reddo2dEditCfg, .drag_read = kept,
                                                     .copy_read = copy, .axes = args->axes, .values_out = &values);
             skeleton_work_bones_put(&(SkeletonWorkCfg){.state = args->state,

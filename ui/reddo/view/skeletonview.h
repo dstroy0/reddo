@@ -82,7 +82,7 @@
 // the words of the toolbar: the tools, then the axes. Then the words of the mode switch, and the controls of the
 // playback
 #define REDDO_SKELETONVIEW_TOOLS 4u
-#define REDDO_SKELETONVIEW_WORDS 7u
+#define REDDO_SKELETONVIEW_WORDS 8u
 #define REDDO_SKELETONVIEW_MODES 2u
 #define REDDO_SKELETONVIEW_CONTROLS 7u
 
@@ -112,7 +112,7 @@
 // and the left and the right edge of the box of the selected keys from REDDO_SKELETONVIEW_PLOT_EDGES on. Then, from
 // REDDO_SKELETONVIEW_PLOT_KEYS on, the key of the plot whose index is the number less REDDO_SKELETONVIEW_PLOT_KEYS.
 // Last, from REDDO_SKELETONVIEW_PLOT_HANDLES on, two numbers for each key: its handle out, then its handle in
-#define REDDO_SKELETONVIEW_WORD 1u
+#define REDDO_SKELETONVIEW_WORD 0x1400002u
 #define REDDO_SKELETONVIEW_MODE 8u
 #define REDDO_SKELETONVIEW_KEYING 10u
 #define REDDO_SKELETONVIEW_AUTO 14u
@@ -500,7 +500,8 @@ _Static_assert(
         (REDDO_SKELETONVIEW_MESH_TOOLS + REDDO_SKELETONVIEW_MESH_TOOL_WORDS <= REDDO_SKELETONVIEW_MESH_TRACES) &&
         (REDDO_SKELETONVIEW_MESH_TRACES + REDDO_SKELETONVIEW_TRACE_PARTS <= REDDO_SKELETONVIEW_ROWS),
     "skeletonview.h: the properties and the tools of a path and of a mesh stand before the tree");
-_Static_assert((REDDO_SKELETONVIEW_WORD + REDDO_SKELETONVIEW_WORDS <= REDDO_SKELETONVIEW_MODE) &&
+_Static_assert((REDDO_SKELETONVIEW_WEIGHING < REDDO_SKELETONVIEW_WORD) &&
+                   (REDDO_SKELETONVIEW_WORD + REDDO_SKELETONVIEW_WORDS <= REDDO_SKELETONVIEW_PIXELS) &&
                    (REDDO_SKELETONVIEW_MODE + REDDO_SKELETONVIEW_MODES <= REDDO_SKELETONVIEW_KEYING) &&
                    (REDDO_SKELETONVIEW_KEYING + REDDO_SKELETONVIEW_TOOLS <= REDDO_SKELETONVIEW_AUTO) &&
                    (REDDO_SKELETONVIEW_AUTO < REDDO_SKELETONVIEW_POSING) &&
