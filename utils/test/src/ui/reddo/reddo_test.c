@@ -931,6 +931,31 @@ static void reddo_weights_hotkeys_checked(Reddo *reddo)
     EMBED_CALL(reddo_skeleton_weights.moded, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_WEIGHTS_DIRECT);
 }
 
+// 1 where a button of the skeleton view has the command `command`, and its tip has the label `label` and the keys
+// `keys`
+static int reddo_button_tipped(Reddo *reddo, const char *command, const char *label, const char *keys)
+{
+    const Rect view = reddo->frame.editor;
+    for (int y = view.y; y < (view.y + view.height); y += 6)
+    {
+        for (int x = view.x; x < (view.x + view.width); x += 6)
+        {
+            Rect button = {0, 0, 0, 0};
+            const char *const found = reddo_skeletonview_command(
+                &(WorkCfg){.work_read = &reddo->work, .frame = &reddo->frame, .rect = view, .x = x, .y = y}, &button);
+            if ((found != EMBED_NULL) &&
+                EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = found, .other = command, .cap = LABEL_MAX_LEN))
+            {
+                const ReddoTipPlace tip = reddo_tip_place(reddo, x, y);
+                return (tip.label != EMBED_NULL) && (tip.keys != EMBED_NULL) && (tip.anchor.x == button.x) &&
+                       EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = tip.label, .other = label, .cap = LABEL_MAX_LEN) &&
+                       EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = tip.keys, .other = keys, .cap = LABEL_MAX_LEN);
+            }
+        }
+    }
+    return 0;
+}
+
 // the command of a format, which opens the Export dialog with its settings
 static void reddo_export_hotkeys_checked(Reddo *reddo)
 {
@@ -972,6 +997,11 @@ static void reddo_hotkeys_checked(Reddo *reddo)
                "the menus and the door run a hotkey by its command, and Copy is one for a skeleton");
     reddo_viewed(reddo);
     const int scaled = reddo->shown.tool == REDDO2D_TOOL_SCALE;
+    check_that(reddo_button_tipped(reddo, "scale-tool", "Scale", "X") &&
+                   reddo_button_tipped(reddo, "weights-tool", "Weights", "G"),
+               "the tip of a tool has the name of its command and its key");
+    check_that(reddo_button_tipped(reddo, "reddo-animate", "Animate", ""),
+               "the tip of a command with no key has its name");
     reddo_weights_hotkeys_checked(reddo);
     reddo_export_hotkeys_checked(reddo);
     reddo->work.open = reddo_gameview_work_table();

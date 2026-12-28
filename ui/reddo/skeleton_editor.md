@@ -1123,6 +1123,9 @@ and the Graph have a command with no keys at the start. That of a filter turns i
 Paste, Select All, Rename, Duplicate and Delete in the menu Edit act on a skeleton too. At the command line,
 `imp reddo <command>` runs each of them.
 
+A rest of the pointer on a button of the view shows the name of its command, and its keys. A command with no keys shows
+its name alone, and Keyboard Shortcuts lists it under that name. With Tooltips off, only F1 shows it.
+
 These are the keys of animate mode at the start, as in Spine. In setup mode `F` frames the selection, and the others do
 nothing:
 

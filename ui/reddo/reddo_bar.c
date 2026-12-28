@@ -366,12 +366,29 @@ ReddoTipPlace reddo_tip_place(const Reddo *reddo, int x, int y)
     else
     {
         const char *command = EMBED_NULL;
+        Rect button = {0, 0, 0, 0};
         const Input pointed = {.type = INPUT_MOVED, .x = x, .y = y};
         CommandLineItem item;
         place.label = EMBED_CALL(reddo_toolbar_tip, ReddoReadCfg, .reddo = reddo, .input = &pointed,
                                  .rects_out = &place.anchor, .command_out = &command);
         place.keys = ((command != EMBED_NULL) && menus_named(&(MenusCfg){.name = command, .item = &item})) ? item.keys
                                                                                                            : EMBED_NULL;
+        // a button of the skeleton view shows the name of its command, and its keys where it has any
+        const int viewed = (place.label == EMBED_NULL) && (reddo->work.open == reddo_skeletonview_work_table());
+        command = viewed ? reddo_skeletonview_command(&(WorkCfg){.work_read = &reddo->work,
+                                                                 .frame = &reddo->frame,
+                                                                 .rect = reddo->frame.editor,
+                                                                 .table = reddo->work.open,
+                                                                 .x = x,
+                                                                 .y = y},
+                                                      &button)
+                         : EMBED_NULL;
+        if ((command != EMBED_NULL) && menus_named(&(MenusCfg){.name = command, .item = &item}))
+        {
+            place.label = item.label;
+            place.keys = item.keys;
+            place.anchor = button;
+        }
     }
     return place;
 }
