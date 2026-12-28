@@ -193,6 +193,8 @@ unsigned int reddo_skeleton_tree_find_slotted(const ReddoSkeletonTreeFindCfg *ar
 unsigned int reddo_skeleton_tree_find_gathered(const ReddoSkeletonTreeFindCfg *args)
 {
     const ReddoSkeletonTreeRow *const folder = &args->rows_read[args->at];
+    // a bone holds its child bones
+    const unsigned int records = (folder->kind == REDDO2D_TREE_BONE) ? REDDO2D_TREE_BONE : folder->records;
     ReddoSkeletonTreeFindCfg each = *args;
     unsigned int count = 0u;
     *args->first_out = args->count;
@@ -200,7 +202,7 @@ unsigned int reddo_skeleton_tree_find_gathered(const ReddoSkeletonTreeFindCfg *a
          each.at += 1u)
     {
         const ReddoSkeletonTreeRow *const row = &args->rows_read[each.at];
-        const int goes = (row->kind == folder->records) && (args->every || (row->depth == (folder->depth + 1u)));
+        const int goes = (row->kind == records) && (args->every || (row->depth == (folder->depth + 1u)));
         args->nodes_out[count] = reddo_skeleton_tree_find_node(&each);
         *args->first_out = (goes && (count == 0u)) ? each.at : *args->first_out;
         count += goes ? 1u : 0u;

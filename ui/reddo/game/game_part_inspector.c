@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // game_part_inspector.c: the Inspector of one instance and of a group
 #include "../reddo_text.h"
+#include "../reddo_word.h"
 #include "game_part.h"
 
 // the text of a value that differs between the selected instances
@@ -345,17 +346,18 @@ void game_inspector_shown(const GamePart *part, const GameInspectorCfg *args)
             : EMBED_CALL(reddo2d_answer.reason, Reddo2dAnswerCfg, .answer = part->owns->inspector->refused, .game = 1u);
 }
 
-void game_inspector_erased(const GamePart *part)
+void game_inspector_erased(const GamePart *part, int words)
 {
-    unsigned int length = part->owns->inspector->field_length;
+    unsigned int length = words ? reddo_word_erased(part->owns->inspector->field, part->owns->inspector->field_length)
+                                : part->owns->inspector->field_length;
     // Explicit cast reads each byte of the field as the unsigned byte that chr seeks
-    while ((length > 0u) &&
+    while (!words && (length > 0u) &&
            (EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = s_follows, .cap = EMBED_SIZEOF(s_follows) - 1u,
                        .byte = (embed_u8)part->owns->inspector->field[length - 1u]) != EMBED_NULL))
     {
         length -= 1u;
     }
-    length -= (length > 0u) ? 1u : 0u;
+    length -= (!words && (length > 0u)) ? 1u : 0u;
     part->owns->inspector->field_length = length;
     part->owns->inspector->field[length] = '\0';
     part->owns->inspector->refused = REDDO2D_READ;
@@ -948,9 +950,10 @@ int game_inspector_keyed(const GamePart *part, const GameInspectorCfg *args)
     {
         return REDDO_GAME_EDITOR_PASSED;
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Backspace", .cap = 16u))
+    const int words = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = REDDO_WORD_KEY, .cap = 16u);
+    if (words || EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Backspace", .cap = 16u))
     {
-        game_inspector_erased(part);
+        game_inspector_erased(part, words);
         return REDDO_GAME_EDITOR_TAKEN;
     }
     if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Escape", .cap = 16u))

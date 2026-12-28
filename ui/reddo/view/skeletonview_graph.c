@@ -87,7 +87,7 @@ unsigned int skeletonview_graph_press(const SkeletonviewCtx *args)
     if ((index >= REDDO_SKELETONVIEW_DOTS) && (index < REDDO_SKELETONVIEW_DOTS + shown->graph_rows))
     {
         EMBED_CALL(reddo_skeleton_graph.dotted, ReddoSkeletonEditorCfg, .at = index - REDDO_SKELETONVIEW_DOTS,
-                   .adds = (work->mods & MOD_CONTROL) != 0u);
+                   .adds = (work->mods & MOD_CONTROL) != 0u, .every = (work->mods & MOD_SHIFT) != 0u);
         return WORK_TAKEN;
     }
     if ((index >= REDDO_SKELETONVIEW_CURVES) && (index < REDDO_SKELETONVIEW_CURVES + shown->graph_rows))

@@ -656,10 +656,12 @@ static void lists_checked(Work *work, const WindowFrame *frame)
     EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
 }
 
-// a press of the middle button on the folder `name` of the tree, with `clicks` presses in a row, and its release
-static unsigned int folder_gathered(Work *work, const WindowFrame *frame, const char *name, unsigned int clicks)
+// a press of the middle button on the row `name` of the kind `kind` of the tree, with `clicks` presses in a row, and
+// its release
+static unsigned int tree_gathered(Work *work, const WindowFrame *frame, unsigned int kind, const char *name,
+                                  unsigned int clicks)
 {
-    const unsigned int index = REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_FOLDER, name);
+    const unsigned int index = REDDO_SKELETONVIEW_ROWS + tree_row_found(kind, name);
     int x = 0;
     int y = 0;
     const int found = part_found(work, frame, index, &x, &y);
@@ -703,12 +705,19 @@ static void drawer_checked(Raster *raster, Work *work, const WindowFrame *frame,
     EMBED_CALL(reddo_skeleton_editor.moded, ReddoSkeletonEditorCfg, .mode = REDDO_SKELETON_EDITOR_SETUP);
     drawn(raster, work, frame, palette);
     (void)loom_pressed(work, frame, REDDO2D_TREE_EVENT, "step", 1u);
-    check_that((folder_gathered(work, frame, "attacks", 1u) == WORK_CURSOR) && event_taken("attacks/hit") &&
-                   event_taken("attacks/swing") && !event_taken("attacks/heavy/slam") && !event_taken("step"),
+    check_that((tree_gathered(work, frame, REDDO2D_TREE_FOLDER, "attacks", 1u) == WORK_CURSOR) &&
+                   event_taken("attacks/hit") && event_taken("attacks/swing") && !event_taken("attacks/heavy/slam") &&
+                   !event_taken("step"),
                "a press of the middle button on a folder selects the records in it");
-    check_that((folder_gathered(work, frame, "attacks", 2u) == WORK_CURSOR) && event_taken("attacks/hit") &&
-                   event_taken("attacks/swing") && event_taken("attacks/heavy/slam"),
+    check_that((tree_gathered(work, frame, REDDO2D_TREE_FOLDER, "attacks", 2u) == WORK_CURSOR) &&
+                   event_taken("attacks/hit") && event_taken("attacks/swing") && event_taken("attacks/heavy/slam"),
                "a double press selects the records of its folders too");
+    const unsigned int single = tree_gathered(work, frame, REDDO2D_TREE_BONE, "root", 1u);
+    check_that((single == WORK_PASSED) && event_taken("attacks/hit"), "one press on a bone leaves the selection");
+    const unsigned int both = tree_gathered(work, frame, REDDO2D_TREE_BONE, "root", 2u);
+    check_that((both == WORK_CURSOR) && !event_taken("attacks/hit"), "a double press ends the old selection");
+    // the bones `arm` and `aim` are the second and the third one of the file
+    check_that(arm_picks() == 6ULL, "a double press on a bone selects each bone under it");
     (void)loom_pressed(work, frame, REDDO2D_TREE_FOLDER, "legs", 1u);
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_PROPERTIES) == (int)WORK_EDITED) &&
                    view_holds(key, "ik legs/reach bones root.arm target root.aim order 2\n") &&

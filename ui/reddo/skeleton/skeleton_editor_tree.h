@@ -54,8 +54,9 @@ void reddo_skeleton_tree_closed(const ReddoSkeletonEditorCfg *args);
 // The answer is the line from 1 that the cursor of the text takes, or 0 for an empty selection (skeleton_editor.c)
 unsigned int reddo_skeleton_tree_added(const ReddoSkeletonEditorCfg *args);
 unsigned int reddo_skeleton_tree_ranged(const ReddoSkeletonEditorCfg *args);
-// The records of the folder of the row `at` as the new selection. With `every` at 1 those of the folders in it go in
-// too. The answer is the line from 1 that the cursor of the text takes, or 0 where the row has none (skeleton_editor.c)
+// The records of the folder of the row `at`, or the bones under a bone, as the new selection. With `every` at 1 those
+// of the folders in it, or of its child bones, go in too. The answer is the line from 1 that the cursor of the text
+// takes, or 0 where the row has none (skeleton_editor.c)
 unsigned int reddo_skeleton_tree_gathered(const ReddoSkeletonEditorCfg *args);
 // The selection ended. The active animation stays, and it is then not the selection (skeleton_editor.c)
 void reddo_skeleton_tree_deselected(const ReddoSkeletonEditorCfg *args);

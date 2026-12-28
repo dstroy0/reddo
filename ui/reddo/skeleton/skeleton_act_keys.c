@@ -82,17 +82,26 @@ void skeleton_act_graph_dotted_called(const SkeletonActCfg *args)
     {
         return;
     }
+    SkeletonGraph *const graph = args->owns->graph;
+    const int ranged = (args->args->every != 0) && (graph->dot_last < graph->graph_rows);
+    // Shift takes the dots from that of the press before it to its own, in either direction
+    const unsigned int first = (ranged && (graph->dot_last < args->args->at)) ? graph->dot_last : args->args->at;
+    const unsigned int last = (ranged && (graph->dot_last > args->args->at)) ? graph->dot_last : args->args->at;
+    graph->dot_last = ranged ? graph->dot_last : args->args->at;
+    const int stays = ranged || (args->args->adds != 0);
     // A press shows the rows of the dot alone, and a press on the dot of rows that stand alone hides them. With `adds`,
     // the press turns the rows of the dot, and each other dot stays
     const unsigned int end =
         EMBED_CALL(reddo_skeleton_graph_row.reached, ReddoSkeletonGraphRowCfg, .rows = args->owns->graph->graph,
-                   .count = args->owns->graph->graph_rows, .at = args->args->at);
-    const int set = (args->args->adds != 0) ? (args->owns->graph->graph[args->args->at].shown == 0u)
-                                            : !EMBED_CALL(reddo_skeleton_graph_row.alone, ReddoSkeletonGraphRowCfg,
-                                                          .rows = args->owns->graph->graph,
-                                                          .count = args->owns->graph->graph_rows, .at = args->args->at);
-    args->owns->graph->shown_count = (args->args->adds != 0) ? args->owns->graph->shown_count : 0u;
-    for (unsigned int at = args->args->at; at < end; at += 1u)
+                   .count = args->owns->graph->graph_rows, .at = last);
+    const int set =
+        ranged ? 1
+        : (args->args->adds != 0)
+            ? (args->owns->graph->graph[args->args->at].shown == 0u)
+            : !EMBED_CALL(reddo_skeleton_graph_row.alone, ReddoSkeletonGraphRowCfg, .rows = args->owns->graph->graph,
+                          .count = args->owns->graph->graph_rows, .at = args->args->at);
+    args->owns->graph->shown_count = stays ? args->owns->graph->shown_count : 0u;
+    for (unsigned int at = first; at < end; at += 1u)
     {
         if (skeleton_read_graph_row_dotted(&(SkeletonReadCfg){.state = args->state, .at = at}))
         {

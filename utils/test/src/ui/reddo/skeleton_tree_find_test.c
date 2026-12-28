@@ -86,6 +86,17 @@ static void gathered_checked(void)
     find.at = 4u;
     check_that((reddo_skeleton_tree_find.gathered(&find) == 0u) && (first == 5u),
                "a row with none under it gives none");
+    static const ReddoSkeletonTreeRow s_bones[5] = {{.kind = REDDO2D_TREE_BONE, .depth = 0u},
+                                                    {.kind = REDDO2D_TREE_SLOT, .depth = 1u},
+                                                    {.kind = REDDO2D_TREE_BONE, .depth = 1u},
+                                                    {.kind = REDDO2D_TREE_BONE, .depth = 2u},
+                                                    {.kind = REDDO2D_TREE_BONE, .depth = 0u}};
+    find.rows_read = s_bones;
+    find.at = 0u;
+    find.every = 1;
+    check_that((reddo_skeleton_tree_find.gathered(&find) == 2u) && (first == 2u) &&
+                   (nodes[1] == REDDO2D_SKELETON_PLACE(REDDO2D_SKELETON_BONE, 5u)),
+               "a bone gives each bone under it");
 }
 
 int program_main(int word_count, char **words)

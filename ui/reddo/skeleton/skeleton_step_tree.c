@@ -899,7 +899,8 @@ unsigned int skeleton_step_tree_ranged_called(const SkeletonStepCfg *args)
 unsigned int skeleton_step_tree_gathered_called(const SkeletonStepCfg *args)
 {
     if ((args->args->at >= args->owns->tree->rows) ||
-        (args->owns->tree->tree[args->args->at].kind != REDDO2D_TREE_FOLDER))
+        ((args->owns->tree->tree[args->args->at].kind != REDDO2D_TREE_FOLDER) &&
+         (args->owns->tree->tree[args->args->at].kind != REDDO2D_TREE_BONE)))
     {
         return 0u;
     }

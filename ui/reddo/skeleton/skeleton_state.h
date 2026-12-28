@@ -310,6 +310,8 @@ typedef struct
     char shown_records[REDDO_SKELETON_GRAPH_SHOWN][REDDO2D_CHAIN_BYTES];
     unsigned int shown_curves[REDDO_SKELETON_GRAPH_SHOWN];
     unsigned int shown_count;
+    // the row of the last dot that a press with no Shift turned
+    unsigned int dot_last;
     float plot[4];
     int graph_auto;
     int plot_hold;

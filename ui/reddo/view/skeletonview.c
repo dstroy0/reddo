@@ -889,7 +889,8 @@ static unsigned int skeletonview_middle_panned(const SkeletonviewCtx *args)
 }
 
 // A press of the middle button in the viewport begins a box, as in Spine. On a folder of the tree it selects the
-// records in it. The view passes it elsewhere. With Middle mouse pans on, it pans
+// records in it, and a double press on a bone selects each bone under it. The view passes it elsewhere. With Middle
+// mouse pans on, it pans
 static unsigned int skeletonview_middle_press(const WorkCfg *args)
 {
     ReddoSkeletonEditorShown shown;

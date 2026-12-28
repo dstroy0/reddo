@@ -50,9 +50,9 @@ void reddo_skeleton_tree_find_undotted(const ReddoSkeletonTreeFindCfg *args);
 // REDDO2D_NONE for none
 unsigned int reddo_skeleton_tree_find_slotted(const ReddoSkeletonTreeFindCfg *args);
 
-// The nodes of the records in the folder of the row `at` into `nodes_out`, with their count as the answer. Without
-// `every`, the folders inside it give none. The row of the first of them goes into `first_out`, `count` for none.
-// `nodes_out` has room for a node more than the rows
+// The nodes of the records in the folder of the row `at` into `nodes_out`, with their count as the answer. A bone gives
+// the bones under it. Without `every`, the folders inside it give none, and nor do the child bones of a child bone. The
+// row of the first of them goes into `first_out`, `count` for none. `nodes_out` has room for a node more than the rows
 unsigned int reddo_skeleton_tree_find_gathered(const ReddoSkeletonTreeFindCfg *args);
 
 struct ReddoSkeletonTreeFindCfg

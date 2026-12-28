@@ -746,8 +746,8 @@ unsigned int game_inspector_own_row(const GamePart *part, const char *key);
 // `shown_out` has
 void game_inspector_shown(const GamePart *part, const GameInspectorCfg *args);
 // The last character of the field taken out. Each step back over a byte that follows the first byte of a character is
-// a step of the decode of UTF-8
-void game_inspector_erased(const GamePart *part);
+// a step of the decode of UTF-8. With `words` at 1, the last word goes out
+void game_inspector_erased(const GamePart *part, int words);
 // 1 where an edit goes to the instance `at` too: it is the instance of the rows, or with `grouped` a selected one
 int game_inspector_takes(const GamePart *part, unsigned int at, int grouped);
 // 1 where an instance that the edit goes to has a child in `game`

@@ -79,6 +79,9 @@ static void typed_checked(void)
                "Backspace takes a whole character");
     check_that(EMBED_CALL(reddo_skeleton_field_rule.erased, ReddoSkeletonFieldCfg, .text = s_word, .kept = 0u) == 0u,
                "Backspace in an empty field does nothing");
+    check_that(EMBED_CALL(reddo_skeleton_field_rule.erased, ReddoSkeletonFieldCfg, .text = "arm left", .kept = 8u,
+                          .words = 1) == 4u,
+               "Ctrl with Backspace takes the last word");
 }
 
 static void steps_checked(void)

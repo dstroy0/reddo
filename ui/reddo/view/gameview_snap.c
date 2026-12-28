@@ -4,6 +4,7 @@
 // copies the bar of the Game (gameview_bar.c). The buttons copy the tools (gameview_tool.c). The field copies that of
 // the inspector (ui/reddo/game/game_editor.c)
 #include "gameview_snap.h"
+#include "../reddo_word.h"
 #include "gameview.h"
 #include "gameview_inspector.h"
 #include "gameview_tool.h"
@@ -428,10 +429,12 @@ int gameview_snap_keyed(const GameviewSnapCfg *args)
         return 0;
     }
     const int enter = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Enter", .cap = 16u);
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Backspace", .cap = 16u))
+    const int words = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = REDDO_WORD_KEY, .cap = 16u);
+    if (words || EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Backspace", .cap = 16u))
     {
         // the field holds the characters of a number alone, one byte each
-        s_field.length -= (s_field.length != 0u) ? 1u : 0u;
+        s_field.length = words ? reddo_word_erased(s_field.text, s_field.length)
+                               : (s_field.length - ((s_field.length != 0u) ? 1u : 0u));
         s_field.text[s_field.length] = '\0';
         return 1;
     }

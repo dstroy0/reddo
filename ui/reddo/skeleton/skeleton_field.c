@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeleton_field.c: the fields of the skeleton editor that take a typed text
 #include "skeleton_field.h"
+#include "../reddo_word.h"
 
 #include "skeleton_editor.h"
 
@@ -98,6 +99,10 @@ unsigned int reddo_skeleton_field_put(const ReddoSkeletonFieldCfg *args)
 
 unsigned int reddo_skeleton_field_erased(const ReddoSkeletonFieldCfg *args)
 {
+    if (args->words)
+    {
+        return reddo_word_erased(args->text, args->kept);
+    }
     unsigned int left = args->kept - (unsigned int)(args->kept != 0u);
     // a character of a text has 4 bytes at most, and each byte after its first begins with the bits 10
     for (unsigned int at = 0u; (at < 3u) && (left != 0u); at += 1u)

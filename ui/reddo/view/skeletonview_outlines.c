@@ -347,8 +347,11 @@ unsigned int skeletonview_row_middle_press(const SkeletonviewCtx *args)
 {
     const ReddoSkeletonEditorShown *const shown = args->shown;
     // the modes that take a row for themselves keep the selection
-    if ((args->at >= shown->rows) || (shown->tree[args->at].kind != REDDO2D_TREE_FOLDER) ||
-        (shown->skin_adding != 0u) || (shown->parenting != 0u) || (shown->weights.mode != REDDO_SKELETON_WEIGHTS_IDLE))
+    const unsigned int kind = (args->at < shown->rows) ? shown->tree[args->at].kind : REDDO2D_TREE_GROUP;
+    // a bone takes a double press alone, as in Spine
+    const int gathers = (kind == REDDO2D_TREE_FOLDER) || ((kind == REDDO2D_TREE_BONE) && (args->work->clicks >= 2u));
+    if (!gathers || (shown->skin_adding != 0u) || (shown->parenting != 0u) ||
+        (shown->weights.mode != REDDO_SKELETON_WEIGHTS_IDLE))
     {
         return WORK_PASSED;
     }

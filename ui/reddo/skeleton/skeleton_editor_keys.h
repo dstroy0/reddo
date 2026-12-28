@@ -115,7 +115,8 @@ EMBED_TABLE_STORAGE ReddoSkeletonKeyNs reddo_skeleton_key EMBED_UNUSED = {
 // reads its rows from the text of the view
 void reddo_skeleton_graph_tabbed(const ReddoSkeletonEditorCfg *args);
 // The dot of the row `at` of the Graph turned on where it is off, and off where it is on. The dot of a record turns
-// each of its curves, and the dot of the overview each curve of the Graph
+// each of its curves, and the dot of the overview each curve of the Graph. With `every` at 1, each dot from the last
+// one that a press turned to the row `at` goes on
 void reddo_skeleton_graph_dotted(const ReddoSkeletonEditorCfg *args);
 // Frame of Spine: the plot fitted to the selected keys of the curves whose dot is on. Where those curves hold no
 // selected key, it fits them whole

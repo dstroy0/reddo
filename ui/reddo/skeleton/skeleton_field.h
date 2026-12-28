@@ -51,7 +51,7 @@ int reddo_skeleton_field_steps(const ReddoSkeletonFieldCfg *args);
 // digits. The answer is the new length. A text with a byte that the field does not take, or with no room, changes
 // nothing and gives REDDO2D_NONE
 unsigned int reddo_skeleton_field_put(const ReddoSkeletonFieldCfg *args);
-// the length of the `kept` bytes at `text` with no last character
+// the length of the `kept` bytes at `text` with no last character, or with no last word where `words` is 1
 unsigned int reddo_skeleton_field_erased(const ReddoSkeletonFieldCfg *args);
 // the step of the key `text`
 ReddoSkeletonFieldStep reddo_skeleton_field_stepped(const ReddoSkeletonFieldCfg *args);
@@ -64,6 +64,7 @@ struct ReddoSkeletonFieldCfg
     unsigned long long length;
     unsigned int kept;
     unsigned int digits;
+    int words;
     char *text_out;
 };
 

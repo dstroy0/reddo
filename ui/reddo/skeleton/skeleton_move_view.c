@@ -1,6 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeleton_move_view.c: the changes of the view and its fields
+#include "../reddo_word.h"
 #include "skeleton_move.h"
 
 unsigned long long skeleton_move_press_called(const SkeletonMoveCfg *args)
@@ -169,7 +170,9 @@ int skeleton_move_field_key_called(const SkeletonMoveCfg *args)
     {
         return 0;
     }
-    const int erases = cellul.eq(&(CatenaFinitaCfg){.src = args->args->name, .other = "Backspace", .cap = 16ULL});
+    const int words = cellul.eq(&(CatenaFinitaCfg){.src = args->args->name, .other = REDDO_WORD_KEY, .cap = 16ULL});
+    const int erases =
+        words || cellul.eq(&(CatenaFinitaCfg){.src = args->args->name, .other = "Backspace", .cap = 16ULL});
     const int puts = cellul.eq(&(CatenaFinitaCfg){.src = args->args->name, .other = "Enter", .cap = 16ULL}) ||
                      cellul.eq(&(CatenaFinitaCfg){.src = args->args->name, .other = "Tab", .cap = 16ULL});
     if (cellul.eq(&(CatenaFinitaCfg){.src = args->args->name, .other = "Escape", .cap = 16ULL}))
@@ -178,9 +181,9 @@ int skeleton_move_field_key_called(const SkeletonMoveCfg *args)
     }
     if (erases)
     {
-        args->owns->field->field_length =
-            EMBED_CALL(reddo_skeleton_field_rule.erased, ReddoSkeletonFieldCfg, .text = args->owns->field->field_text,
-                       .kept = args->owns->field->field_selected ? 0u : args->owns->field->field_length);
+        args->owns->field->field_length = EMBED_CALL(
+            reddo_skeleton_field_rule.erased, ReddoSkeletonFieldCfg, .text = args->owns->field->field_text,
+            .words = words, .kept = args->owns->field->field_selected ? 0u : args->owns->field->field_length);
         args->owns->field->field_selected = 0;
         skeleton_edit_tree_search_typed(&(SkeletonEditCfg){.state = args->state, .owns = args->owns});
         skeleton_step_replace_typed(&(SkeletonStepCfg){.state = args->state, .owns = args->owns});

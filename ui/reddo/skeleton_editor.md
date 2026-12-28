@@ -561,7 +561,8 @@ a slash makes a folder in a folder. The other edits of a folder work on each rec
 | New Skin, New Event, New Animation | puts the new record into the folder |
 | Reset | puts the constraints of the folder in the order that fits them, in setup mode |
 
-A press of the middle button on a folder selects the records in it. A double press selects those of its folders too.
+A press of the middle button on a folder selects the records in it. A double press selects those of its folders too. A
+double press of the middle button on a bone selects each bone under it.
 
 A drag puts a skin, an event, an animation or a folder onto a folder, or onto a record in it. A drop on the group takes
 it out of its folders. A constraint goes into the gap that shows a line. At the end of a folder the gap is in the folder,
@@ -875,7 +876,8 @@ The name of each row stands at the left after its dot. A property has one row fo
 curve, such as Attach, has a row too. The events and the draw order with keys come last.
 
 A press on a dot shows the curves of its row alone, and a second press hides them. With Ctrl, or with the right button,
-the press turns the dot of its row, and each other dot stays. A press on a name selects its item, and a right press on a
+the press turns the dot of its row, and each other dot stays. With Shift, each dot from the last press to this one goes
+on. A press on a name selects its item, and a right press on a
 key of the plot selects the item of the key.
 
 Frame fits the plot to the selected keys, and Auto fits it to each curve on show at each read. The wheel zooms the plot
@@ -1423,7 +1425,8 @@ Current in the bar is lit while it is on. While it is on, the frames
 follow the frame on show in a playback. Where that frame leaves the view, it goes to its left edge.
 
 The frame field in the bar of the Dopesheet shows the frame on show. A press opens it with its number selected. A
-digit goes over the selection, or after the digits, and Backspace erases. Enter or Tab shows the typed frame, and
+digit goes over the selection, or after the digits, and Backspace erases. In each text field, Ctrl with Backspace
+erases the last word. Enter or Tab shows the typed frame, and
 Escape closes the field. A number with a fraction, such as 15.01, shows the place between two frames.
 
 Loop Start and End in the bar set the ends of the loop range to the frame on show. Each is lit while it holds its end,

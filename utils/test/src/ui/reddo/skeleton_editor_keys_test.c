@@ -2130,6 +2130,17 @@ static void graph_dots_checked(Work *work, const WindowFrame *frame)
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     check_that(graph_dots(REDDO2D_TIMELINE_TRANSLATE, &row) == rotate,
                "a right press turns the dot of a property, and each other dot stays");
+    unsigned int grown = 0u;
+    (void)graph_dots(REDDO2D_TIMELINE_SCALE, &grown);
+    (void)pressed(work, frame, REDDO_SKELETONVIEW_DOTS + turn);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    (void)pressed_with(work, frame, REDDO_SKELETONVIEW_DOTS + grown, MOD_SHIFT);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    const unsigned int ranged = graph_dots(REDDO2D_TIMELINE_TRANSLATE, &row);
+    (void)pressed(work, frame, REDDO_SKELETONVIEW_DOTS + turn);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    check_that((ranged == every) && (graph_dots(REDDO2D_TIMELINE_TRANSLATE, &row) == rotate),
+               "a press with Shift puts on each dot from the press before it");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_TAB + REDDO_SKELETON_EDITOR_DOPESHEET);
     EMBED_CALL(reddo_skeleton_sheet.expanded, ReddoSkeletonEditorCfg, .at = 1u);
     const ReddoSkeletonEditorShown sheet = shown_read();
