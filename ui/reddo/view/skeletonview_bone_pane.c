@@ -199,6 +199,14 @@ int skeletonview_bone_pane_hit(const SkeletonviewCtx *args)
     return 0;
 }
 
+// the size of the icon at the place of the pointer on the line of its slider
+static unsigned int pane_icon_sized(const SkeletonviewCtx *args)
+{
+    const float share =
+        skeletonview_slider_share(args->laid->bone_pane[REDDO_SKELETONVIEW_BONE_PANE_SIZE], args->work->x);
+    return EMBED_CALL(reddo_skeleton_bone_color.dragged, ReddoSkeletonEditorCfg, .x = share) ? WORK_EDITED : WORK_TAKEN;
+}
+
 // the color of the place of the pointer in the part `at` of the picker, given to the bones
 static unsigned int pane_dragged(const SkeletonviewCtx *args)
 {
@@ -236,7 +244,7 @@ unsigned int skeletonview_bone_pane_press(const SkeletonviewCtx *args)
     if ((pane == REDDO_SKELETON_BONE_PANE_ICON) && (part == REDDO_SKELETONVIEW_BONE_PANE_SIZE))
     {
         EMBED_CALL(reddo_skeleton_bone_color.pressed, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_BONE_ICON_SIZE);
-        return pane_dragged(&(SkeletonviewCtx){.work = args->work, .laid = args->laid, .at = part});
+        return pane_icon_sized(args);
     }
     if (pane == REDDO_SKELETON_BONE_PANE_ICON)
     {
@@ -314,8 +322,7 @@ unsigned int skeletonview_bone_pane_moved(const SkeletonviewCtx *args)
     }
     if (held == REDDO_SKELETON_BONE_ICON_SIZE)
     {
-        return pane_dragged(
-            &(SkeletonviewCtx){.work = args->work, .laid = args->laid, .at = REDDO_SKELETONVIEW_BONE_PANE_SIZE});
+        return pane_icon_sized(args);
     }
     const unsigned int barred = (held == REDDO_SKELETON_BONE_COLOR_ALPHA) ? REDDO_SKELETONVIEW_BONE_PANE_ALPHA
                                                                           : REDDO_SKELETONVIEW_BONE_PANE_SQUARE;

@@ -567,6 +567,16 @@ static void bone_keys_checked(Raster *raster, Work *work, const WindowFrame *fra
     (void)moved_to(work, frame, size_x + 4000, size_y, 0u);
     check_that(view_holds(key, " iconSize 4"), "the right end of the slider is the greatest size");
     drawn(raster, work, frame, palette);
+    // the line of the slider is the right half of its row, and its middle is a half of the greatest size
+    int size_end = size_x;
+    while (part_looked(size_end + 2, size_y) == (pane + REDDO_SKELETONVIEW_BONE_PANE_SIZE))
+    {
+        size_end += 2;
+    }
+    (void)moved_to(work, frame, size_x + ((3 * (size_end - size_x)) / 4), size_y, 0u);
+    check_that(view_holds(key, " iconSize 2\n") || view_holds(key, " iconSize 2.05") ||
+                   view_holds(key, " iconSize 1.95"),
+               "the middle of the line of the slider is a half of the greatest size");
     (void)moved_to(work, frame, size_x - 4000, size_y, 0u);
     check_that(view_holds(key, " iconSize 0.25"), "the left end of the slider is the least size");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
