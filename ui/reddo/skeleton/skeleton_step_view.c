@@ -37,6 +37,19 @@ int skeleton_step_adjusted(const SkeletonStepCfg *args)
                                                                           .drag = args->drag});
 }
 
+// The keys of the frame of the slider `constraint` deleted, in the step of undo of the bone that it took. A slider with
+// a bone takes its frame from the bone, as in Spine
+static void choose_slider_unframed(const SkeletonStepCfg *args, unsigned int constraint)
+{
+    const unsigned int node = REDDO2D_SKELETON_PLACE(REDDO2D_SKELETON_CONSTRAINT, constraint);
+    ReddoSkeletonChangeNodes read = {.run = {.drag = REDDO_TEXT_JOINED}, .nodes = &node, .count = 1u, .lead = node};
+    skeleton_text_used(&(SkeletonTextCfg){
+        .key = args->key, .use = reddo_skeleton_change.unframed, .context = &read, .run = &read.run, .lined = 1});
+    (void)skeleton_read_run_put(&(SkeletonReadCfg){.state = args->state, .key = args->key, .run = &read.run});
+    // the lines of the selected keys move with the text
+    args->owns->key_picks->selections = 0u;
+}
+
 unsigned int skeleton_step_choose_put(const SkeletonStepCfg *args)
 {
     skeleton_text_used(&(SkeletonTextCfg){
@@ -66,11 +79,18 @@ unsigned int skeleton_step_choose_put(const SkeletonStepCfg *args)
             .setup = 1});
         next.run.drag = REDDO_TEXT_JOINED;
     }
+    const int boned =
+        (args->read_out->mode == REDDO_SKELETON_CHOOSE_BONES) && (args->read_out->kind == REDDO2D_CONSTRAINT_SLIDER);
+    args->read_out->run.drag = boned ? REDDO_TEXT_BEGUN : args->read_out->run.drag;
     const unsigned int line = skeleton_read_run_put(&(SkeletonReadCfg){
         .state = args->state, .key = args->key, .run = args->read_out->grows ? &next.run : &args->read_out->run});
     if (line == 0u)
     {
         return 0u;
+    }
+    if (boned)
+    {
+        choose_slider_unframed(args, args->read_out->constraint);
     }
     // the pencil of the bones of a transform or of a path stays on for the next bone
     const unsigned int kind = args->read_out->grows ? next.kind : args->read_out->kind;

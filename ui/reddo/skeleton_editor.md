@@ -452,10 +452,12 @@ and Mix.
 
 - With no bone it shows Frame, the frame of the animation that it applies.
 - With a bone it shows Local, the property of the bone, From and To. From has the two ends of the range of the property,
-  and To has the first and the last frame that they give. A new end of a range keeps the other three.
+  and To has the first and the last frame that they give. A new end of a range keeps the other three. A slider that
+  takes a bone loses the keys of its frame, in the same step of undo.
 - The pencil of Animation takes another animation from the tree. The pencil of Bone takes a bone, and the button next to
   it takes the bone out.
 - Frame and Mix have a key button in animate mode.
+- Clean Up keeps the first keys of the animation of a slider, as it does with `Layered`.
 
 A bone that a slider reads has a crosshair in the tree, as a target has.
 

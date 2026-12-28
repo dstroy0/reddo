@@ -1523,6 +1523,49 @@ static void slider_checked(Raster *raster, Work *work, const WindowFrame *frame,
     EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
 }
 
+// The keys of the frame of a slider go where it takes a bone, and the keys of its mix stay. One undo takes both back
+static void slider_unframed_checked(Work *work, const WindowFrame *frame)
+{
+    static const char s_winch[] = "skeleton winch\n"
+                                  "size 16 16\n"
+                                  "fps 10\n"
+                                  "bone root\n"
+                                  "bone root.knob x 2 length 4\n"
+                                  "slider pull animation turn\n"
+                                  "animation turn\n"
+                                  "time 0\n"
+                                  "root.rotate(deg 0)\n"
+                                  "time 1\n"
+                                  "root.rotate(deg 90)\n"
+                                  "end\n"
+                                  "animation play\n"
+                                  "time 0\n"
+                                  "pull.time(0)\n"
+                                  "pull.mix(0.5)\n"
+                                  "time 1\n"
+                                  "pull.time(1)\n"
+                                  "end\n";
+    file_written("skel/winch.skeleton", s_winch);
+    char key_text[NAME_MAX_LEN];
+    const char *const key = view_opened("skel/winch.skeleton", key_text);
+    (void)EMBED_CALL(reddo_skeleton_editor.opened, ReddoSkeletonEditorCfg, .key = key);
+    baked("skel/winch.skeleton", s_winch, 1ULL);
+    (void)editor_stepped(key, "skel/winch.skeleton");
+    EMBED_CALL(reddo_skeleton_editor.moded, ReddoSkeletonEditorCfg, .mode = REDDO_SKELETON_EDITOR_SETUP);
+    (void)row_pressed(work, frame, REDDO2D_TREE_CONSTRAINT, "pull");
+    check_that(constraint_shows("Frame", "0") &&
+                   (constraint_pressed(work, frame, "Bone", REDDO_SKELETONVIEW_CONSTRAINT_PENCIL) == (int)WORK_TAKEN),
+               "the slider with no bone shows its frame, and the pencil of Bone waits for a bone");
+    check_that((row_pressed(work, frame, REDDO2D_TREE_BONE, "knob") == (int)WORK_EDITED) &&
+                   view_holds(key, "slider pull animation turn bone root.knob max 1\n"),
+               "the slider takes the bone");
+    check_that(view_holds(key, "animation play\ntime 0\npull.mix(0.5)\n") && !view_holds(key, "pull.time"),
+               "a slider that takes a bone loses the keys of its frame, and keeps those of its mix");
+    arm_undone(work, frame, key);
+    check_that(view_holds(key, s_winch), "one undo takes back the bone and the keys");
+    EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
+}
+
 // J with a left drag pans the tree by whole rows, no further than its first row. A press with J down picks no row
 static void tree_pan_checked(Work *work, const WindowFrame *frame)
 {
@@ -2169,6 +2212,7 @@ int program_main(int word_count, char **words)
     folders_checked(&room.raster, &room.work, &room.frame, room.palette);
     choose_checked(&room.raster, &room.work, &room.frame, room.palette);
     slider_checked(&room.raster, &room.work, &room.frame, room.palette);
+    slider_unframed_checked(&room.work, &room.frame);
     slider_selected_checked(&room.work, &room.frame);
     tree_pan_checked(&room.work, &room.frame);
     settings_checked(&room.raster, &room.work, &room.frame, room.palette);

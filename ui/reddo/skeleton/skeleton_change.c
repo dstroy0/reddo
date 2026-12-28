@@ -150,6 +150,24 @@ static unsigned int change_animation(const Reddo2dSkeleton *skeleton, unsigned i
     return own ? REDDO2D_SKELETON_INDEX(node) : REDDO2D_NONE;
 }
 
+// The keys that `edit` deletes, as the run of `change`. The edit takes the nodes of the change, and the animations with
+// a bit in `picked`
+static void change_keys_gone(const Reddo2dSkeleton *skeleton, ReddoSkeletonChangeNodes *change,
+                             int (*edit)(const Reddo2dEditTreeCfg *args), const unsigned long long *picked)
+{
+    PlatformText out;
+    platform_text_begun(&out, REDDO2D_FILE_BYTES, platform_owner_place(change->run.owner), PLATFORM_TIER_MOVABLE);
+    unsigned int places[2] = {0u, 0u};
+    PlatformArray *const pieces =
+        EMBED_CALL(reddo_skeleton_run.pieced, ReddoSkeletonRunCfg, .run = &change->run, .way = REDDO2D_PIECES_GO);
+    const int made =
+        EMBED_CALL(edit, Reddo2dEditTreeCfg, .skeleton_read = skeleton, .lines = change->run.lines,
+                   .context = change->run.key, .nodes_read = change->nodes, .animations_read = picked, .out = &out.line,
+                   .places_out = places, .pieces_out = pieces, .owner = change->run.owner);
+    (void)EMBED_CALL(reddo_skeleton_run.filled, ReddoSkeletonRunCfg, .run = &change->run, .text_out = &out,
+                     .made = made);
+}
+
 void reddo_skeleton_change_cleaned(const Reddo2dSkeleton *skeleton, void *context)
 {
     ReddoSkeletonChangeNodes *const change = (ReddoSkeletonChangeNodes *)context;
@@ -160,17 +178,12 @@ void reddo_skeleton_change_cleaned(const Reddo2dSkeleton *skeleton, void *contex
         const unsigned int at = change_animation(skeleton, change->nodes[node]);
         picked[(at != REDDO2D_NONE) ? (at / 64u) : 0u] |= (at != REDDO2D_NONE) ? (1ULL << (at % 64u)) : 0ULL;
     }
-    PlatformText out;
-    platform_text_begun(&out, REDDO2D_FILE_BYTES, platform_owner_place(change->run.owner), PLATFORM_TIER_MOVABLE);
-    unsigned int places[2] = {0u, 0u};
-    PlatformArray *const pieces =
-        EMBED_CALL(reddo_skeleton_run.pieced, ReddoSkeletonRunCfg, .run = &change->run, .way = REDDO2D_PIECES_GO);
-    const int made =
-        EMBED_CALL(reddo2d_edit_tree.cleaned, Reddo2dEditTreeCfg, .skeleton_read = skeleton, .lines = change->run.lines,
-                   .context = change->run.key, .animations_read = picked, .out = &out.line, .places_out = places,
-                   .pieces_out = pieces, .owner = change->run.owner);
-    (void)EMBED_CALL(reddo_skeleton_run.filled, ReddoSkeletonRunCfg, .run = &change->run, .text_out = &out,
-                     .made = made);
+    change_keys_gone(skeleton, change, reddo2d_edit_tree.cleaned, picked);
+}
+
+void reddo_skeleton_change_unframed(const Reddo2dSkeleton *skeleton, void *context)
+{
+    change_keys_gone(skeleton, (ReddoSkeletonChangeNodes *)context, reddo2d_edit_tree.unframed, EMBED_NULL);
 }
 
 // The statements at the sorted lines `lines` of the run, `count` of them, each with its line end, in a temporary cell

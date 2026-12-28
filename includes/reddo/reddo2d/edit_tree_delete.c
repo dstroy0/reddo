@@ -1130,6 +1130,17 @@ int reddo2d_edit_tree_deleted(const Reddo2dEditTreeCfg *args)
     return deleted;
 }
 
+// The keys with a 1 in `keys` deleted, with no node beside them. 1, or 0 where none goes
+static int tree_keys_deleted(const Reddo2dEditTreeCfg *args, const unsigned char *keys)
+{
+    Reddo2dEditTreeGone gone = {0u, 0u, 0u};
+    Reddo2dEditTreeCfg own = *args;
+    own.nodes = 0u;
+    own.keys_read = keys;
+    own.gone_out = &gone;
+    return reddo2d_edit_tree_deleted(&own);
+}
+
 int reddo2d_edit_tree_cleaned(const Reddo2dEditTreeCfg *args)
 {
     unsigned char *const keys =
@@ -1138,15 +1149,32 @@ int reddo2d_edit_tree_cleaned(const Reddo2dEditTreeCfg *args)
     {
         return 0;
     }
-    Reddo2dEditTreeGone gone = {0u, 0u, 0u};
-    Reddo2dEditTreeCfg own = *args;
-    own.nodes = 0u;
-    own.keys_read = keys;
-    own.gone_out = &gone;
     const int cleaned =
         (EMBED_CALL(reddo2d_dopesheet_clean.unused, Reddo2dDopesheetCfg, .skeleton_read = args->skeleton_read,
                     .animations_read = args->animations_read, .unused_out = keys) != 0u) &&
-        reddo2d_edit_tree_deleted(&own);
+        tree_keys_deleted(args, keys);
     g_platform_guard->buf_release(keys, args->owner);
     return cleaned;
+}
+
+int reddo2d_edit_tree_unframed(const Reddo2dEditTreeCfg *args)
+{
+    const Reddo2dSkeleton *const skeleton = args->skeleton_read;
+    unsigned char *const keys =
+        g_platform_guard->temporary_buf_alloc((embed_word)skeleton->count.keys + 1u, args->owner);
+    if (keys == EMBED_NULL)
+    {
+        return 0;
+    }
+    unsigned int count = 0u;
+    for (unsigned int at = 0u; at < skeleton->count.keys; at += 1u)
+    {
+        const Reddo2dKey *const key = &skeleton->keys[at];
+        const int own = (key->timeline == REDDO2D_TIMELINE_TIME) && (key->target == args->nodes_read[0]);
+        keys[at] = own ? 1u : 0u;
+        count += own ? 1u : 0u;
+    }
+    const int went = (count != 0u) && tree_keys_deleted(args, keys);
+    g_platform_guard->buf_release(keys, args->owner);
+    return went;
 }

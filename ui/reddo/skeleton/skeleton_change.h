@@ -147,6 +147,8 @@ void reddo_skeleton_change_bones(const Reddo2dSkeleton *skeleton, void *context)
 void reddo_skeleton_change_order(const Reddo2dSkeleton *skeleton, void *context);
 // Clean Up of a ReddoSkeletonChangeNodes: each key that changes no pose goes (dopesheet_clean.c)
 void reddo_skeleton_change_cleaned(const Reddo2dSkeleton *skeleton, void *context);
+// the keys of the frame of the slider constraint of a ReddoSkeletonChangeNodes deleted (edit_tree_delete.c)
+void reddo_skeleton_change_unframed(const Reddo2dSkeleton *skeleton, void *context);
 // `Layered` of a ReddoSkeletonChangeNodes: each animation takes the state that the lead one goes to
 void reddo_skeleton_change_layered(const Reddo2dSkeleton *skeleton, void *context);
 // `Export` of a ReddoSkeletonChangeNodes: each skin, attachment and animation takes the state that the lead one goes to
@@ -226,6 +228,7 @@ typedef struct
     void (*bones)(const Reddo2dSkeleton *skeleton, void *context);
     void (*order)(const Reddo2dSkeleton *skeleton, void *context);
     void (*cleaned)(const Reddo2dSkeleton *skeleton, void *context);
+    void (*unframed)(const Reddo2dSkeleton *skeleton, void *context);
     void (*layered)(const Reddo2dSkeleton *skeleton, void *context);
     void (*exported)(const Reddo2dSkeleton *skeleton, void *context);
     void (*rate)(const Reddo2dSkeleton *skeleton, void *context);
@@ -241,13 +244,14 @@ typedef struct
     void (*images)(const Reddo2dSkeleton *skeleton, void *context);
     void (*stepped)(const Reddo2dSkeleton *skeleton, void *context);
 } ReddoSkeletonChangeNs;
-EMBED_TABLE_LAYOUT(ReddoSkeletonChangeNs, attachment, bones, order, cleaned, layered, exported, rate, block, tint, word,
-                   boned, slotted, attached, drawn, stated, head, images, stepped);
+EMBED_TABLE_LAYOUT(ReddoSkeletonChangeNs, attachment, bones, order, cleaned, unframed, layered, exported, rate, block,
+                   tint, word, boned, slotted, attached, drawn, stated, head, images, stepped);
 EMBED_TABLE_STORAGE ReddoSkeletonChangeNs reddo_skeleton_change EMBED_UNUSED = {
     .attachment = reddo_skeleton_change_attachment,
     .bones = reddo_skeleton_change_bones,
     .order = reddo_skeleton_change_order,
     .cleaned = reddo_skeleton_change_cleaned,
+    .unframed = reddo_skeleton_change_unframed,
     .layered = reddo_skeleton_change_layered,
     .exported = reddo_skeleton_change_exported,
     .rate = reddo_skeleton_change_rate,

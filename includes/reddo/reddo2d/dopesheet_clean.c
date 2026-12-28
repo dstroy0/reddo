@@ -52,13 +52,14 @@ static const unsigned char s_clean_values[REDDO2D_TIMELINE_DRAWORDER] = {0u,
 // the targets of the timelines that can share a value: the bones, and then the slots
 #define CLEAN_TARGETS (REDDO2D_BONES + REDDO2D_SLOTS)
 
-// The Clean Up of one animation: the skeleton, the animation and its keys. Then come 1 for each key that goes, and the
-// values of each target that more than one timeline moves
+// The Clean Up of one animation: the skeleton, the animation and its keys. `layered` is 1 where the animation lies over
+// other animations. Then come 1 for each key that goes, and the values of each target that more than one timeline moves
 typedef struct
 {
     const Reddo2dSkeleton *skeleton;
     const Reddo2dAnimation *animation;
     const Reddo2dKey *keys;
+    unsigned int layered;
     unsigned char *gone;
     unsigned char shared[CLEAN_TARGETS];
 } CleanWalk;
@@ -245,7 +246,7 @@ static void clean_timeline(CleanWalk *walk, unsigned int first, unsigned int end
     const Reddo2dSkeleton *const skeleton = walk->skeleton;
     const Reddo2dKey *kept = EMBED_NULL;
     const int shared = (walk->shared[clean_target(&walk->keys[first])] & clean_values(&walk->keys[first])) != 0u;
-    const int begins = !shared && (walk->animation->layered == 0u);
+    const int begins = !shared && (walk->layered == 0u);
     for (unsigned int at = first; at < end; at += 1u)
     {
         const Reddo2dKey *const key = &walk->keys[at];
@@ -278,7 +279,7 @@ static void clean_orders(CleanWalk *walk, unsigned int first, unsigned int end)
     {
         kept[slot] = slot;
     }
-    int begins = walk->animation->layered == 0u;
+    int begins = walk->layered == 0u;
     unsigned int at = first;
     while (at < end)
     {
@@ -380,6 +381,21 @@ int reddo2d_dopesheet_joined(const Reddo2dDopesheetCfg *args)
     return (curves != 0u) && !clean_same(args->skeleton_read, args->from_read, args->to_read);
 }
 
+// 1 where the animation `at` lies over other animations. It has `layered`, or a slider constraint applies it, as in
+// Spine
+static unsigned int clean_layered(const Reddo2dSkeleton *skeleton, unsigned int at)
+{
+    unsigned int layered = skeleton->animations[at].layered;
+    for (unsigned int each = 0u; each < skeleton->count.constraints; each += 1u)
+    {
+        const Reddo2dConstraint *const constraint = &skeleton->constraints[each];
+        const int applies =
+            (constraint->kind == REDDO2D_CONSTRAINT_SLIDER) && (REDDO2D_SKELETON_INDEX(constraint->target) == at);
+        layered = applies ? 1u : layered;
+    }
+    return layered;
+}
+
 unsigned int reddo2d_dopesheet_unused(const Reddo2dDopesheetCfg *args)
 {
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
@@ -394,6 +410,7 @@ unsigned int reddo2d_dopesheet_unused(const Reddo2dDopesheetCfg *args)
             CleanWalk walk = {.skeleton = skeleton,
                               .animation = animation,
                               .keys = &skeleton->keys[animation->first_key],
+                              .layered = clean_layered(skeleton, at),
                               .gone = &args->unused_out[animation->first_key]};
             gone += clean_found(&walk);
         }

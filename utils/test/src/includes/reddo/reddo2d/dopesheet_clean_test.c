@@ -357,6 +357,11 @@ static void several_checked(void)
                "Clean Up of two animations is one run, and the animation between them stays");
     check_that(begun("animation still\nend\n") && (cleaned(1ULL) == 0u),
                "an animation with no key has nothing to clean");
+    check_that(begun("animation go\n" CHECK_ONCE "root.arm.scale(1 1)\nend\n") && (cleaned(1ULL) == 1u) &&
+                   begun("slider root.pull animation go\nanimation go\ntime 0\nroot.arm.scale(1 1)\n"
+                         "root.arm.rotate(deg 0)\ntime 1\nroot.arm.rotate(deg 5)\nend\n") &&
+                   (cleaned(1ULL) == 0u),
+               "the animation of a slider keeps its first keys, as a layered one does");
     check_that(!begun("animation go layered often\nend\n") && !begun("animation go layered\nend\n") &&
                    begun("animation go start 0 layered false\nend\n") && (s_skeleton.animations[0].layered == 0u) &&
                    begun("animation go layered true start 0\nend\n") && (s_skeleton.animations[0].layered == 1u),

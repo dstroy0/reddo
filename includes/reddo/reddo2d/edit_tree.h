@@ -111,6 +111,9 @@ int reddo2d_edit_tree_renamed(const Reddo2dEditTreeCfg *args);
 // `animations_read` (dopesheet_clean.c). The change goes onto `out` and into `places_out` as that of Delete does, and
 // the lines come as for Delete. 1, or 0 where each key stays. 0 too where `out` or the pool of `owner` is full
 int reddo2d_edit_tree_cleaned(const Reddo2dEditTreeCfg *args);
+// Each key of the frame of the slider constraint `nodes_read` deleted from each animation, as a slider with a bone
+// takes its frame from the bone. The change goes out as that of Clean Up does. 1, or 0 where the slider has no such key
+int reddo2d_edit_tree_unframed(const Reddo2dEditTreeCfg *args);
 // Whether Rename of the `nodes` nodes at `nodes_read` to the names at `names_read` can go, for each node alone. The
 // answer goes into its byte of `fits_out`, 1 or 0. It is 0 where no statement takes the name, and where another thing
 // has the name after the rename. 1, or 0 where the pool of `owner` has no cell
@@ -208,6 +211,7 @@ typedef struct
 {
     int (*deleted)(const Reddo2dEditTreeCfg *args);
     int (*cleaned)(const Reddo2dEditTreeCfg *args);
+    int (*unframed)(const Reddo2dEditTreeCfg *args);
     int (*renamed)(const Reddo2dEditTreeCfg *args);
     int (*duplicated)(const Reddo2dEditTreeCfg *args);
     int (*ordered)(const Reddo2dEditTreeCfg *args);
@@ -218,11 +222,12 @@ typedef struct
     int (*judged)(const Reddo2dEditTreeCfg *args);
     unsigned int (*listed)(const Reddo2dEditTreeCfg *args);
 } Reddo2dEditTreeNs;
-EMBED_TABLE_LAYOUT(Reddo2dEditTreeNs, deleted, cleaned, renamed, duplicated, ordered, parented, boned, named, offered,
-                   judged, listed);
+EMBED_TABLE_LAYOUT(Reddo2dEditTreeNs, deleted, cleaned, unframed, renamed, duplicated, ordered, parented, boned, named,
+                   offered, judged, listed);
 EMBED_TABLE_STORAGE Reddo2dEditTreeNs reddo2d_edit_tree EMBED_UNUSED = {
     .deleted = reddo2d_edit_tree_deleted,
     .cleaned = reddo2d_edit_tree_cleaned,
+    .unframed = reddo2d_edit_tree_unframed,
     .renamed = reddo2d_edit_tree_renamed,
     .duplicated = reddo2d_edit_tree_duplicated,
     .ordered = reddo2d_edit_tree_ordered,
