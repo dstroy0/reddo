@@ -615,8 +615,8 @@ int skeleton_step_slot_separated_called(const SkeletonStepCfg *args);
 int skeleton_step_bone_keys_separated_called(const SkeletonStepCfg *args);
 // the write `write` put into the text of the selected attachment as one step of undo. 1 where the text changed
 int skeleton_step_sequence_written(const SkeletonStepCfg *args);
-// The check Sequence turned. On, the art gives the range. Off, the path takes the number of the setup frame back, and
-// the keys of the sequence go. 1 where the text changed
+// The check Sequence turned for each selected attachment, as one step of undo. On, the art gives the range. Off, the
+// path takes the number of the setup frame back, and the keys of the sequence go. 1 where the text changed
 int skeleton_step_sequence_turned(const SkeletonStepCfg *args);
 // the range at `text` given to the sequence. 1 where the text changed
 int skeleton_step_sequence_ranged(const SkeletonStepCfg *args);

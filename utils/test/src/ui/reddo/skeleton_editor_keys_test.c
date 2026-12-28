@@ -1933,6 +1933,47 @@ static int sequence_shows(unsigned int row, const char *text)
                       .cap = REDDO_SKELETON_FIELD_BYTES);
 }
 
+// the check Sequence of two selected attachments: a press turns each of them, as one step of undo
+static void strips_checked(Work *work, const WindowFrame *frame)
+{
+    static const char s_strips[] = "skeleton strips\n"
+                                   "x -8\n"
+                                   "y -8\n"
+                                   "size 16 16\n"
+                                   "fps 4\n"
+                                   "images strip.svg\n"
+                                   "bone root\n"
+                                   "slot root.body attachment walk2\n"
+                                   "slot root.hat attachment walk1\n"
+                                   "skin default\n"
+                                   "attachment root.hat.walk1 region width 4 height 4\n"
+                                   "attachment root.body.walk2 region width 8 height 8\n"
+                                   "end\n";
+    file_written("skel/strips.skeleton", s_strips);
+    char key_text[NAME_MAX_LEN];
+    const char *const key = view_opened("skel/strips.skeleton", key_text);
+    char path[PATH_MAX_LEN];
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = s_root, .relative = "skel/strips.skeleton", .joined = path);
+    (void)EMBED_CALL(reddo_skeleton_editor.opened, ReddoSkeletonEditorCfg, .key = key);
+    baked(path, s_strips, 1ULL);
+    (void)editor_stepped(key, path);
+    EMBED_CALL(reddo_skeleton_editor.moded, ReddoSkeletonEditorCfg, .mode = REDDO_SKELETON_EDITOR_SETUP);
+    (void)row_pressed(work, frame, REDDO2D_TREE_ATTACHMENT, "walk2");
+    (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame,
+                     .index = REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_ATTACHMENT, "walk1"),
+                     .mods = MOD_CONTROL);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    check_that((sequence_pressed(work, frame, 0u, 0u) == (int)WORK_EDITED) &&
+                   view_holds(key, "walk1 region width 4 height 4 path walk count 3\n"
+                                   "attachment root.body.walk2 region width 8 height 8 path walk count 3 setup 1\n"),
+               "the check Sequence goes to each selected attachment");
+    text_undone(key);
+    check_that(view_holds(key, "walk1 region width 4 height 4\n"
+                               "attachment root.body.walk2 region width 8 height 8\n"),
+               "one undo takes back each of them");
+    EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
+}
+
 // The sequence of a region, as the properties of Spine give it. The check finds the numbered images of the art. The
 // range and Frame go into the statement. In animate mode a mode, FPS and Frame make a change that the viewport shows.
 // K and the key button key it. A check that goes off takes the keys out
@@ -2204,6 +2245,7 @@ int program_main(int word_count, char **words)
     events_checked(&room.raster, &room.work, &room.frame, room.palette);
     constraints_checked(&room.raster, &room.work, &room.frame, room.palette);
     sequences_checked(&room.raster, &room.work, &room.frame, room.palette);
+    strips_checked(&room.work, &room.frame);
     graph_dots_checked(&room.work, &room.frame);
     dots_checked(&room.work, &room.frame);
     position_checked(&room.raster, &room.work, &room.frame, room.palette);

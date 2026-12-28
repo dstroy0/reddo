@@ -434,8 +434,9 @@ int skeleton_step_slot_separated_called(const SkeletonStepCfg *args)
 
 int skeleton_step_sequence_written(const SkeletonStepCfg *args)
 {
-    args->write_out_out->line = args->state->sequence->read.row_line;
-    args->write_out_out->run.drag = REDDO_TEXT_ALONE;
+    // a write with no line is for the attachment of the properties, as one step of undo
+    args->write_out_out->line =
+        (args->write_out_out->line != 0u) ? args->write_out_out->line : args->state->sequence->read.row_line;
     return skeleton_step_run_stayed(&(SkeletonStepCfg){.state = args->state,
                                                        .owns = args->owns,
                                                        .key = args->state->editor->key,
@@ -445,22 +446,80 @@ int skeleton_step_sequence_written(const SkeletonStepCfg *args)
                                                        .context = args->write_out_out});
 }
 
+// The sequence of the attachment at the line `line` made from its image where `turns_on` is 1, else taken out. `drag`
+// is the step of undo. 1 where the text changed, and 0 for an attachment that has that state
+static int sequence_one_turned(const SkeletonStepCfg *args, unsigned int line, int turns_on, unsigned int drag)
+{
+    ReddoSkeletonSequenceRead read = {.row_line = line, .keyer = REDDO2D_NONE};
+    skeleton_text_used(
+        &(SkeletonTextCfg){.key = args->state->editor->key,
+                           .use = skeleton_text_use,
+                           .context = &(SkeletonTextUse){skeleton_call_sequence_read_used,
+                                                         &(SkeletonCallCfg){.state = args->state}, &read}});
+    if (!read.found || ((read.sequence.count == 0u) != turns_on))
+    {
+        return 0;
+    }
+    char path[PATH_MAX_LEN];
+    ReddoSkeletonSequenceWrite write = {.line = line, .finds = turns_on, .run = {.drag = drag}};
+    if (turns_on)
+    {
+        skeleton_read_folder(&(SkeletonReadCfg){.state = args->state, .folder = path});
+        write.folder = path;
+    }
+    else if (!EMBED_CALL(reddo_skeleton_sequence.path, ReddoSkeletonSequenceCfg, .read = &read, .text_out = path))
+    {
+        return 0;
+    }
+    write.path = turns_on ? EMBED_NULL : path;
+    return skeleton_step_sequence_written(
+        &(SkeletonStepCfg){.state = args->state, .owns = args->owns, .write_out_out = &write});
+}
+
+// the first of the `count` lines at `lines` before the line `before` from the end of the text, 0 for none
+static unsigned int sequence_line_before(const unsigned int *lines, unsigned int count, unsigned int before)
+{
+    unsigned int line = 0u;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        line = ((lines[at] < before) && (lines[at] > line)) ? lines[at] : line;
+    }
+    return line;
+}
+
 int skeleton_step_sequence_turned(const SkeletonStepCfg *args)
 {
     const ReddoSkeletonSequenceRead *const read = &args->state->sequence->read;
-    if (read->sequence.count == 0u)
+    const int turns_on = read->sequence.count == 0u;
+    unsigned int count = 0u;
+    unsigned int *const lines = skeleton_step_tree_nodes_taken(
+        &(SkeletonStepCfg){.state = args->state, .owns = args->owns, .count_out = &count});
+    if (lines == EMBED_NULL)
     {
-        char folder[PATH_MAX_LEN];
-        skeleton_read_folder(&(SkeletonReadCfg){.state = args->state, .folder = folder});
-        ReddoSkeletonSequenceWrite found = {.finds = 1, .folder = folder};
-        return skeleton_step_sequence_written(
-            &(SkeletonStepCfg){.state = args->state, .owns = args->owns, .write_out_out = &found});
+        return sequence_one_turned(args, read->row_line, turns_on, REDDO_TEXT_ALONE);
     }
-    char path[REDDO2D_CHAIN_BYTES];
-    ReddoSkeletonSequenceWrite none = {.path = path};
-    return EMBED_CALL(reddo_skeleton_sequence.path, ReddoSkeletonSequenceCfg, .read = read, .text_out = path) &&
-           skeleton_step_sequence_written(
-               &(SkeletonStepCfg){.state = args->state, .owns = args->owns, .write_out_out = &none});
+    // each node of an attachment gives way to its line, and each other node to 0
+    unsigned int attachments = 0u;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        const unsigned int row = SKELETON_READ_FOUND(reddo_skeleton_tree_find.noded, .node = lines[at]);
+        const int own =
+            (REDDO2D_SKELETON_KIND(lines[at]) == REDDO2D_NODE_ATTACHMENT) && (row < args->state->tree->rows);
+        lines[at] = own ? args->state->tree->tree[row].line : 0u;
+        attachments += own ? 1u : 0u;
+    }
+    // A change of an attachment moves the lines after it alone. Thus the last attachment of the text goes first
+    int changed = 0;
+    unsigned int line = sequence_line_before(lines, count, ~0u);
+    while (line != 0u)
+    {
+        const unsigned int drag =
+            (attachments < 2u) ? REDDO_TEXT_ALONE : (changed ? REDDO_TEXT_JOINED : REDDO_TEXT_BEGUN);
+        changed = sequence_one_turned(args, line, turns_on, drag) || changed;
+        line = sequence_line_before(lines, count, line);
+    }
+    g_platform_guard->buf_release(lines, g_skeleton_owner);
+    return changed;
 }
 
 int skeleton_step_sequence_ranged(const SkeletonStepCfg *args)
