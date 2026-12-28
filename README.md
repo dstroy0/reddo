@@ -133,7 +133,7 @@ build/cli/<target>/reddo_player examples/reddo2d/demo.game      # the demo game
 
 The folders under `deps/` are submodules:
 
-- [base](https://github.com/dstroy0/base) has the calls into the system, the text, the codecs and the formats of files.
+- [export](https://github.com/dstroy0/export) has the calls into the system, the text, the codecs and the formats of files.
 - [window](https://github.com/dstroy0/window) has the toolkit of the window.
 - [MMgr](https://github.com/dstroy0/MMgr) manages the memory.
 - [embedded_types](https://github.com/dstroy0/embedded_types) has the types of each width.

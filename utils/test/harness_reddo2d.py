@@ -51,7 +51,7 @@ CROSS_WORDS = ["-std=c11", "-fsyntax-only", "-Wall", "-Wextra", "-Wconversion", 
                "-Wdouble-promotion", "-Wfloat-conversion", "-I", "deps/mmgr/include", "-I", "deps/mmgr/src",
                "-I", "deps/embedded_types/include", "-DMMGR_ENABLE_DMA=0", "-DMMGR_ENABLE_EXTRAM=0",
                "-DMMGR_ALIGN_BYTES=32", "-DMMGR_ENABLE_HW_MEM_CAPACITY_CB=1",
-               "-I", "includes", "-I", "deps/base/includes", "-I", "deps/window/includes",
+               "-I", "includes", "-I", "deps/export/includes", "-I", "deps/window/includes",
                "-include", "ui/reddo/reddo_owners.h", "-DBLOCK_PARTS_OWN(part_)=part_(DIALOG,1u)"]
 # A warning that the house style gives and keeps: a compound literal names the fields that it sets, and no others
 CROSS_HOUSE = "missing field"

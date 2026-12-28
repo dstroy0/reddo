@@ -7,10 +7,10 @@
 # A program calls reddo_target first, then reddo_library, then reddo_bundled, and reddo_linked last. The library goes into
 # build/cli/<target>/library/library.a, and the programs of reddo share it. An owner of a program comes after the owners of
 # includes, and thus each object of the library serves each program (platform_places.h).
-source "$TOP/deps/base/includes/program/build_parts/library.sh"
+source "$TOP/deps/export/includes/program/build_parts/library.sh"
 source "$TOP/deps/window/includes/window/window_sources.sh"
-source "$TOP/deps/base/includes/program/build_parts/lto_words.sh"
-source "$TOP/deps/base/includes/program/build_parts/compile_objects.sh"
+source "$TOP/deps/export/includes/program/build_parts/lto_words.sh"
+source "$TOP/deps/export/includes/program/build_parts/compile_objects.sh"
 # the rulesets of reddo2d, which each program of reddo bundles
 LIBRARY_FILES=(--files rulesets .rrs "$TOP/includes/reddo/reddo2d/rulesets")
 source "$TOP/includes/reddo/reddo2d/pool_words.sh"
@@ -19,14 +19,14 @@ JOBS="${JOBS:-$(nproc 2> /dev/null || echo 4)}"
 # The part of the window block that a program of reddo adds to those of the toolkit. A source that reads the block sees
 # the same parts in the library and in the program
 REDDO_WINDOW_WORDS=('-DBLOCK_PARTS_OWN(part_)=part_(DIALOG,1u)')
-# a header of base or of window has its path under the includes of its repository
-REDDO_FOLDER_WORDS=(-I "$TOP/includes" -I "$TOP/deps/base/includes" -I "$TOP/deps/window/includes")
+# a header of export or of window has its path under the includes of its repository
+REDDO_FOLDER_WORDS=(-I "$TOP/includes" -I "$TOP/deps/export/includes" -I "$TOP/deps/window/includes")
 
 # The commits of the folders under deps, as a word that no source reads. A new pin changes the words of a compile, and
 # thus every object of the old one goes
 pins_word() {
     local folder pins=""
-    for folder in base window mmgr embedded_types; do
+    for folder in export window mmgr embedded_types; do
         pins="$pins$(git -C "$TOP/deps/$folder" rev-parse --short=12 HEAD 2> /dev/null)_"
     done
     PINS_WORD="-DREDDO_PINS=$pins"
@@ -35,9 +35,9 @@ pins_word() {
 # every source that a program of reddo links, into LIBRARY_SOURCES
 library_sources_found() {
     local source
-    base_sources_found
+    export_sources_found
     window_sources_found
-    LIBRARY_SOURCES=("${BASE_SOURCES[@]}" "${WINDOW_SOURCES[@]}")
+    LIBRARY_SOURCES=("${EXPORT_SOURCES[@]}" "${WINDOW_SOURCES[@]}")
     while IFS= read -r source; do
         LIBRARY_SOURCES+=("$source")
     done < <(find "$TOP/includes/reddo/physics" "$TOP/includes/reddo/audio" "$TOP/includes/reddo/reddo2d" \
@@ -94,7 +94,7 @@ reddo_library() {
     # a program of reddo builds on the machine that runs it, and so its bundler runs here
     BUNDLER="$OUT/library/$(bin_named library_bundle)$SUFFIX"
     ENTRY_WORDS=()
-    bundler_linked "$BUNDLER" "$OUT/library/library.a" "$BASE_TOP/includes/program/bundle/library_bundle.c" ||
+    bundler_linked "$BUNDLER" "$OUT/library/library.a" "$EXPORT_TOP/includes/program/bundle/library_bundle.c" ||
         { echo "  build failed: the bundler of reddo did not link"; return 1; }
 }
 

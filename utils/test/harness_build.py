@@ -880,7 +880,7 @@ def byte_loop_plain(text):
 
 # The catalogs of the messages. The first is that of the code of includes, which each program joins with its own. Each
 # other has the folders of its program. An empty text is a program with no catalog of its own
-MESSAGES_SHARED = "deps/base/includes/text/messages/catalogs"
+MESSAGES_SHARED = "deps/export/includes/text/messages/catalogs"
 MESSAGES_PROGRAMS = (("ui/reddo/messages", ("ui/reddo",)), ("", ("ui/reddo_player",)))
 # The ID of a command_line_message call, or the expression of the id of a MessageCfg. A choice between two IDs has each of
 # its literals read as an ID
@@ -945,7 +945,7 @@ def cmd_source_messages(a):
 
     `absent`: the code names the ID, and no catalog that it reads holds it.
     `twice`: the catalog of a program holds an ID that the catalog of includes holds.
-    `unused`: the catalog of a program holds the ID, and no code of the program names it. The catalog of base serves
+    `unused`: the catalog of a program holds the ID, and no code of the program names it. The catalog of export serves
     programs of other repositories too, and thus the check leaves its IDs out.
     `foreign`: a translation holds an ID that English does not hold.
     `differs`: the names in braces of a translation are not those of English.
@@ -953,7 +953,7 @@ def cmd_source_messages(a):
     The listing goes to build/harness/out/messages.txt. The answer is 1 for any fault but `unused`."""
     os.makedirs(OUT, exist_ok=True)
     shared = message_catalog(os.path.join(ROOT, *MESSAGES_SHARED.split("/"), "en.json"))
-    named, used = messages_named(["deps/base/includes", "deps/window/includes", "includes"])
+    named, used = messages_named(["deps/export/includes", "deps/window/includes", "includes"])
     count = len(named)
     lines = ["absent\t%s\t%s" % (ident, named[ident]) for ident in sorted(named) if ident not in shared]
     used |= set(named)

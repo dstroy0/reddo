@@ -41,12 +41,11 @@ INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.MULTILINE)
 OUT = os.path.join(ROOT, "build", "compile_commands.json")
 # MMgr and the embedded types under it keep the layout of a library. Each include names its header from their include
 # and src folders, and two headers there can share a name. Their headers stay outside the union, and clang reads them
-# as C. Every entry takes the folders and settings that file_defs.sh gives a program that links MMgr
-# (FILE_DEFS_MMGR_FLAGS)
+# as C. Every entry takes the folders and settings that a program of reddo gives MMgr: MMGR_LIBRARY_WORDS of library.sh,
+# and REDDO_LIBRARY_REGION_WORDS of pool_words.sh
 LIBRARIES = tuple(os.path.join(ROOT, "deps", name) for name in ("mmgr", "embedded_types"))
-FILE_DEFS = os.path.join(ROOT, "deps", "base", "includes", "file_defs", "file_defs.sh")
-ASSIGNED = re.compile(r'^([A-Z_]+)="([^"]*)"$', re.MULTILINE)
-MMGR_FLAGS = re.compile(r"^FILE_DEFS_MMGR_FLAGS=\(([^)]*)\)", re.MULTILINE)
+MMGR_SCRIPTS = ((os.path.join(ROOT, "deps", "export", "includes", "program", "build_parts", "library.sh"), "MMGR_LIBRARY_WORDS"),
+                (os.path.join(ROOT, "includes", "reddo", "reddo2d", "pool_words.sh"), "REDDO_LIBRARY_REGION_WORDS"))
 
 
 def slashed(path):
@@ -68,22 +67,20 @@ def in_library(path):
     return any(slashed(path).startswith(slashed(library) + "/") for library in LIBRARIES)
 
 
-# FILE_DEFS_MMGR_FLAGS as file_defs.sh writes it, each variable it names given as that file assigns it, its own
-# folder located for FILE_DEFS_SOURCE
+# The words of each array of MMGR_SCRIPTS as its script writes it. The folders of MMgr and of the types take the place of
+# their variables
 def library_flags():
-    with open(FILE_DEFS, encoding="utf-8") as script:
-        text = script.read()
-    known = {"FILE_DEFS_SOURCE": os.path.dirname(FILE_DEFS)}
-    for name, value in ASSIGNED.findall(text):
-        known.setdefault(name, value)
-    words = MMGR_FLAGS.search(text)
-    if words is None:
-        return []
+    known = {"MMGR": slashed(LIBRARIES[0]), "EMBEDDED_TYPES": slashed(LIBRARIES[1])}
     flags = []
-    for word in shlex.split(words.group(1)):
-        for _ in range(len(known)):
-            word = re.sub(r"\$\{?([A-Z_]+)\}?", lambda used: known.get(used.group(1), used.group(0)), word)
-        flags.append(slashed(word) if os.sep in word or "/" in word else word)
+    for script, name in MMGR_SCRIPTS:
+        with open(script, encoding="utf-8") as handle:
+            text = handle.read()
+        known.update(re.findall(r"^([A-Z_]+)=(-D\S+)$", text, re.MULTILINE))
+        words = re.search(r"^%s=\(([^)]*)\)" % name, text, re.MULTILINE)
+        if words is None:
+            raise SystemExit("%s has no %s" % (script, name))
+        flags += [re.sub(r"\$\{?([A-Z_]+)\}?", lambda used: known.get(used.group(1), used.group(0)), word)
+                  for word in shlex.split(words.group(1), comments=True)]
     return flags
 
 
@@ -244,7 +241,7 @@ def main():
     folders = {scope: ["-I" + directory for directory in sorted(found)] for scope, found in header_folders.items()}
     # the owners of the programs, which each build of a program includes ahead of every source (platform_places.h)
     owners = [word for name in ("ui/reddo/reddo_owners.h",) for word in ("-include", slashed(os.path.join(ROOT, name)))]
-    includes = library_flags() + owners + folders[""] + ["-I" + slashed(os.path.join(ROOT, name)) for name in ("", "includes", "deps/base/includes", "deps/window/includes")]
+    includes = library_flags() + owners + folders[""] + ["-I" + slashed(os.path.join(ROOT, name)) for name in ("", "includes", "deps/export/includes", "deps/window/includes")]
     cuda_flags = ["clang++", "-xcuda", "--cuda-gpu-arch=" + architecture, "-Wno-unknown-cuda-version", "-std=c++17"]
     if cuda:
         cuda_flags.insert(2, "--cuda-path=" + cuda)
