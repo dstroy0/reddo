@@ -179,6 +179,13 @@ int skeletonview_camera_hit(const SkeletonviewCtx *args)
     return 0;
 }
 
+// the pixel of the pointer of `args` across the view of the camera `at`, of which that of the viewport can have a flip
+static int camera_pointer_x(const SkeletonviewCtx *args)
+{
+    return (args->at == REDDO_SKELETON_CAMERA_VIEWPORT) ? skeletonview_flip_x(args->laid, args->work->x)
+                                                        : args->work->x;
+}
+
 // the zoom `zoom` of the camera `at` with the place under the pixel `x`, `y` kept where it is
 static void camera_zoomed(const SkeletonviewLaid *laid, unsigned int at, float zoom, int x, int y)
 {
@@ -311,7 +318,7 @@ int skeletonview_camera_wheel(const SkeletonviewCtx *args)
         const int mouse =
             EMBED_CALL(reddo_skeleton_sheet.setting, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_ZOOM);
         const CameraMiddle middle = camera_middle(laid);
-        camera_zoomed(laid, args->at, zoom, mouse ? work->x : middle.x, mouse ? work->y : middle.y);
+        camera_zoomed(laid, args->at, zoom, mouse ? camera_pointer_x(args) : middle.x, mouse ? work->y : middle.y);
     }
     return 1;
 }
@@ -381,7 +388,7 @@ static void camera_held(const SkeletonviewCtx *args, int does)
     EMBED_CALL(reddo_skeleton_camera.released, ReddoSkeletonEditorCfg, .now_ms = 0ULL);
     s_hold.does = does;
     s_hold.at = args->at;
-    s_hold.pressed_x = work->x;
+    s_hold.pressed_x = camera_pointer_x(args);
     s_hold.pressed_y = work->y;
     // a place in the view is a few thousand pixels, far inside a float
     s_hold.x = (float)(middle.x - laid->box.x) / laid->units;
@@ -468,11 +475,13 @@ int skeletonview_camera_moved(const SkeletonviewCtx *args)
         return 1;
     }
     // a move in the view is a few thousand pixels, far inside a float
-    const float across = (float)(work->x - s_hold.pressed_x);
+    const float across = (float)(camera_pointer_x(args) - s_hold.pressed_x);
     const float down = (float)(work->y - s_hold.pressed_y);
     if (s_hold.does == CAMERA_ZOOMING)
     {
-        camera_drag_zoomed(args, s_hold.horizontal ? -across : down);
+        // right is right for a person, on each side of the flip
+        const float right = (own && skeletonview_flip_on()) ? -across : across;
+        camera_drag_zoomed(args, s_hold.horizontal ? -right : down);
         return 1;
     }
     const int still = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = CAMERA_STILL);

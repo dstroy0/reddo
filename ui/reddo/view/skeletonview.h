@@ -529,6 +529,8 @@ int reddo_skeletonview_row_lit(const ReddoSkeletonEditorShown *shown, unsigned i
 // of a drag. It keeps whether Alt is down for the brushes of the Weights tool, and the answer is 1 where the pane shows
 // another brush (skeletonview_camera.c)
 int reddo_skeletonview_camera_given(const Input *input);
+// the viewport turned over from left to right, or back (skeletonview_flip.c)
+void reddo_skeletonview_flipped(void);
 // The commands of the camera that hold while their key is down. Three pan or zoom by a move with no button, and the
 // last zooms by a drag to the right or the left. The next release of a key ends them
 #define REDDO_SKELETONVIEW_PAN_MOVE 0u

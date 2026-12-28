@@ -24,6 +24,7 @@
 #include "../../../../../ui/reddo/reddo_icons.h"
 #include "../../../../../ui/reddo/skeleton/skeleton_editor_keys.h"
 #include "../../../../../ui/reddo/skeleton/skeleton_editor_mesh.h"
+#include "../../../../../ui/reddo/skeleton/skeleton_editor_pane.h"
 #include "../../../../../ui/reddo/view/gameview_play.h"
 #include "../../check/check.h"
 #include "../../check/test_clock.h"
@@ -930,6 +931,21 @@ static void reddo_weights_hotkeys_checked(Reddo *reddo)
     EMBED_CALL(reddo_skeleton_weights.moded, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_WEIGHTS_DIRECT);
 }
 
+// the command of a format, which opens the Export dialog with its settings
+static void reddo_export_hotkeys_checked(Reddo *reddo)
+{
+    ReddoSkeletonExporterShown exporter;
+    EMBED_CALL(reddo_skeleton_exporter.begun, ReddoSkeletonExporterCfg, .path = "skel/dot.skeleton");
+    const int opened = reddo_hotkey_done(reddo, "export-gif");
+    EMBED_CALL(reddo_skeleton_exporter.shown, ReddoSkeletonExporterCfg, .shown_out = &exporter);
+    check_that(opened && (exporter.settings->format == REDDO2D_FORMAT_GIF) &&
+                   reddo->shown.panes.pane[REDDO_SKELETON_PANE_EXPORT].open,
+               "Export GIF opens the Export dialog with that format");
+    check_that(reddo_hotkey_done(reddo, "export-json") && reddo->shown.panes.pane[REDDO_SKELETON_PANE_EXPORT].open,
+               "the command of another format leaves the dialog open");
+    EMBED_CALL(reddo_skeleton_panes.turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_PANE_EXPORT);
+}
+
 // The hotkeys of the skeleton view: their first keys, a key that a person gives, and a command with no key at first
 static void reddo_hotkeys_checked(Reddo *reddo)
 {
@@ -957,6 +973,7 @@ static void reddo_hotkeys_checked(Reddo *reddo)
     reddo_viewed(reddo);
     const int scaled = reddo->shown.tool == REDDO2D_TOOL_SCALE;
     reddo_weights_hotkeys_checked(reddo);
+    reddo_export_hotkeys_checked(reddo);
     reddo->work.open = reddo_gameview_work_table();
     check_that(scaled && !reddo_hotkey_pressed(reddo, "C") && (reddo_hotkey_barred(reddo, "rotate-tool") == 1) &&
                    (reddo_hotkey_barred(reddo, "copy") == REACH_NONE),

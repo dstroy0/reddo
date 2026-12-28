@@ -65,7 +65,7 @@ static Rect options_tag_rect(const SkeletonviewCtx *args)
         EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = args->work, .text = row->name + row->hidden);
     const int x = EMBED_CALL(skeletonview_placed, SkeletonviewCtx, .laid = laid, .place = tag->x, .start = laid->box.x);
     const int y = EMBED_CALL(skeletonview_placed, SkeletonviewCtx, .laid = laid, .place = tag->y, .start = laid->box.y);
-    return (Rect){x - (width / 2), y - (high / 2), width, high};
+    return (Rect){skeletonview_flip_x(laid, x) - (width / 2), y - (high / 2), width, high};
 }
 
 int skeletonview_options_hit(const SkeletonviewCtx *args)

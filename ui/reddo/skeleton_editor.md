@@ -1046,6 +1046,7 @@ These commands of the menu Skeleton have no hotkey at the start, and Preferences
 | New Slider | makes a slider for the selected animation |
 | Weights Overlay | turns the overlay of the Weights tool, and picks the tool where another one is on |
 | Weights Strength +1, Weights Strength -1 | change the strength of the brush by 1%, or the weight of Direct |
+| Flip Viewport | turns the viewport over from left to right, and a second one turns it back |
 | Pan Move, Zoom Move | pan or zoom the viewport with the pointer and no button, while the key is down |
 | Zoom Move Horizontal | does as Zoom Move, and a move to the right zooms in |
 | Zoom Drag Horizontal | zooms in with a left drag to the right, while the key is down |
@@ -1450,6 +1451,7 @@ leaves out goes at its end. The writes of one drag undo as one step.
 ## The export
 
 `Export` in the menu File, or Ctrl+E, opens the Export dialog of a skeleton. Ctrl+Shift+E runs the last export again.
+Each format has a command of its own in the menu Skeleton, such as Export GIF, which opens the dialog with that format.
 The formats stand at the left under Data, Image and Video. The settings of the format stand at the right, and each
 format keeps its own.
 

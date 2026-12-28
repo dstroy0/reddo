@@ -10,6 +10,7 @@
 #include "skeleton/skeleton_editor_bone.h"
 #include "skeleton/skeleton_editor_keys.h"
 #include "skeleton/skeleton_editor_mesh.h"
+#include "skeleton/skeleton_editor_pane.h"
 #include "skeleton/skeleton_editor_tree.h"
 #include "skeleton/skeleton_physics.h"
 
@@ -184,6 +185,24 @@ static void act_overlaid(unsigned int at)
     }
 }
 
+// the Export dialog open with the settings of the format `at`
+static void act_exported(unsigned int at)
+{
+    const ReddoSkeletonEditorShown shown = hotkey_view();
+    EMBED_CALL(reddo_skeleton_exporter.formatted, ReddoSkeletonExporterCfg, .at = at);
+    if (!shown.panes.pane[REDDO_SKELETON_PANE_EXPORT].open)
+    {
+        EMBED_CALL(reddo_skeleton_panes.turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_PANE_EXPORT);
+    }
+}
+
+// the viewport turned over from left to right, or back
+static void act_viewport_flipped(unsigned int at)
+{
+    (void)at;
+    reddo_skeletonview_flipped();
+}
+
 // the filter `at` turned in the view on show at the foot, the Dopesheet or the Graph
 static void act_filtered(unsigned int at)
 {
@@ -282,6 +301,7 @@ static const Hotkey s_hotkeys[] = {
     {.command = "show-all-bones-slots", .key = "Mod+H"},
     {.command = "zoom-whole", .key = "Mod+F"},
     {.command = "zoom-fit", .key = "Mod+Shift+F"},
+    {.command = "flip-viewport", .act = act_viewport_flipped},
     {.command = "pan-move", .act = act_camera, .at = REDDO_SKELETONVIEW_PAN_MOVE},
     {.command = "zoom-move", .act = act_camera, .at = REDDO_SKELETONVIEW_ZOOM_MOVE},
     {.command = "zoom-move-horizontal", .act = act_camera, .at = REDDO_SKELETONVIEW_ZOOM_MOVE_HORIZONTAL},
@@ -342,6 +362,15 @@ static const Hotkey s_hotkeys[] = {
     {.command = "filter-path", .act = act_filtered, .at = REDDO_SKELETON_FILTER_PATH, .animates = 1},
     {.command = "filter-physics", .act = act_filtered, .at = REDDO_SKELETON_FILTER_PHYSICS, .animates = 1},
     {.command = "filter-slider", .act = act_filtered, .at = REDDO_SKELETON_FILTER_SLIDER, .animates = 1},
+    {.command = "export-json", .act = act_exported, .at = REDDO2D_FORMAT_JSON},
+    {.command = "export-binary", .act = act_exported, .at = REDDO2D_FORMAT_BINARY},
+    {.command = "export-gif", .act = act_exported, .at = REDDO2D_FORMAT_GIF},
+    {.command = "export-png", .act = act_exported, .at = REDDO2D_FORMAT_PNG},
+    {.command = "export-apng", .act = act_exported, .at = REDDO2D_FORMAT_APNG},
+    {.command = "export-psd", .act = act_exported, .at = REDDO2D_FORMAT_PSD},
+    {.command = "export-jpeg", .act = act_exported, .at = REDDO2D_FORMAT_JPEG},
+    {.command = "export-avi", .act = act_exported, .at = REDDO2D_FORMAT_AVI},
+    {.command = "export-mov", .act = act_exported, .at = REDDO2D_FORMAT_MOV},
     {.command = "cut", .key = "Mod+X", .shared = 1},
     {.command = "copy", .key = "Mod+C", .shared = 1},
     {.command = "paste", .key = "Mod+V", .shared = 1},

@@ -92,19 +92,23 @@ static void rulers_marks(const SkeletonviewCtx *args, unsigned int axis, float w
                           : EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = RULERS_HIGH);
     // the first mark with its number on show is one step before the start of the ruler
     const float first = arith_floor_f32((world + ((float)(from - start) / units)) / step.units) * (float)step.parts;
+    // the flip takes a mark past the end to the left of the ruler, where its number can start
+    const int flips = (axis == 0u) && skeletonview_flip_on();
+    const int last = end + (flips ? (int)(step.units * units) : 0);
     // the count of the marks of a ruler is a few hundred, and the number of a mark is far inside an int
     for (int mark = (int)first;; mark += 1)
     {
         const float place = (float)mark * part;
         const int pixel = start + (int)arith_round_f32((place - world) * units);
-        if (pixel >= end)
+        if (pixel >= last)
         {
             return;
         }
         const int numbered = (mark % step.parts) == 0;
         char number[RULERS_NUMBER] = {0};
         rulers_number(place, number);
-        rulers_mark(args, axis, pixel, numbered ? thick : (thick / 4), numbered ? number : EMBED_NULL);
+        rulers_mark(args, axis, flips ? skeletonview_flip_x(args->laid, pixel) : pixel, numbered ? thick : (thick / 4),
+                    numbered ? number : EMBED_NULL);
     }
 }
 
@@ -123,7 +127,8 @@ static void rulers_pointed(const SkeletonviewCtx *args, unsigned int axis, float
     }
     char number[RULERS_NUMBER] = {0};
     // a place in the view is a few thousand pixels, far inside a float
-    rulers_number(world + ((float)(place - start) / args->laid->units), number);
+    const int own = (axis == 0u) ? skeletonview_flip_x(args->laid, place) : place;
+    rulers_number(world + ((float)(own - start) / args->laid->units), number);
     const int high = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = RULERS_HIGH);
     const int wide = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = number);
     // the number stands clear of the numbers of the ruler under it

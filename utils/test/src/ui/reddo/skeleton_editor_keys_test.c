@@ -248,6 +248,39 @@ static void camera_drags_checked(Work *work, const WindowFrame *frame, int x, in
     EMBED_CALL(reddo_skeleton_camera.placed, ReddoSkeletonEditorCfg, .zoom = 0.0f);
 }
 
+// Flip Viewport of Spine. The pixels of the viewport turn over, and the pointer goes to the pose through the same turn.
+// The bone root stands in the middle, and its tip is 4 to the right
+static void camera_flip_checked(Raster *raster, Work *work, const WindowFrame *frame, const Palette *palette)
+{
+    const char *const key = shown_read().key;
+    const Rect box = arm_box(frame);
+    const Rect scene = panel_body(frame, REDDO_PANEL_SCENE);
+    const int x = arm_pixel(box, 2.0f);
+    const int y = arm_row(box, 0.0f);
+    const int other = (2 * scene.x) + scene.width - 1 - x;
+    EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = scene.x + 1, .y = scene.y + 1);
+    drawn(raster, work, frame, palette);
+    const Color bone = pixel_at(raster, x, y);
+    const Color ground = pixel_at(raster, other, y);
+    reddo_skeletonview_flipped();
+    drawn(raster, work, frame, palette);
+    check_that((bone != ground) && (pixel_at(raster, other, y) == bone) && (pixel_at(raster, x, y) == ground),
+               "Flip Viewport draws the bone on the other side");
+    (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame, .index = REDDO_SKELETONVIEW_VIEWPORT,
+                     .x = other, .y = y);
+    (void)moved_to(work, frame, other - 16, y, 0u);
+    check_that(view_holds(key, "bone root length 4 x 2 y 0\n"),
+               "a drag to the left in a flip moves the bone to its right");
+    arm_undone(work, frame, key);
+    (void)EMBED_CALL(window_work.wheel, WorkCfg, .work = work, .frame = frame, .x = other + 16 - 40, .y = y,
+                     .rows = -1);
+    check_that(camera_at(10.0f, 9.0f, 8.0f), "the wheel zooms round the place under the pointer in a flip too");
+    EMBED_CALL(reddo_skeleton_camera.placed, ReddoSkeletonEditorCfg, .zoom = 8.0f, .x = 8.0f, .y = 8.0f);
+    reddo_skeletonview_flipped();
+    drawn(raster, work, frame, palette);
+    check_that(pixel_at(raster, x, y) == bone, "a second Flip Viewport turns the view back");
+}
+
 // The zoom, the pan and the rulers of Spine. The wheel zooms round the pointer, a drag with the right button pans, and
 // a click of it picks the tool before. The slider zooms round the middle, and F frames the selection
 static void camera_checked(Raster *raster, Work *work, const WindowFrame *frame, const Palette *palette)
@@ -286,6 +319,7 @@ static void camera_checked(Raster *raster, Work *work, const WindowFrame *frame,
     (void)EMBED_CALL(window_work.wheel, WorkCfg, .work = work, .frame = frame, .x = middle_x + 40, .y = middle_y,
                      .rows = 1);
     check_that(camera_at(8.0f, 8.0f, 8.0f), "the wheel down zooms out the same way");
+    camera_flip_checked(raster, work, frame, palette);
     setting_put(REDDO_SKELETON_SETTING_ZOOM, 0);
     (void)EMBED_CALL(window_work.wheel, WorkCfg, .work = work, .frame = frame, .x = middle_x + 40, .y = middle_y,
                      .rows = -1);

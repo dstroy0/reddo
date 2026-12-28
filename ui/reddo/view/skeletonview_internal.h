@@ -380,6 +380,16 @@ EMBED_INLINE void skeletonview_text(const SkeletonviewCtx *args)
                          EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = args->rect, .other = work->rect));
 }
 
+// Flip Viewport of Spine: 1 while the viewport shows the pose from its other side (skeletonview_flip.c). The view draws
+// the pose as it does with no flip, and then turns its pixels over. The words over the pose stay as they are
+int skeletonview_flip_on(void);
+void skeletonview_flip_draw(const SkeletonviewCtx *args);
+// the pixel `x` of the viewport, or the pixel that the flip puts there
+EMBED_INLINE int skeletonview_flip_x(const SkeletonviewLaid *laid, int x)
+{
+    return skeletonview_flip_on() ? ((2 * laid->viewport.x) + laid->viewport.width - 1 - x) : x;
+}
+
 // The place x, y of the view in the units of the pose, and the reach of a press in those units. The reach of a press on
 // a bone grows with Bone scale
 typedef struct
@@ -400,8 +410,8 @@ EMBED_INLINE SkeletonviewPlace skeletonview_place(const SkeletonviewCtx *args)
         (float)EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_GRIP) /
         units;
     const float bones = skeletonview_bone_scale();
-    return (SkeletonviewPlace){(float)(work->x - laid->box.x) / units, (float)(work->y - laid->box.y) / units, grip,
-                               grip * ((bones > 1.0f) ? bones : 1.0f)};
+    return (SkeletonviewPlace){(float)(skeletonview_flip_x(laid, work->x) - laid->box.x) / units,
+                               (float)(work->y - laid->box.y) / units, grip, grip * ((bones > 1.0f) ? bones : 1.0f)};
 }
 
 // the place `place` of the pose in the pixels of the viewport, `start` the edge of the box
