@@ -635,6 +635,14 @@ static void deform_checked(Work *work, const WindowFrame *frame)
     check_that(held.tree[2].key_state == REDDO_SKELETON_EDITOR_KEY_CHANGED,
                "the key button of the path shows the change with no key");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    const int put = pressed(work, frame, REDDO_SKELETONVIEW_PROPERTIES + 3u);
+    const float *const flat = outline_placed(held.shape_slot);
+    check_that((put == (int)WORK_EDITED) && (flat != EMBED_NULL) && near(flat[9] - flat[1], 0.0f) &&
+                   !view_holds(key, ".deform("),
+               "in animate mode, Reset puts the path back to its setup pose with no key");
+    (void)arm_pressed(work, frame, 6.0f, 3.0f, 0u);
+    (void)arm_moved(work, frame, 6.0f, 5.0f);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     (void)k_typed(work, frame);
     check_that(view_holds(key, "root.rotate(deg 0)\nroot.line.deform(line offset 7)\nvertices 2 0 2 0 2\ntime 1\n"),
                "K keys the deform of the path at the frame on show");
@@ -652,6 +660,17 @@ static void deform_checked(Work *work, const WindowFrame *frame)
     check_that((arm_moved(work, frame, 6.0f, 6.0f) == WORK_EDITED) &&
                    view_holds(key, "root.line.deform(line offset 7)\nvertices 3 0 3 0 3\n"),
                "the next move keys the deform again in place of the key before it");
+    // Edit Path, Closed and Constant Speed stand before Reset
+    const unsigned int reset = REDDO_SKELETONVIEW_PROPERTIES + 3u;
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    (void)editor_stepped(key, "skel/rope_bend.skeleton");
+    check_that((pressed(work, frame, reset) == (int)WORK_EDITED) && view_holds(key, "root.line.deform(line)\n") &&
+                   view_holds(key, "vertices -8 3 -6 3 -4 3\n"),
+               "with Auto Key, Reset keys the setup pose of the path at the frame on show");
+    (void)editor_stepped(key, "skel/rope_bend.skeleton");
+    check_that(pressed(work, frame, reset) == (int)WORK_TAKEN, "a second Reset changes nothing");
+    arm_undone(work, frame, key);
+    check_that(view_holds(key, "vertices 3 0 3 0 3\n"), "one undo takes back the Reset");
     arm_undone(work, frame, key);
     check_that(!view_holds(key, ".deform("), "one undo takes back the keys of the drag");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_AUTO);

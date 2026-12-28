@@ -341,6 +341,10 @@ With Auto Key, each move of the drag keys it, and one undo takes back the drag. 
 mode loses a deform that no key holds. A key of `deform` gives the offsets from the setup pose, from the first offset
 that is not 0 to the last.
 
+A path, a `boundingbox` and a clip have Reset in the Inspector in animate mode, as in Spine 4.3. It puts each vertex back
+to its setup pose at the frame on show. No key holds that change yet: K keys it, and so does Auto Key. The vertices, the
+curves and the handles stay as setup mode made them. The other keys stay too.
+
 The vertices of the selection that stand off their setup pose at the frame on show are pink. Ctrl and a double press on
 one of them select each deformed vertex. On another vertex they select each vertex at its setup pose. A key keeps no
 rotation and no scale of a tool, and the vertices go from key to key in a straight line.

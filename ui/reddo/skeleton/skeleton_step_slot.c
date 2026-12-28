@@ -374,6 +374,24 @@ int skeleton_step_deform_automatic(const SkeletonStepCfg *args)
     return written;
 }
 
+int skeleton_step_deform_reset_called(const SkeletonStepCfg *args)
+{
+    if (args->state->editor->mode != REDDO_SKELETON_EDITOR_ANIMATE)
+    {
+        return 0;
+    }
+    ReddoSkeletonVertexRead read = {.called = skeleton_edit_deform_reset_used,
+                                    .call = &(SkeletonEditCfg){.state = args->state, .owns = args->owns}};
+    skeleton_act_vertices_each(
+        &(SkeletonActCfg){.state = args->state, .key = args->args->key, .read_vertex_read = &read});
+    if (read.answer != 0u)
+    {
+        (void)skeleton_step_deform_automatic(
+            &(SkeletonStepCfg){.state = args->state, .owns = args->owns, .drag = REDDO_TEXT_ALONE});
+    }
+    return read.answer != 0u;
+}
+
 int skeleton_step_visible_key(const SkeletonStepCfg *args)
 {
     unsigned int tools[REDDO2D_BONES] = {0u};

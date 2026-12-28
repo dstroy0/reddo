@@ -579,6 +579,8 @@ int skeleton_step_key_changes_called(const SkeletonStepCfg *args);
 // The viewport posed again after a move of a deform. Auto Key keys each deform first, with the step of undo `drag`. 1
 // where the text changed
 int skeleton_step_deform_automatic(const SkeletonStepCfg *args);
+// the work of `reddo_skeleton_vertices_reset` (skeleton_editor_tree.h)
+int skeleton_step_deform_reset_called(const SkeletonStepCfg *args);
 // Each attachment and each color of a `slot`, and each inherit of a bone, that waits for a key takes it. The key
 // goes at the frame on show, with the step of undo `drag`. 1 where the text changed
 int skeleton_step_visible_key(const SkeletonStepCfg *args);

@@ -2860,6 +2860,11 @@ int reddo_skeleton_bone_keys_separated(const ReddoSkeletonEditorCfg *args)
 // path. Inverse and Convex turn `inverse` and `convex` of a clip. The block takes the new key in its first line as one
 // replace
 
+int reddo_skeleton_vertices_reset(const ReddoSkeletonEditorCfg *args)
+{
+    return skeleton_step_deform_reset_called(&(SkeletonStepCfg){.state = &s_state, .owns = &s_own, .args = args});
+}
+
 int reddo_skeleton_vertices_keyed(const ReddoSkeletonEditorCfg *args)
 {
     return skeleton_act_vertices_keyed_called(&(SkeletonActCfg){.state = &s_state, .owns = &s_own, .args = args});

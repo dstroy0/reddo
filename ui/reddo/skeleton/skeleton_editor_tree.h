@@ -311,6 +311,9 @@ unsigned long long reddo_skeleton_vertices_imaged(const ReddoSkeletonEditorCfg *
 void reddo_skeleton_vertices_shaped(const ReddoSkeletonEditorCfg *args);
 // The key `at` of REDDO_SKELETON_SHAPE_* of the selected path turned in its statement. 1 where the text changed
 int reddo_skeleton_vertices_keyed(const ReddoSkeletonEditorCfg *args);
+// Reset of a path, a `boundingbox` or a clip in animate mode, as in Spine 4.3. Each vertex goes to its setup pose at
+// the frame on show, as a deform that no key holds. Auto Key keys it. 1 where a vertex moved
+int reddo_skeleton_vertices_reset(const ReddoSkeletonEditorCfg *args);
 // The selected vertices of the selected mesh deselected, and the mesh stays the selection. 1, or 0 where the selection
 // is no mesh or has no vertex (skeleton_editor.c)
 int reddo_skeleton_vertices_emptied(const ReddoSkeletonEditorCfg *args);

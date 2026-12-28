@@ -88,6 +88,9 @@ void skeleton_edit_deform_moved(const SkeletonEditCfg *args);
 // there. The answer of the read is 1 where the editor keeps them
 void skeleton_edit_deform_taken(const SkeletonEditCfg *args);
 void skeleton_edit_deform_taken_used(const void *call, const Reddo2dSkeleton *skeleton, void *context);
+// The vertices of the selected attachment at the frame on show put back to their setup pose, as its deform. The answer
+// of the read is 1 where one of them stood off it. `call` is a SkeletonEditCfg
+void skeleton_edit_deform_reset_used(const void *call, const Reddo2dSkeleton *skeleton, void *context);
 // the work of `reddo_skeleton_duplicate_opened` (skeleton_editor.h)
 int skeleton_edit_duplicate_opened_called(const SkeletonEditCfg *args);
 // the work of `reddo_skeleton_duplicate_put` (skeleton_editor.h)

@@ -87,6 +87,36 @@ void skeleton_edit_deform_taken_used(const void *call, const Reddo2dSkeleton *sk
     skeleton_edit_deform_taken(&own);
 }
 
+void skeleton_edit_deform_reset_used(const void *call, const Reddo2dSkeleton *skeleton, void *context)
+{
+    // Explicit casts read the parameters as the records that the step gave
+    const SkeletonEditCfg *const args = (const SkeletonEditCfg *)call;
+    ReddoSkeletonVertexRead *const read = (ReddoSkeletonVertexRead *)context;
+    Reddo2dPose *const pose =
+        skeleton_work_pose_made(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns, .skeleton = skeleton});
+    if (pose == EMBED_NULL)
+    {
+        return;
+    }
+    // with no selection, the `slot` is past each `slot` of the skeleton
+    const unsigned int slot = args->state->shape->shape - 1u;
+    Reddo2dEditVertices *const set = args->owns->deform_taken;
+    if ((slot < skeleton->count.slots) &&
+        EMBED_CALL(reddo2d_edit.vertices_taken, Reddo2dEditCfg, .pose_read = pose, .slot = slot, .vertices_out = set))
+    {
+        const float *const setup = &skeleton->numbers[skeleton->attachments[set->attachment].first_number];
+        const embed_word bytes = (embed_word)set->numbers * EMBED_SIZEOF(float);
+        read->answer = (EMBED_CALL(memor.cmp, MemoriaCfg, .src = set->number, .other = setup, .bytes = bytes) != 0);
+        if (read->answer != 0u)
+        {
+            EMBED_CALL(memor.cpy, MemoriaCfg, .dst = set->number, .src = setup, .bytes = bytes);
+            skeleton_edit_deform_moved(&(SkeletonEditCfg){
+                .state = args->state, .owns = args->owns, .skeleton = skeleton, .pose = pose, .made_read = set});
+        }
+    }
+    g_platform_guard->buf_release(pose, g_skeleton_owner);
+}
+
 void skeleton_edit_event_states(const SkeletonEditCfg *args)
 {
     const int animates = skeleton_read_inherit_animates(&(SkeletonReadCfg){.state = args->state});

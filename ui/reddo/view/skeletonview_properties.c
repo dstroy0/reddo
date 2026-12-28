@@ -70,6 +70,8 @@ static const char *const s_property_words[PROPERTIES_SETS][PROPERTIES_SET_WORDS]
 // the last words of a clip, in the order of REDDO_SKELETON_SHAPE_* from REDDO_SKELETON_SHAPE_INVERSE on
 #define PROPERTIES_CLIP_WORDS 2u
 static const char *const s_clip_words[PROPERTIES_CLIP_WORDS] = {"Inverse", "Convex"};
+// the word of a path, of a `boundingbox` and of a clip in animate mode, after their own words
+static const char s_reset_word[] = "Reset";
 // the word of several meshes in the place of Edit Mesh
 static const char s_trace_word[] = "Trace";
 static const char *const s_linked_words[PROPERTIES_LINKED_WORDS] = {"New Linked Mesh", "Inherit timelines"};
@@ -110,8 +112,16 @@ static unsigned int properties_mesh_first(unsigned int set)
     return (set == REDDO_SKELETON_PROPERTIES_ATTACHMENT) ? PROPERTIES_ATTACHMENT_WORDS : 0u;
 }
 
-// the count of the words of the set of `shown`, less `Export`
-static unsigned int properties_own(const ReddoSkeletonEditorShown *shown)
+// 1 where the set of `shown` has Reset: that of a path, of a `boundingbox` or of a clip in animate mode
+static unsigned int properties_resets(const ReddoSkeletonEditorShown *shown)
+{
+    const unsigned int set = properties_set(shown);
+    return (unsigned int)((shown->mode == REDDO_SKELETON_EDITOR_ANIMATE) &&
+                          ((set == REDDO_SKELETON_PROPERTIES_PATH) || (properties_polygon(set) != 0u)));
+}
+
+// the count of the words of the set of `shown`, less Reset and `Export`
+static unsigned int properties_plain(const ReddoSkeletonEditorShown *shown)
 {
     const unsigned int set = properties_set(shown);
     const int parents = (properties_polygon(set) != 0u) && (shown->parent_offered != 0u);
@@ -139,11 +149,17 @@ static unsigned int properties_own(const ReddoSkeletonEditorShown *shown)
     return (parents ? PROPERTIES_PATH_WORDS : (s_property_counts[set] + after)) + clip;
 }
 
+// the count of the words of the set of `shown` with its Reset, less `Export`
+static unsigned int properties_own(const ReddoSkeletonEditorShown *shown)
+{
+    return properties_plain(shown) + properties_resets(shown);
+}
+
 // the place of Inverse and Convex among the words of `shown`, past the last word where the set is not that of a clip
 static unsigned int properties_clip_first(const ReddoSkeletonEditorShown *shown)
 {
     const int clip = properties_set(shown) == REDDO_SKELETON_PROPERTIES_CLIPPING;
-    return clip ? (properties_own(shown) - PROPERTIES_CLIP_WORDS) : REDDO_SKELETONVIEW_PROPERTY_WORDS;
+    return clip ? (properties_plain(shown) - PROPERTIES_CLIP_WORDS) : REDDO_SKELETONVIEW_PROPERTY_WORDS;
 }
 
 // The place of `Export` among the words of `shown`: after those of the set, and after Set Parent of an attachment with
@@ -173,6 +189,10 @@ static const char *properties_word(const ReddoSkeletonEditorShown *shown, unsign
     {
         const char *const last = (at < properties_folder(shown)) ? "Export" : "New Folder";
         return (at < properties_export(shown)) ? "Set Parent" : last;
+    }
+    if ((properties_resets(shown) != 0u) && (at == properties_plain(shown)))
+    {
+        return s_reset_word;
     }
     const unsigned int clip = properties_clip_first(shown);
     if (at >= clip)
@@ -414,6 +434,12 @@ unsigned int skeletonview_properties_press(const SkeletonviewCtx *args)
     {
         return EMBED_CALL(reddo_skeleton_tree.exported, ReddoSkeletonEditorCfg, .key = args->shown->key) ? WORK_EDITED
                                                                                                          : WORK_TAKEN;
+    }
+    if ((properties_resets(args->shown) != 0u) &&
+        (index == (REDDO_SKELETONVIEW_PROPERTIES + properties_plain(args->shown))))
+    {
+        return EMBED_CALL(reddo_skeleton_vertices.reset, ReddoSkeletonEditorCfg, .key = args->shown->key) ? WORK_EDITED
+                                                                                                          : WORK_TAKEN;
     }
     if ((set == REDDO_SKELETON_PROPERTIES_SLOT) && (index == (REDDO_SKELETONVIEW_PROPERTIES + PROPERTIES_SLOT_PARENT)))
     {
