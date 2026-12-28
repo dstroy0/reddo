@@ -8,6 +8,11 @@
 # compile again for the checks, as they read the clock that a check gives (test_clock.h). REDDO_CHECKS_PROGRAM names a
 # program under ui/. Each check then links the sources of that program too, but not its main.c. The compiler is CC
 # where the caller sets it, else clang.
+#
+# REDDO_SANITIZE=undefined or REDDO_SANITIZE=address builds the checks and the code of reddo with that sanitizer of clang.
+# Their objects and their programs then have folders of their own. The output of the check has the place of each fault in
+# the source. After a fault of undefined behavior the check goes on. A program of Linux links no C library, and thus its
+# checks stop at the first fault with no text
 set -u
 # the checks are guests of the machine: they run niced, below the work of the host
 if [ -z "${REDDO_GUEST:-}" ]; then
@@ -20,6 +25,12 @@ RUN="$TOP/build/$2"
 shift 2
 CC="${CC:-clang}"
 PROGRAM="${REDDO_CHECKS_PROGRAM:-}"
+SANITIZE="${REDDO_SANITIZE:-}"
+case "$SANITIZE" in
+    "") ;;
+    undefined | address) RUN="${RUN}_$SANITIZE" ;;
+    *) echo "  REDDO_SANITIZE is undefined or address"; echo "test exit 1"; exit 1 ;;
+esac
 source "$TOP/includes/reddo/reddo2d/program_parts.sh"
 
 reddo_target ""
@@ -65,9 +76,26 @@ for word in "${WORDS[@]}"; do
     [ "$word" = -O2 ] && word=-O1
     CHECK_WORDS+=("$word")
 done
+OBJECT_FOLDER="$TOP/build/check_objects"
+SANITIZE_LINK=()
+if [ -n "$SANITIZE" ]; then
+    OBJECT_FOLDER="${OBJECT_FOLDER}_$SANITIZE"
+    CHECK_WORDS+=("-fsanitize=$SANITIZE" -fno-omit-frame-pointer)
+    case "$TARGET" in
+        *linux*) CHECK_WORDS+=("-fsanitize-trap=$SANITIZE") ;;
+        # The linker of Windows finds the runtime of Visual Studio first, which another compiler made. Thus the runtime
+        # of clang goes by its whole path. It reads the names of a fault through dbghelp
+        *windows*)
+            RUNTIMES="$(cygpath -m "$("$CC" -print-resource-dir)")/lib/windows"
+            case "$SANITIZE" in
+                undefined) SANITIZE_LINK=("$RUNTIMES/clang_rt.ubsan_standalone-x86_64.lib" -ldbghelp) ;;
+                *) SANITIZE_LINK=("-fsanitize=$SANITIZE" -ldbghelp) ;;
+            esac ;;
+        *) SANITIZE_LINK=("-fsanitize=$SANITIZE") ;;
+    esac
+fi
 CHECK_WORDS+=(-Dclock_milliseconds=test_clock_milliseconds -include "$TOP/ui/reddo/reddo_owners.h")
 WORDS=("${CHECK_WORDS[@]}")
-OBJECT_FOLDER="$TOP/build/check_objects"
 # a source of one check that does not compile stops that check alone
 compile_objects "$OBJECT_FOLDER/modules" "${SHARED[@]}" ${PROGRAM_SOURCES[@]+"${PROGRAM_SOURCES[@]}"} "$BUNDLED" "${TESTS[@]}" || true
 for source in "${SHARED[@]}" "$BUNDLED"; do
@@ -119,7 +147,8 @@ link_one() {
     fi
     rm -f "$built"
     listed_into "$RUN/$name.objects" "${objects[@]}"
-    ( cd "$TOP" && "$CC" "--target=$TARGET" -g ${LINK_WORDS[@]+"${LINK_WORDS[@]}"} -o "${built#"$TOP/"}" "@${RUN#"$TOP/"}/$name.objects" \
+    ( cd "$TOP" && "$CC" "--target=$TARGET" -g ${LINK_WORDS[@]+"${LINK_WORDS[@]}"} \
+        ${SANITIZE_LINK[@]+"${SANITIZE_LINK[@]}"} -o "${built#"$TOP/"}" "@${RUN#"$TOP/"}/$name.objects" \
         "${OUT#"$TOP/"}/library/library.a" "${LIBRARIES[@]}" ) > "$RUN/$name.log" 2>&1 || : > "$RUN/$name.failed"
     printf '%s\n' "${objects[@]}" > "$RUN/$name.taken"
 }
