@@ -358,7 +358,8 @@ const char *skeleton_step_field_text_shown(const SkeletonStepCfg *args)
     case REDDO_SKELETON_FIELD_OF_LENGTH:
         return skeleton_work_bone_length_text(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns});
     case REDDO_SKELETON_FIELD_OF_SPLIT:
-        return skeleton_work_split_text(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns});
+        return skeleton_work_split_text(
+            &(SkeletonWorkCfg){.state = args->state, .owns = args->owns, .field = args->own.at});
     case REDDO_SKELETON_FIELD_OF_RENAME:
         return skeleton_read_tree_name_text(&(SkeletonReadCfg){.state = args->state});
     case REDDO_SKELETON_FIELD_OF_SEARCH:

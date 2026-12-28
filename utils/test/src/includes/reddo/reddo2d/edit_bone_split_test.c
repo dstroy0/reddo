@@ -186,6 +186,18 @@ static void shares_checked(void)
     EMBED_CALL(reddo2d_edit_bone.split_shares, Reddo2dEditCfg, .count = 2u, .options = REDDO2D_SPLIT_FIBONACCI,
                .shares_out = shares);
     check_that((shares[1] > 0.5f) && (shares[2] == 1.0f), "with Fibonacci the first new bone is the longest");
+    EMBED_CALL(reddo2d_edit_bone.split_shares, Reddo2dEditCfg, .count = 2u, .percent = 25u, .shares_out = shares);
+    check_that((shares[0] == 0.0f) && (shares[1] == 0.8f) && (shares[2] == 1.0f),
+               "with a percentage of 25 the second bone has a quarter of the length of the first");
+    EMBED_CALL(reddo2d_edit_bone.split_shares, Reddo2dEditCfg, .count = REDDO2D_SPLITS,
+               .options = REDDO2D_SPLIT_FIBONACCI, .percent = REDDO2D_SPLIT_PERCENT_MOST, .shares_out = shares);
+    int rises = 1;
+    for (unsigned int at = 0u; at < REDDO2D_SPLITS; at += 1u)
+    {
+        rises = rises && (shares[at] < shares[at + 1u]);
+    }
+    check_that(rises && (shares[REDDO2D_SPLITS] == 1.0f),
+               "the most bones at the largest percentage have each a length of their own");
 }
 
 int program_main(int word_count, char **words)

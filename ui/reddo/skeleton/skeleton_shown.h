@@ -31,6 +31,7 @@
 #include "skeleton_replace.h"
 #include "skeleton_sheet_key.h"
 #include "skeleton_sheet_row.h"
+#include "skeleton_split.h"
 #include "skeleton_take.h"
 #include "skeleton_toast.h"
 #include "skeleton_tree_edit.h"
@@ -462,18 +463,18 @@ typedef struct
 } ReddoSkeletonPickerShown;
 
 // Split of a bone. First come whether it shows for the selected bones and whether its pane is open. Then come the
-// options that are on, bits of REDDO2D_SPLIT_*, and the number of bones with its text. Last come the share of the
-// number on the slider from 0 to 1, and 1 while a press holds the slider. `picks` has a bit for each
-// bone that the open pane splits. `ends` has the ends of the new bones as shares of its length
+// options that are on, bits of REDDO2D_SPLIT_*, and the number of bones and the percentage, each with its text. Last
+// come the share of each number on its slider from 0 to 1, and a bit for the number whose slider a press holds. `picks`
+// has a bit for each bone that the open pane splits. `ends` has the ends of the new bones as shares of its length
 typedef struct
 {
     unsigned int offered;
     int open;
     unsigned int options;
-    unsigned int count;
-    const char *text;
-    float share;
-    int held;
+    unsigned int number[REDDO_SKELETON_SPLIT_NUMBERS];
+    const char *text[REDDO_SKELETON_SPLIT_NUMBERS];
+    float share[REDDO_SKELETON_SPLIT_NUMBERS];
+    unsigned int held;
     const unsigned long long *picks;
     float ends[REDDO2D_SPLITS + 1u];
 } ReddoSkeletonSplitShown;
@@ -510,10 +511,10 @@ typedef struct
 // the field of the digits of a color, and the digits that it takes (skeleton_editor.c)
 #define REDDO_SKELETON_FIELD_COLOR (REDDO_SKELETON_FIELD_LENGTH + 1u)
 #define REDDO_SKELETON_COLOR_DIGITS "0123456789abcdefABCDEF"
-// the field of the number of bones of Split (skeleton_editor.c)
+// the fields of the number of bones and of the percentage of Split (skeleton_editor.c)
 #define REDDO_SKELETON_FIELD_SPLIT (REDDO_SKELETON_FIELD_COLOR + 1u)
 // the field of the name in the pane of Rename (skeleton_editor.c)
-#define REDDO_SKELETON_FIELD_RENAME (REDDO_SKELETON_FIELD_SPLIT + 1u)
+#define REDDO_SKELETON_FIELD_RENAME (REDDO_SKELETON_FIELD_SPLIT + REDDO_SKELETON_SPLIT_NUMBERS)
 // the field of the text search of the tree (skeleton_editor.c)
 #define REDDO_SKELETON_FIELD_SEARCH (REDDO_SKELETON_FIELD_RENAME + 1u)
 // the fields Find and Replace of the pane of Find and replace (skeleton_editor.c)

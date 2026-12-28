@@ -1814,7 +1814,7 @@ typedef struct
     const SkeletonRowSets *row_sets;
     const SkeletonSelects *selects;
     const ReddoSkeletonKeySelected *sheet_selected;
-    const char *split_text;
+    const char (*split_texts)[REDDO_SKELETON_FIELD_BYTES];
     const SkeletonTint *tint;
     const ReddoSkeletonVertexOrder *transforms_order;
     const ReddoSkeletonBonesSet *transforms_set;
@@ -1979,7 +1979,7 @@ typedef struct
     Reddo2dEditVertices *slot_vertices;
     SkeletonSoft *soft;
     ReddoSkeletonSplitPane *split;
-    char *split_text;
+    char (*split_texts)[REDDO_SKELETON_FIELD_BYTES];
     unsigned int *sync_count;
     unsigned long long *sync_curves;
     unsigned int *tab_count;

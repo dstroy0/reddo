@@ -41,8 +41,9 @@ unsigned int reddo_skeleton_bone_change_moving(const ReddoSkeletonBoneChangeCfg 
 // stands there, and it gives no new chain. The second call moves the bones, and their new chains go into `names_out`
 void reddo_skeleton_bone_change_ordered(const ReddoSkeletonBoneChangeCfg *args);
 void reddo_skeleton_bone_change_parented(const ReddoSkeletonBoneChangeCfg *args);
-// Each bone of `pose` with a bit in `picks_read` split into `count` bones by the options `options`, REDDO2D_SPLIT_*.
-// The cursor goes with the bone `bone`. The bits of the bones in the new text go into `picks_out`
+// Each bone of `pose` with a bit in `picks_read` split into `count` bones by the options `options`, REDDO2D_SPLIT_*,
+// and the percentage `percent`. The cursor goes with the bone `bone`. The bits of the bones in the new text go into
+// `picks_out`
 void reddo_skeleton_bone_change_split(const ReddoSkeletonBoneChangeCfg *args);
 // The set `set_read` with Compensation, from the first changed statement to the last. `pose` has the pose at the press,
 // and then the pose after the change. The bits `picks_read` are the bones of the set, and `changed_read` has the bits
@@ -65,6 +66,7 @@ struct ReddoSkeletonBoneChangeCfg
     unsigned int keep;
     unsigned int count;
     unsigned int options;
+    unsigned int percent;
     const unsigned long long *picks_read;
     const unsigned long long *slot_picks_read;
     const char *parent_name;

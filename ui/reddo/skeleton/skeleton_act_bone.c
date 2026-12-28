@@ -120,19 +120,25 @@ int skeleton_act_bone_length_stepped(const SkeletonActCfg *args)
 void skeleton_act_split_shown(const SkeletonActCfg *args)
 {
     unsigned long long picks[REDDO2D_POSE_BONE_WORDS] = {0ULL};
-    *args->shown_out_split_shown = (ReddoSkeletonSplitShown){
+    ReddoSkeletonSplitShown *const split = args->shown_out_split_shown;
+    *split = (ReddoSkeletonSplitShown){
         .offered = skeleton_read_split_offered(&(SkeletonReadCfg){.state = args->state, .picks_out = picks}) ? 1u : 0u,
         .open = skeleton_work_split_kept(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns}),
         .options = skeleton_read_split_options(&(SkeletonReadCfg){.state = args->state}),
-        .count = skeleton_read_split_count(&(SkeletonReadCfg){.state = args->state}),
-        .share = EMBED_CALL(reddo_skeleton_split_number.share, ReddoSkeletonSplitCfg, .pane = args->owns->split),
         .held = args->owns->split->held,
-        .text = skeleton_work_split_text(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns}),
         .picks = args->state->split->picks};
-    ReddoSkeletonSplitShown *const split = args->shown_out_split_shown;
+    for (unsigned int field = 0u; field < REDDO_SKELETON_SPLIT_NUMBERS; field += 1u)
+    {
+        split->number[field] = skeleton_read_split_number(&(SkeletonReadCfg){.state = args->state, .field = field});
+        split->share[field] = EMBED_CALL(reddo_skeleton_split_number.share, ReddoSkeletonSplitCfg,
+                                         .pane = args->owns->split, .field = field);
+        split->text[field] =
+            skeleton_work_split_text(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns, .field = field});
+    }
     if (split->open)
     {
-        EMBED_CALL(reddo2d_edit_bone.split_shares, Reddo2dEditCfg, .count = split->count, .options = split->options,
+        EMBED_CALL(reddo2d_edit_bone.split_shares, Reddo2dEditCfg, .count = split->number[REDDO_SKELETON_SPLIT_COUNT],
+                   .options = split->options, .percent = split->number[REDDO_SKELETON_SPLIT_PERCENT],
                    .shares_out = split->ends);
     }
 }

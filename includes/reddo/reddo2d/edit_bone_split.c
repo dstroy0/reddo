@@ -5,7 +5,8 @@
 //
 // With Nested, each new bone is a child of the bone before it. With no Nested, each new bone has the parent of the bone
 // and its turn. A root has no parent, and thus its new bones always nest. With Fibonacci, the lengths follow the
-// numbers of Fibonacci, the longest first. With no Fibonacci, they are equal.
+// numbers of Fibonacci, the longest first. With no Fibonacci, they are equal. The percentage then makes each new bone
+// that part of the length that it has from the bone before it.
 //
 // A new bone takes the color, the icon and the checks of the bone. Its name is the last link of the bone with the next
 // number. The new statements stand after the statement of the bone
@@ -170,7 +171,8 @@ unsigned int reddo2d_edit_bone_splits(const Reddo2dEditCfg *args)
     return most;
 }
 
-// The numbers of Fibonacci for REDDO2D_SPLITS bones have a sum under 2 to the power 24, which a float holds whole
+// The numbers of Fibonacci for REDDO2D_SPLITS bones have a sum under 2 to the power 24. The largest percentage
+// multiplies one of them by 2 to the power 31 at most, and thus the sums are far inside a double
 void reddo2d_edit_bone_split_shares(const Reddo2dEditCfg *args)
 {
     const unsigned int count = args->count;
@@ -182,21 +184,27 @@ void reddo2d_edit_bone_split_shares(const Reddo2dEditCfg *args)
     unsigned int shares[REDDO2D_SPLITS];
     unsigned int before = 1u;
     unsigned int share = 1u;
-    unsigned int whole = 0u;
     for (unsigned int at = count; at > 0u; at -= 1u)
     {
         shares[at - 1u] = fibonacci ? share : 1u;
-        whole += shares[at - 1u];
         const unsigned int next = before + share;
         before = share;
         share = next;
     }
-    unsigned int passed = 0u;
-    args->shares_out[0] = 0.0f;
+    // a percentage of a few hundred is exact in a double
+    const double step =
+        (double)((args->percent != 0u) ? args->percent : REDDO2D_SPLIT_PERCENT_WHOLE) / REDDO2D_SPLIT_PERCENT_WHOLE;
+    double ends[REDDO2D_SPLITS + 1u] = {0.0};
+    double part = 1.0;
     for (unsigned int at = 0u; at < count; at += 1u)
     {
-        passed += shares[at];
-        args->shares_out[at + 1u] = (float)passed / (float)whole;
+        ends[at + 1u] = ends[at] + ((double)shares[at] * part);
+        part *= step;
+    }
+    for (unsigned int at = 0u; at <= count; at += 1u)
+    {
+        // a share goes from 0 to 1, and a float holds it to far less than a pixel
+        args->shares_out[at] = (float)(ends[at] / ends[count]);
     }
 }
 
@@ -246,7 +254,7 @@ static int split_bone_put(const BoneSplit *split, EditWalk *walk, unsigned int b
     }
     float ends[REDDO2D_SPLITS + 1u];
     EMBED_CALL(reddo2d_edit_bone_split_shares, Reddo2dEditCfg, .count = args->count, .options = args->options,
-               .shares_out = ends);
+               .percent = args->percent, .shares_out = ends);
     for (unsigned int at = 0u; at <= args->count; at += 1u)
     {
         ends[at] = edit_rounded(posed->local.length * ends[at], EDIT_DRAG);

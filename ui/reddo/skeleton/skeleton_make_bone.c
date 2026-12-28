@@ -43,7 +43,10 @@ static void split_made(const void *call, const Reddo2dSkeleton *skeleton, void *
         EMBED_CALL(reddo_skeleton_bone_change.split, ReddoSkeletonBoneChangeCfg, .skeleton_read = skeleton,
                    .run = &read->run, .pose = pose,
                    .bone = skeleton_read_bone_lead(&(SkeletonReadCfg){.state = own->state}),
-                   .count = skeleton_read_split_count(&(SkeletonReadCfg){.state = own->state}),
+                   .count = skeleton_read_split_number(
+                       &(SkeletonReadCfg){.state = own->state, .field = REDDO_SKELETON_SPLIT_COUNT}),
+                   .percent = skeleton_read_split_number(
+                       &(SkeletonReadCfg){.state = own->state, .field = REDDO_SKELETON_SPLIT_PERCENT}),
                    .options = skeleton_read_split_options(&(SkeletonReadCfg){.state = own->state}),
                    .picks_read = own->state->split->picks, .picks_out = read->picks);
         g_platform_guard->buf_release(pose, g_skeleton_owner);

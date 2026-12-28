@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeletonview_split.c: the pane of Split of Spine for a bone, at the top of the viewport. Its title stands in its
-// top row. Under it stand the field and the slider of the number of bones, then Nested and Fibonacci, then OK and
-// Cancel.
+// top row. Under it stand the field and the slider of the number of bones, then those of the percentage under its
+// title. Nested and Fibonacci follow, then OK and Cancel.
 //
 // While the pane is open, marks across each bone show where the new bones end, as in Spine 4.3.
 //
@@ -15,15 +15,20 @@
 
 // the pixels of a mark of the split to each side of its bone
 #define SPLIT_MARK 5
+// the bytes of a title of the pane at most
+#define SPLIT_TITLE 64ULL
 
 // the title of the pane, and the words of its options and its buttons as Spine names them
-static const char s_split_title[] = "Enter the number of bones for the split:";
-static const char *const s_split_words[REDDO_SKELETONVIEW_SPLIT_PARTS] = {"",          "",   "",      "Nested",
-                                                                          "Fibonacci", "OK", "Cancel"};
-_Static_assert((REDDO_SKELETONVIEW_SPLIT_FIBONACCI == (REDDO_SKELETONVIEW_SPLIT_NESTED + 1u)) &&
+static const char *const s_split_titles[REDDO_SKELETON_SPLIT_NUMBERS] = {"Enter the number of bones for the split:",
+                                                                         "Percentage:"};
+static const char *const s_split_words[REDDO_SKELETONVIEW_SPLIT_PARTS] = {"",       "",          "",   "",      "",
+                                                                          "Nested", "Fibonacci", "OK", "Cancel"};
+_Static_assert((REDDO_SKELETONVIEW_SPLIT_NESTED ==
+                (REDDO_SKELETONVIEW_SPLIT_SLIDER + (REDDO_SKELETON_SPLIT_NUMBERS * REDDO_SKELETONVIEW_SPLIT_STEP))) &&
+                   (REDDO_SKELETONVIEW_SPLIT_FIBONACCI == (REDDO_SKELETONVIEW_SPLIT_NESTED + 1u)) &&
                    (REDDO_SKELETONVIEW_SPLIT_OK == (REDDO_SKELETONVIEW_SPLIT_FIBONACCI + 1u)) &&
                    (REDDO_SKELETONVIEW_SPLIT_PARTS == (REDDO_SKELETONVIEW_SPLIT_OK + 2u)),
-               "skeletonview_split.c: the options stand in their order, and OK and Cancel after them");
+               "skeletonview_split.c: the options stand after the numbers, and OK and Cancel after them");
 
 void skeletonview_split_laid(const SkeletonviewCtx *args)
 {
@@ -41,10 +46,12 @@ void skeletonview_split_laid(const SkeletonviewCtx *args)
     const int pad = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_PAD);
     const int gap = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_GAP);
     const int high = bar - (2 * gap);
-    const int inner = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_split_title);
-    // the pane is one title wide and four rows high
+    const int inner = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                 .text = s_split_titles[REDDO_SKELETON_SPLIT_COUNT]);
+    // the pane is one title wide. Each number has a row for its title and one for its field
     const int width = inner + (2 * pad);
-    const int height = (4 * high) + (3 * gap) + (2 * pad);
+    const int rows = (2 * (int)REDDO_SKELETON_SPLIT_NUMBERS) + 2;
+    const int height = (rows * high) + ((rows - 1) * gap) + (2 * pad);
     const Rect view = laid->viewport;
     const int left = view.x + ((view.width - width) / 2);
     // the pane stands at the top, and thus the marks on the bones stay on show under it
@@ -55,13 +62,18 @@ void skeletonview_split_laid(const SkeletonviewCtx *args)
     const int half = (inner - gap) / 2;
     const int first = x + pad;
     const int second = first + half + gap;
-    const int slider_y = y + pad + high + gap;
-    const int options_y = slider_y + high + gap;
+    const int options_y = y + pad + ((rows - 2) * (high + gap));
     const int buttons_y = options_y + high + gap;
     laid->split_parts[0] = (Rect){x, y, width, height};
-    // the line of the slider stands at the right half of its row, and the field at the left half
-    laid->split_parts[REDDO_SKELETONVIEW_SPLIT_SLIDER] = (Rect){first, slider_y, inner, high};
-    laid->split_parts[REDDO_SKELETONVIEW_SPLIT_FIELD] = (Rect){first, slider_y, half, high};
+    for (unsigned int field = 0u; field < REDDO_SKELETON_SPLIT_NUMBERS; field += 1u)
+    {
+        // the line of the slider stands at the right half of its row, and the field at the left half. The numbers are
+        // two, and the rows fit an int
+        const int slider_y = y + pad + (((2 * (int)field) + 1) * (high + gap));
+        const unsigned int part = field * REDDO_SKELETONVIEW_SPLIT_STEP;
+        laid->split_parts[REDDO_SKELETONVIEW_SPLIT_SLIDER + part] = (Rect){first, slider_y, inner, high};
+        laid->split_parts[REDDO_SKELETONVIEW_SPLIT_FIELD + part] = (Rect){first, slider_y, half, high};
+    }
     laid->split_parts[REDDO_SKELETONVIEW_SPLIT_NESTED] = (Rect){first, options_y, half, high};
     laid->split_parts[REDDO_SKELETONVIEW_SPLIT_FIBONACCI] = (Rect){second, options_y, half, high};
     laid->split_parts[REDDO_SKELETONVIEW_SPLIT_OK] = (Rect){first, buttons_y, half, high};
@@ -96,12 +108,13 @@ static unsigned int split_taken(const char *key)
     return WORK_EDITED;
 }
 
-// the number of bones at the place of the pointer on the slider
-static void split_slid(const SkeletonviewCtx *args)
+// the number `field` at the place of the pointer on its slider
+static void split_slid(const SkeletonviewCtx *args, unsigned int field)
 {
-    EMBED_CALL(reddo_skeleton_split.slid, ReddoSkeletonEditorCfg,
-               .place =
-                   skeletonview_slider_share(args->laid->split_parts[REDDO_SKELETONVIEW_SPLIT_SLIDER], args->work->x));
+    const Rect slider =
+        args->laid->split_parts[REDDO_SKELETONVIEW_SPLIT_SLIDER + (field * REDDO_SKELETONVIEW_SPLIT_STEP)];
+    EMBED_CALL(reddo_skeleton_split.slid, ReddoSkeletonEditorCfg, .at = field,
+               .place = skeletonview_slider_share(slider, args->work->x));
 }
 
 unsigned int skeletonview_split_press(const SkeletonviewCtx *args)
@@ -115,10 +128,14 @@ unsigned int skeletonview_split_press(const SkeletonviewCtx *args)
     switch (part)
     {
     case REDDO_SKELETONVIEW_SPLIT_SLIDER:
-        split_slid(args);
+    case REDDO_SKELETONVIEW_SPLIT_SLIDER + REDDO_SKELETONVIEW_SPLIT_STEP:
+        split_slid(args, (part - REDDO_SKELETONVIEW_SPLIT_SLIDER) / REDDO_SKELETONVIEW_SPLIT_STEP);
         break;
     case REDDO_SKELETONVIEW_SPLIT_FIELD:
-        EMBED_CALL(reddo_skeleton_field.opened, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_FIELD_SPLIT);
+    case REDDO_SKELETONVIEW_SPLIT_FIELD + REDDO_SKELETONVIEW_SPLIT_STEP:
+        EMBED_CALL(reddo_skeleton_field.opened, ReddoSkeletonEditorCfg,
+                   .at = REDDO_SKELETON_FIELD_SPLIT +
+                         ((part - REDDO_SKELETONVIEW_SPLIT_FIELD) / REDDO_SKELETONVIEW_SPLIT_STEP));
         break;
     case REDDO_SKELETONVIEW_SPLIT_NESTED:
     case REDDO_SKELETONVIEW_SPLIT_FIBONACCI:
@@ -143,8 +160,18 @@ unsigned int skeletonview_split_moved(const SkeletonviewCtx *args)
     {
         return WORK_PASSED;
     }
-    split_slid(args);
+    ReddoSkeletonEditorShown shown;
+    EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
+    // the bit of a pressed slider is that of its number
+    split_slid(args, shown.split.held - 1u);
     return WORK_TAKEN;
+}
+
+// 1 where the open field is one of the pane
+static int split_fielded(const ReddoSkeletonEditorShown *shown)
+{
+    return shown->field_open && (shown->field >= REDDO_SKELETON_FIELD_SPLIT) &&
+           (shown->field < (REDDO_SKELETON_FIELD_SPLIT + REDDO_SKELETON_SPLIT_NUMBERS));
 }
 
 unsigned int skeletonview_split_key(const SkeletonviewCtx *args)
@@ -152,7 +179,7 @@ unsigned int skeletonview_split_key(const SkeletonviewCtx *args)
     ReddoSkeletonEditorShown shown;
     EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
     // the open field of another part takes its keys first
-    if (!shown.split.open || (shown.field_open && (shown.field != REDDO_SKELETON_FIELD_SPLIT)))
+    if (!shown.split.open || (shown.field_open && !split_fielded(&shown)))
     {
         return WORK_PASSED;
     }
@@ -170,6 +197,35 @@ unsigned int skeletonview_split_key(const SkeletonviewCtx *args)
     return WORK_PASSED;
 }
 
+// the number `field` of the pane: its title, and under it its field and its slider
+static void split_number_draw(const SkeletonviewCtx *args, unsigned int field)
+{
+    const WorkCfg *const work = args->work;
+    const ReddoSkeletonEditorShown *const shown = args->shown;
+    const unsigned int part = field * REDDO_SKELETONVIEW_SPLIT_STEP;
+    const Rect slider = args->laid->split_parts[REDDO_SKELETONVIEW_SPLIT_SLIDER + part];
+    const int gap = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_GAP);
+    const Rect title = {slider.x, slider.y - slider.height - gap, slider.width, slider.height};
+    const char *const word = s_split_titles[field];
+    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = title, .x = title.x, .text = word,
+               .length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = word, .cap = SPLIT_TITLE),
+               .color = work->palette->text);
+    skeletonview_slider_draw(work, &(SkeletonviewSlider){.rect = slider,
+                                                         .text = "",
+                                                         .length = 0u,
+                                                         .share = shown->split.share[field],
+                                                         .held = (shown->split.held - 1u) == field});
+    const int open = shown->field_open && (shown->field == (REDDO_SKELETON_FIELD_SPLIT + field));
+    const char *const text = open ? shown->field_text : shown->split.text[field];
+    const unsigned long long length =
+        open ? (unsigned long long)shown->field_length
+             : EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = REDDO_SKELETON_FIELD_BYTES);
+    // an open field is 1 or 0
+    EMBED_CALL(skeletonview_box_draw, SkeletonviewCtx, .work = work, .shown = shown,
+               .rect = args->laid->split_parts[REDDO_SKELETONVIEW_SPLIT_FIELD + part], .text = text, .length = length,
+               .lit = (unsigned long long)open);
+}
+
 void skeletonview_split_draw(const SkeletonviewCtx *args)
 {
     const WorkCfg *const work = args->work;
@@ -181,23 +237,10 @@ void skeletonview_split_draw(const SkeletonviewCtx *args)
         return;
     }
     EMBED_CALL(skeletonview_panel_draw, SkeletonviewCtx, .work = work, .rect = pane);
-    const Rect slider = laid->split_parts[REDDO_SKELETONVIEW_SPLIT_SLIDER];
-    const int pad = slider.x - pane.x;
-    const Rect title = {slider.x, pane.y + pad, slider.width, slider.height};
-    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = title, .x = title.x, .text = s_split_title,
-               .length = EMBED_SIZEOF(s_split_title) - 1u, .color = work->palette->text);
-    skeletonview_slider_draw(
-        work, &(SkeletonviewSlider){
-                  .rect = slider, .text = "", .length = 0u, .share = shown->split.share, .held = shown->split.held});
-    const int open = shown->field_open && (shown->field == REDDO_SKELETON_FIELD_SPLIT);
-    const char *const text = open ? shown->field_text : shown->split.text;
-    const unsigned long long length =
-        open ? (unsigned long long)shown->field_length
-             : EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = REDDO_SKELETON_FIELD_BYTES);
-    // an open field is 1 or 0
-    EMBED_CALL(skeletonview_box_draw, SkeletonviewCtx, .work = work, .shown = shown,
-               .rect = laid->split_parts[REDDO_SKELETONVIEW_SPLIT_FIELD], .text = text, .length = length,
-               .lit = (unsigned long long)open);
+    for (unsigned int field = 0u; field < REDDO_SKELETON_SPLIT_NUMBERS; field += 1u)
+    {
+        split_number_draw(args, field);
+    }
     const unsigned int on[REDDO_SKELETONVIEW_SPLIT_PARTS] = {
         [REDDO_SKELETONVIEW_SPLIT_NESTED] = shown->split.options & REDDO2D_SPLIT_NESTED,
         [REDDO_SKELETONVIEW_SPLIT_FIBONACCI] = shown->split.options & REDDO2D_SPLIT_FIBONACCI};
@@ -240,7 +283,7 @@ void skeletonview_split_marks_draw(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < shown->head->bones; at += 1u)
     {
         const int splits = ((split->picks[at / 64u] >> (at % 64u)) & 1ULL) != 0ULL;
-        for (unsigned int piece = 1u; splits && (piece < split->count); piece += 1u)
+        for (unsigned int piece = 1u; splits && (piece < split->number[REDDO_SKELETON_SPLIT_COUNT]); piece += 1u)
         {
             split_mark_draw(args, &shown->bones[at], split->ends[piece]);
         }

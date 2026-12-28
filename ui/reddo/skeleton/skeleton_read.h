@@ -161,8 +161,8 @@ int skeleton_read_slot_parenting(const SkeletonReadCfg *args);
 int skeleton_read_split_offered(const SkeletonReadCfg *args);
 // the options of the split, with Nested on for a root
 unsigned int skeleton_read_split_options(const SkeletonReadCfg *args);
-// the number of bones on show: that of the user, or the most that fit
-unsigned int skeleton_read_split_count(const SkeletonReadCfg *args);
+// the number `field` of Split on show, REDDO_SKELETON_SPLIT_*: that of the user, or the most that it can be
+unsigned int skeleton_read_split_number(const SkeletonReadCfg *args);
 // the line from 1 of the statement of the press
 unsigned int skeleton_read_bones_line(const SkeletonReadCfg *args);
 // 1 while a drag of an edge of a kept box holds

@@ -1,6 +1,6 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// skeleton_split.c: the number of bones that the pane of Split shows and takes
+// skeleton_split.c: the number of bones and the percentage that the pane of Split shows and takes
 #include "skeleton_split.h"
 
 #include "base/arith/arith.h"
@@ -23,42 +23,59 @@ int reddo_skeleton_split_picked(const ReddoSkeletonSplitCfg *args)
     return long_enough;
 }
 
-unsigned int reddo_skeleton_split_count(const ReddoSkeletonSplitCfg *args)
+// the least of the number of `args`
+static unsigned int split_least(const ReddoSkeletonSplitCfg *args)
 {
-    return (args->pane->count < args->pane->most) ? args->pane->count : args->pane->most;
+    return (args->field == REDDO_SKELETON_SPLIT_PERCENT) ? REDDO2D_SPLIT_PERCENT_LEAST : REDDO_SKELETON_SPLIT_LEAST;
+}
+
+// The most of the number of `args`: the most bones that fit, or the largest percentage. A pane that fits no split has a
+// most under the least
+static unsigned int split_most(const ReddoSkeletonSplitCfg *args)
+{
+    return (args->field == REDDO_SKELETON_SPLIT_PERCENT) ? REDDO2D_SPLIT_PERCENT_MOST : args->pane->most;
+}
+
+unsigned int reddo_skeleton_split_shown(const ReddoSkeletonSplitCfg *args)
+{
+    const unsigned int number = args->pane->number[args->field];
+    const unsigned int most = split_most(args);
+    return (number < most) ? number : most;
 }
 
 float reddo_skeleton_split_share(const ReddoSkeletonSplitCfg *args)
 {
-    const unsigned int most = args->pane->most;
-    const unsigned int count = reddo_skeleton_split_count(args);
-    const int slides = (most > REDDO_SKELETON_SPLIT_LEAST) && (count >= REDDO_SKELETON_SPLIT_LEAST);
-    // the numbers are REDDO2D_SPLITS at most
-    return slides ? ((float)(count - REDDO_SKELETON_SPLIT_LEAST) / (float)(most - REDDO_SKELETON_SPLIT_LEAST)) : 0.0f;
+    const unsigned int least = split_least(args);
+    const unsigned int most = split_most(args);
+    const unsigned int number = reddo_skeleton_split_shown(args);
+    const int slides = (most > least) && (number >= least);
+    // the numbers are a few hundred at most
+    return slides ? ((float)(number - least) / (float)(most - least)) : 0.0f;
 }
 
 unsigned int reddo_skeleton_split_at(const ReddoSkeletonSplitCfg *args)
 {
-    const unsigned int most = args->pane->most;
-    const unsigned int span = (most > REDDO_SKELETON_SPLIT_LEAST) ? (most - REDDO_SKELETON_SPLIT_LEAST) : 0u;
-    // the share goes from 0 to 1, and the number is REDDO2D_SPLITS at most
-    return REDDO_SKELETON_SPLIT_LEAST +
-           (unsigned int)arith_round_f32(arith_clamp_f32(args->share, 0.0f, 1.0f) * (float)span);
+    const unsigned int least = split_least(args);
+    const unsigned int most = split_most(args);
+    const unsigned int span = (most > least) ? (most - least) : 0u;
+    // the share goes from 0 to 1, and the number is a few hundred at most
+    return least + (unsigned int)arith_round_f32(arith_clamp_f32(args->share, 0.0f, 1.0f) * (float)span);
 }
 
 unsigned int reddo_skeleton_split_kept(const ReddoSkeletonSplitCfg *args)
 {
-    const unsigned int most =
-        (args->pane->most > REDDO_SKELETON_SPLIT_LEAST) ? args->pane->most : REDDO_SKELETON_SPLIT_LEAST;
+    const unsigned int least = split_least(args);
+    const unsigned int most = (split_most(args) > least) ? split_most(args) : least;
     // the number is `most` at most, inside an unsigned int
-    const unsigned int count = (args->asked < (unsigned long long)most) ? (unsigned int)args->asked : most;
-    return (count > REDDO_SKELETON_SPLIT_LEAST) ? count : REDDO_SKELETON_SPLIT_LEAST;
+    const unsigned int number = (args->asked < (unsigned long long)most) ? (unsigned int)args->asked : most;
+    return (number > least) ? number : least;
 }
 
 unsigned int reddo_skeleton_split_stepped(const ReddoSkeletonSplitCfg *args)
 {
-    const unsigned int count = reddo_skeleton_split_count(args);
-    const unsigned int less = (count > REDDO_SKELETON_SPLIT_LEAST) ? (count - 1u) : REDDO_SKELETON_SPLIT_LEAST;
-    const unsigned int more = (count < args->pane->most) ? (count + 1u) : count;
+    const unsigned int least = split_least(args);
+    const unsigned int number = reddo_skeleton_split_shown(args);
+    const unsigned int less = (number > least) ? (number - 1u) : least;
+    const unsigned int more = (number < split_most(args)) ? (number + 1u) : number;
     return args->up ? more : less;
 }

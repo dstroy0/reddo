@@ -224,15 +224,17 @@
 // the slider of the size of the icon, under the icons
 #define REDDO_SKELETONVIEW_BONE_PANE_SIZE 24u
 #define REDDO_SKELETONVIEW_BONE_PANE_PARTS 25u
-// The pane of Split from REDDO_SKELETONVIEW_SPLIT: the ground, the slider and the field of the number, the two options,
-// then OK and Cancel
+// The pane of Split from REDDO_SKELETONVIEW_SPLIT: the ground, then the slider and the field of the number of bones,
+// and those of the percentage. The two options follow, and then OK and Cancel
 #define REDDO_SKELETONVIEW_SPLIT 0x1C00000u
 #define REDDO_SKELETONVIEW_SPLIT_SLIDER 1u
 #define REDDO_SKELETONVIEW_SPLIT_FIELD 2u
-#define REDDO_SKELETONVIEW_SPLIT_NESTED 3u
-#define REDDO_SKELETONVIEW_SPLIT_FIBONACCI 4u
-#define REDDO_SKELETONVIEW_SPLIT_OK 5u
-#define REDDO_SKELETONVIEW_SPLIT_PARTS 7u
+// the parts of one number of the pane
+#define REDDO_SKELETONVIEW_SPLIT_STEP 2u
+#define REDDO_SKELETONVIEW_SPLIT_NESTED 5u
+#define REDDO_SKELETONVIEW_SPLIT_FIBONACCI 6u
+#define REDDO_SKELETONVIEW_SPLIT_OK 7u
+#define REDDO_SKELETONVIEW_SPLIT_PARTS 9u
 // the fields of an event in the Inspector from REDDO_SKELETONVIEW_EVENT, in the order of REDDO_SKELETON_EVENT_*
 #define REDDO_SKELETONVIEW_EVENT 0x1E00000u
 // The parts of the rows of a constraint in the Inspector from REDDO_SKELETONVIEW_CONSTRAINT, and the count of the parts

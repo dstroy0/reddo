@@ -322,7 +322,8 @@ void reddo_skeleton_split_opened(const ReddoSkeletonEditorCfg *args);
 void reddo_skeleton_split_closed(const ReddoSkeletonEditorCfg *args);
 // the option `at` of REDDO2D_SPLIT_* turned on or off
 void reddo_skeleton_split_turned(const ReddoSkeletonEditorCfg *args);
-// The number of bones at the share `place` of the slider, which the press then holds. The next answers 1 while it does
+// The number `at` of REDDO_SKELETON_SPLIT_* at the share `place` of its slider, which the press then holds. A move goes
+// to the slider of the press. The next answers 1 while a press holds one
 void reddo_skeleton_split_slid(const ReddoSkeletonEditorCfg *args);
 int reddo_skeleton_split_held(const ReddoSkeletonEditorCfg *args);
 // The selected bones of the view `key` split as the pane has it, as one step of undo, and the pane closed. They stay

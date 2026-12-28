@@ -270,11 +270,11 @@ void reddo_skeleton_bone_change_split(const ReddoSkeletonBoneChangeCfg *args)
     }
     unsigned int places[2] = {0u, 0u};
     unsigned int line = 0u;
-    const int made =
-        EMBED_CALL(reddo2d_edit_bone.split, Reddo2dEditCfg, .skeleton_read = args->skeleton_read, .poses = args->pose,
-                   .bone = args->bone, .count = args->count, .options = args->options, .vertex_picks = args->picks_read,
-                   .text = args->run->text, .length = bone_change_length(args->run), .out = &out, .places_out = places,
-                   .lines_out = &line, .picks_out = args->picks_out, .owner = args->run->owner);
+    const int made = EMBED_CALL(reddo2d_edit_bone.split, Reddo2dEditCfg, .skeleton_read = args->skeleton_read,
+                                .poses = args->pose, .bone = args->bone, .count = args->count, .options = args->options,
+                                .percent = args->percent, .vertex_picks = args->picks_read, .text = args->run->text,
+                                .length = bone_change_length(args->run), .out = &out, .places_out = places,
+                                .lines_out = &line, .picks_out = args->picks_out, .owner = args->run->owner);
     EMBED_CALL(reddo_skeleton_run.made, ReddoSkeletonRunCfg, .run = args->run, .places_read = places, .bytes = out.at,
                .line = made ? line : 0u);
 }

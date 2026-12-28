@@ -715,6 +715,10 @@ tip. A new bone takes the next number after the name, and the color and the icon
 | Nested | each new bone is a child of the bone before it. With no Nested, each has the parent of the bone. The new bones of a root always nest |
 | Fibonacci | the lengths follow the numbers of Fibonacci, the longest first. With no Fibonacci, they are equal |
 
+Percentage goes from 10 to 200, and it makes each new bone that part of the length of the bone before it. With 50, each
+bone is half as long as the one before it. With 100, the percentage changes no length. With Fibonacci on, it works on
+the lengths that Fibonacci gives.
+
 While the pane of Split is open, marks across each bone show where the new bones end. One undo takes all of it back.
 
 A press on an attachment picks it. Set Parent of Spine then stands under the tree, and `P` turns it on too

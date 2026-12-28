@@ -75,6 +75,11 @@ _Static_assert((REDDO2D_EDIT_VERTICES % 64u) == 0u, "edit.h: the bits of the sel
 #define REDDO2D_SPLIT_NESTED 1u
 #define REDDO2D_SPLIT_FIBONACCI 2u
 #define REDDO2D_SPLITS 32u
+// The percentage of Split: each new bone has that part of the length of the bone before it. It has a least and a most.
+// With the whole one, the percentage changes no length, and so does a percentage of 0 in a call
+#define REDDO2D_SPLIT_PERCENT_LEAST 10u
+#define REDDO2D_SPLIT_PERCENT_WHOLE 100u
+#define REDDO2D_SPLIT_PERCENT_MOST 200u
 
 // The options of Compensation of Spine, a bit for each: Images and Bones. With the last one, Images takes the
 // attachment `attachment` alone
@@ -466,8 +471,9 @@ int reddo2d_edit_bone_split(const Reddo2dEditCfg *args);
 // the most bones that each bone in `vertex_picks` can become with the options `options`. 1 where no name fits, and 0
 // where none of them has a length (edit_bone_split.c)
 unsigned int reddo2d_edit_bone_splits(const Reddo2dEditCfg *args);
-// The ends of the `count` bones of a split with the options `options`, as shares of the length of the bone, into the
-// `count` + 1 numbers at `shares_out`. The first is 0 and the last is 1. A count past REDDO2D_SPLITS gives nothing
+// The ends of the `count` bones of a split with the options `options` and the percentage `percent`, into the `count` +
+// 1 numbers at `shares_out`. They are shares of the length of the bone. The first is 0 and the last is 1. A count past
+// REDDO2D_SPLITS gives nothing
 // (edit_bone_split.c)
 void reddo2d_edit_bone_split_shares(const Reddo2dEditCfg *args);
 // The drag of the Create tool on the bone `bone` of `poses`, one pose that takes the values. The origin goes to the
@@ -580,6 +586,7 @@ struct Reddo2dEditCfg
     unsigned int skin_to;
     unsigned int attachment;
     unsigned int options;
+    unsigned int percent;
     unsigned int *places_out;
     char *name_out;
     const char *name_read;

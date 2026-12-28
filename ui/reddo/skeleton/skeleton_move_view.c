@@ -75,8 +75,8 @@ int skeleton_move_field_put(const SkeletonMoveCfg *args)
         return skeleton_step_bone_color_typed(
             &(SkeletonStepCfg){.state = args->state, .owns = args->owns, .text = text, .length = length});
     case REDDO_SKELETON_FIELD_OF_SPLIT:
-        skeleton_work_split_typed(
-            &(SkeletonWorkCfg){.state = args->state, .owns = args->owns, .text = text, .length = length});
+        skeleton_work_split_typed(&(SkeletonWorkCfg){
+            .state = args->state, .owns = args->owns, .field = own.at, .text = text, .length = length});
         return 0;
     case REDDO_SKELETON_FIELD_OF_RENAME:
         skeleton_work_tree_name_typed(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns, .text = text});
@@ -118,8 +118,8 @@ int skeleton_move_field_step_put(const SkeletonMoveCfg *args)
     switch (args->own.owner)
     {
     case REDDO_SKELETON_FIELD_OF_SPLIT:
-        skeleton_work_split_stepped(
-            &(SkeletonWorkCfg){.state = args->state, .owns = args->owns, .up = args->step.steps > 0.0f});
+        skeleton_work_split_stepped(&(SkeletonWorkCfg){
+            .state = args->state, .owns = args->owns, .field = args->own.at, .up = args->step.steps > 0.0f});
         return 0;
     case REDDO_SKELETON_FIELD_OF_TINT:
         return skeleton_step_tint_stepped(&(SkeletonStepCfg){

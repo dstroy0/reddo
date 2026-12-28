@@ -1798,7 +1798,8 @@ static void bone_split_checked(Work *work, const WindowFrame *frame)
                "a bone with no length has no Split");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_BONE, "arm"));
     check_that((pressed(work, frame, splits) == (int)WORK_TAKEN) && shown_read().split.open &&
-                   (shown_read().split.count == 4u) && (shown_read().split.options == 0u) && view_holds(key, s_fork),
+                   (shown_read().split.number[REDDO_SKELETON_SPLIT_COUNT] == 4u) &&
+                   (shown_read().split.options == 0u) && view_holds(key, s_fork),
                "Split opens its pane with four bones and no option");
     (void)pressed(work, frame, pane + REDDO_SKELETONVIEW_SPLIT_NESTED);
     (void)pressed(work, frame, pane + REDDO_SKELETONVIEW_SPLIT_FIBONACCI);
@@ -1815,7 +1816,7 @@ static void bone_split_checked(Work *work, const WindowFrame *frame)
     check_that(view_holds(key, s_fork), "one undo takes the split back");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_BONE, "arm"));
     (void)pressed(work, frame, splits);
-    check_that((shown_read().split.count == 3u) &&
+    check_that((shown_read().split.number[REDDO_SKELETON_SPLIT_COUNT] == 3u) &&
                    (shown_read().split.options == (REDDO2D_SPLIT_NESTED | REDDO2D_SPLIT_FIBONACCI)),
                "the number and the options stay for the next split");
     check_that((shown_read().split.picks != EMBED_NULL) && (shown_read().split.ends[0] == 0.0f) &&
@@ -1828,17 +1829,19 @@ static void bone_split_checked(Work *work, const WindowFrame *frame)
     (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame,
                      .index = pane + REDDO_SKELETONVIEW_SPLIT_SLIDER, .x = x, .y = y);
     (void)moved_to(work, frame, x + 2000, y, 0u);
-    check_that((shown_read().split.count == REDDO2D_SPLITS) && (shown_read().split.share == 1.0f),
+    check_that((shown_read().split.number[REDDO_SKELETON_SPLIT_COUNT] == REDDO2D_SPLITS) &&
+                   (shown_read().split.share[REDDO_SKELETON_SPLIT_COUNT] == 1.0f),
                "a drag of the slider to its end gives the most bones");
     (void)moved_to(work, frame, x - 2000, y, 0u);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     (void)moved_to(work, frame, x + 2000, y, 0u);
-    check_that((shown_read().split.count == 2u) && !shown_read().split.held,
+    check_that((shown_read().split.number[REDDO_SKELETON_SPLIT_COUNT] == 2u) && !shown_read().split.held,
                "a drag to its start gives two bones, and the release ends the drag");
     (void)pressed(work, frame, pane + REDDO_SKELETONVIEW_SPLIT_FIELD);
     (void)key_typed(work, frame, "Up");
     (void)key_typed(work, frame, "Up");
-    check_that((key_typed(work, frame, "Down") == (int)WORK_TAKEN) && (shown_read().split.count == 3u),
+    check_that((key_typed(work, frame, "Down") == (int)WORK_TAKEN) &&
+                   (shown_read().split.number[REDDO_SKELETON_SPLIT_COUNT] == 3u),
                "the arrow keys in the field step the number");
     check_that((key_typed(work, frame, "Escape") == (int)WORK_TAKEN) && !shown_read().split.open &&
                    !shown_read().field_open && view_holds(key, s_fork),
@@ -1851,6 +1854,40 @@ static void bone_split_checked(Work *work, const WindowFrame *frame)
                                    "bone root.tag x 8 y 8\n"),
                "OK with no option gives equal bones under the same parent");
     arm_undone(work, frame, key);
+    // the percentage
+    const unsigned int percent = pane + REDDO_SKELETONVIEW_SPLIT_FIELD + REDDO_SKELETONVIEW_SPLIT_STEP;
+    (void)pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_BONE, "arm"));
+    (void)pressed(work, frame, splits);
+    check_that(shown_read().split.number[REDDO_SKELETON_SPLIT_PERCENT] == REDDO2D_SPLIT_PERCENT_WHOLE,
+               "the percentage is 100 at the start");
+    (void)pressed(work, frame, percent);
+    (void)field_typed(work, frame, "50");
+    check_that((key_typed(work, frame, "Enter") == (int)WORK_EDITED) &&
+                   view_holds(key, "bone root.arm x 2 y 6 length 6.86\n"
+                                   "bone root.arm2 x 8.86 y 6 length 3.43\n"
+                                   "bone root.arm3 x 12.29 y 6 length 1.71\n"
+                                   "bone root.tag x 8 y 8\n"),
+               "a percentage of 50 makes each new bone half as long as the one before it");
+    arm_undone(work, frame, key);
+    (void)pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_BONE, "arm"));
+    (void)pressed(work, frame, splits);
+    check_that(shown_read().split.number[REDDO_SKELETON_SPLIT_PERCENT] == 50u,
+               "the percentage stays for the next split");
+    const unsigned int slider = pane + REDDO_SKELETONVIEW_SPLIT_SLIDER + REDDO_SKELETONVIEW_SPLIT_STEP;
+    (void)part_found(work, frame, slider, &x, &y);
+    (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame, .index = slider, .x = x, .y = y);
+    (void)moved_to(work, frame, x + 2000, y, 0u);
+    check_that((shown_read().split.number[REDDO_SKELETON_SPLIT_PERCENT] == REDDO2D_SPLIT_PERCENT_MOST) &&
+                   (shown_read().split.number[REDDO_SKELETON_SPLIT_COUNT] == 3u) && (shown_read().split.ends[1] < 0.2f),
+               "a drag of its slider to the end gives the largest percentage, and the marks follow at once");
+    (void)moved_to(work, frame, x - 2000, y, 0u);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    check_that(shown_read().split.number[REDDO_SKELETON_SPLIT_PERCENT] == REDDO2D_SPLIT_PERCENT_LEAST,
+               "a drag to its start gives the least percentage");
+    (void)pressed(work, frame, percent);
+    (void)field_typed(work, frame, "100");
+    (void)key_typed(work, frame, "Up");
+    (void)key_typed(work, frame, "Escape");
     // a root has no Set Parent, and Split stands in its place
     (void)pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_BONE, "root"));
     (void)pressed(work, frame, splits - 1u);

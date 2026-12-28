@@ -163,8 +163,8 @@ static char s_parent_names[REDDO2D_BONES][REDDO2D_CHAIN_BYTES];
 static unsigned int s_parent_count;
 // the vertices of an attachment that goes with its `slot`
 static Reddo2dEditVertices s_slot_vertices;
-static ReddoSkeletonSplitPane s_split = {.count = REDDO_SKELETON_SPLIT_FIRST};
-static char s_split_text[REDDO_SKELETON_FIELD_BYTES];
+static ReddoSkeletonSplitPane s_split = {.number = {REDDO_SKELETON_SPLIT_FIRST, REDDO2D_SPLIT_PERCENT_WHOLE}};
+static char s_split_texts[REDDO_SKELETON_SPLIT_NUMBERS][REDDO_SKELETON_FIELD_BYTES];
 static ReddoSkeletonPickedDrag s_bones;
 // room for the vertices of an attachment at a press
 static Reddo2dEditVertices s_bones_vertices;
@@ -756,8 +756,8 @@ unsigned int reddo_skeleton_parent_grown(const ReddoSkeletonEditorCfg *args)
 }
 
 // Split of Spine for the selected bones, in setup mode alone. Its pane takes the number
-// of bones, Nested and Fibonacci, and they stay for the next split. OK splits each selected bone with a length, as one
-// step of undo (edit_bone_split.c). The bones stay the selection.
+// of bones, the percentage, Nested and Fibonacci, and they stay for the next split. OK splits each selected bone with a
+// length, as one step of undo (edit_bone_split.c). The bones stay the selection.
 //
 // The slider and the field stop at the most bones that fit. The new bones of a root always nest, and thus Nested stays
 // on for one. A change of the selection closes the pane
@@ -778,7 +778,7 @@ void reddo_skeleton_split_closed(const ReddoSkeletonEditorCfg *args)
 {
     (void)args;
     s_split.open = 0;
-    s_split.held = 0;
+    s_split.held = 0u;
 }
 
 void reddo_skeleton_split_turned(const ReddoSkeletonEditorCfg *args)
@@ -794,17 +794,19 @@ void reddo_skeleton_split_turned(const ReddoSkeletonEditorCfg *args)
 int reddo_skeleton_split_held(const ReddoSkeletonEditorCfg *args)
 {
     (void)args;
-    return s_split.held && skeleton_work_split_kept(&(SkeletonWorkCfg){.state = &s_state, .owns = &s_own});
+    return (s_split.held != 0u) && skeleton_work_split_kept(&(SkeletonWorkCfg){.state = &s_state, .owns = &s_own});
 }
 
 void reddo_skeleton_split_slid(const ReddoSkeletonEditorCfg *args)
 {
+    // a move goes to the number that the press holds
+    const unsigned int at = (s_split.held == 0u) ? args->at : (s_split.held - 1u);
     if (skeleton_work_split_kept(&(SkeletonWorkCfg){.state = &s_state, .owns = &s_own}) &&
         (s_split.most >= REDDO_SKELETON_SPLIT_LEAST))
     {
-        s_split.held = 1;
-        s_split.count =
-            EMBED_CALL(reddo_skeleton_split_number.at, ReddoSkeletonSplitCfg, .pane = &s_split, .share = args->place);
+        s_split.held = 1u << at;
+        s_split.number[at] = EMBED_CALL(reddo_skeleton_split_number.at, ReddoSkeletonSplitCfg, .pane = &s_split,
+                                        .field = at, .share = args->place);
     }
 }
 
@@ -3951,7 +3953,7 @@ static const SkeletonState s_state = {
     .row_sets = &s_row_sets,
     .selects = &s_selects,
     .sheet_selected = s_sheet_selected,
-    .split_text = s_split_text,
+    .split_texts = s_split_texts,
     .tint = &s_tint,
     .transforms_order = &s_transforms_order,
     .transforms_set = &s_transforms_set,
@@ -4112,7 +4114,7 @@ static const SkeletonOwn s_own = {
     .slot_vertices = &s_slot_vertices,
     .soft = &s_soft,
     .split = &s_split,
-    .split_text = s_split_text,
+    .split_texts = s_split_texts,
     .sync_count = &s_sync_count,
     .sync_curves = s_sync_curves,
     .tab_count = &s_tab_count,

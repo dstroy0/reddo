@@ -118,7 +118,7 @@ int skeleton_work_split_kept(const SkeletonWorkCfg *args)
                      .bytes = EMBED_SIZEOF(picks)) != 0)))
     {
         args->owns->split->open = 0;
-        args->owns->split->held = 0;
+        args->owns->split->held = 0u;
     }
     return args->owns->split->open;
 }
@@ -126,9 +126,10 @@ int skeleton_work_split_kept(const SkeletonWorkCfg *args)
 const char *skeleton_work_split_text(const SkeletonWorkCfg *args)
 {
     EMBED_CALL(reddo_skeleton_number.put, ReddoSkeletonNumberCfg,
-               .number = (float)skeleton_read_split_count(&(SkeletonReadCfg){.state = args->state}), .places = 1.0,
-               .text_out = args->owns->split_text);
-    return args->owns->split_text;
+               .number =
+                   (float)skeleton_read_split_number(&(SkeletonReadCfg){.state = args->state, .field = args->field}),
+               .places = 1.0, .text_out = args->owns->split_texts[args->field]);
+    return args->owns->split_texts[args->field];
 }
 
 void skeleton_work_split_typed(const SkeletonWorkCfg *args)
@@ -137,9 +138,9 @@ void skeleton_work_split_typed(const SkeletonWorkCfg *args)
     if (skeleton_work_split_kept(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns}) &&
         (args->length != 0ULL))
     {
-        args->owns->split->count =
+        args->owns->split->number[args->field] =
             EMBED_CALL(reddo_skeleton_split_number.kept, ReddoSkeletonSplitCfg, .pane = args->owns->split,
-                       .asked = EMBED_CALL(cellul.to_ulong, TransfiguroCfg, .src = args->text));
+                       .field = args->field, .asked = EMBED_CALL(cellul.to_ulong, TransfiguroCfg, .src = args->text));
     }
 }
 
@@ -147,14 +148,15 @@ void skeleton_work_split_stepped(const SkeletonWorkCfg *args)
 {
     if (skeleton_work_split_kept(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns}))
     {
-        args->owns->split->count = EMBED_CALL(reddo_skeleton_split_number.stepped, ReddoSkeletonSplitCfg,
-                                              .pane = args->owns->split, .up = args->up);
+        args->owns->split->number[args->field] =
+            EMBED_CALL(reddo_skeleton_split_number.stepped, ReddoSkeletonSplitCfg, .pane = args->owns->split,
+                       .field = args->field, .up = args->up);
     }
 }
 
 void skeleton_work_split_released(const SkeletonWorkCfg *args)
 {
-    args->owns->split->held = 0;
+    args->owns->split->held = 0u;
 }
 
 unsigned int skeleton_work_item_begun(const SkeletonWorkCfg *args)

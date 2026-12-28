@@ -147,9 +147,10 @@ unsigned int skeleton_read_split_options(const SkeletonReadCfg *args)
                 : 0u);
 }
 
-unsigned int skeleton_read_split_count(const SkeletonReadCfg *args)
+unsigned int skeleton_read_split_number(const SkeletonReadCfg *args)
 {
-    return EMBED_CALL(reddo_skeleton_split_number.count, ReddoSkeletonSplitCfg, .pane = args->state->split);
+    return EMBED_CALL(reddo_skeleton_split_number.shown, ReddoSkeletonSplitCfg, .pane = args->state->split,
+                      .field = args->field);
 }
 
 unsigned int skeleton_read_bones_line(const SkeletonReadCfg *args)

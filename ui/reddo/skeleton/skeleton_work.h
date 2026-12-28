@@ -91,6 +91,7 @@ typedef struct
     float column;
     int fine;
     unsigned int axes;
+    unsigned int field;
     unsigned int action_u32;
     const char *one_read;
     const char *other_read;
@@ -121,11 +122,11 @@ const char *skeleton_work_bone_length_text(const SkeletonWorkCfg *args);
 void skeleton_work_bone_keys_shown(const SkeletonWorkCfg *args);
 // 1 while the pane stands open for the same bones. Another selection closes it
 int skeleton_work_split_kept(const SkeletonWorkCfg *args);
-// the text of the count of Split
+// the text of the number `field` of Split
 const char *skeleton_work_split_text(const SkeletonWorkCfg *args);
-// the count of Split from the `length` bytes at `text`. An empty field keeps the number
+// the number `field` of Split from the `length` bytes at `text`. An empty field keeps the number
 void skeleton_work_split_typed(const SkeletonWorkCfg *args);
-// the count of Split one step up where `up` is 1, or else down
+// the number `field` of Split one step up where `up` is 1, or else down
 void skeleton_work_split_stepped(const SkeletonWorkCfg *args);
 // the drag of a number of Split ended
 void skeleton_work_split_released(const SkeletonWorkCfg *args);
