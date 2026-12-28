@@ -1281,12 +1281,24 @@ int skeletonview_drawn_moved(const SkeletonviewCtx *args);
 int skeletonview_drawn_released(void);
 void skeletonview_drawn_draw(const SkeletonviewCtx *args);
 unsigned int skeletonview_drawn_key(const SkeletonviewCtx *args);
-// A press on the row `at` of a bone or an attachment, which begins a drag of it onto another row. A bone takes a new
-// parent, and an attachment gives its transform. Each other press ends that drag. The next two
-// take a move and the release, and answer 1 where the drag has it. Then comes a press in the viewport while Set Parent
-// is on. Last comes the draw of the row of the new parent (skeletonview_parent.c)
+// A press on the row `at` of a bone or an attachment, which begins a drag of it onto another row. `lit` is 1 for a
+// press in the Skins pane. A bone takes a new parent, and an attachment gives its transform. Each other press ends that
+// drag.
+//
+// The next two take a move and the release, and answer 1 where the drag has it. Then comes a press in the viewport
+// while Set Parent is on. Last comes the draw of the row of the new parent (skeletonview_parent.c)
 void skeletonview_parent_pressed(const SkeletonviewCtx *args);
 void skeletonview_parent_dropped(void);
+// The row that takes the drop of the drag of a bone, an attachment, a skin or a folder, REDDO2D_NONE for none. The next
+// one is the skin that takes a constraint of a drag (skeletonview_draw_order.c)
+unsigned int skeletonview_parent_over(void);
+unsigned int skeletonview_drawn_over(void);
+// the frame of a drop round `rect`
+void skeletonview_drop_draw(const SkeletonviewCtx *args);
+// The row of the tree of the name under the pointer in the open Skins pane. The count of the rows stands for no name in
+// it, and REDDO2D_NONE for a pointer out of it. Then comes the row `at` selected in the tree (skeletonview_lists.c)
+unsigned int skeletonview_list_row(const SkeletonviewCtx *args);
+unsigned int skeletonview_list_picked(const SkeletonviewCtx *args);
 int skeletonview_parent_moved(const SkeletonviewCtx *args);
 int skeletonview_parent_released(const SkeletonviewCtx *args);
 unsigned int skeletonview_parent_viewport_press(const SkeletonviewCtx *args);

@@ -212,6 +212,11 @@ int skeletonview_drawn_moved(const SkeletonviewCtx *args)
     return 1;
 }
 
+unsigned int skeletonview_drawn_over(void)
+{
+    return s_drawn.skin;
+}
+
 int skeletonview_drawn_released(void)
 {
     const SkeletonviewDrawn drag = s_drawn;

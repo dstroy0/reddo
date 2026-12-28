@@ -622,6 +622,22 @@ static void lists_checked(Work *work, const WindowFrame *frame)
     check_that(found && (held == 2u) && (shown_read().lists.held == 0u) && list_holds(pins, 0u, "crown") &&
                    list_holds(pins, 1u, "helm") && (list_outlined() == crown),
                "a drag of a pinned skin changes the order, and the viewport follows");
+    const unsigned int name = REDDO_SKELETONVIEW_SKINS + REDDO_SKELETONVIEW_LIST_NAME;
+    check_that(part_found(work, frame, name + 2u, &x, &y), "a name of the view shows");
+    file_dragged(work, frame, tree_row_found(REDDO2D_TREE_BONE, "root"), x, y);
+    check_that(view_holds(key, "skin helm bones root\n"), "a bone of the tree drops on a skin of the Skins view");
+    text_undone(key);
+    (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
+    const unsigned int bone = REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_BONE, "root");
+    check_that(part_found(work, frame, bone, &lower_x, &lower_y), "the row of the bone shows");
+    (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame, .index = name + 1u, .x = x, .y = y);
+    (void)moved_to(work, frame, lower_x, lower_y, 0u);
+    platform_paused(DRAG_WAIT_MS);
+    (void)moved_to(work, frame, lower_x, lower_y, 0u);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    check_that(view_holds(key, "skin crown bones root\n"), "a skin of the view drops on a bone of the tree");
+    text_undone(key);
+    (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
     const int made = list_pressed(work, frame, REDDO_SKELETONVIEW_SKINS + REDDO_SKELETONVIEW_LIST_BUTTON, 1u);
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
     check_that((made == (int)WORK_EDITED) && (shown_read().lists.count[skins] == 4u) && list_holds(pins, 0u, "crown") &&

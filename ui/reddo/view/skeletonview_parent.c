@@ -15,17 +15,20 @@
 // group takes them out of each folder. A bone drops on a skin, and a skin on a bone, a constraint or a folder of
 // constraints. The skin then takes the record.
 //
+// The names of the open Skins pane are rows of the tree too. A drag can begin on one of them, and it can drop there
 //
 // While Set Parent is on, a press on a bone in the viewport gives the new parent. A press on no bone does nothing
 // (skeleton_editor.c)
+#include "../skeleton/skeleton_tree_find.h"
 #include "skeletonview_internal.h"
 
 // how far the pointer goes from the press before a drag begins
 #define PARENT_GRIP 4
 
 // The drag. It holds whether a press on a row is down, the place of the press, and whether the drag began. Then comes
-// the row of the press, and the row under the pointer that takes the drop, REDDO2D_NONE for none. Last are whether the
-// viewport under the pointer takes it, and that place in the world
+// the row of the press, and the row under the pointer that takes the drop, REDDO2D_NONE for none. Then come whether the
+// viewport under the pointer takes it, and that place in the world. Last is the identity of the row of a
+// press in the Skins pane, 0 for another press
 typedef struct
 {
     int held;
@@ -36,14 +39,15 @@ typedef struct
     unsigned int over;
     int viewed;
     SkeletonviewPlace place;
+    unsigned long long listed;
 } SkeletonviewParent;
 
 static SkeletonviewParent s_parent = {.over = REDDO2D_NONE};
 
 void skeletonview_parent_pressed(const SkeletonviewCtx *args)
 {
-    s_parent =
-        (SkeletonviewParent){.held = 1, .x = args->work->x, .y = args->work->y, .from = args->at, .over = REDDO2D_NONE};
+    s_parent = (SkeletonviewParent){
+        .held = 1, .x = args->work->x, .y = args->work->y, .from = args->at, .over = REDDO2D_NONE, .listed = args->lit};
     skeletonview_tree_drag_begun();
 }
 
@@ -102,9 +106,21 @@ unsigned int skeletonview_skin_row_found(const SkeletonviewCtx *args)
     return takes ? row : REDDO2D_NONE;
 }
 
+unsigned int skeletonview_parent_over(void)
+{
+    return s_parent.over;
+}
+
 unsigned int skeletonview_pointer_row(const SkeletonviewCtx *args)
 {
     const SkeletonviewLaid *const laid = args->laid;
+    // a pane floats over the tree, and so it has the pointer first
+    const unsigned int listed =
+        EMBED_CALL(skeletonview_list_row, SkeletonviewCtx, .work = args->work, .shown = args->shown, .laid = laid);
+    if (listed != REDDO2D_NONE)
+    {
+        return listed;
+    }
     if (!EMBED_CALL(glass_raster_rect.rect_holds, RasterRectCfg, .rect = laid->tree, .x = args->work->x,
                     .y = args->work->y))
     {
@@ -187,12 +203,24 @@ static void parent_transform_dropped(const SkeletonviewCtx *args)
     (void)EMBED_CALL(reddo_skeleton_transform.asked, ReddoSkeletonEditorCfg, .key = shown->key);
 }
 
+// The row of a press in the Skins pane found again. That press makes its skin the active one, and the tree can then
+// have other rows before it
+static void parent_row_followed(const ReddoSkeletonEditorShown *shown)
+{
+    if (s_parent.listed != 0ULL)
+    {
+        s_parent.from = EMBED_CALL(reddo_skeleton_tree_find.identified, ReddoSkeletonTreeFindCfg,
+                                   .rows_read = shown->tree, .count = shown->rows, .id = s_parent.listed);
+    }
+}
+
 int skeletonview_parent_moved(const SkeletonviewCtx *args)
 {
     if (!s_parent.held)
     {
         return 0;
     }
+    parent_row_followed(args->shown);
     const int grip = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = args->work, .pixels = PARENT_GRIP);
     const int across = args->work->x - s_parent.x;
     const int down = args->work->y - s_parent.y;
@@ -232,6 +260,7 @@ static void parent_files_dropped(const SkeletonviewCtx *args, const Skeletonview
 
 int skeletonview_parent_released(const SkeletonviewCtx *args)
 {
+    parent_row_followed(args->shown);
     const SkeletonviewParent drag = s_parent;
     skeletonview_parent_dropped();
     if (drag.held && (drag.from < args->shown->rows) && (args->shown->tree[drag.from].media != 0u))
@@ -252,6 +281,12 @@ int skeletonview_parent_released(const SkeletonviewCtx *args)
     }
     else if (both && (parent_records(&args->shown->tree[drag.from]) != REDDO2D_NONE))
     {
+        if (drag.listed != 0ULL)
+        {
+            // a press in the Skins pane selects nothing in the tree, and this drop takes the selection
+            (void)EMBED_CALL(skeletonview_list_picked, SkeletonviewCtx, .work = args->work, .shown = args->shown,
+                             .at = drag.from);
+        }
         (void)EMBED_CALL(reddo_skeleton_tree.dropped, ReddoSkeletonEditorCfg, .key = args->shown->key, .at = drag.from,
                          .to = drag.over);
     }
@@ -314,6 +349,11 @@ static void parent_frame_draw(const SkeletonviewCtx *args, Rect inside)
                    .rect = EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = sides[side], .other = inside),
                    .color = args->work->palette->signal);
     }
+}
+
+void skeletonview_drop_draw(const SkeletonviewCtx *args)
+{
+    parent_frame_draw(args, args->rect);
 }
 
 void skeletonview_parent_draw(const SkeletonviewCtx *args)

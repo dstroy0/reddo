@@ -10,6 +10,8 @@
 // The folders stand in the list as in the tree. A press selects a folder in the tree, and a right press expands or
 // collapses it. The pin of a folder is that of each skin in it.
 //
+// A drag of a name in the Skins pane drops as a drag of its row of the tree does, there and in the tree. A row of the
+// tree can drop on a name too (skeletonview_parent.c).
 //
 // The pinned skins stand in a second list at the foot of the Skins pane, and the top one wins. A drag of a name there
 // changes their order, and a press on a pin takes it off
@@ -63,7 +65,7 @@ static void lists_laid(const SkeletonviewCtx *args)
 }
 
 // The row `at` of the tree selected, with the cursor on its statement. The active animation and the active skin stay
-static unsigned int lists_row_picked(const SkeletonviewCtx *args)
+unsigned int skeletonview_list_picked(const SkeletonviewCtx *args)
 {
     const ReddoSkeletonEditorShown *const shown = args->shown;
     if (shown->tree[args->at].kind == REDDO2D_TREE_FOLDER)
@@ -88,8 +90,8 @@ static unsigned int lists_edited(const SkeletonviewCtx *args)
     {
         return WORK_TAKEN;
     }
-    (void)EMBED_CALL(lists_row_picked, SkeletonviewCtx, .work = args->work, .shown = args->shown, .laid = args->laid,
-                     .at = args->at);
+    (void)EMBED_CALL(skeletonview_list_picked, SkeletonviewCtx, .work = args->work, .shown = args->shown,
+                     .laid = args->laid, .at = args->at);
     ReddoSkeletonEditorShown shown;
     EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
     // an edit of the tree is one of a few
@@ -135,10 +137,16 @@ static unsigned int lists_name_press(const SkeletonviewCtx *args)
         return EMBED_CALL(lists_edited, SkeletonviewCtx, .work = args->work, .shown = shown, .laid = args->laid,
                           .at = args->at, .lit = REDDO_SKELETON_TREE_RENAME);
     }
+    if (args->lit == REDDO_SKELETON_LIST_SKINS)
+    {
+        // a drag of the name drops as one of its row of the tree does
+        EMBED_CALL(skeletonview_parent_pressed, SkeletonviewCtx, .work = args->work, .at = args->at,
+                   .lit = shown->tree[args->at].id);
+    }
     if (shown->tree[args->at].kind == REDDO2D_TREE_FOLDER)
     {
-        return EMBED_CALL(lists_row_picked, SkeletonviewCtx, .work = args->work, .shown = shown, .laid = args->laid,
-                          .at = args->at);
+        return EMBED_CALL(skeletonview_list_picked, SkeletonviewCtx, .work = args->work, .shown = shown,
+                          .laid = args->laid, .at = args->at);
     }
     if (args->lit == REDDO_SKELETON_LIST_SKINS)
     {
@@ -150,6 +158,28 @@ static unsigned int lists_name_press(const SkeletonviewCtx *args)
         (void)EMBED_CALL(reddo_skeleton_editor.animated, ReddoSkeletonEditorCfg, .at = args->at);
     }
     return WORK_TAKEN;
+}
+
+unsigned int skeletonview_list_row(const SkeletonviewCtx *args)
+{
+    const Rect *const parts = args->laid->panes[REDDO_SKELETON_PANE_SKINS];
+    const ReddoSkeletonListsShown *const lists = &args->shown->lists;
+    if (!args->shown->panes.pane[REDDO_SKELETON_PANE_SKINS].open ||
+        !EMBED_CALL(glass_raster_rect.rect_holds, RasterRectCfg, .rect = parts[0], .x = args->work->x,
+                    .y = args->work->y))
+    {
+        return REDDO2D_NONE;
+    }
+    unsigned int found = args->shown->rows;
+    for (unsigned int entry = 0u; entry < REDDO_SKELETON_LIST_ROWS; entry += 1u)
+    {
+        const int over =
+            EMBED_CALL(glass_raster_rect.rect_holds, RasterRectCfg, .rect = parts[REDDO_SKELETONVIEW_LIST_NAME + entry],
+                       .x = args->work->x, .y = args->work->y);
+        const unsigned int row = lists->rows[REDDO_SKELETON_LIST_SKINS][entry];
+        found = (over && (row < args->shown->rows)) ? row : found;
+    }
+    return found;
 }
 
 // the row of the tree at the place `place` of the list `list`, REDDO2D_NONE past the rows on show
@@ -189,8 +219,8 @@ static unsigned int lists_press(const SkeletonviewCtx *args, int right)
     }
     if (right)
     {
-        return EMBED_CALL(lists_row_picked, SkeletonviewCtx, .work = args->work, .shown = shown, .laid = args->laid,
-                          .at = row);
+        return EMBED_CALL(skeletonview_list_picked, SkeletonviewCtx, .work = args->work, .shown = shown,
+                          .laid = args->laid, .at = row);
     }
     if (pin)
     {
@@ -310,6 +340,10 @@ static void lists_names_draw(const SkeletonviewCtx *args)
                                       .rect = parts[entry], .at = row, .lit = foldered ? 1ULL : 0ULL),
                    .text = shown->tree[row].name + (pins ? 0u : shown->tree[row].hidden),
                    .lit = (held || active) ? 1ULL : 0ULL);
+        if (!pins && skins && ((skeletonview_parent_over() == row) || (skeletonview_drawn_over() == row)))
+        {
+            EMBED_CALL(skeletonview_drop_draw, SkeletonviewCtx, .work = args->work, .rect = parts[entry]);
+        }
         // the skin `default` has no visibility dot, and so it has no pin
         if (skins && (folder || (shown->tree[row].dot != REDDO_SKELETON_TREE_DOT_NONE)))
         {

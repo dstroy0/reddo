@@ -584,6 +584,9 @@ The view setting Show slot paths shows the folder there as a part of the name, i
 The Animations view and the Skins view show the folders as the tree does. A right press expands or collapses a folder in
 both places. The pin of a folder pins each skin in it, and takes the pins off where each one has a pin.
 
+A drag can begin on a name of the Skins view, and it can end there. Thus a skin goes from the view into a folder of the
+tree, or onto a bone. A bone or a constraint of the tree drops on a skin of the view, and one skin drops on another.
+
 A drag of a folder, and + and - with a folder selected, move
 each `slot` in it in the draw order. In animate mode a drag changes the order alone, and a key can part a folder too.
 
