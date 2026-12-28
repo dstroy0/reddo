@@ -188,12 +188,27 @@ static void link_checked(Work *work, const WindowFrame *frame)
     EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
 }
 
+// 1 where the rows of the bone `hat` are dim, and each other bone is bright
+static int hat_dims(void)
+{
+    const ReddoSkeletonEditorShown shown = shown_read();
+    int dims = 1;
+    for (unsigned int at = 0u; at < shown.rows; at += 1u)
+    {
+        const int hat = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = shown.tree[at].name, .other = "hat",
+                                   .cap = REDDO2D_CHAIN_BYTES);
+        dims = dims && ((shown.tree[at].kind != REDDO2D_TREE_BONE) || ((shown.tree[at].inactive != 0u) == hat));
+    }
+    return dims;
+}
+
 // The tree settings of Spine on a skeleton whose bone root.hat is a skin bone, with no active skin. At first, the
 // viewport hides the bone that is not active, and the tree shows its row. The two skins stay open, each with a row of
 // the bone. Hide skin bones and constraints hides the row under root alone. With Show
 // inactive skin bones on, each bone is active, and so the bone and its row show
 static void skins_hidden_checked(Work *work, const WindowFrame *frame)
 {
+    check_that(hat_dims(), "the tree shows the name of a skin bone that is not active dim, and each other bone bright");
     const unsigned long long *bits = shown_read().bones_shown;
     check_that(!shown_read().view_settings[REDDO_SKELETON_SETTING_TREE_SKIN] &&
                    !shown_read().view_settings[REDDO_SKELETON_SETTING_INACTIVE_SKIN] && ((bits[0] & 3ULL) == 1ULL) &&
@@ -209,6 +224,7 @@ static void skins_hidden_checked(Work *work, const WindowFrame *frame)
     check_that(shown_read().view_settings[REDDO_SKELETON_SETTING_INACTIVE_SKIN] && ((bits[0] & 3ULL) == 3ULL) &&
                    (tree_rows_counted(REDDO2D_TREE_BONE, "hat") == 3u),
                "with Show inactive skin bones on each bone is active, and the bone and its row show");
+    check_that(hat_dims(), "the name of the skin bone stays dim with Show inactive skin bones on");
     EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_TREE_SKIN);
     EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN);
 }

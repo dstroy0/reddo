@@ -60,8 +60,9 @@ void skeleton_work_pose_animated(const SkeletonWorkCfg *args)
                .skin = skeleton_read_skin_of(&(SkeletonReadCfg){.state = args->state, .skeleton = args->skeleton}),
                .pins_read = args->state->skins->pins.places, .pins = args->state->skins->pins.count,
                .x = (float)-args->skeleton->x, .y = (float)-args->skeleton->y,
-               .every_bone = skeleton_read_setting_on(
-                   &(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN}));
+               .every_bone =
+                   (unsigned int)(skeleton_read_setting_on(&(SkeletonReadCfg){
+                                      .state = args->state, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN}) != 0));
     if (args->animation != REDDO2D_NONE)
     {
         EMBED_CALL(reddo2d_pose.animated, Reddo2dPoseCfg, .pose = args->pose_out, .animation = args->animation,

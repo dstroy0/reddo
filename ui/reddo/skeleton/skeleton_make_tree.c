@@ -17,9 +17,16 @@ void skeleton_make_tree_used(const void *call, const Reddo2dSkeleton *skeleton, 
     const unsigned int active = (skin != REDDO2D_NONE) ? (skin + 1u) : 0u;
     EMBED_CALL(reddo2d_pose.active, Reddo2dPoseCfg, .skeleton_read = skeleton, .skin = skin,
                .pins_read = args->state->skins->pins.places, .pins = args->state->skins->pins.count,
-               .every_bone = skeleton_read_setting_on(
-                   &(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN}),
+               .every_bone =
+                   (unsigned int)(skeleton_read_setting_on(&(SkeletonReadCfg){
+                                      .state = args->state, .at = REDDO_SKELETON_SETTING_INACTIVE_SKIN}) != 0),
                .bones_out = args->owns->tree->bones_shown, .constraints_out = args->owns->tree->constraints_shown);
+    // the rows show the skin bones that are not active also while Show inactive skin bones makes them active
+    unsigned long long bones[REDDO2D_POSE_BONE_WORDS];
+    unsigned long long constraints[REDDO2D_POSE_CONSTRAINT_WORDS];
+    EMBED_CALL(reddo2d_pose.active, Reddo2dPoseCfg, .skeleton_read = skeleton, .skin = skin,
+               .pins_read = args->state->skins->pins.places, .pins = args->state->skins->pins.count, .bones_out = bones,
+               .constraints_out = constraints);
     const int hidden =
         skeleton_read_setting_on(&(SkeletonReadCfg){.state = args->state, .at = REDDO_SKELETON_SETTING_TREE_SKIN});
     int skinned = 0;
@@ -133,6 +140,7 @@ void skeleton_make_tree_used(const void *call, const Reddo2dSkeleton *skeleton, 
         const ReddoSkeletonTreeRowCfg from = {.skeleton_read = skeleton,
                                               .warnings_read = &warnings,
                                               .constraints_read = args->owns->tree->constraints_shown,
+                                              .bones_read = bones,
                                               .from = &rows[at],
                                               .row_read = row,
                                               .in_skin = in_skin,

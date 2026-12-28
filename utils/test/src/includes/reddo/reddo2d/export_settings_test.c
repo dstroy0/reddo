@@ -163,6 +163,11 @@ static void changed_checked(void)
                    (s_settings.pack == 1u) && (changed("maxHeight=256", 1) == REDDO2D_READ) &&
                    (s_settings.packer.most[1] == 256.0),
                "a change of the packer sets its member and turns the pack on");
+    check_that((changed("packAtlas.scale=[1,0.25]", 0) == REDDO2D_READ) && (s_settings.packer.scales_count == 2u) &&
+                   (s_settings.packer.scales[1] == 0.25) &&
+                   (changed("scaleSuffix=[\"\", \"-low\"]", 1) == REDDO2D_READ) &&
+                   same(s_settings.packer.suffixes[1], "-low"),
+               "a change takes a list, as Spine 4.3 takes one");
     check_that((changed("fsp=24", 0) == REDDO2D_UNKNOWN) && (changed("fps", 0) == REDDO2D_UNKNOWN) &&
                    (changed("fp=24", 0) == REDDO2D_UNKNOWN) && (changed("packAtlas.fps=2", 0) == REDDO2D_UNKNOWN) &&
                    (changed("fps=fast", 0) != REDDO2D_READ) && (s_settings.fps == 24.0),

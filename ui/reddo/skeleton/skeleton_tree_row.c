@@ -298,6 +298,11 @@ ReddoSkeletonTreeRow reddo_skeleton_tree_row_made(const ReddoSkeletonTreeRowCfg 
     row.pathed = (args->pathed && (from->kind == REDDO2D_TREE_SLOT) && (foldered != 0u)) ? 1u : 0u;
     tree_noted(skeleton, from, args->in_skin, &row);
     tree_warned(skeleton, args->warnings_read, args->constraints_read, args->media_read, from, &row);
+    if ((from->kind == REDDO2D_TREE_BONE) && (args->bones_read != EMBED_NULL) && (from->place < skeleton->count.bones))
+    {
+        // one bit of a word, 0 or 1
+        row.inactive = (unsigned int)((~args->bones_read[from->place / 64u] >> (from->place % 64u)) & 1ULL);
+    }
     row.media = tree_media(args->media_read, from);
     row.media_lit = tree_media_lit(args->media_read, from);
     const int image_file =

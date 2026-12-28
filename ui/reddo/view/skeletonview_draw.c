@@ -589,7 +589,7 @@ EMBED_INLINE void skeletonview_tree_draw(const SkeletonviewCtx *args)
                        .color = palette->selection_idle);
         }
         EMBED_CALL(skeletonview_row_guides_draw, SkeletonviewCtx, .work = work, .shown = shown, .rect = rect, .at = at);
-        // a search dims each node that does not match, and a constraint that moves nothing is dim too
+        // a search dims each node that does not match, and a bone or a constraint that is not active is dim too
         const int dims = (shown->searching && (row->matched == 0u)) || (row->inactive != 0u);
         const Rect arrow =
             EMBED_CALL(skeletonview_row_arrow, SkeletonviewCtx, .work = work, .rect = rect, .at = row->indent);

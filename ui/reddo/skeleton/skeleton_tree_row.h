@@ -128,8 +128,8 @@ typedef struct
     char skin[REDDO2D_CHAIN_BYTES];
     unsigned int note_count;
     unsigned int notes[REDDO_SKELETON_NOTES];
-    // 1 where the row has a warning (warning.h), and 1 for a constraint that moves nothing. The skins on show do not
-    // have such a one, or each of its mixes is 0 in the setup pose
+    // 1 where the row has a warning (warning.h). Then comes 1 for a bone or a constraint that the skins on show do not
+    // have. A constraint whose mixes are each 0 in the setup pose has it too
     unsigned int warned;
     unsigned int inactive;
     // The kind of a constraint, REDDO2D_NONE for a row of another kind. Then comes the bone that gives its icon the
@@ -159,6 +159,8 @@ struct ReddoSkeletonTreeRowCfg
     const Reddo2dWarnings *warnings_read;
     // a bit for each constraint that the skins on show have, EMBED_NULL for all of them
     const unsigned long long *constraints_read;
+    // a bit for each bone that the skins on show have, EMBED_NULL for all of them
+    const unsigned long long *bones_read;
     const Reddo2dTreeRow *from;
     const ReddoSkeletonTreeRow *row_read;
     // 1 where the row is under a skin, and 1 while Show all skin attachments is on

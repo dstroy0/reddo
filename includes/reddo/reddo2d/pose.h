@@ -172,7 +172,7 @@ _Static_assert((REDDO2D_BONES % 64u) == 0u, "pose.h: the bits of the bones fill 
 
 // The setup pose of `skeleton_read` in the skin `skin` put on `pose`, at the place `x`, `y`. A `slot` finds its
 // attachment in the skin first, then in the skin `default`. The skin chooses the active bones and constraints. With
-// `every_bone` each bone is active, as in Spine with Hide viewport skin bones off.
+// `every_bone` each bone is active, as in Spine with Show inactive skin bones on.
 //
 // The `pins` skins at `pins_read` are the pinned skins of Spine, the top one first. A `slot` finds its attachment in
 // the skin `skin` first where the pins do not have it, then in each pin from the top. The bones and the constraints of

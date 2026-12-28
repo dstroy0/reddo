@@ -611,7 +611,7 @@ in Spine. With Hide skin bones and constraints on, the tree shows no row for a b
 constraint that is not active. The bones under such a bone show no rows too. The rows under a skin stay.
 
 With Show inactive skin bones off, the viewport, the Dopesheet and the Graph show no bone that is not active. A press or
-a box in the viewport does not pick such a bone. With it on, each bone is active, and its attachments show. The skin
+a box in the viewport does not pick such a bone. The tree shows its name dim, with the setting on too. With it on, each bone is active, and its attachments show. The skin
 still chooses the skin constraints.
 
 Each animation in the tree has a visibility dot at the right of its row, as in Spine. A press on the dot makes the
