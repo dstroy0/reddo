@@ -16,11 +16,9 @@
 # The script refuses a bare include of a shared name. Thus the union finds each include as the builds find it. Run the
 # script again after you add or move a source or a header.
 #
-# The scanner of the sonarcloud workflow reads the same entries. It gives --under for src, includes, ui, examples and
-# evidence, so that the sources of those folders get an entry. A folder in --under does not give an entry to MMgr or
-# embedded_types, because each one has its own repository and scan. The workflow also gives --merge with the database
-# of the build wrapper, and --out with the file that the scanner reads. The bounds check of utils/maint/source reads C
-# alone and gives --no-toolchain, which asks imp for no toolkit, and thus builds no imp.
+# The scanner of the sonarcloud workflow reads the same entries. It gives --under for includes, ui and the tests, and
+# thus no submodule under deps gets an entry. Each of those has a repository and a scan of its own. The workflow and the
+# bounds check of utils/maint/source read C alone, and they give --no-toolchain.
 import argparse
 import json
 import os

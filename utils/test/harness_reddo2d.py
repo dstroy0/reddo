@@ -45,6 +45,7 @@ GAME_BUILD = os.path.join(ROOT, "ui", "reddo_player", "build.sh")
 DEMO_GAME = os.path.join(ROOT, "examples", "reddo2d", "demo.game")
 DEMO_FOLDER = os.path.join(ROOT, "build", "demo_try")
 DOCS_CHECK = os.path.join(ROOT, "utils", "maint", "prose", "docs_check")
+COVERAGE = os.path.join(ROOT, "build", "sonarqube", "coverage.xml")
 MACOS_SDK = os.path.join(ROOT, "build", "sdk", "MacOSX14.5.sdk")
 CROSS_TARGETS = ("x86_64-linux-gnu", "aarch64-linux-gnu", "arm64-apple-macos14")
 # The words of the house that a cross compile turns on, and the defines and folders of MMgr that a source reads
@@ -261,6 +262,30 @@ def cmd_full(a):
     return max((code for _, code in results), default=0)
 
 
+def cmd_coverage(a):
+    """The checks of physics, of the sound, of reddo2d and of reddo built with counters and run. Their counts then go to
+    build/sonarqube/coverage.xml through gcovr, in the format of SonarQube. A check that fails leaves the report whole.
+    The counts of an earlier run go first. A program of Linux has no C library to write counts with"""
+    objects = os.path.join(ROOT, "build", "check_objects_coverage")
+    for folder, _, names in os.walk(objects):
+        for name in names:
+            if name.endswith(".gcda"):
+                os.remove(os.path.join(folder, name))
+    os.environ["REDDO_SANITIZE"] = "coverage"
+    steps = ((PHYSICS_CHECKS, "physics check"), (AUDIO_CHECKS, "audio check"), (REDDO2D_CHECKS, "reddo2d check"),
+             (REDDO_CHECKS, "reddo check"))
+    code = max(checks_ran(script, [], label) for script, label in steps)
+    os.makedirs(os.path.dirname(COVERAGE), exist_ok=True)
+    # a report that the merge does not write is a failure too
+    merged = subprocess.run([sys.executable, "-m", "gcovr", "--root", ".", "--gcov-executable", "llvm-cov gcov",
+                             "--filter", "includes/", "--filter", "ui/", "--gcov-suspicious-hits-threshold=0",
+                             "--merge-mode-functions=merge-use-line-min", "-j", str(os.cpu_count() or 4), "--sonarqube",
+                             os.path.relpath(COVERAGE, ROOT), "--print-summary", objects], cwd=ROOT,
+                            capture_output=True, text=True, encoding="utf-8", errors="replace")
+    print("\n".join((merged.stdout + merged.stderr).splitlines()[-8:]), flush=True)
+    return code or merged.returncode
+
+
 def cmd_cross(a):
     """Each file compiled for syntax alone on each cross target, with every warning of the house. The macOS target
     reads the SDK under build/sdk. Where the SDK is not there, the run leaves that target out and says so"""
@@ -376,6 +401,8 @@ def register(sub):
     p.add_argument("--to", default="lights", help="the name of the picture under build/harness")
     p.add_argument("--game", default=LIGHTS_GAME, help="a game named lights in place of the example, for its replay")
     p.set_defaults(fn=cmd_lights)
+    p = reddo2d.add_parser("coverage", help="the checks built with counters and run, their counts to build/sonarqube/coverage.xml")
+    p.set_defaults(fn=cmd_coverage)
     p = reddo2d.add_parser("full", help="each check of reddo, the main program and the player built, and "
                            "the demo, with one summary")
     p.set_defaults(fn=cmd_full)

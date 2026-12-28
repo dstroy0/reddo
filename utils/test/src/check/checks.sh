@@ -9,7 +9,8 @@
 # program under ui/. Each check then links the sources of that program too, but not its main.c. The compiler is CC
 # where the caller sets it, else clang.
 #
-# REDDO_SANITIZE=undefined or REDDO_SANITIZE=address builds the checks and the code of reddo with that sanitizer of clang.
+# REDDO_SANITIZE=coverage builds the checks with the counters of gcov, on each system but Linux (harness.py reddo2d
+# coverage). REDDO_SANITIZE=undefined or REDDO_SANITIZE=address builds the checks and the code of reddo with that sanitizer of clang.
 # Their objects and their programs then have folders of their own. The output of the check has the place of each fault in
 # the source. After a fault of undefined behavior the check goes on. A program of Linux links no C library, and thus its
 # checks stop at the first fault with no text
@@ -28,8 +29,8 @@ PROGRAM="${REDDO_CHECKS_PROGRAM:-}"
 SANITIZE="${REDDO_SANITIZE:-}"
 case "$SANITIZE" in
     "") ;;
-    undefined | address) RUN="${RUN}_$SANITIZE" ;;
-    *) echo "  REDDO_SANITIZE is undefined or address"; echo "test exit 1"; exit 1 ;;
+    undefined | address | coverage) RUN="${RUN}_$SANITIZE" ;;
+    *) echo "  REDDO_SANITIZE is undefined, address or coverage"; echo "test exit 1"; exit 1 ;;
 esac
 source "$TOP/includes/reddo/reddo2d/program_parts.sh"
 
@@ -80,14 +81,22 @@ OBJECT_FOLDER="$TOP/build/check_objects"
 SANITIZE_LINK=()
 if [ -n "$SANITIZE" ]; then
     OBJECT_FOLDER="${OBJECT_FOLDER}_$SANITIZE"
-    CHECK_WORDS+=("-fsanitize=$SANITIZE" -fno-omit-frame-pointer)
+    if [ "$SANITIZE" = coverage ]; then
+        CHECK_WORDS+=(--coverage)
+    else
+        CHECK_WORDS+=("-fsanitize=$SANITIZE" -fno-omit-frame-pointer)
+    fi
     case "$TARGET" in
-        *linux*) CHECK_WORDS+=("-fsanitize-trap=$SANITIZE") ;;
+        *linux*)
+            # a program of Linux has no C library, and the counts of a coverage build need one to go to a file
+            [ "$SANITIZE" != coverage ] || { echo "  no coverage on Linux"; echo "test exit 1"; exit 1; }
+            CHECK_WORDS+=("-fsanitize-trap=$SANITIZE") ;;
         # The linker of Windows finds the runtime of Visual Studio first, which another compiler made. Thus the runtime
         # of clang goes by its whole path. It reads the names of a fault through dbghelp
         *windows*)
             RUNTIMES="$(cygpath -m "$("$CC" -print-resource-dir)")/lib/windows"
             case "$SANITIZE" in
+                coverage) SANITIZE_LINK=("$RUNTIMES/clang_rt.profile-x86_64.lib") ;;
                 undefined) SANITIZE_LINK=("$RUNTIMES/clang_rt.ubsan_standalone-x86_64.lib" -ldbghelp) ;;
                 *)
                     # the sanitizer puts room round each local, and the frames of a check then need a larger stack
@@ -96,7 +105,7 @@ if [ -n "$SANITIZE" ]; then
                     # the program finds the library of the runtime on PATH
                     PATH="$(cygpath -u "$RUNTIMES"):$PATH" ;;
             esac ;;
-        *) SANITIZE_LINK=("-fsanitize=$SANITIZE") ;;
+        *) [ "$SANITIZE" = coverage ] && SANITIZE_LINK=(--coverage) || SANITIZE_LINK=("-fsanitize=$SANITIZE") ;;
     esac
 fi
 CHECK_WORDS+=(-Dclock_milliseconds=test_clock_milliseconds -include "$TOP/ui/reddo/reddo_owners.h")
