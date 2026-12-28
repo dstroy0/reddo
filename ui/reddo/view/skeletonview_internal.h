@@ -816,7 +816,7 @@ void skeletonview_playback_laid(const SkeletonviewCtx *args);
 unsigned int skeletonview_playback_press(const SkeletonviewCtx *args);
 int skeletonview_playback_dragged(const SkeletonviewCtx *args);
 void skeletonview_playback_draw(const SkeletonviewCtx *args);
-// The content of the open Slot Color pane laid out in `laid_out`. Then come the press on its part `at`, a drag of its
+// The content of the open Color pane laid out in `laid_out`. Then come the press on its part `at`, a drag of its
 // color and its draw. The press and the drag answer with WORK_* (skeletonview_tint.c)
 void skeletonview_tint_laid(const SkeletonviewCtx *args);
 unsigned int skeletonview_tint_press(const SkeletonviewCtx *args);

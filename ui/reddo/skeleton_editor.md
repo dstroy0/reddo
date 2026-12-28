@@ -1338,8 +1338,11 @@ Playback in the menu Window opens and closes the floating Playback pane.
 - With Stepped on, each key holds up to the next one.
 - With Interpolated on, a play shows the poses between the frames. With it off, a play shows the frames alone.
 
-Slot Color in the menu Window opens and closes the floating Slot Color pane. It has the color of the selected slots, and
-a selected attachment stands for its `slot`. A change of the color leaves the alpha of each `slot` as it is, and a change
+Color in the menu Window opens and closes the floating Color pane, as in Spine 4.3. In setup mode it has the color of
+the selected slots. With no `slot` in the selection it has that of the attachments, and else that of the bones. In animate
+mode it has the color of the slots, and a selected attachment stands for its `slot`.
+
+A change of the color leaves the alpha of each `slot` as it is, and a change
 of the alpha leaves its color. A radio button puts its number on the bar at the right. The area then shows the two other
 numbers, and for the brightness it is a wheel.
 

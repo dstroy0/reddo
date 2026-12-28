@@ -7,7 +7,7 @@
 #include "base/callback_cfg/callback_cfg.h"
 #include "skeleton_number.h"
 
-// The Slot Color view of Spine. Its numbers are the hue, the saturation and the brightness, then red, green, blue and
+// The Color view of Spine. Its numbers are the hue, the saturation and the brightness, then red, green, blue and
 // the alpha. The first six have a radio button, and the bar shows the number of the one that is on. The area shows the
 // two others of its three. The last field has the hex digits
 #define REDDO_SKELETON_TINT_HUE 0u
@@ -30,7 +30,7 @@ typedef struct
     unsigned int alpha;
 } ReddoSkeletonColorPick;
 
-// the place of a color in the area of Slot Color, from 0 to 1 and from the top left, and its place on the bar
+// the place of a color in the area of Color, from 0 to 1 and from the top left, and its place on the bar
 typedef struct
 {
     float across;
@@ -48,7 +48,7 @@ unsigned int reddo_skeleton_color_rgba(const ReddoSkeletonColorCfg *args);
 ReddoSkeletonColorPick reddo_skeleton_color_picked(const ReddoSkeletonColorCfg *args);
 // the `count` channels at `channels`, from 0 to 1 each, as the bytes of a color
 unsigned int reddo_skeleton_color_packed(const ReddoSkeletonColorCfg *args);
-// The color 0xRRGGBB of the place `x`, `y` of the area of Slot Color, from 0 to 1 and from the top left. The channel
+// The color 0xRRGGBB of the place `x`, `y` of the area of Color, from 0 to 1 and from the top left. The channel
 // `field` has the number `number`, from 0 to 1. For the brightness the area is a wheel, with the hue round it and the
 // saturation from its middle
 unsigned int reddo_skeleton_color_area(const ReddoSkeletonColorCfg *args);

@@ -676,20 +676,20 @@ int skeleton_step_slot_keyed_called(const SkeletonStepCfg *args);
 // The bits of the selected slots into `picks`, with the `slot` of each selected attachment. The answer is the first
 // `slot`, or REDDO2D_NONE
 unsigned int skeleton_step_tint_picked(const SkeletonStepCfg *args);
-// Slot Color as the view shows it
+// Color as the view shows it
 ReddoSkeletonTintShown skeleton_step_tint_shown(const SkeletonStepCfg *args);
-// The parts `parts` of the color `color`, 0xRRGGBBAA, put on each selected `slot`. `drag` is the step of undo. 1 where
-// the text changed
+// The parts `parts` of the color `color`, 0xRRGGBBAA, put on each selected `slot`. In setup mode, a selection with no
+// `slot` puts it on its attachments, or else on its bones. `drag` is the step of undo. 1 where the text changed
 int skeleton_step_tint_put(const SkeletonStepCfg *args);
 // the color of the picker put on the slots, with the parts that differ from the color `before`, 0xRRGGBBAA
 int skeleton_step_tint_picker_put(const SkeletonStepCfg *args);
 // the work of `reddo_skeleton_tint_dragged` (skeleton_editor.h)
 int skeleton_step_tint_dragged_called(const SkeletonStepCfg *args);
-// the digits of the field `field` of Slot Color, EMBED_NULL where no field shows them
+// the digits of the field `field` of Color, EMBED_NULL where no field shows them
 const char *skeleton_step_tint_text(const SkeletonStepCfg *args);
-// the typed text `text` put into the field `field` of Slot Color. 1 where a color changed
+// the typed text `text` put into the field `field` of Color. 1 where a color changed
 int skeleton_step_tint_typed(const SkeletonStepCfg *args);
-// the number of the field `field` of Slot Color moved by `steps`. 1 where a color changed
+// the number of the field `field` of Color moved by `steps`. 1 where a color changed
 int skeleton_step_tint_stepped(const SkeletonStepCfg *args);
 // the work of `reddo_skeleton_slot_tinted` (skeleton_editor.h)
 int skeleton_step_slot_tinted_called(const SkeletonStepCfg *args);

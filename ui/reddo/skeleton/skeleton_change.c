@@ -527,6 +527,12 @@ void reddo_skeleton_change_slotted(const Reddo2dSkeleton *skeleton, void *contex
     change_keyed(skeleton, (ReddoSkeletonChangeKeys *)context, skeleton->count.slots, reddo2d_edit_slots.keyed);
 }
 
+void reddo_skeleton_change_attached(const Reddo2dSkeleton *skeleton, void *context)
+{
+    change_keyed(skeleton, (ReddoSkeletonChangeKeys *)context, skeleton->count.attachments,
+                 reddo2d_edit_slots.attached);
+}
+
 void reddo_skeleton_change_stepped(const Reddo2dSkeleton *skeleton, void *context)
 {
     ReddoSkeletonChangeSteps *const change = (ReddoSkeletonChangeSteps *)context;

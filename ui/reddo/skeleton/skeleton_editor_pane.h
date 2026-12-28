@@ -134,10 +134,10 @@ EMBED_TABLE_STORAGE ReddoSkeletonListsNs reddo_skeleton_lists EMBED_UNUSED = {
     .moved = reddo_skeleton_lists_moved,
 };
 
-// the channel `at` on the bar of Slot Color, and its numbers shown or hidden (skeleton_editor.c)
+// the channel `at` on the bar of Color, and its numbers shown or hidden (skeleton_editor.c)
 void reddo_skeleton_tint_channeled(const ReddoSkeletonEditorCfg *args);
 void reddo_skeleton_tint_sized(const ReddoSkeletonEditorCfg *args);
-// A press on the part `at` of Slot Color, one of REDDO_SKELETON_TINT_HELD_*. The next call takes its drag to the place
+// A press on the part `at` of Color, one of REDDO_SKELETON_TINT_HELD_*. The next call takes its drag to the place
 // `x`, `y` of the part, from 0 to 1. The color goes to each selected `slot`, as one step of undo. 1 where the text
 // changed (skeleton_editor.c)
 void reddo_skeleton_tint_pressed(const ReddoSkeletonEditorCfg *args);

@@ -356,7 +356,7 @@
 #define REDDO_SKELETONVIEW_PLAYBACK_SPEEDS 5u
 #define REDDO_SKELETONVIEW_PLAYBACK_CHECK (REDDO_SKELETONVIEW_PLAYBACK_SPEED + REDDO_SKELETONVIEW_PLAYBACK_SPEEDS)
 #define REDDO_SKELETONVIEW_PLAYBACK_PARTS (REDDO_SKELETONVIEW_PLAYBACK_CHECK + REDDO_SKELETON_PLAYBACK_CHECKS)
-// The parts of its own of the Slot Color pane: the bar of the alpha, the area, the bar of the channel and the sample.
+// The parts of its own of the Color pane: the bar of the alpha, the area, the bar of the channel and the sample.
 // Then come the button that hides the numbers, the radio buttons and the fields
 #define REDDO_SKELETONVIEW_TINT REDDO_SKELETONVIEW_PANE(REDDO_SKELETON_PANE_SLOT_COLOR)
 #define REDDO_SKELETONVIEW_TINT_BAR 3u

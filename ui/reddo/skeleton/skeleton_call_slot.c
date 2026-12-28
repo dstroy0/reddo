@@ -569,7 +569,18 @@ void skeleton_call_slot_read(const SkeletonCallCfg *args)
     }
     for (unsigned int at = 0u; at < args->skeleton->count.attachments; at += 1u)
     {
-        args->owns->slot->owners[at] = args->skeleton->attachments[at].slot;
+        const Reddo2dAttachment *const own = &args->skeleton->attachments[at];
+        args->owns->slot->owners[at] = own->slot;
+        // a color is a whole number of 32 bits
+        args->owns->slot->colors[at] = (unsigned int)own->value[REDDO2D_ATTACHMENT_COLOR];
+        args->owns->slot->whites[at] = (own->type != REDDO2D_ATTACHMENT_BOUNDINGBOX) &&
+                                       (own->type != REDDO2D_ATTACHMENT_CLIPPING) &&
+                                       (own->type != REDDO2D_ATTACHMENT_PATH);
+    }
+    args->owns->slot->attachments = args->skeleton->count.attachments;
+    for (unsigned int at = 0u; at < args->skeleton->count.bones; at += 1u)
+    {
+        args->owns->slot->bone_colors[at] = (unsigned int)args->skeleton->bones[at].value[REDDO2D_BONE_COLOR];
     }
     args->owns->slot->count = args->skeleton->count.slots;
     g_platform_guard->buf_release(pose, g_skeleton_owner);

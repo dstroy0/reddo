@@ -1365,6 +1365,11 @@ typedef struct
     unsigned int tinted[REDDO2D_SLOTS];
     unsigned int blend[REDDO2D_SLOTS];
     unsigned int owners[REDDO2D_ATTACHMENTS];
+    // the color of each attachment, 1 where its default is white, their count, and the color of each bone
+    unsigned int colors[REDDO2D_ATTACHMENTS];
+    unsigned int whites[REDDO2D_ATTACHMENTS];
+    unsigned int attachments;
+    unsigned int bone_colors[REDDO2D_BONES];
 } SkeletonSlot;
 
 // The numbers of the picker, the channel of the bar, and whether the view hides its numbers. Then come the digits of

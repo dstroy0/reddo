@@ -256,7 +256,7 @@ static ReddoSkeletonKeySelected s_sheet_selected[REDDO_SKELETON_EDITOR_SHEET_KEY
 static SkeletonTimeline s_timeline;
 static SkeletonSlot s_slot;
 static SkeletonTint s_tint = {.picker = {.held = REDDO2D_NONE}, .channel = REDDO_SKELETON_TINT_BRIGHTNESS};
-static char s_tint_words[REDDO2D_SLOTS][REDDO_SKELETON_FIELD_BYTES];
+static char s_tint_words[REDDO2D_ATTACHMENTS][REDDO_SKELETON_FIELD_BYTES];
 // the record and the timeline of each curve on show in the Graph, sorted, and their count
 static unsigned long long s_sync_curves[REDDO_SKELETON_GRAPH_ROWS];
 static unsigned int s_sync_count = 0u;
@@ -3279,7 +3279,7 @@ int reddo_skeleton_slot_blended(const ReddoSkeletonEditorCfg *args)
     return skeleton_move_slot_blended_called(&(SkeletonMoveCfg){.state = &s_state, .owns = &s_own, .args = args});
 }
 
-// The Slot Color view of Spine. It has a color picker for the selected slots, and an attachment of the selection stands
+// The Color view of Spine. It has a color picker for the selected slots, and an attachment of the selection stands
 // for its `slot`. The first `slot` of the selection gives the color on show.
 //
 // A press on the area, on a bar or in a field changes each selected `slot`. A change of the alpha leaves the color of

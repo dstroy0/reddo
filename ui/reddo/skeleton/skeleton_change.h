@@ -165,16 +165,17 @@ void reddo_skeleton_change_tint(const Reddo2dSkeleton *skeleton, void *context);
 // the change of a ReddoSkeletonChangeWord
 void reddo_skeleton_change_word(const Reddo2dSkeleton *skeleton, void *context);
 
-// One key in the statement of each picked bone or each picked `slot`. First come the run, and the count of the bones or
-// of the slots at the last read. Then come the word of the key, the bits of the picked ones, and the word of each
-// value, EMBED_NULL for the default. Last comes the line that the cursor takes, 0 for the first line that changes
+// One key in the statement of each picked bone, `slot` or attachment. First come the run, and the count of the bones,
+// of the slots or of the attachments at the last read. Then come the word of the key, the bits of the picked ones, and
+// the word of each value, EMBED_NULL for the default. Last comes the line that the cursor takes, 0 for the first line
+// that changes
 typedef struct
 {
     ReddoSkeletonRun run;
     unsigned int count;
     const char *key_word;
-    unsigned long long picks[REDDO2D_BONES / 64u];
-    const char *words[REDDO2D_BONES];
+    unsigned long long picks[REDDO2D_ATTACHMENTS / 64u];
+    const char *words[REDDO2D_ATTACHMENTS];
     unsigned int line;
 } ReddoSkeletonChangeKeys;
 _Static_assert(REDDO2D_SLOTS <= REDDO2D_BONES, "skeleton_change.h: the picks and the words have room for each slot");
@@ -210,6 +211,7 @@ typedef struct
 void reddo_skeleton_change_boned(const Reddo2dSkeleton *skeleton, void *context);
 // the change of a ReddoSkeletonChangeKeys on the slots. A text with another count of slots takes no change
 void reddo_skeleton_change_slotted(const Reddo2dSkeleton *skeleton, void *context);
+void reddo_skeleton_change_attached(const Reddo2dSkeleton *skeleton, void *context);
 // The change of a ReddoSkeletonChangeDrawn: the `slot` statements and the keys of the draw order
 void reddo_skeleton_change_drawn(const Reddo2dSkeleton *skeleton, void *context);
 // The new line of a ReddoSkeletonChangeLine, the context of `args`, from the text of `args`. The caller puts it into
@@ -232,6 +234,7 @@ typedef struct
     void (*word)(const Reddo2dSkeleton *skeleton, void *context);
     void (*boned)(const Reddo2dSkeleton *skeleton, void *context);
     void (*slotted)(const Reddo2dSkeleton *skeleton, void *context);
+    void (*attached)(const Reddo2dSkeleton *skeleton, void *context);
     void (*drawn)(const Reddo2dSkeleton *skeleton, void *context);
     void (*stated)(const EachTextLengthCfg *args);
     void (*head)(const Reddo2dSkeleton *skeleton, void *context);
@@ -239,7 +242,7 @@ typedef struct
     void (*stepped)(const Reddo2dSkeleton *skeleton, void *context);
 } ReddoSkeletonChangeNs;
 EMBED_TABLE_LAYOUT(ReddoSkeletonChangeNs, attachment, bones, order, cleaned, layered, exported, rate, block, tint, word,
-                   boned, slotted, drawn, stated, head, images, stepped);
+                   boned, slotted, attached, drawn, stated, head, images, stepped);
 EMBED_TABLE_STORAGE ReddoSkeletonChangeNs reddo_skeleton_change EMBED_UNUSED = {
     .attachment = reddo_skeleton_change_attachment,
     .bones = reddo_skeleton_change_bones,
@@ -253,6 +256,7 @@ EMBED_TABLE_STORAGE ReddoSkeletonChangeNs reddo_skeleton_change EMBED_UNUSED = {
     .word = reddo_skeleton_change_word,
     .boned = reddo_skeleton_change_boned,
     .slotted = reddo_skeleton_change_slotted,
+    .attached = reddo_skeleton_change_attached,
     .drawn = reddo_skeleton_change_drawn,
     .stated = reddo_skeleton_change_stated,
     .head = reddo_skeleton_change_head,

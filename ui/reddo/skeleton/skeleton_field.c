@@ -76,7 +76,7 @@ unsigned int reddo_skeleton_field_put(const ReddoSkeletonFieldCfg *args)
     const unsigned int owner = reddo_skeleton_field_owner(args).owner;
     const int worded = reddo_skeleton_field_worded(args);
     const int colored = field_hexed(args);
-    // the number of bones of Split and a number of Slot Color have digits alone, as a frame has
+    // the number of bones of Split and a number of Color have digits alone, as a frame has
     const int valued = (owner != REDDO_SKELETON_FIELD_OF_BAR) && (owner != REDDO_SKELETON_FIELD_OF_SPLIT) &&
                        (owner != REDDO_SKELETON_FIELD_OF_TINT);
     const unsigned int numbers = valued ? (REDDO_SKELETON_MATH_BYTES - 1u) : REDDO_SKELETON_FIELD_DIGITS;

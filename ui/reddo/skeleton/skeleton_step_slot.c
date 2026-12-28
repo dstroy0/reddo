@@ -774,6 +774,58 @@ unsigned int skeleton_step_tint_picked(const SkeletonStepCfg *args)
     return lead;
 }
 
+// What the Color view changes: the slots of the selection in animate mode. In setup mode it is the selected slots, else
+// the selected attachments, else the selected bones. The bits of them go into `picks`, of REDDO2D_ATTACHMENTS bits. The
+// answer is the first one, REDDO2D_NONE for none, and its kind goes into `kind_out`, a REDDO2D_SKELETON_* or
+// REDDO2D_NODE_ATTACHMENT
+static unsigned int tint_target(const SkeletonStepCfg *args, unsigned int *kind_out, unsigned long long *picks)
+{
+    static const unsigned int s_kinds[3] = {REDDO2D_SKELETON_SLOT, REDDO2D_NODE_ATTACHMENT, REDDO2D_SKELETON_BONE};
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = picks, .val = 0u,
+               .bytes = (REDDO2D_ATTACHMENTS / 64u) * EMBED_SIZEOF(unsigned long long));
+    *kind_out = REDDO2D_SKELETON_SLOT;
+    if (args->state->editor->mode != REDDO_SKELETON_EDITOR_SETUP)
+    {
+        return skeleton_step_tint_picked(
+            &(SkeletonStepCfg){.state = args->state, .owns = args->owns, .picks_out = picks});
+    }
+    const unsigned int rooms[3] = {args->state->slot->count, args->state->slot->attachments,
+                                   args->state->editor->head.bones};
+    unsigned int count = 0u;
+    unsigned int *const nodes = skeleton_step_tree_nodes_taken(
+        &(SkeletonStepCfg){.state = args->state, .owns = args->owns, .count_out = &count});
+    unsigned int lead = REDDO2D_NONE;
+    for (unsigned int type = 0u; (nodes != EMBED_NULL) && (lead == REDDO2D_NONE) && (type < 3u); type += 1u)
+    {
+        for (unsigned int node = 0u; node < count; node += 1u)
+        {
+            const unsigned int at = nodes[node] - REDDO2D_SKELETON_PLACE(REDDO2D_SKELETON_KIND(nodes[node]), 0u);
+            if ((REDDO2D_SKELETON_KIND(nodes[node]) == s_kinds[type]) && (at < rooms[type]))
+            {
+                picks[at / 64u] |= 1ULL << (at % 64u);
+                lead = (lead == REDDO2D_NONE) ? at : lead;
+                *kind_out = s_kinds[type];
+            }
+        }
+    }
+    if (nodes != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(nodes, g_skeleton_owner);
+    }
+    return lead;
+}
+
+// the color 0xRRGGBBAA of the thing `at` of the kind `kind`, as tint_target gives them. A bone has a whole alpha
+static unsigned int tint_color(const SkeletonStepCfg *args, unsigned int kind, unsigned int at)
+{
+    const SkeletonSlot *const slot = args->owns->slot;
+    return (kind == REDDO2D_NODE_ATTACHMENT) ? slot->colors[at]
+           : (kind == REDDO2D_SKELETON_BONE)
+               ? (slot->bone_colors[at] | 0xffu)
+               : EMBED_CALL(reddo_skeleton_color.packed, ReddoSkeletonColorCfg, .channels = slot->now[at],
+                            .count = REDDO_SKELETON_SLOT_LIGHTS);
+}
+
 ReddoSkeletonTintShown skeleton_step_tint_shown(const SkeletonStepCfg *args)
 {
     ReddoSkeletonTintShown shown = {.small = args->owns->tint->small, .channel = args->owns->tint->channel};
@@ -782,22 +834,26 @@ ReddoSkeletonTintShown skeleton_step_tint_shown(const SkeletonStepCfg *args)
         return shown;
     }
     skeleton_call_slot_followed(&(SkeletonCallCfg){.state = args->state, .owns = args->owns});
-    unsigned long long picks[REDDO_SKELETON_SLOT_WORDS];
-    const unsigned int lead =
-        skeleton_step_tint_picked(&(SkeletonStepCfg){.state = args->state, .owns = args->owns, .picks_out = picks});
+    unsigned long long picks[REDDO2D_ATTACHMENTS / 64u];
+    unsigned int kind = REDDO2D_SKELETON_SLOT;
+    const unsigned int lead = tint_target(args, &kind, picks);
     if (lead == REDDO2D_NONE)
     {
         return shown;
     }
     shown.offered = 1;
-    shown.color = EMBED_CALL(reddo_skeleton_color.packed, ReddoSkeletonColorCfg,
-                             .channels = args->owns->slot->now[lead], .count = REDDO_SKELETON_SLOT_LIGHTS);
+    shown.color = tint_color(args, kind, lead);
+    float channels[3];
+    for (unsigned int channel = 0u; channel < 3u; channel += 1u)
+    {
+        // a byte of a color as its share from 0 to 1
+        channels[channel] = (float)((shown.color >> (24u - (8u * channel))) & 0xffu) / 255.0f;
+    }
     ReddoSkeletonColorPick *const pick = &args->owns->tint->picker.pick;
     *pick = EMBED_CALL(reddo_skeleton_color.picked, ReddoSkeletonColorCfg, .pick = *pick, .color = shown.color >> 8u);
     pick->alpha = shown.color & 0xffu;
-    const ReddoSkeletonColorMark mark =
-        EMBED_CALL(reddo_skeleton_color.marked, ReddoSkeletonColorCfg, .pick = *pick,
-                   .field = args->owns->tint->channel, .channels = args->owns->slot->now[lead]);
+    const ReddoSkeletonColorMark mark = EMBED_CALL(reddo_skeleton_color.marked, ReddoSkeletonColorCfg, .pick = *pick,
+                                                   .field = args->owns->tint->channel, .channels = channels);
     shown.mark[0] = mark.across;
     shown.mark[1] = mark.down;
     shown.bar = mark.bar;
@@ -810,17 +866,62 @@ ReddoSkeletonTintShown skeleton_step_tint_shown(const SkeletonStepCfg *args)
     return shown;
 }
 
+// The parts `parts` of the color `color` written into the statement of each picked attachment, or of each selected
+// bone. An attachment keeps the part that does not change. 1 where the text changed
+static int tint_statements_put(const SkeletonStepCfg *args, unsigned int kind, ReddoSkeletonChangeKeys *write)
+{
+    char digits[REDDO_SKELETON_FIELD_BYTES];
+    if (kind == REDDO2D_SKELETON_BONE)
+    {
+        EMBED_CALL(reddo_skeleton_color.digits, ReddoSkeletonColorCfg, .color = args->color | 0xffu,
+                   .count = COLOR_DIGITS_ALPHA, .text_out = digits);
+        // the gray of Spine is the default, and has no key
+        return skeleton_step_bone_key_put(
+            &(SkeletonStepCfg){.state = args->state,
+                               .owns = args->owns,
+                               .key_word = "color",
+                               .word = ((args->color >> 8u) == 0x989898u) ? EMBED_NULL : digits,
+                               .drag = args->drag});
+    }
+    write->count = args->owns->slot->attachments;
+    for (unsigned int at = 0u; at < write->count; at += 1u)
+    {
+        if (((write->picks[at / 64u] >> (at % 64u)) & 1ULL) == 0ULL)
+        {
+            continue;
+        }
+        const unsigned int own =
+            EMBED_CALL(reddo_skeleton_slot_color.mixed, ReddoSkeletonSlotColorCfg, .color = args->color,
+                       .other = tint_color(args, kind, at), .parts = args->parts);
+        EMBED_CALL(reddo_skeleton_color.digits, ReddoSkeletonColorCfg, .color = own, .count = COLOR_DIGITS_ALPHA,
+                   .text_out = args->owns->tint_words[at]);
+        const int plain = (own == 0xffffffffu) && (args->owns->slot->whites[at] != 0u);
+        write->words[at] = plain ? EMBED_NULL : args->owns->tint_words[at];
+    }
+    return skeleton_step_run_stayed(&(SkeletonStepCfg){.state = args->state,
+                                                       .owns = args->owns,
+                                                       .key = args->state->editor->key,
+                                                       .run = &write->run,
+                                                       .use = reddo_skeleton_change.attached,
+                                                       .setup = 1,
+                                                       .context = write});
+}
+
 int skeleton_step_tint_put(const SkeletonStepCfg *args)
 {
     const SkeletonEditor *const editor = args->state->editor;
     const int sets = editor->mode == REDDO_SKELETON_EDITOR_SETUP;
     ReddoSkeletonChangeKeys write = {
         .run = {.drag = args->drag}, .count = args->owns->slot->count, .key_word = "color"};
+    unsigned int kind = REDDO2D_SKELETON_SLOT;
     if ((args->parts == 0u) || (!sets && !skeleton_read_inherit_animates(&(SkeletonReadCfg){.state = args->state})) ||
-        (skeleton_step_tint_picked(
-             &(SkeletonStepCfg){.state = args->state, .owns = args->owns, .picks_out = write.picks}) == REDDO2D_NONE))
+        (tint_target(args, &kind, write.picks) == REDDO2D_NONE))
     {
         return 0;
+    }
+    if (kind != REDDO2D_SKELETON_SLOT)
+    {
+        return tint_statements_put(args, kind, &write);
     }
     const int keys = args->state->tools->auto_key != 0;
     for (unsigned int slot = 0u; slot < args->owns->slot->count; slot += 1u)

@@ -446,7 +446,7 @@ void skeleton_work_slot_keyed(const SkeletonWorkCfg *args);
 // The change of the `slot` `slot`: `parts` has the bits of its parts, and `color` and `dark` its colors. With `keys` at
 // 1 the next put of keys takes it
 void skeleton_work_slot_change_put(const SkeletonWorkCfg *args);
-// the drag in the picker of Slot Color ended
+// the drag in the picker of Color ended
 void skeleton_work_tint_released(const SkeletonWorkCfg *args);
 // the item of a curve: its attachment where it has one, or else its record at `target`
 unsigned int skeleton_work_sync_item(const SkeletonWorkCfg *args);

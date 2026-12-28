@@ -95,7 +95,7 @@ animate mode makes its animations. [The skeleton editor](ui/reddo/skeleton_edito
 - **Constraints.** IK, transform, path, physics and slider.
 - **Animation.** The Dopesheet and the Graph hold the keys and their curves. Auto Key sets a key at each change.
 - **Views.** Preview plays tracks with their mixes. `Ghosting` shows the poses round the frame on show, with their images
-  or their bones. Metrics counts what the skeleton costs in a game, and Problems lists its faults.
+  or their bones. Color has a picker for the slots, the attachments and the bones. Metrics counts what the skeleton costs in a game, and Problems lists its faults.
 - **Images.** A PSD file imports as a skeleton, and it can import again after a change. The texture packer writes an
   atlas, and it unpacks one.
 

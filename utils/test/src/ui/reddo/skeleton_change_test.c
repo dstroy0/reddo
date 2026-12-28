@@ -226,6 +226,16 @@ static void keys_checked(void)
     ReddoSkeletonChangeKeys tint = {.count = 1u, .key_word = "color", .picks = {1ULL}, .words = {"112233ff"}};
     check_that((changed(s_bones, reddo_skeleton_change.slotted, &tint, &tint.run) == 5u) && made_has(" color 112233ff"),
                "a picked slot takes the key, and the cursor goes to the first change");
+    // the names of the attachments go against the order of their lines
+    static const char s_worn[] = "skeleton o\nbone root\nslot root.a\nskin default\n"
+                                 "attachment root.a.two boundingbox color 112233ff\nvertices 0 0 1 0 1 1\nend\n"
+                                 "attachment root.a.one point\nend\n";
+    ReddoSkeletonChangeKeys worn = {
+        .count = 2u, .key_word = "color", .picks = {3ULL}, .words = {"445566ff", EMBED_NULL}};
+    check_that((changed(s_worn, reddo_skeleton_change.attached, &worn, &worn.run) == 5u) &&
+                   made_has("attachment root.a.two boundingbox\nvertices 0 0 1 0 1 1\nend\n"
+                            "attachment root.a.one point color 445566ff\nend\n"),
+               "each picked attachment takes its own word, in the order of the lines");
     static const char s_slots[] = "skeleton o\nbone root\nslot root.a\nslot root.b\n";
     const unsigned int order[2] = {1u, 0u};
     ReddoSkeletonChangeDrawn drawn = {.slots = 2u, .order = order, .line = 3u};

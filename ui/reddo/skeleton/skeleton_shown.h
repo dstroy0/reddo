@@ -202,12 +202,12 @@ typedef struct
     float grip[2];
 } ReddoSkeletonPanesShown;
 
-// what a press of Slot Color holds: the bar of the alpha, the area, or the bar of the channel
+// what a press of Color holds: the bar of the alpha, the area, or the bar of the channel
 #define REDDO_SKELETON_TINT_HELD_ALPHA 0u
 #define REDDO_SKELETON_TINT_HELD_AREA 1u
 #define REDDO_SKELETON_TINT_HELD_BAR 2u
 
-// Slot Color as the view shows it: 1 where the selection has a `slot`, and 1 where the view hides its numbers. Then
+// Color as the view shows it: 1 where the selection has a color, and 1 where the view hides its numbers. Then
 // come the channel of the bar and the color 0xRRGGBBAA. The place of the color in the area and on the bar follows, from
 // 0 to 1. Last come the digits of the fields
 typedef struct

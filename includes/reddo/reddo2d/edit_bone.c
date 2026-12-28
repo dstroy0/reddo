@@ -294,6 +294,64 @@ int reddo2d_edit_bone_written(const Reddo2dEditCfg *args)
     return written && begun && (mmgr_line_ok(args->out) != EMBED_FALSE);
 }
 
+// the picked attachment with the first statement after the line `line`, `count` of the attachments for none
+static unsigned int attachment_after(const Reddo2dEditCfg *args, unsigned int line)
+{
+    const Reddo2dSkeleton *const skeleton = args->skeleton_read;
+    const unsigned int count = skeleton->count.attachments;
+    unsigned int found = count;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        const unsigned int own = skeleton->attachments[at].line;
+        const int before = (found == count) || (own < skeleton->attachments[found].line);
+        const int picked = ((args->vertex_picks[at / 64u] >> (at % 64u)) & 1ULL) != 0ULL;
+        found = (picked && (own > line) && before) ? at : found;
+    }
+    return found;
+}
+
+// The statement at the line `line` onto the output of `args` with the value `word` for the key, by `keyed`. The lines
+// before it go out too where `begun` is 1. 1, or 0 where the statement does not take the key
+static int statement_walked(const Reddo2dEditCfg *args, EditWalk *walk, unsigned int line, int begun, const char *word,
+                            int (*keyed)(const Reddo2dEditCfg *args))
+{
+    edit_walked(args, walk, line, begun);
+    args->places_out[0] = begun ? args->places_out[0] : walk->line;
+    const unsigned int from = walk->at;
+    edit_walked(args, walk, walk->line + 1u, 0);
+    const int ended = (walk->at > from) && (args->text[walk->at - 1u] == '\n');
+    const Reddo2dEditCfg statement = {.text = args->text + from,
+                                      .length = walk->at - from - (ended ? 1u : 0u),
+                                      .key_word = args->key_word,
+                                      .value_word = word,
+                                      .out = args->out};
+    const int written = keyed(&statement);
+    if (ended)
+    {
+        mmgr_line_ch(args->out, '\n');
+    }
+    return written;
+}
+
+int reddo2d_edit_attachments_keyed(const Reddo2dEditCfg *args)
+{
+    const Reddo2dSkeleton *const skeleton = args->skeleton_read;
+    EditWalk walk = {.line = 1u};
+    int written = 1;
+    int begun = 0;
+    // the table has the attachments in the order of their names, and the text goes in the order of its lines
+    unsigned int at = attachment_after(args, 0u);
+    while (written && (at < skeleton->count.attachments))
+    {
+        written = statement_walked(args, &walk, skeleton->attachments[at].line, begun, args->words_read[at],
+                                   reddo2d_edit_attachment_keyed);
+        begun = 1;
+        at = attachment_after(args, skeleton->attachments[at].line);
+    }
+    args->places_out[1] = (walk.at < args->length) ? walk.line : 0u;
+    return written && begun && (mmgr_line_ok(args->out) != EMBED_FALSE);
+}
+
 // The statements of the picked bones, or of the picked slots with `slots` at 1, each with its new value for the key
 static int bone_statements_keyed(const Reddo2dEditCfg *args, int slots)
 {
@@ -309,22 +367,9 @@ static int bone_statements_keyed(const Reddo2dEditCfg *args, int slots)
         {
             continue;
         }
-        edit_walked(args, &walk, slots ? skeleton->slots[at].line : skeleton->bones[at].line, begun);
-        args->places_out[0] = begun ? args->places_out[0] : walk.line;
+        written = statement_walked(args, &walk, slots ? skeleton->slots[at].line : skeleton->bones[at].line, begun,
+                                   args->words_read[at], slots ? reddo2d_edit_keyed : edit_bone_keyed);
         begun = 1;
-        const unsigned int from = walk.at;
-        edit_walked(args, &walk, walk.line + 1u, 0);
-        const int ended = (walk.at > from) && (args->text[walk.at - 1u] == '\n');
-        const Reddo2dEditCfg statement = {.text = args->text + from,
-                                          .length = walk.at - from - (ended ? 1u : 0u),
-                                          .key_word = args->key_word,
-                                          .value_word = args->words_read[at],
-                                          .out = args->out};
-        written = slots ? reddo2d_edit_keyed(&statement) : edit_bone_keyed(&statement);
-        if (ended)
-        {
-            mmgr_line_ch(args->out, '\n');
-        }
     }
     args->places_out[1] = (walk.at < args->length) ? walk.line : 0u;
     return written && begun && (mmgr_line_ok(args->out) != EMBED_FALSE);

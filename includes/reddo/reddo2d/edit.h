@@ -843,6 +843,9 @@ EMBED_TABLE_STORAGE Reddo2dEditBonesNs reddo2d_edit_bones EMBED_UNUSED = {
 // The statements of the slots of `skeleton_read` whose bits are in `vertex_picks` onto `out`, each with a new value for
 // the key `key_word`, as `reddo2d_edit_bone_keyed` does it for bones (edit_bone.c)
 int reddo2d_edit_slots_keyed(const Reddo2dEditCfg *args);
+// The same for the attachments whose bits are in `vertex_picks`, REDDO2D_ATTACHMENTS bits at most, with the words at
+// `words_read` (edit_bone.c)
+int reddo2d_edit_attachments_keyed(const Reddo2dEditCfg *args);
 // The draw order `order_read` given to the setup pose of `skeleton_read`, the `slot` at each place. The `slot`
 // statements take their new order on the same lines, and each key of the draw order keeps its order. `lines` gives the
 // lines from the first `slot` that moves to the last one. The change goes onto `out` and into `pieces_out`, and the
@@ -853,11 +856,13 @@ int reddo2d_edit_slots_ordered(const Reddo2dEditCfg *args);
 typedef struct
 {
     int (*keyed)(const Reddo2dEditCfg *args);
+    int (*attached)(const Reddo2dEditCfg *args);
     int (*ordered)(const Reddo2dEditCfg *args);
 } Reddo2dEditSlotsNs;
-EMBED_TABLE_LAYOUT(Reddo2dEditSlotsNs, keyed, ordered);
+EMBED_TABLE_LAYOUT(Reddo2dEditSlotsNs, keyed, attached, ordered);
 EMBED_TABLE_STORAGE Reddo2dEditSlotsNs reddo2d_edit_slots EMBED_UNUSED = {
     .keyed = reddo2d_edit_slots_keyed,
+    .attached = reddo2d_edit_attachments_keyed,
     .ordered = reddo2d_edit_slots_ordered,
 };
 

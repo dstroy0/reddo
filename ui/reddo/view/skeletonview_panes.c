@@ -47,7 +47,7 @@ static const SkeletonviewPane s_view_panes[REDDO_SKELETON_PANES] = {
     {"Playback", REDDO_SKELETONVIEW_PLAYBACK_PARTS, 0, skeletonview_playback_laid, skeletonview_playback_press,
      EMBED_NULL, EMBED_NULL, skeletonview_playback_dragged, skeletonview_playback_draw,
      REDDO_SKELETONVIEW_PLAYBACK_SLIDER, REDDO_SKELETON_PLAYBACK_SLIDERS},
-    {"Slot Color", REDDO_SKELETONVIEW_TINT_PARTS, 0, skeletonview_tint_laid, skeletonview_tint_press, EMBED_NULL,
+    {"Color", REDDO_SKELETONVIEW_TINT_PARTS, 0, skeletonview_tint_laid, skeletonview_tint_press, EMBED_NULL,
      EMBED_NULL, EMBED_NULL, skeletonview_tint_draw, 0u, 0u},
     {"Ghosting", REDDO_SKELETONVIEW_GHOST_PARTS, 0, skeletonview_ghosts_laid, skeletonview_ghosts_press, EMBED_NULL,
      EMBED_NULL, skeletonview_ghosts_dragged, skeletonview_ghosts_draw, REDDO_SKELETONVIEW_GHOST_SLIDER,

@@ -4,7 +4,7 @@
 // a view and bakes it through the store of the sheets. Then it presses the view as a person does
 #include "skeleton_editor_check.h"
 
-// 1 where the field `field` of Slot Color shows `text`
+// 1 where the field `field` of Color shows `text`
 static int tint_reads(unsigned int field, const char *text)
 {
     const char *const own = shown_read().tint.texts[field];
@@ -12,7 +12,7 @@ static int tint_reads(unsigned int field, const char *text)
            EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = own, .other = text, .cap = REDDO_SKELETON_FIELD_BYTES);
 }
 
-// The part `part` of Slot Color pressed at its middle, a drag from there by `x` and `y` pixels, and the release
+// The part `part` of Color pressed at its middle, a drag from there by `x` and `y` pixels, and the release
 static void tint_dragged(Work *work, const WindowFrame *frame, unsigned int part, int x, int y)
 {
     int middle_x = 0;
@@ -27,7 +27,7 @@ static void tint_dragged(Work *work, const WindowFrame *frame, unsigned int part
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
 }
 
-// The Slot Color view of Spine. It takes the color of each selected `slot`, and of the `slot` of a selected attachment
+// The Color view of Spine. It takes the color of each selected `slot`, attachment or bone
 static void tint_checked(Work *work, const WindowFrame *frame)
 {
     static const char s_tints[] = "skeleton tints\n"
@@ -58,7 +58,12 @@ static void tint_checked(Work *work, const WindowFrame *frame)
     (void)editor_stepped(key, "skel/tints.skeleton");
     EMBED_CALL(reddo_skeleton_panes.turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_PANE_SLOT_COLOR);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_BONE, "root"));
-    check_that(!shown_read().tint.offered, "with a bone as the selection, Slot Color has no `slot`");
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    check_that(shown_read().tint.offered && tint_reads(REDDO_SKELETON_TINT_HEX, "989898ff"),
+               "with a bone as the selection, Color shows the color of the bone");
+    tint_dragged(work, frame, REDDO_SKELETONVIEW_TINT_BAR + REDDO_SKELETON_TINT_HELD_BAR, 0, 4000);
+    check_that(view_holds(key, "bone root length 4 color 000000ff\n"), "and a drag writes it");
+    text_undone(key);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_SLOT, "hat"));
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     check_that(shown_read().tint.offered && tint_reads(REDDO_SKELETON_TINT_HUE, "0") &&
@@ -66,11 +71,18 @@ static void tint_checked(Work *work, const WindowFrame *frame)
                    tint_reads(REDDO_SKELETON_TINT_BRIGHTNESS, "100") && tint_reads(REDDO_SKELETON_TINT_RED, "255") &&
                    tint_reads(REDDO_SKELETON_TINT_GREEN, "0") && tint_reads(REDDO_SKELETON_TINT_ALPHA, "128") &&
                    tint_reads(REDDO_SKELETON_TINT_HEX, "ff000080"),
-               "Slot Color shows the numbers of the selected `slot`");
+               "Color shows the numbers of the selected `slot`");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_ATTACHMENT, "brim"));
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    check_that(shown_read().tint.offered && tint_reads(REDDO_SKELETON_TINT_HEX, "ff000080"),
-               "with an attachment as the selection, Slot Color shows its `slot`");
+    check_that(shown_read().tint.offered && tint_reads(REDDO_SKELETON_TINT_HEX, "60f000ff"),
+               "with an attachment as the selection, setup mode shows the color of the attachment");
+    tint_dragged(work, frame, REDDO_SKELETONVIEW_TINT_BAR + REDDO_SKELETON_TINT_HELD_ALPHA, 0, 4000);
+    check_that(view_holds(key, "attachment root.hat.brim boundingbox color 60f00000\n") &&
+                   view_holds(key, "slot root.hat color ff000080 attachment brim\n"),
+               "a drag writes it into the attachment, and the `slot` stays");
+    text_undone(key);
+    (void)pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_SLOT, "hat"));
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     tint_dragged(work, frame, REDDO_SKELETONVIEW_TINT_BAR + REDDO_SKELETON_TINT_HELD_ALPHA, 0, -4000);
     check_that(view_holds(key, "slot root.hat color ff0000ff attachment brim\n") &&
                    view_holds(key, "slot root.belt color 00ff00ff\n"),

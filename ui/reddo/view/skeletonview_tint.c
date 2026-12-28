@@ -1,6 +1,6 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// skeletonview_tint.c: the floating Slot Color pane of the skeleton view (skeletonview_panes.c), as the Slot Color view
+// skeletonview_tint.c: the floating Color pane of the skeleton view (skeletonview_panes.c), as the Color view
 // of Spine. It has a bar of the alpha, an area of colors, a bar of one channel, and the numbers at the right.
 //
 // The radio buttons pick the channel of the bar. For the brightness the area is a wheel of the hue and the saturation.
