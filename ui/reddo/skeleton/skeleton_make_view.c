@@ -25,6 +25,7 @@ void skeleton_make_shown(const SkeletonMakeCfg *args, ReddoSkeletonEditorShown *
     unsigned int position_count = 0u;
     const ReddoSkeletonPosition *const positions = skeleton_call_positions(
         &(SkeletonCallCfg){.state = args->state, .owns = args->owns, .count_out = &position_count});
+    const Reddo2dEditVertices *const shade = skeleton_read_vertices_shade(&(SkeletonReadCfg){.state = args->state});
     *shown_out = (ReddoSkeletonEditorShown){
         .key = editor->key,
         .head = &editor->head,
@@ -222,6 +223,8 @@ void skeleton_make_shown(const SkeletonMakeCfg *args, ReddoSkeletonEditorShown *
                 ? args->state->tree->tree[args->state->picked->attachment_row].inherits
                 : 0u,
         .picked_row = skeleton_read_picked_row(&(SkeletonReadCfg){.state = args->state}),
+        .shade_places = (shade != EMBED_NULL) ? shade->world : EMBED_NULL,
+        .shade_count = (shade != EMBED_NULL) ? shade->vertices : 0u,
         .rows_taken = skeleton_read_rows_taken(&(SkeletonReadCfg){.state = args->state}) ? 1u : 0u,
         .animation_layered = skeleton_call_animation_layered(&(SkeletonCallCfg){.state = args->state}),
         .exports = skeleton_call_exports(&(SkeletonCallCfg){.state = args->state}),

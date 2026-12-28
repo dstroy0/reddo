@@ -65,6 +65,9 @@ bone, and a vertex of another attachment takes a press that finds no bone. The v
 show as marks, and a path shows the line from each knot to its two handles. With Ctrl, a press puts a vertex into the
 selection or out of it. Space and Escape end the selection.
 
+While a drag moves the vertices of a path, a `boundingbox` or a clip, the outline at the press shows as a shadow, as in
+Spine 4.3.
+
 In setup mode, a drag moves the selected vertices, and the block of the attachment takes its new lines of `vertices`
 (`edit.h`). A drag of a knot moves its handles with it. A drag of a handle turns the handle on the other side of the
 knot by the same angle. With Alt, the handle moves alone, and with Shift, it keeps its angle. A weighted vertex moves

@@ -11,7 +11,8 @@
 // A region draws the lines round its image while it is the selection, with no marks.
 //
 // Another selected outline draws a mark on each vertex, and a path draws a line from each knot to its handles. A knot
-// has a larger mark than a handle, and a selected vertex draws in the color of a selection. While New makes the path
+// has a larger mark than a handle, and a selected vertex draws in the color of a selection. While a drag moves the
+// vertices, the outline at the press draws under them as a shadow. While New makes the path
 // again, its knots draw in place of the outline of the path
 #include "skeletonview_internal.h"
 
@@ -21,6 +22,8 @@
 #define OUTLINES_STEPS 16u
 // the pixels of the crosshair of the origin of Rotate and Scale, across and down, at the scale 100
 #define OUTLINES_ORIGIN 21
+// the alpha of the shadow of a drag, a third of the whole
+#define OUTLINES_SHADE 0x55000000u
 // the step of Smoothing of the edges of Highlight attachments, the whole mix of the nearest pixels
 #define OUTLINES_SMOOTH 10u
 
@@ -237,6 +240,15 @@ void skeletonview_outlines_draw(const SkeletonviewCtx *args)
             outlines_one(args, &made, shown->shape_places, 1u);
             outlines_vertices(args, &made, shown->shape_places);
             continue;
+        }
+        if ((shown->shade_places != EMBED_NULL) && (outline->slot == shown->shape_slot))
+        {
+            const Reddo2dBakeOutline shade = {.type = shown->shape_type,
+                                              // the alpha is the last byte of a color of an attachment
+                                              .color = (outline->color & 0xFFFFFF00u) | (OUTLINES_SHADE >> 24u),
+                                              .count = shown->shade_count,
+                                              .closed = shown->shape_closed};
+            outlines_one(args, &shade, shown->shade_places, 0u);
         }
         outlines_one(args, outline, shown->outline_places, 0u);
     }

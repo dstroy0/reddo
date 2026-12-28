@@ -675,6 +675,9 @@ int skeleton_read_vertices_typed(const SkeletonReadCfg *args);
 unsigned int skeleton_read_vertices_shown(const SkeletonReadCfg *args);
 // 1 while a press holds a drag of vertices
 int skeleton_read_vertices_held(const SkeletonReadCfg *args);
+// The press of the drag that moves the vertices of a path, a `boundingbox` or a clip, EMBED_NULL for none. The viewport
+// draws the outline at that press as a shadow (skeleton_read_mesh.c)
+const Reddo2dEditVertices *skeleton_read_vertices_shade(const SkeletonReadCfg *args);
 // The shares of the drag of the vertices that goes on, and 1 while a stroke or a slider of the Weights tool goes on
 //
 const float *skeleton_read_vertices_shares(const SkeletonReadCfg *args);

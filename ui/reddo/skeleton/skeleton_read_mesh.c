@@ -259,6 +259,13 @@ int skeleton_read_vertices_held(const SkeletonReadCfg *args)
     return args->state->vertex_drag->held;
 }
 
+const Reddo2dEditVertices *skeleton_read_vertices_shade(const SkeletonReadCfg *args)
+{
+    const SkeletonVertexDrag *const drag = args->state->vertex_drag;
+    return (drag->held && drag->moved && (drag->drag.press.type != REDDO2D_ATTACHMENT_MESH)) ? &drag->drag.press
+                                                                                             : EMBED_NULL;
+}
+
 const float *skeleton_read_vertices_shares(const SkeletonReadCfg *args)
 {
     return args->state->vertex_drag->drag.share;

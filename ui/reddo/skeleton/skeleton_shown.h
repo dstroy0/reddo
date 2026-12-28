@@ -974,6 +974,10 @@ typedef struct
     unsigned int path_tool;
     // a bit for each vertex of the selection off its setup pose in animate mode, EMBED_NULL for none
     const unsigned long long *vertex_deforms;
+    // the places of the vertices at the press of the drag that moves them, with their count. They are EMBED_NULL with
+    // no such drag, and for a mesh
+    const float *shade_places;
+    unsigned int shade_count;
     const float *shape_places;
     unsigned int shape_count;
     unsigned int shape_places_closed;

@@ -129,8 +129,30 @@ static void vertices_checked(Raster *raster, Work *work, const WindowFrame *fram
     check_that((arm_moved(work, frame, 8.0f, -8.0f) == WORK_EDITED) &&
                    view_holds(key, "boundingbox color 00ff00ff\nvertices -7 -7 8 -8 7 -5 -7 -5\nend\n"),
                "a drag of the corner moves it alone");
+    char moved[CHECK_COPY];
+    memor.set(&(MemoriaCfg){.dst = moved, .val = 0, .bytes = EMBED_SIZEOF(moved)});
+    (void)EMBED_CALL(reddo_text.whole, ReddoTextCfg, .key = key, .each = text_copied, .context = moved);
+    baked("skel/rope.skeleton", moved, 2ULL);
+    (void)editor_stepped(key, "skel/rope.skeleton");
+    drawn(raster, work, frame, palette);
+    const Rect dragged = arm_box(frame);
+    const Color shade = pixel_at(raster, arm_pixel(dragged, 7.0f), arm_row(dragged, -6.0f));
+    unsigned int own = 0u;
+    for (unsigned int at = 0u; at < shown_read().outline_count; at += 1u)
+    {
+        own = (shown_read().outlines[at].slot == 2u) ? shown_read().outlines[at].first : own;
+    }
+    const int shaded = (shown_read().shade_places != EMBED_NULL) && (shown_read().shade_count == 4u) &&
+                       near(shown_read().shade_places[2] + 1.0f, shown_read().outline_places[2u * (own + 1u)]);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    drawn(raster, work, frame, palette);
+    check_that(shaded && (shown_read().shade_places == EMBED_NULL) &&
+                   (pixel_at(raster, arm_pixel(dragged, 7.0f), arm_row(dragged, -6.0f)) != shade),
+               "the outline at the press shows as a shadow until the release");
     arm_undone(work, frame, key);
     check_that(view_holds(key, "vertices -7 -7 7 -7 7 -5 -7 -5\n"), "one undo takes back the move of the corner");
+    baked("skel/rope.skeleton", s_rope, 3ULL);
+    (void)editor_stepped(key, "skel/rope.skeleton");
     check_that((arm_pressed(work, frame, 6.0f, 3.0f, 0u) == WORK_CURSOR) &&
                    EMBED_CALL(reddo_text.cursor, ReddoTextCfg, .key = key, .cursor = &cursor) &&
                    (cursor.line == 13ULL) && (shown_read().shape_slot == 1u) &&
