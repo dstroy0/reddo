@@ -6,6 +6,7 @@
 
 #include "../../../includes/reddo/reddo2d/edit.h"
 #include "../../../includes/reddo/reddo2d/edit_tree.h"
+#include "../../../includes/reddo/reddo2d/image_file.h"
 #include "../../../includes/reddo/reddo2d/pose.h"
 #include "platform/platform.h"
 #include "skeleton_attachment_change.h"
@@ -264,10 +265,19 @@ static int tree_names_equal(const char *one, const char *other)
            EMBED_FALSE;
 }
 
-// the change of Rename of the one node of `read`, onto its run
+// The change of Rename of the one node of `read`, onto its run. An attachment names its image with no end, and thus the
+// end of an image file goes from the name
 static void tree_renamed(const Reddo2dSkeleton *skeleton, ReddoSkeletonTreeEditRead *read)
 {
-    const char *const name = read->typed;
+    const unsigned int kind = REDDO2D_SKELETON_KIND(read->nodes[0]);
+    const int imaged =
+        (kind == REDDO2D_NODE_ATTACHMENT) || (kind == REDDO2D_NODE_PLACEHOLDER) || (kind == REDDO2D_NODE_PATH);
+    const unsigned int end = imaged ? EMBED_CALL(reddo2d_image_file.end, Reddo2dImageFileCfg, .path = read->typed) : 0u;
+    char typed[REDDO2D_CHAIN_BYTES];
+    const embed_word length =
+        EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = typed, .src = read->typed, .cap = REDDO2D_CHAIN_BYTES);
+    typed[length - end] = '\0';
+    const char *const name = typed;
     (void)EMBED_CALL(reddo_skeleton_run.renamed, ReddoSkeletonRunCfg, .run = &read->run, .skeleton_read = skeleton,
                      .nodes_read = read->nodes, .names_read = &name, .nodes = read->count,
                      .options = read->options & read->offers);

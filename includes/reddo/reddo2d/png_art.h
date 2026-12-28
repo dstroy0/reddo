@@ -1,7 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// png_art.h: art drawn as PNG files, one file for each part. The path of a file in the folder of the art names its
-// part as a chain. Each folder and each dot of the file name begin a link, and the end `.png` goes. Thus
+// png_art.h: art drawn as PNG files and JPEG files, one file for each part. The path of a file in the folder of the art
+// names its part as a chain. Each folder and each dot of the file name begin a link, and the end of the name goes. Thus
 // `hero/arm.left.png` is the part hero.arm.left, as an SVG group of that chain is.
 //
 // A file name that ends in `_` and digits is a frame of an animation. The digits are its index, as the atlas of
@@ -9,7 +9,7 @@
 // digits has the index -1.
 //
 // The parts sort once by name and index, and each find is a binary search, as the regions of an atlas are (atlas.c).
-// A PNG reads at its own size into a raster through the reader of the window (png.h) (png_art.c)
+// A file reads at its own size into a raster through the readers of the window (png.h, jpeg.h) (png_art.c)
 #ifndef REDDO2D_PNG_ART_H
 #define REDDO2D_PNG_ART_H
 #include "embed_dispatch_layout.h"
@@ -19,7 +19,7 @@
 
 typedef struct Reddo2dPngArtCfg Reddo2dPngArtCfg;
 
-// the most pixels of a PNG of art, and the most digits of the index of a frame
+// the most pixels of an image of art, and the most digits of the index of a frame
 #define REDDO2D_PNG_PIXELS (1u << 24u)
 #define REDDO2D_PNG_INDEX_DIGITS 6u
 
@@ -34,7 +34,7 @@ typedef struct
 
 // The path of `length` bytes at `path`, in the folder of the art, as a part into `part_out`, with `file` as its file.
 // A `/` or a `\` goes between two folders. The answer is REDDO2D_READ, or one of these refusals:
-// - REDDO2D_UNKNOWN for a path that does not end in `.png` in any case, or for an empty link.
+// - REDDO2D_UNKNOWN for a path that has no end of an image file (image_file.h), or for an empty link.
 // - REDDO2D_UNKNOWN for a tab, a return or a double quote, which no name of a skeleton holds.
 // - REDDO2D_TEXT_LONG for a name past REDDO2D_CHAIN_BYTES, and REDDO2D_RANGE for an index past
 //   REDDO2D_PNG_INDEX_DIGITS digits.
@@ -50,11 +50,11 @@ unsigned int reddo2d_png_part_found(const Reddo2dPngArtCfg *args);
 // The place of the part of the file whose name is the terminated `name` with no `.png`, REDDO2D_NONE where none. The
 // digits after a last `_` of the name are the index of the part, as they are in the name of the file
 unsigned int reddo2d_png_part_imaged(const Reddo2dPngArtCfg *args);
-// The PNG of `size` bytes at `bytes` read at its own size into `raster_out`. Its pixels, each straight 0xAARRGGBB, lie
-// in a cell from `owner`, which the caller gives back. The cell is on the persistent tier where `persistent` is 1,
-// else on the temporary tier. The answer is REDDO2D_READ, or:
-// - REDDO2D_NUMBER for bytes that are no PNG, or a PNG that does not read.
-// - REDDO2D_RANGE for a PNG past REDDO2D_PNG_PIXELS, and REDDO2D_NO_CELL where the pool has no cell.
+// The PNG or the JPEG of `size` bytes at `bytes` read at its own size into `raster_out`. Its pixels, each straight
+// 0xAARRGGBB, lie in a cell from `owner`, which the caller gives back. The cell is on the persistent tier where
+// `persistent` is 1, else on the temporary tier. The answer is REDDO2D_READ, or:
+// - REDDO2D_NUMBER for bytes that are no PNG and no JPEG, or an image that does not read.
+// - REDDO2D_RANGE for an image past REDDO2D_PNG_PIXELS, and REDDO2D_NO_CELL where the pool has no cell.
 unsigned int reddo2d_png_read(const Reddo2dPngArtCfg *args);
 
 struct Reddo2dPngArtCfg

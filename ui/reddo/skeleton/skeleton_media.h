@@ -50,7 +50,7 @@ void reddo_skeleton_media_ended(const ReddoSkeletonMediaCfg *args);
 // there, and another folder its whole path. 1, or 0 for a path that a skeleton cannot name
 int reddo_skeleton_media_relative(const ReddoSkeletonMediaCfg *args);
 // The name that a skeleton gives the image at the whole path `path`, into `path_out` of REDDO2D_CHAIN_BYTES. That is
-// its path from the folder of Images with no `.png`. 1, or 0 for a file that is not a PNG file in that folder
+// its path from the folder of Images with no end. 1, or 0 for a file that is no image file in that folder
 int reddo_skeleton_media_named(const ReddoSkeletonMediaCfg *args);
 
 struct ReddoSkeletonMediaCfg

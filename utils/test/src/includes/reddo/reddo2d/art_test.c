@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // art_test.c: the check of the read of the art of a skeleton from the disk. An empty `images` reads no art. An SVG file
-// reads into its groups, and an SVG that does not close is a refusal at its line. A folder reads each PNG file of it
-// and of its folders into a part and a raster. The parts sort by name and index, and a file that is no PNG stays out.
+// reads into its groups, and an SVG that does not close is a refusal at its line. A folder reads each image file of
+// it and of its folders into a part and a raster. The parts sort by name and index, and each other file stays out.
 //
 // A path that names nothing is a refusal. Each read gives back each cell that it took. The stamp of an SVG is its time
 // of change. The stamp of a folder is the count and the newest time of its PNG files
@@ -10,6 +10,7 @@
 #include "../../../../../../includes/reddo/reddo2d/art.h"
 #include "../../../../../../includes/reddo/reddo2d/png_write.h"
 #include "../../../check/check.h"
+#include "formats/jpeg/jpeg_write.h"
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
 
@@ -44,6 +45,24 @@ static void png_file_put(const char *relative, unsigned int width, Color color)
                           .out = file, .room = EMBED_SIZEOF(file), .size_out = &size,
                           .owner = g_view_owner) == REDDO2D_READ,
                "the writer gives a PNG of the check");
+    file_written(relative, file, size);
+}
+
+// the file `relative` written as a JPEG of `width` by 8 pixels, each `color`
+static void jpeg_file_put(const char *relative, unsigned int width, Color color)
+{
+    Color pixels[16u * 8u];
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(pixels) / EMBED_SIZEOF(pixels[0])); at += 1u)
+    {
+        pixels[at] = color;
+    }
+    const Raster raster = {.width = width, .height = 8u, .pixels = pixels};
+    unsigned char file[8192];
+    unsigned long long size = 0ULL;
+    check_that(EMBED_CALL(formats_jpeg_write.written, JpegWriteCfg, .width = width, .height = 8u, .raster = &raster,
+                          .quality = JPEG_WRITE_BEST, .ground = 0xffffffffu, .out = file, .room = EMBED_SIZEOF(file),
+                          .size_out = &size) == JPEG_WRITTEN,
+               "the writer gives a JPEG of the check");
     file_written(relative, file, size);
 }
 
@@ -129,6 +148,38 @@ static void png_checked(void)
                "a new PNG file changes the stamp of its folder");
     file_written("parts/hero/bad..name.png", "x", 1u);
     check_that(art_read("parts", &art, &line) == REDDO2D_UNKNOWN, "a PNG that names no part is a refusal");
+}
+
+// JPEG files beside PNG files. The attachment names no end, and thus two files can have one name
+static void jpeg_checked(void)
+{
+    char path[PATH_MAX_LEN];
+    path_of("mixed", path);
+    check_that(platform_folder_made(path), "the folder of the two kinds of image is made");
+    png_file_put("mixed/arm.png", 3u, 0xff0000ffu);
+    jpeg_file_put("mixed/arm.jpg", 8u, 0xffff0000u);
+    jpeg_file_put("mixed/head.jpg", 16u, 0xffff0000u);
+    jpeg_file_put("mixed/head.jpeg", 8u, 0xff00ff00u);
+    jpeg_file_put("mixed/walk_0.JPEG", 8u, 0xff00ff00u);
+    Reddo2dArt art;
+    unsigned int line = 0u;
+    const unsigned int answer = art_read("mixed", &art, &line);
+    check_that((answer == REDDO2D_READ) && (art.parts_count == 3u) && part_is(&art, 0u, "arm", -1, 3u) &&
+                   part_is(&art, 1u, "head", -1, 16u) && part_is(&art, 2u, "walk", 0, 8u),
+               "a folder reads its JPEG files too, and of two files of one name the PNG and then the .jpg");
+    if (answer == REDDO2D_READ)
+    {
+        const Color red = art.raster_list[art.parts[1].file]->pixels[0];
+        // a JPEG at its best quality is a few steps of a channel from the color
+        check_that((((red >> 16u) & 0xffu) > 0xf0u) && ((red & 0xffffu) < 0x1000u) && ((red & 0xffu) < 0x10u),
+                   "a JPEG reads to the pixels of its file");
+        EMBED_CALL(reddo2d_art.ended, Reddo2dArtCfg, .art = &art, .owner = g_view_owner);
+    }
+    Reddo2dArtStamp stamp = {0};
+    check_that((art_stamp("mixed", &stamp) == REDDO2D_READ) && (stamp.count == 3u),
+               "the stamp of a folder counts its JPEG files");
+    file_written("mixed/torn.jpg", "\xff\xd8\xff and no more of a file than this", 36u);
+    check_that(art_read("mixed", &art, &line) == REDDO2D_NUMBER, "a JPEG that does not read is a refusal");
 }
 
 // whether the images of `name` in the art `images` are `count` from the number `start` with `digits` digits
@@ -246,6 +297,7 @@ int program_main(int word_count, char **words)
     check_folder("art_tree", s_root);
     svg_checked();
     png_checked();
+    jpeg_checked();
     sequence_checked();
     missing_checked();
     reasons_checked();

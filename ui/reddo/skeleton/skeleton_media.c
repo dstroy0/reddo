@@ -5,6 +5,7 @@
 #include "skeleton_media.h"
 
 #include "../../../includes/reddo/reddo2d/art.h"
+#include "../../../includes/reddo/reddo2d/image_file.h"
 #include "../../../includes/reddo/reddo2d/import_record.h"
 #include "../reddo.h"
 #include "base/bounds/bounds.h"
@@ -291,8 +292,6 @@ int reddo_skeleton_media_relative(const ReddoSkeletonMediaCfg *args)
 
 int reddo_skeleton_media_named(const ReddoSkeletonMediaCfg *args)
 {
-    static const char s_png[] = ".png";
-    const embed_word tail = EMBED_SIZEOF(s_png) - 1u;
     const char *const images = s_media.nodes[REDDO2D_MEDIA_IMAGES].path;
     char folder[REDDO2D_ART_PATH];
     args->path_out[0] = '\0';
@@ -306,9 +305,8 @@ int reddo_skeleton_media_named(const ReddoSkeletonMediaCfg *args)
     // a file outside of the folder keeps its whole path, which starts at a root
     const embed_word length =
         EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = args->path_out, .cap = REDDO2D_CHAIN_BYTES);
-    const int named = !EMBED_CALL(reddo2d_art.rooted, Reddo2dArtCfg, .images = args->path_out) && (length > tail) &&
-                      EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = &args->path_out[length - tail], .other = s_png,
-                                 .cap = EMBED_SIZEOF(s_png), .ci = 1);
+    const embed_word tail = EMBED_CALL(reddo2d_image_file.end, Reddo2dImageFileCfg, .path = args->path_out);
+    const int named = !EMBED_CALL(reddo2d_art.rooted, Reddo2dArtCfg, .images = args->path_out) && (tail != 0u);
     args->path_out[named ? (length - tail) : 0u] = '\0';
     return named;
 }

@@ -678,6 +678,8 @@ the next pane.
 | Duplicate constraints | Duplicate of all the bones of a constraint | the constraint takes a copy that uses the new bones |
 | Duplicate bones and targets | Duplicate of a constraint | the bones and the target take copies too |
 
+The end `.png`, `.jpg` or `.jpeg` goes from the new name of an attachment, as in Spine 4.3.
+
 A skin has its own pane of Duplicate, with the options that the skin has a use for. OK or Enter makes the new skin as one step of undo, and Cancel or Escape closes the pane
 (`edit_duplicate.c`). The new skin has the attachments, the bones and the constraints of the source, and its block goes
 where New Skin puts one. It takes the name of the source and the first number from 2 that no other thing has. A number at
@@ -1247,6 +1249,9 @@ The file needs 8 bits for each channel, in RGB or in gray. At the command line, 
 A close of the window with unsaved changes asks first, with the words of Spine (`reddo_unsaved.c`).
 `Continue without saving` closes the window, `Save and continue` saves the file first, and `Cancel` or Escape leaves the
 window open.
+
+The images are PNG files and JPEG files, and an attachment names its image with no end. Where two files have one name,
+the PNG goes first, then the `.jpg`.
 
 A region or a mesh whose image is not there shows a red picture at the size of the image. With `Missing images` off, that
 picture is black. A bake to files, a game and an export refuse such a skeleton.

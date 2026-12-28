@@ -1,9 +1,10 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // art.h: the art of a skeleton, read from the disk once. The `images` of a skeleton names an SVG file or a folder of
-// PNG files, from the folder of the skeleton. An SVG file reads into one cell at its size, and then through svg_file.h.
-// A folder lists its PNG files and the PNG files of its folders, counted first. Each names a part (png_art.h), and each
-// reads into a raster, and then the parts sort once.
+// PNG files and JPEG files, from the folder of the skeleton. An SVG file reads into one cell at its size, and then
+// through svg_file.h. A folder lists its image files and those of its folders, counted first. A JPEG with the name of a
+// PNG beside it stays out (image_file.h). Each names a part (png_art.h), and each reads into a raster, and then the
+// parts sort once.
 //
 // The preview, the Build job and each program read art through this (art.c)
 #ifndef REDDO2D_ART_H
@@ -14,7 +15,7 @@
 
 typedef struct Reddo2dArtCfg Reddo2dArtCfg;
 
-// the kinds of art: none, an SVG file, and a folder of PNG files
+// the kinds of art: none, an SVG file, and a folder of image files
 #define REDDO2D_ART_NONE 0u
 #define REDDO2D_ART_SVG 1u
 #define REDDO2D_ART_PNG 2u
@@ -41,8 +42,8 @@ typedef struct
 // or one of these refusals:
 // - REDDO2D_TEXT_LONG for a path past REDDO2D_ART_PATH.
 // - REDDO2D_NAME_UNKNOWN for a file that does not read, or a folder that does not list.
-// - REDDO2D_BUDGET for a PNG file with more bytes than the most pixels of a PNG take.
-// - the refusal of the read of the SVG at the line in `line_out`, or of the name or the read of a PNG.
+// - REDDO2D_BUDGET for an image file with more bytes than the most pixels of an image take.
+// - the refusal of the read of the SVG at the line in `line_out`, or of the name or the read of an image.
 // - REDDO2D_NO_CELL where the pool has no cell.
 // A refusal gives back each cell that the read took
 unsigned int reddo2d_art_read(const Reddo2dArtCfg *args);
@@ -66,13 +67,13 @@ unsigned int reddo2d_art_stamp(const Reddo2dArtCfg *args);
 // each is `name` and a number. The least number of them is the first, and the sequence goes on while the art holds
 // the next number. Its setup frame is the first image.
 //
-// The read decodes no PNG file. An SVG file reads whole, through cells from `owner`. The answer is REDDO2D_READ,
+// The read decodes no image file. An SVG file reads whole, through cells from `owner`. The answer is REDDO2D_READ,
 // REDDO2D_NAME_UNKNOWN where the art has no such image, or a refusal of the read of the art
 unsigned int reddo2d_art_sequence(const Reddo2dArtCfg *args);
 
 // The attachments of `skeleton_read` whose image the art of its `images` does not have, from the folder `folder`, a bit
 // for each of them in `missing_out`. An attachment with a sequence looks for the image of its setup frame. The read
-// decodes no PNG file. The answer is REDDO2D_READ, or a refusal of the read of the art, which then has no image
+// decodes no image file. The answer is REDDO2D_READ, or a refusal of the read of the art, which then has no image
 unsigned int reddo2d_art_missing(const Reddo2dArtCfg *args);
 
 // A bit for each of the `count` files at `names_read` that an attachment of `skeleton_read` draws, into the words at

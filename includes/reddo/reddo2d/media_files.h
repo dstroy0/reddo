@@ -4,15 +4,16 @@
 // each, and the node lists the files of that folder and of its folders.
 //
 // The name of a file is its path in the folder, with `/` between its links. The names stand in the order of their
-// bytes. A file whose name passes REDDO2D_CHAIN_BYTES stays out, as no skeleton can name it. Where `images` names an
-// SVG file, its groups are the files of the node (media_files.c)
+// bytes. A JPEG with the name of a PNG beside it stays out (image_file.h). A file whose name passes REDDO2D_CHAIN_BYTES
+// stays out, as no skeleton can name it. Where `images` names an SVG file, its groups are the files of the node
+// (media_files.c)
 #ifndef REDDO2D_MEDIA_FILES_H
 #define REDDO2D_MEDIA_FILES_H
 #include "skeleton.h"
 
 typedef struct Reddo2dMediaFilesCfg Reddo2dMediaFilesCfg;
 
-// The kinds of media: PNG files, and the WAV, MP3 and OGG files
+// The kinds of media: PNG files and JPEG files, and the WAV, MP3 and OGG files
 #define REDDO2D_MEDIA_IMAGES 0u
 #define REDDO2D_MEDIA_AUDIO 1u
 #define REDDO2D_MEDIA_KINDS 2u

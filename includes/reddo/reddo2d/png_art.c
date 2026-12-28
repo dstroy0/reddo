@@ -1,16 +1,19 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// png_art.c: the parts of art drawn as PNG files. A path becomes the chain of its part, with its frame index cut from
-// the end of its file name. The parts sort through the sort of the decoder in a cell of the temporary tier, as the
-// regions of an atlas do (atlas.c). Then each find is a binary search. The read of a PNG takes its size from the head
-// chunk, then reads its pixels through the reader of the window (png.h)
+// png_art.c: the parts of art drawn as PNG files and JPEG files. A path becomes the chain of its part, with its frame
+// index cut from the end of its file name. The parts sort through the sort of the decoder in a cell of the temporary
+// tier, as the regions of an atlas do (atlas.c). Then each find is a binary search. The read of a PNG takes its size
+// from the head chunk, then reads its pixels through the reader of the window (png.h). The first bytes of a JPEG tell
+// it from a PNG
 #include "png_art.h"
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "formats/jpeg/jpeg.h"
 #include "formats/png/png.h"
+#include "image_file.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
 
-// the end of the path of a PNG, and its bytes
+// the end of the path of a PNG, and its bytes. A name with no end takes it to name its part
 static const char s_png_end[] = ".png";
 #define PNG_ART_END_BYTES 4u
 // the bytes that no link of a chain holds, and the digits of an index
@@ -52,13 +55,12 @@ unsigned int reddo2d_png_part_named(const Reddo2dPngArtCfg *args)
 {
     const char *const path = args->path;
     const unsigned int length = args->length;
-    if ((length <= PNG_ART_END_BYTES) ||
-        !EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = path + length - PNG_ART_END_BYTES, .cap = PNG_ART_END_BYTES,
-                    .other = s_png_end, .ci = 1))
+    const unsigned int end = EMBED_CALL(reddo2d_image_file.end, Reddo2dImageFileCfg, .path = path, .length = length);
+    if (end == 0u)
     {
         return REDDO2D_UNKNOWN;
     }
-    const unsigned int body = length - PNG_ART_END_BYTES;
+    const unsigned int body = length - end;
     if (EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = path, .cap = body, .other = s_not_link) != (embed_word)body)
     {
         return REDDO2D_UNKNOWN;
@@ -185,11 +187,23 @@ unsigned int reddo2d_png_read(const Reddo2dPngArtCfg *args)
     {
         return REDDO2D_NUMBER;
     }
+    // each JPEG begins with the marker of its start and the first byte of the next marker
+    static const unsigned char s_jpeg[] = {0xffu, 0xd8u, 0xffu};
+    const int jpeg =
+        EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = s_jpeg, .bytes = EMBED_SIZEOF(s_jpeg)) == 0;
+    JpegHead head = {0};
+    if (jpeg &&
+        (EMBED_CALL(formats_jpeg.head, JpegCfg, .bytes = bytes, .size = args->size, .head = &head) != JPEG_READ))
+    {
+        return REDDO2D_NUMBER;
+    }
     // the width and the height of the head chunk of a PNG, each four bytes with the high byte first
-    const embed_u32 width = ((embed_u32)bytes[16] << 24u) | ((embed_u32)bytes[17] << 16u) |
-                            ((embed_u32)bytes[18] << 8u) | (embed_u32)bytes[19];
-    const embed_u32 height = ((embed_u32)bytes[20] << 24u) | ((embed_u32)bytes[21] << 16u) |
-                             ((embed_u32)bytes[22] << 8u) | (embed_u32)bytes[23];
+    const embed_u32 wide = ((embed_u32)bytes[16] << 24u) | ((embed_u32)bytes[17] << 16u) |
+                           ((embed_u32)bytes[18] << 8u) | (embed_u32)bytes[19];
+    const embed_u32 high = ((embed_u32)bytes[20] << 24u) | ((embed_u32)bytes[21] << 16u) |
+                           ((embed_u32)bytes[22] << 8u) | (embed_u32)bytes[23];
+    const embed_u32 width = jpeg ? head.width : wide;
+    const embed_u32 height = jpeg ? head.height : high;
     if ((width == 0u) || (height == 0u) || (width > PNG_SIDE_MAX) || (height > PNG_SIDE_MAX))
     {
         return REDDO2D_NUMBER;
@@ -209,9 +223,12 @@ unsigned int reddo2d_png_read(const Reddo2dPngArtCfg *args)
     {
         return REDDO2D_NO_CELL;
     }
+    // the two readers give the same answers (image_file.c)
     const unsigned int answer =
-        EMBED_CALL(png_read, PngCfg, .bytes = bytes, .size = args->size, .raster = raster, .capacity = pixels,
-                   .width_max = width, .height_max = height, .owner = args->owner);
+        jpeg ? EMBED_CALL(formats_jpeg.read, JpegCfg, .bytes = bytes, .size = args->size, .raster = raster,
+                          .capacity = pixels, .width_max = width, .height_max = height, .owner = args->owner)
+             : EMBED_CALL(png_read, PngCfg, .bytes = bytes, .size = args->size, .raster = raster, .capacity = pixels,
+                          .width_max = width, .height_max = height, .owner = args->owner);
     if (answer != PNG_READ)
     {
         g_platform_guard->buf_release(raster->pixels, args->owner);

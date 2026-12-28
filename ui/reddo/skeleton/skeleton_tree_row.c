@@ -2,13 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeleton_tree_row.c: a row of the tree of the skeleton editor made from the skeleton
 #include "skeleton_tree_row.h"
+#include "../../../includes/reddo/reddo2d/image_file.h"
 #include "../../../includes/reddo/reddo2d/tree_folder.h"
 #include "skeleton_deform.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
-
-// the bytes of the end of the name of an image
-#define TREE_END_BYTES 4u
 
 // The filter that takes the row `row` of the hierarchy out, or REDDO_SKELETON_TREE_FILTERS for none
 static unsigned int tree_filter_of(const Reddo2dSkeleton *skeleton, const Reddo2dTreeRow *row)
@@ -281,10 +279,9 @@ ReddoSkeletonTreeRow reddo_skeleton_tree_row_made(const ReddoSkeletonTreeRowCfg 
     embed_word named = EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = row.name, .src = tree_name_shown(args),
                                   .cap = REDDO2D_CHAIN_BYTES);
     // an image shows its name with no end, as an attachment names it
-    const int image = (from->kind == REDDO2D_TREE_IMAGE) && (named > TREE_END_BYTES) &&
-                      EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = row.name + named - TREE_END_BYTES,
-                                 .cap = TREE_END_BYTES, .other = ".png", .ci = 1);
-    named -= image ? TREE_END_BYTES : 0u;
+    named -= (from->kind == REDDO2D_TREE_IMAGE)
+                 ? EMBED_CALL(reddo2d_image_file.end, Reddo2dImageFileCfg, .path = row.name)
+                 : 0u;
     // the name of a folder is its path with no last slash
     named = (from->kind == REDDO2D_TREE_FOLDER) ? (embed_word)(from->path - 1u) : named;
     row.name[named] = '\0';

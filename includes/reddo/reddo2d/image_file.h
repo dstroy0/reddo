@@ -1,7 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // image_file.h: an image file at its path, a PNG or a JPEG. The end of its name gives which one it is. The packer of
-// folders and the unpacker of an atlas read their images through this (image_file.c)
+// folders and the unpacker of an atlas read their images through this. The art of a skeleton and the Images node take
+// the ends of the names from here (image_file.c)
 #ifndef REDDO2D_IMAGE_FILE_H
 #define REDDO2D_IMAGE_FILE_H
 #include "embed_dispatch_layout.h"
@@ -11,8 +12,12 @@
 
 typedef struct Reddo2dImageFileCfg Reddo2dImageFileCfg;
 
-// the bytes of the end of the name of an image file, such as `.png` or `.jpeg`, 0 for a name that is of no image file
+// the bytes of the end of the name of an image file, such as `.png` or `.jpeg`, 0 for a name that is of no
+// image file. The name ends after `length` bytes, or at its zero where `length` is 0
 unsigned int reddo2d_image_file_end(const Reddo2dImageFileCfg *args);
+// 1 where the folder of the JPEG file `path` has the same name with an end that goes before its own. A PNG goes before
+// a JPEG, and `.jpg` before `.jpeg`. An attachment names its image with no end, and thus shows the first of them
+int reddo2d_image_file_shadowed(const Reddo2dImageFileCfg *args);
 // The size of the image at `path` in pixels, into `width_out` and `height_out`. The answer is REDDO2D_READ, or:
 // - REDDO2D_NAME_UNKNOWN for a file that does not open.
 // - REDDO2D_UNREAD for a file that is no PNG and no JPEG.
@@ -27,6 +32,7 @@ unsigned int reddo2d_image_file_read(const Reddo2dImageFileCfg *args);
 struct Reddo2dImageFileCfg
 {
     const char *path;
+    unsigned int length;
     unsigned int *width_out;
     unsigned int *height_out;
     Raster *raster;
@@ -37,12 +43,14 @@ struct Reddo2dImageFileCfg
 typedef struct
 {
     unsigned int (*end)(const Reddo2dImageFileCfg *args);
+    int (*shadowed)(const Reddo2dImageFileCfg *args);
     unsigned int (*sized)(const Reddo2dImageFileCfg *args);
     unsigned int (*read)(const Reddo2dImageFileCfg *args);
 } Reddo2dImageFileNs;
-EMBED_TABLE_LAYOUT(Reddo2dImageFileNs, end, sized, read);
+EMBED_TABLE_LAYOUT(Reddo2dImageFileNs, end, shadowed, sized, read);
 EMBED_TABLE_STORAGE Reddo2dImageFileNs reddo2d_image_file EMBED_UNUSED = {
     .end = reddo2d_image_file_end,
+    .shadowed = reddo2d_image_file_shadowed,
     .sized = reddo2d_image_file_sized,
     .read = reddo2d_image_file_read,
 };

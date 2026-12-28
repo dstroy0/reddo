@@ -7,14 +7,16 @@
 
 #include "art.h"
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "image_file.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
 
-// the ends of the files of each kind, in the order of a find, and the bytes of an end
+// The ends of the files of each kind, in the order of a find, and the bytes of an end of a sound and of `.svg`. The
+// ends of the images are those of image_file.h
 #define MEDIA_ENDS 3u
 #define MEDIA_END_BYTES 4u
-static const char *const s_ends[REDDO2D_MEDIA_KINDS][MEDIA_ENDS] = {{".png", EMBED_NULL, EMBED_NULL},
+static const char *const s_ends[REDDO2D_MEDIA_KINDS][MEDIA_ENDS] = {{".png", ".jpg", ".jpeg"},
                                                                     {".wav", ".mp3", ".ogg"}};
 
 // The walk. It holds the path of the entry at hand with its bytes. Then come the bytes of the folder of the media with
@@ -43,6 +45,11 @@ static unsigned int media_length(const char *text)
 // 1 where the `length` bytes at `name` end in an end of the kind `kind`, in any case
 static int media_ends(unsigned int kind, const char *name, unsigned int length)
 {
+    if (kind == REDDO2D_MEDIA_IMAGES)
+    {
+        return (length != 0u) &&
+               (EMBED_CALL(reddo2d_image_file.end, Reddo2dImageFileCfg, .path = name, .length = length) != 0u);
+    }
     int own = 0;
     for (unsigned int end = 0u; (length > MEDIA_END_BYTES) && (end < MEDIA_ENDS); end += 1u)
     {
@@ -73,6 +80,11 @@ static void media_entry(void *context, const char *name, int folder)
     {
         // a folder below that does not list has no files to show
         (void)platform_folder_listed(walk->path, media_entry, walk);
+    }
+    else if ((walk->kind == REDDO2D_MEDIA_IMAGES) &&
+             EMBED_CALL(reddo2d_image_file.shadowed, Reddo2dImageFileCfg, .path = walk->path))
+    {
+        // the file before it has its name
     }
     else if (walk->count >= walk->most)
     {

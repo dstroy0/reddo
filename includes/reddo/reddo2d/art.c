@@ -1,11 +1,12 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // art.c: the read of the art of a skeleton. An SVG file reads into one cell at the size that the disk gives, as each
-// input reads once at its count. A folder walks twice through the same listing. The first walk counts the PNG files.
+// input reads once at its count. A folder walks twice through the same listing. The first walk counts the image files.
 // The second walk names and reads each file into the one cell of the parts and the rasters. The parts then sort once
 // (png_art.c)
 #include "art.h"
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "image_file.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
@@ -42,8 +43,8 @@ typedef struct
     unsigned long long *missing;
 } ArtMissing;
 
-// A walk of a folder of PNG files. It holds the path of the file at hand, its bytes, and the bytes of the path of the
-// art with the slash after it. It holds the count of the PNG files, the bytes of the largest, and the newest time of
+// A walk of a folder of image files. It holds the path of the file at hand, its bytes, and the bytes of the path of the
+// art with the slash after it. It holds the count of the image files, the bytes of the largest, and the newest time of
 // change. It holds whether the walk fills, and the place in the cell for the bytes of one file. Last come the art, the
 // owner, whether the cells go on the persistent tier, and the answer.
 //
@@ -103,9 +104,9 @@ static int art_joined(ArtWalk *walk, const char *name)
     return 1;
 }
 
-// The PNG file at the path of the walk counted, with its size and its time of change kept where each is the largest.
+// The image file at the path of the walk counted, with its size and its time of change kept where each is the largest.
 // The answer is REDDO2D_READ, or REDDO2D_NAME_UNKNOWN where the disk gives no size or no time
-static unsigned int art_png_counted(ArtWalk *walk)
+static unsigned int art_file_counted(ArtWalk *walk)
 {
     unsigned long long size = 0ULL;
     unsigned long long changed = 0ULL;
@@ -118,10 +119,10 @@ static unsigned int art_png_counted(ArtWalk *walk)
     return REDDO2D_READ;
 }
 
-// The PNG file at the path of the walk named into its part. It reads through the place for the bytes of one file into
+// The image file at the path of the walk named into its part. It reads through the place for the bytes of one file into
 // the raster of its place. The read refuses a file past the largest size of the count. The answer is REDDO2D_READ, or
 // the refusal of the name or of the read
-static unsigned int art_png_read(ArtWalk *walk)
+static unsigned int art_file_read(ArtWalk *walk)
 {
     Reddo2dArt *const art = walk->art;
     const unsigned int file = walk->count;
@@ -192,7 +193,7 @@ static void art_image_had(const ArtMissing *missing, const char *name)
     }
 }
 
-// The name of the image of the PNG file `path` of `length` bytes into `image`, of ART_IMAGE_BYTES. It is the name of
+// The name of the image of the file `path` of `length` bytes into `image`, of ART_IMAGE_BYTES. It is the name of
 // its part, then the index as the path gives it. The answer is its bytes, 0 for a file that names no part
 static unsigned int art_image_named(const char *path, unsigned int length, char *image)
 {
@@ -203,10 +204,11 @@ static unsigned int art_image_named(const char *path, unsigned int length, char 
         return 0u;
     }
     const unsigned int stem = art_length(part.name);
+    const unsigned int end = EMBED_CALL(reddo2d_image_file.end, Reddo2dImageFileCfg, .path = path, .length = length);
     VerbaLinea line = mmgr_line_over(image, ART_IMAGE_BYTES);
     (void)mmgr_line_put_n(&line, part.name, stem);
     // the name of the part takes the place of as many bytes of the path
-    (void)mmgr_line_put_n(&line, path + stem, (embed_word)length - ART_END_BYTES - stem);
+    (void)mmgr_line_put_n(&line, path + stem, (embed_word)length - end - stem);
     // a name of an image is under ART_IMAGE_BYTES
     return (unsigned int)mmgr_line_finish(&line);
 }
@@ -222,14 +224,17 @@ static void art_listed(ArtWalk *walk)
     }
 }
 
-// An entry of a folder of the walk. A folder lists in turn, and a PNG file counts, or names and reads where the walk
-// fills. The walk stops at its first refusal
+// An entry of a folder of the walk. A folder lists in turn, and an image file counts, or names and reads where the walk
+// fills. A JPEG with the name of a PNG beside it stays out, as the two have one name. The walk stops at its first
+// refusal
 static void art_entry(void *context, const char *name, int folder)
 {
     ArtWalk *const walk = (ArtWalk *)context;
     const unsigned int length = art_length(name);
     const int dots = (name[0] == '.');
-    if ((walk->answer != REDDO2D_READ) || dots || (!folder && !art_ends(name, length, s_png_end)))
+    if ((walk->answer != REDDO2D_READ) || dots ||
+        (!folder && ((length == 0u) ||
+                     (EMBED_CALL(reddo2d_image_file.end, Reddo2dImageFileCfg, .path = name, .length = length) == 0u))))
     {
         return;
     }
@@ -239,11 +244,12 @@ static void art_entry(void *context, const char *name, int folder)
         walk->answer = REDDO2D_TEXT_LONG;
         return;
     }
+    const int shadowed = !folder && EMBED_CALL(reddo2d_image_file.shadowed, Reddo2dImageFileCfg, .path = walk->path);
     if (folder)
     {
         art_listed(walk);
     }
-    else if ((walk->sequence != EMBED_NULL) || (walk->missing != EMBED_NULL))
+    else if (!shadowed && ((walk->sequence != EMBED_NULL) || (walk->missing != EMBED_NULL)))
     {
         char image[ART_IMAGE_BYTES] = {0};
         const unsigned int bytes = art_image_named(walk->path + walk->base, walk->length - walk->base, image);
@@ -256,16 +262,16 @@ static void art_entry(void *context, const char *name, int folder)
             art_image_had(walk->missing, image);
         }
     }
-    else
+    else if (!shadowed)
     {
-        walk->answer = (walk->filling != 0u) ? art_png_read(walk) : art_png_counted(walk);
+        walk->answer = (walk->filling != 0u) ? art_file_read(walk) : art_file_counted(walk);
         walk->count += 1u;
     }
     walk->length = was;
     walk->path[was] = '\0';
 }
 
-// The folder of PNG files at the path of the walk read. The first walk counts the files and finds the largest. One
+// The folder of image files at the path of the walk read. The first walk counts the files and finds the largest. One
 // cell then holds the parts, the rasters, their list, and the bytes of one file, under the rasters that the reads
 // take. The second walk names and reads each file, and the parts sort. The answer is REDDO2D_READ or a refusal
 static unsigned int art_folder_read(ArtWalk *walk, unsigned int *line_out)

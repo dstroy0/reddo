@@ -85,12 +85,12 @@ static int files_are(const Reddo2dMediaFiles *files, const char *const *names, u
 
 static void images_checked(Reddo2dMediaFiles *files)
 {
-    static const char *const s_names[] = {"gun/fist.png", "head.PNG", "spark-01.png", "spark-02.png", "spark-03.png"};
+    static const char *const s_names[] = {"gun/fist.jpeg", "head.PNG", "spark-01.png", "spark-02.png", "spark-03.jpg"};
     check_that((EMBED_CALL(reddo2d_media_files.read, Reddo2dMediaFilesCfg, .kind = REDDO2D_MEDIA_IMAGES,
                            .folder = s_root, .path = "./art/", .most = REDDO2D_MEDIA_LIMIT, .files = files,
                            .owner = g_view_owner) == REDDO2D_READ) &&
                    files_are(files, s_names, 5u) && (files->more == 0u),
-               "Images lists the PNG files of the folder and of its folders, in the order of their names");
+               "Images lists the PNG and JPEG files of the folder and of its folders, and of one name the PNG alone");
     unsigned long long used = ~0ULL;
     check_that((EMBED_CALL(reddo2d_art.used, Reddo2dArtCfg, .skeleton_read = &s_skeleton,
                            .names_read = (const char (*)[REDDO2D_CHAIN_BYTES])files->names, .count = files->count,
@@ -251,10 +251,10 @@ int program_main(int argc, char **argv)
     (void)argv;
     (void)pool_made(POOL_BYTES);
     check_folder("media_files", s_root);
-    static const char *const s_files[] = {"art/head.PNG",          "art/spark-01.png",     "art/spark-02.png",
-                                          "art/spark-03.png",      "art/gun/fist.png",     "art/notes.txt",
-                                          "sounds/step.wav",       "sounds/idle.wav",      "sounds/gun/reload.mp3",
-                                          "sounds/gun/reload.ogg", "sounds/gun/reload.txt"};
+    static const char *const s_files[] = {"art/head.PNG",          "art/spark-01.png",      "art/spark-02.png",
+                                          "art/spark-03.jpg",      "art/gun/fist.jpeg",     "art/notes.txt",
+                                          "art/spark-01.jpg",      "sounds/step.wav",       "sounds/idle.wav",
+                                          "sounds/gun/reload.mp3", "sounds/gun/reload.ogg", "sounds/gun/reload.txt"};
     folder_put("art/gun");
     folder_put("sounds/gun");
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_files) / EMBED_SIZEOF(s_files[0])); at += 1u)

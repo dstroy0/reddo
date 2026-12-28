@@ -33,10 +33,12 @@ typedef struct
 static const ImageEnd s_ends[] = {{".png", 4u, 0}, {".jpg", 4u, 1}, {".jpeg", 5u, 1}};
 #define IMAGE_ENDS (EMBED_SIZEOF(s_ends) / EMBED_SIZEOF(s_ends[0]))
 
-// the end of the name `path` in the table, in any case, EMBED_NULL for a name of no image file
-static const ImageEnd *image_end(const char *path)
+// The end of the name `path` of `bytes` bytes in the table, in any case, EMBED_NULL for a name of no image file. A name
+// of 0 bytes ends at its zero
+static const ImageEnd *image_end(const char *path, unsigned int bytes)
 {
-    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = path, .cap = REDDO2D_ART_PATH);
+    const embed_word length =
+        (bytes != 0u) ? bytes : EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = path, .cap = REDDO2D_ART_PATH);
     for (unsigned int at = 0u; at < IMAGE_ENDS; at += 1u)
     {
         const ImageEnd *const end = &s_ends[at];
@@ -51,8 +53,29 @@ static const ImageEnd *image_end(const char *path)
 
 unsigned int reddo2d_image_file_end(const Reddo2dImageFileCfg *args)
 {
-    const ImageEnd *const end = image_end(args->path);
+    const ImageEnd *const end = image_end(args->path, args->length);
     return (end != EMBED_NULL) ? end->length : 0u;
+}
+
+int reddo2d_image_file_shadowed(const Reddo2dImageFileCfg *args)
+{
+    const ImageEnd *const own = image_end(args->path, 0u);
+    if ((own == EMBED_NULL) || !own->jpeg)
+    {
+        return 0;
+    }
+    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = args->path, .cap = REDDO2D_ART_PATH);
+    int shadowed = 0;
+    for (const ImageEnd *end = s_ends; !shadowed && (end != own); end += 1)
+    {
+        char path[REDDO2D_ART_PATH];
+        unsigned long long size = 0ULL;
+        VerbaLinea line = mmgr_line_over(path, EMBED_SIZEOF(path));
+        (void)mmgr_line_put_n(&line, args->path, length - own->length);
+        mmgr_line_put(&line, end->end);
+        shadowed = (mmgr_line_finish(&line) != 0u) && platform_file_size(path, &size);
+    }
+    return shadowed;
 }
 
 // the file at `path` read into a cell from `owner`, with its bytes in `size`: the cell, EMBED_NULL with the refusal in
@@ -92,7 +115,7 @@ static unsigned int image_number(const unsigned char *bytes)
 
 unsigned int reddo2d_image_file_sized(const Reddo2dImageFileCfg *args)
 {
-    const ImageEnd *const end = image_end(args->path);
+    const ImageEnd *const end = image_end(args->path, 0u);
     unsigned int answer = REDDO2D_READ;
     *args->width_out = 0u;
     *args->height_out = 0u;
@@ -143,7 +166,7 @@ unsigned int reddo2d_image_file_sized(const Reddo2dImageFileCfg *args)
 
 unsigned int reddo2d_image_file_read(const Reddo2dImageFileCfg *args)
 {
-    const ImageEnd *const end = image_end(args->path);
+    const ImageEnd *const end = image_end(args->path, 0u);
     unsigned int answer = REDDO2D_READ;
     unsigned long long size = 0ULL;
     if (end == EMBED_NULL)

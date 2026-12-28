@@ -110,6 +110,24 @@ static void panes_checked(void)
                "each option has the bit of its row");
 }
 
+// Rename of the attachment `head` to `typed`. 1 where the text then has `said`
+static int attachment_renamed(const char *typed, const char *said)
+{
+    static const char s_drawn[] = "skeleton o\nfps 10\nbone root\nslot root.face attachment head\nskin default\n"
+                                  "attachment root.face.head region width 4 height 4\nend\n";
+    ReddoSkeletonTreeEditRead read = read_of(REDDO_SKELETON_TREE_RENAME, 0u);
+    s_nodes[0] = REDDO2D_SKELETON_PLACE(REDDO2D_NODE_ATTACHMENT, 0u);
+    read.run.text = s_drawn;
+    read.run.length = EMBED_SIZEOF(s_drawn) - 1u;
+    read.run.key = s_drawn;
+    read.name = "head";
+    read.typed = typed;
+    used(reddo_skeleton_tree_edit_put, &read, s_drawn, EMBED_SIZEOF(s_drawn) - 1u);
+    const int right = writes(&read, said);
+    run_ended(&read);
+    return right;
+}
+
 static void edits_checked(void)
 {
     ReddoSkeletonTreeEditRead read = read_of(REDDO_SKELETON_TREE_RENAME, 1u);
@@ -124,6 +142,10 @@ static void edits_checked(void)
     used(reddo_skeleton_tree_edit_put, &read, s_text, EMBED_SIZEOF(s_text) - 1u);
     check_that(read.run.line == 0u, "a name with an empty link changes nothing");
     run_ended(&read);
+    check_that(attachment_renamed("face.png", "attachment root.face.face region") &&
+                   attachment_renamed("face.JPEG", "attachment root.face.face region") &&
+                   attachment_renamed("face.gif", "attachment root.face.face.gif region"),
+               "the end of an image file goes from the new name of an attachment, and each other end stays");
     read = read_of(REDDO_SKELETON_TREE_DELETE, 2u);
     used(reddo_skeleton_tree_edit_put, &read, s_text, EMBED_SIZEOF(s_text) - 1u);
     check_that((read.run.line != 0u) && !writes(&read, "hand"), "a delete takes the bone and its constraint");

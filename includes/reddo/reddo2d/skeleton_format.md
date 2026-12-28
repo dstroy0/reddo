@@ -101,7 +101,7 @@ The first statement is `skeleton` and the name of the skeleton. These statements
 | `x <x>` and `y <y>` | the place of the box round the setup pose |
 | `size <width> <height>` | the size of the box round the setup pose, and the size of each frame of the bake |
 | `fps <frames>` | the frames of each second of the bake, from 1 to 240 |
-| `images <path>` | the SVG file or the folder of PNG files that holds the art |
+| `images <path>` | the SVG file or the folder of PNG files and JPEG files that holds the art. Of two files of one name, the PNG goes first |
 | `audio <path>` | the folder of the audio of the events |
 | `referenceScale <scale>` | the pixels of one unit of the physics |
 | `psd <path>` | a PSD file that gave images to the skeleton, for the editor alone |
