@@ -313,6 +313,11 @@ void skeleton_call_position_handles_read_used(const void *call, const Reddo2dSke
 // the position nearest to the pointer of the read `context`, on the path of its constraint
 void skeleton_call_position_nearest_read(const SkeletonCallCfg *args);
 void skeleton_call_position_nearest_read_used(const void *call, const Reddo2dSkeleton *skeleton, void *context);
+// the lines of the range of the selected constraint of `skeleton`
+void skeleton_call_ranges_read(const SkeletonCallCfg *args);
+void skeleton_call_ranges_read_used(const void *call, const Reddo2dSkeleton *skeleton, void *context);
+// the lines of the range of the selected constraint read again where what they show changed
+void skeleton_call_ranges_followed(const SkeletonCallCfg *args);
 // the position handles of the selected path, with their count into `count_out`
 const ReddoSkeletonPosition *skeleton_call_positions(const SkeletonCallCfg *args);
 // the work of `reddo_skeleton_position_pressed` (skeleton_editor.h)

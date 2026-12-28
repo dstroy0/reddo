@@ -466,6 +466,10 @@ int reddo2d_edit_bone_split(const Reddo2dEditCfg *args);
 // the most bones that each bone in `vertex_picks` can become with the options `options`. 1 where no name fits, and 0
 // where none of them has a length (edit_bone_split.c)
 unsigned int reddo2d_edit_bone_splits(const Reddo2dEditCfg *args);
+// The ends of the `count` bones of a split with the options `options`, as shares of the length of the bone, into the
+// `count` + 1 numbers at `shares_out`. The first is 0 and the last is 1. A count past REDDO2D_SPLITS gives nothing
+// (edit_bone_split.c)
+void reddo2d_edit_bone_split_shares(const Reddo2dEditCfg *args);
 // The drag of the Create tool on the bone `bone` of `poses`, one pose that takes the values. The origin goes to the
 // place `places_read`, and the axis x points at the place `x`, `y`, with the length up to it. The bone has the values
 // `values_read` at the press, and its new values go into `values_out`.
@@ -793,6 +797,7 @@ typedef struct
     int (*slot_made)(const Reddo2dEditCfg *args);
     int (*split)(const Reddo2dEditCfg *args);
     unsigned int (*splits)(const Reddo2dEditCfg *args);
+    void (*split_shares)(const Reddo2dEditCfg *args);
     unsigned int (*drawn)(const Reddo2dEditCfg *args);
     int (*stretched)(const Reddo2dEditCfg *args);
     unsigned int (*followed)(const Reddo2dEditCfg *args);
@@ -803,14 +808,15 @@ typedef struct
     unsigned int (*coded)(const Reddo2dEditCfg *args);
     const char *(*inherited)(const Reddo2dEditCfg *args);
 } Reddo2dEditBoneNs;
-EMBED_TABLE_LAYOUT(Reddo2dEditBoneNs, made, named, slot_made, split, splits, drawn, stretched, followed, axed, written,
-                   keyed, checks, coded, inherited);
+EMBED_TABLE_LAYOUT(Reddo2dEditBoneNs, made, named, slot_made, split, splits, split_shares, drawn, stretched, followed,
+                   axed, written, keyed, checks, coded, inherited);
 EMBED_TABLE_STORAGE Reddo2dEditBoneNs reddo2d_edit_bone EMBED_UNUSED = {
     .made = reddo2d_edit_bone_made,
     .named = reddo2d_edit_bone_named,
     .slot_made = reddo2d_edit_bone_slot_made,
     .split = reddo2d_edit_bone_split,
     .splits = reddo2d_edit_bone_splits,
+    .split_shares = reddo2d_edit_bone_split_shares,
     .drawn = reddo2d_edit_bone_drawn,
     .stretched = reddo2d_edit_bone_stretched,
     .followed = reddo2d_edit_bone_followed,

@@ -176,6 +176,18 @@ static unsigned int most(const char *text, unsigned long long picks, unsigned in
                : REDDO2D_NONE;
 }
 
+// the places where the editor marks the new bones
+static void shares_checked(void)
+{
+    float shares[REDDO2D_SPLITS + 1u] = {9.0f};
+    EMBED_CALL(reddo2d_edit_bone.split_shares, Reddo2dEditCfg, .count = 4u, .shares_out = shares);
+    check_that((shares[0] == 0.0f) && (shares[1] == 0.25f) && (shares[2] == 0.5f) && (shares[4] == 1.0f),
+               "the new bones have the same share of the length");
+    EMBED_CALL(reddo2d_edit_bone.split_shares, Reddo2dEditCfg, .count = 2u, .options = REDDO2D_SPLIT_FIBONACCI,
+               .shares_out = shares);
+    check_that((shares[1] > 0.5f) && (shares[2] == 1.0f), "with Fibonacci the first new bone is the longest");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -198,5 +210,6 @@ int program_main(int word_count, char **words)
                    (most(s_long, 2ULL, REDDO2D_SPLIT_NESTED) == 7u) && (most(s_long, 2ULL, 0u) == REDDO2D_SPLITS) &&
                    !splits(&(SplitCase){s_long, 2ULL, 1u, 8u, REDDO2D_SPLIT_NESTED, s_long, 2ULL, 3u, 1u}),
                "nested bones stop where the next chain is too long");
+    shares_checked();
     return check_ended();
 }

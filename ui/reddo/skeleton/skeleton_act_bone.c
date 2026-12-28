@@ -127,7 +127,14 @@ void skeleton_act_split_shown(const SkeletonActCfg *args)
         .count = skeleton_read_split_count(&(SkeletonReadCfg){.state = args->state}),
         .share = EMBED_CALL(reddo_skeleton_split_number.share, ReddoSkeletonSplitCfg, .pane = args->owns->split),
         .held = args->owns->split->held,
-        .text = skeleton_work_split_text(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns})};
+        .text = skeleton_work_split_text(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns}),
+        .picks = args->state->split->picks};
+    ReddoSkeletonSplitShown *const split = args->shown_out_split_shown;
+    if (split->open)
+    {
+        EMBED_CALL(reddo2d_edit_bone.split_shares, Reddo2dEditCfg, .count = split->count, .options = split->options,
+                   .shares_out = split->ends);
+    }
 }
 
 unsigned long long skeleton_act_bones_picked_called(const SkeletonActCfg *args)

@@ -1585,7 +1585,10 @@ static void grid_checked(Raster *raster, Work *work, const WindowFrame *frame, c
     arm_undone(work, frame, key);
     check_that((constraint_pressed(work, frame, "Clamp", 0u) == (int)WORK_EDITED) && view_holds(key, " clamp true"),
                "Clamp has a check of its own");
+    // the wire goes to the turn of the bone, whose range is a whole turn
+    check_that(shown_read().range_count == (REDDO2D_RANGE_TURN - 2u), "with Clamp the viewport has the range");
     arm_undone(work, frame, key);
+    check_that(shown_read().range_count == 0u, "with no Clamp the viewport has no range");
     check_that((constraint_pressed(work, frame, "Local Source", 0u) == (int)WORK_EDITED) &&
                    view_holds(key, " local true localTarget false") &&
                    (shown_read().constraint.row[constraint_row("Local Target")].lit == 0u),

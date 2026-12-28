@@ -246,6 +246,7 @@ static SkeletonProblems s_problems;
 // the lines of the keys on show for Key Shown, sorted once and kept once each
 static unsigned int s_pose_shown[REDDO_SKELETON_EDITOR_SHEET_KEYS];
 static SkeletonPosition s_position;
+static SkeletonRanges s_ranges;
 static SkeletonPreview s_preview;
 static SkeletonRegionDrag s_region_drag;
 static SkeletonSelects s_selects;
@@ -3885,6 +3886,7 @@ static const SkeletonState s_state = {
     .picture = &s_picture,
     .playback = &s_playback,
     .position = &s_position,
+    .ranges = &s_ranges,
     .preview = &s_preview,
     .region_drag = &s_region_drag,
     .replace = &s_replace,
@@ -4077,6 +4079,7 @@ static const SkeletonOwn s_own = {
     .playback = &s_playback,
     .pose_shown = s_pose_shown,
     .position = &s_position,
+    .ranges = &s_ranges,
     .preview = &s_preview,
     .region_drag = &s_region_drag,
     .replace = &s_replace,

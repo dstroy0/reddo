@@ -1166,6 +1166,8 @@ Color skeletonview_key_color(const Palette *palette, unsigned int type);
 // The position handles of the selected path drawn (skeletonview_position.c). The next one takes a press in the viewport
 // that is on a handle, and gives WORK_PASSED for each other press
 void skeletonview_position_draw(const SkeletonviewCtx *args);
+// the lines of the range of the selected constraint (skeletonview_position.c)
+void skeletonview_ranges_draw(const SkeletonviewCtx *args);
 unsigned int skeletonview_position_press(const SkeletonviewCtx *args);
 
 // The annotations of the row `at` of the tree, whose place is `rect`, drawn (skeletonview_notes.c). The next calls
@@ -1290,6 +1292,8 @@ unsigned int skeletonview_split_press(const SkeletonviewCtx *args);
 unsigned int skeletonview_split_moved(const SkeletonviewCtx *args);
 unsigned int skeletonview_split_key(const SkeletonviewCtx *args);
 void skeletonview_split_draw(const SkeletonviewCtx *args);
+// the ends of the new bones across each bone that the open pane of Split splits (skeletonview_split.c)
+void skeletonview_split_marks_draw(const SkeletonviewCtx *args);
 // A press on the row `at` of a `slot` under Draw Order, which begins a drag to its new place. The next two end the drag
 // and take a move of it, and the release puts the `slot` there. The last two answer 1 where the drag has the pointer.
 // Then come the draw of the line at the new place, and a key of the draw order (skeletonview_draw_order.c)

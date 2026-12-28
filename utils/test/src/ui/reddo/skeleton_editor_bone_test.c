@@ -1818,6 +1818,9 @@ static void bone_split_checked(Work *work, const WindowFrame *frame)
     check_that((shown_read().split.count == 3u) &&
                    (shown_read().split.options == (REDDO2D_SPLIT_NESTED | REDDO2D_SPLIT_FIBONACCI)),
                "the number and the options stay for the next split");
+    check_that((shown_read().split.picks != EMBED_NULL) && (shown_read().split.ends[0] == 0.0f) &&
+                   (shown_read().split.ends[1] == 0.5f) && (shown_read().split.ends[3] == 1.0f),
+               "the open pane has the ends of the new bones for the viewport");
     (void)pressed(work, frame, pane + REDDO_SKELETONVIEW_SPLIT_NESTED);
     (void)pressed(work, frame, pane + REDDO_SKELETONVIEW_SPLIT_FIBONACCI);
     // the slider

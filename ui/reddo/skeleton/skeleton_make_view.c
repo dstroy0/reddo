@@ -25,6 +25,7 @@ void skeleton_make_shown(const SkeletonMakeCfg *args, ReddoSkeletonEditorShown *
     unsigned int position_count = 0u;
     const ReddoSkeletonPosition *const positions = skeleton_call_positions(
         &(SkeletonCallCfg){.state = args->state, .owns = args->owns, .count_out = &position_count});
+    skeleton_call_ranges_followed(&(SkeletonCallCfg){.state = args->state, .owns = args->owns});
     const Reddo2dEditVertices *const shade = skeleton_read_vertices_shade(&(SkeletonReadCfg){.state = args->state});
     *shown_out = (ReddoSkeletonEditorShown){
         .key = editor->key,
@@ -210,6 +211,8 @@ void skeleton_make_shown(const SkeletonMakeCfg *args, ReddoSkeletonEditorShown *
         .bone_tip = skeleton_work_bone_tip(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns}),
         .positions = positions,
         .position_count = position_count,
+        .ranges = args->state->ranges->lines,
+        .range_count = args->state->ranges->count,
         .tool_last = args->state->tools->tool_last,
         // Edit Path shows only in setup mode, with a path, a `boundingbox` or a clip as the selection
         .path_editing = (args->state->shape->path_editing && (args->state->shape->shape != 0u) &&

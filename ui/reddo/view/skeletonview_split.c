@@ -4,11 +4,17 @@
 // top row. Under it stand the field and the slider of the number of bones, then Nested and Fibonacci, then OK and
 // Cancel.
 //
+// While the pane is open, marks across each bone show where the new bones end, as in Spine 4.3.
+//
 // An option is lit while it is on. OK or Enter splits the bones, and Enter takes the number of the open field first.
 // Cancel or Escape closes the pane
 #include "skeletonview_internal.h"
 
+#include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
+
+// the pixels of a mark of the split to each side of its bone
+#define SPLIT_MARK 5
 
 // the title of the pane, and the words of its options and its buttons as Spine names them
 static const char s_split_title[] = "Enter the number of bones for the split:";
@@ -198,5 +204,44 @@ void skeletonview_split_draw(const SkeletonviewCtx *args)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->split_parts[at],
                    .text = s_split_words[at], .lit = (on[at] != 0u) ? 1ULL : 0ULL);
+    }
+}
+
+// a mark across the bone `bone` at the share `share` of its length, SPLIT_MARK pixels to each side
+static void split_mark_draw(const SkeletonviewCtx *args, const Reddo2dBakeBone *bone, float share)
+{
+    const float across = bone->x1 - bone->x0;
+    const float down = bone->y1 - bone->y0;
+    const float length = arith_hypot_f32(across, down);
+    const float units = args->laid->units;
+    if ((length <= 0.0f) || (units <= 0.0f))
+    {
+        return;
+    }
+    // a mark is a few pixels, which a float holds whole
+    const float half =
+        (float)EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = args->work, .pixels = SPLIT_MARK) / units;
+    const float side_x = (-down / length) * half;
+    const float side_y = (across / length) * half;
+    const float x = bone->x0 + (across * share);
+    const float y = bone->y0 + (down * share);
+    skeletonview_frame_line(args, x - side_x, y - side_y, x + side_x, y + side_y, args->work->palette->signal);
+}
+
+void skeletonview_split_marks_draw(const SkeletonviewCtx *args)
+{
+    const ReddoSkeletonEditorShown *const shown = args->shown;
+    const ReddoSkeletonSplitShown *const split = &shown->split;
+    if (!split->open || (split->picks == EMBED_NULL) || (shown->bones == EMBED_NULL))
+    {
+        return;
+    }
+    for (unsigned int at = 0u; at < shown->head->bones; at += 1u)
+    {
+        const int splits = ((split->picks[at / 64u] >> (at % 64u)) & 1ULL) != 0ULL;
+        for (unsigned int piece = 1u; splits && (piece < split->count); piece += 1u)
+        {
+            split_mark_draw(args, &shown->bones[at], split->ends[piece]);
+        }
     }
 }

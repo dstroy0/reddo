@@ -421,6 +421,10 @@ property has more than one wire, it moves the Max on the bones.
 Local Source reads the target in its own space, and Local Target moves the bones in theirs. Additive adds to the pose of
 the bones. Clamp keeps each property inside its range.
 
+With Clamp on, the viewport shows the ranges of the selected constraint. The range of x or of y is a line through the
+bone, and both together are a box. The range of a turn is an arc round the origin of the bone. A slider with a bone and
+with no Loop shows the range of its bone in the same way (`pose_range.c`).
+
 Match of a transform constraint sets the offsets, so that they hold the first bone at its place on show. Link sliders
 moves each mix with one of them. A path constraint has the words of its modes under its spacing, its position and its
 rotate mix.
@@ -705,7 +709,7 @@ tip. A new bone takes the next number after the name, and the color and the icon
 | Nested | each new bone is a child of the bone before it. With no Nested, each has the parent of the bone. The new bones of a root always nest |
 | Fibonacci | the lengths follow the numbers of Fibonacci, the longest first. With no Fibonacci, they are equal |
 
-One undo takes all of it back.
+While the pane of Split is open, marks across each bone show where the new bones end. One undo takes all of it back.
 
 A press on an attachment picks it. Set Parent of Spine then stands under the tree, and `P` turns it on too
 (`edit_parent.c`). It takes the next press on a `slot` or on a bone, and a drag of the attachment onto one does the

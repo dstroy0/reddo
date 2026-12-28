@@ -310,6 +310,8 @@ EMBED_INLINE void skeletonview_viewport_draw(const SkeletonviewCtx *args)
         EMBED_CALL(skeletonview_bone_shape_draw, SkeletonviewCtx, .work = work, .shown = shown, .laid = laid, .at = at,
                    .color = color, .lit = (look != EMBED_NULL) ? look->constrained : 0ULL);
     }
+    EMBED_CALL(skeletonview_split_marks_draw, SkeletonviewCtx, .work = work, .shown = shown, .laid = laid);
+    EMBED_CALL(skeletonview_ranges_draw, SkeletonviewCtx, .work = work, .shown = shown, .laid = laid);
     // the handles of a path take a press before the bones, and thus stand over them
     EMBED_CALL(skeletonview_position_draw, SkeletonviewCtx, .work = work, .shown = shown, .laid = laid);
     EMBED_CALL(skeletonview_weights_pies_draw, SkeletonviewCtx, .work = work, .shown = shown, .laid = laid);

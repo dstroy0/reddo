@@ -185,6 +185,38 @@ unsigned long long skeleton_call_deadline_ms_called(const SkeletonCallCfg *args)
     return EMBED_CALL(reddo_skeleton_play.soonest, ReddoSkeletonPlayCfg, .times_read = times, .count = 10u);
 }
 
+void skeleton_call_ranges_followed(const SkeletonCallCfg *args)
+{
+    const SkeletonEditor *const editor = args->state->editor;
+    ReddoTextMarks marks;
+    const int placed = (editor->key[0] != '\0') && reddo_text_marks(editor->key, &marks);
+    const int shows = placed && args->state->viewport->framed && !args->state->play->playing &&
+                      (args->state->picked->constraint_picked != REDDO2D_NONE);
+    const unsigned long long seen[POSITION_MARKS] = {shows ? 1ULL : 0ULL,
+                                                     shows ? marks.serial : 0ULL,
+                                                     editor->mode,
+                                                     skeleton_read_place(&(SkeletonReadCfg){.state = args->state}),
+                                                     args->state->picked->constraint_picked,
+                                                     args->state->skins->serial,
+                                                     args->state->viewport->pose_serial,
+                                                     args->state->play->span.frames};
+    if (EMBED_CALL(memor.cmp, MemoriaCfg, .src = seen, .other = args->owns->ranges->marks,
+                   .bytes = EMBED_SIZEOF(seen)) == 0)
+    {
+        return;
+    }
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = args->owns->ranges->marks, .src = seen, .bytes = EMBED_SIZEOF(seen));
+    args->owns->ranges->count = 0u;
+    if (shows)
+    {
+        skeleton_text_used(&(SkeletonTextCfg){
+            .key = editor->key,
+            .use = skeleton_text_use,
+            .context = &(SkeletonTextUse){skeleton_call_ranges_read_used,
+                                          &(SkeletonCallCfg){.state = args->state, .owns = args->owns}, EMBED_NULL}});
+    }
+}
+
 const ReddoSkeletonPosition *skeleton_call_positions(const SkeletonCallCfg *args)
 {
     const SkeletonEditor *const editor = args->state->editor;

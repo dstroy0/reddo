@@ -5,6 +5,7 @@
 // bone each go by their parent or by the world. The formulas of its runtimes give each number of
 // the check
 #include "../../../../../../includes/reddo/reddo2d/pose.h"
+#include "../../../../../../includes/reddo/reddo2d/pose_range.h"
 #include "../../../check/check.h"
 #include "base/arith/arith.h"
 #include "platform/platform.h"
@@ -111,6 +112,50 @@ static void world_checked(void)
                "with no map each property goes to itself");
 }
 
+static float s_lines[64][REDDO2D_RANGE_NUMBERS];
+
+// the count of the lines of the range of the constraint of the text `text`
+static unsigned int ranged(const char *text)
+{
+    return posed(text) ? EMBED_CALL(reddo2d_range.lines, Reddo2dRangeCfg, .pose_read = &s_pose, .constraint = 0u,
+                                    .lines_out = s_lines, .room = 64u)
+                       : 0u;
+}
+
+static int line_is(unsigned int at, float x0, float y0, float x1, float y1)
+{
+    return near(s_lines[at][0], x0) && near(s_lines[at][1], y0) && near(s_lines[at][2], x1) && near(s_lines[at][3], y1);
+}
+
+// the lines that the editor draws for a constraint with Clamp
+static void ranges_checked(void)
+{
+    check_that(ranged(CHECK_TEXT("root.follow", "local true rotate.x \"0 0 20 1\"")) == 0u,
+               "a transform with no clamp has no range");
+    check_that((ranged(CHECK_TEXT("root.follow", "local true clamp true rotate.x \"0 0 20 1\"")) == 1u) &&
+                   line_is(0u, 0.0f, 1.0f, 20.0f, 1.0f),
+               "the range of x is a line through the bone");
+    check_that((ranged(CHECK_TEXT("root.turn.under", "local true clamp true x.x \"0 0 20 1\"")) == 1u) &&
+                   line_is(0u, 0.0f, 0.0f, 0.0f, 20.0f),
+               "a range in the parent turns with the parent");
+    check_that((ranged(CHECK_TEXT("root.follow", "clamp true x.x \"0 2 20 1\" y.y \"0 3 9 1\"")) == 4u) &&
+                   line_is(0u, 2.0f, 3.0f, 20.0f, 3.0f) && line_is(1u, 20.0f, 3.0f, 20.0f, 9.0f) &&
+                   line_is(3u, 2.0f, 9.0f, 2.0f, 3.0f),
+               "the ranges of x and y are a box");
+    check_that((ranged(CHECK_TEXT("root.follow", "local true clamp true relative true x.x \"0 0 4 1\"")) == 1u) &&
+                   line_is(0u, 1.0f, 1.0f, 5.0f, 1.0f),
+               "an additive range begins at the place of the bone before the constraint");
+    const unsigned int turned = ranged(CHECK_TEXT("root.follow", "local true clamp true rotate.rotate \"0 0 90 1\""));
+    check_that((turned == REDDO2D_RANGE_TURN) && line_is(0u, 1.0f, 1.0f, 21.0f, 1.0f) &&
+                   line_is(turned - 1u, 1.0f, 21.0f, 1.0f, 1.0f),
+               "the range of a turn is an arc with a line to each end");
+    check_that(ranged(CHECK_TEXT("root.follow", "local true clamp true rotate.rotate \"0 0 360 1\"")) ==
+                   (REDDO2D_RANGE_TURN - 2u),
+               "a whole turn is a circle");
+    check_that(ranged(CHECK_TEXT("root.follow", "local true clamp true rotate.scaleX \"0 0 2 1\"")) == 0u,
+               "a scale has no lines");
+}
+
 static void refusals_checked(void)
 {
     check_that(read_of(CHECK_TEXT("root.follow", "rotate.x \"0 0 1\"")) == REDDO2D_WORD_COUNT,
@@ -130,6 +175,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(1u << 26u);
     local_checked();
     world_checked();
+    ranges_checked();
     refusals_checked();
     return check_ended();
 }

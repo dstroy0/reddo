@@ -241,6 +241,29 @@ void skeleton_call_position_handles_read_used(const void *call, const Reddo2dSke
     skeleton_call_position_handles_read(&own);
 }
 
+void skeleton_call_ranges_read(const SkeletonCallCfg *args)
+{
+    (void)args->context;
+    Reddo2dPose *const pose = skeleton_work_pose_made(
+        &(SkeletonWorkCfg){.state = args->state, .owns = args->owns, .skeleton = args->skeleton});
+    if (pose == EMBED_NULL)
+    {
+        return;
+    }
+    args->owns->ranges->count = EMBED_CALL(reddo2d_range.lines, Reddo2dRangeCfg, .pose_read = pose,
+                                           .constraint = args->state->picked->constraint_picked,
+                                           .lines_out = args->owns->ranges->lines, .room = SKELETON_RANGE_LINES);
+    g_platform_guard->buf_release(pose, g_skeleton_owner);
+}
+
+void skeleton_call_ranges_read_used(const void *call, const Reddo2dSkeleton *skeleton, void *context)
+{
+    SkeletonCallCfg own = *(const SkeletonCallCfg *)call;
+    own.skeleton = skeleton;
+    own.context = context;
+    skeleton_call_ranges_read(&own);
+}
+
 void skeleton_call_position_nearest_read(const SkeletonCallCfg *args)
 {
     PositionRead *const read = (PositionRead *)args->context;

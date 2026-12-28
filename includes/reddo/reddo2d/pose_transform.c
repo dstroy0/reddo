@@ -148,8 +148,7 @@ static void transform_world_put(Reddo2dPoseBone *bone, unsigned int property, fl
     bone->d = arith_sin_f32(turn) * length;
 }
 
-// the value that the map `map` gives its property where the property of the target is `value`
-static float transform_mapped(const Reddo2dTransformMap *map, float value, int clamps)
+float pose_transform_mapped(const Reddo2dTransformMap *map, float value, int clamps)
 {
     const float mapped = map->offset + ((value - map->from_offset) * map->scale);
     const float least = arith_min_f32(map->offset, map->max);
@@ -189,7 +188,7 @@ void pose_transform_applied(Reddo2dPose *pose, unsigned int constraint_at, unsig
             {
                 continue;
             }
-            const float value = transform_mapped(map, pose_property(target, map->from, local, offsets), clamps);
+            const float value = pose_transform_mapped(map, pose_property(target, map->from, local, offsets), clamps);
             if (local_target)
             {
                 transform_local_put(&own, map->to, value, mix, adds);

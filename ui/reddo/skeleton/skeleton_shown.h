@@ -7,6 +7,7 @@
 #include "../../../includes/reddo/reddo2d/edit.h"
 #include "../../../includes/reddo/reddo2d/edit_weights.h"
 #include "../../../includes/reddo/reddo2d/metrics.h"
+#include "../../../includes/reddo/reddo2d/pose_range.h"
 #include "../../../includes/reddo/reddo2d/state.h"
 #include "../../../includes/reddo/reddo2d/tree.h"
 #include "../../../includes/reddo/reddo2d/warning.h"
@@ -462,7 +463,8 @@ typedef struct
 
 // Split of a bone. First come whether it shows for the selected bones and whether its pane is open. Then come the
 // options that are on, bits of REDDO2D_SPLIT_*, and the number of bones with its text. Last come the share of the
-// number on the slider from 0 to 1, and 1 while a press holds the slider
+// number on the slider from 0 to 1, and 1 while a press holds the slider. `picks` has a bit for each
+// bone that the open pane splits. `ends` has the ends of the new bones as shares of its length
 typedef struct
 {
     unsigned int offered;
@@ -472,6 +474,8 @@ typedef struct
     const char *text;
     float share;
     int held;
+    const unsigned long long *picks;
+    float ends[REDDO2D_SPLITS + 1u];
 } ReddoSkeletonSplitShown;
 
 // the names of events that a playback shows at one time at most
@@ -976,6 +980,9 @@ typedef struct
     // the position handles of the selected path, and their count
     const ReddoSkeletonPosition *positions;
     unsigned int position_count;
+    // the lines of the range of the selected constraint, x and y of both ends of each, and their count (pose_range.h)
+    const float (*ranges)[REDDO2D_RANGE_NUMBERS];
+    unsigned int range_count;
     // the tool before the one on now, which a press of the right button in the viewport picks
     unsigned int tool_last;
     unsigned int path_editing;

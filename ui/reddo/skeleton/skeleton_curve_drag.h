@@ -23,8 +23,8 @@
 // REDDO2D_NONE for another drag. `ends` are the first and the last frame of the box at the press.
 //
 // A drag of keys holds the key of its press as `anchor`, its place among the curves of the drag, and REDDO2D_NONE for
-// none. `anchor_row` is the row of the Graph of its curve. `anchor_value` and `anchor_frame` are its value and its frame
-// in the plot at the press. The snaps of the drag move that key.
+// none. `anchor_row` is the row of the Graph of its curve. `anchor_value` and `anchor_frame` are its value and its
+// frame in the plot at the press. The snaps of the drag move that key.
 //
 // `copies` is 1 for a drag that copies the selected keys, and Shift and Offset then do nothing.
 typedef struct

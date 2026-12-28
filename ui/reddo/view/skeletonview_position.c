@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeletonview_position.c: the position handle of the selected path in the viewport, as in Spine. The handle is a disc
 // in the color of the first bone of its constraint. Dashed lines show where an open path goes on past its ends. With
-// Ctrl a press passes the handle, and takes a knot or a handle of the path under it
+// Ctrl a press passes the handle, and takes a knot or a handle of the path under it.
+//
+// The lines of the range of the selected constraint are here too, as Spine 4.3 shows a clamp and a slider with no loop
 #include "skeletonview_internal.h"
 
 #include "base/arith/arith.h"
@@ -71,6 +73,16 @@ void skeletonview_position_draw(const SkeletonviewCtx *args)
                                  .start = laid->box.y);
         position_disc(args, x, y, radius + 1, palette->well);
         position_disc(args, x, y, radius, color);
+    }
+}
+
+void skeletonview_ranges_draw(const SkeletonviewCtx *args)
+{
+    const ReddoSkeletonEditorShown *const shown = args->shown;
+    for (unsigned int at = 0u; at < shown->range_count; at += 1u)
+    {
+        const float *const line = shown->ranges[at];
+        skeletonview_frame_line(args, line[0], line[1], line[2], line[3], args->work->palette->signal);
     }
 }
 

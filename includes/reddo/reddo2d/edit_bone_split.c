@@ -170,11 +170,15 @@ unsigned int reddo2d_edit_bone_splits(const Reddo2dEditCfg *args)
     return most;
 }
 
-// The end of each of the `count` bones along the length `length`, rounded, into `ends` from the place 1. The place 0
-// has the start. The numbers of Fibonacci for REDDO2D_SPLITS bones have a sum under 2 to the power 24, which a float
-// holds whole
-static void split_ends(float length, unsigned int count, int fibonacci, float *ends)
+// The numbers of Fibonacci for REDDO2D_SPLITS bones have a sum under 2 to the power 24, which a float holds whole
+void reddo2d_edit_bone_split_shares(const Reddo2dEditCfg *args)
 {
+    const unsigned int count = args->count;
+    const int fibonacci = (args->options & REDDO2D_SPLIT_FIBONACCI) != 0u;
+    if ((count == 0u) || (count > REDDO2D_SPLITS))
+    {
+        return;
+    }
     unsigned int shares[REDDO2D_SPLITS];
     unsigned int before = 1u;
     unsigned int share = 1u;
@@ -188,11 +192,11 @@ static void split_ends(float length, unsigned int count, int fibonacci, float *e
         share = next;
     }
     unsigned int passed = 0u;
-    ends[0] = 0.0f;
+    args->shares_out[0] = 0.0f;
     for (unsigned int at = 0u; at < count; at += 1u)
     {
         passed += shares[at];
-        ends[at + 1u] = edit_rounded(length * ((float)passed / (float)whole), EDIT_DRAG);
+        args->shares_out[at + 1u] = (float)passed / (float)whole;
     }
 }
 
@@ -241,7 +245,12 @@ static int split_bone_put(const BoneSplit *split, EditWalk *walk, unsigned int b
         return 0;
     }
     float ends[REDDO2D_SPLITS + 1u];
-    split_ends(posed->local.length, args->count, (args->options & REDDO2D_SPLIT_FIBONACCI) != 0u, ends);
+    EMBED_CALL(reddo2d_edit_bone_split_shares, Reddo2dEditCfg, .count = args->count, .options = args->options,
+               .shares_out = ends);
+    for (unsigned int at = 0u; at <= args->count; at += 1u)
+    {
+        ends[at] = edit_rounded(posed->local.length * ends[at], EDIT_DRAG);
+    }
     const StatementLine line = statement_line(args->text, args->length, walk->at);
     Reddo2dPoseValues values = posed->local;
     values.length = ends[1];

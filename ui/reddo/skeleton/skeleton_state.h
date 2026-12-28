@@ -1234,6 +1234,17 @@ typedef struct
     int written;
 } SkeletonPosition;
 
+// the lines of the range of the selected constraint at most
+#define SKELETON_RANGE_LINES 512u
+
+// the marks of what the last read of the ranges saw, and the lines with their count
+typedef struct
+{
+    unsigned long long marks[POSITION_MARKS];
+    float lines[SKELETON_RANGE_LINES][REDDO2D_RANGE_NUMBERS];
+    unsigned int count;
+} SkeletonRanges;
+
 // The read of a move: the constraint, the place of the pointer, whether the path gave a position, and that position
 typedef struct
 {
@@ -1753,6 +1764,7 @@ typedef struct
     const SkeletonPicture *picture;
     const SkeletonPlayback *playback;
     const SkeletonPosition *position;
+    const SkeletonRanges *ranges;
     const SkeletonPreview *preview;
     const SkeletonRegionDrag *region_drag;
     const SkeletonReplace *replace;
@@ -1949,6 +1961,7 @@ typedef struct
     SkeletonPlayback *playback;
     unsigned int *pose_shown;
     SkeletonPosition *position;
+    SkeletonRanges *ranges;
     SkeletonPreview *preview;
     SkeletonRegionDrag *region_drag;
     SkeletonReplace *replace;
