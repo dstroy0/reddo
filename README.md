@@ -78,6 +78,7 @@ reddo works with no window too, for a build script:
 | [`examples/tutorial/first.game`](examples/tutorial/first.game) | the first game of the manual |
 | [`examples/tutorial/space.game`](examples/tutorial/space.game) | a [whole game, step by step](docs/game/space_game.md): a score, lives, an end and a new start |
 | [`examples/tutorial/room.game`](examples/tutorial/room.game) | a room of Tiled with walls, lights and sounds |
+| [`examples/door/reddo_door.py`](examples/door/reddo_door.py) | a script that gives commands to an [open window](docs/window/door.md) |
 | [`examples/reddo2d/demo.game`](examples/reddo2d/demo.game) | Stick Fighter, a fight game with ragdolls |
 
 ## The manual

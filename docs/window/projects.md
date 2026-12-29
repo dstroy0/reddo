@@ -9,8 +9,8 @@ or a game. Each project opens in a window of its own, and a file outside the tre
 `Save As`, or Ctrl+Shift+S, writes the text with its changes to another file. That file opens, and the window of the old
 one closes. The old file stays as its last save left it.
 
-`Package Project` writes the skeleton into a ZIP file, with its unsaved changes, its images and its sounds
-(`reddo_package.c`). The files are those that the nodes Images and Audio show. The view stays as it is.
+`Package Project` writes the skeleton into a ZIP file, with its unsaved changes, its images and its sounds.
+The files are those that the nodes Images and Audio show. The view stays as it is.
 
 The top of the ZIP file is the folder that holds all of them. Thus `images ../art` finds its images in the unpacked
 files too. Images or sounds at a path from the root of a drive are a refusal, as the unpacked skeleton cannot find them.
