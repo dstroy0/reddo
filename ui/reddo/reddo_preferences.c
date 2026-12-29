@@ -524,7 +524,7 @@ void reddo_preferences_framed(const ReddoCfg *args)
     {
         EMBED_CALL(window_preferences_view.draw, WindowPreferencesViewCfg, .view = view);
         EMBED_CALL(system_raster.present, SystemRasterCfg, .system = reddo->preferences_system, .raster = raster,
-                   .border_active = reddo->palette->signal, .border_inactive = reddo->palette->line);
+                   .border_active = REDDO_BORDER_ACTIVE, .border_inactive = reddo->palette->line);
     }
 }
 

@@ -56,6 +56,10 @@
 #define REDDO_SETTING_ROOT "TABVLA_ROOT"
 #define REDDO_SETTING_WIDTH "TABVLA_REDDO_WIDTH"
 
+// The border of a window that has the focus, on a system where the program draws it. It is the border of tab
+// (ui/gui/src/thread.c), as the two programs share one look
+#define REDDO_BORDER_ACTIVE FORMATS_RGB(0x6bu, 0x69u, 0xd6u)
+
 // the command of that menu that opens and closes Preferences
 #define REDDO_COMMAND_PREFERENCES "reddo-preferences"
 // the setting Interface animations of Spine. Off, it is the wish for less motion of the chrome

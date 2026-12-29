@@ -259,7 +259,7 @@ int reddo_unsaved_framed(const ReddoCfg *args)
         EMBED_CALL(dialog_drawing.draw, DialogDrawCfg, .dialog_read = &s_unsaved.dialog, .raster = &s_unsaved.raster,
                    .palette = reddo->palette, .ground = EMBED_NULL);
         EMBED_CALL(system_raster.present, SystemRasterCfg, .system = s_unsaved.system, .raster = &s_unsaved.raster,
-                   .border_active = reddo->palette->signal, .border_inactive = reddo->palette->line);
+                   .border_active = REDDO_BORDER_ACTIVE, .border_inactive = reddo->palette->line);
     }
     return 0;
 }

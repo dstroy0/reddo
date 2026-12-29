@@ -536,7 +536,7 @@ static void reddo_drawn(Reddo *reddo)
                .palette = reddo->palette);
     EMBED_CALL(reddo_chrome_parts, ReddoCfg, .reddo = reddo);
     EMBED_CALL(system_raster.present, SystemRasterCfg, .system = reddo->system, .raster = reddo->raster,
-               .border_active = reddo->palette->signal, .border_inactive = reddo->palette->line);
+               .border_active = REDDO_BORDER_ACTIVE, .border_inactive = reddo->palette->line);
 }
 
 // A command of the door run on the window thread, as the strip and the keys run it. The window then owes a frame
