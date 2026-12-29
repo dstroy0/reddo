@@ -118,7 +118,7 @@ seconds, from which a player can start.
 | `VP8` | yes | a skeleton over a page, and players of each age |
 | `AV1` | no | the smallest files, over a Background |
 
-As an example, 7 seconds of a stick figure at 400 by 325 pixels and Quality 75 took 213 KB as AV1 and 529 KB as VP8 with its
+As an example, 7 seconds of a stick figure at 400 by 325 pixels and Quality 75 took 197 KB as AV1 and 529 KB as VP8 with its
 alpha. An AV1 export with no Background color has white there. It takes more time than VP8, and it uses each core of the
 processor.
 
