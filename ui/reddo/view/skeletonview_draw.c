@@ -472,7 +472,7 @@ EMBED_INLINE void skeletonview_sheet_draw(const SkeletonviewCtx *args)
     // the name of the animation follows the last field on show
     const Rect end = laid->fields[REDDO_SKELETON_FIELD_END];
     const Rect last = (end.width > 0) ? end : laid->fields[REDDO_SKELETON_FIELD_FRAME];
-    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = laid->head,
+    EMBED_CALL(skeletonview_name_draw, SkeletonviewCtx, .work = work, .rect = laid->head,
                .x = last.x + last.width + (2 * pad), .text = shown->span->name,
                .length = cellul.len(&(CatenaFinitaCfg){.src = shown->span->name, .cap = REDDO2D_CHAIN_BYTES}),
                .color = palette->text_2);
@@ -555,7 +555,7 @@ EMBED_INLINE void skeletonview_tree_draw(const SkeletonviewCtx *args)
             EMBED_CALL(skeletonview_row_arrow, SkeletonviewCtx, .work = work, .rect = rect, .at = row->indent);
         const int name_x = EMBED_CALL(skeletonview_row_skin_draw, SkeletonviewCtx, .work = work, .shown = shown,
                                       .rect = rect, .at = at, .x = arrow.x + arrow.width);
-        EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = rect, .x = name_x,
+        EMBED_CALL(skeletonview_name_draw, SkeletonviewCtx, .work = work, .rect = rect, .x = name_x, .plain = dims,
                    .text = row->name + row->hidden,
                    .length = cellul.len(
                        &(CatenaFinitaCfg){.src = row->name + row->hidden, .cap = REDDO2D_CHAIN_BYTES - row->hidden}),

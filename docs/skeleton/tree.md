@@ -118,6 +118,27 @@ With the view setting Hide skin names on, a name of the tree can start with the 
 ellipsis then stands in their place, as in Spine: `girl/head` shows as `...head` while the skin `girl` is active. The
 setting starts off.
 
+### Color tags
+
+![A tree with color tags in the names of two bones and an animation](../images/color_tags.png)
+
+A name can hold color tags, as in Spine. The view draws the text after a tag in its color, and leaves the tag out. The
+tree, the Dopesheet, the Graph, the Animations view and the name tags of the viewport show the colors.
+
+| Tag | Color |
+|---|---|
+| `[RED]` | a color by its name |
+| `[#RRGGBB]`, `[#RRGGBBAA]` | a color by its hex digits, with its alpha as the last two |
+| `[]` | the color before the last tag |
+| `[[` | no tag, but one bracket |
+
+The names of the colors stand in large letters: `BLACK`, `BLUE`, `BROWN`, `CHARTREUSE`, `CLEAR`, `CORAL`, `CYAN`,
+`DARK_GRAY`, `FIREBRICK`, `FOREST`, `GOLD`, `GOLDENROD`, `GRAY`, `GREEN`, `LIGHT_GRAY`, `LIME`, `MAGENTA`, `MAROON`,
+`NAVY`, `OLIVE`, `ORANGE`, `PINK`, `PURPLE`, `RED`, `ROYAL`, `SALMON`, `SCARLET`, `SKY`, `SLATE`, `TAN`, `TEAL`,
+`VIOLET`, `WHITE` and `YELLOW`. Text in brackets that names no color shows as it is.
+
+A tag is a part of the name. The file, an export and a game have the name with its tags, and Rename shows them.
+
 ## Filters
 
 The button of the filters at the top of the tree opens a menu with the types of nodes. A press on a type shows that type

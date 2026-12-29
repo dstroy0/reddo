@@ -539,6 +539,23 @@ const char *reddo_skeletonview_command(const WorkCfg *args, Rect *anchor_out);
 // the next one of the tree, and the first one after the last. A skeleton with none keeps its selection
 // (skeletonview_item.c)
 void reddo_skeletonview_constraint_next(unsigned int kind);
+// The parts of a name between its color tags, each with its color, and their count (skeletonview_name.c)
+#define REDDO_SKELETONVIEW_NAME_RUNS 24u
+typedef struct
+{
+    const char *text;
+    unsigned long long length;
+    Color color;
+} SkeletonviewNameRun;
+typedef struct
+{
+    SkeletonviewNameRun run[REDDO_SKELETONVIEW_NAME_RUNS];
+    unsigned int count;
+} SkeletonviewNameRuns;
+// The `length` bytes of the name `text` into `runs`, with no tags. The parts before the first tag have `color`. A name
+// with more tags than `runs` holds shows the rest as it is
+void reddo_skeletonview_name_read(const char *text, unsigned long long length, Color color, SkeletonviewNameRuns *runs);
+
 // 1 where the dialog in front takes the key `name`: Alt with the letter of a check, or Tab for its first text box
 // (skeletonview_checks.c)
 int reddo_skeletonview_checked(const char *name);

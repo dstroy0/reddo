@@ -359,7 +359,8 @@ static void weights_row_draw(const SkeletonviewCtx *args)
                    .lit = 0ULL);
     }
     const int pad = inset;
-    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = name, .x = name.x + pad, .text = row->name,
+    EMBED_CALL(skeletonview_name_draw, SkeletonviewCtx, .work = work, .rect = name, .x = name.x + pad,
+               .text = row->name,
                .length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = row->name, .cap = REDDO2D_CHAIN_BYTES),
                .color = (row->has != 0u) ? palette->text : palette->text_3);
     if (row->weighs != 0u)

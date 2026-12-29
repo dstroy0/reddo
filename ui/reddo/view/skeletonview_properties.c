@@ -285,7 +285,7 @@ static void properties_name_draw(const SkeletonviewCtx *args)
     VerbaLinea line = mmgr_line_over(title, EMBED_SIZEOF(title));
     mmgr_line_put(&line, (row->media != 0u) ? file : "");
     mmgr_line_put(&line, files ? (images ? "Image Files" : "Audio Files") : row->name);
-    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = (Rect){room.x, room.y, room.width, bar},
+    EMBED_CALL(skeletonview_name_draw, SkeletonviewCtx, .work = work, .rect = (Rect){room.x, room.y, room.width, bar},
                .x = room.x + EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work,
                                         .pixels = 2 * REDDO_SKELETONVIEW_PAD),
                .text = title, .length = mmgr_line_finish(&line), .color = work->palette->text);

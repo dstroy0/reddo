@@ -268,7 +268,14 @@ typedef struct
     // the checks of a dialog, and the rectangles of its parts
     SkeletonviewChecks *checks;
     const Rect *from_parts;
+    // 1 for a name in one color, with its color tags left out
+    int plain;
 } SkeletonviewCtx;
+
+// The `length` bytes of the name `text` drawn from `x` in `color`, its baseline centered in `rect`. Each color tag of
+// the name colors the text after it, and shows no text. Then the width of such a name in pixels (skeletonview_name.c)
+void skeletonview_name_draw(const SkeletonviewCtx *args);
+int skeletonview_name_width(const SkeletonviewCtx *args);
 
 // the check `name` at the part `part` of its dialog, put after the others of `list`. A full list takes no more
 EMBED_INLINE void skeletonview_check_put(SkeletonviewChecks *list, const char *name, unsigned int part)
@@ -516,14 +523,9 @@ EMBED_INLINE int skeletonview_word_width(const SkeletonviewCtx *args)
 {
     const WorkCfg *const work = args->work;
     const int pad = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_PAD);
-    const float wide =
-        EMBED_CALL(window_glyphs.ready, GlyphsCfg)
-            ? EMBED_CALL(glyphs_face_size.text_width, GlyphsFaceSizeCfg, .face = FACE_HEAD,
-                         .size = EMBED_CALL(skeletonview_size, SkeletonviewCtx, .work = work), .text = args->text,
-                         .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = args->text))
-            : 0.0f;
-    // a word's width is a few dozen pixels, far inside an int
-    return (int)arith_ceil_f32(wide) + (2 * pad);
+    return EMBED_CALL(skeletonview_name_width, SkeletonviewCtx, .work = work, .text = args->text,
+                      .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = args->text)) +
+           (2 * pad);
 }
 
 // a word on the ground of the selection where it is `lit`, and in the text color. Else in the second text color on no
@@ -537,7 +539,7 @@ EMBED_INLINE void skeletonview_word_draw(const SkeletonviewCtx *args)
     {
         EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work, .rect = args->rect, .color = palette->selection);
     }
-    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = args->rect, .x = args->rect.x + pad,
+    EMBED_CALL(skeletonview_name_draw, SkeletonviewCtx, .work = work, .rect = args->rect, .x = args->rect.x + pad,
                .text = args->text, .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = args->text),
                .color = (args->lit != 0ULL) ? palette->text : palette->text_2);
 }

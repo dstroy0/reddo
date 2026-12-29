@@ -1055,7 +1055,16 @@ static void reddo_item_text(const WindowStatusbarCfg *args)
     {
         if (args->item == REDDO_ITEM_ANIMATION)
         {
-            mmgr_line_put(&line, shown->span->name);
+            // the bar has one color, and it shows the name with no color tags
+            SkeletonviewNameRuns runs;
+            reddo_skeletonview_name_read(
+                shown->span->name,
+                EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = shown->span->name, .cap = REDDO2D_CHAIN_BYTES),
+                s_reddo.palette->text, &runs);
+            for (unsigned int at = 0u; at < runs.count; at += 1u)
+            {
+                (void)mmgr_line_put_n(&line, runs.run[at].text, runs.run[at].length);
+            }
         }
         else
         {

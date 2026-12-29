@@ -115,14 +115,20 @@ static void problems_row_draw(const SkeletonviewCtx *args, const ReddoSkeletonPr
     char text[PROBLEMS_BYTES];
     VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
     mmgr_line_put(&line, row->name);
+    const unsigned long long named = line.at;
     mmgr_line_put(&line, " - ");
     mmgr_line_put(&line, s_problem_words[row->problem.kind % REDDO2D_PROBLEM_KINDS]);
     mmgr_line_put(&line, row->bone);
     (void)mmgr_line_finish(&line);
     const int x = EMBED_CALL(skeletonview_record_icon_draw, SkeletonviewCtx, .work = work, .rect = args->rect,
                              .x = args->rect.x, .at = row->constraint);
-    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = args->rect, .x = x, .text = text,
-               .length = line.at, .color = work->palette->text);
+    // the color tags of the name end before the sentence
+    const SkeletonviewCtx name = {
+        .work = work, .rect = args->rect, .x = x, .text = text, .length = named, .color = work->palette->text};
+    skeletonview_name_draw(&name);
+    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = args->rect,
+               .x = x + skeletonview_name_width(&name), .text = text + named, .length = line.at - named,
+               .color = work->palette->text);
 }
 
 void skeletonview_problems_draw(const SkeletonviewCtx *args)

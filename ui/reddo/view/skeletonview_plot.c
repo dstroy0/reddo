@@ -320,6 +320,7 @@ static void plot_name_draw(const SkeletonviewCtx *args, const ReddoSkeletonGraph
     char name[(2u * REDDO2D_CHAIN_BYTES) + PLOT_WORD_BYTES];
     VerbaLinea line = mmgr_line_over(name, EMBED_SIZEOF(name));
     mmgr_line_put(&line, row->record);
+    const unsigned long long recorded = line.at;
     mmgr_line_put(&line, ": ");
     mmgr_line_put(&line, row->name);
     if (row->word[0] != '\0')
@@ -340,8 +341,13 @@ static void plot_name_draw(const SkeletonviewCtx *args, const ReddoSkeletonGraph
     const int above = (y - args->laid->row) - pad;
     const Rect rect = {(left > plot.x) ? left : plot.x, (above > plot.y) ? above : (y + pad), width, args->laid->row};
     EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work, .rect = rect, .color = work->palette->surface);
-    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = rect, .x = rect.x + pad, .text = name,
-               .length = line.at, .color = work->palette->text);
+    // the color tags of the record end before its property
+    const SkeletonviewCtx record = {
+        .work = work, .rect = rect, .x = rect.x + pad, .text = name, .length = recorded, .color = work->palette->text};
+    skeletonview_name_draw(&record);
+    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = rect,
+               .x = record.x + skeletonview_name_width(&record), .text = name + recorded, .length = line.at - recorded,
+               .color = work->palette->text);
 }
 
 void skeletonview_plot_marks_draw(const SkeletonviewCtx *args)

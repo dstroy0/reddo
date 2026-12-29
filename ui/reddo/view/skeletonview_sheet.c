@@ -353,7 +353,7 @@ EMBED_INLINE void sheet_name_draw(const SkeletonviewCtx *args)
     const int depth = (row->kind == REDDO2D_DOPESHEET_OVERVIEW) ? 0 : (timeline ? 2 : 1);
     const SkeletonviewCtx icon = {
         .work = work, .shown = args->shown, .rect = args->rect, .x = args->rect.x + (pad / 2) + (depth * indent)};
-    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = args->rect,
+    EMBED_CALL(skeletonview_name_draw, SkeletonviewCtx, .work = work, .rect = args->rect,
                .x = skeletonview_item_icon_draw(&icon, row->target, row->type), .text = row->name,
                .length = cellul.len(&(CatenaFinitaCfg){.src = row->name, .cap = REDDO2D_CHAIN_BYTES}),
                .color = timeline ? palette->text_2 : palette->text);
