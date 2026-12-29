@@ -513,6 +513,12 @@ int reddo_hotkey_keyed(const ReddoCfg *args)
     {
         return 0;
     }
+    // the letter of a check of the dialog in front goes before the hotkey with the same keys, and the view takes it
+    if (reddo_skeletonview_checked(args->text))
+    {
+        reddo->text_taken = 0;
+        return 0;
+    }
     CommandLineItem item;
     const unsigned int animating = hotkey_animating(args->text);
     const int keyed = (animating == HOTKEYS) && menus_keyed(&(MenusCfg){.name = args->text, .item = &item});

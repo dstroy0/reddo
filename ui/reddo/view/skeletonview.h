@@ -539,6 +539,9 @@ const char *reddo_skeletonview_command(const WorkCfg *args, Rect *anchor_out);
 // the next one of the tree, and the first one after the last. A skeleton with none keeps its selection
 // (skeletonview_item.c)
 void reddo_skeletonview_constraint_next(unsigned int kind);
+// 1 where the dialog in front takes the key `name`: Alt with the letter of a check, or Tab for its first text box
+// (skeletonview_checks.c)
+int reddo_skeletonview_checked(const char *name);
 // the viewport turned over from left to right, or back (skeletonview_flip.c)
 void reddo_skeletonview_flipped(void);
 // The commands of the camera that hold while their key is down. Three pan or zoom by a move with no button, and the

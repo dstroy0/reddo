@@ -160,6 +160,19 @@ static unsigned int texture_press(const SkeletonviewCtx *args, unsigned int pane
     return WORK_TAKEN;
 }
 
+void skeletonview_texture_checks(const SkeletonviewCtx *args)
+{
+    const TexturePane *const own = texture_pane(args->at);
+    args->checks->box = REDDO_SKELETONVIEW_TEXTURE_ROW;
+    // Settings of the packer is a button
+    const int checks = args->at != REDDO_SKELETON_PANE_PACKER;
+    for (unsigned int at = 0u; checks && (at < REDDO_SKELETONVIEW_TEXTURE_OPTIONS) && (own->options[at] != EMBED_NULL);
+         at += 1u)
+    {
+        skeletonview_check_put(args->checks, own->options[at], REDDO_SKELETONVIEW_TEXTURE_OPTION + at);
+    }
+}
+
 static void texture_draw(const SkeletonviewCtx *args, unsigned int pane)
 {
     const WorkCfg *const work = args->work;

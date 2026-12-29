@@ -917,6 +917,23 @@ static void export_checked(Work *work, const WindowFrame *frame)
 
     const unsigned int pane = REDDO_SKELETONVIEW_PANE(REDDO_SKELETON_PANE_EXPORT);
     const unsigned int run = pane + REDDO_SKELETONVIEW_EXPORT_BUTTON + 4u;
+    const unsigned int pretty = shown_read().exporter.settings->pretty;
+    const unsigned int packs = shown_read().exporter.settings->pack;
+    check_that(
+        (key_typed(work, frame, "Alt+P") == (int)WORK_TAKEN) && (shown_read().exporter.settings->pretty != pretty) &&
+            (shown_read().exporter.settings->pack == packs) && reddo_skeletonview_checked("Alt+P"),
+        "Alt with the first letter of a check of the dialog turns it, and leaves the next check with the letter");
+    check_that((key_typed(work, frame, "Alt+P") == (int)WORK_TAKEN) &&
+                   (shown_read().exporter.settings->pretty == pretty) && !reddo_skeletonview_checked("Alt+Q") &&
+                   !reddo_skeletonview_checked("P") && !reddo_skeletonview_checked("Alt+Up"),
+               "a second press turns it back, and another key is no key of the dialog");
+    check_that((key_typed(work, frame, "Tab") == (int)WORK_TAKEN) && shown_read().field_open &&
+                   (shown_read().field == (REDDO_SKELETON_FIELD_EXPORT + REDDO_SKELETON_EXPORTER_OUTPUT)) &&
+                   (key_typed(work, frame, "Alt+P") == (int)WORK_TAKEN) &&
+                   (shown_read().exporter.settings->pretty != pretty),
+               "Tab opens the first text box, and the letters also go to the checks from there");
+    (void)key_typed(work, frame, "Alt+P");
+    (void)key_typed(work, frame, "Escape");
     // an inline shape goes out as an image with Pack alone
     (void)pressed(work, frame, export_row("Pack"));
     (void)pressed(work, frame, run);

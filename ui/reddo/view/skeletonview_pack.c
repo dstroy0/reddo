@@ -90,6 +90,12 @@ unsigned int skeletonview_pack_press(const SkeletonviewCtx *args)
     return WORK_TAKEN;
 }
 
+void skeletonview_pack_checks(const SkeletonviewCtx *args)
+{
+    unsigned int rows[REDDO_SKELETON_EXPORT_SHOWN];
+    skeletonview_setting_checks(args->checks, rows, pack_rows(args, rows), REDDO_SKELETONVIEW_PACK_ROW);
+}
+
 // the setting `row` in `rect`: its name, and its value beside it. A check has its name alone
 static void pack_row_draw(const SkeletonviewCtx *args, Rect rect, unsigned int row)
 {

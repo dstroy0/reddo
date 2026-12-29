@@ -154,6 +154,12 @@ static unsigned int keys_selection(const WorkCfg *work)
 
 unsigned int skeletonview_key(const WorkCfg *args)
 {
+    // Alt with the letter of a check turns it in the dialog in front, also while a field is open
+    const unsigned int checked = EMBED_CALL(skeletonview_checks_key, SkeletonviewCtx, .work = args);
+    if (checked != WORK_PASSED)
+    {
+        return checked;
+    }
     // Enter in the field of Split puts its number and splits at once
     const unsigned int split = EMBED_CALL(skeletonview_split_key, SkeletonviewCtx, .work = args);
     if (split != WORK_PASSED)

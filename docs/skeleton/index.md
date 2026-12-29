@@ -61,3 +61,14 @@ A press on a floating pane puts it over the other panes, and a drag of its title
 A slider of a floating pane has its number in a box. A press on the number opens it with the number selected. Enter or
 Tab puts the typed number into the slider, and Escape closes the box. `+`, `*` or `/` before a number changes the number
 that the slider has. Up and Down step it by 1, and by a tenth with Shift.
+
+### The keys of a dialog
+
+![The checks of the Export dialog, with a line under the letter of each](../images/dialog_letters.png)
+
+Alt with a letter turns a check of the dialog in front, as in Spine. A line under a letter in the name of the check
+shows which one. A check takes the first letter of its name that no check before it has. Tab opens the first text box
+where no box is open.
+
+Export, Pack Settings, Texture Unpacker, Import PSD, Split and Find and replace have these keys. They go before a hotkey
+with the same keys while the dialog is in front.

@@ -221,6 +221,20 @@ unsigned int skeletonview_replace_press(const SkeletonviewCtx *args)
     return WORK_TAKEN;
 }
 
+void skeletonview_replace_checks(const SkeletonviewCtx *args)
+{
+    for (unsigned int part = REDDO_SKELETONVIEW_REPLACE_OPTION; part < REDDO_SKELETONVIEW_REPLACE_ACTION; part += 1u)
+    {
+        // a scope is one of a choice, and no check
+        const int scope = (part >= REDDO_SKELETONVIEW_REPLACE_SCOPE) &&
+                          (part < (REDDO_SKELETONVIEW_REPLACE_SCOPE + REDDO_SKELETON_REPLACE_SCOPES));
+        if (!scope)
+        {
+            skeletonview_check_put(args->checks, s_replace_words[part], part);
+        }
+    }
+}
+
 unsigned int skeletonview_replace_key(const SkeletonviewCtx *args)
 {
     static const char *const s_keys[5] = {"Enter", "Mod+Enter", "Escape", "Tab", "Shift+Tab"};
@@ -368,6 +382,8 @@ void skeletonview_replace_draw(const SkeletonviewCtx *args)
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->replace_parts[part],
                    .text = s_replace_words[part], .lit = lit ? 1ULL : 0ULL);
     }
+    EMBED_CALL(skeletonview_checks_draw, SkeletonviewCtx, .work = work, .shown = shown,
+               .at = REDDO_SKELETONVIEW_DIALOG_REPLACE, .from_parts = laid->replace_parts);
     // the count of the matches with a check, and of all of them, stands over the matches
     char counted[48];
     VerbaLinea line = mmgr_line_over(counted, EMBED_SIZEOF(counted));

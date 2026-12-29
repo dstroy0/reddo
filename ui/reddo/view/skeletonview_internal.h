@@ -220,6 +220,25 @@ typedef struct
     unsigned int crumb_count;
 } SkeletonviewLaid;
 
+// A check of a dialog: its name and its part of the dialog. Then come the place of its letter in the name and the bit
+// of the letter, 0 for a check with no letter (skeletonview_checks.c)
+typedef struct
+{
+    const char *name;
+    unsigned int part;
+    unsigned long long letter;
+    unsigned int bit;
+} SkeletonviewCheck;
+
+// the checks of a dialog and their count, and the part of its first text box, 0 for none
+#define REDDO_SKELETONVIEW_CHECKS REDDO_SKELETON_EXPORT_SHOWN
+typedef struct
+{
+    SkeletonviewCheck checks[REDDO_SKELETONVIEW_CHECKS];
+    unsigned int count;
+    unsigned int box;
+} SkeletonviewChecks;
+
 typedef struct
 {
     const WorkCfg *work;
@@ -246,7 +265,20 @@ typedef struct
     const float *to;
     // the bones of a pane with a pose of its own, EMBED_NULL for those of the viewport
     const Reddo2dBakeBone *bones_read;
+    // the checks of a dialog, and the rectangles of its parts
+    SkeletonviewChecks *checks;
+    const Rect *from_parts;
 } SkeletonviewCtx;
+
+// the check `name` at the part `part` of its dialog, put after the others of `list`. A full list takes no more
+EMBED_INLINE void skeletonview_check_put(SkeletonviewChecks *list, const char *name, unsigned int part)
+{
+    if (list->count < REDDO_SKELETONVIEW_CHECKS)
+    {
+        list->checks[list->count] = (SkeletonviewCheck){.name = name, .part = part};
+        list->count += 1u;
+    }
+}
 
 // The button at the right end of the row `rect` of the tree, the key button of a deform or the dot of a skin. It is a
 // square inside the row, in by a sixth of its height
@@ -808,6 +840,24 @@ unsigned int skeletonview_panes_right_press(const SkeletonviewCtx *args);
 int skeletonview_panes_wheel(const SkeletonviewCtx *args);
 int skeletonview_panes_dragged(const SkeletonviewCtx *args);
 void skeletonview_panes_draw(const SkeletonviewCtx *args);
+// The dialogs that are no floating pane, with their numbers after those of the panes. Then the count of them all
+#define REDDO_SKELETONVIEW_DIALOG_SPLIT REDDO_SKELETON_PANES
+#define REDDO_SKELETONVIEW_DIALOG_REPLACE (REDDO_SKELETON_PANES + 1u)
+#define REDDO_SKELETONVIEW_DIALOGS (REDDO_SKELETON_PANES + 2u)
+// The key of `work` given to the dialog in front, WORK_PASSED for a key that is none of its own. Then a line under the
+// letter of each check of the dialog `at`, whose parts are at `from_parts` (skeletonview_checks.c)
+unsigned int skeletonview_checks_key(const SkeletonviewCtx *args);
+void skeletonview_checks_draw(const SkeletonviewCtx *args);
+// The checks of a dialog put into `checks`, with its first text box. Those of Export and of Pack Settings come first,
+// then those of the texture pane `at`, of Split and of Find and replace. The last call puts the checks of the `count`
+// settings `rows`, whose first part is `first`
+void skeletonview_export_checks(const SkeletonviewCtx *args);
+void skeletonview_pack_checks(const SkeletonviewCtx *args);
+void skeletonview_texture_checks(const SkeletonviewCtx *args);
+void skeletonview_split_checks(const SkeletonviewCtx *args);
+void skeletonview_replace_checks(const SkeletonviewCtx *args);
+void skeletonview_setting_checks(SkeletonviewChecks *list, const unsigned int *rows, unsigned int count,
+                                 unsigned int first);
 // The content of the open Mesh Tools laid out in `laid_out`. Then come the press on its part `at`, a drag of its
 // sliders, and its draw (skeletonview_soft.c)
 void skeletonview_soft_laid(const SkeletonviewCtx *args);
@@ -1184,8 +1234,8 @@ unsigned int skeletonview_notes_press(const SkeletonviewCtx *args);
 
 // The shape of the bone `at` in the color `color`, hollow with `lit` 1 (skeletonview_bone_shape.c)
 void skeletonview_bone_shape_draw(const SkeletonviewCtx *args);
-// The mark at the origin of the bone `at`: its icon `text` at the scale `place` and the turn `turn`. A bone with no icon
-// and no length has a crosshair there (skeletonview_bone_shape.c)
+// The mark at the origin of the bone `at`: its icon `text` at the scale `place` and the turn `turn`. A bone with no
+// icon and no length has a crosshair there (skeletonview_bone_shape.c)
 void skeletonview_bone_mark_draw(const SkeletonviewCtx *args);
 // the word `text` of a property that takes no change drawn in `rect`, on the idle selection where it is `lit`
 // (skeletonview_slot_keys.c)

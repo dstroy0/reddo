@@ -68,8 +68,8 @@ static Rect split_bones_box(const SkeletonviewCtx *args)
     return found ? box : (Rect){0, 0, 0, 0};
 }
 
-// The place of the pane of `width` by `height` pixels, which leaves the bones of the split on show. The places along the
-// top of the viewport go first, then those along its foot. Where each covers a bone, it is the middle of the top. A
+// The place of the pane of `width` by `height` pixels, which leaves the bones of the split on show. The places along
+// the top of the viewport go first, then those along its foot. Where each covers a bone, it is the middle of the top. A
 // viewport smaller than the pane shows its top left
 static Rect split_place(const SkeletonviewCtx *args, int width, int height, int pad)
 {
@@ -227,6 +227,15 @@ unsigned int skeletonview_split_moved(const SkeletonviewCtx *args)
     return WORK_TAKEN;
 }
 
+void skeletonview_split_checks(const SkeletonviewCtx *args)
+{
+    args->checks->box = REDDO_SKELETONVIEW_SPLIT_FIELD;
+    skeletonview_check_put(args->checks, s_split_words[REDDO_SKELETONVIEW_SPLIT_NESTED],
+                           REDDO_SKELETONVIEW_SPLIT_NESTED);
+    skeletonview_check_put(args->checks, s_split_words[REDDO_SKELETONVIEW_SPLIT_FIBONACCI],
+                           REDDO_SKELETONVIEW_SPLIT_FIBONACCI);
+}
+
 // 1 where the open field is one of the pane
 static int split_fielded(const ReddoSkeletonEditorShown *shown)
 {
@@ -309,6 +318,8 @@ void skeletonview_split_draw(const SkeletonviewCtx *args)
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->split_parts[at],
                    .text = s_split_words[at], .lit = (on[at] != 0u) ? 1ULL : 0ULL);
     }
+    EMBED_CALL(skeletonview_checks_draw, SkeletonviewCtx, .work = work, .shown = shown,
+               .at = REDDO_SKELETONVIEW_DIALOG_SPLIT, .from_parts = laid->split_parts);
 }
 
 // a mark across the bone `bone` at the share `share` of its length, SPLIT_MARK pixels to each side

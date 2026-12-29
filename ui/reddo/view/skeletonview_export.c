@@ -455,6 +455,30 @@ void skeletonview_setting_press(const SkeletonviewCtx *args)
     }
 }
 
+void skeletonview_setting_checks(SkeletonviewChecks *list, const unsigned int *rows, unsigned int count,
+                                 unsigned int first)
+{
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        const unsigned int form = export_form(rows[at]);
+        const int typed = (form == REDDO_SKELETON_EXPORT_NUMBER) || (form == REDDO_SKELETON_EXPORT_TEXT);
+        if (form == REDDO_SKELETON_EXPORT_CHECK)
+        {
+            skeletonview_check_put(
+                list, EMBED_CALL(reddo_skeleton_export.label, ReddoSkeletonExportCfg, .at = rows[at]), first + at);
+        }
+        list->box = (typed && (list->box == 0u)) ? (first + at) : list->box;
+    }
+}
+
+void skeletonview_export_checks(const SkeletonviewCtx *args)
+{
+    unsigned int rows[REDDO_SKELETON_EXPORT_SHOWN];
+    // the output stands in the first line of settings of each format
+    args->checks->box = REDDO_SKELETONVIEW_EXPORT_OUTPUT;
+    skeletonview_setting_checks(args->checks, rows, export_rows(args, rows), REDDO_SKELETONVIEW_EXPORT_ROW);
+}
+
 // the press on the setting `at` of those on show
 static void export_row_pressed(const SkeletonviewCtx *args, unsigned int at)
 {
