@@ -486,6 +486,36 @@ static void cleared_checked(void)
                "with a skeleton, the pixels outside the meshes are clear, and an image of a region is whole");
 }
 
+// One image of 32 by 32 that two meshes show, one its first quarter and one its last. The two meshes do not meet
+static const char s_split[] = "skeleton split\nsize 80 80\nfps 10\nimages images\nbone root\n"
+                              "slot root.a attachment left\nslot root.b attachment right\nskin default\n"
+                              "attachment root.a.left mesh path pair width 32 height 32\n"
+                              "uvs 0 0 0.25 0 0.25 1 0 1\ntriangles 0 1 2 0 2 3\n"
+                              "vertices 0 0 8 0 8 32 0 32\nend\n"
+                              "attachment root.b.right mesh path pair width 32 height 32\n"
+                              "uvs 0.75 0 1 0 1 1 0.75 1\ntriangles 0 1 2 0 2 3\n"
+                              "vertices 24 0 32 0 32 32 24 32\nend\nend\n";
+
+static void split_checked(void)
+{
+    folder_made("split/images");
+    image_written("split/images/pair.png", 32u, 32u, 0xffff0000u);
+    text_written("split/split.skeleton", s_split);
+    packer_begun();
+    s_packer.packing = REDDO2D_PACKING_POLYGONS;
+    const unsigned int answer = packed("split/images", "splits", "split/split.skeleton");
+    const unsigned int regions = atlas_read("splits/ui.atlas");
+    unsigned int count = 0u;
+    Color last = 0u;
+    Color middle = 0u;
+    const int back = unpacked("splits/ui.atlas", "split_back", "split/split.skeleton", &count) == REDDO2D_READ;
+    const unsigned int kept = pixels_counted("split_back/pair.png", 0xffff0000u, 31u, 31u, &last);
+    (void)pixels_counted("split_back/pair.png", 0xffff0000u, 16u, 16u, &middle);
+    check_that((answer == REDDO2D_READ) && (regions == 1u) && back && (count == 1u) && (kept >= 512u) &&
+                   (kept < (32u * 32u)) && (last == 0xffff0000u) && (middle == 0u),
+               "with Polygons, two meshes on two parts of an image both keep their part");
+}
+
 static void unpack_checked(void)
 {
     // three bars, which a page of 16 pixels across takes with a turn. No two pixels of one have the same color
@@ -568,6 +598,7 @@ int program_main(int argument_count, char **argument_values)
     patches_checked();
     meshes_checked();
     polygons_checked();
+    split_checked();
     source_checked();
     unpack_checked();
     cleared_checked();

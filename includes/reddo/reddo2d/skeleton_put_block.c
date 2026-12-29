@@ -95,13 +95,15 @@ static int block_animation_used(const Reddo2dSkeleton *skeleton, unsigned int an
     return used;
 }
 
-// The target of each slider whose animation is at the place `from` or after it moved by `added` places
+// The target of each slider whose animation is at the place `from` or after it moved by `added` places. A slider on its
+// way out holds no animation
 static void block_sliders_moved(Reddo2dSkeleton *skeleton, unsigned int from, unsigned int added)
 {
     for (unsigned int at = 0u; at < skeleton->count.constraints; at += 1u)
     {
         Reddo2dConstraint *const own = &skeleton->constraints[at];
-        const int moves = (own->kind == REDDO2D_CONSTRAINT_SLIDER) && (REDDO2D_SKELETON_INDEX(own->target) >= from);
+        const int moves = (own->kind == REDDO2D_CONSTRAINT_SLIDER) && (own->target != REDDO2D_NONE) &&
+                          (REDDO2D_SKELETON_INDEX(own->target) >= from);
         // the sum wraps back where `added` stands for a count below 0
         own->target += moves ? added : 0u;
     }

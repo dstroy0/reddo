@@ -291,6 +291,46 @@ static void others_checked(void)
                "the root takes each bone, slot and constraint with it");
 }
 
+// Two sliders on one bone. Their animation deforms a mesh, and a linked mesh of it in another slot. Another animation
+// has keys of the mix of each slider
+static const char s_slid[] = "skeleton t\n"
+                             "bone root\n"
+                             "bone root.arm x 10\n"
+                             "bone root.knob x 30\n"
+                             "slot root.arm.body attachment sheet\n"
+                             "slot root.other attachment copy\n"
+                             "slider dial animation bend bone root.knob property x to 0 scale 0.1\n"
+                             "slider turn animation bend bone root.knob property rotate to 0 scale 0.1\n"
+                             "skin default\n"
+                             "attachment root.arm.body.sheet mesh hull 3 width 20 height 4\n"
+                             "uvs 0 0 1 0 1 1\ntriangles 0 1 2\nvertices 0 0 20 0 20 4\nend\n"
+                             "attachment root.other.copy linkedmesh parent sheet slot root.arm.body\n"
+                             "end\n"
+                             "animation bend\ntime 0\nroot.arm.body.deform(sheet)\nvertices 0 1 0 1 0 1\n"
+                             "time 1\nroot.arm.body.deform(sheet)\nend\n"
+                             "animation go\ntime 0\ndial.mix(0.5)\nturn.mix(0.25)\ntime 1\ndial.mix(1)\nend\n";
+
+static void slid_checked(void)
+{
+    const int ready = begun(s_slid);
+    const unsigned int body = named("root.arm.body");
+    check_that(ready && deleted(&body, 1u, 0u) && !said("sheet") && !said("linkedmesh") && said("dial.mix(0.5)\n") &&
+                   said("turn.mix(0.25)\n") && said("slider dial animation bend"),
+               "a slot goes with the linked mesh of another slot, and the sliders keep their keys");
+    (void)begun(s_slid);
+    const unsigned int arm = named("root.arm");
+    check_that(deleted(&arm, 1u, 0u) && !said("root.arm") && !said("linkedmesh") && said("dial.mix(1)\n"),
+               "a bone goes with its slot and the linked mesh of another slot");
+    (void)begun(s_slid);
+    const unsigned int knob = named("root.knob");
+    check_that(deleted(&knob, 1u, 0u) && !said("knob") && said("root.arm.body.deform(sheet)\n"),
+               "the bone of two sliders goes, and the text still reads");
+    (void)begun(s_slid);
+    const unsigned int bend = named("bend");
+    check_that(deleted(&bend, 1u, 0u) && !said("bend") && !said("dial") && !said("turn") && (s_gone.constraints == 2u),
+               "the sliders go with the animation that they apply, and so do their keys");
+}
+
 // A delete of a bone with one key of a long animation. The keys around that key come in, and no other line of the
 // animation does
 static void long_checked(void)
@@ -326,6 +366,7 @@ int program_main(int word_count, char **words)
     attachment_checked();
     kept_checked();
     others_checked();
+    slid_checked();
     long_checked();
     check_that((s_pieces_put != 0u) && (s_pieces_left == 0u), "no delete needs a read of the whole text");
     return check_ended();

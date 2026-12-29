@@ -489,9 +489,8 @@ static unsigned int pieces_record_line(const Reddo2dSkeleton *skeleton, unsigned
     }
 }
 
-// The name that the pieces of a rename give the statement at the line `line`, into `name` of REDDO2D_CHAIN_BYTES: 1, or
-// 0 where no piece has that line alone
-static int pieces_name_found(const Reddo2dSkeletonCfg *args, unsigned int line, char *name)
+// the first piece of `args` at the line `line` or after it, the count of the pieces for none
+static unsigned int pieces_from_line(const Reddo2dSkeletonCfg *args, unsigned int line)
 {
     unsigned int low = 0u;
     unsigned int high = args->pieces_count;
@@ -502,7 +501,31 @@ static int pieces_name_found(const Reddo2dSkeletonCfg *args, unsigned int line, 
         low = below ? (middle + 1u) : low;
         high = below ? high : middle;
     }
-    const Reddo2dSkeletonPiece *const piece = (low < args->pieces_count) ? &args->pieces_read[low] : EMBED_NULL;
+    return low;
+}
+
+// Each slider that a delete takes out gives up its animation. An animation comes after the sliders in the text, and it
+// can thus go out before them. Another slider keeps its animation, and that animation is then no run
+static void pieces_sliders_freed(const Reddo2dSkeletonCfg *args)
+{
+    Reddo2dSkeleton *const skeleton = args->skeleton;
+    for (unsigned int at = 0u; at < skeleton->count.constraints; at += 1u)
+    {
+        Reddo2dConstraint *const own = &skeleton->constraints[at];
+        // the piece that has the line starts at the line or before it
+        const unsigned int past = pieces_from_line(args, own->line + 1u);
+        const Reddo2dSkeletonPiece *const piece = (past != 0u) ? &args->pieces_read[past - 1u] : EMBED_NULL;
+        const int goes = (piece != EMBED_NULL) && (piece->bytes == 0u) && (own->line < (piece->line + piece->out));
+        own->target = (goes && (own->kind == REDDO2D_CONSTRAINT_SLIDER)) ? REDDO2D_NONE : own->target;
+    }
+}
+
+// The name that the pieces of a rename give the statement at the line `line`, into `name` of REDDO2D_CHAIN_BYTES: 1, or
+// 0 where no piece has that line alone
+static int pieces_name_found(const Reddo2dSkeletonCfg *args, unsigned int line, char *name)
+{
+    const unsigned int at = pieces_from_line(args, line);
+    const Reddo2dSkeletonPiece *const piece = (at < args->pieces_count) ? &args->pieces_read[at] : EMBED_NULL;
     if ((piece == EMBED_NULL) || (piece->line != line) || (piece->out != 1u) || (piece->bytes == 0u))
     {
         return 0;
@@ -573,6 +596,10 @@ unsigned int reddo2d_skeleton_pieces_put(const Reddo2dSkeletonCfg *args)
         return REDDO2D_NO_CELL;
     }
     const int goes = args->way == REDDO2D_PIECES_GO;
+    if (goes)
+    {
+        pieces_sliders_freed(args);
+    }
     unsigned int answer =
         ((args->way != REDDO2D_PIECES_RENAME) || pieces_names_freed(args)) ? REDDO2D_READ : REDDO2D_NO_CELL;
     unsigned int count = 0u;
