@@ -107,7 +107,7 @@ int reddo2d_pose_deformed(const Reddo2dPoseCfg *args)
     unsigned int weight = 0u;
     for (unsigned int vertex = 0u; vertex < mesh->vertices; vertex += 1u)
     {
-        // the count of the bones of a vertex is a whole number that the read keeps from 1 to 7
+        // the count of the bones of a vertex is a whole number that the read keeps from 1 to 16
         const unsigned int bones = (unsigned int)numbers[read];
         read += 1u;
         for (unsigned int each = 0u; each < bones; each += 1u)
@@ -150,7 +150,7 @@ unsigned int reddo2d_pose_vertices(const Reddo2dPoseCfg *args)
     unsigned int weight = 0u;
     for (unsigned int vertex = 0u; vertex < mesh->vertices; vertex += 1u)
     {
-        // the count of the bones of a vertex is a whole number that the read keeps from 1 to 7
+        // the count of the bones of a vertex is a whole number that the read keeps from 1 to 16
         const unsigned int bones = (unsigned int)numbers[read];
         read += 1u;
         float world_x = 0.0f;

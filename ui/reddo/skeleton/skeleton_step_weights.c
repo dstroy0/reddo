@@ -455,7 +455,7 @@ void skeleton_step_weights_tool_shown(const SkeletonStepCfg *args)
     args->shown_out_out->meshes = weighs ? (1u + args->state->weights_others->count) : 0u;
     args->shown_out_out->brush = skeleton_read_weights_brush(&(SkeletonReadCfg){
         .state = args->state, .flips = tool->alt || ((tool->stroke == WEIGHTS_STROKE_MOVED) && tool->flips)});
-    // the slider of the limit is from 1 to 7
+    // the slider of the limit is from 1 to 16
     args->shown_out_out->limit = (unsigned int)args->state->weights->sliders[REDDO_SKELETON_WEIGHTS_LIMIT];
     args->shown_out_out->checks = tool->checks;
     args->shown_out_out->radius = skeleton_read_weights_radius(&(SkeletonReadCfg){.state = args->state});

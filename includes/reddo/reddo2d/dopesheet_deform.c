@@ -92,7 +92,7 @@ static void dopesheet_deform_walked(const Reddo2dDopesheetCfg *args, DopesheetDe
     unsigned int weight = 0u;
     for (unsigned int vertex = 0u; vertex < attachment->vertices; vertex += 1u)
     {
-        // the count of the bones of a vertex is a whole number that the read keeps from 1 to 7
+        // the count of the bones of a vertex is a whole number that the read keeps from 1 to 16
         const unsigned int bones = (unsigned int)setup[read];
         read += 1u;
         for (unsigned int each = 0u; each < bones; each += 1u)

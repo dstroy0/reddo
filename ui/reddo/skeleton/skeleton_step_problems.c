@@ -126,7 +126,7 @@ static int problem_pruned(const SkeletonStepCfg *args, const Reddo2dPose *pose, 
         reddo_skeleton_weight_act.changed, ReddoSkeletonWeightActCfg,
         .work_read = &(ReddoSkeletonWeightsWork){.action = REDDO_SKELETON_WEIGHTS_PRUNE}, .pose_read = pose,
         .vertices_read = set, .mesh_read = mesh, .vertices_out = set_out, .mesh_out = mesh_out,
-        // the slider of the limit is from 1 to 7
+        // the slider of the limit is from 1 to 16
         .most = (unsigned int)args->state->weights->sliders[REDDO_SKELETON_WEIGHTS_LIMIT],
         .made_out = args->owns->weights_made, .room_out = args->owns->weights_other, .owner = g_skeleton_owner);
 }

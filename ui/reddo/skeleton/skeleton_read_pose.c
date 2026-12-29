@@ -357,7 +357,7 @@ int skeleton_read_problem_on(const SkeletonReadCfg *args)
         return 0;
     }
     const Reddo2dProblem *const problem = &problems->row[args->at].problem;
-    // the slider of the limit is from 1 to 7
+    // the slider of the limit is from 1 to 16
     const unsigned int limit = (unsigned int)args->state->weights->sliders[REDDO_SKELETON_WEIGHTS_LIMIT];
     return (problem->kind != REDDO2D_PROBLEM_INFLUENCES) || (problem->influences > limit);
 }

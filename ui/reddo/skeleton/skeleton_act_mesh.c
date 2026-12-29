@@ -948,7 +948,7 @@ int skeleton_act_weights_changed(const SkeletonActCfg *args)
                       .vertices_out = args->made_out, .mesh_read = args->mesh, .mesh_out = args->mesh_made,
                       .locked = args->state->weights_table->locked, .bone_picks = args->state->weights->picks,
                       .vertex_picks = skeleton_read_weights_vertices(&(SkeletonReadCfg){.state = args->state}),
-                      // the slider of the bones is from 1 to 7
+                      // the slider of the bones is from 1 to 16
                       .most = (unsigned int)args->state->weights->sliders[0], .least = args->state->weights->sliders[1],
                       .bound_read = args->state->weights->bound, .other_read = other, .other_mesh_read = other_mesh,
                       .weld = args->state->weights->weld, .welds_out = &(*args->owns->weights_welds),

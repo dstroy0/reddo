@@ -234,10 +234,10 @@ static void names_checked(void)
                    (shown_read().field_refusal != EMBED_NULL),
                "a selected parent cannot lose its name");
     (void)keyed("Escape");
-    check_that(
-        (row_entered("name", OF_INSTANCE, 0u, L64 L64 L64 L16 L16 L16 "abcdefghijklmn") == REDDO_GAME_EDITOR_TAKEN) &&
-            view_is(s_game) && (shown_read().field_refusal != EMBED_NULL),
-        "a name whose number goes past the bound has a refusal");
+    check_that((row_entered("name", OF_INSTANCE, 0u, L64 L64 L64 L64 L64 L64 L64 L16 L16 L16 "abcdefghijklmn") ==
+                REDDO_GAME_EDITOR_TAKEN) &&
+                   view_is(s_game) && (shown_read().field_refusal != EMBED_NULL),
+               "a name whose number goes past the bound has a refusal");
     (void)keyed("Escape");
     group_picked(BIT(ONE) | BIT(THREE), ONE);
     (void)row_entered("name", OF_INSTANCE, 1u, "");

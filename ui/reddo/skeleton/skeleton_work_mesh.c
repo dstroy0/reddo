@@ -458,7 +458,8 @@ const Reddo2dEditWeights *skeleton_work_weights_previewed(const SkeletonWorkCfg 
     }
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = args->owns->weights_made, .src = args->state->weights_table,
                .bytes = EMBED_SIZEOF(Reddo2dEditWeights));
-    // The slider of the bones is from 1 to 7. One weight at least stays on each vertex, and thus the call reads no pose
+    // The slider of the bones is from 1 to 16. One weight at least stays on each vertex, and thus the call reads no
+    // pose
     const int waits = skeleton_read_weights_waits(&(SkeletonReadCfg){.state = args->state, .other = REDDO2D_NONE});
     args->owns->weights->pruned =
         waits ? 0u

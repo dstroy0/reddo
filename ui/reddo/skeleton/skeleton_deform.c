@@ -46,7 +46,7 @@ static int deform_fits(const Reddo2dSkeleton *skeleton, const Reddo2dAttachment 
     for (unsigned int vertex = 0u; fits && (source->weighted != 0u) && (vertex < source->vertices); vertex += 1u)
     {
         fits = held[number] == setup[number];
-        // the count of the bones of a vertex is a whole number that the read keeps from 1 to 7
+        // the count of the bones of a vertex is a whole number that the read keeps from 1 to 16
         number += 1u + (3u * (unsigned int)setup[number]);
     }
     return fits;

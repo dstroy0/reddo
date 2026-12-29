@@ -1221,8 +1221,10 @@ static void problems_checked(Raster *raster, Work *work, const WindowFrame *fram
                    (problem_row(REDDO2D_PROBLEM_PHYSICS_IDLE) < 5u) && (problem_row(REDDO2D_PROBLEM_BONES_SKIN) < 5u) &&
                    (problem_row(REDDO2D_PROBLEM_WEIGHT_SKIN) < 5u) && (problem_row(REDDO2D_PROBLEM_SOUND) < 5u),
                "the pane has a row for each problem");
+    // the slider goes from 1 to the most bones of a vertex, and this place of it is 2
     const unsigned int slider = REDDO_SKELETON_WEIGHTS_LIMIT;
-    (void)EMBED_CALL(reddo_skeleton_weights.slid, ReddoSkeletonEditorCfg, .key = key, .at = slider, .place = 0.17f);
+    (void)EMBED_CALL(reddo_skeleton_weights.slid, ReddoSkeletonEditorCfg, .key = key, .at = slider,
+                     .place = 1.0f / (float)(REDDO2D_VERTEX_BONES - 1u));
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     check_that((shown_read().problems.count == 6u) && (problem_row(REDDO2D_PROBLEM_INFLUENCES) < 6u),
                "a lower Influence limit gives the attachment a problem at once");
