@@ -3,6 +3,7 @@
 // live.c: whether a skeleton plays live, and the tables of its live limbs. The count reads each attachment and each
 // shape once, and each `slot` once. The tables lie in one cell, which the caller takes at the count
 #include "live.h"
+#include "base/arith/arith.h"
 
 // the bytes of `count` records of `size` bytes, aligned to 8
 static unsigned long long live_part_bytes(unsigned long long count, unsigned long long size)
@@ -35,9 +36,43 @@ static unsigned int live_shape_counted(const Reddo2dShape *shape, unsigned int *
     }
 }
 
+// Each bone of `skeleton` marked in `uneven` where a circle on it can become an ellipse. Such a bone, or a bone above
+// it, has a scale across that differs from its scale down, or it has a shear. The setup pose or a key gives them
+static void live_uneven_marked(const Reddo2dSkeleton *skeleton, unsigned char *uneven)
+{
+    for (unsigned int at = 0u; at < skeleton->count.bones; at += 1u)
+    {
+        const double *const value = skeleton->bones[at].value;
+        // a comparison gives 0 or 1
+        uneven[at] =
+            (unsigned char)((arith_abs(value[REDDO2D_BONE_SCALE_X]) != arith_abs(value[REDDO2D_BONE_SCALE_Y])) ||
+                            (value[REDDO2D_BONE_SHEAR_X] != 0.0) || (value[REDDO2D_BONE_SHEAR_Y] != 0.0));
+    }
+    for (unsigned int at = 0u; at < skeleton->count.keys; at += 1u)
+    {
+        const Reddo2dKey *const key = &skeleton->keys[at];
+        if ((key->timeline < REDDO2D_TIMELINE_SCALE) || (key->timeline > REDDO2D_TIMELINE_SHEAR_Y))
+        {
+            continue;
+        }
+        // a key of both scales keeps a circle where the two are the same, and a key of one axis does not
+        const int even =
+            (key->timeline == REDDO2D_TIMELINE_SCALE) && (arith_abs(key->value[0]) == arith_abs(key->value[1]));
+        uneven[REDDO2D_SKELETON_INDEX(key->target)] |= even ? 0u : 1u;
+    }
+    // a bone comes after its parent
+    for (unsigned int at = 0u; at < skeleton->count.bones; at += 1u)
+    {
+        const unsigned int parent = skeleton->bones[at].parent;
+        uneven[at] |= (parent == REDDO2D_NONE) ? 0u : uneven[parent];
+    }
+}
+
 unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args)
 {
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
+    unsigned char uneven[REDDO2D_BONES] = {0u};
+    live_uneven_marked(skeleton, uneven);
     unsigned int capsules = 0u;
     *args->capsules_out = 0u;
     for (unsigned int at = 0u; at < skeleton->count.slots; at += 1u)
@@ -60,7 +95,10 @@ unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args)
         }
         for (unsigned int shape = 0u; region && (shape < attachment->shapes); shape += 1u)
         {
-            if (live_shape_counted(&skeleton->shapes[attachment->first_shape + shape], &capsules) == 0u)
+            const Reddo2dShape *const drawn = &skeleton->shapes[attachment->first_shape + shape];
+            const int round = (drawn->kind == REDDO2D_SHAPE_CIRCLE) || (drawn->kind == REDDO2D_SHAPE_DOT);
+            const int stretched = round && (uneven[skeleton->slots[attachment->slot].bone] != 0u);
+            if (stretched || (live_shape_counted(drawn, &capsules) == 0u))
             {
                 return 0u;
             }

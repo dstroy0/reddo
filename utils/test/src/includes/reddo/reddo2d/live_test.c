@@ -113,6 +113,36 @@ static int near(embed_i32 value, embed_i32 expected)
     return (value >= (expected - 2)) && (value <= (expected + 2));
 }
 
+// The answer to whether a coin plays live. The bone `root` has the keys `setup`, and the animation has the key `key`
+static unsigned int coin_live(const char *setup, const char *key)
+{
+    char text[1024];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, "skeleton coin\nx -8\ny -8\nsize 16 16\nfps 2\nbone root");
+    mmgr_line_put(&line, setup);
+    mmgr_line_put(&line, "\nbone root.coin\nslot root.coin.art attachment disc\nskin default\n"
+                         "attachment root.coin.art.disc region\ncircle 0 0 6 color ffd35aff\nend\nend\n"
+                         "animation spin\ntime 0\n");
+    mmgr_line_put(&line, key);
+    mmgr_line_put(&line, "\nend\n");
+    (void)mmgr_line_finish(&line);
+    unsigned int capsules = 0u;
+    check_that(read_of(text) == REDDO2D_READ, "the coin reads");
+    return EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .capsules_out = &capsules);
+}
+
+// a circle that a scale or a shear makes an ellipse does not play live, as a live circle has one radius
+static void uneven_checked(void)
+{
+    check_that(coin_live("", "root.coin.scale(0.5 0.5)") == 1u, "a circle with one scale plays live");
+    check_that(coin_live(" scaleX -1", "root.coin.scale(1 1)") == 1u, "a mirrored circle plays live");
+    check_that(coin_live("", "root.coin.scale(0.2 1)") == 0u, "a circle with two scales does not play live");
+    check_that(coin_live("", "root.scale(0.2 1)") == 0u, "nor does one with two scales on the bone above it");
+    check_that(coin_live("", "root.coin.scalex(0.2)") == 0u, "nor does one with a key of one axis");
+    check_that(coin_live("", "root.coin.shear(deg 10 0)") == 0u, "nor does one with a shear");
+    check_that(coin_live(" scaleY 2", "root.coin.scale(1 1)") == 0u, "nor does one with two scales in the setup pose");
+}
+
 static void counted_checked(void)
 {
     unsigned int capsules = 0u;
@@ -204,6 +234,7 @@ int program_main(int word_count, char **words)
 {
     (void)word_count;
     (void)words;
+    uneven_checked();
     counted_checked();
     baked_checked();
     joints_checked();
