@@ -3,15 +3,15 @@
 // program_names_own.h: the names of reddo for the sources of export (program_names.h of export). Its settings are in a
 // folder of its own, and its reports go to its own repository.
 //
-// The files of its open windows are in the folder of orior, and imp finds each window there. The setting ORIOR_ROOT has
-// the root of the tree that tab gives reddo
+// The files of its open windows are in the folder that it shares with tabvla, and imp finds each window there. The
+// setting TABVLA_ROOT has the root of the tree that tab gives reddo
 #ifndef PROGRAM_NAMES_OWN_H
 #define PROGRAM_NAMES_OWN_H
 
 #define PROGRAM_NAME "reddo"
 #define PROGRAM_SETTING "REDDO"
 #define PROGRAM_REPOSITORY "dstroy0/reddo"
-#define PROGRAM_SHARED_NAME "orior"
-#define PROGRAM_SHARED_SETTING "ORIOR"
+#define PROGRAM_SHARED_NAME "tabvla_shared"
+#define PROGRAM_SHARED_SETTING "TABVLA"
 
 #endif

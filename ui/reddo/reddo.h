@@ -52,8 +52,8 @@
 #include "window/work.h"
 
 // the settings that tab gives reddo at its start: the top of the tree, and the width of the window of tab
-#define REDDO_SETTING_ROOT "ORIOR_ROOT"
-#define REDDO_SETTING_WIDTH "ORIOR_REDDO_WIDTH"
+#define REDDO_SETTING_ROOT "TABVLA_ROOT"
+#define REDDO_SETTING_WIDTH "TABVLA_REDDO_WIDTH"
 
 // the command of that menu that opens and closes Preferences
 #define REDDO_COMMAND_PREFERENCES "reddo-preferences"

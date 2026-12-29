@@ -44,10 +44,10 @@ Each open window has a file `<number>.window`, where the number is that of its p
 
 | System | Folder |
 |---|---|
-| Windows | `%APPDATA%\orior` |
-| Linux and macOS | `$XDG_CONFIG_HOME/orior`, or `~/.config/orior` |
+| Windows | `%APPDATA%\tabvla_shared` |
+| Linux and macOS | `$XDG_CONFIG_HOME/tabvla_shared`, or `~/.config/tabvla_shared` |
 
-The variable `ORIOR_HOME` takes the place of that folder. Only the user of the window can read the file. It has four
+The variable `TABVLA_HOME` takes the place of that folder. Only the user of the window can read the file. It has four
 texts, each with a 0 byte at its end: the number, the folder that the window has open, the address and the key. The address is
 a named pipe on Windows, and a Unix socket elsewhere.
 

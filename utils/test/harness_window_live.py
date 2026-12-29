@@ -233,7 +233,7 @@ def reddo_alone(a):
     command prints its exit and its output. Else it puts the window on top and writes the process id."""
     program = os.path.join(os.path.dirname(harness_window.program()), harness_window.bin_named("reddo") +
                            (".exe" if os.name == "nt" else ""))
-    env = dict(os.environ, ORIOR_ROOT=harness_window.ROOT)
+    env = dict(os.environ, TABVLA_ROOT=harness_window.ROOT)
     if a.debugged:
         # cdb starts reddo and runs it to its first fault, then prints the fault, the registers and the stack, and quits.
         # A fault at the start ends reddo before the probe can attach, and this way cdb holds it from its start

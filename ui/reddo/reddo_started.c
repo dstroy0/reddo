@@ -190,7 +190,7 @@ int reddo_tab_started(const char *root, const char *command, const char *path)
     // the start takes out a setting with no value, and thus tab does not get a file or a workspace that reddo started
     // with
     const PlatformSetting settings[3u] = {
-        {REDDO_SETTING_ROOT, root}, {"ORIOR_FILE", EMBED_NULL}, {"ORIOR_WORKSPACE", EMBED_NULL}};
+        {REDDO_SETTING_ROOT, root}, {"TABVLA_FILE", EMBED_NULL}, {"TABVLA_WORKSPACE", EMBED_NULL}};
     const char *const words[5u] = {program, "file", command, path, EMBED_NULL};
     unsigned int id = 0u;
     // tab starts outside the job of this reddo, which ends each process in it, and so it runs on alone

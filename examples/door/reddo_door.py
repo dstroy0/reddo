@@ -15,11 +15,11 @@ import sys
 
 def home():
     """The folder that has the file of each open window."""
-    if os.environ.get("ORIOR_HOME"):
-        return os.environ["ORIOR_HOME"]
+    if os.environ.get("TABVLA_HOME"):
+        return os.environ["TABVLA_HOME"]
     if os.name == "nt":
-        return os.path.join(os.environ["APPDATA"], "orior")
-    return os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "orior")
+        return os.path.join(os.environ["APPDATA"], "tabvla_shared")
+    return os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "tabvla_shared")
 
 
 def windows():

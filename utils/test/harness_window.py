@@ -529,7 +529,7 @@ def pointer_place_write(x, y):
 
 class WindowPipe:
     """The harness's own end of a window's comms interface, joined once and kept open, as reach.c joins it. The window's
-    file in orior's home names its pipe and the key that grants the channel `command`. A frame is its length in four
+    file in the shared folder names its pipe and the key that grants the channel `command`. A frame is its length in four
     bytes, least first, then its bytes. A request is a type byte and its fields, each ended by a 0.
 
     The join is 'J' and the key, a listen 'L' and a channel, and a send 'S', the channel and 'B' and the body. A
@@ -538,7 +538,7 @@ class WindowPipe:
     message's body is '1' where the command ran and '0' where it did not, then its text."""
 
     def __init__(self, process_id):
-        with open(os.path.join(orior_home(), "windows", "%d.window" % process_id), "rb") as named:
+        with open(os.path.join(shared_home(), "windows", "%d.window" % process_id), "rb") as named:
             fields = named.read().split(b"\0")
         # Windows names a pipe that a file opens. POSIX names a Unix socket, which a file cannot open
         # (posix_interface.c)
@@ -613,7 +613,7 @@ _QUEUED = []
 
 def window_piped(process_id):
     """1 where the window `process_id` names a pipe for the harness, else 0."""
-    return os.path.exists(os.path.join(orior_home(), "windows", "%d.window" % process_id))
+    return os.path.exists(os.path.join(shared_home(), "windows", "%d.window" % process_id))
 
 
 def window_joined(process_id):
@@ -808,14 +808,14 @@ def cmd_icon(a):
     return 0
 
 
-def orior_home():
-    """The folder that reddo and orior share, which has the file of each open window. That is ORIOR_HOME where set. Else
-    it is orior in the user's APPDATA folder on Windows, and in $XDG_CONFIG_HOME or ~/.config elsewhere."""
-    if os.environ.get("ORIOR_HOME"):
-        return os.environ["ORIOR_HOME"]
+def shared_home():
+    """The folder with the file of each open window of reddo and of tabvla. TABVLA_HOME gives it where set. Else the folder
+    `tabvla_shared` stands in APPDATA on Windows, and in $XDG_CONFIG_HOME or ~/.config elsewhere."""
+    if os.environ.get("TABVLA_HOME"):
+        return os.environ["TABVLA_HOME"]
     if os.name == "nt":
-        return os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "orior")
-    return os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"), "orior")
+        return os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "tabvla_shared")
+    return os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"), "tabvla_shared")
 
 
 def cmd_session(a):
@@ -825,7 +825,7 @@ def cmd_session(a):
     the tab on display, then each tab on a line of its own, each a path from the tree's top."""
     import json
 
-    path = os.path.join(orior_home(), "state.json")
+    path = os.path.join(shared_home(), "state.json")
     key = "window.session." + os.path.normpath(ROOT)
     state = {}
     if os.path.exists(path):
@@ -955,7 +955,7 @@ def frames_window_started():
     shutil.copytree(os.path.join(ROOT, "examples", "reddo2d"), tree)
     os.makedirs(os.path.join(run, "home"), exist_ok=True)
     env = dict(os.environ)
-    env.update({"REDDO_HOME": os.path.join(run, "home"), "ORIOR_HOME": os.path.join(run, "home"), "ORIOR_ROOT": tree,
+    env.update({"REDDO_HOME": os.path.join(run, "home"), "TABVLA_HOME": os.path.join(run, "home"), "TABVLA_ROOT": tree,
                 "REDDO_NO_REPORTS": "1"})
     process = subprocess.Popen([program(), "raze.skeleton"], cwd=tree, env=env, stdin=subprocess.DEVNULL,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -44,7 +44,7 @@ mkdir -p "$RUN"
 # reads what another saved
 export REDDO_HOME="$RUN/home"
 # the files of the open windows go there too, and imp finds no window of a check
-export ORIOR_HOME="$REDDO_HOME"
+export TABVLA_HOME="$REDDO_HOME"
 # each git that a check starts signs no commit, whatever the reader's own git sets
 export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=commit.gpgsign GIT_CONFIG_VALUE_0=false
 export GIT_CONFIG_KEY_1=core.autocrlf GIT_CONFIG_VALUE_1=false

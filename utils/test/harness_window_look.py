@@ -119,7 +119,7 @@ def looked(a, process):
 def cmd_look(a):
     program = os.path.join(os.path.dirname(harness_window.program()), harness_window.bin_named("reddo") +
                            (".exe" if os.name == "nt" else ""))
-    env = dict(os.environ, ORIOR_ROOT=harness_window.ROOT, REDDO_HOME=LOOK_HOME)
+    env = dict(os.environ, TABVLA_ROOT=harness_window.ROOT, REDDO_HOME=LOOK_HOME)
     os.makedirs(harness_window.HARNESS_BUILD, exist_ok=True)
     shutil.rmtree(LOOK_HOME, ignore_errors=True)
     os.makedirs(LOOK_HOME)
@@ -139,7 +139,7 @@ def cmd_look(a):
         if process.poll() is None:
             process.kill()
             process.wait()
-        record = os.path.join(os.environ.get("APPDATA", ""), "orior", "windows", "%d.window" % process.pid)
+        record = os.path.join(harness_window.shared_home(), "windows", "%d.window" % process.pid)
         if os.path.exists(record):
             os.remove(record)
         shutil.rmtree(LOOK_HOME, ignore_errors=True)
