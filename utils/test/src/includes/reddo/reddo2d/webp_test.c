@@ -10,7 +10,7 @@
 #include "platform/platform_pool.h"
 
 #define CHECK_SIDE 1600u
-#define CHECK_ROOM (5u * CHECK_SIDE * CHECK_SIDE)
+#define CHECK_ROOM (9u * CHECK_SIDE * CHECK_SIDE)
 
 static char s_root[PATH_MAX_LEN];
 static Color s_pixels[CHECK_SIDE * CHECK_SIDE];
@@ -29,6 +29,32 @@ static void path_of(const char *name, unsigned int effort, const char *end, char
     mmgr_line_decimal(&line, effort, 1u);
     mmgr_line_put(&line, end);
     (void)mmgr_line_finish(&line);
+}
+
+// the raster of the check written in the lossy form at some qualities and efforts
+static void lossy_checked(const char *name)
+{
+    static const unsigned int s_settings[][2] = {{0u, 4u},  {50u, 4u}, {75u, 0u}, {75u, 4u},
+                                                 {75u, 6u}, {90u, 4u}, {100u, 4u}};
+    char path[PATH_MAX_LEN];
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_settings) / EMBED_SIZEOF(s_settings[0])); at += 1u)
+    {
+        unsigned long long size = 0ULL;
+        WebpCfg webp = {.width = s_raster.width,
+                        .height = s_raster.height,
+                        .raster = &s_raster,
+                        .effort = s_settings[at][1],
+                        .lossy = 1,
+                        .quality = s_settings[at][0],
+                        .out = s_file,
+                        .size_out = &size,
+                        .owner = g_view_owner};
+        webp.room = formats_webp.bound(&webp);
+        check_that((webp.room != 0ULL) && (webp.room <= CHECK_ROOM), name);
+        check_that(formats_webp.written(&webp) == WEBP_WRITTEN, name);
+        path_of(name, (1000u * s_settings[at][0]) + s_settings[at][1], ".lossy.webp", path);
+        check_that(platform_file_written(path, s_file, size), name);
+    }
 }
 
 // the raster of the check written at each effort, with its pixels beside each file
@@ -55,6 +81,7 @@ static void image_checked(const char *name)
     check_that(platform_file_written(path, s_pixels,
                                      (unsigned long long)s_raster.width * s_raster.height * EMBED_SIZEOF(Color)),
                name);
+    lossy_checked(name);
 }
 
 // the next number of a row that looks like noise

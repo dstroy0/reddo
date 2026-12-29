@@ -145,7 +145,8 @@ unsigned long long reddo2d_export_sink_room(const Reddo2dExportSinkCfg *args)
     }
     else if (sink_webp(settings))
     {
-        bound = EMBED_CALL(formats_webp.bound, WebpCfg, .width = args->width, .height = args->height);
+        bound = EMBED_CALL(formats_webp.bound, WebpCfg, .width = args->width, .height = args->height,
+                           .lossy = settings->lossless == 0u);
     }
     else if (sink_jpeg(settings))
     {
@@ -301,7 +302,9 @@ static unsigned int sink_encoded(const Reddo2dExportSinkCfg *args, unsigned int 
     {
         return sink_webp_answer(EMBED_CALL(formats_webp.written, WebpCfg, .width = raster->width,
                                            .height = raster->height, .raster = raster, .effort = sink_effort(settings),
-                                           .out = out, .room = room, .size_out = size, .owner = args->owner));
+                                           .lossy = settings->lossless == 0u,
+                                           .quality = sink_whole(settings->quality, 0u, WEBP_QUALITY_MOST), .out = out,
+                                           .room = room, .size_out = size, .owner = args->owner));
     }
     if (!sink_raw(settings))
     {
@@ -408,10 +411,11 @@ static unsigned int sink_awebp_put(const Reddo2dExportSinkCfg *args)
     unsigned long long size = 0ULL;
     sink_straightened(args->raster);
     const unsigned int delay = sink_delay(sink, args->times, SINK_APNG_PARTS, WEBP_DELAY_MAX);
-    const unsigned int answer = sink_webp_answer(
-        EMBED_CALL(formats_webp.frame, WebpCfg, .width = args->raster->width, .height = args->raster->height,
-                   .raster = args->raster, .effort = sink_effort(sink->settings), .delay = delay, .out = args->out,
-                   .room = args->room, .size_out = &size, .owner = args->owner));
+    const unsigned int answer = sink_webp_answer(EMBED_CALL(
+        formats_webp.frame, WebpCfg, .width = args->raster->width, .height = args->raster->height,
+        .raster = args->raster, .effort = sink_effort(sink->settings), .lossy = sink->settings->lossless == 0u,
+        .quality = sink_whole(sink->settings->quality, 0u, WEBP_QUALITY_MOST), .delay = delay, .out = args->out,
+        .room = args->room, .size_out = &size, .owner = args->owner));
     return (answer == REDDO2D_READ) ? sink_grown(sink, args->out, size) : answer;
 }
 

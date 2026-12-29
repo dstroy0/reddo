@@ -70,7 +70,10 @@ and the frame follow it.
 - Background is transparent or a color. A GIF has a pixel that is clear or full, and Matte is the color under its
   translucent pixels.
 - Compression of a PNG goes from 0 to 9, and that of a WebP from 0 to 6. A greater number takes more time and gives a
-  smaller file. No pixel changes.
+  smaller file. The compression alone changes no pixel.
+- Lossless keeps each pixel of a WebP. With Lossless off, Quality goes from 0 to 100, and the colors come near those of
+  the skeleton. The alpha stays exact. Painted images get much smaller that way. Flat shapes often take fewer bytes with
+  Lossless on.
 - FPS is the frames of a second. Include last frame adds the frame at the end of the animation. Forever repeats the
   animated image with no end.
 - Pack puts the frames of a PNG export into a texture atlas.

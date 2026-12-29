@@ -39,7 +39,8 @@
 #define SETTING_CODED                                                                                                  \
     (SETTING_BIT(REDDO2D_FORMAT_PNG) | SETTING_BIT(REDDO2D_FORMAT_APNG) | SETTING_BIT(REDDO2D_FORMAT_PSD) |            \
      SETTING_WEBP | SETTING_VIDEO)
-#define SETTING_QUALITY (SETTING_BIT(REDDO2D_FORMAT_GIF) | SETTING_BIT(REDDO2D_FORMAT_JPEG) | SETTING_VIDEO)
+#define SETTING_QUALITY                                                                                                \
+    (SETTING_BIT(REDDO2D_FORMAT_GIF) | SETTING_BIT(REDDO2D_FORMAT_JPEG) | SETTING_WEBP | SETTING_VIDEO)
 #define SETTING_ENCODED (SETTING_BIT(REDDO2D_FORMAT_PSD) | SETTING_VIDEO)
 #define SETTING_GIF SETTING_BIT(REDDO2D_FORMAT_GIF)
 #define SETTING_EVERY ((1u << REDDO2D_FORMATS) - 1u)
@@ -193,6 +194,7 @@ static const SettingRow s_rows[] = {
     SETTING_WORD_AT(SETTING_GIF, "alphaDitherType", alpha_dither_type, s_dither_words),
     SETTING_WORD_AT(SETTING_GIF, "alphaDitherOption", alpha_dither_option, s_range_words),
     SETTING_AT(SETTING_NUMBER, SETTING_QUALITY, "quality", quality),
+    SETTING_AT(SETTING_TRUTH, SETTING_WEBP, "lossless", lossless),
     SETTING_AT(SETTING_TRUTH, SETTING_GIF, "transparency", transparent),
     SETTING_AT(SETTING_TRUTH, SETTING_VIDEO, "audio", audio),
     SETTING_AT(SETTING_TRUTH, SETTING_REPEAT, "repeat", forever),
@@ -332,6 +334,7 @@ static const Reddo2dExportSettings s_defaults = {.nonessential = 1u,
                                                  .alpha_dither = 0.4,
                                                  .alpha_dither_type = 1u,
                                                  .quality = 90.0,
+                                                 .lossless = 1u,
                                                  .transparent = 1u,
                                                  .audio = 1u};
 

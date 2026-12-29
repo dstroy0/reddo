@@ -83,6 +83,8 @@ typedef struct Reddo2dExportSettingsCfg Reddo2dExportSettingsCfg;
 // The settings of an export. A format reads its own members alone, and the others keep their defaults. The numbers are
 // those of Spine: a scale in percent, a range in frames with -1 for none, and a pause in seconds.
 //
+// `lossless` is 1 for a WebP whose pixels stay as they are, and 0 for one that `quality` rules.
+//
 // `background` is a straight color where `has_background` is 1, and the export is transparent where it is 0. `packer`
 // has the settings of the packer where `pack` is 1. With `opens` at 1, the output opens after the export. `input` is
 // the path of the skeleton, or of a folder of skeletons, which the command line reads. `every` is Export all, which
@@ -142,6 +144,7 @@ typedef struct
     unsigned int alpha_dither_type;
     unsigned int alpha_dither_option;
     double quality;
+    unsigned int lossless;
     unsigned int transparent;
     unsigned int encoding;
     unsigned int audio;
