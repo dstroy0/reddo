@@ -12,6 +12,8 @@
     `harness.py reddo2d lights [--at S]`  the lights example played from its replay on the harness's display, and its
                                           window pictured after S seconds to build/harness/lights.png. `--game` plays
                                           another game named lights from the same replay.
+    `harness.py reddo2d close`            the demo opened in the editor of the main program, and its window closed by the
+                                          button of its caption.
     `harness.py reddo2d full`             the checks of each part and of the web player, the main program, the
                                           player and the demo, with one summary.
 
@@ -54,6 +56,9 @@ REDDO_BUILD = os.path.join(ROOT, "ui", "reddo", "build.sh")
 GAME_BUILD = os.path.join(ROOT, "ui", "reddo_player", "build.sh")
 DEMO_GAME = os.path.join(ROOT, "examples", "reddo2d", "demo.game")
 DEMO_FOLDER = os.path.join(ROOT, "build", "demo_try")
+CLOSE_FOLDER = os.path.join(ROOT, "build", "close_try")
+# the middle of the close button at 100 percent, from the right side of the window and from its top
+CLOSE_PLACE = (20, 21)
 DOCS_CHECK = os.path.join(ROOT, "utils", "maint", "prose", "docs_check")
 COVERAGE = os.path.join(ROOT, "build", "sonarqube", "coverage.xml")
 MACOS_SDK = os.path.join(ROOT, "build", "sdk", "MacOSX14.5.sdk")
@@ -137,16 +142,16 @@ def cmd_web(a):
     return harness_cli.streamed([harness_cli.bash(), WEB_CHECKS])
 
 
-def game_program(label):
-    """The path of the player of the host, or None where it is not there.
+def game_program(label, name="reddo_player"):
+    """The path of the program `name` of the host, the player by default, or None where it is not there.
 
     The call prints the miss under `label`"""
     target, suffix = harness_cli.host_target()
-    program = os.path.join(ROOT, "build", "cli", target, harness_cli.program_name(ROOT, "reddo_player") + suffix)
+    program = os.path.join(ROOT, "build", "cli", target, harness_cli.program_name(ROOT, name) + suffix)
     if os.path.isfile(program):
         return program
-    print("%s: %s is not there. Run `harness.py reddo2d full` or the player's build.sh" %
-          (label, os.path.relpath(program, ROOT)), flush=True)
+    print("%s: %s is not there. Run `harness.py reddo2d full` or ui/%s/build.sh" %
+          (label, os.path.relpath(program, ROOT), name), flush=True)
     return None
 
 
@@ -244,6 +249,44 @@ def cmd_lights(a):
         width, height = harness_window.shot_written(handle, rect, 0, 0, path)
         print("lights: shot %d x %d: %s" % (width, height, path), flush=True)
         return 0 if window_kept(process, handle) else 1
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            process.wait(timeout=10)
+
+
+def cmd_close(a):
+    """The demo opened in the editor of the main program, and its window closed by the button of its caption. The press
+    closes the window while the program is at work on that input. The program must end with 0. Its settings go to
+    build/close_try, and not to those of the person"""
+    import time
+
+    import harness_window
+
+    program = game_program("close", "reddo")
+    if not program:
+        return 1
+    os.makedirs(CLOSE_FOLDER, exist_ok=True)
+    log = os.path.join(CLOSE_FOLDER, "close.log")
+    with open(log, "wb") as output:
+        process = subprocess.Popen([program, DEMO_GAME], cwd=ROOT, stdin=subprocess.DEVNULL, stdout=output,
+                                   stderr=output, env=dict(os.environ, REDDO_HOME=CLOSE_FOLDER))
+    try:
+        found = harness_window.window_placed(process.pid, a.display, titled=False) and harness_window.window_of(process.pid)
+        if not found:
+            with open(log, encoding="utf-8", errors="replace") as written:
+                print(written.read(), end="", flush=True)
+            return 1
+        _, handle, rect = found
+        time.sleep(a.at)
+        harness_window.screen().pointer_sent(handle, rect[2] - rect[0] - CLOSE_PLACE[0], CLOSE_PLACE[1], True, True)
+        try:
+            code = process.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            print("close: the window did not close", flush=True)
+            return 1
+        print("close: the program ended with %d" % code, flush=True)
+        return 0 if code == 0 else 1
     finally:
         if process.poll() is None:
             process.terminate()
@@ -490,6 +533,11 @@ def register(sub):
     p.add_argument("--game", default=LIGHTS_GAME, help="a game named lights in place of the example, for its replay")
     p.add_argument("--display", default="\\\\.\\DISPLAY3", help="the display's device name")
     p.set_defaults(fn=cmd_lights)
+    p = reddo2d.add_parser("close", help="the demo opened in the editor of the main program, and its window closed by the "
+                           "button of its caption")
+    p.add_argument("--at", type=float, default=2.0, help="the seconds from the place of the window to the press")
+    p.add_argument("--display", default="", help="the display's device name, the first display by default")
+    p.set_defaults(fn=cmd_close)
     p = reddo2d.add_parser("package", help="a game packaged as one program, started alone on the harness's display, and "
                            "its picture")
     p.add_argument("game", nargs="?", default=DEMO_GAME, help="the .game file, the demo where none is given")

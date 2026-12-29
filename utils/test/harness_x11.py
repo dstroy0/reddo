@@ -27,7 +27,7 @@ from harness_png import png_written, rows_of_bgra, rows_scaled  # noqa: F401
 # the core requests that this module makes, by their opcodes in the protocol's own table
 GET_WINDOW_ATTRIBUTES, CONFIGURE_WINDOW, GET_GEOMETRY, QUERY_TREE = 3, 12, 14, 15
 INTERN_ATOM, GET_ATOM_NAME, GET_PROPERTY, SEND_EVENT = 16, 17, 20, 25
-TRANSLATE_COORDINATES, GET_INPUT_FOCUS, GET_IMAGE, QUERY_EXTENSION = 40, 43, 73, 98
+QUERY_POINTER, TRANSLATE_COORDINATES, GET_INPUT_FOCUS, GET_IMAGE, QUERY_EXTENSION = 38, 40, 43, 73, 98
 CHANGE_KEYBOARD_MAPPING, GET_KEYBOARD_MAPPING, GET_MODIFIER_MAPPING = 100, 101, 119
 KEY_PRESS, KEY_RELEASE, CLIENT_MESSAGE = 2, 3, 33
 # the minor opcodes of the two extensions: X-Resource's QueryVersion and QueryClientIds, RandR's QueryVersion and
@@ -816,6 +816,21 @@ def _xtest(kind, detail, x=0, y=0):
     d.request(major, 2, struct.pack("<BBxxIIxxxxxxxxhhxxxxxxxB", kind, detail, 0, d.root if kind == MOTION_NOTIFY else 0,
                                     int(round(x)), int(round(y)), 0), reply=False)
     d.synced()
+
+
+def left_clear(rect, area):
+    """The left edge for a window at `rect` on the display area `area` that keeps it off the person's pointer, as
+    harness_win32.left_clear gives it. The pointer does not move."""
+    d = _x()
+    x, y = struct.unpack_from("<hh", d.request(QUERY_POINTER, 0, struct.pack("<I", d.root)), 16)
+    left, top, right, bottom = rect
+    if not (left <= x < right and top <= y < bottom):
+        return left
+    width = right - left
+    for side in (area[0], area[2] - width):
+        if side >= area[0] and side + width <= area[2] and not side <= x < side + width:
+            return side
+    return left
 
 
 def cursor_set(x, y):
