@@ -10,8 +10,8 @@ format keeps its own.
 | Format | Output |
 |---|---|
 | `JSON`, `Binary` | the data of Spine, in the output folder |
-| `GIF`, `APNG` | an animated image |
-| `PNG`, `JPEG` | an image for each frame |
+| `GIF`, `APNG`, `AWEBP` | an animated image |
+| `PNG`, `WEBP`, `JPEG` | an image for each frame |
 | `PSD` | one file with a layer for each frame, or a file for each frame |
 | `AVI`, `MOV` | a video, with the sounds of its event keys |
 | `HTML` | one page that plays the skeleton in a browser |
@@ -69,6 +69,8 @@ and the frame follow it.
   first frame, and thus the physics comes to its motion.
 - Background is transparent or a color. A GIF has a pixel that is clear or full, and Matte is the color under its
   translucent pixels.
+- Compression of a PNG goes from 0 to 9, and that of a WebP from 0 to 6. A greater number takes more time and gives a
+  smaller file. No pixel changes.
 - FPS is the frames of a second. Include last frame adds the frame at the end of the animation. Forever repeats the
   animated image with no end.
 - Pack puts the frames of a PNG export into a texture atlas.

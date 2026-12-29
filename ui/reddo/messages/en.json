@@ -148,6 +148,8 @@
     "menu.skeleton.export-gif": "Export GIF",
     "menu.skeleton.export-png": "Export PNG",
     "menu.skeleton.export-apng": "Export APNG",
+    "menu.skeleton.export-webp": "Export WEBP",
+    "menu.skeleton.export-awebp": "Export AWEBP",
     "menu.skeleton.export-psd": "Export PSD",
     "menu.skeleton.export-jpeg": "Export JPEG",
     "menu.skeleton.export-avi": "Export AVI",

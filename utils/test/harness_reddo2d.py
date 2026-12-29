@@ -33,6 +33,7 @@ from utils.tools import findroot  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness_cli  # noqa: E402
+import harness_webp  # noqa: E402
 
 ROOT = findroot.root()
 REDDO2D_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "reddo2d", "reddo2d_test.sh")
@@ -393,6 +394,8 @@ def register(sub):
     p.set_defaults(fn=cmd_physics)
     p = reddo2d.add_parser("web", help="the module of the web player built, and its checks run under node")
     p.set_defaults(fn=cmd_web)
+    p = reddo2d.add_parser("webp", help="the files of the check webp read by libwebp, with their sizes beside its own")
+    p.set_defaults(fn=harness_webp.cmd_webp)
     p = reddo2d.add_parser("demo", help="the demo game built, and played to its end from its replay")
     p.set_defaults(fn=cmd_demo)
     p = reddo2d.add_parser("lights", help="the lights example played from its replay on the harness's display, and "

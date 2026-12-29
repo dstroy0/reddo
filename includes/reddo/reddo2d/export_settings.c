@@ -27,13 +27,18 @@
 #define SETTING_BIT(format_) (1u << (format_))
 #define SETTING_DATA (SETTING_BIT(REDDO2D_FORMAT_JSON) | SETTING_BIT(REDDO2D_FORMAT_BINARY))
 #define SETTING_VIDEO (SETTING_BIT(REDDO2D_FORMAT_AVI) | SETTING_BIT(REDDO2D_FORMAT_MOV))
-#define SETTING_REPEAT (SETTING_BIT(REDDO2D_FORMAT_GIF) | SETTING_BIT(REDDO2D_FORMAT_APNG) | SETTING_VIDEO)
+#define SETTING_WEBP (SETTING_BIT(REDDO2D_FORMAT_WEBP) | SETTING_BIT(REDDO2D_FORMAT_AWEBP))
+#define SETTING_REPEAT                                                                                                 \
+    (SETTING_BIT(REDDO2D_FORMAT_GIF) | SETTING_BIT(REDDO2D_FORMAT_APNG) | SETTING_BIT(REDDO2D_FORMAT_AWEBP) |          \
+     SETTING_VIDEO)
 #define SETTING_MULTI (SETTING_REPEAT | SETTING_BIT(REDDO2D_FORMAT_PSD))
-#define SETTING_RENDER (SETTING_MULTI | SETTING_BIT(REDDO2D_FORMAT_PNG) | SETTING_BIT(REDDO2D_FORMAT_JPEG))
+#define SETTING_RENDER                                                                                                 \
+    (SETTING_MULTI | SETTING_BIT(REDDO2D_FORMAT_PNG) | SETTING_BIT(REDDO2D_FORMAT_WEBP) |                              \
+     SETTING_BIT(REDDO2D_FORMAT_JPEG))
 #define SETTING_PACKED (SETTING_DATA | SETTING_BIT(REDDO2D_FORMAT_PNG))
 #define SETTING_CODED                                                                                                  \
     (SETTING_BIT(REDDO2D_FORMAT_PNG) | SETTING_BIT(REDDO2D_FORMAT_APNG) | SETTING_BIT(REDDO2D_FORMAT_PSD) |            \
-     SETTING_VIDEO)
+     SETTING_WEBP | SETTING_VIDEO)
 #define SETTING_QUALITY (SETTING_BIT(REDDO2D_FORMAT_GIF) | SETTING_BIT(REDDO2D_FORMAT_JPEG) | SETTING_VIDEO)
 #define SETTING_ENCODED (SETTING_BIT(REDDO2D_FORMAT_PSD) | SETTING_VIDEO)
 #define SETTING_GIF SETTING_BIT(REDDO2D_FORMAT_GIF)
@@ -75,9 +80,9 @@ typedef struct
     unsigned int count;
 } SettingTable;
 
-static const char *const s_classes[REDDO2D_FORMATS] = {"export-json", "export-binary", "export-gif",  "export-png",
-                                                       "export-apng", "export-psd",    "export-jpeg", "export-avi",
-                                                       "export-mov",  "export-html"};
+static const char *const s_classes[REDDO2D_FORMATS] = {"export-json", "export-binary", "export-gif",   "export-png",
+                                                       "export-apng", "export-webp",   "export-awebp", "export-psd",
+                                                       "export-jpeg", "export-avi",    "export-mov",   "export-html"};
 // the words of the two data formats with no `export-` before them, which the files of Spine 4.2 have too
 static const char *const s_short_classes[] = {"json", "binary"};
 
@@ -342,6 +347,9 @@ void reddo2d_export_settings_begun(const Reddo2dExportSettingsCfg *args)
     // a binary has no nonessential data, a GIF plays best at 50 frames a second, and a video packs its frames as PNG
     settings->nonessential = binary ? 0u : 1u;
     settings->fps = (args->format == REDDO2D_FORMAT_GIF) ? 50.0 : settings->fps;
+    // the effort of a WebP goes to 6, and that of a PNG to 9
+    const int webp = (args->format == REDDO2D_FORMAT_WEBP) || (args->format == REDDO2D_FORMAT_AWEBP);
+    settings->compression = webp ? 4.0 : settings->compression;
     // the quality of a GIF goes to 10, and that of a JPEG to 100
     settings->quality = (args->format == REDDO2D_FORMAT_GIF) ? 8.0 : settings->quality;
     settings->encoding = (args->format == REDDO2D_FORMAT_PSD) ? REDDO2D_ENCODING_RLE : REDDO2D_ENCODING_PNG;
@@ -846,7 +854,7 @@ unsigned int reddo2d_export_settings_written(const Reddo2dExportSettingsCfg *arg
 int reddo2d_export_settings_several(const Reddo2dExportSettingsCfg *args)
 {
     const Reddo2dExportSettings *const settings = args->settings_read;
-    const int apart = (settings->format == REDDO2D_FORMAT_PNG) || (settings->format == REDDO2D_FORMAT_JPEG);
+    const int apart = REDDO2D_FORMAT_APART(settings->format);
     const int alone =
         (settings->export_type == REDDO2D_EXPORT_POSE) || (!apart && (settings->output_type == REDDO2D_OUTPUT_FRAME));
     // the current pose, or one frame, has a file for each skin

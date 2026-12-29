@@ -47,8 +47,8 @@ static const char *const s_export_buttons[REDDO_SKELETONVIEW_EXPORT_BUTTONS] = {
 static const char *const s_export_outputs[] = {"Output folder", "Output file", "Output prefix"};
 // the head of each format, and the head over the first format of a group
 static const char *const s_export_titles[REDDO2D_FORMATS] = {
-    "Export JSON", "Export Binary", "Export GIF", "Export PNG",           "Export Animated PNG",
-    "Export PSD",  "Export JPEG",   "Export AVI", "Export QuickTime MOV", "Export HTML"};
+    "Export JSON",          "Export Binary", "Export GIF",  "Export PNG", "Export Animated PNG",  "Export WebP",
+    "Export Animated WebP", "Export PSD",    "Export JPEG", "Export AVI", "Export QuickTime MOV", "Export HTML"};
 static const char *const s_export_heads[REDDO2D_FORMATS] = {[REDDO2D_FORMAT_JSON] = "Data",
                                                             [REDDO2D_FORMAT_GIF] = "Image",
                                                             [REDDO2D_FORMAT_AVI] = "Video",

@@ -130,8 +130,7 @@ typedef struct
 // 1 where each frame of the export has a file of its own
 static int render_apart(const Reddo2dExportSettings *settings)
 {
-    return (settings->format == REDDO2D_FORMAT_PNG) || (settings->format == REDDO2D_FORMAT_JPEG) ||
-           (settings->output_type == REDDO2D_OUTPUT_FRAMES);
+    return REDDO2D_FORMAT_APART(settings->format) || (settings->output_type == REDDO2D_OUTPUT_FRAMES);
 }
 
 // 1 where the frames of the export go into a texture atlas
@@ -143,7 +142,7 @@ static int render_packs(const Reddo2dExportSettings *settings)
 // 1 where the export has one pose: the current pose, or one frame
 static int render_alone(const Reddo2dExportSettings *settings)
 {
-    const int apart = (settings->format == REDDO2D_FORMAT_PNG) || (settings->format == REDDO2D_FORMAT_JPEG);
+    const int apart = REDDO2D_FORMAT_APART(settings->format);
     return (settings->export_type == REDDO2D_EXPORT_POSE) ||
            (!apart && (settings->output_type == REDDO2D_OUTPUT_FRAME));
 }

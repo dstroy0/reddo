@@ -25,14 +25,20 @@ typedef struct Reddo2dExportSettingsCfg Reddo2dExportSettingsCfg;
 #define REDDO2D_FORMAT_GIF 2u
 #define REDDO2D_FORMAT_PNG 3u
 #define REDDO2D_FORMAT_APNG 4u
-#define REDDO2D_FORMAT_PSD 5u
-#define REDDO2D_FORMAT_JPEG 6u
-#define REDDO2D_FORMAT_AVI 7u
-#define REDDO2D_FORMAT_MOV 8u
-#define REDDO2D_FORMAT_HTML 9u
-#define REDDO2D_FORMATS 10u
+#define REDDO2D_FORMAT_WEBP 5u
+#define REDDO2D_FORMAT_AWEBP 6u
+#define REDDO2D_FORMAT_PSD 7u
+#define REDDO2D_FORMAT_JPEG 8u
+#define REDDO2D_FORMAT_AVI 9u
+#define REDDO2D_FORMAT_MOV 10u
+#define REDDO2D_FORMAT_HTML 11u
+#define REDDO2D_FORMATS 12u
 // 1 where the format `format_` draws frames, and thus an export of it has a preview
 #define REDDO2D_FORMAT_DRAWS(format_) (((format_) >= REDDO2D_FORMAT_GIF) && ((format_) <= REDDO2D_FORMAT_MOV))
+
+// 1 where each frame of the format `format_` is a file of its own
+#define REDDO2D_FORMAT_APART(format_)                                                                                  \
+    (((format_) == REDDO2D_FORMAT_PNG) || ((format_) == REDDO2D_FORMAT_WEBP) || ((format_) == REDDO2D_FORMAT_JPEG))
 
 // the export types: each frame of the animations, or the current pose
 #define REDDO2D_EXPORT_ANIMATION 0u

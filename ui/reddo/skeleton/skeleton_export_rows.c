@@ -12,13 +12,16 @@
 // the sets of formats that share their rows
 #define EXPORT_DATA (EXPORT_BIT(REDDO2D_FORMAT_JSON) | EXPORT_BIT(REDDO2D_FORMAT_BINARY))
 #define EXPORT_VIDEO (EXPORT_BIT(REDDO2D_FORMAT_AVI) | EXPORT_BIT(REDDO2D_FORMAT_MOV))
-#define EXPORT_LOOPED (EXPORT_BIT(REDDO2D_FORMAT_GIF) | EXPORT_BIT(REDDO2D_FORMAT_APNG))
+#define EXPORT_WEBP (EXPORT_BIT(REDDO2D_FORMAT_WEBP) | EXPORT_BIT(REDDO2D_FORMAT_AWEBP))
+#define EXPORT_LOOPED                                                                                                  \
+    (EXPORT_BIT(REDDO2D_FORMAT_GIF) | EXPORT_BIT(REDDO2D_FORMAT_APNG) | EXPORT_BIT(REDDO2D_FORMAT_AWEBP))
 #define EXPORT_WHOLE (EXPORT_VIDEO | EXPORT_LOOPED)
 #define EXPORT_IMAGES                                                                                                  \
-    (EXPORT_WHOLE | EXPORT_BIT(REDDO2D_FORMAT_PNG) | EXPORT_BIT(REDDO2D_FORMAT_JPEG) | EXPORT_BIT(REDDO2D_FORMAT_PSD))
+    (EXPORT_WHOLE | EXPORT_WEBP | EXPORT_BIT(REDDO2D_FORMAT_PNG) | EXPORT_BIT(REDDO2D_FORMAT_JPEG) |                   \
+     EXPORT_BIT(REDDO2D_FORMAT_PSD))
 // the formats of images whose pixels can be clear with each of their settings
 #define EXPORT_CLEARED                                                                                                 \
-    (EXPORT_BIT(REDDO2D_FORMAT_PNG) | EXPORT_BIT(REDDO2D_FORMAT_APNG) | EXPORT_BIT(REDDO2D_FORMAT_PSD))
+    (EXPORT_BIT(REDDO2D_FORMAT_PNG) | EXPORT_BIT(REDDO2D_FORMAT_APNG) | EXPORT_WEBP | EXPORT_BIT(REDDO2D_FORMAT_PSD))
 // a side of an image at most, and the place of a crop at most
 #define EXPORT_PLACE_MOST 1000000.0
 
@@ -403,6 +406,14 @@ static const ExportRow s_rows[] = {
      .most = 9.0,
      .whole = 1u,
      .slider = 9.0},
+    {.label = "Compression",
+     .form = REDDO_SKELETON_EXPORT_NUMBER,
+     .formats = EXPORT_WEBP,
+     .place = EXPORT_AT(compression),
+     .group = 1u,
+     .most = 6.0,
+     .whole = 1u,
+     .slider = 6.0},
     {.label = "Compression",
      .form = REDDO_SKELETON_EXPORT_NUMBER,
      .formats = EXPORT_BIT(REDDO2D_FORMAT_PSD),

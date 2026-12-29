@@ -394,6 +394,8 @@ static const Hotkey s_hotkeys[] = {
     {.command = "export-gif", .act = act_exported, .at = REDDO2D_FORMAT_GIF},
     {.command = "export-png", .act = act_exported, .at = REDDO2D_FORMAT_PNG},
     {.command = "export-apng", .act = act_exported, .at = REDDO2D_FORMAT_APNG},
+    {.command = "export-webp", .act = act_exported, .at = REDDO2D_FORMAT_WEBP},
+    {.command = "export-awebp", .act = act_exported, .at = REDDO2D_FORMAT_AWEBP},
     {.command = "export-psd", .act = act_exported, .at = REDDO2D_FORMAT_PSD},
     {.command = "export-jpeg", .act = act_exported, .at = REDDO2D_FORMAT_JPEG},
     {.command = "export-avi", .act = act_exported, .at = REDDO2D_FORMAT_AVI},

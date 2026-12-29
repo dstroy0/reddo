@@ -238,6 +238,8 @@ A command of the menu Skeleton works on a skeleton. In animate mode, the keys of
 | Export GIF |  | `export-gif` |
 | Export PNG |  | `export-png` |
 | Export APNG |  | `export-apng` |
+| Export WEBP |  | `export-webp` |
+| Export AWEBP |  | `export-awebp` |
 | Export PSD |  | `export-psd` |
 | Export JPEG |  | `export-jpeg` |
 | Export AVI |  | `export-avi` |

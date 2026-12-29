@@ -285,6 +285,8 @@
         { "label": "menu.skeleton.export-gif", "command": "export-gif" },
         { "label": "menu.skeleton.export-png", "command": "export-png" },
         { "label": "menu.skeleton.export-apng", "command": "export-apng" },
+        { "label": "menu.skeleton.export-webp", "command": "export-webp" },
+        { "label": "menu.skeleton.export-awebp", "command": "export-awebp" },
         { "label": "menu.skeleton.export-psd", "command": "export-psd" },
         { "label": "menu.skeleton.export-jpeg", "command": "export-jpeg" },
         { "label": "menu.skeleton.export-avi", "command": "export-avi" },

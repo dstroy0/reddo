@@ -665,10 +665,46 @@ static void title_checked(void)
                "a PSD of the pose has the title as a layer of its own");
 }
 
+// the number at the byte `at` of the file of the check, in `bytes` bytes with the low one first
+static unsigned long long numbered(unsigned int at, unsigned int bytes)
+{
+    unsigned long long value = 0ULL;
+    for (unsigned int byte = bytes; byte > 0u; byte -= 1u)
+    {
+        value = (value << 8u) | s_file[at + byte - 1u];
+    }
+    return value;
+}
+
+static void webp_checked(void)
+{
+    settings_begun(REDDO2D_FORMAT_WEBP);
+    check_that(s_settings.compression == 4.0, "a WebP begins with the middle of its efforts");
+    s_settings.max_bounds = 1u;
+    check_that((drawn("webp/", REDDO2D_NONE) == REDDO2D_READ) && (file_read("webp/move_0.webp") != 0ULL) &&
+                   (counted("RIFF", 4u) == 1u) && (counted("WEBPVP8L", 8u) == 1u) &&
+                   (numbered(4u, 4u) == (s_size - 8ULL)) && (file_read("webp/move_9.webp") != 0ULL) &&
+                   (file_read("webp/move_10.webp") == 0ULL),
+               "a WebP export has a file for each frame");
+    settings_begun(REDDO2D_FORMAT_AWEBP);
+    s_settings.last_frame = 1u;
+    check_that((drawn("moves.webp", REDDO2D_NONE) == REDDO2D_READ) && (file_read("moves.webp") != 0ULL) &&
+                   (numbered(4u, 4u) == (s_size - 8ULL)) && (counted("ANMF", 4u) == 11u) && (s_file[20] == 0x12u) &&
+                   (numbered(24u, 3u) == 29ULL) && (numbered(27u, 3u) == 9ULL) && (numbered(42u, 2u) == 0ULL) &&
+                   (numbered(64u, 3u) == 100ULL),
+               "an animated WebP has each frame, its time, the size of all and an alpha");
+    s_settings.forever = 0u;
+    s_settings.has_background = 1u;
+    s_settings.background = 0xff00ff00u;
+    check_that((drawn("once.webp", REDDO2D_NONE) == REDDO2D_READ) && (file_read("once.webp") != 0ULL) &&
+                   (s_file[20] == 0x02u) && (numbered(42u, 2u) == 1ULL),
+               "an animated WebP plays once with Forever off, and a full background leaves no alpha");
+}
+
 int program_main(int word_count, char **words)
 {
-    static const char *const s_folders[] = {"png",  "bounds", "range",  "skins",   "each",   "jpeg",
-                                            "pair", "gone",   "packed", "preview", "partly", "third"};
+    static const char *const s_folders[] = {"png",  "bounds", "range",   "skins",  "each",  "jpeg", "pair",
+                                            "gone", "packed", "preview", "partly", "third", "webp"};
     (void)word_count;
     (void)words;
     (void)pool_made(POOL_BYTES);
@@ -691,6 +727,7 @@ int program_main(int word_count, char **words)
     moving_checked();
     layers_checked();
     title_checked();
+    webp_checked();
     compression_checked();
     smoothing_checked();
     refused_checked();
