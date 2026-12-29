@@ -1,5 +1,7 @@
 # The viewport
 
+![The viewport with its rulers, its zoom slider, its options and the name tags of bones and images](../images/viewport_rulers.png)
+
 ## Zoom and pan
 
 The viewport stands between the Hierarchy and the Inspector, in the tab Scene. The frame of the setup pose stands in its

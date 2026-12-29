@@ -131,7 +131,7 @@ void skeleton_act_pose_begun(const SkeletonActCfg *args)
             .length = (text != EMBED_NULL) ? (unsigned int)text->length : 0u, .skeleton_read = args->skeleton,
             .folder = folder, .sheet = &args->owns->viewport->pose_sheet, .owner = g_skeleton_owner, .line_out = &line,
             .step_out = &step, .missing = skeleton_read_missing(&(SkeletonReadCfg){.state = args->state}),
-            .culled = skeleton_read_culled(&(SkeletonReadCfg){.state = args->state}));
+            .culled = skeleton_read_culled(&(SkeletonReadCfg){.state = args->state}), .roomed = 1u);
     }
 }
 
@@ -173,14 +173,15 @@ int skeleton_act_pose_sheet_drawn(const SkeletonActCfg *args)
     skeleton_edit_picture_drawn(&(SkeletonEditCfg){.state = args->state, .owns = args->owns});
     const Reddo2dPoseBake *const pose_bake = &args->owns->viewport->pose_sheet.pose_bake;
     // a frame is inside a page, and each of its sides is far inside an int
-    args->owns->viewport->posed_frame =
-        (ReddoSheetFrame){.page = SKELETON_EDITOR_POSED_PAGE,
-                          .x = pose_bake->box[0],
-                          .y = pose_bake->box[1],
-                          .width = pose_bake->box[2],
-                          .height = pose_bake->box[3],
-                          .offset_x = (embed_i32)pose_bake->box[0],
-                          .offset_y = (embed_i32)(pose_bake->frame.height - pose_bake->box[1] - pose_bake->box[3])};
+    const embed_i32 room = (embed_i32)args->owns->viewport->pose_sheet.pose_room;
+    args->owns->viewport->posed_frame = (ReddoSheetFrame){
+        .page = SKELETON_EDITOR_POSED_PAGE,
+        .x = pose_bake->box[0],
+        .y = pose_bake->box[1],
+        .width = pose_bake->box[2],
+        .height = pose_bake->box[3],
+        .offset_x = (embed_i32)pose_bake->box[0] - room,
+        .offset_y = (embed_i32)(pose_bake->frame.height - pose_bake->box[1] - pose_bake->box[3]) - room};
     return answer == REDDO2D_READ;
 }
 
@@ -460,12 +461,13 @@ int skeleton_act_ghosts_pixels(const SkeletonActCfg *args)
             return 0;
         }
         const Reddo2dPoseBake *const bake = &args->owns->viewport->pose_sheet.pose_bake;
+        const int room = (int)args->owns->viewport->pose_sheet.pose_room;
         // the pixels of a frame are inside its raster, whose sides are a few thousand
         *args->out = (ReddoSkeletonGhostPixels){.pixels = bake->frame.pixels +
                                                           ((embed_word)bake->box[1] * bake->frame.width) + bake->box[0],
                                                 .pitch = bake->frame.width,
-                                                .x = (int)bake->box[0],
-                                                .y = (int)bake->box[1],
+                                                .x = (int)bake->box[0] - room,
+                                                .y = (int)bake->box[1] - room,
                                                 .width = bake->box[2],
                                                 .height = bake->box[3]};
         return 1;
@@ -494,7 +496,9 @@ void skeleton_act_ghosts_drawn(const SkeletonActCfg *args)
 {
     const embed_word most = skeleton_work_ghosts_layer_laid(
         &(SkeletonWorkCfg){.state = args->state, .owns = args->owns, .count = args->count});
-    const unsigned int width = args->state->editor->head.width;
+    const ReddoSheetHead *const head = &args->state->editor->head;
+    // a ghost is no wider than the frame of a pose with its room
+    const unsigned int width = head->width + (2u * reddo2d_sheet_room(head->width, head->height));
     // the plane of a ghost comes first, then the two rows of its edge
     const embed_word cells = most + (2u * (embed_word)width);
     Color *const plane = g_platform_guard->temporary_buf_alloc(cells * EMBED_SIZEOF(Color), g_skeleton_owner);

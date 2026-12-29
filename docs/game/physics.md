@@ -24,6 +24,8 @@ of the skeleton give the motion, as [the skeleton format](../reference/skeleton_
 
 ## Ragdolls
 
+![Two fighters in the Scene, with the bones of their ragdolls and the limits of their joints](../images/game_ragdoll.png)
+
 An object with `ragdoll true` has a body of points that springs toward its animation. A hit bends the body where it lands.
 
 ```text

@@ -91,10 +91,12 @@ void reddo_skeleton_highlight_laid(const ReddoSkeletonHighlightCfg *args)
             highlight_boxed(args, outline, box);
         }
     }
-    const int left = (int)arith_floor_f32(arith_clamp_f32(box[0] - HIGHLIGHT_ROOM, 0.0f, wide));
-    const int top = (int)arith_floor_f32(arith_clamp_f32(box[1] - HIGHLIGHT_ROOM, 0.0f, tall));
-    const int right = (int)arith_ceil_f32(arith_clamp_f32(box[2] + HIGHLIGHT_ROOM, 0.0f, wide));
-    const int foot = (int)arith_ceil_f32(arith_clamp_f32(box[3] + HIGHLIGHT_ROOM, 0.0f, tall));
+    // a pose draws past the frame of the skeleton as far as the room of its bake
+    const float room = (float)reddo2d_sheet_room(args->width, args->height);
+    const int left = (int)arith_floor_f32(arith_clamp_f32(box[0] - HIGHLIGHT_ROOM, -room, wide + room));
+    const int top = (int)arith_floor_f32(arith_clamp_f32(box[1] - HIGHLIGHT_ROOM, -room, tall + room));
+    const int right = (int)arith_ceil_f32(arith_clamp_f32(box[2] + HIGHLIGHT_ROOM, -room, wide + room));
+    const int foot = (int)arith_ceil_f32(arith_clamp_f32(box[3] + HIGHLIGHT_ROOM, -room, tall + room));
     args->layer_out->x = left;
     args->layer_out->y = top;
     // a side below 0 is that of no image
@@ -110,18 +112,21 @@ static void highlight_put(const ReddoSkeletonHighlightCfg *args, Color *rows, un
     const Reddo2dPoseBake *const bake = &args->sheet->pose_bake;
     const ReddoSkeletonGhostLayer *const layer = args->layer;
     // the sides of a frame are a few thousand pixels, far inside an int
-    const Rect inside = EMBED_CALL(raster_one.rect_intersect, RasterOneCfg,
-                                   .one = {(int)bake->box[0], (int)bake->box[1], (int)bake->box[2], (int)bake->box[3]},
-                                   .other = {layer->x, layer->y, (int)layer->width, (int)layer->height});
+    const int room = (int)args->sheet->pose_room;
+    const Rect inside =
+        EMBED_CALL(raster_one.rect_intersect, RasterOneCfg,
+                   .one = {(int)bake->box[0] - room, (int)bake->box[1] - room, (int)bake->box[2], (int)bake->box[3]},
+                   .other = {layer->x, layer->y, (int)layer->width, (int)layer->height});
     if ((inside.width <= 0) || (inside.height <= 0))
     {
         return;
     }
     const ReddoSkeletonGhost ghost = {
         .color = color, .images = REDDO_SKELETON_GHOST_NONE, .outline = REDDO_SKELETON_GHOST_SILHOUETTE};
-    // the rectangle lies inside the frame, and so none of its numbers is negative
-    const ReddoSkeletonGhostPixels pixels = {.pixels = bake->frame.pixels + ((embed_word)inside.y * bake->frame.width) +
-                                                       (embed_word)inside.x,
+    // the rectangle lies inside the frame of the bake, and so none of its places there is negative
+    const ReddoSkeletonGhostPixels pixels = {.pixels = bake->frame.pixels +
+                                                       ((embed_word)(inside.y + room) * bake->frame.width) +
+                                                       (embed_word)(inside.x + room),
                                              .pitch = bake->frame.width,
                                              .x = inside.x,
                                              .y = inside.y,

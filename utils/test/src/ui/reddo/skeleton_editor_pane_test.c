@@ -352,7 +352,7 @@ static void kinds_checked(Work *work, const WindowFrame *frame)
     check_that(EMBED_CALL(reddo_skeleton_bone.hovers, ReddoSkeletonEditorCfg, .on = 1) == 1,
                "Attachment Hover goes down");
     arm_pointed(work, frame, -4.0f, 1.0f);
-    check_that(highlight_covers(0, 4, 8u, 8u), "Attachment Hover shows the edge of the image under the pointer");
+    check_that(highlight_covers(-1, 4, 9u, 8u), "Attachment Hover shows the edge of the image under the pointer");
     check_that(reddo_skeletonview_camera_given(&(Input){.type = INPUT_KEY_RELEASED, .name = "H"}) == 1,
                "the release of a key ends Attachment Hover");
     arm_pointed(work, frame, -4.0f, 1.0f);
@@ -394,9 +394,9 @@ static void highlight_checked(Work *work, const WindowFrame *frame)
     arm_pointed(work, frame, 0.0f, 6.0f);
     check_that(highlight_covers(0, 0, 0u, 0u), "no edge shows with the pointer off each image and no selection");
     arm_pointed(work, frame, -4.0f, 1.0f);
-    check_that(highlight_covers(0, 4, 8u, 8u), "the edge of the image under the pointer shows");
-    check_that((highlight_pixel(2u, 2u) == 0xa0a0a0a0u) && (highlight_pixel(5u, 4u) == 0xa0a0a0a0u) &&
-                   (highlight_pixel(3u, 3u) == 0u) && (highlight_pixel(1u, 2u) == 0u),
+    check_that(highlight_covers(-1, 4, 9u, 8u), "the edge of the image under the pointer shows");
+    check_that((highlight_pixel(3u, 2u) == 0xa0a0a0a0u) && (highlight_pixel(6u, 4u) == 0xa0a0a0a0u) &&
+                   (highlight_pixel(4u, 3u) == 0u) && (highlight_pixel(2u, 2u) == 0u),
                "the edge is one pixel round the image, inside it");
     arm_pointed(work, frame, 0.0f, 6.0f);
     check_that(highlight_covers(0, 0, 0u, 0u), "the edge goes with the pointer");
@@ -407,14 +407,50 @@ static void highlight_checked(Work *work, const WindowFrame *frame)
                    (highlight_pixel(2u, 2u) == 0xffffffffu),
                "the edge of the selected image shows, also where its slot is clear");
     arm_pointed(work, frame, -4.0f, 1.0f);
-    check_that(highlight_covers(0, 4, 16u, 8u) && (highlight_pixel(2u, 2u) == 0xa0a0a0a0u) &&
-                   (highlight_pixel(10u, 2u) == 0xffffffffu),
+    check_that(highlight_covers(-1, 4, 17u, 8u) && (highlight_pixel(3u, 2u) == 0xa0a0a0a0u) &&
+                   (highlight_pixel(11u, 2u) == 0xffffffffu),
                "the selected image and the image under the pointer show their edges at once");
     setting_put(REDDO_SKELETON_SETTING_HIGHLIGHT, 0);
     check_that(highlight_covers(0, 0, 0u, 0u), "with Highlight attachments off, no edge shows");
     setting_put(REDDO_SKELETON_SETTING_HIGHLIGHT, 1);
-    check_that(highlight_covers(0, 4, 16u, 8u), "with Highlight attachments on, the edges show again");
+    check_that(highlight_covers(-1, 4, 17u, 8u), "with Highlight attachments on, the edges show again");
     kinds_checked(work, frame);
+    EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
+    view_ended(key);
+}
+
+// the edge of an image that is past the frame of its skeleton, which goes 4 units from the root to each side
+static void highlight_past_checked(Work *work, const WindowFrame *frame)
+{
+    static const char s_past[] = "skeleton past\n"
+                                 "x -4\n"
+                                 "y -4\n"
+                                 "size 8 8\n"
+                                 "fps 2\n"
+                                 "bone root\n"
+                                 "slot root.out attachment out\n"
+                                 "skin default\n"
+                                 "attachment root.out.out region x -8\n"
+                                 "rect -2 -2 4 4 color ff0000ff\n"
+                                 "end\n"
+                                 "end\n";
+    file_written("skel/past.skeleton", s_past);
+    char key_text[NAME_MAX_LEN];
+    const char *const key = view_opened("skel/past.skeleton", key_text);
+    (void)EMBED_CALL(reddo_skeleton_editor.opened, ReddoSkeletonEditorCfg, .key = key);
+    baked("skel/past.skeleton", s_past, 1ULL);
+    (void)editor_stepped(key, "skel/past.skeleton");
+    EMBED_CALL(reddo_skeleton_editor.moded, ReddoSkeletonEditorCfg, .mode = REDDO_SKELETON_EDITOR_SETUP);
+    EMBED_CALL(reddo_skeleton_bones.cleared, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
+    arm_pointed(work, frame, -8.0f, 1.0f);
+    const ReddoSheetFrame layer = shown_read().highlight;
+    // the image goes from -6 to -2 across the frame and from 2 to 6 down. A place in the layer is not negative
+    const unsigned int left = (unsigned int)(-6 - layer.offset_x);
+    const unsigned int top = (unsigned int)(2 - layer.offset_y);
+    check_that((layer.offset_x <= -6) && (layer.width >= 4u) && (highlight_pixel(left, top) == 0xa0a0a0a0u) &&
+                   (highlight_pixel(left + 3u, top + 3u) == 0xa0a0a0a0u) &&
+                   (highlight_pixel(left + 1u, top + 1u) == 0u),
+               "an image past the frame of the skeleton shows its whole edge");
     EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
     view_ended(key);
 }
@@ -534,9 +570,11 @@ static void ghosts_checked(Work *work, const WindowFrame *frame)
     (void)list_pressed(work, frame, ghosts + REDDO_SKELETONVIEW_GHOST_BUTTON + REDDO_SKELETON_GHOST_BONES, 1u);
     (void)list_pressed(work, frame, check + REDDO_SKELETON_GHOST_BEFORE, 1u);
     (void)list_pressed(work, frame, keys + REDDO_SKELETON_GHOST_AFTER, 1u);
-    // the bake has no frame at the end, and so the pose bake draws the ghost in the whole frame
-    check_that(ghosts_cover(0, 0, 32u, 16u) && (ghost_pixel(13u, 7u) == 0u) && (ghost_pixel(14u, 7u) == 0xc00000c0u) &&
-                   (ghost_pixel(17u, 7u) == 0xc00000c0u) && (ghost_pixel(18u, 7u) == 0u),
+    // The bake has no frame at the end, and so the pose bake draws the ghost in its whole frame. That frame has a room
+    // of 256 pixels round the skeleton
+    check_that(ghosts_cover(-256, -256, 544u, 528u) && (ghost_pixel(269u, 263u) == 0u) &&
+                   (ghost_pixel(270u, 263u) == 0xc00000c0u) && (ghost_pixel(273u, 263u) == 0xc00000c0u) &&
+                   (ghost_pixel(274u, 263u) == 0u),
                "Keys shows a ghost at the key that stands at the end of the animation");
     (void)list_pressed(work, frame, option + REDDO_SKELETON_GHOST_LOOP, 1u);
     check_that(ghosts_cover(6, 6, 4u, 4u), "with Loop and Repeat on, the ghosts go past the end");
@@ -1565,6 +1603,7 @@ int program_main(int word_count, char **words)
     tint_checked(&room.work, &room.frame);
     ghosts_checked(&room.work, &room.frame);
     highlight_checked(&room.work, &room.frame);
+    highlight_past_checked(&room.work, &room.frame);
     metrics_checked(&room.work, &room.frame);
     problems_checked(&room.raster, &room.work, &room.frame, room.palette);
     export_checked(&room.work, &room.frame);

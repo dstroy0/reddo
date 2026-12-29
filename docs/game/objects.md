@@ -31,10 +31,13 @@ runs those lines alone. A collision with `enemy` also finds each `enemy.boss`.
 
 ## The sprite
 
+![One sprite five times: plain, turned over, with a tint, half clear, and larger with a turn](../images/game_sprites.png)
+
 `sprite_index` is the picture. The name has the atlas, the skeleton and the animation, with a dot between them.
 
 - `image_speed 0` holds the picture, and 2 plays it at double speed.
 - `image_xscale -1` turns it to the other side. This is how a robot looks to the left.
+- `image_yscale` and `image_xscale` make it larger or smaller, and `image_angle` turns it, in degrees.
 - `image_blend` gives it a tint, and `image_alpha` makes it clear.
 - `depth` gives the order: a greater depth draws first, and thus lies behind.
 - `mask_index` is another sprite for the collisions. A `boundingbox` in the skeleton gives the box.

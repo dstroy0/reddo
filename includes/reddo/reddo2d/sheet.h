@@ -50,6 +50,8 @@ typedef struct
     Reddo2dPoseBake pose_bake;
     Reddo2dPoseBake view_bake;
     unsigned int view_smoothing;
+    // the room of the frame of the pose bake round the frame of the skeleton, in pixels
+    unsigned int pose_room;
 } Reddo2dSheet;
 
 // The `length` bytes at `text`, the text of a skeleton in the folder `folder`, made into `sheet`. Where `skeleton_read`
@@ -77,9 +79,17 @@ unsigned int reddo2d_sheet_read(const Reddo2dSheetCfg *args);
 // pose bake of the bake begins (bake.h). The cells come from `owner` on the persistent tier, as the pose bake outlasts
 // the call. They last until reddo2d_sheet_pose_ended.
 //
+// Where `roomed` is 1, the frame of the pose bake has room round that of the skeleton, for a pose that goes past it.
+// The scale is then 1. The sheet keeps the room, which is that of reddo2d_sheet_room.
+//
 // The answer is REDDO2D_READ, or the refusal of a step at the line in `line_out`, with the step in `step_out`. A
 // refusal gives back each cell that the pose bake took
 unsigned int reddo2d_sheet_pose_begun(const Reddo2dSheetCfg *args);
+// The pixels on each side of a frame of `width` by `height` that a pose bake with room has. It is the longer side, and
+// REDDO2D_SHEET_ROOM_LEAST at least. A large frame gets less, as the whole stays under REDDO2D_SHEET_ROOM_PIXELS
+#define REDDO2D_SHEET_ROOM_LEAST 256u
+#define REDDO2D_SHEET_ROOM_PIXELS 4194304ULL
+unsigned int reddo2d_sheet_room(unsigned int width, unsigned int height);
 // The pose `pose_read` of the skeleton of `sheet` drawn into the frame of the pose bake of the sheet (bake.h). The
 // answer is REDDO2D_READ, or the refusal of a paint at the line in `line_out`
 unsigned int reddo2d_sheet_posed(const Reddo2dSheetCfg *args);
@@ -118,6 +128,7 @@ struct Reddo2dSheetCfg
     unsigned int live;
     unsigned int bones;
     unsigned int setup;
+    unsigned int roomed;
     Reddo2dBakePagePut page_put;
     Reddo2dBakeCompanionPut companion_put;
     Reddo2dBakeStopped stopped;

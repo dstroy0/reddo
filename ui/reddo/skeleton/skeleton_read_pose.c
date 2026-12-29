@@ -254,15 +254,28 @@ void skeleton_read_ghosts_framed(const SkeletonReadCfg *args)
     const SkeletonEditor *const editor = args->state->editor;
     args->ghost_out->posed =
         skeleton_read_ghosts_poses(&(SkeletonReadCfg){.state = args->state, .frame = args->ghost_out->frame});
+    ReddoSheetFrame *const sheet = &args->ghost_out->sheet;
+    const unsigned int width = editor->head.width;
+    const unsigned int height = editor->head.height;
     // the frame of a ghost with no pose of its own is a whole number inside the animation
-    if (args->ghost_out->posed ||
-        !EMBED_CALL(reddo_sheets.frame, CliServersSheetsCfg, .path = editor->path, .puts = editor->head.puts,
-                    .at = args->state->play->span.first + (unsigned int)args->ghost_out->frame,
-                    .frame_out = &args->ghost_out->sheet))
+    const int stored =
+        !args->ghost_out->posed &&
+        EMBED_CALL(reddo_sheets.frame, CliServersSheetsCfg, .path = editor->path, .puts = editor->head.puts,
+                   .at = args->state->play->span.first + (unsigned int)args->ghost_out->frame, .frame_out = sheet);
+    // a stored frame that reaches an edge of the skeleton can be a cut one, and the ghost then takes a pose. A frame is
+    // inside its skeleton, and its sides are far inside an int
+    const int cut = stored && ((sheet->offset_x <= 0) || (sheet->offset_y <= 0) ||
+                               ((sheet->offset_x + (int)sheet->width) >= (int)width) ||
+                               ((sheet->offset_y + (int)sheet->height) >= (int)height));
+    args->ghost_out->posed = args->ghost_out->posed || cut;
+    if (args->ghost_out->posed || !stored)
     {
         const unsigned int size = args->ghost_out->posed ? 1u : 0u;
-        args->ghost_out->sheet =
-            (ReddoSheetFrame){.width = size * editor->head.width, .height = size * editor->head.height};
+        const unsigned int room = reddo2d_sheet_room(width, height);
+        *sheet = (ReddoSheetFrame){.width = size * (width + (2u * room)),
+                                   .height = size * (height + (2u * room)),
+                                   .offset_x = -(embed_i32)room,
+                                   .offset_y = -(embed_i32)room};
     }
 }
 

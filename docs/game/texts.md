@@ -1,5 +1,7 @@
 # Texts and bars
 
+![The count of the coins and the bar of the health, over a room](../images/game_texts.png)
+
 ```text
 font latin.pen 12
 draw_gui.player draw_text(self.coins px 8 8)

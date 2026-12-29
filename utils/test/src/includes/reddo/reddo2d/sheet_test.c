@@ -263,6 +263,34 @@ static unsigned int posed_count(Color color)
     return count;
 }
 
+// A pose bake with room round the frame of the square. The square 14 units to the left is past that frame, and it draws
+// whole. The room of a large frame is small, as the whole has a bound
+static void roomed_checked(void)
+{
+    unsigned int line = 0u;
+    unsigned int step = 0u;
+    const unsigned int begun = EMBED_CALL(reddo2d_sheet.pose_begun, Reddo2dSheetCfg, .text = s_square,
+                                          .length = length_of(s_square), .folder = s_root, .sheet = &s_sheet,
+                                          .owner = g_view_owner, .line_out = &line, .step_out = &step, .roomed = 1u);
+    const Reddo2dSkeleton *const skeleton = &s_sheet.skeleton;
+    static Reddo2dPose pose;
+    EMBED_CALL(reddo2d_pose.setup, Reddo2dPoseCfg, .skeleton_read = skeleton, .pose = &pose, .skin = REDDO2D_NONE,
+               .x = (float)-skeleton->x, .y = (float)-skeleton->y);
+    pose.bones[0].local.x -= 14.0f;
+    EMBED_CALL(reddo2d_pose.world, Reddo2dPoseCfg, .pose = &pose);
+    const unsigned int drawn =
+        EMBED_CALL(reddo2d_sheet.posed, Reddo2dSheetCfg, .sheet = &s_sheet, .pose_read = &pose, .line_out = &line);
+    const unsigned int *const box = s_sheet.pose_bake.box;
+    check_that((begun == REDDO2D_READ) && (drawn == REDDO2D_READ) && (s_sheet.pose_room == 256u) &&
+                   (s_sheet.pose_bake.frame.width == 528u) && (box[0] == 246u) && (box[1] == 260u) && (box[2] == 8u) &&
+                   (box[3] == 8u),
+               "a pose bake with room draws an image past the frame of the skeleton whole");
+    EMBED_CALL(reddo2d_sheet.pose_ended, Reddo2dSheetCfg, .sheet = &s_sheet, .owner = g_view_owner);
+    check_that((reddo2d_sheet_room(400u, 100u) == 400u) && (reddo2d_sheet_room(1500u, 1500u) < 1500u) &&
+                   (reddo2d_sheet_room(4096u, 4096u) == 0u),
+               "the room is the longer side, and less for a large frame");
+}
+
 // a skeleton whose art is not on the disk: a sheet with `missing` draws the image in red or in black
 static void missing_checked(void)
 {
@@ -474,6 +502,7 @@ int program_main(int word_count, char **words)
     bones_checked();
     setup_checked();
     pose_bake_checked();
+    roomed_checked();
     written_checked();
     companions_checked();
     return check_ended();

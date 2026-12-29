@@ -1,5 +1,17 @@
 # Deform keys
 
+![A vertex of the flag pulled in animate mode, and the orange key button of its row](../images/deform_vertices.png)
+
+## Deform a mesh, step by step
+
+1. Make a [mesh](meshes.md) in setup mode, with a vertex at each place that must bend.
+2. Go to animate mode, and put the timeline at the frame of the first shape.
+3. Select the mesh, and drag its vertices. The key button of its row is orange, as no key holds the change.
+4. Press `K`. The button turns red, and the Dopesheet has a key.
+5. Put the timeline at another frame, and drag the vertices to the next shape. Press `K` again.
+
+The playback now takes each vertex in a straight line from the first shape to the second.
+
 ## A drag of vertices
 
 In animate mode, a drag of the vertices of the selected mesh, path, `boundingbox` or clip deforms it, as in Spine. The
@@ -18,7 +30,7 @@ curves and the handles stay as setup mode made them. The other keys stay too.
 
 ## Deformed vertices
 
-The vertices of the selection that stand off their setup pose at the frame on show are pink. Ctrl and a double press on
+A vertex off its setup pose at the frame on show is pink, and a selected vertex is green. Ctrl and a double press on
 one of them select each deformed vertex. On another vertex they select each vertex at its setup pose. A key keeps no
 rotation and no scale of a tool, and the vertices go from key to key in a straight line.
 

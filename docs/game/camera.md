@@ -1,5 +1,7 @@
 # The camera
 
+![The same room in a view of 320 by 180 pixels, and in one of 160 by 90](../images/game_views.png)
+
 `view` is the size of the picture in pixels. `view 320 180` fills a full HD screen at 6 times its size.
 
 ## Follow the player

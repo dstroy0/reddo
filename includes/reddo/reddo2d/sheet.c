@@ -6,6 +6,8 @@
 //
 // A pose bake outlasts its call, and so its skeleton, its art and its bake take the persistent tier
 #include "sheet.h"
+
+#include "base/arith/arith.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
 
@@ -245,6 +247,19 @@ void reddo2d_sheet_pose_ended(const Reddo2dSheetCfg *args)
     reddo2d_sheet_ended(args);
 }
 
+unsigned int reddo2d_sheet_room(unsigned int width, unsigned int height)
+{
+    const unsigned int longer = (width > height) ? width : height;
+    unsigned int room = (longer > REDDO2D_SHEET_ROOM_LEAST) ? longer : REDDO2D_SHEET_ROOM_LEAST;
+    // the sides widen, and their product cannot wrap
+    while ((room != 0u) && ((((unsigned long long)width + (2ULL * room)) *
+                             ((unsigned long long)height + (2ULL * room))) > REDDO2D_SHEET_ROOM_PIXELS))
+    {
+        room /= 2u;
+    }
+    return room;
+}
+
 unsigned int reddo2d_sheet_pose_begun(const Reddo2dSheetCfg *args)
 {
     Reddo2dSheet *const sheet = args->sheet;
@@ -260,12 +275,21 @@ unsigned int reddo2d_sheet_pose_begun(const Reddo2dSheetCfg *args)
     {
         *args->step_out = REDDO2D_SHEET_BAKE;
         const Reddo2dArt *const art = &sheet->art;
-        answer =
-            EMBED_CALL(reddo2d_bake.pose_begun, Reddo2dBakeCfg, .skeleton_read = &sheet->skeleton,
-                       .art_read = (art->kind == REDDO2D_ART_SVG) ? &art->svg.document : EMBED_NULL,
-                       .parts_read = art->parts, .parts_count = art->parts_count, .rasters = art->raster_list,
-                       .skin = REDDO2D_NONE, .scale = args->scale, .owner = args->owner, .refused_out = args->line_out,
-                       .pose_bake = &sheet->pose_bake, .missing = args->missing, .culled = args->culled);
+        // a size that the read of a skeleton takes is far inside a float and an unsigned int
+        const unsigned int width = (unsigned int)arith_ceil_f32((float)sheet->skeleton.width);
+        const unsigned int height = (unsigned int)arith_ceil_f32((float)sheet->skeleton.height);
+        sheet->pose_room = (args->roomed != 0u) ? reddo2d_sheet_room(width, height) : 0u;
+        const Reddo2dBakeView roomed = {.width = width + (2u * sheet->pose_room),
+                                        .height = height + (2u * sheet->pose_room),
+                                        .scale = 1.0f,
+                                        .x = (float)sheet->pose_room,
+                                        .y = (float)sheet->pose_room};
+        answer = EMBED_CALL(reddo2d_bake.pose_begun, Reddo2dBakeCfg, .skeleton_read = &sheet->skeleton,
+                            .art_read = (art->kind == REDDO2D_ART_SVG) ? &art->svg.document : EMBED_NULL,
+                            .parts_read = art->parts, .parts_count = art->parts_count, .rasters = art->raster_list,
+                            .skin = REDDO2D_NONE, .scale = args->scale, .owner = args->owner,
+                            .refused_out = args->line_out, .pose_bake = &sheet->pose_bake, .missing = args->missing,
+                            .culled = args->culled, .view_read = (args->roomed != 0u) ? &roomed : EMBED_NULL);
     }
     if (answer != REDDO2D_READ)
     {
