@@ -559,6 +559,7 @@ static int skeleton_sheet_read(void)
 
 int reddo_skeleton_editor_step(const ReddoSkeletonEditorCfg *args)
 {
+    const int playing = s_play.playing;
     skeleton_step_replace_followed(&(SkeletonStepCfg){.state = &s_state, .owns = &s_own});
     const int read = skeleton_sheet_read() | skeleton_editor_tree_followed() |
                      skeleton_step_mesh_left(&(SkeletonStepCfg){.state = &s_state, .owns = &s_own});
@@ -580,7 +581,14 @@ int reddo_skeleton_editor_step(const ReddoSkeletonEditorCfg *args)
         skeleton_act_weights_followed(&(SkeletonActCfg){.state = &s_state, .owns = &s_own});
     skeleton_call_selects_followed(&(SkeletonCallCfg){.state = &s_state, .owns = &s_own});
     skeleton_call_order_followed(&(SkeletonCallCfg){.state = &s_state, .owns = &s_own});
-    return read | advanced | followed | tracked | previewed | valued;
+    if (read | followed)
+    {
+        return REDDO_SKELETON_EDITOR_READ;
+    }
+    const int moved = advanced | tracked | previewed | valued;
+    // the end of a play changes its buttons, which stand outside the view
+    const int plays = (playing != 0) && (s_play.playing == playing);
+    return moved ? (plays ? REDDO_SKELETON_EDITOR_MOVED : REDDO_SKELETON_EDITOR_READ) : 0;
 }
 
 void reddo_skeleton_editor_picked(const ReddoSkeletonEditorCfg *args)

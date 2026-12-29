@@ -276,7 +276,8 @@ static void play_checked(Raster *raster, Work *work, const WindowFrame *frame, c
     drawn(raster, work, frame, palette);
     check_that((shown_now()->playing == 1) && (due != 0ULL) && (pixel_at(raster, play_x, play_y) == palette->selection),
                "Play plays forward, and stands on the ground of the selection");
-    check_that(!stepped_at(key, due - 1ULL) && stepped_at(key, due) && (shown_now()->at == 1u),
+    check_that(!stepped_at(key, due - 1ULL) && (stepped_at(key, due) == REDDO_SKELETON_EDITOR_MOVED) &&
+                   (shown_now()->at == 1u),
                "the play shows the next frame at the end of the time of the frame");
     check_that(stepped_at(key, EMBED_CALL(reddo_skeleton_editor.deadline_ms, ReddoSkeletonEditorCfg, .key = key)) &&
                    (shown_now()->at == 2u) && (shown_now()->playing == 1),

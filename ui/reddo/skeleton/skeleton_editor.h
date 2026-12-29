@@ -50,8 +50,12 @@ int reddo_skeleton_editor_is_open(const ReddoSkeletonEditorCfg *args);
 // and the drag of the last one
 void reddo_skeleton_editor_shown(const ReddoSkeletonEditorCfg *args);
 // The step at the time `now_ms`. A new sheet of the file reads its head, the frame on show and its bones. A play that
-// is due moves the frame on show. A change of the text reads the rows of the Dopesheet again. 1 where what the editor
-// shows changed
+// is due moves the frame on show. A change of the text reads the rows of the Dopesheet again.
+//
+// The answer is 0 where nothing changed. REDDO_SKELETON_EDITOR_MOVED tells that a play moved the frame on show and goes
+// on. Any other change gives REDDO_SKELETON_EDITOR_READ
+#define REDDO_SKELETON_EDITOR_READ 1
+#define REDDO_SKELETON_EDITOR_MOVED 2
 int reddo_skeleton_editor_step(const ReddoSkeletonEditorCfg *args);
 // the time of the next frame of the play, 0 where no animation plays
 unsigned long long reddo_skeleton_editor_deadline_ms(const ReddoSkeletonEditorCfg *args);

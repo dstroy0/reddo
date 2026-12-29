@@ -122,6 +122,18 @@ typedef struct
     unsigned int shown;
 } ReddoRate;
 
+// the parts of the window that a play draws at most: those of the game, or the view of a skeleton and the status bar
+#define REDDO_PLAYED_PARTS 2u
+
+// The pixels of a part of the window as the last step of a play sent it. Then come the pixels that its memory has the
+// room for, and the part. A part with no width keeps none
+typedef struct
+{
+    Color *pixels;
+    unsigned long long room;
+    Rect part;
+} ReddoKept;
+
 // The state of reddo. First the file: the top of the tree, the path from that top, and the whole path. Then the view of
 // the file, its key and its place among the views.
 //
@@ -182,6 +194,8 @@ typedef struct
     int stepped;
     // 1 where a play moved its world, and the window does not show that yet. Only the parts of the play then draw
     int played;
+    // the parts of the last step of a play, as the window sent them
+    ReddoKept kept[REDDO_PLAYED_PARTS];
     // 1 from a press that ran a hotkey to its text, which the view does not take (reddo_hotkeys.c)
     int text_taken;
     WindowPreferencesView preferences_view;

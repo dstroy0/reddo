@@ -519,13 +519,28 @@ static void reddo_export_ticked(Reddo *reddo)
     }
 }
 
-// The frame drawn: the base, the view where the large name is not there, and the chrome's parts and the mark over them.
-// Then the raster shown with the borders of the window
-static void reddo_drawn(Reddo *reddo)
+// the memory of `kept` given back
+static void reddo_kept_released(ReddoKept *kept)
 {
-    reddo->owed = 0;
-    reddo->stepped = 0;
-    reddo->played = 0;
+    if (kept->pixels != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(kept->pixels, g_reddo_owner);
+    }
+    *kept = (ReddoKept){.room = 0ULL};
+}
+
+// The kept parts left, as another draw changes the window past them. The next step of a play sends its parts whole
+static void reddo_kept_left(Reddo *reddo)
+{
+    for (unsigned int at = 0u; at < REDDO_PLAYED_PARTS; at += 1u)
+    {
+        reddo->kept[at].part = (Rect){0, 0, 0, 0};
+    }
+}
+
+// what the skeleton editor shows read into `reddo`, and the frame of the view counted at its time
+static void reddo_view_counted(Reddo *reddo)
+{
     if (!reddo->game)
     {
         EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .key = EMBED_NULL, .shown_out = &reddo->shown);
@@ -534,6 +549,17 @@ static void reddo_drawn(Reddo *reddo)
                      reddo->game ? EMBED_CALL(reddo_game_editor.moving, ReddoGameEditorCfg, .key = EMBED_NULL)
                                  : reddo->shown.playing,
                      platform_clock_ns());
+}
+
+// The frame drawn: the base, the view where the large name is not there, and the chrome's parts and the mark over them.
+// Then the raster shown with the borders of the window
+static void reddo_drawn(Reddo *reddo)
+{
+    reddo->owed = 0;
+    reddo->stepped = 0;
+    reddo->played = 0;
+    reddo_kept_left(reddo);
+    reddo_view_counted(reddo);
     EMBED_CALL(reddo_chrome_ground, ReddoCfg, .reddo = reddo);
     EMBED_CALL(window_work.draw, WorkCfg, .work_read = &reddo->work, .frame = &reddo->frame, .raster = reddo->raster,
                .palette = reddo->palette);
@@ -560,6 +586,7 @@ static int reddo_stepped_drawn(Reddo *reddo)
         return 0;
     }
     reddo->stepped = 0;
+    reddo_kept_left(reddo);
     // the frames a second in the title count the frames of the view alone, and Editor frame rate limits each frame
     reddo->rate.drawn_ns = platform_clock_ns();
     EMBED_CALL(reddo_chrome_parts, ReddoCfg, .reddo = reddo);
@@ -581,48 +608,189 @@ static int reddo_part_cornered(const Reddo *reddo, Rect part)
     return across && down;
 }
 
-// The step of a play drawn: only the parts of the view that it changes (view/gameview.h). The result is 0 where the
-// window needs a whole frame. A menu or a tip that is open can stand over those parts
+// the runs of rows of a part that a frame sends at most, and the rows with no change between two runs at least
+#define REDDO_CHANGED_RUNS 8u
+#define REDDO_CHANGED_GAP 16
+_Static_assert(REDDO_GAMEVIEW_PARTS <= REDDO_PLAYED_PARTS, "the parts of the game fit");
+
+// 1 where the `count` pixels of `row` are those of `kept`
+static int reddo_pixels_same(const Color *row, const Color *kept, int count)
+{
+    // a count of the pixels of a row is not negative
+    return memor.cmp(&(MemoriaCfg){
+               .src = row, .other = kept, .bytes = (unsigned long long)(unsigned int)count * EMBED_SIZEOF(Color)}) == 0;
+}
+
+// The sides of `box` moved out to the pixels that differ between `row` and `kept`, `width` pixels each. A box with no
+// width takes the first pixel and the last one. The two rows differ in one pixel at least. Most rows differ inside the
+// box alone, and one compare of each side then tells that
+static void reddo_row_widened(const Color *row, const Color *kept, int width, Rect *box)
+{
+    const int bare = box->width == 0;
+    const int end = box->x + box->width;
+    int left = box->x;
+    if (bare || !reddo_pixels_same(row, kept, box->x))
+    {
+        left = 0;
+        while (row[left] == kept[left])
+        {
+            left += 1;
+        }
+    }
+    int right = end;
+    if (bare || !reddo_pixels_same(&row[end], &kept[end], width - end))
+    {
+        right = width;
+        while (row[right - 1] == kept[right - 1])
+        {
+            right -= 1;
+        }
+    }
+    box->x = left;
+    box->width = right - left;
+}
+
+// The boxes of the pixels of `part` that differ from `kept`, its pixels before the draw, into `runs`. The answer is
+// their count. The last box takes each row past the most runs
+static unsigned int reddo_part_changed(const Raster *raster, Rect part, const Color *kept,
+                                       Rect runs[REDDO_CHANGED_RUNS])
+{
+    unsigned int count = 0u;
+    // the part is inside the raster, and thus its place and its sides are not negative
+    const unsigned long long width = (unsigned long long)part.width;
+    for (int line = 0; line < part.height; line += 1)
+    {
+        const Color *const row =
+            &raster->pixels[((unsigned long long)(part.y + line) * raster->width) + (unsigned int)part.x];
+        const Color *const before = &kept[(unsigned long long)line * width];
+        if (reddo_pixels_same(row, before, part.width))
+        {
+            continue;
+        }
+        const int apart =
+            (count == 0u) || ((line - (runs[count - 1u].y + runs[count - 1u].height)) >= REDDO_CHANGED_GAP);
+        if (apart && (count < REDDO_CHANGED_RUNS))
+        {
+            runs[count] = (Rect){0, line, 0, 0};
+            count += 1u;
+        }
+        Rect *const run = &runs[count - 1u];
+        run->height = (line + 1) - run->y;
+        reddo_row_widened(row, before, part.width, run);
+    }
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        runs[at].x += part.x;
+        runs[at].y += part.y;
+    }
+    return count;
+}
+
+// The pixels of the part `part` of `raster` put into `kept` in the boxes `runs`, `count` of them
+static void reddo_part_kept(const Raster *raster, ReddoKept *kept, const Rect *runs, unsigned int count)
+{
+    const Rect part = kept->part;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        const Rect run = runs[at];
+        for (int line = run.y; line < (run.y + run.height); line += 1)
+        {
+            // a box is inside its part, and the part is inside the raster
+            memor.cpy(
+                &(MemoriaCfg){.dst = &kept->pixels[((unsigned long long)(line - part.y) * (unsigned int)part.width) +
+                                                   (unsigned int)(run.x - part.x)],
+                              .src = &raster->pixels[((unsigned long long)line * raster->width) + (unsigned int)run.x],
+                              .bytes = (unsigned long long)(unsigned int)run.width * EMBED_SIZEOF(Color)});
+        }
+    }
+}
+
+// The boxes of the part `part` to send, into `runs`, and the pixels of the part kept for the next frame. The answer is
+// the count of the boxes. The whole part goes where `kept` has another part, or where it gets no memory
+static unsigned int reddo_part_runs(const Raster *raster, ReddoKept *kept, Rect part, Rect runs[REDDO_CHANGED_RUNS])
+{
+    const Rect old = kept->part;
+    if ((old.x == part.x) && (old.y == part.y) && (old.width == part.width) && (old.height == part.height))
+    {
+        const unsigned int count = reddo_part_changed(raster, part, kept->pixels, runs);
+        reddo_part_kept(raster, kept, runs, count);
+        return count;
+    }
+    runs[0] = part;
+    // a part has sides above 0
+    const unsigned long long pixels = (unsigned long long)(unsigned int)part.width * (unsigned int)part.height;
+    if (pixels > kept->room)
+    {
+        reddo_kept_released(kept);
+        // the pixels last from frame to frame, past this call: the persistent tier
+        kept->pixels =
+            (Color *)g_platform_guard->persistent_buf_alloc((embed_word)(pixels * EMBED_SIZEOF(Color)), g_reddo_owner);
+        kept->room = (kept->pixels != EMBED_NULL) ? pixels : 0ULL;
+    }
+    kept->part = (kept->pixels != EMBED_NULL) ? part : (Rect){0, 0, 0, 0};
+    reddo_part_kept(raster, kept, runs, (kept->pixels != EMBED_NULL) ? 1u : 0u);
+    return 1u;
+}
+
+// The part `part` of the window drawn, and its pixels that changed since `kept` sent. A part inside the work takes the
+// view alone, which covers the ground. The chrome goes over the round corners of the work, and any part past the work
+// takes its ground too
+static void reddo_part_drawn(Reddo *reddo, ReddoKept *kept, Rect part)
+{
+    Raster *const raster = reddo->raster;
+    const Rect within = EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = part, .other = reddo->frame.editor);
+    const int inside = (within.width == part.width) && (within.height == part.height);
+    raster->clip = part;
+    if (!inside)
+    {
+        EMBED_CALL(reddo_chrome_ground, ReddoCfg, .reddo = reddo);
+    }
+    EMBED_CALL(window_work.draw, WorkCfg, .work_read = &reddo->work, .frame = &reddo->frame, .raster = raster,
+               .palette = reddo->palette);
+    if (!inside || reddo_part_cornered(reddo, part))
+    {
+        EMBED_CALL(reddo_chrome_parts, ReddoCfg, .reddo = reddo);
+    }
+    raster->clip = (Rect){0, 0, 0, 0};
+    Rect runs[REDDO_CHANGED_RUNS];
+    const unsigned int count = reddo_part_runs(raster, kept, part, runs);
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        EMBED_CALL(system_raster.present_part, SystemRasterCfg, .system = reddo->system, .raster = raster,
+                   .part = runs[at], .border_active = REDDO_BORDER_ACTIVE, .border_inactive = reddo->palette->line);
+    }
+}
+
+// The step of a play drawn: only the parts of the window that it changes. The game gives its own (view/gameview.h). A
+// skeleton changes its view, and the frame on show in the status bar. The result is 0 where the window needs a whole
+// frame. A menu or a tip that is open can stand over those parts
 static int reddo_played_drawn(Reddo *reddo)
 {
-    Rect parts[REDDO_GAMEVIEW_PARTS];
+    Rect parts[REDDO_PLAYED_PARTS] = {reddo->frame.editor, reddo->frame.status};
     if ((menus_levels() != 0u) || EMBED_CALL(window_tip_read.state, TipCfg)->displayed)
     {
         return 0;
     }
-    const unsigned int count = gameview_parts(&(WorkCfg){.work_read = &reddo->work,
-                                                         .frame = &reddo->frame,
-                                                         .raster = reddo->raster,
-                                                         .palette = reddo->palette,
-                                                         .rect = reddo->frame.editor},
-                                              parts);
-    int cornered = count == REDDO_GAMEVIEW_WHOLE;
-    for (unsigned int at = 0u; !cornered && (at < count); at += 1u)
-    {
-        cornered = reddo_part_cornered(reddo, parts[at]);
-    }
-    if (cornered)
+    const unsigned int count = reddo->game ? gameview_parts(&(WorkCfg){.work_read = &reddo->work,
+                                                                       .frame = &reddo->frame,
+                                                                       .raster = reddo->raster,
+                                                                       .palette = reddo->palette,
+                                                                       .rect = reddo->frame.editor},
+                                                            parts)
+                                           : REDDO_PLAYED_PARTS;
+    if (count == REDDO_GAMEVIEW_WHOLE)
     {
         return 0;
     }
     reddo->played = 0;
     const unsigned int rate = reddo->rate.shown;
-    reddo_rate_drawn(&reddo->rate, EMBED_CALL(reddo_game_editor.moving, ReddoGameEditorCfg, .key = EMBED_NULL),
-                     platform_clock_ns());
+    reddo_view_counted(reddo);
     // the title shows the count of the frames, and the title is no part of the view
     reddo->owed = (rate != reddo->rate.shown) && EMBED_CALL(reddo_skeleton_sheet.setting, ReddoSkeletonEditorCfg,
                                                             .at = REDDO_SKELETON_SETTING_SHOW_FPS);
     for (unsigned int at = 0u; at < count; at += 1u)
     {
-        reddo->raster->clip = parts[at];
-        EMBED_CALL(window_work.draw, WorkCfg, .work_read = &reddo->work, .frame = &reddo->frame,
-                   .raster = reddo->raster, .palette = reddo->palette);
-    }
-    reddo->raster->clip = (Rect){0, 0, 0, 0};
-    for (unsigned int at = 0u; at < count; at += 1u)
-    {
-        EMBED_CALL(system_raster.present_part, SystemRasterCfg, .system = reddo->system, .raster = reddo->raster,
-                   .part = parts[at], .border_active = REDDO_BORDER_ACTIVE, .border_inactive = reddo->palette->line);
+        reddo_part_drawn(reddo, &reddo->kept[at], parts[at]);
     }
     return 1;
 }
@@ -662,9 +830,10 @@ static void reddo_framed(const ReddoCfg *args)
         reddo_export_ticked(reddo);
         EMBED_CALL(reddo_skeleton_editor.shown, ReddoSkeletonEditorCfg, .key = reddo->view_key, .root = EMBED_NULL,
                    .path = reddo->path);
-        reddo->owed = EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = reddo->view_key,
-                                 .now_ms = clock_milliseconds()) ||
-                      reddo->owed;
+        const int step = EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = reddo->view_key,
+                                    .now_ms = clock_milliseconds());
+        reddo->owed = (step == REDDO_SKELETON_EDITOR_READ) || reddo->owed;
+        reddo->played = (step == REDDO_SKELETON_EDITOR_MOVED) || reddo->played;
         reddo_animate_begun(reddo);
         reddo->owed = reddo_skeletonview_slides_stepped(clock_milliseconds()) || reddo->owed;
         // a drag in the tree goes on while its pointer stands still
@@ -1232,6 +1401,10 @@ static void reddo_chrome_ended(const ReddoCfg *args)
     window_ground_waking(EMBED_NULL);
     reddo_preferences_ended(args);
     EMBED_CALL(window_chrome.end, WindowChromeCfg, .chrome = &reddo->chrome, .time_ms = clock_milliseconds());
+    for (unsigned int at = 0u; at < REDDO_PLAYED_PARTS; at += 1u)
+    {
+        reddo_kept_released(&reddo->kept[at]);
+    }
     EMBED_CALL(framebuffer_rings.free, FramebufferRingsCfg);
     reddo->raster = EMBED_NULL;
 }

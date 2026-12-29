@@ -329,6 +329,53 @@ static void parts_checked(void)
     check_that(command_run("reddo-play") == 1, "the play ends");
 }
 
+// the sides of the raster of the check of the boxes, and the place of its part
+#define BOXES_SIDE 160u
+#define BOXES_AT 4
+
+// one pixel of the raster of the boxes changed, at the place `x`, `y` of its part
+static void box_pixel(Color *pixels, int x, int y)
+{
+    pixels[((unsigned int)(BOXES_AT + y) * BOXES_SIDE) + (unsigned int)(BOXES_AT + x)] ^= 0x00ffffffu;
+}
+
+// The boxes that a step of a play sends hold each pixel that changed, and no row between two boxes that lie apart
+static void boxes_checked(void)
+{
+    static Color s_pixels[BOXES_SIDE * BOXES_SIDE];
+    ReddoKept kept = {.room = 0ULL};
+    const Raster raster = {.pixels = s_pixels, .width = BOXES_SIDE, .height = BOXES_SIDE};
+    const Rect part = {BOXES_AT, BOXES_AT, 150, 150};
+    Rect runs[REDDO_CHANGED_RUNS];
+    check_that((reddo_part_runs(&raster, &kept, part, runs) == 1u) && (runs[0].width == part.width) &&
+                   (runs[0].height == part.height),
+               "the first step sends its part whole");
+    check_that(reddo_part_runs(&raster, &kept, part, runs) == 0u, "a step with no change sends nothing");
+    box_pixel(s_pixels, 20, 5);
+    box_pixel(s_pixels, 10, 7);
+    box_pixel(s_pixels, 149, 60);
+    check_that((reddo_part_runs(&raster, &kept, part, runs) == 2u) && (runs[0].x == BOXES_AT + 10) &&
+                   (runs[0].y == BOXES_AT + 5) && (runs[0].width == 11) && (runs[0].height == 3) &&
+                   (runs[1].x == BOXES_AT + 149) && (runs[1].y == BOXES_AT + 60) && (runs[1].width == 1) &&
+                   (runs[1].height == 1),
+               "two changes far apart go in two boxes, and each box has the pixels of its change alone");
+    check_that(reddo_part_runs(&raster, &kept, part, runs) == 0u, "the step after them has them already");
+    for (int line = 0; line < 150; line += REDDO_CHANGED_GAP + 1)
+    {
+        box_pixel(s_pixels, line, line);
+    }
+    const unsigned int many = reddo_part_runs(&raster, &kept, part, runs);
+    const Rect last = runs[REDDO_CHANGED_RUNS - 1u];
+    check_that((many == REDDO_CHANGED_RUNS) && ((last.y + last.height) == (BOXES_AT + 137)) &&
+                   (reddo_part_runs(&raster, &kept, part, runs) == 0u),
+               "the last box takes each change past the most boxes");
+    const Rect moved = {BOXES_AT + 1, BOXES_AT, 100, 100};
+    check_that((reddo_part_runs(&raster, &kept, moved, runs) == 1u) && (runs[0].width == 100),
+               "another part goes whole");
+    reddo_kept_released(&kept);
+    check_that((kept.pixels == EMBED_NULL) && (kept.part.width == 0), "the memory of the part goes back");
+}
+
 // the state of the sounds of the play after one step of the editor
 static unsigned int sound_stated(void)
 {
@@ -593,6 +640,7 @@ int program_main(int word_count, char **words)
     tabs_checked();
     play_checked();
     parts_checked();
+    boxes_checked();
     sounds_checked();
     bar_scale_checked();
     bar_play_checked();
