@@ -39,8 +39,7 @@ where the bone has that name already.
 
 Draw Order has a row for each `slot`, as in Spine. A `slot` higher in the list draws on top of those below. A drag moves
 a `slot` up or down in the list. The keys `+` and `-` move the `slot` of the selection by one place, and with Shift by 5.
-In setup mode the `slot` statements take the new order, and each key of the draw order keeps its order
-(`dopesheet_order.c`).
+In setup mode the `slot` statements take the new order, and each key of the draw order keeps its order.
 
 In animate mode a move is a change that no key holds. The key button of Draw Order keys the order on show, and so do `K`
 and Auto Key. The key has a `draworder` statement for each `slot` that moves, and one with 0 for the order of the setup

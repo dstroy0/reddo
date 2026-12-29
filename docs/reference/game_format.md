@@ -4,7 +4,7 @@ A game is a text file in UTF-8 with the extension `.game`. It holds the logic of
 and its maps, its objects and their variables, the instances at its start, and its events. The words are the words of
 GameMaker, and its maps are the maps of Tiled. A dot chain names each object, as a chain names each bone of a skeleton.
 
-The read (`game.c`) checks each statement and refuses the whole file at the first fault. A refusal gives a reason and
+The read checks each statement and refuses the whole file at the first fault. A refusal gives a reason and
 the number of the line. No part of a refused file stays.
 
 ```text

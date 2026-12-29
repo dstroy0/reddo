@@ -4,7 +4,7 @@ A skeleton is a text file in UTF-8 with the extension `.skeleton`. It holds the 
 bones, its `slot` records, its skins and their attachments, its constraints, its events and its animations. The words are the
 words of the Spine JSON format, and a dot chain takes the place of each `parent` and `bone` field.
 
-The read (`skeleton.c`) checks each statement and refuses the whole file at the first fault. A refusal gives a reason and the
+The read checks each statement and refuses the whole file at the first fault. A refusal gives a reason and the
 number of the line. No part of a refused file stays.
 
 ```text
@@ -515,7 +515,7 @@ names them. The direction is `forward`, `reverse` or `pingpong`.
 
 ## The animation state
 
-The animation state plays a skeleton as AnimationState of Spine plays one (`state.h`). It has 15 tracks, and several
+The animation state plays a skeleton as AnimationState of Spine plays one. It has 15 tracks, and several
 animations apply at one time. Track 0 goes over the setup pose, and each other track goes over the tracks under it.
 
 A set of an animation on a track mixes it in from the animation that plays, over the mix duration, as setAnimation of

@@ -15,8 +15,7 @@ still selects it.
 ## Inherit
 
 In animate mode, a press on a check of Inherit is a change that no key holds, as a drag of a bone is. The row of Inherit
-has a key button there, which writes an `inherit` key for each selected bone. `K` and Auto Key key it too
-(`dopesheet_inherit.c`). The bone inherits by that key up to the next one.
+has a key button there, which writes an `inherit` key for each selected bone. `K` and Auto Key key it too. The bone inherits by that key up to the next one.
 
 ## Separate
 

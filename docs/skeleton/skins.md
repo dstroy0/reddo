@@ -92,8 +92,7 @@ mesh has as its parent stays. The whole drop is one step of undo.
 
 ## Duplicate of a skin
 
-A skin has its own pane of Duplicate, with the options that the skin has a use for. OK or Enter makes the new skin as one step of undo, and Cancel or Escape closes the pane
-(`edit_duplicate.c`). The new skin has the attachments, the bones and the constraints of the source, and its block goes
+A skin has its own pane of Duplicate, with the options that the skin has a use for. OK or Enter makes the new skin as one step of undo, and Cancel or Escape closes the pane. The new skin has the attachments, the bones and the constraints of the source, and its block goes
 where New Skin puts one. It takes the name of the source and the first number from 2 that no other thing has. A number at
 the end of the name of the source gives way to the new one.
 

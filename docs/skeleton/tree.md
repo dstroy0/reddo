@@ -18,8 +18,7 @@ With no selection, and at a double press, they take the whole tree, and Expand t
 
 While Auto scroll is on, a selection in the viewport opens and scrolls the tree to its row. A right press on that button
 scrolls to the selection at once. A right press on an annotation selects its node with no scroll. Alt with Left
-collapses, and Alt with Right expands. Alt with Up and with Down select the row before and the row after
-(`skeletonview_tree_bar.c`).
+collapses, and Alt with Right expands. Alt with Up and with Down select the row before and the row after.
 
 A press on the arrow with Alt gives each row under it the same state, as in the
 Hierarchy of Unity. A press on a bone in the viewport opens the rows over it, and the tree scrolls to its row. A row
@@ -147,8 +146,7 @@ a type out, and a right press on it turns the filters on or off. The buttons Bon
 those nodes.
 
 A node that the filters take out leaves its rows in the tree. With the bones out, Draw Order goes, and the slots stand in
-the draw order, where a drag moves them. With an attachment out, a press on it in the viewport selects its `slot`
-(`skeletonview_tree_filter.c`).
+the draw order, where a drag moves them. With an attachment out, a press on it in the viewport selects its `slot`.
 
 ## Search
 
@@ -184,5 +182,4 @@ setting Tooltips off, F1 alone shows it.
 ## Drags
 
 A drag of a row begins a quarter of a second after its press. While the pointer is over or under the tree, the tree
-scrolls that way. The wheel scrolls the tree in a drag too, and a right press closes or opens a row
-(`skeletonview_tree_drag.c`).
+scrolls that way. The wheel scrolls the tree in a drag too, and a right press closes or opens a row.
