@@ -245,6 +245,7 @@ A command of the menu Skeleton works on a skeleton. In animate mode, the keys of
 | Export AVI |  | `export-avi` |
 | Export MOV |  | `export-mov` |
 | Export WEBM |  | `export-webm` |
+| Export MP4 |  | `export-mp4` |
 | Export HTML |  | `export-html` |
 
 ## Preferences

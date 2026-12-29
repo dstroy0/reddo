@@ -14,7 +14,7 @@
 
 // the sets of formats that share their notes
 #define EXPORT_VIDEO (EXPORT_BIT(REDDO2D_FORMAT_AVI) | EXPORT_BIT(REDDO2D_FORMAT_MOV))
-#define EXPORT_WEBM EXPORT_BIT(REDDO2D_FORMAT_WEBM)
+#define EXPORT_WEBM (EXPORT_BIT(REDDO2D_FORMAT_WEBM) | EXPORT_BIT(REDDO2D_FORMAT_MP4))
 #define EXPORT_WEBP (EXPORT_BIT(REDDO2D_FORMAT_WEBP) | EXPORT_BIT(REDDO2D_FORMAT_AWEBP))
 #define EXPORT_IMAGES                                                                                                  \
     (EXPORT_VIDEO | EXPORT_WEBM | EXPORT_WEBP | EXPORT_BIT(REDDO2D_FORMAT_GIF) | EXPORT_BIT(REDDO2D_FORMAT_APNG) |     \
@@ -52,7 +52,8 @@ static const ExportNote s_notes[] = {
     {EXPORT_BIT(REDDO2D_FORMAT_PSD), EXPORT_AT(encoding), REDDO2D_ENCODING_RLE, REDDO2D_ENCODING_RLE,
      "Fast, small (default)"},
     {EXPORT_VIDEO, EXPORT_AT(audio), 0.0, 1.0, "PCM, 44.1 kHz, 16-bit, stereo"},
-    {EXPORT_WEBM, EXPORT_AT(audio), 0.0, 1.0, "Vorbis, 44.1 kHz, stereo"},
+    {EXPORT_BIT(REDDO2D_FORMAT_WEBM), EXPORT_AT(audio), 0.0, 1.0, "Vorbis, 44.1 kHz, stereo"},
+    {EXPORT_BIT(REDDO2D_FORMAT_MP4), EXPORT_AT(audio), 0.0, 1.0, "FLAC, 44.1 kHz, 16-bit, stereo"},
 };
 #define EXPORT_NOTES ((unsigned int)(EMBED_SIZEOF(s_notes) / EMBED_SIZEOF(s_notes[0])))
 // the least Smoothing and the most one that have a linear filter, and the percent of each step
@@ -63,7 +64,7 @@ static const ExportNote s_notes[] = {
 #define EXPORT_SECONDS_DIGITS 3u
 
 static const char *const s_formats[REDDO2D_FORMATS] = {"JSON", "Binary", "GIF", "PNG", "APNG", "WEBP", "AWEBP",
-                                                       "PSD",  "JPEG",   "AVI", "MOV", "WEBM", "HTML"};
+                                                       "PSD",  "JPEG",   "AVI", "MOV", "WEBM", "MP4",  "HTML"};
 
 // the row `at` of the table or of the texture packer, and the first row for a place past the table
 static const ExportRow *export_row(unsigned int at)

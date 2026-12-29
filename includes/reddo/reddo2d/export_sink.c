@@ -8,6 +8,7 @@
 #include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "codecs/deflate/deflate.h"
+#include "formats/av1/av1.h"
 #include "formats/avi/avi.h"
 #include "formats/gif/gif.h"
 #include "formats/jpeg/jpeg.h"
@@ -164,6 +165,10 @@ unsigned long long reddo2d_export_sink_room(const Reddo2dExportSinkCfg *args)
             EMBED_CALL(formats_webp.bound, WebpCfg, .width = args->width, .height = args->height, .lossy = 1);
         bound = (frame > shown) ? frame : shown;
     }
+    else if (settings->format == REDDO2D_FORMAT_MP4)
+    {
+        bound = EMBED_CALL(formats_av1.bound, Av1Cfg, .width = args->width, .height = args->height);
+    }
     else if (sink_jpeg(settings))
     {
         bound = EMBED_CALL(formats_jpeg_write.bound, JpegWriteCfg, .width = args->width, .height = args->height,
@@ -187,8 +192,9 @@ unsigned long long reddo2d_export_sink_room(const Reddo2dExportSinkCfg *args)
 
 const char *reddo2d_export_sink_extension(const Reddo2dExportSinkCfg *args)
 {
-    static const char *const s_extensions[REDDO2D_FORMATS] = {
-        ".json", ".skel", ".gif", ".png", ".png", ".webp", ".webp", ".psd", ".jpg", ".avi", ".mov", ".webm", ".html"};
+    static const char *const s_extensions[REDDO2D_FORMATS] = {".json", ".skel", ".gif", ".png", ".png",
+                                                              ".webp", ".webp", ".psd", ".jpg", ".avi",
+                                                              ".mov",  ".webm", ".mp4", ".html"};
     const unsigned int format = args->settings_read->format;
     return s_extensions[(format < REDDO2D_FORMATS) ? format : REDDO2D_FORMAT_PNG];
 }
@@ -221,6 +227,10 @@ unsigned int reddo2d_export_sink_opened(const Reddo2dExportSinkCfg *args)
     if (settings->format == REDDO2D_FORMAT_WEBM)
     {
         return export_webm_opened(args);
+    }
+    if (settings->format == REDDO2D_FORMAT_MP4)
+    {
+        return export_mp4_opened(args);
     }
     unsigned char head[SINK_HEAD_BYTES] = {0u};
     unsigned long long size = 0ULL;
@@ -318,10 +328,11 @@ static void sink_grounded(Raster *raster)
     }
 }
 
-// 1 where the frames of a WebM of `settings` are AV1, which has no alpha
+// 1 where the frames of `settings` are AV1, which has no alpha
 static int sink_coded(const Reddo2dExportSettings *settings)
 {
-    return (settings->format == REDDO2D_FORMAT_WEBM) && (settings->encoding == REDDO2D_ENCODING_AV1);
+    return (settings->format == REDDO2D_FORMAT_MP4) ||
+           ((settings->format == REDDO2D_FORMAT_WEBM) && (settings->encoding == REDDO2D_ENCODING_AV1));
 }
 
 // The frame of `args` encoded into its room at `from`, with its bytes into `size`. The colors of a raster with an alpha
@@ -606,6 +617,13 @@ unsigned int reddo2d_export_sink_put(const Reddo2dExportSinkCfg *args)
         sink->put += args->times;
         return answer;
     }
+    if (format == REDDO2D_FORMAT_MP4)
+    {
+        sink_grounded(args->raster);
+        answer = export_mp4_put(args);
+        sink->put += args->times;
+        return answer;
+    }
     if ((format == REDDO2D_FORMAT_AVI) || (format == REDDO2D_FORMAT_MOV))
     {
         answer = sink_video_put(args);
@@ -640,7 +658,7 @@ unsigned int reddo2d_export_sink_measured(const Reddo2dExportSinkCfg *args)
         // the frame is opaque with the loss of its colors, and most frames of a video take about an eighth of a whole
         // one
         sink_grounded(raster);
-        const unsigned int coded = export_webm_shown(&frame);
+        const unsigned int coded = export_coded_shown(&frame);
         *args->size_out = (*args->size_out / 8ULL) + 1ULL;
         return coded;
     }
@@ -769,6 +787,11 @@ void reddo2d_export_sink_ended(const Reddo2dExportSinkCfg *args)
         g_platform_guard->buf_release(args->sink->webm, args->owner);
         args->sink->webm = EMBED_NULL;
     }
+    if (args->sink->mp4 != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(args->sink->mp4, args->owner);
+        args->sink->mp4 = EMBED_NULL;
+    }
 }
 
 unsigned int reddo2d_export_sink_closed(const Reddo2dExportSinkCfg *args)
@@ -781,9 +804,10 @@ unsigned int reddo2d_export_sink_closed(const Reddo2dExportSinkCfg *args)
     {
         return sink_video_closed(args);
     }
-    if (format == REDDO2D_FORMAT_WEBM)
+    if ((format == REDDO2D_FORMAT_WEBM) || (format == REDDO2D_FORMAT_MP4))
     {
-        const unsigned int answer = export_webm_closed(args);
+        const unsigned int answer =
+            (format == REDDO2D_FORMAT_WEBM) ? export_webm_closed(args) : export_mp4_closed(args);
         reddo2d_export_sink_ended(args);
         return answer;
     }

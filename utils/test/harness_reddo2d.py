@@ -34,6 +34,7 @@ from utils.tools import findroot  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness_cli  # noqa: E402
 import harness_lz4  # noqa: E402
+import harness_mp4  # noqa: E402
 import harness_webp  # noqa: E402
 import harness_prores  # noqa: E402
 import harness_av1  # noqa: E402
@@ -467,6 +468,9 @@ def register(sub):
     p.set_defaults(fn=harness_av1.cmd_av1)
     p = reddo2d.add_parser("webm", help="the file of the check webm read by ffmpeg")
     p.set_defaults(fn=harness_webm.cmd_webm)
+    p = reddo2d.add_parser("mp4", help="the MP4 files of the checks soundtrack and export_render played in the "
+                           "browsers of this machine")
+    p.set_defaults(fn=harness_mp4.cmd_mp4)
     p = reddo2d.add_parser("prores", help="the frames of the check prores read by ffmpeg")
     p.set_defaults(fn=harness_prores.cmd_prores)
     p = reddo2d.add_parser("lz4", help="the blocks of the check lz4 read by the library of LZ4, with their sizes beside its own")

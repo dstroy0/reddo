@@ -260,7 +260,17 @@ static void video_checked(void)
     check_that((video_made(REDDO2D_FORMAT_WEBM, "quiet", "quiet.webm", 1u) == REDDO2D_READ) &&
                    (file_read("quiet.webm") != 0ULL) && (name_found("A_VO", 1u) == 0ULL),
                "a WebM of an animation with no sound has the track of its frames alone");
+    check_that((video_made(REDDO2D_FORMAT_MP4, "move", "move.mp4", 1u) == REDDO2D_READ) &&
+                   (file_read("move.mp4") != 0ULL) && (name_found("fLaC", 1u) != 0ULL) &&
+                   (name_found("dfLa", 1u) != 0ULL) && (name_found("trak", 2u) != 0ULL),
+               "an MP4 has a track of FLAC beside the track of its frames");
+    check_that((video_made(REDDO2D_FORMAT_MP4, "quiet", "quiet.mp4", 1u) == REDDO2D_READ) &&
+                   (file_read("quiet.mp4") != 0ULL) && (name_found("fLaC", 1u) == 0ULL),
+               "an MP4 of an animation with no sound has the track of its frames alone");
     const embed_word before = mmgr_owner_in_use(g_view_owner);
+    check_that((video_made(REDDO2D_FORMAT_MP4, "lost", "lost.mp4", 1u) == REDDO2D_UNREAD) &&
+                   (mmgr_owner_in_use(g_view_owner) == before),
+               "an MP4 that refuses gives back its cells");
     check_that((video_made(REDDO2D_FORMAT_WEBM, "lost", "lost.webm", 1u) == REDDO2D_UNREAD) &&
                    (mmgr_owner_in_use(g_view_owner) == before),
                "a WebM that refuses gives back its cells");

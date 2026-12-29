@@ -28,7 +28,8 @@
 #define SETTING_DATA (SETTING_BIT(REDDO2D_FORMAT_JSON) | SETTING_BIT(REDDO2D_FORMAT_BINARY))
 #define SETTING_VIDEO (SETTING_BIT(REDDO2D_FORMAT_AVI) | SETTING_BIT(REDDO2D_FORMAT_MOV))
 #define SETTING_WEBP (SETTING_BIT(REDDO2D_FORMAT_WEBP) | SETTING_BIT(REDDO2D_FORMAT_AWEBP))
-#define SETTING_WEBM SETTING_BIT(REDDO2D_FORMAT_WEBM)
+// the two formats whose frames take their pixels from the frame before
+#define SETTING_WEBM (SETTING_BIT(REDDO2D_FORMAT_WEBM) | SETTING_BIT(REDDO2D_FORMAT_MP4))
 // the formats whose file can ask a player to repeat it, and those with a time
 #define SETTING_FOREVER                                                                                                \
     (SETTING_BIT(REDDO2D_FORMAT_GIF) | SETTING_BIT(REDDO2D_FORMAT_APNG) | SETTING_BIT(REDDO2D_FORMAT_AWEBP) |          \
@@ -86,7 +87,7 @@ typedef struct
 
 static const char *const s_classes[REDDO2D_FORMATS] = {
     "export-json", "export-binary", "export-gif", "export-png", "export-apng", "export-webp", "export-awebp",
-    "export-psd",  "export-jpeg",   "export-avi", "export-mov", "export-webm", "export-html"};
+    "export-psd",  "export-jpeg",   "export-avi", "export-mov", "export-webm", "export-mp4",  "export-html"};
 // the words of the two data formats with no `export-` before them, which the files of Spine 4.2 have too
 static const char *const s_short_classes[] = {"json", "binary"};
 
@@ -356,14 +357,15 @@ void reddo2d_export_settings_begun(const Reddo2dExportSettingsCfg *args)
     // a binary has no nonessential data, a GIF plays best at 50 frames a second, and a video packs its frames as PNG
     settings->nonessential = binary ? 0u : 1u;
     settings->fps = (args->format == REDDO2D_FORMAT_GIF) ? 50.0 : settings->fps;
-    // the effort of a WebP and of a WebM goes to 6, and that of a PNG to 9
+    // the effort of a WebP, of a WebM and of an MP4 goes to 6, and that of a PNG to 9
     const int coded = (args->format == REDDO2D_FORMAT_WEBP) || (args->format == REDDO2D_FORMAT_AWEBP) ||
-                      (args->format == REDDO2D_FORMAT_WEBM);
+                      (args->format == REDDO2D_FORMAT_WEBM) || (args->format == REDDO2D_FORMAT_MP4);
     settings->compression = coded ? 4.0 : settings->compression;
     // the quality of a GIF goes to 10, and that of a JPEG to 100
     settings->quality = (args->format == REDDO2D_FORMAT_GIF) ? 8.0 : settings->quality;
     settings->encoding = (args->format == REDDO2D_FORMAT_PSD)    ? REDDO2D_ENCODING_RLE
                          : (args->format == REDDO2D_FORMAT_WEBM) ? REDDO2D_ENCODING_VP8
+                         : (args->format == REDDO2D_FORMAT_MP4)  ? REDDO2D_ENCODING_AV1
                                                                  : REDDO2D_ENCODING_PNG;
     settings->output_type = REDDO2D_OUTPUT_FILE;
 }

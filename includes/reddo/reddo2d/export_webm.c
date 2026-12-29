@@ -74,52 +74,6 @@ unsigned long long export_webm_room(unsigned int width, unsigned int height)
                : (((both > coded) ? both : coded) + WEBM_FRAME_BEFORE + WEBM_ALPHA_BEFORE + WEBM_FRAME_AFTER);
 }
 
-// the Quality of `settings`, from 0 to 100
-static unsigned int webm_quality(const Reddo2dExportSettings *settings)
-{
-    const double given = (settings->quality < 0.0) ? 0.0 : settings->quality;
-    return (given < (double)VP8_QUALITY_MOST) ? (unsigned int)(given + 0.5) : VP8_QUALITY_MOST;
-}
-
-// the Compression of `settings` as an effort, from 0 to 6
-static unsigned int webm_effort(const Reddo2dExportSettings *settings)
-{
-    const double effort = (settings->compression < 0.0) ? 0.0 : settings->compression;
-    return (effort < (double)VP8_EFFORT_MOST) ? (unsigned int)(effort + 0.5) : VP8_EFFORT_MOST;
-}
-_Static_assert((AV1_QUALITY_MOST == VP8_QUALITY_MOST) && (AV1_EFFORT_MOST == VP8_EFFORT_MOST),
-               "export_webm.c: both encodings must take the same Quality and Compression");
-
-// a video of AV1 of the sides of `sink` begun in `cell`: 1 where it begins
-static int webm_coded_begun(const Reddo2dExportSink *sink, void *cell)
-{
-    return EMBED_CALL(formats_av1.video_begun, Av1Cfg, .video = cell, .width = sink->width, .height = sink->height,
-                      .rate = export_sink_rate(sink->settings), .quality = webm_quality(sink->settings),
-                      .effort = webm_effort(sink->settings)) == AV1_WRITTEN;
-}
-
-unsigned int export_webm_shown(const Reddo2dExportSinkCfg *args)
-{
-    const Raster *const raster = args->raster;
-    const Av1Cfg sides = {.width = raster->width, .height = raster->height};
-    const unsigned long long bytes = formats_av1.video_bytes(&sides);
-    if (bytes == 0ULL)
-    {
-        return REDDO2D_RANGE;
-    }
-    void *const cell = g_platform_guard->temporary_buf_alloc((embed_word)bytes, args->owner);
-    if (cell == EMBED_NULL)
-    {
-        return REDDO2D_NO_CELL;
-    }
-    const int put =
-        webm_coded_begun(args->sink, cell) &&
-        (EMBED_CALL(formats_av1.video_frame, Av1Cfg, .video = cell, .raster = raster, .shown = raster, .key = 1u,
-                    .out = args->out, .room = args->room, .size_out = args->size_out) == AV1_WRITTEN);
-    g_platform_guard->buf_release(cell, args->owner);
-    return put ? REDDO2D_READ : REDDO2D_RANGE;
-}
-
 // the head of the file of `sink`, whose size is `file_bytes` with the cues at `cues_place`, into its place
 static unsigned int webm_head_put(const Reddo2dExportSink *sink, unsigned long long file_bytes,
                                   unsigned long long cues_place, const CellOwner *owner)
@@ -199,13 +153,13 @@ unsigned int export_webm_opened(const Reddo2dExportSinkCfg *args)
     webm->alpha = clear ? (videos + video) : EMBED_NULL;
     webm->sound = (sound != 0ULL) ? (videos + (video * (clear ? 2ULL : 1ULL))) : EMBED_NULL;
     // the quality of the alpha is half of the way to the best one
-    const unsigned int quality = webm_quality(settings);
+    const unsigned int quality = export_coded_quality(settings);
     Vp8Cfg begun = {.video = webm->color,
                     .width = sink->width,
                     .height = sink->height,
                     .quality = quality,
-                    .effort = webm_effort(settings)};
-    int begins = coded ? webm_coded_begun(sink, webm->color) : (formats_vp8.video_begun(&begun) == VP8_WRITTEN);
+                    .effort = export_coded_effort(settings)};
+    int begins = coded ? export_coded_begun(sink, webm->color) : (formats_vp8.video_begun(&begun) == VP8_WRITTEN);
     begun.video = webm->alpha;
     begun.quality = (quality + VP8_QUALITY_MOST) / 2u;
     begins = begins && (!clear || (formats_vp8.video_begun(&begun) == VP8_WRITTEN));

@@ -1,6 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// export_sink_internal.h: what export_sink.c shares with the formats that have a source of their own (export_webm.c)
+// export_sink_internal.h: what export_sink.c shares with the formats that have a source of their own (export_webm.c,
+// export_mp4.c, export_coded.c)
 #ifndef REDDO2D_EXPORT_SINK_INTERNAL_H
 #define REDDO2D_EXPORT_SINK_INTERNAL_H
 #include "export_sink.h"
@@ -21,8 +22,21 @@ unsigned int export_webm_opened(const Reddo2dExportSinkCfg *args);
 unsigned int export_webm_put(const Reddo2dExportSinkCfg *args);
 // the rest of the sound, the cues and the head
 unsigned int export_webm_closed(const Reddo2dExportSinkCfg *args);
+
+// the file of `sink` begun as an MP4, whose writers take a cell as those of a WebM do
+unsigned int export_mp4_opened(const Reddo2dExportSinkCfg *args);
+// the raster of `args`, which is opaque, put as the next frame, with the sound of its times
+unsigned int export_mp4_put(const Reddo2dExportSinkCfg *args);
+// the rest of the sound and the head
+unsigned int export_mp4_closed(const Reddo2dExportSinkCfg *args);
+
+// The Quality of `settings` for a video, from 0 to 100, and its Compression as an effort from 0 to 6
+unsigned int export_coded_quality(const Reddo2dExportSettings *settings);
+unsigned int export_coded_effort(const Reddo2dExportSettings *settings);
+// a video of AV1 of the sides of `sink` begun in `cell`: 1 where it begins
+int export_coded_begun(const Reddo2dExportSink *sink, void *cell);
 // The raster of `args`, which is opaque, as the key frame of a video of AV1 of the settings. The raster gets the colors
 // that a reader shows for it, and `size_out` the bytes of the frame
-unsigned int export_webm_shown(const Reddo2dExportSinkCfg *args);
+unsigned int export_coded_shown(const Reddo2dExportSinkCfg *args);
 
 #endif

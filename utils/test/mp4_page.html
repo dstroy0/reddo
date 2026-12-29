@@ -1,0 +1,47 @@
+<body><script>
+async function looked(name, sounds, rate) {
+  const bytes = await (await fetch('/' + name)).arrayBuffer();
+  const video = document.createElement('video');
+  video.muted = true;
+  const met = new Promise((done, failed) => {
+    video.onloadeddata = done;
+    video.onerror = () => failed(new Error(video.error.message));
+  });
+  video.src = URL.createObjectURL(new Blob([bytes], {type: 'video/mp4'}));
+  await met;
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const draw = canvas.getContext('2d', {willReadFrequently: true});
+  const sums = [];
+  const frames = Math.min(Math.round(video.duration * rate), 40);
+  for (let at = 0; at < frames; at += 1) {
+    const sought = new Promise((done) => { video.onseeked = done; });
+    video.currentTime = (at + 0.5) / rate;
+    await sought;
+    draw.drawImage(video, 0, 0);
+    let sum = 0;
+    for (const value of draw.getImageData(0, 0, canvas.width, canvas.height).data) {
+      sum = (Math.imul(sum, 31) + value) | 0;
+    }
+    sums.push(sum);
+  }
+  const said = {name, width: video.videoWidth, height: video.videoHeight, duration: video.duration, sums};
+  if (sounds) {
+    const sound = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(bytes);
+    const samples = new Int16Array(sound.length * 2);
+    for (let channel = 0; channel < 2; channel += 1) {
+      sound.getChannelData(channel).forEach((value, at) => { samples[at * 2 + channel] = Math.round(value * 32768); });
+    }
+    await fetch('/sound', {method: 'POST', body: samples.buffer});
+  }
+  return said;
+}
+(async () => {
+  const all = [];
+  for (const [name, sounds, rate] of FILES) {
+    try { all.push(await looked(name, sounds, rate)); } catch (error) { all.push({name, error: String(error)}); }
+  }
+  await fetch('/said', {method: 'POST', body: JSON.stringify(all)});
+})();
+</script></body>

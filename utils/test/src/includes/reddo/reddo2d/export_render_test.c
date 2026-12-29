@@ -314,11 +314,11 @@ static void previewed_checked(void)
                    (s_preview.box[2] == 60u) && (s_preview.box[3] == 30u) && (s_preview.scale == 3.0f) &&
                    (s_preview.place[0] == 5.0f) && (s_preview.place[1] == 0.0f),
                "a preview has the box of Crop in the frame, with its place in the world");
-    static const unsigned int s_kinds[7] = {REDDO2D_FORMAT_GIF,  REDDO2D_FORMAT_APNG, REDDO2D_FORMAT_PSD,
+    static const unsigned int s_kinds[8] = {REDDO2D_FORMAT_GIF,  REDDO2D_FORMAT_APNG, REDDO2D_FORMAT_PSD,
                                             REDDO2D_FORMAT_JPEG, REDDO2D_FORMAT_AVI,  REDDO2D_FORMAT_MOV,
-                                            REDDO2D_FORMAT_WEBM};
+                                            REDDO2D_FORMAT_WEBM, REDDO2D_FORMAT_MP4};
     int each = 1;
-    for (unsigned int at = 0u; at < 7u; at += 1u)
+    for (unsigned int at = 0u; at < 8u; at += 1u)
     {
         settings_begun(s_kinds[at]);
         const int own = (previewed(0u) == REDDO2D_READ) && (s_preview.bytes != 0ULL) && (pixel(5u, 5u) != 0u) &&
@@ -510,6 +510,12 @@ static void moving_checked(void)
     }
     check_that(shown && (whites > 1000u) && (others > 50u) && (ALPHA_OF(pixel(0u, 0u)) == 255u),
                "a preview of AV1 has white under the skeleton, and the colors that a reader shows");
+    settings_begun(REDDO2D_FORMAT_MP4);
+    s_settings.pause = 40.0;
+    check_that((drawn("move.mp4", REDDO2D_NONE) == REDDO2D_READ) && (file_read("move.mp4") != 0ULL) &&
+                   (counted("av1C", 4u) == 1u) && (counted("nclx", 4u) == 1u) && (counted("trak", 4u) == 1u) &&
+                   (counted("fLaC", 4u) == 0u),
+               "an MP4 has a track of AV1 with its colors, and no track of sound where the skeleton has none");
     settings_begun(REDDO2D_FORMAT_GIF);
     s_settings.animation_type = REDDO2D_EXPORT_ALL;
     s_settings.output_type = REDDO2D_OUTPUT_ANIMATIONS;

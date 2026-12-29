@@ -15,6 +15,7 @@ format keeps its own.
 | `PSD` | one file with a layer for each frame, or a file for each frame |
 | `AVI`, `MOV` | a video, with the sounds of its event keys |
 | `WEBM` | a small video for a web page, as VP8 with an alpha or as AV1, with the sounds of its event keys |
+| `MP4` | a small video as AV1, with the sounds of its event keys as FLAC |
 | `HTML` | one page that plays the skeleton in a browser |
 
 A press on a check turns it, and a press on a choice takes its next word. A number has a field, which also takes `+`,
@@ -70,8 +71,8 @@ and the frame follow it.
   first frame, and thus the physics comes to its motion.
 - Background is transparent or a color. A GIF has a pixel that is clear or full, and Matte is the color under its
   translucent pixels.
-- Compression of a PNG goes from 0 to 9, and that of a WebP or a WEBM from 0 to 6. A greater number takes more time and gives a
-  smaller file. The compression alone changes no pixel.
+- Compression of a PNG goes from 0 to 9, and that of a WebP, a WEBM or an MP4 from 0 to 6. A greater number takes more
+  time and gives a smaller file. The compression alone changes no pixel.
 - Lossless keeps each pixel of a WebP. With Lossless off, Quality goes from 0 to 100, and the colors come near those of
   the skeleton. The alpha stays exact. Painted images get much smaller that way. Flat shapes often take fewer bytes with
   Lossless on.
@@ -117,6 +118,12 @@ A browser starts a video by itself only without sound, which `muted` gives. Some
 Safari play a WEBM and show black where it is clear. A page for them takes an animated WebP or the HTML export in its
 place.
 
-Preview opens a panel with a frame of the export, its size, and about the bytes of all the files. The frame has the loss
-that the file has, as with a JPEG, a GIF, a WEBM, a PRORES, or a WebP with Lossless off. The slider and the arrows
+**An MP4.** An MP4 has its frames as AV1 and its sound as FLAC, which loses nothing. Its Quality and its Compression do
+what they do for an AV1 in a WEBM, and it has no alpha either. The head of the file comes first, thus a page can start the
+video before it has the whole file. Use an MP4 where a program or a site takes no WEBM.
+
+The player must read AV1. A program that knows only the older encodings of an MP4 shows nothing.
+
+Preview opens a panel with a frame of the export, its size, and about the bytes of all the files. The frame has the
+loss that the file has. That is so for a JPEG, a GIF, a WEBM, an MP4, a PRORES, and a WebP with Lossless off. The slider and the arrows
 pick the frame. With Crop, the box has orange corners, and a drag moves the box or its corner.

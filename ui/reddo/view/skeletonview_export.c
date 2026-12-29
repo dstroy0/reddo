@@ -49,7 +49,7 @@ static const char *const s_export_outputs[] = {"Output folder", "Output file", "
 static const char *const s_export_titles[REDDO2D_FORMATS] = {
     "Export JSON",          "Export Binary",        "Export GIF", "Export PNG",  "Export Animated PNG",
     "Export WebP",          "Export Animated WebP", "Export PSD", "Export JPEG", "Export AVI",
-    "Export QuickTime MOV", "Export WebM",          "Export HTML"};
+    "Export QuickTime MOV", "Export WebM",          "Export MP4", "Export HTML"};
 static const char *const s_export_heads[REDDO2D_FORMATS] = {[REDDO2D_FORMAT_JSON] = "Data",
                                                             [REDDO2D_FORMAT_GIF] = "Image",
                                                             [REDDO2D_FORMAT_AVI] = "Video",

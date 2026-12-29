@@ -25,7 +25,7 @@ struct Reddo2dExportWebm;
 //
 // The last ones are for a PSD. First is the most bytes of the name of a layer. Then come the bytes of the channels of
 // all layers, and the bytes of the merged image. That image waits at the start of `out` from its put to the close.
-// `webm` has the writers of a WebM (export_webm.c)
+// `webm` has the writers of a WebM (export_webm.c), and `mp4` those of an MP4 (export_mp4.c)
 typedef struct
 {
     const Reddo2dExportSettings *settings;
@@ -45,6 +45,7 @@ typedef struct
     unsigned long long channels;
     unsigned long long merged;
     struct Reddo2dExportWebm *webm;
+    struct Reddo2dExportMp4 *mp4;
 } Reddo2dExportSink;
 
 // The room of one frame of `width` by `height` of the format of `settings_read`. It is 0 for a size or a setting that

@@ -12,7 +12,7 @@
 // the sets of formats that share their rows
 #define EXPORT_DATA (EXPORT_BIT(REDDO2D_FORMAT_JSON) | EXPORT_BIT(REDDO2D_FORMAT_BINARY))
 #define EXPORT_VIDEO (EXPORT_BIT(REDDO2D_FORMAT_AVI) | EXPORT_BIT(REDDO2D_FORMAT_MOV))
-#define EXPORT_WEBM EXPORT_BIT(REDDO2D_FORMAT_WEBM)
+#define EXPORT_WEBM (EXPORT_BIT(REDDO2D_FORMAT_WEBM) | EXPORT_BIT(REDDO2D_FORMAT_MP4))
 #define EXPORT_WEBP (EXPORT_BIT(REDDO2D_FORMAT_WEBP) | EXPORT_BIT(REDDO2D_FORMAT_AWEBP))
 #define EXPORT_LOOPED                                                                                                  \
     (EXPORT_BIT(REDDO2D_FORMAT_GIF) | EXPORT_BIT(REDDO2D_FORMAT_APNG) | EXPORT_BIT(REDDO2D_FORMAT_AWEBP))
@@ -284,10 +284,16 @@ static const ExportRow s_rows[] = {
      .words = {"RAW", "PNG", "JPEG", EMBED_NULL, EMBED_NULL, "PRORES"}},
     {.label = "Encoding",
      .form = REDDO_SKELETON_EXPORT_CHOICE,
-     .formats = EXPORT_WEBM,
+     .formats = EXPORT_BIT(REDDO2D_FORMAT_WEBM),
      .place = EXPORT_AT(encoding),
      .group = 1u,
      .words = {EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, "VP8", "AV1"}},
+    {.label = "Encoding",
+     .form = REDDO_SKELETON_EXPORT_CHOICE,
+     .formats = EXPORT_BIT(REDDO2D_FORMAT_MP4),
+     .place = EXPORT_AT(encoding),
+     .group = 1u,
+     .words = {EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, "AV1"}},
     {.label = "Colors",
      .form = REDDO_SKELETON_EXPORT_NUMBER,
      .formats = EXPORT_BIT(REDDO2D_FORMAT_GIF),

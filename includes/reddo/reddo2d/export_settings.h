@@ -32,12 +32,13 @@ typedef struct Reddo2dExportSettingsCfg Reddo2dExportSettingsCfg;
 #define REDDO2D_FORMAT_AVI 9u
 #define REDDO2D_FORMAT_MOV 10u
 #define REDDO2D_FORMAT_WEBM 11u
-#define REDDO2D_FORMAT_HTML 12u
-#define REDDO2D_FORMATS 13u
+#define REDDO2D_FORMAT_MP4 12u
+#define REDDO2D_FORMAT_HTML 13u
+#define REDDO2D_FORMATS 14u
 // 1 where the format `format_` draws frames, and thus an export of it has a preview
-#define REDDO2D_FORMAT_DRAWS(format_) (((format_) >= REDDO2D_FORMAT_GIF) && ((format_) <= REDDO2D_FORMAT_WEBM))
+#define REDDO2D_FORMAT_DRAWS(format_) (((format_) >= REDDO2D_FORMAT_GIF) && ((format_) <= REDDO2D_FORMAT_MP4))
 // 1 where the format `format_` is a video, which can have sound
-#define REDDO2D_FORMAT_VIDEO(format_) (((format_) >= REDDO2D_FORMAT_AVI) && ((format_) <= REDDO2D_FORMAT_WEBM))
+#define REDDO2D_FORMAT_VIDEO(format_) (((format_) >= REDDO2D_FORMAT_AVI) && ((format_) <= REDDO2D_FORMAT_MP4))
 
 // 1 where each frame of the format `format_` is a file of its own
 #define REDDO2D_FORMAT_APART(format_)                                                                                  \

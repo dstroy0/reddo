@@ -401,6 +401,7 @@ static const Hotkey s_hotkeys[] = {
     {.command = "export-avi", .act = act_exported, .at = REDDO2D_FORMAT_AVI},
     {.command = "export-mov", .act = act_exported, .at = REDDO2D_FORMAT_MOV},
     {.command = "export-webm", .act = act_exported, .at = REDDO2D_FORMAT_WEBM},
+    {.command = "export-mp4", .act = act_exported, .at = REDDO2D_FORMAT_MP4},
     {.command = "export-html", .act = act_exported, .at = REDDO2D_FORMAT_HTML},
     {.command = "cut", .key = "Mod+X", .shared = 1},
     {.command = "copy", .key = "Mod+C", .shared = 1},
