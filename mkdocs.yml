@@ -114,6 +114,7 @@ nav:
       - Commands from another program: window/door.md
   - Games:
       - Make a game: game/index.md
+      - A whole game, step by step: game/space_game.md
       - Objects and instances: game/objects.md
       - Events and actions: game/events.md
       - Maps: game/maps.md

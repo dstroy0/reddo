@@ -83,6 +83,7 @@ It reads the game again each time you save it.
 
 ## Next
 
+- [A whole game, step by step](../game/space_game.md) has a score, lives, an end and a new start.
 - [Objects and instances](../game/objects.md) and [events and actions](../game/events.md) give the parts of a game.
 - [Maps](../game/maps.md) puts the robot into a map of Tiled, with walls that stop it.
 - [Lights](../game/lights.md) and [sounds](../game/sounds.md) come after that.

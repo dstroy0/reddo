@@ -76,6 +76,7 @@ reddo works with no window too, for a build script:
 | [`examples/tutorial/flag.skeleton`](examples/tutorial/flag.skeleton) | a mesh with weights, two skins and springs |
 | [`examples/tutorial/snake.skeleton`](examples/tutorial/snake.skeleton) | bones on a path, an attachment key and an event |
 | [`examples/tutorial/first.game`](examples/tutorial/first.game) | the first game of the manual |
+| [`examples/tutorial/space.game`](examples/tutorial/space.game) | a [whole game, step by step](docs/game/space_game.md): a score, lives, an end and a new start |
 | [`examples/tutorial/room.game`](examples/tutorial/room.game) | a room of Tiled with walls, lights and sounds |
 | [`examples/reddo2d/demo.game`](examples/reddo2d/demo.game) | Stick Fighter, a fight game with ragdolls |
 

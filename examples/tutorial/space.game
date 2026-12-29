@@ -1,0 +1,82 @@
+; the space game of the tutorial: waves of rocks, a score, three lives, an end and a new start
+game space
+view 320 180
+speed 60
+atlas art space.skeleton
+font ../reddo2d/latin.pen 12
+sound shoot ../reddo2d/sounds/swing.wav
+sound crash ../reddo2d/sounds/impact.wav
+sound end ../reddo2d/sounds/knockout.wav
+
+object ship sprite_index art.space.fly
+variable ship lives 3
+variable ship safe 0
+object shot sprite_index art.space.shot vspeed -6
+object rock sprite_index art.space.tumble vspeed 1.2
+object burst sprite_index art.space.burst
+object over
+object director
+variable director score 0
+variable director gap 60
+instance director 40 0
+
+; a new game: the numbers go back, and then the ship comes
+key.Enter.pressed ship.number.equal(0) director.score.set(0)
+key.Enter.pressed over.destroy
+key.Enter.pressed ship.number.equal(0) director.gap.set(60)
+key.Enter.pressed ship.number.equal(0) instance.create(ship px 160 156)
+
+; the ship goes to the two sides and stays in the picture
+key.A.down ship.x.above(12) ship.x.add(px -3)
+key.D.down ship.x.below(308) ship.x.add(px 3)
+
+; one shot for each press
+key.Space.pressed ship.alarm.0.set(1)
+alarm.0.ship instance.create(shot relative px 0 -14)
+alarm.0.ship audio_play_sound(shoot)
+outside_view.shot self.destroy
+
+; the director drops the rocks, each at another place and each a little sooner than the last one
+create.director self.alarm.0.set(self.gap)
+alarm.0.director self.x.add(97)
+alarm.0.director self.x.above(305) self.x.add(-290)
+alarm.0.director ship.number.above(0) instance.create(rock relative px 0 -10)
+alarm.0.director self.gap.above(18) self.gap.add(-1)
+alarm.0.director self.alarm.0.set(self.gap)
+create.rock self.x.above(200) self.hspeed.set(-0.6)
+create.rock self.x.below(120) self.hspeed.set(0.6)
+outside_view.rock self.y.above(190) self.destroy
+
+; a shot takes a rock
+collision.shot.rock instance.create(burst contact)
+collision.shot.rock audio_play_sound(crash)
+collision.shot.rock director.score.add(10)
+collision.shot.rock other.destroy
+collision.shot.rock self.destroy
+animation_end.burst self.destroy
+
+; a rock takes a life, and then the ship is safe for a second and a half
+collision.ship.rock self.safe.equal(0) self.lives.add(-1)
+collision.ship.rock self.safe.equal(0) audio_play_sound(crash)
+collision.ship.rock self.safe.equal(0) self.safe.set(90)
+collision.ship.rock instance.create(burst contact)
+collision.ship.rock other.destroy
+step.ship self.safe.above(0) self.safe.add(-1)
+step.ship self.safe.above(0) self.image_alpha.set(0.4)
+step.ship self.safe.equal(0) self.image_alpha.set(1)
+
+; the end of the game
+step.ship self.lives.below(1) self.destroy
+destroy.ship instance.create(over px 0 0)
+destroy.ship audio_play_sound(end)
+
+draw_gui draw_text(SCORE px 8 6)
+draw_gui draw_text(director.score px 50 6)
+draw_gui draw_text(LIVES px 262 6)
+draw_gui ship.number.above(0) draw_text(ship.lives px 302 6)
+draw_gui ship.number.equal(0) draw_text(0 px 302 6)
+draw_gui over.number.above(0) draw_text(GAME px 122 64)
+draw_gui over.number.above(0) draw_text(OVER px 164 64)
+draw_gui ship.number.equal(0) draw_text(PRESS px 118 88)
+draw_gui ship.number.equal(0) draw_text(ENTER px 164 88)
+key.Escape.pressed game.end
