@@ -400,15 +400,31 @@ static unsigned int game_target_read(Reddo2dRule *rule, unsigned int name, int c
     return lost ? REDDO2D_NAME_UNKNOWN : REDDO2D_READ;
 }
 
+// The chain `text` of an action into `chain`. A map, an atlas or a sound can have the name of a word of the game, as
+// `room`. Its name then hides a verb such as `room.goto`. Thus a chain that does not read reads again with no names,
+// and a verb of the game wins there. The answer is REDDO2D_READ, or a refusal of the first read
+static unsigned int game_chain_read(const Reddo2dGame *game, StatementWord text, Reddo2dChain *chain)
+{
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = text.text, .length = text.length, .names = game->names,
+                   .names_count = game->count.names, .verbs = s_verbs, .verbs_count = GAME_VERBS, .chain_out = chain);
+    if (answer != REDDO2D_UNKNOWN)
+    {
+        return answer;
+    }
+    const unsigned int alone =
+        EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = text.text, .length = text.length, .names = game->names,
+                   .names_count = 0u, .verbs = s_verbs, .verbs_count = GAME_VERBS, .chain_out = chain);
+    return ((alone == REDDO2D_READ) && REDDO2D_VERB_OF_GAME(chain->verb)) ? alone : answer;
+}
+
 // An action, or a condition where `condition` is 1, from the chain `text` into `action`. The answer is REDDO2D_READ,
 // or a refusal
 static unsigned int game_action_read(const Reddo2dGame *game, Reddo2dRule *rule, StatementWord text, int condition,
                                      Reddo2dAction *action)
 {
     Reddo2dChain chain;
-    unsigned int answer =
-        EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = text.text, .length = text.length, .names = game->names,
-                   .names_count = game->count.names, .verbs = s_verbs, .verbs_count = GAME_VERBS, .chain_out = &chain);
+    unsigned int answer = game_chain_read(game, text, &chain);
     answer = (answer == REDDO2D_READ) ? game_target_read(rule, chain.name, condition, action) : answer;
     if (answer != REDDO2D_READ)
     {

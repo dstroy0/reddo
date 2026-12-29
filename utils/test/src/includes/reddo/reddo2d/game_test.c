@@ -620,6 +620,15 @@ _Static_assert(REDDO2D_VARIABLE_ALARM > (REDDO2D_VARIABLE_PHY_ANGULAR_VELOCITY +
 static void codes_checked(void)
 {
     unsigned int line = 0u;
+    // a map and a sound with the names of words of the game hide no verb of it
+    check_that(
+        (read_of("game g\nmap room a.tmx\nmap view b.tmx\nobject o\nstep.o room.goto(room)\n", &line) ==
+         REDDO2D_READ) &&
+            (read_of("game g\nmap view b.tmx\nobject o\nstep.o view.follow(o)\n", &line) == REDDO2D_READ) &&
+            (read_of("game g\nsound layer a.wav\nobject o\nstep.o layer.back.hspeed.set(1)\n", &line) == REDDO2D_READ),
+        "a verb of the game reads where a map or a sound has the name of its first word");
+    check_that(refused("game g\nmap room a.tmx\nobject o\nstep.o room.x.set(1)\n", REDDO2D_UNKNOWN, 4u),
+               "a map has no variable");
     check_that(
         read_of("game g\nobject o\nvariable o power 1\nstep.o self.alarm.7.set(2)\nalarm.7.o self.power.add(1)\n",
                 &line) == REDDO2D_READ,
