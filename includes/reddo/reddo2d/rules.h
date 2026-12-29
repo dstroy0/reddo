@@ -11,14 +11,14 @@
 // - `layout columns <count>` or `layout members <count>`, for the longest line and the most members of an object that
 //   the file has on one line.
 // - `record <name>` with `at <member>`, `or <member>` and `type <word>`, each where the record has one.
-// - `row <member> <key> <kind>` with `negate true`, `default <value>`, `from <member>`, `or <member>`, `always true`
-//   and `given true`.
+// - `row <member> <key> <kind>` with `negate true`, `default <value>`, `from <member>`, `away <number>`,
+//   `or <member>`, `always true` and `given true`.
 // - `list <member> <key>` with `negate odd` and `scale <number>`.
 // - A row, a list and a field take `nonessential true` for a value that only the editor of the other program reads.
 // - A row with `always true` takes `until <build>`, where only a build below that one has the row each time.
 // - A row and a list take `pointed <build>`, where a whole number has a point and a 0 from that build of the version
 // on.
-// - `timeline <member> <verb>` with `curves <count>`. The rows after it are the rows of its keys.
+// - `timeline <member> <verb>` with `curves <count>` and `mapped true`. The rows after it are the rows of its keys.
 // - `curve <member> <form>` for the curve of a key, of the form `absolute` or `share`.
 // - `nop <key>` for a thing that changes no picture, and `err <key>` for a thing that the file cannot hold.
 // - `skip <member>` for a member that changes nothing, and `refuse <member>` for one that reddo2d does not hold.
@@ -104,6 +104,8 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_FIELD_SHORTS 39u
 #define REDDO2D_FIELD_SHARE 40u
 #define REDDO2D_FIELD_HULL 41u
+#define REDDO2D_FIELD_LEADING 42u
+#define REDDO2D_FIELD_AMOUNT 43u
 
 // the tests of a flag, which are the kinds of its rule, in the order of their words
 #define REDDO2D_TEST_TRUE 0u
@@ -145,6 +147,9 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 //
 // `defaulted` is 1 where the row gives a default. `fallback` is that default as a number, a truth or a color, and
 // `fallback_word` is its word. `from` is the member whose value the row takes in place of a default, empty for none.
+//
+// `away` is the value that it takes where the map of a transform leaves that member out. `mapped` is 1 for a timeline
+// whose keys have only the mixes of that map, with a curve for each.
 // `scale` is the number of the file over the number of reddo2d. `curves` is the count of the curves of a timeline.
 //
 // `always` is 1 for a row that goes out each time. `given` is 1 for a row whose default the import puts into the text.
@@ -167,6 +172,7 @@ typedef struct
     unsigned int negate;
     unsigned int defaulted;
     unsigned int curves;
+    unsigned int mapped;
     unsigned int always;
     unsigned int given;
     unsigned int nonessential;
@@ -180,6 +186,7 @@ typedef struct
     unsigned int table;
     unsigned int place;
     double fallback;
+    double away;
     double scale;
     double vertices;
     double more;

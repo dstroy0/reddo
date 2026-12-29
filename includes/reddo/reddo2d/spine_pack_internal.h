@@ -27,7 +27,8 @@ typedef struct
 
 // An export: the JSON with its ruleset, and the line of the binary. Then come the names of the records, sorted, and the
 // table of texts, sorted from the last pass on, each with its count. `flags` is the last byte of flags. `essential` is
-// whether the fields that the ruleset marks as `nonessential` stay out, and `answer` is the first refusal
+// whether the fields that the ruleset marks as `nonessential` stay out, and `answer` is the first refusal.
+// `amounts` is whether the blend `additive` has its amount
 typedef struct
 {
     SpineImport json;
@@ -42,6 +43,7 @@ typedef struct
     unsigned int pass;
     unsigned int flags;
     embed_bool essential;
+    embed_bool amounts;
     unsigned int answer;
 } SpinePack;
 
@@ -49,9 +51,10 @@ typedef struct
 // Their count is 0 where they do not hold each text of the export.
 
 // A record whose bytes go out. `rows` is its rows of the JSON, and `node` is its object. `name` is the node of its name
-// where a member of that name holds it, and 0 for none. `first` is whether it is the first of its list, and `last` is whether a
-// key is the last of its timeline. An attachment
-// has the node of the name of its `slot` in `above` and that of its skin in `skin`, 0 for another record.
+// where a member of that name holds it, and 0 for none. `first` is whether it is the first of its list, and `last` is
+// whether a key is the last of its timeline. `mapped` is whether that timeline has the mixes of the map of a transform
+// alone. An attachment has the node of the name of its `slot` in `above` and that of its skin in `skin`, 0 for another
+// record.
 //
 // A key has the values of its event where it leaves them out. `keyed` is whether it is a key. `base` is the event with
 // its rows `base_rows`, 0 for none. `past` is the key before it in its timeline, 0 for none, and `curves` is the count
@@ -64,6 +67,7 @@ typedef struct
     embed_bool first;
     embed_bool last;
     embed_bool keyed;
+    embed_bool mapped;
     unsigned int base;
     SpineRules base_rows;
     unsigned int past;

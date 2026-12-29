@@ -17,7 +17,8 @@
 // The lists of the names of a file, in the order of these numbers. A record of the file names another by its place in
 // one of them. SPINE_LIST_STRINGS is the table of texts of version 3.8 and later. SPINE_LIST_KINDS holds the kind of
 // each constraint of version 4.3, and SPINE_LIST_AUDIO the audio of each event. SPINE_LIST_DRIVEN holds the name of the
-// animation of each slider, which the file gives after the animations
+// animation of each slider, which the file gives after the animations. SPINE_LIST_MAPS holds the mixes of the map of
+// each constraint, a bit for each property
 #define SPINE_LIST_STRINGS 0u
 #define SPINE_LIST_BONES 1u
 #define SPINE_LIST_SLOTS 2u
@@ -33,7 +34,8 @@
 #define SPINE_LIST_SLIDER 12u
 #define SPINE_LIST_ANIMATIONS 13u
 #define SPINE_LIST_DRIVEN 14u
-#define SPINE_LISTS 15u
+#define SPINE_LIST_MAPS 15u
+#define SPINE_LISTS 16u
 
 // the place of the text `default`, the name that the file does not hold of its first skin
 #define SPINE_PLACE_DEFAULT REDDO2D_NONE
@@ -47,6 +49,8 @@
 // `images` of the head, 0 where it has none. `answer` is REDDO2D_READ up to the first refusal, and after a refusal each
 // read gives 0. `refused_at` is the place of the next byte at that refusal.
 //
+// `mapped` has the bits of the properties that the last map of a transform gives.
+//
 // `sliders` is the count of the sliders so far. `driven` is the place in `places` of the list SPINE_LIST_DRIVEN of the
 // pass before, REDDO2D_NONE in the first pass
 typedef struct
@@ -55,6 +59,7 @@ typedef struct
     unsigned int length;
     unsigned int at;
     unsigned int version;
+    unsigned int mapped;
     VerbaLinea *out;
     embed_bool first;
     embed_bool extra;
@@ -121,6 +126,10 @@ void spine_binary_float_put(SpineBinary *binary, const char *name, double fallba
 void spine_binary_floats_put(SpineBinary *binary, const char *name, unsigned int count);
 // The truth `value` put where it is not `fallback`
 void spine_binary_mark_put(SpineBinary *binary, const char *name, embed_bool value, embed_bool fallback);
+
+// A count of the next list of `binary` that must be 0. A list of a thing that the import does not hold is
+// REDDO2D_UNKNOWN
+void spine_binary_none(SpineBinary *binary);
 
 // The version of the binary `bytes` as SPINE_VERSION gives it, 0 where the file is not a binary of Spine
 unsigned int spine_binary_version(const unsigned char *bytes, unsigned int length);

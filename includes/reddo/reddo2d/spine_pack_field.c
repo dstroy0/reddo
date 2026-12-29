@@ -589,10 +589,12 @@ static embed_bool pack_weighted(SpinePack *pack, const SpinePackItem *item, unsi
 }
 
 // The vertices of `item` from the array `array`: their count, and then each. Where `counted` holds, the count of the
-// counts and the places of a list with weights comes between them. Where `bare` holds, their count does not go out. A
+// counts and the places of a list with weights comes between them. Where `bare` holds, their count does not go out.
+// Where `parted` holds, the first vertices have no weights. Their count comes after the first one, and their numbers
+// come before the others. A
 // list whose numbers do not come out at its end is REDDO2D_RANGE
 static void pack_vertices(SpinePack *pack, const SpinePackItem *item, unsigned int array, embed_bool counted,
-                          embed_bool bare)
+                          embed_bool bare, embed_bool parted)
 {
     const unsigned int count = pack_whole(pack, pack_vertices_count(pack, item));
     if (!bare)
@@ -605,15 +607,29 @@ static void pack_vertices(SpinePack *pack, const SpinePackItem *item, unsigned i
         return;
     }
     const unsigned int numbers = spine_count(&pack->json, array);
-    if (counted)
+    const unsigned int weighted = parted ? pack_whole(pack, pack_number(pack, item, "weighted")) : count;
+    spine_pack_refused(pack, weighted > count, REDDO2D_RANGE);
+    const unsigned int own = (weighted < count) ? (count - weighted) : 0u;
+    if (parted)
+    {
+        spine_pack_varint(pack, own);
+    }
+    const unsigned int bare_numbers = 2u * own;
+    const embed_bool short_list = numbers < (bare_numbers + weighted);
+    spine_pack_refused(pack, short_list, REDDO2D_RANGE);
+    if (counted || parted)
     {
         // each vertex has a count, and each bone has a place and SPINE_WEIGHT_NUMBERS numbers
-        spine_pack_refused(pack, numbers < count, REDDO2D_RANGE);
-        spine_pack_varint(pack, (numbers < count) ? 0u : (count + ((numbers - count) / (SPINE_WEIGHT_NUMBERS + 1u))));
+        const unsigned int rest = short_list ? 0u : (numbers - bare_numbers - weighted);
+        spine_pack_varint(pack, weighted + (rest / (SPINE_WEIGHT_NUMBERS + 1u)));
     }
     unsigned int element = array + 1u;
     unsigned int taken = 0u;
-    for (unsigned int at = 0u; (pack->answer == REDDO2D_READ) && (at < count); at += 1u)
+    for (; (pack->answer == REDDO2D_READ) && (taken < bare_numbers); taken += 1u)
+    {
+        pack_float(pack, pack_element(pack, &element));
+    }
+    for (unsigned int at = own; (pack->answer == REDDO2D_READ) && (at < count); at += 1u)
     {
         spine_pack_refused(pack, taken >= numbers, REDDO2D_RANGE);
         const unsigned int bones = (pack->answer == REDDO2D_READ) ? pack_whole(pack, pack_element(pack, &element)) : 0u;
@@ -675,7 +691,13 @@ static void pack_curve(SpinePack *pack, const SpinePackItem *item, embed_bool ty
     }
     const SpineRules rules = spine_record_rules(&pack->json, spine_ruled(&pack->json, "key", EMBED_NULL));
     const unsigned int curve = spine_key_member(&pack->json, item->past, rules, "curve");
-    spine_pack_refused(pack, spine_count(&pack->json, curve) != (SPINE_CURVE_NUMBERS * item->curves), REDDO2D_RANGE);
+    unsigned int held = item->mapped ? 0u : item->curves;
+    for (unsigned int at = 0u; item->mapped && (at < item->rows.count); at += 1u)
+    {
+        // a mix that the map leaves out has no member and no curve
+        held += (spine_ruled_member(&pack->json, item->node, &item->rows.rows[at]) != 0u) ? 1u : 0u;
+    }
+    spine_pack_refused(pack, spine_count(&pack->json, curve) != (SPINE_CURVE_NUMBERS * held), REDDO2D_RANGE);
     pack_numbers(pack, curve, EMBED_TRUE);
 }
 
@@ -970,13 +992,21 @@ static void pack_field(SpinePack *pack, SpineRules fields, unsigned int at, Spin
     case REDDO2D_FIELD_VERTICES:
     case REDDO2D_FIELD_SKINNED:
     case REDDO2D_FIELD_BARE:
-        pack_vertices(pack, item, found, field->kind == REDDO2D_FIELD_SKINNED, field->kind == REDDO2D_FIELD_BARE);
+    case REDDO2D_FIELD_LEADING:
+        pack_vertices(pack, item, found, field->kind == REDDO2D_FIELD_SKINNED, field->kind == REDDO2D_FIELD_BARE,
+                      field->kind == REDDO2D_FIELD_LEADING);
         break;
     case REDDO2D_FIELD_SIGN:
         spine_pack_byte(pack, pack_truth(pack, item, field->member) ? 1u : 0xffu);
         break;
     case REDDO2D_FIELD_HULL:
         pack_hull(pack, item);
+        break;
+    case REDDO2D_FIELD_AMOUNT:
+        if (pack->amounts)
+        {
+            pack_float(pack, 1.0);
+        }
         break;
     case REDDO2D_FIELD_SHORTS:
         pack_shorts(pack, found);

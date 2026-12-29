@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // import_test.c: the command Import Spine Skeleton of reddo (ui/reddo/reddo.c) on a tree of its own, with no window.
 // A note of the import goes to the standard error and to the Console, with its file and its line. A binary of a version
-// after 4.3 that does not read gives its place to the JSON beside it.
+// after 5.0 that does not read gives its place to the JSON beside it.
 //
 // An export with two atlases beside it and no folder of images gets its images from both, in ./images/. An export with
 // no atlas gives a note of that.
@@ -79,16 +79,16 @@ static int imported(const char *name)
     return answer;
 }
 
-// A JSON of a version after 4.3, with two members on its second line that the import does not know
+// A JSON of a version after 5.0, with two members on its second line that the import does not know
 static const char s_late[] =
-    "{\"skeleton\":{\"spine\":\"5.0.00-beta\"},\n"
+    "{\"skeleton\":{\"spine\":\"5.9.00-beta\"},\n"
     "\"bones\":[{\"name\":\"root\",\"mood\":1,\"glow\":2},{\"name\":\"arm\",\"parent\":\"root\",\"mood\":3}]}";
 
 // a JSON whose second line has a number that does not read
 static const char s_odd[] = "{\"skeleton\":{\"spine\":\"5.0.00\"},\n\"bones\":[{\"name\":\"root\",\"x\":\"wide\"}]}";
 
-// the head of a binary of version 5.0 that ends after its version
-static const unsigned char s_head[] = {0, 0, 0, 0, 0, 0, 0, 0, 7, '5', '.', '0', '.', '0', '0'};
+// the head of a binary of version 5.9 that ends after its version
+static const unsigned char s_head[] = {0, 0, 0, 0, 0, 0, 0, 0, 7, '5', '.', '9', '.', '0', '0'};
 
 // a JSON of version 3.7, whose head has a size and no place, with a region round 10, 50
 static const char s_early[] =
@@ -457,12 +457,12 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     check_folder("import_tree", s_reddo.root);
     file_made("late.json", s_late, EMBED_SIZEOF(s_late) - 1u);
-    check_that(imported("late.json") == 1, "a JSON of a version after 4.3 imports");
+    check_that(imported("late.json") == 1, "a JSON of a version after 5.0 imports");
     file_read("late.skeleton");
     check_that(text_has(s_file, "bone root.arm\n"), "the skeleton of the JSON is beside it");
     check_that(text_has(s_shown,
-                        "late.json:1: note: the version is not one that the import knows, and it reads as 4.3: "
-                        "5.0.00-beta\n"),
+                        "late.json:1: note: the version is not one that the import knows, and it reads as 5.0: "
+                        "5.9.00-beta\n"),
                "a version that the import does not know gives a note with its file and its line");
     check_that(text_has(s_shown, "late.json:2: note: a member that the import does not know: mood\n"
                                  "late.json:2: note: a member that the import does not know: glow\n") &&
@@ -478,7 +478,7 @@ int program_main(int word_count, char **words)
     file_made("both.skel", s_head, EMBED_SIZEOF(s_head));
     file_made("both.json", s_late, EMBED_SIZEOF(s_late) - 1u);
     check_that(imported("both.skel") == 1,
-               "a binary of a version after 4.3 that does not read takes the JSON beside it");
+               "a binary of a version after 5.0 that does not read takes the JSON beside it");
     file_read("both.skeleton");
     check_that(text_has(s_file, "skeleton both\n") && text_has(s_file, "bone root.arm\n") &&
                    text_has(s_shown, "both.skel: note: ") && text_has(s_shown, "both.json:2: note: "),

@@ -1,7 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // spine_version_test.c: the check of the versions of a file of Spine and of the notes of its import. A version
-// after 4.3, and a file with no version, read as 4.3 with a note. A number and a truth in quotes read as themselves.
+// after 5.0, and a file with no version, read as 4.3 with a note. A number and a truth in quotes read as themselves.
 // The bytes of a binary tell its version, and no JSON reads as a binary.
 //
 // A member that the import does not know gives one note for each name of a table, with its line. The head of a file
@@ -17,7 +17,7 @@
 #define CHECK_TEXT 16384u
 static char s_text[CHECK_TEXT];
 static char s_notes[CHECK_TEXT];
-// whether the version of the last file is after 4.3
+// whether the version of the last file is after 5.0
 static unsigned int s_late;
 // whether the head of the last file has its place and its size
 static unsigned int s_placed;
@@ -83,13 +83,14 @@ static int imported_has(const char *part)
                : 0;
 }
 
-// A skeleton of a version after 4.3, with a number and a truth in quotes. Its transform maps y and gives no mix
-static const char s_spine50[] =
-    "{\"skeleton\":{\"spine\":\"5.0.00-beta\"},\n"
-    "\"bones\":[{\"name\":\"root\"},\n"
-    "{\"name\":\"arm\",\"parent\":\"root\",\"x\":\"2.5\",\"visible\":false,\"skin\":\"true\"}],\n"
-    "\"constraints\":[{\"type\":\"transform\",\"name\":\"rise\",\"bones\":[\"arm\"],\"source\":\"root\",\n"
-    "\"properties\":{\"y\":{\"to\":{\"y\":{\"max\":100}}}}}]}";
+// A skeleton of the version `version_`, with a number and a truth in quotes. Its transform maps y and gives no mix
+#define CHECK_RISE(version_)                                                                                           \
+    "{\"skeleton\":{\"spine\":\"" version_ "\"},\n"                                                                    \
+    "\"bones\":[{\"name\":\"root\"},\n"                                                                                \
+    "{\"name\":\"arm\",\"parent\":\"root\",\"x\":\"2.5\",\"visible\":false,\"skin\":\"true\"}],\n"                     \
+    "\"constraints\":[{\"type\":\"transform\",\"name\":\"rise\",\"bones\":[\"arm\"],\"source\":\"root\",\n"            \
+    "\"properties\":{\"y\":{\"to\":{\"y\":{\"max\":100}}}}}]}"
+static const char s_rise59[] = CHECK_RISE("5.9.00-beta");
 
 // a number in quotes, and the answer of the import for it
 typedef struct
@@ -144,8 +145,8 @@ static int notes_are(const char *notes)
 static const char s_known[] = "{\"skeleton\":{\"spine\":\"3.8.99\",\"hash\":\"h\",\"x\":1,\"width\":2},"
                               "\"bones\":[{\"name\":\"root\",\"length\":4}],\"events\":{\"step\":{\"int\":3}}}";
 
-// A binary of version 5.3 in the shape of 4.3. It has the version and the reference scale of 100 alone
-static const char s_binary53[64] = {0, 0, 0, 0, 0, 0, 0, 0, 7, '5', '.', '3', '.', '0', '1',  0,         0,
+// A binary of version 5.9 in the shape of 5.0. It has the version and the reference scale of 100 alone
+static const char s_binary59[64] = {0, 0, 0, 0, 0, 0, 0, 0, 7, '5', '.', '9', '.', '0', '1',  0,         0,
                                     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   0,   0,   0,   0,   0x42, (char)0xc8};
 
 // A JSON with members that the import does not know, in each of its tables. Two of them take turns over the bones, and
@@ -179,25 +180,25 @@ static const char s_strange_notes[] = "1: a member that the import does not know
 static void notes_checked(void)
 {
     unsigned int line = 0u;
-    check_that((fixture_imported(s_spine50, "late", &line) == REDDO2D_READ) && (s_late == 1u) &&
-                   notes_are("1: the version is not one that the import knows, and it reads as 4.3: 5.0.00-beta\n"),
-               "a version after 4.3 gives a note at its line, and the import marks it late");
+    check_that((fixture_imported(s_rise59, "late", &line) == REDDO2D_READ) && (s_late == 1u) &&
+                   notes_are("1: the version is not one that the import knows, and it reads as 5.0: 5.9.00-beta\n"),
+               "a version after 5.0 gives a note at its line, and the import marks it late");
     check_that((fixture_imported("{\n\"bones\":[{\"name\":\"root\"}]}", "bare", &line) == REDDO2D_READ) &&
                    (s_late == 1u) &&
-                   notes_are("1: the version is not one that the import knows, and it reads as 4.3\n"),
+                   notes_are("1: the version is not one that the import knows, and it reads as 5.0\n"),
                "a file with no version gives the note with no word");
     check_that((fixture_imported(s_known, "known", &line) == REDDO2D_READ) && (s_late == 0u) && notes_are(""),
                "a file of a known version with known members gives no note");
     check_that(
         (fixture_imported(s_strange, "strange", &line) == REDDO2D_READ) && notes_are(s_strange_notes),
         "each unknown name of a table gives one note, at the first record that has it, in the order of the file");
-    check_that((bytes_imported(s_binary53, EMBED_SIZEOF(s_binary53), "late", &line) == REDDO2D_READ) &&
+    check_that((bytes_imported(s_binary59, EMBED_SIZEOF(s_binary59), "late", &line) == REDDO2D_READ) &&
                    (s_late == 1u) && imported_has("skeleton late\nx 0\ny 0\n") &&
-                   notes_are("0: the version is not one that the import knows, and it reads as 4.3: 5.3.01\n"),
-               "a binary of a version after 4.3 reads as 4.3, with a note that names no line");
-    check_that((bytes_imported(s_binary53, 40u, "early", &line) != REDDO2D_READ) && (s_late == 1u) &&
+                   notes_are("0: the version is not one that the import knows, and it reads as 5.0: 5.9.01\n"),
+               "a binary of a version after 5.0 reads as 5.0, with a note that names no line");
+    check_that((bytes_imported(s_binary59, 40u, "early", &line) != REDDO2D_READ) && (s_late == 1u) &&
                    (s_text[0] == '\0'),
-               "a binary of a version after 4.3 that does not read is late too");
+               "a binary of a version after 5.0 that does not read is late too");
 }
 
 // A skeleton of the version `version_` with the constraint `physics_` and a key of its mix that gives no value
@@ -236,12 +237,14 @@ static void rulesets_checked(void)
 static void versions_checked(void)
 {
     unsigned int line = 0u;
-    check_that((fixture_imported(s_spine50, "late", &line) == REDDO2D_READ) &&
+    check_that((fixture_imported(s_rise59, "late", &line) == REDDO2D_READ) &&
                    imported_has("bone root.arm x 2.5 skin true visible false\n"),
-               "a version after 4.3 reads as 4.3, a number and a truth in quotes read, and a bone keeps visible");
-    check_that(
-        imported_has("mixX 0 mixScaleX 0 "),
-        "a transform that maps y and not x has the mix of x for y, which is 0, as the runtimes of Spine have it");
+               "a version after 5.0 reads as 5.0, a number and a truth in quotes read, and a bone keeps visible");
+    check_that(imported_has("mixX 0 mixY 1 mixScaleX 0 "),
+               "a transform of version 5.0 that maps y and not x has a mix of 1 for y");
+    check_that((fixture_imported(CHECK_RISE("4.3.01"), "rise", &line) == REDDO2D_READ) &&
+                   imported_has("mixX 0 mixScaleX 0 "),
+               "in version 4.3 that transform has the mix of x for y, which is 0");
     check_that(fixture_imported("{\"skeleton\":{\"spine\":\"3.4.02\"},\"bones\":[{\"name\":\"root\"}]}", "before",
                                 &line) == REDDO2D_UNKNOWN,
                "a version before 3.5 is not in the import");
@@ -251,12 +254,12 @@ static void versions_checked(void)
             EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_text,
                        .other = "skeleton bare\nx 0\ny 0\nsize 0 0\nbone root\nbone root.arm length 4\n",
                        .cap = CHECK_TEXT),
-        "a file with no head reads as 4.3, with each default of the head");
+        "a file with no head reads as 5.0, with each default of the head");
     check_that((fixture_imported("{\"skeleton\":{\"spine\":\"late\"},\"bones\":[{\"name\":\"root\"}]}", "words",
                                  &line) == REDDO2D_READ) &&
                    (fixture_imported("{\"skeleton\":{\"spine\":4.3},\"bones\":[{\"name\":\"root\"}]}", "number",
                                      &line) == REDDO2D_READ),
-               "a version of a form that does not read is 4.3");
+               "a version of a form that does not read is 5.0");
     check_that((fixture_imported("{\"skeleton\":{\"spine\":\"4.2.11\"},\"bones\":[{\"name\":\"root\"},"
                                  "{\"name\":\"arm\",\"parent\":\"root\"}],"
                                  "\"transform\":[{\"name\":\"one\",\"bone\":\"arm\",\"target\":\"root\"}]}",
@@ -409,6 +412,31 @@ static void refusal_checked(void)
                "a binary that ends in its head names its end");
 }
 
+// A file of version 5.0. Its vertices with no weights come first, and its head has the truths of the editor. A timeline
+// has a curve for each mix of its map alone, and a curve of another mix goes from 0 to 0
+static void last_checked(void)
+{
+    static const char s_parted[] =
+        "{\"skeleton\":{\"spine\":\"5.0.01\",\"imagesEnabled\":false,\"audioEnabled\":true},"
+        "\"bones\":[{\"name\":\"root\"},{\"name\":\"arm\",\"parent\":\"root\"}],"
+        "\"slots\":[{\"name\":\"skin\",\"bone\":\"arm\",\"attachment\":\"skin\"}],"
+        "\"constraints\":[{\"type\":\"transform\",\"name\":\"rise\",\"bones\":[\"arm\"],\"source\":\"root\","
+        "\"properties\":{\"y\":{\"to\":{\"y\":{\"max\":100}}}}}],"
+        "\"skins\":[{\"name\":\"default\",\"attachments\":{\"skin\":{\"skin\":{\"type\":\"mesh\","
+        "\"uvs\":[0,0,1,0,1,1],\"triangles\":[0,1,2],\"weighted\":1,\"vertices\":[4,5,6,7,1,0,8,9,1],\"hull\":3,"
+        "\"width\":1,\"height\":1}}}}],"
+        "\"animations\":{\"go\":{\"transform\":{\"rise\":[{\"curve\":[0.25,0.5,0.75,1]},{\"time\":1,\"mixY\":0}]}}}}";
+    unsigned int line = 0u;
+    check_that((fixture_imported(s_parted, "parted", &line) == REDDO2D_READ) && notes_are(""),
+               "a file of version 5.0 imports with no note");
+    check_that(imported_has("imagesEnabled false\naudioEnabled true\n"), "the head has the truths of the editor");
+    check_that(imported_has(" unweighted 2\n") && imported_has("vertices 1 root.arm 4 -5 1\n") &&
+                   imported_has("vertices 1 root.arm 6 -7 1\n") && imported_has("vertices 1 root 8 -9 1\n"),
+               "a vertex with no weights has a weight of 1 on the bone of its `slot`, and the mesh counts them");
+    check_that(imported_has("curve bezier 0 0 1 0 0 0 1 0 0.25 0.5 0.75 1 0 0 1 0"),
+               "a curve of a mix that the map leaves out goes from 0 to 0");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -419,5 +447,6 @@ int program_main(int word_count, char **words)
     notes_checked();
     head_checked();
     refusal_checked();
+    last_checked();
     return check_ended();
 }

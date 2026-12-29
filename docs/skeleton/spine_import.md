@@ -1,7 +1,7 @@
 # The import from Spine
 
 reddo imports Spine skeleton data from its JSON export (`.json`) or its binary export (`.skel`), versions
-3.5 to 4.3. Run **Assets > Import Spine Skeleton** (Ctrl+Alt+I), or `reddo import` at the command line.
+3.5 to 5.0. Run **Assets > Import Spine Skeleton** (Ctrl+Alt+I), or `reddo import` at the command line.
 A file that does not import does not stop the next one. For each file, the import:
 
 1. Converts the bones, slots, skins, constraints, attachments and animations to a `.skeleton` file
@@ -37,7 +37,7 @@ The atlas unpacks all the same.
 ## The trip back
 
 A skeleton that you do not change goes back to Spine as the same file, bit for bit. This holds for the JSON of the versions
-3.5 to 4.3, and for the binary of the versions 3.6 to 4.3. Use the version of the file and its settings:
+3.5 to 5.0, and for the binary of the versions 3.6 to 5.0. Use the version of the file and its settings:
 
 ```
 reddo import hero.json
@@ -49,10 +49,14 @@ The skeleton keeps what the file has beyond its pose:
 - the hash and the whole version;
 - the order of the names, where it is not that of their bytes;
 - the turns and the curves of a version before 4.0;
-- the table of texts of a binary.
+- the table of texts of a binary;
+- the vertices that have no weights in a file of 5.0.
 
 They are statements of [the skeleton format](../reference/skeleton_format.md#the-head), and the pose reads none of them. The
 hash stays as it is when you change the skeleton.
+
+Version 5.0 also has shapes, groups, scissors and constraints of the type `range`. The import does not hold them yet. It
+refuses a file where a drawing needs one, and it gives a note for a member that it leaves out.
 
 An export to another version of Spine has the names, the numbers and the lines of that version. A thing that it does not
 hold gives a warning with its line.

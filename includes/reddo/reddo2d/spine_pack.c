@@ -378,6 +378,12 @@ static void pack_file(SpinePack *pack)
     spine_pack_fields(pack, head, &item);
     for (unsigned int at = 0u; (pack->answer == REDDO2D_READ) && (at < pack->json.rules->records_count); at += 1u)
     {
+        const Reddo2dRuleRecord *const bytes = &pack->json.rules->records[at];
+        if (spine_same(bytes->name, "bytes") && (bytes->rules == 0u) && (bytes->type[0] == '\0'))
+        {
+            // a list that the ruleset does not hold has no record
+            spine_pack_varint(pack, 0u);
+        }
         SpinePackList list = {REDDO2D_NONE, 0u};
         if (!pack_listed(pack, at, &list))
         {
@@ -455,6 +461,7 @@ static unsigned int pack_json(const Reddo2dSpineWriteCfg *args, const char *text
     pack.json.owner = args->owner;
     pack.out = &args->text_out->line;
     pack.essential = args->essential != 0;
+    pack.amounts = args->skeleton_read->blend_amounts != 0u;
     pack.answer = REDDO2D_READ;
     answer = (answer == REDDO2D_READ) ? pack_names_laid(&pack, &cells) : answer;
     answer = (answer == REDDO2D_READ) ? pack_passed(&pack, args->skeleton_read, args->text_out, &cells) : answer;

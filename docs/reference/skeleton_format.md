@@ -105,6 +105,8 @@ The first statement is `skeleton` and the name of the skeleton. These statements
 | `images <path>` | the SVG file or the folder of PNG files and JPEG files that holds the art. Of two files of one name, the PNG goes first |
 | `audio <path>` | the folder of the audio of the events |
 | `referenceScale <scale>` | the pixels of one unit of the physics |
+| `imagesEnabled <truth>`, `audioEnabled <truth>` | whether the editor of Spine 5.0 shows the images and plays the audio |
+| `blendAmounts false` | a binary of an early beta of 5.0, whose blends have no amount |
 | `hash <text>` | the hash of the Spine export that the skeleton comes from |
 | `spine <version>` | the whole version of that export, such as `4.2.22` |
 | `layout columns <count>` or `layout members <count>` | the lines of that JSON, where they are not those of its version |
@@ -188,18 +190,21 @@ such placeholder.
 | Type | Keys | Body |
 |---|---|---|
 | `region` | `name`, `path`, `x`, `y`, `rotation`, `scaleX`, `scaleY`, `width`, `height`, `color`, `count`, `start`, `digits`, `setup` | shapes |
-| `boundingbox` | `color` | `bind`, `vertices` |
+| `boundingbox` | `color`, `unweighted` | `bind`, `vertices` |
 | `point` | `x`, `y`, `rotation`, `color` | none |
-| `clipping` | `end`, `color`, `inverse`, `convex` | `bind`, `vertices` |
-| `mesh` | `name`, `path`, `rotation`, `scaleX`, `scaleY`, `width`, `height`, `color`, `hull`, `wireframe`, `count`, `start`, `digits`, `setup` | `uvs`, `triangles`, `edges`, `bind`, `vertices` |
+| `clipping` | `end`, `color`, `inverse`, `convex`, `unweighted` | `bind`, `vertices` |
+| `mesh` | `name`, `path`, `rotation`, `scaleX`, `scaleY`, `width`, `height`, `color`, `hull`, `wireframe`, `unweighted`, `count`, `start`, `digits`, `setup` | `uvs`, `triangles`, `edges`, `bind`, `vertices` |
 | `linkedmesh` | `name`, `path`, `parent`, `skin`, `timelines`, `width`, `height`, `color`, `count`, `start`, `digits`, `setup` | none |
-| `path` | `closed`, `constantSpeed`, `color` | `lengths`, `bind`, `vertices` |
+| `path` | `closed`, `constantSpeed`, `color`, `unweighted` | `lengths`, `bind`, `vertices` |
 
 `name` is the name of the attachment itself, where the skin has it under another one. A `slot` and a key use
 the name in the chain, and Spine calls it the placeholder.
 
 A clip keeps the inside of its polygon. With `inverse true` it keeps the outside, as in Spine 4.3. With `convex true` it
 cuts with the convex hull of its polygon, and one with `inverse` always does.
+
+`unweighted` is the count of the first vertices that have no weights in a file of Spine 5.0. Here each of them has a
+weight of 1 on the bone of its `slot`, which gives the same place. The export to 5.0 takes the weights off again.
 
 A `boundingbox`, a `clipping` or a `path` with no `vertices` and no `end` is empty, as New of Spine makes one. An empty
 clip clips nothing.

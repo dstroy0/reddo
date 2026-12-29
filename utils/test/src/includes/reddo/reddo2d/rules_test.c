@@ -190,6 +190,7 @@ static void versions_checked(void)
     version_checked("spine4_1", "4.1", REDDO2D_RULE_ABSOLUTE);
     version_checked("spine4_2", "4.2", REDDO2D_RULE_ABSOLUTE);
     version_checked("spine4_3", "4.3", REDDO2D_RULE_ABSOLUTE);
+    version_checked("spine5_0", "5.0", REDDO2D_RULE_ABSOLUTE);
 }
 
 // The statements with a member and no key, the second names, and a default that the import puts into its text

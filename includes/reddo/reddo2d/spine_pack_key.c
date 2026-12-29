@@ -83,14 +83,16 @@ unsigned int spine_pack_timelines_counted(const SpinePack *pack, unsigned int no
 }
 
 // The rows of the JSON of the timeline of the member at the node `name` in the group `group`, after the rule of that
-// timeline. Its curves go into `curves`. A node of 0 takes the first timeline of the group
+// timeline. Its curves go into `curves`, and whether it has the mixes of a map alone into `mapped`. A node of 0 takes
+// the first timeline of the group
 static SpineRules pack_rows_found(const SpinePack *pack, const SpinePackGroup *group, unsigned int name,
-                                  unsigned int *curves)
+                                  unsigned int *curves, embed_bool *mapped)
 {
     const Reddo2dRuleRecord *const record = &pack->json.rules->records[group->rows];
     SpineRules rows = {EMBED_NULL, 0u};
     embed_bool open = EMBED_FALSE;
     *curves = 0u;
+    *mapped = EMBED_FALSE;
     for (unsigned int at = 0u; at < record->rules; at += 1u)
     {
         const Reddo2dRule *const rule = &pack->json.rules->rules[record->first_rule + at];
@@ -103,6 +105,7 @@ static SpineRules pack_rows_found(const SpinePack *pack, const SpinePackGroup *g
                ((name == 0u) || cfg_json_names(pack->json.text, &pack->json.tokens[name], rule->member));
         rows.rows = open ? (rule + 1) : rows.rows;
         *curves = open ? rule->curves : *curves;
+        *mapped = open ? (rule->mapped != 0u) : *mapped;
     }
     return rows;
 }
@@ -133,7 +136,8 @@ static SpineRules pack_keys_found(const SpinePack *pack, const SpinePackGroup *g
 static void pack_timeline(SpinePack *pack, const SpinePackGroup *group, unsigned int name, unsigned int array)
 {
     unsigned int curves = 0u;
-    const SpineRules rows = pack_rows_found(pack, group, name, &curves);
+    embed_bool mapped = EMBED_FALSE;
+    const SpineRules rows = pack_rows_found(pack, group, name, &curves, &mapped);
     const SpineRules rules = pack_keys_found(pack, group, name);
     const unsigned int count = spine_count(&pack->json, array);
     const embed_bool headed = group->heads.count != 0u;
@@ -167,6 +171,7 @@ static void pack_timeline(SpinePack *pack, const SpinePackGroup *group, unsigned
     item.rows = rows;
     item.keyed = EMBED_TRUE;
     item.curves = curves;
+    item.mapped = mapped;
     element = array + 1u;
     for (unsigned int at = 0u; (pack->answer == REDDO2D_READ) && (at < count); at += 1u)
     {
@@ -304,7 +309,8 @@ static void pack_folders(SpinePack *pack, const SpinePackGroup *group, unsigned 
     const unsigned int record = spine_ruled(&pack->json, "folder", EMBED_NULL);
     const SpineRules named = spine_record_rules(&pack->json, record);
     unsigned int curves = 0u;
-    const SpineRules rows = pack_rows_found(pack, group, 0u, &curves);
+    embed_bool mapped = EMBED_FALSE;
+    const SpineRules rows = pack_rows_found(pack, group, 0u, &curves, &mapped);
     const unsigned int count = spine_count(&pack->json, array);
     spine_pack_varint(pack, count);
     spine_pack_refused(pack, (count != 0u) && ((group->keys.count != 4u) || (record == REDDO2D_NONE)), REDDO2D_UNKNOWN);
@@ -332,6 +338,12 @@ void spine_pack_timelines(SpinePack *pack, unsigned int node)
         const Reddo2dRuleRecord *const bytes = &rules->records[at];
         if (!spine_same(bytes->name, "bytes") || !spine_same(bytes->at, "timelines"))
         {
+            continue;
+        }
+        if (bytes->rules == 0u)
+        {
+            // a group that the ruleset does not hold has no record
+            spine_pack_varint(pack, 0u);
             continue;
         }
         const unsigned int record = spine_ruled(&pack->json, "timelines", bytes->type);

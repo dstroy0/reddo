@@ -27,11 +27,13 @@ static unsigned int s_line;
 static unsigned int s_step;
 
 // the places of the versions in the settings
-#define CHECK_41 2u
-#define CHECK_40 3u
-#define CHECK_38 4u
-#define CHECK_37 5u
-#define CHECK_35 7u
+#define CHECK_50 0u
+#define CHECK_43 1u
+#define CHECK_41 3u
+#define CHECK_40 4u
+#define CHECK_38 5u
+#define CHECK_37 6u
+#define CHECK_35 8u
 
 // A skeleton with things that older versions do not hold: a softness, physics, two mixes of a transform, and a skin
 // with a bone. It has a key of the red, green and blue of a `slot` too. The curve of `arm` has one shape for its two
@@ -153,7 +155,7 @@ typedef struct
 static void versions_checked(void)
 {
     static const CheckVersion s_versions[] = {
-        {0u, "new", {"\"spine\":\"4.3\"", "\"type\":\"physics\"", "\"softness\":5", "\"rgb\":["}, ""},
+        {CHECK_43, "new", {"\"spine\":\"4.3\"", "\"type\":\"physics\"", "\"softness\":5", "\"rgb\":["}, ""},
         {CHECK_41,
          "41",
          {"\"spine\":\"4.1\"", "\"softness\":5", "\"rgb\":[", "\"mixY\":0.25"},
@@ -212,7 +214,7 @@ static void slider_checked(void)
                                  "skin red slider glide\nend\n"
                                  "animation turn\ntime 0\nroot.rotate(deg 5)\nend\n"
                                  "animation drive\ntime 0\nglide.time(0.5)\nend\n";
-    check_that((exported(s_slid, EMBED_SIZEOF(s_slid) - 1u, 0u, "slid") == REDDO2D_READ) && (s_notes[0] == '\0'),
+    check_that((exported(s_slid, EMBED_SIZEOF(s_slid) - 1u, CHECK_43, "slid") == REDDO2D_READ) && (s_notes[0] == '\0'),
                "the newest version holds a slider at its line");
     answer_checked(exported(s_slid, EMBED_SIZEOF(s_slid) - 1u, CHECK_41, "slid"), "slid");
     const int noted = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_notes, .other = CHECK_NOTE("4", "slider"),
@@ -230,7 +232,8 @@ static void maps_checked(void)
     static const char s_mapped[] = "skeleton mapped\nsize 8 8\nbone root\nbone root.lead\nbone root.follow\n"
                                    "transform dial bones root.follow target root.lead local true localTarget false "
                                    "clamp true rotate.x \"0 0 9 1\"\n";
-    check_that((exported(s_mapped, EMBED_SIZEOF(s_mapped) - 1u, 0u, "mapped") == REDDO2D_READ) && (s_notes[0] == '\0'),
+    check_that((exported(s_mapped, EMBED_SIZEOF(s_mapped) - 1u, CHECK_43, "mapped") == REDDO2D_READ) &&
+                   (s_notes[0] == '\0'),
                "the newest version holds a map at its line");
     answer_checked(exported(s_mapped, EMBED_SIZEOF(s_mapped) - 1u, CHECK_41, "mapped"), "mapped");
     check_that(text_has(s_notes, EMBED_SIZEOF(s_notes), CHECK_NOTE("6", "properties")), "a map gives its warning");
@@ -266,7 +269,8 @@ static void across_checked(void)
                                    "triangles 0 1 2\nvertices 0 0 4 0 4 4\nend\n"
                                    "attachment root.b.n linkedmesh parent m slot root.a path face width 8 height 4\n"
                                    "end\n";
-    check_that((exported(s_across, EMBED_SIZEOF(s_across) - 1u, 0u, "across") == REDDO2D_READ) && (s_notes[0] == '\0'),
+    check_that((exported(s_across, EMBED_SIZEOF(s_across) - 1u, CHECK_43, "across") == REDDO2D_READ) &&
+                   (s_notes[0] == '\0'),
                "the newest version holds a linked mesh whose mesh is in another `slot`");
     answer_checked(exported(s_across, EMBED_SIZEOF(s_across) - 1u, CHECK_41, "across"), "across");
     const unsigned long long size = file_read("across/across.json");
@@ -282,7 +286,8 @@ static void folder_checked(void)
     static const char s_hair[] =
         "skeleton folder\nsize 8 8\nbone root\nslot root.a\nslot root.b\nanimation go\ntime 0\n"
         "root.a.draworder(1)\ndraworder root.b root.a\nend\n";
-    check_that((exported(s_hair, EMBED_SIZEOF(s_hair) - 1u, 0u, "folder") == REDDO2D_READ) && (s_notes[0] == '\0'),
+    check_that((exported(s_hair, EMBED_SIZEOF(s_hair) - 1u, CHECK_43, "folder") == REDDO2D_READ) &&
+                   (s_notes[0] == '\0'),
                "the newest version holds a key of a folder of the draw order");
     answer_checked(exported(s_hair, EMBED_SIZEOF(s_hair) - 1u, CHECK_41, "folder"), "folder");
     const unsigned long long size = file_read("folder/folder.json");
@@ -398,7 +403,7 @@ static void meshes_checked(void)
 {
     static const char s_note[] = "7: a mesh with an internal vertex outside the hull: b\n";
     check_that(
-        (exported(s_mesh, EMBED_SIZEOF(s_mesh) - 1u, 0u, "net") == REDDO2D_READ) &&
+        (exported(s_mesh, EMBED_SIZEOF(s_mesh) - 1u, CHECK_43, "net") == REDDO2D_READ) &&
             EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_notes, .other = s_note, .cap = EMBED_SIZEOF(s_notes)),
         "a mesh with an internal vertex outside of its hull gives a warning");
     // the hull of this mesh gives 2 triangles, and it has 3
@@ -407,12 +412,35 @@ static void meshes_checked(void)
                                  "triangles 0 1 2 0 2 3 1 2 3\nvertices 0 0 1 0 1 1 0 1\nend\nend\n";
     static const char s_hull[] = "7: the triangles of a mesh give the binary a hull of 3 vertices: b\n";
     check_that(
-        (exported_as(s_more, EMBED_SIZEOF(s_more) - 1u, 0u, REDDO2D_FORMAT_BINARY, "net") == REDDO2D_READ) &&
+        (exported_as(s_more, EMBED_SIZEOF(s_more) - 1u, CHECK_43, REDDO2D_FORMAT_BINARY, "net") == REDDO2D_READ) &&
             EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_notes, .other = s_hull, .cap = EMBED_SIZEOF(s_notes)),
         "a binary warns of a mesh whose hull it takes from the triangles");
-    check_that((exported_as(s_more, EMBED_SIZEOF(s_more) - 1u, 2u, REDDO2D_FORMAT_BINARY, "net") == REDDO2D_READ) &&
-                   (s_notes[0] == '\0'),
-               "a binary with a count of its triangles keeps the hull");
+    check_that(
+        (exported_as(s_more, EMBED_SIZEOF(s_more) - 1u, CHECK_41, REDDO2D_FORMAT_BINARY, "net") == REDDO2D_READ) &&
+            (s_notes[0] == '\0'),
+        "a binary with a count of its triangles keeps the hull");
+}
+
+// The vertices with no weights go out first in version 5.0, up to the first one that an edit gave another weight. An
+// older version has a weight for each. None of the two gives a warning
+static void leading_checked(void)
+{
+    static const char s_parted[] =
+        "skeleton net\nsize 40 40\nfps 10\nbone root\nbone root.arm\nslot root.a\nskin default\n"
+        "attachment root.a.b mesh width 4 height 4 hull 4 unweighted 3\nuvs 0 0 1 0 1 1 0 1\ntriangles 0 1 2 0 2 3\n"
+        "vertices 1 root 0 0 1\nvertices 1 root 4 0 1\nvertices 1 root.arm 4 4 1\nvertices 1 root 0 4 1\nend\nend\n";
+    check_that((exported(s_parted, EMBED_SIZEOF(s_parted) - 1u, CHECK_50, "parted") == REDDO2D_READ) &&
+                   (s_notes[0] == '\0') && (file_read("parted/net.json") != 0ULL) &&
+                   text_has(s_file, EMBED_SIZEOF(s_file),
+                            "\"weighted\":2,\"vertices\":[0.0,0.0,4.0,0.0,1.0,1.0,4.0,-4.0,1.0,1.0,0.0,0.0,-4.0,1.0]"),
+               "version 5.0 has the vertices with no weights first, as far as the text still has them so");
+    check_that(
+        (exported(s_parted, EMBED_SIZEOF(s_parted) - 1u, CHECK_43, "parted") == REDDO2D_READ) && (s_notes[0] == '\0') &&
+            (file_read("parted/net.json") != 0ULL) &&
+            text_has(
+                s_file, EMBED_SIZEOF(s_file),
+                "\"vertices\":[1.0,0.0,0.0,0.0,1.0,1.0,0.0,4.0,0.0,1.0,1.0,1.0,4.0,-4.0,1.0,1.0,0.0,0.0,-4.0,1.0]"),
+        "an older version has a weight for each vertex");
 }
 
 int program_main(int word_count, char **words)
@@ -428,6 +456,7 @@ int program_main(int word_count, char **words)
     across_checked();
     folder_checked();
     meshes_checked();
+    leading_checked();
     turns_checked();
     samples_checked();
     return check_ended();

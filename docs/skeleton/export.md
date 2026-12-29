@@ -32,11 +32,12 @@ computer. A path on another drive stays whole.
 and the extension. These are the settings:
 
 - Format is the JSON itself, JavaScript, or Minimal with no quotes where none are necessary.
-- Version is the version of Spine that reads the file. A JSON goes from 4.3 down to 3.5, and a binary down to 3.6.
+- Version is the version of Spine that reads the file. A JSON goes from 5.0 down to 3.5, and a binary down to 3.6.
+  The first choice is 4.3, as 5.0 is not a release yet.
   A skeleton from Spine goes [back bit for bit](spine_import.md#the-trip-back) in its own version. Warnings shows each thing of
   the skeleton that this version does not hold, with its line.
 
-  A binary of 4.2 or 4.3 has no count of the triangles of a mesh, and its reader works the count out from the hull.
+  A binary of 4.2 and later has no count of the triangles of a mesh, and its reader works the count out from the hull.
   Each triangle goes out, and a mesh with more of them than its hull gives gets a smaller hull there. A warning says so.
 - Nonessential data has the values that only the editor of Spine reads. Animation clean up takes out the keys that
   change nothing, and the text of the skeleton stays as it is.

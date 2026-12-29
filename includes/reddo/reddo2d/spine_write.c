@@ -10,13 +10,18 @@
 #include "spine_internal.h"
 #include "spine_write_internal.h"
 
-// The numbers of the head: x, the bottom of the box, its sides, the frames in a second, and the scale of reference.
-// The box of Spine has its place at its bottom, as y goes up there
-#define SPINE_HEAD_VALUES 6u
-static const StatementKey s_head_keys[SPINE_HEAD_VALUES] = {
-    {"x", 0u, STATEMENT_NUMBER, 0u},     {"bottom", 1u, STATEMENT_NUMBER, 0u},
-    {"width", 2u, STATEMENT_NUMBER, 0u}, {"height", 3u, STATEMENT_NUMBER, 0u},
-    {"fps", 4u, STATEMENT_NUMBER, 0u},   {"referenceScale", 5u, STATEMENT_NUMBER, 0u}};
+// The numbers of the head: x, the bottom of the box, its sides, the frames in a second, and the scale of reference. The
+// last two are whether the editor shows the images and plays the audio. The box of Spine has its place at its bottom,
+// as y goes up there
+#define SPINE_HEAD_VALUES 8u
+static const StatementKey s_head_keys[SPINE_HEAD_VALUES] = {{"x", 0u, STATEMENT_NUMBER, 0u},
+                                                            {"bottom", 1u, STATEMENT_NUMBER, 0u},
+                                                            {"width", 2u, STATEMENT_NUMBER, 0u},
+                                                            {"height", 3u, STATEMENT_NUMBER, 0u},
+                                                            {"fps", 4u, STATEMENT_NUMBER, 0u},
+                                                            {"referenceScale", 5u, STATEMENT_NUMBER, 0u},
+                                                            {"imagesEnabled", 6u, STATEMENT_TRUTH, 0u},
+                                                            {"audioEnabled", 7u, STATEMENT_TRUTH, 0u}};
 
 // each value of a row given
 #define SPINE_GIVEN_EACH 0xffffffffu
@@ -204,9 +209,14 @@ static void spine_head_put(SpineWrite *write)
     {
         return;
     }
-    double values[SPINE_HEAD_VALUES] = {skeleton->x,     skeleton->y + skeleton->height,
-                                        skeleton->width, skeleton->height,
-                                        skeleton->fps,   skeleton->reference_scale};
+    double values[SPINE_HEAD_VALUES] = {skeleton->x,
+                                        skeleton->y + skeleton->height,
+                                        skeleton->width,
+                                        skeleton->height,
+                                        skeleton->fps,
+                                        skeleton->reference_scale,
+                                        (double)skeleton->images_enabled,
+                                        (double)skeleton->audio_enabled};
     SpineSource source = {
         .keys = s_head_keys,
         .keys_count = SPINE_HEAD_VALUES,
@@ -333,11 +343,32 @@ static void spine_sequence_put(SpineWrite *write, const SpineSource *source)
     }
     // the keys of the attachment that are no part of the sequence have no row in its record
     SpineSource own = *source;
-    own.extra_key = EMBED_NULL;
+    own.extra_key[0] = EMBED_NULL;
+    own.extra_key[1] = EMBED_NULL;
     const Reddo2dRuleRecord *const rows = &write->rules->records[images];
     spine_write_opened(write, rows->at, '{');
     spine_write_rows(write, rows->first_rule, rows->rules, &own);
     spine_write_closed(write, '}');
+}
+
+// The count of the first vertices of `attachment` that go out with no weight. The text gives how many the file had, and
+// such a vertex has a weight of 1 on the bone of its `slot` alone. A vertex that an edit gave another weight ends them
+static unsigned int spine_leading_found(const Reddo2dSkeleton *skeleton, const Reddo2dAttachment *attachment)
+{
+    // the read of the skeleton holds the count to the vertices
+    const unsigned int most =
+        (attachment->weighted != 0u) ? (unsigned int)attachment->value[REDDO2D_ATTACHMENT_UNWEIGHTED] : 0u;
+    const float *const number = &skeleton->numbers[attachment->first_number];
+    const unsigned int *const link = &skeleton->links[attachment->first_link];
+    const unsigned int bone = skeleton->slots[attachment->slot].bone;
+    unsigned int count = 0u;
+    // a vertex of one bone has its count, x, y and the weight
+    while ((count < most) && (number[4u * count] == 1.0f) && (number[(4u * count) + 3u] == 1.0f) &&
+           (REDDO2D_SKELETON_INDEX(link[count]) == bone))
+    {
+        count += 1u;
+    }
+    return count;
 }
 
 // The attachment `attachment` as the member of its name
@@ -391,10 +422,15 @@ static void spine_attachment_put(SpineWrite *write, const Reddo2dAttachment *att
         spine_write_lost(write, "attachment", "slot");
         return;
     }
+    const int parted = EMBED_CALL(reddo2d_rules.found, Reddo2dRulesCfg, .rules_read = write->rules, .record = record,
+                                  .key = "weighted") != REDDO2D_NONE;
+    const unsigned int leading = parted ? spine_leading_found(write->skeleton, attachment) : 0u;
     SpineSource source = {.value = attachment->value,
                           .given = attachment->given,
-                          .extra_key = "count",
-                          .extra = (double)attachment->vertices,
+                          .extra_key = {"count", "weighted"},
+                          .extra = {(double)attachment->vertices,
+                                    (attachment->weighted != 0u) ? (double)(attachment->vertices - leading) : 0.0},
+                          .leading = leading,
                           .texts = {spine_write_named("type", word), spine_write_named(imaged ? "path" : "end", linked),
                                     spine_placed(write, "parent", &attachment->text[2u * REDDO2D_LINKED_PARENT]),
                                     spine_placed(write, "skin", &attachment->text[2u * REDDO2D_LINKED_SKIN]),

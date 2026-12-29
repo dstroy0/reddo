@@ -92,7 +92,8 @@ static const char *const s_classes[REDDO2D_FORMATS] = {
 static const char *const s_short_classes[] = {"json", "binary"};
 
 static const char *const s_data_formats[] = {"JSON", "JavaScript", "Minimal"};
-static const char *const s_versions[REDDO2D_EXPORT_VERSIONS] = {"4.3", "4.2", "4.1", "4.0", "3.8", "3.7", "3.6", "3.5"};
+static const char *const s_versions[REDDO2D_EXPORT_VERSIONS] = {"5.0", "4.3", "4.2", "4.1", "4.0",
+                                                                "3.8", "3.7", "3.6", "3.5"};
 static const char *const s_pack_sources[] = {"attachments", "imagefolders"};
 static const char *const s_pack_targets[] = {"single", "perskeleton", "perskin"};
 static const char *const s_export_types[] = {"animation", "pose"};
@@ -353,6 +354,7 @@ void reddo2d_export_settings_begun(const Reddo2dExportSettingsCfg *args)
     Reddo2dExportSettings *const settings = args->settings;
     *settings = s_defaults;
     settings->packer = s_packer;
+    settings->version = REDDO2D_EXPORT_VERSION_CHOSEN;
     settings->format = args->format;
     const int binary = args->format == REDDO2D_FORMAT_BINARY;
     (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = settings->extension, .src = binary ? ".skel" : ".json",

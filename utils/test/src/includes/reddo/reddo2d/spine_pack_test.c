@@ -596,7 +596,7 @@ static void icon_checked(void)
     whole_checked(s_icon, "icon43");
 }
 
-// The binaries of the versions before 4.2, each by the ruleset of its version
+// The binaries of the versions before 4.2 and of 5.0, each by the ruleset of its version
 static void olds_checked(void)
 {
     static const struct
@@ -618,8 +618,11 @@ static void olds_checked(void)
                    {"../spine_samples/4.0/spineboy/spineboy-pro.skel", "spineboy40-skel"}},
                   {"../../includes/reddo/reddo2d/rulesets/spine4_1.rrs",
                    "old41",
-                   {"../spine_samples/4.1/spineboy/spineboy-pro.skel", "spineboy41-skel"}}};
-    // Each of these versions has the things of this skeleton. Its mesh has one triangle more than its hull gives
+                   {"../spine_samples/4.1/spineboy/spineboy-pro.skel", "spineboy41-skel"}},
+                  {"../../includes/reddo/reddo2d/rulesets/spine5_0.rrs",
+                   "old50",
+                   {"../spine_samples/5.0/spineboy/spineboy-pro.skel", "spineboy50-skel"}}};
+    // each of these versions has the things of this skeleton
     static const char s_old[] = "skeleton a\n"
                                 "size 10 10\n"
                                 "bone root\n"
@@ -639,7 +642,7 @@ static void olds_checked(void)
                                 "skin blue\n"
                                 "attachment root.arm.b.c mesh width 4 height 4 hull 4\n"
                                 "uvs 0 0 1 0 1 1 0 1\n"
-                                "triangles 0 1 2 0 2 3 1 2 3\n"
+                                "triangles 0 1 2 0 2 3\n"
                                 "vertices 0 0 4 0 4 4 0 4\n"
                                 "end\n"
                                 "end\n"

@@ -53,6 +53,8 @@ skip strings
 nop placeholder
 nop tag
 nop layered
+nop imagesEnabled
+nop audioEnabled
 
 record bone at bones
 row name chain word
@@ -166,6 +168,7 @@ row color color color default 60f000ff nonessential true
 skip name
 nop bind
 nop export
+nop unweighted
 
 record attachment at attachments type mesh
 row name name word
@@ -186,6 +189,7 @@ nop rotation
 nop scaleX
 nop scaleY
 nop export
+nop unweighted
 
 record attachment at attachments type linkedmesh
 row name name word
@@ -211,6 +215,7 @@ row color color color default ff7f00ff nonessential true
 skip name
 nop bind
 nop export
+nop unweighted
 
 record attachment at attachments type point
 row type type word default region
@@ -230,6 +235,7 @@ row color color color default ce3a3aff always true nonessential true
 skip name
 nop bind
 nop export
+nop unweighted
 
 # a skin, with the bones and the constraints that it names
 record skin at skins

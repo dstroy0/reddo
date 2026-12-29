@@ -176,7 +176,7 @@ static void spine_key_rows_put(SpineWrite *write, const SpineSource *source)
 // the time `time` of a key, which a key at 0 leaves out
 static void spine_time_put(SpineWrite *write, double time)
 {
-    const SpineSource source = {.extra_key = "time", .extra = time};
+    const SpineSource source = {.extra_key = {"time"}, .extra = {time}};
     spine_key_rows_put(write, &source);
 }
 
@@ -314,9 +314,9 @@ static void spine_turn_checked(SpineWrite *write, const Reddo2dKey *key, const R
 }
 
 // The curve of `key` to the next key `next` of its timeline, whose rows begin at `first`, `count` of them. A last key
-// has no curve, and a linear curve goes out as none
+// has no curve, and a linear curve goes out as none. `absent` has the bits of the values whose curve does not go out
 static void spine_curve_put(SpineWrite *write, const Reddo2dKey *key, const Reddo2dKey *next, unsigned int first,
-                            unsigned int count)
+                            unsigned int count, unsigned int absent)
 {
     float from[REDDO2D_CURVES] = {0.0f};
     float to[REDDO2D_CURVES] = {0.0f};
@@ -363,7 +363,7 @@ static void spine_curve_put(SpineWrite *write, const Reddo2dKey *key, const Redd
     for (unsigned int channel = 0u; channel < curves; channel += 1u)
     {
         const int flipped = spine_write_flipped(write, first, count, channel);
-        for (unsigned int at = 0u; at < 4u; at += 1u)
+        for (unsigned int at = 0u; (((absent >> channel) & 1u) == 0u) && (at < 4u); at += 1u)
         {
             const int timed = (at % 2u) == 0u;
             // a float widens to a double with no loss
@@ -470,7 +470,10 @@ static void spine_keys_put(SpineWrite *write, SpineRun run, unsigned int timelin
             turned[0] = spine_file_angle(key);
             source.value = turned;
         }
-        source.absent = write->whole ? 0u : unmapped;
+        const int mapped = mixes && (write->rules->rules[timeline].mapped != 0u);
+        source.absent = (write->whole && !mapped) ? 0u : unmapped;
+        // the binary of a mapped timeline has each mix of its map, and the packer takes them from their members
+        source.forced = (write->whole && mapped) ? (((1u << REDDO2D_PROPERTIES) - 1u) & ~unmapped) : 0u;
         if ((key->timeline == REDDO2D_TIMELINE_SEQUENCE) && !write->whole)
         {
             // the seconds of an image go out where they are not those of the key before, which is 0 for the first key
@@ -481,7 +484,7 @@ static void spine_keys_put(SpineWrite *write, SpineRun run, unsigned int timelin
         spine_write_opened(write, EMBED_NULL, '{');
         spine_time_put(write, key->time);
         spine_write_rows(write, timeline + 1u, count, &source);
-        spine_curve_put(write, key, next, timeline + 1u, count);
+        spine_curve_put(write, key, next, timeline + 1u, count, mapped ? unmapped : 0u);
         spine_turn_checked(write, key, next);
         spine_write_closed(write, '}');
     }

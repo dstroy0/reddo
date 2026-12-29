@@ -600,12 +600,22 @@ static unsigned int spine_curve_put(SpineImport *import, const SpineKey *key)
     mmgr_line_put(import->out, " curve bezier");
     if (form->kind == REDDO2D_RULE_ABSOLUTE)
     {
-        answer = (spine_count(import, curve) < (4u * count)) ? REDDO2D_RANGE : REDDO2D_READ;
+        // a timeline of the map of a transform has a curve for each of its mixes alone
+        const embed_bool mapped = (import->rules->rules[key->rule].mapped != 0u) && (key->target != REDDO2D_NONE);
+        const unsigned int acts = mapped ? import->records[SPINE_CONSTRAINTS][key->target].mapped : ~0u;
+        unsigned int held = 0u;
+        for (unsigned int channel = 0u; channel < count; channel += 1u)
+        {
+            held += (acts >> channel) & 1u;
+        }
+        answer = (spine_count(import, curve) < (4u * held)) ? REDDO2D_RANGE : REDDO2D_READ;
         unsigned int element = curve + 1u;
         for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < (4u * count)); at += 1u)
         {
-            double handle = 0.0;
-            answer = spine_number(import, element, EMBED_NULL, &handle);
+            // the curve of a mix that is not there goes from 0 to 0
+            const embed_bool acting = ((acts >> (at / 4u)) & 1u) != 0u;
+            double handle = ((at % 2u) == 0u) ? times[(at % 4u) / 2u] : 0.0;
+            answer = acting ? spine_number(import, element, EMBED_NULL, &handle) : REDDO2D_READ;
             // each second number of a handle is a value of its curve, and the first is a time
             if ((at % 2u) == 0u)
             {
@@ -615,7 +625,7 @@ static unsigned int spine_curve_put(SpineImport *import, const SpineKey *key)
             {
                 spine_channel_put(import, key, at / 4u, handle);
             }
-            element = import->tokens[element].next;
+            element = acting ? import->tokens[element].next : element;
         }
         return answer;
     }

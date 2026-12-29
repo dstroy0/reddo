@@ -268,6 +268,19 @@ static void binary_curve_put(SpineBinary *binary, unsigned int type, unsigned in
     }
 }
 
+// `row` with the members of the mixes `mapped` alone, a bit for each, into `out`
+static void binary_row_mapped(const SpineBinaryRow *row, unsigned int mapped, SpineBinaryRow *out)
+{
+    *out = *row;
+    out->count = 0u;
+    for (unsigned int at = 0u; at < row->count; at += 1u)
+    {
+        const embed_bool held = ((mapped >> at) & 1u) != 0u;
+        out->members[out->count] = held ? row->members[at] : out->members[out->count];
+        out->count += held ? 1u : 0u;
+    }
+}
+
 // The next `count` keys of the shape of `row`, as the elements of the open array
 static void binary_keys_put(SpineBinary *binary, const SpineBinaryRow *row, unsigned int count)
 {
@@ -355,7 +368,11 @@ static void binary_mixes_put(SpineBinary *binary, const SpineBinaryRow *row, uns
         {
             (void)spine_binary_count(binary);
         }
-        binary_keys_put(binary, row, keys);
+        // version 5.0 has the mixes that the map of the transform gives, and no other
+        const embed_bool parted = (row == &s_transform) && (binary->version >= SPINE_VERSION(5u, 0u));
+        SpineBinaryRow held;
+        binary_row_mapped(row, parted ? spine_binary_found(binary, SPINE_LIST_MAPS, place) : ~0u, &held);
+        binary_keys_put(binary, &held, keys);
         spine_binary_closed(binary, ']');
     }
     spine_binary_closed(binary, '}');
@@ -602,7 +619,13 @@ static void binary_animation_put(SpineBinary *binary)
         // the count of the timelines, which the groups give again
         (void)spine_binary_count(binary);
     }
+    const embed_bool last = binary->version >= SPINE_VERSION(5u, 0u);
     binary_group_put(binary, &slots);
+    if (last)
+    {
+        // the timelines of the groups
+        spine_binary_none(binary);
+    }
     binary_group_put(binary, &bones);
     binary_mixes_put(binary, &s_ik, shared ? SPINE_LIST_CONSTRAINTS : SPINE_LIST_IK);
     binary_mixes_put(binary, late ? &s_transform : &s_transform_early,
@@ -615,6 +638,11 @@ static void binary_animation_put(SpineBinary *binary)
     if (shared)
     {
         binary_group_put(binary, &sliders);
+    }
+    if (last)
+    {
+        // the timelines of the constraints that keep a bone in a range
+        spine_binary_none(binary);
     }
     binary_attachments_put(binary);
     binary_orders_put(binary);

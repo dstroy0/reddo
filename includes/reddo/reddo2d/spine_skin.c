@@ -16,17 +16,48 @@
 #define SPINE_SEQUENCE_MOST 1000000.0
 
 // the keys of an attachment that the import reads on its own, and not on the line of its rows
-static const char *const s_attachment_own[] = {"type", "path", "slot", "count"};
+static const char *const s_attachment_own[] = {"type", "path", "slot", "count", "weighted"};
 
-// The vertices with weights of the array `array` put on the lines of `vertices`, one vertex on each line. The answer is
-// REDDO2D_READ, a refusal of a read, or REDDO2D_RANGE for a count of bones or a bone past its bound
-static unsigned int spine_weights_put(SpineImport *import, unsigned int array)
+// The first `own` vertices of the array `array` put on the lines of `vertices`, as they have no weights. Each takes a
+// weight of 1 on the bone of its `slot`, whose chain is `chain` up to its last dot. `element` goes on to the token
+// after them. The answer is REDDO2D_READ, or a refusal of a read
+static unsigned int spine_leading_put(SpineImport *import, const char *chain, unsigned int own, unsigned int *element)
+{
+    char bone[REDDO2D_CHAIN_BYTES];
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = bone, .src = chain, .bytes = REDDO2D_CHAIN_BYTES);
+    char *const dot =
+        (char *)EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = bone, .byte = '.', .cap = REDDO2D_CHAIN_BYTES);
+    // the chain of a `slot` has the chain of its bone before its last dot
+    *((dot != EMBED_NULL) ? dot : bone) = '\0';
+    unsigned int answer = REDDO2D_READ;
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < own); at += 1u)
+    {
+        double place[2] = {0.0, 0.0};
+        for (unsigned int axis = 0u; (answer == REDDO2D_READ) && (axis < SPINE_ROWS(place)); axis += 1u)
+        {
+            answer = spine_number(import, *element, EMBED_NULL, &place[axis]);
+            *element = import->tokens[*element].next;
+        }
+        mmgr_line_put(import->out, "vertices 1");
+        spine_word_put(import->out, bone);
+        spine_number_put(import->out, place[0]);
+        spine_number_put(import->out, statement_turned(place[1]));
+        mmgr_line_put(import->out, " 1\n");
+    }
+    return answer;
+}
+
+// The vertices with weights of the array `array` put on the lines of `vertices`, one vertex on each line. The first
+// `own` of them have no weights, and `chain` is the chain of their `slot`. The answer is REDDO2D_READ, a refusal of a
+// read, or REDDO2D_RANGE for a count of bones or a bone past its bound
+static unsigned int spine_weights_put(SpineImport *import, unsigned int array, const char *chain, unsigned int own)
 {
     const SpineRecord *const bones = import->records[SPINE_BONES];
     const unsigned int count = spine_count(import, array);
     unsigned int element = array + 1u;
-    unsigned int at = 0u;
-    unsigned int answer = REDDO2D_READ;
+    // the caller holds the first vertices inside the list
+    unsigned int at = 2u * own;
+    unsigned int answer = spine_leading_put(import, chain, own, &element);
     while ((answer == REDDO2D_READ) && (at < count))
     {
         double bone_count = 0.0;
@@ -69,10 +100,27 @@ static unsigned int spine_weights_put(SpineImport *import, unsigned int array)
     return answer;
 }
 
+// The count of the vertices of the attachment `node` that have no weights, before those that have them, into `own`.
+// Such a file gives the count of its vertices with weights, and `values` is the count of the numbers of all of them
+// with no weight. The answer is REDDO2D_READ, a refusal of a read, or REDDO2D_RANGE for a count past the vertices
+static unsigned int spine_leading_read(SpineImport *import, unsigned int node, SpineRules rules, unsigned int values,
+                                       unsigned int *own)
+{
+    const unsigned int member = spine_key_member(import, node, rules, "weighted");
+    double weighted = 0.0;
+    const unsigned int answer = spine_number(import, member, EMBED_NULL, &weighted);
+    const double vertices = (double)(values / 2u);
+    const embed_bool held = (weighted >= 0.0) && (weighted <= vertices) && (weighted == (double)(long long)weighted);
+    // the bounds come first, and the count is then far inside an unsigned int
+    *own = ((member != 0u) && held && (weighted != 0.0)) ? (unsigned int)(vertices - weighted) : 0u;
+    return ((answer == REDDO2D_READ) && !held) ? REDDO2D_RANGE : answer;
+}
+
 // The vertices of the attachment `node` by the rule `list`. The attachment has `values` numbers for its vertices where
-// they have no weights. The answer is REDDO2D_READ, or a refusal
+// they have no weights, and `own` of its vertices have none before the others. `chain` is the chain of its `slot`. The
+// answer is REDDO2D_READ, or a refusal
 static unsigned int spine_vertices_put(SpineImport *import, unsigned int node, const Reddo2dRule *list,
-                                       unsigned int values)
+                                       unsigned int values, const char *chain, unsigned int own)
 {
     const unsigned int vertices = spine_ruled_member(import, node, list);
     const unsigned int count = spine_count(import, vertices);
@@ -82,17 +130,18 @@ static unsigned int spine_vertices_put(SpineImport *import, unsigned int node, c
         return REDDO2D_WORD_COUNT;
     }
     return (count == values) ? spine_list_put(import, list->key, vertices, 0u, count, SPINE_FLIP_ODD, list->scale)
-                             : spine_weights_put(import, vertices);
+                             : spine_weights_put(import, vertices, chain, own);
 }
 
 // The body of the attachment `node`, which is each list of its rules `rules`, and its `end`. A type with no list has no
-// body. A type with a count of its vertices has two numbers for each, and a mesh has as many as its uvs. The answer is
-// REDDO2D_READ, or a refusal
-static unsigned int spine_body_put(SpineImport *import, unsigned int node, SpineRules rules)
+// body. A type with a count of its vertices has two numbers for each, and a mesh has as many as its uvs. `chain` is the
+// chain of its `slot`. The answer is REDDO2D_READ, or a refusal
+static unsigned int spine_body_put(SpineImport *import, unsigned int node, SpineRules rules, const char *chain)
 {
     const Reddo2dRule *const vertices = spine_rule_found(rules, "vertices");
     if (vertices == EMBED_NULL)
     {
+        mmgr_line_ch(import->out, '\n');
         return REDDO2D_READ;
     }
     const Reddo2dRule *const counted = spine_rule_found(rules, "count");
@@ -106,6 +155,14 @@ static unsigned int spine_body_put(SpineImport *import, unsigned int node, Spine
     const unsigned int numbers = (answer == REDDO2D_READ) ? (2u * (unsigned int)count) : 0u;
     const unsigned int values =
         (counted != EMBED_NULL) ? numbers : spine_count(import, spine_key_member(import, node, rules, "uvs"));
+    unsigned int own = 0u;
+    answer = (answer == REDDO2D_READ) ? spine_leading_read(import, node, rules, values, &own) : answer;
+    if ((answer == REDDO2D_READ) && (own != 0u))
+    {
+        mmgr_line_put(import->out, " unweighted");
+        spine_number_put(import->out, (double)own);
+    }
+    mmgr_line_ch(import->out, '\n');
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < rules.count); at += 1u)
     {
         const Reddo2dRule *const list = &rules.rows[at];
@@ -115,7 +172,7 @@ static unsigned int spine_body_put(SpineImport *import, unsigned int node, Spine
         }
         const unsigned int array = spine_ruled_member(import, node, list);
         // a file can leave out a list that the editor of Spine alone reads, such as the edges
-        answer = (list == vertices) ? spine_vertices_put(import, node, list, values)
+        answer = (list == vertices) ? spine_vertices_put(import, node, list, values, chain, own)
                                     : spine_list_put(import, list->key, array, 0u, spine_count(import, array),
                                                      SPINE_FLIP_NONE, list->scale);
     }
@@ -274,8 +331,8 @@ static unsigned int spine_attachment_written(SpineImport *import, const SpineRec
     const Reddo2dRule *const path = spine_rule_found(rules, "path");
     answer = ((answer == REDDO2D_READ) && (path != EMBED_NULL)) ? spine_image_put(import, node, path, name, sequence)
                                                                 : answer;
-    mmgr_line_ch(import->out, '\n');
-    return (answer == REDDO2D_READ) ? spine_body_put(import, node, rules) : answer;
+    // the body ends the line of the keys
+    return (answer == REDDO2D_READ) ? spine_body_put(import, node, rules, slot->chain) : answer;
 }
 
 // The skin of the name at the member `key`, with the attachments of the object `attachments`. From version 3.8, the

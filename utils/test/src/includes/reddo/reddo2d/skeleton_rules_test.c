@@ -163,7 +163,8 @@ static const StatementKey s_clipping_keys[] = {{"end", 0u, STATEMENT_NAME, 0u},
                                                {"color", REDDO2D_ATTACHMENT_COLOR, STATEMENT_COLOR, 0u},
                                                SKELETON_EXPORT_KEY,
                                                {"inverse", REDDO2D_ATTACHMENT_INVERSE, STATEMENT_TRUTH, 0u},
-                                               {"convex", REDDO2D_ATTACHMENT_CONVEX, STATEMENT_TRUTH, 0u}};
+                                               {"convex", REDDO2D_ATTACHMENT_CONVEX, STATEMENT_TRUTH, 0u},
+                                               {"unweighted", REDDO2D_ATTACHMENT_UNWEIGHTED, STATEMENT_NUMBER, 0u}};
 static const StatementKey s_mesh_keys[] = {{"name", REDDO2D_LINKED_NAME, STATEMENT_TEXT, 0u},
                                            {"path", 0u, STATEMENT_NAME, 0u},
                                            {"rotation", REDDO2D_ATTACHMENT_ROTATION, STATEMENT_NUMBER, 0u},
@@ -174,6 +175,7 @@ static const StatementKey s_mesh_keys[] = {{"name", REDDO2D_LINKED_NAME, STATEME
                                            {"color", REDDO2D_ATTACHMENT_COLOR, STATEMENT_COLOR, 0u},
                                            {"hull", REDDO2D_ATTACHMENT_HULL, STATEMENT_NUMBER, 0u},
                                            {"wireframe", REDDO2D_ATTACHMENT_WIREFRAME, STATEMENT_TRUTH, 0u},
+                                           {"unweighted", REDDO2D_ATTACHMENT_UNWEIGHTED, STATEMENT_NUMBER, 0u},
                                            SKELETON_EXPORT_KEY,
                                            SKELETON_SEQUENCE_KEYS};
 static const StatementKey s_linked_keys[] = {{"name", REDDO2D_LINKED_NAME, STATEMENT_TEXT, 0u},
@@ -190,10 +192,12 @@ static const StatementKey s_linked_keys[] = {{"name", REDDO2D_LINKED_NAME, STATE
 static const StatementKey s_route_keys[] = {{"closed", REDDO2D_ATTACHMENT_CLOSED, STATEMENT_TRUTH, 0u},
                                             {"constantSpeed", REDDO2D_ATTACHMENT_CONSTANT_SPEED, STATEMENT_TRUTH, 0u},
                                             {"color", REDDO2D_ATTACHMENT_COLOR, STATEMENT_COLOR, 0u},
-                                            SKELETON_EXPORT_KEY};
+                                            SKELETON_EXPORT_KEY,
+                                            {"unweighted", REDDO2D_ATTACHMENT_UNWEIGHTED, STATEMENT_NUMBER, 0u}};
 static const StatementKey s_shape_keys[] = {{"color", 0u, STATEMENT_COLOR, 0u}, {"stroke", 1u, STATEMENT_NUMBER, 0u}};
 static const StatementKey s_box_keys[] = {{"color", REDDO2D_ATTACHMENT_COLOR, STATEMENT_COLOR, 0u},
-                                          SKELETON_EXPORT_KEY};
+                                          SKELETON_EXPORT_KEY,
+                                          {"unweighted", REDDO2D_ATTACHMENT_UNWEIGHTED, STATEMENT_NUMBER, 0u}};
 
 // the words of each table, in the order of their codes
 static const char *const s_inherit[] = {"normal", "onlyTranslation", "noRotationOrReflection", "noScale",

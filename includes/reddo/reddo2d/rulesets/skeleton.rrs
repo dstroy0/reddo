@@ -17,6 +17,9 @@ row width width number default 0
 row height height number default 0
 row fps fps number default 30
 row referenceScale referenceScale number default 100
+row imagesEnabled imagesEnabled truth default true
+row audioEnabled audioEnabled truth default false
+row blendAmounts blendAmounts truth default true
 row images images text
 row audio audio text
 row hash hash text
@@ -207,6 +210,7 @@ row setup setup number default 0
 row export export truth default true
 row inverse inverse truth default false
 row convex convex truth default false
+row unweighted unweighted number default 0
 
 record attachment at attachment type region
 row x x number default 0
@@ -228,6 +232,7 @@ row path path word
 record attachment at attachment type boundingbox
 row color color color default 60f000ff
 row export export truth default true
+row unweighted unweighted number default 0
 list bind bind
 list vertices vertices
 
@@ -243,6 +248,7 @@ row color color color default ce3a3aff
 row export export truth default true
 row inverse inverse truth default false
 row convex convex truth default false
+row unweighted unweighted number default 0
 row end end slot
 list bind bind
 list vertices vertices
@@ -256,6 +262,7 @@ row height height number default 0
 row color color color default ffffffff
 row hull hull number default 0
 row wireframe wireframe truth default false
+row unweighted unweighted number default 0
 row count count number default 0
 row start start number default 1
 row digits digits number default 0
@@ -290,6 +297,7 @@ row color color color default ff7f00ff
 row closed closed truth default false
 row constantSpeed constantSpeed truth default true
 row export export truth default true
+row unweighted unweighted number default 0
 list lengths lengths
 list bind bind
 list vertices vertices

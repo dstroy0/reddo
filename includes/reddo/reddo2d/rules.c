@@ -19,7 +19,7 @@ static const char *const s_fields[] = {
     "part",      "inverse",   "code",         "joined", "color",    "dark",   "rgb",     "place",   "places",
     "floats",    "counts",    "counted",      "size",   "vertices", "record", "records", "curve",   "handles",
     "strings",   "timelines", "nonessential", "typed",  "gathered", "maps",   "scaled",  "skinned", "own",
-    "followers", "sign",      "bare",         "shorts", "share",    "hull"};
+    "followers", "sign",      "bare",         "shorts", "share",    "hull",   "leading", "amount"};
 static const char *const s_tests[] = {"true", "given",   "nonzero", "other", "weighted",
                                       "code", "stepped", "bezier",  "false", "size"};
 // the words of the forms of a curve, in the order of their codes
@@ -34,7 +34,7 @@ static const StatementWords s_kind_words = RULES_TABLE(s_kinds);
 static const StatementWords s_curve_words = RULES_TABLE(s_curves);
 static const StatementWords s_field_words = RULES_TABLE(s_fields);
 static const StatementWords s_test_words = RULES_TABLE(s_tests);
-_Static_assert((EMBED_SIZEOF(s_fields) / EMBED_SIZEOF(s_fields[0])) == (REDDO2D_FIELD_HULL + 1u),
+_Static_assert((EMBED_SIZEOF(s_fields) / EMBED_SIZEOF(s_fields[0])) == (REDDO2D_FIELD_AMOUNT + 1u),
                "each form of a field must have its word");
 _Static_assert((EMBED_SIZEOF(s_tests) / EMBED_SIZEOF(s_tests[0])) == (REDDO2D_TEST_SIZE + 1u),
                "each test of a flag must have its word");
@@ -55,7 +55,9 @@ static const StatementWords s_negate_words[] = {RULES_TABLE(s_negates)};
 #define RULES_NONESSENTIAL 11u
 #define RULES_POINTED 12u
 #define RULES_UNTIL 13u
-#define RULES_VALUES 14u
+#define RULES_AWAY 14u
+#define RULES_MAPPED 15u
+#define RULES_VALUES 16u
 #define RULES_DEFAULT 0u
 #define RULES_FROM 1u
 #define RULES_OR 2u
@@ -70,12 +72,14 @@ static const StatementKey s_row_keys[] = {{"negate", RULES_NEGATE, STATEMENT_WOR
                                           {"given", RULES_GIVEN, STATEMENT_TRUTH, 0u},
                                           {"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u},
                                           {"pointed", RULES_POINTED, STATEMENT_NUMBER, 0u},
-                                          {"until", RULES_UNTIL, STATEMENT_NUMBER, 0u}};
+                                          {"until", RULES_UNTIL, STATEMENT_NUMBER, 0u},
+                                          {"away", RULES_AWAY, STATEMENT_NUMBER, 0u}};
 static const StatementKey s_list_keys[] = {{"negate", RULES_NEGATE, STATEMENT_WORD, 0u},
                                            {"scale", RULES_SCALE, STATEMENT_NUMBER, 0u},
                                            {"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u},
                                            {"pointed", RULES_POINTED, STATEMENT_NUMBER, 0u}};
-static const StatementKey s_timeline_keys[] = {{"curves", RULES_CURVES, STATEMENT_NUMBER, 0u}};
+static const StatementKey s_timeline_keys[] = {{"curves", RULES_CURVES, STATEMENT_NUMBER, 0u},
+                                               {"mapped", RULES_MAPPED, STATEMENT_TRUTH, 0u}};
 static const StatementKey s_field_keys[] = {
     {"default", RULES_DEFAULT, STATEMENT_TEXT, 0u}, {"with", RULES_FROM, STATEMENT_TEXT, 0u},
     {"in", RULES_OR, STATEMENT_TEXT, 0u},           {"when", RULES_WHEN, STATEMENT_NUMBER, 0u},
@@ -348,6 +352,8 @@ static unsigned int rules_rule_read(Reddo2dRules *rules, const char *text, unsig
         return answer;
     }
     rule.scale = value[RULES_SCALE];
+    rule.away = value[RULES_AWAY];
+    rule.mapped = (value[RULES_MAPPED] != 0.0) ? 1u : 0u;
     unsigned int build = 0u;
     answer = (answer == REDDO2D_READ) ? rules_bits_read(value[RULES_POINTED], &build) : answer;
     unsigned int until = 0u;

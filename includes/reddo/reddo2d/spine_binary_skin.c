@@ -98,7 +98,7 @@ static unsigned int binary_vertices_count(SpineBinary *binary)
 }
 
 // The `count` vertices of an attachment. A vertex with weights gives the count of its bones, and then the place, the x,
-// the y and the weight of each
+// the y and the weight of each. Version 5.0 has the vertices with no weights first, as x and y alone
 static void binary_vertices_put(SpineBinary *binary, unsigned int count, embed_bool weighted)
 {
     if (!weighted)
@@ -106,13 +106,25 @@ static void binary_vertices_put(SpineBinary *binary, unsigned int count, embed_b
         spine_binary_floats_put(binary, "vertices", 2u * count);
         return;
     }
+    const embed_bool parted = binary->version >= SPINE_VERSION(5u, 0u);
+    const unsigned int own = parted ? spine_binary_count(binary) : 0u;
+    spine_binary_refused(binary, own > count, REDDO2D_UNREAD);
+    const unsigned int bare = (binary->answer == REDDO2D_READ) ? own : 0u;
+    if (parted)
+    {
+        spine_binary_number_put(binary, "weighted", (double)(count - bare));
+    }
     if (binary->version >= SPINE_VERSION(4u, 3u))
     {
         // the count of the bones of every vertex, which the counts below give again
         (void)spine_binary_count(binary);
     }
     spine_binary_opened(binary, "vertices", '[');
-    for (unsigned int at = 0u; (binary->answer == REDDO2D_READ) && (at < count); at += 1u)
+    for (unsigned int at = 0u; (binary->answer == REDDO2D_READ) && (at < (2u * bare)); at += 1u)
+    {
+        spine_binary_number_put(binary, EMBED_NULL, spine_binary_float(binary));
+    }
+    for (unsigned int at = bare; (binary->answer == REDDO2D_READ) && (at < count); at += 1u)
     {
         const unsigned int bones = spine_binary_count(binary);
         spine_binary_number_put(binary, EMBED_NULL, (double)bones);
@@ -367,6 +379,11 @@ static void binary_attachment_put(SpineBinary *binary)
     if (binary->answer == REDDO2D_READ)
     {
         binary_members_put(binary, type, flags);
+    }
+    if (binary->version >= SPINE_VERSION(5u, 0u))
+    {
+        // the groups of the attachment
+        spine_binary_none(binary);
     }
     spine_binary_closed(binary, '}');
 }

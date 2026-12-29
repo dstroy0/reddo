@@ -15,7 +15,7 @@ reddo2d works as the editor of Spine 4.3 does, with its tools, its views and its
 | the command line | [the command line](../reference/command_line.md) of `reddo` |
 | the web player | [the page of an HTML export](../skeleton/web_page.md) |
 
-[The import](../skeleton/spine_import.md) takes the JSON and the binary of the versions 3.5 to 4.3. The export writes
+[The import](../skeleton/spine_import.md) takes the JSON and the binary of the versions 3.5 to 5.0. The export writes
 them too. In the text of a skeleton y goes down and a positive rotation is clockwise, and the import turns both.
 
 ## From Unity

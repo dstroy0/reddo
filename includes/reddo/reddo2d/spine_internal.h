@@ -22,7 +22,7 @@
 
 // the first and the last versions of Spine that the import reads
 #define SPINE_VERSION_FIRST SPINE_VERSION(3u, 5u)
-#define SPINE_VERSION_LAST SPINE_VERSION(4u, 3u)
+#define SPINE_VERSION_LAST SPINE_VERSION(5u, 0u)
 
 // The count of the rows of a static table. The cast narrows an embed_word, and no table of the import holds 100 rows
 #define SPINE_ROWS(rows_) (unsigned int)(EMBED_SIZEOF(rows_) / EMBED_SIZEOF((rows_)[0]))

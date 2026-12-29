@@ -107,13 +107,15 @@ typedef struct
 // A source. It holds the keys of its record in reddo2d, with the row of its values and the bits of the values that it
 // gives. `forced` has the bits of the values that go out with their default too,
 // and `absent` those that do not go out.
-// A key that is a digit is the place of a value itself. `extra` is one more number under the key `extra_key`.
+// A key that is a digit is the place of a value itself. `extra` has more numbers, each under its key of `extra_key`.
 //
 // Then come its texts, its links and its lists. `weighted` is the attachment of a list of `vertices` with weights,
-// EMBED_NULL for none. `held` is a key that the record has beside its values, such as `shape`, EMBED_NULL for none.
+// EMBED_NULL for none. `leading` is the count of its first vertices that go out with no weight. `held` is a key
+// that the record has beside its values, such as `shape`, EMBED_NULL for none.
 //
 // `nested` puts the record inside of this one that a `hold` names, EMBED_NULL for none. `nested_place` and
 // `nested_bits` are what it takes: the place of the record of the skeleton, and the bits of its own
+#define SPINE_WRITE_EXTRAS 2u
 typedef struct SpineSource SpineSource;
 struct SpineSource
 {
@@ -123,8 +125,9 @@ struct SpineSource
     unsigned int given;
     unsigned int forced;
     unsigned int absent;
-    const char *extra_key;
-    double extra;
+    const char *extra_key[SPINE_WRITE_EXTRAS];
+    double extra[SPINE_WRITE_EXTRAS];
+    unsigned int leading;
     SpineWriteText texts[SPINE_WRITE_TEXTS];
     SpineWriteLinks links[SPINE_WRITE_LINKS];
     SpineWriteList lists[SPINE_WRITE_LISTS];

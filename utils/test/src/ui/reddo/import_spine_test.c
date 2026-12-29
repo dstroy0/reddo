@@ -191,8 +191,8 @@ static const char s_damaged[] = "{\"skeleton\":{\"spine\":\"4.2.11\",\"images\":
                                 "\"bones\":[{\"name\":\"root\",\"x\":\"wide\"}]}";
 static const char s_atlas[] = "page.png\nsize: 4, 1\narm\nbounds: 0, 0, 1, 1\nleg\nbounds: 1, 0, 1, 1\n";
 
-// The head of a binary of version 5.0 that ends after its version
-static const unsigned char s_head[] = {0, 0, 0, 0, 0, 0, 0, 0, 7, '5', '.', '0', '.', '0', '0'};
+// The head of a binary of version 5.9 that ends after its version
+static const unsigned char s_head[] = {0, 0, 0, 0, 0, 0, 0, 0, 7, '5', '.', '9', '.', '0', '0'};
 
 // a command with three files, whose first one does not read
 static void files_checked(void)

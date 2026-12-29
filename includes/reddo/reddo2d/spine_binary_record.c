@@ -99,6 +99,7 @@ static void binary_bones_put(SpineBinary *binary)
 static void binary_slots_put(SpineBinary *binary)
 {
     const unsigned int count = spine_binary_count(binary);
+    embed_bool bare = EMBED_FALSE;
     spine_binary_grown(binary, SPINE_LIST_SLOTS, count);
     spine_binary_opened(binary, "slots", '[');
     for (unsigned int at = 0u; (binary->answer == REDDO2D_READ) && (at < count); at += 1u)
@@ -120,18 +121,40 @@ static void binary_slots_put(SpineBinary *binary)
         {
             spine_binary_text_put(binary, "attachment", attachment);
         }
-        const unsigned int blend = spine_binary_count(binary);
+        // version 5.0 has one byte for the blend and the truth. Its high bits are of a blend that the import does not
+        // hold
+        const embed_bool joined = binary->version >= SPINE_VERSION(5u, 0u);
+        const unsigned int flags = joined ? spine_binary_byte(binary) : spine_binary_count(binary);
+        spine_binary_refused(binary, joined && ((flags & 0xc0u) != 0u), REDDO2D_UNKNOWN);
+        const unsigned int code = joined ? (flags & 31u) : flags;
+        spine_binary_refused(binary, joined && ((code == 3u) || (code > 4u)), REDDO2D_UNKNOWN);
+        // the code 3 of version 5.0 is of a blend that the import does not hold, and `screen` comes after it
+        const unsigned int blend = (joined && (code == 4u)) ? 3u : code;
+        // The amount of the blend `additive`, which the import holds at 1. The first builds of the beta have the count
+        // of the groups in its place, and that count is 0
+        const embed_bool amount = joined && (code == 1u);
+        const embed_bool early = amount && (binary->answer == REDDO2D_READ) && (binary->at < binary->length) &&
+                                 (binary->bytes[binary->at] == 0u);
+        bare = bare || early;
+        spine_binary_refused(binary, amount && !early && (spine_binary_float(binary) != 1.0), REDDO2D_UNKNOWN);
         if (blend != 0u)
         {
             spine_binary_code_put(binary, "blend", s_blends, SPINE_ROWS(s_blends), blend);
         }
         if (binary->extra && (binary->version >= SPINE_VERSION(4u, 2u)))
         {
-            spine_binary_mark_put(binary, "visible", spine_binary_truth(binary), EMBED_TRUE);
+            spine_binary_mark_put(binary, "visible", joined ? ((flags & 32u) == 0u) : spine_binary_truth(binary),
+                                  EMBED_TRUE);
+        }
+        if (joined)
+        {
+            // the groups of the record
+            spine_binary_none(binary);
         }
         spine_binary_closed(binary, '}');
     }
     spine_binary_closed(binary, ']');
+    spine_binary_mark_put(binary, "blendAmounts", !bare, EMBED_TRUE);
 }
 
 // The member `skin` of a constraint of the versions 3.8 to 4.1, or of a path up to version 4.2
@@ -143,8 +166,9 @@ static void binary_skin_put(SpineBinary *binary, unsigned int last)
     }
 }
 
-// The bones of a constraint, and then its target from the list `list` as the member `target`
-static void binary_bound_put(SpineBinary *binary, const char *target, unsigned int list)
+// The bones of a constraint, and then its target from the list `list` as the member `target`. The place of the target
+// is one more where `after` is 1
+static void binary_bound_put(SpineBinary *binary, const char *target, unsigned int list, unsigned int after)
 {
     const unsigned int count = spine_binary_count(binary);
     spine_binary_opened(binary, "bones", '[');
@@ -155,14 +179,16 @@ static void binary_bound_put(SpineBinary *binary, const char *target, unsigned i
     }
     spine_binary_closed(binary, ']');
     const unsigned int place = spine_binary_count(binary);
-    spine_binary_text_put(binary, target, spine_binary_found(binary, list, place));
+    // a place of 0 is a source of vertices, which the import does not hold
+    spine_binary_refused(binary, place < after, REDDO2D_UNKNOWN);
+    spine_binary_text_put(binary, target, spine_binary_found(binary, list, (place < after) ? 0u : (place - after)));
 }
 
 // The members of an ik after its name and its order
 static void binary_ik_put(SpineBinary *binary)
 {
     binary_skin_put(binary, SPINE_VERSION(4u, 1u));
-    binary_bound_put(binary, "target", SPINE_LIST_BONES);
+    binary_bound_put(binary, "target", SPINE_LIST_BONES, 0u);
     if (binary->version < SPINE_VERSION(4u, 2u))
     {
         spine_binary_float_put(binary, "mix", 1.0);
@@ -224,6 +250,7 @@ static void binary_flagged_put(SpineBinary *binary, const char *const *names, un
 // The map of the properties of a transform of version 4.3, `count` of them
 static void binary_properties_put(SpineBinary *binary, unsigned int count)
 {
+    binary->mapped = 0u;
     spine_binary_opened(binary, "properties", '{');
     for (unsigned int at = 0u; (binary->answer == REDDO2D_READ) && (at < count); at += 1u)
     {
@@ -237,6 +264,7 @@ static void binary_properties_put(SpineBinary *binary, unsigned int count)
         {
             const unsigned int target = spine_binary_byte(binary);
             spine_binary_refused(binary, target >= SPINE_ROWS(s_properties), REDDO2D_UNKNOWN);
+            binary->mapped |= 1u << (target % SPINE_ROWS(s_properties));
             spine_binary_opened(binary, s_properties[target % SPINE_ROWS(s_properties)], '{');
             spine_binary_float_put(binary, "offset", 0.0);
             spine_binary_float_put(binary, "max", 1.0);
@@ -255,7 +283,14 @@ static void binary_transform_put(SpineBinary *binary)
     const embed_bool late = binary->version >= SPINE_VERSION(4u, 3u);
     const unsigned int every = (1u << SPINE_ROWS(s_offsets)) - 1u;
     binary_skin_put(binary, SPINE_VERSION(4u, 1u));
-    binary_bound_put(binary, late ? "source" : "target", SPINE_LIST_BONES);
+    const embed_bool last = binary->version >= SPINE_VERSION(5u, 0u);
+    binary_bound_put(binary, late ? "source" : "target", SPINE_LIST_BONES, last ? 1u : 0u);
+    if (last)
+    {
+        // the bones that the source and the target are relative to
+        spine_binary_none(binary);
+        spine_binary_none(binary);
+    }
     if (binary->version < SPINE_VERSION(4u, 2u))
     {
         if (binary->version >= SPINE_VERSION(3u, 6u))
@@ -277,9 +312,13 @@ static void binary_transform_put(SpineBinary *binary)
         spine_binary_mark_put(binary, "localTarget", (flags & 4u) != 0u, EMBED_FALSE);
         spine_binary_mark_put(binary, "additive", (flags & 8u) != 0u, EMBED_FALSE);
         spine_binary_mark_put(binary, "clamp", (flags & 16u) != 0u, EMBED_FALSE);
-        binary_properties_put(binary, flags >> 5u);
+        // the softness of version 5.0 has the first bit of the count of version 4.3
+        spine_binary_refused(binary, last && ((flags & 32u) != 0u), REDDO2D_UNKNOWN);
+        binary_properties_put(binary, last ? spine_binary_count(binary) : (flags >> 5u));
         binary_flagged_put(binary, s_offsets, SPINE_ROWS(s_offsets), spine_binary_byte(binary), EMBED_FALSE);
-        binary_flagged_put(binary, s_mixes, SPINE_ROWS(s_mixes), spine_binary_byte(binary), EMBED_TRUE);
+        const unsigned int mixes = spine_binary_byte(binary);
+        // the last two bits are of properties that the maps refuse
+        binary_flagged_put(binary, s_mixes, SPINE_ROWS(s_mixes), mixes, EMBED_TRUE);
         return;
     }
     spine_binary_mark_put(binary, "relative", (flags & 4u) != 0u, EMBED_FALSE);
@@ -295,7 +334,7 @@ static void binary_path_put(SpineBinary *binary)
 {
     const embed_bool late = binary->version >= SPINE_VERSION(4u, 3u);
     binary_skin_put(binary, SPINE_VERSION(4u, 2u));
-    binary_bound_put(binary, late ? "slot" : "target", SPINE_LIST_SLOTS);
+    binary_bound_put(binary, late ? "slot" : "target", SPINE_LIST_SLOTS, 0u);
     unsigned int position = 0u;
     unsigned int spacing = 0u;
     unsigned int rotate = 0u;
@@ -413,12 +452,13 @@ static void binary_slider_put(SpineBinary *binary)
 {
     const unsigned int flags = spine_binary_byte(binary);
     const embed_bool boned = (flags & 64u) != 0u;
+    const embed_bool last = binary->version >= SPINE_VERSION(5u, 0u);
     spine_binary_mark_put(binary, "skin", (flags & 1u) != 0u, EMBED_FALSE);
     spine_binary_mark_put(binary, "loop", (flags & 2u) != 0u, EMBED_FALSE);
     spine_binary_mark_put(binary, "additive", (flags & 4u) != 0u, EMBED_FALSE);
     if ((flags & 8u) != 0u)
     {
-        spine_binary_float_put(binary, (boned && binary->extra) ? "max" : "time", 0.0);
+        spine_binary_float_put(binary, (boned && binary->extra && !last) ? "max" : "time", 0.0);
     }
     if ((flags & 16u) == 0u)
     {
@@ -431,12 +471,26 @@ static void binary_slider_put(SpineBinary *binary)
     if (boned)
     {
         spine_binary_mark_put(binary, "local", (flags & 128u) != 0u, EMBED_FALSE);
-        const unsigned int bone = spine_binary_count(binary);
+        const unsigned int given = spine_binary_count(binary);
+        // a place of 0 is a source of vertices, which the import does not hold
+        spine_binary_refused(binary, last && (given == 0u), REDDO2D_UNKNOWN);
+        const unsigned int bone = given - ((last && (given != 0u)) ? 1u : 0u);
         spine_binary_text_put(binary, "bone", spine_binary_found(binary, SPINE_LIST_BONES, bone));
+        if (last)
+        {
+            // the bone that the slider is relative to
+            spine_binary_none(binary);
+        }
         spine_binary_float_put(binary, "from", 0.0);
         spine_binary_code_put(binary, "property", s_properties, SPINE_ROWS(s_properties), spine_binary_byte(binary));
         spine_binary_float_put(binary, "to", 0.0);
         spine_binary_float_put(binary, "scale", 1.0);
+    }
+    if (boned && last)
+    {
+        spine_binary_float_put(binary, "max", 0.0);
+        // the softness, which the import does not hold
+        spine_binary_refused(binary, spine_binary_float(binary) != 0.0, REDDO2D_UNKNOWN);
     }
     if ((binary->driven != REDDO2D_NONE) && (binary->answer == REDDO2D_READ))
     {
@@ -486,6 +540,7 @@ static void binary_constraints_late_put(SpineBinary *binary)
     const unsigned int count = spine_binary_count(binary);
     spine_binary_grown(binary, SPINE_LIST_CONSTRAINTS, count);
     spine_binary_grown(binary, SPINE_LIST_KINDS, count);
+    spine_binary_grown(binary, SPINE_LIST_MAPS, count);
     spine_binary_opened(binary, "constraints", '[');
     for (unsigned int at = 0u; (binary->answer == REDDO2D_READ) && (at < count); at += 1u)
     {
@@ -500,6 +555,7 @@ static void binary_constraints_late_put(SpineBinary *binary)
         spine_binary_word_put(binary, "type", row->word);
         spine_binary_text_put(binary, "name", name);
         row->put(binary);
+        spine_binary_listed(binary, SPINE_LIST_MAPS, at, binary->mapped);
         spine_binary_closed(binary, '}');
     }
     spine_binary_closed(binary, ']');
@@ -508,6 +564,11 @@ static void binary_constraints_late_put(SpineBinary *binary)
 void spine_binary_records_put(SpineBinary *binary)
 {
     binary_bones_put(binary);
+    if (binary->version >= SPINE_VERSION(5u, 0u))
+    {
+        // the groups, whose clips come after the `slot` records
+        spine_binary_none(binary);
+    }
     binary_slots_put(binary);
     if (binary->version >= SPINE_VERSION(4u, 3u))
     {

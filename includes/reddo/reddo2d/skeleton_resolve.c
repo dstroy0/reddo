@@ -171,6 +171,7 @@ static int skeleton_whole_below(double value, unsigned int bound)
 // refusal:
 // - REDDO2D_NAME_UNKNOWN or REDDO2D_TEXT_LONG for the name of a bone
 // - REDDO2D_WORD_COUNT for a `bind` with vertices that have no weights
+// - REDDO2D_RANGE for a count `unweighted` past the vertices
 // - REDDO2D_TWICE for two lines of `bind` with one bone
 static unsigned int skeleton_bones_found(Reddo2dSkeleton *skeleton, const char *text,
                                          const Reddo2dAttachment *attachment)
@@ -179,6 +180,10 @@ static unsigned int skeleton_bones_found(Reddo2dSkeleton *skeleton, const char *
     if ((attachment->binds != 0u) && (attachment->weighted == 0u))
     {
         return REDDO2D_WORD_COUNT;
+    }
+    if (!skeleton_whole_below(attachment->value[REDDO2D_ATTACHMENT_UNWEIGHTED], attachment->vertices + 1u))
+    {
+        return REDDO2D_RANGE;
     }
     unsigned int answer = skeleton_links_found(skeleton, text, attachment->first_link, attachment->links, kinds);
     answer = (answer == REDDO2D_READ)

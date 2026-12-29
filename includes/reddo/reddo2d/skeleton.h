@@ -257,7 +257,10 @@ EMBED_INLINE unsigned int skeleton_kind_scopes(unsigned int kind)
 // is always that of the hull
 #define REDDO2D_ATTACHMENT_INVERSE 18u
 #define REDDO2D_ATTACHMENT_CONVEX 19u
-#define REDDO2D_ATTACHMENT_VALUES 20u
+// the count of the first vertices that have no weights in a file of Spine 5.0. Each has a weight of 1 on the bone of
+// its `slot` here
+#define REDDO2D_ATTACHMENT_UNWEIGHTED 20u
+#define REDDO2D_ATTACHMENT_VALUES 21u
 
 // the most vertices of a path: three for each of 256 knots
 #define REDDO2D_PATH_VERTICES 768u
@@ -377,9 +380,9 @@ EMBED_INLINE unsigned int skeleton_kind_scopes(unsigned int kind)
 #define REDDO2D_TAG_REVERSE 1u
 #define REDDO2D_TAG_PINGPONG 2u
 
-// The place of the angle that a file of Spine before 4.0 has for a key of `rotate`, where bit 1 of `given` says that the
-// key gives it. Such a version turns the shorter way, and its angle can be a count of rounds away. The export to such a
-// version takes that angle
+// The place of the angle that a file of Spine before 4.0 has for a key of `rotate`, where bit 1 of `given` says that
+// the key gives it. Such a version turns the shorter way, and its angle can be a count of rounds away. The export to
+// such a version takes that angle
 #define REDDO2D_TURN_FILE 1u
 
 // The values of an event, and of a key of an event. Then the texts of an event: its string and its audio. Each text
@@ -685,6 +688,9 @@ typedef struct
     double height;
     double fps;
     double reference_scale;
+    unsigned int images_enabled;
+    unsigned int audio_enabled;
+    unsigned int blend_amounts;
     Reddo2dSkeletonCounts room;
     Reddo2dSkeletonCounts count;
     Reddo2dBone *bones;

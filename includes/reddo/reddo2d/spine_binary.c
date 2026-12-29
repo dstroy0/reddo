@@ -435,6 +435,11 @@ static void binary_hash_put(SpineBinary *binary)
     spine_binary_word_put(binary, "hash", text);
 }
 
+void spine_binary_none(SpineBinary *binary)
+{
+    spine_binary_refused(binary, spine_binary_count(binary) != 0u, REDDO2D_UNKNOWN);
+}
+
 // The head `skeleton` of the JSON, and the table of texts after it
 static void binary_head_put(SpineBinary *binary)
 {
@@ -468,6 +473,11 @@ static void binary_head_put(SpineBinary *binary)
     if (binary->extra && (binary->version >= SPINE_VERSION(3u, 7u)))
     {
         (void)binary_said_put(binary, "audio");
+    }
+    if (binary->extra && (binary->version >= SPINE_VERSION(5u, 0u)))
+    {
+        spine_binary_mark_put(binary, "imagesEnabled", spine_binary_truth(binary), EMBED_TRUE);
+        spine_binary_mark_put(binary, "audioEnabled", spine_binary_truth(binary), EMBED_FALSE);
     }
     const unsigned int count = (binary->version >= SPINE_VERSION(3u, 8u)) ? spine_binary_count(binary) : 0u;
     // the table goes out too, as its order has no rule and an export needs it

@@ -46,7 +46,7 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
   physics and slider.
 - **Animate.** The Dopesheet, the Graph, Auto Key, `Ghosting` and a Preview with tracks.
 - **Look.** Rulers, name tags, colors in names, a list of problems with a Fix button, and the metrics of the skeleton.
-- **Import.** Spine JSON and binary of the versions 3.5 to 4.3, and PSD files. A skeleton that you do not change goes
+- **Import.** Spine JSON and binary of the versions 3.5 to 5.0, and PSD files. A skeleton that you do not change goes
   [back to Spine bit for bit](docs/skeleton/spine_import.md#the-trip-back).
 - **Images.** PNG, JPEG and WebP files, in the skeletons, the games and the web player.
 - **Export.** Spine JSON and binary, and PNG, JPEG, WebP and PSD images. Moving images are GIF, APNG and WebP, and videos

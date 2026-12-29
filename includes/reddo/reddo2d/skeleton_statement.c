@@ -37,6 +37,17 @@ static unsigned int skeleton_head_read(SkeletonRead *read, const StatementWord *
     }
     double first = 0.0;
     double second = 0.0;
+    static const char *const s_truths[] = {"imagesEnabled", "audioEnabled", "blendAmounts"};
+    unsigned int *const truths[] = {&skeleton->images_enabled, &skeleton->audio_enabled, &skeleton->blend_amounts};
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_truths) / EMBED_SIZEOF(s_truths[0])); at += 1u)
+    {
+        if (statement_word_is(words[0], s_truths[at]))
+        {
+            const unsigned int truth = statement_truth(words[1], &first);
+            *truths[at] = (first != 0.0) ? 1u : 0u;
+            return truth;
+        }
+    }
     if (layout)
     {
         const int columns = statement_word_is(words[1], "columns");
@@ -424,8 +435,10 @@ static unsigned int skeleton_table_read(SkeletonRead *read, const StatementWord 
 static unsigned int skeleton_top_read(SkeletonRead *read, const StatementWord *words, unsigned int count,
                                       unsigned int next)
 {
-    static const char *const heads[] = {"skeleton", "x",    "y",     "size",           "fps",   "images",
-                                        "audio",    "hash", "spine", "referenceScale", "layout"};
+    static const char *const heads[] = {
+        "skeleton",     "x",           "y",     "size",           "fps",    "images",
+        "audio",        "hash",        "spine", "referenceScale", "layout", "imagesEnabled",
+        "audioEnabled", "blendAmounts"};
     if (!read->headed && !statement_word_is(words[0], "skeleton"))
     {
         return REDDO2D_NO_HEAD;

@@ -542,6 +542,9 @@ unsigned int reddo2d_skeleton_read(const Reddo2dSkeletonCfg *args)
     skeleton->height = 0.0;
     skeleton->fps = 30.0;
     skeleton->reference_scale = 100.0;
+    skeleton->images_enabled = 1u;
+    skeleton->audio_enabled = 0u;
+    skeleton->blend_amounts = 1u;
     SkeletonRead read = {.skeleton = skeleton, .text = args->text, .walk = 1u, .block = SKELETON_TOP};
     unsigned int line = 0u;
     unsigned int answer = skeleton_timelines_sorted() ? REDDO2D_READ : REDDO2D_UNKNOWN;

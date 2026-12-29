@@ -234,25 +234,30 @@ static const StatementKey *spine_write_key(const SpineSource *source, const char
     return EMBED_NULL;
 }
 
+// The place of the value of the key `word` of `source`, REDDO2D_NONE for none. A key that is a digit is its place
+static unsigned int spine_write_place(const SpineSource *source, const char *word)
+{
+    const StatementKey *const key = spine_write_key(source, word);
+    const int digit = (word[0] >= '0') && (word[0] < (char)('0' + REDDO2D_KEY_VALUES)) && (word[1] == '\0');
+    // a digit is far inside an unsigned int
+    return (key != EMBED_NULL) ? key->place : (digit ? (unsigned int)(word[0] - '0') : REDDO2D_NONE);
+}
+
 // The number of the key `word` of `source` into `value`, and whether the source gives it into `given`. The answer is 1,
 // or 0 where the source has no such number
 static int spine_write_value(const SpineSource *source, const char *word, double *value, int *given)
 {
-    if ((source->extra_key != EMBED_NULL) && spine_write_same(source->extra_key, word))
+    for (unsigned int at = 0u; at < SPINE_WRITE_EXTRAS; at += 1u)
     {
-        *value = source->extra;
-        *given = 1;
-        return 1;
+        if ((source->extra_key[at] != EMBED_NULL) && spine_write_same(source->extra_key[at], word))
+        {
+            *value = source->extra[at];
+            *given = 1;
+            return 1;
+        }
     }
-    const StatementKey *const key = spine_write_key(source, word);
-    const int digit = (word[0] >= '0') && (word[0] < (char)('0' + REDDO2D_KEY_VALUES)) && (word[1] == '\0');
-    if ((source->value == EMBED_NULL) || ((key == EMBED_NULL) && !digit))
-    {
-        return 0;
-    }
-    // a digit is far inside an unsigned int
-    const unsigned int place = (key != EMBED_NULL) ? key->place : (unsigned int)(word[0] - '0');
-    if ((source->absent & (1u << place)) != 0u)
+    const unsigned int place = spine_write_place(source, word);
+    if ((source->value == EMBED_NULL) || (place == REDDO2D_NONE) || ((source->absent & (1u << place)) != 0u))
     {
         return 0;
     }
@@ -357,13 +362,13 @@ static void spine_write_number_put(SpineWrite *write, const Reddo2dRule *rule, u
         const Reddo2dRule *const other = &write->rules->rules[at];
         double from = 0.0;
         int from_given = 0;
-        const StatementKey *const own = spine_write_key(source, other->key);
-        const int away = (own != EMBED_NULL) && ((source->absent & (1u << own->place)) != 0u);
+        const unsigned int own = spine_write_place(source, other->key);
+        const int away = (own != REDDO2D_NONE) && ((source->absent & (1u << own)) != 0u);
         const int named = (other->statement == REDDO2D_RULE_ROW) && spine_write_same(other->member, rule->from);
         if (named && away)
         {
-            // a value that does not go out reads as 0, and this one takes it
-            fallback = 0.0;
+            // a value that does not go out has no number to take, and this one has the number of the ruleset
+            fallback = rule->away;
             defaulted = 1;
         }
         else if (named && spine_write_value(source, other->key, &from, &from_given))
@@ -375,8 +380,8 @@ static void spine_write_number_put(SpineWrite *write, const Reddo2dRule *rule, u
     }
     const double turned = spine_write_turned(rule, value);
     const int left_out = ((colored || !defaulted) && !given) || (defaulted && (turned == fallback));
-    const StatementKey *const key = spine_write_key(source, rule->key);
-    const int forced = (key != EMBED_NULL) && ((source->forced & (1u << key->place)) != 0u);
+    const unsigned int place = spine_write_place(source, rule->key);
+    const int forced = (place != REDDO2D_NONE) && ((source->forced & (1u << place)) != 0u);
     const int always = (rule->always != 0u) && ((rule->until == 0u) || (write->build < rule->until));
     // the binary has the sign of a zero, and its default has none
     const int zeroed = write->whole && statement_zero_signed(turned);
@@ -447,8 +452,10 @@ static void spine_write_links_put(SpineWrite *write, const Reddo2dRule *rule, co
 }
 
 // The vertices of an attachment with weights, by the list `rule`. Each is the count of its bones, then the place, x, y
-// and the weight of each bone. The list of links holds the bone of each weight
-static void spine_write_weights_put(SpineWrite *write, const Reddo2dRule *rule, const Reddo2dAttachment *attachment)
+// and the weight of each bone. The list of links holds the bone of each weight. The first `leading` vertices go out as
+// x and y alone
+static void spine_write_weights_put(SpineWrite *write, const Reddo2dRule *rule, const Reddo2dAttachment *attachment,
+                                    unsigned int leading)
 {
     const Reddo2dSkeleton *const skeleton = write->skeleton;
     const float *number = &skeleton->numbers[attachment->first_number];
@@ -458,13 +465,17 @@ static void spine_write_weights_put(SpineWrite *write, const Reddo2dRule *rule, 
         // the read holds the count of the bones to REDDO2D_VERTEX_BONES
         const unsigned int bones = (unsigned int)number[0];
         number += 1;
-        spine_write_member(write, EMBED_NULL, 0u);
-        spine_write_ruled_number(write, rule, (double)bones);
+        const int bare = vertex < leading;
+        if (!bare)
+        {
+            spine_write_member(write, EMBED_NULL, 0u);
+            spine_write_ruled_number(write, rule, (double)bones);
+        }
         for (unsigned int bone = 0u; bone < bones; bone += 1u)
         {
             const double values[SPINE_WRITE_WEIGHT + 1u] = {(double)REDDO2D_SKELETON_INDEX(*link), (double)number[0],
                                                             statement_turned((double)number[1]), (double)number[2]};
-            for (unsigned int at = 0u; at < (SPINE_WRITE_WEIGHT + 1u); at += 1u)
+            for (unsigned int at = bare ? 1u : 0u; at < (bare ? 3u : (SPINE_WRITE_WEIGHT + 1u)); at += 1u)
             {
                 spine_write_member(write, EMBED_NULL, 0u);
                 spine_write_ruled_number(write, rule, values[at]);
@@ -488,7 +499,7 @@ static void spine_write_list_put(SpineWrite *write, const Reddo2dRule *rule, con
         spine_write_opened(write, rule->member, '[');
         if ((source->weighted != EMBED_NULL) && (list->numbers == EMBED_NULL))
         {
-            spine_write_weights_put(write, rule, source->weighted);
+            spine_write_weights_put(write, rule, source->weighted, source->leading);
         }
         for (unsigned int number = 0u; (list->numbers != EMBED_NULL) && (number < list->count); number += 1u)
         {

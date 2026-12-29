@@ -54,6 +54,9 @@ static unsigned int spine_table_put(SpineImport *import, unsigned int head)
     const unsigned int count = spine_count(import, table);
     unsigned int element = table + 1u;
     unsigned int answer = REDDO2D_READ;
+    // a binary of the first builds of the beta 5.0 has no amount of a blend
+    const embed_bool amounts = !import->binary || (spine_member(import, 0u, "blendAmounts") == 0u);
+    mmgr_line_put(import->out, amounts ? "" : "blendAmounts false\n");
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < count); at += 1u)
     {
         char text[REDDO2D_CHAIN_BYTES];
@@ -261,6 +264,19 @@ static unsigned int spine_maps_walked(SpineImport *import, unsigned int node, un
     return answer;
 }
 
+// The property whose mix has the member `member` in the file, SPINE_PROPERTIES for none. `rules` holds the rows of the
+// transform, and `named` those of its properties
+static unsigned int spine_property_named(SpineRules rules, SpineRules named, const char *member)
+{
+    unsigned int found = SPINE_PROPERTIES;
+    for (unsigned int at = 0u; (member[0] != '\0') && (at < named.count) && (at < SPINE_PROPERTIES); at += 1u)
+    {
+        const Reddo2dRule *const rule = spine_rule_found(rules, named.rows[at].key);
+        found = ((rule != EMBED_NULL) && spine_same(rule->member, member)) ? at : found;
+    }
+    return found;
+}
+
 // The mixes and the maps of the transform `record`, and the mixes that act into its `mapped`. `rules` holds the rows of
 // the transform, and `properties` is the record of the maps. A property that no map gives has a mix of 0, and the mix
 // of y then takes that 0 where it is not there. The answer is REDDO2D_READ, or a refusal
@@ -291,6 +307,14 @@ static unsigned int spine_transform_maps_put(SpineImport *import, SpineRecord *r
         row.member[0] = acts ? row.member[0] : '\0';
         row.negate = acts ? row.negate : 0u;
         row.given = acts ? row.given : 1u;
+        // a mix that takes the one of a property that no map gives has a value of its own
+        const unsigned int from = spine_property_named(rules, named, row.from);
+        const embed_bool away = acts && (from < SPINE_PROPERTIES) && (((record->mapped >> from) & 1u) == 0u) &&
+                                (row.away != 0.0) && (spine_ruled_member(import, node, &row) == 0u);
+        row.fallback = away ? row.away : row.fallback;
+        row.from[0] = away ? '\0' : row.from[0];
+        row.given = away ? 1u : row.given;
+        row.defaulted = away ? 1u : row.defaulted;
         answer = spine_rule_put(import, node, &row);
     }
     // a map of each property to itself is what a transform with no map does
