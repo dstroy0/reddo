@@ -247,7 +247,7 @@ def reddo_alone(a):
         print(cdb_answer(answer.stdout.decode("utf-8", errors="replace")))
         return 0
     with open(REDDO_ALONE_LOG, "wb") as out:
-        process = subprocess.Popen([program, a.file], cwd=harness_window.ROOT, env=env, stdin=subprocess.DEVNULL,
+        process = subprocess.Popen([program, a.file] + (["--animate-mode"] if a.animate else []), cwd=harness_window.ROOT, env=env, stdin=subprocess.DEVNULL,
                                    stdout=out, stderr=subprocess.STDOUT)
     try:
         code = process.wait(a.wait)
@@ -341,6 +341,7 @@ def register(window):
     p.add_argument("--wait", type=float, default=4.0, help="the seconds after the start of tab before the open")
     p.add_argument("--alone", action="store_true", help="reddo started by the harness with no tab, its output to "
                    "build/harness/reddo_alone.txt; --wait is the seconds in which an end of reddo prints its output")
+    p.add_argument("--animate", action="store_true", help="with --alone, a skeleton opened in animate mode")
     p.add_argument("--debugged", action="store_true", help="with --alone, reddo started under cdb, which prints the "
                    "first fault with the registers and the stack, then quits")
     p.set_defaults(fn=cmd_reddo)

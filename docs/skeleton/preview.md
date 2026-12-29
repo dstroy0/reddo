@@ -17,3 +17,5 @@ statement. Speed and Alpha change the track at once. Mix, Repeat, Hold Previous 
 animation set on the track. Track 0 shows no Alpha, Hold Previous or Additive. Show bones
 draws the bones of the pose over the images, for all the tracks. An edit of the text plays at once, and
 each track keeps its animations by their names.
+
+![The Preview with Show bones on, over the fighter in its walk](../images/preview_bones.png)

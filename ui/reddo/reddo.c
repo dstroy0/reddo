@@ -330,16 +330,6 @@ static int reddo_window_opened(Reddo *reddo)
         (void)mmgr_line_finish(&why);
         return EMBED_CALL(reddo_refused, ReddoCfg, .reddo = reddo, .text = reason) == 0;
     }
-    // the system copies both icons, and the window opens without them where the pool has no cell
-    Raster title;
-    Raster taskbar;
-    if (EMBED_CALL(path_icon.window, PathIconCfg, .icon = &s_reddo_icon, .title = &title, .taskbar = &taskbar,
-                   .owner = g_reddo_owner))
-    {
-        EMBED_CALL(system_title_icon.icon, SystemTitleIconCfg, .system = reddo->system, .title_icon = &title,
-                   .taskbar_icon = &taskbar);
-        g_platform_guard->buf_release(title.pixels, g_reddo_owner);
-    }
     // the system's wish for less motion, as the window opens
     reddo->chrome.motion_system =
         EMBED_CALL(window_system_position.motion_reduce, SystemPositionCfg, .system_read = reddo->system);
@@ -350,6 +340,24 @@ static int reddo_window_opened(Reddo *reddo)
                .table = reddo->game ? reddo_gameview_work_table() : reddo_skeletonview_work_table(),
                .frame = &reddo->frame);
     return 1;
+}
+
+// The icons of reddo given to the system, which copies both. The window goes on without them where the pool has no
+// cell.
+//
+// The window has its first frame before this call. Windows makes the button of the taskbar as the window opens, and it
+// takes no icon from a window that is not in sight yet
+static void reddo_icon_given(const Reddo *reddo)
+{
+    Raster title;
+    Raster taskbar;
+    if (EMBED_CALL(path_icon.window, PathIconCfg, .icon = &s_reddo_icon, .title = &title, .taskbar = &taskbar,
+                   .owner = g_reddo_owner))
+    {
+        EMBED_CALL(system_title_icon.icon, SystemTitleIconCfg, .system = reddo->system, .title_icon = &title,
+                   .taskbar_icon = &taskbar);
+        g_platform_guard->buf_release(title.pixels, g_reddo_owner);
+    }
 }
 
 // The window run until it closes, with the pacer and the baker beside it. Both stop after the window. A skeleton needs
@@ -380,6 +388,7 @@ static int reddo_run(Reddo *reddo)
     // The first frame, as tab draws it before its run (ui/gui/src/main.c). The size of the window came before the view
     // opened, and that frame did not draw. No wake comes before an input
     EMBED_CALL(reddo_framed, ReddoCfg, .reddo = reddo);
+    reddo_icon_given(reddo);
     EMBED_CALL(system_table.run, SystemCfg, .system = reddo->system);
     if (watched)
     {

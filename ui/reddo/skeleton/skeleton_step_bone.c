@@ -824,6 +824,24 @@ int skeleton_step_values_put(const SkeletonStepCfg *args)
     return changed;
 }
 
+// The toast of a typed rotation of a bone in the world that is past a whole turn, as Spine gives one. The world has no
+// whole turns, and the bone takes the rest of the turn alone
+static void value_turn_toasted(const SkeletonStepCfg *args, float turn)
+{
+    const int turns =
+        (args->owns->values->kind == VALUES_BONE) &&
+        (EMBED_CALL(reddo_skeleton_value_field.tool, ReddoSkeletonValueFieldCfg, .at = args->at) ==
+         REDDO2D_TOOL_ROTATE) &&
+        (skeleton_read_values_axes(&(SkeletonReadCfg){.state = args->state, .at = args->at}) == REDDO2D_AXES_WORLD);
+    if (turns && (arith_abs_f32(turn) > 360.0f))
+    {
+        skeleton_call_toasted(&(SkeletonCallCfg){
+            .state = args->state,
+            .owns = args->owns,
+            .toast = &(ReddoSkeletonToast){.action = "Rotate", .things = {"World", EMBED_NULL}, .counts = {360u, 0u}}});
+    }
+}
+
 int skeleton_step_value_typed(const SkeletonStepCfg *args)
 {
     if (skeleton_read_value_text(&(SkeletonReadCfg){.state = args->state, .at = args->at}) == EMBED_NULL)
@@ -838,17 +856,23 @@ int skeleton_step_value_typed(const SkeletonStepCfg *args)
     ReddoSkeletonMath math;
     const unsigned int names =
         (args->owns->values->kind == VALUES_BONE) ? (REDDO_SKELETON_MATH_LENGTH | REDDO_SKELETON_MATH_ROTATION) : 0u;
-    return EMBED_CALL(reddo_skeleton_number.read, ReddoSkeletonNumberCfg, .text = args->text, .length = args->length,
-                      .names = names, .math_out = &math, .act_out = &act, .number_out = &number) &&
-           skeleton_step_values_put(&(SkeletonStepCfg){.state = args->state,
-                                                       .owns = args->owns,
-                                                       .at = args->at,
-                                                       .act = act,
-                                                       .operand = number,
-                                                       .math = &math,
-                                                       .base = value,
-                                                       .drag = REDDO_TEXT_ALONE,
-                                                       .continues = 0});
+    const int reads =
+        EMBED_CALL(reddo_skeleton_number.read, ReddoSkeletonNumberCfg, .text = args->text, .length = args->length,
+                   .names = names, .math_out = &math, .act_out = &act, .number_out = &number) != 0;
+    if (reads)
+    {
+        value_turn_toasted(args, EMBED_CALL(reddo_skeleton_number.acted, ReddoSkeletonNumberCfg, .act = act,
+                                            .number = value, .operand = number, .math = &math));
+    }
+    return reads && skeleton_step_values_put(&(SkeletonStepCfg){.state = args->state,
+                                                                .owns = args->owns,
+                                                                .at = args->at,
+                                                                .act = act,
+                                                                .operand = number,
+                                                                .math = &math,
+                                                                .base = value,
+                                                                .drag = REDDO_TEXT_ALONE,
+                                                                .continues = 0});
 }
 
 int skeleton_step_value_stepped(const SkeletonStepCfg *args)

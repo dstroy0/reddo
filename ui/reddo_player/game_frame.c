@@ -168,6 +168,11 @@ static void game_shown(GameCompositor *game)
                    .part = written);
     }
     game->whole = 0u;
+    if (game->marked == 0u)
+    {
+        game->marked = 1u;
+        game_icon_given(game);
+    }
 }
 
 // the steps of the time since the last wake, then the scene drawn between the last two and the frame presented

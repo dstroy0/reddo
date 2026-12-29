@@ -128,6 +128,16 @@ static void values_checked(Work *work, const WindowFrame *frame)
     check_that((key_typed(work, frame, "Enter") == (int)WORK_EDITED) && value_is(0u, "-400") &&
                    !view_holds(key, "-400") && (key_state(REDDO2D_TOOL_ROTATE) == REDDO_SKELETON_EDITOR_KEY_CHANGED),
                "in animate mode the number is a change with no key, also past a whole turn");
+    const int silent = shown_read().toast[0] == 0;
+    EMBED_CALL(reddo_skeleton_editor.picked, ReddoSkeletonEditorCfg, .tool = REDDO2D_TOOL_ROTATE,
+               .axes = REDDO2D_AXES_WORLD);
+    (void)pressed(work, frame, part);
+    (void)field_typed(work, frame, "400");
+    (void)key_typed(work, frame, "Enter");
+    check_that(silent && value_is(0u, "40") &&
+                   EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = shown_read().toast, .other = "Rotate: World 360",
+                              .cap = REDDO2D_CHAIN_BYTES),
+               "a number past a whole turn in the axes World turns the bone by the rest, and a toast says so");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_MODE);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);

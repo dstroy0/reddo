@@ -48,7 +48,8 @@ steps. Shift makes the steps smaller.
 With no field open, the arrow keys change the value of the picked tool. Left and Right take its first number, and Up and
 Down its second.
 
-In setup mode Rotate goes from 0 to 360, and in animate mode a value past 360 is a whole turn more.
+In setup mode Rotate goes from 0 to 360, and in animate mode a value past 360 is a whole turn more. The axes World have
+no whole turns. There a number past 360 turns the bone by the rest alone, and the toast `Rotate: World 360` says so.
 
 ## Math in a number field
 

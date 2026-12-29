@@ -42,7 +42,8 @@
 // other wake. Thus the queue of the window holds one wake at most, and a slow frame keeps no input back.
 //
 // The watch sets `changed` at a save, and `refused` is 1 while the files of the game refuse. `whole` is 1 where the
-// next wake draws the whole frame: at the start of a run, and after the window changes its size
+// next wake draws the whole frame: at the start of a run, and after the window changes its size. `marked` is 1 after
+// the window has its icons
 typedef struct
 {
     const char *game_file;
@@ -65,11 +66,16 @@ typedef struct
     embed_atomic_u32 changed;
     unsigned int refused;
     unsigned int whole;
+    unsigned int marked;
 } GameCompositor;
 
 // the events of the window of `game`, which game_frame.c answers
 const SystemEvents *game_events(void);
 
+// The icons of reddo given to the system for the window of `game`, after its first frame (main.c). The system copies
+// both, and the window goes on without them where the pool has no cell. The taskbar of Windows takes no icon from a
+// window that is not in sight yet
+void game_icon_given(const GameCompositor *game);
 // the input `input` given to the world of `game`, as a key or a pad (game_frame.c)
 void game_input_applied(void *context, const Input *input);
 // the pacer of `game`, which wakes the window at each refresh of the display until the game stops (game_frame.c)

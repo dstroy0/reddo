@@ -188,7 +188,13 @@ static int game_window_opened(GameCompositor *game)
         game_said(reason);
         return 0;
     }
-    // the system copies both icons, and the window opens without them where the pool has no cell
+    EMBED_CALL(system_table.act, SystemCfg, .system = game->system, .act = ACT_DECORATED);
+    (void)EMBED_CALL(system_gamepads.pads, SystemPadsCfg, .system = game->system, .on = 1, .owner = g_game_owner);
+    return 1;
+}
+
+void game_icon_given(const GameCompositor *game)
+{
     Raster title;
     Raster taskbar;
     if (EMBED_CALL(path_icon.window, PathIconCfg, .icon = &s_reddo_icon, .title = &title, .taskbar = &taskbar,
@@ -198,9 +204,6 @@ static int game_window_opened(GameCompositor *game)
                    .taskbar_icon = &taskbar);
         g_platform_guard->buf_release(title.pixels, g_game_owner);
     }
-    EMBED_CALL(system_table.act, SystemCfg, .system = game->system, .act = ACT_DECORATED);
-    (void)EMBED_CALL(system_gamepads.pads, SystemPadsCfg, .system = game->system, .on = 1, .owner = g_game_owner);
-    return 1;
 }
 
 // The clock of the steps of `game` begun at the speed of `--speed`, else at the speed of its game, with no step yet.
