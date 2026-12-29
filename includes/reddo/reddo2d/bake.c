@@ -39,7 +39,8 @@ static unsigned int bake_frame_side(double size, unsigned int scale)
 // the frames of the animation `at`: one for each step of the fps through its duration, and one at least
 static unsigned int bake_animation_frames(const Reddo2dSkeleton *skeleton, unsigned int at)
 {
-    const float steps = arith_ceil_f32((float)(skeleton->animations[at].duration * skeleton->fps));
+    const double seconds = skeleton->animations[at].duration - REDDO2D_KEY_NEAR;
+    const float steps = arith_ceil_f32((float)(seconds * skeleton->fps));
     // the frames of an animation are far fewer than an unsigned int counts
     return (steps < 1.0f) ? 1u : (unsigned int)steps;
 }

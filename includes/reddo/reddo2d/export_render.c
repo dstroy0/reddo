@@ -33,8 +33,8 @@
 
 // the most frames of one export, and the most frames of the pause after an animation
 #define RENDER_FRAMES (1u << 20u)
-// The part of a frame, and the part of a pixel, that a count forgives. A duration is a decimal, and a corner of an
-// image goes through the turns of its bones
+// The part of a frame, and the part of a pixel, that a count forgives. A corner of an image goes through the turns of
+// its bones
 #define RENDER_FORGIVEN 0.0001
 
 // the passes of the walk
@@ -166,7 +166,8 @@ static double render_plays(const Reddo2dExportSettings *settings)
 static RenderRun render_run(const ExportRender *render, unsigned int animation)
 {
     const Reddo2dExportSettings *const settings = render->settings;
-    const double seconds = render->skeleton->animations[animation].duration * render_plays(settings);
+    const double seconds =
+        (render->skeleton->animations[animation].duration + REDDO2D_KEY_NEAR) * render_plays(settings);
     const double steps = arith_floor((seconds * settings->fps) + RENDER_FORGIVEN);
     const double most = (double)RENDER_FRAMES;
     // the count is inside the bound of the frames

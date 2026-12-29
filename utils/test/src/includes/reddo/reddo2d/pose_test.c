@@ -108,6 +108,25 @@ static const char s_twist[] = "skeleton twist\n"
                               "root.rotate(deg 0) twist stepped\n"
                               "end\n";
 
+// the keys of the frame 8 of 30 a second, whose time in the text comes after that of the frame
+static const char s_rounded[] = "skeleton rounded\n"
+                                "fps 30\n"
+                                "bone root\n"
+                                "slot root.skin attachment open\n"
+                                "skin default\n"
+                                "attachment root.skin.open point\n"
+                                "attachment root.skin.shut point\n"
+                                "attachment root.skin.run region path run_ count 4\n"
+                                "end\n"
+                                "animation blink\n"
+                                "time 0\n"
+                                "root.rotate(deg 0)\n"
+                                "root.skin.sequence(run loop 0 0.1)\n"
+                                "time 0.2667\n"
+                                "root.rotate(deg 90)\n"
+                                "root.skin.attachment(shut)\n"
+                                "end\n";
+
 // the length of a terminated text of the check, a few hundred bytes at most
 static unsigned int length_of(const char *text)
 {
@@ -193,6 +212,21 @@ static void animation_checked(void)
     EMBED_CALL(reddo2d_pose.animated, Reddo2dPoseCfg, .pose = &s_pose, .animation = animation, .time = 2.0);
     check_that(near(bone_of("root.arm")->local.rotation, 90.0f), "a time past the last key holds the last key");
     check_that((s_pose.order[0] == 1u) && (s_pose.order[1] == 0u), "a draw order key moves its `slot`");
+}
+
+// A frame takes a key whose time the text rounds to a little after that of the frame, and the frame before it does not
+static void rounded_checked(void)
+{
+    check_that(posed(s_rounded) == REDDO2D_READ, "the skeleton of the rounded keys reads");
+    const unsigned int shut = EMBED_CALL(reddo2d_skeleton.attachment, Reddo2dSkeletonCfg, .skeleton_read = &s_skeleton,
+                                         .skin = s_pose.skin, .slot = 0u, .name = "shut");
+    EMBED_CALL(reddo2d_pose.animated, Reddo2dPoseCfg, .pose = &s_pose, .animation = 0u, .time = 7.0 / 30.0);
+    const unsigned int before = s_pose.slots[0].attachment;
+    EMBED_CALL(reddo2d_pose.animated, Reddo2dPoseCfg, .pose = &s_pose, .animation = 0u, .time = 8.0 / 30.0);
+    check_that((shut != REDDO2D_NONE) && (before != shut) && (s_pose.slots[0].attachment == shut),
+               "an attachment key shows at its own frame, and not at the frame before it");
+    check_that(bone_of("root")->local.rotation == 90.0f,
+               "a turn has the whole value of its key at the frame of the key");
 }
 
 static void ik_checked(void)
@@ -452,6 +486,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     setup_checked();
     animation_checked();
+    rounded_checked();
     ik_checked();
     ik_scaled_checked();
     transform_checked();

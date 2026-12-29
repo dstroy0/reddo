@@ -340,9 +340,24 @@ static Color pixel_of(unsigned int at, unsigned int x, unsigned int y)
     return s_page[((region->y + y) * s_page_width) + region->x + x];
 }
 
+// the frames of an animation of `seconds` at 30 a second
+static unsigned int frames_of(const char *seconds)
+{
+    char text[256];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, "skeleton length\nsize 8 8\nfps 30\nbone root\nanimation move\ntime ");
+    mmgr_line_put(&line, seconds);
+    mmgr_line_put(&line, "\nroot.rotate(deg 90)\nend\n");
+    (void)mmgr_line_finish(&line);
+    check_that(read_of(text) == REDDO2D_READ, "the skeleton of the length reads");
+    return EMBED_CALL(reddo2d_bake.frames, Reddo2dBakeCfg, .skeleton_read = &s_skeleton);
+}
+
 static void square_checked(void)
 {
     unsigned int refused = 0u;
+    check_that((frames_of("0.2667") == 8u) && (frames_of("0.3333") == 10u) && (frames_of("0.28") == 9u),
+               "a length that the text rounds has its own frames, and a part of a frame has one more");
     check_that(read_of(s_square) == REDDO2D_READ, "the skeleton of the square reads");
     check_that(EMBED_CALL(reddo2d_bake.frames, Reddo2dBakeCfg, .skeleton_read = &s_skeleton) == 2u,
                "an animation of a second at 2 fps has 2 frames");

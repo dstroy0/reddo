@@ -17,7 +17,8 @@ typedef struct
     unsigned int end;
 } PoseTimeline;
 
-// The last key of the timeline at or before `time`, by a binary search, REDDO2D_NONE where the first comes after it
+// The last key of the timeline at or before `time`, by a binary search, REDDO2D_NONE where the first comes after it. A
+// key less than REDDO2D_KEY_NEAR after `time` counts as one at `time`
 static unsigned int pose_key_found(const PoseTimeline *timeline, double time)
 {
     unsigned int low = timeline->first;
@@ -25,7 +26,7 @@ static unsigned int pose_key_found(const PoseTimeline *timeline, double time)
     while (low < high)
     {
         const unsigned int middle = low + ((high - low) / 2u);
-        const int after = timeline->keys[middle].time > time;
+        const int after = timeline->keys[middle].time > (time + REDDO2D_KEY_NEAR);
         low = after ? low : (middle + 1u);
         high = after ? middle : high;
     }
@@ -42,7 +43,9 @@ static float pose_share(const PoseTimeline *timeline, unsigned int at, double ti
     }
     const Reddo2dKey *const key = &timeline->keys[at];
     // the time of a step lies inside the range of a float
-    const float percent = (float)((time - key->time) / (timeline->keys[at + 1u].time - key->time));
+    const float passed = (float)((time - key->time) / (timeline->keys[at + 1u].time - key->time));
+    // a time just before its key is at the key
+    const float percent = arith_max_f32(passed, 0.0f);
     return EMBED_CALL(reddo2d_pose.curved, Reddo2dPoseCfg, .key_read = key, .percent = percent);
 }
 
@@ -246,7 +249,9 @@ static void pose_attached_put(const Reddo2dPose *pose, const PoseStep *step, Red
         slot->deform_share = pose_stepped(step, 0u, 0.0f, 1.0f);
         return;
     }
-    slot->sequence = pose_image_shown(&pose->skeleton->attachments[slot->attachment], key, step->time - key->time);
+    // a time just before the key is at the key
+    slot->sequence =
+        pose_image_shown(&pose->skeleton->attachments[slot->attachment], key, arith_max(step->time - key->time, 0.0));
 }
 
 // the key of the step on a timeline of a `slot` put on its `slot`

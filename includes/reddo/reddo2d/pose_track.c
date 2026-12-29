@@ -63,12 +63,15 @@ static unsigned int track_first_after(const Reddo2dKey *keys, unsigned int low, 
     return low;
 }
 
-// The constraints of the reset keys that a step of `animation` passes, from the time `last` to the time `now`. Each
-// comes to rest at the time `track_time` of the play. A step that wraps past the end passes the keys after `last` and
-// the keys up to `now`. The reset keys of one constraint lie together in the order of their times
+// The constraints of the reset keys that a step of `animation` passes, from the time `from_time` to the time `to_time`.
+// Each comes to rest at the time `track_time` of the play. A step that wraps past the end passes the keys after the
+// first and the keys up to the second. The reset keys of one constraint lie together in the order of their times. A key
+// less than REDDO2D_KEY_NEAR after a time counts as one at that time, as a pose takes it
 static void track_resets_passed(const Reddo2dSkeleton *skeleton, const Reddo2dAnimation *animation,
-                                Reddo2dPhysics *physics, double last, double now, double track_time)
+                                Reddo2dPhysics *physics, double from_time, double to_time, double track_time)
 {
+    const double last = from_time + REDDO2D_KEY_NEAR;
+    const double now = to_time + REDDO2D_KEY_NEAR;
     const Reddo2dKey *const keys = &skeleton->keys[animation->first_key];
     const double end = ARITH_F64_MAX;
     const unsigned int first =

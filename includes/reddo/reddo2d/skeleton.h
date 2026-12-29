@@ -323,6 +323,10 @@ EMBED_INLINE unsigned int skeleton_kind_scopes(unsigned int kind)
 #define REDDO2D_TIMELINE_FOLDER 32u
 #define REDDO2D_TIMELINES 33u
 #define REDDO2D_KEY_VALUES 6u
+// The seconds that the text can move a time, half of the last of its 4 places. The frame 8 of 30 a second is at
+// 0.266667, and its key at 0.2667. Thus a pose has a key that comes less than this after its time. A count of the
+// frames of an animation forgives as much
+#define REDDO2D_KEY_NEAR 0.00005
 // whether a key of the timeline `line_` names an attachment of a skin
 #define REDDO2D_TIMELINE_ATTACHED(line_)                                                                               \
     (((line_) == REDDO2D_TIMELINE_DEFORM) || ((line_) == REDDO2D_TIMELINE_SEQUENCE))

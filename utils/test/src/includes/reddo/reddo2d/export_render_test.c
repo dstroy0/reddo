@@ -154,6 +154,38 @@ static void frames_checked(void)
                "a range keeps its frames alone");
 }
 
+// An animation of 10 frames at 30 a second, whose length the text rounds down
+static const char s_third[] = "skeleton third\n"
+                              "x -5\n"
+                              "y -5\n"
+                              "size 10 10\n"
+                              "fps 30\n"
+                              "bone root\n"
+                              "slot root.box attachment box\n"
+                              "skin default\n"
+                              "attachment root.box.box region\n"
+                              "rect -5 -5 10 10 color ff0000ff\n"
+                              "end\n"
+                              "end\n"
+                              "animation move\n"
+                              "time 0\n"
+                              "root.rotate(deg 0)\n"
+                              "time 0.3333\n"
+                              "root.rotate(deg 90)\n"
+                              "end\n";
+
+static void third_checked(void)
+{
+    const char *const had = s_drawn;
+    s_drawn = s_third;
+    settings_begun(REDDO2D_FORMAT_PNG);
+    s_settings.fps = 30.0;
+    check_that((drawn("third/", REDDO2D_NONE) == REDDO2D_READ) && (file_read("third/move_9.png") != 0ULL) &&
+                   (file_read("third/move_10.png") == 0ULL) && (file_read("third/move_8.png") != 0ULL),
+               "an animation has each of its frames where the text rounds its length");
+    s_drawn = had;
+}
+
 static void partly_checked(void)
 {
     s_drawn = s_partly;
@@ -590,8 +622,8 @@ static void title_checked(void)
 
 int program_main(int word_count, char **words)
 {
-    static const char *const s_folders[] = {"png",  "bounds", "range",  "skins",   "each",  "jpeg",
-                                            "pair", "gone",   "packed", "preview", "partly"};
+    static const char *const s_folders[] = {"png",  "bounds", "range",  "skins",   "each",   "jpeg",
+                                            "pair", "gone",   "packed", "preview", "partly", "third"};
     (void)word_count;
     (void)words;
     (void)pool_made(POOL_BYTES);
@@ -603,6 +635,7 @@ int program_main(int word_count, char **words)
         (void)platform_folder_made(path);
     }
     frames_checked();
+    third_checked();
     partly_checked();
     packed_checked();
     previewed_checked();
