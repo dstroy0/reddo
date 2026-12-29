@@ -32,7 +32,9 @@
 #define REDDO_SKELETON_EXPORT_CLEARS 4u
 #define REDDO_SKELETON_EXPORT_MATTES 5u
 // the words of a choice at most
-#define REDDO_SKELETON_EXPORT_WORDS REDDO2D_EXPORT_VERSIONS
+#define REDDO_SKELETON_EXPORT_WORDS 9u
+_Static_assert(REDDO_SKELETON_EXPORT_WORDS >= REDDO2D_EXPORT_VERSIONS,
+               "skeleton_export.h: a choice must have a word for each version of Spine");
 
 // Where a row stands in the dialog. The rows with one `line` in turn stand side by side after that name, and a `line`
 // of EMBED_NULL is a line of its own. `group` is 1 for the settings of one format, which stand under a rule. `spread`

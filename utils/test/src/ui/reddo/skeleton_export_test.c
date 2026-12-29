@@ -88,11 +88,17 @@ static void rows_checked(void)
                    (row_of("Compression") == REDDO_SKELETON_EXPORT_ROWS),
                "a MOV can have frames of ProRes, with a quality, an alpha and Forever");
     pressed("Encoding");
+    check_that(text_is("Encoding", "MPEG4") && text_is("Quality", "90") &&
+                   (row_of("Transparent") == REDDO_SKELETON_EXPORT_ROWS) &&
+                   (row_of("Background") != REDDO_SKELETON_EXPORT_ROWS) &&
+                   (row_of("Compression") == REDDO_SKELETON_EXPORT_ROWS),
+               "a MOV can have frames of MPEG-4, with a quality and a background, and no alpha");
+    pressed("Encoding");
     check_that(text_is("Encoding", "RAW"), "the first encoding follows the last one");
     begun(REDDO2D_FORMAT_AVI);
     pressed("Encoding");
     pressed("Encoding");
-    check_that(text_is("Encoding", "RAW"), "an AVI has no ProRes");
+    check_that(text_is("Encoding", "MPEG4") && text_is("Quality", "90"), "an AVI has MPEG-4 and no ProRes");
     begun(REDDO2D_FORMAT_WEBM);
     check_that(text_is("Encoding", "VP8") && (row_of("Forever") == REDDO_SKELETON_EXPORT_ROWS) &&
                    (row_of("Transparent") != REDDO_SKELETON_EXPORT_ROWS) &&

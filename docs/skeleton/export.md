@@ -81,7 +81,7 @@ and the frame follow it.
 - Pack puts the frames of a PNG export into a texture atlas.
 
 **The encodings of an AVI and a MOV.** Encoding says how each frame lies in the file. Each frame stands alone in all of
-them, and thus a video editor can cut between any two.
+them but `MPEG4`, and thus a video editor can cut between any two.
 
 | Encoding | Alpha | Loss | Use |
 |---|---|---|---|
@@ -89,9 +89,14 @@ them, and thus a video editor can cut between any two.
 | `PNG` | yes | none | smaller files with each pixel as it is |
 | `JPEG` | no | by Quality | small files over a Background |
 | `PRORES` | yes | by Quality | ProRes 4444, for video editors. Only a MOV has it |
+| `MPEG4` | no | by Quality | small files over a Background, for players of each age |
 
 With `PRORES`, the colors have no half size, and the alpha has no loss at any Quality. At 90 a person sees no difference.
 An editor asks at times how to read the alpha. The answer is straight, or unmatted.
+
+With `MPEG4`, a frame has only what changed since the one before it, with a key frame each five seconds. It is MPEG-4
+Visual in its Simple profile, which Windows plays with no more programs. A file is larger than one with AV1 at the same
+Quality. Its frames have even sides. An export with an odd side has its last row or its last column twice.
 
 **A WEBM on a web page.** A WEBM has its frames as VP8 or as AV1, and its sound as Vorbis. A frame has only what changed
 since the one before it. Thus a file is much smaller than an AVI, a MOV or an animated PNG. There is a key frame each five

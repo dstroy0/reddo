@@ -510,6 +510,21 @@ static void moving_checked(void)
     }
     check_that(shown && (whites > 1000u) && (others > 50u) && (ALPHA_OF(pixel(0u, 0u)) == 255u),
                "a preview of AV1 has white under the skeleton, and the colors that a reader shows");
+    settings_begun(REDDO2D_FORMAT_AVI);
+    s_settings.encoding = REDDO2D_ENCODING_MPEG4;
+    s_settings.pause = 1.0;
+    check_that((drawn("coded.avi", REDDO2D_NONE) == REDDO2D_READ) && (file_read("coded.avi") != 0ULL) &&
+                   (counted("MP4V", 4u) == 2u) && (counted("00dc", 4u) == 40u) && (counted("00dc\x10", 5u) == 1u) &&
+                   (counted("\x00\x00\x01\xb6", 4u) == 20u) && (counted("\x00\x00\x01\xb0", 4u) == 1u),
+               "an AVI of MPEG-4 has one key frame, and a frame for each time of its pause");
+    check_that((previewed(0u) == REDDO2D_READ) && (s_preview.bytes != 0ULL) && (ALPHA_OF(pixel(0u, 0u)) == 255u),
+               "a preview shows the colors of a frame of MPEG-4");
+    settings_begun(REDDO2D_FORMAT_MOV);
+    s_settings.encoding = REDDO2D_ENCODING_MPEG4;
+    check_that((drawn("coded.mov", REDDO2D_NONE) == REDDO2D_READ) && (file_read("coded.mov") != 0ULL) &&
+                   (counted("mp4v", 4u) == 1u) && (counted("esds", 4u) == 1u) && (counted("stss", 4u) == 1u) &&
+                   (counted("\x00\x00\x01\xb6", 4u) == 10u),
+               "a MOV of MPEG-4 has the setup of its video and the list of its key frames");
     settings_begun(REDDO2D_FORMAT_MP4);
     s_settings.pause = 40.0;
     check_that((drawn("move.mp4", REDDO2D_NONE) == REDDO2D_READ) && (file_read("move.mp4") != 0ULL) &&

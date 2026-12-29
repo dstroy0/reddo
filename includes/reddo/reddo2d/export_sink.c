@@ -71,6 +71,21 @@ static int sink_prores(const Reddo2dExportSettings *settings)
     return (settings->format == REDDO2D_FORMAT_MOV) && (settings->encoding == REDDO2D_ENCODING_PRORES);
 }
 
+// 1 where the frames of an AVI or a MOV of `settings` are MPEG-4, which has no alpha
+static int sink_mpeg4(const Reddo2dExportSettings *settings)
+{
+    return sink_video(settings) && (settings->encoding == REDDO2D_ENCODING_MPEG4);
+}
+
+// the encoding of `settings` as an AVI names it
+static unsigned int sink_avi_code(const Reddo2dExportSettings *settings)
+{
+    return (settings->encoding == REDDO2D_ENCODING_RAW)    ? AVI_RAW
+           : (settings->encoding == REDDO2D_ENCODING_JPEG) ? AVI_JPEG
+           : sink_mpeg4(settings)                          ? AVI_MPEG4
+                                                           : AVI_PNG;
+}
+
 // 1 where the format or the encoding of `settings` writes the pixels of each frame with no code
 static int sink_raw(const Reddo2dExportSettings *settings)
 {
@@ -174,6 +189,10 @@ unsigned long long reddo2d_export_sink_room(const Reddo2dExportSinkCfg *args)
         bound = EMBED_CALL(formats_jpeg_write.bound, JpegWriteCfg, .width = args->width, .height = args->height,
                            .quality = sink_whole(settings->quality, 1u, JPEG_WRITE_BEST));
     }
+    else if (sink_mpeg4(settings))
+    {
+        bound = EMBED_CALL(formats_mpeg4.bound, Mpeg4Cfg, .width = args->width, .height = args->height);
+    }
     else if (sink_prores(settings))
     {
         bound = EMBED_CALL(formats_prores.bound, ProresCfg, .width = args->width, .height = args->height);
@@ -266,7 +285,8 @@ unsigned int reddo2d_export_sink_opened(const Reddo2dExportSinkCfg *args)
     {
         return REDDO2D_RANGE;
     }
-    return (size != 0ULL) ? export_sink_grown(sink, head, size) : REDDO2D_READ;
+    const unsigned int begun = sink_mpeg4(settings) ? export_mpeg4_opened(args) : REDDO2D_READ;
+    return ((begun == REDDO2D_READ) && (size != 0ULL)) ? export_sink_grown(sink, head, size) : begun;
 }
 
 // The delay of a frame that stays for `times` frames, in `parts` of a second. Each frame ends at the part near its own
@@ -419,23 +439,35 @@ static unsigned int sink_video_put(const Reddo2dExportSinkCfg *args)
 {
     Reddo2dExportSink *const sink = args->sink;
     const int chunked = sink->settings->format == REDDO2D_FORMAT_AVI;
+    const int coded = sink_mpeg4(sink->settings);
+    const unsigned int from = chunked ? AVI_CHUNK_BYTES : 0u;
     unsigned long long data = 0ULL;
-    unsigned int answer = sink_encoded(args, chunked ? AVI_CHUNK_BYTES : 0u, &data);
-    unsigned long long size = data;
-    if ((answer == REDDO2D_READ) && chunked)
+    unsigned long long size = 0ULL;
+    unsigned int answer = REDDO2D_READ;
+    if (coded)
     {
-        // the bytes of a frame of 16384 by 16384 pixels fit an unsigned int
-        answer =
-            (EMBED_CALL(formats_avi.frame, AviCfg, .encoding = sink->settings->encoding, .bytes = (unsigned int)data,
-                        .out = args->out, .room = args->room, .size_out = &size) == AVI_WRITTEN)
-                ? REDDO2D_READ
-                : REDDO2D_TOO_LARGE;
+        sink_grounded(args->raster);
     }
     for (unsigned int time = 0u; (answer == REDDO2D_READ) && (time < args->times); time += 1u)
     {
+        // a frame that stands alone has the same bytes at each of its times
+        if (coded || (time == 0u))
+        {
+            answer = coded ? export_mpeg4_put(args, time, from, &data) : sink_encoded(args, from, &data);
+            size = data;
+        }
+        if ((answer == REDDO2D_READ) && chunked && (coded || (time == 0u)))
+        {
+            // the bytes of a frame of 16384 by 16384 pixels fit an unsigned int
+            answer = (EMBED_CALL(formats_avi.frame, AviCfg, .encoding = sink_avi_code(sink->settings),
+                                 .bytes = (unsigned int)data, .out = args->out, .room = args->room,
+                                 .size_out = &size) == AVI_WRITTEN)
+                         ? REDDO2D_READ
+                         : REDDO2D_TOO_LARGE;
+        }
         // as above, the bytes of a frame fit
         sink->sizes[sink->put + time] = (unsigned int)data;
-        answer = export_sink_grown(sink, args->out, size);
+        answer = (answer == REDDO2D_READ) ? export_sink_grown(sink, args->out, size) : answer;
         answer =
             ((answer == REDDO2D_READ) && (sink->track != EMBED_NULL)) ? sink_sound_put(sink, sink->put + time) : answer;
     }
@@ -653,12 +685,12 @@ unsigned int reddo2d_export_sink_measured(const Reddo2dExportSinkCfg *args)
         const unsigned int written = sink_gif_put(&frame, 1u, raster, args->size_out);
         return (written == GIF_WRITTEN) ? REDDO2D_READ : ((written == GIF_NO_CELL) ? REDDO2D_NO_CELL : REDDO2D_RANGE);
     }
-    if (sink_coded(settings))
+    if (sink_coded(settings) || sink_mpeg4(settings))
     {
         // the frame is opaque with the loss of its colors, and most frames of a video take about an eighth of a whole
         // one
         sink_grounded(raster);
-        const unsigned int coded = export_coded_shown(&frame);
+        const unsigned int coded = sink_mpeg4(settings) ? export_mpeg4_shown(&frame) : export_coded_shown(&frame);
         *args->size_out = (*args->size_out / 8ULL) + 1ULL;
         return coded;
     }
@@ -716,7 +748,13 @@ static unsigned int sink_video_closed(const Reddo2dExportSinkCfg *args)
     const unsigned long long whole_bytes = chunked ? AVI_CHUNK_BYTES : (sound ? MOV_SOUND_END_BYTES : MOV_END_BYTES);
     const unsigned long long each =
         chunked ? (AVI_INDEX_BYTES * (sound ? 2u : 1u)) : (sound ? MOV_SOUND_SIZE_BYTES : MOV_SIZE_BYTES);
-    const unsigned long long room = whole_bytes + (each * sink->put);
+    const Reddo2dExportMpeg4 *const mpeg4 = sink->mpeg4;
+    const unsigned int keys_count = (mpeg4 != EMBED_NULL) ? mpeg4->keys_count : 0u;
+    // the list of the key frames, and the setup of their video
+    const unsigned long long coded =
+        (keys_count != 0u) ? (MOV_KEYS_BYTES + MOV_SETUP_BYTES + ((unsigned long long)keys_count * MOV_KEY_BYTES))
+                           : 0ULL;
+    const unsigned long long room = whole_bytes + (each * sink->put) + coded;
     // an export has a bound on its frames, and 32 bytes for each fit a size
     unsigned char *const end = g_platform_guard->temporary_buf_alloc((embed_word)room, args->owner);
     if (end == EMBED_NULL)
@@ -733,9 +771,9 @@ static unsigned int sink_video_closed(const Reddo2dExportSinkCfg *args)
         AviCfg avi = {.width = sink->width,
                       .height = sink->height,
                       .rate = rate,
-                      .encoding = (settings->encoding == REDDO2D_ENCODING_RAW)    ? AVI_RAW
-                                  : (settings->encoding == REDDO2D_ENCODING_JPEG) ? AVI_JPEG
-                                                                                  : AVI_PNG,
+                      .encoding = sink_avi_code(settings),
+                      .keys = (keys_count != 0u) ? mpeg4->keys : EMBED_NULL,
+                      .keys_count = keys_count,
                       .frames = sink->put,
                       .sizes = sink->sizes,
                       .sounds = sounds,
@@ -757,7 +795,12 @@ static unsigned int sink_video_closed(const Reddo2dExportSinkCfg *args)
                       .encoding = (settings->encoding == REDDO2D_ENCODING_RAW)    ? MOV_RAW
                                   : (settings->encoding == REDDO2D_ENCODING_JPEG) ? MOV_JPEG
                                   : sink_prores(settings)                         ? MOV_PRORES
+                                  : sink_mpeg4(settings)                          ? MOV_MPEG4
                                                                                   : MOV_PNG,
+                      .keys = (keys_count != 0u) ? mpeg4->keys : EMBED_NULL,
+                      .keys_count = keys_count,
+                      .setup = (keys_count != 0u) ? mpeg4->setup : EMBED_NULL,
+                      .setup_bytes = (keys_count != 0u) ? mpeg4->setup_bytes : 0u,
                       .forever = settings->forever != 0u,
                       .frames = sink->put,
                       .sizes = sink->sizes,
@@ -792,6 +835,11 @@ void reddo2d_export_sink_ended(const Reddo2dExportSinkCfg *args)
         g_platform_guard->buf_release(args->sink->mp4, args->owner);
         args->sink->mp4 = EMBED_NULL;
     }
+    if (args->sink->mpeg4 != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(args->sink->mpeg4, args->owner);
+        args->sink->mpeg4 = EMBED_NULL;
+    }
 }
 
 unsigned int reddo2d_export_sink_closed(const Reddo2dExportSinkCfg *args)
@@ -802,7 +850,9 @@ unsigned int reddo2d_export_sink_closed(const Reddo2dExportSinkCfg *args)
     unsigned long long size = 0ULL;
     if ((format == REDDO2D_FORMAT_AVI) || (format == REDDO2D_FORMAT_MOV))
     {
-        return sink_video_closed(args);
+        const unsigned int answer = sink_video_closed(args);
+        reddo2d_export_sink_ended(args);
+        return answer;
     }
     if ((format == REDDO2D_FORMAT_WEBM) || (format == REDDO2D_FORMAT_MP4))
     {

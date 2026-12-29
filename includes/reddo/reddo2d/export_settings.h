@@ -64,7 +64,7 @@ typedef struct Reddo2dExportSettingsCfg Reddo2dExportSettingsCfg;
 #define REDDO2D_OUTPUT_LAYERS 4u
 
 // The encodings of a video and of a PSD. The first five are no code, PNG, JPEG, RLE and ZLIB. Then come the ProRes 4444
-// of a MOV, and the VP8 and the AV1 of a WebM
+// of a MOV, the VP8 and the AV1 of a WebM, and the MPEG-4 of an AVI and a MOV
 #define REDDO2D_ENCODING_RAW 0u
 #define REDDO2D_ENCODING_PNG 1u
 #define REDDO2D_ENCODING_JPEG 2u
@@ -73,6 +73,7 @@ typedef struct Reddo2dExportSettingsCfg Reddo2dExportSettingsCfg;
 #define REDDO2D_ENCODING_PRORES 5u
 #define REDDO2D_ENCODING_VP8 6u
 #define REDDO2D_ENCODING_AV1 7u
+#define REDDO2D_ENCODING_MPEG4 8u
 
 // the values of `pack_source`: the images that the attachments show, or each image file of the folder of the images
 #define REDDO2D_PACK_ATTACHMENTS 0u
