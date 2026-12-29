@@ -34,7 +34,8 @@ build/cli/<target>/reddo_player examples/reddo2d/demo.game      # the same game 
 build/cli/<target>/reddo --help                                 # the words of the command line
 ```
 
-The path goes from the top of the tree, the folder where you start reddo.
+The path goes from the top of the tree, the folder where you start reddo. To use a different top, put its path in the
+variable `TABVLA_ROOT`.
 
 ## The examples
 

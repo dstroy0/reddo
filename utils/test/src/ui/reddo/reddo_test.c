@@ -1489,6 +1489,39 @@ static void reddo_driven_checked(Reddo *reddo)
                "a line of another type refuses each line of its command");
 }
 
+// 1 where the whole paths `path` and `other` are the same
+static int reddo_paths_same(const char *path, const char *other)
+{
+    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = path, .other = other, .cap = PATH_MAX_LEN);
+}
+
+// The words of the command line read with no setting of the top, and then with one. With none, the top is the folder
+// that the check runs in, as a person starts reddo there. With one, the top is the folder that the setting names
+static void reddo_root_checked(Reddo *reddo)
+{
+    static char s_program[] = "reddo";
+    static char s_file[] = "skel/dot.skeleton";
+    char *words[] = {s_program, s_file};
+    char here[PATH_MAX_LEN];
+    char named[PATH_MAX_LEN];
+    char path[PATH_MAX_LEN];
+    check_that(EMBED_CALL(query_capacity_path_internal.path_full, QueryCapacityPathCtx, .path = ".", .full = here,
+                          .capacity = EMBED_SIZEOF(here)),
+               "the folder of the run has a whole path");
+    // an empty setting reads as no setting
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = REDDO_SETTING_ROOT, .value = "");
+    EMBED_CALL(root_internal.full, JupyterRootCtx, .root = here, .relative = s_file, .joined = path);
+    check_that(reddo_words_read(reddo, 2, words) && reddo_paths_same(reddo->root, here) &&
+                   reddo_paths_same(reddo->path, path),
+               "with no setting of the top, the top is the folder that reddo starts in");
+    check_folder("reddo_top", named);
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = REDDO_SETTING_ROOT, .value = named);
+    check_that(reddo_words_read(reddo, 2, words) && reddo_paths_same(reddo->root, named),
+               "a setting of the top names the top");
+    (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = REDDO_SETTING_ROOT, .value = "");
+    check_that(!reddo_words_read(reddo, 1, words), "no path of a file is a refusal");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -1525,6 +1558,7 @@ int program_main(int word_count, char **words)
                    EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = command_line_message("window.close"), .other = "Close",
                               .cap = LABEL_MAX_LEN),
                "the messages of reddo and of the library read from one catalog");
+    reddo_root_checked(reddo);
     if (!reddo_skeleton_opened(reddo))
     {
         return check_ended();

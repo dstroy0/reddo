@@ -165,16 +165,17 @@ static int reddo_options_read(Reddo *reddo, int word_count, char **words)
 }
 
 // The words and the settings of reddo read into `reddo`. They are the path of the file, its options, the top of the
-// tree, and the width of the window of tab. The whole path of the file goes into the state too. 1, or 0 where the path
-// or the top does not read
+// tree, and the width of the window of tab. The whole path of the file goes into the state too. A person who starts
+// reddo gives no setting, and the top is then the folder that reddo starts in. 1, or 0 where the path or the top does
+// not read
 static int reddo_words_read(Reddo *reddo, int word_count, char **words)
 {
     const int read = reddo_options_read(reddo, word_count, words);
     // the whole path of the top, as each program writes it. The door finds a window by that path
     char named[PATH_MAX_LEN];
-    if (!read || !reddo_setting_read(REDDO_SETTING_ROOT, named, EMBED_SIZEOF(named)) ||
-        !EMBED_CALL(query_capacity_path_internal.path_full, QueryCapacityPathCtx, .path = named, .full = reddo->root,
-                    .capacity = EMBED_SIZEOF(reddo->root)))
+    const char *const top = reddo_setting_read(REDDO_SETTING_ROOT, named, EMBED_SIZEOF(named)) ? named : ".";
+    if (!read || !EMBED_CALL(query_capacity_path_internal.path_full, QueryCapacityPathCtx, .path = top,
+                             .full = reddo->root, .capacity = EMBED_SIZEOF(reddo->root)))
     {
         return 0;
     }

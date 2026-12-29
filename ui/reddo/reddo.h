@@ -51,7 +51,8 @@
 #include "window/window_ground.h"
 #include "window/work.h"
 
-// the settings that tab gives reddo at its start: the top of the tree, and the width of the window of tab
+// The settings that tab gives reddo at its start: the top of the tree, and the width of the window of tab. With no top,
+// reddo takes the folder that it starts in
 #define REDDO_SETTING_ROOT "TABVLA_ROOT"
 #define REDDO_SETTING_WIDTH "TABVLA_REDDO_WIDTH"
 
