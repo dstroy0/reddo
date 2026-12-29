@@ -1716,7 +1716,23 @@ static void settings_set_checked(void)
     check_that(shown_read().view_settings[REDDO_SKELETON_SETTING_TOOLBAR], "Toolbar set on is on");
 }
 
-static void preview_checked(Work *work, const WindowFrame *frame, const char *key)
+// a sum of the pixels of the 200 by 200 pixels from `x`, `y`, which a bone over them changes
+static int preview_inked(const Raster *raster, int x, int y)
+{
+    unsigned int sum = 0u;
+    for (int down = 0; down < 200; down += 1)
+    {
+        for (int across = 0; across < 200; across += 1)
+        {
+            sum = (sum * 31u) + pixel_at(raster, x + across, y + down);
+        }
+    }
+    // the sum keeps 31 bits, which an int holds
+    return (int)(sum & 0x7fffffffu);
+}
+
+static void preview_checked(Raster *raster, Work *work, const WindowFrame *frame, const Palette *palette,
+                            const char *key)
 {
     const unsigned int part = REDDO_SKELETONVIEW_PREVIEW;
     int x = 0;
@@ -1735,6 +1751,27 @@ static void preview_checked(Work *work, const WindowFrame *frame, const char *ke
     const ReddoSkeletonPreviewShown played = shown_read().preview;
     check_that(set && (played.animations[0] == 0u) && (played.frame.width != 0u) && !alpha_zero,
                "a press on an animation sets it on track 0, the pose draws, and track 0 shows no Alpha");
+    const unsigned int bones = part + REDDO_SKELETONVIEW_PREVIEW_SWITCHES + REDDO_SKELETON_PREVIEW_BONES;
+    const unsigned int none = shown_read().preview.bone_count;
+    (void)pressed(work, frame, bones);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    (void)stepped_at(key, 1200ULL);
+    const ReddoSkeletonPreviewShown boned = shown_read().preview;
+    check_that((none == 0u) && (boned.bone_count == shown_read().head->bones) &&
+                   ((boned.bones_shown[0] & 1ULL) == 1ULL) &&
+                   ((boned.switches[1] >> REDDO_SKELETON_PREVIEW_BONES) == 1u),
+               "Show bones gives the bones of the pose, and it is on for each track");
+    int bones_x = 0;
+    int bones_y = 0;
+    drawn(raster, work, frame, palette);
+    const int framed = part_found(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_FRAME, &bones_x, &bones_y);
+    const int inked = framed ? preview_inked(raster, bones_x, bones_y) : 0;
+    (void)pressed(work, frame, bones);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
+    (void)stepped_at(key, 1300ULL);
+    drawn(raster, work, frame, palette);
+    check_that((shown_read().preview.bone_count == 0u) && (inked != preview_inked(raster, bones_x, bones_y)),
+               "the Preview draws the bones, and a second press on Show bones takes them away");
     (void)pressed(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_TRACKS + 1u);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     const int alpha_one =
@@ -2289,7 +2326,7 @@ static void graph_checked(Raster *raster, Work *work, const WindowFrame *frame, 
     settings_set_checked();
     sync_checked(work, frame);
     box_deselect_checked(work, frame, key);
-    preview_checked(work, frame, key);
+    preview_checked(raster, work, frame, palette, key);
 }
 
 // A loop made by a key of 0 at the frame 4. Ctrl and Alt in a drag of the key at 0 move it a frame inside the loop. A

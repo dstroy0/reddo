@@ -3,7 +3,7 @@
 // skeletonview_preview.c: the floating Preview of the skeleton view, as the Preview view of Spine shows a skeleton. The
 // frame of the tracks plays at the top of the pane (skeletonview_panes.c). The list of animations stands at the bottom
 // left. The track controls stand at the bottom right: the track buttons, then Speed, Mix and Alpha, then Repeat, Hold
-// Previous and Additive.
+// Previous and Additive. Show bones comes last, and each track shares it.
 //
 // A press on a track button makes it the active track. Another row of track buttons shows once the last track on show
 // has an animation, up to 15 tracks. A press on an animation sets it on the active track, or empties the track where it
@@ -28,7 +28,8 @@ _Static_assert(REDDO_SKELETONVIEW_PREVIEW_TRACK_COUNT == REDDO2D_TRACKS,
 
 // the words of the sliders and the switches, as Spine names them, in the order of REDDO_SKELETON_PREVIEW_*
 static const char *const s_preview_sliders[REDDO_SKELETON_PREVIEW_SLIDERS] = {"Speed", "Mix", "Alpha"};
-static const char *const s_preview_switches[REDDO_SKELETON_PREVIEW_SWITCHES] = {"Repeat", "Hold Previous", "Additive"};
+static const char *const s_preview_switches[REDDO_SKELETON_PREVIEW_SWITCHES] = {"Repeat", "Hold Previous", "Additive",
+                                                                                "Show bones"};
 static const char *const s_preview_tracks[REDDO_SKELETONVIEW_PREVIEW_TRACK_COUNT] = {
     "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"};
 // the most of each slider
@@ -76,7 +77,7 @@ void skeletonview_preview_laid(const SkeletonviewCtx *args)
     int switch_rows = 1;
     for (unsigned int at = 0u; at < REDDO_SKELETON_PREVIEW_SWITCHES; at += 1u)
     {
-        const int shows = (at == REDDO_SKELETON_PREVIEW_REPEAT) || upper;
+        const int shows = (at == REDDO_SKELETON_PREVIEW_REPEAT) || (at == REDDO_SKELETON_PREVIEW_BONES) || upper;
         const int word =
             EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_preview_switches[at]);
         const int across = shows ? ((word < column) ? word : column) : 0;
@@ -239,6 +240,26 @@ int skeletonview_preview_dragged(const SkeletonviewCtx *args)
                           preview_slider_place(&(SkeletonviewCtx){.work = work, .laid = args->laid, .at = slider}));
 }
 
+// The bones of the pose over the frame of the tracks, as the viewport draws them. `port` has the room of the frame and
+// its zoom. A bone has the color that the tree gives it, and one that a constraint moves is hollow
+static void preview_bones_draw(const SkeletonviewCtx *args, const SkeletonviewLaid *port)
+{
+    const ReddoSkeletonPreviewShown *const preview = &args->shown->preview;
+    for (unsigned int at = 0u; at < preview->bone_count; at += 1u)
+    {
+        if (((preview->bones_shown[at / 64u] >> (at % 64u)) & 1ULL) == 0ULL)
+        {
+            continue;
+        }
+        const ReddoSkeletonBoneLook *const look =
+            (at < args->shown->bone_look_count) ? &args->shown->bone_looks[at] : EMBED_NULL;
+        EMBED_CALL(skeletonview_bone_shape_draw, SkeletonviewCtx, .work = args->work, .shown = args->shown,
+                   .laid = port, .at = at, .bones_read = preview->bones,
+                   .color = (look != EMBED_NULL) ? (0xff000000u | (look->color >> 8u)) : args->work->palette->link,
+                   .lit = (look != EMBED_NULL) ? look->constrained : 0ULL);
+    }
+}
+
 // The frame of the tracks in the frame of the pane, at the largest whole zoom that fits, or less where none fits
 static void preview_frame_draw(const SkeletonviewCtx *args)
 {
@@ -265,6 +286,8 @@ static void preview_frame_draw(const SkeletonviewCtx *args)
                                              .clip = area,
                                              .source = {frame->page, frame->x, frame->y, frame->width, frame->height},
                                              .row = reddo_skeleton_editor_row});
+    const SkeletonviewLaid port = {.viewport = area, .box = {box_x, box_y, 0, 0}, .units = units};
+    preview_bones_draw(args, &port);
 }
 
 // the slider `at` of the active track, with its word and its value

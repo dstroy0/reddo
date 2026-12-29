@@ -162,14 +162,14 @@
 #define REDDO_SKELETONVIEW_PANE_OWN 3u
 #define REDDO_SKELETONVIEW_PANE(pane_) (0xc00000u + ((pane_) * REDDO_SKELETONVIEW_PANE_SPAN))
 // The parts of its own of the Preview. First come the frame, the track buttons, and the sliders Speed, Mix and Alpha.
-// Then come the switches Repeat, Hold Previous and Additive, and the rows of the list of animations on show
+// Then come the switches Repeat, Hold Previous, Additive and Show bones, and the rows of the list of animations on show
 #define REDDO_SKELETONVIEW_PREVIEW REDDO_SKELETONVIEW_PANE(REDDO_SKELETON_PANE_PREVIEW)
 #define REDDO_SKELETONVIEW_PREVIEW_FRAME 3u
 #define REDDO_SKELETONVIEW_PREVIEW_TRACKS 4u
 #define REDDO_SKELETONVIEW_PREVIEW_TRACK_COUNT 15u
 #define REDDO_SKELETONVIEW_PREVIEW_SLIDERS (REDDO_SKELETONVIEW_PREVIEW_TRACKS + REDDO_SKELETONVIEW_PREVIEW_TRACK_COUNT)
 #define REDDO_SKELETONVIEW_PREVIEW_SWITCHES (REDDO_SKELETONVIEW_PREVIEW_SLIDERS + 3u)
-#define REDDO_SKELETONVIEW_PREVIEW_LIST (REDDO_SKELETONVIEW_PREVIEW_SWITCHES + 3u)
+#define REDDO_SKELETONVIEW_PREVIEW_LIST (REDDO_SKELETONVIEW_PREVIEW_SWITCHES + 4u)
 #define REDDO_SKELETONVIEW_PREVIEW_ROWS 8u
 #define REDDO_SKELETONVIEW_PREVIEW_PARTS (REDDO_SKELETONVIEW_PREVIEW_LIST + REDDO_SKELETONVIEW_PREVIEW_ROWS)
 // From REDDO_SKELETONVIEW_ROW_BUTTONS on, the button at the right of the row of the tree whose index is the number less

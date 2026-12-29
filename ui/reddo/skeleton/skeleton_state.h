@@ -1258,7 +1258,8 @@ typedef struct
 // The Preview: the active track, and for each
 // track its sliders and its switches. Then the slider of the drag plus 1, 0 for none, and the first row of the list.
 // Then come the state, its pose bake, its setup pose and its physics. Last come the key and the puts of the read text,
-// and the time of the last step
+// and the time of the last step. Show bones ends the record, with the bones of the last pose, a bit for each one on
+// show, and their count
 typedef struct
 {
     unsigned int track;
@@ -1277,6 +1278,10 @@ typedef struct
     unsigned long long last_ms;
     unsigned long long due_ms;
     ReddoSkeletonPreviewNames names[REDDO2D_TRACKS];
+    unsigned int boned;
+    Reddo2dBakeBone bones[REDDO2D_BONES];
+    unsigned long long bones_shown[REDDO2D_POSE_BONE_WORDS];
+    unsigned int bone_count;
 } SkeletonPreview;
 
 // The drag that a press began: whether one holds, whether it wrote, and the line of the statement of the region from 0.

@@ -244,6 +244,8 @@ typedef struct
     unsigned long long line;
     const float *from;
     const float *to;
+    // the bones of a pane with a pose of its own, EMBED_NULL for those of the viewport
+    const Reddo2dBakeBone *bones_read;
 } SkeletonviewCtx;
 
 // The button at the right end of the row `rect` of the tree, the key button of a deform or the dot of a skin. It is a

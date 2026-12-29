@@ -73,7 +73,9 @@ static void shape_row_fill(const SkeletonviewCtx *args, const ShapeCorner *corne
 void skeletonview_bone_shape_draw(const SkeletonviewCtx *args)
 {
     const SkeletonviewLaid *const laid = args->laid;
-    const Reddo2dBakeBone *const bone = &args->shown->bones[args->at];
+    // a pane with a pose of its own gives its bones, and else they are those of the viewport
+    const Reddo2dBakeBone *const bones = (args->bones_read != EMBED_NULL) ? args->bones_read : args->shown->bones;
+    const Reddo2dBakeBone *const bone = &bones[args->at];
     const ShapeCorner origin = {
         EMBED_CALL(skeletonview_placed, SkeletonviewCtx, .laid = laid, .place = bone->x0, .start = laid->box.x),
         EMBED_CALL(skeletonview_placed, SkeletonviewCtx, .laid = laid, .place = bone->y0, .start = laid->box.y)};

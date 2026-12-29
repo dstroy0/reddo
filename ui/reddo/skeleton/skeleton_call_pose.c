@@ -448,6 +448,26 @@ void skeleton_call_preview_read(const SkeletonCallCfg *args)
     preview->first = 0u;
 }
 
+// The bones of `pose` kept for the draw of the Preview, each at its origin and its tip in the units of the frame. A
+// bone that is not active, or that the skeleton hides, does not show
+static void preview_bones_kept(SkeletonPreview *preview, const Reddo2dPose *pose)
+{
+    const Reddo2dSkeleton *const skeleton = &preview->sheet.skeleton;
+    preview->bone_count = (preview->boned != 0u) ? skeleton->count.bones : 0u;
+    for (unsigned int at = 0u; at < preview->bone_count; at += 1u)
+    {
+        const Reddo2dPoseBone *const bone = &pose->bones[at];
+        const float length = bone->applied.length;
+        preview->bones[at] = (Reddo2dBakeBone){bone->world_x, bone->world_y, bone->world_x + (bone->a * length),
+                                               bone->world_y + (bone->c * length)};
+        const unsigned long long bit = 1ULL << (at % 64u);
+        const int shows =
+            ((pose->bones_active[at / 64u] & bit) != 0ULL) && (skeleton->bones[at].value[REDDO2D_BONE_VISIBLE] != 0.0);
+        unsigned long long *const word = &preview->bones_shown[at / 64u];
+        *word = shows ? (*word | bit) : (*word & ~bit);
+    }
+}
+
 int skeleton_call_previewed(const SkeletonCallCfg *args)
 {
     SkeletonPreview *const preview = args->owns->preview;
@@ -472,6 +492,7 @@ int skeleton_call_previewed(const SkeletonCallCfg *args)
     EMBED_CALL(reddo2d_state.stepped, Reddo2dStateCfg, .state = &preview->state, .delta = delta);
     EMBED_CALL(reddo2d_state.applied, Reddo2dStateCfg, .state = &preview->state, .pose_read = &preview->setup,
                .pose = pose, .physics = &preview->physics);
+    preview_bones_kept(preview, pose);
     unsigned int line = 0u;
     (void)EMBED_CALL(reddo2d_sheet.posed, Reddo2dSheetCfg, .sheet = &preview->sheet, .pose_read = pose,
                      .line_out = &line);

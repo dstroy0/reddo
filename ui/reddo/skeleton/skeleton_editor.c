@@ -2704,7 +2704,10 @@ void reddo_skeleton_preview_switched(const ReddoSkeletonEditorCfg *args)
     SkeletonPreview *const preview = &s_preview;
     // a switch past the table changes nothing
     const unsigned int bit = (args->at < REDDO_SKELETON_PREVIEW_SWITCHES) ? (1u << args->at) : 0u;
-    preview->switches[preview->track] ^= bit;
+    // Show bones is one switch for the whole Preview, and each other one belongs to its track
+    const unsigned int bones = (args->at == REDDO_SKELETON_PREVIEW_BONES) ? 1u : 0u;
+    preview->boned ^= bones;
+    preview->switches[preview->track] ^= (bones != 0u) ? 0u : bit;
 }
 
 void reddo_skeleton_preview_scrolled(const ReddoSkeletonEditorCfg *args)

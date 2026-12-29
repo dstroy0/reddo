@@ -14,5 +14,6 @@ A middle press on a track button puts the active animation of the editor on that
 
 A right press on a track button empties that track, and a right press on an animation puts the cursor on its
 statement. Speed and Alpha change the track at once. Mix, Repeat, Hold Previous and Additive apply to the next
-animation set on the track. Track 0 shows no Alpha, Hold Previous or Additive. An edit of the text plays at once, and
+animation set on the track. Track 0 shows no Alpha, Hold Previous or Additive. Show bones
+draws the bones of the pose over the images, for all the tracks. An edit of the text plays at once, and
 each track keeps its animations by their names.

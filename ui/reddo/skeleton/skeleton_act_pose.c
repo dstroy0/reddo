@@ -601,12 +601,16 @@ void skeleton_act_preview_shown(const SkeletonActCfg *args)
         .list_count = preview->ready ? skeleton->count.animations : 0u,
         .frame = preview->frame,
         // the size of the box of a skeleton is far inside the range of a float
-        .size = {preview->ready ? (float)skeleton->width : 0.0f, preview->ready ? (float)skeleton->height : 0.0f}};
+        .size = {preview->ready ? (float)skeleton->width : 0.0f, preview->ready ? (float)skeleton->height : 0.0f},
+        .bones = preview->bones,
+        .bones_shown = preview->bones_shown,
+        .bone_count = preview->ready ? preview->bone_count : 0u};
     for (unsigned int at = 0u; at < REDDO2D_TRACKS; at += 1u)
     {
         args->shown_preview_shown->animations[at] =
             skeleton_read_preview_animation(&(SkeletonReadCfg){.state = args->state, .track = at});
-        args->shown_preview_shown->switches[at] = preview->switches[at];
+        args->shown_preview_shown->switches[at] =
+            preview->switches[at] | (preview->boned << REDDO_SKELETON_PREVIEW_BONES);
         for (unsigned int slider = 0u; slider < REDDO_SKELETON_PREVIEW_SLIDERS; slider += 1u)
         {
             args->shown_preview_shown->sliders[at][slider] = preview->sliders[at][slider];

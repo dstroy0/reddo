@@ -152,7 +152,7 @@ EMBED_INLINE void reddo_skeleton_frames_put(VerbaLinea *line, unsigned int frame
 #define REDDO_SKELETON_SHEET_BOXES 8u
 
 // The sliders of a track of the Preview, as Spine names them: Speed, Mix and Alpha. Then the switches: Repeat, Hold
-// Previous and Additive. Speed goes from 0 to REDDO_SKELETON_PREVIEW_SPEED_MOST, Mix in seconds from 0 to
+// Previous and Additive of a track, and Show bones of the whole Preview. Speed goes from 0 to REDDO_SKELETON_PREVIEW_SPEED_MOST, Mix in seconds from 0 to
 // REDDO_SKELETON_PREVIEW_MIX_MOST, and Alpha from 0 to 1
 #define REDDO_SKELETON_PREVIEW_SPEED 0u
 #define REDDO_SKELETON_PREVIEW_MIX 1u
@@ -161,7 +161,8 @@ EMBED_INLINE void reddo_skeleton_frames_put(VerbaLinea *line, unsigned int frame
 #define REDDO_SKELETON_PREVIEW_REPEAT 0u
 #define REDDO_SKELETON_PREVIEW_HOLD 1u
 #define REDDO_SKELETON_PREVIEW_ADDITIVE 2u
-#define REDDO_SKELETON_PREVIEW_SWITCHES 3u
+#define REDDO_SKELETON_PREVIEW_BONES 3u
+#define REDDO_SKELETON_PREVIEW_SWITCHES 4u
 #define REDDO_SKELETON_PREVIEW_SPEED_MOST 2.0f
 #define REDDO_SKELETON_PREVIEW_MIX_MOST 2.0f
 
@@ -328,7 +329,8 @@ typedef struct
 // first row of the list of animations.
 //
 // Last come whether the pose bake reads, and the animations of its skeleton with their count. Then come the frame of
-// the last pose and the size of the box of the skeleton
+// the last pose and the size of the box of the skeleton. The bones of that pose end the record, with a bit for each
+// one on show and their count, 0 where Show bones is off
 typedef struct
 {
     unsigned int track;
@@ -342,6 +344,9 @@ typedef struct
     unsigned int list_count;
     ReddoSheetFrame frame;
     float size[2];
+    const Reddo2dBakeBone *bones;
+    const unsigned long long *bones_shown;
+    unsigned int bone_count;
 } ReddoSkeletonPreviewShown;
 
 // The kinds of the viewport options: bones, images, and the other attachments. Then the columns of each kind:
