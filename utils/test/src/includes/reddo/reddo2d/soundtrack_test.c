@@ -7,6 +7,7 @@
 // file that is not there. The track starts each sound at the sample of its key, at the volume and the balance of the
 // key, in each play. The videos of an export have the sound in turn with their frames
 #include "../../../../../../includes/reddo/reddo2d/export.h"
+#include "../../../../../../includes/reddo/reddo2d/export_sink.h"
 #include "../../../../../../includes/reddo/reddo2d/soundtrack.h"
 #include "../../../check/check.h"
 #include "platform/platform.h"
@@ -29,6 +30,8 @@ static unsigned char s_file[CHECK_FILE];
 static unsigned long long s_size;
 static unsigned int s_line;
 static unsigned int s_step;
+// the encoding of the sound of the next AVI
+static unsigned int s_encoding;
 
 static const char s_text[] =
     "skeleton box\nsize 40 40\nfps 10\naudio sounds\nbone root\nslot root.a attachment square\nskin default\n"
@@ -231,6 +234,7 @@ static unsigned int video_made(unsigned int format, const char *animation, const
     EMBED_CALL(reddo2d_export_settings.begun, Reddo2dExportSettingsCfg, .format = format, .settings = &s_settings);
     s_settings.fps = 10.0;
     s_settings.audio = audio;
+    s_settings.audio_encoding = s_encoding;
     s_settings.animation_type = REDDO2D_EXPORT_SINGLE;
     (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_settings.animation, .src = animation,
                      .cap = REDDO2D_CHAIN_BYTES);
@@ -240,8 +244,32 @@ static unsigned int video_made(unsigned int format, const char *animation, const
                       .sheet = &s_sheet, .owner = g_view_owner, .line_out = &s_line, .step_out = &s_step);
 }
 
+// An AVI with its sound as AC-3. `harness.py reddo2d ac3` compares that sound with the one of move.avi
+static void coded_checked(void)
+{
+    s_encoding = REDDO2D_AUDIO_AC3;
+    check_that((video_made(REDDO2D_FORMAT_AVI, "move", "coded.avi", 1u) == REDDO2D_READ) &&
+                   (file_read("coded.avi") != 0ULL) && (name_found("auds", 1u) != 0ULL),
+               "an AVI takes its sound as AC-3");
+    // the head of the sound comes after the second name of a format: its tag, its channels and its rate
+    const unsigned long long head = name_found("strf", 2u);
+    check_that((head != 0ULL) && (word_at(head + 8ULL) == ((2u << 16u) | 0x2000u)) &&
+                   (word_at(head + 12ULL) == REDDO2D_EXPORT_SOUND_RATE) && (word_at(head + 16ULL) == 24000u),
+               "the head of the sound has the tag of AC-3 and its bytes in a second");
+    // the third byte of the word is that of the sync word of AC-3 in the order of the file
+    check_that((word_at(name_found("01wb", 1u) + 8ULL) & 0xffffu) == 0x770bu, "a chunk starts with a frame of AC-3");
+    check_that((video_made(REDDO2D_FORMAT_AVI, "quiet", "coded_quiet.avi", 1u) == REDDO2D_READ) &&
+                   (file_read("coded_quiet.avi") != 0ULL) && (name_found("auds", 1u) == 0ULL),
+               "an animation with no sound has no stream of AC-3");
+    check_that((video_made(REDDO2D_FORMAT_MOV, "move", "coded.mov", 1u) == REDDO2D_READ) &&
+                   (file_read("coded.mov") != 0ULL) && (name_found("sowt", 1u) != 0ULL),
+               "a MOV keeps its sound as PCM");
+    s_encoding = REDDO2D_AUDIO_PCM;
+}
+
 static void video_checked(void)
 {
+    coded_checked();
     check_that((video_made(REDDO2D_FORMAT_AVI, "move", "move.avi", 1u) == REDDO2D_READ) &&
                    (file_read("move.avi") != 0ULL) && (name_found("auds", 1u) != 0ULL) &&
                    (name_found("01wb", 20u) != 0ULL) && (name_found("01wb", 21u) == 0ULL),

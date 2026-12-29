@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from utils.tools import findroot  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import harness_ac3  # noqa: E402
 import harness_cli  # noqa: E402
 import harness_lz4  # noqa: E402
 import harness_mp4  # noqa: E402
@@ -467,6 +468,8 @@ def register(sub):
     p.add_argument("--seconds", type=float, default=2.0, help="the length of each clip that goes through")
     p.add_argument("--height", type=int, default=0, help="the height to scale a clip to, 0 for its own")
     p.set_defaults(fn=harness_av1.cmd_av1)
+    p = reddo2d.add_parser("ac3", help="the streams of the check ac3 read again and compared with their sound")
+    p.set_defaults(fn=harness_ac3.cmd_ac3)
     p = reddo2d.add_parser("webm", help="the file of the check webm read by ffmpeg")
     p.set_defaults(fn=harness_webm.cmd_webm)
     p = reddo2d.add_parser("mp4", help="the MP4 files of the checks soundtrack and export_render played in the "

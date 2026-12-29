@@ -98,6 +98,17 @@ With `MPEG4`, a frame has only what changed since the one before it, with a key 
 Visual in its Simple profile, which Windows plays with no more programs. A file is larger than one with AV1 at the same
 Quality. Its frames have even sides. An export with an odd side has its last row or its last column twice.
 
+**The sound of an AVI.** Include audio puts the sounds of the event keys into a video. An AVI has them as `PCM` or as
+`AC3`, by Audio encoding. The settings file has it as `audioEncoding`.
+
+| Audio encoding | Size of a second | Use |
+|---|---|---|
+| `PCM` | 176 KB | each sample as it is, which each player and each video editor reads |
+| `AC3` | 24 KB | a small file, for players and receivers that read AC-3 |
+
+`AC3` loses some of the sound, and it makes the sound start 6 ms late. A Windows with no decoder for AC-3 plays the file
+in its own player with no sound. The other video formats have an encoding of their own for the sound.
+
 **A WEBM on a web page.** A WEBM has its frames as VP8 or as AV1, and its sound as Vorbis. A frame has only what changed
 since the one before it. Thus a file is much smaller than an AVI, a MOV or an animated PNG. There is a key frame each five
 seconds, from which a player can start.

@@ -48,6 +48,7 @@ typedef struct
     struct Reddo2dExportWebm *webm;
     struct Reddo2dExportMp4 *mp4;
     struct Reddo2dExportMpeg4 *mpeg4;
+    struct Reddo2dExportAc3 *ac3;
 } Reddo2dExportSink;
 
 // The room of one frame of `width` by `height` of the format of `settings_read`. It is 0 for a size or a setting that

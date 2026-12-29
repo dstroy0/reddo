@@ -74,6 +74,9 @@ typedef struct Reddo2dExportSettingsCfg Reddo2dExportSettingsCfg;
 #define REDDO2D_ENCODING_VP8 6u
 #define REDDO2D_ENCODING_AV1 7u
 #define REDDO2D_ENCODING_MPEG4 8u
+// the encodings of the sound of an AVI: samples with no code, or AC-3
+#define REDDO2D_AUDIO_PCM 0u
+#define REDDO2D_AUDIO_AC3 1u
 
 // the values of `pack_source`: the images that the attachments show, or each image file of the folder of the images
 #define REDDO2D_PACK_ATTACHMENTS 0u
@@ -157,6 +160,7 @@ typedef struct
     unsigned int transparent;
     unsigned int encoding;
     unsigned int audio;
+    unsigned int audio_encoding;
     unsigned int opens;
     Reddo2dPackSettings packer;
 } Reddo2dExportSettings;

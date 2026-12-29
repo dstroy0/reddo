@@ -99,6 +99,15 @@ static void rows_checked(void)
     pressed("Encoding");
     pressed("Encoding");
     check_that(text_is("Encoding", "MPEG4") && text_is("Quality", "90"), "an AVI has MPEG-4 and no ProRes");
+    check_that(text_is("Audio encoding", "PCM"), "the sound of an AVI is PCM at first");
+    pressed("Audio encoding");
+    check_that(text_is("Audio encoding", "AC3"), "an AVI can have its sound as AC-3");
+    pressed("Include audio");
+    check_that(row_of("Audio encoding") == REDDO_SKELETON_EXPORT_ROWS, "an AVI with no sound has no encoding of it");
+    begun(REDDO2D_FORMAT_MOV);
+    check_that((row_of("Include audio") != REDDO_SKELETON_EXPORT_ROWS) &&
+                   (row_of("Audio encoding") == REDDO_SKELETON_EXPORT_ROWS),
+               "a MOV has a sound with no choice of its encoding");
     begun(REDDO2D_FORMAT_WEBM);
     check_that(text_is("Encoding", "VP8") && (row_of("Forever") == REDDO_SKELETON_EXPORT_ROWS) &&
                    (row_of("Transparent") != REDDO_SKELETON_EXPORT_ROWS) &&

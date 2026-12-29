@@ -168,6 +168,15 @@ static void changed_checked(void)
                    (changed("scaleSuffix=[\"\", \"-low\"]", 1) == REDDO2D_READ) &&
                    same(s_settings.packer.suffixes[1], "-low"),
                "a change takes a list, as Spine 4.3 takes one");
+    EMBED_CALL(reddo2d_export_settings.begun, Reddo2dExportSettingsCfg, .format = REDDO2D_FORMAT_AVI,
+               .settings = &s_settings);
+    check_that((s_settings.audio_encoding == REDDO2D_AUDIO_PCM) && (changed("audioEncoding=AC3", 0) == REDDO2D_READ) &&
+                   again() && (s_again.audio_encoding == REDDO2D_AUDIO_AC3) &&
+                   (changed("audioEncoding=MP3", 0) == REDDO2D_UNKNOWN),
+               "the encoding of the sound of an AVI goes into its file and back");
+    EMBED_CALL(reddo2d_export_settings.begun, Reddo2dExportSettingsCfg, .format = REDDO2D_FORMAT_PNG,
+               .settings = &s_settings);
+    s_settings.fps = 24.0;
     check_that((changed("fsp=24", 0) == REDDO2D_UNKNOWN) && (changed("fps", 0) == REDDO2D_UNKNOWN) &&
                    (changed("fp=24", 0) == REDDO2D_UNKNOWN) && (changed("packAtlas.fps=2", 0) == REDDO2D_UNKNOWN) &&
                    (changed("fps=fast", 0) != REDDO2D_READ) && (s_settings.fps == 24.0),

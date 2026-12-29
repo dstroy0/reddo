@@ -35,7 +35,9 @@ _Static_assert((AVI_HEAD_BYTES <= 256u) && (MOV_HEAD_BYTES <= 256u) && (APNG_HEA
                    (GIF_HEAD_BYTES <= 256u) && (WEBP_HEAD_BYTES <= 256u),
                "export_sink.c: the room of a head must hold the head of each format");
 #define SINK_HEAD_BYTES 512u
-_Static_assert((AVI_HEAD_BYTES + AVI_SOUND_HEAD_BYTES) <= SINK_HEAD_BYTES,
+_Static_assert(((AVI_HEAD_BYTES + AVI_SOUND_HEAD_BYTES) <= SINK_HEAD_BYTES) &&
+                   (AVI_AC3_HEAD_BYTES >= AVI_SOUND_HEAD_BYTES) &&
+                   ((AVI_HEAD_BYTES + AVI_AC3_HEAD_BYTES) <= SINK_HEAD_BYTES),
                "export_sink.c: the room of a head must hold the head of an AVI with sound");
 _Static_assert((AVI_SOUND_STEP == MOV_SOUND_STEP) && (AVI_SOUND_STEP == (AUDIO_CHANNELS * EMBED_SIZEOF(embed_i16))) &&
                    (AVI_CHUNK_BYTES <= 16u),
@@ -50,6 +52,13 @@ _Static_assert((PSD_NORMAL == REDDO2D_BLEND_NORMAL) && (PSD_ADDITIVE == REDDO2D_
 static int sink_video(const Reddo2dExportSettings *settings)
 {
     return (settings->format == REDDO2D_FORMAT_AVI) || (settings->format == REDDO2D_FORMAT_MOV);
+}
+
+// 1 where the sound of `sink` is AC-3, which an AVI alone has
+static int sink_ac3(const Reddo2dExportSink *sink)
+{
+    return (sink->track != EMBED_NULL) && (sink->settings->format == REDDO2D_FORMAT_AVI) &&
+           (sink->settings->audio_encoding == REDDO2D_AUDIO_AC3);
 }
 
 // 1 where `settings` make a WebP file, still or animated
@@ -263,7 +272,9 @@ unsigned int reddo2d_export_sink_opened(const Reddo2dExportSinkCfg *args)
     else if (sink_video(settings))
     {
         // the head of a video goes over these bytes at the close
-        const unsigned long long sound = (sink->track != EMBED_NULL) ? AVI_SOUND_HEAD_BYTES : 0ULL;
+        const unsigned long long sound = sink_ac3(sink)                ? AVI_AC3_HEAD_BYTES
+                                         : (sink->track != EMBED_NULL) ? AVI_SOUND_HEAD_BYTES
+                                                                       : 0ULL;
         size = (settings->format == REDDO2D_FORMAT_AVI) ? (AVI_HEAD_BYTES + sound) : MOV_HEAD_BYTES;
     }
     else if (settings->format == REDDO2D_FORMAT_AWEBP)
@@ -285,7 +296,8 @@ unsigned int reddo2d_export_sink_opened(const Reddo2dExportSinkCfg *args)
     {
         return REDDO2D_RANGE;
     }
-    const unsigned int begun = sink_mpeg4(settings) ? export_mpeg4_opened(args) : REDDO2D_READ;
+    unsigned int begun = sink_mpeg4(settings) ? export_mpeg4_opened(args) : REDDO2D_READ;
+    begun = ((begun == REDDO2D_READ) && sink_ac3(sink)) ? export_ac3_opened(args) : begun;
     return ((begun == REDDO2D_READ) && (size != 0ULL)) ? export_sink_grown(sink, head, size) : begun;
 }
 
@@ -415,9 +427,13 @@ unsigned int export_sink_mixed(const Reddo2dExportSink *sink, unsigned int frame
 }
 
 // The sound of the frame `frame` of the video `sink` taken from its track and put after the frame, with its bytes at
-// `sounds`. An AVI has it in a chunk
+// `sounds`. An AVI has it in a chunk, as PCM or as AC-3
 static unsigned int sink_sound_put(Reddo2dExportSink *sink, unsigned int frame)
 {
+    if (sink_ac3(sink))
+    {
+        return export_ac3_put(sink, frame);
+    }
     const int chunked = sink->settings->format == REDDO2D_FORMAT_AVI;
     // the samples start 16 bytes into the room, and thus lie at a multiple of their size
     unsigned char *const samples = sink->sound_room + 16u;
@@ -778,6 +794,9 @@ static unsigned int sink_video_closed(const Reddo2dExportSinkCfg *args)
                       .sizes = sink->sizes,
                       .sounds = sounds,
                       .sound_rate = REDDO2D_EXPORT_SOUND_RATE,
+                      .sound_kind = sink_ac3(sink) ? AVI_SOUND_AC3 : AVI_SOUND_PCM,
+                      // a byte has 8 bits, and the rate counts thousands of them
+                      .sound_second = EXPORT_AC3_KBITS * 125u,
                       .out = end,
                       .room = room,
                       .size_out = &end_size};
@@ -839,6 +858,11 @@ void reddo2d_export_sink_ended(const Reddo2dExportSinkCfg *args)
     {
         g_platform_guard->buf_release(args->sink->mpeg4, args->owner);
         args->sink->mpeg4 = EMBED_NULL;
+    }
+    if (args->sink->ac3 != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(args->sink->ac3, args->owner);
+        args->sink->ac3 = EMBED_NULL;
     }
 }
 

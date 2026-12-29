@@ -101,6 +101,7 @@ static const char *const s_output_types[] = {"singleFile", "filePerAnimation", "
 static const char *const s_dither_types[] = {"diffusion", "pattern", "noise"};
 static const char *const s_dither_options[] = {"normal", "compress", "expand"};
 static const char *const s_encodings[] = {"RAW", "PNG", "JPEG", "RLE", "ZLIB", "PRORES", "VP8", "AV1", "MPEG4"};
+static const char *const s_audio_encodings[] = {"PCM", "AC3"};
 static const char *const s_image_formats[] = {"png", "jpg", "webp"};
 static const char *const s_resamplings[] = {"auto", "nearest", "bilinear", "bicubic"};
 static const char *const s_filters[] = {
@@ -122,6 +123,7 @@ static const SettingWords s_output_words = SETTING_LIST(s_output_types);
 static const SettingWords s_dither_words = SETTING_LIST(s_dither_types);
 static const SettingWords s_range_words = SETTING_LIST(s_dither_options);
 static const SettingWords s_encoding_words = SETTING_LIST(s_encodings);
+static const SettingWords s_audio_words = SETTING_LIST(s_audio_encodings);
 static const SettingWords s_image_words = SETTING_LIST(s_image_formats);
 static const SettingWords s_resampling_words = SETTING_LIST(s_resamplings);
 static const SettingWords s_filter_words = SETTING_LIST(s_filters);
@@ -201,6 +203,7 @@ static const SettingRow s_rows[] = {
     SETTING_AT(SETTING_TRUTH, SETTING_WEBP, "lossless", lossless),
     SETTING_AT(SETTING_TRUTH, SETTING_GIF, "transparency", transparent),
     SETTING_AT(SETTING_TRUTH, SETTING_VIDEO | SETTING_WEBM, "audio", audio),
+    SETTING_WORD_AT(SETTING_BIT(REDDO2D_FORMAT_AVI), "audioEncoding", audio_encoding, s_audio_words),
     SETTING_AT(SETTING_TRUTH, SETTING_FOREVER, "repeat", forever),
     SETTING_AT(SETTING_TRUTH, SETTING_RENDER, "pad", pad),
     SETTING_AT(SETTING_NUMBER, SETTING_RENDER, "msaa", msaa),

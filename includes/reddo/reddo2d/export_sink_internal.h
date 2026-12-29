@@ -1,10 +1,11 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // export_sink_internal.h: what export_sink.c shares with the formats that have a source of their own (export_webm.c,
-// export_mp4.c, export_mpeg4.c, export_coded.c)
+// export_mp4.c, export_mpeg4.c, export_ac3.c, export_coded.c)
 #ifndef REDDO2D_EXPORT_SINK_INTERNAL_H
 #define REDDO2D_EXPORT_SINK_INTERNAL_H
 #include "export_sink.h"
+#include "formats/ac3/ac3.h"
 #include "formats/mpeg4/mpeg4.h"
 
 // the `bytes` bytes at `data` put at the end of the file of `sink`. The answer is REDDO2D_READ or REDDO2D_UNWRITTEN
@@ -50,6 +51,13 @@ unsigned int export_mpeg4_put(const Reddo2dExportSinkCfg *args, unsigned int tim
                               unsigned long long *size);
 // the raster of `args` as a key frame, as export_coded_shown does it
 unsigned int export_mpeg4_shown(const Reddo2dExportSinkCfg *args);
+
+// The thousands of bits in a second of the AC-3 of an AVI. The sound of `sink` begins in a cell of the owner of `args`
+#define EXPORT_AC3_KBITS 192u
+unsigned int export_ac3_opened(const Reddo2dExportSinkCfg *args);
+// The sound of the frame `frame` of `sink` put into the file as one chunk, or as none where its samples fill no frame
+// of AC-3. The bytes go to the `sounds` of `sink`
+unsigned int export_ac3_put(Reddo2dExportSink *sink, unsigned int frame);
 
 // The Quality of `settings` for a video, from 0 to 100, and its Compression as an effort from 0 to 6
 unsigned int export_coded_quality(const Reddo2dExportSettings *settings);
