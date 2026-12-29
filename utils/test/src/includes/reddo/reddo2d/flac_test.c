@@ -445,8 +445,10 @@ static void head_checked(unsigned int packets)
     check_that(formats_mp4.head(&head) == MP4_RANGE, "a file with no frame is a refusal");
 }
 
-int main(void)
+int program_main(int word_count, char **words)
 {
+    (void)word_count;
+    (void)words;
     (void)pool_made(POOL_BYTES);
     sounds_checked();
     setup_checked();
