@@ -97,7 +97,7 @@ static const char *const s_output_types[] = {"singleFile", "filePerAnimation", "
 static const char *const s_dither_types[] = {"diffusion", "pattern", "noise"};
 static const char *const s_dither_options[] = {"normal", "compress", "expand"};
 static const char *const s_encodings[] = {"RAW", "PNG", "JPEG", "RLE", "ZLIB"};
-static const char *const s_image_formats[] = {"png", "jpg"};
+static const char *const s_image_formats[] = {"png", "jpg", "webp"};
 static const char *const s_resamplings[] = {"auto", "nearest", "bilinear", "bicubic"};
 static const char *const s_filters[] = {
     "Nearest",           "Linear", "MipMap", "MipMapNearestNearest", "MipMapLinearNearest", "MipMapNearestLinear",
@@ -244,6 +244,8 @@ static const SettingRow s_packer_rows[] = {
     PACKER_AT(SETTING_TRUTH, "square", square),
     PACKER_WORD_AT("outputFormat", output_format, s_image_words),
     PACKER_AT(SETTING_NUMBER, "jpegQuality", jpeg_quality),
+    // Spine shows no name for this one, and the name is that of reddo
+    PACKER_AT(SETTING_NUMBER, "webpQuality", webp_quality),
     PACKER_AT(SETTING_TRUTH, "premultiplyAlpha", premultiply),
     PACKER_AT(SETTING_TRUTH, "bleed", bleed),
     PACKER_AT(SETTING_NUMBER, "bleedIterations", bleed_steps),
@@ -299,6 +301,7 @@ static const Reddo2dPackSettings s_packer = {.strip_x = 1u,
                                              .least = {16.0, 16.0},
                                              .most = {2048.0, 2048.0},
                                              .jpeg_quality = 0.9,
+                                             .webp_quality = 1.0,
                                              .premultiply = 1u,
                                              .bleed_steps = 2.0,
                                              .scales = {1.0},

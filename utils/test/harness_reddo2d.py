@@ -35,6 +35,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness_cli  # noqa: E402
 import harness_lz4  # noqa: E402
 import harness_webp  # noqa: E402
+import harness_webp_read  # noqa: E402
 
 ROOT = findroot.root()
 REDDO2D_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "reddo2d", "reddo2d_test.sh")
@@ -242,6 +243,12 @@ def cmd_lights(a):
             process.wait(timeout=10)
 
 
+def cmd_webp_read(a):
+    """The files of the library of WebP written, then the check of the reader over them"""
+    print("webp-read: %d files of the library" % harness_webp_read.references_written(), flush=True)
+    return checks_ran(REDDO2D_CHECKS, ["webp_read"], "webp-read")
+
+
 def cmd_package(a):
     """The game packaged as one program into a folder with no other file, and started there. The window goes onto the
     harness's display, and after `at` seconds its pixels go to build/harness/NAME.png. Then the harness ends the game.
@@ -442,6 +449,8 @@ def register(sub):
     p.set_defaults(fn=cmd_web)
     p = reddo2d.add_parser("webp", help="the files of the check webp read by libwebp, with their sizes beside its own")
     p.set_defaults(fn=harness_webp.cmd_webp)
+    p = reddo2d.add_parser("webp-read", help="files of libwebp written, and the check webp_read over them")
+    p.set_defaults(fn=cmd_webp_read)
     p = reddo2d.add_parser("lz4", help="the blocks of the check lz4 read by the library of LZ4, with their sizes beside its own")
     p.set_defaults(fn=harness_lz4.cmd_lz4)
     p = reddo2d.add_parser("demo", help="the demo game built, and played to its end from its replay")

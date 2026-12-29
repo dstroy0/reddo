@@ -78,5 +78,5 @@ and the frame follow it.
   animated image with no end.
 - Pack puts the frames of a PNG export into a texture atlas.
 
-Preview opens a panel with a frame of the export, its size, and about the bytes of all the files. The slider and the
-arrows pick the frame. With Crop, the box has orange corners, and a drag moves the box or its corner.
+Preview opens a panel with a frame of the export, its size, and about the bytes of all the files. The frame has the loss
+of a JPEG, a GIF or a WebP with Lossless off, as the file shows it. The slider and the arrows pick the frame. With Crop, the box has orange corners, and a drag moves the box or its corner.

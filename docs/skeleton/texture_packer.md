@@ -72,7 +72,9 @@ Save writes the settings as a JSON file with the members of Spine, and Load read
 | Divisible by 4 | off | each side is a multiple of 4, as many compressed textures need |
 | Square | off | the two sides are equal |
 | Auto scale | off | makes the images smaller until all of them fit on one page |
-| Output format | PNG | the files of the pages. JPG has no alpha, and its quality goes from 0 to 1 |
+| Output format | PNG | the files of the pages: PNG, JPG or WEBP |
+| JPG quality | 0.9 | shows with JPG. More gives nearer colors and a larger file. A JPG has no alpha |
+| WEBP quality | 1 | shows with WEBP. At 1 each pixel stays as it is, and the file is smaller than the PNG. Below 1 the colors have a loss, and the alpha stays exact |
 | Premultiply alpha | on | the colors of a page carry their alpha. The atlas says so with `pma:true`, for the program that draws the page |
 | Bleed | off | with Premultiply alpha off, gives the clear pixels the colors beside them. A filter then makes no dark edge |
 

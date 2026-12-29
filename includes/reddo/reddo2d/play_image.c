@@ -35,6 +35,22 @@ static void image_multiplied(Color *pixels, unsigned long long count)
     }
 }
 
+// Each channel of the `count` pixels at `pixels` with its alpha as its most. The colors of a page with `pma` carry
+// their alpha, and a file with a loss can give a clear pixel a little color. The compositor adds the colors as they
+// are, and a channel above its alpha would pass its byte there
+static void image_held(Color *pixels, unsigned long long count)
+{
+    for (unsigned long long at = 0ULL; at < count; at += 1ULL)
+    {
+        const Color pixel = pixels[at];
+        const unsigned int alpha = ALPHA_OF(pixel);
+        const unsigned int red = (RED_OF(pixel) < alpha) ? RED_OF(pixel) : alpha;
+        const unsigned int green = (GREEN_OF(pixel) < alpha) ? GREEN_OF(pixel) : alpha;
+        const unsigned int blue = (BLUE_OF(pixel) < alpha) ? BLUE_OF(pixel) : alpha;
+        pixels[at] = RGBA(red, green, blue, alpha);
+    }
+}
+
 // The whole pixels that cover `length` pixels of a document, 0 for a length past the side of a PNG
 static unsigned int image_side(float length)
 {
@@ -234,10 +250,10 @@ static Raster image_companion_found(const Reddo2dPlay *play, unsigned int image)
     return found;
 }
 
-// The PNG image `image` of the scene of `play` read from its file into a cell of the play, at its own size. An SVG
-// image paints here at the scale 1 only where a sprite caster traces it. A normal map or a mask reads only where its
-// file is on the disk. That of a baked page is the raster of the bake, and it reads no file. Its colors are values, and
-// the read does not multiply them by the alpha. The answer is REDDO2D_READ, or a refusal put into the play
+// The PNG, JPEG or WebP image `image` of the scene of `play` read from its file into a cell of the play, at its own
+// size. An SVG image paints here at the scale 1 only where a sprite caster traces it. A normal map or a mask reads only
+// where its file is on the disk. That of a baked page is the raster of the bake, and it reads no file. Its colors are
+// values, and the read does not multiply them by the alpha. The answer is REDDO2D_READ, or a refusal put into the play
 static unsigned int image_read(Reddo2dPlay *play, unsigned int image, const CellOwner *owner)
 {
     const Reddo2dSceneImage *const named = &play->scene.images[image];
@@ -290,6 +306,11 @@ static unsigned int image_read(Reddo2dPlay *play, unsigned int image, const Cell
     {
         image_multiplied(play->images[image].pixels,
                          (unsigned long long)play->images[image].width * play->images[image].height);
+    }
+    if (multiplied && !companion)
+    {
+        image_held(play->images[image].pixels,
+                   (unsigned long long)play->images[image].width * play->images[image].height);
     }
     EMBED_CALL(play_pack_image_put, PlayPackCfg, .path = path, .kind = kind, .raster = &play->images[image]);
     return REDDO2D_READ;

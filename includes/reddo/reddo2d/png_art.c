@@ -9,6 +9,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "formats/jpeg/jpeg.h"
 #include "formats/png/png.h"
+#include "formats/webp/webp.h"
 #include "image_file.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
@@ -191,6 +192,15 @@ unsigned int reddo2d_png_read(const Reddo2dPngArtCfg *args)
     static const unsigned char s_jpeg[] = {0xffu, 0xd8u, 0xffu};
     const int jpeg =
         EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = s_jpeg, .bytes = EMBED_SIZEOF(s_jpeg)) == 0;
+    // each WebP begins with the letters of a RIFF file, the count of its bytes, and its own letters
+    const int webp = (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = "RIFF", .bytes = 4u) == 0) &&
+                     (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes + 8u, .other = "WEBP", .bytes = 4u) == 0);
+    WebpPicture picture = {0};
+    if (webp && (EMBED_CALL(formats_webp.sized, WebpCfg, .file = bytes, .file_bytes = args->size, .image = &picture) !=
+                 WEBP_READ))
+    {
+        return REDDO2D_NUMBER;
+    }
     JpegHead head = {0};
     if (jpeg &&
         (EMBED_CALL(formats_jpeg.head, JpegCfg, .bytes = bytes, .size = args->size, .head = &head) != JPEG_READ))
@@ -202,8 +212,8 @@ unsigned int reddo2d_png_read(const Reddo2dPngArtCfg *args)
                            ((embed_u32)bytes[18] << 8u) | (embed_u32)bytes[19];
     const embed_u32 high = ((embed_u32)bytes[20] << 24u) | ((embed_u32)bytes[21] << 16u) |
                            ((embed_u32)bytes[22] << 8u) | (embed_u32)bytes[23];
-    const embed_u32 width = jpeg ? head.width : wide;
-    const embed_u32 height = jpeg ? head.height : high;
+    const embed_u32 width = webp ? picture.width : (jpeg ? head.width : wide);
+    const embed_u32 height = webp ? picture.height : (jpeg ? head.height : high);
     if ((width == 0u) || (height == 0u) || (width > PNG_SIDE_MAX) || (height > PNG_SIDE_MAX))
     {
         return REDDO2D_NUMBER;
@@ -223,12 +233,14 @@ unsigned int reddo2d_png_read(const Reddo2dPngArtCfg *args)
     {
         return REDDO2D_NO_CELL;
     }
-    // the two readers give the same answers (image_file.c)
+    // the three readers give the same answers (image_file.c)
     const unsigned int answer =
-        jpeg ? EMBED_CALL(formats_jpeg.read, JpegCfg, .bytes = bytes, .size = args->size, .raster = raster,
-                          .capacity = pixels, .width_max = width, .height_max = height, .owner = args->owner)
-             : EMBED_CALL(png_read, PngCfg, .bytes = bytes, .size = args->size, .raster = raster, .capacity = pixels,
-                          .width_max = width, .height_max = height, .owner = args->owner);
+        webp   ? EMBED_CALL(formats_webp.read, WebpCfg, .file = bytes, .file_bytes = args->size, .picture = raster,
+                            .capacity = pixels, .owner = args->owner)
+        : jpeg ? EMBED_CALL(formats_jpeg.read, JpegCfg, .bytes = bytes, .size = args->size, .raster = raster,
+                            .capacity = pixels, .width_max = width, .height_max = height, .owner = args->owner)
+               : EMBED_CALL(png_read, PngCfg, .bytes = bytes, .size = args->size, .raster = raster, .capacity = pixels,
+                            .width_max = width, .height_max = height, .owner = args->owner);
     if (answer != PNG_READ)
     {
         g_platform_guard->buf_release(raster->pixels, args->owner);

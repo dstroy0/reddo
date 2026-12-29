@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// image_file.h: an image file at its path, a PNG or a JPEG. The end of its name gives which one it is. The packer of
-// folders and the unpacker of an atlas read their images through this. The art of a skeleton and the Images node take
-// the ends of the names from here (image_file.c)
+// image_file.h: an image file at its path, a PNG, a JPEG or a WebP. The end of its name gives which one it is. The
+// packer of folders and the unpacker of an atlas read their images through this. The art of a skeleton and the Images
+// node take the ends of the names from here (image_file.c)
 #ifndef REDDO2D_IMAGE_FILE_H
 #define REDDO2D_IMAGE_FILE_H
 #include "embed_dispatch_layout.h"
@@ -12,15 +12,15 @@
 
 typedef struct Reddo2dImageFileCfg Reddo2dImageFileCfg;
 
-// the bytes of the end of the name of an image file, such as `.png` or `.jpeg`, 0 for a name that is of no
+// the bytes of the end of the name of an image file, such as `.png` or `.webp`, 0 for a name that is of no
 // image file. The name ends after `length` bytes, or at its zero where `length` is 0
 unsigned int reddo2d_image_file_end(const Reddo2dImageFileCfg *args);
-// 1 where the folder of the JPEG file `path` has the same name with an end that goes before its own. A PNG goes before
-// a JPEG, and `.jpg` before `.jpeg`. An attachment names its image with no end, and thus shows the first of them
+// 1 where the folder of the image file `path` has the same name with an end that goes before its own. The order is
+// `.png`, `.jpg`, `.jpeg` and `.webp`. An attachment names its image with no end, and thus shows the first of them
 int reddo2d_image_file_shadowed(const Reddo2dImageFileCfg *args);
 // The size of the image at `path` in pixels, into `width_out` and `height_out`. The answer is REDDO2D_READ, or:
 // - REDDO2D_NAME_UNKNOWN for a file that does not open.
-// - REDDO2D_UNREAD for a file that is no PNG and no JPEG.
+// - REDDO2D_UNREAD for a file that is of none of the three kinds.
 // - REDDO2D_RANGE for a side of 0 or past REDDO2D_PNG_SIDE, and REDDO2D_NO_CELL
 unsigned int reddo2d_image_file_sized(const Reddo2dImageFileCfg *args);
 // The image at `path` read over the whole of `raster`, which has the size of the image. The colors are straight, or

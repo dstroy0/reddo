@@ -12,6 +12,7 @@
 #include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "formats/jpeg/jpeg_write.h"
+#include "formats/webp/webp.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
@@ -29,6 +30,8 @@
 #define ATLAS_PACK_PARTS 100u
 // the ground of a JPG page
 #define ATLAS_PACK_GROUND 0xff000000u
+// the effort of a WebP page: near the fewest bytes, and in a time that a person waits
+#define ATLAS_PACK_EFFORT 4u
 // the permission bits of a folder for a scale
 #define ATLAS_PACK_MODE 0755u
 
@@ -142,11 +145,12 @@ static int atlas_pack_recorded(AtlasPack *pack, unsigned int page, const Raster 
         mmgr_line_put(&line, digit ? pack->args->settings_read->separator : "");
         mmgr_line_decimal(&line, page + 1ULL, 1u);
     }
-    mmgr_line_put(&line, (settings->output_format == REDDO2D_PACK_JPG) ? ".jpg" : ".png");
+    static const char *const s_page_ends[] = {".png", ".jpg", ".webp"};
+    mmgr_line_put(&line, s_page_ends[settings->output_format % ATLAS_PACK_WORDS(s_page_ends)]);
     return mmgr_line_finish(&line) != 0u;
 }
 
-// The page `own` of the job in `context` written as a PNG or a JPG, with its record in the atlas
+// The page `own` of the job in `context` written as a PNG, a JPG or a WebP, with its record in the atlas
 static unsigned int atlas_pack_page(void *context, unsigned int own, const Raster *raster)
 {
     AtlasPack *const pack = (AtlasPack *)context;
@@ -158,13 +162,17 @@ static unsigned int atlas_pack_page(void *context, unsigned int own, const Raste
         return REDDO2D_TEXT_LONG;
     }
     const int jpeg = settings->output_format == REDDO2D_PACK_JPG;
+    const int webp = settings->output_format == REDDO2D_PACK_WEBP;
     // the quality of the settings is from 0 to 1, and the least of the writer is 1
-    const double given = arith_min(arith_max(settings->jpeg_quality * 100.0, 1.0), 100.0);
+    const double given =
+        arith_min(arith_max((webp ? settings->webp_quality : settings->jpeg_quality) * 100.0, 1.0), 100.0);
     const unsigned int quality = (unsigned int)arith_round(given);
     const unsigned long long bound =
-        jpeg ? EMBED_CALL(formats_jpeg_write.bound, JpegWriteCfg, .width = raster->width, .height = raster->height,
-                          .quality = quality)
-             : EMBED_CALL(reddo2d_png.bound, Reddo2dPngCfg, .width = raster->width, .height = raster->height);
+        jpeg   ? EMBED_CALL(formats_jpeg_write.bound, JpegWriteCfg, .width = raster->width, .height = raster->height,
+                            .quality = quality)
+        : webp ? EMBED_CALL(formats_webp.bound, WebpCfg, .width = raster->width, .height = raster->height,
+                            .lossy = quality < 100u)
+               : EMBED_CALL(reddo2d_png.bound, Reddo2dPngCfg, .width = raster->width, .height = raster->height);
     if (bound == 0ULL)
     {
         return REDDO2D_RANGE;
@@ -184,6 +192,15 @@ static unsigned int atlas_pack_page(void *context, unsigned int own, const Raste
                              .room = bound, .size_out = &size) == JPEG_WRITTEN)
                      ? REDDO2D_READ
                      : REDDO2D_RANGE;
+    }
+    else if (webp)
+    {
+        const unsigned int written =
+            EMBED_CALL(formats_webp.written, WebpCfg, .width = raster->width, .height = raster->height,
+                       .raster = raster, .effort = ATLAS_PACK_EFFORT, .lossy = quality < 100u, .quality = quality,
+                       .multiplied = settings->premultiply != 0u, .out = file, .room = bound, .size_out = &size,
+                       .owner = args->owner);
+        answer = (written == WEBP_WRITTEN) ? REDDO2D_READ : (written == WEBP_NO_CELL) ? REDDO2D_NO_CELL : REDDO2D_RANGE;
     }
     else
     {

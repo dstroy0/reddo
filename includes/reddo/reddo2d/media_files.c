@@ -14,9 +14,9 @@
 
 // The ends of the files of each kind, in the order of a find, and the bytes of an end of a sound and of `.svg`. The
 // ends of the images are those of image_file.h
-#define MEDIA_ENDS 3u
+#define MEDIA_ENDS 4u
 #define MEDIA_END_BYTES 4u
-static const char *const s_ends[REDDO2D_MEDIA_KINDS][MEDIA_ENDS] = {{".png", ".jpg", ".jpeg"},
+static const char *const s_ends[REDDO2D_MEDIA_KINDS][MEDIA_ENDS] = {{".png", ".jpg", ".jpeg", ".webp"},
                                                                     {".wav", ".mp3", ".ogg"}};
 
 // The walk. It holds the path of the entry at hand with its bytes. Then come the bytes of the folder of the media with

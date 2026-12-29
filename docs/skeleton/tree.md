@@ -69,7 +69,7 @@ the next pane.
 | Duplicate constraints | Duplicate of all the bones of a constraint | the constraint takes a copy that uses the new bones |
 | Duplicate bones and targets | Duplicate of a constraint | the bones and the target take copies too |
 
-The end `.png`, `.jpg` or `.jpeg` goes from the new name of an attachment, as in Spine 4.3.
+The end of an image file, such as `.png` or `.webp`, goes from the new name of an attachment, as in Spine 4.3.
 
 ## Folders
 

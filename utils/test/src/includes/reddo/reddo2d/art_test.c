@@ -8,9 +8,11 @@
 // of change. The stamp of a folder is the count and the newest time of its PNG files
 #include "../../../../../../includes/reddo/reddo2d/answer.h"
 #include "../../../../../../includes/reddo/reddo2d/art.h"
+#include "../../../../../../includes/reddo/reddo2d/image_file.h"
 #include "../../../../../../includes/reddo/reddo2d/png_write.h"
 #include "../../../check/check.h"
 #include "formats/jpeg/jpeg_write.h"
+#include "formats/webp/webp.h"
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
 
@@ -63,6 +65,23 @@ static void jpeg_file_put(const char *relative, unsigned int width, Color color)
                           .quality = JPEG_WRITE_BEST, .ground = 0xffffffffu, .out = file, .room = EMBED_SIZEOF(file),
                           .size_out = &size) == JPEG_WRITTEN,
                "the writer gives a JPEG of the check");
+    file_written(relative, file, size);
+}
+
+// the file `relative` written as a WebP with no loss, of `width` by 8 pixels, each `color`
+static void webp_file_put(const char *relative, unsigned int width, Color color)
+{
+    Color pixels[16u * 8u];
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(pixels) / EMBED_SIZEOF(pixels[0])); at += 1u)
+    {
+        pixels[at] = color;
+    }
+    const Raster raster = {.width = width, .height = 8u, .pixels = pixels};
+    unsigned char file[8192];
+    unsigned long long size = 0ULL;
+    check_that(EMBED_CALL(formats_webp.written, WebpCfg, .width = width, .height = 8u, .raster = &raster, .out = file,
+                          .room = EMBED_SIZEOF(file), .size_out = &size, .owner = g_view_owner) == WEBP_WRITTEN,
+               "the writer gives a WebP of the check");
     file_written(relative, file, size);
 }
 
@@ -182,6 +201,40 @@ static void jpeg_checked(void)
     check_that(art_read("mixed", &art, &line) == REDDO2D_NUMBER, "a JPEG that does not read is a refusal");
 }
 
+// WebP files beside the files of the two other kinds, which go before them
+static void webp_checked(void)
+{
+    char path[PATH_MAX_LEN];
+    path_of("three", path);
+    check_that(platform_folder_made(path), "the folder of the three kinds of image is made");
+    jpeg_file_put("three/arm.jpeg", 8u, 0xffff0000u);
+    webp_file_put("three/arm.webp", 16u, 0xff00ff00u);
+    webp_file_put("three/head.webp", 16u, 0x8000ff40u);
+    webp_file_put("three/walk_0.WEBP", 5u, 0x01020304u);
+    Reddo2dArt art;
+    unsigned int line = 0u;
+    const unsigned int answer = art_read("three", &art, &line);
+    check_that((answer == REDDO2D_READ) && (art.parts_count == 3u) && part_is(&art, 0u, "arm", -1, 8u) &&
+                   part_is(&art, 1u, "head", -1, 16u) && part_is(&art, 2u, "walk", 0, 5u),
+               "a folder reads its WebP files too, and of two files of one name the JPEG");
+    if (answer == REDDO2D_READ)
+    {
+        check_that((art.raster_list[art.parts[1].file]->pixels[9] == 0x8000ff40u) &&
+                       (art.raster_list[art.parts[2].file]->pixels[39] == 0x01020304u),
+                   "a WebP reads to the pixels of its file, with its alpha");
+        EMBED_CALL(reddo2d_art.ended, Reddo2dArtCfg, .art = &art, .owner = g_view_owner);
+    }
+    unsigned int width = 0u;
+    unsigned int height = 0u;
+    path_of("three/walk_0.WEBP", path);
+    check_that((EMBED_CALL(reddo2d_image_file.sized, Reddo2dImageFileCfg, .path = path, .width_out = &width,
+                           .height_out = &height, .owner = g_view_owner) == REDDO2D_READ) &&
+                   (width == 5u) && (height == 8u),
+               "a WebP gives its size");
+    file_written("three/torn.webp", "RIFF\x40\0\0\0WEBPVP8L and no more of a file", 36u);
+    check_that(art_read("three", &art, &line) == REDDO2D_NUMBER, "a WebP that does not read is a refusal");
+}
+
 // whether the images of `name` in the art `images` are `count` from the number `start` with `digits` digits
 static int sequence_is(const char *images, const char *name, unsigned int count, unsigned int start,
                        unsigned int digits)
@@ -298,6 +351,7 @@ int program_main(int word_count, char **words)
     svg_checked();
     png_checked();
     jpeg_checked();
+    webp_checked();
     sequence_checked();
     missing_checked();
     reasons_checked();

@@ -586,6 +586,14 @@ unsigned int reddo2d_export_sink_measured(const Reddo2dExportSinkCfg *args)
                                              .height_max = raster->height, .owner = args->owner);
         return (read == JPEG_READ) ? REDDO2D_READ : ((read == JPEG_NO_CELL) ? REDDO2D_NO_CELL : REDDO2D_RANGE);
     }
+    if ((answer == REDDO2D_READ) && sink_webp(settings) && (settings->lossless == 0u))
+    {
+        // the colors with their loss come back straight, with the alpha as it was
+        const unsigned int read =
+            EMBED_CALL(formats_webp.read, WebpCfg, .file = args->out, .file_bytes = *args->size_out, .picture = raster,
+                       .capacity = pixels, .owner = args->owner);
+        answer = sink_webp_answer(read);
+    }
     for (embed_word at = 0u; at < pixels; at += 1u)
     {
         raster->pixels[at] = raster_premultiplied(raster->pixels[at]);

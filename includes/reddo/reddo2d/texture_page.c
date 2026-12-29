@@ -229,7 +229,7 @@ unsigned int texture_page_ended(const Reddo2dTexturePackCfg *args, unsigned int 
     const Reddo2dPackSettings *const settings = args->settings_read;
     unsigned int answer = REDDO2D_READ;
     // a JPG has no alpha, and its colors stay as they are over black
-    if ((settings->premultiply == 0u) && (settings->output_format == REDDO2D_PACK_PNG))
+    if ((settings->premultiply == 0u) && (settings->output_format != REDDO2D_PACK_JPG))
     {
         const embed_word pixels = (embed_word)raster->width * raster->height;
         for (embed_word at = 0u; at < pixels; at += 1u)

@@ -15,6 +15,7 @@
 #include "../../../../../../includes/reddo/reddo2d/play.h"
 #include "../../../../../../includes/reddo/reddo2d/png_write.h"
 #include "../../../check/check.h"
+#include "formats/webp/webp.h"
 #include "platform/platform.h"
 
 // the colors of the pages of the check: red at half its alpha, gray, and red
@@ -676,6 +677,41 @@ static void sounds_checked(void)
                "a sound that is not there stops the play at its path");
 }
 
+// A page of a WebP with a loss, whose colors carry their alpha. A pixel of the play has no channel above its alpha, and
+// a clear pixel is 0
+static void lossy_page_checked(void)
+{
+    static Color s_page[64u * 64u];
+    static unsigned char s_webp[1u << 16u];
+    for (unsigned int at = 0u; at < (64u * 64u); at += 1u)
+    {
+        const unsigned int inside = ((((at % 64u) / 8u) + ((at / 64u) / 8u)) % 2u);
+        s_page[at] = (inside != 0u) ? 0x80804020u : 0u;
+    }
+    const Raster raster = {.width = 64u, .height = 64u, .pixels = s_page};
+    unsigned long long size = 0ULL;
+    check_that(EMBED_CALL(formats_webp.written, WebpCfg, .width = 64u, .height = 64u, .raster = &raster, .lossy = 1,
+                          .quality = 20u, .effort = 2u, .multiplied = 1, .out = s_webp, .room = EMBED_SIZEOF(s_webp),
+                          .size_out = &size, .owner = g_view_owner) == WEBP_WRITTEN,
+               "the writer gives a page with a loss");
+    char path[PATH_MAX_LEN];
+    path_of("lossy.webp", path);
+    check_that(platform_file_written(path, s_webp, size), "the page with a loss is on the disk");
+    text_written("lossy.atlas", "lossy.webp\nsize: 64, 64\npma: true\nbox\n  bounds: 0, 0, 64, 64\n");
+    text_written("game.game", "game play\nview 32 24\natlas a lossy.atlas\nobject hero sprite_index a.box\n");
+    check_that(play_of() == REDDO2D_READ, "a game with a page of a WebP plays");
+    int held = s_play.images[0].width == 64u;
+    for (unsigned int at = 0u; held && (at < (64u * 64u)); at += 1u)
+    {
+        const Color pixel = s_play.images[0].pixels[at];
+        const unsigned int alpha = ALPHA_OF(pixel);
+        held = (alpha == ALPHA_OF(s_page[at])) && (RED_OF(pixel) <= alpha) && (GREEN_OF(pixel) <= alpha) &&
+               (BLUE_OF(pixel) <= alpha);
+    }
+    check_that(held, "no channel of a page that carries its alpha is above that alpha");
+    EMBED_CALL(reddo2d_play.ended, Reddo2dPlayCfg, .play = &s_play, .owner = g_view_owner);
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -692,5 +728,6 @@ int program_main(int word_count, char **words)
     spine_binary_checked();
     refusals_checked();
     sounds_checked();
+    lossy_page_checked();
     return check_ended();
 }

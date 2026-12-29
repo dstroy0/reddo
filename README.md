@@ -47,9 +47,11 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
 - **Animate.** The Dopesheet, the Graph, Auto Key, `Ghosting` and a Preview with tracks.
 - **Look.** Rulers, name tags, colors in names, a list of problems with a Fix button, and the metrics of the skeleton.
 - **Import.** Spine JSON and binary of the versions 3.5 to 4.3, and PSD files.
-- **Export.** Spine JSON and binary, GIF, APNG, PNG, WebP still and animated, JPEG, PSD, AVI, MOV, and an HTML page that plays the skeleton.
-- **Pack.** A folder of images onto the pages of a [texture atlas](docs/skeleton/texture_packer.md), and an atlas back
-  into its images.
+- **Images.** PNG, JPEG and WebP files, in the skeletons, the games and the web player.
+- **Export.** Spine JSON and binary, GIF, APNG, PNG, WebP still and animated, JPEG, PSD, AVI, MOV, and an HTML page that
+  plays the skeleton.
+- **Pack.** A folder of images onto the PNG, JPG or WebP pages of a [texture atlas](docs/skeleton/texture_packer.md), and
+  an atlas back into its images.
 
 ![A path with its knots and handles, and six bones that follow it](docs/images/path_edit.png)
 

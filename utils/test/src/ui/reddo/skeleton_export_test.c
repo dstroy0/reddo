@@ -134,6 +134,11 @@ static void packer_checked(void)
     check_that((pack_row_of("JPG quality") != REDDO_SKELETON_EXPORT_ROWS) &&
                    (pack_row_of("Bleed") != REDDO_SKELETON_EXPORT_ROWS),
                "a JPG has its quality, and straight colors have Bleed");
+    s_settings.packer.output_format = REDDO2D_PACK_WEBP;
+    check_that((pack_row_of("WEBP quality") != REDDO_SKELETON_EXPORT_ROWS) &&
+                   (pack_row_of("JPG quality") == REDDO_SKELETON_EXPORT_ROWS) &&
+                   (s_settings.packer.webp_quality == 1.0) && pack_typed("WEBP quality", "0.8", "0.8"),
+               "a WEBP has its own quality, which starts with no loss");
     check_that(pack_typed("Max width", "99999", "16384") && pack_typed("Padding X", "4", "4") &&
                    (s_settings.packer.most[0] == 16384.0) && (s_settings.packer.padding[0] == 4.0),
                "a number of the packer stays in its range");

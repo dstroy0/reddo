@@ -4,9 +4,11 @@
 // in one second. The files have the names, the sizes and the frames that the settings ask for, and their pixels are
 // those of the square
 #include "../../../../../../includes/reddo/reddo2d/export.h"
+#include "../../../../../../includes/reddo/reddo2d/export_sink.h"
 #include "../../../../../../includes/reddo/reddo2d/png_write.h"
 #include "../../../check/check.h"
 #include "formats/png/png.h"
+#include "graphics/raster/raster_straight.h"
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
 
@@ -676,6 +678,46 @@ static unsigned long long numbered(unsigned int at, unsigned int bytes)
     return value;
 }
 
+// The preview of an export gives the colors that a reader of the file shows. A WebP with a loss changes them and keeps
+// the alpha, and one with no loss keeps both
+static void webp_loss_checked(void)
+{
+    static Color s_before[64u * 64u];
+    static Color s_shown[64u * 64u];
+    static unsigned char s_room[1u << 18u];
+    settings_begun(REDDO2D_FORMAT_WEBP);
+    s_settings.quality = 5.0;
+    for (unsigned int lossless = 0u; lossless < 2u; lossless += 1u)
+    {
+        s_settings.lossless = lossless;
+        for (unsigned int at = 0u; at < (64u * 64u); at += 1u)
+        {
+            const unsigned int alpha = 255u - (at % 64u);
+            s_before[at] = raster_premultiplied(RGBA((at * 37u) % 256u, (at / 16u) % 256u, 90u, alpha));
+        }
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_shown, .src = s_before, .bytes = EMBED_SIZEOF(s_before));
+        Raster raster = {.width = 64u, .height = 64u, .pixels = s_shown};
+        unsigned long long size = 0ULL;
+        check_that((EMBED_CALL(reddo2d_export_sink.measured, Reddo2dExportSinkCfg, .settings_read = &s_settings,
+                               .raster = &raster, .out = s_room, .room = EMBED_SIZEOF(s_room), .size_out = &size,
+                               .owner = g_view_owner) == REDDO2D_READ) &&
+                       (size != 0ULL),
+                   "the preview of a WebP measures its bytes");
+        unsigned int changed = 0u;
+        int alphas = 1;
+        for (unsigned int at = 0u; at < (64u * 64u); at += 1u)
+        {
+            // a round trip through the straight colors moves a channel by 1 at most
+            const unsigned int one = GREEN_OF(s_before[at]);
+            const unsigned int other = GREEN_OF(s_shown[at]);
+            changed += (((one > other) ? (one - other) : (other - one)) > 1u) ? 1u : 0u;
+            alphas = alphas && (ALPHA_OF(s_before[at]) == ALPHA_OF(s_shown[at]));
+        }
+        check_that(alphas && ((lossless != 0u) ? (changed == 0u) : (changed > 100u)),
+                   (lossless != 0u) ? "a WebP with no loss shows its colors" : "a WebP with a loss shows that loss");
+    }
+}
+
 static void webp_checked(void)
 {
     settings_begun(REDDO2D_FORMAT_WEBP);
@@ -728,6 +770,7 @@ int program_main(int word_count, char **words)
     layers_checked();
     title_checked();
     webp_checked();
+    webp_loss_checked();
     compression_checked();
     smoothing_checked();
     refused_checked();

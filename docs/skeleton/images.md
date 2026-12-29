@@ -15,8 +15,8 @@ where none does.
 
 ## The files of the images
 
-The images are PNG files and JPEG files, and an attachment names its image with no end. Where two files have one name,
-the PNG goes first, then the `.jpg`.
+The images are PNG, JPEG and WebP files, and an attachment names its image with no end. Where two files have one name, the
+PNG goes first, then the `.jpg`, the `.jpeg` and the `.webp`. An animated WebP gives its first frame.
 
 A region or a mesh whose image is not there shows a red picture at the size of the image. With `Missing images` off, that
 picture is black. A bake to files, a game and an export refuse such a skeleton.

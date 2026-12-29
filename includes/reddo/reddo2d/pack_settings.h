@@ -17,6 +17,7 @@
 // the values of `output_format`
 #define REDDO2D_PACK_PNG 0u
 #define REDDO2D_PACK_JPG 1u
+#define REDDO2D_PACK_WEBP 2u
 
 // the values of `scaleResampling`
 #define REDDO2D_RESAMPLING_AUTO 0u
@@ -24,9 +25,10 @@
 #define REDDO2D_RESAMPLING_BILINEAR 2u
 #define REDDO2D_RESAMPLING_BICUBIC 3u
 
-// The settings of the texture packer. Each truth is 0 or 1. The words of a filter, a wrap and a format are places in
-// the lists of export_settings.c. `separator` goes between a name that ends with a digit and the number of a page.
-// `ignore` leaves out the images of a folder, and only a `pack.json` gives it (folder_images.h)
+// The settings of the texture packer. Each truth is 0 or 1. The two qualities are from 0 to 1, and a WebP of the
+// quality 1 has no loss. The words of a filter, a wrap and a format are places in the lists of export_settings.c.
+// `separator` goes between a name that ends with a digit and the number of a page. `ignore` leaves out the images of a
+// folder, and only a `pack.json` gives it (folder_images.h)
 typedef struct
 {
     unsigned int strip_x;
@@ -42,6 +44,7 @@ typedef struct
     unsigned int square;
     unsigned int output_format;
     double jpeg_quality;
+    double webp_quality;
     unsigned int premultiply;
     unsigned int bleed;
     double bleed_steps;

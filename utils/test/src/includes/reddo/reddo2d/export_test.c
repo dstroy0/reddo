@@ -6,6 +6,7 @@
 //
 // A refusal gives its line in the text of the caller, and leaves no file
 #include "../../../../../../includes/reddo/reddo2d/export.h"
+#include "../../../../../../includes/reddo/reddo2d/image_file.h"
 #include "../../../check/check.h"
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
@@ -259,6 +260,22 @@ static unsigned int packed_by(const char *out, const Reddo2dPackSettings *packer
                       .sheet = &s_sheet, .owner = g_view_owner, .line_out = &s_line, .step_out = &s_step);
 }
 
+// the page at `relative` read into `pixels`, with its sides. 1, or 0 where it does not read
+static int page_read(const char *relative, Color *pixels, unsigned int *width, unsigned int *height)
+{
+    char path[PATH_MAX_LEN];
+    path_of(relative, path);
+    if ((EMBED_CALL(reddo2d_image_file.sized, Reddo2dImageFileCfg, .path = path, .width_out = width,
+                    .height_out = height, .owner = g_view_owner) != REDDO2D_READ) ||
+        (((unsigned long long)*width * *height) > (1u << 14u)))
+    {
+        return 0;
+    }
+    Raster raster = {.width = *width, .height = *height, .pixels = pixels};
+    return EMBED_CALL(reddo2d_image_file.read, Reddo2dImageFileCfg, .path = path, .raster = &raster,
+                      .owner = g_view_owner) == REDDO2D_READ;
+}
+
 static void packer_checked(void)
 {
     Reddo2dExportSettings settings;
@@ -286,9 +303,38 @@ static void packer_checked(void)
     check_that((packed_by("suffix", packer) == REDDO2D_READ) && (atlas_read_of("suffix/meshed-half.txt") == 2u) &&
                    (file_read("suffix/meshed-half.jpg") != 0ULL) && (file_read("suffix/1/meshed.jpg") != 0ULL),
                "a scale with a suffix has its files beside the data, and the pages can be JPG");
+    // the same pages as a WebP with no loss, and as one with a loss
+    packer->output_format = REDDO2D_PACK_PNG;
+    packer->scales_count = 1u;
+    packer->premultiply = 1u;
+    static Color s_kept[1u << 14u];
+    unsigned int width = 0u;
+    unsigned int height = 0u;
+    check_that((packed_by("png", packer) == REDDO2D_READ) && page_read("png/meshed.png", s_kept, &width, &height),
+               "a page of the packer reads as a PNG");
+    packer->output_format = REDDO2D_PACK_WEBP;
+    static Color s_other[1u << 14u];
+    unsigned int other_width = 0u;
+    unsigned int other_height = 0u;
+    check_that((packed_by("webp", packer) == REDDO2D_READ) && (atlas_read_of("webp/meshed.txt") == 2u) &&
+                   EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_pages[0].name, .other = "meshed.webp", .cap = 32u) &&
+                   page_read("webp/meshed.webp", s_other, &other_width, &other_height) && (other_width == width) &&
+                   (other_height == height) &&
+                   (EMBED_CALL(memor.cmp, MemoriaCfg, .src = s_kept, .other = s_other,
+                               .bytes = (embed_word)width * height * EMBED_SIZEOF(Color)) == 0),
+               "a WebP page of the quality 1 has each pixel of the PNG page");
+    packer->webp_quality = 0.5;
+    int clear = 1;
+    check_that((packed_by("lossy", packer) == REDDO2D_READ) &&
+                   page_read("lossy/meshed.webp", s_other, &other_width, &other_height) && (other_width == width),
+               "a page can be a WebP with a loss");
+    for (unsigned int at = 0u; at < (width * height); at += 1u)
+    {
+        clear = clear && (ALPHA_OF(s_kept[at]) == ALPHA_OF(s_other[at]));
+    }
+    check_that(clear, "a WebP page with a loss keeps each alpha");
     packer->most[0] = 16.0;
     packer->least[0] = 1.0;
-    packer->scales_count = 1u;
     packer->strip_x = 0u;
     packer->output_format = REDDO2D_PACK_PNG;
     packer->most[1] = 11.0;
