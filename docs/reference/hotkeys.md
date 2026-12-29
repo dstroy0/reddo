@@ -11,7 +11,7 @@ A command of the menu Skeleton works on a skeleton. In animate mode, the keys of
 | Command | Keys | Name |
 |---|---|---|
 | New Project | `Ctrl+N` | `new-project [skeleton]` |
-| Open Project | `Ctrl+O` | `open-project [skeleton\|game]` |
+| Open Project | `Ctrl+O` | `open-project [skeleton or game]` |
 | Save | `Ctrl+S` | `save` |
 | Save As | `Ctrl+Shift+S` | `save-as [file]` |
 | Package Project |  | `package-project [zip]` |
@@ -62,7 +62,7 @@ A command of the menu Skeleton works on a skeleton. In animate mode, the keys of
 
 | Command | Keys | Name |
 |---|---|---|
-| Import Spine Skeleton | `Ctrl+Alt+I` | `import-spine [json\|skel]...` |
+| Import Spine Skeleton | `Ctrl+Alt+I` | `import-spine [json or skel]...` |
 | Import PSD |  | `import-psd [psd]...` |
 
 ## GameObject
@@ -123,7 +123,7 @@ A command of the menu Skeleton works on a skeleton. In animate mode, the keys of
 | Game | `Ctrl+2` | `reddo-game` |
 | Project | `Ctrl+5` | `reddo-project` |
 | Console | `Ctrl+Shift+C` | `reddo-console` |
-| Pointer |  | `reddo-pointer <x y\|to tool <command> [--speed <pixels>]\|press\|release\|click [left\|middle\|right]\|drag x y [x y ...]\|wheel up\|down [notches]\|off>` |
+| Pointer |  | `reddo-pointer <x y or to tool <command> [--speed <pixels>] or press or release or click [left or middle or right] or drag x y [x y ...] or wheel up or down [notches] or off>` |
 | Input |  | `reddo-input <line>...` |
 
 ## Help
@@ -249,60 +249,60 @@ A command of the menu Skeleton works on a skeleton. In animate mode, the keys of
 | Command | Keys | Name |
 |---|---|---|
 | Zoom |  | `zoom <percent>` |
-| Language |  | `language <tag\|system>` |
+| Language |  | `language <tag or system>` |
 | Opacity > Bar |  | `bar <percent>` |
 | Opacity > Editor |  | `editor <percent>` |
-| Freeze Lattice |  | `freeze-lattice [on\|off]` |
-| Spine > Toolbar |  | `toolbar [on\|off]` |
-| Spine > Rows |  | `rows [on\|off]` |
-| Spine > Sync |  | `sync [on\|off]` |
-| Spine > Show slot folders under bones |  | `show-slot-folders-under-bones [on\|off]` |
-| Spine > Show slot paths |  | `show-slot-paths [on\|off]` |
-| Spine > Show all skin attachments |  | `show-all-skin-attachments [on\|off]` |
-| Spine > Only pinned skins |  | `only-pinned-skins [off\|on]` |
-| Spine > Hide skin names |  | `hide-skin-names [on\|off]` |
-| Spine > Hide skin bones and constraints |  | `hide-skin-bones [on\|off]` |
-| Spine > Show inactive skin bones |  | `show-inactive-skin-bones [on\|off]` |
-| Spine > Hide skeleton names |  | `hide-skeleton-names [on\|off]` |
-| Spine > Delete confirmation |  | `delete-confirmation [on\|off]` |
-| Spine > Double click shortcuts |  | `double-click-shortcuts [on\|off]` |
-| Spine > Auto scroll |  | `auto-scroll [on\|off]` |
-| Spine > Tooltips |  | `tooltips [on\|off]` |
+| Freeze Lattice |  | `freeze-lattice [on or off]` |
+| Spine > Toolbar |  | `toolbar [on or off]` |
+| Spine > Rows |  | `rows [on or off]` |
+| Spine > Sync |  | `sync [on or off]` |
+| Spine > Show slot folders under bones |  | `show-slot-folders-under-bones [on or off]` |
+| Spine > Show slot paths |  | `show-slot-paths [on or off]` |
+| Spine > Show all skin attachments |  | `show-all-skin-attachments [on or off]` |
+| Spine > Only pinned skins |  | `only-pinned-skins [off or on]` |
+| Spine > Hide skin names |  | `hide-skin-names [on or off]` |
+| Spine > Hide skin bones and constraints |  | `hide-skin-bones [on or off]` |
+| Spine > Show inactive skin bones |  | `show-inactive-skin-bones [on or off]` |
+| Spine > Hide skeleton names |  | `hide-skeleton-names [on or off]` |
+| Spine > Delete confirmation |  | `delete-confirmation [on or off]` |
+| Spine > Double click shortcuts |  | `double-click-shortcuts [on or off]` |
+| Spine > Auto scroll |  | `auto-scroll [on or off]` |
+| Spine > Tooltips |  | `tooltips [on or off]` |
 | Spine > Row height |  | `row-height <count>` |
 | Spine > Tree indentation |  | `tree-indentation <count>` |
-| Spine > Toolbar position |  | `toolbar-position [left\|center\|right]` |
-| Spine > Toolbar position in animate mode |  | `toolbar-position-in-animate-mode [same\|left\|center\|right]` |
-| Spine > Toolbar text labels |  | `toolbar-text-labels [automatic\|shown\|hidden]` |
-| Spine > Default curve |  | `default-curve [linear\|stepped\|bezier\|last-chosen]` |
-| Spine > Sync mode |  | `sync-mode [graph\|dopesheet]` |
-| Spine > Backface culling |  | `backface-culling [on\|off]` |
+| Spine > Toolbar position |  | `toolbar-position [left or center or right]` |
+| Spine > Toolbar position in animate mode |  | `toolbar-position-in-animate-mode [same or left or center or right]` |
+| Spine > Toolbar text labels |  | `toolbar-text-labels [automatic or shown or hidden]` |
+| Spine > Default curve |  | `default-curve [linear or stepped or bezier or last-chosen]` |
+| Spine > Sync mode |  | `sync-mode [graph or dopesheet]` |
+| Spine > Backface culling |  | `backface-culling [on or off]` |
 | Spine > Background |  | `background <color>` |
 | Spine > Background: Checkers |  | `background-checkers <color>` |
 | Spine > Background: Gradient |  | `background-gradient <color>` |
 | Spine > Background: Size |  | `background-size <count>` |
 | Spine > Bone scale |  | `bone-scale <count>` |
 | Spine > Breadcrumbs |  | `breadcrumbs <count>` |
-| Spine > Fewer ticks |  | `fewer-ticks [off\|on]` |
+| Spine > Fewer ticks |  | `fewer-ticks [off or on]` |
 | Spine > Smoothing |  | `smoothing <count>` |
-| Spine > Smoothing: Anisotropic filtering |  | `anisotropic-filtering [on\|off]` |
-| Spine > Smoothing: Keep edges |  | `keep-edges [on\|off]` |
-| Spine > Highlight attachments |  | `highlight-attachments [on\|off]` |
-| Spine > Highlight smoothing |  | `highlight-smoothing [on\|off]` |
-| Spine > Missing images |  | `missing-images [on\|off]` |
-| Spine > Pixel grid |  | `pixel-grid [on\|off]` |
+| Spine > Smoothing: Anisotropic filtering |  | `anisotropic-filtering [on or off]` |
+| Spine > Smoothing: Keep edges |  | `keep-edges [on or off]` |
+| Spine > Highlight attachments |  | `highlight-attachments [on or off]` |
+| Spine > Highlight smoothing |  | `highlight-smoothing [on or off]` |
+| Spine > Missing images |  | `missing-images [on or off]` |
+| Spine > Pixel grid |  | `pixel-grid [on or off]` |
 | Spine > Default timeline FPS |  | `default-timeline-fps <count>` |
 | Spine > Editor frame rate |  | `editor-frame-rate <count>` |
-| Spine > Show FPS |  | `show-fps [on\|off]` |
+| Spine > Show FPS |  | `show-fps [on or off]` |
 | Spine > Automatic backup |  | `automatic-backup <count>` |
-| Spine > Interface animations |  | `interface-animations [on\|off]` |
-| Spine > Middle mouse pans |  | `middle-mouse-pans [on\|off]` |
-| Spine > Pan momentum |  | `pan-momentum [on\|off]` |
-| Spine > Smooth scrolling |  | `smooth-scrolling [on\|off]` |
-| Spine > Zoom to mouse |  | `zoom-to-mouse [on\|off]` |
-| Spine > Dopesheet: Box select pause |  | `dopesheet-box-select-pause [on\|off]` |
-| Spine > Dopesheet: Jump to frame |  | `dopesheet-jump-to-frame [on\|off]` |
-| Spine > Dopesheet: Jump to key |  | `dopesheet-jump-to-key [on\|off]` |
-| Spine > Graph: Drag to edit |  | `graph-drag-to-edit [on\|off]` |
-| Spine > Graph: Jump to frame |  | `graph-jump-to-frame [on\|off]` |
-| Spine > Graph: Jump to key |  | `graph-jump-to-key [on\|off]` |
+| Spine > Interface animations |  | `interface-animations [on or off]` |
+| Spine > Middle mouse pans |  | `middle-mouse-pans [on or off]` |
+| Spine > Pan momentum |  | `pan-momentum [on or off]` |
+| Spine > Smooth scrolling |  | `smooth-scrolling [on or off]` |
+| Spine > Zoom to mouse |  | `zoom-to-mouse [on or off]` |
+| Spine > Dopesheet: Box select pause |  | `dopesheet-box-select-pause [on or off]` |
+| Spine > Dopesheet: Jump to frame |  | `dopesheet-jump-to-frame [on or off]` |
+| Spine > Dopesheet: Jump to key |  | `dopesheet-jump-to-key [on or off]` |
+| Spine > Graph: Drag to edit |  | `graph-drag-to-edit [on or off]` |
+| Spine > Graph: Jump to frame |  | `graph-jump-to-frame [on or off]` |
+| Spine > Graph: Jump to key |  | `graph-jump-to-key [on or off]` |
 | Keyboard Shortcuts |  | `keys <command> [keys]` |

@@ -10,7 +10,7 @@ file itself.
 | The menus | at the top | each command, with its hotkey |
 | The toolbar | under the menus | Play, Pause and Step |
 | The strip | down the left | Setup, Animate, Dopesheet, Graph and Play |
-| The Hierarchy | at the left of a game, at the right of a skeleton | what the file holds, as a tree |
+| The Hierarchy | at the left | what the file holds, as a tree |
 | The middle | | [the Scene](scene.md) and [the Game](game.md), or [the viewport](../skeleton/viewport.md) of a skeleton |
 | The Inspector | at the right | [the values of the selection](inspector.md) |
 | The foot | | [the Project and the Console](project_console.md), and Animation for a skeleton in animate mode |

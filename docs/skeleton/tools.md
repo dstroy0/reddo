@@ -2,7 +2,7 @@
 
 ## The main toolbar
 
-The main toolbar of Spine stands at the foot. It holds the Pose tool, the tools Rotate, Translate, Scale and Shear,
+The main toolbar of Spine stands under the viewport. It holds the Pose tool, the tools Rotate, Translate, Scale and Shear,
 then the axes Local, Parent, World and Constrained. A press on a word picks it, and the word of each pick is lit. The
 keys of Spine pick the tools: B Pose, C Rotate, V Translate, X Scale and Z Shear. The commands `local-axes`,
 `parent-axes`, `world-axes` and `constrained-axes` pick the axes. They have no keys at the start, and Preferences gives

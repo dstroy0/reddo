@@ -60,8 +60,8 @@ The robot stands in the viewport, in setup mode. The Hierarchy shows its bones a
 2. Press `F2` and give the name `wave`. The editor is now in animate mode, with the Dopesheet at the foot.
 3. Press Auto Key in the toolbar. Each change now makes a key.
 4. Select the arm. At frame 0, press the key button of Rotate. The arm has its first key.
-5. Press the ruler of the Dopesheet at frame 8. Turn the arm up with Rotate.
-6. Press the ruler at frame 30, and turn the arm back down.
+5. Press the ruler of the Dopesheet at frame 8. Turn the arm up with Rotate, or type `-50` into the field under Rotate.
+6. Press the ruler at frame 30, and turn the arm back to 70.
 7. Press `D` to play. Press `D` again to stop.
 8. Press Ctrl+S to save.
 

@@ -11,7 +11,7 @@ skin shows them too. A skin that is not active and not open shows no rows under 
 
 ## New Skin
 
-A press on the group Skins picks it, and New Skin of Spine stands under the tree. New Skin puts the
+A press on the group Skins picks it, and New Skin of Spine stands in the Inspector. New Skin puts the
 block of a new skin into the text as one step of undo, and the cursor goes to its statement. The new skin takes the
 name `skin`, or `skin` and the first number from 2 that no other thing has. Its block goes after the last skin. A
 skeleton with no skin takes it before its first constraint, event or animation, else at the end.
@@ -30,21 +30,21 @@ takes a press on it. The setting starts off. While it is off, the Dopesheet and 
 show no `deform` key of an attachment that only other skins have. With Only pinned skins of Preferences on, the setting
 shows the attachments of the pinned skins and of the active skin alone.
 
-A press on a `slot` picks it, and New Skin Placeholder of Spine stands under the tree. It puts a `placeholder`
+A press on a `slot` picks it, and New Skin Placeholder of Spine stands in the Inspector. It puts a `placeholder`
 statement after the statement of the `slot`, and the cursor goes to it. The new placeholder takes the name
 `placeholder`, or `placeholder` and the first number from 2 that no attachment of the `slot` has.
 
 ## Skin bones and skin constraints
 
 With a skin active, a press on a bone or a constraint in the tree picks it. A press on a bone in the viewport picks it
-too. Add to Skin of Spine then stands under the tree. Add to Skin puts the chain at the end of a list of the active
+too. Add to Skin of Spine then stands in the Inspector. Add to Skin puts the chain at the end of a list of the active
 skin: `bones`, or `ik`, `transform`, `path`, `physics` or `slider` for a constraint. The bone or the constraint takes `skin true`.
 Both writes undo as one step.
 
 Add to Skin then stays lit. Each press on a bone or a constraint in the tree, and on a bone in the viewport, adds it too.
 A second press of Add to Skin, Space or Escape ends it.
 
-A press on a bone or a constraint under the active skin lights its row, and Remove stands under the tree. Remove takes
+A press on a bone or a constraint under the active skin lights its row, and Remove stands in the Inspector. Remove takes
 its chain out of the list of the skin, and a list with no other chain goes with it. Where no other skin names the bone
 or the constraint, its key `skin` goes too.
 

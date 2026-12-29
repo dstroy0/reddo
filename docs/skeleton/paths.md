@@ -18,7 +18,7 @@ the place of the vertex on each of its bones. The writes of one drag undo as one
 
 ## Edit Path
 
-While a path is the selection, Edit Path, Closed and Constant Speed of Spine stand at the foot of the tree. Closed and
+While a path is the selection, Edit Path, Closed and Constant Speed of Spine stand in the Inspector. Closed and
 Constant Speed are lit while they are on, and a press turns the key in the statement of the path. A path whose speed
 is not constant takes its `lengths` again, measured as Spine measures them.
 

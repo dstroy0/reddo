@@ -1,12 +1,12 @@
 /* reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
  * SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
  *
- * The site's palette, its type and the landing page. mkdocs.yml names the palette "custom", and
- * these variables are what custom resolves to, one set per scheme. mkdocs.yml loads the faces.
+ * The palette of the site, its type and the first page. mkdocs.yml names the palette "custom", and
+ * these variables are its values. Each scheme has one set. mkdocs.yml loads the faces.
  */
 
-/* Ink is the header and the hero, signal marks what is exact, the link colour is the one colour a
- * reader acts on, and in the dark scheme violet answers the pointer. */
+/* Ink is the header and the hero, and signal marks an exact thing. A reader acts on the color of
+ * the links. In the dark scheme, violet answers the pointer. */
 :root {
   --reddo-ink: #1d1850;
   --reddo-ink-2: #261f5e;
@@ -92,9 +92,9 @@
   border-radius: var(--reddo-radius);
 }
 
-/* Where the page links show as a row, they sit in the header row itself, centered on the page, and
- * the bar is one line. The page title in the header gives up its place to them and retains its width,
- * which holds the search at the right, and the repository link there is its mark alone. */
+/* Where the page links show as a row, they sit in the header row itself, after the logo. The bar is
+ * then one line. The page title in the header does not show, and it keeps its width, which puts the search
+ * at the right. The repository link there is its mark alone. */
 @media screen and (min-width: 76.25em) {
   .md-header {
     position: sticky;
@@ -110,14 +110,15 @@
     pointer-events: none;
   }
 
-  /* The row spans the bar, so it takes no clicks itself: only the page links in it do, and the logo,
-   * the scheme toggle, the search and the repository link under it stay reachable. */
+  /* The row spans the bar, and thus it takes no clicks itself. The page links in it take them. The
+   * logo, the toggle of the scheme, the search and the repository link stay in reach. */
   .md-tabs__list {
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
     height: 2.4rem;
     margin: 0;
+    padding-left: 2.4rem;
     pointer-events: none;
   }
 
@@ -195,7 +196,8 @@
   font-feature-settings: "kern", "liga", "onum";
 }
 
-/* Headings in the sans, tight and heavy. The page heading and each section heading are centered. */
+/* Headings in the sans, tight and heavy. The page heading and each section heading stand in the
+ * middle. */
 .md-typeset h1,
 .md-typeset h2,
 .md-typeset h3,
@@ -225,7 +227,7 @@
   text-wrap: balance;
 }
 
-/* The rule under a section heading is short and centered under it, in the signal colour. */
+/* The rule under a section heading is short, in the middle under it, in the signal color. */
 .md-content .md-typeset h2::after {
   content: "";
   display: block;
@@ -337,8 +339,8 @@
   font-size: 0.78rem;
 }
 
-/* The landing page. The hero is the ink band the header opens into, and reddo.js draws a lattice
- * across it: in order at the left, shuffled more and more toward the right. */
+/* The first page. The hero is the ink band that the header opens into. The script draws a lattice
+ * across it. It goes from order at the left to disorder at the right. */
 .reddo-hero {
   position: relative;
   margin: 0 0 2.6rem;
@@ -387,15 +389,16 @@
   margin: 0 0 1.1rem;
 }
 
-/* While the line beside the name comes together, each character is its own box, and the beam is a thin
- * rule brightest at its head. reddo.js adds both and takes both away when the line is home. */
+/* While the line beside the name comes together, each character is a box of its own. The beam is a
+ * thin rule, and its head is the brightest part. reddo.js adds both, and takes both away at the
+ * end. */
 .reddo-word {
   white-space: nowrap;
 }
 
-/* The name and the line are held unseen from the first paint until reddo.js takes them, so the page
- * never shows them plain and then hides them. Where the script does not run they appear when the
- * hold runs out. */
+/* The name and the line stay hidden from the first paint until reddo.js takes them. Thus the page
+ * never shows them plain and then hides them. Where the script does not run, they appear after a
+ * short time. */
 @keyframes reddo-hold {
   from {
     visibility: hidden;
@@ -411,8 +414,8 @@
   animation: reddo-hold 0s linear 1.6s both;
 }
 
-/* A character in its own box is set without the kerning or the ligatures of the text around it, so the
- * line is set the same way throughout: the characters land where the plain text puts them. */
+/* A character in a box of its own has no ligatures and no space of its pairs. The whole line does without them,
+ * and thus each character lands where the plain text puts it. */
 .md-typeset .reddo-title .reddo-lede {
   font-kerning: none;
   font-variant-ligatures: none;
@@ -517,8 +520,8 @@
   background-color: #9ae8cb;
 }
 
-/* What came back: one measured number per tile, the number large and what it counts under it. The
- * tiles are columns of a table more than cards, so they share rules and no box. */
+/* A tile has one number, large, with its name under it. The tiles are columns of a table more
+ * than cards. They share rules, and they have no box. */
 .reddo-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -551,9 +554,9 @@
   color: var(--md-default-fg-color--light);
 }
 
-/* Cards: a tinted panel, the title in the heading face, and the whole panel is the link. The link's
- * box is stretched over the card, so a click anywhere on it goes where the link goes; the border
- * takes the signal colour under the pointer and around the focused link. */
+/* Cards: a tinted panel, with the title in the heading face. The box of the link covers the card,
+ * and thus a click at each place of it goes where the link goes. The border takes the signal color
+ * under the pointer and round the link with the focus. */
 .md-typeset .grid.cards > ul > li,
 .md-typeset .grid > .card {
   position: relative;
@@ -584,8 +587,8 @@
   outline: none;
 }
 
-/* The links in a card read as part of it: the title in the ink of the text, the link under it in
- * the heading face, quieter, with its arrow in the signal colour. */
+/* The links in a card read as part of it. The title has the ink of the text. The link under it is
+ * in the heading face, quieter, with its arrow in the signal color. */
 .md-typeset .grid.cards a,
 .md-typeset .grid.cards a:hover {
   color: var(--md-default-fg-color);
@@ -638,7 +641,7 @@
   color: var(--reddo-signal);
 }
 
-/* The landing page opens on the hero, with no source button beside it. */
+/* The first page opens on the hero, with no source button beside it. */
 .md-content__inner:has(.reddo-hero) > .md-content__button {
   display: none;
 }

@@ -2,7 +2,7 @@
 
 ## The rows
 
-The tree stands at the right, as Spine's tree does. Each root bone comes first, in the order of the file.
+The tree is the Hierarchy at the left of the window. The Inspector at the right has the properties of its selection. Each root bone comes first, in the order of the file.
 Under a bone come its slots, then its child bones. The groups Skins, Constraints, Draw Order, Events and Animations
 follow, each with its records under it.
 

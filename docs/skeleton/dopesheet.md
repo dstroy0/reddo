@@ -143,6 +143,9 @@ that moved keeps the line of its statement.
 
 ## Zoom and pan
 
+With no zoom, the ruler shows the whole animation, and 30 frames at least. Thus a short animation keeps room for its next
+key.
+
 The wheel over the ruler of the Dopesheet zooms its frames round the pointer. The view shows 2 frames at least. At most
 it shows 100 frames, or two times each frame of a longer animation. The wheel over the rows scrolls them.
 

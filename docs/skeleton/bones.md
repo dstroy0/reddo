@@ -47,7 +47,7 @@ New Bone puts a bone at the tip of the bone on show, as Spine does.
 
 ## Set Parent
 
-Set Parent of Spine puts the selected bones under another bone in setup mode. It stands under the tree for a bone, and
+Set Parent of Spine puts the selected bones under another bone in setup mode. It stands in the Inspector for a bone, and
 `P` turns it on too. The next press on a bone, in the tree or in the viewport, gives the new parent. A drag of a bone
 onto another in the tree does the same.
 

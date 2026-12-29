@@ -8,7 +8,7 @@ The change is one step of undo. New is then the tool for each of them but a poin
 
 ## Set Parent
 
-A press on an attachment picks it. Set Parent of Spine then stands under the tree, and `P` turns it on too
+A press on an attachment picks it. Set Parent of Spine then stands in the Inspector, and `P` turns it on too
 (`edit_parent.c`). It takes the next press on a `slot` or on a bone, and a drag of the attachment onto one does the
 same. The attachment goes to the `slot`, and a bone gets a new `slot` for it. It keeps its place in the world, and a
 `slot` that shows nothing shows it.

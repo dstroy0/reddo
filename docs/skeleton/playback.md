@@ -14,7 +14,7 @@ viewport then shows the setup pose.
 
 ## The controls
 
-In animate mode the Dopesheet stands at the foot, under the main toolbar. Its controls of the playback are those of
+In animate mode the Dopesheet stands in the tab Animation of the foot, under the main toolbar. Its controls of the playback are those of
 Spine. They go to the first frame and to the frame before. They play backward and forward, and go to the next frame
 and to the last frame. The loop comes last. Then come the frame on show, from 0, and the name of the animation.
 

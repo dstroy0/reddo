@@ -6,7 +6,6 @@
 .github/workflows/docs.yml	4
 .gitignore	2
 docs/javascript/mathjax.js	1
-docs/stylesheets/reddo.css	32
 utils/maint/prose/ban_evidence.py	14
 utils/maint/prose/build_fixes.py	9
 utils/maint/prose/check_fixes.py	15

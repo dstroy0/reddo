@@ -43,8 +43,8 @@ def cell(text):
 
 
 def code(text):
-    """The text as code in a cell, or nothing for an empty text."""
-    return "`%s`" % cell(text) if text else ""
+    """The text as code in a cell, or nothing for an empty text. A bar between two words becomes `or`."""
+    return "`%s`" % text.replace("|", " or ") if text else ""
 
 
 def named(item, labels):

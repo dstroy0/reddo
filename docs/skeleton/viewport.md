@@ -2,15 +2,18 @@
 
 ## Zoom and pan
 
-The viewport fills the editor left of the tree. The frame of the setup pose stands in its middle, at the largest whole
-zoom that fits, 8 at most. The wheel over the viewport zooms it round the pointer, and a drag with the right button
-pans it. With the setting Zoom to mouse off, the wheel zooms round the middle. The slider at the foot of the viewport, on its left, zooms round the middle. The key F puts the selection in
-the middle, and with no selection it shows the whole frame.
+The viewport stands between the Hierarchy and the Inspector, in the tab Scene. The frame of the setup pose stands in its
+middle, at the largest whole zoom that fits, 8 at most. The wheel over the viewport zooms it round the pointer, and a drag
+with the right button pans it. With the setting Zoom to mouse off, the wheel zooms round the middle.
+
+The slider at the foot of the viewport, on its left, zooms round the middle. The key F puts the selection in the middle,
+and with no selection it shows the whole frame.
 
 The button above the slider shows the rulers. They count in the units of the world, and a red line with its number
 shows the place of the pointer on each. The text keeps no trace of the zoom, the pan and the rulers.
 
-The panel of the zoom in the viewport has the same two buttons. Their keys are `Ctrl+F` and `Ctrl+Shift+F`.
+Two buttons stand under the slider. One puts the zoom at 100%, and the other fits the skeleton. Their keys are `Ctrl+F` and
+`Ctrl+Shift+F`.
 
 While `J` is down, a drag with the left button pans the viewport, and while `U` is down it zooms. A drag with the right
 button and `Ctrl` zooms too. Up zooms in, and down zooms out. The same drags pan and zoom the Outline pane.
