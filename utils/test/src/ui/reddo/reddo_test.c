@@ -79,13 +79,15 @@ void reddo_said(const ReddoCfg *args)
 // 1 while a case of the check refuses
 static int s_refuses;
 
-// A refusal is a failure where no case of the check refuses. The answer is 1, as main.c gives it
+// the refusals that a check waits for, and those that came to it
+static unsigned int s_refusals_wanted;
+static unsigned int s_refusals;
+
+// A refusal is a failure where no check waits for one. The answer is 1, as main.c gives it
 int reddo_refused(const ReddoCfg *args)
 {
-    if (s_refuses == 0)
-    {
-        check_that(0, args->text);
-    }
+    s_refusals += 1u;
+    check_that(s_refusals <= s_refusals_wanted, args->text);
     return 1;
 }
 
@@ -1222,6 +1224,37 @@ static void reddo_unsaved_checked(Reddo *reddo)
                "the text goes back");
 }
 
+// The question before a close where another program wrote the file. The first save refuses, and the change must stay
+static void reddo_unsaved_refused_checked(Reddo *reddo)
+{
+    static const char s_apart[] = "skeleton apart\nsize 8 8\nbone root\n";
+    check_that(EMBED_CALL(reddo_text.replaced, ReddoTextCfg, .key = reddo->view_key, .text = s_line,
+                          .length = EMBED_SIZEOF(s_line) - 1u) &&
+                   platform_file_written(reddo->path, s_apart, EMBED_SIZEOF(s_apart) - 1u) &&
+                   EMBED_CALL(reddo_unsaved_asked, ReddoCfg, .reddo = reddo),
+               "a file that another program wrote asks too");
+    s_refusals_wanted = s_refusals + 1u;
+    EMBED_CALL(reddo_unsaved_keyed, ReddoCfg, .reddo = reddo, .text = "Enter");
+    check_that(!EMBED_CALL(reddo_unsaved_framed, ReddoCfg, .reddo = reddo) && !reddo_unsaved_displayed() &&
+                   reddo_file_is(reddo, s_apart, EMBED_SIZEOF(s_apart) - 1u) &&
+                   EMBED_CALL(reddo_text.modified, ReddoTextCfg, .key = reddo->view_key),
+               "a save that refuses leaves the window open, with the change and the file as they were");
+    check_that(s_refusals == s_refusals_wanted, "the save says its reason");
+    s_refusals_wanted = 0u;
+    s_refusals = 0u;
+    (void)EMBED_CALL(reddo_unsaved_asked, ReddoCfg, .reddo = reddo);
+    EMBED_CALL(reddo_unsaved_keyed, ReddoCfg, .reddo = reddo, .text = "Enter");
+    check_that(EMBED_CALL(reddo_unsaved_framed, ReddoCfg, .reddo = reddo) &&
+                   reddo_file_is(reddo, s_line, EMBED_SIZEOF(s_line) - 1u),
+               "the next save writes over the file and closes the window");
+    char why_text[ERR_MSG_MAX_LEN];
+    VerbaLinea why = mmgr_line_over(why_text, EMBED_SIZEOF(why_text));
+    check_that(EMBED_CALL(reddo_text.stepped, ReddoTextCfg, .key = reddo->view_key, .name = "undo", .err_msg = &why) &&
+                   EMBED_CALL(reddo_text.saved, ReddoTextCfg, .key = reddo->view_key, .err_msg = &why) &&
+                   reddo_file_is(reddo, s_square, EMBED_SIZEOF(s_square) - 1u),
+               "the undo after it gives the text before");
+}
+
 static void reddo_preferences_checked(Reddo *reddo)
 {
     char home_before[PATH_MAX_LEN] = {0};
@@ -1524,6 +1557,7 @@ int program_main(int word_count, char **words)
     reddo_animate_hotkeys_checked(reddo);
     reddo_bone_hotkeys_checked(reddo);
     reddo_unsaved_checked(reddo);
+    reddo_unsaved_refused_checked(reddo);
     EMBED_CALL(reddo_chrome_ended, ReddoCfg, .reddo = reddo);
     EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = reddo->view_key);
     EMBED_CALL(reddo_text.closed, ReddoTextCfg, .key = reddo->view_key);
