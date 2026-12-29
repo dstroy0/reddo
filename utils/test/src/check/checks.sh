@@ -10,14 +10,16 @@
 # where the caller sets it, else clang.
 #
 # REDDO_SANITIZE=coverage builds the checks with the counters of gcov, on each system but Linux (harness.py reddo2d
-# coverage). REDDO_SANITIZE=undefined or REDDO_SANITIZE=address builds the checks and the code of reddo with that sanitizer of clang.
+# coverage). REDDO_SANITIZE=speed keeps the -O2 of the programs, for a check that measures time.
+#
+# REDDO_SANITIZE=undefined or REDDO_SANITIZE=address builds the checks and the code of reddo with that sanitizer of clang.
 # Their objects and their programs then have folders of their own. The output of the check has the place of each fault in
 # the source. After a fault of undefined behavior the check goes on. A program of Linux links no C library, and thus its
 # checks stop at the first fault with no text
 set -u
 # the checks are guests of the machine: they run niced, below the work of the host
 if [ -z "${REDDO_GUEST:-}" ]; then
-    REDDO_GUEST=1 exec nice -n 9 "$0" "$@"
+    REDDO_GUEST=1 exec nice -n 9 bash "$0" "$@"
 fi
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOP="$(cd "$HERE/../../../.." && pwd)"
@@ -29,8 +31,8 @@ PROGRAM="${REDDO_CHECKS_PROGRAM:-}"
 SANITIZE="${REDDO_SANITIZE:-}"
 case "$SANITIZE" in
     "") ;;
-    undefined | address | coverage) RUN="${RUN}_$SANITIZE" ;;
-    *) echo "  REDDO_SANITIZE is undefined, address or coverage"; echo "test exit 1"; exit 1 ;;
+    undefined | address | coverage | speed) RUN="${RUN}_$SANITIZE" ;;
+    *) echo "  REDDO_SANITIZE is undefined, address, coverage or speed"; echo "test exit 1"; exit 1 ;;
 esac
 source "$TOP/includes/reddo/reddo2d/program_parts.sh"
 
@@ -74,12 +76,13 @@ fi
 # the words of the library, with -O1 for its -O2, the clock of the checks, and the owners of the main program
 CHECK_WORDS=()
 for word in "${WORDS[@]}"; do
-    [ "$word" = -O2 ] && word=-O1
+    [ "$word" = -O2 ] && [ "$SANITIZE" != speed ] && word=-O1
     CHECK_WORDS+=("$word")
 done
 OBJECT_FOLDER="$TOP/build/check_objects"
 SANITIZE_LINK=()
-if [ -n "$SANITIZE" ]; then
+[ "$SANITIZE" != speed ] || OBJECT_FOLDER="${OBJECT_FOLDER}_speed"
+if [ -n "$SANITIZE" ] && [ "$SANITIZE" != speed ]; then
     OBJECT_FOLDER="${OBJECT_FOLDER}_$SANITIZE"
     if [ "$SANITIZE" = coverage ]; then
         CHECK_WORDS+=(--coverage)
