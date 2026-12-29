@@ -4,7 +4,7 @@
     { "label": "reddo.help.export", "command": "export", "args": "[<skeleton|folder of skeletons> <folder>] json[+pack]|binary[+pack]|html|<settings> [--clean] [--set <name>=<value>]" },
     { "label": "reddo.help.import", "command": "import", "args": "<file|pattern|folder>... [--merge <skeleton> [--animation <name>]... [--replace]]" },
     { "label": "reddo.help.pack", "command": "pack", "args": "<images> <folder> <name|settings> [<name>] [--project <skeleton>] [--set <name>=<value>]" },
-    { "label": "reddo.help.unpack", "command": "unpack", "args": "<atlas> <folder> [<pages>] [--unpremultiply]" }
+    { "label": "reddo.help.unpack", "command": "unpack", "args": "<atlas> <folder> [<pages>] [--unpremultiply] [--project <skeleton>]" }
   ],
   "menus": [
     {
