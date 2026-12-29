@@ -158,6 +158,7 @@ nav:
           - The texture packer: skeleton/texture_packer.md
   - Reference:
       - The skeleton format: reference/skeleton_format.md
+      - The map format: reference/map_format.md
       - The game format: reference/game_format.md
       - The command line: reference/command_line.md
       - Hotkeys and commands: reference/hotkeys.md

@@ -1,6 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// map.h: the read of a map of Tiled, in TMX through xml.h or in TMJ through cfg_json.h. The words are Tiled's. A map
+// map.h: the read of a map of Tiled, in TMX through xml.h or in TMJ through cfg_json.h. A map text of reddo reads
+// through the TMX of it (map_text.h). The words are Tiled's. A map
 // is orthogonal, isometric, staggered or hexagonal, and it is finite. Its tiles have a width and a height.
 //
 // The map holds its tilesets, its layers of tiles, of objects and of images, and the objects of its object layers. A

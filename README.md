@@ -48,6 +48,7 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
 - **Look.** Rulers, name tags, colors in names, a list of problems with a Fix button, and the metrics of the skeleton.
 - **Import.** Spine JSON and binary of the versions 3.5 to 5.0, and PSD files. A skeleton that you do not change goes
   [back to Spine bit for bit](docs/skeleton/spine_import.md#the-trip-back).
+- **Maps.** TMX, TSX and TX files of Tiled go into [a map text](docs/reference/map_format.md), and back bit for bit.
 - **Images.** PNG, JPEG and WebP files, in the skeletons, the games and the web player.
 - **Export.** Spine JSON and binary, and PNG, JPEG, WebP and PSD images. Moving images are GIF, APNG and WebP, and videos
   are AVI, MOV and WebM with an alpha and sound. AV1 gives the smallest files, in a WebM or an MP4, and

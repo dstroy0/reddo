@@ -19,6 +19,16 @@ An object with `solid true` stops at each tile with the flag `solid`. `examples/
 
 ![The room of the tutorial in the Game](../images/tutorial_room.png)
 
+## A map as a text
+
+`reddo import room.tmx` writes the map as [a text of reddo](../reference/map_format.md), and the game takes it too:
+
+```text
+map hall room.map
+```
+
+The text goes back to Tiled as the same file. The Inspector changes the file of Tiled alone.
+
 ## Instances from the map
 
 An object layer of Tiled can put the instances. Give each object the class of a reddo object:

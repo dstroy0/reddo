@@ -40,6 +40,7 @@ import harness_lz4  # noqa: E402
 import harness_mp4  # noqa: E402
 import harness_mpeg4  # noqa: E402
 import harness_spine  # noqa: E402
+import harness_tiled  # noqa: E402
 import harness_webp  # noqa: E402
 import harness_prores  # noqa: E402
 import harness_av1  # noqa: E402
@@ -530,6 +531,11 @@ def register(sub):
     p.add_argument("--only", default="", help="a part of the path of the files that go")
     p.add_argument("--most", type=int, default=40, help="the refusals and the kinds of differences to print")
     p.set_defaults(fn=harness_spine.cmd_spine)
+    p = reddo2d.add_parser("tiled", help="each map, tileset and template of Tiled under a folder through reddo and back")
+    p.add_argument("folder", help="a folder with TMX, TSX and TX files")
+    p.add_argument("--only", default="", help="a part of the path of the files that go")
+    p.add_argument("--most", type=int, default=40, help="the refusals and the differences to print")
+    p.set_defaults(fn=harness_tiled.cmd_tiled)
     p = reddo2d.add_parser("demo", help="the demo game built, and played to its end from its replay")
     p.set_defaults(fn=cmd_demo)
     p = reddo2d.add_parser("lights", help="the lights example played from its replay on the harness's display, and "

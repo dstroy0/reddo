@@ -33,7 +33,8 @@ static const char s_number[] = "+-.0123456789Ee";
 #define DATA_GZIP_END 8u
 #define DATA_ZLIB_HEAD 2u
 #define DATA_ZLIB_END 4u
-static const unsigned char s_gzip_head[DATA_GZIP_HEAD] = {0x1fu, 0x8bu, 8u, 0u, 0u, 0u, 0u, 0u, 0u, 0xffu};
+#define DATA_GZIP_NONE 0xffu
+static const unsigned char s_gzip_head[DATA_GZIP_HEAD] = {0x1fu, 0x8bu, 8u, 0u, 0u, 0u, 0u, 0u, 0u, DATA_GZIP_NONE};
 
 // the tags that a put writes before and after its data, each at the bits of what the text lacks
 static const char *const s_before[4] = {"", ">", "<data encoding=\"csv\">", "><data encoding=\"csv\">"};
@@ -329,40 +330,43 @@ unsigned long long reddo2d_map_data_bytes(const Reddo2dMapDataCfg *args)
 {
     const Reddo2dMapData *const data = args->data;
     const unsigned long long places = (unsigned long long)data->columns * data->rows;
-    const unsigned long long raw = places * 4ULL;
     if (data->encoding == REDDO2D_MAP_BASE64)
     {
-        const int plain = data->compression == REDDO2D_MAP_PLAIN;
-        return base64_encode_bound(plain ? raw : data_packed_bound(data->compression, raw)) + 1ULL;
+        // the head of the map bounds the places by REDDO2D_MAP_PLACES
+        return map_packed_bound(&(MapPacked){.places = (unsigned int)places, .compression = data->compression}) + 1ULL;
     }
     const unsigned long long each = (data->encoding == REDDO2D_MAP_ELEMENTS) ? DATA_ELEMENT_BYTES : DATA_NUMBER_BYTES;
     return (data->to - data->from) + (places * each) + DATA_ONCE_BYTES;
 }
 
-// The `raw_bytes` bytes at `raw` in the compression `compression` into the `room` bytes at `out`. The answer is their
+// The `raw_bytes` bytes at `raw` in the compression of `packed` into the `room` bytes at `out`. The answer is their
 // count, or ENGINE_BYTES_ERROR where the pool has no cell for the encode.
 //
 // A gzip file is its head, the deflate data of a zlib stream, and then the CRC-32 and the count of its bytes. The head
 // of the stream goes under the last bytes of the head of gzip. The CRC-32 goes over the sum of the stream
-static long long data_packed(unsigned int compression, const unsigned char *raw, unsigned long long raw_bytes,
+static long long data_packed(const MapPacked *packed, const unsigned char *raw, unsigned long long raw_bytes,
                              unsigned char *out, unsigned long long room)
 {
+    const unsigned int compression = packed->compression;
     if (compression == REDDO2D_MAP_ZSTD)
     {
         return zstd_encode(&(EngineBytesRequest){.in = raw, .in_bytes = raw_bytes, .out = out, .out_capacity = room});
     }
     const int gzip = compression == REDDO2D_MAP_GZIP;
     const unsigned long long front = gzip ? (DATA_GZIP_HEAD - DATA_ZLIB_HEAD) : 0ULL;
-    const long long made = deflate_zlib_encode(&(DeflateZlibRequest){.in = raw,
-                                                                     .in_bytes = raw_bytes,
-                                                                     .out = out + front,
-                                                                     .out_capacity = room - front,
-                                                                     .recipe = {6u, 8u, 15u, DEFLATE_ZLIB_DEFAULT}});
+    const long long made =
+        deflate_zlib_encode(&(DeflateZlibRequest){.in = raw,
+                                                  .in_bytes = raw_bytes,
+                                                  .out = out + front,
+                                                  .out_capacity = room - front,
+                                                  .recipe = {packed->level, 8u, 15u, DEFLATE_ZLIB_DEFAULT}});
     if (!gzip || (made < 0LL))
     {
         return gzip ? ENGINE_BYTES_ERROR : made;
     }
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = out, .src = s_gzip_head, .bytes = EMBED_SIZEOF(s_gzip_head));
+    // a system is one byte
+    out[DATA_GZIP_HEAD - 1u] = (unsigned char)packed->system;
     // a count that is not an error is not negative
     unsigned char *const end = out + front + (unsigned long long)made - DATA_ZLIB_END;
     (void)EMBED_CALL(parva_extremitas.wr, EndianCfg, .dst = end, .val = zip_crc32(raw, raw_bytes),
@@ -372,38 +376,43 @@ static long long data_packed(unsigned int compression, const unsigned char *raw,
     return (long long)(end - out) + (long long)DATA_GZIP_END;
 }
 
-// the gids of `args` as base64 into its output, their count into `length_out`: the answer
-static unsigned int data_base64_put(const Reddo2dMapDataCfg *args, unsigned int places)
+unsigned long long map_packed_bound(const MapPacked *packed)
 {
-    const unsigned int compression = args->data->compression;
-    const unsigned long long raw = (unsigned long long)places * 4ULL;
-    const unsigned long long packed = data_packed_bound(compression, raw);
-    unsigned char *const cell = g_platform_guard->temporary_buf_alloc((embed_word)(raw + packed), args->owner);
+    const unsigned long long raw = (unsigned long long)packed->places * 4ULL;
+    const int plain = packed->compression == REDDO2D_MAP_PLAIN;
+    return base64_encode_bound(plain ? raw : data_packed_bound(packed->compression, raw));
+}
+
+unsigned int map_packed_put(const MapPacked *packed, char *out, unsigned long long room, unsigned long long *length_out)
+{
+    const unsigned long long raw = (unsigned long long)packed->places * 4ULL;
+    const unsigned long long most = data_packed_bound(packed->compression, raw);
+    unsigned char *const cell = g_platform_guard->temporary_buf_alloc((embed_word)(raw + most), packed->owner);
     if (cell == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
     }
-    for (unsigned int place = 0u; place < places; place += 1u)
+    for (unsigned int place = 0u; place < packed->places; place += 1u)
     {
         (void)EMBED_CALL(parva_extremitas.wr, EndianCfg, .dst = cell + ((embed_word)place * 4u),
-                         .val = args->gids[place], .width = MMGR_ENDIAN_32);
+                         .val = packed->gids[place], .width = MMGR_ENDIAN_32);
     }
-    const int plain = compression == REDDO2D_MAP_PLAIN;
+    const int plain = packed->compression == REDDO2D_MAP_PLAIN;
     // the room of the gids is far below the top of a long long
-    const long long made = plain ? (long long)raw : data_packed(compression, cell, raw, cell + raw, packed);
+    const long long made = plain ? (long long)raw : data_packed(packed, cell, raw, cell + raw, most);
     // a count that is not an error is not negative
     const long long encoded = (made < 0LL) ? ENGINE_BYTES_ERROR
                                            : base64_encode(&(EngineBytesRequest){.in = plain ? cell : (cell + raw),
                                                                                  .in_bytes = (unsigned long long)made,
-                                                                                 .out = (unsigned char *)args->out,
-                                                                                 .out_capacity = args->room});
-    g_platform_guard->buf_release(cell, args->owner);
+                                                                                 .out = (unsigned char *)out,
+                                                                                 .out_capacity = room});
+    g_platform_guard->buf_release(cell, packed->owner);
     if (encoded < 0LL)
     {
         // the bound of each compression holds, and thus its error is a cell that the pool did not have
         return (made < 0LL) ? REDDO2D_NO_CELL : REDDO2D_TOO_LARGE;
     }
-    *args->length_out = (unsigned long long)encoded;
+    *length_out = (unsigned long long)encoded;
     return REDDO2D_READ;
 }
 
@@ -534,7 +543,13 @@ unsigned int reddo2d_map_data_put(const Reddo2dMapDataCfg *args)
     *args->length_out = 0ULL;
     if (data->encoding == REDDO2D_MAP_BASE64)
     {
-        return data_base64_put(args, places);
+        const MapPacked packed = {.gids = args->gids,
+                                  .places = places,
+                                  .compression = data->compression,
+                                  .level = MAP_PACKED_LEVEL,
+                                  .system = DATA_GZIP_NONE,
+                                  .owner = args->owner};
+        return map_packed_put(&packed, args->out, args->room, args->length_out);
     }
     VerbaLinea line = mmgr_line_over(args->out, (embed_word)args->room);
     unsigned int answer = REDDO2D_READ;

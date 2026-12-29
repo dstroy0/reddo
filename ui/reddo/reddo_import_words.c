@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // reddo_import_words.c: the word `import` of reddo, which opens no window. `reddo import <file>...` imports each JSON
 // or binary of Spine, and each PSD, as the menu Assets does (reddo_import_file.c). A file can be a path with wildcards,
-// or a folder, which gives its JSON and its binary files (reddo_pattern.h).
+// or a folder, which gives its JSON and its binary files (reddo_pattern.h). A file of Tiled imports as a map text
+// (reddo_map_text.c).
 //
 // `--merge <skeleton>` puts the animations of the files into that skeleton in place of an import (merge.h). A file can
 // then be a skeleton of reddo too. Each `--animation <name>` picks one animation, and with none each of them goes. An
@@ -220,6 +221,10 @@ static int import_file_taken(const char *path)
     if (s_run.merge != EMBED_NULL)
     {
         return import_file_merged(path);
+    }
+    if (reddo_map_is(path, 0))
+    {
+        return reddo_map_imported(path);
     }
     const int layered = reddo_path_ends(path, ".psd") || reddo_path_ends(path, ".psb");
     return reddo_import_alone(&s_alone, path, layered ? &s_run.settings : EMBED_NULL);

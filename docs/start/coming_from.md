@@ -52,7 +52,8 @@ Each line has one action, and there is no script language. The conditions stand 
 
 ## From Tiled
 
-reddo reads the `.tmx` and the `.tmj` files of Tiled as they are. Make each room in Tiled, and name it with `map`.
+reddo reads the `.tmx` and the `.tmj` files of Tiled as they are. Make each room in Tiled, and name it with `map`. A map
+can also go into [a text of reddo](../reference/map_format.md), and from there back to the same file of Tiled.
 
 | Tiled | reddo |
 |---|---|

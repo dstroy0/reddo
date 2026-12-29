@@ -1,0 +1,69 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// map_text.h: the map text of reddo, a `.map` file (map_format.md), from and to the file of another program. A
+// statement is one element of the map with its keys, and a statement with a body goes to its `end`. The tiles of a
+// layer are rows of numbers.
+//
+// The words are those of Tiled. The ruleset `tiled` maps each statement to an element of TMX, and each key to an
+// attribute (rules.h). A text keeps the keys in the order of the file, and each value as the file has it. Thus the
+// export of a text that no edit changed gives each byte of the file again.
+//
+// The data of a layer holds how the file packs it. The import takes the tiles out, and the export packs them again with
+// the choices of zlib (map_data.c)
+#ifndef REDDO2D_MAP_TEXT_H
+#define REDDO2D_MAP_TEXT_H
+#include "embed_dispatch_layout.h"
+#include "platform/platform.h"
+#include "platform/platform_pool.h"
+#include "reddo2d.h"
+
+typedef struct Reddo2dMapTextCfg Reddo2dMapTextCfg;
+
+// What the root of a map text is: a map, a tileset or a template of Tiled. Each is a file of its own
+#define REDDO2D_MAP_TEXT_MAP 0u
+#define REDDO2D_MAP_TEXT_TILESET 1u
+#define REDDO2D_MAP_TEXT_TEMPLATE 2u
+
+// The `length` bytes at `text`, a TMX, a TSX or a TX file, as a map text onto `text_out`. A note goes onto `notes_out`
+// as `<line>: <text>`, one for each element and each attribute that the ruleset does not have. The text keeps them. One
+// more goes there with the line 0 where an export of the text would not give each byte of the file.
+//
+// The answer is REDDO2D_READ, or one of these refusals, whose line goes into `line_out`:
+// - a refusal of the parse of the file (xml.h), or REDDO2D_UNKNOWN for a root that Tiled does not write
+// - REDDO2D_UNKNOWN for data in a form that Tiled does not write, and for a value with a double quote in it
+// - REDDO2D_NUMBER or REDDO2D_RANGE for data that does not read, or that has another count of tiles
+// - REDDO2D_NO_CELL
+unsigned int reddo2d_map_text_imported(const Reddo2dMapTextCfg *args);
+// The `length` bytes at `text`, a map text, as the file of Tiled onto `text_out`, with its root into `root_out`. The
+// answer is REDDO2D_READ, or one of these refusals, whose line goes into `line_out`:
+// - REDDO2D_NO_HEAD for a text with no root, or with a second one
+// - REDDO2D_WORD_COUNT for a key with no value, or a line of `line` with no text
+// - REDDO2D_UNKNOWN for a row of tiles or a `line` outside of a body, or an `end` with no body
+// - REDDO2D_MARKUP for a body with no `end`
+// - REDDO2D_TABLE_FULL for bodies inside each other past their bound
+// - a refusal of the tiles, as above
+unsigned int reddo2d_map_text_exported(const Reddo2dMapTextCfg *args);
+
+struct Reddo2dMapTextCfg
+{
+    const char *text;
+    unsigned int length;
+    PlatformText *text_out;
+    PlatformText *notes_out;
+    const CellOwner *owner;
+    unsigned int *root_out;
+    unsigned int *line_out;
+};
+
+typedef struct
+{
+    unsigned int (*imported)(const Reddo2dMapTextCfg *args);
+    unsigned int (*exported)(const Reddo2dMapTextCfg *args);
+} Reddo2dMapTextNs;
+EMBED_TABLE_LAYOUT(Reddo2dMapTextNs, imported, exported);
+EMBED_TABLE_STORAGE Reddo2dMapTextNs reddo2d_map_text EMBED_UNUSED = {
+    .imported = reddo2d_map_text_imported,
+    .exported = reddo2d_map_text_exported,
+};
+
+#endif

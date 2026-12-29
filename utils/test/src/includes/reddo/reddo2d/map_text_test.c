@@ -1,0 +1,225 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// map_text_test.c: the check of the map text. A file of Tiled goes into the text and comes back with each byte. It has
+// groups, properties, texts and shapes, and its tiles are in each form. A word that the ruleset does not have stays,
+// with a note. A comment does not stay, and a note tells it.
+//
+// A game reads the text as it reads the file. Last are the refusals of the text, each with its line
+#include "../../../../../../includes/reddo/reddo2d/map.h"
+#include "../../../../../../includes/reddo/reddo2d/map_text.h"
+#include "../../../check/check.h"
+#include "cellularum_laboro/cellularum_laboro.h"
+#include "platform/platform.h"
+
+// the bytes of a text of the check at most
+#define CHECK_TEXT 16384u
+static char s_text[CHECK_TEXT];
+static char s_back[CHECK_TEXT];
+static char s_notes[CHECK_TEXT];
+static unsigned int s_line;
+static unsigned int s_root;
+
+#define CHECK_HEAD "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+#define CHECK_MAP                                                                                                      \
+    "<map version=\"1.10\" orientation=\"orthogonal\" width=\"2\" height=\"2\" tilewidth=\"16\" tileheight=\"16\" "    \
+    "infinite=\"0\">\n"
+#define CHECK_TILES                                                                                                    \
+    " <tileset firstgid=\"1\" name=\"walls\" tilewidth=\"16\" tileheight=\"16\" tilecount=\"9\" columns=\"3\"/>\n"
+#define CHECK_LAYER " <layer id=\"1\" name=\"Ground\" width=\"2\" height=\"2\">\n"
+
+// A map with a group, the texts of a property and of an object, an entity, an empty name, and each shape
+static const char s_map[] =
+    CHECK_HEAD CHECK_MAP CHECK_TILES " <group id=\"3\" name=\"far &amp; near\">\n"
+                                     "  <layer id=\"1\" name=\"\" width=\"2\" height=\"2\" opacity=\"0.5\">\n"
+                                     "   <properties>\n"
+                                     "    <property name=\"ice\" type=\"bool\" value=\"true\"/>\n"
+                                     "    <property name=\"tale\">one, two\n\n three</property>\n"
+                                     "   </properties>\n"
+                                     "   <data encoding=\"csv\">\n1,2,\n0,3221225473\n</data>\n"
+                                     "  </layer>\n"
+                                     " </group>\n"
+                                     " <objectgroup id=\"2\" name=\"Things\">\n"
+                                     "  <object id=\"1\" type=\"player\" x=\"1.25\" y=\"-8\">\n"
+                                     "   <ellipse/>\n"
+                                     "  </object>\n"
+                                     "  <object id=\"2\" x=\"0\" y=\"0\">\n"
+                                     "   <polygon points=\"0,0 16,0 16,16\"/>\n"
+                                     "  </object>\n"
+                                     "  <object id=\"3\" x=\"0\" y=\"0\" width=\"32\" height=\"16\">\n"
+                                     "   <text wrap=\"1\">a &quot;door&quot;</text>\n"
+                                     "  </object>\n"
+                                     " </objectgroup>\n"
+                                     "</map>\n";
+
+// the four tiles 1, 2, 3 and 4 as base64 with no compression, and as the zlib of level 6
+static const char s_plain[] =
+    CHECK_HEAD "<!DOCTYPE map SYSTEM \"http://mapeditor.org/dtd/1.0/map.dtd\">\n" CHECK_MAP CHECK_TILES CHECK_LAYER
+               "  <data encoding=\"base64\">\n   AQAAAAIAAAADAAAABAAAAA==\n  </data>\n </layer>\n</map>\n";
+static const char s_packed[] =
+    CHECK_HEAD CHECK_MAP CHECK_TILES CHECK_LAYER "  <data encoding=\"base64\" compression=\"zlib\">\n   "
+                                                 "eJxjZGBgYAJiZiBmAWIAAGAACw==\n  </data>\n </layer>\n</map>\n";
+// an infinite map, whose chunks have the tiles
+static const char s_chunks[] = CHECK_HEAD "<map version=\"1.10\" infinite=\"1\">\n"
+                                          " <layer id=\"1\" name=\"Ground\" width=\"2\" height=\"2\">\n"
+                                          "  <data encoding=\"csv\">\n"
+                                          "   <chunk x=\"-2\" y=\"0\" width=\"2\" height=\"1\">\n5,6\n</chunk>\n"
+                                          "   <chunk x=\"0\" y=\"0\" width=\"2\" height=\"1\">\n7,8\n</chunk>\n"
+                                          "  </data>\n </layer>\n</map>\n";
+
+static unsigned int length_of(const char *text)
+{
+    return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = CHECK_TEXT);
+}
+
+// The text `text` copied into `out` of CHECK_TEXT bytes, terminated, and then ended. A longer one gives an empty text
+static void text_kept(PlatformText *text, char *out)
+{
+    const unsigned long long size = platform_text_size(text);
+    const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
+    const int whole = platform_text_read(text, 0ULL, out, kept);
+    out[whole ? kept : 0ULL] = '\0';
+    platform_text_ended(text);
+}
+
+// the file `file` as a map text into s_text, with its notes into s_notes: the answer
+static unsigned int imported(const char *file)
+{
+    PlatformText text;
+    PlatformText notes;
+    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = file, .length = length_of(file),
+                   .text_out = &text, .notes_out = &notes, .owner = g_view_owner, .line_out = &s_line);
+    text_kept(&notes, s_notes);
+    text_kept(&text, s_text);
+    return answer;
+}
+
+// the map text `from` as a file of Tiled into s_back: the answer
+static unsigned int exported(const char *from)
+{
+    PlatformText text;
+    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = from, .length = length_of(from),
+                   .text_out = &text, .owner = g_view_owner, .root_out = &s_root, .line_out = &s_line);
+    text_kept(&text, s_back);
+    return answer;
+}
+
+static int same(const char *one, const char *other)
+{
+    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = one, .other = other, .cap = CHECK_TEXT) != 0;
+}
+
+// whether s_text has the terminated `part`
+static int text_has(const char *part)
+{
+    return EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_text, .cap = CHECK_TEXT, .other = part,
+                      .other_len = length_of(part)) != 0;
+}
+
+// the trip of the file `file` into the text and back, with no note
+static void trip_checked(const char *file, const char *what)
+{
+    const unsigned int in = imported(file);
+    const unsigned int back = (in == REDDO2D_READ) ? exported(s_text) : in;
+    check_that((back == REDDO2D_READ) && (s_notes[0] == '\0') && same(s_back, file), what);
+}
+
+static void trips_checked(void)
+{
+    trip_checked(s_map, "a map comes back with each byte: its group, its texts, its entities and its shapes");
+    check_that(text_has("  group id 3 name \"far &amp; near\" :\n    layer id 1 name \"\" width 2") &&
+                   text_has("      data encoding csv :\n        1 2\n        0 3221225473\n      end\n"),
+               "the text has two blanks for each depth, and a line for each row of tiles");
+    check_that(text_has("        property name tale :\n          line \"one, two\"\n          line \"\"\n"
+                        "          line \" three\"\n        end\n") &&
+                   text_has("      text wrap 1 :\n        line \"a &quot;door&quot;\"\n      end\n"),
+               "each line of a text is a statement");
+    trip_checked(s_plain, "tiles in base64 come back, and so does a DOCTYPE");
+    check_that(text_has("doctype\nmap ") && text_has("      1 2\n      3 4\n"), "base64 gives its tiles as rows");
+    trip_checked(s_packed, "tiles in zlib come back as zlib packs them");
+    check_that(text_has("      1 2\n      3 4\n"), "zlib gives the same rows");
+    trip_checked(s_chunks, "the chunks of an infinite map come back");
+    trip_checked(CHECK_HEAD "<template>\n <object name=\"cactus\" width=\"81\"/>\n</template>\n",
+                 "a template comes back");
+    check_that(s_root == REDDO2D_MAP_TEXT_TEMPLATE, "the export gives the root of the text");
+}
+
+static void notes_checked(void)
+{
+    check_that(
+        (imported(CHECK_HEAD "<map version=\"1.10\" mood=\"dark\">\n <fog deep=\"1\"/>\n</map>\n") == REDDO2D_READ) &&
+            text_has("map version 1.10 mood dark :\n  fog deep 1\nend\n") &&
+            same(s_notes, "2: an attribute that the import does not know: mood\n"
+                          "3: an element that the import does not know: fog\n"),
+        "a word that the ruleset does not have stays, with a note at its line");
+    check_that((imported(CHECK_HEAD "<map version=\"1.10\">\n <!-- a comment -->\n</map>\n") == REDDO2D_READ) &&
+                   same(s_notes, "0: an export of this text does not give each byte of the file again\n"),
+               "a file with a comment gives a note, as the comment does not come back");
+}
+
+// a map text read by the reader of a game, beside its file
+static void game_checked(void)
+{
+    static Reddo2dMap s_file;
+    static Reddo2dMap s_own;
+    unsigned int line = 0u;
+    const int in = imported(s_packed) == REDDO2D_READ;
+    const unsigned int file =
+        EMBED_CALL(reddo2d_map.read, Reddo2dMapCfg, .text = s_packed, .length = length_of(s_packed), .map = &s_file,
+                   .owner = g_view_owner, .line_out = &line);
+    const unsigned int own = EMBED_CALL(reddo2d_map.read, Reddo2dMapCfg, .text = s_text, .length = length_of(s_text),
+                                        .map = &s_own, .owner = g_view_owner, .line_out = &line);
+    const int read = in && (file == REDDO2D_READ) && (own == REDDO2D_READ);
+    check_that(read && (s_own.gids_count == 4u) && (s_own.gids[0] == 1u) && (s_own.gids[3] == 4u) &&
+                   (s_own.width == s_file.width) && (s_own.tilesets_count == s_file.tilesets_count),
+               "a game reads a map text as it reads the file");
+    if (read)
+    {
+        EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_own, .owner = g_view_owner);
+        EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_file, .owner = g_view_owner);
+    }
+    check_that((EMBED_CALL(reddo2d_map.read, Reddo2dMapCfg, .text = "map width 2 height 2 :\n1 2\n", .length = 27u,
+                           .map = &s_own, .owner = g_view_owner, .line_out = &line) != REDDO2D_READ) &&
+                   (line != 0u),
+               "a map text that does not read is a refusal of the map with its line");
+}
+
+// the refusal `answer` of the map text `text` at the line `line`
+static void refusal_checked(const char *text, unsigned int answer, unsigned int line, const char *what)
+{
+    const unsigned int given = exported(text);
+    check_that((given == answer) && (s_line == line), what);
+}
+
+static void refusals_checked(void)
+{
+    refusal_checked("", REDDO2D_NO_HEAD, 1u, "a text with no statement has no root");
+    refusal_checked("; only a comment\nlayer id 1\n", REDDO2D_NO_HEAD, 2u, "a layer is no root");
+    refusal_checked("map version 1.10\nmap version 1.10\n", REDDO2D_NO_HEAD, 2u, "a text has one root");
+    refusal_checked("map version\n", REDDO2D_WORD_COUNT, 1u, "a key has a value");
+    refusal_checked("map version 1.10 :\n", REDDO2D_MARKUP, 2u, "a body has its end");
+    refusal_checked("map version 1.10\nend\n", REDDO2D_NO_HEAD, 2u, "an end has its body");
+    refusal_checked("map version 1.10 :\nline one two\nend\n", REDDO2D_WORD_COUNT, 2u, "a line has one text");
+    refusal_checked("map :\nlayer width 2 height 2 :\ndata encoding base64 compression zlib :\n1 2 3\nend\nend\nend\n",
+                    REDDO2D_RANGE, 4u, "packed tiles have the count of their layer");
+    refusal_checked("map :\nlayer width 2 height 2 :\ndata encoding tar :\n", REDDO2D_UNKNOWN, 3u,
+                    "an encoding is one of Tiled");
+    check_that((imported("<map>") != REDDO2D_READ) && (imported(CHECK_HEAD "<svg/>\n") == REDDO2D_UNKNOWN),
+               "a file that does not close, and one with another root, do not import");
+}
+
+int program_main(int word_count, char **words)
+{
+    (void)word_count;
+    (void)words;
+    (void)pool_made(POOL_BYTES);
+    trips_checked();
+    notes_checked();
+    game_checked();
+    refusals_checked();
+    return check_ended();
+}

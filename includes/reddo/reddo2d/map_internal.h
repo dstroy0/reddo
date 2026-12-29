@@ -134,6 +134,28 @@ int map_escaped(StatementWord data);
 unsigned int map_gids_read(StatementWord data, unsigned int encoding, unsigned int compression, embed_u32 *gids,
                            unsigned int places, const CellOwner *owner);
 
+// the level of zlib that Tiled packs its tiles with, where its map names none
+#define MAP_PACKED_LEVEL 6u
+
+// The gids of a layer for their packed form. They have their count, the compression of map_data.h, and the level of
+// zlib from 1 to 9. `system` is the system that the head of a gzip file names
+typedef struct
+{
+    const embed_u32 *gids;
+    unsigned int places;
+    unsigned int compression;
+    unsigned int level;
+    unsigned int system;
+    const CellOwner *owner;
+} MapPacked;
+// the most bytes of the base64 of the gids `packed`
+unsigned long long map_packed_bound(const MapPacked *packed);
+// The gids `packed` as base64 in their compression into the `room` bytes at `out`, with their count into `length_out`.
+// The call takes one cell of the temporary tier, and gives it back. The answer is REDDO2D_READ, REDDO2D_NO_CELL, or
+// REDDO2D_TOO_LARGE for too small a room
+unsigned int map_packed_put(const MapPacked *packed, char *out, unsigned long long room,
+                            unsigned long long *length_out);
+
 // The parse of a file: its source, its XML where it is TMX, and the cell of its tables
 typedef struct
 {

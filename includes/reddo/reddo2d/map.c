@@ -9,6 +9,7 @@
 // the place of its animation. Last, each place takes the bits of the gids of each layer at it
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "map_internal.h"
+#include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
 // The cell of the tables of a map, and of its finish. The flags, the animations and the frames of the tileset `n` of
@@ -174,7 +175,51 @@ static unsigned int map_laid(Reddo2dMap *map, const MapCounts *counts, const Cel
     return REDDO2D_READ;
 }
 
-unsigned int reddo2d_map_read(const Reddo2dMapCfg *args)
+// Whether the file of `args` is a map text: its first statement is a root of one, or the line before a root. A file of
+// Tiled begins with a bracket
+static int map_text_is(const Reddo2dMapCfg *args)
+{
+    StatementLine line = statement_line(args->text, args->length, 0u);
+    while ((line.next < args->length) && ((line.length == 0u) || (line.text[0] == ';')))
+    {
+        line = statement_line(args->text, args->length, line.next);
+    }
+    // the word lies inside its line
+    const StatementWord word = {line.text, (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = line.text,
+                                                                    .cap = line.length, .other = s_blanks)};
+    return (map_text_root(word) != REDDO2D_NONE) || statement_word_is(word, MAP_TEXT_DOCTYPE);
+}
+
+// The file of `args` read by `read`, through the file of Tiled of it where it is a map text (map_text.h). A refusal of
+// the read after that has no line of the text, and its line is 0
+static unsigned int map_text_passed(const Reddo2dMapCfg *args, unsigned int (*read)(const Reddo2dMapCfg *args))
+{
+    if (!map_text_is(args))
+    {
+        return read(args);
+    }
+    PlatformText file;
+    platform_text_begun(&file, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    unsigned int answer =
+        EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = args->text, .length = args->length,
+                   .text_out = &file, .owner = args->owner, .line_out = args->line_out);
+    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&file) : EMBED_NULL;
+    answer = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
+    if (answer == REDDO2D_READ)
+    {
+        Reddo2dMapCfg made = *args;
+        made.text = bytes;
+        // the text is below REDDO2D_FILE_BYTES, its bound
+        made.length = (unsigned int)platform_text_size(&file);
+        answer = read(&made);
+        *args->line_out = 0u;
+    }
+    platform_text_ended(&file);
+    return answer;
+}
+
+// the file of Tiled of `args` read into its map, as reddo2d_map_read gives it
+static unsigned int map_file_read(const Reddo2dMapCfg *args)
 {
     Reddo2dMap *const map = args->map;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = map, .val = 0, .bytes = EMBED_SIZEOF(Reddo2dMap));
@@ -208,7 +253,16 @@ unsigned int reddo2d_map_read(const Reddo2dMapCfg *args)
     return answer;
 }
 
-unsigned int reddo2d_map_tileset_read(const Reddo2dMapCfg *args)
+unsigned int reddo2d_map_read(const Reddo2dMapCfg *args)
+{
+    // a refusal of the text leaves a map with no cell, as a refusal of the read does
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = args->map, .val = 0, .bytes = EMBED_SIZEOF(Reddo2dMap));
+    *args->line_out = 0u;
+    return map_text_passed(args, map_file_read);
+}
+
+// the file of Tiled of `args` read into its tileset, as reddo2d_map_tileset_read gives it
+static unsigned int map_tileset_file_read(const Reddo2dMapCfg *args)
 {
     Reddo2dMap *const map = args->map;
     *args->line_out = 0u;
@@ -258,6 +312,12 @@ unsigned int reddo2d_map_tileset_read(const Reddo2dMapCfg *args)
         map->tilesets[args->tileset] = tileset;
     }
     return answer;
+}
+
+unsigned int reddo2d_map_tileset_read(const Reddo2dMapCfg *args)
+{
+    *args->line_out = 0u;
+    return map_text_passed(args, map_tileset_file_read);
 }
 
 // the order of two names of flags, each of REDDO2D_CHAIN_BYTES

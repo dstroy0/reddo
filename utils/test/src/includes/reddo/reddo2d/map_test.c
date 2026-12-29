@@ -550,6 +550,10 @@ static void refusals_checked(void)
                        "a.name.that.runs.past.the.bytes.of.a.chain.of.reddo2d.and.so.is.refused.here."
                        "a.name.that.runs.past.the.bytes.of.a.chain.of.reddo2d.and.so.is.refused.here."
                        "a.name.that.runs.past.the.bytes.of.a.chain.of.reddo2d.and.so.is.refused.here."
+                       "a.name.that.runs.past.the.bytes.of.a.chain.of.reddo2d.and.so.is.refused.here."
+                       "a.name.that.runs.past.the.bytes.of.a.chain.of.reddo2d.and.so.is.refused.here."
+                       "a.name.that.runs.past.the.bytes.of.a.chain.of.reddo2d.and.so.is.refused.here."
+                       "a.name.that.runs.past.the.bytes.of.a.chain.of.reddo2d.and.so.is.refused.here."
                        "a.name.that.runs.past.the.bytes.of.a.chain.of.reddo2d.and.so.is.refused.here\"/></map>",
                        REDDO2D_TEXT_LONG, 2u),
                "a name past the bytes of a chain is refused");

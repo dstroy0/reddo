@@ -1,0 +1,42 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// map_text_internal.h: what the import and the export of a map text share. That is the words of the text that are no
+// element, and the finds in the ruleset of Tiled (map_text_export.c)
+#ifndef REDDO2D_MAP_TEXT_INTERNAL_H
+#define REDDO2D_MAP_TEXT_INTERNAL_H
+#include "cellularum_laboro/cellularum_laboro.h"
+#include "codecs/base64/base64.h"
+#include "map_data.h"
+#include "map_internal.h"
+#include "map_text.h"
+#include "rules.h"
+#include "statement.h"
+
+// The words of a map text that are no element. MAP_TEXT_BODY ends a statement with a body, and MAP_TEXT_END ends the
+// body. MAP_TEXT_LINE is a line of the text of an element. MAP_TEXT_DOCTYPE is the line before the root of a file with
+// a DOCTYPE, and MAP_TEXT_DOCTYPE_FILE is that line in the file
+#define MAP_TEXT_BODY ":"
+#define MAP_TEXT_END "end"
+#define MAP_TEXT_LINE "line"
+#define MAP_TEXT_DOCTYPE "doctype"
+#define MAP_TEXT_DOCTYPE_FILE "<!DOCTYPE map SYSTEM \"http://mapeditor.org/dtd/1.0/map.dtd\">"
+
+// The key of `data` with the system that a gzip file names in its head, and the first bytes of the file that hold that
+// head. Then the system of an export with no such key. 255 is a system that the file does not name (RFC 1952)
+#define MAP_TEXT_SYSTEM_KEY "system"
+#define MAP_TEXT_GZIP_HEAD 12u
+#define MAP_TEXT_SYSTEM 255u
+
+// The ruleset `tiled` into `rules`, whose cell goes into `cell` for the caller to give back. The answer is
+// REDDO2D_READ, or a refusal of the ruleset
+unsigned int map_text_rules(Reddo2dRules *rules, void **cell, const CellOwner *owner);
+// The record of the element `word`, or of the statement `word` where `element` is 0. EMBED_NULL is none
+const Reddo2dRuleRecord *map_text_record(const Reddo2dRules *rules, StatementWord word, int element);
+// The row of the record `record` for the attribute `word`, or for the key `word` where `attribute` is 0. EMBED_NULL is
+// none, also for a record of EMBED_NULL
+const Reddo2dRule *map_text_row(const Reddo2dRules *rules, const Reddo2dRuleRecord *record, StatementWord word,
+                                int attribute);
+// the code of the root `word` of a map text or of a file of Tiled, REDDO2D_NONE for a word that is no root
+unsigned int map_text_root(StatementWord word);
+
+#endif

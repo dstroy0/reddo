@@ -9,6 +9,7 @@
 // Skeletons at the one that the settings name, that one alone goes out. The images of each skeleton of a folder go into
 // a folder with its name.
 //
+// `reddo export <map> <folder> tiled` exports a map text as a file of Tiled (reddo_map_text.c).
 //
 // The word opens no window. A refusal goes to the standard error as a compiler gives a fault: the path, the line and
 // the reason. The path is that of the settings for a refusal of the settings
@@ -37,6 +38,8 @@ static const ReddoExportWord s_words[] = {
 };
 // the end of the name of a skeleton file
 #define REDDO_EXPORT_END ".skeleton"
+// the export of a map text as a file of Tiled
+#define REDDO_EXPORT_TILED "tiled"
 // the bytes of the warnings of an export at most
 #define REDDO_EXPORT_NOTES 1048576u
 #define REDDO_EXPORT_WORDS (EMBED_SIZEOF(s_words) / EMBED_SIZEOF(s_words[0]))
@@ -348,6 +351,12 @@ int reddo_exported(const ReddoWordsCfg *args)
         EMBED_CALL(reddo_said, ReddoCfg, .text = command_line_message("reddo.export-usage"));
         EMBED_CALL(reddo_said, ReddoCfg, .text = "\n");
         return 2;
+    }
+    // a map text has one form, and no settings
+    if ((s_run.count == REDDO_EXPORT_ARGUMENTS) &&
+        export_word_is(s_run.words[REDDO_EXPORT_ARGUMENTS - 1u], REDDO_EXPORT_TILED))
+    {
+        return reddo_map_exported(s_run.words[2], s_run.words[3]) ? 0 : 1;
     }
     // a run of reddo exports by one settings file
     static Reddo2dExportSettings s_settings;
