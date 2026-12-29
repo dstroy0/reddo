@@ -158,7 +158,7 @@
 // REDDO_SKELETONVIEW_PANE. The first three are the ground, the title and the close mark, and the parts of its own
 // follow
 #define REDDO_SKELETONVIEW_PANE_SPAN 0x1000u
-#define REDDO_SKELETONVIEW_PANE_PARTS 128u
+#define REDDO_SKELETONVIEW_PANE_PARTS 160u
 #define REDDO_SKELETONVIEW_PANE_OWN 3u
 #define REDDO_SKELETONVIEW_PANE(pane_) (0xc00000u + ((pane_) * REDDO_SKELETONVIEW_PANE_SPAN))
 // The parts of its own of the Preview. First come the frame, the track buttons, and the sliders Speed, Mix and Alpha.

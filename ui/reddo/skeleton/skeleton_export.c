@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeleton_export.c: the calls that read and change the settings of an export through the rows of the Export dialog
 // (skeleton_export_rows.c). A row shows for its formats. A row can also need a word of another setting. The FPS shows
-// for an export of animations alone. Quality of a video shows for the JPEG encoding alone
+// for an export of animations alone. Quality of a video shows for the encodings with a loss alone
 #include "skeleton_export_internal.h"
 
 #include "base/arith/arith.h"

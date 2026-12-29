@@ -79,6 +79,19 @@ and the frame follow it.
   animated image with no end.
 - Pack puts the frames of a PNG export into a texture atlas.
 
+**The encodings of an AVI and a MOV.** Encoding says how each frame lies in the file. Each frame stands alone in all of
+them, and thus a video editor can cut between any two.
+
+| Encoding | Alpha | Loss | Use |
+|---|---|---|---|
+| `RAW` | yes | none | the largest files, for a program that reads nothing else |
+| `PNG` | yes | none | smaller files with each pixel as it is |
+| `JPEG` | no | by Quality | small files over a Background |
+| `PRORES` | yes | by Quality | ProRes 4444, for video editors. Only a MOV has it |
+
+With `PRORES`, the colors have no half size, and the alpha has no loss at any Quality. At 90 a person sees no difference.
+An editor asks at times how to read the alpha. The answer is straight, or unmatted.
+
 **A WEBM on a web page.** A WEBM has its frames as VP8 and its sound as Vorbis. A frame has only what changed since the
 one before it. Thus a file is much smaller than an AVI, a MOV or an animated PNG. There is a key frame each five
 seconds, from which a player can start.
@@ -96,4 +109,5 @@ Safari play a WEBM and show black where it is clear. A page for them takes an an
 place.
 
 Preview opens a panel with a frame of the export, its size, and about the bytes of all the files. The frame has the loss
-of a JPEG, a GIF, a WEBM or a WebP with Lossless off, as the file shows it. The slider and the arrows pick the frame. With Crop, the box has orange corners, and a drag moves the box or its corner.
+that the file has, as with a JPEG, a GIF, a WEBM, a PRORES, or a WebP with Lossless off. The slider and the arrows
+pick the frame. With Crop, the box has orange corners, and a drag moves the box or its corner.

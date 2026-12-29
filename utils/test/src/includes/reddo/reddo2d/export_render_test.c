@@ -465,6 +465,13 @@ static void moving_checked(void)
     check_that((drawn("move.mov", REDDO2D_NONE) == REDDO2D_READ) &&
                    (file_read("move.mov") > (10ULL * 28ULL * 10ULL * 4ULL)) && (counted("moov", 4u) == 1u),
                "a MOV has the pixels of each frame");
+    settings_begun(REDDO2D_FORMAT_MOV);
+    s_settings.encoding = REDDO2D_ENCODING_PRORES;
+    check_that((drawn("prores.mov", REDDO2D_NONE) == REDDO2D_READ) && (file_read("prores.mov") != 0ULL) &&
+                   (counted("icpf", 4u) == 10u) && (counted("ap4h", 4u) == 1u) && (counted("nclc", 4u) == 1u),
+               "a MOV has a frame of ProRes for each frame of the animation");
+    check_that((previewed(0u) == REDDO2D_READ) && (s_preview.bytes != 0ULL) && (pixel(5u, 5u) != 0u),
+               "a preview shows the colors of a frame of ProRes");
     settings_begun(REDDO2D_FORMAT_WEBM);
     s_settings.pause = 40.0;
     check_that((drawn("move.webm", REDDO2D_NONE) == REDDO2D_READ) && (file_read("move.webm") != 0ULL) &&

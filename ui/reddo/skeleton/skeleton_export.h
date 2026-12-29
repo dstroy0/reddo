@@ -8,8 +8,8 @@
 
 // The rows that one dialog shows at most. The rows of the settings of the texture packer start at that number in the
 // table. Then the rows of the table at most
-#define REDDO_SKELETON_EXPORT_SHOWN 80u
-#define REDDO_SKELETON_EXPORT_ROWS 128u
+#define REDDO_SKELETON_EXPORT_SHOWN 96u
+#define REDDO_SKELETON_EXPORT_ROWS 160u
 
 // The forms of a row. A check turns at a press, and a choice goes to its next word. A number, a text and a color take
 // typed text. So does a list of numbers or of texts, with a `,` between two of them. A button opens a pane. Last is the

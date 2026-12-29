@@ -35,6 +35,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness_cli  # noqa: E402
 import harness_lz4  # noqa: E402
 import harness_webp  # noqa: E402
+import harness_prores  # noqa: E402
 import harness_vp8  # noqa: E402
 import harness_webm  # noqa: E402
 import harness_webp_read  # noqa: E402
@@ -457,6 +458,8 @@ def register(sub):
     p.set_defaults(fn=harness_vp8.cmd_vp8)
     p = reddo2d.add_parser("webm", help="the file of the check webm read by ffmpeg")
     p.set_defaults(fn=harness_webm.cmd_webm)
+    p = reddo2d.add_parser("prores", help="the frames of the check prores read by ffmpeg")
+    p.set_defaults(fn=harness_prores.cmd_prores)
     p = reddo2d.add_parser("lz4", help="the blocks of the check lz4 read by the library of LZ4, with their sizes beside its own")
     p.set_defaults(fn=harness_lz4.cmd_lz4)
     p = reddo2d.add_parser("demo", help="the demo game built, and played to its end from its replay")

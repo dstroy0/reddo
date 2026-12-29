@@ -14,6 +14,7 @@
 #include "formats/jpeg/jpeg_write.h"
 #include "formats/mov/mov.h"
 #include "formats/png/apng.h"
+#include "formats/prores/prores.h"
 #include "formats/psd/psd.h"
 #include "formats/webp/webp.h"
 #include "graphics/raster/raster_straight.h"
@@ -60,6 +61,12 @@ static int sink_jpeg(const Reddo2dExportSettings *settings)
 {
     return (settings->format == REDDO2D_FORMAT_JPEG) ||
            (sink_video(settings) && (settings->encoding == REDDO2D_ENCODING_JPEG));
+}
+
+// 1 where the frames of a MOV of `settings` are ProRes 4444
+static int sink_prores(const Reddo2dExportSettings *settings)
+{
+    return (settings->format == REDDO2D_FORMAT_MOV) && (settings->encoding == REDDO2D_ENCODING_PRORES);
 }
 
 // 1 where the format or the encoding of `settings` writes the pixels of each frame with no code
@@ -160,6 +167,10 @@ unsigned long long reddo2d_export_sink_room(const Reddo2dExportSinkCfg *args)
     {
         bound = EMBED_CALL(formats_jpeg_write.bound, JpegWriteCfg, .width = args->width, .height = args->height,
                            .quality = sink_whole(settings->quality, 1u, JPEG_WRITE_BEST));
+    }
+    else if (sink_prores(settings))
+    {
+        bound = EMBED_CALL(formats_prores.bound, ProresCfg, .width = args->width, .height = args->height);
     }
     else if (sink_raw(settings))
     {
@@ -319,6 +330,13 @@ static unsigned int sink_encoded(const Reddo2dExportSinkCfg *args, unsigned int 
                                            .lossy = video || (settings->lossless == 0u),
                                            .quality = sink_whole(settings->quality, 0u, WEBP_QUALITY_MOST), .out = out,
                                            .room = room, .size_out = size, .owner = args->owner));
+    }
+    if (sink_prores(settings))
+    {
+        const unsigned int answer = EMBED_CALL(formats_prores.frame, ProresCfg, .raster = raster, .shown = args->shown,
+                                               .quality = sink_whole(settings->quality, 0u, PRORES_QUALITY_MOST),
+                                               .out = out, .room = room, .size_out = size, .owner = args->owner);
+        return (answer == PRORES_WRITTEN) ? REDDO2D_READ : (answer == PRORES_NO_CELL) ? REDDO2D_NO_CELL : REDDO2D_RANGE;
     }
     if (!sink_raw(settings))
     {
@@ -583,6 +601,8 @@ unsigned int reddo2d_export_sink_measured(const Reddo2dExportSinkCfg *args)
     Reddo2dExportSink sink = {.settings = settings, .width = raster->width, .height = raster->height, .frames = 1u};
     Reddo2dExportSinkCfg frame = *args;
     frame.sink = &sink;
+    // the colors that a reader makes go over those of the frame, where its encoder gives them
+    frame.shown = raster;
     if (settings->format == REDDO2D_FORMAT_GIF)
     {
         const unsigned int written = sink_gif_put(&frame, 1u, raster, args->size_out);
@@ -682,6 +702,7 @@ static unsigned int sink_video_closed(const Reddo2dExportSinkCfg *args)
                       .rate = rate,
                       .encoding = (settings->encoding == REDDO2D_ENCODING_RAW)    ? MOV_RAW
                                   : (settings->encoding == REDDO2D_ENCODING_JPEG) ? MOV_JPEG
+                                  : sink_prores(settings)                         ? MOV_PRORES
                                                                                   : MOV_PNG,
                       .forever = settings->forever != 0u,
                       .frames = sink->put,

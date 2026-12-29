@@ -96,6 +96,8 @@ struct Reddo2dExportSinkCfg
     unsigned char *sound_room;
     unsigned int count;
     Raster *raster;
+    // the raster that takes the colors that a reader makes of the frame, for a preview
+    const Raster *shown;
     unsigned int times;
     unsigned int names;
     const char *name;

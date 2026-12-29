@@ -62,12 +62,13 @@ typedef struct Reddo2dExportSettingsCfg Reddo2dExportSettingsCfg;
 #define REDDO2D_OUTPUT_FRAME 3u
 #define REDDO2D_OUTPUT_LAYERS 4u
 
-// the encodings of a video and of a PSD: no code, PNG, JPEG, RLE and ZLIB
+// the encodings of a video and of a PSD: no code, PNG, JPEG, RLE, ZLIB, and the ProRes 4444 of a MOV
 #define REDDO2D_ENCODING_RAW 0u
 #define REDDO2D_ENCODING_PNG 1u
 #define REDDO2D_ENCODING_JPEG 2u
 #define REDDO2D_ENCODING_RLE 3u
 #define REDDO2D_ENCODING_ZLIB 4u
+#define REDDO2D_ENCODING_PRORES 5u
 
 // the values of `pack_source`: the images that the attachments show, or each image file of the folder of the images
 #define REDDO2D_PACK_ATTACHMENTS 0u
