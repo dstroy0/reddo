@@ -48,8 +48,8 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
 - **Look.** Rulers, name tags, colors in names, a list of problems with a Fix button, and the metrics of the skeleton.
 - **Import.** Spine JSON and binary of the versions 3.5 to 4.3, and PSD files.
 - **Images.** PNG, JPEG and WebP files, in the skeletons, the games and the web player.
-- **Export.** Spine JSON and binary, GIF, APNG, PNG, WebP still and animated, JPEG, PSD, AVI, MOV, and an HTML page that
-  plays the skeleton.
+- **Export.** Spine JSON and binary, and PNG, JPEG, WebP and PSD images. Moving images are GIF, APNG and WebP, and videos
+  are AVI, MOV and WebM with an alpha and sound. An HTML page plays the skeleton itself.
 - **Pack.** A folder of images onto the PNG, JPG or WebP pages of a [texture atlas](docs/skeleton/texture_packer.md), and
   an atlas back into its images.
 

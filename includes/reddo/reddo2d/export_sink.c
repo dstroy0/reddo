@@ -3,6 +3,7 @@
 // export_sink.c: the files of an export of images. Each format has its encoder in includes/formats, and the PNG has its
 // own here (png_write.h). A video leaves the room of its head, and the head goes there at the close
 #include "export_sink.h"
+#include "export_sink_internal.h"
 
 #include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
@@ -42,7 +43,7 @@ _Static_assert((PSD_NORMAL == REDDO2D_BLEND_NORMAL) && (PSD_ADDITIVE == REDDO2D_
                    (PSD_HEAD_BYTES <= SINK_HEAD_BYTES),
                "export_sink.c: the blend codes of a slot must be those of a layer, and the head must fit its room");
 
-// 1 where `settings` make a video
+// 1 where `settings` make a video whose frames have an encoding of the settings
 static int sink_video(const Reddo2dExportSettings *settings)
 {
     return (settings->format == REDDO2D_FORMAT_AVI) || (settings->format == REDDO2D_FORMAT_MOV);
@@ -75,8 +76,7 @@ static unsigned int sink_whole(double value, unsigned int least, unsigned int mo
     return (unsigned int)(kept + 0.5);
 }
 
-// the frames in a second that the head of a video of `settings` gives
-static unsigned int sink_rate(const Reddo2dExportSettings *settings)
+unsigned int export_sink_rate(const Reddo2dExportSettings *settings)
 {
     return sink_whole(settings->fps, 1u, AVI_RATE_MAX);
 }
@@ -84,7 +84,7 @@ static unsigned int sink_rate(const Reddo2dExportSettings *settings)
 unsigned long long reddo2d_export_sink_samples(const Reddo2dExportSinkCfg *args)
 {
     // the count of the frames widens before the product
-    return ((unsigned long long)args->count * REDDO2D_EXPORT_SOUND_RATE) / sink_rate(args->settings_read);
+    return ((unsigned long long)args->count * REDDO2D_EXPORT_SOUND_RATE) / export_sink_rate(args->settings_read);
 }
 
 // The level of the deflate of the settings. A Compression of 0 puts the pixels with no code
@@ -148,6 +148,14 @@ unsigned long long reddo2d_export_sink_room(const Reddo2dExportSinkCfg *args)
         bound = EMBED_CALL(formats_webp.bound, WebpCfg, .width = args->width, .height = args->height,
                            .lossy = settings->lossless == 0u);
     }
+    else if (settings->format == REDDO2D_FORMAT_WEBM)
+    {
+        // a preview shows the colors of a frame through a WebP, which has the same loss
+        const unsigned long long frame = export_webm_room(args->width, args->height);
+        const unsigned long long shown =
+            EMBED_CALL(formats_webp.bound, WebpCfg, .width = args->width, .height = args->height, .lossy = 1);
+        bound = (frame > shown) ? frame : shown;
+    }
     else if (sink_jpeg(settings))
     {
         bound = EMBED_CALL(formats_jpeg_write.bound, JpegWriteCfg, .width = args->width, .height = args->height,
@@ -167,14 +175,13 @@ unsigned long long reddo2d_export_sink_room(const Reddo2dExportSinkCfg *args)
 
 const char *reddo2d_export_sink_extension(const Reddo2dExportSinkCfg *args)
 {
-    static const char *const s_extensions[REDDO2D_FORMATS] = {".json", ".skel", ".gif", ".png", ".png", ".webp",
-                                                              ".webp", ".psd",  ".jpg", ".avi", ".mov", ".html"};
+    static const char *const s_extensions[REDDO2D_FORMATS] = {
+        ".json", ".skel", ".gif", ".png", ".png", ".webp", ".webp", ".psd", ".jpg", ".avi", ".mov", ".webm", ".html"};
     const unsigned int format = args->settings_read->format;
     return s_extensions[(format < REDDO2D_FORMATS) ? format : REDDO2D_FORMAT_PNG];
 }
 
-// The `bytes` bytes at `data` put at the end of the file of `sink`. The answer is REDDO2D_READ or REDDO2D_UNWRITTEN
-static unsigned int sink_grown(Reddo2dExportSink *sink, const unsigned char *data, unsigned long long bytes)
+unsigned int export_sink_grown(Reddo2dExportSink *sink, const unsigned char *data, unsigned long long bytes)
 {
     const int written = (sink->at == 0ULL) ? platform_file_written(sink->path, data, bytes)
                                            : platform_file_written_at(sink->path, sink->at, data, bytes);
@@ -192,12 +199,16 @@ unsigned int reddo2d_export_sink_opened(const Reddo2dExportSinkCfg *args)
                                 .frames = args->frames,
                                 .sizes = args->sizes,
                                 .sounds = args->sounds,
-                                .track = sink_video(settings) ? args->track : EMBED_NULL,
+                                .track = REDDO2D_FORMAT_VIDEO(settings->format) ? args->track : EMBED_NULL,
                                 .sound_room = args->sound_room,
                                 .names = args->names};
     if (!EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = sink->path, .src = args->path, .cap = REDDO2D_ART_PATH))
     {
         return REDDO2D_TEXT_LONG;
+    }
+    if (settings->format == REDDO2D_FORMAT_WEBM)
+    {
+        return export_webm_opened(args);
     }
     unsigned char head[SINK_HEAD_BYTES] = {0u};
     unsigned long long size = 0ULL;
@@ -224,7 +235,8 @@ unsigned int reddo2d_export_sink_opened(const Reddo2dExportSinkCfg *args)
         // the head goes over these bytes at the close, and each record goes to its place with its layer
         const unsigned long long start =
             EMBED_CALL(formats_psd.start, PsdCfg, .layers = args->frames, .names = args->names);
-        const unsigned int written = (start != 0ULL) ? sink_grown(sink, head, PSD_HEAD_BYTES) : REDDO2D_TOO_LARGE;
+        const unsigned int written =
+            (start != 0ULL) ? export_sink_grown(sink, head, PSD_HEAD_BYTES) : REDDO2D_TOO_LARGE;
         sink->at = start;
         return written;
     }
@@ -232,7 +244,7 @@ unsigned int reddo2d_export_sink_opened(const Reddo2dExportSinkCfg *args)
     {
         return REDDO2D_RANGE;
     }
-    return (size != 0ULL) ? sink_grown(sink, head, size) : REDDO2D_READ;
+    return (size != 0ULL) ? export_sink_grown(sink, head, size) : REDDO2D_READ;
 }
 
 // The delay of a frame that stays for `times` frames, in `parts` of a second. Each frame ends at the part near its own
@@ -298,11 +310,13 @@ static unsigned int sink_encoded(const Reddo2dExportSinkCfg *args, unsigned int 
         return (answer == JPEG_WRITTEN) ? REDDO2D_READ : REDDO2D_RANGE;
     }
     sink_straightened(raster);
-    if (sink_webp(settings))
+    const int video = settings->format == REDDO2D_FORMAT_WEBM;
+    if (sink_webp(settings) || video)
     {
+        // only a preview of a WebM comes here
         return sink_webp_answer(EMBED_CALL(formats_webp.written, WebpCfg, .width = raster->width,
                                            .height = raster->height, .raster = raster, .effort = sink_effort(settings),
-                                           .lossy = settings->lossless == 0u,
+                                           .lossy = video || (settings->lossless == 0u),
                                            .quality = sink_whole(settings->quality, 0u, WEBP_QUALITY_MOST), .out = out,
                                            .room = room, .size_out = size, .owner = args->owner));
     }
@@ -321,29 +335,34 @@ static unsigned int sink_encoded(const Reddo2dExportSinkCfg *args, unsigned int 
     return (answer == AVI_WRITTEN) ? REDDO2D_READ : REDDO2D_RANGE;
 }
 
+unsigned int export_sink_mixed(const Reddo2dExportSink *sink, unsigned int frame, embed_i16 *samples)
+{
+    const Reddo2dExportSinkCfg from = {.settings_read = sink->settings, .count = frame};
+    const Reddo2dExportSinkCfg to = {.settings_read = sink->settings, .count = frame + 1u};
+    // a frame lasts a second at most, and its samples fit the room
+    const unsigned int count = (unsigned int)(reddo2d_export_sink.samples(&to) - reddo2d_export_sink.samples(&from));
+    EMBED_CALL(reddo2d_soundtrack.mixed, Reddo2dSoundtrackCfg, .track = sink->track, .out = samples, .count = count);
+    return count;
+}
+
 // The sound of the frame `frame` of the video `sink` taken from its track and put after the frame, with its bytes at
 // `sounds`. An AVI has it in a chunk
 static unsigned int sink_sound_put(Reddo2dExportSink *sink, unsigned int frame)
 {
     const int chunked = sink->settings->format == REDDO2D_FORMAT_AVI;
-    const Reddo2dExportSinkCfg from = {.settings_read = sink->settings, .count = frame};
-    const Reddo2dExportSinkCfg to = {.settings_read = sink->settings, .count = frame + 1u};
-    // a frame lasts a second at most, and its samples fit the room
-    const unsigned int count = (unsigned int)(reddo2d_export_sink.samples(&to) - reddo2d_export_sink.samples(&from));
     // the samples start 16 bytes into the room, and thus lie at a multiple of their size
     unsigned char *const samples = sink->sound_room + 16u;
-    EMBED_CALL(reddo2d_soundtrack.mixed, Reddo2dSoundtrackCfg, .track = sink->track,
-               .out = (embed_i16 *)(void *)samples, .count = count);
+    const unsigned int count = export_sink_mixed(sink, frame, (embed_i16 *)(void *)samples);
     sink->sounds[frame] = count * AVI_SOUND_STEP;
     if (!chunked)
     {
-        return sink_grown(sink, samples, sink->sounds[frame]);
+        return export_sink_grown(sink, samples, sink->sounds[frame]);
     }
     unsigned long long size = 0ULL;
     const unsigned int put = EMBED_CALL(formats_avi.frame, AviCfg, .bytes = sink->sounds[frame], .sound = 1,
                                         .out = samples - AVI_CHUNK_BYTES,
                                         .room = REDDO2D_EXPORT_SOUND_BYTES - 16u + AVI_CHUNK_BYTES, .size_out = &size);
-    return (put == AVI_WRITTEN) ? sink_grown(sink, samples - AVI_CHUNK_BYTES, size) : REDDO2D_TOO_LARGE;
+    return (put == AVI_WRITTEN) ? export_sink_grown(sink, samples - AVI_CHUNK_BYTES, size) : REDDO2D_TOO_LARGE;
 }
 
 // The frame of a video put `times` times, with its bytes at `sizes`. The sound of each time follows it
@@ -367,7 +386,7 @@ static unsigned int sink_video_put(const Reddo2dExportSinkCfg *args)
     {
         // as above, the bytes of a frame fit
         sink->sizes[sink->put + time] = (unsigned int)data;
-        answer = sink_grown(sink, args->out, size);
+        answer = export_sink_grown(sink, args->out, size);
         answer =
             ((answer == REDDO2D_READ) && (sink->track != EMBED_NULL)) ? sink_sound_put(sink, sink->put + time) : answer;
     }
@@ -389,7 +408,7 @@ static unsigned int sink_apng_put(const Reddo2dExportSinkCfg *args)
             (EMBED_CALL(formats_apng.head, ApngCfg, .frames = sink->frames, .forever = sink->settings->forever != 0u,
                         .png = args->out + APNG_FRAME_BEFORE, .png_bytes = bytes, .out = head,
                         .room = EMBED_SIZEOF(head), .size_out = &size) == APNG_WRITTEN)
-                ? sink_grown(sink, head, size)
+                ? export_sink_grown(sink, head, size)
                 : REDDO2D_RANGE;
     }
     const unsigned int delay = sink_delay(sink, args->times, SINK_APNG_PARTS, APNG_DELAY_MAX);
@@ -398,7 +417,7 @@ static unsigned int sink_apng_put(const Reddo2dExportSinkCfg *args)
         answer =
             (EMBED_CALL(formats_apng.frame, ApngCfg, .frame = sink->put, .delay = delay, .png_bytes = bytes,
                         .out = args->out, .room = args->room, .from_out = &from, .size_out = &size) == APNG_WRITTEN)
-                ? sink_grown(sink, args->out + from, size)
+                ? export_sink_grown(sink, args->out + from, size)
                 : REDDO2D_RANGE;
     }
     return answer;
@@ -416,7 +435,7 @@ static unsigned int sink_awebp_put(const Reddo2dExportSinkCfg *args)
         .raster = args->raster, .effort = sink_effort(sink->settings), .lossy = sink->settings->lossless == 0u,
         .quality = sink_whole(sink->settings->quality, 0u, WEBP_QUALITY_MOST), .delay = delay, .out = args->out,
         .room = args->room, .size_out = &size, .owner = args->owner));
-    return (answer == REDDO2D_READ) ? sink_grown(sink, args->out, size) : answer;
+    return (answer == REDDO2D_READ) ? export_sink_grown(sink, args->out, size) : answer;
 }
 
 // the head of an animated WebP put over its room, which has the bytes of all the frames
@@ -472,7 +491,7 @@ static unsigned int sink_psd_put(const Reddo2dExportSinkCfg *args)
     psd.out = record + PSD_RECORD_BYTES;
     psd.room = args->room - merged - PSD_RECORD_BYTES;
     answer = (sink->put < sink->frames) ? sink_psd_answer(formats_psd.layer(&psd)) : REDDO2D_RANGE;
-    answer = (answer == REDDO2D_READ) ? sink_grown(sink, psd.out, size) : answer;
+    answer = (answer == REDDO2D_READ) ? export_sink_grown(sink, psd.out, size) : answer;
     sink->channels += size;
     psd.out = record;
     psd.room = PSD_RECORD_BYTES;
@@ -499,8 +518,8 @@ static unsigned int sink_psd_closed(const Reddo2dExportSinkCfg *args)
                   .room = EMBED_SIZEOF(end),
                   .size_out = &size};
     unsigned int answer = sink_psd_answer(formats_psd.end(&psd));
-    answer = (answer == REDDO2D_READ) ? sink_grown(sink, end, size) : answer;
-    answer = (answer == REDDO2D_READ) ? sink_grown(sink, args->out, sink->merged) : answer;
+    answer = (answer == REDDO2D_READ) ? export_sink_grown(sink, end, size) : answer;
+    answer = (answer == REDDO2D_READ) ? export_sink_grown(sink, args->out, sink->merged) : answer;
     answer = (answer == REDDO2D_READ) ? sink_psd_answer(formats_psd.head(&psd)) : answer;
     return ((answer == REDDO2D_READ) && !platform_file_written_at(sink->path, 0ULL, end, size)) ? REDDO2D_UNWRITTEN
                                                                                                 : answer;
@@ -516,7 +535,7 @@ unsigned int reddo2d_export_sink_put(const Reddo2dExportSinkCfg *args)
     {
         const unsigned int delay = sink_delay(sink, args->times, SINK_GIF_PARTS, GIF_DELAY_MAX);
         const unsigned int written = sink_gif_put(args, delay, EMBED_NULL, &size);
-        answer = (written == GIF_WRITTEN)   ? sink_grown(sink, args->out, size)
+        answer = (written == GIF_WRITTEN)   ? export_sink_grown(sink, args->out, size)
                  : (written == GIF_NO_CELL) ? REDDO2D_NO_CELL
                                             : REDDO2D_RANGE;
         sink->put += 1u;
@@ -535,6 +554,13 @@ unsigned int reddo2d_export_sink_put(const Reddo2dExportSinkCfg *args)
         sink->put += 1u;
         return answer;
     }
+    if (format == REDDO2D_FORMAT_WEBM)
+    {
+        sink_straightened(args->raster);
+        answer = export_webm_put(args);
+        sink->put += args->times;
+        return answer;
+    }
     if ((format == REDDO2D_FORMAT_AVI) || (format == REDDO2D_FORMAT_MOV))
     {
         answer = sink_video_put(args);
@@ -547,7 +573,7 @@ unsigned int reddo2d_export_sink_put(const Reddo2dExportSinkCfg *args)
     }
     answer = sink_encoded(args, 0u, &size);
     sink->put += 1u;
-    return (answer == REDDO2D_READ) ? sink_grown(sink, args->out, size) : answer;
+    return (answer == REDDO2D_READ) ? export_sink_grown(sink, args->out, size) : answer;
 }
 
 unsigned int reddo2d_export_sink_measured(const Reddo2dExportSinkCfg *args)
@@ -586,13 +612,16 @@ unsigned int reddo2d_export_sink_measured(const Reddo2dExportSinkCfg *args)
                                              .height_max = raster->height, .owner = args->owner);
         return (read == JPEG_READ) ? REDDO2D_READ : ((read == JPEG_NO_CELL) ? REDDO2D_NO_CELL : REDDO2D_RANGE);
     }
-    if ((answer == REDDO2D_READ) && sink_webp(settings) && (settings->lossless == 0u))
+    const int video = settings->format == REDDO2D_FORMAT_WEBM;
+    if ((answer == REDDO2D_READ) && (video || (sink_webp(settings) && (settings->lossless == 0u))))
     {
         // the colors with their loss come back straight, with the alpha as it was
         const unsigned int read =
             EMBED_CALL(formats_webp.read, WebpCfg, .file = args->out, .file_bytes = *args->size_out, .picture = raster,
                        .capacity = pixels, .owner = args->owner);
         answer = sink_webp_answer(read);
+        // most frames of a video have only what changed, and take about an eighth of a whole one
+        *args->size_out = video ? ((*args->size_out / 8ULL) + 1ULL) : *args->size_out;
     }
     for (embed_word at = 0u; at < pixels; at += 1u)
     {
@@ -623,7 +652,7 @@ static unsigned int sink_video_closed(const Reddo2dExportSinkCfg *args)
     unsigned char head[SINK_HEAD_BYTES];
     unsigned long long end_size = 0ULL;
     unsigned long long head_size = 0ULL;
-    const unsigned int rate = sink_rate(settings);
+    const unsigned int rate = export_sink_rate(settings);
     int whole = 0;
     if (chunked)
     {
@@ -668,12 +697,21 @@ static unsigned int sink_video_closed(const Reddo2dExportSinkCfg *args)
         mov.size_out = &head_size;
         whole = whole && (formats_mov.head(&mov) == MOV_WRITTEN);
     }
-    unsigned int answer = whole ? sink_grown(sink, end, end_size) : REDDO2D_TOO_LARGE;
+    unsigned int answer = whole ? export_sink_grown(sink, end, end_size) : REDDO2D_TOO_LARGE;
     answer = ((answer == REDDO2D_READ) && !platform_file_written_at(sink->path, 0ULL, head, head_size))
                  ? REDDO2D_UNWRITTEN
                  : answer;
     g_platform_guard->buf_release(end, args->owner);
     return answer;
+}
+
+void reddo2d_export_sink_ended(const Reddo2dExportSinkCfg *args)
+{
+    if (args->sink->webm != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(args->sink->webm, args->owner);
+        args->sink->webm = EMBED_NULL;
+    }
 }
 
 unsigned int reddo2d_export_sink_closed(const Reddo2dExportSinkCfg *args)
@@ -685,6 +723,12 @@ unsigned int reddo2d_export_sink_closed(const Reddo2dExportSinkCfg *args)
     if ((format == REDDO2D_FORMAT_AVI) || (format == REDDO2D_FORMAT_MOV))
     {
         return sink_video_closed(args);
+    }
+    if (format == REDDO2D_FORMAT_WEBM)
+    {
+        const unsigned int answer = export_webm_closed(args);
+        reddo2d_export_sink_ended(args);
+        return answer;
     }
     if (format == REDDO2D_FORMAT_PSD)
     {
@@ -702,5 +746,5 @@ unsigned int reddo2d_export_sink_closed(const Reddo2dExportSinkCfg *args)
     {
         (void)EMBED_CALL(formats_apng.end, ApngCfg, .out = end, .room = EMBED_SIZEOF(end), .size_out = &size);
     }
-    return (size != 0ULL) ? sink_grown(sink, end, size) : REDDO2D_READ;
+    return (size != 0ULL) ? export_sink_grown(sink, end, size) : REDDO2D_READ;
 }

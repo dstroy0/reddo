@@ -9,6 +9,7 @@
 #include "soundtrack.h"
 
 typedef struct Reddo2dExportSinkCfg Reddo2dExportSinkCfg;
+struct Reddo2dExportWebm;
 
 // The samples in a second of the sound of a video, as in Spine. Then the room of the sound of one frame. It has the
 // bytes of a chunk, and a second of samples of 16 bits in two channels
@@ -23,7 +24,8 @@ typedef struct Reddo2dExportSinkCfg Reddo2dExportSinkCfg;
 // Then comes the time of the next frame in the parts of a second of the format.
 //
 // The last ones are for a PSD. First is the most bytes of the name of a layer. Then come the bytes of the channels of
-// all layers, and the bytes of the merged image. That image waits at the start of `out` from its put to the close
+// all layers, and the bytes of the merged image. That image waits at the start of `out` from its put to the close.
+// `webm` has the writers of a WebM (export_webm.c)
 typedef struct
 {
     const Reddo2dExportSettings *settings;
@@ -42,6 +44,7 @@ typedef struct
     unsigned int names;
     unsigned long long channels;
     unsigned long long merged;
+    struct Reddo2dExportWebm *webm;
 } Reddo2dExportSink;
 
 // The room of one frame of `width` by `height` of the format of `settings_read`. It is 0 for a size or a setting that
@@ -56,6 +59,8 @@ const char *reddo2d_export_sink_extension(const Reddo2dExportSinkCfg *args);
 // A video with sound takes the samples of each frame from `track`, whose room is the REDDO2D_EXPORT_SOUND_BYTES bytes
 // at `sound_room`. It keeps the bytes of the sound of each frame at `sounds`. `track` is EMBED_NULL for a file with
 // none.
+//
+// A WebM takes a cell from `owner` for its writers, and the close gives it back.
 unsigned int reddo2d_export_sink_opened(const Reddo2dExportSinkCfg *args);
 // The raster `raster` put as the next frame of `sink`. The colors of its pixels carry their alpha, and the call can
 // change them. The frame stays for `times` frames, 1 at least. `out` has the `room` bytes of reddo2d_export_sink_room.
@@ -67,6 +72,8 @@ unsigned int reddo2d_export_sink_opened(const Reddo2dExportSinkCfg *args);
 unsigned int reddo2d_export_sink_put(const Reddo2dExportSinkCfg *args);
 // the file of `sink` closed after its last frame, with `out` as for the call above
 unsigned int reddo2d_export_sink_closed(const Reddo2dExportSinkCfg *args);
+// The cell of a file that an export begins and does not close given back to `owner`, where it has one
+void reddo2d_export_sink_ended(const Reddo2dExportSinkCfg *args);
 // The raster `raster` as a frame of the settings `settings_read`, with no file. The bytes that it takes in a file go
 // into `size_out`. Its pixels take the colors that a reader of the file shows, and they carry their alpha. `out` is as
 // for the put, and the answer is that of the put
@@ -108,16 +115,18 @@ typedef struct
     unsigned int (*opened)(const Reddo2dExportSinkCfg *args);
     unsigned int (*put)(const Reddo2dExportSinkCfg *args);
     unsigned int (*closed)(const Reddo2dExportSinkCfg *args);
+    void (*ended)(const Reddo2dExportSinkCfg *args);
     unsigned int (*measured)(const Reddo2dExportSinkCfg *args);
     unsigned long long (*samples)(const Reddo2dExportSinkCfg *args);
 } Reddo2dExportSinkNs;
-EMBED_TABLE_LAYOUT(Reddo2dExportSinkNs, room, extension, opened, put, closed, measured, samples);
+EMBED_TABLE_LAYOUT(Reddo2dExportSinkNs, room, extension, opened, put, closed, ended, measured, samples);
 EMBED_TABLE_STORAGE Reddo2dExportSinkNs reddo2d_export_sink EMBED_UNUSED = {
     .room = reddo2d_export_sink_room,
     .extension = reddo2d_export_sink_extension,
     .opened = reddo2d_export_sink_opened,
     .put = reddo2d_export_sink_put,
     .closed = reddo2d_export_sink_closed,
+    .ended = reddo2d_export_sink_ended,
     .measured = reddo2d_export_sink_measured,
     .samples = reddo2d_export_sink_samples,
 };

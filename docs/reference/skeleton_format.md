@@ -360,8 +360,8 @@ An event with an `audio` path plays a sound file. The path starts in the folder 
 and it can leave out the end of the name. The read tries `.wav`, `.mp3`, `.ogg` and then the path as it is. It takes a
 WAV file of PCM in 8 or 16 bits, an MP3 file, or an OGG file of Vorbis, each in 1 or 2 channels.
 
-The `balance` goes from -1, the left channel alone, to 1, the right channel alone. An export of AVI or MOV has the sound
-of the event keys, where its setting `audio` is on. A sound file that is not there then refuses at the line of its event.
+The `balance` goes from -1, the left channel alone, to 1, the right channel alone. An export of AVI, MOV or WEBM has the
+sound of the event keys, where its setting `audio` is on. A sound file that is not there then refuses at the line of its event.
 
 ## Animations
 

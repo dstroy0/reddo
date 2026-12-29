@@ -79,6 +79,13 @@ static void rows_checked(void)
     check_that(row_of("Quality") == REDDO_SKELETON_EXPORT_ROWS, "a video of PNG frames has no Quality");
     pressed("Encoding");
     check_that(text_is("Encoding", "JPEG") && text_is("Quality", "90"), "a video of JPEG frames has Quality");
+    begun(REDDO2D_FORMAT_WEBM);
+    check_that((row_of("Encoding") == REDDO_SKELETON_EXPORT_ROWS) &&
+                   (row_of("Forever") == REDDO_SKELETON_EXPORT_ROWS) &&
+                   (row_of("Transparent") != REDDO_SKELETON_EXPORT_ROWS) &&
+                   (row_of("Include audio") != REDDO_SKELETON_EXPORT_ROWS) && text_is("Quality", "90") &&
+                   text_is("Compression", "4"),
+               "a WebM has a quality, an effort, an alpha and a sound, and no encoding");
     pressed("Export type");
     check_that(text_is("Export type", "Current pose") && (row_of("FPS") == REDDO_SKELETON_EXPORT_ROWS) &&
                    (row_of("Bones") != REDDO_SKELETON_EXPORT_ROWS),

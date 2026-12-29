@@ -534,13 +534,14 @@ static unsigned int render_opened(ExportRender *render, unsigned int at, unsigne
     unsigned int answer = render_closed(render);
     answer = ((answer == REDDO2D_READ) && !render_path(render, file, path)) ? REDDO2D_TEXT_LONG : answer;
     RenderSound *const sound = render->sound;
-    answer = (answer == REDDO2D_READ)
-                 ? EMBED_CALL(reddo2d_export_sink.opened, Reddo2dExportSinkCfg, .sink = &render->sink,
-                              .settings_read = render->settings, .path = path, .width = file->width,
-                              .height = file->height, .frames = frames, .sizes = render->sizes, .names = names,
-                              .sounds = render->sounds, .track = (sound != EMBED_NULL) ? &sound->track : EMBED_NULL,
-                              .sound_room = (sound != EMBED_NULL) ? sound->room : EMBED_NULL)
-                 : answer;
+    answer =
+        (answer == REDDO2D_READ)
+            ? EMBED_CALL(reddo2d_export_sink.opened, Reddo2dExportSinkCfg, .sink = &render->sink,
+                         .settings_read = render->settings, .path = path, .width = file->width, .height = file->height,
+                         .frames = frames, .sizes = render->sizes, .names = names, .sounds = render->sounds,
+                         .track = (sound != EMBED_NULL) ? &sound->track : EMBED_NULL,
+                         .sound_room = (sound != EMBED_NULL) ? sound->room : EMBED_NULL, .owner = render->args->owner)
+            : answer;
     render->open = (answer == REDDO2D_READ) ? at : render->open;
     return answer;
 }
@@ -798,7 +799,7 @@ static unsigned int render_previewed(ExportRender *render, unsigned int at)
                               .owner = render->args->owner)
                  : answer;
     // a video has a frame for each of its times, and a PSD has its merged image too
-    const int video = (format == REDDO2D_FORMAT_AVI) || (format == REDDO2D_FORMAT_MOV);
+    const int video = REDDO2D_FORMAT_VIDEO(format);
     const unsigned int times = video ? render->times : (render->frames + ((format == REDDO2D_FORMAT_PSD) ? 1u : 0u));
     *preview = (Reddo2dExportPreview){
         .frame = render->passed,
@@ -1131,7 +1132,7 @@ static unsigned int render_sound_begun(ExportRender *render, unsigned int pass)
 {
     const Reddo2dExportCfg *const args = render->args;
     const Reddo2dExportSettings *const settings = render->settings;
-    const int video = (settings->format == REDDO2D_FORMAT_AVI) || (settings->format == REDDO2D_FORMAT_MOV);
+    const int video = REDDO2D_FORMAT_VIDEO(settings->format);
     if ((pass != RENDER_DRAW) || !video || (settings->audio == 0u) || render_alone(settings))
     {
         return REDDO2D_READ;
@@ -1207,6 +1208,8 @@ static unsigned int render_called(const Reddo2dExportCfg *args, unsigned int pas
         if (tables != EMBED_NULL)
         {
             answer = render_ran(render, pass);
+            // a refusal leaves the file open
+            EMBED_CALL(reddo2d_export_sink.ended, Reddo2dExportSinkCfg, .sink = &render->sink, .owner = args->owner);
             EMBED_CALL(reddo2d_bake.pose_ended, Reddo2dBakeCfg, .pose_bake = &sheet->pose_bake, .owner = args->owner);
             g_platform_guard->buf_release(tables, args->owner);
         }

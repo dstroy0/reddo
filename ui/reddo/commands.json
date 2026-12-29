@@ -292,6 +292,7 @@
         { "label": "menu.skeleton.export-jpeg", "command": "export-jpeg" },
         { "label": "menu.skeleton.export-avi", "command": "export-avi" },
         { "label": "menu.skeleton.export-mov", "command": "export-mov" },
+        { "label": "menu.skeleton.export-webm", "command": "export-webm" },
         { "label": "menu.skeleton.export-html", "command": "export-html" }
       ]
     },

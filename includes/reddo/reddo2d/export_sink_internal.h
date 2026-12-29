@@ -1,0 +1,25 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// export_sink_internal.h: what export_sink.c shares with the formats that have a source of their own (export_webm.c)
+#ifndef REDDO2D_EXPORT_SINK_INTERNAL_H
+#define REDDO2D_EXPORT_SINK_INTERNAL_H
+#include "export_sink.h"
+
+// the `bytes` bytes at `data` put at the end of the file of `sink`. The answer is REDDO2D_READ or REDDO2D_UNWRITTEN
+unsigned int export_sink_grown(Reddo2dExportSink *sink, const unsigned char *data, unsigned long long bytes);
+// The sound of the frame `frame` of the video `sink` from its track into `samples`, which has room for a second. The
+// answer is the count of the samples of each channel
+unsigned int export_sink_mixed(const Reddo2dExportSink *sink, unsigned int frame, embed_i16 *samples);
+// the frames in a second of a video of `settings`
+unsigned int export_sink_rate(const Reddo2dExportSettings *settings);
+
+// the most bytes of a frame of `width` by `height` with all that a WebM file puts round it, or 0
+unsigned long long export_webm_room(unsigned int width, unsigned int height);
+// The file of `sink` begun as a WebM. Its writers take a cell from the owner of `args`, and the close gives it back
+unsigned int export_webm_opened(const Reddo2dExportSinkCfg *args);
+// the raster of `args`, whose colors are straight, put as the next frame, with the sound of its times
+unsigned int export_webm_put(const Reddo2dExportSinkCfg *args);
+// the rest of the sound, the cues and the head
+unsigned int export_webm_closed(const Reddo2dExportSinkCfg *args);
+
+#endif

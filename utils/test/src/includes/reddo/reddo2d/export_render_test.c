@@ -314,10 +314,11 @@ static void previewed_checked(void)
                    (s_preview.box[2] == 60u) && (s_preview.box[3] == 30u) && (s_preview.scale == 3.0f) &&
                    (s_preview.place[0] == 5.0f) && (s_preview.place[1] == 0.0f),
                "a preview has the box of Crop in the frame, with its place in the world");
-    static const unsigned int s_kinds[6] = {REDDO2D_FORMAT_GIF,  REDDO2D_FORMAT_APNG, REDDO2D_FORMAT_PSD,
-                                            REDDO2D_FORMAT_JPEG, REDDO2D_FORMAT_AVI,  REDDO2D_FORMAT_MOV};
+    static const unsigned int s_kinds[7] = {REDDO2D_FORMAT_GIF,  REDDO2D_FORMAT_APNG, REDDO2D_FORMAT_PSD,
+                                            REDDO2D_FORMAT_JPEG, REDDO2D_FORMAT_AVI,  REDDO2D_FORMAT_MOV,
+                                            REDDO2D_FORMAT_WEBM};
     int each = 1;
-    for (unsigned int at = 0u; at < 6u; at += 1u)
+    for (unsigned int at = 0u; at < 7u; at += 1u)
     {
         settings_begun(s_kinds[at]);
         const int own = (previewed(0u) == REDDO2D_READ) && (s_preview.bytes != 0ULL) && (pixel(5u, 5u) != 0u) &&
@@ -464,6 +465,20 @@ static void moving_checked(void)
     check_that((drawn("move.mov", REDDO2D_NONE) == REDDO2D_READ) &&
                    (file_read("move.mov") > (10ULL * 28ULL * 10ULL * 4ULL)) && (counted("moov", 4u) == 1u),
                "a MOV has the pixels of each frame");
+    settings_begun(REDDO2D_FORMAT_WEBM);
+    s_settings.pause = 40.0;
+    check_that((drawn("move.webm", REDDO2D_NONE) == REDDO2D_READ) && (file_read("move.webm") != 0ULL) &&
+                   (counted("V_VP8", 5u) == 1u) && (counted("A_VORBIS", 8u) == 0u) &&
+                   (counted("\x53\xc0\x81\x01", 4u) == 1u) && (counted("\x1f\x43\xb6\x75", 4u) == 1u) &&
+                   (counted("\xfb\x82", 2u) == 9u) && (counted("\x9d\x01\x2a", 3u) == 2u),
+               "a WebM has one key frame with its alpha, and nine frames that follow it");
+    s_settings.animation_type = REDDO2D_EXPORT_ALL;
+    s_settings.has_background = 1u;
+    s_settings.background = 0xff00ff00u;
+    check_that((drawn("held.webm", REDDO2D_NONE) == REDDO2D_READ) && (file_read("held.webm") != 0ULL) &&
+                   (counted("\x53\xc0\x81\x01", 4u) == 0u) && (counted("\x9d\x01\x2a", 3u) == 2u) &&
+                   (counted("\x1f\x43\xb6\x75", 4u) == 2u),
+               "after a long pause a WebM has a new key frame, and a full background leaves no alpha");
     settings_begun(REDDO2D_FORMAT_GIF);
     s_settings.animation_type = REDDO2D_EXPORT_ALL;
     s_settings.output_type = REDDO2D_OUTPUT_ANIMATIONS;

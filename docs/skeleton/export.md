@@ -14,6 +14,7 @@ format keeps its own.
 | `PNG`, `WEBP`, `JPEG` | an image for each frame |
 | `PSD` | one file with a layer for each frame, or a file for each frame |
 | `AVI`, `MOV` | a video, with the sounds of its event keys |
+| `WEBM` | a small video for a web page, with an alpha and the sounds of its event keys |
 | `HTML` | one page that plays the skeleton in a browser |
 
 A press on a check turns it, and a press on a choice takes its next word. A number has a field, which also takes `+`,
@@ -69,7 +70,7 @@ and the frame follow it.
   first frame, and thus the physics comes to its motion.
 - Background is transparent or a color. A GIF has a pixel that is clear or full, and Matte is the color under its
   translucent pixels.
-- Compression of a PNG goes from 0 to 9, and that of a WebP from 0 to 6. A greater number takes more time and gives a
+- Compression of a PNG goes from 0 to 9, and that of a WebP or a WEBM from 0 to 6. A greater number takes more time and gives a
   smaller file. The compression alone changes no pixel.
 - Lossless keeps each pixel of a WebP. With Lossless off, Quality goes from 0 to 100, and the colors come near those of
   the skeleton. The alpha stays exact. Painted images get much smaller that way. Flat shapes often take fewer bytes with
@@ -78,5 +79,21 @@ and the frame follow it.
   animated image with no end.
 - Pack puts the frames of a PNG export into a texture atlas.
 
+**A WEBM on a web page.** A WEBM has its frames as VP8 and its sound as Vorbis. A frame has only what changed since the
+one before it. Thus a file is much smaller than an AVI, a MOV or an animated PNG. There is a key frame each five
+seconds, from which a player can start.
+
+- With no background, the video has an alpha, and the page shows round the skeleton.
+- Quality goes from 1 to 100 and rules the colors. The alpha takes a better quality than the colors.
+- The file cannot ask a player to repeat it. The page says so, with `loop`:
+
+```html
+<video src="robot.webm" autoplay loop muted playsinline></video>
+```
+
+A browser starts a video by itself only without sound, which `muted` gives. Some versions of
+Safari play a WEBM and show black where it is clear. A page for them takes an animated WebP or the HTML export in its
+place.
+
 Preview opens a panel with a frame of the export, its size, and about the bytes of all the files. The frame has the loss
-of a JPEG, a GIF or a WebP with Lossless off, as the file shows it. The slider and the arrows pick the frame. With Crop, the box has orange corners, and a drag moves the box or its corner.
+of a JPEG, a GIF, a WEBM or a WebP with Lossless off, as the file shows it. The slider and the arrows pick the frame. With Crop, the box has orange corners, and a drag moves the box or its corner.
