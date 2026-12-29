@@ -36,6 +36,7 @@ import harness_cli  # noqa: E402
 import harness_lz4  # noqa: E402
 import harness_webp  # noqa: E402
 import harness_prores  # noqa: E402
+import harness_av1  # noqa: E402
 import harness_vp8  # noqa: E402
 import harness_webm  # noqa: E402
 import harness_webp_read  # noqa: E402
@@ -456,6 +457,14 @@ def register(sub):
     p.set_defaults(fn=cmd_webp_read)
     p = reddo2d.add_parser("vp8", help="the videos of the check vp8_video read by ffmpeg to the same planes")
     p.set_defaults(fn=harness_vp8.cmd_vp8)
+    p = reddo2d.add_parser("av1", help="the videos of the check av1 read by two decoders to the same planes, or real "
+                           "clips written and compared with their source and with libaom")
+    p.add_argument("clips", nargs="*", help="video files that ffmpeg reads")
+    p.add_argument("--quality", type=int, help="0 to 100, or four of them where it is not there")
+    p.add_argument("--effort", type=int, default=4, help="0 to 6")
+    p.add_argument("--seconds", type=float, default=2.0, help="the length of each clip that goes through")
+    p.add_argument("--height", type=int, default=0, help="the height to scale a clip to, 0 for its own")
+    p.set_defaults(fn=harness_av1.cmd_av1)
     p = reddo2d.add_parser("webm", help="the file of the check webm read by ffmpeg")
     p.set_defaults(fn=harness_webm.cmd_webm)
     p = reddo2d.add_parser("prores", help="the frames of the check prores read by ffmpeg")
