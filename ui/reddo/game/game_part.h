@@ -875,11 +875,14 @@ void game_profile_shown(const GamePart *part, const GameProfileCfg *args);
 // no rectangle, and no instance that waits
 void game_region_cleared(const GamePart *part, const ReddoGameRegionCfg *args);
 // A rectangle begun at `x`, `y` of the frame, over the selection of that moment. With the way REDDO_GAME_PICK_TURNED of
-// `how`, an instance that it touches goes in or out. With each other way it goes in
+// `how`, an instance that it touches goes in or out. With each other way it goes in. The instance `index` joins the
+// selection at a release with no drag, and REDDO_GAME_EDITOR_NONE is none
 void game_region_begun(const GamePart *part, const ReddoGameRegionCfg *args);
 // The instance `index` joined to the selection by `how` at the release of the press at `x`, `y`. A drag from there
 // takes that back
 void game_region_waits(const GamePart *part, const ReddoGameRegionCfg *args);
+// The instance in front whose image, or whose handle with no image, is at `x`, `y`. REDDO_GAME_EDITOR_NONE for none
+unsigned int game_region_under(const GamePart *part, const ReddoGameRegionCfg *args);
 // The press let go. 1 where the instance that waits joined the selection, else 0
 int game_region_released(const GamePart *part, const ReddoGameRegionCfg *args);
 // the marks of the game of `runner` read, and the count of its instances

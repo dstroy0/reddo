@@ -44,6 +44,7 @@ The path goes from the top of the tree, the folder where you start reddo.
 | `examples/tutorial/first.game` | the game of [your first game](first_game.md) |
 | `examples/tutorial/room.game` | a room of Tiled with walls, a guard, lights and sounds |
 | `examples/tutorial/flag.skeleton` | a mesh with weights, two skins, springs and an event |
+| `examples/tutorial/snake.skeleton` | six bones on a path, an attachment key and an event |
 | `examples/reddo2d/raze.skeleton` | a fighter of strokes, with IK and many animations |
 | `examples/reddo2d/demo.game` | Stick Fighter, a fight game for two players with ragdolls |
 | `examples/reddo2d/lights.game` | a room with lights, shadows, normal maps and a map of Tiled |

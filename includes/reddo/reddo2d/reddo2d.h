@@ -81,7 +81,8 @@ typedef struct
 // - markup that does not close, or an end tag that names another element.
 // - a file that does not write, and a file that does not read.
 // - a sound that is no WAV, MP3 or OGG file that the read of sounds takes.
-// - a bake that its caller stopped
+// - a bake that its caller stopped, and an export of a web page from a program with no web player.
+// - an export of data with a region of shapes, which has no image
 #define REDDO2D_READ 0u
 #define REDDO2D_NO_CELL 1u
 #define REDDO2D_TOO_LARGE 2u
@@ -103,6 +104,7 @@ typedef struct
 #define REDDO2D_SOUND_FORMAT 18u
 #define REDDO2D_STOPPED 19u
 #define REDDO2D_WEB_MISSING 20u
+#define REDDO2D_NO_IMAGE 21u
 
 // the place that names no record of a table
 #define REDDO2D_NONE 0xffffffffu

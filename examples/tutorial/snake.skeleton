@@ -1,0 +1,69 @@
+; the snake of the manual: a path, a path constraint, a tint, a draw order key and an event
+skeleton snake
+x -76
+y -30
+size 152 60
+fps 30
+bone root
+bone root.b1 length 12
+bone root.b1.b2 x 12 length 12
+bone root.b1.b2.b3 x 12 length 12
+bone root.b1.b2.b3.b4 x 12 length 12
+bone root.b1.b2.b3.b4.b5 x 12 length 12
+bone root.b1.b2.b3.b4.b5.b6 x 12 length 12
+bone root.b1.b2.b3.b4.b5.b6.tongue x 14 length 6
+slot root.trail attachment wave
+slot root.b1.skin attachment part color ffffffff
+slot root.b1.b2.skin attachment part
+slot root.b1.b2.b3.skin attachment part
+slot root.b1.b2.b3.b4.skin attachment part
+slot root.b1.b2.b3.b4.b5.skin attachment part
+slot root.b1.b2.b3.b4.b5.b6.skin attachment part
+slot root.b1.b2.b3.b4.b5.b6.eye attachment eye
+slot root.b1.b2.b3.b4.b5.b6.tongue.fork
+skin default
+attachment root.trail.wave path
+vertices -82 14 -72 14 -62 14 -46 -14 -36 -14 -26 -14 -10 14 0 14 10 14 26 -14 36 -14 46 -14 62 14 72 14 82 14
+end
+attachment root.b1.skin.part region
+line 0 0 12 0 stroke 6 color 3f9b57ff
+end
+attachment root.b1.b2.skin.part region
+line 0 0 12 0 stroke 10 color 46a860ff
+end
+attachment root.b1.b2.b3.skin.part region
+line 0 0 12 0 stroke 10 color 4fb56aff
+end
+attachment root.b1.b2.b3.b4.skin.part region
+line 0 0 12 0 stroke 10 color 3f9b57ff
+end
+attachment root.b1.b2.b3.b4.b5.skin.part region
+line 0 0 12 0 stroke 10 color 46a860ff
+end
+attachment root.b1.b2.b3.b4.b5.b6.skin.part region
+line 0 0 12 0 stroke 13 color 4fb56aff
+end
+attachment root.b1.b2.b3.b4.b5.b6.eye.eye region
+circle 12 -3 1.6 color 10202cff
+end
+attachment root.b1.b2.b3.b4.b5.b6.tongue.fork.fork region
+line 3 0 9 0 stroke 1.5 color e05a5aff
+line 9 0 12 -2 stroke 1.5 color e05a5aff
+line 9 0 12 2 stroke 1.5 color e05a5aff
+end
+end
+path root.trail.slide bones root.b1 root.b1.b2 root.b1.b2.b3 root.b1.b2.b3.b4 root.b1.b2.b3.b4.b5 root.b1.b2.b3.b4.b5.b6 target root.trail positionMode percent spacingMode length rotateMode chain position 0.05
+event hiss string soft
+animation crawl
+time 0
+root.trail.slide.position(0.05)
+time 1
+root.trail.slide.position(0.5)
+time 1.2
+root.b1.b2.b3.b4.b5.b6.tongue.fork.attachment(fork)
+event hiss
+time 1.5
+root.b1.b2.b3.b4.b5.b6.tongue.fork.attachment()
+time 2
+root.trail.slide.position(0.05)
+end

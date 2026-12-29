@@ -334,6 +334,22 @@ static void drag_checked(Work *work, const WindowFrame *frame, const char *key)
     check_that((shown.selected == REDDO_GAME_EDITOR_NONE) && (shown.rows == (REDDO2D_HEAD_GAME + 1u)),
                "a press on no handle selects nothing, and the inspector shows a row for each head statement");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame, .x = x, .y = y);
+    // the image of the hero goes four units from its handle, and a corner of it is past the reach of the handle
+    const int corner_x = x + (3 * scale);
+    const int corner_y = y + (3 * scale);
+    (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame, .index = index, .x = corner_x,
+                     .y = corner_y);
+    shown_read(frame, &shown);
+    const int waits = shown.selected == REDDO_GAME_EDITOR_NONE;
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame, .x = corner_x, .y = corner_y);
+    shown_read(frame, &shown);
+    check_that(waits && (shown.selected == 0u) && view_holds(key, "instance hero 16 12\n"),
+               "a press on the image of the hero selects it at the release");
+    (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame, .index = index, .x = x - (10 * scale),
+                     .y = y);
+    EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame, .x = x - (10 * scale), .y = y);
+    shown_read(frame, &shown);
+    check_that(shown.selected == REDDO_GAME_EDITOR_NONE, "a press in an empty place takes the selection back");
 }
 
 // whether the row `index` of the inspector has the key `name` and the value `value`

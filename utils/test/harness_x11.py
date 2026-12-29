@@ -38,6 +38,7 @@ MAP_STATE_VIEWABLE = 2
 Z_PIXMAP = 2
 # ConfigureWindow's value bits, and the stack mode that puts a window above its siblings
 CONFIG_X, CONFIG_Y, CONFIG_STACK_MODE, STACK_ABOVE = 0x01, 0x02, 0x40, 0
+CONFIG_WIDTH, CONFIG_HEIGHT = 0x04, 0x08
 SUBSTRUCTURE_MASKS = 0x00180000
 SHIFT_MASK, CONTROL_MASK = 0x01, 0x04
 # the modifier bits by their index in GetModifierMapping's table: Shift, Lock, Control, then Mod1 to Mod5
@@ -356,6 +357,12 @@ def window_rect(handle):
 def window_moved(handle, left, top):
     """The window moved so its frame's corner is at (left, top), its size kept."""
     _configure(_frame(handle), CONFIG_X | CONFIG_Y, [left, top])
+
+
+def window_sized(handle, left, top, width, height):
+    """The window moved so its frame's corner is at (left, top), and sized to width by height."""
+    _configure(_frame(handle), CONFIG_X | CONFIG_Y, [left, top])
+    _configure(handle, CONFIG_WIDTH | CONFIG_HEIGHT, [width, height])
 
 
 def _configure(window, mask, values):

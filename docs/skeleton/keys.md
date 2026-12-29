@@ -1,5 +1,7 @@
 # Keys
 
+![The key buttons: orange for a rotation that no key holds, and green for values with no key](../images/key_buttons.png)
+
 ## The key buttons and Auto Key
 
 In animate mode a key button follows each tool of the main toolbar, and Auto Key follows the axes. A key button is

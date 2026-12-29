@@ -1,5 +1,25 @@
 # Paths, bounding boxes and clips
 
+![A path with Edit Path on: its knots, its handles, and the bodies of six bones on it](../images/path_edit.png)
+
+A path is a curve in a `slot`. It draws nothing, and a path constraint puts bones along it. `examples/tutorial/snake.skeleton`
+has six bones on a path, and its animation `crawl` moves them along it.
+
+## Bones on a path, step by step
+
+1. Make a chain of bones with [Create](tools.md#create), such as the body of a snake.
+2. Select the bone `root`, and press New Path in the Inspector. The bone gets a `slot` with an empty path. Edit Path is
+   on, and New is its tool.
+3. Press in the viewport for each knot, and drag from the press to pull its handles. The path shows from the second knot
+   on.
+4. Press Edit Path again, or Space, to end the edit.
+5. Select the bones, the first of the chain first, and press New Path Constraint in the Inspector.
+6. Press the path in the viewport or its row in the tree. The bones go onto the curve.
+7. Go to animate mode, and select the constraint in the tree. Its Position moves the bones along the path, and its key
+   button keys it.
+
+[Constraints](constraints.md) has each property of the constraint.
+
 ## Vertices
 
 A press on a vertex of a path, a `boundingbox` or a clip selects its attachment and the vertex. A press on the row of

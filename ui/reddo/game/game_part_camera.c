@@ -348,7 +348,8 @@ void game_region_cleared(const GamePart *part, const ReddoGameRegionCfg *args)
 void game_region_begun(const GamePart *part, const ReddoGameRegionCfg *args)
 {
     part->owns->region->on = 1;
-    part->owns->region->waits = 0;
+    part->owns->region->waits = args->index != REDDO_GAME_EDITOR_NONE;
+    part->owns->region->index = args->index;
     part->owns->region->how = args->how;
     part->owns->region->from[0] = args->x;
     part->owns->region->from[1] = args->y;
@@ -445,6 +446,22 @@ static int region_has(const GamePart *part, const ReddoGameRegionCfg *args, unsi
     }
     return gizmo.boxed ? game_region_touches(gizmo.corner, box)
                        : ((handle.x >= box[0]) && (handle.x <= box[2]) && (handle.y >= box[1]) && (handle.y <= box[3]));
+}
+
+unsigned int game_region_under(const GamePart *part, const ReddoGameRegionCfg *args)
+{
+    const Reddo2dGame *const game = &args->runner->play.game;
+    const int point[4] = {args->x, args->y, args->x, args->y};
+    unsigned int under = REDDO_GAME_EDITOR_NONE;
+    for (unsigned int at = 0u; at < game->count.placements; at += 1u)
+    {
+        // the least depth draws last, and so does the later instance of one depth
+        const embed_i32 depth = game->placements[at].value[REDDO2D_PLACEMENT_DEPTH];
+        const int front =
+            (under == REDDO_GAME_EDITOR_NONE) || (depth <= game->placements[under].value[REDDO2D_PLACEMENT_DEPTH]);
+        under = (front && region_has(part, args, at, point)) ? at : under;
+    }
+    return under;
 }
 
 int game_region_moved(const GamePart *part, const ReddoGameRegionCfg *args)

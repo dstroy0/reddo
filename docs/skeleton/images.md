@@ -1,5 +1,7 @@
 # Images and Photoshop files
 
+![The node Images of the tree with its files, and a selected file in the Inspector](../images/images_node.png)
+
 ## The node Images
 
 The node Images of the tree lists the images of a folder. Browse takes another folder, and Refresh reads the folder again. Limit

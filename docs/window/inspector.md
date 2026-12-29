@@ -1,5 +1,7 @@
 # The Hierarchy and the Inspector
 
+![A selected instance in the Scene, with its row in the Hierarchy and its values in the Inspector](../images/game_inspector.png)
+
 This page is for a `.game` file. For a skeleton, see [the tree](../skeleton/tree.md).
 
 ## The Hierarchy

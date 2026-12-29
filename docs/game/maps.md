@@ -29,6 +29,8 @@ An object layer of Tiled can put the instances. Give each object the class of a 
 
 A class that names no object stops the game at its start, and the Console names it.
 
+These instances show in the Scene, and Tiled edits them. The Hierarchy lists the instances of the `.game` file alone.
+
 ## Tiles that do something
 
 Each bool property of a tile is a flag, with a name that you choose:

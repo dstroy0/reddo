@@ -1,5 +1,7 @@
 # Skins
 
+![The Skins view with the skin blue on, beside the flag that wears it](../images/skins_pane.png)
+
 A skin is a set of attachments under one name. The same bones and the same animations then serve many characters or many
 clothes. The skin `default` is always on, under the active skin.
 

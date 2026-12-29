@@ -1,5 +1,7 @@
 # Events and sounds
 
+![The name of the event at the top of the viewport, as the playback meets its key](../images/event_playback.png)
+
 ## Events
 
 New Event in the Inspector puts an event after the last one while Events is the selection, and the new event becomes the

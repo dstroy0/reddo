@@ -363,7 +363,7 @@ static void refusals_checked(void)
     static const CheckRefusal s_refusals[] = {
         {"skeleton a\nbone root\nslot root.a\nskin default\nattachment root.a.b region\ndot 0 0 color ff0000ff stroke "
          "2\nend\nend\n",
-         REDDO2D_UNKNOWN, 5u, "a region that draws shapes is a refusal at its line"}};
+         REDDO2D_NO_IMAGE, 5u, "a region that draws shapes is a refusal at its line"}};
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_refusals) / EMBED_SIZEOF(s_refusals[0])); at += 1u)
     {
         const CheckRefusal *const refusal = &s_refusals[at];

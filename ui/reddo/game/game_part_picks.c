@@ -355,7 +355,14 @@ int game_part_editor_pressed(const GamePart *part, const ReddoGameEditorCfg *arg
     }
     if ((nearest == REDDO_GAME_EDITOR_NONE) && (part->owns->editor->running != 0u))
     {
-        game_region_begun(part, &(ReddoGameRegionCfg){.how = args->how, .x = args->x, .y = args->y});
+        // a press on the image of an instance selects it at the release, and a drag from there makes a rectangle
+        ReddoGameRegionCfg region = {.runner = &part->owns->editor->runner,
+                                     .lens = game_editor_lens(part),
+                                     .how = args->how,
+                                     .x = args->x,
+                                     .y = args->y};
+        region.index = game_region_under(part, &region);
+        game_region_begun(part, &region);
     }
     // a press that leaves the shapes takes the selected point back, and so the rows read again
     game_inspector_cleared(part, &(GameInspectorCfg){.game = EMBED_NULL});

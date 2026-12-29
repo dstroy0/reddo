@@ -1,5 +1,7 @@
 # The Graph
 
+![The Graph with the curve of a rotation, and the buttons of the curves under it](../images/graph_curves.png)
+
 ## The rows
 
 The tab Graph stands beside the tab Dopesheet, and one of them is on show. The Graph shows a curve for each value of

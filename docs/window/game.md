@@ -1,5 +1,7 @@
 # The Game
 
+![A room that plays in the Game, with the bar of its options](../images/game_play.png)
+
 The tab Game shows the picture as the player sees it. Ctrl+2 shows it.
 
 ## Play, Pause and Step

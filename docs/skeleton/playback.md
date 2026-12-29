@@ -1,5 +1,7 @@
 # Animations and playback
 
+![The Playback pane over the viewport, and the Dopesheet at the foot](../images/playback_pane.png)
+
 ## New animations
 
 New Animation in the Inspector puts an animation at the end of the text while Animations is the selection. The new

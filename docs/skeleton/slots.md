@@ -1,5 +1,7 @@
 # Slots and the draw order
 
+![The color picker of a slot, with the bar of the hue and the bar of the alpha](../images/slot_color.png)
+
 ## Color and blending
 
 A press on the row of a `slot` in the tree shows the properties of the `slot` in the Inspector, as in Spine. Color opens

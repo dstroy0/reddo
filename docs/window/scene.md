@@ -21,8 +21,12 @@ A press of the right button with no drag opens the menu of the Scene.
 
 ## Select
 
-A press on an instance or a light selects it. A drag from an empty place makes a rectangle, and it selects each instance
-that it touches. A selected instance has an outline, and each instance below it has one in another color.
+A press on the image of an instance selects it at the release. Where two images are over each other, the one in front
+gets the press. The small square at the place of an instance is its handle, and a press there selects the instance at
+once. A drag of the handle moves the instance.
+
+A press on a light selects it too. A drag from another place makes a rectangle, and it selects each instance that it
+touches. A selected instance has an outline, and each instance below it has one in another color.
 
 | Command | Keys |
 |---|---|

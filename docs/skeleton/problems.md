@@ -1,5 +1,7 @@
 # Problems
 
+![The Problems pane with four problems, and the warnings of the tree](../images/problems_pane.png)
+
 ## Warnings in the tree
 
 A warning stands beside the icon of an attachment or a constraint whose pose can be wrong:

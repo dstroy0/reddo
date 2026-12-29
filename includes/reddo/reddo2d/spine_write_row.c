@@ -464,7 +464,9 @@ void spine_write_rows(SpineWrite *write, unsigned int first, unsigned int count,
             int given = 0;
             const int valued = spine_write_value(source, rule->key, &value, &given) && given;
             const int held = (source->held != EMBED_NULL) && spine_write_same(source->held, rule->key);
-            spine_write_refused(write, valued || held, REDDO2D_UNKNOWN);
+            // the key for shapes is that of a region with no image
+            const int shapes = held && spine_write_same(rule->key, "shape");
+            spine_write_refused(write, valued || held, shapes ? REDDO2D_NO_IMAGE : REDDO2D_UNKNOWN);
             continue;
         }
         if ((rule->statement != REDDO2D_RULE_ROW) || spine_write_twin(write, first, at, source))

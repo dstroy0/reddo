@@ -1,5 +1,7 @@
 # Bones
 
+![A selected bone with its properties in the Inspector, and the Split pane](../images/bone_split.png)
+
 ## The properties of a bone
 
 A bone shows its properties in the Inspector, as in Spine. A change goes to each selected bone. Inherit has the checks

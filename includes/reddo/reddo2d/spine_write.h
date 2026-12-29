@@ -37,9 +37,8 @@ typedef struct Reddo2dSpineWriteCfg Reddo2dSpineWriteCfg;
 //
 // The names and the order of the keys take cells of the temporary tier from `owner`, and give them back before the call
 // returns. The answer is REDDO2D_READ, or one of these refusals:
-// - REDDO2D_UNKNOWN for a region of inline shapes. With an EMBED_NULL `notes_out` it is also for a thing that the
-// version does
-//   not hold.
+// - REDDO2D_NO_IMAGE for a region of inline shapes, which has no image.
+// - REDDO2D_UNKNOWN for a thing that the version does not hold, with an EMBED_NULL `notes_out`.
 // - REDDO2D_TWICE for two bones or two `slot` records whose whole chains give one name.
 // - REDDO2D_TEXT_LONG for a name past REDDO2D_CHAIN_BYTES.
 // - REDDO2D_WORD_COUNT for a path with no `lengths`, which Spine needs.

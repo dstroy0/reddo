@@ -890,6 +890,11 @@ def window_moved(handle, left, top):
         user32.ShowWindow(handle, SW_SHOWMAXIMIZED)
 
 
+def window_sized(handle, left, top, width, height):
+    """The window moved to (left, top) and sized to width by height. The window that has the focus keeps it."""
+    user32.SetWindowPos(handle, None, left, top, width, height, SWP_NOZORDER | SWP_NOACTIVATE)
+
+
 def left_clear(rect, area):
     """The left edge for a window at `rect` on the display area `area` that keeps it off the person's pointer. It is the
     window's own left edge where the pointer is not over the window. Else it is the side of the area that the pointer is

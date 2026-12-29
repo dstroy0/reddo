@@ -27,9 +27,11 @@ static const char *const s_reasons[] = {
      "8000 to 192000 frames a second"),
     "the caller stopped the bake",
     "this program has no web player, as its build had no WebAssembly",
+    ("a region draws shapes and has no image, and an export of data makes the image with Pack alone: `json+pack` or "
+     "`binary+pack`"),
 };
 
-_Static_assert((EMBED_SIZEOF(s_reasons) / EMBED_SIZEOF(s_reasons[0])) == (REDDO2D_WEB_MISSING + 1u),
+_Static_assert((EMBED_SIZEOF(s_reasons) / EMBED_SIZEOF(s_reasons[0])) == (REDDO2D_NO_IMAGE + 1u),
                "each answer of reddo2d.h must have its reason");
 
 // The reason of each answer of the read of a game, as the answers table of game_format.md gives it. EMBED_NULL is an
@@ -56,9 +58,10 @@ static const char *const s_game_reasons[] = {
     EMBED_NULL,
     EMBED_NULL,
     EMBED_NULL,
+    EMBED_NULL,
 };
 
-_Static_assert((EMBED_SIZEOF(s_game_reasons) / EMBED_SIZEOF(s_game_reasons[0])) == (REDDO2D_WEB_MISSING + 1u),
+_Static_assert((EMBED_SIZEOF(s_game_reasons) / EMBED_SIZEOF(s_game_reasons[0])) == (REDDO2D_NO_IMAGE + 1u),
                "each answer of reddo2d.h must have its place in the reasons of a game");
 
 const char *reddo2d_answer_reason(const Reddo2dAnswerCfg *args)

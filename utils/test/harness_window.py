@@ -11,6 +11,8 @@ through harness_win32.py, and on an X11 display through harness_x11.py, which ha
   pictured to build/harness/window_shot.png, or to NAME.png. A width or a height of 0 takes the whole window.
 - `harness.py window rest|press|read|probe|reddo`: a window driven and read live, as a person and a debugger do
   (harness_window_live.py).
+- `harness.py window look FILE`: a file opened in reddo at one size, acts done there, and its pictures written
+  (harness_window_look.py).
 - `harness.py window zoom [--x --y --width --height --scale]`: a part drawn larger to build/harness/window_zoom.png.
 - `harness.py window record [--for 3000] [--start]`: recorded as a video at the display's rate, lossless, into
   build/harness/recordings. With --start, started and recorded from before its first frame.
@@ -1764,6 +1766,8 @@ def register(sub):
 
     import harness_record
     import harness_window_live
+    import harness_window_look
 
     harness_record.register(window)
     harness_window_live.register(window)
+    harness_window_look.register(window)
