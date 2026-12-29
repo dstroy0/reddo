@@ -1,0 +1,29 @@
+; the first game: a robot walks, jumps and takes coins
+game first
+view 320 180
+speed 60
+atlas robot robot.skeleton
+atlas coin coin.skeleton
+font ../reddo2d/latin.pen 12
+object player sprite_index robot.robot.idle gravity 0.4
+variable player coins 0
+object gold sprite_index coin.coin.spin
+instance player 60 150
+instance gold 140 130
+instance gold 200 90
+instance gold 260 130
+
+; A and D walk, and W jumps from the ground
+key.D.down player.x.add(px 2)
+key.A.down player.x.add(px -2)
+key.W.pressed player.y.above(149) player.vspeed.set(-7)
+
+; the ground is the line at 150
+step.player self.y.above(150) self.y.set(150)
+
+; a coin goes as the player takes it
+collision.player.gold self.coins.add(1)
+collision.player.gold other.destroy
+
+draw_gui draw_text(player.coins px 8 8)
+key.Escape.pressed game.end

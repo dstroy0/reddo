@@ -1,0 +1,59 @@
+; the second game of the tutorial: a room of Tiled with walls, a guard, lights and a view that follows the robot
+game room
+view 320 180
+speed 60
+atlas robot robot.skeleton
+atlas coin coin.skeleton
+map hall room.tmx
+font ../reddo2d/latin.pen 12
+sound take ../reddo2d/sounds/block.wav
+sound hurt ../reddo2d/sounds/impact.wav
+
+light night global color 8090c0 intensity 0.6
+light lamp spot color ffe0a0 intensity 1.2 outer_radius 90
+light glow spot color ffd35a intensity 0.8 outer_radius 30
+
+object player sprite_index robot.robot.idle solid true gravity 0.4 light lamp light_y -24
+variable player coins 0
+variable player health 100
+object gold sprite_index coin.coin.spin light glow
+object guard sprite_index robot.robot.idle solid true image_blend ff8080 image_xscale -1 shadow_caster collider_2d
+variable guard walk -1
+
+create view.follow(player)
+
+; walk and jump
+key.D.down player.x.add(px 2)
+key.D.pressed player.image_xscale.set(1)
+key.A.down player.x.add(px -2)
+key.A.pressed player.image_xscale.set(-1)
+key.W.pressed player.vspeed.equal(0) player.vspeed.set(-7)
+pad.dpright.down player.x.add(px 2)
+pad.dpleft.down player.x.add(px -2)
+pad.a.pressed player.vspeed.equal(0) player.vspeed.set(-7)
+
+; a wave of the arm, then the rest again
+key.E.pressed player.sprite_index.set(robot.robot.wave)
+animation_end.player self.sprite_index.set(robot.robot.idle)
+
+; a coin
+collision.player.gold self.coins.add(1)
+collision.player.gold audio_play_sound(take)
+collision.player.gold other.destroy
+
+; the guard goes one way for a second and a half, then the other way
+create.guard self.alarm.0.set(s 1.5)
+step.guard self.x.add(self.walk)
+alarm.0.guard self.walk.multiply(-1)
+alarm.0.guard self.image_xscale.multiply(-1)
+alarm.0.guard self.alarm.0.set(s 1.5)
+
+; the guard and the tiles with the flag `hurt`
+collision.player.guard self.health.add(-1)
+tile.player.hurt self.health.add(-1)
+step.player self.health.below(1) audio_play_sound(hurt)
+step.player self.health.below(1) room.goto(hall)
+
+draw_gui.player draw_text(self.coins px 8 8)
+draw_gui.player draw_healthbar(self.health px 8 24 88 30)
+key.Escape.pressed game.end

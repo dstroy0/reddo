@@ -98,5 +98,68 @@ extra:
 
 nav:
   - Home: index.md
-  - The conditions of use: condition_of_use.md
-  - Licensing: licensing.md
+  - Get started:
+      - Install and build: start/install.md
+      - Your first skeleton: start/first_skeleton.md
+      - Your first game: start/first_game.md
+      - From another program: start/coming_from.md
+  - The window:
+      - The parts of the window: window/index.md
+      - The Scene: window/scene.md
+      - The Game: window/game.md
+      - The Hierarchy and the Inspector: window/inspector.md
+      - The Project and the Console: window/project_console.md
+      - Projects and files: window/projects.md
+      - Preferences: window/preferences.md
+      - Commands from another program: window/door.md
+  - Games:
+      - Make a game: game/index.md
+      - Objects and instances: game/objects.md
+      - Events and actions: game/events.md
+      - Maps: game/maps.md
+      - The camera: game/camera.md
+      - Lights: game/lights.md
+      - Sounds: game/sounds.md
+      - Texts and bars: game/texts.md
+      - Physics and ragdolls: game/physics.md
+      - The player: game/player.md
+  - Skeletons:
+      - The skeleton editor: skeleton/index.md
+      - Setup:
+          - The viewport: skeleton/viewport.md
+          - The tools: skeleton/tools.md
+          - The tree: skeleton/tree.md
+          - Bones: skeleton/bones.md
+          - Slots and the draw order: skeleton/slots.md
+          - Attachments: skeleton/attachments.md
+          - Images and Photoshop files: skeleton/images.md
+          - Meshes: skeleton/meshes.md
+          - Weights: skeleton/weights.md
+          - Paths, bounding boxes and clips: skeleton/paths.md
+          - Skins: skeleton/skins.md
+          - Constraints: skeleton/constraints.md
+          - Problems: skeleton/problems.md
+      - Animate:
+          - Animations and playback: skeleton/playback.md
+          - Keys: skeleton/keys.md
+          - The Dopesheet: skeleton/dopesheet.md
+          - The Graph: skeleton/graph.md
+          - Deform keys: skeleton/deform.md
+          - Events and sounds: skeleton/events.md
+          - Ghosting: skeleton/ghosting.md
+          - The Preview: skeleton/preview.md
+          - Color and Metrics: skeleton/panes.md
+      - Import and export:
+          - The import from Spine: skeleton/spine_import.md
+          - Export: skeleton/export.md
+          - The page of an HTML export: skeleton/web_page.md
+          - The texture packer: skeleton/texture_packer.md
+  - Reference:
+      - The skeleton format: reference/skeleton_format.md
+      - The game format: reference/game_format.md
+      - The command line: reference/command_line.md
+      - Hotkeys and commands: reference/hotkeys.md
+      - Commands with no hotkey: skeleton/commands.md
+  - Licensing:
+      - Licensing: licensing.md
+      - The conditions of use: condition_of_use.md

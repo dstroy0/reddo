@@ -33,7 +33,7 @@ draw_gui.hero.player draw_text(self.health px 8 8)
 
 ## Lines and words
 
-A line splits into words as a line of a skeleton does (`skeleton_format.md`). A line with no words, and a line whose
+A line splits into words as a line of a skeleton does ([the skeleton format](skeleton_format.md)). A line with no words, and a line whose
 first word begins with `;`, hold no statement. A number is decimal, with `-` before it where it is below 0, and with `.`
 before its fraction. A truth is `true` or `false`.
 
@@ -296,21 +296,18 @@ motion is smooth at any speed of the monitor. A scale and a turn show as they ar
 
 ## The run
 
-The game compositor runs a game in a window of its own:
+The player runs a game in a window of its own:
 
 ```text
-reddo2d <game> [--record <replay> | --replay <replay>] [--speed <steps>]
+reddo_player <game> [--record <replay> | --replay <replay>] [--speed <steps>]
 ```
 
 The window opens at the largest whole scale of the view that fits three quarters of the largest monitor. The game
 steps `speed` times each second, and at most 8 steps come between two frames. The game ends where the window
 closes, or where an action ends it.
 
-The preview of the editor also runs a game, beside its text or alone over it. The game runs from the text in the
-editor, and its other files read from beside its file. Each change of the text begins the game again. The view shows
-at the largest whole scale that fits the preview, and the sounds play. A click on the preview gives the keys and the
-pads to the game, and a click outside it gives them back to the editor. The edge of the preview shows in the signal
-color while the game has the keys.
+The editor also runs a game, in its tab Game ([The Game](../window/game.md)). It plays the text in the window, and the
+other files read from beside the file.
 
 `--record` puts the inputs and the digest of each step into the replay file as the game ends. `--replay` takes the
 inputs from the replay file in place of the keys and the pads. It ends after the last step of the file, or at the
@@ -401,7 +398,7 @@ The move takes the `image_xscale` of the instance and then goes along its `image
 round, and an `image_speed` below 0 moves the instance back. The pushes and the solid tiles come after, and they stop
 the move as they stop the motion.
 
-A ragdoll is a set of points, as `skeleton_format.md` gives them. A point is at the origin of each bone of the live
+A ragdoll is a set of points, as [the skeleton format](skeleton_format.md) gives them. A point is at the origin of each bone of the live
 limbs, and one more is at the far end of each last bone. A link holds each point at its length from its parent.
 
 In each step, after the blends, the pose of the sprite gives the place of each point in the room. A blend after a change
@@ -479,7 +476,7 @@ The spin turns the body, and the pose of a ragdoll turns about its center. A bod
 body that stands springs back upright by its `strength`. At the step that a ragdoll falls limp, each point takes the
 speed and the spin of the body. At the step that it rises, the body is upright with no spin.
 
-Each `ik` of the skeleton is a reach of its limb, as `skeleton_format.md` gives it. In each step, before the springs,
+Each `ik` of the skeleton is a reach of its limb, as [the skeleton format](skeleton_format.md) gives it. In each step, before the springs,
 the reach turns the pose of the limb toward a place. The end goes to the place, and the joint keeps the length of each
 bone. A place that `skeleton_bone_state_set` gives holds for one step. A relative place goes from the place of `self`,
 and it takes the scales of `self` and then its turn. The reach takes the whole mix, and the mix of the `ik` holds for

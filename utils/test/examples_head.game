@@ -1,0 +1,25 @@
+; the names that the examples of docs/game use (harness_examples.py)
+map hall room.tmx
+map cave room.tmx
+atlas robot robot.skeleton
+atlas coin coin.skeleton
+font latin.pen 12
+sound take block.wav
+sound song block.wav
+light lamp spot
+object player sprite_index robot.robot.idle solid true
+object gold sprite_index coin.coin.spin
+object guard sprite_index robot.robot.idle
+object enemy sprite_index robot.robot.idle
+object box sprite_index robot.robot.idle
+object door sprite_index robot.robot.idle
+object ball sprite_index coin.coin.spin
+object shot sprite_index coin.coin.spin
+object brazier sprite_index coin.coin.spin
+object fighter sprite_index robot.robot.idle ragdoll true strength 0.9
+object hammer sprite_index robot.robot.idle
+object tank sprite_index robot.robot.idle
+object gun sprite_index robot.robot.idle
+variable player coins 0
+variable player health 100
+variable fighter health 100

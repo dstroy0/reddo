@@ -1,0 +1,65 @@
+# Maps
+
+A room is a map of [Tiled](https://www.mapeditor.org). Tiled makes it, and reddo reads its file as it is.
+
+## A room in five steps
+
+1. Make a new map in Tiled. Take a map with an end, and CSV or zlib for its layers.
+2. Add a tileset from a PNG file or an SVG file.
+3. Draw a tile layer.
+4. Give the wall tiles the property `solid`, a bool that is true. The tile editor of Tiled has the properties.
+5. Name the map in the game:
+
+```text
+map hall room.tmx
+object player sprite_index robot.robot.idle solid true gravity 0.4
+```
+
+An object with `solid true` stops at each tile with the flag `solid`. `examples/tutorial/room.tmx` is such a room.
+
+## Instances from the map
+
+An object layer of Tiled can put the instances. Give each object the class of a reddo object:
+
+```xml
+<object id="1" type="player" x="40" y="120"/>
+```
+
+A class that names no object stops the game at its start, and the Console names it.
+
+## Tiles that do something
+
+Each bool property of a tile is a flag, with a name that you choose:
+
+```text
+tile.player.hurt self.health.add(-1)
+tile.player.water self.vspeed.above(1) self.vspeed.set(1)
+```
+
+The flag `shadow` makes a tile block the light. [Lights](lights.md) shows it.
+
+## Backgrounds
+
+- An image layer draws a whole picture.
+- A layer before the first tile layer is far, and a layer after the first object layer is in front of the instances.
+- `parallaxx 0.5` of a layer moves it at half the speed of the view.
+- An action can move a layer: `create layer.clouds.hspeed.set(-0.2)`.
+
+The Inspector shows the offset, the parallax, the opacity and the tint of each layer. A change there goes into the file of
+the map.
+
+## More rooms
+
+```text
+map hall room.tmx
+map cave cave.tmx
+collision.player.door room.goto(cave)
+```
+
+The first map is the room where the game starts. As the room changes, its instances end with no `destroy` event, and those
+of the next room come. A value that must last goes into an instance of the next room by an event of its own.
+
+## Isometric and hexagonal maps
+
+reddo draws them, with their layers and their objects. The flag `solid` works in an orthogonal map alone.
+[The game format](../reference/game_format.md#maps) gives the rest.

@@ -1,0 +1,44 @@
+# Physics and ragdolls
+
+## Speed, gravity and friction
+
+Each instance has a speed, `hspeed` across and `vspeed` down, or `speed` and `direction`. In each step it moves by its
+speed.
+
+```text
+object ball sprite_index coin.coin.spin solid true gravity 0.4 friction 0.02
+key.B.pressed ball.vspeed.set(-6)
+```
+
+`gravity` adds to the speed, and `friction` takes from it. `solid true` stops the instance at the solid tiles.
+
+## Instances that push
+
+`pushbox 24` gives an instance a box, 24 pixels wide. Two instances whose boxes meet push each other apart. This keeps two
+fighters from the same place, and it makes no collision event.
+
+## Root motion
+
+With `root_motion true`, the animation moves the instance. The feet then stay on the ground in a walk. The point attachments
+of the skeleton give the motion, as [the skeleton format](../reference/skeleton_format.md) says.
+
+## Ragdolls
+
+An object with `ragdoll true` has a body of points that springs toward its animation. A hit bends the body where it lands.
+
+```text
+object fighter sprite_index raze.raze.idle ragdoll true strength 0.9 solid true gravity 0.4
+collision.fighter.hammer physics_apply_impulse(px 6 -4)
+step.fighter self.health.below(1) self.strength.set(0)
+```
+
+- `strength` is how firmly the body holds its pose, from 0 to 1. At 0 the body falls limp.
+- `damping` 1 stops each limb at its pose. A lower one lets it swing.
+- `density` gives the mass. The same hit moves a heavy body less.
+- `falloff` says how loose the hands and the feet are.
+
+A ragdoll needs a skeleton that plays live: its regions draw with lines, curves and dots alone. A game has 16 ragdolls at
+most. The Scene draws the bones and the limits of the joints with the gizmos Bones and Joint Limits.
+
+`examples/reddo2d/demo.game` is a whole fight game with ragdolls. [The game format](../reference/game_format.md#objects)
+gives the model of the body and each key.

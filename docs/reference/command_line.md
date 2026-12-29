@@ -1,0 +1,33 @@
+# The command line
+
+| Word | Work |
+|---|---|
+| `reddo export <skeleton> <folder> json` | the JSON. `binary`, `json+pack` and `binary+pack` are the other kinds |
+| `reddo export <skeleton> <folder>/ html` | the page `<skeleton>.html` in the folder |
+| `reddo export <skeleton> <folder> <settings>` | the export of a settings file |
+| `reddo export <settings>` | the same, with `input` and `output` from the settings |
+| `reddo pack <images> <folder> <name>` | an atlas of a folder of images. A settings file can stand for the name |
+| `reddo unpack <atlas> <folder>` | the images of an atlas |
+| `reddo import <file>` | a skeleton beside each JSON, binary or PSD |
+| `reddo import <file> --merge <skeleton>` | the animations of the file, put into that skeleton |
+
+`--set <name>=<value>` changes a member of the settings, after their file, and a run can have many. The names are those
+of a settings file: `--set fps=12`. A member of the packer of an export starts with `packAtlas.`, such as
+`--set packAtlas.maxWidth=512`, and the pack has the same names with no start.
+
+The variable `REDDO_ARGS` of the environment holds arguments for each export, pack and unpack, as `SPINE_ARGS` of Spine
+4.3 does. Blanks part them, and a part in double quotes keeps its blanks. An option of the command line comes after
+them, and thus its `--set` wins.
+
+A merge takes a skeleton of reddo, a JSON or a binary. An animation whose name is there stays out, and with
+`--replace` it takes the place of the old one. Each `--animation <name>` picks one animation. An animation of a bone that
+is not in the skeleton is a refusal, and the skeleton then stays as it is.
+
+A path can have wildcards in its last part, as in Spine 4.3: `*` is any characters, and `?` is any one character. An
+import and an export take one for their files, and `--project` of a pack takes one too.
+
+A folder of skeletons in place of the skeleton exports each of them. A JSON or a binary has the name of its skeleton.
+Thus a second skeleton of one name is a refusal, and the first file stays.
+
+`--clean` turns on Animation clean up. `--project
+<skeleton>` gives the pack the hulls of the meshes of that skeleton.

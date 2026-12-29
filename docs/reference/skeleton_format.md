@@ -225,7 +225,13 @@ attachment has no `root`.
 
 A game plays a skeleton live where each region draws strokes alone: a `line`, `quad` or `cubic` with a `stroke`, a
 `dot`, or a `circle` with no `stroke`. Each `slot` then blends `normal`, with no `dark`. The other attachments are a
-`boundingbox` or a `point`. The bake keeps the joints of each frame and paints no pixels. Each frame of the game
+`boundingbox` or a `point`.
+
+A `dot` or a `circle` must keep its shape in a live skeleton. Thus its bone, and each bone above it, has no shear. Its scale
+across is equal to its scale down, in the setup pose and in each key. A coin that turns by its `scaleX` alone does not play live,
+and its baked frames show the ellipse.
+
+The bake keeps the joints of each frame and paints no pixels. Each frame of the game
 draws each stroke as a line with round ends. The joints of the line are between two frames and between two steps of the game.
 
 An `ik` of 1 or 2 bones of a skeleton that plays live is also a reach of its ragdoll. The first bone and the end of
@@ -524,21 +530,6 @@ while the entry mixes in. The alpha of track 0 is always 1.
 The speed of a track multiplies the time of each step, as timeScale of Spine does. An attachment, a draw order, a
 deform key and an inherit go in steps. Each takes the value of the track or the entry over it, where that has any
 weight.
-
-## The tree
-
-The Outline of the editor shows a skeleton as Spine's tree shows it (`tree.h`). Each root bone comes first. Under a
-bone come its slots, then its child bones, and under a `slot` come its attachments, skin by skin. Then come the groups
-Skins, Constraints, Events and Animations. A bone and a `slot` show the last link of their chain.
-
-A press on a row puts the cursor on its statement, and the row of the statement that holds the cursor is lit. A text
-that does not read keeps the tree of its last read.
-
-## The preview
-
-The preview plays the animation whose block holds the cursor. With the cursor outside every animation, the setup pose
-stands still, as the setup mode of Spine shows it. The bake of the editor gives the setup pose as its first frame, under
-the name of the skeleton. The preview only plays: the edits are in the skeleton editor.
 
 ## The answers
 

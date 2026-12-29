@@ -5,6 +5,8 @@
     Run `harness.py docs ste` to hold each document to ste_ratchet.tsv and to compare the three checkers.
     Run `harness.py docs ste --show [DOC]` to see the findings of the documents named, or of every Markdown file.
     Run `harness.py docs ste --lower` to write each count into the ratchet. A count goes down and never up.
+    Run `harness.py docs examples` to read each example of a game in docs/game with the program (harness_examples.py).
+    Run `harness.py docs hotkeys` to write the page of the hotkeys from the catalog (harness_hotkeys.py).
 
 utils/maint/prose/ste_check.py is the checker and its docstring names the rules. The harness gives it each Markdown
 file of the tree by name. The walk of the checker reads only docs/ and the READMEs, and the checker must stay the
@@ -18,6 +20,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
+import harness_examples  # noqa: E402
+import harness_hotkeys  # noqa: E402
+import harness_window  # noqa: E402
 from utils.tools import findroot  # noqa: E402
 
 ROOT = findroot.root()
@@ -83,7 +88,8 @@ def cmd_ste(a):
         return subprocess.run([sys.executable, STE_CHECK, "--ratchet-write", STE_RATCHET] + files, cwd=ROOT).returncode
     held = subprocess.run([sys.executable, STE_CHECK, "--ratchet", STE_RATCHET] + files, cwd=ROOT).returncode
     same = ste_copies_same()
-    return 1 if held or same else 0
+    page = harness_hotkeys.page_same()
+    return 1 if held or same or page else 0
 
 
 def register(sub):
@@ -94,3 +100,7 @@ def register(sub):
     p.add_argument("--show", nargs="*", default=None, metavar="DOC", help="the findings of the documents named, or of the tree")
     p.add_argument("--lower", action="store_true", help="each document's count written into the ratchet, lowered and never raised")
     p.set_defaults(fn=cmd_ste)
+    p = docs.add_parser("examples", help="each example of a game in docs/game read by the program that ui/reddo/build.sh builds")
+    p.set_defaults(fn=lambda a: harness_examples.cmd_examples(harness_window.program()))
+    p = docs.add_parser("hotkeys", help="the page of the commands and their hotkeys written from the catalog")
+    p.set_defaults(fn=harness_hotkeys.cmd_hotkeys)
