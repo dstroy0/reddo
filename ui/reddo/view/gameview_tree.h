@@ -34,6 +34,8 @@ int gameview_tree_menu(const WorkCfg *args, Rect body);
 // The place of the pointer with no press, which shows the hand and the eye of the row under it. Off `body`, the pointer
 // shows no hand and no eye
 void gameview_tree_pointed(const WorkCfg *args, Rect body);
+// the row on show under the pointer, from 1, or 0 for none. A frame shows another picture where it changes
+unsigned int gameview_tree_row_pointed(void);
 // The wheel over `body` moves the rows, no further than the last row at the foot. 1, or 0 where the place of the work
 // is not in `body`
 int gameview_tree_wheel(const WorkCfg *args, Rect body);

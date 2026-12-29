@@ -253,6 +253,11 @@ void gameview_tree_pointed(const WorkCfg *args, Rect body)
     s_pointed = inside ? (1u + (unsigned int)((args->y - body.y) / tree_row_height(args))) : 0u;
 }
 
+unsigned int gameview_tree_row_pointed(void)
+{
+    return s_pointed;
+}
+
 int gameview_tree_pressed(const WorkCfg *args)
 {
     if ((args->index < REDDO_GAMEVIEW_TREE_ROWS) || (args->index >= REDDO_PANEL_SPACES))

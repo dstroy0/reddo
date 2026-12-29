@@ -47,6 +47,7 @@
 #include "text/text.h"
 #include "view/gameview.h"
 #include "view/gameview_play.h"
+#include "view/gameview_tree.h"
 #include "view/projectview.h"
 #include "view/skeletonview.h"
 #include "view/viewpanels.h"
@@ -784,8 +785,19 @@ void reddo_pointer_sent(const ReddoCfg *args)
     reddo->pointer_shown_sent = 1;
 }
 
+// Whether `input` is a move that draws no frame of its own. The game editor lights a row of the Hierarchy alone under a
+// pointer with no button down, and the chrome says where a move changes a part of it. A frame of the whole window takes
+// longer than a mouse takes between two moves. The skeleton editor draws at the pointer itself, and an open menu lights
+// its rows, and thus each move there draws
+static int reddo_move_quiet(const Reddo *reddo, const Input *input)
+{
+    return (input->type == INPUT_MOVED) && reddo->game && (reddo->held == REDDO_HELD_NONE) && (menus_levels() == 0u) &&
+           !reddo_unsaved_displayed();
+}
+
 // An input of the window: to the chrome, then to the skeleton view where the chrome does not take it. Then the frame
-// drawn again. A move goes to the chrome and to the view that holds the pointer. A press or a key takes the tip away
+// drawn again, where the window owes one. A move goes to the chrome and to the view that holds the pointer. A press or
+// a key takes the tip away
 static void reddo_input(const EachInputCfg *args)
 {
     // Explicit cast reads the context as the state that the open gave
@@ -807,7 +819,7 @@ static void reddo_input(const EachInputCfg *args)
         EMBED_CALL(reddo_framed, ReddoCfg, .reddo = reddo);
         return;
     }
-    reddo->owed = 1;
+    reddo->owed = !reddo_move_quiet(reddo, input) || reddo->owed;
     // the pointer follows each move, press, release and wheel, and goes off the window as the pointer leaves
     if ((input->type == INPUT_MOVED) || (input->type == INPUT_DOWN) || (input->type == INPUT_UP) ||
         (input->type == INPUT_WHEEL) || (input->type == INPUT_LEFT))
@@ -854,8 +866,10 @@ static void reddo_input(const EachInputCfg *args)
         else
         {
             EMBED_CALL(reddo_menus_moved, ReddoCfg, .reddo = reddo, .input = input);
+            const unsigned int row = gameview_tree_row_pointed();
             EMBED_CALL(window_work.pointed, WorkCfg, .work = &reddo->work, .frame = &reddo->frame, .x = input->x,
                        .y = input->y, .mods = input->mods);
+            reddo->owed = (gameview_tree_row_pointed() != row) || reddo->owed;
         }
     }
     else if (input->type == INPUT_LEFT)
@@ -1511,7 +1525,8 @@ static void reddo_chrome_moved(const ReddoCfg *args)
         EMBED_CALL(window_chrome.move, WindowChromeCfg, .chrome = &reddo->chrome, .frame = &reddo->frame,
                    .palette = reddo->palette, .menubar = &reddo->menubar, .menu_open = menus_levels() > 0u,
                    .mark = mark, .x = args->input->x, .y = args->input->y, .time_ms = now_ms);
-    reddo->owed = ((bits & WINDOW_CHROME_OWED) != 0u) || reddo->owed;
+    // a change of a side changes the picture too
+    reddo->owed = (bits != 0u) || reddo->owed;
     // a menu that is open, or a title, has no tip
     if ((menus_levels() != 0u) || EMBED_CALL(reddo_menus_holds, ReddoReadCfg, .reddo = reddo, .input = args->input))
     {
