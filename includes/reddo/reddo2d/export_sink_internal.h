@@ -21,5 +21,8 @@ unsigned int export_webm_opened(const Reddo2dExportSinkCfg *args);
 unsigned int export_webm_put(const Reddo2dExportSinkCfg *args);
 // the rest of the sound, the cues and the head
 unsigned int export_webm_closed(const Reddo2dExportSinkCfg *args);
+// The raster of `args`, which is opaque, as the key frame of a video of AV1 of the settings. The raster gets the colors
+// that a reader shows for it, and `size_out` the bytes of the frame
+unsigned int export_webm_shown(const Reddo2dExportSinkCfg *args);
 
 #endif

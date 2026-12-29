@@ -486,6 +486,30 @@ static void moving_checked(void)
                    (counted("\x53\xc0\x81\x01", 4u) == 0u) && (counted("\x9d\x01\x2a", 3u) == 2u) &&
                    (counted("\x1f\x43\xb6\x75", 4u) == 2u),
                "after a long pause a WebM has a new key frame, and a full background leaves no alpha");
+    settings_begun(REDDO2D_FORMAT_WEBM);
+    s_settings.encoding = REDDO2D_ENCODING_AV1;
+    check_that((drawn("coded.webm", REDDO2D_NONE) == REDDO2D_READ) && (file_read("coded.webm") != 0ULL) &&
+                   (counted("V_AV1", 5u) == 1u) && (counted("V_VP8", 5u) == 0u) &&
+                   (counted("\x53\xc0\x81\x01", 4u) == 0u) && (counted("\xfb\x82", 2u) == 9u),
+               "a WebM of AV1 has its name in the head, one key frame, and no alpha");
+    // a box that is wider than the skeleton has clear pixels round it
+    s_settings.crop_place[0] = -20.0;
+    s_settings.crop_place[1] = -20.0;
+    s_settings.crop_size[0] = 60.0;
+    s_settings.crop_size[1] = 60.0;
+    const int shown = (previewed(0u) == REDDO2D_READ) && (s_preview.bytes != 0ULL);
+    unsigned int whites = 0u;
+    unsigned int others = 0u;
+    for (unsigned int at = 0u; at < (s_raster.width * s_raster.height); at += 1u)
+    {
+        const Color color = pixel(at % s_raster.width, at / s_raster.width);
+        // the loss of the frame can take a little from the white
+        const int white = (RED_OF(color) > 250u) && (GREEN_OF(color) > 250u) && (BLUE_OF(color) > 250u);
+        whites += white ? 1u : 0u;
+        others += (RED_OF(color) > (GREEN_OF(color) + 100u)) ? 1u : 0u;
+    }
+    check_that(shown && (whites > 1000u) && (others > 50u) && (ALPHA_OF(pixel(0u, 0u)) == 255u),
+               "a preview of AV1 has white under the skeleton, and the colors that a reader shows");
     settings_begun(REDDO2D_FORMAT_GIF);
     s_settings.animation_type = REDDO2D_EXPORT_ALL;
     s_settings.output_type = REDDO2D_OUTPUT_ANIMATIONS;

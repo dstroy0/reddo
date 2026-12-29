@@ -22,8 +22,7 @@
      EXPORT_BIT(REDDO2D_FORMAT_PSD))
 // the formats of images whose pixels can be clear with each of their settings
 #define EXPORT_CLEARED                                                                                                 \
-    (EXPORT_BIT(REDDO2D_FORMAT_PNG) | EXPORT_BIT(REDDO2D_FORMAT_APNG) | EXPORT_WEBP | EXPORT_WEBM |                    \
-     EXPORT_BIT(REDDO2D_FORMAT_PSD))
+    (EXPORT_BIT(REDDO2D_FORMAT_PNG) | EXPORT_BIT(REDDO2D_FORMAT_APNG) | EXPORT_WEBP | EXPORT_BIT(REDDO2D_FORMAT_PSD))
 // a side of an image at most, and the place of a crop at most
 #define EXPORT_PLACE_MOST 1000000.0
 
@@ -283,6 +282,12 @@ static const ExportRow s_rows[] = {
      .place = EXPORT_AT(encoding),
      .group = 1u,
      .words = {"RAW", "PNG", "JPEG", EMBED_NULL, EMBED_NULL, "PRORES"}},
+    {.label = "Encoding",
+     .form = REDDO_SKELETON_EXPORT_CHOICE,
+     .formats = EXPORT_WEBM,
+     .place = EXPORT_AT(encoding),
+     .group = 1u,
+     .words = {EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, "VP8", "AV1"}},
     {.label = "Colors",
      .form = REDDO_SKELETON_EXPORT_NUMBER,
      .formats = EXPORT_BIT(REDDO2D_FORMAT_GIF),
@@ -363,7 +368,7 @@ static const ExportRow s_rows[] = {
      .place = EXPORT_AT(background),
      .group = 1u,
      .when = EXPORT_AT(transparent)},
-    // a video has clear pixels in each encoding but JPEG
+    // a video has clear pixels in each encoding but JPEG and AV1
     {.label = "Transparent",
      .line = "Background",
      .formats = EXPORT_CLEARED | EXPORT_BIT(REDDO2D_FORMAT_HTML),
@@ -390,10 +395,17 @@ static const ExportRow s_rows[] = {
      .derived = REDDO_SKELETON_EXPORT_CLEARS,
      .when = EXPORT_AT(encoding),
      .when_is = REDDO2D_ENCODING_PRORES},
+    {.label = "Transparent",
+     .line = "Background",
+     .formats = EXPORT_WEBM,
+     .group = 1u,
+     .derived = REDDO_SKELETON_EXPORT_CLEARS,
+     .when = EXPORT_AT(encoding),
+     .when_is = REDDO2D_ENCODING_VP8},
     {.label = "Background",
      .line = "Background",
      .form = REDDO_SKELETON_EXPORT_COLOR,
-     .formats = EXPORT_CLEARED | EXPORT_VIDEO | EXPORT_BIT(REDDO2D_FORMAT_HTML),
+     .formats = EXPORT_CLEARED | EXPORT_VIDEO | EXPORT_WEBM | EXPORT_BIT(REDDO2D_FORMAT_HTML),
      .place = EXPORT_AT(background),
      .group = 1u,
      .needs = REDDO_SKELETON_EXPORT_CLEARS},
@@ -413,6 +425,16 @@ static const ExportRow s_rows[] = {
      .needs_is = 1u,
      .when = EXPORT_AT(encoding),
      .when_is = REDDO2D_ENCODING_JPEG},
+    {.label = "Background",
+     .line = "Background",
+     .form = REDDO_SKELETON_EXPORT_COLOR,
+     .formats = EXPORT_WEBM,
+     .place = EXPORT_AT(background),
+     .group = 1u,
+     .needs = REDDO_SKELETON_EXPORT_CLEARS,
+     .needs_is = 1u,
+     .when = EXPORT_AT(encoding),
+     .when_is = REDDO2D_ENCODING_AV1},
     {.label = "Compression",
      .form = REDDO_SKELETON_EXPORT_NUMBER,
      .formats = EXPORT_BIT(REDDO2D_FORMAT_PNG) | EXPORT_BIT(REDDO2D_FORMAT_APNG),

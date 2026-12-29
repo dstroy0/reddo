@@ -202,9 +202,13 @@ def point_checked(program, made, quality, spent):
 def check_ran(kind):
     """Whether the check av1 builds and passes, in the kind of build `kind`. A failure prints its lines."""
     built = ran([harness_cli.bash(), CHECKS, "av1"], env=dict(os.environ, REDDO_SANITIZE=kind))
-    if built.returncode:
-        print("\n".join(line for line in built.stdout.decode("utf-8", "replace").splitlines() if "  ok " not in line))
-    return built.returncode == 0
+    said = built.stdout.decode("utf-8", "replace")
+    # the script ends with 0 where a check fails, and each check has its own line with its exit
+    exits = re.findall(r"^test exit (\d+)", said, re.M)
+    if built.returncode or not exits or any(code != "0" for code in exits):
+        print("\n".join(line for line in said.splitlines() if "  ok " not in line))
+        return False
+    return True
 
 
 def cmd_clips(program, a):

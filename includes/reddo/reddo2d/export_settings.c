@@ -44,7 +44,7 @@
      SETTING_WEBP | SETTING_VIDEO | SETTING_WEBM)
 #define SETTING_QUALITY                                                                                                \
     (SETTING_BIT(REDDO2D_FORMAT_GIF) | SETTING_BIT(REDDO2D_FORMAT_JPEG) | SETTING_WEBP | SETTING_VIDEO | SETTING_WEBM)
-#define SETTING_ENCODED (SETTING_BIT(REDDO2D_FORMAT_PSD) | SETTING_VIDEO)
+#define SETTING_ENCODED (SETTING_BIT(REDDO2D_FORMAT_PSD) | SETTING_VIDEO | SETTING_WEBM)
 #define SETTING_GIF SETTING_BIT(REDDO2D_FORMAT_GIF)
 #define SETTING_EVERY ((1u << REDDO2D_FORMATS) - 1u)
 
@@ -99,7 +99,7 @@ static const char *const s_options[] = {"all", "separate", "single", "current"};
 static const char *const s_output_types[] = {"singleFile", "filePerAnimation", "filePerFrame", "frame", "layers"};
 static const char *const s_dither_types[] = {"diffusion", "pattern", "noise"};
 static const char *const s_dither_options[] = {"normal", "compress", "expand"};
-static const char *const s_encodings[] = {"RAW", "PNG", "JPEG", "RLE", "ZLIB", "PRORES"};
+static const char *const s_encodings[] = {"RAW", "PNG", "JPEG", "RLE", "ZLIB", "PRORES", "VP8", "AV1"};
 static const char *const s_image_formats[] = {"png", "jpg", "webp"};
 static const char *const s_resamplings[] = {"auto", "nearest", "bilinear", "bicubic"};
 static const char *const s_filters[] = {
@@ -362,7 +362,9 @@ void reddo2d_export_settings_begun(const Reddo2dExportSettingsCfg *args)
     settings->compression = coded ? 4.0 : settings->compression;
     // the quality of a GIF goes to 10, and that of a JPEG to 100
     settings->quality = (args->format == REDDO2D_FORMAT_GIF) ? 8.0 : settings->quality;
-    settings->encoding = (args->format == REDDO2D_FORMAT_PSD) ? REDDO2D_ENCODING_RLE : REDDO2D_ENCODING_PNG;
+    settings->encoding = (args->format == REDDO2D_FORMAT_PSD)    ? REDDO2D_ENCODING_RLE
+                         : (args->format == REDDO2D_FORMAT_WEBM) ? REDDO2D_ENCODING_VP8
+                                                                 : REDDO2D_ENCODING_PNG;
     settings->output_type = REDDO2D_OUTPUT_FILE;
 }
 

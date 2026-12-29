@@ -21,7 +21,8 @@
 #include "platform/platform_pool.h"
 #include "png_write.h"
 
-// the ground of a format with no alpha where the settings have no background, white as in Spine
+// The ground of a format with no alpha where the settings have no background, white as in Spine. sink_grounded has it
+// too
 #define SINK_GROUND 0xffffffffu
 // the bytes that each encoder of a video can need round the bytes of a frame
 #define SINK_AROUND 64ULL
@@ -304,6 +305,25 @@ static void sink_straightened(Raster *raster)
     }
 }
 
+// each pixel of `raster` over the ground of a format with no alpha
+static void sink_grounded(Raster *raster)
+{
+    // both sides of a raster widen to a size
+    const embed_word pixels = (embed_word)raster->width * raster->height;
+    for (embed_word at = 0u; at < pixels; at += 1u)
+    {
+        // no channel is above its alpha, and thus the white under it adds up to a byte
+        const unsigned int rest = 255u - ALPHA_OF(raster->pixels[at]);
+        raster->pixels[at] += rest * 0x01010101u;
+    }
+}
+
+// 1 where the frames of a WebM of `settings` are AV1, which has no alpha
+static int sink_coded(const Reddo2dExportSettings *settings)
+{
+    return (settings->format == REDDO2D_FORMAT_WEBM) && (settings->encoding == REDDO2D_ENCODING_AV1);
+}
+
 // The frame of `args` encoded into its room at `from`, with its bytes into `size`. The colors of a raster with an alpha
 // lose it first, as a PNG and a raw frame hold straight colors
 static unsigned int sink_encoded(const Reddo2dExportSinkCfg *args, unsigned int from, unsigned long long *size)
@@ -574,7 +594,14 @@ unsigned int reddo2d_export_sink_put(const Reddo2dExportSinkCfg *args)
     }
     if (format == REDDO2D_FORMAT_WEBM)
     {
-        sink_straightened(args->raster);
+        if (sink_coded(sink->settings))
+        {
+            sink_grounded(args->raster);
+        }
+        else
+        {
+            sink_straightened(args->raster);
+        }
         answer = export_webm_put(args);
         sink->put += args->times;
         return answer;
@@ -607,6 +634,15 @@ unsigned int reddo2d_export_sink_measured(const Reddo2dExportSinkCfg *args)
     {
         const unsigned int written = sink_gif_put(&frame, 1u, raster, args->size_out);
         return (written == GIF_WRITTEN) ? REDDO2D_READ : ((written == GIF_NO_CELL) ? REDDO2D_NO_CELL : REDDO2D_RANGE);
+    }
+    if (sink_coded(settings))
+    {
+        // the frame is opaque with the loss of its colors, and most frames of a video take about an eighth of a whole
+        // one
+        sink_grounded(raster);
+        const unsigned int coded = export_webm_shown(&frame);
+        *args->size_out = (*args->size_out / 8ULL) + 1ULL;
+        return coded;
     }
     // both sides of a raster widen to a size
     const embed_word pixels = (embed_word)raster->width * raster->height;

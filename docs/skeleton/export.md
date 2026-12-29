@@ -14,7 +14,7 @@ format keeps its own.
 | `PNG`, `WEBP`, `JPEG` | an image for each frame |
 | `PSD` | one file with a layer for each frame, or a file for each frame |
 | `AVI`, `MOV` | a video, with the sounds of its event keys |
-| `WEBM` | a small video for a web page, with an alpha and the sounds of its event keys |
+| `WEBM` | a small video for a web page, as VP8 with an alpha or as AV1, with the sounds of its event keys |
 | `HTML` | one page that plays the skeleton in a browser |
 
 A press on a check turns it, and a press on a choice takes its next word. A number has a field, which also takes `+`,
@@ -92,11 +92,20 @@ them, and thus a video editor can cut between any two.
 With `PRORES`, the colors have no half size, and the alpha has no loss at any Quality. At 90 a person sees no difference.
 An editor asks at times how to read the alpha. The answer is straight, or unmatted.
 
-**A WEBM on a web page.** A WEBM has its frames as VP8 and its sound as Vorbis. A frame has only what changed since the
-one before it. Thus a file is much smaller than an AVI, a MOV or an animated PNG. There is a key frame each five
+**A WEBM on a web page.** A WEBM has its frames as VP8 or as AV1, and its sound as Vorbis. A frame has only what changed
+since the one before it. Thus a file is much smaller than an AVI, a MOV or an animated PNG. There is a key frame each five
 seconds, from which a player can start.
 
-- With no background, the video has an alpha, and the page shows round the skeleton.
+| Encoding | Alpha | Use |
+|---|---|---|
+| `VP8` | yes | a skeleton over a page, and players of each age |
+| `AV1` | no | the smallest files, over a Background |
+
+As an example, 7 seconds of a stick figure at 400 by 325 pixels and Quality 75 took 224 KB as AV1 and 529 KB as VP8 with its
+alpha. An AV1 export with no Background color has white there. It takes more time than VP8, and it uses each core of the
+processor.
+
+- With VP8 and no background, the video has an alpha, and the page shows round the skeleton.
 - Quality goes from 1 to 100 and rules the colors. The alpha takes a better quality than the colors.
 - The file cannot ask a player to repeat it. The page says so, with `loop`:
 

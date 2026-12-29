@@ -94,12 +94,17 @@ static void rows_checked(void)
     pressed("Encoding");
     check_that(text_is("Encoding", "RAW"), "an AVI has no ProRes");
     begun(REDDO2D_FORMAT_WEBM);
-    check_that((row_of("Encoding") == REDDO_SKELETON_EXPORT_ROWS) &&
-                   (row_of("Forever") == REDDO_SKELETON_EXPORT_ROWS) &&
+    check_that(text_is("Encoding", "VP8") && (row_of("Forever") == REDDO_SKELETON_EXPORT_ROWS) &&
                    (row_of("Transparent") != REDDO_SKELETON_EXPORT_ROWS) &&
                    (row_of("Include audio") != REDDO_SKELETON_EXPORT_ROWS) && text_is("Quality", "90") &&
                    text_is("Compression", "4"),
-               "a WebM has a quality, an effort, an alpha and a sound, and no encoding");
+               "a WebM has a quality, an effort, an alpha and a sound, and VP8 at first");
+    pressed("Encoding");
+    check_that(text_is("Encoding", "AV1") && (row_of("Transparent") == REDDO_SKELETON_EXPORT_ROWS) &&
+                   (row_of("Background") != REDDO_SKELETON_EXPORT_ROWS) && text_is("Quality", "90"),
+               "a WebM of AV1 has a background and no alpha");
+    pressed("Encoding");
+    check_that(text_is("Encoding", "VP8"), "VP8 follows AV1");
     pressed("Export type");
     check_that(text_is("Export type", "Current pose") && (row_of("FPS") == REDDO_SKELETON_EXPORT_ROWS) &&
                    (row_of("Bones") != REDDO_SKELETON_EXPORT_ROWS),
