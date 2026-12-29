@@ -383,8 +383,9 @@ void reddo_game_editor_closed(const ReddoGameEditorCfg *args)
     game_part_tree_cleared(&s_part, &(ReddoGameTreeCfg){.at = 0u});
 }
 
-// The steps that the world owes while the game plays. A world that ends begins again at the next step of the editor. 1
-// where the world moved
+// The steps that the world owes while the game plays. A world that ends begins again at the next step of the editor.
+// REDDO_GAME_EDITOR_MOVED where the world moved. The Hierarchy lists the room of the world, and thus the answer for
+// another room is REDDO_GAME_EDITOR_READ
 static int editor_moved(void)
 {
     const unsigned int due =
@@ -402,8 +403,9 @@ static int editor_moved(void)
     editor_owed();
     s_editor.read = (ended != 0u) ? 0u : s_editor.read;
     game_live_owed(&s_part, &(GameLiveCfg){.runner = EMBED_NULL});
+    const int roomed = s_editor.runner.world.room != s_editor.room;
     game_editor_room_followed(&s_part);
-    return 1;
+    return roomed ? REDDO_GAME_EDITOR_READ : REDDO_GAME_EDITOR_MOVED;
 }
 
 int reddo_game_editor_step(const ReddoGameEditorCfg *args)
@@ -432,6 +434,12 @@ int reddo_game_editor_step(const ReddoGameEditorCfg *args)
     (void)EMBED_CALL(reddo_text.whole, ReddoTextCfg, .key = s_editor.key, .each = editor_text_read,
                      .context = EMBED_NULL);
     return (s_editor.retried == 0u) || (s_editor.cell_refused == 0u);
+}
+
+void reddo_game_editor_taken(const ReddoGameEditorCfg *args)
+{
+    (void)args;
+    s_frame.changed = (CompositorRect){0, 0, 0, 0};
 }
 
 // The view of the Scene of the call `args` into the editor, by the camera. The answer is its whole scale
@@ -592,6 +600,8 @@ void reddo_game_editor_view(const ReddoGameEditorCfg *args)
     game_batch_shown(&s_part, &(GameBatchCfg){.shown_out = shown, .lens = &lens});
     game_profile_shown(&s_part, &(GameProfileCfg){.shown_out = shown});
     shown->playing = (unsigned int)game_part_editor_playing(&s_part, &(ReddoGameEditorCfg){.key = EMBED_NULL});
+    shown->changed = s_frame.changed;
+    shown->lives = ((shown->playing != 0u) && (s_part.state->inspector->instance != REDDO2D_NONE)) ? 1u : 0u;
 }
 
 void reddo_game_editor_batched(const ReddoGameEditorCfg *args)

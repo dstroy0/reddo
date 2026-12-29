@@ -359,6 +359,12 @@ Rect gameview_bar_placed(const GameviewBarCfg *args)
     return (Rect){place.x + s_bar.across, place.y + s_bar.down, place.width, place.height};
 }
 
+int gameview_bar_stats(const GameviewBarCfg *args)
+{
+    (void)args;
+    return s_bar.stats;
+}
+
 int gameview_bar_gizmos(const GameviewBarCfg *args)
 {
     (void)args;

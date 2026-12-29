@@ -41,6 +41,28 @@ void game_frame_released(GameFrameCell *cell)
 
 // The raster of `cell` at `width` by `height`, in a cell with the room for `room` pixels at least. 1, or 0 where the
 // pool has no cell
+void game_frame_changed(GameFrameCell *cell, CompositorRect box, unsigned int shrink)
+{
+    // the box lies inside the frame, and a frame shrinks by a few dozen at most
+    const embed_i32 by = (embed_i32)shrink;
+    const embed_i32 left = box.x / by;
+    const embed_i32 top = box.y / by;
+    const embed_i32 right = (box.x + box.width + by - 1) / by;
+    const embed_i32 bottom = (box.y + box.height + by - 1) / by;
+    const CompositorRect old = cell->changed;
+    if ((old.width <= 0) || (old.height <= 0))
+    {
+        cell->changed = (CompositorRect){left, top, right - left, bottom - top};
+        return;
+    }
+    const embed_i32 x = (old.x < left) ? old.x : left;
+    const embed_i32 y = (old.y < top) ? old.y : top;
+    const embed_i32 old_right = old.x + old.width;
+    const embed_i32 old_bottom = old.y + old.height;
+    cell->changed = (CompositorRect){x, y, ((old_right > right) ? old_right : right) - x,
+                                     ((old_bottom > bottom) ? old_bottom : bottom) - y};
+}
+
 int game_frame_sized(GameFrameCell *cell, unsigned int width, unsigned int height, unsigned long long room)
 {
     if ((unsigned long long)width * height > cell->room)

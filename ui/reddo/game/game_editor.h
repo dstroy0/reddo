@@ -114,7 +114,9 @@ typedef struct
 // come the rectangle of those tiles on the frame and the count of its edges.
 //
 // Last comes the 2D profiler: whether it is open, and its selected row, REDDO_GAME_EDITOR_NONE for none. Then come the
-// count of the frames that it keeps and the greatest value of its chart. After it comes whether the game plays
+// count of the frames that it keeps and the greatest value of its chart. After it comes whether the game plays. Then
+// comes the box of the frame that changed since the window took it. The last one is whether the rows of the Inspector
+// have the values of an instance of the play
 typedef struct
 {
     char key[NAME_MAX_LEN];
@@ -149,6 +151,8 @@ typedef struct
     unsigned int samples;
     unsigned long long sample_most;
     unsigned int playing;
+    CompositorRect changed;
+    unsigned int lives;
 } ReddoGameEditorShown;
 
 // A point of a shape of the selection: a point of its freeform or mesh light, then a point of its shape caster. It
@@ -208,8 +212,13 @@ void reddo_game_editor_closed(const ReddoGameEditorCfg *args);
 // The step of the editor of the view `key`, at the whole path `path` of its file. Where the text of the view changed,
 // the game begins again on that text. It begins again also where the view of another text file of the game opens,
 // changes or closes (game_editor.h). While the game plays, the world takes the steps that its clock owes. A
-// world that ends begins again at the next step. 1 where the frame or the refusal changed
+// world that ends begins again at the next step. The answer is REDDO_GAME_EDITOR_READ where the frame or the refusal
+// changed, REDDO_GAME_EDITOR_MOVED where only the world moved, and 0 where nothing changed
+#define REDDO_GAME_EDITOR_READ 1
+#define REDDO_GAME_EDITOR_MOVED 2
 int reddo_game_editor_step(const ReddoGameEditorCfg *args);
+// the changed box of the frame taken by the window, which draws it. The next box begins empty
+void reddo_game_editor_taken(const ReddoGameEditorCfg *args);
 // The frame laid for a room `width` by `height` in the pixels of the window, at the largest whole scale that fits it.
 // The frame draws where the scale moved or the game began. Then the editor goes into `shown_out`.
 //
@@ -371,6 +380,7 @@ typedef struct
     int (*opened)(const ReddoGameEditorCfg *args);
     void (*closed)(const ReddoGameEditorCfg *args);
     int (*step)(const ReddoGameEditorCfg *args);
+    void (*taken)(const ReddoGameEditorCfg *args);
     void (*view)(const ReddoGameEditorCfg *args);
     int (*row)(const WindowImageRowCfg *args);
     int (*handle)(const ReddoGameEditorCfg *args);
@@ -391,13 +401,14 @@ typedef struct
     int (*moving)(const ReddoGameEditorCfg *args);
     int (*sample)(const ReddoGameEditorCfg *args);
 } ReddoGameEditorNs;
-EMBED_TABLE_LAYOUT(ReddoGameEditorNs, opened, closed, step, view, row, handle, pressed, moved, released, inspected,
-                   row_pressed, typed, keyed, point, body, batched, batching, edge, profiled, profiling, moving,
-                   sample);
+EMBED_TABLE_LAYOUT(ReddoGameEditorNs, opened, closed, step, taken, view, row, handle, pressed, moved, released,
+                   inspected, row_pressed, typed, keyed, point, body, batched, batching, edge, profiled, profiling,
+                   moving, sample);
 EMBED_TABLE_STORAGE ReddoGameEditorNs reddo_game_editor EMBED_UNUSED = {
     .opened = reddo_game_editor_opened,
     .closed = reddo_game_editor_closed,
     .step = reddo_game_editor_step,
+    .taken = reddo_game_editor_taken,
     .view = reddo_game_editor_view,
     .row = reddo_game_editor_row,
     .handle = reddo_game_editor_handle,

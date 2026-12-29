@@ -25,6 +25,8 @@ void gameview_bold_draw(const WorkCfg *args, Rect line, const char *text, unsign
 // The lines of the inspector drawn in its panel `body`, from the first that shows. The reason that the field refused
 // its last text stands at the foot
 void gameview_inspector_draw(const WorkCfg *args, Rect body, const ReddoGameEditorShown *shown);
+// the room of the rows of the Inspector inside its `body`
+Rect gameview_inspector_room(const WorkCfg *args, Rect body);
 // The field of the edit in `value`: its ground, its text and the caret after its last character
 void gameview_field_draw(const WorkCfg *args, Rect value, const ReddoGameEditorShown *shown);
 // The number of the row or of the head under the place of the work in `body` into `index_out`. 1, or 0 for no line

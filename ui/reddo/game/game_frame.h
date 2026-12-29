@@ -22,11 +22,13 @@ struct GameFrameCfg
     const Reddo2dSceneHidden *hidden;
 };
 
-// A raster of the frame, and the pixels that its cell has the room for
+// A raster of the frame, and the pixels that its cell has the room for. `changed` is the box of the pixels, in those of
+// the frame on show, that changed since the window took it (reddo_game_editor.taken)
 typedef struct
 {
     Raster raster;
     unsigned long long room;
+    CompositorRect changed;
 } GameFrameCell;
 
 // the cell of `cell` given back, with no raster left
@@ -35,6 +37,10 @@ void game_frame_released(GameFrameCell *cell);
 // The raster of `cell` at `width` by `height`, in a cell with the room for `room` pixels at least. 1, or 0 where the
 // pool has no cell
 int game_frame_sized(GameFrameCell *cell, unsigned int width, unsigned int height, unsigned long long room);
+
+// The box `box` of the frame put into the changed box of `cell`. One pixel of the frame on show covers `shrink` pixels
+// of the frame on each side
+void game_frame_changed(GameFrameCell *cell, CompositorRect box, unsigned int shrink);
 
 // Each pixel of the cell `mean`, `mean_width` pixels wide, that the box `box` of the raster `frame` covers. It is the
 // mean of the `shrink` by `shrink` pixels of its square of `frame`, each channel rounded to the nearest

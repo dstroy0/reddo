@@ -308,6 +308,40 @@ static void gameview_drawn(const WorkCfg *args)
         EMBED_CALL(gameview_options.draw, GameviewOptionsCfg, .work = &scene, .panel = scene.rect);
         EMBED_CALL(gameview_snap.draw, GameviewSnapCfg, .work = &scene, .panel = scene.rect);
     }
+    EMBED_CALL(reddo_game_editor.taken, ReddoGameEditorCfg, .key = EMBED_NULL);
+}
+
+unsigned int gameview_parts(const WorkCfg *args, Rect parts[REDDO_GAMEVIEW_PARTS])
+{
+    const ReddoViewPanels panels = gameview_panels(args);
+    const Rect room = gameview_room(args, &panels);
+    ReddoGameEditorShown shown;
+    const Rect place = gameview_laid(args, &shown);
+    EMBED_CALL(reddo_game_editor.taken, ReddoGameEditorCfg, .key = EMBED_NULL);
+    if (shown.refusal_length != 0u)
+    {
+        return REDDO_GAMEVIEW_WHOLE;
+    }
+    const int read = (shown.batching != 0u) || (shown.profiling != 0u);
+    const int bare = (panels.middle_on == REDDO_MIDDLE_GAME) && !read &&
+                     !EMBED_CALL(gameview_bar.gizmos, GameviewBarCfg, .work = args) &&
+                     !EMBED_CALL(gameview_bar.stats, GameviewBarCfg, .work = args);
+    // the frame has one pixel of the window for each of its own
+    const Rect made = {place.x + shown.changed.x, place.y + shown.changed.y, shown.changed.width, shown.changed.height};
+    unsigned int count = 0u;
+    const Rect middle = bare ? EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = made, .other = room) : room;
+    if (!EMBED_CALL(glass_raster_rect.rect_empty, RasterRectCfg, .rect = middle))
+    {
+        parts[count] = middle;
+        count += 1u;
+    }
+    const Rect rows = gameview_inspector_room(args, panels.body[REDDO_PANEL_INSPECTOR]);
+    if ((read || (shown.lives != 0u)) && !EMBED_CALL(glass_raster_rect.rect_empty, RasterRectCfg, .rect = rows))
+    {
+        parts[count] = rows;
+        count += 1u;
+    }
+    return count;
 }
 
 // Each point of a space between two panels is on that space, and each point of a tab of the middle is on that tab. Each

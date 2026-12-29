@@ -57,6 +57,8 @@ unsigned int gameview_bar_scale(const GameviewBarCfg *args);
 Rect gameview_bar_placed(const GameviewBarCfg *args);
 // 1 where the handles draw over the Game too, else 0
 int gameview_bar_gizmos(const GameviewBarCfg *args);
+// 1 while Stats is on, whose panel stands over the frame, else 0
+int gameview_bar_stats(const GameviewBarCfg *args);
 
 struct GameviewBarCfg
 {
@@ -80,8 +82,9 @@ typedef struct
     unsigned int (*scale)(const GameviewBarCfg *args);
     Rect (*placed)(const GameviewBarCfg *args);
     int (*gizmos)(const GameviewBarCfg *args);
+    int (*stats)(const GameviewBarCfg *args);
 } GameviewBarNs;
-EMBED_TABLE_LAYOUT(GameviewBarNs, room, laid, draw, hit, pressed, moved, released, wheel, scale, placed, gizmos);
+EMBED_TABLE_LAYOUT(GameviewBarNs, room, laid, draw, hit, pressed, moved, released, wheel, scale, placed, gizmos, stats);
 EMBED_TABLE_STORAGE GameviewBarNs gameview_bar EMBED_UNUSED = {
     .room = gameview_bar_room,
     .laid = gameview_bar_laid,
@@ -94,6 +97,7 @@ EMBED_TABLE_STORAGE GameviewBarNs gameview_bar EMBED_UNUSED = {
     .scale = gameview_bar_scale,
     .placed = gameview_bar_placed,
     .gizmos = gameview_bar_gizmos,
+    .stats = gameview_bar_stats,
 };
 
 #endif

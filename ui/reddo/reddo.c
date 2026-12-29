@@ -525,6 +525,7 @@ static void reddo_drawn(Reddo *reddo)
 {
     reddo->owed = 0;
     reddo->stepped = 0;
+    reddo->played = 0;
     if (!reddo->game)
     {
         EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .key = EMBED_NULL, .shown_out = &reddo->shown);
@@ -570,6 +571,62 @@ static int reddo_stepped_drawn(Reddo *reddo)
     return 1;
 }
 
+// 1 where the place `part` of the work holds a pixel of one of its round corners, which the chrome draws over the view
+static int reddo_part_cornered(const Reddo *reddo, Rect part)
+{
+    const Rect work = reddo->frame.editor;
+    const int radius = (int)reddo->frame.radius;
+    const int across = (part.x < (work.x + radius)) || ((part.x + part.width) > (work.x + work.width - radius));
+    const int down = (part.y < (work.y + radius)) || ((part.y + part.height) > (work.y + work.height - radius));
+    return across && down;
+}
+
+// The step of a play drawn: only the parts of the view that it changes (view/gameview.h). The result is 0 where the
+// window needs a whole frame. A menu or a tip that is open can stand over those parts
+static int reddo_played_drawn(Reddo *reddo)
+{
+    Rect parts[REDDO_GAMEVIEW_PARTS];
+    if ((menus_levels() != 0u) || EMBED_CALL(window_tip_read.state, TipCfg)->displayed)
+    {
+        return 0;
+    }
+    const unsigned int count = gameview_parts(&(WorkCfg){.work_read = &reddo->work,
+                                                         .frame = &reddo->frame,
+                                                         .raster = reddo->raster,
+                                                         .palette = reddo->palette,
+                                                         .rect = reddo->frame.editor},
+                                              parts);
+    int cornered = count == REDDO_GAMEVIEW_WHOLE;
+    for (unsigned int at = 0u; !cornered && (at < count); at += 1u)
+    {
+        cornered = reddo_part_cornered(reddo, parts[at]);
+    }
+    if (cornered)
+    {
+        return 0;
+    }
+    reddo->played = 0;
+    const unsigned int rate = reddo->rate.shown;
+    reddo_rate_drawn(&reddo->rate, EMBED_CALL(reddo_game_editor.moving, ReddoGameEditorCfg, .key = EMBED_NULL),
+                     platform_clock_ns());
+    // the title shows the count of the frames, and the title is no part of the view
+    reddo->owed = (rate != reddo->rate.shown) && EMBED_CALL(reddo_skeleton_sheet.setting, ReddoSkeletonEditorCfg,
+                                                            .at = REDDO_SKELETON_SETTING_SHOW_FPS);
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        reddo->raster->clip = parts[at];
+        EMBED_CALL(window_work.draw, WorkCfg, .work_read = &reddo->work, .frame = &reddo->frame,
+                   .raster = reddo->raster, .palette = reddo->palette);
+    }
+    reddo->raster->clip = (Rect){0, 0, 0, 0};
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        EMBED_CALL(system_raster.present_part, SystemRasterCfg, .system = reddo->system, .raster = reddo->raster,
+                   .part = parts[at], .border_active = REDDO_BORDER_ACTIVE, .border_inactive = reddo->palette->line);
+    }
+    return 1;
+}
+
 // A command of the door run on the window thread, as the strip and the keys run it. The window then owes a frame
 static int reddo_door_run(const char *command, const char *const *words, unsigned int count)
 {
@@ -593,9 +650,10 @@ static void reddo_framed(const ReddoCfg *args)
     if (reddo->game)
     {
         // the game editor reads the game again where its texts changed, and bakes no sheet
-        reddo->owed =
-            EMBED_CALL(reddo_game_editor.step, ReddoGameEditorCfg, .key = reddo->view_key, .path = reddo->path) ||
-            reddo->owed;
+        const int step =
+            EMBED_CALL(reddo_game_editor.step, ReddoGameEditorCfg, .key = reddo->view_key, .path = reddo->path);
+        reddo->owed = (step == REDDO_GAME_EDITOR_READ) || reddo->owed;
+        reddo->played = (step == REDDO_GAME_EDITOR_MOVED) || reddo->played;
         reddo_scene_begun(args);
     }
     else
@@ -619,14 +677,16 @@ static void reddo_framed(const ReddoCfg *args)
         }
     }
     EMBED_CALL(reddo_chrome_ticked, ReddoCfg, .reddo = reddo);
-    const int drawable = (reddo->owed || reddo->stepped) && (reddo->frame.width != 0u) &&
+    const int drawable = (reddo->owed || reddo->stepped || reddo->played) && (reddo->frame.width != 0u) &&
                          (reddo->raster != EMBED_NULL) && (reddo->raster->pixels != EMBED_NULL);
     const int due = reddo_rate_due(
         &reddo->rate, EMBED_CALL(reddo_skeleton_size.value, ReddoSkeletonSizeCfg, .at = REDDO_SKELETON_SIZE_RATE),
         platform_clock_ns());
     // a frame before its time at Editor frame rate stays owed, and the pacer wakes the window at each refresh for it
     reddo->rate_waits = drawable && !due;
-    if (drawable && due && (reddo->owed || !reddo_stepped_drawn(reddo)))
+    if (drawable && due &&
+        (reddo->owed || (reddo->played && !reddo_played_drawn(reddo)) ||
+         (reddo->stepped && !reddo_stepped_drawn(reddo))))
     {
         reddo_drawn(reddo);
     }

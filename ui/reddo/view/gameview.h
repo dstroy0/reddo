@@ -50,6 +50,14 @@ ReddoViewPanels gameview_panels(const WorkCfg *args);
 // its bar, as the bar scales and moves it
 Rect gameview_laid(const WorkCfg *args, ReddoGameEditorShown *shown);
 
+// The parts of the window that a step of a play changes, into `parts`: 0 to REDDO_GAMEVIEW_PARTS. The Game with no
+// Gizmos changes the box of its frame that the renderer made. Any other middle changes whole. The Inspector changes too
+// while it shows the instance of the selection, the light batches or the 2D profiler. The call takes the changed box,
+// and thus the caller draws the parts. The answer is REDDO_GAMEVIEW_WHOLE where the step changes the whole view
+#define REDDO_GAMEVIEW_PARTS 2u
+#define REDDO_GAMEVIEW_WHOLE (~0u)
+unsigned int gameview_parts(const WorkCfg *args, Rect parts[REDDO_GAMEVIEW_PARTS]);
+
 // the table of the game view
 const WorkTable *reddo_gameview_work_table(void);
 

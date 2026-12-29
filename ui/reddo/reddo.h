@@ -180,6 +180,8 @@ typedef struct
     int owed;
     // 1 where the lattice took a step that the window does not show yet. A frame that `owed` asks for shows it too
     int stepped;
+    // 1 where a play moved its world, and the window does not show that yet. Only the parts of the play then draw
+    int played;
     // 1 from a press that ran a hotkey to its text, which the view does not take (reddo_hotkeys.c)
     int text_taken;
     WindowPreferencesView preferences_view;

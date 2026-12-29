@@ -12,7 +12,10 @@
 //
 // The bar of the Game sets the scale of the frame, and a drag moves a frame larger than its panel. The bar sets the
 // mode of Play. Maximized gives the Game the whole work until a pause. Unfocused leaves the keys with the editor. The
-// check turns Mute Audio, Unity Shortcuts, Stats and Gizmos on and off. Last, the Game shows the picture of an upscale
+// check turns Mute Audio, Unity Shortcuts, Stats and Gizmos on and off.
+//
+// A step of a play draws the parts that it changes, and they are the pixels of a whole draw. Last, the Game shows the
+// picture of an upscale
 #include "../../../../../includes/reddo/audio/audio.h"
 #include "../../../../../ui/reddo/reddo.c"
 #include "../../../../../ui/reddo/reddo_text.h"
@@ -44,9 +47,12 @@ int reddo_refused(const ReddoCfg *args)
 
 // the pixels of a row of the frame that the check keeps at most
 #define PIXELS 2048u
+// the pixels of the raster of the check at most: its width in whole steps of its pitch, by its height
+#define RASTER_PIXELS (1472u * 920u)
 
 static char s_root[PATH_MAX_LEN];
 static Color s_row[PIXELS];
+static Color s_kept[RASTER_PIXELS];
 
 static const char s_game[] = "game play\n"
                              "view 320 180\n"
@@ -273,6 +279,54 @@ static void play_checked(void)
     check_that((command_run("reddo-game") == 1) && (command_run("reddo-play") == 1) &&
                    (command_run("reddo-play") == 1) && (panels_laid().middle_on == REDDO_MIDDLE_GAME),
                "a play that began on the Game ends on the Game");
+}
+
+// One step of the world drawn in its parts alone, and then the whole view on the same raster. 1 where the two have the
+// same pixels, with the pixels of the parts into `area`
+static int parts_drawn(unsigned long long *area)
+{
+    Raster *const raster = &s_check.raster;
+    const unsigned long long pixels = (unsigned long long)raster->width * raster->height;
+    ReddoGameEditorShown shown;
+    view_drawn(&shown);
+    if ((pixels > RASTER_PIXELS) || !world_stepped())
+    {
+        return 0;
+    }
+    WorkCfg work = work_made();
+    work.raster = raster;
+    work.palette = s_check.palette;
+    Rect parts[REDDO_GAMEVIEW_PARTS];
+    const unsigned int count = gameview_parts(&work, parts);
+    *area = 0ULL;
+    for (unsigned int at = 0u; (count != REDDO_GAMEVIEW_WHOLE) && (at < count); at += 1u)
+    {
+        *area += (unsigned long long)parts[at].width * (unsigned long long)parts[at].height;
+        raster->clip = parts[at];
+        EMBED_CALL(window_work.draw, WorkCfg, .work_read = &s_check.work, .frame = &s_check.frame, .raster = raster,
+                   .palette = s_check.palette);
+    }
+    raster->clip = (Rect){0, 0, 0, 0};
+    memor.cpy(&(MemoriaCfg){.dst = s_kept, .src = raster->pixels, .bytes = pixels * EMBED_SIZEOF(Color)});
+    view_drawn(&shown);
+    return memor.cmp(&(MemoriaCfg){.src = s_kept, .other = raster->pixels, .bytes = pixels * EMBED_SIZEOF(Color)}) == 0;
+}
+
+// The parts of a step of a play. The Game draws the box round the hero, which is a small part of its room. The Scene
+// draws its whole room, with the handle
+static void parts_checked(void)
+{
+    unsigned long long area = 0ULL;
+    // the first step of a play makes the world, and a key before it goes with the old world
+    check_that((command_run("reddo-play") == 1) && world_stepped() && game_given("Right"),
+               "a play begins, and the hero goes to the right");
+    const Rect room = panels_laid().body[REDDO_PANEL_SCENE];
+    const unsigned long long whole = (unsigned long long)room.width * (unsigned long long)room.height;
+    check_that(parts_drawn(&area) && parts_drawn(&area), "the parts of a step are the pixels of a whole draw");
+    check_that((area > 0ULL) && (area < (whole / 4ULL)), "the Game draws the box of the hero alone");
+    check_that((command_run("reddo-scene") == 1) && parts_drawn(&area) && (area >= whole),
+               "the Scene draws its whole room, with the same pixels too");
+    check_that(command_run("reddo-play") == 1, "the play ends");
 }
 
 // the state of the sounds of the play after one step of the editor
@@ -538,6 +592,7 @@ int program_main(int word_count, char **words)
     EMBED_CALL(reddo_view_panels.footed, ReddoViewPanelsCfg, .at = REDDO_FOOT_CONSOLE);
     tabs_checked();
     play_checked();
+    parts_checked();
     sounds_checked();
     bar_scale_checked();
     bar_play_checked();

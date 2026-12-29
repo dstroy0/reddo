@@ -61,7 +61,7 @@ void gameview_bold_draw(const WorkCfg *args, Rect line, const char *text, unsign
 }
 
 // the room of the lines in the panel `body`, inside the pad
-static Rect inspector_room(const WorkCfg *args, Rect body)
+Rect gameview_inspector_room(const WorkCfg *args, Rect body)
 {
     const int pad = gameview_scaled(args, REDDO_GAMEVIEW_PAD);
     return (Rect){body.x + pad, body.y + pad, body.width - (2 * pad), body.height - (2 * pad)};
@@ -182,7 +182,7 @@ static void inspector_row_draw(const WorkCfg *args, Rect line, int step, unsigne
 
 void gameview_inspector_draw(const WorkCfg *args, Rect body, const ReddoGameEditorShown *shown)
 {
-    const Rect room = inspector_room(args, body);
+    const Rect room = gameview_inspector_room(args, body);
     const int height = gameview_row_height(args);
     const int twisty = gameview_scaled(args, GAMEVIEW_INSPECTOR_TWISTY);
     const unsigned int held = inspector_held(args, room);
@@ -212,7 +212,7 @@ void gameview_inspector_draw(const WorkCfg *args, Rect body, const ReddoGameEdit
 
 int gameview_inspector_hit(const WorkCfg *args, Rect body, const ReddoGameEditorShown *shown)
 {
-    const Rect room = inspector_room(args, body);
+    const Rect room = gameview_inspector_room(args, body);
     if (!EMBED_CALL(glass_raster_rect.rect_holds, RasterRectCfg, .rect = room, .x = args->x, .y = args->y))
     {
         return 0;

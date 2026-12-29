@@ -256,6 +256,7 @@ int game_frame_drawn(const GamePart *part, const GameFrameCfg *args)
     }
     (void)EMBED_CALL(reddo2d_scene.shown, Reddo2dSceneCfg, .scene = &runner->play.scene,
                      .compositor = &runner->compositor, .raster = &part->owns->frame->raster, .clip = made);
+    game_frame_changed(part->owns->frame, made, shrink);
     if (shrink > 1u)
     {
         game_frame_averaged(&part->owns->frame->raster, part->owns->mean->raster.pixels, part->owns->mean->raster.width,
