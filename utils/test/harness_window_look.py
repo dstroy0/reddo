@@ -16,8 +16,8 @@ does each ACT in turn, writes the pictures, and ends the window. An ACT is a wor
 - `run COMMAND WORD...` runs a command of the catalog through the door of the window (docs/window/door.md).
 - `wait SECONDS` waits.
 
-The option --to writes the whole window to build/harness/NAME.png. The option --doc writes a part of it to docs/images/NAME.png, with 256
-colors at most, through Pillow. The part starts at X, Y and has W by H pixels. The pointer of the person stays where it
+The option --to writes the whole window to build/harness/NAME.png. The option --doc writes a part of it to docs/images/NAME.png through
+Pillow, with 256 colors where that does not show. The part starts at X, Y and has W by H pixels. The pointer of the person stays where it
 is."""
 
 import argparse
@@ -37,6 +37,9 @@ DOC_IMAGES = os.path.join(harness_window.ROOT, "docs", "images")
 # the seconds that the window has for its first frame, and the ones after each act
 LOOK_START_S = 4.0
 LOOK_ACT_S = 0.6
+# the least difference of a pixel that shows, and the share of such pixels that a picture can have
+DOC_APART = 10
+DOC_SHARE = 0.01
 # the modifiers of the acts that hold one
 HELD_OF = {"ctrl": ("Control",), "shift": ("Shift",)}
 
@@ -78,13 +81,16 @@ def act_done(process_id, handle, text):
 
 def doc_written(shot, name, crop):
     """The part `crop` of the picture at `shot` written to docs/images/NAME.png."""
-    from PIL import Image  # noqa: PLC0415
+    from PIL import Image, ImageChops  # noqa: PLC0415
 
     left, top, width, height = crop
     path = os.path.join(DOC_IMAGES, name + ".png")
     with Image.open(shot) as whole:
         part = whole.convert("RGB").crop((left, top, left + width, top + height))
-        part.quantize(256, dither=0).save(path, optimize=True)
+    few = part.quantize(256, dither=0)
+    # a picture whose colors differ too much with 256 of them, as one of a color wheel, keeps them all
+    apart = ImageChops.difference(part, few.convert("RGB")).convert("L").histogram()
+    (part if sum(apart[DOC_APART:]) > width * height * DOC_SHARE else few).save(path, optimize=True)
     print("doc %d x %d, %d bytes: %s" % (width, height, os.path.getsize(path), path))
 
 

@@ -1,5 +1,7 @@
 # Attachments
 
+![A mesh of the skin blue as the selection, with its vertices in the viewport](../images/attachment_mesh.png)
+
 ## New attachments
 
 While a bone or a `slot` is the pick of the tree in setup mode, `New Bounding Box`, `New Clipping`, `New Path` and

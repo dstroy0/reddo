@@ -2,6 +2,8 @@
 
 ## The Color pane
 
+![The Color pane with the wheel for the hue and the saturation](../images/color_pane.png)
+
 Color in the menu Window opens and closes the floating Color pane, as in Spine 4.3. In setup mode it has the color of
 the selected slots. With no `slot` in the selection it has that of the attachments, and else that of the bones. In animate
 mode it has the color of the slots, and a selected attachment stands for its `slot`.
@@ -11,6 +13,8 @@ of the alpha leaves its color. A radio button puts its number on the bar at the 
 numbers, and for the brightness it is a wheel.
 
 ## The Metrics pane
+
+![The Metrics pane for the flag, with the counts of its bones and its attachments](../images/metrics_pane.png)
 
 Metrics in the menu Window opens and closes the floating Metrics pane. Its numbers tell how the skeleton can perform in a
 game. With an attachment as the selection, the first of two numbers is for the selected attachments.

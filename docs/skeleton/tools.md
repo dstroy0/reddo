@@ -1,5 +1,7 @@
 # The tools
 
+![The tool Translate at a bone: its two handles, and its number fields in the toolbar](../images/tools_translate.png)
+
 Seven tools change a skeleton in the viewport. Press the hotkey of a tool, then drag.
 
 | Tool | Key | Use it to |

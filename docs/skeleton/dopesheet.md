@@ -1,5 +1,7 @@
 # The Dopesheet
 
+![The Dopesheet with the keys of a bone, and its open row with the keys of the rotation](../images/dopesheet_rows.png)
+
 ## The rows
 
 Under the controls, the ruler of the frames stands over the keys of the animation. The first row is

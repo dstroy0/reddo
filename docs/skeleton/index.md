@@ -67,7 +67,8 @@ that the slider has. Up and Down step it by 1, and by a tenth with Shift.
 ![The checks of the Export dialog, with a line under the letter of each](../images/dialog_letters.png)
 
 Alt with a letter turns a check of the dialog in front, as in Spine. A line under a letter in the name of the check
-shows which one. A check takes the first letter of its name that no check before it has. Tab opens the first text box
+shows which one. A check takes the first letter of its name that no check before it has. A check has no key where
+all its letters belong to others. Tab opens the first text box
 where no box is open.
 
 Export, Pack Settings, Texture Unpacker, Import PSD, Split and Find and replace have these keys. They go before a hotkey
