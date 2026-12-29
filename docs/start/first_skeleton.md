@@ -65,6 +65,8 @@ The robot stands in the viewport, in setup mode. The Hierarchy shows its bones a
 7. Press `D` to play. Press `D` again to stop.
 8. Press Ctrl+S to save.
 
+![The robot at frame 8, with the three keys in the Dopesheet](../images/tutorial_robot.png)
+
 The text now has the animation:
 
 ```text

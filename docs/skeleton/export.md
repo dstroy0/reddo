@@ -1,5 +1,7 @@
 # Export
 
+![The Export dialog with the settings of a GIF](../images/skeleton_export.png)
+
 `Export` in the menu File, or Ctrl+E, opens the Export dialog of a skeleton. Ctrl+Shift+E runs the last export again.
 Each format has a command of its own in the menu Skeleton, such as Export GIF, which opens the dialog with that format.
 The formats stand at the left under Data, Image and Video. The settings of the format stand at the right, and each

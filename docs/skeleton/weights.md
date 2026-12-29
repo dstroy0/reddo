@@ -1,5 +1,21 @@
 # Weights
 
+A weight says how much a vertex goes with a bone. A vertex with 50 on each of two bones goes half way between them. Thus an
+image bends at a joint in place of a break.
+
+![The Weights tool on the flag, with a disc at each vertex](../images/skeleton_weights.png)
+
+Each bone has a color. The disc at a vertex has a slice for each of its bones. Here the vertices near the pole go with
+`sway`, and the ends go with `end`.
+
+## Weights in five steps
+
+1. Select the mesh, and open the Weights pane with `G`.
+2. Press Bind, then each bone, then Bind again. The first weights come from the distance to each bone.
+3. Turn a bone with Rotate. The image bends, and the places with a bad fold show.
+4. Press Smooth, or paint with Add and Remove, until the bend is soft.
+5. Press Prune to take out the small weights. A game then has less work.
+
 ## The Weights pane
 
 Weights in the strip of reddo opens and closes the floating Weights pane. Its list has the bones that the selected

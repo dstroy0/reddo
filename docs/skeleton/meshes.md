@@ -1,5 +1,24 @@
 # Meshes
 
+A mesh is an image on triangles. Each vertex can move, and the image bends with them. Use one for cloth, hair, a face or a
+body that must not break at its joints.
+
+![The mesh of the flag, with its hull, its inner vertices and its triangles](../images/skeleton_mesh.png)
+
+The hull is cyan, and the inner vertices are orange. The triangles between them come by themselves. This is
+`examples/tutorial/flag.skeleton`.
+
+## Make a mesh in six steps
+
+1. Select the region in setup mode, and press Mesh in the Inspector. It becomes a mesh with four vertices.
+2. Press Edit Mesh. Trace makes a hull round the pixels, and Generate puts vertices inside.
+3. With Create, add vertices where the image must bend: some at each joint, and few at the other places.
+4. Press Edit Mesh again to end it.
+5. Bind the mesh to its bones in [the Weights pane](weights.md), or move its vertices with [deform keys](deform.md).
+6. Turn the bones, and look for places where the image folds. More vertices or softer weights help there.
+
+A mesh with few vertices costs less in a game. [Metrics](panes.md) counts them.
+
 ## From a region to a mesh
 
 While a region of an image or a mesh is the pick of the tree in setup mode, Mesh of Spine stands in the Inspector. It is

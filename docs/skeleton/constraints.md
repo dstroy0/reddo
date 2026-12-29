@@ -1,5 +1,17 @@
 # Constraints
 
+A constraint moves bones by a rule. The rule runs after the keys, in each frame, and thus a few keys give a lot of motion.
+
+| Kind | What it does | Use it for |
+|---|---|---|
+| IK | points one or two bones at a target | a foot that stays on the ground, a hand on a wheel |
+| Transform | gives bones the motion of another bone | a gear, a shadow, two eyes |
+| Path | puts bones along a curve | a tail, a chain, a train |
+| Physics | gives a bone a spring | hair, cloth, an antenna |
+| Slider | applies an animation by a value | a face that turns, a dial |
+
+![The springs of the flag, with the properties of one of them](../images/skeleton_constraint.png)
+
 ## New constraints
 
 New IK Constraint, New Transform Constraint, New Path Constraint and New Physics Constraint stand in the Inspector for
@@ -34,6 +46,34 @@ In setup mode a change writes the statement of the constraint, and a value at it
 mode a value with a timeline takes a change that no key holds. Its key button, `K` and Auto Key key each value of the
 timeline. The wheel moves the rows where the Inspector has no room for them.
 
+## The properties of an IK constraint
+
+| Property | What it does |
+|---|---|
+| Parent, Child, Target | the bones that turn, and the bone that they point at |
+| Positive | the side that the joint of two bones bends to |
+| Compress | one bone gets shorter where the target is nearer than its tip |
+| Stretch | the bones get longer where the target is too far |
+| Scale Y | what a longer bone does across its length |
+| Softness | the distance before the full reach where two bones start to slow. A knee then does not snap straight |
+| Mix | 0 leaves the keys, and 100 gives the whole rule |
+
+## The properties of a path constraint
+
+| Property | What it does |
+|---|---|
+| Bones, Target | the bones, and the `slot` that shows the path |
+| Position | where the first bone is on the path |
+| Spacing | the way from a bone to the next one |
+| Rotate Offset | a turn that adds to each bone |
+| Rotate Mix, Translate X Mix, Y | how much each part of the rule counts |
+
+| Mode | Words |
+|---|---|
+| Spacing | Length takes the length of each bone. Fixed takes units, and Percent takes a part of the path. Proportional shares the path by the lengths of the bones |
+| Position | Fixed takes units, and Percent takes a part of the path |
+| Rotate | Tangent turns each bone along the path. Chain points it at the next bone, and Chain Scale also stretches it |
+
 ## Transform constraints
 
 A transform constraint has the grid of Spine 4.3. Each line is a property. Its Min and Max on the
@@ -57,6 +97,23 @@ moves each mix with one of them. A path constraint has the words of its modes un
 rotate mix.
 
 ## Physics constraints
+
+| Property | What it does |
+|---|---|
+| Translate X, Y | the spring follows the place of the bone |
+| Rotation, Shear X | it follows the turn of the bone |
+| Scale X | it follows the stretch of the bone |
+| Limit | the most that one move of the bone counts |
+| FPS | the steps of the spring in a second. More steps are more exact, and cost more |
+| Inertia | how much of each move the spring takes |
+| Strength | how firmly the bone comes back to its pose |
+| Damping | how much of its speed the spring keeps. At 100 it never stops, and a low number stops it soon |
+| Mass | a heavy bone swings slowly |
+| Wind, Gravity | a push across, and a pull down. A number below 0 goes the other way |
+| Mix | 0 leaves the keys, and 100 gives the whole spring |
+
+At least one of the first rows must be above 0, or the constraint moves nothing. For a hair or a cloth, start with Rotation 100,
+Strength 60 and Damping 85. Give the bones near the end less Strength.
 
 With Global on, the physics constraints with that value share one row of keys, as in Spine. The record Global physics
 has those rows and the row of Reset All. It shows with a selected physics constraint, and not with its bone alone. A

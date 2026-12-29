@@ -1,0 +1,56 @@
+; the flag of the manual: a mesh with weights on three bones, two skins, springs and an event
+skeleton flag
+x -12
+y -76
+size 72 80
+fps 30
+images flag.svg
+bone root
+bone root.sway x 2 y -54 length 16
+bone root.sway.mid x 16 length 16
+bone root.sway.mid.end x 16 length 16
+slot root.pole attachment pole
+slot root.sway.cloth attachment cloth
+skin default
+attachment root.pole.pole region y -35 width 4 height 70
+end
+skin blue
+attachment root.sway.cloth.cloth mesh path blue hull 12 width 48 height 28
+uvs 0 0 0.25 0 0.5 0 0.75 0 1 0 1 0.5 1 1 0.75 1 0.5 1 0.25 1 0 1 0 0.5 0.25 0.5 0.5 0.5 0.75 0.5
+triangles 0 1 12 0 12 11 1 2 13 1 13 12 2 3 14 2 14 13 3 4 5 3 5 14 11 12 9 11 9 10 12 13 8 12 8 9 13 14 7 13 7 8 14 5 6 14 6 7
+vertices 1 root.sway 0 -14 1
+vertices 2 root.sway 12 -14 0.75 root.sway.mid -4 -14 0.25
+vertices 1 root.sway.mid 8 -14 1
+vertices 2 root.sway.mid 20 -14 0.25 root.sway.mid.end 4 -14 0.75
+vertices 1 root.sway.mid.end 16 -14 1
+vertices 1 root.sway.mid.end 16 0 1
+vertices 1 root.sway.mid.end 16 14 1
+vertices 2 root.sway.mid 20 14 0.25 root.sway.mid.end 4 14 0.75
+vertices 1 root.sway.mid 8 14 1
+vertices 2 root.sway 12 14 0.75 root.sway.mid -4 14 0.25
+vertices 1 root.sway 0 14 1
+vertices 1 root.sway 0 0 1
+vertices 2 root.sway 12 0 0.75 root.sway.mid -4 0 0.25
+vertices 1 root.sway.mid 8 0 1
+vertices 2 root.sway.mid 20 0 0.25 root.sway.mid.end 4 0 0.75
+end
+end
+skin red
+attachment root.sway.cloth.cloth linkedmesh path red parent cloth skin blue
+end
+physics root.sway.mid.spring bone root.sway.mid rotate 1 inertia 0.6 strength 60 damping 0.85
+physics root.sway.mid.end.spring bone root.sway.mid.end rotate 1 inertia 0.7 strength 40 damping 0.85
+event snap
+animation wind
+time 0
+root.sway.rotate(deg -6)
+time 0.25
+root.sway.rotate(deg 8)
+time 0.5
+root.sway.rotate(deg -4)
+event snap
+time 0.75
+root.sway.rotate(deg 10)
+time 1
+root.sway.rotate(deg -6)
+end

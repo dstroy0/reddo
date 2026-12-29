@@ -17,6 +17,8 @@ object player sprite_index robot.robot.idle solid true gravity 0.4
 
 An object with `solid true` stops at each tile with the flag `solid`. `examples/tutorial/room.tmx` is such a room.
 
+![The room of the tutorial in the Game](../images/tutorial_room.png)
+
 ## Instances from the map
 
 An object layer of Tiled can put the instances. Give each object the class of a reddo object:

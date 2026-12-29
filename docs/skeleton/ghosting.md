@@ -1,5 +1,7 @@
 # Ghosting
 
+![Ghosts of the flag: the frames before in red, and the frames after in blue](../images/skeleton_ghosting.png)
+
 `Ghosting` in the menu Window opens and closes the floating `Ghosting` pane. A ghost is the pose of the active animation at
 another frame. Ghosts show in animate mode, and the text does not have them. A change that no key holds has no ghost.
 

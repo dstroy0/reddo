@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80">
+ <g id="pole">
+  <rect x="2" y="4" width="4" height="70" fill="#8a6a4a"/>
+  <rect x="2" y="4" width="4" height="4" fill="#ffd35a"/>
+ </g>
+ <g id="blue">
+  <rect x="12" y="4" width="48" height="28" fill="#3a62d8"/>
+  <rect x="12" y="14" width="48" height="8" fill="#e8ecff"/>
+ </g>
+ <g id="red">
+  <rect x="66" y="4" width="48" height="28" fill="#d8433a"/>
+  <circle cx="90" cy="18" r="8" fill="#ffd35a"/>
+ </g>
+</svg>

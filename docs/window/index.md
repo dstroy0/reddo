@@ -9,7 +9,7 @@ file itself.
 |---|---|---|
 | The menus | at the top | each command, with its hotkey |
 | The toolbar | under the menus | Play, Pause and Step |
-| The strip | down the left | Setup, Animate, Dopesheet, Graph and Play |
+| The strip | down the left | Setup, Animate, Dopesheet, Graph, Play, Preview and Weights, and the gear of Preferences |
 | The Hierarchy | at the left | what the file holds, as a tree |
 | The middle | | [the Scene](scene.md) and [the Game](game.md), or [the viewport](../skeleton/viewport.md) of a skeleton |
 | The Inspector | at the right | [the values of the selection](inspector.md) |

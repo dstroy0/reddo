@@ -1,5 +1,7 @@
 # The Preview
 
+![The Preview with the wind on track 0, beside the pose of the viewport](../images/skeleton_preview.png)
+
 Preview in the strip of reddo opens and closes the floating Preview. It plays the text on the tracks of the animation
 state, while the viewport stays the view of the edits. The list of animations is at the bottom left of the pane, and
 the track controls at its bottom right.

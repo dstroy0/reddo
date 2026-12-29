@@ -1,5 +1,21 @@
 # Skins
 
+A skin is a set of attachments under one name. The same bones and the same animations then serve many characters or many
+clothes. The skin `default` is always on, under the active skin.
+
+The example `examples/tutorial/flag.skeleton` has the skins `blue` and `red`. The `slot` of the cloth has one skin placeholder,
+and each skin fills it. `red` uses a linked mesh, and thus both have the same vertices and the same weights.
+
+## Skins in five steps
+
+1. Select the group Skins, and press New Skin in the Inspector. Give it a name with `F2`.
+2. Press the visibility dot of the skin. It is now the active skin.
+3. Select an attachment, and press New Skin Placeholder. It goes into the active skin.
+4. Make the next skin, and make it active. A drag of an image onto the placeholder fills it for that skin.
+5. Press the dots of the two skins in turn. The bones and the keys stay, and the images change.
+
+Give each skin the same names of placeholders. An attachment key names the placeholder, and it then works in each skin.
+
 ## The active skin
 
 Each skin in the tree has a visibility dot at the right of its row, as in Spine, and the skin `default` has none. A
