@@ -15,11 +15,14 @@ static const char *const s_kinds[] = {"number", "truth", "word",  "text",  "colo
                                       "bone",   "slot",  "bones", "names", "animation"};
 // the words of the forms of a field and of the tests of a flag, each in the order of its codes
 static const char *const s_fields[] = {
-    "text",      "string",    "ref",          "count",  "signed",   "byte",   "truth",   "long",    "float",
-    "part",      "inverse",   "code",         "joined", "color",    "dark",   "rgb",     "place",   "places",
-    "floats",    "counts",    "counted",      "size",   "vertices", "record", "records", "curve",   "handles",
-    "strings",   "timelines", "nonessential", "typed",  "gathered", "maps",   "scaled",  "skinned", "own",
-    "followers", "sign",      "bare",         "shorts", "share",    "hull",   "leading", "amount"};
+    "text",      "string",    "ref",          "count",   "signed",    "byte",   "truth",   "long",    "float",
+    "part",      "inverse",   "code",         "joined",  "color",     "dark",   "rgb",     "place",   "places",
+    "floats",    "counts",    "counted",      "size",    "vertices",  "record", "records", "curve",   "handles",
+    "strings",   "timelines", "nonessential", "typed",   "gathered",  "maps",   "scaled",  "skinned", "own",
+    "followers", "sign",      "bare",         "shorts",  "share",     "hull",   "leading", "amount",  "uint8",
+    "int16",     "uint16",    "int32",        "uint32",  "fixed32",   "name16", "zero",    "rgba32",  "rgb24",
+    "uuid",      "blob32",    "many16",       "many32",  "count32",   "listed", "ranged",  "last32",  "packed8",
+    "raw",       "pixels",    "tiles",        "tileset", "properties"};
 static const char *const s_tests[] = {"true", "given",   "nonzero", "other", "weighted",
                                       "code", "stepped", "bezier",  "false", "size"};
 // the words of the forms of a curve, in the order of their codes
@@ -34,7 +37,7 @@ static const StatementWords s_kind_words = RULES_TABLE(s_kinds);
 static const StatementWords s_curve_words = RULES_TABLE(s_curves);
 static const StatementWords s_field_words = RULES_TABLE(s_fields);
 static const StatementWords s_test_words = RULES_TABLE(s_tests);
-_Static_assert((EMBED_SIZEOF(s_fields) / EMBED_SIZEOF(s_fields[0])) == (REDDO2D_FIELD_AMOUNT + 1u),
+_Static_assert((EMBED_SIZEOF(s_fields) / EMBED_SIZEOF(s_fields[0])) == (REDDO2D_FIELD_PROPERTIES + 1u),
                "each form of a field must have its word");
 _Static_assert((EMBED_SIZEOF(s_tests) / EMBED_SIZEOF(s_tests[0])) == (REDDO2D_TEST_SIZE + 1u),
                "each test of a flag must have its word");

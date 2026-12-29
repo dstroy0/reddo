@@ -106,6 +106,31 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_FIELD_HULL 41u
 #define REDDO2D_FIELD_LEADING 42u
 #define REDDO2D_FIELD_AMOUNT 43u
+// the forms of the fields of a file of Aseprite, as its ruleset gives them
+#define REDDO2D_FIELD_UINT8 44u
+#define REDDO2D_FIELD_INT16 45u
+#define REDDO2D_FIELD_UINT16 46u
+#define REDDO2D_FIELD_INT32 47u
+#define REDDO2D_FIELD_UINT32 48u
+#define REDDO2D_FIELD_FIXED32 49u
+#define REDDO2D_FIELD_NAME16 50u
+#define REDDO2D_FIELD_ZERO 51u
+#define REDDO2D_FIELD_RGBA32 52u
+#define REDDO2D_FIELD_RGB24 53u
+#define REDDO2D_FIELD_UUID 54u
+#define REDDO2D_FIELD_BLOB32 55u
+#define REDDO2D_FIELD_MANY16 56u
+#define REDDO2D_FIELD_MANY32 57u
+#define REDDO2D_FIELD_COUNT32 58u
+#define REDDO2D_FIELD_LISTED 59u
+#define REDDO2D_FIELD_RANGED 60u
+#define REDDO2D_FIELD_LAST32 61u
+#define REDDO2D_FIELD_PACKED8 62u
+#define REDDO2D_FIELD_RAW 63u
+#define REDDO2D_FIELD_PIXELS 64u
+#define REDDO2D_FIELD_TILES 65u
+#define REDDO2D_FIELD_TILESET 66u
+#define REDDO2D_FIELD_PROPERTIES 67u
 
 // the tests of a flag, which are the kinds of its rule, in the order of their words
 #define REDDO2D_TEST_TRUE 0u

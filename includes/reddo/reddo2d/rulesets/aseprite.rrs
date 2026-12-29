@@ -1,0 +1,263 @@
+rrs 1
+# The ruleset of Aseprite for the sprite text of reddo (sprite_format.md). It gives the bytes of the header, of a frame
+# and of each chunk of a `.aseprite` file. The import and the export both read it.
+#
+# `record <statement> at <code>` begins the fields of one chunk, and the code is the type of the chunk in hex. `header`
+# and `frame` are the header of the file and of a frame, and a record at `inside` is one that a field of another record
+# holds. Records of one statement with a `type` are the forms of a chunk, by the value of its member `type`.
+#
+# `field <key> <form>` is one value, in the order of the file. Each number is little endian:
+# - `uint8`, `int16`, `uint16`, `int32`, `uint32`, and `fixed32` for 16.16. `default` is the value that the text leaves
+#   out, and it is 0 where the field gives none.
+# - `name16` is a text with its count of bytes before it in 2 bytes, and `uuid` is 16 bytes.
+# - `rgba32` and `rgb24` are colors.
+# - `zero` is as many bytes of 0 as `more` gives. The text has them where one is not 0.
+# - `many16` and `many32` are a count of 2 or 4 bytes, and then the records of `in`. `ranged` is records with no count.
+#   `last32` is the last of them, and `first` is the first. `count32` is the count of the records of a later `listed`.
+# - `packed8` is a count in one byte, with 0 for 256, and then as many colors of 3 bytes.
+# - `blob32` is a count of 4 bytes and as many bytes.
+# - `raw`, `pixels`, `tiles` and `tileset` are the rows of an image. The last three go through zlib. The size of an
+#   image comes from the fields before it.
+# - `properties` is the maps of properties of a user data chunk.
+# - `typed` is the rest of the chunk, by the record of its type.
+#
+# `code <word> <number>` after a field is a word for one value of it. `flag <key> <bits> <test>` after a field is a truth
+# for a bit of it. With the test `given`, the bit tells whether the text has that key.
+#
+# `when <bits> with <key>` is for a field that is there where the value of the key has one of the bits. The key `header`
+# is the flags of the header of the file.
+#
+# The source is the file specification of Aseprite, docs/ase-file-specs.md.
+ruleset aseprite
+version 1.3
+
+record sprite at header
+field width uint16
+field height uint16
+field depth uint16
+field flags uint32
+flag layerOpacity 1 true
+flag groupBlend 2 true
+flag layerIds 4 true
+field speed uint16
+field free1 zero more 8
+field transparent uint8
+field free2 zero more 3
+field colors uint16
+field pixelWidth uint8
+field pixelHeight uint8
+field gridX int16
+field gridY int16
+field gridWidth uint16
+field gridHeight uint16
+field free3 zero more 84
+
+record frame at frame
+field duration uint16
+field free zero more 2
+
+# the palettes of the versions before 1.1, which the later versions still write
+record colors at 0004
+field "" many16 in packet
+
+record colors6 at 0011
+field "" many16 in packet
+
+record packet at inside
+field skip uint8
+field "" packed8
+
+record layer at 2004
+field flags uint16
+flag visible 1 true
+flag editable 2 true
+flag locked 4 true
+flag background 8 true
+flag linked 16 true
+flag collapsed 32 true
+flag reference 64 true
+field type uint16
+code image 0
+code group 1
+code tilemap 2
+field level uint16
+field width uint16
+field height uint16
+field blend uint16
+code normal 0
+code multiply 1
+code screen 2
+code overlay 3
+code darken 4
+code lighten 5
+code colorDodge 6
+code colorBurn 7
+code hardLight 8
+code softLight 9
+code difference 10
+code exclusion 11
+code hue 12
+code saturation 13
+code color 14
+code luminosity 15
+code addition 16
+code subtract 17
+code divide 18
+field opacity uint8 default 255
+field free zero more 3
+field name name16
+field tileset uint32 when 2 with type
+field id uuid when 4 with header
+
+record cel at 2005
+field layer uint16
+field x int16
+field y int16
+field opacity uint8 default 255
+field type uint16
+code raw 0
+code link 1
+code image 2
+code tilemap 3
+field z int16
+field free zero more 5
+field "" typed
+
+record cel at inside type 0
+field width uint16
+field height uint16
+field "" raw
+
+record cel at inside type 1
+field frame uint16
+
+record cel at inside type 2
+field width uint16
+field height uint16
+field "" pixels
+
+record cel at inside type 3
+field width uint16
+field height uint16
+field bits uint16 default 32
+field idMask uint32 default 536870911
+field flipX uint32 default 536870912
+field flipY uint32 default 1073741824
+field flipDiagonal uint32 default 2147483648
+field free4 zero more 10
+field "" tiles
+
+# more of the cel before it
+record precise at 2006
+field flags uint32
+flag bounds 1 true
+field x fixed32
+field y fixed32
+field width fixed32
+field height fixed32
+field free zero more 16
+
+record profile at 2007
+field type uint16
+code none 0
+code sRGB 1
+code icc 2
+field flags uint16
+flag fixedGamma 1 true
+field gamma fixed32
+field free zero more 8
+field "" blob32 when 2 with type
+
+record external at 2008
+field "" many32 in file more 8
+
+record file at inside
+field id uint32
+field type uint8
+code palette 0
+code tileset 1
+code properties 2
+code tileManagement 3
+field free zero more 7
+field name name16
+
+record tags at 2018
+field "" many16 in tag more 8
+
+record tag at inside
+field from uint16
+field to uint16
+field direction uint8
+code forward 0
+code reverse 1
+code pingpong 2
+code pingpongReverse 3
+field repeat uint16
+field free zero more 6
+field color rgb24
+field free2 zero more 1
+field name name16
+
+record palette at 2019
+field size uint32
+field first uint32
+field last last32 in color
+field free zero more 8
+field "" ranged in color
+
+record color at inside
+field flags uint16
+flag name 1 given
+field rgba rgba32
+field name name16 when 1 with flags
+
+# the data of the chunk before it, or of the sprite after a palette
+record data at 2020
+field flags uint32
+flag text 1 given
+flag color 2 given
+flag properties 4 given
+field text name16 when 1 with flags
+field color rgba32 when 2 with flags
+field "" properties when 4 with flags
+
+record slice at 2022
+field keys count32 in key
+field flags uint32
+flag nine 1 true
+flag pivot 2 true
+field free zero more 4
+field name name16
+field "" listed in key with keys
+
+record key at inside
+field frame uint32
+field x int32
+field y int32
+field width uint32
+field height uint32
+field centerX int32 when 1 with above
+field centerY int32 when 1 with above
+field centerWidth uint32 when 1 with above
+field centerHeight uint32 when 1 with above
+field pivotX int32 when 2 with above
+field pivotY int32 when 2 with above
+
+record tileset at 2023
+field id uint32
+field flags uint32
+flag external 1 true
+flag inside 2 true
+flag zeroEmpty 4 true
+flag matchX 8 true
+flag matchY 16 true
+flag matchDiagonal 32 true
+field count uint32
+field tileWidth uint16
+field tileHeight uint16
+field base int16 default 1
+field free zero more 14
+field name name16
+field file uint32 when 1 with flags
+field fileTileset uint32 when 1 with flags
+field "" tileset when 2 with flags

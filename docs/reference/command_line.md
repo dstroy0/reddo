@@ -15,6 +15,8 @@
 | `reddo import <file>` | a skeleton beside each JSON, binary or PSD |
 | `reddo import <map>` | [a map text](map_format.md) beside each TMX, TSX or TX file of Tiled |
 | `reddo export <map> <folder> tiled` | the file of Tiled of a map text |
+| `reddo import <sprite>` | [a sprite text](sprite_format.md) beside each file of Aseprite |
+| `reddo export <sprite> <folder> aseprite` | the file of Aseprite of a sprite text |
 | `reddo import <file> --merge <skeleton>` | the animations of the file, put into that skeleton |
 
 The word for the window takes two options of Spine, before the file or after it:

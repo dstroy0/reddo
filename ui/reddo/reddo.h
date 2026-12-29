@@ -279,13 +279,15 @@ int reddo_imported(const ReddoWordsCfg *args);
 // (reddo_import_words.c)
 int reddo_file_refused(const char *path, unsigned int line, unsigned int answer);
 
-// 1 where the path `path` is a file of Tiled, or a map text where `text` is not 0, by the end of its name
-// (reddo_map_text.c)
-int reddo_map_is(const char *path, int text);
-// The file of Tiled at `path` imported as a map text beside it. 1, or 0 with the refusal said
-int reddo_map_imported(const char *path);
-// The map text at `path` exported as a file of Tiled into the folder `folder`. 1, or 0 with the refusal said
-int reddo_map_exported(const char *path, const char *folder);
+// 1 where the end of the path `path` is that of a file of Tiled or of Aseprite, which goes into a text of reddo
+// (reddo_asset_text.c)
+int reddo_asset_is(const char *path);
+// 1 where the word `word` of an export is one of those programs
+int reddo_asset_word(const char *word);
+// The file at `path` imported as a text beside it. 1, or 0 with the refusal said
+int reddo_asset_imported(const char *path);
+// The text at `path` exported as a file of the program `word` into the folder `folder`. 1, or 0 with the refusal said
+int reddo_asset_exported(const char *path, const char *folder, const char *word);
 
 // The word `clean`: `reddo clean <skeleton|pattern|folder>...` does Clean Up of each skeleton and saves it. The answer
 // is the exit of the program (reddo_clean.c)

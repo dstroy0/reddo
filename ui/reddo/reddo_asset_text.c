@@ -1,45 +1,122 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// reddo_map_text.c: the files of Tiled at the command line. `reddo import level.tmx` writes the map text `level.map`
-// beside its file (map_text.h). A TSX gives a `.tileset`, and a TX gives a `.template`. `reddo export level.map
-// <folder> tiled` writes the file of Tiled into the folder.
+// reddo_asset_text.c: the files of other programs that go into a text of reddo at the command line, and back.
 //
-// An import goes through the record `<file>.import` beside its file (import_record.h). Thus a map text that a person
+// - `reddo import level.tmx` writes the map text `level.map` beside its file (map_text.h). A TSX gives a `.tileset`,
+// and
+//   a TX gives a `.template`. `reddo export level.map <folder> tiled` writes the file of Tiled into the folder.
+// - `reddo import hero.aseprite` writes the sprite text `hero.sprite` (sprite_text.h), and `reddo export hero.sprite
+//   <folder> aseprite` writes the file of Aseprite.
+//
+// An import goes through the record `<file>.import` beside its file (import_record.h). Thus a text that a person
 // changed stays, and the new one goes beside it. The record has the whole name of the file, as a map and a tileset can
 // have one name with two ends
 #include "../../includes/reddo/reddo2d/import_record.h"
 #include "../../includes/reddo/reddo2d/map_text.h"
+#include "../../includes/reddo/reddo2d/sprite_text.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "reddo.h"
 #include "reddo_started.h"
 
-// the ends of the names of the files of Tiled and of the map texts, each at the code of its root
-static const char *const s_tiled_ends[] = {".tmx", ".tsx", ".tx"};
-static const char *const s_text_ends[] = {".map", ".tileset", ".template"};
-#define MAP_TEXT_ENDS (EMBED_SIZEOF(s_text_ends) / EMBED_SIZEOF(s_text_ends[0]))
-_Static_assert((MAP_TEXT_ENDS == (REDDO2D_MAP_TEXT_TEMPLATE + 1u)) &&
-                   (EMBED_SIZEOF(s_tiled_ends) == EMBED_SIZEOF(s_text_ends)),
-               "each root of a map text must have its two ends");
+// the ends of the names of a program at most
+#define ASSET_ENDS 3u
 
-// The place of the end of the path `path` among the ends `ends`, REDDO2D_NONE for none of them
-static unsigned int map_end_found(const char *path, const char *const *ends)
+// What an import or an export takes: the bytes of a file or of a text, its output and its notes. `root` is the place of
+// its root among the ends of the program. `line` is the line or the byte of a refusal
+typedef struct
 {
-    unsigned int found = REDDO2D_NONE;
-    for (unsigned int at = 0u; at < MAP_TEXT_ENDS; at += 1u)
+    const char *bytes;
+    unsigned int length;
+    PlatformText *text;
+    PlatformText *notes;
+    unsigned int root;
+    unsigned int line;
+} AssetTrip;
+
+// The files of a program. `word` is its word for an export and in a record. `ends` has the ends of its files, and
+// `texts` has the end of the text for each of them. Then come its import and its export
+typedef struct
+{
+    const char *word;
+    const char *ends[ASSET_ENDS];
+    const char *texts[ASSET_ENDS];
+    unsigned int (*imported)(AssetTrip *trip);
+    unsigned int (*exported)(AssetTrip *trip);
+} AssetProgram;
+
+static unsigned int asset_map_imported(AssetTrip *trip)
+{
+    return EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .notes_out = trip->notes, .owner = g_reddo_owner,
+                      .line_out = &trip->line);
+}
+
+static unsigned int asset_map_exported(AssetTrip *trip)
+{
+    return EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .owner = g_reddo_owner, .root_out = &trip->root, .line_out = &trip->line);
+}
+
+static unsigned int asset_sprite_imported(AssetTrip *trip)
+{
+    return EMBED_CALL(reddo2d_sprite_text.imported, Reddo2dSpriteTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .notes_out = trip->notes, .owner = g_reddo_owner,
+                      .line_out = &trip->line);
+}
+
+static unsigned int asset_sprite_exported(AssetTrip *trip)
+{
+    return EMBED_CALL(reddo2d_sprite_text.exported, Reddo2dSpriteTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
+}
+
+static const AssetProgram s_programs[] = {
+    {"tiled", {".tmx", ".tsx", ".tx"}, {".map", ".tileset", ".template"}, asset_map_imported, asset_map_exported},
+    {"aseprite", {".aseprite", ".ase"}, {".sprite", ".sprite"}, asset_sprite_imported, asset_sprite_exported}};
+#define ASSET_PROGRAMS (EMBED_SIZEOF(s_programs) / EMBED_SIZEOF(s_programs[0]))
+
+// The program whose files have the end of the path `path`, with the place of that end into `end`. EMBED_NULL is none
+static const AssetProgram *asset_program_found(const char *path, unsigned int *end)
+{
+    const AssetProgram *found = EMBED_NULL;
+    for (unsigned int at = 0u; at < (ASSET_PROGRAMS * ASSET_ENDS); at += 1u)
     {
-        found = reddo_path_ends(path, ends[at]) ? at : found;
+        const AssetProgram *const program = &s_programs[at / ASSET_ENDS];
+        const char *const own = program->ends[at % ASSET_ENDS];
+        const int is = (own != EMBED_NULL) && reddo_path_ends(path, own);
+        found = is ? program : found;
+        *end = is ? (at % ASSET_ENDS) : *end;
     }
     return found;
 }
 
-int reddo_map_is(const char *path, int text)
+int reddo_asset_is(const char *path)
 {
-    return map_end_found(path, text ? s_text_ends : s_tiled_ends) != REDDO2D_NONE;
+    unsigned int end = 0u;
+    return asset_program_found(path, &end) != EMBED_NULL;
+}
+
+// the program of the word `word` of an export, EMBED_NULL for none
+static const AssetProgram *asset_program_named(const char *word)
+{
+    const AssetProgram *found = EMBED_NULL;
+    for (unsigned int at = 0u; at < ASSET_PROGRAMS; at += 1u)
+    {
+        found = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = word, .other = s_programs[at].word, .cap = PATH_MAX_LEN)
+                    ? &s_programs[at]
+                    : found;
+    }
+    return found;
+}
+
+int reddo_asset_word(const char *word)
+{
+    return asset_program_named(word) != EMBED_NULL;
 }
 
 // The file at `path` read whole into a cell, which goes into `bytes` for the caller to give back, with its size into
 // `size`. The answer is REDDO2D_READ, or a refusal with no cell
-static unsigned int map_file_read(const char *path, char **bytes, unsigned long long *size)
+static unsigned int asset_file_read(const char *path, char **bytes, unsigned long long *size)
 {
     *bytes = EMBED_NULL;
     if (!platform_file_size(path, size))
@@ -67,7 +144,7 @@ static unsigned int map_file_read(const char *path, char **bytes, unsigned long 
 }
 
 // Each note `<line>: <text>` of `notes` said for the file at `path`. A line of 0 names no line
-static void map_notes_said(const char *path, PlatformText *notes)
+static void asset_notes_said(const char *path, PlatformText *notes)
 {
     const char *const text = platform_text_bytes(notes);
     // the notes are below REDDO2D_FILE_BYTES, which a size holds
@@ -96,7 +173,7 @@ static void map_notes_said(const char *path, PlatformText *notes)
 }
 
 // The path `path` cut into its folder, `.` for none, and the name of its file. 1, or 0 for a path past its bound
-static int map_path_cut(const char *path, char *folder, char *name)
+static int asset_path_cut(const char *path, char *folder, char *name)
 {
     const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = path, .cap = PATH_MAX_LEN);
     const char *const slash = EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = path, .cap = length, .byte = '/');
@@ -113,7 +190,7 @@ static int map_path_cut(const char *path, char *folder, char *name)
 }
 
 // The name `name` with the end `end` in place of its last one, into `out` of PATH_MAX_LEN bytes. 1, or 0 past its bound
-static int map_name_ended(const char *name, const char *end, char *out)
+static int asset_name_ended(const char *name, const char *end, char *out)
 {
     const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES);
     const char *const dot = EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = name, .cap = length, .byte = '.');
@@ -123,9 +200,10 @@ static int map_name_ended(const char *name, const char *end, char *out)
     return mmgr_line_finish(&line) != 0u;
 }
 
-// The map text `text` of the file at `path` written beside it through its record. The answer is REDDO2D_READ, or a
-// refusal
-static unsigned int map_text_recorded(const char *path, const char *bytes, unsigned long long size, PlatformText *text)
+// The text `text` of the file at `path` written beside it through its record. `program` is the program of the file, and
+// `end` is the place of its end. The answer is REDDO2D_READ, or a refusal
+static unsigned int asset_text_recorded(const AssetProgram *program, unsigned int end, const char *path,
+                                        const char *bytes, unsigned long long size, PlatformText *text)
 {
     char folder[PATH_MAX_LEN];
     char name[REDDO2D_CHAIN_BYTES];
@@ -134,13 +212,8 @@ static unsigned int map_text_recorded(const char *path, const char *bytes, unsig
     char put[REDDO2D_ART_PATH];
     Reddo2dImportRecord record;
     const char *const made = platform_text_bytes(text);
-    const unsigned int kind = map_end_found(path, s_tiled_ends);
-    if (kind == REDDO2D_NONE)
-    {
-        // the caller gives a file of Tiled alone
-        return REDDO2D_UNKNOWN;
-    }
-    if ((made == EMBED_NULL) || !map_path_cut(path, folder, name) || !map_name_ended(name, s_text_ends[kind], file))
+    if ((made == EMBED_NULL) || !asset_path_cut(path, folder, name) ||
+        !asset_name_ended(name, program->texts[end], file))
     {
         return (made == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
     }
@@ -150,8 +223,8 @@ static unsigned int map_text_recorded(const char *path, const char *bytes, unsig
     const int fits = mmgr_line_finish(&line) != 0u;
     unsigned int answer =
         EMBED_CALL(reddo2d_import_record.begun, Reddo2dImportRecordCfg, .record = &record, .folder = folder,
-                   .name = name, .kind = "tiled", .source = name, .bytes = bytes, .size = size, .owner = g_reddo_owner,
-                   .text_place = platform_owner_place(g_reddo_owner));
+                   .name = name, .kind = program->word, .source = name, .bytes = bytes, .size = size,
+                   .owner = g_reddo_owner, .text_place = platform_owner_place(g_reddo_owner));
     if (answer == REDDO2D_READ)
     {
         answer =
@@ -178,12 +251,13 @@ static unsigned int map_text_recorded(const char *path, const char *bytes, unsig
     return (answer == REDDO2D_READ) ? ended : answer;
 }
 
-int reddo_map_imported(const char *path)
+int reddo_asset_imported(const char *path)
 {
+    unsigned int end = 0u;
+    const AssetProgram *const program = asset_program_found(path, &end);
     char *bytes = EMBED_NULL;
     unsigned long long size = 0ULL;
-    unsigned int line = 0u;
-    unsigned int answer = map_file_read(path, &bytes, &size);
+    unsigned int answer = (program != EMBED_NULL) ? asset_file_read(path, &bytes, &size) : REDDO2D_UNKNOWN;
     if (answer != REDDO2D_READ)
     {
         return reddo_file_refused(path, 0u, answer);
@@ -193,26 +267,26 @@ int reddo_map_imported(const char *path)
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
-    answer = EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = bytes, .length = (unsigned int)size,
-                        .text_out = &text, .notes_out = &notes, .owner = g_reddo_owner, .line_out = &line);
-    map_notes_said(path, &notes);
-    answer = (answer == REDDO2D_READ) ? map_text_recorded(path, bytes, size, &text) : answer;
+    AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes};
+    answer = program->imported(&trip);
+    asset_notes_said(path, &notes);
+    answer = (answer == REDDO2D_READ) ? asset_text_recorded(program, end, path, bytes, size, &text) : answer;
     platform_text_ended(&notes);
     platform_text_ended(&text);
     g_platform_guard->buf_release(bytes, g_reddo_owner);
-    return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
+    return (answer == REDDO2D_READ) || reddo_file_refused(path, trip.line, answer);
 }
 
-// The file of Tiled `text` of the map text at `path` written into the folder `folder`, which the call makes. The answer
-// is REDDO2D_READ, or a refusal
-static unsigned int map_file_written(const char *path, const char *folder, unsigned int root, PlatformText *text)
+// The file `text` of the text at `path` written into the folder `folder` with the end `end`. The call makes the folder.
+// The answer is REDDO2D_READ, or a refusal
+static unsigned int asset_file_written(const char *path, const char *folder, const char *end, PlatformText *text)
 {
     char from[PATH_MAX_LEN];
     char name[REDDO2D_CHAIN_BYTES];
     char file[PATH_MAX_LEN];
     char out[PATH_MAX_LEN];
     const char *const bytes = platform_text_bytes(text);
-    if ((bytes == EMBED_NULL) || !map_path_cut(path, from, name) || !map_name_ended(name, s_tiled_ends[root], file))
+    if ((bytes == EMBED_NULL) || !asset_path_cut(path, from, name) || !asset_name_ended(name, end, file))
     {
         return (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
     }
@@ -228,13 +302,12 @@ static unsigned int map_file_written(const char *path, const char *folder, unsig
     return written ? REDDO2D_READ : REDDO2D_UNWRITTEN;
 }
 
-int reddo_map_exported(const char *path, const char *folder)
+int reddo_asset_exported(const char *path, const char *folder, const char *word)
 {
+    const AssetProgram *const program = asset_program_named(word);
     char *bytes = EMBED_NULL;
     unsigned long long size = 0ULL;
-    unsigned int line = 0u;
-    unsigned int root = REDDO2D_NONE;
-    unsigned int answer = map_file_read(path, &bytes, &size);
+    unsigned int answer = (program != EMBED_NULL) ? asset_file_read(path, &bytes, &size) : REDDO2D_UNKNOWN;
     if (answer != REDDO2D_READ)
     {
         return reddo_file_refused(path, 0u, answer);
@@ -242,10 +315,13 @@ int reddo_map_exported(const char *path, const char *folder)
     PlatformText text;
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
-    answer = EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = bytes, .length = (unsigned int)size,
-                        .text_out = &text, .owner = g_reddo_owner, .root_out = &root, .line_out = &line);
-    answer = (answer == REDDO2D_READ) ? map_file_written(path, folder, root, &text) : answer;
+    AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text};
+    answer = program->exported(&trip);
+    answer = ((answer == REDDO2D_READ) && ((trip.root >= ASSET_ENDS) || (program->ends[trip.root] == EMBED_NULL)))
+                 ? REDDO2D_UNKNOWN
+                 : answer;
+    answer = (answer == REDDO2D_READ) ? asset_file_written(path, folder, program->ends[trip.root], &text) : answer;
     platform_text_ended(&text);
     g_platform_guard->buf_release(bytes, g_reddo_owner);
-    return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
+    return (answer == REDDO2D_READ) || reddo_file_refused(path, trip.line, answer);
 }
