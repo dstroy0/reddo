@@ -524,6 +524,7 @@ static void reddo_export_ticked(Reddo *reddo)
 static void reddo_drawn(Reddo *reddo)
 {
     reddo->owed = 0;
+    reddo->stepped = 0;
     if (!reddo->game)
     {
         EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .key = EMBED_NULL, .shown_out = &reddo->shown);
@@ -538,6 +539,35 @@ static void reddo_drawn(Reddo *reddo)
     EMBED_CALL(reddo_chrome_parts, ReddoCfg, .reddo = reddo);
     EMBED_CALL(system_raster.present, SystemRasterCfg, .system = reddo->system, .raster = reddo->raster,
                .border_active = REDDO_BORDER_ACTIVE, .border_inactive = reddo->palette->line);
+}
+
+// The step of the lattice drawn: only the parts of the window where the lattice shows. The view keeps its pixels,
+// because the panels cover the lattice (viewpanels.h). The result is 0 where the window needs a whole frame. A menu or
+// a tip that is open blends with what is under it, and the chrome can need a whole frame too (window/chrome.h)
+static int reddo_stepped_drawn(Reddo *reddo)
+{
+    Rect parts[WINDOW_CHROME_GROUND_PARTS];
+    if ((menus_levels() != 0u) || EMBED_CALL(window_tip_read.state, TipCfg)->displayed)
+    {
+        return 0;
+    }
+    const unsigned int count =
+        EMBED_CALL(window_chrome_ground_table.step, WindowChromeCfg, .chrome = &reddo->chrome,
+                   .frame_read = &reddo->frame, .palette = reddo->palette, .raster = reddo->raster, .parts_out = parts);
+    if (count == 0u)
+    {
+        return 0;
+    }
+    reddo->stepped = 0;
+    // the frames a second in the title count the frames of the view alone, and Editor frame rate limits each frame
+    reddo->rate.drawn_ns = platform_clock_ns();
+    EMBED_CALL(reddo_chrome_parts, ReddoCfg, .reddo = reddo);
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        EMBED_CALL(system_raster.present_part, SystemRasterCfg, .system = reddo->system, .raster = reddo->raster,
+                   .part = parts[at], .border_active = REDDO_BORDER_ACTIVE, .border_inactive = reddo->palette->line);
+    }
+    return 1;
 }
 
 // A command of the door run on the window thread, as the strip and the keys run it. The window then owes a frame
@@ -589,14 +619,14 @@ static void reddo_framed(const ReddoCfg *args)
         }
     }
     EMBED_CALL(reddo_chrome_ticked, ReddoCfg, .reddo = reddo);
-    const int drawable = reddo->owed && (reddo->frame.width != 0u) && (reddo->raster != EMBED_NULL) &&
-                         (reddo->raster->pixels != EMBED_NULL);
+    const int drawable = (reddo->owed || reddo->stepped) && (reddo->frame.width != 0u) &&
+                         (reddo->raster != EMBED_NULL) && (reddo->raster->pixels != EMBED_NULL);
     const int due = reddo_rate_due(
         &reddo->rate, EMBED_CALL(reddo_skeleton_size.value, ReddoSkeletonSizeCfg, .at = REDDO_SKELETON_SIZE_RATE),
         platform_clock_ns());
     // a frame before its time at Editor frame rate stays owed, and the pacer wakes the window at each refresh for it
     reddo->rate_waits = drawable && !due;
-    if (drawable && due)
+    if (drawable && due && (reddo->owed || !reddo_stepped_drawn(reddo)))
     {
         reddo_drawn(reddo);
     }
@@ -1547,8 +1577,8 @@ static void reddo_chrome_ticked(const ReddoCfg *args)
     }
     reddo_menus_ticked(args);
     // the paint of the lattice that ended, shown
-    reddo->owed =
-        EMBED_CALL(window_chrome_ground_table.shown, WindowChromeCfg, .chrome = &reddo->chrome) || reddo->owed;
+    reddo->stepped =
+        EMBED_CALL(window_chrome_ground_table.shown, WindowChromeCfg, .chrome = &reddo->chrome) || reddo->stepped;
     const unsigned int bits =
         EMBED_CALL(window_chrome.tick, WindowChromeCfg, .chrome = &reddo->chrome, .frame = &reddo->frame,
                    .palette = reddo->palette, .menubar = &reddo->menubar, .buttons_more_read = EMBED_NULL,
@@ -1563,6 +1593,9 @@ static void reddo_chrome_ground(const ReddoCfg *args)
 {
     Reddo *const reddo = args->reddo;
     const unsigned long long now_ms = clock_milliseconds();
+    // the panels of both editors fill the whole place of the view, and they cover the lattice where their colors do
+    const int covers = (ALPHA_OF(reddo->palette->well) == 255u) && (ALPHA_OF(reddo->palette->surface) == 255u);
+    reddo->chrome.covered = covers ? reddo->frame.editor : (Rect){0, 0, 0, 0};
     (void)EMBED_CALL(window_chrome.ground, WindowChromeCfg, .chrome = &reddo->chrome, .frame_read = &reddo->frame,
                      .palette = reddo->palette, .raster = reddo->raster, .time_ms = now_ms);
     EMBED_CALL(window_chrome.panes, WindowChromeCfg, .chrome = &reddo->chrome, .frame_read = &reddo->frame,

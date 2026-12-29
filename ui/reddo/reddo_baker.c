@@ -174,13 +174,15 @@ void reddo_sheet_baked(Reddo *reddo)
 #define REDDO_PAUSE_MS 16ULL
 
 // A wait of the pacer: its word, REDDO_PACER_*, and the generation of the wake that the window read before the push.
-// Then come its ticket and whether the window pushed it
+// Then come its ticket and whether the window pushed it. Last, 1 from the end of the wait, which the job writes before
+// it wakes the window. The window can answer that wake before the job ends, and it then has to push the next wait
 typedef struct
 {
     embed_atomic_word_value word;
     unsigned int seen;
     embed_u32 ticket;
     int pushed;
+    embed_atomic_word over;
 } ReddoPace;
 
 // the wake that ends a wait for a deadline, where the window gives another one
@@ -189,7 +191,7 @@ static Wake s_pace_wake = WAKE_INIT;
 static int reddo_pace_ran(void *job)
 {
     // Explicit cast reads the job of the ring as the wait that the window pushed
-    const ReddoPace *const pace = (const ReddoPace *)job;
+    ReddoPace *const pace = (ReddoPace *)job;
     if (pace->word == REDDO_PACER_REFRESH)
     {
         if (system_refresh_wait() == 0)
@@ -203,6 +205,7 @@ static int reddo_pace_ran(void *job)
         // the window gave another deadline, or reddo ends
         return 1;
     }
+    EMBED_CALL(embed_atomic_word_table.store, EmbedAtomicWordStoreCfg, .word = &pace->over, .value = 1u);
     EMBED_CALL(system_table.wake, SystemCfg, .system = reddo_state()->system);
     return 1;
 }
@@ -234,7 +237,8 @@ void reddo_pace_told(const ReddoCfg *args)
     Reddo *const reddo = args->reddo;
     const embed_atomic_word_value next = EMBED_CALL(reddo_chrome_paced, ReddoReadCfg, .reddo = args->reddo);
     const ReddoPace *const last = &s_paces[s_pace_last];
-    const int waits = last->pushed && !ticket_order_done(&s_pace_workers.jobs, last->ticket);
+    const int waits = last->pushed && !ticket_order_done(&s_pace_workers.jobs, last->ticket) &&
+                      (EMBED_CALL(embed_atomic_word_table.load, EmbedAtomicWordLoadCfg, .word = &last->over) == 0u);
     // with no worker, no job can run. A wait for the same word goes on
     if (!s_pacer_runs || (waits && (next == reddo->paced)))
     {
@@ -253,6 +257,7 @@ void reddo_pace_told(const ReddoCfg *args)
         // the wait that had this place a lap ago reads it until its end
         job_workers_waited(&s_pace_workers, pace->ticket);
     }
+    EMBED_CALL(embed_atomic_word_table.store, EmbedAtomicWordStoreCfg, .word = &pace->over, .value = 0u);
     pace->word = next;
     pace->seen = EMBED_CALL(wake_internal.wake_read, WakeCtx, .wake = &s_pace_wake);
     pace->ticket = job_workers_push(&s_pace_workers, pace);
