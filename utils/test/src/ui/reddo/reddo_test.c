@@ -1231,6 +1231,13 @@ static void reddo_unsaved_refused_checked(Reddo *reddo)
                    platform_file_written(reddo->path, s_apart, EMBED_SIZEOF(s_apart) - 1u) &&
                    EMBED_CALL(reddo_unsaved_asked, ReddoCfg, .reddo = reddo),
                "a file that another program wrote asks too");
+    EMBED_CALL(reddo_unsaved_keyed, ReddoCfg, .reddo = reddo, .text = "Escape");
+    (void)EMBED_CALL(reddo_unsaved_framed, ReddoCfg, .reddo = reddo);
+    reddo->close_unasked = 1;
+    check_that(!EMBED_CALL(reddo_unsaved_asked, ReddoCfg, .reddo = reddo) && !reddo_unsaved_displayed(),
+               "with --no-save-prompt, a close asks nothing about unsaved changes");
+    reddo->close_unasked = 0;
+    (void)EMBED_CALL(reddo_unsaved_asked, ReddoCfg, .reddo = reddo);
     s_refuses = 1;
     EMBED_CALL(reddo_unsaved_keyed, ReddoCfg, .reddo = reddo, .text = "Enter");
     check_that(!EMBED_CALL(reddo_unsaved_framed, ReddoCfg, .reddo = reddo) && !reddo_unsaved_displayed() &&
@@ -1403,6 +1410,20 @@ static void reddo_top_checked(void)
     check_that(whole && reddo_words_read(&read, 2, words) &&
                    EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = read.root, .other = full, .cap = PATH_MAX_LEN),
                "the top of the tree with other slashes is the whole path that the programs use");
+    char animate[] = "--animate-mode";
+    char unasked[] = "--no-save-prompt";
+    char other[] = "--wrong";
+    char *all[4] = {program, animate, name, unasked};
+    char *wrong[3] = {program, name, other};
+    char *two[3] = {program, name, name};
+    static Reddo opened;
+    static Reddo refused;
+    check_that((read.animate_waits == 0) && (read.close_unasked == 0) && reddo_words_read(&opened, 4, all) &&
+                   (opened.relative == name) && (opened.animate_waits == 1) && (opened.close_unasked == 1),
+               "the options of a run stand before the file or after it");
+    check_that(!reddo_words_read(&refused, 3, wrong) && !reddo_words_read(&refused, 3, two) &&
+                   !reddo_words_read(&refused, 1, words),
+               "another option, a second file and no file are a refusal");
     (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = REDDO_SETTING_ROOT,
                      .value = had ? before : EMBED_NULL);
 }

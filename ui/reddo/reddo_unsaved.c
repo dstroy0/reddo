@@ -42,7 +42,7 @@ int reddo_unsaved_displayed(void)
 int reddo_unsaved_asked(const ReddoCfg *args)
 {
     Reddo *const reddo = args->reddo;
-    if (s_unsaved.dialog.displayed || !reddo->viewed ||
+    if (s_unsaved.dialog.displayed || !reddo->viewed || (reddo->close_unasked != 0) ||
         !EMBED_CALL(reddo_text.modified, ReddoTextCfg, .key = reddo->view_key))
     {
         return s_unsaved.dialog.displayed;

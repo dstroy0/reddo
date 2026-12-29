@@ -2,6 +2,7 @@
 
 | Word | Work |
 |---|---|
+| `reddo <file>` | a skeleton or a game in the window |
 | `reddo export <skeleton> <folder> json` | the JSON. `binary`, `json+pack` and `binary+pack` are the other kinds |
 | `reddo export <skeleton> <folder>/ html` | the page `<skeleton>.html` in the folder |
 | `reddo export <skeleton> <folder> <settings>` | the export of a settings file |
@@ -10,6 +11,12 @@
 | `reddo unpack <atlas> <folder>` | the images of an atlas |
 | `reddo import <file>` | a skeleton beside each JSON, binary or PSD |
 | `reddo import <file> --merge <skeleton>` | the animations of the file, put into that skeleton |
+
+The word for the window takes two options of Spine, before the file or after it:
+
+- `--animate-mode` opens a skeleton in animate mode, with its first animation.
+- `--no-save-prompt` closes the window with no question about unsaved changes. The file does not get
+  them. Only an automatic backup can have them.
 
 `--set <name>=<value>` changes a member of the settings, after their file, and a run can have many. The names are those
 of a settings file: `--set fps=12`. A member of the packer of an export starts with `packAtlas.`, such as

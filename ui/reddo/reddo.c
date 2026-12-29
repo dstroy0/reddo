@@ -122,6 +122,8 @@ static void reddo_released(const ReddoCfg *args);
 static void reddo_scene_begun(const ReddoCfg *args);
 // the backup of the text of the view, where its time came
 static void reddo_backup_framed(Reddo *reddo);
+// the skeleton editor put in animate mode where the command line asked for it, once its first sheet is there
+static void reddo_animate_begun(Reddo *reddo);
 // the state of the Scene saved in reddo's folder, before the editor closes the game
 static void reddo_scene_ended(const ReddoCfg *args);
 
@@ -136,15 +138,41 @@ Reddo *reddo_state(void)
 // the events of the window of reddo
 static const SystemEvents s_reddo_events;
 
-// The word and the settings of reddo read into `reddo`. They are the path of the file, the top of the tree, and the
-// width of the window of tab. The whole path of the file goes into the state too. 1, or 0 where the path or the top
-// does not read
+// The options of a run of reddo, as Spine has them
+#define REDDO_WORD_ANIMATE "--animate-mode"
+#define REDDO_WORD_UNASKED "--no-save-prompt"
+
+// The words of the command line read into `reddo`: the path of one file, and the options before it or after it. 1, or 0
+// for another option, for a second path and for no path
+static int reddo_options_read(Reddo *reddo, int word_count, char **words)
+{
+    reddo->relative = EMBED_NULL;
+    int reads = 1;
+    for (int at = 1; at < word_count; at += 1)
+    {
+        const char *const word = words[at];
+        const int animates = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = word, .other = REDDO_WORD_ANIMATE,
+                                        .cap = EMBED_SIZEOF(REDDO_WORD_ANIMATE)) != 0;
+        const int unasked = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = word, .other = REDDO_WORD_UNASKED,
+                                       .cap = EMBED_SIZEOF(REDDO_WORD_UNASKED)) != 0;
+        const int path = !animates && !unasked && (word[0] != '-');
+        reddo->animate_waits |= animates;
+        reddo->close_unasked |= unasked;
+        reads &= animates || unasked || (path && (reddo->relative == EMBED_NULL));
+        reddo->relative = path ? word : reddo->relative;
+    }
+    return reads && (reddo->relative != EMBED_NULL);
+}
+
+// The words and the settings of reddo read into `reddo`. They are the path of the file, its options, the top of the
+// tree, and the width of the window of tab. The whole path of the file goes into the state too. 1, or 0 where the path
+// or the top does not read
 static int reddo_words_read(Reddo *reddo, int word_count, char **words)
 {
-    reddo->relative = (word_count == 2) ? words[1] : EMBED_NULL;
+    const int read = reddo_options_read(reddo, word_count, words);
     // the whole path of the top, as each program writes it. The door finds a window by that path
     char named[PATH_MAX_LEN];
-    if ((reddo->relative == EMBED_NULL) || !reddo_setting_read(REDDO_SETTING_ROOT, named, EMBED_SIZEOF(named)) ||
+    if (!read || !reddo_setting_read(REDDO_SETTING_ROOT, named, EMBED_SIZEOF(named)) ||
         !EMBED_CALL(query_capacity_path_internal.path_full, QueryCapacityPathCtx, .path = named, .full = reddo->root,
                     .capacity = EMBED_SIZEOF(reddo->root)))
     {
@@ -538,6 +566,7 @@ static void reddo_framed(const ReddoCfg *args)
         reddo->owed = EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = reddo->view_key,
                                  .now_ms = clock_milliseconds()) ||
                       reddo->owed;
+        reddo_animate_begun(reddo);
         reddo->owed = reddo_skeletonview_slides_stepped(clock_milliseconds()) || reddo->owed;
         // a drag in the tree goes on while its pointer stands still
         int x = 0;
@@ -565,6 +594,22 @@ static void reddo_framed(const ReddoCfg *args)
     if (reddo_unsaved_framed(args))
     {
         EMBED_CALL(system_table.close, SystemCfg, .system = reddo->system);
+    }
+}
+
+static void reddo_animate_begun(Reddo *reddo)
+{
+    if (reddo->animate_waits == 0)
+    {
+        return;
+    }
+    EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .key = EMBED_NULL, .shown_out = &reddo->shown);
+    // the first bake gives the animations, and the first of them is then the active one
+    if ((reddo->shown.head != EMBED_NULL) && (reddo->shown.head->puts != 0ULL))
+    {
+        EMBED_CALL(reddo_skeleton_editor.moded, ReddoSkeletonEditorCfg, .mode = REDDO_SKELETON_EDITOR_ANIMATE);
+        reddo->animate_waits = 0;
+        reddo->owed = 1;
     }
 }
 

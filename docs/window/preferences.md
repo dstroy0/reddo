@@ -1,5 +1,7 @@
 # Preferences
 
+![The Settings of Preferences](../images/preferences.png)
+
 ## The window
 
 The gear at the foot of the strip of reddo opens and closes Preferences, and the gear is lit while the window is open. The

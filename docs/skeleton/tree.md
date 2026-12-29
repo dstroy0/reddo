@@ -1,5 +1,7 @@
 # The tree
 
+![The tree with a search for `art`, and the properties of the selected bone](../images/skeleton_tree.png)
+
 ## The rows
 
 The tree is the Hierarchy at the left of the window. The Inspector at the right has the properties of its selection. Each root bone comes first, in the order of the file.

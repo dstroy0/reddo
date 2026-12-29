@@ -150,6 +150,10 @@ typedef struct
     int game;
     // 1 from the frame that put the state of the Scene of the game back (reddo.c)
     int scene_begun;
+    // the options of the command line: 1 until the frame that opens animate mode, and 1 where a close asks nothing
+    // about unsaved changes
+    int animate_waits;
+    int close_unasked;
     unsigned int monitor_width;
     unsigned int monitor_height;
     // the width of the window of tab, which reddo opens at, 0 where tab gave none

@@ -1,5 +1,20 @@
 # The tools
 
+Seven tools change a skeleton in the viewport. Press the hotkey of a tool, then drag.
+
+| Tool | Key | Use it to |
+|---|---|---|
+| Pose | B | pull a hand or a foot, and the bones over it follow |
+| Weights | G | paint how much each vertex goes with a bone. [Weights](weights.md) |
+| Rotate | C | turn a bone or an attachment |
+| Translate | V | move it |
+| Scale | X | make it larger or smaller |
+| Shear | Z | slant a bone |
+| Create | N | make a new bone |
+
+Turn bones where you can, and move them only where a turn does not do the work. A turned bone keeps its distance from its
+parent, and thus the joint stays whole.
+
 ## The main toolbar
 
 The main toolbar of Spine stands under the viewport. It holds the Pose tool, the tools Rotate, Translate, Scale and Shear,

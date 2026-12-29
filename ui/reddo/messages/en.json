@@ -350,7 +350,7 @@
     "reddo.unsaved-changes": "Your project has unsaved changes.",
     "reddo.unsaved-continue": "Continue without saving",
     "reddo.unsaved-save": "Save and continue",
-    "reddo.usage": "reddo <skeleton|game>",
+    "reddo.usage": "reddo <skeleton|game> [--animate-mode] [--no-save-prompt]",
     "reddo.view-not-open": "the view does not open"
   }
 }
