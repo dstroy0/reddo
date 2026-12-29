@@ -407,7 +407,7 @@ int reddo_ran(const ReddoWordsCfg *args)
     Reddo *const reddo = &s_reddo;
     if (!reddo_words_read(reddo, args->count, args->words))
     {
-        reddo_message_said("reddo.usage");
+        reddo_usage_said();
         return 2;
     }
     int exit = 1;

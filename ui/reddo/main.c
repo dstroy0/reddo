@@ -73,6 +73,15 @@ int program_main(int word_count, char **words)
 {
     (void)pool_made(POOL_BYTES);
     const ReddoWordsCfg given = {word_count, words};
+    // a word of the command line can come before the question for help
+    for (int at = 1; (at < word_count) && (at < 3); at += 1)
+    {
+        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[at], .other = "--help", .cap = EMBED_SIZEOF("--help")))
+        {
+            reddo_usage_said();
+            return 0;
+        }
+    }
     if ((word_count >= 2) &&
         EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[1], .other = "bake", .cap = EMBED_SIZEOF("bake")))
     {

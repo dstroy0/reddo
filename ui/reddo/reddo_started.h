@@ -48,6 +48,9 @@
 
 // The message `id` said with the end of a line
 void reddo_message_said(const char *id);
+// The usage of reddo said. The words of its command line come from the catalog of the commands. Each has what it takes,
+// and what it does on the line after
+void reddo_usage_said(void);
 
 // 1 where a menu of the bar or a popup menu has a row whose command is `text`, and else 0. A setting of Preferences is
 // no command
