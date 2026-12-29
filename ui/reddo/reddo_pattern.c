@@ -168,3 +168,15 @@ int reddo_pattern_listed(const ReddoPatternCfg *args)
     g_platform_guard->buf_release(work, args->owner);
     return listed;
 }
+
+int reddo_pattern_path(const ReddoPatternFiles *files, unsigned int at, char *path)
+{
+    VerbaLinea line = mmgr_line_over(path, PATH_MAX_LEN);
+    mmgr_line_put(&line, files->folder);
+    const embed_word length = line.at;
+    // a folder of a pattern has a slash at its end, and a folder alone can have none
+    const int slashed = (length != 0u) && ((files->folder[length - 1u] == '/') || (files->folder[length - 1u] == '\\'));
+    mmgr_line_put(&line, slashed ? "" : "/");
+    mmgr_line_put(&line, files->names[at]);
+    return mmgr_line_finish(&line) != 0u;
+}

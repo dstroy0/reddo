@@ -1,8 +1,9 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// reddo_import_words_test.c: the check of the word `import` of reddo, and of the paths with wildcards that it takes
-// (ui/reddo/reddo_import_words.c, ui/reddo/reddo_pattern.c). An import writes a skeleton beside its file. A merge puts
-// the animations of the files into one skeleton, and a merge that does not read leaves that skeleton as it is
+// reddo_import_words_test.c: the check of the words `import` and `clean` of reddo, and of the paths with wildcards that
+// it takes (ui/reddo/reddo_import_words.c, ui/reddo/reddo_pattern.c). An import writes a skeleton beside its file. A
+// merge puts the animations of the files into one skeleton, and a merge that does not read leaves that skeleton as it
+// is
 #include "../../../../../ui/reddo/reddo.h"
 #include "../../../../../ui/reddo/reddo_pattern.h"
 #include "../../check/check.h"
@@ -80,17 +81,16 @@ static int said_has(const char *part)
                       .other_len = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = part, .cap = CHECK_BYTES)) != 0;
 }
 
-// The exit of `reddo import` with the words up to the first EMBED_NULL. A word that starts with `@` is a path of the
-// folder of the check
-static int imported(const char *const *given)
+// The exit of the word `run` of reddo, whose name is `word`, with the words up to the first EMBED_NULL. A word that
+// starts with `@` is a path of the folder of the check
+static int word_ran(int (*run)(const ReddoWordsCfg *args), char *word, const char *const *given)
 {
     static char s_words[CHECK_WORDS][PATH_MAX_LEN];
     char *words[CHECK_WORDS + 2u];
     int count = 2;
     static char program[] = "reddo";
-    static char name[] = "import";
     words[0] = program;
-    words[1] = name;
+    words[1] = word;
     for (unsigned int at = 0u; (at < CHECK_WORDS) && (given[at] != EMBED_NULL); at += 1u)
     {
         if (given[at][0] == '@')
@@ -105,11 +105,14 @@ static int imported(const char *const *given)
         count += 1;
     }
     s_line = mmgr_line_over(s_said, EMBED_SIZEOF(s_said));
-    const int answer = EMBED_CALL(reddo_imported, ReddoWordsCfg, .count = count, .words = words);
+    const int answer = EMBED_CALL(run, ReddoWordsCfg, .count = count, .words = words);
     (void)mmgr_line_finish(&s_line);
     return answer;
 }
-#define IMPORTED(...) imported((const char *const[CHECK_WORDS + 1u]){__VA_ARGS__})
+static char s_import[] = "import";
+static char s_clean[] = "clean";
+#define IMPORTED(...) word_ran(reddo_imported, s_import, (const char *const[CHECK_WORDS + 1u]){__VA_ARGS__})
+#define CLEANED(...) word_ran(reddo_cleaned, s_clean, (const char *const[CHECK_WORDS + 1u]){__VA_ARGS__})
 
 static void patterns_checked(void)
 {
@@ -132,6 +135,28 @@ static void patterns_checked(void)
     check_that(!reddo_pattern_is(&plain), "a wildcard in a folder makes no pattern");
 }
 
+// the word `clean`: a skeleton with a key that changes no pose, one with none, and one that does not read
+static void cleaned_checked(void)
+{
+    static const char s_keys[] = CHECK_BONES "animation nod\ntime 0\nroot.arm.rotate(deg 5)\ntime 0.5\n"
+                                             "root.arm.rotate(deg 5)\ntime 1\nroot.arm.rotate(deg 5)\ntime 2\n"
+                                             "root.arm.rotate(deg 7)\nend\n";
+    file_put("tidy_a.skeleton", s_keys);
+    file_put("tidy_b.skeleton", CHECK_BONES CHECK_ANIMATION("walk", "1"));
+    check_that((CLEANED(EMBED_NULL) == 2) && (CLEANED("@tidy_a.skeleton", "--all") == 2) &&
+                   file_has("tidy_a.skeleton", "time 0.5\n"),
+               "words of no clean give the usage, and change no file");
+    check_that((CLEANED("@tidy_?.skeleton") == 0) && !file_has("tidy_a.skeleton", "time 0.5\n") &&
+                   file_has("tidy_a.skeleton", "time 1\nroot.arm.rotate(deg 5)\ntime 2\n") &&
+                   file_has("tidy_b.skeleton", CHECK_BONES CHECK_ANIMATION("walk", "1")) &&
+                   said_has("tidy_a.skeleton: 1 keys deleted") && said_has("tidy_b.skeleton: 0 keys deleted"),
+               "clean saves each skeleton of a pattern with no key that changes no pose");
+    file_put("tidy_c.skeleton", "bone\n");
+    check_that((CLEANED("@tidy_c.skeleton", "@tidy_b.skeleton") == 1) && said_has("tidy_c.skeleton:1: ") &&
+                   said_has("tidy_b.skeleton: 0 keys deleted"),
+               "a skeleton that does not read is a refusal with its line, and the next one goes");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -147,6 +172,7 @@ int program_main(int word_count, char **words)
     file_put("leg.skeleton", "skeleton leg\nsize 4 4\nbone root\nbone root.leg\n"
                              "animation kick\ntime 0\nroot.leg.rotate(deg 1)\nend\n");
     patterns_checked();
+    cleaned_checked();
     check_that((IMPORTED(EMBED_NULL) == 2) && (IMPORTED("@man.json", "--replace") == 2) &&
                    (IMPORTED("@man.json", "--into") == 2) && (IMPORTED("@man.json", "--merge") == 2),
                "words of no import give the usage");

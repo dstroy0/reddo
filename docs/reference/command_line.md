@@ -9,6 +9,7 @@
 | `reddo export <settings>` | the same, with `input` and `output` from the settings |
 | `reddo pack <images> <folder> <name>` | an atlas of a folder of images. A settings file can stand for the name |
 | `reddo unpack <atlas> <folder>` | the images of an atlas |
+| `reddo clean <skeleton>...` | Clean Up of each animation of the skeleton, which then has the new text |
 | `reddo import <file>` | a skeleton beside each JSON, binary or PSD |
 | `reddo import <file> --merge <skeleton>` | the animations of the file, put into that skeleton |
 
@@ -26,15 +27,19 @@ The variable `REDDO_ARGS` of the environment holds arguments for each export, pa
 4.3 does. Blanks part them, and a part in double quotes keeps its blanks. An option of the command line comes after
 them, and thus its `--set` wins.
 
+A clean deletes the keys that change no pose, as Clean Up in the editor does ([Clean Up](../skeleton/playback.md#clean-up)).
+It says the count of them for each skeleton, and it writes no file where the count is 0. A folder stands for each skeleton in it.
+
 A merge takes a skeleton of reddo, a JSON or a binary. An animation whose name is there stays out, and with
 `--replace` it takes the place of the old one. Each `--animation <name>` picks one animation. An animation of a bone that
 is not in the skeleton is a refusal, and the skeleton then stays as it is.
 
 A path can have wildcards in its last part, as in Spine 4.3: `*` is any characters, and `?` is any one character. An
-import and an export take one for their files, and `--project` of a pack takes one too.
+import, an export and a clean take one for their files, and `--project` of a pack takes one too.
 
 A folder of skeletons in place of the skeleton exports each of them. A JSON or a binary has the name of its skeleton.
 Thus a second skeleton of one name is a refusal, and the first file stays.
 
-`--clean` turns on Animation clean up. `--project
-<skeleton>` gives the pack the hulls of the meshes of that skeleton.
+`--clean` turns on Animation clean up for an export, and the skeleton stays as it is. `--export-all` turns on Export
+all: a skin, an attachment and an animation with `export false` go out too. `--project <skeleton>` gives the pack the
+hulls of the meshes of that skeleton.

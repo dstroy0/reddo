@@ -7,6 +7,7 @@
 #include "merge.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "edit_tree.h"
 #include "memoria_operor/memoria_operor.h"
 #include "skeleton.h"
 #include "verba_scribo/verba_linea.h"
@@ -261,5 +262,65 @@ unsigned int reddo2d_merge_animations(const Reddo2dMergeCfg *args)
     }
     merge_read_ended(&from, args->owner);
     merge_read_ended(&into, args->owner);
+    return answer;
+}
+
+// The text `args->into` with its lines `places` taken by the bytes of `change`, onto the text of `args`. The second
+// place is 0 where the change goes to the end of the text
+static unsigned int merge_changed(const Reddo2dMergeCfg *args, const unsigned int *places, PlatformText *change)
+{
+    const Reddo2dMergeText *const into = &args->into;
+    MergeWalk walk = {.text = *into, .at = 0u, .line = 1u};
+    VerbaLinea *const line = &args->text_out->line;
+    merge_walked(&walk, places[0]);
+    (void)mmgr_line_put_n(line, into->text, walk.at);
+    const char *const bytes = platform_text_bytes(change);
+    // a change of lines alone that go has no bytes
+    (void)mmgr_line_put_n(line, (bytes != EMBED_NULL) ? bytes : "", platform_text_size(change));
+    if (places[1] != 0u)
+    {
+        merge_walked(&walk, places[1]);
+        (void)mmgr_line_put_n(line, into->text + walk.at, into->length - walk.at);
+    }
+    const char *const whole = platform_text_bytes(args->text_out);
+    return (whole != EMBED_NULL) ? REDDO2D_READ : REDDO2D_NO_CELL;
+}
+
+unsigned int reddo2d_merge_cleaned(const Reddo2dMergeCfg *args)
+{
+    *args->line_out = 0u;
+    *args->cleaned_out = 0u;
+    MergeRead read;
+    unsigned int answer = merge_read(&args->into, args->owner, &read, args->line_out);
+    if (answer == REDDO2D_READ)
+    {
+        unsigned long long picked[REDDO2D_ANIMATIONS / 64u];
+        EMBED_CALL(memor.set, MemoriaCfg, .dst = picked, .val = 0xffu, .bytes = EMBED_SIZEOF(picked));
+        PlatformText change;
+        platform_text_begun(&change, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        PlatformArray pieces;
+        platform_array_begun(&pieces, EMBED_SIZEOF(Reddo2dSkeletonPiece), platform_owner_place(args->owner),
+                             PLATFORM_TIER_MOVABLE);
+        unsigned int places[2] = {0u, 0u};
+        const int cleans =
+            EMBED_CALL(reddo2d_edit_tree.cleaned, Reddo2dEditTreeCfg, .skeleton_read = &read.skeleton,
+                       .animations_read = picked, .text = args->into.text, .length = args->into.length,
+                       .out = &change.line, .places_out = places, .pieces_out = &pieces, .owner = args->owner);
+        answer = cleans ? merge_changed(args, places, &change) : answer;
+        platform_array_ended(&pieces);
+        platform_text_ended(&change);
+        const unsigned int keys = read.skeleton.count.keys;
+        MergeRead after = {.cell = EMBED_NULL};
+        if (cleans && (answer == REDDO2D_READ))
+        {
+            // the new text is no longer than the text before it, whose length an unsigned int holds
+            const Reddo2dMergeText whole = {.text = platform_text_bytes(args->text_out),
+                                            .length = (unsigned int)platform_text_size(args->text_out)};
+            answer = merge_read(&whole, args->owner, &after, args->line_out);
+            *args->cleaned_out = (answer == REDDO2D_READ) ? (keys - after.skeleton.count.keys) : 0u;
+        }
+        merge_read_ended(&after, args->owner);
+    }
+    merge_read_ended(&read, args->owner);
     return answer;
 }

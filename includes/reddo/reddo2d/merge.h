@@ -40,6 +40,10 @@ typedef struct Reddo2dMergeCfg Reddo2dMergeCfg;
 // does not have is such a refusal. A name of `names_read` that `from` does not have is REDDO2D_NAME_UNKNOWN with no
 // line
 unsigned int reddo2d_merge_animations(const Reddo2dMergeCfg *args);
+// Clean Up of each animation of the text `into`, onto the empty text `text_out`, as the word of Spine that cleans a
+// project. The count of the keys that go is in `cleaned_out`, and where it is 0, no text goes out. The call reads the
+// new text whole. The answer is REDDO2D_READ, or a refusal with its line in `line_out`, 0 for none
+unsigned int reddo2d_merge_cleaned(const Reddo2dMergeCfg *args);
 
 struct Reddo2dMergeCfg
 {
@@ -52,16 +56,19 @@ struct Reddo2dMergeCfg
     Reddo2dMergeCounts *counts_out;
     unsigned int *refused_out;
     unsigned int *line_out;
+    unsigned int *cleaned_out;
     const CellOwner *owner;
 };
 
 typedef struct
 {
     unsigned int (*animations)(const Reddo2dMergeCfg *args);
+    unsigned int (*cleaned)(const Reddo2dMergeCfg *args);
 } Reddo2dMergeNs;
-EMBED_TABLE_LAYOUT(Reddo2dMergeNs, animations);
+EMBED_TABLE_LAYOUT(Reddo2dMergeNs, animations, cleaned);
 EMBED_TABLE_STORAGE Reddo2dMergeNs reddo2d_merge EMBED_UNUSED = {
     .animations = reddo2d_merge_animations,
+    .cleaned = reddo2d_merge_cleaned,
 };
 
 #endif

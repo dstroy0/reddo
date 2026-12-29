@@ -47,7 +47,8 @@ static const ReddoExportWord s_words[] = {
 // the words of an export at most with no options, the two words of the program among them
 #define REDDO_EXPORT_ARGUMENTS 5u
 
-// The words of a run that are no option, with their count, and the changes of its options. `cleans` is 1 for --clean
+// The words of a run that are no option, with their count, and the changes of its options. `cleans` is 1 for --clean,
+// and `every` for --export-all
 typedef struct
 {
     const char *words[REDDO_EXPORT_ARGUMENTS];
@@ -55,6 +56,7 @@ typedef struct
     const char *sets[REDDO_EXPORT_SETS];
     unsigned int sets_count;
     int cleans;
+    int every;
 } ReddoExportRun;
 
 // 1 where the word `one` is `other`
@@ -309,6 +311,10 @@ static int export_run_read(const ReddoWordsCfg *args, ReddoExportRun *run)
         {
             run->cleans = 1;
         }
+        else if (export_word_is(word, "--export-all"))
+        {
+            run->every = 1;
+        }
         else if (export_word_is(word, REDDO_EXPORT_SET))
         {
             at += 1;
@@ -370,6 +376,7 @@ int reddo_exported(const ReddoWordsCfg *args)
         return export_refused(refused, &s_none, answer, line, REDDO2D_SHEET_SKELETON);
     }
     s_settings.clean = s_run.cleans ? 1u : s_settings.clean;
+    s_settings.every = s_run.every ? 1u : s_settings.every;
     const char *const input = given ? s_run.words[2] : s_settings.input;
     const ReddoPatternCfg pattern = {.path = input};
     const int folder_given = platform_folder_is(input);

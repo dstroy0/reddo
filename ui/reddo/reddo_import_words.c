@@ -100,8 +100,7 @@ static int import_run_read(const ReddoWordsCfg *args, ReddoImportRun *run)
     return (run->files_count != 0u) && ((run->merge != EMBED_NULL) || !picks);
 }
 
-// the refusal `answer` at the line `line` of the file at `path` said. The answer is 0
-static int import_refused(const char *path, unsigned int line, unsigned int answer)
+int reddo_file_refused(const char *path, unsigned int line, unsigned int answer)
 {
     char said[PATH_MAX_LEN + ERR_MSG_MAX_LEN];
     VerbaLinea refusal = mmgr_line_over(said, EMBED_SIZEOF(said));
@@ -174,7 +173,7 @@ static int import_text_merged(const char *path, Reddo2dMergeText from)
     }
     if (answer != REDDO2D_READ)
     {
-        return import_refused((refused == REDDO2D_MERGE_FROM) ? path : s_run.merge, line, answer);
+        return reddo_file_refused((refused == REDDO2D_MERGE_FROM) ? path : s_run.merge, line, answer);
     }
     import_merged_said(path, &counts);
     return 1;
@@ -193,7 +192,7 @@ static int import_file_merged(const char *path)
         // the text is under 64 MiB, as the read checks, and fits an unsigned int
         const int merged = (answer == REDDO2D_READ)
                                ? import_text_merged(path, (Reddo2dMergeText){text, (unsigned int)got})
-                               : import_refused(path, 0u, answer);
+                               : reddo_file_refused(path, 0u, answer);
         if (text != EMBED_NULL)
         {
             g_platform_guard->buf_release(text, g_reddo_owner);
@@ -209,7 +208,7 @@ static int import_file_merged(const char *path)
         // the text is under REDDO2D_FILE_BYTES, its bound, and fits an unsigned int
         merged = (bytes != EMBED_NULL)
                      ? import_text_merged(path, (Reddo2dMergeText){bytes, (unsigned int)platform_text_size(&text)})
-                     : import_refused(path, 0u, REDDO2D_NO_CELL);
+                     : reddo_file_refused(path, 0u, REDDO2D_NO_CELL);
     }
     platform_text_ended(&text);
     return merged;
@@ -244,21 +243,15 @@ static int import_files_taken(const char *path)
     int whole = listed && (files.count != 0u);
     if (!whole)
     {
-        (void)import_refused(path, 0u, REDDO2D_UNREAD);
+        (void)reddo_file_refused(path, 0u, REDDO2D_UNREAD);
     }
     for (unsigned int at = 0u; at < files.count; at += 1u)
     {
         char file[PATH_MAX_LEN];
-        VerbaLinea line = mmgr_line_over(file, EMBED_SIZEOF(file));
-        mmgr_line_put(&line, files.folder);
-        const embed_word length = line.at;
-        const int slashed = (files.folder[length - 1u] == '/') || (files.folder[length - 1u] == '\\');
-        mmgr_line_put(&line, slashed ? "" : "/");
-        mmgr_line_put(&line, files.names[at]);
-        const int fits = mmgr_line_finish(&line) != 0u;
+        const int fits = reddo_pattern_path(&files, at, file);
         // a merge does not take the skeleton into itself
         const int own = fits && (s_run.merge != EMBED_NULL) && import_word_is(file, s_run.merge);
-        whole = (own || (fits ? import_file_taken(file) : import_refused(path, 0u, REDDO2D_TEXT_LONG))) && whole;
+        whole = (own || (fits ? import_file_taken(file) : reddo_file_refused(path, 0u, REDDO2D_TEXT_LONG))) && whole;
     }
     if (files.names != EMBED_NULL)
     {

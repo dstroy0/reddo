@@ -107,5 +107,10 @@ int program_main(int word_count, char **words)
     {
         return reddo_imported(&given);
     }
+    if ((word_count >= 2) &&
+        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[1], .other = "clean", .cap = EMBED_SIZEOF("clean")))
+    {
+        return reddo_cleaned(&given);
+    }
     return reddo_ran(&given);
 }

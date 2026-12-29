@@ -262,6 +262,13 @@ int reddo_packed(const ReddoWordsCfg *args);
 // of Spine and of Photoshop, or merges their animations into the skeleton. The answer is the exit of the program
 // (reddo_import_words.c)
 int reddo_imported(const ReddoWordsCfg *args);
+// the refusal `answer` at the line `line` of the file at `path` said, 0 for no line. The answer is 0
+// (reddo_import_words.c)
+int reddo_file_refused(const char *path, unsigned int line, unsigned int answer);
+
+// The word `clean`: `reddo clean <skeleton|pattern|folder>...` does Clean Up of each skeleton and saves it. The answer
+// is the exit of the program (reddo_clean.c)
+int reddo_cleaned(const ReddoWordsCfg *args);
 
 // The word `unpack`: `reddo unpack <atlas> <folder> [<pages>] [--unpremultiply] [--project <skeleton>]` writes each
 // image of the atlas into the folder. The answer is the exit of the program (reddo_pack.c)

@@ -29,6 +29,8 @@ int reddo_pattern_is(const ReddoPatternCfg *args);
 // The caller gives back the cell of the names. 1, or 0 where the folder does not open, where the path is too long, and
 // where the pool has no room
 int reddo_pattern_listed(const ReddoPatternCfg *args);
+// The path of the file `at` of `files` into `path` of PATH_MAX_LEN bytes. 1, or 0 where it is too long
+int reddo_pattern_path(const ReddoPatternFiles *files, unsigned int at, char *path);
 
 struct ReddoPatternCfg
 {

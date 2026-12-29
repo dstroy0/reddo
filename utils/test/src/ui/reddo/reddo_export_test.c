@@ -75,6 +75,8 @@ static int said_has(const char *part)
 // `word` with a dot is a settings file there. The answer is the exit of the program
 // the change of the next export for its option --set, EMBED_NULL for none
 static char *s_change;
+// 1 for the option --export-all of the next export
+static int s_every;
 
 static int exported(const char *input, const char *out, const char *word)
 {
@@ -85,6 +87,7 @@ static int exported(const char *input, const char *out, const char *word)
     const int filed =
         EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = word, .cap = PATH_MAX_LEN, .byte = '.') != EMBED_NULL;
     char set[] = "--set";
+    char every[] = "--export-all";
     char *words[7] = {program, name, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL};
     int count = 2;
     if (input != EMBED_NULL)
@@ -98,9 +101,10 @@ static int exported(const char *input, const char *out, const char *word)
     path_of(word, s_paths[2]);
     words[count] = filed ? s_paths[2] : plain;
     s_line = mmgr_line_over(s_said, EMBED_SIZEOF(s_said));
-    words[count + 1] = set;
+    // a check gives one of the two options at most
+    words[count + 1] = s_every ? every : set;
     words[count + 2] = s_change;
-    const ReddoWordsCfg given = {(s_change != EMBED_NULL) ? (count + 3) : (count + 1), words};
+    const ReddoWordsCfg given = {(s_change != EMBED_NULL) ? (count + 3) : (count + 1 + s_every), words};
     const int answer = reddo_exported(&given);
     (void)mmgr_line_finish(&s_line);
     return answer;
@@ -140,6 +144,37 @@ static void one_checked(void)
     text_written("gif.export.json", "{\"class\":\"export-gif\",\"animationType\":\"all\",\"fps\":2}");
     check_that((exported("in/one.skeleton", "gifs/play.gif", "gif.export.json") == 0) && file_took("gifs/play.gif"),
                "an output with the end of its format is the path of the file");
+}
+
+// 1 where the file `relative` has the text `part`. The file goes
+static int file_said(const char *relative, const char *part)
+{
+    static char s_read[CHECK_SAID];
+    char path[PATH_MAX_LEN];
+    unsigned long long got = 0ULL;
+    path_of(relative, path);
+    const int read = platform_file_read(path, s_read, EMBED_SIZEOF(s_read) - 1u, &got);
+    s_read[read ? got : 0ULL] = '\0';
+    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = part, .cap = CHECK_SAID);
+    const int has =
+        EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_read, .cap = CHECK_SAID, .other = part, .other_len = length)
+            ? 1
+            : 0;
+    return file_took(relative) && has;
+}
+
+// an animation with `export false`, which an export leaves out until --export-all
+static void every_checked(void)
+{
+    text_written("kept.skeleton", "skeleton kept\nsize 4 4\nfps 2\nbone root\nanimation shown\ntime 0\n"
+                                  "root.rotate(deg 1)\nend\nanimation behind export false\ntime 0\n"
+                                  "root.rotate(deg 5)\nend\n");
+    check_that((exported("kept.skeleton", "kept", "json") == 0) && !file_said("kept/kept.json", "behind"),
+               "an animation with no export stays out");
+    s_every = 1;
+    check_that((exported("kept.skeleton", "kept", "json") == 0) && file_said("kept/kept.json", "behind"),
+               "the option --export-all exports it too");
+    s_every = 0;
 }
 
 // the output of a settings file with no root is a path from the folder of the skeleton
@@ -246,6 +281,7 @@ int program_main(int argument_count, char **argument_values)
     text_written("same/b.skeleton", s_one);
     const embed_word before = mmgr_owner_in_use(g_reddo_owner);
     one_checked();
+    every_checked();
     beside_checked();
     folder_checked();
     settings_checked();

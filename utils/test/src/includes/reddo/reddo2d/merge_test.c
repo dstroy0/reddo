@@ -33,6 +33,7 @@ static char s_out[CHECK_BYTES];
 static Reddo2dMergeCounts s_counts;
 static unsigned int s_refused;
 static unsigned int s_line;
+static unsigned int s_keys;
 
 static unsigned int length_of(const char *text)
 {
@@ -66,6 +67,43 @@ static int counts_are(unsigned int added, unsigned int replaced, unsigned int ke
     return (s_counts.added == added) && (s_counts.replaced == replaced) && (s_counts.kept == kept);
 }
 
+// Clean Up of the text `into`, with its new text in s_out
+static unsigned int cleaned(const char *into)
+{
+    PlatformText text;
+    platform_text_begun(&text, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_merge.cleaned, Reddo2dMergeCfg, .into = {into, length_of(into)}, .text_out = &text,
+                   .cleaned_out = &s_keys, .line_out = &s_line, .owner = g_view_owner);
+    const char *const bytes = platform_text_bytes(&text);
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
+               .cap = CHECK_BYTES);
+    platform_text_ended(&text);
+    return answer;
+}
+
+// the animation `name_` with a key at each of its times, and the text `middle_` between the first and the last
+#define CHECK_KEYS(name_, middle_, end_)                                                                               \
+    "animation " name_ "\n"                                                                                            \
+    "time 0\n"                                                                                                         \
+    "root.arm.rotate(deg 5)\n" middle_ "time 1\n"                                                                      \
+    "root.arm.rotate(deg 5)\n"                                                                                         \
+    "time 2\n"                                                                                                         \
+    "root.arm.rotate(deg 7)\n"                                                                                         \
+    "end" end_
+#define CHECK_MIDDLE "time 0.5\nroot.arm.rotate(deg 5)\n"
+
+static void cleaned_checked(void)
+{
+    check_that((cleaned(CHECK_BONES CHECK_KEYS("a", CHECK_MIDDLE, "\n") "; a note\n" CHECK_KEYS("b", CHECK_MIDDLE,
+                                                                                                "")) == REDDO2D_READ) &&
+                   (s_keys == 2u) && out_is(CHECK_BONES CHECK_KEYS("a", "", "\n") "; a note\n" CHECK_KEYS("b", "", "")),
+               "Clean Up deletes the keys that change no pose in each animation, and each other line stays");
+    check_that((cleaned(CHECK_BONES CHECK_KEYS("a", "", "\n")) == REDDO2D_READ) && (s_keys == 0u) && out_is(""),
+               "with no such key, no text goes out");
+    check_that((cleaned("bone\n") != REDDO2D_READ) && (s_keys == 0u), "a text that does not read is a refusal");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -94,5 +132,6 @@ int program_main(int word_count, char **words)
                "a bone that is not there is a refusal at its line in the text of the animation");
     check_that((merged("bone\n", s_from, EMBED_NULL, 0) != REDDO2D_READ) && (s_refused == REDDO2D_MERGE_INTO),
                "a text that does not read is a refusal of its own");
+    cleaned_checked();
     return check_ended();
 }
