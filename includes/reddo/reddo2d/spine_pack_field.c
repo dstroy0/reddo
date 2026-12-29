@@ -570,6 +570,18 @@ static double pack_vertices_count(SpinePack *pack, const SpinePackItem *item)
                                    : ((double)spine_count(&pack->json, uvs) / 2.0);
 }
 
+// The count of the hull of the mesh `item`, for a binary with no count of its triangles. The reader takes twice the
+// vertices less the hull less 2 as that count. Thus the triangles give the hull, and each triangle goes out. A hull
+// that is past the vertices is REDDO2D_RANGE
+static void pack_hull(SpinePack *pack, const SpinePackItem *item)
+{
+    const unsigned int triangles = spine_key_member(&pack->json, item->node, item->rows, "triangles");
+    const double vertices = pack_vertices_count(pack, item);
+    const double hull = (2.0 * vertices) - 2.0 - ((double)spine_count(&pack->json, triangles) / 3.0);
+    spine_pack_refused(pack, (hull < 0.0) || (hull > vertices), REDDO2D_RANGE);
+    spine_pack_varint(pack, pack_whole(pack, hull));
+}
+
 // Whether the array `array` of the vertices of `item` has weights, as it is then not two numbers for each vertex
 static embed_bool pack_weighted(SpinePack *pack, const SpinePackItem *item, unsigned int array)
 {
@@ -577,12 +589,16 @@ static embed_bool pack_weighted(SpinePack *pack, const SpinePackItem *item, unsi
 }
 
 // The vertices of `item` from the array `array`: their count, and then each. Where `counted` holds, the count of the
-// counts and the places of a list with weights comes between them. A list whose numbers do not come out at its end is
-// REDDO2D_RANGE
-static void pack_vertices(SpinePack *pack, const SpinePackItem *item, unsigned int array, embed_bool counted)
+// counts and the places of a list with weights comes between them. Where `bare` holds, their count does not go out. A
+// list whose numbers do not come out at its end is REDDO2D_RANGE
+static void pack_vertices(SpinePack *pack, const SpinePackItem *item, unsigned int array, embed_bool counted,
+                          embed_bool bare)
 {
     const unsigned int count = pack_whole(pack, pack_vertices_count(pack, item));
-    spine_pack_varint(pack, count);
+    if (!bare)
+    {
+        spine_pack_varint(pack, count);
+    }
     if (!pack_weighted(pack, item, array))
     {
         pack_numbers(pack, array, EMBED_TRUE);
@@ -625,9 +641,7 @@ static void pack_list_checked(SpinePack *pack, const SpinePackItem *item, const 
     {
         return;
     }
-    const Reddo2dRule *const hull = spine_rule_found(item->rows, "hull");
-    const double edge = (hull != EMBED_NULL) ? pack_number(pack, item, hull->member) : 0.0;
-    const double held = (pack_vertices_count(pack, item) * field->vertices) + (edge * field->hull) + field->more;
+    const double held = (pack_vertices_count(pack, item) * field->vertices) + field->more;
     spine_pack_refused(pack, ((double)spine_count(&pack->json, array) * field->part) != held, REDDO2D_RANGE);
 }
 
@@ -635,8 +649,10 @@ unsigned int spine_pack_curve(const SpinePack *pack, unsigned int node)
 {
     const SpineRules rules = spine_record_rules(&pack->json, spine_ruled(&pack->json, "key", EMBED_NULL));
     const unsigned int curve = (node != 0u) ? spine_key_member(&pack->json, node, rules, "curve") : 0u;
+    // a curve is a list of its handles, or the first of them with the others beside it
+    const CfgJsonType type = pack->json.tokens[curve].type;
     const unsigned int given =
-        (pack->json.tokens[curve].type == CFG_JSON_ARRAY) ? SPINE_CURVE_BEZIER : SPINE_CURVE_STEPPED;
+        ((type == CFG_JSON_ARRAY) || (type == CFG_JSON_NUMBER)) ? SPINE_CURVE_BEZIER : SPINE_CURVE_STEPPED;
     return (curve == 0u) ? SPINE_CURVE_NONE : given;
 }
 
@@ -661,6 +677,54 @@ static void pack_curve(SpinePack *pack, const SpinePackItem *item, embed_bool ty
     const unsigned int curve = spine_key_member(&pack->json, item->past, rules, "curve");
     spine_pack_refused(pack, spine_count(&pack->json, curve) != (SPINE_CURVE_NUMBERS * item->curves), REDDO2D_RANGE);
     pack_numbers(pack, curve, EMBED_TRUE);
+}
+
+// The curve from the key `item` to the next one: its type, and then its four parts of the step. The last key has none
+static void pack_share(SpinePack *pack, const SpinePackItem *item)
+{
+    static const char *const s_parts[SPINE_CURVE_NUMBERS - 1u] = {"1", "2", "3"};
+    if (item->last)
+    {
+        return;
+    }
+    const unsigned int type = spine_pack_curve(pack, item->node);
+    spine_pack_byte(pack, type);
+    if (type != SPINE_CURVE_BEZIER)
+    {
+        return;
+    }
+    const SpineRules rules = spine_record_rules(&pack->json, spine_ruled(&pack->json, "key", EMBED_NULL));
+    const unsigned int curve = spine_key_member(&pack->json, item->node, rules, "curve");
+    if (pack->json.tokens[curve].type == CFG_JSON_ARRAY)
+    {
+        spine_pack_refused(pack, spine_count(&pack->json, curve) != SPINE_CURVE_NUMBERS, REDDO2D_RANGE);
+        pack_numbers(pack, curve, EMBED_TRUE);
+        return;
+    }
+    double value = 0.0;
+    unsigned int answer = spine_number(&pack->json, curve, EMBED_NULL, &value);
+    pack_float(pack, value);
+    for (unsigned int part = 0u; (answer == REDDO2D_READ) && (part < SPINE_ROWS(s_parts)); part += 1u)
+    {
+        const Reddo2dRule *const row = spine_rule_found(rules, s_parts[part]);
+        value = (row != EMBED_NULL) ? row->fallback : 0.0;
+        answer = spine_number(&pack->json, spine_ruled_member(&pack->json, item->node, row), EMBED_NULL, &value);
+        pack_float(pack, value);
+    }
+    spine_pack_refused(pack, answer != REDDO2D_READ, answer);
+}
+
+// The whole numbers of the array `array` after their count, each in two bytes with the high byte first
+static void pack_shorts(SpinePack *pack, unsigned int array)
+{
+    unsigned int element = array + 1u;
+    spine_pack_varint(pack, spine_count(&pack->json, array));
+    for (unsigned int at = 0u; (pack->answer == REDDO2D_READ) && (at < spine_count(&pack->json, array)); at += 1u)
+    {
+        const unsigned int value = pack_whole(pack, pack_element(pack, &element));
+        spine_pack_refused(pack, value > 0xffffu, REDDO2D_RANGE);
+        pack_bytes(pack, value, 2u);
+    }
 }
 
 // The record or the records of the member `node` by the record `bytes` of `field`. An array gives its count first
@@ -747,7 +811,9 @@ static unsigned int pack_flag(SpinePack *pack, const SpinePackItem *item, SpineR
 // The number of the member of `field` in the record `item`, or its default where it has no member, and its `more`
 static double pack_value(SpinePack *pack, const SpinePackItem *item, const Reddo2dRule *field)
 {
-    return ((field->member[0] != '\0') ? pack_number(pack, item, field->member) : field->fallback) + field->more;
+    const double value = (field->member[0] != '\0') ? pack_number(pack, item, field->member) : field->fallback;
+    // a sum with 0 takes the sign off a zero
+    return (field->more != 0.0) ? (value + field->more) : value;
 }
 
 // The bytes of a field that holds one number or one truth of the record `item`
@@ -888,7 +954,8 @@ static void pack_field(SpinePack *pack, SpineRules fields, unsigned int at, Spin
         pack_places(pack, item, field, found);
         break;
     case REDDO2D_FIELD_SIZE:
-        spine_pack_varint(pack, spine_count(&pack->json, found));
+        // the size of the uvs of a mesh is two for each vertex, and `part` then gives the vertices
+        spine_pack_varint(pack, pack_whole(pack, (double)spine_count(&pack->json, found) * field->part));
         break;
     case REDDO2D_FIELD_COUNTED:
     case REDDO2D_FIELD_COUNTS:
@@ -902,7 +969,20 @@ static void pack_field(SpinePack *pack, SpineRules fields, unsigned int at, Spin
         break;
     case REDDO2D_FIELD_VERTICES:
     case REDDO2D_FIELD_SKINNED:
-        pack_vertices(pack, item, found, field->kind == REDDO2D_FIELD_SKINNED);
+    case REDDO2D_FIELD_BARE:
+        pack_vertices(pack, item, found, field->kind == REDDO2D_FIELD_SKINNED, field->kind == REDDO2D_FIELD_BARE);
+        break;
+    case REDDO2D_FIELD_SIGN:
+        spine_pack_byte(pack, pack_truth(pack, item, field->member) ? 1u : 0xffu);
+        break;
+    case REDDO2D_FIELD_HULL:
+        pack_hull(pack, item);
+        break;
+    case REDDO2D_FIELD_SHORTS:
+        pack_shorts(pack, found);
+        break;
+    case REDDO2D_FIELD_SHARE:
+        pack_share(pack, item);
         break;
     case REDDO2D_FIELD_RECORD:
     case REDDO2D_FIELD_RECORDS:

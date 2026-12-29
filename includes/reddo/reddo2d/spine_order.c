@@ -97,6 +97,61 @@ static void order_attachments_put(SpineImport *import, unsigned int group)
     }
 }
 
+// The rule of the timeline of the member at the node `name` in the record `record`, REDDO2D_NONE for none
+static unsigned int order_timeline(const SpineImport *import, unsigned int record, unsigned int name)
+{
+    const Reddo2dRuleRecord *const own = &import->rules->records[record];
+    unsigned int found = REDDO2D_NONE;
+    for (unsigned int at = own->first_rule; at < (own->first_rule + own->rules); at += 1u)
+    {
+        const Reddo2dRule *const rule = &import->rules->rules[at];
+        const embed_bool named = (rule->statement == REDDO2D_RULE_TIMELINE) && (found == REDDO2D_NONE) &&
+                                 cfg_json_names(import->text, &import->tokens[name], rule->member);
+        found = named ? at : found;
+    }
+    return found;
+}
+
+// The lines for the timelines of each record of the object `group`, where a record does not have them in the order of
+// the ruleset. A name is the chain of the record of the table `table`, a dot, and the verb of the timeline
+static void order_timelines_put(SpineImport *import, unsigned int group, unsigned int record, unsigned int table)
+{
+    unsigned int key = group + 1u;
+    for (unsigned int at = 0u; at < spine_count(import, group); at += 1u)
+    {
+        const unsigned int timelines = key + 1u;
+        unsigned int before = 0u;
+        embed_bool kept = EMBED_TRUE;
+        unsigned int name = timelines + 1u;
+        for (unsigned int each = 0u; each < spine_count(import, timelines); each += 1u)
+        {
+            const unsigned int rule = order_timeline(import, record, name);
+            kept = kept && (rule != REDDO2D_NONE) && (rule >= before);
+            before = rule;
+            name = import->tokens[name + 1u].next;
+        }
+        unsigned int place = 0u;
+        const embed_bool found = spine_record_named(import, key, EMBED_NULL, table, &place) == REDDO2D_READ;
+        name = timelines + 1u;
+        mmgr_line_put(import->out, (!kept && found) ? "order timeline" : "");
+        for (unsigned int each = 0u; !kept && found && (each < spine_count(import, timelines)); each += 1u)
+        {
+            const unsigned int rule = order_timeline(import, record, name);
+            char chain[2u * REDDO2D_CHAIN_BYTES];
+            VerbaLinea line = mmgr_line_over(chain, EMBED_SIZEOF(chain));
+            mmgr_line_put(&line, import->records[table][place].chain);
+            mmgr_line_ch(&line, '.');
+            // the walk of the animation found each timeline in the ruleset before
+            mmgr_line_put(&line, (rule != REDDO2D_NONE) ? import->rules->rules[rule].key : "");
+            (void)mmgr_line_finish(&line);
+            spine_word_put(import->out, chain);
+            name = import->tokens[name + 1u].next;
+        }
+        mmgr_line_put(import->out, (!kept && found) ? "\n" : "");
+        key = import->tokens[timelines].next;
+    }
+}
+
 void spine_order_put(SpineImport *import, unsigned int node)
 {
     for (unsigned int record = 0u; record < import->rules->records_count; record += 1u)
@@ -106,6 +161,10 @@ void spine_order_put(SpineImport *import, unsigned int node)
         if ((group != 0u) && spine_same(own->type, "attachment"))
         {
             order_attachments_put(import, group);
+        }
+        if ((group != 0u) && (spine_same(own->type, "bone") || spine_same(own->type, "slot")))
+        {
+            order_timelines_put(import, group, record, spine_same(own->type, "bone") ? SPINE_BONES : SPINE_SLOTS);
         }
         for (unsigned int type = 0u; (group != 0u) && (type < SPINE_ROWS(s_order_types)); type += 1u)
         {

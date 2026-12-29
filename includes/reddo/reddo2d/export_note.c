@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// export_note.c: the warnings of the data export that do not come from its version. A mesh with an internal vertex
-// outside of its hull gives one, as Spine gives it. The hull is the first vertices of the mesh, and their places are
-// those on the image, as a weight does not move them
+// export_note.c: the warnings of the data export about its meshes. A mesh with an internal vertex outside of its hull
+// gives one, as Spine gives it. A mesh gives one too where a binary takes its hull from its triangles. The hull is the
+// first vertices of the mesh, and their places are those on the image, as a weight does not move them
 #include "box_select.h"
 #include "export_internal.h"
 #include "platform/platform.h"
@@ -57,6 +57,33 @@ void export_meshes_noted(const Reddo2dSkeleton *skeleton, PlatformText *notes)
         {
             mmgr_line_decimal(&notes->line, mesh->line, 1u);
             mmgr_line_put(&notes->line, ": a mesh with an internal vertex outside the hull: ");
+            mmgr_line_put(&notes->line, mesh->name);
+            mmgr_line_ch(&notes->line, '\n');
+        }
+    }
+}
+
+void export_hulls_noted(const Reddo2dSkeleton *skeleton, const Reddo2dRules *rules, PlatformText *notes)
+{
+    int derived = 0;
+    for (unsigned int at = 0u; at < rules->rules_count; at += 1u)
+    {
+        const Reddo2dRule *const rule = &rules->rules[at];
+        derived = derived || ((rule->statement == REDDO2D_RULE_FIELD) && (rule->kind == REDDO2D_FIELD_HULL));
+    }
+    for (unsigned int at = 0u; derived && (at < skeleton->count.attachments); at += 1u)
+    {
+        const Reddo2dAttachment *const mesh = &skeleton->attachments[at];
+        const double held = mesh->value[REDDO2D_ATTACHMENT_HULL];
+        // a mesh has two numbers of `uvs` for each vertex, and three places for each triangle
+        const double hull = (double)mesh->uvs - 2.0 - ((double)mesh->triangles / 3.0);
+        if ((mesh->type == REDDO2D_ATTACHMENT_MESH) && (hull != held) && (hull >= 0.0))
+        {
+            mmgr_line_decimal(&notes->line, mesh->line, 1u);
+            mmgr_line_put(&notes->line, ": the triangles of a mesh give the binary a hull of ");
+            // the hull is below the vertices of a mesh, which an unsigned int counts
+            mmgr_line_decimal(&notes->line, (unsigned int)hull, 1u);
+            mmgr_line_put(&notes->line, " vertices: ");
             mmgr_line_put(&notes->line, mesh->name);
             mmgr_line_ch(&notes->line, '\n');
         }

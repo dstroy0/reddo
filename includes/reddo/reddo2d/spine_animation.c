@@ -739,8 +739,10 @@ static unsigned int spine_words_put(SpineImport *import, const SpineKey *key)
             spine_channel_put(import, key, at, values[at]);
             if ((key->timeline == REDDO2D_TIMELINE_ROTATE) && (key->turns[0] != 0.0))
             {
-                // the sign of a turn changes with that of its angle, and the rounds go back out
-                spine_number_put(import->out, key->turns[0] / SPINE_ROUND);
+                // the angle of the file stays beside the one that the rounds make
+                double angle = 0.0;
+                answer = spine_number(import, found, EMBED_NULL, &angle);
+                spine_channel_put(import, key, at, angle);
             }
             break;
         case REDDO2D_RULE_TRUTH:

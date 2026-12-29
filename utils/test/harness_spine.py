@@ -24,6 +24,8 @@ SECONDS = 60
 # the bytes that the report shows on each side of a difference
 SHOWN = 60
 BLOCK = 4096
+# the words of a reddo that does not get its memory
+NO_MEMORY = "the platform places the pool"
 
 
 def program():
@@ -143,6 +145,11 @@ def cmd_spine(args):
     jobs = [(reddo, folder, path, os.path.join(work, "%04d" % at)) for at, path in enumerate(sources)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=JOBS) as pool:
         results = list(pool.map(rounded, jobs))
+    # a start of reddo fails where the computer has no memory left for its pool, and such a file goes again alone
+    for at, job in enumerate(jobs):
+        if NO_MEMORY in results[at][2]:
+            shutil.rmtree(job[3], ignore_errors=True)
+            results[at] = rounded(job)
     table = collections.defaultdict(collections.Counter)
     lines = []
     for at, (name, version, refusal, first) in enumerate(results):

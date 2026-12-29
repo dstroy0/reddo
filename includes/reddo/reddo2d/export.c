@@ -98,6 +98,10 @@ static unsigned int export_data_made(const Reddo2dExportCfg *args, PlatformText 
                                         .notes_out = (version != 0u) ? notes : EMBED_NULL,
                                         .owner = args->owner,
                                         .line_out = args->line_out};
+    if (args->form == REDDO2D_EXPORT_BINARY)
+    {
+        export_hulls_noted(&args->sheet->skeleton, &rules, notes);
+    }
     answer = (args->form == REDDO2D_EXPORT_BINARY) ? reddo2d_spine_write.packed(&write)
                                                    : reddo2d_spine_write.written(&write);
     if (newest_cell != EMBED_NULL)

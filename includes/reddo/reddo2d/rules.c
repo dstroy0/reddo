@@ -15,10 +15,11 @@ static const char *const s_kinds[] = {"number", "truth", "word",  "text",  "colo
                                       "bone",   "slot",  "bones", "names", "animation"};
 // the words of the forms of a field and of the tests of a flag, each in the order of its codes
 static const char *const s_fields[] = {
-    "text",    "string",   "ref",      "count",  "signed",  "byte",  "truth",    "long",    "float",     "part",
-    "inverse", "code",     "joined",   "color",  "dark",    "rgb",   "place",    "places",  "floats",    "counts",
-    "counted", "size",     "vertices", "record", "records", "curve", "handles",  "strings", "timelines", "nonessential",
-    "typed",   "gathered", "maps",     "scaled", "skinned", "own",   "followers"};
+    "text",      "string",    "ref",          "count",  "signed",   "byte",   "truth",   "long",    "float",
+    "part",      "inverse",   "code",         "joined", "color",    "dark",   "rgb",     "place",   "places",
+    "floats",    "counts",    "counted",      "size",   "vertices", "record", "records", "curve",   "handles",
+    "strings",   "timelines", "nonessential", "typed",  "gathered", "maps",   "scaled",  "skinned", "own",
+    "followers", "sign",      "bare",         "shorts", "share",    "hull"};
 static const char *const s_tests[] = {"true", "given",   "nonzero", "other", "weighted",
                                       "code", "stepped", "bezier",  "false", "size"};
 // the words of the forms of a curve, in the order of their codes
@@ -33,7 +34,7 @@ static const StatementWords s_kind_words = RULES_TABLE(s_kinds);
 static const StatementWords s_curve_words = RULES_TABLE(s_curves);
 static const StatementWords s_field_words = RULES_TABLE(s_fields);
 static const StatementWords s_test_words = RULES_TABLE(s_tests);
-_Static_assert((EMBED_SIZEOF(s_fields) / EMBED_SIZEOF(s_fields[0])) == (REDDO2D_FIELD_FOLLOWERS + 1u),
+_Static_assert((EMBED_SIZEOF(s_fields) / EMBED_SIZEOF(s_fields[0])) == (REDDO2D_FIELD_HULL + 1u),
                "each form of a field must have its word");
 _Static_assert((EMBED_SIZEOF(s_tests) / EMBED_SIZEOF(s_tests[0])) == (REDDO2D_TEST_SIZE + 1u),
                "each test of a flag must have its word");
@@ -48,14 +49,13 @@ static const StatementWords s_negate_words[] = {RULES_TABLE(s_negates)};
 #define RULES_WHEN 5u
 #define RULES_FIRST 6u
 #define RULES_VERTICES 7u
-#define RULES_HULL 8u
-#define RULES_MORE 9u
-#define RULES_PART 10u
-#define RULES_APART 11u
-#define RULES_NONESSENTIAL 12u
-#define RULES_POINTED 13u
-#define RULES_UNTIL 14u
-#define RULES_VALUES 15u
+#define RULES_MORE 8u
+#define RULES_PART 9u
+#define RULES_APART 10u
+#define RULES_NONESSENTIAL 11u
+#define RULES_POINTED 12u
+#define RULES_UNTIL 13u
+#define RULES_VALUES 14u
 #define RULES_DEFAULT 0u
 #define RULES_FROM 1u
 #define RULES_OR 2u
@@ -76,17 +76,12 @@ static const StatementKey s_list_keys[] = {{"negate", RULES_NEGATE, STATEMENT_WO
                                            {"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u},
                                            {"pointed", RULES_POINTED, STATEMENT_NUMBER, 0u}};
 static const StatementKey s_timeline_keys[] = {{"curves", RULES_CURVES, STATEMENT_NUMBER, 0u}};
-static const StatementKey s_field_keys[] = {{"default", RULES_DEFAULT, STATEMENT_TEXT, 0u},
-                                            {"with", RULES_FROM, STATEMENT_TEXT, 0u},
-                                            {"in", RULES_OR, STATEMENT_TEXT, 0u},
-                                            {"when", RULES_WHEN, STATEMENT_NUMBER, 0u},
-                                            {"first", RULES_FIRST, STATEMENT_TRUTH, 0u},
-                                            {"vertices", RULES_VERTICES, STATEMENT_NUMBER, 0u},
-                                            {"hull", RULES_HULL, STATEMENT_NUMBER, 0u},
-                                            {"more", RULES_MORE, STATEMENT_NUMBER, 0u},
-                                            {"part", RULES_PART, STATEMENT_NUMBER, 0u},
-                                            {"apart", RULES_APART, STATEMENT_TRUTH, 0u},
-                                            {"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u}};
+static const StatementKey s_field_keys[] = {
+    {"default", RULES_DEFAULT, STATEMENT_TEXT, 0u}, {"with", RULES_FROM, STATEMENT_TEXT, 0u},
+    {"in", RULES_OR, STATEMENT_TEXT, 0u},           {"when", RULES_WHEN, STATEMENT_NUMBER, 0u},
+    {"first", RULES_FIRST, STATEMENT_TRUTH, 0u},    {"vertices", RULES_VERTICES, STATEMENT_NUMBER, 0u},
+    {"more", RULES_MORE, STATEMENT_NUMBER, 0u},     {"part", RULES_PART, STATEMENT_NUMBER, 0u},
+    {"apart", RULES_APART, STATEMENT_TRUTH, 0u},    {"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u}};
 static const StatementKey s_flag_keys[] = {{"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u}};
 static const StatementKey s_record_keys[] = {
     {"at", 0u, STATEMENT_TEXT, 0u}, {"type", 1u, STATEMENT_TEXT, 0u}, {"or", 2u, STATEMENT_TEXT, 0u}};
@@ -299,7 +294,6 @@ static unsigned int rules_bytes_read(Reddo2dRule *rule, const char *text, const 
     rule->first = (value[RULES_FIRST] != 0.0) ? 1u : 0u;
     rule->apart = (value[RULES_APART] != 0.0) ? 1u : 0u;
     rule->vertices = value[RULES_VERTICES];
-    rule->hull = value[RULES_HULL];
     rule->more = value[RULES_MORE];
     rule->part = value[RULES_PART];
     answer = statement_code(words[2], &s_field_words, &rule->kind);
@@ -479,6 +473,12 @@ static unsigned int rules_statement_read(Reddo2dRules *rules, const char *text, 
         unsigned int answer = (count == 3u) ? statement_number(words[1], &build) : REDDO2D_WORD_COUNT;
         answer = (answer == REDDO2D_READ) ? rules_bits_read(build, &rules->before) : answer;
         return (answer == REDDO2D_READ) ? rules_word_set(rules->before_name, words[2]) : answer;
+    }
+    if (statement_word_is(words[0], "handles"))
+    {
+        const int none = (count == 2u) && statement_word_is(words[1], "none");
+        rules->uncounted = none ? 1u : 0u;
+        return none ? REDDO2D_READ : REDDO2D_UNKNOWN;
     }
     if (statement_word_is(words[0], "layout"))
     {

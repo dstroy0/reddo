@@ -8,6 +8,7 @@
 #include "export.h"
 #include "folder_images.h"
 #include "program/bundle/bundled_file.h"
+#include "rules.h"
 
 // An image of the export. It holds its name with a `/` for each dot, its attachment, and 1 where the attachment shows
 // it in its setup pose. Then come its kind of the bake, and its place among the groups or the parts of the art. Last
@@ -106,6 +107,10 @@ unsigned int bundled_web_parts_count(void);
 
 // A note on `notes` for each mesh of `skeleton` that has an internal vertex outside of its hull (export_note.c)
 void export_meshes_noted(const Reddo2dSkeleton *skeleton, PlatformText *notes);
+
+// A note on `notes` for each mesh of `skeleton` whose triangles give the binary of `rules` another hull. A binary with
+// a count of its triangles has none (export_note.c)
+void export_hulls_noted(const Reddo2dSkeleton *skeleton, const Reddo2dRules *rules, PlatformText *notes);
 // The `size` bytes at `bytes` written as the file `name` and then `end` in the folder of `args`. The answer is
 // REDDO2D_READ, REDDO2D_TEXT_LONG for a path past REDDO2D_ART_PATH, or REDDO2D_UNWRITTEN
 unsigned int export_file_written(const Reddo2dExportCfg *args, const char *name, const char *end, const void *bytes,

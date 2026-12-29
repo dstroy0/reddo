@@ -42,6 +42,9 @@ static const char *const s_groups[SPINE_GROUPS] = {"slot",   "bone",       "ik",
 #define SPINE_TURN 180.0
 // the degrees of a round
 #define SPINE_ROUND 360.0
+// the bound of a count of rounds, and the most that two angles of one place differ by
+#define SPINE_ROUNDS_MOST 1.0e9
+#define SPINE_ROUND_NEAR 0.001
 
 // A key of the sort: its group, its place among the keys, and the key. `record` and `attached` are the places of its
 // record and of its attachment in the lines `order`, REDDO2D_NONE for none. `name` is the name of its record in Spine,
@@ -415,6 +418,21 @@ static SpineSource spine_key_source(const SpineWrite *write, const Reddo2dKey *k
     return source;
 }
 
+// The angle of the key `key` for a version that turns the shorter way round. It is the angle of the file where the key
+// has it, as long as whole rounds part the two. A change of the key leaves the angle of the file behind
+static double spine_file_angle(const Reddo2dKey *key)
+{
+    const double own = key->value[0];
+    const double filed = key->value[REDDO2D_TURN_FILE];
+    const double rounds = (own - filed) / SPINE_ROUND;
+    // the bound comes first, and a count of rounds inside it lies inside a long long
+    const int held = ((key->given & (1u << REDDO2D_TURN_FILE)) != 0u) && (rounds > -SPINE_ROUNDS_MOST) &&
+                     (rounds < SPINE_ROUNDS_MOST);
+    const double whole = held ? (double)(long long)(rounds + ((rounds < 0.0) ? -0.5 : 0.5)) : 0.0;
+    const double apart = own - (filed + (whole * SPINE_ROUND));
+    return (held && (apart < SPINE_ROUND_NEAR) && (apart > -SPINE_ROUND_NEAR)) ? filed : own;
+}
+
 // whether the ruleset has curves that are parts of the step. Its version turns the shorter way round
 static int spine_turns_shared(const SpineWrite *write)
 {
@@ -449,7 +467,7 @@ static void spine_keys_put(SpineWrite *write, SpineRun run, unsigned int timelin
         double turned[2] = {key->value[0], 0.0};
         if ((key->timeline == REDDO2D_TIMELINE_ROTATE) && spine_turns_shared(write))
         {
-            turned[0] += key->value[REDDO2D_TURN_ROUNDS] * SPINE_ROUND;
+            turned[0] = spine_file_angle(key);
             source.value = turned;
         }
         source.absent = write->whole ? 0u : unmapped;
@@ -836,6 +854,19 @@ static void spine_sorted_filled(const SpineWrite *write, const Reddo2dAnimation 
                                               : ((group == SPINE_GROUP_BONES) ? skeleton->bones[index].name : own.name);
             own.record =
                 ((order->count != 0u) && !every) ? spine_order_place(order, s_groups[group], chain) : REDDO2D_NONE;
+            const int recorded = (group == SPINE_GROUP_SLOTS) || (group == SPINE_GROUP_BONES);
+            if ((order->count != 0u) && recorded)
+            {
+                char timed[2u * REDDO2D_CHAIN_BYTES];
+                VerbaLinea line = mmgr_line_over(timed, EMBED_SIZEOF(timed));
+                mmgr_line_put(&line, chain);
+                mmgr_line_ch(&line, '.');
+                mmgr_line_put(&line,
+                              EMBED_CALL(reddo2d_skeleton.timeline, Reddo2dSkeletonCfg, .timeline = key->timeline));
+                (void)mmgr_line_finish(&line);
+                const unsigned int placed = spine_order_place(order, "timeline", timed);
+                own.timeline = (placed != REDDO2D_NONE) ? placed : own.timeline;
+            }
             if ((order->count != 0u) && (group == SPINE_GROUP_ATTACHMENTS))
             {
                 char whole[2u * REDDO2D_CHAIN_BYTES];

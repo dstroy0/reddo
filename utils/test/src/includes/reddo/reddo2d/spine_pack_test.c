@@ -21,6 +21,9 @@
 
 // whether the exports of the check leave out the values that only the editor of Spine reads
 static int s_essential;
+// the newest ruleset, which an export takes where `s_aged` is not 0
+static Reddo2dRules s_newest;
+static int s_aged;
 
 // The skeleton of the `size` bytes at `text` exported onto `out`, as the binary where `binary` is not 0 and else as the
 // JSON. The answer is the first refusal of the read and the export, with its line into `line`
@@ -31,13 +34,18 @@ static unsigned int exported(const char *text, unsigned int size, int binary, Pl
     unsigned int answer = skeleton_read_back(text, size, &skeleton, &cell, line);
     if (answer == REDDO2D_READ)
     {
+        PlatformText notes;
+        platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
         const Reddo2dSpineWriteCfg write = {.skeleton_read = &skeleton,
                                             .rules_read = &s_rules,
                                             .text_out = out,
+                                            .newest_read = s_aged ? &s_newest : EMBED_NULL,
+                                            .notes_out = s_aged ? &notes : EMBED_NULL,
                                             .essential = s_essential,
                                             .owner = g_view_owner,
                                             .line_out = line};
         answer = binary ? reddo2d_spine_write.packed(&write) : reddo2d_spine_write.written(&write);
+        platform_text_ended(&notes);
     }
     if (cell != EMBED_NULL)
     {
@@ -105,8 +113,8 @@ static unsigned int line_shared(const char *text, unsigned int size, unsigned in
     return at;
 }
 
-// Whether two texts hold the same lines. The lines of the sliders and of the keys of events can differ, and so can those
-// that a JSON does not have
+// Whether two texts hold the same lines. The lines of the sliders and of the keys of events can differ, and so can
+// those that a JSON does not have
 static int lines_same(PlatformText *one, PlatformText *other)
 {
     // the read of a line takes an unsigned int, and a text of the check is far below 4 GiB
@@ -588,13 +596,90 @@ static void icon_checked(void)
     whole_checked(s_icon, "icon43");
 }
 
+// The binaries of the versions before 4.2, each by the ruleset of its version
+static void olds_checked(void)
+{
+    static const struct
+    {
+        const char *rules;
+        const char *trip;
+        CheckBinary binary;
+    } s_olds[] = {{"../../includes/reddo/reddo2d/rulesets/spine3_6.rrs",
+                   "old36",
+                   {"../spine_samples/3.6/spineboy/spineboy-pro.skel", "spineboy36-skel"}},
+                  {"../../includes/reddo/reddo2d/rulesets/spine3_7.rrs",
+                   "old37",
+                   {"../spine_samples/3.7/spineboy/spineboy-pro.skel", "spineboy37-skel"}},
+                  {"../../includes/reddo/reddo2d/rulesets/spine3_8.rrs",
+                   "old38",
+                   {"../spine_samples/3.8/spineboy/spineboy-pro.skel", "spineboy38-skel"}},
+                  {"../../includes/reddo/reddo2d/rulesets/spine4_0.rrs",
+                   "old40",
+                   {"../spine_samples/4.0/spineboy/spineboy-pro.skel", "spineboy40-skel"}},
+                  {"../../includes/reddo/reddo2d/rulesets/spine4_1.rrs",
+                   "old41",
+                   {"../spine_samples/4.1/spineboy/spineboy-pro.skel", "spineboy41-skel"}}};
+    // Each of these versions has the things of this skeleton. Its mesh has one triangle more than its hull gives
+    static const char s_old[] = "skeleton a\n"
+                                "size 10 10\n"
+                                "bone root\n"
+                                "bone root.arm x 3 y -0 length 5 rotation 10\n"
+                                "bone root.arm.hand x 5\n"
+                                "bone root.target x 6\n"
+                                "slot root.arm.b attachment c\n"
+                                "slot root.box attachment box\n"
+                                "ik reach bones root.arm root.arm.hand target root.target mix 0.5\n"
+                                "event step int 2 float 0.5 string a\n"
+                                "skin default\n"
+                                "attachment root.arm.b.c region width 4 height 4\n"
+                                "attachment root.box.box boundingbox\n"
+                                "vertices 0 0 4 0 4 4\n"
+                                "end\n"
+                                "end\n"
+                                "skin blue\n"
+                                "attachment root.arm.b.c mesh width 4 height 4 hull 4\n"
+                                "uvs 0 0 1 0 1 1 0 1\n"
+                                "triangles 0 1 2 0 2 3 1 2 3\n"
+                                "vertices 0 0 4 0 4 4 0 4\n"
+                                "end\n"
+                                "end\n"
+                                "animation go\n"
+                                "time 0\n"
+                                "root.arm.rotate(deg 5) curve bezier 0.2 0 0.7 1\n"
+                                "root.arm.translate(px 1 2) curve stepped\n"
+                                "root.arm.b.attachment(c)\n"
+                                "reach.mix(1)\n"
+                                "event step\n"
+                                "time 0.5\n"
+                                "root.arm.rotate(deg 25)\n"
+                                "root.arm.translate(px 3 4)\n"
+                                "end\n";
+    static double s_newest_cell[EMBED_SIZEOF(s_rules_cell) / EMBED_SIZEOF(double)];
+    rules_held(CHECK_SPINE_LATE, &s_newest, s_newest_cell);
+    s_aged = 1;
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_olds) / EMBED_SIZEOF(s_olds[0])); at += 1u)
+    {
+        rules_begun(s_olds[at].rules);
+        whole_checked(s_old, s_olds[at].trip);
+        binaries_checked(&s_olds[at].binary, 1u);
+    }
+}
+
 static void refusals_checked(void)
 {
+    // twice the 4 vertices, less a hull of 3, less 2 are the 3 triangles
+    static const char s_more[] =
+        "skeleton a\nbone root\nslot root.a\nskin default\nattachment root.a.b mesh hull 4\n"
+        "uvs 0 0 1 0 1 1 0 1\ntriangles 0 1 2 0 2 3 1 2 3\nvertices 0 0 1 0 1 1 0 1\nend\nend\n";
+    static const char s_places[] = {0, 1, 2, 0, 2, 3, 1, 2, 3};
+    embed_word more = 0u;
+    check_that((packed(s_more, &more) == REDDO2D_READ) && file_has(more, s_places, EMBED_SIZEOF(s_places)),
+               "each triangle of a mesh goes out, where the hull gives fewer of them");
     static const char s_mesh[] = "skeleton a\nbone root\nslot root.a\nskin default\nattachment root.a.b mesh hull 4\n"
                                  "uvs 0 0 1 0 1 1 0 1\ntriangles 0 1 2\nvertices 0 0 1 0 1 1 0 1\nend\nend\n";
     embed_word size = 1u;
     check_that((packed(s_mesh, &size) == REDDO2D_RANGE) && (size == 0u),
-               "a mesh whose triangles do not agree with its hull is a refusal with no bytes");
+               "a mesh with too few triangles for its vertices is a refusal with no bytes");
     static const char s_shape[] = "skeleton a\nbone root\nslot root.a\nskin default\nattachment root.a.b region\n"
                                   "dot 0 0 color ff0000ff stroke 2\nend\nend\n";
     size = 1u;
@@ -627,5 +712,6 @@ int program_main(int word_count, char **words)
     samples_checked(s_late_samples, EMBED_SIZEOF(s_late_samples) / EMBED_SIZEOF(s_late_samples[0]));
     binaries_checked(s_binaries, EMBED_SIZEOF(s_binaries) / EMBED_SIZEOF(s_binaries[0]));
     binaries_checked(s_late_binaries, EMBED_SIZEOF(s_late_binaries) / EMBED_SIZEOF(s_late_binaries[0]));
+    olds_checked();
     return check_ended();
 }

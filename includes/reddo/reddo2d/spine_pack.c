@@ -66,7 +66,10 @@ static unsigned int pack_entry(const SpinePack *pack, const SpinePackList *list,
 // the node of the attachments of the skin `skin`
 static unsigned int pack_attachments_found(const SpinePack *pack, unsigned int skin)
 {
-    return spine_record_member(&pack->json, skin, spine_ruled(&pack->json, "attachment", EMBED_NULL));
+    // a version whose skins are the members of an object has the slots of each as its value
+    const SpineRules rows = spine_record_rules(&pack->json, spine_ruled(&pack->json, "skin", EMBED_NULL));
+    const embed_bool named = spine_rule_found(rows, "chain") == EMBED_NULL;
+    return named ? skin : spine_record_member(&pack->json, skin, spine_ruled(&pack->json, "attachment", EMBED_NULL));
 }
 
 // Whether the skin whose name is at the node `name` is the default one

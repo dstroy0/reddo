@@ -67,15 +67,15 @@ static void path_of(const char *relative, char *path)
 
 // The `length` bytes at `text` exported as a JSON in the version `version` into the folder `out` of the check. The
 // warnings go into s_notes, and the answer is that of the export
-static unsigned int exported(const char *text, embed_word length, unsigned int version, const char *out)
+static unsigned int exported_as(const char *text, embed_word length, unsigned int version, unsigned int format,
+                                const char *out)
 {
     static const Reddo2dExportSettings s_none;
     Reddo2dExportSettings settings = s_none;
     char folder[PATH_MAX_LEN];
     path_of(out, folder);
     (void)platform_folder_made(folder);
-    EMBED_CALL(reddo2d_export_settings.begun, Reddo2dExportSettingsCfg, .settings = &settings,
-               .format = REDDO2D_FORMAT_JSON);
+    EMBED_CALL(reddo2d_export_settings.begun, Reddo2dExportSettingsCfg, .settings = &settings, .format = format);
     settings.version = version;
     PlatformText notes;
     platform_text_begun(&notes, EMBED_SIZEOF(s_notes) - 1u, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
@@ -89,6 +89,12 @@ static unsigned int exported(const char *text, embed_word length, unsigned int v
     s_notes[whole ? size : 0ULL] = '\0';
     platform_text_ended(&notes);
     return answer;
+}
+
+// the export of `text` as a JSON of the version `version`
+static unsigned int exported(const char *text, embed_word length, unsigned int version, const char *out)
+{
+    return exported_as(text, length, version, REDDO2D_FORMAT_JSON, out);
 }
 
 // the check of the answer `answer` of the export of `what`, with the line and the step of a refusal
@@ -381,9 +387,9 @@ static void turns_checked(void)
     const embed_word size = (embed_word)platform_text_size(&text);
     check_that(
         (answer == REDDO2D_READ) && (bytes != EMBED_NULL) && text_has(bytes, size, "time 0\nroot.rotate(-10)\n") &&
-            text_has(bytes, size, "time 1\nroot.rotate(10 -1) curve bezier 1.25 10 1.75 -20 share 0.25 0 0.75 1\n") &&
+            text_has(bytes, size, "time 1\nroot.rotate(10 -350) curve bezier 1.25 10 1.75 -20 share 0.25 0 0.75 1\n") &&
             text_has(bytes, size, "time 2\nroot.rotate(-20)\n") &&
-            text_has(bytes, size, "time 3\nroot.rotate(-190 1)\n"),
+            text_has(bytes, size, "time 3\nroot.rotate(-190 170)\n"),
         (bytes != EMBED_NULL) ? bytes : "the keys turn the shorter way round");
     platform_text_ended(&text);
 }
@@ -395,6 +401,18 @@ static void meshes_checked(void)
         (exported(s_mesh, EMBED_SIZEOF(s_mesh) - 1u, 0u, "net") == REDDO2D_READ) &&
             EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_notes, .other = s_note, .cap = EMBED_SIZEOF(s_notes)),
         "a mesh with an internal vertex outside of its hull gives a warning");
+    // the hull of this mesh gives 2 triangles, and it has 3
+    static const char s_more[] = "skeleton net\nsize 40 40\nfps 10\nbone root\nslot root.a\nskin default\n"
+                                 "attachment root.a.b mesh width 4 height 4 hull 4\nuvs 0 0 1 0 1 1 0 1\n"
+                                 "triangles 0 1 2 0 2 3 1 2 3\nvertices 0 0 1 0 1 1 0 1\nend\nend\n";
+    static const char s_hull[] = "7: the triangles of a mesh give the binary a hull of 3 vertices: b\n";
+    check_that(
+        (exported_as(s_more, EMBED_SIZEOF(s_more) - 1u, 0u, REDDO2D_FORMAT_BINARY, "net") == REDDO2D_READ) &&
+            EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_notes, .other = s_hull, .cap = EMBED_SIZEOF(s_notes)),
+        "a binary warns of a mesh whose hull it takes from the triangles");
+    check_that((exported_as(s_more, EMBED_SIZEOF(s_more) - 1u, 2u, REDDO2D_FORMAT_BINARY, "net") == REDDO2D_READ) &&
+                   (s_notes[0] == '\0'),
+               "a binary with a count of its triangles keeps the hull");
 }
 
 int program_main(int word_count, char **words)

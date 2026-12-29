@@ -38,6 +38,7 @@ rrs 1
 ruleset spine3_6
 version 3.6
 layout columns 130
+handles none
 
 record head at skeleton
 row hash hash word
@@ -295,3 +296,293 @@ row name target word
 row int int number
 row float float number
 row string string text
+
+# The binary `.skel` of Spine 3.6. The records are in the form of those of the binary of Spine 4.2, and spine4_2.rrs gives
+# the forms. These forms are for the versions before it alone:
+# - `sign` is a truth as the byte 1 or -1, and `size` with `part` is the count of a list times that part.
+# - `bare` is `vertices` with no count, and `shorts` is the count of a list and then two bytes for each number.
+# - `share` is the curve from the key to the next one: its type and its parts of the step.
+record bytes at head
+field hash text
+field spine text
+field width float
+field height float
+field "" nonessential
+field fps float nonessential true
+field images text nonessential true
+
+record bytes at bone
+field name text
+field parent place in bone first false
+field rotation float
+field x float
+field y float
+field scaleX float
+field scaleY float
+field shearX float
+field shearY float
+field length float
+field transform code
+code normal 0
+code onlyTranslation 1
+code noRotationOrReflection 2
+code noScale 3
+code noScaleOrReflection 4
+field color color nonessential true
+
+record bytes at slot
+field name text
+field bone place in bone
+field color color
+field dark dark
+field attachment text
+field blend code
+code normal 0
+code additive 1
+code multiply 2
+code screen 3
+
+record bytes at ik
+field name text
+field order count
+field bones places in bone
+field target place in bone
+field mix float
+field bendPositive sign
+
+record bytes at transform
+field name text
+field order count
+field bones places in bone
+field target place in bone
+field local truth
+field relative truth
+field rotation float
+field x float
+field y float
+field scaleX float
+field scaleY float
+field shearY float
+field rotateMix float
+field translateMix float
+field scaleMix float
+field shearMix float
+
+record bytes at path
+field name text
+field order count
+field bones places in bone
+field target place in slot
+field positionMode code
+code fixed 0
+code percent 1
+field spacingMode code
+code length 0
+code fixed 1
+code percent 2
+field rotateMode code
+code tangent 0
+code chain 1
+code chainScale 2
+field rotation float
+field position float
+field spacing float
+field rotateMix float
+field translateMix float
+
+record bytes at skin
+field "" text
+
+record bytes at attachment
+field "" place in slot
+field "" text
+
+record bytes at attachment type region
+field name text
+flag type 1 code
+code region 0
+field path text
+field rotation float
+field x float
+field y float
+field scaleX float
+field scaleY float
+field width float
+field height float
+field color color
+
+record bytes at attachment type boundingbox
+field name text
+flag type 1 code
+code boundingbox 1
+field vertexCount count
+flag vertices 1 weighted
+field vertices bare
+field color color nonessential true
+
+record bytes at attachment type mesh
+field name text
+flag type 1 code
+code mesh 2
+field path text
+field color color
+field uvs size part 0.5
+field uvs floats vertices 2
+field triangles shorts
+flag vertices 1 weighted
+field vertices bare
+field hull count
+field edges shorts nonessential true
+field width float nonessential true
+field height float nonessential true
+
+record bytes at attachment type linkedmesh
+field name text
+flag type 1 code
+code linkedmesh 3
+field path text
+field color color
+field skin text
+field parent text
+field deform truth
+field width float nonessential true
+field height float nonessential true
+
+record bytes at attachment type path
+field name text
+flag type 1 code
+code path 4
+field closed truth
+field constantSpeed truth
+field vertexCount count
+flag vertices 1 weighted
+field vertices bare
+field lengths floats vertices 1 part 3
+field color color nonessential true
+
+record bytes at attachment type point
+field name text
+flag type 1 code
+code point 5
+field rotation float
+field x float
+field y float
+field color color nonessential true
+
+record bytes at attachment type clipping
+field name text
+flag type 1 code
+code clipping 6
+field end place in slot
+field vertexCount count
+flag vertices 1 weighted
+field vertices bare
+field color color nonessential true
+
+record bytes at event
+field "" text
+field int signed
+field float float
+field string string
+
+record bytes at animation
+field "" text
+
+record bytes at timelines type slot
+field "" place in slot
+keys attachment 0
+field time float
+field name text
+keys color 1
+field time float
+field color color
+field curve share
+keys twoColor 2
+field time float
+field light color
+field dark dark
+field curve share
+
+record bytes at timelines type bone
+field "" place in bone
+keys rotate 0
+field time float
+field angle float
+field curve share
+keys translate 1
+field time float
+field x float
+field y float
+field curve share
+keys scale 2
+field time float
+field x float
+field y float
+field curve share
+keys shear 3
+field time float
+field x float
+field y float
+field curve share
+
+record bytes at timelines type ik
+field "" place in ik
+keys "" 0
+field time float
+field mix float
+field bendPositive sign
+field curve share
+
+record bytes at timelines type transform
+field "" place in transform
+keys "" 0
+field time float
+field rotateMix float
+field translateMix float
+field scaleMix float
+field shearMix float
+field curve share
+
+record bytes at timelines type path
+field "" place in path
+keys position 0
+field time float
+field position float
+field curve share
+keys spacing 1
+field time float
+field spacing float
+field curve share
+keys mix 2
+field time float
+field rotateMix float
+field translateMix float
+field curve share
+
+record bytes at timelines type attachment
+field "" place in skin
+field "" place in slot
+field "" text
+keys "" 0
+field time float
+field vertices size
+field offset count with vertices
+field vertices floats
+field curve share
+
+record bytes at timelines type draworder
+keys offsets 0
+field time float
+field offsets records in offset
+record bytes at offset
+field slot place in slot
+field offset count
+
+record bytes at timelines type event
+keys "" 0
+field time float
+field name place in event
+field int signed
+field float float
+flag string 1 given
+field string text when 1

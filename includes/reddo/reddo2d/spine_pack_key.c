@@ -137,10 +137,11 @@ static void pack_timeline(SpinePack *pack, const SpinePackGroup *group, unsigned
     const SpineRules rules = pack_keys_found(pack, group, name);
     const unsigned int count = spine_count(&pack->json, array);
     const embed_bool headed = group->heads.count != 0u;
-    spine_pack_refused(pack, rules.count == 0u, REDDO2D_UNKNOWN);
+    const embed_bool found = (rules.rows != EMBED_NULL) && (rules.count != 0u);
+    spine_pack_refused(pack, !found, REDDO2D_UNKNOWN);
     // a timeline of the file has a key at least
     spine_pack_refused(pack, headed && (count == 0u), REDDO2D_RANGE);
-    if (pack->answer != REDDO2D_READ)
+    if (!found || (pack->answer != REDDO2D_READ))
     {
         return;
     }
@@ -156,7 +157,7 @@ static void pack_timeline(SpinePack *pack, const SpinePackGroup *group, unsigned
         handles += (spine_pack_curve(pack, element) == 2u) ? curves : 0u;
         element = pack->json.tokens[element].next;
     }
-    if (curves != 0u)
+    if ((curves != 0u) && (pack->json.rules->uncounted == 0u))
     {
         spine_pack_varint(pack, handles);
     }
@@ -171,6 +172,7 @@ static void pack_timeline(SpinePack *pack, const SpinePackGroup *group, unsigned
     {
         item.node = element;
         item.first = at == 0u;
+        item.last = (at + 1u) == count;
         item.base = 0u;
         spine_pack_fields(pack, fields, &item);
         item.past = element;

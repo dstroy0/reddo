@@ -425,11 +425,12 @@ to key:
 `share` and four numbers can follow a bezier of a key. They are the curve as parts of the step, as a JSON of Spine before
 4.0 has it. The pose takes the handles. An export to such a version takes the parts, as long as they give the handles.
 
-A key of `rotate` can have a second number in its brackets, which is a count of whole rounds. A version of Spine before
-4.0 turns the shorter way, and its angle can be any count of rounds away. The export to such a version adds the rounds.
+A key of `rotate` can have the angle of the file as a second number in its brackets. A version of Spine before 4.0
+turns the shorter way, and its angle can be whole rounds away from the first one. The export to such a version takes
+the second one, as long as whole rounds part the two.
 
 ```
-root.rotate(10 -1) curve bezier 1.25 10 1.75 -20 share 0.25 0 0.75 1
+root.rotate(10 -350) curve bezier 1.25 10 1.75 -20 share 0.25 0 0.75 1
 ```
 
 The states of the handles of a key come last, as Spine names them, each at most once and in this order:
@@ -547,8 +548,11 @@ end
 ```
 
 The word after `order` is the kind of the names: `bone`, `slot`, `ik`, `transform`, `path`, `physics`, `slider`,
-`attachment` for the slots of the keys of attachments, or `deform` for the attachments of one `slot`. The names of the
-lines go first, and the others follow them. A name with no key changes nothing. The lines change no pose.
+or one of the next three. `attachment` has the slots of the keys of attachments, and `deform` has the attachments of one
+`slot`. `timeline` has the timelines of a bone or a `slot`.
+
+The names of the lines go first, and the others follow them. A name with no key changes nothing. The lines change no
+pose.
 
 ## Tags
 

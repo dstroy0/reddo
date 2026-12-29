@@ -6,6 +6,7 @@
 //
 // The first line is `rrs 1`. A line that begins with `#` is a comment. Each other line is a statement of these:
 // - `ruleset <name>` and `version <version>`, before the first record.
+// - `handles none`, for a binary that gives no count of the handles of a timeline.
 // - `before <build> <name>`, for the ruleset that a build of the version below that one takes.
 // - `layout columns <count>` or `layout members <count>`, for the longest line and the most members of an object that
 //   the file has on one line.
@@ -26,7 +27,7 @@
 // A format with a binary has its bytes in records of the name `bytes`, and `at` is then the name of the record whose
 // bytes they are. The statements of such a record are these, and the ruleset of Spine 4.3 gives what each word means:
 // - `field <member> <form>` with `when <bits>`, `with <member>`, `in <record>`, `default <value>`, `first false`,
-//   `apart true`, `vertices <number>`, `hull <number>`, `more <number>` and `part <number>`.
+//   `apart true`, `vertices <number>`, `more <number>` and `part <number>`.
 // - `flag <member> <bits> <test>`, `code <word> <number>` and `keys <member> <number>`.
 //
 // A first pass counts the records and the rules. The caller takes one cell at the bytes of those counts, and the lay of
@@ -98,6 +99,11 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_FIELD_SKINNED 34u
 #define REDDO2D_FIELD_OWN 35u
 #define REDDO2D_FIELD_FOLLOWERS 36u
+#define REDDO2D_FIELD_SIGN 37u
+#define REDDO2D_FIELD_BARE 38u
+#define REDDO2D_FIELD_SHORTS 39u
+#define REDDO2D_FIELD_SHARE 40u
+#define REDDO2D_FIELD_HULL 41u
 
 // the tests of a flag, which are the kinds of its rule, in the order of their words
 #define REDDO2D_TEST_TRUE 0u
@@ -150,7 +156,7 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 //
 // The rules of the bytes of a record have no key. `bits` is the `when` of a field, the bits of a flag, or the number of
 // a code or of a type of timeline. `from` is the `with` of a field, and `other` is its `in`. `first` is 0 for a field
-// that the first record does not have, and `apart`, `vertices`, `hull`, `more` and `part` are its other keys.
+// that the first record does not have, and `apart`, `vertices`, `more` and `part` are its other keys.
 //
 // `type` is the STATEMENT_* of the value of a row, and `table` is the table of its words. `place` is the place of
 // that value among the values or the texts of its record
@@ -176,7 +182,6 @@ typedef struct
     double fallback;
     double scale;
     double vertices;
-    double hull;
     double more;
     double part;
     char member[REDDO2D_RULE_BYTES];
@@ -208,7 +213,7 @@ typedef struct
 
 // A ruleset as the read gives it: its name, its version, and its two tables, each with its count and its room.
 // `layout_columns` and `layout_members` are the counts of its `layout`, 0 for none. `before_name` is the
-// ruleset of the builds below `before`, empty for none.
+// ruleset of the builds below `before`, empty for none. `uncounted` is 1 for `handles none`.
 //
 // Then comes what a read of statements takes from the rows of each record (statement.h). `keys` has a key for each row
 // before the first timeline of its record, and one more for the second name of its member. `defaults` has
@@ -226,6 +231,7 @@ typedef struct
     char version[REDDO2D_RULE_BYTES];
     unsigned int layout_columns;
     unsigned int layout_members;
+    unsigned int uncounted;
     unsigned int before;
     char before_name[REDDO2D_RULE_BYTES];
     Reddo2dRuleRecord *records;

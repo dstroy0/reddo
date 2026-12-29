@@ -377,9 +377,10 @@ EMBED_INLINE unsigned int skeleton_kind_scopes(unsigned int kind)
 #define REDDO2D_TAG_REVERSE 1u
 #define REDDO2D_TAG_PINGPONG 2u
 
-// The place of the whole rounds of a key of `rotate`. A version of Spine before 4.0 turns the shorter way, and its file
-// can have each angle a count of rounds away. The rounds are what the export adds to the angle for such a version
-#define REDDO2D_TURN_ROUNDS 1u
+// The place of the angle that a file of Spine before 4.0 has for a key of `rotate`, where bit 1 of `given` says that the
+// key gives it. Such a version turns the shorter way, and its angle can be a count of rounds away. The export to such a
+// version takes that angle
+#define REDDO2D_TURN_FILE 1u
 
 // The values of an event, and of a key of an event. Then the texts of an event: its string and its audio. Each text
 // is a place in the table of strings, with its length after it

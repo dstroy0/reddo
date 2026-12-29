@@ -491,6 +491,8 @@ row balance balance number
 # - `place` is a varint of the place of a name among the records of `in`, and `places` is a count and then each place.
 # - `floats` and `counts` are lists with no count. `counted` puts the count before its ints, and `size` is that count
 #   alone.
+# - `hull` is the count of the hull. The reader works out the count of the triangles from it, and thus the triangles
+#   give it.
 # - `vertices` is the count of the vertices and then each. A vertex with weights has the count of its bones, and then
 #   the place, the x, the y and the weight of each.
 # - `record` is the record of `in`, and `records` is a count and then each.
@@ -513,7 +515,7 @@ row balance balance number
 # timeline has the name on its own.
 #
 # A list with `vertices` must have a count that agrees with the vertices of its attachment. That count times `part` is
-# the vertices times `vertices`, the hull times `hull` and `more` together.
+# the vertices times `vertices` and `more` together.
 #
 # `flag <member> <bits> <test>` puts its bits into a byte where its test holds, and the lines of `flag` with no field
 # between them are one byte. The tests are `true`, `false`, `given`, `nonzero`, `other` for a value that is not its default,
@@ -788,10 +790,10 @@ field name ref when 8
 field path ref when 16
 field color color when 32
 field sequence record in sequence when 64
-field hull count
+field hull hull
 field vertices skinned
 field uvs floats vertices 2
-field triangles counts vertices 6 hull -3 more -6
+field triangles counts
 field "" followers in slot
 field edges counted nonessential true
 field width float nonessential true

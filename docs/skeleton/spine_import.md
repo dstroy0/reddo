@@ -37,7 +37,7 @@ The atlas unpacks all the same.
 ## The trip back
 
 A skeleton that you do not change goes back to Spine as the same file, bit for bit. This holds for the JSON of the versions
-3.5 to 4.3, and for the binary of the versions 4.2 and 4.3. Use the version of the file and its settings:
+3.5 to 4.3, and for the binary of the versions 3.6 to 4.3. Use the version of the file and its settings:
 
 ```
 reddo import hero.json

@@ -246,8 +246,8 @@ static int texts_same(PlatformText *one, PlatformText *other)
                        .bytes = (embed_word)size) == 0);
 }
 
-// the ruleset of the file `path` read into s_rules
-static void rules_begun(const char *path)
+// The ruleset of the file `path` into `rules`, whose rows go into `cell`, the bytes of s_rules_cell
+static void rules_held(const char *path, Reddo2dRules *rules, void *cell)
 {
     unsigned long long size = 0ULL;
     unsigned int line = 0u;
@@ -255,17 +255,23 @@ static void rules_begun(const char *path)
     // the read takes CHECK_RULES_BYTES bytes at most, which an unsigned int holds
     const unsigned int length = (unsigned int)size;
     unsigned int answer = read ? EMBED_CALL(reddo2d_rules.counted, Reddo2dRulesCfg, .text = s_rules_text,
-                                            .length = length, .rules = &s_rules)
+                                            .length = length, .rules = rules)
                                : REDDO2D_UNREAD;
-    const int fits = (answer == REDDO2D_READ) && (EMBED_CALL(reddo2d_rules.bytes, Reddo2dRulesCfg,
-                                                             .rules_read = &s_rules) <= EMBED_SIZEOF(s_rules_cell));
+    const int fits = (answer == REDDO2D_READ) &&
+                     (EMBED_CALL(reddo2d_rules.bytes, Reddo2dRulesCfg, .rules_read = rules) <= CHECK_CELL_BYTES);
     if (fits)
     {
-        EMBED_CALL(reddo2d_rules.laid, Reddo2dRulesCfg, .rules = &s_rules, .cell = s_rules_cell);
-        answer = EMBED_CALL(reddo2d_rules.read, Reddo2dRulesCfg, .text = s_rules_text, .length = length,
-                            .rules = &s_rules, .line_out = &line);
+        EMBED_CALL(reddo2d_rules.laid, Reddo2dRulesCfg, .rules = rules, .cell = cell);
+        answer = EMBED_CALL(reddo2d_rules.read, Reddo2dRulesCfg, .text = s_rules_text, .length = length, .rules = rules,
+                            .line_out = &line);
     }
     check_that(fits && (answer == REDDO2D_READ), path);
+}
+
+// the ruleset of the file `path` read into s_rules
+static void rules_begun(const char *path)
+{
+    rules_held(path, &s_rules, s_rules_cell);
 }
 
 #endif
