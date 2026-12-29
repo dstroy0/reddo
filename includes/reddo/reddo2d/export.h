@@ -95,6 +95,9 @@ unsigned int reddo2d_export_data(const Reddo2dExportCfg *args);
 //
 // All animations and all skins are those with `Export` on. An attachment with `Export` off does not show.
 //
+// Where `notes_out` is not EMBED_NULL, an export with no skin of a skeleton with skin bones puts a warning on it, in the
+// form of reddo2d_export_data.
+//
 // The current animation is `animation`, and the current skins are `skin` with the `pins` pinned skins at `pins_read`.
 // The current pose is `pose_read`, a pose of the world, and the setup pose where that is EMBED_NULL. The cells come
 // from `owner` on the temporary tier and go back before the call returns.

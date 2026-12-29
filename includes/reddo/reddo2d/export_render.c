@@ -211,6 +211,32 @@ static unsigned int render_named(const void *records, embed_word bytes, unsigned
     return REDDO2D_NONE;
 }
 
+// The warning of an export that draws the skeleton with no skin while the skeleton has skin bones, onto the notes of
+// the call. Such a bone is active in the skins that name it alone, and thus its attachments do not show. The current
+// skins have the pinned ones too, and the skin `default` names no bone here
+static void render_skins_noted(const ExportRender *render)
+{
+    const Reddo2dSkeleton *const skeleton = render->skeleton;
+    unsigned int bone = 0u;
+    while ((bone < skeleton->count.bones) && (skeleton->bones[bone].value[REDDO2D_BONE_SKIN] == 0.0))
+    {
+        bone += 1u;
+    }
+    unsigned int none = 0u;
+    for (unsigned int at = 0u; at < render->skins_count; at += 1u)
+    {
+        none |= (render->skins[at] == REDDO2D_NONE) ? 1u : 0u;
+    }
+    const int pinned = (render->settings->skin_type == REDDO2D_EXPORT_CURRENT) && (render->args->pins != 0u);
+    if ((render->args->notes_out == EMBED_NULL) || (bone == skeleton->count.bones) || (none == 0u) || pinned)
+    {
+        return;
+    }
+    VerbaLinea *const out = &render->args->notes_out->line;
+    mmgr_line_decimal(out, skeleton->bones[bone].line, 1u);
+    mmgr_line_put(out, ": the export has no skin, and the skin bones do not show\n");
+}
+
 // The skins and the animations of the settings found. The answer is REDDO2D_READ, or REDDO2D_NAME_UNKNOWN for a name of
 // the settings that the skeleton does not have
 static unsigned int render_found(ExportRender *render)
@@ -1168,6 +1194,10 @@ static unsigned int render_called(const Reddo2dExportCfg *args, unsigned int pas
         render->skeleton = &sheet->skeleton;
         render->open = REDDO2D_NONE;
         answer = render_found(render);
+        if ((answer == REDDO2D_READ) && (pass == RENDER_DRAW))
+        {
+            render_skins_noted(render);
+        }
         answer = (answer == REDDO2D_READ) ? render_counted(render) : answer;
         answer = (answer == REDDO2D_READ) ? render_sound_begun(render, pass) : answer;
         answer = ((answer == REDDO2D_READ) && (settings->title != 0u))

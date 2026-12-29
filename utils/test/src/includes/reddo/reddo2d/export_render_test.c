@@ -186,6 +186,51 @@ static void third_checked(void)
     s_drawn = had;
 }
 
+// a skeleton with a skin bone, which the skin `coat` names
+static const char s_coat[] = "skeleton coat\n"
+                             "x -5\ny -5\nsize 10 10\nfps 10\n"
+                             "bone root\n"
+                             "bone root.tail skin true\n"
+                             "slot root.box attachment box\n"
+                             "skin default\n"
+                             "attachment root.box.box region\n"
+                             "rect -5 -5 10 10 color ff0000ff\n"
+                             "end\n"
+                             "end\n"
+                             "skin coat bones root.tail\n"
+                             "end\n";
+
+// the warnings of an export of the current pose of `s_coat` in the skin `skin`: their bytes, kept in `s_file`
+static unsigned int coat_noted(unsigned int skin)
+{
+    char path[PATH_MAX_LEN];
+    path_of("third/", path);
+    PlatformText notes;
+    platform_text_begun(&notes, 256u, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+    const unsigned int answer = EMBED_CALL(
+        reddo2d_export.rendered, Reddo2dExportCfg, .text = s_coat, .length = (unsigned int)(EMBED_SIZEOF(s_coat) - 1u),
+        .folder = s_root, .out = path, .settings_read = &s_settings, .animation = 0u, .skin = skin, .sheet = &s_sheet,
+        .owner = g_view_owner, .line_out = &s_line, .step_out = &s_step, .notes_out = &notes);
+    // the warnings of the check are a line at most
+    const unsigned int bytes = (unsigned int)platform_text_size(&notes);
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_file, .src = platform_text_bytes(&notes), .bytes = bytes);
+    s_file[bytes] = 0u;
+    platform_text_ended(&notes);
+    check_that(answer == REDDO2D_READ, "the skeleton with a skin bone goes out");
+    return bytes;
+}
+
+static void coat_checked(void)
+{
+    settings_begun(REDDO2D_FORMAT_PNG);
+    s_settings.export_type = REDDO2D_EXPORT_POSE;
+    const unsigned int none = coat_noted(REDDO2D_NONE);
+    const int warned = EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = (const char *)s_file, .cap = none + 1u,
+                                  .other = "7: the export has no skin") != 0;
+    check_that((none != 0u) && warned, "an export with no skin warns at the line of the first skin bone");
+    check_that(coat_noted(1u) == 0u, "an export in a skin gives no warning");
+}
+
 static void partly_checked(void)
 {
     s_drawn = s_partly;
@@ -635,6 +680,7 @@ int program_main(int word_count, char **words)
         (void)platform_folder_made(path);
     }
     frames_checked();
+    coat_checked();
     third_checked();
     partly_checked();
     packed_checked();
