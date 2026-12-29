@@ -8,6 +8,7 @@
 | `reddo export <skeleton> <folder> <settings>` | the export of a settings file |
 | `reddo export <settings>` | the same, with `input` and `output` from the settings |
 | `reddo bake <skeleton or game> <folder>` | the pages and the `.atlas` of the skeleton, or of each skeleton of the game |
+| `reddo package <game> <file>` | one file of the game and of all that it plays with: a `.pack`, or a program ([One file for a game](../game/package.md)) |
 | `reddo pack <images> <folder> <name>` | an atlas of a folder of images. A settings file can stand for the name |
 | `reddo unpack <atlas> <folder>` | the images of an atlas |
 | `reddo clean <skeleton>...` | Clean Up of each animation of the skeleton, which then has the new text |

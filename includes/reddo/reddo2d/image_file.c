@@ -7,6 +7,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "formats/jpeg/jpeg.h"
 #include "formats/png/png.h"
+#include "game_files.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
@@ -73,7 +74,8 @@ int reddo2d_image_file_shadowed(const Reddo2dImageFileCfg *args)
         VerbaLinea line = mmgr_line_over(path, EMBED_SIZEOF(path));
         (void)mmgr_line_put_n(&line, args->path, length - own->length);
         mmgr_line_put(&line, end->end);
-        shadowed = (mmgr_line_finish(&line) != 0u) && platform_file_size(path, &size);
+        shadowed = (mmgr_line_finish(&line) != 0u) &&
+                   EMBED_CALL(reddo2d_game_files.size, Reddo2dGameFilesCfg, .path = path, .bytes_out = &size);
     }
     return shadowed;
 }
@@ -85,7 +87,8 @@ static unsigned char *image_bytes(const char *path, const CellOwner *owner, unsi
 {
     unsigned long long whole = 0ULL;
     *answer = REDDO2D_NAME_UNKNOWN;
-    if (!platform_file_size(path, &whole) || (whole > IMAGE_FILE_BYTES))
+    if (!EMBED_CALL(reddo2d_game_files.size, Reddo2dGameFilesCfg, .path = path, .bytes_out = &whole) ||
+        (whole > IMAGE_FILE_BYTES))
     {
         return EMBED_NULL;
     }
@@ -96,7 +99,8 @@ static unsigned char *image_bytes(const char *path, const CellOwner *owner, unsi
         *answer = REDDO2D_NO_CELL;
         return EMBED_NULL;
     }
-    if (!platform_file_read(path, cell, whole, size))
+    if (!EMBED_CALL(reddo2d_game_files.read, Reddo2dGameFilesCfg, .path = path, .out = cell, .capacity = whole,
+                    .bytes_out = size))
     {
         g_platform_guard->buf_release(cell, owner);
         return EMBED_NULL;
@@ -147,7 +151,8 @@ unsigned int reddo2d_image_file_sized(const Reddo2dImageFileCfg *args)
         static const char s_chunk[] = "IHDR";
         unsigned char head[IMAGE_HEAD] = {0};
         unsigned long long got = 0ULL;
-        if (!platform_file_read_at(args->path, 0ULL, head, IMAGE_HEAD, &got))
+        if (!EMBED_CALL(reddo2d_game_files.read_at, Reddo2dGameFilesCfg, .path = args->path, .from = 0ULL, .out = head,
+                        .capacity = IMAGE_HEAD, .bytes_out = &got))
         {
             return REDDO2D_NAME_UNKNOWN;
         }

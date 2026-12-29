@@ -4,6 +4,7 @@
 // OGG file go through their decoder first, whose samples lie in a cell of the temporary tier. Each read counts the
 // frames before one cell at that count takes them, and the cell of the file goes back
 #include "sound_file.h"
+#include "game_files.h"
 
 #include "formats/mp3/mp3.h"
 #include "formats/ogg/ogg.h"
@@ -128,7 +129,7 @@ unsigned int reddo2d_sound_file_read(const Reddo2dSoundFileCfg *args)
     *args->sound_out = (AudioSound){0};
     *args->cell_out = EMBED_NULL;
     unsigned long long size = 0ULL;
-    if (!platform_file_size(args->path, &size))
+    if (!EMBED_CALL(reddo2d_game_files.size, Reddo2dGameFilesCfg, .path = args->path, .bytes_out = &size))
     {
         return REDDO2D_UNREAD;
     }
@@ -145,7 +146,9 @@ unsigned int reddo2d_sound_file_read(const Reddo2dSoundFileCfg *args)
     }
     unsigned long long got = 0ULL;
     // the bound of the size fits an unsigned int
-    const unsigned int answer = (platform_file_read(args->path, text, size, &got) && (got == size))
+    const unsigned int answer = (EMBED_CALL(reddo2d_game_files.read, Reddo2dGameFilesCfg, .path = args->path,
+                                            .out = text, .capacity = size, .bytes_out = &got) &&
+                                 (got == size))
                                     ? sound_read(args, text, (unsigned int)size)
                                     : REDDO2D_UNREAD;
     g_platform_guard->buf_release(text, args->owner);

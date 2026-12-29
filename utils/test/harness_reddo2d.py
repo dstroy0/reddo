@@ -33,6 +33,7 @@ from utils.tools import findroot  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness_cli  # noqa: E402
+import harness_lz4  # noqa: E402
 import harness_webp  # noqa: E402
 
 ROOT = findroot.root()
@@ -72,6 +73,7 @@ DEMO_REPLAY = ("replay stick_fighter", "10 key D pressed", "60 key D released", 
                "520 key E pressed", "521 key E released", "600 key J pressed", "601 key J released")
 LIGHTS_GAME = os.path.join(ROOT, "examples", "reddo2d", "lights.game")
 LIGHTS_FOLDER = os.path.join(ROOT, "build", "lights_try")
+PACKAGE_FOLDER = os.path.join(ROOT, "build", "package_try")
 # The walk of the lights example: Raze walks left, then turns right to the statue. The last line ends the game
 LIGHTS_REPLAY = ("replay lights", "20 key A pressed", "40 key A released", "50 key D pressed", "51 key D released",
                  "1800 key Escape pressed")
@@ -221,7 +223,7 @@ def cmd_lights(a):
         process = subprocess.Popen([program, a.game, "--replay", replay], cwd=ROOT, stdin=subprocess.DEVNULL,
                                    stdout=output, stderr=output)
     try:
-        if not harness_window.window_placed(process.pid, None, titled=False):
+        if not harness_window.window_placed(process.pid, a.display, titled=False):
             with open(log, encoding="utf-8", errors="replace") as written:
                 print(written.read(), end="", flush=True)
             return 1
@@ -234,6 +236,50 @@ def cmd_lights(a):
         width, height = harness_window.shot_written(handle, rect, 0, 0, path)
         print("lights: shot %d x %d: %s" % (width, height, path), flush=True)
         return 0 if window_kept(process, handle) else 1
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            process.wait(timeout=10)
+
+
+def cmd_package(a):
+    """The game packaged as one program into a folder with no other file, and started there. The window goes onto the
+    harness's display, and after `at` seconds its pixels go to build/harness/NAME.png. Then the harness ends the game.
+    The output of the program goes to build/package_try/package.log, and the harness prints it where no window shows"""
+    import shutil
+    import time
+
+    import harness_window
+
+    player = game_program("package")
+    if not player:
+        return 1
+    suffix = os.path.splitext(player)[1]
+    editor = os.path.join(os.path.dirname(player), harness_cli.program_name(ROOT, "reddo") + suffix)
+    shutil.rmtree(PACKAGE_FOLDER, ignore_errors=True)
+    folder = os.path.join(PACKAGE_FOLDER, "alone")
+    os.makedirs(folder)
+    program = os.path.join(folder, os.path.splitext(os.path.basename(a.game))[0] + suffix)
+    code = harness_cli.streamed([editor, "package", a.game, program])
+    if code:
+        return code
+    log = os.path.join(PACKAGE_FOLDER, "package.log")
+    with open(log, "wb") as output:
+        process = subprocess.Popen([program], cwd=folder, stdin=subprocess.DEVNULL, stdout=output, stderr=output)
+    try:
+        if not harness_window.window_placed(process.pid, a.display, titled=False):
+            with open(log, encoding="utf-8", errors="replace") as written:
+                print(written.read(), end="", flush=True)
+            return 1
+        time.sleep(a.at)
+        found = harness_window.window_of(process.pid)
+        if not found:
+            return 1
+        _, handle, rect = found
+        path = harness_window.shot_path(a.to)
+        width, height = harness_window.shot_written(handle, rect, 0, 0, path)
+        print("package: %d bytes, shot %d x %d: %s" % (os.path.getsize(program), width, height, path), flush=True)
+        return 0
     finally:
         if process.poll() is None:
             process.terminate()
@@ -396,6 +442,8 @@ def register(sub):
     p.set_defaults(fn=cmd_web)
     p = reddo2d.add_parser("webp", help="the files of the check webp read by libwebp, with their sizes beside its own")
     p.set_defaults(fn=harness_webp.cmd_webp)
+    p = reddo2d.add_parser("lz4", help="the blocks of the check lz4 read by the library of LZ4, with their sizes beside its own")
+    p.set_defaults(fn=harness_lz4.cmd_lz4)
     p = reddo2d.add_parser("demo", help="the demo game built, and played to its end from its replay")
     p.set_defaults(fn=cmd_demo)
     p = reddo2d.add_parser("lights", help="the lights example played from its replay on the harness's display, and "
@@ -403,7 +451,15 @@ def register(sub):
     p.add_argument("--at", type=float, default=4.0, help="the seconds from the place of the window to the picture")
     p.add_argument("--to", default="lights", help="the name of the picture under build/harness")
     p.add_argument("--game", default=LIGHTS_GAME, help="a game named lights in place of the example, for its replay")
+    p.add_argument("--display", default="\\\\.\\DISPLAY3", help="the display's device name")
     p.set_defaults(fn=cmd_lights)
+    p = reddo2d.add_parser("package", help="a game packaged as one program, started alone on the harness's display, and "
+                           "its picture")
+    p.add_argument("game", nargs="?", default=DEMO_GAME, help="the .game file, the demo where none is given")
+    p.add_argument("--at", type=float, default=3.0, help="the seconds before the picture")
+    p.add_argument("--to", default="package", help="the picture, build/harness/NAME.png")
+    p.add_argument("--display", default="\\\\.\\DISPLAY3", help="the display's device name")
+    p.set_defaults(fn=cmd_package)
     p = reddo2d.add_parser("coverage", help="the checks built with counters and run, their counts to build/sonarqube/coverage.xml")
     p.set_defaults(fn=cmd_coverage)
     p = reddo2d.add_parser("full", help="each check of reddo, the main program and the player built, and "

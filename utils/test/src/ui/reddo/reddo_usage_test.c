@@ -41,7 +41,7 @@ int program_main(int word_count, char **words)
     check_that(mmgr_line_finish(&s_line) != 0u, "the usage is whole");
     check_that(said_has("reddo <skeleton|game> [--animate-mode] [--no-save-prompt]\n"), "the usage starts with the line of a file");
     check_that(said_has("reddo bake <skeleton|game> <folder>\n    ") && said_has("\nreddo export ") &&
-                   said_has("\nreddo import ") && said_has("\nreddo pack ") && said_has("\nreddo unpack "),
+                   said_has("\nreddo import ") && said_has("\nreddo pack ") && said_has("\nreddo package ") && said_has("\nreddo unpack "),
                "it has each word of the command line, with what it takes");
     check_that(said_has("Pack a folder of images into an atlas\n") && !said_has("reddo.help."),
                "each word has what it does, in the language of the catalog");

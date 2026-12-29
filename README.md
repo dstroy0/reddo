@@ -23,6 +23,10 @@ of the regions of an atlas.
 - **The player** ([`ui/reddo_player/`](ui/reddo_player)),
   the program `reddo_player`, plays a `.game` in a window of its own. It records the inputs of a play,
   and it plays a record again.
+- **One file for a game.** `reddo package demo.game demo.exe` makes one program of the player, the game and each file that
+  it plays with. It has the finished pages of each skeleton and the pixels of
+  each image, in tiles that unpack on each processor.
+  [One file for a game](docs/game/package.md) gives the word and the format.
 - **The web player** ([`includes/reddo/web/`](includes/reddo/web)) plays a skeleton in a browser. It is the same
   engine as a module of WebAssembly, and it draws through WebGL. An export of HTML has it inside.
 
@@ -101,6 +105,7 @@ ui/reddo/build.sh                                               # reddo, into bu
 ui/reddo_player/build.sh                                        # reddo_player, into build/cli/<target>/
 build/cli/<target>/reddo examples/reddo2d/raze.skeleton         # a skeleton in the editor
 build/cli/<target>/reddo_player examples/reddo2d/demo.game      # the demo game
+build/cli/<target>/reddo package examples/reddo2d/demo.game stick_fighter    # the demo game as one program
 ```
 
 The folders under `deps/` are submodules:

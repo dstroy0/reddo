@@ -124,6 +124,7 @@ nav:
       - Texts and bars: game/texts.md
       - Physics and ragdolls: game/physics.md
       - The player: game/player.md
+      - One file for a game: game/package.md
   - Skeletons:
       - The skeleton editor: skeleton/index.md
       - Setup:

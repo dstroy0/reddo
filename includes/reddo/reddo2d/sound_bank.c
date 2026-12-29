@@ -3,6 +3,7 @@
 // sound_bank.c: one walk over the events. An event with an audio path takes the sound of an event before it with the
 // same path, else its file reads. The table of the sounds is short, and thus the search goes over all of it
 #include "sound_bank.h"
+#include "game_files.h"
 
 #include "art.h"
 #include "codecs/blake3/blake3.h"
@@ -42,7 +43,10 @@ unsigned int reddo2d_sound_bank_found(const Reddo2dSoundBankCfg *args)
         mmgr_line_put(&line, s_ends[end]);
         const int whole = mmgr_line_finish(&line) != 0u;
         unsigned long long size = 0ULL;
-        answer = !whole ? REDDO2D_TEXT_LONG : platform_file_size(args->path_out, &size) ? REDDO2D_READ : REDDO2D_UNREAD;
+        answer = !whole ? REDDO2D_TEXT_LONG
+                 : EMBED_CALL(reddo2d_game_files.size, Reddo2dGameFilesCfg, .path = args->path_out, .bytes_out = &size)
+                     ? REDDO2D_READ
+                     : REDDO2D_UNREAD;
     }
     return answer;
 }
@@ -125,7 +129,7 @@ unsigned int reddo2d_sound_bank_digest(const Reddo2dSoundBankCfg *args)
         if (EMBED_CALL(reddo2d_sound_bank.found, Reddo2dSoundBankCfg, .folder = args->folder, .audio = skeleton->audio,
                        .name = name, .name_length = length, .path_out = path) == REDDO2D_READ)
         {
-            (void)platform_file_modified(path, &changed);
+            (void)EMBED_CALL(reddo2d_game_files.modified, Reddo2dGameFilesCfg, .path = path, .changed_out = &changed);
         }
         mmgr_line_put(&text.line, path);
         (void)mmgr_line_put_n(&text.line, (const char *)&changed, EMBED_SIZEOF(changed));

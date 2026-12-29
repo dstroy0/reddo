@@ -7,6 +7,7 @@
 // The images that the skeleton names go into a table at the count of their lines, and sort once (spine_cut_file.c).
 // Each cell goes back in the reverse order of its take
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "game_files.h"
 #include "memoria_operor/memoria_operor.h"
 #include "spine_cut_internal.h"
 
@@ -97,7 +98,9 @@ static unsigned int spine_atlas_own(SpineCut *cut)
         return REDDO2D_TEXT_LONG;
     }
     unsigned long long size = 0ULL;
-    return platform_file_size(cut->file, &size) ? REDDO2D_READ : REDDO2D_NONE;
+    return EMBED_CALL(reddo2d_game_files.size, Reddo2dGameFilesCfg, .path = cut->file, .bytes_out = &size)
+               ? REDDO2D_READ
+               : REDDO2D_NONE;
 }
 
 // The lines of the `length` bytes at `text`, each the name of an image. The walk jumps from one line end to the next.
@@ -197,7 +200,8 @@ static unsigned int spine_atlases_cut(SpineCut *cut)
     const Reddo2dSpineCfg *const args = cut->args;
     const char *const folder = (cut->folder[0u] != '\0') ? cut->folder : ".";
     SpineAtlasFind find = {EMBED_NULL, 0u, 0u};
-    const int listed = platform_folder_listed(folder, spine_atlas_entry, &find);
+    const int listed = EMBED_CALL(reddo2d_game_files.listed, Reddo2dGameFilesCfg, .path = folder,
+                                  .each = spine_atlas_entry, .context = &find);
     if (!listed || (find.count == 0u))
     {
         if (args->notes_out != EMBED_NULL)
@@ -215,7 +219,8 @@ static unsigned int spine_atlases_cut(SpineCut *cut)
     }
     // a file that comes between the two lists finds no room, and the names of the first count stay
     find = (SpineAtlasFind){.names = names, .room = find.count, .count = 0u};
-    (void)platform_folder_listed(folder, spine_atlas_entry, &find);
+    (void)EMBED_CALL(reddo2d_game_files.listed, Reddo2dGameFilesCfg, .path = folder, .each = spine_atlas_entry,
+                     .context = &find);
     unsigned int answer = (statement_sorted(names, find.count, EMBED_SIZEOF(SpineAtlasName), spine_atlas_order,
                                             args->owner) == REDDO2D_NONE)
                               ? REDDO2D_NO_CELL

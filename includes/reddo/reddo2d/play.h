@@ -19,6 +19,7 @@
 #include "base/callback_cfg/callback_cfg.h"
 #include "scene.h"
 #include "sheet.h"
+#include "verba_scribo/verba_linea.h"
 
 typedef struct Reddo2dPlayCfg Reddo2dPlayCfg;
 
@@ -125,6 +126,14 @@ unsigned int reddo2d_play_beside(const Reddo2dPlayCfg *args);
 unsigned int reddo2d_play_text_read(const Reddo2dPlayCfg *args);
 // Each cell of `play` given back to `owner`
 void reddo2d_play_ended(const Reddo2dPlayCfg *args);
+// The game at `path` made into `play`, then its drawn set at each scale of `scales`, and all of it put into a pack
+// (game_pack.h). The bytes of the pack go to `line`. The bit n of `scales` is the scale n + 1, and 0 is
+// the scales of a window and of the whole screen on the usual monitors. The count of the entries
+// goes into `count_out`. The play ends before the call returns, and a program has no other play at that time.
+//
+// The answer is REDDO2D_READ, a refusal of reddo2d_play_made or of reddo2d_play_scaled, or a refusal of
+// reddo2d_game_pack_ended. A refusal puts its path and its line into the play (play_pack.c)
+unsigned int reddo2d_play_packed(const Reddo2dPlayCfg *args);
 
 struct Reddo2dPlayCfg
 {
@@ -141,6 +150,9 @@ struct Reddo2dPlayCfg
     char *path_out;
     char **text_out;
     unsigned int *length_out;
+    VerbaLinea *line;
+    unsigned int scales;
+    unsigned int *count_out;
 };
 
 typedef struct
@@ -152,8 +164,9 @@ typedef struct
     void (*ended)(const Reddo2dPlayCfg *args);
     unsigned int (*beside)(const Reddo2dPlayCfg *args);
     unsigned int (*text_read)(const Reddo2dPlayCfg *args);
+    unsigned int (*packed)(const Reddo2dPlayCfg *args);
 } Reddo2dPlayNs;
-EMBED_TABLE_LAYOUT(Reddo2dPlayNs, made, scaled, shown, texts, ended, beside, text_read);
+EMBED_TABLE_LAYOUT(Reddo2dPlayNs, made, scaled, shown, texts, ended, beside, text_read, packed);
 EMBED_TABLE_STORAGE Reddo2dPlayNs reddo2d_play EMBED_UNUSED = {
     .made = reddo2d_play_made,
     .scaled = reddo2d_play_scaled,
@@ -162,6 +175,7 @@ EMBED_TABLE_STORAGE Reddo2dPlayNs reddo2d_play EMBED_UNUSED = {
     .ended = reddo2d_play_ended,
     .beside = reddo2d_play_beside,
     .text_read = reddo2d_play_text_read,
+    .packed = reddo2d_play_packed,
 };
 
 #endif

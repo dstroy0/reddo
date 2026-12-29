@@ -521,7 +521,7 @@ static void refusals_checked(void)
     static const char s_shape[] = "skeleton a\nbone root\nslot root.a\nskin default\nattachment root.a.b region\n"
                                   "dot 0 0 color ff0000ff stroke 2\nend\nend\n";
     size = 1u;
-    check_that((packed(s_shape, &size) == REDDO2D_UNKNOWN) && (size == 0u),
+    check_that((packed(s_shape, &size) == REDDO2D_NO_IMAGE) && (size == 0u),
                "a region that draws shapes is a refusal with no bytes");
 }
 

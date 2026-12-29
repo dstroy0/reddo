@@ -43,7 +43,7 @@
 //
 // The watch sets `changed` at a save, and `refused` is 1 while the files of the game refuse. `whole` is 1 where the
 // next wake draws the whole frame: at the start of a run, and after the window changes its size. `marked` is 1 after
-// the window has its icons
+// the window has its icons. `packed` is 1 for a game from a pack, whose files do not change
 typedef struct
 {
     const char *game_file;
@@ -67,6 +67,7 @@ typedef struct
     unsigned int refused;
     unsigned int whole;
     unsigned int marked;
+    unsigned int packed;
 } GameCompositor;
 
 // the events of the window of `game`, which game_frame.c answers

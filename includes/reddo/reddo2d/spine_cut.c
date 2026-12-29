@@ -8,6 +8,7 @@
 //
 // Each page that gives an image reads into a raster (png_art.h). Each region of the page goes into a raster of its
 // frame, and that raster goes to its file (spine_cut_file.c). Each cell goes back in the reverse order of its take
+#include "game_files.h"
 #include "memoria_operor/memoria_operor.h"
 #include "png_write.h"
 #include "spine_cut_internal.h"
@@ -163,7 +164,7 @@ static unsigned int spine_cut_page_read(const SpineCut *cut, Raster *raster)
 {
     const CellOwner *const owner = cut->args->owner;
     unsigned long long size = 0ULL;
-    const int sized = platform_file_size(cut->page, &size);
+    const int sized = EMBED_CALL(reddo2d_game_files.size, Reddo2dGameFilesCfg, .path = cut->page, .bytes_out = &size);
     if (!sized || (size >= REDDO2D_FILE_BYTES))
     {
         return sized ? REDDO2D_TOO_LARGE : REDDO2D_NAME_UNKNOWN;
@@ -175,7 +176,8 @@ static unsigned int spine_cut_page_read(const SpineCut *cut, Raster *raster)
         return REDDO2D_NO_CELL;
     }
     unsigned long long got = 0ULL;
-    const unsigned int answer = platform_file_read(cut->page, bytes, size, &got)
+    const unsigned int answer = EMBED_CALL(reddo2d_game_files.read, Reddo2dGameFilesCfg, .path = cut->page,
+                                           .out = bytes, .capacity = size, .bytes_out = &got)
                                     ? EMBED_CALL(reddo2d_png_art.read, Reddo2dPngArtCfg, .bytes = bytes, .size = got,
                                                  .raster_out = raster, .owner = owner, .persistent = 0u)
                                     : REDDO2D_NAME_UNKNOWN;
@@ -322,7 +324,7 @@ unsigned int spine_cut_atlas(SpineCut *cut)
 {
     const CellOwner *const owner = cut->args->owner;
     unsigned long long size = 0ULL;
-    const int sized = platform_file_size(cut->file, &size);
+    const int sized = EMBED_CALL(reddo2d_game_files.size, Reddo2dGameFilesCfg, .path = cut->file, .bytes_out = &size);
     unsigned int answer = !sized                         ? REDDO2D_NAME_UNKNOWN
                           : (size >= REDDO2D_FILE_BYTES) ? REDDO2D_TOO_LARGE
                                                          : REDDO2D_READ;
@@ -335,7 +337,8 @@ unsigned int spine_cut_atlas(SpineCut *cut)
     if (text != EMBED_NULL)
     {
         unsigned long long got = 0ULL;
-        const int filled = platform_file_read(cut->file, text, size, &got);
+        const int filled = EMBED_CALL(reddo2d_game_files.read, Reddo2dGameFilesCfg, .path = cut->file, .out = text,
+                                      .capacity = size, .bytes_out = &got);
         text[filled ? got : 0ULL] = '\0';
         // the atlas is below REDDO2D_FILE_BYTES, which an unsigned int holds
         answer = filled ? spine_cut_pages(cut, text, (unsigned int)got, &line) : REDDO2D_NAME_UNKNOWN;

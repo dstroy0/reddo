@@ -1,7 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // main.c: the entry of reddo, its pool, and the text of a refusal. The words `bake <skeleton|game> <folder>` bake the
-// sheets and open no window (reddo_bake.c). Each other word runs the program (reddo.c). An export, a pack and an unpack
+// sheets and open no window (reddo_bake.c), and `package` makes one file of a game (reddo_game_package.c). Each other
+// word runs the program (reddo.c). An export, a pack and an unpack
 // take the arguments of the variable REDDO_ARGS too (reddo_shared.c)
 #include "console.h"
 #include "reddo.h"
@@ -96,6 +97,11 @@ int program_main(int word_count, char **words)
         EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[1], .other = "pack", .cap = EMBED_SIZEOF("pack")))
     {
         return main_shared(&given, reddo_packed);
+    }
+    if ((word_count >= 2) &&
+        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[1], .other = "package", .cap = EMBED_SIZEOF("package")))
+    {
+        return reddo_game_packaged(&given);
     }
     if ((word_count >= 2) &&
         EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[1], .other = "unpack", .cap = EMBED_SIZEOF("unpack")))

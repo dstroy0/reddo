@@ -257,6 +257,10 @@ int reddo_exported(const ReddoWordsCfg *args);
 // The word `pack`: `reddo pack <images> <folder> <name|settings> [<name>] [--project <skeleton>]` packs the folder of
 // images into the atlas of the name. The answer is the exit of the program (reddo_pack.c)
 int reddo_packed(const ReddoWordsCfg *args);
+// The word `package`: `reddo package <game> <out> [--player <program>] [--scales <n>[,<n>]...]` makes one file of a
+// game and of all that it plays with. That is a pack, or a program with the pack in it. The answer is the exit of the
+// program (reddo_game_package.c)
+int reddo_game_packaged(const ReddoWordsCfg *args);
 
 // The word `import`: `reddo import <file>... [--merge <skeleton> [--animation <name>] [--replace]]` imports the files
 // of Spine and of Photoshop, or merges their animations into the skeleton. The answer is the exit of the program

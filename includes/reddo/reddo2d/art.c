@@ -6,6 +6,7 @@
 // (png_art.c)
 #include "art.h"
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "game_files.h"
 #include "image_file.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
@@ -110,7 +111,8 @@ static unsigned int art_file_counted(ArtWalk *walk)
 {
     unsigned long long size = 0ULL;
     unsigned long long changed = 0ULL;
-    if (!platform_file_size(walk->path, &size) || !platform_file_modified(walk->path, &changed))
+    if (!EMBED_CALL(reddo2d_game_files.size, Reddo2dGameFilesCfg, .path = walk->path, .bytes_out = &size) ||
+        !EMBED_CALL(reddo2d_game_files.modified, Reddo2dGameFilesCfg, .path = walk->path, .changed_out = &changed))
     {
         return REDDO2D_NAME_UNKNOWN;
     }
@@ -134,7 +136,8 @@ static unsigned int art_file_read(ArtWalk *walk)
     {
         return named;
     }
-    if (!platform_file_read(walk->path, walk->bytes, walk->largest, &got))
+    if (!EMBED_CALL(reddo2d_game_files.read, Reddo2dGameFilesCfg, .path = walk->path, .out = walk->bytes,
+                    .capacity = walk->largest, .bytes_out = &got))
     {
         return REDDO2D_NAME_UNKNOWN;
     }
@@ -218,7 +221,8 @@ static void art_entry(void *context, const char *name, int folder);
 // each entry of the folder at the path of the walk, the path as it was after
 static void art_listed(ArtWalk *walk)
 {
-    if (!platform_folder_listed(walk->path, art_entry, walk))
+    if (!EMBED_CALL(reddo2d_game_files.listed, Reddo2dGameFilesCfg, .path = walk->path, .each = art_entry,
+                    .context = walk))
     {
         walk->answer = (walk->answer == REDDO2D_READ) ? REDDO2D_NAME_UNKNOWN : walk->answer;
     }
@@ -324,7 +328,8 @@ static unsigned int art_svg_read(ArtWalk *walk, unsigned int *line_out)
 {
     Reddo2dArt *const art = walk->art;
     unsigned long long size = 0ULL;
-    if (!platform_file_size(walk->path, &size) || (size >= (1ULL << 32u)))
+    if (!EMBED_CALL(reddo2d_game_files.size, Reddo2dGameFilesCfg, .path = walk->path, .bytes_out = &size) ||
+        (size >= (1ULL << 32u)))
     {
         return REDDO2D_NAME_UNKNOWN;
     }
@@ -334,7 +339,8 @@ static unsigned int art_svg_read(ArtWalk *walk, unsigned int *line_out)
         return REDDO2D_NO_CELL;
     }
     unsigned long long got = 0ULL;
-    if (!platform_file_read(walk->path, art->text, size, &got))
+    if (!EMBED_CALL(reddo2d_game_files.read, Reddo2dGameFilesCfg, .path = walk->path, .out = art->text,
+                    .capacity = size, .bytes_out = &got))
     {
         return REDDO2D_NAME_UNKNOWN;
     }
@@ -413,7 +419,10 @@ unsigned int reddo2d_art_stamp(const Reddo2dArtCfg *args)
     if (art_ends(args->images, images, s_svg_end))
     {
         walk->count = 1u;
-        walk->answer = platform_file_modified(walk->path, &walk->newest) ? REDDO2D_READ : REDDO2D_NAME_UNKNOWN;
+        walk->answer = EMBED_CALL(reddo2d_game_files.modified, Reddo2dGameFilesCfg, .path = walk->path,
+                                  .changed_out = &walk->newest)
+                           ? REDDO2D_READ
+                           : REDDO2D_NAME_UNKNOWN;
     }
     else
     {

@@ -13,6 +13,7 @@
 // once at the scale 1, as the play reads its images. At the scale 1 that paint is also the drawn page
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "formats/png/png.h"
+#include "game_files.h"
 #include "memoria_operor/memoria_operor.h"
 #include "play_internal.h"
 #include "png_art.h"
@@ -125,21 +126,54 @@ static unsigned int image_path(Reddo2dPlay *play, unsigned int image, char *path
                : play_refused(play, play->game_path, 0u, REDDO2D_TEXT_LONG);
 }
 
+// The image `image` of `play` at `path` taken from the open pack, of the kind `kind` at `scale`. With `read` it goes
+// into the read image, else into the drawn image. The answer is REDDO2D_READ, REDDO2D_NONE where the pack has no such
+// image, or a refusal put into the play
+static unsigned int image_unpacked(Reddo2dPlay *play, unsigned int image, int read, const char *path, unsigned int kind,
+                                   unsigned int scale, const CellOwner *owner)
+{
+    const Reddo2dPackEntry *const entry =
+        EMBED_CALL(play_pack_image_found, PlayPackCfg, .path = path, .kind = kind, .scale = scale);
+    if (entry == EMBED_NULL)
+    {
+        return REDDO2D_NONE;
+    }
+    unsigned int answer = image_taken(play, image, read, entry->width, entry->height, owner);
+    if (answer == REDDO2D_READ)
+    {
+        const Raster *const raster = read ? &play->images[image] : &play->drawn[image];
+        answer = EMBED_CALL(reddo2d_game_pack.unpacked, Reddo2dGamePackCfg, .entry = entry, .out = raster->pixels)
+                     ? REDDO2D_READ
+                     : REDDO2D_UNREAD;
+    }
+    return (answer == REDDO2D_READ) ? answer : play_refused(play, path, 0u, answer);
+}
+
 // The SVG image `image` of the scene of `play` read from its file and painted at the whole scale `scale`. With `read`
 // the paint goes into its read image, else into its drawn image. The answer is REDDO2D_READ, or a refusal put into the
 // play
 static unsigned int image_svg_painted(Reddo2dPlay *play, unsigned int image, int read, const char *path,
                                       unsigned int scale, const CellOwner *owner)
 {
+    const unsigned int packed = image_unpacked(play, image, read, path, PLAY_PACK_SVG, scale, owner);
+    if (packed != REDDO2D_NONE)
+    {
+        return packed;
+    }
     char *bytes = EMBED_NULL;
     unsigned int length = 0u;
-    unsigned int answer = play_file_read(path, owner, &bytes, &length);
+    unsigned int answer = play_file_read(path, 0u, owner, &bytes, &length);
     if (answer != REDDO2D_READ)
     {
         return play_refused(play, path, 0u, answer);
     }
     answer = image_painted(play, image, read, path, bytes, length, scale, owner);
     g_platform_guard->buf_release(bytes, owner);
+    if (answer == REDDO2D_READ)
+    {
+        EMBED_CALL(play_pack_image_put, PlayPackCfg, .path = path, .kind = PLAY_PACK_SVG, .scale = scale,
+                   .raster = read ? &play->images[image] : &play->drawn[image]);
+    }
     return answer;
 }
 
@@ -222,14 +256,24 @@ static unsigned int image_read(Reddo2dPlay *play, unsigned int image, const Cell
                    ? image_svg_painted(play, image, 1, path, 1u, owner)
                    : answer;
     }
+    const int multiplied =
+        (named->kind == REDDO2D_SCENE_PAGE) && (play->atlases[named->file].pages[named->part].pma != 0u);
+    const unsigned int kind =
+        PLAY_PACK_PNG + (companion ? PLAY_PACK_COMPANION : 0u) + (multiplied ? PLAY_PACK_MULTIPLIED : 0u);
+    const unsigned int packed = image_unpacked(play, image, 1, path, kind, 0u, owner);
+    if (packed != REDDO2D_NONE)
+    {
+        return packed;
+    }
     unsigned long long size = 0ULL;
-    if (companion && !platform_file_size(path, &size))
+    if (companion && !EMBED_CALL(reddo2d_game_files.size, Reddo2dGameFilesCfg, .path = path, .bytes_out = &size))
     {
         return REDDO2D_READ;
     }
     char *bytes = EMBED_NULL;
     unsigned int length = 0u;
-    answer = play_file_read(path, owner, &bytes, &length);
+    // the pack takes the pixels below in place of the file
+    answer = play_file_read(path, 1u, owner, &bytes, &length);
     if (answer != REDDO2D_READ)
     {
         return play_refused(play, path, 0u, answer);
@@ -242,13 +286,12 @@ static unsigned int image_read(Reddo2dPlay *play, unsigned int image, const Cell
         return play_refused(play, path, 0u, answer);
     }
     play->taken[image] = 1u;
-    const int multiplied =
-        (named->kind == REDDO2D_SCENE_PAGE) && (play->atlases[named->file].pages[named->part].pma != 0u);
     if (!multiplied && !companion)
     {
         image_multiplied(play->images[image].pixels,
                          (unsigned long long)play->images[image].width * play->images[image].height);
     }
+    EMBED_CALL(play_pack_image_put, PlayPackCfg, .path = path, .kind = kind, .raster = &play->images[image]);
     return REDDO2D_READ;
 }
 

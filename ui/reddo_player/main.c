@@ -1,14 +1,20 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// main.c: the entry of the game compositor. Its words are the path of a .game, then `--record <file>` or `--replay
-// <file>`, and `--speed <steps>` for the steps of each second. It makes the play and begins the world, then takes the
-// cells of the view and its compositor. It takes the cell of the frame once, at the size of the largest monitor. Then
-// it opens the window at the largest whole scale of the view that fits three quarters of that monitor, and runs it. A
-// save under the folder of the game gives back the cells of the play and takes them again. The frame and the window
-// stay. As the window closes, it writes the record and gives each cell back
+// main.c: the entry of the game compositor. Its words are the path of a .game or of a pack, then `--record <file>` or
+// `--replay <file>`, and `--speed <steps>` for the steps of each second. It makes the play and begins the world, then
+// takes the cells of the view and its compositor. It takes the cell of the frame once, at the size of the largest
+// monitor. Then it opens the window at the largest whole scale of the view that fits three quarters of that monitor,
+// and runs it.
+//
+// A save under the folder of the game gives back the cells of the play and takes them again. The frame and
+// the window stay. As the window closes, it writes the record and gives each cell back.
+//
+// A program that `reddo package` made has its pack behind it, or in the file `<program>.pack` beside it. It plays the
+// game of that pack, and its words are the options alone (game_pack.h)
 #include "../../includes/reddo/icon/reddo_icon.h"
 #include "../../includes/reddo/reddo2d/answer.h"
 #include "../../includes/reddo/reddo2d/game_internal.h"
+#include "../../includes/reddo/reddo2d/game_pack.h"
 #include "../../includes/reddo/reddo2d/play_internal.h"
 #include "base/arith/arith.h"
 #include "base/pool/pool.h"
@@ -78,13 +84,46 @@ static int game_speed_read(GameCompositor *game, const char *word)
     return read;
 }
 
-// The words of the program read into `game`, with the path of the .game into `path_out`. The answer is 1, or 0 where
-// the words do not read
-static int game_words_read(GameCompositor *game, int word_count, char **words, const char **path_out)
+// The pack in the file at `path` opened, and its game made that of `game`. The answer is that of the open
+static unsigned int game_pack_opened(GameCompositor *game, const char *path)
 {
-    *path_out = (word_count > 1) ? words[1] : EMBED_NULL;
-    int read = word_count > 1;
-    for (int at = 2; read && (at < word_count); at += 2)
+    // the program plays one game
+    static char s_path[REDDO2D_MAP_PATH_BYTES];
+    const unsigned int answer = EMBED_CALL(reddo2d_game_pack.opened, Reddo2dGamePackCfg, .path = path,
+                                           .path_out = s_path, .path_room = REDDO2D_MAP_PATH_BYTES);
+    game->packed = (answer == REDDO2D_READ) ? 1u : 0u;
+    game->game_file = (answer == REDDO2D_READ) ? s_path : path;
+    return answer;
+}
+
+// The pack of this program opened: the one behind it, else the one beside it. 1, or 0 for a program with none
+static int game_own_pack_opened(GameCompositor *game)
+{
+    char path[PATH_MAX_LEN] = "";
+    const embed_word length = platform_program_path(path, PATH_MAX_LEN);
+    if ((length == 0u) || (game_pack_opened(game, path) == REDDO2D_READ))
+    {
+        return length != 0u;
+    }
+    VerbaLinea line = {path, EMBED_SIZEOF(path), length};
+    mmgr_line_put(&line, REDDO2D_PACK_END);
+    return (mmgr_line_finish(&line) != 0u) && (game_pack_opened(game, path) == REDDO2D_READ);
+}
+
+// whether `path` ends with the end of a pack
+static int game_pack_named(const char *path)
+{
+    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = path, .cap = PATH_MAX_LEN);
+    const embed_word end = EMBED_SIZEOF(REDDO2D_PACK_END) - 1u;
+    return (length > end) && EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = path + length - end,
+                                        .other = REDDO2D_PACK_END, .cap = end + 1u);
+}
+
+// The options of the program from the word `first` on read into `game`. The answer is 1, or 0 where they do not read
+static int game_words_read(GameCompositor *game, int word_count, char **words, int first)
+{
+    int read = 1;
+    for (int at = first; read && (at < word_count); at += 2)
     {
         const int record = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[at], .other = "--record", .cap = 16u);
         const int replay = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[at], .other = "--replay", .cap = 16u);
@@ -220,13 +259,13 @@ static void game_files_changed(void)
 }
 
 // The window run until it closes, with the pacer beside it. A watch of the folder of the game runs beside it too,
-// except in a play again
+// except in a play again and for a game from a pack
 static void game_run(GameCompositor *game)
 {
     game_started(game);
     char folder[REDDO2D_MAP_PATH_BYTES];
     const int watched =
-        (game->replay_mode != GAME_REPLAY_PLAY) &&
+        (game->replay_mode != GAME_REPLAY_PLAY) && (game->packed == 0u) &&
         (play_beside(folder, game->runner.play.game_path, ".") == REDDO2D_READ) &&
         EMBED_CALL(folder_watch_internal.start, FolderWatchCtx, .folder = folder, .changed = game_files_changed);
     const int paced = platform_worker_started(&game->pacer, game_paced, game);
@@ -359,11 +398,17 @@ static int game_played(GameCompositor *game)
 int program_main(int word_count, char **words)
 {
     GameCompositor *const game = &s_game;
-    if (!game_words_read(game, word_count, words, &game->game_file))
+    (void)pool_made(POOL_BYTES);
+    const int own = game_own_pack_opened(game);
+    if ((!own && (word_count < 2)) || !game_words_read(game, word_count, words, own ? 1 : 2))
     {
-        game_said("reddo_player <game> [--record <replay> | --replay <replay>]\n");
+        game_said("reddo_player <game|pack> [--record <replay> | --replay <replay>] [--speed <steps>]\n");
+        reddo2d_game_pack.closed();
         return 2;
     }
-    (void)pool_made(POOL_BYTES);
-    return game_played(game);
+    game->game_file = own ? game->game_file : words[1];
+    const unsigned int opened = (!own && game_pack_named(words[1])) ? game_pack_opened(game, words[1]) : REDDO2D_READ;
+    const int exit = (opened == REDDO2D_READ) ? game_played(game) : game_refused(words[1], 0u, REDDO2D_UNREAD);
+    reddo2d_game_pack.closed();
+    return exit;
 }

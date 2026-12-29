@@ -1,9 +1,10 @@
 # The player
 
-`reddo_player` plays a `.game` in a window of its own, with no editor.
+`reddo_player` plays a `.game` or a pack in a window of its own, with no editor.
 
 ```sh
 reddo_player demo.game
+reddo_player demo.pack
 reddo_player demo.game --record fight.replay
 reddo_player demo.game --replay fight.replay
 reddo_player demo.game --replay fight.replay --speed 10
@@ -19,13 +20,10 @@ The player reads the game again each time that you save it. A file that does not
 
 ## Give a game to a person
 
-Put these files into one folder, with the same folders inside it:
+`reddo package demo.game demo.exe` makes one program of the player, the game and each file that the game plays with. A
+person starts it and needs no other file ([One file for a game](package.md)).
 
-- `reddo_player`
-- the `.game` file
-- each file that the game names: skeletons or atlases, their images, the maps, the sounds and the font.
-
-`reddo bake game.game out` writes the atlas of each skeleton. A game can name the `.atlas` in place of the `.skeleton`, and
-it then starts sooner. The skeleton draws at the scale of the window, and an atlas draws its pixels as they are.
+The game reads its files from the pack in the program. A save of your `.game` does not change that program, and you make
+it again after an edit.
 
 [Licensing](../licensing.md) says what a game owes. A game for consumers can keep its own code closed.

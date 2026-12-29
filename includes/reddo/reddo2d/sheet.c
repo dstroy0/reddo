@@ -130,6 +130,8 @@ static unsigned int sheet_live_laid(const Reddo2dSheetCfg *args, unsigned int fr
     {
         return REDDO2D_NO_CELL;
     }
+    // a joint with no point leaves its bytes as they are, and a pack takes the whole cell (play_pack.c)
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = sheet->live_cell, .val = 0u, .bytes = (embed_word)bytes + 8u);
     EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .capsules = capsules, .frames = frames, .slots = slots,
                .live = &sheet->live, .cell = sheet->live_cell);
     return REDDO2D_READ;

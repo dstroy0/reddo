@@ -8,6 +8,7 @@
 // as a PNG, as a page of a sheet does (sheet_write.c)
 #include "answer.h"
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "game_files.h"
 #include "memoria_operor/memoria_operor.h"
 #include "png_write.h"
 #include "spine_cut_internal.h"
@@ -277,7 +278,8 @@ unsigned int spine_cut_file_found(SpineCut *cut, unsigned int at)
         return REDDO2D_TEXT_LONG;
     }
     unsigned long long size = 0ULL;
-    if ((cut->record != EMBED_NULL) || !platform_file_size(cut->target, &size))
+    if ((cut->record != EMBED_NULL) ||
+        !EMBED_CALL(reddo2d_game_files.size, Reddo2dGameFilesCfg, .path = cut->target, .bytes_out = &size))
     {
         return REDDO2D_READ;
     }
