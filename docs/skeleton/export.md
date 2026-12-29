@@ -32,8 +32,9 @@ computer. A path on another drive stays whole.
 and the extension. These are the settings:
 
 - Format is the JSON itself, JavaScript, or Minimal with no quotes where none are necessary.
-- Version is the version of Spine that reads the file, from 4.3 down to 3.5. Warnings shows each thing of the skeleton
-  that this version does not hold, with its line.
+- Version is the version of Spine that reads the file. A JSON goes from 4.3 down to 3.5, and a binary is 4.3 or 4.2.
+  A skeleton from Spine goes [back bit for bit](spine_import.md#the-trip-back) in its own version. Warnings shows each thing of
+  the skeleton that this version does not hold, with its line.
 - Nonessential data has the values that only the editor of Spine reads. Animation clean up takes out the keys that
   change nothing, and the text of the skeleton stays as it is.
 - Export all also takes the animations, the skins and the attachments with `export false`.

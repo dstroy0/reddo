@@ -495,8 +495,8 @@ int program_main(int word_count, char **words)
     file_made("early.json", s_early, EMBED_SIZEOF(s_early) - 1u);
     check_that(imported("early.json") == 1, "a JSON of version 3.7 imports");
     file_read("early.skeleton");
-    check_that(text_has(s_file, "skeleton early\nsize 4 4\n") && text_has(s_file, "\nx -10\ny -100\nsize 40 100\n"),
-               "the box of the setup pose gives the place and the size of a head with no place");
+    check_that(text_has(s_file, "skeleton early\nsize 4 4\n") && text_has(s_file, "\nx -10\ny -100\n"),
+               "the box of the setup pose gives the place of a head with a size and no place");
     atlases_checked();
     files_checked();
     packages_checked();

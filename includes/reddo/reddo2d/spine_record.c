@@ -10,8 +10,11 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "spine_internal.h"
 
+// the digits of the top of the head
+#define SPINE_HEAD_DIGITS 15u
+
 // the keys that each record reads on its own, and not on the line of its rows
-static const char *const s_head_own[] = {"version", "x", "bottom", "width", "height"};
+static const char *const s_head_own[] = {"x", "bottom", "width", "height"};
 static const char *const s_bone_own[] = {"chain", "parent"};
 static const char *const s_slot_own[] = {"chain", "bone"};
 static const char *const s_constraint_own[] = {"chain", "type", "order"};
@@ -24,6 +27,45 @@ static const char *const s_slider_own[] = {"chain", "type",  "order", "property"
 #define SPINE_PROPERTIES 6u
 #define SPINE_MAP_NUMBERS 4u
 #define SPINE_MAP_BYTES 160u
+
+// The `layout` of a file whose head does not have the lines of its version. Such a file has the version of a later
+// program, and the lines of the one that made it
+static void spine_layout_put(SpineImport *import, unsigned int head)
+{
+    const CfgJsonToken *const token = &import->tokens[head];
+    const char *const text = import->text;
+    // the first member of a file with lines stands on a line of its own
+    const embed_bool lined = text[import->tokens[0].start + 1u] == '\n';
+    const embed_bool broken = text[token->start + 1u] == '\n';
+    const unsigned int members = import->rules->layout_members;
+    if (!import->binary && lined && (head != 0u) && !broken && (members != 0u) && (token->count > members))
+    {
+        mmgr_line_put(import->out, "layout columns 130\n");
+    }
+}
+
+// the texts on one line of `strings`
+#define SPINE_LINE_TEXTS 8u
+
+// The table of texts of a binary on lines of `strings`. The answer is REDDO2D_READ, or a refusal of a text
+static unsigned int spine_table_put(SpineImport *import, unsigned int head)
+{
+    const unsigned int table = import->binary ? spine_member(import, head, "strings") : 0u;
+    const unsigned int count = spine_count(import, table);
+    unsigned int element = table + 1u;
+    unsigned int answer = REDDO2D_READ;
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < count); at += 1u)
+    {
+        char text[REDDO2D_CHAIN_BYTES];
+        answer = spine_text(import, element, EMBED_NULL, SPINE_TEXT, text, REDDO2D_CHAIN_BYTES);
+        mmgr_line_put(import->out, ((at % SPINE_LINE_TEXTS) == 0u) ? "strings" : "");
+        spine_word_put(import->out, text);
+        const embed_bool ended = (((at + 1u) % SPINE_LINE_TEXTS) == 0u) || ((at + 1u) == count);
+        mmgr_line_put(import->out, ended ? "\n" : "");
+        element = import->tokens[element].next;
+    }
+    return answer;
+}
 
 // The head: the name, the box round the setup pose, and the keys after it. Spine puts the box from its y up, and the
 // format from its y down.
@@ -41,8 +83,7 @@ static unsigned int spine_head_written(SpineImport *import, const char *name)
     unsigned int answer = REDDO2D_READ;
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < SPINE_ROWS(box)); at += 1u)
     {
-        // the sides of the box come after the version
-        answer = spine_number(import, spine_key_member(import, head, rules, s_head_own[at + 1u]), EMBED_NULL, &box[at]);
+        answer = spine_number(import, spine_key_member(import, head, rules, s_head_own[at]), EMBED_NULL, &box[at]);
     }
     mmgr_line_put(out, "skeleton");
     spine_word_put(out, name);
@@ -56,7 +97,9 @@ static unsigned int spine_head_written(SpineImport *import, const char *name)
         mmgr_line_put(out, "\nx");
         spine_number_put(out, box[0]);
         mmgr_line_put(out, "\ny");
-        spine_number_put(out, -(box[1] + box[3]));
+        // the sum of two floats can need more digits than one float
+        mmgr_line_ch(out, ' ');
+        mmgr_line_general(out, 0.0 - (box[1] + box[3]), SPINE_HEAD_DIGITS, 0u, EMBED_FALSE);
     }
     if (import->boxed != EMBED_NULL)
     {
@@ -70,6 +113,11 @@ static unsigned int spine_head_written(SpineImport *import, const char *name)
         spine_number_put(out, box[3]);
         mmgr_line_ch(out, '\n');
     }
+    else if ((box[2] == 0.0) && (box[3] == 0.0))
+    {
+        mmgr_line_put(out, "size 0 0\n");
+    }
+    spine_layout_put(import, head);
     // a row puts a space before its word, and a statement of the head begins its line with its word
     char row[(2u * REDDO2D_CHAIN_BYTES) + 32u];
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < rules.count); at += 1u)
@@ -83,7 +131,7 @@ static unsigned int spine_head_written(SpineImport *import, const char *name)
         mmgr_line_put(out, (row[0] != '\0') ? (row + 1) : "");
         mmgr_line_put(out, (row[0] != '\0') ? "\n" : "");
     }
-    return answer;
+    return (answer == REDDO2D_READ) ? spine_table_put(import, head) : answer;
 }
 
 // Each record of the table `table` as the statement `word`, in the order of the file. The record `word` of the ruleset
@@ -160,8 +208,8 @@ static void spine_map_put(SpineImport *import, SpineRules named, unsigned int fr
 
 // The maps of the transform `node` by the record `record` of the ruleset. The properties that a map gives go into
 // `mapped`, as bits in the order of that record. `plain` gets whether each map takes a property to itself, with no
-// offset and a scale of 1. With `puts`, each map goes on the line. The answer is REDDO2D_READ, a refusal of a read, or
-// REDDO2D_UNKNOWN for a property that the ruleset does not have
+// offset, the most of its row and a scale of 1. With `puts`, each map goes on the line. The answer is REDDO2D_READ, a
+// refusal of a read, or REDDO2D_UNKNOWN for a property that the ruleset does not have
 static unsigned int spine_maps_walked(SpineImport *import, unsigned int node, unsigned int record, embed_bool puts,
                                       unsigned int *mapped, embed_bool *plain)
 {
@@ -198,7 +246,9 @@ static unsigned int spine_maps_walked(SpineImport *import, unsigned int node, un
             if (answer == REDDO2D_READ)
             {
                 *mapped |= 1u << to;
-                *plain = *plain && (from == to) && (numbers[0] == 0.0) && (numbers[1] == 0.0) && (numbers[3] == 1.0);
+                const Reddo2dRule *const most = spine_rule_found(map, "max");
+                *plain = *plain && (from == to) && (numbers[0] == 0.0) && (numbers[1] == 0.0) &&
+                         (numbers[2] == ((most != EMBED_NULL) ? most->fallback : 0.0)) && (numbers[3] == 1.0);
             }
             if ((answer == REDDO2D_READ) && puts)
             {
@@ -256,10 +306,11 @@ static unsigned int spine_slider_put(SpineImport *import, unsigned int node, Spi
 {
     static const char *const s_bone[] = {"property", "from", "to", "scale", "max", "local"};
     const SpineRules named = spine_record_rules(import, spine_ruled(import, "properties", EMBED_NULL));
-    if (spine_key_member(import, node, rules, "bone") == 0u)
+    const Reddo2dRule *const time = spine_rule_found(rules, "time");
+    const unsigned int timed = (time != EMBED_NULL) ? spine_rule_put(import, node, time) : REDDO2D_READ;
+    if ((timed != REDDO2D_READ) || (spine_key_member(import, node, rules, "bone") == 0u))
     {
-        const Reddo2dRule *const time = spine_rule_found(rules, "time");
-        return (time != EMBED_NULL) ? spine_rule_put(import, node, time) : REDDO2D_READ;
+        return timed;
     }
     char name[REDDO2D_CHAIN_BYTES];
     unsigned int answer = spine_text(import, spine_key_member(import, node, rules, "property"), EMBED_NULL, SPINE_NAME,

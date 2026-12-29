@@ -14,7 +14,8 @@ static unsigned int skeleton_head_read(SkeletonRead *read, const StatementWord *
 {
     Reddo2dSkeleton *const skeleton = read->skeleton;
     const int size = statement_word_is(words[0], "size");
-    if (count != (size ? 3u : 2u))
+    const int layout = statement_word_is(words[0], "layout");
+    if (count != ((size || layout) ? 3u : 2u))
     {
         return REDDO2D_WORD_COUNT;
     }
@@ -25,10 +26,31 @@ static unsigned int skeleton_head_read(SkeletonRead *read, const StatementWord *
     }
     if (statement_word_is(words[0], "images") || statement_word_is(words[0], "audio"))
     {
-        return statement_name_set(statement_word_is(words[0], "images") ? skeleton->images : skeleton->audio, words[1]);
+        const int images = statement_word_is(words[0], "images");
+        const unsigned int bit = images ? REDDO2D_HEAD_IMAGES : REDDO2D_HEAD_AUDIO;
+        skeleton->emptied |= (words[1].length == 0u) ? bit : 0u;
+        return statement_name_set(images ? skeleton->images : skeleton->audio, words[1]);
+    }
+    if (statement_word_is(words[0], "hash") || statement_word_is(words[0], "spine"))
+    {
+        return statement_name_set(statement_word_is(words[0], "hash") ? skeleton->hash : skeleton->spine, words[1]);
     }
     double first = 0.0;
     double second = 0.0;
+    if (layout)
+    {
+        const int columns = statement_word_is(words[1], "columns");
+        const unsigned int read_count = statement_number(words[2], &first);
+        if ((read_count != REDDO2D_READ) || (!columns && !statement_word_is(words[1], "members")))
+        {
+            return (read_count != REDDO2D_READ) ? read_count : REDDO2D_UNKNOWN;
+        }
+        // the bounds come first, and thus the cast holds the count
+        const unsigned int most = ((first >= 0.0) && (first <= 1000.0)) ? (unsigned int)first : 0u;
+        skeleton->layout_columns = columns ? most : 0u;
+        skeleton->layout_members = columns ? 0u : most;
+        return (most == 0u) ? REDDO2D_RANGE : REDDO2D_READ;
+    }
     unsigned int answer = statement_number(words[1], &first);
     answer = ((answer == REDDO2D_READ) && size) ? statement_number(words[2], &second) : answer;
     if (answer != REDDO2D_READ)
@@ -38,7 +60,14 @@ static unsigned int skeleton_head_read(SkeletonRead *read, const StatementWord *
     if (statement_word_is(words[0], "fps"))
     {
         skeleton->fps = first;
+        skeleton->emptied |= REDDO2D_HEAD_FPS;
         return ((first < 1.0) || (first > 240.0)) ? REDDO2D_RANGE : REDDO2D_READ;
+    }
+    if (size && (first == 0.0) && (second == 0.0))
+    {
+        // a file of Spine can have no size, and the head then takes the one of its setup pose
+        skeleton->emptied |= REDDO2D_HEAD_SIZE;
+        return REDDO2D_READ;
     }
     skeleton->x = statement_word_is(words[0], "x") ? first : skeleton->x;
     skeleton->y = statement_word_is(words[0], "y") ? first : skeleton->y;
@@ -371,11 +400,32 @@ static unsigned int skeleton_psd_read(SkeletonRead *read, const StatementWord *w
     return answer;
 }
 
+// A line of `strings`, with texts of the table of a binary. The lines lie together, and the read keeps their bytes. The
+// answer is REDDO2D_READ, or a refusal
+static unsigned int skeleton_table_read(SkeletonRead *read, const StatementWord *words, unsigned int count)
+{
+    Reddo2dSkeleton *const skeleton = read->skeleton;
+    const StatementWord last = words[count - 1u];
+    // a word in quotes ends before its quote
+    const char *const end = last.text + last.length + ((last.text[last.length] == '"') ? 1 : 0);
+    // the words lie inside of the text, which is below REDDO2D_FILE_BYTES
+    const unsigned int at = (unsigned int)(words[0].text - read->text);
+    // one line end parts two lines of the run
+    if ((skeleton->table_length != 0u) && (at > (skeleton->table + skeleton->table_length + 2u)))
+    {
+        return REDDO2D_BLOCK;
+    }
+    skeleton->table = (skeleton->table_length == 0u) ? at : skeleton->table;
+    skeleton->table_length = (unsigned int)(end - read->text) - skeleton->table;
+    return (count < 2u) ? REDDO2D_WORD_COUNT : REDDO2D_READ;
+}
+
 // A statement at the top. The answer is REDDO2D_READ, or a refusal
 static unsigned int skeleton_top_read(SkeletonRead *read, const StatementWord *words, unsigned int count,
                                       unsigned int next)
 {
-    static const char *const heads[] = {"skeleton", "x", "y", "size", "fps", "images", "audio", "referenceScale"};
+    static const char *const heads[] = {"skeleton", "x",    "y",     "size",           "fps",   "images",
+                                        "audio",    "hash", "spine", "referenceScale", "layout"};
     if (!read->headed && !statement_word_is(words[0], "skeleton"))
     {
         return REDDO2D_NO_HEAD;
@@ -386,6 +436,10 @@ static unsigned int skeleton_top_read(SkeletonRead *read, const StatementWord *w
         {
             return ((at == 0u) && read->headed) ? REDDO2D_TWICE : skeleton_head_read(read, words, count);
         }
+    }
+    if (statement_word_is(words[0], "strings"))
+    {
+        return skeleton_table_read(read, words, count);
     }
     const unsigned int kind = skeleton_constraint_kind(words[0]);
     if (kind != REDDO2D_NONE)

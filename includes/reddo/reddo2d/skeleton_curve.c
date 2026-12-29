@@ -165,6 +165,22 @@ unsigned int skeleton_curve_read(const SkeletonRead *read, Reddo2dKey *key, cons
     {
         return answer;
     }
+    if ((at < count) && statement_word_is(words[at], "share"))
+    {
+        key->shared = 1u;
+        for (unsigned int part = 0u; part < 4u; part += 1u)
+        {
+            double number = 0.0;
+            const unsigned int read_part =
+                ((at + part + 1u) < count) ? statement_number(words[at + part + 1u], &number) : REDDO2D_WORD_COUNT;
+            if (read_part != REDDO2D_READ)
+            {
+                return read_part;
+            }
+            key->share[part] = (float)number;
+        }
+        at += 5u;
+    }
     // the states of the handles of the key, as Spine names them, each once and in this order
     static const char *const s_states[2] = {"automatic", "separate"};
     unsigned int *const states[2] = {&key->automatic, &key->separate};

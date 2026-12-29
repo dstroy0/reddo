@@ -30,10 +30,32 @@ outside the folder of the export has no digests, and each PNG that is already th
 
 Spine is y-up, and a positive rotation is counterclockwise. reddo2d is y-down, and a positive
 rotation is clockwise. Thus the import negates each y, each rotation and each shear, and it flips the
-bend direction of each IK constraint. It drops data that only the Spine editor uses, such as the
-edges of a mesh. A value that the skeleton format cannot hold stops the import of that skeleton, with
+bend direction of each IK constraint. A value that the skeleton format cannot hold stops the import of that skeleton, with
 the file and the reason. The error gives the line of a JSON export, or the byte of a binary export.
 The atlas unpacks all the same.
+
+## The trip back
+
+A skeleton that you do not change goes back to Spine as the same file, bit for bit. This holds for the JSON of the versions
+3.5 to 4.3, and for the binary of the versions 4.2 and 4.3. Use the version of the file and its settings:
+
+```
+reddo import hero.json
+reddo export hero.skeleton out json --set version=4.2 --set prettyPrint=true
+```
+
+The skeleton keeps what the file has beyond its pose:
+
+- the hash and the whole version;
+- the order of the names, where it is not that of their bytes;
+- the turns and the curves of a version before 4.0;
+- the table of texts of a binary.
+
+They are statements of [the skeleton format](../reference/skeleton_format.md#the-head), and the pose reads none of them. The
+hash stays as it is when you change the skeleton.
+
+An export to another version of Spine has the names, the numbers and the lines of that version. A thing that it does not
+hold gives a warning with its line.
 
 The word `import` of [the command line](../reference/command_line.md) takes many files at once, and it can put their
 animations into a skeleton that you have.

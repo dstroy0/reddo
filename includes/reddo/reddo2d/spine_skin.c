@@ -60,7 +60,7 @@ static unsigned int spine_weights_put(SpineImport *import, unsigned int array)
             spine_word_put(import->out,
                            (answer == REDDO2D_READ) ? bones[import->orders[SPINE_BONES][order]].chain : "");
             spine_number_put(import->out, values[1]);
-            spine_number_put(import->out, -values[2]);
+            spine_number_put(import->out, statement_turned(values[2]));
             spine_number_put(import->out, values[3]);
             at += 4u;
         }
@@ -255,10 +255,15 @@ static unsigned int spine_attachment_written(SpineImport *import, const SpineRec
     {
         return answer;
     }
+    // both names fit one chain, as the count above says
+    char chain[REDDO2D_CHAIN_BYTES];
+    VerbaLinea whole = mmgr_line_over(chain, EMBED_SIZEOF(chain));
+    mmgr_line_put(&whole, slot->chain);
+    mmgr_line_ch(&whole, '.');
+    mmgr_line_put(&whole, name);
+    (void)mmgr_line_finish(&whole);
     mmgr_line_put(import->out, "attachment ");
-    mmgr_line_put(import->out, slot->chain);
-    mmgr_line_ch(import->out, '.');
-    mmgr_line_put(import->out, name);
+    statement_name_put(import->out, chain);
     spine_word_put(import->out, import->rules->records[record].type);
     answer = spine_rules_put(import, node, rules, s_attachment_own, SPINE_ROWS(s_attachment_own));
     if ((other != REDDO2D_NONE) && (&import->records[SPINE_SLOTS][other] != slot))

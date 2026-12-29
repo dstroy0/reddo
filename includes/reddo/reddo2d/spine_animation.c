@@ -539,7 +539,7 @@ static void spine_channel_put(SpineImport *import, const SpineKey *key, unsigned
     const SpineRules rules = spine_key_rules(import, key);
     const embed_bool negated = (channel < rules.count) && (rules.rows[channel].kind == REDDO2D_RULE_NUMBER) &&
                                (rules.rows[channel].negate == REDDO2D_RULE_NEGATED);
-    spine_number_put(import->out, negated ? -value : value);
+    spine_number_put(import->out, negated ? statement_turned(value) : value);
 }
 
 // The handles of a curve of the form `share` as parts of the step into `parts`. The curve is a list of 4 numbers, or
@@ -629,6 +629,12 @@ static unsigned int spine_curve_put(SpineImport *import, const SpineKey *key)
             spine_channel_put(import, key, channel,
                               from[channel] + (parts[(2u * handle) + 1u] * (to[channel] - from[channel])));
         }
+    }
+    // the handles do not give the parts back whole, and an export to such a version takes the parts
+    mmgr_line_put(import->out, (answer == REDDO2D_READ) ? " share" : "");
+    for (unsigned int part = 0u; (answer == REDDO2D_READ) && (part < SPINE_ROWS(parts)); part += 1u)
+    {
+        spine_number_put(import->out, parts[part]);
     }
     return answer;
 }
@@ -731,6 +737,11 @@ static unsigned int spine_words_put(SpineImport *import, const SpineKey *key)
         {
         case REDDO2D_RULE_NUMBER:
             spine_channel_put(import, key, at, values[at]);
+            if ((key->timeline == REDDO2D_TIMELINE_ROTATE) && (key->turns[0] != 0.0))
+            {
+                // the sign of a turn changes with that of its angle, and the rounds go back out
+                spine_number_put(import->out, key->turns[0] / SPINE_ROUND);
+            }
             break;
         case REDDO2D_RULE_TRUTH:
             answer = spine_truth(import, found, EMBED_NULL, &truth);
@@ -912,6 +923,10 @@ static unsigned int spine_animation_written(SpineImport *import, unsigned int ke
     mmgr_line_put(import->out, "animation");
     spine_word_put(import->out, name);
     mmgr_line_ch(import->out, '\n');
+    if (answer == REDDO2D_READ)
+    {
+        spine_order_put(import, key + 1u);
+    }
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < import->keys_count); at += 1u)
     {
         const SpineKey *const sorted_key = &import->keys[at];

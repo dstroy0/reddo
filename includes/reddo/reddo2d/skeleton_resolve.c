@@ -196,8 +196,9 @@ static unsigned int skeleton_bones_found(Reddo2dSkeleton *skeleton, const char *
 }
 
 // The lists of a mesh checked against its vertices, and the bones of its weights found. A mesh has 3 vertices at least,
-// two UVs for each, and triangles of three places below the count of its vertices. Each edge is two such places. Its
-// hull holds no more than its vertices. The answer is REDDO2D_READ, or a refusal
+// two UVs for each, and triangles of three places below the count of its vertices. A mesh with no triangle draws
+// nothing. Each edge is two such places. Its hull holds no more than its vertices. The answer is REDDO2D_READ, or a
+// refusal
 static unsigned int skeleton_mesh_resolved(Reddo2dSkeleton *skeleton, const char *text, Reddo2dAttachment *attachment)
 {
     if (attachment->weighted == 0u)
@@ -205,7 +206,7 @@ static unsigned int skeleton_mesh_resolved(Reddo2dSkeleton *skeleton, const char
         attachment->vertices = ((attachment->numbers % 2u) == 0u) ? (attachment->numbers / 2u) : 0u;
     }
     if ((attachment->vertices < 3u) || (attachment->uvs != (2u * attachment->vertices)) ||
-        (attachment->triangles < 3u) || ((attachment->triangles % 3u) != 0u) || ((attachment->edges % 2u) != 0u))
+        ((attachment->triangles % 3u) != 0u) || ((attachment->edges % 2u) != 0u))
     {
         return REDDO2D_WORD_COUNT;
     }
@@ -452,7 +453,7 @@ unsigned int skeleton_linked_resolved(Reddo2dSkeleton *skeleton, const char *tex
             continue;
         }
         *line_out = attachment->line;
-        if (attachment->text[1] == 0u)
+        if (attachment->text[(2u * REDDO2D_LINKED_PARENT) + 1u] == 0u)
         {
             return REDDO2D_WORD_COUNT;
         }

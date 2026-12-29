@@ -69,6 +69,14 @@ static unsigned int spine_version_read(SpineImport *import, unsigned int root)
     // a version of two numbers below 100 is far inside an unsigned int
     import->given = whole ? SPINE_VERSION((unsigned int)major, (unsigned int)minor) : (SPINE_VERSION_LAST + 1u);
     import->version = (import->given > SPINE_VERSION_LAST) ? SPINE_VERSION_LAST : import->given;
+    const char *const third = (whole && (end[0] == '.')) ? (end + 1) : EMBED_NULL;
+    const embed_word build =
+        (third != EMBED_NULL) ? EMBED_CALL(cellul.to_ulong, TransfiguroCfg, .src = third, .end = &end) : REDDO2D_NONE;
+    // the bound comes first, and thus the cast holds the build
+    // a release counts from 0 again, and it comes after each beta
+    const embed_bool beta = (third != EMBED_NULL) && EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = end,
+                                                                .other = "-beta", .cap = REDDO2D_CHAIN_BYTES);
+    import->build = (beta && (build < REDDO2D_NONE)) ? (unsigned int)build : REDDO2D_NONE;
     if (import->given > SPINE_VERSION_LAST)
     {
         spine_note_put(import, (spine != 0u) ? spine : head,
@@ -183,17 +191,42 @@ static unsigned int spine_chain_joined(char *chain, const char *front, const cha
     return REDDO2D_READ;
 }
 
+// the end of the link of a `slot` that has the name of a child bone of its bone
+static const char s_slot[] = "-slot";
+
+embed_bool spine_slot_bared(char *name)
+{
+    // a name is below REDDO2D_CHAIN_BYTES bytes
+    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES);
+    const embed_word tail = EMBED_SIZEOF(s_slot) - 1u;
+    if ((length <= tail) || !spine_same(name + (length - tail), s_slot))
+    {
+        return EMBED_FALSE;
+    }
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = name + (length - tail), .val = 0u, .bytes = tail);
+    return EMBED_TRUE;
+}
+
 // The `slot` `slot` of the bone of the chain `front`, its link changed where a child bone of that bone has its name.
 // Spine keeps the names of the bones apart from those of the `slot` records, and the chains of the format share one
 // table. Thus the link of such a `slot` is its name and `-slot`. The answer is REDDO2D_READ, REDDO2D_TEXT_LONG, or
 // REDDO2D_TWICE where a bone or a `slot` has the name of that link
 static unsigned int spine_slot_apart(SpineImport *import, SpineRecord *slot, const char *front)
 {
-    static const char s_slot[] = "-slot";
     const SpineRecord *const bones = import->records[SPINE_BONES];
-    const unsigned int bone = spine_found(bones, import->counts[SPINE_BONES], slot->name);
-    if ((bone == REDDO2D_NONE) || !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = bones[bone].chain,
-                                              .other = slot->chain, .cap = REDDO2D_CHAIN_BYTES))
+    // The export takes the suffix off where a bone has the chain before it. A `slot` whose own name has the suffix
+    // thus takes one more, where a bone has its chain with no suffix
+    char base[REDDO2D_CHAIN_BYTES];
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = base, .val = 0u, .bytes = REDDO2D_CHAIN_BYTES);
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = base, .src = slot->name, .cap = REDDO2D_CHAIN_BYTES);
+    char whole[REDDO2D_CHAIN_BYTES];
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = whole, .src = slot->chain, .bytes = REDDO2D_CHAIN_BYTES);
+    const embed_bool suffixed = spine_slot_bared(base) && spine_slot_bared(whole);
+    const unsigned int own = spine_found(bones, import->counts[SPINE_BONES], slot->name);
+    const unsigned int bared = suffixed ? spine_found(bones, import->counts[SPINE_BONES], base) : REDDO2D_NONE;
+    const embed_bool same = (own != REDDO2D_NONE) && spine_same(bones[own].chain, slot->chain);
+    const embed_bool like = (bared != REDDO2D_NONE) && spine_same(bones[bared].chain, whole);
+    if (!same && !like)
     {
         return REDDO2D_READ;
     }

@@ -37,17 +37,19 @@ rrs 1
 # thing that changes no picture. The export goes on without it.
 ruleset spine3_8
 version 3.8
+layout members 6
 
 record head at skeleton
-row spine version word
+row hash hash word
+row spine spine word
 row x x number default 0
 row y bottom number negate true default 0
 row width width number default 0
 row height height number default 0
-row fps fps number default 30
-row images images text
-row audio audio text
-skip hash
+row fps fps number default 30 nonessential true
+row images images text always true nonessential true
+row audio audio text always true nonessential true
+skip strings
 nop placeholder
 nop tag
 nop layered
@@ -55,17 +57,17 @@ nop layered
 record bone at bones
 row name chain word
 row parent parent bone
+row length length number default 0
+row rotation rotation number negate true default 0
 row x x number default 0
 row y y number negate true default 0
-row rotation rotation number negate true default 0
 row scaleX scaleX number default 1
 row scaleY scaleY number default 1
 row shearX shearX number negate true default 0
 row shearY shearY number negate true default 0
-row length length number default 0
 row transform transform word default normal
 row skin skin truth default false
-row color color color default 9b9b9bff
+row color color color default 9b9b9bff nonessential true
 nop icon
 nop iconSize
 nop iconRotation
@@ -76,9 +78,9 @@ nop select
 record slot at slots
 row name chain word
 row bone bone bone
-row attachment attachment word
 row color color color default ffffffff
 row dark dark dark
+row attachment attachment word
 row blend blend word default normal
 nop visible
 
@@ -88,9 +90,9 @@ row order order number default 0
 row skin skin truth default false
 row bones bones bones
 row target target bone
-row mix mix number default 1
 row softness softness number default 0
 row bendPositive bendPositive truth negate true default true given true
+row mix mix number default 1
 row compress compress truth default false
 row stretch stretch truth default false
 row uniform uniform truth default false
@@ -141,39 +143,41 @@ row volume volume number default 1
 row balance balance number default 0
 
 record attachment at attachments type region
+row name name word
 row type type word default region
 row path path word or name
+row color color color default ffffffff
 row x x number default 0
 row y y number negate true default 0
-row rotation rotation number negate true default 0
 row scaleX scaleX number default 1
 row scaleY scaleY number default 1
+row rotation rotation number negate true default 0
 row width width number always true
 row height height number always true
-row color color color default ffffffff
 err shape
 nop export
 
 record attachment at attachments type boundingbox
 row type type word default region
-row color color color default 60f000ff
-skip name
 row vertexCount count number always true
 list vertices vertices negate odd
+row color color color default 60f000ff nonessential true
+skip name
 nop bind
 nop export
 
 record attachment at attachments type mesh
+row name name word
 row type type word default region
 row path path word or name
-row width width number default 0
-row height height number default 0
 row color color color default ffffffff
-row hull hull number default 0
 list uvs uvs
 list triangles triangles
-list edges edges scale 2
 list vertices vertices negate odd
+row hull hull number default 0
+list edges edges scale 2 nonessential true
+row width width number default 0 nonessential true
+row height height number default 0 nonessential true
 nop bind
 nop wireframe
 nop rotation
@@ -182,25 +186,26 @@ nop scaleY
 nop export
 
 record attachment at attachments type linkedmesh
+row name name word
 row type type word default region
 row path path word or name
-row parent parent word
 row skin skin word default default
+row parent parent word
 row deform timelines truth default true
-row width width number default 0
-row height height number default 0
 row color color color default ffffffff
+row width width number default 0 nonessential true
+row height height number default 0 nonessential true
 nop export
 
 record attachment at attachments type path
 row type type word default region
 row closed closed truth default false
 row constantSpeed constantSpeed truth default true
-row color color color default ff7f00ff
-skip name
 list lengths lengths
 row vertexCount count number always true
 list vertices vertices negate odd
+row color color color default ff7f00ff nonessential true
+skip name
 nop bind
 nop export
 
@@ -209,17 +214,17 @@ row type type word default region
 row x x number default 0
 row y y number negate true default 0
 row rotation rotation number negate true default 0
-row color color color default f1f100ff
+row color color color default f1f100ff nonessential true
 skip name
 nop export
 
 record attachment at attachments type clipping
 row type type word default region
 row end end slot
-row color color color default ce3a3aff
-skip name
 row vertexCount count number always true
 list vertices vertices negate odd
+row color color color default ce3a3aff always true nonessential true
+skip name
 nop bind
 nop export
 
@@ -255,13 +260,13 @@ row x 0 number negate true default 0
 row y 1 number negate true default 0
 
 record timelines at slots type slot
-timeline attachment attachment curves 0
-row name 0 word
 timeline color rgba curves 4
 row color 0 color
 timeline twoColor rgba2 curves 7
 row light 0 color
 row dark 1 dark
+timeline attachment attachment curves 0
+row name 0 word always true default null
 
 record timelines at ik type ik
 timeline "" mix curves 2

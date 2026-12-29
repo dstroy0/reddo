@@ -45,7 +45,7 @@ static const ExportRow s_rows[] = {
     {.label = "Pretty print", .line = "Format", .formats = EXPORT_BIT(REDDO2D_FORMAT_JSON), .place = EXPORT_AT(pretty)},
     {.label = "Version",
      .form = REDDO_SKELETON_EXPORT_CHOICE,
-     .formats = EXPORT_BIT(REDDO2D_FORMAT_JSON),
+     .formats = EXPORT_DATA,
      .place = EXPORT_AT(version),
      .words = {"4.3", "4.2", "4.1", "4.0", "3.8", "3.7", "3.6", "3.5"}},
     {.label = "Nonessential data", .line = "Output", .formats = EXPORT_DATA, .place = EXPORT_AT(nonessential)},

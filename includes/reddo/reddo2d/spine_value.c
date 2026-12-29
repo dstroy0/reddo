@@ -22,9 +22,9 @@ static const char s_number_begins[] = "-.0123456789";
 #define SPINE_NUMBER_LARGE 1.0e8
 #define SPINE_NUMBER_SMALL 1.0e-4
 
-// the decimals of a number that the write gives with no exponent, and the size below which its decimals are all 0
+// the decimals of a large number, and the size below which a number is 0
 #define SPINE_NUMBER_DECIMALS 12u
-#define SPINE_NUMBER_LEAST 5.0e-13
+#define SPINE_NUMBER_LEAST 1.0e-46
 
 unsigned int spine_member(const SpineImport *import, unsigned int node, const char *name)
 {
@@ -152,12 +152,31 @@ unsigned int spine_record_named(SpineImport *import, unsigned int node, const ch
 
 void spine_number_put(VerbaLinea *out, double number)
 {
+    // a number below each float is 0
     const double own = (number < 0.0) ? -number : number;
-    // a sum with 0 gives a zero with no sign, and a number below the last decimal is 0
-    const double kept = (own < SPINE_NUMBER_LEAST) ? 0.0 : (number + 0.0);
+    const double kept = (own < SPINE_NUMBER_LEAST) ? 0.0 : number;
     const double size = (kept < 0.0) ? -kept : kept;
     mmgr_line_ch(out, ' ');
-    if ((size != 0.0) && ((size < SPINE_NUMBER_SMALL) || (size >= SPINE_NUMBER_LARGE)))
+    if (size == 0.0)
+    {
+        mmgr_line_put(out, statement_zero_signed(number) ? "-0" : "0");
+        return;
+    }
+    if (size < SPINE_NUMBER_SMALL)
+    {
+        char digits[STATEMENT_DIGITS_BYTES];
+        int power = 0;
+        (void)statement_float_digits(size, digits, &power);
+        mmgr_line_put(out, (kept < 0.0) ? "-0." : "0.");
+        // the power is below that of SPINE_NUMBER_SMALL, and a 0 stands for each place before the first digit
+        for (int place = -1; place > power; place -= 1)
+        {
+            mmgr_line_ch(out, '0');
+        }
+        mmgr_line_put(out, digits);
+        return;
+    }
+    if (size >= SPINE_NUMBER_LARGE)
     {
         mmgr_line_fixed(out, kept, SPINE_NUMBER_DECIMALS, 0u, EMBED_FALSE);
         return;
@@ -191,7 +210,7 @@ unsigned int spine_list_put(SpineImport *import, const char *word, unsigned int 
         double number = 0.0;
         answer = spine_number(import, element, EMBED_NULL, &number);
         number /= scale;
-        spine_number_put(import->out, ((at & 1u) == flip) ? -number : number);
+        spine_number_put(import->out, ((at & 1u) == flip) ? statement_turned(number) : number);
         const embed_bool ended = (((at + 1u) % SPINE_LINE_NUMBERS) == 0u) || ((at + 1u) == count);
         mmgr_line_put(import->out, ended ? "\n" : "");
         element = import->tokens[element].next;

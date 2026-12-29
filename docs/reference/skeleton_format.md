@@ -79,7 +79,7 @@ end
 | bytes of a file | 64 MiB |
 | bytes of a line | 65535 |
 | words of a statement | 512 |
-| bytes of a name or a chain | 255 |
+| bytes of a name or a chain | 511 |
 | words in the brackets of a chain | 8 |
 | bones | 256 |
 | `slot` records | 256 |
@@ -91,6 +91,7 @@ end
 | images of a sequence | 1024 |
 | PSD files | 16 |
 | vertices of a path | 768 |
+| bones of a vertex | 16 |
 
 ## The head
 
@@ -104,7 +105,15 @@ The first statement is `skeleton` and the name of the skeleton. These statements
 | `images <path>` | the SVG file or the folder of PNG files and JPEG files that holds the art. Of two files of one name, the PNG goes first |
 | `audio <path>` | the folder of the audio of the events |
 | `referenceScale <scale>` | the pixels of one unit of the physics |
+| `hash <text>` | the hash of the Spine export that the skeleton comes from |
+| `spine <version>` | the whole version of that export, such as `4.2.22` |
+| `layout columns <count>` or `layout members <count>` | the lines of that JSON, where they are not those of its version |
+| `strings <text> …` | the table of texts of a Spine binary, in its order. The lines of it stand together |
 | `psd <path>` | a PSD file that gave images to the skeleton, for the editor alone |
+
+The statements from `hash` to `strings` are for [the trip to Spine and back](../skeleton/spine_import.md#the-trip-back). The
+pose and the bake do not read them. `size 0 0` is the size of an export with none, and `audio ""` is an empty path that the export
+gives.
 
 A statement `psd` has the path of the file from the folder of the skeleton. Its keys are the settings of the import, and
 the editor imports the file again with them. The bake does not read the file.
@@ -178,13 +187,16 @@ such placeholder.
 
 | Type | Keys | Body |
 |---|---|---|
-| `region` | `path`, `x`, `y`, `rotation`, `scaleX`, `scaleY`, `width`, `height`, `color`, `count`, `start`, `digits`, `setup` | shapes |
+| `region` | `name`, `path`, `x`, `y`, `rotation`, `scaleX`, `scaleY`, `width`, `height`, `color`, `count`, `start`, `digits`, `setup` | shapes |
 | `boundingbox` | `color` | `bind`, `vertices` |
 | `point` | `x`, `y`, `rotation`, `color` | none |
 | `clipping` | `end`, `color`, `inverse`, `convex` | `bind`, `vertices` |
-| `mesh` | `path`, `rotation`, `scaleX`, `scaleY`, `width`, `height`, `color`, `hull`, `wireframe`, `count`, `start`, `digits`, `setup` | `uvs`, `triangles`, `edges`, `bind`, `vertices` |
-| `linkedmesh` | `path`, `parent`, `skin`, `timelines`, `width`, `height`, `color`, `count`, `start`, `digits`, `setup` | none |
+| `mesh` | `name`, `path`, `rotation`, `scaleX`, `scaleY`, `width`, `height`, `color`, `hull`, `wireframe`, `count`, `start`, `digits`, `setup` | `uvs`, `triangles`, `edges`, `bind`, `vertices` |
+| `linkedmesh` | `name`, `path`, `parent`, `skin`, `timelines`, `width`, `height`, `color`, `count`, `start`, `digits`, `setup` | none |
 | `path` | `closed`, `constantSpeed`, `color` | `lengths`, `bind`, `vertices` |
+
+`name` is the name of the attachment itself, where the skin has it under another one. A `slot` and a key use
+the name in the chain, and Spine calls it the placeholder.
 
 A clip keeps the inside of its polygon. With `inverse true` it keeps the outside, as in Spine 4.3. With `convex true` it
 cuts with the convex hull of its polygon, and one with `inverse` always does.
@@ -372,6 +384,9 @@ seconds of the keys after it. A time comes after the time before it.
 physics comes to rest there. The bake and the preview start there, then go to the end and from 0 back to the start.
 A play in a game can give a start of its own. A start past the last key is a refusal.
 
+Two keys of one timeline can have one time, as in some exports of Spine. The one of the later line holds from that time
+on.
+
 `animation <name> layered true` says that the animation goes on top of other animations, as the checkbox `Layered` of Spine says it. Its
 default is false. It changes no pose. Clean Up then keeps the first key of each timeline, as that key can hide the value of
 an animation under it.
@@ -406,6 +421,16 @@ to key:
 | `mix` | 2 for an ik (the mix and the softness), 6 for a transform, 3 for a path, 1 for a physics constraint or a slider |
 | `position`, `spacing`, the values of a physics constraint, and the `time` of a slider | 1 |
 | `deform` | 1, from 0 at the key to 1 at the next key |
+
+`share` and four numbers can follow a bezier of a key. They are the curve as parts of the step, as a JSON of Spine before
+4.0 has it. The pose takes the handles. An export to such a version takes the parts, as long as they give the handles.
+
+A key of `rotate` can have a second number in its brackets, which is a count of whole rounds. A version of Spine before
+4.0 turns the shorter way, and its angle can be any count of rounds away. The export to such a version adds the rounds.
+
+```
+root.rotate(10 -1) curve bezier 1.25 10 1.75 -20 share 0.25 0 0.75 1
+```
 
 The states of the handles of a key come last, as Spine names them, each at most once and in this order:
 
@@ -507,6 +532,23 @@ no curve.
 
 `event <name>` in an animation is a key of the event at that time. It takes the keys `int`, `float`, `string`, `volume`
 and `balance`, and each key that it leaves out takes the value of the event.
+
+### The order of the names
+
+An export puts the records of an animation in the order of their names, as Spine does. An export of Spine can have
+another order, and its skeleton then has lines of `order` at the start of the animation:
+
+```
+animation walk
+order bone root.hip root.hip.head root.hip.arm
+time 0
+root.hip.rotate(deg 10)
+end
+```
+
+The word after `order` is the kind of the names: `bone`, `slot`, `ik`, `transform`, `path`, `physics`, `slider`,
+`attachment` for the slots of the keys of attachments, or `deform` for the attachments of one `slot`. The names of the
+lines go first, and the others follow them. A name with no key changes nothing. The lines change no pose.
 
 ## Tags
 

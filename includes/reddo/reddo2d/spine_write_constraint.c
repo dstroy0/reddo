@@ -46,7 +46,7 @@ static void constraint_ik_scaled(const SpineWrite *write, unsigned int record, d
 
 // The properties that the maps of the transform `place` give, a bit for each. With no map, those are the properties
 // whose mix is not 0 in the setup pose or in a key
-static unsigned int constraint_mapped(const Reddo2dSkeleton *skeleton, unsigned int place)
+unsigned int spine_write_mapped(const Reddo2dSkeleton *skeleton, unsigned int place)
 {
     const Reddo2dConstraint *const own = &skeleton->constraints[place];
     unsigned int mapped = 0u;
@@ -177,7 +177,7 @@ static void constraint_transform_turned(const SpineWrite *write, unsigned int re
 }
 
 // The values `values` of a slider as Spine has them. One with a bone, where `boned` is 1, has the sign of its property
-// on its `from` and its `scale`, and no time. One with no bone has its time alone
+// on its `from` and its `scale`. One with no bone has its time alone
 static void constraint_slider_turned(const SpineWrite *write, int boned, double *values)
 {
     static const unsigned int s_bone[] = {REDDO2D_SLIDER_FROM, REDDO2D_SLIDER_TO, REDDO2D_SLIDER_MAX,
@@ -192,7 +192,6 @@ static void constraint_slider_turned(const SpineWrite *write, int boned, double 
     {
         values[REDDO2D_SLIDER_FROM] = (sign * values[REDDO2D_SLIDER_FROM]) + 0.0;
         values[REDDO2D_SLIDER_SCALE] = (sign * values[REDDO2D_SLIDER_SCALE]) + 0.0;
-        values[REDDO2D_SLIDER_TIME] = 0.0;
         return;
     }
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_bone) / EMBED_SIZEOF(s_bone[0])); at += 1u)
@@ -202,12 +201,21 @@ static void constraint_slider_turned(const SpineWrite *write, int boned, double 
     values[REDDO2D_SLIDER_SCALE] = 1.0;
 }
 
+// the maps of the transform whose source is `source`
+static void constraint_nested_put(SpineWrite *write, const SpineSource *source)
+{
+    const unsigned int properties = EMBED_CALL(reddo2d_rules.record, Reddo2dRulesCfg, .rules_read = write->rules,
+                                               .name = "properties", .at = EMBED_NULL, .type = EMBED_NULL);
+    constraint_maps_put(write, source->nested_place, properties, source->nested_bits);
+}
+
 // The constraint `place` as an element of its list, by the record `record` of its kind
 static void constraint_put(SpineWrite *write, unsigned int place, unsigned int record)
 {
     const Reddo2dSkeleton *const skeleton = write->skeleton;
     const Reddo2dConstraint *const own = &skeleton->constraints[place];
-    const unsigned int kind = own->kind;
+    // the read of the skeleton gives each kind from its table
+    const unsigned int kind = (own->kind < REDDO2D_CONSTRAINT_KINDS) ? own->kind : 0u;
     const unsigned int *const links = &skeleton->links[own->first_link];
     const unsigned int target = (own->target == REDDO2D_NONE) ? 0u : REDDO2D_SKELETON_INDEX(own->target);
     const int slides = kind == REDDO2D_CONSTRAINT_SLIDER;
@@ -223,7 +231,7 @@ static void constraint_put(SpineWrite *write, unsigned int place, unsigned int r
                                         ? EMBED_CALL(reddo2d_rules.record, Reddo2dRulesCfg, .rules_read = write->rules,
                                                      .name = "properties", .at = EMBED_NULL, .type = EMBED_NULL)
                                         : REDDO2D_NONE;
-    const unsigned int mapped = transforms ? constraint_mapped(skeleton, place) : 0u;
+    const unsigned int mapped = transforms ? spine_write_mapped(skeleton, place) : 0u;
     if (kind == REDDO2D_CONSTRAINT_IK)
     {
         constraint_ik_scaled(write, record, values, &source.given);
@@ -250,12 +258,14 @@ static void constraint_put(SpineWrite *write, unsigned int place, unsigned int r
         source.texts[2] = spine_write_named("type", s_kinds[kind]);
     }
     source.links[0] = (SpineWriteLinks){.key = "bones", .links = links, .count = own->links};
+    source.nested = (properties != REDDO2D_NONE) ? constraint_nested_put : EMBED_NULL;
+    // a mix that no map gives has no member, and the binary has its 0
+    const unsigned int unmapped = ((1u << REDDO2D_PROPERTIES) - 1u) & ~mapped;
+    source.absent = ((properties != REDDO2D_NONE) && !write->whole) ? (unmapped << REDDO2D_TRANSFORM_MIX_ROTATE) : 0u;
+    source.nested_place = place;
+    source.nested_bits = mapped;
     spine_write_opened(write, EMBED_NULL, '{');
     spine_write_record_put(write, record, &source);
-    if (properties != REDDO2D_NONE)
-    {
-        constraint_maps_put(write, place, properties, mapped);
-    }
     spine_write_closed(write, '}');
     if ((own->maps != 0u) && (properties == REDDO2D_NONE))
     {

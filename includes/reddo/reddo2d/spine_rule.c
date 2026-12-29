@@ -22,8 +22,18 @@ unsigned int spine_rules_begun(SpineImport *import, Reddo2dRules *rules, void **
     (void)mmgr_line_finish(&line);
     unsigned int refused = 0u;
     // the bundle holds a ruleset for each version from the first to the last
-    const unsigned int answer = EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = name, .rules = rules,
-                                           .owner = import->owner, .cell_out = cell, .line_out = &refused);
+    unsigned int answer = EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = name, .rules = rules,
+                                     .owner = import->owner, .cell_out = cell, .line_out = &refused);
+    // an early build of a version has the members of the version before it, and the read of a binary gives none of them
+    if ((answer == REDDO2D_READ) && !import->binary && (import->given == import->version) &&
+        (import->build < rules->before))
+    {
+        EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = name, .src = rules->before_name, .cap = REDDO2D_RULE_BYTES);
+        g_platform_guard->buf_release(*cell, import->owner);
+        *cell = EMBED_NULL;
+        answer = EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = name, .rules = rules,
+                            .owner = import->owner, .cell_out = cell, .line_out = &refused);
+    }
     import->rules = rules;
     return answer;
 }
@@ -168,12 +178,17 @@ unsigned int spine_rule_put(SpineImport *import, unsigned int node, const Reddo2
     {
         return answer;
     }
+    // an empty text that a version writes for none is no text
+    if ((rule->kind == REDDO2D_RULE_TEXT) && (rule->always != 0u) && (rule->defaulted == 0u) && (text[0] == '\0'))
+    {
+        return REDDO2D_READ;
+    }
     mmgr_line_ch(import->out, ' ');
     mmgr_line_put(import->out, rule->key);
     switch (rule->kind)
     {
     case REDDO2D_RULE_NUMBER:
-        spine_number_put(import->out, negated ? -number : number);
+        spine_number_put(import->out, negated ? statement_turned(number) : number);
         break;
     case REDDO2D_RULE_TRUTH:
         spine_word_put(import->out, (truth != negated) ? "true" : "false");

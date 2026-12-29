@@ -14,8 +14,8 @@
 #define REDDO2D_FILE_BYTES (1ULL << 26u)
 #define REDDO2D_STATEMENT 65536u
 #define REDDO2D_WORDS 512u
-#define REDDO2D_CHAIN_BYTES 256u
-#define REDDO2D_CHAIN_LINKS 128u
+#define REDDO2D_CHAIN_BYTES 512u
+#define REDDO2D_CHAIN_LINKS 256u
 #define REDDO2D_ARGUMENTS 8u
 
 // The records of a skeleton at most: its `bone`, `slot`, `skin`, `attachment`, constraint and `animation` records. Then

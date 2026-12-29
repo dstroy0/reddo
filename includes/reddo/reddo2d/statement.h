@@ -168,6 +168,14 @@ void statement_value_put(VerbaLinea *out, double value);
 void statement_seconds_put(VerbaLinea *out, double seconds);
 // The number `value` onto `out` with the fewest digits that read back as the same float, as Spine writes a number
 void statement_float_put(VerbaLinea *out, double value);
+// `value` with its sign changed. A zero keeps the sign that it has, and thus the turn of it and back is the same zero
+double statement_turned(double value);
+// whether `value` is the zero with a minus sign, which a binary of Spine can hold
+int statement_zero_signed(double value);
+// The fewest digits that a float reads back whole into `digits`, of STATEMENT_DIGITS_BYTES bytes, with no sign and no
+// point. The power of ten of the first of them goes into `power`. The answer is their count, 0 for a value of 0
+#define STATEMENT_DIGITS_BYTES 16u
+unsigned int statement_float_digits(double value, char *digits, int *power);
 
 // The rows of a table of keys at most. The read of the keys marks each row that it saw with one bit of a 64-bit word
 #define STATEMENT_KEYS_MOST 64u

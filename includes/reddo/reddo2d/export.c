@@ -11,6 +11,7 @@
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
 #include "spine_write.h"
+#include "spine_write_internal.h"
 #include "statement.h"
 
 // the bytes of the data at most
@@ -56,13 +57,30 @@ static unsigned int export_data_made(const Reddo2dExportCfg *args, PlatformText 
     Reddo2dRules newest;
     void *cell = EMBED_NULL;
     void *newest_cell = EMBED_NULL;
-    // a binary is one of the newest version, and a place past the versions is the newest one
-    const int written = (args->form == REDDO2D_EXPORT_JSON) && (args->version < REDDO2D_EXPORT_VERSIONS);
+    // a place past the versions is the newest one
+    const int written = args->version < REDDO2D_EXPORT_VERSIONS;
     const unsigned int version = written ? args->version : 0u;
     unsigned int answer = export_rules_read(args, s_rulesets[version], &rules, &cell);
     if (answer != REDDO2D_READ)
     {
         return answer;
+    }
+    // an early build of a version has the members of the version before it
+    const SpineWrite head = {.skeleton = &args->sheet->skeleton, .rules = &rules};
+    if (written && (args->form == REDDO2D_EXPORT_JSON) && (spine_build_found(&head) < rules.before))
+    {
+        char name[REDDO2D_RULE_BYTES];
+        char number[REDDO2D_RULE_BYTES];
+        EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = name, .src = rules.before_name, .cap = REDDO2D_RULE_BYTES);
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = number, .src = rules.version, .bytes = REDDO2D_RULE_BYTES);
+        g_platform_guard->buf_release(cell, args->owner);
+        answer = export_rules_read(args, name, &rules, &cell);
+        if (answer != REDDO2D_READ)
+        {
+            return answer;
+        }
+        // the head keeps the version of the skeleton
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = rules.version, .src = number, .bytes = REDDO2D_RULE_BYTES);
     }
     answer = (version != 0u) ? export_rules_read(args, s_rulesets[0], &newest, &newest_cell) : answer;
     if (answer != REDDO2D_READ)

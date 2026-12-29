@@ -21,7 +21,8 @@
 // the side `side` of the box with the parts that the head keeps
 static double spine_box_side(double side)
 {
-    return arith_round(side * SPINE_BOX_PARTS) / SPINE_BOX_PARTS;
+    // a sum with 0 gives a zero with no sign
+    return (arith_round(side * SPINE_BOX_PARTS) / SPINE_BOX_PARTS) + 0.0;
 }
 
 // whether the read of a skeleton takes the number `side` of the head. An infinity and a value that is no number fail
@@ -87,10 +88,15 @@ static unsigned int spine_box_put(const Reddo2dSkeleton *skeleton, Reddo2dPose *
     spine_number_put(out, box.left);
     mmgr_line_put(out, "\ny");
     spine_number_put(out, box.top);
-    mmgr_line_put(out, "\nsize");
-    spine_number_put(out, box.width);
-    spine_number_put(out, box.height);
     mmgr_line_ch(out, '\n');
+    // a file can give the size alone, and it stays as the file gives it
+    if ((skeleton->width <= 0.0) || (skeleton->height <= 0.0))
+    {
+        mmgr_line_put(out, "size");
+        spine_number_put(out, box.width);
+        spine_number_put(out, box.height);
+        mmgr_line_ch(out, '\n');
+    }
     return REDDO2D_READ;
 }
 

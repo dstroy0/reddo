@@ -425,7 +425,9 @@ static unsigned int skeleton_values_read(const SkeletonRead *read, const Reddo2d
                : (chain->arguments == 0u) ? REDDO2D_READ
                                           : statement_name_set(key->name, skeleton_argument(chain, 0u));
     }
-    if (chain->arguments != counts[rule->read])
+    // a turn can give the whole rounds that a file of an older version has beside it
+    const int rounds = (rule->read == SKELETON_TURN) && (chain->arguments == 2u);
+    if ((chain->arguments != counts[rule->read]) && !rounds)
     {
         return REDDO2D_WORD_COUNT;
     }
@@ -464,7 +466,8 @@ static unsigned int skeleton_values_read(const SkeletonRead *read, const Reddo2d
     key->value[0] =
         (chain->unit == REDDO2D_UNIT_RAD) ? (key->value[0] * (180.0 / 3.14159265358979323846)) : key->value[0];
     const int alpha = key->timeline == REDDO2D_TIMELINE_ALPHA;
-    const int whole = (rule->read != SKELETON_ORDER) || (key->value[0] == (double)(long long)key->value[0]);
+    const double counted = rounds ? key->value[REDDO2D_TURN_ROUNDS] : key->value[0];
+    const int whole = ((rule->read != SKELETON_ORDER) && !rounds) || (counted == (double)(long long)counted);
     return (!whole || (alpha && ((key->value[0] < 0.0) || (key->value[0] > 1.0)))) ? REDDO2D_RANGE : REDDO2D_READ;
 }
 
@@ -600,6 +603,37 @@ static unsigned int skeleton_offsets_read(SkeletonRead *read, const StatementWor
     return (count < 2u) ? REDDO2D_WORD_COUNT : REDDO2D_READ;
 }
 
+// A line of `order`, with the kind of its records and their names in the order that an export gives them. The lines of
+// an animation lie together, and the read keeps their bytes. A name with no key changes nothing. The answer is
+// REDDO2D_READ, or a refusal
+static unsigned int skeleton_order_read(SkeletonRead *read, const StatementWord *words, unsigned int count,
+                                        const char *line, unsigned int length)
+{
+    static const char *const s_kinds[] = {"bone",    "slot",   "ik",         "transform", "path",
+                                          "physics", "slider", "attachment", "deform"};
+    int known = 0;
+    for (unsigned int at = 0u; (count > 2u) && (at < (EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0]))); at += 1u)
+    {
+        known = known || statement_word_is(words[1], s_kinds[at]);
+    }
+    if (!known)
+    {
+        return (count > 2u) ? REDDO2D_UNKNOWN : REDDO2D_WORD_COUNT;
+    }
+    Reddo2dAnimation *const animation = &read->skeleton->animations[read->animation];
+    // the line lies inside of the text, which is below REDDO2D_FILE_BYTES
+    const unsigned int at = (unsigned int)(line - read->text);
+    const unsigned int end = animation->order + animation->order_length;
+    // one line end parts two lines of the run
+    if ((animation->order_length != 0u) && (at > (end + 2u)))
+    {
+        return REDDO2D_BLOCK;
+    }
+    animation->order = (animation->order_length == 0u) ? at : animation->order;
+    animation->order_length = (at + length) - animation->order;
+    return REDDO2D_READ;
+}
+
 unsigned int skeleton_animation_read(SkeletonRead *read, const StatementWord *words, unsigned int count,
                                      const char *line, unsigned int length)
 {
@@ -611,6 +645,10 @@ unsigned int skeleton_animation_read(SkeletonRead *read, const StatementWord *wo
     if (statement_word_is(words[0], "time"))
     {
         return skeleton_time_read(read, words, count);
+    }
+    if (statement_word_is(words[0], "order"))
+    {
+        return skeleton_order_read(read, words, count, line, length);
     }
     if (!read->timed)
     {

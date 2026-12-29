@@ -27,13 +27,16 @@ typedef struct Reddo2dSpineWriteCfg Reddo2dSpineWriteCfg;
 #define REDDO2D_DATA_MINIMAL 2u
 
 // The skeleton `skeleton_read` written onto `text_out` as the JSON of the version of `rules_read`. Where `pretty` is 1,
-// each member has a line of its own, as Pretty print of Spine gives it. `data_format` is one of the formats
-// above. Where `essential` is 1, the values that the ruleset marks as `nonessential` stay out.
+// the JSON has the lines that Pretty print of Spine gives it (spine_write_layout.c). `data_format` is one of the
+// formats above. Where `essential` is 1, the values that the ruleset marks as `nonessential` stay out.
 //
 // Where `notes_out` is not EMBED_NULL, a thing that the version does not hold stays out. One note goes on that text for
 // each name of a record, as `<line>: <text>`. `newest_read` is then the ruleset of the newest version, for the defaults
 // (spine_write_lost.c).
 //
+//
+// Where `whole` is 1, a key has each value that a file leaves out as it is that of the key before it. The binary needs
+// them.
 //
 // The names and the order of the keys take cells of the temporary tier from `owner`, and give them back before the call
 // returns. The answer is REDDO2D_READ, or one of these refusals:
@@ -66,6 +69,7 @@ struct Reddo2dSpineWriteCfg
     int pretty;
     unsigned int data_format;
     int essential;
+    int whole;
     const Reddo2dRules *newest_read;
     PlatformText *notes_out;
 };

@@ -159,20 +159,20 @@ static void versions_checked(void)
         {CHECK_38,
          "38",
          {"\"spine\":\"3.8\"", "\"curve\":0.25,\"c3\":0.75}", "\"translateMix\":0.5", "\"angle\":-270"},
-         CHECK_NOTE("11", "translateMix") CHECK_NOTE("12", "physics") CHECK_NOTE("20", "curve")
-             CHECK_NOTE("21", "rotate") CHECK_NOTE("22", "rgb")},
+         CHECK_NOTE("11", "translateMix") CHECK_NOTE("12", "physics") CHECK_NOTE("22", "rgb") CHECK_NOTE("21", "rotate")
+             CHECK_NOTE("20", "curve")},
         {CHECK_37,
          "37",
          {"\"spine\":\"3.7\"", "\"curve\":[0.25,0,0.75,1]", "\"skins\":{\"default\":{}", "{\"time\":0,\"angle\":0}"},
          CHECK_NOTE("8", "skin") CHECK_NOTE("10", "softness") CHECK_NOTE("11", "translateMix")
-             CHECK_NOTE("12", "physics") CHECK_NOTE("15", "bones") CHECK_NOTE("20", "curve") CHECK_NOTE("21", "rotate")
-                 CHECK_NOTE("22", "rgb")},
+             CHECK_NOTE("12", "physics") CHECK_NOTE("15", "bones") CHECK_NOTE("22", "rgb") CHECK_NOTE("21", "rotate")
+                 CHECK_NOTE("20", "curve")},
         {CHECK_35,
          "35",
          {"\"spine\":\"3.5\"", "\"curve\":[0.25,0,0.75,1]", "\"skins\":{\"default\":{}", "{\"time\":0,\"angle\":0}"},
          CHECK_NOTE("8", "skin") CHECK_NOTE("10", "softness") CHECK_NOTE("11", "translateMix")
-             CHECK_NOTE("12", "physics") CHECK_NOTE("15", "bones") CHECK_NOTE("20", "curve") CHECK_NOTE("21", "rotate")
-                 CHECK_NOTE("22", "rgb")}};
+             CHECK_NOTE("12", "physics") CHECK_NOTE("15", "bones") CHECK_NOTE("22", "rgb") CHECK_NOTE("21", "rotate")
+                 CHECK_NOTE("20", "curve")}};
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_versions) / EMBED_SIZEOF(s_versions[0])); at += 1u)
     {
         const CheckVersion *const version = &s_versions[at];
@@ -367,11 +367,12 @@ static void samples_checked(void)
 // two turns of a file of version 3.8, and the angles that reddo2d turns by
 static void turns_checked(void)
 {
-    static const char s_turns[] =
-        "{\"skeleton\":{\"spine\":\"3.8.99\",\"width\":4,\"height\":4},\"bones\":[{\"name\":\"root\"}],\"animations\":"
-        "{\"spin\":{\"bones\":{\"root\":{\"rotate\":[{\"angle\":10},{\"time\":1,\"angle\":350,\"curve\":0.25,\"c3\":0."
-        "75},"
-        "{\"time\":2,\"angle\":20},{\"time\":3,\"angle\":-170}]}}}}}";
+    static const char s_turns[] = "{\"skeleton\":{\"spine\":\"3.8.99\",\"width\":4,\"height\":4},\"bones\":[{"
+                                  "\"name\":\"root\"}],\"animations\":"
+                                  "{\"spin\":{\"bones\":{\"root\":{\"rotate\":[{\"angle\":10},{\"time\":1,"
+                                  "\"angle\":350,\"curve\":0.25,\"c3\":0."
+                                  "75},"
+                                  "{\"time\":2,\"angle\":20},{\"time\":3,\"angle\":-170}]}}}}}";
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_file, .src = s_turns, .bytes = EMBED_SIZEOF(s_turns));
     PlatformText text;
     platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
@@ -380,8 +381,9 @@ static void turns_checked(void)
     const embed_word size = (embed_word)platform_text_size(&text);
     check_that(
         (answer == REDDO2D_READ) && (bytes != EMBED_NULL) && text_has(bytes, size, "time 0\nroot.rotate(-10)\n") &&
-            text_has(bytes, size, "time 1\nroot.rotate(10) curve bezier 1.25 10 1.75 -20\n") &&
-            text_has(bytes, size, "time 2\nroot.rotate(-20)\n") && text_has(bytes, size, "time 3\nroot.rotate(-190)\n"),
+            text_has(bytes, size, "time 1\nroot.rotate(10 -1) curve bezier 1.25 10 1.75 -20 share 0.25 0 0.75 1\n") &&
+            text_has(bytes, size, "time 2\nroot.rotate(-20)\n") &&
+            text_has(bytes, size, "time 3\nroot.rotate(-190 1)\n"),
         (bytes != EMBED_NULL) ? bytes : "the keys turn the shorter way round");
     platform_text_ended(&text);
 }

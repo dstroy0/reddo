@@ -86,7 +86,27 @@ static void trip_checked(int held, const char *name, const char *what, const uns
     check_that(held, message);
 }
 
-// Whether two texts hold the same lines, but for the lines of the keys of events
+// The place of the next line from `at` on that a JSON has too. A binary has its hash, the table of its texts, and the
+// order of its names on lines of their own
+static unsigned int line_shared(const char *text, unsigned int size, unsigned int at)
+{
+    static const char *const s_own[] = {"hash", "strings", "order"};
+    int own = 1;
+    while (own && (at < size))
+    {
+        const StatementLine line = statement_line(text, size, at);
+        own = 0;
+        for (unsigned int word = 0u; word < (EMBED_SIZEOF(s_own) / EMBED_SIZEOF(s_own[0])); word += 1u)
+        {
+            own = own || statement_begins(line, s_own[word]);
+        }
+        at = own ? line.next : at;
+    }
+    return at;
+}
+
+// Whether two texts hold the same lines. The lines of the sliders and of the keys of events can differ, and so can those
+// that a JSON does not have
 static int lines_same(PlatformText *one, PlatformText *other)
 {
     // the read of a line takes an unsigned int, and a text of the check is far below 4 GiB
@@ -94,18 +114,31 @@ static int lines_same(PlatformText *one, PlatformText *other)
     const unsigned int other_size = (unsigned int)platform_text_size(other);
     const char *const text = platform_text_bytes(one);
     const char *const other_text = platform_text_bytes(other);
-    unsigned int at = 0u;
-    unsigned int other_at = 0u;
+    unsigned int at = line_shared(text, size, 0u);
+    unsigned int other_at = line_shared(other_text, other_size, 0u);
     int same = 1;
     while (same && (at < size) && (other_at < other_size))
     {
         const StatementLine line = statement_line(text, size, at);
         const StatementLine peer = statement_line(other_text, other_size, other_at);
-        const int events = statement_begins(line, "event") && statement_begins(peer, "event");
+        // the JSON of a beta of 4.3 has the most of a slider with a bone as its time
+        const int events = (statement_begins(line, "event") && statement_begins(peer, "event")) ||
+                           (statement_begins(line, "slider") && statement_begins(peer, "slider"));
         same = events || ((line.length == peer.length) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = line.text,
                                                                       .other = peer.text, .bytes = line.length) == 0));
-        at = line.next;
-        other_at = peer.next;
+        if (!same)
+        {
+            // the line of each text where the two part
+            char apart[512];
+            VerbaLinea shown = mmgr_line_over(apart, EMBED_SIZEOF(apart));
+            (void)mmgr_line_put_n(&shown, line.text, (line.length < 200u) ? line.length : 200u);
+            mmgr_line_put(&shown, " / ");
+            (void)mmgr_line_put_n(&shown, peer.text, (peer.length < 200u) ? peer.length : 200u);
+            (void)mmgr_line_finish(&shown);
+            check_that(0, apart);
+        }
+        at = line_shared(text, size, line.next);
+        other_at = line_shared(other_text, other_size, peer.next);
     }
     return same && (at >= size) && (other_at >= other_size);
 }
@@ -211,14 +244,46 @@ static unsigned int lines_taken(PlatformText *text, StatementLine *lines)
     while (at < size)
     {
         const StatementLine line = statement_line(bytes, size, at);
-        if (lines != EMBED_NULL)
+        // an export in another version has the version of its ruleset
+        const unsigned int taken = statement_begins(line, "spine") ? 0u : 1u;
+        if ((lines != EMBED_NULL) && (taken != 0u))
         {
             lines[count] = line;
         }
-        count += 1u;
+        count += taken;
         at = line.next;
     }
     return count;
+}
+
+// Whether two lines hold the same words in any order. The import puts the keys of a line in the order of the ruleset of
+// its version
+static int words_same(StatementLine one, StatementLine other)
+{
+    static StatementWord s_words[2][REDDO2D_WORDS];
+    unsigned int counts[2] = {0u, 0u};
+    int same = (one.length == other.length) &&
+               (statement_words_split(one.text, one.length, s_words[0], &counts[0]) == REDDO2D_READ) &&
+               (statement_words_split(other.text, other.length, s_words[1], &counts[1]) == REDDO2D_READ) &&
+               (counts[0] == counts[1]);
+    for (unsigned int at = 0u; same && (at < counts[0]); at += 1u)
+    {
+        unsigned int found[2] = {0u, 0u};
+        for (unsigned int word = 0u; word < counts[0]; word += 1u)
+        {
+            for (unsigned int side = 0u; side < 2u; side += 1u)
+            {
+                const StatementWord own = s_words[side][word];
+                found[side] += ((own.length == s_words[0][at].length) &&
+                                (EMBED_CALL(memor.cmp, MemoriaCfg, .src = own.text, .other = s_words[0][at].text,
+                                            .bytes = own.length) == 0))
+                                   ? 1u
+                                   : 0u;
+            }
+        }
+        same = found[0] == found[1];
+    }
+    return same;
 }
 
 // whether two texts hold the same lines in any order
@@ -243,7 +308,7 @@ static int lines_held(PlatformText *one, PlatformText *other)
         (statement_sorted(lines + count, count, EMBED_SIZEOF(StatementLine), line_order, g_view_owner) != REDDO2D_NONE);
     for (unsigned int at = 0u; same && (at < count); at += 1u)
     {
-        same = line_order(&lines[at], &lines[count + at]) == 0;
+        same = words_same(lines[at], lines[count + at]);
     }
     g_platform_guard->buf_release(lines, g_view_owner);
     return same;
@@ -308,6 +373,18 @@ static void binaries_checked(const CheckBinary *binaries, unsigned int count)
                                                   : answers[1];
         trip_checked((answers[1] == REDDO2D_READ) && lines_held(&texts[0], &texts[2]), binaries[at].name,
                      ": the sample and its export give the same lines", answers);
+        // an export in the version of the sample has each byte of it
+        static const char s_folder[] = "../spine_samples/";
+        const embed_word version =
+            EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = s_rules.version, .cap = REDDO2D_RULE_BYTES);
+        const int own = EMBED_CALL(memor.cmp, MemoriaCfg, .src = binaries[at].path + EMBED_SIZEOF(s_folder) - 1u,
+                                   .other = s_rules.version, .bytes = version) == 0;
+        // the size of a sample is below CHECK_FILE
+        const int whole = (platform_text_size(&texts[1]) == size) &&
+                          (EMBED_CALL(memor.cmp, MemoriaCfg, .src = platform_text_bytes(&texts[1]), .other = s_file,
+                                      .bytes = (embed_word)size) == 0);
+        trip_checked(!own || whole, binaries[at].name,
+                     ": the export of a sample in its own version has each byte of it", answers);
         for (unsigned int text = 0u; text < 3u; text += 1u)
         {
             platform_text_ended(&texts[text]);

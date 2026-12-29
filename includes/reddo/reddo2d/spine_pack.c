@@ -19,6 +19,7 @@ typedef struct
     void *tokens;
     void *names;
     void *strings;
+    void *table;
 } SpinePackCells;
 
 // A list of the JSON: its record in the rows of the ruleset, and the node of its array or its object
@@ -192,6 +193,57 @@ static unsigned int pack_strings_sorted(SpinePack *pack)
     return REDDO2D_READ;
 }
 
+// The table of the lines `strings` of `skeleton` in one cell, where it holds each text of the export. Else its count
+// stays 0, and the export takes a table of its own. The answer is REDDO2D_READ, or REDDO2D_NO_CELL
+static unsigned int pack_table_laid(SpinePack *pack, const Reddo2dSkeleton *skeleton, SpinePackCells *cells)
+{
+    if (skeleton->table_length == 0u)
+    {
+        return REDDO2D_READ;
+    }
+    // a text takes two bytes of its line at least
+    const embed_word room = ((embed_word)skeleton->table_length / 2u) + 1u;
+    cells->table = g_platform_guard->temporary_buf_alloc(2u * room * EMBED_SIZEOF(SpinePackName), pack->json.owner);
+    if (cells->table == EMBED_NULL)
+    {
+        return REDDO2D_NO_CELL;
+    }
+    pack->table = (SpinePackName *)cells->table;
+    pack->table_sorted = pack->table + room;
+    const char *const text = skeleton->strings + skeleton->table;
+    unsigned int count = 0u;
+    for (unsigned int at = 0u; at < skeleton->table_length;)
+    {
+        const StatementLine line = statement_line(text, skeleton->table_length, at);
+        StatementWord words[REDDO2D_WORDS];
+        unsigned int words_count = 0u;
+        // the read of the skeleton split the same line
+        const embed_bool split = statement_words_split(line.text, line.length, words, &words_count) == REDDO2D_READ;
+        for (unsigned int word = 1u; split && (word < words_count); word += 1u)
+        {
+            pack->table[count] =
+                (SpinePackName){.text = words[word].text, .length = words[word].length, .place = count};
+            count += 1u;
+        }
+        at = line.next;
+    }
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = pack->table_sorted, .src = pack->table,
+               .bytes = (embed_word)count * EMBED_SIZEOF(SpinePackName));
+    if (statement_sorted(pack->table_sorted, count, EMBED_SIZEOF(SpinePackName), spine_pack_order, pack->json.owner) ==
+        REDDO2D_NONE)
+    {
+        return REDDO2D_NO_CELL;
+    }
+    pack->table_count = count;
+    embed_bool whole = EMBED_TRUE;
+    for (unsigned int at = 0u; whole && (at < pack->strings_count); at += 1u)
+    {
+        whole = spine_pack_tabled(pack, pack->strings[at].text, pack->strings[at].length) != REDDO2D_NONE;
+    }
+    pack->table_count = whole ? count : 0u;
+    return REDDO2D_READ;
+}
+
 // The attachments of the object `node` of the skin of the name at the node `skin`. They are the count of its `slot`
 // records, and then each with the count of its attachments
 static void pack_attachments(SpinePack *pack, unsigned int node, unsigned int skin)
@@ -343,7 +395,8 @@ static void pack_file(SpinePack *pack)
 }
 
 // The JSON of `pack` as the binary onto `text_out`, through the passes. The answer is REDDO2D_READ, or a refusal
-static unsigned int pack_passed(SpinePack *pack, PlatformText *text_out, SpinePackCells *cells)
+static unsigned int pack_passed(SpinePack *pack, const Reddo2dSkeleton *skeleton, PlatformText *text_out,
+                                SpinePackCells *cells)
 {
     const unsigned long long size = platform_text_size(text_out);
     for (unsigned int pass = SPINE_PACK_COUNTED; (pack->answer == REDDO2D_READ) && (pass <= SPINE_PACK_WRITTEN);
@@ -361,6 +414,7 @@ static unsigned int pack_passed(SpinePack *pack, PlatformText *text_out, SpinePa
         if ((pass == SPINE_PACK_WRITTEN) && (pack->answer == REDDO2D_READ))
         {
             pack->answer = pack_strings_sorted(pack);
+            pack->answer = (pack->answer == REDDO2D_READ) ? pack_table_laid(pack, skeleton, cells) : pack->answer;
         }
         platform_text_cut(text_out, size);
         pack->pass = pass;
@@ -378,7 +432,7 @@ static unsigned int pack_passed(SpinePack *pack, PlatformText *text_out, SpinePa
 // the `length` bytes of the JSON at `text` as the binary of the call `args`. The answer is REDDO2D_READ, or a refusal
 static unsigned int pack_json(const Reddo2dSpineWriteCfg *args, const char *text, unsigned int length)
 {
-    SpinePackCells cells = {EMBED_NULL, EMBED_NULL, EMBED_NULL};
+    SpinePackCells cells = {EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL};
     const unsigned int bound = cfg_json_tokens_counted(text, length);
     // the tokens are no more than the bytes of the text, and so their bytes fit a size
     cells.tokens =
@@ -400,8 +454,8 @@ static unsigned int pack_json(const Reddo2dSpineWriteCfg *args, const char *text
     pack.essential = args->essential != 0;
     pack.answer = REDDO2D_READ;
     answer = (answer == REDDO2D_READ) ? pack_names_laid(&pack, &cells) : answer;
-    answer = (answer == REDDO2D_READ) ? pack_passed(&pack, args->text_out, &cells) : answer;
-    void *const held_cells[] = {cells.strings, cells.names, cells.tokens};
+    answer = (answer == REDDO2D_READ) ? pack_passed(&pack, args->skeleton_read, args->text_out, &cells) : answer;
+    void *const held_cells[] = {cells.table, cells.strings, cells.names, cells.tokens};
     for (unsigned int at = 0u; at < SPINE_ROWS(held_cells); at += 1u)
     {
         if (held_cells[at] != EMBED_NULL)
@@ -422,6 +476,8 @@ unsigned int reddo2d_spine_packed(const Reddo2dSpineWriteCfg *args)
     Reddo2dSpineWriteCfg write = *args;
     write.text_out = &json;
     write.data_format = REDDO2D_DATA_JSON;
+    write.pretty = 0;
+    write.whole = 1;
     unsigned int answer = reddo2d_spine_written(&write);
     const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&json) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;

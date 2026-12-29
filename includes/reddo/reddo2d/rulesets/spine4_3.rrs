@@ -40,18 +40,21 @@ rrs 1
 # thing that changes no picture. The export goes on without it.
 ruleset spine4_3
 version 4.3
+layout members 6
+before 37 spine4_2
 
 record head at skeleton
-row spine version word
+row hash hash word
+row spine spine word
 row x x number default 0
 row y bottom number negate true default 0
 row width width number default 0
 row height height number default 0
-row fps fps number default 30 nonessential true
-row images images text nonessential true
-row audio audio text nonessential true
 row referenceScale referenceScale number default 100
-skip hash
+row fps fps number default 30 nonessential true
+row images images text always true nonessential true
+row audio audio text default null always true nonessential true
+skip strings
 nop placeholder
 nop tag
 nop layered
@@ -59,14 +62,14 @@ nop layered
 record bone at bones
 row name chain word
 row parent parent bone
+row length length number default 0
+row rotation rotation number negate true default 0
 row x x number default 0
 row y y number negate true default 0
-row rotation rotation number negate true default 0
 row scaleX scaleX number default 1
 row scaleY scaleY number default 1
 row shearX shearX number negate true default 0
 row shearY shearY number negate true default 0
-row length length number default 0
 row inherit inherit word default normal
 row skin skin truth default false
 row color color color default 9b9b9bff nonessential true
@@ -80,9 +83,9 @@ nop select
 record slot at slots
 row name chain word
 row bone bone bone
-row attachment attachment word
 row color color color default ffffffff
 row dark dark dark
+row attachment attachment word
 row blend blend word default normal
 row visible visible truth default true nonessential true
 
@@ -95,11 +98,11 @@ record ik at constraints type ik
 row type type word
 row name chain word
 row skin skin truth default false
-row bones bones bones
 row target target bone
-row mix mix number default 1
+row bones bones bones
 row softness softness number default 0
 row bendPositive bendPositive truth negate true default true given true
+row mix mix number default 1
 row compress compress truth default false
 row stretch stretch truth default false
 row scaleY scaleY word default none
@@ -110,25 +113,26 @@ record transform at constraints type transform
 row type type word
 row name chain word
 row skin skin truth default false
-row bones bones bones or bone
 row source target bone
+row bones bones bones or bone
 row rotation rotation number negate true default 0
 row x x number default 0
 row y y number negate true default 0
 row scaleX scaleX number default 0
 row scaleY scaleY number default 0
 row shearY shearY number negate true default 0
+hold properties
 row localSource local truth default false
 row localTarget localTarget truth default false
 row additive relative truth default false
 row clamp clamp truth default false
-nop order
 row mixRotate mixRotate number default 1
 row mixX mixX number default 1
 row mixY mixY number from mixX
 row mixScaleX mixScaleX number default 1
 row mixScaleY mixScaleY number from mixScaleX
 row mixShearY mixShearY number default 1
+nop order
 
 # The properties of the source of a transform, each with the mix of the property that a map gives. A mix whose property
 # no map gives is 0. `negate` is the sign of the property in reddo2d, and it is the sign of each number of its maps. A
@@ -144,14 +148,14 @@ row shearY mixShearY number negate true
 record map at to
 row offset offset number default 0
 row max max number default 1
-row scale scale number default 1
+row scale scale number default 1 always true until 39
 
 record path at constraints type path
 row type type word
 row name chain word
 row skin skin truth default false
-row bones bones bones
 row slot target slot
+row bones bones bones
 row positionMode positionMode word default percent
 row spacingMode spacingMode word default length
 row rotateMode rotateMode word default tangent
@@ -171,11 +175,14 @@ row bone bone bone
 row x x number default 0
 row y y number default 0
 row rotate rotate number default 0
-row scaleX scaleX number default 0
 row shearX shearX number default 0
+row scaleX scaleX number default 0
+row scaleY scaleY word default none
 row limit limit number default 5000
 row fps fps number default 60
+row inertia inertia number default 0.5 given true
 row strength strength number default 100
+row damping damping number default 0.85 given true
 row mass mass number default 1
 row wind wind number default 0
 row gravity gravity number default 0
@@ -187,9 +194,6 @@ row massGlobal massGlobal truth default false
 row windGlobal windGlobal truth default false
 row gravityGlobal gravityGlobal truth default false
 row mixGlobal mixGlobal truth default false
-row inertia inertia number default 0.5 given true
-row damping damping number default 0.85 given true
-row scaleY scaleY word default none
 nop order
 
 # `from` and `scale` take the sign of the property that the slider reads, as the rows of `properties` give it. A slider
@@ -200,7 +204,8 @@ row name chain word
 row skin skin truth default false
 row additive additive truth default false
 row loop loop truth default false
-row mix mix number default 1
+row animation animation word
+row time time number default 0
 row bone bone bone
 row property property word
 row from from number default 0
@@ -208,52 +213,55 @@ row to to number default 0
 row scale scale number default 1
 row max max number default 0
 row local local truth default false
-row time time number default 0
-row animation animation word
+row mix mix number default 1
 nop order
 
 record event at events
 row int int number default 0
-row float float number default 0
+row float float number default 0 pointed 74
 row string string text
 row audio audio text
 row volume volume number default 1
 row balance balance number default 0
 
 record attachment at attachments type region
+row name name word
 row type type word default region
 row path path word or name
+row color color color default ffffffff
 row x x number default 0
 row y y number negate true default 0
-row rotation rotation number negate true default 0
 row scaleX scaleX number default 1
 row scaleY scaleY number default 1
+row rotation rotation number negate true default 0
 row width width number always true
 row height height number always true
-row color color color default ffffffff
+hold sequence
 err shape
 nop export
 
 record attachment at attachments type boundingbox
 row type type word default region
+row vertexCount count number always true
+list vertices vertices negate odd pointed 74
 row color color color default 60f000ff nonessential true
 skip name
-row vertexCount count number always true
-list vertices vertices negate odd
 nop bind
 nop export
 
 record attachment at attachments type mesh
+row name name word
 row type type word default region
 row path path word or name
-row width width number default 0 nonessential true
-row height height number default 0 nonessential true
 row color color color default ffffffff
-row hull hull number default 0
 list uvs uvs
 list triangles triangles
+list vertices vertices negate odd pointed 74
+row hull hull number default 0
+hold sequence
 list edges edges scale 2 nonessential true
-list vertices vertices negate odd
+row width width number default 0 nonessential true pointed 74
+row height height number default 0 nonessential true pointed 74
 nop bind
 nop wireframe
 nop rotation
@@ -262,26 +270,28 @@ nop scaleY
 nop export
 
 record attachment at attachments type linkedmesh
+row name name word
 row type type word default region
 row path path word or name
-row source parent word
 row skin skin word default default
+row source parent word
 row slot slot slot
 row timelines timelines truth default true
-row width width number default 0 nonessential true
-row height height number default 0 nonessential true
 row color color color default ffffffff
+hold sequence
+row width width number default 0 nonessential true pointed 74
+row height height number default 0 nonessential true pointed 74
 nop export
 
 record attachment at attachments type path
 row type type word default region
 row closed closed truth default false
 row constantSpeed constantSpeed truth default true
-row color color color default ff7f00ff nonessential true
-skip name
 list lengths lengths
 row vertexCount count number always true
-list vertices vertices negate odd
+list vertices vertices negate odd pointed 74
+row color color color default ff7f00ff nonessential true
+skip name
 nop bind
 nop export
 
@@ -299,10 +309,10 @@ row type type word default region
 row end end slot
 row convex convex truth default false
 row inverse inverse truth default false
-row color color color default ce3a3aff nonessential true
-skip name
 row vertexCount count number always true
-list vertices vertices negate odd
+list vertices vertices negate odd pointed 74
+row color color color default ce3a3aff always true nonessential true
+skip name
 nop bind
 nop export
 
@@ -359,8 +369,6 @@ timeline inherit inherit curves 0
 row inherit 0 word default normal
 
 record timelines at slots type slot
-timeline attachment attachment curves 0
-row name 0 word
 timeline rgba rgba curves 4
 row color 0 color
 timeline rgb rgb curves 3
@@ -373,6 +381,8 @@ row dark 1 dark
 timeline rgb2 rgb2 curves 6
 row light 0 dark
 row dark 1 dark
+timeline attachment attachment curves 0
+row name 0 word
 
 record timelines at ik type ik
 timeline "" mix curves 2
@@ -386,7 +396,7 @@ record timelines at transform type transform
 timeline "" mix curves 6
 row mixRotate 0 number default 1
 row mixX 1 number default 1
-row mixY 2 number from mixX
+row mixY 2 number default 1 from mixX
 row mixScaleX 3 number default 1
 row mixScaleY 4 number default 1
 row mixShearY 5 number default 1
@@ -516,7 +526,7 @@ row balance balance number
 # `keys <member> <number>` begins the bytes of a key of one timeline, and the number is the type of that timeline. A
 # timeline whose member is `""` has no type.
 record bytes at head
-field "" long
+field hash long
 field spine text
 field x float
 field y float

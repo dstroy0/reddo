@@ -5,6 +5,7 @@
 // ruleset holds each name, each bit and each code, and only the forms are here
 #include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "codecs/base64/base64.h"
 #include "memoria_operor/memoria_operor.h"
 #include "spine_pack_internal.h"
 
@@ -19,6 +20,8 @@
 
 // the bytes of a `long`
 #define SPINE_LONG_BYTES 8u
+// the letters of base64 that such a hash has, with no pad
+#define SPINE_HASH_LETTERS 11u
 
 void spine_pack_refused(SpinePack *pack, embed_bool refused, unsigned int answer)
 {
@@ -267,6 +270,29 @@ static void pack_text(SpinePack *pack, unsigned int node, unsigned int none)
     (void)mmgr_line_put_n(pack->out, text, length);
 }
 
+unsigned int spine_pack_tabled(const SpinePack *pack, const char *text, unsigned int length)
+{
+    const SpinePackName *const sorted = pack->table_sorted;
+    const SpinePackName sought = {.text = text, .length = length};
+    unsigned int low = 0u;
+    unsigned int high = pack->table_count;
+    // the first of the texts that are not before the sought one
+    while (low < high)
+    {
+        const unsigned int middle = low + ((high - low) / 2u);
+        const embed_bool before = spine_pack_order(&sorted[middle], &sought) < 0;
+        low = before ? (middle + 1u) : low;
+        high = before ? high : middle;
+    }
+    // a table can have one text more than once, and Spine takes the last place of it
+    unsigned int found = REDDO2D_NONE;
+    for (; (low < pack->table_count) && (spine_pack_order(&sorted[low], &sought) == 0); low += 1u)
+    {
+        found = ((found == REDDO2D_NONE) || (sorted[low].place > found)) ? sorted[low].place : found;
+    }
+    return found;
+}
+
 // The text at the node `node` as its place in the table of texts plus 1, or 0 for a node of 0. The first pass counts
 // it, and the second puts it in the table
 static void pack_ref(SpinePack *pack, unsigned int node)
@@ -282,7 +308,9 @@ static void pack_ref(SpinePack *pack, unsigned int node)
     const unsigned int length = (unsigned int)(token->end - token->start);
     if (pack->pass == SPINE_PACK_WRITTEN)
     {
-        const unsigned int place = spine_pack_found(pack->strings, pack->strings_count, text, length, 0u);
+        const unsigned int place = (pack->table_count != 0u)
+                                       ? spine_pack_tabled(pack, text, length)
+                                       : spine_pack_found(pack->strings, pack->strings_count, text, length, 0u);
         spine_pack_refused(pack, place == REDDO2D_NONE, REDDO2D_NAME_UNKNOWN);
         spine_pack_varint(pack, place + 1u);
         return;
@@ -302,8 +330,14 @@ static void pack_strings(SpinePack *pack)
     {
         return;
     }
-    spine_pack_varint(pack, pack->strings_count);
-    for (unsigned int at = 0u; (pack->answer == REDDO2D_READ) && (at < pack->strings_count); at += 1u)
+    spine_pack_varint(pack, (pack->table_count != 0u) ? pack->table_count : pack->strings_count);
+    for (unsigned int at = 0u; at < pack->table_count; at += 1u)
+    {
+        spine_pack_varint(pack, pack->table[at].length + 1u);
+        (void)mmgr_line_put_n(pack->out, pack->table[at].text, pack->table[at].length);
+    }
+    for (unsigned int at = 0u;
+         (pack->table_count == 0u) && (pack->answer == REDDO2D_READ) && (at < pack->strings_count); at += 1u)
     {
         pack_text(pack, pack->strings[at].node, 0u);
     }
@@ -749,6 +783,34 @@ static void pack_scalar(SpinePack *pack, const SpinePackItem *item, const Reddo2
     }
 }
 
+// The hash at the node `found` as SPINE_LONG_BYTES bytes. The JSON has it in base64 with no pad. A hash that is not
+// there, and one of a version before 4.0, has bytes of 0
+static void pack_hash(SpinePack *pack, unsigned int found)
+{
+    char text[SPINE_HASH_LETTERS + 2u] = {0};
+    unsigned char bytes[SPINE_LONG_BYTES + 1u] = {0u};
+    const CfgJsonToken *const token = &pack->json.tokens[found];
+    if ((found != 0u) && ((token->end - token->start) == SPINE_HASH_LETTERS))
+    {
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = text, .src = pack->json.text + token->start,
+                   .bytes = SPINE_HASH_LETTERS);
+        text[SPINE_HASH_LETTERS] = '=';
+        // a letter of base64 is the same as a char and as a byte
+        const long long read = base64_decode(&(EngineBytesRequest){.in = (const unsigned char *)text,
+                                                                   .in_bytes = SPINE_HASH_LETTERS + 1u,
+                                                                   .out = bytes,
+                                                                   .out_capacity = EMBED_SIZEOF(bytes)});
+        if (read != (long long)SPINE_LONG_BYTES)
+        {
+            EMBED_CALL(memor.set, MemoriaCfg, .dst = bytes, .val = 0u, .bytes = EMBED_SIZEOF(bytes));
+        }
+    }
+    for (unsigned int at = 0u; at < SPINE_LONG_BYTES; at += 1u)
+    {
+        spine_pack_byte(pack, bytes[at]);
+    }
+}
+
 // The bytes of the field at the place `at` of `fields` for the record `item`
 static void pack_field(SpinePack *pack, SpineRules fields, unsigned int at, SpinePackItem *item)
 {
@@ -766,10 +828,7 @@ static void pack_field(SpinePack *pack, SpineRules fields, unsigned int at, Spin
         pack_ref(pack, found);
         break;
     case REDDO2D_FIELD_LONG:
-        for (unsigned int byte = 0u; byte < SPINE_LONG_BYTES; byte += 1u)
-        {
-            spine_pack_byte(pack, 0u);
-        }
+        pack_hash(pack, found);
         break;
     case REDDO2D_FIELD_CODE:
         spine_pack_varint(pack, pack_code(pack, item, field->member, fields, at));

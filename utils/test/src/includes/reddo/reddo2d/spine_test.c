@@ -122,11 +122,12 @@ static const char s_text38[] =
     "x -10\n"
     "y -25\n"
     "size 20 30\n"
+    "spine 3.8.99\n"
     "fps 24\n"
     "bone root\n"
-    "bone root.arm x 2 y -3 rotation -10 shearY -4 length 8\n"
+    "bone root.arm length 8 rotation -10 x 2 y -3 shearY -4\n"
     "bone root.aim y 6\n"
-    "slot root.arm.sleeve attachment sleeve color ff000080\n"
+    "slot root.arm.sleeve color ff000080 attachment sleeve\n"
     "slot root.aim-slot\n"
     "ik reach order 1 bones root.arm target root.aim bendPositive true\n"
     "transform follow order 0 bones root.aim target root.arm rotation -15 y -2 mixRotate 0.5 mixX 0.25 mixY 0.25 "
@@ -140,7 +141,7 @@ static const char s_text38[] =
     "end\n"
     "animation wave\n"
     "time 0\n"
-    "root.arm.rotate(-10) curve bezier 0.25 -10 0.75 -30\n"
+    "root.arm.rotate(-10) curve bezier 0.25 -10 0.75 -30 share 0.25 0 0.75 1\n"
     "root.arm.sleeve.rgba(ffffffff)\n"
     "reach.mix(0.5 0 true false false)\n"
     "time 0.5\n"
@@ -155,28 +156,30 @@ static const char s_text38[] =
 static const char s_text35[] = "skeleton shape35\n"
                                "x 0\n"
                                "y 0\n"
+                               "size 0 0\n"
+                               "spine 3.5.51\n"
                                "bone root\n"
                                "slot root.a attachment m\n"
                                "slot root.b\n"
                                "skin default\n"
-                               "attachment root.a.m mesh width 4 height 4 hull 3\n"
+                               "attachment root.a.m mesh hull 3 width 4 height 4\n"
                                "uvs 0 0 1 0 0 1\n"
                                "triangles 0 1 2\n"
-                               "edges 0 1\n"
                                "vertices 0 0 4 0 0 -4\n"
+                               "edges 0 1\n"
                                "end\n"
                                "end\n"
                                "skin red\n"
-                               "attachment root.a.m mesh width 4 height 4 hull 3\n"
+                               "attachment root.a.m mesh hull 3 width 4 height 4\n"
                                "uvs 0 0 1 0 0 1\n"
                                "triangles 0 1 2\n"
-                               "edges 0 1\n"
                                "vertices 0 0 4 0 0 -4\n"
+                               "edges 0 1\n"
                                "end\n"
                                "end\n"
                                "animation bend\n"
                                "time 0\n"
-                               "root.scale(1 1) curve bezier 0.5 1 1.5 2 0.5 1 1.5 3\n"
+                               "root.scale(1 1) curve bezier 0.5 1 1.5 2 0.5 1 1.5 3 share 0.25 0 0.75 1\n"
                                "root.a.deform(m offset 1)\n"
                                "vertices -2 3\n"
                                "root.a.deform(m skin red offset 2)\n"
@@ -190,12 +193,14 @@ static const char s_text35[] = "skeleton shape35\n"
 static const char s_text43[] = "skeleton shape43\n"
                                "x 0\n"
                                "y 0\n"
+                               "size 0 0\n"
+                               "spine 4.3.01\n"
                                "bone root\n"
                                "bone root.a\n"
                                "bone root.b\n"
                                "physics sway order 0 bone root.a rotate 1 inertia 0.5 damping 0.85\n"
-                               "transform copy order 1 bones root.b target root.a mixRotate 0.5 mixX 0 mixY 0.25 "
-                               "mixScaleX 0 mixScaleY 0 mixShearY 0\n"
+                               "transform copy order 1 target root.a bones root.b mixRotate 0.5 mixX 0 mixY 0.25 "
+                               "mixScaleX 0 mixScaleY 0 mixShearY 0 rotate.rotate \"0 0 -100 1\" y.y \"0 0 -1 1\"\n"
                                "animation spin\n"
                                "time 0\n"
                                "root.a.rotate(-10) curve bezier 0.25 -20 0.75 -30\n"
@@ -759,6 +764,24 @@ static void shapes_checked(void)
     }
 }
 
+// the first line of `text` that begins with the terminated word `word` taken out
+static void line_dropped(char *text, const char *word)
+{
+    const embed_word size = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = CHECK_FILE);
+    for (embed_word at = 0u; at < size;)
+    {
+        const char *const end =
+            EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = &text[at], .cap = size - at, .byte = '\n');
+        const embed_word next = (end != EMBED_NULL) ? ((embed_word)(end - text) + 1u) : size;
+        if (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = &text[at], .other = word, .cap = size - at))
+        {
+            EMBED_CALL(memor.move_down, MemoriaCfg, .dst = &text[at], .src = &text[next], .bytes = (size - next) + 1u);
+            return;
+        }
+        at = next;
+    }
+}
+
 // Each binary of the fixtures imported. Its text is the text of its JSON. A binary that ends too early is a refusal
 // with an empty text at each of its bytes. A binary with one byte changed imports or is a refusal, and it never reads
 // past its end
@@ -777,6 +800,9 @@ static void binaries_checked(void)
         // a char holds each byte of the binary the same
         const char *const file = (const char *)(const void *)s_binaries[at];
         const unsigned int imported = bytes_imported(file, size, s_names[at], &line);
+        // a binary has the table of its texts and its hash, and the JSON of the check has none of the two
+        line_dropped(s_file, "strings ");
+        line_dropped(s_file, "hash ");
         char message[128];
         VerbaLinea shown = {message, EMBED_SIZEOF(message), 0ULL};
         mmgr_line_put(&shown, "the text of the binary ");
@@ -855,10 +881,10 @@ static void image_path_checked(void)
                    EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_file, .cap = CHECK_FILE,
                               .other = "attachment root.a.r region path boy.arm-2\n", .other_len = 42u) &&
                    EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_file, .cap = CHECK_FILE,
-                              .other = "attachment root.a.s region\n", .other_len = 27u) &&
+                              .other = "attachment root.a.s region name s\n", .other_len = 34u) &&
                    EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_file, .cap = CHECK_FILE,
-                              .other = "attachment root.a.t mesh path girl.hand\n", .other_len = 40u),
-               "the image of a region or a mesh is the part of its file, and the name of the attachment goes unsaid");
+                              .other = "attachment root.a.t mesh name girl/hand path girl.hand\n", .other_len = 55u),
+               "the image of a region or a mesh is the part of its file, and the name of the attachment stays");
 }
 
 int program_main(int word_count, char **words)

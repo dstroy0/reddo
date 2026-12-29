@@ -412,6 +412,24 @@ static int net_written(const Reddo2dDopesheetEdit *net)
     return whole;
 }
 
+// whether the first animation of `skeleton` has two keys of one timeline of one record at one time
+static int keys_doubled(const Reddo2dSkeleton *skeleton)
+{
+    const Reddo2dKey *const keys = &skeleton->keys[skeleton->animations[0].first_key];
+    int doubled = 0;
+    for (unsigned int at = 1u; !doubled && (at < skeleton->animations[0].keys); at += 1u)
+    {
+        const Reddo2dKey *const one = &keys[at - 1u];
+        const Reddo2dKey *const other = &keys[at];
+        // the keys of an event can have one time
+        doubled = (one->timeline != REDDO2D_TIMELINE_EVENT) && (one->timeline == other->timeline) &&
+                  (one->target == other->target) && (one->time == other->time) && (one->skin == other->skin) &&
+                  (EMBED_CALL(memor.cmp, MemoriaCfg, .src = one->name, .other = other->name,
+                              .bytes = REDDO2D_CHAIN_BYTES) == 0);
+    }
+    return doubled;
+}
+
 static int text_same(const CheckText *one, const CheckText *other)
 {
     return (one->length == other->length) && table_same(one->text, other->text, one->length, 1u);
@@ -617,6 +635,7 @@ static void drag_checked(CheckRounds *found, const unsigned int *places, unsigne
             found->left += 1u;
             whole = EMBED_CALL(reddo2d_dopesheet_edit.applied, Reddo2dDopesheetEditCfg, .edit_read = before,
                                .skeleton = &s_live.skeleton, .owner = g_view_owner);
+            found->failed_write += whole ? 0u : 1u;
             continue;
         }
         whole = whole &&
@@ -642,8 +661,8 @@ static void drag_checked(CheckRounds *found, const unsigned int *places, unsigne
         }
         const int written = whole_written(&args, places, count);
         const int same = written && text_same(&s_live, &s_whole);
-        // where a key comes onto another, the whole write leaves both keys, and that text does not read
-        const int covered = !same && written && !text_read(&s_whole);
+        // where a key comes onto another, the whole write leaves both keys
+        const int covered = !same && written && (!text_read(&s_whole) || keys_doubled(&s_whole.skeleton));
         found->alike += same ? 1u : 0u;
         found->covered += covered ? 1u : 0u;
         // A whole write keeps one record for a key and its copy, and an automatic key places the handles of one of

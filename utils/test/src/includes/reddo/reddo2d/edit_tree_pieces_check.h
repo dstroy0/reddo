@@ -13,7 +13,7 @@
 #include "memoria_operor/memoria_operor.h"
 
 #define PIECES_TEXT 16384u
-#define PIECES_CELL_DOUBLES (1u << 17u)
+#define PIECES_CELL_DOUBLES (1u << 18u)
 #define PIECES_MORE 64u
 #define PIECES_MOST 1024u
 // the keys of a long animation, and the bytes of its text

@@ -249,7 +249,8 @@ static void versions_checked(void)
         (fixture_imported("{\"bones\":[{\"name\":\"root\"},{\"name\":\"arm\",\"parent\":\"root\",\"length\":4}]}",
                           "bare", &line) == REDDO2D_READ) &&
             EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_text,
-                       .other = "skeleton bare\nx 0\ny 0\nbone root\nbone root.arm length 4\n", .cap = CHECK_TEXT),
+                       .other = "skeleton bare\nx 0\ny 0\nsize 0 0\nbone root\nbone root.arm length 4\n",
+                       .cap = CHECK_TEXT),
         "a file with no head reads as 4.3, with each default of the head");
     check_that((fixture_imported("{\"skeleton\":{\"spine\":\"late\"},\"bones\":[{\"name\":\"root\"}]}", "words",
                                  &line) == REDDO2D_READ) &&
@@ -345,7 +346,7 @@ static void head_checked(void)
     static const char s_empty[] = "{\"skeleton\":{\"spine\":\"3.7.94\"},\"bones\":[{\"name\":\"root\"}]}";
     unsigned int line = 0u;
     check_that((fixture_imported(s_early, "early", &line) == REDDO2D_READ) && (s_placed == 0u) &&
-                   imported_has("skeleton early\nsize 4 4\nbone "),
+                   imported_has("skeleton early\nsize 4 4\nspine 3.7.94\nbone "),
                "a head before version 3.8 with a size has no place in the text");
     check_that((fixture_imported("{\"skeleton\":{\"spine\":\"3.8.99\",\"width\":4,\"height\":4},"
                                  "\"bones\":[{\"name\":\"root\"}]}",
@@ -357,7 +358,7 @@ static void head_checked(void)
                                  "given", &line) == REDDO2D_READ) &&
                    (s_placed == 1u) && imported_has("skeleton given\nx 1\ny -4\nsize 4 4\n"),
                "a head before version 3.8 keeps a place that it gives");
-    check_that(box_closed(s_early, "x -10\ny -100\nsize 40 100\n"), "the box of the setup pose closes a head");
+    check_that(box_closed(s_early, "x -10\ny -100\n"), "the box of the setup pose closes a head");
     check_that(box_closed(s_flat, "x -10\ny -100\nsize 40 100\n"), "the box closes a head whose width is 0");
     check_that(box_closed(s_empty, "bone root\nsize 1 1\n"), "a skeleton with no box gets a size of 1");
     check_that(box_closed(CHECK_SKINS("{\"default\":{},\"bare\":{},\"red\":{" CHECK_ART("40") "},\"wide\":{" CHECK_ART(

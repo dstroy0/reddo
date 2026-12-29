@@ -15,7 +15,7 @@ static const char s_digits[] = "0123456789";
 static const char s_hex[] = "0123456789abcdefABCDEF";
 
 // the bytes of the longest number
-#define STATEMENT_NUMBER_BYTES 32u
+#define STATEMENT_NUMBER_BYTES 64u
 
 StatementLine statement_line(const char *text, unsigned int length, unsigned int at)
 {
@@ -356,12 +356,66 @@ unsigned int statement_keys_read(const char *text, const StatementWords *tables,
 #define STATEMENT_DIGITS_SECONDS 9u
 // the digits of a float that a short number starts with, the digits that give each float back, and the bytes of them
 #define STATEMENT_FLOAT_LEAST 6u
+// the least float that has each of its bits
+#define STATEMENT_FLOAT_NORMAL 1.17549435e-38
 #define STATEMENT_FLOAT_MOST 9u
 #define STATEMENT_FLOAT_BYTES 48u
 
 void statement_seconds_put(VerbaLinea *out, double seconds)
 {
     mmgr_line_general(out, seconds, STATEMENT_DIGITS_SECONDS, 0u, EMBED_FALSE);
+}
+
+double statement_turned(double value)
+{
+    return (value == 0.0) ? value : -value;
+}
+
+int statement_zero_signed(double value)
+{
+    static const double s_signed = -0.0;
+    return EMBED_CALL(memor.cmp, MemoriaCfg, .src = &value, .other = &s_signed, .bytes = EMBED_SIZEOF(value)) == 0;
+}
+
+unsigned int statement_float_digits(double value, char *digits, int *power)
+{
+    const double size = (value < 0.0) ? -value : value;
+    char text[STATEMENT_FLOAT_BYTES];
+    int whole = (float)size == 0.0f;
+    unsigned int count = 0u;
+    *power = 0;
+    digits[0] = '\0';
+    while (!whole && (count < STATEMENT_FLOAT_MOST))
+    {
+        VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+        mmgr_line_exponent(&line, size, count, 0u, EMBED_FALSE);
+        (void)mmgr_line_finish(&line);
+        const char *end = EMBED_NULL;
+        const double read = EMBED_CALL(cellul.to_double, TransfiguroCfg, .src = text, .end = &end);
+        // Java gives a number below the least normal float two digits at least
+        whole = ((float)read == (float)size) && ((size >= STATEMENT_FLOAT_NORMAL) || (count != 0u));
+        count += 1u;
+    }
+    if (count == 0u)
+    {
+        return 0u;
+    }
+    // the second of two digits can be a 0, which is no digit of the number
+    count -= ((count == 2u) && (text[2] == '0')) ? 1u : 0u;
+    const unsigned int shown = (text[1] == '.')
+                                   ? (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = &text[2],
+                                                              .cap = STATEMENT_FLOAT_BYTES - 2u, .other = s_digits)
+                                   : 0u;
+    // the text has one digit, a point where more follow, those digits, and then `e` with a sign and the power
+    const unsigned int after = (shown != 0u) ? (shown + 2u) : 1u;
+    digits[0] = text[0];
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = &digits[1], .src = &text[2], .bytes = count - 1u);
+    digits[count] = '\0';
+    const char *end = EMBED_NULL;
+    // the power of a float is far inside an int
+    const int read_power = (int)EMBED_CALL(cellul.to_ulong, TransfiguroCfg, .src = &text[after + 2u], .end = &end);
+    *power = (text[after + 1u] == '-') ? -read_power : read_power;
+    return count;
 }
 
 void statement_float_put(VerbaLinea *out, double value)

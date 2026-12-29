@@ -19,6 +19,8 @@ row fps fps number default 30
 row referenceScale referenceScale number default 100
 row images images text
 row audio audio text
+row hash hash text
+row spine spine text
 
 record bone at bone
 row x x number default 0
@@ -220,6 +222,7 @@ row start start number default 1
 row digits digits number default 0
 row setup setup number default 0
 row export export truth default true
+row name name text
 row path path word
 
 record attachment at attachment type boundingbox
@@ -258,6 +261,7 @@ row start start number default 1
 row digits digits number default 0
 row setup setup number default 0
 row export export truth default true
+row name name text
 row path path word
 list uvs uvs
 list triangles triangles
@@ -275,6 +279,7 @@ row start start number default 1
 row digits digits number default 0
 row setup setup number default 0
 row export export truth default true
+row name name text
 row path path word
 row parent parent text
 row skin skin text

@@ -186,7 +186,7 @@ static const SettingRow s_rows[] = {
     SETTING_AT(SETTING_TRUTH, SETTING_DATA, "warnings", warnings),
     {.name = "version",
      .form = SETTING_VERSION,
-     .formats = SETTING_BIT(REDDO2D_FORMAT_JSON),
+     .formats = SETTING_DATA,
      .place = EMBED_OFFSETOF(Reddo2dExportSettings, version),
      .words = &s_version_words},
     // Spine reads this member only between the version and the output

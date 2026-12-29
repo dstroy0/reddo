@@ -35,6 +35,10 @@ static void skeleton_line_counted(const char *line, const StatementWord *words, 
     const StatementWord last = words[count - 1u];
     // the line is below REDDO2D_FILE_BYTES, which an unsigned int holds
     counts->strings += texted ? (unsigned int)((last.text + last.length) - first.text) : 0u;
+    // a line of `order` goes there whole, with the end of its line and a quote
+    counts->strings += (statement_word_is(first, "order") || statement_word_is(first, "strings"))
+                           ? (unsigned int)((last.text + last.length) - line) + 2u
+                           : 0u;
     counts->bones += statement_word_is(first, "bone") ? 1u : 0u;
     counts->slots += statement_word_is(first, "slot") ? 1u : 0u;
     counts->skins += statement_word_is(first, "skin") ? 1u : 0u;
@@ -324,6 +328,16 @@ int skeleton_key_order(const void *left, const void *right)
                        : ((targets != 0) ? targets : later);
 }
 
+// The order of two keys, and then of their lines. Two keys of one timeline can have one time, as in some files of
+// Spine. The one of the later line holds from that time on
+static int skeleton_key_line_order(const void *left, const void *right)
+{
+    const Reddo2dKey *const one = (const Reddo2dKey *)left;
+    const Reddo2dKey *const other = (const Reddo2dKey *)right;
+    const int order = skeleton_key_order(left, right);
+    return (order != 0) ? order : ((one->line < other->line) ? -1 : ((one->line > other->line) ? 1 : 0));
+}
+
 // The names sorted, and the names of the records found in the text `text`. The answer is REDDO2D_READ, or a refusal at
 // `line_out`
 static unsigned int skeleton_names_sorted(Reddo2dSkeleton *skeleton, const char *text, const CellOwner *owner,
@@ -368,18 +382,20 @@ static unsigned int skeleton_keys_sorted(Reddo2dSkeleton *skeleton, const CellOw
         const Reddo2dAnimation *const animation = &skeleton->animations[at];
         Reddo2dKey *const keys = &skeleton->keys[animation->first_key];
         const unsigned int same =
-            statement_sorted(keys, animation->keys, EMBED_SIZEOF(Reddo2dKey), skeleton_key_order, owner);
+            statement_sorted(keys, animation->keys, EMBED_SIZEOF(Reddo2dKey), skeleton_key_line_order, owner);
         if (same == REDDO2D_NONE)
         {
             *line_out = 0u;
             return REDDO2D_NO_CELL;
         }
-        for (unsigned int key = (same == 0u) ? animation->keys : same; key < animation->keys; key += 1u)
+        for (unsigned int key = 1u; key < animation->keys; key += 1u)
         {
-            if ((skeleton_key_order(&keys[key - 1u], &keys[key]) == 0) &&
-                (keys[key].timeline != REDDO2D_TIMELINE_EVENT))
+            // a time has one order of the slots, and thus one key of each `slot` and of each folder
+            const int ordered =
+                (keys[key].timeline == REDDO2D_TIMELINE_DRAWORDER) || (keys[key].timeline == REDDO2D_TIMELINE_FOLDER);
+            if (ordered && (skeleton_key_order(&keys[key - 1u], &keys[key]) == 0))
             {
-                *line_out = (keys[key - 1u].line > keys[key].line) ? keys[key - 1u].line : keys[key].line;
+                *line_out = keys[key].line;
                 return REDDO2D_TWICE;
             }
         }
@@ -462,8 +478,8 @@ unsigned int skeleton_places_sorted(Reddo2dSkeleton *skeleton, const CellOwner *
     {
         const Reddo2dAnimation *const animation = &skeleton->animations[at];
         Reddo2dKey *const keys = &skeleton->keys[animation->first_key];
-        whole = skeleton_in_order(keys, animation->keys, EMBED_SIZEOF(Reddo2dKey), skeleton_key_order, 1) ||
-                (statement_sorted(keys, animation->keys, EMBED_SIZEOF(Reddo2dKey), skeleton_key_order, owner) !=
+        whole = skeleton_in_order(keys, animation->keys, EMBED_SIZEOF(Reddo2dKey), skeleton_key_line_order, 1) ||
+                (statement_sorted(keys, animation->keys, EMBED_SIZEOF(Reddo2dKey), skeleton_key_line_order, owner) !=
                  REDDO2D_NONE);
     }
     return whole ? REDDO2D_READ : REDDO2D_NO_CELL;
@@ -496,6 +512,12 @@ static unsigned int skeleton_strings_put(Reddo2dSkeleton *skeleton, const char *
         put = put && skeleton_string_put(skeleton, text, &own[0], own[1]) &&
               skeleton_string_put(skeleton, text, &own[2], own[3]);
     }
+    put = put && skeleton_string_put(skeleton, text, &skeleton->table, skeleton->table_length);
+    for (unsigned int at = 0u; at < skeleton->count.animations; at += 1u)
+    {
+        Reddo2dAnimation *const animation = &skeleton->animations[at];
+        put = put && skeleton_string_put(skeleton, text, &animation->order, animation->order_length);
+    }
     put = put && skeleton_key_strings_put(skeleton, text);
     return put ? REDDO2D_READ : REDDO2D_TABLE_FULL;
 }
@@ -507,6 +529,13 @@ unsigned int reddo2d_skeleton_read(const Reddo2dSkeletonCfg *args)
     EMBED_CALL(memor.set, MemoriaCfg, .dst = skeleton->name, .val = 0, .bytes = EMBED_SIZEOF(skeleton->name));
     EMBED_CALL(memor.set, MemoriaCfg, .dst = skeleton->images, .val = 0, .bytes = EMBED_SIZEOF(skeleton->images));
     EMBED_CALL(memor.set, MemoriaCfg, .dst = skeleton->audio, .val = 0, .bytes = EMBED_SIZEOF(skeleton->audio));
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = skeleton->hash, .val = 0, .bytes = EMBED_SIZEOF(skeleton->hash));
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = skeleton->spine, .val = 0, .bytes = EMBED_SIZEOF(skeleton->spine));
+    skeleton->emptied = 0u;
+    skeleton->table = 0u;
+    skeleton->table_length = 0u;
+    skeleton->layout_columns = 0u;
+    skeleton->layout_members = 0u;
     skeleton->x = 0.0;
     skeleton->y = 0.0;
     skeleton->width = 0.0;
@@ -587,6 +616,8 @@ unsigned int reddo2d_skeleton_keyed(const Reddo2dSkeletonCfg *args)
                          .deform = REDDO2D_NONE};
     unsigned int line = 0u;
     unsigned int answer = skeleton_walked(&read, 0u, args->length);
+    // the lines `order` lie in the animation, and these keys lie in none
+    answer = ((answer == REDDO2D_READ) && (block.order_length != 0u)) ? REDDO2D_UNKNOWN : answer;
     answer = (answer == REDDO2D_READ) ? skeleton_deforms_resolved(&made, &line) : answer;
     answer = ((answer == REDDO2D_READ) && !skeleton_key_strings_put(&made, args->text)) ? REDDO2D_TABLE_FULL : answer;
     made.animations = args->skeleton_read->animations;

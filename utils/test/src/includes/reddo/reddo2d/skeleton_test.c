@@ -309,8 +309,11 @@ static void refusals_checked(void)
                "a unit that its timeline does not take is a refusal");
     check_that(refused("skeleton s\nbone a\nanimation w\ntime 0\nb.rotate(1)\nend\n", REDDO2D_NAME_UNKNOWN, 5u),
                "a chain that names nothing is a refusal");
-    check_that(refused("skeleton s\nbone a\nanimation w\ntime 0\na.rotate(1)\na.rotate(2)\nend\n", REDDO2D_TWICE, 6u),
-               "two keys of one timeline at one time are a refusal");
+    unsigned int line = 0u;
+    check_that(
+        (read_of("skeleton s\nbone a\nanimation w\ntime 0\na.rotate(1)\na.rotate(2)\nend\n", &line) == REDDO2D_READ) &&
+            (s_skeleton.keys[0].value[0] == 1.0) && (s_skeleton.keys[1].value[0] == 2.0),
+        "two keys of one timeline at one time go in the order of their lines");
     check_that(refused("skeleton s\nbone a\nskin k\n", REDDO2D_BLOCK, 3u), "a block left open is a refusal");
     check_that(refused("skeleton s\nend\n", REDDO2D_BLOCK, 2u), "an `end` at the top is a refusal");
     check_that(refused("skeleton s\nbone a\nslot a.s\nskin k\nattachment a.s.p point\nattachment a.s.p point\nend\n",

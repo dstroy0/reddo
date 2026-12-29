@@ -262,7 +262,7 @@ EMBED_INLINE unsigned int skeleton_kind_scopes(unsigned int kind)
 // the most vertices of a path: three for each of 256 knots
 #define REDDO2D_PATH_VERTICES 768u
 // the most bones of one vertex with weights: a vertex with weights takes four words for each bone, in REDDO2D_WORDS
-#define REDDO2D_VERTEX_BONES 7u
+#define REDDO2D_VERTEX_BONES 16u
 // the most bones that one attachment is bound to, a bit for each in one word
 #define REDDO2D_BOUND_BONES 64u
 // The numbers of a line of `bind`. They are the matrix a, b, c and d of the bone in the world at the bind, and then its
@@ -271,10 +271,18 @@ EMBED_INLINE unsigned int skeleton_kind_scopes(unsigned int kind)
 
 // The texts of a linked mesh: the name of its parent, and the name of the skin of its parent. Last is the chain of the
 // `slot` of its parent, for a parent in another `slot`
-#define REDDO2D_LINKED_PARENT 0u
-#define REDDO2D_LINKED_SKIN 1u
-#define REDDO2D_LINKED_SLOT 2u
-#define REDDO2D_LINKED_TEXTS 3u
+#define REDDO2D_LINKED_NAME 0u
+#define REDDO2D_LINKED_PARENT 1u
+#define REDDO2D_LINKED_SKIN 2u
+#define REDDO2D_LINKED_SLOT 3u
+#define REDDO2D_LINKED_TEXTS 4u
+
+// the texts of the head that can be there and be empty
+#define REDDO2D_HEAD_IMAGES 1u
+#define REDDO2D_HEAD_AUDIO 2u
+// a head that gives its size as 0, and one that gives its frames in a second
+#define REDDO2D_HEAD_SIZE 4u
+#define REDDO2D_HEAD_FPS 8u
 
 // The kinds of a shape, and the numbers that each takes, in the order of their words in skeleton_format.md
 #define REDDO2D_SHAPE_LINE 0u
@@ -368,6 +376,10 @@ EMBED_INLINE unsigned int skeleton_kind_scopes(unsigned int kind)
 #define REDDO2D_TAG_FORWARD 0u
 #define REDDO2D_TAG_REVERSE 1u
 #define REDDO2D_TAG_PINGPONG 2u
+
+// The place of the whole rounds of a key of `rotate`. A version of Spine before 4.0 turns the shorter way, and its file
+// can have each angle a count of rounds away. The rounds are what the export adds to the angle for such a version
+#define REDDO2D_TURN_ROUNDS 1u
 
 // The values of an event, and of a key of an event. Then the texts of an event: its string and its audio. Each text
 // is a place in the table of strings, with its length after it
@@ -521,8 +533,9 @@ typedef struct
 
 // An animation: its name, its keys in the table of keys, the time of its last key, its start, and its line. Then the
 // bytes of its block in the text, which the read alone uses and leaves at 0, and the line of its `end`. Then comes 1
-// for an animation that lies over other animations, as the checkbox `Layered` of Spine says it. Last is 1 where an
-// export takes it, as `Export` of Spine
+// for an animation that lies over other animations, as the checkbox `Layered` of Spine says it. Then comes 1 where an
+// export takes it, as `Export` of Spine. Last are the place and the bytes of its lines `order` in the table of
+// strings, 0 for none
 typedef struct
 {
     char name[REDDO2D_CHAIN_BYTES];
@@ -536,6 +549,8 @@ typedef struct
     unsigned int end_line;
     unsigned int layered;
     unsigned int exported;
+    unsigned int order;
+    unsigned int order_length;
 } Reddo2dAnimation;
 
 // A key. It holds the place of its bone, `slot`, constraint or event in the table of names, and its timeline. Then come
@@ -545,6 +560,9 @@ typedef struct
 // `owned` is 1 where the statement of the key gives a curve of its own, and `own` is that curve. A bezier of its own
 // has four handles for each curve of the key: cx1, cy1, cx2 and cy2. Each cx is a time in seconds, and each cy a
 // value in the unit of its curve, as the JSON of Spine 4 gives them.
+//
+// `shared` is 1 where the statement gives the four parts of the step that a file of Spine before 4.0 has for the curve,
+// and `share` holds them. The handles are what the pose takes, and the parts are for an export to such a version.
 //
 // The states of the handles of the key end the record, each 1 where its statement gives it. `automatic` is 1 where
 // the handles take their angle from the keys before and after the key. `separate` is 1 where a move of one handle of
@@ -575,6 +593,8 @@ typedef struct
     unsigned int owned;
     unsigned int own;
     float handles[REDDO2D_CURVES][4];
+    unsigned int shared;
+    float share[4];
     unsigned int automatic;
     unsigned int separate;
 } Reddo2dKey;
@@ -639,12 +659,25 @@ typedef struct
 // name. `strings` has the bytes of each `path` data and of each text of a record. A place in it is 1 or more, and a
 // record with the place 0 gives no text there.
 //
-// `across` is 1 where a linked mesh can have its parent in another `slot`
+// `across` is 1 where a linked mesh can have its parent in another `slot`. `hash` and `spine` are the hash and the
+// version of the export of Spine that the skeleton comes from. `emptied` has the REDDO2D_HEAD_* of the texts,
+// and `layout_columns` and `layout_members` are the layout of that export where it is not that of its version.
+//
+// `table` and `table_length` are the place and the bytes of the lines `strings` in the table of strings. They have the
+// texts of the table of a binary of Spine, in its order. An export takes them where they hold each text that it needs
+// for a head that gives an empty text there
 typedef struct
 {
     char name[REDDO2D_CHAIN_BYTES];
     char images[REDDO2D_CHAIN_BYTES];
     char audio[REDDO2D_CHAIN_BYTES]; // NOSONAR
+    char hash[REDDO2D_CHAIN_BYTES];
+    char spine[REDDO2D_CHAIN_BYTES];
+    unsigned int emptied;
+    unsigned int layout_columns;
+    unsigned int layout_members;
+    unsigned int table;
+    unsigned int table_length;
     double x;
     double y;
     double width;

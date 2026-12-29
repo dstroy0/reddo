@@ -224,7 +224,9 @@ static unsigned int block_animation_put(const Reddo2dSkeletonCfg *args, Reddo2dS
         first += skeleton->animations[place].keys;
         place += 1u;
     }
-    if ((skeleton->count.animations == skeleton->room.animations) || (skeleton->count.names == skeleton->room.names) ||
+    // the read of the whole text gives the lines `order` their place in the table of strings
+    if ((come->order_length != 0u) || (skeleton->count.animations == skeleton->room.animations) ||
+        (skeleton->count.names == skeleton->room.names) ||
         (come->keys > (skeleton->room.keys - skeleton->count.keys)) ||
         (made->count.numbers > (skeleton->room.numbers - numbers)) ||
         ((made->room.strings - 1u) > (skeleton->room.strings - skeleton->count.strings)))

@@ -117,6 +117,7 @@ typedef struct
     embed_bool binary;
     VerbaLinea *out;
     unsigned int version;
+    unsigned int build;
     unsigned int given;
     SpineRecord *records[SPINE_TABLES];
     unsigned int *orders[SPINE_TABLES];
@@ -261,5 +262,11 @@ unsigned int spine_file_part(const char *file, Reddo2dPngPart *part_out);
 unsigned int spine_keys_counted(SpineImport *import, unsigned int *most_keys);
 // The animations, as above, each through the room of the keys
 unsigned int spine_animations_written(SpineImport *import);
+
+// The suffix `-slot` taken off the name or the chain `name`, and whether it had one (spine.c)
+embed_bool spine_slot_bared(char *name);
+// The lines `order` of the animation `node`, for each group whose names are not in the order of their bytes
+// (spine_order.c)
+void spine_order_put(SpineImport *import, unsigned int node);
 
 #endif

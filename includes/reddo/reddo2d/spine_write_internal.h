@@ -10,7 +10,7 @@
 #include "spine_write.h"
 
 // the most texts, lists of links and lists of numbers of one source
-#define SPINE_WRITE_TEXTS 5u
+#define SPINE_WRITE_TEXTS 6u
 #define SPINE_WRITE_LINKS 6u
 #define SPINE_WRITE_LISTS 4u
 
@@ -40,6 +40,9 @@ typedef struct
 // `data_format` is one of the formats REDDO2D_DATA_JSON to REDDO2D_DATA_MINIMAL. `essential` is 1 where the values that
 // the ruleset marks as `nonessential` stay out.
 //
+// `whole` is that of the call. `build` is the third number of the version of the head, for the rows that take a point
+// from a build on.
+//
 // `notes` is the line of the notes, EMBED_NULL for an export that refuses what the version does not hold. `newest` is
 // the ruleset of the newest version. `lost` has each thing that has its note, with their count.
 //
@@ -65,6 +68,8 @@ typedef struct
     unsigned int lost_count;
     unsigned int data_format;
     int essential;
+    int whole;
+    unsigned int build;
     int pretty;
     unsigned int depth;
     int nested;
@@ -72,12 +77,14 @@ typedef struct
     const CellOwner *owner;
 } SpineWrite;
 
-// a text of a source under its key, with its length. An EMBED_NULL text is not there
+// A text of a source under its key, with its length. An EMBED_NULL text is not there. `emptied` is 1 for a text that
+// the skeleton gives and that has no byte
 typedef struct
 {
     const char *key;
     const char *text;
     unsigned int length;
+    int emptied;
 } SpineWriteText;
 
 // links of a source under their key: places of the table of names, as skeleton.h gives them
@@ -98,16 +105,24 @@ typedef struct
 } SpineWriteList;
 
 // A source. It holds the keys of its record in reddo2d, with the row of its values and the bits of the values that it
-// gives. A key that is a digit is the place of a value itself. `extra` is one more number under the key `extra_key`.
+// gives. `forced` has the bits of the values that go out with their default too,
+// and `absent` those that do not go out.
+// A key that is a digit is the place of a value itself. `extra` is one more number under the key `extra_key`.
 //
 // Then come its texts, its links and its lists. `weighted` is the attachment of a list of `vertices` with weights,
-// EMBED_NULL for none. `held` is a key that the record has beside its values, such as `shape`, EMBED_NULL for none
-typedef struct
+// EMBED_NULL for none. `held` is a key that the record has beside its values, such as `shape`, EMBED_NULL for none.
+//
+// `nested` puts the record inside of this one that a `hold` names, EMBED_NULL for none. `nested_place` and
+// `nested_bits` are what it takes: the place of the record of the skeleton, and the bits of its own
+typedef struct SpineSource SpineSource;
+struct SpineSource
 {
     const StatementKey *keys;
     unsigned int keys_count;
     const double *value;
     unsigned int given;
+    unsigned int forced;
+    unsigned int absent;
     const char *extra_key;
     double extra;
     SpineWriteText texts[SPINE_WRITE_TEXTS];
@@ -115,8 +130,45 @@ typedef struct
     SpineWriteList lists[SPINE_WRITE_LISTS];
     const Reddo2dAttachment *weighted;
     const char *held;
-} SpineSource;
+    void (*nested)(SpineWrite *write, const SpineSource *source);
+    unsigned int nested_place;
+    unsigned int nested_bits;
+};
 
+// a name of a line `order`: the word of its line, the name, and its place among the names of the animation
+typedef struct
+{
+    StatementWord kind;
+    StatementWord name;
+    unsigned int place;
+} SpineOrderName;
+
+// the names of the lines `order` of an animation, sorted by their words and their names
+typedef struct
+{
+    SpineOrderName *names;
+    unsigned int count;
+} SpineOrder;
+
+// An attachment in the order of an export. First are its skin and the first line of its `slot` in that skin. Then come
+// its line and its place in the table of attachments
+typedef struct
+{
+    unsigned int skin;
+    unsigned int first;
+    unsigned int line;
+    unsigned int place;
+} SpineOrderLine;
+
+// The names of the lines `order` of `animation` into `order`, in one cell that spine_order_ended gives back
+// (spine_write_order.c). The answer is REDDO2D_READ, or REDDO2D_NO_CELL
+unsigned int spine_order_laid(const SpineWrite *write, const Reddo2dAnimation *animation, SpineOrder *order);
+void spine_order_ended(const SpineWrite *write, SpineOrder *order);
+// the place of the name `name` of the lines `order` of the word `kind`, REDDO2D_NONE where they do not have it
+unsigned int spine_order_place(const SpineOrder *order, const char *kind, const char *name);
+// The attachments of the skeleton in the order of their lines, with those of one `slot` in one skin together. The
+// caller gives the cell back. The answer is EMBED_NULL with no cell
+SpineOrderLine *spine_order_attachments(const SpineWrite *write);
 // the length of the terminated word `word` of a ruleset or of a name
 unsigned int spine_write_length(const char *word);
 // the text of the terminated `name` under the key `key`
@@ -142,8 +194,23 @@ void spine_write_closed(SpineWrite *write, char bracket);
 // The `length` bytes at `text` as a text of the JSON. It is in double quotes, but where the format needs none. Each
 // byte that a JSON text does not hold goes out as an escape
 void spine_write_string(SpineWrite *write, const char *text, unsigned int length);
-// the number `number` in the fewest digits that a float reads back whole
+// Whether the `length` bytes at `text` go out with no quotes in the format of `write`. `named` is 1 for the name of a
+// member (spine_write_row.c)
+int spine_write_bare(const SpineWrite *write, const char *text, unsigned int length, int named);
+// the properties that the maps of the transform `place` give, a bit for each (spine_write_constraint.c)
+unsigned int spine_write_mapped(const Reddo2dSkeleton *skeleton, unsigned int place);
+// The version of the head: the one that the skeleton comes from where it is a version of the ruleset, else that of the
+// ruleset. Then the build of a beta version of the head, REDDO2D_NONE for a release (spine_write.c)
+const char *spine_version_whole(const SpineWrite *write);
+unsigned int spine_build_found(const SpineWrite *write);
+// The JSON of the call `args` on the lines that its ruleset gives it (spine_write_layout.c). The answer is that of
+// reddo2d_spine_written
+unsigned int spine_write_laid(const Reddo2dSpineWriteCfg *args);
+// The number `number` in the fewest digits that a float reads back whole, as Java writes it. A whole number has no
+// point, and one below a thousandth has an exponent
 void spine_write_number(SpineWrite *write, double number);
+// the number `number` of the row or the list `rule`, with a point where the rule has it
+void spine_write_ruled_number(SpineWrite *write, const Reddo2dRule *rule, double number);
 // The place of the record `name` of the ruleset at the member `at` with the type `type`. A ruleset with none leaves the
 // record out as spine_write_lost gives it, and the place is then REDDO2D_NONE
 unsigned int spine_write_record(SpineWrite *write, const char *name, const char *at, const char *type);

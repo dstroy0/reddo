@@ -36,11 +36,17 @@ typedef struct
     unsigned int names_count;
     SpinePackName *strings;
     unsigned int strings_count;
+    SpinePackName *table;
+    SpinePackName *table_sorted;
+    unsigned int table_count;
     unsigned int pass;
     unsigned int flags;
     embed_bool essential;
     unsigned int answer;
 } SpinePack;
+
+// `table` has the texts of the lines `strings` of the skeleton in their order, and `table_sorted` the same ones sorted.
+// Their count is 0 where they do not hold each text of the export.
 
 // A record whose bytes go out. `rows` is its rows of the JSON, and `node` is its object. `name` is the node of its name
 // where a member of that name holds it, and 0 for none. `first` is whether it is the first of its list. An attachment
@@ -66,6 +72,8 @@ typedef struct
 
 // the refusal `answer` kept where `refused` holds and no refusal came before it
 void spine_pack_refused(SpinePack *pack, embed_bool refused, unsigned int answer);
+// the place of the text `text` in the table of the lines `strings`, REDDO2D_NONE where they do not have it
+unsigned int spine_pack_tabled(const SpinePack *pack, const char *text, unsigned int length);
 // one byte
 void spine_pack_byte(SpinePack *pack, unsigned int value);
 // `value` as a varint: 7 bits in each byte, the low bits first

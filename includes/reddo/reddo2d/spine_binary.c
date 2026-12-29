@@ -4,15 +4,15 @@
 // Each element of a list takes a byte of the file at least. Thus one cell of as many elements as the file has bytes
 // holds every list
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "codecs/base64/base64.h"
 #include "memoria_operor/memoria_operor.h"
 #include "spine_binary_internal.h"
 #include "statement.h"
 
-// the size below which the 12 decimals of a number are all 0
-#define SPINE_BINARY_LEAST 5.0e-13
-
 // the bytes of the hash at the start of a file of version 4.0 and later
 #define SPINE_HASH_BYTES 8u
+// the bytes of the hash of a file before version 4.0 at most, with its end
+#define SPINE_EARLY_HASH_BYTES 128u
 
 // the bytes of an int of 7 bits in each byte, at most
 #define SPINE_COUNT_BYTES 5u
@@ -226,6 +226,11 @@ void spine_binary_number_put(SpineBinary *binary, const char *name, double value
 {
     // each value of the file is a float
     binary_member(binary, name);
+    if (statement_zero_signed(value))
+    {
+        mmgr_line_put(binary->out, "-0");
+        return;
+    }
     statement_float_put(binary->out, value);
 }
 
@@ -271,10 +276,8 @@ void spine_binary_color_put(SpineBinary *binary, const char *name, unsigned int 
 
 void spine_binary_float_put(SpineBinary *binary, const char *name, double fallback)
 {
-    const double read = spine_binary_float(binary);
-    // the digits of a number below the last decimal are 0
-    const double value = ((read > -SPINE_BINARY_LEAST) && (read < SPINE_BINARY_LEAST)) ? 0.0 : read;
-    if (value != fallback)
+    const double value = spine_binary_float(binary);
+    if ((value != fallback) || statement_zero_signed(value))
     {
         spine_binary_number_put(binary, name, value);
     }
@@ -370,16 +373,66 @@ unsigned int spine_binary_version(const unsigned char *bytes, unsigned int lengt
     return binary_version_at(bytes, length, (bytes[0] == 0u) ? 1u : bytes[0], 3u, 3u);
 }
 
-// The next text put as the member `name`, where it has a byte. The answer is its place, 0 where it has none
-static unsigned int binary_held_put(SpineBinary *binary, const char *name)
+// The next text put as the member `name`, `null` for no text. The answer is its place, 0 where it has no byte
+static unsigned int binary_said_put(SpineBinary *binary, const char *name)
 {
     const unsigned int place = spine_binary_text(binary);
-    if (!spine_binary_held(binary, place))
+    const embed_bool said = (place != 0u) && (binary->bytes[place] != 0u);
+    if (said)
     {
-        return 0u;
+        spine_binary_text_put(binary, name, place);
     }
-    spine_binary_text_put(binary, name, place);
-    return place;
+    else
+    {
+        binary_member(binary, name);
+        mmgr_line_put(binary->out, "null");
+    }
+    return spine_binary_held(binary, place) ? place : 0u;
+}
+
+// The hash of a file before version 4.0, which is a text. It is the first text of the file, and its place is thus 0,
+// which is no text for the other puts
+static void binary_early_hash_put(SpineBinary *binary)
+{
+    char text[SPINE_EARLY_HASH_BYTES];
+    const unsigned int count = spine_binary_count(binary);
+    const unsigned int bytes = (count == 0u) ? 0u : (count - 1u);
+    const embed_bool held = (bytes < SPINE_EARLY_HASH_BYTES) && (bytes <= (binary->length - binary->at));
+    spine_binary_refused(binary, !held, REDDO2D_UNREAD);
+    if ((binary->answer != REDDO2D_READ) || (bytes == 0u))
+    {
+        return;
+    }
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = text, .src = &binary->bytes[binary->at], .bytes = bytes);
+    text[bytes] = '\0';
+    binary->at += bytes;
+    // the letters of a hash are those of base64, which go into a JSON as they are
+    spine_binary_word_put(binary, "hash", text);
+}
+
+// The hash of a file from version 4.0 on, which is SPINE_HASH_BYTES bytes. The JSON has it in base64 with no pad. A
+// hash whose bytes are all 0 is none
+static void binary_hash_put(SpineBinary *binary)
+{
+    static const unsigned char s_none[SPINE_HASH_BYTES] = {0u};
+    const embed_bool held = (binary->length - binary->at) >= SPINE_HASH_BYTES;
+    const unsigned char *const bytes = &binary->bytes[binary->at];
+    spine_binary_refused(binary, !held, REDDO2D_UNREAD);
+    binary->at += held ? SPINE_HASH_BYTES : 0u;
+    if (!held || (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = s_none, .bytes = SPINE_HASH_BYTES) == 0))
+    {
+        return;
+    }
+    char text[(2u * SPINE_HASH_BYTES) + 1u];
+    // a letter of base64 is the same as a char and as a byte
+    const long long coded = base64_encode(&(EngineBytesRequest){.in = bytes,
+                                                                .in_bytes = SPINE_HASH_BYTES,
+                                                                .out = (unsigned char *)text,
+                                                                .out_capacity = EMBED_SIZEOF(text) - 1u});
+    spine_binary_refused(binary, coded <= 1, REDDO2D_UNREAD);
+    // 8 bytes give 12 characters, and the last of them is the pad
+    text[(coded > 1) ? (coded - 1) : 0] = '\0';
+    spine_binary_word_put(binary, "hash", text);
 }
 
 // The head `skeleton` of the JSON, and the table of texts after it
@@ -388,11 +441,11 @@ static void binary_head_put(SpineBinary *binary)
     spine_binary_opened(binary, "skeleton", '{');
     if (binary->version < SPINE_VERSION(4u, 0u))
     {
-        (void)spine_binary_text(binary);
+        binary_early_hash_put(binary);
     }
     else
     {
-        binary->at += SPINE_HASH_BYTES;
+        binary_hash_put(binary);
     }
     spine_binary_text_put(binary, "spine", spine_binary_text(binary));
     if (binary->version >= SPINE_VERSION(3u, 8u))
@@ -410,19 +463,24 @@ static void binary_head_put(SpineBinary *binary)
     if (binary->extra)
     {
         spine_binary_float_put(binary, "fps", 30.0);
-        binary->images = binary_held_put(binary, "images");
+        binary->images = binary_said_put(binary, "images");
     }
     if (binary->extra && (binary->version >= SPINE_VERSION(3u, 7u)))
     {
-        (void)binary_held_put(binary, "audio");
+        (void)binary_said_put(binary, "audio");
     }
-    spine_binary_closed(binary, '}');
     const unsigned int count = (binary->version >= SPINE_VERSION(3u, 8u)) ? spine_binary_count(binary) : 0u;
+    // the table goes out too, as its order has no rule and an export needs it
+    spine_binary_opened(binary, "strings", '[');
     spine_binary_grown(binary, SPINE_LIST_STRINGS, count);
     for (unsigned int at = 0u; (binary->answer == REDDO2D_READ) && (at < count); at += 1u)
     {
-        spine_binary_listed(binary, SPINE_LIST_STRINGS, at, spine_binary_text(binary));
+        const unsigned int place = spine_binary_text(binary);
+        spine_binary_listed(binary, SPINE_LIST_STRINGS, at, place);
+        spine_binary_text_put(binary, EMBED_NULL, place);
     }
+    spine_binary_closed(binary, ']');
+    spine_binary_closed(binary, '}');
 }
 
 // The text `images` of the head of the refused read `binary` put into `images_out` of the call. It stays empty for a

@@ -15,7 +15,7 @@
 // The parts of the JSON of that skeleton
 static const char *const s_parts[] = {
     "\"spine\":\"4.2\",\"x\":-10,\"y\":-5,\"width\":20,\"height\":30",
-    "{\"name\":\"left\",\"parent\":\"root\",\"x\":2,\"y\":-3,\"rotation\":-10,\"shearY\":-4,\"length\":8}",
+    "{\"name\":\"left\",\"parent\":\"root\",\"length\":8,\"rotation\":-10,\"x\":2,\"y\":-3,\"shearY\":-4}",
     "{\"name\":\"left-hand\",\"parent\":\"left\"",
     "{\"name\":\"right-hand\",\"parent\":\"right\"",
     "\"inherit\":\"noScale\"",
@@ -34,26 +34,24 @@ static const char *const s_parts[] = {
 // The parts of the JSON of the skeleton of version 4.3
 static const char *const s_late_parts[] = {
     "\"spine\":\"4.3\"",
-    "\"constraints\":[{\"type\":\"transform\",\"name\":\"cross\",\"bones\":[\"b\"],\"source\":\"c\"",
+    "\"constraints\":[{\"type\":\"transform\",\"name\":\"cross\",\"source\":\"c\",\"bones\":[\"b\"]",
     "\"rotate\":{\"offset\":-10,\"to\":{\"y\":{\"offset\":-5,\"max\":20,\"scale\":0.5}}}",
     "\"x\":{\"to\":{\"scaleX\":{\"offset\":1,\"max\":3,\"scale\":0.01},\"rotate\":{\"max\":-90,\"scale\":-2}}}",
-    "\"localSource\":true,\"mixScaleX\":0,\"properties\":{\"rotate\":{\"to\":{\"rotate\":{}}},\"x\":{\"to\":{\"x\":{}}}"
-    ","
-    "\"y\":{\"to\":{\"y\":{}}},\"shearY\":{\"to\":{\"shearY\":{}}}}",
+    "\"properties\":{\"rotate\":{\"to\":{\"rotate\":{}}},\"x\":{\"to\":{\"x\":{}}},\"y\":{\"to\":{\"y\":{}}},"
+    "\"shearY\":{\"to\":{\"shearY\":{}}}},\"localSource\":true",
     "\"localSource\":true,\"localTarget\":true,\"mixX\":0.5,\"mixY\":0.25",
     "\"scaleY\":\"volume\"",
     "\"scaleY\":\"uniform\"",
-    "{\"type\":\"slider\",\"name\":\"turn\",\"bone\":\"c\",\"property\":\"rotate\",\"from\":-5,\"to\":0.25,\"scale\":0."
-    "01,"
-    "\"max\":2,\"local\":true,\"animation\":\"move\"}",
-    "{\"type\":\"slider\",\"name\":\"glide\",\"additive\":true,\"loop\":true,\"mix\":0.5,\"time\":0.25,\"animation\":"
-    "\"move\"}",
+    "{\"type\":\"slider\",\"name\":\"turn\",\"animation\":\"move\",\"bone\":\"c\",\"property\":\"rotate\","
+    "\"from\":-5,\"to\":0.25,\"scale\":0.01,\"max\":2,\"local\":true}",
+    "{\"type\":\"slider\",\"name\":\"glide\",\"additive\":true,\"loop\":true,\"animation\":\"move\",\"time\":0.25,"
+    "\"mix\":0.5}",
     "\"slider\":[\"rise\"]",
     "\"source\":\"sheet\",\"slot\":\"body\"",
     "\"convex\":true,\"inverse\":true",
     "\"sequence\":{\"count\":3,\"start\":2,\"digits\":2,\"setup\":1}",
-    "\"slider\":{\"turn\":{\"mix\":[{\"value\":0.5}]},\"glide\":{\"time\":[{\"value\":0.5,\"curve\":[0.1,0.5,0.4,1]},{"
-    "\"time\":0.5}]}}",
+    "\"slider\":{\"glide\":{\"time\":[{\"value\":0.5,\"curve\":[0.1,0.5,0.4,1]},{\"time\":0.5}]},"
+    "\"turn\":{\"mix\":[{\"value\":0.5}]}}",
     "\"drawOrderFolder\":[{\"slots\":[\"hair/x\",\"hair/"
     "y\",\"mask\"],\"keys\":[{\"offsets\":[{\"slot\":\"mask\",\"offset\":-2}]}]},"
     "{\"slots\":[\"hair/x\",\"hair/y\"],\"keys\":[{\"offsets\":[{\"slot\":\"hair/"

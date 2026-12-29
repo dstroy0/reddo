@@ -6,15 +6,22 @@
 //
 // The first line is `rrs 1`. A line that begins with `#` is a comment. Each other line is a statement of these:
 // - `ruleset <name>` and `version <version>`, before the first record.
+// - `before <build> <name>`, for the ruleset that a build of the version below that one takes.
+// - `layout columns <count>` or `layout members <count>`, for the longest line and the most members of an object that
+//   the file has on one line.
 // - `record <name>` with `at <member>`, `or <member>` and `type <word>`, each where the record has one.
 // - `row <member> <key> <kind>` with `negate true`, `default <value>`, `from <member>`, `or <member>`, `always true`
 //   and `given true`.
 // - `list <member> <key>` with `negate odd` and `scale <number>`.
 // - A row, a list and a field take `nonessential true` for a value that only the editor of the other program reads.
+// - A row with `always true` takes `until <build>`, where only a build below that one has the row each time.
+// - A row and a list take `pointed <build>`, where a whole number has a point and a 0 from that build of the version
+// on.
 // - `timeline <member> <verb>` with `curves <count>`. The rows after it are the rows of its keys.
 // - `curve <member> <form>` for the curve of a key, of the form `absolute` or `share`.
 // - `nop <key>` for a thing that changes no picture, and `err <key>` for a thing that the file cannot hold.
 // - `skip <member>` for a member that changes nothing, and `refuse <member>` for one that reddo2d does not hold.
+// - `hold <record>` for the place of a record among the rows of the record that holds it.
 //
 // A format with a binary has its bytes in records of the name `bytes`, and `at` is then the name of the record whose
 // bytes they are. The statements of such a record are these, and the ruleset of Spine 4.3 gives what each word means:
@@ -51,6 +58,7 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_RULE_FLAG 9u
 #define REDDO2D_RULE_CODE 10u
 #define REDDO2D_RULE_KEYS 11u
+#define REDDO2D_RULE_HOLD 12u
 
 // the forms of a field, which are the kinds of its rule, in the order of their words
 #define REDDO2D_FIELD_TEXT 0u
@@ -134,7 +142,8 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 // `scale` is the number of the file over the number of reddo2d. `curves` is the count of the curves of a timeline.
 //
 // `always` is 1 for a row that goes out each time. `given` is 1 for a row whose default the import puts into the text.
-// `nonessential` is 1 for a value that only the editor of the other program reads.
+// `nonessential` is 1 for a value that only the editor of the other program reads. `pointed` is one more than the build
+// of the key `pointed`, 0 for none. `until` is the build where `always` ends, 0 for no end.
 //
 // `other` is the second name of the member, empty for none. A `skip` and a `refuse` have no key, and a `curve` has the
 // key `curve`.
@@ -155,6 +164,8 @@ typedef struct
     unsigned int always;
     unsigned int given;
     unsigned int nonessential;
+    unsigned int pointed;
+    unsigned int until;
     unsigned int bits;
     unsigned int first;
     unsigned int apart;
@@ -196,6 +207,8 @@ typedef struct
 #define REDDO2D_RULE_VALUES 32u
 
 // A ruleset as the read gives it: its name, its version, and its two tables, each with its count and its room.
+// `layout_columns` and `layout_members` are the counts of its `layout`, 0 for none. `before_name` is the
+// ruleset of the builds below `before`, empty for none.
 //
 // Then comes what a read of statements takes from the rows of each record (statement.h). `keys` has a key for each row
 // before the first timeline of its record, and one more for the second name of its member. `defaults` has
@@ -211,6 +224,10 @@ typedef struct
 {
     char name[REDDO2D_RULE_BYTES];
     char version[REDDO2D_RULE_BYTES];
+    unsigned int layout_columns;
+    unsigned int layout_members;
+    unsigned int before;
+    char before_name[REDDO2D_RULE_BYTES];
     Reddo2dRuleRecord *records;
     unsigned int records_count;
     unsigned int records_room;
