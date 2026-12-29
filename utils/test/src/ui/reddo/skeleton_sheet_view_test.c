@@ -35,12 +35,15 @@ static ReddoSkeletonSheetViewCfg read_of(float from, float across, unsigned int 
 
 static void view_checked(void)
 {
-    ReddoSkeletonSheetViewCfg read = read_of(0.0f, 0.0f, 24u);
-    check_that(stands(reddo_skeleton_sheet_view.shown(&read), 0.0f, 25.0f),
+    ReddoSkeletonSheetViewCfg read = read_of(0.0f, 0.0f, 40u);
+    check_that(stands(reddo_skeleton_sheet_view.shown(&read), 0.0f, 41.0f),
                "a count of 0 shows each frame and the end of the last one");
     read = read_of(0.0f, 0.0f, 1u);
     check_that(stands(reddo_skeleton_sheet_view.shown(&read), 0.0f, 31.0f),
                "an animation of one frame shows 31 columns");
+    read = read_of(0.0f, 0.0f, 9u);
+    check_that(stands(reddo_skeleton_sheet_view.shown(&read), 0.0f, 31.0f),
+               "a key at frame 8 leaves the ruler as it is");
     read = read_of(-5.0f, 500.0f, 24u);
     check_that(stands(reddo_skeleton_sheet_view.shown(&read), 0.0f, 100.0f),
                "a view shows no column before 0, and 100 columns at most in a short animation");

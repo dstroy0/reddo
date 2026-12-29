@@ -311,6 +311,10 @@ static void sheet_checked(Raster *raster, Work *work, const WindowFrame *frame, 
                    (shown.keys[shown.sheet[1].first + 1u].frame == 2u) &&
                    (shown.keys[shown.sheet[1].first + 1u].line == 17u),
                "the Dopesheet holds the overview, then the row of the bone, each with its keys at their frames");
+    // the checks after this one read the ruler with a column for each frame alone
+    EMBED_CALL(reddo_skeleton_timeline.fitted, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
+    check_that((shown.sheet_from == 0.0f) && (shown.sheet_across == 31.0f) && (shown_read().sheet_across == 3.0f),
+               "a short animation shows 31 columns at first, and a fit shows the columns of its keys");
     const Rect rect = panel_body(frame, REDDO_PANEL_FOOT);
     const int sheet_y = rect.y;
     const int ruler_y = sheet_y + REDDO_SKELETONVIEW_BAR + 2;
@@ -1491,7 +1495,7 @@ static void sheet_view_checked(Work *work, const WindowFrame *frame, const char 
     const int ruler_y = sheet_y + REDDO_SKELETONVIEW_BAR + 2;
     const int row_y = sheet_y + REDDO_SKELETONVIEW_BAR + (2 * REDDO_SKELETONVIEW_ROW) + (REDDO_SKELETONVIEW_ROW / 2);
     check_that((shown_read().sheet_from == 0.0f) && (shown_read().sheet_across == 3.0f),
-               "the Dopesheet shows each frame and the end of the last at first");
+               "the Dopesheet keeps the columns of the fit");
     (void)EMBED_CALL(window_work.wheel, WorkCfg, .work = work, .frame = frame, .x = ruler_x + width - 1, .y = ruler_y,
                      .rows = -10);
     (void)slides_ended();

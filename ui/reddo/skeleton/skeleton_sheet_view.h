@@ -8,7 +8,7 @@
 #include "skeleton_sheet_key.h"
 
 // The column at the left edge of the view, and the count of columns across it. A count of 0 fits each frame and the end
-// of the last one
+// of the last one, and 31 columns at least
 typedef struct
 {
     float from;

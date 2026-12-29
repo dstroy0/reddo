@@ -9,17 +9,18 @@
 #define SHEET_ZOOM 1.1f
 #define SHEET_TURNS 64.0f
 #define SHEET_LEAST 2.0f
-// The columns of an animation with one frame, which has no length of its own. Then the most columns across the view: a
+// The columns of a short animation, where no zoom gives them. Thus the first keys of an animation leave the ruler as it
+// is, and the next key has its room. Then the most columns across the view: a
 // count of them at least, and a count of times each column of the animation
 #define SHEET_FIRST 31.0f
 #define SHEET_MOST 100.0f
 #define SHEET_PAST 2.0f
 
-// the columns of each frame and the end of the last
+// the columns of each frame and the end of the last, SHEET_FIRST at least
 static float sheet_whole(const ReddoSkeletonSheetViewCfg *args)
 {
     // the frames of an animation are a few thousand at most, far inside the places of a float
-    return (args->frames > 1u) ? (float)(args->frames + 1u) : SHEET_FIRST;
+    return arith_max_f32((float)(args->frames + 1u), SHEET_FIRST);
 }
 
 // the most columns across the view, with the room past the end of the animation
