@@ -55,6 +55,7 @@ void skeleton_make_shown(const SkeletonMakeCfg *args, ReddoSkeletonEditorShown *
         .playback = skeleton_read_playback_shown(&(SkeletonReadCfg){.state = args->state}),
         .ghosts = skeleton_read_ghosts_shown(&(SkeletonReadCfg){.state = args->state}),
         .highlight = skeleton_read_highlight_shown(&(SkeletonReadCfg){.state = args->state}),
+        .highlight_paints = args->state->highlight->paints,
         .metrics = skeleton_read_metrics_shown(&(SkeletonReadCfg){.state = args->state}),
         .problems = skeleton_read_problems_shown(&(SkeletonReadCfg){.state = args->state}),
         .exporter = skeleton_read_exporter_shown(&(SkeletonReadCfg){.state = args->state}),

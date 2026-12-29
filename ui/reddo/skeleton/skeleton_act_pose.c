@@ -337,6 +337,7 @@ int skeleton_act_highlight_drawn(const SkeletonActCfg *args)
                    .hovered = args->owns->highlight->hovered, .layer = &layer, .owner = g_skeleton_owner))
     {
         args->owns->highlight->layer = layer;
+        args->owns->highlight->paints += 1ULL;
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = &args->owns->highlight->key, .src = &key, .bytes = EMBED_SIZEOF(key));
     }
     return 1;

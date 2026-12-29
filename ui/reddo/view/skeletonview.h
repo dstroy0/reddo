@@ -579,6 +579,9 @@ int reddo_skeletonview_drag_due(int *x_out, int *y_out);
 // frame at the time `now_ms`, with the frame that ends them (skeletonview_slides.c)
 int reddo_skeletonview_slides_move(void);
 int reddo_skeletonview_slides_stepped(unsigned long long now_ms);
+// Whether the view shows another picture than its last frame did, whose state is `drawn`. A move with no button down
+// asks it, and draws no frame where the answer is 0 (skeletonview.c)
+int reddo_skeletonview_changed(const ReddoSkeletonEditorShown *drawn);
 
 // The panels of the skeleton view beside the Scene in the mode `mode_`. The foot holds the Project and the Console
 // (consoleview.h), and the Animation panel in animate mode

@@ -873,6 +873,53 @@ static void skeletonview_pointed(const WorkCfg *args)
                .at = inside ? 1u : 0u);
 }
 
+// What the view draws at the pointer and no state of the editor holds: the wire of the grid, the constraint of the
+// annotations, and the place that the rulers mark
+typedef struct
+{
+    unsigned int wire;
+    unsigned int noted;
+    SkeletonviewPointer pointer;
+} SkeletonviewMarks;
+
+// whether the marks of the view are others than at the last call
+static int marks_moved(const ReddoSkeletonEditorShown *shown)
+{
+    static SkeletonviewMarks s_marks;
+    const SkeletonviewPointer pointer = skeletonview_camera_pointer();
+    const int ruled = shown->camera.rulers && pointer.inside;
+    const SkeletonviewMarks last = s_marks;
+    s_marks = (SkeletonviewMarks){.wire = skeletonview_grid_wire_pointed(),
+                                  .noted = skeletonview_notes_lit(),
+                                  .pointer = ruled ? pointer : (SkeletonviewPointer){.x = 0, .y = 0, .inside = 0}};
+    return (last.wire != s_marks.wire) || (last.noted != s_marks.noted) || (last.pointer.x != s_marks.pointer.x) ||
+           (last.pointer.y != s_marks.pointer.y) || (last.pointer.inside != s_marks.pointer.inside);
+}
+
+int reddo_skeletonview_changed(const ReddoSkeletonEditorShown *drawn)
+{
+    ReddoSkeletonEditorShown shown;
+    EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .key = EMBED_NULL, .shown_out = &shown);
+    const int marked = marks_moved(&shown);
+    // The parts of the state that a pointer with no button down writes. The place of the name of a curve counts while a
+    // name shows, and the row of the image preview counts while an image shows. The place of the ring of a brush of the
+    // weights counts while the ring shows
+    const int curve = (shown.graph_hover != REDDO2D_NONE) && ((shown.graph_hover_at[0] != drawn->graph_hover_at[0]) ||
+                                                              (shown.graph_hover_at[1] != drawn->graph_hover_at[1]));
+    const int pictured = (shown.picture.width != 0u) && (shown.picture_row != drawn->picture_row);
+    const int ringed = shown.weights.pointing && (shown.weights.brush != REDDO_SKELETON_WEIGHTS_DIRECT) &&
+                       ((shown.weights.pointer[0] != drawn->weights.pointer[0]) ||
+                        (shown.weights.pointer[1] != drawn->weights.pointer[1]));
+    return marked || curve || pictured || ringed || skeletonview_camera_moves() ||
+           (shown.graph_hover != drawn->graph_hover) || (shown.origin_circled != drawn->origin_circled) ||
+           (shown.handle_lit != drawn->handle_lit) || (shown.bone_hovered != drawn->bone_hovered) ||
+           (shown.pointed != drawn->pointed) || (shown.highlight_paints != drawn->highlight_paints) ||
+           (memor.cmp(&(MemoriaCfg){
+                .src = &shown.picture, .other = &drawn->picture, .bytes = EMBED_SIZEOF(shown.picture)}) != 0) ||
+           (memor.cmp(&(MemoriaCfg){
+                .src = &shown.highlight, .other = &drawn->highlight, .bytes = EMBED_SIZEOF(shown.highlight)}) != 0);
+}
+
 // The press of the middle button with Middle mouse pans on. It pans the viewport, the view at the foot, or the frame of
 // the Outline or of the preview of an export
 static unsigned int skeletonview_middle_panned(const SkeletonviewCtx *args)

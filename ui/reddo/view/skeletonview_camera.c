@@ -546,6 +546,11 @@ SkeletonviewPointer skeletonview_camera_pointer(void)
     return s_hold.pointer;
 }
 
+int skeletonview_camera_moves(void)
+{
+    return s_hold.move_key != CAMERA_FREE;
+}
+
 // the box `box` made larger so that it holds the place `x`, `y`
 static void camera_box_held(float box[4], float x, float y)
 {

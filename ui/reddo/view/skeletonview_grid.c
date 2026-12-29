@@ -122,6 +122,11 @@ void skeletonview_grid_pointed(const SkeletonviewCtx *args, int on)
     s_pointed = on ? grid_wire_found(args) : REDDO2D_NONE;
 }
 
+unsigned int skeletonview_grid_wire_pointed(void)
+{
+    return s_pointed;
+}
+
 void skeletonview_grid_laid(const SkeletonviewCtx *args)
 {
     Rect *const parts = &args->laid_out->constraint[args->at * REDDO_SKELETONVIEW_CONSTRAINT_PARTS];

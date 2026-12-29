@@ -946,6 +946,8 @@ typedef struct
     ReddoSkeletonPlaybackShown playback;
     ReddoSkeletonGhostsShown ghosts;
     ReddoSheetFrame highlight;
+    // the count of the paints of `highlight`
+    unsigned long long highlight_paints;
     ReddoSkeletonMetricsShown metrics;
     ReddoSkeletonProblemsShown problems;
     ReddoSkeletonOutlineShown outline;

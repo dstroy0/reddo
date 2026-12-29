@@ -785,13 +785,12 @@ void reddo_pointer_sent(const ReddoCfg *args)
     reddo->pointer_shown_sent = 1;
 }
 
-// Whether `input` is a move that draws no frame of its own. The game editor lights a row of the Hierarchy alone under a
-// pointer with no button down, and the chrome says where a move changes a part of it. A frame of the whole window takes
-// longer than a mouse takes between two moves. The skeleton editor draws at the pointer itself, and an open menu lights
-// its rows, and thus each move there draws
+// Whether `input` is a move that draws no frame of its own. With no button down, the view and the chrome say where a
+// move changes a part of the picture. A frame of the whole window takes longer than a mouse takes between two moves. An
+// open menu lights its rows, and thus each move there draws
 static int reddo_move_quiet(const Reddo *reddo, const Input *input)
 {
-    return (input->type == INPUT_MOVED) && reddo->game && (reddo->held == REDDO_HELD_NONE) && (menus_levels() == 0u) &&
+    return (input->type == INPUT_MOVED) && (reddo->held == REDDO_HELD_NONE) && (menus_levels() == 0u) &&
            !reddo_unsaved_displayed();
 }
 
@@ -869,7 +868,10 @@ static void reddo_input(const EachInputCfg *args)
             const unsigned int row = gameview_tree_row_pointed();
             EMBED_CALL(window_work.pointed, WorkCfg, .work = &reddo->work, .frame = &reddo->frame, .x = input->x,
                        .y = input->y, .mods = input->mods);
-            reddo->owed = (gameview_tree_row_pointed() != row) || reddo->owed;
+            // the game editor lights a row of the Hierarchy alone
+            reddo->owed =
+                (reddo->game ? (gameview_tree_row_pointed() != row) : reddo_skeletonview_changed(&reddo->shown)) ||
+                reddo->owed;
         }
     }
     else if (input->type == INPUT_LEFT)

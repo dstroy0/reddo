@@ -1139,6 +1139,8 @@ int skeletonview_pan_released(void);
 // the pointer moved with no button down, which pans or zooms while the key of a move is down
 void skeletonview_camera_pointed(const SkeletonviewCtx *args, int inside);
 SkeletonviewPointer skeletonview_camera_pointer(void);
+// 1 while the key of a move pans or zooms with no button down
+int skeletonview_camera_moves(void);
 // the selection in the middle of the viewport, or the whole frame with no selection. `lit` is the line of the cursor
 void skeletonview_camera_framed(const SkeletonviewCtx *args);
 void skeletonview_camera_draw(const SkeletonviewCtx *args);
@@ -1192,6 +1194,8 @@ unsigned int skeletonview_grid_moved(const SkeletonviewCtx *args);
 void skeletonview_grid_released(const SkeletonviewCtx *args);
 // The pointer over the grid with no press, where `on` is 1. The wire under it shows its scale (skeletonview_grid.c)
 void skeletonview_grid_pointed(const SkeletonviewCtx *args, int on);
+// the wire under the pointer, or REDDO2D_NONE
+unsigned int skeletonview_grid_wire_pointed(void);
 int skeletonview_constraint_hit(const SkeletonviewCtx *args);
 unsigned int skeletonview_constraint_press(const SkeletonviewCtx *args);
 int skeletonview_constraint_wheel(const SkeletonviewCtx *args);
@@ -1231,6 +1235,8 @@ unsigned int skeletonview_position_press(const SkeletonviewCtx *args);
 void skeletonview_notes_draw(const SkeletonviewCtx *args);
 // the pointer with no press on the part `index` of `work`, which lights each annotation of the same constraint
 void skeletonview_notes_pointed(const SkeletonviewCtx *args);
+// the constraint of the annotation under the pointer, or REDDO2D_NONE
+unsigned int skeletonview_notes_lit(void);
 int skeletonview_notes_hit(const SkeletonviewCtx *args);
 unsigned int skeletonview_notes_press(const SkeletonviewCtx *args);
 

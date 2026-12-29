@@ -1078,6 +1078,8 @@ typedef struct
     int sheeted;
     ReddoSkeletonGhostLayer layer;
     embed_word room;
+    // the count of the paints of the layer. Two layers of one place and size can show other edges
+    unsigned long long paints;
 } SkeletonHighlight;
 
 // what the sharp frame of the viewport shows: the pose, the view of the viewport on it, and Smoothing

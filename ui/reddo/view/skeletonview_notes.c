@@ -52,6 +52,11 @@ void skeletonview_notes_pointed(const SkeletonviewCtx *args)
     s_noted = on ? (args->shown->tree[row].notes[note] & ~REDDO_SKELETON_NOTE_TARGET) : REDDO2D_NONE;
 }
 
+unsigned int skeletonview_notes_lit(void)
+{
+    return s_noted;
+}
+
 int skeletonview_notes_hit(const SkeletonviewCtx *args)
 {
     const WorkCfg *const work = args->work;
