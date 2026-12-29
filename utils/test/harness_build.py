@@ -86,7 +86,7 @@ def cmd_source_analyze(a):
             errors="replace",
         )
         types = r"warning|error|note" if a.notes else r"warning|error"
-        return [line for line in (said.stdout + said.stderr).splitlines() if re.search(r":\d+:\d+: (%s):" % types, line)]
+        return [line for line in (said.stdout + said.stderr).splitlines() if re.search(r":\d+:\d+: (?:fatal )?(%s):" % types, line)]
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=FRAME_JOBS) as pool:
         written = [line for lines in pool.map(findings_of, sources) for line in lines]

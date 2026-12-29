@@ -84,8 +84,9 @@ static void rows_checked(void)
     pressed("Encoding");
     check_that(text_is("Encoding", "PRORES") && text_is("Quality", "90") &&
                    (row_of("Transparent") != REDDO_SKELETON_EXPORT_ROWS) &&
+                   (row_of("Forever") != REDDO_SKELETON_EXPORT_ROWS) &&
                    (row_of("Compression") == REDDO_SKELETON_EXPORT_ROWS),
-               "a MOV can have frames of ProRes, with a quality and an alpha");
+               "a MOV can have frames of ProRes, with a quality, an alpha and Forever");
     pressed("Encoding");
     check_that(text_is("Encoding", "RAW"), "the first encoding follows the last one");
     begun(REDDO2D_FORMAT_AVI);

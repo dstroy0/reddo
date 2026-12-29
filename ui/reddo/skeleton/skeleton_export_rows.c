@@ -519,9 +519,10 @@ static const ExportRow s_rows[] = {
      .least = 1.0,
      .most = 1000.0,
      .slider = 60.0},
+    // an AVI and a WebM have no mark that asks a player to repeat them
     {.label = "Forever",
      .line = "Playback",
-     .formats = EXPORT_LOOPED,
+     .formats = EXPORT_LOOPED | EXPORT_BIT(REDDO2D_FORMAT_MOV),
      .place = EXPORT_AT(forever),
      .moves = 1u,
      .group = 1u},
