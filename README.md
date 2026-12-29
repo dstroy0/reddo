@@ -29,7 +29,8 @@ of the regions of an atlas.
 ## The window
 
 reddo ([`ui/reddo/`](ui/reddo)) is the program with a window, for skeletons and for games. It has a Scene, a Hierarchy, an
-Inspector, a Project and a Console, as the Unity editor has them. Play runs the game in the window.
+Inspector, a Project and a Console, as the Unity editor has them. Play runs the game in the window. A press on an image in
+the Scene selects its instance, and the gizmos move, turn and scale it.
 
 ![The example game Stick Fighter in the Scene, with the Hierarchy and the Inspector](docs/images/game_fighters.png)
 
@@ -40,12 +41,43 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
 - **Setup.** Bones, slots, regions, meshes with weights, paths, clips, skins, and the constraints IK, transform, path,
   physics and slider.
 - **Animate.** The Dopesheet, the Graph, Auto Key, `Ghosting` and a Preview with tracks.
+- **Look.** Rulers, name tags, colors in names, a list of problems with a Fix button, and the metrics of the skeleton.
 - **Import.** Spine JSON and binary of the versions 3.5 to 4.3, and PSD files.
 - **Export.** Spine JSON and binary, GIF, APNG, PNG, JPEG, PSD, AVI, MOV, and an HTML page that plays the skeleton.
+- **Pack.** A folder of images onto the pages of a [texture atlas](docs/skeleton/texture_packer.md), and an atlas back
+  into its images.
+
+![A path with its knots and handles, and six bones that follow it](docs/images/path_edit.png)
 
 ![An animation in the Dopesheet, with `Ghosting` round the frame on show](docs/images/skeleton_dopesheet.png)
 
 ![The same animation in the Graph](docs/images/skeleton_graph.png)
+
+## The command line
+
+reddo works with no window too, for a build script:
+
+| Word | Work |
+|---|---|
+| `reddo export` | the data, the images or the video of a skeleton, or of each skeleton in a folder |
+| `reddo pack`, `reddo unpack` | a folder of images into an atlas, and an atlas back into its images |
+| `reddo import` | a skeleton from each JSON, binary or PSD file |
+| `reddo clean` | Clean Up of the animations of a skeleton file |
+| `reddo bake` | the sheets of a skeleton or of a game |
+
+[The command line](docs/reference/command_line.md) gives each option. An open window takes each command of the menus from
+[another program](docs/window/door.md).
+
+## Examples
+
+| File | What it shows |
+|---|---|
+| [`examples/tutorial/robot.skeleton`](examples/tutorial/robot.skeleton) | the first skeleton of the manual |
+| [`examples/tutorial/flag.skeleton`](examples/tutorial/flag.skeleton) | a mesh with weights, two skins and springs |
+| [`examples/tutorial/snake.skeleton`](examples/tutorial/snake.skeleton) | bones on a path, an attachment key and an event |
+| [`examples/tutorial/first.game`](examples/tutorial/first.game) | the first game of the manual |
+| [`examples/tutorial/room.game`](examples/tutorial/room.game) | a room of Tiled with walls, lights and sounds |
+| [`examples/reddo2d/demo.game`](examples/reddo2d/demo.game) | Stick Fighter, a fight game with ragdolls |
 
 ## The manual
 
@@ -55,7 +87,7 @@ The manual is in [`docs/`](docs/index.md), and on the web at <https://dstroy0.gi
   [your first game](docs/start/first_game.md)
 - [From Spine, Unity, GameMaker or Tiled](docs/start/coming_from.md)
 - [The window](docs/window/index.md), [games](docs/game/index.md) and [skeletons](docs/skeleton/index.md)
-- [The command line](docs/reference/command_line.md)
+- [Hotkeys and commands](docs/reference/hotkeys.md)
 
 ## Build
 
@@ -86,7 +118,11 @@ python utils/test/harness.py reddo2d audio     # the sound
 python utils/test/harness.py reddo2d web       # the web player, which needs node
 ```
 
-The names of checks after a command run those checks alone.
+The names of checks after a command run those checks alone. The variable `REDDO_SANITIZE` with `address` or `undefined`
+builds the checks with that sanitizer.
+
+`python utils/test/harness.py window look <file>` opens a file in reddo, does presses and keys there, and writes a picture
+of the window. The pictures of the manual come from it.
 
 ## Licensing
 
