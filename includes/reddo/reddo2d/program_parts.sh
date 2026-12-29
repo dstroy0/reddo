@@ -79,7 +79,9 @@ reddo_target() {
     vector_words_of "$TARGET"
     atomic_words_of "$TARGET"
     pins_word
-    WORDS=("$CC" "--target=$TARGET" -std=c11 -O2 -g -c "$PINS_WORD" "${REDDO_FOLDER_WORDS[@]}" "${MMGR_LIBRARY_WORDS[@]}" "${REDDO_LIBRARY_REGION_WORDS[@]}"
+    # A replay gives the same digest on each system. AArch64 always has a multiply and add in one step, and the compiler
+    # makes one of a*b+c there. It rounds once, where x86-64 rounds twice, and thus no compile makes one
+    WORDS=("$CC" "--target=$TARGET" -std=c11 -O2 -g -c -ffp-contract=off "$PINS_WORD" "${REDDO_FOLDER_WORDS[@]}" "${MMGR_LIBRARY_WORDS[@]}" "${REDDO_LIBRARY_REGION_WORDS[@]}"
            "${REDDO_WINDOW_WORDS[@]}" "${LTO_WORDS[@]}" ${VECTOR_WORDS[@]+"${VECTOR_WORDS[@]}"}
            ${ATOMIC_WORDS[@]+"${ATOMIC_WORDS[@]}"} ${target_words[@]+"${target_words[@]}"})
     mkdir -p "$OUT/library"
