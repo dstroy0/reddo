@@ -29,6 +29,15 @@
 // that the read refuses shows its refusal
 #include "skeleton_editor_check.h"
 
+// What the editor shows now, for a check that reads a field of it at once. The record is over 6000 bytes, and each call
+// of shown_read puts one more on the stack of its caller. A program of Windows has 1 MiB of stack
+static const ReddoSkeletonEditorShown *shown_now(void)
+{
+    static ReddoSkeletonEditorShown s_shown;
+    s_shown = shown_read();
+    return &s_shown;
+}
+
 // A square of eight units on a frame of sixteen, with a bone of four units from its middle. Its statement is the line
 // 6, from 1. The animation turn turns the bone a half turn in a second. Thus its second frame turns the bone a quarter
 // turn. The statement of the animation is the line 13
@@ -265,21 +274,21 @@ static void play_checked(Raster *raster, Work *work, const WindowFrame *frame, c
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_PLAY);
     const unsigned long long due = EMBED_CALL(reddo_skeleton_editor.deadline_ms, ReddoSkeletonEditorCfg, .key = key);
     drawn(raster, work, frame, palette);
-    check_that((shown_read().playing == 1) && (due != 0ULL) && (pixel_at(raster, play_x, play_y) == palette->selection),
+    check_that((shown_now()->playing == 1) && (due != 0ULL) && (pixel_at(raster, play_x, play_y) == palette->selection),
                "Play plays forward, and stands on the ground of the selection");
-    check_that(!stepped_at(key, due - 1ULL) && stepped_at(key, due) && (shown_read().at == 1u),
+    check_that(!stepped_at(key, due - 1ULL) && stepped_at(key, due) && (shown_now()->at == 1u),
                "the play shows the next frame at the end of the time of the frame");
     check_that(stepped_at(key, EMBED_CALL(reddo_skeleton_editor.deadline_ms, ReddoSkeletonEditorCfg, .key = key)) &&
-                   (shown_read().at == 2u) && (shown_read().playing == 1),
+                   (shown_now()->at == 2u) && (shown_now()->playing == 1),
                "with no loop the play goes on past the last frame");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_PLAY);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_LOOP);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_PLAY);
     check_that(stepped_at(key, EMBED_CALL(reddo_skeleton_editor.deadline_ms, ReddoSkeletonEditorCfg, .key = key)) &&
-                   (shown_read().at == 0u) && (shown_read().playing == 1),
+                   (shown_now()->at == 0u) && (shown_now()->playing == 1),
                "with the loop the play goes round to the first frame");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_PLAY);
-    check_that((shown_read().playing == 0) &&
+    check_that((shown_now()->playing == 0) &&
                    (EMBED_CALL(reddo_skeleton_editor.deadline_ms, ReddoSkeletonEditorCfg, .key = key) == 0ULL),
                "a press on Play while it plays ends the play");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_LOOP);
@@ -313,7 +322,7 @@ static void sheet_checked(Raster *raster, Work *work, const WindowFrame *frame, 
                "the Dopesheet holds the overview, then the row of the bone, each with its keys at their frames");
     // the checks after this one read the ruler with a column for each frame alone
     EMBED_CALL(reddo_skeleton_timeline.fitted, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
-    check_that((shown.sheet_from == 0.0f) && (shown.sheet_across == 31.0f) && (shown_read().sheet_across == 3.0f),
+    check_that((shown.sheet_from == 0.0f) && (shown.sheet_across == 31.0f) && (shown_now()->sheet_across == 3.0f),
                "a short animation shows 31 columns at first, and a fit shows the columns of its keys");
     const Rect rect = panel_body(frame, REDDO_PANEL_FOOT);
     const int sheet_y = rect.y;
@@ -325,23 +334,23 @@ static void sheet_checked(Raster *raster, Work *work, const WindowFrame *frame, 
                "the ruler stands under the controls, at the right of the names");
     (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame, .index = REDDO_SKELETONVIEW_RULER,
                      .x = sheet_frame_x(frame, 1u), .y = ruler_y);
-    check_that(shown_read().at == 1u, "a press on the ruler shows its frame");
+    check_that(shown_now()->at == 1u, "a press on the ruler shows its frame");
     (void)moved_to(work, frame, sheet_frame_x(frame, 0u), ruler_y, 0u);
-    const unsigned int scrubbed = shown_read().at;
+    const unsigned int scrubbed = shown_now()->at;
     (void)moved_to(work, frame, sheet_frame_x(frame, 1u), ruler_y, 0u);
-    check_that((scrubbed == 0u) && (shown_read().at == 1u), "a drag on the ruler scrubs");
+    check_that((scrubbed == 0u) && (shown_now()->at == 1u), "a drag on the ruler scrubs");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     (void)moved_to(work, frame, sheet_frame_x(frame, 0u), ruler_y, 0u);
-    check_that(shown_read().at == 1u, "the release ends the scrub");
+    check_that(shown_now()->at == 1u, "the release ends the scrub");
     (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame, .index = REDDO_SKELETONVIEW_RULER,
                      .x = sheet_frame_x(frame, 0u), .y = ruler_y);
     const unsigned int last = REDDO_SKELETONVIEW_KEYS + shown.sheet[1].first + 1u;
     Position cursor = {0ULL, 0ULL};
     check_that((EMBED_CALL(window_work.hit, WorkCfg, .work_read = work, .frame = frame,
                            .x = sheet_frame_x(frame, 2u) + 2, .y = row_y) == last) &&
-                   (pressed(work, frame, last) == (int)WORK_CURSOR) && (shown_read().at == 2u) &&
-                   (shown_read().keys[shown.sheet[1].first + 1u].selected == 1u) &&
-                   (shown_read().keys[shown.sheet[1].first].selected == 0u) &&
+                   (pressed(work, frame, last) == (int)WORK_CURSOR) && (shown_now()->at == 2u) &&
+                   (shown_now()->keys[shown.sheet[1].first + 1u].selected == 1u) &&
+                   (shown_now()->keys[shown.sheet[1].first].selected == 0u) &&
                    EMBED_CALL(reddo_text.cursor, ReddoTextCfg, .key = key, .cursor = &cursor) && (cursor.line == 16ULL),
                "a press on a key selects it, shows its frame, and puts the cursor on its statement");
     drawn(raster, work, frame, palette);
@@ -370,14 +379,14 @@ static void sheet_checked(Raster *raster, Work *work, const WindowFrame *frame, 
                    (pixel_at(raster, line_x, line_y - 1) == palette->well) &&
                    (pixel_at(raster, line_x, line_y + 1) == palette->well),
                "a straight line joins the two keys of the row of rotate");
-    check_that((pressed(work, frame, REDDO_SKELETONVIEW_NAMES + 2u) == (int)WORK_CURSOR) && (shown_read().tool == 0u) &&
+    check_that((pressed(work, frame, REDDO_SKELETONVIEW_NAMES + 2u) == (int)WORK_CURSOR) && (shown_now()->tool == 0u) &&
                    EMBED_CALL(reddo_text.cursor, ReddoTextCfg, .key = key, .cursor = &cursor) && (cursor.line == 5ULL),
                "a press on the name Rotate picks Rotate and selects the bone");
     check_that(name_clicked(work, frame, REDDO_SKELETONVIEW_NAMES + 1u, 0u) &&
                    EMBED_CALL(reddo_text.cursor, ReddoTextCfg, .key = key, .cursor = &cursor) && (cursor.line == 5ULL),
                "a press on the name of the bone puts the cursor on its statement");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_MARKS + 1u);
-    check_that((shown_read().sheet_rows == 2u) && (pressed(work, frame, REDDO_SKELETONVIEW_SHEET) == (int)WORK_TAKEN),
+    check_that((shown_now()->sheet_rows == 2u) && (pressed(work, frame, REDDO_SKELETONVIEW_SHEET) == (int)WORK_TAKEN),
                "the mark collapses the bone again, and a press on empty room takes nothing");
     EMBED_CALL(reddo_skeleton_editor.picked, ReddoSkeletonEditorCfg, .tool = 1u, .axes = 2u);
     (void)EMBED_CALL(reddo_skeleton_sheet.framed, ReddoSkeletonEditorCfg, .at = 0u);
@@ -450,10 +459,10 @@ static void right_drag_checked(Work *work, const WindowFrame *frame, Rect plot, 
                "the names of the Graph take a press of the right button");
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = frame->editor.x + 60,
                      .y = plot.y + 2 - REDDO_SKELETONVIEW_ROW);
-    const unsigned int first = shown_read().graph_first;
+    const unsigned int first = shown_now()->graph_first;
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = frame->editor.x + 60,
                      .y = plot.y + 2);
-    check_that((first == 1u) && (shown_read().graph_first == 0u) && near(shown_read().plot[0], shown.plot[0]),
+    check_that((first == 1u) && (shown_now()->graph_first == 0u) && near(shown_now()->plot[0], shown.plot[0]),
                "a right drag of the names pans the rows, and the plot stays");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
 }
@@ -493,7 +502,7 @@ static void plot_edits_checked(Work *work, const WindowFrame *frame, const char 
 {
     (void)pressed(work, frame, REDDO_SKELETONVIEW_PLOTTING + 1u);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_PLOTTING + 1u);
-    const unsigned int first = REDDO_SKELETONVIEW_PLOT_KEYS + shown_read().graph[2].first_key;
+    const unsigned int first = REDDO_SKELETONVIEW_PLOT_KEYS + shown_now()->graph[2].first_key;
     const float start[2] = {0.0f, 0.0f};
     const float last[2] = {2.0f, 180.0f};
     const float middle[2] = {1.0f, 90.0f};
@@ -516,7 +525,7 @@ static void plot_edits_checked(Work *work, const WindowFrame *frame, const char 
                                .y = last_y - 1) == first + 1u),
                "a press on the square of a key of the plot finds the key");
     check_that((key_pressed(work, frame, first, start_x, start_y, 0u, 1u) == (int)WORK_TAKEN) &&
-                   plot_key_selected(0u) && !plot_key_selected(1u) && (shown_read().at == 0u),
+                   plot_key_selected(0u) && !plot_key_selected(1u) && (shown_now()->at == 0u),
                "a press on a key of the plot selects it alone and shows its frame");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     (void)key_pressed(work, frame, first + 1u, last_x, last_y, MOD_CONTROL, 1u);
@@ -535,17 +544,17 @@ static void plot_edits_checked(Work *work, const WindowFrame *frame, const char 
     check_that(!plot_key_selected(0u) && !plot_key_selected(1u), "a click there ends the selection of the keys");
     (void)key_pressed(work, frame, room, middle_x, middle_y, 0u, 1u);
     check_that((moved_to(work, frame, far_x, far_y, 0u) == WORK_CURSOR) && !plot_key_selected(0u) &&
-                   plot_key_selected(1u) && shown_read().plot_boxing,
+                   plot_key_selected(1u) && shown_now()->plot_boxing,
                "the box of the plot selects the key inside it");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    check_that(!shown_read().plot_boxing, "the release ends the box of the plot");
+    check_that(!shown_now()->plot_boxing, "the release ends the box of the plot");
     const float rise = plot_value(plot, middle_y) - plot_value(plot, start_y);
     check_that((key_pressed(work, frame, first, start_x, start_y, 0u, 1u) == (int)WORK_TAKEN) &&
                    (moved_to(work, frame, middle_x, middle_y, 0u) == WORK_EDITED) &&
                    view_holds(key, "time 0.5\nroot.rotate(deg ") && !view_holds(key, "deg 0)") &&
-                   (shown_read().graph_rows == 3u) &&
-                   near(shown_read().graph_keys[shown_read().graph[2].first_key].value, rise) &&
-                   near(shown_read().graph_keys[shown_read().graph[2].first_key].frame, 1.0f) && plot_key_selected(0u),
+                   (shown_now()->graph_rows == 3u) &&
+                   near(shown_now()->graph_keys[shown_now()->graph[2].first_key].value, rise) &&
+                   near(shown_now()->graph_keys[shown_now()->graph[2].first_key].frame, 1.0f) && plot_key_selected(0u),
                "a drag of a key moves it a whole frame and by the rise of the pointer, and it stays selected");
     check_that(undone(work, frame, key), "one undo takes back the drag of the key");
     check_that((key_pressed(work, frame, first, start_x, start_y, MOD_CONTROL | MOD_SHIFT, 1u) == (int)WORK_TAKEN) &&
@@ -561,17 +570,17 @@ static void plot_edits_checked(Work *work, const WindowFrame *frame, const char 
     check_that((key_pressed(work, frame, first + 1u, last_x, last_y, 0u, 1u) == (int)WORK_TAKEN) &&
                    (moved_to(work, frame, last_x, last_y - 10, 0u) == WORK_EDITED) &&
                    view_holds(key, "time 1\nroot.rotate(deg 1") && !view_holds(key, "deg 180)") &&
-                   (shown_read().graph_keys[shown_read().graph[2].first_key + 1u].value > 180.0f),
+                   (shown_now()->graph_keys[shown_now()->graph[2].first_key + 1u].value > 180.0f),
                "a drag of a key straight up keeps its time and raises its value");
     const ReddoSkeletonEditorShown moving = shown_read();
     check_that(moving.graph_moving && near(moving.graph_origin[0], 2.0f) && near(moving.graph_origin[1], 180.0f),
                "while the drag goes on, the Graph has the place that the key came from");
-    check_that(undone(work, frame, key) && !shown_read().graph_moving, "one undo takes back the drag up");
+    check_that(undone(work, frame, key) && !shown_now()->graph_moving, "one undo takes back the drag up");
     EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = middle_y);
-    check_that((shown_read().graph_hover == 2u) && (shown_read().graph_context == 2u),
+    check_that((shown_now()->graph_hover == 2u) && (shown_now()->graph_context == 2u),
                "the curve under the pointer is the context curve");
     EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = -1, .y = -1);
-    check_that((shown_read().graph_hover == REDDO2D_NONE) && (shown_read().graph_context == 2u),
+    check_that((shown_now()->graph_hover == REDDO2D_NONE) && (shown_now()->graph_context == 2u),
                "with the pointer off the curves, the context curve stays");
     check_that((key_pressed(work, frame, first, start_x, start_y, 0u, 1u) == (int)WORK_TAKEN) &&
                    (moved_to(work, frame, middle_x, start_y, MOD_ALT) == WORK_EDITED) &&
@@ -620,9 +629,9 @@ static void handle_drag_checked(Work *work, const WindowFrame *frame, const char
                "a press on a handle selects its key");
     check_that((moved_to(work, frame, out_x, out_y - 20, 0u) == WORK_EDITED) &&
                    view_holds(key, "time 0 curve bezier 0.25 0 0.75 1\nroot.rotate(deg 0) curve bezier 0.25 ") &&
-                   near(shown_read().graph_keys[first].handles[0], 0.5f) &&
-                   near(shown_read().graph_keys[first].handles[1], rise) &&
-                   near(shown_read().graph_keys[first].handles[3], 180.0f),
+                   near(shown_now()->graph_keys[first].handles[0], 0.5f) &&
+                   near(shown_now()->graph_keys[first].handles[1], rise) &&
+                   near(shown_now()->graph_keys[first].handles[3], 180.0f),
                "a drag of a handle gives its key a bezier of its own, and the handle follows the pointer");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     text_undone(key);
@@ -638,8 +647,8 @@ static void handle_drag_checked(Work *work, const WindowFrame *frame, const char
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = key);
     check_that((key_pressed(work, frame, handles, out_x, out_y, 0u, 1u) == (int)WORK_TAKEN) &&
                    (moved_to(work, frame, out_x + 20, out_y - 20, MOD_SHIFT) == WORK_EDITED) &&
-                   (shown_read().graph_keys[first].handles[0] > 0.52f) &&
-                   near(shown_read().graph_keys[first].handles[1], 0.0f),
+                   (shown_now()->graph_keys[first].handles[0] > 0.52f) &&
+                   near(shown_now()->graph_keys[first].handles[1], 0.0f),
                "Shift holds the handle on its line through its key, and changes its length alone");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     text_undone(key);
@@ -687,14 +696,14 @@ static void curve_buttons_checked(Work *work, const WindowFrame *frame, const ch
         found |= (button < REDDO_SKELETONVIEW_CURVE_WORDS) ? (1u << button) : 0u;
     }
     check_that(found == 7u, "the strip at the foot of the plot holds the buttons Linear, Stepped and Bezier");
-    const unsigned int first = shown_read().graph[2].first_key;
+    const unsigned int first = shown_now()->graph[2].first_key;
     (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = first);
     check_that(
         curve_buttoned(work, frame, key, REDDO2D_CURVE_STEPPED, "time 0\nroot.rotate(deg 0) curve stepped\ntime 1\n"),
         "Stepped gives the selected key a stepped curve of its own");
     check_that(curve_buttoned(work, frame, key, REDDO2D_CURVE_BEZIER,
                               "time 0\nroot.rotate(deg 0) curve bezier 0.3333 60 0.6667 120\ntime 1\n") &&
-                   (shown_read().graph_keys[first].handled == 1u),
+                   (shown_now()->graph_keys[first].handled == 1u),
                "Bezier gives the selected key a bezier with the handles of a line");
     check_that(
         curve_buttoned(work, frame, key, REDDO2D_CURVE_LINEAR, "time 0\nroot.rotate(deg 0) curve linear\ntime 1\n"),
@@ -735,18 +744,18 @@ static void preset_buttons_checked(Work *work, const WindowFrame *frame, const c
         found |= (button < REDDO_SKELETONVIEW_PRESET_WORDS) ? (1u << button) : 0u;
     }
     check_that(found == 63u, "the strip holds the presets Automatic, Separate, Flat, Bounce, Ease out and Ease in");
-    const unsigned int first = shown_read().graph[2].first_key;
+    const unsigned int first = shown_now()->graph[2].first_key;
     (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = first);
     check_that(preset_buttoned(work, frame, key, REDDO2D_DOPESHEET_EASE_OUT,
                                "time 0\nroot.rotate(deg 0) curve bezier 0.3333 0 0.6667 120\ntime 1\n"),
                "Ease out gives the selected key a bezier whose handle out is level with the key");
     check_that(preset_buttoned(work, frame, key, REDDO2D_DOPESHEET_SEPARATE,
                                "root.rotate(deg 0) curve bezier 0.3333 0 0.6667 120 separate\n") &&
-                   (shown_read().graph_keys[first].separate == 1u),
+                   (shown_now()->graph_keys[first].separate == 1u),
                "Separate gives the selected key the state separate");
     check_that(preset_buttoned(work, frame, key, REDDO2D_DOPESHEET_AUTOMATIC,
                                "root.rotate(deg 0) curve bezier 0.3333 59.994 0.6667 120 automatic separate\n") &&
-                   (shown_read().graph_keys[first].automatic == 1u),
+                   (shown_now()->graph_keys[first].automatic == 1u),
                "Automatic points the handle out of the first key at the next key");
     text_undone(key);
     text_undone(key);
@@ -760,7 +769,7 @@ static void preset_buttons_checked(Work *work, const WindowFrame *frame, const c
 // takes back the drag. The last key is the selection at the end, as the checks after it want
 static void box_scale_checked(Work *work, const WindowFrame *frame, const char *key, Rect plot)
 {
-    const unsigned int first = shown_read().graph[2].first_key;
+    const unsigned int first = shown_now()->graph[2].first_key;
     (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = first);
     (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = first + 1u, .adds = 1);
     const float edge[2] = {0.0f, 90.0f};
@@ -789,7 +798,7 @@ static void box_scale_checked(Work *work, const WindowFrame *frame, const char *
 // the text
 static int snap_dragged(Work *work, const WindowFrame *frame, Rect plot, float value, unsigned int mods)
 {
-    const unsigned int first = shown_read().graph[2].first_key;
+    const unsigned int first = shown_now()->graph[2].first_key;
     const float start[2] = {0.0f, 0.0f};
     const float end[2] = {1.0f, value};
     int start_x = 0;
@@ -821,38 +830,38 @@ static void snap_checked(Work *work, const WindowFrame *frame, const char *key, 
         // each button found sets its bit
         found |= (button < REDDO_SKELETONVIEW_SNAP_WORDS) ? (1u << button) : 0u;
     }
-    check_that((found == 7u) && (shown_read().graph_axes == REDDO_SKELETON_GRAPH_AXES) && shown_read().graph_snapping,
+    check_that((found == 7u) && (shown_now()->graph_axes == REDDO_SKELETON_GRAPH_AXES) && shown_now()->graph_snapping,
                "the strip holds Left/right, Up/down and Snapping, each on");
-    const unsigned int first = shown_read().graph[2].first_key;
+    const unsigned int first = shown_now()->graph[2].first_key;
     (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = first);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_SNAPPING + 1u);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_SNAPPING);
-    check_that(shown_read().graph_axes == REDDO_SKELETON_GRAPH_LEFT_RIGHT, "Left/right stays on as the last axis");
+    check_that(shown_now()->graph_axes == REDDO_SKELETON_GRAPH_LEFT_RIGHT, "Left/right stays on as the last axis");
     check_that(snap_dragged(work, frame, plot, 90.0f, 0u) && view_holds(key, "time 0.5\nroot.rotate(deg 0)\n"),
                "with Up/down off, a drag of a key moves it in time alone");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     check_that(undone(work, frame, key), "one undo takes back the drag left or right");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_SNAPPING + 1u);
-    const float small = shown_read().plot[3] / (float)plot.height;
+    const float small = shown_now()->plot[3] / (float)plot.height;
     check_that(snap_dragged(work, frame, plot, 2.0f * small, 0u) && view_holds(key, "time 0.5\nroot.rotate(deg 0)\n") &&
-                   shown_read().plot_snapped && near(shown_read().plot_snap, 0.0f),
+                   shown_now()->plot_snapped && near(shown_now()->plot_snap, 0.0f),
                "a small rise keeps the value of the key, and the white line stands at it");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    check_that(!shown_read().plot_snapped && undone(work, frame, key),
+    check_that(!shown_now()->plot_snapped && undone(work, frame, key),
                "the release takes the white line away, and one undo takes back the drag");
     check_that(snap_dragged(work, frame, plot, 180.0f - (2.0f * small), 0u) &&
-                   view_holds(key, "time 0.5\nroot.rotate(deg 180)\n") && near(shown_read().plot_snap, 180.0f),
+                   view_holds(key, "time 0.5\nroot.rotate(deg 180)\n") && near(shown_now()->plot_snap, 180.0f),
                "a key near the value of another key takes that value");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     check_that(undone(work, frame, key), "one undo takes back the key snap");
     check_that(snap_dragged(work, frame, plot, 180.0f - (2.0f * small), MOD_SHIFT | MOD_ALT) &&
-                   !near(shown_read().graph_keys[first].value, 180.0f) && !shown_read().plot_snapped,
+                   !near(shown_now()->graph_keys[first].value, 180.0f) && !shown_now()->plot_snapped,
                "Shift and Alt together turn key snapping off for the drag");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     check_that(undone(work, frame, key), "one undo takes back the drag with no snap");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_SNAPPING + 2u);
-    check_that(!shown_read().graph_snapping && snap_dragged(work, frame, plot, 2.0f * small, 0u) &&
-                   !near(shown_read().graph_keys[first].value, 0.0f),
+    check_that(!shown_now()->graph_snapping && snap_dragged(work, frame, plot, 2.0f * small, 0u) &&
+                   !near(shown_now()->graph_keys[first].value, 0.0f),
                "with Snapping off, a small rise moves the key");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     check_that(undone(work, frame, key), "one undo takes back the drag with Snapping off");
@@ -876,10 +885,10 @@ static void handle_mode_checked(Work *work, const WindowFrame *frame, const char
         // each button found sets its bit
         found |= (button < REDDO_SKELETONVIEW_HANDLE_WORDS) ? (1u << button) : 0u;
     }
-    check_that((found == 3u) && (shown_read().graph_shape == 0u),
+    check_that((found == 3u) && (shown_now()->graph_shape == 0u),
                "the strip holds Value and Shape, and Value is in use");
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_HANDLING + 1u) == (int)WORK_TAKEN) &&
-                   (shown_read().graph_shape == 1u),
+                   (shown_now()->graph_shape == 1u),
                "a press on Shape puts the handle mode Shape in use");
     static const char s_bezier[] = "time 0 curve bezier 0.25 0 0.75 1\n";
     const ReddoTextCfg curved = {.key = key,
@@ -889,7 +898,7 @@ static void handle_mode_checked(Work *work, const WindowFrame *frame, const char
                                  .to = {14ULL, 0ULL}};
     text_replaced(&curved);
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = key);
-    const unsigned int first = shown_read().graph[2].first_key;
+    const unsigned int first = shown_now()->graph[2].first_key;
     (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = first);
     (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = first + 1u, .adds = 1);
     const float edge[2] = {0.0f, 90.0f};
@@ -929,18 +938,18 @@ static void store_checked(Work *work, const WindowFrame *frame, const char *key,
         // each button found sets its bit
         found |= (button < REDDO_SKELETONVIEW_STORE_WORDS) ? (1u << button) : 0u;
     }
-    check_that((found == 3u) && !shown_read().graph_storing, "the strip holds Store and Swap, and the store is empty");
-    check_that((pressed(work, frame, REDDO_SKELETONVIEW_STORING) == (int)WORK_TAKEN) && shown_read().graph_storing &&
-                   (shown_read().graph[2].stored_points == shown_read().graph[2].points),
+    check_that((found == 3u) && !shown_now()->graph_storing, "the strip holds Store and Swap, and the store is empty");
+    check_that((pressed(work, frame, REDDO_SKELETONVIEW_STORING) == (int)WORK_TAKEN) && shown_now()->graph_storing &&
+                   (shown_now()->graph[2].stored_points == shown_now()->graph[2].points),
                "Store keeps each point of the curve of rotate");
-    const unsigned int first = shown_read().graph[2].first_key;
+    const unsigned int first = shown_now()->graph[2].first_key;
     (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = first);
     check_that(snap_dragged(work, frame, plot, 90.0f, 0u) && view_holds(key, "time 0.5\nroot.rotate(deg "),
                "a drag of the first key changes the body after Store");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_STORING + 1u) == (int)WORK_EDITED) &&
                    view_holds(key, "time 0\nroot.rotate(deg 0)\ntime 1\nroot.rotate(deg 180)\n") &&
-                   (shown_read().graph[2].stored_points != 0u),
+                   (shown_now()->graph[2].stored_points != 0u),
                "Swap puts the kept body back, and the store keeps the body of the drag");
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_STORING + 1u) == (int)WORK_EDITED) &&
                    view_holds(key, "time 0.5\nroot.rotate(deg "),
@@ -948,10 +957,10 @@ static void store_checked(Work *work, const WindowFrame *frame, const char *key,
     text_undone(key);
     text_undone(key);
     check_that(undone(work, frame, key), "three undos take back the two swaps and the drag");
-    check_that((pressed(work, frame, REDDO_SKELETONVIEW_STORING) == (int)WORK_TAKEN) && !shown_read().graph_storing &&
-                   (shown_read().graph[2].stored_points == 0u),
+    check_that((pressed(work, frame, REDDO_SKELETONVIEW_STORING) == (int)WORK_TAKEN) && !shown_now()->graph_storing &&
+                   (shown_now()->graph[2].stored_points == 0u),
                "a second Store lets the store go");
-    (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = shown_read().graph[2].first_key + 1u);
+    (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = shown_now()->graph[2].first_key + 1u);
     (void)EMBED_CALL(reddo_skeleton_sheet.framed, ReddoSkeletonEditorCfg, .at = 0u);
 }
 
@@ -977,15 +986,15 @@ static void favor_checked(Work *work, const WindowFrame *frame, const char *key)
         ends[0] = ((part == 1u) && (x < ends[0])) ? x : ends[0];
         ends[1] = ((part == 1u) && (x > ends[1])) ? x : ends[1];
     }
-    check_that((found == 7u) && (shown_read().graph_favor_mode == REDDO_SKELETON_FAVOR_FAVOR) &&
-                   near(shown_read().graph_favor, 0.0f),
+    check_that((found == 7u) && (shown_now()->graph_favor_mode == REDDO_SKELETON_FAVOR_FAVOR) &&
+                   near(shown_now()->graph_favor, 0.0f),
                "the strip holds the mode button, the slider and the heart, with Favor at the middle");
     const int half = (ends[1] + 1 - ends[0]) / 2;
     const int middle = ends[0] + half;
     const unsigned int slider = REDDO_SKELETONVIEW_FAVORING + 1u;
     check_that((key_pressed(work, frame, slider, middle - (half / 2), strip_y, 0u, 1u) == (int)WORK_EDITED) &&
-                   view_holds(key, "time 1\nroot.rotate(deg 90)\n") && near(shown_read().graph_favor, -0.5f) &&
-                   shown_read().graph_favoring,
+                   view_holds(key, "time 1\nroot.rotate(deg 90)\n") && near(shown_now()->graph_favor, -0.5f) &&
+                   shown_now()->graph_favoring,
                "a press half way to the left end moves the key half way to the key before it");
     check_that((moved_to(work, frame, middle - half - (half / 2), strip_y, 0u) == WORK_EDITED) &&
                    view_holds(key, "time 1\nroot.rotate(deg -90)\n"),
@@ -993,14 +1002,14 @@ static void favor_checked(Work *work, const WindowFrame *frame, const char *key)
     check_that((moved_to(work, frame, middle + half, strip_y, 0u) == WORK_EDITED) &&
                    view_holds(key, "time 1\nroot.rotate(deg 180)\n"),
                "the right end keeps the last key, as no key comes after it");
-    check_that(undone(work, frame, key) && !shown_read().graph_favoring, "one undo takes back the drag");
+    check_that(undone(work, frame, key) && !shown_now()->graph_favoring, "one undo takes back the drag");
     const unsigned int mode = REDDO_SKELETONVIEW_FAVORING;
     check_that((key_pressed(work, frame, mode, 0, 0, 0u, 1u) == (int)WORK_TAKEN) &&
-                   (shown_read().graph_favor_mode == REDDO_SKELETON_FAVOR_BLEND) &&
+                   (shown_now()->graph_favor_mode == REDDO_SKELETON_FAVOR_BLEND) &&
                    (key_pressed(work, frame, mode, 0, 0, MOD_SHIFT, 1u) == (int)WORK_TAKEN) &&
-                   (shown_read().graph_favor_mode == REDDO_SKELETON_FAVOR_FAVOR) &&
+                   (shown_now()->graph_favor_mode == REDDO_SKELETON_FAVOR_FAVOR) &&
                    (key_pressed(work, frame, mode, 0, 0, MOD_SHIFT, 1u) == (int)WORK_TAKEN) &&
-                   (shown_read().graph_favor_mode == REDDO_SKELETON_FAVOR_STORE),
+                   (shown_now()->graph_favor_mode == REDDO_SKELETON_FAVOR_STORE),
                "the mode button steps to the next mode, and Shift steps back past the first");
     EMBED_CALL(reddo_skeleton_favor.moded, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_FAVOR_SETUP);
     check_that((key_pressed(work, frame, slider, middle + (half / 2), strip_y, 0u, 1u) == (int)WORK_EDITED) &&
@@ -1008,7 +1017,7 @@ static void favor_checked(Work *work, const WindowFrame *frame, const char *key)
                "Setup moves the key half way to the setup pose");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_FAVORING + 2u) == (int)WORK_TAKEN) &&
-                   near(shown_read().graph_favor, 0.0f) && view_holds(key, "time 1\nroot.rotate(deg 90)\n"),
+                   near(shown_now()->graph_favor, 0.0f) && view_holds(key, "time 1\nroot.rotate(deg 90)\n"),
                "the heart puts the slider at its middle and keeps the key where it is");
     check_that(undone(work, frame, key), "one undo takes back the drag of Setup");
     EMBED_CALL(reddo_skeleton_favor.moded, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_FAVOR_AVERAGE_CURVE);
@@ -1016,7 +1025,7 @@ static void favor_checked(Work *work, const WindowFrame *frame, const char *key)
                    view_holds(key, "time 1\nroot.rotate(deg 90)\n") && undone(work, frame, key),
                "Average (curve) at the right end puts the key at the average of the keys around it");
     EMBED_CALL(reddo_skeleton_favor.moded, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_FAVOR_FAVOR);
-    const unsigned int last = shown_read().graph[2].first_key + 1u;
+    const unsigned int last = shown_now()->graph[2].first_key + 1u;
     (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = last, .adds = 1);
     (void)EMBED_CALL(reddo_skeleton_sheet.framed, ReddoSkeletonEditorCfg, .at = 1u);
     check_that(!plot_key_selected(0u) && !plot_key_selected(1u) &&
@@ -1045,11 +1054,11 @@ static void filter_checked(Work *work, const WindowFrame *frame, const char *key
     const Position on_bone = {5ULL, 0ULL};
     text_cursor_put(key, on_bone);
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = key);
-    const unsigned int all = shown_read().graph_rows;
-    check_that((button_x >= 0) && (all == 3u) && !shown_read().filtering &&
-                   (shown_read().filter == REDDO_SKELETON_FILTER_ALL),
+    const unsigned int all = shown_now()->graph_rows;
+    check_that((button_x >= 0) && (all == 3u) && !shown_now()->filtering &&
+                   (shown_now()->filter == REDDO_SKELETON_FILTER_ALL),
                "the bar holds the filter button, and the filters start off with each filter in the mask");
-    check_that((pressed(work, frame, REDDO_SKELETONVIEW_FILTERING) == (int)WORK_TAKEN) && shown_read().filter_open,
+    check_that((pressed(work, frame, REDDO_SKELETONVIEW_FILTERING) == (int)WORK_TAKEN) && shown_now()->filter_open,
                "a press on the filter button opens its menu");
     // the first column of the menu stands over the button
     unsigned int found = 0u;
@@ -1067,34 +1076,34 @@ static void filter_checked(Work *work, const WindowFrame *frame, const char *key
     check_that((found & column) == column, "the menu holds the words of the first column of the menu of Spine");
     const unsigned int scale = (1u << REDDO_SKELETON_FILTER_SCALE_X) | (1u << REDDO_SKELETON_FILTER_SCALE_Y);
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_FILTER + REDDO_SKELETON_FILTER_SCALE) == (int)WORK_TAKEN) &&
-                   shown_read().filtering && (shown_read().filter == scale) && (shown_read().graph_rows == all - 1u),
+                   shown_now()->filtering && (shown_now()->filter == scale) && (shown_now()->graph_rows == all - 1u),
                "a press on Scale picks it alone, and the Graph leaves out the rotate curve");
     check_that((pressed_with(work, frame, REDDO_SKELETONVIEW_FILTER + REDDO_SKELETON_FILTER_ROTATE, MOD_CONTROL) ==
                 (int)WORK_TAKEN) &&
-                   (shown_read().filter == (scale | (1u << REDDO_SKELETON_FILTER_ROTATE))) &&
-                   (shown_read().graph_rows == all),
+                   (shown_now()->filter == (scale | (1u << REDDO_SKELETON_FILTER_ROTATE))) &&
+                   (shown_now()->graph_rows == all),
                "Ctrl adds Rotate to the mask, and the rotate curve shows again");
     check_that((pressed_with(work, frame, REDDO_SKELETONVIEW_FILTER + REDDO_SKELETON_FILTER_ROTATE, MOD_SHIFT) ==
                 (int)WORK_TAKEN) &&
-                   (shown_read().filter == scale) && (shown_read().graph_rows == all - 1u),
+                   (shown_now()->filter == scale) && (shown_now()->graph_rows == all - 1u),
                "Shift takes Rotate out of the mask again");
     check_that((EMBED_CALL(window_work.right_press, WorkCfg, .work = work, .frame = frame,
                            .index = REDDO_SKELETONVIEW_FILTERING) == WORK_TAKEN) &&
-                   !shown_read().filtering && (shown_read().graph_rows == all),
+                   !shown_now()->filtering && (shown_now()->graph_rows == all),
                "a right press on the filter button turns the filters off");
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_FILTER + REDDO_SKELETON_FILTERS) == (int)WORK_TAKEN) &&
-                   shown_read().filtering && (shown_read().graph_rows == all - 1u),
+                   shown_now()->filtering && (shown_now()->graph_rows == all - 1u),
                "Filter in the menu turns the filters on again");
-    const unsigned int tool = shown_read().tool;
+    const unsigned int tool = shown_now()->tool;
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_FILTER + REDDO_SKELETON_FILTER_TOOL) == (int)WORK_TAKEN) &&
-                   (shown_read().graph_rows == ((tool == REDDO2D_TOOL_ROTATE) ? all : (all - 1u))),
+                   (shown_now()->graph_rows == ((tool == REDDO2D_TOOL_ROTATE) ? all : (all - 1u))),
                "Current tool shows the curves of the bone transform of the tool alone");
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_FILTER + REDDO_SKELETON_FILTERS + 1u) == (int)WORK_TAKEN) &&
-                   (shown_read().filter == REDDO_SKELETON_FILTER_ALL) && (shown_read().graph_rows == all),
+                   (shown_now()->filter == REDDO_SKELETON_FILTER_ALL) && (shown_now()->graph_rows == all),
                "Reset puts each filter in the mask");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_FILTER + REDDO_SKELETON_FILTERS);
-    check_that((pressed(work, frame, REDDO_SKELETONVIEW_TAB + 1u) == (int)WORK_TAKEN) && !shown_read().filter_open &&
-                   !shown_read().filtering,
+    check_that((pressed(work, frame, REDDO_SKELETONVIEW_TAB + 1u) == (int)WORK_TAKEN) && !shown_now()->filter_open &&
+                   !shown_now()->filtering,
                "a press outside the menu closes it, and the press goes on");
 }
 
@@ -1118,21 +1127,21 @@ static void lock_checked(Work *work, const WindowFrame *frame, const char *key)
     const Position on_head = {0ULL, 0ULL};
     text_cursor_put(key, on_bone);
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = key);
-    check_that((found == 15u) && !shown_read().locked && (shown_read().graph_rows == 3u),
+    check_that((found == 15u) && !shown_now()->locked && (shown_now()->graph_rows == 3u),
                "the bar holds Lock, Refresh, Select and Key shown, and the Graph shows the bone of the cursor");
-    check_that((pressed(work, frame, REDDO_SKELETONVIEW_LOCKING) == (int)WORK_TAKEN) && shown_read().locked,
+    check_that((pressed(work, frame, REDDO_SKELETONVIEW_LOCKING) == (int)WORK_TAKEN) && shown_now()->locked,
                "a press on the lock locks the Graph");
     text_cursor_put(key, on_slot);
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = key);
-    check_that(shown_read().graph_rows == 3u, "the lock keeps the bone while the cursor is on the slot");
+    check_that(shown_now()->graph_rows == 3u, "the lock keeps the bone while the cursor is on the slot");
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_LOCKING + 1u) == (int)WORK_TAKEN) &&
-                   (shown_read().graph_rows == 3u) && shown_read().locked,
+                   (shown_now()->graph_rows == 3u) && shown_now()->locked,
                "Refresh shows the bone of the slot of the cursor, and the lock stays");
     text_cursor_put(key, on_bone);
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = key);
 
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_LOCKING + 1u) == (int)WORK_TAKEN) &&
-                   (shown_read().graph_rows == 3u),
+                   (shown_now()->graph_rows == 3u),
                "Refresh shows the bone of the cursor");
     text_cursor_put(key, on_head);
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = key);
@@ -1140,8 +1149,8 @@ static void lock_checked(Work *work, const WindowFrame *frame, const char *key)
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_LOCKING + 2u) == (int)WORK_CURSOR) &&
                    EMBED_CALL(reddo_text.cursor, ReddoTextCfg, .key = key, .cursor = &cursor) && (cursor.line == 5ULL),
                "Select puts the cursor on the statement of the bone on show");
-    check_that((pressed(work, frame, REDDO_SKELETONVIEW_LOCKING) == (int)WORK_TAKEN) && !shown_read().locked &&
-                   (shown_read().graph_rows == 3u),
+    check_that((pressed(work, frame, REDDO_SKELETONVIEW_LOCKING) == (int)WORK_TAKEN) && !shown_now()->locked &&
+                   (shown_now()->graph_rows == 3u),
                "a second press on the lock unlocks the Graph, which follows the cursor on the bone");
 }
 
@@ -1216,7 +1225,7 @@ static void paste_hold_checked(const char *key)
 // out, and Ctrl+V at frame 0 puts it back. One undo takes back each edit
 static void clipboard_checked(Work *work, const WindowFrame *frame, const char *key)
 {
-    const unsigned int first = shown_read().graph[2].first_key;
+    const unsigned int first = shown_now()->graph[2].first_key;
     (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = first);
     check_that((key_typed(work, frame, "Mod+C") == (int)WORK_TAKEN) &&
                    (EMBED_CALL(reddo_skeleton_sheet.framed, ReddoSkeletonEditorCfg, .at = 1u) != 0) &&
@@ -1274,7 +1283,7 @@ static int plot_column_changed(const Raster *raster, Rect plot, int x, const Col
 static void repeat_checked(Raster *raster, Work *work, const WindowFrame *frame, const Palette *palette)
 {
     const Rect plot = plot_placed(frame);
-    const int looped = shown_read().loop;
+    const int looped = shown_now()->loop;
     if (looped)
     {
         (void)EMBED_CALL(reddo_skeleton_editor.played, ReddoSkeletonEditorCfg, .control = REDDO_SKELETON_EDITOR_LOOP);
@@ -1285,7 +1294,7 @@ static void repeat_checked(Raster *raster, Work *work, const WindowFrame *frame,
     plot_point(plot, after, &place[0], &place[1]);
     plot_point(plot, before, &place[2], &place[3]);
     drawn(raster, work, frame, palette);
-    check_that((shown_read().span->frames == 2u) && column_holds(raster, place[0], place[1], palette->mark[1]) &&
+    check_that((shown_now()->span->frames == 2u) && column_holds(raster, place[0], place[1], palette->mark[1]) &&
                    column_holds(raster, place[2], place[3], palette->mark[1]),
                "with the loop off, the setup pose holds before the first key and the last value after the last key");
     static Color kept[2][PLOT_ROWS];
@@ -1293,7 +1302,7 @@ static void repeat_checked(Raster *raster, Work *work, const WindowFrame *frame,
     plot_column_kept(raster, plot, place[2], kept[1]);
     (void)EMBED_CALL(reddo_skeleton_editor.played, ReddoSkeletonEditorCfg, .control = REDDO_SKELETON_EDITOR_LOOP);
     drawn(raster, work, frame, palette);
-    check_that(shown_read().loop && (plot_column_changed(raster, plot, place[0], kept[0], palette->mark[1]) > 0) &&
+    check_that(shown_now()->loop && (plot_column_changed(raster, plot, place[0], kept[0], palette->mark[1]) > 0) &&
                    (plot_column_changed(raster, plot, place[2], kept[1], palette->mark[1]) > 0) &&
                    !column_holds(raster, place[0], place[1], palette->mark[1]),
                "with the loop on, the curve stands dim before and after the animation");
@@ -1310,7 +1319,7 @@ static void repeat_checked(Raster *raster, Work *work, const WindowFrame *frame,
     check_that((EMBED_CALL(window_work.hit, WorkCfg, .work_read = work, .frame = frame, .x = zero_x + 1 + (side / 2),
                            .y = plot.y + plot.height - (side / 2)) == REDDO_SKELETONVIEW_PLOT_BEFORE) &&
                    (pressed(work, frame, REDDO_SKELETONVIEW_PLOT_BEFORE) == (int)WORK_TAKEN) &&
-                   near(shown_read().plot[0], shown.plot[0] - (shown.plot[2] / 4.0f)) && !shown_read().graph_auto,
+                   near(shown_now()->plot[0], shown.plot[0] - (shown.plot[2] / 4.0f)) && !shown_now()->graph_auto,
                "the arrow under frame 0 moves the plot a quarter of its frames to the right, and Auto goes off");
     // Auto on fits the plot to its curves again
     (void)pressed(work, frame, REDDO_SKELETONVIEW_PLOTTING + 1u);
@@ -1318,7 +1327,7 @@ static void repeat_checked(Raster *raster, Work *work, const WindowFrame *frame,
     {
         (void)pressed(work, frame, REDDO_SKELETONVIEW_PLOTTING + 1u);
     }
-    check_that(near(shown_read().plot[0], shown.plot[0]) && (shown_read().graph_auto == shown.graph_auto),
+    check_that(near(shown_now()->plot[0], shown.plot[0]) && (shown_now()->graph_auto == shown.graph_auto),
                "Auto fits the plot again");
 }
 
@@ -1378,21 +1387,21 @@ static void sheet_rows_checked(Work *work, const WindowFrame *frame, const char 
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = key);
     check_that(
         (found == 31u) && view_holds(key, "time 1\nroot.body.attachment(square)\nroot.rotate(deg 180)\nend\n") &&
-            sheet_records_shown(1u, "root") && (shown_read().sheet[1].keys == 3u),
+            sheet_records_shown(1u, "root") && (shown_now()->sheet[1].keys == 3u),
         "the bar of the Dopesheet holds Lock, Refresh, Select, Key shown and the filter, and the key of the slot "
         "is under its bone");
     cursor_stepped(key, 5ULL);
     check_that(sheet_records_shown(1u, "root"), "the cursor on the statement of the bone shows the bone alone");
     cursor_stepped(key, 14ULL);
     check_that(sheet_records_shown(1u, "root"), "a cursor on a key keeps the bone");
-    check_that((pressed(work, frame, REDDO_SKELETONVIEW_LOCKING) == (int)WORK_TAKEN) && shown_read().locked,
+    check_that((pressed(work, frame, REDDO_SKELETONVIEW_LOCKING) == (int)WORK_TAKEN) && shown_now()->locked,
                "a press on the lock locks the Dopesheet");
     cursor_stepped(key, 6ULL);
     check_that(sheet_records_shown(1u, "root"), "the lock keeps the bone while the cursor is on the slot");
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_LOCKING + 1u) == (int)WORK_TAKEN) &&
-                   sheet_records_shown(1u, "root") && shown_read().locked,
+                   sheet_records_shown(1u, "root") && shown_now()->locked,
                "Refresh shows the bone of the slot of the selection, and the lock stays");
-    check_that((pressed(work, frame, REDDO_SKELETONVIEW_LOCKING) == (int)WORK_TAKEN) && !shown_read().locked &&
+    check_that((pressed(work, frame, REDDO_SKELETONVIEW_LOCKING) == (int)WORK_TAKEN) && !shown_now()->locked &&
                    sheet_records_shown(1u, "root"),
                "a second press on the lock unlocks the Dopesheet");
     cursor_stepped(key, 12ULL);
@@ -1403,20 +1412,20 @@ static void sheet_rows_checked(Work *work, const WindowFrame *frame, const char 
                "Select puts the cursor on the statement of the first record on show");
     cursor_stepped(key, 12ULL);
     const unsigned int rotate = 1u << REDDO_SKELETON_FILTER_ROTATE;
-    check_that((pressed(work, frame, REDDO_SKELETONVIEW_FILTERING) == (int)WORK_TAKEN) && shown_read().filter_open,
+    check_that((pressed(work, frame, REDDO_SKELETONVIEW_FILTERING) == (int)WORK_TAKEN) && shown_now()->filter_open,
                "a press on the filter button of the Dopesheet opens its menu");
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_FILTER + REDDO_SKELETON_FILTER_ROTATE) == (int)WORK_TAKEN) &&
-                   shown_read().filtering && (shown_read().filter == rotate) && (shown_read().sheet[1].keys == 2u),
+                   shown_now()->filtering && (shown_now()->filter == rotate) && (shown_now()->sheet[1].keys == 2u),
                "a press on Rotate picks it alone, and the Dopesheet leaves out the key of the slot");
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_TAB + REDDO_SKELETON_EDITOR_GRAPH) == (int)WORK_TAKEN) &&
-                   !shown_read().filter_open && !shown_read().filtering &&
-                   (shown_read().filter == REDDO_SKELETON_FILTER_ALL),
+                   !shown_now()->filter_open && !shown_now()->filtering &&
+                   (shown_now()->filter == REDDO_SKELETON_FILTER_ALL),
                "the Graph keeps its own filters");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_TAB + REDDO_SKELETON_EDITOR_DOPESHEET);
-    check_that(shown_read().filtering && (shown_read().filter == rotate) &&
+    check_that(shown_now()->filtering && (shown_now()->filter == rotate) &&
                    (EMBED_CALL(window_work.right_press, WorkCfg, .work = work, .frame = frame,
                                .index = REDDO_SKELETONVIEW_FILTERING) == WORK_TAKEN) &&
-                   !shown_read().filtering && (shown_read().sheet[1].keys == 3u),
+                   !shown_now()->filtering && (shown_now()->sheet[1].keys == 3u),
                "the Dopesheet keeps its filters, and a right press turns them off");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_FILTER + REDDO_SKELETON_FILTERS + 1u);
     check_that(undone(work, frame, key), "one undo takes back the key of the slot");
@@ -1444,7 +1453,7 @@ static void clip_buttons_checked(Work *work, const WindowFrame *frame, const cha
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = key);
     // the statement of the animation is on the line 14 now, and it selects no record
     cursor_stepped(key, 13ULL);
-    (void)EMBED_CALL(reddo_skeleton_sheet.keyed, ReddoSkeletonEditorCfg, .at = shown_read().sheet[1].first);
+    (void)EMBED_CALL(reddo_skeleton_sheet.keyed, ReddoSkeletonEditorCfg, .at = shown_now()->sheet[1].first);
     check_that((found == 15u) && (pressed(work, frame, REDDO_SKELETONVIEW_CLIPPING) == (int)WORK_TAKEN),
                "the foot of the Dopesheet holds Copy, Cut, Delete and Paste, and Copy keeps the selected key");
     cursor_stepped(key, 6ULL);
@@ -1454,12 +1463,12 @@ static void clip_buttons_checked(Work *work, const WindowFrame *frame, const cha
                "Paste with the bone tip selected puts the key of root onto tip at the frame on show");
     check_that(undone(work, frame, key), "one undo takes back the paste onto tip");
     cursor_stepped(key, 13ULL);
-    (void)EMBED_CALL(reddo_skeleton_sheet.keyed, ReddoSkeletonEditorCfg, .at = shown_read().sheet[1].first);
+    (void)EMBED_CALL(reddo_skeleton_sheet.keyed, ReddoSkeletonEditorCfg, .at = shown_now()->sheet[1].first);
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_CLIPPING + 1u) == (int)WORK_EDITED) &&
                    !view_holds(key, "root.rotate(deg 0)"),
                "Cut takes the selected key out");
     check_that(undone(work, frame, key), "one undo takes back the cut");
-    (void)EMBED_CALL(reddo_skeleton_sheet.keyed, ReddoSkeletonEditorCfg, .at = shown_read().sheet[1].first);
+    (void)EMBED_CALL(reddo_skeleton_sheet.keyed, ReddoSkeletonEditorCfg, .at = shown_now()->sheet[1].first);
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_CLIPPING + 2u) == (int)WORK_EDITED) &&
                    !view_holds(key, "root.rotate(deg 0)"),
                "Delete deletes the selected key");
@@ -1468,7 +1477,7 @@ static void clip_buttons_checked(Work *work, const WindowFrame *frame, const cha
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = key);
     check_that(!view_holds(key, "bone tip") && undone(work, frame, key), "one more undo takes back the bone");
     cursor_stepped(key, 12ULL);
-    (void)EMBED_CALL(reddo_skeleton_sheet.keyed, ReddoSkeletonEditorCfg, .at = shown_read().sheet[1].first + 1u);
+    (void)EMBED_CALL(reddo_skeleton_sheet.keyed, ReddoSkeletonEditorCfg, .at = shown_now()->sheet[1].first + 1u);
     (void)EMBED_CALL(reddo_skeleton_sheet.framed, ReddoSkeletonEditorCfg, .at = 0u);
 }
 
@@ -1494,40 +1503,40 @@ static void sheet_view_checked(Work *work, const WindowFrame *frame, const char 
     const int sheet_y = rect.y;
     const int ruler_y = sheet_y + REDDO_SKELETONVIEW_BAR + 2;
     const int row_y = sheet_y + REDDO_SKELETONVIEW_BAR + (2 * REDDO_SKELETONVIEW_ROW) + (REDDO_SKELETONVIEW_ROW / 2);
-    check_that((shown_read().sheet_from == 0.0f) && (shown_read().sheet_across == 3.0f),
+    check_that((shown_now()->sheet_from == 0.0f) && (shown_now()->sheet_across == 3.0f),
                "the Dopesheet keeps the columns of the fit");
     (void)EMBED_CALL(window_work.wheel, WorkCfg, .work = work, .frame = frame, .x = ruler_x + width - 1, .y = ruler_y,
                      .rows = -10);
     (void)slides_ended();
-    const unsigned int row_first = shown_read().sheet_first;
+    const unsigned int row_first = shown_now()->sheet_first;
     (void)EMBED_CALL(window_work.wheel, WorkCfg, .work = work, .frame = frame, .x = rect.x + 20, .y = row_y, .rows = 1);
-    check_that((shown_read().sheet_first == (row_first + 1u)) && reddo_skeletonview_slides_move() && slides_ended(),
+    check_that((shown_now()->sheet_first == (row_first + 1u)) && reddo_skeletonview_slides_move() && slides_ended(),
                "with Smooth scrolling, the rows of the Dopesheet slide for a moment after the wheel");
     setting_put(REDDO_SKELETON_SETTING_SMOOTH_SCROLL, 0);
     (void)EMBED_CALL(window_work.wheel, WorkCfg, .work = work, .frame = frame, .x = rect.x + 20, .y = row_y,
                      .rows = -1);
-    check_that((shown_read().sheet_first == row_first) && !reddo_skeletonview_slides_move(),
+    check_that((shown_now()->sheet_first == row_first) && !reddo_skeletonview_slides_move(),
                "with Smooth scrolling off, the rows stand at their places at once");
     setting_put(REDDO_SKELETON_SETTING_SMOOTH_SCROLL, 1);
-    const float from = shown_read().sheet_from;
+    const float from = shown_now()->sheet_from;
     // the middle of the column of frame 2 is a few hundred pixels from the ruler, far inside an int
     const int key_x = ruler_x + (int)((2.5f - from) * ((float)width / 2.0f));
-    check_that((shown_read().sheet_across == 2.0f) && (from > 0.9f) && (from < 1.0f) &&
+    check_that((shown_now()->sheet_across == 2.0f) && (from > 0.9f) && (from < 1.0f) &&
                    (EMBED_CALL(window_work.hit, WorkCfg, .work_read = work, .frame = frame, .x = key_x, .y = row_y) ==
-                    REDDO_SKELETONVIEW_KEYS + shown_read().sheet[1].first + 1u),
+                    REDDO_SKELETONVIEW_KEYS + shown_now()->sheet[1].first + 1u),
                "the wheel over the ruler zooms in round the pointer to 2 columns, and the keys move with the columns");
     const int middle_x = ruler_x + (width / 2);
     check_that((EMBED_CALL(window_work.right_press, WorkCfg, .work = work, .frame = frame,
                            .index = REDDO_SKELETONVIEW_SHEET, .x = middle_x, .y = row_y) == WORK_TAKEN) &&
                    (EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x + (width / 2),
                                .y = row_y - REDDO_SKELETONVIEW_ROW) == WORK_TAKEN) &&
-                   (shown_read().sheet_from == 0.0f) && (shown_read().sheet_first == 0u),
+                   (shown_now()->sheet_from == 0.0f) && (shown_now()->sheet_first == 0u),
                "a right drag that goes across first pans the columns to the first frame, and leaves the rows");
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = row_y);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    const float panned = shown_read().sheet_from;
+    const float panned = shown_now()->sheet_from;
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = ruler_x, .y = row_y);
-    check_that((panned == from) && (shown_read().sheet_first == 0u) && (shown_read().sheet_from == from),
+    check_that((panned == from) && (shown_now()->sheet_first == 0u) && (shown_now()->sheet_from == from),
                "a drag back puts the columns and the rows back, and a move after the release pans nothing");
     // J with a left drag, and Pan Move with no button, pan as the right drag does
     reddo_skeletonview_camera_given(&(Input){.type = INPUT_KEY_PRESSED, .name = "J"});
@@ -1535,41 +1544,41 @@ static void sheet_view_checked(Work *work, const WindowFrame *frame, const char 
                      .x = middle_x, .y = row_y);
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x + (width / 2),
                      .y = row_y - REDDO_SKELETONVIEW_ROW);
-    const int keyed = (shown_read().sheet_from == 0.0f) && (shown_read().sheet_first == 0u);
+    const int keyed = (shown_now()->sheet_from == 0.0f) && (shown_now()->sheet_first == 0u);
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = row_y);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     reddo_skeletonview_camera_given(&(Input){.type = INPUT_KEY_RELEASED, .name = "J"});
-    check_that(keyed && (shown_read().sheet_from == from), "J with a left drag pans the Dopesheet");
+    check_that(keyed && (shown_now()->sheet_from == from), "J with a left drag pans the Dopesheet");
     reddo_skeletonview_camera_keyed(REDDO_SKELETONVIEW_PAN_MOVE);
     EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = row_y);
     EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = middle_x + (width / 2),
                .y = row_y - REDDO_SKELETONVIEW_ROW);
-    const int pointed = (shown_read().sheet_from == 0.0f) && (shown_read().sheet_first == 0u);
+    const int pointed = (shown_now()->sheet_from == 0.0f) && (shown_now()->sheet_first == 0u);
     EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = row_y);
     reddo_skeletonview_camera_given(&(Input){.type = INPUT_KEY_RELEASED, .name = "M"});
     EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = ruler_x, .y = row_y);
-    check_that(pointed && (shown_read().sheet_from == from),
+    check_that(pointed && (shown_now()->sheet_from == from),
                "Pan Move pans the Dopesheet along one axis, and the release of its key ends the pan");
     (void)EMBED_CALL(window_work.right_press, WorkCfg, .work = work, .frame = frame, .index = REDDO_SKELETONVIEW_SHEET,
                      .x = middle_x, .y = row_y);
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x + 2,
                      .y = row_y - REDDO_SKELETONVIEW_ROW);
-    const unsigned int lower = shown_read().sheet_first;
+    const unsigned int lower = shown_now()->sheet_first;
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x + (width / 2), .y = row_y);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    check_that((lower == 1u) && (shown_read().sheet_first == 0u) && (shown_read().sheet_from == from),
+    check_that((lower == 1u) && (shown_now()->sheet_first == 0u) && (shown_now()->sheet_from == from),
                "a right drag that goes down first pans the rows alone");
     (void)EMBED_CALL(window_work.right_press, WorkCfg, .work = work, .frame = frame, .index = REDDO_SKELETONVIEW_SHEET,
                      .x = middle_x, .y = row_y);
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x - (width / 16), .y = row_y,
                      .mods = MOD_ALT);
-    const float wider = shown_read().sheet_across;
+    const float wider = shown_now()->sheet_across;
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x, .y = row_y,
                      .mods = MOD_ALT);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     // a sixteenth of the width is one turn of the wheel
-    check_that((wider > 2.18f) && (wider < 2.21f) && near(shown_read().sheet_across, 2.0f) &&
-                   near(shown_read().sheet_from, from),
+    check_that((wider > 2.18f) && (wider < 2.21f) && near(shown_now()->sheet_across, 2.0f) &&
+                   near(shown_now()->sheet_from, from),
                "Alt with a right drag to the left zooms the columns out, and a drag back puts them back");
     const int bar_y = sheet_y + REDDO_SKELETONVIEW_GAP + 1;
     int found = 0;
@@ -1579,35 +1588,35 @@ static void sheet_view_checked(Work *work, const WindowFrame *frame, const char 
         found |= part_looked(x, bar_y) == REDDO_SKELETONVIEW_CURRENT;
     }
     check_that(found && (pressed(work, frame, REDDO_SKELETONVIEW_CURRENT) == (int)WORK_TAKEN) &&
-                   shown_read().sheet_current,
+                   shown_now()->sheet_current,
                "Current stands in the bar of the Dopesheet, and a press turns it on");
     toast_gone(key);
     (void)EMBED_CALL(reddo_skeleton_sheet.framed, ReddoSkeletonEditorCfg, .at = 1u);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_LOOP);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_PLAY);
     check_that(stepped_at(key, EMBED_CALL(reddo_skeleton_editor.deadline_ms, ReddoSkeletonEditorCfg, .key = key)) &&
-                   (shown_read().at == 0u) && (shown_read().sheet_from == 0.0f),
+                   (shown_now()->at == 0u) && (shown_now()->sheet_from == 0.0f),
                "with Current on, the columns follow the frame on show in a playback");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CURRENT);
     (void)EMBED_CALL(window_work.right_press, WorkCfg, .work = work, .frame = frame, .index = REDDO_SKELETONVIEW_SHEET,
                      .x = middle_x, .y = row_y);
     (void)EMBED_CALL(window_work.moved, WorkCfg, .work = work, .frame = frame, .x = middle_x - (width / 2), .y = row_y);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    const float kept = shown_read().sheet_from;
+    const float kept = shown_now()->sheet_from;
     (void)stepped_at(key, EMBED_CALL(reddo_skeleton_editor.deadline_ms, ReddoSkeletonEditorCfg, .key = key));
     (void)stepped_at(key, EMBED_CALL(reddo_skeleton_editor.deadline_ms, ReddoSkeletonEditorCfg, .key = key));
-    check_that(!shown_read().sheet_current && (shown_read().at == 0u) && (kept > 0.9f) &&
-                   (shown_read().sheet_from == kept),
+    check_that(!shown_now()->sheet_current && (shown_now()->at == 0u) && (kept > 0.9f) &&
+                   (shown_now()->sheet_from == kept),
                "with Current off, the columns stay in a playback");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_PLAY);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_LOOP);
     (void)EMBED_CALL(window_work.wheel, WorkCfg, .work = work, .frame = frame, .x = ruler_x, .y = ruler_y, .rows = 10);
-    check_that((shown_read().sheet_across > 3.0f) && (shown_read().sheet_across <= 100.0f),
+    check_that((shown_now()->sheet_across > 3.0f) && (shown_now()->sheet_across <= 100.0f),
                "the wheel down over the ruler zooms out past the end of the animation");
     (void)EMBED_CALL(window_work.wheel, WorkCfg, .work = work, .frame = frame, .x = ruler_x, .y = ruler_y, .rows = 64);
-    check_that(shown_read().sheet_across == 100.0f, "a short animation has at most 100 columns across the view");
+    check_that(shown_now()->sheet_across == 100.0f, "a short animation has at most 100 columns across the view");
     EMBED_CALL(reddo_skeleton_timeline.fitted, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
-    check_that((shown_read().sheet_from == 0.0f) && (shown_read().sheet_across == 3.0f),
+    check_that((shown_now()->sheet_from == 0.0f) && (shown_now()->sheet_across == 3.0f),
                "a fit of the columns shows each key");
     (void)EMBED_CALL(reddo_skeleton_sheet.framed, ReddoSkeletonEditorCfg, .at = 0u);
 }
@@ -1638,8 +1647,8 @@ static void offset_range_checked(Work *work, const WindowFrame *frame, const cha
     (void)pressed(work, frame, REDDO_SKELETONVIEW_LOOPING + 1u);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_SHIFTING + 1u);
     // the keys of the bone root are at the frames 0, 2, 3 and 4, and the second is at the frame 2
-    const unsigned int middle = REDDO_SKELETONVIEW_KEYS + shown_read().sheet[1].first + 1u;
-    check_that((shown_read().loop_ends[0] == 0u) && (shown_read().loop_ends[1] == 3u) && shown_read().sheet_offset &&
+    const unsigned int middle = REDDO_SKELETONVIEW_KEYS + shown_now()->sheet[1].first + 1u;
+    check_that((shown_now()->loop_ends[0] == 0u) && (shown_now()->loop_ends[1] == 3u) && shown_now()->sheet_offset &&
                    (key_pressed(work, frame, middle, sheet_column_x(frame, 2u), row_y, 0u, 1u) == (int)WORK_CURSOR) &&
                    (moved_to(work, frame, sheet_column_x(frame, 4u), row_y, 0u) == WORK_EDITED) &&
                    view_holds(key, "time 0\nroot.rotate(deg 0)\ntime 0.5\nroot.rotate(deg 180)\ntime 1.5\n"
@@ -1689,7 +1698,7 @@ static void sheet_settings_checked(Work *work, const WindowFrame *frame)
     check_that(
         first.view_settings[REDDO_SKELETON_SETTING_TOOLBAR] && first.view_settings[REDDO_SKELETON_SETTING_ROWS] &&
             !first.view_settings[REDDO_SKELETON_SETTING_SYNC] && (play == 1u) && (copy == 1u) &&
-            !shown_read().view_settings[REDDO_SKELETON_SETTING_TOOLBAR] && (play_after == 0u) && (copy_after == 0u),
+            !shown_now()->view_settings[REDDO_SKELETON_SETTING_TOOLBAR] && (play_after == 0u) && (copy_after == 0u),
         "Toolbar starts on, and off it hides the bar of the Dopesheet and the strip at its foot");
     EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_TOOLBAR);
     const unsigned int named =
@@ -1699,8 +1708,8 @@ static void sheet_settings_checked(Work *work, const WindowFrame *frame)
         EMBED_CALL(window_work.hit, WorkCfg, .work_read = work, .frame = frame, .x = names_x, .y = ruler_y);
     EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_ROWS);
     check_that((named != REDDO_SKELETONVIEW_RULER) && (unnamed == REDDO_SKELETONVIEW_RULER) &&
-                   shown_read().view_settings[REDDO_SKELETON_SETTING_TOOLBAR] &&
-                   shown_read().view_settings[REDDO_SKELETON_SETTING_ROWS],
+                   shown_now()->view_settings[REDDO_SKELETON_SETTING_TOOLBAR] &&
+                   shown_now()->view_settings[REDDO_SKELETON_SETTING_ROWS],
                "Rows off hides the names, and the ruler starts at the left edge. Each setting turns back on");
 }
 
@@ -1708,12 +1717,12 @@ static void sheet_settings_checked(Work *work, const WindowFrame *frame)
 static void settings_set_checked(void)
 {
     EMBED_CALL(reddo_skeleton_sheet.setting_set, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_TOOLBAR, .on = 0);
-    const int off = !shown_read().view_settings[REDDO_SKELETON_SETTING_TOOLBAR];
+    const int off = !shown_now()->view_settings[REDDO_SKELETON_SETTING_TOOLBAR];
     EMBED_CALL(reddo_skeleton_sheet.setting_set, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_TOOLBAR, .on = 0);
-    check_that(off && !shown_read().view_settings[REDDO_SKELETON_SETTING_TOOLBAR],
+    check_that(off && !shown_now()->view_settings[REDDO_SKELETON_SETTING_TOOLBAR],
                "Toolbar set off is off, and a second set leaves it off");
     EMBED_CALL(reddo_skeleton_sheet.setting_set, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_TOOLBAR, .on = 1);
-    check_that(shown_read().view_settings[REDDO_SKELETON_SETTING_TOOLBAR], "Toolbar set on is on");
+    check_that(shown_now()->view_settings[REDDO_SKELETON_SETTING_TOOLBAR], "Toolbar set on is on");
 }
 
 // a sum of the pixels of the 200 by 200 pixels from `x`, `y`, which a bone over them changes
@@ -1739,7 +1748,7 @@ static void preview_checked(Raster *raster, Work *work, const WindowFrame *frame
     int y = 0;
     EMBED_CALL(reddo_skeleton_panes.turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_PANE_PREVIEW);
     (void)stepped_at(key, 1000ULL);
-    const ReddoSkeletonPreviewShown opened = shown_read().preview;
+    const ReddoSkeletonPreviewShown opened = shown_now()->preview;
     check_that(pane_shown(REDDO_SKELETON_PANE_PREVIEW) && opened.ready && (opened.list_count != 0u) &&
                    part_found(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_LIST, &x, &y),
                "the Preview opens over the view, and lists the animations of the text");
@@ -1748,16 +1757,16 @@ static void preview_checked(Raster *raster, Work *work, const WindowFrame *frame
     const int set = pressed(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_LIST) == (int)WORK_TAKEN;
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     (void)stepped_at(key, 1100ULL);
-    const ReddoSkeletonPreviewShown played = shown_read().preview;
+    const ReddoSkeletonPreviewShown played = shown_now()->preview;
     check_that(set && (played.animations[0] == 0u) && (played.frame.width != 0u) && !alpha_zero,
                "a press on an animation sets it on track 0, the pose draws, and track 0 shows no Alpha");
     const unsigned int bones = part + REDDO_SKELETONVIEW_PREVIEW_SWITCHES + REDDO_SKELETON_PREVIEW_BONES;
-    const unsigned int none = shown_read().preview.bone_count;
+    const unsigned int none = shown_now()->preview.bone_count;
     (void)pressed(work, frame, bones);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     (void)stepped_at(key, 1200ULL);
-    const ReddoSkeletonPreviewShown boned = shown_read().preview;
-    check_that((none == 0u) && (boned.bone_count == shown_read().head->bones) &&
+    const ReddoSkeletonPreviewShown boned = shown_now()->preview;
+    check_that((none == 0u) && (boned.bone_count == shown_now()->head->bones) &&
                    ((boned.bones_shown[0] & 1ULL) == 1ULL) &&
                    ((boned.switches[1] >> REDDO_SKELETON_PREVIEW_BONES) == 1u),
                "Show bones gives the bones of the pose, and it is on for each track");
@@ -1770,7 +1779,7 @@ static void preview_checked(Raster *raster, Work *work, const WindowFrame *frame
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     (void)stepped_at(key, 1300ULL);
     drawn(raster, work, frame, palette);
-    check_that((shown_read().preview.bone_count == 0u) && (inked != preview_inked(raster, bones_x, bones_y)),
+    check_that((shown_now()->preview.bone_count == 0u) && (inked != preview_inked(raster, bones_x, bones_y)),
                "the Preview draws the bones, and a second press on Show bones takes them away");
     (void)pressed(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_TRACKS + 1u);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
@@ -1778,7 +1787,7 @@ static void preview_checked(Raster *raster, Work *work, const WindowFrame *frame
         part_found(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_SLIDERS + REDDO_SKELETON_PREVIEW_ALPHA, &x, &y);
     (void)pressed(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_SWITCHES + REDDO_SKELETON_PREVIEW_ADDITIVE);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    const ReddoSkeletonPreviewShown tracked = shown_read().preview;
+    const ReddoSkeletonPreviewShown tracked = shown_now()->preview;
     check_that((tracked.track == 1u) && alpha_one && ((tracked.switches[1] >> REDDO_SKELETON_PREVIEW_ADDITIVE) & 1u),
                "a press on track 1 makes it active with Alpha on show, and a press on Additive turns it on");
     int speed_x = 0;
@@ -1787,18 +1796,18 @@ static void preview_checked(Raster *raster, Work *work, const WindowFrame *frame
     (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame,
                      .index = part + REDDO_SKELETONVIEW_PREVIEW_SLIDERS, .x = speed_x + 2000, .y = speed_y);
     (void)moved_to(work, frame, speed_x + 2000, speed_y, 0u);
-    const ReddoSkeletonPreviewShown slid = shown_read().preview;
+    const ReddoSkeletonPreviewShown slid = shown_now()->preview;
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     check_that((slid.slider == REDDO_SKELETON_PREVIEW_SPEED + 1u) &&
                    (slid.sliders[1][REDDO_SKELETON_PREVIEW_SPEED] == REDDO_SKELETON_PREVIEW_SPEED_MOST) &&
-                   (shown_read().preview.slider == 0u),
+                   (shown_now()->preview.slider == 0u),
                "a drag of Speed to its right end puts it at its most, and the release lets it go");
     (void)pressed(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_LIST);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    const unsigned int on_one = shown_read().preview.animations[1];
+    const unsigned int on_one = shown_now()->preview.animations[1];
     check_that((on_one == 0u) &&
                    (right_pressed(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_TRACKS + 1u) == WORK_TAKEN) &&
-                   (shown_read().preview.animations[1] == REDDO2D_NONE),
+                   (shown_now()->preview.animations[1] == REDDO2D_NONE),
                "a right press on a track empties it");
     int track_x = 0;
     int track_y = 0;
@@ -1806,18 +1815,18 @@ static void preview_checked(Raster *raster, Work *work, const WindowFrame *frame
     (void)part_found(work, frame, second, &track_x, &track_y);
     const WorkCfg middle = {.work = work, .frame = frame, .index = second, .x = track_x, .y = track_y};
     const int put = window_work.middle_press(&middle) == WORK_TAKEN;
-    const unsigned int active = shown_read().preview.animations[1];
-    check_that(put && (active < shown_read().preview.list_count) &&
-                   EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = shown_read().preview.list[active].name,
-                              .other = shown_read().span->name, .cap = REDDO2D_CHAIN_BYTES) &&
-                   (window_work.middle_press(&middle) == WORK_TAKEN) && (shown_read().preview.animations[1] == active),
+    const unsigned int active = shown_now()->preview.animations[1];
+    check_that(put && (active < shown_now()->preview.list_count) &&
+                   EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = shown_now()->preview.list[active].name,
+                              .other = shown_now()->span->name, .cap = REDDO2D_CHAIN_BYTES) &&
+                   (window_work.middle_press(&middle) == WORK_TAKEN) && (shown_now()->preview.animations[1] == active),
                "a middle press on a track puts the active animation on it, and a second one leaves it there");
     (void)right_pressed(work, frame, second);
     (void)pressed(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_TRACKS);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     (void)pressed(work, frame, part + REDDO_SKELETONVIEW_PREVIEW_LIST);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    check_that(shown_read().preview.animations[0] == REDDO2D_NONE,
+    check_that(shown_now()->preview.animations[0] == REDDO2D_NONE,
                "a second press on the animation of track 0 empties the track");
     check_that((pressed(work, frame, part + 2u) == (int)WORK_TAKEN) && !pane_shown(REDDO_SKELETON_PANE_PREVIEW),
                "the close mark closes the Preview");
@@ -1832,7 +1841,7 @@ static void sync_checked(Work *work, const WindowFrame *frame)
     const Rect rect = panel_body(frame, REDDO_PANEL_FOOT);
     const int middle = rect.y + (rect.height / 2);
     (void)EMBED_CALL(reddo_skeleton_graph.tabbed, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_EDITOR_DOPESHEET);
-    const unsigned int keys = shown_read().key_count;
+    const unsigned int keys = shown_now()->key_count;
     EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_SYNC);
     const ReddoSkeletonEditorShown synced = shown_read();
     int lock_x = 0;
@@ -1849,18 +1858,18 @@ static void sync_checked(Work *work, const WindowFrame *frame)
     (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame, .index = REDDO_SKELETONVIEW_PLOTTING,
                      .x = frame_x, .y = frame_y);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    check_that(shown_read().tab == REDDO_SKELETON_EDITOR_GRAPH, "a press in the Graph half puts the Graph on show");
+    check_that(shown_now()->tab == REDDO_SKELETON_EDITOR_GRAPH, "a press in the Graph half puts the Graph on show");
     // the rows of the Graph are the rows of the editor, and so the check reads the dot before the second press
     EMBED_CALL(reddo_skeleton_graph.dotted, ReddoSkeletonEditorCfg, .at = 0u);
-    const unsigned int dot = shown_read().graph[0].shown;
-    const unsigned int hidden = shown_read().key_count;
+    const unsigned int dot = shown_now()->graph[0].shown;
+    const unsigned int hidden = shown_now()->key_count;
     EMBED_CALL(reddo_skeleton_graph.dotted, ReddoSkeletonEditorCfg, .at = 0u);
-    check_that((dot == 0u) && (hidden == 0u) && (shown_read().key_count == keys),
+    check_that((dot == 0u) && (hidden == 0u) && (shown_now()->key_count == keys),
                "with the dot of each curve off, the Dopesheet shows no key, and the dots on show them again");
     EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SETTING_SYNC);
     (void)EMBED_CALL(reddo_skeleton_graph.tabbed, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_EDITOR_DOPESHEET);
-    check_that(!shown_read().view_settings[REDDO_SKELETON_SETTING_SYNC] && (shown_read().graph_rows == 0u) &&
-                   (shown_read().key_count == keys),
+    check_that(!shown_now()->view_settings[REDDO_SKELETON_SETTING_SYNC] && (shown_now()->graph_rows == 0u) &&
+                   (shown_now()->key_count == keys),
                "Sync off gives back the tabs and each key");
 }
 
@@ -1881,18 +1890,18 @@ static void sheet_box_checked(Work *work, const WindowFrame *frame, const char *
 {
     (void)EMBED_CALL(reddo_skeleton_graph.tabbed, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_EDITOR_DOPESHEET);
     sheet_boxed(-0.4f, 2.4f, 0, 1000ULL, 1010ULL);
-    const unsigned int quick = shown_read().sheet_box_count;
+    const unsigned int quick = shown_now()->sheet_box_count;
     sheet_boxed(-0.4f, 2.4f, 0, 2000ULL, 2400ULL);
     const ReddoSkeletonEditorShown kept = shown_read();
     check_that((quick == 0u) && (kept.sheet_box_count == 1u) && (kept.sheet_boxes[0] == 0.0f) &&
                    (kept.sheet_boxes[2] == 2.0f),
                "a quick release keeps no box, and a pause keeps the box round its keys");
     sheet_boxed(1.6f, 2.4f, 1, 3000ULL, 3400ULL);
-    const unsigned int added = shown_read().sheet_box_count;
+    const unsigned int added = shown_now()->sheet_box_count;
     sheet_boxed(-0.4f, 2.4f, 0, 4000ULL, 4400ULL);
     int edge_x = 0;
     int edge_y = 0;
-    check_that((added == 2u) && (shown_read().sheet_box_count == 1u) &&
+    check_that((added == 2u) && (shown_now()->sheet_box_count == 1u) &&
                    part_found(work, frame, REDDO_SKELETONVIEW_BOX_EDGES + 1u, &edge_x, &edge_y),
                "Ctrl keeps a second box, a box without Ctrl takes their place, and its right edge stands in the view");
     const int edged = EMBED_CALL(reddo_skeleton_sheet.edged, ReddoSkeletonEditorCfg, .at = 1u, .place = 2.0f);
@@ -1900,7 +1909,7 @@ static void sheet_box_checked(Work *work, const WindowFrame *frame, const char *
         EMBED_CALL(reddo_skeleton_sheet.swept, ReddoSkeletonEditorCfg, .place = 4.0f, .row_place = 1.0f);
     EMBED_CALL(reddo_skeleton_editor.released, ReddoSkeletonEditorCfg, .now_ms = 5000ULL);
     check_that(edged && written && view_holds(key, "time 0\nroot.rotate(deg 0)\ntime 2\nroot.rotate(deg 180)\n") &&
-                   (shown_read().sheet_boxes[0] == 0.0f) && (shown_read().sheet_boxes[2] == 4.0f),
+                   (shown_now()->sheet_boxes[0] == 0.0f) && (shown_now()->sheet_boxes[2] == 4.0f),
                "a drag of the right edge scales the keys from the left edge, and the box with them");
     check_that(undone(work, frame, key), "one undo takes back the scale of the box");
     sheet_boxed(-0.4f, 2.4f, 0, 6000ULL, 6400ULL);
@@ -1921,7 +1930,7 @@ static unsigned int foot_clicked(Work *work, const WindowFrame *frame, unsigned 
 {
     (void)key_pressed(work, frame, index, x, y, 0u, 1u);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    return shown_read().at;
+    return shown_now()->at;
 }
 
 // Box select pause, Jump to frame, Jump to key and Drag to edit of Spine, each of them on and off. The keys of the
@@ -1959,7 +1968,7 @@ static void foot_settings_checked(Work *work, const WindowFrame *frame, const ch
     setting_put(REDDO_SKELETON_SETTING_SHEET_KEY, 1);
     setting_put(REDDO_SKELETON_SETTING_SHEET_PAUSE, 0);
     sheet_boxed(-0.4f, 2.4f, 0, 1000ULL, 1010ULL);
-    check_that(shown_read().sheet_box_count == 1u, "with Box select pause off, a quick release keeps the box");
+    check_that(shown_now()->sheet_box_count == 1u, "with Box select pause off, a quick release keeps the box");
     setting_put(REDDO_SKELETON_SETTING_SHEET_PAUSE, 1);
     sheet_boxed(-0.4f, 2.4f, 0, 2000ULL, 2010ULL);
 
@@ -1968,7 +1977,7 @@ static void foot_settings_checked(Work *work, const WindowFrame *frame, const ch
     (void)pressed(work, frame, REDDO_SKELETONVIEW_PLOTTING + 1u);
     (void)shown_read();
     (void)pressed(work, frame, REDDO_SKELETONVIEW_PLOTTING + 1u);
-    const unsigned int keys = REDDO_SKELETONVIEW_PLOT_KEYS + shown_read().graph[2].first_key;
+    const unsigned int keys = REDDO_SKELETONVIEW_PLOT_KEYS + shown_now()->graph[2].first_key;
     const int plotted = part_found(work, frame, keys, &x[0], &y[0]) && part_found(work, frame, keys + 1u, &x[1], &y[1]);
     const int across = (x[0] + x[1]) / 2;
     // the room in the corner over the curve, which rises from the first key to the last one
@@ -1985,13 +1994,13 @@ static void foot_settings_checked(Work *work, const WindowFrame *frame, const ch
     (void)key_pressed(work, frame, REDDO_SKELETONVIEW_PLOT, across, y[1], 0u, 1u);
     const int still = moved_to(work, frame, across + 1, y[1] + 1, 0u) == WORK_TAKEN;
     check_that(still && (moved_to(work, frame, across, y[1] + 12, 0u) == WORK_EDITED) && !view_holds(key, "deg 180)") &&
-                   plot_key_selected(1u) && !shown_read().plot_boxing,
+                   plot_key_selected(1u) && !shown_now()->plot_boxing,
                "with Drag to edit, a drag from empty room moves the selected key");
     check_that(undone(work, frame, key), "one undo takes back the drag from empty room");
     (void)foot_clicked(work, frame, keys + 1u, x[1], y[1]);
     setting_put(REDDO_SKELETON_SETTING_GRAPH_DRAG, 0);
     (void)key_pressed(work, frame, REDDO_SKELETONVIEW_PLOT, across, y[1], 0u, 1u);
-    check_that(!plot_key_selected(1u) && shown_read().plot_boxing,
+    check_that(!plot_key_selected(1u) && shown_now()->plot_boxing,
                "with Drag to edit off, a press in empty room begins a box");
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     setting_put(REDDO_SKELETON_SETTING_GRAPH_DRAG, 1);
@@ -2094,39 +2103,39 @@ static void sheet_fields_checked(Work *work, const WindowFrame *frame, const cha
                      : 0u;
     }
     (void)pressed(work, frame, REDDO_SKELETONVIEW_FIELD + REDDO_SKELETON_FIELD_FRAME);
-    check_that((found == 0x1fu) && (shown_read().frames == 4u) && shown_read().field_open &&
-                   shown_read().field_selected && (shown_read().field_length == 1u) &&
-                   (shown_read().field_text[0] == '0'),
+    check_that((found == 0x1fu) && (shown_now()->frames == 4u) && shown_now()->field_open &&
+                   shown_now()->field_selected && (shown_now()->field_length == 1u) &&
+                   (shown_now()->field_text[0] == '0'),
                "the bar holds the frame field, Loop Start and End with their boxes, and a press opens the frame field");
     check_that((field_typed(work, frame, "3") == (int)WORK_TAKEN) &&
-                   (key_typed(work, frame, "Enter") == (int)WORK_TAKEN) && !shown_read().field_open &&
-                   (shown_read().at == 3u),
+                   (key_typed(work, frame, "Enter") == (int)WORK_TAKEN) && !shown_now()->field_open &&
+                   (shown_now()->at == 3u),
                "a digit typed over the selection and Enter show that frame");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_FIELD + REDDO_SKELETON_FIELD_FRAME);
     (void)field_typed(work, frame, "9");
     (void)field_typed(work, frame, "x");
     (void)field_typed(work, frame, "9");
-    check_that((shown_read().field_length == 2u) && (key_typed(work, frame, "Tab") == (int)WORK_TAKEN) &&
-                   (shown_read().at == 99u),
+    check_that((shown_now()->field_length == 2u) && (key_typed(work, frame, "Tab") == (int)WORK_TAKEN) &&
+                   (shown_now()->at == 99u),
                "a byte other than a digit changes nothing, and Tab shows a frame past the end of the animation");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_FIELD + REDDO_SKELETON_FIELD_FRAME);
     (void)field_typed(work, frame, "2.25");
     (void)key_typed(work, frame, "Enter");
-    check_that((shown_read().at == 2u) && (shown_read().part == 25u) && near(shown_read().moment, 2.25f),
+    check_that((shown_now()->at == 2u) && (shown_now()->part == 25u) && near(shown_now()->moment, 2.25f),
                "a number with a fraction shows the place between two frames");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_PREVIOUS);
-    check_that((shown_read().at == 2u) && (shown_read().part == 0u), "a step back goes to the frame before the place");
+    check_that((shown_now()->at == 2u) && (shown_now()->part == 0u), "a step back goes to the frame before the place");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_NEXT);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_FIELD + REDDO_SKELETON_FIELD_FRAME);
     (void)field_typed(work, frame, "1");
-    check_that((key_typed(work, frame, "Escape") == (int)WORK_TAKEN) && !shown_read().field_open &&
-                   (shown_read().at == 3u),
+    check_that((key_typed(work, frame, "Escape") == (int)WORK_TAKEN) && !shown_now()->field_open &&
+                   (shown_now()->at == 3u),
                "Escape closes the field with no change");
     (void)EMBED_CALL(reddo_skeleton_sheet.framed, ReddoSkeletonEditorCfg, .at = 1u);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_LOOPING);
     (void)EMBED_CALL(reddo_skeleton_sheet.framed, ReddoSkeletonEditorCfg, .at = 3u);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_LOOPING + 1u);
-    check_that((shown_read().loop_ends[0] == 1u) && (shown_read().loop_ends[1] == 3u),
+    check_that((shown_now()->loop_ends[0] == 1u) && (shown_now()->loop_ends[1] == 3u),
                "Loop Start and End set the ends of the loop range to the frame on show");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_LOOP);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_PLAY);
@@ -2134,20 +2143,20 @@ static void sheet_fields_checked(Work *work, const WindowFrame *frame, const cha
     for (unsigned int at = 0u; at < 4u; at += 1u)
     {
         (void)stepped_at(key, EMBED_CALL(reddo_skeleton_editor.deadline_ms, ReddoSkeletonEditorCfg, .key = key));
-        shown_frames[at] = shown_read().at;
+        shown_frames[at] = shown_now()->at;
     }
     check_that((shown_frames[0] == 1u) && (shown_frames[1] == 2u) && (shown_frames[2] == 3u) && (shown_frames[3] == 1u),
                "a playback with Repeat goes round inside the loop range");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_FIELD + REDDO_SKELETON_FIELD_END);
     (void)field_typed(work, frame, "2");
     (void)key_typed(work, frame, "Enter");
-    const unsigned int typed_end = shown_read().loop_ends[1];
+    const unsigned int typed_end = shown_now()->loop_ends[1];
     (void)pressed(work, frame, REDDO_SKELETONVIEW_FIELD + REDDO_SKELETON_FIELD_END);
     (void)key_typed(work, frame, "Backspace");
     (void)key_typed(work, frame, "Enter");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_LOOPING);
-    check_that((typed_end == 2u) && (shown_read().loop_ends[1] == REDDO2D_NONE) &&
-                   (shown_read().loop_ends[0] == REDDO2D_NONE),
+    check_that((typed_end == 2u) && (shown_now()->loop_ends[1] == REDDO2D_NONE) &&
+                   (shown_now()->loop_ends[0] == REDDO2D_NONE),
                "a typed box sets its end, an empty box clears it, and a second press of Loop Start clears its end");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_PLAY);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_LOOP);
@@ -2205,7 +2214,7 @@ static void names_cut_checked(Raster *raster, Work *work, const WindowFrame *fra
 static void graph_checked(Raster *raster, Work *work, const WindowFrame *frame, const Palette *palette, const char *key)
 {
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_TAB + REDDO_SKELETON_EDITOR_GRAPH) == (int)WORK_TAKEN) &&
-                   (shown_read().tab == REDDO_SKELETON_EDITOR_GRAPH),
+                   (shown_now()->tab == REDDO_SKELETON_EDITOR_GRAPH),
                "a press on the tab Graph shows the Graph");
     ReddoSkeletonEditorShown shown = shown_read();
     const ReddoSkeletonGraphRow *const curve = &shown.graph[2];
@@ -2251,19 +2260,19 @@ static void graph_checked(Raster *raster, Work *work, const WindowFrame *frame, 
                "the plot, the dot of a row and the name of a row each hit");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_DOTS + 2u);
     drawn(raster, work, frame, palette);
-    check_that((shown_read().graph[2].shown == 0u) && (shown_read().graph[1].shown == 0u) &&
+    check_that((shown_now()->graph[2].shown == 0u) && (shown_now()->graph[1].shown == 0u) &&
                    !column_holds(raster, middle_x, middle_y, palette->mark[1]),
                "a press on the dot of the curve that shows alone hides it");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_DOTS + 1u);
-    check_that(shown_read().graph[2].shown == 1u, "a press on the dot of the bone shows its curves");
-    (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = shown_read().graph[2].first_key);
+    check_that(shown_now()->graph[2].shown == 1u, "a press on the dot of the bone shows its curves");
+    (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = shown_now()->graph[2].first_key);
     check_that(
         plot_key_selected(0u) && !plot_key_selected(1u) &&
             (EMBED_CALL(window_work.key, WorkCfg, .work = work, .frame = frame, .name = "Mod+A") == (int)WORK_TAKEN) &&
             plot_key_selected(0u) && plot_key_selected(1u),
         "Ctrl+A in the Graph selects each key of the curve of the last press");
     // a press with Ctrl takes the first key out, and the last key stays as the selection
-    (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = shown_read().graph[2].first_key,
+    (void)EMBED_CALL(reddo_skeleton_graph.keyed, ReddoSkeletonEditorCfg, .at = shown_now()->graph[2].first_key,
                      .adds = 1);
     check_that(!plot_key_selected(0u) && plot_key_selected(1u), "a press with Ctrl takes a key out after Ctrl+A");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_PLOTTING);
@@ -2289,10 +2298,10 @@ static void graph_checked(Raster *raster, Work *work, const WindowFrame *frame, 
     (void)pressed(work, frame, REDDO_SKELETONVIEW_PLOTTING + 1u);
     (void)EMBED_CALL(window_work.press, WorkCfg, .work = work, .frame = frame, .index = REDDO_SKELETONVIEW_PLOT_RULER,
                      .x = middle_x, .y = plot.y - 2);
-    check_that(shown_read().at == 1u, "a press on the ruler of the plot shows its frame");
+    check_that(shown_now()->at == 1u, "a press on the ruler of the plot shows its frame");
     (void)moved_to(work, frame, plot.x, plot.y - 2, 0u);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    check_that(shown_read().at == 0u, "a drag on the ruler of the plot scrubs");
+    check_that(shown_now()->at == 0u, "a drag on the ruler of the plot scrubs");
     (void)EMBED_CALL(reddo_skeleton_sheet.framed, ReddoSkeletonEditorCfg, .at = 0u);
     right_drag_checked(work, frame, plot, middle_x, middle_y);
     plot_edits_checked(work, frame, key, plot);
@@ -2314,7 +2323,7 @@ static void graph_checked(Raster *raster, Work *work, const WindowFrame *frame, 
                "a press on the name of the bone puts the cursor on its statement");
     names_cut_checked(raster, work, frame, palette);
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_TAB + REDDO_SKELETON_EDITOR_DOPESHEET) == (int)WORK_TAKEN) &&
-                   (shown_read().tab == REDDO_SKELETON_EDITOR_DOPESHEET),
+                   (shown_now()->tab == REDDO_SKELETON_EDITOR_DOPESHEET),
                "a press on the tab Dopesheet shows the Dopesheet again");
     foot_checked(work, frame);
     names_cut_checked(raster, work, frame, palette);
@@ -2345,7 +2354,7 @@ static void offset_checked(Work *work, const WindowFrame *frame, const char *key
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = key);
     const int looped = view_holds(key, "time 2\nroot.rotate(deg 0)\nend\n");
     // the key of 0 at the frame 4 adds a key to the overview, and thus the row of the bone starts one key later
-    const unsigned int root = REDDO_SKELETONVIEW_KEYS + shown_read().sheet[1].first;
+    const unsigned int root = REDDO_SKELETONVIEW_KEYS + shown_now()->sheet[1].first;
     check_that(looped && (root == first + 1u) &&
                    (key_pressed(work, frame, root, start_x, row_y, 0u, 1u) == (int)WORK_CURSOR) &&
                    (moved_to(work, frame, middle_x, row_y, MOD_CONTROL | MOD_ALT) == WORK_EDITED) &&
@@ -2378,7 +2387,7 @@ static int key_selected(unsigned int at)
 // of a frame. A double press deletes a key, and Delete deletes the selected keys. One undo takes back each edit
 static void edits_checked(Raster *raster, Work *work, const WindowFrame *frame, const Palette *palette, const char *key)
 {
-    const unsigned int first = REDDO_SKELETONVIEW_KEYS + shown_read().sheet[1].first;
+    const unsigned int first = REDDO_SKELETONVIEW_KEYS + shown_now()->sheet[1].first;
     const Rect rect = panel_body(frame, REDDO_PANEL_FOOT);
     const int sheet_y = rect.y;
     const int row_y = sheet_y + REDDO_SKELETONVIEW_BAR + (2 * REDDO_SKELETONVIEW_ROW) + (REDDO_SKELETONVIEW_ROW / 2);
@@ -2402,15 +2411,15 @@ static void edits_checked(Raster *raster, Work *work, const WindowFrame *frame, 
     check_that((room == REDDO_SKELETONVIEW_SHEET) && !key_selected(0u) && !key_selected(1u),
                "a press on empty room begins a box, and the selection is empty");
     check_that((moved_to(work, frame, sheet_frame_x(frame, 2u) + 4, row_y + 2, 0u) == WORK_CURSOR) &&
-                   !key_selected(0u) && key_selected(1u) && shown_read().boxing,
+                   !key_selected(0u) && key_selected(1u) && shown_now()->boxing,
                "the box selects the key inside it");
     drawn(raster, work, frame, palette);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
-    check_that(!shown_read().boxing, "the release ends the box");
+    check_that(!shown_now()->boxing, "the release ends the box");
     check_that((key_pressed(work, frame, first, start_x, row_y, 0u, 1u) == (int)WORK_CURSOR) && key_selected(0u) &&
                    !key_selected(1u) && (moved_to(work, frame, middle_x, row_y, 0u) == WORK_EDITED) &&
                    view_holds(key, "time 0.5\nroot.rotate(deg 0)\ntime 1\n") &&
-                   (shown_read().keys[shown_read().sheet[1].first].frame == 1u) && key_selected(0u),
+                   (shown_now()->keys[shown_now()->sheet[1].first].frame == 1u) && key_selected(0u),
                "a drag moves the key a whole frame under a time of its own, and it stays selected");
     check_that(undone(work, frame, key), "one undo takes back the move");
     check_that((key_pressed(work, frame, first, start_x, row_y, MOD_CONTROL | MOD_SHIFT, 1u) == (int)WORK_CURSOR) &&
@@ -2439,13 +2448,13 @@ static void edits_checked(Raster *raster, Work *work, const WindowFrame *frame, 
     }
     check_that(
         (toggles == 7u) && (pressed(work, frame, REDDO_SKELETONVIEW_SHIFTING) == (int)WORK_TAKEN) &&
-            shown_read().sheet_shift && (key_pressed(work, frame, first, start_x, row_y, 0u, 1u) == (int)WORK_CURSOR) &&
+            shown_now()->sheet_shift && (key_pressed(work, frame, first, start_x, row_y, 0u, 1u) == (int)WORK_CURSOR) &&
             (moved_to(work, frame, middle_x, row_y, 0u) == WORK_EDITED) &&
             view_holds(key, "time 0.5\nroot.rotate(deg 0)\ntime 1.5\nroot.rotate(deg 180)\n"),
         "the foot holds Shift, Offset and Adjust, and with Shift on a drag carries the keys after the moved key");
     check_that(undone(work, frame, key), "one undo takes back the move with Shift on");
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_SHIFTING + 1u) == (int)WORK_TAKEN) &&
-                   shown_read().sheet_offset &&
+                   shown_now()->sheet_offset &&
                    (key_pressed(work, frame, first, start_x, row_y, 0u, 1u) == (int)WORK_CURSOR) &&
                    (moved_to(work, frame, middle_x, row_y, 0u) == WORK_EDITED) &&
                    view_holds(key, "time 0.5\nroot.rotate(deg 0)\ntime 1\nroot.rotate(deg 180)\n"),
@@ -2453,7 +2462,7 @@ static void edits_checked(Raster *raster, Work *work, const WindowFrame *frame, 
     check_that(undone(work, frame, key), "one undo takes back the move with Offset on");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_SHIFTING);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_SHIFTING + 1u);
-    check_that(!shown_read().sheet_shift && !shown_read().sheet_offset, "a second press turns Shift and Offset off");
+    check_that(!shown_now()->sheet_shift && !shown_now()->sheet_offset, "a second press turns Shift and Offset off");
     offset_checked(work, frame, key, first, row_y);
     check_that((key_pressed(work, frame, first, start_x, row_y, 0u, 1u) == (int)WORK_CURSOR) &&
                    (moved_to(work, frame, middle_x - 3, row_y, MOD_SHIFT) == WORK_EDITED) &&
@@ -2532,7 +2541,7 @@ static void adjust_checked(Work *work, const WindowFrame *frame, const char *key
     check_that(keys_selected_at(0u), "with no key before the selected keys, the selection stays");
     EMBED_CALL(reddo_skeleton_sheet.all, ReddoSkeletonEditorCfg, .key = key);
     EMBED_CALL(reddo_skeleton_sheet.all, ReddoSkeletonEditorCfg, .key = key);
-    check_that((pressed(work, frame, REDDO_SKELETONVIEW_SHIFTING + 2u) == (int)WORK_TAKEN) && shown_read().sheet_adjust,
+    check_that((pressed(work, frame, REDDO_SKELETONVIEW_SHIFTING + 2u) == (int)WORK_TAKEN) && shown_now()->sheet_adjust,
                "a press on Adjust turns it on");
     check_that((bone_dragged(work, frame, box) == WORK_EDITED) &&
                    view_holds(key, "time 0\nroot.rotate(deg 0)\nroot.translate(px 4 0)\ntime 1\n"
@@ -2549,12 +2558,12 @@ static void adjust_checked(Work *work, const WindowFrame *frame, const char *key
                "one undo takes back the drag with Adjust");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_SHIFTING + 2u);
     text_undone(key);
-    check_that(undone(work, frame, key) && !shown_read().sheet_adjust,
+    check_that(undone(work, frame, key) && !shown_now()->sheet_adjust,
                "two more undos take back the keys of translate, and a second press turns Adjust off");
     EMBED_CALL(reddo_skeleton_key.automatic, ReddoSkeletonEditorCfg, .key = key);
-    const int automatic = shown_read().auto_key;
+    const int automatic = shown_now()->auto_key;
     (void)pressed(work, frame, REDDO_SKELETONVIEW_SHIFTING + 2u);
-    check_that(automatic && !shown_read().auto_key, "Auto Key goes off as Adjust comes on");
+    check_that(automatic && !shown_now()->auto_key, "Auto Key goes off as Adjust comes on");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_SHIFTING + 2u);
 }
 
@@ -2598,7 +2607,7 @@ static void keys_checked(Raster *raster, Work *work, const WindowFrame *frame, c
                    (key_state(REDDO2D_TOOL_TRANSLATE) == REDDO_SKELETON_EDITOR_KEY_KEYED),
                "K keys the change at the frame on show");
     check_that(undone(work, frame, key), "one undo takes back the key");
-    check_that((pressed(work, frame, REDDO_SKELETONVIEW_AUTO) == (int)WORK_TAKEN) && shown_read().auto_key,
+    check_that((pressed(work, frame, REDDO_SKELETONVIEW_AUTO) == (int)WORK_TAKEN) && shown_now()->auto_key,
                "a press on Auto Key turns it on");
     check_that((bone_dragged(work, frame, box) == WORK_EDITED) && view_holds(key, "root.translate(px 4 0)\n") &&
                    (moved_to(work, frame, box.x + 144, box.y + 66, 0u) == WORK_EDITED) &&
@@ -2637,7 +2646,7 @@ static void outlines_checked(Raster *raster, Work *work, const WindowFrame *fram
     (void)pressed(work, frame, REDDO_SKELETONVIEW_MODE);
     drawn(raster, work, frame, palette);
     const Rect box = box_placed(frame);
-    check_that((shown_read().outline_count == 3u) && (pixel_at(raster, box.x + 64, box.y + 88) == 0xffff7f00u) &&
+    check_that((shown_now()->outline_count == 3u) && (pixel_at(raster, box.x + 64, box.y + 88) == 0xffff7f00u) &&
                    (pixel_at(raster, box.x + 16, box.y + 88) == 0xffff7f00u),
                "the path draws its curve in the orange of a path of Spine");
     check_that((pixel_at(raster, box.x + 64, box.y + 8) == 0xff00ff00u) &&
@@ -2700,14 +2709,14 @@ static void animate_checked(Raster *raster, Work *work, const WindowFrame *frame
                "the first frame shows the bone as the setup pose does");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_NEXT);
     drawn(raster, work, frame, palette);
-    check_that((shown_read().at == 1u) && (pixel_at(raster, box.x + 80, box.y + 64) != 0xff989898u) &&
+    check_that((shown_now()->at == 1u) && (pixel_at(raster, box.x + 80, box.y + 64) != 0xff989898u) &&
                    ((pixel_at(raster, box.x + 64, box.y + 80) == 0xff989898u) ||
                     (pixel_at(raster, box.x + 64, box.y + 48) == 0xff989898u)),
                "the next frame shows the bone a quarter turn on");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_NEXT);
-    check_that(shown_read().at == 2u, "with no loop the next frame of the last frame is past the end");
+    check_that(shown_now()->at == 2u, "with no loop the next frame of the last frame is past the end");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_CONTROL + REDDO_SKELETON_EDITOR_FIRST);
-    check_that(shown_read().at == 0u, "a press on the first control shows the first frame");
+    check_that(shown_now()->at == 0u, "a press on the first control shows the first frame");
     tree_cut_checked(raster, work, frame, palette, key);
     play_checked(raster, work, frame, palette, key);
     sheet_checked(raster, work, frame, palette, key);
@@ -2715,11 +2724,11 @@ static void animate_checked(Raster *raster, Work *work, const WindowFrame *frame
     edits_checked(raster, work, frame, palette, key);
     keys_checked(raster, work, frame, palette, key, box);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_MODE);
-    check_that(shown_read().mode == REDDO_SKELETON_EDITOR_SETUP, "Setup goes back to the setup pose");
+    check_that(shown_now()->mode == REDDO_SKELETON_EDITOR_SETUP, "Setup goes back to the setup pose");
     Position cursor = {0ULL, 0ULL};
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_ANIMATION, "turn")) ==
                 (int)WORK_CURSOR) &&
-                   (shown_read().mode == REDDO_SKELETON_EDITOR_ANIMATE) && (shown_read().span->frames == 2u) &&
+                   (shown_now()->mode == REDDO_SKELETON_EDITOR_ANIMATE) && (shown_now()->span->frames == 2u) &&
                    EMBED_CALL(reddo_text.cursor, ReddoTextCfg, .key = key, .cursor = &cursor) && (cursor.line == 12ULL),
                "a press on the row of an animation makes it active, and puts the cursor on its statement");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_MODE);
@@ -2764,7 +2773,7 @@ int program_main(int word_count, char **words)
     EMBED_CALL(window_work.open, WorkCfg, .work = &work, .table = reddo_skeletonview_work_table(), .frame = &frame);
     // the checks of a play step from frame to frame. The check of the Playback view plays between the frames
     EMBED_CALL(reddo_skeleton_playback.checked, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_PLAYBACK_INTERPOLATED);
-    check_that(shown_read().playback.checks == 0u, "Interpolated is on at the start, and a press turns it off");
+    check_that(shown_now()->playback.checks == 0u, "Interpolated is on at the start, and a press turns it off");
     check_that(!editor_stepped(key, "skel/dot.skeleton"), "before the bake the step reads no sheet");
     drawn(&raster, &work, &frame, palette);
     panels_checked(&work, &frame);
