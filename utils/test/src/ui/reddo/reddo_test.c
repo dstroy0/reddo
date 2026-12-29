@@ -491,7 +491,10 @@ static void reddo_tab_start_checked(Reddo *reddo)
     reddo_tab_path(path, ".words");
     (void)EMBED_CALL(query_path_seconds_internal.remove, QueryPathSecondsCtx, .path = path);
     reddo_tab_path(path, "");
-    check_that(EMBED_CALL(query_from_internal.file_copy, QueryFromCtx, .from = own, .to = path),
+    // a copy of a file is no program on Linux and macOS until it takes the mode of the first one
+    unsigned int mode = 0u;
+    check_that(EMBED_CALL(query_from_internal.file_copy, QueryFromCtx, .from = own, .to = path) &&
+                   platform_file_mode(own, &mode) && platform_file_mode_set(path, mode),
                "a copy of the check stands for the program tab");
     const int opened = EMBED_CALL(reddo_file_opened, ReddoCfg, .reddo = reddo, .text = "notes.txt");
     reddo_tab_words(words);
@@ -1425,7 +1428,7 @@ static void reddo_top_checked(void)
                    !reddo_words_read(&refused, 1, words),
                "another option, a second file and no file are a refusal");
     (void)EMBED_CALL(query_name_internal.environment_set, QueryNameCtx, .name = REDDO_SETTING_ROOT,
-                     .value = had ? before : EMBED_NULL);
+                     .value = had ? before : "");
 }
 
 // the command `name` of the door with its `count` words
