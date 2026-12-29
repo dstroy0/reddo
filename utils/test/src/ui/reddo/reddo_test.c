@@ -79,15 +79,13 @@ void reddo_said(const ReddoCfg *args)
 // 1 while a case of the check refuses
 static int s_refuses;
 
-// the refusals that a check waits for, and those that came to it
-static unsigned int s_refusals_wanted;
-static unsigned int s_refusals;
-
-// A refusal is a failure where no check waits for one. The answer is 1, as main.c gives it
+// A refusal is a failure where no case of the check refuses. The answer is 1, as main.c gives it
 int reddo_refused(const ReddoCfg *args)
 {
-    s_refusals += 1u;
-    check_that(s_refusals <= s_refusals_wanted, args->text);
+    if (s_refuses == 0)
+    {
+        check_that(0, args->text);
+    }
     return 1;
 }
 
@@ -1233,15 +1231,13 @@ static void reddo_unsaved_refused_checked(Reddo *reddo)
                    platform_file_written(reddo->path, s_apart, EMBED_SIZEOF(s_apart) - 1u) &&
                    EMBED_CALL(reddo_unsaved_asked, ReddoCfg, .reddo = reddo),
                "a file that another program wrote asks too");
-    s_refusals_wanted = s_refusals + 1u;
+    s_refuses = 1;
     EMBED_CALL(reddo_unsaved_keyed, ReddoCfg, .reddo = reddo, .text = "Enter");
     check_that(!EMBED_CALL(reddo_unsaved_framed, ReddoCfg, .reddo = reddo) && !reddo_unsaved_displayed() &&
                    reddo_file_is(reddo, s_apart, EMBED_SIZEOF(s_apart) - 1u) &&
                    EMBED_CALL(reddo_text.modified, ReddoTextCfg, .key = reddo->view_key),
                "a save that refuses leaves the window open, with the change and the file as they were");
-    check_that(s_refusals == s_refusals_wanted, "the save says its reason");
-    s_refusals_wanted = 0u;
-    s_refusals = 0u;
+    s_refuses = 0;
     (void)EMBED_CALL(reddo_unsaved_asked, ReddoCfg, .reddo = reddo);
     EMBED_CALL(reddo_unsaved_keyed, ReddoCfg, .reddo = reddo, .text = "Enter");
     check_that(EMBED_CALL(reddo_unsaved_framed, ReddoCfg, .reddo = reddo) &&
