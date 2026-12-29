@@ -11,10 +11,6 @@
 #include "base/arith/arith.h"
 #include "window/image.h"
 
-// the square of the length in the pose under which a bone has none, and the reach of the crosshair of such a bone
-#define BONE_MARK_SMALL 0.0001f
-#define BONE_MARK_REACH 5
-
 // the word `text` in `rect` on the orange ground, in the color of the well
 EMBED_INLINE void skeletonview_orange_draw(const SkeletonviewCtx *args)
 {
@@ -155,44 +151,6 @@ EMBED_INLINE void skeletonview_modes_draw(const SkeletonviewCtx *args)
         (void)EMBED_CALL(skeletonview_record_icon_draw, SkeletonviewCtx, .work = work, .rect = args->laid->problems,
                          .x = args->laid->problems.x + ((args->laid->problems.width - side) / 2), .at = REDDO2D_NONE);
     }
-}
-
-// The mark at the origin of the bone `at`: its icon `text`, or a crosshair for a bone with no icon and no
-// length. The icon has the scale `place` and the turn `turn`
-EMBED_INLINE void skeletonview_bone_mark_draw(const SkeletonviewCtx *args)
-{
-    const SkeletonviewLaid *const laid = args->laid;
-    const Reddo2dBakeBone *const bone = &args->shown->bones[args->at];
-    const int x =
-        EMBED_CALL(skeletonview_placed, SkeletonviewCtx, .laid = laid, .place = bone->x0, .start = laid->box.x);
-    const int y =
-        EMBED_CALL(skeletonview_placed, SkeletonviewCtx, .laid = laid, .place = bone->y0, .start = laid->box.y);
-    // a mark that the edge of the viewport cuts stays inside it
-    WorkCfg inside = *args->work;
-    inside.rect = laid->viewport;
-    if (args->text[0] != '\0')
-    {
-        EMBED_CALL(skeletonview_bone_icon_draw, SkeletonviewCtx, .work = &inside, .rect = (Rect){x, y, 0, 0},
-                   .text = args->text, .color = args->color, .turn = args->turn,
-                   // an icon has a few hundred pixels at most
-                   .pixels = (int)(((float)EMBED_CALL(skeletonview_bone_scaled, SkeletonviewCtx, .work = args->work,
-                                                      .pixels = (int)REDDO_SKELETONVIEW_ICON) *
-                                    args->place) +
-                                   0.5f));
-        return;
-    }
-    const float across = bone->x1 - bone->x0;
-    const float down = bone->y1 - bone->y0;
-    if (((across * across) + (down * down)) > BONE_MARK_SMALL)
-    {
-        return;
-    }
-    const int reach =
-        EMBED_CALL(skeletonview_bone_scaled, SkeletonviewCtx, .work = args->work, .pixels = BONE_MARK_REACH);
-    EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = &inside, .rect = (Rect){x - reach, y, (2 * reach) + 1, 1},
-               .color = args->color);
-    EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = &inside, .rect = (Rect){x, y - reach, 1, (2 * reach) + 1},
-               .color = args->color);
 }
 
 void skeletonview_frame_draw(const SkeletonviewCtx *args)

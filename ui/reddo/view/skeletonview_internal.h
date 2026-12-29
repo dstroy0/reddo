@@ -1184,6 +1184,9 @@ unsigned int skeletonview_notes_press(const SkeletonviewCtx *args);
 
 // The shape of the bone `at` in the color `color`, hollow with `lit` 1 (skeletonview_bone_shape.c)
 void skeletonview_bone_shape_draw(const SkeletonviewCtx *args);
+// The mark at the origin of the bone `at`: its icon `text` at the scale `place` and the turn `turn`. A bone with no icon
+// and no length has a crosshair there (skeletonview_bone_shape.c)
+void skeletonview_bone_mark_draw(const SkeletonviewCtx *args);
 // the word `text` of a property that takes no change drawn in `rect`, on the idle selection where it is `lit`
 // (skeletonview_slot_keys.c)
 void skeletonview_word_locked_draw(const SkeletonviewCtx *args);

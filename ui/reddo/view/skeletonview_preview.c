@@ -253,9 +253,13 @@ static void preview_bones_draw(const SkeletonviewCtx *args, const SkeletonviewLa
         }
         const ReddoSkeletonBoneLook *const look =
             (at < args->shown->bone_look_count) ? &args->shown->bone_looks[at] : EMBED_NULL;
+        const Color color = (look != EMBED_NULL) ? (0xff000000u | (look->color >> 8u)) : args->work->palette->link;
+        EMBED_CALL(skeletonview_bone_mark_draw, SkeletonviewCtx, .work = args->work, .shown = args->shown, .laid = port,
+                   .at = at, .bones_read = preview->bones, .text = (look != EMBED_NULL) ? look->icon : "",
+                   .color = color, .place = (look != EMBED_NULL) ? look->size : 1.0f,
+                   .turn = (look != EMBED_NULL) ? look->turn : 0.0f);
         EMBED_CALL(skeletonview_bone_shape_draw, SkeletonviewCtx, .work = args->work, .shown = args->shown,
-                   .laid = port, .at = at, .bones_read = preview->bones,
-                   .color = (look != EMBED_NULL) ? (0xff000000u | (look->color >> 8u)) : args->work->palette->link,
+                   .laid = port, .at = at, .bones_read = preview->bones, .color = color,
                    .lit = (look != EMBED_NULL) ? look->constrained : 0ULL);
     }
 }
