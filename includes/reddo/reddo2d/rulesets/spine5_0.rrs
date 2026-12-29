@@ -452,13 +452,11 @@ row value 0 number default 1
 record timelines at attachments type attachment
 timeline deform deform curves 1
 row offset 0 number default 0
-row weighted weighted number default 0
 list vertices vertices negate odd
 timeline sequence sequence curves 0
 row mode 0 word default hold
 row index 1 number default 0
 row delay 2 number
-nop unweighted
 
 record timelines at drawOrder type draworder
 timeline offsets draworder curves 0
