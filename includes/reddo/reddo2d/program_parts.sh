@@ -74,8 +74,9 @@ reddo_target() {
     esac
     TARGET="${1:-$HOST}"
     OUT="$TOP/build/cli/$TARGET"
-    # a program of Linux links no C library, and thus no math call sets errno
-    case "$TARGET" in *linux*) target_words=(-fno-math-errno) ;; *) ;; esac
+    # A program of Linux links no C library, and thus no math call sets errno. Its window speaks X11 first, as a
+    # compositor of Wayland puts its own cursor over the window in a drag, and the pointer of reddo has to stay
+    case "$TARGET" in *linux*) target_words=(-fno-math-errno -DLINUX_SYSTEM_X11_FIRST=1) ;; *) ;; esac
     vector_words_of "$TARGET"
     atomic_words_of "$TARGET"
     pins_word
