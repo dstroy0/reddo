@@ -1,0 +1,529 @@
+rrs 1
+# The ruleset of GameMaker 2022 for the texts of reddo (json_text.h). It has the rooms, the tilesets and the sprites of a
+# project, each a `.yy` file. A room is a map, and its words are those of the map text where both have them.
+#
+# The page Project Format of the manual names the parts of a project, and not the members of a file. The members, their
+# order, their defaults and the lines of the file are those of the public projects of GameMaker.
+ruleset gamemaker2022
+version 2022
+typed resourceType
+print indent 2 gap 1 last 1 depth 2
+
+record map at GMRoom
+member resourceType value default GMRoom
+member resourceVersion value default "1.0"
+member name value
+member isDnd value default false
+member volume value default 1.0
+member parentRoom value default null
+member views list in view default []
+member layers list default []
+member inheritLayers value default false
+member creationCodeFile value default ""
+member inheritCode value default false
+member instanceCreationOrder list in order default []
+member inheritCreationOrder value default false
+member sequenceId value default null
+member roomSettings flat in map.roomsettings
+member viewSettings flat in map.viewsettings
+member physicsSettings flat in map.physicssettings
+member parent folder
+
+record map.physicssettings
+member inheritPhysicsSettings value key physicsSettings.inheritPhysicsSettings default false
+member PhysicsWorld value key physicsSettings.PhysicsWorld default false
+member PhysicsWorldGravityX value key physicsSettings.PhysicsWorldGravityX default 0.0
+member PhysicsWorldGravityY value key physicsSettings.PhysicsWorldGravityY default 10.0
+member PhysicsWorldPixToMetres value key physicsSettings.PhysicsWorldPixToMetres default 0.1
+
+record map.roomsettings
+member inheritRoomSettings value key roomSettings.inheritRoomSettings default false
+member Width value key width
+member Height value key height
+member persistent value default false
+
+record map.viewsettings
+member inheritViewSettings value key viewSettings.inheritViewSettings default false
+member enableViews value key viewSettings.enableViews default false
+member clearViewBackground value key viewSettings.clearViewBackground default false
+member clearDisplayBuffer value key viewSettings.clearDisplayBuffer default true
+
+record objectgroup at GMRInstanceLayer in layers
+member resourceType value default GMRInstanceLayer
+member resourceVersion value default "1.0"
+member name value
+member instances list default []
+member visible value default true
+member depth value default 100
+member userdefinedDepth value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritVisibility value default true given true
+member inheritSubLayers value default true given true
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member layers list default []
+member hierarchyFrozen value default false
+member effectEnabled value default true
+member effectType value default null
+member properties list in effectproperty default []
+
+record object at GMRInstance in instances
+member resourceType value default GMRInstance
+member resourceVersion value default "1.0"
+member name value
+member properties list default []
+member isDnd value default false
+member objectId reference key object path objects/*/*.yy default null
+member inheritCode value default false
+member hasCreationCode value default false
+member colour value default 4294967295
+member rotation value default 0.0
+member scaleX value key scalex default 1.0
+member scaleY value key scaley default 1.0
+member imageIndex value default 0
+member imageSpeed value default 1.0
+member inheritedItemId value default null
+member frozen value default false
+member ignore value default false
+member inheritItemSettings value default false
+member x value default 900.0
+member y value default 370.0
+
+record layer at GMRTileLayer in layers
+member resourceType value default GMRTileLayer
+member resourceVersion value default "1.1"
+member name value
+member tilesetId reference key tileset path tilesets/*/*.yy default null
+member x value default 0
+member y value default 0
+member tiles flat in layer.tiles
+member visible value default true
+member depth value default 500
+member userdefinedDepth value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritVisibility value default true
+member inheritSubLayers value default true
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member layers list default []
+member hierarchyFrozen value default false
+member effectEnabled value default true
+member effectType value default null
+member properties list in effectproperty default []
+
+record layer.tiles
+member TileDataFormat value key tiles.TileDataFormat default 1
+member SerialiseWidth value key width
+member SerialiseHeight value key height
+member TileCompressedData packed key data.packed columns SerialiseWidth print rows
+
+record imagelayer at GMRBackgroundLayer in layers
+member resourceType value default GMRBackgroundLayer
+member resourceVersion value default "1.0"
+member name value
+member spriteId reference key image path sprites/*/*.yy default null
+member colour value default 4294967295
+member x value default 0
+member y value default 0
+member htiled value default false
+member vtiled value default false
+member hspeed value default 0.0
+member vspeed value default 0.0
+member stretch value default false
+member animationFPS value default 30.0
+member animationSpeedType value default 0
+member userdefinedAnimFPS value default false
+member visible value default true
+member depth value default 200
+member userdefinedDepth value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritVisibility value default true given true
+member inheritSubLayers value default true given true
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member layers list default []
+member hierarchyFrozen value default false
+member effectEnabled value default true
+member effectType value default null
+member properties list in effectproperty default []
+
+record assetlayer at GMRAssetLayer in layers
+member resourceType value default GMRAssetLayer
+member resourceVersion value default "1.0"
+member name value
+member assets list default []
+member visible value default true
+member depth value default 0
+member userdefinedDepth value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritVisibility value default true given true
+member inheritSubLayers value default true given true
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member layers list default []
+member hierarchyFrozen value default false
+member effectEnabled value default true
+member effectType value default null
+member properties list in effectproperty default []
+
+record pathlayer at GMRPathLayer in layers
+member resourceType value default GMRPathLayer
+member resourceVersion value default "1.0"
+member name value
+member pathId value
+member colour value default 4294967295
+member visible value default true
+member depth value default -3600
+member userdefinedDepth value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member gridX value key gridx default 5
+member gridY value key gridy default 5
+member layers list default []
+member hierarchyFrozen value default false
+member effectEnabled value default true
+member effectType value default null
+member properties list in effectproperty default []
+
+record graphic at GMRSpriteGraphic in assets
+member resourceType value default GMRSpriteGraphic
+member resourceVersion value default "1.0"
+member name value
+member spriteId reference key image path sprites/*/*.yy default null
+member headPosition value default 0.0
+member rotation value default 0.0
+member scaleX value key scalex default 1.0
+member scaleY value key scaley default 1.0
+member animationSpeed value default 1.0
+member colour value default 4294967295
+member inheritedItemId value default null
+member frozen value default false
+member ignore value default false
+member inheritItemSettings value default false
+member x value default 12800.0
+member y value default 1664.0
+
+record property at GMOverriddenProperty in properties
+member resourceType value default GMOverriddenProperty
+member resourceVersion value default "1.0"
+member name value
+member propertyId value
+member objectId reference key object path objects/*/*.yy default null
+member value value
+
+record effectlayer at GMREffectLayer in layers
+member resourceType value default GMREffectLayer
+member resourceVersion value default "1.0"
+member name value
+member visible value default true
+member depth value default 600
+member userdefinedDepth value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritVisibility value default true
+member inheritSubLayers value default true
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member layers list default []
+member hierarchyFrozen value default false
+member effectEnabled value default true
+member effectType value default "_filter_linear_blur"
+member properties list in effectproperty default []
+
+record layerfolder at GMRLayer in layers
+member resourceType value default GMRLayer
+member resourceVersion value default "1.0"
+member name value
+member depth value default -12200
+member effectEnabled value default true
+member effectType value default null
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member hierarchyFrozen value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritSubLayers value default true
+member inheritVisibility value default true
+member layers list default []
+member properties list in effectproperty default []
+member userdefinedDepth value default false
+member visible value default true
+
+record sequencegraphic at GMRSequenceGraphic in assets
+member resourceType value default GMRSequenceGraphic
+member resourceVersion value default "1.0"
+member name value
+member x value default 0.0
+member y value default 0.0
+member sequenceId reference key sequence path sequences/*/*.yy default null
+member ignore value default false
+member headPosition value default 0.0
+member rotation value default 0.0
+member scaleX value key scalex default 1.0
+member scaleY value key scaley default 1.0
+member animationSpeed value default 1.0
+member colour value default 4294967295
+member inheritedItemId value default null
+member frozen value default false
+member inheritItemSettings value default false
+
+record particlesystem at GMRParticleSystem in assets
+member resourceType value default GMRParticleSystem
+member resourceVersion value default "1.0"
+member name value
+member colour value default 4294967295
+member frozen value default false
+member ignore value default false
+member inheritedItemId value default null
+member inheritItemSettings value default false
+member particleSystemId reference key particles path particles/*/*.yy default null
+member rotation value default 0.0
+member scaleX value key scalex default 1.0
+member scaleY value key scaley default 1.0
+member x value default 0.0
+member y value default 0.0
+
+record textitem at GMRTextItem in assets
+member resourceType value default GMRTextItem
+member resourceVersion value default "1.0"
+member name value
+member alignment value default 0
+member charSpacing value default 0.0
+member colour value default 4294967295
+member fontId reference key font path fonts/*/*.yy default null
+member frameH value
+member frameW value
+member frozen value default false
+member ignore value default false
+member inheritedItemId value default null
+member inheritItemSettings value default false
+member lineSpacing value default 0.0
+member origin value default 4 given true
+member paragraphSpacing value default 0.0
+member rotation value default 0.0
+member scaleX value key scalex default 1.0
+member scaleY value key scaley default 1.0
+member text value
+member wrap value default false
+member x value default 0.0
+member y value default 0.0
+
+record effectproperty
+member type value default 0
+member name value
+member value value
+
+record tileset at GMTileSet
+member resourceType value default GMTileSet
+member resourceVersion value default "1.0"
+member name value
+member spriteId reference key image path sprites/*/*.yy default null
+member tileWidth value key tilewidth
+member tileHeight value key tileheight
+member tilexoff value default 0
+member tileyoff value default 0
+member tilehsep value default 0
+member tilevsep value default 0
+member spriteNoExport value default true
+member textureGroupId reference path texturegroups/* default Default
+member out_tilehborder value default 2
+member out_tilevborder value default 2
+member out_columns value default 2
+member tile_count value key tilecount default 6
+member autoTileSets list default []
+member tileAnimationFrames list default []
+member tileAnimationSpeed value default 15.0
+member tileAnimation flat in tileset.tileanimation
+member macroPageTiles flat in tileset.macropagetiles
+member parent folder
+
+record tileset.macropagetiles
+member SerialiseWidth value key macroPageTiles.SerialiseWidth default 0
+member SerialiseHeight value key macroPageTiles.SerialiseHeight default 0
+member TileSerialiseData rows key macroPageTiles.TileSerialiseData columns SerialiseWidth default [] print rows
+
+record autotile at GMAutoTileSet in autoTileSets
+member resourceType value default GMAutoTileSet
+member resourceVersion value default "1.0"
+member name value
+member tiles value
+member closed_edge value default false
+
+record animation at GMTileAnimation in tileAnimationFrames
+member resourceType value default GMTileAnimation
+member resourceVersion value default "1.0"
+member name value
+member frames list default []
+
+record sprite at GMSprite
+member resourceType value default GMSprite
+member resourceVersion value default "1.0"
+member name value
+member bboxMode value default 0
+member collisionKind value default 1
+member type value default 0
+member origin value default 4
+member preMultiplyAlpha value default false
+member edgeFiltering value default false
+member collisionTolerance value default 0
+member swfPrecision value default 2.525
+member bbox_left value default 0
+member bbox_right value default 1919
+member bbox_top value default 0
+member bbox_bottom value default 1079
+member HTile value default false
+member VTile value default false
+member For3D value default false
+member DynamicTexturePage value default false given true
+member width value
+member height value
+member textureGroupId reference path texturegroups/* default Default
+member swatchColours value default null
+member gridX value key gridx default 0
+member gridY value key gridy default 0
+member frames list default []
+member sequence flat in sprite.sequence
+member layers list default []
+member nineSlice object in nineSlice default null
+member parent folder
+
+record nineSlice
+member left value default 0
+member top value default 0
+member right value default 0
+member bottom value default 0
+member guideColour value
+member highlightColour value default 1728023040
+member highlightStyle value default 0
+member enabled value default false
+member tileMode value print column
+member resourceVersion value default "1.0"
+member loadedVersion value
+member resourceType value default GMNineSliceData
+
+record sprite.sequence
+member resourceType value key sequence.resourceType default GMSequence
+member resourceVersion value key sequence.resourceVersion default "1.4"
+member name value key sequence.name default "@"
+member timeUnits value key sequence.timeUnits default 1
+member playback value key sequence.playback default 1
+member playbackSpeed value key sequence.playbackSpeed default 30.0
+member playbackSpeedType value key sequence.playbackSpeedType default 0
+member autoRecord value key sequence.autoRecord default true
+member volume value key sequence.volume default 1.0
+member length value key sequence.length default 1.0
+member events flat in sprite.sequence.events
+member moments flat in sprite.sequence.moments
+member tracks list default []
+member visibleRange object in visibleRange default null
+member lockOrigin value key sequence.lockOrigin default false
+member showBackdrop value key sequence.showBackdrop default true
+member showBackdropImage value key sequence.showBackdropImage default false
+member backdropImagePath value key sequence.backdropImagePath default ""
+member backdropImageOpacity value key sequence.backdropImageOpacity default 0.5
+member backdropWidth value key sequence.backdropWidth default 1366
+member backdropHeight value key sequence.backdropHeight default 768
+member backdropXOffset value key sequence.backdropXOffset default 0.0
+member backdropYOffset value key sequence.backdropYOffset default 0.0
+member xorigin value key sequence.xorigin default 0
+member yorigin value key sequence.yorigin default 0
+member eventToFunction value key sequence.eventToFunction default {}
+member eventStubScript value key sequence.eventStubScript default null
+
+record sprite.sequence.events
+member Keyframes list key sequence.events.Keyframes default []
+member resourceVersion value key sequence.events.resourceVersion default "1.0"
+member resourceType value key sequence.events.resourceType default KeyframeStore<MessageEventKeyframe>
+
+record sprite.sequence.moments
+member Keyframes list key sequence.moments.Keyframes default []
+member resourceVersion value key sequence.moments.resourceVersion default "1.0"
+member resourceType value key sequence.moments.resourceType default KeyframeStore<MomentsEventKeyframe>
+
+record frame at GMSpriteFrame in frames
+member resourceType value default GMSpriteFrame
+member resourceVersion value default "1.1"
+member name value
+
+record spritelayer at GMImageLayer in layers
+member resourceType value default GMImageLayer
+member resourceVersion value default "1.0"
+member name value
+member visible value default true
+member isLocked value default false
+member blendMode value default 0
+member opacity value default 100.0
+member displayName value default default
+
+record keyframe at Keyframe<SpriteFrameKeyframe> in Keyframes
+member id value
+member Key value
+member Length value default 1.0
+member Stretch value default false
+member Disabled value default false
+member IsCreationKey value default false
+member Channels flat in keyframe.channels
+member resourceVersion value default "1.0"
+member resourceType value default Keyframe<SpriteFrameKeyframe>
+
+record keyframe.channels
+member 0 flat in keyframe.channels.0
+
+record keyframe.channels.0
+member Id reference key Channels.0.Id path sprites/@/@.yy
+member resourceVersion value key Channels.0.resourceVersion default "1.0"
+member resourceType value key Channels.0.resourceType default SpriteFrameKeyframe
+
+record track at GMSpriteFramesTrack in tracks
+member resourceType value default GMSpriteFramesTrack
+member resourceVersion value default "1.0"
+member name value default frames
+member spriteId value key image default null
+member keyframes flat in track.keyframes
+member trackColour value default 0
+member inheritsTrackColour value default true
+member builtinName value default 0
+member traits value default 0
+member interpolation value default 1
+member tracks list default []
+member events value default []
+member isCreationTrack value default false
+member modifiers value default []
+
+record track.keyframes
+member Keyframes list default []
+member resourceVersion value key keyframes.resourceVersion default "1.0"
+member resourceType value key keyframes.resourceType default KeyframeStore<SpriteFrameKeyframe>
+
+record order
+member name value
+member path value default "rooms/@/@.yy"
+
+record view
+member inherit value default false
+member visible value default false
+member xview value default 0
+member yview value default 0
+member wview value default 1366
+member hview value default 768
+member xport value default 0
+member yport value default 0
+member wport value default 1366
+member hport value default 768
+member hborder value default 32
+member vborder value default 32
+member hspeed value default -1
+member vspeed value default -1
+member objectId reference key object path objects/*/*.yy default null
+
+record tileset.tileanimation
+member FrameData value key tileAnimation.FrameData default []
+member SerialiseFrameCount value key tileAnimation.SerialiseFrameCount default 1
+
+record visibleRange
+member x value
+member y value

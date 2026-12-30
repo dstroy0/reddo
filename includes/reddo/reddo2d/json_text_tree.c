@@ -337,7 +337,7 @@ static void write_line_begun(const JsonWrite *write, unsigned int depth)
     {
         return;
     }
-    mmgr_line_ch(write->out, '\n');
+    mmgr_line_put(write->out, (write->form->crlf != 0u) ? "\r\n" : "\n");
     for (unsigned int at = 0u; at < (depth * blanks); at += 1u)
     {
         mmgr_line_ch(write->out, (tabs != 0u) ? '\t' : ' ');
@@ -349,7 +349,9 @@ static unsigned int write_layout(const JsonWrite *write, const Reddo2dRule *rule
 {
     const unsigned int first = (rule != EMBED_NULL) ? rule->first : REDDO2D_LAYOUT_NONE;
     const unsigned int other = (rule != EMBED_NULL) ? rule->apart : REDDO2D_LAYOUT_NONE;
-    return ((write->form->variant == 1u) && (other != REDDO2D_LAYOUT_NONE)) ? other : first;
+    const unsigned int bit = (rule != EMBED_NULL) ? rule->bits : 0u;
+    const int own = (write->form->variant < REDDO2D_PRINT_SMALL) && (((write->form->variant >> (bit & 7u)) & 1u) != 0u);
+    return (own && (other != REDDO2D_LAYOUT_NONE)) ? other : first;
 }
 
 // The numbers `text` of a list, whose bracket is at the depth `depth`. `layout` is that of its member, and `columns` is
@@ -369,15 +371,20 @@ static void write_numbers_put(const JsonWrite *write, StatementWord text, unsign
     const int column = (layout == REDDO2D_LAYOUT_COLUMN) || ((fit != 0u) && (count <= fit));
     unsigned int row = flush ? columns : (column ? 1u : wide);
     row = (row == 0u) ? 1u : row;
+    // GameMaker ends a line once it has a count of bytes, and the numbers of a row do not count then
+    const unsigned int bytes = (flush || column) ? 0u : write_print(write, REDDO2D_PRINT_WIDE);
+    unsigned int filled = bytes;
     unsigned int at = 0u;
     mmgr_line_ch(write->out, '[');
     for (unsigned int number = 0u; number < count; number += 1u)
     {
-        if (!line && ((number % row) == 0u))
+        if (!line && ((bytes != 0u) ? (filled >= bytes) : ((number % row) == 0u)))
         {
             write_line_begun(write, flush ? 0u : (depth + 1u));
+            filled = 0u;
         }
         const StatementWord word = json_number_next(text, &at);
+        filled += word.length + 1u;
         (void)mmgr_line_put_n(write->out, word.text, word.length);
         mmgr_line_put(write->out, ((last && !small) || ((number + 1u) < count)) ? "," : "");
     }
@@ -386,7 +393,8 @@ static void write_numbers_put(const JsonWrite *write, StatementWord text, unsign
     {
         write_line_begun(write, depth + 1u);
     }
-    if (!line)
+    // GameMaker ends the line of each full row, and the bracket goes on the line of a row that is not full
+    if (!line && (!flush || ((count % row) == 0u)))
     {
         write_line_begun(write, flush ? 0u : depth);
     }
@@ -394,7 +402,8 @@ static void write_numbers_put(const JsonWrite *write, StatementWord text, unsign
 }
 
 // the tiles `text` as the runs of GameMaker: a count below 0 and one number, or a count and that many numbers
-static void write_packed_put(const JsonWrite *write, StatementWord text, unsigned int layout, unsigned int depth)
+static void write_packed_put(const JsonWrite *write, StatementWord text, unsigned int layout, unsigned int columns,
+                             unsigned int depth)
 {
     PlatformText runs;
     platform_text_begun(&runs, REDDO2D_FILE_BYTES, platform_owner_place(write->form->owner), PLATFORM_TIER_MOVABLE);
@@ -418,7 +427,8 @@ static void write_packed_put(const JsonWrite *write, StatementWord text, unsigne
             at = after;
             next = json_number_next(text, &after);
         }
-        const int long_run = run >= JSON_RUN;
+        // two equal tiles are a run too where no other tile waits before them
+        const int long_run = run >= ((plain_count != 0u) ? JSON_RUN : (JSON_RUN - 1u));
         if ((long_run || !open) && (plain_count != 0u))
         {
             plain.length = (unsigned int)((text.text + from) - plain.text);
@@ -444,7 +454,7 @@ static void write_packed_put(const JsonWrite *write, StatementWord text, unsigne
     // the runs are below REDDO2D_FILE_BYTES, their bound
     const StatementWord made = {(bytes != EMBED_NULL) ? bytes : "",
                                 (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(&runs) : 0u};
-    write_numbers_put(write, made, layout, 0u, depth);
+    write_numbers_put(write, made, layout, columns, depth);
     platform_text_ended(&runs);
 }
 
@@ -557,13 +567,13 @@ static void write_empty_put(const JsonWrite *write, const JsonNode *node, unsign
     if ((empties != 0u) && (write->form->variant != REDDO2D_PRINT_SMALL))
     {
         // the second layout has the blanks of a member on the empty line
-        if (write->form->variant == 1u)
+        if ((write->form->variant & 1u) != 0u)
         {
             write_line_begun(write, depth + 1u);
         }
         else
         {
-            mmgr_line_ch(write->out, '\n');
+            mmgr_line_put(write->out, (write->form->crlf != 0u) ? "\r\n" : "\n");
         }
         write_line_begun(write, depth);
     }
@@ -635,12 +645,8 @@ static void write_body_put(const JsonWrite *write, unsigned int at, unsigned int
 static void write_node_put(const JsonWrite *write, unsigned int at, unsigned int depth, int inner)
 {
     const JsonNode *const node = &write->tree->nodes[at];
-    if (node->kind == JSON_PACKED)
-    {
-        write_packed_put(write, node->text, write_layout(write, node->rule), depth);
-        return;
-    }
-    if (node->kind == JSON_NUMBERS)
+    const int packed = node->kind == JSON_PACKED;
+    if (packed || (node->kind == JSON_NUMBERS))
     {
         // the count of a row is a member of the object that holds the list, and that member comes before the list
         unsigned int columns = 0u;
@@ -655,7 +661,13 @@ static void write_node_put(const JsonWrite *write, unsigned int at, unsigned int
             // the comparison comes first, and thus the cast holds the count
             columns = is ? (unsigned int)number : columns;
         }
-        write_numbers_put(write, node->text, write_layout(write, node->rule), columns, depth);
+        const unsigned int layout = write_layout(write, node->rule);
+        if (packed)
+        {
+            write_packed_put(write, node->text, layout, columns, depth);
+            return;
+        }
+        write_numbers_put(write, node->text, layout, columns, depth);
         return;
     }
     if ((node->kind != JSON_OBJECT) && (node->kind != JSON_LIST))
@@ -677,11 +689,11 @@ void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out
     mmgr_line_put(&out->line, (form->mark != 0u) ? "\xef\xbb\xbf" : "");
     for (unsigned int line = 0u; line < form->lead; line += 1u)
     {
-        mmgr_line_ch(&out->line, '\n');
+        mmgr_line_put(&out->line, (form->crlf != 0u) ? "\r\n" : "\n");
     }
     write_node_put(&write, 0u, 0u, 0);
     for (unsigned int line = 0u; line < form->tail; line += 1u)
     {
-        mmgr_line_ch(&out->line, '\n');
+        mmgr_line_put(&out->line, (form->crlf != 0u) ? "\r\n" : "\n");
     }
 }

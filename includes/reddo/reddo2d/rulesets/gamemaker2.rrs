@@ -2,8 +2,8 @@ rrs 1
 # The ruleset of GameMaker 2.0 for the texts of reddo (json_text.h). It has the rooms, the tilesets and the sprites of a
 # project, each a `.yy` file. A room is a map, and its words are those of the map text where both have them.
 #
-# GameMaker gives no description of these files. The members, their order, their defaults and the lines of the file are
-# those of the public projects of GameMaker.
+# The page Project Format of the manual names the parts of a project, and not the members of a file. The members, their
+# order, their defaults and the lines of the file are those of the public projects of GameMaker.
 ruleset gamemaker2
 version 2.0
 typed modelName

@@ -2,12 +2,12 @@ rrs 1
 # The ruleset of GameMaker 2024 for the texts of reddo (json_text.h). It has the rooms, the tilesets and the sprites of a
 # project, each a `.yy` file. A room is a map, and its words are those of the map text where both have them.
 #
-# GameMaker gives no description of these files. The members, their order, their defaults and the lines of the file are
-# those of the public projects of GameMaker.
+# The page Project Format of the manual names the parts of a project, and not the members of a file. The members, their
+# order, their defaults and the lines of the file are those of the public projects of GameMaker.
 ruleset gamemaker2024
 version 2024
 typed resourceType
-print indent 2 last 1 items 1 numbers 37
+print indent 2 last 1 items 1 numbers 24 wide 100
 
 record map at GMRoom
 member $GMRoom value default v1
@@ -66,7 +66,7 @@ member inheritVisibility value default true
 member instances list default []
 member layers list default []
 member name value
-member properties list default [] print line
+member properties list in effectproperty default [] print line other lines
 member resourceType value default GMRInstanceLayer
 member resourceVersion value default "2.0"
 member userdefinedDepth value default true
@@ -87,7 +87,7 @@ member inheritItemSettings value default false
 member isDnd value default false
 member name value
 member objectId reference key object path objects/*/*.yy default null
-member properties list default [] print line
+member properties list default [] print line other lines
 member resourceType value default GMRInstance
 member resourceVersion value default "2.0"
 member rotation value default 0.0
@@ -111,7 +111,7 @@ member inheritSubLayers value default true
 member inheritVisibility value default true
 member layers list default []
 member name value
-member properties list default [] print line
+member properties list in effectproperty default [] print line other lines
 member resourceType value default GMRTileLayer
 member resourceVersion value default "2.0"
 member tiles flat in layer.tiles
@@ -147,7 +147,7 @@ member inheritSubLayers value default true
 member inheritVisibility value default true
 member layers list default []
 member name value
-member properties list default [] print line
+member properties list in effectproperty default [] print line other lines
 member resourceType value default GMRBackgroundLayer
 member resourceVersion value default "2.0"
 member spriteId reference key image path sprites/*/*.yy default null
@@ -176,7 +176,7 @@ member inheritSubLayers value default true
 member inheritVisibility value default true
 member layers list default []
 member name value
-member properties list default [] print line
+member properties list in effectproperty default [] print line other lines
 member resourceType value default GMRAssetLayer
 member resourceVersion value default "2.0"
 member userdefinedDepth value default false
@@ -199,7 +199,7 @@ member inheritVisibility value default true
 member layers list default []
 member name value
 member pathId value default null
-member properties list default [] print line
+member properties list in effectproperty default [] print line other lines
 member resourceType value default GMRPathLayer
 member resourceVersion value default "2.0"
 member userdefinedDepth value default false
@@ -233,6 +233,118 @@ member objectId reference key object path objects/*/*.yy default null
 member propertyId value
 member resourceType value default GMOverriddenProperty
 member resourceVersion value default "2.0"
+member value value
+
+record effectlayer at GMREffectLayer in layers
+member $GMREffectLayer value default ""
+member %Name value same name
+member depth value default 600
+member effectEnabled value default true
+member effectType value default null
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member hierarchyFrozen value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritSubLayers value default true
+member inheritVisibility value default true
+member layers list default []
+member name value
+member properties list in effectproperty default [] print line other lines
+member resourceType value default GMREffectLayer
+member resourceVersion value default "2.0"
+member userdefinedDepth value default false
+member visible value default true
+
+record layerfolder at GMRLayer in layers
+member $GMRLayer value default ""
+member %Name value same name
+member depth value default 0
+member effectEnabled value default true
+member effectType value default null
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member hierarchyFrozen value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritSubLayers value default true
+member inheritVisibility value default true
+member layers list default []
+member name value
+member properties list in effectproperty default [] print line other lines
+member resourceType value default GMRLayer
+member resourceVersion value default "2.0"
+member userdefinedDepth value default false
+member visible value default false
+
+record sequencegraphic at GMRSequenceGraphic in assets
+member $GMRSequenceGraphic value default ""
+member %Name value same name
+member animationSpeed value default 1.0
+member colour value default 4294967295
+member frozen value default false
+member headPosition value default 0.0
+member ignore value default false
+member inheritedItemId value default null
+member inheritItemSettings value default false
+member name value
+member resourceType value default GMRSequenceGraphic
+member resourceVersion value default "2.0"
+member rotation value default 0.0
+member scaleX value key scalex default 1.0
+member scaleY value key scaley default 1.0
+member sequenceId reference key sequence path sequences/*/*.yy default null
+member x value default 0.0
+member y value default 0.0
+
+record particlesystem at GMRParticleSystem in assets
+member $GMRParticleSystem value default v1
+member %Name value same name
+member colour value default 4294967295
+member frozen value default false
+member ignore value default false
+member inheritedItemId value default null
+member inheritItemSettings value default false
+member name value
+member particleSystemId reference key particles path particles/*/*.yy default null
+member resourceType value default GMRParticleSystem
+member resourceVersion value default "2.0"
+member rotation value default 0.0
+member scaleX value key scalex default 1.0
+member scaleY value key scaley default 1.0
+member x value default 0.0
+member y value default 0.0
+
+record textitem at GMRTextItem in assets
+member $GMRTextItem value default v3
+member %Name value same name
+member alignment value default 0
+member charSpacing value default 0.0
+member colour value default 4294967295
+member fontId reference key font path fonts/*/*.yy default null
+member frameH value
+member frameW value
+member frozen value default false
+member ignore value default false
+member inheritedItemId value default null
+member inheritItemSettings value default false
+member lineSpacing value default 0.0
+member name value
+member origin value default 4 given true
+member paragraphSpacing value default 0.0
+member resourceType value default GMRTextItem
+member resourceVersion value default "2.0"
+member rotation value default 0.0
+member scaleX value key scalex default 1.0
+member scaleY value key scaley default 1.0
+member text value
+member wrap value default false
+member x value default 0.0
+member y value default 0.0
+
+record effectproperty
+member name value
+member type value default 0
 member value value
 
 record tileset at GMTileSet
@@ -329,7 +441,7 @@ member left value default 4
 member resourceType value default GMNineSliceData
 member resourceVersion value default "2.0"
 member right value default 4
-member tileMode value print column
+member tileMode value print column other line
 member top value default 4
 
 record sprite.sequence

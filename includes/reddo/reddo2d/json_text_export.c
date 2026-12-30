@@ -11,10 +11,11 @@
 #include "memoria_operor/memoria_operor.h"
 
 // The rulesets of each program, the newest first
-#define JSON_RULESETS 5u
-static const char *const s_rulesets[][JSON_RULESETS] = {
-    {"gamemaker2024", "gamemaker2_3", "gamemaker2", "json_plain", EMBED_NULL},
-    {"ldtk", "ldtk_early", EMBED_NULL, EMBED_NULL, EMBED_NULL}};
+#define JSON_RULESETS 8u
+static const char *const s_rulesets[][JSON_RULESETS] = {{"gamemaker2024", "gamemaker2023_11", "gamemaker2023",
+                                                         "gamemaker2022", "gamemaker2_3", "gamemaker2", "json_plain",
+                                                         EMBED_NULL},
+                                                        {"ldtk", "ldtk_early", EMBED_NULL}};
 static const char *const s_roots[] = {"map", "tileset", "sprite", "level"};
 
 // A build: the text, the place in it, its ruleset and its tree. `line` is the place of the last statement
@@ -519,9 +520,14 @@ static unsigned int build_text(JsonBuild *build, const Reddo2dJsonTextCfg *args)
     const Reddo2dRuleRecord *const record = whole ? json_record_named(build->rules, name) : EMBED_NULL;
     *args->root_out = json_text_root(whole ? name : "");
     StatementWord title = {"", 0u};
-    const unsigned int used = statement.used;
-    const int titled = ((statement.count % 2u) != 0u) && build_key(&statement, "name", &title);
-    statement.used = used;
+    // the keys of a statement with no record come after the word `object`
+    int titled = 0;
+    for (unsigned int at = 2u - (statement.count % 2u); (at + 1u) < statement.count; at += 2u)
+    {
+        const int is = json_word_is(statement.words[at], "name");
+        title = is ? statement.words[at + 1u] : title;
+        titled = titled || is;
+    }
     build->tree->root_name = titled ? title : none;
     if ((record == EMBED_NULL) && !json_word_is(statement.words[0], "asset"))
     {
@@ -539,7 +545,8 @@ static unsigned int export_head(JsonBuild *build, const Reddo2dJsonTextCfg *args
     static const StatementKey s_keys[] = {{"variant", 0u, STATEMENT_NUMBER, 0u},
                                           {"lead", 1u, STATEMENT_NUMBER, 0u},
                                           {"tail", 2u, STATEMENT_NUMBER, 0u},
-                                          {"mark", 3u, STATEMENT_NUMBER, 0u}};
+                                          {"mark", 3u, STATEMENT_NUMBER, 0u},
+                                          {"crlf", 4u, STATEMENT_NUMBER, 0u}};
     JsonStatement statement;
     if ((build_statement(build, &statement) != REDDO2D_READ) || (statement.count < 2u) || statement.body ||
         !json_word_is(statement.words[0], JSON_FORMAT))
@@ -558,12 +565,12 @@ static unsigned int export_head(JsonBuild *build, const Reddo2dJsonTextCfg *args
     {
         return REDDO2D_NO_HEAD;
     }
-    double values[4] = {0.0};
+    double values[5] = {0.0};
     unsigned int given = 0u;
     const StatementRecord record = statement_record(STATEMENT_KEYS(s_keys), values, &given);
     const unsigned int answer =
         statement_keys_read(args->text, EMBED_NULL, statement.words + 2u, statement.count - 2u, &record);
-    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < 4u); at += 1u)
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < 5u); at += 1u)
     {
         if ((values[at] < 0.0) || (values[at] > 255.0))
         {
@@ -575,6 +582,7 @@ static unsigned int export_head(JsonBuild *build, const Reddo2dJsonTextCfg *args
     form->lead = (unsigned int)values[1];
     form->tail = (unsigned int)values[2];
     form->mark = (unsigned int)values[3];
+    form->crlf = (unsigned int)values[4];
     return answer;
 }
 

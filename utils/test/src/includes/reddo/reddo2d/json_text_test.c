@@ -148,6 +148,51 @@ static void packed_checked(void)
     check_that((imported(REDDO2D_JSON_GAMEMAKER, s_file) == REDDO2D_READ) &&
                    holds(s_text, "    data.packed :\n      5 5 5 5\n      1 2 2 0\n    end\n"),
                "and the runs come in as rows");
+    static const char s_wide[] = "format gamemaker2024\n"
+                                 "map name start parent folders/Rooms.yy height 64 width 64 :\n"
+                                 "  layer depth 100 name Tiles height 3 width 10 tileset walls x 0 y 0 :\n"
+                                 "    data.packed :\n"
+                                 "      -2147483648 -2147483648 1 2 3 4 5 6 7 8\n"
+                                 "      1000000001 1000000002 1000000003 1000000004 1000000005 6 7 8 9 10\n"
+                                 "      1000000001 1000000002 1000000003 1000000004 1000000005 6 7 8 9 10\n"
+                                 "    end\n"
+                                 "  end\n"
+                                 "end\n";
+    check_that((exported(REDDO2D_JSON_GAMEMAKER, s_wide) == REDDO2D_READ) &&
+                   holds(s_file, "\"TileCompressedData\":[\n          -2,-2147483648,28,1,2,3,4,5,6,7,8,1000000001,"
+                                 "1000000002,1000000003,1000000004,1000000005,6,7,8,9,10,\n          1000000001,"),
+               "two equal tiles are a run where no other tile waits, and a line ends after 100 bytes");
+}
+
+// the file `file` of GameMaker comes in as a text that begins with `head`, and goes out with each of its bytes
+static void bytes_checked(const char *file, const char *head, const char *what)
+{
+    const int in = imported(REDDO2D_JSON_GAMEMAKER, file) == REDDO2D_READ;
+    const int begun = in && (s_notes[0] == '\0') &&
+                      (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = s_text, .cap = length_of(s_text),
+                                  .other = head, .other_len = length_of(head), .other_cap = length_of(head)) != 0);
+    const int whole = begun && (exported(REDDO2D_JSON_GAMEMAKER, s_text) == REDDO2D_READ) && same(s_file, file);
+    check_that(whole, whole ? what : s_text);
+}
+
+// The files of the versions between 2.3 and 2024. Each one has an order of its own for its members
+static void versions_checked(void)
+{
+    bytes_checked(
+        "{\n  \"resourceType\": \"GMRoom\",\n  \"resourceVersion\": \"1.0\",\n  \"name\": \"start\",\n"
+        "  \"isDnd\": false,\n  \"volume\": 1.0,\n  \"parentRoom\": null,\n  \"views\": [],\n  \"layers\": [\n"
+        "    {\"resourceType\":\"GMRTileLayer\",\"resourceVersion\":\"1.1\",\"name\":\"Tiles\",\"tiles\":"
+        "{\"TileDataFormat\":1,\"SerialiseWidth\":4,\"SerialiseHeight\":2,\"TileCompressedData\":[\n"
+        "-2,5,2,1,\n2,-4,0,],},},\n  ],\n}",
+        "format gamemaker2022\n", "the last row of the tiles of 2022 has the bracket on its line");
+    bytes_checked("{\n  \"resourceType\": \"GMSpriteFrame\",\n  \"resourceVersion\": \"1.1\",\n  \"name\": \"a\",\n}",
+                  "format gamemaker20", "a frame has its type first");
+    bytes_checked("{\n  \"%Name\": \"start\",\n  \"creationCodeFile\": \"\",\n  \"isDnd\": false,\n  \"layers\": [],\n"
+                  "  \"name\": \"start\",\n  \"resourceType\": \"GMRoom\",\n  \"resourceVersion\": \"2.0\",\n}",
+                  "format gamemaker2023_11\n", "a room of 2023.11 has its name first, with a blank after each point");
+    bytes_checked("\xef\xbb\xbf{\r\n  \"$GMRoom\":\"v1\",\r\n  \"%Name\":\"start\",\r\n  \"layers\":[],\r\n"
+                  "  \"name\":\"start\",\r\n  \"resourceType\":\"GMRoom\",\r\n  \"resourceVersion\":\"2.0\",\r\n}\r\n",
+                  "format gamemaker2024 tail 1 mark 1 crlf 1\n", "a file keeps the line ends of Windows and its mark");
 }
 
 static void ldtk_checked(void)
@@ -203,6 +248,7 @@ int program_main(int word_count, char **words)
     gamemaker_checked();
     rooms_checked();
     packed_checked();
+    versions_checked();
     ldtk_checked();
     refusals_checked();
     return check_ended();

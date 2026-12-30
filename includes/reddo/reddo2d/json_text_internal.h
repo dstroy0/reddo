@@ -78,7 +78,8 @@ typedef struct
 } JsonTree;
 
 // How a file goes out: its ruleset, the owner of its cells, and which of the two layouts of a member it has. `lead` and
-// `tail` are its line ends before and after the root. `mark` is 1 for a file that begins with the mark of UTF-8
+// `tail` are its line ends before and after the root. `mark` is 1 for a file that begins with the mark of UTF-8, and
+// `crlf` is 1 for one whose lines end as those of Windows
 typedef struct
 {
     const Reddo2dRules *rules;
@@ -87,6 +88,7 @@ typedef struct
     unsigned int lead;
     unsigned int tail;
     unsigned int mark;
+    unsigned int crlf;
 } JsonForm;
 
 // A word of a value: its kind, JSON_VALUE, JSON_STRING, JSON_NUMBERS, JSON_OBJECT or JSON_LIST, and its text. The last

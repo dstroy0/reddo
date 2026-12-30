@@ -114,20 +114,21 @@ static const StatementKey s_record_keys[] = {{"at", 0u, STATEMENT_TEXT, 0u},
 #define RULES_MEMBER_PRINT 0u
 #define RULES_MEMBER_OTHER 1u
 #define RULES_MEMBER_GIVEN 2u
-#define RULES_MEMBER_VALUES 3u
+#define RULES_MEMBER_BIT 3u
+#define RULES_MEMBER_VALUES 4u
 static const StatementWords s_layout_words[] = {RULES_TABLE(s_layouts)};
 static const StatementKey s_member_keys[] = {
     {"key", RULES_MEMBER_KEY, STATEMENT_TEXT, 0u},         {"in", RULES_MEMBER_IN, STATEMENT_TEXT, 0u},
     {"default", RULES_MEMBER_DEFAULT, STATEMENT_TEXT, 0u}, {"same", RULES_MEMBER_SAME, STATEMENT_TEXT, 0u},
     {"columns", RULES_MEMBER_COLUMNS, STATEMENT_TEXT, 0u}, {"path", RULES_MEMBER_PATH, STATEMENT_TEXT, 0u},
     {"print", RULES_MEMBER_PRINT, STATEMENT_WORD, 0u},     {"other", RULES_MEMBER_OTHER, STATEMENT_WORD, 0u},
-    {"given", RULES_MEMBER_GIVEN, STATEMENT_TRUTH, 0u}};
+    {"given", RULES_MEMBER_GIVEN, STATEMENT_TRUTH, 0u},    {"bit", RULES_MEMBER_BIT, STATEMENT_NUMBER, 0u}};
 static const StatementKey s_print_keys[] = {
     {"indent", REDDO2D_PRINT_INDENT, STATEMENT_NUMBER, 0u},   {"tabs", REDDO2D_PRINT_TABS, STATEMENT_NUMBER, 0u},
     {"gap", REDDO2D_PRINT_GAP, STATEMENT_NUMBER, 0u},         {"last", REDDO2D_PRINT_LAST, STATEMENT_NUMBER, 0u},
     {"depth", REDDO2D_PRINT_DEPTH, STATEMENT_NUMBER, 0u},     {"items", REDDO2D_PRINT_ITEMS, STATEMENT_NUMBER, 0u},
     {"numbers", REDDO2D_PRINT_NUMBERS, STATEMENT_NUMBER, 0u}, {"empties", REDDO2D_PRINT_EMPTIES, STATEMENT_NUMBER, 0u},
-    {"fit", REDDO2D_PRINT_FIT, STATEMENT_NUMBER, 0u}};
+    {"fit", REDDO2D_PRINT_FIT, STATEMENT_NUMBER, 0u},         {"wide", REDDO2D_PRINT_WIDE, STATEMENT_NUMBER, 0u}};
 _Static_assert((EMBED_SIZEOF(s_print_keys) / EMBED_SIZEOF(s_print_keys[0])) == REDDO2D_PRINT_VALUES,
                "each number of the print must have its key");
 
@@ -386,6 +387,7 @@ static unsigned int rules_member_read(Reddo2dRules *rules, const char *text, con
     rule.first = (unsigned int)value[RULES_MEMBER_PRINT];
     rule.apart = (unsigned int)value[RULES_MEMBER_OTHER];
     rule.given = (value[RULES_MEMBER_GIVEN] != 0.0) ? 1u : 0u;
+    answer = (answer == REDDO2D_READ) ? rules_bits_read(value[RULES_MEMBER_BIT], &rule.bits) : answer;
     rule.mapped = same ? 1u : 0u;
     rule.defaulted = (texts[2u * RULES_MEMBER_DEFAULT] != 0u) ? 1u : 0u;
     rule.until = ((rule.defaulted != 0u) && (read[RULES_MEMBER_DEFAULT].text[-1] == '"')) ? 1u : 0u;

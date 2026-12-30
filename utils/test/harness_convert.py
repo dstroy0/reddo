@@ -157,6 +157,11 @@ def unpacked(tiles):
     return out
 
 
+def layers_in(layers):
+    """Each layer from the top one down. A folder of layers gives the layers in it."""
+    return [one for layer in layers for one in [layer] + layers_in(layer.get("layers", []))]
+
+
 def room_things(room, names):
     """The instances, the tiles and the images of a room as its file has them, from the bottom layer up."""
     things = []
@@ -164,7 +169,7 @@ def room_things(room, names):
     def name_of(node):
         return node["name"] if isinstance(node, dict) else names.get(node, node)
 
-    for layer in reversed(room["layers"]):
+    for layer in reversed(layers_in(room["layers"])):
         kind = layer.get("resourceType") or layer["modelName"]
         if kind == "GMRInstanceLayer":
             for each in layer["instances"]:

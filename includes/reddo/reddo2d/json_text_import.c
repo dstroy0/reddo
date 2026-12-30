@@ -148,11 +148,21 @@ static void read_value(JsonRead *read, StatementWord key, unsigned int depth)
     json_node_ended(read->tree, node, count);
 }
 
+// the bytes of the mark of UTF-8 at the start of the `length` bytes at `text`, 0 for none
+static unsigned int import_mark(const char *text, unsigned int length)
+{
+    static const char s_mark[] = "\xef\xbb\xbf";
+    const unsigned int bytes = EMBED_SIZEOF(s_mark) - 1u;
+    return ((length >= bytes) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = text, .other = s_mark, .bytes = bytes) == 0))
+               ? bytes
+               : 0u;
+}
+
 // The `length` bytes at `text` into `tree`, with the count of its nodes. The answer is REDDO2D_READ, or a refusal,
 // whose place goes into `at`
 static unsigned int read_file(const char *text, unsigned int length, JsonTree *tree, unsigned int *at)
 {
-    JsonRead read = {.text = text, .length = length, .tree = tree};
+    JsonRead read = {.text = text, .length = length, .at = import_mark(text, length), .tree = tree};
     const StatementWord none = {text, 0u};
     tree->count = 0u;
     read_value(&read, none, 0u);
@@ -655,8 +665,8 @@ static void import_text_put(const JsonForm *form, const JsonTree *tree, Platform
 {
     static const StatementWord s_asset = {"asset", 5u};
     const JsonImport import = {tree, form->rules, &out->line, plain, plain};
-    static const char *const s_keys[] = {"variant", "lead", "tail", "mark"};
-    const unsigned int values[] = {form->variant, form->lead, form->tail, form->mark};
+    static const char *const s_keys[] = {"variant", "lead", "tail", "mark", "crlf"};
+    const unsigned int values[] = {form->variant, form->lead, form->tail, form->mark, form->crlf};
     mmgr_line_put(&out->line, JSON_FORMAT " ");
     mmgr_line_put(&out->line, form->rules->name);
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(values) / EMBED_SIZEOF(values[0])); at += 1u)
@@ -760,6 +770,27 @@ typedef struct
     int same;
 } JsonLook;
 
+// The line ends of the file of `args` into `form`: those of its lines, and the count of those before and after the
+// root. The mark of UTF-8 goes in too
+static void import_ends(const Reddo2dJsonTextCfg *args, JsonForm *form)
+{
+    const unsigned int mark = import_mark(args->text, args->length);
+    const char *const text = args->text + mark;
+    const unsigned int length = args->length - mark;
+    const char *const end = EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = text, .cap = length, .byte = 0x0a);
+    form->mark = (mark != 0u) ? 1u : 0u;
+    form->crlf = ((end != EMBED_NULL) && (end != text) && (end[-1] == 0x0d)) ? 1u : 0u;
+    // a line end has one byte or two
+    const unsigned int step = 1u + form->crlf;
+    form->lead =
+        (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = text, .cap = length, .other = "\r\n") / step;
+    while ((form->tail < 8u) && (((form->tail + 1u) * step) < length) &&
+           (text[length - 1u - (form->tail * step)] == 0x0a))
+    {
+        form->tail += 1u;
+    }
+}
+
 // The ruleset at the place `ruleset` of the program on the file of `args`. With `write` the text goes out by it in the
 // variant of `look`, and else the look goes into `look`. The answer is REDDO2D_READ, or a refusal
 static unsigned int import_ruleset(const Reddo2dJsonTextCfg *args, JsonTree *tree, unsigned int ruleset, int write,
@@ -775,15 +806,8 @@ static unsigned int import_ruleset(const Reddo2dJsonTextCfg *args, JsonTree *tre
     {
         return answer;
     }
-    // the line ends around the root are blanks of the file
-    const unsigned int lead =
-        (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = args->text, .cap = args->length, .other = "\n");
-    unsigned int tail = 0u;
-    while ((tail < 8u) && (tail < args->length) && (args->text[args->length - 1u - tail] == 0x0a))
-    {
-        tail += 1u;
-    }
-    JsonForm form = {.rules = &rules, .owner = args->owner, .lead = lead, .tail = tail};
+    JsonForm form = {.rules = &rules, .owner = args->owner};
+    import_ends(args, &form);
     json_tree_ruled(tree, &rules);
     const unsigned int named = json_child(tree, 0u, "name");
     const StatementWord none = {"", 0u};

@@ -36,12 +36,25 @@ end
 | Format | Files |
 |---|---|
 | `gamemaker2024` | GameMaker from 2024 on |
+| `gamemaker2023_11` | GameMaker 2023.11 |
+| `gamemaker2023` | GameMaker 2023 |
+| `gamemaker2022` | GameMaker 2022 |
 | `gamemaker2_3` | GameMaker 2.3 |
 | `gamemaker2` | GameMaker Studio 2.0 to 2.2 |
 | `ldtk` | LDtk 1.5 |
 | `ldtk_early` | LDtk before 1.5 |
 
-The import finds the format by itself.
+The import finds the format by itself. The statement can have more keys, for the lines of the file:
+
+| Key | Meaning |
+|---|---|
+| `variant` | the layout of the lines, where a version has more than one |
+| `lead`, `tail` | the empty lines before the file and after it |
+| `mark 1` | the file begins with the mark of UTF-8 |
+| `crlf 1` | the lines end as those of Windows |
+
+Thus the export writes the same bytes again. The templates, extensions and samples that GameMaker publishes
+have 2390 different rooms, sprites and tilesets, and each one comes back with each of its bytes.
 
 ## Statements
 
@@ -58,6 +71,11 @@ The lines have the form of [the map format](map_format.md): a word, its keys wit
 | `imagelayer` | background layer | |
 | `assetlayer` | asset layer | |
 | `pathlayer` | path layer | |
+| `effectlayer` | effect layer | |
+| `layerfolder` | folder of layers | |
+| `graphic`, `sequencegraphic`, `particlesystem`, `textitem` | sprite, sequence, particle system and text of an asset layer | |
+| `property` | changed variable of an instance | |
+| `effectproperty` | value of an effect | |
 | `view` | camera view | |
 | `order` | an instance in the creation order | |
 | `tile`, `autotile` | | tile |

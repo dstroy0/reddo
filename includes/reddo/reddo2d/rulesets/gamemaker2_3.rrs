@@ -2,8 +2,8 @@ rrs 1
 # The ruleset of GameMaker 2.3 for the texts of reddo (json_text.h). It has the rooms, the tilesets and the sprites of a
 # project, each a `.yy` file. A room is a map, and its words are those of the map text where both have them.
 #
-# GameMaker gives no description of these files. The members, their order, their defaults and the lines of the file are
-# those of the public projects of GameMaker.
+# The page Project Format of the manual names the parts of a project, and not the members of a file. The members, their
+# order, their defaults and the lines of the file are those of the public projects of GameMaker.
 ruleset gamemaker2_3
 version 2.3
 typed resourceType
@@ -138,6 +138,116 @@ member resourceVersion value default "1.0"
 member name value
 member tags value default []
 member resourceType value default GMRBackgroundLayer
+
+record assetlayer at GMRAssetLayer in layers
+member assets list default []
+member visible value default true
+member depth value default 100
+member userdefinedDepth value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member layers list default []
+member hierarchyFrozen value default false
+member resourceVersion value default "1.0"
+member name value
+member tags value default []
+member resourceType value default GMRAssetLayer
+
+record pathlayer at GMRPathLayer in layers
+member pathId value
+member colour value default 4278227199
+member visible value default true
+member depth value default -11800
+member userdefinedDepth value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member layers list default []
+member hierarchyFrozen value default false
+member resourceVersion value default "1.0"
+member name value
+member tags value default []
+member resourceType value default GMRPathLayer
+
+record layerfolder at GMRLayer in layers
+member visible value default true
+member depth value default -12200
+member userdefinedDepth value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member layers list default []
+member hierarchyFrozen value default false
+member resourceVersion value default "1.0"
+member name value
+member tags value default []
+member resourceType value default GMRLayer
+
+record graphic at GMRSpriteGraphic in assets
+member spriteId reference key image path sprites/*/*.yy default null
+member headPosition value default 0.0
+member rotation value default 0.0
+member scaleX value key scalex default 1.0
+member scaleY value key scaley default 1.0
+member animationSpeed value default 1.0
+member colour value default 4294967295
+member inheritedItemId value default null
+member frozen value default false
+member ignore value default false
+member inheritItemSettings value default false
+member x value default 0.0
+member y value default 0.0
+member resourceVersion value default "1.0"
+member name value
+member tags value default []
+member resourceType value default GMRSpriteGraphic
+
+record sequencegraphic at GMRSequenceGraphic in assets
+member sequenceId reference key sequence path sequences/*/*.yy default null
+member headPosition value default 0.0
+member rotation value default 0.0
+member scaleX value key scalex default 1.0
+member scaleY value key scaley default 1.0
+member animationSpeed value default 1.0
+member colour value default 4294967295
+member inheritedItemId value default null
+member frozen value default false
+member ignore value default false
+member inheritItemSettings value default false
+member x value default 0.0
+member y value default 0.0
+member resourceVersion value default "1.0"
+member name value
+member tags value default []
+member resourceType value default GMRSequenceGraphic
+
+record property at GMOverriddenProperty in properties
+member propertyId value
+member objectId reference key object path objects/*/*.yy default null
+member value value
+member resourceVersion value default "1.0"
+member name value
+member tags value default []
+member resourceType value default GMOverriddenProperty
+
+record autotile at GMAutoTileSet in autoTileSets
+member tiles value
+member closed_edge value default false
+member resourceVersion value default "1.0"
+member name value
+member tags value default []
+member resourceType value default GMAutoTileSet
+
+record animation at GMTileAnimation in tileAnimationFrames
+member frames list default []
+member resourceVersion value default "1.0"
+member name value
+member tags value default []
+member resourceType value default GMTileAnimation
 
 record tileset at GMTileSet
 member spriteId reference key image path sprites/*/*.yy default null
