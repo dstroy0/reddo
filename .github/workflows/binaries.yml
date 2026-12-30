@@ -1,0 +1,129 @@
+# reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+#
+# The programs of reddo for each system, as one archive for each. A person starts the run by hand. With no release_tag the
+# archives stay with the run for 30 days. With one, they go to the release of that tag, which the run makes where it is
+# not there.
+#
+# An archive holds reddo and reddo_player side by side, as reddo makes the program of a game from the player beside it
+# (reddo_game_package.c). An archive also keeps the right to run of each file, which an upload of the file alone loses.
+
+name: binaries
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "The tag of the release that takes the archives. Empty for no release"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x86_64, os: ubuntu-latest, archive: reddo-linux-x86_64.tar.gz }
+          - { target: linux-arm64, os: ubuntu-24.04-arm, archive: reddo-linux-arm64.tar.gz }
+          - { target: macos-arm64, os: macos-latest, archive: reddo-macos-arm64.tar.gz }
+          - { target: windows-x86_64, os: windows-latest, archive: reddo-windows-x86_64.zip }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      ARCHIVE: ${{ matrix.archive }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Linux tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential clang lld llvm cmake ninja-build
+
+      # as in reddo.yml: the archiver of LLVM comes from Homebrew, and the builds keep the clang of Xcode
+      - name: macOS tools
+        if: runner.os == 'macOS'
+        run: |
+          brew install llvm ninja
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "CC=/usr/bin/clang" >> "$GITHUB_ENV"
+
+      - name: The programs
+        run: |
+          bash ui/reddo/build.sh
+          bash ui/reddo_player/build.sh
+
+      - name: The archive
+        run: |
+          folder="dist/reddo-$TARGET"
+          mkdir -p "$folder"
+          suffix=""
+          [ "$RUNNER_OS" != Windows ] || suffix=.exe
+          cp build/cli/*/"reddo$suffix" build/cli/*/"reddo_player$suffix" "$folder/"
+          cp -r README.md LICENSES "$folder/"
+          cd dist
+          case "$ARCHIVE" in
+              *.zip) 7z a "$ARCHIVE" "reddo-$TARGET" ;;
+              *) tar -czf "$ARCHIVE" "reddo-$TARGET" ;;
+          esac
+
+      # the programs as a person gets them, out of the archive and away from the build
+      - name: The programs of the archive start
+        run: |
+          mkdir "$RUNNER_TEMP/unpacked"
+          archive="$PWD/dist/$ARCHIVE"
+          examples="$PWD/examples/reddo2d"
+          cd "$RUNNER_TEMP/unpacked"
+          case "$ARCHIVE" in
+              *.zip) 7z x "$archive" ;;
+              *) tar -xzf "$archive" ;;
+          esac
+          cd "reddo-$TARGET"
+          ./reddo --help
+          # with no word the player gives its usage and the answer 2
+          answer=0
+          ./reddo_player || answer=$?
+          [ "$answer" -eq 2 ]
+          # a package of a game is the player beside reddo with the game behind it
+          ./reddo package "$examples/demo.game" packaged.exe
+          [ -s packaged.exe ]
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archive }}
+          path: dist/${{ matrix.archive }}
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    if: inputs.release_tag != ''
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: The archives go to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release view "$RELEASE_TAG" ||
+              gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --title "$RELEASE_TAG" --generate-notes
+          gh release upload "$RELEASE_TAG" dist/* --clobber

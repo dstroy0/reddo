@@ -43,4 +43,12 @@ unsigned long long game_profile_value(const GameProfileRing *ring, unsigned int 
 // the greatest value of the row `row` in the frames of `ring`, 0 where it has none
 unsigned long long game_profile_most(const GameProfileRing *ring, unsigned int row);
 
+// The middle value of the row `row` in the frames of `ring`, which one slow frame does not move. It is the greatest one
+// where the middle is 0, and 0 where the ring has no frame
+unsigned long long game_profile_typical(const GameProfileRing *ring, unsigned int row);
+
+// The value at the top of the chart, from the value `held` there now and a typical frame. The top stays while a typical
+// frame fills from a sixth to three quarters of the chart. Else it is twice a typical frame
+unsigned long long game_profile_top(unsigned long long held, unsigned long long typical);
+
 #endif

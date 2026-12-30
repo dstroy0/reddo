@@ -12,7 +12,7 @@ void gameview_profile_draw(const WorkCfg *args, Rect place, const ReddoGameEdito
     const Rect chart = EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = ground, .other = args->rect);
     EMBED_CALL(raster_rect_color.fill, RasterRectColorCfg, .raster = args->raster, .rect = chart,
                .color = args->palette->well);
-    if ((shown->sample_most == 0ULL) || (height <= 0))
+    if ((shown->sample_top == 0ULL) || (height <= 0))
     {
         return;
     }
@@ -26,8 +26,9 @@ void gameview_profile_draw(const WorkCfg *args, Rect place, const ReddoGameEdito
         {
             continue;
         }
-        // a sample is the greatest at most. Thus a bar is the height of the chart at most, far inside an int
-        const int tall = (int)(((double)sample * (double)height) / (double)shown->sample_most);
+        // a frame past the top fills the chart. Thus a bar is the height of the chart at most, far inside an int
+        const unsigned long long inside = (sample < shown->sample_top) ? sample : shown->sample_top;
+        const int tall = (int)(((double)inside * (double)height) / (double)shown->sample_top);
         const int back = (int)(shown->samples - index);
         const Rect bar = {place.x + place.width - (back * width), ground.y + height - tall, width, tall};
         EMBED_CALL(raster_rect_color.fill, RasterRectColorCfg, .raster = args->raster,

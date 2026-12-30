@@ -8,10 +8,12 @@
 //
 // The command reddo-profiler opens the profiler in place of the keys, and the world steps on its clock. Each frame
 // gives its times and its counts: two lamps, the four sides of the crate and the commands. The time of a frame holds
-// the times of its steps. The chart draws a bar for each frame, and the bars of a count that stays are as tall as it.
+// the times of its steps. The chart draws a bar for each frame, and the bars of a count that stays fill half of it. One
+// slow frame does not move its scale.
 //
 // The light batches and the profiler are never open together. The command again closes the profiler, and the room shows
 // the world as it begins
+#include "../../../../../ui/reddo/game/game_profile.h"
 #include "../../../../../ui/reddo/reddo.c"
 #include "../../../../../ui/reddo/reddo_text.h"
 #include "../../../../../ui/reddo/view/viewpanels.h"
@@ -145,7 +147,7 @@ static unsigned long long last_value(const WindowFrame *frame, unsigned int inde
     const int given =
         (shown.profile_row == index) && (shown.samples > 0u) &&
         EMBED_CALL(reddo_game_editor.sample, ReddoGameEditorCfg, .index = shown.samples - 1u, .sample_out = &value) &&
-        (value <= shown.sample_most);
+        ((value == 0ULL) || (shown.sample_top != 0ULL));
     check_that(given, "the chart takes the values of the selected row");
     (void)EMBED_CALL(reddo_game_editor.row_pressed, ReddoGameEditorCfg, .index = index);
     return value;
@@ -201,7 +203,47 @@ static void rows_checked(const WindowFrame *frame)
     check_that(last_value(frame, ROW_FIELD) > 0ULL, "a lamp that moves makes its light again, and that takes time");
 }
 
-// The chart of the commands drawn in the view. Their count stays, and thus each bar is as tall as the chart
+// The top of the chart as frames of `value` go into the ring, one at a time
+static unsigned long long top_after(Reddo2dProfile *frames, GameProfileRing *ring, unsigned long long top,
+                                    unsigned long long value, unsigned int count)
+{
+    unsigned long long held = top;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        frames[ring->next].ns[ROW_FRAME] = value;
+        ring->next = (ring->next + 1u) % REDDO_GAME_EDITOR_SAMPLES;
+        ring->count += (ring->count < REDDO_GAME_EDITOR_SAMPLES) ? 1u : 0u;
+        held = game_profile_top(held, game_profile_typical(ring, ROW_FRAME));
+    }
+    return held;
+}
+
+// The scale of the chart holds still through slow frames, and follows a game that turns slow or quick
+static void scale_checked(void)
+{
+    static Reddo2dProfile s_frames[REDDO_GAME_EDITOR_SAMPLES];
+    GameProfileRing ring = {.frame = s_frames};
+    check_that((game_profile_typical(&ring, ROW_FRAME) == 0ULL) && (game_profile_top(0ULL, 0ULL) == 0ULL),
+               "a ring with no frame has no scale");
+    const unsigned long long steady = top_after(s_frames, &ring, 0ULL, 600000ULL, REDDO_GAME_EDITOR_SAMPLES);
+    check_that(steady == 1200000ULL, "a typical frame fills half of the chart");
+    unsigned long long top = top_after(s_frames, &ring, steady, 9000000ULL, 1u);
+    check_that(top == steady, "a slow frame that comes in leaves the scale");
+    top = top_after(s_frames, &ring, top, 600000ULL, REDDO_GAME_EDITOR_SAMPLES);
+    check_that(top == steady, "a slow frame that goes out leaves the scale");
+    top = top_after(s_frames, &ring, top, 800000ULL, REDDO_GAME_EDITOR_SAMPLES);
+    top = top_after(s_frames, &ring, top, 400000ULL, REDDO_GAME_EDITOR_SAMPLES);
+    check_that(top == steady, "a game a little slower or quicker leaves the scale");
+    top = top_after(s_frames, &ring, top, 6000000ULL, REDDO_GAME_EDITOR_SAMPLES);
+    check_that(top == 12000000ULL, "a game that turns slow takes a new scale");
+    top = top_after(s_frames, &ring, top, 600000ULL, REDDO_GAME_EDITOR_SAMPLES);
+    check_that(top == steady, "a game that turns quick takes its scale back");
+    top = top_after(s_frames, &ring, 0ULL, 0ULL, REDDO_GAME_EDITOR_SAMPLES);
+    top = top_after(s_frames, &ring, top, 500000ULL, 1u);
+    check_that(top == 1000000ULL, "a step that few frames have takes its scale from them");
+}
+
+// The chart of the commands drawn in the view. Their count stays, and thus each bar fills half of the chart
 static void chart_checked(Work *work, const WindowFrame *frame, Raster *raster, const Palette *palette)
 {
     ReddoGameEditorShown shown;
@@ -213,11 +255,15 @@ static void chart_checked(Work *work, const WindowFrame *frame, Raster *raster, 
     const int top = panel_body(frame, REDDO_PANEL_SCENE).y;
     const int right = left + (int)shown.width - 1;
     const int foot = top + (int)shown.height - 1;
-    const int head = foot - ((int)shown.height / 4) + 1;
+    // a row inside the bar, near its head, and a row over the bar
+    const int head = foot - ((int)shown.height / 8) + 3;
+    const int over = foot - ((int)shown.height / 8) - 3;
     const Color first = raster->pixels[((unsigned int)head * raster->width) + (unsigned int)right];
     const Color last = raster->pixels[((unsigned int)foot * raster->width) + (unsigned int)right];
+    const Color above = raster->pixels[((unsigned int)over * raster->width) + (unsigned int)right];
     const Color empty = raster->pixels[((unsigned int)foot * raster->width) + (unsigned int)left];
-    check_that((first == palette->link) && (last == palette->link) && (empty == palette->well),
+    check_that((first == palette->link) && (last == palette->link) && (above == palette->well) &&
+                   (empty == palette->well),
                "the chart stands at the foot of the frame, with the last frame at its right");
     (void)EMBED_CALL(reddo_game_editor.row_pressed, ReddoGameEditorCfg, .index = ROW_COMMANDS);
 }
@@ -364,6 +410,7 @@ int program_main(int word_count, char **words)
                                             .bytes = (unsigned int)shown.view.width * EMBED_SIZEOF(Color)}) != 0),
                "the world steps while the profiler is open, and each frame is kept");
     rows_checked(&frame);
+    scale_checked();
     chart_checked(&work, &frame, &raster, palette);
     // the scale is far inside an int
     check_that(!EMBED_CALL(reddo_game_editor.pressed, ReddoGameEditorCfg, .x = shown.view.x + (172 * (int)shown.scale),

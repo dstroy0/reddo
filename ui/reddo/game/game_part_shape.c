@@ -288,6 +288,7 @@ void game_profile_cleared(const GamePart *part, const GameProfileCfg *args)
     part->owns->profiler->next = 0u;
     part->owns->profiler->count = 0u;
     part->owns->profiler->selected = REDDO_GAME_EDITOR_NONE;
+    part->owns->profiler->top = 0ULL;
 }
 
 void game_profile_begun(const GamePart *part, const GameProfileCfg *args)
@@ -304,6 +305,14 @@ void game_profile_counting(const GamePart *part, const GameProfileCfg *args)
     part->owns->profiler->counting = args->on ? 1u : 0u;
 }
 
+// the top of the chart for the frames that the profiler keeps
+static void game_profile_scaled(const GamePart *part)
+{
+    const GameProfileRing ring = game_profile_ring(part);
+    part->owns->profiler->top =
+        game_profile_top(part->owns->profiler->top, game_profile_typical(&ring, game_profile_charted(part)));
+}
+
 void game_profile_kept(const GamePart *part, const GameProfileCfg *args)
 {
     if (args->runner->profile == EMBED_NULL)
@@ -314,6 +323,10 @@ void game_profile_kept(const GamePart *part, const GameProfileCfg *args)
     part->owns->profiler->frame[part->owns->profiler->next] = part->owns->profiler->filled;
     part->owns->profiler->next = (part->owns->profiler->next + 1u) % REDDO_GAME_EDITOR_SAMPLES;
     part->owns->profiler->count += (part->owns->profiler->count < REDDO_GAME_EDITOR_SAMPLES) ? 1u : 0u;
+    if (part->owns->profiler->open != 0u)
+    {
+        game_profile_scaled(part);
+    }
 }
 
 GameProfileRing game_profile_ring(const GamePart *part)
@@ -361,6 +374,9 @@ int game_profile_pressed(const GamePart *part, const GameProfileCfg *args)
     const unsigned int before = part->owns->profiler->selected;
     const int other = (args->index < GAME_PROFILE_ROWS) && (args->index != before);
     part->owns->profiler->selected = other ? args->index : REDDO_GAME_EDITOR_NONE;
+    // each row has a scale of its own
+    part->owns->profiler->top = 0ULL;
+    game_profile_scaled(part);
     return part->owns->profiler->selected != before;
 }
 
@@ -370,8 +386,7 @@ void game_profile_shown(const GamePart *part, const GameProfileCfg *args)
     shown->profiling = part->state->profiler->open;
     shown->profile_row = part->state->profiler->selected;
     shown->samples = part->state->profiler->count;
-    const GameProfileRing ring = game_profile_ring(part);
-    shown->sample_most = game_profile_most(&ring, game_profile_charted(part));
+    shown->sample_top = part->state->profiler->top;
     if (part->state->profiler->open == 0u)
     {
         return;

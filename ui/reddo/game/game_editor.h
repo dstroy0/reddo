@@ -149,7 +149,7 @@ typedef struct
     unsigned int profiling;
     unsigned int profile_row;
     unsigned int samples;
-    unsigned long long sample_most;
+    unsigned long long sample_top;
     unsigned int playing;
     CompositorRect changed;
     unsigned int lives;

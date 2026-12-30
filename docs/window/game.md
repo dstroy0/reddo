@@ -41,6 +41,9 @@ A picture larger than the panel moves with a drag.
 2D Profiler of the menu Window shows the costs of each frame in the Inspector while the game plays. Each row gives the
 last value and the greatest one. A press on a row puts it into the chart at the foot of the frame.
 
+The scale of the chart follows a typical frame, and one slow frame does not move it. A bar past the top fills the chart,
+and the row still gives its value.
+
 | Row | What it is |
 |---|---|
 | Frame | the time of the whole frame |

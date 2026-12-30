@@ -335,7 +335,7 @@ typedef struct
 #define GAME_PROFILE_ROWS (REDDO2D_PROFILE_TIMES + REDDO2D_PROFILE_COUNTS)
 // The profiler. First whether it is open, and whether the Stats of the Game are on. Then the ring of the frames, the
 // place of the next frame and the count of the frames in the ring. Then the frame that the steps and the draw fill.
-// Last the selected row, REDDO_GAME_EDITOR_NONE for none
+// Last the selected row, REDDO_GAME_EDITOR_NONE for none, and the value at the top of the chart
 typedef struct
 {
     unsigned int open;
@@ -345,6 +345,7 @@ typedef struct
     unsigned int count;
     Reddo2dProfile filled;
     unsigned int selected;
+    unsigned long long top;
 } GameProfiler;
 
 // the pixels that the pointer goes before a press is a drag, as in the Scene (gameview_camera.c)

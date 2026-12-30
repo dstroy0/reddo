@@ -34,6 +34,9 @@
 
 #define GAME_PROFILE_DIGITS 100ULL
 
+// the least part of the chart that a typical frame fills before the chart takes a new top, as one over this count
+#define GAME_PROFILE_LEAST_SHARE 6ULL
+
 // `value` of the row `row` as text into the GAME_PROFILE_NUMBER_BYTES of `text`: a time in milliseconds, or a count
 void game_profile_number(unsigned int row, unsigned long long value, char *text)
 {
@@ -68,4 +71,29 @@ unsigned long long game_profile_most(const GameProfileRing *ring, unsigned int r
         most = (value > most) ? value : most;
     }
     return most;
+}
+
+unsigned long long game_profile_typical(const GameProfileRing *ring, unsigned int row)
+{
+    unsigned long long sorted[REDDO_GAME_EDITOR_SAMPLES] = {0ULL};
+    for (unsigned int at = 0u; at < ring->count; at += 1u)
+    {
+        const unsigned long long value = game_profile_value(ring, row, at);
+        unsigned int place = at;
+        while ((place > 0u) && (sorted[place - 1u] > value))
+        {
+            sorted[place] = sorted[place - 1u];
+            place -= 1u;
+        }
+        sorted[place] = value;
+    }
+    const unsigned long long middle = sorted[ring->count / 2u];
+    // a step that most frames skip has a middle of 0, and its few frames are then the typical ones
+    return (middle != 0ULL) ? middle : game_profile_most(ring, row);
+}
+
+unsigned long long game_profile_top(unsigned long long held, unsigned long long typical)
+{
+    const int stands = ((typical * 4ULL) <= (held * 3ULL)) && ((typical * GAME_PROFILE_LEAST_SHARE) >= held);
+    return stands ? held : (typical * 2ULL);
 }
