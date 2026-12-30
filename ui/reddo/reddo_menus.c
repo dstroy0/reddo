@@ -114,13 +114,23 @@ void reddo_menus_popped(const ReddoCfg *args)
     }
 }
 
+// the place of the title that the pointer is on, empty for none
+static Rect menus_title_pointed(const Reddo *reddo)
+{
+    const int at = reddo->menubar.pointed;
+    return (at < 0) ? (Rect){0, 0, 0, 0} : reddo->menubar.title[at].rect;
+}
+
 void reddo_menus_moved(const ReddoCfg *args)
 {
     Reddo *const reddo = args->reddo;
-    reddo->owed =
-        EMBED_CALL(window_menubar_glyphs_frame_x.move, WindowMenubarGlyphsFrameXCfg, .menubar = &reddo->menubar,
-                   .frame = &reddo->frame, .x = args->input->x, .y = args->input->y) ||
-        reddo->owed;
+    const Rect left = menus_title_pointed(reddo);
+    if (EMBED_CALL(window_menubar_glyphs_frame_x.move, WindowMenubarGlyphsFrameXCfg, .menubar = &reddo->menubar,
+                   .frame = &reddo->frame, .x = args->input->x, .y = args->input->y))
+    {
+        reddo_box_hovered(reddo, left);
+        reddo_box_hovered(reddo, menus_title_pointed(reddo));
+    }
     unsigned int level = 0u;
     unsigned int index = 0u;
     const unsigned int hit = reddo_menus_hit(reddo, args->input, &level, &index);

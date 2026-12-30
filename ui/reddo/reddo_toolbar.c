@@ -30,8 +30,20 @@ void reddo_toolbar_moved(const ReddoCfg *args)
 {
     Reddo *const reddo = args->reddo;
     const unsigned int at = (args->input != EMBED_NULL) ? reddo_toolbar_hit(reddo, args->input) : TOOLBAR_BUTTONS;
-    reddo->owed = (at != reddo->toolbar_pointed) || reddo->owed;
+    const unsigned int left = reddo->toolbar_pointed;
+    if (at == left)
+    {
+        return;
+    }
     reddo->toolbar_pointed = at;
+    if (left < TOOLBAR_BUTTONS)
+    {
+        reddo_box_hovered(reddo, reddo_toolbar_button(&reddo->frame, left));
+    }
+    if (at < TOOLBAR_BUTTONS)
+    {
+        reddo_box_hovered(reddo, reddo_toolbar_button(&reddo->frame, at));
+    }
 }
 
 // The Play, the Pause or the Step of the animation of a skeleton. The foot shows in animate mode alone, and thus a play

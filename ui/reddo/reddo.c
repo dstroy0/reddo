@@ -808,25 +808,35 @@ static int reddo_played_drawn(Reddo *reddo)
     return 1;
 }
 
-// the box of the rows that the pointer left and entered, with the box of the row `row` in it
-static void reddo_row_hovered(Reddo *reddo, unsigned int row)
+void reddo_box_hovered(Reddo *reddo, Rect part)
 {
-    const Rect line = gameview_row_box(
-        &(WorkCfg){.work_read = &reddo->work, .frame = &reddo->frame, .rect = reddo->frame.editor}, row);
-    if (line.height == 0)
+    if ((part.width <= 0) || (part.height <= 0))
     {
         return;
     }
-    // each row has the sides of the Hierarchy, and thus the box grows up and down alone
     const Rect box = reddo->hovered;
-    const int top = ((box.height == 0) || (line.y < box.y)) ? line.y : box.y;
-    const int foot = ((box.height == 0) || ((line.y + line.height) > (box.y + box.height))) ? (line.y + line.height)
-                                                                                            : (box.y + box.height);
-    reddo->hovered = (Rect){line.x, top, line.width, foot - top};
+    if (box.height == 0)
+    {
+        reddo->hovered = part;
+        return;
+    }
+    const int left = (part.x < box.x) ? part.x : box.x;
+    const int top = (part.y < box.y) ? part.y : box.y;
+    const int right = ((part.x + part.width) > (box.x + box.width)) ? (part.x + part.width) : (box.x + box.width);
+    const int foot = ((part.y + part.height) > (box.y + box.height)) ? (part.y + part.height) : (box.y + box.height);
+    reddo->hovered = (Rect){left, top, right - left, foot - top};
 }
 
-// The rows of the Hierarchy that the pointer left and entered drawn and sent. The result is 0 where the window needs a
-// whole frame, as a menu or a tip that is open can stand over the rows
+// the row `row` of the Hierarchy, which the pointer left or entered
+static void reddo_row_hovered(Reddo *reddo, unsigned int row)
+{
+    reddo_box_hovered(
+        reddo, gameview_row_box(
+                   &(WorkCfg){.work_read = &reddo->work, .frame = &reddo->frame, .rect = reddo->frame.editor}, row));
+}
+
+// The parts that the pointer left and entered drawn and sent. The result is 0 where the window needs a whole frame, as
+// a menu or a tip that is open can stand over them
 static int reddo_hovered_drawn(Reddo *reddo)
 {
     if ((menus_levels() != 0u) || EMBED_CALL(window_tip_read.state, TipCfg)->displayed)

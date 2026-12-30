@@ -195,8 +195,8 @@ typedef struct
     int stepped;
     // 1 where a play moved its world, and the window does not show that yet. Only the parts of the play then draw
     int played;
-    // The rows of the Hierarchy that the pointer left and entered since the last frame, in one box. Only that box then
-    // draws, and a whole frame draws it too
+    // What the pointer left and entered since the last frame, in one box: rows of the Hierarchy, titles and buttons of
+    // the bar. Only that box then draws, and a whole frame draws it too
     Rect hovered;
     // the window as the last frame sent it, by which the next one sends its changes alone
     ReddoKept kept;
