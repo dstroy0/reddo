@@ -9,8 +9,8 @@
 # program under ui/. Each check then links the sources of that program too, but not its main.c. The compiler is CC
 # where the caller sets it, else clang.
 #
-# REDDO_SANITIZE=coverage builds the checks with the counters of gcov, on each system but Linux (harness.py reddo2d
-# coverage). REDDO_SANITIZE=speed keeps the -O2 of the programs, for a check that measures time.
+# REDDO_SANITIZE=coverage builds the checks with the counters of gcov (harness.py reddo2d coverage). REDDO_SANITIZE=speed
+# keeps the -O2 of the programs, for a check that measures time.
 #
 # REDDO_SANITIZE=undefined or REDDO_SANITIZE=address builds the checks and the code of reddo with that sanitizer of clang.
 # Their objects and their programs then have folders of their own. The output of the check has the place of each fault in
@@ -91,9 +91,15 @@ if [ -n "$SANITIZE" ] && [ "$SANITIZE" != speed ]; then
     fi
     case "$TARGET" in
         *linux*)
-            # a program of Linux has no C library, and the counts of a coverage build need one to go to a file
-            [ "$SANITIZE" != coverage ] || { echo "  no coverage on Linux"; echo "test exit 1"; exit 1; }
-            CHECK_WORDS+=("-fsanitize-trap=$SANITIZE") ;;
+            # with no C library, the counts of a program of Linux go to their files through linux_gcov.c of export
+            if [ "$SANITIZE" = coverage ]; then
+                compile_objects "$OBJECT_FOLDER/counters" "$TOP/deps/export/utils/test/support/linux_gcov.c" ||
+                    { echo "test exit 1"; exit 1; }
+                SANITIZE_LINK=("${OBJECTS[@]}")
+                CHECK_WORDS+=(-fprofile-update=atomic)
+            else
+                CHECK_WORDS+=("-fsanitize-trap=$SANITIZE")
+            fi ;;
         # The linker of Windows finds the runtime of Visual Studio first, which another compiler made. Thus the runtime
         # of clang goes by its whole path. It reads the names of a fault through dbghelp
         *windows*)

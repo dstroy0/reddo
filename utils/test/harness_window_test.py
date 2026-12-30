@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 """harness.py window test: the whole window driven through its door, as the window test of tabvla drives tab.
 
-    harness.py window test [--state NAME]... [--way NAME]... [--only TEXT] [--shots] [--here]
+    harness.py window test [--state NAME]... [--way NAME]... [--only TEXT] [--shots] [--here] [--wayland] [--closes]
 
 The test starts the built reddo on a copy of the examples, with settings of its own. Each state has its own window, and
 the windows run at the same time:
@@ -23,6 +23,10 @@ Each window gets the commands of ui/reddo/commands.json in these ways:
 On Linux each window has an X display in memory. The window cannot reach the sound card, the network, the session bus or
 the browser of the person. Thus nothing of the test shows on the desktop. The option --here puts the windows on the
 display of the caller, as Windows does. There the cursor of the person goes to the corner of the display first.
+
+The option --wayland gives each window a compositor of Wayland in memory, which is labwc. The state `preferences` presses
+nothing there, as its presses are events of X. The option --closes ends each window through its close, and not through
+a signal. A build with counters needs it, as it writes its counts at its exit (window_coverage.sh).
 
 The run fails where a window ends or stops its answers. It also fails where no state has a handler for a command, or
 where the mouse does not get to a row. It fails too where no press in Preferences writes a setting. The report goes to
@@ -62,6 +66,7 @@ START_S = 60.0
 ANSWER_S = 20.0
 DISPLAY_S = 10.0
 # the seconds in which a window whose command closes it ends
+CLOSE_S = 20.0
 END_S = 10.0
 # the distance of the places of the sweep, and the band at the top that has the buttons of the caption
 PLACE_STEP = 96
@@ -176,7 +181,10 @@ class Window:
             self.display_made()
 
     def display_made(self):
-        """An X display in memory, and an environment that reaches nothing of the person's session."""
+        """A display in memory, and an environment that reaches nothing of the person's session."""
+        if self.options.wayland:
+            self.compositor_made()
+            return
         read, write = os.pipe()
         self.server = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", SCREEN, "-dpi", "96", "-noreset",
                                         "-nolisten", "tcp"], pass_fds=(write,), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -201,6 +209,22 @@ class Window:
         self.env.update(DISPLAY=":" + number, TMPDIR=self.runtime, XDG_RUNTIME_DIR=self.runtime,
                         PATH=stubs + os.pathsep + self.env["PATH"])
 
+    def compositor_made(self):
+        """A compositor of Wayland with an output in memory and no device."""
+        self.runtime = tempfile.mkdtemp(prefix="reddo-", dir="/tmp")
+        for name in ("DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XAUTHORITY"):
+            self.env.pop(name, None)
+        self.env.update(TMPDIR=self.runtime, XDG_RUNTIME_DIR=self.runtime, WLR_BACKENDS="headless",
+                        WLR_RENDERER="pixman", WLR_LIBINPUT_NO_DEVICES="1")
+        self.server = subprocess.Popen(["labwc", "-C", self.runtime], env=self.env, stdin=subprocess.DEVNULL,
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        until = time.monotonic() + START_S
+        while not os.path.exists(os.path.join(self.runtime, "wayland-0")):
+            if time.monotonic() > until:
+                raise SystemExit("window test: labwc gives no display")
+            time.sleep(0.05)
+        self.env["WAYLAND_DISPLAY"] = "wayland-0"
+
     def words(self):
         """The command line of the window. Where the system lets a person hide a folder from one program, the window
         gets no sound card and no network."""
@@ -219,6 +243,8 @@ class Window:
     def start(self):
         """The window started on a new copy of the examples, and its door joined."""
         self.stop()
+        if self.private and self.server is None:
+            self.display_made()
         shutil.rmtree(self.tree, ignore_errors=True)
         shutil.rmtree(self.home, ignore_errors=True)
         shutil.copytree(os.path.join(ROOT, "examples"), self.tree)
@@ -296,6 +322,8 @@ class Window:
             for process_id in others | {self.process.pid}:
                 harness_window.screen().ended(process_id)
         else:
+            if self.options.closes:
+                self.closed(others | {self.process.pid})
             for process_id in others:
                 try:
                     os.kill(process_id, signal.SIGKILL)
@@ -305,6 +333,23 @@ class Window:
                 os.killpg(self.process.pid, signal.SIGKILL)
         self.process.wait()
         self.process = None
+
+    def closed(self, processes):
+        """Each window of the processes asked to close as its close box asks it, and the ends waited for. A program that a
+        signal stops writes no counts of its lines."""
+        if self.options.wayland:
+            # a window ends with the display that it is on
+            self.server.terminate()
+            self.server.wait()
+            self.server = None
+            shutil.rmtree(self.runtime, ignore_errors=True)
+        else:
+            words = [sys.executable, os.path.abspath(__file__), "close", *map(str, sorted(processes))]
+            subprocess.run(words, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, check=False)
+        try:
+            self.process.wait(timeout=CLOSE_S)
+        except subprocess.TimeoutExpired:
+            print("window test: a window of %s did not close" % self.state, flush=True)
 
     def close(self):
         self.stop()
@@ -425,7 +470,7 @@ class Sweep:
 
     def preferences(self):
         # the presses go to the display itself, as the door has no pointer in the window of Preferences
-        if self.window.private and not self.options.only:
+        if self.window.private and not self.options.only and not self.options.wayland:
             self.act("preferences", self.preferred)
 
     def preferred(self):
@@ -560,8 +605,16 @@ def register(window):
     p.add_argument("--only", default="", metavar="TEXT", help="the commands whose name has this text")
     p.add_argument("--shots", action="store_true", help="a picture after each act")
     p.add_argument("--here", action="store_true", help="the windows on the display of the caller")
+    p.add_argument("--wayland", action="store_true", help="the windows on a compositor of Wayland in memory")
+    p.add_argument("--closes", action="store_true", help="each window closed and not stopped, as a build with counters needs it")
     p.set_defaults(fn=cmd_test)
 
 
 if __name__ == "__main__":
-    print(preferences_swept(int(sys.argv[1])))
+    if sys.argv[1] == "close":
+        for closing in map(int, sys.argv[2:]):
+            for one in harness_window.screen().windows_of(closing):
+                harness_window.screen()._closed(one)
+            harness_window.screen()._x().synced()
+    else:
+        print(preferences_swept(int(sys.argv[1])))

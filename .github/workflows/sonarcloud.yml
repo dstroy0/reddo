@@ -6,8 +6,8 @@
 #
 # The scanner reads C through a compile database. utils/maint/engine/clangd_database.py writes one with no build.
 #
-# The coverage comes from the counters of gcov, on Windows, as a program of Linux has no C library to write them with.
-# The scan goes on where the checks give no coverage. A check that fails stops the workflow reddo.
+# The coverage comes from the counters of gcov, on Windows. The scan goes on where the checks give no coverage. A check
+# that fails stops the workflow reddo.
 #
 # A person sets two settings by hand once. The project dstroy0_reddo at sonarcloud.io has its Automatic Analysis off, as
 # it and this workflow cannot both run. Its token is the secret SONAR_TOKEN of the repository.

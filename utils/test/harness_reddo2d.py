@@ -376,7 +376,7 @@ def cmd_full(a):
 def cmd_coverage(a):
     """The checks of physics, of the sound, of reddo2d and of reddo built with counters and run. Their counts then go to
     build/sonarqube/coverage.xml through gcovr, in the format of SonarQube. A check that fails leaves the report whole.
-    The counts of an earlier run go first. A program of Linux has no C library to write counts with"""
+    The counts of an earlier run go first"""
     objects = os.path.join(ROOT, "build", "check_objects_coverage")
     for folder, _, names in os.walk(objects):
         for name in names:
