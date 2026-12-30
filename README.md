@@ -1,5 +1,13 @@
 # reddo
 
+[![reddo](https://github.com/dstroy0/reddo/actions/workflows/reddo.yml/badge.svg?branch=main)](https://github.com/dstroy0/reddo/actions/workflows/reddo.yml)
+[![sonarcloud](https://github.com/dstroy0/reddo/actions/workflows/sonarcloud.yml/badge.svg?branch=main)](https://github.com/dstroy0/reddo/actions/workflows/sonarcloud.yml)
+[![codeql](https://github.com/dstroy0/reddo/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/dstroy0/reddo/actions/workflows/codeql.yml)
+[![bounds](https://github.com/dstroy0/reddo/actions/workflows/bounds.yml/badge.svg?branch=main)](https://github.com/dstroy0/reddo/actions/workflows/bounds.yml)
+[![docs](https://github.com/dstroy0/reddo/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/dstroy0/reddo/actions/workflows/docs.yml)
+[![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=dstroy0_reddo&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=dstroy0_reddo)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=dstroy0_reddo&metric=coverage)](https://sonarcloud.io/summary/new_code?id=dstroy0_reddo)
+
 reddo makes and plays 2D games. It has an engine of sprites, skeletons, physics and sound, an editor in a window of its
 own, and a player.
 
