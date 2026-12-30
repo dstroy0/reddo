@@ -101,4 +101,6 @@ The import writes `level.map` beside the file. The export writes `out/level.tmx`
 the values keep their digits. Thus a map that you do not change comes back as the same file, bit for bit. An import tells
 you where a file would not, as with a comment in it.
 
+A file with the line ends of Windows gives a text with them, and it comes back with them.
+
 A word that reddo does not know stays in the text, and the import gives a note with its line.

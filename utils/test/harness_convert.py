@@ -131,7 +131,7 @@ def converted(job):
                                                           str(other.get(first) if side == 0 else other)[:120]))
             count += 1
             sum_of += sum(map(len, want[0].values())) + len(want[1])
-    except (ValueError, OSError, KeyError, subprocess.TimeoutExpired) as fault:
+    except (ValueError, OSError, KeyError, tree.ParseError, subprocess.TimeoutExpired) as fault:
         return name, count, sum_of, "%s: %s" % (type(fault).__name__, fault)
     shutil.rmtree(work, ignore_errors=True)
     return name, count, sum_of, ""

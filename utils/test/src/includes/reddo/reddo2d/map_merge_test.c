@@ -208,6 +208,10 @@ static void entities_checked(void)
 {
     change_checked("type \"Door\" x 8 y 0", "type \"Door\" x 0 y 8", "\"px\": [0,8]", 1u,
                    "an entity goes to its new place");
+    change_checked("value \"old\"", "value \"a \\ b\"", "\"__value\": \"a \\\\ b\"", 1u,
+                   "a backslash of Tiled is one of LDtk");
+    change_checked("type string value \"old\"", "type string :\n line one\n line \"and two\"\n end",
+                   "\"__value\": \"one\\nand two\"", 1u, "a text of two lines has both of them");
     change_checked("value \"old\"", "value \"a &lt; b\"", "\"__value\": \"a < b\"", 1u, "a field takes its new text");
 }
 

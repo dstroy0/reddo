@@ -192,8 +192,15 @@ class Changer:
                 each.set("value", "#ff10abcd")
                 field["__value"], field["realEditorValues"] = "#10ABCD", [{"id": "V_Int", "params": [0x10ABCD]}]
             elif kind == "String":
-                each.set("value", "a <b> & \"c\"")
-                field["__value"], field["realEditorValues"] = "a <b> & \"c\"", [{"id": "V_String", "params": ["a <b> & \"c\""]}]
+                # a text of more than one line is the text of its element, as Tiled writes it
+                text = "a <b> & \"c\" \\d"
+                if len(entity["fieldInstances"]) % 2:
+                    text = "a <b> & c \\d\nthe next line"
+                    del each.attrib["value"]
+                    each.text = text
+                else:
+                    each.set("value", text)
+                field["__value"], field["realEditorValues"] = text, [{"id": "V_String", "params": [text]}]
 
 
 def tile_key(tile):

@@ -66,6 +66,11 @@ static const char s_chunks[] = CHECK_HEAD "<map version=\"1.10\" infinite=\"1\">
                                           "   <chunk x=\"0\" y=\"0\" width=\"2\" height=\"1\">\n7,8\n</chunk>\n"
                                           "  </data>\n </layer>\n</map>\n";
 
+// a map with the line ends of Windows, also in a text of two lines
+static const char s_returns[] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n"
+                                "<map version=\"1.10\" infinite=\"0\">\r\n <properties>\r\n"
+                                "  <property name=\"tale\">one\r\ntwo</property>\r\n </properties>\r\n</map>\r\n";
+
 static unsigned int length_of(const char *text)
 {
     return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = CHECK_TEXT);
@@ -130,6 +135,9 @@ static void trip_checked(const char *file, const char *what)
 
 static void trips_checked(void)
 {
+    trip_checked(s_returns, "a file with the line ends of Windows comes back with them");
+    check_that(text_has("    property name tale :\r\n      line one\r\n      line two\r\n"),
+               "and its text has them too");
     trip_checked(s_map, "a map comes back with each byte: its group, its texts, its entities and its shapes");
     check_that(text_has("  group id 3 name \"far &amp; near\" :\n    layer id 1 name \"\" width 2") &&
                    text_has("      data encoding csv :\n        1 2\n        0 3221225473\n      end\n"),

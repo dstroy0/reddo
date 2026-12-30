@@ -105,6 +105,12 @@ int map_carry_key(StatementWord name, StatementWord *key);
 void map_carry_escaped_put(VerbaLinea *out, StatementWord word);
 // the word `value` of a property onto `out` as the text that it has in the room
 void map_carry_back(VerbaLinea *out, StatementWord value);
+// The text `text` of a JSON file, with the escapes of JSON, onto `out` as a value of a map
+void map_carry_json_shown(VerbaLinea *out, StatementWord text);
+// The value `value` of a map, or the lines of its body, onto `out` as a text of a JSON file
+void map_carry_json_put(VerbaLinea *out, StatementWord value);
+// The statements `line` from the place `at` on of the `length` bytes at `text`, which are a value of more than one line
+StatementWord map_carry_lines(const char *text, unsigned int length, unsigned int at);
 // The kind of the record `word`, its name up to a `_`. A record with a second layout of the same type has the name of
 // the first one with an end, as `layer_rows`
 StatementWord map_carry_kind(StatementWord word);

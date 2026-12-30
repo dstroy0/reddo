@@ -36,6 +36,9 @@ const Reddo2dRuleRecord *map_text_record(const Reddo2dRules *rules, StatementWor
 // none, also for a record of EMBED_NULL
 const Reddo2dRule *map_text_row(const Reddo2dRules *rules, const Reddo2dRuleRecord *record, StatementWord word,
                                 int attribute);
+// The import and the export of map_text.h for a text whose line ends are line feeds alone
+unsigned int map_text_import(const Reddo2dMapTextCfg *args);
+unsigned int map_text_export(const Reddo2dMapTextCfg *args);
 // the code of the root `word` of a map text or of a file of Tiled, REDDO2D_NONE for a word that is no root
 unsigned int map_text_root(StatementWord word);
 

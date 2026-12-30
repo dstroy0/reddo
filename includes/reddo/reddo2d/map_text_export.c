@@ -373,7 +373,7 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
     return (root == REDDO2D_NONE) ? REDDO2D_NO_HEAD : ((export->depth != 0u) ? REDDO2D_MARKUP : REDDO2D_READ);
 }
 
-unsigned int reddo2d_map_text_exported(const Reddo2dMapTextCfg *args)
+unsigned int map_text_export(const Reddo2dMapTextCfg *args)
 {
     Reddo2dRules rules;
     void *cell = EMBED_NULL;

@@ -57,7 +57,7 @@ StatementWord map_word(const MapSource *source, unsigned int node, const char *n
         return (StatementWord){source->xml->text + value.at, value.length};
     }
     const unsigned int member = cfg_json_member(source->text, source->tokens, node, name);
-    if (member == 0u)
+    if ((member == 0u) || (source->text == EMBED_NULL))
     {
         return (StatementWord){EMBED_NULL, 0u};
     }
@@ -367,8 +367,9 @@ unsigned int map_group_filled(MapRead *read, unsigned int node, const MapGroup *
                         .opacity = outer->opacity * opacity,
                         .visible = outer->visible & visible,
                         .tint = map_tinted(outer->tint, tint)};
-    // a product past the numbers of a double, times 0, is no number, and no number is not itself
-    const int lost = (group->parallax_x != group->parallax_x) || (group->parallax_y != group->parallax_y);
+    // a product past the numbers of a double, times 0, is no number, which is on no side of 0
+    const int lost = !((group->parallax_x >= 0.0) || (group->parallax_x < 0.0)) ||
+                     !((group->parallax_y >= 0.0) || (group->parallax_y < 0.0));
     return ((answer == REDDO2D_READ) && (lost || (opacity < 0.0) || (opacity > 1.0))) ? REDDO2D_RANGE : answer;
 }
 

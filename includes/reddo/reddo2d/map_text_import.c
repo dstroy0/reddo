@@ -345,7 +345,7 @@ static unsigned int import_trip_noted(const Reddo2dMapTextCfg *args, unsigned lo
     return REDDO2D_READ;
 }
 
-unsigned int reddo2d_map_text_imported(const Reddo2dMapTextCfg *args)
+unsigned int map_text_import(const Reddo2dMapTextCfg *args)
 {
     const unsigned long long from = platform_text_size(args->text_out);
     MapParse parse;

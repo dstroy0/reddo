@@ -39,7 +39,10 @@ static StatementWord entity_property(const MergeMap *map, unsigned int from, Sta
         const StatementWord own = room_value(&inside, "name");
         const int is = (own.length == name.length) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = own.text,
                                                                   .other = name.text, .bytes = name.length) == 0);
-        found = is ? room_value(&inside, "value") : found;
+        // Tiled puts a text of more than one line into the body of its property
+        found = !is ? found
+                    : (inside.body ? map_carry_lines(map->room.args->text, map->room.args->length, inside.next)
+                                   : room_value(&inside, "value"));
     }
     return found;
 }
@@ -52,7 +55,7 @@ static int field_type_is(StatementWord type, const char *word)
 
 // Whether the text `one` of the project and the text `other` of a map are the same value of the type `type`. Tiled can
 // write a number with other digits, and a color with its alpha
-static int field_same(StatementWord type, StatementWord one, StatementWord other)
+static int field_same(const Merge *merge, StatementWord type, StatementWord one, StatementWord other)
 {
     double numbers[2] = {0.0, 0.0};
     if (field_type_is(type, "Color"))
@@ -64,61 +67,28 @@ static int field_same(StatementWord type, StatementWord one, StatementWord other
     {
         return merge_near(numbers[0], numbers[1]);
     }
-    // the two texts can have another entity for one byte
-    char bytes[2][REDDO2D_CHAIN_BYTES * 8u];
-    const StatementWord words[2] = {one, other};
-    embed_word lengths[2] = {0u, 0u};
-    for (unsigned int at = 0u; at < 2u; at += 1u)
+    // the two texts can have another entity for one byte, and both become the text of a JSON file. The longest form of
+    // a byte has 6 bytes, and the shown form of the first text is one more
+    const CellOwner *const owner = merge->args->owner;
+    const embed_word bound = (((embed_word)one.length + other.length) * 6u) + 16u;
+    char *const cells = (char *)g_platform_guard->temporary_buf_alloc(bound * 3u, owner);
+    if (cells == EMBED_NULL)
     {
-        VerbaLinea line = mmgr_line_over(bytes[at], EMBED_SIZEOF(bytes[at]));
-        map_carry_back(&line, words[at]);
-        lengths[at] = mmgr_line_finish(&line);
+        merge_noted(merge, type, "a value has no memory, and it stays");
+        return 1;
     }
-    const int whole = (lengths[0] != 0u) || (one.length == 0u);
-    // a text past the bound compares as its own bytes
-    return whole
-               ? ((lengths[0] == lengths[1]) &&
-                  (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes[0], .other = bytes[1], .bytes = lengths[0]) == 0))
-               : ((one.length == other.length) &&
-                  (EMBED_CALL(memor.cmp, MemoriaCfg, .src = one.text, .other = other.text, .bytes = one.length) == 0));
-}
-
-// The text `text` of a map as a value of the project. The bracket of XML is its byte there, and a line end is an escape
-// of JSON
-static void field_text_put(VerbaLinea *line, StatementWord text)
-{
-    static const struct
-    {
-        const char *part;
-        unsigned int length;
-        const char *word;
-    } s_parts[] = {{"&lt;", 4u, "<"}, {"&gt;", 4u, ">"}, {"&#10;", 5u, "\\n"}, {"\n", 1u, "\\n"}, {"\r", 1u, ""}};
-    unsigned int at = 0u;
-    while (at < text.length)
-    {
-        // the span lies inside the text
-        const unsigned int plain = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text.text + at,
-                                                            .cap = text.length - at, .other = "&\n\r");
-        (void)mmgr_line_put_n(line, text.text + at, plain);
-        at += plain;
-        unsigned int taken = 0u;
-        for (unsigned int each = 0u; (taken == 0u) && (each < (EMBED_SIZEOF(s_parts) / EMBED_SIZEOF(s_parts[0])));
-             each += 1u)
-        {
-            const int is = ((text.length - at) >= s_parts[each].length) &&
-                           (EMBED_CALL(memor.cmp, MemoriaCfg, .src = text.text + at, .other = s_parts[each].part,
-                                       .bytes = s_parts[each].length) == 0);
-            mmgr_line_put(line, is ? s_parts[each].word : "");
-            taken = is ? s_parts[each].length : 0u;
-        }
-        if ((taken == 0u) && (at < text.length))
-        {
-            // each other entity is one of the project too
-            mmgr_line_ch(line, text.text[at]);
-            taken = 1u;
-        }
-        at += taken;
-    }
+    VerbaLinea shown = mmgr_line_over(cells, bound);
+    map_carry_json_shown(&shown, one);
+    VerbaLinea lines[2] = {mmgr_line_over(cells + bound, bound), mmgr_line_over(cells + (2u * bound), bound)};
+    // the lengths are below the bound, which the texts of a file give
+    map_carry_json_put(&lines[0], (StatementWord){cells, (unsigned int)mmgr_line_finish(&shown)});
+    map_carry_json_put(&lines[1], other);
+    const embed_word lengths[2] = {mmgr_line_finish(&lines[0]), mmgr_line_finish(&lines[1])};
+    const int same =
+        (lengths[0] == lengths[1]) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = cells + bound,
+                                                  .other = cells + (2u * bound), .bytes = lengths[0]) == 0);
+    g_platform_guard->buf_release(cells, owner);
+    return same;
 }
 
 // The value `value` of a field of the type `type` as the member `key`. EMBED_NULL for its text is no value. With
@@ -162,7 +132,7 @@ static void field_value_put(Merge *merge, StatementWord key, StatementWord type,
     }
     else
     {
-        field_text_put(line, value);
+        map_carry_json_put(line, value);
     }
     merge_words_ended(merge, number ? JSON_VALUE : JSON_STRING, key, at);
 }
@@ -291,7 +261,7 @@ static int field_changed(const Merge *merge, unsigned int field, unsigned int fr
         return 0;
     }
     return (shown.text == EMBED_NULL) || (value->text == EMBED_NULL) ||
-           !field_same(convert_text(merge->convert, field, "type"), shown, *value);
+           !field_same(merge, convert_text(merge->convert, field, "type"), shown, *value);
 }
 
 // a note for each property at `from` that the list of fields at `list` does not have

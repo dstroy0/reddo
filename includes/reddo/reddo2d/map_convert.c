@@ -8,6 +8,7 @@
 // and that of Tiled is the bottom one. The tiles of one place lie on each other in the order of the file
 #include "map_convert.h"
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "map_carry.h"
 #include "map_convert_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
@@ -632,8 +633,9 @@ static int convert_fields_put(const Convert *convert, unsigned int at, const cha
         convert_text_put(convert, "name", convert_text(convert, field, "name"));
         mmgr_line_put(convert->out, " type ");
         mmgr_line_put(convert->out, word);
-        convert_text_put(convert, "value", nodes[value].text);
-        mmgr_line_ch(convert->out, '\n');
+        mmgr_line_put(convert->out, " value \"");
+        map_carry_json_shown(convert->out, nodes[value].text);
+        mmgr_line_put(convert->out, "\"\n");
     }
     mmgr_line_put(convert->out, open ? "      end\n" : "");
     return open;

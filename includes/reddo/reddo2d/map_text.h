@@ -8,6 +8,8 @@
 // attribute (rules.h). A text keeps the keys in the order of the file, and each value as the file has it. Thus the
 // export of a text that no edit changed gives each byte of the file again.
 //
+// A file with the line ends of Windows gives a text with them, and it comes back with them (map_text_ends.c).
+//
 // The data of a layer holds how the file packs it. The import takes the tiles out, and the export packs them again with
 // the choices of zlib (map_data.c)
 #ifndef REDDO2D_MAP_TEXT_H
