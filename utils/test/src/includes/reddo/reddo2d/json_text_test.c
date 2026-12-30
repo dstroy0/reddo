@@ -195,6 +195,34 @@ static void versions_checked(void)
                   "format gamemaker2024 tail 1 mark 1 crlf 1\n", "a file keeps the line ends of Windows and its mark");
 }
 
+// a file of a program that gives its members no fixed order
+static void dragonbones_checked(void)
+{
+    static const char s_ske[] = "{\"frameRate\":24,\"isGlobal\":0,\"armature\":[{\"skin\":[{\"slot\":[{\"display\":[{"
+                                "\"name\":\"a/arm\",\"transform\":"
+                                "{\"y\":1.50,\"x\":-2}},{\"transform\":{},\"type\":\"mesh\",\"name\":\"b\",\"uvs\":[0,"
+                                "1],\"vertices\":[1,2,3,4,5,6,7,8,9,"
+                                "10,11,12,13,14,15,16,17,18]}],\"name\":\"arm\"}],\"name\":\"\"}],\"bone\":[{\"name\":"
+                                "\"root\"}],\"slot\":[],\"name\":"
+                                "\"hero\"}],\"version\":\"5.0\"}";
+    const int in = imported(REDDO2D_JSON_DRAGONBONES, s_ske) == REDDO2D_READ;
+    check_that(in && (s_root == REDDO2D_JSON_SKELETON) && (s_notes[0] == '\0') &&
+                   holds(s_text, "        display name a/arm transform.y 1.50 transform.x -2\n") &&
+                   holds(s_text, "        display transform {} type mesh name b uvs [0,1] :\n          vertices :\n") &&
+                   holds(s_text, "    bone name root\n    set slot [] name hero\n  end\n  set version \"5.0\"\nend\n"),
+               "a skeleton of DragonBones has its members in the order of its file");
+    check_that((exported(REDDO2D_JSON_DRAGONBONES, s_text) == REDDO2D_READ) && same(s_file, s_ske),
+               "and its file comes back");
+    static const char s_other[] = "{\"armature\":[{\"bone\":[{\"name\":\"a\",\"mine\":{\"q\":1}},{\"name\":\"b\"}]}]}";
+    check_that((imported(REDDO2D_JSON_DRAGONBONES, s_other) == REDDO2D_READ) && holds(s_text, "bone name b\n") &&
+                   (exported(REDDO2D_JSON_DRAGONBONES, s_text) == REDDO2D_READ) && same(s_file, s_other),
+               "a member that the ruleset does not have stays with its bone alone");
+    trip_checked(REDDO2D_JSON_DRAGONBONES,
+                 "format dragonbones variant 8\natlas width 256 height 128 name hero imagePath hero_tex.png :\n"
+                 "  region width 40 height 12 y 1 name arm x 1\nend\n",
+                 REDDO2D_JSON_ATLAS, "a texture atlas comes back");
+}
+
 static void ldtk_checked(void)
 {
     // the first object is short, the second one is not, and the list of numbers is a long one
@@ -214,6 +242,18 @@ static void ldtk_checked(void)
                    (exported(REDDO2D_JSON_LDTK, s_text) == REDDO2D_READ) &&
                    same(s_file, "{\"a\":\"say \\\"hi\\\" & go\",\"b\":[true,null]}"),
                "a file with no blank comes back, with its quotes");
+}
+
+// a key that no member has, and a body with no end, in a text with the order of the file
+static void order_refused(void)
+{
+    check_that((exported(REDDO2D_JSON_DRAGONBONES, "format dragonbones\nskeleton :\n  armature length 1\nend\n") ==
+                REDDO2D_UNKNOWN) &&
+                   (s_line == 3u),
+               "a key that no member has is a refusal at its line");
+    check_that(exported(REDDO2D_JSON_DRAGONBONES, "format dragonbones\nskeleton :\n  armature name a :\n") ==
+                   REDDO2D_MARKUP,
+               "a body with no end is a refusal");
 }
 
 // the refusal `answer` of the text `text` of GameMaker at the line `line`
@@ -250,6 +290,8 @@ int program_main(int word_count, char **words)
     packed_checked();
     versions_checked();
     ldtk_checked();
+    dragonbones_checked();
+    order_refused();
     refusals_checked();
     return check_ended();
 }

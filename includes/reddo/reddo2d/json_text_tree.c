@@ -24,6 +24,11 @@ int json_word_is(StatementWord word, const char *other)
     return statement_word_is(word, other);
 }
 
+int json_ordered(const Reddo2dRules *rules)
+{
+    return rules->print[REDDO2D_PRINT_ORDER] != 0.0;
+}
+
 // the word of the terminated text `text` of a ruleset
 static StatementWord tree_word(const char *text)
 {
@@ -189,6 +194,25 @@ static const Reddo2dRuleRecord *tree_record(const JsonTree *tree, const Reddo2dR
     return (found != EMBED_NULL) ? found : root;
 }
 
+// Whether each member of the object at `at` is one of its record, in any order. The members of a flat object must fit
+// in the keys of a statement
+static unsigned int tree_known(const JsonTree *tree, unsigned int at)
+{
+    int known = 1;
+    for (unsigned int child = at + 1u; known && (child < tree->nodes[at].next); child = tree->nodes[child].next)
+    {
+        const JsonNode *const node = &tree->nodes[child];
+        const int flat = (node->rule != EMBED_NULL) && (node->rule->kind == REDDO2D_JSON_FLAT);
+        known = (node->rule != EMBED_NULL) && (!flat || ((node->kind != JSON_LIST) && (node->kind != JSON_NUMBERS) &&
+                                                         ((node->kind != JSON_OBJECT) || (node->fits != 0u))));
+        for (unsigned int own = child + 1u; known && flat && (own < node->next); own = tree->nodes[own].next)
+        {
+            known = tree->nodes[own].next == (own + 1u);
+        }
+    }
+    return known ? 1u : 0u;
+}
+
 // Whether the members of the object at `at` are those of its record in their order. A member can be away where its rule
 // says so
 static unsigned int tree_fits(const JsonTree *tree, const Reddo2dRules *rules, unsigned int at)
@@ -197,6 +221,10 @@ static unsigned int tree_fits(const JsonTree *tree, const Reddo2dRules *rules, u
     if (object->record == EMBED_NULL)
     {
         return 0u;
+    }
+    if (json_ordered(rules))
+    {
+        return tree_known(tree, at);
     }
     unsigned int child = at + 1u;
     int fits = 1;

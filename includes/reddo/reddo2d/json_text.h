@@ -1,11 +1,13 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// json_text.h: a JSON file of a game engine as a text of reddo, and back. That is a room, a tileset or a sprite of
-// GameMaker, and a project or a level of LDtk. The words of the text are those of the map text where both have them.
+// json_text.h: a JSON file of a game engine as a text of reddo, and back. GameMaker has rooms, tilesets and sprites, and
+// LDtk has projects and levels. DragonBones has skeletons and atlases. The words of the text are those of the map text
+// where both have them.
 //
 // The ruleset of a program gives its records, the order and the defaults of their members, and the lines that its
 // writer makes (rules.h). Thus the text leaves out each value that is the default, and the export makes each byte of
-// the file again. The first line of the text names the ruleset
+// the file again. A program that gives its members no fixed order has them in the text as the file has them. The first
+// line of the text names the ruleset
 #ifndef REDDO2D_JSON_TEXT_H
 #define REDDO2D_JSON_TEXT_H
 #include "embed_dispatch_layout.h"
@@ -18,13 +20,16 @@ typedef struct Reddo2dJsonTextCfg Reddo2dJsonTextCfg;
 // the programs of the JSON files
 #define REDDO2D_JSON_GAMEMAKER 0u
 #define REDDO2D_JSON_LDTK 1u
+#define REDDO2D_JSON_DRAGONBONES 2u
 
-// what the root of a file is: a map, a tileset, a sprite, a level, or another thing
+// what the root of a file is: a map, a tileset, a sprite, a level, a skeleton, an atlas, or another thing
 #define REDDO2D_JSON_MAP 0u
 #define REDDO2D_JSON_TILESET 1u
 #define REDDO2D_JSON_SPRITE 2u
 #define REDDO2D_JSON_LEVEL 3u
-#define REDDO2D_JSON_ASSET 4u
+#define REDDO2D_JSON_SKELETON 4u
+#define REDDO2D_JSON_ATLAS 5u
+#define REDDO2D_JSON_ASSET 6u
 
 // The `length` bytes at `text`, a JSON file of the program `program`, as a text onto `text_out`. What the root is goes
 // into `root_out`. A note goes onto `notes_out` where the export would not give each byte of the file. The answer is

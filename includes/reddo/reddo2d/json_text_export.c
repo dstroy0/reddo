@@ -15,8 +15,9 @@
 static const char *const s_rulesets[][JSON_RULESETS] = {{"gamemaker2024", "gamemaker2023_11", "gamemaker2023",
                                                          "gamemaker2022", "gamemaker2_3", "gamemaker2", "json_plain",
                                                          EMBED_NULL},
-                                                        {"ldtk", "ldtk_early", EMBED_NULL}};
-static const char *const s_roots[] = {"map", "tileset", "sprite", "level"};
+                                                        {"ldtk", "ldtk_early", EMBED_NULL},
+                                                        {"dragonbones", EMBED_NULL}};
+static const char *const s_roots[] = {"map", "tileset", "sprite", "level", "skeleton", "atlas"};
 
 // A build: the text, the place in it, its ruleset and its tree. `line` is the place of the last statement
 typedef struct
@@ -470,6 +471,153 @@ static unsigned int build_members(JsonBuild *build, JsonStatement *statement, co
     return answer;
 }
 
+// The member of the record `record` whose key in the text is `key`, EMBED_NULL for none. The members of a flat object
+// have their keys in the record that holds it, and that object goes into `flat`
+static const Reddo2dRule *build_keyed(const JsonBuild *build, const Reddo2dRuleRecord *record, StatementWord key,
+                                      const Reddo2dRule **flat)
+{
+    const Reddo2dRule *found = EMBED_NULL;
+    for (unsigned int at = 0u; (found == EMBED_NULL) && (at < record->rules); at += 1u)
+    {
+        const Reddo2dRule *const rule = &build->rules->rules[record->first_rule + at];
+        const int member = rule->statement == REDDO2D_RULE_MEMBER;
+        found = (member && json_word_is(key, rule->key)) ? rule : EMBED_NULL;
+        const Reddo2dRuleRecord *const inside = (member && (found == EMBED_NULL) && (rule->kind == REDDO2D_JSON_FLAT))
+                                                    ? json_record_named(build->rules, rule->other)
+                                                    : EMBED_NULL;
+        *flat = EMBED_NULL;
+        for (unsigned int own = 0u; (inside != EMBED_NULL) && (found == EMBED_NULL) && (own < inside->rules); own += 1u)
+        {
+            const Reddo2dRule *const other = &build->rules->rules[inside->first_rule + own];
+            const int is = (other->statement == REDDO2D_RULE_MEMBER) && json_word_is(key, other->key);
+            found = is ? other : EMBED_NULL;
+            *flat = is ? rule : EMBED_NULL;
+        }
+    }
+    return found;
+}
+
+// The keys of `statement` from the word `from` on as members of the record `record`, in the order of the text. The keys
+// of one flat object that follow each other are one object. `count` takes the count of the members. The answer is
+// REDDO2D_READ, or a refusal
+static unsigned int build_ordered_keys(JsonBuild *build, const JsonStatement *statement, unsigned int from,
+                                       const Reddo2dRuleRecord *record, unsigned int *count)
+{
+    static const StatementWord s_none = {"", 0u};
+    const Reddo2dRule *open = EMBED_NULL;
+    unsigned int node = 0u;
+    unsigned int inside = 0u;
+    if (((statement->count - from) % 2u) != 0u)
+    {
+        return REDDO2D_WORD_COUNT;
+    }
+    for (unsigned int at = from; at < statement->count; at += 2u)
+    {
+        const Reddo2dRule *flat = EMBED_NULL;
+        const Reddo2dRule *const rule = build_keyed(build, record, statement->words[at], &flat);
+        if (rule == EMBED_NULL)
+        {
+            return REDDO2D_UNKNOWN;
+        }
+        if ((open != EMBED_NULL) && (open != flat))
+        {
+            json_node_ended(build->tree, node, inside);
+        }
+        if ((flat != EMBED_NULL) && (open != flat))
+        {
+            node = json_node_put(build->tree, JSON_OBJECT, build_word(flat->member), s_none);
+            inside = 0u;
+            *count += 1u;
+        }
+        open = flat;
+        build_value(build, build_word(rule->member), json_word_read(statement->words[at + 1u]));
+        inside += 1u;
+        *count += (flat == EMBED_NULL) ? 1u : 0u;
+    }
+    if (open != EMBED_NULL)
+    {
+        json_node_ended(build->tree, node, inside);
+    }
+    return REDDO2D_READ;
+}
+
+// The member of the record `record` whose items or whose object have the record `name`, EMBED_NULL for none
+static const Reddo2dRule *build_holder(const JsonBuild *build, const Reddo2dRuleRecord *record, StatementWord name)
+{
+    const Reddo2dRule *found = EMBED_NULL;
+    for (unsigned int at = 0u; (found == EMBED_NULL) && (at < record->rules); at += 1u)
+    {
+        const Reddo2dRule *const rule = &build->rules->rules[record->first_rule + at];
+        const int held = (rule->statement == REDDO2D_RULE_MEMBER) &&
+                         ((rule->kind == REDDO2D_JSON_LIST) || (rule->kind == REDDO2D_JSON_OBJECT));
+        found = (held && json_word_is(name, rule->other)) ? rule : EMBED_NULL;
+    }
+    return found;
+}
+
+// The next statement of the body of the record `record` as its next member, with the count of the members in `count`.
+// The answer is REDDO2D_READ, or a refusal
+static unsigned int build_ordered_next(JsonBuild *build, const Reddo2dRuleRecord *record, unsigned int depth,
+                                       unsigned int *count)
+{
+    static const StatementWord s_none = {"", 0u};
+    JsonStatement inside;
+    unsigned int answer = build_statement(build, &inside);
+    if (answer != REDDO2D_READ)
+    {
+        return answer;
+    }
+    const StatementWord name = inside.words[0];
+    if ((name.text[-1] != '"') && json_word_is(name, JSON_SET))
+    {
+        return build_ordered_keys(build, &inside, 1u, record, count);
+    }
+    *count += 1u;
+    // a statement of a record has its name and then pairs, and one with no record has a word after its name
+    const Reddo2dRule *const holder = ((inside.count % 2u) != 0u) ? build_holder(build, record, name) : EMBED_NULL;
+    if (holder == EMBED_NULL)
+    {
+        const Reddo2dRule *flat = EMBED_NULL;
+        const Reddo2dRule *const rule = build_keyed(build, record, name, &flat);
+        return ((rule != EMBED_NULL) && (flat == EMBED_NULL))
+                   ? build_plain(build, &inside, build_word(rule->member), depth + 1u)
+                   : REDDO2D_UNKNOWN;
+    }
+    const Reddo2dRuleRecord *const own = json_record_named(build->rules, holder->other);
+    if (holder->kind == REDDO2D_JSON_OBJECT)
+    {
+        return build_ruled(build, &inside, own, build_word(holder->member), depth + 1u);
+    }
+    const unsigned int node = json_node_put(build->tree, JSON_LIST, build_word(holder->member), s_none);
+    unsigned int items = 1u;
+    answer = build_ruled(build, &inside, own, s_none, depth + 1u);
+    while ((answer == REDDO2D_READ) && (build_item(build, holder) != EMBED_NULL))
+    {
+        answer = build_statement(build, &inside);
+        answer = (answer == REDDO2D_READ) ? build_ruled(build, &inside, own, s_none, depth + 1u) : answer;
+        items += 1u;
+    }
+    json_node_ended(build->tree, node, items);
+    return answer;
+}
+
+// The object of the record `record` from `statement`, whose members stay in the order of the text, with the name `key`.
+// The answer is REDDO2D_READ, or a refusal
+static unsigned int build_ordered(JsonBuild *build, const JsonStatement *statement, const Reddo2dRuleRecord *record,
+                                  StatementWord key, unsigned int depth)
+{
+    static const StatementWord s_none = {"", 0u};
+    const unsigned int node = json_node_put(build->tree, JSON_OBJECT, key, s_none);
+    unsigned int count = 0u;
+    unsigned int answer = build_ordered_keys(build, statement, 1u, record, &count);
+    while ((answer == REDDO2D_READ) && statement->body && !build_ends(build))
+    {
+        answer = build_ordered_next(build, record, depth, &count);
+    }
+    json_node_ended(build->tree, node, count);
+    return answer;
+}
+
 // The object of the record `record` from `statement`, with the name `key`. The answer is REDDO2D_READ, or a refusal. A
 // key or a statement of the body that no member takes is one
 static unsigned int build_ruled(JsonBuild *build, JsonStatement *statement, const Reddo2dRuleRecord *record,
@@ -483,6 +631,10 @@ static unsigned int build_ruled(JsonBuild *build, JsonStatement *statement, cons
         const int plain = (statement->count > 1u) && json_word_is(statement->words[1], JSON_WORD_OBJECT);
         return plain ? build_plain(build, statement, key, depth)
                      : ((depth == JSON_DEPTH) ? REDDO2D_RANGE : REDDO2D_WORD_COUNT);
+    }
+    if (json_ordered(build->rules))
+    {
+        return build_ordered(build, statement, record, key, depth);
     }
     const unsigned int node = json_node_put(build->tree, JSON_OBJECT, key, none);
     unsigned int count = 0u;

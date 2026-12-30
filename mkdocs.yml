@@ -161,6 +161,7 @@ nav:
       - The map format: reference/map_format.md
       - The sprite format: reference/sprite_format.md
       - GameMaker and LDtk files: reference/engine_format.md
+      - DragonBones files: reference/dragonbones_format.md
       - The game format: reference/game_format.md
       - The command line: reference/command_line.md
       - Hotkeys and commands: reference/hotkeys.md

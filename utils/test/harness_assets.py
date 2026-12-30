@@ -1,6 +1,6 @@
 # reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-"""harness.py reddo2d tiled|aseprite <folder>: each file of a program under a folder goes through reddo and back.
+"""harness.py reddo2d tiled|aseprite|gamemaker|ldtk|dragonbones <folder>: each file of a program under a folder goes through reddo and back.
 
 Each file imports as a text of reddo, and that text exports as a file of the program. The file that comes out must have
 each bit of the file that went in. No difference passes, whatever its size or its cause. A note of an import tells of a
@@ -26,7 +26,13 @@ PROGRAMS = {
     "aseprite": {".aseprite": ".sprite", ".ase": ".sprite"},
     "gamemaker": {".yy": ""},
     "ldtk": {".ldtk": ".map", ".ldtkl": ".level"},
+    "dragonbones": {"_ske.json": ".armature", "_tex.json": ".textureatlas"},
 }
+
+
+def end_of(name, program):
+    """The end of the name of a file of the program, empty for another file."""
+    return next((end for end in PROGRAMS[program] if name.endswith(end)), "")
 
 
 def version_of(data, program):
@@ -36,6 +42,9 @@ def version_of(data, program):
     if program == "ldtk":
         found = re.search(rb"\"jsonVersion\": ?\"([^\"]+)\"", data)
         return found.group(1).decode() if found else "none"
+    if program == "dragonbones":
+        found = re.search(rb"\"version\": ?\"([^\"]+)\"", data)
+        return found.group(1).decode() if found else "atlas"
     if program == "gamemaker":
         return ("2024" if b"\"$GM" in data else "2.3" if b"\"resourceType\"" in data else "2.0") + (" room" if b"\"GMRoom\"" in data else " sprite" if b"\"GMSprite\"" in data else " tileset" if b"\"GMTileSet\"" in data else " other")
     found = re.search(rb"<(?:map|tileset) version=\"([^\"]+)\"", data)
@@ -46,7 +55,7 @@ def is_file(data, program):
     """Whether the bytes are a file of the program. A source of TypeScript has the end `.tsx` too."""
     if program == "aseprite":
         return data[4:6] == b"\xe0\xa5"
-    if program in ("gamemaker", "ldtk"):
+    if program in ("gamemaker", "ldtk", "dragonbones"):
         return data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"{")
     return data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<?xml")
 
@@ -68,7 +77,7 @@ def rounded(job):
     """One file through reddo and back: its name, its version, its refusal, its first difference and its notes."""
     reddo, program, folder, source, work = job
     name = os.path.relpath(source, folder).replace("\\", "/")
-    end = os.path.splitext(source)[1]
+    end = end_of(source, program)
     with open(source, "rb") as handle:
         given = handle.read()
     version = version_of(given, program)
@@ -98,7 +107,7 @@ def sources_of(folder, program, only):
         folders[:] = sorted(each for each in folders if each not in (".git", "_round"))
         for name in sorted(names):
             path = os.path.join(base, name)
-            if (only and only not in path.replace("\\", "/")) or os.path.splitext(name)[1] not in PROGRAMS[program]:
+            if (only and only not in path.replace("\\", "/")) or not end_of(name, program):
                 continue
             with open(path, "rb") as handle:
                 data = handle.read()
@@ -135,7 +144,7 @@ def cmd_assets(args):
     lines = []
     text = program != "aseprite"
     for at, (name, version, refusal, first, notes) in enumerate(results):
-        row = table[(os.path.splitext(name)[1], version)]
+        row = table[(end_of(name, program), version)]
         row["refused" if refusal else "different" if first else "same"] += 1
         row["notes"] += notes
         if refusal:

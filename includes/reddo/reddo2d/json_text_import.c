@@ -495,6 +495,30 @@ static int import_bodied(const JsonImport *import, unsigned int at)
     return bodied;
 }
 
+// The member at `child`, which needs a body, as its statements at the depth `depth`
+static void import_child_put(const JsonImport *import, unsigned int child, unsigned int depth)
+{
+    const JsonNode *const nodes = import->tree->nodes;
+    const Reddo2dRule *const rule = nodes[child].rule;
+    if (import_items_ruled(import, child))
+    {
+        for (unsigned int item = child + 1u; item < nodes[child].next; item = nodes[item].next)
+        {
+            import_ruled_put(import, item, depth);
+        }
+    }
+    else if ((rule->kind == REDDO2D_JSON_OBJECT) && import_ruled(import, child))
+    {
+        import_ruled_put(import, child, depth);
+    }
+    else
+    {
+        const StatementWord key = {rule->key, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = rule->key,
+                                                                       .cap = REDDO2D_RULE_BYTES)};
+        import_plain_put(import, child, key, depth);
+    }
+}
+
 // the members of the object at `at` that need a body, each as a statement at the depth `depth`
 static void import_children_put(const JsonImport *import, unsigned int at, unsigned int depth)
 {
@@ -502,32 +526,75 @@ static void import_children_put(const JsonImport *import, unsigned int at, unsig
     for (unsigned int child = at + 1u; child < nodes[at].next; child = nodes[child].next)
     {
         const Reddo2dRule *const rule = nodes[child].rule;
-        const StatementWord key = {rule->key, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = rule->key,
-                                                                       .cap = REDDO2D_RULE_BYTES)};
         JsonWord word;
         if (rule->kind == REDDO2D_JSON_FLAT)
         {
             import_children_put(import, child, depth);
         }
-        else if (import_word(import, child, &word))
+        else if (!import_word(import, child, &word))
         {
+            import_child_put(import, child, depth);
+        }
+    }
+}
+
+// The keys of the members of the object at `at` from the node `child` on, and the node after them. They end at a member
+// that needs a body, or at the most of one line. A flat object gives its own keys, and an empty one gives `{}`
+static unsigned int import_ordered_keys(const JsonImport *import, unsigned int at, unsigned int child)
+{
+    const JsonNode *const nodes = import->tree->nodes;
+    unsigned int left = JSON_WORDS_PLAIN;
+    JsonWord word;
+    while ((child < nodes[at].next) && (left != 0u))
+    {
+        const int flat = (nodes[child].rule->kind == REDDO2D_JSON_FLAT) && (nodes[child].count != 0u);
+        if (!flat && !import_word(import, child, &word))
+        {
+            return child;
+        }
+        // a flat object has its members after its node, and each of them is one word
+        const unsigned int end = nodes[child].next;
+        for (unsigned int own = flat ? (child + 1u) : child; own < end; own = nodes[own].next)
+        {
+            (void)import_word(import, own, &word);
+            mmgr_line_ch(import->out, ' ');
+            mmgr_line_put(import->out, nodes[own].rule->key);
+            mmgr_line_ch(import->out, ' ');
+            import_value_put(import, word);
+        }
+        left -= 1u;
+        child = end;
+    }
+    return child;
+}
+
+// The object at `at` after the name of its record, with its members in their order. Each member before the first body
+// is a key of the statement, and the others are in the body. A `set` has the keys there
+static void import_ordered_put(const JsonImport *import, unsigned int at, unsigned int depth)
+{
+    const JsonNode *const nodes = import->tree->nodes;
+    unsigned int child = import_ordered_keys(import, at, at + 1u);
+    const int bodied = child < nodes[at].next;
+    mmgr_line_put(import->out, bodied ? " " JSON_BODY "\n" : "\n");
+    while (child < nodes[at].next)
+    {
+        const Reddo2dRule *const rule = nodes[child].rule;
+        JsonWord word;
+        if (((rule->kind == REDDO2D_JSON_FLAT) && (nodes[child].count != 0u)) || import_word(import, child, &word))
+        {
+            import_line_begun(import, depth + 1u);
+            mmgr_line_put(import->out, JSON_SET);
+            child = import_ordered_keys(import, at, child);
+            mmgr_line_ch(import->out, '\n');
             continue;
         }
-        else if (import_items_ruled(import, child))
-        {
-            for (unsigned int item = child + 1u; item < nodes[child].next; item = nodes[item].next)
-            {
-                import_ruled_put(import, item, depth);
-            }
-        }
-        else if ((rule->kind == REDDO2D_JSON_OBJECT) && import_ruled(import, child))
-        {
-            import_ruled_put(import, child, depth);
-        }
-        else
-        {
-            import_plain_put(import, child, key, depth);
-        }
+        import_child_put(import, child, depth + 1u);
+        child = nodes[child].next;
+    }
+    if (bodied)
+    {
+        import_line_begun(import, depth);
+        mmgr_line_put(import->out, JSON_END "\n");
     }
 }
 
@@ -538,6 +605,11 @@ static void import_ruled_put(const JsonImport *outer, unsigned int at, unsigned 
     const JsonImport *const import = &ruled;
     import_line_begun(import, depth);
     mmgr_line_put(import->out, import->tree->nodes[at].record->name);
+    if (json_ordered(import->rules))
+    {
+        import_ordered_put(import, at, depth);
+        return;
+    }
     import_keys_put(import, at);
     if (import_bodied(import, at))
     {
@@ -726,18 +798,22 @@ static unsigned int import_checked_put(const Reddo2dJsonTextCfg *args, const Jso
 {
     unsigned int answer = REDDO2D_NO_CELL;
     int same = 0;
-    for (int plain = 0; !same && (plain < 1); plain += 1)
+    for (int plain = 0; !same && (plain < 2); plain += 1)
     {
         PlatformText text;
         platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
         import_text_put(form, tree, &text, plain, args->root_out);
         same = import_trip_is(args, &text);
         const char *const bytes = mmgr_line_ok(&text.line) ? platform_text_bytes(&text) : EMBED_NULL;
-        if ((same || (plain == 0)) && (bytes != EMBED_NULL))
+        if ((same || (plain != 0)) && (bytes != EMBED_NULL))
         {
             // the text is below REDDO2D_FILE_BYTES, which a size holds
             (void)mmgr_line_put_n(&args->text_out->line, bytes, (embed_word)platform_text_size(&text));
             answer = REDDO2D_READ;
+        }
+        if (same && (plain != 0) && (args->notes_out != EMBED_NULL))
+        {
+            mmgr_line_put(&args->notes_out->line, "1: this file goes with no record of its ruleset\n");
         }
         platform_text_ended(&text);
     }

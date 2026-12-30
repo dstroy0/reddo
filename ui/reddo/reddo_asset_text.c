@@ -9,6 +9,8 @@
 //   <folder> aseprite` writes the file of Aseprite.
 // - A `.yy` file of GameMaker and a `.ldtk` file of LDtk give a text by what their root is (json_text.h). A room is a
 //   `.map`, and `reddo export start.map <folder> gamemaker` writes its file.
+// - A `_ske.json` and a `_tex.json` of DragonBones give an `.armature` and a `.textureatlas`, and `reddo export
+//   hero.armature <folder> dragonbones` writes the file.
 //
 // An import goes through the record `<file>.import` beside its file (import_record.h). Thus a text that a person
 // changed stays, and the new one goes beside it. The record has the whole name of the file, as a map and a tileset can
@@ -25,7 +27,7 @@
 #include "reddo_started.h"
 
 // the ends of the names of a program at most
-#define ASSET_ENDS 5u
+#define ASSET_ENDS 7u
 
 // What an import or an export takes: the bytes of a file or of a text, its output and its notes. `root` is the place of
 // its root among the ends of the program. `line` is the line or the byte of a refusal
@@ -113,19 +115,36 @@ static unsigned int asset_ldtk_exported(AssetTrip *trip)
     return reddo2d_json_text.exported(&json);
 }
 
+static unsigned int asset_dragonbones_imported(AssetTrip *trip)
+{
+    const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_DRAGONBONES);
+    return reddo2d_json_text.imported(&json);
+}
+
+static unsigned int asset_dragonbones_exported(AssetTrip *trip)
+{
+    const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_DRAGONBONES);
+    return reddo2d_json_text.exported(&json);
+}
+
 static const AssetProgram s_programs[] = {
     {"tiled", {".tmx", ".tsx", ".tx"}, {".map", ".tileset", ".template"}, asset_map_imported, asset_map_exported},
     {"aseprite", {".aseprite", ".ase"}, {".sprite", ".sprite"}, asset_sprite_imported, asset_sprite_exported},
     {"gamemaker",
-     {".yy", ".yy", ".yy", ".yy", ".yy"},
-     {".map", ".tileset", ".sprite", ".level", ".asset"},
+     {".yy", ".yy", ".yy", ".yy", ".yy", ".yy", ".yy"},
+     {".map", ".tileset", ".sprite", ".level", ".asset", ".asset", ".asset"},
      asset_gamemaker_imported,
      asset_gamemaker_exported},
     {"ldtk",
      {".ldtk", EMBED_NULL, EMBED_NULL, ".ldtkl"},
-     {".map", ".tileset", ".sprite", ".level", ".asset"},
+     {".map", ".tileset", ".sprite", ".level", ".asset", ".asset", ".asset"},
      asset_ldtk_imported,
-     asset_ldtk_exported}};
+     asset_ldtk_exported},
+    {"dragonbones",
+     {EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, "_ske.json", "_tex.json"},
+     {".asset", ".asset", ".asset", ".asset", ".armature", ".textureatlas", ".asset"},
+     asset_dragonbones_imported,
+     asset_dragonbones_exported}};
 #define ASSET_PROGRAMS (EMBED_SIZEOF(s_programs) / EMBED_SIZEOF(s_programs[0]))
 
 // The program whose files have the end of the path `path`, with the place of that end into `end`. EMBED_NULL is none
@@ -242,21 +261,26 @@ static int asset_path_cut(const char *path, char *folder, char *name)
     return EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = name, .src = own, .cap = REDDO2D_CHAIN_BYTES) && fits;
 }
 
-// The name `name` with the end `end` in place of its last one, into `out` of PATH_MAX_LEN bytes. 1, or 0 past its bound
-static int asset_name_ended(const char *name, const char *end, char *out)
+// The name `name` with the end `end` in place of its end `own`, into `out` of PATH_MAX_LEN bytes. With EMBED_NULL for
+// `own` that is the end after its last point. 1, or 0 past its bound
+static int asset_name_ended(const char *name, const char *own, const char *end, char *out)
 {
     const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES);
+    const embed_word last =
+        (own != EMBED_NULL) ? EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = own, .cap = REDDO2D_CHAIN_BYTES) : 0u;
     const char *const dot = EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = name, .cap = length, .byte = '.');
+    const embed_word stem = (dot != EMBED_NULL) ? (embed_word)(dot - name) : length;
     VerbaLinea line = mmgr_line_over(out, PATH_MAX_LEN);
-    (void)mmgr_line_put_n(&line, name, (dot != EMBED_NULL) ? (embed_word)(dot - name) : length);
+    (void)mmgr_line_put_n(&line, name, ((last != 0u) && (last <= length)) ? (length - last) : stem);
     mmgr_line_put(&line, end);
     return mmgr_line_finish(&line) != 0u;
 }
 
 // The text `text` of the file at `path` written beside it through its record. `program` is the program of the file, and
-// `end` is the place of its end. The answer is REDDO2D_READ, or a refusal
-static unsigned int asset_text_recorded(const AssetProgram *program, unsigned int end, const char *path,
-                                        const char *bytes, unsigned long long size, PlatformText *text)
+// `end` is the place of its end. `own` is the end of the name of the file. The answer is REDDO2D_READ, or a refusal
+static unsigned int asset_text_recorded(const AssetProgram *program, unsigned int end, const char *own,
+                                        const char *path, const char *bytes, unsigned long long size,
+                                        PlatformText *text)
 {
     char folder[PATH_MAX_LEN];
     char name[REDDO2D_CHAIN_BYTES];
@@ -266,7 +290,7 @@ static unsigned int asset_text_recorded(const AssetProgram *program, unsigned in
     Reddo2dImportRecord record;
     const char *const made = platform_text_bytes(text);
     if ((made == EMBED_NULL) || !asset_path_cut(path, folder, name) ||
-        !asset_name_ended(name, program->texts[end], file))
+        !asset_name_ended(name, own, program->texts[end], file))
     {
         return (made == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
     }
@@ -323,7 +347,9 @@ int reddo_asset_imported(const char *path)
     AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes, .root = end};
     answer = program->imported(&trip);
     asset_notes_said(path, &notes);
-    answer = (answer == REDDO2D_READ) ? asset_text_recorded(program, trip.root, path, bytes, size, &text) : answer;
+    answer = (answer == REDDO2D_READ)
+                 ? asset_text_recorded(program, trip.root, program->ends[end], path, bytes, size, &text)
+                 : answer;
     platform_text_ended(&notes);
     platform_text_ended(&text);
     g_platform_guard->buf_release(bytes, g_reddo_owner);
@@ -339,7 +365,7 @@ static unsigned int asset_file_written(const char *path, const char *folder, con
     char file[PATH_MAX_LEN];
     char out[PATH_MAX_LEN];
     const char *const bytes = platform_text_bytes(text);
-    if ((bytes == EMBED_NULL) || !asset_path_cut(path, from, name) || !asset_name_ended(name, end, file))
+    if ((bytes == EMBED_NULL) || !asset_path_cut(path, from, name) || !asset_name_ended(name, EMBED_NULL, end, file))
     {
         return (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
     }
@@ -412,7 +438,7 @@ static int asset_room_exported(const char *path, const char *folder, const char 
     char name[REDDO2D_CHAIN_BYTES];
     char own[PATH_MAX_LEN];
     unsigned int line = 0u;
-    const int named = asset_path_cut(path, own, name) && asset_name_ended(name, "", own);
+    const int named = asset_path_cut(path, own, name) && asset_name_ended(name, EMBED_NULL, "", own);
     platform_text_begun(&room, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&file, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);

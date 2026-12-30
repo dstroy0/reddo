@@ -52,8 +52,10 @@
 #define JSON_WORD_OBJECT "object"
 
 // A node of a tree, in the order of the file. `key` is its name in the object that holds it. `text` is its value, with
-// no quotes. `next` is the node after its last child. `rule` is its member in the ruleset, and `record` the record of
-// an object. `fits` is 1 for an object whose members are those of its record, in their order
+// no quotes. `next` is the node after its last child.
+//
+// `rule` is its member in the ruleset, and `record` the record of an object. `fits` is 1 for an object whose members are
+// those of its record, in their order. A ruleset with the `order` of the file takes them in any order
 typedef struct
 {
     unsigned int kind;
@@ -110,6 +112,8 @@ JsonWord json_word_read(StatementWord word);
 JsonWord json_word_default(const Reddo2dRule *rule);
 // whether the terminated word `other` is the word `word`
 int json_word_is(StatementWord word, const char *other);
+// whether the text has the members of each object in the order of the file
+int json_ordered(const Reddo2dRules *rules);
 // The count of the numbers of `text`, and the next of them from the place `at` on. The place after it goes into `at`,
 // and a length of 0 is the end
 unsigned int json_numbers_counted(StatementWord text);

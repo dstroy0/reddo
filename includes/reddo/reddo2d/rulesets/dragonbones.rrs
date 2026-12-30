@@ -1,0 +1,429 @@
+rrs 1
+# The ruleset of DragonBones 5.5 for the texts of reddo (json_text.h). It has the skeletons, `<name>_ske.json`, and the
+# atlases, `<name>_tex.json`. The words of a text are those of Spine and of a `.skeleton` where both have the thing.
+#
+# The members are those of the format document of DragonBones 5.5 and of its converter, with those of the files of 5.0.
+# DragonBones gives them no fixed order. Thus the text has them in the order of the file, and it leaves none out.
+ruleset dragonbones
+version 5.5
+print indent 4 gap 2 order 1
+
+record skeleton at root in armature
+member name value
+member version value
+member compatibleVersion value
+member frameRate value
+member isGlobal value
+member stage value
+member userData value
+member armature list in armature
+member textureAtlas list in atlas
+
+record armature
+member type value
+member name value
+member frameRate value
+member aabb flat in armature.aabb
+member canvas flat in armature.canvas
+member userData value
+member bone list in bone
+member slot list in slot
+member ik list in ik
+member path list in path
+member skin list in skin
+member animation list in animation
+member defaultActions list in defaultaction
+member actions list in action
+
+record armature.aabb
+member x value key aabb.x
+member y value key aabb.y
+member width value key aabb.width
+member height value key aabb.height
+
+record armature.canvas
+member x value key canvas.x
+member y value key canvas.y
+member width value key canvas.width
+member height value key canvas.height
+member color value key canvas.color
+member hasBackground value key canvas.hasBackground
+
+record bone
+member type value
+member name value
+member parent value
+member length value
+member alpha value
+member inheritTranslation value
+member inheritRotation value
+member inheritScale value
+member inheritReflection value
+member transform flat in bone.transform
+member segmentX value
+member segmentY value
+member vertices value
+member weights value
+member bones value
+member userData value
+
+record bone.transform
+member x value key transform.x
+member y value key transform.y
+member skX value key transform.skX
+member skY value key transform.skY
+member scX value key transform.scX
+member scY value key transform.scY
+
+record slot
+member name value
+member parent value
+member displayIndex value
+member blendMode value
+member zIndex value
+member z value
+member alpha value
+member color flat in slot.color
+member actions list in action
+member userData value
+
+record slot.color
+member aM value key color.aM
+member rM value key color.rM
+member gM value key color.gM
+member bM value key color.bM
+member aO value key color.aO
+member rO value key color.rO
+member gO value key color.gO
+member bO value key color.bO
+
+record ik
+member name value
+member bone value
+member target value
+member bendPositive value
+member chain value
+member weight value
+member userData value
+
+record path
+member name value
+member target value
+member bones value
+member positionMode value
+member spacingMode value
+member rotateMode value
+member position value
+member spacing value
+member rotateOffset value
+member rotateMix value
+member translateMix value
+
+record skin
+member name value
+member slot list in placeholder
+member userData value
+
+record placeholder
+member name value
+member display list in display
+member blendMode value
+member actions list in action
+
+record display
+member type value
+member subType value
+member name value
+member path value
+member share value
+member skin value
+member inheritDeform value
+member inheritAnimation value
+member transform flat in display.transform
+member pivot flat in display.pivot
+member width value
+member height value
+member color value
+member closed value
+member constantSpeed value
+member vertexCount value
+member lengths value
+member vertices value
+member uvs value
+member triangles value
+member weights value
+member bones value
+member slotPose value
+member bonePose value
+member glueWeights value
+member glueMeshes value
+member edges value
+member userEdges value
+member actions list in action
+
+record display.transform
+member x value key transform.x
+member y value key transform.y
+member skX value key transform.skX
+member skY value key transform.skY
+member scX value key transform.scX
+member scY value key transform.scY
+
+record display.pivot
+member x value key pivot.x
+member y value key pivot.y
+
+record animation
+member type value
+member blendType value
+member name value
+member duration value
+member playTimes value
+member scale value
+member fadeInTime value
+member frame list in frame
+member zOrder object in draworder
+member bone list in bonetimeline
+member slot list in slottimeline
+member ffd list in deform
+member ik list in iktimeline
+member timeline list in timeline
+
+record frame
+member duration value
+member tweenEasing value
+member curve value
+member events list in event
+member sound value
+member action value
+member actions list in action
+
+record event
+member type value
+member name value
+member bone value
+member slot value
+member ints value
+member floats value
+member strings value
+
+record action
+member type value
+member name value
+member bone value
+member slot value
+member gotoAndPlay value
+member ints value
+member floats value
+member strings value
+
+record defaultaction
+member type value
+member name value
+member gotoAndPlay value
+
+record draworder
+member name value
+member scale value
+member offset value
+member frame list in offsets
+
+record offsets
+member duration value
+member zOrder value
+
+record bonetimeline
+member name value
+member scale value
+member offset value
+member frame list in pose
+member translateFrame list in translate
+member rotateFrame list in rotate
+member scaleFrame list in scale
+
+record pose
+member duration value
+member tweenEasing value
+member curve value
+member tweenRotate value
+member tweenScale value
+member transform flat in pose.transform
+member event value
+member sound value
+member action value
+member events list in event
+
+record pose.transform
+member x value key transform.x
+member y value key transform.y
+member skX value key transform.skX
+member skY value key transform.skY
+member scX value key transform.scX
+member scY value key transform.scY
+
+record translate
+member duration value
+member tweenEasing value
+member curve value
+member x value
+member y value
+
+record rotate
+member duration value
+member tweenEasing value
+member curve value
+member clockwise value
+member rotate value
+member skew value
+
+record scale
+member duration value
+member tweenEasing value
+member curve value
+member x value
+member y value
+
+record slottimeline
+member name value
+member scale value
+member offset value
+member frame list in state
+member displayFrame list in attachment
+member colorFrame list in rgba
+
+record state
+member duration value
+member tweenEasing value
+member curve value
+member displayIndex value
+member zOrder value
+member color flat in state.color
+member actions list in action
+
+record state.color
+member aM value key color.aM
+member rM value key color.rM
+member gM value key color.gM
+member bM value key color.bM
+member aO value key color.aO
+member rO value key color.rO
+member gO value key color.gO
+member bO value key color.bO
+
+record attachment
+member duration value
+member value value
+member actions list in action
+
+record rgba
+member duration value
+member tweenEasing value
+member curve value
+member value flat in rgba.value
+member color flat in rgba.color
+
+record rgba.value
+member aM value key value.aM
+member rM value key value.rM
+member gM value key value.gM
+member bM value key value.bM
+member aO value key value.aO
+member rO value key value.rO
+member gO value key value.gO
+member bO value key value.bO
+
+record rgba.color
+member aM value key color.aM
+member rM value key color.rM
+member gM value key color.gM
+member bM value key color.bM
+member aO value key color.aO
+member rO value key color.rO
+member gO value key color.gO
+member bO value key color.bO
+
+record deform
+member name value
+member skin value
+member slot value
+member scale value
+member offset value
+member frame list in vertices
+
+record vertices
+member duration value
+member tweenEasing value
+member curve value
+member offset value
+member vertices value
+member value value
+
+record iktimeline
+member name value
+member scale value
+member offset value
+member frame list in mix
+
+record mix
+member duration value
+member tweenEasing value
+member curve value
+member bendPositive value
+member weight value
+
+record timeline
+member name value
+member type value
+member scale value
+member offset value
+member x value
+member y value
+member frame list in key
+
+record key
+member duration value
+member tweenEasing value
+member curve value
+member clockwise value
+member value flat in key.value
+member x value
+member y value
+member rotate value
+member skew value
+member offset value
+member vertices value
+member zOrder value
+member displayIndex value
+member actions list in action
+member events list in event
+
+record key.value
+member aM value key value.aM
+member rM value key value.rM
+member gM value key value.gM
+member bM value key value.bM
+member aO value key value.aO
+member rO value key value.rO
+member gO value key value.gO
+member bO value key value.bO
+
+record atlas at root in SubTexture
+member name value
+member imagePath value
+member width value
+member height value
+member scale value
+member format value
+member SubTexture list in region
+
+record region
+member name value
+member x value
+member y value
+member width value
+member height value
+member frameX value
+member frameY value
+member frameWidth value
+member frameHeight value
+member rotated value
