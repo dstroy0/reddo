@@ -78,7 +78,7 @@ PREFERENCES_ROW = 30
 PREFERENCES_PRESSES = (231, 340)
 PREFERENCES_PAGES = 5
 PREFERENCES_TURN = 5
-PREFERENCES_S = 100.0
+PREFERENCES_S = 240.0
 # the rows of pixels that show which tab is open, over the place of the pointer, and the seconds of a draw
 PREFERENCES_BAND = (24, 34)
 PREFERENCES_DRAW_S = 0.15

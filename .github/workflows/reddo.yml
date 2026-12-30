@@ -96,6 +96,25 @@ jobs:
         if: runner.os == 'Linux'
         run: xvfb-run -a -s '-screen 0 1920x1080x24 -dpi 96' python utils/test/harness.py reddo2d close
 
+      # The test makes a display for each of its windows, and puts each window in a namespace of its own. Ubuntu lets a
+      # program make one only where this limit is off
+      - name: The test of the whole window
+        if: runner.os == 'Linux'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          python utils/test/harness.py window test
+
+      - name: The report of the window test
+        if: failure() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: window-test-${{ matrix.os }}
+          path: |
+            build/window_test/report.md
+            build/window_test/*/*.png
+            build/window_test/*/window.log
+          if-no-files-found: ignore
+
       - name: The checks of the main program
         if: runner.os != 'Linux'
         run: python utils/test/harness.py reddo2d reddo
