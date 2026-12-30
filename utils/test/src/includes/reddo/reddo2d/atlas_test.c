@@ -408,6 +408,10 @@ static void refusals_checked(void)
                        "an_animation_name_that_runs_past_the_bytes_of_a_chain_name_and_on_"
                        "an_animation_name_that_runs_past_the_bytes_of_a_chain_name_and_on_"
                        "an_animation_name_that_runs_past_the_bytes_of_a_chain_name_and_on_"
+                       "an_animation_name_that_runs_past_the_bytes_of_a_chain_name_and_on_"
+                       "an_animation_name_that_runs_past_the_bytes_of_a_chain_name_and_on_"
+                       "an_animation_name_that_runs_past_the_bytes_of_a_chain_name_and_on_"
+                       "an_animation_name_that_runs_past_the_bytes_of_a_chain_name_and_on_"
                        "an_animation_name_that_runs_past_the_bytes_of_a_chain_name_and_on\n",
                        &atlas, regions, &line) == REDDO2D_TEXT_LONG,
                "a name past its bound is a refusal");

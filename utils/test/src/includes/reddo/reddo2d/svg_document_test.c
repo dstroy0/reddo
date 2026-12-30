@@ -229,8 +229,11 @@ static void refusals_checked(void)
         document_of(
             "<svg><g id=\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\">"
             "<g id=\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\">"
-            "<g id=\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"/>"
-            "</g></g></svg>",
+            "<g id=\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\">"
+            "<g id=\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\">"
+            "<g id=\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\">"
+            "<g id=\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"/>"
+            "</g></g></g></g></g></svg>",
             CHECK_SHAPES, &line) == REDDO2D_TEXT_LONG,
         "a chain past its bound is a refusal");
     check_that((document_of("<svg><rect width=\"-1\" height=\"1\"/></svg>", CHECK_SHAPES, &line) == REDDO2D_RANGE) &&

@@ -553,7 +553,7 @@ static void moving_checked(void)
                            .folder = s_root, .out = path, .settings_read = &s_settings, .skin = REDDO2D_NONE,
                            .sheet = &s_sheet, .owner = g_view_owner, .line_out = &s_line,
                            .step_out = &s_step) == REDDO2D_READ) &&
-                   (file_read("jpeg/box.txt") != 0ULL) && (counted("\n\t\"bones\": [\n\t\t{\n", 14u) == 1u),
+                   (file_read("jpeg/box.txt") != 0ULL) && (counted("\n\"bones\": [\n\t{ \"name\"", 21u) == 1u),
                "the data format goes out by its settings, with its extension and with Pretty print");
 }
 

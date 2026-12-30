@@ -58,10 +58,10 @@ static const char s_paired[] = "skeleton t\n"
                                "  bone root.leg2 x 1 length 2 icon \"star\"\n"
                                "  bone root.leg3 x 3 y 0 length 2 icon \"star\"\n";
 
-// a bone with a link of 30 bytes: six more links of it fit in a chain
+// a bone with a link of 64 bytes: six more links of it fit in a chain
 static const char s_long[] = "skeleton t\n"
                              "bone root\n"
-                             "bone root.aaaaaaaaaabbbbbbbbbbcccccccccc length 9\n";
+                             "bone root.aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffffgggg length 9\n";
 
 // the `length` bytes of `text` read into the skeleton of the check: 1 where they read whole
 static int text_read(const char *text, unsigned int length)

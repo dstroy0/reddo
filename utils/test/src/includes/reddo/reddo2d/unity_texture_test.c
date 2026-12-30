@@ -401,13 +401,25 @@ static void names_checked(void)
     }
     mmgr_line_put(&line, ".png");
     (void)mmgr_line_finish(&line);
-    check_that((texture_of(s_cut, path) == REDDO2D_READ) && (length_of(s_regions[0].name) == 255u) &&
-                   (s_regions[0].name[251] == '/'),
-               "a name of 255 bytes is whole");
+    // the name of the region is the 251 bytes of the file, a slash and the name of the cut
+    char cut[REDDO2D_CHAIN_BYTES];
+    VerbaLinea named = mmgr_line_over(cut, EMBED_SIZEOF(cut));
+    mmgr_line_put(&named, "      name: ");
+    for (unsigned int at = 0u; at < (REDDO2D_CHAIN_BYTES - 253u); at += 1u)
+    {
+        mmgr_line_ch(&named, 'b');
+    }
+    const embed_word whole = mmgr_line_finish(&named);
+    check_that((texture_of(meta_with(s_cut, "      name: run", cut), path) == REDDO2D_READ) &&
+                   (length_of(s_regions[0].name) == (REDDO2D_CHAIN_BYTES - 1u)) && (s_regions[0].name[251] == '/'),
+               "a name of one byte less than the bound is whole");
     char other[REDDO2D_CHAIN_BYTES];
-    const int long_one = texture_of(meta_with(s_cut, "      name: run", "      name: runs"), path) == REDDO2D_READ;
+    cut[whole] = 's';
+    cut[whole + 1u] = 0;
+    const int long_one = texture_of(meta_with(s_cut, "      name: run", cut), path) == REDDO2D_READ;
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = other, .src = s_regions[0].name, .bytes = EMBED_SIZEOF(other));
-    const int long_two = texture_of(meta_with(s_cut, "      name: run", "      name: runt"), path) == REDDO2D_READ;
+    cut[whole] = 't';
+    const int long_two = texture_of(meta_with(s_cut, "      name: run", cut), path) == REDDO2D_READ;
     check_that(long_one && long_two && (length_of(other) == 237u) && (other[220] == '_') && (other[219] == 'a') &&
                    (length_of(s_regions[0].name) == 237u) && !same(s_regions[0].name, other),
                "two longer names keep their first 220 bytes, and the digits of their digests keep them apart");
