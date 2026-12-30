@@ -124,14 +124,22 @@ void reddo_menus_moved(const ReddoCfg *args)
     unsigned int level = 0u;
     unsigned int index = 0u;
     const unsigned int hit = reddo_menus_hit(reddo, args->input, &level, &index);
+    // a frame costs the whole window, and a move that stays on its title or its row changes nothing
+    int changed = 0;
     if (hit == WINDOW_HIT_MENU_TITLE)
     {
+        const int open = menus_open_title();
         menus_title_move(&(MenusCfg){.at = index});
-        menus_placed(reddo);
+        changed = menus_open_title() != open;
     }
     else if (hit == WINDOW_HIT_MENU_ROW)
     {
+        const int pointed = menus_level_pointed(&(MenusCfg){.level = level});
         menus_row_move(&(MenusCfg){.level = level, .at = index});
+        changed = menus_level_pointed(&(MenusCfg){.level = level}) != pointed;
+    }
+    if (changed)
+    {
         menus_placed(reddo);
     }
 }

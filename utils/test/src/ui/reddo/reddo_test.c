@@ -644,6 +644,17 @@ static unsigned int reddo_recent_rows(unsigned int at, CommandLineItem *item)
     return menus_own_count();
 }
 
+// 1 where a move of the pointer to the place of `at` makes the window owe a frame
+static int reddo_moved_owes(Reddo *reddo, Input at)
+{
+    at.type = INPUT_MOVED;
+    reddo->owed = 0;
+    EMBED_CALL(reddo_menus_moved, ReddoCfg, .reddo = reddo, .input = &at);
+    const int owed = reddo->owed;
+    reddo->owed = 1;
+    return owed;
+}
+
 // The recent projects: the newest is first, a project comes one time, and one that is not there has no row
 static void reddo_recent_checked(const Reddo *reddo)
 {
@@ -711,6 +722,12 @@ static void reddo_menus_checked(Reddo *reddo)
     check_that(EMBED_CALL(reddo_menus_keyed, ReddoCfg, .reddo = reddo, .text = "Alt+e") && (menus_levels() == 1u) &&
                    reddo_row_found(reddo, "undo", &row),
                "Alt with the first letter of Edit opens Edit");
+    check_that(reddo_row_found(reddo, "reddo-preferences", &row) && reddo_moved_owes(reddo, row) &&
+                   !reddo_moved_owes(reddo, row),
+               "a move onto a row draws a frame, and a move that stays on the row draws none");
+    const Input other = reddo_middle(reddo->menubar.title[0].rect);
+    check_that(reddo_moved_owes(reddo, other) && (menus_open_title() == 0) && !reddo_moved_owes(reddo, other),
+               "a move onto another title opens its menu, and a move that stays there draws no frame");
     check_that(EMBED_CALL(reddo_menus_keyed, ReddoCfg, .reddo = reddo, .text = "Escape") && (menus_levels() == 0u),
                "Escape closes the menu");
     EMBED_CALL(reddo_skeleton_editor.moded, ReddoSkeletonEditorCfg, .mode = REDDO_SKELETON_EDITOR_SETUP);
