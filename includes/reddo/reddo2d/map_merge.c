@@ -202,7 +202,7 @@ static unsigned int merge_walked(MergeMap *map, int write)
         {
             map->infinite = statement_word_is(room_value(&statement, "infinite"), "1");
         }
-        else if (room_is(&statement, "tileset") && (map->room.tilesets_count < REDDO2D_MAP_TILESETS))
+        else if (room_is(&statement, "tileset") && (map->room.tilesets_count < MAP_CARRY_TILESETS))
         {
             const unsigned int at = map->room.tilesets_count;
             // the gids of a map are below 32 bits
@@ -287,10 +287,13 @@ static void merge_layer_keys(Merge *merge, const ConvertTrace *trace, const Room
     const StatementWord name = room_value(own, "name");
     const int moved = !merge_near(room_number(own, "offsetx", 0.0), room_number(given, "offsetx", 0.0)) ||
                       !merge_near(room_number(own, "offsety", 0.0), room_number(given, "offsety", 0.0)) ||
-                      !merge_near(room_number(own, "opacity", 1.0), room_number(given, "opacity", 1.0));
+                      !merge_near(room_number(own, "opacity", 1.0), room_number(given, "opacity", 1.0)) ||
+                      !merge_near(room_number(own, "parallaxx", 1.0), room_number(given, "parallaxx", 1.0)) ||
+                      !merge_near(room_number(own, "parallaxy", 1.0), room_number(given, "parallaxy", 1.0));
     if (moved)
     {
-        merge_noted(merge, name, "the place and the opacity of a layer are in its definition, and they stay");
+        merge_noted(merge, name,
+                    "the place, the opacity and the parallax of a layer are in its definition, and they stay");
     }
     const int hidden = statement_word_is(room_value(given, "visible"), "0");
     const int values = (trace->kind == CONVERT_VALUES) || (trace->kind == CONVERT_BACKGROUND);

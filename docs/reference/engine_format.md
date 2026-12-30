@@ -110,6 +110,7 @@ level.
 | an entity | an object with its name as its type |
 | a field of an entity or of a level | a property |
 | the color and the image of a level | the background color and an image layer |
+| the parallax of a layer | `parallaxx` and `parallaxy`, which are 1 less the factor of LDtk |
 
 Tiled has one size of tile for a map. The size that most layers have is that of the map. The export writes the colors of
 the values as an image beside the maps, `<project>.<layer>.png`. Where a layer has tiles too, they lie on its values, and
@@ -147,7 +148,7 @@ each level with no change.
 The export says each change that a project does not take, and that part of the project stays:
 
 - the size of a level, and an infinite map. Change the size in LDtk
-- a new or deleted layer, and the place and the opacity of one. They are in the definitions of the project
+- a new or deleted layer, and the place, the opacity and the parallax of one. They are in the definitions of the project
 - a tile of another tileset than that of its layer
 - the rotation of an object, and a quarter turn of a tile. The tile goes in with its flips alone
 - a new tile on a layer that LDtk draws by rules, if the layer has no other tile
@@ -155,6 +156,46 @@ The export says each change that a project does not take, and that part of the p
 
 LDtk draws the tiles of its rules again when it needs to. A change of such a tile in Tiled then goes. Change the values
 of the layer for a change that stays.
+
+### A map of Tiled as a new project of LDtk
+
+```text
+reddo import level.tmx
+reddo export level.map out ldtk
+```
+
+The second line writes `out/level.ldtk`, a project of LDtk 1.5.3 with the map as its one level. The paths of the images go
+from the folder of the map. Thus put the project beside the map, or the images beside the project.
+
+| Tiled | LDtk |
+|---|---|
+| a tileset, also one in a file of its own | a tileset |
+| an image of its own in a tileset | a tileset with that image |
+| a layer of tiles | a layer of the type `Tiles`, one for each of its tilesets |
+| an object layer | a layer of the type `Entities` |
+| the type of an object | an entity. An object with no type has its name, or `Object` |
+| a property of an object | a field. A property with an object becomes a reference to its entity |
+| a property of a class | a field for each member, such as `place_depth` |
+| a property of the map or of a layer | a field of the level. That of a layer has the name of the layer first |
+| an image layer | a layer with one entity, `Image`, whose tile is the image |
+| a group | its layers, with its opacity, its place and its parallax |
+| the properties, the shapes and the animation of a tile | the custom data of the tile, as the statement of the map text |
+
+A name in LDtk has letters, digits and `_`. Another name goes in with `_` for its other bytes, and the text of its
+definition keeps the name of Tiled.
+
+An entity has no place for some things of an object. They are fields with the prefix `tiled_`:
+
+- `tiled_name`, where the object has a name and a type
+- `tiled_rotation`, and `tiled_visible` for an object that does not show
+- `tiled_x`, `tiled_y`, `tiled_width` and `tiled_height`, where the number is not a whole pixel
+- `tiled_tile`, `tiled_flip_across`, `tiled_flip_down` and `tiled_flip_diagonal`
+- `tiled_polygon`, `tiled_polyline`, `tiled_ellipse`, `tiled_capsule`, `tiled_point` and `tiled_text`
+- `tiled_template`, for an object of a template. Its values are in the fields too
+
+LDtk has no map with hexagons or in an isometric view, no infinite map, and no tiles that are no squares. Such a map is a
+refusal. A quarter turn of a tile stays out, and so does a tile whose tileset or image does not read. The export tells
+the count of them for each layer.
 
 ### A room of GameMaker
 

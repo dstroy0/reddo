@@ -351,7 +351,7 @@ static unsigned int room_tileset_put(Convert *convert, StatementWord word, int w
     // `uid` has the count of the tiles here
     const double first = (last != EMBED_NULL) ? ((double)last->first + last->uid) : 1.0;
     const double tiles = (double)columns * rows;
-    if ((convert->tilesets_count == REDDO2D_MAP_TILESETS) || ((first + tiles) > (double)REDDO2D_MAP_GID))
+    if ((convert->tilesets_count == MAP_CARRY_TILESETS) || ((first + tiles) > (double)REDDO2D_MAP_GID))
     {
         return REDDO2D_TOO_LARGE;
     }

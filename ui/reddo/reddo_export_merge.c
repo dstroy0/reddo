@@ -30,23 +30,14 @@ static int merge_path(char *out, const char *folder, const char *name, const cha
     return mmgr_line_finish(&line) != 0u;
 }
 
-// The map text of the level `name` from its file of Tiled. It is `map` of map_merge.h
-static int merge_map(void *context, const char *name, char **bytes, embed_word *size)
+int reddo_map_text_read(const char *path, char **bytes, embed_word *size)
 {
-    // Explicit cast reads the context as the files that the export gave
-    const MergeFiles *const files = (const MergeFiles *)context;
-    char path[PATH_MAX_LEN];
     char *file = EMBED_NULL;
     unsigned long long length = 0ULL;
-    if (!merge_path(path, files->maps, name, ".tmx") || !platform_file_size(path, &length))
-    {
-        return 0;
-    }
     const unsigned int loaded = reddo_asset_read(path, &file, &length);
     if (loaded != REDDO2D_READ)
     {
-        (void)reddo_file_refused(path, 0u, loaded);
-        return -1;
+        return reddo_file_refused(path, 0u, loaded);
     }
     PlatformText text;
     PlatformText notes;
@@ -65,7 +56,21 @@ static int merge_map(void *context, const char *name, char **bytes, embed_word *
     *size = taken;
     platform_text_ended(&notes);
     platform_text_ended(&text);
-    return (read || reddo_file_refused(path, line, (answer != REDDO2D_READ) ? answer : REDDO2D_NO_CELL)) ? 1 : -1;
+    return read || reddo_file_refused(path, line, (answer != REDDO2D_READ) ? answer : REDDO2D_NO_CELL);
+}
+
+// The map text of the level `name` from its file of Tiled. It is `map` of map_merge.h
+static int merge_map(void *context, const char *name, char **bytes, embed_word *size)
+{
+    // Explicit cast reads the context as the files that the export gave
+    const MergeFiles *const files = (const MergeFiles *)context;
+    char path[PATH_MAX_LEN];
+    unsigned long long length = 0ULL;
+    if (!merge_path(path, files->maps, name, ".tmx") || !platform_file_size(path, &length))
+    {
+        return 0;
+    }
+    return reddo_map_text_read(path, bytes, size) ? 1 : -1;
 }
 
 // The `length` bytes at `bytes` as the file at `path`. The answer is REDDO2D_READ, or a refusal

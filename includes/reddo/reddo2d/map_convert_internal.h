@@ -5,6 +5,7 @@
 #define REDDO2D_MAP_CONVERT_INTERNAL_H
 #include "json_text_internal.h"
 #include "map.h"
+#include "map_carry.h"
 #include "map_convert.h"
 
 // A tileset of the map: the number or the name that its layers have, its first gid, and the size of its tiles. `count`
@@ -96,7 +97,7 @@ struct Convert
     const Reddo2dRules *rules;
     VerbaLinea *out;
     PlatformText *notes;
-    ConvertTileset tilesets[REDDO2D_MAP_TILESETS];
+    ConvertTileset tilesets[MAP_CARRY_TILESETS];
     unsigned int tilesets_count;
     unsigned int grid;
     unsigned int columns;

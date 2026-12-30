@@ -235,7 +235,7 @@ static unsigned int convert_values(Convert *convert)
         }
         const StatementWord name = convert_text(convert, at, "identifier");
         const unsigned int first = convert_gid_next(convert);
-        if ((convert->tilesets_count == REDDO2D_MAP_TILESETS) || (count > CONVERT_COLORS) ||
+        if ((convert->tilesets_count == MAP_CARRY_TILESETS) || (count > CONVERT_COLORS) ||
             ((first + count) > REDDO2D_MAP_GID))
         {
             return REDDO2D_TOO_LARGE;
@@ -324,7 +324,7 @@ static unsigned int convert_tilesets(Convert *convert)
         // a project with no size of the image has its own count alone
         const unsigned int wide = ((fit != 0u) && (fit < columns)) ? fit : columns;
         const unsigned long long tiles = (unsigned long long)wide * rows;
-        if ((convert->tilesets_count == REDDO2D_MAP_TILESETS) || ((first + tiles) > REDDO2D_MAP_GID))
+        if ((convert->tilesets_count == MAP_CARRY_TILESETS) || ((first + tiles) > REDDO2D_MAP_GID))
         {
             return REDDO2D_TOO_LARGE;
         }
@@ -386,6 +386,25 @@ static embed_u32 convert_gid(const Convert *convert, unsigned int at, const Conv
            (((flips & CONVERT_DOWN) != 0u) ? REDDO2D_MAP_FLIP_DOWN : 0u);
 }
 
+// The part of the move of the view that the layer at `at` takes, by the key `key` of its definition. LDtk has 0 for a
+// layer that moves with the level, and Tiled has 1
+static double convert_parallax(const Convert *convert, unsigned int at, const char *key)
+{
+    const Convert *const defs = (convert->defs != EMBED_NULL) ? convert->defs : convert;
+    const JsonNode *const nodes = defs->tree->nodes;
+    const double uid = convert_number(convert, at, "layerDefUid", 0u, -1.0);
+    const unsigned int root = convert_member(defs, 0u, "defs");
+    const unsigned int list = (root != REDDO2D_NONE) ? convert_member(defs, root, "layers") : REDDO2D_NONE;
+    double factor = 0.0;
+    for (unsigned int each = (list != REDDO2D_NONE) ? (list + 1u) : 0u;
+         (list != REDDO2D_NONE) && (each < nodes[list].next); each = nodes[each].next)
+    {
+        factor =
+            (convert_number(defs, each, "uid", 0u, -2.0) == uid) ? convert_number(defs, each, key, 0u, 0.0) : factor;
+    }
+    return 1.0 - factor;
+}
+
 // The head of the layer at `at` as the statement `word`, with the class `kind`, empty for none. With `hidden` the layer
 // does not show
 static void convert_head_put(Convert *convert, unsigned int at, const char *word, const char *kind, int hidden)
@@ -412,6 +431,15 @@ static void convert_head_put(Convert *convert, unsigned int at, const char *word
     {
         convert_number_put(convert, "offsetx", across);
         convert_number_put(convert, "offsety", down);
+    }
+    static const char *const s_parallax[][2] = {{"parallaxFactorX", "parallaxx"}, {"parallaxFactorY", "parallaxy"}};
+    for (unsigned int each = 0u; each < 2u; each += 1u)
+    {
+        const double part = convert_parallax(convert, at, s_parallax[each][0]);
+        if (part != 1.0)
+        {
+            convert_number_put(convert, s_parallax[each][1], part);
+        }
     }
 }
 

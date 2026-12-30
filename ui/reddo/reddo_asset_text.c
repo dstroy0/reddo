@@ -15,9 +15,11 @@
 // An import goes through the record `<file>.import` beside its file (import_record.h). Thus a text that a person
 // changed stays, and the new one goes beside it. The record has the whole name of the file, as a map and a tileset can
 // have one name with two ends
+#include "../../includes/reddo/reddo2d/image_file.h"
 #include "../../includes/reddo/reddo2d/import_record.h"
 #include "../../includes/reddo/reddo2d/json_text.h"
 #include "../../includes/reddo/reddo2d/map_convert.h"
+#include "../../includes/reddo/reddo2d/map_level.h"
 #include "../../includes/reddo/reddo2d/map_project.h"
 #include "../../includes/reddo/reddo2d/map_room.h"
 #include "../../includes/reddo/reddo2d/map_text.h"
@@ -395,9 +397,38 @@ static unsigned int asset_file_written(const char *path, const char *folder, con
     return written ? REDDO2D_READ : REDDO2D_UNWRITTEN;
 }
 
-// The map text of Tiled of the `length` bytes at `bytes`, at `path`, as the file of a room of GameMaker in the folder
-// `folder`. 1, or 0 with the refusal said
-static int asset_room_exported(const char *path, const char *folder, const char *bytes, unsigned int length)
+// The tileset or the template at `path` from the folder `context` of a map. It is `file` of map_level.h
+static int asset_map_file(void *context, const char *path, char **bytes, embed_word *size)
+{
+    char whole[PATH_MAX_LEN];
+    VerbaLinea line = mmgr_line_over(whole, EMBED_SIZEOF(whole));
+    // Explicit cast reads the context as the folder that the export gave
+    mmgr_line_put(&line, (const char *)context);
+    mmgr_line_ch(&line, '/');
+    mmgr_line_put(&line, path);
+    unsigned long long length = 0ULL;
+    return (mmgr_line_finish(&line) != 0u) && platform_file_size(whole, &length) &&
+           reddo_map_text_read(whole, bytes, size);
+}
+
+// The size of the image at `path` from the folder `context` of a map. It is `image` of map_level.h
+static int asset_map_image(void *context, const char *path, unsigned int *width, unsigned int *height)
+{
+    char whole[PATH_MAX_LEN];
+    VerbaLinea line = mmgr_line_over(whole, EMBED_SIZEOF(whole));
+    // Explicit cast reads the context as the folder that the export gave
+    mmgr_line_put(&line, (const char *)context);
+    mmgr_line_ch(&line, '/');
+    mmgr_line_put(&line, path);
+    return (mmgr_line_finish(&line) != 0u) &&
+           (EMBED_CALL(reddo2d_image_file.sized, Reddo2dImageFileCfg, .path = whole, .width_out = width,
+                       .height_out = height, .owner = g_reddo_owner) == REDDO2D_READ);
+}
+
+// The map text of Tiled of the `length` bytes at `bytes`, at `path`, as a file in the folder `folder`. It is a room of
+// GameMaker, or a project of LDtk with `leveled`. 1, or 0 with the refusal said
+static int asset_room_exported(const char *path, const char *folder, const char *bytes, unsigned int length,
+                               int leveled)
 {
     PlatformText room;
     PlatformText notes;
@@ -405,21 +436,25 @@ static int asset_room_exported(const char *path, const char *folder, const char 
     char name[REDDO2D_CHAIN_BYTES];
     char own[PATH_MAX_LEN];
     unsigned int line = 0u;
-    const int named = reddo_asset_path_cut(path, own, name) && asset_name_ended(name, EMBED_NULL, "", own);
+    char home[PATH_MAX_LEN];
+    const int named = reddo_asset_path_cut(path, home, name) && asset_name_ended(name, EMBED_NULL, "", own);
     platform_text_begun(&room, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&file, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     unsigned int answer =
-        named ? EMBED_CALL(reddo2d_map_room.put, Reddo2dMapRoomCfg, .text = bytes, .length = length, .name = own,
-                           .text_out = &room, .notes_out = &notes, .owner = g_reddo_owner, .line_out = &line)
-              : REDDO2D_TEXT_LONG;
+        !named    ? REDDO2D_TEXT_LONG
+        : leveled ? EMBED_CALL(reddo2d_map_level.put, Reddo2dMapLevelCfg, .file = asset_map_file,
+                               .image = asset_map_image, .context = home, .text = bytes, .length = length, .name = own,
+                               .text_out = &room, .notes_out = &notes, .owner = g_reddo_owner, .line_out = &line)
+                  : EMBED_CALL(reddo2d_map_room.put, Reddo2dMapRoomCfg, .text = bytes, .length = length, .name = own,
+                               .text_out = &room, .notes_out = &notes, .owner = g_reddo_owner, .line_out = &line);
     reddo_asset_notes_said(path, &notes);
     const char *const text = (answer == REDDO2D_READ) ? platform_text_bytes(&room) : EMBED_NULL;
     // the text is below REDDO2D_FILE_BYTES, its bound
     AssetTrip trip = {.bytes = text, .length = (unsigned int)platform_text_size(&room), .text = &file};
-    answer =
-        (text != EMBED_NULL) ? asset_gamemaker_exported(&trip) : ((answer == REDDO2D_READ) ? REDDO2D_NO_CELL : answer);
-    answer = (answer == REDDO2D_READ) ? asset_file_written(path, folder, ".yy", &file) : answer;
+    answer = (text != EMBED_NULL) ? (leveled ? asset_ldtk_exported(&trip) : asset_gamemaker_exported(&trip))
+                                  : ((answer == REDDO2D_READ) ? REDDO2D_NO_CELL : answer);
+    answer = (answer == REDDO2D_READ) ? asset_file_written(path, folder, leveled ? ".ldtk" : ".yy", &file) : answer;
     platform_text_ended(&file);
     platform_text_ended(&notes);
     platform_text_ended(&room);
@@ -436,14 +471,15 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word)
     {
         return reddo_file_refused(path, 0u, answer);
     }
-    // A text of another program goes out as Tiled level by level, and one of Tiled goes out as a room. The file is
-    // below REDDO2D_FILE_BYTES
+    // A text of another program goes out as Tiled level by level, and one of Tiled goes out as a room or as a project.
+    // The file is below REDDO2D_FILE_BYTES
     const int other =
         EMBED_CALL(reddo2d_map_convert.is, Reddo2dMapConvertCfg, .text = bytes, .length = (unsigned int)size);
-    const int roomed = !other && (program->exported == asset_gamemaker_exported);
+    const int leveled = !other && (program->exported == asset_ldtk_exported);
+    const int roomed = leveled || (!other && (program->exported == asset_gamemaker_exported));
     if (roomed || (other && (program == &s_programs[0])))
     {
-        const int gone = roomed ? asset_room_exported(path, folder, bytes, (unsigned int)size)
+        const int gone = roomed ? asset_room_exported(path, folder, bytes, (unsigned int)size, leveled)
                                 : reddo_levels_exported(path, folder, bytes, (unsigned int)size);
         g_platform_guard->buf_release(bytes, g_reddo_owner);
         return gone;

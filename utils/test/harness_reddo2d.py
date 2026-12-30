@@ -38,6 +38,7 @@ import harness_ac3  # noqa: E402
 import harness_armature  # noqa: E402
 import harness_assets  # noqa: E402
 import harness_convert  # noqa: E402
+import harness_level  # noqa: E402
 import harness_merge  # noqa: E402
 import harness_rooms  # noqa: E402
 import harness_cli  # noqa: E402
@@ -564,6 +565,12 @@ def register(sub):
     p.add_argument("--only", default="", help="a part of the names of the projects")
     p.add_argument("--most", type=int, default=20, help="the faults to say at most")
     p.set_defaults(fn=harness_merge.cmd_merge)
+    p = reddo2d.add_parser("level", help="each map of Tiled under a folder as a new project of LDtk, against the map")
+    p.add_argument("folder")
+    p.add_argument("--model", required=True, help="a project of LDtk 1.5.3, whose members each project must have")
+    p.add_argument("--only", default="", help="a part of the names of the maps")
+    p.add_argument("--most", type=int, default=20, help="the faults to say at most")
+    p.set_defaults(fn=harness_level.cmd_level)
     p = reddo2d.add_parser("demo", help="the demo game built, and played to its end from its replay")
     p.set_defaults(fn=cmd_demo)
     p = reddo2d.add_parser("lights", help="the lights example played from its replay on the harness's display, and "

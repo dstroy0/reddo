@@ -51,7 +51,7 @@ typedef struct
 {
     const Reddo2dMapRoomCfg *args;
     VerbaLinea *out;
-    RoomTileset tilesets[REDDO2D_MAP_TILESETS];
+    RoomTileset tilesets[MAP_CARRY_TILESETS];
     unsigned int tilesets_count;
     unsigned int layers[ROOM_LAYERS];
     unsigned int holders[ROOM_LAYERS];

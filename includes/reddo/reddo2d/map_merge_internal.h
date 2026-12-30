@@ -23,7 +23,7 @@ typedef struct
 {
     Reddo2dMapRoomCfg cfg;
     Room room;
-    int values[REDDO2D_MAP_TILESETS];
+    int values[MAP_CARRY_TILESETS];
     MergeEntry *layers;
     unsigned int layers_count;
     MergeEntry *objects;

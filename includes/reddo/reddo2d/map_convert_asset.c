@@ -123,8 +123,7 @@ unsigned int convert_sprites_put(Convert *convert)
     const ConvertTileset *const last =
         (convert->tilesets_count != 0u) ? &convert->tilesets[convert->tilesets_count - 1u] : EMBED_NULL;
     const double first = (last != EMBED_NULL) ? ((double)last->first + last->uid) : 1.0;
-    if ((convert->tilesets_count == REDDO2D_MAP_TILESETS) ||
-        ((first + convert->sprites_count) > (double)REDDO2D_MAP_GID))
+    if ((convert->tilesets_count == MAP_CARRY_TILESETS) || ((first + convert->sprites_count) > (double)REDDO2D_MAP_GID))
     {
         return REDDO2D_TOO_LARGE;
     }

@@ -541,7 +541,7 @@ static unsigned int room_walked(Room *room, int write, unsigned int *at)
             first = room_number(&statement, "firstgid", 0.0);
             tile = -1.0;
             const int held = (first >= 1.0) && (first <= (double)REDDO2D_MAP_GID);
-            if (!held || (room->tilesets_count == REDDO2D_MAP_TILESETS))
+            if (!held || (room->tilesets_count == MAP_CARRY_TILESETS))
             {
                 return held ? REDDO2D_TOO_LARGE : REDDO2D_NUMBER;
             }

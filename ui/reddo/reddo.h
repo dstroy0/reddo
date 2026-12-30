@@ -338,6 +338,9 @@ int reddo_levels_exported(const char *path, const char *folder, const char *byte
 // The project of LDtk whose text is at `path` with the changes of its maps of Tiled in the folder `maps`, as its files in
 // the folder `folder`. 1, or 0 with the refusal said (reddo_export_merge.c)
 int reddo_project_merged(const char *path, const char *folder, const char *maps);
+// The file of Tiled at `path` as its map text, a cell of the temporary tier with its count of bytes. 1, or 0 with the
+// refusal said
+int reddo_map_text_read(const char *path, char **bytes, embed_word *size);
 
 // The word `clean`: `reddo clean <skeleton|pattern|folder>...` does Clean Up of each skeleton and saves it. The answer
 // is the exit of the program (reddo_clean.c)

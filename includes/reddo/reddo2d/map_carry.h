@@ -34,6 +34,9 @@
 #define MAP_ORIGIN_X "originx"
 #define MAP_ORIGIN_Y "originy"
 
+// the tilesets of a map of another program at most, as each image of a project can be one
+#define MAP_CARRY_TILESETS 256u
+
 // The id of a sprite of GameMaker 2.0, and the name of the sprite that it belongs to
 #define MAP_CARRY_IMAGE "image"
 #define MAP_CARRY_IMAGE_NAME "image.name"

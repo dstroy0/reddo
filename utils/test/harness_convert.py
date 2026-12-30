@@ -71,6 +71,22 @@ def wanted(project, level):
     return tiles, entities
 
 
+def layers_apart(project, level, path):
+    """The first layer with another place, opacity or parallax in Tiled than in LDtk, or an empty text."""
+    kinds = {each["uid"]: each for each in project["defs"]["layers"]}
+    want = {}
+    for layer in level["layerInstances"]:
+        kind = kinds.get(layer.get("layerDefUid"), {})
+        want[layer["__identifier"]] = (layer.get("__opacity", 1), layer.get("__pxTotalOffsetX", 0), layer.get("__pxTotalOffsetY", 0),
+                                        1 - (kind.get("parallaxFactorX") or 0), 1 - (kind.get("parallaxFactorY") or 0))
+    for layer in tree.parse(path).getroot():
+        if layer.tag in ("layer", "objectgroup") and layer.get("name") in want:
+            got = [float(layer.get(key, other)) for key, other in (("opacity", 1), ("offsetx", 0), ("offsety", 0), ("parallaxx", 1), ("parallaxy", 1))]
+            if any(abs(one - other) > 1e-6 for one, other in zip(want[layer.get("name")], got)):
+                return "layer %s: %s / %s" % (layer.get("name"), want[layer.get("name")], got)
+    return ""
+
+
 def given(path):
     """The same tiles and entities from a TMX file."""
     root = tree.parse(path).getroot()
@@ -124,6 +140,8 @@ def converted(job):
                 continue
             path = os.path.join(work, "out", level["identifier"] + ".tmx")
             want, got = wanted(project, level), given(path)
+            if layers_apart(project, level, path):
+                raise ValueError(level["identifier"] + ": " + layers_apart(project, level, path))
             for side, (one, other) in enumerate(zip(want, got)):
                 if one != other:
                     first = next((key for key in one if one[key] != other.get(key)), "more") if side == 0 else "entities"
