@@ -590,7 +590,8 @@ static unsigned int gameview_wheel(const WorkCfg *args)
 
 // A key goes to the field while one is open, and Enter writes the field into the text. While no field is open, an arrow
 // key moves the camera of the Scene, and the key of a tool picks it. Each other key passes on. Thus undo and redo go to
-// the keys of reddo. A key of a game that plays with the keys goes to no part of the editor
+// the keys of reddo. A key of a game that plays with the keys goes to no part of the editor. Escape stops here, because
+// a view that passes it closes (work.h), and with this view the editor closes and loses each change with no save
 static unsigned int gameview_key(const WorkCfg *args)
 {
     if (EMBED_CALL(gameview_play.keyed, GameviewPlayCfg, .name = args->name) ||
@@ -605,6 +606,11 @@ static unsigned int gameview_key(const WorkCfg *args)
     if ((answer == REDDO_GAME_EDITOR_PASSED) && scene &&
         (EMBED_CALL(gameview_camera.keyed, GameviewCameraCfg, .name = args->name) ||
          EMBED_CALL(reddo_scene_tool.keyed, ReddoSceneToolCfg, .name = args->name)))
+    {
+        return WORK_TAKEN;
+    }
+    if ((answer == REDDO_GAME_EDITOR_PASSED) &&
+        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Escape", .cap = 16u))
     {
         return WORK_TAKEN;
     }

@@ -460,6 +460,9 @@ static void fields_checked(Work *work, const WindowFrame *frame, const char *key
     check_that((shown.editing == REDDO_GAME_EDITOR_NONE) && (shown.key[0] != '\0') &&
                    view_holds(key, "instance hero 16 12\n"),
                "Escape ends the edit, writes nothing, and keeps the view open");
+    check_that((key_sent(work, frame, "Escape") == (int)WORK_TAKEN) &&
+                   EMBED_CALL(window_work.is_open, WorkCfg, .work_read = work),
+               "Escape with no edit keeps the view open");
     row_pressed(work, frame, HERO_ROW + 6u);
     (void)text_sent(work, frame, "-4");
     check_that((key_sent(work, frame, "Enter") == (int)WORK_EDITED) &&
