@@ -9,6 +9,7 @@ the windows run at the same time:
 
 - `game` has a game open.
 - `setup` has a skeleton open in setup mode, and `animate` has it in animate mode.
+- `preferences` has Preferences open over a skeleton.
 
 Each window gets the commands of ui/reddo/commands.json in these ways:
 
@@ -16,8 +17,8 @@ Each window gets the commands of ui/reddo/commands.json in these ways:
 - `mouse` goes with the pointer of the window through the menus to each row, and presses it.
 - `keys` presses each chord of the catalog.
 - `places` hovers, presses, drags and turns the wheel at places all over the window.
-- `preferences` presses each row of each tab of Preferences and types in the fields. It runs in the window of `setup`
-  alone, as Preferences is the same for each file, and not with --here.
+- `preferences` presses each row of each tab of Preferences and types in the fields. The state `preferences`
+  has this way alone, as Preferences is the same for each file. It does not run with --here.
 
 On Linux each window has an X display in memory. The window cannot reach the sound card, the network, the session bus or
 the browser of the person. Thus nothing of the test shows on the desktop. The option --here puts the windows on the
@@ -53,6 +54,7 @@ STATES = {
     "game": ("reddo2d/demo.game", []),
     "setup": ("reddo2d/raze.skeleton", []),
     "animate": ("reddo2d/raze.skeleton", ["--animate-mode"]),
+    "preferences": ("reddo2d/raze.skeleton", []),
 }
 SCREEN = "1280x800x24"
 # the seconds for the first answer of a window, for an answer of a command, and for the display in memory
@@ -422,8 +424,8 @@ class Sweep:
                 self.act("places %d,%d" % (x, y), lambda left=x, top=y: self.placed(left, top))
 
     def preferences(self):
-        # the presses go to the display itself, as the door has no pointer in this window
-        if self.window.private and self.state == "setup" and not self.options.only:
+        # the presses go to the display itself, as the door has no pointer in the window of Preferences
+        if self.window.private and not self.options.only:
             self.act("preferences", self.preferred)
 
     def preferred(self):
@@ -448,6 +450,8 @@ class Sweep:
     def run(self):
         try:
             for way in self.options.ways or WAYS:
+                if (way == "preferences") != (self.state == "preferences"):
+                    continue
                 began, acts = time.monotonic(), self.acts
                 # each way begins with the files and the settings as they came
                 self.window.start()
