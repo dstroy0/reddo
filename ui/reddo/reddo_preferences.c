@@ -382,6 +382,7 @@ static void reddo_preferences_sized(const EachWidthHeightScaleCfg *args)
     Reddo *const reddo = (Reddo *)args->context;
     EMBED_CALL(window_preferences_view.resize, WindowPreferencesViewCfg, .view = &reddo->preferences_view,
                .width = args->width, .height = args->height, .system_scale = args->scale);
+    reddo_kept_lost(&reddo->preferences_kept);
     reddo_preferences_told(reddo);
 }
 

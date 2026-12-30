@@ -528,6 +528,12 @@ static void reddo_export_ticked(Reddo *reddo)
     }
 }
 
+void reddo_kept_lost(ReddoKept *kept)
+{
+    // no raster has a width of 0, and the room stays for the next frame
+    kept->width = 0u;
+}
+
 void reddo_kept_released(ReddoKept *kept)
 {
     if (kept->pixels != EMBED_NULL)
@@ -1284,7 +1290,8 @@ static void reddo_sized(const EachWidthHeightScaleCfg *args)
     Reddo *const reddo = (Reddo *)args->context;
     (void)EMBED_CALL(reddo_chrome_sized, ReddoCfg, .reddo = reddo, .width = args->width, .height = args->height,
                      .scale = args->scale);
-    // the window has no picture at its new size, and thus the next frame waits for no rate
+    // the window has no picture at its new size, and thus the next frame sends each pixel and waits for no rate
+    reddo_kept_lost(&reddo->kept);
     reddo->rate.drawn_ns = 0ULL;
     // a new scale bakes the pointer again at that scale
     EMBED_CALL(reddo_pointer_sent, ReddoCfg, .reddo = reddo);

@@ -25,6 +25,16 @@ ui/reddo_player/build.sh
 The programs go into `build/cli/<target>/`, where `<target>` is the name that Clang gives your system. For example, it is
 `x86_64-pc-windows-msvc` on Windows.
 
+## The icon on Linux
+
+A taskbar of Linux takes the icon of a window from the entry of its program. This script gives reddo its entry:
+
+```sh
+utils/tools/desktop_entry.sh
+```
+
+The entry goes into `~/.local/share`, and it starts the reddo of your build. To take it away, add `--remove`.
+
 ## Start
 
 ```sh

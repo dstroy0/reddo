@@ -61,7 +61,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential clang lld llvm cmake ninja-build xvfb fonts-dejavu-core
+          sudo apt-get install -y --no-install-recommends build-essential clang lld llvm cmake ninja-build xvfb xdotool labwc wtype grim fonts-dejavu-core
 
       # the archiver of LLVM, which reads an object of any optimization, comes from Homebrew. The builds keep the clang of
       # Xcode through CC
@@ -103,6 +103,8 @@ jobs:
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           python utils/test/harness.py window test
+          mv build/window_test build/window_test_x
+          python utils/test/harness.py window test --wayland
 
       - name: The report of the window test
         if: failure() && runner.os == 'Linux'
@@ -110,9 +112,9 @@ jobs:
         with:
           name: window-test-${{ matrix.os }}
           path: |
-            build/window_test/report.md
-            build/window_test/*/*.png
-            build/window_test/*/window.log
+            build/window_test*/report.md
+            build/window_test*/*/*.png
+            build/window_test*/*/window.log
           if-no-files-found: ignore
 
       - name: The checks of the main program

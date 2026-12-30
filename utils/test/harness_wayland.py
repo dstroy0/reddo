@@ -19,7 +19,10 @@ MANAGER = "zwlr_virtual_pointer_manager_v1"
 DISPLAY, REGISTRY, FIRST_SYNC, BIND, POINTER, NEXT_SYNC = 1, 2, 3, 4, 5, 6
 # the requests, by their place in the protocols
 DISPLAY_SYNC, DISPLAY_GET_REGISTRY, REGISTRY_BIND, MANAGER_CREATE = 0, 1, 0, 0
-POINTER_MOTION_ABSOLUTE, POINTER_FRAME = 1, 4
+POINTER_MOTION_ABSOLUTE, POINTER_BUTTON, POINTER_FRAME, POINTER_AXIS_SOURCE, POINTER_AXIS_DISCRETE = 1, 2, 4, 5, 7
+# the buttons by their codes in input-event-codes.h of Linux, and the length of a notch of the wheel, in 256ths of a unit
+BUTTONS = {"left": 0x110, "right": 0x111, "middle": 0x112}
+NOTCH = 15 * 256
 # the events that the module reads
 DISPLAY_ERROR, REGISTRY_GLOBAL = 0, 0
 ANSWER_S = 5.0
@@ -78,8 +81,21 @@ class Pointer:
 
     def moved(self, x, y, width, height):
         """The pointer put at x, y of a desktop of `width` by `height`."""
+        self.framed(POINTER_MOTION_ABSOLUTE, struct.pack("<IIII", x, y, width, height))
+
+    def pressed(self, button, down):
+        """A button pressed, or let go where `down` is not true."""
+        self.framed(POINTER_BUTTON, struct.pack("<II", BUTTONS[button], 1 if down else 0))
+
+    def turned(self, notches, across=False):
+        """The wheel turned down, or to the right with `across`, and the other way for a count less than 0."""
+        self.request(POINTER, POINTER_AXIS_SOURCE, struct.pack("<I", 0))
+        self.framed(POINTER_AXIS_DISCRETE, struct.pack("<Iii", 1 if across else 0, notches * NOTCH, notches))
+
+    def framed(self, opcode, body):
+        """One event of the pointer with its time and the end of its frame, done by the desktop."""
         stamp = int(time.monotonic() * 1000) & 0xFFFFFFFF
-        self.request(POINTER, POINTER_MOTION_ABSOLUTE, struct.pack("<IIIII", stamp, x, y, width, height))
+        self.request(POINTER, opcode, struct.pack("<I", stamp) + body)
         self.request(POINTER, POINTER_FRAME)
         self.synced()
 

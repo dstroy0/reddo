@@ -89,6 +89,9 @@ void reddo_pointer_sent(const ReddoCfg *args);
 // a window and a frame of a new size send each pixel. `kept` holds the window as the last frame sent it. Each pixel
 // sent goes through the server and the compositor of the desktop, and a part with no change costs them nothing
 void reddo_raster_sent(System *system, const Raster *raster, ReddoKept *kept, Rect part);
+// The window of `kept` shows no picture, as after each size that the system gives. The next frame sends each pixel. A
+// window of Wayland takes no picture before its first size, and it drops what went to it before that
+void reddo_kept_lost(ReddoKept *kept);
 // the memory of `kept` given back
 void reddo_kept_released(ReddoKept *kept);
 // The place `part` of the window, which the pointer left or entered, put into the box that the next frame draws. An

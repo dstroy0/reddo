@@ -17,6 +17,8 @@ Each window gets the commands of ui/reddo/commands.json in these ways:
 - `mouse` goes with the pointer of the window through the menus to each row, and presses it.
 - `keys` presses each chord of the catalog.
 - `places` hovers, presses, drags and turns the wheel at places all over the window.
+- `input` moves, presses, turns and types through the display server. The other ways go through the door, and the server
+  sends the window no event of theirs. It does not run with --here.
 - `preferences` presses each row of each tab of Preferences and types in the fields. The state `preferences`
   has this way alone, as Preferences is the same for each file. It does not run with --here.
 
@@ -25,8 +27,9 @@ the browser of the person. Thus nothing of the test shows on the desktop. The op
 display of the caller, as Windows does. There the cursor of the person goes to the corner of the display first.
 
 The option --wayland gives each window a compositor of Wayland in memory, which is labwc. The state `preferences` presses
-nothing there, as its presses are events of X. The option --closes ends each window through its close, and not through
-a signal. A build with counters needs it, as it writes its counts at its exit (window_coverage.sh).
+nothing there, as its presses are events of X. The desktop of labwc must show the window (`input`). The option --closes
+ends each window through its close, and not through a signal. A build with counters needs it, as it writes its counts at
+its exit (window_coverage.sh).
 
 The run fails where a window ends or stops its answers. It also fails where no state has a handler for a command, or
 where the mouse does not get to a row. It fails too where no press in Preferences writes a setting. The report goes to
@@ -47,12 +50,24 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import harness_wayland  # noqa: E402
 import harness_window  # noqa: E402
 
 ROOT = harness_window.ROOT
 CATALOG = os.path.join(ROOT, "ui", "reddo", "commands.json")
 OUT = os.path.join(ROOT, "build", "window_test")
-WAYS = ("door", "mouse", "keys", "places", "preferences")
+WAYS = ("door", "mouse", "keys", "places", "input", "preferences")
+# the pixels of the output of labwc in memory
+OUTPUT = (1280, 720)
+# the chords that go through the display server, by the names of xdotool and of wtype
+INPUT_CHORDS = ("Escape", "F2", "Left", "Right", "Up", "Down", "Home", "End", "Tab", "Prior", "Next", "ctrl+a", "ctrl+c",
+                "ctrl+v", "ctrl+z", "ctrl+y", "shift+Right", "alt+b", "KP_Add", "KP_5", "BackSpace", "Return", "Escape")
+INPUT_TEXT = "Name 7 \u00e9"
+# the steps of a drag, and the seconds between two events of the pointer
+INPUT_STEPS = 8
+INPUT_PAUSE_S = 0.02
+# a picture with more values of a byte than this shows a window, and not the bare desktop
+SHOWN_BYTES = 32
 # the file of each state, from the top of the examples, and the options of its window
 STATES = {
     "game": ("reddo2d/demo.game", []),
@@ -216,6 +231,9 @@ class Window:
             self.env.pop(name, None)
         self.env.update(TMPDIR=self.runtime, XDG_RUNTIME_DIR=self.runtime, WLR_BACKENDS="headless",
                         WLR_RENDERER="pixman", WLR_LIBINPUT_NO_DEVICES="1")
+        # a press beside the window opens no menu of the desktop, whose rows start a terminal and end labwc
+        with open(os.path.join(self.runtime, "menu.xml"), "w", encoding="utf-8") as menu:
+            menu.write("<openbox_menu><menu id=\"root-menu\" label=\"\"></menu></openbox_menu>\n")
         self.server = subprocess.Popen(["labwc", "-C", self.runtime], env=self.env, stdin=subprocess.DEVNULL,
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         until = time.monotonic() + START_S
@@ -303,6 +321,50 @@ class Window:
 
     def keyed(self, *names):
         return self.answered("reddo-input", ["key " + name for name in names])[0] == "1"
+
+    def tool(self, *words, text=None):
+        """A program run on the display of the window, and what it writes."""
+        try:
+            return subprocess.run(words, env=self.env, input=text, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  encoding="utf-8", timeout=END_S, check=False).stdout
+        except subprocess.TimeoutExpired:
+            return ""
+
+    def pointer(self):
+        """The calls that move, press and turn the pointer of the display server."""
+        if self.options.wayland:
+            virtual = harness_wayland.Pointer(os.path.join(self.runtime, self.env["WAYLAND_DISPLAY"]))
+            return lambda x, y: virtual.moved(x, y, *OUTPUT), virtual.pressed, virtual.turned
+        buttons = {"left": "1", "middle": "2", "right": "3"}
+        return (lambda x, y: self.tool("xdotool", "mousemove", str(x), str(y)),
+                lambda button, down: self.tool("xdotool", "mousedown" if down else "mouseup", buttons[button]),
+                lambda notches, across=False: self.tool("xdotool", "click", "--repeat", str(abs(notches)), str(
+                    (6 if across else 4) + (1 if notches > 0 else 0))))
+
+    def typed(self, chord):
+        """A chord through the keyboard of the display server."""
+        *held, key = chord.split("+")
+        if self.options.wayland:
+            self.tool("wtype", *(word for one in held for word in ("-M", one)), "-k", key,
+                      *(word for one in held for word in ("-m", one)))
+        else:
+            self.tool("xdotool", "key", chord)
+
+    def worded(self, text):
+        self.tool(*(("wtype", text) if self.options.wayland else ("xdotool", "type", text)))
+
+    def displayed(self):
+        """Whether the desktop of Wayland shows the window, by a picture of the whole output. The picture of the door is the
+        raster of reddo, which can be right while the desktop shows nothing."""
+        until = time.monotonic() + START_S
+        while time.monotonic() < until:
+            picture = subprocess.run(["grim", "-t", "ppm", "-"], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                     timeout=END_S, check=False).stdout
+            # the header, then three bytes a pixel. The desktop of the test is one color
+            if len(set(picture[32:])) > SHOWN_BYTES:
+                return True
+            time.sleep(0.1)
+        return False
 
     def pictured(self, name):
         """The window written to the report's folder, by a process that has the display of the window."""
@@ -467,6 +529,38 @@ class Sweep:
         for y in range(PLACE_TOP, height, PLACE_STEP):
             for x in range(PLACE_STEP // 4, width, PLACE_STEP):
                 self.act("places %d,%d" % (x, y), lambda left=x, top=y: self.placed(left, top))
+
+    def input(self):
+        if not self.window.private or self.options.only:
+            return
+        if self.options.wayland and not self.window.displayed():
+            self.fault("input window", "the desktop does not show the window")
+        moved, pressed, turned = self.window.pointer()
+        width, height = OUTPUT if self.options.wayland else (int(one) for one in SCREEN.split("x")[:2])
+        for y in range(PLACE_STEP // 2, height, PLACE_STEP * 2):
+            for x in range(PLACE_STEP // 2, width, PLACE_STEP * 2):
+                self.act("input at %d, %d" % (x, y), lambda one=x, other=y: self.served(one, other, moved, pressed, turned))
+        for chord in INPUT_CHORDS:
+            self.act("input " + chord, lambda one=chord: self.window.typed(one))
+        self.act("input text", lambda: self.window.worded(INPUT_TEXT))
+
+    def served(self, x, y, moved, pressed, turned):
+        """The pointer of the display server moved to a place, each button pressed there, the wheel turned, and a drag."""
+        moved(x, y)
+        for button in ("left", "right", "middle"):
+            pressed(button, True)
+            pressed(button, False)
+        time.sleep(INPUT_PAUSE_S)
+        self.window.typed("Escape")
+        for across in (False, True):
+            turned(1, across)
+            turned(-1, across)
+        pressed("left", True)
+        for step in range(1, INPUT_STEPS + 1):
+            moved(x + step * PLACE_STEP // INPUT_STEPS, y + step * PLACE_STEP // INPUT_STEPS)
+            time.sleep(INPUT_PAUSE_S)
+        pressed("left", False)
+        self.cleared()
 
     def preferences(self):
         # the presses go to the display itself, as the door has no pointer in the window of Preferences
