@@ -67,7 +67,8 @@ static int same(const char *one, const char *other)
 
 static int holds(const char *text, const char *part)
 {
-    return EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = text, .cap = CHECK_TEXT, .other = part) != 0;
+    return EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = text, .cap = length_of(text), .other = part,
+                      .other_len = length_of(part), .other_cap = length_of(part)) != 0;
 }
 
 // the trip of the text `text` into a file whose root is `root`, and back, with no note

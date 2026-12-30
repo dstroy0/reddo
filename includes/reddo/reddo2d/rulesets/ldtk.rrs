@@ -10,15 +10,15 @@ print tabs 1 gap 2 fit 85 numbers 35
 
 record level at root in layerInstances
 member __header__ value print lines given true
-member identifier value
+member identifier value key name
 member iid value
 member uid value
-member worldX value
-member worldY value
+member worldX value key x
+member worldY value key y
 member worldDepth value default 0
-member pxWid value
-member pxHei value
-member __bgColor value default #37494E
+member pxWid value key width
+member pxHei value key height
+member __bgColor value key backgroundcolor default #37494E
 member bgColor value
 member useAutoIdentifier value default false
 member bgRelPath value default null
@@ -29,7 +29,7 @@ member __smartColor value
 member __bgPos object in background default null
 member externalRelPath value default null
 member fieldInstances list in field default []
-member layerInstances list in layer default null
+member layerInstances list key layers in layer default null
 member __neighbours list in neighbour default []
 
 record map at root in defs
@@ -68,19 +68,29 @@ member customCommands value default []
 member flags value
 member defs object in defs
 member levels list in level
-member worlds value default []
+member worlds list in world default []
 member dummyWorldIid value
 
+record world
+member iid value
+member identifier value
+member defaultLevelWidth value
+member defaultLevelHeight value
+member worldGridWidth value
+member worldGridHeight value
+member worldLayout value
+member levels list in level default []
+
 record layer
-member __identifier value
-member __type value
-member __cWid value
-member __cHei value
-member __gridSize value default 16
-member __opacity value default 1
-member __pxTotalOffsetX value default 0
-member __pxTotalOffsetY value default 0
-member __tilesetDefUid value
+member __identifier value key name
+member __type value key type
+member __cWid value key width
+member __cHei value key height
+member __gridSize value key tilewidth default 16
+member __opacity value key opacity default 1
+member __pxTotalOffsetX value key offsetx default 0
+member __pxTotalOffsetY value key offsety default 0
+member __tilesetDefUid value key tileset
 member __tilesetRelPath value
 member iid value
 member levelId value
@@ -90,16 +100,16 @@ member pxOffsetY value default 0
 member visible value default true
 member optionalRules value default []
 member intGridCsv rows key data columns __cWid default []
-member autoLayerTiles list in autotile default []
+member autoLayerTiles list key autotiles in autotile default []
 member seed value
 member overrideTilesetUid value default null
-member gridTiles list in tile default []
-member entityInstances list in object default []
+member gridTiles list key tiles in tile default []
+member entityInstances list key objects in object default []
 
 record object
-member __identifier value
+member __identifier value key name
 member __grid value
-member __pivot value
+member __pivot value key pivot
 member __tags value
 member __tile object in tilepart default null
 member __smartColor value
@@ -107,32 +117,32 @@ member iid value
 member width value
 member height value
 member defUid value
-member px value
-member fieldInstances list in field default []
+member px value key at
+member fieldInstances list key fields in field default []
 member __worldX value given true
 member __worldY value given true
 
 record field
-member __identifier value
-member __type value
-member __value value
+member __identifier value key name
+member __type value key type
+member __value value key value
 member __tile object in tilepart default null
 member defUid value
 member realEditorValues list in editorvalue default []
 
 record tile
-member px value
+member px value key at
 member src value
-member f value default 0
-member t value
+member f value key flip default 0
+member t value key tile
 member d value
 member a value default 1
 
 record autotile
-member px value
+member px value key at
 member src value
-member f value default 0
-member t value
+member f value key flip default 0
+member t value key tile
 member d value
 member a value default 1
 
@@ -233,17 +243,17 @@ member externalFileChecksum value default a9f1cf418e8ee3d8801c0dea9d79d87b
 member tags value default []
 
 record tilesetdef
-member __cWid value
-member __cHei value
-member identifier value
+member __cWid value key columns
+member __cHei value key rows
+member identifier value key name
 member uid value
-member relPath value
+member relPath value key image
 member embedAtlas value default null
-member pxWid value
-member pxHei value
-member tileGridSize value
+member pxWid value key imagewidth
+member pxHei value key imageheight
+member tileGridSize value key tilewidth
 member spacing value default 0
-member padding value default 0
+member padding value key margin default 0
 member tags value default []
 member tagsSourceEnumUid value default null
 member enumTags list in enumtag default []

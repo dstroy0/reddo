@@ -69,6 +69,29 @@ color only where it is not white. The export puts the others back.
 The name of an object, a sprite or a tileset stands for its reference: `object obj_hero` is the name `obj_hero` and the
 path `objects/obj_hero/obj_hero.yy`.
 
+## LDtk in Tiled and in a game
+
+```text
+reddo export world.map maps tiled
+```
+
+This writes a TMX file into `maps` for each level of a project of LDtk, with the name of the level. A game reads the
+text of a project too, as the map of its first level.
+
+| LDtk | Tiled |
+|---|---|
+| a tileset | a tileset with its image |
+| a layer of tiles | a layer. A tile on another one goes into a second layer above it |
+| a tile between two places of the grid | an object with a `gid` |
+| an entity | an object with its name as its type |
+| a field of an entity | a property |
+| the color of a level | the background color |
+
+The paths of the images do not change. Thus write the maps into the folder of the project, or move the images with them.
+
+Tiled has one size of tile for a map. The size that most layers have is that of the map, and a layer with another size
+stays out. The values of an IntGrid layer have no picture and stay out too. The export gives a note for each such thing.
+
 ## Values
 
 - A number, `true`, `false` and `null` are as in JSON.

@@ -557,7 +557,8 @@ static void import_plain_put(const JsonImport *import, unsigned int at, Statemen
     {
         import_name_put(import->out, name);
     }
-    if (import_word(&plain, at, &word))
+    // the rows of a member of a record have a body, also where they are few
+    if (import_word(import->loose ? &plain : import, at, &word))
     {
         mmgr_line_ch(import->out, ' ');
         import_value_put(import, word);

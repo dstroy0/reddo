@@ -131,4 +131,19 @@ void json_tree_ruled(JsonTree *tree, const Reddo2dRules *rules);
 // The tree `tree` in the form `form` onto `out`. With a `limit` above 0 the write stops after that many bytes
 void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
 
+// A text of a JSON file as its tree, with the ruleset and the two cells that both lie in
+typedef struct
+{
+    Reddo2dRules rules;
+    void *rules_cell;
+    JsonTree tree;
+    JsonForm form;
+} JsonBuilt;
+
+// The text of `args` as its tree into `built`, with what its root is in `root_out`. The answer is that of the export
+// (json_text.h). A refusal leaves no cell
+unsigned int json_text_built(const Reddo2dJsonTextCfg *args, JsonBuilt *built);
+// the cells of `built` back to `owner`
+void json_text_built_ended(JsonBuilt *built, const CellOwner *owner);
+
 #endif

@@ -36,6 +36,7 @@ from utils.tools import findroot  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness_ac3  # noqa: E402
 import harness_assets  # noqa: E402
+import harness_convert  # noqa: E402
 import harness_cli  # noqa: E402
 import harness_lz4  # noqa: E402
 import harness_mp4  # noqa: E402
@@ -538,6 +539,11 @@ def register(sub):
         p.add_argument("--only", default="", help="a part of the path of the files that go")
         p.add_argument("--most", type=int, default=40, help="the refusals and the differences to print")
         p.set_defaults(fn=harness_assets.cmd_assets, program=program)
+    p = reddo2d.add_parser("convert", help="each project of LDtk under a folder to Tiled, with each tile compared")
+    p.add_argument("folder", help="a folder with LDTK files")
+    p.add_argument("--only", default="", help="a part of the names of the files that go")
+    p.add_argument("--most", type=int, default=40, help="the faults to print")
+    p.set_defaults(fn=harness_convert.cmd_convert)
     p = reddo2d.add_parser("demo", help="the demo game built, and played to its end from its replay")
     p.set_defaults(fn=cmd_demo)
     p = reddo2d.add_parser("lights", help="the lights example played from its replay on the harness's display, and "

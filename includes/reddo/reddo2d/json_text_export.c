@@ -578,13 +578,13 @@ static unsigned int export_head(JsonBuild *build, const Reddo2dJsonTextCfg *args
     return answer;
 }
 
-// The text of `args` after its head in the form `form` onto its output. The answer is REDDO2D_READ, or a refusal
-static unsigned int export_by_rules(JsonBuild *build, const Reddo2dJsonTextCfg *args, const JsonForm *form)
+// The text of `build` after its head as the tree `tree`, whose cell the caller gives back. The answer is REDDO2D_READ,
+// or a refusal
+static unsigned int build_tree(JsonBuild *build, const Reddo2dJsonTextCfg *args, JsonTree *tree)
 {
-    JsonTree tree;
-    EMBED_CALL(memor.set, MemoriaCfg, .dst = &tree, .val = 0, .bytes = EMBED_SIZEOF(tree));
-    tree.entities = 1;
-    build->tree = &tree;
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = tree, .val = 0, .bytes = EMBED_SIZEOF(*tree));
+    tree->entities = 1;
+    build->tree = tree;
     const unsigned int from = build->at;
     unsigned int answer = build_text(build, args);
     if (answer != REDDO2D_READ)
@@ -592,51 +592,70 @@ static unsigned int export_by_rules(JsonBuild *build, const Reddo2dJsonTextCfg *
         return answer;
     }
     // the nodes of a text below REDDO2D_FILE_BYTES fit a size
-    JsonNode *const cell =
-        (JsonNode *)g_platform_guard->temporary_buf_alloc((embed_word)tree.count * EMBED_SIZEOF(JsonNode), args->owner);
-    if (cell == EMBED_NULL)
+    tree->nodes = (JsonNode *)g_platform_guard->temporary_buf_alloc((embed_word)tree->count * EMBED_SIZEOF(JsonNode),
+                                                                    args->owner);
+    if (tree->nodes == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
     }
-    tree.nodes = cell;
-    tree.room = tree.count;
-    tree.count = 0u;
+    tree->room = tree->count;
+    tree->count = 0u;
     build->at = from;
     answer = build_text(build, args);
     if (answer == REDDO2D_READ)
     {
-        json_tree_ruled(&tree, build->rules);
-        json_tree_put(form, &tree, args->text_out, 0ULL);
-        answer = mmgr_line_ok(&args->text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
+        json_tree_ruled(tree, build->rules);
     }
-    g_platform_guard->buf_release(cell, args->owner);
+    return answer;
+}
+
+void json_text_built_ended(JsonBuilt *built, const CellOwner *owner)
+{
+    if (built->tree.nodes != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(built->tree.nodes, owner);
+    }
+    if (built->rules_cell != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(built->rules_cell, owner);
+    }
+}
+
+unsigned int json_text_built(const Reddo2dJsonTextCfg *args, JsonBuilt *built)
+{
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = built, .val = 0, .bytes = EMBED_SIZEOF(*built));
+    JsonBuild build = {.text = args->text, .length = args->length, .rules = &built->rules};
+    char name[REDDO2D_RULE_BYTES];
+    built->form.owner = args->owner;
+    built->form.rules = &built->rules;
+    unsigned int answer = export_head(&build, args, name, &built->form);
+    if (answer == REDDO2D_READ)
+    {
+        unsigned int line = 0u;
+        answer = EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = name, .rules = &built->rules,
+                            .owner = args->owner, .cell_out = &built->rules_cell, .line_out = &line);
+    }
+    answer = (answer == REDDO2D_READ) ? build_tree(&build, args, &built->tree) : answer;
+    const Reddo2dXml text = {.text = args->text, .length = args->length};
+    *args->line_out = (answer != REDDO2D_READ)
+                          ? EMBED_CALL(reddo2d_xml.line, Reddo2dXmlCfg, .xml_read = &text, .at = build.line)
+                          : 0u;
+    if (answer != REDDO2D_READ)
+    {
+        json_text_built_ended(built, args->owner);
+    }
     return answer;
 }
 
 unsigned int reddo2d_json_text_exported(const Reddo2dJsonTextCfg *args)
 {
-    JsonBuild build = {.text = args->text, .length = args->length};
-    JsonForm form = {.owner = args->owner};
-    char name[REDDO2D_RULE_BYTES];
-    unsigned int answer = export_head(&build, args, name, &form);
+    JsonBuilt built;
+    unsigned int answer = json_text_built(args, &built);
     if (answer == REDDO2D_READ)
     {
-        Reddo2dRules rules;
-        void *cell = EMBED_NULL;
-        unsigned int line = 0u;
-        answer = EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = name, .rules = &rules, .owner = args->owner,
-                            .cell_out = &cell, .line_out = &line);
-        if (answer == REDDO2D_READ)
-        {
-            build.rules = &rules;
-            form.rules = &rules;
-            answer = export_by_rules(&build, args, &form);
-            g_platform_guard->buf_release(cell, args->owner);
-        }
+        json_tree_put(&built.form, &built.tree, args->text_out, 0ULL);
+        answer = mmgr_line_ok(&args->text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
+        json_text_built_ended(&built, args->owner);
     }
-    const Reddo2dXml text = {.text = args->text, .length = args->length};
-    *args->line_out = (answer != REDDO2D_READ)
-                          ? EMBED_CALL(reddo2d_xml.line, Reddo2dXmlCfg, .xml_read = &text, .at = build.line)
-                          : 0u;
     return answer;
 }

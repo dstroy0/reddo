@@ -15,6 +15,7 @@
 // have one name with two ends
 #include "../../includes/reddo/reddo2d/import_record.h"
 #include "../../includes/reddo/reddo2d/json_text.h"
+#include "../../includes/reddo/reddo2d/map_convert.h"
 #include "../../includes/reddo/reddo2d/map_text.h"
 #include "../../includes/reddo/reddo2d/sprite_text.h"
 #include "base/system_calls/command_line_base_calls.h"
@@ -352,6 +353,42 @@ static unsigned int asset_file_written(const char *path, const char *folder, con
     return written ? REDDO2D_READ : REDDO2D_UNWRITTEN;
 }
 
+// The levels of the `length` bytes at `bytes`, the text of a project of LDtk at `path`, each as a file of Tiled in the
+// folder `folder`. The file has the name of its level. 1, or 0 with the refusal said
+static int asset_levels_exported(const char *path, const char *folder, const char *bytes, unsigned int length)
+{
+    unsigned int count = 1u;
+    unsigned int answer = REDDO2D_READ;
+    unsigned int line = 0u;
+    for (unsigned int level = 0u; (answer == REDDO2D_READ) && (level < count); level += 1u)
+    {
+        PlatformText map;
+        PlatformText notes;
+        PlatformText file;
+        char name[REDDO2D_CHAIN_BYTES];
+        platform_text_begun(&map, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+        platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+        platform_text_begun(&file, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+        answer = EMBED_CALL(reddo2d_map_convert.level, Reddo2dMapConvertCfg, .text = bytes, .length = length,
+                            .level = level, .text_out = &map, .notes_out = &notes, .name_out = name,
+                            .count_out = &count, .owner = g_reddo_owner, .line_out = &line);
+        // a level with no layer in the project has a note, and the others go on
+        const int left = answer == REDDO2D_UNKNOWN;
+        const char *const text = (answer == REDDO2D_READ) ? platform_text_bytes(&map) : EMBED_NULL;
+        asset_notes_said(path, &notes);
+        // the map is below REDDO2D_FILE_BYTES, its bound
+        AssetTrip trip = {.bytes = text, .length = (unsigned int)platform_text_size(&map), .text = &file};
+        answer =
+            (text != EMBED_NULL) ? asset_map_exported(&trip) : ((answer == REDDO2D_READ) ? REDDO2D_NO_CELL : answer);
+        answer = (answer == REDDO2D_READ) ? asset_file_written(name, folder, s_programs[0].ends[0], &file) : answer;
+        answer = left ? REDDO2D_READ : answer;
+        platform_text_ended(&file);
+        platform_text_ended(&notes);
+        platform_text_ended(&map);
+    }
+    return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
+}
+
 int reddo_asset_exported(const char *path, const char *folder, const char *word)
 {
     const AssetProgram *const program = asset_program_named(word);
@@ -361,6 +398,14 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word)
     if (answer != REDDO2D_READ)
     {
         return reddo_file_refused(path, 0u, answer);
+    }
+    // a text of another program goes out as Tiled level by level. The file is below REDDO2D_FILE_BYTES
+    if ((program == &s_programs[0]) &&
+        EMBED_CALL(reddo2d_map_convert.is, Reddo2dMapConvertCfg, .text = bytes, .length = (unsigned int)size))
+    {
+        const int gone = asset_levels_exported(path, folder, bytes, (unsigned int)size);
+        g_platform_guard->buf_release(bytes, g_reddo_owner);
+        return gone;
     }
     PlatformText text;
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);

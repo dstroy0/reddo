@@ -21,6 +21,7 @@
 | `reddo export <map> <folder> gamemaker` | the file of GameMaker of such a text |
 | `reddo import <ldtk>` | [a text](engine_format.md) beside each project or level of LDtk |
 | `reddo export <map> <folder> ldtk` | the file of LDtk of such a text |
+| `reddo export <map> <folder> tiled` | a file of Tiled for each level of a project of LDtk |
 | `reddo import <file> --merge <skeleton>` | the animations of the file, put into that skeleton |
 
 The word for the window takes two options of Spine, before the file or after it:

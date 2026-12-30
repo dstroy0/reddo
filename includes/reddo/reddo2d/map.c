@@ -8,6 +8,7 @@
 // The finish sorts the names of the flags once, and each name is a bit. Then each gid takes the bits of its flags and
 // the place of its animation. Last, each place takes the bits of the gids of each layer at it
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "map_convert.h"
 #include "map_internal.h"
 #include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
@@ -190,10 +191,34 @@ static int map_text_is(const Reddo2dMapCfg *args)
     return (map_text_root(word) != REDDO2D_NONE) || statement_word_is(word, MAP_TEXT_DOCTYPE);
 }
 
-// The file of `args` read by `read`, through the file of Tiled of it where it is a map text (map_text.h). A refusal of
-// the read after that has no line of the text, and its line is 0
+// The file of `args` read by `read`, through the file of Tiled of it where it is a map text (map_text.h). A text of a
+// project of LDtk goes through the map text of its first level (map_convert.h). A refusal of the read after that has no
+// line of the text, and its line is 0
 static unsigned int map_text_passed(const Reddo2dMapCfg *args, unsigned int (*read)(const Reddo2dMapCfg *args))
 {
+    if (EMBED_CALL(reddo2d_map_convert.is, Reddo2dMapConvertCfg, .text = args->text, .length = args->length))
+    {
+        PlatformText level;
+        char name[REDDO2D_CHAIN_BYTES];
+        unsigned int count = 0u;
+        platform_text_begun(&level, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        unsigned int made = EMBED_CALL(reddo2d_map_convert.level, Reddo2dMapConvertCfg, .text = args->text,
+                                       .length = args->length, .text_out = &level, .name_out = name,
+                                       .count_out = &count, .owner = args->owner, .line_out = args->line_out);
+        const char *const text = (made == REDDO2D_READ) ? platform_text_bytes(&level) : EMBED_NULL;
+        made = ((made == REDDO2D_READ) && (text == EMBED_NULL)) ? REDDO2D_NO_CELL : made;
+        if (made == REDDO2D_READ)
+        {
+            Reddo2dMapCfg first = *args;
+            first.text = text;
+            // the text is below REDDO2D_FILE_BYTES, its bound
+            first.length = (unsigned int)platform_text_size(&level);
+            made = map_text_passed(&first, read);
+            *args->line_out = 0u;
+        }
+        platform_text_ended(&level);
+        return made;
+    }
     if (!map_text_is(args))
     {
         return read(args);
