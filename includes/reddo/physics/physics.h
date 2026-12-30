@@ -121,9 +121,22 @@ typedef struct
     unsigned int next;
 } PhysicsSweepPlace;
 
+// The surface of a solid tile: its static friction, its dynamic friction and its restitution, each from 0 to 1 in
+// 16.16. A share of PHYSICS_NO_SHARE is one that the tile does not give
+#define PHYSICS_NO_SHARE (-1)
+typedef struct
+{
+    embed_i32 static_friction;
+    embed_i32 dynamic_friction;
+    embed_i32 restitution;
+} PhysicsTileSurface;
+
 // A grid of tiles, `columns` across and `rows` down. `solid` holds a byte for each tile row by row, and `solid_down`
 // holds the same bytes column by column. The reader of the map fills both as it reads each tile. A byte of 0 is open,
 // and any other byte is solid. `width` and `height` are the sides of a tile in 16.16, each above 0.
+//
+// A byte of 1 is a solid tile with no surface of its own. A byte above it names the surface of the tile, from 2 for the
+// first of the `surfaces_count` at `surfaces`. EMBED_NULL is none
 //
 // The grid starts at the place 0, 0. `edges` is PHYSICS_EDGES_OPEN or PHYSICS_EDGES_CLAMPED, and it gives the tiles
 // of a place outside the grid
@@ -136,6 +149,8 @@ typedef struct
     embed_i32 width;
     embed_i32 height;
     unsigned int edges;
+    const PhysicsTileSurface *surfaces;
+    unsigned int surfaces_count;
 } PhysicsTiles;
 
 // A clock of fixed steps: the time of one step in seconds, the time not yet stepped, and the most steps of one call. A
@@ -366,6 +381,10 @@ unsigned int physics_tiles_moved(const PhysicsCfg *args);
 // `dynamic_friction` times the press from the speed along the contact, as the law of Coulomb gives it. A speed into the
 // contact above twice the gravity of a substep comes back as `restitution` times that speed. Thus a contact takes
 // energy from the body, and gives it none. The shares are in 16.16, from 0 to PHYSICS_ONE.
+//
+// A tile with a surface mixes its shares with those of the ragdoll, as Box2D mixes two fixtures. A friction is the root
+// of the product of the two, and thus ice under a rough body stays slippery. A restitution is the larger of the two. A
+// share that the surface does not give is that of the ragdoll.
 //
 // A point must stay inside 16384 pixels of its parent, or the square of a link wraps. A bone of a pose must stay
 // inside 512 pixels. The turn of a joint holds its reference bone inside 512 pixels.

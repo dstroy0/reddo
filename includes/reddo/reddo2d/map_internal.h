@@ -99,8 +99,9 @@ unsigned int map_image_filled(MapRead *read, unsigned int node, const char *cons
 // The move of the tiles of a tileset at the node `node` into `tileset`: the `tileoffset` element of TMX, or the member
 // of that name in TMJ. The answer is as above
 unsigned int map_offset_filled(MapRead *read, unsigned int node, Reddo2dMapTileset *tileset);
-// The flag of the property at the node `node` of the tile `tile` into `flag`, where it is a bool that is true. The
-// answer is REDDO2D_READ with `kept` 1 for a flag and 0 for any other property, or a refusal
+// The flag of the property at the node `node` of the tile `tile` into `flag`, where it is a bool that is true. A
+// number that gives a share of the surface of the tile goes there too (map.h). The answer is REDDO2D_READ with `kept` 1
+// for each of the two and 0 for any other property, or a refusal. A share outside 0 to 1 is REDDO2D_RANGE
 unsigned int map_flag_filled(MapRead *read, unsigned int node, unsigned int tile, Reddo2dMapFlag *flag,
                              unsigned int *kept);
 // The frame at the node `node` put next in `tileset`, in its last animation. The answer is REDDO2D_READ, or a refusal.

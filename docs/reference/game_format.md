@@ -159,6 +159,20 @@ solid instance stops at it. The event `tile.<object>.<flag>` runs for an instanc
 `shadow` makes the tile a shadow caster. Each side of the tile that no other tile with the flag covers blocks the
 light.
 
+A solid tile can have a surface of its own, for the ragdolls that hit it. Three properties of the tile give it, each a
+number from 0 to 1 of the type `float` or `int`:
+
+| Property | Value |
+|---|---|
+| `static_friction` | how firmly the tile holds a point that does not slide |
+| `dynamic_friction` | how much the tile slows a point that slides |
+| `restitution` | how much of its speed a point that hits the tile gets back |
+
+A friction of the tile mixes with the friction of the object, and the result is the root of their product. Thus ice with
+a friction of 0 stops no slide. The larger of the two restitutions counts. A property that the tile does not have leaves
+the value of the object as it is. A map has 254 tiles with a surface at most. Of the solid tiles at one place, the last
+layer with a surface gives it.
+
 A cell of a map that is not orthogonal is a diamond or a hexagon. Its tile event and its shadow go by that shape. A tile
 with the flag `solid` in a layer of such a map stops the game at its start. A tile of a hexagonal map that turns also
 stops the game at its start.

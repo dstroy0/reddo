@@ -87,10 +87,23 @@ typedef struct
     unsigned int line;
 } Reddo2dMapLayer;
 
-// A flag of a tile: the tile in its tileset, and the name of the bool property that is true
+// The properties of a tile that are numbers and give the surface of the tile where it is solid. The names are
+// `static_friction`, `dynamic_friction` and `restitution`, as an object has them. REDDO2D_MAP_NO_SHARE is a flag
+#define REDDO2D_MAP_NO_SHARE 0u
+#define REDDO2D_MAP_STATIC_FRICTION 1u
+#define REDDO2D_MAP_DYNAMIC_FRICTION 2u
+#define REDDO2D_MAP_RESTITUTION 3u
+
+// the most surfaces of a map, which the bytes of the grid of solid tiles name from 2 up
+#define REDDO2D_MAP_SURFACES 254u
+
+// A flag of a tile: the tile in its tileset, and the name of the bool property that is true. A share of the surface of
+// a tile is here too: its REDDO2D_MAP_* property, and its value from 0 to 1 in 16.16
 typedef struct
 {
     unsigned int tile;
+    unsigned int share;
+    embed_i32 value;
     char name[REDDO2D_CHAIN_BYTES];
 } Reddo2dMapFlag;
 
@@ -183,7 +196,8 @@ typedef struct
 //
 // The finish gives the names of the flags in order, each a bit, and the bits of each gid. For each gid it also gives
 // the place of its animation in its tileset plus 1, 0 for none. Then it gives the bits of each place, the flips that
-// the gids of its layers hold, and the grid of the solid tiles. Last are the cells of the map and their tier
+// the gids of its layers hold, and the grid of the solid tiles. For each gid it gives the place of its surface in the
+// surfaces of the map plus 1, 0 for none. Last are the cells of the map and their tier
 typedef struct
 {
     unsigned int width;
@@ -213,6 +227,9 @@ typedef struct
     unsigned int names_count;
     embed_u32 *gid_bits;
     embed_u32 *gid_animation;
+    embed_u32 *gid_surface;
+    PhysicsTileSurface *surfaces;
+    unsigned int surfaces_count;
     unsigned int gid_end;
     embed_u32 *bits;
     embed_u32 flips;

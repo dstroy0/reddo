@@ -102,6 +102,12 @@ static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, Ra
         step->spring[at] = rigid ? PHYSICS_ONE : (embed_i32)((spring * PHYSICS_ONE) / whole_share);
         step->damper[at] = rigid ? 0 : (embed_i32)((damper * PHYSICS_ONE) / whole_share);
         step->rooted[at] = jointed ? 0 : -1;
+        step->grip_x[at] = args->static_friction;
+        step->grip_y[at] = args->static_friction;
+        step->rub_x[at] = args->dynamic_friction;
+        step->rub_y[at] = args->dynamic_friction;
+        step->back_x[at] = args->restitution;
+        step->back_y[at] = args->restitution;
         step->speed_x[at] = (ragdoll->x[at] - ragdoll->x_previous[at]) / (embed_i32)PHYSICS_SUBSTEPS;
         step->speed_y[at] = (ragdoll->y[at] - ragdoll->y_previous[at]) / (embed_i32)PHYSICS_SUBSTEPS;
         // a mirror turns each angle of a joint the other way, and the low limit comes from the high
@@ -317,6 +323,39 @@ static void ragdoll_linked(PhysicsRagdoll *ragdoll, const RagdollStep *step, uns
     ragdoll->y[parent] += parent_y;
 }
 
+// The mix of the friction `own` of a ragdoll with the friction `other` of a surface, the root of their product
+static embed_i32 ragdoll_rubbed(embed_i32 own, embed_i32 other)
+{
+    // two shares of at most 2 to the power 16 have a product of 32 in 16.16 twice, whose root is a share again
+    return (other < 0) ? own : (embed_i32)arith_root_whole((embed_u64)own * (embed_u64)other);
+}
+
+// The shares of the contacts of the point `at` in the substep. A contact with a tile that has a surface mixes them with
+// those of the surface, and each other contact has those of the ragdoll. The move goes across first. Thus the tile of a
+// contact across is beside the point in the row where its move starts. The tile of a contact down is over the point or
+// under it where the move ends
+static void ragdoll_surfaced(const PhysicsRagdoll *ragdoll, RagdollStep *step, unsigned int at,
+                             const PhysicsTiles *tiles)
+{
+    const embed_i32 x = ragdoll->x[at];
+    const embed_i32 y = ragdoll->y[at];
+    const embed_i32 beside = x + ((step->block_x[at] > 0) ? 1 : -1);
+    const embed_i32 under = y + ((step->block_y[at] > 0) ? 1 : -1);
+    const PhysicsTileSurface *const across =
+        (step->block_x[at] != 0) ? physics_tiles_surface(tiles, beside, step->start_y[at]) : EMBED_NULL;
+    const PhysicsTileSurface *const down =
+        (step->block_y[at] != 0) ? physics_tiles_surface(tiles, x, under) : EMBED_NULL;
+    const PhysicsTileSurface none = {PHYSICS_NO_SHARE, PHYSICS_NO_SHARE, PHYSICS_NO_SHARE};
+    const PhysicsTileSurface wall = (across != EMBED_NULL) ? *across : none;
+    const PhysicsTileSurface ground = (down != EMBED_NULL) ? *down : none;
+    step->grip_x[at] = ragdoll_rubbed(step->static_friction, wall.static_friction);
+    step->grip_y[at] = ragdoll_rubbed(step->static_friction, ground.static_friction);
+    step->rub_x[at] = ragdoll_rubbed(step->dynamic_friction, wall.dynamic_friction);
+    step->rub_y[at] = ragdoll_rubbed(step->dynamic_friction, ground.dynamic_friction);
+    step->back_x[at] = (wall.restitution > step->restitution) ? wall.restitution : step->restitution;
+    step->back_y[at] = (ground.restitution > step->restitution) ? ground.restitution : step->restitution;
+}
+
 // The point `at` moved from its place at the start of the substep against the tiles. The part of each axis of the
 // move that the tiles stop goes into `block`
 static void ragdoll_tiled(PhysicsRagdoll *ragdoll, RagdollStep *step, unsigned int at, const PhysicsTiles *tiles)
@@ -370,8 +409,8 @@ static void ragdoll_floored(PhysicsRagdoll *ragdoll, RagdollStep *step, unsigned
     ragdoll->y[at] = below ? floor : ragdoll->y[at];
     step->press_x[at] = ragdoll_pressed(block_x, ragdoll->x[at] - step->start_x[at]);
     step->press_y[at] = ragdoll_pressed(block_y, ragdoll->y[at] - step->start_y[at]);
-    const embed_i32 grip_y = ragdoll_share(step->press_y[at], step->static_friction);
-    const embed_i32 grip_x = ragdoll_share(step->press_x[at], step->static_friction);
+    const embed_i32 grip_y = ragdoll_share(step->press_y[at], step->grip_y[at]);
+    const embed_i32 grip_x = ragdoll_share(step->press_x[at], step->grip_x[at]);
     const int held_x = (block_y != 0) && (ragdoll_size(ragdoll->x[at] - step->start_x[at]) <= grip_y);
     ragdoll->x[at] = held_x ? step->start_x[at] : ragdoll->x[at];
     const int held_y = (block_x != 0) && (ragdoll_size(ragdoll->y[at] - step->start_y[at]) <= grip_x);
@@ -398,11 +437,11 @@ static embed_i32 ragdoll_rebounded(embed_i32 block, embed_i32 went, embed_i32 be
 static void ragdoll_sped(const PhysicsRagdoll *ragdoll, RagdollStep *step, unsigned int at)
 {
     const embed_i32 speed_x = ragdoll_rebounded(step->block_x[at], ragdoll->x[at] - step->start_x[at],
-                                                step->before_x[at], step->rebound_x, step->restitution);
+                                                step->before_x[at], step->rebound_x, step->back_x[at]);
     const embed_i32 speed_y = ragdoll_rebounded(step->block_y[at], ragdoll->y[at] - step->start_y[at],
-                                                step->before_y[at], step->rebound_y, step->restitution);
-    const embed_i32 rub_x = ragdoll_share(step->press_y[at], step->dynamic_friction);
-    const embed_i32 rub_y = ragdoll_share(step->press_x[at], step->dynamic_friction);
+                                                step->before_y[at], step->rebound_y, step->back_y[at]);
+    const embed_i32 rub_x = ragdoll_share(step->press_y[at], step->rub_y[at]);
+    const embed_i32 rub_y = ragdoll_share(step->press_x[at], step->rub_x[at]);
     step->speed_x[at] = speed_x - ragdoll_clamped(speed_x, rub_x);
     step->speed_y[at] = speed_y - ragdoll_clamped(speed_y, rub_y);
 }
@@ -489,6 +528,10 @@ static void ragdoll_substep(const PhysicsCfg *args, RagdollStep *step, unsigned 
         if (args->tiles != EMBED_NULL)
         {
             ragdoll_tiled(ragdoll, step, point, args->tiles);
+        }
+        if ((args->tiles != EMBED_NULL) && (args->tiles->surfaces_count != 0u))
+        {
+            ragdoll_surfaced(ragdoll, step, point, args->tiles);
         }
     }
     at = 0u;

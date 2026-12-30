@@ -151,6 +151,10 @@ static inline embed_i64 physics_unit(embed_i64 across, embed_i64 down, embed_i64
     return length / (1LL << up);
 }
 
+// The surface of the tile at the place `x`, `y` of `tiles` in 16.16, EMBED_NULL for an open tile and for one with no
+// surface (physics_tiles.c)
+const PhysicsTileSurface *physics_tiles_surface(const PhysicsTiles *tiles, embed_i32 x, embed_i32 y);
+
 // 1 where the way `x`, `y` lies inside the clockwise turn on the screen from the way `from_x`, `from_y` to the way
 // `to_x`, `to_y`, else 0. A way along one of the two is not inside. Two that go the same way have a whole turn between
 // them. Each side is inside 2^31, and no way has a length of 0

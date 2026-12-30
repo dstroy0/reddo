@@ -11,7 +11,7 @@
 // A row lies in order in `solid`, and a column lies in order in `solid_down`. Thus memor.run finds a solid tile in
 // each line that a move enters, a word at a time
 #include "memoria_operor/memoria_operor.h"
-#include "physics.h"
+#include "physics_internal.h"
 
 // the size of a move out of the solid tiles where there is no open place on that side
 #define TILES_NO_WAY (1LL << 62)
@@ -266,4 +266,20 @@ unsigned int physics_tiles_moved(const PhysicsCfg *args)
         args->went_out[axis] = tiles_kept(went[axis]);
     }
     return hit;
+}
+
+const PhysicsTileSurface *physics_tiles_surface(const PhysicsTiles *tiles, embed_i32 x, embed_i32 y)
+{
+    const embed_i64 columns = tiles->columns;
+    const embed_i64 rows = tiles->rows;
+    const embed_i64 column = tiles_index(x, tiles->width);
+    const embed_i64 row = tiles_index(y, tiles->height);
+    const int inside = (column >= 0) && (column < columns) && (row >= 0) && (row < rows);
+    if ((columns == 0) || (rows == 0) || (!inside && (tiles->edges != PHYSICS_EDGES_CLAMPED)))
+    {
+        return EMBED_NULL;
+    }
+    const unsigned int held =
+        tiles->solid[(tiles_clamped(row, rows - 1) * columns) + tiles_clamped(column, columns - 1)];
+    return ((held >= 2u) && ((held - 2u) < tiles->surfaces_count)) ? &tiles->surfaces[held - 2u] : EMBED_NULL;
 }

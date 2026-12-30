@@ -398,16 +398,20 @@ static unsigned int map_names_sorted(Reddo2dMap *map, const CellOwner *owner)
     {
         for (unsigned int flag = 0u; flag < map->tilesets[at].flags_count; flag += 1u)
         {
-            EMBED_CALL(memor.cpy, MemoriaCfg, .dst = names[put], .src = map->tilesets[at].flags[flag].name,
-                       .bytes = REDDO2D_CHAIN_BYTES);
-            put += 1u;
+            // a share of a surface has no name, and the next flag takes its place
+            const Reddo2dMapFlag *const held = &map->tilesets[at].flags[flag];
+            if (held->share == REDDO2D_MAP_NO_SHARE)
+            {
+                EMBED_CALL(memor.cpy, MemoriaCfg, .dst = names[put], .src = held->name, .bytes = REDDO2D_CHAIN_BYTES);
+                put += 1u;
+            }
         }
     }
-    unsigned int answer = (statement_sorted(names, total, REDDO2D_CHAIN_BYTES, map_name_order, owner) == REDDO2D_NONE)
+    unsigned int answer = (statement_sorted(names, put, REDDO2D_CHAIN_BYTES, map_name_order, owner) == REDDO2D_NONE)
                               ? REDDO2D_NO_CELL
                               : REDDO2D_READ;
     map->names_count = 0u;
-    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < total); at += 1u)
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < put); at += 1u)
     {
         const int same =
             (map->names_count != 0u) && (map_name_order(map->names[map->names_count - 1u], names[at]) == 0);
@@ -433,10 +437,65 @@ static void map_gid_bits(Reddo2dMap *map)
         const Reddo2dMapTileset *const tileset = &map->tilesets[at];
         for (unsigned int flag = 0u; flag < tileset->flags_count; flag += 1u)
         {
-            map->gid_bits[tileset->first_gid + tileset->flags[flag].tile] |=
-                1u << map_name_bit(map, tileset->flags[flag].name);
+            const Reddo2dMapFlag *const held = &tileset->flags[flag];
+            map->gid_bits[tileset->first_gid + held->tile] |=
+                (held->share == REDDO2D_MAP_NO_SHARE) ? (1u << map_name_bit(map, held->name)) : 0u;
         }
     }
+}
+
+// The surface of each gid of `map`, from the shares of its tilesets. The shares of one tile follow each other. The
+// answer is REDDO2D_READ, or REDDO2D_TABLE_FULL past REDDO2D_MAP_SURFACES
+static unsigned int map_gid_surfaces(Reddo2dMap *map)
+{
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = map->gid_surface, .val = 0,
+               .bytes = (embed_word)map->gid_end * EMBED_SIZEOF(embed_u32));
+    map->surfaces_count = 0u;
+    for (unsigned int at = 0u; at < map->tilesets_count; at += 1u)
+    {
+        const Reddo2dMapTileset *const tileset = &map->tilesets[at];
+        for (unsigned int flag = 0u; flag < tileset->flags_count; flag += 1u)
+        {
+            const Reddo2dMapFlag *const held = &tileset->flags[flag];
+            if (held->share == REDDO2D_MAP_NO_SHARE)
+            {
+                continue;
+            }
+            embed_u32 *const place = &map->gid_surface[tileset->first_gid + held->tile];
+            if ((*place == 0u) && (map->surfaces_count == REDDO2D_MAP_SURFACES))
+            {
+                return REDDO2D_TABLE_FULL;
+            }
+            if (*place == 0u)
+            {
+                map->surfaces[map->surfaces_count] =
+                    (PhysicsTileSurface){PHYSICS_NO_SHARE, PHYSICS_NO_SHARE, PHYSICS_NO_SHARE};
+                map->surfaces_count += 1u;
+                *place = map->surfaces_count;
+            }
+            PhysicsTileSurface *const surface = &map->surfaces[*place - 1u];
+            surface->static_friction =
+                (held->share == REDDO2D_MAP_STATIC_FRICTION) ? held->value : surface->static_friction;
+            surface->dynamic_friction =
+                (held->share == REDDO2D_MAP_DYNAMIC_FRICTION) ? held->value : surface->dynamic_friction;
+            surface->restitution = (held->share == REDDO2D_MAP_RESTITUTION) ? held->value : surface->restitution;
+        }
+    }
+    return REDDO2D_READ;
+}
+
+// the most surfaces that the tilesets of `map` can give, one for each of their shares, up to REDDO2D_MAP_SURFACES
+static unsigned int map_surfaces_most(const Reddo2dMap *map)
+{
+    unsigned int most = 0u;
+    for (unsigned int at = 0u; at < map->tilesets_count; at += 1u)
+    {
+        for (unsigned int flag = 0u; flag < map->tilesets[at].flags_count; flag += 1u)
+        {
+            most += (map->tilesets[at].flags[flag].share != REDDO2D_MAP_NO_SHARE) ? 1u : 0u;
+        }
+    }
+    return (most < REDDO2D_MAP_SURFACES) ? most : REDDO2D_MAP_SURFACES;
 }
 
 // for each gid of `map`, the place of its animation in its tileset plus 1, and 0 for a gid with none
@@ -456,7 +515,9 @@ static void map_gid_animations(Reddo2dMap *map)
 
 // The bits of each place of `map` from the gids of each layer of tiles at it. Then the grid of its solid tiles, by
 // rows and by columns. A gid of no tileset has no bits. The answer is REDDO2D_READ, or REDDO2D_UNKNOWN with the line of
-// a layer that has a solid tile in a map that is not orthogonal. The box of its cell is not the shape of the cell
+// a layer that has a solid tile in a map that is not orthogonal. The box of its cell is not the shape of the cell.
+//
+// The byte of a solid tile names its surface. Of the solid tiles of a place, the last layer with a surface gives it
 static unsigned int map_places(Reddo2dMap *map, unsigned int *line_out)
 {
     const unsigned int places = map->width * map->height;
@@ -465,6 +526,7 @@ static unsigned int map_places(Reddo2dMap *map, unsigned int *line_out)
     const embed_u32 refused = (map->orientation == REDDO2D_MAP_ORTHOGONAL) ? 0u : solid;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = map->bits, .val = 0,
                .bytes = (embed_word)places * EMBED_SIZEOF(embed_u32));
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = map->solid, .val = 0, .bytes = places);
     map->flips = 0u;
     for (unsigned int at = 0u; at < map->layers_count; at += 1u)
     {
@@ -476,6 +538,10 @@ static unsigned int map_places(Reddo2dMap *map, unsigned int *line_out)
             const embed_u32 gid = map->gids[layer->first + place] & REDDO2D_MAP_GID;
             const embed_u32 held = map->gid_bits[(gid < map->gid_end) ? gid : 0u];
             map->bits[place] |= held;
+            const embed_u32 surface = map->gid_surface[(gid < map->gid_end) ? gid : 0u];
+            const int named = ((held & solid) != 0u) && ((surface != 0u) || (map->solid[place] == 0u));
+            // a surface is at most REDDO2D_MAP_SURFACES, and one more fits a byte
+            map->solid[place] = named ? (unsigned char)(surface + 1u) : map->solid[place];
             bits |= held;
         }
         if ((bits & refused) != 0u)
@@ -488,9 +554,7 @@ static unsigned int map_places(Reddo2dMap *map, unsigned int *line_out)
     {
         for (unsigned int column = 0u; column < map->width; column += 1u)
         {
-            const unsigned char held = ((map->bits[(row * map->width) + column] & solid) != 0u) ? 1u : 0u;
-            map->solid[(row * map->width) + column] = held;
-            map->solid_down[(column * map->height) + row] = held;
+            map->solid_down[(column * map->height) + row] = map->solid[(row * map->width) + column];
         }
     }
     // a solid tile at the edge of the map goes on past it. Thus nothing goes over a wall or under a floor at the edge
@@ -500,7 +564,9 @@ static unsigned int map_places(Reddo2dMap *map, unsigned int *line_out)
                                 .rows = map->height,
                                 .width = REDDO2D_FIXED(map->tile_width),
                                 .height = REDDO2D_FIXED(map->tile_height),
-                                .edges = PHYSICS_EDGES_CLAMPED};
+                                .edges = PHYSICS_EDGES_CLAMPED,
+                                .surfaces = map->surfaces,
+                                .surfaces_count = map->surfaces_count};
     return REDDO2D_READ;
 }
 
@@ -529,11 +595,13 @@ unsigned int reddo2d_map_finished(const Reddo2dMapCfg *args)
         g_platform_guard->buf_release(map->cells[MAP_CELL_FINISH], args->owner);
     }
     const unsigned long long places = (unsigned long long)map->width * map->height;
-    const unsigned long long bytes[3] = {map_table_bytes(end, EMBED_SIZEOF(embed_u32)),
-                                         map_table_bytes(places, EMBED_SIZEOF(embed_u32)), map_table_bytes(places, 1u)};
-    // the two tables of the gids, then the bits of the places and the two grids of the solid tiles
-    const unsigned long long gids = 2ULL * bytes[0];
-    unsigned char *const cell = map_cell(map, MAP_CELL_FINISH, gids + bytes[1] + (2ULL * bytes[2]), args->owner);
+    const unsigned long long bytes[4] = {map_table_bytes(end, EMBED_SIZEOF(embed_u32)),
+                                         map_table_bytes(places, EMBED_SIZEOF(embed_u32)), map_table_bytes(places, 1u),
+                                         map_table_bytes(map_surfaces_most(map), EMBED_SIZEOF(PhysicsTileSurface))};
+    // the three tables of the gids, then the bits of the places, the two grids of the solid tiles and the surfaces
+    const unsigned long long gids = 3ULL * bytes[0];
+    unsigned char *const cell =
+        map_cell(map, MAP_CELL_FINISH, gids + bytes[1] + (2ULL * bytes[2]) + bytes[3], args->owner);
     if (cell == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
@@ -541,12 +609,15 @@ unsigned int reddo2d_map_finished(const Reddo2dMapCfg *args)
     map->gid_end = end;
     map->gid_bits = (embed_u32 *)(void *)cell;
     map->gid_animation = (embed_u32 *)(void *)(cell + bytes[0]);
+    map->gid_surface = (embed_u32 *)(void *)(cell + (2ULL * bytes[0]));
     map->bits = (embed_u32 *)(void *)(cell + gids);
     map->solid = cell + gids + bytes[1];
     map->solid_down = cell + gids + bytes[1] + bytes[2];
+    map->surfaces = (PhysicsTileSurface *)(void *)(cell + gids + bytes[1] + (2ULL * bytes[2]));
     map_gid_bits(map);
     map_gid_animations(map);
-    answer = map_places(map, &line);
+    answer = map_gid_surfaces(map);
+    answer = (answer == REDDO2D_READ) ? map_places(map, &line) : answer;
     *args->line_out = line;
     return answer;
 }

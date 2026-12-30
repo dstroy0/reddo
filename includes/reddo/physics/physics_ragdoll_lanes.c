@@ -322,8 +322,8 @@ void physics_ragdoll_floored_lanes(PhysicsRagdoll *ragdoll, RagdollStep *step, u
     const RagdollWords x_moved = lanes_loaded(ragdoll->x, at);
     const RagdollWords press_x = lanes_pressed(block_x, x_moved - start_x);
     const RagdollWords press_y = lanes_pressed(block_y, y_floored - start_y);
-    const RagdollWords grip_y = lanes_share(press_y, zero + step->static_friction);
-    const RagdollWords grip_x = lanes_share(press_x, zero + step->static_friction);
+    const RagdollWords grip_y = lanes_share(press_y, lanes_loaded(step->grip_y, at));
+    const RagdollWords grip_x = lanes_share(press_x, lanes_loaded(step->grip_x, at));
     const RagdollWords held_x = (block_y != 0) & (lanes_size(x_moved - start_x) <= grip_y);
     const RagdollWords held_y = (block_x != 0) & (lanes_size(y_floored - start_y) <= grip_x);
     lanes_stored(step->block_y, at, block_y);
@@ -348,16 +348,14 @@ static RagdollWords lanes_rebounded(RagdollWords block, RagdollWords went, Ragdo
 
 void physics_ragdoll_sped_lanes(const PhysicsRagdoll *ragdoll, RagdollStep *step, unsigned int at)
 {
-    const RagdollWords zero = {0};
-    const RagdollWords restitution = zero + step->restitution;
     const RagdollWords speed_x =
         lanes_rebounded(lanes_loaded(step->block_x, at), lanes_loaded(ragdoll->x, at) - lanes_loaded(step->start_x, at),
-                        lanes_loaded(step->before_x, at), step->rebound_x, restitution);
+                        lanes_loaded(step->before_x, at), step->rebound_x, lanes_loaded(step->back_x, at));
     const RagdollWords speed_y =
         lanes_rebounded(lanes_loaded(step->block_y, at), lanes_loaded(ragdoll->y, at) - lanes_loaded(step->start_y, at),
-                        lanes_loaded(step->before_y, at), step->rebound_y, restitution);
-    const RagdollWords rub_x = lanes_share(lanes_loaded(step->press_y, at), zero + step->dynamic_friction);
-    const RagdollWords rub_y = lanes_share(lanes_loaded(step->press_x, at), zero + step->dynamic_friction);
+                        lanes_loaded(step->before_y, at), step->rebound_y, lanes_loaded(step->back_y, at));
+    const RagdollWords rub_x = lanes_share(lanes_loaded(step->press_y, at), lanes_loaded(step->rub_y, at));
+    const RagdollWords rub_y = lanes_share(lanes_loaded(step->press_x, at), lanes_loaded(step->rub_x, at));
     lanes_stored(step->speed_x, at, speed_x - lanes_clamped(speed_x, rub_x));
     lanes_stored(step->speed_y, at, speed_y - lanes_clamped(speed_y, rub_y));
 }

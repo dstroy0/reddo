@@ -261,17 +261,40 @@ unsigned int map_offset_filled(MapRead *read, unsigned int node, Reddo2dMapTiles
     return (answer == REDDO2D_READ) ? statement_fixed(offset[1], &tileset->offset_y) : answer;
 }
 
+// The REDDO2D_MAP_* share of the surface that a number property with the name `name` gives, REDDO2D_MAP_NO_SHARE for
+// each other name
+static unsigned int map_share(StatementWord name)
+{
+    static const char *const s_shares[] = {"static_friction", "dynamic_friction", "restitution"};
+    unsigned int share = REDDO2D_MAP_NO_SHARE;
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_shares) / EMBED_SIZEOF(s_shares[0])); at += 1u)
+    {
+        share = statement_word_is(name, s_shares[at]) ? (at + REDDO2D_MAP_STATIC_FRICTION) : share;
+    }
+    return share;
+}
+
 unsigned int map_flag_filled(MapRead *read, unsigned int node, unsigned int tile, Reddo2dMapFlag *flag,
                              unsigned int *kept)
 {
     const MapSource *const source = read->source;
     read->node = node;
-    *kept = (statement_word_is(map_word(source, node, "type"), "bool") &&
-             statement_word_is(map_word(source, node, "value"), "true"))
-                ? 1u
-                : 0u;
+    const StatementWord type = map_word(source, node, "type");
+    const int truth = statement_word_is(type, "bool") && statement_word_is(map_word(source, node, "value"), "true");
+    // Tiled gives a whole number of a property the type int, and each other number the type float
+    const int number = statement_word_is(type, "float") || statement_word_is(type, "int");
     flag->tile = tile;
-    return (*kept == 1u) ? map_text(source, node, "name", flag->name, REDDO2D_CHAIN_BYTES) : REDDO2D_READ;
+    flag->value = 0;
+    flag->share = number ? map_share(map_word(source, node, "name")) : REDDO2D_MAP_NO_SHARE;
+    *kept = (truth || (flag->share != REDDO2D_MAP_NO_SHARE)) ? 1u : 0u;
+    if (flag->share != REDDO2D_MAP_NO_SHARE)
+    {
+        double value = 0.0;
+        const unsigned int answer = map_number(map_word(source, node, "value"), &value);
+        const int inside = (value >= 0.0) && (value <= 1.0);
+        return (answer != REDDO2D_READ) ? answer : (inside ? statement_fixed(value, &flag->value) : REDDO2D_RANGE);
+    }
+    return truth ? map_text(source, node, "name", flag->name, REDDO2D_CHAIN_BYTES) : REDDO2D_READ;
 }
 
 unsigned int map_frame_filled(MapRead *read, unsigned int node, Reddo2dMapTileset *tileset)

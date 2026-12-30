@@ -459,12 +459,69 @@ static void solids_checked(void)
                "an isometric map finishes where no layer holds the solid tile of its tileset");
 }
 
+// A map of 3 by 1 in TMX and in TMJ. Its tile 0 is solid with the static friction 0.25, the dynamic friction 0 and the
+// restitution 1, and its tile 1 is solid with no surface. Its tile 2 has a friction and is not solid. The property
+// `restitution` of the tile 1 is a string, and thus it is no share
+static const char s_surface_tmx[] =
+    "<map orientation=\"orthogonal\" width=\"3\" height=\"1\" tilewidth=\"16\" tileheight=\"16\">"
+    "<tileset firstgid=\"1\" tilecount=\"3\"><tile id=\"0\"><properties>"
+    "<property name=\"dynamic_friction\" type=\"int\" value=\"0\"/>"
+    "<property name=\"restitution\" type=\"int\" value=\"1\"/>"
+    "<property name=\"solid\" type=\"bool\" value=\"true\"/>"
+    "<property name=\"static_friction\" type=\"float\" value=\"0.25\"/></properties></tile>"
+    "<tile id=\"1\"><properties><property name=\"restitution\" value=\"1\"/>"
+    "<property name=\"solid\" type=\"bool\" value=\"true\"/></properties></tile>"
+    "<tile id=\"2\"><properties><property name=\"static_friction\" type=\"float\" value=\"0.5\"/></properties></tile>"
+    "</tileset><layer><data encoding=\"csv\">1,2,3</data></layer></map>";
+static const char s_surface_tmj[] =
+    "{\"orientation\": \"orthogonal\", \"width\": 3, \"height\": 1, \"tilewidth\": 16, \"tileheight\": 16, "
+    "\"tilesets\": [{\"firstgid\": 1, \"tilecount\": 3, \"tiles\": [{\"id\": 0, \"properties\": ["
+    "{\"name\": \"dynamic_friction\", \"type\": \"int\", \"value\": 0}, "
+    "{\"name\": \"restitution\", \"type\": \"int\", \"value\": 1}, "
+    "{\"name\": \"solid\", \"type\": \"bool\", \"value\": true}, "
+    "{\"name\": \"static_friction\", \"type\": \"float\", \"value\": 0.25}]}, "
+    "{\"id\": 1, \"properties\": [{\"name\": \"restitution\", \"type\": \"string\", \"value\": \"1\"}, "
+    "{\"name\": \"solid\", \"type\": \"bool\", \"value\": true}]}, "
+    "{\"id\": 2, \"properties\": [{\"name\": \"static_friction\", \"type\": \"float\", \"value\": 0.5}]}]}], "
+    "\"layers\": [{\"type\": \"tilelayer\", \"width\": 3, \"height\": 1, \"data\": [1, 2, 3]}]}";
+
+static void surfaces_checked(void)
+{
+    const char *const texts[2] = {s_surface_tmx, s_surface_tmj};
+    static const unsigned char solid[3] = {2u, 1u, 0u};
+    for (unsigned int at = 0u; at < 2u; at += 1u)
+    {
+        unsigned int line = 0u;
+        const int reads = (read_of(&s_map, texts[at], &line) == REDDO2D_READ) &&
+                          (EMBED_CALL(reddo2d_map.finished, Reddo2dMapCfg, .map = &s_map, .owner = g_view_owner,
+                                      .line_out = &line) == REDDO2D_READ);
+        const PhysicsTiles *const tiles = &s_map.tiles;
+        check_that(reads && same(tiles->solid, solid, 3u) && same(tiles->solid_down, solid, 3u) &&
+                       (tiles->surfaces_count == 2u) &&
+                       (tiles->surfaces[0].static_friction == (REDDO2D_FIXED(1) / 4)) &&
+                       (tiles->surfaces[0].dynamic_friction == 0) &&
+                       (tiles->surfaces[0].restitution == REDDO2D_FIXED(1)) && (s_map.names_count == 1u),
+                   "the numbers of a solid tile give its surface in TMX and in TMJ, as an int and as a float");
+        EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_map, .owner = g_view_owner);
+    }
+}
+
 // the answer of the read of `text`, and whether its line is `line`
 static int refused(const char *text, unsigned int answer, unsigned int line)
 {
     unsigned int at = 0u;
     const unsigned int read = read_of(&s_map, text, &at);
     return (read == answer) && (at == line) && (s_map.cells[0] == EMBED_NULL);
+}
+
+static void surface_refused(void)
+{
+    check_that(refused("<map orientation=\"orthogonal\" width=\"1\" height=\"1\" tilewidth=\"16\" tileheight=\"16\">\n"
+                       "<tileset firstgid=\"1\" tilecount=\"1\"><tile id=\"0\"><properties>\n"
+                       "<property name=\"restitution\" type=\"float\" value=\"1.5\"/></properties></tile></tileset>\n"
+                       "<layer><data encoding=\"csv\">1</data></layer></map>",
+                       REDDO2D_RANGE, 3u),
+               "a restitution of a tile past 1 does not read, at its line");
 }
 
 // a map whose tileset of 2 tiles has an animation of the tile `id`, with the frames `frames` at the line 3
@@ -729,6 +786,8 @@ int program_main(int word_count, char **words)
     orientations_checked();
     orders_checked();
     solids_checked();
+    surfaces_checked();
+    surface_refused();
     tints_checked();
     offsets_checked();
     animations_checked();

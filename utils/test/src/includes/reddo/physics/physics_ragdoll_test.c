@@ -13,7 +13,7 @@
 // falls flat.
 //
 // A limp body in the air with no gravity keeps its momentum, and its spin does not turn round. A limp body that falls
-// on a floor gets no energy from it, comes to rest and stays there
+// on a floor gets no energy from it, comes to rest and stays there. A tile with a surface changes a slide and a bounce
 #include "../../../../../../includes/reddo/physics/physics.h"
 #include "../../../check/check.h"
 #include "base/arith/arith.h"
@@ -28,6 +28,9 @@ static PhysicsRagdoll s_ragdoll;
 // a grid of 8 by 8 tiles of 16 pixels, with a floor along row 7
 static unsigned char s_grid[64];
 static unsigned char s_grid_down[64];
+
+// a grid of one solid tile with the first surface
+static const unsigned char s_grid_rubber[1] = {2u};
 
 // The point `at` at rest at `x`, `y` in pixels, with its target there, linked to `parent`
 static void point_put(unsigned int at, embed_i32 x, embed_i32 y, unsigned int parent)
@@ -365,12 +368,23 @@ static void lanes_checked(void)
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
     s_ragdoll.limited = 0x000aa5a0u;
     PhysicsRagdoll scalar = s_ragdoll;
-    const PhysicsTiles tiles = {.solid = s_grid,
-                                .solid_down = s_grid_down,
+    // each second tile of the floor has a surface, and the two forms read it alike
+    const PhysicsTileSurface wax = {PHYSICS_ONE / 5, PHYSICS_ONE / 9, PHYSICS_ONE / 3};
+    static unsigned char waxed[64];
+    static unsigned char waxed_down[64];
+    for (unsigned int at = 0u; at < 64u; at += 1u)
+    {
+        waxed[at] = (s_grid[at] != 0u) ? (unsigned char)(1u + (at % 2u)) : 0u;
+        waxed_down[((at % 8u) * 8u) + (at / 8u)] = waxed[at];
+    }
+    const PhysicsTiles tiles = {.solid = waxed,
+                                .solid_down = waxed_down,
                                 .columns = 8u,
                                 .rows = 8u,
                                 .width = CHECK_PIXELS(16),
-                                .height = CHECK_PIXELS(16)};
+                                .height = CHECK_PIXELS(16),
+                                .surfaces = &wax,
+                                .surfaces_count = 1u};
     for (unsigned int step = 0u; step < 60u; step += 1u)
     {
         const embed_i32 stiffness = (step < 30u) ? (PHYSICS_ONE * 9) / 10 : 0;
@@ -520,6 +534,74 @@ static void fallen_checked(double across, embed_i32 restitution)
                "a limp body on the floor comes to rest, and does not creep along it");
 }
 
+// A point that slides at 4 pixels for each step along the top of the tiles, whose bytes are `held`, under a gravity of
+// half a pixel. The answer is its way across in 40 steps
+static embed_i32 slide_of(unsigned char held, const PhysicsTileSurface *surfaces, unsigned int count)
+{
+    static unsigned char rows[64];
+    static unsigned char columns[64];
+    for (unsigned int at = 0u; at < 8u; at += 1u)
+    {
+        rows[56u + at] = held;
+        columns[(at * 8u) + 7u] = held;
+    }
+    const PhysicsTiles tiles = {.solid = rows,
+                                .solid_down = columns,
+                                .columns = 8u,
+                                .rows = 8u,
+                                .width = CHECK_PIXELS(64),
+                                .height = CHECK_PIXELS(16),
+                                .surfaces = surfaces,
+                                .surfaces_count = count};
+    s_ragdoll = (PhysicsRagdoll){.count = 1u};
+    point_put(0u, 10, 111, PHYSICS_NO_PARENT);
+    s_ragdoll.y[0] = CHECK_PIXELS(112) - 1;
+    s_ragdoll.y_previous[0] = s_ragdoll.y[0];
+    s_ragdoll.x_previous[0] = CHECK_PIXELS(6);
+    EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
+    for (unsigned int step = 0u; step < 40u; step += 1u)
+    {
+        EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = &s_ragdoll, .pull_y = PHYSICS_ONE / 2,
+                   .static_friction = PHYSICS_ONE, .dynamic_friction = PHYSICS_ONE / 2, .tiles = &tiles);
+    }
+    return s_ragdoll.x[0] - CHECK_PIXELS(10);
+}
+
+// A slide of a speed v stops after v squared over twice the friction times the gravity. A friction of 0.5 under a
+// gravity of 0.5 stops a slide of 4 pixels for each step in 32 pixels. A tile of a friction of 0.125 gives a mix of
+// 0.25, and thus 64 pixels
+static void surface_checked(void)
+{
+    const PhysicsTileSurface surfaces[2] = {{0, 0, PHYSICS_NO_SHARE},
+                                            {PHYSICS_NO_SHARE, PHYSICS_ONE / 8, PHYSICS_NO_SHARE}};
+    const embed_i32 plain = slide_of(1u, EMBED_NULL, 0u);
+    check_that(near_to(plain, CHECK_PIXELS(32), CHECK_PIXELS(2)),
+               "a slide on a tile with no surface stops in 32 pixels");
+    check_that(slide_of(1u, surfaces, 2u) == plain, "a tile with no surface has the friction of the ragdoll alone");
+    check_that(near_to(slide_of(3u, surfaces, 2u), CHECK_PIXELS(64), CHECK_PIXELS(2)),
+               "a tile with a quarter of the friction of the ragdoll lets it slide 64 pixels");
+    check_that(near_to(slide_of(2u, surfaces, 2u), CHECK_PIXELS(160), PHYSICS_ONE / 8),
+               "a tile with no friction does not slow a slide");
+    const PhysicsTileSurface rubber = {PHYSICS_NO_SHARE, PHYSICS_NO_SHARE, PHYSICS_ONE / 2};
+    const PhysicsTiles tiles = {.solid = s_grid_rubber,
+                                .solid_down = s_grid_rubber,
+                                .columns = 1u,
+                                .rows = 1u,
+                                .width = CHECK_PIXELS(16),
+                                .height = CHECK_PIXELS(16),
+                                .edges = PHYSICS_EDGES_OPEN,
+                                .surfaces = &rubber,
+                                .surfaces_count = 1u};
+    s_ragdoll = (PhysicsRagdoll){.count = 1u};
+    point_put(0u, 8, -4, PHYSICS_NO_PARENT);
+    s_ragdoll.y_previous[0] = CHECK_PIXELS(-12);
+    EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
+    EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = &s_ragdoll, .restitution = PHYSICS_ONE / 10,
+               .tiles = &tiles);
+    check_that((s_ragdoll.y[0] - s_ragdoll.y_previous[0]) == -CHECK_PIXELS(4),
+               "a tile with a restitution of a half sends a point back at half its speed");
+}
+
 // A leg of two bones of 20 pixels straight down from 100, 100, with a foot 5 pixels under its end. A reach to 124, 100
 // puts the end there, and the knee goes 12 pixels along and 16 pixels up, on the side of the bend. A reach to 200, 100
 // is past the leg, and the leg points at it. The foot moves as the end moves
@@ -604,6 +686,7 @@ int program_main(int word_count, char **words)
     flight_checked();
     fallen_checked(2.0, PHYSICS_ONE / 10);
     fallen_checked(0.0, PHYSICS_ONE / 2);
+    surface_checked();
     reach_checked();
     reach_lanes_checked();
     return check_ended();

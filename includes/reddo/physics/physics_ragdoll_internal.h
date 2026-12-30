@@ -39,7 +39,9 @@
 //
 // `low_*` and `high_*` are the cosine and the sine of the limits of its joint in 16.16, as the mirror gives them.
 // `wide` is all ones where the limits span more than half a turn, and `limit` all ones where the joint has a limit.
-// Last come the shares of the contacts, and the least speed into a contact that comes back on each axis
+// Then come the shares of the contact on each axis, after the mix with the surface of its tile. `grip` is the static
+// friction, `rub` the dynamic friction and `back` the restitution. Last come those shares of the ragdoll itself, and
+// the least speed into a contact that comes back on each axis
 typedef struct
 {
     embed_i32 weight[PHYSICS_POINTS];
@@ -71,6 +73,12 @@ typedef struct
     embed_i32 high_sine[PHYSICS_POINTS];
     embed_i32 wide[PHYSICS_POINTS];
     embed_i32 limit[PHYSICS_POINTS];
+    embed_i32 grip_x[PHYSICS_POINTS];
+    embed_i32 grip_y[PHYSICS_POINTS];
+    embed_i32 rub_x[PHYSICS_POINTS];
+    embed_i32 rub_y[PHYSICS_POINTS];
+    embed_i32 back_x[PHYSICS_POINTS];
+    embed_i32 back_y[PHYSICS_POINTS];
     embed_i32 static_friction;
     embed_i32 dynamic_friction;
     embed_i32 restitution;
