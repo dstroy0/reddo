@@ -161,9 +161,10 @@ typedef struct
 #define PHYSICS_SUBSTEPS 4u
 // The lanes of one vector of the ragdoll step, and the most joints of one batch
 #define PHYSICS_LANES 8u
-// The least stiffness of the drive of a joint with a base, in 16.16. A limp ragdoll keeps a loose shape by it, and a
-// wall does not press its points into one line
-#define PHYSICS_TONE (PHYSICS_ONE / 8)
+// The least stiffness of the drive of a joint with a base, in 16.16. It is below the pull of the gravity on a limb, and
+// thus a limp ragdoll folds under its own weight. Its damper is the friction of the joint, which brings a limp limb to
+// rest
+#define PHYSICS_TONE (PHYSICS_ONE / 64)
 
 // The most mass of one bone of a ragdoll, in 16.16. The sums of the mass of a ragdoll stay inside 64 bits by it
 #define PHYSICS_BONE_MASS_MOST (512 * PHYSICS_ONE)
@@ -336,10 +337,10 @@ unsigned int physics_tiles_moved(const PhysicsCfg *args);
 // overshoot. The damping acts on the speed of the point from the speed of its place. Thus a drive follows a place that
 // moves with no lag.
 //
-// The drive of a root pulls it toward its target with the stiffness `stiffness`. The drive of each joint turns the
-// bone of the pose by the turn of its reference bone. Then it pulls the point toward the end of that bone. The point
-// and its parent share the pull by `parent_share`, and the lighter end moves more. A root does not move in a joint, and
-// its point takes all of the pull.
+// The drive of a root pulls it toward its target with the stiffness `stiffness`. The drive of each joint turns its bone
+// toward the angle that the bone has from its reference bone in the pose. The point, its parent and the base of the
+// joint share the turn by their masses, and the lighter points move more. Thus a joint gives a limp body no speed and
+// no spin. A root is heavy by the stiffness. A joint with no base turns its point alone, against the world.
 //
 // A joint on a root has the stiffness `stiffness`, and so does an upright point. Each other joint has the share
 // `falloff` of the stiffness of the joint above it. A joint with a base has at least PHYSICS_TONE.
@@ -347,20 +348,24 @@ unsigned int physics_tiles_moved(const PhysicsCfg *args);
 // A stiffness holds a share of the gravity of its point, its stiffness over `stiffness`. Thus the drives hold the body
 // up, and a ragdoll with no stiffness takes the whole gravity.
 //
-// A limit turns the bone of its point about the parent to the nearer of its angles, where the bone is outside them.
-// The point takes the whole turn. `mirrored` 1 gives each limit as a mirror gives it, from -high up to -low. Each link
+// A limit turns the joint of its point back to the nearer of its angles, where the bone is outside them. The three
+// points share that turn too. `mirrored` 1 gives each limit as a mirror gives it, from -high up to -low. Each link
 // then goes back to its length, and the ends share the move by `parent_share`. A root is heavy by the stiffness: it
 // moves by the part of its share that the stiffness does not hold.
 //
 // Then each point moves from its place before the substep against `tiles`, EMBED_NULL for none. It stops above `floor`,
-// a place down, 0 for none. A stop is a contact, and its depth is the part of the move that the stop takes off. Static
-// friction cancels a move along the contact of at most `static_friction` times the depth.
+// a place down, 0 for none. A stop is a contact. Its press is the whole speed that the stop takes: the part of the move
+// past the contact, and the part up to it. Static friction cancels a move along the contact of at most
+// `static_friction` times the press.
 //
-// Last, each link goes back to its length again, after the contacts, and `tiles` stop each of those moves. Thus static
-// friction on a foot does not stretch its leg, and a link does not pull a point into a solid tile. The speed then comes
-// from the move. Dynamic friction takes off at most `dynamic_friction` times the depth from the speed along the
-// contact. A speed into the contact above twice the gravity of a substep comes back as `restitution` times that speed.
-// The shares are in 16.16, from 0 to PHYSICS_ONE.
+// Last, each link goes back to its length again, after the contacts, and `tiles` stop each of those moves. A point that
+// static friction stops is as heavy as the ground there. Thus a foot on the ground does not creep,
+// and its leg does not stretch. A link does not pull a point into a solid tile.
+//
+// The speed then comes from the move, and a contact leaves no speed into it. Dynamic friction takes off at most
+// `dynamic_friction` times the press from the speed along the contact, as the law of Coulomb gives it. A speed into the
+// contact above twice the gravity of a substep comes back as `restitution` times that speed. Thus a contact takes
+// energy from the body, and gives it none. The shares are in 16.16, from 0 to PHYSICS_ONE.
 //
 // A point must stay inside 16384 pixels of its parent, or the square of a link wraps. A bone of a pose must stay
 // inside 512 pixels. The turn of a joint holds its reference bone inside 512 pixels.

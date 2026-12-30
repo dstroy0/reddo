@@ -461,6 +461,11 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
     world->key_down = 0u;
     world->key_pressed = 0u;
     world->key_released = 0u;
+    // the digest has each ragdoll, and thus none of a game that ran before stays in it
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = world->ragdolls, .val = 0, .bytes = EMBED_SIZEOF(world->ragdolls));
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = world->plant_place, .val = 0, .bytes = EMBED_SIZEOF(world->plant_place));
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = world->reaches_planted, .val = 0,
+               .bytes = EMBED_SIZEOF(world->reaches_planted));
     world->ragdolls_used = 0u;
     world->ragdolls_limp = 0u;
     world->ragdolls_across = 0u;

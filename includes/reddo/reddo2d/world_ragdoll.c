@@ -166,9 +166,9 @@ static PhysicsBodies ragdoll_body(Reddo2dWorld *world, unsigned int row)
 
 // The mass of the ragdoll `at` of the row `row` at its pose, kept as the inverses of the row. The spin keeps its
 // angular momentum as the inertia changes. A row on the floor has no spin, and a row that stands also springs its angle
-// back by its strength. Then the targets turn by the angle about the center. The answer is the mass
-static PhysicsMass ragdoll_weighed(Reddo2dWorld *world, unsigned int row, unsigned int at, PhysicsRagdoll *ragdoll,
-                                   int standing)
+// back by its strength. Then the targets turn by the angle about the center
+static void ragdoll_weighed(Reddo2dWorld *world, unsigned int row, unsigned int at, PhysicsRagdoll *ragdoll,
+                            int standing)
 {
     PhysicsMass mass = {0};
     EMBED_CALL(physics_body.massed, PhysicsCfg, .ragdoll = ragdoll, .posed = 1, .mass_out = &mass);
@@ -186,25 +186,65 @@ static PhysicsMass ragdoll_weighed(Reddo2dWorld *world, unsigned int row, unsign
         ((world->flags[row] & REDDO2D_LANDED) != 0u) ? 0 : world->phy_angular_velocity[row];
     EMBED_CALL(physics_body.turned, PhysicsCfg, .ragdoll = ragdoll, .angle = world->phy_rotation[row],
                .center_x = mass.x, .center_y = mass.y);
-    return mass;
 }
 
-// Each point of `ragdoll` takes the speed of the row `row` where `fell` is 1, the step where the row goes limp. It
-// also takes the spin of the row about `center`, the center of its mass. Thus the knock, the lift and the turn of a
-// hit throw the whole body
-static void ragdoll_thrown(const Reddo2dWorld *world, unsigned int row, PhysicsRagdoll *ragdoll, int fell,
-                           const PhysicsMass *center)
+// The body of `ragdoll` takes the speed and the spin of the row `row` where `fell` is 1, the step where the row goes
+// limp. Thus the knock, the lift and the turn of a hit throw the whole body. The points already move as their pose
+// moves. Thus each takes the speed of the row less the speed of the center. It also takes the turn of the row less the
+// turn of the body. The center then has the speed of the row, and the limbs keep their own motion about it
+static void ragdoll_thrown(const Reddo2dWorld *world, unsigned int row, PhysicsRagdoll *ragdoll, int fell)
 {
-    const embed_i32 across = fell ? world->hspeed[row] : 0;
-    const embed_i32 down = fell ? world->vspeed[row] : 0;
-    const embed_i64 spin = fell ? world->phy_angular_velocity[row] : 0;
+    PhysicsMass center = {0};
+    EMBED_CALL(physics_body.massed, PhysicsCfg, .ragdoll = ragdoll, .mass_out = &center);
+    if (!fell || (center.mass == 0))
+    {
+        return;
+    }
+    // each end of a bone has half of its mass. A mass below 2^25 times a speed below 2^24 fits 49 bits
+    embed_i64 mass[PHYSICS_POINTS] = {0};
+    embed_i64 moved_x = 0;
+    embed_i64 moved_y = 0;
+    embed_i64 whole = 0;
     for (unsigned int point = 0u; point < ragdoll->count; point += 1u)
     {
-        const embed_i64 apart_x = (embed_i64)ragdoll->x[point] - (embed_i64)center->x;
-        const embed_i64 apart_y = (embed_i64)ragdoll->y[point] - (embed_i64)center->y;
-        // a spin below 2^31 times a place inside 512 pixels fits 56 bits, and the turn of one step fits 32 bits
-        ragdoll->x_previous[point] -= across - (embed_i32)((spin * apart_y) / REDDO2D_FIXED(1));
-        ragdoll->y_previous[point] -= down + (embed_i32)((spin * apart_x) / REDDO2D_FIXED(1));
+        const unsigned int parent = ragdoll->parent[point];
+        const int jointed = parent < point;
+        const embed_i64 half = ragdoll->mass[point] / 2;
+        mass[point] += jointed ? half : ragdoll->mass[point];
+        mass[jointed ? parent : point] += jointed ? half : 0;
+    }
+    for (unsigned int point = 0u; point < ragdoll->count; point += 1u)
+    {
+        moved_x += mass[point] * ((embed_i64)ragdoll->x[point] - ragdoll->x_previous[point]);
+        moved_y += mass[point] * ((embed_i64)ragdoll->y[point] - ragdoll->y_previous[point]);
+        whole += mass[point];
+    }
+    const embed_i64 divisor = whole + (embed_i64)(whole == 0);
+    const embed_i64 across = moved_x / divisor;
+    const embed_i64 down = moved_y / divisor;
+    // The moment of the momentum over the moment of inertia is the spin. A place is in 1/64 of a pixel, inside 2^15,
+    // and a mass loses 8 bits. Thus each moment fits 57 bits, and the sum of 32 of them 62
+    embed_i64 moment = 0;
+    embed_i64 inertia = 0;
+    for (unsigned int point = 0u; point < ragdoll->count; point += 1u)
+    {
+        const embed_i64 apart_x = ((embed_i64)ragdoll->x[point] - center.x) / 1024;
+        const embed_i64 apart_y = ((embed_i64)ragdoll->y[point] - center.y) / 1024;
+        const embed_i64 speed_x = ((embed_i64)ragdoll->x[point] - ragdoll->x_previous[point]) - across;
+        const embed_i64 speed_y = ((embed_i64)ragdoll->y[point] - ragdoll->y_previous[point]) - down;
+        moment += (mass[point] / 256) * ((apart_x * speed_y) - (apart_y * speed_x));
+        inertia += (mass[point] / 256) * ((apart_x * apart_x) + (apart_y * apart_y));
+    }
+    const embed_i64 span = inertia / 64;
+    const embed_i64 spin = world->phy_angular_velocity[row] - ((span != 0) ? (moment / span) : 0);
+    for (unsigned int point = 0u; point < ragdoll->count; point += 1u)
+    {
+        const embed_i64 apart_x = (embed_i64)ragdoll->x[point] - (embed_i64)center.x;
+        const embed_i64 apart_y = (embed_i64)ragdoll->y[point] - (embed_i64)center.y;
+        // a spin below 2^31 times a place inside 512 pixels fits 56 bits, and the move of one step fits 32 bits
+        ragdoll->x_previous[point] -=
+            (embed_i32)((world->hspeed[row] - across) - ((spin * apart_y) / REDDO2D_FIXED(1)));
+        ragdoll->y_previous[point] -= (embed_i32)((world->vspeed[row] - down) + ((spin * apart_x) / REDDO2D_FIXED(1)));
     }
 }
 
@@ -331,8 +371,8 @@ void world_ragdolls_stepped(Reddo2dWorld *world, unsigned int count)
         ragdoll_risen(world, row, ragdoll, !limp && ((world->ragdolls_limp & bit) != 0u));
         world->ragdolls_limp = limp ? (world->ragdolls_limp | bit) : (world->ragdolls_limp & ~bit);
         const int standing = !limp && ((world->flags[row] & REDDO2D_LANDED) != 0u);
-        const PhysicsMass mass = ragdoll_weighed(world, row, at, ragdoll, standing);
-        ragdoll_thrown(world, row, ragdoll, fell, &mass);
+        ragdoll_weighed(world, row, at, ragdoll, standing);
+        ragdoll_thrown(world, row, ragdoll, fell);
         world_ragdoll_reached(world, row, at, live, ragdoll, limp);
         const embed_i32 *const values = world->game->objects[world->object[row]].value;
         const int mirrored = (world->image_xscale[row] < 0) != (world->image_yscale[row] < 0);

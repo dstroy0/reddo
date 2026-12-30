@@ -285,11 +285,53 @@ static void rounds_checked(void)
     check_that(s_past_walls == 0u, "a fighter hit again and again at the left wall stays inside the walls");
 }
 
+// the mean speed across in 16.16 of the points of the ragdoll of the row `row`, by the masses of its bones
+static embed_i32 body_speed(unsigned int row)
+{
+    const PhysicsRagdoll *const ragdoll = &s_world.ragdolls[s_world.ragdoll[row]];
+    embed_i64 moved = 0;
+    embed_i64 mass = 0;
+    for (unsigned int at = 1u; at < ragdoll->count; at += 1u)
+    {
+        const unsigned int parent = ragdoll->parent[at];
+        const embed_i64 speeds = ((embed_i64)ragdoll->x[at] - ragdoll->x_previous[at]) +
+                                 ((embed_i64)ragdoll->x[parent] - ragdoll->x_previous[parent]);
+        moved += (speeds / 2) * ragdoll->mass[at];
+        mass += ragdoll->mass[at];
+    }
+    return (embed_i32)(moved / mass);
+}
+
+// Player 1 walks, and goes limp in its walk with its feet off the floor. Its body then goes on at the speed of its walk
+static void limp_checked(void)
+{
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    const unsigned int one = row_of("fighter.p1");
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = "D", .down = 1u);
+    for (unsigned int step = 0u; step < 30u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    const embed_i32 walk = s_world.x[one] - s_world.xprevious[one];
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = "D", .down = 0u);
+    s_world.strength[one] = 0;
+    s_world.hspeed[one] = walk;
+    s_world.gravity_y[one] = 0;
+    (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    check_that((walk > (REDDO2D_FIXED(1) / 2)) && (body_speed(one) < ((walk * 5) / 4)) &&
+                   (body_speed(one) > ((walk * 3) / 4)),
+               "a fighter that goes limp in its walk goes on at the speed of its walk");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
     (void)words;
     (void)pool_made(POOL_BYTES);
     rounds_checked();
+    limp_checked();
     return check_ended();
 }

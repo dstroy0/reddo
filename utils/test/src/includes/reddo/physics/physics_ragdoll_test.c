@@ -10,7 +10,10 @@
 //
 // A joint limit holds the bone of a joint inside its angles, and a mirrored ragdoll mirrors its limits. The limits of a
 // set of poses are the range of each joint and a margin. A stiff ragdoll stands as its pose stands, and a slack ragdoll
-// falls flat
+// falls flat.
+//
+// A limp body in the air with no gravity keeps its momentum, and its spin does not turn round. A limp body that falls
+// on a floor gets no energy from it, comes to rest and stays there
 #include "../../../../../../includes/reddo/physics/physics.h"
 #include "../../../check/check.h"
 #include "base/arith/arith.h"
@@ -388,6 +391,135 @@ static void lanes_checked(void)
     check_that(same, "the lanes and the scalar form give the same places over 60 steps, stiff and then limp");
 }
 
+// The motion of the ragdoll in pixels for each step. It has its mass, and the place and the speed of its center. Then
+// come its moment of momentum about the center, its energy under a gravity, and the square of the most speed of a point
+typedef struct
+{
+    double mass;
+    double x;
+    double y;
+    double speed_x;
+    double speed_y;
+    double moment;
+    double energy;
+    double fastest;
+} BodyMotion;
+
+// the motion of the ragdoll under the gravity `gravity`, where each end of a bone has half of its mass
+static BodyMotion motion_of(double gravity)
+{
+    double mass[PHYSICS_POINTS] = {0.0};
+    BodyMotion motion = {0};
+    for (unsigned int at = 0u; at < s_ragdoll.count; at += 1u)
+    {
+        const double bone = (double)s_ragdoll.mass[at] / PHYSICS_ONE;
+        const int jointed = s_ragdoll.parent[at] < at;
+        mass[at] += jointed ? (bone / 2.0) : bone;
+        mass[jointed ? s_ragdoll.parent[at] : at] += jointed ? (bone / 2.0) : 0.0;
+    }
+    for (unsigned int at = 0u; at < s_ragdoll.count; at += 1u)
+    {
+        motion.mass += mass[at];
+        motion.x += (mass[at] * (double)s_ragdoll.x[at]) / PHYSICS_ONE;
+        motion.y += (mass[at] * (double)s_ragdoll.y[at]) / PHYSICS_ONE;
+    }
+    motion.x /= motion.mass;
+    motion.y /= motion.mass;
+    for (unsigned int at = 0u; at < s_ragdoll.count; at += 1u)
+    {
+        const double x = ((double)s_ragdoll.x[at] / PHYSICS_ONE) - motion.x;
+        const double y = ((double)s_ragdoll.y[at] / PHYSICS_ONE) - motion.y;
+        const double across = (double)(s_ragdoll.x[at] - s_ragdoll.x_previous[at]) / PHYSICS_ONE;
+        const double down = (double)(s_ragdoll.y[at] - s_ragdoll.y_previous[at]) / PHYSICS_ONE;
+        const double square = (across * across) + (down * down);
+        motion.speed_x += (mass[at] * across) / motion.mass;
+        motion.speed_y += (mass[at] * down) / motion.mass;
+        motion.moment += mass[at] * ((x * down) - (y * across));
+        motion.energy += mass[at] * ((square / 2.0) - (gravity * (y + motion.y)));
+        motion.fastest = arith_max(motion.fastest, square);
+    }
+    return motion;
+}
+
+// The body of the batch check as a limp body, with heavy and light bones. Each limit of a joint is its pose with half a
+// radian on each side. The body moves at `across`, and it turns by `spin` radians for each step
+static void limp_put(double across, double spin)
+{
+    static embed_i32 pose[PHYSICS_POINTS * 2u];
+    batch_checked();
+    for (unsigned int at = 0u; at < s_ragdoll.count; at += 1u)
+    {
+        const embed_i64 bone_x = (at == 0u) ? 0 : ((embed_i64)s_ragdoll.x[at] - s_ragdoll.x[s_ragdoll.parent[at]]);
+        const embed_i64 bone_y = (at == 0u) ? 0 : ((embed_i64)s_ragdoll.y[at] - s_ragdoll.y[s_ragdoll.parent[at]]);
+        s_ragdoll.rest[at] = (embed_i32)arith_root_whole((embed_u64)((bone_x * bone_x) + (bone_y * bone_y)));
+        s_ragdoll.mass[at] = (at == 0u) ? 0 : CHECK_PIXELS(1 + (int)(at % 4u));
+        pose[2u * at] = s_ragdoll.x[at];
+        pose[(2u * at) + 1u] = s_ragdoll.y[at];
+    }
+    EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
+    EMBED_CALL(physics_ragdoll.limited, PhysicsCfg, .ragdoll = &s_ragdoll, .poses = pose, .count = 1u,
+               .margin = PHYSICS_ONE / 2);
+    const BodyMotion still = motion_of(0.0);
+    for (unsigned int at = 0u; at < s_ragdoll.count; at += 1u)
+    {
+        const double x = ((double)s_ragdoll.x[at] / PHYSICS_ONE) - still.x;
+        const double y = ((double)s_ragdoll.y[at] / PHYSICS_ONE) - still.y;
+        s_ragdoll.x_previous[at] -= (embed_i32)((across - (spin * y)) * PHYSICS_ONE);
+        s_ragdoll.y_previous[at] -= (embed_i32)((spin * x) * PHYSICS_ONE);
+    }
+}
+
+// whether `value` lies within `reach` of `expected`
+static int near_real(double value, double expected, double reach)
+{
+    return (value <= (expected + reach)) && (value >= (expected - reach));
+}
+
+static void flight_checked(void)
+{
+    limp_put(0.5, 0.1);
+    const BodyMotion begun = motion_of(0.0);
+    double moment = begun.moment;
+    int keeps = 1;
+    int fades = 1;
+    for (unsigned int step = 0u; step < 120u; step += 1u)
+    {
+        EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = &s_ragdoll, .falloff = (PHYSICS_ONE * 17) / 20,
+                   .damping_ratio = PHYSICS_ONE);
+        const BodyMotion motion = motion_of(0.0);
+        keeps = keeps && near_real(motion.speed_x, begun.speed_x, 0.02) && near_real(motion.speed_y, 0.0, 0.02);
+        fades = fades && (motion.moment <= begun.moment);
+        moment = motion.moment;
+    }
+    check_that(keeps, "a limp body that no force acts on keeps the speed of its center for 120 steps");
+    check_that(fades && (moment > (begun.moment / 2.0)),
+               "a limp body that turns in the air keeps the way of its turn, and its joints do not turn it faster");
+}
+
+// The limp body falls from 60 pixels over a floor at `across` pixels for each step, with the restitution `restitution`
+static void fallen_checked(double across, embed_i32 restitution)
+{
+    const double gravity = 0.4;
+    limp_put(across, 0.05);
+    const double begun = motion_of(gravity).energy;
+    int less = 1;
+    double rested = 0.0;
+    for (unsigned int step = 0u; step < 360u; step += 1u)
+    {
+        rested = (step == 300u) ? motion_of(gravity).x : rested;
+        EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = &s_ragdoll, .falloff = (PHYSICS_ONE * 17) / 20,
+                   .damping_ratio = PHYSICS_ONE, .pull_y = (embed_i32)(gravity * PHYSICS_ONE),
+                   .static_friction = (PHYSICS_ONE * 4) / 5, .dynamic_friction = PHYSICS_ONE / 2,
+                   .restitution = restitution, .floor = CHECK_PIXELS(140));
+        const BodyMotion motion = motion_of(gravity);
+        less = less && (motion.energy <= begun);
+    }
+    const BodyMotion ended = motion_of(gravity);
+    check_that(less, "a limp body that hits the floor never has more energy than it falls with");
+    check_that((ended.fastest < 0.0001) && near_real(ended.x, rested, 0.02),
+               "a limp body on the floor comes to rest, and does not creep along it");
+}
+
 // A leg of two bones of 20 pixels straight down from 100, 100, with a foot 5 pixels under its end. A reach to 124, 100
 // puts the end there, and the knee goes 12 pixels along and 16 pixels up, on the side of the bend. A reach to 200, 100
 // is past the leg, and the leg points at it. The foot moves as the end moves
@@ -469,6 +601,9 @@ int program_main(int word_count, char **words)
     ragdoll_checked();
     bent_checked();
     lanes_checked();
+    flight_checked();
+    fallen_checked(2.0, PHYSICS_ONE / 10);
+    fallen_checked(0.0, PHYSICS_ONE / 2);
     reach_checked();
     reach_lanes_checked();
     return check_ended();

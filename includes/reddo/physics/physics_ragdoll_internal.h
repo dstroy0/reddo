@@ -19,27 +19,31 @@
 // the most of a part of a bone in 1/64 of a pixel, 512 pixels
 #define RAGDOLL_COARSE_MOST 32767
 
-// The tables of one step, for each point. `own` is the share of the pull of its joint that the point takes, and `kept`
-// the share that its parent takes, by their masses. A joint on a root gives the point the whole pull. `given` is the
-// share of a link that its parent takes.
+// The tables of one step, for each point. `weight` is the weight of the point in the turn of a joint, its inverse mass
+// as a share of the most. A root is heavy by the stiffness, and takes less. `based` is all ones where the joint of the
+// point has a base, else 0. A joint with no base turns against the world, and its point takes the whole turn. `given`
+// is the share of a link that the parent of the point takes.
 //
 // `spring` and `damper` are the shares of the gap and of the change of the gap that its drive takes in one substep.
 // `rooted` is all ones for a root, else 0. The drive of a root pulls it toward its target, and the drive of a joint
-// toward the end of the bone of its pose. `gravity_x` and `gravity_y` are its gravity of one substep, after the share
+// turns it toward the angle of its pose. `gravity_x` and `gravity_y` are its gravity of one substep, after the share
 // that its drive holds.
 //
 // Each substep fills the rest. `speed` is the move of the point in one substep, and `before` that move before the
 // substep solves the constraints. `start` is its place at the start of the substep. `move` is the move of its target in
-// the substep. `block` is the depth of its contact with the tiles, the part of its move that they stop. `contact` is
-// its place after the contacts, which the last links move from against the tiles.
+// the substep. `block` is the depth of its contact, the part of its move that the tiles and the floor stop.
+//
+// `press` is the whole speed that the contact takes from the point: the depth and the move up to the contact. By the
+// law of Coulomb, the friction is a share of it. `held` is all ones where static friction holds the point, else 0.
+// `contact` is its place after the contacts, which the last links move from against the tiles.
 //
 // `low_*` and `high_*` are the cosine and the sine of the limits of its joint in 16.16, as the mirror gives them.
 // `wide` is all ones where the limits span more than half a turn, and `limit` all ones where the joint has a limit.
 // Last come the shares of the contacts, and the least speed into a contact that comes back on each axis
 typedef struct
 {
-    embed_i32 own[PHYSICS_POINTS];
-    embed_i32 kept[PHYSICS_POINTS];
+    embed_i32 weight[PHYSICS_POINTS];
+    embed_i32 based[PHYSICS_POINTS];
     embed_i32 given[PHYSICS_POINTS];
     embed_i32 spring[PHYSICS_POINTS];
     embed_i32 damper[PHYSICS_POINTS];
@@ -56,6 +60,9 @@ typedef struct
     embed_i32 move_y[PHYSICS_POINTS];
     embed_i32 block_x[PHYSICS_POINTS];
     embed_i32 block_y[PHYSICS_POINTS];
+    embed_i32 press_x[PHYSICS_POINTS];
+    embed_i32 press_y[PHYSICS_POINTS];
+    embed_i32 held[PHYSICS_POINTS];
     embed_i32 contact_x[PHYSICS_POINTS];
     embed_i32 contact_y[PHYSICS_POINTS];
     embed_i32 low_cosine[PHYSICS_POINTS];
@@ -83,6 +90,21 @@ typedef struct
     unsigned int batches;
 } RagdollReaches;
 
+// The mass of each of the `count` points of `ragdoll` into `masses`, all 0 before. Each end of a bone takes half of its
+// mass, and a root takes the whole lump
+static inline void ragdoll_masses(const PhysicsRagdoll *ragdoll, unsigned int count, embed_i64 *masses)
+{
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        const unsigned int parent = ragdoll->parent[at];
+        const int jointed = parent < at;
+        const embed_i64 mass = ragdoll->mass[at];
+        // a mass below 2^25 and its half sum below 2^30 for 32 points
+        masses[at] += jointed ? (mass / 2) : mass;
+        masses[jointed ? parent : at] += jointed ? (mass - (mass / 2)) : 0;
+    }
+}
+
 // the share `share` in 16.16 of `value`, rounded toward 0
 static inline embed_i32 ragdoll_share(embed_i32 value, embed_i32 share)
 {
@@ -104,6 +126,29 @@ static inline unsigned int ragdoll_base(const PhysicsRagdoll *ragdoll, unsigned 
 {
     const unsigned int base = ragdoll->base[at];
     return (base < PHYSICS_POINTS) ? base : ragdoll->parent[at];
+}
+
+// The lever of a bone is the turn of its angle for a move of its end across and down. It has 24 bits below the point,
+// for each 1/64 of a pixel. A bone shorter than a pixel takes the lever of a pixel. A lever is at most 2 to the power
+// 18
+typedef struct
+{
+    embed_i64 x;
+    embed_i64 y;
+} RagdollLever;
+
+// the least square of a bone of a lever, the square of one pixel in 1/64 of a pixel
+#define RAGDOLL_LEVER_LEAST 4096LL
+// one in a lever, and the levers times the moves in 16.16 over one turn in 16.16
+#define RAGDOLL_LEVER_ONE (1LL << 24)
+#define RAGDOLL_LEVER_TURN (1LL << 18)
+
+// the lever of the bone `x`, `y` in 1/64 of a pixel, each inside 2 to the power 15
+static inline RagdollLever ragdoll_lever(embed_i64 x, embed_i64 y)
+{
+    const embed_i64 square = (x * x) + (y * y);
+    const embed_i64 divisor = (square > RAGDOLL_LEVER_LEAST) ? square : RAGDOLL_LEVER_LEAST;
+    return (RagdollLever){(-y * RAGDOLL_LEVER_ONE) / divisor, (x * RAGDOLL_LEVER_ONE) / divisor};
 }
 
 // `value` kept inside `-most` and `most`, with `most` at 0 or above
@@ -133,9 +178,10 @@ void physics_ragdoll_bent_lanes(PhysicsRagdoll *ragdoll, const RagdollStep *step
 // the limits of the joints of `ragdoll` in `order` from `first` to `end` in one vector of lanes, as the joints above
 void physics_ragdoll_limited_lanes(PhysicsRagdoll *ragdoll, const RagdollStep *step, unsigned int first,
                                    unsigned int end);
-// the links of the joints of `ragdoll` in `order` from `first` to `end` in one vector of lanes, as the joints above
+// The links of the joints of `ragdoll` in `order` from `first` to `end` in one vector of lanes, as the joints above.
+// `after` is all ones after the contacts, where friction holds its points, else 0
 void physics_ragdoll_linked_lanes(PhysicsRagdoll *ragdoll, const RagdollStep *step, unsigned int first,
-                                  unsigned int end);
+                                  unsigned int end, embed_i32 after);
 // the move of PHYSICS_LANES points of `ragdoll` from `at` in the substep `substep` from 1, and the drive of each root
 void physics_ragdoll_moved_lanes(PhysicsRagdoll *ragdoll, RagdollStep *step, unsigned int at, unsigned int substep);
 // the floor `floor` and the static friction of PHYSICS_LANES points of `ragdoll` from `at`, after the tiles

@@ -362,8 +362,8 @@ value of its parent, and of the default where it has no parent.
 | `damping` | the damping of the drives of the ragdoll, a part of the critical damping, from 0 to 1 | 1 |
 | `falloff` | the part of the strength that each joint of the ragdoll keeps from the joint above it, from 0 to 1 | 0.5 |
 | `density` | the mass of each square pixel of the body, from 0 to 16 | 0.5 |
-| `static_friction` | the part of the depth of a contact inside which a point of the ragdoll does not slide, from 0 to 1 | 0.8 |
-| `dynamic_friction` | the part of the depth of a contact that a sliding point loses from its speed, from 0 to 1 | 0.5 |
+| `static_friction` | the part of the press of a contact inside which a point of the ragdoll does not slide, from 0 to 1 | 0.8 |
+| `dynamic_friction` | the part of the press of a contact that a sliding point loses from its speed, from 0 to 1 | 0.5 |
 | `restitution` | the part of the speed of a point into a contact that comes back, from 0 to 1 | 0.1 |
 | `slack` | the radians that a joint of the ragdoll bends past the range of the frames of its skeleton, from 0 to pi | 0.26 |
 | `light` | a light that follows the instance (Lights) | none |
@@ -429,8 +429,8 @@ does not hold. The mass of a point does not change the swing of its drive. Thus 
 pose at the same speed. The gravity and a hit move them by their masses.
 
 The limits of a joint are the least and the most angle of its bone from its reference bone over the frames of the
-skeleton. Each limit lets the bone go the `slack` past it. A bone that bends past a limit turns back onto it about its
-joint. Thus a knee does not bend the wrong way, and a head does not swing round its neck. A joint whose range is a whole
+skeleton. Each limit lets the bone go the `slack` past it. A bone that bends past a limit turns back onto it, and the
+body turns the other way by its mass. Thus a knee does not bend the wrong way, and a head does not swing round its neck. A joint whose range is a whole
 turn has no limit. A sprite with a scale of -1 on one axis has its limits mirrored.
 
 An instance that turns, as the sign of its `image_xscale` or its `image_yscale` changes, mirrors its ragdoll at that
@@ -438,17 +438,22 @@ step. The points, their places in the pose and the planted feet mirror about the
 Each point keeps its speed, and the spin turns the other way. Thus the body turns at once, as its sprite turns, and the
 limbs do not swing across it. A limp ragdoll does not turn.
 
-A point that a tile or the floor stops is in a contact. The depth of the contact is the part of its move that the stop
-takes off. A point that moves along the contact less than the `static_friction` of the depth stays still. Else the
-`dynamic_friction` of the depth comes off its speed along the contact. A point that hits a contact faster than twice its
-gravity in a substep comes back at the `restitution` of its speed. Thus a foot plants, slides a little, and a body that
-falls bounces little.
+A point that a tile or the floor stops is in a contact. The press of the contact is the speed that the stop takes from
+the point. A point that moves along the contact less than the `static_friction` of the press stays still. Else the
+`dynamic_friction` of the press comes off its speed along the contact. Thus a hard hit slows a slide more than a light
+one.
 
-At a strength of 0 the ragdoll falls limp, as a fighter falls when a hit lands on it. At that step each point takes
-the speed of the instance. The body then flies with the whole gravity, and no drive pulls the root. A joint below the
-joints on the root keeps an eighth of the strength, and the body keeps a loose shape inside its limits. While it is
-limp, the instance moves across under the root. At the step its strength comes back, the instance moves across to the
-root, and the pose rises from there.
+A point that hits a contact faster than twice its gravity in a substep comes back at the `restitution` of its speed. A
+contact takes energy from the body and gives it none. Thus a foot plants, slides a little, and a body that falls bounces
+little and comes to rest.
+
+At a strength of 0 the ragdoll falls limp, as a fighter falls when a hit lands on it. At that step the body takes the
+speed and the spin of the instance, and the limbs keep their own motion. The body then flies with the whole gravity, and
+no drive pulls the root. The joints of a limp body give it no speed and no spin.
+
+A joint below the joints on the root keeps 1/64 of the strength, less than the weight of a limb. Thus the body folds
+where it lands, inside its limits. While it is limp, the instance moves across under the root. At the step its strength
+comes back, the instance moves across to the root, and the pose rises from there.
 
 The live limbs draw from the points of the ragdoll, each bone turned from the pose to its bone in the ragdoll. A game
 has 16 ragdolls at most, and an instance past them draws its pose.
@@ -457,7 +462,7 @@ Each instance is a body, as a fixture of GameMaker is. Its mass comes from its `
 rod with the mass of its length at that density. Each end of the bone takes half of the mass. An instance with no
 ragdoll has the mass of the area of its mask.
 
-A spring and a link share the pull between their two points by their masses. Thus a light hand moves more than the heavy
+A spring and a link share their pull between their points by the masses. Thus a light hand moves more than the heavy
 body that it hangs from.
 
 The body also has a moment of inertia about the center of its mass. Each rod adds its own inertia, and the parallel
