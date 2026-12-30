@@ -125,13 +125,14 @@ typedef struct
 // the parts of the window that a play draws at most: those of the game, or the view of a skeleton and the status bar
 #define REDDO_PLAYED_PARTS 2u
 
-// The pixels of a part of the window as the last step of a play sent it. Then come the pixels that its memory has the
-// room for, and the part. A part with no width keeps none
+// The pixels of the window as the last frame sent them, with their sides. Then come the pixels that the memory has the
+// room for
 typedef struct
 {
     Color *pixels;
     unsigned long long room;
-    Rect part;
+    unsigned int width;
+    unsigned int height;
 } ReddoKept;
 
 // The state of reddo. First the file: the top of the tree, the path from that top, and the whole path. Then the view of
@@ -197,8 +198,8 @@ typedef struct
     // The rows of the Hierarchy that the pointer left and entered since the last frame, in one box. Only that box then
     // draws, and a whole frame draws it too
     Rect hovered;
-    // the parts of the last step of a play, as the window sent them
-    ReddoKept kept[REDDO_PLAYED_PARTS];
+    // the window as the last frame sent it, by which the next one sends its changes alone
+    ReddoKept kept;
     // 1 from a press that ran a hotkey to its text, which the view does not take (reddo_hotkeys.c)
     int text_taken;
     WindowPreferencesView preferences_view;

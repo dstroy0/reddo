@@ -339,17 +339,17 @@ static void box_pixel(Color *pixels, int x, int y)
     pixels[((unsigned int)(BOXES_AT + y) * BOXES_SIDE) + (unsigned int)(BOXES_AT + x)] ^= 0x00ffffffu;
 }
 
-// The boxes that a step of a play sends hold each pixel that changed, and no row between two boxes that lie apart
+// The boxes that a frame sends hold each pixel that changed, and no row between two boxes that lie apart
 static void boxes_checked(void)
 {
     static Color s_pixels[BOXES_SIDE * BOXES_SIDE];
     ReddoKept kept = {.room = 0ULL};
-    const Raster raster = {.pixels = s_pixels, .width = BOXES_SIDE, .height = BOXES_SIDE};
+    Raster raster = {.pixels = s_pixels, .width = BOXES_SIDE, .height = BOXES_SIDE};
     const Rect part = {BOXES_AT, BOXES_AT, 150, 150};
     Rect runs[REDDO_CHANGED_RUNS];
-    check_that((reddo_part_runs(&raster, &kept, part, runs) == 1u) && (runs[0].width == part.width) &&
-                   (runs[0].height == part.height),
-               "the first step sends its part whole");
+    check_that((reddo_part_runs(&raster, &kept, part, runs) == 1u) && (runs[0].width == (int)BOXES_SIDE) &&
+                   (runs[0].height == (int)BOXES_SIDE),
+               "the first frame sends the whole window");
     check_that(reddo_part_runs(&raster, &kept, part, runs) == 0u, "a step with no change sends nothing");
     box_pixel(s_pixels, 20, 5);
     box_pixel(s_pixels, 10, 7);
@@ -369,11 +369,18 @@ static void boxes_checked(void)
     check_that((many == REDDO_CHANGED_RUNS) && ((last.y + last.height) == (BOXES_AT + 137)) &&
                    (reddo_part_runs(&raster, &kept, part, runs) == 0u),
                "the last box takes each change past the most boxes");
-    const Rect moved = {BOXES_AT + 1, BOXES_AT, 100, 100};
-    check_that((reddo_part_runs(&raster, &kept, moved, runs) == 1u) && (runs[0].width == 100),
-               "another part goes whole");
+    const Rect small = {BOXES_AT, BOXES_AT, 40, 40};
+    box_pixel(s_pixels, 100, 100);
+    check_that((reddo_part_runs(&raster, &kept, small, runs) == 0u) &&
+                   (reddo_part_runs(&raster, &kept, part, runs) == 1u) && (runs[0].x == BOXES_AT + 100) &&
+                   (runs[0].y == BOXES_AT + 100),
+               "a change past the part that a frame sends goes with a later frame");
+    raster.height = BOXES_SIDE / 2u;
+    check_that((reddo_part_runs(&raster, &kept, small, runs) == 1u) && (runs[0].width == (int)BOXES_SIDE) &&
+                   (runs[0].height == (int)(BOXES_SIDE / 2u)),
+               "a window of another size goes whole");
     reddo_kept_released(&kept);
-    check_that((kept.pixels == EMBED_NULL) && (kept.part.width == 0), "the memory of the part goes back");
+    check_that((kept.pixels == EMBED_NULL) && (kept.width == 0u), "the memory of the window goes back");
 }
 
 // the state of the sounds of the play after one step of the editor
