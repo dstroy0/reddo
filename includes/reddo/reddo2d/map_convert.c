@@ -143,8 +143,14 @@ static unsigned int convert_tilesets(Convert *convert)
         const StatementWord name = convert_text(convert, at, "name");
         const StatementWord image = convert_text(convert, at, "image");
         const unsigned int size = convert_count(convert, at, "tilewidth");
-        const unsigned int columns = convert_count(convert, at, "columns");
-        const unsigned int rows = convert_count(convert, at, "rows");
+        // an early version gives no count of columns and rows, and the size of the image has them
+        const unsigned int whole = (size != 0u) ? size : 1u;
+        const unsigned int own_columns = convert_count(convert, at, "columns");
+        const unsigned int own_rows = convert_count(convert, at, "rows");
+        const unsigned int columns =
+            (own_columns != 0u) ? own_columns : ((convert_count(convert, at, "imagewidth") + whole - 1u) / whole);
+        const unsigned int rows =
+            (own_rows != 0u) ? own_rows : ((convert_count(convert, at, "imageheight") + whole - 1u) / whole);
         if ((image.length == 0u) || (size == 0u) || (columns == 0u) || (rows == 0u))
         {
             convert_noted(convert, name, "a tileset with no image of its own stays out");
