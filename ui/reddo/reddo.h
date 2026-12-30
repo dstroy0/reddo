@@ -204,6 +204,8 @@ typedef struct
     int text_taken;
     WindowPreferencesView preferences_view;
     System *preferences_system;
+    // the window of Preferences as its last frame sent it, which goes back as the window closes
+    ReddoKept preferences_kept;
     int preferences_turning;
     Pointer pointer;
     const Pointer *pointer_sent;

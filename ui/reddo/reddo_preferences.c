@@ -475,6 +475,8 @@ static void reddo_preferences_closed(Reddo *reddo)
         EMBED_CALL(system_table.free, SystemCfg, .system = reddo->preferences_system);
         reddo->preferences_system = EMBED_NULL;
         reddo->preferences_turning = 0;
+        // the next window of Preferences has none of these pixels
+        reddo_kept_released(&reddo->preferences_kept);
         EMBED_CALL(window_preferences_view.given, WindowPreferencesViewCfg, .view = &reddo->preferences_view);
         // the main window has the focus again, and its outline is lit
         reddo->owed = 1;
@@ -523,8 +525,9 @@ void reddo_preferences_framed(const ReddoCfg *args)
     if (view->pending && (raster->pixels != EMBED_NULL))
     {
         EMBED_CALL(window_preferences_view.draw, WindowPreferencesViewCfg, .view = view);
-        EMBED_CALL(system_raster.present, SystemRasterCfg, .system = reddo->preferences_system, .raster = raster,
-                   .border_active = REDDO_BORDER_ACTIVE, .border_inactive = reddo->palette->line);
+        // the sides of a raster are far inside an int
+        reddo_raster_sent(reddo->preferences_system, raster, &reddo->preferences_kept,
+                          (Rect){0, 0, (int)raster->width, (int)raster->height});
     }
 }
 

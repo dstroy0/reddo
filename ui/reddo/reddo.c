@@ -528,8 +528,7 @@ static void reddo_export_ticked(Reddo *reddo)
     }
 }
 
-// the memory of `kept` given back
-static void reddo_kept_released(ReddoKept *kept)
+void reddo_kept_released(ReddoKept *kept)
 {
     if (kept->pixels != EMBED_NULL)
     {
@@ -681,17 +680,21 @@ static unsigned int reddo_part_runs(const Raster *raster, ReddoKept *kept, Rect 
     return count;
 }
 
-// The pixels of the part `part` that the window does not show yet, sent to it. Each pixel sent goes through the server
-// and the compositor of the desktop, and a part with no change costs them nothing
-static void reddo_part_sent(Reddo *reddo, Rect part)
+void reddo_raster_sent(System *system, const Raster *raster, ReddoKept *kept, Rect part)
 {
     Rect runs[REDDO_CHANGED_RUNS];
-    const unsigned int count = reddo_part_runs(reddo->raster, &reddo->kept, part, runs);
+    const unsigned int count = reddo_part_runs(raster, kept, part, runs);
     for (unsigned int at = 0u; at < count; at += 1u)
     {
-        EMBED_CALL(system_raster.present_part, SystemRasterCfg, .system = reddo->system, .raster = reddo->raster,
-                   .part = runs[at], .border_active = REDDO_BORDER_ACTIVE, .border_inactive = reddo->palette->line);
+        EMBED_CALL(system_raster.present_part, SystemRasterCfg, .system = system, .raster = raster, .part = runs[at],
+                   .border_active = REDDO_BORDER_ACTIVE, .border_inactive = s_reddo.palette->line);
     }
+}
+
+// the part `part` of the main window sent
+static void reddo_part_sent(Reddo *reddo, Rect part)
+{
+    reddo_raster_sent(reddo->system, reddo->raster, &reddo->kept, part);
 }
 
 // The frame drawn: the base, the view where the large name is not there, and the chrome's parts and the mark over them.

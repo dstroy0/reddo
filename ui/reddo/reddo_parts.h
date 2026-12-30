@@ -85,6 +85,12 @@ void reddo_sheet_baked(Reddo *reddo);
 // its own in the same way (ui/gui/src/thread.c). A new shape or bake sends the picture,
 // and a move sends the place alone. On the window thread alone
 void reddo_pointer_sent(const ReddoCfg *args);
+// The pixels of the part `part` of `raster` that the window `system` does not show yet, sent to it. The first frame of a
+// window and a frame of a new size send each pixel. `kept` holds the window as the last frame sent it. Each pixel sent
+// goes through the server and the compositor of the desktop, and a part with no change costs them nothing
+void reddo_raster_sent(System *system, const Raster *raster, ReddoKept *kept, Rect part);
+// the memory of `kept` given back
+void reddo_kept_released(ReddoKept *kept);
 // The rasters, the chrome and the frame at the client's `width` by `height`. The frame has the scale `scale` of the
 // system times the zoom of Preferences. The first size makes the
 // claim. 1, or 0 where the rasters have no room for the size, which then stays as it was
