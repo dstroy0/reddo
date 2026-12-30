@@ -4,68 +4,22 @@
 // the layers and the count of the objects. The first layer of a room is its top one, and thus the second walk goes from
 // the last layer to the first.
 //
-// The bits of a tile are those of the public HTML5 runtime of GameMaker, as in map_convert_room.c. The first tile of a
-// tileset is always the empty one there
+// A map that comes from a room has the other members of that room as properties (map_carry.h). They go back word for
+// word, and thus the room has each byte that it had. What changed in Tiled goes out as it is there
 #include "map_room.h"
 #include "cellularum_laboro/cellularum_laboro.h"
-#include "map.h"
-#include "map_text.h"
+#include "json_text_internal.h"
+#include "map_room_internal.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
-#include "statement.h"
 #include "xml.h"
 
-// the bits of a tile of GameMaker: a flip across, one down, and a turn. The highest index has the bits below them
-#define ROOM_ACROSS 0x10000000u
-#define ROOM_DOWN 0x20000000u
-#define ROOM_TURN 0x40000000u
-#define ROOM_INDEX 0x0007ffffu
-// the space between the depths of two layers, and the views that each room has
-#define ROOM_DEPTH_STEP 100u
+// The views that each room has
 #define ROOM_VIEWS 8u
-// the words between two numbers of a row
-#define ROOM_BETWEEN " ,\t"
-
-// A tileset of the map: its first gid and its name
-typedef struct
-{
-    unsigned int first;
-    StatementWord name;
-} RoomTileset;
-
-// A room: its caller, its output, and the map. A layer has the place of its line. `names` has the name of each instance
-// that is out, with their count in `named`
-typedef struct
-{
-    const Reddo2dMapRoomCfg *args;
-    VerbaLinea *out;
-    RoomTileset tilesets[REDDO2D_MAP_TILESETS];
-    unsigned int tilesets_count;
-    unsigned int layers[REDDO2D_MAP_LAYERS];
-    unsigned int layers_count;
-    unsigned int objects;
-    double width;
-    double height;
-    StatementWord color;
-    StatementWord *names;
-    unsigned int named;
-    unsigned int depth;
-} Room;
-
-// A statement of the map text: its words, the place of its line, and that of the next one. `body` is 1 for a body
-typedef struct
-{
-    StatementWord words[REDDO2D_WORDS];
-    unsigned int count;
-    unsigned int at;
-    unsigned int next;
-    int body;
-    int row;
-} RoomStatement;
 
 // The statement at `at` into `statement`. An empty line and a comment have no words. A line of tiles has `row` 1. The
 // answer is REDDO2D_READ, or a refusal of the split
-static unsigned int room_statement(const Room *room, unsigned int at, RoomStatement *statement)
+unsigned int room_statement(const Room *room, unsigned int at, RoomStatement *statement)
 {
     const StatementLine line = statement_line(room->args->text, room->args->length, at);
     statement->at = line.at;
@@ -89,13 +43,13 @@ static unsigned int room_statement(const Room *room, unsigned int at, RoomStatem
     return REDDO2D_READ;
 }
 
-static int room_is(const RoomStatement *statement, const char *word)
+int room_is(const RoomStatement *statement, const char *word)
 {
     return (statement->count != 0u) && statement_word_is(statement->words[0], word);
 }
 
 // the value of the key `key` of `statement`, empty for none
-static StatementWord room_value(const RoomStatement *statement, const char *key)
+StatementWord room_value(const RoomStatement *statement, const char *key)
 {
     StatementWord value = {"", 0u};
     for (unsigned int at = 1u; (at + 1u) < statement->count; at += 2u)
@@ -106,7 +60,7 @@ static StatementWord room_value(const RoomStatement *statement, const char *key)
 }
 
 // the number of the key `key` of `statement`, `other` for none
-static double room_number(const RoomStatement *statement, const char *key, double other)
+double room_number(const RoomStatement *statement, const char *key, double other)
 {
     const StatementWord value = room_value(statement, key);
     double number = other;
@@ -114,7 +68,7 @@ static double room_number(const RoomStatement *statement, const char *key, doubl
 }
 
 // a note of the line at `at` onto the notes
-static void room_noted(const Room *room, unsigned int at, const char *text)
+void room_noted(const Room *room, unsigned int at, const char *text)
 {
     if (room->args->notes_out != EMBED_NULL)
     {
@@ -129,7 +83,7 @@ static void room_noted(const Room *room, unsigned int at, const char *text)
 
 // The text `text` of the map in quotes, with `_` and the text `part` after it where that is not empty. The text of a
 // room has two entities, and each other one of XML goes out as its byte. A backslash goes out as its escape in JSON
-static void room_part_put(const Room *room, StatementWord text, StatementWord part)
+void room_part_put(const Room *room, StatementWord text, StatementWord part)
 {
     static const struct
     {
@@ -165,34 +119,18 @@ static void room_part_put(const Room *room, StatementWord text, StatementWord pa
     mmgr_line_ch(room->out, '"');
 }
 
-static void room_text_put(const Room *room, StatementWord text)
+void room_text_put(const Room *room, StatementWord text)
 {
     const StatementWord none = {"", 0u};
     room_part_put(room, text, none);
 }
 
-static void room_number_put(const Room *room, const char *key, double number)
+void room_number_put(const Room *room, const char *key, double number)
 {
     mmgr_line_ch(room->out, ' ');
     mmgr_line_put(room->out, key);
     mmgr_line_ch(room->out, ' ');
     mmgr_line_general(room->out, number, 17u, 0u, EMBED_FALSE);
-}
-
-// The number `number` of an instance. GameMaker has a point in each of them
-static void room_real_put(const Room *room, const char *key, double number)
-{
-    char digits[48];
-    VerbaLinea line = mmgr_line_over(digits, EMBED_SIZEOF(digits));
-    mmgr_line_general(&line, number, 9u, 0u, EMBED_FALSE);
-    const embed_word length = mmgr_line_finish(&line);
-    const int whole =
-        EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = digits, .cap = length, .other = ".eE") == length;
-    mmgr_line_ch(room->out, ' ');
-    mmgr_line_put(room->out, key);
-    mmgr_line_ch(room->out, ' ');
-    mmgr_line_put(room->out, digits);
-    mmgr_line_put(room->out, whole ? ".0" : "");
 }
 
 // the last part of the path `path`, with no end after its last point
@@ -210,7 +148,7 @@ static StatementWord room_base(StatementWord path)
 
 // The sprite of the image at `path`. An image of a project of GameMaker is in the folder of its sprite, and another one
 // has the name of its file
-static StatementWord room_sprite(StatementWord path)
+StatementWord room_sprite(StatementWord path)
 {
     static const char s_sprites[] = "sprites/";
     const embed_word key = EMBED_SIZEOF(s_sprites) - 1u;
@@ -226,7 +164,7 @@ static StatementWord room_sprite(StatementWord path)
 
 // The color `text` as `#rrggbb` or `#aarrggbb` in the number of GameMaker, whose low byte is the red, `other` for a
 // text that is no color
-static double room_color(StatementWord text, double other)
+double room_color(StatementWord text, double other)
 {
     const unsigned int sharp = ((text.length != 0u) && (text.text[0] == '#')) ? 1u : 0u;
     const StatementWord digits = {text.text + sharp, text.length - sharp};
@@ -237,6 +175,273 @@ static double room_color(StatementWord text, double other)
     const embed_u32 bits = read ? (embed_u32)number : 0u;
     const embed_u32 alpha = (digits.length == 8u) ? (bits & 0xff000000u) : 0xff000000u;
     return read ? (double)(alpha | ((bits & 0xffu) << 16u) | (bits & 0xff00u) | ((bits >> 16u) & 0xffu)) : other;
+}
+
+unsigned int room_properties(const Room *room, const RoomStatement *statement)
+{
+    // Tiled has the properties of a thing before its other elements
+    StatementLine line = {.next = statement->next};
+    int blank = statement->body;
+    while (blank && (line.next < room->args->length))
+    {
+        line = statement_line(room->args->text, room->args->length, line.next);
+        blank = line.length == 0u;
+    }
+    return (statement->body && (line.length != 0u) && statement_begins(line, "properties")) ? line.next : REDDO2D_NONE;
+}
+
+// The next property from the place `next` on into `statement`, with its key where it comes from a room. The place after
+// it goes into `next`. 1, or 0 after the last one
+static int room_property_next(const Room *room, unsigned int *next, RoomStatement *statement, StatementWord *key)
+{
+    unsigned int depth = 0u;
+    while ((*next != REDDO2D_NONE) && (*next < room->args->length))
+    {
+        if (room_statement(room, *next, statement) != REDDO2D_READ)
+        {
+            break;
+        }
+        *next = statement->next;
+        if (room_is(statement, "end"))
+        {
+            if (depth == 0u)
+            {
+                break;
+            }
+            depth -= 1u;
+            continue;
+        }
+        const int own = (depth == 0u) && room_is(statement, "property");
+        // a property of a class has a body
+        depth += statement->body ? 1u : 0u;
+        if (own)
+        {
+            (void)map_carry_key(room_value(statement, "name"), key);
+            return 1;
+        }
+    }
+    *next = REDDO2D_NONE;
+    return 0;
+}
+
+StatementWord room_carried(const Room *room, unsigned int from, const char *key)
+{
+    RoomStatement inside;
+    StatementWord own;
+    StatementWord found = {EMBED_NULL, 0u};
+    unsigned int next = from;
+    while ((found.text == EMBED_NULL) && room_property_next(room, &next, &inside, &own))
+    {
+        found = statement_word_is(own, key) ? room_value(&inside, "value") : found;
+    }
+    return found;
+}
+
+double room_carried_number(const Room *room, unsigned int from, const char *key, double other)
+{
+    const StatementWord word = room_carried(room, from, key);
+    double number = other;
+    return ((word.text != EMBED_NULL) && (statement_number(word, &number) == REDDO2D_READ)) ? number : other;
+}
+
+// whether the key `key` begins with the terminated `part`
+static int room_begins(StatementWord key, const char *part)
+{
+    const unsigned int length =
+        (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = part, .cap = REDDO2D_CHAIN_BYTES);
+    return (key.length > length) &&
+           (EMBED_CALL(memor.cmp, MemoriaCfg, .src = key.text, .other = part, .bytes = length) == 0);
+}
+
+void room_words_put(const Room *room, unsigned int from, const char *const *skip, const char *note)
+{
+    RoomStatement inside;
+    StatementWord own;
+    unsigned int next = from;
+    while (room_property_next(room, &next, &inside, &own))
+    {
+        const StatementWord name = room_value(&inside, "name");
+        const int known =
+            statement_word_is(name, "scalex") || statement_word_is(name, "scaley") || statement_word_is(name, "colour");
+        if ((own.length == 0u) && !known && (note != EMBED_NULL))
+        {
+            room_noted(room, inside.at, note);
+        }
+        if ((own.length != 0u) && !room_begins(own, MAP_CARRY_BODY) && !map_carry_listed(own, skip))
+        {
+            mmgr_line_ch(room->out, ' ');
+            map_carry_back(room->out, own);
+            mmgr_line_ch(room->out, ' ');
+            map_carry_back(room->out, room_value(&inside, "value"));
+        }
+    }
+}
+
+unsigned int room_body_put(const Room *room, unsigned int from, int write)
+{
+    RoomStatement inside;
+    StatementWord own;
+    unsigned int next = from;
+    unsigned int count = 0u;
+    while (room_property_next(room, &next, &inside, &own))
+    {
+        const int line = room_begins(own, MAP_CARRY_BODY);
+        count += line ? 1u : 0u;
+        if (line && write)
+        {
+            mmgr_line_put(room->out, "      ");
+            map_carry_back(room->out, room_value(&inside, "value"));
+            mmgr_line_ch(room->out, '\n');
+        }
+    }
+    return count;
+}
+
+// The next number for the key `key` of an object, by what Tiled has now. 1, or 0 for a key with no number there
+static int room_seen_number(const RoomSeen *seen, StatementWord key, double *number, double *size)
+{
+    const MapPlace *const place = seen->place;
+    const struct
+    {
+        const char *key;
+        double number;
+        double size;
+    } numbers[] = {{"x", (place != EMBED_NULL) ? place->x : 0.0, seen->far},
+                   {"y", (place != EMBED_NULL) ? place->y : 0.0, seen->far},
+                   {"rotation", (place != EMBED_NULL) ? place->turn : 0.0, 360.0},
+                   {"scaleX", (place != EMBED_NULL) ? place->across : 0.0, 10.0},
+                   {"scaleY", (place != EMBED_NULL) ? place->down : 0.0, 10.0}};
+    int found = 0;
+    for (unsigned int at = 0u; (place != EMBED_NULL) && (at < (EMBED_SIZEOF(numbers) / EMBED_SIZEOF(numbers[0])));
+         at += 1u)
+    {
+        const int is = statement_word_is(key, numbers[at].key);
+        *number = is ? numbers[at].number : *number;
+        *size = is ? numbers[at].size : *size;
+        found = found || is;
+    }
+    return found;
+}
+
+// The words of `value` from the word `first` on as names and values onto the room, each as it is or as Tiled has it now
+static unsigned int room_pairs_put(const Room *room, StatementWord value, unsigned int first, const RoomSeen *seen)
+{
+    PlatformText text;
+    StatementWord words[REDDO2D_WORDS];
+    unsigned int count = 0u;
+    platform_text_begun(&text, (embed_word)value.length + 2u, platform_owner_place(room->args->owner),
+                        PLATFORM_TIER_MOVABLE);
+    map_carry_back(&text.line, value);
+    const char *const bytes = platform_text_bytes(&text);
+    // the text is not longer than the value, whose length an unsigned int holds
+    const unsigned int length = (unsigned int)platform_text_size(&text);
+    const int read = (bytes != EMBED_NULL) && (statement_words_split(bytes, length, words, &count) == REDDO2D_READ);
+    unsigned int from = 0u;
+    for (unsigned int at = first; read && ((at + 1u) < count); at += 2u)
+    {
+        const StatementWord word = words[at + 1u];
+        const char *const begin = statement_word_from(bytes, word);
+        const char *const end = statement_word_end(bytes + length, word);
+        double number = 0.0;
+        double size = 0.0;
+        double own = 0.0;
+        const int numbered =
+            room_seen_number(seen, words[at], &number, &size) && (statement_number(word, &own) == REDDO2D_READ);
+        const double apart = (own > number) ? (own - number) : (number - own);
+        const int named =
+            (statement_word_is(words[at], "name") || statement_word_is(words[at], "%Name")) && (word.length != 0u) &&
+            !((word.length == seen->name.length) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = word.text,
+                                                                .other = seen->name.text, .bytes = word.length) == 0));
+        const int shown = (seen->place == EMBED_NULL) && statement_word_is(words[at], "visible") &&
+                          !statement_word_is(word, seen->visible ? "true" : "false");
+        if (!(numbered && (apart > (0.00001 * size))) && !named && !shown)
+        {
+            continue;
+        }
+        // the bytes up to the word go as they are, and each place lies inside the text
+        (void)mmgr_line_put_n(room->out, bytes + from, (embed_word)(begin - (bytes + from)));
+        from = (unsigned int)(end - bytes);
+        if (named)
+        {
+            room_text_put(room, seen->name);
+        }
+        else if (shown)
+        {
+            mmgr_line_put(room->out, seen->visible ? "true" : "false");
+        }
+        else
+        {
+            map_carry_real_put(room->out, number);
+        }
+    }
+    if (bytes != EMBED_NULL)
+    {
+        (void)mmgr_line_put_n(room->out, bytes + from, length - from);
+    }
+    platform_text_ended(&text);
+    return (bytes != EMBED_NULL) ? REDDO2D_READ : REDDO2D_NO_CELL;
+}
+
+unsigned int room_plain_put(const Room *room, StatementWord word, unsigned int from, const RoomSeen *seen)
+{
+    RoomStatement inside;
+    StatementWord own;
+    unsigned int next = from;
+    unsigned int depth = 0u;
+    mmgr_line_put(room->out, "    ");
+    map_carry_back(room->out, word);
+    mmgr_line_ch(room->out, ' ');
+    unsigned int answer = room_pairs_put(room, room_carried(room, from, MAP_CARRY_LINE), 1u, seen);
+    const int body = room_body_put(room, from, 0) != 0u;
+    mmgr_line_put(room->out, body ? " :\n" : "\n");
+    while ((answer == REDDO2D_READ) && room_property_next(room, &next, &inside, &own))
+    {
+        const StatementWord value = room_value(&inside, "value");
+        const StatementLine line = {value.text, value.length, 0u, 0u};
+        if (!room_begins(own, MAP_CARRY_BODY))
+        {
+            continue;
+        }
+        mmgr_line_put(room->out, "      ");
+        // the keys after the first body of the object are in a `set`
+        if ((depth == 0u) && statement_begins(line, JSON_SET))
+        {
+            answer = room_pairs_put(room, value, 1u, seen);
+        }
+        else
+        {
+            map_carry_back(room->out, value);
+        }
+        mmgr_line_ch(room->out, '\n');
+        const int opens =
+            (value.length > 1u) && (value.text[value.length - 1u] == ':') && (value.text[value.length - 2u] == ' ');
+        depth = depth + (opens ? 1u : 0u) - ((statement_begins(line, JSON_END) && (depth != 0u)) ? 1u : 0u);
+    }
+    mmgr_line_put(room->out, body ? "    end\n" : "");
+    return answer;
+}
+
+void room_kept_put(const Room *room, unsigned int from, const char *key, double number, double size, int real)
+{
+    const StatementWord word = room_carried(room, from, key);
+    double kept = 0.0;
+    const int read = (word.text != EMBED_NULL) && (statement_number(word, &kept) == REDDO2D_READ);
+    const double apart = (kept > number) ? (kept - number) : (number - kept);
+    mmgr_line_ch(room->out, ' ');
+    mmgr_line_put(room->out, key);
+    mmgr_line_ch(room->out, ' ');
+    if (read && (apart <= (0.00001 * size)))
+    {
+        map_carry_back(room->out, word);
+    }
+    else if (real)
+    {
+        map_carry_real_put(room->out, number);
+    }
+    else
+    {
+        mmgr_line_general(room->out, number, 17u, 0u, EMBED_FALSE);
+    }
 }
 
 // The map of the first statement of `statement` into the room. The answer is REDDO2D_READ, or a refusal
@@ -252,20 +457,61 @@ static unsigned int room_head(Room *room, const RoomStatement *statement)
                         : "a room has square cells, and this map does not");
         return REDDO2D_UNKNOWN;
     }
-    room->width = room_number(statement, "width", 0.0) * room_number(statement, "tilewidth", 0.0);
-    room->height = room_number(statement, "height", 0.0) * room_number(statement, "tileheight", 0.0);
+    room->columns = room_number(statement, "width", 0.0);
+    room->rows = room_number(statement, "height", 0.0);
+    room->width = room->columns * room_number(statement, "tilewidth", 0.0);
+    room->height = room->rows * room_number(statement, "tileheight", 0.0);
+    room->properties = room_properties(room, statement);
+    room->format = room_carried(room, room->properties, MAP_CARRY_FORMAT);
+    room->carried = room->format.text != EMBED_NULL;
+    // the first word of the format is its ruleset, and the rest has the lines of the file
+    const StatementWord ruleset = {room->carried ? room->format.text : "",
+                                   (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg,
+                                                            .src = room->carried ? room->format.text : "",
+                                                            .cap = room->format.length, .other = " ")};
+    room->old = statement_word_is(ruleset, "gamemaker2");
+    room->packed = !room->old && !statement_word_is(ruleset, "gamemaker2_3");
     room->color = room_value(statement, "backgroundcolor");
     return ((room->width > 0.0) && (room->height > 0.0)) ? REDDO2D_READ : REDDO2D_NUMBER;
 }
 
-// The walk that finds the tilesets, the layers and the objects of the map. The answer is REDDO2D_READ, or a refusal at
-// the place in `at`
-static unsigned int room_walked(Room *room, unsigned int *at)
+// the number of the property `name` among those at `from`, `other` for none
+static double room_property_number(const Room *room, unsigned int from, const char *name, double other)
+{
+    RoomStatement inside;
+    StatementWord own;
+    double number = other;
+    unsigned int next = from;
+    while (room_property_next(room, &next, &inside, &own))
+    {
+        number = statement_word_is(room_value(&inside, "name"), name) ? room_number(&inside, "value", other) : number;
+    }
+    return number;
+}
+
+// The walk that finds the tilesets, the layers and the objects of the map. The first walk counts the tiles with an
+// image of their own, and with `write` they go into the images. The answer is REDDO2D_READ, or a refusal at the place
+// in `at`
+static unsigned int room_walked(Room *room, int write, unsigned int *at)
 {
     RoomStatement statement;
     unsigned int answer = REDDO2D_READ;
     int root = 0;
     unsigned int next = 0u;
+    // the group that holds the place, and the count of the bodies that are open in it
+    unsigned int holder = REDDO2D_NONE;
+    unsigned int depth = 0u;
+    unsigned int depths[ROOM_LAYERS];
+    // the last tile of the last tileset, and the origin of its sprite with the name of that
+    double first = 0.0;
+    double tile = -1.0;
+    double origin_x = 0.0;
+    double origin_y = 0.0;
+    StatementWord image_id = {EMBED_NULL, 0u};
+    room->tilesets_count = 0u;
+    room->layers_count = 0u;
+    room->images_count = 0u;
+    room->objects = 0u;
     while ((answer == REDDO2D_READ) && (next < room->args->length))
     {
         *at = next;
@@ -284,11 +530,18 @@ static unsigned int room_walked(Room *room, unsigned int *at)
         {
             answer = room_is(&statement, "map") ? room_head(room, &statement) : REDDO2D_NO_HEAD;
             root = 1;
+            continue;
+        }
+        const int closes = room_is(&statement, "end");
+        if (closes && (holder != REDDO2D_NONE) && (depth == depths[holder]))
+        {
+            holder = room->holders[holder];
         }
         else if (room_is(&statement, "tileset"))
         {
-            const double first = room_number(&statement, "firstgid", 0.0);
             const StatementWord name = room_value(&statement, "name");
+            first = room_number(&statement, "firstgid", 0.0);
+            tile = -1.0;
             const int held = (first >= 1.0) && (first <= (double)REDDO2D_MAP_GID);
             if (!held || (room->tilesets_count == REDDO2D_MAP_TILESETS))
             {
@@ -299,317 +552,126 @@ static unsigned int room_walked(Room *room, unsigned int *at)
                 (unsigned int)first, (name.length != 0u) ? name : room_base(room_value(&statement, "source"))};
             room->tilesets_count += 1u;
         }
+        else if (room_is(&statement, "tile") && (room->layers_count == 0u))
+        {
+            const unsigned int properties = room_properties(room, &statement);
+            tile = room_number(&statement, "id", -1.0);
+            origin_x = room_property_number(room, properties, MAP_ORIGIN_X, 0.0);
+            origin_y = room_property_number(room, properties, MAP_ORIGIN_Y, 0.0);
+            image_id = room_carried(room, properties, MAP_CARRY_IMAGE);
+        }
+        else if (room_is(&statement, "image") && (tile >= 0.0) && (room->layers_count == 0u) &&
+                 ((first + tile) <= (double)REDDO2D_MAP_GID))
+        {
+            if (write)
+            {
+                // the comparison above holds the gid
+                room->images[room->images_count] = (RoomImage){
+                    .gid = (unsigned int)(first + tile),
+                    .name = (image_id.text != EMBED_NULL) ? image_id : room_sprite(room_value(&statement, "source")),
+                    .sprite = {room_number(&statement, "width", 0.0), room_number(&statement, "height", 0.0), origin_x,
+                               origin_y}};
+            }
+            room->images_count += 1u;
+            tile = -1.0;
+        }
         else if (room_is(&statement, "layer") || room_is(&statement, "objectgroup") ||
-                 room_is(&statement, "imagelayer"))
+                 room_is(&statement, "imagelayer") || room_is(&statement, "group"))
         {
             // the object group of a tile lies in a tileset, and a tileset comes before each layer
             const int collision = room_is(&statement, "objectgroup") && (room_value(&statement, "name").length == 0u) &&
-                                  (room->layers_count == 0u);
-            if (room->layers_count == REDDO2D_MAP_LAYERS)
+                                  (room->layers_count == 0u) && (depth != 0u);
+            if (room->layers_count == ROOM_LAYERS)
             {
                 return REDDO2D_TOO_LARGE;
             }
             room->layers[room->layers_count] = statement.at;
+            room->holders[room->layers_count] = holder;
+            const int group = room_is(&statement, "group") && statement.body;
+            depths[room->layers_count] = depth + 1u;
+            holder = group ? room->layers_count : holder;
             room->layers_count += collision ? 0u : 1u;
         }
+        depth = depth + (statement.body ? 1u : 0u) - ((closes && (depth != 0u)) ? 1u : 0u);
         room->objects += room_is(&statement, "object") ? 1u : 0u;
+        room->orders_room += (!write && room_is(&statement, "property")) ? 1u : 0u;
     }
     return ((answer == REDDO2D_READ) && !root) ? REDDO2D_NO_HEAD : answer;
 }
 
-// the keys of the layer `statement` as the start of the statement `word`, with no line end
-static void room_layer_begun(Room *room, const RoomStatement *statement, const char *word, StatementWord part)
+void room_layer_begun(Room *room, const RoomStatement *statement, const char *word, StatementWord part)
 {
     const StatementWord name = room_value(statement, "name");
+    const unsigned int properties = room_properties(room, statement);
+    const StatementWord own = room_carried(room, properties, MAP_CARRY_LAYER);
+    const StatementWord depth = room_carried(room, properties, MAP_CARRY_DEPTH);
+    const int hidden = statement_word_is(room_value(statement, "visible"), "0");
     mmgr_line_put(room->out, "  ");
-    mmgr_line_put(room->out, word);
+    if (word != EMBED_NULL)
+    {
+        mmgr_line_put(room->out, word);
+    }
+    else
+    {
+        map_carry_back(room->out, own);
+    }
     mmgr_line_put(room->out, " name ");
     // a layer with more than one tileset has the name of the tileset after its own
     room_part_put(room, name, part);
     mmgr_line_put(room->out, " depth ");
-    mmgr_line_decimal(room->out, room->depth, 1u);
+    if (depth.text != EMBED_NULL)
+    {
+        map_carry_back(room->out, depth);
+        room->depth = room_carried_number(room, properties, MAP_CARRY_DEPTH, room->depth);
+    }
+    else
+    {
+        mmgr_line_general(room->out, room->depth, 17u, 0u, EMBED_FALSE);
+    }
     room->depth += ROOM_DEPTH_STEP;
-    mmgr_line_put(room->out, " userdefinedDepth false");
-    mmgr_line_put(room->out, statement_word_is(room_value(statement, "visible"), "0") ? " visible false" : "");
+    // a layer of a room has the words of its own, and its ruleset has a default for the others
+    const int carried = own.text != EMBED_NULL;
+    mmgr_line_put(room->out, carried ? "" : " userdefinedDepth false");
+    mmgr_line_put(room->out, hidden ? " visible false" : (carried ? " visible true" : ""));
 }
 
-// the offset of the layer `statement` as its place
-static void room_offset_put(const Room *room, const RoomStatement *statement)
+void room_offset_put(const Room *room, const RoomStatement *statement)
 {
+    const unsigned int properties = room_properties(room, statement);
     const double x = room_number(statement, "offsetx", 0.0);
     const double y = room_number(statement, "offsety", 0.0);
-    if ((x != 0.0) || (y != 0.0))
+    const double size = ((x < 0.0) ? -x : x) + ((y < 0.0) ? -y : y);
+    if ((x != 0.0) || (y != 0.0) || (room_carried(room, properties, "x").text != EMBED_NULL) ||
+        (room_carried(room, properties, "y").text != EMBED_NULL))
     {
-        room_number_put(room, "x", x);
-        room_number_put(room, "y", y);
+        room_kept_put(room, properties, "x", x, size, 0);
+        room_kept_put(room, properties, "y", y, size, 0);
     }
 }
 
-// The tile of GameMaker of the gid `gid`, whose tileset begins at `first`. It is the way back of room_gid in
-// map_convert_room.c
-static embed_u32 room_tile(embed_u32 gid, unsigned int first)
+void room_layer_words_put(const Room *room, const RoomStatement *statement, const char *const *skip)
 {
-    const int turn = (gid & REDDO2D_MAP_FLIP_DIAGONAL) != 0u;
-    const int across = (gid & REDDO2D_MAP_FLIP_ACROSS) != 0u;
-    const int down = (gid & REDDO2D_MAP_FLIP_DOWN) != 0u;
-    const int own_across = turn ? down : across;
-    const int own_down = turn ? !across : down;
-    return ((gid & REDDO2D_MAP_GID) - first) | (turn ? ROOM_TURN : 0u) | (own_across ? ROOM_ACROSS : 0u) |
-           (own_down ? ROOM_DOWN : 0u);
+    const unsigned int properties = room_properties(room, statement);
+    room_words_put(room, properties, skip, EMBED_NULL);
+    mmgr_line_put(room->out, (room_body_put(room, properties, 0) != 0u) ? " :\n" : "\n");
+    (void)room_body_put(room, properties, 1);
 }
 
-// The tiles of the layer at the line after `from` that the tileset `tileset` has. With `write` they go out as the rows
-// of a layer, and else the walk counts them. `lost` has the count of the first tiles of the tileset, which are empty in
-// a room. The answer is REDDO2D_READ, or REDDO2D_NUMBER for a tile that does not read
-static unsigned int room_rows(const Room *room, unsigned int from, unsigned int tileset, int write, unsigned int *count,
-                              unsigned int *lost)
+// The layers of the group at the place `holder` of the table from the top one down, REDDO2D_NONE for those in no group.
+// With `order` the instances alone go into the creation order. The answer is REDDO2D_READ, or a refusal at the place in
+// `at`
+static unsigned int room_layers_put(Room *room, unsigned int holder, int order, unsigned int *at)
 {
-    const unsigned int first = room->tilesets[tileset].first;
-    // the tilesets have their gids in order
-    const unsigned int end =
-        ((tileset + 1u) < room->tilesets_count) ? room->tilesets[tileset + 1u].first : (REDDO2D_MAP_GID + 1u);
-    unsigned int next = from;
-    int rows = 0;
-    *count = 0u;
-    *lost = 0u;
-    while (next < room->args->length)
-    {
-        const StatementLine line = statement_line(room->args->text, room->args->length, next);
-        const int row = (line.length != 0u) &&
-                        (EMBED_CALL(cellul.digit, CatenaFinitaCfg, .src = line.text, .at = 0u) != EMBED_FALSE);
-        if (rows && !row)
-        {
-            break;
-        }
-        next = line.next;
-        rows = rows || row;
-        unsigned int at = 0u;
-        mmgr_line_put(room->out, (row && write) ? "     " : "");
-        // a tile is a step, and a span jumps over the blanks between two of them
-        while (row && (at < line.length))
-        {
-            const unsigned int length =
-                (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = line.text + at,
-                                         .cap = line.length - at, .other = ROOM_BETWEEN);
-            double number = 0.0;
-            if ((statement_number((StatementWord){line.text + at, length}, &number) != REDDO2D_READ) ||
-                (number < 0.0) || (number > 4294967295.0))
-            {
-                return REDDO2D_NUMBER;
-            }
-            // the comparison above holds the gid
-            const embed_u32 gid = (embed_u32)number;
-            const embed_u32 bare = gid & REDDO2D_MAP_GID;
-            const int own = (bare >= first) && (bare < end) && ((bare - first) <= ROOM_INDEX);
-            *count += own ? 1u : 0u;
-            *lost += (own && (bare == first)) ? 1u : 0u;
-            if (write)
-            {
-                mmgr_line_ch(room->out, ' ');
-                mmgr_line_decimal(room->out, (own && (bare != first)) ? room_tile(gid, first) : 0u, 1u);
-            }
-            at += length;
-            at += (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = line.text + at, .cap = line.length - at,
-                                           .other = ROOM_BETWEEN);
-        }
-        mmgr_line_put(room->out, (row && write) ? "\n" : "");
-    }
-    return REDDO2D_READ;
-}
-
-// The layer of tiles `statement`, a layer of the room for each tileset that it has. The answer is REDDO2D_READ, or a
-// refusal
-static unsigned int room_tiles_put(Room *room, const RoomStatement *statement)
-{
-    unsigned int used = 0u;
-    unsigned int count = 0u;
-    unsigned int lost = 0u;
-    unsigned int answer = REDDO2D_READ;
-    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < room->tilesets_count); at += 1u)
-    {
-        answer = room_rows(room, statement->next, at, 0, &count, &lost);
-        used += (count != 0u) ? 1u : 0u;
-    }
-    if ((answer == REDDO2D_READ) && (used == 0u))
-    {
-        room_noted(room, statement->at, "a layer with no tile stays out, as a layer of a room has a tileset");
-    }
-    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < room->tilesets_count); at += 1u)
-    {
-        const StatementWord none = {"", 0u};
-        answer = room_rows(room, statement->next, at, 0, &count, &lost);
-        if ((answer != REDDO2D_READ) || (count == 0u))
-        {
-            continue;
-        }
-        room_layer_begun(room, statement, "layer", (used > 1u) ? room->tilesets[at].name : none);
-        room_offset_put(room, statement);
-        room_number_put(room, "height", room_number(statement, "height", 0.0));
-        room_number_put(room, "width", room_number(statement, "width", 0.0));
-        mmgr_line_put(room->out, " tileset ");
-        room_text_put(room, room->tilesets[at].name);
-        mmgr_line_put(room->out, " :\n    data.packed :\n");
-        answer = room_rows(room, statement->next, at, 1, &count, &lost);
-        mmgr_line_put(room->out, "    end\n  end\n");
-        if (lost != 0u)
-        {
-            room_noted(room, statement->at, "the first tile of a tileset is empty in GameMaker, and the layer has it");
-        }
-    }
-    return answer;
-}
-
-// The background `statement` with its sprite. Its image is the next statement `image` of its body
-static unsigned int room_image_put(Room *room, const RoomStatement *statement)
-{
-    RoomStatement inside = *statement;
-    StatementWord source = {"", 0u};
-    unsigned int answer = REDDO2D_READ;
-    unsigned int next = statement->next;
-    int open = statement->body;
-    while (open && (answer == REDDO2D_READ) && (next < room->args->length))
-    {
-        answer = room_statement(room, next, &inside);
-        next = inside.next;
-        source = room_is(&inside, "image") ? room_value(&inside, "source") : source;
-        open = (source.length == 0u) && !room_is(&inside, "end");
-    }
-    if ((answer != REDDO2D_READ) || (source.length == 0u))
-    {
-        return answer;
-    }
-    const StatementWord none = {"", 0u};
-    room_layer_begun(room, statement, "imagelayer", none);
-    room_offset_put(room, statement);
-    mmgr_line_put(room->out, statement_word_is(room_value(statement, "repeatx"), "1") ? " htiled true" : "");
-    mmgr_line_put(room->out, statement_word_is(room_value(statement, "repeaty"), "1") ? " vtiled true" : "");
-    mmgr_line_put(room->out, " stretch false image ");
-    room_text_put(room, room_sprite(source));
-    const double color = room_color(room_value(statement, "tintcolor"), 4294967295.0);
-    if (color != 4294967295.0)
-    {
-        room_number_put(room, "colour", color);
-    }
-    mmgr_line_ch(room->out, '\n');
-    return REDDO2D_READ;
-}
-
-// The name of the instance `statement`: its own where no instance before it has that name, and else one from its number
-static void room_name_put(Room *room, const RoomStatement *statement)
-{
-    const StatementWord name = room_value(statement, "name");
-    int own = name.length != 0u;
-    for (unsigned int at = 0u; own && (at < room->named); at += 1u)
-    {
-        own =
-            !((room->names[at].length == name.length) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = room->names[at].text,
-                                                                     .other = name.text, .bytes = name.length) == 0));
-    }
-    if (own)
-    {
-        room->names[room->named] = name;
-        room->named += 1u;
-        room_text_put(room, name);
-        return;
-    }
-    // an id of Tiled is a count from 1
-    mmgr_line_put(room->out, "inst_");
-    mmgr_line_hex(room->out, (embed_u32)room_number(statement, "id", 0.0), 8u);
-}
-
-// The properties of the instance whose body begins at `from` onto its line. The answer is REDDO2D_READ, or a refusal
-static unsigned int room_properties_put(const Room *room, unsigned int from)
-{
-    RoomStatement inside;
-    unsigned int answer = REDDO2D_READ;
-    unsigned int depth = 1u;
-    unsigned int next = from;
-    while ((depth != 0u) && (answer == REDDO2D_READ) && (next < room->args->length))
-    {
-        answer = room_statement(room, next, &inside);
-        next = inside.next;
-        depth = depth + (inside.body ? 1u : 0u) - (room_is(&inside, "end") ? 1u : 0u);
-        if (!room_is(&inside, "property"))
-        {
-            continue;
-        }
-        const StatementWord name = room_value(&inside, "name");
-        if (statement_word_is(name, "scalex") || statement_word_is(name, "scaley"))
-        {
-            room_real_put(room, statement_word_is(name, "scalex") ? "scalex" : "scaley",
-                          room_number(&inside, "value", 1.0));
-        }
-        else if (statement_word_is(name, "colour"))
-        {
-            room_number_put(room, "colour", room_color(room_value(&inside, "value"), 4294967295.0));
-        }
-        else
-        {
-            room_noted(room, inside.at, "a room has this property in the object of the instance, and it stays out");
-        }
-    }
-    return answer;
-}
-
-// The objects of the group `statement` as instances. With `order` their names alone go out, as the creation order. The
-// answer is REDDO2D_READ, or a refusal
-static unsigned int room_instances_put(Room *room, const RoomStatement *statement, int order)
-{
-    RoomStatement inside;
-    unsigned int answer = REDDO2D_READ;
-    unsigned int depth = statement->body ? 1u : 0u;
-    unsigned int next = statement->next;
-    while ((depth != 0u) && (answer == REDDO2D_READ) && (next < room->args->length))
-    {
-        answer = room_statement(room, next, &inside);
-        next = inside.next;
-        depth = depth + (inside.body ? 1u : 0u) - (room_is(&inside, "end") ? 1u : 0u);
-        if (!room_is(&inside, "object"))
-        {
-            continue;
-        }
-        const StatementWord type = room_value(&inside, "type");
-        const StatementWord object = (type.length != 0u) ? type : room_value(&inside, "class");
-        if (object.length == 0u)
-        {
-            if (!order)
-            {
-                room_noted(room, inside.at, "an object with no type stays out, as an instance has an object");
-            }
-            continue;
-        }
-        mmgr_line_put(room->out, order ? "  order name " : "    object name ");
-        room_name_put(room, &inside);
-        if (!order)
-        {
-            const double turn = room_number(&inside, "rotation", 0.0);
-            mmgr_line_put(room->out, " object ");
-            room_text_put(room, object);
-            if (turn != 0.0)
-            {
-                // GameMaker turns against the clock, and Tiled turns with it
-                room_real_put(room, "rotation", -turn);
-            }
-            room_real_put(room, "x", room_number(&inside, "x", 0.0));
-            room_real_put(room, "y", room_number(&inside, "y", 0.0));
-            answer = inside.body ? room_properties_put(room, inside.next) : REDDO2D_READ;
-        }
-        mmgr_line_ch(room->out, '\n');
-    }
-    return answer;
-}
-
-// Each layer from the top one down. With `order` the names of the instances alone go out. The answer is REDDO2D_READ,
-// or a refusal at the place in `at`
-static unsigned int room_layers_put(Room *room, int order, unsigned int *at)
-{
+    static const char *const s_folder_keys[] = {MAP_CARRY_LAYER, MAP_CARRY_DEPTH, EMBED_NULL};
     const StatementWord none = {"", 0u};
     unsigned int answer = REDDO2D_READ;
-    room->named = 0u;
-    room->depth = 0u;
     for (unsigned int left = room->layers_count; (answer == REDDO2D_READ) && (left > 0u); left -= 1u)
     {
         RoomStatement statement;
+        if (room->holders[left - 1u] != holder)
+        {
+            continue;
+        }
         *at = room->layers[left - 1u];
         answer = room_statement(room, *at, &statement);
         if (answer != REDDO2D_READ)
@@ -618,13 +680,24 @@ static unsigned int room_layers_put(Room *room, int order, unsigned int *at)
         }
         if (room_is(&statement, "objectgroup"))
         {
+            answer = room_group_put(room, &statement, order);
+        }
+        else if (room_is(&statement, "group"))
+        {
             if (!order)
             {
-                room_layer_begun(room, &statement, "objectgroup", none);
-                mmgr_line_put(room->out, statement.body ? " :\n" : "\n");
+                const unsigned int properties = room_properties(room, &statement);
+                const int folder = room_carried(room, properties, MAP_CARRY_LAYER).text != EMBED_NULL;
+                room_layer_begun(room, &statement, folder ? EMBED_NULL : "layerfolder", none);
+                room_words_put(room, room_properties(room, &statement), s_folder_keys, EMBED_NULL);
+                // a folder of GameMaker does not show where nothing says that it does
+                mmgr_line_put(room->out, room->carried || statement_word_is(room_value(&statement, "visible"), "0")
+                                             ? " :\n"
+                                             : " visible true :\n");
+                (void)room_body_put(room, room_properties(room, &statement), 1);
             }
-            answer = room_instances_put(room, &statement, order);
-            mmgr_line_put(room->out, (!order && statement.body) ? "  end\n" : "");
+            answer = room_layers_put(room, left - 1u, order, at);
+            mmgr_line_put(room->out, order ? "" : "  end\n");
         }
         else if (!order)
         {
@@ -634,6 +707,175 @@ static unsigned int room_layers_put(Room *room, int order, unsigned int *at)
     return answer;
 }
 
+static int room_order_order(const void *left, const void *right)
+{
+    const RoomOrder *const one = (const RoomOrder *)left;
+    const RoomOrder *const other = (const RoomOrder *)right;
+    const int place = (one->place > other->place) - (one->place < other->place);
+    return (place != 0) ? place : ((one->each > other->each) - (one->each < other->each));
+}
+
+// The creation order of the room: the places that the map has, and then the other instances in the order of the layers.
+// The answer is REDDO2D_READ, or a refusal at the place in `at`
+static unsigned int room_orders_put(Room *room, unsigned int *at)
+{
+    static const char s_part[] = MAP_CARRY_ORDER ".";
+    const StatementWord none = {"", 0u};
+    // a room of GameMaker 2.0 has its order as ids, which are lines of its body
+    if (room->old || (room_carried(room, room->properties, MAP_CARRY_ORDER).text != EMBED_NULL))
+    {
+        return REDDO2D_READ;
+    }
+    room->named = 0u;
+    unsigned int answer = room_layers_put(room, REDDO2D_NONE, 1, at);
+    RoomStatement inside;
+    StatementWord own;
+    unsigned int next = room->properties;
+    while (room_property_next(room, &next, &inside, &own))
+    {
+        double place = 0.0;
+        const unsigned int part = EMBED_SIZEOF(s_part) - 1u;
+        if (room_begins(own, s_part) &&
+            (statement_number((StatementWord){own.text + part, own.length - part}, &place) == REDDO2D_READ) &&
+            (place >= 1.0) && (place <= 2147483647.0))
+        {
+            // the comparison above holds the place
+            room->orders[room->orders_count] = (RoomOrder){.place = (unsigned int)place,
+                                                           .each = room->orders_count,
+                                                           .name = none,
+                                                           .path = none,
+                                                           .line = room_value(&inside, "value")};
+            room->orders_count += 1u;
+        }
+    }
+    void *const scratch = g_platform_guard->temporary_buf_alloc(
+        ((embed_word)room->orders_count + 1u) * EMBED_SIZEOF(RoomOrder), room->args->owner);
+    if (scratch == EMBED_NULL)
+    {
+        return REDDO2D_NO_CELL;
+    }
+    (void)EMBED_CALL(memor.sort, MemoriaCfg, .dst = room->orders, .bytes = EMBED_SIZEOF(RoomOrder), .scratch = scratch,
+                     .count = room->orders_count, .order = room_order_order);
+    g_platform_guard->buf_release(scratch, room->args->owner);
+    for (unsigned int each = 0u; (answer == REDDO2D_READ) && (each < room->orders_count); each += 1u)
+    {
+        const RoomOrder *const order = &room->orders[each];
+        mmgr_line_put(room->out, "  ");
+        if (order->line.length != 0u)
+        {
+            map_carry_back(room->out, order->line);
+            mmgr_line_ch(room->out, '\n');
+            continue;
+        }
+        mmgr_line_put(room->out, "order name ");
+        if (order->name.length != 0u)
+        {
+            room_text_put(room, order->name);
+        }
+        else
+        {
+            mmgr_line_put(room->out, "inst_");
+            mmgr_line_hex(room->out, order->id, 8u);
+        }
+        if ((order->path.text != EMBED_NULL) && (order->path.length != 0u))
+        {
+            mmgr_line_put(room->out, " path ");
+            room_text_put(room, order->path);
+        }
+        mmgr_line_ch(room->out, '\n');
+    }
+    return answer;
+}
+
+// The first two statements of the room: the ruleset and the map with its size. A map that still has the count of tiles
+// that it came with has the size of its room
+static void room_head_put(Room *room)
+{
+    static const char *const s_room_keys[] = {MAP_CARRY_FORMAT, MAP_CARRY_NAME, MAP_CARRY_SIZE, MAP_CARRY_ORDER,
+                                              EMBED_NULL};
+    const StatementWord size = room_carried(room, room->properties, MAP_CARRY_SIZE);
+    double numbers[4] = {0.0, 0.0, 0.0, 0.0};
+    unsigned int place = 0u;
+    for (unsigned int at = 0u; (size.text != EMBED_NULL) && (at < 4u); at += 1u)
+    {
+        (void)statement_number(json_number_next(size, &place), &numbers[at]);
+    }
+    const int same = (numbers[2] == room->columns) && (numbers[3] == room->rows) && (numbers[0] > 0.0);
+    // a name is below REDDO2D_CHAIN_BYTES
+    const StatementWord name = {
+        room->args->name,
+        (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = room->args->name, .cap = REDDO2D_CHAIN_BYTES)};
+    mmgr_line_put(room->out, "format ");
+    if (room->carried)
+    {
+        map_carry_back(room->out, room->format);
+    }
+    mmgr_line_put(room->out, room->carried ? "\n" : "gamemaker2024\n");
+    RoomStatement inside;
+    StatementWord own;
+    unsigned int next = room->properties;
+    while (room_property_next(room, &next, &inside, &own))
+    {
+        if (room_begins(own, MAP_CARRY_BLANK))
+        {
+            map_carry_back(room->out, room_value(&inside, "value"));
+            mmgr_line_ch(room->out, '\n');
+        }
+    }
+    mmgr_line_put(room->out, "map name ");
+    // the file of a room can have its name in other letters, and the name in the room then stays
+    const StatementWord own_name = room_carried(room, room->properties, MAP_CARRY_NAME);
+    const int renamed = (own_name.text == EMBED_NULL) || (own_name.length != name.length) ||
+                        !EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = own_name.text, .cap = own_name.length,
+                                    .other = name.text, .other_len = name.length, .other_cap = name.length, .ci = 1);
+    room_text_put(room, renamed ? name : own_name);
+    mmgr_line_put(room->out, room->carried ? "" : " parent null viewSettings.clearViewBackground false");
+    room_number_put(room, "height", same ? numbers[1] : room->height);
+    room_number_put(room, "width", same ? numbers[0] : room->width);
+    // a place of the creation order goes out with that order
+    next = room->properties;
+    while (room_property_next(room, &next, &inside, &own))
+    {
+        if ((own.length != 0u) && !room_begins(own, MAP_CARRY_BODY) && !room_begins(own, MAP_CARRY_ORDER ".") &&
+            !room_begins(own, MAP_CARRY_BLANK) && !map_carry_listed(own, s_room_keys))
+        {
+            mmgr_line_ch(room->out, ' ');
+            map_carry_back(room->out, own);
+            mmgr_line_ch(room->out, ' ');
+            map_carry_back(room->out, room_value(&inside, "value"));
+        }
+    }
+    mmgr_line_put(room->out, " :\n");
+}
+
+// The cells of the room at the counts of the first walk. The answer is REDDO2D_READ, or REDDO2D_NO_CELL
+static unsigned int room_cells_taken(Room *room)
+{
+    const CellOwner *const owner = room->args->owner;
+    // the count of the objects is at most REDDO2D_MAP_OBJECTS
+    room->names = (StatementWord *)g_platform_guard->temporary_buf_alloc(
+        ((embed_word)room->objects + 1u) * EMBED_SIZEOF(StatementWord), owner);
+    room->images = (RoomImage *)g_platform_guard->temporary_buf_alloc(
+        ((embed_word)room->images_count + 1u) * EMBED_SIZEOF(RoomImage), owner);
+    // a place with a line of its own is a property of the map
+    room->orders = (RoomOrder *)g_platform_guard->temporary_buf_alloc(
+        ((embed_word)room->objects + room->orders_room + 1u) * EMBED_SIZEOF(RoomOrder), owner);
+    const int taken = (room->names != EMBED_NULL) && (room->images != EMBED_NULL) && (room->orders != EMBED_NULL);
+    return taken ? REDDO2D_READ : REDDO2D_NO_CELL;
+}
+
+static void room_cells_ended(Room *room)
+{
+    void *const cells[] = {room->orders, room->images, room->names};
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(cells) / EMBED_SIZEOF(cells[0])); at += 1u)
+    {
+        if (cells[at] != EMBED_NULL)
+        {
+            g_platform_guard->buf_release(cells[at], room->args->owner);
+        }
+    }
+}
+
 unsigned int reddo2d_map_room_put(const Reddo2dMapRoomCfg *args)
 {
     Room room;
@@ -641,44 +883,33 @@ unsigned int reddo2d_map_room_put(const Reddo2dMapRoomCfg *args)
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &room, .val = 0, .bytes = EMBED_SIZEOF(room));
     room.args = args;
     room.out = &args->text_out->line;
-    unsigned int answer = room_walked(&room, &at);
+    unsigned int answer = room_walked(&room, 0, &at);
     answer = ((answer == REDDO2D_READ) && (room.objects > REDDO2D_MAP_OBJECTS)) ? REDDO2D_TOO_LARGE : answer;
+    answer = (answer == REDDO2D_READ) ? room_cells_taken(&room) : answer;
+    answer = (answer == REDDO2D_READ) ? room_walked(&room, 1, &at) : answer;
     if (answer == REDDO2D_READ)
     {
-        // the count of the objects is at most REDDO2D_MAP_OBJECTS
-        room.names = (StatementWord *)g_platform_guard->temporary_buf_alloc(
-            ((embed_word)room.objects + 1u) * EMBED_SIZEOF(StatementWord), args->owner);
-        answer = (room.names != EMBED_NULL) ? REDDO2D_READ : REDDO2D_NO_CELL;
-    }
-    if (answer == REDDO2D_READ)
-    {
-        // a name is below REDDO2D_CHAIN_BYTES
-        const StatementWord name = {args->name, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = args->name,
-                                                                         .cap = REDDO2D_CHAIN_BYTES)};
-        mmgr_line_put(room.out, "format gamemaker2024\nmap name ");
-        room_text_put(&room, name);
-        mmgr_line_put(room.out, " parent folders/Rooms.yy viewSettings.clearViewBackground false");
-        room_number_put(&room, "height", room.height);
-        room_number_put(&room, "width", room.width);
-        mmgr_line_put(room.out, " :\n");
-        answer = room_layers_put(&room, 1, &at);
-        answer = (answer == REDDO2D_READ) ? room_layers_put(&room, 0, &at) : answer;
-        if (room.color.length != 0u)
+        room_head_put(&room);
+        answer = room_orders_put(&room, &at);
+        room.named = 0u;
+        answer = (answer == REDDO2D_READ) ? room_layers_put(&room, REDDO2D_NONE, 0, &at) : answer;
+        if ((room.color.length != 0u) && !room.grounded)
         {
             mmgr_line_put(room.out, "  imagelayer name Background depth ");
-            mmgr_line_decimal(room.out, room.depth, 1u);
+            mmgr_line_general(room.out, room.depth, 17u, 0u, EMBED_FALSE);
             mmgr_line_put(room.out, " stretch false");
             room_number_put(&room, "colour", room_color(room.color, 4278190080.0));
             mmgr_line_ch(room.out, '\n');
         }
-        for (unsigned int view = 0u; view < ROOM_VIEWS; view += 1u)
+        (void)room_body_put(&room, room.properties, 1);
+        for (unsigned int view = 0u; !room.carried && (view < ROOM_VIEWS); view += 1u)
         {
             mmgr_line_put(room.out, "  view\n");
         }
         mmgr_line_put(room.out, "end\n");
-        g_platform_guard->buf_release(room.names, args->owner);
         answer = ((answer == REDDO2D_READ) && !mmgr_line_ok(room.out)) ? REDDO2D_TOO_LARGE : answer;
     }
+    room_cells_ended(&room);
     const Reddo2dXml text = {.text = args->text, .length = args->length};
     *args->line_out =
         (answer != REDDO2D_READ) ? EMBED_CALL(reddo2d_xml.line, Reddo2dXmlCfg, .xml_read = &text, .at = at) : 0u;

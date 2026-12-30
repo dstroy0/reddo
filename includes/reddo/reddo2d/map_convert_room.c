@@ -4,9 +4,13 @@
 // sprites and its objects. The size of a tile is in the file of the tileset, and the size of the image in that of the
 // sprite. The caller loads these files (map_convert.h).
 //
+// What Tiled has no word for goes along as a property (map_carry.h), and thus the way back gives the whole room
+// (map_room.c). A room of GameMaker 2.0 has ids and no names. Its ids go along with the names that they belong to
+//
 // The bits of a tile are those of the public HTML5 runtime of GameMaker. The runtime flips the picture first and then
 // turns it clockwise. Tiled flips it over its diagonal first, then across and then down
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "map_carry.h"
 #include "map_convert_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
@@ -29,13 +33,24 @@ typedef struct
     int read;
 } RoomFile;
 
-// the size of a sprite, and the path of the image of its first frame
-typedef struct
-{
-    unsigned int width;
-    unsigned int height;
-    char image[REDDO2D_MAP_PATH_BYTES];
-} RoomSprite;
+// the first words of the statements of a layer that do not go along as properties: its things and its layers
+static const char *const s_things[] = {
+    "object", "graphic",    "sequencegraphic", "particlesystem", "textitem",    "data.packed", "data",  "objectgroup",
+    "layer",  "imagelayer", "assetlayer",      "pathlayer",      "effectlayer", "layerfolder", "order", EMBED_NULL};
+// The keys of a room, of an instance and of each kind of layer that Tiled has. A layer always has its depth
+static const char *const s_room_keys[] = {"name", "width", "height", EMBED_NULL};
+static const char *const s_instance_keys[] = {"name",   "object", "x",      "y",       "rotation",
+                                              "scalex", "scaley", "colour", EMBED_NULL};
+static const char *const s_layer_keys[] = {"name", "visible", "depth", "x", "y", EMBED_NULL};
+static const char *const s_tiles_keys[] = {"name",  "visible", "depth",   "x",       "y",
+                                           "width", "height",  "tileset", EMBED_NULL};
+static const char *const s_image_keys[] = {"name",  "visible", "depth",  "x",      "y",
+                                           "image", "htiled",  "vtiled", "colour", EMBED_NULL};
+// a background with no picture here: one with its own color, and the one that gives the map its color
+static const char *const s_bare_keys[] = {"name", "visible", "depth", "x", "y", "htiled", "vtiled", EMBED_NULL};
+static const char *const s_ground_keys[] = {"name",   "visible", "depth",  "x",       "y",
+                                            "htiled", "vtiled",  "colour", EMBED_NULL};
+static const char *const s_whole_keys[] = {"name", "visible", "depth", EMBED_NULL};
 
 static int room_empty(StatementWord word)
 {
@@ -157,8 +172,7 @@ static Convert room_of(const Convert *convert, const RoomFile *file)
     return of;
 }
 
-// The sprite `word` into `sprite`. 1, or 0 for one that is not there or has no frame
-static int room_sprite(const Convert *convert, StatementWord word, RoomSprite *sprite)
+int convert_room_sprite(const Convert *convert, StatementWord word, ConvertSprite *sprite)
 {
     char path[REDDO2D_MAP_PATH_BYTES];
     char name[REDDO2D_MAP_PATH_BYTES];
@@ -185,6 +199,9 @@ static int room_sprite(const Convert *convert, StatementWord word, RoomSprite *s
         mmgr_line_put(&line, ".png");
         sprite->width = convert_count(&of, 0u, "width");
         sprite->height = convert_count(&of, 0u, "height");
+        // GameMaker 2.0 has the origin in the sprite, and a later one in its sequence
+        sprite->origin_x = convert_number(&of, 0u, "sequence.xorigin", 0u, convert_number(&of, 0u, "xorig", 0u, 0.0));
+        sprite->origin_y = convert_number(&of, 0u, "sequence.yorigin", 0u, convert_number(&of, 0u, "yorig", 0u, 0.0));
         read =
             (mmgr_line_finish(&line) != 0u) && (frame.length != 0u) && (sprite->width != 0u) && (sprite->height != 0u);
     }
@@ -192,10 +209,10 @@ static int room_sprite(const Convert *convert, StatementWord word, RoomSprite *s
     return read;
 }
 
-// the image of the sprite `sprite` as the body of a statement at the depth of a layer
-static void room_image_put(const Convert *convert, const RoomSprite *sprite)
+void convert_room_image_put(const Convert *convert, const ConvertSprite *sprite, const char *blanks)
 {
-    mmgr_line_put(convert->out, " :\n    image");
+    mmgr_line_put(convert->out, blanks);
+    mmgr_line_put(convert->out, "image");
     char path[2u * REDDO2D_MAP_PATH_BYTES];
     VerbaLinea line = mmgr_line_over(path, EMBED_SIZEOF(path));
     mmgr_line_put(&line, (convert->args->before != EMBED_NULL) ? convert->args->before : "");
@@ -205,7 +222,134 @@ static void room_image_put(const Convert *convert, const RoomSprite *sprite)
     convert_text_put(convert, "source", source);
     convert_number_put(convert, "width", (double)sprite->width);
     convert_number_put(convert, "height", (double)sprite->height);
-    mmgr_line_put(convert->out, "\n  end\n");
+    mmgr_line_ch(convert->out, '\n');
+}
+
+int convert_given(const Convert *convert, StatementWord word)
+{
+    const char *const text = convert->args->text;
+    return (word.text >= text) && (word.text < (text + convert->args->length));
+}
+
+// The first byte of the text of the room that the members of the object at `at` have, EMBED_NULL for none. The keys of
+// a statement come before its body, and thus the byte lies on its line
+static const char *room_first(const Convert *convert, unsigned int at)
+{
+    const JsonNode *const nodes = convert->tree->nodes;
+    const char *first = EMBED_NULL;
+    // a node with no key in the text has only its value there
+    for (unsigned int child = at + 1u; child < nodes[at].next; child = nodes[child].next)
+    {
+        const int flat = (nodes[child].kind == JSON_OBJECT) || (nodes[child].kind == JSON_LIST);
+        const char *const inside = flat ? room_first(convert, child) : nodes[child].text.text;
+        const int given = (inside != EMBED_NULL) && convert_given(convert, (StatementWord){inside, 0u});
+        first = (given && ((first == EMBED_NULL) || (inside < first))) ? inside : first;
+    }
+    return first;
+}
+
+// The place of the line of the statement of the object at `at`, REDDO2D_NONE for an object with no word in the text. An
+// object with other members than its record can have no word on its line, and that line is then above its first word
+static unsigned int room_line(const Convert *convert, unsigned int at)
+{
+    const char *const text = convert->args->text;
+    const Reddo2dRuleRecord *const record = convert->tree->nodes[at].record;
+    const char *first = convert->carried ? room_first(convert, at) : EMBED_NULL;
+    if (first == EMBED_NULL)
+    {
+        return REDDO2D_NONE;
+    }
+    unsigned int nearest = REDDO2D_NONE;
+    while (first != EMBED_NULL)
+    {
+        // the byte lies inside the text
+        const char *const before =
+            EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = text, .cap = (embed_word)(first - text), .byte = '\n');
+        const unsigned int place = (before != EMBED_NULL) ? (unsigned int)((before - text) + 1) : 0u;
+        nearest = (nearest == REDDO2D_NONE) ? place : nearest;
+        const StatementLine line = statement_line(text, convert->args->length, place);
+        const int own = (record == EMBED_NULL) || (convert->tree->nodes[at].fits != 0u) ||
+                        (statement_begins(line, record->name) && map_carry_plain(line));
+        if (own)
+        {
+            return place;
+        }
+        first = before;
+    }
+    return nearest;
+}
+
+unsigned int convert_carry_put(const Convert *convert, unsigned int at, unsigned int blanks, const char *const *skip,
+                               const char *const *things)
+{
+    const unsigned int line = room_line(convert, at);
+    return (line == REDDO2D_NONE) ? 0u
+                                  : map_carry_put(&(MapCarryCfg){.out = (blanks != 0u) ? convert->out : EMBED_NULL,
+                                                                 .text = convert->args->text,
+                                                                 .length = convert->args->length,
+                                                                 .at = line,
+                                                                 .blanks = blanks,
+                                                                 .skip = skip,
+                                                                 .things = things});
+}
+
+int convert_plain(const Convert *convert, unsigned int at)
+{
+    const unsigned int place = room_line(convert, at);
+    return (place != REDDO2D_NONE) &&
+           map_carry_plain(statement_line(convert->args->text, convert->args->length, place));
+}
+
+StatementWord convert_first_word(const Convert *convert, unsigned int at)
+{
+    const unsigned int place = room_line(convert, at);
+    if (place == REDDO2D_NONE)
+    {
+        const Reddo2dRuleRecord *const record = convert->tree->nodes[at].record;
+        return convert_word((record != EMBED_NULL) ? record->name : "");
+    }
+    const StatementLine line = statement_line(convert->args->text, convert->args->length, place);
+    // the span lies inside the line
+    return (StatementWord){line.text, (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = line.text,
+                                                               .cap = line.length, .other = " \t")};
+}
+
+int convert_same(const Convert *convert, unsigned int at, const char *key, double back, int real)
+{
+    char digits[64];
+    const StatementWord word = convert_text(convert, at, key);
+    VerbaLinea line = mmgr_line_over(digits, EMBED_SIZEOF(digits));
+    if (real)
+    {
+        map_carry_real_put(&line, back);
+    }
+    else
+    {
+        mmgr_line_general(&line, back, 17u, 0u, EMBED_FALSE);
+    }
+    const embed_word length = mmgr_line_finish(&line);
+    return (word.length == 0u) || ((length == word.length) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = digits,
+                                                                          .other = word.text, .bytes = length) == 0));
+}
+
+void convert_kept_put(const Convert *convert, unsigned int at, unsigned int blanks, const char *key, double back,
+                      int real)
+{
+    if (convert->carried && !convert_plain(convert, at) && !convert_same(convert, at, key, back, real))
+    {
+        map_carry_word_put(convert->out, blanks, key, convert_text(convert, at, key));
+    }
+}
+
+double convert_six(double number)
+{
+    char digits[48];
+    double six = number;
+    VerbaLinea line = mmgr_line_over(digits, EMBED_SIZEOF(digits));
+    mmgr_line_general(&line, number, 6u, 0u, EMBED_FALSE);
+    // the digits are below their 48 bytes
+    (void)statement_number((StatementWord){digits, (unsigned int)mmgr_line_finish(&line)}, &six);
+    return six;
 }
 
 // the tileset of the name `word`, EMBED_NULL for none
@@ -240,9 +384,9 @@ static unsigned int room_tileset_put(Convert *convert, StatementWord word, int w
     const unsigned int gap = convert_count(&of, 0u, "tilehsep");
     const unsigned int margin = convert_count(&of, 0u, "tilexoff");
     const int square = (gap == convert_count(&of, 0u, "tilevsep")) && (margin == convert_count(&of, 0u, "tileyoff"));
-    RoomSprite sprite;
-    const int drawn = room_sprite(&of, convert_text(&of, 0u, "image"), &sprite) && (across != 0u) && (down != 0u) &&
-                      (sprite.width >= (margin + across)) && (sprite.height >= (margin + down));
+    ConvertSprite sprite;
+    const int drawn = convert_room_sprite(&of, convert_text(&of, 0u, "image"), &sprite) && (across != 0u) &&
+                      (down != 0u) && (sprite.width >= (margin + across)) && (sprite.height >= (margin + down));
     room_file_ended(convert, &file);
     if (!drawn)
     {
@@ -280,16 +424,16 @@ static unsigned int room_tileset_put(Convert *convert, StatementWord word, int w
     convert_number_put(convert, "margin", (double)margin);
     convert_number_put(convert, "tilecount", tiles);
     convert_number_put(convert, "columns", (double)columns);
-    room_image_put(convert, &sprite);
+    mmgr_line_put(convert->out, " :\n");
+    convert_room_image_put(convert, &sprite, "    ");
+    mmgr_line_put(convert->out, "  end\n");
     return REDDO2D_READ;
 }
 
-// Whether the object at `at` is of the record `name`
-static int room_is(const Convert *convert, unsigned int at, const char *name)
+int convert_room_is(const Convert *convert, unsigned int at, const char *name)
 {
     const Reddo2dRuleRecord *const record = convert->tree->nodes[at].record;
-    return (record != EMBED_NULL) &&
-           EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = record->name, .other = name, .cap = REDDO2D_RULE_BYTES);
+    return (record != EMBED_NULL) && statement_word_is(map_carry_kind(convert_word(record->name)), name);
 }
 
 // Each tileset of the layers of the room, one time each. The answer is that of room_tileset_put
@@ -299,7 +443,8 @@ static unsigned int room_tilesets(Convert *convert, int write)
     convert->tilesets_count = 0u;
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < convert->tree->count); at += 1u)
     {
-        const int tiles = room_is(convert, at, "layer") && (convert_member(convert, at, "tileset") != REDDO2D_NONE);
+        const int tiles =
+            convert_room_is(convert, at, "layer") && (convert_member(convert, at, "tileset") != REDDO2D_NONE);
         const StatementWord word = tiles ? convert_text(convert, at, "tileset") : convert_word("");
         answer =
             (tiles && (room_tileset(convert, word) == EMBED_NULL)) ? room_tileset_put(convert, word, write) : answer;
@@ -340,6 +485,89 @@ static void room_head_put(Convert *convert, unsigned int at, const char *word)
     }
 }
 
+// The properties of the layer at `at`, whose record is the way back to its kind. `skip` has the keys that Tiled has
+static void room_layer_begun(const Convert *convert, unsigned int at, const char *const *skip,
+                             const char *const *things)
+{
+    mmgr_line_put(convert->out, "    properties :\n");
+    map_carry_word_put(convert->out, 6u, MAP_CARRY_LAYER, convert_first_word(convert, at));
+    map_carry_word_put(convert->out, 6u, MAP_CARRY_DEPTH, convert_text(convert, at, "depth"));
+    if (skip != s_whole_keys)
+    {
+        convert_kept_put(convert, at, 6u, "x", convert_six(convert_number(convert, at, "x", 0u, 0.0)), 0);
+        convert_kept_put(convert, at, 6u, "y", convert_six(convert_number(convert, at, "y", 0u, 0.0)), 0);
+    }
+    (void)convert_carry_put(convert, at, 6u, skip, things);
+}
+
+// The layer at `at`, which Tiled does not have, as an object group with no object. Its members go along as properties
+static void room_whole_put(Convert *convert, unsigned int at)
+{
+    room_head_put(convert, at, "objectgroup");
+    mmgr_line_put(convert->out, " :\n");
+    room_layer_begun(convert, at, s_whole_keys, EMBED_NULL);
+    mmgr_line_put(convert->out, "    end\n  end\n");
+}
+
+// The number of the next tile of the numbers `text`, 0 for none
+static embed_u32 room_tile_next(StatementWord text, unsigned int *place)
+{
+    const StatementWord word = json_number_next(text, place);
+    double number = 0.0;
+    const int read = (word.length != 0u) && (statement_number(word, &number) == REDDO2D_READ) &&
+                     (number >= -2147483648.0) && (number <= 4294967295.0);
+    // the comparisons come first, and a number below 0 has the bits of its tile
+    return read ? (embed_u32)(long long)number : 0u;
+}
+
+// GameMaker has two numbers for an empty place, 0 and that of no tile. The property has the second one, and then the
+// counts of the places in turn. The first count goes up to a place of no tile, and the next one up to a 0. A tile goes
+// with the places before it. A layer with no tile at all keeps the name of its tileset
+static void room_empties_put(const Convert *convert, unsigned int at, StatementWord text, unsigned int count)
+{
+    StatementWord none = {"", 0u};
+    unsigned int place = 0u;
+    int some = 0;
+    for (unsigned int each = 0u; each < count; each += 1u)
+    {
+        unsigned int before = place;
+        const StatementWord word = json_number_next(text, &before);
+        const embed_u32 tile = room_tile_next(text, &place);
+        none = (((tile & ROOM_NONE) != 0u) && (none.length == 0u)) ? word : none;
+        some = some || (((tile & ROOM_NONE) == 0u) && ((tile & ROOM_INDEX) != 0u));
+    }
+    if (!some)
+    {
+        map_carry_word_put(convert->out, 6u, MAP_CARRY_TILESET, convert_text(convert, at, "tileset"));
+    }
+    if (none.length == 0u)
+    {
+        return;
+    }
+    mmgr_line_put(convert->out, "      property name \"" MAP_CARRY MAP_CARRY_EMPTY "\" value \"");
+    (void)mmgr_line_put_n(convert->out, none.text, none.length);
+    unsigned int run = 0u;
+    int absent = 0;
+    place = 0u;
+    for (unsigned int each = 0u; each < count; each += 1u)
+    {
+        const embed_u32 tile = room_tile_next(text, &place);
+        const int is = (tile & ROOM_NONE) != 0u;
+        const int turns = (is && !absent) || ((tile == 0u) && absent);
+        if (turns)
+        {
+            mmgr_line_ch(convert->out, ' ');
+            mmgr_line_decimal(convert->out, run, 1u);
+            run = 0u;
+            absent = is;
+        }
+        run += 1u;
+    }
+    mmgr_line_ch(convert->out, ' ');
+    mmgr_line_decimal(convert->out, run, 1u);
+    mmgr_line_put(convert->out, "\"\n");
+}
+
 // the layer of tiles at `at` onto the map
 static void room_tiles_put(Convert *convert, unsigned int at, unsigned int down)
 {
@@ -352,7 +580,8 @@ static void room_tiles_put(Convert *convert, unsigned int at, unsigned int down)
         (data == REDDO2D_NONE))
     {
         convert_noted(convert, convert_text(convert, at, "name"),
-                      "a layer with another tile size than the map, or with no tileset, stays out");
+                      "a layer with another tile size than the map, or with no tileset, does not show");
+        room_whole_put(convert, at);
         return;
     }
     const StatementWord text = convert->tree->nodes[data].text;
@@ -361,7 +590,19 @@ static void room_tiles_put(Convert *convert, unsigned int at, unsigned int down)
     // each layer of a map has the size of the map
     convert_number_put(convert, "width", (double)convert->columns);
     convert_number_put(convert, "height", (double)convert->rows);
-    mmgr_line_put(convert->out, " :\n    data encoding csv :\n");
+    mmgr_line_put(convert->out, " :\n");
+    if (convert->carried)
+    {
+        room_layer_begun(convert, at, s_tiles_keys, s_things);
+        if ((columns != convert->columns) || (rows != convert->rows))
+        {
+            map_carry_number_put(convert->out, 6u, MAP_CARRY_WIDTH, (double)columns);
+            map_carry_number_put(convert->out, 6u, MAP_CARRY_HEIGHT, (double)rows);
+        }
+        room_empties_put(convert, at, text, columns * rows);
+        mmgr_line_put(convert->out, "    end\n");
+    }
+    mmgr_line_put(convert->out, "    data encoding csv :\n");
     // the text gives a tile a step, and a layer with fewer tiles than its size has no tile there
     for (unsigned int row = 0u; row < convert->rows; row += 1u)
     {
@@ -369,12 +610,7 @@ static void room_tiles_put(Convert *convert, unsigned int at, unsigned int down)
         for (unsigned int column = 0u; column < convert->columns; column += 1u)
         {
             const int own = (row < rows) && (column < columns);
-            const StatementWord word = own ? json_number_next(text, &place) : convert_word("");
-            double number = 0.0;
-            const int read = (word.length != 0u) && (statement_number(word, &number) == REDDO2D_READ) &&
-                             (number >= -2147483648.0) && (number <= 4294967295.0);
-            // the comparisons come first, and a number below 0 has the bits of its tile
-            const embed_u32 tile = read ? (embed_u32)(long long)number : 0u;
+            const embed_u32 tile = own ? room_tile_next(text, &place) : 0u;
             mmgr_line_ch(convert->out, ' ');
             mmgr_line_decimal(convert->out, room_gid(tile, tileset), 1u);
         }
@@ -383,8 +619,7 @@ static void room_tiles_put(Convert *convert, unsigned int at, unsigned int down)
     mmgr_line_put(convert->out, "    end\n  end\n");
 }
 
-// The color `color` of GameMaker, which has the red in its low byte, as `#rrggbb`, or as `#aarrggbb` with `alpha`
-static void room_color_put(const Convert *convert, const char *key, double color, int alpha)
+void convert_room_color_put(const Convert *convert, const char *key, double color, int alpha)
 {
     // the reads give a color between 0 and 4294967295
     const embed_u32 bits = ((color >= 0.0) && (color <= 4294967295.0)) ? (embed_u32)color : 0xffffffffu;
@@ -401,8 +636,7 @@ static void room_color_put(const Convert *convert, const char *key, double color
     mmgr_line_ch(convert->out, '"');
 }
 
-// a property of the name `name` with the number `number`, where it is not 1
-static void room_scale_put(const Convert *convert, const char *name, double number)
+void convert_room_scale_put(const Convert *convert, const char *name, double number)
 {
     if (number != 1.0)
     {
@@ -421,6 +655,11 @@ static void room_objects_put(Convert *convert, unsigned int at)
     const unsigned int list = convert_member(convert, at, "instances");
     room_head_put(convert, at, "objectgroup");
     mmgr_line_put(convert->out, " :\n");
+    if (convert->carried)
+    {
+        room_layer_begun(convert, at, s_layer_keys, s_things);
+        mmgr_line_put(convert->out, "    end\n");
+    }
     for (unsigned int each = (list != REDDO2D_NONE) ? (list + 1u) : 0u;
          (list != REDDO2D_NONE) && (each < nodes[list].next); each = nodes[each].next)
     {
@@ -432,7 +671,32 @@ static void room_objects_put(Convert *convert, unsigned int at)
         const double across = convert_number(convert, each, "scalex", 0u, 1.0);
         const double down = convert_number(convert, each, "scaley", 0u, 1.0);
         const double color = convert_number(convert, each, "colour", 0u, 4294967295.0);
-        const int plain = (across == 1.0) && (down == 1.0) && (color == 4294967295.0);
+        const ConvertOrder *const order = convert_order(convert, convert_text(convert, each, "name"));
+        // an instance with no object, or with a second layout, has its record as a property
+        const StatementWord record = convert_first_word(convert, each);
+        const int bare = convert->carried && ((word.length == 0u) || !statement_word_is(record, "object"));
+        // the names of the numbers that the map has with six digits at least
+        const struct
+        {
+            const char *key;
+            double number;
+        } numbers[] = {{"x", convert_number(convert, each, "x", 0u, 0.0)},
+                       {"y", convert_number(convert, each, "y", 0u, 0.0)},
+                       {"rotation", turn},
+                       {"scalex", across},
+                       {"scaley", down}};
+        const unsigned int numbers_count = EMBED_SIZEOF(numbers) / EMBED_SIZEOF(numbers[0]);
+        int same = convert_same(convert, each, "colour", color, 0);
+        for (unsigned int which = 0u; which < numbers_count; which += 1u)
+        {
+            same = same && convert_same(convert, each, numbers[which].key, convert_six(numbers[which].number), 1);
+        }
+        const int named =
+            !known || ((convert_word(name).length == word.length) &&
+                       (EMBED_CALL(memor.cmp, MemoriaCfg, .src = name, .other = word.text, .bytes = word.length) == 0));
+        const int plain = (across == 1.0) && (down == 1.0) && (color == 4294967295.0) && (order == EMBED_NULL) &&
+                          !bare && same && named &&
+                          (convert_carry_put(convert, each, 0u, s_instance_keys, EMBED_NULL) == 0u);
         mmgr_line_put(convert->out, "    object");
         convert_number_put(convert, "id", (double)convert->object);
         convert->object += 1u;
@@ -448,43 +712,115 @@ static void room_objects_put(Convert *convert, unsigned int at)
         mmgr_line_put(convert->out, plain ? "\n" : " :\n      properties :\n");
         if (!plain)
         {
-            room_scale_put(convert, "scalex", across);
-            room_scale_put(convert, "scaley", down);
+            convert_room_scale_put(convert, "scalex", across);
+            convert_room_scale_put(convert, "scaley", down);
             if (color != 4294967295.0)
             {
                 mmgr_line_put(convert->out, "        property name colour type color");
-                room_color_put(convert, "value", color, 1);
+                convert_room_color_put(convert, "value", color, 1);
                 mmgr_line_ch(convert->out, '\n');
             }
+            if (bare)
+            {
+                map_carry_word_put(convert->out, 8u, MAP_CARRY_ASSET, record);
+            }
+            if (!named)
+            {
+                map_carry_word_put(convert->out, 8u, MAP_CARRY_OBJECT, word);
+                map_carry_word_put(convert->out, 8u, MAP_CARRY_OBJECT_TYPE, convert_word(name));
+            }
+            for (unsigned int which = 0u; which < numbers_count; which += 1u)
+            {
+                convert_kept_put(convert, each, 8u, numbers[which].key, convert_six(numbers[which].number), 1);
+            }
+            convert_kept_put(convert, each, 8u, "colour", color, 0);
+            if (order != EMBED_NULL)
+            {
+                const StatementWord way = convert_text(convert, order->at, "path");
+                map_carry_number_put(convert->out, 8u, MAP_CARRY_ORDER, (double)order->place);
+                if (convert_given(convert, way))
+                {
+                    map_carry_word_put(convert->out, 8u, MAP_CARRY_ORDER_PATH, way);
+                }
+            }
+            (void)convert_carry_put(convert, each, 8u, s_instance_keys, EMBED_NULL);
             mmgr_line_put(convert->out, "      end\n    end\n");
         }
     }
+    convert_assets_put(convert, at);
     mmgr_line_put(convert->out, "  end\n");
 }
 
-// the background layer at `at` with its sprite as an image layer. One with a color alone is the color of the map
+void convert_image_id_put(const Convert *convert, StatementWord word, const ConvertSprite *sprite, unsigned int blanks)
+{
+    // the path of an image is `sprites/<name>/<frame>.png`
+    const char *const name = sprite->image + EMBED_SIZEOF("sprites/") - 1u;
+    const unsigned int length =
+        (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = name,
+                                 .cap = REDDO2D_MAP_PATH_BYTES - EMBED_SIZEOF("sprites/"), .other = "/");
+    const int same = (length == word.length) &&
+                     (EMBED_CALL(memor.cmp, MemoriaCfg, .src = name, .other = word.text, .bytes = length) == 0);
+    if (!same)
+    {
+        map_carry_word_put(convert->out, blanks, MAP_CARRY_IMAGE, word);
+        map_carry_word_put(convert->out, blanks, MAP_CARRY_IMAGE_NAME, (StatementWord){name, length});
+    }
+}
+
+// The lowest background layer with no sprite that shows, whose color is that of the map, REDDO2D_NONE for none
+static unsigned int room_ground(const Convert *convert)
+{
+    unsigned int lowest = REDDO2D_NONE;
+    for (unsigned int at = 0u; at < convert->tree->count; at += 1u)
+    {
+        const int ground = convert_room_is(convert, at, "imagelayer") &&
+                           room_empty(convert_text(convert, at, "image")) &&
+                           !json_word_is(convert_text(convert, at, "visible"), "false");
+        lowest = ground ? at : lowest;
+    }
+    return lowest;
+}
+
+// The background layer at `at` as an image layer. One with a color alone has no image, and the lowest one of them gives
+// its color to the map
 static void room_image_layer_put(Convert *convert, unsigned int at)
 {
     const StatementWord word = convert_text(convert, at, "image");
-    RoomSprite sprite;
-    if (room_empty(word))
+    const int bare = room_empty(word);
+    ConvertSprite sprite;
+    const int drawn = !bare && convert_room_sprite(convert, word, &sprite);
+    if (!bare && !drawn)
     {
-        return;
+        convert_noted(convert, word, "a sprite that is not in the project has no picture");
     }
-    if (!room_sprite(convert, word, &sprite))
-    {
-        convert_noted(convert, word, "a sprite that is not in the project stays out");
-        return;
-    }
+    const int ground = bare && (room_ground(convert) == at);
     room_head_put(convert, at, "imagelayer");
     mmgr_line_put(convert->out, json_word_is(convert_text(convert, at, "htiled"), "true") ? " repeatx 1" : "");
     mmgr_line_put(convert->out, json_word_is(convert_text(convert, at, "vtiled"), "true") ? " repeaty 1" : "");
     const double color = convert_number(convert, at, "colour", 0u, 4294967295.0);
-    if (color != 4294967295.0)
+    if (drawn && (color != 4294967295.0))
     {
-        room_color_put(convert, "tintcolor", color, 1);
+        convert_room_color_put(convert, "tintcolor", color, 1);
     }
-    room_image_put(convert, &sprite);
+    mmgr_line_put(convert->out, " :\n");
+    if (convert->carried)
+    {
+        room_layer_begun(convert, at, drawn ? s_image_keys : (ground ? s_ground_keys : s_bare_keys), s_things);
+        if (ground)
+        {
+            map_carry_number_put(convert->out, 6u, MAP_CARRY_GROUND, 1.0);
+        }
+        if (drawn)
+        {
+            convert_image_id_put(convert, word, &sprite, 6u);
+        }
+        mmgr_line_put(convert->out, "    end\n");
+    }
+    if (drawn)
+    {
+        convert_room_image_put(convert, &sprite, "    ");
+    }
+    mmgr_line_put(convert->out, "  end\n");
 }
 
 // The layers of the list at `list` onto the map, the last one first, as it is the bottom one. The answer is
@@ -504,23 +840,41 @@ static unsigned int room_layers_put(Convert *convert, unsigned int list, unsigne
         {
             at = nodes[at].next;
         }
-        if (room_is(convert, at, "objectgroup"))
+        // a layer with other members than its record has its things in its own words
+        const int plain = convert_plain(convert, at);
+        const int folder = !plain && convert_room_is(convert, at, "layerfolder");
+        if (plain)
+        {
+            convert_noted(convert, convert_text(convert, at, "name"),
+                          "a layer with other members than its kind has does not show, and it goes along whole");
+            room_whole_put(convert, at);
+            continue;
+        }
+        if (folder)
+        {
+            room_head_put(convert, at, "group");
+            mmgr_line_put(convert->out, " :\n");
+            room_layer_begun(convert, at, s_whole_keys, s_things);
+            mmgr_line_put(convert->out, "    end\n");
+        }
+        else if (convert_room_is(convert, at, "objectgroup") || convert_room_is(convert, at, "assetlayer"))
         {
             room_objects_put(convert, at);
         }
-        else if (room_is(convert, at, "layer"))
+        else if (convert_room_is(convert, at, "layer"))
         {
             room_tiles_put(convert, at, down);
         }
-        else if (room_is(convert, at, "imagelayer"))
+        else if (convert_room_is(convert, at, "imagelayer"))
         {
             room_image_layer_put(convert, at);
         }
         else
         {
-            convert_noted(convert, convert_text(convert, at, "name"), "Tiled has no layer of this kind");
+            room_whole_put(convert, at);
         }
         answer = room_layers_put(convert, convert_member(convert, at, "layers"), down, depth + 1u);
+        mmgr_line_put(convert->out, folder ? "  end\n" : "");
     }
     return answer;
 }
@@ -528,21 +882,76 @@ static unsigned int room_layers_put(Convert *convert, unsigned int list, unsigne
 // the color of the lowest background layer with no sprite, as the color of the map
 static void room_ground_put(const Convert *convert)
 {
-    unsigned int lowest = REDDO2D_NONE;
-    for (unsigned int at = 0u; at < convert->tree->count; at += 1u)
-    {
-        const int ground = room_is(convert, at, "imagelayer") && room_empty(convert_text(convert, at, "image")) &&
-                           !json_word_is(convert_text(convert, at, "visible"), "false");
-        lowest = ground ? at : lowest;
-    }
+    const unsigned int lowest = room_ground(convert);
     if (lowest != REDDO2D_NONE)
     {
-        room_color_put(convert, "backgroundcolor", convert_number(convert, lowest, "colour", 0u, 4294967295.0), 0);
+        const double color = convert_number(convert, lowest, "colour", 0u, 4294967295.0);
+        convert_room_color_put(convert, "backgroundcolor", color, convert->carried && (color < 4278190080.0));
     }
+}
+
+// The members of the room that Tiled has no word for as the properties of the map. `width` and `height` are the size of
+// the room, which the way back takes where the map still has its count of tiles
+static void room_properties_put(const Convert *convert, unsigned int width, unsigned int height)
+{
+    mmgr_line_put(convert->out, "  properties :\n");
+    // the first statement has the ruleset and the lines of the file
+    StatementLine line = statement_line(convert->args->text, convert->args->length, 0u);
+    while (!statement_begins(line, JSON_FORMAT) && (line.next < convert->args->length))
+    {
+        line = statement_line(convert->args->text, convert->args->length, line.next);
+    }
+    const unsigned int head = EMBED_SIZEOF(JSON_FORMAT " ") - 1u;
+    map_carry_word_put(convert->out, 4u, MAP_CARRY_FORMAT,
+                       (StatementWord){line.text + head, (line.length > head) ? (line.length - head) : 0u});
+    line = statement_line(convert->args->text, convert->args->length, line.next);
+    for (unsigned int number = 1u; statement_begins(line, JSON_BLANK); number += 1u)
+    {
+        mmgr_line_put(convert->out, "    property name \"" MAP_CARRY MAP_CARRY_BLANK);
+        mmgr_line_decimal(convert->out, number, 4u);
+        mmgr_line_put(convert->out, "\" value \"");
+        map_carry_escaped_put(convert->out, (StatementWord){line.text, line.length});
+        mmgr_line_put(convert->out, "\"\n");
+        line = statement_line(convert->args->text, convert->args->length, line.next);
+    }
+    map_carry_word_put(convert->out, 4u, MAP_CARRY_NAME, convert_text(convert, 0u, "name"));
+    mmgr_line_put(convert->out, "    property name \"" MAP_CARRY MAP_CARRY_SIZE "\" value \"");
+    mmgr_line_decimal(convert->out, width, 1u);
+    mmgr_line_ch(convert->out, ' ');
+    mmgr_line_decimal(convert->out, height, 1u);
+    mmgr_line_ch(convert->out, ' ');
+    mmgr_line_decimal(convert->out, convert->columns, 1u);
+    mmgr_line_ch(convert->out, ' ');
+    mmgr_line_decimal(convert->out, convert->rows, 1u);
+    mmgr_line_put(convert->out, "\"\n");
+    if (convert->unordered)
+    {
+        map_carry_number_put(convert->out, 4u, MAP_CARRY_ORDER, 0.0);
+    }
+    // a place of the order whose instance is on no layer
+    for (unsigned int at = 0u; at < convert->orders_count; at += 1u)
+    {
+        const ConvertOrder *const order = &convert->orders[at];
+        if (order->found != 0u)
+        {
+            continue;
+        }
+        // the line of the statement goes whole
+        const StatementLine own =
+            statement_line(convert->args->text, convert->args->length, room_line(convert, order->at));
+        mmgr_line_put(convert->out, "    property name \"" MAP_CARRY MAP_CARRY_ORDER ".");
+        mmgr_line_decimal(convert->out, order->place, 4u);
+        mmgr_line_put(convert->out, "\" value \"");
+        map_carry_escaped_put(convert->out, (StatementWord){own.text, own.length});
+        mmgr_line_put(convert->out, "\"\n");
+    }
+    (void)convert_carry_put(convert, 0u, 4u, s_room_keys, s_things);
+    mmgr_line_put(convert->out, "  end\n");
 }
 
 unsigned int convert_room_put(Convert *convert)
 {
+    convert->carried = 1;
     // the first look gives the size of a tile, which goes into the head of the map
     PlatformText *const notes = convert->notes;
     convert->notes = EMBED_NULL;
@@ -563,7 +972,8 @@ unsigned int convert_room_put(Convert *convert)
     // a layer can go past the room, and the map then holds it whole
     for (unsigned int at = 0u; at < convert->tree->count; at += 1u)
     {
-        const int own = room_is(convert, at, "layer") && (convert_member(convert, at, "tileset") != REDDO2D_NONE);
+        const int own =
+            convert_room_is(convert, at, "layer") && (convert_member(convert, at, "tileset") != REDDO2D_NONE);
         const unsigned int layer_columns = own ? convert_count(convert, at, "width") : 0u;
         const unsigned int layer_rows = own ? convert_count(convert, at, "height") : 0u;
         convert->columns = (layer_columns > convert->columns) ? layer_columns : convert->columns;
@@ -585,9 +995,17 @@ unsigned int convert_room_put(Convert *convert)
     {
         convert_noted(convert, convert_text(convert, 0u, "name"), "the size of the room goes up to a whole tile");
     }
-    answer = room_tilesets(convert, 1);
+    answer = convert_orders_begun(convert);
+    if ((answer == REDDO2D_READ) && convert->carried)
+    {
+        room_properties_put(convert, width, height);
+    }
+    answer = (answer == REDDO2D_READ) ? convert_sprites_begun(convert) : answer;
+    answer = (answer == REDDO2D_READ) ? room_tilesets(convert, 1) : answer;
+    answer = (answer == REDDO2D_READ) ? convert_sprites_put(convert) : answer;
     answer =
         (answer == REDDO2D_READ) ? room_layers_put(convert, convert_member(convert, 0u, "layers"), down, 0u) : answer;
+    convert_assets_ended(convert);
     mmgr_line_put(convert->out, "end\n");
     return ((answer == REDDO2D_READ) && !mmgr_line_ok(convert->out)) ? REDDO2D_TOO_LARGE : answer;
 }

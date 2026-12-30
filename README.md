@@ -64,8 +64,8 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
 - **Maps.** TMX, TSX and TX files of Tiled go into [a map text](docs/reference/map_format.md), and back bit for bit.
 - **Sprites.** Files of Aseprite go into [a sprite text](docs/reference/sprite_format.md), and back bit for bit.
 - **GameMaker and LDtk.** Rooms, tilesets, sprites and levels go into [a text](docs/reference/engine_format.md), and back
-  bit for bit. Levels and rooms go out as maps of Tiled, and a game reads
-  them. A map of Tiled goes out as a room of GameMaker.
+  bit for bit. Levels and rooms go out as maps of Tiled, and a game reads them. A room comes back from Tiled with each
+  byte that it had, or with what changed there.
 - **DragonBones.** Skeletons with their animations and their images become
   [skeletons of reddo](docs/reference/dragonbones_format.md). The files go back bit for bit.
 - **Images.** PNG, JPEG and WebP files, in the skeletons, the games and the web player.

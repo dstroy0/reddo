@@ -157,10 +157,10 @@ static void room_checked(void)
                             "8 columns 4 :\n    image source \"../../sprites/spr_walls/wall-1.png\" width 38 height "
                             "20\n  end\n"),
                "a tileset has the image of its sprite, and its columns from the size of that");
-    check_that(holds(s_map,
-                     "  imagelayer id 1 name \"Sky\" repeatx 1 :\n    image source "
-                     "\"../../sprites/spr_sky/sky-1.png\" width 48 height 64\n  end\n  layer id 2 name \"Tiles\" "
-                     "visible 0 offsetx 3 offsety 4 width 4 height 3 :\n"),
+    check_that(holds(s_map, "  imagelayer id 1 name \"Ground\" :\n") &&
+                   holds(s_map, "  imagelayer id 2 name \"Sky\" repeatx 1 :\n") &&
+                   holds(s_map, "    end\n    image source \"../../sprites/spr_sky/sky-1.png\" width 48 height 64\n") &&
+                   holds(s_map, "  layer id 3 name \"Tiles\" visible 0 offsetx 3 offsety 4 width 4 height 3 :\n"),
                "the lowest layer goes first, and a layer has the size of the map");
     check_that(holds(s_map, "    object id 1 name \"inst_1\" type \"obj_hero\" x 8 y 16.5\n    object id 2 name "
                             "\"inst_2\" type \"obj_door\" x 4 y 2 rotation -90 :\n      properties :\n        property "
@@ -245,11 +245,11 @@ static void projects_checked(void)
         "  end\n"
         "end\n";
     const int read = converted(s_early, early_file) == REDDO2D_READ;
-    check_that(read && holds(s_map, "name \"inst_1\" type \"obj_gun\" x 1 y 2\n"),
+    check_that(read && holds(s_map, "name \"inst_1\" type \"obj_gun\" x 1 y 2 :\n"),
                "an id of GameMaker 2.0 has its name from the project file");
-    check_that(read && holds(s_map, "name \"inst_2\" type \"0b-9\" x 3 y 4\n"), "an id that is not there stays");
-    check_that((converted(s_room, EMBED_NULL) == REDDO2D_READ) && !holds(s_map, "tileset") &&
-                   !holds(s_map, "imagelayer") &&
+    check_that(read && holds(s_map, "name \"inst_2\" type \"0b-9\" x 3 y 4 :\n"), "an id that is not there stays");
+    check_that((converted(s_room, EMBED_NULL) == REDDO2D_READ) && !holds(s_map, "tileset firstgid") &&
+                   holds(s_map, "property name \"gamemaker.image\" value \"spr_sky\"\n") &&
                    holds(s_notes, "walls: a tileset that is not in the project stays out") &&
                    holds(s_notes, "Tiles: a layer with another tile size than the map, or with no tileset"),
                "a room with no project has its instances, and a note for each other thing");

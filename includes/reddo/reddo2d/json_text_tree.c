@@ -168,6 +168,56 @@ void json_node_ended(JsonTree *tree, unsigned int at, unsigned int count)
     }
 }
 
+// Whether the members of the object at `at` are those of the record `record`, in their order. A flat member has the
+// members of its own record
+static int tree_laid(const JsonTree *tree, const Reddo2dRules *rules, unsigned int at, const Reddo2dRuleRecord *record)
+{
+    unsigned int child = at + 1u;
+    int laid = 1;
+    for (unsigned int each = 0u; laid && (each < record->rules); each += 1u)
+    {
+        const Reddo2dRule *const rule = &rules->rules[record->first_rule + each];
+        const int here = (rule->statement == REDDO2D_RULE_MEMBER) && (child < tree->nodes[at].next) &&
+                         json_word_is(tree->nodes[child].key, rule->member);
+        const Reddo2dRuleRecord *const flat =
+            (here && (rule->kind == REDDO2D_JSON_FLAT)) ? json_record_named(rules, rule->other) : EMBED_NULL;
+        laid = (here || (rule->given != 0u)) && ((flat == EMBED_NULL) || (tree->nodes[child].kind != JSON_OBJECT) ||
+                                                 tree_laid(tree, rules, child, flat));
+        child = here ? tree->nodes[child].next : child;
+    }
+    return laid && (child == tree->nodes[at].next);
+}
+
+// The record of the type `type` with the layout of the object at `at`. The first one is that of an object that has the
+// layout of none, EMBED_NULL for a type that the ruleset does not have
+static const Reddo2dRuleRecord *tree_typed(const JsonTree *tree, const Reddo2dRules *rules, unsigned int at,
+                                           StatementWord type)
+{
+    const Reddo2dRuleRecord *const first = json_record_typed(rules, type);
+    // the place of the record lies in the table
+    unsigned int each = (first != EMBED_NULL) ? (unsigned int)(first - rules->records) + 1u : rules->records_count;
+    for (; each < rules->records_count; each += 1u)
+    {
+        if (json_word_is(type, rules->records[each].at))
+        {
+            break;
+        }
+    }
+    // a type with one layout needs no look at the members
+    if ((each == rules->records_count) || tree_laid(tree, rules, at, first))
+    {
+        return first;
+    }
+    for (; each < rules->records_count; each += 1u)
+    {
+        if (json_word_is(type, rules->records[each].at) && tree_laid(tree, rules, at, &rules->records[each]))
+        {
+            return &rules->records[each];
+        }
+    }
+    return first;
+}
+
 // The record of the object at `at`. The member that holds it can name it, and else the type in the file does
 static const Reddo2dRuleRecord *tree_record(const JsonTree *tree, const Reddo2dRules *rules, unsigned int at,
                                             const Reddo2dRule *rule)
@@ -180,7 +230,7 @@ static const Reddo2dRuleRecord *tree_record(const JsonTree *tree, const Reddo2dR
     const unsigned int type = (rules->typed[0] != '\0') ? json_child(tree, at, rules->typed) : REDDO2D_NONE;
     const StatementWord none = {"", 0u};
     const int typed = (type != REDDO2D_NONE) && (tree->nodes[type].kind == JSON_STRING);
-    const Reddo2dRuleRecord *const found = json_record_typed(rules, typed ? tree->nodes[type].text : none);
+    const Reddo2dRuleRecord *const found = tree_typed(tree, rules, at, typed ? tree->nodes[type].text : none);
     // the root of a program with no types is a record at `root`, the first whose `in` is a member of the file
     const Reddo2dRuleRecord *root = EMBED_NULL;
     for (unsigned int each = 0u;

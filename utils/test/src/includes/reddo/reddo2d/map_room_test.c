@@ -95,7 +95,7 @@ static void room_checked(void)
 {
     const int read = put(s_map) == REDDO2D_READ;
     check_that(read &&
-                   holds(s_room, "map name \"start\" parent folders/Rooms.yy viewSettings.clearViewBackground false "
+                   holds(s_room, "map name \"start\" parent null viewSettings.clearViewBackground false "
                                  "height 24 width 32 :\n"),
                "a room has the size of its map in pixels");
     check_that(holds(s_room,

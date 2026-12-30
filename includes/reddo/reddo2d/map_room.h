@@ -3,8 +3,8 @@
 // map_room.h: a map text of Tiled as the text of a room of GameMaker, whose export is the file of the room
 // (json_text.h). It is the way back of map_convert.h, and it reads the properties that the way there writes.
 //
-// A layer of a room has one tileset. Thus a layer with the tiles of two goes out as two layers. An instance has the type
-// of its object as its object, and one with no type stays out
+// A layer of a room has one tileset. Thus a layer with the tiles of two goes out as two layers. An instance has the
+// type of its object as its object, and one with no type stays out
 #ifndef REDDO2D_MAP_ROOM_H
 #define REDDO2D_MAP_ROOM_H
 #include "embed_dispatch_layout.h"

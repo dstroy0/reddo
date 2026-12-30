@@ -44,6 +44,7 @@
 
 // the words of the text that the ruleset does not give
 #define JSON_FORMAT "format"
+#define JSON_BLANK "blank"
 #define JSON_END "end"
 #define JSON_BODY ":"
 #define JSON_ITEM "item"
@@ -141,12 +142,20 @@ void json_tree_ruled(JsonTree *tree, const Reddo2dRules *rules);
 // The tree `tree` in the form `form` onto `out`. With a `limit` above 0 the write stops after that many bytes
 void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
 
-// A text of a JSON file as its tree, with the ruleset and the two cells that both lie in
+// The statements for the blanks of the file `file` that are not those of `made`, the same JSON as its ruleset has it,
+// onto `out` (json_text_blank.c). 1, or 0 for two files with other words
+int json_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out);
+// the JSON `made` onto `out` with the blanks that the lines of `statements` give it
+void json_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *out);
+
+// A text of a JSON file as its tree, with the ruleset and the two cells that both lie in. `blanks` has the lines of the
+// text for the blanks of the file, empty for none
 typedef struct
 {
     Reddo2dRules rules;
     void *rules_cell;
     JsonTree tree;
+    StatementWord blanks;
     JsonForm form;
 } JsonBuilt;
 

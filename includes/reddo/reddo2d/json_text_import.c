@@ -381,8 +381,9 @@ static int import_ruled(const JsonImport *import, unsigned int at)
     return !import->plain && (import->tree->nodes[at].fits != 0u);
 }
 
-// Whether each item of the list at `at` goes by a record that the export finds again. The member names that record, or
-// the record has a type and is in that member
+// Whether each item of the list at `at` has a record that the export finds again. The member names that record, or the
+// record has a type and is in that member. An item that does not fit its record goes by the name of it, with the
+// members that it has
 static int import_items_ruled(const JsonImport *import, unsigned int at)
 {
     const JsonNode *const nodes = import->tree->nodes;
@@ -391,7 +392,7 @@ static int import_items_ruled(const JsonImport *import, unsigned int at)
         !import->plain && (rule != EMBED_NULL) && (rule->kind == REDDO2D_JSON_LIST) && (nodes[at].kind == JSON_LIST);
     for (unsigned int child = at + 1u; ruled && (child < nodes[at].next); child = nodes[child].next)
     {
-        ruled = (nodes[child].fits != 0u) &&
+        ruled = (nodes[child].record != EMBED_NULL) && (json_ordered(import->rules) ? (nodes[child].fits != 0u) : 1) &&
                 ((rule->other[0] != '\0') || (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = nodes[child].record->other,
                                                          .other = rule->member, .cap = REDDO2D_RULE_BYTES) != 0));
     }
@@ -504,7 +505,16 @@ static void import_child_put(const JsonImport *import, unsigned int child, unsig
     {
         for (unsigned int item = child + 1u; item < nodes[child].next; item = nodes[item].next)
         {
-            import_ruled_put(import, item, depth);
+            const char *const record = nodes[item].record->name;
+            if (nodes[item].fits != 0u)
+            {
+                import_ruled_put(import, item, depth);
+                continue;
+            }
+            // a name of a record is below REDDO2D_RULE_BYTES
+            const StatementWord name = {record, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = record,
+                                                                         .cap = REDDO2D_RULE_BYTES)};
+            import_plain_put(import, item, name, depth);
         }
     }
     else if ((rule->kind == REDDO2D_JSON_OBJECT) && import_ruled(import, child))
@@ -733,7 +743,7 @@ static int import_form_is(const JsonForm *form, const JsonTree *tree, const char
 // The text of the tree by the ruleset of `form` onto `out`, with no record where `plain` is 1. What its root is goes
 // into `root`
 static void import_text_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, int plain,
-                            unsigned int *root)
+                            StatementWord blanks, unsigned int *root)
 {
     static const StatementWord s_asset = {"asset", 5u};
     const JsonImport import = {tree, form->rules, &out->line, plain, plain};
@@ -752,6 +762,7 @@ static void import_text_put(const JsonForm *form, const JsonTree *tree, Platform
         }
     }
     mmgr_line_ch(&out->line, '\n');
+    (void)mmgr_line_put_n(&out->line, blanks.text, blanks.length);
     const Reddo2dRuleRecord *const record = tree->nodes[0].record;
     *root = json_text_root((record != EMBED_NULL) ? record->name : "");
     if (import_ruled(&import, 0u))
@@ -769,8 +780,9 @@ static void import_text_put(const JsonForm *form, const JsonTree *tree, Platform
     }
 }
 
-// Whether the export of the text `text` gives the file of `args` again
-static int import_trip_is(const Reddo2dJsonTextCfg *args, PlatformText *text)
+// Whether the export of the text `text` gives the file of `args` again. With `blanks` the lines for the blanks that are
+// not the same go there, and they are empty for a file with other words
+static int import_trip_is(const Reddo2dJsonTextCfg *args, PlatformText *text, PlatformText *blanks)
 {
     const char *const bytes = mmgr_line_ok(&text->line) ? platform_text_bytes(text) : EMBED_NULL;
     if (bytes == EMBED_NULL)
@@ -788,24 +800,57 @@ static int import_trip_is(const Reddo2dJsonTextCfg *args, PlatformText *text)
     const char *const back = (answer == REDDO2D_READ) ? platform_text_bytes(&again) : EMBED_NULL;
     const int same = (back != EMBED_NULL) && (platform_text_size(&again) == args->length) &&
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = back, .other = args->text, .bytes = args->length) == 0);
+    if (!same && (blanks != EMBED_NULL) && (back != EMBED_NULL))
+    {
+        // the text is below REDDO2D_FILE_BYTES, its bound
+        const StatementWord made = {back, (unsigned int)platform_text_size(&again)};
+        const StatementWord file = {args->text, args->length};
+        PlatformText found;
+        platform_text_begun(&found, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        const int alike = json_blanks_found(file, made, &found.line);
+        const char *const lines = (alike && mmgr_line_ok(&found.line)) ? platform_text_bytes(&found) : EMBED_NULL;
+        if (lines != EMBED_NULL)
+        {
+            // the text is below REDDO2D_FILE_BYTES, which a size holds
+            (void)mmgr_line_put_n(&blanks->line, lines, (embed_word)platform_text_size(&found));
+        }
+        platform_text_ended(&found);
+    }
     platform_text_ended(&again);
     return same;
 }
 
 // The text of the tree in the form `form` onto the output of `args`. A text by the records that does not give the file
-// again goes with no record. The answer is REDDO2D_READ, or a refusal
+// again goes with no record, or with the blanks of the file. The ways are in this order: by the records, with no
+// record, by the records with the blanks, and with no record and the blanks. The answer is REDDO2D_READ, or a refusal
 static unsigned int import_checked_put(const Reddo2dJsonTextCfg *args, const JsonForm *form, const JsonTree *tree)
 {
     unsigned int answer = REDDO2D_NO_CELL;
     int same = 0;
-    for (int plain = 0; !same && (plain < 2); plain += 1)
+    PlatformText blanks[2];
+    for (unsigned int at = 0u; at < 2u; at += 1u)
+    {
+        platform_text_begun(&blanks[at], REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    }
+    for (unsigned int way = 0u; !same && (way < 4u); way += 1u)
     {
         PlatformText text;
+        const int plain = (way & 1u) != 0u;
+        const int blanked = way >= 2u;
+        const char *const lines = blanked ? platform_text_bytes(&blanks[way & 1u]) : EMBED_NULL;
+        // the text is below REDDO2D_FILE_BYTES, its bound
+        const StatementWord own = {(lines != EMBED_NULL) ? lines : "",
+                                   (lines != EMBED_NULL) ? (unsigned int)platform_text_size(&blanks[way & 1u]) : 0u};
+        // the last way writes a text in each case
+        if (blanked && (own.length == 0u) && !plain)
+        {
+            continue;
+        }
         platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-        import_text_put(form, tree, &text, plain, args->root_out);
-        same = import_trip_is(args, &text);
+        import_text_put(form, tree, &text, plain, own, args->root_out);
+        same = import_trip_is(args, &text, blanked ? EMBED_NULL : &blanks[way & 1u]);
         const char *const bytes = mmgr_line_ok(&text.line) ? platform_text_bytes(&text) : EMBED_NULL;
-        if ((same || (plain != 0)) && (bytes != EMBED_NULL))
+        if ((same || (way == 3u)) && (bytes != EMBED_NULL))
         {
             // the text is below REDDO2D_FILE_BYTES, which a size holds
             (void)mmgr_line_put_n(&args->text_out->line, bytes, (embed_word)platform_text_size(&text));
@@ -815,8 +860,15 @@ static unsigned int import_checked_put(const Reddo2dJsonTextCfg *args, const Jso
         {
             mmgr_line_put(&args->notes_out->line, "1: this file goes with no record of its ruleset\n");
         }
+        if (same && blanked && (args->notes_out != EMBED_NULL))
+        {
+            mmgr_line_put(&args->notes_out->line,
+                          "1: this file has blanks of its own, and the text has a line for each\n");
+        }
         platform_text_ended(&text);
     }
+    platform_text_ended(&blanks[0]);
+    platform_text_ended(&blanks[1]);
     if (!same && (args->notes_out != EMBED_NULL))
     {
         mmgr_line_put(&args->notes_out->line, "1: an export of this text does not give each byte of the file again\n");

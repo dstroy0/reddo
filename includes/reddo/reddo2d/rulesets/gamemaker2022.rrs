@@ -271,6 +271,25 @@ member inheritedItemId value default null
 member frozen value default false
 member inheritItemSettings value default false
 
+# The first files of this version have a sequence with its members in another order
+record sequencegraphic_early at GMRSequenceGraphic in assets
+member resourceType value default GMRSequenceGraphic
+member resourceVersion value default "1.0"
+member name value
+member sequenceId reference key sequence path sequences/*/*.yy default null
+member headPosition value default 0.0
+member rotation value default 0.0
+member scaleX value key scalex default 1.0
+member scaleY value key scaley default 1.0
+member animationSpeed value default 1.0
+member colour value default 4294967295
+member inheritedItemId value default null
+member frozen value default false
+member ignore value default false
+member inheritItemSettings value default false
+member x value default 0.0
+member y value default 0.0
+
 record particlesystem at GMRParticleSystem in assets
 member resourceType value default GMRParticleSystem
 member resourceVersion value default "1.0"

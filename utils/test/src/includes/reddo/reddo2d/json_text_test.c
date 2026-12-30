@@ -130,6 +130,43 @@ static void rooms_checked(void)
     check_that(again && same(s_first, s_file), "the text of the import gives the room again");
 }
 
+// The members of a body in another order than that of the ruleset, and then a list with an object that does not fit
+static void bodies_checked(void)
+{
+    static char s_first[CHECK_TEXT];
+    static const char s_heads[] = "format gamemaker2024\nmap name a parent folders/R.yy height 8 width 8 :\n";
+    static const char s_views[] = "  view visible true\n  view\n";
+    static const char s_layers[] =
+        "  objectgroup name b :\n    object name c x 1.0 y 2.0\n  end\n  objectgroup name d\n";
+    char text[512];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, s_heads);
+    mmgr_line_put(&line, s_layers);
+    mmgr_line_put(&line, s_views);
+    mmgr_line_put(&line, "end\n");
+    int out = (mmgr_line_finish(&line) != 0u) && (exported(REDDO2D_JSON_GAMEMAKER, text) == REDDO2D_READ);
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_first, .src = s_file, .bytes = CHECK_TEXT);
+    line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, s_heads);
+    mmgr_line_put(&line, s_views);
+    mmgr_line_put(&line, s_layers);
+    mmgr_line_put(&line, "end\n");
+    out = out && (mmgr_line_finish(&line) != 0u) && (exported(REDDO2D_JSON_GAMEMAKER, text) == REDDO2D_READ);
+    check_that(out && same(s_first, s_file), out ? "the members of a body can have any order" : s_first);
+
+    static const char s_odd[] =
+        "format gamemaker2024\nmap name a parent folders/R.yy height 8 width 8 :\n  objectgroup name b :\n"
+        "    object name c x 1.0 y 2.0\n    object object resourceType GMRInstance x 3.0 name d\n  end\nend\n";
+    const int odd = exported(REDDO2D_JSON_GAMEMAKER, s_odd) == REDDO2D_READ;
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_first, .src = s_file, .bytes = CHECK_TEXT);
+    const int in = odd && (imported(REDDO2D_JSON_GAMEMAKER, s_first) == REDDO2D_READ);
+    check_that(in &&
+                   holds(s_text, "    object name c x 1.0 y 2.0\n    object object resourceType GMRInstance x 3.0 "
+                                 "name d\n") &&
+                   (exported(REDDO2D_JSON_GAMEMAKER, s_text) == REDDO2D_READ) && same(s_first, s_file),
+               in ? "an object that does not fit its record leaves the others as they are" : s_text);
+}
+
 // a layer of tiles as the runs that GameMaker has
 static void packed_checked(void)
 {
@@ -287,6 +324,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     gamemaker_checked();
     rooms_checked();
+    bodies_checked();
     packed_checked();
     versions_checked();
     ldtk_checked();

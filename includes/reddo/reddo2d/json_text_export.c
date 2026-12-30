@@ -4,8 +4,9 @@
 // and the writer puts that tree out (json_text_tree.c).
 //
 // A statement of a record goes by the ruleset. Each member of the record takes its key, or the statements of its body,
-// or its default. Thus the members have the order of the ruleset, and the keys of a statement can have any order. The
-// build runs two times. The first one counts the nodes, and the second one fills their cell
+// or its default. Thus the members have the order of the ruleset. The keys of a statement can have any order, and so
+// can the members of its body. The items of a list stay one after the other. The build runs
+// two times, to count the nodes and to fill their cell
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "json_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
@@ -19,9 +20,17 @@ static const char *const s_rulesets[][JSON_RULESETS] = {{"gamemaker2024", "gamem
                                                         {"dragonbones", EMBED_NULL}};
 static const char *const s_roots[] = {"map", "tileset", "sprite", "level", "skeleton", "atlas"};
 
-// A build: the text, the place in it, its ruleset and its tree. `line` is the place of the last statement
+// The kinds of statements that one body has at most, and the parts of open bodies that a member took before its place
+#define JSON_HEADS 32u
+#define JSON_PARTS 64u
+
+// A build: the text, the place in it, its ruleset and its tree. `line` is the place of the last statement. `from` and
+// `to` have each part of the open bodies that a member took before its place, and the build steps over them
 typedef struct
 {
+    unsigned int from[JSON_PARTS];
+    unsigned int to[JSON_PARTS];
+    unsigned int parts;
     const char *text;
     unsigned int length;
     unsigned int at;
@@ -31,9 +40,11 @@ typedef struct
 } JsonBuild;
 
 // A statement: its words with no mark of a body, and how many of its keys a member took. `body` is 1 until a
-// member takes its body
+// member takes its body. `heads` has the place of the first statement of each kind of the body, with their count
 typedef struct
 {
+    unsigned int heads[JSON_HEADS];
+    unsigned int heads_count;
     StatementWord words[REDDO2D_WORDS];
     unsigned int count;
     unsigned int used;
@@ -73,6 +84,18 @@ static StatementLine build_line(JsonBuild *build)
     StatementLine line = {EMBED_NULL, 0u, build->length, build->length};
     while (build->at < build->length)
     {
+        unsigned int part = 0u;
+        while (part < build->parts)
+        {
+            // a part can begin where another one ends, and the look then begins again
+            const int taken = build->from[part] == build->at;
+            build->at = taken ? build->to[part] : build->at;
+            part = taken ? 0u : (part + 1u);
+        }
+        if (build->at >= build->length)
+        {
+            break;
+        }
         line = statement_line(build->text, build->length, build->at);
         if ((line.length != 0u) && (line.text[0] != ';'))
         {
@@ -103,6 +126,7 @@ static unsigned int build_statement(JsonBuild *build, JsonStatement *statement)
     const StatementLine line = build_line(build);
     statement->count = 0u;
     statement->used = 0u;
+    statement->heads_count = 0u;
     statement->body = 0;
     if (line.length == 0u)
     {
@@ -308,6 +332,98 @@ static int build_next_is(JsonBuild *build, const char *name)
            !(quoted ? 0 : json_word_is(build_first(line, &quoted), JSON_END));
 }
 
+// The place of the first statement of each kind of the body that the build is in, into `statement`
+static void build_heads(JsonBuild *build, JsonStatement *statement)
+{
+    StatementWord words[JSON_HEADS] = {{EMBED_NULL, 0u}};
+    const unsigned int start = build->at;
+    unsigned int depth = 1u;
+    while (depth != 0u)
+    {
+        StatementLine line = build_line(build);
+        const unsigned int place = build->at;
+        if (line.length == 0u)
+        {
+            break;
+        }
+        int quoted = 0;
+        const StatementWord first = build_first(line, &quoted);
+        const int body = (line.length > 1u) && (line.text[line.length - 1u] == ':') &&
+                         ((line.text[line.length - 2u] == ' ') || (line.text[line.length - 2u] == '\t'));
+        const int ends = !quoted && !body && json_word_is(first, JSON_END);
+        int known = (depth != 1u) || ends || (statement->heads_count == JSON_HEADS);
+        for (unsigned int at = 0u; !known && (at < statement->heads_count); at += 1u)
+        {
+            known = (words[at].length == first.length) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = words[at].text,
+                                                                      .other = first.text, .bytes = first.length) == 0);
+        }
+        if (!known)
+        {
+            words[statement->heads_count] = first;
+            statement->heads[statement->heads_count] = place;
+            statement->heads_count += 1u;
+        }
+        depth = depth + (body ? 1u : 0u) - (ends ? 1u : 0u);
+        build->at = line.next;
+    }
+    build->at = start;
+}
+
+// whether the next statement of the body is one of the member `rule`
+static int build_matches(JsonBuild *build, const Reddo2dRule *rule)
+{
+    const Reddo2dRuleRecord *const record =
+        (rule->kind == REDDO2D_JSON_OBJECT) ? json_record_named(build->rules, rule->other) : EMBED_NULL;
+    return ((rule->kind == REDDO2D_JSON_LIST) && (build_item(build, rule) != EMBED_NULL)) ||
+           ((record != EMBED_NULL) && build_next_is(build, record->name)) || build_next_is(build, rule->key);
+}
+
+static unsigned int build_body(JsonBuild *build, const Reddo2dRule *rule, unsigned int depth, int *found);
+
+// The member `rule` from the body of `statement`, whose next statement can be one of another member. The answer is that
+// of build_body, or REDDO2D_RANGE for a body with too many members out of their order
+static unsigned int build_sought(JsonBuild *build, const JsonStatement *statement, const Reddo2dRule *rule,
+                                 unsigned int depth, int *found)
+{
+    const unsigned int start = build->at;
+    const unsigned int line = build->line;
+    if (build_matches(build, rule))
+    {
+        return build_body(build, rule, depth, found);
+    }
+    // the place of the build can move over a part, and it goes back to its start for the next member
+    for (unsigned int at = 0u; at < statement->heads_count; at += 1u)
+    {
+        build->at = statement->heads[at];
+        int taken = build->at < start;
+        for (unsigned int part = 0u; part < build->parts; part += 1u)
+        {
+            taken = taken || ((build->at >= build->from[part]) && (build->at < build->to[part]));
+        }
+        if (taken || !build_matches(build, rule))
+        {
+            continue;
+        }
+        if (build->parts == JSON_PARTS)
+        {
+            return REDDO2D_RANGE;
+        }
+        const unsigned int from = statement->heads[at];
+        const unsigned int answer = build_body(build, rule, depth, found);
+        if (answer != REDDO2D_READ)
+        {
+            return answer;
+        }
+        build->from[build->parts] = from;
+        build->to[build->parts] = build->at;
+        build->parts += 1u;
+        break;
+    }
+    build->at = start;
+    build->line = line;
+    return REDDO2D_READ;
+}
+
 // The member `rule` from the body that the build is in. The answer is REDDO2D_READ with 1 in `found`, or a refusal. A
 // body with no statement for it gives 0
 static unsigned int build_body(JsonBuild *build, const Reddo2dRule *rule, unsigned int depth, int *found)
@@ -449,7 +565,7 @@ static unsigned int build_members(JsonBuild *build, JsonStatement *statement, co
             continue;
         }
         int found = 0;
-        answer = statement->body ? build_body(build, rule, depth, &found) : answer;
+        answer = statement->body ? build_sought(build, statement, rule, depth, &found) : answer;
         if (found || (answer != REDDO2D_READ))
         {
             continue;
@@ -638,6 +754,11 @@ static unsigned int build_ruled(JsonBuild *build, JsonStatement *statement, cons
     }
     const unsigned int node = json_node_put(build->tree, JSON_OBJECT, key, none);
     unsigned int count = 0u;
+    const unsigned int parts = build->parts;
+    if (statement->body)
+    {
+        build_heads(build, statement);
+    }
     unsigned int answer = build_members(build, statement, record, depth, &count);
     json_node_ended(build->tree, node, count);
     if (answer != REDDO2D_READ)
@@ -650,8 +771,10 @@ static unsigned int build_ruled(JsonBuild *build, JsonStatement *statement, cons
         build->line = line;
         return REDDO2D_UNKNOWN;
     }
-    return (!statement->body || build_ends(build)) ? REDDO2D_READ
-                                                   : ((build->at < build->length) ? REDDO2D_UNKNOWN : REDDO2D_MARKUP);
+    const int ends = !statement->body || build_ends(build);
+    // the parts of this body are behind the build
+    build->parts = parts;
+    return ends ? REDDO2D_READ : ((build->at < build->length) ? REDDO2D_UNKNOWN : REDDO2D_MARKUP);
 }
 
 // The whole text of `args` from its root on into the tree of `build`. What the root is goes into `root_out`. The answer
@@ -795,6 +918,16 @@ unsigned int json_text_built(const Reddo2dJsonTextCfg *args, JsonBuilt *built)
         answer = EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = name, .rules = &built->rules,
                             .owner = args->owner, .cell_out = &built->rules_cell, .line_out = &line);
     }
+    // the lines for the blanks of the file come before its root
+    const unsigned int first = build.at;
+    int blanks = answer == REDDO2D_READ;
+    while (blanks)
+    {
+        const StatementLine line = build_line(&build);
+        blanks = (line.length != 0u) && statement_begins(line, JSON_BLANK);
+        build.at = blanks ? line.next : build.at;
+    }
+    built->blanks = (StatementWord){args->text + first, build.at - first};
     answer = (answer == REDDO2D_READ) ? build_tree(&build, args, &built->tree) : answer;
     const Reddo2dXml text = {.text = args->text, .length = args->length};
     *args->line_out = (answer != REDDO2D_READ)
@@ -813,6 +946,24 @@ unsigned int reddo2d_json_text_exported(const Reddo2dJsonTextCfg *args)
     unsigned int answer = json_text_built(args, &built);
     if (answer == REDDO2D_READ)
     {
+        if (built.blanks.length != 0u)
+        {
+            PlatformText made;
+            platform_text_begun(&made, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+            json_tree_put(&built.form, &built.tree, &made, 0ULL);
+            const char *const bytes = mmgr_line_ok(&made.line) ? platform_text_bytes(&made) : EMBED_NULL;
+            // the text is below REDDO2D_FILE_BYTES, its bound
+            const StatementWord file = {bytes, (unsigned int)platform_text_size(&made)};
+            if (bytes != EMBED_NULL)
+            {
+                json_blanks_put(built.blanks, file, &args->text_out->line);
+            }
+            platform_text_ended(&made);
+            json_text_built_ended(&built, args->owner);
+            return (bytes == EMBED_NULL)                 ? REDDO2D_NO_CELL
+                   : mmgr_line_ok(&args->text_out->line) ? REDDO2D_READ
+                                                         : REDDO2D_TOO_LARGE;
+        }
         json_tree_put(&built.form, &built.tree, args->text_out, 0ULL);
         answer = mmgr_line_ok(&args->text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
         json_text_built_ended(&built, args->owner);

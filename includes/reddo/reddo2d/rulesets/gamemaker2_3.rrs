@@ -112,6 +112,79 @@ member SerialiseWidth value key width
 member SerialiseHeight value key height
 member TileSerialiseData rows key data columns SerialiseWidth print rows
 
+# The first files of this version have the members in another order, with a list of tags
+record objectgroup_early at GMRInstanceLayer in layers
+member instances list default []
+member visible value default true
+member depth value default 0
+member userdefinedDepth value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member layers list default []
+member hierarchyFrozen value default false
+member effectEnabled value default true
+member effectType value default null
+member properties value default []
+member resourceVersion value default "1.0"
+member name value
+member tags value default []
+member resourceType value default GMRInstanceLayer
+
+record object_early at GMRInstance in instances
+member properties list default []
+member isDnd value default false
+member objectId reference key object path objects/*/*.yy default null
+member inheritCode value default false
+member hasCreationCode value default false
+member colour value default 4294967295
+member rotation value default 0.0
+member scaleX value key scalex default 1.0
+member scaleY value key scaley default 1.0
+member imageIndex value default 0
+member imageSpeed value default 1.0
+member inheritedItemId value default null
+member frozen value default false
+member ignore value default false
+member inheritItemSettings value default false
+member x value default 0.0
+member y value default 0.0
+member resourceVersion value default "1.0"
+member name value
+member tags value default []
+member resourceType value default GMRInstance
+
+record imagelayer_early at GMRBackgroundLayer in layers
+member spriteId reference key image path sprites/*/*.yy default null
+member colour value default 4294967295
+member x value default 0
+member y value default 0
+member htiled value default false
+member vtiled value default false
+member hspeed value default 0.0
+member vspeed value default 0.0
+member stretch value default false
+member animationFPS value default 30.0
+member animationSpeedType value default 0
+member userdefinedAnimFPS value default false
+member visible value default true
+member depth value default 0
+member userdefinedDepth value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member layers list default []
+member hierarchyFrozen value default false
+member effectEnabled value default true
+member effectType value default null
+member properties value default []
+member resourceVersion value default "1.0"
+member name value
+member tags value default []
+member resourceType value default GMRBackgroundLayer
+
 record imagelayer at GMRBackgroundLayer in layers
 member spriteId reference key image path sprites/*/*.yy default null
 member colour value default 4294967295

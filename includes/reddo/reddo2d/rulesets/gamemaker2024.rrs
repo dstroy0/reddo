@@ -127,6 +127,37 @@ member SerialiseWidth value key width
 member TileCompressedData packed key data.packed columns SerialiseWidth
 member TileDataFormat value key tiles.TileDataFormat default 1
 
+# a layer with a plain list of its tiles, as one with no tileset has
+record layer_rows at GMRTileLayer in layers
+member $GMRTileLayer value default ""
+member %Name value same name
+member depth value default 0
+member effectEnabled value default true
+member effectType value default null
+member gridX value key gridx default 32
+member gridY value key gridy default 32
+member hierarchyFrozen value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritSubLayers value default true
+member inheritVisibility value default true
+member layers list default []
+member name value
+member properties list in effectproperty default [] print line other lines
+member resourceType value default GMRTileLayer
+member resourceVersion value default "2.0"
+member tiles flat in layer_rows.tiles
+member tilesetId reference key tileset path tilesets/*/*.yy default null
+member userdefinedDepth value default false
+member visible value default true
+member x value default 0
+member y value default 0
+
+record layer_rows.tiles
+member SerialiseHeight value key height
+member SerialiseWidth value key width
+member TileSerialiseData rows key data columns SerialiseWidth
+
 record imagelayer at GMRBackgroundLayer in layers
 member $GMRBackgroundLayer value default ""
 member %Name value same name
@@ -576,3 +607,31 @@ member yview value default 0
 # A font with its layout alone. Its members are not here, and thus its text has each of them in its order
 record font at GMFont
 member glyphs value print lines
+
+# The keyframes of a sequence with the layout of their channels alone, as with a font
+record keyframe_real at Keyframe<RealKeyframe>
+member Channels value print lines other line
+
+record keyframe_colour at Keyframe<ColourKeyframe>
+member Channels value print lines other line
+
+record keyframe_instance at Keyframe<AssetInstanceKeyframe>
+member Channels value print lines other line
+
+record keyframe_asset_sprite at Keyframe<AssetSpriteKeyframe>
+member Channels value print lines other line
+
+record keyframe_particle at Keyframe<AssetParticleSystemKeyframe>
+member Channels value print lines other line
+
+record keyframe_moment at Keyframe<MomentsEventKeyframe>
+member Channels value print lines other line
+
+record keyframe_message at Keyframe<MessageEventKeyframe>
+member Channels value print lines other line
+
+record keyframe_audio at Keyframe<AudioKeyframe>
+member Channels value print lines other line
+
+record keyframe_asset_text at Keyframe<AssetTextKeyframe>
+member Channels value print lines other line

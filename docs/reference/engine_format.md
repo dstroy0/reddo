@@ -121,11 +121,20 @@ stays out. The values of an IntGrid layer have no picture and stay out too.
 | an instance | an object with the name of its object as its type |
 | the rotation of an instance | the rotation, with the clock |
 | its scale and its color | the properties `scalex`, `scaley` and `colour` |
+| an asset layer | an object layer |
+| a sprite on an asset layer | an object with the picture of the sprite, with its scale and its flips |
+| a sequence, a particle system or a text | an object at its place |
+| a folder of layers | a group |
 | a background with a sprite | an image layer, with its repeats |
-| a background with only a color | the background color |
+| a background with only a color | an image layer with no image. The lowest one gives the background color |
+| an effect layer or a path layer | an object layer with no object |
 
-The room stays in its project, as the export reads the files of its tilesets and its sprites. An asset layer and a path
-layer stay out, and so does the creation order. A map in Tiled has whole tiles, and thus a room can grow to the next one.
+The room stays in its project, as the export reads the files of its tilesets and its sprites. A map in Tiled has whole
+tiles, and thus a room can grow to the next one.
+
+Nothing of the room gets lost. What Tiled has no word for goes along as a property with the prefix `gamemaker.`. These
+are the depths, the views, the creation order, the settings of the room, and each other member. Leave these properties as they
+are, and the room comes back with each byte that it had.
 
 ### From Tiled to GameMaker
 
@@ -134,27 +143,39 @@ reddo import level.tmx
 reddo export level.map out gamemaker
 ```
 
-The second line writes `out/level.yy`, a room of GameMaker 2024. Put it into the folder `rooms/level` of a project, and
-add the room to the project. The project must have the things that the room names:
+The second line writes `out/level.yy`. Put it into the folder `rooms/level` of a project, and add the room to the
+project. A room that came from GameMaker goes back in the version of GameMaker that it had. A map that begins in Tiled
+becomes a room of GameMaker 2024, in the asset browser beside the folders. The project must have the things that the room
+names:
 
 | Name in the room | Name in Tiled |
 |---|---|
 | a tileset | the name of the tileset |
 | an object | the type of the object |
-| the sprite of a background | the folder in `sprites` of the image, or else the name of its file |
+| the sprite of an asset or of a background | the folder in `sprites` of the image, or else the name of its file |
 
-A room of a public project goes to Tiled and back with the same instances, tiles and backgrounds. A map that begins in
-Tiled can have things that a room does not:
+In Tiled you can move, turn, scale, copy, add and delete. Each change goes into the room, and each other member stays as
+it was:
+
+- An object with a type becomes an instance.
+- An object with a tile that has its own image, and with no type, becomes a sprite on an asset layer.
+- A group becomes a folder of layers.
+- A copy of an instance gets a name of its own.
+
+A map that begins in Tiled can have things that a room does not:
 
 - A layer of a room has one tileset. A layer with the tiles of two goes out as two layers.
 - The first tile of a tileset is always empty in GameMaker. The export gives a note for a layer that has it.
-- An object with no type stays out, and so does the size of an object.
+- An object with no type and no picture stays out, and so does the size of an object with a type.
 - A map with other cells than squares and an infinite map do not export.
+
+The checks of reddo send the 387 rooms of 131 public projects of GameMaker there and back, from 2.0 to 2026. Each room
+comes back with each byte that it had. The ResourceTool of GameMaker loads the rooms that changed in Tiled.
 
 ### Images and notes
 
 The paths of the images go from the folder of the project. Thus write the maps into that folder, or move the images with
-them. The export gives a note for each thing that stays out, except for the creation order.
+them. The export gives a note for each thing that stays out.
 
 ## Values
 
@@ -196,5 +217,22 @@ end
 
 `item` is one item of a list, and `set` gives the members after a body.
 
-The import makes the file again from its text and compares the two. A file that a person wrote with other blanks or line
-ends does not come back the same, and the import gives a note.
+The keys of a statement can have any order, and so can the statements of a body. The file has the order of its program.
+The items of one list stay one after the other.
+
+An object of a list whose members are not those of its kind has the word `object` after its name:
+
+```text
+object object name inst_1 x 8.0 y 16.0
+```
+
+The import makes the file again from its text and compares the two. A file that a person changed by hand can have other
+blanks than those of its program. Then the text has a line for each such place, before the first statement:
+
+```text
+format gamemaker2024
+blank 1448 "\n\t\t"
+```
+
+The number counts the words of the file before the blanks. `\t` is a tab, `\n` a line end and `\r` a return. You can
+delete these lines, and the file then has the blanks of its program.
