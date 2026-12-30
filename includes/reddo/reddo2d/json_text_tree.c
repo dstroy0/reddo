@@ -269,18 +269,17 @@ void json_tree_ruled(JsonTree *tree, const Reddo2dRules *rules)
     }
 }
 
-// the string `text` of the tree, each entity as its byte
-static void write_string_put(const JsonWrite *write, StatementWord text)
+void json_string_put(VerbaLinea *out, StatementWord text, int entities)
 {
     unsigned int at = 0u;
     while (at < text.length)
     {
         // the span lies inside the text
         const unsigned int plain =
-            write->tree->entities ? (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text.text + at,
-                                                             .cap = text.length - at, .other = "&")
-                                  : (text.length - at);
-        (void)mmgr_line_put_n(write->out, text.text + at, plain);
+            entities ? (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text.text + at,
+                                                .cap = text.length - at, .other = "&")
+                     : (text.length - at);
+        (void)mmgr_line_put_n(out, text.text + at, plain);
         at += plain;
         const int left = at < text.length;
         const int quote =
@@ -288,9 +287,15 @@ static void write_string_put(const JsonWrite *write, StatementWord text)
             (EMBED_CALL(memor.cmp, MemoriaCfg, .src = text.text + at, .other = "&quot;", .bytes = 6u) == 0);
         const int mark = left && ((text.length - at) >= 5u) &&
                          (EMBED_CALL(memor.cmp, MemoriaCfg, .src = text.text + at, .other = "&amp;", .bytes = 5u) == 0);
-        mmgr_line_put(write->out, quote ? "\\\"" : (left ? "&" : ""));
+        mmgr_line_put(out, quote ? "\\\"" : (left ? "&" : ""));
         at += quote ? 6u : (mark ? 5u : (left ? 1u : 0u));
     }
+}
+
+// the string `text` of the tree, each entity as its byte
+static void write_string_put(const JsonWrite *write, StatementWord text)
+{
+    json_string_put(write->out, text, write->tree->entities);
 }
 
 // the template `text`, with `name` in place of `*` and the name of the root in place of `@`

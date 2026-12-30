@@ -838,6 +838,13 @@ static void refusals_checked(void)
     unsigned int line = 0u;
     check_that((fixture_imported("{\"skeleton\":", "cut", &line) == REDDO2D_MARKUP) && (s_file[0] == '\0'),
                "a file that does not read as JSON is a refusal, and the text stays empty");
+    static const char s_dotted[] = "bone root.b%2e04.c%252e\n";
+    check_that((fixture_imported("{\"skeleton\":{\"spine\":\"4.2.11\"},\"bones\":[{\"name\":\"root\"},"
+                                 "{\"name\":\"b.04\",\"parent\":\"root\"},{\"name\":\"c%2e\",\"parent\":\"b.04\"}]}",
+                                 "dotted", &line) == REDDO2D_READ) &&
+                   EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_file, .cap = CHECK_FILE, .other = s_dotted,
+                              .other_len = EMBED_SIZEOF(s_dotted) - 1u, .other_cap = EMBED_SIZEOF(s_dotted)),
+               "a dot of a name goes into its chain as a sign");
     check_that(fixture_imported("{\"skeleton\":{\"spine\":\"2.1.27\"},\"bones\":[]}", "old", &line) == REDDO2D_UNKNOWN,
                "a version before 3.5 is a refusal");
     check_that((fixture_imported("{\"skeleton\":{\"spine\":\"3.8.99\"},\n\"bones\":[{\"name\":\"root\"},\n"

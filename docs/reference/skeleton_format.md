@@ -64,6 +64,9 @@ different kinds can share a name, as in Spine. Each of `ik`, `transform`, `path`
 A name can hold blanks, commas and brackets. It then stands in double quotes, and so does the name before the timeline
 of a key. A name holds no double quote and no tab.
 
+A dot parts two links of a chain. Thus a dot inside one name is `%2e`, as in `bone root.arm%2e01`. The import from Spine
+puts it there, and the export gives the dot back. A name that has the text `%2e` itself has `%252e`.
+
 ```
 bone "root.left arm" x 4
 animation "run fast"

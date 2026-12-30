@@ -401,7 +401,11 @@ static void paths_checked(void)
          "vertices 1 root -1 0 1 1 root 0 0 1 1 root 10 0 1\nvertices 1 root.far -10 0 1 1 root.far 0 0 1 1 root.far 9 "
          "0 "
          "1\nend\nend\n",
-         "\"lengths\":[30,30]", "a path with weights takes its lengths from the places of its bones"}};
+         "\"lengths\":[30,30]", "a path with weights takes its lengths from the places of its bones"},
+        {"skeleton a\nbone root\nbone root.b%2e04\nbone root.c%252e\n", "\"name\":\"b.04\"",
+         "the sign of a dot is a dot in the name"},
+        {"skeleton a\nbone root\nbone root.b%2e04\nbone root.c%252e\n", "\"name\":\"c%2e\"",
+         "and the sign of a % is a %"}};
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_paths) / EMBED_SIZEOF(s_paths[0])); at += 1u)
     {
         const CheckPath *const path = &s_paths[at];
@@ -416,7 +420,8 @@ static void paths_checked(void)
             (answer == REDDO2D_READ) &&
                 EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = platform_text_bytes(&json),
                            .cap = platform_text_size(&json), .other = path->lengths,
-                           .other_len = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = path->lengths, .cap = 64u)),
+                           .other_len = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = path->lengths, .cap = 64u),
+                           .other_cap = 64u),
             path->what);
         platform_text_ended(&json);
     }

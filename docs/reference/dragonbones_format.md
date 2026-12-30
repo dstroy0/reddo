@@ -1,21 +1,58 @@
 # DragonBones files
 
-reddo takes the skeletons and the texture atlases of [DragonBones](https://github.com/DragonBones). Each file becomes a
-text, and that text becomes the same file again, bit for bit.
+reddo takes the skeletons and the texture atlases of [DragonBones](https://github.com/DragonBones). A skeleton becomes a
+skeleton of reddo with its animations and its images. Each file also becomes a text, and that text becomes the same file
+again, bit for bit.
 
 ```text
 reddo import hero_ske.json
+reddo hero.skeleton
 reddo export hero.armature out dragonbones
 ```
 
-| File | Text |
+The first line gives you two things: a skeleton of reddo with its images, and a text of the file itself. Open the
+skeleton in the editor, or use it in a game. The third line writes the file of DragonBones from its text.
+
+| File of DragonBones | What the import writes |
 |---|---|
-| a skeleton, `<name>_ske.json` | `<name>.armature` |
-| a texture atlas, `<name>_tex.json` | `<name>.textureatlas` |
+| a skeleton, `<name>_ske.json` | `<name>.skeleton`, `<name>.armature` |
+| its texture atlas, `<name>_tex.json` | `<name>.atlas`, and each image in the folder `images` |
+| a texture atlas alone | `<name>.textureatlas` |
 
-The files of the versions 5.0, 5.5 and 5.6 go in and out.
+A file with more than one armature gives a skeleton with the name of each. The import reads the atlas beside the
+skeleton. The files of the versions 5.0, 5.5 and 5.6 go in and out.
 
-## A skeleton
+## The skeleton of reddo
+
+| DragonBones | reddo |
+|---|---|
+| a bone, with its inherit | a bone |
+| a slot with its color and its blend mode | a `slot`. An offset of the color becomes its dark color |
+| an image | a region. An image with a skew becomes a mesh of four vertices |
+| a mesh with its weights, and a mesh that shares another one | a mesh, and a linked mesh |
+| a box, an ellipse or a polygon | a bounding box |
+| an IK | an `ik` |
+| the frames of an animation, with their curves | keys with the same curves |
+| an ease in and out, or a curve of more than one part | keys with a key between them |
+| the events, the sounds and the actions of a frame | events. A sound is `soundEvent`, and the start of an animation is `playEvent` |
+
+Two bones can look different in the editor of the two programs:
+
+- A bone that takes no scale from its parent gets the turn that shows the same picture. Where the frames of its turn
+  cannot give that, it has more keys than in DragonBones.
+- The first bone of an IK of two bones can get a helper bone above it, with the end `-ik-parent`. The IK of Spine moves
+  only bones that take the scale of their parent.
+
+These things have no match, and the import gives a note for each:
+
+- An armature inside an armature becomes a point at its place.
+- A surface becomes a bone, and it bends no mesh. An animation that blends others stays out.
+- A blend mode other than normal, add, multiply and screen becomes the normal one.
+
+The 114 public armatures of DragonBones with no surface have the same pose in reddo. Each vertex of each animation is
+within a tenth of a unit of the runtime of DragonBones.
+
+## The text of a skeleton
 
 ```text
 format dragonbones variant 8
@@ -73,7 +110,7 @@ skin :
 end
 ```
 
-## A texture atlas
+## The text of a texture atlas
 
 ```text
 format dragonbones variant 8

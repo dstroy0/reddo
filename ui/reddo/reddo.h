@@ -300,6 +300,30 @@ int reddo_asset_is(const char *path);
 int reddo_asset_word(const char *word);
 // The file at `path` imported as a text beside it. 1, or 0 with the refusal said
 int reddo_asset_imported(const char *path);
+// The file at `path` read whole into a cell, which goes into `bytes` for the caller to give back, with its size into
+// `size`. The answer is REDDO2D_READ, or a refusal with no cell
+unsigned int reddo_asset_read(const char *path, char **bytes, unsigned long long *size);
+// Each note `<line>: <text>` of `notes` said for the file at `path`. A line of 0 names no line
+void reddo_asset_notes_said(const char *path, PlatformText *notes);
+// The path `path` cut into its folder, `.` for none, and the name of its file. The two texts have PATH_MAX_LEN and
+// REDDO2D_CHAIN_BYTES bytes. 1, or 0 for a path past its bound
+int reddo_asset_path_cut(const char *path, char *folder, char *name);
+// the message that an import wrote the file `file`
+void reddo_asset_written(const char *file);
+
+// What an import of DragonBones gives for its skeletons: the path of its file, the `size` bytes of that file, and the
+// `length` bytes of its text
+typedef struct
+{
+    const char *path;
+    const char *bytes;
+    unsigned long long size;
+    const char *text;
+    unsigned int length;
+} ReddoArmatureCfg;
+// The skeleton of each armature of the import of `args` beside its file, with the images of its texture atlas. 1, or 0
+// with each refusal said (reddo_import_armature.c)
+int reddo_armature_imported(const ReddoArmatureCfg *args);
 // The text at `path` exported as a file of the program `word` into the folder `folder`. 1, or 0 with the refusal said
 int reddo_asset_exported(const char *path, const char *folder, const char *word);
 

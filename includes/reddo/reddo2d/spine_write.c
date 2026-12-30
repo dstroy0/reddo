@@ -50,6 +50,32 @@ static void spine_changed(char *text, char from, char to)
     }
 }
 
+// The signs `%2e` and `%25` of the link `name` as a dot and as a `%`, as the import put them (spine.c)
+static void spine_link_read(char *name)
+{
+    char read[REDDO2D_CHAIN_BYTES];
+    VerbaLinea line = mmgr_line_over(read, EMBED_SIZEOF(read));
+    // a name is below REDDO2D_CHAIN_BYTES bytes
+    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES);
+    embed_word at = 0u;
+    while (at < length)
+    {
+        const embed_word plain =
+            EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = name + at, .cap = length - at, .other = "%");
+        (void)mmgr_line_put_n(&line, name + at, plain);
+        at += plain;
+        const embed_bool two = ((at + 2u) < length) && (name[at + 1u] == '2');
+        const embed_bool dot = two && (name[at + 2u] == 'e');
+        const embed_bool sign = two && (name[at + 2u] == '5');
+        mmgr_line_put(&line, dot ? "." : ((at < length) ? "%" : ""));
+        at += (dot || sign) ? 3u : ((at < length) ? 1u : 0u);
+    }
+    // the name that a read gives is no longer than the link
+    const embed_word whole = mmgr_line_finish(&line);
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = name, .val = 0, .bytes = REDDO2D_CHAIN_BYTES);
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = name, .src = read, .bytes = whole);
+}
+
 // The last `links` links of `chain` into `name`, with a `-` for each dot between them. The answer is 1 where the chain
 // has more links before them, else 0
 static int spine_name_cut(const char *chain, unsigned int links, char *name)
@@ -70,6 +96,7 @@ static int spine_name_cut(const char *chain, unsigned int links, char *name)
     EMBED_CALL(memor.set, MemoriaCfg, .dst = name, .val = 0, .bytes = REDDO2D_CHAIN_BYTES);
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = name, .src = chain + first, .bytes = length - first);
     spine_changed(name, '.', '-');
+    spine_link_read(name);
     return more;
 }
 

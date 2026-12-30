@@ -136,7 +136,7 @@ static unsigned int spine_counted(SpineImport *import, unsigned int root, unsign
 }
 
 // The record of the place `order` of the table `table` from the node `node` of the kind `kind`, with its name. The
-// name of a bone or a `slot` is a link of a chain. The answer is REDDO2D_READ, or a refusal of spine_text
+// chain of a bone or a `slot` takes the name as a link. The answer is REDDO2D_READ, or a refusal of spine_text
 static unsigned int spine_record_filled(SpineImport *import, unsigned int table, unsigned int order, unsigned int node,
                                         unsigned int kind)
 {
@@ -148,8 +148,8 @@ static unsigned int spine_record_filled(SpineImport *import, unsigned int table,
     const embed_bool constraint = table == SPINE_CONSTRAINTS;
     const SpineRules rules = spine_record_rules(
         import, spine_ruled(import, constraint ? spine_kind_words[kind] : s_words[table], EMBED_NULL));
-    return spine_text(import, spine_key_member(import, node, rules, "chain"), EMBED_NULL,
-                      constraint ? SPINE_NAME : SPINE_LINK, record->name, REDDO2D_CHAIN_BYTES);
+    return spine_text(import, spine_key_member(import, node, rules, "chain"), EMBED_NULL, SPINE_NAME, record->name,
+                      REDDO2D_CHAIN_BYTES);
 }
 
 // The records of the table `table` from the array `array`, from the place `first`, each of the kind `kind`. A kind of
@@ -170,24 +170,46 @@ static unsigned int spine_records_filled(SpineImport *import, unsigned int table
     return answer;
 }
 
+// The name `name` onto `line` as one link of a chain. A dot parts two links, and thus a dot of the name goes in as
+// `%2e`. A `%` that begins such a sign goes in as `%25`. The export gives each of them back (spine_write.c)
+static void spine_link_put(VerbaLinea *line, const char *name)
+{
+    // a name is below REDDO2D_CHAIN_BYTES bytes
+    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES);
+    embed_word at = 0u;
+    while (at < length)
+    {
+        const embed_word plain =
+            EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = name + at, .cap = length - at, .other = ".%");
+        (void)mmgr_line_put_n(line, name + at, plain);
+        at += plain;
+        const embed_bool sign = (at < length) && (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = name + at,
+                                                             .other = "%2e", .cap = REDDO2D_CHAIN_BYTES - at) ||
+                                                  EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = name + at,
+                                                             .other = "%25", .cap = REDDO2D_CHAIN_BYTES - at));
+        const char *const one = sign ? "%25" : "%";
+        mmgr_line_put(line, (at < length) ? ((name[at] == '.') ? "%2e" : one) : "");
+        at += (at < length) ? 1u : 0u;
+    }
+}
+
 // The chain `front`, a dot and `name` put into `chain`, or `name` alone where `front` is empty. The answer is
 // REDDO2D_READ, or REDDO2D_TEXT_LONG past REDDO2D_CHAIN_BYTES
 static unsigned int spine_chain_joined(char *chain, const char *front, const char *name)
 {
-    // a chain and a name are below REDDO2D_CHAIN_BYTES bytes
-    const unsigned int front_length =
-        (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = front, .cap = REDDO2D_CHAIN_BYTES);
-    const unsigned int name_length =
-        (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES);
-    const unsigned int dot = (front_length == 0u) ? 0u : 1u;
-    if ((front_length + dot + name_length) >= REDDO2D_CHAIN_BYTES)
+    char joined[REDDO2D_CHAIN_BYTES];
+    VerbaLinea line = mmgr_line_over(joined, EMBED_SIZEOF(joined));
+    mmgr_line_put(&line, front);
+    mmgr_line_put(&line, (front[0] != '\0') ? "." : "");
+    spine_link_put(&line, name);
+    // a chain takes at most REDDO2D_CHAIN_BYTES with its end
+    const embed_word length = mmgr_line_finish(&line);
+    if (!mmgr_line_ok(&line) || (length >= REDDO2D_CHAIN_BYTES))
     {
         return REDDO2D_TEXT_LONG;
     }
     EMBED_CALL(memor.set, MemoriaCfg, .dst = chain, .val = 0u, .bytes = REDDO2D_CHAIN_BYTES);
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = chain, .src = front, .bytes = front_length);
-    chain[front_length] = (dot != 0u) ? '.' : '\0';
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = chain + front_length + dot, .src = name, .bytes = name_length);
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = chain, .src = joined, .bytes = length);
     return REDDO2D_READ;
 }
 

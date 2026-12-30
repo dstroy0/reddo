@@ -154,11 +154,10 @@ typedef struct
     unsigned int more_count;
 } SpineMembers;
 
-// The kinds of a text of Spine. A text holds any byte but a double quote, and a name also holds no blank and no
-// bracket. A link of a chain also holds no dot
+// The kinds of a text of Spine. A text holds any byte but a double quote, and a name also holds no tab.
+// A dot of a bone or of a `slot` goes into its chain as a sign (spine.c)
 #define SPINE_TEXT 0u
 #define SPINE_NAME 1u
-#define SPINE_LINK 2u
 
 // the numbers of a list that change sign: the numbers at the even places (0) or at the odd places (1), or none
 #define SPINE_FLIP_ODD 1u
