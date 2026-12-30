@@ -43,9 +43,12 @@ The commands for a file, such as `new-project`, `save-as` and `import-psd`, take
 ## Test the whole window
 
 `python utils/test/harness.py window test` drives a window of its own through the door. It sends each command, presses
-each row of the menus and each chord, and uses the pointer at places all over the window. It fails where the window ends,
-stops its answers or has no handler for a command. The report is `build/window_test/report.md`. On Linux the test needs
-Xvfb, and nothing of it shows on the desktop.
+each row of the menus and each chord, and uses the pointer at places all over the window. On Linux it also presses each row
+of Preferences.
+
+The test fails where the window ends, stops its answers or has no handler for a command. It also fails where a setting
+does not save. The report is `build/window_test/report.md`. On Linux the test needs Xvfb, and nothing of it shows
+on the desktop.
 
 ## The door, for a program of your own
 

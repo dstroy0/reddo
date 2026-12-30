@@ -10,20 +10,22 @@ the windows run at the same time:
 - `game` has a game open.
 - `setup` has a skeleton open in setup mode, and `animate` has it in animate mode.
 
-Each window gets the commands of ui/reddo/commands.json in four ways:
+Each window gets the commands of ui/reddo/commands.json in these ways:
 
 - `door` sends each command bare, with its words filled, and with each choice of its words.
 - `mouse` goes with the pointer of the window through the menus to each row, and presses it.
 - `keys` presses each chord of the catalog.
 - `places` hovers, presses, drags and turns the wheel at places all over the window.
+- `preferences` presses each row of each tab of Preferences and types in the fields. It runs in the window of `setup`
+  alone, as Preferences is the same for each file, and not with --here.
 
-On Linux each window has an X display in memory. The window cannot reach the sound card, the session bus or the browser of
-the person. Thus nothing of the test shows on the desktop. The option --here puts the windows on the display of the
-caller, as Windows does.
+On Linux each window has an X display in memory. The window cannot reach the sound card, the network, the session bus or
+the browser of the person. Thus nothing of the test shows on the desktop. The option --here puts the windows on the
+display of the caller, as Windows does.
 
 The run fails where a window ends or stops its answers. It also fails where no state has a handler for a command, or
-where the mouse does not get to a row. The report goes to build/window_test/report.md, with a picture of each fault. With
---shots it has a picture after each command."""
+where the mouse does not get to a row. It fails too where no press in Preferences writes a setting. The report goes to
+build/window_test/report.md, with a picture of each fault. With --shots it has a picture after each command."""
 
 import argparse
 import json
@@ -44,7 +46,7 @@ import harness_window  # noqa: E402
 ROOT = harness_window.ROOT
 CATALOG = os.path.join(ROOT, "ui", "reddo", "commands.json")
 OUT = os.path.join(ROOT, "build", "window_test")
-WAYS = ("door", "mouse", "keys", "places")
+WAYS = ("door", "mouse", "keys", "places", "preferences")
 # the file of each state, from the top of the examples, and the options of its window
 STATES = {
     "game": ("reddo2d/demo.game", []),
@@ -61,6 +63,32 @@ END_S = 10.0
 # the distance of the places of the sweep, and the band at the top that has the buttons of the caption
 PLACE_STEP = 96
 PLACE_TOP = 48
+
+# The window of Preferences. Its tabs are in a band at the top, with the button that closes it at the right end. The rows
+# of a tab are under the band. A press goes to the box of a row and to the middle of its field. The wheel turns by
+# PREFERENCES_TURN notches between two pages of the rows. The sizes are those of a zoom of 100%
+PREFERENCES = "Preferences"
+PREFERENCES_TAB = 46
+PREFERENCES_TAB_START = 60
+PREFERENCES_TAB_STEP = 45
+PREFERENCES_END = 60
+PREFERENCES_ROWS = 80
+PREFERENCES_ROW = 30
+PREFERENCES_PRESSES = (231, 340)
+PREFERENCES_PAGES = 5
+PREFERENCES_TURN = 5
+PREFERENCES_S = 100.0
+# the rows of pixels that show which tab is open, over the place of the pointer, and the seconds of a draw
+PREFERENCES_BAND = (24, 34)
+PREFERENCES_DRAW_S = 0.15
+# two pictures of the band show one tab where fewer bytes than this share of them differ by more than the other number.
+# The lattice of the ground moves, and it changes each byte by a little
+PREFERENCES_SAME = 0.01
+PREFERENCES_APART = 40
+# the texts that each field of the settings gets, a tag of a language and a color
+PREFERENCES_TYPED = ("en", "#336699")
+# the setting that a press and a text do not write: a hotkey, which has a tab of its own
+PREFERENCES_OTHER = ("keys",)
 
 # the word that each word to fill gets, by its name. A word that is not here gets VALUE
 FILLED = {
@@ -98,6 +126,7 @@ def catalog_rows():
                 seen.add(command)
                 rows.append({"command": command, "args": item.get("args", ""), "keys": item.get("keys", ""),
                              "setting": bool(item.get("setting") or item.get("items")),
+                             "option": bool(item.get("setting")),
                              "presses": presses if on_bar and not item.get("hidden") else 0})
             walked(item.get("items", []), presses + 1, on_bar)
 
@@ -167,15 +196,17 @@ class Window:
 
     def words(self):
         """The command line of the window. Where the system lets a person hide a folder from one program, the window
-        gets no sound card."""
+        gets no sound card and no network."""
         path, more = STATES[self.state]
         words = [harness_window.program(), os.path.join(self.tree, path), "--no-save-prompt"] + more
-        if self.private and sys.platform.startswith("linux") and os.path.isdir("/dev/snd"):
-            hidden = ["unshare", "--user", "--map-root-user", "--mount", "sh", "-c",
-                      'mount -t tmpfs none /dev/snd && exec "$@"', "sh"]
+        if self.private and sys.platform.startswith("linux"):
+            card = os.path.isdir("/dev/snd")
+            hidden = ["unshare", "--user", "--map-root-user", "--mount", "--net", "sh", "-c",
+                      ("mount -t tmpfs none /dev/snd && " if card else "") + 'exec "$@"', "sh"]
             if subprocess.run(hidden + ["true"], capture_output=True, check=False).returncode == 0:
                 return hidden + words
-            raise SystemExit("window test: the sound card cannot be hidden from the window; --here runs it with sound")
+            if card:
+                raise SystemExit("window test: the sound card cannot be hidden from the window; --here runs it with sound")
         return words
 
     def start(self):
@@ -383,6 +414,30 @@ class Sweep:
             for x in range(PLACE_STEP // 4, width, PLACE_STEP):
                 self.act("places %d,%d" % (x, y), lambda left=x, top=y: self.placed(left, top))
 
+    def preferences(self):
+        # the presses go to the display itself, as the door has no pointer in this window
+        if self.window.private and self.state == "setup" and not self.options.only:
+            self.act("preferences", self.preferred)
+
+    def preferred(self):
+        self.window.answered("reddo-preferences")
+        words = [sys.executable, os.path.abspath(__file__), str(self.window.process.pid)]
+        try:
+            swept = subprocess.run(words, env=self.window.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                   timeout=PREFERENCES_S, check=False)
+        except subprocess.TimeoutExpired:
+            raise Ended("Preferences does not take its presses in %d s" % PREFERENCES_S) from None
+        self.window.answered("reddo-pointer", ["off"])
+        if swept.returncode:
+            self.fault("preferences", (swept.stdout + swept.stderr).strip()[-300:])
+            return
+        self.acts += int(swept.stdout)
+        with open(os.path.join(self.window.home, "settings.json"), encoding="utf-8") as kept:
+            written = {name.rpartition(".")[2] for name in json.load(kept)}
+        for row in self.rows:
+            if row["option"] and row["command"] not in PREFERENCES_OTHER and row["command"] not in written:
+                self.fault("preferences " + row["command"], "no press wrote the setting")
+
     def run(self):
         try:
             for way in self.options.ways or WAYS:
@@ -440,6 +495,48 @@ def cmd_test(a):
     return 1 if faults or nowhere else 0
 
 
+def preferences_swept(process_id):
+    """Each tab of Preferences and each row of the tabs pressed, in the window of the process. The number of presses.
+
+    The rows go from the last to the first, and the tabs too. Thus the zoom, which moves each row, is the last one"""
+    win = harness_window.screen()
+    until = time.monotonic() + START_S
+    handle = 0
+    while not handle and time.monotonic() < until:
+        handle, _ = win.titled_window(process_id, PREFERENCES)
+        time.sleep(0.05)
+    if not handle:
+        raise SystemExit("Preferences did not open")
+    width, height = win.client_size(handle)
+    middle = height // 2
+    presses = 0
+    band = b""
+    for tab in reversed(range(PREFERENCES_TAB_START, width - PREFERENCES_END, PREFERENCES_TAB_STEP)):
+        win.pointer_sent(handle, tab, PREFERENCES_TAB, True, True)
+        time.sleep(PREFERENCES_DRAW_S)
+        shown = b"".join(win.screen_pixels(0, 0, width, PREFERENCES_BAND[1], handle)[PREFERENCES_BAND[0]:])
+        apart = sum(abs(one - other) > PREFERENCES_APART for one, other in zip(shown, band))
+        if band and apart < len(shown) * PREFERENCES_SAME:
+            # a wide tab has more than one of the places
+            continue
+        band = shown
+        win.wheel_sent(handle, width // 2, middle, PREFERENCES_PAGES * PREFERENCES_TURN)
+        for _ in range(PREFERENCES_PAGES):
+            for y in reversed(range(PREFERENCES_ROWS, height - PREFERENCES_ROW, PREFERENCES_ROW)):
+                for x in PREFERENCES_PRESSES:
+                    win.pointer_sent(handle, x, y, True, True)
+                    presses += 1
+                # the settings are the tab at the left end
+                for text in PREFERENCES_TYPED if tab == PREFERENCES_TAB_START else ():
+                    win.chars_sent(handle, text)
+                    win.keys_sent(handle, ["Enter"])
+                    win.pointer_sent(handle, x, y, True, True)
+            win.wheel_sent(handle, width // 2, middle, -PREFERENCES_TURN)
+        if win.titled_window(process_id, PREFERENCES)[0] != handle:
+            raise SystemExit("Preferences closed at the tab at %d" % tab)
+    return presses
+
+
 def register(window):
     """The test command, added to the window group."""
     p = window.add_parser("test", help="each command, menu row, chord and place of the window driven through its door",
@@ -450,3 +547,7 @@ def register(window):
     p.add_argument("--shots", action="store_true", help="a picture after each act")
     p.add_argument("--here", action="store_true", help="the windows on the display of the caller")
     p.set_defaults(fn=cmd_test)
+
+
+if __name__ == "__main__":
+    print(preferences_swept(int(sys.argv[1])))
