@@ -36,6 +36,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -163,6 +164,7 @@ class Window:
         self.tree = os.path.join(self.out, "tree")
         self.home = os.path.join(self.out, "home")
         self.server = None
+        self.runtime = None
         self.process = None
         self.pipe = None
         os.makedirs(self.out)
@@ -190,9 +192,12 @@ class Window:
             with open(path, "w", encoding="utf-8") as stub:
                 stub.write("#!/bin/sh\nexit 0\n")
             os.chmod(path, 0o755)
+        # the door is a socket in this folder, and the name of a socket has 107 bytes at most. The checkout can be deep
+        self.runtime = tempfile.mkdtemp(prefix="reddo-", dir="/tmp")
         for name in ("WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XAUTHORITY"):
             self.env.pop(name, None)
-        self.env.update(DISPLAY=":" + number, XDG_RUNTIME_DIR=self.out, PATH=stubs + os.pathsep + self.env["PATH"])
+        self.env.update(DISPLAY=":" + number, TMPDIR=self.runtime, XDG_RUNTIME_DIR=self.runtime,
+                        PATH=stubs + os.pathsep + self.env["PATH"])
 
     def words(self):
         """The command line of the window. Where the system lets a person hide a folder from one program, the window
@@ -304,6 +309,8 @@ class Window:
         if self.server is not None:
             self.server.terminate()
             self.server.wait()
+        if self.runtime is not None:
+            shutil.rmtree(self.runtime, ignore_errors=True)
 
 
 class Sweep:

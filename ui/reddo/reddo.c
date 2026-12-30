@@ -337,6 +337,15 @@ static int reddo_window_opened(Reddo *reddo)
         EMBED_CALL(window_system_position.motion_reduce, SystemPositionCfg, .system_read = reddo->system);
     EMBED_CALL(window_chrome.motion, WindowChromeCfg, .chrome = &reddo->chrome, .frame = &reddo->frame,
                .palette = reddo->palette, .menubar = &reddo->menubar, .time_ms = clock_milliseconds());
+    // The view lays its parts out as it opens, and the bars of its parts need a scale over 0. Windows gives the size
+    // while the window opens. The other systems give it with the first events, after this function
+    if ((reddo->frame.scale == 0) &&
+        !EMBED_CALL(reddo_chrome_sized, ReddoCfg, .reddo = reddo, .width = width, .height = height,
+                    .scale = EMBED_CALL(window_system_position.scale, SystemPositionCfg, .system_read = reddo->system)))
+    {
+        return EMBED_CALL(reddo_refused, ReddoCfg, .reddo = reddo,
+                          .text = command_line_message("reddo.block-not-there")) == 0;
+    }
     EMBED_CALL(window_work.init, WorkCfg, .work = &reddo->work);
     EMBED_CALL(window_work.open, WorkCfg, .work = &reddo->work,
                .table = reddo->game ? reddo_gameview_work_table() : reddo_skeletonview_work_table(),
