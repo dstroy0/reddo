@@ -1,0 +1,439 @@
+rrs 1
+# The ruleset of LDtk 1.5 for the texts of reddo (json_text.h). It has a project, a `.ldtk` file, and a level with a file
+# of its own, a `.ldtkl` file. The names are those of the JSON format of LDtk, https://ldtk.io/json.
+#
+# The order of the members is that of the files that LDtk writes. The rule for the lines is that of its writer, the class
+# JsonPretty of deepnightLibs.
+ruleset ldtk
+version 1.5
+print tabs 1 gap 2 fit 85 numbers 35
+
+record level at root in layerInstances
+member __header__ value print lines given true
+member identifier value
+member iid value
+member uid value
+member worldX value
+member worldY value
+member worldDepth value default 0
+member pxWid value
+member pxHei value
+member __bgColor value default #37494E
+member bgColor value
+member useAutoIdentifier value default false
+member bgRelPath value default null
+member bgPos value default null
+member bgPivotX value default 0.5
+member bgPivotY value default 0.5
+member __smartColor value
+member __bgPos object in background default null
+member externalRelPath value default null
+member fieldInstances list in field default []
+member layerInstances list in layer default null
+member __neighbours list in neighbour default []
+
+record map at root in defs
+member __header__ value print lines
+member iid value
+member jsonVersion value
+member appBuildId value
+member nextUid value
+member identifierStyle value default Capitalize
+member toc list in contents default []
+member worldLayout value
+member worldGridWidth value
+member worldGridHeight value
+member defaultLevelWidth value default 256
+member defaultLevelHeight value default 256
+member defaultPivotX value default 0
+member defaultPivotY value default 0
+member defaultGridSize value
+member defaultEntityWidth value default 16
+member defaultEntityHeight value default 16
+member bgColor value
+member defaultLevelBgColor value
+member minifyJson value default false
+member externalLevels value default false
+member exportTiled value default false
+member simplifiedExport value default false
+member imageExportMode value default None
+member exportLevelBg value default true
+member pngFilePattern value default null
+member backupOnSave value default false
+member backupLimit value default 10
+member backupRelPath value default null
+member levelNamePattern value default %world_Level_%idx
+member tutorialDesc value
+member customCommands value default []
+member flags value
+member defs object in defs
+member levels list in level
+member worlds value default []
+member dummyWorldIid value
+
+record layer
+member __identifier value
+member __type value
+member __cWid value
+member __cHei value
+member __gridSize value default 16
+member __opacity value default 1
+member __pxTotalOffsetX value default 0
+member __pxTotalOffsetY value default 0
+member __tilesetDefUid value
+member __tilesetRelPath value
+member iid value
+member levelId value
+member layerDefUid value
+member pxOffsetX value default 0
+member pxOffsetY value default 0
+member visible value default true
+member optionalRules value default []
+member intGridCsv rows key data columns __cWid default []
+member autoLayerTiles list in autotile default []
+member seed value
+member overrideTilesetUid value default null
+member gridTiles list in tile default []
+member entityInstances list in object default []
+
+record object
+member __identifier value
+member __grid value
+member __pivot value
+member __tags value
+member __tile object in tilepart default null
+member __smartColor value
+member iid value
+member width value
+member height value
+member defUid value
+member px value
+member fieldInstances list in field default []
+member __worldX value given true
+member __worldY value given true
+
+record field
+member __identifier value
+member __type value
+member __value value
+member __tile object in tilepart default null
+member defUid value
+member realEditorValues list in editorvalue default []
+
+record tile
+member px value
+member src value
+member f value default 0
+member t value
+member d value
+member a value default 1
+
+record autotile
+member px value
+member src value
+member f value default 0
+member t value
+member d value
+member a value default 1
+
+record defs
+member layers list in layerdef default []
+member entities list in entitydef default []
+member tilesets list in tilesetdef default []
+member enums list in enumdef default []
+member externalEnums list in externalenum default []
+member levelFields list in fielddef default []
+
+record layerdef
+member __type value
+member identifier value
+member type value
+member uid value
+member doc value default null
+member uiColor value
+member gridSize value
+member guideGridWid value default 0
+member guideGridHei value default 0
+member displayOpacity value default 1
+member inactiveOpacity value default 1
+member hideInList value default false
+member hideFieldsWhenInactive value default true
+member canSelectWhenInactive value default true
+member renderInWorldView value default true
+member pxOffsetX value default 0
+member pxOffsetY value default 0
+member parallaxFactorX value default 0
+member parallaxFactorY value default 0
+member parallaxScaling value default true
+member requiredTags value default []
+member excludedTags value default []
+member autoTilesKilledByOtherLayerUid value default null
+member uiFilterTags value default []
+member useAsyncRender value given true
+member intGridValues list in gridvalue default []
+member intGridValuesGroups list in gridgroup default []
+member autoRuleGroups list in rulegroup default []
+member autoSourceLayerDefUid value default null
+member tilesetDefUid value
+member tilePivotX value default 0
+member tilePivotY value default 0
+member biomeFieldUid value default null
+
+record entitydef
+member identifier value
+member uid value
+member tags value
+member exportToToc value default false
+member allowOutOfBounds value default false
+member doc value default null
+member width value
+member height value
+member resizableX value default false
+member resizableY value default false
+member minWidth value default null
+member maxWidth value default null
+member minHeight value default null
+member maxHeight value default null
+member keepAspectRatio value default false
+member tileOpacity value default 1
+member fillOpacity value
+member lineOpacity value
+member hollow value default false
+member color value
+member renderMode value default Tile
+member showName value default true
+member tilesetId value
+member tileRenderMode value default FitInside
+member tileRect object in tilerect default null
+member uiTileRect object in uitilerect default null
+member nineSliceBorders value default []
+member maxCount value default 0
+member limitScope value default PerLevel
+member limitBehavior value default MoveLastOne
+member pivotX value default 0.5
+member pivotY value
+member fieldDefs list in fielddef default []
+
+record enumdef
+member identifier value
+member uid value
+member values list in enumvalue
+member iconTilesetUid value
+member externalRelPath value default null
+member externalFileChecksum value default null
+member tags value default []
+
+record externalenum
+member identifier value
+member uid value
+member values list in enumvalue
+member iconTilesetUid value default 45
+member externalRelPath value default externEnums.txt
+member externalFileChecksum value default a9f1cf418e8ee3d8801c0dea9d79d87b
+member tags value default []
+
+record tilesetdef
+member __cWid value
+member __cHei value
+member identifier value
+member uid value
+member relPath value
+member embedAtlas value default null
+member pxWid value
+member pxHei value
+member tileGridSize value
+member spacing value default 0
+member padding value default 0
+member tags value default []
+member tagsSourceEnumUid value default null
+member enumTags list in enumtag default []
+member customData list in customdata default []
+member savedSelections list in selection default []
+member cachedPixelData object in pixels
+
+record fielddef
+member identifier value
+member doc value default null
+member __type value
+member uid value
+member type value
+member isArray value default false
+member canBeNull value default false
+member arrayMinLength value default null
+member arrayMaxLength value default null
+member editorDisplayMode value
+member editorDisplayScale value default 1
+member editorDisplayPos value default Above
+member editorLinkStyle value
+member editorDisplayColor value default null
+member editorAlwaysShow value default false
+member editorShowInWorld value default true
+member editorCutLongValues value default true
+member editorTextSuffix value default null
+member editorTextPrefix value default null
+member useForSmartColor value default false
+member exportToToc value default false
+member searchable value default false
+member min value default null
+member max value default null
+member regex value default null
+member acceptFileTypes value default null
+member defaultOverride value default null
+member textLanguageMode value default null
+member symmetricalRef value default false
+member autoChainRef value default false
+member allowOutOfLevelRef value default true
+member allowedRefs value default OnlySame
+member allowedRefsEntityUid value default null
+member allowedRefTags value default []
+member tilesetUid value
+
+record rulegroup
+member uid value
+member name value
+member color value
+member icon object in icon default null
+member active value default true
+member isOptional value default false
+member rules list in rule
+member usesWizard value default false
+member requiredBiomeValues value default []
+member biomeRequirementMode value default 0
+
+record rule
+member uid value
+member active value default true
+member size value default 3
+member tileRectsIds value
+member alpha value default 1
+member chance value default 1
+member breakOnMatch value default true
+member pattern value
+member flipX value default false
+member flipY value default false
+member xModulo value default 1
+member yModulo value default 1
+member xOffset value default 0
+member yOffset value default 0
+member tileXOffset value default 0
+member tileYOffset value default 0
+member tileRandomXMin value default 0
+member tileRandomXMax value default 0
+member tileRandomYMin value default 0
+member tileRandomYMax value default 0
+member checker value default None
+member tileMode value default Single
+member pivotX value default 0
+member pivotY value default 0
+member outOfBoundsValue value default null
+member invalidated value given true
+member perlinActive value default false
+member perlinSeed value
+member perlinScale value default 0.2
+member perlinOctaves value default 2
+
+record gridvalue
+member value value
+member identifier value
+member color value
+member tile object in gridtile default null
+member groupUid value default 0
+
+record gridgroup
+member uid value
+member identifier value
+member color value
+
+record enumvalue
+member id value
+member tileRect object in tilerect default null
+member color value
+
+record tilerect
+member tilesetUid value
+member x value
+member y value
+member w value
+member h value
+
+record uitilerect
+member tilesetUid value
+member x value
+member y value
+member w value
+member h value
+
+record icon
+member tilesetUid value
+member x value
+member y value
+member w value
+member h value
+
+record tilepart
+member tilesetUid value
+member x value
+member y value
+member w value
+member h value
+
+record gridtile
+member tilesetUid value
+member x value
+member y value
+member w value
+member h value
+
+record neighbour
+member levelIid value
+member dir value
+
+record editorvalue
+member id value
+member params value
+
+record contents
+member identifier value
+member instances list in reference default []
+member instancesData list in instance default []
+
+record instance
+member iids flat in ids
+member worldX value
+member worldY value
+member widPx value default 16
+member heiPx value default 16
+member fields value default {}
+
+record reference
+member worldIid value default "184db511-8990-11ee-a4d6-4f9aef2dd246"
+member levelIid value
+member layerIid value
+member entityIid value
+
+record ids
+member worldIid value default "184db511-8990-11ee-a4d6-4f9aef2dd246"
+member levelIid value
+member layerIid value
+member entityIid value
+
+record enumtag
+member enumValueId value
+member tileIds value
+
+record customdata
+member tileId value default 15
+member data value default test
+
+record selection
+member ids value
+member mode value default Random
+
+record pixels
+member opaqueTiles value
+member averageColors value
+
+record background
+member topLeftPx value
+member scale value
+member cropRect value

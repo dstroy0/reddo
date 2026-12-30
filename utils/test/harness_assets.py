@@ -24,6 +24,8 @@ import harness_spine
 PROGRAMS = {
     "tiled": {".tmx": ".map", ".tsx": ".tileset", ".tx": ".template"},
     "aseprite": {".aseprite": ".sprite", ".ase": ".sprite"},
+    "gamemaker": {".yy": ""},
+    "ldtk": {".ldtk": ".map", ".ldtkl": ".level"},
 }
 
 
@@ -31,6 +33,11 @@ def version_of(data, program):
     """The version of the format that a file of Tiled gives, or the bits of a pixel of a file of Aseprite."""
     if program == "aseprite":
         return "%d bit" % int.from_bytes(data[12:14], "little")
+    if program == "ldtk":
+        found = re.search(rb"\"jsonVersion\": ?\"([^\"]+)\"", data)
+        return found.group(1).decode() if found else "none"
+    if program == "gamemaker":
+        return ("2024" if b"\"$GM" in data else "2.3" if b"\"resourceType\"" in data else "2.0") + (" room" if b"\"GMRoom\"" in data else " sprite" if b"\"GMSprite\"" in data else " tileset" if b"\"GMTileSet\"" in data else " other")
     found = re.search(rb"<(?:map|tileset) version=\"([^\"]+)\"", data)
     return found.group(1).decode() if found else "none"
 
@@ -39,6 +46,8 @@ def is_file(data, program):
     """Whether the bytes are a file of the program. A source of TypeScript has the end `.tsx` too."""
     if program == "aseprite":
         return data[4:6] == b"\xe0\xa5"
+    if program in ("gamemaker", "ldtk"):
+        return data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"{")
     return data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<?xml")
 
 
@@ -47,7 +56,9 @@ def imported_as(reddo, copy, folder, end):
     done = subprocess.run([reddo, "import", copy], stdin=subprocess.DEVNULL, capture_output=True, text=True,
                           errors="replace", timeout=harness_spine.SECONDS)
     said = done.stdout + done.stderr
-    names = [name for name in os.listdir(folder) if name.endswith(end)]
+    # a program with one end for each kind of file has the kind in the end of the text
+    ends = (end,) if end else (".map", ".tileset", ".sprite", ".level", ".asset")
+    names = [name for name in os.listdir(folder) if name.endswith(ends)]
     if done.returncode != 0 or len(names) != 1:
         raise ValueError("import: " + said.strip()[-300:].replace("\n", " | "))
     return os.path.join(folder, names[0]), said.count(": note: ")
@@ -122,7 +133,7 @@ def cmd_assets(args):
             results[at] = rounded(job)
     table = collections.defaultdict(collections.Counter)
     lines = []
-    text = program == "tiled"
+    text = program != "aseprite"
     for at, (name, version, refusal, first, notes) in enumerate(results):
         row = table[(os.path.splitext(name)[1], version)]
         row["refused" if refusal else "different" if first else "same"] += 1
@@ -140,7 +151,7 @@ def cmd_assets(args):
         out.write("\n".join(lines) + "\n")
     print("\n".join(lines[:args.most]))
     for (kind, version), states in sorted(table.items()):
-        print("%-9s %-6s %4d the same, %4d different, %4d refused, %4d notes" % (
+        print("%-9s %-12s %4d the same, %4d different, %4d refused, %4d notes" % (
             kind, version, states["same"], states["different"], states["refused"], states["notes"]))
     same = sum(states["same"] for states in table.values())
     print("%s: %d of %d files have each bit of the file that went in, and %d copies did not go" % (

@@ -18,7 +18,7 @@
 
 // the bytes of a ruleset of the check, and of the cell of its tables
 #define CHECK_TEXT_BYTES 32768u
-#define CHECK_CELL_BYTES 262144u
+#define CHECK_CELL_BYTES 524288u
 
 static char s_text[CHECK_TEXT_BYTES];
 static double s_cell[CHECK_CELL_BYTES / EMBED_SIZEOF(double)];
@@ -281,8 +281,8 @@ static void refusals_checked(void)
         {"rrs 1\nruleset a\nversion 1\nrecord a\nflag a 256 true\n", REDDO2D_RANGE, 5u, "bits past one byte"},
         {"rrs 1\nruleset a\nversion 1\nrecord a\nrow b b number from a\n", REDDO2D_NAME_UNKNOWN, 5u,
          "a value from no row"},
-        {"rrs 1\nruleset a\nversion 1\nrecord a_name_that_runs_past_the_bytes_of_a_word\n", REDDO2D_TEXT_LONG, 4u,
-         "a word past its bound"}};
+        {"rrs 1\nruleset a\nversion 1\nrecord a_name_that_runs_past_the_bytes_of_a_word_of_a_ruleset_in_its_record\n",
+         REDDO2D_TEXT_LONG, 4u, "a word past its bound"}};
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_refusals) / EMBED_SIZEOF(s_refusals[0])); at += 1u)
     {
         const CheckRefusal *const refusal = &s_refusals[at];

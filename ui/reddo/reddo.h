@@ -293,8 +293,8 @@ int reddo_imported(const ReddoWordsCfg *args);
 // (reddo_import_words.c)
 int reddo_file_refused(const char *path, unsigned int line, unsigned int answer);
 
-// 1 where the end of the path `path` is that of a file of Tiled or of Aseprite, which goes into a text of reddo
-// (reddo_asset_text.c)
+// 1 where the end of the path `path` is that of a file of Tiled, Aseprite, GameMaker or LDtk, which goes into a text of
+// reddo (reddo_asset_text.c)
 int reddo_asset_is(const char *path);
 // 1 where the word `word` of an export is one of those programs
 int reddo_asset_word(const char *word);

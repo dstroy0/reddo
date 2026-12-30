@@ -1,0 +1,208 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// json_text_test.c: the check of the texts of the JSON files of GameMaker and LDtk. Each text goes out as its file, and
+// the file comes in as the same text. The check looks for the lines of each program in its file.
+//
+// Then come packed tiles, a thing that no ruleset has, and a file with other lines than its program writes. Last are
+// the refusals, each with its line
+#include "../../../../../../includes/reddo/reddo2d/json_text.h"
+#include "../../../check/check.h"
+#include "cellularum_laboro/cellularum_laboro.h"
+#include "platform/platform.h"
+
+// the bytes of a text or of a file of the check at most
+#define CHECK_TEXT 32768u
+static char s_file[CHECK_TEXT];
+static char s_text[CHECK_TEXT];
+static char s_notes[CHECK_TEXT];
+static unsigned int s_line;
+static unsigned int s_root;
+
+static unsigned int length_of(const char *text)
+{
+    return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = CHECK_TEXT);
+}
+
+// the bytes of `text` into `out` of CHECK_TEXT bytes with a 0 after them, and then the end of `text`
+static void text_kept(PlatformText *text, char *out)
+{
+    const unsigned long long size = platform_text_size(text);
+    const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
+    const int whole = platform_text_read(text, 0ULL, out, kept);
+    out[whole ? kept : 0ULL] = '\0';
+    platform_text_ended(text);
+}
+
+// the text `text` as a file of the program `program` into s_file: the answer
+static unsigned int exported(unsigned int program, const char *text)
+{
+    PlatformText file;
+    platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const unsigned int answer = EMBED_CALL(reddo2d_json_text.exported, Reddo2dJsonTextCfg, .text = text,
+                                           .length = length_of(text), .program = program, .text_out = &file,
+                                           .owner = g_view_owner, .root_out = &s_root, .line_out = &s_line);
+    text_kept(&file, s_file);
+    return answer;
+}
+
+// the file `file` as a text into s_text, with its notes into s_notes: the answer
+static unsigned int imported(unsigned int program, const char *file)
+{
+    PlatformText text;
+    PlatformText notes;
+    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const unsigned int answer = EMBED_CALL(
+        reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = file, .length = length_of(file), .program = program,
+        .text_out = &text, .notes_out = &notes, .owner = g_view_owner, .root_out = &s_root, .line_out = &s_line);
+    text_kept(&notes, s_notes);
+    text_kept(&text, s_text);
+    return answer;
+}
+
+static int same(const char *one, const char *other)
+{
+    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = one, .other = other, .cap = CHECK_TEXT) != 0;
+}
+
+static int holds(const char *text, const char *part)
+{
+    return EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = text, .cap = CHECK_TEXT, .other = part) != 0;
+}
+
+// the trip of the text `text` into a file whose root is `root`, and back, with no note
+static void trip_checked(unsigned int program, const char *text, unsigned int root, const char *what)
+{
+    const unsigned int out = exported(program, text);
+    const int rooted = s_root == root;
+    const unsigned int in = (out == REDDO2D_READ) ? imported(program, s_file) : out;
+    const int whole = rooted && (in == REDDO2D_READ) && (s_root == root) && (s_notes[0] == '\0') && same(s_text, text);
+    check_that(whole, (whole || (in != REDDO2D_READ)) ? what : s_text);
+}
+
+static const char s_room[] = "format gamemaker2024\n"
+                             "map name start parent folders/Rooms.yy height 720 width 1280 :\n"
+                             "  order name inst_1\n"
+                             "  objectgroup name Instances userdefinedDepth false :\n"
+                             "    object name inst_1 object obj_hero x 8.0 y 16.5 properties []\n"
+                             "  end\n"
+                             "  imagelayer colour 4278190080 depth 100 name Background image spr_sky stretch false\n"
+                             "  view visible true\n"
+                             "end\n";
+
+static void gamemaker_checked(void)
+{
+    trip_checked(
+        REDDO2D_JSON_GAMEMAKER,
+        "format gamemaker2024\n"
+        "tileset macroPageTiles.TileSerialiseData [] name walls parent folders/Tiles.yy image spr_walls tileheight 16 "
+        "tilewidth 16 tilecount 4\n",
+        REDDO2D_JSON_TILESET, "a tileset of 2024 comes back");
+    (void)exported(REDDO2D_JSON_GAMEMAKER, s_text);
+    check_that(
+        holds(s_file, "{\n  \"$GMTileSet\":\"v1\",\n  \"%Name\":\"walls\",\n") &&
+            holds(s_file, "  \"parent\":{\n    \"name\":\"Tiles\",\n    \"path\":\"folders/Tiles.yy\",\n  },\n") &&
+            holds(s_file, "\"path\":\"sprites/spr_walls/spr_walls.yy\",\n") && holds(s_file, "  \"tile_count\":4,\n}"),
+        "it has a comma after each member, its name two times, and the path of its sprite");
+    trip_checked(REDDO2D_JSON_GAMEMAKER,
+                 "format gamemaker2_3\n"
+                 "tileset image spr_walls tilewidth 16 tileheight 16 tilecount 4 parent folders/Tiles.yy name walls\n",
+                 REDDO2D_JSON_TILESET, "a tileset of 2.3 comes back");
+}
+
+static void rooms_checked(void)
+{
+    const unsigned int out = exported(REDDO2D_JSON_GAMEMAKER, s_room);
+    check_that((out == REDDO2D_READ) && (s_root == REDDO2D_JSON_MAP) &&
+                   holds(s_file, "  \"instanceCreationOrder\":[\n    {\"name\":\"inst_1\",\"path\":"
+                                 "\"rooms/start/start.yy\",},\n  ],\n") &&
+                   holds(s_file, "\"instances\":[\n        {\"$GMRInstance\":\"v4\",\"%Name\":\"inst_1\",") &&
+                   holds(s_file, "  \"roomSettings\":{\n    \"Height\":720,\n"),
+               "a room has each instance on one line, and its settings on lines of their own");
+    const int in = imported(REDDO2D_JSON_GAMEMAKER, s_file) == REDDO2D_READ;
+    PlatformText first;
+    platform_text_begun(&first, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    (void)mmgr_line_put_n(&first.line, s_file, length_of(s_file));
+    const int again = in && (s_notes[0] == '\0') && (exported(REDDO2D_JSON_GAMEMAKER, s_text) == REDDO2D_READ);
+    static char s_first[CHECK_TEXT];
+    text_kept(&first, s_first);
+    check_that(again && same(s_first, s_file), "the text of the import gives the room again");
+}
+
+// a layer of tiles as the runs that GameMaker has
+static void packed_checked(void)
+{
+    static const char s_tiles[] = "format gamemaker2024\n"
+                                  "map name start parent folders/Rooms.yy height 64 width 64 :\n"
+                                  "  layer depth 100 name Tiles height 2 width 4 tileset walls x 0 y 0 :\n"
+                                  "    data.packed :\n"
+                                  "      5 5 5 5\n"
+                                  "      1 2 2 0\n"
+                                  "    end\n"
+                                  "  end\n"
+                                  "end\n";
+    const unsigned int out = exported(REDDO2D_JSON_GAMEMAKER, s_tiles);
+    check_that((out == REDDO2D_READ) && holds(s_file, "\"TileCompressedData\":[-4,5,4,1,2,2,0,]"),
+               (out == REDDO2D_READ) ? "equal tiles go out as a run, and the others with their count" : "tiles go out");
+    check_that((imported(REDDO2D_JSON_GAMEMAKER, s_file) == REDDO2D_READ) &&
+                   holds(s_text, "    data.packed :\n      5 5 5 5\n      1 2 2 0\n    end\n"),
+               "and the runs come in as rows");
+}
+
+static void ldtk_checked(void)
+{
+    // the first object is short, the second one is not, and the list of numbers is a long one
+    static const char s_level[] = "{\n\t\"identifier\": \"A\",\n\t\"iid\": \"a-1\",\n\t\"uid\": 0,\n\t\"extra\": "
+                                  "{ \"x\": 1, \"y\": [2,3], \"z\": {} },\n\t\"layerInstances\": []\n}";
+    check_that((imported(REDDO2D_JSON_LDTK, s_level) == REDDO2D_READ) && (s_root == REDDO2D_JSON_LEVEL) &&
+                   (s_notes[0] != '\0'),
+               "an object with a line that LDtk does not write has a note");
+    static const char s_kept[] = "{\n\t\"identifier\": \"A\",\n\t\"iid\": \"a-1\",\n\t\"uid\": 0,\n\t\"extra\": "
+                                 "{ \"x\": 1, \"y\": [2,3], \"z\" : {} },\n\t\"layerInstances\": []\n}";
+    check_that((imported(REDDO2D_JSON_LDTK, s_kept) == REDDO2D_READ) && (s_notes[0] == '\0') &&
+                   holds(s_text, "extra object x 1 y [2,3] z {}") &&
+                   (exported(REDDO2D_JSON_LDTK, s_text) == REDDO2D_READ) && same(s_file, s_kept),
+               "a member that the ruleset does not have stays in its place");
+    check_that((imported(REDDO2D_JSON_LDTK, "{\"a\":\"say \\\"hi\\\" & go\",\"b\":[true,null]}") == REDDO2D_READ) &&
+                   holds(s_text, "\"say &quot;hi&quot; &amp; go\"") &&
+                   (exported(REDDO2D_JSON_LDTK, s_text) == REDDO2D_READ) &&
+                   same(s_file, "{\"a\":\"say \\\"hi\\\" & go\",\"b\":[true,null]}"),
+               "a file with no blank comes back, with its quotes");
+}
+
+// the refusal `answer` of the text `text` of GameMaker at the line `line`
+static void refusal_checked(const char *text, unsigned int answer, unsigned int line, const char *what)
+{
+    const unsigned int given = exported(REDDO2D_JSON_GAMEMAKER, text);
+    check_that((given == answer) && (s_line == line), what);
+}
+
+#define CHECK_MAP "format gamemaker2024\nmap name start parent folders/Rooms.yy height 64 width 64"
+
+static void refusals_checked(void)
+{
+    refusal_checked("map name start\n", REDDO2D_NO_HEAD, 1u, "the first statement names the format");
+    refusal_checked("format ldtk\n", REDDO2D_NO_HEAD, 1u, "the format is one of the program");
+    refusal_checked("format gamemaker2024\nfog\n", REDDO2D_NO_HEAD, 2u, "the root is a thing of the format");
+    refusal_checked("format gamemaker2024\nmap name start\n", REDDO2D_WORD_COUNT, 2u,
+                    "a member with no default has its key");
+    refusal_checked(CHECK_MAP " mood 3\n", REDDO2D_UNKNOWN, 2u, "a key is one of its record");
+    refusal_checked(CHECK_MAP " :\n  fog\nend\n", REDDO2D_UNKNOWN, 3u, "a statement is one of its record");
+    refusal_checked(CHECK_MAP " :\n  view\n", REDDO2D_MARKUP, 4u, "a body has its end");
+    check_that((imported(REDDO2D_JSON_GAMEMAKER, "{\n\"a\":1,\n\"b\"\n}") == REDDO2D_MARKUP) && (s_line == 4u),
+               "a member with no value is no JSON");
+    check_that(imported(REDDO2D_JSON_GAMEMAKER, "{\"a\":fog}") == REDDO2D_MARKUP, "a value is one of JSON");
+}
+
+int program_main(int word_count, char **words)
+{
+    (void)word_count;
+    (void)words;
+    (void)pool_made(POOL_BYTES);
+    gamemaker_checked();
+    rooms_checked();
+    packed_checked();
+    ldtk_checked();
+    refusals_checked();
+    return check_ended();
+}

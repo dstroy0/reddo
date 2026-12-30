@@ -160,6 +160,7 @@ nav:
       - The skeleton format: reference/skeleton_format.md
       - The map format: reference/map_format.md
       - The sprite format: reference/sprite_format.md
+      - GameMaker and LDtk files: reference/engine_format.md
       - The game format: reference/game_format.md
       - The command line: reference/command_line.md
       - Hotkeys and commands: reference/hotkeys.md

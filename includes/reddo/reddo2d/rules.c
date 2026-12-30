@@ -10,7 +10,10 @@
 
 // the words of the statements of a rule, and of the kinds of a row, each in the order of its codes (rules.h)
 static const char *const s_statements[] = {"row",   "list",  "timeline", "nop",  "err",  "skip", "refuse",
-                                           "curve", "field", "flag",     "code", "keys", "hold"};
+                                           "curve", "field", "flag",     "code", "keys", "hold", "member"};
+// the words of the kinds and of the layouts of a member of a JSON file, each in the order of its codes
+static const char *const s_members[] = {"value", "object", "flat", "list", "rows", "packed", "reference", "folder"};
+static const char *const s_layouts[] = {"none", "line", "lines", "column", "rows", "blank", "wide"};
 static const char *const s_kinds[] = {"number", "truth", "word",  "text",  "color",    "dark",
                                       "bone",   "slot",  "bones", "names", "animation"};
 // the words of the forms of a field and of the tests of a flag, each in the order of its codes
@@ -37,6 +40,11 @@ static const StatementWords s_kind_words = RULES_TABLE(s_kinds);
 static const StatementWords s_curve_words = RULES_TABLE(s_curves);
 static const StatementWords s_field_words = RULES_TABLE(s_fields);
 static const StatementWords s_test_words = RULES_TABLE(s_tests);
+static const StatementWords s_member_words = RULES_TABLE(s_members);
+_Static_assert((EMBED_SIZEOF(s_members) / EMBED_SIZEOF(s_members[0])) == (REDDO2D_JSON_FOLDER + 1u),
+               "each kind of a member must have its word");
+_Static_assert((EMBED_SIZEOF(s_layouts) / EMBED_SIZEOF(s_layouts[0])) == (REDDO2D_LAYOUT_WIDE + 1u),
+               "each layout of a member must have its word");
 _Static_assert((EMBED_SIZEOF(s_fields) / EMBED_SIZEOF(s_fields[0])) == (REDDO2D_FIELD_PROPERTIES + 1u),
                "each form of a field must have its word");
 _Static_assert((EMBED_SIZEOF(s_tests) / EMBED_SIZEOF(s_tests[0])) == (REDDO2D_TEST_SIZE + 1u),
@@ -90,8 +98,38 @@ static const StatementKey s_field_keys[] = {
     {"more", RULES_MORE, STATEMENT_NUMBER, 0u},     {"part", RULES_PART, STATEMENT_NUMBER, 0u},
     {"apart", RULES_APART, STATEMENT_TRUTH, 0u},    {"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u}};
 static const StatementKey s_flag_keys[] = {{"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u}};
-static const StatementKey s_record_keys[] = {
-    {"at", 0u, STATEMENT_TEXT, 0u}, {"type", 1u, STATEMENT_TEXT, 0u}, {"or", 2u, STATEMENT_TEXT, 0u}};
+static const StatementKey s_record_keys[] = {{"at", 0u, STATEMENT_TEXT, 0u},
+                                             {"type", 1u, STATEMENT_TEXT, 0u},
+                                             {"or", 2u, STATEMENT_TEXT, 0u},
+                                             {"in", 2u, STATEMENT_TEXT, 0u},
+                                             {"print", 1u, STATEMENT_TEXT, 0u}};
+// the keys of a member of a JSON file: its texts, its layouts as words of a table, and its truth
+#define RULES_MEMBER_KEY 0u
+#define RULES_MEMBER_IN 1u
+#define RULES_MEMBER_DEFAULT 2u
+#define RULES_MEMBER_SAME 3u
+#define RULES_MEMBER_COLUMNS 4u
+#define RULES_MEMBER_PATH 5u
+#define RULES_MEMBER_TEXTS 6u
+#define RULES_MEMBER_PRINT 0u
+#define RULES_MEMBER_OTHER 1u
+#define RULES_MEMBER_GIVEN 2u
+#define RULES_MEMBER_VALUES 3u
+static const StatementWords s_layout_words[] = {RULES_TABLE(s_layouts)};
+static const StatementKey s_member_keys[] = {
+    {"key", RULES_MEMBER_KEY, STATEMENT_TEXT, 0u},         {"in", RULES_MEMBER_IN, STATEMENT_TEXT, 0u},
+    {"default", RULES_MEMBER_DEFAULT, STATEMENT_TEXT, 0u}, {"same", RULES_MEMBER_SAME, STATEMENT_TEXT, 0u},
+    {"columns", RULES_MEMBER_COLUMNS, STATEMENT_TEXT, 0u}, {"path", RULES_MEMBER_PATH, STATEMENT_TEXT, 0u},
+    {"print", RULES_MEMBER_PRINT, STATEMENT_WORD, 0u},     {"other", RULES_MEMBER_OTHER, STATEMENT_WORD, 0u},
+    {"given", RULES_MEMBER_GIVEN, STATEMENT_TRUTH, 0u}};
+static const StatementKey s_print_keys[] = {
+    {"indent", REDDO2D_PRINT_INDENT, STATEMENT_NUMBER, 0u},   {"tabs", REDDO2D_PRINT_TABS, STATEMENT_NUMBER, 0u},
+    {"gap", REDDO2D_PRINT_GAP, STATEMENT_NUMBER, 0u},         {"last", REDDO2D_PRINT_LAST, STATEMENT_NUMBER, 0u},
+    {"depth", REDDO2D_PRINT_DEPTH, STATEMENT_NUMBER, 0u},     {"items", REDDO2D_PRINT_ITEMS, STATEMENT_NUMBER, 0u},
+    {"numbers", REDDO2D_PRINT_NUMBERS, STATEMENT_NUMBER, 0u}, {"empties", REDDO2D_PRINT_EMPTIES, STATEMENT_NUMBER, 0u},
+    {"fit", REDDO2D_PRINT_FIT, STATEMENT_NUMBER, 0u}};
+_Static_assert((EMBED_SIZEOF(s_print_keys) / EMBED_SIZEOF(s_print_keys[0])) == REDDO2D_PRINT_VALUES,
+               "each number of the print must have its key");
 
 // The form of the statement of a rule: the count of its words before its keys, then its keys with their count
 typedef struct
@@ -112,7 +150,8 @@ static const RulesForm s_forms[] = {{4u, STATEMENT_KEYS(s_row_keys)},
                                     {4u, STATEMENT_KEYS(s_flag_keys)},
                                     {3u, EMBED_NULL, 0u},
                                     {3u, EMBED_NULL, 0u},
-                                    {2u, EMBED_NULL, 0u}};
+                                    {2u, EMBED_NULL, 0u},
+                                    {3u, STATEMENT_KEYS(s_member_keys)}};
 
 // the bytes of a table of `count` records of `size` bytes, aligned to 8
 static unsigned long long rules_table_bytes(unsigned long long count, unsigned long long size)
@@ -316,6 +355,67 @@ static unsigned int rules_bytes_read(Reddo2dRule *rule, const char *text, const 
                                                : statement_number(fallback, &rule->fallback);
 }
 
+// The member of a JSON file from the `count` words `words` of the line `line` of `text`, put at the end of the table.
+// The answer is REDDO2D_READ, or a refusal
+static unsigned int rules_member_read(Reddo2dRules *rules, const char *text, const StatementWord *words,
+                                      unsigned int count, unsigned int line)
+{
+    double value[RULES_MEMBER_VALUES] = {0.0};
+    unsigned int given = 0u;
+    unsigned int texts[2u * RULES_MEMBER_TEXTS] = {0u};
+    StatementRecord keys = statement_record(STATEMENT_KEYS(s_member_keys), value, &given);
+    keys.text = texts;
+    Reddo2dRule rule;
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = &rule, .val = 0, .bytes = EMBED_SIZEOF(rule));
+    rule.statement = REDDO2D_RULE_MEMBER;
+    rule.line = line;
+    unsigned int answer = statement_code(words[2], &s_member_words, &rule.kind);
+    answer =
+        (answer == REDDO2D_READ) ? statement_keys_read(text, s_layout_words, words + 3u, count - 3u, &keys) : answer;
+    // a text of a key begins after the first line of the file, and thus a place of 0 is no text
+    StatementWord read[RULES_MEMBER_TEXTS];
+    for (unsigned int at = 0u; at < RULES_MEMBER_TEXTS; at += 1u)
+    {
+        read[at] = (StatementWord){text + texts[2u * at], texts[(2u * at) + 1u]};
+    }
+    const int same = texts[2u * RULES_MEMBER_SAME] != 0u;
+    const int columns = texts[2u * RULES_MEMBER_COLUMNS] != 0u;
+    const StatementWord from = read[same ? RULES_MEMBER_SAME : (columns ? RULES_MEMBER_COLUMNS : RULES_MEMBER_PATH)];
+    const StatementWord key = (texts[2u * RULES_MEMBER_KEY] != 0u) ? read[RULES_MEMBER_KEY] : words[1];
+    // the code of a layout is below 7
+    rule.first = (unsigned int)value[RULES_MEMBER_PRINT];
+    rule.apart = (unsigned int)value[RULES_MEMBER_OTHER];
+    rule.given = (value[RULES_MEMBER_GIVEN] != 0.0) ? 1u : 0u;
+    rule.mapped = same ? 1u : 0u;
+    rule.defaulted = (texts[2u * RULES_MEMBER_DEFAULT] != 0u) ? 1u : 0u;
+    rule.until = ((rule.defaulted != 0u) && (read[RULES_MEMBER_DEFAULT].text[-1] == '"')) ? 1u : 0u;
+    answer = (answer == REDDO2D_READ) ? rules_word_set(rule.member, words[1]) : answer;
+    answer = (answer == REDDO2D_READ) ? rules_word_set(rule.key, key) : answer;
+    answer = (answer == REDDO2D_READ) ? rules_word_set(rule.other, read[RULES_MEMBER_IN]) : answer;
+    answer = (answer == REDDO2D_READ) ? rules_word_set(rule.from, from) : answer;
+    answer = (answer == REDDO2D_READ) ? rules_word_set(rule.fallback_word, read[RULES_MEMBER_DEFAULT]) : answer;
+    if (answer == REDDO2D_READ)
+    {
+        rules_rule_put(rules, &rule);
+    }
+    return answer;
+}
+
+// The `print` of the `count` words `words` of `text`. The answer is REDDO2D_READ, or a refusal
+static unsigned int rules_print_read(Reddo2dRules *rules, const char *text, const StatementWord *words,
+                                     unsigned int count)
+{
+    unsigned int given = 0u;
+    const StatementRecord keys = statement_record(STATEMENT_KEYS(s_print_keys), rules->print, &given);
+    unsigned int answer = statement_keys_read(text, EMBED_NULL, words + 1u, count - 1u, &keys);
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < REDDO2D_PRINT_VALUES); at += 1u)
+    {
+        unsigned int number = 0u;
+        answer = rules_bits_read(rules->print[at], &number);
+    }
+    return answer;
+}
+
 // The rule of the statement `statement` from the `count` words `words` of the line `line` of `text`, put at the end of
 // the table. The answer is REDDO2D_READ, or a refusal
 static unsigned int rules_rule_read(Reddo2dRules *rules, const char *text, unsigned int statement,
@@ -333,6 +433,10 @@ static unsigned int rules_rule_read(Reddo2dRules *rules, const char *text, unsig
     if (rules->rules_count == rules->rules_room)
     {
         return REDDO2D_TABLE_FULL;
+    }
+    if (statement == REDDO2D_RULE_MEMBER)
+    {
+        return rules_member_read(rules, text, words, count, line);
     }
     double value[RULES_VALUES] = {[RULES_SCALE] = 1.0, [RULES_FIRST] = 1.0, [RULES_PART] = 1.0};
     unsigned int given = 0u;
@@ -488,6 +592,14 @@ static unsigned int rules_statement_read(Reddo2dRules *rules, const char *text, 
         const int none = (count == 2u) && statement_word_is(words[1], "none");
         rules->uncounted = none ? 1u : 0u;
         return none ? REDDO2D_READ : REDDO2D_UNKNOWN;
+    }
+    if (statement_word_is(words[0], "typed"))
+    {
+        return (count == 2u) ? rules_word_set(rules->typed, words[1]) : REDDO2D_WORD_COUNT;
+    }
+    if (statement_word_is(words[0], "print"))
+    {
+        return rules_print_read(rules, text, words, count);
     }
     if (statement_word_is(words[0], "layout"))
     {

@@ -1,0 +1,134 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// json_text_internal.h: what the import, the export and the writer of JSON share (json_text.h).
+//
+// Both directions meet in one tree. The import reads the JSON into it, and the export builds it from the statements.
+// The writer then puts the tree out in the lines of the program that the ruleset names
+#ifndef REDDO2D_JSON_TEXT_INTERNAL_H
+#define REDDO2D_JSON_TEXT_INTERNAL_H
+#include "json_text.h"
+#include "rules.h"
+#include "statement.h"
+#include "xml.h"
+
+// The kinds of a node. A value is a number, `true`, `false` or `null` as the file has it. Numbers are a list of numbers
+// alone, whose text is one piece. Packed is such a list that the file has as runs.
+//
+// A template is a string of the ruleset. In it, `*` is the text of the node before it, and `@` is the name of the root.
+// A base is the last part of the path in the node after it, with no end
+#define JSON_VALUE 0u
+#define JSON_STRING 1u
+#define JSON_NUMBERS 2u
+#define JSON_OBJECT 3u
+#define JSON_LIST 4u
+#define JSON_PACKED 5u
+#define JSON_TEMPLATE 6u
+#define JSON_BASE 7u
+
+// the objects and the lists inside each other at most
+#define JSON_DEPTH 48u
+// the numbers of a list that one word of a statement holds at most
+#define JSON_WORD_NUMBERS 16u
+// the least run of equal tiles that a packed list has as a run, measured on the public files of GameMaker
+#define JSON_RUN 3u
+// the numbers in one row of the text of a list with no columns
+#define JSON_ROW 32u
+// the numbers from where a list is a long one for the writer of LDtk
+#define JSON_LONG 50u
+// the members of an object with no record on one line of the text at most
+#define JSON_WORDS_PLAIN 64u
+
+// The characters of a number, and those between two numbers
+#define JSON_NUMBER_BYTES "+-.0123456789eE"
+#define JSON_BETWEEN " ,\t\r\n"
+
+// the words of the text that the ruleset does not give
+#define JSON_FORMAT "format"
+#define JSON_END "end"
+#define JSON_BODY ":"
+#define JSON_ITEM "item"
+#define JSON_SET "set"
+#define JSON_WORD_LIST "list"
+#define JSON_WORD_OBJECT "object"
+
+// A node of a tree, in the order of the file. `key` is its name in the object that holds it. `text` is its value, with
+// no quotes. `next` is the node after its last child. `rule` is its member in the ruleset, and `record` the record of
+// an object. `fits` is 1 for an object whose members are those of its record, in their order
+typedef struct
+{
+    unsigned int kind;
+    unsigned int next;
+    unsigned int count;
+    unsigned int fits;
+    StatementWord key;
+    StatementWord text;
+    const Reddo2dRule *rule;
+    const Reddo2dRuleRecord *record;
+} JsonNode;
+
+// A tree. With no cell in `nodes` a build counts its nodes alone. `entities` is 1 for a tree of a text, whose strings
+// have `&quot;` for a quote. `root_name` is the name of the root for a template
+typedef struct
+{
+    JsonNode *nodes;
+    unsigned int count;
+    unsigned int room;
+    int entities;
+    StatementWord root_name;
+} JsonTree;
+
+// How a file goes out: its ruleset, the owner of its cells, and which of the two layouts of a member it has. `lead` and
+// `tail` are its line ends before and after the root. `mark` is 1 for a file that begins with the mark of UTF-8
+typedef struct
+{
+    const Reddo2dRules *rules;
+    const CellOwner *owner;
+    unsigned int variant;
+    unsigned int lead;
+    unsigned int tail;
+    unsigned int mark;
+} JsonForm;
+
+// A word of a value: its kind, JSON_VALUE, JSON_STRING, JSON_NUMBERS, JSON_OBJECT or JSON_LIST, and its text. The last
+// two are empty
+typedef struct
+{
+    unsigned int kind;
+    StatementWord text;
+} JsonWord;
+
+// the ruleset at the place `at` of the program `program`, EMBED_NULL after its last one
+const char *json_text_ruleset(unsigned int program, unsigned int at);
+// what a root with the record `name` is, one of REDDO2D_JSON_MAP to REDDO2D_JSON_ASSET
+unsigned int json_text_root(const char *name);
+
+// the word `word` of a statement or of a ruleset as a value. A word in quotes is a string
+JsonWord json_word_read(StatementWord word);
+// the default of the member `rule`, whose word is a value or a template
+JsonWord json_word_default(const Reddo2dRule *rule);
+// whether the terminated word `other` is the word `word`
+int json_word_is(StatementWord word, const char *other);
+// The count of the numbers of `text`, and the next of them from the place `at` on. The place after it goes into `at`,
+// and a length of 0 is the end
+unsigned int json_numbers_counted(StatementWord text);
+StatementWord json_number_next(StatementWord text, unsigned int *at);
+
+// The record of the name `name` or of the type `type` of the file, EMBED_NULL for none
+const Reddo2dRuleRecord *json_record_named(const Reddo2dRules *rules, const char *name);
+const Reddo2dRuleRecord *json_record_typed(const Reddo2dRules *rules, StatementWord type);
+// the member `member` of the record `record`, EMBED_NULL for none
+const Reddo2dRule *json_member(const Reddo2dRules *rules, const Reddo2dRuleRecord *record, StatementWord member);
+
+// The place of the member `key` in the object at `at` of `tree`, REDDO2D_NONE for none
+unsigned int json_child(const JsonTree *tree, unsigned int at, const char *key);
+// a node of the kind `kind` at the end of `tree`: its place
+unsigned int json_node_put(JsonTree *tree, unsigned int kind, StatementWord key, StatementWord text);
+// the children of the node at `at` end here, `count` of them
+void json_node_ended(JsonTree *tree, unsigned int at, unsigned int count);
+// The record and the member of each node of `tree` by the ruleset, and then whether each object fits its record
+void json_tree_ruled(JsonTree *tree, const Reddo2dRules *rules);
+
+// The tree `tree` in the form `form` onto `out`. With a `limit` above 0 the write stops after that many bytes
+void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
+
+#endif

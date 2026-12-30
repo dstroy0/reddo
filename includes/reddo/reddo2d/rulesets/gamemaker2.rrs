@@ -1,0 +1,345 @@
+rrs 1
+# The ruleset of GameMaker 2.0 for the texts of reddo (json_text.h). It has the rooms, the tilesets and the sprites of a
+# project, each a `.yy` file. A room is a map, and its words are those of the map text where both have them.
+#
+# GameMaker gives no description of these files. The members, their order, their defaults and the lines of the file are
+# those of the public projects of GameMaker.
+ruleset gamemaker2
+version 2.0
+typed modelName
+print indent 4 gap 2 empties 1
+
+record map at GMRoom
+member name value
+member id value
+member creationCodeFile value default ""
+member inheritCode value default false
+member inheritCreationOrder value default false
+member inheritLayers value default false
+member instanceCreationOrderIDs value key orders
+member IsDnD value default false
+member layers list default []
+member modelName value default GMRoom
+member parentId value default "00000000-0000-0000-0000-000000000000"
+member physicsSettings flat in map.physicssettings print wide
+member roomSettings flat in map.roomsettings print wide
+member mvc value default "1.0"
+member views list default []
+member viewSettings flat in map.viewsettings print wide
+
+record map.physicssettings
+member id value key physicsSettings.id
+member inheritPhysicsSettings value key physicsSettings.inheritPhysicsSettings default false
+member modelName value key physicsSettings.modelName default GMRoomPhysicsSettings
+member PhysicsWorld value key physicsSettings.PhysicsWorld default false
+member PhysicsWorldGravityX value key physicsSettings.PhysicsWorldGravityX default 0
+member PhysicsWorldGravityY value key physicsSettings.PhysicsWorldGravityY default 10
+member PhysicsWorldPixToMeters value key physicsSettings.PhysicsWorldPixToMeters default 0.1
+member mvc value key physicsSettings.mvc default "1.0"
+
+record map.roomsettings
+member id value key roomSettings.id
+member Height value key height
+member inheritRoomSettings value key roomSettings.inheritRoomSettings default false
+member modelName value key roomSettings.modelName default GMRoomSettings
+member persistent value default false
+member mvc value key roomSettings.mvc default "1.0"
+member Width value key width
+
+record map.viewsettings
+member id value key viewSettings.id
+member clearDisplayBuffer value key viewSettings.clearDisplayBuffer default true
+member clearViewBackground value key viewSettings.clearViewBackground default false
+member enableViews value key viewSettings.enableViews default true
+member inheritViewSettings value key viewSettings.inheritViewSettings default false
+member modelName value key viewSettings.modelName default GMRoomViewSettings
+member mvc value key viewSettings.mvc default "1.0"
+
+record objectgroup at GMRInstanceLayer in layers
+member __type value default "GMRInstanceLayer_Model:#YoYoStudio.MVCFormat"
+member name value
+member id value
+member depth value default 0
+member grid_x value key gridx default 32
+member grid_y value key gridy default 32
+member hierarchyFrozen value default false
+member hierarchyVisible value default true
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritSubLayers value default false
+member inheritVisibility value default false
+member instances list default []
+member layers list default []
+member m_parentID value default "00000000-0000-0000-0000-000000000000"
+member m_serialiseFrozen value default false
+member modelName value default GMRInstanceLayer
+member mvc value default "1.0"
+member userdefined_depth value default false
+member visible value default true
+
+record object at GMRInstance in instances print bare
+member name value
+member id value
+member colour flat in object.colour print blank
+member creationCodeFile value default ""
+member creationCodeType value default ""
+member ignore value default false
+member imageIndex value default 0
+member imageSpeed value default 1
+member inheritCode value default false
+member inheritItemSettings value default false
+member IsDnD value default false
+member m_originalParentID value default "00000000-0000-0000-0000-000000000000"
+member m_serialiseFrozen value default false
+member modelName value default GMRInstance
+member name_with_no_file_rename value same name
+member objId value key object
+member properties list default null print line
+member rotation value default 0
+member scaleX value key scalex default 1
+member scaleY value key scaley default 1
+member mvc value default "1.1"
+member x value default 0
+member y value default 0
+
+record object.colour
+member Value value key colour default 4294967295
+
+record imagelayer at GMRBackgroundLayer in layers
+member __type value default "GMRBackgroundLayer_Model:#YoYoStudio.MVCFormat"
+member name value
+member id value
+member animationFPS value default 15
+member animationSpeedType value default "0"
+member colour flat in imagelayer.colour print blank
+member depth value default 0
+member grid_x value key gridx default 32
+member grid_y value key gridy default 32
+member hierarchyFrozen value default false
+member hierarchyVisible value default true
+member hspeed value default 0
+member htiled value default false
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritSubLayers value default false
+member inheritVisibility value default false
+member layers list default []
+member m_parentID value default "00000000-0000-0000-0000-000000000000"
+member m_serialiseFrozen value default false
+member modelName value default GMRBackgroundLayer
+member mvc value default "1.0"
+member spriteId value key image default "00000000-0000-0000-0000-000000000000"
+member stretch value default false
+member userdefined_animFPS value default false
+member userdefined_depth value default false
+member visible value default true
+member vspeed value default 0
+member vtiled value default false
+member x value default 0
+member y value default 0
+
+record imagelayer.colour
+member Value value key colour default 4294967295
+
+record assetlayer at GMRAssetLayer in layers
+member __type value default "GMRAssetLayer_Model:#YoYoStudio.MVCFormat"
+member name value
+member id value
+member assets list default []
+member depth value default 0
+member grid_x value key gridx default 32
+member grid_y value key gridy default 32
+member hierarchyFrozen value default false
+member hierarchyVisible value default true
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritSubLayers value default false
+member inheritVisibility value default false
+member layers list default []
+member m_parentID value default "00000000-0000-0000-0000-000000000000"
+member m_serialiseFrozen value default false
+member modelName value default GMRAssetLayer
+member mvc value default "1.0"
+member userdefined_depth value default true
+member visible value default true
+
+record pathlayer at GMRPathLayer in layers
+member __type value default "GMRPathLayer_Model:#YoYoStudio.MVCFormat"
+member name value
+member id value
+member colour flat in pathlayer.colour print blank
+member depth value default 0
+member grid_x value key gridx default 32
+member grid_y value key gridy default 32
+member hierarchyFrozen value default false
+member hierarchyVisible value default true
+member inheritLayerDepth value default false
+member inheritLayerSettings value default false
+member inheritSubLayers value default false
+member inheritVisibility value default false
+member layers list default []
+member m_parentID value default "00000000-0000-0000-0000-000000000000"
+member m_serialiseFrozen value default false
+member modelName value default GMRPathLayer
+member pathId value default "03e00265-7d1a-4a73-8fb7-8c0eb50171a4"
+member mvc value default "1.0"
+member userdefined_depth value default false
+member visible value default true
+
+record pathlayer.colour
+member Value value key colour default 4294967295
+
+record graphic at GMRGraphic in assets print bare
+member __type value default "GMRGraphic_Model:#YoYoStudio.MVCFormat"
+member name value
+member id value
+member colour flat in graphic.colour print blank
+member h value
+member ignore value default false
+member inheritItemSettings value default false
+member m_originalParentID value default "00000000-0000-0000-0000-000000000000"
+member m_serialiseFrozen value default false
+member modelName value default GMRGraphic
+member mvc value default "1.0"
+member spriteId value key image default f549a0a6-10fe-4516-bfad-2d9cae8c5276
+member u0 value
+member u1 value
+member v0 value
+member v1 value
+member w value
+member x value default 0
+member y value default 0
+
+record graphic.colour
+member Value value key colour default 4294967295
+
+record property at GMOverriddenProperty in properties
+member id value
+member modelName value default GMOverriddenProperty
+member objectId value key object default b720ea55-462d-470a-a56a-02088ca3109d
+member propertyId value default ee2b5d23-5d80-4b54-87c8-0e61ee676788
+member mvc value default "1.0"
+member value value
+
+record view at GMRView in views print bare
+member id value
+member hborder value default 32
+member hport value default 768
+member hspeed value default -1
+member hview value default 768
+member inherit value default false
+member modelName value default GMRView
+member objId value key object default "00000000-0000-0000-0000-000000000000"
+member mvc value default "1.0"
+member vborder value default 32
+member visible value default false
+member vspeed value default -1
+member wport value default 1024
+member wview value default 1024
+member xport value default 0
+member xview value default 0
+member yport value default 0
+member yview value default 0
+
+record tileset at GMTileSet
+member id value
+member modelName value default GMTileSet
+member mvc value default "1.11"
+member name value
+member auto_tile_sets value default []
+member macroPageTiles flat in tileset.macropagetiles
+member out_columns value default 8
+member out_tilehborder value default 2
+member out_tilevborder value default 2
+member spriteId value key image default f549a0a6-10fe-4516-bfad-2d9cae8c5276
+member sprite_no_export value default false
+member textureGroupId value default "1225f6b0-ac20-43bd-a82e-be73fa0b6f4f"
+member tile_animation flat in tileset.tile_animation
+member tile_animation_frames value default []
+member tile_animation_speed value default 15
+member tile_count value key tilecount default 0
+member tileheight value
+member tilehsep value default 0
+member tilevsep value default 0
+member tilewidth value
+member tilexoff value default 0
+member tileyoff value default 0
+
+record tileset.macropagetiles
+member SerialiseData value key macroPageTiles.SerialiseData default null
+member SerialiseHeight value key macroPageTiles.SerialiseHeight default 0
+member SerialiseWidth value key macroPageTiles.SerialiseWidth default 0
+member TileSerialiseData rows key macroPageTiles.TileSerialiseData columns SerialiseWidth default []
+
+record tileset.tile_animation
+member AnimationCreationOrder value key tile_animation.AnimationCreationOrder default null
+member FrameData value key tile_animation.FrameData default []
+member SerialiseFrameCount value key tile_animation.SerialiseFrameCount default 1
+
+record sprite at GMSprite
+member id value
+member modelName value default GMSprite
+member mvc value default "1.12"
+member name value
+member For3D value default false
+member HTile value default false
+member VTile value default false
+member bbox_bottom value default 0
+member bbox_left value default 0
+member bbox_right value default 0
+member bbox_top value default 0
+member bboxmode value default 0
+member colkind value default 1
+member coltolerance value default 0
+member edgeFiltering value default false
+member frames list default []
+member gridX value key gridx default 0
+member gridY value key gridy default 0
+member height value
+member layers list default []
+member origin value
+member originLocked value default false
+member playbackSpeed value default 15
+member playbackSpeedType value default 0
+member premultiplyAlpha value default false
+member sepmasks value default false
+member swatchColours value default null
+member swfPrecision value default 2.525
+member textureGroupId value default "1225f6b0-ac20-43bd-a82e-be73fa0b6f4f"
+member type value default 0
+member width value
+member xorig value
+member yorig value
+
+record frame at GMSpriteFrame in frames
+member id value
+member modelName value default GMSpriteFrame
+member mvc value default "1.0"
+member SpriteId value
+member compositeImage flat in frame.compositeimage
+member images list default []
+
+record frame.compositeimage
+member id value key compositeImage.id
+member modelName value key compositeImage.modelName default GMSpriteImage
+member mvc value key compositeImage.mvc default "1.0"
+member FrameId value key compositeImage.FrameId
+member LayerId value key compositeImage.LayerId default "00000000-0000-0000-0000-000000000000"
+
+record spritelayer at GMImageLayer in layers
+member id value
+member modelName value default GMImageLayer
+member mvc value default "1.0"
+member SpriteId value
+member blendMode value default 0
+member isLocked value default false
+member name value
+member opacity value default 100
+member visible value default true
+
+record image at GMSpriteImage in images
+member id value
+member modelName value default GMSpriteImage
+member mvc value default "1.0"
+member FrameId value
+member LayerId value default null

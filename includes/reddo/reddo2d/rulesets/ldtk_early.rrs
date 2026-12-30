@@ -1,0 +1,470 @@
+rrs 1
+# The ruleset of LDtk before 1.5 for the texts of reddo (json_text.h). It has a project, a `.ldtk` file, and a level with a file
+# of its own, a `.ldtkl` file. The names are those of the JSON format of LDtk, https://ldtk.io/json.
+#
+# The order of the members is that of the files that LDtk writes. The rule for the lines is that of its writer, the class
+# JsonPretty of deepnightLibs.
+ruleset ldtk_early
+version 0.6
+print tabs 1 gap 2 fit 85 numbers 35
+
+record level at root in layerInstances
+member __header__ value print lines given true
+member identifier value given true
+member iid value given true
+member uid value given true
+member worldX value given true
+member worldY value given true
+member worldDepth value given true
+member pxWid value given true
+member pxHei value given true
+member __bgColor value given true
+member bgColor value given true
+member useAutoIdentifier value given true
+member bgRelPath value given true
+member bgPos value given true
+member bgPivotX value given true
+member bgPivotY value given true
+member __smartColor value given true
+member __bgPos object in background given true
+member externalRelPath value given true
+member fieldInstances list in field given true
+member layerInstances list in layer given true
+member __neighbours list in neighbour given true
+
+record map at root in defs
+member __header__ value print lines given true
+member iid value given true
+member jsonVersion value given true
+member appBuildId value given true
+member nextUid value given true
+member identifierStyle value given true
+member toc list in contents given true
+member worldLayout value given true
+member worldGridWidth value given true
+member worldGridHeight value given true
+member defaultLevelWidth value given true
+member defaultLevelHeight value given true
+member defaultPivotX value given true
+member defaultPivotY value given true
+member defaultGridSize value given true
+member defaultEntityWidth value given true
+member defaultEntityHeight value given true
+member bgColor value given true
+member defaultLevelBgColor value given true
+member minifyJson value given true
+member externalLevels value given true
+member exportTiled value given true
+member simplifiedExport value given true
+member imageExportMode value given true
+member exportLevelBg value given true
+member exportPng value given true
+member pngFilePattern value given true
+member backupOnSave value given true
+member backupLimit value given true
+member backupRelPath value given true
+member levelNamePattern value given true
+member tutorialDesc value given true
+member customCommands list in command given true
+member flags value given true
+member defs object in defs given true
+member levels list in level given true
+member worlds list in world given true
+member dummyWorldIid value given true
+
+record world
+member iid value given true
+member identifier value given true
+member defaultLevelWidth value given true
+member defaultLevelHeight value given true
+member worldGridWidth value given true
+member worldGridHeight value given true
+member worldLayout value given true
+member levels list in level given true
+
+record layer
+member __identifier value given true
+member __type value given true
+member __cWid value given true
+member __cHei value given true
+member __gridSize value given true
+member __opacity value given true
+member __pxTotalOffsetX value given true
+member __pxTotalOffsetY value given true
+member __tilesetDefUid value given true
+member __tilesetRelPath value given true
+member iid value given true
+member levelId value given true
+member layerDefUid value given true
+member pxOffsetX value given true
+member pxOffsetY value given true
+member visible value given true
+member optionalRules value given true
+member intGrid list in gridcell given true
+member intGridCsv rows key data columns __cWid given true
+member autoLayerTiles list in autotile given true
+member seed value given true
+member overrideTilesetUid value given true
+member gridTiles list in tile given true
+member entityInstances list in object given true
+
+record object
+member __identifier value given true
+member __grid value given true
+member __pivot value given true
+member __tags value given true
+member __tile object in tilepart given true
+member __smartColor value given true
+member iid value given true
+member width value given true
+member height value given true
+member defUid value given true
+member px value given true
+member fieldInstances list in field given true
+member __worldX value given true
+member __worldY value given true
+
+record field
+member __identifier value given true
+member __type value given true
+member __value value given true
+member __tile object in tilepart given true
+member defUid value given true
+member realEditorValues list in editorvalue given true
+
+record tile
+member px value given true
+member src value given true
+member f value given true
+member t value given true
+member d value given true
+member a value given true
+
+record autotile
+member px value given true
+member src value given true
+member f value given true
+member t value given true
+member d value given true
+member a value given true
+
+record defs
+member layers list in layerdef given true
+member entities list in entitydef given true
+member tilesets list in tilesetdef given true
+member enums list in enumdef given true
+member externalEnums list in externalenum given true
+member levelFields list in fielddef given true
+
+record layerdef
+member __type value given true
+member identifier value given true
+member type value given true
+member uid value given true
+member doc value given true
+member uiColor value given true
+member gridSize value given true
+member guideGridWid value given true
+member guideGridHei value given true
+member displayOpacity value given true
+member inactiveOpacity value given true
+member hideInList value given true
+member hideFieldsWhenInactive value given true
+member canSelectWhenInactive value given true
+member renderInWorldView value given true
+member pxOffsetX value given true
+member pxOffsetY value given true
+member parallaxFactorX value given true
+member parallaxFactorY value given true
+member parallaxScaling value given true
+member requiredTags value given true
+member excludedTags value given true
+member autoTilesKilledByOtherLayerUid value given true
+member uiFilterTags value given true
+member useAsyncRender value given true
+member intGridValues list in gridvalue given true
+member intGridValuesGroups list in gridgroup given true
+member autoTilesetDefUid value given true
+member autoRuleGroups list in rulegroup given true
+member autoSourceLayerDefUid value given true
+member tilesetDefUid value given true
+member tilePivotX value given true
+member tilePivotY value given true
+member biomeFieldUid value given true
+
+record entitydef
+member identifier value given true
+member uid value given true
+member tags value given true
+member exportToToc value given true
+member allowOutOfBounds value given true
+member doc value given true
+member width value given true
+member height value given true
+member resizableX value given true
+member resizableY value given true
+member minWidth value given true
+member maxWidth value given true
+member minHeight value given true
+member maxHeight value given true
+member keepAspectRatio value given true
+member tileOpacity value given true
+member fillOpacity value given true
+member lineOpacity value given true
+member hollow value given true
+member color value given true
+member renderMode value given true
+member showName value given true
+member tilesetId value given true
+member tileId value given true
+member tileRenderMode value given true
+member tileRect object in tilerect given true
+member uiTileRect object in uitilerect given true
+member nineSliceBorders value given true
+member maxCount value given true
+member limitScope value given true
+member maxPerLevel value given true
+member limitBehavior value given true
+member pivotX value given true
+member pivotY value given true
+member fieldDefs list in fielddef given true
+
+record enumdef
+member identifier value given true
+member uid value given true
+member values list in enumvalue given true
+member iconTilesetUid value given true
+member externalRelPath value given true
+member externalFileChecksum value given true
+member tags value given true
+
+record externalenum
+member identifier value given true
+member uid value given true
+member values list in enumvalue given true
+member iconTilesetUid value given true
+member externalRelPath value given true
+member externalFileChecksum value given true
+member tags value given true
+
+record tilesetdef
+member __cWid value given true
+member __cHei value given true
+member identifier value given true
+member uid value given true
+member relPath value given true
+member embedAtlas value given true
+member pxWid value given true
+member pxHei value given true
+member tileGridSize value given true
+member spacing value given true
+member padding value given true
+member tags value given true
+member tagsSourceEnumUid value given true
+member enumTags list in enumtag given true
+member customData list in customdata given true
+member savedSelections list in selection given true
+member cachedPixelData object in pixels given true
+
+record fielddef
+member identifier value given true
+member doc value given true
+member __type value given true
+member uid value given true
+member type value given true
+member isArray value given true
+member canBeNull value given true
+member arrayMinLength value given true
+member arrayMaxLength value given true
+member editorDisplayMode value given true
+member editorDisplayScale value given true
+member editorDisplayPos value given true
+member editorLinkStyle value given true
+member editorDisplayColor value given true
+member editorAlwaysShow value given true
+member editorShowInWorld value given true
+member editorCutLongValues value given true
+member editorTextSuffix value given true
+member editorTextPrefix value given true
+member useForSmartColor value given true
+member exportToToc value given true
+member searchable value given true
+member min value given true
+member max value given true
+member regex value given true
+member acceptFileTypes value given true
+member defaultOverride value given true
+member textLanguageMode value given true
+member symmetricalRef value given true
+member autoChainRef value given true
+member refLinkToCenter value given true
+member allowOutOfLevelRef value given true
+member allowedRefs value given true
+member allowedRefsEntityUid value given true
+member allowedRefTags value given true
+member tilesetUid value given true
+member textLangageMode value given true
+
+record rulegroup
+member uid value given true
+member name value given true
+member color value given true
+member icon object in icon given true
+member active value given true
+member collapsed value given true
+member isOptional value given true
+member rules list in rule given true
+member usesWizard value given true
+member requiredBiomeValues value given true
+member biomeRequirementMode value given true
+
+record rule
+member uid value given true
+member active value given true
+member size value given true
+member tileRectsIds value given true
+member tileIds value given true
+member alpha value given true
+member chance value given true
+member breakOnMatch value given true
+member pattern value given true
+member flipX value given true
+member flipY value given true
+member xModulo value given true
+member yModulo value given true
+member xOffset value given true
+member yOffset value given true
+member tileXOffset value given true
+member tileYOffset value given true
+member tileRandomXMin value given true
+member tileRandomXMax value given true
+member tileRandomYMin value given true
+member tileRandomYMax value given true
+member checker value given true
+member tileMode value given true
+member pivotX value given true
+member pivotY value given true
+member outOfBoundsValue value given true
+member invalidated value given true
+member perlinActive value given true
+member perlinSeed value given true
+member perlinScale value given true
+member perlinOctaves value given true
+
+record gridvalue
+member value value given true
+member identifier value given true
+member color value given true
+member tile object in gridtile given true
+member groupUid value given true
+
+record gridgroup
+member uid value given true
+member identifier value given true
+member color value given true
+
+record enumvalue
+member id value given true
+member tileRect object in tilerect given true
+member tileId value given true
+member color value given true
+member __tileSrcRect value given true
+
+record tilerect
+member tilesetUid value given true
+member x value given true
+member y value given true
+member w value given true
+member h value given true
+
+record uitilerect
+member tilesetUid value given true
+member x value given true
+member y value given true
+member w value given true
+member h value given true
+
+record icon
+member tilesetUid value given true
+member x value given true
+member y value given true
+member w value given true
+member h value given true
+
+record tilepart
+member tilesetUid value given true
+member x value given true
+member y value given true
+member w value given true
+member h value given true
+member srcRect value given true
+
+record gridtile
+member tilesetUid value given true
+member x value given true
+member y value given true
+member w value given true
+member h value given true
+
+record neighbour
+member levelIid value given true
+member levelUid value given true
+member dir value given true
+
+record editorvalue
+member id value given true
+member params value given true
+
+record contents
+member identifier value given true
+member instances list in reference given true
+member instancesData list in instance given true
+
+record instance
+member iids flat in ids given true
+member worldX value given true
+member worldY value given true
+member widPx value given true
+member heiPx value given true
+member fields value given true
+
+record reference
+member worldIid value given true
+member levelIid value given true
+member layerIid value given true
+member entityIid value given true
+
+record ids
+member worldIid value given true
+member levelIid value given true
+member layerIid value given true
+member entityIid value given true
+
+record enumtag
+member enumValueId value given true
+member tileIds value given true
+
+record customdata
+member tileId value given true
+member data value given true
+
+record selection
+member ids value given true
+member mode value given true
+
+record pixels
+member opaqueTiles value given true
+member averageColors value given true
+
+record command
+member command value given true
+member when value given true
+
+record background
+member topLeftPx value given true
+member scale value given true
+member cropRect value given true
+
+record gridcell
+member coordId value given true
+member v value given true

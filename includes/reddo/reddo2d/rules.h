@@ -24,6 +24,14 @@
 // - `skip <member>` for a member that changes nothing, and `refuse <member>` for one that reddo2d does not hold.
 // - `hold <record>` for the place of a record among the rows of the record that holds it.
 //
+// A JSON file of a game engine has these statements (json_text.h):
+// - `typed <member>` for the member that names the type of an object. `at` of a record is then that type, and its
+//   `in <member>` is the list that it goes into.
+// - `print` with `indent`, `tabs`, `gap`, `last`, `depth`, `items`, `numbers`, `empties` and `fit`, each with a number.
+// - `member <member> <kind>` with `key <key>`, `in <record>`, `default <value>`, `same <member>`, `columns <member>`,
+//   `path <template>`, `given true`, `print <layout>` and `other <layout>`. The members are in the order of the file.
+//   One with `given true` can be away. `other` is the layout of the second variant of the file.
+//
 // A format with a binary has its bytes in records of the name `bytes`, and `at` is then the name of the record whose
 // bytes they are. The statements of such a record are these, and the ruleset of Spine 4.3 gives what each word means:
 // - `field <member> <form>` with `when <bits>`, `with <member>`, `in <record>`, `default <value>`, `first false`,
@@ -44,7 +52,7 @@
 typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 
 // the bytes of a word of a ruleset, its end among them
-#define REDDO2D_RULE_BYTES 32u
+#define REDDO2D_RULE_BYTES 64u
 
 // the statements that a rule comes from
 #define REDDO2D_RULE_ROW 0u
@@ -58,6 +66,52 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_RULE_FIELD 8u
 #define REDDO2D_RULE_FLAG 9u
 #define REDDO2D_RULE_CODE 10u
+#define REDDO2D_RULE_MEMBER 13u
+
+// The kinds of a member of a JSON file, in the order of their words. A value goes on the line of its object. An object
+// and a list have a body, and the members of a flat object go with those of the object that holds it. Rows are numbers,
+// and packed rows are the runs of GameMaker.
+//
+// A reference is an object with a name and a path, whose path comes from the template `path`. A folder is one whose
+// name is the last part of its path
+#define REDDO2D_JSON_VALUE 0u
+#define REDDO2D_JSON_OBJECT 1u
+#define REDDO2D_JSON_FLAT 2u
+#define REDDO2D_JSON_LIST 3u
+#define REDDO2D_JSON_ROWS 4u
+#define REDDO2D_JSON_PACKED 5u
+#define REDDO2D_JSON_REFERENCE 6u
+#define REDDO2D_JSON_FOLDER 7u
+
+// The layouts of a member in its file, in the order of their words. `line` has a list on one line, and `lines` an
+// object with a line for each member. `column` has a line for each number, and `rows` a line with no blank for each
+// row. `blank` has blanks inside its brackets, and `wide` has 5 blanks before its value
+#define REDDO2D_LAYOUT_NONE 0u
+#define REDDO2D_LAYOUT_LINE 1u
+#define REDDO2D_LAYOUT_LINES 2u
+#define REDDO2D_LAYOUT_COLUMN 3u
+#define REDDO2D_LAYOUT_ROWS 4u
+#define REDDO2D_LAYOUT_BLANK 5u
+#define REDDO2D_LAYOUT_WIDE 6u
+
+// The numbers of `print`, in the order of their words. First are the blanks and the tabs of a depth. The gap after a
+// name is 0 for none, 1 for an object on lines alone, and 2 for each. Then comes 1 for a comma after the last member.
+//
+// An object goes on one line from the depth on. Items are 1 for a list whose objects each go on one line.
+// Then come the numbers in a row, and 1 for empty brackets on three lines. Last is the size of an object that goes on
+// one line, as LDtk works it out
+#define REDDO2D_PRINT_INDENT 0u
+#define REDDO2D_PRINT_TABS 1u
+#define REDDO2D_PRINT_GAP 2u
+#define REDDO2D_PRINT_LAST 3u
+#define REDDO2D_PRINT_DEPTH 4u
+#define REDDO2D_PRINT_ITEMS 5u
+#define REDDO2D_PRINT_NUMBERS 6u
+#define REDDO2D_PRINT_EMPTIES 7u
+#define REDDO2D_PRINT_FIT 8u
+#define REDDO2D_PRINT_VALUES 9u
+// the variant of a file with no blank and no line end
+#define REDDO2D_PRINT_SMALL 2u
 #define REDDO2D_RULE_KEYS 11u
 #define REDDO2D_RULE_HOLD 12u
 
@@ -188,6 +242,9 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 // a code or of a type of timeline. `from` is the `with` of a field, and `other` is its `in`. `first` is 0 for a field
 // that the first record does not have, and `apart`, `vertices`, `more` and `part` are its other keys.
 //
+// A member of a JSON file has its layouts in `first` and `apart`. `from` is its `same`, `columns` or `path`, and
+// `mapped` is 1 for `same`. `other` is its `in`, and `until` is 1 for a default in quotes.
+//
 // `type` is the STATEMENT_* of the value of a row, and `table` is the table of its words. `place` is the place of
 // that value among the values or the texts of its record
 typedef struct
@@ -245,7 +302,8 @@ typedef struct
 
 // A ruleset as the read gives it: its name, its version, and its two tables, each with its count and its room.
 // `layout_columns` and `layout_members` are the counts of its `layout`, 0 for none. `before_name` is the
-// ruleset of the builds below `before`, empty for none. `uncounted` is 1 for `handles none`.
+// ruleset of the builds below `before`, empty for none. `uncounted` is 1 for `handles none`. `typed` and `print` are
+// those of a JSON file.
 //
 // Then comes what a read of statements takes from the rows of each record (statement.h). `keys` has a key for each row
 // before the first timeline of its record, and one more for the second name of its member. `defaults` has
@@ -264,6 +322,8 @@ typedef struct
     unsigned int layout_columns;
     unsigned int layout_members;
     unsigned int uncounted;
+    char typed[REDDO2D_RULE_BYTES];
+    double print[REDDO2D_PRINT_VALUES];
     unsigned int before;
     char before_name[REDDO2D_RULE_BYTES];
     Reddo2dRuleRecord *records;

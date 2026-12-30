@@ -1,0 +1,6 @@
+rrs 1
+# The ruleset of a JSON file with an indent of 2, as an extension of GameMaker can be. It has no record, and thus the text
+# has each member in its order (json_text.h).
+ruleset json_plain
+version 1
+print indent 2 gap 2

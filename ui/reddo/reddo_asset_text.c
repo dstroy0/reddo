@@ -7,11 +7,14 @@
 //   a TX gives a `.template`. `reddo export level.map <folder> tiled` writes the file of Tiled into the folder.
 // - `reddo import hero.aseprite` writes the sprite text `hero.sprite` (sprite_text.h), and `reddo export hero.sprite
 //   <folder> aseprite` writes the file of Aseprite.
+// - A `.yy` file of GameMaker and a `.ldtk` file of LDtk give a text by what their root is (json_text.h). A room is a
+//   `.map`, and `reddo export start.map <folder> gamemaker` writes its file.
 //
 // An import goes through the record `<file>.import` beside its file (import_record.h). Thus a text that a person
 // changed stays, and the new one goes beside it. The record has the whole name of the file, as a map and a tileset can
 // have one name with two ends
 #include "../../includes/reddo/reddo2d/import_record.h"
+#include "../../includes/reddo/reddo2d/json_text.h"
 #include "../../includes/reddo/reddo2d/map_text.h"
 #include "../../includes/reddo/reddo2d/sprite_text.h"
 #include "base/system_calls/command_line_base_calls.h"
@@ -19,7 +22,7 @@
 #include "reddo_started.h"
 
 // the ends of the names of a program at most
-#define ASSET_ENDS 3u
+#define ASSET_ENDS 5u
 
 // What an import or an export takes: the bytes of a file or of a text, its output and its notes. `root` is the place of
 // its root among the ends of the program. `line` is the line or the byte of a refusal
@@ -70,9 +73,56 @@ static unsigned int asset_sprite_exported(AssetTrip *trip)
                       .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
 }
 
+// the trip `trip` as a cfg of the text of a JSON file of the program `program`
+static Reddo2dJsonTextCfg asset_json(AssetTrip *trip, unsigned int program)
+{
+    return (Reddo2dJsonTextCfg){.text = trip->bytes,
+                                .length = trip->length,
+                                .program = program,
+                                .text_out = trip->text,
+                                .notes_out = trip->notes,
+                                .owner = g_reddo_owner,
+                                .root_out = &trip->root,
+                                .line_out = &trip->line};
+}
+
+static unsigned int asset_gamemaker_imported(AssetTrip *trip)
+{
+    const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_GAMEMAKER);
+    return reddo2d_json_text.imported(&json);
+}
+
+static unsigned int asset_gamemaker_exported(AssetTrip *trip)
+{
+    const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_GAMEMAKER);
+    return reddo2d_json_text.exported(&json);
+}
+
+static unsigned int asset_ldtk_imported(AssetTrip *trip)
+{
+    const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_LDTK);
+    return reddo2d_json_text.imported(&json);
+}
+
+static unsigned int asset_ldtk_exported(AssetTrip *trip)
+{
+    const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_LDTK);
+    return reddo2d_json_text.exported(&json);
+}
+
 static const AssetProgram s_programs[] = {
     {"tiled", {".tmx", ".tsx", ".tx"}, {".map", ".tileset", ".template"}, asset_map_imported, asset_map_exported},
-    {"aseprite", {".aseprite", ".ase"}, {".sprite", ".sprite"}, asset_sprite_imported, asset_sprite_exported}};
+    {"aseprite", {".aseprite", ".ase"}, {".sprite", ".sprite"}, asset_sprite_imported, asset_sprite_exported},
+    {"gamemaker",
+     {".yy", ".yy", ".yy", ".yy", ".yy"},
+     {".map", ".tileset", ".sprite", ".level", ".asset"},
+     asset_gamemaker_imported,
+     asset_gamemaker_exported},
+    {"ldtk",
+     {".ldtk", EMBED_NULL, EMBED_NULL, ".ldtkl"},
+     {".map", ".tileset", ".sprite", ".level", ".asset"},
+     asset_ldtk_imported,
+     asset_ldtk_exported}};
 #define ASSET_PROGRAMS (EMBED_SIZEOF(s_programs) / EMBED_SIZEOF(s_programs[0]))
 
 // The program whose files have the end of the path `path`, with the place of that end into `end`. EMBED_NULL is none
@@ -267,10 +317,10 @@ int reddo_asset_imported(const char *path)
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
-    AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes};
+    AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes, .root = end};
     answer = program->imported(&trip);
     asset_notes_said(path, &notes);
-    answer = (answer == REDDO2D_READ) ? asset_text_recorded(program, end, path, bytes, size, &text) : answer;
+    answer = (answer == REDDO2D_READ) ? asset_text_recorded(program, trip.root, path, bytes, size, &text) : answer;
     platform_text_ended(&notes);
     platform_text_ended(&text);
     g_platform_guard->buf_release(bytes, g_reddo_owner);
