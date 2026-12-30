@@ -104,13 +104,57 @@ level.
 |---|---|
 | a tileset | a tileset with its image |
 | a layer of tiles | a layer. A tile on another one goes into a second layer above it |
-| a tile between two places of the grid | an object with a `gid` |
+| the values of an IntGrid layer | a layer of the class `values`, with a tile of the color of each value |
+| a tile between two places of the grid | an object with a `gid`, in an object layer of the class `tiles` |
+| a layer with another size of tile | an object layer of the class `tiles` or `values` |
 | an entity | an object with its name as its type |
-| a field of an entity | a property |
-| the color of a level | the background color |
+| a field of an entity or of a level | a property |
+| the color and the image of a level | the background color and an image layer |
 
-Tiled has one size of tile for a map. The size that most layers have is that of the map, and a layer with another size
-stays out. The values of an IntGrid layer have no picture and stay out too.
+Tiled has one size of tile for a map. The size that most layers have is that of the map. The export writes the colors of
+the values as an image beside the maps, `<project>.<layer>.png`. Where a layer has tiles too, they lie on its values, and
+the values do not show. A game does not draw the values.
+
+A project can keep each level in a file of its own, `.ldtkl`. The export reads these files from the place that the
+project has for them.
+
+### From Tiled to LDtk
+
+```text
+reddo import world.ldtk
+reddo export world.map maps tiled
+reddo export world.map out ldtk maps
+```
+
+Change the maps in Tiled after the second line. The third line writes `out/world.ldtk`, with the changes of the maps in
+the folder `maps`. A level with a file of its own goes into `out` too, at its place in the project. A level with no map
+in the folder stays as it is. The project in the first folder does not change.
+
+Only what changed in Tiled goes into the project. The rest keeps each byte: the rules, the definitions, the world, and
+each level with no change.
+
+| Change in Tiled | Project of LDtk |
+|---|---|
+| a tile on a layer | the tile, its flips and its cell |
+| a tile on a layer of values | the value |
+| an object with a tile, new, moved or deleted | the tile |
+| an object, moved, with another size, or deleted | the entity |
+| a new object, or a copy of one | an entity with the fields of the first one, and an `iid` of its own |
+| a property | the field of the entity or of the level |
+| the eye of a layer | `visible` of the layer |
+| the background color | the color of the level |
+
+The export says each change that a project does not take, and that part of the project stays:
+
+- the size of a level, and an infinite map. Change the size in LDtk
+- a new or deleted layer, and the place and the opacity of one. They are in the definitions of the project
+- a tile of another tileset than that of its layer
+- the rotation of an object, and a quarter turn of a tile. The tile goes in with its flips alone
+- a new tile on a layer that LDtk draws by rules, if the layer has no other tile
+- an object whose type is no entity of the project, and a property that is no field
+
+LDtk draws the tiles of its rules again when it needs to. A change of such a tile in Tiled then goes. Change the values
+of the layer for a change that stays.
 
 ### A room of GameMaker
 

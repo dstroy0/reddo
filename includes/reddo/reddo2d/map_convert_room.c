@@ -25,14 +25,6 @@
 // the layers inside each other at most
 #define ROOM_DEPTH 16u
 
-// a file of the project as its tree. Its words lie in `text`, and thus the text stays as long as they do
-typedef struct
-{
-    PlatformText text;
-    JsonBuilt built;
-    int read;
-} RoomFile;
-
 // the first words of the statements of a layer that do not go along as properties: its things and its layers
 static const char *const s_things[] = {
     "object", "graphic",    "sequencegraphic", "particlesystem", "textitem",    "data.packed", "data",  "objectgroup",
@@ -122,49 +114,8 @@ static int room_path(const Convert *convert, const char *folder, StatementWord w
     return (found != EMBED_NULL) && (mmgr_line_finish(&line) != 0u) && (mmgr_line_finish(&own) != 0u);
 }
 
-// the file at `path` of the project as its tree into `file`. 1, or 0 for one that does not read
-static int room_loaded(const Convert *convert, const char *path, RoomFile *file)
-{
-    char *bytes = EMBED_NULL;
-    embed_word size = 0u;
-    unsigned int root = 0u;
-    unsigned int line = 0u;
-    EMBED_CALL(memor.set, MemoriaCfg, .dst = file, .val = 0, .bytes = EMBED_SIZEOF(*file));
-    platform_text_begun(&file->text, REDDO2D_FILE_BYTES, platform_owner_place(convert->args->owner),
-                        PLATFORM_TIER_MOVABLE);
-    const int loaded =
-        (convert->args->file != EMBED_NULL) && convert->args->file(convert->args->context, path, &bytes, &size);
-    // the caller loads a file below REDDO2D_FILE_BYTES, which an unsigned int holds
-    Reddo2dJsonTextCfg json = {.text = bytes,
-                               .length = (unsigned int)size,
-                               .program = REDDO2D_JSON_GAMEMAKER,
-                               .text_out = &file->text,
-                               .owner = convert->args->owner,
-                               .root_out = &root,
-                               .line_out = &line};
-    int read = loaded && (reddo2d_json_text.imported(&json) == REDDO2D_READ);
-    if (bytes != EMBED_NULL)
-    {
-        g_platform_guard->buf_release(bytes, convert->args->owner);
-    }
-    json.text = read ? platform_text_bytes(&file->text) : EMBED_NULL;
-    json.length = (unsigned int)platform_text_size(&file->text);
-    read = (json.text != EMBED_NULL) && (json_text_built(&json, &file->built) == REDDO2D_READ);
-    file->read = read;
-    return read;
-}
-
-static void room_file_ended(const Convert *convert, RoomFile *file)
-{
-    if (file->read)
-    {
-        json_text_built_ended(&file->built, convert->args->owner);
-    }
-    platform_text_ended(&file->text);
-}
-
 // The conversion that reads the file `file`
-static Convert room_of(const Convert *convert, const RoomFile *file)
+static Convert room_of(const Convert *convert, const ConvertFile *file)
 {
     Convert of = *convert;
     of.tree = &file->built.tree;
@@ -176,12 +127,12 @@ int convert_room_sprite(const Convert *convert, StatementWord word, ConvertSprit
 {
     char path[REDDO2D_MAP_PATH_BYTES];
     char name[REDDO2D_MAP_PATH_BYTES];
-    RoomFile file;
+    ConvertFile file;
     if (room_empty(word) || !room_path(convert, "sprites/", word, path, name))
     {
         return 0;
     }
-    int read = room_loaded(convert, path, &file);
+    int read = convert_file_loaded(convert, path, REDDO2D_JSON_GAMEMAKER, &file);
     if (read)
     {
         const Convert of = room_of(convert, &file);
@@ -205,7 +156,7 @@ int convert_room_sprite(const Convert *convert, StatementWord word, ConvertSprit
         read =
             (mmgr_line_finish(&line) != 0u) && (frame.length != 0u) && (sprite->width != 0u) && (sprite->height != 0u);
     }
-    room_file_ended(convert, &file);
+    convert_file_ended(convert, &file);
     return read;
 }
 
@@ -248,9 +199,8 @@ static const char *room_first(const Convert *convert, unsigned int at)
     return first;
 }
 
-// The place of the line of the statement of the object at `at`, REDDO2D_NONE for an object with no word in the text. An
-// object with other members than its record can have no word on its line, and that line is then above its first word
-static unsigned int room_line(const Convert *convert, unsigned int at)
+// An object with other members than its record can have no word on its line, and that line is then above its first word
+unsigned int convert_line(const Convert *convert, unsigned int at)
 {
     const char *const text = convert->args->text;
     const Reddo2dRuleRecord *const record = convert->tree->nodes[at].record;
@@ -282,7 +232,7 @@ static unsigned int room_line(const Convert *convert, unsigned int at)
 unsigned int convert_carry_put(const Convert *convert, unsigned int at, unsigned int blanks, const char *const *skip,
                                const char *const *things)
 {
-    const unsigned int line = room_line(convert, at);
+    const unsigned int line = convert_line(convert, at);
     return (line == REDDO2D_NONE) ? 0u
                                   : map_carry_put(&(MapCarryCfg){.out = (blanks != 0u) ? convert->out : EMBED_NULL,
                                                                  .text = convert->args->text,
@@ -295,14 +245,14 @@ unsigned int convert_carry_put(const Convert *convert, unsigned int at, unsigned
 
 int convert_plain(const Convert *convert, unsigned int at)
 {
-    const unsigned int place = room_line(convert, at);
+    const unsigned int place = convert_line(convert, at);
     return (place != REDDO2D_NONE) &&
            map_carry_plain(statement_line(convert->args->text, convert->args->length, place));
 }
 
 StatementWord convert_first_word(const Convert *convert, unsigned int at)
 {
-    const unsigned int place = room_line(convert, at);
+    const unsigned int place = convert_line(convert, at);
     if (place == REDDO2D_NONE)
     {
         const Reddo2dRuleRecord *const record = convert->tree->nodes[at].record;
@@ -372,8 +322,9 @@ static unsigned int room_tileset_put(Convert *convert, StatementWord word, int w
 {
     char path[REDDO2D_MAP_PATH_BYTES];
     char name[REDDO2D_MAP_PATH_BYTES];
-    RoomFile file;
-    if (room_empty(word) || !room_path(convert, "tilesets/", word, path, name) || !room_loaded(convert, path, &file))
+    ConvertFile file;
+    if (room_empty(word) || !room_path(convert, "tilesets/", word, path, name) ||
+        !convert_file_loaded(convert, path, REDDO2D_JSON_GAMEMAKER, &file))
     {
         convert_noted(convert, word, "a tileset that is not in the project stays out");
         return REDDO2D_READ;
@@ -387,7 +338,7 @@ static unsigned int room_tileset_put(Convert *convert, StatementWord word, int w
     ConvertSprite sprite;
     const int drawn = convert_room_sprite(&of, convert_text(&of, 0u, "image"), &sprite) && (across != 0u) &&
                       (down != 0u) && (sprite.width >= (margin + across)) && (sprite.height >= (margin + down));
-    room_file_ended(convert, &file);
+    convert_file_ended(convert, &file);
     if (!drawn)
     {
         convert_noted(convert, word, "a tileset with no image stays out");
@@ -938,7 +889,7 @@ static void room_properties_put(const Convert *convert, unsigned int width, unsi
         }
         // the line of the statement goes whole
         const StatementLine own =
-            statement_line(convert->args->text, convert->args->length, room_line(convert, order->at));
+            statement_line(convert->args->text, convert->args->length, convert_line(convert, order->at));
         mmgr_line_put(convert->out, "    property name \"" MAP_CARRY MAP_CARRY_ORDER ".");
         mmgr_line_decimal(convert->out, order->place, 4u);
         mmgr_line_put(convert->out, "\" value \"");

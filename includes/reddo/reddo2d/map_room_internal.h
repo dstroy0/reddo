@@ -113,6 +113,9 @@ double room_color(StatementWord text, double other);
 
 // the place of the first property of the statement `statement`, REDDO2D_NONE for none
 unsigned int room_properties(const Room *room, const RoomStatement *statement);
+// The next property from the place `next` on into `statement`, with its key where it comes from a room. The place after
+// it goes into `next`. 1, or 0 after the last one
+int room_property_next(const Room *room, unsigned int *next, RoomStatement *statement, StatementWord *key);
 // The word of the property `gamemaker.<key>` among those at `from`, with EMBED_NULL for its text where there is none
 StatementWord room_carried(const Room *room, unsigned int from, const char *key);
 // the number of that property, `other` for none

@@ -21,6 +21,7 @@
 | `reddo export <map> <folder> gamemaker` | the file of GameMaker of such a text, or a room of a map of Tiled |
 | `reddo import <ldtk>` | [a text](engine_format.md) beside each project or level of LDtk |
 | `reddo export <map> <folder> ldtk` | the file of LDtk of such a text |
+| `reddo export <map> <folder> ldtk <maps>` | the same project, with the changes of its maps of Tiled in the folder `<maps>` |
 | `reddo export <map> <folder> tiled` | a file of Tiled for each level of LDtk, or for a room of GameMaker |
 | `reddo import <ske.json>` | [a skeleton with its images](dragonbones_format.md) and a text beside each `_ske.json` of DragonBones |
 | `reddo export <armature> <folder> dragonbones` | the file of DragonBones of such a text |

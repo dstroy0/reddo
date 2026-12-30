@@ -940,32 +940,33 @@ unsigned int json_text_built(const Reddo2dJsonTextCfg *args, JsonBuilt *built)
     return answer;
 }
 
+unsigned int json_file_put(const JsonForm *form, const JsonTree *tree, StatementWord blanks, PlatformText *out)
+{
+    if (blanks.length == 0u)
+    {
+        json_tree_put(form, tree, out, 0ULL);
+        return mmgr_line_ok(&out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
+    }
+    PlatformText made;
+    platform_text_begun(&made, REDDO2D_FILE_BYTES, platform_owner_place(form->owner), PLATFORM_TIER_MOVABLE);
+    json_tree_put(form, tree, &made, 0ULL);
+    const char *const bytes = mmgr_line_ok(&made.line) ? platform_text_bytes(&made) : EMBED_NULL;
+    if (bytes != EMBED_NULL)
+    {
+        // the text is below REDDO2D_FILE_BYTES, its bound
+        json_blanks_put(blanks, (StatementWord){bytes, (unsigned int)platform_text_size(&made)}, &out->line);
+    }
+    platform_text_ended(&made);
+    return (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : (mmgr_line_ok(&out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE);
+}
+
 unsigned int reddo2d_json_text_exported(const Reddo2dJsonTextCfg *args)
 {
     JsonBuilt built;
     unsigned int answer = json_text_built(args, &built);
     if (answer == REDDO2D_READ)
     {
-        if (built.blanks.length != 0u)
-        {
-            PlatformText made;
-            platform_text_begun(&made, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-            json_tree_put(&built.form, &built.tree, &made, 0ULL);
-            const char *const bytes = mmgr_line_ok(&made.line) ? platform_text_bytes(&made) : EMBED_NULL;
-            // the text is below REDDO2D_FILE_BYTES, its bound
-            const StatementWord file = {bytes, (unsigned int)platform_text_size(&made)};
-            if (bytes != EMBED_NULL)
-            {
-                json_blanks_put(built.blanks, file, &args->text_out->line);
-            }
-            platform_text_ended(&made);
-            json_text_built_ended(&built, args->owner);
-            return (bytes == EMBED_NULL)                 ? REDDO2D_NO_CELL
-                   : mmgr_line_ok(&args->text_out->line) ? REDDO2D_READ
-                                                         : REDDO2D_TOO_LARGE;
-        }
-        json_tree_put(&built.form, &built.tree, args->text_out, 0ULL);
-        answer = mmgr_line_ok(&args->text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
+        answer = json_file_put(&built.form, &built.tree, built.blanks, args->text_out);
         json_text_built_ended(&built, args->owner);
     }
     return answer;

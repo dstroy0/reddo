@@ -21,7 +21,8 @@ typedef struct
 } Reddo2dMapProject;
 
 // The project of the room at `path` into `project`. A room is in a folder of its own in the folder `rooms` of the
-// project. 1, or 0 for a path past its bound
+// project. With `beside` the project is in the folder of the file at `path`, as that of LDtk. 1, or 0 for a path past
+// its bound
 int reddo2d_map_project_found(const Reddo2dMapProjectCfg *args);
 // The file at `path` of the project `context`, or its project file for an empty path, as `file` of map_convert.h gives
 // it
@@ -32,6 +33,7 @@ struct Reddo2dMapProjectCfg
     const char *path;
     Reddo2dMapProject *project;
     const CellOwner *owner;
+    int beside;
 };
 
 typedef struct

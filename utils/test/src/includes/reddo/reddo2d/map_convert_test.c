@@ -115,7 +115,7 @@ static void level_checked(void)
                    holds(s_map, "  layer id 2 name \"Ground\" class part opacity 0.5 width 2 height 2 :\n"
                                 "    data encoding csv :\n      3221225478 0\n      0 0\n    end\n  end\n"),
                "a tile on another one goes into a layer above it, each with its flips");
-    check_that(holds(s_map, "  objectgroup id 3 name \"Ground\" opacity 0.5 :\n"
+    check_that(holds(s_map, "  objectgroup id 3 name \"Ground\" class tiles opacity 0.5 :\n"
                             "    object id 1 gid 2 x 3 y 16 width 8 height 8\n  end\n"),
                "a tile between two places goes in as an object");
     check_that(holds(s_map,

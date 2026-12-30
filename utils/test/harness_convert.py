@@ -35,25 +35,39 @@ def grid_of(level):
     return max(sizes, key=lambda size: (sizes.count(size), -sizes.index(size)))
 
 
+def tiled_tile(tileset, tile):
+    """The number of a tile in Tiled, which does not count a part of a tile at the right as a column. None is no tile there."""
+    size, spacing = tileset["tileGridSize"], tileset["spacing"]
+    columns = tileset.get("__cWid") or -(-tileset["pxWid"] // size)
+    wide = min(columns, (tileset["pxWid"] - tileset["padding"] + spacing) // (size + spacing))
+    return tile // columns * wide + tile % columns if tile % columns < wide else None
+
+
 def wanted(project, level):
-    """The tiles at each place from the bottom up, and the entities, as the JSON of LDtk has them."""
-    grid = grid_of(level)
-    sizes = {each["uid"]: each["tileGridSize"] for each in project["defs"]["tilesets"] if each.get("relPath")}
-    names = {each["uid"]: each["identifier"] for each in project["defs"]["tilesets"]}
+    """The tiles and the values at each place from the bottom up, and the entities, as the JSON of LDtk has them."""
+    grid = grid_of(level) if level["layerInstances"] else 16
+    sets = {each["uid"]: each for each in project["defs"]["tilesets"] if each.get("relPath")}
+    kinds = {each["uid"]: each for each in project["defs"]["layers"]}
     tiles, entities = collections.defaultdict(list), []
     for layer in reversed(level["layerInstances"]):
+        name, size, wide = layer["__identifier"], layer["__gridSize"], layer["__cWid"]
         for each in layer["entityInstances"] if layer["__type"] == "Entities" else []:
             # an early version has no pivot and no size with an entity
             pivot = each.get("__pivot", [0, 0])
             entities.append((each["__identifier"], round(each["px"][0] - pivot[0] * each.get("width", 0), 3),
                              round(each["px"][1] - pivot[1] * each.get("height", 0), 3), each.get("width", 0), each.get("height", 0)))
-        uid = layer.get("__tilesetDefUid")
-        if layer["__gridSize"] != grid or sizes.get(uid) != grid:
-            continue
-        for each in layer["gridTiles"] + layer["autoLayerTiles"]:
+        values = [one["value"] for one in kinds.get(layer.get("layerDefUid"), {}).get("intGridValues", []) if "value" in one]
+        for at, value in enumerate(layer.get("intGridCsv") or []):
+            if value in values:
+                tiles[(name + " values", size != grid, at % wide * size, at // wide * size)].append((name, values.index(value), 0))
+        tileset = sets.get(layer.get("__tilesetDefUid"))
+        for each in layer["gridTiles"] + layer["autoLayerTiles"] if tileset else []:
+            tile = tiled_tile(tileset, each["t"])
+            other = size != grid or tileset["tileGridSize"] != grid
             loose = each["px"][0] % grid or each["px"][1] % grid
-            outside = min(each["px"]) < 0 or each["px"][0] >= layer["__cWid"] * grid or each["px"][1] >= layer["__cHei"] * grid
-            tiles[(layer["__identifier"], bool(loose or outside), each["px"][0], each["px"][1])].append((names[uid], each["t"], each["f"]))
+            outside = min(each["px"]) < 0 or each["px"][0] >= wide * grid or each["px"][1] >= layer["__cHei"] * grid
+            if tile is not None:
+                tiles[(name, bool(other or loose or outside), each["px"][0], each["px"][1])].append((tileset["identifier"], tile, each["f"]))
     return tiles, entities
 
 
@@ -71,7 +85,7 @@ def given(path):
     for layer in root:
         if layer.tag == "layer":
             # a part of a layer has the name of the layer and its number
-            name = layer.get("name")
+            name = layer.get("name") + (" values" if layer.get("class") == "values" else "")
             if layer.get("class") != "part":
                 bases["last"] = name
             columns = int(layer.get("width"))
@@ -80,7 +94,10 @@ def given(path):
                     tiles[(bases["last"], False, at % columns * grid, at // columns * grid)].append(tile_of(int(word)))
         for each in layer.findall("object") if layer.tag == "objectgroup" else []:
             if each.get("gid"):
-                tiles[(layer.get("name"), True, int(each.get("x")), int(each.get("y")) - int(each.get("height")))].append(tile_of(int(each.get("gid"))))
+                if not int(each.get("gid")) & GID:
+                    continue
+                name = layer.get("name") + (" values" if layer.get("class") == "values" else "")
+                tiles[(name, True, int(each.get("x")), int(each.get("y")) - int(each.get("height")))].append(tile_of(int(each.get("gid"))))
             else:
                 entities.append((each.get("name"), round(float(each.get("x")), 3), round(float(each.get("y")), 3), int(each.get("width")), int(each.get("height"))))
     return tiles, entities
@@ -103,7 +120,7 @@ def converted(job):
             if done.returncode != 0:
                 raise ValueError(words[0] + ": " + (done.stdout + done.stderr).strip()[-200:].replace("\n", " | "))
         for level in levels_of(project):
-            if not level.get("layerInstances"):
+            if level.get("layerInstances") is None:
                 continue
             path = os.path.join(work, "out", level["identifier"] + ".tmx")
             want, got = wanted(project, level), given(path)
@@ -362,7 +379,7 @@ def cmd_convert(args):
     work = os.path.join(folder, "_convert")
     shutil.rmtree(work, ignore_errors=True)
     sources = [os.path.join(base, name) for base, folders, names in os.walk(folder) for name in sorted(names)
-               if name.endswith((".ldtk", ".yyp")) and args.only in name and not {".git", "_round", "_convert"} & set(base.replace("\\", "/").split("/"))]
+               if name.endswith((".ldtk", ".yyp")) and args.only in name and not {".git", "_round", "_convert", "_merge", "_rooms"} & set(base.replace("\\", "/").split("/"))]
     jobs = [(reddo, folder, path, os.path.join(work, "%04d" % at)) for at, path in enumerate(sources)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=harness_spine.JOBS) as pool:
         results = list(pool.map(turned, jobs))

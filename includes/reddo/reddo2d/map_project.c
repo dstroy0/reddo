@@ -22,7 +22,7 @@ int reddo2d_map_project_found(const Reddo2dMapProjectCfg *args)
     VerbaLinea line = mmgr_line_over(project->folder, REDDO2D_ART_PATH);
     // the mark lies inside the path
     (void)mmgr_line_put_n(&line, args->path, (last != EMBED_NULL) ? (embed_word)((last - args->path) + 1) : 0u);
-    mmgr_line_put(&line, "../../");
+    mmgr_line_put(&line, args->beside ? "" : "../../");
     project->name[0] = 0;
     project->owner = args->owner;
     return mmgr_line_finish(&line) != 0u;

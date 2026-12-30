@@ -7,7 +7,12 @@
 #include "map.h"
 #include "map_convert.h"
 
-// A tileset of the map: the number or the name that its layers have, its first gid, and the size of its tiles
+// A tileset of the map: the number or the name that its layers have, its first gid, and the size of its tiles. `count`
+// is the count of its tiles in a project of LDtk. `values` is the list of the values of a grid whose colors are the
+// tiles, // and 0 for a tileset with an image of the project.
+//
+// LDtk counts a part of a tile at the right of an image as a column, and Tiled does not. `columns` is the count of
+// LDtk, and `wide` that of Tiled. `spacing` and `margin` are those of the image
 typedef struct
 {
     double uid;
@@ -15,7 +20,41 @@ typedef struct
     unsigned int first;
     unsigned int size;
     unsigned int down;
+    unsigned int count;
+    unsigned int values;
+    unsigned int columns;
+    unsigned int wide;
+    unsigned int spacing;
+    unsigned int margin;
 } ConvertTileset;
+
+// What a layer or an object of the map comes from: its id there, its node in the tree, and its kind. `part` is the
+// count // of the tiles below it on the same place, and `layer` is the node of the layer. The node of tiles is that of
+// their list
+#define CONVERT_TILES 0u
+#define CONVERT_VALUES 1u
+#define CONVERT_LOOSE 2u
+#define CONVERT_ENTITIES 3u
+#define CONVERT_ENTITY 4u
+#define CONVERT_TILE 5u
+#define CONVERT_VALUE 6u
+#define CONVERT_BACKGROUND 7u
+typedef struct
+{
+    unsigned int id;
+    unsigned int node;
+    unsigned int layer;
+    unsigned int part;
+    unsigned int kind;
+} ConvertTrace;
+
+// a file of the project as its tree. Its words lie in `text`, and thus the text stays as long as they do
+typedef struct
+{
+    PlatformText text;
+    JsonBuilt built;
+    int read;
+} ConvertFile;
 
 // A sprite of a room: its name there, its size, its origin, and the path of the image of its first frame
 typedef struct
@@ -45,8 +84,12 @@ typedef struct
 //
 // `carried` is 1 for a room, whose other members go along as properties (map_carry.h). Then come the sprites of its
 // assets with the gid of the first one, and its creation order, each in the order of the names. `unordered` is 1 for a
-// room with instances and an empty creation order
-typedef struct
+// room with instances and an empty creation order.
+//
+// `defs` is the conversion with the definitions of the project, for a level with a file of its own. `trace` has room
+// for `trace_room` layers and objects, and `trace_count` counts them all
+typedef struct Convert Convert;
+struct Convert
 {
     const Reddo2dMapConvertCfg *args;
     const JsonTree *tree;
@@ -70,7 +113,11 @@ typedef struct
     ConvertOrder *orders;
     unsigned int orders_count;
     int unordered;
-} Convert;
+    const Convert *defs;
+    ConvertTrace *trace;
+    unsigned int trace_room;
+    unsigned int trace_count;
+};
 
 // the member of the key `key` in the object at `at`, REDDO2D_NONE for none
 unsigned int convert_member(const Convert *convert, unsigned int at, const char *key);
@@ -88,6 +135,34 @@ void convert_number_put(const Convert *convert, const char *key, double number);
 void convert_noted(const Convert *convert, StatementWord name, const char *text);
 // the words of the terminated text `text` of a path or of the ruleset
 StatementWord convert_word(const char *text);
+
+// the layer or the object `id` of the map onto the trace
+void convert_traced(Convert *convert, unsigned int kind, unsigned int id, const ConvertTrace *from);
+// The file at `path` of the project as its tree of the program `program` into `file`. 1, or 0 for one that does not
+// read
+int convert_file_loaded(const Convert *convert, const char *path, unsigned int program, ConvertFile *file);
+void convert_file_ended(const Convert *convert, ConvertFile *file);
+// the program of the format that the first statement of the text of `args` names
+unsigned int convert_program(const Reddo2dMapConvertCfg *args);
+// The place of the line of the statement of the object at `at`, REDDO2D_NONE for an object with no word in the text.
+// The conversion has `carried`
+unsigned int convert_line(const Convert *convert, unsigned int at);
+// the tileset of the project that the layer at `at` has, EMBED_NULL for none
+const ConvertTileset *convert_tileset(const Convert *convert, unsigned int at);
+// The place of the tile at `at` in a layer of `columns` by `rows` tiles of `size` pixels, REDDO2D_NONE for a tile that
+// is not on the grid
+unsigned int convert_place(const Convert *convert, unsigned int at, unsigned int size, unsigned int columns,
+                           unsigned int rows);
+// The level `which` of the project, which can lie in a world. The count of the levels goes into `count`. The answer is
+// its place, or REDDO2D_NONE
+unsigned int convert_found(const Convert *convert, unsigned int which, unsigned int *count);
+// The level at `level` of the tree of a project of LDtk onto the map. The answer is REDDO2D_READ, or a refusal
+unsigned int convert_level_put(Convert *convert, unsigned int level);
+// The place of the tile of the value `value` in the tileset `tileset` from its first gid on, REDDO2D_NONE for a value
+// with no color
+unsigned int convert_value_place(const Convert *convert, const ConvertTileset *tileset, double value);
+// The tileset of the colors of the layer at `at`, EMBED_NULL for none
+const ConvertTileset *convert_value_tileset(const Convert *convert, unsigned int at);
 
 // The room of `convert`, the root of its tree, onto the map. The answer is REDDO2D_READ, or a refusal
 unsigned int convert_room_put(Convert *convert);

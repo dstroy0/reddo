@@ -53,7 +53,8 @@ static const ReddoExportWord s_words[] = {
 // and `every` for --export-all
 typedef struct
 {
-    const char *words[REDDO_EXPORT_ARGUMENTS];
+    // a project of LDtk has the folder of its maps after its program
+    const char *words[REDDO_EXPORT_ARGUMENTS + 1u];
     unsigned int count;
     const char *sets[REDDO_EXPORT_SETS];
     unsigned int sets_count;
@@ -327,7 +328,7 @@ static int export_run_read(const ReddoWordsCfg *args, ReddoExportRun *run)
             run->sets[run->sets_count] = args->words[at];
             run->sets_count += 1u;
         }
-        else if (run->count < REDDO_EXPORT_ARGUMENTS)
+        else if (run->count <= REDDO_EXPORT_ARGUMENTS)
         {
             run->words[run->count] = word;
             run->count += 1u;
@@ -337,7 +338,9 @@ static int export_run_read(const ReddoWordsCfg *args, ReddoExportRun *run)
             return 0;
         }
     }
-    return (run->count == REDDO_EXPORT_ARGUMENTS) || (run->count == 3u);
+    const int merges =
+        (run->count > REDDO_EXPORT_ARGUMENTS) && export_word_is(run->words[REDDO_EXPORT_ARGUMENTS - 1u], "ldtk");
+    return merges || (run->count == REDDO_EXPORT_ARGUMENTS) || (run->count == 3u);
 }
 
 int reddo_exported(const ReddoWordsCfg *args)
@@ -353,6 +356,10 @@ int reddo_exported(const ReddoWordsCfg *args)
     }
     // a text of an asset has one form, and no settings
     const char *const program = s_run.words[REDDO_EXPORT_ARGUMENTS - 1u];
+    if (s_run.count > REDDO_EXPORT_ARGUMENTS)
+    {
+        return reddo_project_merged(s_run.words[2], s_run.words[3], s_run.words[REDDO_EXPORT_ARGUMENTS]) ? 0 : 1;
+    }
     if ((s_run.count == REDDO_EXPORT_ARGUMENTS) && reddo_asset_word(program))
     {
         return reddo_asset_exported(s_run.words[2], s_run.words[3], program) ? 0 : 1;

@@ -190,9 +190,7 @@ unsigned int room_properties(const Room *room, const RoomStatement *statement)
     return (statement->body && (line.length != 0u) && statement_begins(line, "properties")) ? line.next : REDDO2D_NONE;
 }
 
-// The next property from the place `next` on into `statement`, with its key where it comes from a room. The place after
-// it goes into `next`. 1, or 0 after the last one
-static int room_property_next(const Room *room, unsigned int *next, RoomStatement *statement, StatementWord *key)
+int room_property_next(const Room *room, unsigned int *next, RoomStatement *statement, StatementWord *key)
 {
     unsigned int depth = 0u;
     while ((*next != REDDO2D_NONE) && (*next < room->args->length))

@@ -145,6 +145,9 @@ void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out
 // The statements for the blanks of the file `file` that are not those of `made`, the same JSON as its ruleset has it,
 // onto `out` (json_text_blank.c). 1, or 0 for two files with other words
 int json_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out);
+// The tree `tree` in the form `form` as its file onto `out`, with the lines `blanks` of its text for its blanks. The
+// answer is REDDO2D_READ, REDDO2D_NO_CELL, or REDDO2D_TOO_LARGE for a file past the bound of `out`
+unsigned int json_file_put(const JsonForm *form, const JsonTree *tree, StatementWord blanks, PlatformText *out);
 // the JSON `made` onto `out` with the blanks that the lines of `statements` give it
 void json_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *out);
 

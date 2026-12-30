@@ -19,6 +19,8 @@ typedef struct Reddo2dMapConvertCfg Reddo2dMapConvertCfg;
 
 // 1 where the `length` bytes at `text` are a text of a JSON file (json_text.h), by its first statement
 int reddo2d_map_convert_is(const Reddo2dMapConvertCfg *args);
+// 1 where that text is one of GameMaker, whose project is above the folder of its room
+int reddo2d_map_convert_roomed(const Reddo2dMapConvertCfg *args);
 // The level `level` of the `length` bytes at `text` as a map text of Tiled onto `text_out`. The name of the level goes
 // into `name_out` of REDDO2D_CHAIN_BYTES, and the count of the levels into `count_out`. A note goes onto `notes_out`
 // for a thing of the level that Tiled does not have. The answer is REDDO2D_READ, or one of these refusals at the line
@@ -32,9 +34,16 @@ unsigned int reddo2d_map_convert_level(const Reddo2dMapConvertCfg *args);
 // `file` loads the file at `path` of the project of GameMaker, or the project file itself for an empty path. It gives a
 // cell of the temporary tier of `owner` with the bytes, and their count below REDDO2D_FILE_BYTES. 1, or 0 with no cell.
 // A room with no such call has no layer of tiles and no image. `before` goes before the path of each image of a room,
-// EMBED_NULL for paths from the folder of the project
+// EMBED_NULL for paths from the folder of the project.
+//
+// A layer of LDtk with values shows them with the colors of the project. Then `values` is the start of the names of the
+// images, `<values>.<layer>.png`, and with EMBED_NULL there the values stay out, as in a game. `picture` takes the
+// `count` colors at `colors`, each a square of `size` pixels in one row. The first level gives each image. The answer
+// is 1, or 0 where the write of the image fails
 struct Reddo2dMapConvertCfg
 {
+    int (*picture)(void *context, const char *name, const embed_u32 *colors, unsigned int count, unsigned int size);
+    const char *values;
     int (*file)(void *context, const char *path, char **bytes, embed_word *size);
     void *context;
     const char *before;
@@ -52,11 +61,13 @@ struct Reddo2dMapConvertCfg
 typedef struct
 {
     int (*is)(const Reddo2dMapConvertCfg *args);
+    int (*roomed)(const Reddo2dMapConvertCfg *args);
     unsigned int (*level)(const Reddo2dMapConvertCfg *args);
 } Reddo2dMapConvertNs;
-EMBED_TABLE_LAYOUT(Reddo2dMapConvertNs, is, level);
+EMBED_TABLE_LAYOUT(Reddo2dMapConvertNs, is, roomed, level);
 EMBED_TABLE_STORAGE Reddo2dMapConvertNs reddo2d_map_convert EMBED_UNUSED = {
     .is = reddo2d_map_convert_is,
+    .roomed = reddo2d_map_convert_roomed,
     .level = reddo2d_map_convert_level,
 };
 
