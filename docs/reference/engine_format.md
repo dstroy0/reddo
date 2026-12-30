@@ -109,6 +109,30 @@ stays out. The values of an IntGrid layer have no picture and stay out too.
 The room stays in its project, as the export reads the files of its tilesets and its sprites. An asset layer and a path
 layer stay out, and so does the creation order. A map in Tiled has whole tiles, and thus a room can grow to the next one.
 
+### From Tiled to GameMaker
+
+```text
+reddo import level.tmx
+reddo export level.map out gamemaker
+```
+
+The second line writes `out/level.yy`, a room of GameMaker 2024. Put it into the folder `rooms/level` of a project, and
+add the room to the project. The project must have the things that the room names:
+
+| Name in the room | Name in Tiled |
+|---|---|
+| a tileset | the name of the tileset |
+| an object | the type of the object |
+| the sprite of a background | the folder in `sprites` of the image, or else the name of its file |
+
+A room of a public project goes to Tiled and back with the same instances, tiles and backgrounds. A map that begins in
+Tiled can have things that a room does not:
+
+- A layer of a room has one tileset. A layer with the tiles of two goes out as two layers.
+- The first tile of a tileset is always empty in GameMaker. The export gives a note for a layer that has it.
+- An object with no type stays out, and so does the size of an object.
+- A map with other cells than squares and an infinite map do not export.
+
 ### Images and notes
 
 The paths of the images go from the folder of the project. Thus write the maps into that folder, or move the images with

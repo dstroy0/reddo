@@ -17,6 +17,7 @@
 #include "../../includes/reddo/reddo2d/json_text.h"
 #include "../../includes/reddo/reddo2d/map_convert.h"
 #include "../../includes/reddo/reddo2d/map_project.h"
+#include "../../includes/reddo/reddo2d/map_room.h"
 #include "../../includes/reddo/reddo2d/map_text.h"
 #include "../../includes/reddo/reddo2d/sprite_text.h"
 #include "base/system_calls/command_line_base_calls.h"
@@ -401,6 +402,37 @@ static int asset_levels_exported(const char *path, const char *folder, const cha
     return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
 }
 
+// The map text of Tiled of the `length` bytes at `bytes`, at `path`, as the file of a room of GameMaker in the folder
+// `folder`. 1, or 0 with the refusal said
+static int asset_room_exported(const char *path, const char *folder, const char *bytes, unsigned int length)
+{
+    PlatformText room;
+    PlatformText notes;
+    PlatformText file;
+    char name[REDDO2D_CHAIN_BYTES];
+    char own[PATH_MAX_LEN];
+    unsigned int line = 0u;
+    const int named = asset_path_cut(path, own, name) && asset_name_ended(name, "", own);
+    platform_text_begun(&room, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    platform_text_begun(&file, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    unsigned int answer =
+        named ? EMBED_CALL(reddo2d_map_room.put, Reddo2dMapRoomCfg, .text = bytes, .length = length, .name = own,
+                           .text_out = &room, .notes_out = &notes, .owner = g_reddo_owner, .line_out = &line)
+              : REDDO2D_TEXT_LONG;
+    asset_notes_said(path, &notes);
+    const char *const text = (answer == REDDO2D_READ) ? platform_text_bytes(&room) : EMBED_NULL;
+    // the text is below REDDO2D_FILE_BYTES, its bound
+    AssetTrip trip = {.bytes = text, .length = (unsigned int)platform_text_size(&room), .text = &file};
+    answer =
+        (text != EMBED_NULL) ? asset_gamemaker_exported(&trip) : ((answer == REDDO2D_READ) ? REDDO2D_NO_CELL : answer);
+    answer = (answer == REDDO2D_READ) ? asset_file_written(path, folder, ".yy", &file) : answer;
+    platform_text_ended(&file);
+    platform_text_ended(&notes);
+    platform_text_ended(&room);
+    return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
+}
+
 int reddo_asset_exported(const char *path, const char *folder, const char *word)
 {
     const AssetProgram *const program = asset_program_named(word);
@@ -411,11 +443,15 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word)
     {
         return reddo_file_refused(path, 0u, answer);
     }
-    // a text of another program goes out as Tiled level by level. The file is below REDDO2D_FILE_BYTES
-    if ((program == &s_programs[0]) &&
-        EMBED_CALL(reddo2d_map_convert.is, Reddo2dMapConvertCfg, .text = bytes, .length = (unsigned int)size))
+    // A text of another program goes out as Tiled level by level, and one of Tiled goes out as a room. The file is
+    // below REDDO2D_FILE_BYTES
+    const int other =
+        EMBED_CALL(reddo2d_map_convert.is, Reddo2dMapConvertCfg, .text = bytes, .length = (unsigned int)size);
+    const int roomed = !other && (program->exported == asset_gamemaker_exported);
+    if (roomed || (other && (program == &s_programs[0])))
     {
-        const int gone = asset_levels_exported(path, folder, bytes, (unsigned int)size);
+        const int gone = roomed ? asset_room_exported(path, folder, bytes, (unsigned int)size)
+                                : asset_levels_exported(path, folder, bytes, (unsigned int)size);
         g_platform_guard->buf_release(bytes, g_reddo_owner);
         return gone;
     }

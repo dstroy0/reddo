@@ -18,7 +18,7 @@
 | `reddo import <sprite>` | [a sprite text](sprite_format.md) beside each file of Aseprite |
 | `reddo export <sprite> <folder> aseprite` | the file of Aseprite of a sprite text |
 | `reddo import <yy>` | [a text](engine_format.md) beside each room, tileset or sprite of GameMaker |
-| `reddo export <map> <folder> gamemaker` | the file of GameMaker of such a text |
+| `reddo export <map> <folder> gamemaker` | the file of GameMaker of such a text, or a room of a map of Tiled |
 | `reddo import <ldtk>` | [a text](engine_format.md) beside each project or level of LDtk |
 | `reddo export <map> <folder> ldtk` | the file of LDtk of such a text |
 | `reddo export <map> <folder> tiled` | a file of Tiled for each level of LDtk, or for a room of GameMaker |

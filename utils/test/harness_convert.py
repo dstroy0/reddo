@@ -3,7 +3,7 @@
 The call works out each tile and each entity of a level from the JSON of its program by itself. Then it compares them with
 the TMX file that reddo wrote. For a tile that is its place, its number, its flips, and the order of the tiles of one place.
 For an entity that is its place and its size. For an instance of a room it is its object, its place, its turn, its scale and
-its color.
+its color. A room then goes back from Tiled to GameMaker, and it must have the same things again.
 
 Each image that a map names must be in the project. The outputs of a file that differs stay in <folder>/_convert.
 """
@@ -241,6 +241,18 @@ def room_converted(job):
             if want != got:
                 first = next((at for at, (one, other) in enumerate(zip(want, got)) if one != other), min(len(want), len(got)))
                 raise ValueError("%s: %d and %d things, first at %d: %s / %s" % (each, len(want), len(got), first, want[first:first + 1], got[first:first + 1]))
+            # the map goes back, and the room must have the same things again
+            tmx = os.path.join(work, "out", each + ".tmx")
+            back = os.path.join(work, "back")
+            for words in (["import", tmx], ["export", tmx[:-4] + ".map", back, "gamemaker"]):
+                done = subprocess.run([reddo] + words, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace",
+                                      timeout=harness_spine.SECONDS)
+                if done.returncode != 0:
+                    raise ValueError(each + ": back: " + words[0] + ": " + (done.stdout + done.stderr).strip()[-200:].replace("\n", " | "))
+            again = room_things(loose_json(os.path.join(back, each + ".yy")), {})
+            if again != want:
+                first = next((at for at, (one, other) in enumerate(zip(want, again)) if one != other), min(len(want), len(again)))
+                raise ValueError("%s: back: %d and %d things, first at %d: %s / %s" % (each, len(want), len(again), first, want[first:first + 1], again[first:first + 1]))
             count += 1
             sum_of += len(want)
     except (ValueError, OSError, KeyError, subprocess.TimeoutExpired) as fault:

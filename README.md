@@ -51,7 +51,8 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
 - **Maps.** TMX, TSX and TX files of Tiled go into [a map text](docs/reference/map_format.md), and back bit for bit.
 - **Sprites.** Files of Aseprite go into [a sprite text](docs/reference/sprite_format.md), and back bit for bit.
 - **GameMaker and LDtk.** Rooms, tilesets, sprites and levels go into [a text](docs/reference/engine_format.md), and back
-  bit for bit. Levels and rooms go out as maps of Tiled, and a game reads them.
+  bit for bit. Levels and rooms go out as maps of Tiled, and a game reads
+  them. A map of Tiled goes out as a room of GameMaker.
 - **Images.** PNG, JPEG and WebP files, in the skeletons, the games and the web player.
 - **Export.** Spine JSON and binary, and PNG, JPEG, WebP and PSD images. Moving images are GIF, APNG and WebP, and videos
   are AVI, MOV and WebM with an alpha and sound. AV1 gives the smallest files, in a WebM or an MP4, and
