@@ -152,7 +152,7 @@ double reddo2d_track_forwarded(const Reddo2dPoseCfg *args)
 {
     Reddo2dTrackEntry *const track = args->track;
     const double rate = (args->physics != EMBED_NULL) ? track_rate(args->pose_read->skeleton) : 0.0;
-    if (!(rate > 0.0))
+    if ((args->physics == EMBED_NULL) || !(rate > 0.0))
     {
         const double plain = reddo2d_track_stepped(args);
         if ((args->physics != EMBED_NULL) && (args->physics_out != EMBED_NULL))

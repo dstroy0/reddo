@@ -252,7 +252,7 @@ static int split_bone_put(const BoneSplit *split, EditWalk *walk, unsigned int b
     {
         return 0;
     }
-    float ends[REDDO2D_SPLITS + 1u];
+    float ends[REDDO2D_SPLITS + 1u] = {0.0f};
     EMBED_CALL(reddo2d_edit_bone_split_shares, Reddo2dEditCfg, .count = args->count, .options = args->options,
                .percent = args->percent, .shares_out = ends);
     for (unsigned int at = 0u; at <= args->count; at += 1u)

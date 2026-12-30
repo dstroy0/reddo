@@ -94,14 +94,15 @@ static unsigned int tree_kept_named(const Reddo2dSkeleton *skeleton, ReddoSkelet
     for (unsigned int node = 0u; node < read->count; node += 1u)
     {
         const unsigned int at = tree_kept(skeleton, read, node);
-        const Reddo2dAttachment *const one = (at != REDDO2D_NONE) ? &skeleton->attachments[at] : EMBED_NULL;
-        count += (one != EMBED_NULL) ? 1u : 0u;
+        const int keeps = at != REDDO2D_NONE;
+        count += keeps ? 1u : 0u;
         if (read->names != EMBED_NULL)
         {
             EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = read->names[2u * node],
-                       .src = (one != EMBED_NULL) ? skeleton->slots[one->slot].name : "", .cap = REDDO2D_CHAIN_BYTES);
+                       .src = keeps ? skeleton->slots[skeleton->attachments[at].slot].name : "",
+                       .cap = REDDO2D_CHAIN_BYTES);
             EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = read->names[(2u * node) + 1u],
-                       .src = (one != EMBED_NULL) ? one->name : "", .cap = REDDO2D_CHAIN_BYTES);
+                       .src = keeps ? skeleton->attachments[at].name : "", .cap = REDDO2D_CHAIN_BYTES);
         }
     }
     EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = read->skin,

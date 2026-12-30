@@ -552,8 +552,8 @@ unsigned int edit_weights_neighbors(const Reddo2dWeightsCfg *args, unsigned int 
 void reddo2d_weights_smoothed(const Reddo2dWeightsCfg *args)
 {
     Reddo2dEditWeights *const weights = args->weights;
-    float sum[REDDO2D_EDIT_VERTICES];
-    float count[REDDO2D_EDIT_VERTICES];
+    float sum[REDDO2D_EDIT_VERTICES] = {0.0f};
+    float count[REDDO2D_EDIT_VERTICES] = {0.0f};
     const unsigned long long open = edit_weights_all(weights) & ~weights->locked;
     for (unsigned int bone = 0u; bone < weights->bones; bone += 1u)
     {
@@ -603,7 +603,7 @@ static unsigned long long weights_pruned_bits(const Reddo2dWeightsCfg *args, con
             const int stands = (row[bone] > 0.0f) && !weights_has(weights->locked | gone, bone);
             least = (stands && ((least == REDDO2D_NONE) || (row[bone] < row[least]))) ? bone : least;
         }
-        if ((kept <= args->count) && (row[least] >= args->value))
+        if ((least == REDDO2D_NONE) || ((kept <= args->count) && (row[least] >= args->value)))
         {
             break;
         }

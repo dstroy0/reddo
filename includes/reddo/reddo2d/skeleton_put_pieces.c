@@ -129,12 +129,12 @@ static unsigned int keys_read(KeysPut *put)
         // the sum wraps below 0 as unsigned, and a line plus the sum wraps back
         const unsigned int first = piece->line + lines - 1u;
         unsigned int last = first;
-        if (piece->bytes != 0u)
+        if ((piece->bytes != 0u) && (keyed->key == REDDO2D_NONE))
         {
-            if (keyed->key == REDDO2D_NONE)
-            {
-                return REDDO2D_UNKNOWN;
-            }
+            answer = REDDO2D_UNKNOWN;
+        }
+        else if (piece->bytes != 0u)
+        {
             const Reddo2dKey *const old = &put->skeleton->keys[keyed->key];
             SkeletonRead read = {.skeleton = &put->made,
                                  .text = put->args->text,
@@ -198,11 +198,12 @@ static int keys_merged(Reddo2dSkeleton *skeleton, Reddo2dAnimation *animation, c
     int whole = 1;
     while (left > 0u)
     {
-        const Reddo2dKey *const own = (kept != 0u) ? &skeleton->keys[animation->first_key + kept - 1u] : EMBED_NULL;
-        const int order = (own != EMBED_NULL) ? skeleton_key_order(own, &made[left - 1u]) : -1;
+        // the place of the last key that stays, which only a `kept` above 0 reads
+        const unsigned int own = animation->first_key + kept - 1u;
+        const int order = (kept != 0u) ? skeleton_key_order(&skeleton->keys[own], &made[left - 1u]) : -1;
         whole = whole && (order != 0);
         to -= 1u;
-        skeleton->keys[to] = (order > 0) ? *own : made[left - 1u];
+        skeleton->keys[to] = (order > 0) ? skeleton->keys[own] : made[left - 1u];
         kept -= (order > 0) ? 1u : 0u;
         left -= (order > 0) ? 0u : 1u;
     }

@@ -461,7 +461,8 @@ static void ase_palette_new_put(Aseprite *ase, AseWalk *walk)
     ase_passed(walk, 8u);
     // an entry has 6 bytes at the least, and thus the bytes of the chunk bound the walk
     walk->failed = (first > last) ? 1u : walk->failed;
-    for (unsigned int entry = first; (walk->failed == 0u) && (entry <= last); entry += 1u)
+    // the last entry can be 2^32 - 1, and 64 bits count past it
+    for (embed_u64 entry = first; (walk->failed == 0u) && (entry <= last); entry += 1u)
     {
         const unsigned int flags = ase_number(walk, 2u);
         const unsigned int red = ase_number(walk, 1u);

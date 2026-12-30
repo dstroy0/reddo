@@ -297,11 +297,12 @@ static unsigned int edit_segments_found(EditWalk *walk)
     unsigned int fresh = 0u;
     while ((at < args->places_count) || (fresh < args->fresh_count))
     {
+        const int adds = fresh < args->fresh_count;
         const Reddo2dKey *const named = (at < args->places_count) ? &keys[args->places_read[at]] : EMBED_NULL;
-        const Reddo2dKey *const added = (fresh < args->fresh_count) ? walk->fresh[fresh].record : EMBED_NULL;
+        const Reddo2dKey *const added = adds ? walk->fresh[fresh].record : EMBED_NULL;
         // the table has the timelines in their order, and so have the two lists
-        const int names = (named != EMBED_NULL) && ((added == EMBED_NULL) || edit_same_run(named, added) ||
-                                                    (skeleton_key_order(named, added) < 0));
+        const int names = (at < args->places_count) &&
+                          (!adds || edit_same_run(named, added) || (skeleton_key_order(named, added) < 0));
         EditSegment *const segment = &walk->segments[walk->segments_count];
         *segment = edit_segment_found(walk, names ? named : added, &at, &fresh);
         segment->run.from = total;
@@ -501,8 +502,9 @@ static void edit_key_joined(EditWalk *walk, const EditSegment *segment, unsigned
         return;
     }
     EditKey *const after = &walk->keys[next];
-    EditKey *const before = (previous != REDDO2D_NONE) ? &walk->keys[previous] : EMBED_NULL;
-    const int stays = (before != EMBED_NULL) && (before->fate == EDIT_STAYS) && (after->fate == EDIT_STAYS) &&
+    const int follows = previous != REDDO2D_NONE;
+    EditKey *const before = follows ? &walk->keys[previous] : key;
+    const int stays = follows && (before->fate == EDIT_STAYS) && (after->fate == EDIT_STAYS) &&
                       (before->entry.curves == key->entry.curves);
     const unsigned int curve = !stays                        ? REDDO2D_CURVE_LINEAR
                                : (before->entry.owned != 0u) ? before->entry.own
@@ -756,6 +758,7 @@ static int edit_time_read(StatementLine line, EditTime *time)
 {
     StatementWord words[REDDO2D_WORDS];
     unsigned int count = 0u;
+    time->time = 0.0;
     int read = (statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ) && (count > 1u) &&
                (statement_number(words[1], &time->time) == REDDO2D_READ);
     time->curve = REDDO2D_CURVE_LINEAR;

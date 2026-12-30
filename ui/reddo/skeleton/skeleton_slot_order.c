@@ -132,15 +132,16 @@ static unsigned int order_picked(const unsigned int *order, unsigned int count, 
     return found;
 }
 
-// the slots with a bit in `bits` put into their places of the order `order` of `count` slots, as `slots` has them
+// The `held` slots with a bit in `bits` put into their places of the order `order` of `count` slots, as `slots` has
+// them
 static void order_put(unsigned int *order, unsigned int count, const unsigned long long *bits,
-                      const unsigned int *slots)
+                      const unsigned int *slots, unsigned int held)
 {
     unsigned int next = 0u;
     for (unsigned int place = 0u; place < count; place += 1u)
     {
         const unsigned int slot = order[place];
-        const int inside = ((bits[slot / 64u] >> (slot % 64u)) & 1ULL) != 0ULL;
+        const int inside = (next < held) && (((bits[slot / 64u] >> (slot % 64u)) & 1ULL) != 0ULL);
         order[place] = inside ? slots[next] : slot;
         next += inside ? 1u : 0u;
     }
@@ -181,7 +182,7 @@ void reddo_skeleton_slot_order_shown(const ReddoSkeletonSlotOrderCfg *args)
         }
         if (folder.shows)
         {
-            order_put(args->order_out, args->slots, bits, own);
+            order_put(args->order_out, args->slots, bits, own, folder.slots);
         }
     }
 }
@@ -221,7 +222,7 @@ int reddo_skeleton_slot_order_needed(const ReddoSkeletonSlotOrderCfg *args)
                                                 .bytes = EMBED_SIZEOF(bits)) != 0));
         if (folder.shows && (slots == folder.slots))
         {
-            order_put(made, args->slots, bits, wanted);
+            order_put(made, args->slots, bits, wanted, slots);
             if (inside && (*args->folders_count_out < REDDO2D_SLOTS) && order_folder_turned(args, &folder, wanted))
             {
                 args->folders_out[*args->folders_count_out] = folder.folder;
@@ -267,7 +268,7 @@ int reddo_skeleton_slot_order_joined(const ReddoSkeletonSlotOrderCfg *args)
     {
         return 0;
     }
-    order_put(args->order_out, args->slots, args->bits_read, wanted);
+    order_put(args->order_out, args->slots, args->bits_read, wanted, found);
     return 1;
 }
 

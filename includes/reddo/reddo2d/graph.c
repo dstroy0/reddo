@@ -87,7 +87,9 @@ unsigned int reddo2d_graph_traced(const Reddo2dGraphCfg *args)
 {
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
     GraphWalk walk = {args->points_out, args->points_room, 0u, 0};
-    for (unsigned int at = 0u; at < args->count; at += 1u)
+    // a key has REDDO2D_CURVES curves at most, and a value past them has no graph
+    const unsigned int keys = (args->value < REDDO2D_CURVES) ? args->count : 0u;
+    for (unsigned int at = 0u; at < keys; at += 1u)
     {
         const Reddo2dKey *const key = &skeleton->keys[args->keys_read[at].key];
         const float from = graph_value(args, key, 0);
@@ -97,7 +99,7 @@ unsigned int reddo2d_graph_traced(const Reddo2dGraphCfg *args)
         *put = (Reddo2dGraphKey){key->time, from,           key->line,    0u, {0.0f, 0.0f, 0.0f, 0.0f},
                                  curve,     key->automatic, key->separate};
         graph_point_put(&walk, key->time, from);
-        if (at + 1u == args->count)
+        if (at + 1u == keys)
         {
             continue;
         }

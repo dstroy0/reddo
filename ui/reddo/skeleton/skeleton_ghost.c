@@ -73,18 +73,24 @@ static unsigned int ghost_frames_listed(const ReddoSkeletonGhostCfg *args, unsig
     // the last frame of an animation stands before its end
     const float last = (float)args->frames - 1.0f;
     const int loops = args->loops;
-    for (float far = before;
+    // each step comes from its number, and thus no error of a sum grows with the steps
+    float far = before;
+    for (unsigned int turn = 1u;
          ghost_checks(args->settings, REDDO_SKELETON_GHOST_FRAMES, REDDO_SKELETON_GHOST_BEFORE) && (far <= sliders[0]);
-         far += step)
+         turn += 1u)
     {
         count = (loops || (far <= at)) ? ghost_added(args, count, REDDO_SKELETON_GHOST_FRAMES, -far, 0u, loops) : count;
+        // the steps on show are a few hundred at most, which a float holds whole
+        far = before + ((float)turn * step);
     }
-    for (float far = step - late;
+    far = step - late;
+    for (unsigned int turn = 1u;
          ghost_checks(args->settings, REDDO_SKELETON_GHOST_FRAMES, REDDO_SKELETON_GHOST_AFTER) && (far <= sliders[1]);
-         far += step)
+         turn += 1u)
     {
         count = (loops || ((at + far) <= last)) ? ghost_added(args, count, REDDO_SKELETON_GHOST_FRAMES, far, 1u, loops)
                                                 : count;
+        far = (step - late) + ((float)turn * step);
     }
     return count;
 }

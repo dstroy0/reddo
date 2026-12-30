@@ -29,7 +29,7 @@ select { max-width: 40vw; }
 </style>
 </head>
 <body>
-<main id="stage"><canvas id="view" role="img" aria-label="The animation"></canvas><p id="said" role="status">Loading</p></main>
+<main id="stage"><canvas id="view">The animation</canvas><p id="said" role="status">Loading</p></main>
 <div id="bar" role="group" aria-label="Playback">
 <button id="play" type="button" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="mark" d=""/></svg></button>
 <input id="time" type="range" min="0" max="1" step="any" value="0" aria-label="Timeline">
@@ -66,7 +66,7 @@ function bytesOf(text) {
     const chars = atob(text);
     const bytes = new Uint8Array(chars.length);
     for (let at = 0; at < chars.length; at += 1) {
-        bytes[at] = chars.charCodeAt(at);
+        bytes[at] = chars.codePointAt(at);
     }
     return bytes;
 }

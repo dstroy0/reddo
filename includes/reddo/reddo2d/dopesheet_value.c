@@ -96,7 +96,7 @@ int reddo2d_dopesheet_valued(const Reddo2dDopesheetCfg *args)
     }
     Reddo2dDopesheetEntry *const entry = &args->entries[args->entry];
     const unsigned int value = args->value;
-    if ((value >= entry->curves) || (entry->timeline == REDDO2D_TIMELINE_DEFORM))
+    if ((value >= entry->curves) || (value >= REDDO2D_CURVES) || (entry->timeline == REDDO2D_TIMELINE_DEFORM))
     {
         return 0;
     }

@@ -361,7 +361,8 @@ static void import_records_put(const SpriteForm *form, SpriteView *view, const c
         return;
     }
     mmgr_line_put(out, " " SPRITE_BODY "\n");
-    for (double at = 0.0; !view->failed && (at < count); at += 1.0)
+    // the count is at most the bytes of the view, which an unsigned int holds
+    for (unsigned int at = 0u; !view->failed && ((double)at < count); at += 1u)
     {
         SpriteValues values = {.record = record, .above = above};
         import_line_begun(out, depth + 1u);

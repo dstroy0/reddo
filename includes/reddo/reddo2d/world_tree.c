@@ -326,8 +326,8 @@ void world_created_run(Reddo2dWorld *world, unsigned int row)
 // count of its object and of each parent of the object
 static void tree_active_worked(Reddo2dWorld *world, unsigned int row)
 {
-    unsigned int own = 0u;
-    for (unsigned int above = row; above != REDDO2D_NONE; above = world->parent[above])
+    unsigned int own = world->flags[row] & REDDO2D_INACTIVE_SELF;
+    for (unsigned int above = world->parent[row]; above != REDDO2D_NONE; above = world->parent[above])
     {
         own |= world->flags[above] & REDDO2D_INACTIVE_SELF;
     }

@@ -5,6 +5,8 @@
 // own order, and so the tables stay sorted
 #include "exported.h"
 
+#include "memoria_operor/memoria_operor.h"
+
 // the new places of the attachments, the skins and the animations, REDDO2D_NONE for a record that goes
 typedef struct
 {
@@ -189,6 +191,8 @@ void reddo2d_exported_filtered(const Reddo2dExportedCfg *args)
 {
     Reddo2dSkeleton *const skeleton = args->skeleton;
     ExportedPlaces places;
+    // each byte of REDDO2D_NONE is 0xff
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = &places, .val = 0xffu, .bytes = EMBED_SIZEOF(places));
     exported_placed(skeleton, &places);
     exported_keys_closed(skeleton, &places);
     for (unsigned int at = 0u; at < skeleton->count.slots; at += 1u)

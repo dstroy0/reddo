@@ -30,7 +30,7 @@ void draw_order_made(const long long *places, unsigned int slots, unsigned int *
     unsigned int next = 0u;
     for (unsigned int at = 0u; at < slots; at += 1u)
     {
-        if (order_out[at] == REDDO2D_NONE)
+        if ((order_out[at] == REDDO2D_NONE) && (next < unmoved_count))
         {
             order_out[at] = unmoved[next];
             next += 1u;

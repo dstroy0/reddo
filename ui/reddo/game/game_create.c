@@ -72,7 +72,7 @@ const char *game_create_sprite(const GameCreateCfg *args)
         return object->sprite;
     }
     unsigned int at = 0u;
-    while ((at < game->count.objects) && (game->objects[at].sprite[0] == '\0'))
+    while ((game->objects != EMBED_NULL) && (at < game->count.objects) && (game->objects[at].sprite[0] == '\0'))
     {
         at += 1u;
     }

@@ -11,12 +11,15 @@
 #define PLACE_NEAR 4.0f
 
 // The place `x`, `y` in the triangle of the places `one`, `two` and `three`, as the shares of the three corners into
-// `share`. The answer is the double of the area of the triangle, and 0 gives no shares
+// `share`. The answer is the double of the area of the triangle. An area of 0 gives shares of 0
 static float place_shared(const float *one, const float *two, const float *three, float x, float y, float *share)
 {
     const float area = ((two[0] - one[0]) * (three[1] - one[1])) - ((three[0] - one[0]) * (two[1] - one[1]));
     if (arith_abs_f32(area) <= PLACE_AREA)
     {
+        share[0] = 0.0f;
+        share[1] = 0.0f;
+        share[2] = 0.0f;
         return 0.0f;
     }
     share[1] = (((x - one[0]) * (three[1] - one[1])) - ((three[0] - one[0]) * (y - one[1]))) / area;

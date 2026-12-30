@@ -39,7 +39,8 @@ const char *skeleton_read_files_text(const SkeletonReadCfg *args)
 {
     ReddoSkeletonMediaShown media;
     EMBED_CALL(reddo_skeleton_media.shown, ReddoSkeletonMediaCfg, .shown_out = &media);
-    return (args->at == FILES_PATH) ? media.paths[skeleton_read_files_kind(args)] : EMBED_NULL;
+    const unsigned int kind = skeleton_read_files_kind(args);
+    return ((args->at == FILES_PATH) && (kind < REDDO2D_MEDIA_KINDS)) ? media.paths[kind] : EMBED_NULL;
 }
 
 void skeleton_read_files_shown(const SkeletonReadCfg *args)
@@ -47,6 +48,11 @@ void skeleton_read_files_shown(const SkeletonReadCfg *args)
     ReddoSkeletonMediaShown media;
     EMBED_CALL(reddo_skeleton_media.shown, ReddoSkeletonMediaCfg, .shown_out = &media);
     const unsigned int kind = skeleton_read_files_kind(args);
+    if (kind >= REDDO2D_MEDIA_KINDS)
+    {
+        *args->shown_out = (ReddoSkeletonConstraintShown){.rows = 0u};
+        return;
+    }
     *args->shown_out = (ReddoSkeletonConstraintShown){.rows = FILES_ROWS};
     args->shown_out->row[FILES_LIMIT] = (ReddoSkeletonConstraintRow){.label = "Limit scanning",
                                                                      .type = REDDO_SKELETON_CONSTRAINT_CHECK,

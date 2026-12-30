@@ -724,8 +724,8 @@ unsigned int reddo_skeleton_constraint_rule_pasted(const ReddoSkeletonConstraint
         ReddoSkeletonConstraintRuleCfg own = *args;
         own.rule = args->rules_read[row];
         const unsigned int value = own.rule->value;
-        const int takes = reddo_skeleton_constraint_rule_valued(&own) && !reddo_skeleton_constraint_rule_locked(&own) &&
-                          (args->copied[value] != values[value]);
+        const int takes = (own.rule->timeline != REDDO2D_NONE) && reddo_skeleton_constraint_rule_valued(&own) &&
+                          !reddo_skeleton_constraint_rule_locked(&own) && (args->copied[value] != values[value]);
         bits |= takes ? REDDO_CONSTRAINT_BIT(own.rule->timeline) : 0u;
         values[value] = takes ? args->copied[value] : values[value];
     }

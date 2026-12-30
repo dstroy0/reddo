@@ -376,13 +376,15 @@ static double binary_mass(double inverse)
     const double whole = 1.0 / inverse;
     double mass = whole;
     embed_bool found = EMBED_FALSE;
-    for (double places = 1.0; !found && (places <= 1000000.0) && (whole < 1000000.0) && (whole > 0.0); places *= 10.0)
+    double places = 1.0;
+    for (unsigned int decimals = 0u; !found && (decimals <= 6u) && (whole < 1000000.0) && (whole > 0.0); decimals += 1u)
     {
         // the product is below 1e12, which a long long holds
         const double kept = (double)(long long)((whole * places) + 0.5) / places;
         // Spine holds the mass and its inverse as floats
         found = (kept != 0.0) && ((float)(1.0 / kept) == (float)inverse);
         mass = found ? kept : mass;
+        places *= 10.0;
     }
     return mass;
 }

@@ -404,16 +404,18 @@ static int separate_walked(const Reddo2dDopesheetCfg *args, const SeparateTimeli
     while (put && ((axes[0].passed < axes[0].count) || (axes[1].passed < axes[1].count)))
     {
         const SeparateKey *heads[2] = {EMBED_NULL, EMBED_NULL};
+        int left[2] = {0, 0};
         for (unsigned int part = 0u; part < 2u; part += 1u)
         {
-            heads[part] = (axes[part].passed < axes[part].count) ? &axes[part].keys[axes[part].passed] : EMBED_NULL;
+            left[part] = axes[part].passed < axes[part].count;
+            heads[part] = left[part] ? &axes[part].keys[axes[part].passed] : EMBED_NULL;
         }
-        const int second = (heads[0] == EMBED_NULL) || ((heads[1] != EMBED_NULL) && (heads[1]->tick < heads[0]->tick));
+        const int second = !left[0] || (left[1] && (heads[1]->tick < heads[0]->tick));
         const SeparateKey *const lead = second ? heads[1] : heads[0];
         const SeparateKey *next = EMBED_NULL;
         for (unsigned int part = 0u; part < 2u; part += 1u)
         {
-            const int here = (heads[part] != EMBED_NULL) && (heads[part]->tick == lead->tick);
+            const int here = left[part] && (heads[part]->tick == lead->tick);
             heads[part] = here ? heads[part] : EMBED_NULL;
             // a key at the time of the join passes, and it adds 1
             axes[part].passed += (unsigned int)here;

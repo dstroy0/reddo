@@ -35,6 +35,13 @@ static const char *names_named(const ReddoSkeletonEditorShown *shown, unsigned i
     return (row < shown->rows) ? shown->tree[row].name : EMBED_NULL;
 }
 
+// the name of the entry `entry` of the list of the row `row` of the settings, EMBED_NULL for none
+static const char *names_entry(const ReddoSkeletonEditorShown *shown, unsigned int row, unsigned int entry)
+{
+    const unsigned int list = names_list(row);
+    return (list != REDDO2D_NONE) ? names_named(shown, shown->lists.rows[list][entry]) : EMBED_NULL;
+}
+
 // `name` put into the row `row` of the settings
 static void names_put(unsigned int row, const char *name)
 {
@@ -62,15 +69,13 @@ void skeletonview_export_names_laid(const SkeletonviewCtx *args)
         at += 1u;
     }
     const Rect field = (at < count) ? parts[REDDO_SKELETONVIEW_EXPORT_ROW + at] : (Rect){0, 0, 0, 0};
-    const unsigned int list = names_list(open);
     for (unsigned int entry = 0u; entry < REDDO_SKELETON_LIST_ROWS; entry += 1u)
     {
         // the entries of a list on show are a few, far inside an int
         const int down = (int)(entry + 1u) * field.height;
-        parts[REDDO_SKELETONVIEW_EXPORT_NAME + entry] =
-            (names_named(shown, shown->lists.rows[list][entry]) != EMBED_NULL)
-                ? (Rect){field.x, field.y + down, field.width, field.height}
-                : (Rect){0, 0, 0, 0};
+        parts[REDDO_SKELETONVIEW_EXPORT_NAME + entry] = (names_entry(shown, open, entry) != EMBED_NULL)
+                                                            ? (Rect){field.x, field.y + down, field.width, field.height}
+                                                            : (Rect){0, 0, 0, 0};
     }
 }
 
@@ -79,7 +84,7 @@ unsigned int skeletonview_export_names_press(const SkeletonviewCtx *args)
     const unsigned int open = names_open(args->shown);
     if ((open != REDDO2D_NONE) && (args->at < REDDO_SKELETON_LIST_ROWS))
     {
-        const char *const name = names_named(args->shown, args->shown->lists.rows[names_list(open)][args->at]);
+        const char *const name = names_entry(args->shown, open, args->at);
         if (name != EMBED_NULL)
         {
             names_put(open, name);
@@ -139,9 +144,9 @@ void skeletonview_export_names_draw(const SkeletonviewCtx *args)
         return;
     }
     const Rect *const parts = &args->laid->panes[REDDO_SKELETON_PANE_EXPORT][REDDO_SKELETONVIEW_EXPORT_NAME];
-    const unsigned int list = names_list(open);
     unsigned int count = 0u;
-    while ((count < REDDO_SKELETON_LIST_ROWS) && (parts[count].width > 0))
+    while ((count < REDDO_SKELETON_LIST_ROWS) && (parts[count].width > 0) &&
+           (names_entry(shown, open, count) != EMBED_NULL))
     {
         count += 1u;
     }
@@ -150,7 +155,7 @@ void skeletonview_export_names_draw(const SkeletonviewCtx *args)
                .rect = {parts[0].x, parts[0].y, parts[0].width, (int)count * parts[0].height});
     for (unsigned int entry = 0u; entry < count; entry += 1u)
     {
-        const char *const name = shown->tree[shown->lists.rows[list][entry]].name;
+        const char *const name = names_entry(shown, open, entry);
         const int own =
             (shown->field_length == EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES)) &&
             (EMBED_CALL(memor.cmp, MemoriaCfg, .src = name, .other = shown->field_text, .bytes = shown->field_length) ==

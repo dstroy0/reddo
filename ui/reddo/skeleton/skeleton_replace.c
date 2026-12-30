@@ -69,7 +69,7 @@ static void replace_with_put(const ReddoSkeletonReplaceRead *read, const char *n
         {
             // a digit less the digit 0 is from 0 to 9
             const unsigned int group = (unsigned int)(next - '0');
-            if ((group <= count) && groups[group].set)
+            if ((group < 10u) && (group <= count) && groups[group].set)
             {
                 mmgr_line_put_n(out, name + bytes[groups[group].from],
                                 bytes[groups[group].to] - bytes[groups[group].from]);

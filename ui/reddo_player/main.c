@@ -92,7 +92,8 @@ static unsigned int game_pack_opened(GameCompositor *game, const char *path)
     const unsigned int answer = EMBED_CALL(reddo2d_game_pack.opened, Reddo2dGamePackCfg, .path = path,
                                            .path_out = s_path, .path_room = REDDO2D_MAP_PATH_BYTES);
     game->packed = (answer == REDDO2D_READ) ? 1u : 0u;
-    game->game_file = (answer == REDDO2D_READ) ? s_path : path;
+    // the path of a pack that does not open can lie in the memory of the caller, and thus it does not stay here
+    game->game_file = (answer == REDDO2D_READ) ? s_path : EMBED_NULL;
     return answer;
 }
 

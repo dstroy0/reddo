@@ -309,8 +309,9 @@ static void folder_entered(FolderWalk *walk)
     }
     walk->at = walk->folders;
     walk->folders += 1u;
-    if ((walk->answer == REDDO2D_READ) && !platform_folder_listed(walk->path, folder_entry, walk) &&
-        (walk->answer == REDDO2D_READ))
+    const int listed = (walk->answer != REDDO2D_READ) || platform_folder_listed(walk->path, folder_entry, walk);
+    // an entry of the folder can refuse the walk, and that refusal stays
+    if (!listed && (walk->answer == REDDO2D_READ))
     {
         folder_refused(walk, REDDO2D_NAME_UNKNOWN);
     }

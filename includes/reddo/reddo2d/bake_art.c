@@ -400,7 +400,8 @@ static unsigned int art_companions_placed(Bake *bake, unsigned int at, Raster *r
         BakeCompanion *const companion = bake_companion_of(bake, kind, at);
         float box[4];
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = box, .src = s_part_box, .bytes = EMBED_SIZEOF(box));
-        if (companion->kind == BAKE_GROUP)
+        // with no art there are no boxes, and no companion is a group
+        if ((companion->kind == BAKE_GROUP) && (boxes != EMBED_NULL))
         {
             const unsigned int *const kept = &boxes[BAKE_GROUP_INTS * companion->source];
             answer = art_group_box(bake, attachment, companion->source, raster, boxes);

@@ -608,10 +608,9 @@ static unsigned int yaml_marker_read(YamlRead *read)
 static int yaml_indent_read(YamlRead *read, unsigned int indent, int dash, unsigned int *target)
 {
     const UnityYaml *const yaml = read->yaml;
-    const UnityYamlLevel *const top = (read->levels != 0u) ? &yaml->levels[read->levels - 1u] : EMBED_NULL;
     // the items of the list of a key can stand at the column of that key
-    const int listed =
-        dash && (top != EMBED_NULL) && (top->indent == indent) && (yaml->nodes[top->node].type == UNITY_YAML_MAP);
+    const int listed = dash && (read->levels != 0u) && (yaml->levels[read->levels - 1u].indent == indent) &&
+                       (yaml->nodes[yaml->levels[read->levels - 1u].node].type == UNITY_YAML_MAP);
     *target = ((read->waits != REDDO2D_NONE) && ((indent >= read->least) || listed)) ? read->waits : REDDO2D_NONE;
     read->waits = REDDO2D_NONE;
     if (*target != REDDO2D_NONE)

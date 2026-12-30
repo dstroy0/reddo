@@ -305,6 +305,11 @@ static PackTrial pack_grid_found(Pack *pack)
         cell[0] = pack_most(cell[0], args->rects[at].width + pack->padding[0]);
         cell[1] = pack_most(cell[1], args->rects[at].height + pack->padding[1]);
     }
+    // a grid of no box has no cell
+    if ((cell[0] == 0u) || (cell[1] == 0u))
+    {
+        return (PackTrial){0};
+    }
     const unsigned int columns_most = (pack->most[0] - (2u * pack->edge[0]) + pack->padding[0]) / cell[0];
     const unsigned int rows_most = (pack->most[1] - (2u * pack->edge[1]) + pack->padding[1]) / cell[1];
     PackTrial best = {0};

@@ -26,10 +26,11 @@ static void position_dashed(const SkeletonviewCtx *args, const float *from, cons
     const float dash =
         (float)EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = args->work, .pixels = POSITION_DASH);
     const float count = arith_clamp_f32(arith_round_f32(pixels / (2.0f * dash)), 1.0f, POSITION_DASHES);
-    for (float at = 0.0f; at < count; at += 1.0f)
+    // the count is POSITION_DASHES at most, which a float holds whole
+    for (unsigned int at = 0u; (float)at < count; at += 1u)
     {
-        const float first = at / count;
-        const float last = (at + 0.5f) / count;
+        const float first = (float)at / count;
+        const float last = ((float)at + 0.5f) / count;
         skeletonview_frame_line(args, from[0] + (across * first), from[1] + (down * first), from[0] + (across * last),
                                 from[1] + (down * last), color);
     }

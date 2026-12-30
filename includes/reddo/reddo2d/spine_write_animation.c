@@ -450,14 +450,14 @@ static int spine_turns_shared(const SpineWrite *write)
 static void spine_keys_put(SpineWrite *write, SpineRun run, unsigned int timeline, unsigned int count)
 {
     // the mixes of a transform that no map gives have no member in a version with maps
-    const Reddo2dKey *const first = (run.count != 0u) ? run.keys[0].key : EMBED_NULL;
-    const int mixes = (first != EMBED_NULL) && (first->timeline == REDDO2D_TIMELINE_MIX) &&
+    const int mixes = (run.count != 0u) && (run.keys[0].key->timeline == REDDO2D_TIMELINE_MIX) &&
                       (run.keys[0].group == (SPINE_GROUP_IK + REDDO2D_CONSTRAINT_TRANSFORM)) &&
                       (EMBED_CALL(reddo2d_rules.record, Reddo2dRulesCfg, .rules_read = write->rules,
                                   .name = "properties", .at = EMBED_NULL, .type = EMBED_NULL) != REDDO2D_NONE);
-    const unsigned int unmapped = mixes ? (((1u << REDDO2D_PROPERTIES) - 1u) &
-                                           ~spine_write_mapped(write->skeleton, REDDO2D_SKELETON_INDEX(first->target)))
-                                        : 0u;
+    const unsigned int unmapped =
+        mixes ? (((1u << REDDO2D_PROPERTIES) - 1u) &
+                 ~spine_write_mapped(write->skeleton, REDDO2D_SKELETON_INDEX(run.keys[0].key->target)))
+              : 0u;
     for (unsigned int at = 0u; (write->answer == REDDO2D_READ) && (at < run.count); at += 1u)
     {
         const Reddo2dKey *const key = run.keys[at].key;

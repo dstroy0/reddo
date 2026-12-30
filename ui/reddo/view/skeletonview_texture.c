@@ -147,12 +147,12 @@ static unsigned int texture_press(const SkeletonviewCtx *args, unsigned int pane
     {
         EMBED_CALL(reddo_skeleton_exporter.straightened, ReddoSkeletonExporterCfg, .at = 0u);
     }
-    else if (part >= REDDO_SKELETONVIEW_TEXTURE_BROWSE)
+    else if ((part >= REDDO_SKELETONVIEW_TEXTURE_BROWSE) && (part < REDDO_SKELETONVIEW_TEXTURE_OPTION))
     {
         (void)EMBED_CALL(reddo_skeleton_exporter.asked, ReddoSkeletonExporterCfg,
                          .at = own->rows[part - REDDO_SKELETONVIEW_TEXTURE_BROWSE].task);
     }
-    else
+    else if ((part >= REDDO_SKELETONVIEW_TEXTURE_ROW) && (part < REDDO_SKELETONVIEW_TEXTURE_BROWSE))
     {
         EMBED_CALL(reddo_skeleton_field.opened, ReddoSkeletonEditorCfg,
                    .at = REDDO_SKELETON_FIELD_EXPORT + own->rows[part - REDDO_SKELETONVIEW_TEXTURE_ROW].text);

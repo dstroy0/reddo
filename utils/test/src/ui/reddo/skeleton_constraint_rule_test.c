@@ -10,6 +10,7 @@
 #include "platform/platform.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "memoria_operor/memoria_operor.h"
 
 void reddo_said(const ReddoCfg *args)
 {
@@ -160,6 +161,42 @@ static void states_checked(void)
                    !EMBED_CALL(reddo_skeleton_constraint_rule.locked, ReddoSkeletonConstraintRuleCfg, .rule = scale,
                                .setup = 1),
                "a value with no timeline takes its change in setup mode alone");
+}
+
+// The values of an ik copied, with another mix and another value that has no timeline, and pasted in animate mode
+static void pasted_checked(void)
+{
+    ReddoSkeletonConstraintRead ik = constraint_at(CHECK_IK, 1, 5u);
+    const ReddoSkeletonConstraintRule *const mix = rule_found(&ik, "mix");
+    const ReddoSkeletonConstraintRule *const compress = rule_found(&ik, "compress");
+    check_that((mix != EMBED_NULL) && (compress != EMBED_NULL), "an ik has a mix and Compress");
+    if ((mix == EMBED_NULL) || (compress == EMBED_NULL))
+    {
+        return;
+    }
+    const unsigned int rules = EMBED_CALL(reddo_skeleton_constraint_rule.ruled, ReddoSkeletonConstraintRuleCfg,
+                                          .read_from = &ik, .rules_out = s_rules);
+    double copied[REDDO2D_CONSTRAINT_VALUES];
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = copied, .src = ik.values, .bytes = EMBED_SIZEOF(copied));
+    // each check of a setup value turned, as none of them has a timeline
+    for (unsigned int row = 0u; row < rules; row += 1u)
+    {
+        const int plain =
+            (s_rules[row]->timeline == REDDO2D_NONE) && (s_rules[row]->type == REDDO_SKELETON_CONSTRAINT_CHECK);
+        copied[s_rules[row]->value] = plain ? (1.0 - ik.values[s_rules[row]->value]) : copied[s_rules[row]->value];
+    }
+    ReddoSkeletonConstraintRead kept = ik;
+    const unsigned int none =
+        EMBED_CALL(reddo_skeleton_constraint_rule.pasted, ReddoSkeletonConstraintRuleCfg, .rules_read = s_rules,
+                   .rules = rules, .copied = copied, .read_out = &kept, .animates = 1);
+    check_that((none == 0u) && (kept.values[compress->value] == ik.values[compress->value]),
+               "a value with no timeline takes no paste in animate mode, and no timeline has a change");
+    copied[mix->value] = ik.values[mix->value] + 0.5;
+    const unsigned int mixed =
+        EMBED_CALL(reddo_skeleton_constraint_rule.pasted, ReddoSkeletonConstraintRuleCfg, .rules_read = s_rules,
+                   .rules = rules, .copied = copied, .read_out = &kept, .animates = 1);
+    check_that((mixed == REDDO_CONSTRAINT_BIT(REDDO2D_TIMELINE_MIX)) && (kept.values[mix->value] == copied[mix->value]),
+               "a paste of the mix has the bit of its timeline alone");
 }
 
 static void values_checked(void)
@@ -314,6 +351,7 @@ int program_main(int word_count, char **words)
     {
         read_checked();
         states_checked();
+        pasted_checked();
         values_checked();
         links_checked();
         slider_checked();

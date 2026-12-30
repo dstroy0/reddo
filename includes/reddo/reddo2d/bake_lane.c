@@ -160,25 +160,26 @@ static JobWorkers s_lane_workers = JOB_WORKERS_INIT(lane_ran, s_lane_jobs, LANE_
 static unsigned int lanes_ran(Bake *const *lanes, LanePass *pass)
 {
     const Bake *const bake = lanes[0];
+    const unsigned int count = pass->count;
     LaneRun runs[BAKE_LANES];
     EMBED_CALL(memor.set, MemoriaCfg, .dst = runs, .val = 0u, .bytes = EMBED_SIZEOF(runs));
     EMBED_CALL(embed_atomic_u32_table.store, EmbedAtomicU32StoreCfg, .word = &pass->ends, .value = 0u);
-    for (unsigned int at = 0u; at < pass->count; at += 1u)
+    for (unsigned int at = 0u; at < count; at += 1u)
     {
         runs[at].pass = pass;
         runs[at].bake = lanes[at];
-        runs[at].lane = (BakeLane){at, pass->count, pass->page, pass->page_raster, &pass->ends};
+        runs[at].lane = (BakeLane){at, count, pass->page, pass->page_raster, &pass->ends};
     }
-    const embed_u32 helpers = (pass->count > 1u) ? job_workers_started(&s_lane_workers, pass->count - 1u) : 0u;
+    const embed_u32 helpers = (count > 1u) ? job_workers_started(&s_lane_workers, count - 1u) : 0u;
     embed_u32 ticket[BAKE_LANES];
-    for (unsigned int at = 1u; (at < pass->count) && (at <= helpers); at += 1u)
+    for (unsigned int at = 1u; (at < count) && (at <= helpers); at += 1u)
     {
         ticket[at] = job_workers_push(&s_lane_workers, &runs[at]);
     }
     (void)lane_ran(&runs[0]);
     unsigned int answer = runs[0].answer;
     unsigned int first = runs[0].refused_at;
-    for (unsigned int at = 1u; at < pass->count; at += 1u)
+    for (unsigned int at = 1u; at < count; at += 1u)
     {
         if (at <= helpers)
         {
@@ -248,9 +249,10 @@ unsigned int bake_lanes_ran(Bake *bake, unsigned int (*run)(Bake *bake, const Ba
 {
     // the count of a pass that found its cell serves the passes after it
     bake->lanes_count = (bake->lanes_count == 0u) ? lanes_most(bake) : bake->lanes_count;
-    LanePass pass = {.run = run, .page = page, .page_raster = page_raster, .count = bake->lanes_count};
     // a live skeleton paints no frame, and its one lane needs no room
-    unsigned int answer = (bake->args->live != EMBED_NULL) ? lanes_ran(&bake, &pass) : lanes_lent(bake, &pass);
+    const int live = bake->args->live != EMBED_NULL;
+    LanePass pass = {.run = run, .page = page, .page_raster = page_raster, .count = live ? 1u : bake->lanes_count};
+    unsigned int answer = live ? lanes_ran(&bake, &pass) : lanes_lent(bake, &pass);
     while ((answer == REDDO2D_NO_CELL) && (pass.count > 1u))
     {
         // The paints of all the lanes take cells at the same time, and fewer lanes take fewer. Thus the pass runs again

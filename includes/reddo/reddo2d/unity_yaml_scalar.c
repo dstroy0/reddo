@@ -3,6 +3,7 @@
 // unity_yaml_scalar.c: the values of the scalars of a text file of Unity. A scalar is a number, a whole number, or a
 // text. The text of a scalar goes run by run onto a line. A run ends at each byte that stands for another one. Such a
 // byte is a line end, one of two single quotes, or the start of an escape in double quotes
+#include "base/arith/arith.h"
 #include "unity_yaml_internal.h"
 
 // the blanks of a line, and the blanks with the line ends
@@ -97,8 +98,7 @@ unsigned int unity_yaml_number(const UnityYamlCfg *args)
         value = EMBED_CALL(cellul.to_double, TransfiguroCfg, .src = decimal, .end = &end);
         read = (end == (decimal + word.length));
     }
-    // an infinity and a NaN less themselves are not 0
-    if (!read || !((value - value) == 0.0))
+    if (!read || !arith_finite(value))
     {
         return REDDO2D_NUMBER;
     }

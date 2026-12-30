@@ -135,7 +135,7 @@ unsigned int statement_keys_read(const char *text, const StatementWords *tables,
 EMBED_INLINE const char *statement_word_from(const char *text, StatementWord word)
 {
     const int quoted = (word.text > text) && (word.text[-1] == '"');
-    return quoted ? (word.text - 1) : word.text;
+    return text + ((word.text - text) - quoted);
 }
 
 // the byte past the word `word` of the text that ends at `end`, past the quote after it for a quoted word

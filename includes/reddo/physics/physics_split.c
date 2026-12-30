@@ -358,6 +358,11 @@ static unsigned int split_ringed(SplitWork *work, unsigned int paths)
                 }
             }
         }
+        // a hole with no corner has no line to the ring
+        if (path == 0u)
+        {
+            return 0u;
+        }
         const SplitCorner *const corner = &work->corners[work->walk[best.walk_at]];
         for (unsigned int at = 0u; at < work->ring_count; at += 1u)
         {

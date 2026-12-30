@@ -57,7 +57,7 @@ void edit_mesh_ordered(Reddo2dEditMesh *mesh)
     unsigned int numbers[REDDO2D_EDIT_VERTICES];
     unsigned int weights[REDDO2D_EDIT_VERTICES];
     edit_vertices_walked(set, numbers, weights);
-    unsigned int key[REDDO2D_MESH_TRIANGLES];
+    unsigned int key[REDDO2D_MESH_TRIANGLES] = {0u};
     unsigned int start[REDDO2D_BOUND_BONES + 1u] = {0u};
     for (unsigned int at = 0u; at < mesh->triangles; at += 1u)
     {
@@ -296,7 +296,7 @@ int edit_mesh_built(const Reddo2dEditCfg *args, const EditMeshList *list, unsign
     for (unsigned int at = 0u; put && (at < list->count); at += 1u)
     {
         const EditMeshEntry *const entry = &list->entry[at];
-        EditMeshShare share;
+        EditMeshShare share = {{0u, 0u, 0u}, {0.0f, 0.0f, 0.0f}};
         to->source[at] = entry->old;
         if (entry->shares != 0u)
         {

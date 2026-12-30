@@ -255,7 +255,7 @@ static int copy_chains_made(TreeCopies *copies)
             EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = names->bone[at], .src = bone->name,
                        .cap = REDDO2D_CHAIN_BYTES);
         }
-        else if (copies->bone[parent] != 0u)
+        else if ((parent != REDDO2D_NONE) && (copies->bone[parent] != 0u))
         {
             fits = tree_names_chain_put(names->bone[parent], bone->name + front, names->bone[at]) && fits;
         }

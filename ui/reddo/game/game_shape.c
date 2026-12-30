@@ -117,7 +117,10 @@ unsigned int game_shape_nearest(const GameShapeCfg *args, const GameShapes *shap
     for (unsigned int index = 0u; index < count; index += 1u)
     {
         ReddoGameEditorPoint point;
-        (void)game_shape_framed(args, shapes, index, &point);
+        if (!game_shape_framed(args, shapes, index, &point))
+        {
+            continue;
+        }
         const long long across = (long long)point.x - args->x;
         const long long down = (long long)point.y - args->y;
         const long long distance = (across * across) + (down * down);
@@ -136,8 +139,8 @@ unsigned int game_shape_edge(const GameShapeCfg *args, const GameShapes *shapes,
     {
         ReddoGameEditorPoint from;
         ReddoGameEditorPoint to;
-        (void)game_shape_framed(args, shapes, index, &from);
-        const int edged = (from.mesh == 0u) && game_shape_framed(args, shapes, from.next, &to);
+        const int edged = game_shape_framed(args, shapes, index, &from) && (from.mesh == 0u) &&
+                          game_shape_framed(args, shapes, from.next, &to);
         if (edged && (shape_edge_distance(args->x, args->y, &from, &to) <= reach))
         {
             return index;

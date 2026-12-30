@@ -793,7 +793,7 @@ void game_live_rows_shown(const GamePart *part, const GameLiveRowsCfg *args)
         return;
     }
     VerbaLinea put = mmgr_line_over(row->value, EMBED_SIZEOF(row->value));
-    if (game_live_truth(args->row))
+    if ((args->row >= LIVE_PLACES) && game_live_truth(args->row))
     {
         mmgr_line_put(&put, (live.value[args->row - LIVE_PLACES] != 0) ? "true" : "false");
     }
