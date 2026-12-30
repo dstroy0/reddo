@@ -5,6 +5,19 @@ own, and a player.
 
 ![A room of a game in the Scene, with its lights and its shadows](docs/images/game_lights.png)
 
+## Platforms
+
+| System | Processor | Window |
+|---|---|---|
+| Windows | x86-64 | Win32 |
+| Linux | x86-64 and ARM64, such as a Raspberry Pi 5 | X11 or Wayland |
+| macOS | ARM64, Apple silicon | Cocoa |
+| Web, for the web player alone | each one | a browser with WebGL, and WebAssembly with SIMD |
+
+The editor, the player and the command line work on the first three. Each change of the code builds and runs its checks on
+the four pairs of system and processor. A Mac with an Intel processor has no such check. On Linux the programs are static
+and need no C library.
+
 ## The engine
 
 reddo2d ([`includes/reddo/reddo2d/`](includes/reddo/reddo2d)) is a sprite engine for 2D games. Two
