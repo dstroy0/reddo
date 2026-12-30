@@ -45,6 +45,30 @@ The first statement tells what the file is.
 
 The line `doctype` before it is for a file of an early Tiled, which has a DOCTYPE.
 
+## JSON files
+
+Tiled has a JSON form of each file too: `.tmj`, `.tsj` and `.tj`. Many games name such a map `.json`. The import takes
+them, and the text has the same words. Its first line is `format tiled_json`, and it has the members in the order of the
+file:
+
+```text
+reddo import level.tmj
+reddo export level.map out tiled_json
+reddo export level.map out tiled
+```
+
+The second line writes the same JSON file again, bit for bit. A map with the name `level.json` comes back as `level.tmj`.
+The third line writes the map as a TMX file. The words `gamemaker` and `ldtk` take such a text as they take the text of a
+TMX file, and a game reads it.
+
+The other way works too: `tiled_json` makes a JSON file from the text of a TMX, a TSX or a TX file. It has each layer,
+tile, object and property of the first file. A path in it does not change, and thus a map can name a `.tsx` tileset there.
+Tiled reads that.
+
+A JSON file that a program of JavaScript wrote comes back bit for bit too. So does one with no blank at the end of its
+lines. The JSON files of the versions of Tiled before 1.2 have the properties and the tiles in another form. That form
+stays in the text, and the TMX file has them in the form of now.
+
 ## Words
 
 Each statement is one element of [the TMX format](https://doc.mapeditor.org/en/stable/reference/tmx-map-format/), and

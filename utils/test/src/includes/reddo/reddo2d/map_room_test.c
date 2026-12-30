@@ -91,12 +91,25 @@ static unsigned int put(const char *text)
     return answer;
 }
 
+// an instance layer of a room has no place, and the offsets of the layer and of its group go into the instances
+static void offsets_checked(void)
+{
+    const int read = put("map width 4 height 3 tilewidth 8 tileheight 8 :\n"
+                         "  group id 1 name far offsetx 10 offsety 20 :\n"
+                         "    objectgroup id 2 name Things offsetx 3 offsety 4 :\n"
+                         "      object id 7 type obj_hero x 1 y 2\n"
+                         "    end\n"
+                         "  end\n"
+                         "end\n") == REDDO2D_READ;
+    const int moved = read && holds(s_room, "object \"obj_hero\" x 14.0 y 26.0\n");
+    check_that(moved, moved ? "an instance has the offsets of its layer and of its group" : s_room);
+}
+
 static void room_checked(void)
 {
     const int read = put(s_map) == REDDO2D_READ;
-    check_that(read &&
-                   holds(s_room, "map name \"start\" parent null viewSettings.clearViewBackground false "
-                                 "height 24 width 32 :\n"),
+    check_that(read && holds(s_room, "map name \"start\" parent null viewSettings.clearViewBackground false "
+                                     "height 24 width 32 :\n"),
                "a room has the size of its map in pixels");
     check_that(holds(s_room,
                      "  order name \"hero\"\n  order name inst_00000008\n  objectgroup name \"Things <1> &amp; "
@@ -175,5 +188,6 @@ int program_main(int word_count, char **words)
     room_checked();
     file_checked();
     refusals_checked();
+    offsets_checked();
     return check_ended();
 }

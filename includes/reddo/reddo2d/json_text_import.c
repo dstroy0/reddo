@@ -181,8 +181,8 @@ static void import_line_begun(const JsonImport *import, unsigned int depth)
 }
 
 // The string `text` as a word. It goes in quotes where it would read as another thing. In quotes, each quote is an
-// entity
-static void import_word_put(VerbaLinea *out, StatementWord text)
+// entity. With `slashed` a slash loses the backslash that Tiled puts before it
+static void import_string_put(VerbaLinea *out, StatementWord text, int slashed)
 {
     const char first = (text.length != 0u) ? text.text[0] : '\0';
     const int bare = (text.length != 0u) &&
@@ -206,12 +206,19 @@ static void import_word_put(VerbaLinea *out, StatementWord text)
         at += plain;
         const int escape = (at < text.length) && (text.text[at] == '\\');
         const int quote = escape && ((at + 1u) < text.length) && (text.text[at + 1u] == '"');
+        const int slash = slashed && escape && ((at + 1u) < text.length) && (text.text[at + 1u] == '/');
         // each other escape stays as the file has it, with the byte after it
-        (void)mmgr_line_put_n(out, text.text + at, (escape && !quote) ? 2u : 0u);
+        (void)mmgr_line_put_n(out, text.text + at, (escape && !quote && !slash) ? 2u : 0u);
+        mmgr_line_put(out, slash ? "/" : "");
         mmgr_line_put(out, quote ? "&quot;" : ((!escape && (at < text.length)) ? "&amp;" : ""));
         at += escape ? 2u : ((at < text.length) ? 1u : 0u);
     }
     mmgr_line_ch(out, '"');
+}
+
+static void import_word_put(VerbaLinea *out, StatementWord text)
+{
+    import_string_put(out, text, 0);
 }
 
 // a name as the first word of a statement. A name that the text has for itself goes in quotes
@@ -311,7 +318,7 @@ static void import_value_put(const JsonImport *import, JsonWord word)
     switch (word.kind)
     {
     case JSON_STRING:
-        import_word_put(import->out, word.text);
+        import_string_put(import->out, word.text, import->rules->print[REDDO2D_PRINT_BRACES] != 0.0);
         return;
     case JSON_OBJECT:
         mmgr_line_put(import->out, "{}");
@@ -431,7 +438,21 @@ static void import_rows_put(const JsonImport *import, unsigned int at, unsigned 
     const StatementWord text = nodes[at].text;
     const int packed = (rule != EMBED_NULL) && (rule->kind == REDDO2D_JSON_PACKED) && !import->loose;
     unsigned int columns = 0u;
-    // the count of a row is a member of the object that holds the list
+    // the count of a row is a member of the object that holds the list, before it or after it
+    unsigned int holder = (at != 0u) ? (at - 1u) : 0u;
+    while ((holder > 0u) && (nodes[holder].next <= at))
+    {
+        holder -= 1u;
+    }
+    const unsigned int own =
+        ((rule != EMBED_NULL) && (rule->from[0] != '\0')) ? json_child(import->tree, holder, rule->from) : REDDO2D_NONE;
+    double wide = 0.0;
+    if ((own != REDDO2D_NONE) && (nodes[own].kind == JSON_VALUE) &&
+        (statement_number(nodes[own].text, &wide) == REDDO2D_READ) && (wide >= 1.0) && (wide <= 65535.0))
+    {
+        // the comparison comes first, and thus the cast holds the count
+        columns = (unsigned int)wide;
+    }
     for (unsigned int back = at; (rule != EMBED_NULL) && (rule->from[0] != '\0') && (columns == 0u) && (back > 0u);
          back -= 1u)
     {

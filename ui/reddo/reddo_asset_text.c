@@ -5,6 +5,8 @@
 // - `reddo import level.tmx` writes the map text `level.map` beside its file (map_text.h). A TSX gives a `.tileset`,
 // and
 //   a TX gives a `.template`. `reddo export level.map <folder> tiled` writes the file of Tiled into the folder.
+// - A TMJ, a TSJ and a TJ of Tiled give the same texts, and so does a `.json` with a map in it. `tiled_json` is the word
+//   of their export. The other words take such a text as the map text of its file (map_convert_tiled.c).
 // - `reddo import hero.aseprite` writes the sprite text `hero.sprite` (sprite_text.h), and `reddo export hero.sprite
 //   <folder> aseprite` writes the file of Aseprite.
 // - A `.yy` file of GameMaker and a `.ldtk` file of LDtk give a text by what their root is (json_text.h). A room is a
@@ -19,6 +21,7 @@
 #include "../../includes/reddo/reddo2d/import_record.h"
 #include "../../includes/reddo/reddo2d/json_text.h"
 #include "../../includes/reddo/reddo2d/map_convert.h"
+#include "../../includes/reddo/reddo2d/map_json.h"
 #include "../../includes/reddo/reddo2d/map_level.h"
 #include "../../includes/reddo/reddo2d/map_project.h"
 #include "../../includes/reddo/reddo2d/map_room.h"
@@ -129,6 +132,25 @@ static unsigned int asset_dragonbones_exported(AssetTrip *trip)
     return reddo2d_json_text.exported(&json);
 }
 
+static unsigned int asset_tiled_json_imported(AssetTrip *trip)
+{
+    const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_TILED);
+    return reddo2d_json_text.imported(&json);
+}
+
+// the JSON file of Tiled of a text of one, or of the map text of an XML file
+static unsigned int asset_tiled_json_exported(AssetTrip *trip)
+{
+    if (!EMBED_CALL(reddo2d_map_convert.is, Reddo2dMapConvertCfg, .text = trip->bytes, .length = trip->length))
+    {
+        return EMBED_CALL(reddo2d_map_json.put, Reddo2dMapJsonCfg, .text = trip->bytes, .length = trip->length,
+                          .text_out = trip->text, .owner = g_reddo_owner, .root_out = &trip->root,
+                          .line_out = &trip->line);
+    }
+    const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_TILED);
+    return reddo2d_json_text.exported(&json);
+}
+
 static const AssetProgram s_programs[] = {
     {"tiled", {".tmx", ".tsx", ".tx"}, {".map", ".tileset", ".template"}, asset_map_imported, asset_map_exported},
     {"aseprite", {".aseprite", ".ase"}, {".sprite", ".sprite"}, asset_sprite_imported, asset_sprite_exported},
@@ -146,8 +168,50 @@ static const AssetProgram s_programs[] = {
      {EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, "_ske.json", "_tex.json"},
      {".asset", ".asset", ".asset", ".asset", ".armature", ".textureatlas", ".asset"},
      asset_dragonbones_imported,
-     asset_dragonbones_exported}};
+     asset_dragonbones_exported},
+    {"tiled_json",
+     {".tmj", ".tsj", EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, ".tj"},
+     {".map", ".tileset", ".asset", ".asset", ".asset", ".asset", ".template"},
+     asset_tiled_json_imported,
+     asset_tiled_json_exported}};
 #define ASSET_PROGRAMS (EMBED_SIZEOF(s_programs) / EMBED_SIZEOF(s_programs[0]))
+
+// the program of the word `word` of an export, EMBED_NULL for none
+static const AssetProgram *asset_program_named(const char *word)
+{
+    const AssetProgram *found = EMBED_NULL;
+    for (unsigned int at = 0u; at < ASSET_PROGRAMS; at += 1u)
+    {
+        found = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = word, .other = s_programs[at].word, .cap = PATH_MAX_LEN)
+                    ? &s_programs[at]
+                    : found;
+    }
+    return found;
+}
+
+// The place of the end of the file at `path` among those of a JSON file of Tiled, by what is in the file. ASSET_ENDS is
+// for a file that is none of Tiled, as many programs have the end `.json`
+static unsigned int asset_tiled_end(const char *path)
+{
+    static const char *const s_marks[] = {"\"tilewidth\"", "\"layers\"", "\"skeleton\""};
+    int has[3] = {0};
+    char *bytes = EMBED_NULL;
+    unsigned long long size = 0ULL;
+    if (reddo_asset_read(path, &bytes, &size) != REDDO2D_READ)
+    {
+        return ASSET_ENDS;
+    }
+    for (unsigned int at = 0u; at < 3u; at += 1u)
+    {
+        const embed_word length =
+            EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = s_marks[at], .cap = REDDO2D_CHAIN_BYTES);
+        // the file is below REDDO2D_FILE_BYTES
+        has[at] = EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = bytes, .cap = (embed_word)size, .other = s_marks[at],
+                             .other_len = length, .other_cap = length) != 0;
+    }
+    g_platform_guard->buf_release(bytes, g_reddo_owner);
+    return (!has[0] || has[2]) ? ASSET_ENDS : (has[1] ? 0u : 1u);
+}
 
 // The program whose files have the end of the path `path`, with the place of that end into `end`. EMBED_NULL is none
 static const AssetProgram *asset_program_found(const char *path, unsigned int *end)
@@ -161,6 +225,12 @@ static const AssetProgram *asset_program_found(const char *path, unsigned int *e
         found = is ? program : found;
         *end = is ? (at % ASSET_ENDS) : *end;
     }
+    if ((found == EMBED_NULL) && reddo_path_ends(path, ".json"))
+    {
+        const unsigned int own = asset_tiled_end(path);
+        found = (own != ASSET_ENDS) ? asset_program_named("tiled_json") : EMBED_NULL;
+        *end = (own != ASSET_ENDS) ? own : *end;
+    }
     return found;
 }
 
@@ -168,19 +238,6 @@ int reddo_asset_is(const char *path)
 {
     unsigned int end = 0u;
     return asset_program_found(path, &end) != EMBED_NULL;
-}
-
-// the program of the word `word` of an export, EMBED_NULL for none
-static const AssetProgram *asset_program_named(const char *word)
-{
-    const AssetProgram *found = EMBED_NULL;
-    for (unsigned int at = 0u; at < ASSET_PROGRAMS; at += 1u)
-    {
-        found = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = word, .other = s_programs[at].word, .cap = PATH_MAX_LEN)
-                    ? &s_programs[at]
-                    : found;
-    }
-    return found;
 }
 
 int reddo_asset_word(const char *word)
@@ -352,7 +409,9 @@ int reddo_asset_imported(const char *path)
     answer = program->imported(&trip);
     reddo_asset_notes_said(path, &notes);
     answer = (answer == REDDO2D_READ)
-                 ? asset_text_recorded(program, trip.root, program->ends[end], path, bytes, size, &text)
+                 ? asset_text_recorded(program, trip.root,
+                                       reddo_path_ends(path, program->ends[end]) ? program->ends[end] : ".json", path,
+                                       bytes, size, &text)
                  : answer;
     const char *const made = platform_text_bytes(&text);
     if ((answer == REDDO2D_READ) && (made != EMBED_NULL) && (trip.root == REDDO2D_JSON_SKELETON) &&
@@ -395,6 +454,51 @@ static unsigned int asset_file_written(const char *path, const char *folder, con
     }
     const int written = platform_folder_made(folder) && platform_file_written(out, bytes, platform_text_size(text));
     return written ? REDDO2D_READ : REDDO2D_UNWRITTEN;
+}
+
+int reddo_asset_tiled_json(const char *path)
+{
+    return reddo_path_ends(path, ".tmj") || reddo_path_ends(path, ".tsj") || reddo_path_ends(path, ".tj") ||
+           reddo_path_ends(path, ".json");
+}
+
+unsigned int reddo_asset_tiled_put(const char *bytes, unsigned int length, PlatformText *text, PlatformText *notes,
+                                   unsigned int *line)
+{
+    char name[REDDO2D_CHAIN_BYTES];
+    unsigned int count = 0u;
+    return EMBED_CALL(reddo2d_map_convert.level, Reddo2dMapConvertCfg, .text = bytes, .length = length,
+                      .text_out = text, .notes_out = notes, .name_out = name, .count_out = &count,
+                      .owner = g_reddo_owner, .line_out = line);
+}
+
+// The text of a JSON file of Tiled at `path` as its map text in the place of `bytes` and `size`. The answer is
+// REDDO2D_READ, or a refusal at the line in `line`
+static unsigned int asset_tiled_turned(const char *path, char **bytes, unsigned long long *size, unsigned int *line)
+{
+    PlatformText text;
+    PlatformText notes;
+    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    // the text is below REDDO2D_FILE_BYTES, its bound
+    unsigned int answer = reddo_asset_tiled_put(*bytes, (unsigned int)*size, &text, &notes, line);
+    reddo_asset_notes_said(path, &notes);
+    const embed_word taken = (embed_word)platform_text_size(&text);
+    char *const made = (answer == REDDO2D_READ)
+                           ? (char *)g_platform_guard->temporary_buf_alloc(taken + 1u, g_reddo_owner)
+                           : EMBED_NULL;
+    const int read = (made != EMBED_NULL) && platform_text_read(&text, 0ULL, made, taken);
+    answer = ((answer == REDDO2D_READ) && !read) ? REDDO2D_NO_CELL : answer;
+    platform_text_ended(&notes);
+    platform_text_ended(&text);
+    if (made != EMBED_NULL)
+    {
+        made[read ? taken : 0u] = '\0';
+        g_platform_guard->buf_release(*bytes, g_reddo_owner);
+        *bytes = made;
+        *size = taken;
+    }
+    return answer;
 }
 
 // The tileset or the template at `path` from the folder `context` of a map. It is `file` of map_level.h
@@ -470,6 +574,19 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word)
     if (answer != REDDO2D_READ)
     {
         return reddo_file_refused(path, 0u, answer);
+    }
+    // the text of a JSON file of Tiled goes out as a map text of it does, and to its own program as it is
+    unsigned int line = 0u;
+    if ((program->exported != asset_tiled_json_exported) &&
+        EMBED_CALL(reddo2d_map_convert.is, Reddo2dMapConvertCfg, .text = bytes, .length = (unsigned int)size) &&
+        EMBED_CALL(reddo2d_map_convert.tiled, Reddo2dMapConvertCfg, .text = bytes, .length = (unsigned int)size))
+    {
+        answer = asset_tiled_turned(path, &bytes, &size, &line);
+        if (answer != REDDO2D_READ)
+        {
+            g_platform_guard->buf_release(bytes, g_reddo_owner);
+            return reddo_file_refused(path, line, answer);
+        }
     }
     // A text of another program goes out as Tiled level by level, and one of Tiled goes out as a room or as a project.
     // The file is below REDDO2D_FILE_BYTES

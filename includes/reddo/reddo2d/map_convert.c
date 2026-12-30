@@ -959,12 +959,21 @@ unsigned int convert_program(const Reddo2dMapConvertCfg *args)
     const int room = ((names.length - at) >= (EMBED_SIZEOF(s_gamemaker) - 1u)) &&
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = names.text + at, .other = s_gamemaker,
                                  .bytes = EMBED_SIZEOF(s_gamemaker) - 1u) == 0);
-    return room ? REDDO2D_JSON_GAMEMAKER : REDDO2D_JSON_LDTK;
+    static const char s_tiled[] = "tiled_json";
+    const int tiled = ((names.length - at) >= (EMBED_SIZEOF(s_tiled) - 1u)) &&
+                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = names.text + at, .other = s_tiled,
+                                  .bytes = EMBED_SIZEOF(s_tiled) - 1u) == 0);
+    return tiled ? REDDO2D_JSON_TILED : (room ? REDDO2D_JSON_GAMEMAKER : REDDO2D_JSON_LDTK);
 }
 
 int reddo2d_map_convert_roomed(const Reddo2dMapConvertCfg *args)
 {
     return convert_program(args) == REDDO2D_JSON_GAMEMAKER;
+}
+
+int reddo2d_map_convert_tiled(const Reddo2dMapConvertCfg *args)
+{
+    return convert_program(args) == REDDO2D_JSON_TILED;
 }
 
 unsigned int reddo2d_map_convert_level(const Reddo2dMapConvertCfg *args)
@@ -992,7 +1001,17 @@ unsigned int reddo2d_map_convert_level(const Reddo2dMapConvertCfg *args)
     convert.notes = args->notes_out;
     convert.layer = 1u;
     convert.object = 1u;
+    if (program == REDDO2D_JSON_TILED)
+    {
+        // the name of a file of Tiled is not in it
+        args->name_out[0] = '\0';
+        *args->count_out = 1u;
+        const unsigned int put = (args->level == 0u) ? convert_tiled_put(&convert) : REDDO2D_NAME_UNKNOWN;
+        json_text_built_ended(&built, args->owner);
+        return put;
+    }
     // a file of GameMaker has one room, and it is the root
+
     const int room = (program == REDDO2D_JSON_GAMEMAKER) && (root == REDDO2D_JSON_MAP);
     unsigned int count = room ? 1u : 0u;
     const unsigned int level =

@@ -774,7 +774,14 @@ void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out
     {
         mmgr_line_put(&out->line, (form->crlf != 0u) ? "\r\n" : "\n");
     }
-    write_node_put(&write, 0u, 0u, 0);
+    if (form->rules->print[REDDO2D_PRINT_BRACES] != 0.0)
+    {
+        json_brace_put(form, tree, out, limit);
+    }
+    else
+    {
+        write_node_put(&write, 0u, 0u, 0);
+    }
     for (unsigned int line = 0u; line < form->tail; line += 1u)
     {
         mmgr_line_put(&out->line, (form->crlf != 0u) ? "\r\n" : "\n");

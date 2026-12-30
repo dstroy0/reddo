@@ -21,6 +21,8 @@ typedef struct Reddo2dMapConvertCfg Reddo2dMapConvertCfg;
 int reddo2d_map_convert_is(const Reddo2dMapConvertCfg *args);
 // 1 where that text is one of GameMaker, whose project is above the folder of its room
 int reddo2d_map_convert_roomed(const Reddo2dMapConvertCfg *args);
+// 1 where that text is one of a JSON file of Tiled. Its one level is the whole file: a map, a tileset or a template
+int reddo2d_map_convert_tiled(const Reddo2dMapConvertCfg *args);
 // The level `level` of the `length` bytes at `text` as a map text of Tiled onto `text_out`. The name of the level goes
 // into `name_out` of REDDO2D_CHAIN_BYTES, and the count of the levels into `count_out`. A note goes onto `notes_out`
 // for a thing of the level that Tiled does not have. The answer is REDDO2D_READ, or one of these refusals at the line
@@ -62,12 +64,14 @@ typedef struct
 {
     int (*is)(const Reddo2dMapConvertCfg *args);
     int (*roomed)(const Reddo2dMapConvertCfg *args);
+    int (*tiled)(const Reddo2dMapConvertCfg *args);
     unsigned int (*level)(const Reddo2dMapConvertCfg *args);
 } Reddo2dMapConvertNs;
-EMBED_TABLE_LAYOUT(Reddo2dMapConvertNs, is, roomed, level);
+EMBED_TABLE_LAYOUT(Reddo2dMapConvertNs, is, roomed, tiled, level);
 EMBED_TABLE_STORAGE Reddo2dMapConvertNs reddo2d_map_convert EMBED_UNUSED = {
     .is = reddo2d_map_convert_is,
     .roomed = reddo2d_map_convert_roomed,
+    .tiled = reddo2d_map_convert_tiled,
     .level = reddo2d_map_convert_level,
 };
 

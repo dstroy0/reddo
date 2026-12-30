@@ -27,6 +27,7 @@ PROGRAMS = {
     "gamemaker": {".yy": ""},
     "ldtk": {".ldtk": ".map", ".ldtkl": ".level"},
     "dragonbones": {"_ske.json": ".armature", "_tex.json": ".textureatlas"},
+    "tiled_json": {".tmj": ".map", ".tsj": ".tileset", ".tj": ".template", ".json": ""},
 }
 
 
@@ -45,6 +46,9 @@ def version_of(data, program):
     if program == "dragonbones":
         found = re.search(rb"\"version\": ?\"([^\"]+)\"", data)
         return found.group(1).decode() if found else "atlas"
+    if program == "tiled_json":
+        found = re.search(rb"\"tiledversion\": ?\"([^\"]+)\"", data)
+        return found.group(1).decode() if found else "none"
     if program == "gamemaker":
         return ("2024" if b"\"$GM" in data else "2.3" if b"\"resourceType\"" in data else "2.0") + (" room" if b"\"GMRoom\"" in data else " sprite" if b"\"GMSprite\"" in data else " tileset" if b"\"GMTileSet\"" in data else " other")
     found = re.search(rb"<(?:map|tileset) version=\"([^\"]+)\"", data)
@@ -55,6 +59,8 @@ def is_file(data, program):
     """Whether the bytes are a file of the program. A source of TypeScript has the end `.tsx` too."""
     if program == "aseprite":
         return data[4:6] == b"\xe0\xa5"
+    if program == "tiled_json":
+        return b'"tilewidth"' in data and b'"skeleton"' not in data
     if program in ("gamemaker", "ldtk", "dragonbones"):
         return data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"{")
     return data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<?xml")

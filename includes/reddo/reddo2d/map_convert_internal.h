@@ -136,6 +136,8 @@ void convert_number_put(const Convert *convert, const char *key, double number);
 void convert_noted(const Convert *convert, StatementWord name, const char *text);
 // the words of the terminated text `text` of a path or of the ruleset
 StatementWord convert_word(const char *text);
+// The text of a JSON file of Tiled as a map text (map_convert_tiled.c). The answer is REDDO2D_READ, or a refusal
+unsigned int convert_tiled_put(Convert *convert);
 
 // the layer or the object `id` of the map onto the trace
 void convert_traced(Convert *convert, unsigned int kind, unsigned int id, const ConvertTrace *from);

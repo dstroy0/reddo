@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// json_text.h: a JSON file of a game engine as a text of reddo, and back. GameMaker has rooms, tilesets and sprites, and
-// LDtk has projects and levels. DragonBones has skeletons and atlases. The words of the text are those of the map text
-// where both have them.
+// json_text.h: a JSON file of a game engine as a text of reddo, and back. GameMaker has rooms, tilesets and sprites,
+// and LDtk has projects and levels. DragonBones has skeletons and atlases, and Tiled has maps, tilesets and templates.
+// The words of the text are those of the map text where both have them.
 //
 // The ruleset of a program gives its records, the order and the defaults of their members, and the lines that its
 // writer makes (rules.h). Thus the text leaves out each value that is the default, and the export makes each byte of
@@ -21,6 +21,7 @@ typedef struct Reddo2dJsonTextCfg Reddo2dJsonTextCfg;
 #define REDDO2D_JSON_GAMEMAKER 0u
 #define REDDO2D_JSON_LDTK 1u
 #define REDDO2D_JSON_DRAGONBONES 2u
+#define REDDO2D_JSON_TILED 3u
 
 // what the root of a file is: a map, a tileset, a sprite, a level, a skeleton, an atlas, or another thing
 #define REDDO2D_JSON_MAP 0u

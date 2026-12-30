@@ -41,6 +41,7 @@ import harness_convert  # noqa: E402
 import harness_level  # noqa: E402
 import harness_merge  # noqa: E402
 import harness_rooms  # noqa: E402
+import harness_turned  # noqa: E402
 import harness_cli  # noqa: E402
 import harness_lz4  # noqa: E402
 import harness_mp4  # noqa: E402
@@ -537,7 +538,7 @@ def register(sub):
     p.add_argument("--most", type=int, default=40, help="the refusals and the kinds of differences to print")
     p.set_defaults(fn=harness_spine.cmd_spine)
     for program, files in (("tiled", "TMX, TSX and TX"), ("aseprite", "ASEPRITE and ASE"), ("gamemaker", "YY"),
-                           ("ldtk", "LDTK and LDTKL"), ("dragonbones", "_ske.json and _tex.json")):
+                           ("ldtk", "LDTK and LDTKL"), ("dragonbones", "_ske.json and _tex.json"), ("tiled_json", "TMJ, TSJ and TJ")):
         p = reddo2d.add_parser(program, help="each file of %s under a folder through reddo and back" % program)
         p.add_argument("folder", help="a folder with %s files" % files)
         p.add_argument("--only", default="", help="a part of the path of the files that go")
@@ -571,6 +572,11 @@ def register(sub):
     p.add_argument("--only", default="", help="a part of the names of the maps")
     p.add_argument("--most", type=int, default=20, help="the faults to say at most")
     p.set_defaults(fn=harness_level.cmd_level)
+    p = reddo2d.add_parser("turned", help="each map and tileset of Tiled under a folder from XML to JSON or back, against the first file")
+    p.add_argument("folder")
+    p.add_argument("--only", default="", help="a part of the names of the files")
+    p.add_argument("--most", type=int, default=20, help="the faults to say at most")
+    p.set_defaults(fn=harness_turned.cmd_turned)
     p = reddo2d.add_parser("demo", help="the demo game built, and played to its end from its replay")
     p.set_defaults(fn=cmd_demo)
     p = reddo2d.add_parser("lights", help="the lights example played from its replay on the harness's display, and "

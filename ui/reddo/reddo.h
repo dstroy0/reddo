@@ -332,15 +332,21 @@ typedef struct
 int reddo_armature_imported(const ReddoArmatureCfg *args);
 // The text at `path` exported as a file of the program `word` into the folder `folder`. 1, or 0 with the refusal said
 int reddo_asset_exported(const char *path, const char *folder, const char *word);
-// The levels of the `length` bytes at `bytes`, each as a file of Tiled in the folder `folder`. The bytes are the text of a
-// project of LDtk or of a room of GameMaker at `path`. 1, or 0 with the refusal said (reddo_export_level.c)
+// The levels of the `length` bytes at `bytes`, each as a file of Tiled in the folder `folder`. The bytes are the text
+// of a project of LDtk or of a room of GameMaker at `path`. 1, or 0 with the refusal said (reddo_export_level.c)
 int reddo_levels_exported(const char *path, const char *folder, const char *bytes, unsigned int length);
-// The project of LDtk whose text is at `path` with the changes of its maps of Tiled in the folder `maps`, as its files in
-// the folder `folder`. 1, or 0 with the refusal said (reddo_export_merge.c)
+// The project of LDtk whose text is at `path` with the changes of its maps of Tiled in the folder `maps`, as its files
+// in the folder `folder`. 1, or 0 with the refusal said (reddo_export_merge.c)
 int reddo_project_merged(const char *path, const char *folder, const char *maps);
 // The file of Tiled at `path` as its map text, a cell of the temporary tier with its count of bytes. 1, or 0 with the
 // refusal said
 int reddo_map_text_read(const char *path, char **bytes, embed_word *size);
+// 1 where the name of the file at `path` is that of a JSON file of Tiled
+int reddo_asset_tiled_json(const char *path);
+// The `length` bytes at `bytes`, the text of a JSON file of Tiled, as a map text onto `text`, with its notes and the
+// line of a refusal. The answer is REDDO2D_READ, or a refusal
+unsigned int reddo_asset_tiled_put(const char *bytes, unsigned int length, PlatformText *text, PlatformText *notes,
+                                   unsigned int *line);
 
 // The word `clean`: `reddo clean <skeleton|pattern|folder>...` does Clean Up of each skeleton and saves it. The answer
 // is the exit of the program (reddo_clean.c)

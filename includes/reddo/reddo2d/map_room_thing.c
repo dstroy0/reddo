@@ -122,8 +122,8 @@ static unsigned int thing_put(Room *room, const RoomStatement *statement, unsign
         (kind == THING_ASSET) ? thing_image(room, room_number(statement, "gid", 0.0)) : EMBED_NULL;
     const StatementWord asset = room_carried(room, properties, MAP_CARRY_ASSET);
     const StatementWord name = room_value(statement, "name");
-    MapPlace place = {.x = room_number(statement, "x", 0.0),
-                      .y = room_number(statement, "y", 0.0),
+    MapPlace place = {.x = room->shift_x + room_number(statement, "x", 0.0),
+                      .y = room->shift_y + room_number(statement, "y", 0.0),
                       .across = thing_property(room, properties, "scalex", 0, 1.0),
                       .down = thing_property(room, properties, "scaley", 0, 1.0),
                       .turn = -room_number(statement, "rotation", 0.0)};
@@ -281,7 +281,7 @@ static unsigned int things_walked(Room *room, const RoomStatement *statement, un
     return answer;
 }
 
-unsigned int room_group_put(Room *room, const RoomStatement *statement, int order)
+static unsigned int things_group_put(Room *room, const RoomStatement *statement, int order)
 {
     static const char *const s_group_keys[] = {MAP_CARRY_LAYER, MAP_CARRY_DEPTH, "x", "y", EMBED_NULL};
     static const StatementWord s_part = {"Sprites", 7u};
@@ -321,7 +321,6 @@ unsigned int room_group_put(Room *room, const RoomStatement *statement, int orde
     {
         room_layer_begun(room, statement, asset_layer ? EMBED_NULL : "assetlayer",
                          ((instances != 0u) || instance_layer) ? s_part : none);
-        room_offset_put(room, statement);
         room_words_put(room, asset_layer ? properties : REDDO2D_NONE, s_group_keys, EMBED_NULL);
         mmgr_line_put(room->out, " :\n");
         (void)room_body_put(room, asset_layer ? properties : REDDO2D_NONE, 1);
@@ -331,12 +330,24 @@ unsigned int room_group_put(Room *room, const RoomStatement *statement, int orde
     if ((answer == REDDO2D_READ) && ((instances != 0u) || instance_layer || ((assets == 0u) && !asset_layer)))
     {
         room_layer_begun(room, statement, instance_layer ? EMBED_NULL : "objectgroup", none);
-        room_offset_put(room, statement);
         room_words_put(room, instance_layer ? properties : REDDO2D_NONE, s_group_keys, EMBED_NULL);
         mmgr_line_put(room->out, statement->body ? " :\n" : "\n");
         (void)room_body_put(room, instance_layer ? properties : REDDO2D_NONE, 1);
         answer = things_walked(room, statement, THING_INSTANCE, 1, 0, &instances);
         mmgr_line_put(room->out, statement->body ? "  end\n" : "");
     }
+    return answer;
+}
+
+unsigned int room_group_put(Room *room, const RoomStatement *statement, int order)
+{
+    // the offset of the layer goes into the places of its objects
+    const double shift_x = room_number(statement, "offsetx", 0.0);
+    const double shift_y = room_number(statement, "offsety", 0.0);
+    room->shift_x += shift_x;
+    room->shift_y += shift_y;
+    const unsigned int answer = things_group_put(room, statement, order);
+    room->shift_x -= shift_x;
+    room->shift_y -= shift_y;
     return answer;
 }

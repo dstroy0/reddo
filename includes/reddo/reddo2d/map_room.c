@@ -636,8 +636,8 @@ void room_layer_begun(Room *room, const RoomStatement *statement, const char *wo
 void room_offset_put(const Room *room, const RoomStatement *statement)
 {
     const unsigned int properties = room_properties(room, statement);
-    const double x = room_number(statement, "offsetx", 0.0);
-    const double y = room_number(statement, "offsety", 0.0);
+    const double x = room->shift_x + room_number(statement, "offsetx", 0.0);
+    const double y = room->shift_y + room_number(statement, "offsety", 0.0);
     const double size = ((x < 0.0) ? -x : x) + ((y < 0.0) ? -y : y);
     if ((x != 0.0) || (y != 0.0) || (room_carried(room, properties, "x").text != EMBED_NULL) ||
         (room_carried(room, properties, "y").text != EMBED_NULL))
@@ -694,7 +694,13 @@ static unsigned int room_layers_put(Room *room, unsigned int holder, int order, 
                                              : " visible true :\n");
                 (void)room_body_put(room, room_properties(room, &statement), 1);
             }
+            const double shift_x = room_number(&statement, "offsetx", 0.0);
+            const double shift_y = room_number(&statement, "offsety", 0.0);
+            room->shift_x += shift_x;
+            room->shift_y += shift_y;
             answer = room_layers_put(room, left - 1u, order, at);
+            room->shift_x -= shift_x;
+            room->shift_y -= shift_y;
             mmgr_line_put(room->out, order ? "" : "  end\n");
         }
         else if (!order)

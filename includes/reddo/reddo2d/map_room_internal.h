@@ -45,6 +45,9 @@ typedef struct
 // A room: its caller, its output, and the map. A layer has the place of its line, and `holders` has the place of the
 // group that holds it in the same table. `names` has the name of each thing that is out, with their count in `named`.
 //
+// `shift_x` and `shift_y` are the offsets of the groups around the layer, and in a layer of objects its own too. A room
+// has no offset for a folder, and none for such a layer.
+//
 // `properties` is the place of the properties of the map, REDDO2D_NONE for none. `carried` is 1 for a map that comes
 // from a room, and `old` is 1 for one of GameMaker 2.0. `grounded` is 1 after the background with the color of the map
 typedef struct
@@ -70,6 +73,8 @@ typedef struct
     StatementWord *names;
     unsigned int named;
     double depth;
+    double shift_x;
+    double shift_y;
     unsigned int properties;
     StatementWord format;
     int carried;

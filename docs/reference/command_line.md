@@ -13,8 +13,9 @@
 | `reddo unpack <atlas> <folder>` | the images of an atlas |
 | `reddo clean <skeleton>...` | Clean Up of each animation of the skeleton, which then has the new text |
 | `reddo import <file>` | a skeleton beside each JSON, binary or PSD |
-| `reddo import <map>` | [a map text](map_format.md) beside each TMX, TSX or TX file of Tiled |
+| `reddo import <map>` | [a map text](map_format.md) beside each TMX, TSX or TX file of Tiled, or beside its JSON form |
 | `reddo export <map> <folder> tiled` | the file of Tiled of a map text |
+| `reddo export <map> <folder> tiled_json` | the JSON file of Tiled of a map text |
 | `reddo import <sprite>` | [a sprite text](sprite_format.md) beside each file of Aseprite |
 | `reddo export <sprite> <folder> aseprite` | the file of Aseprite of a sprite text |
 | `reddo import <yy>` | [a text](engine_format.md) beside each room, tileset or sprite of GameMaker |

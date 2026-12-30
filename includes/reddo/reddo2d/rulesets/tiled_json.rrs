@@ -1,0 +1,331 @@
+rrs 1
+# The ruleset of the JSON files of Tiled for the texts of reddo (json_text.h). It has the maps, `.tmj`, the tilesets,
+# `.tsj`, and the templates, `.tj`. The words of a text are those of a map text (map_format.md) where both have the thing.
+#
+# The members are those of the JSON Map Format of the manual of Tiled, with those that its versions before 1.2 have. Tiled
+# writes them in the order of their names. The text has them in the order of the file, and it leaves none out.
+ruleset tiled_json
+version 1.12
+typed type
+print braces 1 order 1
+
+record map at root in layers
+member backgroundcolor value
+member class value
+member compressionlevel value
+member editorsettings object in editorsettings
+member height value
+member hexsidelength value
+member infinite value
+member layers list
+member nextlayerid value
+member nextobjectid value
+member orientation value
+member parallaxoriginx value
+member parallaxoriginy value
+member properties list in property
+member propertytypes object
+member renderorder value
+member skewx value
+member skewy value
+member staggeraxis value
+member staggerindex value
+member tiledversion value
+member tileheight value
+member tilesets list in tileset
+member tilewidth value
+member type value
+member version value
+member width value
+
+record template at root in object
+member object object in object
+member tileset object in tileset
+member type value
+member version value
+
+record tileset at root in tilewidth
+member backgroundcolor value
+member class value
+member columns value
+member editorsettings object in editorsettings
+member fillmode value
+member firstgid value
+member grid object in grid
+member image value
+member imageheight value
+member imagewidth value
+member margin value
+member name value
+member objectalignment value
+member properties list in property
+member propertytypes object
+member source value
+member spacing value
+member terrains list in terrain
+member tilecount value
+member tiledversion value
+member tileheight value
+member tileoffset object in tileoffset
+member tileproperties object
+member tilepropertytypes object
+member tilerendersize value
+member tiles list in tile
+member tilewidth value
+member transformations object in transformations
+member transparentcolor value
+member type value
+member version value
+member wangsets list in wangset
+
+record editorsettings
+member chunksize object in chunksize
+member export object in export
+
+record chunksize
+member height value
+member width value
+
+record export
+member format value
+member target value
+
+record layer at tilelayer in layers
+member chunks list in chunk
+member class value
+member compression value
+member data rows columns width
+member encoding value
+member height value
+member id value
+member locked value
+member mode value
+member name value
+member offsetx value
+member offsety value
+member opacity value
+member parallaxx value
+member parallaxy value
+member properties list in property
+member propertytypes object
+member startx value
+member starty value
+member tintcolor value
+member type value
+member visible value
+member width value
+member x value
+member y value
+
+record chunk
+member data rows columns width
+member height value
+member width value
+member x value
+member y value
+
+record objectgroup at objectgroup in layers
+member class value
+member color value
+member draworder value
+member height value
+member id value
+member locked value
+member mode value
+member name value
+member objects list in object
+member offsetx value
+member offsety value
+member opacity value
+member parallaxx value
+member parallaxy value
+member properties list in property
+member propertytypes object
+member tintcolor value
+member type value
+member visible value
+member width value
+member x value
+member y value
+
+record imagelayer at imagelayer in layers
+member class value
+member height value
+member id value
+member image value
+member imageheight value
+member imagewidth value
+member locked value
+member mode value
+member name value
+member offsetx value
+member offsety value
+member opacity value
+member parallaxx value
+member parallaxy value
+member properties list in property
+member propertytypes object
+member repeatx value
+member repeaty value
+member tintcolor value
+member transparentcolor value
+member type value
+member visible value
+member width value
+member x value
+member y value
+
+record group at group in layers
+member class value
+member id value
+member layers list
+member locked value
+member mode value
+member name value
+member offsetx value
+member offsety value
+member opacity value
+member parallaxx value
+member parallaxy value
+member properties list in property
+member propertytypes object
+member tintcolor value
+member type value
+member visible value
+member x value
+member y value
+
+record object
+member capsule value
+member class value
+member ellipse value
+member gid value
+member height value
+member id value
+member name value
+member opacity value
+member point value
+member polygon list in polygon
+member polyline list in polyline
+member properties list in property
+member propertytypes object
+member rotation value
+member template value
+member text object in text
+member type value
+member visible value
+member width value
+member x value
+member y value
+
+record polygon
+member x value
+member y value
+
+record polyline
+member x value
+member y value
+
+record text
+member bold value
+member color value
+member fontfamily value
+member halign value
+member italic value
+member kerning value
+member pixelsize value
+member strikeout value
+member text value
+member underline value
+member valign value
+member wrap value
+
+record property
+member name value
+member propertytype value
+member type value
+member value value
+
+record grid
+member height value
+member orientation value
+member width value
+
+record tileoffset
+member x value
+member y value
+
+record transformations
+member hflip value
+member preferuntransformed value
+member rotate value
+member vflip value
+
+record terrain
+member name value
+member properties list in property
+member tile value
+
+record tile
+member animation list in frame
+member class value
+member height value
+member id value
+member image value
+member imageheight value
+member imagewidth value
+member objectgroup object in objectgroup
+member probability value
+member properties list in property
+member propertytypes object
+member terrain value
+member type value
+member width value
+member x value
+member y value
+
+record frame
+member duration value
+member tileid value
+
+record wangset
+member class value
+member colors list in wangcolor
+member cornercolors list in cornercolor
+member edgecolors list in edgecolor
+member name value
+member properties list in property
+member tile value
+member type value
+member wangtiles list in wangtile
+
+record wangcolor
+member class value
+member color value
+member name value
+member probability value
+member properties list in property
+member tile value
+
+record cornercolor
+member class value
+member color value
+member name value
+member probability value
+member properties list in property
+member tile value
+
+record edgecolor
+member class value
+member color value
+member name value
+member probability value
+member properties list in property
+member tile value
+
+record wangtile
+member dflip value
+member hflip value
+member tileid value
+member vflip value
+member wangid value

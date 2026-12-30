@@ -69,7 +69,8 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
 - **Look.** Rulers, name tags, colors in names, a list of problems with a Fix button, and the metrics of the skeleton.
 - **Import.** Spine JSON and binary of the versions 3.5 to 5.0, and PSD files. A skeleton that you do not change goes
   [back to Spine bit for bit](docs/skeleton/spine_import.md#the-trip-back).
-- **Maps.** TMX, TSX and TX files of Tiled go into [a map text](docs/reference/map_format.md), and back bit for bit.
+- **Maps.** TMX, TSX and TX files of Tiled go into [a map text](docs/reference/map_format.md), and back bit for bit. Its
+  JSON files do too, and each form can go out as the other one.
 - **Sprites.** Files of Aseprite go into [a sprite text](docs/reference/sprite_format.md), and back bit for bit.
 - **GameMaker and LDtk.** Rooms, tilesets, sprites and levels go into [a text](docs/reference/engine_format.md), and back
   bit for bit. Levels and rooms go out as maps of Tiled, and a game reads them. Rooms and levels come back from

@@ -142,6 +142,9 @@ void json_tree_ruled(JsonTree *tree, const Reddo2dRules *rules);
 // The tree `tree` in the form `form` onto `out`. With a `limit` above 0 the write stops after that many bytes
 void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
 
+// the tree `tree` in the lines of Tiled, with the same `limit`, for a ruleset with `print braces`
+void json_brace_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
+
 // The statements for the blanks of the file `file` that are not those of `made`, the same JSON as its ruleset has it,
 // onto `out` (json_text_blank.c). 1, or 0 for two files with other words
 int json_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out);

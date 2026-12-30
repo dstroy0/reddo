@@ -65,9 +65,78 @@ static void carry_swaps_put(VerbaLinea *out, StatementWord text, const CarrySwap
     }
 }
 
+// the 4 hex digits after the `\\u` at `at` of `text` into `code`: 1, or 0 for another part
+static int carry_code(StatementWord text, unsigned int at, unsigned int *code)
+{
+    double number = 0.0;
+    const int is = ((text.length - at) >= 6u) && (text.text[at] == '\\') && (text.text[at + 1u] == 'u') &&
+                   (statement_color((StatementWord){text.text + at + 2u, 4u}, 4u, &number) == REDDO2D_READ);
+    // 4 hex digits are 16 bits
+    *code = is ? (unsigned int)number : 0u;
+    return is;
+}
+
+// the code point `code` onto `out` in UTF-8, and one that a value can not have as its entity
+static void carry_code_put(VerbaLinea *out, unsigned int code)
+{
+    const int plain = code >= 0x20u;
+    const char *const entity = (code == 0x22u)   ? "&quot;"
+                               : (code == 0x26u) ? "&amp;"
+                               : (code == 0x3cu) ? "&lt;"
+                               : (code == 0x3eu) ? "&gt;"
+                                                 : EMBED_NULL;
+    if (entity != EMBED_NULL)
+    {
+        mmgr_line_put(out, entity);
+        return;
+    }
+    const unsigned int more = (code >= 0x10000u) ? 3u : ((code >= 0x800u) ? 2u : ((code >= 0x80u) ? 1u : 0u));
+    static const unsigned int s_first[] = {0u, 0xc0u, 0xe0u, 0xf0u};
+    if (!plain)
+    {
+        mmgr_line_put(out, "&#");
+        mmgr_line_decimal(out, code, 1u);
+        mmgr_line_ch(out, ';');
+        return;
+    }
+    // the first byte has the count of the bytes, and each other one has 6 bits of the code
+    mmgr_line_ch(out, (char)(s_first[more] | (code >> (6u * more))));
+    for (unsigned int left = more; left > 0u; left -= 1u)
+    {
+        mmgr_line_ch(out, (char)(0x80u | ((code >> (6u * (left - 1u))) & 0x3fu)));
+    }
+}
+
 void map_carry_json_shown(VerbaLinea *out, StatementWord text)
 {
-    carry_swaps_put(out, text, s_escapes, EMBED_SIZEOF(s_escapes) / EMBED_SIZEOF(s_escapes[0]), "\\<>");
+    unsigned int from = 0u;
+    while (from < text.length)
+    {
+        // a backslash can be a part of the escape before it, and the walk goes over each escape
+        unsigned int at = from;
+        unsigned int code = 0u;
+        int found = 0;
+        while (!found && (at < text.length))
+        {
+            at += (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text.text + at,
+                                           .cap = text.length - at, .other = "\\");
+            found = (at < text.length) && carry_code(text, at, &code);
+            at += found ? 0u : 2u;
+        }
+        at = (at < text.length) ? at : text.length;
+        carry_swaps_put(out, (StatementWord){text.text + from, at - from}, s_escapes,
+                        EMBED_SIZEOF(s_escapes) / EMBED_SIZEOF(s_escapes[0]), "\\<>");
+        from = at;
+        if (found)
+        {
+            unsigned int low = 0u;
+            // a code point past 16 bits is two escapes, the high part and the low part
+            const int pair = (code >= 0xd800u) && (code < 0xdc00u) && carry_code(text, at + 6u, &low) &&
+                             (low >= 0xdc00u) && (low < 0xe000u);
+            carry_code_put(out, pair ? (0x10000u + ((code - 0xd800u) << 10u) + (low - 0xdc00u)) : code);
+            from += pair ? 12u : 6u;
+        }
+    }
 }
 
 void map_carry_json_put(VerbaLinea *out, StatementWord value)

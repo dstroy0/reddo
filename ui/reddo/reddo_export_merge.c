@@ -4,6 +4,7 @@
 // export world.map <folder> ldtk <maps>` reads each map `<maps>/<level>.tmx` and writes the project with their changes
 // into the folder (map_merge.h). A level with no map there stays as it is. A level with a file of its own gets that
 // file too
+#include "../../includes/reddo/reddo2d/json_text.h"
 #include "../../includes/reddo/reddo2d/map_merge.h"
 #include "../../includes/reddo/reddo2d/map_project.h"
 #include "../../includes/reddo/reddo2d/map_text.h"
@@ -45,9 +46,28 @@ int reddo_map_text_read(const char *path, char **bytes, embed_word *size)
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     // the file is below REDDO2D_FILE_BYTES
-    const unsigned int answer =
-        EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = file, .length = (unsigned int)length,
-                   .text_out = &text, .notes_out = &notes, .owner = g_reddo_owner, .line_out = &line);
+    unsigned int answer = REDDO2D_READ;
+    if (reddo_asset_tiled_json(path))
+    {
+        PlatformText json;
+        unsigned int root = 0u;
+        platform_text_begun(&json, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+        answer = EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = file,
+                            .length = (unsigned int)length, .program = REDDO2D_JSON_TILED, .text_out = &json,
+                            .notes_out = &notes, .owner = g_reddo_owner, .root_out = &root, .line_out = &line);
+        const char *const words = (answer == REDDO2D_READ) ? platform_text_bytes(&json) : EMBED_NULL;
+        answer = ((answer == REDDO2D_READ) && (words == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
+        // the text is below REDDO2D_FILE_BYTES, its bound
+        answer = (answer == REDDO2D_READ)
+                     ? reddo_asset_tiled_put(words, (unsigned int)platform_text_size(&json), &text, &notes, &line)
+                     : answer;
+        platform_text_ended(&json);
+    }
+    else
+    {
+        answer = EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = file, .length = (unsigned int)length,
+                            .text_out = &text, .notes_out = &notes, .owner = g_reddo_owner, .line_out = &line);
+    }
     g_platform_guard->buf_release(file, g_reddo_owner);
     const embed_word taken = (embed_word)platform_text_size(&text);
     *bytes = (answer == REDDO2D_READ) ? (char *)g_platform_guard->temporary_buf_alloc(taken + 1u, g_reddo_owner)

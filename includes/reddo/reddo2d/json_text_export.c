@@ -17,7 +17,8 @@ static const char *const s_rulesets[][JSON_RULESETS] = {{"gamemaker2024", "gamem
                                                          "gamemaker2022", "gamemaker2_3", "gamemaker2", "json_plain",
                                                          EMBED_NULL},
                                                         {"ldtk", "ldtk_early", EMBED_NULL},
-                                                        {"dragonbones", EMBED_NULL}};
+                                                        {"dragonbones", EMBED_NULL},
+                                                        {"tiled_json", EMBED_NULL}};
 static const char *const s_roots[] = {"map", "tileset", "sprite", "level", "skeleton", "atlas"};
 
 // The kinds of statements that one body has at most, and the parts of open bodies that a member took before its place
@@ -657,16 +658,20 @@ static unsigned int build_ordered_keys(JsonBuild *build, const JsonStatement *st
     return REDDO2D_READ;
 }
 
-// The member of the record `record` whose items or whose object have the record `name`, EMBED_NULL for none
+// The member of the record `record` whose items or whose object have the record `name`, EMBED_NULL for none. The items
+// of a list that names no record have a type, and the record of that type names the list
 static const Reddo2dRule *build_holder(const JsonBuild *build, const Reddo2dRuleRecord *record, StatementWord name)
 {
+    const Reddo2dRuleRecord *const own = build_record(build, name);
     const Reddo2dRule *found = EMBED_NULL;
     for (unsigned int at = 0u; (found == EMBED_NULL) && (at < record->rules); at += 1u)
     {
         const Reddo2dRule *const rule = &build->rules->rules[record->first_rule + at];
         const int held = (rule->statement == REDDO2D_RULE_MEMBER) &&
                          ((rule->kind == REDDO2D_JSON_LIST) || (rule->kind == REDDO2D_JSON_OBJECT));
-        found = (held && json_word_is(name, rule->other)) ? rule : EMBED_NULL;
+        const int typed = held && (rule->kind == REDDO2D_JSON_LIST) && (rule->other[0] == '\0') &&
+                          (own != EMBED_NULL) && json_word_is(build_word(rule->member), own->other);
+        found = (typed || (held && json_word_is(name, rule->other))) ? rule : EMBED_NULL;
     }
     return found;
 }
@@ -699,7 +704,7 @@ static unsigned int build_ordered_next(JsonBuild *build, const Reddo2dRuleRecord
                    ? build_plain(build, &inside, build_word(rule->member), depth + 1u)
                    : REDDO2D_UNKNOWN;
     }
-    const Reddo2dRuleRecord *const own = json_record_named(build->rules, holder->other);
+    const Reddo2dRuleRecord *own = build_record(build, name);
     if (holder->kind == REDDO2D_JSON_OBJECT)
     {
         return build_ruled(build, &inside, own, build_word(holder->member), depth + 1u);
@@ -707,11 +712,13 @@ static unsigned int build_ordered_next(JsonBuild *build, const Reddo2dRuleRecord
     const unsigned int node = json_node_put(build->tree, JSON_LIST, build_word(holder->member), s_none);
     unsigned int items = 1u;
     answer = build_ruled(build, &inside, own, s_none, depth + 1u);
-    while ((answer == REDDO2D_READ) && (build_item(build, holder) != EMBED_NULL))
+    own = (answer == REDDO2D_READ) ? build_item(build, holder) : EMBED_NULL;
+    while (own != EMBED_NULL)
     {
         answer = build_statement(build, &inside);
         answer = (answer == REDDO2D_READ) ? build_ruled(build, &inside, own, s_none, depth + 1u) : answer;
         items += 1u;
+        own = (answer == REDDO2D_READ) ? build_item(build, holder) : EMBED_NULL;
     }
     json_node_ended(build->tree, node, items);
     return answer;
