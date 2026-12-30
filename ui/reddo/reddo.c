@@ -811,7 +811,12 @@ static void reddo_framed(const ReddoCfg *args)
     {
         return;
     }
-    (void)reach_take(&(ReachCfg){.run = reddo_door_run});
+    // Each input draws a frame, and a command must not run between two inputs of the command before it. The frame of
+    // the last input takes the commands that wait
+    if (!reddo_drive_waits())
+    {
+        (void)reach_take(&(ReachCfg){.run = reddo_door_run});
+    }
     reddo_import_ticked(args);
     reddo->owed = reddo_text_refreshed() || reddo->owed;
     reddo_backup_framed(reddo);

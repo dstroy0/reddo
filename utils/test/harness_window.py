@@ -537,8 +537,8 @@ class WindowPipe:
     menu, command and words, each ended by a 0. The window answers it as a message 'M' on answer/ and the id. The
     message's body is '1' where the command ran and '0' where it did not, then its text."""
 
-    def __init__(self, process_id):
-        with open(os.path.join(shared_home(), "windows", "%d.window" % process_id), "rb") as named:
+    def __init__(self, process_id, home=""):
+        with open(os.path.join(home or shared_home(), "windows", "%d.window" % process_id), "rb") as named:
             fields = named.read().split(b"\0")
         # Windows names a pipe that a file opens. POSIX names a Unix socket, which a file cannot open
         # (posix_interface.c)
@@ -592,6 +592,11 @@ class WindowPipe:
 
     def command(self, menu, command, words):
         """The command run in the window as the command line runs it: (ran, its text)."""
+        mark, text = self.answer(menu, command, words)
+        return mark == "1", text
+
+    def answer(self, menu, command, words):
+        """The answer of the window to the command: its mark, as docs/window/door.md gives them, and its text."""
         body = b"\0".join([self.id, menu.encode(), command.encode()] + [str(word).encode() for word in words]) + b"\0"
         self.request(b"S" + b"command\0" + b"B" + body)
         while True:
@@ -601,7 +606,7 @@ class WindowPipe:
             channel, _, rest = message[1:].partition(b"\0")
             _, _, rest = rest.partition(b"\0")
             if channel == b"answer/" + self.id and rest[1:2] != b"2":
-                return rest[1:2] == b"1", rest[2:].decode(errors="replace")
+                return rest[1:2].decode(errors="replace"), rest[2:].rstrip(b"\0").decode(errors="replace")
 
 
 _JOINED = []
@@ -1767,7 +1772,9 @@ def register(sub):
     import harness_record
     import harness_window_live
     import harness_window_look
+    import harness_window_test
 
     harness_record.register(window)
     harness_window_live.register(window)
     harness_window_look.register(window)
+    harness_window_test.register(window)

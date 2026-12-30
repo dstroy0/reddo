@@ -12,6 +12,7 @@
 #include "program/machine/reach.h"
 #include "reddo_bar.h"
 #include "window/input_lines.h"
+#include "window/menubar.h"
 #include "window/window_hands.h"
 
 // the bytes of the lines that wait at most, and of one line
@@ -36,9 +37,22 @@ static int drive_same(const char *one, const char *other)
 }
 
 // The middle of the control `name` of the type `type` into `to_x` and `to_y`. A `tool` is a button of the toolbar or a
-// tool of the strip, by its command. 1, or 0 where reddo has no such control
-static int drive_control(const Reddo *reddo, const PointerDrive *drive, int *to_x, int *to_y)
+// tool of the strip, by its command. An `item` is the next control on the way to a row of the menus, by the command of
+// the row (menubar.h). 1, or 0 where reddo has no such control
+static int drive_control(Reddo *reddo, const PointerDrive *drive, int *to_x, int *to_y)
 {
+    if (drive_same(drive->type, "item"))
+    {
+        Rect row = {0};
+        if (!EMBED_CALL(window_menubar_item.item_rect, WindowMenubarItemCfg, .menubar = &reddo->menubar,
+                        .command = drive->name, .scale = reddo->frame.scale, .rect_out = &row))
+        {
+            return 0;
+        }
+        *to_x = row.x + (row.width / 2);
+        *to_y = row.y + (row.height / 2);
+        return 1;
+    }
     if (!drive_same(drive->type, "tool"))
     {
         return 0;
@@ -114,6 +128,11 @@ int reddo_drive_run(const ReddoCfg *args)
         return drive_pointer(args);
     }
     return drive_same(args->text, REDDO_COMMAND_INPUT) ? drive_lines(args) : REACH_NONE;
+}
+
+int reddo_drive_waits(void)
+{
+    return (s_drive.driven < window_hands.state()->driven_count) || (s_drive.at < s_drive.size);
 }
 
 int reddo_drive_next(Input *input)

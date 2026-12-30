@@ -158,7 +158,7 @@
         { "label": "menu.window.reddo-game", "command": "reddo-game", "keys": "Ctrl+2" },
         { "label": "menu.window.reddo-project", "command": "reddo-project", "keys": "Ctrl+5" },
         { "label": "menu.window.reddo-console", "command": "reddo-console", "keys": "Ctrl+Shift+C" },
-        { "label": "menu.window.reddo-pointer", "command": "reddo-pointer", "args": "<x y|to tool <command> [--speed <pixels>]|press|release|click [left|middle|right]|drag x y [x y ...]|wheel up|down [notches]|off>", "hidden": true },
+        { "label": "menu.window.reddo-pointer", "command": "reddo-pointer", "args": "<x y|to tool|item <command> [--speed <pixels>]|press|release|click [left|middle|right]|drag x y [x y ...]|wheel up|down [notches]|off>", "hidden": true },
         { "label": "menu.window.reddo-input", "command": "reddo-input", "args": "<line>...", "hidden": true }
       ]
     },

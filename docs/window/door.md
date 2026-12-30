@@ -27,6 +27,7 @@ Two of the commands are inputs, for a script that must work as a person does:
 |---|---|
 | `reddo-pointer x y` | puts the pointer of the window at a place |
 | `reddo-pointer to tool <command>` | puts it on the button of a command |
+| `reddo-pointer to item <command>` | puts it on the next control on the way to the row of a command in the menus |
 | `reddo-pointer press`, `release`, `click [left, middle or right]` | the buttons |
 | `reddo-pointer drag x y [x y ...]` | a drag through the places |
 | `reddo-pointer wheel up` or `down`, with a count | the wheel |
@@ -35,7 +36,16 @@ Two of the commands are inputs, for a script that must work as a person does:
 
 This pointer is that of the window alone. The pointer of the system stays where it is.
 
+The window does its commands in their order. A command runs after the last input of the command before it.
+
 The commands for a file, such as `new-project`, `save-as` and `import-psd`, take the path as a word. They open no picker.
+
+## Test the whole window
+
+`python utils/test/harness.py window test` drives a window of its own through the door. It sends each command, presses
+each row of the menus and each chord, and uses the pointer at places all over the window. It fails where the window ends,
+stops its answers or has no handler for a command. The report is `build/window_test/report.md`. On Linux the test needs
+Xvfb, and nothing of it shows on the desktop.
 
 ## The door, for a program of your own
 

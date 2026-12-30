@@ -123,7 +123,7 @@ A command of the menu Skeleton works on a skeleton. In animate mode, the keys of
 | Game | `Ctrl+2` | `reddo-game` |
 | Project | `Ctrl+5` | `reddo-project` |
 | Console | `Ctrl+Shift+C` | `reddo-console` |
-| Pointer |  | `reddo-pointer <x y or to tool <command> [--speed <pixels>] or press or release or click [left or middle or right] or drag x y [x y ...] or wheel up or down [notches] or off>` |
+| Pointer |  | `reddo-pointer <x y or to tool or item <command> [--speed <pixels>] or press or release or click [left or middle or right] or drag x y [x y ...] or wheel up or down [notches] or off>` |
 | Input |  | `reddo-input <line>...` |
 
 ## Help

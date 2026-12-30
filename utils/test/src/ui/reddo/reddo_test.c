@@ -1471,6 +1471,26 @@ static void reddo_driven_checked(Reddo *reddo)
     while (reddo_drive_next(&next))
     {
     }
+    static const char *const s_item[] = {"to", "item", "reddo-graph", "--speed", "0"};
+    unsigned int level = 0u;
+    unsigned int index = 0u;
+    check_that((menus_levels() == 0u) && (reddo_door_asked(reddo, REDDO_COMMAND_POINTER, s_item, 5u) == 1) &&
+                   reddo_drive_next(&next) && (reddo_menus_hit(reddo, &next, &level, &index) == WINDOW_HIT_MENU_TITLE),
+               "an item by its command takes the pointer onto the title of its menu");
+    while (reddo_drive_next(&next))
+    {
+    }
+    check_that(reddo_title_pressed(reddo, "Window") &&
+                   (reddo_door_asked(reddo, REDDO_COMMAND_POINTER, s_item, 5u) == 1) && reddo_drive_next(&next) &&
+                   (reddo_menus_hit(reddo, &next, &level, &index) == WINDOW_HIT_MENU_ROW) && (level == 0u),
+               "with that menu open the item takes the pointer onto its row");
+    while (reddo_drive_next(&next))
+    {
+    }
+    EMBED_CALL(reddo_menus_closed, ReddoCfg, .reddo = reddo);
+    static const char *const s_missed[] = {"to", "item", "no-such-item"};
+    check_that((reddo_door_asked(reddo, REDDO_COMMAND_POINTER, s_missed, 3u) == 0) && !reddo_drive_next(&next),
+               "an item that no menu has is a refusal");
     static const char *const s_none[] = {"to", "tool", "no-such-tool"};
     static const char *const s_hand[] = {"--as", "one", "5", "5"};
     static const char *const s_wrong[] = {"5"};
@@ -1481,8 +1501,9 @@ static void reddo_driven_checked(Reddo *reddo)
     check_that((reddo_door_asked(reddo, REDDO_COMMAND_POINTER, s_off, 1u) == 1) && !window_hands.state()->own,
                "off gives the pointer back");
     static const char *const s_lines[] = {"key Ctrl+Z", "text a\\\\b"};
-    check_that((reddo_door_asked(reddo, REDDO_COMMAND_INPUT, s_lines, 2u) == 1) && reddo_drive_next(&next) &&
-                   (next.type == INPUT_KEY) && reddo_words_same(next.name, "Ctrl+Z") && reddo_drive_next(&next) &&
+    check_that(!reddo_drive_waits() && (reddo_door_asked(reddo, REDDO_COMMAND_INPUT, s_lines, 2u) == 1) &&
+                   reddo_drive_waits() && reddo_drive_next(&next) && reddo_drive_waits() && (next.type == INPUT_KEY) &&
+                   reddo_words_same(next.name, "Ctrl+Z") && reddo_drive_next(&next) && !reddo_drive_waits() &&
                    (next.type == INPUT_TEXT) && (next.size == 3ULL) && reddo_words_same(next.text, "a\\b") &&
                    !reddo_drive_next(&next),
                "the lines of a macro give a key and a text");

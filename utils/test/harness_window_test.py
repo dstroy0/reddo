@@ -1,0 +1,452 @@
+# reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+"""harness.py window test: the whole window driven through its door, as the window test of tabvla drives tab.
+
+    harness.py window test [--state NAME]... [--way NAME]... [--only TEXT] [--shots] [--here]
+
+The test starts the built reddo on a copy of the examples, with settings of its own. Each state has its own window, and
+the windows run at the same time:
+
+- `game` has a game open.
+- `setup` has a skeleton open in setup mode, and `animate` has it in animate mode.
+
+Each window gets the commands of ui/reddo/commands.json in four ways:
+
+- `door` sends each command bare, with its words filled, and with each choice of its words.
+- `mouse` goes with the pointer of the window through the menus to each row, and presses it.
+- `keys` presses each chord of the catalog.
+- `places` hovers, presses, drags and turns the wheel at places all over the window.
+
+On Linux each window has an X display in memory. The window cannot reach the sound card, the session bus or the browser of
+the person. Thus nothing of the test shows on the desktop. The option --here puts the windows on the display of the
+caller, as Windows does.
+
+The run fails where a window ends or stops its answers. It also fails where no state has a handler for a command, or
+where the mouse does not get to a row. The report goes to build/window_test/report.md, with a picture of each fault. With
+--shots it has a picture after each command."""
+
+import argparse
+import json
+import os
+import queue
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import harness_window  # noqa: E402
+
+ROOT = harness_window.ROOT
+CATALOG = os.path.join(ROOT, "ui", "reddo", "commands.json")
+OUT = os.path.join(ROOT, "build", "window_test")
+WAYS = ("door", "mouse", "keys", "places")
+# the file of each state, from the top of the examples, and the options of its window
+STATES = {
+    "game": ("reddo2d/demo.game", []),
+    "setup": ("reddo2d/raze.skeleton", []),
+    "animate": ("reddo2d/raze.skeleton", ["--animate-mode"]),
+}
+SCREEN = "1280x800x24"
+# the seconds for the first answer of a window, for an answer of a command, and for the display in memory
+START_S = 60.0
+ANSWER_S = 20.0
+DISPLAY_S = 10.0
+# the seconds in which a window whose command closes it ends
+END_S = 10.0
+# the distance of the places of the sweep, and the band at the top that has the buttons of the caption
+PLACE_STEP = 96
+PLACE_TOP = 48
+
+# the word that each word to fill gets, by its name. A word that is not here gets VALUE
+FILLED = {
+    "skeleton": "reddo2d/fx.skeleton", "game": "tutorial/first.game", "file": "sweep.skeleton", "zip": "sweep.zip",
+    "json": "none.json", "skel": "none.skel", "psd": "none.psd", "percent": "100", "count": "2", "color": "#336699",
+    "tag": "en", "command": "undo", "keys": "Ctrl+Alt+Shift+F12",
+}
+VALUE = "sweep"
+# the commands that the sweep does not send, and why
+BLOCKED = {
+    "report-issue": "it opens the tracker in a browser",
+    "show-release-notes": "it opens a page in a browser",
+    "reddo-pointer": "the sweep drives with it",
+    "reddo-input": "the sweep drives with it",
+}
+# the commands that start another window. Save As also closes the window that it came from
+OPENS = ("new-project", "open-project", "save-as")
+CLOSES = ("save-as",)
+
+
+def catalog_rows():
+    """Each command of the menus once, as its catalog row, with the presses that bring the mouse to it. The presses are
+    0 for a row that no menu of the bar has."""
+    with open(CATALOG, encoding="utf-8") as kept:
+        menus = json.load(kept)["menus"]
+    rows, seen = [], set()
+
+    def walked(items, presses, on_bar):
+        for item in items:
+            if isinstance(item, str):
+                # a line between two groups of rows
+                continue
+            command = item.get("command")
+            if command and command not in seen:
+                seen.add(command)
+                rows.append({"command": command, "args": item.get("args", ""), "keys": item.get("keys", ""),
+                             "setting": bool(item.get("setting") or item.get("items")),
+                             "presses": presses if on_bar and not item.get("hidden") else 0})
+            walked(item.get("items", []), presses + 1, on_bar)
+
+    for menu in menus:
+        walked(menu["items"], 2, not menu.get("popup"))
+    return rows
+
+
+def words_of(args):
+    """The forms of a command whose help has the words `args`: bare, each word filled, and each choice on its own."""
+    parts = re.findall(r"<[^<>]*>|\[[^\[\]]*\]", args)
+    choices = [[FILLED.get(one, one if len(part[1:-1].split("|")) > 1 else VALUE) for one in part[1:-1].split("|")]
+               for part in parts]
+    forms = [[]]
+    for at, one in enumerate(choices):
+        for choice in one:
+            form = [choice if other == at else words[0] for other, words in enumerate(choices)]
+            if form not in forms:
+                forms.append(form)
+    return forms
+
+
+class Ended(Exception):
+    """The window ended, or it did not answer in its time."""
+
+
+class Window:
+    """One window of the test: its display, its process and the pipe to its door."""
+
+    def __init__(self, state, options):
+        self.state = state
+        self.options = options
+        self.out = os.path.join(OUT, state)
+        self.tree = os.path.join(self.out, "tree")
+        self.home = os.path.join(self.out, "home")
+        self.server = None
+        self.process = None
+        self.pipe = None
+        os.makedirs(self.out)
+        self.env = dict(os.environ, REDDO_HOME=self.home, TABVLA_HOME=self.home, TABVLA_ROOT=self.tree)
+        self.private = os.name != "nt" and not options.here
+        if self.private:
+            self.display_made()
+
+    def display_made(self):
+        """An X display in memory, and an environment that reaches nothing of the person's session."""
+        read, write = os.pipe()
+        self.server = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", SCREEN, "-dpi", "96", "-noreset",
+                                        "-nolisten", "tcp"], pass_fds=(write,), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                       stderr=subprocess.DEVNULL)
+        os.close(write)
+        with os.fdopen(read) as named:
+            number = named.readline().strip()
+        if not number:
+            raise SystemExit("window test: Xvfb gives no display")
+        # a program of these names does nothing, and thus no browser opens
+        stubs = os.path.join(self.out, "bin")
+        os.makedirs(stubs)
+        for name in ("xdg-open", "open"):
+            path = os.path.join(stubs, name)
+            with open(path, "w", encoding="utf-8") as stub:
+                stub.write("#!/bin/sh\nexit 0\n")
+            os.chmod(path, 0o755)
+        for name in ("WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XAUTHORITY"):
+            self.env.pop(name, None)
+        self.env.update(DISPLAY=":" + number, XDG_RUNTIME_DIR=self.out, PATH=stubs + os.pathsep + self.env["PATH"])
+
+    def words(self):
+        """The command line of the window. Where the system lets a person hide a folder from one program, the window
+        gets no sound card."""
+        path, more = STATES[self.state]
+        words = [harness_window.program(), os.path.join(self.tree, path), "--no-save-prompt"] + more
+        if self.private and sys.platform.startswith("linux") and os.path.isdir("/dev/snd"):
+            hidden = ["unshare", "--user", "--map-root-user", "--mount", "sh", "-c",
+                      'mount -t tmpfs none /dev/snd && exec "$@"', "sh"]
+            if subprocess.run(hidden + ["true"], capture_output=True, check=False).returncode == 0:
+                return hidden + words
+            raise SystemExit("window test: the sound card cannot be hidden from the window; --here runs it with sound")
+        return words
+
+    def start(self):
+        """The window started on a new copy of the examples, and its door joined."""
+        self.stop()
+        shutil.rmtree(self.tree, ignore_errors=True)
+        shutil.rmtree(self.home, ignore_errors=True)
+        shutil.copytree(os.path.join(ROOT, "examples"), self.tree)
+        os.makedirs(self.home)
+        with open(os.path.join(self.out, "window.log"), "ab") as log:
+            self.process = subprocess.Popen(self.words(), cwd=self.tree, env=self.env, stdin=subprocess.DEVNULL, stdout=log,
+                                            stderr=log, start_new_session=True)
+        until = time.monotonic() + START_S
+        while time.monotonic() < until and self.process.poll() is None:
+            if self.process.pid in self.listed():
+                try:
+                    self.pipe = harness_window.WindowPipe(self.process.pid, self.home)
+                    self.answered("reddo-pointer", ["off"])
+                    return
+                except (OSError, IndexError):
+                    # the window writes its file and then opens its door
+                    self.pipe = None
+            time.sleep(0.05)
+        raise Ended("the window of %s did not start: %s" % (self.state, os.path.join(self.out, "window.log")))
+
+    def listed(self):
+        """The process ids of the windows that this home has."""
+        folder = os.path.join(self.home, "windows")
+        names = os.listdir(folder) if os.path.isdir(folder) else []
+        return {int(name[: -len(".window")]) for name in names if re.fullmatch(r"\d+\.window", name)}
+
+    def answered(self, command, words=()):
+        """The answer of the window to a command: its mark, `1`, `0` or `3`, and its text."""
+        got = queue.Queue()
+
+        def asked():
+            try:
+                got.put(self.pipe.answer("", command, list(words)))
+            except (OSError, ValueError) as error:
+                got.put(error)
+
+        threading.Thread(target=asked, daemon=True).start()
+        try:
+            answer = got.get(timeout=ANSWER_S)
+        except queue.Empty:
+            raise Ended("no answer in %d s" % ANSWER_S) from None
+        if isinstance(answer, Exception):
+            raise Ended("the door shut: %s" % self.end_said())
+        return answer
+
+    def end_said(self):
+        """How the process ended, in words."""
+        try:
+            code = self.process.wait(timeout=END_S)
+        except subprocess.TimeoutExpired:
+            return "the process still runs"
+        return "signal %s" % signal.Signals(-code).name if code < 0 else "exit %d" % code
+
+    def pointed(self, *words):
+        return self.answered("reddo-pointer", [str(word) for word in words])[0] == "1"
+
+    def keyed(self, *names):
+        return self.answered("reddo-input", ["key " + name for name in names])[0] == "1"
+
+    def pictured(self, name):
+        """The window written to the report's folder, by a process that has the display of the window."""
+        path = os.path.join(self.out, re.sub(r"[^A-Za-z0-9_-]+", "_", name)[:80] + ".png")
+        words = [sys.executable, os.path.join(ROOT, "utils", "test", "harness.py"), "window", "shot", "--id",
+                 str(self.process.pid), "--width", "0", "--height", "0", "--to", path]
+        subprocess.run(words, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, check=False)
+        return os.path.relpath(path, OUT) if os.path.exists(path) else ""
+
+    def stop(self):
+        """The process ended, with each window that it started."""
+        self.pipe = None
+        if self.process is None:
+            return
+        others = self.listed() - {self.process.pid}
+        if os.name == "nt":
+            for process_id in others | {self.process.pid}:
+                harness_window.screen().ended(process_id)
+        else:
+            for process_id in others:
+                try:
+                    os.kill(process_id, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            if self.process.poll() is None:
+                os.killpg(self.process.pid, signal.SIGKILL)
+        self.process.wait()
+        self.process = None
+
+    def close(self):
+        self.stop()
+        if self.server is not None:
+            self.server.terminate()
+            self.server.wait()
+
+
+class Sweep:
+    """The ways over one state, with what each act gave."""
+
+    def __init__(self, state, options, rows):
+        self.window = Window(state, options)
+        self.state = state
+        self.options = options
+        self.rows = [row for row in rows if options.only in row["command"]]
+        self.acts = 0
+        self.faults = []
+        self.refused = []
+        # the commands that this state has a handler for, and those that it does not know
+        self.known = set()
+        self.unknown = set()
+
+    def act(self, name, run):
+        """One act of the sweep. A window that ends under it is a fault, and the sweep goes on with a new window."""
+        self.acts += 1
+        try:
+            run()
+            if self.options.shots:
+                self.window.pictured(name)
+        except Ended as error:
+            running = self.window.process is not None and self.window.process.poll() is None
+            shot = self.window.pictured("fault " + name) if running else ""
+            self.faults.append((name, str(error), shot))
+            self.window.start()
+
+    def fault(self, name, text):
+        self.faults.append((name, text, self.window.pictured("fault " + name)))
+
+    def cleared(self):
+        """Each menu, pane and text field that an act left open closed."""
+        self.window.keyed("Escape", "Escape", "Escape")
+
+    def sent(self, command, words):
+        name = " ".join([command] + words)
+        before = self.window.listed()
+        mark, text = self.window.answered(command, words)
+        (self.unknown if mark == "3" else self.known).add(command)
+        if mark == "0":
+            self.refused.append((name, text.strip()))
+        if mark != "1" or command not in OPENS:
+            self.cleared()
+            return
+        # the command started another window, which must open its door too
+        until = time.monotonic() + START_S
+        while not self.window.listed() - before and time.monotonic() < until:
+            time.sleep(0.05)
+        if not self.window.listed() - before:
+            self.fault("door " + name, "the other window did not open")
+        elif command in CLOSES and self.window.end_said() != "exit 0":
+            self.fault("door " + name, "the first window did not close: " + self.window.end_said())
+        self.window.start()
+
+    def door(self):
+        # a command that starts a window goes last, as the sweep then starts again
+        for row in sorted(self.rows, key=lambda one: one["command"] in OPENS):
+            # the door takes no setting, as Preferences has them
+            if row["command"] in BLOCKED or row["setting"]:
+                continue
+            for words in words_of(row["args"]):
+                self.act("door " + " ".join([row["command"]] + words),
+                         lambda command=row["command"], given=words: self.sent(command, given))
+
+    def moused(self, row):
+        name = "mouse " + row["command"]
+        for press in range(row["presses"]):
+            if not self.window.pointed("to", "item", row["command"], "--speed", "0"):
+                self.fault(name, "the pointer got no control at press %d of %d" % (press + 1, row["presses"]))
+                break
+            self.window.pointed("click")
+        self.cleared()
+
+    def mouse(self):
+        for row in self.rows:
+            # a press of these asks the picker of the system, which the display in memory does not have
+            if row["presses"] and row["command"] not in BLOCKED:
+                self.act("mouse " + row["command"], lambda one=row: self.moused(one))
+
+    def keys(self):
+        for row in self.rows:
+            for chord in row["keys"].split() if row["command"] not in BLOCKED else []:
+                self.act("keys %s, %s" % (chord, row["command"]), lambda one=chord: self.chorded(one))
+
+    def chorded(self, chord):
+        if not self.window.keyed(chord):
+            self.fault("keys " + chord, "the window refuses the chord")
+        self.cleared()
+
+    def placed(self, x, y):
+        self.window.pointed(x, y)
+        self.window.pointed("click")
+        self.window.pointed("click", "right")
+        self.window.keyed("Escape")
+        self.window.pointed("wheel", "down", 1)
+        self.window.pointed("wheel", "up", 1)
+        self.window.pointed("drag", x + (PLACE_STEP // 2), y + (PLACE_STEP // 2))
+        self.cleared()
+
+    def places(self):
+        if self.options.only:
+            return
+        width, height = (int(one) for one in SCREEN.split("x")[:2])
+        for y in range(PLACE_TOP, height, PLACE_STEP):
+            for x in range(PLACE_STEP // 4, width, PLACE_STEP):
+                self.act("places %d,%d" % (x, y), lambda left=x, top=y: self.placed(left, top))
+
+    def run(self):
+        try:
+            for way in self.options.ways or WAYS:
+                began, acts = time.monotonic(), self.acts
+                # each way begins with the files and the settings as they came
+                self.window.start()
+                getattr(self, way)()
+                print("window test: %s, %s: %d acts in %.0f s" % (self.state, way, self.acts - acts,
+                                                                   time.monotonic() - began), flush=True)
+        except (Ended, SystemExit) as error:
+            self.faults.append(("the start", str(error), ""))
+        finally:
+            self.window.close()
+
+
+def report_written(sweeps, nowhere):
+    lines = ["# The window test", ""]
+    for sweep in sweeps:
+        lines += ["## %s" % sweep.state, "", "%d acts, %d faults, %d refusals." %
+                  (sweep.acts, len(sweep.faults), len(sweep.refused)), ""]
+        lines += ["- FAULT `%s`: %s%s" % (name, text, " ![](%s)" % shot if shot else "") for name, text, shot in sweep.faults]
+        lines += ["- refused `%s`: %s" % (name, text or "no reason") for name, text in sweep.refused] + [""]
+    lines += ["## Commands with no handler in any state", ""] + ["- `%s`" % command for command in nowhere] + [""]
+    lines += ["## Not sent", ""] + ["- `%s`: %s" % one for one in BLOCKED.items()] + [""]
+    path = os.path.join(OUT, "report.md")
+    with open(path, "w", encoding="utf-8", newline="\n") as out:
+        out.write("\n".join(lines))
+    return path
+
+
+def cmd_test(a):
+    if not os.path.isfile(harness_window.program()):
+        print("window test: %s is not there. Run ui/reddo/build.sh" % harness_window.program())
+        return 1
+    shutil.rmtree(OUT, ignore_errors=True)
+    os.makedirs(OUT)
+    rows = catalog_rows()
+    sweeps = [Sweep(state, a, rows) for state in a.states or STATES]
+    threads = [threading.Thread(target=sweep.run) for sweep in sweeps]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    known = set().union(*(sweep.known for sweep in sweeps))
+    unknown = set().union(*(sweep.unknown for sweep in sweeps))
+    # a command of one state alone has no handler in the others, and thus this needs each state
+    nowhere = sorted(unknown - known) if len(sweeps) == len(STATES) else []
+    faults = [(sweep.state, *fault) for sweep in sweeps for fault in sweep.faults]
+    for state, name, text, _ in faults:
+        print("  FAULT %s: %s: %s" % (state, name, text))
+    for command in nowhere:
+        print("  FAULT no state has a handler for %s" % command)
+    print("window test: %d acts, %d faults, %d commands with no handler; %s" %
+          (sum(sweep.acts for sweep in sweeps), len(faults), len(nowhere), report_written(sweeps, nowhere)))
+    return 1 if faults or nowhere else 0
+
+
+def register(window):
+    """The test command, added to the window group."""
+    p = window.add_parser("test", help="each command, menu row, chord and place of the window driven through its door",
+                          description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--state", dest="states", action="append", choices=sorted(STATES), help="this state alone")
+    p.add_argument("--way", dest="ways", action="append", choices=WAYS, help="this way alone")
+    p.add_argument("--only", default="", metavar="TEXT", help="the commands whose name has this text")
+    p.add_argument("--shots", action="store_true", help="a picture after each act")
+    p.add_argument("--here", action="store_true", help="the windows on the display of the caller")
+    p.set_defaults(fn=cmd_test)
