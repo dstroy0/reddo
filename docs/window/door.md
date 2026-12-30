@@ -50,6 +50,15 @@ The test fails where the window ends, stops its answers or has no handler for a 
 does not save. The report is `build/window_test/report.md`. On Linux the test needs Xvfb, and nothing of it shows
 on the desktop.
 
+## Start a window on the desktop
+
+`python utils/test/harness.py window start [file]` opens a window on your display, with `demo.game` of the examples where
+you name no file. Save your work first: the command ends each window of the built reddo that is open. The cursor goes to the
+bottom right corner, out of the way. `window test --here` runs the test on your display, and moves the cursor in the same
+way.
+
+On Linux with Wayland, the desktop must let a program move the cursor, as labwc does. Elsewhere the cursor stays.
+
 ## The door, for a program of your own
 
 Each open window has a file `<number>.window`, where the number is that of its process. The files are in the folder

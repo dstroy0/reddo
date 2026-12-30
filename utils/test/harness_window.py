@@ -133,12 +133,23 @@ def windows_ended():
     return len(running)
 
 
+# the pixels from the corner of a display to the cursor that is out of the way
+CURSOR_ASIDE = 20
+
+
+def cursor_aside(area):
+    """The system's own cursor put in the bottom right corner of the display area `area`. A cursor over a window sends
+    moves of its own among those of the harness."""
+    screen().cursor_set(area[2] - CURSOR_ASIDE, area[3] - CURSOR_ASIDE)
+
+
 def window_placed(process_id, display, titled=True):
     """The process's window waited for and moved onto the display's working area. It stays above every other window
     there, the telemetry's windows too. The window of a started tab has its own title; with `titled` 0 the place
-    takes any title, as reddo's title is the name of its file. A window under the person's pointer goes to the side of the
-    display that the pointer is not on, where one has the room. Else the moves of that pointer join the moves that the
-    harness posts. True once it is there."""
+    takes any title, as reddo's title is the name of its file. The person's pointer goes to the corner of the display
+    first. A window still under it goes to the side that the pointer is not on, where one has the room.
+
+    True once it is there."""
     win = screen()
     display = display or display_numbered(1)
     areas = win.displays()
@@ -146,6 +157,7 @@ def window_placed(process_id, display, titled=True):
         print("no display %s (attached: %s)" % (display, " ".join(sorted(areas))))
         return False
     left, top, right, bottom = areas[display]
+    cursor_aside(areas[display])
     titles_wanted = (gui_name(), "orior")
     for _ in range(PLACE_TRIES):
         time.sleep(PLACE_POLL_S)
@@ -176,16 +188,21 @@ def core_limit_lifted():
     resource.setrlimit(resource.RLIMIT_CORE, (hard, hard))
 
 
-def window_started(stdout=None, stderr=None):
-    """The release window started alone, from the repository's top, its id retained. Its error stream, which carries
-    the cells' log, goes to build/harness/window_errors.txt where the caller names none."""
+# the file that a started window opens where the caller names none
+WINDOW_FILE = os.path.join(ROOT, "examples", "reddo2d", "demo.game")
+
+
+def window_started(stdout=None, stderr=None, path=WINDOW_FILE):
+    """The release window started alone on the file `path`, from the repository's top, its id retained. Its error stream,
+    which carries the cells' log, goes to build/harness/window_errors.txt where the caller names none."""
     windows_ended()
     env = dict(os.environ)
     errors = stderr or open(WINDOW_ERRORS, "wb")
     # on POSIX the window may write its core as it faults, up to the hard limit, for harness.py window dump
     lifted = None if os.name == "nt" else core_limit_lifted
-    process = subprocess.Popen([program()], cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=stdout or subprocess.DEVNULL, stderr=errors,
-                               preexec_fn=lifted)
+    # the window stays open when the shell of the harness ends
+    process = subprocess.Popen([program(), os.path.abspath(path)], cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                               stdout=stdout or subprocess.DEVNULL, stderr=errors, preexec_fn=lifted, start_new_session=True)
     pid_written(process.pid)
     return process
 
@@ -199,8 +216,8 @@ def cmd_start(a):
             return 1
         process_id = a.id
     else:
-        process_id = window_started().pid
-    placed = window_placed(process_id, a.display, titled=not a.id)
+        process_id = window_started(path=a.file).pid
+    placed = window_placed(process_id, a.display, titled=False)
     if placed and a.telemetry:
         telemetry_on()
     return 0 if placed else 1
@@ -967,7 +984,7 @@ def frames_window_started():
     until = time.monotonic() + 60
     while time.monotonic() < until and not win.main_window(process.pid)[0]:
         time.sleep(0.05)
-    window_placed(process.pid, DISPLAY)
+    window_placed(process.pid, DISPLAY, titled=False)
     return process
 
 
@@ -1588,7 +1605,8 @@ def register(sub):
     group = sub.add_parser("window", help="the released window started, ended, watched, pictured and measured (Windows)")
     window = group.add_subparsers(dest="command", required=True)
 
-    p = window.add_parser("start", help="one window alone, placed on the display; or the process --id placed")
+    p = window.add_parser("start", help="one window alone, placed on the display with the cursor out of its way; or the process --id placed")
+    p.add_argument("file", nargs="?", default=WINDOW_FILE, help="the skeleton or the game to open, demo.game of the examples where none")
     p.add_argument("--display", default=DISPLAY, help="the display's device name")
     p.add_argument("--id", type=int, default=0, help="place this process's window, of any title, instead of starting one, and put it on top")
     p.add_argument("--telemetry", action="store_true", help="the window's telemetry lines written to build/harness/window_errors.txt from the start")

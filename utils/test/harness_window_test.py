@@ -22,7 +22,7 @@ Each window gets the commands of ui/reddo/commands.json in these ways:
 
 On Linux each window has an X display in memory. The window cannot reach the sound card, the network, the session bus or
 the browser of the person. Thus nothing of the test shows on the desktop. The option --here puts the windows on the
-display of the caller, as Windows does.
+display of the caller, as Windows does. There the cursor of the person goes to the corner of the display first.
 
 The run fails where a window ends or stops its answers. It also fails where no state has a handler for a command, or
 where the mouse does not get to a row. It fails too where no press in Preferences writes a setting. The report goes to
@@ -486,6 +486,9 @@ def cmd_test(a):
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(OUT)
     rows = catalog_rows()
+    if a.here or os.name == "nt":
+        areas = harness_window.screen().displays()
+        harness_window.cursor_aside(areas[harness_window.display_numbered(1)])
     sweeps = [Sweep(state, a, rows) for state in a.states or STATES]
     threads = [threading.Thread(target=sweep.run) for sweep in sweeps]
     for thread in threads:

@@ -21,6 +21,8 @@ import socket
 import struct
 import time
 
+import harness_wayland
+
 # the screen's rows and their PNG, shared with the Windows side
 from harness_png import png_written, rows_of_bgra, rows_scaled  # noqa: F401
 
@@ -833,8 +835,18 @@ def left_clear(rect, area):
     return left
 
 
+_desktop_pointer = []
+
+
 def cursor_set(x, y):
-    """The system's own cursor moved to the screen point x, y, as a person's mouse moves it."""
+    """The system's own cursor moved to the screen point x, y, as a person's mouse moves it. The X server of a Wayland
+    desktop moves a pointer of its own alone. There the desktop moves the cursor first, where it lets a program do it."""
+    d = _x()
+    if d.extension("XWAYLAND"):
+        if not _desktop_pointer:
+            _desktop_pointer.append(harness_wayland.pointer())
+        if _desktop_pointer[0]:
+            _desktop_pointer[0].moved(int(round(x)), int(round(y)), d.width, d.height)
     _xtest(MOTION_NOTIFY, 0, x, y)
 
 
