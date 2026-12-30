@@ -567,6 +567,7 @@ static void reddo_drawn(Reddo *reddo)
     reddo->owed = 0;
     reddo->stepped = 0;
     reddo->played = 0;
+    reddo->hovered = (Rect){0, 0, 0, 0};
     reddo_kept_left(reddo);
     reddo_view_counted(reddo);
     EMBED_CALL(reddo_chrome_ground, ReddoCfg, .reddo = reddo);
@@ -741,10 +742,10 @@ static unsigned int reddo_part_runs(const Raster *raster, ReddoKept *kept, Rect 
     return 1u;
 }
 
-// The part `part` of the window drawn, and its pixels that changed since `kept` sent. A part inside the work takes the
-// view alone, which covers the ground. The chrome goes over the round corners of the work, and any part past the work
+// The part `part` of the window drawn into the raster. A part inside the work takes the view alone, which covers the
+// ground. The chrome goes over the round corners of the work, and any part past the work
 // takes its ground too
-static void reddo_part_drawn(Reddo *reddo, ReddoKept *kept, Rect part)
+static void reddo_part_painted(Reddo *reddo, Rect part)
 {
     Raster *const raster = reddo->raster;
     const Rect within = EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = part, .other = reddo->frame.editor);
@@ -761,6 +762,13 @@ static void reddo_part_drawn(Reddo *reddo, ReddoKept *kept, Rect part)
         EMBED_CALL(reddo_chrome_parts, ReddoCfg, .reddo = reddo);
     }
     raster->clip = (Rect){0, 0, 0, 0};
+}
+
+// the part `part` of the window drawn, and its pixels that changed since `kept` sent
+static void reddo_part_drawn(Reddo *reddo, ReddoKept *kept, Rect part)
+{
+    const Raster *const raster = reddo->raster;
+    reddo_part_painted(reddo, part);
     Rect runs[REDDO_CHANGED_RUNS];
     const unsigned int count = reddo_part_runs(raster, kept, part, runs);
     for (unsigned int at = 0u; at < count; at += 1u)
@@ -801,6 +809,39 @@ static int reddo_played_drawn(Reddo *reddo)
     {
         reddo_part_drawn(reddo, &reddo->kept[at], parts[at]);
     }
+    return 1;
+}
+
+// the box of the rows that the pointer left and entered, with the box of the row `row` in it
+static void reddo_row_hovered(Reddo *reddo, unsigned int row)
+{
+    const Rect line = gameview_row_box(
+        &(WorkCfg){.work_read = &reddo->work, .frame = &reddo->frame, .rect = reddo->frame.editor}, row);
+    if (line.height == 0)
+    {
+        return;
+    }
+    // each row has the sides of the Hierarchy, and thus the box grows up and down alone
+    const Rect box = reddo->hovered;
+    const int top = ((box.height == 0) || (line.y < box.y)) ? line.y : box.y;
+    const int foot = ((box.height == 0) || ((line.y + line.height) > (box.y + box.height))) ? (line.y + line.height)
+                                                                                            : (box.y + box.height);
+    reddo->hovered = (Rect){line.x, top, line.width, foot - top};
+}
+
+// The rows of the Hierarchy that the pointer left and entered drawn and sent. The result is 0 where the window needs a
+// whole frame, as a menu or a tip that is open can stand over the rows
+static int reddo_hovered_drawn(Reddo *reddo)
+{
+    if ((menus_levels() != 0u) || EMBED_CALL(window_tip_read.state, TipCfg)->displayed)
+    {
+        return 0;
+    }
+    const Rect box = reddo->hovered;
+    reddo->hovered = (Rect){0, 0, 0, 0};
+    reddo_part_painted(reddo, box);
+    EMBED_CALL(system_raster.present_part, SystemRasterCfg, .system = reddo->system, .raster = reddo->raster,
+               .part = box, .border_active = REDDO_BORDER_ACTIVE, .border_inactive = reddo->palette->line);
     return 1;
 }
 
@@ -860,7 +901,8 @@ static void reddo_framed(const ReddoCfg *args)
         }
     }
     EMBED_CALL(reddo_chrome_ticked, ReddoCfg, .reddo = reddo);
-    const int drawable = (reddo->owed || reddo->stepped || reddo->played) && (reddo->frame.width != 0u) &&
+    const int hovered = reddo->hovered.height != 0;
+    const int drawable = (reddo->owed || reddo->stepped || reddo->played || hovered) && (reddo->frame.width != 0u) &&
                          (reddo->raster != EMBED_NULL) && (reddo->raster->pixels != EMBED_NULL);
     const int due = reddo_rate_due(
         &reddo->rate, EMBED_CALL(reddo_skeleton_size.value, ReddoSkeletonSizeCfg, .at = REDDO_SKELETON_SIZE_RATE),
@@ -868,7 +910,7 @@ static void reddo_framed(const ReddoCfg *args)
     // a frame before its time at Editor frame rate stays owed, and the pacer wakes the window at each refresh for it
     reddo->rate_waits = drawable && !due;
     if (drawable && due &&
-        (reddo->owed || (reddo->played && !reddo_played_drawn(reddo)) ||
+        (reddo->owed || (hovered && !reddo_hovered_drawn(reddo)) || (reddo->played && !reddo_played_drawn(reddo)) ||
          (reddo->stepped && !reddo_stepped_drawn(reddo))))
     {
         reddo_drawn(reddo);
@@ -1142,9 +1184,12 @@ static void reddo_input(const EachInputCfg *args)
             EMBED_CALL(window_work.pointed, WorkCfg, .work = &reddo->work, .frame = &reddo->frame, .x = input->x,
                        .y = input->y, .mods = input->mods);
             // the game editor lights a row of the Hierarchy alone
-            reddo->owed =
-                (reddo->game ? (gameview_tree_row_pointed() != row) : reddo_skeletonview_changed(&reddo->shown)) ||
-                reddo->owed;
+            if (reddo->game && (gameview_tree_row_pointed() != row))
+            {
+                reddo_row_hovered(reddo, row);
+                reddo_row_hovered(reddo, gameview_tree_row_pointed());
+            }
+            reddo->owed = (!reddo->game && reddo_skeletonview_changed(&reddo->shown)) || reddo->owed;
         }
     }
     else if (input->type == INPUT_LEFT)

@@ -258,6 +258,15 @@ unsigned int gameview_tree_row_pointed(void)
     return s_pointed;
 }
 
+Rect gameview_tree_row_box(const WorkCfg *args, Rect body, unsigned int row)
+{
+    const int height = tree_row_height(args);
+    // a row on show is far inside an int
+    const Rect line = {body.x, body.y + (((int)row - 1) * height), body.width, height};
+    return (row == 0u) ? (Rect){0, 0, 0, 0}
+                       : EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = line, .other = body);
+}
+
 int gameview_tree_pressed(const WorkCfg *args)
 {
     if ((args->index < REDDO_GAMEVIEW_TREE_ROWS) || (args->index >= REDDO_PANEL_SPACES))

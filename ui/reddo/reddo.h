@@ -194,6 +194,9 @@ typedef struct
     int stepped;
     // 1 where a play moved its world, and the window does not show that yet. Only the parts of the play then draw
     int played;
+    // The rows of the Hierarchy that the pointer left and entered since the last frame, in one box. Only that box then
+    // draws, and a whole frame draws it too
+    Rect hovered;
     // the parts of the last step of a play, as the window sent them
     ReddoKept kept[REDDO_PLAYED_PARTS];
     // 1 from a press that ran a hotkey to its text, which the view does not take (reddo_hotkeys.c)

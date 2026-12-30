@@ -57,6 +57,8 @@ Rect gameview_laid(const WorkCfg *args, ReddoGameEditorShown *shown);
 #define REDDO_GAMEVIEW_PARTS 2u
 #define REDDO_GAMEVIEW_WHOLE (~0u)
 unsigned int gameview_parts(const WorkCfg *args, Rect parts[REDDO_GAMEVIEW_PARTS]);
+// the box of the row on show `row` of the Hierarchy, from 1, at the frame of `args`. It is empty for no row
+Rect gameview_row_box(const WorkCfg *args, unsigned int row);
 
 // the table of the game view
 const WorkTable *reddo_gameview_work_table(void);

@@ -547,6 +547,11 @@ static void gameview_pointed(const WorkCfg *args)
     gameview_tree_pointed(args, gameview_panels(args).body[REDDO_PANEL_HIERARCHY]);
 }
 
+Rect gameview_row_box(const WorkCfg *args, unsigned int row)
+{
+    return gameview_tree_row_box(args, gameview_panels(args).body[REDDO_PANEL_HIERARCHY], row);
+}
+
 // the press let go
 static void gameview_released(const WorkCfg *args)
 {

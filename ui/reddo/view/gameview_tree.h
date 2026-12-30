@@ -36,6 +36,8 @@ int gameview_tree_menu(const WorkCfg *args, Rect body);
 void gameview_tree_pointed(const WorkCfg *args, Rect body);
 // the row on show under the pointer, from 1, or 0 for none. A frame shows another picture where it changes
 unsigned int gameview_tree_row_pointed(void);
+// the box of the row on show `row`, from 1, in `body`. It is empty for no row
+Rect gameview_tree_row_box(const WorkCfg *args, Rect body, unsigned int row);
 // The wheel over `body` moves the rows, no further than the last row at the foot. 1, or 0 where the place of the work
 // is not in `body`
 int gameview_tree_wheel(const WorkCfg *args, Rect body);

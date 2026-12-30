@@ -261,6 +261,46 @@ static void outlines_checked(Raster *raster, const WindowFrame *frame, const Pal
                "a cut leaves each dot at its place");
 }
 
+// one number of each pixel of `raster`
+static unsigned long long raster_digest(const Raster *raster)
+{
+    unsigned long long digest = 14695981039346656037ULL;
+    const unsigned long long pixels = (unsigned long long)raster->width * raster->height;
+    for (unsigned long long at = 0ULL; at < pixels; at += 1ULL)
+    {
+        digest = (digest ^ raster->pixels[at]) * 1099511628211ULL;
+    }
+    return digest;
+}
+
+// The rows of the Hierarchy that a pointer leaves and enters. The box of each one draws alone, and the picture is then
+// that of a whole draw
+static void hovered_checked(Raster *raster, Work *work, const WindowFrame *frame, const Palette *palette)
+{
+    const WorkCfg at = {.work_read = work, .frame = frame, .rect = frame->editor};
+    const Rect tree = panel_body(frame, REDDO_PANEL_HIERARCHY);
+    const Rect first = gameview_row_box(&at, 1u);
+    const Rect second = gameview_row_box(&at, 2u);
+    check_that((first.y == tree.y) && (second.y == (first.y + first.height)) && (second.width == tree.width) &&
+                   (gameview_row_box(&at, 0u).height == 0),
+               "each row on show has its box, and no row has none");
+    EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = first.x + 4, .y = first.y + 4);
+    drawn(raster, work, frame, palette);
+    const unsigned long long before = raster_digest(raster);
+    EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = second.x + 4, .y = second.y + 4);
+    // the pixels of the draw before stay, as the window has them
+    raster->clip = first;
+    EMBED_CALL(window_work.draw, WorkCfg, .work_read = work, .frame = frame, .raster = raster, .palette = palette);
+    raster->clip = second;
+    EMBED_CALL(window_work.draw, WorkCfg, .work_read = work, .frame = frame, .raster = raster, .palette = palette);
+    raster->clip = (Rect){0, 0, 0, 0};
+    const unsigned long long parts = raster_digest(raster);
+    drawn(raster, work, frame, palette);
+    check_that((parts != before) && (parts == raster_digest(raster)),
+               "the two rows of a move of the pointer draw alone as a whole draw does");
+    EMBED_CALL(window_work.pointed, WorkCfg, .work = work, .frame = frame, .x = -1, .y = -1);
+}
+
 // the text of a view copied into the text of the context, cut at its room
 static void text_copied(const EachTextLengthCfg *args)
 {
@@ -790,6 +830,7 @@ int program_main(int word_count, char **words)
     check_that(!editor_stepped(key, "room/lit.game"), "a step with no change reads nothing");
     frame_checked(&raster, &work, &frame, palette);
     outlines_checked(&raster, &frame, palette);
+    hovered_checked(&raster, &work, &frame, palette);
     drag_checked(&work, &frame, key);
     rows_checked(&work, &frame, key);
     fields_checked(&work, &frame, key);
