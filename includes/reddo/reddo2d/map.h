@@ -272,6 +272,10 @@ typedef struct
 // - REDDO2D_TEXT_LONG for a name past REDDO2D_CHAIN_BYTES or a path past REDDO2D_MAP_PATH_BYTES.
 // - REDDO2D_TOO_LARGE for a table past its bound, and REDDO2D_NO_CELL.
 //
+// A text of a project of LDtk reads as the map of its first level (map_convert.h). A room of GameMaker reads too.
+// `path` is the path of the text, from where a room finds the files of its project. With no path a room has no layer of
+// tiles and no image.
+//
 // The line of a refusal goes into `line_out`. A refusal gives back each cell of the map
 unsigned int reddo2d_map_read(const Reddo2dMapCfg *args);
 // The `length` bytes at `text`, the TSX or TSJ file of the tileset `tileset` of `map`, read into its flags and its
@@ -300,6 +304,7 @@ void reddo2d_map_ended(const Reddo2dMapCfg *args);
 
 struct Reddo2dMapCfg
 {
+    const char *path;
     const char *text;
     unsigned int length;
     Reddo2dMap *map;

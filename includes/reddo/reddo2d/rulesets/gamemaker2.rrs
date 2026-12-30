@@ -201,7 +201,7 @@ member m_originalParentID value default "00000000-0000-0000-0000-000000000000"
 member m_serialiseFrozen value default false
 member modelName value default GMRGraphic
 member mvc value default "1.0"
-member spriteId value key image default f549a0a6-10fe-4516-bfad-2d9cae8c5276
+member spriteId value key image
 member u0 value
 member u1 value
 member v0 value
@@ -251,7 +251,7 @@ member macroPageTiles flat in tileset.macropagetiles
 member out_columns value default 8
 member out_tilehborder value default 2
 member out_tilevborder value default 2
-member spriteId value key image default f549a0a6-10fe-4516-bfad-2d9cae8c5276
+member spriteId value key image
 member sprite_no_export value default false
 member textureGroupId value default "1225f6b0-ac20-43bd-a82e-be73fa0b6f4f"
 member tile_animation flat in tileset.tile_animation

@@ -4,7 +4,10 @@
 // project as its first level, and the export of a project as Tiled writes each of them.
 //
 // A layer of tiles goes out as a layer for each tile that lies on another one. A tile between two places of the grid
-// goes into an object group. An entity goes out as an object, with its fields as properties
+// goes into an object group. An entity goes out as an object, with its fields as properties.
+//
+// A room of GameMaker is a project of one level. Its tilesets and its sprites are in files of their own, and the caller
+// loads each of them
 #ifndef REDDO2D_MAP_CONVERT_H
 #define REDDO2D_MAP_CONVERT_H
 #include "embed_dispatch_layout.h"
@@ -26,8 +29,15 @@ int reddo2d_map_convert_is(const Reddo2dMapConvertCfg *args);
 // - a refusal of the read of the text (json_text.h)
 unsigned int reddo2d_map_convert_level(const Reddo2dMapConvertCfg *args);
 
+// `file` loads the file at `path` of the project of GameMaker, or the project file itself for an empty path. It gives a
+// cell of the temporary tier of `owner` with the bytes, and their count below REDDO2D_FILE_BYTES. 1, or 0 with no cell.
+// A room with no such call has no layer of tiles and no image. `before` goes before the path of each image of a room,
+// EMBED_NULL for paths from the folder of the project
 struct Reddo2dMapConvertCfg
 {
+    int (*file)(void *context, const char *path, char **bytes, embed_word *size);
+    void *context;
+    const char *before;
     const char *text;
     unsigned int length;
     unsigned int level;

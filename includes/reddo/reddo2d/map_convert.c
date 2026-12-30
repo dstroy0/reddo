@@ -1,73 +1,62 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// map_convert.c: a level of LDtk as a map text of Tiled. The text goes into its tree (json_text_internal.h), and the
+// map_convert.c: a level of LDtk as a map text of Tiled, and the start of the conversion of a room of GameMaker
+// (map_convert_room.c). The text goes into its tree (json_text_internal.h), and the
 // read takes each value by its key in the ruleset. Thus no name of a member of LDtk is here.
 //
 // The layers go as in the exporter to Tiled in the sources of LDtk. Its first layer is the top one,
 // and that of Tiled is the bottom one. The tiles of one place lie on each other in the order of the file
 #include "map_convert.h"
 #include "cellularum_laboro/cellularum_laboro.h"
-#include "json_text_internal.h"
-#include "map.h"
+#include "map_convert_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
 // the bits of a tile of LDtk: a flip across, and one down
 #define CONVERT_ACROSS 1u
 #define CONVERT_DOWN 2u
 
-// a tileset of the map: the number that its layers have, its first gid, and the size of its tiles
-typedef struct
-{
-    double uid;
-    unsigned int first;
-    unsigned int size;
-} ConvertTileset;
-
-// A conversion: the tree with its ruleset, and the output with its notes. Then come the tilesets with their count.
-// `grid` is the size of a tile of the map, and `layer` and `object` are the next numbers of each. `gids` and `seen`
-// have a place for each tile of a layer. `seen` is the count of the tiles that a pass met there
-typedef struct
-{
-    const JsonTree *tree;
-    const Reddo2dRules *rules;
-    VerbaLinea *out;
-    PlatformText *notes;
-    ConvertTileset tilesets[REDDO2D_MAP_TILESETS];
-    unsigned int tilesets_count;
-    unsigned int grid;
-    unsigned int layer;
-    unsigned int object;
-    embed_u32 *gids;
-    embed_u32 *seen;
-    unsigned int places;
-} Convert;
-
-// the member of the key `key` in the object at `at`, REDDO2D_NONE for none
-static unsigned int convert_member(const Convert *convert, unsigned int at, const char *key)
+unsigned int convert_member(const Convert *convert, unsigned int at, const char *key)
 {
     const JsonNode *const nodes = convert->tree->nodes;
     unsigned int found = REDDO2D_NONE;
     for (unsigned int child = at + 1u; (found == REDDO2D_NONE) && (child < nodes[at].next); child = nodes[child].next)
     {
-        const int is =
-            (nodes[child].rule != EMBED_NULL) && EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = nodes[child].rule->key,
-                                                            .other = key, .cap = REDDO2D_RULE_BYTES);
+        const Reddo2dRule *const rule = nodes[child].rule;
+        if ((rule != EMBED_NULL) && (rule->kind == REDDO2D_JSON_FLAT) && (nodes[child].kind == JSON_OBJECT))
+        {
+            // the members of a flat object go with those of the object that holds it
+            found = convert_member(convert, child, key);
+            continue;
+        }
+        const int is = (rule != EMBED_NULL) && EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = rule->key, .other = key,
+                                                          .cap = REDDO2D_RULE_BYTES);
         found = is ? child : found;
     }
     return found;
 }
 
 // the text of the key `key` in the object at `at`, empty for none and for `null`
-static StatementWord convert_text(const Convert *convert, unsigned int at, const char *key)
+StatementWord convert_text(const Convert *convert, unsigned int at, const char *key)
 {
     const unsigned int member = convert_member(convert, at, key);
     const StatementWord none = {"", 0u};
-    const StatementWord text = (member != REDDO2D_NONE) ? convert->tree->nodes[member].text : none;
+    const JsonNode *const node = (member != REDDO2D_NONE) ? &convert->tree->nodes[member] : EMBED_NULL;
+    // a reference is an object whose first member is its name
+    const int named = (node != EMBED_NULL) && (node->kind == JSON_OBJECT) && (node->count != 0u) &&
+                      json_word_is(node[1].key, "name") && (node[1].kind == JSON_STRING);
+    const StatementWord text = (node != EMBED_NULL) ? (named ? node[1].text : node->text) : none;
     return json_word_is(text, "null") ? none : text;
 }
 
+StatementWord convert_word(const char *text)
+{
+    // a path and a word of a ruleset are below REDDO2D_MAP_PATH_BYTES
+    return (StatementWord){
+        text, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = REDDO2D_MAP_PATH_BYTES)};
+}
+
 // The number at the place `which` of the key `key` in the object at `at`, `other` for none. A list has more than one
-static double convert_number(const Convert *convert, unsigned int at, const char *key, unsigned int which, double other)
+double convert_number(const Convert *convert, unsigned int at, const char *key, unsigned int which, double other)
 {
     const StatementWord text = convert_text(convert, at, key);
     unsigned int place = 0u;
@@ -81,7 +70,7 @@ static double convert_number(const Convert *convert, unsigned int at, const char
 }
 
 // the number of the key `key` as a count, 0 for one that is no count
-static unsigned int convert_count(const Convert *convert, unsigned int at, const char *key)
+unsigned int convert_count(const Convert *convert, unsigned int at, const char *key)
 {
     const double number = convert_number(convert, at, key, 0u, 0.0);
     // the comparisons come first, and thus the cast holds the number
@@ -89,7 +78,7 @@ static unsigned int convert_count(const Convert *convert, unsigned int at, const
 }
 
 // The key `key` with the text `text` onto the map. The text goes in quotes, and a bracket of XML as its entity
-static void convert_text_put(const Convert *convert, const char *key, StatementWord text)
+void convert_text_put(const Convert *convert, const char *key, StatementWord text)
 {
     unsigned int at = 0u;
     mmgr_line_ch(convert->out, ' ');
@@ -109,7 +98,7 @@ static void convert_text_put(const Convert *convert, const char *key, StatementW
 }
 
 // the key `key` with the number `number` onto the map
-static void convert_number_put(const Convert *convert, const char *key, double number)
+void convert_number_put(const Convert *convert, const char *key, double number)
 {
     mmgr_line_ch(convert->out, ' ');
     mmgr_line_put(convert->out, key);
@@ -118,7 +107,7 @@ static void convert_number_put(const Convert *convert, const char *key, double n
 }
 
 // a note of the thing `name` onto the notes: `<name>: <text>`
-static void convert_noted(const Convert *convert, StatementWord name, const char *text)
+void convert_noted(const Convert *convert, StatementWord name, const char *text)
 {
     if (convert->notes != EMBED_NULL)
     {
@@ -162,7 +151,7 @@ static unsigned int convert_tilesets(Convert *convert)
             return REDDO2D_TOO_LARGE;
         }
         convert->tilesets[convert->tilesets_count] =
-            (ConvertTileset){convert_number(convert, at, "uid", 0u, -1.0), first, size};
+            (ConvertTileset){convert_number(convert, at, "uid", 0u, -1.0), name, first, size, size};
         convert->tilesets_count += 1u;
         mmgr_line_put(convert->out, "  tileset");
         convert_number_put(convert, "firstgid", (double)first);
@@ -558,13 +547,35 @@ int reddo2d_map_convert_is(const Reddo2dMapConvertCfg *args)
     return statement_begins(line, JSON_FORMAT);
 }
 
+// the program of the format that the first statement of the text of `args` names
+static unsigned int convert_program(const Reddo2dMapConvertCfg *args)
+{
+    unsigned int at = 0u;
+    StatementLine line = statement_line(args->text, args->length, at);
+    while ((line.next < args->length) && !statement_begins(line, JSON_FORMAT))
+    {
+        line = statement_line(args->text, args->length, line.next);
+    }
+    const unsigned int head = EMBED_SIZEOF(JSON_FORMAT) - 1u;
+    const StatementWord rest = {line.text + head, (line.length > head) ? (line.length - head) : 0u};
+    const StatementLine names = {rest.text, rest.length, 0u, 0u};
+    // the blanks before the name are no part of it
+    at = (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = names.text, .cap = names.length, .other = " \t");
+    static const char s_gamemaker[] = "gamemaker";
+    const int room = ((names.length - at) >= (EMBED_SIZEOF(s_gamemaker) - 1u)) &&
+                     (EMBED_CALL(memor.cmp, MemoriaCfg, .src = names.text + at, .other = s_gamemaker,
+                                 .bytes = EMBED_SIZEOF(s_gamemaker) - 1u) == 0);
+    return room ? REDDO2D_JSON_GAMEMAKER : REDDO2D_JSON_LDTK;
+}
+
 unsigned int reddo2d_map_convert_level(const Reddo2dMapConvertCfg *args)
 {
     unsigned int root = 0u;
     JsonBuilt built;
+    const unsigned int program = convert_program(args);
     const unsigned int read = json_text_built(&(Reddo2dJsonTextCfg){.text = args->text,
                                                                     .length = args->length,
-                                                                    .program = REDDO2D_JSON_LDTK,
+                                                                    .program = program,
                                                                     .owner = args->owner,
                                                                     .root_out = &root,
                                                                     .line_out = args->line_out},
@@ -575,21 +586,28 @@ unsigned int reddo2d_map_convert_level(const Reddo2dMapConvertCfg *args)
     }
     Convert convert;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &convert, .val = 0, .bytes = EMBED_SIZEOF(convert));
+    convert.args = args;
     convert.tree = &built.tree;
     convert.rules = &built.rules;
     convert.out = &args->text_out->line;
     convert.notes = args->notes_out;
     convert.layer = 1u;
     convert.object = 1u;
-    unsigned int count = 0u;
-    const unsigned int level = convert_found(&convert, args->level, &count);
+    // a file of GameMaker has one room, and it is the root
+    const int room = (program == REDDO2D_JSON_GAMEMAKER) && (root == REDDO2D_JSON_MAP);
+    unsigned int count = room ? 1u : 0u;
+    const unsigned int level =
+        room ? ((args->level == 0u) ? 0u : REDDO2D_NONE) : convert_found(&convert, args->level, &count);
     unsigned int answer = REDDO2D_NAME_UNKNOWN;
     if (level != REDDO2D_NONE)
     {
         const StatementWord name = convert_text(&convert, level, "name");
         VerbaLinea line = mmgr_line_over(args->name_out, REDDO2D_CHAIN_BYTES);
         (void)mmgr_line_put_n(&line, name.text, name.length);
-        answer = (mmgr_line_finish(&line) != 0u) ? convert_level_put(&convert, level, args->owner) : REDDO2D_TEXT_LONG;
+        answer = (mmgr_line_finish(&line) != 0u) ? REDDO2D_READ : REDDO2D_TEXT_LONG;
+        answer = (answer != REDDO2D_READ) ? answer
+                 : room                   ? convert_room_put(&convert)
+                                          : convert_level_put(&convert, level, args->owner);
     }
     *args->count_out = count;
     json_text_built_ended(&built, args->owner);

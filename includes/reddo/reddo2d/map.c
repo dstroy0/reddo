@@ -10,6 +10,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "map_convert.h"
 #include "map_internal.h"
+#include "map_project.h"
 #include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
@@ -199,12 +200,18 @@ static unsigned int map_text_passed(const Reddo2dMapCfg *args, unsigned int (*re
     if (EMBED_CALL(reddo2d_map_convert.is, Reddo2dMapConvertCfg, .text = args->text, .length = args->length))
     {
         PlatformText level;
+        Reddo2dMapProject project;
+        const int roomed =
+            (args->path != EMBED_NULL) && EMBED_CALL(reddo2d_map_project.found, Reddo2dMapProjectCfg,
+                                                     .path = args->path, .project = &project, .owner = args->owner);
         char name[REDDO2D_CHAIN_BYTES];
         unsigned int count = 0u;
         platform_text_begun(&level, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-        unsigned int made = EMBED_CALL(reddo2d_map_convert.level, Reddo2dMapConvertCfg, .text = args->text,
-                                       .length = args->length, .text_out = &level, .name_out = name,
-                                       .count_out = &count, .owner = args->owner, .line_out = args->line_out);
+        unsigned int made =
+            EMBED_CALL(reddo2d_map_convert.level, Reddo2dMapConvertCfg, .text = args->text, .length = args->length,
+                       .text_out = &level, .name_out = name, .file = roomed ? reddo2d_map_project_file : EMBED_NULL,
+                       .context = &project, .before = "../../", .count_out = &count, .owner = args->owner,
+                       .line_out = args->line_out);
         const char *const text = (made == REDDO2D_READ) ? platform_text_bytes(&level) : EMBED_NULL;
         made = ((made == REDDO2D_READ) && (text == EMBED_NULL)) ? REDDO2D_NO_CELL : made;
         if (made == REDDO2D_READ)

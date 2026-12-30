@@ -69,14 +69,18 @@ color only where it is not white. The export puts the others back.
 The name of an object, a sprite or a tileset stands for its reference: `object obj_hero` is the name `obj_hero` and the
 path `objects/obj_hero/obj_hero.yy`.
 
-## LDtk in Tiled and in a game
+## In Tiled and in a game
 
 ```text
 reddo export world.map maps tiled
+reddo export rooms/start/start.map maps tiled
 ```
 
-This writes a TMX file into `maps` for each level of a project of LDtk, with the name of the level. A game reads the
-text of a project too, as the map of its first level.
+The first line writes a TMX file into `maps` for each level of a project of LDtk, with the name of the level. The second
+one writes the room `start` of GameMaker. A game reads both texts too. A project of LDtk is then the map of its first
+level.
+
+### A project of LDtk
 
 | LDtk | Tiled |
 |---|---|
@@ -87,10 +91,28 @@ text of a project too, as the map of its first level.
 | a field of an entity | a property |
 | the color of a level | the background color |
 
-The paths of the images do not change. Thus write the maps into the folder of the project, or move the images with them.
-
 Tiled has one size of tile for a map. The size that most layers have is that of the map, and a layer with another size
-stays out. The values of an IntGrid layer have no picture and stay out too. The export gives a note for each such thing.
+stays out. The values of an IntGrid layer have no picture and stay out too.
+
+### A room of GameMaker
+
+| GameMaker | Tiled |
+|---|---|
+| a tile layer | a layer, with the turns and the flips of its tiles |
+| its tileset | a tileset with the image of its sprite |
+| an instance | an object with the name of its object as its type |
+| the rotation of an instance | the rotation, with the clock |
+| its scale and its color | the properties `scalex`, `scaley` and `colour` |
+| a background with a sprite | an image layer, with its repeats |
+| a background with only a color | the background color |
+
+The room stays in its project, as the export reads the files of its tilesets and its sprites. An asset layer and a path
+layer stay out, and so does the creation order. A map in Tiled has whole tiles, and thus a room can grow to the next one.
+
+### Images and notes
+
+The paths of the images go from the folder of the project. Thus write the maps into that folder, or move the images with
+them. The export gives a note for each thing that stays out, except for the creation order.
 
 ## Values
 

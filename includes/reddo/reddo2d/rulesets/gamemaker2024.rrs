@@ -86,7 +86,7 @@ member inheritedItemId value default null
 member inheritItemSettings value default false
 member isDnd value default false
 member name value
-member objectId reference key object path objects/*/*.yy
+member objectId reference key object path objects/*/*.yy default null
 member properties list default [] print line
 member resourceType value default GMRInstance
 member resourceVersion value default "2.0"
@@ -115,7 +115,7 @@ member properties list default [] print line
 member resourceType value default GMRTileLayer
 member resourceVersion value default "2.0"
 member tiles flat in layer.tiles
-member tilesetId reference key tileset path tilesets/*/*.yy
+member tilesetId reference key tileset path tilesets/*/*.yy default null
 member userdefinedDepth value default false
 member visible value default true
 member x value default 0
@@ -150,7 +150,7 @@ member name value
 member properties list default [] print line
 member resourceType value default GMRBackgroundLayer
 member resourceVersion value default "2.0"
-member spriteId reference key image path sprites/*/*.yy
+member spriteId reference key image path sprites/*/*.yy default null
 member stretch value default true
 member userdefinedAnimFPS value default false
 member userdefinedDepth value default false
@@ -221,7 +221,7 @@ member resourceVersion value default "2.0"
 member rotation value default 0.0
 member scaleX value key scalex default 1.0
 member scaleY value key scaley default 1.0
-member spriteId reference key image path sprites/*/*.yy
+member spriteId reference key image path sprites/*/*.yy default null
 member x value default 0.0
 member y value default 0.0
 
@@ -229,7 +229,7 @@ record property at GMOverriddenProperty in properties
 member $GMOverriddenProperty value default v1
 member %Name value same name
 member name value default ""
-member objectId reference key object path objects/*/*.yy
+member objectId reference key object path objects/*/*.yy default null
 member propertyId value
 member resourceType value default GMOverriddenProperty
 member resourceVersion value default "2.0"
@@ -247,7 +247,7 @@ member out_tilevborder value default 2
 member parent folder
 member resourceType value default GMTileSet
 member resourceVersion value default "2.0"
-member spriteId reference key image path sprites/*/*.yy
+member spriteId reference key image path sprites/*/*.yy default null
 member spriteNoExport value default true
 member textureGroupId reference path texturegroups/* default Default
 member tileAnimationFrames list default []

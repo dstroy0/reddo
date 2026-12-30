@@ -68,7 +68,7 @@ member resourceType value default GMRInstanceLayer
 record object at GMRInstance in instances
 member properties list default []
 member isDnd value default false
-member objectId reference key object path objects/*/*.yy
+member objectId reference key object path objects/*/*.yy default null
 member inheritCode value default false
 member hasCreationCode value default false
 member colour value default 4294967295
@@ -89,11 +89,11 @@ member tags value default []
 member resourceType value default GMRInstance
 
 record layer at GMRTileLayer in layers
-member tilesetId reference key tileset path tilesets/*/*.yy
+member tilesetId reference key tileset path tilesets/*/*.yy default null
 member x value default 0
 member y value default 0
 member tiles flat in layer.tiles
-member visible value default false
+member visible value default true
 member depth value default 0
 member userdefinedDepth value default false
 member inheritLayerDepth value default false
@@ -140,7 +140,7 @@ member tags value default []
 member resourceType value default GMRBackgroundLayer
 
 record tileset at GMTileSet
-member spriteId reference key image path sprites/*/*.yy
+member spriteId reference key image path sprites/*/*.yy default null
 member tileWidth value key tilewidth
 member tileHeight value key tileheight
 member tilexoff value default 0

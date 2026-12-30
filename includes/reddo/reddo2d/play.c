@@ -583,7 +583,7 @@ static unsigned int play_map_part_read(Reddo2dPlay *play, Reddo2dMap *map, const
     }
     unsigned int line = 0u;
     answer = (tileset == REDDO2D_NONE)
-                 ? EMBED_CALL(reddo2d_map.read, Reddo2dMapCfg, .text = text, .length = length, .map = map,
+                 ? EMBED_CALL(reddo2d_map.read, Reddo2dMapCfg, .path = path, .text = text, .length = length, .map = map,
                               .persistent = 1u, .owner = owner, .line_out = &line)
                  : EMBED_CALL(reddo2d_map.tileset_read, Reddo2dMapCfg, .text = text, .length = length, .map = map,
                               .tileset = tileset, .persistent = 1u, .owner = owner, .line_out = &line);
