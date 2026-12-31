@@ -67,6 +67,10 @@ static int cels_copied(const PixelCommandCfg *args)
     StudioDoc *const doc = studio_doc(studio);
     const StudioRange range = studio_range(studio);
     const unsigned int frames = (range.frame_to - range.frame_from) + 1u;
+    if (studio_sprite(studio)->layers == 0u)
+    {
+        return studio_refused(studio, STUDIO_SAY_LAYER_NONE, EMBED_NULL);
+    }
     PixelSprite *const sprite = pixel_command_edit(args);
     if ((sprite == EMBED_NULL) ||
         (((range.frame_to + frames) >= sprite->frames) &&

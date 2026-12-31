@@ -147,6 +147,12 @@ def recorded(program):
             studio(program, "--macro", kept, "--run", "export-sprite-sheet", out) or apart(out, TABLE["head"]))
 
 
+def layerless(program, command):
+    """The command `command` on a sprite with no layer. The studio refuses it."""
+    said = studio(program, "--run", "new-sprite", "8", "8", "--run", "delete-layer", "--run", command)
+    return "" if "There is no layer" in said else "the studio did not refuse it: %s" % (said or "no answer")
+
+
 def studio_checked(names, program):
     """The macros, the formats and the record. Each check gives a line, and the last line has the count of all"""
     chosen = names or sorted(TABLE)
@@ -167,6 +173,8 @@ def studio_checked(names, program):
         checks += [("the head goes through a file of %s" % end, lambda end=end: through_format(program, end))
                    for end in FORMATS]
         checks.append(("a name with no end gets .rpx, and the file reads", lambda: ended(program)))
+        checks += [("%s with no layer is refused" % command, lambda command=command: layerless(program, command))
+                   for command in ("duplicate-cel", "duplicate-linked-cel")]
         checks.append(("a recorded macro draws the head again", lambda: recorded(program)))
     failed = 0
     for what, check in checks:
