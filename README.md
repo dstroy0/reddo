@@ -56,13 +56,14 @@ of the regions of an atlas.
 
 ## Texts and version control
 
-Each file that you make in reddo is a text of lines: the game, the skeletons, the atlases, and the imports from other
-programs. An edit in the window changes the lines of that edit and no others. Git shows a new key of an animation as one
-line, and it merges the work of two persons on one character.
+Each file that you make in reddo is a text of lines. That goes for the game, the skeletons, the sprites and the atlases,
+and for the imports from other programs. An edit in the window changes the lines of that edit and no others. Git shows a
+new key of an animation as one line, and it merges the work of two persons on one character.
 
 Recorded play is a text too. `reddo_player demo.game --record fight.replay` writes a line for each input, and you can edit
-those lines. Thus the macros that you make to choreograph a fight or to show a tutorial go into version control
-as code does. A review shows which press moved. [Version control](docs/game/version_control.md) gives examples.
+those lines. The macros of the pixel studio have a line for each stroke. Thus the macros that you make to choreograph a
+fight or to show a tutorial go into version control as code does. A review shows which press or which stroke moved.
+[Version control](docs/game/version_control.md) gives examples.
 
 ## The window
 

@@ -9,6 +9,8 @@ with code. You see each change, two persons can work on one file, and an old ver
 | `.skeleton` | the bones, the skins and the animations of a character |
 | `.atlas` | the regions of the images |
 | `.replay` | the inputs of a play, step by step |
+| `.rpx` | a sprite of the [pixel studio](../pixel/index.md), with its layers and its frames |
+| `.macro` | the steps of a drawing in the pixel studio |
 | `.map`, `.tileset`, `.sprite`, `.textureatlas`, `.font`, `.scene` and the other texts of an import | the file of another program |
 
 Images and sounds stay the files that they are.
@@ -35,8 +37,8 @@ part. An export gives the file back with each of its bytes.
 
 ## Recorded play
 
-`reddo_player demo.game --record fight.replay` writes each input of a play as a line. Such a record is a macro. It
-has the moves of a fight, the walk through a room for a tutorial, or the steps that show a fault.
+`reddo_player demo.game --record fight.replay` writes each input of a play as a line. Such a record is a macro of a
+game. It has the moves of a fight, the walk through a room for a tutorial, or the steps that show a fault.
 
 ```
 replay demo
@@ -60,6 +62,18 @@ gives the same play.
 A record also has the digest of the world after each step. The play stops at the first step whose digest differs, and
 thus a record tells you which edit of the rules gave another play. After a change of the inputs by hand, delete the lines
 `digest` from that step on. A step with no digest goes on with no check.
+
+## Macros of a drawing
+
+The pixel studio plays [macros](../pixel/index.md#macros) too, with a command on each line. `macro-record` writes one while you
+draw, and you can write one by hand. A macro shows a person how a sprite comes to be, stroke by stroke. A review of it
+shows which stroke changed:
+
+```diff
+ foreground-color f0eee8
+-use-tool 3 7 6 7
++use-tool 3 6 6 6
+```
 
 ## What to keep out
 
