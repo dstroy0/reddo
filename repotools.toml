@@ -5,7 +5,7 @@
 
 [project]
 name = "reddo"
-version = "0.1.0"
+version = "0.1.1"
 spdx = "AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational"
 copyright = "Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>"
 prefix = "REDDO"
