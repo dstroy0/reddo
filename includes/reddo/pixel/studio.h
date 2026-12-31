@@ -55,7 +55,9 @@
 #define STUDIO_SAY_MACRO_NONE 34u
 #define STUDIO_SAY_MACRO_UNKNOWN 35u
 #define STUDIO_SAY_MACRO_BUSY 36u
-#define STUDIO_SAYS 37u
+#define STUDIO_SAY_WINDOW_NONE 37u
+#define STUDIO_SAY_UNSAVED 38u
+#define STUDIO_SAYS 39u
 #define STUDIO_EDIT_OPEN 0u
 #define STUDIO_EDIT_PASTE 1u
 #define STUDIO_EDIT_TRANSFORM 2u
@@ -216,11 +218,22 @@ typedef struct
     PixelCover cover;
 } StudioStroke;
 
-// The pixels that float over the layer while the user moves, scales or turns them. `base` is the canvas without them
+// The canvases and the cover that each stroke draws in. A stroke lasts from its press to its release, and thus they
+// stay from call to call. The next stroke of the same size takes the same cells
+typedef struct
+{
+    PixelImage *base;
+    PixelImage *live;
+    PixelCover cover;
+} StudioBench;
+
+// The pixels that float over the layer while the user moves, scales or turns them. `base` is the canvas without them.
+// `pasted` pixels leave the layer whole under them, and `copied` ones among them come from the layer itself
 typedef struct
 {
     unsigned int active;
     unsigned int pasted;
+    unsigned int copied;
     PixelImage *image;
     PixelImage *mask;
     PixelImage *base;
@@ -266,22 +279,6 @@ typedef struct
 #define STUDIO_SHOW_ADVANCED 16384u
 #define STUDIO_SHOW_ISOMETRIC 32768u
 
-// what a command asks of the window
-#define STUDIO_ASK_NONE 0u
-#define STUDIO_ASK_EXIT 1u
-#define STUDIO_ASK_FIT 2u
-#define STUDIO_ASK_CENTER 3u
-#define STUDIO_ASK_PLAY 4u
-#define STUDIO_ASK_HISTORY 5u
-#define STUDIO_ASK_KEYS 6u
-#define STUDIO_ASK_SETTINGS 7u
-#define STUDIO_ASK_RUN 8u
-#define STUDIO_ASK_ABOUT 9u
-#define STUDIO_ASK_FULL_PREVIEW 10u
-#define STUDIO_ASK_ZOOM 11u
-#define STUDIO_ASK_SCROLL 12u
-#define STUDIO_ASK_HOME 13u
-
 typedef struct Studio
 {
     StudioDoc *doc[STUDIO_DOCS];
@@ -304,13 +301,10 @@ typedef struct Studio
     unsigned int play_speed;
     PixelBrush slot[STUDIO_BRUSHES];
     StudioStroke stroke;
+    StudioBench bench;
     StudioFloat floating;
     StudioClip clip;
     embed_u32 seed;
-    unsigned int ask;
-    int ask_x;
-    int ask_y;
-    float ask_zoom;
     unsigned int quiet;
     unsigned int failed;
     unsigned int said;

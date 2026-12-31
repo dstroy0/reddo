@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 """The pixel studio driven by macros, and its pictures compared with those of the repository, pixel for pixel.
 
-    reddo2d studio [name...]    each macro of examples/pixel, or those named, and the checks after them
+    reddo2d studio [name...]    each macro of examples/pixel or those named, then the checks
+    reddo2d studio window       the window driven by them (harness_pixel_window.py)
 
 A macro comes in over the command line. The studio plays it and writes the frames of its sprite as one row. The harness
 reads that file with its own reader and compares each pixel with the pictures of TABLE. Then come these checks:
@@ -180,4 +181,8 @@ def ran(names, build, program):
     """The studio built by the script `build`, and its checks. `program` gives the path of the program, or None"""
     code = harness_cli.streamed([harness_cli.bash(), build])
     path = program() if code == 0 else None
+    if path and names == ["window"]:
+        # the check of the window reads the tables of this file
+        import harness_pixel_window
+        return harness_pixel_window.window_checked(path)
     return studio_checked(names, path) if path else (code or 1)

@@ -1,0 +1,205 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// pixel_window.h: the window of the pixel studio, over the session that the command line has too. A press, a key, a row
+// of a menu, a line of a macro and the door each run a command of the catalog. A stroke of the pointer goes to the tool
+#ifndef REDDO_PIXEL_WINDOW_H
+#define REDDO_PIXEL_WINDOW_H
+#include "../../includes/reddo/window/driven.h"
+#include "../../includes/reddo/window/pace.h"
+#include "../../includes/reddo/window/sent.h"
+#include "pixel_command.h"
+#include "window/chrome.h"
+#include "window/frame.h"
+#include "window/input_event.h"
+#include "window/menubar.h"
+#include "window/palette.h"
+#include "window/pointer.h"
+#include "window/system.h"
+
+// what holds the pointer from a press to its release
+#define PIXEL_HELD_NONE 0u
+#define PIXEL_HELD_STROKE 1u
+#define PIXEL_HELD_SCROLL 2u
+#define PIXEL_HELD_COLOR 3u
+#define PIXEL_HELD_OTHER 4u
+
+// A part of the view that a press can hit. The draw puts each on a list, and the last one that holds the place is on
+// top. A spot with a command runs it. The other parts read the place in their rectangle
+#define PIXEL_SPOT_NONE 0u
+#define PIXEL_SPOT_COMMAND 1u
+#define PIXEL_SPOT_CANVAS 2u
+#define PIXEL_SPOT_DOC 3u
+#define PIXEL_SPOT_COLORS 4u
+#define PIXEL_SPOT_SPECTRUM 5u
+#define PIXEL_SPOT_LAYERS 6u
+#define PIXEL_SPOT_FRAMES 7u
+#define PIXEL_SPOT_CELS 8u
+#define PIXEL_SPOT_PROMPT 9u
+#define PIXEL_SPOT_PANE 10u
+#define PIXEL_SPOTS 96u
+
+// `number` is 1 where the wheel steps the number of the command, whose value now is `value`
+typedef struct
+{
+    Rect rect;
+    unsigned int part;
+    unsigned int at;
+    const char *command;
+    int number;
+    int value;
+} PixelSpot;
+
+// The line that asks for the words of a command: the command, and the text that the person typed
+typedef struct
+{
+    int open;
+    char command[LABEL_MAX_LEN];
+    char text[STUDIO_VALUE];
+    embed_word length;
+} PixelPrompt;
+
+// The play of the frames: whether it runs, its tag and its way, and the time of the next frame. `from` is the frame
+// that the play began at
+typedef struct
+{
+    int on;
+    int way;
+    unsigned int tag;
+    unsigned int from;
+    unsigned long long due_ms;
+} PixelPlay;
+
+// The state of the window. First the session, the system window with its raster and its frame, and the chrome. Then the
+// pointer that the window draws, and the picture of it that the surface has. Then the hold of the pointer, with the
+// place of the press and the scroll at it. Then the parts that the last frame put on the list, the prompt and the play.
+//
+// `owed` is 1 where the window owes a frame, and `stepped` where the lattice took a step. `stale` is 1 where the image
+// of the canvas does not show the sprite as it is
+typedef struct
+{
+    Studio *studio;
+    unsigned int monitor_width;
+    unsigned int monitor_height;
+    System *system;
+    int system_scale;
+    Raster *raster;
+    WindowFrame frame;
+    PaletteOwn palette_own;
+    const Palette *palette;
+    WindowChrome chrome;
+    WindowMenubar menubar;
+    int owed;
+    int stale;
+    ReddoKept kept;
+    Pointer pointer;
+    unsigned int shape_sent;
+    unsigned int bakes_sent;
+    int scale_sent;
+    int shown_sent;
+    unsigned int held;
+    unsigned int button;
+    int held_x;
+    int held_y;
+    float held_scroll_x;
+    float held_scroll_y;
+    int space;
+    unsigned int clicks;
+    unsigned int clicked_button;
+    int clicked_x;
+    int clicked_y;
+    unsigned long long click_deadline_ms;
+    PixelSpot spot[PIXEL_SPOTS];
+    unsigned int spots;
+    unsigned int layers_scroll;
+    unsigned int frames_scroll;
+    PixelPrompt prompt;
+    PixelPlay play;
+    int text_taken;
+    // 1 after a close that unsaved changes stopped, until the next input that is no close
+    int leaving;
+    char title[STUDIO_PATH];
+    char said[ERR_MSG_MAX_LEN];
+    int said_failed;
+    int door;
+    embed_atomic_word ended;
+} PixelWindow;
+
+PixelWindow *pixel_window(void);
+// the window over the session, run until it closes: 1, or 0 with the reason said
+int pixel_window_ran(Studio *studio);
+// The command `name` run as the window runs each of them, with the frame that it owes. `asking` is 1 where a person
+// chose it, and a command with too few words then opens the prompt
+int pixel_window_command(const char *name, const char *const *words, unsigned int count, int asking);
+// what the session said last put on the status bar
+void pixel_window_told(PixelWindow *window);
+// `pixels` of the page at the scale of the window
+int pixel_paged(const PixelWindow *window, int pixels);
+int pixel_name_is(const char *name, const char *other);
+
+// ---- pixel_menus.c ----
+
+void pixel_menus_begun(PixelWindow *window);
+void pixel_menus_laid(PixelWindow *window);
+void pixel_menus_closed(PixelWindow *window);
+// each answers 1 where the menus took the input
+int pixel_menus_pressed(PixelWindow *window, const Input *input);
+int pixel_menus_wheeled(PixelWindow *window, const Input *input);
+int pixel_menus_keyed(PixelWindow *window, const char *name);
+void pixel_menus_moved(PixelWindow *window, const Input *input);
+void pixel_menus_ticked(PixelWindow *window);
+int pixel_menus_hold(const PixelWindow *window, const Input *input);
+// the rectangles of the titles and of the open menus into `rects`, and their count
+unsigned int pixel_menus_clients(const PixelWindow *window, Rect *rects);
+
+// ---- pixel_strip.c ----
+
+// The tools of the strip and the one of the active tool, and the tool `at` pressed. Then the place of the command
+// `name` among them, or the count for none
+const Tool *pixel_strip_tools(unsigned int *count);
+void pixel_strip_lit(PixelWindow *window);
+void pixel_strip_pressed(PixelWindow *window, unsigned int at);
+unsigned int pixel_strip_place(const char *name);
+void pixel_bar_drawn(PixelWindow *window);
+
+// ---- pixel_view.c ----
+
+void pixel_view_drawn(PixelWindow *window);
+void pixel_view_ended(void);
+const PixelSpot *pixel_view_spot(const PixelWindow *window, int x, int y);
+void pixel_spot_put(PixelWindow *window, const PixelSpot *spot);
+// the place of the canvas, and the pixel of the sprite at x, y of the window
+Rect pixel_canvas_place(const PixelWindow *window);
+void pixel_canvas_pixel(const PixelWindow *window, int x, int y, int *across, int *down);
+// the middle of the pixel at `across`, `down` in the window
+void pixel_canvas_point(const PixelWindow *window, int across, int down, int *x, int *y);
+void pixel_canvas_fitted(PixelWindow *window);
+void pixel_canvas_centered(PixelWindow *window);
+// the zoom `zoom` with the pixel at x, y of the window at its place
+void pixel_canvas_zoomed(PixelWindow *window, float zoom, int x, int y);
+float pixel_zoom_stepped(float zoom, int by);
+void pixel_view_pressed(PixelWindow *window, const Input *input);
+void pixel_view_moved(PixelWindow *window, const Input *input);
+void pixel_view_released(PixelWindow *window, const Input *input);
+void pixel_view_wheeled(PixelWindow *window, const Input *input);
+
+// ---- pixel_panes.c ----
+
+// the rectangle that the panes leave to the canvas, and the panes drawn
+Rect pixel_panes_drawn(PixelWindow *window, Rect whole);
+void pixel_preview_drawn(PixelWindow *window, const PixelImage *shown, Rect canvas);
+void pixel_panes_pressed(PixelWindow *window, const PixelSpot *spot, const Input *input);
+int pixel_panes_wheeled(PixelWindow *window, const PixelSpot *spot, const Input *input);
+void pixel_prompt_drawn(PixelWindow *window, Rect whole);
+void pixel_prompt_opened(PixelWindow *window, const char *command);
+int pixel_prompt_keyed(PixelWindow *window, const char *name);
+// the command run with the words of the text (pixel_window_commands.c)
+void pixel_prompt_run(const char *command, const char *text);
+void pixel_prompt_typed(PixelWindow *window, const char *text, unsigned long long size);
+
+// the draws of the parts. Each stays inside `clip`
+void pixel_box_filled(PixelWindow *window, Rect rect, Rect clip, Color color);
+void pixel_text_drawn(PixelWindow *window, Rect line, const char *text, Color color, Rect clip);
+int pixel_text_wide(const PixelWindow *window, const char *text);
+void pixel_icon_drawn(PixelWindow *window, Rect rect, const char *icon, Color color, Rect clip);
+
+#endif

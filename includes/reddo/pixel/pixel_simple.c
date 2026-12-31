@@ -197,7 +197,7 @@ static int bitmap_rows_read(const SimpleFile *file, const Bitmap *map, const Col
 static void bitmap_mask_read(const SimpleFile *file, const Bitmap *map, PixelImage *image)
 {
     const unsigned long long pitch = ((map->width + 31ULL) / 32ULL) * 4ULL;
-    embed_u32 *const bits = (embed_u32 *)pixel_cell((unsigned long long)map->width * EMBED_SIZEOF(embed_u32));
+    embed_u32 *const bits = (embed_u32 *)pixel_work((unsigned long long)map->width * EMBED_SIZEOF(embed_u32));
     for (unsigned int y = 0u; (bits != EMBED_NULL) && (y < map->height); y += 1u)
     {
         const unsigned long long at = map->from + (map->pitch * map->height) + (pitch * (map->height - 1u - y));
@@ -436,9 +436,9 @@ static PixelImage *paint_read(const SimpleFile *file)
     PixelImage *const image = known ? pixel_image_made(width, height, 0u) : EMBED_NULL;
     const unsigned long long size = (unsigned long long)pitch * planes * height;
     // a run at the end of the rows can pass them by its count, and a plain word by its 8 bytes
-    unsigned char *const made = (image != EMBED_NULL) ? (unsigned char *)pixel_cell(size + PAINT_RUN_MOST) : EMBED_NULL;
+    unsigned char *const made = (image != EMBED_NULL) ? (unsigned char *)pixel_work(size + PAINT_RUN_MOST) : EMBED_NULL;
     embed_u32 *const lane = (made != EMBED_NULL)
-                                ? (embed_u32 *)pixel_cell((unsigned long long)width * EMBED_SIZEOF(embed_u32))
+                                ? (embed_u32 *)pixel_work((unsigned long long)width * EMBED_SIZEOF(embed_u32))
                                 : EMBED_NULL;
     if (lane == EMBED_NULL)
     {
@@ -581,7 +581,7 @@ PixelSprite *pixel_simple_read(unsigned int type, const unsigned char *bytes, un
 static int rows_put(PlatformText *out, const PixelImage *image, int up)
 {
     const unsigned long long bytes = (unsigned long long)image->width * EMBED_SIZEOF(embed_u32);
-    char *const row = (char *)pixel_cell(bytes);
+    char *const row = (char *)pixel_work(bytes);
     for (unsigned int y = 0u; (row != EMBED_NULL) && (y < image->height); y += 1u)
     {
         const unsigned int from = up ? (image->height - 1u - y) : y;

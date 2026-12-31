@@ -170,6 +170,8 @@ typedef struct
 
 // `bytes` bytes of the pool, all 0, or EMBED_NULL; and such a cell given back
 void *pixel_cell(unsigned long long bytes);
+// the same from the temporary tier, for work that goes back before its call returns
+void *pixel_work(unsigned long long bytes);
 void pixel_cell_free(void *cell);
 void pixel_copy(void *to, const void *from, unsigned long long bytes);
 // the text `from` cut to the room `room`, with its end
@@ -177,9 +179,12 @@ void pixel_name_put(char *to, unsigned int room, const char *from);
 
 // an image of `width` by `height` with each word `word` and one reference, or EMBED_NULL
 PixelImage *pixel_image_made(unsigned int width, unsigned int height, embed_u32 word);
+// the same as work that goes back before its call returns
+PixelImage *pixel_image_work(unsigned int width, unsigned int height, embed_u32 word);
 PixelImage *pixel_image_held(PixelImage *image);
 void pixel_image_free(PixelImage *image);
 PixelImage *pixel_image_copied(const PixelImage *image);
+PixelImage *pixel_image_work_copied(const PixelImage *image);
 // the word at x, y, or `outside` past the image
 embed_u32 pixel_image_at(const PixelImage *image, int x, int y, embed_u32 outside);
 int pixel_image_equal(const PixelImage *one, const PixelImage *other);
@@ -187,6 +192,8 @@ int pixel_image_equal(const PixelImage *one, const PixelImage *other);
 Rect pixel_image_bounds(const PixelImage *image, embed_u32 clear);
 // the part `part` of the image, with `outside` where the part passes it
 PixelImage *pixel_image_part(const PixelImage *image, Rect part, embed_u32 outside);
+// the same as work that goes back before its call returns
+PixelImage *pixel_image_work_part(const PixelImage *image, Rect part, embed_u32 outside);
 PixelImage *pixel_image_flipped(const PixelImage *image, int across, int down);
 // the image turned clockwise by `quarters` quarters of a turn
 PixelImage *pixel_image_turned(const PixelImage *image, unsigned int quarters);
@@ -359,11 +366,14 @@ typedef struct
 // layer from `only` alone draws where it is not PIXEL_NONE
 void pixel_render(const PixelSprite *sprite, unsigned int frame, const PixelLive *live, unsigned int only, Raster *out,
                   Rect part);
-// the cel of `layer` in `frame` as an image with the size of the sprite, each tile of a tilemap drawn
+// the cel of `layer` in `frame` as an image with the size of the sprite, each tile of a tilemap drawn.
+// The image is work of the call that takes it
 PixelImage *pixel_cel_canvas(const PixelSprite *sprite, unsigned int layer, unsigned int frame);
+// the same drawn into `made`, which has the size of the sprite
+void pixel_cel_canvas_put(const PixelSprite *sprite, unsigned int layer, unsigned int frame, PixelImage *made);
 // the pixel x, y of a tile word of `tileset`
 embed_u32 pixel_tile_word(const PixelTileset *tileset, embed_u32 tile, int x, int y, embed_u32 clear);
-// the frame of the sprite as an image of colors
+// the frame of the sprite as an image of colors, which is work of the call that takes it
 PixelImage *pixel_flat(const PixelSprite *sprite, unsigned int frame);
 
 // ---- pixel_cover.c ----
@@ -414,6 +424,8 @@ typedef struct
 } PixelRepeat;
 
 int pixel_cover_begun(PixelCover *cover, unsigned int width, unsigned int height, int paint);
+// the same for a cover that the call gives back before it returns
+int pixel_cover_work(PixelCover *cover, unsigned int width, unsigned int height, int paint);
 void pixel_cover_free(PixelCover *cover);
 void pixel_cover_cleared(PixelCover *cover);
 void pixel_cover_dot(PixelCover *cover, const PixelRepeat *repeat, int x, int y);
@@ -677,8 +689,8 @@ typedef struct
 unsigned char *pixel_file_bytes(const char *path, unsigned long long *length);
 // the sprite of a file by the end of its name, or EMBED_NULL
 PixelSprite *pixel_file_read(const char *path);
-// The sprite written by the end of `path`. A `.rpx`, a `.aseprite`, a `.ase` and a `.sprite` hold the whole sprite. The answer is
-// 1, or 0 for a file that does not write or an end that no writer has
+// The sprite written by the end of `path`. A `.rpx`, a `.aseprite`, a `.ase` and a `.sprite` hold the whole sprite. The
+// answer is 1, or 0 for a file that does not write or an end that no writer has
 int pixel_file_written(const PixelSprite *sprite, const char *path, const PixelExport *how);
 // 1 where the type `type` has a reader
 int pixel_type_reads(unsigned int type);

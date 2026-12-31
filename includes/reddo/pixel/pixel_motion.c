@@ -101,7 +101,7 @@ static unsigned char *gif_blocks_read(MotionWalk *walk, unsigned long long *size
 {
     MotionWalk ahead = *walk;
     blocks_passed(&ahead);
-    unsigned char *const made = (unsigned char *)pixel_cell(ahead.at - walk->at);
+    unsigned char *const made = (unsigned char *)pixel_work(ahead.at - walk->at);
     *size = 0ULL;
     unsigned int block = number_next(walk, 1u);
     while ((made != EMBED_NULL) && (block != 0u) && walk_has(walk, block))
@@ -222,8 +222,8 @@ typedef struct
 static int gif_image_read(MotionWalk *walk, GifTable *table, const GifImage *image, PixelImage *shown)
 {
     const unsigned long long count = (unsigned long long)image->width * image->height;
-    unsigned char *const places = (unsigned char *)pixel_cell(count + GIF_CODES);
-    embed_u32 *const lane = (embed_u32 *)pixel_cell((unsigned long long)image->width * EMBED_SIZEOF(embed_u32));
+    unsigned char *const places = (unsigned char *)pixel_work(count + GIF_CODES);
+    embed_u32 *const lane = (embed_u32 *)pixel_work((unsigned long long)image->width * EMBED_SIZEOF(embed_u32));
     const int whole = (places != EMBED_NULL) && (lane != EMBED_NULL);
     if (whole)
     {
@@ -278,9 +278,9 @@ PixelSprite *pixel_gif_read(const unsigned char *bytes, unsigned long long lengt
     gif_colors_read(&walk, global, ((flags & GIF_LISTED) != 0u) ? (2u << (flags & 7u)) : 0u);
     const unsigned int frames = gif_frames(walk);
     PixelSprite *const sprite = (frames != 0u) ? pixel_sprite_plain(width, height, PIXEL_RGB, frames) : EMBED_NULL;
-    PixelImage *const shown = pixel_image_made(width, height, 0u);
-    PixelImage *const before = pixel_image_made(width, height, 0u);
-    GifTable *const table = (GifTable *)pixel_cell(EMBED_SIZEOF(GifTable));
+    PixelImage *const shown = pixel_image_work(width, height, 0u);
+    PixelImage *const before = pixel_image_work(width, height, 0u);
+    GifTable *const table = (GifTable *)pixel_work(EMBED_SIZEOF(GifTable));
     int whole = (sprite != EMBED_NULL) && (shown != EMBED_NULL) && (before != EMBED_NULL) && (table != EMBED_NULL);
     const unsigned long long picture = (unsigned long long)width * height * EMBED_SIZEOF(embed_u32);
     unsigned int delay = 10u;
@@ -492,8 +492,8 @@ PixelSprite *pixel_fli_read(const unsigned char *bytes, unsigned long long lengt
     const unsigned int speed = number_next(&walk, 4u);
     const int known = ((magic == FLI_MARK) || (magic == FLC_MARK)) && (frames != 0u);
     PixelSprite *const sprite = known ? pixel_sprite_plain(width, height, PIXEL_RGB, frames) : EMBED_NULL;
-    PixelImage *const shown = pixel_image_made(width, height, 0u);
-    PixelImage *const colors = pixel_image_made(width, height, 0u);
+    PixelImage *const shown = pixel_image_work(width, height, 0u);
+    PixelImage *const colors = pixel_image_work(width, height, 0u);
     int whole = (sprite != EMBED_NULL) && (shown != EMBED_NULL) && (colors != EMBED_NULL);
     walk.at = FLI_HEAD;
     for (unsigned int frame = 0u; whole && (frame < frames) && (walk.at < walk.length);)

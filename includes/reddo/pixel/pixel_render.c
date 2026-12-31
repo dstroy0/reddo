@@ -248,7 +248,7 @@ static void frame_drawn(const PixelSprite *sprite, unsigned int frame, const Pix
     unsigned int *order = EMBED_NULL;
     if (frame_ordered(sprite, frame))
     {
-        order = (unsigned int *)pixel_cell(sprite->layers * EMBED_SIZEOF(unsigned int));
+        order = (unsigned int *)pixel_work(sprite->layers * EMBED_SIZEOF(unsigned int));
         if (order != EMBED_NULL)
         {
             frame_order_made(sprite, frame, order);
@@ -276,7 +276,7 @@ static void frame_drawn(const PixelSprite *sprite, unsigned int frame, const Pix
             // a z-index can move a cel out of its group, and the groups then have no raster of their own
             if (own && (order == EMBED_NULL) && (depth < RENDER_DEPTH))
             {
-                PixelImage *const held = pixel_image_made(out->width, out->height, 0u);
+                PixelImage *const held = pixel_image_work(out->width, out->height, 0u);
                 if (held != EMBED_NULL)
                 {
                     open[depth] = (GroupOpen){layer, pixel_layer_end(sprite, layer), target, held};
@@ -309,7 +309,7 @@ void pixel_render(const PixelSprite *sprite, unsigned int frame, const PixelLive
 
 PixelImage *pixel_flat(const PixelSprite *sprite, unsigned int frame)
 {
-    PixelImage *const made = pixel_image_made(sprite->width, sprite->height, 0u);
+    PixelImage *const made = pixel_image_work(sprite->width, sprite->height, 0u);
     if (made != EMBED_NULL)
     {
         Raster out = {.width = made->width, .height = made->height, .pixels = made->pixels};
@@ -321,12 +321,26 @@ PixelImage *pixel_flat(const PixelSprite *sprite, unsigned int frame)
 
 PixelImage *pixel_cel_canvas(const PixelSprite *sprite, unsigned int layer, unsigned int frame)
 {
-    const embed_u32 clear = pixel_clear_word(sprite);
-    PixelImage *const made = pixel_image_made(sprite->width, sprite->height, clear);
-    CelDraw draw;
-    if ((made == EMBED_NULL) || !cel_read(sprite, layer, frame, EMBED_NULL, &draw))
+    PixelImage *const made = pixel_image_work(sprite->width, sprite->height, 0u);
+    if (made != EMBED_NULL)
     {
-        return made;
+        pixel_cel_canvas_put(sprite, layer, frame, made);
+    }
+    return made;
+}
+
+void pixel_cel_canvas_put(const PixelSprite *sprite, unsigned int layer, unsigned int frame, PixelImage *made)
+{
+    const embed_u32 clear = pixel_clear_word(sprite);
+    const embed_word count = (embed_word)made->width * made->height;
+    CelDraw draw;
+    for (embed_word at = 0u; at < count; at += 1u)
+    {
+        made->pixels[at] = clear;
+    }
+    if (!cel_read(sprite, layer, frame, EMBED_NULL, &draw))
+    {
+        return;
     }
     const Rect met = pixel_rect_met((Rect){draw.x, draw.y, draw.width, draw.height},
                                     (Rect){0, 0, (int)made->width, (int)made->height});
@@ -337,5 +351,4 @@ PixelImage *pixel_cel_canvas(const PixelSprite *sprite, unsigned int layer, unsi
             made->pixels[((embed_word)y * made->width) + (embed_word)x] = cel_word(&draw, x, y, clear);
         }
     }
-    return made;
 }

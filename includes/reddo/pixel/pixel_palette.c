@@ -373,7 +373,7 @@ static unsigned int bins_cut(ColorBin *bins, unsigned int count, unsigned int mo
 
 int pixel_palette_found(PixelSprite *sprite, unsigned int most, unsigned int alpha)
 {
-    ColorBin *const bins = (ColorBin *)pixel_cell(PALETTE_BINS * EMBED_SIZEOF(ColorBin));
+    ColorBin *const bins = (ColorBin *)pixel_work(PALETTE_BINS * EMBED_SIZEOF(ColorBin));
     if (bins == EMBED_NULL)
     {
         return 0;
@@ -568,7 +568,7 @@ int pixel_palette_read(PixelSprite *sprite, const char *path)
 
 static int palette_strip_written(const PixelSprite *sprite, const char *path)
 {
-    PixelImage *const strip = pixel_image_made(sprite->colors, 1u, 0u);
+    PixelImage *const strip = pixel_image_work(sprite->colors, 1u, 0u);
     if (strip == EMBED_NULL)
     {
         return 0;
@@ -655,7 +655,7 @@ int pixel_palette_written(const PixelSprite *sprite, const char *path)
 static void image_diffused(const PixelSprite *indexed, const PixelImage *colors, PixelImage *to)
 {
     const unsigned int width = colors->width;
-    int *const errors = (int *)pixel_cell(2ULL * (width + 2ULL) * 3ULL * EMBED_SIZEOF(int));
+    int *const errors = (int *)pixel_work(2ULL * (width + 2ULL) * 3ULL * EMBED_SIZEOF(int));
     if (errors == EMBED_NULL)
     {
         return;

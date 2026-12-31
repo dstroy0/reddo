@@ -6,10 +6,11 @@
 #include "pixel.h"
 
 // A picture of the sheet: its frame, its layer or PIXEL_NONE, the part that a trim keeps, and its place on the sheet.
-// `same` is the first part with the same pixels, and the part itself where none is
+// `check` is the checksum of its pixels, where the parts merge. `same` is the first part with the same pixels, and the
+// part itself where none is
 typedef struct
 {
-    PixelImage *image;
+    unsigned int check;
     unsigned int frame;
     unsigned int layer;
     Rect kept;

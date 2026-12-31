@@ -459,8 +459,8 @@ int pixel_sheet_data_written(const PixelSprite *sprite, const PixelSheet *sheet,
     root_put(&data);
     const unsigned long long size = platform_text_size(&counted);
     platform_text_ended(&counted);
-    char *const bytes = (char *)pixel_cell(size + 1ULL);
-    JsonNode *const nodes = (JsonNode *)pixel_cell((unsigned long long)data.tree.count * EMBED_SIZEOF(JsonNode));
+    char *const bytes = (char *)pixel_work(size + 1ULL);
+    JsonNode *const nodes = (JsonNode *)pixel_work((unsigned long long)data.tree.count * EMBED_SIZEOF(JsonNode));
     int whole = (bytes != EMBED_NULL) && (nodes != EMBED_NULL);
     if (whole)
     {

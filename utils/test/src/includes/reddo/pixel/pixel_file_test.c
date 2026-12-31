@@ -312,6 +312,29 @@ static void sheets_checked(void)
     pixel_sprite_free(sprite);
 }
 
+// three frames of which the first and the last are equal: a sheet with merged frames has two pictures
+static void merge_checked(void)
+{
+    static char s_image[PATH_MAX_LEN];
+    (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_image, .cap = PATH_MAX_LEN, .src = path_of("merged.png"));
+    PixelSprite *const sprite = pixel_sprite_plain(8u, 4u, PIXEL_RGB, 3u);
+    pixel_cel_put(sprite, 0u, 0u, pixel_image_made(2u, 2u, 0xff0000ffu), 1, 1);
+    pixel_cel_put(sprite, 0u, 1u, pixel_image_made(2u, 2u, 0xff00ff00u), 1, 1);
+    pixel_cel_put(sprite, 0u, 2u, pixel_image_made(2u, 2u, 0xff0000ffu), 1, 1);
+    const PixelSheet sheet = {.image = s_image, .type = PIXEL_SHEET_STRIP, .merge = 1u, .tag = PIXEL_NONE};
+    check_that(pixel_sheet_written(sprite, &sheet), "a sheet with merged frames writes");
+    PixelSprite *const read = pixel_file_read(s_image);
+    check_that((read != EMBED_NULL) && (read->width == 16u) && (read->height == 4u),
+               "two equal frames are one picture");
+    PixelImage *const flat = (read != EMBED_NULL) ? pixel_flat(read, 0u) : EMBED_NULL;
+    check_that((flat != EMBED_NULL) && (pixel_image_at(flat, 1, 1, 0u) == 0xff0000ffu) &&
+                   (pixel_image_at(flat, 9, 1, 0u) == 0xff00ff00u) && (pixel_image_at(flat, 8, 0, 1u) == 0u),
+               "each picture is at its place");
+    pixel_image_free(flat);
+    pixel_sprite_free(read);
+    pixel_sprite_free(sprite);
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -326,5 +349,6 @@ int program_main(int word_count, char **words)
     whole_checked("whole.rpx");
     parts_checked();
     sheets_checked();
+    merge_checked();
     return check_ended();
 }

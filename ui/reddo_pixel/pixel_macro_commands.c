@@ -14,14 +14,28 @@
 #include "program/command_line/saved_setting.h"
 #include "program/machine/state.h"
 #include "text/text.h"
+#include "window/input_event.h"
 #include "window/input_lines.h"
 
 #define MACRO_KEY "macro."
 #define MACRO_KEYS_KEY "keys.macro."
 #define MACRO_FILE_MOST (1ULL << 20u)
+// the points of one line of a stroke, two words each
+#define STROKE_POINTS 200u
+#define NUMBER_ROOM 12u
+#define TOOL_BIT(tool_) (1u << (tool_))
+// A stroke of these tools is the same in two lines, the second one from the last point of the first
+#define TOOLS_PARTED                                                                                                   \
+    (TOOL_BIT(STUDIO_PENCIL) | TOOL_BIT(STUDIO_ERASER) | TOOL_BIT(STUDIO_SPRAY) | TOOL_BIT(STUDIO_BLUR) |              \
+     TOOL_BIT(STUDIO_JUMBLE))
+// the path of these tools is their shape, and each other tool takes the first point and the last alone
+#define TOOLS_TRACED                                                                                                   \
+    (TOOL_BIT(STUDIO_CURVE) | TOOL_BIT(STUDIO_CONTOUR) | TOOL_BIT(STUDIO_LASSO) | TOOL_BIT(STUDIO_POLYGON) |           \
+     TOOL_BIT(STUDIO_LASSO_POLYGON))
 
 // The macro recorded last, or the one that plays. It has its text and the place of its next line. Then come the count
-// of the plays that remain, and the number of the line that ran
+// of the plays that remain, and the number of the line that ran. Then the points of the stroke under way with its
+// button, and the length of the text before it
 typedef struct
 {
     char text[PIXEL_MACRO_BYTES];
@@ -32,6 +46,12 @@ typedef struct
     unsigned long long at;
     int times;
     unsigned int line;
+    int point[2u * STROKE_POINTS];
+    unsigned int points;
+    unsigned int button;
+    unsigned long long before;
+    char number[2u * STROKE_POINTS][NUMBER_ROOM];
+    const char *word[2u * STROKE_POINTS];
 } PixelMacroCtx;
 
 static PixelMacroCtx s_macro;
@@ -98,9 +118,112 @@ void pixel_macro_recorded(Studio *studio, const PixelMacroLine *put)
     s_macro.length += line.at;
 }
 
+// `count` numbers as the words of the line of `command`
+static void numbers_recorded(Studio *studio, const char *command, const int *numbers, unsigned int count)
+{
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        VerbaLinea line = mmgr_line_over(s_macro.number[at], NUMBER_ROOM);
+        const int below = numbers[at] < 0;
+        if (below)
+        {
+            mmgr_line_ch(&line, '-');
+        }
+        mmgr_line_decimal(&line, (unsigned int)(below ? -numbers[at] : numbers[at]), 1u);
+        (void)mmgr_line_finish(&line);
+        s_macro.word[at] = s_macro.number[at];
+    }
+    pixel_macro_recorded(
+        studio, &(PixelMacroLine){.type = INPUT_LINE_NONE, .text = command, .words = s_macro.word, .count = count});
+}
+
+static void points_recorded(Studio *studio)
+{
+    numbers_recorded(studio, (s_macro.button == BUTTON_RIGHT) ? "use-tool-right" : "use-tool", s_macro.point,
+                     2u * s_macro.points);
+}
+
+void pixel_macro_point(Studio *studio, unsigned int button, int across, int down)
+{
+    const unsigned int tool = TOOL_BIT(studio->tool);
+    unsigned int at = s_macro.points;
+    if (!s_macro.records ||
+        ((at != 0u) && (s_macro.point[(2u * at) - 2u] == across) && (s_macro.point[(2u * at) - 1u] == down)))
+    {
+        return;
+    }
+    if (at == 0u)
+    {
+        s_macro.before = s_macro.length;
+        s_macro.button = button;
+    }
+    else if ((at == STROKE_POINTS) && ((tool & TOOLS_TRACED) != 0u))
+    {
+        s_macro.records = 0;
+        s_macro.points = 0u;
+        (void)studio_refused(studio, STUDIO_SAY_MACRO_FULL, EMBED_NULL);
+        return;
+    }
+    else if ((at == STROKE_POINTS) && ((tool & TOOLS_PARTED) != 0u))
+    {
+        points_recorded(studio);
+        s_macro.point[0] = s_macro.point[(2u * at) - 2u];
+        s_macro.point[1] = s_macro.point[(2u * at) - 1u];
+        at = 1u;
+    }
+    else if ((at > 1u) && ((tool & (TOOLS_PARTED | TOOLS_TRACED)) == 0u))
+    {
+        at = 1u;
+    }
+    s_macro.point[2u * at] = across;
+    s_macro.point[(2u * at) + 1u] = down;
+    s_macro.points = at + 1u;
+}
+
+void pixel_macro_stroke(Studio *studio)
+{
+    if (s_macro.records && (s_macro.points != 0u))
+    {
+        points_recorded(studio);
+    }
+    s_macro.points = 0u;
+}
+
+void pixel_macro_float(Studio *studio)
+{
+    const StudioFloat *const floating = &studio->floating;
+    const PixelTurn *const turn = &floating->turn;
+    if (!s_macro.records || (floating->active == 0u))
+    {
+        return;
+    }
+    // the pointer moves and turns the pixels by whole steps
+    const int numbers[] = {(int)turn->x, (int)turn->y, (int)turn->width, (int)turn->height, (int)turn->angle};
+    numbers_recorded(studio, (floating->copied != 0u) ? "transform-copy" : "transform", numbers, 5u);
+}
+
+void pixel_macro_dropped(Studio *studio)
+{
+    if (s_macro.points != 0u)
+    {
+        s_macro.length = s_macro.before;
+        s_macro.points = 0u;
+    }
+    else if (s_macro.records && (studio->floating.pasted != 0u) && (studio->floating.copied == 0u))
+    {
+        // the paste is in the macro already, and a step back takes its pixels away
+        pixel_macro_recorded(studio, &(PixelMacroLine){.type = INPUT_LINE_NONE, .text = "undo"});
+    }
+}
+
 static int recorded(const PixelCommandCfg *args)
 {
+    if (s_macro.records)
+    {
+        pixel_work_ended(args->studio);
+    }
     s_macro.records = !s_macro.records;
+    s_macro.points = 0u;
     if (s_macro.records)
     {
         s_macro.length = 0ULL;
@@ -140,6 +263,22 @@ unsigned int pixel_macro_line(void)
     return s_macro.line;
 }
 
+int pixel_words_cut(Studio *studio, StatementLine line, VerbaLinea *put, const char **words, unsigned int *count)
+{
+    StatementWord word[REDDO2D_WORDS];
+    if (statement_words_split(line.text, line.length, word, count) != REDDO2D_READ)
+    {
+        return studio_refused(studio, STUDIO_SAY_WORDS, EMBED_NULL);
+    }
+    for (unsigned int at = 0u; at < *count; at += 1u)
+    {
+        words[at] = put->out + put->at;
+        (void)mmgr_line_put_n(put, word[at].text, word[at].length);
+        mmgr_line_ch(put, '\0');
+    }
+    return mmgr_line_ok(put) || studio_refused(studio, STUDIO_SAY_MACRO_FULL, EMBED_NULL);
+}
+
 int pixel_macro_next(Studio *studio, PixelMacroLine *line)
 {
     // the bytes of the line, and its words, which last until the next line
@@ -171,29 +310,17 @@ int pixel_macro_next(Studio *studio, PixelMacroLine *line)
             *line = (PixelMacroLine){.type = read.type, .text = s_bytes, .size = read.length};
             return 1;
         }
-        StatementWord words[REDDO2D_WORDS];
-        unsigned int count = 0u;
         VerbaLinea put = mmgr_line_over(s_bytes, EMBED_SIZEOF(s_bytes));
-        if (statement_words_split(whole.text, whole.length, words, &count) != REDDO2D_READ)
+        unsigned int count = 0u;
+        if (!pixel_words_cut(studio, whole, &put, s_words, &count))
         {
             pixel_macro_ended();
-            return studio_refused(studio, STUDIO_SAY_WORDS, EMBED_NULL);
+            return 0;
         }
         // a line of a semicolon is a comment, as in the texts of reddo2d
-        if ((count == 0u) || (words[0].text[0] == ';'))
+        if ((count == 0u) || (s_words[0][0] == ';'))
         {
             continue;
-        }
-        for (unsigned int at = 0u; at < count; at += 1u)
-        {
-            s_words[at] = s_bytes + put.at;
-            (void)mmgr_line_put_n(&put, words[at].text, words[at].length);
-            mmgr_line_ch(&put, '\0');
-        }
-        if (!mmgr_line_ok(&put))
-        {
-            pixel_macro_ended();
-            return studio_refused(studio, STUDIO_SAY_MACRO_FULL, EMBED_NULL);
         }
         *line =
             (PixelMacroLine){.type = INPUT_LINE_NONE, .text = s_words[0], .words = s_words + 1, .count = count - 1u};

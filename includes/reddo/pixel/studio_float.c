@@ -83,6 +83,19 @@ static int float_begun(Studio *studio, Rect box)
     return 1;
 }
 
+// the canvas of the active cel in a cell that stays while its pixels float
+static PixelImage *canvas_kept(const Studio *studio)
+{
+    const StudioDoc *const doc = studio_doc(studio);
+    const PixelSprite *const sprite = studio_sprite(studio);
+    PixelImage *const canvas = pixel_image_made(sprite->width, sprite->height, 0u);
+    if (canvas != EMBED_NULL)
+    {
+        pixel_cel_canvas_put(sprite, doc->layer, doc->frame, canvas);
+    }
+    return canvas;
+}
+
 int studio_lifted(Studio *studio, int copy)
 {
     studio_stroke_ended(studio);
@@ -94,7 +107,7 @@ int studio_lifted(Studio *studio, int copy)
     StudioFloat *const floating = &studio->floating;
     const StudioDoc *const doc = studio_doc(studio);
     const PixelSprite *const sprite = studio_sprite(studio);
-    PixelImage *const canvas = pixel_cel_canvas(sprite, doc->layer, doc->frame);
+    PixelImage *const canvas = canvas_kept(studio);
     if (canvas == EMBED_NULL)
     {
         return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
@@ -117,6 +130,7 @@ int studio_lifted(Studio *studio, int copy)
     }
     floating->base = canvas;
     floating->pasted = copy ? 1u : 0u;
+    floating->copied = floating->pasted;
     return float_begun(studio, box);
 }
 
@@ -281,9 +295,8 @@ int studio_pasted(Studio *studio, int x, int y, int placed)
         return 0;
     }
     StudioFloat *const floating = &studio->floating;
-    const StudioDoc *const doc = studio_doc(studio);
     const PixelSprite *const sprite = studio_sprite(studio);
-    floating->base = pixel_cel_canvas(sprite, doc->layer, doc->frame);
+    floating->base = canvas_kept(studio);
     floating->image = pixel_image_copied(clip->image);
     floating->mask = pixel_image_held(clip->mask);
     const embed_word count =

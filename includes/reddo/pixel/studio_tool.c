@@ -75,7 +75,12 @@ static void stroke_free(Studio *studio)
     pixel_image_free(stroke->live);
     pixel_image_free(stroke->map);
     pixel_image_free(stroke->map_live);
-    pixel_cover_free(&stroke->cover);
+    // the cover goes back to the bench clean for the next stroke
+    pixel_cover_cleared(&stroke->cover);
+    if (stroke->cover.count != EMBED_NULL)
+    {
+        studio->bench.cover = stroke->cover;
+    }
     int *const point = stroke->point;
     // the last point stays, for the line that Shift draws from it
     const int last_x = stroke->last_x;
@@ -242,8 +247,7 @@ static void stroke_tiled(Studio *studio, const PixelSprite *sprite)
     }
     if (pixel_tilemap_put(shown, doc->layer, doc->frame, stroke->map_live))
     {
-        pixel_image_free(stroke->live);
-        stroke->live = pixel_cel_canvas(shown, doc->layer, doc->frame);
+        pixel_cel_canvas_put(shown, doc->layer, doc->frame, stroke->live);
     }
     pixel_sprite_free(shown);
 }
@@ -264,7 +268,7 @@ static void stroke_shown(Studio *studio, Rect before)
     if ((stroke->tool == STUDIO_BLUR) || (stroke->tool == STUDIO_JUMBLE))
     {
         // these work on their own result, a piece at a time
-        PixelImage *const from = pixel_image_copied(stroke->live);
+        PixelImage *const from = pixel_image_work_copied(stroke->live);
         if (from != EMBED_NULL)
         {
             const PixelInk ink = ink_of(studio, sprite);
@@ -545,7 +549,7 @@ static void box_put(Studio *studio, const PixelRepeat *repeat, unsigned int mods
         return;
     }
     PixelCover whole;
-    if (!pixel_cover_begun(&whole, stroke->cover.width, stroke->cover.height, 0))
+    if (!pixel_cover_work(&whole, stroke->cover.width, stroke->cover.height, 0))
     {
         pixel_cover_free(&whole);
         return;
@@ -857,6 +861,32 @@ static unsigned int select_how(const Studio *studio, unsigned int button, unsign
     return (button == RIGHT) ? PIXEL_SELECT_SUBTRACT : option;
 }
 
+// the image in `place` with the size of the sprite, which stays for the next stroke
+static PixelImage *bench_image(PixelImage **place, const PixelSprite *sprite)
+{
+    if ((*place == EMBED_NULL) || ((*place)->width != sprite->width) || ((*place)->height != sprite->height))
+    {
+        pixel_image_free(*place);
+        *place = pixel_image_made(sprite->width, sprite->height, 0u);
+    }
+    return pixel_image_held(*place);
+}
+
+// the clean cover of the bench, or a new one where the size or the paint of the stroke is another
+static int bench_cover(Studio *studio, unsigned int width, unsigned int height, int paint)
+{
+    PixelCover *const cover = &studio->stroke.cover;
+    *cover = studio->bench.cover;
+    studio->bench.cover = (PixelCover){0};
+    if ((cover->count != EMBED_NULL) && (cover->width == width) && (cover->height == height) &&
+        ((cover->paint != EMBED_NULL) == (paint != 0)))
+    {
+        return 1;
+    }
+    pixel_cover_free(cover);
+    return pixel_cover_begun(cover, width, height, paint);
+}
+
 // the canvas, the map and the cover of a stroke that draws. The answer is 0 where one of them has no cell
 static int stroke_ready(Studio *studio)
 {
@@ -867,12 +897,15 @@ static int stroke_ready(Studio *studio)
     unsigned int height = sprite->height;
     if (!tool_selects(stroke->tool))
     {
-        stroke->base = pixel_cel_canvas(sprite, doc->layer, doc->frame);
-        stroke->live = (stroke->base != EMBED_NULL) ? pixel_image_copied(stroke->base) : EMBED_NULL;
-        if (stroke->live == EMBED_NULL)
+        stroke->base = bench_image(&studio->bench.base, sprite);
+        stroke->live = bench_image(&studio->bench.live, sprite);
+        if ((stroke->base == EMBED_NULL) || (stroke->live == EMBED_NULL))
         {
             return 0;
         }
+        pixel_cel_canvas_put(sprite, doc->layer, doc->frame, stroke->base);
+        pixel_copy(stroke->live->pixels, stroke->base->pixels,
+                   (embed_word)sprite->width * sprite->height * EMBED_SIZEOF(embed_u32));
         stroke->tiles = ((doc->tile_edit != 0u) && (sprite->layer[doc->layer].type == PIXEL_LAYER_TILEMAP)) ? 1u : 0u;
         if (stroke->tiles != 0u)
         {
@@ -887,8 +920,7 @@ static int stroke_ready(Studio *studio)
         }
     }
     const int painted = studio->option[stroke->tool].brush.type == PIXEL_BRUSH_IMAGE;
-    return pixel_cover_begun(&stroke->cover, width, height,
-                             painted && !tool_selects(stroke->tool) && (stroke->tiles == 0u));
+    return bench_cover(studio, width, height, painted && !tool_selects(stroke->tool) && (stroke->tiles == 0u));
 }
 
 // the place of a pixel in the stroke, which counts tiles where the stroke draws tiles
@@ -1225,7 +1257,7 @@ int studio_brush_cover(const Studio *studio, PixelCover *cover, int x, int y)
     const PixelSprite *const sprite = studio_sprite(studio);
     const PixelBrush *const brush = &studio->option[studio->tool].brush;
     if ((sprite == EMBED_NULL) ||
-        !pixel_cover_begun(cover, sprite->width, sprite->height, brush->type == PIXEL_BRUSH_IMAGE))
+        !pixel_cover_work(cover, sprite->width, sprite->height, brush->type == PIXEL_BRUSH_IMAGE))
     {
         return 0;
     }

@@ -45,8 +45,8 @@ of the regions of an atlas.
   the program `reddo_player`, plays a `.game` in a window of its own. It records the inputs of a play,
   and it plays a record again.
 - **The pixel studio** ([`ui/reddo_pixel/`](ui/reddo_pixel)), the program `rpx`, draws sprites with layers, frames,
-  palettes and tilemaps. Its commands and keys have the names of Aseprite. It runs from the command line and from macros,
-  and it has no window yet. [The pixel studio](docs/pixel/index.md) shows how to use it.
+  palettes and tilemaps. Its commands and keys have the names of Aseprite. It runs in a window, from the command line
+  and from macros. [The pixel studio](docs/pixel/index.md) shows how to use it.
 - **One file for a game.** `reddo package demo.game demo.exe` makes one program of the player, the game and each file that
   it plays with. It has the finished pages of each skeleton and the pixels of
   each image, in tiles that unpack on each processor.
@@ -173,6 +173,7 @@ python utils/test/harness.py reddo2d reddo     # the main program and its editor
 python utils/test/harness.py reddo2d physics   # the physics
 python utils/test/harness.py reddo2d pixel     # the sprites and the tools of the pixel studio
 python utils/test/harness.py reddo2d studio    # the pixel studio, whose macros draw the art of the demo
+python utils/test/harness.py reddo2d studio window   # its window, driven on the display
 python utils/test/harness.py reddo2d audio     # the sound
 python utils/test/harness.py reddo2d web       # the web player, which needs node
 ```

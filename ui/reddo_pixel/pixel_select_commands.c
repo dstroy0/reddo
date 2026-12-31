@@ -60,7 +60,7 @@ static int boxed(const PixelCommandCfg *args)
     PixelSprite *const sprite = pixel_words_good(args) ? pixel_command_edit(args) : EMBED_NULL;
     PixelCover cover;
     if ((sprite == EMBED_NULL) || (box.width < 1) || (box.height < 1) ||
-        !pixel_cover_begun(&cover, sprite->width, sprite->height, 0))
+        !pixel_cover_work(&cover, sprite->width, sprite->height, 0))
     {
         return studio_refused(args->studio, STUDIO_SAY_WORDS, args->name);
     }

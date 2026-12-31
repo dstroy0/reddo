@@ -87,6 +87,10 @@ void studio_ended(Studio *studio)
     }
     pixel_cell_free(studio->stroke.point);
     studio->stroke.point = EMBED_NULL;
+    pixel_image_free(studio->bench.base);
+    pixel_image_free(studio->bench.live);
+    pixel_cover_free(&studio->bench.cover);
+    studio->bench = (StudioBench){0};
 }
 
 int studio_opened(Studio *studio, PixelSprite *sprite, const char *path, const char *name)
@@ -404,11 +408,7 @@ int studio_canvas_put(Studio *studio, PixelSprite *sprite, unsigned int layer, u
         pixel_cel_put(sprite, layer, frame, EMBED_NULL, 0, 0);
         return 1;
     }
-    if ((box.width == (int)merged->width) && (box.height == (int)merged->height))
-    {
-        pixel_cel_put(sprite, layer, frame, merged, left, top);
-        return 1;
-    }
+    // the canvas is work. Thus the cel takes a copy of its own, and a full canvas too
     PixelImage *const cut = pixel_image_part(merged, box, clear);
     pixel_image_free(merged);
     if (cut == EMBED_NULL)

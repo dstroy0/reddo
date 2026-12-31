@@ -6,16 +6,39 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 
-void *pixel_cell(unsigned long long bytes)
+// a table with no record takes a cell too, so that EMBED_NULL always says that the pool is full
+static unsigned long long cell_bytes(unsigned long long bytes)
 {
-    // a table with no record takes a cell too, so that EMBED_NULL always says that the pool is full
-    const unsigned long long whole = (bytes + 15ULL) & ~7ULL;
-    void *const cell = g_platform_guard->persistent_buf_alloc(whole, PIXEL_OWNER);
+    return (bytes + 15ULL) & ~7ULL;
+}
+
+static void *cell_cleared(void *cell, unsigned long long bytes)
+{
     if (cell != EMBED_NULL)
     {
-        EMBED_CALL(memor.set, MemoriaCfg, .dst = cell, .val = 0u, .bytes = whole);
+        EMBED_CALL(memor.set, MemoriaCfg, .dst = cell, .val = 0u, .bytes = bytes);
     }
     return cell;
+}
+
+// A cell of the temporary tier. The largest region of that tier has a fixed size, and the canvas of a large sprite can
+// pass it. Such work takes a persistent cell, which goes back the same way
+static void *work_taken(unsigned long long bytes)
+{
+    void *const cell = g_platform_guard->temporary_buf_alloc(bytes, PIXEL_OWNER);
+    return (cell != EMBED_NULL) ? cell : g_platform_guard->persistent_buf_alloc(bytes, PIXEL_OWNER);
+}
+
+void *pixel_cell(unsigned long long bytes)
+{
+    const unsigned long long whole = cell_bytes(bytes);
+    return cell_cleared(g_platform_guard->persistent_buf_alloc(whole, PIXEL_OWNER), whole);
+}
+
+void *pixel_work(unsigned long long bytes)
+{
+    const unsigned long long whole = cell_bytes(bytes);
+    return cell_cleared(work_taken(whole), whole);
 }
 
 void pixel_cell_free(void *cell)
@@ -39,15 +62,17 @@ void pixel_name_put(char *to, unsigned int room, const char *from)
     (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = to, .src = from, .cap = room);
 }
 
-PixelImage *pixel_image_made(unsigned int width, unsigned int height, embed_u32 word)
+// an image in a cell of the persistent tier, or of the temporary tier where `work` is 1
+static PixelImage *image_taken(unsigned int width, unsigned int height, embed_u32 word, int work)
 {
     if ((width == 0u) || (height == 0u) || (width > PIXEL_SIDE) || (height > (PIXEL_SIDE * 64u)))
     {
         return EMBED_NULL;
     }
     const embed_word count = (embed_word)width * height;
-    PixelImage *const image = (PixelImage *)g_platform_guard->persistent_buf_alloc(
-        EMBED_SIZEOF(PixelImage) + (count * EMBED_SIZEOF(embed_u32)), PIXEL_OWNER);
+    const embed_word bytes = EMBED_SIZEOF(PixelImage) + (count * EMBED_SIZEOF(embed_u32));
+    PixelImage *const image =
+        (PixelImage *)(work ? work_taken(bytes) : g_platform_guard->persistent_buf_alloc(bytes, PIXEL_OWNER));
     if (image == EMBED_NULL)
     {
         return EMBED_NULL;
@@ -61,6 +86,16 @@ PixelImage *pixel_image_made(unsigned int width, unsigned int height, embed_u32 
         image->pixels[at] = word;
     }
     return image;
+}
+
+PixelImage *pixel_image_made(unsigned int width, unsigned int height, embed_u32 word)
+{
+    return image_taken(width, height, word, 0);
+}
+
+PixelImage *pixel_image_work(unsigned int width, unsigned int height, embed_u32 word)
+{
+    return image_taken(width, height, word, 1);
 }
 
 PixelImage *pixel_image_held(PixelImage *image)
@@ -85,14 +120,23 @@ void pixel_image_free(PixelImage *image)
     }
 }
 
-PixelImage *pixel_image_copied(const PixelImage *image)
+static PixelImage *image_filled(PixelImage *made, const PixelImage *image)
 {
-    PixelImage *const made = pixel_image_made(image->width, image->height, 0u);
     if (made != EMBED_NULL)
     {
         pixel_copy(made->pixels, image->pixels, (embed_word)image->width * image->height * EMBED_SIZEOF(embed_u32));
     }
     return made;
+}
+
+PixelImage *pixel_image_copied(const PixelImage *image)
+{
+    return image_filled(pixel_image_made(image->width, image->height, 0u), image);
+}
+
+PixelImage *pixel_image_work_copied(const PixelImage *image)
+{
+    return image_filled(pixel_image_work(image->width, image->height, 0u), image);
 }
 
 embed_u32 pixel_image_at(const PixelImage *image, int x, int y, embed_u32 outside)
@@ -149,13 +193,13 @@ Rect pixel_image_bounds(const PixelImage *image, embed_u32 clear)
     return (right < 0) ? (Rect){0, 0, 0, 0} : (Rect){left, top, right - left + 1, bottom - top + 1};
 }
 
-PixelImage *pixel_image_part(const PixelImage *image, Rect part, embed_u32 outside)
+static PixelImage *part_taken(const PixelImage *image, Rect part, embed_u32 outside, int work)
 {
     if ((part.width <= 0) || (part.height <= 0))
     {
         return EMBED_NULL;
     }
-    PixelImage *const made = pixel_image_made((unsigned int)part.width, (unsigned int)part.height, outside);
+    PixelImage *const made = image_taken((unsigned int)part.width, (unsigned int)part.height, outside, work);
     if (made == EMBED_NULL)
     {
         return EMBED_NULL;
@@ -169,6 +213,16 @@ PixelImage *pixel_image_part(const PixelImage *image, Rect part, embed_u32 outsi
                    (embed_word)met.width * EMBED_SIZEOF(embed_u32));
     }
     return made;
+}
+
+PixelImage *pixel_image_part(const PixelImage *image, Rect part, embed_u32 outside)
+{
+    return part_taken(image, part, outside, 0);
+}
+
+PixelImage *pixel_image_work_part(const PixelImage *image, Rect part, embed_u32 outside)
+{
+    return part_taken(image, part, outside, 1);
 }
 
 PixelImage *pixel_image_flipped(const PixelImage *image, int across, int down)

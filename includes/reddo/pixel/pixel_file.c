@@ -28,7 +28,7 @@ unsigned char *pixel_file_bytes(const char *path, unsigned long long *length)
     {
         return EMBED_NULL;
     }
-    unsigned char *const bytes = (unsigned char *)pixel_cell(size + 1ULL);
+    unsigned char *const bytes = (unsigned char *)pixel_work(size + 1ULL);
     if ((bytes != EMBED_NULL) && !platform_file_read(path, bytes, size, length))
     {
         pixel_cell_free(bytes);
@@ -84,7 +84,7 @@ static PixelSprite *text_read(const unsigned char *bytes, unsigned long long len
         EMBED_CALL(reddo2d_sprite_text.exported, Reddo2dSpriteTextCfg, .text = (const char *)bytes,
                    .length = (unsigned int)length, .text_out = &file, .owner = PIXEL_OWNER, .line_out = &line);
     const unsigned long long size = platform_text_size(&file);
-    unsigned char *const made = (answer == REDDO2D_READ) ? (unsigned char *)pixel_cell(size) : EMBED_NULL;
+    unsigned char *const made = (answer == REDDO2D_READ) ? (unsigned char *)pixel_work(size) : EMBED_NULL;
     PixelSprite *sprite = EMBED_NULL;
     if ((made != EMBED_NULL) && platform_text_read(&file, 0ULL, made, size))
     {
@@ -140,7 +140,7 @@ PixelSprite *pixel_file_read(const char *path)
 
 PixelImage *pixel_image_sized(const PixelImage *image, unsigned int scale)
 {
-    PixelImage *const made = pixel_image_made(image->width * scale, image->height * scale, 0u);
+    PixelImage *const made = pixel_image_work(image->width * scale, image->height * scale, 0u);
     for (unsigned int y = 0u; (made != EMBED_NULL) && (y < made->height); y += 1u)
     {
         for (unsigned int x = 0u; x < made->width; x += 1u)
@@ -162,7 +162,7 @@ static PixelImage *frame_made(const PixelSprite *sprite, const PixelExport *how,
     }
     else
     {
-        flat = pixel_image_made(sprite->width, sprite->height, 0u);
+        flat = pixel_image_work(sprite->width, sprite->height, 0u);
         if (flat != EMBED_NULL)
         {
             Raster out = {.width = flat->width, .height = flat->height, .pixels = flat->pixels};
@@ -205,7 +205,7 @@ static int png_put(PlatformText *out, const Raster *raster)
 {
     const unsigned long long room =
         EMBED_CALL(formats_png_write.bound, PngWriteCfg, .width = raster->width, .height = raster->height);
-    unsigned char *const to = (room != 0ULL) ? (unsigned char *)pixel_cell(room) : EMBED_NULL;
+    unsigned char *const to = (room != 0ULL) ? (unsigned char *)pixel_work(room) : EMBED_NULL;
     unsigned long long size = 0ULL;
     const int whole = (to != EMBED_NULL) && (EMBED_CALL(formats_png_write.written, PngWriteCfg, .width = raster->width,
                                                         .height = raster->height, .raster = raster, .out = to,
@@ -227,7 +227,7 @@ static int gif_put(PlatformText *out, const PixelSprite *sprite, const PixelExpo
     const unsigned int height = sprite->height * how->scale;
     const unsigned long long frame_room = EMBED_CALL(formats_gif.frame_bound, GifCfg, .width = width, .height = height);
     const unsigned long long room = (frame_room > GIF_HEAD_BYTES) ? frame_room : GIF_HEAD_BYTES;
-    unsigned char *const to = (unsigned char *)pixel_cell(room);
+    unsigned char *const to = (unsigned char *)pixel_work(room);
     unsigned long long size = 0ULL;
     int whole = (to != EMBED_NULL) &&
                 (EMBED_CALL(formats_gif.head, GifCfg, .width = width, .height = height, .forever = (int)how->forever,
@@ -264,7 +264,7 @@ static int webp_put(PlatformText *out, const PixelSprite *sprite, const PixelExp
     const unsigned int height = sprite->height * how->scale;
     const int moves = how->to > how->from;
     const unsigned long long room = EMBED_CALL(formats_webp.bound, WebpCfg, .width = width, .height = height);
-    unsigned char *const to = (room != 0ULL) ? (unsigned char *)pixel_cell(room) : EMBED_NULL;
+    unsigned char *const to = (room != 0ULL) ? (unsigned char *)pixel_work(room) : EMBED_NULL;
     int whole = to != EMBED_NULL;
     // the head counts the bytes of the frames, and thus it goes over its place last
     pixel_zeros_put(out, moves ? WEBP_HEAD_BYTES : 0u);
@@ -346,7 +346,7 @@ static int apng_put(PlatformText *out, const PixelSprite *sprite, const PixelExp
         EMBED_CALL(formats_png_write.bound, PngWriteCfg, .width = sprite->width * how->scale,
                    .height = sprite->height * how->scale) +
         APNG_FRAME_BEFORE + 64ULL;
-    unsigned char *const cell = (unsigned char *)pixel_cell(room);
+    unsigned char *const cell = (unsigned char *)pixel_work(room);
     int whole = cell != EMBED_NULL;
     for (unsigned int frame = how->from; whole && (frame <= how->to); frame += 1u)
     {
@@ -377,8 +377,8 @@ static int icon_put(PlatformText *out, const PixelImage *image)
 {
     const unsigned int size = (image->width > image->height) ? image->width : image->height;
     const unsigned long long room = EMBED_CALL(formats_ico_write.bound, IcoWriteCfg, .sizes = &size, .count = 1u);
-    PixelImage *const pixels = (room != 0ULL) ? pixel_image_made(size, size, 0u) : EMBED_NULL;
-    unsigned char *const to = (pixels != EMBED_NULL) ? (unsigned char *)pixel_cell(room) : EMBED_NULL;
+    PixelImage *const pixels = (room != 0ULL) ? pixel_image_work(size, size, 0u) : EMBED_NULL;
+    unsigned char *const to = (pixels != EMBED_NULL) ? (unsigned char *)pixel_work(room) : EMBED_NULL;
     unsigned long long length = 0ULL;
     s_icon = image;
     const int whole = (to != EMBED_NULL) && (EMBED_CALL(formats_ico_write.written, IcoWriteCfg, .sizes = &size,
@@ -395,7 +395,7 @@ static int jpeg_put(PlatformText *out, PixelImage *image, unsigned int quality)
     const Raster raster = {.width = image->width, .height = image->height, .pixels = image->pixels};
     const unsigned long long room = EMBED_CALL(formats_jpeg_write.bound, JpegWriteCfg, .width = image->width,
                                                .height = image->height, .quality = best);
-    unsigned char *const to = (room != 0ULL) ? (unsigned char *)pixel_cell(room) : EMBED_NULL;
+    unsigned char *const to = (room != 0ULL) ? (unsigned char *)pixel_work(room) : EMBED_NULL;
     unsigned long long size = 0ULL;
     const int whole = (to != EMBED_NULL) &&
                       (EMBED_CALL(formats_jpeg_write.written, JpegWriteCfg, .width = image->width,

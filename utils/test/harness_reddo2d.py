@@ -533,7 +533,7 @@ def register(sub):
     p.add_argument("names", nargs="*", help="checks by name")
     p.set_defaults(fn=cmd_pixel)
     p = reddo2d.add_parser("studio", help="the macros of examples/pixel played by the pixel studio, and compared")
-    p.add_argument("names", nargs="*", help="macros by name")
+    p.add_argument("names", nargs="*", help="macros by name, or window for the window driven on the display")
     p.set_defaults(fn=cmd_studio)
     p = reddo2d.add_parser("web", help="the module of the web player built, and its checks run under node")
     p.set_defaults(fn=cmd_web)

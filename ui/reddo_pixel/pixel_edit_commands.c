@@ -265,7 +265,16 @@ static int transformed(const PixelCommandCfg *args)
     const int width = pixel_word_number(args, 2u, 0);
     const int height = pixel_word_number(args, 3u, 0);
     const int angle = pixel_word_number(args, 4u, 0);
-    if (!pixel_words_good(args) || !studio_lifted(studio, 0))
+    if (!pixel_words_good(args))
+    {
+        return 0;
+    }
+    // the pixels that float already, as those of a paste, take the box in place of the selected ones
+    if (studio->floating.active == 0u)
+    {
+        pixel_work_ended(studio);
+    }
+    if ((studio->floating.active == 0u) && !studio_lifted(studio, args->what != 0u))
     {
         return 0;
     }
@@ -431,7 +440,8 @@ static const PixelCommand s_commands[] = {
     {"rotate-90-ccw", 0u, 0u, turned, PIXEL_RESHAPE_LEFT},
     {"flip-horizontal", 0u, 0u, turned, PIXEL_RESHAPE_FLIP_X},
     {"flip-vertical", 0u, 0u, turned, PIXEL_RESHAPE_FLIP_Y},
-    {"transform", 0u, 0u, transformed, 0u},
+    {"transform", 0u, PIXEL_COMMAND_KEEPS, transformed, 0u},
+    {"transform-copy", 0u, PIXEL_COMMAND_KEEPS, transformed, 1u},
     {"shift", 2u, 0u, shifted, 0u},
     {"replace-color", 0u, 0u, filtered, 0u},
     {"invert-color", 0u, 0u, filtered, 1u},

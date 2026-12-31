@@ -498,7 +498,7 @@ int pixel_layer_has(const PixelSprite *sprite, unsigned int layer, unsigned int 
 static int table_moved(void *table, unsigned int from, unsigned int count, unsigned int to, unsigned long long size)
 {
     unsigned char *const bytes = (unsigned char *)table;
-    unsigned char *const held = (unsigned char *)pixel_cell(count * size);
+    unsigned char *const held = (unsigned char *)pixel_work(count * size);
     if (held == EMBED_NULL)
     {
         return 0;

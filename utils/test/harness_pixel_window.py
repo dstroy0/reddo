@@ -1,0 +1,188 @@
+# reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+"""The window of the pixel studio driven through its door, and its pictures compared pixel for pixel.
+
+    reddo2d studio window       the window opened on the display, and the checks of TABLE after it
+
+The macros of examples/pixel play in the window and must draw the pictures that they draw with no window. Then the
+pointer and the keys do what commands of the command line do, and the two pictures must be the same. The window closes at
+the end. A machine with no display gives one line and no check."""
+import importlib.util
+import os
+import subprocess
+import time
+
+import harness_pixel
+
+ROOT = harness_pixel.ROOT
+WORK = os.path.join(ROOT, "build", "harness", "pixel_window")
+DOOR = os.path.join(ROOT, "examples", "door", "reddo_door.py")
+OPEN_SECONDS = 20
+# a menu with a menu in it has two titles before its row
+MENU_DEEP = 3
+
+# What the pointer and the keys do in the window, and the commands that do the same with no window. A click on the tool
+# that is on takes the next tool of its group. Thus a key picks a tool that can be on already
+STROKES = [
+    ("a stroke of the pointer draws the line of use-tool",
+     ["tool pencil", "drag 2,3 9,3 9,8"],
+     [["pencil"], ["use-tool", "2", "3", "9", "3", "9", "8"]]),
+    ("a rectangle by the pointer",
+     ["key U", "drag 1,1 12,10"],
+     [["rectangle"], ["use-tool", "1", "1", "12", "10"]]),
+    ("a fill by the pointer inside an ellipse",
+     ["key Shift+U", "drag 2,2 13,13", "tool paint-bucket", "drag 7,7"],
+     [["ellipse"], ["use-tool", "2", "2", "13", "13"], ["paint-bucket"], ["use-tool", "7", "7"]]),
+    ("the menus flip the sprite",
+     ["key B", "drag 1,1 6,3", "item flip-horizontal"],
+     [["pencil"], ["use-tool", "1", "1", "6", "3"], ["flip-horizontal"]]),
+    ("a key takes a stroke back",
+     ["key B", "drag 1,1 6,3", "drag 9,9 12,12", "key Ctrl+Z"],
+     [["pencil"], ["use-tool", "1", "1", "6", "3"]]),
+    ("the prompt takes the words of a command",
+     ["key B", "drag 1,1 6,3", "key C", "text 20 12", "key Enter"],
+     [["pencil"], ["use-tool", "1", "1", "6", "3"], ["canvas-size", "20", "12"]]),
+    ("the pointer selects and moves the pixels",
+     ["key B", "drag 2,2 5,2", "tool rectangular-marquee", "drag 1,1 6,4", "drag 3,2 6,7", "key Enter"],
+     [["pencil"], ["use-tool", "2", "2", "5", "2"], ["select-box", "1", "1", "6", "4"], ["transform", "4", "6"]]),
+    ("a paste moved by the pointer lands where it goes",
+     ["key B", "drag 2,2 5,2", "key Ctrl+A", "key Ctrl+C", "key Ctrl+V", "drag 3,3 4,8", "key Enter"],
+     [["pencil"], ["use-tool", "2", "2", "5", "2"], ["use-tool", "3", "7", "6", "7"]]),
+    ("a paste given up leaves nothing",
+     ["key B", "drag 2,2 5,2", "key Ctrl+A", "key Ctrl+C", "key Ctrl+V", "drag 3,3 4,8", "key Escape"],
+     [["pencil"], ["use-tool", "2", "2", "5", "2"]]),
+    ("Enter ends the clicks of a polygon",
+     ["key Shift+D", "drag 2,2", "drag 12,3", "drag 7,12", "key Enter"],
+     [["polygon"], ["use-tool", "2", "2", "12", "3", "7", "12"]]),
+]
+
+
+def door_module():
+    """The client of the door that the examples have, and thus its example is under a check too."""
+    spec = importlib.util.spec_from_file_location("reddo_door", DOOR)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class Window:
+    """The window of the studio open on the display, with its door."""
+
+    def __init__(self, program):
+        self.process = subprocess.Popen([program, "--window"], cwd=ROOT, stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.PIPE)
+        module, ends = door_module(), time.monotonic() + OPEN_SECONDS
+        found = []
+        while not found and self.process.poll() is None and time.monotonic() < ends:
+            time.sleep(0.05)
+            found = [one for one in module.windows() if one[0] == str(self.process.pid)]
+        if not found:
+            self.closed()
+            raise OSError("the window did not open its door")
+        self.door = module.Door(found[0][2], found[0][3])
+
+    def run(self, command, *words):
+        """The command done in the window. A refusal raises, with the command in its text."""
+        done, text = self.door.run(command, list(words))
+        if not done:
+            raise OSError("the window refused %s: %s" % (" ".join((command,) + words), text))
+
+    def step(self, step):
+        """One step of STROKES: a tool of the strip, a drag over pixels, a row of a menu, a key or a text."""
+        kind, _, rest = step.partition(" ")
+        if kind == "tool":
+            self.run("pixel-pointer", "to", "tool", rest)
+            self.run("pixel-pointer", "click")
+        elif kind == "drag":
+            places = rest.split()
+            self.run("pixel-pointer", "to", "pixel", places[0])
+            self.run("pixel-pointer", "press")
+            for place in places[1:]:
+                self.run("pixel-pointer", "to", "pixel", place, "--speed", "0")
+            self.run("pixel-pointer", "release")
+        elif kind == "item":
+            for _ in range(MENU_DEEP):
+                done, _ = self.door.run("pixel-pointer", ["to", "item", rest])
+                if done:
+                    self.run("pixel-pointer", "click")
+        else:
+            self.run("pixel-input", step)
+
+    def closed(self):
+        """The window closed by its own command, and ended where it does not close."""
+        if self.process.poll() is None:
+            try:
+                self.door.run("exit", [])
+                self.process.wait(timeout=5)
+            except (AttributeError, IndexError, OSError, subprocess.TimeoutExpired):
+                self.process.kill()
+                self.process.wait()
+        self.process.stderr.close()
+
+
+def played(window, name):
+    """The macro `name` played in the window, and what its picture has apart from that of the repository."""
+    out = os.path.join(WORK, name + ".png")
+    window.run("macro-play", harness_pixel.macro_of(name))
+    window.run("export-sprite-sheet", out)
+    window.run("close")
+    return harness_pixel.apart(out, harness_pixel.TABLE[name])
+
+
+def same(first, other):
+    """What differs between the two pictures, or an empty text."""
+    one, two = harness_pixel.picture(first), harness_pixel.picture(other)
+    if one[:2] != two[:2]:
+        return "%d by %d in place of %d by %d" % (one[:2] + two[:2])
+    bad = [at for at in range(len(one[2])) if one[2][at] != two[2][at]]
+    return "%d other pixels, the first at %d, %d" % (len(bad), bad[0] % one[0], bad[0] // one[0]) if bad else ""
+
+
+def stroked(window, program, at):
+    """The steps `at` of STROKES in the window, and its commands with no window. The two pictures must be the same, and
+    the macro that the window recorded meanwhile must draw the picture again."""
+    _, steps, commands = STROKES[at]
+    shown, plain, again, kept = [os.path.join(WORK, "%s%d%s" % part) for part in
+                                 (("window", at, ".png"), ("line", at, ".png"), ("again", at, ".png"), ("kept", at, ".macro"))]
+    window.run("new-sprite", "16", "16")
+    window.run("foreground-color", "2060c0")
+    window.run("macro-record")
+    for step in steps:
+        window.step(step)
+    window.run("macro-record")
+    window.run("save-copy-as", shown)
+    window.run("macro-save", kept)
+    window.run("close")
+    begins = ["--run", "new-sprite", "16", "16", "--run", "foreground-color", "2060c0"]
+    words = [word for command in commands for word in ["--run"] + command]
+    return (harness_pixel.studio(program, *begins, *words, "--run", "save-copy-as", plain) or same(shown, plain) or
+            harness_pixel.studio(program, *begins, "--macro", kept, "--run", "save-copy-as", again) or
+            same(again, plain))
+
+
+def window_checked(program):
+    """Each check of the window gives a line, and the last line has the count of all"""
+    if os.name == "posix" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        print("no display here, and thus no check of the window", flush=True)
+        return 0
+    os.makedirs(WORK, exist_ok=True)
+    window = Window(program)
+    checks = [("the macro %s draws its pictures in the window" % name, lambda name=name: played(window, name))
+              for name in sorted(harness_pixel.TABLE)]
+    checks += [(row[0], lambda at=at: stroked(window, program, at)) for at, row in enumerate(STROKES)]
+    failed = 0
+    try:
+        for what, check in checks:
+            try:
+                why = check()
+            except (OSError, ValueError) as error:
+                why = str(error)
+            failed += why != ""
+            print("%s  %s%s" % ("FAIL" if why else "pass", what, ": " + why if why else ""), flush=True)
+    finally:
+        window.closed()
+    ended = window.process.returncode
+    print("%s  the window closes with the exit %s" % ("FAIL" if ended else "pass", ended), flush=True)
+    failed += ended != 0
+    print("%d checks, %d failed" % (len(checks) + 1, failed), flush=True)
+    return 1 if failed else 0

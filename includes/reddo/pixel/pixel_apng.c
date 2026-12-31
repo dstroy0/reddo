@@ -167,7 +167,7 @@ static void file_begun(ApngFile *file, const unsigned char *bytes, unsigned long
 static PixelImage *file_read(ApngFile *file, const ApngFrame *frame)
 {
     chunk_put(file, CHUNK_IEND, file->cell, 0ULL);
-    PixelImage *const image = pixel_image_made(frame->width, frame->height, 0u);
+    PixelImage *const image = pixel_image_work(frame->width, frame->height, 0u);
     if (image == EMBED_NULL)
     {
         return EMBED_NULL;
@@ -295,9 +295,9 @@ PixelSprite *pixel_apng_read(const unsigned char *bytes, unsigned long long leng
     const unsigned int width = pixel_turned_at(bytes, walk.data);
     const unsigned int height = pixel_turned_at(bytes, walk.data + 4ULL);
     PixelSprite *const sprite = pixel_sprite_plain(width, height, PIXEL_RGB, frames);
-    PixelImage *const shown = (sprite != EMBED_NULL) ? pixel_image_made(width, height, 0u) : EMBED_NULL;
-    PixelImage *const before = (shown != EMBED_NULL) ? pixel_image_made(width, height, 0u) : EMBED_NULL;
-    ApngFile file = {.cell = (unsigned char *)pixel_cell(length + FRAME_MORE)};
+    PixelImage *const shown = (sprite != EMBED_NULL) ? pixel_image_work(width, height, 0u) : EMBED_NULL;
+    PixelImage *const before = (shown != EMBED_NULL) ? pixel_image_work(width, height, 0u) : EMBED_NULL;
+    ApngFile file = {.cell = (unsigned char *)pixel_work(length + FRAME_MORE)};
     const int whole = (before != EMBED_NULL) && (file.cell != EMBED_NULL) &&
                       frames_read(sprite, bytes, length, frames, &file, shown, before);
     pixel_cell_free(file.cell);

@@ -7,15 +7,24 @@
 #include "base/arith/arith.h"
 #include "memoria_operor/memoria_operor.h"
 
+static int cover_taken(PixelCover *cover, unsigned int width, unsigned int height, int paint,
+                       void *(*take)(unsigned long long))
+{
+    const unsigned long long bytes = (unsigned long long)width * height * EMBED_SIZEOF(embed_u32);
+    *cover = (PixelCover){.width = width, .height = height};
+    cover->count = (embed_u32 *)take(bytes);
+    cover->paint = paint ? (embed_u32 *)take(bytes) : EMBED_NULL;
+    return (cover->count != EMBED_NULL) && (!paint || (cover->paint != EMBED_NULL));
+}
+
 int pixel_cover_begun(PixelCover *cover, unsigned int width, unsigned int height, int paint)
 {
-    *cover = (PixelCover){.width = width, .height = height};
-    cover->count = (embed_u32 *)pixel_cell((unsigned long long)width * height * EMBED_SIZEOF(embed_u32));
-    if (paint)
-    {
-        cover->paint = (embed_u32 *)pixel_cell((unsigned long long)width * height * EMBED_SIZEOF(embed_u32));
-    }
-    return (cover->count != EMBED_NULL) && (!paint || (cover->paint != EMBED_NULL));
+    return cover_taken(cover, width, height, paint, pixel_cell);
+}
+
+int pixel_cover_work(PixelCover *cover, unsigned int width, unsigned int height, int paint)
+{
+    return cover_taken(cover, width, height, paint, pixel_work);
 }
 
 void pixel_cover_free(PixelCover *cover)
@@ -428,7 +437,7 @@ void pixel_cover_polygon(PixelCover *cover, const PixelRepeat *repeat, const int
     }
     top = (top < 0) ? 0 : top;
     bottom = (bottom >= (int)cover->height) ? ((int)cover->height - 1) : bottom;
-    double *const cross = (double *)pixel_cell((count + 1ULL) * EMBED_SIZEOF(double));
+    double *const cross = (double *)pixel_work((count + 1ULL) * EMBED_SIZEOF(double));
     if (cross == EMBED_NULL)
     {
         return;
@@ -511,7 +520,7 @@ void pixel_cover_flood(PixelCover *cover, const PixelSprite *sprite, const Pixel
     }
     // A pixel goes on the stack as the walk marks it, and thus one time at the most
     const embed_word count = (embed_word)room.width * (embed_word)room.height;
-    unsigned int *const stack = (unsigned int *)pixel_cell(count * EMBED_SIZEOF(unsigned int));
+    unsigned int *const stack = (unsigned int *)pixel_work(count * EMBED_SIZEOF(unsigned int));
     if (stack == EMBED_NULL)
     {
         return;

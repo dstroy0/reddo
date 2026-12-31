@@ -170,11 +170,11 @@ int pixel_tiles_put(PixelSprite *sprite, unsigned int layer, unsigned int frame,
     const embed_u32 clear = pixel_clear_word(sprite);
     const embed_word tile = (embed_word)tileset->width * tileset->height;
     PixelImage *const map = pixel_tilemap(sprite, layer, frame);
-    embed_u32 *const words = (embed_u32 *)pixel_cell(tile * EMBED_SIZEOF(embed_u32));
+    embed_u32 *const words = (embed_u32 *)pixel_work(tile * EMBED_SIZEOF(embed_u32));
     // each place of the map can add one tile
     const unsigned long long room =
         (map != EMBED_NULL) ? (tileset->count + ((unsigned long long)map->width * map->height) + 1ULL) : 0ULL;
-    unsigned int *const uses = (unsigned int *)pixel_cell(room * EMBED_SIZEOF(unsigned int));
+    unsigned int *const uses = (unsigned int *)pixel_work(room * EMBED_SIZEOF(unsigned int));
     int whole = (map != EMBED_NULL) && (words != EMBED_NULL) && (uses != EMBED_NULL);
     if (whole)
     {
@@ -235,7 +235,7 @@ int pixel_tiles_put(PixelSprite *sprite, unsigned int layer, unsigned int frame,
 void pixel_tileset_cleaned(PixelSprite *sprite, unsigned int tileset)
 {
     PixelTileset *const set = &sprite->tileset[tileset];
-    unsigned int *const uses = (unsigned int *)pixel_cell(set->count * EMBED_SIZEOF(unsigned int));
+    unsigned int *const uses = (unsigned int *)pixel_work(set->count * EMBED_SIZEOF(unsigned int));
     if (uses == EMBED_NULL)
     {
         return;
@@ -322,57 +322,73 @@ int pixel_layer_tiled(PixelSprite *sprite, unsigned int layer, unsigned int widt
     tileset->base = 1;
     tileset->image = pixel_image_made(width, height, pixel_clear_word(sprite));
     int whole = tileset->image != EMBED_NULL;
-    // the layer keeps its pixels as canvases while its type changes
-    PixelImage **const canvases = (PixelImage **)pixel_cell(sprite->frames * EMBED_SIZEOF(PixelImage *));
-    whole = whole && (canvases != EMBED_NULL);
+    // the pictures of the layer wait out of it while its type changes
+    PixelCel *const held = (PixelCel *)pixel_work(sprite->frames * EMBED_SIZEOF(PixelCel));
+    whole = whole && (held != EMBED_NULL);
     for (unsigned int frame = 0u; whole && (frame < sprite->frames); frame += 1u)
     {
-        if (pixel_cel(sprite, layer, frame)->image != EMBED_NULL)
-        {
-            canvases[frame] = pixel_cel_canvas(sprite, layer, frame);
-            pixel_cel_put(sprite, layer, frame, EMBED_NULL, 0, 0);
-        }
+        held[frame] = *pixel_cel(sprite, layer, frame);
+        (void)pixel_image_held(held[frame].image);
+        pixel_cel_put(sprite, layer, frame, EMBED_NULL, 0, 0);
     }
     sprite->layer[layer].type = PIXEL_LAYER_TILEMAP;
     sprite->layer[layer].flags &= ~PIXEL_BACKGROUND;
     sprite->layer[layer].tileset = sprite->tilesets - 1u;
-    for (unsigned int frame = 0u; (canvases != EMBED_NULL) && (frame < sprite->frames); frame += 1u)
+    for (unsigned int frame = 0u; (held != EMBED_NULL) && (frame < sprite->frames); frame += 1u)
     {
-        if (canvases[frame] != EMBED_NULL)
+        if (held[frame].image != EMBED_NULL)
         {
-            whole = whole && pixel_tiles_put(sprite, layer, frame, canvases[frame], PIXEL_TILE_STACK);
-            pixel_image_free(canvases[frame]);
+            const Rect all = {-held[frame].x, -held[frame].y, (int)sprite->width, (int)sprite->height};
+            PixelImage *const canvas = pixel_image_work_part(held[frame].image, all, pixel_clear_word(sprite));
+            whole = whole && (canvas != EMBED_NULL) && pixel_tiles_put(sprite, layer, frame, canvas, PIXEL_TILE_STACK);
+            pixel_image_free(canvas);
+            pixel_image_free(held[frame].image);
         }
     }
-    pixel_cell_free(canvases);
+    pixel_cell_free(held);
     return whole;
 }
 
 int pixel_layer_untiled(PixelSprite *sprite, unsigned int layer)
 {
-    PixelImage **const canvases = (PixelImage **)pixel_cell(sprite->frames * EMBED_SIZEOF(PixelImage *));
-    if (canvases == EMBED_NULL)
+    PixelCel *const held = (PixelCel *)pixel_work(sprite->frames * EMBED_SIZEOF(PixelCel));
+    if (held == EMBED_NULL)
     {
         return 0;
     }
-    for (unsigned int frame = 0u; frame < sprite->frames; frame += 1u)
+    int whole = 1;
+    for (unsigned int frame = 0u; whole && (frame < sprite->frames); frame += 1u)
     {
-        canvases[frame] = (pixel_cel(sprite, layer, frame)->image != EMBED_NULL)
-                              ? pixel_cel_canvas(sprite, layer, frame)
-                              : EMBED_NULL;
-        pixel_cel_put(sprite, layer, frame, EMBED_NULL, 0, 0);
-    }
-    sprite->layer[layer].type = PIXEL_LAYER_IMAGE;
-    for (unsigned int frame = 0u; frame < sprite->frames; frame += 1u)
-    {
-        if (canvases[frame] == EMBED_NULL)
+        if (pixel_cel(sprite, layer, frame)->image == EMBED_NULL)
         {
             continue;
         }
-        const Rect box = pixel_image_bounds(canvases[frame], pixel_clear_word(sprite));
-        pixel_cel_put(sprite, layer, frame, pixel_image_part(canvases[frame], box, 0u), box.x, box.y);
-        pixel_image_free(canvases[frame]);
+        PixelImage *const canvas = pixel_cel_canvas(sprite, layer, frame);
+        whole = canvas != EMBED_NULL;
+        const Rect box = whole ? pixel_image_bounds(canvas, pixel_clear_word(sprite)) : (Rect){0};
+        held[frame].image = whole ? pixel_image_part(canvas, box, 0u) : EMBED_NULL;
+        held[frame].x = box.x;
+        held[frame].y = box.y;
+        // a part with no size has no image, and that is an empty cel
+        whole = whole && ((held[frame].image != EMBED_NULL) || (box.width == 0));
+        pixel_image_free(canvas);
     }
-    pixel_cell_free(canvases);
-    return 1;
+    for (unsigned int frame = 0u; whole && (frame < sprite->frames); frame += 1u)
+    {
+        pixel_cel_put(sprite, layer, frame, EMBED_NULL, 0, 0);
+    }
+    for (unsigned int frame = 0u; frame < sprite->frames; frame += 1u)
+    {
+        if (whole)
+        {
+            pixel_cel_put(sprite, layer, frame, held[frame].image, held[frame].x, held[frame].y);
+        }
+        else
+        {
+            pixel_image_free(held[frame].image);
+        }
+    }
+    sprite->layer[layer].type = whole ? PIXEL_LAYER_IMAGE : sprite->layer[layer].type;
+    pixel_cell_free(held);
+    return whole;
 }

@@ -17,6 +17,7 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Export Sprite Sheet > By Rows | `Ctrl+E` | `export-sprite-sheet <image> [data] [columns]` |
 | Export Sprite Sheet > By Columns |  | `export-sprite-sheet-columns <image> [data] [rows]` |
 | Export Sprite Sheet > Packed |  | `export-sprite-sheet-packed <image> [data]` |
+| Exit | `Ctrl+Q` | `exit` |
 
 ## Edit
 
@@ -40,6 +41,7 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Flip Horizontal | `Shift+H` | `flip-horizontal` |
 | Flip Vertical | `Shift+V` | `flip-vertical` |
 | Transform | `Ctrl+T` | `transform [x] [y] [width] [height] [angle]` |
+| Transform a Copy |  | `transform-copy [x] [y] [width] [height] [angle]` |
 | Shift |  | `shift <right> <down>` |
 | New Brush | `Ctrl+B` | `new-brush` |
 | New Sprite From Selection | `Ctrl+Alt+N` | `new-sprite-from-selection` |
@@ -116,10 +118,10 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Properties > Name | `F2` | `layer-name <name>` |
 | Properties > Opacity |  | `layer-opacity <opacity>` |
 | Properties > Blend Mode |  | `layer-blend-mode <mode>` |
-| Visible | `Shift+X` | `toggle-visibility` |
-| Lock Layer |  | `toggle-lock` |
-| Prefer Linked Cels |  | `toggle-continuous` |
-| Open Group | `Shift+E` | `toggle-group` |
+| Visible | `Shift+X` | `toggle-visibility [layer]` |
+| Lock Layer |  | `toggle-lock [layer]` |
+| Prefer Linked Cels |  | `toggle-continuous [layer]` |
+| Open Group | `Shift+E` | `toggle-group [layer]` |
 | New > New Layer | `Shift+N` | `new-layer [name]` |
 | New > New Group | `Alt+Shift+N` | `new-group [name]` |
 | New > Layer via Copy | `Ctrl+J` | `layer-via-copy` |
@@ -268,6 +270,17 @@ for the command line and for a macro, and its arguments. An argument in square b
 
 | Command | Keys | Name |
 |---|---|---|
+| Play Animation | `Enter` | `play` |
+| Zoom > Zoom In | `Ctrl++` | `zoom-in` |
+| Zoom > Zoom Out | `Ctrl+-` | `zoom-out` |
+| Zoom > Zoom Level |  | `zoom-level <percent>` |
+| Zoom > Fit to Screen | `Ctrl+0` | `fit-screen` |
+| Center View | `Shift+Z` | `center-view` |
+| Scroll View |  | `scroll-view <right> <down>` |
+| Run Command | `Ctrl+Space` | `run-command <command> [word]...` |
+| Drive the Pointer |  | `pixel-pointer <move or to or press or release or click or drag or wheel or off> [word]...` |
+| Type Keys and Text |  | `pixel-input <line>...` |
+| Select Sprite |  | `select-sprite <place>` |
 | Next Sprite | `Ctrl+Tab` | `next-sprite` |
 | Previous Sprite | `Ctrl+Shift+Tab` | `previous-sprite` |
 | Extras | `Ctrl+H` | `toggle-extras` |

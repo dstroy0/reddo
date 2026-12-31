@@ -13,7 +13,7 @@
 // `image` at twice its size by the rule of Scale2x
 static PixelImage *scaled_twice(const PixelImage *image)
 {
-    PixelImage *const made = pixel_image_made(image->width * 2u, image->height * 2u, 0u);
+    PixelImage *const made = pixel_image_work(image->width * 2u, image->height * 2u, 0u);
     if (made == EMBED_NULL)
     {
         return EMBED_NULL;
@@ -43,7 +43,7 @@ static PixelImage *scaled_twice(const PixelImage *image)
 // `image` as the method reads it, with one reference for the caller
 static PixelImage *source_made(const PixelImage *image, unsigned int method)
 {
-    PixelImage *held = pixel_image_copied(image);
+    PixelImage *held = pixel_image_work_copied(image);
     for (unsigned int step = 0u; (method == PIXEL_ROTSPRITE) && (held != EMBED_NULL) && (step < 3u); step += 1u)
     {
         if (((unsigned long long)held->width * held->height * 4ULL) > TURN_PIXELS_MOST ||

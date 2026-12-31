@@ -68,7 +68,7 @@ static void pixels_read(embed_u32 *to, const unsigned char *bytes, unsigned int 
 static unsigned char *data_read(const Aseprite *ase, unsigned int at, unsigned int size, unsigned long long bytes,
                                 int packed)
 {
-    unsigned char *const made = (unsigned char *)pixel_cell(bytes);
+    unsigned char *const made = (unsigned char *)pixel_work(bytes);
     if (made == EMBED_NULL)
     {
         return EMBED_NULL;
@@ -344,7 +344,7 @@ static int tags_read(PixelSprite *sprite, const Aseprite *ase)
 
 PixelSprite *pixel_ase_read(const unsigned char *bytes, unsigned long long length)
 {
-    Aseprite *const ase = (Aseprite *)pixel_cell(EMBED_SIZEOF(Aseprite));
+    Aseprite *const ase = (Aseprite *)pixel_work(EMBED_SIZEOF(Aseprite));
     if ((ase == EMBED_NULL) || (length < ASE_FILE_HEAD) || (length > 0xffffffffULL))
     {
         pixel_cell_free(ase);
@@ -542,8 +542,8 @@ static void image_put(AseWrite *write, const PixelImage *image, unsigned int mod
     const embed_word count = (embed_word)image->width * image->height;
     const unsigned long long size = (unsigned long long)count * each;
     const unsigned long long room = deflate_raw_bound(size) + 64ULL;
-    unsigned char *const raw = (unsigned char *)pixel_cell(size);
-    unsigned char *const to = (unsigned char *)pixel_cell(room);
+    unsigned char *const raw = (unsigned char *)pixel_work(size);
+    unsigned char *const to = (unsigned char *)pixel_work(room);
     long long made = ENGINE_BYTES_ERROR;
     if ((raw != EMBED_NULL) && (to != EMBED_NULL))
     {

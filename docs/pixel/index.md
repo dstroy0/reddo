@@ -1,7 +1,9 @@
 # The pixel studio
 
 `rpx` draws sprites: layers, frames, tags, slices, palettes and tilemaps. Its commands, its menus and its keys
-have the names of Aseprite. It runs from the command line and from macros. It has no window yet.
+have the names of Aseprite. It runs in a window, from the command line and from macros.
+
+![The window of rpx with a wizard open: the tools at the left, then the palette, the canvas and the timeline](../images/pixel_studio.png)
 
 ```sh
 ui/reddo_pixel/build.sh
@@ -12,6 +14,38 @@ rpx --run new-sprite 32 32 --run foreground-color ff8800 --run use-tool 4 4 20 1
 A file comes first, and each `--run` gives one command with its words. The commands run in their order. The first one that
 fails stops the program with its reason and the answer 1.
 [Commands of the pixel studio](../reference/pixel_commands.md) has each command.
+
+## The window
+
+`rpx hero.rpx` opens the file in a window, and `rpx --window` opens a window with no file. A macro or a `--run` shows no
+window without `--window` beside it.
+
+| Part | What it does |
+|---|---|
+| The menus | each command with its keys |
+| The strip at the left | the tools. A click on the tool that is on takes the next tool of its group |
+| The row over the canvas | the options of the active tool |
+| The palette and the spectrum | the left button gives the foreground color, and the right button the background color |
+| The canvas | the active tool draws. The wheel zooms, and Space or the middle button scrolls |
+| The timeline | the layers from the top down, and the frames from the left. A click takes a cel |
+
+A selection tool moves the pixels that it selected, and Alt moves a copy of them. The corners scale the pixels, and a
+drag outside turns them. Enter puts them down, and Escape gives them up.
+
+A command that needs words opens a field for them. Its keys do the same: `C` asks for the size of the canvas.
+
+The window has a [door](../window/door.md), and thus a program can drive it. A command of the door does the same thing as
+the menu, the keys and `--run`. Two more commands give the window its inputs.
+
+| Command | What it does |
+|---|---|
+| `pixel-pointer to tool pencil` | moves the pointer to a tool or an option |
+| `pixel-pointer to item flip-horizontal` | moves it to the next menu or row on the way to a command |
+| `pixel-pointer to pixel 4,7` | moves it to a pixel of the sprite. `--speed 0` moves it at once |
+| `pixel-pointer press`, `release`, `click` | presses and releases its button |
+| `pixel-input "key Ctrl+Z" "text 20 12"` | presses keys and types a text |
+
+A command waits until the pointer gets to its place and the window took each input before it.
 
 ## Files
 
@@ -52,7 +86,8 @@ key Shift+O
 `use-tool` draws with the tool that is active. Its numbers are the places that the pointer goes through, in pixels of the
 sprite. The frames count from 1. The places of the layers count from 0, the layer at the bottom.
 
-`macro-record` starts a record and ends it. Then `macro-play` plays the record, and `macro-save` writes it to a file.
+`macro-record` starts a record and ends it. The strokes and the moves of the pointer go into it as `use-tool` and
+`transform`. Then `macro-play` plays the record, and `macro-save` writes it to a file.
 `macro-retain` keeps it under a name, and `macro-keys` gives that name its keys.
 
 ## Examples
@@ -70,3 +105,5 @@ The folder `examples/pixel` has macros that draw the art of Stick Fighter again,
 | `tiles.macro` | a picture as a tilemap and back |
 
 `python utils/test/harness.py reddo2d studio` plays each of them, and compares each pixel with the art.
+`python utils/test/harness.py reddo2d studio window` plays them in the window. Then it draws with the pointer and the keys,
+and it compares each picture with that of the same commands with no window.

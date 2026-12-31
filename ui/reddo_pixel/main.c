@@ -7,6 +7,7 @@
 #include "base/system_calls/system_calls.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "pixel_macro.h"
+#include "pixel_window.h"
 #include "text/messages/messages.h"
 
 // The pool of the studio, the regions of the temporary tier among them. The history of a sprite has up to 512 MiB of
@@ -129,19 +130,30 @@ static void usage_said(void)
 }
 
 // The words of the command line in their order. A macro comes after `--macro`. A command comes after `--run`, with the
-// words up to the next option. Each other word is a file. The answer is 1, or 0 after the line of the refusal
-static int words_run(int count, char **words)
+// words up to the next option. Each other word is a file. `windowed` gets 1 where the window opens after them, which
+// `--window` asks for. The answer is 1, or 0 after the line of the refusal
+static int words_run(int count, char **words, int *windowed)
 {
     int at = 1;
     int done = 1;
+    // files alone open the window, and a macro or a command needs none
+    int shows = 0;
+    int runs = 0;
     while (done && (at < count))
     {
+        if (word_is(words[at], "--window"))
+        {
+            shows = 1;
+            at += 1;
+            continue;
+        }
         const int option = word_is(words[at], "--macro") || word_is(words[at], "--run");
         if (option && ((at + 1) >= count))
         {
             usage_said();
             return 0;
         }
+        runs = option || runs;
         const char *const *const given = (const char *const *)words + at;
         if (word_is(words[at], "--macro"))
         {
@@ -155,7 +167,7 @@ static int words_run(int count, char **words)
         {
             unsigned int taken = 0u;
             while (((at + 2 + (int)taken) < count) && !word_is(words[at + 2 + (int)taken], "--macro") &&
-                   !word_is(words[at + 2 + (int)taken], "--run"))
+                   !word_is(words[at + 2 + (int)taken], "--window") && !word_is(words[at + 2 + (int)taken], "--run"))
             {
                 taken += 1u;
             }
@@ -169,6 +181,7 @@ static int words_run(int count, char **words)
         }
         studio_told(EMBED_NULL);
     }
+    *windowed = shows || !runs;
     return done;
 }
 
@@ -182,13 +195,14 @@ int program_main(int word_count, char **words)
         line_said(&why, reason, 1);
         return 1;
     }
-    if ((word_count < 2) || word_is(words[1], "--help"))
+    if ((word_count > 1) && word_is(words[1], "--help"))
     {
         usage_said();
-        return (word_count < 2) ? 2 : 0;
+        return 0;
     }
     studio_begun(&s_studio);
-    const int done = words_run(word_count, words);
+    int windowed = 1;
+    const int done = words_run(word_count, words, &windowed) && (!windowed || pixel_window_ran(&s_studio));
     pixel_macro_ended();
     studio_ended(&s_studio);
     return done ? 0 : 1;

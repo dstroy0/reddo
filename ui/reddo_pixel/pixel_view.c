@@ -1,0 +1,926 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// pixel_view.c: the canvas of the studio, and the pointer on it. The canvas is one image with the size of the sprite.
+// It has the checkers, the frames of the onion skin and the layers with the stroke that runs. The image draws again
+// where the sprite changed. The window stretches the part in sight, and draws the lines of the view over it.
+//
+// A press goes to the tool of the session as a pixel of the sprite. The space bar and the middle button move the canvas
+// in place of the tool. The floating pixels take the pointer first. A press inside moves them, a press on a corner or a
+// side scales them, and a press outside turns them
+#include "pixel_window.h"
+
+#include "../../includes/reddo/reddo2d/blend_mode.h"
+#include "base/arith/arith.h"
+#include "pixel_macro.h"
+#include "program/command_line/commands.h"
+
+// the side of a checker in pixels of the sprite, and the two grays
+#define CHECKER 8u
+#define CHECKER_LIGHT FORMATS_RGB(0x8cu, 0x8cu, 0x94u)
+#define CHECKER_DARK FORMATS_RGB(0x6cu, 0x6cu, 0x74u)
+#define TINT_BEFORE FORMATS_RGB(0xe0u, 0x40u, 0x40u)
+#define TINT_AFTER FORMATS_RGB(0x40u, 0x60u, 0xe0u)
+#define GRID_COLOR RGBA(0x40u, 0x90u, 0xffu, 0xa0u)
+#define PIXELS_COLOR RGBA(0x20u, 0x20u, 0x20u, 0x60u)
+#define SLICE_COLOR FORMATS_RGB(0x40u, 0x80u, 0xffu)
+#define AXIS_COLOR FORMATS_RGB(0xffu, 0x50u, 0x90u)
+#define ANT_LIGHT FORMATS_RGB(0xffu, 0xffu, 0xffu)
+#define ANT_DARK FORMATS_RGB(0u, 0u, 0u)
+// the least zoom that shows a line between two pixels
+#define PIXELS_ZOOM 4.0f
+#define HANDLE_SIDE 7
+// the lines of a band that one worker blends
+#define BAND_LINES 64u
+
+static const float s_zooms[] = {0.125f, 0.25f, 0.5f,  1.0f,  2.0f,  3.0f,  4.0f,  5.0f,
+                                6.0f,   8.0f,  12.0f, 16.0f, 24.0f, 32.0f, 48.0f, 64.0f};
+#define ZOOMS (EMBED_SIZEOF(s_zooms) / EMBED_SIZEOF(s_zooms[0]))
+
+// how the pointer holds the floating pixels: by the sides of the box that follow it, or by the turn
+#define FLOAT_LEFT 1u
+#define FLOAT_RIGHT 2u
+#define FLOAT_TOP 4u
+#define FLOAT_BOTTOM 8u
+#define FLOAT_MOVE 16u
+#define FLOAT_TURN 32u
+
+// The image of the canvas and its place in the window. Then the last pixel under the pointer. Then the hold of the
+// floating pixels with their turn at the press
+typedef struct
+{
+    PixelImage *shown;
+    PixelImage *part;
+    Rect canvas;
+    int across;
+    int down;
+    unsigned int float_held;
+    PixelTurn turn;
+    double angle_from;
+} PixelView;
+
+static PixelView s_view;
+
+Rect pixel_canvas_place(const PixelWindow *window)
+{
+    (void)window;
+    return s_view.canvas;
+}
+
+// the left and the top of the sprite in the window
+static void origin_read(const StudioDoc *doc, int *x, int *y)
+{
+    *x = s_view.canvas.x + (int)arith_floor_f32(doc->scroll_x);
+    *y = s_view.canvas.y + (int)arith_floor_f32(doc->scroll_y);
+}
+
+void pixel_canvas_pixel(const PixelWindow *window, int x, int y, int *across, int *down)
+{
+    const StudioDoc *const doc = studio_doc(window->studio);
+    int left = 0;
+    int top = 0;
+    if (doc == EMBED_NULL)
+    {
+        *across = -1;
+        *down = -1;
+        return;
+    }
+    origin_read(doc, &left, &top);
+    *across = (int)arith_floor_f32((float)(x - left) / doc->zoom);
+    *down = (int)arith_floor_f32((float)(y - top) / doc->zoom);
+}
+
+void pixel_canvas_point(const PixelWindow *window, int across, int down, int *x, int *y)
+{
+    const StudioDoc *const doc = studio_doc(window->studio);
+    int left = 0;
+    int top = 0;
+    if (doc == EMBED_NULL)
+    {
+        return;
+    }
+    origin_read(doc, &left, &top);
+    *x = left + (int)arith_floor_f32(((float)across + 0.5f) * doc->zoom);
+    *y = top + (int)arith_floor_f32(((float)down + 0.5f) * doc->zoom);
+}
+
+// ---- the zoom and the scroll ----
+
+void pixel_canvas_centered(PixelWindow *window)
+{
+    StudioDoc *const doc = studio_doc(window->studio);
+    const PixelSprite *const sprite = studio_sprite(window->studio);
+    if (doc != EMBED_NULL)
+    {
+        doc->scroll_x = ((float)s_view.canvas.width - ((float)sprite->width * doc->zoom)) * 0.5f;
+        doc->scroll_y = ((float)s_view.canvas.height - ((float)sprite->height * doc->zoom)) * 0.5f;
+    }
+}
+
+void pixel_canvas_fitted(PixelWindow *window)
+{
+    StudioDoc *const doc = studio_doc(window->studio);
+    const PixelSprite *const sprite = studio_sprite(window->studio);
+    if (doc == EMBED_NULL)
+    {
+        return;
+    }
+    unsigned int at = 0u;
+    while (((at + 1u) < ZOOMS) && (((float)sprite->width * s_zooms[at + 1u]) <= (float)s_view.canvas.width) &&
+           (((float)sprite->height * s_zooms[at + 1u]) <= (float)s_view.canvas.height))
+    {
+        at += 1u;
+    }
+    doc->zoom = s_zooms[at];
+    pixel_canvas_centered(window);
+}
+
+float pixel_zoom_stepped(float zoom, int by)
+{
+    unsigned int at = 0u;
+    while ((at < (ZOOMS - 1u)) && (s_zooms[at] < zoom))
+    {
+        at += 1u;
+    }
+    // a zoom between two steps goes to the nearer one on its way
+    const int between = s_zooms[at] > zoom;
+    const int next = (int)at + by - ((between && (by > 0)) ? 1 : 0);
+    const int most = (int)ZOOMS - 1;
+    return s_zooms[(next < 0) ? 0 : ((next > most) ? most : next)];
+}
+
+void pixel_canvas_zoomed(PixelWindow *window, float zoom, int x, int y)
+{
+    StudioDoc *const doc = studio_doc(window->studio);
+    if ((doc == EMBED_NULL) || (zoom <= 0.0f))
+    {
+        return;
+    }
+    const float across = (float)(x - s_view.canvas.x);
+    const float down = (float)(y - s_view.canvas.y);
+    doc->scroll_x = across - (((across - doc->scroll_x) / doc->zoom) * zoom);
+    doc->scroll_y = down - (((down - doc->scroll_y) / doc->zoom) * zoom);
+    doc->zoom = zoom;
+}
+
+// ---- the image of the canvas ----
+
+static int image_fitted(PixelImage **image, const PixelSprite *sprite)
+{
+    if ((*image != EMBED_NULL) && ((*image)->width == sprite->width) && ((*image)->height == sprite->height))
+    {
+        return 1;
+    }
+    pixel_image_free(*image);
+    *image = pixel_image_made(sprite->width, sprite->height, 0u);
+    return *image != EMBED_NULL;
+}
+
+// a layer of colors put over the image: its opacity, and the color that tints it, 0 for none
+typedef struct
+{
+    unsigned int opacity;
+    Color tint;
+} CanvasOver;
+
+static void checkers_drawn(void *context, unsigned int from, unsigned int to)
+{
+    (void)context;
+    for (unsigned int y = from; y < to; y += 1u)
+    {
+        Color *const row = s_view.shown->pixels + ((embed_word)y * s_view.shown->width);
+        for (unsigned int x = 0u; x < s_view.shown->width; x += 1u)
+        {
+            row[x] = ((((x / CHECKER) ^ (y / CHECKER)) & 1u) != 0u) ? CHECKER_DARK : CHECKER_LIGHT;
+        }
+    }
+}
+
+static void part_blended(void *context, unsigned int from, unsigned int to)
+{
+    // Explicit cast reads the context as the layer that the call gave
+    const CanvasOver *const over = (const CanvasOver *)context;
+    const embed_word end = (embed_word)to * s_view.shown->width;
+    for (embed_word at = (embed_word)from * s_view.shown->width; at < end; at += 1u)
+    {
+        const Color color = s_view.part->pixels[at];
+        if ((color >= 0xff000000u) && (over->opacity == 255u))
+        {
+            s_view.shown->pixels[at] = color;
+        }
+        else if (ALPHA_OF(color) != 0u)
+        {
+            const Color tinted = (over->tint != 0u)
+                                     ? ((pixel_mixed(color, over->tint, 0.5f) & 0xffffffu) | (color & 0xff000000u))
+                                     : color;
+            s_view.shown->pixels[at] =
+                pixel_over(s_view.shown->pixels[at], tinted, REDDO2D_BLEND_NORMAL, over->opacity);
+        }
+    }
+}
+
+static void frame_put(const Studio *studio, unsigned int frame, const PixelLive *live, CanvasOver over)
+{
+    const PixelSprite *const sprite = studio_sprite(studio);
+    Raster out = {.width = sprite->width, .height = sprite->height, .pixels = s_view.part->pixels};
+    pixel_render(sprite, frame, live, PIXEL_NONE, &out, (Rect){0, 0, (int)sprite->width, (int)sprite->height});
+    pixel_bands_run(part_blended, &over, sprite->height, BAND_LINES);
+}
+
+static int canvas_made(const PixelWindow *window)
+{
+    const Studio *const studio = window->studio;
+    const StudioDoc *const doc = studio_doc(studio);
+    const PixelSprite *const sprite = studio_sprite(studio);
+    if (!image_fitted(&s_view.shown, sprite) || !image_fitted(&s_view.part, sprite))
+    {
+        return 0;
+    }
+    pixel_bands_run(checkers_drawn, EMBED_NULL, sprite->height, BAND_LINES);
+    // a play shows its frames alone
+    const int onion = ((studio->show & STUDIO_SHOW_ONION) != 0u) && !window->play.on;
+    for (unsigned int by = onion ? studio->onion_before : 0u; by > 0u; by -= 1u)
+    {
+        if (doc->frame >= by)
+        {
+            frame_put(studio, doc->frame - by, EMBED_NULL,
+                      (CanvasOver){studio->onion_opacity / by, (studio->onion_tint != 0u) ? TINT_BEFORE : 0u});
+        }
+    }
+    for (unsigned int by = onion ? studio->onion_after : 0u; by > 0u; by -= 1u)
+    {
+        if ((doc->frame + by) < sprite->frames)
+        {
+            frame_put(studio, doc->frame + by, EMBED_NULL,
+                      (CanvasOver){studio->onion_opacity / by, (studio->onion_tint != 0u) ? TINT_AFTER : 0u});
+        }
+    }
+    const PixelImage *const live = (studio->stroke.active != 0u) ? studio->stroke.live : studio->floating.live;
+    const PixelLive put = {doc->layer, doc->frame, live};
+    frame_put(studio, doc->frame, (live != EMBED_NULL) ? &put : EMBED_NULL, (CanvasOver){255u, 0u});
+    return 1;
+}
+
+void pixel_view_ended(void)
+{
+    pixel_image_free(s_view.shown);
+    pixel_image_free(s_view.part);
+    s_view.shown = EMBED_NULL;
+    s_view.part = EMBED_NULL;
+}
+
+// ---- the lines over the canvas ----
+
+// the place in the window of the left edge of the pixel `across`, and of the top edge of the pixel `down`
+static int edge_x(const StudioDoc *doc, int left, float across)
+{
+    return left + (int)arith_floor_f32(across * doc->zoom);
+}
+
+// a dashed line of two colors along the edge, which shows on each ground
+static void ant_drawn(PixelWindow *window, Rect edge)
+{
+    pixel_box_filled(window, edge, s_view.canvas, ANT_LIGHT);
+    const Rect half = {edge.x, edge.y, (edge.width > 1) ? (edge.width / 2) : edge.width,
+                       (edge.height > 1) ? (edge.height / 2) : edge.height};
+    pixel_box_filled(window, half, s_view.canvas, ANT_DARK);
+}
+
+// the edges of the words that are not 0, those of the pixels `seen`
+static void edges_drawn(PixelWindow *window, const PixelSprite *sprite, const embed_u32 *words, Rect seen)
+{
+    const StudioDoc *const doc = studio_doc(window->studio);
+    const int width = (int)sprite->width;
+    const int height = (int)sprite->height;
+    int left = 0;
+    int top = 0;
+    origin_read(doc, &left, &top);
+    for (int y = seen.y; y <= (seen.y + seen.height); y += 1)
+    {
+        for (int x = seen.x; x <= (seen.x + seen.width); x += 1)
+        {
+            const int column = (x >= 0) && (x < width);
+            const int row = (y >= 0) && (y < height);
+            const embed_word at = ((embed_word)y * sprite->width) + (embed_word)x;
+            const int on = column && row && (words[at] != 0u);
+            const int before = row && (x > 0) && (x <= width) && (words[at - 1u] != 0u);
+            const int over = column && (y > 0) && (y <= height) && (words[at - sprite->width] != 0u);
+            const int from_x = edge_x(doc, left, (float)x);
+            const int from_y = edge_x(doc, top, (float)y);
+            if (on != before)
+            {
+                ant_drawn(window, (Rect){from_x, from_y, 1, edge_x(doc, top, (float)y + 1.0f) - from_y});
+            }
+            if (on != over)
+            {
+                ant_drawn(window, (Rect){from_x, from_y, edge_x(doc, left, (float)x + 1.0f) - from_x, 1});
+            }
+        }
+    }
+}
+
+// lines each `step` pixels from `from` over the pixels `seen`
+static void grid_drawn(PixelWindow *window, Rect seen, Rect grid, Rect place, Color color)
+{
+    const StudioDoc *const doc = studio_doc(window->studio);
+    int left = 0;
+    int top = 0;
+    origin_read(doc, &left, &top);
+    if ((grid.width <= 0) || (grid.height <= 0) || (((float)grid.width * doc->zoom) < PIXELS_ZOOM) ||
+        (((float)grid.height * doc->zoom) < PIXELS_ZOOM))
+    {
+        return;
+    }
+    const int first_x = seen.x - ((((seen.x - grid.x) % grid.width) + grid.width) % grid.width);
+    const int first_y = seen.y - ((((seen.y - grid.y) % grid.height) + grid.height) % grid.height);
+    for (int x = first_x; x <= (seen.x + seen.width); x += grid.width)
+    {
+        pixel_box_filled(window, (Rect){edge_x(doc, left, (float)x), place.y, 1, place.height}, place, color);
+    }
+    for (int y = first_y; y <= (seen.y + seen.height); y += grid.height)
+    {
+        pixel_box_filled(window, (Rect){place.x, edge_x(doc, top, (float)y), place.width, 1}, place, color);
+    }
+}
+
+static void box_lined(PixelWindow *window, Rect box, Color color)
+{
+    pixel_box_filled(window, (Rect){box.x, box.y, box.width, 1}, s_view.canvas, color);
+    pixel_box_filled(window, (Rect){box.x, box.y + box.height - 1, box.width, 1}, s_view.canvas, color);
+    pixel_box_filled(window, (Rect){box.x, box.y, 1, box.height}, s_view.canvas, color);
+    pixel_box_filled(window, (Rect){box.x + box.width - 1, box.y, 1, box.height}, s_view.canvas, color);
+}
+
+// the rectangle `box` of the sprite in the window
+static Rect box_placed(const StudioDoc *doc, Rect box)
+{
+    int left = 0;
+    int top = 0;
+    origin_read(doc, &left, &top);
+    const int x = edge_x(doc, left, (float)box.x);
+    const int y = edge_x(doc, top, (float)box.y);
+    return (Rect){x, y, edge_x(doc, left, (float)(box.x + box.width)) - x,
+                  edge_x(doc, top, (float)(box.y + box.height)) - y};
+}
+
+// the place in the window of the point of the floating box at the shares `across` and `down` of its sides
+static void float_point(const StudioDoc *doc, const PixelTurn *turn, float across, float down, int *x, int *y)
+{
+    int left = 0;
+    int top = 0;
+    origin_read(doc, &left, &top);
+    const double angle = ((double)turn->angle * ARITH_PI) / 180.0;
+    const double cosine = arith_cos(angle);
+    const double sine = arith_sin(angle);
+    const double off_x = (double)((across - turn->pivot_x) * turn->width);
+    const double off_y = (double)((down - turn->pivot_y) * turn->height);
+    const double at_x = (double)(turn->x + (turn->pivot_x * turn->width)) + (off_x * cosine) - (off_y * sine);
+    const double at_y = (double)(turn->y + (turn->pivot_y * turn->height)) + (off_x * sine) + (off_y * cosine);
+    *x = left + (int)arith_floor(at_x * (double)doc->zoom);
+    *y = top + (int)arith_floor(at_y * (double)doc->zoom);
+}
+
+#define HANDLES 8u
+// the handles of the floating box: the shares of its sides, and the sides that follow the pointer
+static const struct
+{
+    float across;
+    float down;
+    unsigned int sides;
+} s_handles[HANDLES] = {{0.0f, 0.0f, FLOAT_LEFT | FLOAT_TOP},     {0.5f, 0.0f, FLOAT_TOP},
+                        {1.0f, 0.0f, FLOAT_RIGHT | FLOAT_TOP},    {1.0f, 0.5f, FLOAT_RIGHT},
+                        {1.0f, 1.0f, FLOAT_RIGHT | FLOAT_BOTTOM}, {0.5f, 1.0f, FLOAT_BOTTOM},
+                        {0.0f, 1.0f, FLOAT_LEFT | FLOAT_BOTTOM},  {0.0f, 0.5f, FLOAT_LEFT}};
+
+static void float_drawn(PixelWindow *window)
+{
+    const StudioDoc *const doc = studio_doc(window->studio);
+    const PixelTurn *const turn = &window->studio->floating.turn;
+    const int side = pixel_paged(window, HANDLE_SIDE);
+    int x[HANDLES];
+    int y[HANDLES];
+    for (unsigned int at = 0u; at < HANDLES; at += 1u)
+    {
+        float_point(doc, turn, s_handles[at].across, s_handles[at].down, &x[at], &y[at]);
+    }
+    for (unsigned int at = 0u; at < HANDLES; at += 1u)
+    {
+        const unsigned int next = (at + 1u) % HANDLES;
+        EMBED_CALL(raster_color_x_0.line, RasterColorX0Cfg, .raster = window->raster, .color = ANT_LIGHT, .x0 = x[at],
+                   .y0 = y[at], .x1 = x[next], .y1 = y[next], .clip = s_view.canvas);
+        const Rect box = {x[at] - (side / 2), y[at] - (side / 2), side, side};
+        pixel_box_filled(window, box, s_view.canvas, ANT_LIGHT);
+        box_lined(window, box, ANT_DARK);
+    }
+}
+
+static int tool_selects(unsigned int tool)
+{
+    return tool <= STUDIO_WAND;
+}
+
+static int tool_brushes(unsigned int tool)
+{
+    return (tool == STUDIO_PENCIL) || (tool == STUDIO_ERASER) || (tool == STUDIO_BLUR) || (tool == STUDIO_JUMBLE) ||
+           ((tool >= STUDIO_LINE) && (tool <= STUDIO_POLYGON));
+}
+
+// the pixels under the brush in the color that the stroke would put
+static void brush_drawn(PixelWindow *window, const PixelSprite *sprite, Rect seen)
+{
+    const Studio *const studio = window->studio;
+    const StudioDoc *const doc = studio_doc(studio);
+    PixelCover cover = {0};
+    if (!studio_brush_cover(studio, &cover, s_view.across, s_view.down))
+    {
+        return;
+    }
+    const Rect box = pixel_rect_met(cover.box, seen);
+    const Color color = (studio->tool == STUDIO_ERASER) ? ANT_LIGHT : (studio->fore | 0xff000000u);
+    for (int y = box.y; y < (box.y + box.height); y += 1)
+    {
+        for (int x = box.x; x < (box.x + box.width); x += 1)
+        {
+            const embed_word at = ((embed_word)y * sprite->width) + (embed_word)x;
+            if (cover.count[at] != 0u)
+            {
+                const Color shown = (cover.paint != EMBED_NULL) ? pixel_word_color(sprite, cover.paint[at]) : color;
+                pixel_box_filled(window, box_placed(doc, (Rect){x, y, 1, 1}), s_view.canvas, shown);
+            }
+        }
+    }
+    pixel_cover_free(&cover);
+}
+
+static void axes_drawn(PixelWindow *window, Rect place)
+{
+    const StudioDoc *const doc = studio_doc(window->studio);
+    int left = 0;
+    int top = 0;
+    origin_read(doc, &left, &top);
+    if ((doc->symmetry & PIXEL_SYMMETRY_X) != 0u)
+    {
+        const int x = edge_x(doc, left, (float)doc->axis_x * 0.5f);
+        pixel_box_filled(window, (Rect){x, place.y, 1, place.height}, s_view.canvas, AXIS_COLOR);
+    }
+    if ((doc->symmetry & PIXEL_SYMMETRY_Y) != 0u)
+    {
+        const int y = edge_x(doc, top, (float)doc->axis_y * 0.5f);
+        pixel_box_filled(window, (Rect){place.x, y, place.width, 1}, s_view.canvas, AXIS_COLOR);
+    }
+}
+
+static void slices_drawn(PixelWindow *window, const PixelSprite *sprite)
+{
+    const StudioDoc *const doc = studio_doc(window->studio);
+    for (unsigned int at = 0u; at < sprite->slices; at += 1u)
+    {
+        const PixelSlice *const slice = &sprite->slice[at];
+        const int later = ((at + 1u) < sprite->slices) && (sprite->slice[at + 1u].group == slice->group) &&
+                          (sprite->slice[at + 1u].frame <= doc->frame);
+        if ((slice->frame <= doc->frame) && !later)
+        {
+            const Rect box = box_placed(doc, slice->box);
+            box_lined(window, box, SLICE_COLOR);
+            pixel_text_drawn(window, (Rect){box.x + pixel_paged(window, 3), box.y, box.width, pixel_paged(window, 18)},
+                             slice->name, SLICE_COLOR, s_view.canvas);
+        }
+    }
+}
+
+static void overs_drawn(PixelWindow *window, const PixelSprite *sprite, Rect place, Rect seen)
+{
+    const Studio *const studio = window->studio;
+    const StudioDoc *const doc = studio_doc(studio);
+    if ((studio->show & STUDIO_SHOW_PIXELS) != 0u)
+    {
+        grid_drawn(window, seen, (Rect){0, 0, 1, 1}, place, PIXELS_COLOR);
+    }
+    if ((studio->show & STUDIO_SHOW_GRID) != 0u)
+    {
+        grid_drawn(window, seen, sprite->grid, place, GRID_COLOR);
+    }
+    axes_drawn(window, place);
+    if ((studio->show & STUDIO_SHOW_SLICES) != 0u)
+    {
+        slices_drawn(window, sprite);
+    }
+    if ((studio->show & STUDIO_SHOW_LAYER) != 0u)
+    {
+        const PixelCel *const cel = pixel_cel(sprite, doc->layer, doc->frame);
+        if (cel->image != EMBED_NULL)
+        {
+            const Rect box = {cel->x, cel->y, (int)cel->image->width, (int)cel->image->height};
+            box_lined(window, box_placed(doc, box), ANT_LIGHT);
+        }
+    }
+    const int strokes = (studio->stroke.active != 0u) && tool_selects(studio->stroke.tool);
+    if (strokes && (studio->stroke.cover.count != EMBED_NULL))
+    {
+        edges_drawn(window, sprite, studio->stroke.cover.count, seen);
+    }
+    if (studio->floating.active != 0u)
+    {
+        float_drawn(window);
+    }
+    else if (!strokes && (sprite->mask != EMBED_NULL) && ((studio->show & STUDIO_SHOW_SELECTION) != 0u))
+    {
+        edges_drawn(window, sprite, sprite->mask->pixels, seen);
+    }
+}
+
+// the image of the canvas stretched into the window with its left top at `left`, `top`. The answer is its part in sight
+static Rect canvas_stretched(PixelWindow *window, int left, int top)
+{
+    const StudioDoc *const doc = studio_doc(window->studio);
+    const PixelImage *const shown = s_view.shown;
+    const Rect whole = {left, top, edge_x(doc, 0, (float)shown->width), edge_x(doc, 0, (float)shown->height)};
+    const Rect place = pixel_rect_met(whole, s_view.canvas);
+    if ((place.width <= 0) || (place.height <= 0))
+    {
+        return (Rect){0, 0, 0, 0};
+    }
+    // a place of the image in 16.16 is its place in the window over the zoom
+    const double step = 65536.0 / (double)doc->zoom;
+    const Raster source = {.width = shown->width, .height = shown->height, .pixels = s_view.shown->pixels};
+    (void)EMBED_CALL(raster_scale.stretched, RasterStretchedCfg, .target = window->raster, .source = &source,
+                     .from_x = (embed_i32)((double)(place.x - left) * step),
+                     .from_y = (embed_i32)((double)(place.y - top) * step),
+                     .from_width = (embed_i32)((double)place.width * step),
+                     .from_height = (embed_i32)((double)place.height * step), .place = place);
+    return place;
+}
+
+void pixel_view_drawn(PixelWindow *window)
+{
+    const Rect whole = window->frame.editor;
+    pixel_box_filled(window, whole, whole, window->palette->well);
+    s_view.canvas = pixel_panes_drawn(window, whole);
+    const Rect canvas = s_view.canvas;
+    StudioDoc *const doc = studio_doc(window->studio);
+    const PixelSprite *const sprite = studio_sprite(window->studio);
+    pixel_box_filled(window, canvas, canvas, window->palette->deep);
+    if ((doc != EMBED_NULL) && (canvas.width > 0) && (canvas.height > 0))
+    {
+        if (doc->placed == 0u)
+        {
+            pixel_canvas_fitted(window);
+            doc->placed = 1u;
+        }
+        if (window->stale || (s_view.shown == EMBED_NULL))
+        {
+            window->stale = !canvas_made(window);
+        }
+        pixel_spot_put(window, &(PixelSpot){.rect = canvas, .part = PIXEL_SPOT_CANVAS});
+        if (!window->stale)
+        {
+            int left = 0;
+            int top = 0;
+            origin_read(doc, &left, &top);
+            const int wide = edge_x(doc, 0, (float)sprite->width);
+            const int high = edge_x(doc, 0, (float)sprite->height);
+            const int turns_x = ((doc->tiled & PIXEL_TILED_X) != 0u) ? 1 : 0;
+            const int turns_y = ((doc->tiled & PIXEL_TILED_Y) != 0u) ? 1 : 0;
+            for (int down = -turns_y; down <= turns_y; down += 1)
+            {
+                for (int across = -turns_x; across <= turns_x; across += 1)
+                {
+                    if ((across != 0) || (down != 0))
+                    {
+                        (void)canvas_stretched(window, left + (across * wide), top + (down * high));
+                    }
+                }
+            }
+            const Rect place = canvas_stretched(window, left, top);
+            int first_x = 0;
+            int first_y = 0;
+            int last_x = 0;
+            int last_y = 0;
+            pixel_canvas_pixel(window, place.x, place.y, &first_x, &first_y);
+            pixel_canvas_pixel(window, place.x + place.width - 1, place.y + place.height - 1, &last_x, &last_y);
+            const Rect seen = {first_x, first_y, (last_x - first_x) + 1, (last_y - first_y) + 1};
+            const PixelSpot *const spot = pixel_view_spot(window, window->pointer.x, window->pointer.y);
+            const int hovers = (spot != EMBED_NULL) && (spot->part == PIXEL_SPOT_CANVAS) && window->pointer.shown &&
+                               (window->held == PIXEL_HELD_NONE) && !window->space;
+            if (hovers && ((window->studio->show & STUDIO_SHOW_BRUSH) != 0u) && tool_brushes(window->studio->tool) &&
+                (window->studio->floating.active == 0u))
+            {
+                brush_drawn(window, sprite, seen);
+            }
+            if ((place.width > 0) && ((window->studio->show & STUDIO_SHOW_EXTRAS) != 0u))
+            {
+                overs_drawn(window, sprite, place, seen);
+            }
+            if ((window->studio->show & STUDIO_SHOW_PREVIEW) != 0u)
+            {
+                pixel_preview_drawn(window, s_view.shown, canvas);
+            }
+        }
+    }
+    pixel_prompt_drawn(window, whole);
+}
+
+// ---- the spots ----
+
+void pixel_spot_put(PixelWindow *window, const PixelSpot *spot)
+{
+    if (window->spots < PIXEL_SPOTS)
+    {
+        window->spot[window->spots] = *spot;
+        window->spots += 1u;
+    }
+}
+
+const PixelSpot *pixel_view_spot(const PixelWindow *window, int x, int y)
+{
+    unsigned int at = window->spots;
+    while ((at > 0u) &&
+           !EMBED_CALL(glass_raster_rect.rect_holds, RasterRectCfg, .rect = window->spot[at - 1u].rect, .x = x, .y = y))
+    {
+        at -= 1u;
+    }
+    return (at > 0u) ? &window->spot[at - 1u] : EMBED_NULL;
+}
+
+// ---- the pointer ----
+
+// The hold of the floating pixels at x, y of the window: a handle, the inside, or the outside with the angle of the
+// press
+static void float_pressed(const PixelWindow *window, int x, int y)
+{
+    const StudioDoc *const doc = studio_doc(window->studio);
+    const PixelTurn *const turn = &window->studio->floating.turn;
+    const int side = pixel_paged(window, HANDLE_SIDE);
+    s_view.turn = *turn;
+    s_view.float_held = 0u;
+    for (unsigned int at = 0u; at < HANDLES; at += 1u)
+    {
+        int handle_x = 0;
+        int handle_y = 0;
+        float_point(doc, turn, s_handles[at].across, s_handles[at].down, &handle_x, &handle_y);
+        if ((x >= (handle_x - side)) && (x <= (handle_x + side)) && (y >= (handle_y - side)) &&
+            (y <= (handle_y + side)))
+        {
+            s_view.float_held = s_handles[at].sides;
+            return;
+        }
+    }
+    int middle_x = 0;
+    int middle_y = 0;
+    float_point(doc, turn, turn->pivot_x, turn->pivot_y, &middle_x, &middle_y);
+    const Rect box = box_placed(doc, (Rect){(int)turn->x, (int)turn->y, (int)turn->width, (int)turn->height});
+    const int inside = EMBED_CALL(glass_raster_rect.rect_holds, RasterRectCfg, .rect = box, .x = x, .y = y);
+    s_view.angle_from = arith_atan2((double)(y - middle_y), (double)(x - middle_x));
+    s_view.float_held = inside ? FLOAT_MOVE : FLOAT_TURN;
+}
+
+static void float_moved(PixelWindow *window, const Input *input)
+{
+    Studio *const studio = window->studio;
+    const StudioDoc *const doc = studio_doc(studio);
+    PixelTurn turn = s_view.turn;
+    // whole pixels alone, and thus the floating pixels keep their shape
+    const float across = arith_floor_f32(((float)(input->x - window->held_x) / doc->zoom) + 0.5f);
+    const float down = arith_floor_f32(((float)(input->y - window->held_y) / doc->zoom) + 0.5f);
+    if (s_view.float_held == FLOAT_TURN)
+    {
+        int middle_x = 0;
+        int middle_y = 0;
+        float_point(doc, &turn, turn.pivot_x, turn.pivot_y, &middle_x, &middle_y);
+        const double angle = arith_atan2((double)(input->y - middle_y), (double)(input->x - middle_x));
+        turn.angle += (float)(((angle - s_view.angle_from) * 180.0) / ARITH_PI);
+        // whole degrees, as `transform` takes them, and steps of 15 with Shift
+        const float step = ((input->mods & MOD_SHIFT) != 0u) ? 15.0f : 1.0f;
+        turn.angle = arith_floor_f32((turn.angle / step) + 0.5f) * step;
+    }
+    if ((s_view.float_held & (FLOAT_MOVE | FLOAT_LEFT)) != 0u)
+    {
+        turn.x += across;
+    }
+    if ((s_view.float_held & (FLOAT_MOVE | FLOAT_TOP)) != 0u)
+    {
+        turn.y += down;
+    }
+    turn.width += ((s_view.float_held & FLOAT_RIGHT) != 0u) ? across : 0.0f;
+    turn.width -= ((s_view.float_held & FLOAT_LEFT) != 0u) ? across : 0.0f;
+    turn.height += ((s_view.float_held & FLOAT_BOTTOM) != 0u) ? down : 0.0f;
+    turn.height -= ((s_view.float_held & FLOAT_TOP) != 0u) ? down : 0.0f;
+    if ((turn.width >= 1.0f) && (turn.height >= 1.0f))
+    {
+        studio->floating.turn = turn;
+        studio_float_drawn(studio);
+    }
+}
+
+static unsigned int stroke_mods(const PixelWindow *window, const Input *input)
+{
+    return (input->mods & (MOD_ALT | MOD_CONTROL | MOD_SHIFT)) | (window->space ? STUDIO_MOD_SPACE : 0u);
+}
+
+// 1 where the press at a selected pixel takes the pixels up: with the move tool, or with a selection tool and no key
+static int press_lifts(const PixelWindow *window, const PixelSprite *sprite, const Input *input)
+{
+    const Studio *const studio = window->studio;
+    const int picks = (studio->tool == STUDIO_MOVE) ||
+                      (tool_selects(studio->tool) && ((input->mods & (MOD_SHIFT | MOD_CONTROL)) == 0u));
+    return picks && (input->button == BUTTON_LEFT) && (sprite->mask != EMBED_NULL) &&
+           (pixel_image_at(sprite->mask, s_view.across, s_view.down, 0u) != 0u);
+}
+
+static void canvas_pressed(PixelWindow *window, const Input *input)
+{
+    Studio *const studio = window->studio;
+    const StudioDoc *const doc = studio_doc(studio);
+    const PixelSprite *const sprite = studio_sprite(studio);
+    window->play.on = 0;
+    window->stale = 1;
+    window->held_scroll_x = doc->scroll_x;
+    window->held_scroll_y = doc->scroll_y;
+    if ((input->button == BUTTON_MIDDLE) || window->space || (studio->tool == STUDIO_HAND))
+    {
+        window->held = PIXEL_HELD_SCROLL;
+        return;
+    }
+    if (studio->tool == STUDIO_ZOOM)
+    {
+        const int by = (input->button == BUTTON_RIGHT) ? -1 : 1;
+        pixel_canvas_zoomed(window, pixel_zoom_stepped(doc->zoom, by), input->x, input->y);
+        window->held = PIXEL_HELD_OTHER;
+        return;
+    }
+    pixel_canvas_pixel(window, input->x, input->y, &s_view.across, &s_view.down);
+    if ((studio->floating.active == 0u) && press_lifts(window, sprite, input))
+    {
+        (void)studio_lifted(studio, (input->mods & MOD_ALT) != 0u);
+        pixel_window_told(window);
+    }
+    if (studio->floating.active != 0u)
+    {
+        window->held = PIXEL_HELD_STROKE;
+        float_pressed(window, input->x, input->y);
+        return;
+    }
+    s_view.float_held = 0u;
+    window->held = PIXEL_HELD_STROKE;
+    // Alt picks a color with a tool that paints
+    const int picks = ((input->mods & MOD_ALT) != 0u) && tool_brushes(studio->tool);
+    const unsigned int tool = studio->tool;
+    studio->tool = picks ? STUDIO_EYEDROPPER : tool;
+    studio->failed = 0u;
+    studio->said = STUDIO_NONE;
+    studio_pressed(studio, input->button, s_view.across, s_view.down, picks ? 0u : stroke_mods(window, input));
+    studio->tool = tool;
+    if (studio->failed == 0u)
+    {
+        pixel_macro_point(studio, input->button, s_view.across, s_view.down);
+    }
+    window->held = picks ? PIXEL_HELD_OTHER : PIXEL_HELD_STROKE;
+    if (studio->failed != 0u)
+    {
+        pixel_window_told(window);
+    }
+}
+
+void pixel_view_pressed(PixelWindow *window, const Input *input)
+{
+    const PixelSpot *const spot = pixel_view_spot(window, input->x, input->y);
+    if ((window->held != PIXEL_HELD_NONE) || (spot == EMBED_NULL))
+    {
+        return;
+    }
+    window->button = input->button;
+    window->held_x = input->x;
+    window->held_y = input->y;
+    window->held = PIXEL_HELD_OTHER;
+    if (window->prompt.open && (spot->part != PIXEL_SPOT_PROMPT))
+    {
+        window->prompt.open = 0;
+        return;
+    }
+    if (spot->part == PIXEL_SPOT_CANVAS)
+    {
+        canvas_pressed(window, input);
+        return;
+    }
+    if (spot->part == PIXEL_SPOT_COMMAND)
+    {
+        (void)pixel_window_command(spot->command, EMBED_NULL, 0u, 1);
+        return;
+    }
+    // a press can draw the list again, and thus the panes read a copy
+    const PixelSpot pressed = *spot;
+    pixel_panes_pressed(window, &pressed, input);
+}
+
+void pixel_view_moved(PixelWindow *window, const Input *input)
+{
+    StudioDoc *const doc = studio_doc(window->studio);
+    if (doc == EMBED_NULL)
+    {
+        return;
+    }
+    const int across = s_view.across;
+    const int down = s_view.down;
+    pixel_canvas_pixel(window, input->x, input->y, &s_view.across, &s_view.down);
+    const int moved = (across != s_view.across) || (down != s_view.down);
+    if (window->held == PIXEL_HELD_SCROLL)
+    {
+        doc->scroll_x = window->held_scroll_x + (float)(input->x - window->held_x);
+        doc->scroll_y = window->held_scroll_y + (float)(input->y - window->held_y);
+        window->owed = 1;
+    }
+    else if (window->held == PIXEL_HELD_COLOR)
+    {
+        const PixelSpot *const spot = pixel_view_spot(window, input->x, input->y);
+        if ((spot != EMBED_NULL) && ((spot->part == PIXEL_SPOT_SPECTRUM) || (spot->part == PIXEL_SPOT_COLORS)))
+        {
+            const PixelSpot pressed = *spot;
+            pixel_panes_pressed(window, &pressed, input);
+        }
+    }
+    else if (window->held == PIXEL_HELD_STROKE)
+    {
+        if (s_view.float_held != 0u)
+        {
+            float_moved(window, input);
+        }
+        else if (moved)
+        {
+            studio_moved(window->studio, s_view.across, s_view.down, stroke_mods(window, input));
+            pixel_macro_point(window->studio, window->button, s_view.across, s_view.down);
+        }
+        window->stale = 1;
+        window->owed = 1;
+    }
+    else if (moved)
+    {
+        // a stroke of many clicks follows the pointer with no button down
+        if (window->studio->stroke.active != 0u)
+        {
+            studio_moved(window->studio, s_view.across, s_view.down, stroke_mods(window, input));
+            window->stale = 1;
+        }
+        window->owed = 1;
+    }
+}
+
+void pixel_view_released(PixelWindow *window, const Input *input)
+{
+    if ((window->held == PIXEL_HELD_NONE) || (input->button != window->button))
+    {
+        return;
+    }
+    if ((window->held == PIXEL_HELD_STROKE) && (s_view.float_held == 0u))
+    {
+        Studio *const studio = window->studio;
+        pixel_canvas_pixel(window, input->x, input->y, &s_view.across, &s_view.down);
+        studio_released(studio, s_view.across, s_view.down, stroke_mods(window, input));
+        if ((studio->stroke.active != 0u) && (window->clicks > 1u))
+        {
+            studio_stroke_ended(studio);
+        }
+        // the clicks of a polygon are one stroke, and its line goes into the macro at its end
+        if (studio->stroke.active == 0u)
+        {
+            pixel_macro_stroke(studio);
+        }
+        studio_settled(studio);
+    }
+    s_view.float_held = 0u;
+    window->held = PIXEL_HELD_NONE;
+    window->stale = 1;
+}
+
+void pixel_view_wheeled(PixelWindow *window, const Input *input)
+{
+    const StudioDoc *const doc = studio_doc(window->studio);
+    const PixelSpot *const spot = pixel_view_spot(window, input->x, input->y);
+    if (spot == EMBED_NULL)
+    {
+        return;
+    }
+    const PixelSpot turned = *spot;
+    if (turned.part != PIXEL_SPOT_CANVAS)
+    {
+        (void)pixel_panes_wheeled(window, &turned, input);
+        return;
+    }
+    if ((doc == EMBED_NULL) || (input->rows == 0))
+    {
+        return;
+    }
+    if ((input->mods & MOD_CONTROL) != 0u)
+    {
+        (void)pixel_window_command((input->rows < 0) ? "brush-larger" : "brush-smaller", EMBED_NULL, 0u, 0);
+    }
+    else if ((input->mods & MOD_ALT) != 0u)
+    {
+        const int back = (input->mods & MOD_SHIFT) != 0u;
+        const char *const next = back ? "background-next-color" : "foreground-next-color";
+        const char *const previous = back ? "background-previous-color" : "foreground-previous-color";
+        (void)pixel_window_command((input->rows < 0) ? previous : next, EMBED_NULL, 0u, 0);
+    }
+    else
+    {
+        pixel_canvas_zoomed(window, pixel_zoom_stepped(doc->zoom, (input->rows < 0) ? 1 : -1), input->x, input->y);
+    }
+}

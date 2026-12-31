@@ -58,6 +58,12 @@ extern const PixelCommandTable g_pixel_color_commands;
 extern const PixelCommandTable g_pixel_tool_commands;
 extern const PixelCommandTable g_pixel_view_commands;
 extern const PixelCommandTable g_pixel_macro_commands;
+extern const PixelCommandTable g_pixel_window_commands;
+
+// The stroke that waits for more points and the pixels that float go onto the sprite, and into the macro that records
+void pixel_work_ended(Studio *studio);
+// both given up, with nothing of them on the sprite or in the macro
+void pixel_work_dropped(Studio *studio);
 
 // The command `name` run with its words: 1 where it ran, 0 with the reason said, or REACH_NONE where the studio has no
 // such command
@@ -74,6 +80,8 @@ int pixel_said_put(const Studio *studio, VerbaLinea *out);
 void pixel_edit_name_put(char *to, unsigned int room, unsigned int label);
 // 1 where a truth that the menus show with a mark is on (`checks` of the catalog)
 int pixel_checked(const Studio *studio, const char *name);
+// the number that the command `name` sets on the active tool, into `value`: 1, or 0 where it sets none
+int pixel_option_number(const Studio *studio, const char *name, int *value);
 
 // ---- for the files of the commands ----
 

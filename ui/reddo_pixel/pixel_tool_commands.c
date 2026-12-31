@@ -74,6 +74,15 @@ static int used(const PixelCommandCfg *args)
 #define OPTION_LARGER 8u
 #define OPTION_SMALLER 9u
 
+// the field of the option `what`, EMBED_NULL for the angle, which has a sign
+static unsigned int *option_number(StudioOptions *option, unsigned int what)
+{
+    unsigned int *const field[] = {&option->brush.size,  EMBED_NULL,         &option->opacity,
+                                   &option->tolerance,   &option->radius,    &option->spray_width,
+                                   &option->spray_speed, &option->stabilizer};
+    return field[what];
+}
+
 static int numbered(const PixelCommandCfg *args)
 {
     static const int s_most[] = {(int)PIXEL_BRUSH_MOST, 180, 255, 255, 1024, 256, 100, 64, 0, 0};
@@ -96,11 +105,9 @@ static int numbered(const PixelCommandCfg *args)
         option->brush.angle = number;
         return 1;
     }
-    unsigned int *const field[] = {&option->brush.size,  EMBED_NULL,         &option->opacity,
-                                   &option->tolerance,   &option->radius,    &option->spray_width,
-                                   &option->spray_speed, &option->stabilizer};
+    unsigned int *const field = option_number(option, args->what);
     // the bounds above leave no number below 0
-    *field[args->what] = (unsigned int)number;
+    *field = (unsigned int)number;
     return 1;
 }
 
@@ -426,4 +433,18 @@ int pixel_checked(const Studio *studio, const char *name)
                                    ((command->run == wrapped) && (doc->tiled == command->what)) ||
                                    ((command->run == tiled) && (doc->tile_how == command->what)) ||
                                    ((command->run == tiles_drawn) && (doc->tile_edit != 0u)));
+}
+
+int pixel_option_number(const Studio *studio, const char *name, int *value)
+{
+    const PixelCommand *const command = pixel_command_at(pixel_command_place(name));
+    if ((command == EMBED_NULL) || (command->run != numbered) || (command->what > OPTION_STABILIZER))
+    {
+        return 0;
+    }
+    // the read of the field changes nothing
+    StudioOptions option = studio->option[studio->tool];
+    // the bounds of the options are far below the range of an int
+    *value = (command->what == OPTION_ANGLE) ? option.brush.angle : (int)*option_number(&option, command->what);
+    return 1;
 }

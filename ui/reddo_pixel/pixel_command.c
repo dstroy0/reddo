@@ -11,9 +11,9 @@
 #include "window/pointer_words.h"
 
 static const PixelCommandTable *const s_tables[] = {
-    &g_pixel_file_commands,  &g_pixel_edit_commands,   &g_pixel_layer_commands,
-    &g_pixel_frame_commands, &g_pixel_select_commands, &g_pixel_color_commands,
-    &g_pixel_tool_commands,  &g_pixel_view_commands,   &g_pixel_macro_commands,
+    &g_pixel_file_commands,   &g_pixel_edit_commands,   &g_pixel_layer_commands, &g_pixel_frame_commands,
+    &g_pixel_select_commands, &g_pixel_color_commands,  &g_pixel_tool_commands,  &g_pixel_view_commands,
+    &g_pixel_macro_commands,  &g_pixel_window_commands,
 };
 
 const PixelCommand *pixel_command_at(unsigned int place)
@@ -44,6 +44,24 @@ unsigned int pixel_command_place(const char *name)
     return place;
 }
 
+void pixel_work_ended(Studio *studio)
+{
+    if (studio->stroke.active != 0u)
+    {
+        studio_stroke_ended(studio);
+        pixel_macro_stroke(studio);
+    }
+    pixel_macro_float(studio);
+    studio_float_landed(studio);
+}
+
+void pixel_work_dropped(Studio *studio)
+{
+    pixel_macro_dropped(studio);
+    studio_stroke_dropped(studio);
+    studio_float_dropped(studio);
+}
+
 int pixel_command_run(const PixelCommandCfg *args)
 {
     Studio *const studio = args->studio;
@@ -67,8 +85,7 @@ int pixel_command_run(const PixelCommandCfg *args)
     }
     if ((command->flags & PIXEL_COMMAND_KEEPS) == 0u)
     {
-        studio_stroke_ended(studio);
-        studio_float_landed(studio);
+        pixel_work_ended(studio);
     }
     const StudioDoc *const doc = studio_doc(studio);
     const unsigned int state = (doc != EMBED_NULL) ? doc->at : 0u;
@@ -182,6 +199,8 @@ static const char *const s_says[STUDIO_SAYS] = {
     "macro.none",
     "macro.no-macro-named",
     "macro.busy",
+    "studio.say.window-none",
+    "studio.say.unsaved",
 };
 
 static const char *const s_edits[STUDIO_EDIT_TOOL] = {

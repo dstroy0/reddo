@@ -157,6 +157,8 @@ static int stepped(const PixelCommandCfg *args)
 #define SET_LOCK 4u
 #define SET_CONTINUOUS 5u
 #define SET_COLLAPSED 6u
+// the first of the flags, which can name their layer
+#define SET_FLAGS SET_VISIBLE
 
 static int set(const PixelCommandCfg *args)
 {
@@ -172,7 +174,8 @@ static int set(const PixelCommandCfg *args)
     {
         return studio_refused(studio, STUDIO_SAY_WORDS, args->words[0]);
     }
-    if (!pixel_words_good(args) || (studio_sprite(studio)->layers == 0u))
+    const int place = (args->what >= SET_FLAGS) ? pixel_word_number(args, 0u, (int)active) : 0;
+    if (!pixel_words_good(args) || (place < 0) || ((unsigned int)place >= studio_sprite(studio)->layers))
     {
         return 0;
     }
@@ -186,9 +189,12 @@ static int set(const PixelCommandCfg *args)
         pixel_name_put(sprite->layer[active].name, PIXEL_NAME, args->words[0]);
         return 1;
     }
-    const StudioRange range = studio_range(studio);
+    // a flag can name its layer, and the active layer stays as it is
+    const int named = (args->what >= SET_FLAGS) && (args->count != 0u);
+    const unsigned int first = named ? (unsigned int)place : active;
+    const StudioRange range = named ? (StudioRange){.layer_from = first, .layer_to = first} : studio_range(studio);
     const unsigned int flag = s_flags[args->what];
-    const unsigned int flags = ~sprite->layer[active].flags & flag;
+    const unsigned int flags = ~sprite->layer[first].flags & flag;
     for (unsigned int layer = range.layer_from; layer <= range.layer_to; layer += 1u)
     {
         PixelLayer *const each = &sprite->layer[layer];

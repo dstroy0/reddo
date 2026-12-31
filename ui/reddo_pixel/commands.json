@@ -1,7 +1,8 @@
 {
   "line": [
     { "label": "studio.help.macro", "command": "--macro", "args": "<file>" },
-    { "label": "studio.help.run", "command": "--run", "args": "<command> [word]..." }
+    { "label": "studio.help.run", "command": "--run", "args": "<command> [word]..." },
+    { "label": "studio.help.window", "command": "--window" }
   ],
   "menus": [
     {
@@ -21,7 +22,9 @@
             { "label": "menu.file.export-sprite-sheet.export-sprite-sheet-columns", "command": "export-sprite-sheet-columns", "args": "<image> [data] [rows]" },
             { "label": "menu.file.export-sprite-sheet.export-sprite-sheet-packed", "command": "export-sprite-sheet-packed", "args": "<image> [data]" }
           ]
-        }
+        },
+        "-",
+        { "label": "menu.file.exit", "command": "exit", "keys": "Ctrl+Q" }
       ]
     },
     {
@@ -54,6 +57,7 @@
         { "label": "menu.edit.flip-horizontal", "command": "flip-horizontal", "keys": "Shift+H" },
         { "label": "menu.edit.flip-vertical", "command": "flip-vertical", "keys": "Shift+V" },
         { "label": "menu.edit.transform", "command": "transform", "args": "[x] [y] [width] [height] [angle]", "keys": "Ctrl+T" },
+        { "label": "menu.edit.transform-copy", "command": "transform-copy", "args": "[x] [y] [width] [height] [angle]" },
         { "label": "menu.edit.shift", "command": "shift", "args": "<right> <down>" },
         "-",
         { "label": "menu.edit.new-brush", "command": "new-brush", "keys": "Ctrl+B" },
@@ -165,10 +169,10 @@
             { "label": "menu.layer.properties.layer-blend-mode", "command": "layer-blend-mode", "args": "<mode>" }
           ]
         },
-        { "label": "menu.layer.toggle-visibility", "command": "toggle-visibility", "keys": "Shift+X" },
-        { "label": "menu.layer.toggle-lock", "command": "toggle-lock" },
-        { "label": "menu.layer.toggle-continuous", "command": "toggle-continuous" },
-        { "label": "menu.layer.toggle-group", "command": "toggle-group", "keys": "Shift+E" },
+        { "label": "menu.layer.toggle-visibility", "command": "toggle-visibility", "args": "[layer]", "keys": "Shift+X" },
+        { "label": "menu.layer.toggle-lock", "command": "toggle-lock", "args": "[layer]" },
+        { "label": "menu.layer.toggle-continuous", "command": "toggle-continuous", "args": "[layer]" },
+        { "label": "menu.layer.toggle-group", "command": "toggle-group", "args": "[layer]", "keys": "Shift+E" },
         "-",
         { "label": "menu.layer.new", "items": [
             { "label": "menu.layer.new.new-layer", "command": "new-layer", "args": "[name]", "keys": "Shift+N" },
@@ -388,6 +392,22 @@
     {
       "title": "menu.view",
       "items": [
+        { "label": "menu.view.play", "command": "play", "keys": "Enter" },
+        { "label": "menu.view.zoom", "items": [
+            { "label": "menu.view.zoom.zoom-in", "command": "zoom-in", "keys": "Ctrl++" },
+            { "label": "menu.view.zoom.zoom-out", "command": "zoom-out", "keys": "Ctrl+-" },
+            { "label": "menu.view.zoom.zoom-level", "command": "zoom-level", "args": "<percent>" },
+            { "label": "menu.view.zoom.fit-screen", "command": "fit-screen", "keys": "Ctrl+0" }
+          ]
+        },
+        { "label": "menu.view.center-view", "command": "center-view", "keys": "Shift+Z" },
+        { "label": "menu.view.scroll-view", "command": "scroll-view", "args": "<right> <down>" },
+        "-",
+        { "label": "menu.view.run-command", "command": "run-command", "args": "<command> [word]...", "keys": "Ctrl+Space" },
+        { "label": "menu.view.pixel-pointer", "command": "pixel-pointer", "args": "<move|to|press|release|click|drag|wheel|off> [word]..." },
+        { "label": "menu.view.pixel-input", "command": "pixel-input", "args": "<line>..." },
+        "-",
+        { "label": "menu.view.select-sprite", "command": "select-sprite", "args": "<place>" },
         { "label": "menu.view.next-sprite", "command": "next-sprite", "keys": "Ctrl+Tab" },
         { "label": "menu.view.previous-sprite", "command": "previous-sprite", "keys": "Ctrl+Shift+Tab" },
         "-",
