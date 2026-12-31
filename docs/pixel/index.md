@@ -30,7 +30,8 @@ window without `--window` beside it.
 | The timeline | the layers from the top down, and the frames from the left. A click takes a cel |
 
 A selection tool moves the pixels that it selected, and Alt moves a copy of them. The corners scale the pixels, and a
-drag outside turns them. Enter puts them down, and Escape gives them up.
+drag outside turns them. Enter puts them down, and Escape gives them up. The arrows move them by one pixel, and Shift
+with an arrow by one cell of the grid. With no selection, the arrows go to the other frames and layers.
 
 A command that needs words opens a field for them. Its keys do the same: `C` asks for the size of the canvas.
 

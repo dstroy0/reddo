@@ -42,6 +42,15 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Flip Vertical | `Shift+V` | `flip-vertical` |
 | Transform | `Ctrl+T` | `transform [x] [y] [width] [height] [angle]` |
 | Transform a Copy |  | `transform-copy [x] [y] [width] [height] [angle]` |
+| Move Selection > By Pixels |  | `move-mask <right> <down>` |
+| Move Selection > Left | `Left` | `move-mask-left` |
+| Move Selection > Right | `Right` | `move-mask-right` |
+| Move Selection > Up | `Up` | `move-mask-up` |
+| Move Selection > Down | `Down` | `move-mask-down` |
+| Move Selection > Left by the Grid | `Shift+Left` | `move-mask-left-grid` |
+| Move Selection > Right by the Grid | `Shift+Right` | `move-mask-right-grid` |
+| Move Selection > Up by the Grid | `Shift+Up` | `move-mask-up-grid` |
+| Move Selection > Down by the Grid | `Shift+Down` | `move-mask-down-grid` |
 | Shift |  | `shift <right> <down>` |
 | New Brush | `Ctrl+B` | `new-brush` |
 | New Sprite From Selection | `Ctrl+Alt+N` | `new-sprite-from-selection` |
@@ -117,16 +126,21 @@ for the command line and for a macro, and its arguments. An argument in square b
 |---|---|---|
 | Properties > Name | `F2` | `layer-name <name>` |
 | Properties > Opacity |  | `layer-opacity <opacity>` |
+| Properties > Opacity 25% | `Shift+1` | `layer-opacity-25` |
+| Properties > Opacity 50% | `Shift+2` | `layer-opacity-50` |
+| Properties > Opacity 75% | `Shift+3` | `layer-opacity-75` |
+| Properties > Opacity 100% | `Shift+4` | `layer-opacity-100` |
 | Properties > Blend Mode |  | `layer-blend-mode <mode>` |
 | Visible | `Shift+X` | `toggle-visibility [layer]` |
 | Lock Layer |  | `toggle-lock [layer]` |
 | Prefer Linked Cels |  | `toggle-continuous [layer]` |
 | Open Group | `Shift+E` | `toggle-group [layer]` |
 | New > New Layer | `Shift+N` | `new-layer [name]` |
+| New > New Layer Below | `Space+Shift+N` | `new-layer-below [name]` |
 | New > New Group | `Alt+Shift+N` | `new-group [name]` |
 | New > Layer via Copy | `Ctrl+J` | `layer-via-copy` |
 | New > Layer via Cut | `Ctrl+Shift+J` | `layer-via-cut` |
-| New > New Tilemap Layer |  | `new-tilemap-layer [width] [height]` |
+| New > New Tilemap Layer | `Space+N` | `new-tilemap-layer [width] [height]` |
 | Delete Layer |  | `delete-layer` |
 | Convert To > Background |  | `background-from-layer` |
 | Convert To > Layer from Background |  | `layer-from-background` |
@@ -258,11 +272,15 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Color > Next Foreground Color | `0` | `foreground-next-color` |
 | Color > Previous Background Color |  | `background-previous-color` |
 | Color > Next Background Color |  | `background-next-color` |
-| Tileset > Tiles Mode |  | `toggle-tiles-mode` |
+| Tileset > Tiles Mode | `Space+Tab` | `toggle-tiles-mode` |
 | Tileset > Tile |  | `tile <tile>` |
-| Tileset > Manual |  | `tileset-mode-manual` |
-| Tileset > Auto |  | `tileset-mode-auto` |
-| Tileset > Stack |  | `tileset-mode-stack` |
+| Tileset > Flip Horizontal | `Space+X` or `Space+H` | `flip-tile-horizontal` |
+| Tileset > Flip Vertical | `Space+Y` or `Space+V` | `flip-tile-vertical` |
+| Tileset > Flip Diagonal | `Space+D` | `flip-tile-diagonal` |
+| Tileset > Rotate | `Space+R` | `rotate-tile` |
+| Tileset > Manual | `Space+1` | `tileset-mode-manual` |
+| Tileset > Auto | `Space+2` | `tileset-mode-auto` |
+| Tileset > Stack | `Space+3` | `tileset-mode-stack` |
 | Slices > New Slice |  | `new-slice <x> <y> <width> <height> [name]` |
 | Slices > Delete Slice |  | `delete-slice <name>` |
 

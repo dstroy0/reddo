@@ -153,6 +153,53 @@ def layerless(program, command):
     return "" if "There is no layer" in said else "the studio did not refuse it: %s" % (said or "no answer")
 
 
+# The keys that flip or turn a tile or a brush, and the commands that do the same with the pixels
+FACES = [
+    (["Space+X"], ["flip-horizontal"]),
+    (["Space+Y"], ["flip-vertical"]),
+    (["Space+D"], ["rotate-90-cw", "flip-horizontal"]),
+    (["Space+R"], ["rotate-90-cw"]),
+    (["Space+R", "Space+R"], ["rotate-180"]),
+    (["Space+R", "Space+Y"], ["rotate-90-cw", "flip-vertical"]),
+    (["Space+X", "Space+R", "Space+R", "Space+R"], ["flip-horizontal", "rotate-90-ccw"]),
+]
+
+
+def drawn_alike(program, first, second):
+    """The macros of the lines `first` and `second` played, and what their pictures have apart."""
+    outs = []
+    for name, lines in (("first", first), ("second", second)):
+        macro, out = os.path.join(WORK, name + ".macro"), os.path.join(WORK, name + ".png")
+        with open(macro, "w", encoding="utf-8") as handle:
+            handle.write("\n".join(lines) + "\n")
+        refused = studio(program, "--macro", macro, "--run", "save-copy-as", out)
+        if refused:
+            return refused
+        outs.append(picture(out))
+    return "" if outs[0] == outs[1] else "the pictures differ"
+
+
+def faced(program, keys, commands, brush):
+    """A tile or a brush of 4 by 4 pixels flipped by `keys`, against the same pixels copied and flipped by commands."""
+    drawn = ["new-sprite 12 4", "foreground-color 2060c0", "pencil", "use-tool 0 0 3 0", "use-tool 0 1 0 2",
+             "use-tool 2 3 2 3"]
+    turns = ["key " + key for key in keys]
+    if brush:
+        put = ["select-box 0 0 4 4", "new-brush", "deselect-all"] + turns + ["use-tool 6 2 6 2"]
+    else:
+        put = ["convert-to-tilemap 4 4", "key Space+Tab", "tile 1"] + turns + ["use-tool 5 1 5 1"]
+    pixels = ["select-box 0 0 4 4", "copy", "deselect-all", "paste 4 0", "select-box 4 0 4 4"] + commands
+    return drawn_alike(program, drawn + put, drawn + pixels)
+
+
+def grid_moved(program):
+    """The selected pixels moved by the keys of the grid, against the same move by its numbers."""
+    drawn = ["new-sprite 24 24", "foreground-color 2060c0", "pencil", "use-tool 2 2 5 3", "grid-settings 0 0 7 5",
+             "rectangular-marquee", "select-box 1 1 6 4"]
+    keys = ["key Shift+Right", "key Shift+Right", "key Shift+Left", "key Shift+Down", "key Down", "key Up"]
+    return drawn_alike(program, drawn + keys, drawn + ["transform 8 6"])
+
+
 def studio_checked(names, program):
     """The macros, the formats and the record. Each check gives a line, and the last line has the count of all"""
     chosen = names or sorted(TABLE)
@@ -175,6 +222,10 @@ def studio_checked(names, program):
         checks.append(("a name with no end gets .rpx, and the file reads", lambda: ended(program)))
         checks += [("%s with no layer is refused" % command, lambda command=command: layerless(program, command))
                    for command in ("duplicate-cel", "duplicate-linked-cel")]
+        checks += [("the keys %s flip a %s as its pixels" % (" ".join(keys), "brush" if brush else "tile"),
+                    lambda keys=keys, commands=commands, brush=brush: faced(program, keys, commands, brush))
+                   for brush in (0, 1) for keys, commands in FACES]
+        checks.append(("the keys of the grid move the selected pixels", lambda: grid_moved(program)))
         checks.append(("a recorded macro draws the head again", lambda: recorded(program)))
     failed = 0
     for what, check in checks:

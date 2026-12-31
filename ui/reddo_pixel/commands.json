@@ -58,6 +58,18 @@
         { "label": "menu.edit.flip-vertical", "command": "flip-vertical", "keys": "Shift+V" },
         { "label": "menu.edit.transform", "command": "transform", "args": "[x] [y] [width] [height] [angle]", "keys": "Ctrl+T" },
         { "label": "menu.edit.transform-copy", "command": "transform-copy", "args": "[x] [y] [width] [height] [angle]" },
+        { "label": "menu.edit.move-selection", "items": [
+            { "label": "menu.edit.move-selection.move-mask", "command": "move-mask", "args": "<right> <down>" },
+            { "label": "menu.edit.move-selection.move-mask-left", "command": "move-mask-left", "keys": "Left" },
+            { "label": "menu.edit.move-selection.move-mask-right", "command": "move-mask-right", "keys": "Right" },
+            { "label": "menu.edit.move-selection.move-mask-up", "command": "move-mask-up", "keys": "Up" },
+            { "label": "menu.edit.move-selection.move-mask-down", "command": "move-mask-down", "keys": "Down" },
+            { "label": "menu.edit.move-selection.move-mask-left-grid", "command": "move-mask-left-grid", "keys": "Shift+Left" },
+            { "label": "menu.edit.move-selection.move-mask-right-grid", "command": "move-mask-right-grid", "keys": "Shift+Right" },
+            { "label": "menu.edit.move-selection.move-mask-up-grid", "command": "move-mask-up-grid", "keys": "Shift+Up" },
+            { "label": "menu.edit.move-selection.move-mask-down-grid", "command": "move-mask-down-grid", "keys": "Shift+Down" }
+          ]
+        },
         { "label": "menu.edit.shift", "command": "shift", "args": "<right> <down>" },
         "-",
         { "label": "menu.edit.new-brush", "command": "new-brush", "keys": "Ctrl+B" },
@@ -166,6 +178,10 @@
         { "label": "menu.layer.properties", "items": [
             { "label": "menu.layer.properties.layer-name", "command": "layer-name", "args": "<name>", "keys": "F2" },
             { "label": "menu.layer.properties.layer-opacity", "command": "layer-opacity", "args": "<opacity>" },
+            { "label": "menu.layer.properties.layer-opacity-25", "command": "layer-opacity-25", "keys": "Shift+1" },
+            { "label": "menu.layer.properties.layer-opacity-50", "command": "layer-opacity-50", "keys": "Shift+2" },
+            { "label": "menu.layer.properties.layer-opacity-75", "command": "layer-opacity-75", "keys": "Shift+3" },
+            { "label": "menu.layer.properties.layer-opacity-100", "command": "layer-opacity-100", "keys": "Shift+4" },
             { "label": "menu.layer.properties.layer-blend-mode", "command": "layer-blend-mode", "args": "<mode>" }
           ]
         },
@@ -176,10 +192,11 @@
         "-",
         { "label": "menu.layer.new", "items": [
             { "label": "menu.layer.new.new-layer", "command": "new-layer", "args": "[name]", "keys": "Shift+N" },
+            { "label": "menu.layer.new.new-layer-below", "command": "new-layer-below", "args": "[name]", "keys": "Space+Shift+N" },
             { "label": "menu.layer.new.new-group", "command": "new-group", "args": "[name]", "keys": "Alt+Shift+N" },
             { "label": "menu.layer.new.layer-via-copy", "command": "layer-via-copy", "keys": "Ctrl+J" },
             { "label": "menu.layer.new.layer-via-cut", "command": "layer-via-cut", "keys": "Ctrl+Shift+J" },
-            { "label": "menu.layer.new.new-tilemap-layer", "command": "new-tilemap-layer", "args": "[width] [height]" }
+            { "label": "menu.layer.new.new-tilemap-layer", "command": "new-tilemap-layer", "args": "[width] [height]", "keys": "Space+N" }
           ]
         },
         { "label": "menu.layer.delete-layer", "command": "delete-layer" },
@@ -374,12 +391,16 @@
           ]
         },
         { "label": "menu.tool.tileset", "items": [
-            { "label": "menu.tool.tileset.toggle-tiles-mode", "command": "toggle-tiles-mode", "checks": "toggle-tiles-mode" },
+            { "label": "menu.tool.tileset.toggle-tiles-mode", "command": "toggle-tiles-mode", "keys": "Space+Tab", "checks": "toggle-tiles-mode" },
             { "label": "menu.tool.tileset.tile", "command": "tile", "args": "<tile>" },
+            { "label": "menu.tool.tileset.flip-tile-horizontal", "command": "flip-tile-horizontal", "keys": "Space+X", "also": "Space+H" },
+            { "label": "menu.tool.tileset.flip-tile-vertical", "command": "flip-tile-vertical", "keys": "Space+Y", "also": "Space+V" },
+            { "label": "menu.tool.tileset.flip-tile-diagonal", "command": "flip-tile-diagonal", "keys": "Space+D" },
+            { "label": "menu.tool.tileset.rotate-tile", "command": "rotate-tile", "keys": "Space+R" },
             "-",
-            { "label": "menu.tool.tileset.tileset-mode-manual", "command": "tileset-mode-manual", "checks": "tileset-mode-manual" },
-            { "label": "menu.tool.tileset.tileset-mode-auto", "command": "tileset-mode-auto", "checks": "tileset-mode-auto" },
-            { "label": "menu.tool.tileset.tileset-mode-stack", "command": "tileset-mode-stack", "checks": "tileset-mode-stack" }
+            { "label": "menu.tool.tileset.tileset-mode-manual", "command": "tileset-mode-manual", "keys": "Space+1", "checks": "tileset-mode-manual" },
+            { "label": "menu.tool.tileset.tileset-mode-auto", "command": "tileset-mode-auto", "keys": "Space+2", "checks": "tileset-mode-auto" },
+            { "label": "menu.tool.tileset.tileset-mode-stack", "command": "tileset-mode-stack", "keys": "Space+3", "checks": "tileset-mode-stack" }
           ]
         },
         { "label": "menu.tool.slices", "items": [

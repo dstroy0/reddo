@@ -212,6 +212,47 @@ static int tile_chosen(const PixelCommandCfg *args)
     return 1;
 }
 
+#define FACE_X 0u
+#define FACE_Y 1u
+#define FACE_DIAGONAL 2u
+#define FACE_ROTATE 3u
+
+// the tile that the tools put, or the picture of the brush where they put pixels, flipped or turned by a quarter
+static int faced(const PixelCommandCfg *args)
+{
+    Studio *const studio = args->studio;
+    StudioDoc *const doc = studio_doc(studio);
+    const int crosses = (args->what == FACE_DIAGONAL) || (args->what == FACE_ROTATE);
+    if (doc->tile_edit != 0u)
+    {
+        // the flips of the sides come after the diagonal one, and one more diagonal flip changes them for each other
+        const embed_u32 tile = doc->tile;
+        const embed_u32 sides =
+            (((tile & PIXEL_TILE_X) != 0u) ? PIXEL_TILE_Y : 0u) | (((tile & PIXEL_TILE_Y) != 0u) ? PIXEL_TILE_X : 0u);
+        const embed_u32 crossed = crosses ? (((tile & ~(PIXEL_TILE_X | PIXEL_TILE_Y)) ^ PIXEL_TILE_D) | sides) : tile;
+        doc->tile =
+            crossed ^ ((args->what == FACE_Y) ? PIXEL_TILE_Y : ((args->what != FACE_DIAGONAL) ? PIXEL_TILE_X : 0u));
+        return 1;
+    }
+    PixelBrush *const brush = &studio->option[studio->tool].brush;
+    if (brush->image == EMBED_NULL)
+    {
+        return studio_refused(studio, STUDIO_SAY_BRUSH_NONE, EMBED_NULL);
+    }
+    PixelImage *const turned = crosses ? pixel_image_turned(brush->image, 1u) : pixel_image_held(brush->image);
+    PixelImage *const made = ((turned != EMBED_NULL) && (args->what != FACE_ROTATE))
+                                 ? pixel_image_flipped(turned, args->what != FACE_Y, args->what == FACE_Y)
+                                 : pixel_image_held(turned);
+    pixel_image_free(turned);
+    if (made == EMBED_NULL)
+    {
+        return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
+    }
+    pixel_image_free(brush->image);
+    brush->image = made;
+    return 1;
+}
+
 static int gridded(const PixelCommandCfg *args)
 {
     const Rect grid = {pixel_word_number(args, 0u, 0), pixel_word_number(args, 1u, 0), pixel_word_number(args, 2u, 16),
@@ -361,6 +402,10 @@ static const PixelCommand s_tools[] = {
     {"tileset-mode-stack", 0u, KEEPS, tiled, PIXEL_TILE_STACK},
     {"toggle-tiles-mode", 0u, 0u, tiles_drawn, 0u},
     {"tile", 1u, KEEPS, tile_chosen, 0u},
+    {"flip-tile-horizontal", 0u, KEEPS, faced, FACE_X},
+    {"flip-tile-vertical", 0u, KEEPS, faced, FACE_Y},
+    {"flip-tile-diagonal", 0u, KEEPS, faced, FACE_DIAGONAL},
+    {"rotate-tile", 0u, KEEPS, faced, FACE_ROTATE},
     {"new-slice", 4u, 0u, slice_made, 0u},
     {"delete-slice", 1u, 0u, slice_deleted, 0u},
 };

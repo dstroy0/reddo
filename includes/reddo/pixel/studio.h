@@ -57,7 +57,8 @@
 #define STUDIO_SAY_MACRO_BUSY 36u
 #define STUDIO_SAY_WINDOW_NONE 37u
 #define STUDIO_SAY_UNSAVED 38u
-#define STUDIO_SAYS 39u
+#define STUDIO_SAY_BRUSH_NONE 39u
+#define STUDIO_SAYS 40u
 #define STUDIO_EDIT_OPEN 0u
 #define STUDIO_EDIT_PASTE 1u
 #define STUDIO_EDIT_TRANSFORM 2u
@@ -347,6 +348,8 @@ unsigned int studio_tag_at(const PixelSprite *sprite, unsigned int frame);
 // ---- studio_tool.c ----
 
 void studio_tool_begun(Studio *studio);
+// whether the tool selects pixels
+int studio_tool_selects(unsigned int tool);
 // A button pressed at the pixel x, y, moved and released. A curve, a polygon and a polygonal lasso go on after a
 // release, and studio_stroke_ended ends them
 void studio_pressed(Studio *studio, unsigned int button, int x, int y, unsigned int mods);

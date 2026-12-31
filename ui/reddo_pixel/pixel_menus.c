@@ -27,12 +27,9 @@ static void menus_chosen_run(const CommandLineItem *chosen)
     (void)pixel_window_command(name, EMBED_NULL, 0u, 1);
 }
 
-// a command that needs an open sprite is of no use without one
 static int row_disabled(const CommandLineItem *item)
 {
-    const PixelCommand *const command = pixel_command_at(pixel_command_place(item->command));
-    return (command == EMBED_NULL) ||
-           (((command->flags & PIXEL_COMMAND_FREE) == 0u) && (studio_doc(pixel_window()->studio) == EMBED_NULL));
+    return pixel_command_disabled(pixel_window()->studio, item->command);
 }
 
 static int row_checked(const CommandLineItem *item)
@@ -110,6 +107,11 @@ int pixel_menus_keyed(PixelWindow *window, const char *name)
 {
     CommandLineItem chosen;
     int chose = 0;
+    // Alt with a letter opens a title of the bar only where it is not the key of a command, as Alt+C is
+    if ((menus_levels() == 0u) && menus_keyed(&(MenusCfg){.name = name, .item = &chosen}))
+    {
+        return 0;
+    }
     if (!command_line_menus_key(&(MenusCfg){.name = name, .chosen = &chosen, .chose = &chose}))
     {
         return 0;

@@ -62,6 +62,23 @@ void pixel_work_dropped(Studio *studio)
     studio_float_dropped(studio);
 }
 
+int pixel_command_disabled(const Studio *studio, const char *name)
+{
+    const PixelCommand *const command = pixel_command_at(pixel_command_place(name));
+    if (command == EMBED_NULL)
+    {
+        return 1;
+    }
+    const PixelSprite *const sprite = (studio_doc(studio) != EMBED_NULL) ? studio_sprite(studio) : EMBED_NULL;
+    if (sprite == EMBED_NULL)
+    {
+        return (command->flags & PIXEL_COMMAND_FREE) == 0u;
+    }
+    const int selected =
+        (studio->floating.active != 0u) || ((sprite->mask != EMBED_NULL) && studio_tool_selects(studio->tool));
+    return ((command->flags & PIXEL_COMMAND_SELECTED) != 0u) && !selected;
+}
+
 int pixel_command_run(const PixelCommandCfg *args)
 {
     Studio *const studio = args->studio;
@@ -201,6 +218,7 @@ static const char *const s_says[STUDIO_SAYS] = {
     "macro.busy",
     "studio.say.window-none",
     "studio.say.unsaved",
+    "studio.say.brush-none",
 };
 
 static const char *const s_edits[STUDIO_EDIT_TOOL] = {

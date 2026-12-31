@@ -70,11 +70,18 @@ static int commanded(const char *name, const char *const *words, unsigned int co
     return (ran == REACH_NONE) ? studio_refused(&s_studio, STUDIO_SAY_COMMAND_NONE, name) : ran;
 }
 
+// the answer for the keys of a macro, which thus run the commands that they run in the window
+static int key_disabled(const CommandLineItem *item)
+{
+    return pixel_command_disabled(&s_studio, item->command);
+}
+
 // the lines of the macro that plays, each after the one before. A key runs the command that the catalog gives it, and a
 // text has no place to go with no window
 static int macro_lines_run(void)
 {
     PixelMacroLine line;
+    menus_answers(&(MenusOpenCfg){.disabled = key_disabled});
     while (pixel_macro_next(&s_studio, &line))
     {
         CommandLineItem item;

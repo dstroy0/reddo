@@ -309,6 +309,46 @@ static int transformed(const PixelCommandCfg *args)
     return 1;
 }
 
+#define MOVE_WORDS 0u
+#define MOVE_LEFT 1u
+#define MOVE_RIGHT 2u
+#define MOVE_UP 3u
+#define MOVE_DOWN 4u
+// added to a way for a step of one cell of the grid
+#define MOVE_GRID 8u
+
+// The selected pixels moved by the words or by a step of `what`. They float after it, and thus the next step moves the
+// same pixels and leaves those under them
+static int mask_moved(const PixelCommandCfg *args)
+{
+    Studio *const studio = args->studio;
+    const Rect grid = studio_sprite(studio)->grid;
+    const unsigned int way = args->what & ~MOVE_GRID;
+    const int gridded = (args->what & MOVE_GRID) != 0u;
+    const int wide = gridded ? ((grid.width > 0) ? grid.width : GRID_SIDE) : 1;
+    const int high = gridded ? ((grid.height > 0) ? grid.height : GRID_SIDE) : 1;
+    const int across = (way == MOVE_WORDS) ? pixel_word_number(args, 0u, 0)
+                                           : (((way == MOVE_RIGHT) ? wide : 0) - ((way == MOVE_LEFT) ? wide : 0));
+    const int down = (way == MOVE_WORDS) ? pixel_word_number(args, 1u, 0)
+                                         : (((way == MOVE_DOWN) ? high : 0) - ((way == MOVE_UP) ? high : 0));
+    if (!pixel_words_good(args))
+    {
+        return 0;
+    }
+    if (studio->floating.active == 0u)
+    {
+        pixel_work_ended(studio);
+    }
+    if ((studio->floating.active == 0u) && !studio_lifted(studio, 0))
+    {
+        return 0;
+    }
+    studio->floating.turn.x += (float)across;
+    studio->floating.turn.y += (float)down;
+    studio_float_drawn(studio);
+    return 1;
+}
+
 // the picture moved round the sides of the canvas
 static int shifted_canvas(const PixelCommandCfg *args, const PixelFilter *filter, unsigned int layer)
 {
@@ -454,6 +494,15 @@ static const PixelCommand s_commands[] = {
     {"flip-vertical", 0u, 0u, turned, PIXEL_RESHAPE_FLIP_Y},
     {"transform", 0u, PIXEL_COMMAND_KEEPS, transformed, 0u},
     {"transform-copy", 0u, PIXEL_COMMAND_KEEPS, transformed, 1u},
+    {"move-mask", 2u, PIXEL_COMMAND_KEEPS, mask_moved, MOVE_WORDS},
+    {"move-mask-left", 0u, PIXEL_COMMAND_KEEPS | PIXEL_COMMAND_SELECTED, mask_moved, MOVE_LEFT},
+    {"move-mask-left-grid", 0u, PIXEL_COMMAND_KEEPS | PIXEL_COMMAND_SELECTED, mask_moved, MOVE_LEFT | MOVE_GRID},
+    {"move-mask-right", 0u, PIXEL_COMMAND_KEEPS | PIXEL_COMMAND_SELECTED, mask_moved, MOVE_RIGHT},
+    {"move-mask-right-grid", 0u, PIXEL_COMMAND_KEEPS | PIXEL_COMMAND_SELECTED, mask_moved, MOVE_RIGHT | MOVE_GRID},
+    {"move-mask-up", 0u, PIXEL_COMMAND_KEEPS | PIXEL_COMMAND_SELECTED, mask_moved, MOVE_UP},
+    {"move-mask-up-grid", 0u, PIXEL_COMMAND_KEEPS | PIXEL_COMMAND_SELECTED, mask_moved, MOVE_UP | MOVE_GRID},
+    {"move-mask-down", 0u, PIXEL_COMMAND_KEEPS | PIXEL_COMMAND_SELECTED, mask_moved, MOVE_DOWN},
+    {"move-mask-down-grid", 0u, PIXEL_COMMAND_KEEPS | PIXEL_COMMAND_SELECTED, mask_moved, MOVE_DOWN | MOVE_GRID},
     {"shift", 2u, 0u, shifted, 0u},
     {"replace-color", 0u, 0u, filtered, 0u},
     {"invert-color", 0u, 0u, filtered, 1u},

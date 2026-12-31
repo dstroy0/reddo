@@ -546,6 +546,16 @@ static void clicks_counted(PixelWindow *window, const Input *input)
     window->click_deadline_ms = now_ms + DOUBLE_CLICK_MS;
 }
 
+// The command of a key that goes down while the space bar is down. The catalog names such keys with the space bar first
+static int space_keyed(const char *name, CommandLineItem *item)
+{
+    char keys[LABEL_MAX_LEN];
+    VerbaLinea line = mmgr_line_over(keys, EMBED_SIZEOF(keys));
+    mmgr_line_put(&line, "Space+");
+    mmgr_line_put(&line, name);
+    return mmgr_line_finish(&line) && menus_keyed(&(MenusCfg){.name = keys, .item = item});
+}
+
 // A key that no part of the view takes. Escape and Enter end a stroke or the floating pixels. A digit sets the zoom,
 // and another key runs the command that the catalog gives it
 static void key_passed(PixelWindow *window, const char *name)
@@ -560,7 +570,7 @@ static void key_passed(PixelWindow *window, const char *name)
         window->stale = 1;
         return;
     }
-    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_zooms) / EMBED_SIZEOF(s_zooms[0])); at += 1u)
+    for (unsigned int at = 0u; !window->space && (at < (EMBED_SIZEOF(s_zooms) / EMBED_SIZEOF(s_zooms[0]))); at += 1u)
     {
         if (pixel_name_is(name, s_zoom_keys[at]))
         {
@@ -569,7 +579,7 @@ static void key_passed(PixelWindow *window, const char *name)
         }
     }
     CommandLineItem item;
-    if (menus_keyed(&(MenusCfg){.name = name, .item = &item}))
+    if (window->space ? space_keyed(name, &item) : menus_keyed(&(MenusCfg){.name = name, .item = &item}))
     {
         char command[LABEL_MAX_LEN];
         pixel_name_put(command, LABEL_MAX_LEN, item.command);

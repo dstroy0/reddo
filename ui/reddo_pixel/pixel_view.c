@@ -529,11 +529,6 @@ static void float_drawn(PixelWindow *window)
     }
 }
 
-static int tool_selects(unsigned int tool)
-{
-    return tool <= STUDIO_WAND;
-}
-
 static int tool_brushes(unsigned int tool)
 {
     return (tool == STUDIO_PENCIL) || (tool == STUDIO_ERASER) || (tool == STUDIO_BLUR) || (tool == STUDIO_JUMBLE) ||
@@ -630,7 +625,7 @@ static void overs_drawn(PixelWindow *window, const PixelSprite *sprite, Rect pla
             box_lined(window, box_placed(doc, box), ANT_LIGHT);
         }
     }
-    const int strokes = (studio->stroke.active != 0u) && tool_selects(studio->stroke.tool);
+    const int strokes = (studio->stroke.active != 0u) && studio_tool_selects(studio->stroke.tool);
     if (strokes && (studio->stroke.cover.count != EMBED_NULL))
     {
         edges_drawn(window, studio->stroke.cover.count, seen);
@@ -861,7 +856,7 @@ static int press_lifts(const PixelWindow *window, const PixelSprite *sprite, con
 {
     const Studio *const studio = window->studio;
     const int picks = (studio->tool == STUDIO_MOVE) ||
-                      (tool_selects(studio->tool) && ((input->mods & (MOD_SHIFT | MOD_CONTROL)) == 0u));
+                      (studio_tool_selects(studio->tool) && ((input->mods & (MOD_SHIFT | MOD_CONTROL)) == 0u));
     return picks && (input->button == BUTTON_LEFT) && (sprite->mask != EMBED_NULL) &&
            (pixel_image_at(sprite->mask, s_view.across, s_view.down, 0u) != 0u);
 }

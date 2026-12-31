@@ -36,7 +36,7 @@ void studio_tool_begun(Studio *studio)
     studio->stroke.point = (int *)pixel_cell(2ULL * STUDIO_POINTS * EMBED_SIZEOF(int));
 }
 
-static int tool_selects(unsigned int tool)
+int studio_tool_selects(unsigned int tool)
 {
     return tool <= STUDIO_WAND;
 }
@@ -106,7 +106,7 @@ static void stroke_kept(Studio *studio)
         return;
     }
     const int covers = (stroke->cover.count != EMBED_NULL) && (stroke->cover.box.width != 0);
-    if (tool_selects(stroke->tool))
+    if (studio_tool_selects(stroke->tool))
     {
         const PixelSprite *const before = studio_sprite(studio);
         // a click with no drag takes the selection away
@@ -255,7 +255,7 @@ static void stroke_shown(Studio *studio, Rect before)
 {
     StudioStroke *const stroke = &studio->stroke;
     const PixelSprite *const sprite = studio_sprite(studio);
-    if (tool_selects(stroke->tool) || (stroke->base == EMBED_NULL) || (stroke->live == EMBED_NULL))
+    if (studio_tool_selects(stroke->tool) || (stroke->base == EMBED_NULL) || (stroke->live == EMBED_NULL))
     {
         return;
     }
@@ -618,7 +618,7 @@ static void shape_put(Studio *studio, unsigned int mods)
     const PixelBrush *brush = &studio->option[stroke->tool].brush;
     PixelRepeat repeat = repeat_of(studio, sprite);
     static const PixelBrush s_dot = {.type = PIXEL_BRUSH_CIRCLE, .size = 1u};
-    if (tool_selects(stroke->tool) || (stroke->tiles != 0u))
+    if (studio_tool_selects(stroke->tool) || (stroke->tiles != 0u))
     {
         repeat = (PixelRepeat){0};
         brush = &s_dot;
@@ -863,7 +863,7 @@ static int stroke_ready(Studio *studio)
     const PixelSprite *const sprite = studio_sprite(studio);
     unsigned int width = sprite->width;
     unsigned int height = sprite->height;
-    if (!tool_selects(stroke->tool))
+    if (!studio_tool_selects(stroke->tool))
     {
         stroke->base = pixel_cel_canvas_kept(sprite, doc->layer, doc->frame);
         stroke->live = (stroke->base != EMBED_NULL) ? pixel_image_copied(stroke->base) : EMBED_NULL;
@@ -887,7 +887,7 @@ static int stroke_ready(Studio *studio)
     }
     const int painted = studio->option[stroke->tool].brush.type == PIXEL_BRUSH_IMAGE;
     return pixel_cover_begun(&stroke->cover, width, height,
-                             painted && !tool_selects(stroke->tool) && (stroke->tiles == 0u));
+                             painted && !studio_tool_selects(stroke->tool) && (stroke->tiles == 0u));
 }
 
 // the place of a pixel in the stroke, which counts tiles where the stroke draws tiles
@@ -958,7 +958,7 @@ void studio_pressed(Studio *studio, unsigned int button, int x, int y, unsigned 
     studio_float_landed(studio);
     const unsigned int tool = studio->tool;
     const int draws =
-        !tool_selects(tool) && (tool != STUDIO_EYEDROPPER) && (tool != STUDIO_MOVE) && (tool != STUDIO_SLICE);
+        !studio_tool_selects(tool) && (tool != STUDIO_EYEDROPPER) && (tool != STUDIO_MOVE) && (tool != STUDIO_SLICE);
     if ((tool == STUDIO_ZOOM) || (tool == STUDIO_HAND) || (tool == STUDIO_TEXT) || (draws && !studio_paintable(studio)))
     {
         return;
@@ -968,7 +968,7 @@ void studio_pressed(Studio *studio, unsigned int button, int x, int y, unsigned 
     stroke->button = button;
     stroke->how = select_how(studio, button, mods);
     // the keys that chose how a selection joins do not hold its shape, until the user lets go of them
-    stroke->mods_used = tool_selects(tool) ? mods : 0u;
+    stroke->mods_used = studio_tool_selects(tool) ? mods : 0u;
     stroke->count = 0u;
     stroke->stage = 0u;
     if (tool == STUDIO_EYEDROPPER)

@@ -19,10 +19,10 @@ static void name_numbered(char *to, unsigned int room, const char *id, unsigned 
     (void)mmgr_line_finish(&line);
 }
 
-int pixel_layer_made(Studio *studio, PixelSprite *sprite, unsigned int type, const char *name)
+// a new layer at the place `at`, with the level of the active one. It is the active one after that
+static int layer_placed(Studio *studio, PixelSprite *sprite, unsigned int at, unsigned int type, const char *name)
 {
     StudioDoc *const doc = studio_doc(studio);
-    const unsigned int at = (sprite->layers != 0u) ? pixel_layer_end(sprite, doc->layer) : 0u;
     const unsigned int level = (sprite->layers != 0u) ? pixel_layer(sprite, doc->layer).level : 0u;
     if (!pixel_layers_opened(sprite, at, 1u))
     {
@@ -44,6 +44,22 @@ int pixel_layer_made(Studio *studio, PixelSprite *sprite, unsigned int type, con
     return 1;
 }
 
+int pixel_layer_made(Studio *studio, PixelSprite *sprite, unsigned int type, const char *name)
+{
+    const unsigned int at = (sprite->layers != 0u) ? pixel_layer_end(sprite, studio_doc(studio)->layer) : 0u;
+    return layer_placed(studio, sprite, at, type, name);
+}
+
+// a new layer under the active one
+static int made_below(const PixelCommandCfg *args)
+{
+    Studio *const studio = args->studio;
+    PixelSprite *const sprite = pixel_command_edit(args);
+    return (sprite != EMBED_NULL) &&
+           layer_placed(studio, sprite, (sprite->layers != 0u) ? studio_doc(studio)->layer : 0u, args->what,
+                        (args->count != 0u) ? args->words[0] : EMBED_NULL);
+}
+
 static int made(const PixelCommandCfg *args)
 {
     PixelSprite *const sprite = pixel_command_edit(args);
@@ -56,8 +72,8 @@ static int tilemap_made(const PixelCommandCfg *args)
 {
     Studio *const studio = args->studio;
     const Rect grid = studio_sprite(studio)->grid;
-    const int width = pixel_word_number(args, 0u, (grid.width > 0) ? grid.width : 16);
-    const int height = pixel_word_number(args, 1u, (grid.height > 0) ? grid.height : 16);
+    const int width = pixel_word_number(args, 0u, (grid.width > 0) ? grid.width : GRID_SIDE);
+    const int height = pixel_word_number(args, 1u, (grid.height > 0) ? grid.height : GRID_SIDE);
     if (!pixel_words_good(args) || (width <= 0) || (height <= 0))
     {
         return 0;
@@ -153,6 +169,8 @@ static int stepped(const PixelCommandCfg *args)
 #define SET_LOCK 4u
 #define SET_CONTINUOUS 5u
 #define SET_COLLAPSED 6u
+// the opacity set to a count of quarters, from the first on
+#define SET_QUARTER 7u
 // the first of the flags, which can name their layer
 #define SET_FLAGS SET_VISIBLE
 
@@ -161,16 +179,18 @@ static int set(const PixelCommandCfg *args)
     static const unsigned int s_flags[] = {
         0u, 0u, 0u, PIXEL_VISIBLE, PIXEL_EDITABLE, PIXEL_CONTINUOUS, PIXEL_COLLAPSED};
     Studio *const studio = args->studio;
+    const unsigned int quarters = (args->what >= SET_QUARTER) ? ((args->what - SET_QUARTER) + 1u) : 0u;
+    const unsigned int what = (quarters != 0u) ? SET_OPACITY : args->what;
     const unsigned int active = studio_doc(studio)->layer;
-    const int opacity = (args->what == SET_OPACITY) ? pixel_word_number(args, 0u, 255) : 0;
-    const unsigned int blend = (args->what == SET_BLEND)
-                                   ? pixel_word_code(PIXEL_WORDS_BLEND, args->words[0], pixel_length(args->words[0]))
-                                   : 0u;
+    const int opacity = (quarters != 0u) ? (int)((quarters * 255u) / 4u)
+                                         : ((what == SET_OPACITY) ? pixel_word_number(args, 0u, 255) : 0);
+    const unsigned int blend =
+        (what == SET_BLEND) ? pixel_word_code(PIXEL_WORDS_BLEND, args->words[0], pixel_length(args->words[0])) : 0u;
     if (blend == PIXEL_NONE)
     {
         return studio_refused(studio, STUDIO_SAY_WORDS, args->words[0]);
     }
-    const int place = (args->what >= SET_FLAGS) ? pixel_word_number(args, 0u, (int)active) : 0;
+    const int place = (what >= SET_FLAGS) ? pixel_word_number(args, 0u, (int)active) : 0;
     if (!pixel_words_good(args) || (place < 0) || ((unsigned int)place >= studio_sprite(studio)->layers))
     {
         return 0;
@@ -180,7 +200,7 @@ static int set(const PixelCommandCfg *args)
     {
         return 0;
     }
-    if (args->what == SET_NAME)
+    if (what == SET_NAME)
     {
         PixelLayer named = pixel_layer(sprite, active);
         pixel_name_put(named.name, PIXEL_NAME, args->words[0]);
@@ -188,18 +208,17 @@ static int set(const PixelCommandCfg *args)
         return 1;
     }
     // a flag can name its layer, and the active layer stays as it is
-    const int named = (args->what >= SET_FLAGS) && (args->count != 0u);
+    const int named = (what >= SET_FLAGS) && (args->count != 0u);
     const unsigned int first = named ? (unsigned int)place : active;
     const StudioRange range = named ? (StudioRange){.layer_from = first, .layer_to = first} : studio_range(studio);
-    const unsigned int flag = s_flags[args->what];
+    const unsigned int flag = s_flags[what];
     const unsigned int flags = ~pixel_layer(sprite, first).flags & flag;
     for (unsigned int layer = range.layer_from; layer <= range.layer_to; layer += 1u)
     {
         PixelLayer each = pixel_layer(sprite, layer);
-        each.opacity = (args->what == SET_OPACITY)
-                           ? (unsigned int)((opacity > 255) ? 255 : ((opacity < 0) ? 0 : opacity))
-                           : each.opacity;
-        each.blend = (args->what == SET_BLEND) ? blend : each.blend;
+        each.opacity = (what == SET_OPACITY) ? (unsigned int)((opacity > 255) ? 255 : ((opacity < 0) ? 0 : opacity))
+                                             : each.opacity;
+        each.blend = (what == SET_BLEND) ? blend : each.blend;
         each.flags = (each.flags & ~flag) | flags;
         pixel_layer_put(sprite, layer, &each);
     }
@@ -392,6 +411,7 @@ static int moved(const PixelCommandCfg *args)
 
 static const PixelCommand s_commands[] = {
     {"new-layer", 0u, 0u, made, PIXEL_LAYER_IMAGE},
+    {"new-layer-below", 0u, 0u, made_below, PIXEL_LAYER_IMAGE},
     {"new-group", 0u, 0u, made, PIXEL_LAYER_GROUP},
     {"new-tilemap-layer", 0u, 0u, tilemap_made, 0u},
     {"layer-via-copy", 0u, 0u, layer_via, 0u},
@@ -401,6 +421,10 @@ static const PixelCommand s_commands[] = {
     {"previous-layer", 0u, 0u, stepped, 0u},
     {"layer-name", 1u, 0u, set, SET_NAME},
     {"layer-opacity", 1u, 0u, set, SET_OPACITY},
+    {"layer-opacity-25", 0u, 0u, set, SET_QUARTER},
+    {"layer-opacity-50", 0u, 0u, set, SET_QUARTER + 1u},
+    {"layer-opacity-75", 0u, 0u, set, SET_QUARTER + 2u},
+    {"layer-opacity-100", 0u, 0u, set, SET_QUARTER + 3u},
     {"layer-blend-mode", 1u, 0u, set, SET_BLEND},
     {"toggle-visibility", 0u, 0u, set, SET_VISIBLE},
     {"toggle-lock", 0u, 0u, set, SET_LOCK},
