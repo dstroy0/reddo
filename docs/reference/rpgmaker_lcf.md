@@ -85,6 +85,8 @@ same numbers is not.
 - `solid`, `no_down`, `no_left`, `no_right`, `no_up` and `counter` are the passage of a cell. The front of a wall is open
   at its edge, as in RPG Maker.
 - `terrain_1` and the numbers after it are the terrain of the lower tile. The layer `terrain` has them.
+- `no_boat`, `no_ship`, `no_airship` and `no_landing` come from the terrain of the cell. They tell where a vehicle does
+  not go, and where an airship does not land.
 - An event can stand outside the map, and its place is then below 0.
 
 The import writes no map for a game where the database or the image is not in the project, and it says so. The images of

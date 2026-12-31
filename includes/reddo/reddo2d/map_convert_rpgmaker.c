@@ -27,15 +27,16 @@
 #define RPG_TIME_CHIPSET 100u
 
 // The keys of what the image has: a tile, the edge of a table, a shadow, a passage and a region. A passage is its
-// sides, then its kinds, then its terrain, each of four bits
+// sides, then its kinds, then its terrain, then its vehicles, each of four bits
 #define RPG_KEY_EDGE RPGMAKER_TILES
 #define RPG_KEY_SHADOW (RPG_KEY_EDGE + RPGMAKER_TILES)
 #define RPG_KEY_PASSAGE (RPG_KEY_SHADOW + 16u)
 #define RPG_REGION_NUMBERS 65536u
-#define RPG_KEY_REGION (RPG_KEY_PASSAGE + 4096u)
+#define RPG_KEY_REGION (RPG_KEY_PASSAGE + 65536u)
 #define RPG_KEYS (RPG_KEY_REGION + RPG_REGION_NUMBERS)
 #define RPG_KINDS_AT 4u
 #define RPG_TERRAIN_AT 8u
+#define RPG_CELL_VEHICLES_AT 12u
 
 // The layers of the map text in their order: what goes under the events, then what goes over them, then the passages
 // and the regions
@@ -53,6 +54,7 @@ static const char *const s_layers[RPG_LAYERS] = {"layer 1", "layer 2", "shadow",
 static const unsigned int s_data[RPG_LAYER_PASSAGE] = {0u, 1u, 0u, 0u, 2u, 3u, 0u, 1u, 2u, 3u};
 static const char *const s_sides[] = {"no_down", "no_left", "no_right", "no_up"};
 static const char *const s_kinds[] = {"ladder", "bush", "counter", "damage"};
+static const char *const s_vehicles[] = {"no_boat", "no_ship", "no_landing", "no_airship"};
 
 // ---- the read ----
 
@@ -187,11 +189,11 @@ static unsigned int rpg_drawn(const RpgMap *map, unsigned int tile)
     return ((image < RPGMAKER_IMAGES) && (map->paths[image][0] != '\0')) ? tile : 0u;
 }
 
-// whether the tile is a counter that draws its legs, as a tile of the second image does
+// Whether the tile is a counter that draws its legs, as a tile of the second image does. VX has them in one column
 static int rpg_table(const RpgMap *map, unsigned int tile)
 {
-    return (map->form == RPG_FORM_AUTOTILES) && (rpgmaker_tile_image(tile) == RPGMAKER_IMAGE_A2) &&
-           ((rpg_flags(map, tile) & RPG_FLAG_COUNTER) != 0u);
+    const int marked = (map->vx != 0u) ? rpgmaker_tile_table(tile) : ((rpg_flags(map, tile) & RPG_FLAG_COUNTER) != 0u);
+    return (map->form == RPG_FORM_AUTOTILES) && (rpgmaker_tile_image(tile) == RPGMAKER_IMAGE_A2) && marked;
 }
 
 // the key of the edge of a table that goes down into the cell from the cell above it, 0 for none
@@ -209,28 +211,69 @@ static unsigned int rpg_edge(const RpgMap *map, unsigned int column, unsigned in
     return (is && (rpg_drawn(map, above) != 0u)) ? (RPG_KEY_EDGE + above) : 0u;
 }
 
-// The passage of a cell, 0 for one with nothing of its own. The first tile from the top with no star tells of a side.
-// In XP, 2000 and 2003 a tile with a priority can close a side, and only one with none can open it
-static unsigned int rpg_passage(const RpgMap *map, unsigned int column, unsigned int row)
+// Whether the tiles of a cell are open for the marks `marks`, as `check_passage` of `Game_Map` has it. The first tile
+// from the top with no star tells of them, where it has all of them or none. A cell with no such tile is not open
+static int rpg_open(const RpgMap *map, unsigned int column, unsigned int row, unsigned int marks)
 {
-    const int xp = map->form != RPG_FORM_AUTOTILES;
+    for (unsigned int layer = map->levels; layer != 0u; layer -= 1u)
+    {
+        const unsigned int flags = rpg_flags(map, rpg_at(map, layer - 1u, column, row));
+        const unsigned int own = flags & marks;
+        if (((flags & RPG_FLAG_OVER) == 0u) && ((own == 0u) || (own == marks)))
+        {
+            return own == 0u;
+        }
+    }
+    return 0;
+}
+
+// The closed sides of a cell of XP, 2000 or 2003. A tile with a priority can close a side, and only one with none can
+// open it. A side that no tile tells of is open
+static unsigned int rpg_closed(const RpgMap *map, unsigned int column, unsigned int row)
+{
     unsigned int open = 0u;
     unsigned int closed = 0u;
+    for (unsigned int layer = map->levels; layer != 0u; layer -= 1u)
+    {
+        const unsigned int flags = rpg_flags(map, rpg_at(map, layer - 1u, column, row));
+        closed |= RPG_FLAG_SIDES & ~open & flags;
+        open |= ((flags & RPG_FLAG_OVER) != 0u) ? 0u : (RPG_FLAG_SIDES & ~closed);
+    }
+    return closed;
+}
+
+// What a cell tells of the vehicles. 2000 and 2003 have it in the terrain, and XP has no vehicle
+static unsigned int rpg_vehicles(const RpgMap *map, unsigned int column, unsigned int row)
+{
+    if (map->form != RPG_FORM_AUTOTILES)
+    {
+        return (rpg_at(map, RPG_REGIONS, column, row) >> RPG_VEHICLES_AT) & 0x0fu;
+    }
+    const int landing =
+        rpg_open(map, column, row, RPG_FLAG_LANDING) && ((map->vx != 0u) || rpg_open(map, column, row, RPG_FLAG_SIDES));
+    return (rpg_open(map, column, row, RPG_FLAG_BOAT) ? 0u : RPG_NO_BOAT) |
+           (rpg_open(map, column, row, RPG_FLAG_SHIP) ? 0u : RPG_NO_SHIP) | (landing ? 0u : RPG_NO_LANDING);
+}
+
+// the passage of a cell, 0 for one with nothing of its own
+static unsigned int rpg_passage(const RpgMap *map, unsigned int column, unsigned int row)
+{
+    unsigned int sides = 0u;
     unsigned int kinds = 0u;
     unsigned int terrain = 0u;
     for (unsigned int layer = map->levels; layer != 0u; layer -= 1u)
     {
         const unsigned int flags = rpg_flags(map, rpg_at(map, layer - 1u, column, row));
-        const unsigned int left = RPG_FLAG_SIDES & ~(open | closed);
-        const int over = (flags & RPG_FLAG_OVER) != 0u;
-        closed |= (over && !xp) ? 0u : (left & flags);
-        open |= over ? 0u : (left & ~flags);
-        kinds |= flags & RPG_FLAG_KINDS;
+        kinds |= flags & map->kinds[layer - 1u];
         terrain = (terrain == 0u) ? ((flags >> RPG_FLAG_TERRAIN) & 0x0fu) : terrain;
     }
-    // the game closes a side that no tile tells of, and XP opens it
-    const unsigned int sides = xp ? closed : (RPG_FLAG_SIDES & ~open);
-    return sides | ((kinds >> 5u) << RPG_KINDS_AT) | (terrain << RPG_TERRAIN_AT);
+    for (unsigned int side = 0u; (map->form == RPG_FORM_AUTOTILES) && (side < 4u); side += 1u)
+    {
+        sides |= rpg_open(map, column, row, 1u << side) ? 0u : (1u << side);
+    }
+    sides = (map->form == RPG_FORM_AUTOTILES) ? sides : rpg_closed(map, column, row);
+    return sides | ((kinds >> 5u) << RPG_KINDS_AT) | (terrain << RPG_TERRAIN_AT) |
+           (rpg_vehicles(map, column, row) << RPG_CELL_VEHICLES_AT);
 }
 
 // the key of what the layer `layer` of the map text has at a cell, 0 for nothing
@@ -309,7 +352,8 @@ static unsigned int rpg_flags_count(const RpgMap *map)
             const unsigned int sides = number & RPG_FLAG_SIDES;
             has |= (sides == RPG_FLAG_SIDES) ? 0x10u : sides;
             has |= ((number >> RPG_KINDS_AT) & 0x0fu) << 5u;
-            has |= 1u << (9u + (number >> RPG_TERRAIN_AT));
+            has |= 1u << (9u + ((number >> RPG_TERRAIN_AT) & 0x0fu));
+            has |= (number >> RPG_CELL_VEHICLES_AT) << 25u;
         }
     }
     // a terrain of 0 has no flag
@@ -530,7 +574,7 @@ static void rpg_passage_put(VerbaLinea *out, unsigned int number)
 {
     const unsigned int sides = number & RPG_FLAG_SIDES;
     const unsigned int kinds = number >> RPG_KINDS_AT;
-    const unsigned int terrain = number >> RPG_TERRAIN_AT;
+    const unsigned int terrain = (number >> RPG_TERRAIN_AT) & 0x0fu;
     if (sides == RPG_FLAG_SIDES)
     {
         rpg_flag_put(out, "solid", 0u);
@@ -547,6 +591,13 @@ static void rpg_passage_put(VerbaLinea *out, unsigned int number)
         if (((kinds >> at) & 1u) != 0u)
         {
             rpg_flag_put(out, s_kinds[at], 0u);
+        }
+    }
+    for (unsigned int at = 0u; at < 4u; at += 1u)
+    {
+        if (((number >> (RPG_CELL_VEHICLES_AT + at)) & 1u) != 0u)
+        {
+            rpg_flag_put(out, s_vehicles[at], 0u);
         }
     }
     if (terrain != 0u)
@@ -705,6 +756,10 @@ unsigned int reddo2d_map_rpgmaker_converted(const Reddo2dAtlasConvertCfg *args)
     map.args = args;
     map.side = RPG_SIDE;
     map.levels = RPG_SHADOWS;
+    for (unsigned int level = 0u; level < RPG_SHADOWS; level += 1u)
+    {
+        map.kinds[level] = RPG_FLAG_KINDS;
+    }
     map.time = RPG_TIME;
     map.regions = "region";
     *args->line_out = 0u;

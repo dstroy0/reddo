@@ -38,7 +38,7 @@ and a file with the same bytes as one before it goes one time.
 | Godot, `format=4` | 16 of 16 | proved |
 | Defold | 1809 of 1809 | proved |
 | RPG Maker MV and MZ | 203 of 203 | proved. No text has a statement `blank` |
-| RPG Maker XP and VX Ace | 188 of 188 | proved. Each of the 2385 packed scripts has its lines, copies included, and no setting of zlib is unknown. No public file of VX was there |
+| RPG Maker XP, VX and VX Ace | 248 of 248 | proved. Each of the 2385 packed scripts has its lines, copies included, and no setting of zlib is unknown. 60 of them are of VX |
 | RPG Maker 2000 and 2003 | 169 of 169 | proved. Most of them are the test games of EasyRPG |
 | Ren'Py | 916 of 916 | proved, on Ren'Py itself and on 13 public games |
 | GameMaker, the public projects | 6698 of 6698 | proved |
@@ -70,6 +70,7 @@ compares each region: its box, its offsets, its turn, its origin, its index and 
 | RPG Maker MV and MZ, maps in a project with their images | 93 of 93 | the picture, the passage and the events of each cell, with the shapes of the script of the project |
 | RPG Maker XP and VX Ace, maps in a project with their images | 47 of 47 | 39 of XP and 8 of VX Ace, each cell as above, with the shapes of the sources of mkxp |
 | RPG Maker 2000 and 2003, maps in a project with their chipset | 160 of 160 | 157 of the test games of EasyRPG and 3 of a game, each cell as above, with the shapes of the source of EasyRPG |
+| RPG Maker VX, maps in a project with their images | 33 of 33 | one game, whose other 22 maps have no tile. Its shadows go by the rule of the manual of VX |
 | Godot 3 and 4, scenes with tiles in a project | 41 of 41 | 23608 cells and 449 tiles, each at its place with its pixels. 12 of the scenes have no map, as they have no cell or their layers stay out |
 | Ren'Py, scripts with images that are there | 5 of 5 | 39. None of them has an animation, which the test program covers |
 

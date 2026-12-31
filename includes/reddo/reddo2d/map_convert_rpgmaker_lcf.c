@@ -29,7 +29,10 @@
 #define LCF_TERRAIN_AT 0u
 #define LCF_LOWER_AT LCF_LOWER
 #define LCF_UPPER_AT (2u * LCF_LOWER)
-#define LCF_NUMBERS (LCF_UPPER_AT + LCF_UPPER)
+#define LCF_VEHICLES_AT (LCF_UPPER_AT + LCF_UPPER)
+// the numbers of the terrains, each with a place for its vehicles
+#define LCF_TERRAINS 65536u
+#define LCF_NUMBERS (LCF_VEHICLES_AT + LCF_TERRAINS)
 
 // The numbers of the member `member` into the `count` numbers at `numbers`, where the statement of the walk has it. A
 // long row stands in its body, and a short one on its line. 1, or 0 for another statement
@@ -89,8 +92,8 @@ void rpg_lcf_map_read(RpgMap *map)
     }
 }
 
-// The flags of each tile from the three tables at `tables`, and the terrains of the cells. A tile with the edge of a
-// wall at its top lets a character in, whatever its part tells
+// The flags of each tile from the tables at `tables`, and the terrains of the cells with their vehicles. A tile with
+// the edge of a wall at its top lets a character in, whatever its part tells
 static void lcf_flags_put(RpgMap *map, const embed_u32 *tables)
 {
     const embed_word places = (embed_word)map->width * map->height;
@@ -106,7 +109,56 @@ static void lcf_flags_put(RpgMap *map, const embed_u32 *tables)
     for (embed_word at = 0u; at < places; at += 1u)
     {
         const unsigned int part = rpgmaker_chip_part(map->data[at]);
-        map->data[(places * RPG_REGIONS) + at] = (part < LCF_LOWER) ? tables[LCF_TERRAIN_AT + part] : 0u;
+        const unsigned int terrain = (part < LCF_LOWER) ? (tables[LCF_TERRAIN_AT + part] % LCF_TERRAINS) : 0u;
+        const embed_u32 flags[2] = {map->flags[map->data[at]], map->flags[map->data[places + at]]};
+        // A ship goes only under an upper tile that is over the characters. An airship lands where each tile has an
+        // open side
+        const unsigned int ships = ((flags[1] & RPG_FLAG_OVER) != 0u) ? 0u : (RPG_NO_BOAT | RPG_NO_SHIP);
+        const int shut =
+            ((flags[0] & RPG_FLAG_SIDES) == RPG_FLAG_SIDES) || ((flags[1] & RPG_FLAG_SIDES) == RPG_FLAG_SIDES);
+        const unsigned int vehicles = tables[LCF_VEHICLES_AT + terrain] | ships | (shut ? RPG_NO_LANDING : 0u);
+        map->data[(places * RPG_REGIONS) + at] = terrain | (vehicles << RPG_VEHICLES_AT);
+    }
+}
+
+// the terrain that a walk over the database is in: its number, and whether the walk is in the terrains and in one
+typedef struct
+{
+    unsigned int number;
+    int terrains;
+    int is;
+} LcfTerrain;
+
+// the vehicles of the terrain at the statement of the walk into its place in `vehicles`
+static void lcf_terrain_read(const AtlasWalk *walk, LcfTerrain *own, embed_u32 *vehicles)
+{
+    static const struct
+    {
+        const char *member;
+        unsigned int bit;
+    } s_members[] = {{"boat_pass", RPG_NO_BOAT},
+                     {"ship_pass", RPG_NO_SHIP},
+                     {"airship_land", RPG_NO_LANDING},
+                     {"airship_pass", RPG_NO_AIRSHIP}};
+    own->terrains = (walk->depth == 1u) ? statement_word_is(walk->words[0], "terrains") : own->terrains;
+    const int head =
+        own->terrains && (walk->depth == 2u) && (walk->count > 1u) && statement_word_is(walk->words[0], "Terrain");
+    own->is = (walk->depth <= 2u) ? head : own->is;
+    if (head)
+    {
+        own->number = rpg_whole(walk->words[1], LCF_TERRAINS - 1u);
+        // a terrain is open for an airship alone where the file tells nothing
+        vehicles[own->number] = RPG_NO_BOAT | RPG_NO_SHIP;
+    }
+    for (unsigned int at = head ? 2u : 0u; own->is && (walk->depth <= 3u) && ((at + 1u) < walk->count); at += 2u)
+    {
+        for (unsigned int member = 0u; member < (EMBED_SIZEOF(s_members) / EMBED_SIZEOF(s_members[0])); member += 1u)
+        {
+            const int is = statement_word_is(walk->words[at], s_members[member].member);
+            const int open = statement_word_is(walk->words[at + 1u], "true");
+            const embed_u32 rest = vehicles[own->number] & ~s_members[member].bit;
+            vehicles[own->number] = is ? (rest | (open ? 0u : s_members[member].bit)) : vehicles[own->number];
+        }
     }
 }
 
@@ -118,17 +170,22 @@ static unsigned int lcf_chipset_read(RpgMap *map, StatementWord text)
     embed_u32 *const tables = map->slots;
     StatementWord name = {"", 0u};
     unsigned int speed = 0u;
+    LcfTerrain own = {0};
     int chipsets = 0;
     int is = 0;
     int found = 0;
     for (unsigned int at = 0u; at < LCF_NUMBERS; at += 1u)
     {
-        tables[at] = (at < LCF_LOWER_AT) ? 1u : LCF_SIDES;
+        // a terrain that the database does not have lets no vehicle in
+        tables[at] = (at < LCF_LOWER_AT)      ? 1u
+                     : (at < LCF_VEHICLES_AT) ? LCF_SIDES
+                                              : (RPG_NO_BOAT | RPG_NO_SHIP | RPG_NO_LANDING | RPG_NO_AIRSHIP);
     }
     tables[LCF_UPPER_AT] = LCF_SIDES | LCF_ABOVE;
     while (atlas_walk_next(&walk))
     {
         chipsets = (walk.depth == 1u) ? statement_word_is(walk.words[0], "chipsets") : chipsets;
+        lcf_terrain_read(&walk, &own, tables + LCF_VEHICLES_AT);
         const int head =
             chipsets && (walk.depth == 2u) && (walk.count > 1u) && statement_word_is(walk.words[0], "Chipset");
         is = (walk.depth <= 2u) ? (head && (rpg_whole(walk.words[1], RPG_NUMBER) == map->tileset)) : is;

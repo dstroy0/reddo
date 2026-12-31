@@ -28,13 +28,26 @@
 #define RPG_FLAG_SIDES 0x0fu
 #define RPG_FLAG_OVER 0x10u
 #define RPG_FLAG_KINDS 0x1e0u
+#define RPG_FLAG_BUSH 0x40u
 #define RPG_FLAG_COUNTER 0x80u
+// The marks that stop a vehicle: a boat, a ship, and an airship that comes down
+#define RPG_FLAG_BOAT 0x200u
+#define RPG_FLAG_SHIP 0x400u
+#define RPG_FLAG_LANDING 0x800u
+// What a cell tells of the vehicles. The reader of 2000 and 2003 puts these bits over the terrain of the cell, from the
+// bit RPG_VEHICLES_AT up
+#define RPG_NO_BOAT 1u
+#define RPG_NO_SHIP 2u
+#define RPG_NO_LANDING 4u
+#define RPG_NO_AIRSHIP 8u
+#define RPG_VEHICLES_AT 16u
 #define RPG_FLAG_TERRAIN 12u
 
 // The map on its way: its numbers, then its data, the flags of its tiles, and the place plus 1 of each key in the
-// image. `levels` is the count of its layers of tiles, and `time` is that of a picture of its water in milliseconds.
-// `paths` are the images of its tileset, empty for none. For XP, `pictures` are those of each autotile, and `small` is
-// 1 for one that is a tile alone. The image has `tiles` tiles
+// image. `levels` is the count of its layers of tiles, and `kinds` are the marks that the game reads in each of
+// them. `vx` is 1 for a map of VX, whose tables have a column of their own, and `time` is that of a picture of its
+// water in milliseconds. `paths` are the images of its tileset, empty for none. For XP, `pictures` are those of each
+// autotile, and `small` is 1 for one that is a tile alone. The image has `tiles` tiles
 typedef struct
 {
     const Reddo2dAtlasConvertCfg *args;
@@ -45,6 +58,8 @@ typedef struct
     unsigned int scroll;
     unsigned int side;
     unsigned int levels;
+    unsigned int kinds[RPG_SHADOWS];
+    unsigned int vx;
     unsigned int time;
     unsigned int cyclic;
     const char *regions;

@@ -159,6 +159,17 @@ def passage_of(flags, cells, region):
     names |= {"solid"} if len(sides) == 4 else sides
     for bit, name in ((0x20, "ladder"), (0x40, "bush"), (0x80, "counter"), (0x100, "damage")):
         names |= {name} if any(flags[tile] & bit for tile in cells) else set()
+    def open_for(marks):
+        for tile in cells:
+            if not flags[tile] & 0x10:
+                if not flags[tile] & marks:
+                    return True
+                if flags[tile] & marks == marks:
+                    return False
+        return False
+    names |= set() if open_for(0x200) else {"no_boat"}
+    names |= set() if open_for(0x400) else {"no_ship"}
+    names |= set() if open_for(0x800) and open_for(0x0F) else {"no_landing"}
     terrain = next((flags[tile] >> 12 for tile in cells if flags[tile] >> 12), 0)
     return names | ({"terrain_%d" % terrain} if terrain else set()) | ({"region_%d" % region} if region else set())
 

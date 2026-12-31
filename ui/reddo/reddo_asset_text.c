@@ -707,7 +707,8 @@ static int asset_rpgmaker_map(const char *path)
 {
     char folder[PATH_MAX_LEN];
     char name[REDDO2D_CHAIN_BYTES];
-    return (reddo_path_ends(path, ".rxdata") || reddo_path_ends(path, ".rvdata2") || reddo_path_ends(path, ".lmu")) &&
+    return (reddo_path_ends(path, ".rxdata") || reddo_path_ends(path, ".rvdata") || reddo_path_ends(path, ".rvdata2") ||
+            reddo_path_ends(path, ".lmu")) &&
            reddo_asset_path_cut(path, folder, name) &&
            (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES, .other = "Map") != 0);
 }

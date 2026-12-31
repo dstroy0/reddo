@@ -1,6 +1,6 @@
 # reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-"""The part of `harness.py reddo2d playable` for a map of RPG Maker XP or VX Ace.
+"""The part of `harness.py reddo2d playable` for a map of RPG Maker XP, VX or VX Ace.
 
 The check reads the Marshal files in Python. The shapes of the autotiles come from the sources of mkxp, `mkxp_autotiles.cpp` and
 `mkxp_autotilesvx.cpp`, in a folder `source/old` beside a folder above the project. With no such folder the maps do not go. The pictures,
@@ -15,7 +15,7 @@ import subprocess
 import harness_rpgmaker
 import harness_spine
 
-ENDS = tuple("Map%03d.%s" % (number, end) for number in range(1, 1000) for end in ("rxdata", "rvdata2"))
+ENDS = tuple("Map%03d.%s" % (number, end) for number in range(1, 1000) for end in ("rxdata", "rvdata", "rvdata2"))
 SIDE = 32
 
 
@@ -138,6 +138,10 @@ def project_of(path):
         with open(os.path.join(os.path.dirname(path), name), "rb") as handle:
             return Marshal(handle.read()).value()
     level, xp = of(os.path.basename(path)), path.endswith(".rxdata")
+    if path.endswith(".rvdata"):
+        folder = os.path.join(os.path.dirname(os.path.dirname(path)), "Graphics", "System")
+        names = ["TileA%d" % number for number in range(1, 6)] + ["TileB", "TileC", "TileD", "TileE"]
+        return level, of("System.rvdata"), [os.path.join(folder, name + ".png") for name in names], False
     tileset = of("Tilesets.rxdata" if xp else "Tilesets.rvdata2")[level["tileset_id"]]
     graphics = os.path.join(os.path.dirname(os.path.dirname(path)), "Graphics")
     if xp:
@@ -175,11 +179,21 @@ def level_of(path):
     """The map with the members and the layers of one of MV, the flags of its tiles, and its images."""
     level, tileset, images, xp = project_of(path)
     data, places = table_of(level["data"]), level["width"] * level["height"]
-    last = [0] * places if xp else data[3 * places:]
+    vx = "passages" in tileset and not xp
+    last = [0] * places if xp or vx else data[3 * places:]
+    if vx:
+        wide = level["width"]
+        for at in range(places):
+            walls = [at % wide and 4352 <= data[at - 1 - up] < 8192 for up in (0, wide) if at >= up]
+            ground = 2816 <= data[at] < 4352 and (data[at] - 2816) // 48 % 8 != 6 or 1552 <= data[at] < 1664
+            last[at] = 5 if all(walls) and ground else 0
     flat = data[:3 * places] + [0] * places + [each & 15 for each in last] + [each >> 8 for each in last]
     if xp:
         flags = [table_of(tileset[name]) for name in ("passages", "priorities", "terrain_tags")]
         flags = [passage | (0x10 if priority else 0) | terrain << 12 for passage, priority, terrain in zip(*flags)]
+    elif vx:
+        # the check of the tables wants the mark of a counter for each tile of the last column of A2, and for no other one
+        flags = table_of(tileset["passages"])
     else:
         flags = table_of(tileset["flags"])
     events = [{"id": each["id"], "x": each["x"], "y": each["y"]} for each in level["events"].values()]
@@ -193,6 +207,16 @@ def pictures_xp(images, tile):
         return 1
     _, width, height = harness_rpgmaker.picture(images[tile // 48 - 1])
     return min(8, max(1, width // (SIDE if height == SIDE else 3 * SIDE)))
+
+
+def passage_vx(flags, cells):
+    """The names of the flags of a cell of VX, as `passable?`, `bush?` and `counter?` of its `Game_Map` have them. `cells` has the top first."""
+    def open_for(mark):
+        return next((not flags[tile] & mark for tile in cells if not flags[tile] & 0x10), False)
+    names = {"solid"} if not open_for(1) else set()
+    for mark, name in ((2, "no_boat"), (4, "no_ship"), (8, "no_landing")):
+        names |= set() if open_for(mark) else {name}
+    return names | ({"bush"} if flags[cells[1]] & 0x40 else set()) | ({"counter"} if flags[cells[2]] & 0x80 else set())
 
 
 def rects_xp(folder, images, tile, frame):
@@ -233,7 +257,10 @@ def played(reddo, source, work):
     os.makedirs(os.path.join(work, "Data"))
     level, flags, images, xp = level_of(source)
     folder = sources(os.path.dirname(source))
-    for name in (os.path.basename(source), "Tilesets.rxdata" if xp else "Tilesets.rvdata2"):
+    vx, marks = source.endswith(".rvdata"), list(flags)
+    if vx:
+        flags = [flag & 0x10 | (0x80 if 2816 <= tile < 4352 and (tile - 2816) // 48 % 8 == 7 else 0) for tile, flag in enumerate(flags)]
+    for name in (os.path.basename(source), "Tilesets.rxdata" if xp else "System.rvdata" if vx else "Tilesets.rvdata2"):
         shutil.copyfile(os.path.join(os.path.dirname(source), name), os.path.join(work, "Data", name))
     for path in images:
         if path and os.path.isfile(path):
@@ -252,7 +279,7 @@ def played(reddo, source, work):
         (lambda tile, frame, table: harness_rpgmaker.rects_of(tables, tile, frame, table)),
         edge=lambda tile: harness_rpgmaker.edge_of(tables, tile),
         frames=lambda tile: pictures_xp(images, tile) if xp else harness_rpgmaker.frames_of(tile),
-        passage=(lambda cells, region: passage_xp(flags, cells)) if xp else
+        passage=(lambda cells, region: passage_xp(flags, cells)) if xp else (lambda cells, region: passage_vx(marks, cells)) if vx else
         (lambda cells, region: harness_rpgmaker.passage_of(flags, cells, region)),
         time=375 if xp else 500, levels=3, tables=not xp)
     stem = copy[:-len(os.path.splitext(copy)[1])]

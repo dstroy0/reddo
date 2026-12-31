@@ -88,8 +88,10 @@ def project_of(path):
     with open(path, "rb") as handle:
         level = head_past(handle.read())
     with open(os.path.join(os.path.dirname(path), "RPG_RT.ldb"), "rb") as handle:
-        sets = Chunks(head_past(handle.read())[20]).records()
-    chipset = sets[number_of(level, 1, 1)]
+        database = head_past(handle.read())
+    chipset = Chunks(database[20]).records()[number_of(level, 1, 1)]
+    chipset["terrains"] = {number: tuple(bool(number_of(each, kind, value)) for kind, value in ((5, 0), (6, 0), (7, 1), (9, 1)))
+                           for number, each in Chunks(database[16]).records().items()} if 16 in database else {}
     stem = os.path.join(os.path.dirname(path), "ChipSet", number_name(chipset[2]))
     return level, chipset, next((stem + kind for kind in KINDS if os.path.isfile(stem + kind)), "")
 
@@ -143,7 +145,7 @@ def rects_of(tables, tile, frame, cyclic):
 
 def passage_of(tables, lower, upper):
     """The names of the flags of a cell, as `IsPassableTile`, `IsPassableLowerTile` and `IsCounter` of `Game_Map` have them."""
-    terrains, below, above = tables
+    terrains, below, above, vehicles = tables
     number, top = lower - 1, above[upper - 6001]
     part = number // 1000 if number < 3000 else 3 + (number - 3000) // 50 if number < 4000 else 6 + (number - 4000) // 50 if number < 5000 else 18 + number - 5000
     wall = 4000 <= number < 5000 and below[part] & 0x20 and (number - 4000) % 50 in (20, 21, 22, 23, 33, 34, 35, 36, 37, 42, 43, 45, 46)
@@ -153,6 +155,11 @@ def passage_of(tables, lower, upper):
             names.add(name)
     names = {"solid"} if len(names) == 4 else names
     names |= {"counter"} if top & 0x40 else set()
+    boat, ship, over, land = vehicles.get(terrains[part], (False,) * 4)
+    names |= set() if boat and top & 0x10 else {"no_boat"}
+    names |= set() if ship and top & 0x10 else {"no_ship"}
+    names |= set() if over else {"no_airship"}
+    names |= set() if land and top & 15 and (wall or below[part] & 15) else {"no_landing"}
     return names | ({"terrain_%d" % terrains[part]} if terrains[part] else set()), below[part] & 0x10, top & 0x10
 
 
@@ -173,7 +180,7 @@ def played(reddo, source, work):
     lower = [kept(each, False) for each in shorts_of(level[71])]
     upper = [kept(each, True) for each in shorts_of(level[72])]
     chip = (shorts_of(chipset[3]) if 3 in chipset else [1] * 162, list(chipset.get(4, bytes([15] * 162))),
-            list(chipset.get(5, bytes([31] + [15] * 143))))
+            list(chipset.get(5, bytes([31] + [15] * 143))), chipset["terrains"])
     flags = [0] * 8192
     for one, other in set(zip(lower, upper)):
         _, below, above = passage_of(chip, one, other)

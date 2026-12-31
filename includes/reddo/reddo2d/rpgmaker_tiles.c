@@ -100,6 +100,23 @@ unsigned int rpgmaker_tile_image(unsigned int tile)
     return (tile_shape(tile) < shapes) ? image : RPGMAKER_IMAGES;
 }
 
+int rpgmaker_tile_table(unsigned int tile)
+{
+    return (tile >= TILES_A2) && (tile < TILES_A3) && ((tile_kind(tile) % TILES_KINDS) == (TILES_KINDS - 1u));
+}
+
+int rpgmaker_tile_wall(unsigned int tile)
+{
+    return (tile >= TILES_A3) && (tile < RPGMAKER_TILES);
+}
+
+int rpgmaker_tile_shaded(unsigned int tile)
+{
+    const int ground =
+        (tile >= TILES_A2) && (tile < TILES_A3) && ((tile_kind(tile) % TILES_KINDS) != (TILES_KINDS - 2u));
+    return ground || ((tile >= (TILES_A5 + (2u * TILES_KINDS))) && (tile < TILES_A1));
+}
+
 unsigned int rpgmaker_tile_pictures(unsigned int tile)
 {
     return (rpgmaker_tile_steps(tile) > 1u) ? 3u : 1u;

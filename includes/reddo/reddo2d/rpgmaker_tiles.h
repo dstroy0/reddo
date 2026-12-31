@@ -43,6 +43,13 @@ unsigned int rpgmaker_tile_pictures(unsigned int tile);
 // The steps of the animation of the tile. Water shows its pictures 0, 1, 2 and 1, and a waterfall 0, 1 and 2. Another
 // tile has one step
 unsigned int rpgmaker_tile_steps(unsigned int tile);
+// The columns of A2 in VX. The tiles of the last one are tables. Those of the one before it take no shadow of a wall
+int rpgmaker_tile_table(unsigned int tile);
+// whether the tile is a wall or a roof, which casts a shadow in VX
+int rpgmaker_tile_wall(unsigned int tile);
+// Whether the tile takes the shadow of a wall in VX. These are the tiles of A2 but for one column, and those of A5 but
+// for its two first rows
+int rpgmaker_tile_shaded(unsigned int tile);
 // The parts of the picture `picture` of the tile into `parts`, each one over those before it. A tile of A2 with `table`
 // draws its legs under its front. The answer is their count
 unsigned int rpgmaker_tile_parts(unsigned int tile, unsigned int picture, int table, RpgmakerPart *parts);

@@ -20,7 +20,6 @@
 | F10 | DDS and TGA images as the pages of a bitmap font | open |
 | F11 | a collection of Defold as a room that a game plays | open |
 | F12 | the texts of RPG Maker 2000 and 2003 as readable characters, for a named encoding | open |
-| F15 | a map of RPG Maker VX as a map that a game plays | open |
 | F16 | the draw of a tile of RPG Maker XP by the row of the character | open |
 | F17 | the edge of a table of VX Ace, checked against a source of VX Ace | open |
 | F18 | a map for a game with more than 32 flags, for its regions and its terrains | open |

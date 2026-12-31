@@ -100,6 +100,8 @@ The tiles of a cell give one passage together, and the layer `passage` has it as
 | `solid` | has no open side, and it stops an instance |
 | `no_down`, `no_left`, `no_right`, `no_up` | has that side closed, and another one is open |
 | `ladder`, `bush`, `counter`, `damage` | has a tile with that mark |
+| `no_boat`, `no_ship` | lets no boat or no ship in |
+| `no_landing` | lets no airship land |
 | `terrain_1` to `terrain_15` | has that terrain tag |
 | `region_1` to `region_255` | has that region |
 
@@ -111,8 +113,9 @@ out of the map for a game, and it says so.
 - The import writes no map for a game where the tileset or one of its images is not in the project. It says so.
 - An image that RPG Maker encrypted does not read.
 - The parallax picture, the music and the encounters stay in the text alone.
-- The maps of VX have a text alone. Those of [XP and VX Ace](rpgmaker_ruby.md) go the same way as these, and so do those
-  of [2000 and 2003](rpgmaker_lcf.md).
+
+The maps of [XP, VX and VX Ace](rpgmaker_ruby.md) go the same way as these, and so do those of
+[2000 and 2003](rpgmaker_lcf.md).
 
 ## Another file
 

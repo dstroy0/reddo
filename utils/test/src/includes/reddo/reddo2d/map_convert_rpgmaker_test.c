@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // map_convert_rpgmaker_test.c: the check of a map of RPG Maker as a map for a game. First come the parts of the tiles.
-// Then a small map gives its layers, its flags, its water, its events and its image. A map of VX Ace, one of XP and one
-// of 2000 come after it. Last are the refusals
+// Then a small map gives its layers, its flags, its water, its events and its image. A map of VX Ace, one of XP, one of
+// VX and one of 2000 come after it. Last are the refusals
 #include "../../../../../../includes/reddo/reddo2d/atlas_convert.h"
 #include "../../../../../../includes/reddo/reddo2d/json_text.h"
 #include "../../../../../../includes/reddo/reddo2d/lcf_text.h"
@@ -141,6 +141,10 @@ static const char s_xp_sets[] =
     "    autotile_names [ \"sea\" \"\" \"\" \"\" \"\" \"\" \"\" ]\n    tileset_name \"land\"\n"
     "    passages table Table 387 :\n";
 
+// The system of VX: the empty tile with its star, one that no walk and no boat enters, a star, a bush and a counter
+static const char s_vx_system[] = "format ruby 4.8 strings bare\nvalue object RPG::System :\n"
+                                  "  passages table Table 5 :\n    16 3 16 64 128\n  end\nend\n";
+
 // the text `text` of a file of Ruby as its file. The bytes go into a cell for the caller
 static int ruby_made(const char *text, unsigned int length, char **bytes, embed_word *size)
 {
@@ -175,6 +179,10 @@ static void xp_table_put(VerbaLinea *line, const char *first, const char *last)
 static int ruby_loaded(void *context, const char *path, char **bytes, embed_word *size)
 {
     (void)context;
+    if (same(path, "System.rvdata"))
+    {
+        return ruby_made(s_vx_system, length_of(s_vx_system), bytes, size);
+    }
     if (same(path, "Tilesets.rvdata2"))
     {
         return ruby_made(s_ace_sets, length_of(s_ace_sets), bytes, size);
@@ -344,7 +352,7 @@ static void chipset_checked(void)
                    has(s_made, "name \"layer 2\" width 4 height 1 :\n    data encoding csv :\n      0 0 0 11\n") &&
                    has(s_made, "name \"over 2\" width 4 height 1 :\n    data encoding csv :\n      10 10 10 0\n"),
                "a tile over the characters goes over the events");
-    check_that(has(s_made, "    data encoding csv :\n      12 0 0 13\n") &&
+    check_that(has(s_made, "    data encoding csv :\n      13 12 12 14\n") &&
                    has(s_made, "        property name no_up type bool value true\n"
                                "        property name counter type bool value true\n") &&
                    has(s_made, "        property name terrain_7 type bool value true\n") &&
@@ -378,6 +386,33 @@ static void chipset_tiles_checked(void)
                "a bit of a tile of water makes its quarter deep");
     check_that((rpgmaker_chip_parts(4550u, 0u, parts) == 4u) && (parts[0].from_x == 24u) && (parts[0].from_y == 48u),
                "the last shape of an autotile is the tile alone");
+}
+
+static void vx_checked(void)
+{
+    // The first column is a wall. At its right are the ground of A2, a tile of A5, and a tile of the first row of A5
+    check_that((ruby_converted("format ruby 4.8 strings bare\nvalue object RPG::Map scroll_type 0 :\n"
+                               "  data table Table 3 3 3 :\n    4352 2816 0\n    4352 1552 0\n    4352 1536 0\n"
+                               "    3 1 0\n    4 0 0\n    0 0 0\n    0 0 2\n    0 0 0\n    0 0 0\n  end\nend\n") ==
+                REDDO2D_READ) &&
+                   has(s_made, "width 3 height 3 tilewidth 32 tileheight 32"),
+               "a map of VX gives a map");
+    check_that(
+        has(s_made,
+            "name \"shadow\" width 3 height 3 :\n    data encoding csv :\n      0 9 0\n      0 9 0\n      0 0 0\n"),
+        "a wall casts a shadow on the ground at its right, and not on the first rows of A5");
+    check_that(
+        has(s_made,
+            "        property name solid type bool value true\n        property name no_boat type bool value true\n"),
+        "one mark of VX closes each side, and another one stops a boat");
+    // the counter stands in the second layer, where VX does not read it, and the bush stands there too
+    check_that(has(s_made, "property name bush ") && !has(s_made, "property name counter ") &&
+                   has(s_made, "name \"over 3\" width 3 height 3 :\n    data encoding csv :\n      0 0 2\n"),
+               "VX reads a bush in the second layer and a counter in the first one alone");
+    check_that(!rpgmaker_tile_shaded(2816u + (6u * 48u)) && rpgmaker_tile_shaded(2816u + (7u * 48u)) &&
+                   rpgmaker_tile_table(2816u + (7u * 48u)) && !rpgmaker_tile_table(2816u) &&
+                   rpgmaker_tile_wall(5888u) && !rpgmaker_tile_wall(4351u),
+               "the last column of A2 has the tables, and the one before it takes no shadow");
 }
 
 static void xp_tiles_checked(void)
@@ -481,6 +516,7 @@ int program_main(int word_count, char **words)
     xp_tiles_checked();
     chipset_tiles_checked();
     ruby_checked();
+    vx_checked();
     chipset_checked();
     refusals_checked();
     return check_ended();

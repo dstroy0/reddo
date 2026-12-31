@@ -1,11 +1,14 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// map_convert_rpgmaker_ruby.c: the reader of a map of RPG Maker XP or VX Ace (map_convert_rpgmaker_internal.h). The map
-// is a text already (ruby_text.h), and its tileset comes from the file `Tilesets` beside it.
+// map_convert_rpgmaker_ruby.c: the reader of a map of RPG Maker XP, VX or VX Ace (map_convert_rpgmaker_internal.h). The
+// map is a text already (ruby_text.h), and its tileset comes from the file `Tilesets` beside it. VX has one tileset,
+// whose marks are in the file `System`.
 //
 // VX Ace has the tiles and the flags of MV. Its fourth layer has the shadow of a cell in its four low bits, and the
 // region in the bits from 8 up. XP has three layers, and tables for the passages, the priorities and the terrains. The
-// source is `Game_Map` of the scripts of both programs, and tilemap.cpp of mkxp-z for the autotiles of XP
+// source is `Game_Map` of the scripts of the three programs, and tilemap.cpp of mkxp-z for the autotiles of XP.
+//
+// VX has three layers with the tiles of MV. It casts the shadows of its walls by a rule, as its manual tells
 #include "map.h"
 #include "map_convert_rpgmaker_internal.h"
 #include "memoria_operor/memoria_operor.h"
@@ -111,11 +114,32 @@ static void ruby_layers_placed(const RpgMap *map, unsigned int layers)
     }
 }
 
+// The shadows of the walls of a map of VX. A wall or a roof with another one above it casts a shadow over the left half
+// of the cell at its right. At the top of the map a wall needs none above it
+static void ruby_shadows_cast(const RpgMap *map)
+{
+    embed_u32 *const shadows =
+        (map->data != EMBED_NULL) ? (map->data + ((embed_word)map->width * map->height * RPG_SHADOWS)) : EMBED_NULL;
+    for (unsigned int row = 0u; (shadows != EMBED_NULL) && (row < map->height); row += 1u)
+    {
+        for (unsigned int column = 1u; column < map->width; column += 1u)
+        {
+            const embed_word place = ((embed_word)row * map->width) + column;
+            const int wall = rpgmaker_tile_wall(map->data[place - 1u]) &&
+                             ((row == 0u) || rpgmaker_tile_wall(map->data[place - 1u - map->width]));
+            // the bits of the two quarters at the left
+            shadows[place] = (wall && rpgmaker_tile_shaded(map->data[place])) ? 5u : 0u;
+        }
+    }
+}
+
 void rpg_ruby_map_read(RpgMap *map)
 {
     AtlasWalk walk = {.text = {map->args->text, map->args->length}};
     int is = 0;
     int data = 0;
+    int numbered = 0;
+    unsigned int layers = 0u;
     map->side = RUBY_SIDE;
     map->levels = RUBY_XP_LAYERS;
     while (atlas_walk_next(&walk))
@@ -127,6 +151,7 @@ void rpg_ruby_map_read(RpgMap *map)
         }
         if (is && (walk.depth < 2u))
         {
+            numbered = (ruby_place(&walk, "tileset_id") != 0u) || numbered;
             map->tileset = ruby_number(&walk, "tileset_id", map->tileset);
             map->scroll = ruby_number(&walk, "scroll_type", map->scroll);
         }
@@ -136,7 +161,7 @@ void rpg_ruby_map_read(RpgMap *map)
                           ((walk.depth == 2u) && data && ruby_table(&walk, "item"));
         if (is && table && (walk.count == 7u))
         {
-            const unsigned int layers = rpg_whole(walk.words[5], RUBY_ACE_LAYERS);
+            layers = rpg_whole(walk.words[5], RUBY_ACE_LAYERS);
             const int ace = layers == RUBY_ACE_LAYERS;
             map->width = (layers >= RUBY_XP_LAYERS) ? rpg_whole(walk.words[3], REDDO2D_MAP_PLACES) : 0u;
             map->height = rpg_whole(walk.words[4], REDDO2D_MAP_PLACES);
@@ -148,6 +173,17 @@ void rpg_ruby_map_read(RpgMap *map)
                 ruby_layers_placed(map, layers);
             }
         }
+    }
+    // a map of VX names no tileset, as VX has one alone
+    if ((layers == RUBY_XP_LAYERS) && !numbered)
+    {
+        map->form = RPG_FORM_AUTOTILES;
+        map->time = RUBY_ACE_TIME;
+        map->vx = 1u;
+        map->kinds[0] = RPG_FLAG_COUNTER;
+        map->kinds[1] = RPG_FLAG_BUSH;
+        map->kinds[2] = 0u;
+        ruby_shadows_cast(map);
     }
 }
 
@@ -263,13 +299,45 @@ static void ruby_autotiles_sized(RpgMap *map)
     }
 }
 
+// The tileset of VX from the text `text` of its system. The first four marks of a tile are for a walk, a boat, a ship
+// and an airship that comes down. The marks for a star, a bush and a counter are those of VX Ace
+static unsigned int ruby_system_read(RpgMap *map, StatementWord text)
+{
+    static const char *const s_images[RPGMAKER_IMAGES] = {"TileA1", "TileA2", "TileA3", "TileA4", "TileA5",
+                                                          "TileB",  "TileC",  "TileD",  "TileE"};
+    AtlasWalk walk = {.text = text};
+    int read = 0;
+    while (atlas_walk_next(&walk))
+    {
+        if ((walk.depth == 1u) && ruby_table(&walk, "passages"))
+        {
+            ruby_flags_read(map, &walk, 0u, 0u);
+            read = 1;
+        }
+    }
+    for (unsigned int tile = 0u; tile < RPGMAKER_TILES; tile += 1u)
+    {
+        const embed_u32 own = map->flags[tile];
+        map->flags[tile] = (((own & 1u) != 0u) ? RPG_FLAG_SIDES : 0u) | ((own & 0x0eu) << 8u) |
+                           (own & (RPG_FLAG_OVER | RPG_FLAG_BUSH | RPG_FLAG_COUNTER));
+    }
+    for (unsigned int at = 0u; at < RPGMAKER_IMAGES; at += 1u)
+    {
+        const StatementWord name = {s_images[at], (at < 5u) ? 6u : 5u};
+        (void)rpg_path("../Graphics/System/", name, ".png", map->paths[at]);
+    }
+    return read ? REDDO2D_READ : REDDO2D_NO_IMAGE;
+}
+
 unsigned int rpg_ruby_tileset_read(RpgMap *map)
 {
-    static const char *const s_files[] = {"Tilesets.rvdata2", "Tilesets.rxdata"};
+    const char *const file = (map->vx != 0u)              ? "System.rvdata"
+                             : (map->form == RPG_FORM_XP) ? "Tilesets.rxdata"
+                                                          : "Tilesets.rvdata2";
     char *bytes = EMBED_NULL;
     unsigned int length = 0u;
     unsigned int line = 0u;
-    if (!rpg_loaded(map, s_files[(map->form == RPG_FORM_XP) ? 1u : 0u], &bytes, &length))
+    if (!rpg_loaded(map, file, &bytes, &length))
     {
         return REDDO2D_NO_IMAGE;
     }
@@ -280,9 +348,9 @@ unsigned int rpg_ruby_tileset_read(RpgMap *map)
     g_platform_guard->buf_release(bytes, map->args->owner);
     const char *const made = (answer == REDDO2D_READ) ? platform_text_bytes(&text) : EMBED_NULL;
     // the text is below REDDO2D_FILE_BYTES, its bound
-    answer = (made != EMBED_NULL)
-                 ? ruby_tilesets_read(map, (StatementWord){made, (unsigned int)platform_text_size(&text)})
-                 : REDDO2D_NO_IMAGE;
+    const StatementWord whole = {made, (made != EMBED_NULL) ? (unsigned int)platform_text_size(&text) : 0u};
+    answer = (made == EMBED_NULL) ? REDDO2D_NO_IMAGE
+                                  : ((map->vx != 0u) ? ruby_system_read(map, whole) : ruby_tilesets_read(map, whole));
     platform_text_ended(&text);
     if ((answer == REDDO2D_READ) && (map->form == RPG_FORM_XP))
     {

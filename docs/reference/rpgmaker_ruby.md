@@ -15,7 +15,7 @@ only its own place in the file.
 Git sees a binary file as one thing, and thus it cannot show a change or merge two of them. The text has a line for each
 row of tiles, for each command of an event and for each line of a script.
 
-A game does not play the text. For a map of XP or VX Ace, the import also writes a [map for a game](#the-map-for-a-game).
+A game does not play the text. For a map, the import also writes a [map for a game](#the-map-for-a-game).
 The files of RPG Maker MV and MZ are JSON, and
 [another page](rpgmaker_format.md) has them.
 
@@ -58,7 +58,7 @@ end
 
 ## The map for a game
 
-An import of a map of XP or VX Ace in its project also writes `Map001.game.map` and `Map001.game.png`. They are like those
+An import of a map in its project also writes `Map001.game.map` and `Map001.game.png`. They are like those
 of [a map of MV](rpgmaker_format.md#the-map-for-a-game), with the same layers and the same flags. The side of a tile is
 32 pixels.
 
@@ -66,22 +66,32 @@ of [a map of MV](rpgmaker_format.md#the-map-for-a-game), with the same layers an
 map harbor Map001.game.map
 ```
 
-The tileset comes from `Tilesets.rxdata` or `Tilesets.rvdata2` beside the map. Its images come from `Graphics/Tilesets`,
-and the autotiles of XP from `Graphics/Autotiles`.
+The tileset and its images come from these files:
 
-A map of VX Ace has the tiles and the rules of MV. These are other in XP:
+| Version | The tileset, beside the map | The images |
+|---|---|---|
+| XP | `Tilesets.rxdata` | `Graphics/Tilesets` and `Graphics/Autotiles` |
+| VX | `System.rvdata`, as VX has one tileset | `TileA1.png` to `TileE.png` in `Graphics/System` |
+| VX Ace | `Tilesets.rvdata2` | `Graphics/Tilesets` |
+
+A map of VX or VX Ace has the tiles and the rules of MV. These are other in VX:
+
+- The file does not have the shadows. VX casts them itself, and the import does so too. A wall or a roof with another one
+  above it casts a shadow on the ground at its right.
+- One mark closes all sides of a tile. Thus a cell is `solid` or open.
+- Only a tile of the second layer makes a `bush`, and only a tile of the first layer makes a `counter`.
+
+These are other in XP:
 
 - A tile with a priority of 1 or more goes over the events. RPG Maker XP draws such a tile over a character by the row of
   the character. Here it is always over it.
 - A tile with a priority can close a side of its cell. It opens none, and the tile below it tells of the other sides.
 - An autotile has as many pictures as its image has, 8 at most, and each shows for 375 milliseconds. An image that is 32
   pixels high has a tile alone in each picture.
-- XP does not have shadows, regions or ladders. It does not have floors that hurt.
+- XP does not have shadows, regions, ladders or vehicles. It does not have floors that hurt.
 
 Many games take images from the RTP, a package of RPG Maker that is not in the project. The import then says that an image
 is not there, and it writes no map. Copy the images into the project first.
-
-A map of VX has a text alone.
 
 ## The scripts
 
