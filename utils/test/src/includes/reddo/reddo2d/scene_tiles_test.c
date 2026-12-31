@@ -773,6 +773,55 @@ static void tilemaps_found_checked(void)
                "a tilemap finds its layer of tiles after a layer of an image with the same name");
 }
 
+// A map of two rows of one cell of 16 by 8 pixels, whose layer has the properties `listed`
+#define CHECK_ROWS(listed)                                                                                             \
+    "<map width=\"1\" height=\"2\" tilewidth=\"16\" tileheight=\"8\">"                                                 \
+    "<tileset firstgid=\"1\" name=\"t\" tilewidth=\"16\" tileheight=\"8\" tilecount=\"1\" columns=\"1\">"              \
+    "<image source=\"tiles.png\" width=\"16\" height=\"8\"/></tileset>"                                                \
+    "<layer name=\"ground\" width=\"1\" height=\"2\"><properties>" listed                                              \
+    "</properties><data encoding=\"csv\">1,1</data></layer></map>"
+
+#define CHECK_INDIVIDUAL "<property name=\"tilemap_mode\" value=\"individual\"/>"
+
+// the game of the check with the lines `lines`, and an instance 4 pixels wide at 4, 6 with the depth `depth`
+#define CHECK_DEPTH(lines, depth)                                                                                      \
+    CHECK_TILEMAPS(lines "object hero sprite_index a.hero depth " depth "\ninstance hero 4 6")
+
+// Whether the game `text` with the map `map` shows `upper` where the instance is on the row 0, and `lower` where it is
+// on the row 1. The foot of the row 0 is at 8, and that of the row 1 at 16
+static int between_is(const char *text, const char *map, Color upper, Color lower)
+{
+    return shown_of(text, map) && pixel_is(5u, 7u, upper) && pixel_is(5u, 9u, lower) && pixel_is(1u, 1u, CHECK_GRAY) &&
+           pixel_is(1u, 15u, CHECK_GRAY) && (s_scene.tilemaps_shown == 1u);
+}
+
+static void modes_checked(void)
+{
+    static const char map[] = CHECK_ROWS(CHECK_INDIVIDUAL);
+    check_that(between_is(CHECK_DEPTH("", "-10"), map, CHECK_RED, CHECK_GRAY),
+               "an instance draws over the row above its depth and under the row below it");
+    check_that(between_is(CHECK_DEPTH("", "-8"), map, CHECK_GRAY, CHECK_GRAY) &&
+                   between_is(CHECK_DEPTH("", "-16"), map, CHECK_RED, CHECK_GRAY),
+               "a row draws over an instance at its own depth");
+    check_that(between_is(CHECK_DEPTH("", "-17"), map, CHECK_RED, CHECK_RED) &&
+                   between_is(CHECK_DEPTH("", "0"), map, CHECK_GRAY, CHECK_GRAY),
+               "an instance draws over each row, or under each row, past their depths");
+    check_that(between_is(CHECK_DEPTH("", "-10"),
+                          CHECK_ROWS(CHECK_INDIVIDUAL "<property name=\"sort_offset_y\" "
+                                                      "type=\"int\" value=\"8\"/>"),
+                          CHECK_GRAY, CHECK_GRAY),
+               "a sort offset moves the depth of each row");
+    check_that(
+        between_is(CHECK_DEPTH("tilemap one ground mode individual\n", "-10"), CHECK_ROWS(""), CHECK_RED, CHECK_GRAY) &&
+            between_is(CHECK_DEPTH("tilemap one ground sort_offset_y 8\n", "-10"), map, CHECK_GRAY, CHECK_GRAY),
+        "the keys of a tilemap give the mode and the offset too");
+    check_that(between_is(CHECK_DEPTH("tilemap one ground mode chunk\n", "0"), map, CHECK_RED, CHECK_RED) &&
+                   between_is(CHECK_DEPTH("", "0"), CHECK_ROWS(""), CHECK_RED, CHECK_RED),
+               "a chunk draws whole under the instances, and the tilemap goes before the map");
+    check_that(shown_of(s_text, map) && pixel_is(1u, 1u, CHECK_GRAY) && pixel_is(1u, 15u, CHECK_GRAY),
+               "the rows draw in a room with no instance");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -789,6 +838,7 @@ int program_main(int word_count, char **words)
     moves_checked();
     frames_checked();
     tilemaps_found_checked();
+    modes_checked();
     sort_orders_checked();
     render_orders_checked();
     anchors_checked();

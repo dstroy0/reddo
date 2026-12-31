@@ -208,6 +208,48 @@ static void tmx_checked(void)
                "a gid finds its tileset without its flips, and the gid 0 or a gid past each tileset finds none");
 }
 
+// whether the map `text` reads with a layer whose mode is `individual` and whose sort offset is `offset` pixels
+static int mode_is(const char *text, unsigned int individual, int offset)
+{
+    unsigned int line = 0u;
+    const int is = (read_of(&s_map, text, &line) == REDDO2D_READ) && (s_map.layers_count == 1u) &&
+                   (s_map.layers[0].individual == individual) &&
+                   (s_map.layers[0].sort_offset_y == REDDO2D_FIXED(offset)) && (s_map.gids[0] == 0u);
+    EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_map, .owner = g_view_owner);
+    return is;
+}
+
+// a TMX map of one cell whose layer has the properties `listed`
+#define CHECK_MODE(listed)                                                                                             \
+    "<map width=\"1\" height=\"1\" tilewidth=\"8\" tileheight=\"8\"><layer name=\"a\" width=\"1\" height=\"1\">"       \
+    "<properties>" listed "</properties><data encoding=\"csv\">0</data></layer></map>"
+
+static void modes_checked(void)
+{
+    check_that(mode_is(CHECK_MODE("<property name=\"note\" value=\"individual\"/>"
+                                  "<property name=\"tilemap_mode\" value=\"individual\"/>"
+                                  "<property name=\"sort_offset_y\" type=\"int\" value=\"12\"/>"),
+                       1u, 12),
+               "the properties of a layer of TMX give its mode and its sort offset");
+    check_that(mode_is(CHECK_MODE("<property name=\"tilemap_mode\" value=\"chunk\"/>"
+                                  "<property name=\"sort_offset_y\" value=\"low\"/>"),
+                       0u, 0),
+               "a layer with the mode chunk and an offset that is no number has the defaults");
+    check_that(mode_is("{\"width\": 1, \"height\": 1, \"tilewidth\": 8, \"tileheight\": 8, \"layers\": [{\"type\": "
+                       "\"tilelayer\", \"name\": \"a\", \"width\": 1, \"height\": 1, \"properties\": [{\"name\": "
+                       "\"sort_offset_y\", \"type\": \"int\", \"value\": -4}, {\"name\": \"tilemap_mode\", \"type\": "
+                       "\"string\", \"value\": \"individual\"}], \"data\": [0]}]}",
+                       1u, -4),
+               "the properties of a layer of TMJ give the same");
+    check_that(mode_is("map version 1.10 orientation orthogonal width 1 height 1 tilewidth 8 tileheight 8 infinite 0 "
+                       ":\n  layer id 1 name a width 1 height 1 :\n    properties :\n"
+                       "      property name tilemap_mode value individual\n"
+                       "      property name sort_offset_y type int value 32\n    end\n"
+                       "    data encoding csv :\n      0\n    end\n  end\nend\n",
+                       1u, 32),
+               "the properties of a layer of a map text give the same");
+}
+
 static void tmj_checked(void)
 {
     unsigned int line = 0u;
@@ -818,6 +860,7 @@ int program_main(int word_count, char **words)
     base64_checked();
     orientations_checked();
     orders_checked();
+    modes_checked();
     solids_checked();
     surfaces_checked();
     early_refused();

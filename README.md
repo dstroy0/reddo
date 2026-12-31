@@ -112,7 +112,8 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
   each command of an event has its own statement. So do
   the binary files of [RPG Maker XP, VX and VX Ace](docs/reference/rpgmaker_ruby.md), with the lines of their scripts,
   and those of [RPG Maker 2000 and 2003](docs/reference/rpgmaker_lcf.md). A game
-  plays the maps of each of these versions, with their autotiles, their water and their passages.
+  plays the maps of each of these versions, with their autotiles, their water and their passages. The tiles of XP draw in
+  front of a character or behind it, by its row.
 - **Ren'Py.** Scripts go into [a text](docs/reference/renpy_format.md), and back bit for bit. A game plays the images and
   the simple animations that a script names.
 - **Moving images.** A GIF, an animated PNG or a file of Aseprite becomes

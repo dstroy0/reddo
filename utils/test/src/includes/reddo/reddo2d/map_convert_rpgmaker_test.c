@@ -260,8 +260,11 @@ static void ruby_checked(void)
                "a map of XP gives a map, and its autotile has the pictures of its image");
     check_that(has(s_made, "name \"layer 1\" width 3 height 1 :\n    data encoding csv :\n      1 3 3\n") &&
                    has(s_made, "name \"layer 2\" width 3 height 1 :\n    data encoding csv :\n      0 0 5\n") &&
-                   has(s_made, "name \"over 2\" width 3 height 1 :\n    data encoding csv :\n      0 4 0\n"),
-               "a tile of XP with a priority goes over the events");
+                   has(s_made, "name \"over 2 priority 1\" width 3 height 1 :\n    properties :\n"
+                               "      property name tilemap_mode value individual\n"
+                               "      property name sort_offset_y type int value 0\n    end\n"
+                               "    data encoding csv :\n      0 4 0\n"),
+               "a tile of XP with a priority draws among the instances, at the foot of its cell");
     check_that(has(s_made, "        property name no_left type bool value true\n"
                            "        property name terrain_3 type bool value true\n") &&
                    has(s_made, "        property name solid type bool value true\n") &&

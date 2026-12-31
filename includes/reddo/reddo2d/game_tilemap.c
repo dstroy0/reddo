@@ -8,14 +8,17 @@
 #include "memoria_operor/memoria_operor.h"
 
 // The tables of words of the keys of a tilemap. First come the sort orders, in the order of REDDO2D_SORT_*. Then come
-// the materials, in the order of REDDO2D_MATERIAL_*, and the bounds, in the order of REDDO2D_CHUNK_CULLING_*
+// the materials, in the order of REDDO2D_MATERIAL_*, and the bounds, in the order of REDDO2D_CHUNK_CULLING_*. Last are
+// the modes, a chunk and an individual one
 static const char *const s_orders[] = {"bottom_left", "bottom_right", "top_left", "top_right"};
 static const char *const s_materials[] = {"lit", "unlit"};
 static const char *const s_bounds[] = {"auto", "manual"};
-static const StatementWords s_tilemap_tables[3] = {
+static const char *const s_modes[] = {"chunk", "individual"};
+static const StatementWords s_tilemap_tables[4] = {
     {s_orders, (unsigned int)(EMBED_SIZEOF(s_orders) / EMBED_SIZEOF(s_orders[0]))},
     {s_materials, (unsigned int)(EMBED_SIZEOF(s_materials) / EMBED_SIZEOF(s_materials[0]))},
-    {s_bounds, (unsigned int)(EMBED_SIZEOF(s_bounds) / EMBED_SIZEOF(s_bounds[0]))}};
+    {s_bounds, (unsigned int)(EMBED_SIZEOF(s_bounds) / EMBED_SIZEOF(s_bounds[0]))},
+    {s_modes, (unsigned int)(EMBED_SIZEOF(s_modes) / EMBED_SIZEOF(s_modes[0]))}};
 
 // The keys of a tilemap. The rendering layers are a text, and each other key is a value of REDDO2D_TILEMAP_*
 static const StatementKey s_tilemap_keys[] = {
@@ -28,6 +31,8 @@ static const StatementKey s_tilemap_keys[] = {
     {"detect_chunk_culling_bounds", REDDO2D_TILEMAP_DETECT_CHUNK_CULLING_BOUNDS, STATEMENT_WORD, 2u},
     {"chunk_culling_bounds_x", REDDO2D_TILEMAP_CHUNK_CULLING_BOUNDS_X, STATEMENT_NUMBER, 0u},
     {"chunk_culling_bounds_y", REDDO2D_TILEMAP_CHUNK_CULLING_BOUNDS_Y, STATEMENT_NUMBER, 0u},
+    {"mode", REDDO2D_TILEMAP_MODE, STATEMENT_WORD, 3u},
+    {"sort_offset_y", REDDO2D_TILEMAP_SORT_OFFSET_Y, STATEMENT_NUMBER, 0u},
 };
 
 const StatementKey *game_tilemap_keys(unsigned int *count)
@@ -39,9 +44,16 @@ const StatementKey *game_tilemap_keys(unsigned int *count)
 // The values of a tilemap that its line leaves out. The animations play at the rate of the map file, and each tile
 // stands at the middle of its cell. The order is that of a layer of Tiled, the material is lit, and the scene finds the
 // bounds
-static const double s_tilemap_defaults[REDDO2D_TILEMAP_VALUES] = {
-    1.0, 0.5, 0.5, (double)REDDO2D_SORT_TOP_LEFT, (double)REDDO2D_MATERIAL_LIT, (double)REDDO2D_CHUNK_CULLING_AUTO,
-    0.0, 0.0};
+static const double s_tilemap_defaults[REDDO2D_TILEMAP_VALUES] = {1.0,
+                                                                  0.5,
+                                                                  0.5,
+                                                                  (double)REDDO2D_SORT_TOP_LEFT,
+                                                                  (double)REDDO2D_MATERIAL_LIT,
+                                                                  (double)REDDO2D_CHUNK_CULLING_AUTO,
+                                                                  0.0,
+                                                                  0.0,
+                                                                  (double)REDDO2D_TILEMAP_CHUNK,
+                                                                  0.0};
 
 unsigned int game_tilemap_read(GameRead *read, const StatementWord *words, unsigned int count, unsigned int at)
 {

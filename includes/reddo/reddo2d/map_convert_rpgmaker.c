@@ -653,13 +653,25 @@ static void rpg_tileset_put(const RpgMap *map, VerbaLinea *out)
     mmgr_line_put(out, "  end\n");
 }
 
-// The layer `layer` onto the text, where it has something: 1, or 0
-static int rpg_layer_put(const RpgMap *map, unsigned int layer, unsigned int number, VerbaLinea *out)
+// The place plus 1 in the image of what a layer has at a cell. With a `priority` only the tiles of that priority are in
+// the layer. A priority past the last one counts as the last one
+static unsigned int rpg_slot(const RpgMap *map, unsigned int layer, unsigned int priority, unsigned int column,
+                             unsigned int row)
+{
+    const unsigned int key = rpg_key(map, layer, column, row);
+    const unsigned int own = (key < RPG_KEY_EDGE) ? (map->flags[key] >> RPG_FLAG_PRIORITY) : 0u;
+    const int is = (priority == 0u) || (((own < RPG_PRIORITIES) ? own : RPG_PRIORITIES) == priority);
+    return is ? map->slots[key] : 0u;
+}
+
+// The layer `layer` onto the text, where it has something: 1, or 0. With a `priority` it has the tiles of that one
+static int rpg_layer_put(const RpgMap *map, unsigned int layer, unsigned int priority, unsigned int number,
+                         VerbaLinea *out)
 {
     int has = 0;
     for (unsigned int place = 0u; !has && (place < (map->width * map->height)); place += 1u)
     {
-        has = map->slots[rpg_key(map, layer, place % map->width, place / map->width)] != 0u;
+        has = rpg_slot(map, layer, priority, place % map->width, place / map->width) != 0u;
     }
     if (!has)
     {
@@ -669,10 +681,23 @@ static int rpg_layer_put(const RpgMap *map, unsigned int layer, unsigned int num
     rpg_number_put(out, "id", number);
     mmgr_line_put(out, " name \"");
     mmgr_line_put(out, (layer == RPG_LAYER_REGION) ? map->regions : s_layers[layer]);
+    if (priority != 0u)
+    {
+        mmgr_line_put(out, " priority ");
+        mmgr_line_decimal(out, priority, 1u);
+    }
     mmgr_line_put(out, "\"");
     rpg_number_put(out, "width", map->width);
     rpg_number_put(out, "height", map->height);
     mmgr_line_put(out, (layer >= RPG_LAYER_PASSAGE) ? " visible 0 :\n" : " :\n");
+    if (priority != 0u)
+    {
+        // a tile of XP stands at the foot of its cell, and each priority past the first moves it down by a cell
+        mmgr_line_put(out, "    properties :\n      property name tilemap_mode value individual\n"
+                           "      property name sort_offset_y type int value ");
+        mmgr_line_decimal(out, (priority - 1u) * map->side, 1u);
+        mmgr_line_put(out, "\n    end\n");
+    }
     mmgr_line_put(out, "    data encoding csv :\n");
     for (unsigned int row = 0u; row < map->height; row += 1u)
     {
@@ -680,7 +705,7 @@ static int rpg_layer_put(const RpgMap *map, unsigned int layer, unsigned int num
         for (unsigned int column = 0u; column < map->width; column += 1u)
         {
             mmgr_line_ch(out, ' ');
-            mmgr_line_decimal(out, map->slots[rpg_key(map, layer, column, row)], 1u);
+            mmgr_line_decimal(out, rpg_slot(map, layer, priority, column, row), 1u);
         }
         mmgr_line_ch(out, '\n');
     }
@@ -744,7 +769,13 @@ static void rpg_text_put(const RpgMap *map, VerbaLinea *out)
             rpg_events_put(map, number, out);
             number += 1u;
         }
-        number += rpg_layer_put(map, layer, number, out) ? 1u : 0u;
+        const int sorted = (map->form == RPG_FORM_XP) && (layer >= RPG_LAYER_OVER) && (layer < RPG_LAYER_PASSAGE);
+        // Tiles of one depth with two priorities are in two rows. Thus the order of the priorities shows nothing
+        for (unsigned int priority = sorted ? RPG_PRIORITIES : 0u; sorted && (priority != 0u); priority -= 1u)
+        {
+            number += rpg_layer_put(map, layer, priority, number, out) ? 1u : 0u;
+        }
+        number += (!sorted && rpg_layer_put(map, layer, 0u, number, out)) ? 1u : 0u;
     }
     mmgr_line_put(out, "end\n");
 }

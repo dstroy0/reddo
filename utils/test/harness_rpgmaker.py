@@ -222,7 +222,7 @@ def game_of(path):
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
     layers = []
-    for found in re.finditer(r"  layer id [^\n]*?( visible 0)? :\n    data encoding csv :\n(.*?)    end\n", text, re.S):
+    for found in re.finditer(r"  layer id [^\n]*?( visible 0)? :\n(?:    properties :\n(?:      [^\n]*\n)*    end\n)?    data encoding csv :\n(.*?)    end\n", text, re.S):
         rows = [[int(number) for number in row.split()] for row in found.group(2).splitlines()]
         layers.append((not found.group(1), found.start() > text.index("  objectgroup "), rows))
     steps, flags = {}, {}

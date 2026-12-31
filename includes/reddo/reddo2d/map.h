@@ -68,6 +68,9 @@ typedef struct Reddo2dMapCfg Reddo2dMapCfg;
 // 16.16, 1 for a layer that moves with the view. Its opacity is 16.16 from 0 to 1. Its tint is 0xaarrggbb, its own
 // color times that of each group that holds it, and white where none has one. Then visible is 1 or 0.
 //
+// A layer of tiles whose property `tilemap_mode` is `individual` holds 1 in `individual`, and the pixels of its
+// property `sort_offset_y` in 16.16. Its rows draw among the instances.
+//
 // A layer of tiles holds its first gid in the gids of the map, a layer of objects its first object, each with its
 // count. A layer of an image holds the path of its image
 typedef struct
@@ -81,6 +84,8 @@ typedef struct
     embed_i32 opacity;
     embed_u32 tint;
     unsigned int visible;
+    unsigned int individual;
+    embed_i32 sort_offset_y;
     unsigned int first;
     unsigned int count;
     char image[REDDO2D_MAP_PATH_BYTES];

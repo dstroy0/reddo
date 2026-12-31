@@ -179,6 +179,17 @@ static unsigned int tmx_layer_read(MapRead *read, unsigned int node, unsigned in
     MapGroup group;
     unsigned int answer = tmx_groups(read, node, root, &group);
     answer = (answer == REDDO2D_READ) ? map_layer_put(read, node, kind, &group) : answer;
+    const unsigned int properties =
+        (kind == REDDO2D_MAP_TILE_LAYER) ? tmx_child(xml, node, "properties") : REDDO2D_NONE;
+    for (unsigned int property = properties + 1u;
+         (answer == REDDO2D_READ) && (properties != REDDO2D_NONE) && (property < xml->nodes[properties].end);
+         property = xml->nodes[property].end)
+    {
+        if (tmx_is(xml, property, "property"))
+        {
+            map_layer_property(read, property);
+        }
+    }
     const unsigned int data = (kind == REDDO2D_MAP_TILE_LAYER) ? tmx_child(xml, node, "data") : REDDO2D_NONE;
     const unsigned int image = (kind == REDDO2D_MAP_IMAGE_LAYER) ? tmx_child(xml, node, "image") : REDDO2D_NONE;
     if ((answer == REDDO2D_READ) && (data != REDDO2D_NONE))

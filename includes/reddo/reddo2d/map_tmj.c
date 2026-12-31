@@ -397,6 +397,13 @@ static unsigned int tmj_layer_read(MapRead *read, unsigned int layer, const MapG
     if (statement_word_is(type, "tilelayer"))
     {
         const unsigned int put = map_layer_put(read, layer, REDDO2D_MAP_TILE_LAYER, group);
+        const unsigned int properties = tmj_count(source->text, source->tokens, layer, "properties");
+        unsigned int property = tmj_member(source, layer, "properties") + 1u;
+        for (unsigned int place = 0u; (put == REDDO2D_READ) && (place < properties); place += 1u)
+        {
+            map_layer_property(read, property);
+            property = source->tokens[property].next;
+        }
         return (put == REDDO2D_READ) ? tmj_data_read(read, layer) : put;
     }
     if (!objects && !statement_word_is(type, "imagelayer"))

@@ -5,7 +5,7 @@
 // `tilemap` of the layer gives the order of the walk, the anchor, the light, the bounds and the rate of its tiles.
 //
 // The instances draw in the order of their depth, the deepest first, and in the order of their rows inside one depth.
-// The draw sorts them only where that order changes.
+// The draw sorts them only where that order changes. The rows of an individual layer of tiles draw among them.
 //
 // Each place of the view goes to the pixels of the window times the drawn scale of the scene. Each frame is a drawn
 // frame at that scale. An instance with a turn, or with a scale other than 1 and -1, draws its frame through its
@@ -456,53 +456,147 @@ static void draw_tile(SceneDraw *draw, const Reddo2dMap *map, unsigned int file,
                 &frame, tiles->light, flip, role);
 }
 
-// The tiles of the layer `at` of `map` that the view shows, line after line of its grid, in the order of the layer. A
-// cell outside the view counts where the reach of the layer can bring its tile into the view. The scene counts the
-// layer where one of its tiles shows
-static void draw_tiles(SceneDraw *draw, const Reddo2dMap *map, unsigned int file, unsigned int at)
+// A layer of tiles on its way: its map with its place among the maps, its layer, its grid and its draw. Then come the
+// origin of the layer in the view, and the lines that the view shows, from `next` up to `last`. An individual layer
+// holds the place that its rows sort at below their cells. `shown` is 1 where one of its tiles showed
+typedef struct
 {
-    const Reddo2dMapLayer *const layer = &map->layers[at];
+    const Reddo2dMap *map;
+    const Reddo2dMapLayer *layer;
+    unsigned int file;
     Reddo2dGridForm form;
-    EMBED_CALL(reddo2d_grid.formed, Reddo2dGridCfg, .map_read = map, .form_out = &form);
-    const DrawTilemap tiles = draw_tilemap(draw, map, &form, file, at);
-    const embed_u32 before = draw_recorded(draw, tiles.layer);
-    const embed_i64 *const reach = tiles.reach;
-    embed_i64 origin_x = 0;
-    embed_i64 origin_y = 0;
-    draw_origin(draw, map, at, &origin_x, &origin_y);
+    DrawTilemap tiles;
+    embed_i64 origin_x;
+    embed_i64 origin_y;
+    embed_i32 next;
+    embed_i32 last;
+    embed_i64 sort_offset;
+    unsigned int shown;
+} DrawLines;
+
+// The lines of the layer `at` of `map` that the view shows. A cell outside the view counts where the reach of the layer
+// can bring its tile into the view
+static void draw_lines_begun(const SceneDraw *draw, const Reddo2dMap *map, unsigned int file, unsigned int at,
+                             DrawLines *lines)
+{
+    lines->map = map;
+    lines->layer = &map->layers[at];
+    lines->file = file;
+    EMBED_CALL(reddo2d_grid.formed, Reddo2dGridCfg, .map_read = map, .form_out = &lines->form);
+    lines->tiles = draw_tilemap(draw, map, &lines->form, file, at);
+    lines->origin_x = 0;
+    lines->origin_y = 0;
+    lines->sort_offset = 0;
+    lines->shown = 0u;
+    draw_origin(draw, map, at, &lines->origin_x, &lines->origin_y);
     // The last place of a line whose tiles all end above the view, and of one whose tiles start inside it. A map has
     // 2^20 cells at most, and thus an int holds the count of its lines
-    const embed_i64 above = -origin_y - form.cell_height - reach[REDDO2D_REACH_DOWN];
-    const embed_i64 below = ((embed_i64)draw->height - 1 - origin_y) + reach[REDDO2D_REACH_UP];
-    const embed_i32 first = draw_places(above, form.line_pitch, (embed_i32)form.lines);
-    const embed_i32 last = draw_places(below, form.line_pitch, (embed_i32)form.lines);
-    for (embed_i32 turn = 0; turn < (last - first); turn += 1)
+    const embed_i64 *const reach = lines->tiles.reach;
+    const embed_i64 above = -lines->origin_y - lines->form.cell_height - reach[REDDO2D_REACH_DOWN];
+    const embed_i64 below = ((embed_i64)draw->height - 1 - lines->origin_y) + reach[REDDO2D_REACH_UP];
+    lines->next = draw_places(above, lines->form.line_pitch, (embed_i32)lines->form.lines);
+    lines->last = draw_places(below, lines->form.line_pitch, (embed_i32)lines->form.lines);
+}
+
+// The tiles of the line `line` of the layer `lines` that the view shows, in the order of the layer
+static void draw_line(SceneDraw *draw, DrawLines *lines, embed_i32 line)
+{
+    const Reddo2dMap *const map = lines->map;
+    const DrawTilemap *const tiles = &lines->tiles;
+    const embed_i64 *const reach = tiles->reach;
+    const embed_u32 recorded = draw_recorded(draw, tiles->layer);
+    Reddo2dGridLine row;
+    // a line of the grid, as the count of the lines is the most of `last`
+    EMBED_CALL(reddo2d_grid.line, Reddo2dGridCfg, .map_read = map, .form_read = &lines->form,
+               .line = (unsigned int)line, .line_out = &row);
+    const embed_i64 left = lines->origin_x + row.x;
+    const embed_i64 bottom = lines->origin_y + row.y + lines->form.cell_height + tiles->move_y;
+    const embed_i64 before = -left - lines->form.cell_width - reach[REDDO2D_REACH_RIGHT];
+    const embed_i64 inside = ((embed_i64)draw->width - 1 - left) + reach[REDDO2D_REACH_LEFT];
+    // a line has 65535 cells at most, which an int holds
+    const embed_i32 from = draw_places(before, lines->form.cell_pitch, (embed_i32)row.count);
+    const embed_i32 to = draw_places(inside, lines->form.cell_pitch, (embed_i32)row.count);
+    const embed_i64 start = left + tiles->move_x;
+    for (embed_i32 way = 0; way < (to - from); way += 1)
     {
-        const embed_i32 line = tiles.up ? (last - 1 - turn) : (first + turn);
-        Reddo2dGridLine row;
-        // a line of the grid, as the count of the lines is the most of `last`
-        EMBED_CALL(reddo2d_grid.line, Reddo2dGridCfg, .map_read = map, .form_read = &form, .line = (unsigned int)line,
-                   .line_out = &row);
-        const embed_i64 left = origin_x + row.x;
-        const embed_i64 bottom = origin_y + row.y + form.cell_height + tiles.move_y;
-        const embed_i64 before = -left - form.cell_width - reach[REDDO2D_REACH_RIGHT];
-        const embed_i64 inside = ((embed_i64)draw->width - 1 - left) + reach[REDDO2D_REACH_LEFT];
-        // a line has 65535 cells at most, which an int holds
-        const embed_i32 from = draw_places(before, form.cell_pitch, (embed_i32)row.count);
-        const embed_i32 to = draw_places(inside, form.cell_pitch, (embed_i32)row.count);
-        const embed_i64 start = left + tiles.move_x;
-        for (embed_i32 way = 0; way < (to - from); way += 1)
+        const embed_i32 cell = tiles->back ? (to - 1 - way) : (from + way);
+        // a place inside the gids of the layer, which the grid gives
+        const embed_u32 raw = map->gids[lines->layer->first + (unsigned int)((embed_i32)row.first + (cell * row.step))];
+        if ((raw & REDDO2D_MAP_GID) != 0u)
         {
-            const embed_i32 cell = tiles.back ? (to - 1 - way) : (from + way);
-            // a place inside the gids of the layer, which the grid gives
-            const embed_u32 raw = map->gids[layer->first + (unsigned int)((embed_i32)row.first + (cell * row.step))];
-            if ((raw & REDDO2D_MAP_GID) != 0u)
-            {
-                draw_tile(draw, map, file, raw, start + ((embed_i64)cell * form.cell_pitch), bottom, &tiles);
-            }
+            draw_tile(draw, map, lines->file, raw, start + ((embed_i64)cell * lines->form.cell_pitch), bottom, tiles);
         }
     }
-    draw->scene->tilemaps_shown += (draw_recorded(draw, tiles.layer) > before) ? 1u : 0u;
+    lines->shown |= (draw_recorded(draw, tiles->layer) > recorded) ? 1u : 0u;
+}
+
+// The tiles of the layer `at` of `map` that the view shows, line after line of its grid, in the order of the layer. The
+// scene counts the layer where one of its tiles shows
+static void draw_tiles(SceneDraw *draw, const Reddo2dMap *map, unsigned int file, unsigned int at)
+{
+    DrawLines lines;
+    draw_lines_begun(draw, map, file, at, &lines);
+    for (embed_i32 turn = 0; turn < (lines.last - lines.next); turn += 1)
+    {
+        draw_line(draw, &lines, lines.tiles.up ? (lines.last - 1 - turn) : (lines.next + turn));
+    }
+    draw->scene->tilemaps_shown += lines.shown;
+}
+
+// Whether the layer `at` of `map` draws its rows among the instances, with the pixels of its sort offset in 16.16 into
+// `offset`. The `tilemap` of the game goes before the properties of the map
+static int draw_individual(const SceneDraw *draw, const Reddo2dMap *map, unsigned int file, unsigned int at,
+                           embed_i64 *offset)
+{
+    const unsigned int place = draw->scene->layer_tilemap[file][at];
+    const Reddo2dTilemap *const tilemap = (place != REDDO2D_NONE) ? &draw->world->game->tilemaps[place] : EMBED_NULL;
+    const unsigned int given = (tilemap != EMBED_NULL) ? tilemap->given : 0u;
+    const int moded = ((given >> REDDO2D_TILEMAP_MODE) & 1u) != 0u;
+    const int moved = ((given >> REDDO2D_TILEMAP_SORT_OFFSET_Y) & 1u) != 0u;
+    *offset = moved ? tilemap->value[REDDO2D_TILEMAP_SORT_OFFSET_Y] : map->layers[at].sort_offset_y;
+    return moded ? (tilemap->value[REDDO2D_TILEMAP_MODE] == REDDO2D_FIXED(REDDO2D_TILEMAP_INDIVIDUAL))
+                 : (map->layers[at].individual != 0u);
+}
+
+// The individual layers of the room, each with its next row
+typedef struct
+{
+    DrawLines layer[REDDO2D_MAP_LAYERS];
+    unsigned int count;
+} DrawRows;
+
+// The depth of the next row of the layer `lines`, as an instance has it whose `depth` is its place down below 0. The
+// row has its place at the foot of its cells, with the offset of the layer
+static embed_i64 draw_row_depth(const DrawLines *lines)
+{
+    Reddo2dGridLine row;
+    EMBED_CALL(reddo2d_grid.line, Reddo2dGridCfg, .map_read = lines->map, .form_read = &lines->form,
+               .line = (unsigned int)lines->next, .line_out = &row);
+    return -((embed_i64)row.y + lines->form.cell_height + lines->layer->offset_y + lines->sort_offset);
+}
+
+// The rows of the individual layers that are deeper than `depth`, the deepest first. Of one depth, the row of the first
+// layer of the map comes first
+static void draw_rows_before(SceneDraw *draw, DrawRows *rows, embed_i64 depth)
+{
+    DrawLines *deepest = EMBED_NULL;
+    do
+    {
+        embed_i64 most = depth;
+        deepest = EMBED_NULL;
+        for (unsigned int at = 0u; at < rows->count; at += 1u)
+        {
+            DrawLines *const lines = &rows->layer[at];
+            const embed_i64 own = (lines->next < lines->last) ? draw_row_depth(lines) : depth;
+            deepest = (own > most) ? lines : deepest;
+            most = (own > most) ? own : most;
+        }
+        if (deepest != EMBED_NULL)
+        {
+            draw_line(draw, deepest, deepest->next);
+            deepest->next += 1;
+        }
+    } while (deepest != EMBED_NULL);
 }
 
 // the image of the image layer `at` of `map`, whole, at the origin of the layer
@@ -684,9 +778,9 @@ static unsigned int draw_skinned(const Reddo2dScene *scene, unsigned int object,
     return (place < scene->skin_count[object]) ? (scene->skin_to[object] + place) : sprite;
 }
 
-// Each active instance that draws and has a sprite, in the order of the draw. The sprite of an instance that shows
-// takes its bit
-static void draw_instances(SceneDraw *draw)
+// Each active instance that draws and has a sprite, in the order of the draw, with the rows of the individual layers
+// among them. The sprite of an instance that shows takes its bit
+static void draw_instances(SceneDraw *draw, DrawRows *rows)
 {
     const Reddo2dWorld *const world = draw->world;
     const Reddo2dScene *const scene = draw->scene;
@@ -701,6 +795,7 @@ static void draw_instances(SceneDraw *draw)
         {
             continue;
         }
+        draw_rows_before(draw, rows, world->depth[row]);
         const embed_u32 before = draw_recorded(draw, REDDO2D_LAYER_INSTANCES);
         const unsigned int sprite = draw_skinned(scene, world->object[row], own);
         draw_instance(draw, row, own, sprite);
@@ -708,6 +803,12 @@ static void draw_instances(SceneDraw *draw)
         {
             draw_marked(draw->scene, sprite);
         }
+    }
+    // a depth has 32 bits, and each row is over this one
+    draw_rows_before(draw, rows, -(1LL << 40));
+    for (unsigned int at = 0u; at < rows->count; at += 1u)
+    {
+        draw->scene->tilemaps_shown += rows->layer[at].shown;
     }
 }
 
@@ -750,11 +851,24 @@ unsigned int reddo2d_scene_drawn(const Reddo2dSceneCfg *args)
     const Reddo2dMap *const map =
         ((room != REDDO2D_NONE) && (world->maps != EMBED_NULL)) ? world->maps[room] : EMBED_NULL;
     const unsigned char *const layers = scene_layers_hidden(draw.hidden, room);
+    DrawRows rows;
+    rows.count = 0u;
     for (unsigned int at = 0u; (map != EMBED_NULL) && (at < map->layers_count); at += 1u)
     {
         const unsigned int kind = map->layers[at].kind;
         const int shows = (map->layers[at].visible != 0u) && ((layers == EMBED_NULL) || (layers[at] == 0u));
-        if (shows && (kind == REDDO2D_MAP_TILE_LAYER))
+        embed_i64 offset = 0;
+        const int tiles = shows && (kind == REDDO2D_MAP_TILE_LAYER);
+        const int individual = tiles && draw_individual(&draw, map, room, at, &offset);
+        if (individual)
+        {
+            DrawLines *const lines = &rows.layer[rows.count];
+            draw_lines_begun(&draw, map, room, at, lines);
+            lines->tiles.layer = REDDO2D_LAYER_INSTANCES;
+            lines->sort_offset = offset;
+            rows.count += 1u;
+        }
+        else if (tiles)
         {
             draw_tiles(&draw, map, room, at);
         }
@@ -763,7 +877,7 @@ unsigned int reddo2d_scene_drawn(const Reddo2dSceneCfg *args)
             draw_picture(&draw, map, room, at);
         }
     }
-    draw_instances(&draw);
+    draw_instances(&draw, &rows);
     for (embed_u32 layer = REDDO2D_LAYER_FAR; layer <= REDDO2D_LAYER_FRONT; layer += 1u)
     {
         (void)EMBED_CALL(compositor_compositor_record.end, CompositorLayerCfg, .compositor = args->compositor,

@@ -83,8 +83,10 @@ A map of VX or VX Ace has the tiles and the rules of MV. These are other in VX:
 
 These are other in XP:
 
-- A tile with a priority of 1 or more goes over the events. RPG Maker XP draws such a tile over a character by the row of
-  the character. Here it is always over it.
+- A tile with a priority from 1 to 5 draws in front of a character or behind it, by the row of the character. Each
+  priority has a layer of its own, such as `over 2 priority 1`. The layer has the mode `individual`, and its
+  `sort_offset_y` is 32 pixels for each priority past the first. The character needs a depth that
+  [follows its place](game_format.md#tiles-in-front-of-a-character-and-behind-it).
 - A tile with a priority can close a side of its cell. It opens none, and the tile below it tells of the other sides.
 - An autotile has as many pictures as its image has, 8 at most, and each shows for 375 milliseconds. An image that is 32
   pixels high has a tile alone in each picture.

@@ -931,7 +931,7 @@ static const char s_tilemaps_text[] =
     "map one a.tmx\n"
     "; the layer of the wall\n"
     "tilemap one \"back wall\" animation_frame_rate 2 tile_anchor_y 1 sort_order bottom_left material unlit "
-    "rendering_layers 1 detect_chunk_culling_bounds manual chunk_culling_bounds_x 32\n"
+    "rendering_layers 1 detect_chunk_culling_bounds manual chunk_culling_bounds_x 32 mode individual sort_offset_y -8\n"
     "tilemap one floor\n";
 
 static void tilemaps_checked(void)
@@ -951,7 +951,9 @@ static void tilemaps_checked(void)
             (wall->value[REDDO2D_TILEMAP_MATERIAL] == REDDO2D_FIXED(REDDO2D_MATERIAL_UNLIT)) &&
             (wall->value[REDDO2D_TILEMAP_DETECT_CHUNK_CULLING_BOUNDS] == REDDO2D_FIXED(REDDO2D_CHUNK_CULLING_MANUAL)) &&
             (wall->value[REDDO2D_TILEMAP_CHUNK_CULLING_BOUNDS_X] == REDDO2D_FIXED(32)) &&
-            (wall->value[REDDO2D_TILEMAP_CHUNK_CULLING_BOUNDS_Y] == 0) && (wall->rendering == 2u),
+            (wall->value[REDDO2D_TILEMAP_CHUNK_CULLING_BOUNDS_Y] == 0) && (wall->rendering == 2u) &&
+            (wall->value[REDDO2D_TILEMAP_MODE] == REDDO2D_FIXED(REDDO2D_TILEMAP_INDIVIDUAL)) &&
+            (wall->value[REDDO2D_TILEMAP_SORT_OFFSET_Y] == REDDO2D_FIXED(-8)),
         "a tilemap statement reads with its keys, and a key that the line does not give has its default");
     const Reddo2dTilemap *const ground = &s_game.tilemaps[1];
     check_that(
@@ -961,6 +963,7 @@ static void tilemaps_checked(void)
             (ground->value[REDDO2D_TILEMAP_SORT_ORDER] == REDDO2D_FIXED(REDDO2D_SORT_TOP_LEFT)) &&
             (ground->value[REDDO2D_TILEMAP_MATERIAL] == REDDO2D_FIXED(REDDO2D_MATERIAL_LIT)) &&
             (ground->value[REDDO2D_TILEMAP_DETECT_CHUNK_CULLING_BOUNDS] == REDDO2D_FIXED(REDDO2D_CHUNK_CULLING_AUTO)) &&
+            (ground->value[REDDO2D_TILEMAP_MODE] == REDDO2D_FIXED(REDDO2D_TILEMAP_CHUNK)) &&
             (ground->rendering == REDDO2D_RENDERING_DEFAULT) && (ground->given == 0u) && (ground->line == 5u),
         "a tilemap statement with no key has each default");
     check_that(((wall->given >> REDDO2D_TILEMAP_SORT_ORDER) & 1u) != 0u,

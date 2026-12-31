@@ -219,6 +219,30 @@ def passage_vx(flags, cells):
     return names | ({"bush"} if flags[cells[1]] & 0x40 else set()) | ({"counter"} if flags[cells[2]] & 0x80 else set())
 
 
+def priority_fault(source, game):
+    """The first tile of XP with a priority that its layer sorts at a wrong row, or nothing. The row is that of `handleTile` of mkxp: the foot
+    of the tile, plus 32 pixels for each priority past the first."""
+    level, tileset, _, _ = project_of(source)
+    data, priorities, wide = table_of(level["data"]), table_of(tileset["priorities"]), level["width"]
+    with open(game, encoding="utf-8") as handle:
+        text = handle.read()
+    seen = 0
+    for number, priority, offset, rows in re.findall(r'  layer id \d+ name "over (\d) priority (\d)"[^\n]*\n    properties :\n      property name '
+                                                     r"tilemap_mode value individual\n      property name sort_offset_y type int value (\d+)\n    end\n"
+                                                     r"    data encoding csv :\n(.*?)    end\n", text, re.S):
+        if int(offset) != (int(priority) - 1) * SIDE:
+            return "the priority %s sorts at %s" % (priority, offset)
+        for y, row in enumerate(rows.splitlines()):
+            for x, tile in enumerate(row.split()):
+                if tile != "0":
+                    seen += 1
+                    own = priorities[data[((int(number) - 1) * level["height"] + y) * wide + x]]
+                    if min(own, 5) != int(priority):
+                        return "the cell %d, %d has the priority %d in the layer of %s" % (x, y, own, priority)
+    wanted = sum(1 for tile in data if tile >= 48 and priorities[tile])
+    return "" if seen == wanted else "%d tiles with a priority and not %d" % (seen, wanted)
+
+
 def rects_xp(folder, images, tile, frame):
     """The rectangles of a tile of XP, as `handleTile` and `handleAutotile` of mkxp give them."""
     if tile < 48:
@@ -284,6 +308,8 @@ def played(reddo, source, work):
         time=375 if xp else 500, levels=3, tables=not xp)
     stem = copy[:-len(os.path.splitext(copy)[1])]
     fault = harness_rpgmaker.compared((level, flags, images, SIDE), form, stem + ".game.map", stem + ".game.png")
+    if xp and not fault[0]:
+        fault = (priority_fault(source, stem + ".game.map"), fault[1])
     if not fault[0]:
         shutil.rmtree(work, ignore_errors=True)
     return fault

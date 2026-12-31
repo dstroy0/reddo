@@ -124,6 +124,9 @@ void map_tiles_ended(Reddo2dMap *map, const Reddo2dMapTileset *tileset);
 // The layer at the node `node` of the kind `kind`, inside the groups `group`, put next in the map. The answer is as
 // above
 unsigned int map_layer_put(MapRead *read, unsigned int node, unsigned int kind, const MapGroup *group);
+// The property at the node `node` of the last layer of the map, where it tells how its tiles draw (map.h). Another
+// property, and a value that is not one of those, change nothing
+void map_layer_property(MapRead *read, unsigned int node);
 // The group at the node `node` inside `outer` into `group`. The answer is as above
 unsigned int map_group_filled(MapRead *read, unsigned int node, const MapGroup *outer, MapGroup *group);
 // The object at the node `node` put next in the map, in its last layer. The answer is as above

@@ -433,6 +433,8 @@ unsigned int map_layer_put(MapRead *read, unsigned int node, unsigned int kind, 
     }
     layer->kind = kind;
     layer->visible = own.visible;
+    layer->individual = 0u;
+    layer->sort_offset_y = 0;
     layer->tint = own.tint;
     layer->line = map_line(read->source, node);
     layer->first = (kind == REDDO2D_MAP_TILE_LAYER) ? map->gids_count : map->objects_count;
@@ -440,6 +442,24 @@ unsigned int map_layer_put(MapRead *read, unsigned int node, unsigned int kind, 
     map->gids_count += layer->count;
     map->layers_count += 1u;
     return answer;
+}
+
+void map_layer_property(MapRead *read, unsigned int node)
+{
+    Reddo2dMapLayer *const layer = &read->map->layers[read->map->layers_count - 1u];
+    const StatementWord name = map_word(read->source, node, "name");
+    const StatementWord value = map_word(read->source, node, "value");
+    double number = 0.0;
+    embed_i32 pixels = 0;
+    if (statement_word_is(name, "tilemap_mode"))
+    {
+        layer->individual = statement_word_is(value, "individual") ? 1u : 0u;
+    }
+    if (statement_word_is(name, "sort_offset_y") && (statement_number(value, &number) == REDDO2D_READ) &&
+        (statement_fixed(number, &pixels) == REDDO2D_READ))
+    {
+        layer->sort_offset_y = pixels;
+    }
 }
 
 unsigned int map_object_put(MapRead *read, unsigned int node)

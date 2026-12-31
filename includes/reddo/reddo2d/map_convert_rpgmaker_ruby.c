@@ -241,7 +241,11 @@ static int ruby_tileset_member(RpgMap *map, AtlasWalk *walk)
     }
     if (ruby_table(walk, "priorities"))
     {
-        ruby_flags_read(map, walk, RPG_FLAG_OVER, 0u);
+        ruby_flags_read(map, walk, 0u, RPG_FLAG_PRIORITY);
+        for (unsigned int tile = 0u; tile < RPGMAKER_TILES; tile += 1u)
+        {
+            map->flags[tile] |= ((map->flags[tile] >> RPG_FLAG_PRIORITY) != 0u) ? RPG_FLAG_OVER : 0u;
+        }
         return 1;
     }
     if (ruby_table(walk, "terrain_tags"))

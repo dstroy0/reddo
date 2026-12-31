@@ -496,13 +496,20 @@ typedef struct
 #define REDDO2D_TILEMAP_DETECT_CHUNK_CULLING_BOUNDS 5u
 #define REDDO2D_TILEMAP_CHUNK_CULLING_BOUNDS_X 6u
 #define REDDO2D_TILEMAP_CHUNK_CULLING_BOUNDS_Y 7u
-#define REDDO2D_TILEMAP_VALUES 8u
+#define REDDO2D_TILEMAP_MODE 8u
+#define REDDO2D_TILEMAP_SORT_OFFSET_Y 9u
+#define REDDO2D_TILEMAP_VALUES 10u
 
 // the sort orders of a tilemap, in the order of Unity's: the corner of the map whose tiles draw first
 #define REDDO2D_SORT_BOTTOM_LEFT 0u
 #define REDDO2D_SORT_BOTTOM_RIGHT 1u
 #define REDDO2D_SORT_TOP_LEFT 2u
 #define REDDO2D_SORT_TOP_RIGHT 3u
+
+// How a tilemap draws, in the words of the Tilemap Renderer of Unity. A chunk draws whole, in the order of its map. The
+// rows of an individual one draw among the instances, each at its depth
+#define REDDO2D_TILEMAP_CHUNK 0u
+#define REDDO2D_TILEMAP_INDIVIDUAL 1u
 
 // how the draw finds the bounds of the tiles of a tilemap: from their size, or from the two keys of the bounds
 #define REDDO2D_CHUNK_CULLING_AUTO 0u

@@ -30,6 +30,9 @@
 #define RPG_FLAG_KINDS 0x1e0u
 #define RPG_FLAG_BUSH 0x40u
 #define RPG_FLAG_COUNTER 0x80u
+// The priority of a tile of XP, 1 to 5, in the bits from RPG_FLAG_PRIORITY up. A tile with one draws among the events
+#define RPG_FLAG_PRIORITY 20u
+#define RPG_PRIORITIES 5u
 // The marks that stop a vehicle: a boat, a ship, and an airship that comes down
 #define RPG_FLAG_BOAT 0x200u
 #define RPG_FLAG_SHIP 0x400u

@@ -238,6 +238,8 @@ layer that the map does not hold, and a second `tilemap` of a layer, stop the ga
 | `detect_chunk_culling_bounds` | `auto` finds the bounds of the tiles, and `manual` takes them from the two next keys | `auto` |
 | `chunk_culling_bounds_x` | the pixels past a cell to the left and the right that the draw still shows its tile for | 0 |
 | `chunk_culling_bounds_y` | the pixels past a cell up and down that the draw still shows its tile for | 0 |
+| `mode` | `chunk` draws the layer whole, and `individual` draws its rows among the instances | that of the map, else `chunk` |
+| `sort_offset_y` | the pixels down that the depth of each row of an `individual` layer moves by | that of the map, else 0 |
 
 The anchor moves each tile by its way from the middle of the cell. In an orthogonal map, an anchor of 1 moves a tile by
 half a cell, to the right for `tile_anchor_x` and up for `tile_anchor_y`. The two anchors of an isometric or a staggered
@@ -251,6 +253,27 @@ is not orthogonal, draw as `top_left`.
 
 A tile whose cell is out of the view draws where the bounds reach the view. The `auto` bounds come from the size, the
 offset and the anchor of the tiles. A tile past the `manual` bounds does not draw, though its image can reach the view.
+
+### Tiles in front of a character and behind it
+
+A character can walk behind the top of a tree and in front of its trunk. For this, give the layer of the tree the mode
+`individual`, and give the character a depth that follows its place down:
+
+```text
+tilemap level1 trees mode individual
+step hero.depth.set(self.y)
+step hero.depth.multiply(-1)
+```
+
+Each row of the layer then has a depth of its own. That depth is the place of the foot of the row in the room, below 0,
+and `sort_offset_y` moves it down first. An instance with a greater depth draws under the row. At the same depth the row
+draws over the instance. The rows draw from the top of the map, whatever the `sort_order` is, and that order holds
+inside a row.
+
+Put the origin of the sprite at the feet of the character. The two places are then the same kind of place.
+
+A map can carry the mode too. The layer has a property `tilemap_mode` with the value `individual`, and `sort_offset_y`
+with a number. Tiled writes both as custom properties of the layer. The keys of a `tilemap` go before those of the map.
 
 ## Sounds
 
@@ -293,7 +316,8 @@ of that side. A PNG page with the `Linear` filter keeps its pixels, and the wind
 The boxes of the sprites
 stay in the pixels of the view. Thus a replay gives the same steps at each size of the window.
 
-The instances draw in the order of their depth, the greatest depth first. `image_xscale` and `image_yscale` scale the
+The instances draw in the order of their depth, the greatest depth first. The rows of an `individual` layer of tiles draw
+among them ([Tilemaps](#tilemaps)). `image_xscale` and `image_yscale` scale the
 sprite about its origin, and a negative one also mirrors it. `image_angle` then turns it about its origin. A scale of 0
 draws nothing.
 
