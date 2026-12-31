@@ -72,6 +72,7 @@
         },
         { "label": "menu.edit.shift", "command": "shift", "args": "<right> <down>" },
         "-",
+        { "label": "menu.edit.insert-text", "command": "insert-text", "args": "<text> [x] [y]" },
         { "label": "menu.edit.new-brush", "command": "new-brush", "keys": "Ctrl+B" },
         { "label": "menu.edit.new-sprite-from-selection", "command": "new-sprite-from-selection", "keys": "Ctrl+Alt+N" },
         "-",
@@ -301,7 +302,8 @@
             { "label": "studio.tool.paint-bucket", "command": "paint-bucket", "keys": "G", "checks": "paint-bucket" },
             { "label": "studio.tool.gradient", "command": "gradient", "keys": "Shift+G", "checks": "gradient" },
             { "label": "studio.tool.blur", "command": "blur", "keys": "R", "checks": "blur" },
-            { "label": "studio.tool.jumble", "command": "jumble", "checks": "jumble" }
+            { "label": "studio.tool.jumble", "command": "jumble", "checks": "jumble" },
+            { "label": "studio.tool.text", "command": "text", "keys": "T", "checks": "text" }
           ]
         },
         { "label": "menu.tool.shape-tools", "items": [
@@ -388,6 +390,16 @@
             { "label": "menu.tool.color.foreground-next-color", "command": "foreground-next-color", "keys": "0" },
             { "label": "menu.tool.color.background-previous-color", "command": "background-previous-color" },
             { "label": "menu.tool.color.background-next-color", "command": "background-next-color" }
+          ]
+        },
+        { "label": "menu.tool.text", "items": [
+            { "label": "menu.tool.text.text-size", "command": "text-size", "args": "<pixels>" },
+            { "label": "menu.tool.text.text-sans", "command": "text-sans", "checks": "text-sans" },
+            { "label": "menu.tool.text.text-monospace", "command": "text-monospace", "checks": "text-monospace" },
+            { "label": "menu.tool.text.text-font", "command": "text-font", "args": "<file>", "checks": "text-font" },
+            { "label": "menu.tool.text.toggle-text-bold", "command": "toggle-text-bold", "checks": "toggle-text-bold" },
+            { "label": "menu.tool.text.toggle-text-italic", "command": "toggle-text-italic", "checks": "toggle-text-italic" },
+            { "label": "menu.tool.text.toggle-text-smooth", "command": "toggle-text-smooth", "checks": "toggle-text-smooth" }
           ]
         },
         { "label": "menu.tool.tileset", "items": [

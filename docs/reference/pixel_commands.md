@@ -52,6 +52,7 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Move Selection > Up by the Grid | `Shift+Up` | `move-mask-up-grid` |
 | Move Selection > Down by the Grid | `Shift+Down` | `move-mask-down-grid` |
 | Shift |  | `shift <right> <down>` |
+| Insert Text |  | `insert-text <text> [x] [y]` |
 | New Brush | `Ctrl+B` | `new-brush` |
 | New Sprite From Selection | `Ctrl+Alt+N` | `new-sprite-from-selection` |
 | Replace Color | `Shift+R` | `replace-color [from] [to] [tolerance]` |
@@ -215,6 +216,7 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Paint > Gradient | `Shift+G` | `gradient` |
 | Paint > Blur | `R` | `blur` |
 | Paint > Jumble |  | `jumble` |
+| Paint > Text | `T` | `text` |
 | Shapes > Line | `L` | `line` |
 | Shapes > Curve | `Shift+L` | `curve` |
 | Shapes > Rectangle | `U` | `rectangle` |
@@ -272,6 +274,13 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Color > Next Foreground Color | `0` | `foreground-next-color` |
 | Color > Previous Background Color |  | `background-previous-color` |
 | Color > Next Background Color |  | `background-next-color` |
+| Text > Size |  | `text-size <pixels>` |
+| Text > Sans |  | `text-sans` |
+| Text > Monospace |  | `text-monospace` |
+| Text > Font File |  | `text-font <file>` |
+| Text > Bold |  | `toggle-text-bold` |
+| Text > Italic |  | `toggle-text-italic` |
+| Text > Antialias |  | `toggle-text-smooth` |
 | Tileset > Tiles Mode | `Space+Tab` | `toggle-tiles-mode` |
 | Tileset > Tile |  | `tile <tile>` |
 | Tileset > Flip Horizontal | `Space+X` or `Space+H` | `flip-tile-horizontal` |

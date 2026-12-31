@@ -33,6 +33,10 @@ A selection tool moves the pixels that it selected, and Alt moves a copy of them
 drag outside turns them. Enter puts them down, and Escape gives them up. The arrows move them by one pixel, and Shift
 with an arrow by one cell of the grid. With no selection, the arrows go to the other frames and layers.
 
+The text tool asks for a text where you press, and the text then floats as a paste does. The row over the canvas has its
+size, its font and its style. A text has whole pixels alone, and Antialias gives it soft edges. `insert-text` does the
+same from the command line, and `text-font` takes a `.ttf` file.
+
 F8 shows the picture alone, as large as the window lets it, and F8 or Escape goes back. Ctrl+F hides the panes, and the
 tools go on working.
 

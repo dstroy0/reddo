@@ -142,6 +142,61 @@ static int chosen(const PixelCommandCfg *args)
     return 1;
 }
 
+#define TEXT_FACE 0u
+#define TEXT_BOLD 256u
+#define TEXT_ITALIC 257u
+#define TEXT_SMOOTH 258u
+
+// the size of a text at most
+#define TEXT_SIZE_MOST 512
+
+static int text_sized(const PixelCommandCfg *args)
+{
+    const int size = pixel_word_number(args, 0u, 0);
+    if (!pixel_words_good(args) || (size < 1) || (size > TEXT_SIZE_MOST))
+    {
+        return studio_refused(args->studio, STUDIO_SAY_NUMBER, args->words[0]);
+    }
+    args->studio->text.size = (unsigned int)size;
+    return 1;
+}
+
+static unsigned int *text_toggle(StudioText *text, unsigned int what)
+{
+    return (what == TEXT_BOLD) ? &text->bold : ((what == TEXT_ITALIC) ? &text->italic : &text->smooth);
+}
+
+static int text_chosen(const PixelCommandCfg *args)
+{
+    StudioText *const text = &args->studio->text;
+    if (args->what < TEXT_BOLD)
+    {
+        text->face = args->what;
+        return 1;
+    }
+    unsigned int *const field = text_toggle(text, args->what);
+    *field = (*field == 0u) ? 1u : 0u;
+    return 1;
+}
+
+static int text_font(const PixelCommandCfg *args)
+{
+    StudioText *const text = &args->studio->text;
+    pixel_name_put(text->font, STUDIO_PATH, args->words[0]);
+    text->face = STUDIO_FACE_FILE;
+    return 1;
+}
+
+// a text at x, y, or at the selection, or at the left top of the sprite
+static int text_inserted(const PixelCommandCfg *args)
+{
+    const PixelSprite *const sprite = studio_sprite(args->studio);
+    const Rect box = (sprite->mask != EMBED_NULL) ? pixel_select_box(sprite) : (Rect){0, 0, 0, 0};
+    const int x = pixel_word_number(args, 1u, box.x);
+    const int y = pixel_word_number(args, 2u, box.y);
+    return pixel_words_good(args) && studio_text_put(args->studio, args->words[0], x, y);
+}
+
 // the selected pixels, or the picture of the cel, as the brush of the active tool
 static int brush_made(const PixelCommandCfg *args)
 {
@@ -355,6 +410,7 @@ static const PixelCommand s_tools[] = {
     {"polygon", 0u, PIXEL_COMMAND_FREE, tool_chosen, STUDIO_POLYGON},
     {"blur", 0u, PIXEL_COMMAND_FREE, tool_chosen, STUDIO_BLUR},
     {"jumble", 0u, PIXEL_COMMAND_FREE, tool_chosen, STUDIO_JUMBLE},
+    {"text", 0u, PIXEL_COMMAND_FREE, tool_chosen, STUDIO_TEXT},
     {"use-tool", 2u, 0u, used, 0u},
     {"use-tool-right", 2u, 0u, used, 2u},
     {"brush-size", 1u, FREE, numbered, OPTION_SIZE},
@@ -366,6 +422,14 @@ static const PixelCommand s_tools[] = {
     {"brush-line", 0u, FREE, chosen, CHOICE_BRUSH + PIXEL_BRUSH_LINE},
     {"brush-pattern", 0u, FREE, chosen, TOGGLE_PATTERN},
     {"new-brush", 0u, 0u, brush_made, 0u},
+    {"insert-text", 1u, PIXEL_COMMAND_TEXT, text_inserted, 0u},
+    {"text-size", 1u, FREE, text_sized, 0u},
+    {"text-sans", 0u, FREE, text_chosen, TEXT_FACE + STUDIO_FACE_SANS},
+    {"text-monospace", 0u, FREE, text_chosen, TEXT_FACE + STUDIO_FACE_MONO},
+    {"text-font", 1u, FREE | PIXEL_COMMAND_TEXT, text_font, STUDIO_FACE_FILE},
+    {"toggle-text-bold", 0u, FREE, text_chosen, TEXT_BOLD},
+    {"toggle-text-italic", 0u, FREE, text_chosen, TEXT_ITALIC},
+    {"toggle-text-smooth", 0u, FREE, text_chosen, TEXT_SMOOTH},
     {"tool-opacity", 1u, FREE, numbered, OPTION_OPACITY},
     {"tool-tolerance", 1u, FREE, numbered, OPTION_TOLERANCE},
     {"corner-radius", 1u, FREE, numbered, OPTION_RADIUS},
@@ -474,6 +538,12 @@ int pixel_checked(const Studio *studio, const char *name)
         const unsigned int value = *option_field(&option, command->what);
         return (command->what < TOGGLE_PERFECT) ? (value == (command->what & 255u)) : (value != 0u);
     }
+    if ((command->run == text_chosen) || (command->run == text_font))
+    {
+        // the read of the field changes nothing
+        StudioText text = studio->text;
+        return (command->what < TEXT_BOLD) ? (text.face == command->what) : (*text_toggle(&text, command->what) != 0u);
+    }
     return (doc != EMBED_NULL) && (((command->run == mirrored) && ((doc->symmetry & command->what) != 0u)) ||
                                    ((command->run == wrapped) && (doc->tiled == command->what)) ||
                                    ((command->run == tiled) && (doc->tile_how == command->what)) ||
@@ -483,6 +553,12 @@ int pixel_checked(const Studio *studio, const char *name)
 int pixel_option_number(const Studio *studio, const char *name, int *value)
 {
     const PixelCommand *const command = pixel_command_at(pixel_command_place(name));
+    if ((command != EMBED_NULL) && (command->run == text_sized))
+    {
+        // at most TEXT_SIZE_MOST
+        *value = (int)studio->text.size;
+        return 1;
+    }
     if ((command == EMBED_NULL) || (command->run != numbered) || (command->what > OPTION_STABILIZER))
     {
         return 0;

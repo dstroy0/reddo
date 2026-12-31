@@ -29,6 +29,7 @@ void studio_tool_begun(Studio *studio)
                                              .dynamic_least = 1u,
                                              .sample_all = 1u};
     }
+    studio->text = (StudioText){.size = 12u};
     studio->option[STUDIO_ERASER].brush.size = 4u;
     studio->option[STUDIO_ERASER].brush.type = PIXEL_BRUSH_SQUARE;
     studio->option[STUDIO_BLUR].brush.size = 8u;

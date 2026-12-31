@@ -127,9 +127,31 @@ static int left(const PixelCommandCfg *args)
     return 1;
 }
 
-void pixel_prompt_run(const char *command, const char *text)
+static void number_worded(char *word, int number)
 {
+    VerbaLinea line = mmgr_line_over(word, LABEL_MAX_LEN);
+    mmgr_line_put(&line, (number < 0) ? "-" : "");
+    mmgr_line_decimal(&line, (unsigned int)((number < 0) ? -number : number), 1u);
+    (void)mmgr_line_finish(&line);
+}
+
+void pixel_prompt_run(const PixelPrompt *prompt)
+{
+    const char *const command = prompt->command;
+    const char *const text = prompt->text;
     Studio *const studio = pixel_window()->studio;
+    const PixelCommand *const asked = pixel_command_at(pixel_command_place(command));
+    if ((asked != EMBED_NULL) && ((asked->flags & PIXEL_COMMAND_TEXT) != 0u))
+    {
+        char x[LABEL_MAX_LEN];
+        char y[LABEL_MAX_LEN];
+        number_worded(x, prompt->x);
+        number_worded(y, prompt->y);
+        const unsigned int typed = (prompt->length != 0u) ? 1u : 0u;
+        (void)pixel_window_command(command, (const char *const[]){text, x, y},
+                                   (prompt->placed && (typed != 0u)) ? 3u : typed, 0);
+        return;
+    }
     char cell[2u * STUDIO_VALUE];
     const char *words[REDDO2D_WORDS];
     unsigned int count = 0u;

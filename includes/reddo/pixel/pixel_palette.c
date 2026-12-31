@@ -466,6 +466,11 @@ int pixel_palette_found(PixelSprite *sprite, unsigned int most, unsigned int alp
         exact = bins_cut(bins, used, room - 1u, made);
     }
     pixel_cell_free(bins);
+    if (exact == 0u)
+    {
+        // a palette of no colors leaves nothing to draw with
+        return 1;
+    }
     // the place 0 has no color
     sprite->palette[0] = 0u;
     for (unsigned int at = 0u; at < exact; at += 1u)

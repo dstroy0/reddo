@@ -263,6 +263,21 @@ int studio_copied(Studio *studio, int merged)
     return 1;
 }
 
+// the image and its mask, which this takes over, as floating pixels in the box. Pixels outside the mask do not draw
+static int image_floated(Studio *studio, PixelImage *image, PixelImage *mask, Rect box)
+{
+    StudioFloat *const floating = &studio->floating;
+    floating->base = canvas_kept(studio);
+    floating->image = image;
+    floating->mask = mask;
+    if (image != EMBED_NULL)
+    {
+        pixel_colors_worded(studio_sprite(studio), image);
+    }
+    floating->pasted = 1u;
+    return float_begun(studio, box);
+}
+
 int studio_pasted(Studio *studio, int x, int y, int placed)
 {
     const StudioClip *const clip = &studio->clip;
@@ -276,16 +291,19 @@ int studio_pasted(Studio *studio, int x, int y, int placed)
     {
         return 0;
     }
-    StudioFloat *const floating = &studio->floating;
-    const PixelSprite *const sprite = studio_sprite(studio);
-    floating->base = canvas_kept(studio);
-    floating->image = pixel_image_copied(clip->image);
-    floating->mask = pixel_image_held(clip->mask);
-    if (floating->image != EMBED_NULL)
-    {
-        pixel_colors_worded(sprite, floating->image);
-    }
-    floating->pasted = 1u;
     const Rect box = {placed ? x : clip->x, placed ? y : clip->y, (int)clip->image->width, (int)clip->image->height};
-    return float_begun(studio, box);
+    return image_floated(studio, pixel_image_copied(clip->image), pixel_image_held(clip->mask), box);
+}
+
+int studio_image_floated(Studio *studio, PixelImage *image, int x, int y)
+{
+    studio_stroke_ended(studio);
+    studio_float_landed(studio);
+    if (!studio_paintable(studio))
+    {
+        pixel_image_free(image);
+        return 0;
+    }
+    const Rect box = {x, y, (int)image->width, (int)image->height};
+    return image_floated(studio, image, pixel_image_made(image->width, image->height, 1u), box);
 }

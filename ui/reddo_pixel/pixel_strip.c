@@ -8,7 +8,7 @@
 #include "program/command_line/commands.h"
 #include "window/side_menu.h"
 
-#define STRIP_TOOLS 16u
+#define STRIP_TOOLS 17u
 #define GROUP_MOST 2u
 
 // the tools of a place of the strip, each with its icon. A place with one tool has it twice
@@ -35,6 +35,7 @@ static const StripGroup s_groups[STRIP_TOOLS] = {
     {{STUDIO_ELLIPSE, STUDIO_ELLIPSE_FILLED}, {"tool_ellipse", "tool_ellipse_filled"}},
     {{STUDIO_CONTOUR, STUDIO_POLYGON}, {"tool_contour", "tool_polygon"}},
     {{STUDIO_BLUR, STUDIO_JUMBLE}, {"tool_blur", "tool_jumble"}},
+    {{STUDIO_TEXT, STUDIO_TEXT}, {"tool_text", "tool_text"}},
 };
 
 // the tools as the chrome shows them, with the one of each group that was active last
@@ -165,6 +166,13 @@ static const StripOption s_options[] = {
     {"toggle-pixel-perfect", TOOLS_FREE | TOOL_BIT(STUDIO_CONTOUR)},
     {"stabilizer", TOOLS_FREE},
     {"toggle-sample-all-layers", TOOL_BIT(STUDIO_EYEDROPPER)},
+    {"text-size", TOOL_BIT(STUDIO_TEXT)},
+    {"text-sans", TOOL_BIT(STUDIO_TEXT)},
+    {"text-monospace", TOOL_BIT(STUDIO_TEXT)},
+    {"text-font", TOOL_BIT(STUDIO_TEXT)},
+    {"toggle-text-bold", TOOL_BIT(STUDIO_TEXT)},
+    {"toggle-text-italic", TOOL_BIT(STUDIO_TEXT)},
+    {"toggle-text-smooth", TOOL_BIT(STUDIO_TEXT)},
 };
 
 void pixel_bar_drawn(PixelWindow *window)

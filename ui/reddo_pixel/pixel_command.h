@@ -15,11 +15,12 @@ typedef struct PixelCommandCfg PixelCommandCfg;
 
 // The bits of a command. The first works with no open sprite. The second leaves a stroke or a floating image as it is.
 // A macro does not record the third. The keys of the fourth are free for other commands while the sprite has no
-// selection or the tool does not select
+// selection or the tool does not select. The whole line that a person types for the fifth is its one word
 #define PIXEL_COMMAND_FREE 1u
 #define PIXEL_COMMAND_KEEPS 2u
 #define PIXEL_COMMAND_PASSES 4u
 #define PIXEL_COMMAND_SELECTED 8u
+#define PIXEL_COMMAND_TEXT 16u
 
 // a side of a cell of the grid of a sprite that has none
 #define GRID_SIDE 16

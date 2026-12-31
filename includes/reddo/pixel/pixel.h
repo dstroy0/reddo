@@ -737,7 +737,8 @@ int pixel_palette_sized(PixelSprite *sprite, unsigned int colors);
 void pixel_palette_mapped(PixelSprite *sprite, const unsigned int *places);
 void pixel_palette_sorted(PixelSprite *sprite, unsigned int from, unsigned int to, unsigned int by);
 void pixel_palette_ramp(PixelSprite *sprite, unsigned int from, unsigned int to, unsigned int hue);
-// the palette of `most` colors at the most that the frames of the sprite show
+// The palette of `most` colors at the most that the frames of the sprite show. A sprite with no pixels keeps the
+// palette that it has
 int pixel_palette_found(PixelSprite *sprite, unsigned int most, unsigned int alpha);
 // the palettes of the studio: the files of the folder palettes in the order of their names, and two that it works out
 const BundledFile *bundled_palettes(void);

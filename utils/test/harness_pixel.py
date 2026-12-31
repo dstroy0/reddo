@@ -147,10 +147,16 @@ def recorded(program):
             studio(program, "--macro", kept, "--run", "export-sprite-sheet", out) or apart(out, TABLE["head"]))
 
 
+def refused(program, required, *words):
+    """The words of the command line that the studio must refuse with the text `required`."""
+    said = studio(program, *words)
+    return "" if required in said else "the studio did not refuse it: %s" % (said or "no answer")
+
+
 def layerless(program, command):
     """The command `command` on a sprite with no layer. The studio refuses it."""
-    said = studio(program, "--run", "new-sprite", "8", "8", "--run", "delete-layer", "--run", command)
-    return "" if "There is no layer" in said else "the studio did not refuse it: %s" % (said or "no answer")
+    return refused(program, "There is no layer", "--run", "new-sprite", "8", "8", "--run", "delete-layer", "--run",
+                   command)
 
 
 # The keys that flip or turn a tile or a brush, and the commands that do the same with the pixels
@@ -192,6 +198,15 @@ def faced(program, keys, commands, brush):
     return drawn_alike(program, drawn + put, drawn + pixels)
 
 
+def texted(program):
+    """A text at a place against the same text moved there, with whole pixels of one color alone."""
+    first = ["new-sprite 64 24", "foreground-color 2060c0", "text-size 16"]
+    both, out = first + ["insert-text Hg 5 3"], os.path.join(WORK, "first.png")
+    refusal = drawn_alike(program, both, first + ["insert-text Hg 0 0", "move-mask 5 3"])
+    colors = set() if refusal else {pixel for pixel in picture(out)[2] if pixel[3] != 0}
+    return refusal or ("" if colors == {(0x20, 0x60, 0xc0, 0xff)} else "the text has the colors %s" % sorted(colors))
+
+
 def grid_moved(program):
     """The selected pixels moved by the keys of the grid, against the same move by its numbers."""
     drawn = ["new-sprite 24 24", "foreground-color 2060c0", "pencil", "use-tool 2 2 5 3", "grid-settings 0 0 7 5",
@@ -229,6 +244,16 @@ def studio_checked(names, program):
                     lambda words=words: studio(program, *words, "--run", "select-layer", "Layer 1"))
                    for what, words in (("a new sprite", ("--run", "new-sprite", "8", "8")),
                                        ("an image", (os.path.join("examples", "reddo2d", "pixels", "kuro", "troll.png"),)))]
+        sprite = ("--run", "new-sprite", "8", "8")
+        checks.append(("a text has whole pixels of its color", lambda: texted(program)))
+        drawn = ["foreground-color d95763", "pencil", "use-tool 1 1 5 1"]
+        checks.append(("a new sprite with a palette takes the colors of it", lambda: drawn_alike(
+            program, ["new-sprite 8 8", "color-mode-indexed"] + drawn, ["new-sprite 8 8"] + drawn)))
+        checks.append(("a text of blanks is refused",
+                       lambda: refused(program, "The text has no pixels", *sprite, "--run", "insert-text", "  ")))
+        checks.append(("a font that is not there is refused",
+                       lambda: refused(program, "The font does not read", *sprite, "--run", "text-font", "none.ttf",
+                                       "--run", "insert-text", "a")))
         checks.append(("the keys of the grid move the selected pixels", lambda: grid_moved(program)))
         checks.append(("a recorded macro draws the head again", lambda: recorded(program)))
     failed = 0

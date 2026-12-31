@@ -49,13 +49,17 @@ typedef struct
     int value;
 } PixelSpot;
 
-// The line that asks for the words of a command: the command, and the text that the person typed
+// The line that asks for the words of a command: the command, and the text that the person typed. Where `placed` is 1,
+// the pixel x, y of the sprite goes after the text
 typedef struct
 {
     int open;
     char command[LABEL_MAX_LEN];
     char text[STUDIO_VALUE];
     embed_word length;
+    int placed;
+    int x;
+    int y;
 } PixelPrompt;
 
 // The play of the frames: whether it runs, its tag and its way, and the time of the next frame. `from` is the frame
@@ -207,7 +211,7 @@ void pixel_prompt_drawn(PixelWindow *window, Rect whole);
 void pixel_prompt_opened(PixelWindow *window, const char *command);
 int pixel_prompt_keyed(PixelWindow *window, const char *name);
 // the command run with the words of the text (pixel_window_commands.c)
-void pixel_prompt_run(const char *command, const char *text);
+void pixel_prompt_run(const PixelPrompt *prompt);
 void pixel_prompt_typed(PixelWindow *window, const char *text, unsigned long long size);
 
 // the draws of the parts. Each stays inside `clip`

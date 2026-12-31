@@ -58,7 +58,9 @@
 #define STUDIO_SAY_WINDOW_NONE 37u
 #define STUDIO_SAY_UNSAVED 38u
 #define STUDIO_SAY_BRUSH_NONE 39u
-#define STUDIO_SAYS 40u
+#define STUDIO_SAY_FONT_UNREAD 40u
+#define STUDIO_SAY_TEXT_EMPTY 41u
+#define STUDIO_SAYS 42u
 #define STUDIO_EDIT_OPEN 0u
 #define STUDIO_EDIT_PASTE 1u
 #define STUDIO_EDIT_TRANSFORM 2u
@@ -157,6 +159,22 @@ typedef struct
 
 #define STUDIO_DYNAMIC_SIZE 1u
 #define STUDIO_DYNAMIC_ANGLE 2u
+
+// the fonts of a text: a family of the system, or the file `font`
+#define STUDIO_FACE_SANS 0u
+#define STUDIO_FACE_MONO 1u
+#define STUDIO_FACE_FILE 2u
+
+// the options of a text. A text with `smooth` 0 has whole pixels alone
+typedef struct
+{
+    unsigned int size;
+    unsigned int face;
+    unsigned int bold;
+    unsigned int italic;
+    unsigned int smooth;
+    char font[STUDIO_PATH];
+} StudioText;
 
 // the options of a tool, each tool with its own
 typedef struct
@@ -281,6 +299,7 @@ typedef struct Studio
     unsigned int tool;
     unsigned int tool_before;
     StudioOptions option[STUDIO_TOOLS];
+    StudioText text;
     Color fore;
     Color back;
     unsigned int color_from;
@@ -367,6 +386,8 @@ unsigned int studio_slice_at(const PixelSprite *sprite, unsigned int frame, int 
 // the selected pixels of the layer lifted, or a copy of them; and the image of the clipboard as floating pixels
 int studio_lifted(Studio *studio, int copy);
 int studio_pasted(Studio *studio, int x, int y, int placed);
+// The image as floating pixels with its left top at x, y. It takes the image over
+int studio_image_floated(Studio *studio, PixelImage *image, int x, int y);
 void studio_float_drawn(Studio *studio);
 void studio_float_landed(Studio *studio);
 void studio_float_dropped(Studio *studio);
@@ -375,7 +396,8 @@ int studio_copied(Studio *studio, int merged);
 
 // ---- studio_text.c ----
 
-// the text as an image with the coverage of each pixel in its alpha, in the color `color`
-PixelImage *studio_text_image(const char *text, unsigned int face, unsigned int size, int smooth, Color color);
+// The text `text` in the foreground color as floating pixels. Its first line has its left top at x, y, and a line feed
+// begins the next line
+int studio_text_put(Studio *studio, const char *text, int x, int y);
 
 #endif

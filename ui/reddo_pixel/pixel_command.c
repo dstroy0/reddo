@@ -219,6 +219,8 @@ static const char *const s_says[STUDIO_SAYS] = {
     "studio.say.window-none",
     "studio.say.unsaved",
     "studio.say.brush-none",
+    "studio.say.font-unread",
+    "studio.say.text-empty",
 };
 
 static const char *const s_edits[STUDIO_EDIT_TOOL] = {

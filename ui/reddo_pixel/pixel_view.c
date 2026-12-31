@@ -942,6 +942,16 @@ static void canvas_pressed(PixelWindow *window, const Input *input)
         return;
     }
     s_view.float_held = 0u;
+    if (studio->tool == STUDIO_TEXT)
+    {
+        // the text goes where the press is, after the person typed it
+        window->held = PIXEL_HELD_OTHER;
+        pixel_prompt_opened(window, "insert-text");
+        window->prompt.placed = 1;
+        window->prompt.x = s_view.across;
+        window->prompt.y = s_view.down;
+        return;
+    }
     window->held = PIXEL_HELD_STROKE;
     // Alt picks a color with a tool that paints
     const int picks = ((input->mods & MOD_ALT) != 0u) && tool_brushes(studio->tool);

@@ -570,7 +570,7 @@ int pixel_prompt_keyed(PixelWindow *window, const char *name)
     else if (pixel_name_is(name, "Enter"))
     {
         prompt->open = 0;
-        pixel_prompt_run(prompt->command, prompt->text);
+        pixel_prompt_run(prompt);
     }
     return 1;
 }
