@@ -56,6 +56,19 @@ void studio_begun(Studio *studio)
     studio_tool_begun(studio);
 }
 
+int studio_colors_ranged(const Studio *studio, unsigned int *from, unsigned int *to)
+{
+    const PixelSprite *const sprite = studio_sprite(studio);
+    // the sprite can have fewer colors than the one of the selection
+    if ((sprite == EMBED_NULL) || (studio->color_from == PIXEL_NONE) || (studio->color_to >= sprite->colors))
+    {
+        return 0;
+    }
+    *from = studio->color_from;
+    *to = studio->color_to;
+    return 1;
+}
+
 static void doc_free(StudioDoc *doc)
 {
     for (unsigned int at = 0u; at < doc->count; at += 1u)

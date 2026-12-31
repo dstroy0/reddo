@@ -37,6 +37,11 @@ The text tool asks for a text where you press, and the text then floats as a pas
 size, its font and its style. A text has whole pixels alone, and Antialias gives it soft edges. `insert-text` does the
 same from the command line, and `text-font` takes a `.ttf` file.
 
+F4 opens the palette editor in place of the spectrum. A press on a color selects it, and a drag or Shift selects more.
+Each slider then sets one part of the selected colors: red, green, blue, hue, saturation, value or alpha. The wheel over a
+slider moves it by one. The shading ink and the sort commands take the selected colors too. `select-colors` and
+`palette-red` with the others do the same from the command line.
+
 F8 shows the picture alone, as large as the window lets it, and F8 or Escape goes back. Ctrl+F hides the panes, and the
 tools go on working.
 
@@ -54,6 +59,7 @@ the menu, the keys and `--run`. Two more commands give the window its inputs.
 |---|---|
 | `pixel-pointer to tool pencil` | moves the pointer to a tool or an option |
 | `pixel-pointer to item flip-horizontal` | moves it to the next menu or row on the way to a command |
+| `pixel-pointer to color 9` | moves it to a color of the palette by its place |
 | `pixel-pointer to pixel 4,7` | moves it to a pixel of the sprite. `--speed 0` moves it at once |
 | `pixel-pointer press`, `release`, `click` | presses and releases its button |
 | `pixel-input "key Ctrl+Z" "text 20 12"` | presses keys and types a text |

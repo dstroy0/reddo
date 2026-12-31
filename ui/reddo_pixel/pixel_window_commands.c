@@ -175,7 +175,8 @@ void pixel_prompt_run(const PixelPrompt *prompt)
 
 // The middle of the control `name` of the type `type`. An `item` is the next control on the way to a row of the menus,
 // by the command of the row. A `tool` is a tool of the strip or an option of the row, by its command. A `pixel` is a
-// pixel of the sprite, by its place `x,y`. 1, or 0 where the window has no such control
+// pixel of the sprite, by its place `x,y`, and a `color` is a color of the palette by its place. 1, or 0 where the
+// window has no such control
 static int control_found(PixelWindow *window, const PointerDrive *drive, int *to_x, int *to_y)
 {
     Rect rect = {0, 0, 0, 0};
@@ -205,6 +206,12 @@ static int control_found(PixelWindow *window, const PointerDrive *drive, int *to
         rect = (at < count) ? EMBED_CALL(window_side_menu.button, SideMenuCfg,
                                          .side_menu_read = &window->chrome.side_menu, .frame = &window->frame, .at = at)
                             : window->spot[spot].rect;
+    }
+    else if (pixel_name_is(drive->type, "color"))
+    {
+        int at = 0;
+        return pointer_words_number(drive->name, &at) && (at >= 0) &&
+               pixel_color_point(window, (unsigned int)at, to_x, to_y);
     }
     else if (pixel_name_is(drive->type, "pixel") && (studio_doc(window->studio) != EMBED_NULL))
     {

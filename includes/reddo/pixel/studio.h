@@ -289,6 +289,7 @@ typedef struct
 #define STUDIO_SHOW_ADVANCED 16384u
 #define STUDIO_SHOW_ISOMETRIC 32768u
 #define STUDIO_SHOW_FULL 65536u
+#define STUDIO_SHOW_PALETTE 131072u
 
 typedef struct Studio
 {
@@ -329,6 +330,8 @@ typedef struct Studio
 // ---- studio.c ----
 
 void studio_begun(Studio *studio);
+// The selected colors of the palette of the sprite, from the place `from` to the place `to`: 1, or 0 where it has none
+int studio_colors_ranged(const Studio *studio, unsigned int *from, unsigned int *to);
 void studio_ended(Studio *studio);
 StudioDoc *studio_doc(const Studio *studio);
 // the sprite that shows, or EMBED_NULL with no open sprite

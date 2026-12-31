@@ -116,6 +116,57 @@ Color pixel_hsv_color(PixelHsv hsv, unsigned int alpha)
     return chroma_color(hsv.hue, chroma, hsv.value - chroma, alpha);
 }
 
+unsigned int pixel_tone_most(unsigned int channel)
+{
+    if (channel == PIXEL_TONE_HUE)
+    {
+        return 359u;
+    }
+    return ((channel == PIXEL_TONE_SATURATION) || (channel == PIXEL_TONE_VALUE)) ? 100u : 255u;
+}
+
+// the bits below a part of a color that is a byte of its word
+static unsigned int channel_shift(unsigned int channel)
+{
+    return (channel == PIXEL_TONE_ALPHA) ? 24u : (16u - (8u * channel));
+}
+
+unsigned int pixel_tone(Color color, unsigned int channel)
+{
+    const PixelHsv hsv = pixel_hsv(color);
+    switch (channel)
+    {
+    case PIXEL_TONE_HUE:
+        return (unsigned int)(hsv.hue + 0.5f) % 360u;
+    case PIXEL_TONE_SATURATION:
+        return (unsigned int)((hsv.saturation * 100.0f) + 0.5f);
+    case PIXEL_TONE_VALUE:
+        return (unsigned int)((hsv.value * 100.0f) + 0.5f);
+    default:
+        return (color >> channel_shift(channel)) & 0xffu;
+    }
+}
+
+Color pixel_tone_put(Color color, unsigned int channel, unsigned int value)
+{
+    PixelHsv hsv = pixel_hsv(color);
+    switch (channel)
+    {
+    case PIXEL_TONE_HUE:
+        hsv.hue = (float)value;
+        break;
+    case PIXEL_TONE_SATURATION:
+        hsv.saturation = (float)value / 100.0f;
+        break;
+    case PIXEL_TONE_VALUE:
+        hsv.value = (float)value / 100.0f;
+        break;
+    default:
+        return (color & ~(0xffu << channel_shift(channel))) | (value << channel_shift(channel));
+    }
+    return pixel_hsv_color(hsv, ALPHA_OF(color));
+}
+
 Color pixel_hsl_color(PixelHsv hsl, unsigned int alpha)
 {
     const float chroma = (1.0f - arith_abs_f32((2.0f * hsl.value) - 1.0f)) * hsl.saturation;

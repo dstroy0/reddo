@@ -207,6 +207,20 @@ def texted(program):
     return refusal or ("" if colors == {(0x20, 0x60, 0xc0, 0xff)} else "the text has the colors %s" % sorted(colors))
 
 
+def palette_alike(program, first, other):
+    """The files of the sprites that two lists of commands give. The palette with its alpha is in them."""
+    kept = []
+    for at, lines in enumerate((first, other)):
+        path = os.path.join(WORK, "colors%d.rpx" % at)
+        words = [word for line in ["new-sprite 8 8"] + lines for word in ["--run"] + line.split()]
+        said = studio(program, *words, "--run", "save-copy-as", path)
+        if said:
+            return said
+        with open(path, encoding="utf-8") as handle:
+            kept.append(handle.read())
+    return "" if kept[0] == kept[1] else "the palettes differ"
+
+
 def grid_moved(program):
     """The selected pixels moved by the keys of the grid, against the same move by its numbers."""
     drawn = ["new-sprite 24 24", "foreground-color 2060c0", "pencil", "use-tool 2 2 5 3", "grid-settings 0 0 7 5",
@@ -249,6 +263,13 @@ def studio_checked(names, program):
         drawn = ["foreground-color d95763", "pencil", "use-tool 1 1 5 1"]
         checks.append(("a new sprite with a palette takes the colors of it", lambda: drawn_alike(
             program, ["new-sprite 8 8", "color-mode-indexed"] + drawn, ["new-sprite 8 8"] + drawn)))
+        tones = ["color-mode-indexed", "palette-pico-8", "palette-color 3 336699", "palette-color 4 808080ff"]
+        colors = [[tones + ["select-colors 3 4", "palette-hue 0"], tones + ["palette-color 3 993333"]],
+                  [tones + ["select-colors 3", "palette-alpha 0"], tones + ["palette-color 3 33669900"]],
+                  [tones + ["palette-value 20 3 3"], tones + ["palette-color 3 112233"]]]
+        for at, (short, long) in enumerate(colors):
+            checks.append(("a part of the selected colors, %d" % (at + 1), lambda short=short, long=long: palette_alike(
+                program, short, long)))
         checks.append(("a text of blanks is refused",
                        lambda: refused(program, "The text has no pixels", *sprite, "--run", "insert-text", "  ")))
         checks.append(("a font that is not there is refused",

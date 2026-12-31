@@ -720,6 +720,19 @@ Color pixel_hsv_color(PixelHsv hsv, unsigned int alpha);
 PixelHsv pixel_hsl(Color color);
 Color pixel_hsl_color(PixelHsv hsl, unsigned int alpha);
 Color pixel_mixed(Color one, Color other, float share);
+// The parts of a color, each a whole number from 0 to its most. That is 255 for the parts of RGB and the alpha. It is
+// 359 for the hue, and 100 for the two others of HSV
+#define PIXEL_TONE_RED 0u
+#define PIXEL_TONE_GREEN 1u
+#define PIXEL_TONE_BLUE 2u
+#define PIXEL_TONE_HUE 3u
+#define PIXEL_TONE_SATURATION 4u
+#define PIXEL_TONE_VALUE 5u
+#define PIXEL_TONE_ALPHA 6u
+#define PIXEL_TONES 7u
+unsigned int pixel_tone_most(unsigned int channel);
+unsigned int pixel_tone(Color color, unsigned int channel);
+Color pixel_tone_put(Color color, unsigned int channel, unsigned int value);
 unsigned int pixel_light(Color color);
 
 #define PIXEL_SORT_HUE 0u

@@ -19,6 +19,11 @@
 #define COLOR_SIDE 18
 #define SPECTRUM_HIGH 110
 #define SWATCH_HIGH 30
+#define CHANNEL_HIGH 18
+#define CHANNEL_NAME 14
+#define CHANNEL_NUMBER 26
+// the steps of the colors in the track of a part
+#define CHANNEL_STEPS 24
 #define TIMELINE_HIGH 190
 #define ROW_HIGH 22
 #define NAMES_WIDE 220
@@ -178,6 +183,103 @@ static void spectrum_drawn(PixelWindow *window, Rect rect)
     pixel_spot_put(window, &(PixelSpot){.rect = rect, .part = PIXEL_SPOT_SPECTRUM});
 }
 
+// the part of a color that each track of the palette editor sets, with the command and the message of its name
+typedef struct
+{
+    const char *command;
+    const char *name;
+} ChannelRow;
+static const ChannelRow s_channels[PIXEL_TONES] = {
+    {"palette-red", "studio.channel.red"},
+    {"palette-green", "studio.channel.green"},
+    {"palette-blue", "studio.channel.blue"},
+    {"palette-hue", "studio.channel.hue"},
+    {"palette-saturation", "studio.channel.saturation"},
+    {"palette-value", "studio.channel.value"},
+    {"palette-alpha", "studio.channel.alpha"},
+};
+
+// the parts of the first selected color, each as a track of the colors that it gives
+static void channels_drawn(PixelWindow *window, Rect rect)
+{
+    const Palette *const palette = window->palette;
+    const PixelSprite *const sprite = studio_sprite(window->studio);
+    const int high = pixel_paged(window, CHANNEL_HIGH);
+    const int name = pixel_paged(window, CHANNEL_NAME);
+    const int number = pixel_paged(window, CHANNEL_NUMBER);
+    unsigned int from = 0u;
+    unsigned int to = 0u;
+    if (!studio_colors_ranged(window->studio, &from, &to))
+    {
+        pixel_text_drawn(window, (Rect){rect.x, rect.y, rect.width, high}, command_line_message("studio.palette.none"),
+                         palette->text_3, rect);
+        return;
+    }
+    Color color = sprite->palette[from];
+    if (window->held == PIXEL_HELD_CHANNEL)
+    {
+        color = pixel_tone_put(color, window->color.channel, window->color.value);
+    }
+    for (unsigned int at = 0u; at < PIXEL_TONES; at += 1u)
+    {
+        // the rows are few
+        const Rect row = {rect.x, rect.y + ((int)at * high), rect.width, high};
+        const Rect track = {row.x + name, row.y + 2, row.width - name - number, high - 4};
+        const int most = (int)pixel_tone_most(at);
+        // the part under the pointer has its own number, as a gray has no hue of its own
+        const int held = (window->held == PIXEL_HELD_CHANNEL) && (window->color.channel == at);
+        const int value = held ? (int)window->color.value : (int)pixel_tone(color, at);
+        if (track.width <= 2)
+        {
+            return;
+        }
+        for (int step = 0; step < CHANNEL_STEPS; step += 1)
+        {
+            const int x = track.x + ((step * track.width) / CHANNEL_STEPS);
+            const int next_x = track.x + (((step + 1) * track.width) / CHANNEL_STEPS);
+            const unsigned int part = (unsigned int)((step * most) / (CHANNEL_STEPS - 1));
+            const Color shown = pixel_tone_put(color, at, part);
+            // the pane shows no color through, and thus the alpha is a gray
+            pixel_box_filled(window, (Rect){x, track.y, next_x - x, track.height}, rect,
+                             (at == PIXEL_TONE_ALPHA) ? (0xff000000u | (part * 0x010101u)) : (shown | 0xff000000u));
+        }
+        const int mark = track.x + ((value * (track.width - 1)) / most);
+        pixel_box_filled(window, (Rect){mark - 2, row.y, 5, row.height}, rect, palette->surface);
+        pixel_box_filled(window, (Rect){mark - 1, row.y, 3, row.height}, rect, palette->signal);
+        char text[NUMBER_ROOM];
+        VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+        mmgr_line_decimal(&line, (unsigned int)value, 1u);
+        (void)mmgr_line_finish(&line);
+        pixel_text_drawn(window, (Rect){row.x, row.y, name, high}, command_line_message(s_channels[at].name),
+                         palette->text_3, rect);
+        pixel_text_drawn(window, (Rect){track.x + track.width + 4, row.y, number, high}, text, palette->text, rect);
+        pixel_spot_put(window, &(PixelSpot){.rect = track,
+                                            .part = PIXEL_SPOT_CHANNEL,
+                                            .at = at,
+                                            .command = s_channels[at].command,
+                                            .number = 1,
+                                            .value = value});
+    }
+}
+
+void pixel_panes_moved(PixelWindow *window, const Input *input)
+{
+    PixelColorHold *const hold = &window->color;
+    const int most = (int)pixel_tone_most(hold->channel);
+    const int wide = hold->track.width - 1;
+    const int across = input->x - hold->track.x;
+    const int inside = (across < 0) ? 0 : ((across > wide) ? wide : across);
+    // the sides of a track are above 2, and the value goes from 0 to `most`
+    hold->value = (unsigned int)(((inside * most) + (wide / 2)) / wide);
+    window->owed = 1;
+}
+
+void pixel_panes_released(PixelWindow *window)
+{
+    window->held = PIXEL_HELD_NONE;
+    number_commanded(s_channels[window->color.channel].command, (int)window->color.value);
+}
+
 static void swatch_drawn(PixelWindow *window, Rect rect, Color color, const char *command)
 {
     pixel_box_filled(window, rect, rect, window->palette->line);
@@ -194,7 +296,9 @@ static void colors_drawn(PixelWindow *window, Rect pane)
     const int pad = pixel_paged(window, PAD);
     const int side = pixel_paged(window, COLOR_SIDE);
     const int swatch = pixel_paged(window, SWATCH_HIGH);
-    const int spectrum = pixel_paged(window, SPECTRUM_HIGH);
+    const int edits = (studio->show & STUDIO_SHOW_PALETTE) != 0u;
+    const int spectrum =
+        edits ? ((int)PIXEL_TONES * pixel_paged(window, CHANNEL_HIGH)) : pixel_paged(window, SPECTRUM_HIGH);
     pixel_box_filled(window, pane, pane, palette->surface);
     pixel_spot_put(window, &(PixelSpot){.rect = pane, .part = PIXEL_SPOT_PANE});
     const int wide = pane.width - (2 * pad);
@@ -204,26 +308,42 @@ static void colors_drawn(PixelWindow *window, Rect pane)
     swatch_drawn(window, (Rect){pane.x + pad + ((wide + pad) / 2), foot - swatch, (wide - pad) / 2, swatch},
                  studio->back, "background-color");
     const int spectrum_y = foot - swatch - pad - spectrum;
-    spectrum_drawn(window, (Rect){pane.x + pad, spectrum_y, wide, spectrum});
+    const Rect under = {pane.x + pad, spectrum_y, wide, spectrum};
+    if (edits)
+    {
+        channels_drawn(window, under);
+    }
+    else
+    {
+        spectrum_drawn(window, under);
+    }
     const Rect grid = {pane.x + pad, pane.y + pad, wide, spectrum_y - pane.y - (2 * pad)};
     if ((sprite == EMBED_NULL) || (grid.height <= 0))
     {
         return;
     }
+    unsigned int from = PIXEL_NONE;
+    unsigned int to = 0u;
+    (void)studio_colors_ranged(studio, &from, &to);
     const int across = colors_across(window, grid);
     for (unsigned int at = 0u; at < sprite->colors; at += 1u)
     {
         // the colors are at most a few hundred
         const Rect cell = {grid.x + (((int)at % across) * side), grid.y + (((int)at / across) * side), side, side};
-        const Color color = sprite->palette[at];
+        const int ranged = (at >= from) && (at <= to);
+        // the colors that the pointer changes show at once, and the sprite takes them at the release
+        const Color color = (ranged && (window->held == PIXEL_HELD_CHANNEL))
+                                ? pixel_tone_put(sprite->palette[at], window->color.channel, window->color.value)
+                                : sprite->palette[at];
         const int fore = (color & 0xffffffu) == (studio->fore & 0xffffffu);
         const int back = (color & 0xffffffu) == (studio->back & 0xffffffu);
         if (cell.y >= (grid.y + grid.height))
         {
             break;
         }
-        pixel_box_filled(window, cell, grid, fore ? palette->signal : (back ? palette->text_3 : palette->line));
-        const int edge = (fore || back) ? 2 : 1;
+        const Color frame = ranged ? palette->text : (back ? palette->text_3 : palette->line);
+        pixel_box_filled(window, cell, grid, fore ? palette->signal : frame);
+        const int edge = (fore || back || ranged) ? 2 : 1;
         pixel_box_filled(window,
                          (Rect){cell.x + edge, cell.y + edge, cell.width - (2 * edge), cell.height - (2 * edge)}, grid,
                          color | 0xff000000u);
@@ -231,8 +351,65 @@ static void colors_drawn(PixelWindow *window, Rect pane)
     pixel_spot_put(window, &(PixelSpot){.rect = grid, .part = PIXEL_SPOT_COLORS});
 }
 
+int pixel_color_point(const PixelWindow *window, unsigned int at, int *x, int *y)
+{
+    const PixelSprite *const sprite = studio_sprite(window->studio);
+    const int side = pixel_paged(window, COLOR_SIDE);
+    for (unsigned int spot = 0u; (sprite != EMBED_NULL) && (at < sprite->colors) && (spot < window->spots); spot += 1u)
+    {
+        const Rect grid = window->spot[spot].rect;
+        const int across = colors_across(window, grid);
+        *x = grid.x + (((int)at % across) * side) + (side / 2);
+        *y = grid.y + (((int)at / across) * side) + (side / 2);
+        if (window->spot[spot].part == PIXEL_SPOT_COLORS)
+        {
+            return *y < (grid.y + grid.height);
+        }
+    }
+    return 0;
+}
+
+// The colors from the press to the place `at`, selected where they are not yet. A press outside the editor with no
+// Shift selects none
+static void colors_ranged(PixelWindow *window, unsigned int at, int pressed, unsigned int mods)
+{
+    const Studio *const studio = window->studio;
+    unsigned int from = 0u;
+    unsigned int to = 0u;
+    const int ranged = studio_colors_ranged(studio, &from, &to);
+    const int longer = (mods & MOD_SHIFT) != 0u;
+    if (pressed)
+    {
+        window->color.from = (longer && ranged) ? from : at;
+    }
+    if (((studio->show & STUDIO_SHOW_PALETTE) == 0u) && !longer)
+    {
+        if (ranged && pressed)
+        {
+            (void)pixel_window_command("select-colors", EMBED_NULL, 0u, 0);
+        }
+        return;
+    }
+    const unsigned int first = (at < window->color.from) ? at : window->color.from;
+    const unsigned int last = (at < window->color.from) ? window->color.from : at;
+    if (ranged && (from == first) && (to == last))
+    {
+        return;
+    }
+    char one[NUMBER_ROOM];
+    char other[NUMBER_ROOM];
+    VerbaLinea line = mmgr_line_over(one, EMBED_SIZEOF(one));
+    mmgr_line_decimal(&line, first, 1u);
+    (void)mmgr_line_finish(&line);
+    line = mmgr_line_over(other, EMBED_SIZEOF(other));
+    mmgr_line_decimal(&line, last, 1u);
+    (void)mmgr_line_finish(&line);
+    (void)pixel_window_command("select-colors", (const char *const[]){one, other}, 2u, 0);
+}
+
 static void color_pressed(PixelWindow *window, const PixelSpot *spot, const Input *input)
 {
+    const int pressed = window->held != PIXEL_HELD_COLOR;
     const PixelSprite *const sprite = studio_sprite(window->studio);
     const char *const command = (window->button == BUTTON_RIGHT) ? "background-color" : "foreground-color";
     const int across = input->x - spot->rect.x;
@@ -257,7 +434,12 @@ static void color_pressed(PixelWindow *window, const PixelSpot *spot, const Inpu
         number_commanded("palette-color", (int)at);
         return;
     }
-    color_commanded(command, sprite->palette[at]);
+    colors_ranged(window, at, pressed, input->mods);
+    // a drag over colors selects them, and the color of the press stays the one to draw with
+    if (pressed || (((window->studio->show & STUDIO_SHOW_PALETTE) == 0u) && ((input->mods & MOD_SHIFT) == 0u)))
+    {
+        color_commanded(command, sprite->palette[at]);
+    }
 }
 
 // ---- the timeline ----
@@ -631,6 +813,13 @@ void pixel_panes_pressed(PixelWindow *window, const PixelSpot *spot, const Input
     if ((spot->part == PIXEL_SPOT_COLORS) || (spot->part == PIXEL_SPOT_SPECTRUM))
     {
         color_pressed(window, spot, input);
+    }
+    else if (spot->part == PIXEL_SPOT_CHANNEL)
+    {
+        window->held = PIXEL_HELD_CHANNEL;
+        window->color.channel = spot->at;
+        window->color.track = spot->rect;
+        pixel_panes_moved(window, input);
     }
     else if ((spot->part == PIXEL_SPOT_FRAMES) || (spot->part == PIXEL_SPOT_LAYERS) || (spot->part == PIXEL_SPOT_CELS))
     {

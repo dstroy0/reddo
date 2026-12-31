@@ -72,6 +72,11 @@ STROKES = [
     ("the text tool puts a typed text at the press",
      ["key T", "drag 2,3", "text Hi z", "key Enter", "drag 4,6 5,8", "key Enter"],
      [["insert-text", "Hi z", "3", "5"]]),
+    ("the palette editor sets a part of the selected colors",
+     ["key F4", "colors 5 7", "slide palette-green 1,1", "colors 6", "key B", "drag 1,1 12,1", "colors 7",
+      "drag 1,5 12,5", "key F4"],
+     [["select-colors", "5", "7"], ["palette-green", "255"], ["foreground-color", "d9ff66"], ["pencil"],
+      ["use-tool", "1", "1", "12", "1"], ["foreground-color", "eeff9a"], ["use-tool", "1", "5", "12", "5"]]),
     ("a key makes a layer below",
      ["key B", "drag 2,2 9,2", "key Space+Shift+N", "key X", "drag 5,1 5,6"],
      [["pencil"], ["swap-colors"], ["use-tool", "5", "1", "5", "6"], ["new-layer"], ["swap-colors"],
@@ -113,11 +118,25 @@ class Window:
             raise OSError("the window refused %s: %s" % (" ".join((command,) + words), text))
 
     def step(self, step):
-        """One step of STROKES: a tool of the strip, a drag over pixels, a row of a menu, a key or a text."""
+        """One step of STROKES. A step is a tool of the strip, a row of a menu, a key or a text, or a drag over pixels. It
+        can also be a drag over the colors of the palette, or of a slider to a pixel."""
         kind, _, rest = step.partition(" ")
         if kind == "tool":
             self.run("pixel-pointer", "to", "tool", rest)
             self.run("pixel-pointer", "click")
+        elif kind == "colors":
+            places = rest.split()
+            self.run("pixel-pointer", "to", "color", places[0])
+            self.run("pixel-pointer", "press")
+            for place in places[1:]:
+                self.run("pixel-pointer", "to", "color", place, "--speed", "0")
+            self.run("pixel-pointer", "release")
+        elif kind == "slide":
+            name, place = rest.split()
+            self.run("pixel-pointer", "to", "tool", name)
+            self.run("pixel-pointer", "press")
+            self.run("pixel-pointer", "to", "pixel", place, "--speed", "0")
+            self.run("pixel-pointer", "release")
         elif kind == "drag":
             places = rest.split()
             self.run("pixel-pointer", "to", "pixel", places[0])

@@ -507,6 +507,7 @@ static const PixelCommand s_views[] = {
     {"toggle-snapping", 0u, FREE, shown, STUDIO_SHOW_SNAP},
     {"toggle-onion-skin", 0u, FREE, shown, STUDIO_SHOW_ONION},
     {"toggle-timeline", 0u, FREE, shown, STUDIO_SHOW_TIMELINE},
+    {"toggle-palette-editor", 0u, FREE, shown, STUDIO_SHOW_PALETTE},
     {"toggle-preview", 0u, FREE, shown, STUDIO_SHOW_PREVIEW},
     {"toggle-fullscreen-preview", 0u, FREE, shown, STUDIO_SHOW_FULL},
     {"toggle-advanced-mode", 0u, FREE, shown, STUDIO_SHOW_ADVANCED},

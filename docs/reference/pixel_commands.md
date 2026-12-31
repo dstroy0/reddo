@@ -108,6 +108,15 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Palette > Presets > Web Safe |  | `palette-web-safe` |
 | Palette > Palette Size |  | `palette-size <colors>` |
 | Palette > Color |  | `palette-color <place> [color]` |
+| Palette > Select Colors |  | `select-colors [from] [to]` |
+| Palette > Palette Editor | `F4` | `toggle-palette-editor` |
+| Palette > Set Part > Red |  | `palette-red <red> [from] [to]` |
+| Palette > Set Part > Green |  | `palette-green <green> [from] [to]` |
+| Palette > Set Part > Blue |  | `palette-blue <blue> [from] [to]` |
+| Palette > Set Part > Hue |  | `palette-hue <hue> [from] [to]` |
+| Palette > Set Part > Saturation |  | `palette-saturation <saturation> [from] [to]` |
+| Palette > Set Part > Value |  | `palette-value <value> [from] [to]` |
+| Palette > Set Part > Alpha |  | `palette-alpha <alpha> [from] [to]` |
 | Palette > Create Palette from Current Sprite |  | `palette-from-sprite [colors]` |
 | Palette > Gradient |  | `palette-gradient [from] [to]` |
 | Palette > Gradient by Hue |  | `palette-gradient-hue [from] [to]` |

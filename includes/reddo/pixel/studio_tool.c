@@ -192,10 +192,11 @@ static PixelInk ink_of(Studio *studio, const PixelSprite *sprite)
     }
     if (ink.ink == PIXEL_INK_SHADE)
     {
-        const int ranged = (studio->color_from != PIXEL_NONE) && (studio->color_to < sprite->colors);
-        const unsigned int from = ranged ? studio->color_from : 0u;
+        unsigned int from = 0u;
+        unsigned int to = sprite->colors - 1u;
+        (void)studio_colors_ranged(studio, &from, &to);
         ink.ramp = &sprite->palette[from];
-        ink.ramp_count = ranged ? (studio->color_to - from + 1u) : sprite->colors;
+        ink.ramp_count = to - from + 1u;
     }
     return ink;
 }

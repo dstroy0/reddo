@@ -1020,6 +1020,10 @@ void pixel_view_moved(PixelWindow *window, const Input *input)
         doc->scroll_y = window->held_scroll_y + (float)(input->y - window->held_y);
         window->owed = 1;
     }
+    else if (window->held == PIXEL_HELD_CHANNEL)
+    {
+        pixel_panes_moved(window, input);
+    }
     else if (window->held == PIXEL_HELD_COLOR)
     {
         const PixelSpot *const spot = pixel_view_spot(window, input->x, input->y);
@@ -1076,6 +1080,10 @@ void pixel_view_released(PixelWindow *window, const Input *input)
             pixel_macro_stroke(studio);
         }
         studio_settled(studio);
+    }
+    if (window->held == PIXEL_HELD_CHANNEL)
+    {
+        pixel_panes_released(window);
     }
     s_view.float_held = 0u;
     window->held = PIXEL_HELD_NONE;

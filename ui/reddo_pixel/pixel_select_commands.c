@@ -216,6 +216,13 @@ static int palette_sized(const PixelCommandCfg *args)
     return (sprite != EMBED_NULL) && pixel_palette_sized(sprite, (unsigned int)colors);
 }
 
+// The place `at` of the palette with the color `color`. The foreground follows where it had the color of the place
+static void palette_put(Studio *studio, PixelSprite *sprite, unsigned int at, Color color)
+{
+    studio->fore = (studio->fore == sprite->palette[at]) ? color : studio->fore;
+    sprite->palette[at] = color;
+}
+
 static int palette_colored(const PixelCommandCfg *args)
 {
     const int at = pixel_word_number(args, 0u, 0);
@@ -229,18 +236,23 @@ static int palette_colored(const PixelCommandCfg *args)
     {
         return 0;
     }
-    sprite->palette[at] = color;
+    palette_put(args->studio, sprite, (unsigned int)at, color);
     return 1;
 }
 
-// the colors from the first word to the second: the selected ones of the palette with no words, or each one
-static int palette_ranged(const PixelCommandCfg *args, unsigned int *from, unsigned int *to)
+// The colors from the word `word` to the next one. With no words they are the selected ones, or each one of the palette
+static int palette_ranged(const PixelCommandCfg *args, unsigned int word, unsigned int *from, unsigned int *to)
 {
     const Studio *const studio = args->studio;
     const int last = (int)studio_sprite(studio)->colors - 1;
-    const int ranged = studio->color_from != PIXEL_NONE;
-    const int first = pixel_word_number(args, 0u, ranged ? (int)studio->color_from : 0);
-    const int end = pixel_word_number(args, 1u, ranged ? (int)studio->color_to : last);
+    unsigned int one = 0u;
+    unsigned int other = (unsigned int)last;
+    if (args->count <= word)
+    {
+        (void)studio_colors_ranged(studio, &one, &other);
+    }
+    const int first = pixel_word_number(args, word, (int)one);
+    const int end = pixel_word_number(args, word + 1u, (int)other);
     if (!pixel_words_good(args) || (first < 0) || (end < first) || (end > last))
     {
         return studio_refused(args->studio, STUDIO_SAY_WORDS, args->name);
@@ -254,7 +266,7 @@ static int palette_sorted(const PixelCommandCfg *args)
 {
     unsigned int from = 0u;
     unsigned int to = 0u;
-    PixelSprite *const sprite = palette_ranged(args, &from, &to) ? pixel_command_edit(args) : EMBED_NULL;
+    PixelSprite *const sprite = palette_ranged(args, 0u, &from, &to) ? pixel_command_edit(args) : EMBED_NULL;
     if (sprite == EMBED_NULL)
     {
         return 0;
@@ -267,12 +279,55 @@ static int palette_mixed(const PixelCommandCfg *args)
 {
     unsigned int from = 0u;
     unsigned int to = 0u;
-    PixelSprite *const sprite = palette_ranged(args, &from, &to) ? pixel_command_edit(args) : EMBED_NULL;
+    PixelSprite *const sprite = palette_ranged(args, 0u, &from, &to) ? pixel_command_edit(args) : EMBED_NULL;
     if (sprite == EMBED_NULL)
     {
         return 0;
     }
     pixel_palette_ramp(sprite, from, to, args->what);
+    return 1;
+}
+
+// one part of each color put to the first word
+static int palette_channeled(const PixelCommandCfg *args)
+{
+    unsigned int from = 0u;
+    unsigned int to = 0u;
+    const int value = pixel_word_number(args, 0u, -1);
+    if (!pixel_words_good(args) || (value < 0) || (value > (int)pixel_tone_most(args->what)))
+    {
+        return studio_refused(args->studio, STUDIO_SAY_NUMBER, args->words[0]);
+    }
+    PixelSprite *const sprite = palette_ranged(args, 1u, &from, &to) ? pixel_command_edit(args) : EMBED_NULL;
+    if (sprite == EMBED_NULL)
+    {
+        return 0;
+    }
+    for (unsigned int at = from; at <= to; at += 1u)
+    {
+        palette_put(args->studio, sprite, at, pixel_tone_put(sprite->palette[at], args->what, (unsigned int)value));
+    }
+    return 1;
+}
+
+// the colors that the commands of the palette and the shading ink take. No words select none
+static int colors_selected(const PixelCommandCfg *args)
+{
+    Studio *const studio = args->studio;
+    studio->color_from = PIXEL_NONE;
+    studio->color_to = PIXEL_NONE;
+    if (args->count == 0u)
+    {
+        return 1;
+    }
+    const int first = pixel_word_number(args, 0u, 0);
+    const int end = pixel_word_number(args, 1u, first);
+    if (!pixel_words_good(args) || (first < 0) || (end < first) || (end >= (int)studio_sprite(studio)->colors))
+    {
+        return studio_refused(studio, STUDIO_SAY_WORDS, args->name);
+    }
+    studio->color_from = (unsigned int)first;
+    studio->color_to = (unsigned int)end;
     return 1;
 }
 
@@ -315,6 +370,14 @@ static const PixelCommand s_colors[] = {
     {"palette-web-safe", 0u, 0u, palette_preset, PIXEL_PRESET_WEB},
     {"palette-size", 1u, 0u, palette_sized, 0u},
     {"palette-color", 1u, 0u, palette_colored, 0u},
+    {"palette-red", 1u, 0u, palette_channeled, PIXEL_TONE_RED},
+    {"palette-green", 1u, 0u, palette_channeled, PIXEL_TONE_GREEN},
+    {"palette-blue", 1u, 0u, palette_channeled, PIXEL_TONE_BLUE},
+    {"palette-hue", 1u, 0u, palette_channeled, PIXEL_TONE_HUE},
+    {"palette-saturation", 1u, 0u, palette_channeled, PIXEL_TONE_SATURATION},
+    {"palette-value", 1u, 0u, palette_channeled, PIXEL_TONE_VALUE},
+    {"palette-alpha", 1u, 0u, palette_channeled, PIXEL_TONE_ALPHA},
+    {"select-colors", 0u, PIXEL_COMMAND_KEEPS, colors_selected, 0u},
     {"palette-gradient", 0u, 0u, palette_mixed, 0u},
     {"palette-gradient-hue", 0u, 0u, palette_mixed, 1u},
     {"palette-from-sprite", 0u, 0u, palette_found, 0u},

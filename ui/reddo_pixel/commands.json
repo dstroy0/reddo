@@ -156,6 +156,18 @@
             },
             { "label": "menu.sprite.palette.palette-size", "command": "palette-size", "args": "<colors>" },
             { "label": "menu.sprite.palette.palette-color", "command": "palette-color", "args": "<place> [color]" },
+            { "label": "menu.sprite.palette.select-colors", "command": "select-colors", "args": "[from] [to]" },
+            { "label": "menu.sprite.palette.toggle-palette-editor", "command": "toggle-palette-editor", "keys": "F4", "checks": "toggle-palette-editor" },
+            { "label": "menu.sprite.palette.parts", "items": [
+                { "label": "menu.sprite.palette.parts.palette-red", "command": "palette-red", "args": "<red> [from] [to]" },
+                { "label": "menu.sprite.palette.parts.palette-green", "command": "palette-green", "args": "<green> [from] [to]" },
+                { "label": "menu.sprite.palette.parts.palette-blue", "command": "palette-blue", "args": "<blue> [from] [to]" },
+                { "label": "menu.sprite.palette.parts.palette-hue", "command": "palette-hue", "args": "<hue> [from] [to]" },
+                { "label": "menu.sprite.palette.parts.palette-saturation", "command": "palette-saturation", "args": "<saturation> [from] [to]" },
+                { "label": "menu.sprite.palette.parts.palette-value", "command": "palette-value", "args": "<value> [from] [to]" },
+                { "label": "menu.sprite.palette.parts.palette-alpha", "command": "palette-alpha", "args": "<alpha> [from] [to]" }
+              ]
+            },
             { "label": "menu.sprite.palette.palette-from-sprite", "command": "palette-from-sprite", "args": "[colors]" },
             "-",
             { "label": "menu.sprite.palette.palette-gradient", "command": "palette-gradient", "args": "[from] [to]" },
