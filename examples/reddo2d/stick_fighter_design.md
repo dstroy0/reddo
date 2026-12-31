@@ -62,6 +62,10 @@ mechanics, and high-skill arcade combat.
     the hands faster than a heavy one
   - Weapons: A bat, a katana and a hammer. A jab or a heavy swings the weapon in the hands. A bar shows its health,
     which each swing that lands wears down. A worn weapon breaks in the hands
+  - The power glove: The one power item. It falls into the yard 9 seconds into a round, and the fighter that touches it
+    wears it for 15 seconds. The fist goes up and the glove pulls the fighter into the air. The picture then goes out
+    from the fist, as that of an old CRT does. White balls fly out and blow up all over the yard. Each blow of a fighter
+    that wears the glove is harder
   - The yard: A crate, a table, a chair, a barrel, a vase and two walls. Blows, thrown things, thrown fighters and the
     ray break them. Each new round brings them back
   - `Guard`: Block, up or low

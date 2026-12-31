@@ -1095,6 +1095,54 @@ static void leapt_checked(void)
                "a kick in a dash leaps, throws the other fighter away and bounces off it");
 }
 
+// The power glove falls into the yard, and player 1 wears it. The glove pulls the fighter off the floor, and the
+// picture goes out from the fist. The white balls then harm player 2, and a blow of player 1 is harder
+static void gloved_checked(void)
+{
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    steps_taken(20u);
+    const embed_i32 floor = s_world.y[row_of("fighter.p1")];
+    s_world.x[row_of("fighter.p1")] = REDDO2D_FIXED(160);
+    s_world.alarm[2][row_of("referee")] = 1;
+    unsigned int wait = 0u;
+    while ((wait < 120u) && (row_of("gauntlet.p1") == REDDO2D_NONE))
+    {
+        steps_taken(1u);
+        wait += 1u;
+    }
+    check_that((row_of("gauntlet.p1") != REDDO2D_NONE) && (row_of("glove") == REDDO2D_NONE),
+               "the glove falls into the yard, and the fighter that it touches wears it");
+    embed_i32 top = floor;
+    unsigned int dark = 0u;
+    unsigned int most = 0u;
+    for (unsigned int step = 0u; step < 260u; step += 1u)
+    {
+        steps_taken(1u);
+        embed_i32 scale = 0;
+        const embed_i32 y = s_world.y[row_of("fighter.p1")];
+        top = (y < top) ? y : top;
+        dark += instances_of("crt", &scale);
+        const unsigned int bursts = instances_of("burst", &scale);
+        most = (bursts > most) ? bursts : most;
+    }
+    const unsigned int one = row_of("fighter.p1");
+    check_that(((floor - top) > REDDO2D_FIXED(30)) && (s_world.y[one] == floor) &&
+                   (s_world.variable[DEMO_STATE][one] == 0),
+               "the glove pulls the fighter into the air, and the fighter comes down to its stance");
+    check_that((dark > 30u) && (dark < 50u) && (most > 4u),
+               "the picture goes out once, and white balls blow up after it");
+    check_that((s_world.variable[DEMO_HEALTH][row_of("fighter.p2")] < REDDO2D_FIXED(100)) &&
+                   (s_world.variable[DEMO_HEALTH][one] == REDDO2D_FIXED(100)),
+               "the white balls harm the other fighter alone");
+    s_world.alarm[0][row_of("gauntlet.p1")] = 1;
+    steps_taken(3u);
+    check_that((row_of("gauntlet.p1") == REDDO2D_NONE) && (row_of("mitt") == REDDO2D_NONE),
+               "the power of the glove ends");
+}
+
 // A fighter that rolls goes ahead, and no blow meets it. A punch or a kick in the roll comes as the roll ends
 static void rolled_checked(void)
 {
@@ -1134,6 +1182,7 @@ int program_main(int word_count, char **words)
     rolled_checked();
     powers_checked();
     leapt_checked();
+    gloved_checked();
     thrown_checked();
     armed_checked();
     walls_checked();

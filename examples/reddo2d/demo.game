@@ -26,6 +26,10 @@
 ;
 ; A kick in a dash is a leap with the two feet ahead. The speed of the leap is the push of the blow, and the fighter
 ; bounces off.
+;
+; The power glove falls into the yard some time into a round, and the fighter that touches it wears it for a time. It
+; pulls the fighter into the air, the picture goes out from the fist, and white balls fly out and blow up. Each blow of the
+; fighter is then harder.
 game stick_fighter
 view 320 180
 speed 60
@@ -45,6 +49,7 @@ atlas kirot ki.skeleton skin rot
 atlas kirai ki.skeleton skin rai
 atlas kivert ki.skeleton skin vert
 atlas yard yard.skeleton
+atlas gear glove.skeleton
 map stage stage.tmx
 sound impact sounds/impact.wav
 sound block sounds/block.wav
@@ -92,6 +97,9 @@ variable hit.p1.drop active 10
 object hit.p1.zap sprite_index fx.fx.dash image_alpha 0
 variable hit.p1.zap word 16
 variable hit.p1.zap active 3
+object hit.p1.nova sprite_index gear.glove.area image_alpha 0
+variable hit.p1.nova word 17
+variable hit.p1.nova active 4
 object hit.p1.jab sprite_index fx.fx.jab
 object hit.p1.low sprite_index fx.fx.jab
 variable hit.p1.low word 11
@@ -146,6 +154,9 @@ variable hit.p2.drop active 10
 object hit.p2.zap sprite_index fx.fx.dash image_alpha 0
 variable hit.p2.zap word 16
 variable hit.p2.zap active 3
+object hit.p2.nova sprite_index gear.glove.area image_alpha 0
+variable hit.p2.nova word 17
+variable hit.p2.nova active 4
 object hit.p2.jab sprite_index fx.fx.jab
 object hit.p2.low sprite_index fx.fx.jab
 variable hit.p2.low word 11
@@ -207,6 +218,7 @@ object word.bonk sprite_index pow.pow.bonk
 object word.splat sprite_index pow.pow.splat
 object word.clang sprite_index pow.pow.clang
 object word.haaa sprite_index pow.pow.haaa
+object word.power sprite_index pow.pow.power
 object word.zap sprite_index pow.pow.zap
 object word.yum sprite_index pow.pow.yum
 object word.psst sprite_index pow.pow.psst
@@ -339,6 +351,40 @@ object grip.p2
 object hilt visible false
 object hilt.p1
 object hilt.p2
+object glove solid true gravity 0.12 sprite_index gear.glove.glove depth -3
+object mitt sprite_index gear.glove.mitt depth -4
+object gauntlet visible false
+object gauntlet.p1
+object gauntlet.p2
+object crt sprite_index gear.glove.crt depth -10
+object burst sprite_index gear.glove.burst depth -7
+object nova sprite_index gear.glove.nova depth -8
+object nova.p1
+object nova.p2
+object nova.p1.a
+object nova.p1.b
+object nova.p1.c
+object nova.p1.d
+object nova.p1.e
+object nova.p1.f
+object nova.p1.g
+object nova.p1.h
+object nova.p1.i
+object nova.p1.j
+object nova.p1.k
+object nova.p1.l
+object nova.p2.a
+object nova.p2.b
+object nova.p2.c
+object nova.p2.d
+object nova.p2.e
+object nova.p2.f
+object nova.p2.g
+object nova.p2.h
+object nova.p2.i
+object nova.p2.j
+object nova.p2.k
+object nova.p2.l
 object sign visible false
 variable sign life 2
 object sign.toss
@@ -405,6 +451,9 @@ create.referee instance.create(thing.chair px 196 158)
 create.referee instance.create(thing.vase px 112 158)
 create.referee instance.create(card.p1.kuro px 0 0)
 create.referee instance.create(card.p2.rot px 0 0)
+create.referee self.alarm.2.set(540)
+alarm.2.referee self.alarm.2.set(1200)
+alarm.2.referee self.ko.equal(0) glove.number.equal(0) gauntlet.number.equal(0) instance.create(glove px 160 -8)
 create.word self.image_angle.set(0)
 create.sign self.alarm.0.set(self.life)
 alarm.0.sign self.destroy
@@ -519,6 +568,7 @@ collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0
 collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.gravity.set(0.4)
 collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.hp.add(-1)
 collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) other.word.equal(8) self.hp.add(-3)
+collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) other.word.equal(17) self.hp.add(-3)
 collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) other.word.equal(10) instance.create(sign.worn.p1 relative px 0 0)
 collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.alarm.0.set(14)
 collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.safe.set(1)
@@ -548,6 +598,7 @@ collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0
 collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.gravity.set(0.4)
 collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.hp.add(-1)
 collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) other.word.equal(8) self.hp.add(-3)
+collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) other.word.equal(17) self.hp.add(-3)
 collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) other.word.equal(10) instance.create(sign.worn.p2 relative px 0 0)
 collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.alarm.0.set(14)
 collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.safe.set(1)
@@ -606,6 +657,126 @@ create.aura.p2.rai self.depth.set(1)
 create.aura.p2.vert self.depth.set(1)
 create.card self.alarm.0.set(170)
 alarm.0.card self.destroy
+create.mitt self.alarm.0.set(1)
+alarm.0.mitt self.destroy
+create.gauntlet self.alarm.0.set(900)
+alarm.0.gauntlet self.destroy
+animation_end.crt self.destroy
+animation_end.burst self.destroy
+create.burst audio_play_sound(impact)
+create.nova.p1.a self.hspeed.set(4.6)
+create.nova.p1.a self.vspeed.set(1.4)
+create.nova.p1.b self.hspeed.set(3.2)
+create.nova.p1.b self.vspeed.set(2.9)
+create.nova.p1.c self.hspeed.set(1)
+create.nova.p1.c self.vspeed.set(3.4)
+create.nova.p1.d self.hspeed.set(-1.5)
+create.nova.p1.d self.vspeed.set(3)
+create.nova.p1.e self.hspeed.set(-4.4)
+create.nova.p1.e self.vspeed.set(1.9)
+create.nova.p1.f self.hspeed.set(-3.4)
+create.nova.p1.f self.vspeed.set(-0.6)
+create.nova.p1.g self.hspeed.set(1.9)
+create.nova.p1.g self.vspeed.set(-1)
+create.nova.p1.h self.hspeed.set(2.4)
+create.nova.p1.h self.vspeed.set(1.7)
+create.nova.p1.i self.hspeed.set(-2.6)
+create.nova.p1.i self.vspeed.set(2.5)
+create.nova.p1.j self.hspeed.set(5)
+create.nova.p1.j self.vspeed.set(2.7)
+create.nova.p1.k self.hspeed.set(-5)
+create.nova.p1.k self.vspeed.set(3)
+create.nova.p1.l self.hspeed.set(-0.4)
+create.nova.p1.l self.vspeed.set(2.3)
+animation_end.nova.p1 instance.create(burst relative px 0 0)
+animation_end.nova.p1 instance.create(hit.p1.nova relative px 0 0)
+animation_end.nova.p1 self.destroy
+collision.glove.fighter.p1 other.state.below(3) fighter.p1.move.set(61)
+collision.glove.fighter.p1 other.state.below(3) instance.create(gauntlet.p1 px 0 0)
+collision.glove.fighter.p1 other.state.below(3) instance.create(sign.drop.p1 px 0 0)
+collision.glove.fighter.p1 other.state.below(3) self.destroy
+step.fighter self.side.equal(1) gauntlet.p1.number.above(0) instance.create(mitt bone raze.target.arm.front)
+create.nova.p2.a self.hspeed.set(4.6)
+create.nova.p2.a self.vspeed.set(1.4)
+create.nova.p2.b self.hspeed.set(3.2)
+create.nova.p2.b self.vspeed.set(2.9)
+create.nova.p2.c self.hspeed.set(1)
+create.nova.p2.c self.vspeed.set(3.4)
+create.nova.p2.d self.hspeed.set(-1.5)
+create.nova.p2.d self.vspeed.set(3)
+create.nova.p2.e self.hspeed.set(-4.4)
+create.nova.p2.e self.vspeed.set(1.9)
+create.nova.p2.f self.hspeed.set(-3.4)
+create.nova.p2.f self.vspeed.set(-0.6)
+create.nova.p2.g self.hspeed.set(1.9)
+create.nova.p2.g self.vspeed.set(-1)
+create.nova.p2.h self.hspeed.set(2.4)
+create.nova.p2.h self.vspeed.set(1.7)
+create.nova.p2.i self.hspeed.set(-2.6)
+create.nova.p2.i self.vspeed.set(2.5)
+create.nova.p2.j self.hspeed.set(5)
+create.nova.p2.j self.vspeed.set(2.7)
+create.nova.p2.k self.hspeed.set(-5)
+create.nova.p2.k self.vspeed.set(3)
+create.nova.p2.l self.hspeed.set(-0.4)
+create.nova.p2.l self.vspeed.set(2.3)
+animation_end.nova.p2 instance.create(burst relative px 0 0)
+animation_end.nova.p2 instance.create(hit.p2.nova relative px 0 0)
+animation_end.nova.p2 self.destroy
+collision.glove.fighter.p2 other.state.below(3) fighter.p2.move.set(61)
+collision.glove.fighter.p2 other.state.below(3) instance.create(gauntlet.p2 px 0 0)
+collision.glove.fighter.p2 other.state.below(3) instance.create(sign.drop.p2 px 0 0)
+collision.glove.fighter.p2 other.state.below(3) self.destroy
+step.fighter self.side.equal(2) gauntlet.p2.number.above(0) instance.create(mitt bone raze.target.arm.front)
+step.fighter self.move.equal(61) self.state.below(3) self.sprite_index.set(raze.raze.glory)
+step.fighter self.move.equal(61) self.state.below(3) self.image_index.set(0)
+step.fighter self.move.equal(61) self.state.below(3) self.image_speed.set(1)
+step.fighter self.move.equal(61) self.state.below(3) self.image_alpha.set(1)
+step.fighter self.move.equal(61) self.state.below(3) self.hspeed.set(0)
+step.fighter self.move.equal(61) self.state.below(3) self.vspeed.set(0)
+step.fighter self.move.equal(61) self.state.below(3) self.power.set(-7)
+step.fighter self.move.equal(61) self.state.below(3) self.knock.set(457.8)
+step.fighter self.move.equal(61) self.state.below(3) self.lift.set(-261.6)
+step.fighter self.move.equal(61) self.state.below(3) self.stun.set(62)
+step.fighter self.move.equal(61) self.state.below(3) audio_play_sound(block)
+step.fighter self.move.equal(61) self.state.below(3) instance.create(word.power relative px 0 -60)
+step.fighter self.move.equal(61) self.state.below(3) self.state.set(7)
+step.fighter self.move.equal(61) self.state.equal(7) self.move.set(62)
+step.fighter self.move.equal(62) self.state.equal(7) self.image_index.above(33.5) self.image_index.below(34.5) self.gravity.set(0)
+step.fighter self.move.equal(62) self.state.equal(7) self.image_index.above(33.5) self.image_index.below(34.5) self.vspeed.set(-0.95)
+step.fighter self.move.equal(62) self.state.equal(7) self.image_index.above(33.5) self.image_index.below(34.5) audio_play_sound(swing)
+step.fighter self.move.equal(62) self.state.equal(7) self.image_index.above(83.5) self.image_index.below(84.5) self.vspeed.set(0)
+step.fighter self.move.equal(62) self.state.equal(7) self.image_index.above(89.5) self.image_index.below(90.5) instance.create(crt bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.state.equal(7) self.image_index.above(89.5) self.image_index.below(90.5) audio_play_sound(block)
+step.fighter self.move.equal(62) self.side.equal(1) self.image_index.above(121.5) self.image_index.below(122.5) instance.create(nova.p1.a bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(2) self.image_index.above(121.5) self.image_index.below(122.5) instance.create(nova.p2.a bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(1) self.image_index.above(123.5) self.image_index.below(124.5) instance.create(nova.p1.b bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(2) self.image_index.above(123.5) self.image_index.below(124.5) instance.create(nova.p2.b bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(1) self.image_index.above(125.5) self.image_index.below(126.5) instance.create(nova.p1.c bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(2) self.image_index.above(125.5) self.image_index.below(126.5) instance.create(nova.p2.c bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(1) self.image_index.above(127.5) self.image_index.below(128.5) instance.create(nova.p1.d bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(2) self.image_index.above(127.5) self.image_index.below(128.5) instance.create(nova.p2.d bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(1) self.image_index.above(129.5) self.image_index.below(130.5) instance.create(nova.p1.e bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(2) self.image_index.above(129.5) self.image_index.below(130.5) instance.create(nova.p2.e bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(1) self.image_index.above(131.5) self.image_index.below(132.5) instance.create(nova.p1.f bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(2) self.image_index.above(131.5) self.image_index.below(132.5) instance.create(nova.p2.f bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(1) self.image_index.above(133.5) self.image_index.below(134.5) instance.create(nova.p1.g bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(2) self.image_index.above(133.5) self.image_index.below(134.5) instance.create(nova.p2.g bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(1) self.image_index.above(135.5) self.image_index.below(136.5) instance.create(nova.p1.h bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(2) self.image_index.above(135.5) self.image_index.below(136.5) instance.create(nova.p2.h bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(1) self.image_index.above(137.5) self.image_index.below(138.5) instance.create(nova.p1.i bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(2) self.image_index.above(137.5) self.image_index.below(138.5) instance.create(nova.p2.i bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(1) self.image_index.above(139.5) self.image_index.below(140.5) instance.create(nova.p1.j bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(2) self.image_index.above(139.5) self.image_index.below(140.5) instance.create(nova.p2.j bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(1) self.image_index.above(141.5) self.image_index.below(142.5) instance.create(nova.p1.k bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(2) self.image_index.above(141.5) self.image_index.below(142.5) instance.create(nova.p2.k bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(1) self.image_index.above(143.5) self.image_index.below(144.5) instance.create(nova.p1.l bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.side.equal(2) self.image_index.above(143.5) self.image_index.below(144.5) instance.create(nova.p2.l bone raze.target.arm.front)
+step.fighter self.move.equal(62) self.state.equal(7) self.image_index.above(163.5) self.gravity.set(0.4)
+step.fighter self.move.equal(62) self.state.equal(7) self.image_index.above(163.5) self.sprite_index.set(raze.raze.jump)
+step.fighter self.move.equal(62) self.state.equal(7) self.image_index.above(163.5) self.image_index.set(0)
+step.fighter self.move.equal(62) self.state.equal(7) self.image_index.above(163.5) self.move.set(0)
+step.fighter self.move.equal(62) self.state.equal(7) self.image_index.above(163.5) self.state.set(2)
 step.fighter self.state.equal(0) self.move.equal(73) self.side.equal(1) fighter.p1.kuro.number.above(0) self.move.set(75)
 step.fighter self.state.equal(0) self.move.equal(73) self.side.equal(1) fighter.p1.sol.number.above(0) self.move.set(76)
 step.fighter self.state.equal(0) self.move.equal(73) self.side.equal(1) fighter.p1.blu.number.above(0) self.move.set(77)
@@ -981,7 +1152,7 @@ step.fighter self.move.equal(32) self.side.equal(2) self.image_index.above(91.5)
 step.fighter self.move.equal(32) self.side.equal(2) self.image_index.above(96.5) self.image_index.below(97.5) instance.create(blast.p2 relative px 226 0)
 step.fighter self.state.equal(0) self.image_index.above(161.5) self.image_index.below(162.5) instance.create(steam relative px 5 -48)
 step.fighter self.state.equal(0) self.image_index.above(551.5) self.image_index.below(552.5) instance.create(word.wot relative px 16 -36)
-step.fighter self.state.equal(7) self.image_index.above(37.5) self.image_index.below(38.5) instance.create(steam relative px 5 -46)
+step.fighter self.state.equal(7) self.move.below(50) self.image_index.above(37.5) self.image_index.below(38.5) instance.create(steam relative px 5 -46)
 create.ghost self.image_index.set(12)
 step.ghost self.image_alpha.add(-0.04)
 step.ghost self.image_alpha.below(0.05) self.destroy
@@ -1465,6 +1636,8 @@ collision.fighter.p2.hit.p1 self.state.below(5) self.vspeed.set(0)
 collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(15) fighter.p1.hspeed.multiply(-0.25)
 collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(15) instance.create(word.whack contact)
 collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(16) instance.create(word.zap contact)
+collision.fighter.p2.hit.p1 self.state.below(5) gauntlet.p1.number.above(0) self.health.add(-5)
+collision.fighter.p2.hit.p1 self.state.below(5) gauntlet.p1.number.above(0) physics_apply_impulse(px 200 -90)
 collision.fighter.p2.hit.p1 self.state.below(5) physics_apply_impulse(fighter.p1.knock fighter.p1.lift)
 collision.fighter.p2.hit.p1 self.state.below(5) self.health.below(1) physics_apply_impulse(px 260 -100)
 collision.fighter.p2.hit.p1 self.state.below(5) self.alarm.2.set(fighter.p1.stun)
@@ -1521,6 +1694,8 @@ collision.fighter.p1.hit.p2 self.state.below(5) self.vspeed.set(0)
 collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(15) fighter.p2.hspeed.multiply(-0.25)
 collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(15) instance.create(word.whack contact)
 collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(16) instance.create(word.zap contact)
+collision.fighter.p1.hit.p2 self.state.below(5) gauntlet.p2.number.above(0) self.health.add(-5)
+collision.fighter.p1.hit.p2 self.state.below(5) gauntlet.p2.number.above(0) physics_apply_impulse(px 200 -90)
 collision.fighter.p1.hit.p2 self.state.below(5) physics_apply_impulse(fighter.p2.knock fighter.p2.lift)
 collision.fighter.p1.hit.p2 self.state.below(5) self.health.below(1) physics_apply_impulse(px 260 -100)
 collision.fighter.p1.hit.p2 self.state.below(5) self.alarm.2.set(fighter.p2.stun)
@@ -1550,6 +1725,12 @@ collision.fighter.p1.hit.p2 self.state.below(5) self.move.above(19) self.health.
 collision.fighter.p1.hit.p2 self.state.below(5) self.move.above(19) self.move.set(9)
 collision.fighter.p1.hit.p2 self.state.below(5) self.state.set(4)
 collision.fighter.p1.hit.p2 self.state.below(6) other.destroy
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) glove.destroy
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) gauntlet.destroy
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) nova.destroy
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) crt.destroy
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.gravity.set(0.4)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) self.alarm.2.set(540)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) self.round.add(1)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) grip.destroy
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) hilt.destroy
