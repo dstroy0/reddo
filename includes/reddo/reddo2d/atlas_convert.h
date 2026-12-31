@@ -53,6 +53,10 @@ unsigned int reddo2d_atlas_godot_converted(const Reddo2dAtlasConvertCfg *args);
 // `text_out` empty
 unsigned int reddo2d_atlas_defold_converted(const Reddo2dAtlasConvertCfg *args);
 
+// The same for the images of a script of Ren'Py (renpy_text.h). A text with no image file leaves `text_out` empty. An
+// image whose file `sized` does not find stays out of the atlas, with a note
+unsigned int reddo2d_atlas_renpy_converted(const Reddo2dAtlasConvertCfg *args);
+
 struct Reddo2dAtlasConvertCfg
 {
     const char *text;

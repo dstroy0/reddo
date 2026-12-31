@@ -5,6 +5,7 @@
 // conversions of a text of Godot and of Defold share a walk over its statements
 #ifndef REDDO2D_ATLAS_CONVERT_INTERNAL_H
 #define REDDO2D_ATLAS_CONVERT_INTERNAL_H
+#include "atlas.h"
 #include "atlas_convert.h"
 #include "statement.h"
 
@@ -45,6 +46,32 @@ typedef struct
     StatementWord words[REDDO2D_WORDS];
 } AtlasWalk;
 
+// An image file: its path as the text has it, the line of that, and its page in the atlas
+typedef struct
+{
+    StatementWord path;
+    unsigned int line;
+    unsigned int page;
+} AtlasFile;
+
+// the start of a path that `sized` of atlas_convert.h looks for in the folder of the text and then in each one above it
+#define ATLAS_UPWARD "upward://"
+// How a conversion finds the files of a text: the starts that go before a path, one after the other. With `missing` a
+// file that is not there has the page REDDO2D_NONE, and it is no refusal
+typedef struct
+{
+    const Reddo2dAtlasConvertCfg *args;
+    const char *const *folders;
+    unsigned int folders_count;
+    int missing;
+} AtlasSearch;
+
+// The `count` files sorted with each path once, and a page of `atlas` for each. The count goes back into `count`. The
+// answer is REDDO2D_READ, REDDO2D_NO_CELL, REDDO2D_NO_IMAGE or REDDO2D_TEXT_LONG, with the line of the file in `line`
+unsigned int atlas_files_paged(const AtlasSearch *search, AtlasFile *files, unsigned int *count, Reddo2dAtlas *atlas,
+                               unsigned int *line);
+// the page of the file with the path `path` among the sorted files, REDDO2D_NONE for none
+unsigned int atlas_file_page(const AtlasFile *files, unsigned int count, StatementWord path);
 // The next statement into the walk. The answer is 1, or 0 at the end of the text
 int atlas_walk_next(AtlasWalk *walk);
 // the image `image` onto the text. The answer is REDDO2D_READ, or REDDO2D_TEXT_LONG for a name past its bound

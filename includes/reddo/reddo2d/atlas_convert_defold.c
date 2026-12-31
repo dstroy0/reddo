@@ -10,27 +10,15 @@
 // `playback` gives the order of the frames. A ping pong goes to the last frame and back to the second one. The value
 // PLAYBACK_NONE shows the first frame alone, and that region has no index. The end of each frame rounds to a whole
 // millisecond from the start of the animation
-#include "atlas.h"
 #include "atlas_convert_internal.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "godot_text_internal.h"
-
-// the bytes of a path of an image at most, its end among them
-#define DEFOLD_PATH 1024u
 
 // the orders of the frames of an animation
 #define DEFOLD_FORWARD 0u
 #define DEFOLD_BACKWARD 1u
 #define DEFOLD_PINGPONG 2u
 #define DEFOLD_STILL 3u
-
-// An image file: its path as the text has it, the line of that, and its page
-typedef struct
-{
-    StatementWord path;
-    unsigned int line;
-    unsigned int page;
-} DefoldImage;
 
 // An animation: its name, its frames, its speed in frames a second, its order, and 1 in `flipped` for a flip. A tile
 // source gives its tiles from `start` to `end` where it has no list of them
@@ -57,7 +45,7 @@ typedef struct
 typedef struct
 {
     const Reddo2dAtlasConvertCfg *args;
-    DefoldImage *images;
+    AtlasFile *images;
     unsigned int images_count;
     Reddo2dAtlas atlas;
     StatementWord patterns;
@@ -86,35 +74,6 @@ static unsigned int defold_whole(const AtlasWalk *walk, unsigned int at)
     (void)statement_number(walk->words[at], &number);
     // the check keeps the number inside an unsigned int
     return ((number >= 0.0) && (number < 4294967296.0)) ? (unsigned int)number : 0u;
-}
-
-static int defold_image_order(const void *one, const void *other)
-{
-    // Explicit casts read the two records as the sort gives them
-    const DefoldImage *const first = (const DefoldImage *)one;
-    const DefoldImage *const second = (const DefoldImage *)other;
-    const unsigned int least = (first->path.length < second->path.length) ? first->path.length : second->path.length;
-    const embed_iword bytes =
-        EMBED_CALL(memor.cmp, MemoriaCfg, .src = first->path.text, .other = second->path.text, .bytes = least);
-    const int length = (first->path.length > second->path.length) - (first->path.length < second->path.length);
-    return (bytes != 0) ? ((bytes > 0) ? 1 : -1) : length;
-}
-
-// the page of the image with the path `path`, by a binary search
-static unsigned int defold_page(const DefoldAtlas *atlas, StatementWord path)
-{
-    const DefoldImage wanted = {.path = path};
-    unsigned int low = 0u;
-    unsigned int high = atlas->images_count;
-    while (low < high)
-    {
-        const unsigned int middle = low + ((high - low) / 2u);
-        const int before = defold_image_order(&atlas->images[middle], &wanted) < 0;
-        low = before ? (middle + 1u) : low;
-        high = before ? high : middle;
-    }
-    const int is = (low < atlas->images_count) && (defold_image_order(&atlas->images[low], &wanted) == 0);
-    return is ? atlas->images[low].page : REDDO2D_NONE;
 }
 
 // `name` with each `from` in it as `to`, back into `name`. The answer is 1, or 0 past its bound
@@ -300,12 +259,12 @@ static void defold_image_read(DefoldAtlas *atlas, AtlasWalk *walk, Reddo2dAtlasR
     {
         if ((atlas->images != EMBED_NULL) && (atlas->atlas.regions == EMBED_NULL) && (path->length != 0u))
         {
-            atlas->images[atlas->images_count] = (DefoldImage){.path = *path, .line = region->line};
+            atlas->images[atlas->images_count] = (AtlasFile){.path = *path, .line = region->line};
         }
         atlas->images_count += ((atlas->atlas.regions == EMBED_NULL) && (path->length != 0u)) ? 1u : 0u;
         return;
     }
-    const unsigned int page = defold_page(atlas, *path);
+    const unsigned int page = atlas_file_page(atlas->images, atlas->images_count, *path);
     const Reddo2dAtlasPage *const own_page = &atlas->atlas.pages[(page != REDDO2D_NONE) ? page : 0u];
     region->page = (page != REDDO2D_NONE) ? page : 0u;
     region->width = own_page->width;
@@ -479,64 +438,6 @@ static void defold_walked(DefoldAtlas *atlas)
     }
 }
 
-// The page of the image `image`, with its size from the caller. Its name goes from the folder of the atlas
-static void defold_page_put(DefoldAtlas *atlas, DefoldImage *image)
-{
-    char path[DEFOLD_PATH];
-    unsigned int up = 0u;
-    unsigned int width = 0u;
-    unsigned int height = 0u;
-    VerbaLinea whole = mmgr_line_over(path, EMBED_SIZEOF(path));
-    godot_plain_put(&whole, image->path);
-    const int named = mmgr_line_finish(&whole) != 0u;
-    if (!named || (atlas->args->sized == EMBED_NULL) ||
-        !atlas->args->sized(atlas->args->context, path, &up, &width, &height))
-    {
-        defold_refused(atlas, named ? REDDO2D_NO_IMAGE : REDDO2D_TEXT_LONG, image->line);
-        return;
-    }
-    image->page = atlas->atlas.pages_count;
-    Reddo2dAtlasPage *const page = &atlas->atlas.pages[atlas->atlas.pages_count];
-    *page = (Reddo2dAtlasPage){.width = width,
-                               .height = height,
-                               .format = REDDO2D_ATLAS_RGBA8888,
-                               .filter_min = REDDO2D_ATLAS_NEAREST,
-                               .filter_mag = REDDO2D_ATLAS_NEAREST};
-    VerbaLinea line = mmgr_line_over(page->name, EMBED_SIZEOF(page->name));
-    for (unsigned int at = 0u; at < up; at += 1u)
-    {
-        mmgr_line_put(&line, "../");
-    }
-    mmgr_line_put(&line, path + ((path[0] == '/') ? 1u : 0u));
-    if (mmgr_line_finish(&line) == 0u)
-    {
-        defold_refused(atlas, REDDO2D_TEXT_LONG, image->line);
-    }
-    atlas->atlas.pages_count += 1u;
-}
-
-// the images sorted, each path once, with a page for each. The tables have their cells
-static void defold_pages_put(DefoldAtlas *atlas)
-{
-    unsigned int kept = 0u;
-    if (statement_sorted(atlas->images, atlas->images_count, EMBED_SIZEOF(DefoldImage), defold_image_order,
-                         atlas->args->owner) == REDDO2D_NONE)
-    {
-        defold_refused(atlas, REDDO2D_NO_CELL, 0u);
-        return;
-    }
-    for (unsigned int at = 0u; (atlas->answer == REDDO2D_READ) && (at < atlas->images_count); at += 1u)
-    {
-        if ((kept == 0u) || (defold_image_order(&atlas->images[kept - 1u], &atlas->images[at]) != 0))
-        {
-            atlas->images[kept] = atlas->images[at];
-            defold_page_put(atlas, &atlas->images[kept]);
-            kept += 1u;
-        }
-    }
-    atlas->images_count = kept;
-}
-
 unsigned int reddo2d_atlas_defold_converted(const Reddo2dAtlasConvertCfg *args)
 {
     DefoldAtlas atlas = {.args = args, .patterns = {"", 0u}, .tiles = {"", 0u}, .answer = REDDO2D_READ};
@@ -552,7 +453,7 @@ unsigned int reddo2d_atlas_defold_converted(const Reddo2dAtlasConvertCfg *args)
         return atlas.answer;
     }
     // each image has a line of the text, and the regions are inside their bound, and so the bytes fit a size
-    const embed_word images_bytes = (embed_word)images * EMBED_SIZEOF(DefoldImage);
+    const embed_word images_bytes = (embed_word)images * EMBED_SIZEOF(AtlasFile);
     const embed_word regions_bytes = (embed_word)regions * EMBED_SIZEOF(Reddo2dAtlasRegion);
     unsigned char *const cell = (unsigned char *)g_platform_guard->temporary_buf_alloc(
         images_bytes + regions_bytes + ((embed_word)images * EMBED_SIZEOF(Reddo2dAtlasPage)), args->owner);
@@ -561,19 +462,26 @@ unsigned int reddo2d_atlas_defold_converted(const Reddo2dAtlasConvertCfg *args)
         return REDDO2D_NO_CELL;
     }
     // the images begin with a pointer, and the two other records hold numbers of 32 bits at most. Thus each is in line
-    atlas.images = (DefoldImage *)(void *)cell;
+    atlas.images = (AtlasFile *)(void *)cell;
     atlas.atlas.pages = (Reddo2dAtlasPage *)(void *)(cell + images_bytes + regions_bytes);
     atlas.atlas.pages_room = images;
     if (tiled)
     {
-        atlas.images[0] = (DefoldImage){.path = atlas.tiles};
+        atlas.images[0] = (AtlasFile){.path = atlas.tiles};
         atlas.images_count = 1u;
     }
     else
     {
         defold_walked(&atlas);
     }
-    defold_pages_put(&atlas);
+    static const char *const s_folders[] = {""};
+    const AtlasSearch search = {.args = args, .folders = s_folders, .folders_count = 1u};
+    unsigned int line = 0u;
+    if (atlas.answer == REDDO2D_READ)
+    {
+        const unsigned int paged = atlas_files_paged(&search, atlas.images, &atlas.images_count, &atlas.atlas, &line);
+        defold_refused(&atlas, paged, line);
+    }
     atlas.atlas.regions = (Reddo2dAtlasRegion *)(void *)(cell + images_bytes);
     atlas.atlas.regions_room = regions;
     if (atlas.answer == REDDO2D_READ)

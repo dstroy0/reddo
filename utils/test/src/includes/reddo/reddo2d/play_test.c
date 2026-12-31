@@ -320,6 +320,22 @@ static int suits_shown(void)
     return shown && (s_play.shared_cell == EMBED_NULL);
 }
 
+// A region of an atlas can have a blank in its name, as an image of Ren'Py has. The name of the sprite then has quotes
+static void blank_named_checked(void)
+{
+    text_written("a.atlas", "a.png\nsize: 8, 4\neve walk\n  bounds: 0, 0, 4, 4\n");
+    pixels_file_put("a.png", 8u, 4u);
+    text_written("game.game", "game play\nview 32 24\natlas a a.atlas\nobject hero sprite_index \"a.eve walk\"\n");
+    const int read = play_of() == REDDO2D_READ;
+    const char *const loaded = read ? s_play.scene.sprites[0].name : "";
+    check_that(
+        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = loaded, .other = "a.eve walk", .cap = REDDO2D_CHAIN_BYTES) &&
+            EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_play.game.objects[0].sprite, .other = loaded,
+                       .cap = REDDO2D_CHAIN_BYTES),
+        "an object finds a sprite whose name has a blank");
+    EMBED_CALL(reddo2d_play.ended, Reddo2dPlayCfg, .play = &s_play, .owner = g_view_owner);
+}
+
 // The atlases of one skeleton in more skins than one. Two of them are neighbors, which read the file once. Another
 // skeleton stands between them and the last one. A skin that no atlas names refuses nothing, and it refuses its own
 static void skins_shared_checked(void)
@@ -913,6 +929,7 @@ int program_main(int word_count, char **words)
     companions_shared_checked();
     companions_skinned_checked();
     skins_shared_checked();
+    blank_named_checked();
     painted_checked();
     svg_outlined_checked();
     spine_checked();

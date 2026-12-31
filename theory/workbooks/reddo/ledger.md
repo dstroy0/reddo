@@ -40,6 +40,7 @@ and a file with the same bytes as one before it goes one time.
 | RPG Maker MV and MZ | 203 of 203 | proved. No text has a statement `blank` |
 | RPG Maker XP and VX Ace | 188 of 188 | proved. Each of the 2385 packed scripts has its lines, copies included, and no setting of zlib is unknown. No public file of VX was there |
 | RPG Maker 2000 and 2003 | 169 of 169 | proved. Most of them are the test games of EasyRPG |
+| Ren'Py | 916 of 916 | proved, on Ren'Py itself and on 13 public games |
 | GameMaker, the public projects | 6698 of 6698 | proved |
 | GameMaker, its samples | 591 of 591 | proved |
 | GameMaker, its tests | 313 of 313 | proved |
@@ -65,6 +66,7 @@ compares each region: its box, its offsets, its turn, its origin, its index and 
 | Phaser 4 | 4 of 4 | 181 |
 | Godot, scenes and resources with animations in a project | 24 of 24 | 729 |
 | Defold, atlases and tile sources in a project with their images | 134 of 134 | 2098 |
+| Ren'Py, scripts with images that are there | 5 of 5 | 39. None of them has an animation, which the test program covers |
 
 ### The frames of moving images
 

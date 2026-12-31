@@ -1,6 +1,8 @@
 # reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-"""harness.py reddo2d tiled|aseprite|gamemaker|ldtk|dragonbones|texturepacker|starling|cocos|bmfont|phaser|godot|defold|rpgmaker <folder>: each file under a folder through reddo and back.
+"""harness.py reddo2d tiled|aseprite|gamemaker|ldtk|dragonbones|texturepacker|starling|cocos|bmfont|phaser|godot|defold|rpgmaker|renpy <folder>
+
+Each file under a folder goes through reddo and back.
 
 Each file imports as a text of reddo, and that text exports as a file of the program. The file that comes out must have
 each bit of the file that went in. No difference passes, whatever its size or its cause. A note of an import tells of a
@@ -39,6 +41,7 @@ PROGRAMS = {
         "particlefx", "render", "sound", "sprite", "texture_profiles", "tilegrid", "tilemap", "tilesource")},
     "rpgmaker": {".json": "", ".rxdata": ".rxdata.ruby", ".rvdata": ".rvdata.ruby", ".rvdata2": ".rvdata2.ruby",
                  ".lmu": ".lmu.lcf", ".ldb": ".ldb.lcf", ".lmt": ".lmt.lcf"},
+    "renpy": {".rpy": ".rpy.renpy", ".rpym": ".rpym.renpy"},
     "bmfont": {".fnt": ".font", ".xml": ".font", ".bin": ".font"},
 }
 
@@ -67,7 +70,7 @@ def version_of(data, program):
     if program == "godot":
         found = re.search(rb"format=(\d)", data)
         return "format " + (found.group(1).decode() if found else "none")
-    if program == "defold":
+    if program in ("defold", "renpy"):
         return "text"
     if program == "rpgmaker":
         if data.startswith(b"\x04\x08"):
@@ -109,6 +112,8 @@ def is_file(data, program):
         return re.match(rb"\s*(?:#[^\n]*\s*)*\w+\s*[:{]|\s*$", data) is not None
     if program == "rpgmaker":
         return data.startswith(b"\x04\x08") or data[1:4] == b"Lcf" or re.match(rb"\s*\[\s*null", data) is not None or b'"encounterList"' in data or b'"gameTitle"' in data
+    if program == "renpy":
+        return b"\0" not in data
     if program == "phaser":
         return data.startswith(b"PCT:")
     if program == "bmfont":

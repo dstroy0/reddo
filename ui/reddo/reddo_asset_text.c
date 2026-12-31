@@ -44,6 +44,7 @@
 #include "../../includes/reddo/reddo2d/map_project.h"
 #include "../../includes/reddo/reddo2d/map_room.h"
 #include "../../includes/reddo/reddo2d/map_text.h"
+#include "../../includes/reddo/reddo2d/renpy_text.h"
 #include "../../includes/reddo/reddo2d/ruby_text.h"
 #include "../../includes/reddo/reddo2d/sprite_text.h"
 #include "base/system_calls/command_line_base_calls.h"
@@ -277,6 +278,20 @@ static unsigned int asset_rpgmaker_exported(AssetTrip *trip)
     return reddo2d_json_text.exported(&json);
 }
 
+static unsigned int asset_renpy_imported(AssetTrip *trip)
+{
+    return EMBED_CALL(reddo2d_renpy_text.imported, Reddo2dRenpyTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .notes_out = trip->notes, .owner = g_reddo_owner,
+                      .line_out = &trip->line);
+}
+
+static unsigned int asset_renpy_exported(AssetTrip *trip)
+{
+    trip->root = asset_text_end(trip, "renpy");
+    return EMBED_CALL(reddo2d_renpy_text.exported, Reddo2dRenpyTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
+}
+
 static unsigned int asset_phaser_imported(AssetTrip *trip)
 {
     trip->root = REDDO2D_JSON_ATLAS;
@@ -368,6 +383,12 @@ static const AssetProgram s_programs[] = {
       ".rvdata2.ruby", ".lmu.lcf", ".ldb.lcf", ".lmt.lcf"},
      asset_rpgmaker_imported,
      asset_rpgmaker_exported},
+    {"renpy",
+     {".rpy", ".rpym"},
+     {".rpy.renpy", ".rpym.renpy"},
+     asset_renpy_imported,
+     asset_renpy_exported,
+     reddo2d_atlas_renpy_converted},
     {"bmfont", {".fnt"}, {".font"}, asset_font_imported, asset_font_exported},
     {"godot",
      {".tscn", ".tres"},
@@ -730,24 +751,36 @@ static unsigned int asset_text_recorded(const AssetProgram *program, unsigned in
     return (answer == REDDO2D_READ) ? ended : answer;
 }
 
-// the folders from a file of Godot or of Defold up to its project at most
+// the folders from a file up to its project at most
 #define ASSET_FOLDERS 32u
 
-// The size of the image at `path` of a file of Godot or of Defold in the folder `context`. It is `sized` of
-// atlas_convert.h. The project is the first folder upward with the file `project.godot` or `game.project`. A path from
-// it begins with `res://` in Godot and with `/` in Defold
+// The size of the image at `path` of a text in the folder `context`. It is `sized` of atlas_convert.h. A path that
+// begins with `res://` goes from the project of Godot, and one with `/` from that of Defold. The project is the first
+// folder upward with the file `project.godot` or `game.project`. With `upward://` it is the first folder upward with
+// the image
 static int asset_project_image(void *context, const char *path, unsigned int *up, unsigned int *width,
                                unsigned int *height)
 {
-    static const char s_project[] = "res://";
+    static const struct
+    {
+        const char *start;
+        const char *project;
+    } s_ways[] = {{"res://", "project.godot"}, {"upward://", EMBED_NULL}, {"/", "game.project"}, {"", EMBED_NULL}};
     char whole[PATH_MAX_LEN];
+    unsigned int way = 0u;
+    // the last start is empty, and thus one of them fits
+    while (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = path, .cap = PATH_MAX_LEN, .other = s_ways[way].start) ==
+           0)
+    {
+        way += 1u;
+    }
+    const char *const own =
+        path + EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = s_ways[way].start, .cap = REDDO2D_CHAIN_BYTES);
+    // a path with no start goes from the folder of the text alone
+    const unsigned int folders = (s_ways[way].start[0] != '\0') ? ASSET_FOLDERS : 1u;
     int found = 0;
-    const int godot =
-        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = path, .cap = PATH_MAX_LEN, .other = s_project) != 0;
-    const int projected = godot || (path[0] == '/');
-    const char *const own = path + (godot ? (EMBED_SIZEOF(s_project) - 1u) : (projected ? 1u : 0u));
     *up = 0u;
-    for (unsigned int at = 0u; !found && (at < (projected ? ASSET_FOLDERS : 1u)); at += 1u)
+    for (unsigned int at = 0u; !found && (at < folders); at += 1u)
     {
         VerbaLinea line = mmgr_line_over(whole, EMBED_SIZEOF(whole));
         // Explicit cast reads the context as the folder that the import gave
@@ -758,9 +791,9 @@ static int asset_project_image(void *context, const char *path, unsigned int *up
         }
         mmgr_line_put(&line, "/");
         VerbaLinea image = line;
-        mmgr_line_put(&line, godot ? "project.godot" : "game.project");
         unsigned long long size = 0ULL;
-        found = !projected || ((mmgr_line_finish(&line) != 0u) && platform_file_size(whole, &size));
+        mmgr_line_put(&line, (s_ways[way].project != EMBED_NULL) ? s_ways[way].project : own);
+        found = (mmgr_line_finish(&line) != 0u) && platform_file_size(whole, &size);
         if (found)
         {
             mmgr_line_put(&image, own);
@@ -836,7 +869,7 @@ int reddo_asset_imported(const char *path)
     AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes, .root = end};
     answer = program->imported(&trip);
     const int played = (trip.root == REDDO2D_JSON_ATLAS) || (program->imported == asset_godot_imported) ||
-                       (program->imported == asset_defold_imported);
+                       (program->imported == asset_defold_imported) || (program->imported == asset_renpy_imported);
     if ((answer == REDDO2D_READ) && played && (program->converted != EMBED_NULL))
     {
         skinned = asset_atlas_made(path, &text, &atlas, &notes, program->converted);

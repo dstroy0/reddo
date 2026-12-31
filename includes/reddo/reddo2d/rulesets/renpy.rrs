@@ -1,0 +1,24 @@
+rrs 1
+# The ruleset of the scripts of Ren'Py for the text of reddo (renpy_format.md). The source is the lexer and the parser of
+# Ren'Py, with the scripts that come with it.
+#
+# `code indent` is the count of the blanks before a line for each block round it.
+#
+# A line with the word of `python` has a block of Python where its first word is a member of `python` too. The members of
+# `images` are the ends of the image files that a game can take from an `image`.
+ruleset renpy
+version 8
+
+record layout
+code indent 4
+
+record python
+member python value
+member init value
+member translate value
+
+record images
+member .png value
+member .jpg value
+member .jpeg value
+member .webp value

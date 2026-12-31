@@ -21,7 +21,6 @@
 | F11 | a tile map and a collection of Defold as a map that a game plays | open |
 | F12 | the texts of RPG Maker 2000 and 2003 as readable characters, for a named encoding | open |
 | F14 | a map of RPG Maker as a map that a game plays | open |
-| F13 | the scripts of Ren'Py as texts and back | open |
 
 ## Spine
 

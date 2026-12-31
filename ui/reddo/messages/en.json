@@ -265,7 +265,7 @@
     "reddo.editor-not-open": "the skeleton editor does not open",
     "reddo.clean-usage": "Usage: reddo clean <skeleton|pattern|folder>...",
     "reddo.cleaned": "{path}: {keys} keys deleted",
-    "reddo.export-usage": "Usage: reddo export [<skeleton|folder of skeletons> <folder>] json[+pack]|binary[+pack]|html|<settings> [--clean] [--export-all] [--set <name>=<value>], or reddo export <map|tileset|template> <folder> tiled|tiled_json, or reddo export <sprite> <folder> aseprite, or reddo export <textureatlas> <folder> texturepacker, or reddo export <map|tileset|sprite|level> <folder> gamemaker|ldtk, or reddo export <project of LDtk> <folder> ldtk <folder of maps>",
+    "reddo.export-usage": "Usage: reddo export [<skeleton|folder of skeletons> <folder>] json[+pack]|binary[+pack]|html|<settings> [--clean] [--export-all] [--set <name>=<value>], or reddo export <map|tileset|template> <folder> tiled|tiled_json, or reddo export <sprite> <folder> aseprite, or reddo export <textureatlas> <folder> texturepacker, or reddo export <map|tileset|sprite|level> <folder> gamemaker|ldtk, or reddo export <text> <folder> godot|defold|rpgmaker|renpy, or reddo export <project of LDtk> <folder> ldtk <folder of maps>",
     "reddo.package-usage": "Usage: reddo package <game> <out> [--player <program>] [--scales <n>[,<n>]...]",
     "reddo.package-player": "{path} is no program. A package needs reddo_player beside reddo, or the path of a player after --player",
     "reddo.package-taken": "{path} is a file with no game in it, and a package does not write over it",

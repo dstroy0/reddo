@@ -4,7 +4,8 @@
 
     reddo2d playable <folder>    each JSON, XML and PLIST atlas below the folder imported, and its `.atlas` compared with the file.
                                  A scene or a resource of Godot with animations goes too, in a project with its images alone.
-                                 So does an atlas and a tile source of Defold (harness_defold.py).
+                                 So does an atlas and a tile source of Defold (harness_defold.py), and a script of Ren'Py with images
+                                 (harness_renpy.py).
 
 The check reads the file and the `.atlas` in Python. Each image of the file must have a region with its box, its offsets, its turn, its
 origin and its time. Each frame of a tag must have one too. The atlas must have no other region"""
@@ -20,6 +21,7 @@ import subprocess
 import xml.etree.ElementTree
 
 import harness_defold
+import harness_renpy
 import harness_spine
 
 WORK = "_playable"
@@ -196,9 +198,17 @@ def godot_sections(data):
 
 
 def image_size(path):
-    """The size of a PNG or a WebP file."""
+    """The size of a PNG, a JPEG or a WebP file."""
     with open(path, "rb") as handle:
         head = handle.read(30)
+        if head.startswith(b"\xff\xd8"):
+            handle.seek(2)
+            while True:
+                # each part has its mark and its size, and a part C0 to CF but C4, C8 and CC has the size of the image
+                mark, size = struct.unpack(">HH", handle.read(4))
+                if 0xFFC0 <= mark <= 0xFFCF and mark not in (0xFFC4, 0xFFC8, 0xFFCC):
+                    return struct.unpack(">HH", handle.read(5)[1:])[::-1]
+                handle.seek(size - 2, 1)
     if head.startswith(b"\x89PNG"):
         return struct.unpack(">II", head[16:24])
     if head[12:16] == b"VP8X":
@@ -376,8 +386,9 @@ def played(job):
     name = os.path.relpath(source, folder).replace("\\", "/")
     try:
         os.makedirs(work)
-        if source.endswith(harness_defold.ENDS):
-            return (name,) + harness_defold.played(reddo, source, work)
+        for part in (harness_defold, harness_renpy):
+            if source.endswith(part.ENDS):
+                return (name,) + part.played(reddo, source, work)
         scene = source.endswith((".tscn", ".tres"))
         copy = godot_project(source, work) if scene else os.path.join(work, "s" + os.path.splitext(source)[1].lower())
         if not scene:
@@ -400,8 +411,9 @@ def is_atlas(path):
     """Whether a file is an atlas: the images of its first page have boxes."""
     with open(path, "rb") as handle:
         data = handle.read()
-    if path.endswith(harness_defold.ENDS):
-        return harness_defold.is_atlas(path, data)
+    for part in (harness_defold, harness_renpy):
+        if path.endswith(part.ENDS):
+            return part.is_atlas(path, data)
     if path.endswith((".tscn", ".tres")):
         return b'type="SpriteFrames"' in data and re.search(rb'"frames": \[ ?[^\] ]', data) is not None
     if path.lower().endswith(".xml"):
@@ -434,7 +446,7 @@ def cmd_playable(args):
         folders[:] = sorted(each for each in folders if each != ".git" and not each.startswith("_"))
         for name in sorted(names):
             path = os.path.join(base, name)
-            if not name.lower().endswith((".json", ".xml", ".plist", ".pct", ".tscn", ".tres") + harness_defold.ENDS) or args.only not in name:
+            if not name.lower().endswith((".json", ".xml", ".plist", ".pct", ".tscn", ".tres") + harness_defold.ENDS + harness_renpy.ENDS) or args.only not in name:
                 continue
             if is_atlas(path):
                 jobs.append((reddo, folder, path, os.path.join(work, "%04d" % len(jobs))))
