@@ -60,10 +60,10 @@ typedef struct
 // bound. Where `stopped` is not EMBED_NULL, the bake asks it before each frame whether to stop. Where `companion_put`
 // is not EMBED_NULL, it takes the normals and the masks of each page after the page (bake.h).
 //
-// Where `live` is 1 and the skeleton is of strokes alone, the bake fills the live limbs of the sheet in place of
-// pixels. Where `bones` is 1, the bake fills the bones, the outlines and the images of the sheet. Where `setup` is 1,
-// the first frame of the bake is the setup pose (bake.h). The cells come from `owner` on the temporary tier. They last
-// until reddo2d_sheet_ended, which the caller calls before it returns.
+// Where `live` is 1 and the skeleton is of strokes and small images, the bake fills the live limbs of the sheet in
+// place of pixels. Where `bones` is 1, the bake fills the bones, the outlines and the images of the sheet. Where
+// `setup` is 1, the first frame of the bake is the setup pose (bake.h). The cells come from `owner` on the temporary
+// tier. They last until reddo2d_sheet_ended, which the caller calls before it returns.
 //
 // The answer is REDDO2D_READ, or the refusal of a step at the line in `line_out`, with the step in `step_out`. A
 // refusal gives back each cell that the make took. `missing` is a REDDO2D_MISSING_* of bake.h. With one that draws, art

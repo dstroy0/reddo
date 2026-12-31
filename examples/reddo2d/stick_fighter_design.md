@@ -137,8 +137,11 @@ fighter in the stance, and a card shows the name and the story. The two players 
 ### 5.1 Visual Style & Render Pipeline
 
 - Art Direction: Lean figures with thin edges, a shadow side and quiet colors. Each limb tapers from joint to joint, and
-  the head is small with a jaw. The hair and the pose make the silhouette. Each fighter has a suit of one color and a
+  the head is small and round. The hair and the pose make the silhouette. Each fighter has a suit of one color and a
   scarf of a color far from it. The scarf is a flat strip of cloth with folds and a fringe.
+- Pixels: The heads, the faces, the hair and the hands are small images in `pixels`, and they move with the bones as the
+  limbs do. The face glides over the head toward what the fighter looks at, and the hair goes a little the other way.
+  Thus the head seems to turn.
 - The hall: An old training hall at dusk, with plaster, dark beams, windows and a floor of boards. The furniture,
   the walls and the weapons have the proportions and the colors of real ones. The upper wall is dark, and thus the
   white texts read well over it.

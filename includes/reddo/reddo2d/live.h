@@ -1,11 +1,16 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// live.h: the live limbs of a skeleton. A skeleton whose regions are strokes alone plays live. Its bake paints no
-// frame. It keeps the joints of each frame instead, and the draw puts each stroke through the compositor as a capsule.
+// live.h: the live limbs of a skeleton. A skeleton whose regions are strokes and small images plays live. Its bake
+// paints no frame. It keeps the joints of each frame instead, and the draw puts each stroke through the compositor as a
+// capsule.
 //
 // A stroke is a `line`, a `quad` or a `cubic` with a pen, a `dot`, or a `circle` with no pen. Each `slot` blends
 // normal, with no dark color. The bake cuts each curve into REDDO2D_LIVE_STEPS capsules once. Each capsule has its ends
 // and its radius in the units of its bone.
+//
+// An image is a PNG file of REDDO2D_LIVE_SIDE pixels a side at most, with pixels as wide as they are tall. The bake
+// cuts each row of it into runs of one color, and each run is a capsule. Thus an image turns, scales and falls with its
+// bone as a stroke does. A skeleton of images with no stroke bakes its frames.
 //
 // A joint is the place of one `slot` in one frame: the matrix of its bone, the scale of its pen, and its light color.
 // The matrix takes a point of the bone to the units of the skeleton, from the root of the frame. The joints of a frame
@@ -14,12 +19,15 @@
 #ifndef REDDO2D_LIVE_H
 #define REDDO2D_LIVE_H
 #include "embed_dispatch_layout.h"
+#include "png_art.h"
 #include "skeleton.h"
 
 typedef struct Reddo2dLiveCfg Reddo2dLiveCfg;
 
 // the capsules of a `quad` or a `cubic`
 #define REDDO2D_LIVE_STEPS 8u
+// the most pixels of a side of an image that plays live
+#define REDDO2D_LIVE_SIDE 64u
 
 // A capsule: its ends and its radius in the units of its bone, and its color, BGRA multiplied by its alpha
 typedef struct
@@ -72,6 +80,9 @@ typedef struct
 // The origin of each bone under the root of the drawn bones is a point. A bone within 4 units of the origin of its
 // parent shares the point of its parent. A drawn bone with no point at the end of it takes one more point at the far
 // end of its capsules. A count of 0 points is a skeleton with no ragdoll.
+//
+// A bone at the origin of a parent that draws has no point where no key and no constraint turns it. Its slots take the
+// body of the parent. Thus a face that only glides stays on its head in the ragdoll.
 //
 // A point is upright, 1, where its parent is the root or an upright point. Its bone in the first frame also goes up
 // more than it goes across. The upright points are the line of the body from the root to the head.
@@ -128,7 +139,8 @@ typedef struct
 } Reddo2dLive;
 
 // Whether `skeleton_read` plays live. Its capsules go into `capsules_out`, at most. The answer is 1 for a skeleton of
-// strokes alone, and 0 for one that bakes its frames
+// strokes and small images, and 0 for one that bakes its frames. The images are the `parts_count` parts at
+// `parts_read`, with the raster of each file at `rasters`. Without them, a region with an image does not play live
 unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args);
 // the bytes of the tables of a live skeleton of `capsules` capsules, `frames` frames and `slots` slots
 unsigned long long reddo2d_live_bytes(const Reddo2dLiveCfg *args);
@@ -138,6 +150,9 @@ void reddo2d_live_laid(const Reddo2dLiveCfg *args);
 struct Reddo2dLiveCfg
 {
     const Reddo2dSkeleton *skeleton_read;
+    const Reddo2dPngPart *parts_read;
+    unsigned int parts_count;
+    const Raster *const *rasters;
     unsigned int *capsules_out;
     unsigned int capsules;
     unsigned int frames;

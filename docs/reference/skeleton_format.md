@@ -243,11 +243,16 @@ The first frame has its root at 0, and the last frame goes on to the first.
 The region of each frame holds its root and the root of the next frame in its `root`, in 16.16. An animation with no point
 attachment has no `root`.
 
-A game plays a skeleton live where each region draws strokes alone: a `line`, `quad` or `cubic` with a `stroke`, a
-`dot`, or a `circle` with no `stroke`. Each `slot` then blends `normal`, with no `dark`. The other attachments are a
-`boundingbox` or a `point`.
+A game plays a skeleton live where each region draws strokes or a small image. A stroke is a `line`, `quad` or `cubic`
+with a `stroke`, a `dot`, or a `circle` with no `stroke`. Each `slot` then blends `normal`, with no `dark`. The other
+attachments are a `boundingbox` or a `point`.
 
-A `dot` or a `circle` must keep its shape in a live skeleton. Thus its bone, and each bone above it, has no shear. Its scale
+An image that plays live is a PNG file with no side past 64 pixels, and its pixels are square. A sequence of such images
+plays live too. The game draws each run of pixels of one color as a stroke. Thus the image turns, falls and takes light
+with its bone. The ragdoll takes the image as one circle in its middle. A skeleton of images with no stroke plays its
+baked frames.
+
+A `dot`, a `circle` or an image must keep its shape in a live skeleton. Thus its bone, and each bone above it, has no shear. Its scale
 across is equal to its scale down, in the setup pose and in each key. A coin that turns by its `scaleX` alone does not play live,
 and its baked frames show the ellipse.
 

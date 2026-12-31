@@ -1,7 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// live_test.c: the check of the live limbs. A skeleton of strokes alone plays live, and a skeleton with a fill does
-// not. The count gives a capsule for each line and each dot, and REDDO2D_LIVE_STEPS for each curve.
+// live_test.c: the check of the live limbs. A skeleton of strokes plays live, and a skeleton with a fill does not. The
+// count gives a capsule for each line and each dot, and REDDO2D_LIVE_STEPS for each curve. An image next to a stroke
+// gives one for each run of pixels of one color.
 //
 // The live bake paints no frame. Each capsule holds its ends in the units of its bone, through the place of its
 // attachment. Each frame holds the matrix of each bone from the root, its pen, its light and the draw order. Each
@@ -77,6 +78,22 @@ static const char s_filled[] = "skeleton filled\n"
                                "animation still\n"
                                "time 0\n"
                                "end\n";
+
+// The art of the check: the image `face` of 3 by 2 pixels. Its first row is two red pixels and a clear one. Its second
+// row is a green pixel at half alpha and two blue ones. The images `eye1` and `eye2` have one pixel each, and `wide`
+// has a side past REDDO2D_LIVE_SIDE
+static Color s_face_pixels[6] = {0xffff0000u, 0xffff0000u, 0x00000000u, 0x8000ff00u, 0xff0000ffu, 0xff0000ffu};
+static Color s_eye_pixels[1] = {0xffffffffu};
+static Color s_wide_pixels[REDDO2D_LIVE_SIDE + 1u];
+static const Raster s_face = {.width = 3u, .height = 2u, .pixels = s_face_pixels};
+static const Raster s_eye = {.width = 1u, .height = 1u, .pixels = s_eye_pixels};
+static const Raster s_wide = {.width = REDDO2D_LIVE_SIDE + 1u, .height = 1u, .pixels = s_wide_pixels};
+static const Raster *const s_rasters[4] = {&s_eye, &s_eye, &s_face, &s_wide};
+// the parts go in the order of their names
+static const Reddo2dPngPart s_parts[4] = {{.name = "eye1", .index = -1, .file = 0u},
+                                          {.name = "eye2", .index = -1, .file = 1u},
+                                          {.name = "face", .index = -1, .file = 2u},
+                                          {.name = "wide", .index = -1, .file = 3u}};
 
 // the length of a terminated text of the check, a few hundred bytes at most
 static unsigned int length_of(const char *text)
@@ -160,6 +177,103 @@ static void counted_checked(void)
                            .capsules_out = &capsules) == 1u) &&
                    (capsules == (3u + REDDO2D_LIVE_STEPS)),
                "a skeleton of strokes plays live, with a capsule for each line and dot, and a run for a curve");
+}
+
+// The answer to whether an image plays live. The bone `root.head` has the keys `setup`, and the region of the image has
+// the keys `keys`. The bone `root` draws a line where `stroke` is 1. The count of the capsules goes into `capsules_out`
+static unsigned int image_live(const char *setup, const char *keys, int stroke, unsigned int *capsules_out)
+{
+    char text[1024];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, "skeleton pixels\nx -16\ny -16\nsize 32 32\nfps 2\nbone root\nbone root.head");
+    mmgr_line_put(&line, setup);
+    mmgr_line_put(&line, "\nslot root.neck attachment line\nslot root.head.art attachment look\nskin default\n");
+    if (stroke == 1)
+    {
+        mmgr_line_put(&line, "attachment root.neck.line region\nline 0 0 4 0 color ff0000ff stroke 2\nend\n");
+    }
+    mmgr_line_put(&line, "attachment root.head.art.look region ");
+    mmgr_line_put(&line, keys);
+    mmgr_line_put(&line, "\nend\nanimation still\ntime 0\nend\n");
+    (void)mmgr_line_finish(&line);
+    check_that(read_of(text) == REDDO2D_READ, "the skeleton with an image reads");
+    return EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
+                      .parts_count = 4u, .rasters = s_rasters, .capsules_out = capsules_out);
+}
+
+// a small image with square pixels plays live next to a stroke, and another image does not
+static void images_counted_checked(void)
+{
+    unsigned int capsules = 0u;
+    check_that((image_live("", "path eye count 2 start 1", 1, &capsules) == 1u) && (capsules == 4u),
+               "a sequence plays live, with the capsules of its setup image and of each of its images");
+    check_that(image_live("", "path face", 0, &capsules) == 0u, "a skeleton of images alone does not play live");
+    check_that(image_live("", "path gone", 1, &capsules) == 0u, "nor does an image that is not in the art");
+    check_that(image_live("", "path wide", 1, &capsules) == 0u, "nor does an image with a side that is too long");
+    check_that(image_live("", "path face width 6 height 2", 1, &capsules) == 0u, "nor does one with wide pixels");
+    check_that(image_live("", "path face scaleX 2", 1, &capsules) == 0u, "nor does one with two scales");
+    check_that(image_live(" scaleX 2", "path face", 1, &capsules) == 0u, "nor does one on a bone with two scales");
+    check_that((image_live(" x 5", "path face x 10", 1, &capsules) == 1u) && (capsules == 4u),
+               "an image plays live, with a capsule for each run of pixels of one color");
+    check_that(
+        EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .capsules_out = &capsules) == 0u,
+        "an image with no art does not play live");
+}
+
+// the skeleton with an image baked into the live limbs of the check
+static void image_baked(void)
+{
+    const unsigned int frames = EMBED_CALL(reddo2d_bake.frames, Reddo2dBakeCfg, .skeleton_read = &s_skeleton);
+    const unsigned int slots = s_skeleton.count.slots;
+    const unsigned long long bytes =
+        EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .capsules = 4u, .frames = frames, .slots = slots);
+    check_that(bytes <= EMBED_SIZEOF(s_live_cell), "the tables of the image fit the cell of the check");
+    EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .capsules = 4u, .frames = frames, .slots = slots, .live = &s_live,
+               .cell = s_live_cell);
+    s_atlas = (Reddo2dAtlas){
+        .pages = s_atlas_pages, .pages_room = CHECK_ATLAS_PAGES, .regions = s_regions, .regions_room = CHECK_REGIONS};
+    unsigned int refused = 0u;
+    check_that(EMBED_CALL(reddo2d_bake.baked, Reddo2dBakeCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
+                          .parts_count = 4u, .rasters = s_rasters, .skin = REDDO2D_NONE, .page_side = 64u,
+                          .atlas = &s_atlas, .page_put = page_kept, .owner = g_view_owner, .refused_out = &refused,
+                          .live = &s_live) == REDDO2D_READ,
+               "the skeleton with an image bakes live");
+}
+
+// The capsules of the image `face` at 10 across of its bone. A pixel is one unit, and the image goes from 8.5 to 11.5
+// across and from -1 to 1 down. Its bone is at 5 across, and thus it has points of its own
+static void image_baked_checked(void)
+{
+    image_baked();
+    const Reddo2dLiveCapsule *const red = &s_live.capsules[1];
+    check_that((red->x0 == (9 << 16)) && (red->x1 == (10 << 16)) && (red->y0 == -32768) && (red->y1 == -32768) &&
+                   (red->color == 0xffff0000u),
+               "a run goes from the middle of its first pixel to the middle of its last, and a clear pixel has none");
+    check_that(red->radius > 46341, "the radius of a run covers the corners of its pixels");
+    const Reddo2dLiveCapsule *const green = &s_live.capsules[2];
+    check_that((green->x0 == (9 << 16)) && (green->x1 == (9 << 16)) && (green->y0 == 32768) &&
+                   (green->color == 0x80008000u),
+               "a run of one pixel is a dot, its color multiplied by its alpha");
+    check_that((s_live.capsules[3].x0 == (10 << 16)) && (s_live.capsules[3].x1 == (11 << 16)) &&
+                   (s_live.capsules[3].color == 0xff0000ffu),
+               "the next color of the row starts a new run");
+    check_that((s_live.joints[1].first == 1u) && (s_live.joints[1].count == 3u),
+               "the joint of the image names its three runs");
+    const Reddo2dLiveRig *const rig = s_live.rig;
+    check_that((rig->points == 3u) && (rig->local[s_live.bodies[1].tip][0] == (10 << 16)) &&
+                   (rig->local[s_live.bodies[1].tip][1] == 0),
+               "the ragdoll takes the image as one circle in its middle");
+}
+
+// A bone at the origin of its parent, which no key turns, takes the body of its parent
+static void carried_checked(void)
+{
+    unsigned int capsules = 0u;
+    check_that(image_live("", "path face x 10", 1, &capsules) == 1u, "an image on a bone that glides plays live");
+    image_baked();
+    check_that((s_live.rig->points == 2u) && (s_live.bodies[1].origin == s_live.bodies[0].origin) &&
+                   (s_live.bodies[1].tip == s_live.bodies[0].tip) && (s_live.bodies[0].tip == 1u),
+               "a bone that no key turns goes with the body of its parent in the ragdoll");
 }
 
 static void baked_checked(void)
@@ -248,5 +362,8 @@ int program_main(int word_count, char **words)
     baked_checked();
     joints_checked();
     rig_checked();
+    images_counted_checked();
+    image_baked_checked();
+    carried_checked();
     return check_ended();
 }

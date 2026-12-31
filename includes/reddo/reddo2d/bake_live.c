@@ -6,6 +6,9 @@
 // Each frame then keeps the joint of each `slot` of its pose and its draw order. A joint keeps the matrix of its bone
 // from the root of the frame, in the units of the skeleton. The scale of the bake does not touch it.
 //
+// An image gives a capsule for each run of pixels of one color in a row. The ragdoll takes it as one circle instead, in
+// the middle of the image. Thus the end of a head is its middle, and no pixel of its hair.
+//
 // The rig of the ragdoll comes once, from the bones that draw. Each frame then keeps the place of each point of the rig
 // and the length of each link
 #include "bake_internal.h"
@@ -17,6 +20,9 @@
 #define LIVE_NEAR 4.0
 // the square of the steps of a game in one second
 #define LIVE_STEPS_SQUARE 3600.0
+// The radius of the run of a row of pixels, in pixels. It goes past the half of a pixel, as the round ends of two runs
+// leave a gap between them where they only touch
+#define LIVE_PIXEL_RADIUS 0.75f
 
 // a value of the units of the skeleton in 16.16, rounded
 static embed_i32 live_fixed(float value)
@@ -105,9 +111,65 @@ static unsigned int live_shape_made(Reddo2dLiveCapsule *capsules, const Reddo2dS
     }
 }
 
+unsigned int bake_live_image(Reddo2dLiveCapsule *capsules, const Raster *image, const float *size,
+                             const VectorTransform *local)
+{
+    // a side of an image that plays live is REDDO2D_LIVE_SIDE pixels at most
+    const float pixel = size[0] / (float)image->width;
+    unsigned int count = 0u;
+    for (unsigned int y = 0u; y < image->height; y += 1u)
+    {
+        const Color *const row = &image->pixels[(embed_word)y * image->width];
+        unsigned int from = 0u;
+        while (from < image->width)
+        {
+            unsigned int to = from + 1u;
+            while ((to < image->width) && (row[to] == row[from]))
+            {
+                to += 1u;
+            }
+            if ((row[from] >> 24u) == 0u)
+            {
+                from = to;
+                continue;
+            }
+            if (capsules != EMBED_NULL)
+            {
+                const float down = (((float)y + 0.5f) * pixel) - (0.5f * size[1]);
+                const float ends[4] = {(((float)from + 0.5f) * pixel) - (0.5f * size[0]), down,
+                                       (((float)to - 0.5f) * pixel) - (0.5f * size[0]), down};
+                // a pixel is 0xAARRGGBB, and the color of a shape is 0xRRGGBBAA
+                live_capsule_put(&capsules[count], local, ends, LIVE_PIXEL_RADIUS * pixel,
+                                 live_color((row[from] << 8u) | (row[from] >> 24u)));
+            }
+            count += 1u;
+            from = to;
+        }
+    }
+    return count;
+}
+
+// The capsules that the attachment `at` gives to the ragdoll, from the place in `first_out`. The answer is their count.
+// An image gives one, `image`: the circle in the middle of it
+static unsigned int live_body_capsules(const Bake *bake, unsigned int at, Reddo2dLiveCapsule *image,
+                                       const Reddo2dLiveCapsule **first_out)
+{
+    const BakeRegion *const region = &bake->regions[at];
+    if (region->kind != BAKE_PART)
+    {
+        *first_out = &bake->args->live->capsules[region->first_capsule];
+        return region->capsules;
+    }
+    static const float s_middle[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    live_capsule_put(image, &region->local, s_middle, arith_min_f32(region->reach[0], region->reach[1]), 0u);
+    *first_out = image;
+    return 1u;
+}
+
 // A rig as its make builds it: the rig, and whether a point did not fit. Then the drawn bones under each bone, the
 // point at the origin of each bone, and the point at the end of each drawn bone. Last come the far end of the capsules
-// of each bone and its reach. The reach is how far that capsule goes with its radius, 0 for a bone that draws nothing
+// of each bone and its reach. The reach is how far that capsule goes with its radius, 0 for a bone that draws nothing.
+// `carried` is 1 for a bone that goes with the body of its parent
 typedef struct
 {
     Reddo2dLiveRig *rig;
@@ -117,7 +179,51 @@ typedef struct
     unsigned char tip[REDDO2D_BONES];
     embed_i32 far[REDDO2D_BONES][2];
     embed_i64 reach[REDDO2D_BONES];
+    unsigned char carried[REDDO2D_BONES];
 } LiveRig;
+
+// Each bone marked that goes with the body of its parent, such as a face that glides over a head. Its origin is the
+// origin of its parent, and its parent draws. No key and no constraint turns it against its parent. With points of its
+// own, it swings round that origin as a limb, apart from the body that it lies on. Thus it takes no point
+static void live_carried_marked(LiveRig *made, const Reddo2dSkeleton *skeleton)
+{
+    unsigned char turned[REDDO2D_BONES] = {0u};
+    for (unsigned int at = 0u; at < skeleton->count.keys; at += 1u)
+    {
+        const Reddo2dKey *const key = &skeleton->keys[at];
+        const int shears = (key->timeline >= REDDO2D_TIMELINE_SHEAR) && (key->timeline <= REDDO2D_TIMELINE_INHERIT);
+        if ((key->timeline == REDDO2D_TIMELINE_ROTATE) || shears)
+        {
+            turned[REDDO2D_SKELETON_INDEX(key->target)] = 1u;
+        }
+    }
+    for (unsigned int at = 0u; at < skeleton->count.constraints; at += 1u)
+    {
+        const Reddo2dConstraint *const constraint = &skeleton->constraints[at];
+        // the links of a slider are no bones, and its animation has keys of its own
+        const unsigned int links = (constraint->kind == REDDO2D_CONSTRAINT_SLIDER) ? 0u : constraint->links;
+        for (unsigned int link = 0u; link < links; link += 1u)
+        {
+            turned[REDDO2D_SKELETON_INDEX(skeleton->links[constraint->first_link + link])] = 1u;
+        }
+    }
+    // a bone comes after its parent
+    for (unsigned int bone = 0u; bone < skeleton->count.bones; bone += 1u)
+    {
+        const Reddo2dBone *const read = &skeleton->bones[bone];
+        const unsigned int parent = read->parent;
+        const double across = read->value[REDDO2D_BONE_X];
+        const double down = read->value[REDDO2D_BONE_Y];
+        const int near = ((across * across) + (down * down)) < (LIVE_NEAR * LIVE_NEAR);
+        if ((parent == REDDO2D_NONE) || (parent > bone) || !near || (turned[bone] != 0u) ||
+            ((made->reach[parent] == 0) && (made->carried[parent] == 0u)))
+        {
+            continue;
+        }
+        made->carried[bone] = 1u;
+        made->reach[bone] = 0;
+    }
+}
 
 // A point of the rig on `bone` at `x`, `y` of the bone, linked to `parent`. The answer is its place, or
 // REDDO2D_LIVE_NO_POINT where the rig is full, which `full` keeps
@@ -156,11 +262,11 @@ static embed_bool live_bodied(const Reddo2dSkeleton *skeleton, unsigned int at)
 static void live_far_kept(LiveRig *made, const Bake *bake, unsigned int at)
 {
     const Reddo2dSkeleton *const skeleton = bake->skeleton;
-    const BakeRegion *const region = &bake->regions[at];
     const unsigned int bone = skeleton->slots[skeleton->attachments[at].slot].bone;
-    const Reddo2dLiveCapsule *const capsules = bake->args->live->capsules;
-    for (unsigned int capsule = region->first_capsule; capsule < (region->first_capsule + region->capsules);
-         capsule += 1u)
+    Reddo2dLiveCapsule image;
+    const Reddo2dLiveCapsule *capsules = EMBED_NULL;
+    const unsigned int count = live_body_capsules(bake, at, &image, &capsules);
+    for (unsigned int capsule = 0u; capsule < count; capsule += 1u)
     {
         const embed_i32 ends[4] = {capsules[capsule].x0, capsules[capsule].y0, capsules[capsule].x1,
                                    capsules[capsule].y1};
@@ -228,13 +334,14 @@ static void live_tips_put(LiveRig *made, const Reddo2dSkeleton *skeleton)
 static void live_radius_kept(LiveRig *made, const Bake *bake, unsigned int at)
 {
     const Reddo2dSkeleton *const skeleton = bake->skeleton;
-    const BakeRegion *const region = &bake->regions[at];
     const unsigned int bone = skeleton->slots[skeleton->attachments[at].slot].bone;
     const embed_i64 near = live_fixed((float)LIVE_NEAR);
-    for (unsigned int capsule = region->first_capsule; capsule < (region->first_capsule + region->capsules);
-         capsule += 1u)
+    Reddo2dLiveCapsule image;
+    const Reddo2dLiveCapsule *capsules = EMBED_NULL;
+    const unsigned int count = live_body_capsules(bake, at, &image, &capsules);
+    for (unsigned int capsule = 0u; capsule < count; capsule += 1u)
     {
-        const Reddo2dLiveCapsule *const drawn = &bake->args->live->capsules[capsule];
+        const Reddo2dLiveCapsule *const drawn = &capsules[capsule];
         const embed_i32 ends[4] = {drawn->x0, drawn->y0, drawn->x1, drawn->y1};
         for (unsigned int end = 0u; end < 4u; end += 2u)
         {
@@ -342,6 +449,7 @@ static void live_rig_made(const Bake *bake)
             live_far_kept(&made, bake, at);
         }
     }
+    live_carried_marked(&made, skeleton);
     unsigned int drawn = 0u;
     int ordered = 1;
     for (unsigned int bone = skeleton->count.bones; bone > 0u; bone -= 1u)
@@ -369,7 +477,8 @@ static void live_rig_made(const Bake *bake)
         live_tips_put(&made, skeleton);
         for (unsigned int at = 0u; at < skeleton->count.attachments; at += 1u)
         {
-            if (live_bodied(skeleton, at))
+            const unsigned int bone = skeleton->slots[skeleton->attachments[at].slot].bone;
+            if (live_bodied(skeleton, at) && (made.carried[bone] == 0u))
             {
                 live_radius_kept(&made, bake, at);
             }
@@ -382,7 +491,11 @@ static void live_rig_made(const Bake *bake)
     live->rig->reaches = whole ? live->rig->reaches : 0u;
     for (unsigned int slot = 0u; slot < skeleton->count.slots; slot += 1u)
     {
-        const unsigned int bone = skeleton->slots[slot].bone;
+        unsigned int bone = skeleton->slots[slot].bone;
+        while (made.carried[bone] != 0u)
+        {
+            bone = skeleton->bones[bone].parent;
+        }
         live->bodies[slot] = (Reddo2dLiveBody){whole ? made.origin[bone] : REDDO2D_LIVE_NO_POINT,
                                                whole ? made.tip[bone] : REDDO2D_LIVE_NO_POINT};
     }
@@ -393,11 +506,18 @@ void bake_live_made(Bake *bake)
     const Reddo2dSkeleton *const skeleton = bake->skeleton;
     Reddo2dLive *const live = bake->args->live;
     unsigned int capsules = 0u;
-    for (unsigned int at = 0u; at < skeleton->count.attachments; at += 1u)
+    for (unsigned int at = 0u; at < bake->records; at += 1u)
     {
-        const Reddo2dAttachment *const attachment = &skeleton->attachments[at];
+        const Reddo2dAttachment *const attachment = bake_attachment_of(bake, at);
         BakeRegion *const region = &bake->regions[at];
         region->first_capsule = capsules;
+        if (region->kind == BAKE_PART)
+        {
+            const float size[2] = {2.0f * region->reach[0], 2.0f * region->reach[1]};
+            capsules +=
+                bake_live_image(&live->capsules[capsules],
+                                bake->args->rasters[bake->args->parts_read[region->source].file], size, &region->local);
+        }
         const unsigned int shapes = (region->kind == BAKE_SHAPES) ? attachment->shapes : 0u;
         for (unsigned int shape = 0u; shape < shapes; shape += 1u)
         {
@@ -450,7 +570,8 @@ void bake_live_posed(Bake *bake, unsigned int frame)
         const unsigned int slot = bake->pose.order[place];
         const unsigned int at = bake->pose.slots[slot].attachment;
         const Reddo2dPoseBone *const bone = &bake->pose.bones[skeleton->slots[slot].bone];
-        const BakeRegion *const region = (at == REDDO2D_NONE) ? EMBED_NULL : &bake->regions[at];
+        const BakeRegion *const region =
+            (at == REDDO2D_NONE) ? EMBED_NULL : &bake->regions[bake_record_shown(bake, slot)];
         Reddo2dLiveJoint *const joint = &joints[slot];
         // the place of a `slot` is below REDDO2D_SLOTS, which a byte holds
         order[place] = (unsigned char)slot;

@@ -158,8 +158,7 @@ static void art_shape(const Bake *bake, VerbaLinea *line, const Reddo2dShape *sh
     art_paint(line, shape);
 }
 
-// the width and the height of the image of the attachment: the keys that it gives, else the size of the raster
-static void art_image_size(const Reddo2dAttachment *attachment, const Raster *raster, float *size)
+void bake_image_size(const Reddo2dAttachment *attachment, const Raster *raster, float *size)
 {
     const int wide = (attachment->given & (1u << REDDO2D_ATTACHMENT_WIDTH)) != 0u;
     const int tall = (attachment->given & (1u << REDDO2D_ATTACHMENT_HEIGHT)) != 0u;
@@ -174,7 +173,7 @@ static void art_missing(const Bake *bake, VerbaLinea *line, const Reddo2dAttachm
 {
     const Raster size = {.width = ART_MISSING_SIDE, .height = ART_MISSING_SIDE};
     float image[2];
-    art_image_size(attachment, &size, image);
+    bake_image_size(attachment, &size, image);
     const float half[2] = {0.5f * image[0], 0.5f * image[1]};
     const int black = bake->args->missing == REDDO2D_MISSING_BLACK;
     Reddo2dShape shape = {.kind = REDDO2D_SHAPE_RECT,
@@ -220,7 +219,7 @@ static void art_text_put(const Bake *bake, VerbaLinea *line)
         if (region->kind == BAKE_PART)
         {
             float size[2];
-            art_image_size(attachment, bake->args->rasters[bake->args->parts_read[region->source].file], size);
+            bake_image_size(attachment, bake->args->rasters[bake->args->parts_read[region->source].file], size);
             mmgr_line_put(line, "<image href=\"part\" preserveAspectRatio=\"none\"");
             art_number(line, "x", -0.5f * size[0]);
             art_number(line, "y", -0.5f * size[1]);
@@ -372,7 +371,7 @@ static void art_group_placed(Bake *bake, unsigned int at, const unsigned int *bo
     const Raster size = {.width = box[2], .height = box[3]};
     float image[2];
     float whole[4];
-    art_image_size(attachment, &size, image);
+    bake_image_size(attachment, &size, image);
     art_box_whole(box, whole);
     region->document = bake->args->art_read;
     region->first_shape = group->first_shape;
@@ -414,7 +413,7 @@ static unsigned int art_companions_placed(Bake *bake, unsigned int at, Raster *r
         if ((companion->kind != BAKE_NONE) && (attachment->type == REDDO2D_ATTACHMENT_REGION))
         {
             float size[2];
-            art_image_size(attachment, &bake->regions[at].image, size);
+            bake_image_size(attachment, &bake->regions[at].image, size);
             bake_image_placed(attachment, size, box, &companion->local);
         }
     }
@@ -535,7 +534,7 @@ static void art_shapes_placed(Bake *bake)
             const Raster *const image = args->rasters[args->parts_read[region->source].file];
             bake->images[record->first_shape] = image;
             region->image = (Raster){.width = image->width, .height = image->height};
-            art_image_size(bake_attachment_of(bake, at), image, region->reach);
+            bake_image_size(bake_attachment_of(bake, at), image, region->reach);
             region->reach[0] *= 0.5f;
             region->reach[1] *= 0.5f;
         }

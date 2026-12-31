@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // live.c: whether a skeleton plays live, and the tables of its live limbs. The count reads each attachment and each
 // shape once, and each `slot` once. The tables lie in one cell, which the caller takes at the count
-#include "live.h"
+#include "bake_internal.h"
 #include "base/arith/arith.h"
 
 // the bytes of `count` records of `size` bytes, aligned to 8
@@ -68,12 +68,53 @@ static void live_uneven_marked(const Reddo2dSkeleton *skeleton, unsigned char *u
     }
 }
 
+// The capsules of the images of `attachment` added to `capsules`: its image, and each image of its sequence. The answer
+// is 1, or 0 for an image that is not among the parts, that is too large, or whose pixels are not square
+static unsigned int live_images_counted(const Reddo2dLiveCfg *args, const Reddo2dAttachment *attachment,
+                                        unsigned int *capsules)
+{
+    const Reddo2dBakeCfg art = {.parts_read = args->parts_read, .parts_count = args->parts_count};
+    const unsigned int images = bake_sequence_images(attachment);
+    const double *const value = attachment->value;
+    if (arith_abs(value[REDDO2D_ATTACHMENT_SCALE_X]) != arith_abs(value[REDDO2D_ATTACHMENT_SCALE_Y]))
+    {
+        return 0u;
+    }
+    // the place 0 is the image that the setup pose shows, and the images of the sequence come after it
+    for (unsigned int at = 0u; at <= images; at += 1u)
+    {
+        // the read keeps the setup frame below the count of the images
+        const unsigned int setup = (images != 0u) ? (unsigned int)value[REDDO2D_ATTACHMENT_SEQUENCE_SETUP] : 0u;
+        unsigned int source = REDDO2D_NONE;
+        if (bake_image_found(&art, attachment, (at == 0u) ? setup : (at - 1u), "", &source) != BAKE_PART)
+        {
+            return 0u;
+        }
+        const Raster *const image = args->rasters[args->parts_read[source].file];
+        float size[2];
+        bake_image_size(attachment, image, size);
+        const int small = (image->width <= REDDO2D_LIVE_SIDE) && (image->height <= REDDO2D_LIVE_SIDE);
+        // a side of a small image is a small whole number, and its products with the other size are close to exact
+        const float across = size[0] * (float)image->height;
+        const float down = size[1] * (float)image->width;
+        if (!small || (arith_abs_f32(across - down) > (0.001f * down)))
+        {
+            return 0u;
+        }
+        const VectorTransform upright = {.scale_x = 1.0f, .scale_y = 1.0f};
+        *capsules += bake_live_image(EMBED_NULL, image, size, &upright);
+    }
+    return 1u;
+}
+
 unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args)
 {
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
     unsigned char uneven[REDDO2D_BONES] = {0u};
     live_uneven_marked(skeleton, uneven);
     unsigned int capsules = 0u;
+    unsigned int images = 0u;
+    unsigned int strokes = 0u;
     *args->capsules_out = 0u;
     for (unsigned int at = 0u; at < skeleton->count.slots; at += 1u)
     {
@@ -89,10 +130,18 @@ unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args)
         const unsigned int type = attachment->type;
         const int kept = (type == REDDO2D_ATTACHMENT_BOUNDINGBOX) || (type == REDDO2D_ATTACHMENT_POINT);
         const int region = (type == REDDO2D_ATTACHMENT_REGION) && (attachment->shapes > 0u);
-        if (!kept && !region)
+        const int image = (type == REDDO2D_ATTACHMENT_REGION) && !region && (args->parts_read != EMBED_NULL) &&
+                          (uneven[skeleton->slots[attachment->slot].bone] == 0u);
+        if (!kept && !region && !image)
         {
             return 0u;
         }
+        if (image && (live_images_counted(args, attachment, &capsules) == 0u))
+        {
+            return 0u;
+        }
+        images += image ? 1u : 0u;
+        strokes += region ? 1u : 0u;
         for (unsigned int shape = 0u; region && (shape < attachment->shapes); shape += 1u)
         {
             const Reddo2dShape *const drawn = &skeleton->shapes[attachment->first_shape + shape];
@@ -103,6 +152,11 @@ unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args)
                 return 0u;
             }
         }
+    }
+    // a skeleton of images alone keeps its pixels as they are, on the pages of its atlas
+    if ((images != 0u) && (strokes == 0u))
+    {
+        return 0u;
     }
     *args->capsules_out = capsules;
     return 1u;

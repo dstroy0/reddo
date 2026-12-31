@@ -383,6 +383,13 @@ void bake_companion_filled(Raster *raster, const unsigned int *box, unsigned int
 // answer is REDDO2D_READ, or the refusal of a paint at the line of the attachment
 unsigned int bake_companions_blended(Bake *bake, unsigned int slot, unsigned int at, const unsigned int *box,
                                      const unsigned int *within, unsigned int clipped);
+// the width and the height of the image of `attachment` into `size`: the keys that it gives, else those of `raster`
+void bake_image_size(const Reddo2dAttachment *attachment, const Raster *raster, float *size);
+// The capsules of the pixels of `image` at the size `size`, through the place `local`, into `capsules`. Each row gives
+// one for each run of pixels of one color, and a clear pixel gives none. EMBED_NULL counts them. The answer is their
+// count (bake_live.c)
+unsigned int bake_live_image(Reddo2dLiveCapsule *capsules, const Raster *image, const float *size,
+                             const VectorTransform *local);
 // The capsules of each attachment of a live skeleton, through the place of its keys (bake_live.c)
 void bake_live_made(Bake *bake);
 // The joint of each `slot` of the pose of a live skeleton, and the draw order, into the frame `frame` of its tables

@@ -111,14 +111,15 @@ static unsigned int sheet_art_read(const Reddo2dSheetCfg *args, unsigned int per
     return REDDO2D_READ;
 }
 
-// The live limbs of a skeleton of strokes alone laid in a cell at their counts, where the call asks for them. The
+// The live limbs of a skeleton that plays live laid in a cell at their counts, where the call asks for them. The
 // answer is REDDO2D_READ, or REDDO2D_NO_CELL
 static unsigned int sheet_live_laid(const Reddo2dSheetCfg *args, unsigned int frames)
 {
     Reddo2dSheet *const sheet = args->sheet;
     unsigned int capsules = 0u;
     if ((args->live == 0u) || (EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &sheet->skeleton,
-                                          .capsules_out = &capsules) == 0u))
+                                          .parts_read = sheet->art.parts, .parts_count = sheet->art.parts_count,
+                                          .rasters = sheet->art.raster_list, .capsules_out = &capsules) == 0u))
     {
         return REDDO2D_READ;
     }
