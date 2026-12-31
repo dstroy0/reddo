@@ -64,7 +64,8 @@ mechanics, and high-skill arcade combat.
   - Each heavier hit makes the body limp and throws it across the stage. It folds about the hit, slams into the wall,
     comes back and crumples on the floor.
   - Each heavier hit stops both fighters for 10 steps at the contact, and the last hit of a round for 18. The body
-    shakes in its pose, and then it flies.
+    shakes, its head and its chest bend back into an arc, and then it flies.
+  - The fighter that struck keeps its pose for 4 steps more, as the body leaves it.
   - The body turns back as it flies, more after a harder throw, and lands on its back.
   - A fighter that throws a body into a wall close behind it slides back, and the body has room to fall.
   - The way up starts from the way that the body lies: a sit-up from the back, or a push-up from the front.

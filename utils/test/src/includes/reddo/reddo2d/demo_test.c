@@ -417,6 +417,52 @@ static void stopped_checked(void)
     check_that((s_world.phy_rotation[two] - lean) > (REDDO2D_FIXED(1) / 4), "the body turns back as it flies");
 }
 
+// Player 1 strikes player 2 with a cross. The head goes on from the hip while the hit stops both, and player 1 keeps
+// its pose for 4 steps after the body flies
+static void bent_checked(void)
+{
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    const unsigned int one = row_of("fighter.p1");
+    const unsigned int two = row_of("fighter.p2");
+    for (unsigned int step = 0u; step < 30u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    s_world.x[one] = s_world.x[two] - REDDO2D_FIXED(37);
+    s_world.variable[DEMO_MOVE][one] = REDDO2D_FIXED(2);
+    for (unsigned int step = 0u; (step < 40u) && (s_world.variable[DEMO_STATE][two] != REDDO2D_FIXED(4)); step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    check_that(s_world.variable[DEMO_STATE][two] == REDDO2D_FIXED(4), "the cross of player 1 strikes player 2");
+    const PhysicsRagdoll *const ragdoll = &s_world.ragdolls[s_world.ragdoll[two]];
+    unsigned int round = 0u;
+    for (unsigned int at = 1u; at < ragdoll->count; at += 1u)
+    {
+        round = (ragdoll->radius[at] > ragdoll->radius[round]) ? at : round;
+    }
+    (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    const embed_i32 before = ragdoll->x[round] - ragdoll->x[0];
+    unsigned int stopped = 0u;
+    embed_i32 after = before;
+    for (; (stopped < 30u) && (s_world.strength[two] != 0); stopped += 1u)
+    {
+        after = ragdoll->x[round] - ragdoll->x[0];
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    check_that((stopped < 30u) && ((after - before) > REDDO2D_FIXED(4)),
+               "the head of a struck fighter bends back while the hit stops it");
+    unsigned int kept = 0u;
+    for (; (kept < 30u) && (s_world.image_speed[one] == 0); kept += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    check_that((kept >= 3u) && (kept <= 5u), "the fighter that struck keeps its pose as the body leaves it");
+}
+
 // A heavy hit throws player 2 into the wall behind it, and player 1 slides back from it. Away from a wall it stays
 static void backed_checked(embed_i32 place, int slides)
 {
@@ -491,6 +537,7 @@ int program_main(int word_count, char **words)
     struck_checked();
     lying_checked();
     stopped_checked();
+    bent_checked();
     backed_checked(REDDO2D_FIXED(270), 1);
     backed_checked(REDDO2D_FIXED(160), 0);
     return check_ended();
