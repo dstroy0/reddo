@@ -15,6 +15,8 @@
 #define SYNTH_RATE 48000u
 #define SYNTH_BLOCK 64u
 #define SYNTH_SIDES 2u
+// the words that have a bit for each program
+#define SYNTH_ABSENT_WORDS (CANVAS_KEYS / 64u)
 // a level, a gain and a ratio of 1 have this many bits after the point
 #define SYNTH_ONE_BITS 24u
 // the cents of a pitch and of a level have 8 bits after the point. A level of 6.02 dB is 1200 cents, as an octave is
@@ -80,8 +82,9 @@ typedef struct
 // The module with its sound. `tail` has the voices of the notes that stopped before their end, which fade in a moment.
 // `key` is the last key of each part, for the glide of the next one.
 //
-// `absent` is 1 for each program, and then for each drum set, that a note needed and the set does not have. `unread` is
-// the first recording that did not read, in the file `unread_file`
+// `absent` has a bit for each program, and then for each drum set, that a note needed and the set does not have. The
+// program 0 is the top bit of the first word. `unread` is the first recording that did not read, in the file
+// `unread_file`
 typedef struct
 {
     Canvas canvas;
@@ -89,7 +92,7 @@ typedef struct
     SynthVoice voice[CANVAS_PARTIALS];
     SynthVoice tail[CANVAS_PARTIALS];
     embed_u32 key[CANVAS_PARTS];
-    embed_u8 absent[2][CANVAS_KEYS];
+    embed_u64 absent[2][SYNTH_ABSENT_WORDS];
     const ToneSample *unread;
     embed_u32 unread_file;
     SynthEffect effect;

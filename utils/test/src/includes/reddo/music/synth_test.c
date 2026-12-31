@@ -364,7 +364,8 @@ static void lost_checked(void)
     begun(90u);
     note(60u, 100u);
     synth_message(&s_synth, 0x99u, 36u, 100u);
-    check_that((s_synth.absent[0][90] == 1u) && (s_synth.absent[1][0] == 1u) && (s_synth.absent[0][0] == 0u),
+    check_that((s_synth.absent[0][1] == (1ULL << 37u)) && (s_synth.absent[1][0] == (1ULL << 63u)) &&
+                   (s_synth.absent[0][0] == 0ULL),
                "the module names a program and a drum set that the sounds do not have");
 }
 

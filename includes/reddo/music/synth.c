@@ -84,7 +84,7 @@ static void voice_begun(Synth *synth, embed_u32 at)
     SynthVoice *const voice = &synth->voice[at];
     *voice = (SynthVoice){.begun = partial->begun};
     const int own = (file != TONE_NONE) && (synth->set->files[file]->program == page[CANVAS_PROGRAM]);
-    synth->absent[drums][page[CANVAS_PROGRAM]] |= own ? 0u : 1u;
+    synth->absent[drums][page[CANVAS_PROGRAM] / 64u] |= own ? 0ULL : ((1ULL << 63u) >> (page[CANVAS_PROGRAM] % 64u));
     if ((zone != EMBED_NULL) && (sample == EMBED_NULL) && (synth->unread == EMBED_NULL))
     {
         synth->unread = &synth->set->files[file]->samples[zone->sample];

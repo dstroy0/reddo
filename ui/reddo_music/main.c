@@ -7,6 +7,7 @@
 #include "base/system_calls/query_calls.h"
 #include "base/system_calls/system_calls.h"
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "clz/clz.h"
 #include "program/command_line/commands.h"
 #include "text/messages/messages.h"
 
@@ -92,13 +93,17 @@ static void absent_said(void)
 {
     for (embed_u32 drums = 0u; drums < 2u; drums += 1u)
     {
-        for (embed_u32 program = 0u; program < CANVAS_KEYS; program += 1u)
+        for (embed_u32 word = 0u; word < SYNTH_ABSENT_WORDS; word += 1u)
         {
-            if (s_render.absent[drums][program] != 0u)
+            embed_u64 left = s_render.absent[drums][word];
+            while (left != 0ULL)
             {
+                // a word that is not 0 has fewer than 64 bits before its first one
+                const embed_u32 bit = (embed_u32)EMBED_CALL(clz.lead, ClzCfg, .val = left);
+                left &= ~((1ULL << 63u) >> bit);
                 char number[LABEL_MAX_LEN];
                 VerbaLinea line = mmgr_line_over(number, EMBED_SIZEOF(number));
-                mmgr_line_decimal(&line, program + 1u, 1u);
+                mmgr_line_decimal(&line, (word * 64u) + bit + 1u, 1u);
                 (void)mmgr_line_finish(&line);
                 message_said((drums != 0u) ? "music.render.absent-drums" : "music.render.absent-tone", number, 0u, 0);
             }

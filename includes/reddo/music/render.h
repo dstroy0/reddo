@@ -31,7 +31,7 @@ typedef struct
     embed_u32 line;
     embed_u64 frames;
     embed_u32 peak;
-    embed_u8 absent[2][CANVAS_KEYS];
+    embed_u64 absent[2][SYNTH_ABSENT_WORDS];
     embed_u32 other_port;
 } MusicRender;
 
