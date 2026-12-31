@@ -169,7 +169,7 @@ static unsigned char s_grid_down[64];
 // the length of a terminated text of the check, a few hundred bytes at most
 static unsigned int length_of(const char *text)
 {
-    return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 16384u);
+    return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 1u << 20u);
 }
 
 // the text read into `game` with its tables in `cell` of `bytes`: the answer
@@ -487,6 +487,43 @@ static void places_checked(void)
                "a bone in an event with no instance stops the read");
 }
 
+// the objects and the rules of the large game of the check
+#define LARGE_OBJECTS 1500u
+#define LARGE_RULES 6000u
+
+// A game of more objects than 1024 and more rules than 4096 reads, and the last rule of the last object runs
+static void large_checked(void)
+{
+    static char s_large[LARGE_RULES * 48u];
+    static Reddo2dGame s_game_large;
+    static double s_cell_large[1u << 23u];
+    VerbaLinea line = mmgr_line_over(s_large, EMBED_SIZEOF(s_large));
+    mmgr_line_put(&line, "game large\n");
+    for (unsigned int at = 0u; at < LARGE_OBJECTS; at += 1u)
+    {
+        mmgr_line_put(&line, "object o");
+        mmgr_line_decimal(&line, at, 1u);
+        mmgr_line_put(&line, "\n");
+    }
+    mmgr_line_put(&line, "instance o1499 10 20\n");
+    for (unsigned int at = 0u; at < LARGE_RULES; at += 1u)
+    {
+        mmgr_line_put(&line, "step.o");
+        mmgr_line_decimal(&line, at % LARGE_OBJECTS, 1u);
+        mmgr_line_put(&line, " self.x.add(px 1)\n");
+    }
+    check_that(mmgr_line_finish(&line) != 0u, "the text of the large game fits the check");
+    check_that(read_of(s_large, &s_game_large, s_cell_large, EMBED_SIZEOF(s_cell_large)) == REDDO2D_READ,
+               "a game of 1500 objects and 6000 rules reads");
+    check_that(EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &s_places, .game = &s_game_large,
+                          .sprites = s_sprites, .sprites_count = 2u, .room_width = 400u,
+                          .room_height = 80u) == REDDO2D_READ,
+               "the world of the large game begins");
+    (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_places);
+    check_that((s_places.count == 1u) && (s_places.x[0] == REDDO2D_FIXED(14)),
+               "the four rules of the last object run in one step");
+}
+
 // `steps` steps of the world of the depth, with the key `name` down where `down` is 1
 static void deep_stepped(const char *name, unsigned int steps, unsigned int down)
 {
@@ -555,6 +592,7 @@ int program_main(int word_count, char **words)
     roots_checked();
     sounds_checked();
     places_checked();
+    large_checked();
     deep_checked();
     return check_ended();
 }

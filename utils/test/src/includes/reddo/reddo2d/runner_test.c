@@ -548,15 +548,16 @@ static void digests_checked(const char *path)
                "60 steps give that digest with Stretch Fill too");
 }
 
-// 40 steps of the runner with the key D down from step 5, and the digest of the last into `digest`
+// 40 steps of the runner, with Enter past the intro at step 1 and the key D down from step 5, and the digest of the
+// last into `digest`
 static void walked(unsigned char *digest)
 {
     for (unsigned int step = 0u; step < 40u; step += 1u)
     {
-        if (step == 5u)
+        if ((step == 1u) || (step == 5u))
         {
             EMBED_CALL(reddo2d_runner.input, Reddo2dRunnerCfg, .runner = &s_runner,
-                       .input = KEY_PRESSED_INPUT("D", 0u, 0u));
+                       .input = KEY_PRESSED_INPUT((step == 1u) ? "Enter" : "D", 0u, 0u));
         }
         (void)EMBED_CALL(reddo2d_runner.stepped, Reddo2dRunnerCfg, .runner = &s_runner);
     }

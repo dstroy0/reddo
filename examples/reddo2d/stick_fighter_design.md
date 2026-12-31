@@ -173,6 +173,9 @@ fighter in the stance, and a card shows the name and the story. The two players 
 
 ## 6. Game Modes
 
+- Intro: The six fighters chase each other from the street through five rooms to the back yard. Each life is an object of
+  its own under `stunt`, and a fall ends one life and starts the next. The object `director` counts the steps, and each
+  line of the choreography waits for its step. Thus the same intro plays on each machine.
 - Arcade Mode: Classic 8-stage ladder, with AI reaction windows that get faster, and a final boss encounter.
 - Versus Mode: Local 1v1 (keyboard split or dual HID controllers), best-of-3 rounds with a count, and instant rematch.
 - Practice Mode: Live AABB hitbox/hurtbox overlays, frame-by-frame steps through `reddo_player`, input history tape, dummy

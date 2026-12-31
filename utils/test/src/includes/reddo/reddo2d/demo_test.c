@@ -21,6 +21,8 @@
 // the steps one after another at most that two pushboxes may stay over each other by more than DEMO_OVER_ALLOWED
 #define DEMO_OVER_STEPS 4u
 
+// the most steps of the intro, from its start to the fight
+#define DEMO_INTRO_STEPS 1810u
 // the width in 16.16 of the wall of solid tiles at each side of the stage of the demo, stage.tmx
 #define DEMO_WALL REDDO2D_FIXED(16)
 // the place of the variable state among the variables of a fighter, after its health
@@ -110,12 +112,24 @@ static unsigned int row_of(const char *object)
     return REDDO2D_NONE;
 }
 
-// the world of the demo begun again, with the things of its yard: the answer
-static unsigned int yard_begun(void)
+// the world of the demo begun again at its intro, in the house: the answer
+static unsigned int house_begun(void)
 {
     return EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &s_world, .game = &s_play.game,
                       .sprites = s_play.scene.sprites, .sprites_count = s_play.scene.sprites_count,
                       .maps = (s_play.game.count.maps != 0u) ? s_play.map_list : EMBED_NULL);
+}
+
+// the world of the demo begun again at the fight, with the things of its yard: the answer. Enter skips the intro
+static unsigned int yard_begun(void)
+{
+    const unsigned int begun = house_begun();
+    for (unsigned int down = 2u; (begun == REDDO2D_READ) && (down > 0u); down -= 1u)
+    {
+        EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = "Enter", .down = down - 1u);
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    return begun;
 }
 
 // Each instance of the object `name` and of its children gone from the world. The rows after them move up
@@ -1117,6 +1131,39 @@ static void texts_checked(void)
                "each object with a text of its own is visible, and thus the text draws");
 }
 
+// The intro with no key. The lives of its fighters never pass the ragdolls that a world has, and most of them fall. The
+// fight begins at its end
+static void intro_checked(void)
+{
+    if (house_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    const unsigned int stunt =
+        REDDO2D_GAME_INDEX(EMBED_CALL(reddo2d_game.found, Reddo2dGameCfg, .game_read = &s_play.game, .name = "stunt"));
+    unsigned int most = 0u;
+    unsigned int fallen = 0u;
+    unsigned int fight = REDDO2D_NONE;
+    for (unsigned int step = 0u; (step < DEMO_INTRO_STEPS) && (fight == REDDO2D_NONE); step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+        unsigned int lives = 0u;
+        unsigned int down = 0u;
+        for (unsigned int row = 0u; row < s_world.count; row += 1u)
+        {
+            const unsigned int life = (s_world.kin[s_world.object[row]][stunt / 32u] >> (stunt % 32u)) & 1u;
+            lives += life;
+            down += ((life != 0u) && (s_world.strength[row] == 0)) ? 1u : 0u;
+        }
+        most = (lives > most) ? lives : most;
+        fallen = (down > fallen) ? down : fallen;
+        fight = row_of("fighter.p1");
+    }
+    check_that((most > 6u) && (most <= REDDO2D_RAGDOLLS), "the lives of the intro have a ragdoll each");
+    check_that(fallen > 6u, "the fighters of the intro fall");
+    check_that((fight != REDDO2D_NONE) && (row_of("stunt") == REDDO2D_NONE), "the intro ends in the fight");
+}
+
 // Player 1 walks into the scene and out of it, inside the floor. A blow of player 1 reaches player 2 where both stand
 // at one place in depth, and it goes past where they do not. A fighter walks past the table behind it
 static void deep_checked(void)
@@ -1255,6 +1302,7 @@ int program_main(int word_count, char **words)
     powers_checked();
     leapt_checked();
     gloved_checked();
+    intro_checked();
     deep_checked();
     texts_checked();
     thrown_checked();

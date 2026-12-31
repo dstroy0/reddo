@@ -66,7 +66,7 @@ unsigned int reddo2d_game_counted(const Reddo2dGameCfg *args)
     room.atlases = game_room(counts[GAME_STATEMENT_ATLAS], REDDO2D_MAPS);
     room.maps = game_room(counts[GAME_STATEMENT_MAP], REDDO2D_MAPS);
     room.sounds = game_room(counts[GAME_STATEMENT_SOUND], REDDO2D_SOUNDS);
-    room.rules = game_room(counts[GAME_STATEMENTS], REDDO2D_EVENTS);
+    room.rules = game_room(counts[GAME_STATEMENTS], REDDO2D_RULES);
     room.lights = game_room(counts[GAME_STATEMENT_LIGHT], REDDO2D_LIGHTS);
     // each light may take the four points of the square of Unity, after the points of the lines
     room.light_points = counts[GAME_STATEMENT_LIGHT_POINT] + (room.lights * REDDO2D_LIGHT_SQUARE);

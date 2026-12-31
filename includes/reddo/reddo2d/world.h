@@ -98,7 +98,7 @@ typedef struct
     unsigned short end;
 } Reddo2dRun;
 
-_Static_assert(REDDO2D_EVENTS <= 65535u, "the place of a rule must fit a run");
+_Static_assert(REDDO2D_RULES <= 65535u, "the place of a rule must fit a run");
 
 // A world. It holds its game, its sprites, its maps, and the tiles of its room, EMBED_NULL where none. Then its
 // instances, a table for each variable, with the count of the instances and the serial of the next. An instance also
@@ -230,10 +230,10 @@ typedef struct
     Reddo2dRun runs[REDDO2D_OBJECTS][REDDO2D_WORLD_KINDS];
     unsigned int object_sprite[REDDO2D_OBJECTS];
     unsigned int object_mask[REDDO2D_OBJECTS];
-    unsigned int rule_sprite[REDDO2D_EVENTS];
-    unsigned int rule_key[REDDO2D_EVENTS];
-    unsigned int rule_flag[REDDO2D_EVENTS];
-    unsigned int rule_layer[REDDO2D_EVENTS];
+    unsigned int rule_sprite[REDDO2D_RULES];
+    unsigned int rule_key[REDDO2D_RULES];
+    unsigned int rule_flag[REDDO2D_RULES];
+    unsigned int rule_layer[REDDO2D_RULES];
     embed_u32 touched[REDDO2D_INSTANCES];
     PhysicsBox boxes[REDDO2D_INSTANCES];
     PhysicsBox boxes_spare[REDDO2D_INSTANCES];

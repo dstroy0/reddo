@@ -54,9 +54,9 @@ and the world keeps its fraction to 1/65536.
 | words of a statement | 512 |
 | bytes of a name or a chain | 255 |
 | words in the brackets of a chain | 8 |
-| objects | 256 |
+| objects | 4096 |
 | variables of an object, with those of its parents | 8 |
-| events | 2048 |
+| events | 32768 |
 | conditions of an event | 4 |
 | instances | 4096 |
 | atlases and maps | 64 |

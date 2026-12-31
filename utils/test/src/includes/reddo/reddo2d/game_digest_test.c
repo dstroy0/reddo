@@ -41,13 +41,14 @@ typedef struct
 
 static Reddo2dRunner s_runner;
 
-// the keys of the play of the demo window (harness_reddo2d.py)
+// the keys of the play of the demo window (harness_reddo2d.py). Enter skips the intro
 static const DigestKey s_demo[] = {
-    {10u, "D", 1u},     {60u, "D", 0u},     {70u, "F", 1u},  {71u, "F", 0u},  {90u, "U", 1u},  {100u, "H", 1u},
-    {101u, "H", 0u},    {130u, "U", 0u},    {140u, "G", 1u}, {141u, "G", 0u}, {180u, "R", 1u}, {181u, "R", 0u},
-    {230u, "W", 1u},    {238u, "H", 1u},    {239u, "H", 0u}, {246u, "W", 0u}, {300u, "T", 1u}, {301u, "T", 0u},
-    {330u, "Left", 1u}, {360u, "Left", 0u}, {362u, "K", 1u}, {363u, "K", 0u}, {420u, "S", 1u}, {425u, "G", 1u},
-    {426u, "G", 0u},    {460u, "S", 0u},    {520u, "E", 1u}, {521u, "E", 0u}, {600u, "J", 1u}, {601u, "J", 0u},
+    {1u, "Enter", 1u}, {2u, "Enter", 0u}, {10u, "D", 1u},     {60u, "D", 0u},     {70u, "F", 1u},  {71u, "F", 0u},
+    {90u, "U", 1u},    {100u, "H", 1u},   {101u, "H", 0u},    {130u, "U", 0u},    {140u, "G", 1u}, {141u, "G", 0u},
+    {180u, "R", 1u},   {181u, "R", 0u},   {230u, "W", 1u},    {238u, "H", 1u},    {239u, "H", 0u}, {246u, "W", 0u},
+    {300u, "T", 1u},   {301u, "T", 0u},   {330u, "Left", 1u}, {360u, "Left", 0u}, {362u, "K", 1u}, {363u, "K", 0u},
+    {420u, "S", 1u},   {425u, "G", 1u},   {426u, "G", 0u},    {460u, "S", 0u},    {520u, "E", 1u}, {521u, "E", 0u},
+    {600u, "J", 1u},   {601u, "J", 0u},
 };
 
 // the keys of the play of the lights example (harness_reddo2d.py)
@@ -55,7 +56,9 @@ static const DigestKey s_lights[] = {{20u, "A", 1u}, {40u, "A", 0u}, {50u, "D", 
 
 static const DigestPlay s_plays[] = {
     {"demo", "../../examples/reddo2d/demo.game", s_demo, EMBED_SIZEOF(s_demo) / EMBED_SIZEOF(s_demo[0]), 640u, 2u,
-     5353881627970961271ULL},
+     13438354450118063408ULL},
+    // the whole intro with no key, to the first steps of the fight
+    {"intro", "../../examples/reddo2d/demo.game", EMBED_NULL, 0u, 1810u, 1u, 4976251926557017942ULL},
     {"lights", "../../examples/reddo2d/lights.game", s_lights, EMBED_SIZEOF(s_lights) / EMBED_SIZEOF(s_lights[0]), 400u,
      1u, 8481033332315073692ULL},
 };

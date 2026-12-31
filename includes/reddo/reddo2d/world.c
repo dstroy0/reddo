@@ -207,7 +207,7 @@ static void world_objects_worked(Reddo2dWorld *world)
                 : alarm                      ? REDDO2D_EVENT_ALARM
                         : (kind - REDDO2D_EVENT_ALARM - REDDO2D_ALARMS + REDDO2D_EVENT_ANIMATION_END);
             const unsigned int detail = alarm ? (kind - REDDO2D_EVENT_ALARM) : 0u;
-            // a run holds no more than REDDO2D_EVENTS rules, which a short holds
+            // a run holds no more than REDDO2D_RULES rules, which a short holds
             Reddo2dRun run = {(unsigned short)world_rules_bound(game, event, object, REDDO2D_NONE, detail, 0),
                               (unsigned short)world_rules_bound(game, event, object, REDDO2D_NONE, detail, 1)};
             world->runs[object][kind] =

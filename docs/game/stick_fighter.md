@@ -9,6 +9,13 @@ reddo_player examples/reddo2d/demo.game
 
 ![Kuro's ray cut the floor, and the cut blows up under Rot](../images/fight_ray.png)
 
+## The intro
+
+The game opens with a chase through a house. The six fighters break the doors, the walls and the furniture, and each one
+that falls comes back at once. Enter, F or start skips to the fight.
+
+![The intro: the front door, the lounge, the kitchen, the bathroom, the bedroom and the title](../images/fight_intro.png)
+
 ## The controls
 
 | Action | Player 1 | Player 2 | A pad |
@@ -82,6 +89,10 @@ A blow that lands on a fighter ends its charge.
 | `raze.skeleton` | the body, the skins of the six fighters and each animation |
 | `pixels` | the heads, the faces, the hair and the hands, as small images |
 | `yard.skeleton` | the furniture and the weapons |
+| `house.svg`, `house.tmx`, `house.skeleton` | the house of the intro: its rooms, its floor and the things that break |
+
+Each blow of the intro is one line of `demo.game`: the step that it comes at, and then what occurs. Change the number, and the
+blow comes sooner or later.
 
 Save `demo.game` while the player runs, and the player reads it again. [Make a game](index.md) shows the parts of a
 `.game` file, and [Physics and ragdolls](physics.md) shows how a body flies.

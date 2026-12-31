@@ -56,10 +56,13 @@ typedef struct
 #define REDDO2D_PAGES 512u
 #define REDDO2D_REGIONS 32768u
 
-// The records of a game at most: its objects, its events, its instances at once, its maps, and its sounds. Then the
-// sounds that one step plays at most
-#define REDDO2D_OBJECTS 256u
+// The events of a skeleton at most
 #define REDDO2D_EVENTS 2048u
+
+// The records of a game at most: its objects, its rules, its instances at once, its maps, and its sounds. A rule is a
+// line of an event. Then the sounds that one step plays at most
+#define REDDO2D_OBJECTS 4096u
+#define REDDO2D_RULES 32768u
 #define REDDO2D_INSTANCES 4096u
 #define REDDO2D_MAPS 64u
 #define REDDO2D_SOUNDS 64u

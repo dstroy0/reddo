@@ -1,0 +1,538 @@
+; The things of the house in the intro of Stick Fighter: the walls between the rooms, the furniture and what flies when
+; it breaks. The two words of the title are here too. The house itself is house.svg.
+skeleton house
+x -150
+y -130
+size 300 190
+fps 30
+bone house
+slot house.art
+skin default
+attachment house.art.wall region
+rect -5.6 -116.6 11.2 117.2 color 1b1715ff
+rect -4.4 -115.4 8.8 114.8 color 8d8172ff
+rect 1.4 -115 3 114 color 6c6257ff
+rect -7 -86.6 14 87.2 color 1b1715ff
+rect -5.8 -85.4 11.6 84.8 color 5a3b26ff
+rect 1.6 -85 4 84 color 472e1eff
+circle -3.4 -42 2.1 color 1b1715ff
+circle -3.4 -42 1.3 color d8b04eff
+end
+attachment house.art.wall_broken region
+path "M-5 -116 L5 -116 L5 -92 L2.6 -87 L0.4 -92 L-1.8 -85 L-3.4 -90 L-5 -84 Z" color 8d8172ff
+path "M-5 -116 L5 -116 L5 -92 L2.6 -87 L0.4 -92 L-1.8 -85 L-3.4 -90 L-5 -84 Z" color 1b1715ff stroke 1.2
+rect 1.4 -115 3 22 color 6c6257ff
+path "M-6 0 L6 0 L6 -9 L3.4 -14 L1 -8 L-1.6 -17 L-4 -9 L-6 -12 Z" color 5a3b26ff
+path "M-6 0 L6 0 L6 -9 L3.4 -14 L1 -8 L-1.6 -17 L-4 -9 L-6 -12 Z" color 1b1715ff stroke 1.2
+end
+attachment house.art.glass region
+rect -4.6 -116.6 9.2 27.2 color 1b1715ff
+rect -3.4 -115.4 6.8 24.8 color 4d566aff
+rect -4.6 -28.6 9.2 29.2 color 1b1715ff
+rect -3.4 -27.4 6.8 26.8 color 4d566aff
+rect -2.4 -90.4 4.8 62.8 color 1b1715ff
+rect -1.6 -89.6 3.2 61.2 color a9c4d6ff
+line -0.8 -86 -0.8 -34 color e4f1f8ff stroke 0.8
+end
+attachment house.art.glass_broken region
+rect -4.6 -116.6 9.2 27.2 color 1b1715ff
+rect -3.4 -115.4 6.8 24.8 color 4d566aff
+rect -4.6 -28.6 9.2 29.2 color 1b1715ff
+rect -3.4 -27.4 6.8 26.8 color 4d566aff
+path "M-2 -90 L2 -90 L1 -78 L-0.6 -84 Z" color a9c4d6ff
+path "M-2 -90 L2 -90 L1 -78 L-0.6 -84 Z" color 1b1715ff stroke 0.8
+path "M-2 -28 L2 -28 L0.4 -40 L-1 -33 Z" color a9c4d6ff
+path "M-2 -28 L2 -28 L0.4 -40 L-1 -33 Z" color 1b1715ff stroke 0.8
+end
+attachment house.art.sofa region
+rect -36.6 -37.6 73.2 27.2 color 1b1715ff
+rect -35.4 -36.4 70.8 24.8 color 8a4038ff
+rect -35 -36 70 4 color a4524aff
+line -12 -34 -12 -16 color 6a2f29ff stroke 0.8
+line 12 -34 12 -16 color 6a2f29ff stroke 0.8
+rect -34.6 -20.6 69.2 15.2 color 1b1715ff
+rect -33.4 -19.4 66.8 12.8 color a4524aff
+line -11.4 -20 -11.4 -7 color 1b1715ff stroke 1
+line 11.4 -20 11.4 -7 color 1b1715ff stroke 1
+rect -41.6 -27.6 11.2 23.2 color 1b1715ff
+rect -40.4 -26.4 8.8 20.8 color 8a4038ff
+rect 30.4 -27.6 11.2 23.2 color 1b1715ff
+rect 31.6 -26.4 8.8 20.8 color 8a4038ff
+rect -40 -26 8 3 color a4524aff
+rect 32 -26 8 3 color a4524aff
+rect -37.6 -5.6 6.2 6.2 color 1b1715ff
+rect -36.4 -4.4 3.8 3.8 color 3a2a22ff
+rect 31.4 -5.6 6.2 6.2 color 1b1715ff
+rect 32.6 -4.4 3.8 3.8 color 3a2a22ff
+end
+attachment house.art.tv region
+rect -24.6 -14.6 49.2 13.2 color 1b1715ff
+rect -23.4 -13.4 46.8 10.8 color 5a3b26ff
+rect -22.6 -3.6 5.2 4.2 color 1b1715ff
+rect -21.4 -2.4 2.8 1.8 color 3a2a22ff
+rect 17.4 -3.6 5.2 4.2 color 1b1715ff
+rect 18.6 -2.4 2.8 1.8 color 3a2a22ff
+line 0 -13 0 -3 color 1b1715ff stroke 0.8
+rect -20.6 -48.6 41.2 34.2 color 1b1715ff
+rect -19.4 -47.4 38.8 31.8 color 3a3c42ff
+rect -17.1 -45.6 28.2 27.2 color 1b1715ff
+rect -15.9 -44.4 25.8 24.8 color 9fd4e4ff
+rect -14.8 -40 23 3 color d6f2f8ff
+rect -14.8 -31 23 2 color c3e8f0ff
+path "M-9 -20 L-4 -34 L2 -20 Z" color 35606eff
+circle 15 -40 2.4 color 1b1715ff
+circle 15 -40 1.6 color c9c3b2ff
+circle 15 -33 2.4 color 1b1715ff
+circle 15 -33 1.6 color c9c3b2ff
+line -3 -48 -11 -60 color 1b1715ff stroke 1.4
+line 1 -48 9 -61 color 1b1715ff stroke 1.4
+end
+attachment house.art.tv_broken region
+rect -24.6 -14.6 49.2 13.2 color 1b1715ff
+rect -23.4 -13.4 46.8 10.8 color 5a3b26ff
+rect -22.6 -3.6 5.2 4.2 color 1b1715ff
+rect -21.4 -2.4 2.8 1.8 color 3a2a22ff
+rect 17.4 -3.6 5.2 4.2 color 1b1715ff
+rect 18.6 -2.4 2.8 1.8 color 3a2a22ff
+line 0 -13 0 -3 color 1b1715ff stroke 0.8
+rect -20.6 -48.6 41.2 34.2 color 1b1715ff
+rect -19.4 -47.4 38.8 31.8 color 3a3c42ff
+rect -17.1 -45.6 28.2 27.2 color 1b1715ff
+rect -15.9 -44.4 25.8 24.8 color 14151aff
+path "M-16 -45 L-6 -38 L-9 -31 L0 -34 L10 -44 L4 -30 L10 -20 L-2 -26 L-12 -20 L-8 -29 Z" color 9fd4e4ff
+path "M-16 -45 L-6 -38 L-9 -31 L0 -34 L10 -44 L4 -30 L10 -20 L-2 -26 L-12 -20 L-8 -29 Z" color 1b1715ff stroke 0.6
+circle 15 -40 2.4 color 1b1715ff
+circle 15 -40 1.6 color c9c3b2ff
+circle 15 -33 2.4 color 1b1715ff
+circle 15 -33 1.6 color c9c3b2ff
+line -3 -48 -11 -60 color 1b1715ff stroke 1.4
+line 1 -48 9 -61 color 1b1715ff stroke 1.4
+end
+attachment house.art.shelf region
+rect -17.6 -78.6 35.2 79.2 color 1b1715ff
+rect -16.4 -77.4 32.8 76.8 color 5a3b26ff
+rect -15 -75 30 15.4 color 2f1f15ff
+rect -14 -69.6 2.4 10 color 7a3b32ff
+rect -11 -70.6 3.4 11 color 3f5d6bff
+rect -7 -71.6 4.4 12 color 8a7440ff
+rect -2 -72.6 2.4 13 color 4f6b48ff
+rect 1 -69.6 3.4 10 color 6a4a72ff
+rect 5 -70.6 4.4 11 color 8c8a7cff
+rect 10 -71.6 2.4 12 color 9a5a30ff
+rect -15 -56.4 30 15.4 color 2f1f15ff
+rect -14 -54 2.4 13 color 4f6b48ff
+rect -11 -51 3.4 10 color 6a4a72ff
+rect -7 -52 4.4 11 color 8c8a7cff
+rect -2 -53 2.4 12 color 9a5a30ff
+rect 1 -54 3.4 13 color 7a3b32ff
+rect 5 -51 4.4 10 color 3f5d6bff
+rect 10 -52 2.4 11 color 8a7440ff
+rect -15 -37.8 30 15.4 color 2f1f15ff
+rect -14 -34.4 2.4 12 color 9a5a30ff
+rect -11 -35.4 3.4 13 color 7a3b32ff
+rect -7 -32.4 4.4 10 color 3f5d6bff
+rect -2 -33.4 2.4 11 color 8a7440ff
+rect 1 -34.4 3.4 12 color 4f6b48ff
+rect 5 -35.4 4.4 13 color 6a4a72ff
+rect 10 -32.4 2.4 10 color 8c8a7cff
+rect -15 -19.2 30 15.4 color 2f1f15ff
+rect -14 -14.8 2.4 11 color 8a7440ff
+rect -11 -15.8 3.4 12 color 4f6b48ff
+rect -7 -16.8 4.4 13 color 6a4a72ff
+rect -2 -13.8 2.4 10 color 8c8a7cff
+rect 1 -14.8 3.4 11 color 9a5a30ff
+rect 5 -15.8 4.4 12 color 7a3b32ff
+rect 10 -16.8 2.4 13 color 3f5d6bff
+end
+attachment house.art.lamp region
+rect -7.6 -3.6 15.2 4.2 color 1b1715ff
+rect -6.4 -2.4 12.8 1.8 color 3a3c42ff
+line 0 -3 0 -44 color 1b1715ff stroke 3
+line 0 -3 0 -44 color 8a7440ff stroke 1.6
+path "M-12 -44 L12 -44 L7 -62 L-7 -62 Z" color e6c878ff
+path "M-12 -44 L12 -44 L7 -62 L-7 -62 Z" color 1b1715ff stroke 1.2
+path "M4 -44 L12 -44 L7 -62 L3 -62 Z" color c9a653ff
+end
+attachment house.art.fridge region
+rect -17.6 -76.6 35.2 75.2 color 1b1715ff
+rect -16.4 -75.4 32.8 72.8 color c9ced0ff
+rect 9 -75 7 72 color a3abb0ff
+line -17 -50 17 -50 color 1b1715ff stroke 1.2
+rect -13.4 -66.4 3.4 11.8 color 1b1715ff
+rect -12.6 -65.6 1.8 10.2 color 6d7378ff
+rect -13.4 -45.4 3.4 18.8 color 1b1715ff
+rect -12.6 -44.6 1.8 17.2 color 6d7378ff
+rect -15.6 -3 7.2 3.6 color 1b1715ff
+rect -14.4 -1.8 4.8 1.2 color 3a3c42ff
+rect 8.4 -3 7.2 3.6 color 1b1715ff
+rect 9.6 -1.8 4.8 1.2 color 3a3c42ff
+rect -3.3 -44.3 8.6 8.6 color 1b1715ff
+rect -2.7 -43.7 7.4 7.4 color e6c878ff
+rect 2.7 -33.3 6.6 6.6 color 1b1715ff
+rect 3.3 -32.7 5.4 5.4 color c06a5aff
+end
+attachment house.art.stove region
+rect -15.6 -36.6 31.2 35.2 color 1b1715ff
+rect -14.4 -35.4 28.8 32.8 color 3a3c42ff
+rect -11.6 -25.6 23.2 18.2 color 1b1715ff
+rect -10.4 -24.4 20.8 15.8 color 1f2126ff
+rect -9 -23 18 4 color 4c5058ff
+line -10 -28 10 -28 color 9aa0a6ff stroke 1.6
+circle -10 -32 1.9 color 1b1715ff
+circle -10 -32 1.3 color c9ced0ff
+circle -3.4 -32 1.9 color 1b1715ff
+circle -3.4 -32 1.3 color c9ced0ff
+circle 3.4 -32 1.9 color 1b1715ff
+circle 3.4 -32 1.3 color c9ced0ff
+circle 10 -32 1.9 color 1b1715ff
+circle 10 -32 1.3 color c9ced0ff
+rect -9.6 -45.6 16.2 9.2 color 1b1715ff
+rect -8.4 -44.4 13.8 6.8 color 9aa0a6ff
+line 6 -42 15 -44 color 1b1715ff stroke 2.2
+end
+attachment house.art.counter region
+rect -24.6 -28.6 49.2 5.2 color 1b1715ff
+rect -23.4 -27.4 46.8 2.8 color b9b2a0ff
+rect -20.6 -24.6 6.2 25.2 color 1b1715ff
+rect -19.4 -23.4 3.8 22.8 color 6f4c33ff
+rect 14.4 -24.6 6.2 25.2 color 1b1715ff
+rect 15.6 -23.4 3.8 22.8 color 6f4c33ff
+rect -15.6 -20.6 31.2 4.2 color 1b1715ff
+rect -14.4 -19.4 28.8 1.8 color 5a3b26ff
+circle -8 -30 4.4 color 1b1715ff
+circle -8 -30 3.6 color ded9ccff
+rect 5.6 -36.4 4.8 8.8 color 1b1715ff
+rect 6.4 -35.6 3.2 7.2 color 4f6b48ff
+end
+attachment house.art.tub region
+path "M-36 -25 L36 -25 L31 -5 L-30 -5 Z" color dfe5e4ff
+path "M-36 -25 L36 -25 L31 -5 L-30 -5 Z" color 1b1715ff stroke 1.2
+path "M8 -24 L35 -24 L30.4 -5.6 L6 -5.6 Z" color b9c5c6ff
+rect -39.6 -29.6 79.2 6.2 color 1b1715ff
+rect -38.4 -28.4 76.8 3.8 color eef2f0ff
+rect -25.6 -5.6 7.2 6.2 color 1b1715ff
+rect -24.4 -4.4 4.8 3.8 color 8a7440ff
+rect 18.4 -5.6 7.2 6.2 color 1b1715ff
+rect 19.6 -4.4 4.8 3.8 color 8a7440ff
+line 30 -29 30 -39 color 1b1715ff stroke 3
+line 30 -39 23 -39 color 1b1715ff stroke 3
+line 30 -29 30 -39 color c0c6c8ff stroke 1.6
+line 30 -39 23 -39 color c0c6c8ff stroke 1.6
+path "M-34 -28 Q-28 -33 -22 -29 Q-16 -35 -9 -30 Q-2 -34 4 -29 Q10 -33 16 -28 Z" color cfe8f0ff
+end
+attachment house.art.toilet region
+rect 4.4 -42.6 14.2 21.2 color 1b1715ff
+rect 5.6 -41.4 11.8 18.8 color e6ebeaff
+rect 12 -41 5 18 color bfcacbff
+rect 3 -45.6 17.2 5.2 color 1b1715ff
+rect 4.2 -44.4 14.8 2.8 color eef2f0ff
+path "M-15 -22 L9 -22 L6 -11 L2 -2 L-6 -2 L-8 -9 Z" color e6ebeaff
+path "M-15 -22 L9 -22 L6 -11 L2 -2 L-6 -2 L-8 -9 Z" color 1b1715ff stroke 1.2
+rect -17.6 -25.6 27.2 5.2 color 1b1715ff
+rect -16.4 -24.4 24.8 2.8 color eef2f0ff
+rect -9.4 -2.4 14.8 2.8 color 1b1715ff
+rect -8.6 -1.6 13.2 1.2 color bfcacbff
+path "M4 -25 L7 -26 L10 -44 L7 -44 Z" color ffffffff
+path "M4 -25 L7 -26 L10 -44 L7 -44 Z" color 1b1715ff stroke 0.8
+end
+attachment house.art.bed region
+rect -48.6 -46.6 8.2 47.2 color 1b1715ff
+rect -47.4 -45.4 5.8 44.8 color 5a3b26ff
+rect 40.4 -30.6 8.2 31.2 color 1b1715ff
+rect 41.6 -29.4 5.8 28.8 color 5a3b26ff
+rect -42.6 -16.6 85.2 10.2 color 1b1715ff
+rect -41.4 -15.4 82.8 7.8 color 5a3b26ff
+rect -42.6 -26.6 85.2 13.2 color 1b1715ff
+rect -41.4 -25.4 82.8 10.8 color d9d4c6ff
+path "M-18 -28 L41 -28 L41 -10 L-14 -10 Z" color 4a5a8cff
+path "M-18 -28 L41 -28 L41 -10 L-14 -10 Z" color 1b1715ff stroke 1.2
+path "M-18 -28 L41 -28 L41 -23 L-17 -23 Z" color 6a7ab0ff
+path "M-39 -27 L-20 -27 L-21 -35 L-37 -36 Z" color f0ece0ff
+path "M-39 -27 L-20 -27 L-21 -35 L-37 -36 Z" color 1b1715ff stroke 1.2
+end
+attachment house.art.mailbox region
+rect -2.2 -26.6 4.4 27.2 color 1b1715ff
+rect -1 -25.4 2 24.8 color 5a3b26ff
+rect -8.6 -38.6 17.2 13.2 color 1b1715ff
+rect -7.4 -37.4 14.8 10.8 color 6d7378ff
+rect 7.7 -39.3 2.6 7.6 color 1b1715ff
+rect 8.3 -38.7 1.4 6.4 color b04038ff
+end
+attachment house.art.title_stick region
+quad -60.45 -9.72 -62.55 -13.50 -67.41 -13.50 color 1b1715ff stroke 16.20
+cubic -67.41 -13.50 -73.35 -13.50 -75.66 -9.18 -76.18 -5.94 color 1b1715ff stroke 16.20
+cubic -76.18 -5.94 -76.87 -1.62 -73.43 0.54 -69.91 2.16 color 1b1715ff stroke 16.20
+cubic -69.91 2.16 -65.85 3.78 -62.50 6.48 -63.20 10.80 color 1b1715ff stroke 16.20
+cubic -63.20 10.80 -63.97 15.66 -67.73 18.90 -72.59 18.90 color 1b1715ff stroke 16.20
+quad -72.59 18.90 -77.99 18.90 -80.00 14.58 color 1b1715ff stroke 16.20
+line -40.51 -13.50 -24.31 -13.50 color 1b1715ff stroke 16.20
+line -32.41 -13.50 -37.59 18.90 color 1b1715ff stroke 16.20
+line 2.59 -13.50 -2.59 18.90 color 1b1715ff stroke 16.20
+line -2.81 -13.50 7.99 -13.50 color 1b1715ff stroke 16.20
+line -7.99 18.90 2.81 18.90 color 1b1715ff stroke 16.20
+quad 45.00 -9.18 42.99 -13.50 38.13 -13.50 color 1b1715ff stroke 16.20
+cubic 38.13 -13.50 32.19 -13.50 28.37 -6.48 26.90 2.70 color 1b1715ff stroke 16.20
+cubic 26.90 2.70 25.43 11.88 27.01 18.90 32.95 18.90 color 1b1715ff stroke 16.20
+quad 32.95 18.90 37.81 18.90 41.20 14.58 color 1b1715ff stroke 16.20
+line 64.49 -13.50 59.31 18.90 color 1b1715ff stroke 16.20
+line 80.69 -13.50 61.55 4.86 color 1b1715ff stroke 16.20
+line 67.90 -1.08 75.51 18.90 color 1b1715ff stroke 16.20
+quad -60.45 -12.42 -62.55 -16.20 -67.41 -16.20 color f2c93aff stroke 10.26
+cubic -67.41 -16.20 -73.35 -16.20 -75.66 -11.88 -76.18 -8.64 color f2c93aff stroke 10.26
+cubic -76.18 -8.64 -76.87 -4.32 -73.43 -2.16 -69.91 -0.54 color f2c93aff stroke 10.26
+cubic -69.91 -0.54 -65.85 1.08 -62.50 3.78 -63.20 8.10 color f2c93aff stroke 10.26
+cubic -63.20 8.10 -63.97 12.96 -67.73 16.20 -72.59 16.20 color f2c93aff stroke 10.26
+quad -72.59 16.20 -77.99 16.20 -80.00 11.88 color f2c93aff stroke 10.26
+line -40.51 -16.20 -24.31 -16.20 color f2c93aff stroke 10.26
+line -32.41 -16.20 -37.59 16.20 color f2c93aff stroke 10.26
+line 2.59 -16.20 -2.59 16.20 color f2c93aff stroke 10.26
+line -2.81 -16.20 7.99 -16.20 color f2c93aff stroke 10.26
+line -7.99 16.20 2.81 16.20 color f2c93aff stroke 10.26
+quad 45.00 -11.88 42.99 -16.20 38.13 -16.20 color f2c93aff stroke 10.26
+cubic 38.13 -16.20 32.19 -16.20 28.37 -9.18 26.90 0.00 color f2c93aff stroke 10.26
+cubic 26.90 0.00 25.43 9.18 27.01 16.20 32.95 16.20 color f2c93aff stroke 10.26
+quad 32.95 16.20 37.81 16.20 41.20 11.88 color f2c93aff stroke 10.26
+line 64.49 -16.20 59.31 16.20 color f2c93aff stroke 10.26
+line 80.69 -16.20 61.55 2.16 color f2c93aff stroke 10.26
+line 67.90 -3.78 75.51 16.20 color f2c93aff stroke 10.26
+quad -61.10 -14.04 -63.20 -17.82 -68.06 -17.82 color fff6c8ff stroke 4.05
+cubic -68.06 -17.82 -74.00 -17.82 -76.31 -13.50 -76.83 -10.26 color fff6c8ff stroke 4.05
+cubic -76.83 -10.26 -77.52 -5.94 -74.08 -3.78 -70.56 -2.16 color fff6c8ff stroke 4.05
+cubic -70.56 -2.16 -66.50 -0.54 -63.15 2.16 -63.84 6.48 color fff6c8ff stroke 4.05
+cubic -63.84 6.48 -64.62 11.34 -68.38 14.58 -73.24 14.58 color fff6c8ff stroke 4.05
+quad -73.24 14.58 -78.64 14.58 -80.65 10.26 color fff6c8ff stroke 4.05
+line -41.16 -17.82 -24.96 -17.82 color fff6c8ff stroke 4.05
+line -33.06 -17.82 -38.24 14.58 color fff6c8ff stroke 4.05
+line 1.94 -17.82 -3.24 14.58 color fff6c8ff stroke 4.05
+line -3.46 -17.82 7.34 -17.82 color fff6c8ff stroke 4.05
+line -8.64 14.58 2.16 14.58 color fff6c8ff stroke 4.05
+quad 44.35 -13.50 42.34 -17.82 37.48 -17.82 color fff6c8ff stroke 4.05
+cubic 37.48 -17.82 31.54 -17.82 27.72 -10.80 26.25 -1.62 color fff6c8ff stroke 4.05
+cubic 26.25 -1.62 24.78 7.56 26.36 14.58 32.30 14.58 color fff6c8ff stroke 4.05
+quad 32.30 14.58 37.16 14.58 40.55 10.26 color fff6c8ff stroke 4.05
+line 63.84 -17.82 58.66 14.58 color fff6c8ff stroke 4.05
+line 80.04 -17.82 60.91 0.54 color fff6c8ff stroke 4.05
+line 67.26 -5.40 74.86 14.58 color fff6c8ff stroke 4.05
+end
+attachment house.art.title_fighter region
+line -110.51 -13.50 -115.69 18.90 color 1b1715ff stroke 16.20
+line -110.51 -13.50 -94.31 -13.50 color 1b1715ff stroke 16.20
+line -113.01 2.16 -98.97 2.16 color 1b1715ff stroke 16.20
+line -67.41 -13.50 -72.59 18.90 color 1b1715ff stroke 16.20
+line -72.81 -13.50 -62.01 -13.50 color 1b1715ff stroke 16.20
+line -77.99 18.90 -67.19 18.90 color 1b1715ff stroke 16.20
+quad -25.00 -9.18 -27.01 -13.50 -31.87 -13.50 color 1b1715ff stroke 16.20
+cubic -31.87 -13.50 -37.81 -13.50 -41.63 -6.48 -43.10 2.70 color 1b1715ff stroke 16.20
+cubic -43.10 2.70 -44.57 11.88 -42.99 18.90 -37.05 18.90 color 1b1715ff stroke 16.20
+quad -37.05 18.90 -32.19 18.90 -28.80 14.58 color 1b1715ff stroke 16.20
+line -28.80 14.58 -27.25 4.86 color 1b1715ff stroke 16.20
+line -27.25 4.86 -33.73 4.86 color 1b1715ff stroke 16.20
+line -5.51 -13.50 -10.69 18.90 color 1b1715ff stroke 16.20
+line 10.69 -13.50 5.51 18.90 color 1b1715ff stroke 16.20
+line -8.01 2.16 8.19 2.16 color 1b1715ff stroke 16.20
+line 29.49 -13.50 45.69 -13.50 color 1b1715ff stroke 16.20
+line 37.59 -13.50 32.41 18.90 color 1b1715ff stroke 16.20
+line 64.49 -13.50 59.31 18.90 color 1b1715ff stroke 16.20
+line 64.49 -13.50 80.69 -13.50 color 1b1715ff stroke 16.20
+line 61.99 2.16 76.03 2.16 color 1b1715ff stroke 16.20
+line 59.31 18.90 75.51 18.90 color 1b1715ff stroke 16.20
+line 99.49 -13.50 94.31 18.90 color 1b1715ff stroke 16.20
+line 99.49 -13.50 109.75 -13.50 color 1b1715ff stroke 16.20
+quad 109.75 -13.50 115.69 -13.50 114.44 -5.67 color 1b1715ff stroke 16.20
+quad 114.44 -5.67 113.19 2.16 107.25 2.16 color 1b1715ff stroke 16.20
+line 107.25 2.16 96.99 2.16 color 1b1715ff stroke 16.20
+line 105.63 2.16 110.51 18.90 color 1b1715ff stroke 16.20
+line -110.51 -16.20 -115.69 16.20 color e8542cff stroke 10.26
+line -110.51 -16.20 -94.31 -16.20 color e8542cff stroke 10.26
+line -113.01 -0.54 -98.97 -0.54 color e8542cff stroke 10.26
+line -67.41 -16.20 -72.59 16.20 color e8542cff stroke 10.26
+line -72.81 -16.20 -62.01 -16.20 color e8542cff stroke 10.26
+line -77.99 16.20 -67.19 16.20 color e8542cff stroke 10.26
+quad -25.00 -11.88 -27.01 -16.20 -31.87 -16.20 color e8542cff stroke 10.26
+cubic -31.87 -16.20 -37.81 -16.20 -41.63 -9.18 -43.10 0.00 color e8542cff stroke 10.26
+cubic -43.10 0.00 -44.57 9.18 -42.99 16.20 -37.05 16.20 color e8542cff stroke 10.26
+quad -37.05 16.20 -32.19 16.20 -28.80 11.88 color e8542cff stroke 10.26
+line -28.80 11.88 -27.25 2.16 color e8542cff stroke 10.26
+line -27.25 2.16 -33.73 2.16 color e8542cff stroke 10.26
+line -5.51 -16.20 -10.69 16.20 color e8542cff stroke 10.26
+line 10.69 -16.20 5.51 16.20 color e8542cff stroke 10.26
+line -8.01 -0.54 8.19 -0.54 color e8542cff stroke 10.26
+line 29.49 -16.20 45.69 -16.20 color e8542cff stroke 10.26
+line 37.59 -16.20 32.41 16.20 color e8542cff stroke 10.26
+line 64.49 -16.20 59.31 16.20 color e8542cff stroke 10.26
+line 64.49 -16.20 80.69 -16.20 color e8542cff stroke 10.26
+line 61.99 -0.54 76.03 -0.54 color e8542cff stroke 10.26
+line 59.31 16.20 75.51 16.20 color e8542cff stroke 10.26
+line 99.49 -16.20 94.31 16.20 color e8542cff stroke 10.26
+line 99.49 -16.20 109.75 -16.20 color e8542cff stroke 10.26
+quad 109.75 -16.20 115.69 -16.20 114.44 -8.37 color e8542cff stroke 10.26
+quad 114.44 -8.37 113.19 -0.54 107.25 -0.54 color e8542cff stroke 10.26
+line 107.25 -0.54 96.99 -0.54 color e8542cff stroke 10.26
+line 105.63 -0.54 110.51 16.20 color e8542cff stroke 10.26
+line -111.16 -17.82 -116.34 14.58 color ffd0a0ff stroke 4.05
+line -111.16 -17.82 -94.96 -17.82 color ffd0a0ff stroke 4.05
+line -113.66 -2.16 -99.62 -2.16 color ffd0a0ff stroke 4.05
+line -68.06 -17.82 -73.24 14.58 color ffd0a0ff stroke 4.05
+line -73.46 -17.82 -62.66 -17.82 color ffd0a0ff stroke 4.05
+line -78.64 14.58 -67.84 14.58 color ffd0a0ff stroke 4.05
+quad -25.65 -13.50 -27.66 -17.82 -32.52 -17.82 color ffd0a0ff stroke 4.05
+cubic -32.52 -17.82 -38.46 -17.82 -42.28 -10.80 -43.75 -1.62 color ffd0a0ff stroke 4.05
+cubic -43.75 -1.62 -45.22 7.56 -43.64 14.58 -37.70 14.58 color ffd0a0ff stroke 4.05
+quad -37.70 14.58 -32.84 14.58 -29.45 10.26 color ffd0a0ff stroke 4.05
+line -29.45 10.26 -27.89 0.54 color ffd0a0ff stroke 4.05
+line -27.89 0.54 -34.37 0.54 color ffd0a0ff stroke 4.05
+line -6.16 -17.82 -11.34 14.58 color ffd0a0ff stroke 4.05
+line 10.04 -17.82 4.86 14.58 color ffd0a0ff stroke 4.05
+line -8.66 -2.16 7.54 -2.16 color ffd0a0ff stroke 4.05
+line 28.84 -17.82 45.04 -17.82 color ffd0a0ff stroke 4.05
+line 36.94 -17.82 31.76 14.58 color ffd0a0ff stroke 4.05
+line 63.84 -17.82 58.66 14.58 color ffd0a0ff stroke 4.05
+line 63.84 -17.82 80.04 -17.82 color ffd0a0ff stroke 4.05
+line 61.34 -2.16 75.38 -2.16 color ffd0a0ff stroke 4.05
+line 58.66 14.58 74.86 14.58 color ffd0a0ff stroke 4.05
+line 98.84 -17.82 93.66 14.58 color ffd0a0ff stroke 4.05
+line 98.84 -17.82 109.10 -17.82 color ffd0a0ff stroke 4.05
+quad 109.10 -17.82 115.04 -17.82 113.79 -9.99 color ffd0a0ff stroke 4.05
+quad 113.79 -9.99 112.54 -2.16 106.60 -2.16 color ffd0a0ff stroke 4.05
+line 106.60 -2.16 96.34 -2.16 color ffd0a0ff stroke 4.05
+line 104.98 -2.16 109.86 14.58 color ffd0a0ff stroke 4.05
+end
+attachment house.art.shard region
+path "M-3 1 L0 -4 L2.6 2 Z" color bfdcecff
+path "M-3 1 L0 -4 L2.6 2 Z" color 1b1715ff stroke 0.7
+end
+attachment house.art.shard2 region
+path "M-1.6 2.4 L-0.4 -3 L1.8 0.6 Z" color e4f1f8ff
+path "M-1.6 2.4 L-0.4 -3 L1.8 0.6 Z" color 1b1715ff stroke 0.6
+end
+attachment house.art.drop region
+circle 0 0 2.3 color 1b1715ff
+circle 0 0 1.7 color 8fd0e8ff
+circle -0.5 -0.6 0.6 color ffffffff
+end
+attachment house.art.drop2 region
+circle 0 0 1.5 color 1b1715ff
+circle 0 0 1 color bfe6f4ff
+end
+attachment house.art.feather region
+path "M-4 0 Q0 -3 4 0 Q0 2.4 -4 0 Z" color f4f0e6ff
+path "M-4 0 Q0 -3 4 0 Q0 2.4 -4 0 Z" color 1b1715ff stroke 0.5
+line -4 0 4 0 color b8b2a4ff stroke 0.4
+end
+attachment house.art.plaster region
+path "M-4 2 L-3 -3 L2 -3.6 L4 0 L1 3 Z" color 8d8172ff
+path "M-4 2 L-3 -3 L2 -3.6 L4 0 L1 3 Z" color 1b1715ff stroke 0.8
+end
+attachment house.art.splinter region
+line -5 0 5 0.4 color 1b1715ff stroke 2.8
+line -5 0 5 0.4 color 7a5436ff stroke 1.7
+end
+attachment house.art.spark region
+line -2.4 0 2.4 0 color ffe27aff stroke 1.3
+line -1.2 0 1.2 0 color ffffffff stroke 0.7
+end
+end
+animation wall
+time 0
+house.art.attachment(wall)
+end
+animation wall_broken
+time 0
+house.art.attachment(wall_broken)
+end
+animation glass
+time 0
+house.art.attachment(glass)
+end
+animation glass_broken
+time 0
+house.art.attachment(glass_broken)
+end
+animation sofa
+time 0
+house.art.attachment(sofa)
+end
+animation tv
+time 0
+house.art.attachment(tv)
+end
+animation tv_broken
+time 0
+house.art.attachment(tv_broken)
+end
+animation shelf
+time 0
+house.art.attachment(shelf)
+end
+animation lamp
+time 0
+house.art.attachment(lamp)
+end
+animation fridge
+time 0
+house.art.attachment(fridge)
+end
+animation stove
+time 0
+house.art.attachment(stove)
+end
+animation counter
+time 0
+house.art.attachment(counter)
+end
+animation tub
+time 0
+house.art.attachment(tub)
+end
+animation toilet
+time 0
+house.art.attachment(toilet)
+end
+animation bed
+time 0
+house.art.attachment(bed)
+end
+animation mailbox
+time 0
+house.art.attachment(mailbox)
+end
+animation title_stick
+time 0
+house.art.attachment(title_stick)
+end
+animation title_fighter
+time 0
+house.art.attachment(title_fighter)
+end
+animation shard
+time 0
+house.art.attachment(shard)
+end
+animation shard2
+time 0
+house.art.attachment(shard2)
+end
+animation drop
+time 0
+house.art.attachment(drop)
+end
+animation drop2
+time 0
+house.art.attachment(drop2)
+end
+animation feather
+time 0
+house.art.attachment(feather)
+end
+animation plaster
+time 0
+house.art.attachment(plaster)
+end
+animation splinter
+time 0
+house.art.attachment(splinter)
+end
+animation spark
+time 0
+house.art.attachment(spark)
+end

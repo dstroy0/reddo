@@ -258,8 +258,8 @@ typedef struct
     embed_u64 light_room_bytes;
     CompositorGlyph text_glyphs[REDDO2D_TEXT_GLYPHS];
     unsigned int text_glyphs_count;
-    unsigned int text_first[REDDO2D_EVENTS];
-    unsigned int text_count[REDDO2D_EVENTS];
+    unsigned int text_first[REDDO2D_RULES];
+    unsigned int text_count[REDDO2D_RULES];
     embed_u32 figure_entry[REDDO2D_TEXT_FIGURES];
     embed_i32 figure_advance[REDDO2D_TEXT_FIGURES];
     embed_i32 text_baseline;

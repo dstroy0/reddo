@@ -84,9 +84,10 @@ CROSS_HOUSE = "missing field"
 # The names that the tree bans, each as its length and the SHA-256 of its lower case. The file holds no name
 BANNED_NAMES = ((6, "c857d09db23e6822e3600bc06ad8d58f92ed62bc8efd81c753f77048662cb97d"),
                 (9, "c70eca6b0f88f44d81a41311647e50fda1ac454ec04ffd442b0eb4743a993131"))
-# The play of the demo: player 1 walks in and jabs, and player 2 guards. Then come a kick, a dash, a jump with a dive
-# kick, and a grab. Each line is a tick, a key and its change
-DEMO_REPLAY = ("replay stick_fighter", "10 key D pressed", "60 key D released", "70 key F pressed", "71 key F released",
+# The play of the demo. Enter skips the intro. Player 1 walks in and jabs, and player 2 guards. Then come a kick, a dash,
+# a jump with a dive kick, and a grab. Each line is a tick, a key and its change
+DEMO_REPLAY = ("replay stick_fighter", "1 key Enter pressed", "2 key Enter released", "10 key D pressed",
+               "60 key D released", "70 key F pressed", "71 key F released",
                "90 key U pressed", "100 key H pressed", "101 key H released", "130 key U released", "140 key G pressed",
                "141 key G released", "180 key R pressed", "181 key R released", "230 key W pressed", "238 key H pressed",
                "239 key H released", "246 key W released", "300 key T pressed", "301 key T released",
