@@ -41,6 +41,7 @@ import harness_convert  # noqa: E402
 import harness_level  # noqa: E402
 import harness_merge  # noqa: E402
 import harness_rooms  # noqa: E402
+import harness_playable  # noqa: E402
 import harness_turned  # noqa: E402
 import harness_cli  # noqa: E402
 import harness_lz4  # noqa: E402
@@ -578,6 +579,11 @@ def register(sub):
     p.add_argument("--only", default="", help="a part of the names of the files")
     p.add_argument("--most", type=int, default=20, help="the faults to say at most")
     p.set_defaults(fn=harness_turned.cmd_turned)
+    p = reddo2d.add_parser("playable", help="each JSON atlas under a folder as an atlas that a game plays from, against the file")
+    p.add_argument("folder")
+    p.add_argument("--only", default="", help="a part of the names of the files")
+    p.add_argument("--most", type=int, default=20, help="the faults to say at most")
+    p.set_defaults(fn=harness_playable.cmd_playable)
     p = reddo2d.add_parser("demo", help="the demo game built, and played to its end from its replay")
     p.set_defaults(fn=cmd_demo)
     p = reddo2d.add_parser("lights", help="the lights example played from its replay on the harness's display, and "

@@ -1,0 +1,44 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// atlas_convert.h: a JSON atlas of TexturePacker or of Aseprite as an atlas that a game plays from (atlas.h).
+//
+// Each image becomes a region. The end of an image file goes from its name, and so `walk_01.png` is `walk_01`. A number
+// after the last `_` of a name is the index of a frame, as libGDX reads it, and thus `walk_01` is the frame 1 of
+// `walk`. An image with a time has its number after a blank too, as Aseprite names its frames.
+//
+// Each tag of Aseprite becomes an animation of its name, with the frames in the direction of the tag. The time of a
+// frame is its `duration`. A `pivot` or an `anchor` becomes the origin of the region.
+//
+// TexturePacker turns an image with the clock, and `rotate` counts against it. Thus a turned image has `rotate: 270`
+#ifndef REDDO2D_ATLAS_CONVERT_H
+#define REDDO2D_ATLAS_CONVERT_H
+#include "locus_carcerum/locus_carcerum.h"
+#include "platform/platform.h"
+#include "reddo2d.h"
+
+typedef struct Reddo2dAtlasConvertCfg Reddo2dAtlasConvertCfg;
+
+// The `length` bytes at `text`, the text of a JSON atlas (json_text.h), as the text of an atlas onto `text_out`. `image`
+// is the name of the page for an atlas that names none.
+//
+// Two images can come to one name and one index. The images of that atlas then keep their whole names, with no index.
+// Where a tag still has the name of an image, the atlas has the images alone.
+//
+// A page with the whole path of a machine takes the name of its file alone.
+//
+// The answer is REDDO2D_READ, REDDO2D_TOO_LARGE, REDDO2D_NO_CELL, or a refusal of the read of the text at the line in
+// `line_out`. It is REDDO2D_TWICE for two images of one whole name, and REDDO2D_UNKNOWN for a name with a colon, which
+// an atlas cannot hold
+unsigned int reddo2d_atlas_converted(const Reddo2dAtlasConvertCfg *args);
+
+struct Reddo2dAtlasConvertCfg
+{
+    const char *text;
+    unsigned int length;
+    const char *image;
+    PlatformText *text_out;
+    const CellOwner *owner;
+    unsigned int *line_out;
+};
+
+#endif

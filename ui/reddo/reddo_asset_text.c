@@ -14,10 +14,13 @@
 //   `.map`, and `reddo export start.map <folder> gamemaker` writes its file.
 // - A `_ske.json` and a `_tex.json` of DragonBones give an `.armature` and a `.textureatlas`, and `reddo export
 //   hero.armature <folder> dragonbones` writes the file. The import gives the skeletons too (reddo_import_armature.c).
+// - A `.json` of TexturePacker or of Aseprite with an atlas gives a `.textureatlas`, and `texturepacker` is the word of
+//   its export. The import also gives the `.atlas` that a game plays from (atlas_convert.h).
 //
 // An import goes through the record `<file>.import` beside its file (import_record.h). Thus a text that a person
 // changed stays, and the new one goes beside it. The record has the whole name of the file, as a map and a tileset can
 // have one name with two ends
+#include "../../includes/reddo/reddo2d/atlas_convert.h"
 #include "../../includes/reddo/reddo2d/image_file.h"
 #include "../../includes/reddo/reddo2d/import_record.h"
 #include "../../includes/reddo/reddo2d/json_text.h"
@@ -364,20 +367,24 @@ void reddo_asset_written(const char *file)
 }
 
 // The text `text` of the file at `path` written beside it through its record. `program` is the program of the file, and
-// `end` is the place of its end. `own` is the end of the name of the file. The answer is REDDO2D_READ, or a refusal
+// `end` is the place of its end. `own` is the end of the name of the file. An `atlas` with bytes goes beside the text
+// as a `.atlas`, through the same record. The answer is REDDO2D_READ, or a refusal
 static unsigned int asset_text_recorded(const AssetProgram *program, unsigned int end, const char *own,
                                         const char *path, const char *bytes, unsigned long long size,
-                                        PlatformText *text)
+                                        PlatformText *text, PlatformText *atlas)
 {
     char folder[PATH_MAX_LEN];
     char name[REDDO2D_CHAIN_BYTES];
     char file[PATH_MAX_LEN];
     char record_path[PATH_MAX_LEN];
     char put[REDDO2D_ART_PATH];
+    char beside[PATH_MAX_LEN];
+    char beside_put[REDDO2D_ART_PATH];
     Reddo2dImportRecord record;
     const char *const made = platform_text_bytes(text);
+    const char *const played = (platform_text_size(atlas) != 0ULL) ? platform_text_bytes(atlas) : EMBED_NULL;
     if ((made == EMBED_NULL) || !reddo_asset_path_cut(path, folder, name) ||
-        !asset_name_ended(name, own, program->texts[end], file))
+        !asset_name_ended(name, own, program->texts[end], file) || !asset_name_ended(name, own, ".atlas", beside))
     {
         return (made == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
     }
@@ -396,14 +403,48 @@ static unsigned int asset_text_recorded(const AssetProgram *program, unsigned in
                               .size = platform_text_size(text), .path = file, .owner = g_reddo_owner, .path_out = put)
                  : REDDO2D_TEXT_LONG;
     }
+    if ((answer == REDDO2D_READ) && (played != EMBED_NULL))
+    {
+        answer = EMBED_CALL(reddo2d_import_record.put, Reddo2dImportRecordCfg, .record = &record, .bytes = played,
+                            .size = platform_text_size(atlas), .path = beside, .owner = g_reddo_owner,
+                            .path_out = beside_put);
+    }
     const unsigned int ended =
         EMBED_CALL(reddo2d_import_record.ended, Reddo2dImportRecordCfg, .record = &record,
                    .path = (answer == REDDO2D_READ) ? record_path : EMBED_NULL, .owner = g_reddo_owner);
     if ((answer == REDDO2D_READ) && (ended == REDDO2D_READ))
     {
         reddo_asset_written(put);
+        if (played != EMBED_NULL)
+        {
+            reddo_asset_written(beside_put);
+        }
     }
     return (answer == REDDO2D_READ) ? ended : answer;
+}
+
+// The atlas of a game from the text `text` of the JSON atlas at `path` onto `atlas`, which stays empty for another
+// text. 1, or 0 with the refusal said
+static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *atlas)
+{
+    char folder[PATH_MAX_LEN];
+    char name[REDDO2D_CHAIN_BYTES];
+    char image[PATH_MAX_LEN];
+    unsigned int line = 0u;
+    const char *const bytes = platform_text_bytes(text);
+    // an atlas that names no image has the PNG of its own name
+    const int named = reddo_asset_path_cut(path, folder, name) && asset_name_ended(name, EMBED_NULL, ".png", image);
+    // the text is below REDDO2D_FILE_BYTES, its bound
+    const unsigned int answer = ((bytes == EMBED_NULL) || !named)
+                                    ? ((bytes == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG)
+                                    : EMBED_CALL(reddo2d_atlas_converted, Reddo2dAtlasConvertCfg, .text = bytes,
+                                                 .length = (unsigned int)platform_text_size(text), .image = image,
+                                                 .text_out = atlas, .owner = g_reddo_owner, .line_out = &line);
+    if (answer != REDDO2D_READ)
+    {
+        platform_text_reset(atlas);
+    }
+    return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
 }
 
 int reddo_asset_imported(const char *path)
@@ -420,16 +461,23 @@ int reddo_asset_imported(const char *path)
     }
     PlatformText text;
     PlatformText notes;
+    PlatformText atlas;
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    platform_text_begun(&atlas, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
     AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes, .root = end};
     answer = program->imported(&trip);
     reddo_asset_notes_said(path, &notes);
+    if ((answer == REDDO2D_READ) && (trip.root == REDDO2D_JSON_ATLAS) &&
+        (program->imported == asset_texturepacker_imported))
+    {
+        skinned = asset_atlas_made(path, &text, &atlas);
+    }
     answer = (answer == REDDO2D_READ)
                  ? asset_text_recorded(program, trip.root,
                                        reddo_path_ends(path, program->ends[end]) ? program->ends[end] : ".json", path,
-                                       bytes, size, &text)
+                                       bytes, size, &text, &atlas)
                  : answer;
     const char *const made = platform_text_bytes(&text);
     if ((answer == REDDO2D_READ) && (made != EMBED_NULL) && (trip.root == REDDO2D_JSON_SKELETON) &&
@@ -442,6 +490,7 @@ int reddo_asset_imported(const char *path)
                                                               .text = made,
                                                               .length = (unsigned int)platform_text_size(&text)});
     }
+    platform_text_ended(&atlas);
     platform_text_ended(&notes);
     platform_text_ended(&text);
     g_platform_guard->buf_release(bytes, g_reddo_owner);

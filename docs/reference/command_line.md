@@ -26,7 +26,7 @@
 | `reddo export <map> <folder> tiled` | a file of Tiled for each level of LDtk, or for a room of GameMaker |
 | `reddo import <ske.json>` | [a skeleton with its images](dragonbones_format.md) and a text beside each `_ske.json` of DragonBones |
 | `reddo export <armature> <folder> dragonbones` | the file of DragonBones of such a text |
-| `reddo import <atlas json>` | [a text](atlas_format.md) beside a JSON atlas of TexturePacker or of Aseprite |
+| `reddo import <atlas json>` | [the atlas for a game and a text](atlas_format.md) beside a JSON atlas of TexturePacker or of Aseprite |
 | `reddo export <textureatlas> <folder> texturepacker` | the JSON atlas of such a text |
 | `reddo import <file> --merge <skeleton>` | the animations of the file, put into that skeleton |
 

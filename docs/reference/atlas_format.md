@@ -8,11 +8,34 @@ reddo import hero.json
 reddo export hero.textureatlas out texturepacker
 ```
 
-The first line writes `hero.textureatlas` beside the file. The second line writes `out/hero.json` from that text. The
-new file has each byte of the first one, as long as the text does not change.
+The first line writes `hero.textureatlas` beside the file, and `hero.atlas` for a game. The second line writes
+`out/hero.json` from the text. The new file has each byte of the first one, as long as the text does not change.
 
 Many programs write files with the end `.json`. reddo looks in the file, and it takes one with the members `frames` and
 `meta` as an atlas.
+
+## The atlas for a game
+
+A [game](game_format.md) plays from the `.atlas`, with the image of the page beside it:
+
+```text
+atlas hero hero.atlas
+object player sprite_index hero.walk
+```
+
+- Each image of the file is a region. The end of an image file goes from its name.
+- A number after the last `_` is the frame of an animation: `walk_00.png` and `walk_01.png` are the sprite `walk`. The
+  frames of Aseprite have their number after a blank, and that number counts too.
+- Each tag of Aseprite is an animation of its name, in the direction of the tag. Each frame has its time.
+- A `pivot` or an `anchor` is the origin of the sprite.
+- An image that the packer turned has `rotate: 270`, and the game draws it upright.
+- An atlas that names no image takes the PNG with its own name. Aseprite can write the whole path of the sheet on its
+  machine, and the `.atlas` takes the name of the file from it.
+
+Two images can come to the same sprite and the same frame, as `a_1.png` and `a_01.png` do. All images of that atlas then
+keep their whole names. Where a tag still has the name of an image, the `.atlas` has the images alone.
+
+The `.atlas` is yours to change. An import after that writes the new one beside it, as `hero.new.atlas`.
 
 ## The text
 
