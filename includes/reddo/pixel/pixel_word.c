@@ -234,10 +234,10 @@ unsigned int pixel_path_type(const char *path)
 {
     // the type of each end in the table of the ruleset, some types with two ends
     static const unsigned char s_types[] = {
-        PIXEL_TYPE_ASEPRITE, PIXEL_TYPE_ASEPRITE, PIXEL_TYPE_SPRITE, PIXEL_TYPE_PNG, PIXEL_TYPE_JPEG, PIXEL_TYPE_JPEG,
-        PIXEL_TYPE_WEBP,     PIXEL_TYPE_GIF,      PIXEL_TYPE_APNG,   PIXEL_TYPE_BMP, PIXEL_TYPE_TGA,  PIXEL_TYPE_PCX,
-        PIXEL_TYPE_QOI,      PIXEL_TYPE_FLI,      PIXEL_TYPE_FLI,    PIXEL_TYPE_ICO, PIXEL_TYPE_SVG,  PIXEL_TYPE_CSS,
-        PIXEL_TYPE_GPL,      PIXEL_TYPE_PAL,      PIXEL_TYPE_HEX,    PIXEL_TYPE_ACT};
+        PIXEL_TYPE_ASEPRITE, PIXEL_TYPE_ASEPRITE, PIXEL_TYPE_SPRITE, PIXEL_TYPE_PNG, PIXEL_TYPE_JPEG,  PIXEL_TYPE_JPEG,
+        PIXEL_TYPE_WEBP,     PIXEL_TYPE_GIF,      PIXEL_TYPE_APNG,   PIXEL_TYPE_BMP, PIXEL_TYPE_TGA,   PIXEL_TYPE_PCX,
+        PIXEL_TYPE_QOI,      PIXEL_TYPE_FLI,      PIXEL_TYPE_FLI,    PIXEL_TYPE_ICO, PIXEL_TYPE_SVG,   PIXEL_TYPE_CSS,
+        PIXEL_TYPE_GPL,      PIXEL_TYPE_PAL,      PIXEL_TYPE_HEX,    PIXEL_TYPE_ACT, PIXEL_TYPE_SPRITE};
     const unsigned long long stem = pixel_path_stem(path);
     const unsigned long long length = pixel_length(path);
     if (stem == length)

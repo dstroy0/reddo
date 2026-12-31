@@ -1,12 +1,12 @@
 # The pixel studio
 
-`reddo_pixel` draws sprites: layers, frames, tags, slices, palettes and tilemaps. Its commands, its menus and its keys
+`rpx` draws sprites: layers, frames, tags, slices, palettes and tilemaps. Its commands, its menus and its keys
 have the names of Aseprite. It runs from the command line and from macros. It has no window yet.
 
 ```sh
 ui/reddo_pixel/build.sh
-reddo_pixel hero.aseprite --run flip-horizontal --run save
-reddo_pixel --run new-sprite 32 32 --run foreground-color ff8800 --run use-tool 4 4 20 12 --run save-as hero.png
+rpx hero.rpx --run flip-horizontal --run save
+rpx --run new-sprite 32 32 --run foreground-color ff8800 --run use-tool 4 4 20 12 --run save-as hero
 ```
 
 A file comes first, and each `--run` gives one command with its words. The commands run in their order. The first one that
@@ -17,9 +17,13 @@ fails stops the program with its reason and the answer 1.
 
 | The studio reads and writes | What the file keeps |
 |---|---|
-| `.aseprite`, `.ase`, `.sprite` | the whole sprite, with its layers and its tags |
+| `.rpx` | the whole sprite, with its layers and its tags. This is the format of the studio |
+| `.aseprite`, `.ase`, `.sprite` | the whole sprite too |
 | `.gif`, `.apng`, `.fli`, `.flc` | each frame as one picture, with its time |
 | `.png`, `.webp`, `.bmp`, `.tga`, `.pcx`, `.qoi`, `.ico`, `.jpg` | one picture |
+
+A name with no end gets `.rpx`. The text in a `.rpx` file is [the sprite text](../reference/sprite_format.md) of reddo, and
+thus a difference of two versions shows what changed.
 
 `save-copy-as` writes such a file and leaves the sprite with its own. `export-sprite-sheet` puts the frames into one
 image, and a second name gets the data of each frame.

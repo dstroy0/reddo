@@ -28,6 +28,7 @@ code gpl 18
 code pal 19
 code hex 20
 code act 21
+code rpx 22
 
 # the characters that separate the parts of a path, the one before the end of a name, and those of a template
 record words at path

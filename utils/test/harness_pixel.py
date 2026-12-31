@@ -30,7 +30,7 @@ TABLE = {
     "turns": ["kuro/hair"],
     "tiles": ["kuro/troll"],
 }
-FORMATS = ("aseprite", "sprite", "png", "apng", "gif", "webp", "qoi", "tga", "bmp", "ico")
+FORMATS = ("rpx", "aseprite", "sprite", "png", "apng", "gif", "webp", "qoi", "tga", "bmp", "ico")
 CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
 
 
@@ -126,6 +126,13 @@ def through_format(program, end):
             studio(program, first, "--run", "save-copy-as", out) or apart(out, TABLE["head"]))
 
 
+def ended(program):
+    """The head saved by `save-as` under a name with no end, and the file with the end of the studio read again."""
+    name, out = os.path.join(WORK, "plain"), os.path.join(WORK, "plain_back.png")
+    return (studio(program, "--macro", macro_of("head"), "--run", "save-as", name) or
+            studio(program, name + ".rpx", "--run", "save-copy-as", out) or apart(out, TABLE["head"]))
+
+
 def recorded(program):
     """The macro `head` recorded as the studio plays it, and the recorded macro played after it."""
     with open(os.path.join(ROOT, macro_of("head")), encoding="utf-8") as handle:
@@ -158,6 +165,7 @@ def studio_checked(names, program):
                        lambda: "" if "1 other pixels" in played(program, "head", wrong) else "the compare did not see it"))
         checks += [("the head goes through a file of %s" % end, lambda end=end: through_format(program, end))
                    for end in FORMATS]
+        checks.append(("a name with no end gets .rpx, and the file reads", lambda: ended(program)))
         checks.append(("a recorded macro draws the head again", lambda: recorded(program)))
     failed = 0
     for what, check in checks:

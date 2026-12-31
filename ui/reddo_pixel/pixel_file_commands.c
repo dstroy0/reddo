@@ -8,6 +8,8 @@
 // the sides of a new sprite, and the quality of a file that loses some of the picture
 #define NEW_SIDE 32
 #define QUALITY_BEST 100u
+// the character before the end of a name
+#define PATH_POINT '.'
 
 // ---- the files ----
 
@@ -69,6 +71,19 @@ static int opened(const PixelCommandCfg *args)
     return done;
 }
 
+// The path of the word `word` into `out` of STUDIO_PATH bytes. A name with no end gets that of the format of the studio
+static void path_ended(const char *word, char *out)
+{
+    VerbaLinea line = mmgr_line_over(out, STUDIO_PATH);
+    mmgr_line_put(&line, word);
+    if (word[pixel_path_stem(word)] == '\0')
+    {
+        mmgr_line_ch(&line, PATH_POINT);
+        mmgr_line_put(&line, pixel_word(PIXEL_WORDS_END, PIXEL_END_RPX));
+    }
+    (void)mmgr_line_finish(&line);
+}
+
 // the sprite written to `path` at the scale `scale`: the layer `layer` alone, or each one
 static int written(Studio *studio, const char *path, unsigned int scale)
 {
@@ -85,8 +100,9 @@ static int written(Studio *studio, const char *path, unsigned int scale)
 static int saved(const PixelCommandCfg *args)
 {
     StudioDoc *const doc = studio_doc(args->studio);
-    const char *const path = (args->count != 0u) ? args->words[0] : doc->path;
-    if (path[0] == '\0')
+    char path[STUDIO_PATH];
+    path_ended((args->count != 0u) ? args->words[0] : doc->path, path);
+    if ((args->count == 0u) && (doc->path[0] == '\0'))
     {
         return studio_refused(args->studio, STUDIO_SAY_PATH_NONE, EMBED_NULL);
     }
@@ -107,7 +123,9 @@ static int saved(const PixelCommandCfg *args)
 static int copy_saved(const PixelCommandCfg *args)
 {
     const int scale = pixel_word_number(args, 1u, 1);
-    return pixel_words_good(args) && written(args->studio, args->words[0], (scale > 0) ? (unsigned int)scale : 1u);
+    char path[STUDIO_PATH];
+    path_ended(args->words[0], path);
+    return pixel_words_good(args) && written(args->studio, path, (scale > 0) ? (unsigned int)scale : 1u);
 }
 
 static int closed(const PixelCommandCfg *args)

@@ -1,7 +1,8 @@
 # The sprite format
 
-A sprite text of reddo is a `.sprite` file. It holds a sprite of [Aseprite](https://www.aseprite.org) as lines of words,
-with its layers, its frames, its tags and its pixels. A sprite goes back to Aseprite as the same file, bit for bit.
+A sprite text of reddo is a `.sprite` file, or a `.rpx` file of [the pixel studio](../pixel/index.md). It holds a sprite
+of [Aseprite](https://www.aseprite.org) as lines of words, with its layers, its frames, its tags and its pixels. A sprite
+goes back to Aseprite as the same file, bit for bit.
 
 ```text
 sprite width 4 height 2 depth 32 layerOpacity true speed 100 :

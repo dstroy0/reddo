@@ -237,6 +237,8 @@ void pixel_zeros_put(PlatformText *out, unsigned int count);
 
 // the tables of words of the ruleset of the studio, in the order of its file
 #define PIXEL_WORDS_END 0u
+// the end of a file of the studio among the ends of the ruleset. Such a file is a sprite text
+#define PIXEL_END_RPX 22u
 #define PIXEL_WORDS_PATH 1u
 #define PIXEL_WORDS_DIRECTION 2u
 #define PIXEL_WORDS_BLEND 3u
@@ -675,7 +677,7 @@ typedef struct
 unsigned char *pixel_file_bytes(const char *path, unsigned long long *length);
 // the sprite of a file by the end of its name, or EMBED_NULL
 PixelSprite *pixel_file_read(const char *path);
-// The sprite written by the end of `path`. A `.aseprite`, a `.ase` and a `.sprite` hold the whole sprite. The answer is
+// The sprite written by the end of `path`. A `.rpx`, a `.aseprite`, a `.ase` and a `.sprite` hold the whole sprite. The answer is
 // 1, or 0 for a file that does not write or an end that no writer has
 int pixel_file_written(const PixelSprite *sprite, const char *path, const PixelExport *how);
 // 1 where the type `type` has a reader

@@ -73,7 +73,7 @@ static int frames_equal(const PixelSprite *one, const PixelSprite *other)
 
 static void rules_checked(void)
 {
-    check_that((pixel_words(PIXEL_WORDS_END)->count == 22u) && (pixel_words(PIXEL_WORDS_MARK)->count == 3u),
+    check_that((pixel_words(PIXEL_WORDS_END)->count == 23u) && (pixel_words(PIXEL_WORDS_MARK)->count == 3u),
                "the ruleset of the studio reads, with each of its tables");
     check_that((pixel_path_type("a/b.c/walk.ASEPRITE") == PIXEL_TYPE_ASEPRITE) &&
                    (pixel_path_type("walk.jpeg") == PIXEL_TYPE_JPEG) &&
@@ -127,6 +127,7 @@ static void formats_checked(void)
     } s_formats[] = {
         {"walk.aseprite", CHECK_FRAMES, 4096u, 1},
         {"walk.sprite", CHECK_FRAMES, 4096u, 1},
+        {"walk.rpx", CHECK_FRAMES, 4096u, 1},
         {"walk.png", 1u, 4096u, 1},
         {"walk.webp", 1u, 4096u, 1},
         {"walk.gif", CHECK_FRAMES, 24u, 1},
@@ -322,6 +323,7 @@ int program_main(int word_count, char **words)
     formats_checked();
     whole_checked("whole.aseprite");
     whole_checked("whole.sprite");
+    whole_checked("whole.rpx");
     parts_checked();
     sheets_checked();
     return check_ended();

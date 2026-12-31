@@ -367,6 +367,6 @@
     "studio.tool.text.help": "Click puts a text",
     "studio.tool.zoom": "Zoom",
     "studio.tool.zoom.help": "Click makes the view larger, and the right button smaller",
-    "studio.usage": "reddo_pixel [file]... [--macro <file>]... [--run <command> [word]...]..."
+    "studio.usage": "rpx [file]... [--macro <file>]... [--run <command> [word]...]..."
   }
 }

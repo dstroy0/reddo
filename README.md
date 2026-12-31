@@ -44,7 +44,7 @@ of the regions of an atlas.
 - **The player** ([`ui/reddo_player/`](ui/reddo_player)),
   the program `reddo_player`, plays a `.game` in a window of its own. It records the inputs of a play,
   and it plays a record again.
-- **The pixel studio** ([`ui/reddo_pixel/`](ui/reddo_pixel)), the program `reddo_pixel`, draws sprites with layers, frames,
+- **The pixel studio** ([`ui/reddo_pixel/`](ui/reddo_pixel)), the program `rpx`, draws sprites with layers, frames,
   palettes and tilemaps. Its commands and keys have the names of Aseprite. It runs from the command line and from macros,
   and it has no window yet. [The pixel studio](docs/pixel/index.md) shows how to use it.
 - **One file for a game.** `reddo package demo.game demo.exe` makes one program of the player, the game and each file that
@@ -152,7 +152,7 @@ The manual is in [`docs/`](docs/index.md), and on the web at <https://dstroy0.gi
 git clone --recurse-submodules https://github.com/dstroy0/reddo.git
 ui/reddo/build.sh                                               # reddo, into build/cli/<target>/
 ui/reddo_player/build.sh                                        # reddo_player, into build/cli/<target>/
-ui/reddo_pixel/build.sh                                         # reddo_pixel, into build/cli/<target>/
+ui/reddo_pixel/build.sh                                         # rpx, into build/cli/<target>/
 build/cli/<target>/reddo examples/reddo2d/raze.skeleton         # a skeleton in the editor
 build/cli/<target>/reddo_player examples/reddo2d/demo.game      # the demo game
 build/cli/<target>/reddo package examples/reddo2d/demo.game stick_fighter    # the demo game as one program

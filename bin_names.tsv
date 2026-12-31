@@ -2,4 +2,4 @@ id	name	type	source	built_to	for
 library_bundle	reddo_library_bundle	program	deps/export/includes/program/bundle	build/cli/<host>/library/reddo_library_bundle	writes what the code of includes reads from the program that is built
 reddo	reddo	program	ui/reddo	build/cli/<target>/reddo	the window of reddo, with the skeleton editor reddo2d in it
 reddo_player	reddo_player	program	ui/reddo_player	build/cli/<target>/reddo_player	the player, which runs a .game in a window of its own
-reddo_pixel	reddo_pixel	program	ui/reddo_pixel	build/cli/<target>/reddo_pixel	the pixel studio, which draws sprites and plays macros
+reddo_pixel	rpx	program	ui/reddo_pixel	build/cli/<target>/rpx	the pixel studio, which draws sprites and plays macros
