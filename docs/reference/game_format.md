@@ -79,6 +79,7 @@ The first statement is `game` and a name. These statements can follow it at the 
 | `grid_snapping <mode>` | how the sprites align to the pixels of the view (The camera) | `none` |
 | `filter_mode <mode>` | how `stretch_fill` and a zoom filter the view (The camera) | `retro_aa` |
 | `atlas <name> <path>` | an atlas of reddo2d, or a skeleton that the game bakes at its start | none |
+| `atlas <name> <path> skin <skin>` | the same skeleton, baked in one of its skins | none |
 | `map <name> <path>` | a map of Tiled, a `.tmx` or a `.tmj` file | none |
 | `font <path> <size>` | the `.pen` font of the texts of the game, at its size in pixels, from 4 to 256 | none |
 | `sound <name> <path>` | a sound, a `.wav` file of PCM, an `.mp3` file or an `.ogg` file | none |
@@ -356,6 +357,7 @@ value of its parent, and of the default where it has no parent.
 |---|---|---|
 | `sprite_index` | a sprite | none |
 | `mask_index` | a sprite, whose first frame gives the box of a collision | the sprite |
+| `skin` | an atlas of the same skeleton in another skin, which the instance draws in place of its own (Skins) | none |
 | `depth` | the order of the draw: a greater depth draws first | 0 |
 | `visible` | a truth | `true` |
 | `active_self` | a truth: an instance comes active | `true` |
@@ -396,6 +398,24 @@ The mask of an instance takes the two scales and then the turn. The box of a col
 each corner of the turned mask. A scale of 0 gives a mask with no area. It touches no other instance, it is over no
 tile, and no solid tile stops it.
 
+### Skins
+
+Two objects can share one skeleton and its rules, each in colors of its own. An `atlas` line with `skin` bakes the
+skeleton in that skin. The object then names that atlas as its `skin`:
+
+```text
+atlas raze raze.skeleton
+atlas jin raze.skeleton skin jin
+object fighter sprite_index raze.raze.idle
+object fighter.p1
+object fighter.p2 skin jin
+```
+
+The rules give each fighter the sprites of `raze`, and `fighter.p2` draws each of them from `jin`. The skin changes the
+draw alone. The masks, the ragdoll, the root motion and the shadows stay those of the sprite. A sprite of another atlas
+draws as it is. The two atlases need the same sprites with the same frames, and else the answer is
+`REDDO2D_NAME_UNKNOWN`.
+
 A pushbox goes across by its width, and down from the top to the bottom of the mask. Last in each step, after the
 motion, the solid tiles and the ragdolls, two instances whose pushboxes overlap move apart across. Each moves by half
 of the overlap, less 2/65536 of a pixel that stays. Thus two instances at rest against each other stay still. The
@@ -414,7 +434,9 @@ round, and an `image_speed` below 0 moves the instance back. The pushes and the 
 the move as they stop the motion.
 
 A ragdoll is a set of points, as [the skeleton format](skeleton_format.md) gives them. A point is at the origin of each bone of the live
-limbs, and one more is at the far end of each last bone. A link holds each point at its length from its parent.
+limbs, and one more is at the far end of each last bone. That is the end of the stroke that goes furthest out with
+its pen. Thus the end of a head is its skull, and not a thin line on it. The
+body is what the setup pose draws, and another attachment of a `slot` changes the drawing alone. A link holds each point at its length from its parent.
 
 In each step, after the blends, the pose of the sprite gives the place of each point in the room. A blend after a change
 of the sprite moves the places from the pose where it starts, as it moves the drawn limbs. The step then has 4 substeps,

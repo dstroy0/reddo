@@ -613,20 +613,22 @@ static void draw_capsule(void *context, const SceneCapsule *capsule)
 }
 
 // The live limbs of the instance at `row` with the sprite `sprite`, at `x`, `y` of the view, in the draw order of its
-// pose (scene_live.c)
-static void draw_live(SceneDraw *draw, unsigned int row, unsigned int sprite, embed_i32 x, embed_i32 y, embed_u32 light,
-                      DrawRole role)
+// pose (scene_live.c). The capsules are those of the sprite `drawn`, its own or that of its skin
+static void draw_live(SceneDraw *draw, unsigned int row, unsigned int sprite, unsigned int drawn, embed_i32 x,
+                      embed_i32 y, embed_u32 light, DrawRole role)
 {
     const SceneView view = {draw->scene,  draw->world, draw->compositor, draw->surface, draw->view_x,
                             draw->view_y, draw->alpha, draw->scale,      EMBED_NULL,    EMBED_NULL};
-    const SceneLive instance = scene_live_made(&view, row, sprite, x, y);
+    SceneLive instance = scene_live_made(&view, row, sprite, x, y);
+    // the joints of a skin are those of the same skeleton, at the same frames
+    instance.live = draw->scene->live[drawn];
     DrawLive live = {draw, light, role};
     scene_live_walked(&view, &instance, draw_capsule, &live);
 }
 
 // The instance at the row `row` with the sprite `sprite`, at its frame and its place between the two steps. That place
-// snaps where the game snaps
-static void draw_instance(SceneDraw *draw, unsigned int row, unsigned int sprite)
+// snaps where the game snaps. `own` is the sprite that the instance holds, and its skin draws `sprite`
+static void draw_instance(SceneDraw *draw, unsigned int row, unsigned int own, unsigned int sprite)
 {
     const Reddo2dWorld *const world = draw->world;
     const Reddo2dScene *const scene = draw->scene;
@@ -639,7 +641,7 @@ static void draw_instance(SceneDraw *draw, unsigned int row, unsigned int sprite
     const embed_i32 y = scene_seen(draw_snapped(world->game, place_y), draw->view_y);
     if (scene->live[sprite] != EMBED_NULL)
     {
-        draw_live(draw, row, sprite, x, y, draw_tinted(world->image_alpha[row], blend), role);
+        draw_live(draw, row, own, sprite, x, y, draw_tinted(world->image_alpha[row], blend), role);
         return;
     }
     // a sprite has far fewer than 32768 frames
@@ -667,6 +669,14 @@ static void draw_instance(SceneDraw *draw, unsigned int row, unsigned int sprite
     draw_region(draw, REDDO2D_LAYER_INSTANCES, x, y, left, top, frame, light, flip, role);
 }
 
+// The sprite that an instance of `object` draws for its sprite `sprite`: that of its skin, else its own
+static unsigned int draw_skinned(const Reddo2dScene *scene, unsigned int object, unsigned int sprite)
+{
+    // a sprite before the first of the atlas wraps to a place past its count
+    const unsigned int place = sprite - scene->skin_from[object];
+    return (place < scene->skin_count[object]) ? (scene->skin_to[object] + place) : sprite;
+}
+
 // Each active instance that draws and has a sprite, in the order of the draw. The sprite of an instance that shows
 // takes its bit
 static void draw_instances(SceneDraw *draw)
@@ -678,15 +688,16 @@ static void draw_instances(SceneDraw *draw)
     {
         // the low word of a key is its row
         const unsigned int row = (unsigned int)(scene->order[at] & 0xffffffffu);
-        const unsigned int sprite = world->sprite[row];
+        const unsigned int own = world->sprite[row];
         const embed_u32 flags = world->flags[row];
-        if (!REDDO2D_ACTIVE(flags) || ((flags & REDDO2D_VISIBLE) == 0u) || (sprite == REDDO2D_NONE) ||
+        if (!REDDO2D_ACTIVE(flags) || ((flags & REDDO2D_VISIBLE) == 0u) || (own == REDDO2D_NONE) ||
             scene_instance_hidden(draw->hidden, world, row, REDDO2D_HIDES_SPRITE))
         {
             continue;
         }
         const embed_u32 before = draw_recorded(draw, REDDO2D_LAYER_INSTANCES);
-        draw_instance(draw, row, sprite);
+        const unsigned int sprite = draw_skinned(scene, world->object[row], own);
+        draw_instance(draw, row, own, sprite);
         if (draw_recorded(draw, REDDO2D_LAYER_INSTANCES) > before)
         {
             draw_marked(draw->scene, sprite);

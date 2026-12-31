@@ -1,0 +1,424 @@
+; The steam from the ears of a fighter in a rage. Each puff is four soft layers that show the ones under them. A puff
+; goes out of an ear, grows as it goes up, and fades.
+skeleton steam
+x -40
+y -40
+size 80 60
+fps 60
+bone steam
+bone steam.left0
+bone steam.right0
+bone steam.left1
+bone steam.right1
+bone steam.left2
+bone steam.right2
+bone steam.left3
+bone steam.right3
+bone steam.left4
+bone steam.right4
+bone steam.left5
+bone steam.right5
+bone steam.left6
+bone steam.right6
+bone steam.left7
+bone steam.right7
+bone steam.left8
+bone steam.right8
+slot steam.left0.art attachment puff
+slot steam.right0.art attachment puff
+slot steam.left1.art attachment puff
+slot steam.right1.art attachment puff
+slot steam.left2.art attachment puff
+slot steam.right2.art attachment puff
+slot steam.left3.art attachment puff
+slot steam.right3.art attachment puff
+slot steam.left4.art attachment puff
+slot steam.right4.art attachment puff
+slot steam.left5.art attachment puff
+slot steam.right5.art attachment puff
+slot steam.left6.art attachment puff
+slot steam.right6.art attachment puff
+slot steam.left7.art attachment puff
+slot steam.right7.art attachment puff
+slot steam.left8.art attachment puff
+slot steam.right8.art attachment puff
+skin default
+attachment steam.left0.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.right0.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.left1.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.right1.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.left2.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.right2.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.left3.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.right3.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.left4.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.right4.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.left5.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.right5.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.left6.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.right6.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.left7.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.right7.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.left8.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+attachment steam.right8.art.puff region
+dot 0 0 color 3c507870 stroke 11
+dot 0 0 color b4c8e6a0 stroke 9.2
+dot 0.6 -0.8 color e6f0ffc0 stroke 6.6
+dot 1.2 -1.6 color ffffffe0 stroke 3.4
+end
+end
+animation rage
+time 0
+steam.left0.translate(px -7.5 0)
+steam.left0.scale(0.3 0.3)
+steam.left0.art.alpha(1)
+steam.right0.translate(px 7.5 0)
+steam.right0.scale(0.3 0.3)
+steam.right0.art.alpha(1)
+steam.left1.art.alpha(0) curve stepped
+steam.right1.art.alpha(0) curve stepped
+steam.left2.art.alpha(0) curve stepped
+steam.right2.art.alpha(0) curve stepped
+steam.left3.art.alpha(0) curve stepped
+steam.right3.art.alpha(0) curve stepped
+steam.left4.art.alpha(0) curve stepped
+steam.right4.art.alpha(0) curve stepped
+steam.left5.art.alpha(0) curve stepped
+steam.right5.art.alpha(0) curve stepped
+steam.left6.art.alpha(0) curve stepped
+steam.right6.art.alpha(0) curve stepped
+steam.left7.art.alpha(0) curve stepped
+steam.right7.art.alpha(0) curve stepped
+steam.left8.art.alpha(0) curve stepped
+steam.right8.art.alpha(0) curve stepped
+time 0.09
+steam.left1.translate(px -7.5 0)
+steam.left1.scale(0.3 0.3)
+steam.left1.art.alpha(1)
+steam.right1.translate(px 7.5 0)
+steam.right1.scale(0.3 0.3)
+steam.right1.art.alpha(1)
+time 0.155
+steam.left0.translate(px -13.19 -0.56)
+steam.left0.scale(0.803 0.803)
+steam.left0.art.alpha(1)
+steam.right0.translate(px 13.19 -0.56)
+steam.right0.scale(0.803 0.803)
+steam.right0.art.alpha(1)
+time 0.18
+steam.left2.translate(px -7.5 0)
+steam.left2.scale(0.3 0.3)
+steam.left2.art.alpha(1)
+steam.right2.translate(px 7.5 0)
+steam.right2.scale(0.3 0.3)
+steam.right2.art.alpha(1)
+time 0.245
+steam.left1.translate(px -14.5 -0.88)
+steam.left1.scale(0.803 0.803)
+steam.left1.art.alpha(1)
+steam.right1.translate(px 14.5 -0.88)
+steam.right1.scale(0.803 0.803)
+steam.right1.art.alpha(1)
+time 0.27
+steam.left3.translate(px -7.5 0)
+steam.left3.scale(0.3 0.3)
+steam.left3.art.alpha(1)
+steam.right3.translate(px 7.5 0)
+steam.right3.scale(0.3 0.3)
+steam.right3.art.alpha(1)
+time 0.335
+steam.left2.translate(px -15.81 -0.56)
+steam.left2.scale(0.803 0.803)
+steam.left2.art.alpha(1)
+steam.right2.translate(px 15.81 -0.56)
+steam.right2.scale(0.803 0.803)
+steam.right2.art.alpha(1)
+time 0.36
+steam.left4.translate(px -7.5 0)
+steam.left4.scale(0.3 0.3)
+steam.left4.art.alpha(1)
+steam.right4.translate(px 7.5 0)
+steam.right4.scale(0.3 0.3)
+steam.right4.art.alpha(1)
+time 0.372
+steam.left0.translate(px -18.42 -3.24)
+steam.left0.scale(1.266 1.266)
+steam.left0.art.alpha(0.7)
+steam.right0.translate(px 18.42 -3.24)
+steam.right0.scale(1.266 1.266)
+steam.right0.art.alpha(0.7)
+time 0.425
+steam.left3.translate(px -13.19 -0.88)
+steam.left3.scale(0.803 0.803)
+steam.left3.art.alpha(1)
+steam.right3.translate(px 13.19 -0.88)
+steam.right3.scale(0.803 0.803)
+steam.right3.art.alpha(1)
+time 0.45
+steam.left5.translate(px -7.5 0)
+steam.left5.scale(0.3 0.3)
+steam.left5.art.alpha(1)
+steam.right5.translate(px 7.5 0)
+steam.right5.scale(0.3 0.3)
+steam.right5.art.alpha(1)
+time 0.462
+steam.left1.translate(px -20.94 -5.04)
+steam.left1.scale(1.266 1.266)
+steam.left1.art.alpha(0.7)
+steam.right1.translate(px 20.94 -5.04)
+steam.right1.scale(1.266 1.266)
+steam.right1.art.alpha(0.7)
+time 0.515
+steam.left4.translate(px -14.5 -0.56)
+steam.left4.scale(0.803 0.803)
+steam.left4.art.alpha(1)
+steam.right4.translate(px 14.5 -0.56)
+steam.right4.scale(0.803 0.803)
+steam.right4.art.alpha(1)
+time 0.54
+steam.left6.translate(px -7.5 0)
+steam.left6.scale(0.3 0.3)
+steam.left6.art.alpha(1)
+steam.right6.translate(px 7.5 0)
+steam.right6.scale(0.3 0.3)
+steam.right6.art.alpha(1)
+time 0.552
+steam.left2.translate(px -23.46 -3.24)
+steam.left2.scale(1.266 1.266)
+steam.left2.art.alpha(0.7)
+steam.right2.translate(px 23.46 -3.24)
+steam.right2.scale(1.266 1.266)
+steam.right2.art.alpha(0.7)
+time 0.605
+steam.left5.translate(px -15.81 -0.88)
+steam.left5.scale(0.803 0.803)
+steam.left5.art.alpha(1)
+steam.right5.translate(px 15.81 -0.88)
+steam.right5.scale(0.803 0.803)
+steam.right5.art.alpha(1)
+time 0.62
+steam.left0.translate(px -20.5 -9)
+steam.left0.scale(1.45 1.45)
+steam.left0.art.alpha(0)
+steam.right0.translate(px 20.5 -9)
+steam.right0.scale(1.45 1.45)
+steam.right0.art.alpha(0)
+time 0.63
+steam.left7.translate(px -7.5 0)
+steam.left7.scale(0.3 0.3)
+steam.left7.art.alpha(1)
+steam.right7.translate(px 7.5 0)
+steam.right7.scale(0.3 0.3)
+steam.right7.art.alpha(1)
+time 0.642
+steam.left3.translate(px -18.42 -5.04)
+steam.left3.scale(1.266 1.266)
+steam.left3.art.alpha(0.7)
+steam.right3.translate(px 18.42 -5.04)
+steam.right3.scale(1.266 1.266)
+steam.right3.art.alpha(0.7)
+time 0.695
+steam.left6.translate(px -13.19 -0.56)
+steam.left6.scale(0.803 0.803)
+steam.left6.art.alpha(1)
+steam.right6.translate(px 13.19 -0.56)
+steam.right6.scale(0.803 0.803)
+steam.right6.art.alpha(1)
+time 0.71
+steam.left1.translate(px -23.5 -14)
+steam.left1.scale(1.45 1.45)
+steam.left1.art.alpha(0)
+steam.right1.translate(px 23.5 -14)
+steam.right1.scale(1.45 1.45)
+steam.right1.art.alpha(0)
+time 0.72
+steam.left8.translate(px -7.5 0)
+steam.left8.scale(0.3 0.3)
+steam.left8.art.alpha(1)
+steam.right8.translate(px 7.5 0)
+steam.right8.scale(0.3 0.3)
+steam.right8.art.alpha(1)
+time 0.732
+steam.left4.translate(px -20.94 -3.24)
+steam.left4.scale(1.266 1.266)
+steam.left4.art.alpha(0.7)
+steam.right4.translate(px 20.94 -3.24)
+steam.right4.scale(1.266 1.266)
+steam.right4.art.alpha(0.7)
+time 0.785
+steam.left7.translate(px -14.5 -0.88)
+steam.left7.scale(0.803 0.803)
+steam.left7.art.alpha(1)
+steam.right7.translate(px 14.5 -0.88)
+steam.right7.scale(0.803 0.803)
+steam.right7.art.alpha(1)
+time 0.8
+steam.left2.translate(px -26.5 -9)
+steam.left2.scale(1.45 1.45)
+steam.left2.art.alpha(0)
+steam.right2.translate(px 26.5 -9)
+steam.right2.scale(1.45 1.45)
+steam.right2.art.alpha(0)
+time 0.822
+steam.left5.translate(px -23.46 -5.04)
+steam.left5.scale(1.266 1.266)
+steam.left5.art.alpha(0.7)
+steam.right5.translate(px 23.46 -5.04)
+steam.right5.scale(1.266 1.266)
+steam.right5.art.alpha(0.7)
+time 0.875
+steam.left8.translate(px -15.81 -0.56)
+steam.left8.scale(0.803 0.803)
+steam.left8.art.alpha(1)
+steam.right8.translate(px 15.81 -0.56)
+steam.right8.scale(0.803 0.803)
+steam.right8.art.alpha(1)
+time 0.89
+steam.left3.translate(px -20.5 -14)
+steam.left3.scale(1.45 1.45)
+steam.left3.art.alpha(0)
+steam.right3.translate(px 20.5 -14)
+steam.right3.scale(1.45 1.45)
+steam.right3.art.alpha(0)
+time 0.912
+steam.left6.translate(px -18.42 -3.24)
+steam.left6.scale(1.266 1.266)
+steam.left6.art.alpha(0.7)
+steam.right6.translate(px 18.42 -3.24)
+steam.right6.scale(1.266 1.266)
+steam.right6.art.alpha(0.7)
+time 0.98
+steam.left4.translate(px -23.5 -9)
+steam.left4.scale(1.45 1.45)
+steam.left4.art.alpha(0)
+steam.right4.translate(px 23.5 -9)
+steam.right4.scale(1.45 1.45)
+steam.right4.art.alpha(0)
+time 1.002
+steam.left7.translate(px -20.94 -5.04)
+steam.left7.scale(1.266 1.266)
+steam.left7.art.alpha(0.7)
+steam.right7.translate(px 20.94 -5.04)
+steam.right7.scale(1.266 1.266)
+steam.right7.art.alpha(0.7)
+time 1.07
+steam.left5.translate(px -26.5 -14)
+steam.left5.scale(1.45 1.45)
+steam.left5.art.alpha(0)
+steam.right5.translate(px 26.5 -14)
+steam.right5.scale(1.45 1.45)
+steam.right5.art.alpha(0)
+time 1.092
+steam.left8.translate(px -23.46 -3.24)
+steam.left8.scale(1.266 1.266)
+steam.left8.art.alpha(0.7)
+steam.right8.translate(px 23.46 -3.24)
+steam.right8.scale(1.266 1.266)
+steam.right8.art.alpha(0.7)
+time 1.16
+steam.left6.translate(px -20.5 -9)
+steam.left6.scale(1.45 1.45)
+steam.left6.art.alpha(0)
+steam.right6.translate(px 20.5 -9)
+steam.right6.scale(1.45 1.45)
+steam.right6.art.alpha(0)
+time 1.25
+steam.left7.translate(px -23.5 -14)
+steam.left7.scale(1.45 1.45)
+steam.left7.art.alpha(0)
+steam.right7.translate(px 23.5 -14)
+steam.right7.scale(1.45 1.45)
+steam.right7.art.alpha(0)
+time 1.34
+steam.left8.translate(px -26.5 -9)
+steam.left8.scale(1.45 1.45)
+steam.left8.art.alpha(0)
+steam.right8.translate(px 26.5 -9)
+steam.right8.scale(1.45 1.45)
+steam.right8.art.alpha(0)
+end

@@ -728,6 +728,11 @@ static void refusals_checked(void)
 static void light_refusals_checked(void)
 {
     check_that(refused("game g\nlight a lamp\n", REDDO2D_UNKNOWN, 2u), "an unknown kind of light is a refusal");
+    check_that(!refused("game g\natlas a a.skeleton skin red\nobject b skin a\n", REDDO2D_WORD_COUNT, 2u) &&
+                   refused("game g\natlas a a.skeleton skin\n", REDDO2D_WORD_COUNT, 2u) &&
+                   refused("game g\natlas a a.skeleton cloth red\n", REDDO2D_WORD_COUNT, 2u) &&
+                   refused("game g\nmap a a.tmx skin red\n", REDDO2D_WORD_COUNT, 2u),
+               "an atlas alone names a skin, by the word skin and a name");
     check_that(refused("game g\nlight a\n", REDDO2D_WORD_COUNT, 2u), "a light with no kind is a refusal");
     check_that(refused("game g\nlight a spot inner_radius 200\n", REDDO2D_RANGE, 2u),
                "an inner radius past the outer radius is a refusal");

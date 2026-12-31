@@ -8,6 +8,7 @@
 #include "sheet.h"
 
 #include "base/arith/arith.h"
+#include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
 
@@ -137,6 +138,25 @@ static unsigned int sheet_live_laid(const Reddo2dSheetCfg *args, unsigned int fr
     return REDDO2D_READ;
 }
 
+// The place of the skin `name` of `skeleton`, and the count of its skins where it has no such skin. No name is
+// REDDO2D_NONE, the default skin alone
+static unsigned int sheet_skin(const Reddo2dSkeleton *skeleton, const char *name)
+{
+    if ((name == EMBED_NULL) || (name[0] == '\0'))
+    {
+        return REDDO2D_NONE;
+    }
+    const embed_word length =
+        EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES - 1u) + 1u;
+    unsigned int at = 0u;
+    while ((at < skeleton->count.skins) &&
+           (EMBED_CALL(memor.cmp, MemoriaCfg, .src = skeleton->skins[at].name, .other = name, .bytes = length) != 0))
+    {
+        at += 1u;
+    }
+    return at;
+}
+
 // The atlas of the skeleton baked, with a region for each frame in a cell at the count of the frames. The pages follow
 // the regions in the cell. Each page holds one frame at the least, or stays clear for a skeleton that plays live. The
 // answer is REDDO2D_READ or the refusal of the bake
@@ -197,16 +217,20 @@ static unsigned int sheet_baked(const Reddo2dSheetCfg *args)
                        .regions = (Reddo2dAtlasRegion *)sheet->atlas_cell,
                        .regions_room = frames};
     const Reddo2dArt *const art = &sheet->art;
-    return EMBED_CALL(reddo2d_bake.baked, Reddo2dBakeCfg, .skeleton_read = skeleton,
-                      .art_read = (art->kind == REDDO2D_ART_SVG) ? &art->svg.document : EMBED_NULL,
-                      .parts_read = art->parts, .parts_count = art->parts_count, .rasters = art->raster_list,
-                      .skin = REDDO2D_NONE, .page_side = args->page_side, .scale = args->scale, .budget = args->budget,
-                      .atlas = &sheet->atlas, .page_put = args->page_put, .companion_put = args->companion_put,
-                      .stopped = args->stopped, .context = args->context, .owner = args->owner,
-                      .refused_out = args->line_out,
-                      .live = (sheet->live_cell != EMBED_NULL) ? &sheet->live : EMBED_NULL, .bones_out = sheet->bones,
-                      .outlines_out = sheet->outlines, .places_out = sheet->places, .images_out = sheet->images,
-                      .setup = args->setup, .missing = args->missing, .culled = args->culled);
+    const unsigned int skin = sheet_skin(skeleton, args->skin);
+    if (skin == skeleton->count.skins)
+    {
+        return REDDO2D_NAME_UNKNOWN;
+    }
+    return EMBED_CALL(
+        reddo2d_bake.baked, Reddo2dBakeCfg, .skeleton_read = skeleton,
+        .art_read = (art->kind == REDDO2D_ART_SVG) ? &art->svg.document : EMBED_NULL, .parts_read = art->parts,
+        .parts_count = art->parts_count, .rasters = art->raster_list, .skin = skin, .page_side = args->page_side,
+        .scale = args->scale, .budget = args->budget, .atlas = &sheet->atlas, .page_put = args->page_put,
+        .companion_put = args->companion_put, .stopped = args->stopped, .context = args->context, .owner = args->owner,
+        .refused_out = args->line_out, .live = (sheet->live_cell != EMBED_NULL) ? &sheet->live : EMBED_NULL,
+        .bones_out = sheet->bones, .outlines_out = sheet->outlines, .places_out = sheet->places,
+        .images_out = sheet->images, .setup = args->setup, .missing = args->missing, .culled = args->culled);
 }
 
 unsigned int reddo2d_sheet_read(const Reddo2dSheetCfg *args)

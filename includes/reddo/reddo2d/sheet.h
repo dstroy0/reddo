@@ -118,6 +118,7 @@ void reddo2d_sheet_refusal_put(const Reddo2dSheetCfg *args);
 
 struct Reddo2dSheetCfg
 {
+    const char *skin;
     const char *text;
     unsigned int length;
     const Reddo2dSkeleton *skeleton_read;

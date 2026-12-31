@@ -63,14 +63,15 @@ static const StatementWords s_camera_words[3] = {
     {s_snappings, (unsigned int)(EMBED_SIZEOF(s_snappings) / EMBED_SIZEOF(s_snappings[0]))},
     {s_filters, (unsigned int)(EMBED_SIZEOF(s_filters) / EMBED_SIZEOF(s_filters[0]))}};
 
-// The keys of an object. The sprite, the mask, the light, the caster layers and the rendering layers are texts. Each
-// other key is a value of REDDO2D_OBJECT_*
+// The keys of an object. The sprite, the mask, the light, the caster layers, the rendering layers and the skin are
+// texts. Each other key is a value of REDDO2D_OBJECT_*
 static const StatementKey s_object_keys[] = {
     {"sprite_index", 0u, STATEMENT_TEXT, 0u},
     {"mask_index", 1u, STATEMENT_TEXT, 0u},
     {"light", 2u, STATEMENT_TEXT, 0u},
     {"caster_layers", 3u, STATEMENT_TEXT, 0u},
     {"rendering_layers", 4u, STATEMENT_TEXT, 0u},
+    {"skin", 5u, STATEMENT_TEXT, 0u},
     {"light_x", REDDO2D_OBJECT_LIGHT_X, STATEMENT_NUMBER, 0u},
     {"light_y", REDDO2D_OBJECT_LIGHT_Y, STATEMENT_NUMBER, 0u},
     {"shadow_caster", REDDO2D_OBJECT_SHADOW_CASTER, STATEMENT_WORD, 0u},
@@ -202,6 +203,20 @@ static unsigned int game_file_read(const GameRead *read, const StatementWord *wo
     return REDDO2D_READ;
 }
 
+// An atlas: its name, its path, and `skin` with the skin that a skeleton bakes in. The answer is REDDO2D_READ, or a
+// refusal
+static unsigned int game_atlas_read(const GameRead *read, const StatementWord *words, unsigned int count)
+{
+    Reddo2dGame *const game = read->game;
+    const embed_bool skinned =
+        (count == 5u) && (words[3].length == 4u) &&
+        (EMBED_CALL(memor.cmp, MemoriaCfg, .src = words[3].text, .other = "skin", .bytes = 4u) == 0);
+    const unsigned int place = game->count.atlases;
+    const unsigned int answer =
+        game_file_read(read, words, skinned ? 3u : count, game->atlases, &game->count.atlases, game->room.atlases);
+    return ((answer == REDDO2D_READ) && skinned) ? statement_name_set(game->atlases[place].skin, words[4]) : answer;
+}
+
 // The font of the texts of the game: the path of its `.pen` file and its size in pixels. The answer is REDDO2D_READ,
 // or a refusal
 static unsigned int game_font_read(const GameRead *read, const StatementWord *words, unsigned int count)
@@ -297,7 +312,7 @@ static unsigned int game_object_read(const GameRead *read, const StatementWord *
     double number[REDDO2D_OBJECT_VALUES] = {0.0, 1.0, 0.0, 1.0,  1.0, 1.0, 1.0, 0.0,        0.0, 0.0, 270.0,   0.0,
                                             0.0, 0.0, 0.0, 0.25, 1.0, 0.5, 0.5, 0.8,        0.5, 0.1, 0.26,    0.0,
                                             0.0, 0.0, 1.0, 0.1,  0.0, 0.0, 0.0, 16777215.0, 0.0, 1.0, 0.015625};
-    unsigned int text[10] = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
+    unsigned int text[12] = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
     StatementRecord record = statement_record(STATEMENT_KEYS(s_object_keys), number, object->given);
     record.text = text;
     answer = statement_keys_read(read->text, s_object_tables, words + 2u, count - 2u, &record);
@@ -314,6 +329,9 @@ static unsigned int game_object_read(const GameRead *read, const StatementWord *
                  : answer;
     answer = ((answer == REDDO2D_READ) && (text[9] != 0u))
                  ? game_rendering_read((StatementWord){read->text + text[8], text[9]}, &object->rendering)
+                 : answer;
+    answer = ((answer == REDDO2D_READ) && (text[11] != 0u))
+                 ? statement_name_set(object->skin, (StatementWord){read->text + text[10], text[11]})
                  : answer;
     answer = (answer == REDDO2D_READ) ? game_object_values(object, number) : answer;
     object->lamp = REDDO2D_NONE;
@@ -436,7 +454,7 @@ unsigned int game_statement_read(GameRead *read, const StatementWord *words, uns
     case GAME_STATEMENT_SPEED:
         return (count == 2u) ? game_whole(words[1], 1.0, 240.0, &game->speed) : REDDO2D_WORD_COUNT;
     case GAME_STATEMENT_ATLAS:
-        return game_file_read(read, words, count, game->atlases, &game->count.atlases, game->room.atlases);
+        return game_atlas_read(read, words, count);
     case GAME_STATEMENT_MAP:
         return game_file_read(read, words, count, game->maps, &game->count.maps, game->room.maps);
     case GAME_STATEMENT_SOUND:
@@ -548,7 +566,9 @@ static unsigned int game_object_parented(Reddo2dGame *game, unsigned int at)
         const char *const light = (object->light[0] == '\0') ? parent->light : object->light;
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = object->sprite, .src = sprite, .bytes = REDDO2D_CHAIN_BYTES);
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = object->mask, .src = mask_name, .bytes = REDDO2D_CHAIN_BYTES);
+        const char *const skin = (object->skin[0] == '\0') ? parent->skin : object->skin;
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = object->light, .src = light, .bytes = REDDO2D_CHAIN_BYTES);
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = object->skin, .src = skin, .bytes = REDDO2D_CHAIN_BYTES);
         object->variables = parent->variables;
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = object->variable, .src = parent->variable,
                    .bytes = EMBED_SIZEOF(object->variable));

@@ -96,8 +96,16 @@ A balanced all-rounder with rushdown tools. Its design teaches the core space be
 
 ### 5.1 Visual Style & Render Pipeline
 
-- Art Direction: Pure black stick-figure silhouettes on high-contrast, low-luminosity backgrounds. The palettes keep a
-  controlled contrast spread. Thus the fighter silhouettes stay readable during heavy FX.
+- Art Direction: Stick figures as the cels of a cartoon: an ink outline, a hard shadow, a flat color and a streak of
+  light. The head, the hands and the shoes are large, and thus a pose reads from its silhouette. Each fighter has a
+  suit of one color and a scarf of a color far from it. The scarf is a flat strip of cloth with folds and a fringe.
+- Faces: Anime faces that change with each move: a glare, a shout, a smirk, a shock, a pain. A fighter that stands goes
+  into a rage with steam from its ears. It then taunts with a troll face, with shades, and with a scream over two low
+  fists. A guard has a poker face.
+- Motion: A joint keeps its speed through a key. The hands follow the arms, and the arms follow the chest. The head
+  turns against the lean of the body, and thus the eyes stay on the other fighter.
+- Words: Each blow gives a burst with its word, such as `POW!`, as a comic does. A wall gives `SPLAT!`, and a guard
+  gives `CLANG!`. The burst comes and goes in hard steps, with no fade.
 - SIMD/SWAR Blits: Aligned atlas sheets hold the sprite frames and limb segments. Host-width SIMD/SWAR primitives blit
   them.
 - Damage-Clipped Dirty Rects: Each frame blits again only the changed regions (fighters, active trails, HUD bars, and

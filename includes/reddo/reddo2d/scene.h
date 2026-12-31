@@ -184,6 +184,10 @@ typedef struct
 // needs more takes a larger cell at its counts and gives back the cell before it. The play gives back the last cell at
 // its end.
 //
+// Each object with a skin draws the sprites of the atlas of its skin in place of those of the atlas of its sprite. The
+// two bake one skeleton, and thus their sprites stand in one order. `skin_from` and `skin_count` are the sprites of the
+// atlas of its sprite, and `skin_to` is the first sprite of its skin. A count of 0 is no skin.
+//
 // Last are the texts. A word that a rule draws is a run of glyphs in the atlas of the compositor. Each glyph has its
 // pen from the top left of the text, in the pixels of the window. Each rule holds the first glyph of its run and their
 // count. The figures hold the entry and the advance of each figure of a value.
@@ -201,6 +205,9 @@ typedef struct
     Reddo2dSceneFrame frames[REDDO2D_REGIONS];
     unsigned int frames_count;
     embed_i32 roots[REDDO2D_REGIONS][2];
+    unsigned int skin_from[REDDO2D_OBJECTS];
+    unsigned int skin_count[REDDO2D_OBJECTS];
+    unsigned int skin_to[REDDO2D_OBJECTS];
     const Reddo2dLive *live[REDDO2D_SPRITES];
     unsigned int live_frame[REDDO2D_REGIONS];
     Reddo2dSceneImage images[REDDO2D_SCENE_IMAGES];

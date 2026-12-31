@@ -348,9 +348,9 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_TARGET_OBJECT 2u
 #define REDDO2D_TARGET_GAME 3u
 
-// An object: its chain, its sprite, its mask and its light, empty where none. Then the place of its light in the table
-// of lights and the place of its parent, REDDO2D_NONE where none. Then its values, each its own or its parent's, and a
-// bit for each value that its own line gives.
+// An object: its chain, its sprite, its mask, its light and the atlas of its skin, empty where none. Then the place of
+// its light in the table of lights and the place of its parent, REDDO2D_NONE where none. Then its values, each its own
+// or its parent's, and a bit for each value that its own line gives.
 //
 // Then come the bits of the layers that its caster shadows, and the bits of its rendering layers, each its own or its
 // parent's. Then come the first of the points of its shape in the table of caster points and their count, its own or
@@ -365,6 +365,7 @@ typedef struct
     char sprite[REDDO2D_CHAIN_BYTES];
     char mask[REDDO2D_CHAIN_BYTES]; // NOSONAR
     char light[REDDO2D_CHAIN_BYTES];
+    char skin[REDDO2D_CHAIN_BYTES];
     unsigned int lamp;
     unsigned int parent;
     embed_i32 value[REDDO2D_OBJECT_VALUES];
@@ -559,11 +560,13 @@ typedef struct
     unsigned int at;
 } Reddo2dHeadPlace;
 
-// An atlas, a map or a sound: its name, its path from the folder of the game, and its line
+// An atlas, a map or a sound: its name, its path from the folder of the game, and its line. An atlas that is a skeleton
+// can name the skin that it bakes in, and it is empty for the default skin
 typedef struct
 {
     char name[REDDO2D_CHAIN_BYTES];
     char path[REDDO2D_PATH_BYTES];
+    char skin[REDDO2D_CHAIN_BYTES];
     unsigned int line;
 } Reddo2dGameFile;
 

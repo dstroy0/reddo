@@ -28,7 +28,8 @@ static Reddo2dAtlas s_atlas;
 static Reddo2dLive s_live;
 static unsigned int s_page_width;
 
-// An arm of a red line turns a quarter in a second. A head is a green dot at half alpha with a blue curve
+// An arm of a red line turns a quarter in a second. A head is a green dot at half alpha with a blue curve. The arm has
+// a longer and thicker line too, which the setup pose does not draw
 static const char s_stick[] = "skeleton stick\n"
                               "x -16\n"
                               "y -16\n"
@@ -48,6 +49,9 @@ static const char s_stick[] = "skeleton stick\n"
                               "attachment root.head.ball region\n"
                               "dot 0 -6 color 00ff0080 stroke 4\n"
                               "quad 0 0 4 4 8 0 color 0000ffff stroke 1\n"
+                              "end\n"
+                              "attachment root.arm.art.reached region\n"
+                              "line 0 0 30 0 color ff0000ff stroke 8\n"
                               "end\n"
                               "end\n"
                               "animation swing\n"
@@ -154,17 +158,17 @@ static void counted_checked(void)
     check_that(read_of(s_stick) == REDDO2D_READ, "the skeleton of strokes reads");
     check_that((EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton,
                            .capsules_out = &capsules) == 1u) &&
-                   (capsules == (2u + REDDO2D_LIVE_STEPS)),
-               "a skeleton of strokes plays live, with a capsule for a line and a dot, and a run for a curve");
+                   (capsules == (3u + REDDO2D_LIVE_STEPS)),
+               "a skeleton of strokes plays live, with a capsule for each line and dot, and a run for a curve");
 }
 
 static void baked_checked(void)
 {
     const unsigned int frames = EMBED_CALL(reddo2d_bake.frames, Reddo2dBakeCfg, .skeleton_read = &s_skeleton);
-    const unsigned long long bytes = EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .capsules = 2u + REDDO2D_LIVE_STEPS,
+    const unsigned long long bytes = EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .capsules = 3u + REDDO2D_LIVE_STEPS,
                                                 .frames = frames, .slots = s_skeleton.count.slots);
     check_that(bytes <= EMBED_SIZEOF(s_live_cell), "the tables of the live limbs fit the cell of the check");
-    EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .capsules = 2u + REDDO2D_LIVE_STEPS, .frames = frames,
+    EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .capsules = 3u + REDDO2D_LIVE_STEPS, .frames = frames,
                .slots = s_skeleton.count.slots, .live = &s_live, .cell = s_live_cell);
     s_atlas = (Reddo2dAtlas){
         .pages = s_atlas_pages, .pages_room = CHECK_ATLAS_PAGES, .regions = s_regions, .regions_room = CHECK_REGIONS};
@@ -181,11 +185,11 @@ static void baked_checked(void)
     check_that((limb->x0 == (1 << 16)) && (limb->y0 == 0) && (limb->x1 == (11 << 16)) && (limb->radius == (1 << 16)) &&
                    (limb->color == 0xffff0000u),
                "a line goes through the place of its attachment, with half its stroke as its radius");
-    const Reddo2dLiveCapsule *const dot = &s_live.capsules[1];
+    const Reddo2dLiveCapsule *const dot = &s_live.capsules[2];
     check_that((dot->x0 == dot->x1) && (dot->y0 == -(6 << 16)) && (dot->radius == (2 << 16)) &&
                    (dot->color == 0x80008000u),
                "a dot is a capsule of no length, its color multiplied by its alpha");
-    const Reddo2dLiveCapsule *const curve = &s_live.capsules[2];
+    const Reddo2dLiveCapsule *const curve = &s_live.capsules[3];
     check_that((curve->x0 == 0) && (curve->y0 == 0) && (curve[REDDO2D_LIVE_STEPS - 1u].x1 == (8 << 16)) &&
                    (curve[REDDO2D_LIVE_STEPS - 1u].y1 == 0) && (curve[3].x1 == (4 << 16)) && (curve[3].y1 == (2 << 16)),
                "a curve goes in even steps of its time from its first point to its last");
@@ -195,7 +199,7 @@ static void joints_checked(void)
 {
     const Reddo2dLiveJoint *const first = &s_live.joints[0];
     const Reddo2dLiveJoint *const second = &s_live.joints[s_live.slots];
-    check_that((first[0].first == 0u) && (first[0].count == 1u) && (first[1].first == 1u) &&
+    check_that((first[0].first == 0u) && (first[0].count == 1u) && (first[1].first == 2u) &&
                    (first[1].count == (1u + REDDO2D_LIVE_STEPS)),
                "each joint names the capsules of its attachment");
     check_that((first[0].matrix[0] == 65536) && (first[0].matrix[1] == 0) && (first[0].matrix[4] == 0) &&
@@ -216,6 +220,7 @@ static void rig_checked(void)
     check_that((rig->points == 3u) && (rig->parent[0] == REDDO2D_LIVE_NO_POINT) && (rig->parent[1] == 0u) &&
                    (rig->parent[2] == 0u) && (rig->local[1][0] == (8 << 16)) && (rig->local[2][0] == (11 << 16)),
                "the rig has the root and an end for the head and for the arm");
+    check_that(rig->radius[2] == (1 << 16), "a line that the setup pose does not draw is no part of the body");
     check_that((s_live.bodies[0].origin == 0u) && (s_live.bodies[0].tip == 2u) && (s_live.bodies[1].origin == 0u) &&
                    (s_live.bodies[1].tip == 1u),
                "the body of each slot goes from the root to the end of its bone");

@@ -11,7 +11,10 @@ game stick_fighter
 view 320 180
 speed 60
 atlas raze raze.skeleton
+atlas jin raze.skeleton skin jin
 atlas fx fx.skeleton
+atlas pow pow.skeleton
+atlas mist steam.skeleton
 map stage stage.tmx
 sound impact sounds/impact.wav
 sound block sounds/block.wav
@@ -21,8 +24,8 @@ sound land sounds/land.wav
 sound knockout sounds/knockout.wav
 font latin.pen 12
 object fighter solid true gravity 0.4 sprite_index raze.raze.idle mask_index raze.raze.idle depth -2 pushbox 36 root_motion true ragdoll true strength 1 damping 1 falloff 0.85 density 0.5 static_friction 0.6 dynamic_friction 0.3 restitution 0.2 tone 0
-object fighter.p1 image_blend 4aa8ff
-object fighter.p2 image_blend ff5a4a depth -1
+object fighter.p1
+object fighter.p2 skin jin depth -1
 variable fighter health 100
 variable fighter state 0
 variable fighter move 0
@@ -38,6 +41,7 @@ variable hit throw 0
 variable hit active 4
 variable hit rush 0
 variable hit drop 0
+variable hit word 0
 object hit.p1 image_blend 8cc8ff
 object hit.p2 image_blend ff9a8a
 object hit.p1.jab sprite_index fx.fx.jab
@@ -47,6 +51,13 @@ object hit.p1.dash sprite_index fx.fx.dash
 object hit.p1.grab sprite_index fx.fx.grab
 object hit.p1.upper sprite_index fx.fx.upper
 object hit.p1.dive sprite_index fx.fx.dive gravity 0.4
+variable hit.p1.dive word 7
+variable hit.p1.upper word 6
+variable hit.p1.grab word 5
+variable hit.p1.dash word 4
+variable hit.p1.kick word 3
+variable hit.p1.cross word 2
+variable hit.p1.jab word 1
 variable hit.p1.dive active 12
 variable hit.p1.dive rush 2.5
 variable hit.p1.dive drop 4.5
@@ -61,6 +72,13 @@ object hit.p2.dash sprite_index fx.fx.dash
 object hit.p2.grab sprite_index fx.fx.grab
 object hit.p2.upper sprite_index fx.fx.upper
 object hit.p2.dive sprite_index fx.fx.dive gravity 0.4
+variable hit.p2.dive word 7
+variable hit.p2.upper word 6
+variable hit.p2.grab word 5
+variable hit.p2.dash word 4
+variable hit.p2.kick word 3
+variable hit.p2.cross word 2
+variable hit.p2.jab word 1
 variable hit.p2.dive active 12
 variable hit.p2.dive rush 2.5
 variable hit.p2.dive drop 4.5
@@ -70,7 +88,21 @@ variable hit.p2.grab throw 1
 variable hit.p2.grab active 3
 object spark sprite_index fx.fx.spark depth -6
 object spark.block sprite_index fx.fx.block
+object word depth -8
+object word.bap sprite_index pow.pow.bap
+object word.pow sprite_index pow.pow.pow
+object word.wham sprite_index pow.pow.wham
+object word.boom sprite_index pow.pow.boom
+object word.yoink sprite_index pow.pow.yoink
+object word.kapow sprite_index pow.pow.kapow
+object word.bonk sprite_index pow.pow.bonk
+object word.splat sprite_index pow.pow.splat
+object word.clang sprite_index pow.pow.clang
+object word.wot sprite_index pow.pow.wot
+object word.ko sprite_index pow.pow.ko
+object steam sprite_index mist.steam.rage depth -4
 object ghost sprite_index raze.raze.dash image_speed 0 image_alpha 0.45 image_blend c8c8c8 depth 2
+object ghost.p2 skin jin
 object referee visible false
 variable referee wins1 0
 variable referee wins2 0
@@ -87,6 +119,12 @@ create.hit self.vspeed.set(self.drop)
 create.hit audio_play_sound(swing)
 alarm.0.hit self.destroy
 animation_end.spark self.destroy
+create.word self.image_xscale.set(1)
+animation_end.word self.destroy
+animation_end.steam self.destroy
+step.fighter self.state.equal(0) self.image_index.above(161.5) self.image_index.below(162.5) instance.create(steam relative px 5 -48)
+step.fighter self.state.equal(0) self.image_index.above(551.5) self.image_index.below(552.5) instance.create(word.wot relative px 16 -36)
+step.fighter self.state.equal(7) self.image_index.above(37.5) self.image_index.below(38.5) instance.create(steam relative px 5 -46)
 create.ghost self.image_index.set(12)
 step.ghost self.image_alpha.add(-0.04)
 step.ghost self.image_alpha.below(0.05) self.destroy
@@ -210,7 +248,8 @@ alarm.0.fighter self.state.equal(3) self.move.equal(2) self.hspeed.set(0)
 alarm.0.fighter self.state.equal(3) self.move.equal(4) self.hspeed.set(self.image_xscale)
 alarm.0.fighter self.state.equal(3) self.move.equal(4) self.hspeed.multiply(5)
 alarm.1.fighter self.move.equal(4) self.hspeed.set(0)
-alarm.4.fighter self.state.equal(3) self.move.equal(4) instance.create(ghost relative px 0 0)
+alarm.4.fighter self.state.equal(3) self.move.equal(4) self.side.equal(1) instance.create(ghost relative px 0 0)
+alarm.4.fighter self.state.equal(3) self.move.equal(4) self.side.equal(2) instance.create(ghost.p2 relative px 0 0)
 alarm.4.fighter self.state.equal(3) self.move.equal(4) self.alarm.4.set(3)
 animation_end.fighter self.state.equal(3) self.move.equal(22) self.sprite_index.set(raze.raze.jump)
 animation_end.fighter self.state.equal(3) self.move.equal(22) self.state.set(2)
@@ -277,6 +316,7 @@ step.fighter self.move.equal(13) self.sprite_index.set(raze.raze.slam)
 step.fighter self.move.equal(13) self.image_index.set(0)
 step.fighter self.move.equal(13) self.alarm.3.set(7)
 step.fighter self.move.equal(13) audio_play_sound(land)
+step.fighter self.move.equal(13) instance.create(word.splat relative px 0 -30)
 step.fighter self.move.equal(13) self.move.set(8)
 step.fighter self.move.equal(8) self.state.above(3) self.hspeed.set(0)
 step.fighter self.move.equal(8) self.state.above(3) self.vspeed.set(0)
@@ -302,6 +342,7 @@ alarm.3.fighter self.move.equal(8) self.state.above(3) self.image_index.set(0)
 alarm.3.fighter self.move.equal(8) self.state.above(3) self.move.set(0)
 step.fighter self.state.above(0) self.image_speed.below(0) self.image_speed.set(1)
 step.fighter self.health.below(1) self.state.below(6) self.move.below(8) audio_play_sound(knockout)
+step.fighter self.health.below(1) self.state.below(6) self.move.below(8) instance.create(word.ko px 160 100)
 step.fighter self.health.below(1) self.state.below(6) self.move.below(8) self.sprite_index.set(raze.raze.fall)
 step.fighter self.health.below(1) self.state.below(6) self.move.below(8) self.image_index.set(0)
 step.fighter self.health.below(1) self.state.below(6) self.move.below(8) self.image_speed.set(1)
@@ -317,11 +358,19 @@ step.fighter self.health.below(1) self.state.below(6) self.move.below(8) referee
 step.fighter self.health.below(1) self.state.below(6) self.move.below(8) referee.alarm.1.set(s 3)
 step.fighter self.health.below(1) self.state.below(6) self.move.below(8) self.strength.set(0)
 step.fighter self.health.below(1) self.state.below(6) self.move.below(8) self.state.set(6)
+collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(1) instance.create(word.bap contact)
+collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(2) instance.create(word.pow contact)
+collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(3) instance.create(word.wham contact)
+collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(4) instance.create(word.boom contact)
+collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(5) instance.create(word.yoink contact)
+collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(6) instance.create(word.kapow contact)
+collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(7) instance.create(word.bonk contact)
 collision.fighter.p2.hit.p1 self.state.equal(5) other.throw.equal(1) self.state.set(0)
 collision.fighter.p2.hit.p1 self.state.equal(5) self.hspeed.set(other.image_xscale)
 collision.fighter.p2.hit.p1 self.state.equal(5) self.hspeed.multiply(2)
 collision.fighter.p2.hit.p1 self.state.equal(5) audio_play_sound(block)
 collision.fighter.p2.hit.p1 self.state.equal(5) instance.create(spark.block contact)
+collision.fighter.p2.hit.p1 self.state.equal(5) instance.create(word.clang contact)
 collision.fighter.p2.hit.p1 self.state.below(5) self.health.add(fighter.p1.power)
 collision.fighter.p2.hit.p1 self.state.below(5) self.hspeed.set(0)
 collision.fighter.p2.hit.p1 self.state.below(5) self.vspeed.set(0)
@@ -354,11 +403,19 @@ collision.fighter.p2.hit.p1 self.state.below(5) self.move.above(19) self.health.
 collision.fighter.p2.hit.p1 self.state.below(5) self.move.above(19) self.move.set(9)
 collision.fighter.p2.hit.p1 self.state.below(5) self.state.set(4)
 collision.fighter.p2.hit.p1 self.state.below(6) other.destroy
+collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(1) instance.create(word.bap contact)
+collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(2) instance.create(word.pow contact)
+collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(3) instance.create(word.wham contact)
+collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(4) instance.create(word.boom contact)
+collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(5) instance.create(word.yoink contact)
+collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(6) instance.create(word.kapow contact)
+collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(7) instance.create(word.bonk contact)
 collision.fighter.p1.hit.p2 self.state.equal(5) other.throw.equal(1) self.state.set(0)
 collision.fighter.p1.hit.p2 self.state.equal(5) self.hspeed.set(other.image_xscale)
 collision.fighter.p1.hit.p2 self.state.equal(5) self.hspeed.multiply(2)
 collision.fighter.p1.hit.p2 self.state.equal(5) audio_play_sound(block)
 collision.fighter.p1.hit.p2 self.state.equal(5) instance.create(spark.block contact)
+collision.fighter.p1.hit.p2 self.state.equal(5) instance.create(word.clang contact)
 collision.fighter.p1.hit.p2 self.state.below(5) self.health.add(fighter.p2.power)
 collision.fighter.p1.hit.p2 self.state.below(5) self.hspeed.set(0)
 collision.fighter.p1.hit.p2 self.state.below(5) self.vspeed.set(0)

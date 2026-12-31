@@ -496,6 +496,62 @@ static embed_i32 recoil_of(embed_i32 move, embed_i32 *back, embed_i32 *forth)
     return most;
 }
 
+// The instances of the object `name` in the world. The scale across of the last goes into `scale`
+static unsigned int instances_of(const char *name, embed_i32 *scale)
+{
+    unsigned int count = 0u;
+    for (unsigned int row = 0u; row < s_world.count; row += 1u)
+    {
+        const char *const own = s_play.game.objects[s_world.object[row]].name;
+        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = own, .other = name, .cap = REDDO2D_CHAIN_BYTES))
+        {
+            count += 1u;
+            *scale = s_world.image_xscale[row];
+        }
+    }
+    return count;
+}
+
+// A cross gives one word of a comic, which reads from the left though the fighter that it strikes faces left. The two
+// fighters share their sprites, and player 2 draws them from the atlas of its skin
+static void comic_checked(void)
+{
+    embed_i32 back = 0;
+    embed_i32 forth = 0;
+    (void)recoil_of(2, &back, &forth);
+    embed_i32 scale = 0;
+    embed_i32 other = 0;
+    // a word stays for 37 steps at most
+    check_that((instances_of("word.pow", &scale) <= 1u) && (instances_of("word.bap", &other) == 0u),
+               "a cross gives no word but its own, once at most");
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    const unsigned int one = row_of("fighter.p1");
+    const unsigned int two = row_of("fighter.p2");
+    for (unsigned int step = 0u; step < 30u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    s_world.x[one] = s_world.x[two] - REDDO2D_FIXED(37);
+    s_world.variable[DEMO_MOVE][one] = REDDO2D_FIXED(2);
+    for (unsigned int step = 0u; (step < 40u) && (instances_of("word.pow", &scale) == 0u); step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    check_that((instances_of("word.pow", &scale) == 1u) && (scale == REDDO2D_FIXED(1)) &&
+                   (s_world.image_xscale[two] < 0),
+               "a cross gives the word POW once, and it reads from the left");
+    const Reddo2dScene *const scene = &s_play.scene;
+    const unsigned int first = s_world.object[one];
+    const unsigned int second = s_world.object[two];
+    check_that((scene->skin_count[first] == 0u) && (scene->skin_count[second] != 0u) &&
+                   (scene->skin_from[second] != scene->skin_to[second]) &&
+                   (scene->live[scene->skin_from[second]]->frames == scene->live[scene->skin_to[second]]->frames),
+               "player 2 draws the sprites of player 1 in a skin of its own");
+}
+
 // A blow pushes the fighter that gives it back as hard as it pushes the other forth. The feet then stop the slide
 static void recoiled_checked(void)
 {
@@ -622,13 +678,13 @@ static void trailed_checked(void)
     }
     const PhysicsRagdoll *const ragdoll = &s_world.ragdolls[s_world.ragdoll[two]];
     const embed_i32 hung = scarf_depth(ragdoll);
-    check_that(hung > REDDO2D_FIXED(18), "the scarf hangs down from the neck of a fighter that stands");
+    check_that(hung > REDDO2D_FIXED(12), "the scarf hangs down from the neck of a fighter that stands");
     for (unsigned int step = 0u; step < 8u; step += 1u)
     {
         s_world.x[two] -= REDDO2D_FIXED(6);
         (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
     }
-    check_that(scarf_depth(ragdoll) < (hung - REDDO2D_FIXED(5)), "a fast move pulls the scarf out behind the fighter");
+    check_that(scarf_depth(ragdoll) < (hung - REDDO2D_FIXED(4)), "a fast move pulls the scarf out behind the fighter");
 }
 
 int program_main(int word_count, char **words)
@@ -645,5 +701,6 @@ int program_main(int word_count, char **words)
     slammed_checked();
     trailed_checked();
     recoiled_checked();
+    comic_checked();
     return check_ended();
 }

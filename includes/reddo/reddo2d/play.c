@@ -456,9 +456,13 @@ unsigned int play_sheet_baked(Reddo2dPlay *play, unsigned int file, const char *
     char folder[REDDO2D_MAP_PATH_BYTES];
     (void)play_beside(folder, path, ".");
     PlayBake bake = {play, file, path, scale, pages, companions, owner, REDDO2D_READ};
+    // a pack names a sheet by its path and its scale alone, and thus a sheet of a skin bakes in the player
+    const char *const skin = play->game.atlases[file].skin;
+    const embed_bool packs = skin[0] == '\0';
     const unsigned int packed =
-        EMBED_CALL(play_pack_sheet_taken, PlayPackCfg, .path = path, .scale = scale, .sheet = &play->sheet,
-                   .pages = pages, .companion_kept = play_companion_kept, .context = &bake, .owner = owner);
+        packs ? EMBED_CALL(play_pack_sheet_taken, PlayPackCfg, .path = path, .scale = scale, .sheet = &play->sheet,
+                           .pages = pages, .companion_kept = play_companion_kept, .context = &bake, .owner = owner)
+              : REDDO2D_NONE;
     if (packed != REDDO2D_NONE)
     {
         return (packed == REDDO2D_READ) ? packed : play_refused(play, path, 0u, packed);
@@ -495,10 +499,10 @@ unsigned int play_sheet_baked(Reddo2dPlay *play, unsigned int file, const char *
     }
     unsigned int line = 0u;
     unsigned int step = REDDO2D_SHEET_SKELETON;
-    answer = EMBED_CALL(reddo2d_sheet.made, Reddo2dSheetCfg, .text = text, .length = length, .folder = folder,
-                        .page_side = REDDO2D_BAKE_SIDE, .scale = scale, .live = live, .page_put = play_page_put,
-                        .companion_put = play_companion_put, .context = &bake, .sheet = &play->sheet, .owner = owner,
-                        .line_out = &line, .step_out = &step);
+    answer = EMBED_CALL(reddo2d_sheet.made, Reddo2dSheetCfg, .skin = skin, .text = text, .length = length,
+                        .folder = folder, .page_side = REDDO2D_BAKE_SIDE, .scale = scale, .live = live,
+                        .page_put = play_page_put, .companion_put = play_companion_put, .context = &bake,
+                        .sheet = &play->sheet, .owner = owner, .line_out = &line, .step_out = &step);
     g_platform_guard->buf_release(read, owner);
     platform_text_ended(&imported);
     if ((answer == REDDO2D_READ) && (bake.answer != REDDO2D_READ))
@@ -506,7 +510,7 @@ unsigned int play_sheet_baked(Reddo2dPlay *play, unsigned int file, const char *
         EMBED_CALL(reddo2d_sheet.ended, Reddo2dSheetCfg, .sheet = &play->sheet, .owner = owner);
         answer = bake.answer;
     }
-    if (answer == REDDO2D_READ)
+    if ((answer == REDDO2D_READ) && packs)
     {
         EMBED_CALL(play_pack_sheet_put, PlayPackCfg, .path = path, .scale = scale, .sheet_read = &play->sheet,
                    .pages = pages, .owner = owner);

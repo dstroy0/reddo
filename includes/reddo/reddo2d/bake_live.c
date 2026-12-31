@@ -10,6 +10,7 @@
 // and the length of each link
 #include "bake_internal.h"
 #include "base/arith/arith.h"
+#include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 
 // the distance in the units of the skeleton inside which the origin of a bone shares the point of its parent
@@ -106,7 +107,7 @@ static unsigned int live_shape_made(Reddo2dLiveCapsule *capsules, const Reddo2dS
 
 // A rig as its make builds it: the rig, and whether a point did not fit. Then the drawn bones under each bone, the
 // point at the origin of each bone, and the point at the end of each drawn bone. Last come the far end of the capsules
-// of each bone and its square, 0 for a bone that draws nothing
+// of each bone and its reach. The reach is how far that capsule goes with its radius, 0 for a bone that draws nothing
 typedef struct
 {
     Reddo2dLiveRig *rig;
@@ -138,7 +139,20 @@ static unsigned int live_point_put(LiveRig *made, unsigned int bone, embed_i32 x
     return at;
 }
 
-// Each end of the capsules of the attachment `at` kept as the far end of its bone, where it lies further out
+// Whether the attachment `at` is a part of the body. The body is what the setup pose draws. Another attachment of a
+// `slot`, such as an open hand in place of a fist, changes the drawing and not the body. A `slot` with no attachment in
+// the setup pose gives each of its own
+static embed_bool live_bodied(const Reddo2dSkeleton *skeleton, unsigned int at)
+{
+    const char *const setup = skeleton->slots[skeleton->attachments[at].slot].attachment;
+    const char *const own = skeleton->attachments[at].name;
+    return (setup[0] == '\0') ||
+           EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = own, .other = setup, .cap = REDDO2D_CHAIN_BYTES);
+}
+
+// Each end of the capsules of the attachment `at` kept as the far end of its bone, where its capsule goes further out.
+// The radius counts, as the end of a head is the skull and no thin line on it. An end at the origin of the bone is no
+// far end
 static void live_far_kept(LiveRig *made, const Bake *bake, unsigned int at)
 {
     const Reddo2dSkeleton *const skeleton = bake->skeleton;
@@ -153,8 +167,11 @@ static void live_far_kept(LiveRig *made, const Bake *bake, unsigned int at)
         for (unsigned int end = 0u; end < 4u; end += 2u)
         {
             const embed_i64 square = ((embed_i64)ends[end] * ends[end]) + ((embed_i64)ends[end + 1u] * ends[end + 1u]);
-            const int further = square > made->reach[bone];
-            made->reach[bone] = further ? square : made->reach[bone];
+            // the root of a square of 63 bits has 32 bits, and a radius has 31
+            const embed_i64 reach =
+                (square == 0) ? 0 : ((embed_i64)arith_root_whole((embed_u64)square) + capsules[capsule].radius);
+            const int further = reach > made->reach[bone];
+            made->reach[bone] = further ? reach : made->reach[bone];
             made->far[bone][0] = further ? ends[end] : made->far[bone][0];
             made->far[bone][1] = further ? ends[end + 1u] : made->far[bone][1];
         }
@@ -320,7 +337,10 @@ static void live_rig_made(const Bake *bake)
     EMBED_CALL(memor.set, MemoriaCfg, .dst = made.tip, .val = REDDO2D_LIVE_NO_POINT, .bytes = EMBED_SIZEOF(made.tip));
     for (unsigned int at = 0u; at < skeleton->count.attachments; at += 1u)
     {
-        live_far_kept(&made, bake, at);
+        if (live_bodied(skeleton, at))
+        {
+            live_far_kept(&made, bake, at);
+        }
     }
     unsigned int drawn = 0u;
     int ordered = 1;
@@ -349,7 +369,10 @@ static void live_rig_made(const Bake *bake)
         live_tips_put(&made, skeleton);
         for (unsigned int at = 0u; at < skeleton->count.attachments; at += 1u)
         {
-            live_radius_kept(&made, bake, at);
+            if (live_bodied(skeleton, at))
+            {
+                live_radius_kept(&made, bake, at);
+            }
         }
         live_reaches_put(&made, skeleton);
         live_loose_put(&made, skeleton);

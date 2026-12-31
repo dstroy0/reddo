@@ -553,6 +553,69 @@ static unsigned int scene_casters_found(Reddo2dScene *scene, const Reddo2dSceneC
     return REDDO2D_READ;
 }
 
+// The first sprite of the atlas that the first link of the chain `name` names, with the count of its sprites in
+// `count`. The sprites stand in the order of their names, and thus those of one atlas stand together
+static unsigned int scene_atlas_sprites(const Reddo2dScene *scene, const char *name, unsigned int *count)
+{
+    const char *const dot =
+        EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES - 1u, .byte = '.');
+    // the first link lies inside the chain, and its length inside 32 bits
+    const unsigned int length = (dot != EMBED_NULL) ? (unsigned int)(dot - name)
+                                                    : (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name,
+                                                                               .cap = REDDO2D_CHAIN_BYTES - 1u);
+    unsigned int first = 0u;
+    *count = 0u;
+    for (unsigned int at = 0u; at < scene->sprites_count; at += 1u)
+    {
+        const char *const own = scene->sprites[at].name;
+        if ((own[length] == '.') &&
+            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = own, .other = name, .bytes = length) == 0))
+        {
+            first = (*count == 0u) ? at : first;
+            *count += 1u;
+        }
+    }
+    return first;
+}
+
+// The skin of each object of `game` (Reddo2dScene). The atlas of a skin has as many sprites and frames as the atlas of
+// the sprite. The answer is REDDO2D_READ, or REDDO2D_NAME_UNKNOWN with the line of the object in `line_out`
+static unsigned int scene_skins_found(Reddo2dScene *scene, const Reddo2dSceneCfg *args)
+{
+    const Reddo2dGame *const game = args->game_read;
+    for (unsigned int object = 0u; object < game->count.objects; object += 1u)
+    {
+        const Reddo2dObject *const named = &game->objects[object];
+        scene->skin_count[object] = 0u;
+        if (named->skin[0] == '\0')
+        {
+            continue;
+        }
+        unsigned int count = 0u;
+        unsigned int skinned = 0u;
+        const unsigned int from = scene_atlas_sprites(scene, named->sprite, &count);
+        const unsigned int to = scene_atlas_sprites(scene, named->skin, &skinned);
+        embed_bool same = (count != 0u) && (count == skinned);
+        for (unsigned int at = 0u; same && (at < count); at += 1u)
+        {
+            const Reddo2dLive *const one = scene->live[from + at];
+            const Reddo2dLive *const other = scene->live[to + at];
+            same = (scene->sprites[from + at].frames == scene->sprites[to + at].frames) &&
+                   ((one == EMBED_NULL) == (other == EMBED_NULL)) &&
+                   ((one == EMBED_NULL) || ((one->slots == other->slots) && (one->frames == other->frames)));
+        }
+        if (!same)
+        {
+            *args->line_out = named->line;
+            return REDDO2D_NAME_UNKNOWN;
+        }
+        scene->skin_from[object] = from;
+        scene->skin_count[object] = count;
+        scene->skin_to[object] = to;
+    }
+    return REDDO2D_READ;
+}
+
 // The sprite of each sprite light of `game`, the cookie of each light, and the bit of the flag `shadow` of each map.
 // The bit is 0 where no tile has it. The answer is REDDO2D_READ, or REDDO2D_NAME_UNKNOWN with the line of the light in
 // `line_out`
@@ -621,6 +684,7 @@ unsigned int reddo2d_scene_made(const Reddo2dSceneCfg *args)
     *args->line_out = 0u;
     unsigned int answer = scene_images_made(scene, args);
     answer = (answer == REDDO2D_READ) ? scene_sprites_made(scene, args) : answer;
+    answer = (answer == REDDO2D_READ) ? scene_skins_found(scene, args) : answer;
     answer = (answer == REDDO2D_READ) ? scene_lights_found(scene, args) : answer;
     answer = (answer == REDDO2D_READ) ? scene_casters_found(scene, args) : answer;
     answer = (answer == REDDO2D_READ) ? scene_tilemaps_found(scene, args) : answer;

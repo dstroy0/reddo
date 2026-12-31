@@ -465,12 +465,12 @@ static void rows_checked(Work *work, const WindowFrame *frame, const char *key)
     const int y = frame_top(frame, &shown) + (12 * scale);
     frame_pressed(work, frame, x, y, 1);
     shown_read(frame, &shown);
-    check_that((shown.selected == 0u) && (shown.rows > (HERO_ROW + 6u)) && (shown.editing == REDDO_GAME_EDITOR_NONE),
+    check_that((shown.selected == 0u) && (shown.rows > (HERO_ROW + 7u)) && (shown.editing == REDDO_GAME_EDITOR_NONE),
                "a press on the hero shows its rows, and no edit is open");
     check_that(row_holds(0u, "object", "hero") && row_holds(1u, "x", "16") && row_holds(2u, "y", "12"),
                "the first rows are the words of the instance");
     check_that(row_holds(HERO_ROW, "name", "hero") && row_holds(HERO_ROW + 1u, "sprite_index", "dot.dot.move") &&
-                   row_holds(HERO_ROW + 6u, "light_x", ""),
+                   row_holds(HERO_ROW + 7u, "light_x", ""),
                "the rows of the object follow, and a key that the line does not give is empty");
     row_pressed(work, frame, 1u);
     shown_read(frame, &shown);
@@ -503,14 +503,14 @@ static void fields_checked(Work *work, const WindowFrame *frame, const char *key
     check_that((key_sent(work, frame, "Escape") == (int)WORK_TAKEN) &&
                    EMBED_CALL(window_work.is_open, WorkCfg, .work_read = work),
                "Escape with no edit keeps the view open");
-    row_pressed(work, frame, HERO_ROW + 6u);
+    row_pressed(work, frame, HERO_ROW + 7u);
     (void)text_sent(work, frame, "-4");
     check_that((key_sent(work, frame, "Enter") == (int)WORK_EDITED) &&
                    view_holds(key, "object hero sprite_index dot.dot.move light_x -4\n"),
                "a key that the line does not give goes after its last word");
-    check_that(editor_stepped(key, "room/lit.game") && row_holds(HERO_ROW + 6u, "light_x", "-4"),
+    check_that(editor_stepped(key, "room/lit.game") && row_holds(HERO_ROW + 7u, "light_x", "-4"),
                "the step reads the new key");
-    row_pressed(work, frame, HERO_ROW + 6u);
+    row_pressed(work, frame, HERO_ROW + 7u);
     (void)key_sent(work, frame, "Backspace");
     (void)key_sent(work, frame, "Backspace");
     check_that((key_sent(work, frame, "Enter") == (int)WORK_EDITED) &&
