@@ -463,12 +463,15 @@ static void bent_checked(void)
     check_that((kept >= 3u) && (kept <= 5u), "the fighter that struck keeps its pose as the body leaves it");
 }
 
-// A heavy hit throws player 2 into the wall behind it, and player 1 slides back from it. Away from a wall it stays
-static void backed_checked(embed_i32 place, int slides)
+// The move `move` of player 1 strikes player 2 away from the walls. The answer is the way that player 1 goes back from
+// the blow, above 0. The speeds of the two as the blow lets them go go into `back` and `forth`
+static embed_i32 recoil_of(embed_i32 move, embed_i32 *back, embed_i32 *forth)
 {
+    *back = 0;
+    *forth = 0;
     if (world_begun() != REDDO2D_READ)
     {
-        return;
+        return 0;
     }
     const unsigned int one = row_of("fighter.p1");
     const unsigned int two = row_of("fighter.p2");
@@ -476,20 +479,37 @@ static void backed_checked(embed_i32 place, int slides)
     {
         (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
     }
-    s_world.x[one] = place - REDDO2D_FIXED(40);
-    s_world.x[two] = place;
-    s_world.variable[DEMO_STATE][one] = REDDO2D_FIXED(3);
-    s_world.variable[DEMO_STATE][two] = REDDO2D_FIXED(4);
-    s_world.variable[DEMO_MOVE][two] = REDDO2D_FIXED(DEMO_STRUCK);
-    s_world.hspeed[two] = REDDO2D_FIXED(8);
-    s_world.alarm[3][two] = 10;
-    for (unsigned int step = 0u; step < 13u; step += 1u)
+    s_world.x[one] = s_world.x[two] - REDDO2D_FIXED(37);
+    s_world.variable[DEMO_MOVE][one] = REDDO2D_FIXED(move);
+    embed_i32 from = s_world.x[one];
+    embed_i32 most = 0;
+    for (unsigned int step = 0u; step < 60u; step += 1u)
     {
+        const embed_i32 before = s_world.x[one];
         (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+        *forth = (s_world.hspeed[two] > *forth) ? s_world.hspeed[two] : *forth;
+        from = (*back == 0) ? before : from;
+        *back = (s_world.hspeed[one] < *back) ? s_world.hspeed[one] : *back;
+        const embed_i32 went = (*back != 0) ? (from - s_world.x[one]) : 0;
+        most = (went > most) ? went : most;
     }
-    check_that((s_world.hspeed[one] < 0) == slides, slides
-                                                        ? "a fighter slides back from a body that it throws into a wall"
-                                                        : "a fighter stays where it throws a body with no wall behind");
+    return most;
+}
+
+// A blow pushes the fighter that gives it back as hard as it pushes the other forth. The feet then stop the slide
+static void recoiled_checked(void)
+{
+    embed_i32 back = 0;
+    embed_i32 forth = 0;
+    const embed_i32 heavy = recoil_of(2, &back, &forth);
+    // the feet take 3 tenths of the speed in the same step
+    const embed_i32 apart = back + (embed_i32)(((embed_i64)forth * 7) / 10);
+    check_that((forth > REDDO2D_FIXED(5)) && (apart < (REDDO2D_FIXED(1) / 16)) && (apart > -(REDDO2D_FIXED(1) / 16)),
+               "a cross pushes the two fighters apart with one impulse");
+    check_that((heavy > REDDO2D_FIXED(12)) && (heavy < REDDO2D_FIXED(40)),
+               "the fighter that gives a cross slides back and stops");
+    const embed_i32 light = recoil_of(1, &back, &forth);
+    check_that((light > 0) && (light < REDDO2D_FIXED(7)), "the fighter that gives a jab goes back a little");
 }
 
 // Player 2 flies limp at the wall. It stays on the wall for a few steps, takes a pose there, and then drops limp
@@ -624,7 +644,6 @@ int program_main(int word_count, char **words)
     bent_checked();
     slammed_checked();
     trailed_checked();
-    backed_checked(REDDO2D_FIXED(270), 1);
-    backed_checked(REDDO2D_FIXED(160), 0);
+    recoiled_checked();
     return check_ended();
 }
