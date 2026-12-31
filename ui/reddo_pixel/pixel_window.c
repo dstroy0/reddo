@@ -352,7 +352,7 @@ static void play_stepped(PixelWindow *window)
     const unsigned int next = studio_frame_next(sprite, doc->frame, play->tag, &play->way);
     doc->frame = (next < sprite->frames) ? next : play->from;
     const unsigned int speed = (window->studio->play_speed != 0u) ? window->studio->play_speed : 100u;
-    play->due_ms = now_ms + (((unsigned long long)sprite->duration[doc->frame] * 100ULL) / speed);
+    play->due_ms = now_ms + (((unsigned long long)pixel_duration(sprite, doc->frame) * 100ULL) / speed);
     window->owed = 1;
     window->stale = 1;
 }

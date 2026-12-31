@@ -70,14 +70,14 @@ int pixel_canvas_filed(PixelSprite *sprite, unsigned int layer, unsigned int fra
     {
         return 0;
     }
-    if (sprite->layer[layer].type == PIXEL_LAYER_TILEMAP)
+    if (pixel_layer(sprite, layer).type == PIXEL_LAYER_TILEMAP)
     {
         const int put = pixel_tiles_put(sprite, layer, frame, canvas, PIXEL_TILE_STACK);
         pixel_image_free(canvas);
         return put;
     }
     const embed_u32 clear = pixel_clear_word(sprite);
-    const int background = (sprite->layer[layer].flags & PIXEL_BACKGROUND) != 0u;
+    const int background = (pixel_layer(sprite, layer).flags & PIXEL_BACKGROUND) != 0u;
     const Rect box =
         background ? (Rect){0, 0, (int)canvas->width, (int)canvas->height} : pixel_image_bounds(canvas, clear);
     PixelImage *const cut = (box.width != 0) ? pixel_image_part(canvas, box, clear) : EMBED_NULL;
@@ -89,9 +89,9 @@ int pixel_canvas_filed(PixelSprite *sprite, unsigned int layer, unsigned int fra
 // whether an earlier cel of the layer has the link of this one, and thus its image already
 static int link_done(const PixelSprite *sprite, unsigned int layer, unsigned int frame)
 {
-    const unsigned int link = pixel_cel(sprite, layer, frame)->link;
+    const unsigned int link = pixel_cel(sprite, layer, frame).link;
     unsigned int at = 0u;
-    while ((at < frame) && ((link == 0u) || (pixel_cel(sprite, layer, at)->link != link)))
+    while ((at < frame) && ((link == 0u) || (pixel_cel(sprite, layer, at).link != link)))
     {
         at += 1u;
     }
@@ -111,10 +111,10 @@ int pixel_reshaped(PixelSprite *sprite, const PixelReshape *shape)
     int done = 1;
     for (unsigned int layer = 0u; layer < sprite->layers; layer += 1u)
     {
-        const int background = (sprite->layer[layer].flags & PIXEL_BACKGROUND) != 0u;
+        const int background = (pixel_layer(sprite, layer).flags & PIXEL_BACKGROUND) != 0u;
         for (unsigned int frame = 0u; done && (frame < sprite->frames); frame += 1u)
         {
-            if ((pixel_cel(sprite, layer, frame)->image == EMBED_NULL) || link_done(sprite, layer, frame))
+            if ((pixel_cel(sprite, layer, frame).image == EMBED_NULL) || link_done(sprite, layer, frame))
             {
                 continue;
             }
@@ -140,23 +140,24 @@ int pixel_reshaped(PixelSprite *sprite, const PixelReshape *shape)
     }
     for (unsigned int at = 0u; at < sprite->slices; at += 1u)
     {
-        PixelSlice *const slice = &sprite->slice[at];
-        const Rect box = slice->box;
+        PixelSlice slice = pixel_slice(sprite, at);
+        const Rect box = slice.box;
         const PixelReshape inside = {.kind = shape->kind, .part = {0, 0, shape->part.width, shape->part.height}};
-        const Rect pivot = {slice->pivot_x, slice->pivot_y, 1, 1};
-        slice->box = box_changed(shape, box, (int)width, (int)height);
+        const Rect pivot = {slice.pivot_x, slice.pivot_y, 1, 1};
+        slice.box = box_changed(shape, box, (int)width, (int)height);
         if (shape->kind == PIXEL_RESHAPE_SCALE)
         {
-            slice->center = box_changed(shape, slice->center, (int)width, (int)height);
-            slice->pivot_x = box_changed(shape, pivot, (int)width, (int)height).x;
-            slice->pivot_y = box_changed(shape, pivot, (int)width, (int)height).y;
+            slice.center = box_changed(shape, slice.center, (int)width, (int)height);
+            slice.pivot_x = box_changed(shape, pivot, (int)width, (int)height).x;
+            slice.pivot_y = box_changed(shape, pivot, (int)width, (int)height).y;
         }
         else
         {
-            slice->center = box_changed(&inside, slice->center, box.width, box.height);
-            slice->pivot_x = box_changed(&inside, pivot, box.width, box.height).x;
-            slice->pivot_y = box_changed(&inside, pivot, box.width, box.height).y;
+            slice.center = box_changed(&inside, slice.center, box.width, box.height);
+            slice.pivot_x = box_changed(&inside, pivot, box.width, box.height).x;
+            slice.pivot_y = box_changed(&inside, pivot, box.width, box.height).y;
         }
+        pixel_slice_put(sprite, at, &slice);
     }
     sprite->width = sides.width;
     sprite->height = sides.height;
@@ -195,27 +196,29 @@ static void layers_joined(void *context, embed_u32 *words, const embed_u32 *othe
 
 int pixel_layer_merged(PixelSprite *sprite, unsigned int layer)
 {
-    const PixelLayer *const over = &sprite->layer[layer];
+    const PixelLayer over = pixel_layer(sprite, layer);
     int done = 1;
     for (unsigned int frame = 0u; done && (frame < sprite->frames); frame += 1u)
     {
-        const PixelCel *const top = pixel_cel(sprite, layer, frame);
-        if (top->image == EMBED_NULL)
+        const PixelCel top = pixel_cel(sprite, layer, frame);
+        if (top.image == EMBED_NULL)
         {
             continue;
         }
-        const unsigned int opacity = ((over->opacity * top->opacity) + 127u) / 255u;
+        const unsigned int opacity = ((over.opacity * top.opacity) + 127u) / 255u;
         PixelImage *const above = pixel_cel_canvas(sprite, layer, frame);
         PixelImage *const below = pixel_cel_canvas(sprite, layer - 1u, frame);
         done = (above != EMBED_NULL) && (below != EMBED_NULL);
         if (done)
         {
-            LayerOver put = {sprite, over->blend, opacity};
+            LayerOver put = {sprite, over.blend, opacity};
             pixel_image_joined(below, above, layers_joined, &put);
         }
         pixel_image_free(above);
         // the frames that shared the lower picture can differ from here on
-        pixel_cel(sprite, layer - 1u, frame)->link = 0u;
+        PixelCel under = pixel_cel(sprite, layer - 1u, frame);
+        under.link = 0u;
+        pixel_cel_changed(sprite, layer - 1u, frame, &under);
         done = pixel_canvas_filed(sprite, layer - 1u, frame, below) && done;
     }
     pixel_layers_closed(sprite, layer, 1u);
@@ -225,15 +228,15 @@ int pixel_layer_merged(PixelSprite *sprite, unsigned int layer)
 int pixel_flattened(PixelSprite *sprite, const char *name)
 {
     const unsigned int layers = sprite->layers;
-    const unsigned int background = (layers != 0u) ? (sprite->layer[0].flags & PIXEL_BACKGROUND) : 0u;
+    const unsigned int background = (layers != 0u) ? (pixel_layer(sprite, 0).flags & PIXEL_BACKGROUND) : 0u;
     // the new layer goes on top while the frames draw, and hidden until each has its picture
     if (!pixel_layers_opened(sprite, layers, 1u))
     {
         return 0;
     }
-    PixelLayer *const flat = &sprite->layer[layers];
-    *flat = (PixelLayer){.type = PIXEL_LAYER_IMAGE, .flags = PIXEL_EDITABLE | background, .opacity = 255u};
-    pixel_name_put(flat->name, PIXEL_NAME, name);
+    PixelLayer flat = {.type = PIXEL_LAYER_IMAGE, .flags = PIXEL_EDITABLE | background, .opacity = 255u};
+    pixel_name_put(flat.name, PIXEL_NAME, name);
+    pixel_layer_put(sprite, layers, &flat);
     int done = 1;
     for (unsigned int frame = 0u; done && (frame < sprite->frames); frame += 1u)
     {
@@ -244,7 +247,7 @@ int pixel_flattened(PixelSprite *sprite, const char *name)
         }
         done = pixel_canvas_filed(sprite, layers, frame, canvas);
     }
-    sprite->layer[layers].flags |= PIXEL_VISIBLE;
+    pixel_layer_flagged(sprite, layers, PIXEL_VISIBLE, 0u);
     pixel_layers_closed(sprite, 0u, layers);
     return done;
 }

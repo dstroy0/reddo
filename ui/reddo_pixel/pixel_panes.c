@@ -287,10 +287,10 @@ static void frames_drawn(PixelWindow *window, const PixelSprite *sprite, Rect ro
     }
     for (unsigned int at = 0u; at < sprite->tags; at += 1u)
     {
-        const PixelTag *const tag = &sprite->tag[at];
-        const int from = row.x + (((int)tag->from - (int)window->frames_scroll) * wide);
-        const int to = row.x + (((int)tag->to + 1 - (int)window->frames_scroll) * wide);
-        const Color color = ((tag->note.color & 0xffffffu) != 0u) ? (tag->note.color | 0xff000000u) : palette->link;
+        const PixelTag tag = pixel_tag(sprite, at);
+        const int from = row.x + (((int)tag.from - (int)window->frames_scroll) * wide);
+        const int to = row.x + (((int)tag.to + 1 - (int)window->frames_scroll) * wide);
+        const Color color = ((tag.note.color & 0xffffffu) != 0u) ? (tag.note.color | 0xff000000u) : palette->link;
         pixel_box_filled(window, (Rect){from, row.y, to - from - 1, pixel_paged(window, 3)}, row, color);
     }
     pixel_spot_put(window, &(PixelSpot){.rect = row, .part = PIXEL_SPOT_FRAMES});
@@ -307,7 +307,7 @@ static void layer_drawn(PixelWindow *window, const PixelSprite *sprite, unsigned
 {
     const StudioDoc *const doc = studio_doc(window->studio);
     const Palette *const palette = window->palette;
-    const PixelLayer *const read = &sprite->layer[layer];
+    const PixelLayer read = pixel_layer(sprite, layer);
     const int names = pixel_paged(window, NAMES_WIDE);
     const int icon = line.height;
     const int wide = pixel_paged(window, CEL_WIDE);
@@ -317,18 +317,17 @@ static void layer_drawn(PixelWindow *window, const PixelSprite *sprite, unsigned
     const Rect head = {line.x, line.y, names, line.height};
     pixel_box_filled(window, line, line, on ? palette->selection : (inside ? palette->hover : palette->surface));
     pixel_icon_drawn(window, (Rect){line.x, line.y, icon, icon},
-                     ((read->flags & PIXEL_VISIBLE) != 0u) ? "eye" : "view_off", palette->text, head);
+                     ((read.flags & PIXEL_VISIBLE) != 0u) ? "eye" : "view_off", palette->text, head);
     pixel_icon_drawn(window, (Rect){line.x + icon, line.y, icon, icon},
-                     ((read->flags & PIXEL_EDITABLE) != 0u) ? "unlock" : "lock", palette->text_3, head);
-    const int step = (int)read->level * pixel_paged(window, 12);
+                     ((read.flags & PIXEL_EDITABLE) != 0u) ? "unlock" : "lock", palette->text_3, head);
+    const int step = (int)read.level * pixel_paged(window, 12);
     const int text_x = line.x + (2 * icon) + pixel_paged(window, 4) + step;
-    if (read->type == PIXEL_LAYER_GROUP)
+    if (read.type == PIXEL_LAYER_GROUP)
     {
         pixel_icon_drawn(window, (Rect){text_x, line.y, icon, icon}, "folder", palette->text, head);
     }
-    pixel_text_drawn(window,
-                     (Rect){text_x + ((read->type == PIXEL_LAYER_GROUP) ? icon : 0), line.y, names, line.height},
-                     read->name, palette->text, head);
+    pixel_text_drawn(window, (Rect){text_x + ((read.type == PIXEL_LAYER_GROUP) ? icon : 0), line.y, names, line.height},
+                     read.name, palette->text, head);
     const Rect cels = {line.x + names, line.y, line.width - names, line.height};
     for (unsigned int frame = window->frames_scroll; frame < sprite->frames; frame += 1u)
     {
@@ -337,7 +336,7 @@ static void layer_drawn(PixelWindow *window, const PixelSprite *sprite, unsigned
         {
             break;
         }
-        const PixelCel *const cel = pixel_cel(sprite, layer, frame);
+        const PixelCel cel = pixel_cel(sprite, layer, frame);
         const int active = on && (frame == doc->frame);
         const int ranged = (frame >= doc->range.frame_from) && (frame <= doc->range.frame_to) &&
                            (doc->range.kind == STUDIO_RANGE_CELS) && inside;
@@ -345,14 +344,14 @@ static void layer_drawn(PixelWindow *window, const PixelSprite *sprite, unsigned
         {
             pixel_box_filled(window, cell, cels, (active || ranged) ? palette->signal : palette->hover);
         }
-        if (cel->image != EMBED_NULL)
+        if (cel.image != EMBED_NULL)
         {
             const int side = pixel_paged(window, 8);
             const Rect dot = {cell.x + ((wide - side) / 2), cell.y + ((cell.height - side) / 2), side, side};
             pixel_box_filled(window, dot, cels, active ? palette->well : palette->text);
             // a line to the frame before joins the cels of one link
             const int linked =
-                (cel->link != 0u) && (frame > 0u) && (pixel_cel(sprite, layer, frame - 1u)->link == cel->link);
+                (cel.link != 0u) && (frame > 0u) && (pixel_cel(sprite, layer, frame - 1u).link == cel.link);
             if (linked)
             {
                 pixel_box_filled(window, (Rect){dot.x - (wide - side), dot.y + (side / 2), wide - side, 1}, cels,
@@ -440,7 +439,7 @@ static void timeline_pressed(PixelWindow *window, const PixelSpot *spot, const I
     if (spot->part == PIXEL_SPOT_LAYERS)
     {
         const int icon = (input->x - spot->rect.x) / high;
-        if ((icon == 2) && (sprite->layer[layer].type == PIXEL_LAYER_GROUP) && (window->clicks > 1u))
+        if ((icon == 2) && (pixel_layer(sprite, layer).type == PIXEL_LAYER_GROUP) && (window->clicks > 1u))
         {
             number_commanded("toggle-group", (int)layer);
             return;

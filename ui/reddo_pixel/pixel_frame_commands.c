@@ -33,25 +33,27 @@ static int made(const PixelCommandCfg *args)
         return 0;
     }
     const unsigned int from = doc->frame;
-    sprite->duration[from + 1u] = sprite->duration[from];
+    pixel_duration_put(sprite, from + 1u, pixel_duration(sprite, from));
     for (unsigned int layer = 0u; layer < sprite->layers; layer += 1u)
     {
-        PixelCel *const cel = pixel_cel(sprite, layer, from);
-        const int linked = (sprite->layer[layer].flags & PIXEL_CONTINUOUS) != 0u;
-        const int background = (sprite->layer[layer].flags & PIXEL_BACKGROUND) != 0u;
-        if ((cel->image == EMBED_NULL) || ((args->what == 0u) && !background))
+        PixelCel cel = pixel_cel(sprite, layer, from);
+        const unsigned int flags = pixel_layer(sprite, layer).flags;
+        const int linked = (flags & PIXEL_CONTINUOUS) != 0u;
+        const int background = (flags & PIXEL_BACKGROUND) != 0u;
+        if ((cel.image == EMBED_NULL) || ((args->what == 0u) && !background))
         {
             continue;
         }
-        if (linked && (cel->link == 0u))
+        if (linked && (cel.link == 0u))
         {
             sprite->links += 1u;
-            cel->link = sprite->links;
+            cel.link = sprite->links;
+            pixel_cel_changed(sprite, layer, from, &cel);
         }
-        PixelCel *const to = pixel_cel(sprite, layer, from + 1u);
-        *to = *cel;
-        to->image = pixel_image_held(cel->image);
-        to->link = linked ? cel->link : 0u;
+        PixelCel to = cel;
+        to.image = pixel_image_held(cel.image);
+        to.link = linked ? cel.link : 0u;
+        pixel_cel_changed(sprite, layer, from + 1u, &to);
     }
     doc->frame = from + 1u;
     doc->range = (StudioRange){0};
@@ -76,17 +78,19 @@ static int cels_copied(const PixelCommandCfg *args)
     {
         for (unsigned int frame = range.frame_from; frame <= range.frame_to; frame += 1u)
         {
-            PixelCel *const from = pixel_cel(sprite, layer, frame);
-            PixelCel *const to = pixel_cel(sprite, layer, frame + frames);
-            if ((args->what != 0u) && (from->image != EMBED_NULL) && (from->link == 0u))
+            PixelCel from = pixel_cel(sprite, layer, frame);
+            PixelCel to = pixel_cel(sprite, layer, frame + frames);
+            if ((args->what != 0u) && (from.image != EMBED_NULL) && (from.link == 0u))
             {
                 sprite->links += 1u;
-                from->link = sprite->links;
+                from.link = sprite->links;
+                pixel_cel_changed(sprite, layer, frame, &from);
             }
-            pixel_image_free(to->image);
-            *to = *from;
-            to->image = (from->image != EMBED_NULL) ? pixel_image_held(from->image) : EMBED_NULL;
-            to->link = (args->what != 0u) ? from->link : 0u;
+            pixel_image_free(to.image);
+            to = from;
+            to.image = (from.image != EMBED_NULL) ? pixel_image_held(from.image) : EMBED_NULL;
+            to.link = (args->what != 0u) ? from.link : 0u;
+            pixel_cel_changed(sprite, layer, frame + frames, &to);
         }
     }
     doc->frame = range.frame_from + frames;
@@ -120,35 +124,39 @@ static int cels_changed(const PixelCommandCfg *args)
     {
         for (unsigned int frame = range.frame_from; frame <= range.frame_to; frame += 1u)
         {
-            PixelCel *const cel = pixel_cel(sprite, layer, frame);
+            PixelCel cel = pixel_cel(sprite, layer, frame);
             if (args->what == CEL_DELETE)
             {
                 pixel_cel_put(sprite, layer, frame, EMBED_NULL, 0, 0);
             }
             else if (args->what == CEL_UNLINK)
             {
-                cel->link = 0u;
+                cel.link = 0u;
+                pixel_cel_changed(sprite, layer, frame, &cel);
             }
             else if (args->what == CEL_OPACITY)
             {
-                cel->opacity = (unsigned int)((first > 255) ? 255 : ((first < 0) ? 0 : first));
+                cel.opacity = (unsigned int)((first > 255) ? 255 : ((first < 0) ? 0 : first));
+                pixel_cel_changed(sprite, layer, frame, &cel);
             }
-            else if ((args->what == CEL_PLACE) && (cel->image != EMBED_NULL))
+            else if ((args->what == CEL_PLACE) && (cel.image != EMBED_NULL))
             {
-                pixel_cel_put(sprite, layer, frame, pixel_image_held(cel->image), first, second);
+                pixel_cel_put(sprite, layer, frame, pixel_image_held(cel.image), first, second);
             }
             else if ((args->what == CEL_LINK) && (frame != range.frame_from))
             {
-                PixelCel *const from = pixel_cel(sprite, layer, range.frame_from);
-                if (from->image == EMBED_NULL)
+                PixelCel from = pixel_cel(sprite, layer, range.frame_from);
+                if (from.image == EMBED_NULL)
                 {
                     continue;
                 }
-                sprite->links += (from->link == 0u) ? 1u : 0u;
-                from->link = (from->link == 0u) ? sprite->links : from->link;
-                pixel_image_free(cel->image);
-                *cel = *from;
-                cel->image = pixel_image_held(from->image);
+                sprite->links += (from.link == 0u) ? 1u : 0u;
+                from.link = (from.link == 0u) ? sprite->links : from.link;
+                pixel_cel_changed(sprite, layer, range.frame_from, &from);
+                pixel_image_free(cel.image);
+                cel = from;
+                cel.image = pixel_image_held(from.image);
+                pixel_cel_changed(sprite, layer, frame, &cel);
             }
         }
     }
@@ -244,7 +252,7 @@ static int timed(const PixelCommandCfg *args)
     PixelSprite *const sprite = pixel_command_edit(args);
     for (unsigned int frame = range.frame_from; (sprite != EMBED_NULL) && (frame <= range.frame_to); frame += 1u)
     {
-        sprite->duration[frame] = (unsigned int)time;
+        pixel_duration_put(sprite, frame, (unsigned int)time);
     }
     return sprite != EMBED_NULL;
 }
@@ -265,18 +273,13 @@ static int tag_made(const PixelCommandCfg *args)
         return studio_refused(args->studio, STUDIO_SAY_WORDS, args->name);
     }
     PixelSprite *const sprite = pixel_command_edit(args);
-    PixelTag *const tag = (sprite != EMBED_NULL) ? pixel_tag_added(sprite, sprite->tags) : EMBED_NULL;
-    if (tag == EMBED_NULL)
-    {
-        return 0;
-    }
-    tag->from = from;
-    tag->to = to;
-    tag->direction = way;
-    tag->repeat = (unsigned int)repeat;
-    tag->note.color = args->studio->fore;
-    pixel_name_put(tag->name, PIXEL_NAME, args->words[0]);
-    return 1;
+    PixelTag tag = {.from = from,
+                    .to = to,
+                    .direction = way,
+                    .repeat = (unsigned int)repeat,
+                    .note = {.color = args->studio->fore}};
+    pixel_name_put(tag.name, PIXEL_NAME, args->words[0]);
+    return (sprite != EMBED_NULL) && pixel_tag_added(sprite, sprite->tags, &tag);
 }
 
 static int tag_deleted(const PixelCommandCfg *args)
@@ -284,7 +287,7 @@ static int tag_deleted(const PixelCommandCfg *args)
     const PixelSprite *const before = studio_sprite(args->studio);
     unsigned int tag = (args->count == 0u) ? studio_tag_at(before, studio_doc(args->studio)->frame) : 0u;
     while ((args->count != 0u) && (tag < before->tags) &&
-           !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = before->tag[tag].name, .other = args->words[0],
+           !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = pixel_tag(before, tag).name, .other = args->words[0],
                        .cap = PIXEL_NAME))
     {
         tag += 1u;
@@ -315,13 +318,12 @@ static int reversed(const PixelCommandCfg *args)
     }
     range.frame_from = (range.kind == STUDIO_RANGE_NONE) ? 0u : range.frame_from;
     range.frame_to = (range.kind == STUDIO_RANGE_NONE) ? (sprite->frames - 1u) : range.frame_to;
-    int done = 1;
     // each frame after the first goes before those that moved already
-    for (unsigned int frame = range.frame_from + 1u; done && (frame <= range.frame_to); frame += 1u)
+    for (unsigned int frame = range.frame_from + 1u; (frame <= range.frame_to); frame += 1u)
     {
-        done = pixel_frames_moved(sprite, frame, 1u, range.frame_from);
+        pixel_frames_moved(sprite, frame, 1u, range.frame_from);
     }
-    return done;
+    return 1;
 }
 
 static int moved(const PixelCommandCfg *args)
@@ -333,10 +335,11 @@ static int moved(const PixelCommandCfg *args)
     PixelSprite *const sprite = pixel_words_good(args) ? pixel_command_edit(args) : EMBED_NULL;
     // the frames go before the frame that is at that place, or after it on the way up
     const unsigned int place = (to > range.frame_to) ? (to + 1u) : to;
-    if ((sprite == EMBED_NULL) || !pixel_frames_moved(sprite, range.frame_from, count, place))
+    if (sprite == EMBED_NULL)
     {
         return 0;
     }
+    pixel_frames_moved(sprite, range.frame_from, count, place);
     doc->frame = (place > range.frame_to) ? (place - count) : ((place < range.frame_from) ? place : range.frame_from);
     doc->range = (StudioRange){0};
     return 1;

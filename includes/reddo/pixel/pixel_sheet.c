@@ -216,8 +216,8 @@ int pixel_sheet_written(const PixelSprite *sprite, const PixelSheet *wanted)
     unsigned int to = sprite->frames - 1u;
     if (sheet.tag < sprite->tags)
     {
-        from = sprite->tag[sheet.tag].from;
-        to = sprite->tag[sheet.tag].to;
+        from = pixel_tag(sprite, sheet.tag).from;
+        to = pixel_tag(sprite, sheet.tag).to;
     }
     const unsigned int splits = (sheet.split_layers != 0u) ? sprite->layers : 1u;
     const unsigned int room = splits * (to - from + 1u);
@@ -228,7 +228,7 @@ int pixel_sheet_written(const PixelSprite *sprite, const PixelSheet *wanted)
     {
         const int layered = sheet.split_layers != 0u;
         if (layered &&
-            ((sprite->layer[split].type == PIXEL_LAYER_GROUP) || !pixel_layer_has(sprite, split, PIXEL_VISIBLE)))
+            ((pixel_layer(sprite, split).type == PIXEL_LAYER_GROUP) || !pixel_layer_has(sprite, split, PIXEL_VISIBLE)))
         {
             continue;
         }

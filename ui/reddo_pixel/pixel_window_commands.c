@@ -91,7 +91,7 @@ static int played(const PixelCommandCfg *args)
                                .way = 1,
                                .tag = (args->studio->play_all != 0u) ? PIXEL_NONE : studio_tag_at(sprite, doc->frame),
                                .from = doc->frame,
-                               .due_ms = clock_milliseconds() + sprite->duration[doc->frame]};
+                               .due_ms = clock_milliseconds() + pixel_duration(sprite, doc->frame)};
     return 1;
 }
 

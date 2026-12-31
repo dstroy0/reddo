@@ -63,7 +63,7 @@ static void file_checked(void)
             same = same && (pixel_image_at(shown, (int)(at % shown->width), (int)(at / shown->width), 0u) ==
                             s_required[frame][at]);
         }
-        times = times && (sprite->duration[frame] == s_duration[frame]);
+        times = times && (pixel_duration(sprite, frame) == s_duration[frame]);
         pixel_image_free(shown);
     }
     check_that(same, "each frame has the pixels that ffmpeg reads");

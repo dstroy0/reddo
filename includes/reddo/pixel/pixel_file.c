@@ -238,7 +238,7 @@ static int gif_put(PlatformText *out, const PixelSprite *sprite, const PixelExpo
             const Raster raster = {.width = width, .height = height, .pixels = image->pixels};
             // The times of a GIF are hundredths. The rest of each goes on to the next, and the whole stays the same
             const unsigned long long before = (time + 5ULL) / 10ULL;
-            time += sprite->duration[frame];
+            time += pixel_duration(sprite, frame);
             const unsigned long long delay = ((time + 5ULL) / 10ULL) - before;
             whole = EMBED_CALL(formats_gif.frame, GifCfg, .width = width, .height = height, .raster = &raster,
                                .colors = GIF_COLORS_MAX, .alpha_threshold = 128u, .quality = GIF_QUALITY_MOST,
@@ -276,7 +276,7 @@ static int webp_put(PlatformText *out, const PixelSprite *sprite, const PixelExp
                                   .effort = 4u,
                                   .lossy = (how->quality != 0u) && (how->quality < 100u),
                                   .quality = how->quality,
-                                  .delay = sprite->duration[frame],
+                                  .delay = pixel_duration(sprite, frame),
                                   .out = to,
                                   .room = room,
                                   .size_out = &size,
@@ -324,7 +324,7 @@ static int apng_frame_put(PlatformText *out, const PixelSprite *sprite, const Pi
                             .room = APNG_HEAD_BYTES, .size_out = &size) == APNG_WRITTEN) &&
                 (mmgr_line_put_n(&out->line, (const char *)head, size) == size);
     }
-    const unsigned int delay = sprite->duration[frame];
+    const unsigned int delay = pixel_duration(sprite, frame);
     unsigned long long from = 0ULL;
     return whole &&
            (EMBED_CALL(formats_apng.frame, ApngCfg, .png_bytes = bytes, .frame = frame - how->from,

@@ -186,20 +186,21 @@ static int layers_read(PixelSprite *sprite, const Aseprite *ase)
     for (unsigned int at = 0u; at < sprite->layers; at += 1u)
     {
         const AseLayer *const from = &ase->layers[at];
-        PixelLayer *const to = &sprite->layer[at];
-        to->type = (from->type <= PIXEL_LAYER_TILEMAP) ? from->type : PIXEL_LAYER_IMAGE;
-        to->flags = from->flags;
-        to->level = from->level;
-        to->blend = from->blend;
+        PixelLayer to = pixel_layer(sprite, at);
+        to.type = (from->type <= PIXEL_LAYER_TILEMAP) ? from->type : PIXEL_LAYER_IMAGE;
+        to.flags = from->flags;
+        to.level = from->level;
+        to.blend = from->blend;
         const int counts = ((ase->flags & ASE_FILE_OPACITY) != 0u) &&
                            ((from->type != ASE_LAYER_GROUP) || ((ase->flags & ASE_FILE_GROUPS) != 0u));
-        to->opacity = counts ? from->opacity : 255u;
-        text_put(to->name, PIXEL_NAME, ase, from->name_at, from->name_length);
-        note_read(ase, from->name_at - ASE_LAYER_TO_NAME, 0u, &to->note);
-        for (unsigned int set = 0u; (to->type == PIXEL_LAYER_TILEMAP) && (set < ase->count.tilesets); set += 1u)
+        to.opacity = counts ? from->opacity : 255u;
+        text_put(to.name, PIXEL_NAME, ase, from->name_at, from->name_length);
+        note_read(ase, from->name_at - ASE_LAYER_TO_NAME, 0u, &to.note);
+        for (unsigned int set = 0u; (to.type == PIXEL_LAYER_TILEMAP) && (set < ase->count.tilesets); set += 1u)
         {
-            to->tileset = (ase->tilesets[set].id == from->tileset) ? set : to->tileset;
+            to.tileset = (ase->tilesets[set].id == from->tileset) ? set : to.tileset;
         }
+        pixel_layer_put(sprite, at, &to);
     }
     return 1;
 }
@@ -209,40 +210,34 @@ static int tilesets_read(PixelSprite *sprite, const Aseprite *ase)
     for (unsigned int at = 0u; at < ase->count.tilesets; at += 1u)
     {
         const AseTileset *const from = &ase->tilesets[at];
-        PixelTileset *const to = pixel_tileset_added(sprite);
-        if ((to == EMBED_NULL) || (from->width == 0u) || (from->height == 0u))
+        PixelTileset to = {.width = from->width,
+                           .height = from->height,
+                           .count = (from->tiles != 0u) ? from->tiles : 1u,
+                           .base = from->base};
+        text_put(to.name, PIXEL_NAME, ase, from->name_at, from->name_length);
+        to.image = pixel_image_made(to.width, to.height * to.count, pixel_clear_word(sprite));
+        if (to.image == EMBED_NULL)
         {
             return 0;
         }
-        to->width = from->width;
-        to->height = from->height;
-        to->count = (from->tiles != 0u) ? from->tiles : 1u;
-        to->base = from->base;
-        text_put(to->name, PIXEL_NAME, ase, from->name_at, from->name_length);
-        to->image = pixel_image_made(to->width, to->height * to->count, pixel_clear_word(sprite));
-        if (to->image == EMBED_NULL)
-        {
-            return 0;
-        }
-        if ((from->flags & ASE_TILESET_INSIDE) == 0u)
-        {
-            continue;
-        }
+        const int inside = (from->flags & ASE_TILESET_INSIDE) != 0u;
         const unsigned int each = ase->depth / 8u;
-        const unsigned long long count = (unsigned long long)to->image->width * to->image->height;
-        unsigned char *const bytes = data_read(ase, from->data_at, from->data_size, count * each, 1);
+        const unsigned long long count = (unsigned long long)to.image->width * to.image->height;
+        unsigned char *const bytes =
+            inside ? data_read(ase, from->data_at, from->data_size, count * each, 1) : EMBED_NULL;
         PixelPlain *const plain =
-            (bytes != EMBED_NULL) ? pixel_plain_work(to->image->width, to->image->height) : EMBED_NULL;
+            (bytes != EMBED_NULL) ? pixel_plain_work(to.image->width, to.image->height) : EMBED_NULL;
         if (plain != EMBED_NULL)
         {
             pixels_read(plain->pixels, bytes, ase->depth, count);
-            pixel_image_free(to->image);
-            to->image = pixel_plain_filed(plain, pixel_clear_word(sprite));
+            pixel_image_free(to.image);
+            to.image = pixel_plain_filed(plain, pixel_clear_word(sprite));
         }
         pixel_cell_free(plain);
         pixel_cell_free(bytes);
-        if (to->image == EMBED_NULL)
+        if ((to.image == EMBED_NULL) || !pixel_tileset_added(sprite, &to))
         {
+            pixel_image_free(to.image);
             return 0;
         }
     }
@@ -254,30 +249,32 @@ static int cels_read(PixelSprite *sprite, const Aseprite *ase)
     for (unsigned int at = 0u; at < ase->count.cels; at += 1u)
     {
         const AseCel *const from = &ase->cels[at];
-        PixelCel *const to = pixel_cel(sprite, from->layer, from->frame);
-        if ((to->image != EMBED_NULL) || (sprite->layer[from->layer].type == PIXEL_LAYER_GROUP))
+        PixelCel to = pixel_cel(sprite, from->layer, from->frame);
+        if ((to.image != EMBED_NULL) || (pixel_layer(sprite, from->layer).type == PIXEL_LAYER_GROUP))
         {
             continue;
         }
         PixelImage *image = EMBED_NULL;
         if ((from->type == ASE_CEL_LINKED) && (from->link < from->frame))
         {
-            PixelCel *const other = pixel_cel(sprite, from->layer, from->link);
-            image = pixel_image_held(other->image);
+            PixelCel other = pixel_cel(sprite, from->layer, from->link);
+            image = pixel_image_held(other.image);
             if (image != EMBED_NULL)
             {
-                if (other->link == 0u)
+                if (other.link == 0u)
                 {
                     sprite->links += 1u;
-                    other->link = sprite->links;
+                    other.link = sprite->links;
+                    pixel_cel_changed(sprite, from->layer, from->link, &other);
                 }
-                to->link = other->link;
-                to->x = other->x;
-                to->y = other->y;
-                to->opacity = other->opacity;
-                to->z = other->z;
-                to->image = image;
-                note_read(ase, from->at, 0u, &to->note);
+                to.link = other.link;
+                to.x = other.x;
+                to.y = other.y;
+                to.opacity = other.opacity;
+                to.z = other.z;
+                to.image = image;
+                note_read(ase, from->at, 0u, &to.note);
+                pixel_cel_changed(sprite, from->layer, from->frame, &to);
             }
             continue;
         }
@@ -287,17 +284,18 @@ static int cels_read(PixelSprite *sprite, const Aseprite *ase)
                                                      : image_read(ase, from, pixel_clear_word(sprite));
         }
         const int map = from->image == ASE_CEL_TILEMAP;
-        if ((image == EMBED_NULL) || (map != (sprite->layer[from->layer].type == PIXEL_LAYER_TILEMAP)))
+        if ((image == EMBED_NULL) || (map != (pixel_layer(sprite, from->layer).type == PIXEL_LAYER_TILEMAP)))
         {
             pixel_image_free(image);
             continue;
         }
-        to->image = image;
-        to->x = from->x;
-        to->y = from->y;
-        to->z = from->z;
-        to->opacity = from->opacity;
-        note_read(ase, from->at, 0u, &to->note);
+        to.image = image;
+        to.x = from->x;
+        to.y = from->y;
+        to.z = from->z;
+        to.opacity = from->opacity;
+        note_read(ase, from->at, 0u, &to.note);
+        pixel_cel_changed(sprite, from->layer, from->frame, &to);
     }
     return 1;
 }
@@ -314,20 +312,16 @@ static int tags_read(PixelSprite *sprite, const Aseprite *ase)
     for (unsigned int at = 0u; at < ase->count.tags; at += 1u)
     {
         const AseTag *const from = &ase->tags[at];
-        PixelTag *const to = pixel_tag_added(sprite, at);
-        if (to == EMBED_NULL)
+        PixelTag to = {.from = from->from, .to = from->to, .direction = from->direction, .repeat = from->repeat};
+        text_put(to.name, PIXEL_NAME, ase, from->name_at, from->name_length);
+        // an early file has the color of a tag before its name, and a later one in its user data
+        const embed_u32 color = word_at(ase->bytes + from->name_at - 6) | 0xff000000u;
+        pixel_colors_widened(&to.note.color, &color, 1u);
+        note_read(ase, tags_chunk(ase), at, &to.note);
+        if (!pixel_tag_added(sprite, at, &to))
         {
             return 0;
         }
-        to->from = from->from;
-        to->to = from->to;
-        to->direction = from->direction;
-        to->repeat = from->repeat;
-        text_put(to->name, PIXEL_NAME, ase, from->name_at, from->name_length);
-        // an early file has the color of a tag before its name, and a later one in its user data
-        const embed_u32 color = word_at(ase->bytes + from->name_at - 6) | 0xff000000u;
-        pixel_colors_widened(&to->note.color, &color, 1u);
-        note_read(ase, tags_chunk(ase), at, &to->note);
     }
     for (unsigned int at = 0u; at < ase->count.slices; at += 1u)
     {
@@ -336,22 +330,22 @@ static int tags_read(PixelSprite *sprite, const Aseprite *ase)
         for (unsigned int key = 0u; key < from->keys; key += 1u)
         {
             const AseSliceKey *const read = &ase->slice_keys[from->key_first + key];
-            PixelSlice *const to = pixel_slice_added(sprite, sprite->slices);
-            if (to == EMBED_NULL)
+            PixelSlice to = {.frame = read->frame,
+                             .flags = from->flags,
+                             .box = {read->box[0], read->box[1], read->box[2], read->box[3]},
+                             .center = {read->center[0], read->center[1], read->center[2], read->center[3]},
+                             .pivot_x = read->pivot[0],
+                             .pivot_y = read->pivot[1]};
+            text_put(to.name, PIXEL_NAME, ase, from->name_at, from->name_length);
+            note_read(ase, from->name_at - ASE_SLICE_TO_NAME, 0u, &to.note);
+            if (!pixel_slice_added(sprite, sprite->slices, &to))
             {
                 return 0;
             }
             // the keys of one slice are one group
-            group = (key == 0u) ? to->group : group;
-            to->group = group;
-            to->frame = read->frame;
-            to->flags = from->flags;
-            to->box = (Rect){read->box[0], read->box[1], read->box[2], read->box[3]};
-            to->center = (Rect){read->center[0], read->center[1], read->center[2], read->center[3]};
-            to->pivot_x = read->pivot[0];
-            to->pivot_y = read->pivot[1];
-            text_put(to->name, PIXEL_NAME, ase, from->name_at, from->name_length);
-            note_read(ase, from->name_at - ASE_SLICE_TO_NAME, 0u, &to->note);
+            group = (key == 0u) ? sprite->groups : group;
+            to.group = group;
+            pixel_slice_put(sprite, sprite->slices - 1u, &to);
         }
     }
     return 1;
@@ -394,7 +388,8 @@ PixelSprite *pixel_ase_read(const unsigned char *bytes, unsigned long long lengt
                     tilesets_read(sprite, ase) && cels_read(sprite, ase) && tags_read(sprite, ase);
         for (unsigned int frame = 0u; whole && (frame < sprite->frames); frame += 1u)
         {
-            sprite->duration[frame] = (ase->frames[frame].duration != 0u) ? ase->frames[frame].duration : 100u;
+            const unsigned int duration = ase->frames[frame].duration;
+            pixel_duration_put(sprite, frame, (duration != 0u) ? duration : 100u);
         }
         note_read(ase, 0u, 0u, &sprite->note);
         whole = whole && (sprite->frames != 0u);
@@ -618,14 +613,14 @@ static void head_chunks_put(AseWrite *write, const PixelSprite *sprite)
     note_put(write, &sprite->note, 0);
     for (unsigned int at = 0u; at < sprite->tilesets; at += 1u)
     {
-        const PixelTileset *const tileset = &sprite->tileset[at];
+        const PixelTileset tileset = pixel_tileset(sprite, at);
         (void)chunk_begun(write, ASE_CHUNK_TILESET,
-                          (const embed_i64[]){at, ASE_TILESET_INSIDE | ASE_TILESET_ZERO, tileset->count, tileset->width,
-                                              tileset->height, tileset->base, 0, 0, 0, 0, 0},
-                          tileset->name);
+                          (const embed_i64[]){at, ASE_TILESET_INSIDE | ASE_TILESET_ZERO, tileset.count, tileset.width,
+                                              tileset.height, tileset.base, 0, 0, 0, 0, 0},
+                          tileset.name);
         const unsigned long long size_at = platform_text_size(out);
         pixel_number_put(out, 0u, 4u);
-        image_put(write, tileset->image, sprite->mode, 0);
+        image_put(write, tileset.image, sprite->mode, 0);
         (void)pixel_number_set(out, size_at, platform_text_size(out) - size_at - 4ULL, 4u);
         chunk_ended(write);
     }
@@ -635,13 +630,13 @@ static void layers_put(AseWrite *write, const PixelSprite *sprite)
 {
     for (unsigned int at = 0u; at < sprite->layers; at += 1u)
     {
-        const PixelLayer *const layer = &sprite->layer[at];
+        const PixelLayer layer = pixel_layer(sprite, at);
         (void)chunk_begun(write, ASE_CHUNK_LAYER,
-                          (const embed_i64[]){layer->flags, layer->type, layer->level, 0, 0, layer->blend,
-                                              layer->opacity, 0, 0, layer->tileset, 0},
-                          layer->name);
+                          (const embed_i64[]){layer.flags, layer.type, layer.level, 0, 0, layer.blend, layer.opacity, 0,
+                                              0, layer.tileset, 0},
+                          layer.name);
         chunk_ended(write);
-        note_put(write, &layer->note, 0);
+        note_put(write, &layer.note, 0);
     }
 }
 
@@ -656,16 +651,17 @@ static void tags_put(AseWrite *write, const PixelSprite *sprite)
     const Reddo2dRuleRecord *const inside = record_inside(write, tags);
     for (unsigned int at = 0u; at < sprite->tags; at += 1u)
     {
-        const PixelTag *const tag = &sprite->tag[at];
+        const PixelTag tag = pixel_tag(sprite, at);
         record_put(write, inside,
-                   (const embed_i64[]){tag->from, tag->to, tag->direction, tag->repeat, 0, tag->note.color, 0, 0},
-                   tag->name, 0u);
+                   (const embed_i64[]){tag.from, tag.to, tag.direction, tag.repeat, 0, tag.note.color, 0, 0}, tag.name,
+                   0u);
     }
     chunk_ended(write);
     for (unsigned int at = 0u; at < sprite->tags; at += 1u)
     {
         // each tag has a user data, as a reader counts them
-        note_put(write, &sprite->tag[at].note, 1);
+        const PixelTag tag = pixel_tag(sprite, at);
+        note_put(write, &tag.note, 1);
     }
 }
 
@@ -674,37 +670,36 @@ static void slices_put(AseWrite *write, const PixelSprite *sprite)
     unsigned int keys = 0u;
     for (unsigned int at = 0u; at < sprite->slices; at += keys)
     {
-        const PixelSlice *const slice = &sprite->slice[at];
+        const PixelSlice slice = pixel_slice(sprite, at);
         keys = 1u;
-        while (((at + keys) < sprite->slices) && (sprite->slice[at + keys].group == slice->group))
+        while (((at + keys) < sprite->slices) && (pixel_slice(sprite, at + keys).group == slice.group))
         {
             keys += 1u;
         }
         const Reddo2dRuleRecord *const record =
-            chunk_begun(write, ASE_CHUNK_SLICE, (const embed_i64[]){keys, slice->flags, 0, 0, 0}, slice->name);
+            chunk_begun(write, ASE_CHUNK_SLICE, (const embed_i64[]){keys, slice.flags, 0, 0, 0}, slice.name);
         const Reddo2dRuleRecord *const inside = record_inside(write, record);
         for (unsigned int key = 0u; key < keys; key += 1u)
         {
-            const PixelSlice *const put = &slice[key];
+            const PixelSlice put = pixel_slice(sprite, at + key);
             record_put(write, inside,
-                       (const embed_i64[]){put->frame, put->box.x, put->box.y, put->box.width, put->box.height,
-                                           put->center.x, put->center.y, put->center.width, put->center.height,
-                                           put->pivot_x, put->pivot_y},
-                       EMBED_NULL, slice->flags);
+                       (const embed_i64[]){put.frame, put.box.x, put.box.y, put.box.width, put.box.height, put.center.x,
+                                           put.center.y, put.center.width, put.center.height, put.pivot_x, put.pivot_y},
+                       EMBED_NULL, slice.flags);
         }
         chunk_ended(write);
-        note_put(write, &slice->note, 0);
+        note_put(write, &slice.note, 0);
     }
 }
 
 // the first frame before `frame` whose cel of `layer` has a link to this one, PIXEL_NONE for none
 static unsigned int linked_frame(const PixelSprite *sprite, unsigned int layer, unsigned int frame)
 {
-    const PixelCel *const cel = pixel_cel(sprite, layer, frame);
-    for (unsigned int at = 0u; (cel->link != 0u) && (at < frame); at += 1u)
+    const PixelCel cel = pixel_cel(sprite, layer, frame);
+    for (unsigned int at = 0u; (cel.link != 0u) && (at < frame); at += 1u)
     {
-        const PixelCel *const other = pixel_cel(sprite, layer, at);
-        if ((other->link == cel->link) && (other->image == cel->image))
+        const PixelCel other = pixel_cel(sprite, layer, at);
+        if ((other.link == cel.link) && (other.image == cel.image))
         {
             return at;
         }
@@ -716,17 +711,16 @@ static void cels_put(AseWrite *write, const PixelSprite *sprite, unsigned int fr
 {
     for (unsigned int layer = 0u; layer < sprite->layers; layer += 1u)
     {
-        const PixelCel *const cel = pixel_cel(sprite, layer, frame);
-        if (cel->image == EMBED_NULL)
+        const PixelCel cel = pixel_cel(sprite, layer, frame);
+        if (cel.image == EMBED_NULL)
         {
             continue;
         }
         const unsigned int linked = linked_frame(sprite, layer, frame);
-        const int tiles = sprite->layer[layer].type == PIXEL_LAYER_TILEMAP;
+        const int tiles = pixel_layer(sprite, layer).type == PIXEL_LAYER_TILEMAP;
         const unsigned int type = (linked != PIXEL_NONE) ? ASE_CEL_LINKED : (tiles ? ASE_CEL_TILEMAP : ASE_CEL_ZLIB);
-        const Reddo2dRuleRecord *const record =
-            chunk_begun(write, ASE_CHUNK_CEL,
-                        (const embed_i64[]){layer, cel->x, cel->y, cel->opacity, type, cel->z, 0, 0}, EMBED_NULL);
+        const Reddo2dRuleRecord *const record = chunk_begun(
+            write, ASE_CHUNK_CEL, (const embed_i64[]){layer, cel.x, cel.y, cel.opacity, type, cel.z, 0, 0}, EMBED_NULL);
         const Reddo2dRuleRecord *const typed = sprite_record_typed(&write->rules, record->name, type);
         if (type == ASE_CEL_LINKED)
         {
@@ -736,13 +730,13 @@ static void cels_put(AseWrite *write, const PixelSprite *sprite, unsigned int fr
         {
             // the masks are for a tilemap, and an image has its size alone
             record_put(write, typed,
-                       (const embed_i64[]){cel->image->width, cel->image->height, 32, PIXEL_TILE_ID, PIXEL_TILE_X,
+                       (const embed_i64[]){cel.image->width, cel.image->height, 32, PIXEL_TILE_ID, PIXEL_TILE_X,
                                            PIXEL_TILE_Y, PIXEL_TILE_D, 0, 0},
                        EMBED_NULL, 0u);
-            image_put(write, cel->image, sprite->mode, tiles);
+            image_put(write, cel.image, sprite->mode, tiles);
         }
         chunk_ended(write);
-        note_put(write, &cel->note, 0);
+        note_put(write, &cel.note, 0);
     }
 }
 
@@ -754,7 +748,7 @@ static void frame_put(AseWrite *write, const PixelSprite *sprite, unsigned int f
     pixel_number_put(out, 0u, 4u);
     pixel_number_put(out, SPRITE_FRAME_MARK, 2u);
     pixel_number_put(out, 0u, 2u);
-    record_put(write, &write->rules.records[ASE_RECORD_FRAME], (const embed_i64[]){sprite->duration[frame], 0},
+    record_put(write, &write->rules.records[ASE_RECORD_FRAME], (const embed_i64[]){pixel_duration(sprite, frame), 0},
                EMBED_NULL, 0u);
     pixel_number_put(out, 0u, 4u);
     if (frame == 0u)
@@ -784,7 +778,7 @@ int pixel_ase_written(const PixelSprite *sprite, PlatformText *out)
     pixel_number_put(out, SPRITE_FILE_MARK, 2u);
     pixel_number_put(out, sprite->frames, 2u);
     record_put(&write, &write.rules.records[ASE_RECORD_SPRITE],
-               (const embed_i64[]){sprite->width, sprite->height, depth, write.form.flags, sprite->duration[0], 0,
+               (const embed_i64[]){sprite->width, sprite->height, depth, write.form.flags, pixel_duration(sprite, 0), 0,
                                    sprite->clear, 0, sprite->colors, sprite->ratio_x, sprite->ratio_y, sprite->grid.x,
                                    sprite->grid.y, sprite->grid.width, sprite->grid.height, 0},
                EMBED_NULL, 0u);

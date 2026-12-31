@@ -262,7 +262,7 @@ static void tiles_checked(void)
     dragged(0u, 4, 0, 7, 3, 0u);
     PixelSprite *sprite = studio_edit(&s_studio, STUDIO_EDIT_OPEN);
     check_that(pixel_layer_tiled(sprite, 0u, 4u, 4u), "a layer becomes a tilemap");
-    check_that((sprite->tilesets == 1u) && (sprite->tileset[0].count == 2u), "two equal tiles are one");
+    check_that((sprite->tilesets == 1u) && (pixel_tileset(sprite, 0).count == 2u), "two equal tiles are one");
     rows_checked("r...r...\n.r...r..\n..r...r.\n...r...r\n", "the tilemap shows the same pixels");
     dragged(2u, 0, 3, 0, 3, 0u);
     rows_checked("r...r...\n.r...r..\n..r...r.\nb..r...r\n", "a stroke of the auto mode makes a new tile");
@@ -296,7 +296,7 @@ static void empties_checked(void)
 // the blocks that the cel of the sprite has
 static unsigned int blocks_counted(void)
 {
-    const PixelImage *const image = pixel_cel(studio_sprite(&s_studio), 0u, 0u)->image;
+    const PixelImage *const image = pixel_cel(studio_sprite(&s_studio), 0u, 0u).image;
     const unsigned int blocks = pixel_image_blocks(image);
     unsigned int count = 0u;
     for (unsigned int at = 0u; at < blocks; at += 1u)
@@ -309,8 +309,8 @@ static unsigned int blocks_counted(void)
 // the word of the frame at x, y, without the other pixels of the frame
 static Color color_at(int x, int y)
 {
-    const PixelCel *const cel = pixel_cel(studio_sprite(&s_studio), 0u, 0u);
-    return pixel_image_at(cel->image, x - cel->x, y - cel->y, 0u);
+    const PixelCel cel = pixel_cel(studio_sprite(&s_studio), 0u, 0u);
+    return pixel_image_at(cel.image, x - cel.x, y - cel.y, 0u);
 }
 
 // The largest canvas costs what is on it. Two strokes at its two ends have two blocks, and a fill of the rest has one
@@ -328,7 +328,7 @@ static void huge_checked(void)
     check_that((color_at(10, 0) == BLUE) && (color_at(0, end) == BLUE) && (color_at(9, 0) == RED) &&
                    (color_at(end, end) == RED),
                "a fill goes round both strokes");
-    const PixelImage *const image = pixel_cel(studio_sprite(&s_studio), 0u, 0u)->image;
+    const PixelImage *const image = pixel_cel(studio_sprite(&s_studio), 0u, 0u).image;
     const unsigned int columns = image->columns;
     check_that((image->block[1] != EMBED_NULL) && (image->block[1] == image->block[columns]),
                "the filled blocks are one block");
@@ -341,10 +341,10 @@ static void blocks_checked(void)
 {
     begun(PIXEL_BLOCK * 4u, PIXEL_BLOCK * 4u, STUDIO_RECTANGLE_FILLED);
     dragged(0u, 3, 3, 250, 250, 0u);
-    PixelImage *const before = pixel_image_held(pixel_cel(studio_sprite(&s_studio), 0u, 0u)->image);
+    PixelImage *const before = pixel_image_held(pixel_cel(studio_sprite(&s_studio), 0u, 0u).image);
     s_studio.tool = STUDIO_PENCIL;
     dragged(2u, 70, 70, 80, 70, 0u);
-    const PixelImage *const after = pixel_cel(studio_sprite(&s_studio), 0u, 0u)->image;
+    const PixelImage *const after = pixel_cel(studio_sprite(&s_studio), 0u, 0u).image;
     unsigned int changed = 0u;
     for (unsigned int at = 0u; at < pixel_image_blocks(after); at += 1u)
     {
@@ -360,10 +360,7 @@ static void frames_checked(void)
     dragged(0u, 0, 0, 0, 0, 0u);
     PixelSprite *sprite = studio_edit(&s_studio, STUDIO_EDIT_OPEN);
     check_that(pixel_frames_opened(sprite, 1u, 2u) && (sprite->frames == 3u), "two new frames");
-    PixelTag *const tag = pixel_tag_added(sprite, 0u);
-    tag->from = 0u;
-    tag->to = 2u;
-    tag->direction = PIXEL_PING_PONG;
+    (void)pixel_tag_added(sprite, 0u, &(PixelTag){.to = 2u, .direction = PIXEL_PING_PONG});
     unsigned int frame = 0u;
     int way = 0;
     unsigned int seen = 0u;
@@ -374,11 +371,15 @@ static void frames_checked(void)
     }
     check_that(seen == 12101u, "a ping-pong goes there and back");
     check_that(pixel_layers_opened(sprite, 1u, 2u), "two new layers");
-    sprite->layer[1].type = PIXEL_LAYER_GROUP;
-    sprite->layer[2].level = 1u;
+    PixelLayer group = pixel_layer(sprite, 1u);
+    group.type = PIXEL_LAYER_GROUP;
+    pixel_layer_put(sprite, 1u, &group);
+    PixelLayer inside = pixel_layer(sprite, 2u);
+    inside.level = 1u;
+    pixel_layer_put(sprite, 2u, &inside);
     check_that((pixel_layer_parent(sprite, 2u) == 1u) && (pixel_layer_end(sprite, 1u) == 3u),
                "a group holds its layer");
-    sprite->layer[1].flags &= ~PIXEL_VISIBLE;
+    pixel_layer_flagged(sprite, 1u, 0u, PIXEL_VISIBLE);
     check_that(!pixel_layer_has(sprite, 2u, PIXEL_VISIBLE), "a hidden group hides its layers");
     s_studio.active = 0u;
     studio_doc(&s_studio)->layer = 2u;

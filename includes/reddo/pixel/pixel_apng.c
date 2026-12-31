@@ -223,7 +223,7 @@ static int frame_ended(PixelSprite *sprite, unsigned int at, ApngFile *file, con
     pixel_copy(before->pixels, shown->pixels, picture);
     frame_put(frame, image, shown);
     pixel_cell_free(image);
-    sprite->duration[at] = frame->duration;
+    pixel_duration_put(sprite, at, frame->duration);
     const int whole = pixel_frame_kept(sprite, at, shown);
     // the first frame has no picture before it to go back to
     if ((frame->dispose == DISPOSE_CLEAR) || ((frame->dispose == DISPOSE_BACK) && (at == 0u)))

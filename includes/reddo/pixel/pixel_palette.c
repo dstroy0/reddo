@@ -157,28 +157,33 @@ void pixel_palette_mapped(PixelSprite *sprite, const unsigned int *places)
     for (unsigned long long at = 0ULL; at < (cels + sprite->tilesets); at += 1ULL)
     {
         const int tiles = at >= cels;
-        PixelImage **const place = tiles ? &sprite->tileset[at - cels].image : &sprite->cel[at].image;
-        const int map = !tiles && (sprite->layer[at % sprite->layers].type == PIXEL_LAYER_TILEMAP);
-        PixelImage *const image = ((*place != EMBED_NULL) && !map) ? pixel_image_copied(*place) : EMBED_NULL;
+        // the place is that of a cel first, and then of a tileset, whose count is far below its range
+        const unsigned int place = tiles ? (unsigned int)(at - cels) : 0u;
+        PixelImage *const old = tiles ? pixel_tileset(sprite, place).image : pixel_cel_at(sprite, at).image;
+        const int map = !tiles && (pixel_layer(sprite, at % sprite->layers).type == PIXEL_LAYER_TILEMAP);
+        PixelImage *const image = ((old != EMBED_NULL) && !map) ? pixel_image_copied(old) : EMBED_NULL;
         if (image == EMBED_NULL)
         {
             continue;
         }
         // Explicit cast gives the table to the run, which only reads it
         pixel_image_mapped(image, places_mapped, (void *)places);
-        PixelImage *const old = *place;
         // the linked cels go on with one image
         for (unsigned long long other = at; !tiles && (other < cels); other += sprite->layers)
         {
-            if (sprite->cel[other].image == old)
+            PixelCel cel = pixel_cel_at(sprite, other);
+            if (cel.image == old)
             {
-                sprite->cel[other].image = pixel_image_held(image);
+                cel.image = pixel_image_held(image);
+                pixel_cel_at_put(sprite, other, &cel);
                 pixel_image_free(old);
             }
         }
         if (tiles)
         {
-            *place = pixel_image_held(image);
+            PixelTileset set = pixel_tileset(sprite, place);
+            set.image = pixel_image_held(image);
+            pixel_tileset_put(sprite, place, &set);
             pixel_image_free(old);
         }
         pixel_image_free(image);
@@ -835,10 +840,11 @@ int pixel_mode_changed(PixelSprite *sprite, unsigned int mode, unsigned int dith
     for (unsigned long long at = 0ULL; whole && (at < (cels + sprite->tilesets)); at += 1ULL)
     {
         const int tiles = at >= cels;
-        PixelImage **const place = tiles ? &sprite->tileset[at - cels].image : &sprite->cel[at].image;
-        const PixelImage *const old = tiles ? from->tileset[at - cels].image : from->cel[at].image;
-        const int map = !tiles && (sprite->layer[at % sprite->layers].type == PIXEL_LAYER_TILEMAP);
-        if ((*place == EMBED_NULL) || (*place != old) || map)
+        const unsigned int place = tiles ? (unsigned int)(at - cels) : 0u;
+        PixelImage *const now = tiles ? pixel_tileset(sprite, place).image : pixel_cel_at(sprite, at).image;
+        const PixelImage *const old = tiles ? pixel_tileset(from, place).image : pixel_cel_at(from, at).image;
+        const int map = !tiles && (pixel_layer(sprite, at % sprite->layers).type == PIXEL_LAYER_TILEMAP);
+        if ((now == EMBED_NULL) || (now != old) || map)
         {
             continue;
         }
@@ -846,16 +852,20 @@ int pixel_mode_changed(PixelSprite *sprite, unsigned int mode, unsigned int dith
         whole = made != EMBED_NULL;
         for (unsigned long long other = at; whole && !tiles && (other < cels); other += sprite->layers)
         {
-            if (sprite->cel[other].image == old)
+            PixelCel cel = pixel_cel_at(sprite, other);
+            if (cel.image == old)
             {
-                pixel_image_free(sprite->cel[other].image);
-                sprite->cel[other].image = pixel_image_held(made);
+                pixel_image_free(cel.image);
+                cel.image = pixel_image_held(made);
+                pixel_cel_at_put(sprite, other, &cel);
             }
         }
         if (whole && tiles)
         {
-            pixel_image_free(*place);
-            *place = pixel_image_held(made);
+            PixelTileset set = pixel_tileset(sprite, place);
+            pixel_image_free(set.image);
+            set.image = pixel_image_held(made);
+            pixel_tileset_put(sprite, place, &set);
         }
         pixel_image_free(made);
     }

@@ -156,7 +156,7 @@ static PixelInk ink_of(Studio *studio, const PixelSprite *sprite)
     PixelInk ink = {.ink = option->ink,
                     .word = studio_word(sprite, layer, right ? studio->back : studio->fore),
                     .back = studio_empty_word(studio, sprite, layer),
-                    .background = ((sprite->layer[layer].flags & PIXEL_BACKGROUND) != 0u) ? 1u : 0u,
+                    .background = ((pixel_layer(sprite, layer).flags & PIXEL_BACKGROUND) != 0u) ? 1u : 0u,
                     .opacity = option->opacity,
                     .step = right ? -1 : 1,
                     .gradient = option->gradient,
@@ -669,12 +669,11 @@ static void color_picked(Studio *studio, int x, int y)
     {
         return;
     }
-    if ((doc->tile_edit != 0u) && (sprite->layer[doc->layer].type == PIXEL_LAYER_TILEMAP))
+    if ((doc->tile_edit != 0u) && (pixel_layer(sprite, doc->layer).type == PIXEL_LAYER_TILEMAP))
     {
         PixelImage *const map = pixel_tilemap(sprite, doc->layer, doc->frame);
-        const PixelTileset *const set = &sprite->tileset[sprite->layer[doc->layer].tileset];
-        doc->tile =
-            (map != EMBED_NULL) ? pixel_image_at(map, x / (int)set->width, y / (int)set->height, 0u) : doc->tile;
+        const PixelTileset set = pixel_tileset(sprite, pixel_layer(sprite, doc->layer).tileset);
+        doc->tile = (map != EMBED_NULL) ? pixel_image_at(map, x / (int)set.width, y / (int)set.height, 0u) : doc->tile;
         pixel_image_free(map);
         return;
     }
@@ -694,15 +693,15 @@ static unsigned int layer_under(const PixelSprite *sprite, unsigned int frame, i
 {
     for (unsigned int layer = sprite->layers; layer > 0u; layer -= 1u)
     {
-        const PixelLayer *const at = &sprite->layer[layer - 1u];
-        const PixelCel *const cel = pixel_cel(sprite, layer - 1u, frame);
-        if ((at->type != PIXEL_LAYER_IMAGE) || (cel->image == EMBED_NULL) ||
+        const PixelLayer at = pixel_layer(sprite, layer - 1u);
+        const PixelCel cel = pixel_cel(sprite, layer - 1u, frame);
+        if ((at.type != PIXEL_LAYER_IMAGE) || (cel.image == EMBED_NULL) ||
             !pixel_layer_has(sprite, layer - 1u, PIXEL_VISIBLE))
         {
             continue;
         }
-        const embed_u32 word = pixel_image_at(cel->image, x - cel->x, y - cel->y, pixel_clear_word(sprite));
-        if (((at->flags & PIXEL_BACKGROUND) != 0u) || (ALPHA_OF(pixel_word_color(sprite, word)) != 0u))
+        const embed_u32 word = pixel_image_at(cel.image, x - cel.x, y - cel.y, pixel_clear_word(sprite));
+        if (((at.flags & PIXEL_BACKGROUND) != 0u) || (ALPHA_OF(pixel_word_color(sprite, word)) != 0u))
         {
             return layer - 1u;
         }
@@ -731,26 +730,26 @@ static void cels_moved(Studio *studio, int across, int down)
     const StudioRange range = studio_range(studio);
     for (unsigned int layer = range.layer_from; layer <= range.layer_to; layer += 1u)
     {
-        const PixelLayer *const at = &sprite->layer[layer];
-        if ((at->type == PIXEL_LAYER_GROUP) || !pixel_layer_has(sprite, layer, PIXEL_EDITABLE) ||
-            ((at->flags & (PIXEL_BACKGROUND | PIXEL_LOCK_MOVE)) != 0u))
+        const PixelLayer at = pixel_layer(sprite, layer);
+        if ((at.type == PIXEL_LAYER_GROUP) || !pixel_layer_has(sprite, layer, PIXEL_EDITABLE) ||
+            ((at.flags & (PIXEL_BACKGROUND | PIXEL_LOCK_MOVE)) != 0u))
         {
             continue;
         }
         int step_x = across;
         int step_y = down;
-        if (at->type == PIXEL_LAYER_TILEMAP)
+        if (at.type == PIXEL_LAYER_TILEMAP)
         {
-            const PixelTileset *const set = &sprite->tileset[at->tileset];
-            step_x = (across / (int)set->width) * (int)set->width;
-            step_y = (down / (int)set->height) * (int)set->height;
+            const PixelTileset set = pixel_tileset(sprite, at.tileset);
+            step_x = (across / (int)set.width) * (int)set.width;
+            step_y = (down / (int)set.height) * (int)set.height;
         }
         for (unsigned int frame = range.frame_from; frame <= range.frame_to; frame += 1u)
         {
-            const PixelCel *const cel = pixel_cel(from, layer, frame);
-            if ((cel->image != EMBED_NULL) && !studio_linked_before(from, &range, layer, frame))
+            const PixelCel cel = pixel_cel(from, layer, frame);
+            if ((cel.image != EMBED_NULL) && !studio_linked_before(from, &range, layer, frame))
             {
-                pixel_cel_put(sprite, layer, frame, pixel_image_held(cel->image), cel->x + step_x, cel->y + step_y);
+                pixel_cel_put(sprite, layer, frame, pixel_image_held(cel.image), cel.x + step_x, cel.y + step_y);
             }
         }
     }
@@ -761,12 +760,12 @@ unsigned int studio_slice_at(const PixelSprite *sprite, unsigned int frame, int 
     unsigned int found = PIXEL_NONE;
     for (unsigned int at = 0u; at < sprite->slices; at += 1u)
     {
-        const PixelSlice *const slice = &sprite->slice[at];
-        const int later = ((at + 1u) < sprite->slices) && (sprite->slice[at + 1u].group == slice->group) &&
-                          (sprite->slice[at + 1u].frame <= frame);
-        const int inside = (x >= slice->box.x) && (y >= slice->box.y) && (x < (slice->box.x + slice->box.width)) &&
-                           (y < (slice->box.y + slice->box.height));
-        found = (inside && !later && (slice->frame <= frame)) ? at : found;
+        const PixelSlice slice = pixel_slice(sprite, at);
+        const int later = ((at + 1u) < sprite->slices) && (pixel_slice(sprite, at + 1u).group == slice.group) &&
+                          (pixel_slice(sprite, at + 1u).frame <= frame);
+        const int inside = (x >= slice.box.x) && (y >= slice.box.y) && (x < (slice.box.x + slice.box.width)) &&
+                           (y < (slice.box.y + slice.box.height));
+        found = (inside && !later && (slice.frame <= frame)) ? at : found;
     }
     return found;
 }
@@ -781,7 +780,7 @@ static void slice_pressed(Studio *studio, int x, int y)
     {
         return;
     }
-    const Rect box = sprite->slice[stroke->slice].box;
+    const Rect box = pixel_slice(sprite, stroke->slice).box;
     stroke->slice_box = box;
     // a side of a small slice leaves room for its middle
     const int near_x = (box.width > 6) ? 1 : 0;
@@ -820,7 +819,9 @@ static void slice_moved(Studio *studio, unsigned int mods)
     box.height += ((part & SLICE_BOTTOM) != 0u) ? down : (((part & SLICE_TOP) != 0u) ? -down : 0);
     box.width = (box.width > 1) ? box.width : 1;
     box.height = (box.height > 1) ? box.height : 1;
-    studio_sprite(studio)->slice[stroke->slice].box = box;
+    PixelSlice slice = pixel_slice(studio_sprite(studio), stroke->slice);
+    slice.box = box;
+    pixel_slice_put(studio_sprite(studio), stroke->slice, &slice);
 }
 
 static void slice_kept(Studio *studio)
@@ -833,13 +834,11 @@ static void slice_kept(Studio *studio)
         return;
     }
     PixelSprite *const sprite = studio_edit(studio, STUDIO_EDIT_NEW_SLICE);
-    PixelSlice *const slice = (sprite != EMBED_NULL) ? pixel_slice_added(sprite, sprite->slices) : EMBED_NULL;
-    if (slice == EMBED_NULL)
+    if (sprite != EMBED_NULL)
     {
-        return;
+        const PixelSlice slice = {.box = box, .note = {.color = 0xff0000ffu}};
+        (void)pixel_slice_added(sprite, sprite->slices, &slice);
     }
-    slice->box = box;
-    slice->note.color = 0xff0000ffu;
 }
 
 // ---- the presses ----
@@ -872,7 +871,8 @@ static int stroke_ready(Studio *studio)
         {
             return 0;
         }
-        stroke->tiles = ((doc->tile_edit != 0u) && (sprite->layer[doc->layer].type == PIXEL_LAYER_TILEMAP)) ? 1u : 0u;
+        stroke->tiles =
+            ((doc->tile_edit != 0u) && (pixel_layer(sprite, doc->layer).type == PIXEL_LAYER_TILEMAP)) ? 1u : 0u;
         if (stroke->tiles != 0u)
         {
             stroke->map = pixel_tilemap(sprite, doc->layer, doc->frame);
@@ -898,9 +898,9 @@ static void place_scaled(const Studio *studio, int *x, int *y)
         return;
     }
     const PixelSprite *const sprite = studio_sprite(studio);
-    const PixelTileset *const set = &sprite->tileset[sprite->layer[studio_doc(studio)->layer].tileset];
-    *x = floored(*x, (int)set->width);
-    *y = floored(*y, (int)set->height);
+    const PixelTileset set = pixel_tileset(sprite, pixel_layer(sprite, studio_doc(studio)->layer).tileset);
+    *x = floored(*x, (int)set.width);
+    *y = floored(*y, (int)set.height);
 }
 
 static void point_put(StudioStroke *stroke, int x, int y)

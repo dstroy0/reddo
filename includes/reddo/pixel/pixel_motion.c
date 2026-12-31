@@ -324,7 +324,7 @@ PixelSprite *pixel_gif_read(const unsigned char *bytes, unsigned long long lengt
         }
         pixel_copy(before->pixels, shown->pixels, picture);
         whole = gif_image_read(&walk, table, &image, shown) && pixel_frame_kept(sprite, frame, shown);
-        sprite->duration[frame] = (delay != 0u) ? (delay * 10u) : 100u;
+        pixel_duration_put(sprite, frame, (delay != 0u) ? (delay * 10u) : 100u);
         if (dispose == 2u)
         {
             gif_box_cleared(&image, shown);
@@ -530,8 +530,8 @@ PixelSprite *pixel_fli_read(const unsigned char *bytes, unsigned long long lengt
         }
         whole = pixel_frame_kept(sprite, frame, colors);
         // an FLI counts the time in 70ths of a second, and an FLC in thousandths
-        sprite->duration[frame] = (magic == FLI_MARK) ? ((speed * 1000u) / 70u) : speed;
-        sprite->duration[frame] = (sprite->duration[frame] != 0u) ? sprite->duration[frame] : 14u;
+        const unsigned int duration = (magic == FLI_MARK) ? ((speed * 1000u) / 70u) : speed;
+        pixel_duration_put(sprite, frame, (duration != 0u) ? duration : 14u);
         frame += 1u;
     }
     pixel_cell_free(shown);
@@ -617,7 +617,7 @@ int pixel_fli_written(const PixelSprite *sprite, const PixelExport *how, Platfor
     pixel_number_put(out, sprite->height * how->scale, 2u);
     // 8 bits a pixel, and the flags of a whole file
     pixel_number_put(out, 0x00030008u, 4u);
-    pixel_number_put(out, sprite->duration[how->from], 4u);
+    pixel_number_put(out, pixel_duration(sprite, how->from), 4u);
     pixel_zeros_put(out, 60u);
     // the place of the first frame, and the rest of the 128 bytes of the head
     pixel_number_put(out, FLI_HEAD, 4u);

@@ -91,7 +91,8 @@ embed_u32 pixel_tile_word(const PixelTileset *tileset, embed_u32 tile, int x, in
 typedef struct
 {
     const PixelImage *image;
-    const PixelTileset *tileset;
+    int tiled;
+    PixelTileset tileset;
     int x;
     int y;
     int width;
@@ -103,14 +104,14 @@ static embed_u32 cel_word(const CelDraw *draw, int x, int y, embed_u32 clear)
 {
     const int across = x - draw->x;
     const int down = y - draw->y;
-    if (draw->tileset == EMBED_NULL)
+    if (!draw->tiled)
     {
         return pixel_image_at(draw->image, across, down, clear);
     }
-    const int width = (int)draw->tileset->width;
-    const int height = (int)draw->tileset->height;
+    const int width = (int)draw->tileset.width;
+    const int height = (int)draw->tileset.height;
     const embed_u32 tile = pixel_image_at(draw->image, across / width, down / height, 0u);
-    return pixel_tile_word(draw->tileset, tile, across % width, down % height, clear);
+    return pixel_tile_word(&draw->tileset, tile, across % width, down % height, clear);
 }
 
 // The cel of `layer` in `frame` ready to draw. The answer is 0 where it has nothing to draw
@@ -119,24 +120,27 @@ static int cel_read(const PixelSprite *sprite, unsigned int layer, unsigned int 
 {
     if ((live != EMBED_NULL) && (live->layer == layer) && (live->frame == frame))
     {
-        *draw = (CelDraw){live->words, EMBED_NULL, 0, 0, (int)sprite->width, (int)sprite->height};
+        *draw = (CelDraw){.image = live->words, .width = (int)sprite->width, .height = (int)sprite->height};
         return 1;
     }
-    const PixelCel *const cel = pixel_cel(sprite, layer, frame);
-    if (cel->image == EMBED_NULL)
+    const PixelCel cel = pixel_cel(sprite, layer, frame);
+    if (cel.image == EMBED_NULL)
     {
         return 0;
     }
-    *draw = (CelDraw){cel->image, EMBED_NULL, cel->x, cel->y, (int)cel->image->width, (int)cel->image->height};
-    if (sprite->layer[layer].type == PIXEL_LAYER_TILEMAP)
+    *draw = (CelDraw){
+        .image = cel.image, .x = cel.x, .y = cel.y, .width = (int)cel.image->width, .height = (int)cel.image->height};
+    const PixelLayer read = pixel_layer(sprite, layer);
+    if (read.type == PIXEL_LAYER_TILEMAP)
     {
-        if (sprite->layer[layer].tileset >= sprite->tilesets)
+        if (read.tileset >= sprite->tilesets)
         {
             return 0;
         }
-        draw->tileset = &sprite->tileset[sprite->layer[layer].tileset];
-        draw->width *= (int)draw->tileset->width;
-        draw->height *= (int)draw->tileset->height;
+        draw->tiled = 1;
+        draw->tileset = pixel_tileset(sprite, read.tileset);
+        draw->width *= (int)draw->tileset.width;
+        draw->height *= (int)draw->tileset.height;
     }
     return 1;
 }
@@ -159,10 +163,10 @@ static void cel_drawn(const PixelSprite *sprite, unsigned int layer, unsigned in
                       const Raster *out, Rect part)
 {
     const Rect met = pixel_rect_met(part, (Rect){draw->x, draw->y, draw->width, draw->height});
-    const PixelLayer *const over = &sprite->layer[layer];
+    const PixelLayer over = pixel_layer(sprite, layer);
     const embed_u32 clear = pixel_clear_word(sprite);
     const int indexed = sprite->mode == PIXEL_INDEXED;
-    const int background = (over->flags & PIXEL_BACKGROUND) != 0u;
+    const int background = (over.flags & PIXEL_BACKGROUND) != 0u;
     const int right = met.x + met.width;
     for (int y = met.y; y < (met.y + met.height); y += 1)
     {
@@ -172,7 +176,7 @@ static void cel_drawn(const PixelSprite *sprite, unsigned int layer, unsigned in
             int run = 1;
             embed_u32 empty = 0u;
             const embed_u32 *words = EMBED_NULL;
-            if (draw->tileset != EMBED_NULL)
+            if (draw->tiled)
             {
                 empty = cel_word(draw, x, y, clear);
             }
@@ -195,9 +199,9 @@ static void cel_drawn(const PixelSprite *sprite, unsigned int layer, unsigned in
                 if (ALPHA_OF(color) != 0u)
                 {
                     Color *const under = &row[at - part.x];
-                    *under = ((color >= 0xff000000u) && (opacity == 255u) && (over->blend == REDDO2D_BLEND_NORMAL))
+                    *under = ((color >= 0xff000000u) && (opacity == 255u) && (over.blend == REDDO2D_BLEND_NORMAL))
                                  ? color
-                                 : pixel_over(*under, color, over->blend, opacity);
+                                 : pixel_over(*under, color, over.blend, opacity);
                 }
             }
             x = end;
@@ -217,12 +221,12 @@ typedef struct
 // the group `open` put on the raster under it, and its raster given back
 static void group_closed(const PixelSprite *sprite, GroupOpen *open)
 {
-    const PixelLayer *const group = &sprite->layer[open->layer];
+    const PixelLayer group = pixel_layer(sprite, open->layer);
     const embed_word count = (embed_word)open->under.width * open->under.height;
     for (embed_word at = 0u; at < count; at += 1u)
     {
         Color *const under = &open->under.pixels[at];
-        *under = pixel_over(*under, open->held->pixels[at], group->blend, group->opacity);
+        *under = pixel_over(*under, open->held->pixels[at], group.blend, group.opacity);
     }
     pixel_cell_free(open->held);
 }
@@ -232,7 +236,7 @@ static int frame_ordered(const PixelSprite *sprite, unsigned int frame)
 {
     for (unsigned int layer = 0u; layer < sprite->layers; layer += 1u)
     {
-        if (pixel_cel(sprite, layer, frame)->z != 0)
+        if (pixel_cel(sprite, layer, frame).z != 0)
         {
             return 1;
         }
@@ -245,12 +249,12 @@ static void frame_order_made(const PixelSprite *sprite, unsigned int frame, unsi
 {
     for (unsigned int layer = 0u; layer < sprite->layers; layer += 1u)
     {
-        const int z = pixel_cel(sprite, layer, frame)->z;
+        const int z = pixel_cel(sprite, layer, frame).z;
         const int place = (int)layer + z;
         unsigned int at = layer;
         while (at > 0u)
         {
-            const int other_z = pixel_cel(sprite, order[at - 1u], frame)->z;
+            const int other_z = pixel_cel(sprite, order[at - 1u], frame).z;
             const int other = (int)order[at - 1u] + other_z;
             if ((other < place) || ((other == place) && (other_z <= z)))
             {
@@ -290,16 +294,16 @@ static void frame_drawn(const PixelSprite *sprite, unsigned int frame, const Pix
             target = open[depth].under;
             group_closed(sprite, &open[depth]);
         }
-        const PixelLayer *const read = &sprite->layer[layer];
+        const PixelLayer read = pixel_layer(sprite, layer);
         const int shown = (only == PIXEL_NONE) ? pixel_layer_has(sprite, layer, PIXEL_VISIBLE)
                                                : ((layer >= only) && (layer < pixel_layer_end(sprite, only)));
-        if (!shown || (!references && ((read->flags & PIXEL_REFERENCE) != 0u)))
+        if (!shown || (!references && ((read.flags & PIXEL_REFERENCE) != 0u)))
         {
             continue;
         }
-        if (read->type == PIXEL_LAYER_GROUP)
+        if (read.type == PIXEL_LAYER_GROUP)
         {
-            const int own = (read->blend != REDDO2D_BLEND_NORMAL) || (read->opacity != 255u);
+            const int own = (read.blend != REDDO2D_BLEND_NORMAL) || (read.opacity != 255u);
             // a z-index can move a cel out of its group, and the groups then have no raster of their own
             if (own && (order == EMBED_NULL) && (depth < RENDER_DEPTH))
             {
@@ -316,8 +320,8 @@ static void frame_drawn(const PixelSprite *sprite, unsigned int frame, const Pix
         CelDraw draw;
         if (cel_read(sprite, layer, frame, live, &draw))
         {
-            const unsigned int cel_opacity = pixel_cel(sprite, layer, frame)->opacity;
-            cel_drawn(sprite, layer, byte_product(read->opacity, cel_opacity), &draw, &target, part);
+            const unsigned int cel_opacity = pixel_cel(sprite, layer, frame).opacity;
+            cel_drawn(sprite, layer, byte_product(read.opacity, cel_opacity), &draw, &target, part);
         }
     }
     while (depth > 0u)
@@ -340,13 +344,13 @@ int pixel_frame_occupied(const PixelSprite *sprite, unsigned int frame, const Pi
     for (unsigned int layer = 0u; layer < sprite->layers; layer += 1u)
     {
         CelDraw draw;
-        if ((sprite->layer[layer].type == PIXEL_LAYER_GROUP) || !cel_read(sprite, layer, frame, live, &draw))
+        if ((pixel_layer(sprite, layer).type == PIXEL_LAYER_GROUP) || !cel_read(sprite, layer, frame, live, &draw))
         {
             continue;
         }
         const Rect met = pixel_rect_met(part, (Rect){draw.x, draw.y, draw.width, draw.height});
         // a tilemap has few words, and each part that it meets counts
-        const int whole = (draw.tileset != EMBED_NULL) || (draw.image->empty != clear);
+        const int whole = draw.tiled || (draw.image->empty != clear);
         if ((met.width != 0) &&
             (whole || pixel_image_occupied(draw.image, (Rect){met.x - draw.x, met.y - draw.y, met.width, met.height})))
         {
@@ -403,7 +407,7 @@ static PixelImage *canvas_made(const PixelSprite *sprite, unsigned int layer, un
     {
         return made;
     }
-    if (draw.tileset == EMBED_NULL)
+    if (!draw.tiled)
     {
         pixel_image_laid(made, draw.x, draw.y, draw.image);
         return pixel_image_whole(made);

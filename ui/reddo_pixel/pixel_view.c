@@ -591,15 +591,15 @@ static void slices_drawn(PixelWindow *window, const PixelSprite *sprite)
     const StudioDoc *const doc = studio_doc(window->studio);
     for (unsigned int at = 0u; at < sprite->slices; at += 1u)
     {
-        const PixelSlice *const slice = &sprite->slice[at];
-        const int later = ((at + 1u) < sprite->slices) && (sprite->slice[at + 1u].group == slice->group) &&
-                          (sprite->slice[at + 1u].frame <= doc->frame);
-        if ((slice->frame <= doc->frame) && !later)
+        const PixelSlice slice = pixel_slice(sprite, at);
+        const int later = ((at + 1u) < sprite->slices) && (pixel_slice(sprite, at + 1u).group == slice.group) &&
+                          (pixel_slice(sprite, at + 1u).frame <= doc->frame);
+        if ((slice.frame <= doc->frame) && !later)
         {
-            const Rect box = box_placed(doc, slice->box);
+            const Rect box = box_placed(doc, slice.box);
             box_lined(window, box, SLICE_COLOR);
             pixel_text_drawn(window, (Rect){box.x + pixel_paged(window, 3), box.y, box.width, pixel_paged(window, 18)},
-                             slice->name, SLICE_COLOR, s_view.canvas);
+                             slice.name, SLICE_COLOR, s_view.canvas);
         }
     }
 }
@@ -623,10 +623,10 @@ static void overs_drawn(PixelWindow *window, const PixelSprite *sprite, Rect pla
     }
     if ((studio->show & STUDIO_SHOW_LAYER) != 0u)
     {
-        const PixelCel *const cel = pixel_cel(sprite, doc->layer, doc->frame);
-        if (cel->image != EMBED_NULL)
+        const PixelCel cel = pixel_cel(sprite, doc->layer, doc->frame);
+        if (cel.image != EMBED_NULL)
         {
-            const Rect box = {cel->x, cel->y, (int)cel->image->width, (int)cel->image->height};
+            const Rect box = {cel.x, cel.y, (int)cel.image->width, (int)cel.image->height};
             box_lined(window, box_placed(doc, box), ANT_LIGHT);
         }
     }

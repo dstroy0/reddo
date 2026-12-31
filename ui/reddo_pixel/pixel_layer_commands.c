@@ -23,22 +23,23 @@ int pixel_layer_made(Studio *studio, PixelSprite *sprite, unsigned int type, con
 {
     StudioDoc *const doc = studio_doc(studio);
     const unsigned int at = (sprite->layers != 0u) ? pixel_layer_end(sprite, doc->layer) : 0u;
-    const unsigned int level = (sprite->layers != 0u) ? sprite->layer[doc->layer].level : 0u;
+    const unsigned int level = (sprite->layers != 0u) ? pixel_layer(sprite, doc->layer).level : 0u;
     if (!pixel_layers_opened(sprite, at, 1u))
     {
         return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
     }
-    PixelLayer *const layer = &sprite->layer[at];
-    layer->type = type;
-    layer->level = level;
+    PixelLayer layer = pixel_layer(sprite, at);
+    layer.type = type;
+    layer.level = level;
     if (name != EMBED_NULL)
     {
-        pixel_name_put(layer->name, PIXEL_NAME, name);
+        pixel_name_put(layer.name, PIXEL_NAME, name);
     }
     else
     {
-        name_numbered(layer->name, PIXEL_NAME, "studio.name.layer", sprite->layers);
+        name_numbered(layer.name, PIXEL_NAME, "studio.name.layer", sprite->layers);
     }
+    pixel_layer_put(sprite, at, &layer);
     doc->layer = at;
     return 1;
 }
@@ -122,7 +123,7 @@ static int selected(const PixelCommandCfg *args)
     const PixelSprite *const sprite = studio_sprite(args->studio);
     for (unsigned int layer = 0u; layer < sprite->layers; layer += 1u)
     {
-        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = sprite->layer[layer].name, .other = args->words[0],
+        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = pixel_layer(sprite, layer).name, .other = args->words[0],
                        .cap = PIXEL_NAME))
         {
             return layer_gone(args, layer);
@@ -181,7 +182,9 @@ static int set(const PixelCommandCfg *args)
     }
     if (args->what == SET_NAME)
     {
-        pixel_name_put(sprite->layer[active].name, PIXEL_NAME, args->words[0]);
+        PixelLayer named = pixel_layer(sprite, active);
+        pixel_name_put(named.name, PIXEL_NAME, args->words[0]);
+        pixel_layer_put(sprite, active, &named);
         return 1;
     }
     // a flag can name its layer, and the active layer stays as it is
@@ -189,15 +192,16 @@ static int set(const PixelCommandCfg *args)
     const unsigned int first = named ? (unsigned int)place : active;
     const StudioRange range = named ? (StudioRange){.layer_from = first, .layer_to = first} : studio_range(studio);
     const unsigned int flag = s_flags[args->what];
-    const unsigned int flags = ~sprite->layer[first].flags & flag;
+    const unsigned int flags = ~pixel_layer(sprite, first).flags & flag;
     for (unsigned int layer = range.layer_from; layer <= range.layer_to; layer += 1u)
     {
-        PixelLayer *const each = &sprite->layer[layer];
-        each->opacity = (args->what == SET_OPACITY)
-                            ? (unsigned int)((opacity > 255) ? 255 : ((opacity < 0) ? 0 : opacity))
-                            : each->opacity;
-        each->blend = (args->what == SET_BLEND) ? blend : each->blend;
-        each->flags = (each->flags & ~flag) | flags;
+        PixelLayer each = pixel_layer(sprite, layer);
+        each.opacity = (args->what == SET_OPACITY)
+                           ? (unsigned int)((opacity > 255) ? 255 : ((opacity < 0) ? 0 : opacity))
+                           : each.opacity;
+        each.blend = (args->what == SET_BLEND) ? blend : each.blend;
+        each.flags = (each.flags & ~flag) | flags;
+        pixel_layer_put(sprite, layer, &each);
     }
     return 1;
 }
@@ -247,9 +251,10 @@ static int background_made(const PixelCommandCfg *args)
         return 0;
     }
     const PixelSprite *const before = studio_sprite(studio);
-    if ((before->layer[doc->layer].type != PIXEL_LAYER_IMAGE) || ((before->layer[0].flags & PIXEL_BACKGROUND) != 0u))
+    if ((pixel_layer(before, doc->layer).type != PIXEL_LAYER_IMAGE) ||
+        ((pixel_layer(before, 0).flags & PIXEL_BACKGROUND) != 0u))
     {
-        return studio_refused(studio, STUDIO_SAY_LAYER_TYPE, before->layer[doc->layer].name);
+        return studio_refused(studio, STUDIO_SAY_LAYER_TYPE, pixel_layer(before, doc->layer).name);
     }
     PixelSprite *const sprite = pixel_command_edit(args);
     if ((sprite == EMBED_NULL) || !pixel_layers_moved(sprite, doc->layer, 0u, 0u))
@@ -266,7 +271,7 @@ static int background_made(const PixelCommandCfg *args)
             BackgroundUnder under = {sprite, studio->back | 0xff000000u};
             pixel_image_mapped(canvas, words_grounded, &under);
         }
-        sprite->layer[0].flags |= PIXEL_BACKGROUND;
+        pixel_layer_flagged(sprite, 0u, PIXEL_BACKGROUND, 0u);
         done = pixel_canvas_filed(sprite, 0u, frame, canvas);
     }
     return done;
@@ -279,7 +284,7 @@ static int background_freed(const PixelCommandCfg *args)
     {
         return 0;
     }
-    sprite->layer[studio_doc(args->studio)->layer].flags &= ~PIXEL_BACKGROUND;
+    pixel_layer_flagged(sprite, studio_doc(args->studio)->layer, 0u, PIXEL_BACKGROUND);
     return 1;
 }
 
@@ -289,9 +294,11 @@ static int tiled(const PixelCommandCfg *args)
     const unsigned int layer = studio_doc(studio)->layer;
     const PixelSprite *const before = studio_sprite(studio);
     const int to_tiles = args->what != 0u;
-    if ((before->layers == 0u) || (before->layer[layer].type != (to_tiles ? PIXEL_LAYER_IMAGE : PIXEL_LAYER_TILEMAP)))
+    if ((before->layers == 0u) ||
+        (pixel_layer(before, layer).type != (to_tiles ? PIXEL_LAYER_IMAGE : PIXEL_LAYER_TILEMAP)))
     {
-        return studio_refused(studio, STUDIO_SAY_LAYER_TYPE, (before->layers != 0u) ? before->layer[layer].name : "");
+        return studio_refused(studio, STUDIO_SAY_LAYER_TYPE,
+                              (before->layers != 0u) ? pixel_layer(before, layer).name : "");
     }
     const int width = pixel_word_number(args, 0u, (before->grid.width > 0) ? before->grid.width : 16);
     const int height = pixel_word_number(args, 1u, (before->grid.height > 0) ? before->grid.height : 16);
@@ -323,13 +330,14 @@ static int duplicated(const PixelCommandCfg *args)
     }
     for (unsigned int at = 0u; at < count; at += 1u)
     {
-        sprite->layer[end + at] = sprite->layer[from + at];
-        sprite->layer[end + at].flags &= ~PIXEL_BACKGROUND;
+        PixelLayer layer = pixel_layer(sprite, from + at);
+        layer.flags &= ~PIXEL_BACKGROUND;
+        pixel_layer_put(sprite, end + at, &layer);
         for (unsigned int frame = 0u; frame < sprite->frames; frame += 1u)
         {
-            PixelCel *const to = pixel_cel(sprite, end + at, frame);
-            *to = *pixel_cel(sprite, from + at, frame);
-            to->image = (to->image != EMBED_NULL) ? pixel_image_held(to->image) : EMBED_NULL;
+            const PixelCel cel = pixel_cel(sprite, from + at, frame);
+            (void)pixel_image_held(cel.image);
+            pixel_cel_changed(sprite, end + at, frame, &cel);
         }
     }
     doc->layer = end;
@@ -341,11 +349,11 @@ static int merged(const PixelCommandCfg *args)
     Studio *const studio = args->studio;
     StudioDoc *const doc = studio_doc(studio);
     const PixelSprite *const before = studio_sprite(studio);
-    if ((before->layers < 2u) || (doc->layer == 0u) || (before->layer[doc->layer].type == PIXEL_LAYER_GROUP) ||
-        (before->layer[doc->layer - 1u].type == PIXEL_LAYER_GROUP))
+    if ((before->layers < 2u) || (doc->layer == 0u) || (pixel_layer(before, doc->layer).type == PIXEL_LAYER_GROUP) ||
+        (pixel_layer(before, doc->layer - 1u).type == PIXEL_LAYER_GROUP))
     {
         return studio_refused(studio, STUDIO_SAY_LAYER_TYPE,
-                              (before->layers != 0u) ? before->layer[doc->layer].name : "");
+                              (before->layers != 0u) ? pixel_layer(before, doc->layer).name : "");
     }
     PixelSprite *const sprite = pixel_command_edit(args);
     const int done = (sprite != EMBED_NULL) && pixel_layer_merged(sprite, doc->layer);
@@ -374,7 +382,7 @@ static int moved(const PixelCommandCfg *args)
         return studio_refused(studio, STUDIO_SAY_LAYER_UNKNOWN, args->words[0]);
     }
     const unsigned int place = (unsigned int)to;
-    const unsigned int level = (place < before->layers) ? before->layer[place].level : 0u;
+    const unsigned int level = (place < before->layers) ? pixel_layer(before, place).level : 0u;
     const unsigned int count = pixel_layer_end(before, doc->layer) - doc->layer;
     PixelSprite *const sprite = pixel_command_edit(args);
     const int done = (sprite != EMBED_NULL) && pixel_layers_moved(sprite, doc->layer, place, level);

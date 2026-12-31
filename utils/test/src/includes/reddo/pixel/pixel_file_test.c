@@ -53,7 +53,7 @@ static PixelSprite *sprite_made(unsigned int frames, unsigned int colors, int cl
     for (unsigned int frame = 0u; frame < frames; frame += 1u)
     {
         pixel_cel_put(sprite, 0u, frame, image_made(frame, colors, clear), 0, 0);
-        sprite->duration[frame] = 50u + (50u * frame);
+        pixel_duration_put(sprite, frame, 50u + (50u * frame));
     }
     return sprite;
 }
@@ -153,6 +153,14 @@ static void formats_checked(void)
     }
 }
 
+static void layer_named(PixelSprite *sprite, unsigned int at, const char *name, unsigned int opacity)
+{
+    PixelLayer layer = pixel_layer(sprite, at);
+    pixel_name_put(layer.name, PIXEL_NAME, name);
+    layer.opacity = opacity;
+    pixel_layer_put(sprite, at, &layer);
+}
+
 // a sprite with two layers, a linked cel, a tag and a slice, in the file `name` and back
 static void whole_checked(const char *name)
 {
@@ -160,49 +168,42 @@ static void whole_checked(const char *name)
     int whole = pixel_layers_opened(sprite, 1u, 1u);
     pixel_preset(sprite, PIXEL_PRESET_DB32);
     sprite->palette[7] = 0x80402010u;
-    pixel_name_put(sprite->layer[0].name, PIXEL_NAME, "ground");
-    pixel_name_put(sprite->layer[1].name, PIXEL_NAME, "front \xc3\xa9");
-    sprite->layer[1].opacity = 128u;
+    layer_named(sprite, 0u, "ground", 255u);
+    layer_named(sprite, 1u, "front \xc3\xa9", 128u);
     pixel_cel_put(sprite, 1u, 1u, image_made(9u, 8u, 1), -3, 5);
-    pixel_cel(sprite, 1u, 1u)->opacity = 200u;
-    PixelTag *const tag = pixel_tag_added(sprite, 0u);
-    PixelSlice *const slice = pixel_slice_added(sprite, 0u);
-    whole = whole && (tag != EMBED_NULL) && (slice != EMBED_NULL);
-    if (whole)
-    {
-        tag->from = 1u;
-        tag->to = 2u;
-        tag->direction = 2u;
-        pixel_name_put(tag->name, PIXEL_NAME, "run");
-        slice->box = (Rect){2, 3, 10, 11};
-        pixel_name_put(slice->name, PIXEL_NAME, "hat");
-    }
+    PixelCel put = pixel_cel(sprite, 1u, 1u);
+    put.opacity = 200u;
+    pixel_cel_changed(sprite, 1u, 1u, &put);
+    whole = whole && pixel_tag_added(sprite, 0u, &(PixelTag){.from = 1u, .to = 2u, .direction = 2u, .name = "run"}) &&
+            pixel_slice_added(sprite, 0u, &(PixelSlice){.box = {2, 3, 10, 11}, .name = "hat"});
     const PixelExport how = {.to = CHECK_FRAMES - 1u, .scale = 1u, .layer = PIXEL_NONE};
     PixelSprite *const read =
         (whole && pixel_file_written(sprite, path_of(name), &how)) ? pixel_file_read(path_of(name)) : EMBED_NULL;
     check_that(frames_equal(sprite, read), "a sprite with two layers shows the same frames");
     if (read != EMBED_NULL)
     {
-        check_that((read->layers == 2u) && (read->layer[1].opacity == 128u) &&
-                       EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = read->layer[1].name, .other = "front \xc3\xa9",
-                                  .cap = PIXEL_NAME),
+        check_that((read->layers == 2u) && (pixel_layer(read, 1).opacity == 128u) &&
+                       EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = pixel_layer(read, 1).name,
+                                  .other = "front \xc3\xa9", .cap = PIXEL_NAME),
                    "the layers keep their names and their opacity");
-        const PixelCel *const cel = pixel_cel(read, 1u, 1u);
-        check_that((cel != EMBED_NULL) && (cel->x == -3) && (cel->y == 5) && (cel->opacity == 200u),
+        const PixelCel cel = pixel_cel(read, 1u, 1u);
+        check_that((cel.image != EMBED_NULL) && (cel.x == -3) && (cel.y == 5) && (cel.opacity == 200u),
                    "a cel keeps its place and its opacity");
         check_that((read->colors == 32u) && (read->palette[7] == 0x80402010u) &&
                        (read->palette[31] == sprite->palette[31]),
                    "the palette keeps its colors and their alpha");
-        check_that((read->duration[0] == 50u) && (read->duration[2] == 150u), "the frames keep their times");
-        check_that(
-            (read->tags == 1u) && (read->tag[0].from == 1u) && (read->tag[0].to == 2u) &&
-                (read->tag[0].direction == 2u) &&
-                EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = read->tag[0].name, .other = "run", .cap = PIXEL_NAME),
-            "the tag keeps its frames, its direction and its name");
-        check_that(
-            (read->slices == 1u) && (read->slice[0].box.x == 2) && (read->slice[0].box.height == 11) &&
-                EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = read->slice[0].name, .other = "hat", .cap = PIXEL_NAME),
-            "the slice keeps its box and its name");
+        check_that((pixel_duration(read, 0) == 50u) && (pixel_duration(read, 2) == 150u),
+                   "the frames keep their times");
+        check_that((read->tags == 1u) && (pixel_tag(read, 0).from == 1u) && (pixel_tag(read, 0).to == 2u) &&
+                       (pixel_tag(read, 0).direction == 2u) &&
+                       EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = pixel_tag(read, 0).name, .other = "run",
+                                  .cap = PIXEL_NAME),
+                   "the tag keeps its frames, its direction and its name");
+        check_that((read->slices == 1u) && (pixel_slice(read, 0).box.x == 2) &&
+                       (pixel_slice(read, 0).box.height == 11) &&
+                       EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = pixel_slice(read, 0).name, .other = "hat",
+                                  .cap = PIXEL_NAME),
+                   "the slice keeps its box and its name");
     }
     pixel_sprite_free(read);
     pixel_sprite_free(sprite);
@@ -252,16 +253,10 @@ static void sheets_checked(void)
     static char s_image[PATH_MAX_LEN];
     static char s_data[PATH_MAX_LEN];
     PixelSprite *const sprite = sprite_made(CHECK_FRAMES, 64u, 0);
-    PixelTag *const tag = pixel_tag_added(sprite, 0u);
-    tag->from = 1u;
-    tag->to = 2u;
-    pixel_name_put(tag->name, PIXEL_NAME, "run \"fast\"");
-    PixelSlice *const slice = pixel_slice_added(sprite, 0u);
-    slice->box = (Rect){1, 2, 3, 4};
-    slice->flags = PIXEL_SLICE_PIVOT;
-    slice->pivot_x = 5;
-    pixel_name_put(slice->name, PIXEL_NAME, "hat");
-    pixel_name_put(sprite->layer[0].name, PIXEL_NAME, "ground");
+    (void)pixel_tag_added(sprite, 0u, &(PixelTag){.from = 1u, .to = 2u, .name = "run \"fast\""});
+    (void)pixel_slice_added(
+        sprite, 0u, &(PixelSlice){.box = {1, 2, 3, 4}, .flags = PIXEL_SLICE_PIVOT, .pivot_x = 5, .name = "hat"});
+    layer_named(sprite, 0u, "ground", 255u);
     (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_image, .cap = PATH_MAX_LEN, .src = path_of("sheet.png"));
     (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_data, .cap = PATH_MAX_LEN, .src = path_of("sheet.json"));
     PixelSheet sheet = {.image = s_image,

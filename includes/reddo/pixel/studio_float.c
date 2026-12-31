@@ -124,17 +124,17 @@ static void range_turned(Studio *studio, PixelSprite *sprite, const PixelSprite 
     const StudioRange range = studio_range(studio);
     for (unsigned int layer = range.layer_from; layer <= range.layer_to; layer += 1u)
     {
-        if ((sprite->layer[layer].type != PIXEL_LAYER_IMAGE) || !pixel_layer_has(sprite, layer, PIXEL_EDITABLE))
+        if ((pixel_layer(sprite, layer).type != PIXEL_LAYER_IMAGE) || !pixel_layer_has(sprite, layer, PIXEL_EDITABLE))
         {
             continue;
         }
         for (unsigned int frame = range.frame_from; frame <= range.frame_to; frame += 1u)
         {
-            const PixelCel *const cel = pixel_cel(from, layer, frame);
-            const PixelCel *const active = pixel_cel(from, doc->layer, doc->frame);
+            const PixelCel cel = pixel_cel(from, layer, frame);
+            const PixelCel active = pixel_cel(from, doc->layer, doc->frame);
             const int same =
-                (layer == doc->layer) && ((frame == doc->frame) || ((cel->link != 0u) && (cel->link == active->link)));
-            if (same || (cel->image == EMBED_NULL) || studio_linked_before(from, &range, layer, frame))
+                (layer == doc->layer) && ((frame == doc->frame) || ((cel.link != 0u) && (cel.link == active.link)));
+            if (same || (cel.image == EMBED_NULL) || studio_linked_before(from, &range, layer, frame))
             {
                 continue;
             }
@@ -228,7 +228,7 @@ int studio_copied(Studio *studio, int merged)
         clip->range.kind = doc->range.kind;
         return 1;
     }
-    if (!merged && ((sprite->layers == 0u) || (sprite->layer[doc->layer].type == PIXEL_LAYER_GROUP)))
+    if (!merged && ((sprite->layers == 0u) || (pixel_layer(sprite, doc->layer).type == PIXEL_LAYER_GROUP)))
     {
         return studio_refused(studio, STUDIO_SAY_LAYER_EMPTY, EMBED_NULL);
     }

@@ -286,18 +286,18 @@ int studio_paintable(Studio *studio)
     {
         return studio_refused(studio, STUDIO_SAY_LAYER_NONE, EMBED_NULL);
     }
-    const PixelLayer *const layer = &sprite->layer[doc->layer];
-    if (layer->type == PIXEL_LAYER_GROUP)
+    const PixelLayer layer = pixel_layer(sprite, doc->layer);
+    if (layer.type == PIXEL_LAYER_GROUP)
     {
-        return studio_refused(studio, STUDIO_SAY_LAYER_GROUP, layer->name);
+        return studio_refused(studio, STUDIO_SAY_LAYER_GROUP, layer.name);
     }
     if (!pixel_layer_has(sprite, doc->layer, PIXEL_VISIBLE))
     {
-        return studio_refused(studio, STUDIO_SAY_LAYER_HIDDEN, layer->name);
+        return studio_refused(studio, STUDIO_SAY_LAYER_HIDDEN, layer.name);
     }
     if (!pixel_layer_has(sprite, doc->layer, PIXEL_EDITABLE))
     {
-        return studio_refused(studio, STUDIO_SAY_LAYER_LOCKED, layer->name);
+        return studio_refused(studio, STUDIO_SAY_LAYER_LOCKED, layer.name);
     }
     return 1;
 }
@@ -331,10 +331,10 @@ StudioRange studio_range(const Studio *studio)
 
 int studio_linked_before(const PixelSprite *sprite, const StudioRange *range, unsigned int layer, unsigned int frame)
 {
-    const unsigned int link = pixel_cel(sprite, layer, frame)->link;
+    const unsigned int link = pixel_cel(sprite, layer, frame).link;
     for (unsigned int at = range->frame_from; (link != 0u) && (at < frame); at += 1u)
     {
-        if (pixel_cel(sprite, layer, at)->link == link)
+        if (pixel_cel(sprite, layer, at).link == link)
         {
             return 1;
         }
@@ -344,13 +344,13 @@ int studio_linked_before(const PixelSprite *sprite, const StudioRange *range, un
 
 embed_u32 studio_word(const PixelSprite *sprite, unsigned int layer, Color color)
 {
-    const int background = (layer < sprite->layers) && ((sprite->layer[layer].flags & PIXEL_BACKGROUND) != 0u);
+    const int background = (layer < sprite->layers) && ((pixel_layer(sprite, layer).flags & PIXEL_BACKGROUND) != 0u);
     return pixel_color_word(sprite, background ? (color | 0xff000000u) : color);
 }
 
 embed_u32 studio_empty_word(const Studio *studio, const PixelSprite *sprite, unsigned int layer)
 {
-    const int background = (layer < sprite->layers) && ((sprite->layer[layer].flags & PIXEL_BACKGROUND) != 0u);
+    const int background = (layer < sprite->layers) && ((pixel_layer(sprite, layer).flags & PIXEL_BACKGROUND) != 0u);
     return background ? studio_word(sprite, layer, studio->back) : pixel_clear_word(sprite);
 }
 
@@ -361,27 +361,27 @@ int studio_canvas_put(Studio *studio, PixelSprite *sprite, unsigned int layer, u
     {
         return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
     }
-    if (sprite->layer[layer].type == PIXEL_LAYER_TILEMAP)
+    if (pixel_layer(sprite, layer).type == PIXEL_LAYER_TILEMAP)
     {
         const int put = pixel_tiles_put(sprite, layer, frame, canvas, studio_doc(studio)->tile_how);
         pixel_image_free(canvas);
         return put ? 1 : studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
     }
     const embed_u32 clear = pixel_clear_word(sprite);
-    const PixelCel *const cel = pixel_cel(sprite, layer, frame);
+    const PixelCel cel = pixel_cel(sprite, layer, frame);
     const Rect whole = {0, 0, (int)canvas->width, (int)canvas->height};
     PixelImage *merged = canvas;
     int left = 0;
     int top = 0;
-    if (cel->image != EMBED_NULL)
+    if (cel.image != EMBED_NULL)
     {
-        const Rect old = {cel->x, cel->y, (int)cel->image->width, (int)cel->image->height};
+        const Rect old = {cel.x, cel.y, (int)cel.image->width, (int)cel.image->height};
         const Rect joined = pixel_rect_joined(old, whole);
         // the pixels of a cel past the sides of the sprite stay in it
         if ((joined.width != whole.width) || (joined.height != whole.height))
         {
-            merged = pixel_image_part(cel->image,
-                                      (Rect){joined.x - cel->x, joined.y - cel->y, joined.width, joined.height}, clear);
+            merged = pixel_image_part(cel.image,
+                                      (Rect){joined.x - cel.x, joined.y - cel.y, joined.width, joined.height}, clear);
             left = joined.x;
             top = joined.y;
             if (merged != EMBED_NULL)
@@ -396,7 +396,7 @@ int studio_canvas_put(Studio *studio, PixelSprite *sprite, unsigned int layer, u
             }
         }
     }
-    const int background = (sprite->layer[layer].flags & PIXEL_BACKGROUND) != 0u;
+    const int background = (pixel_layer(sprite, layer).flags & PIXEL_BACKGROUND) != 0u;
     const Rect box =
         background ? (Rect){0, 0, (int)merged->width, (int)merged->height} : pixel_image_bounds(merged, clear);
     if (box.width == 0)
@@ -444,9 +444,10 @@ unsigned int studio_tag_at(const PixelSprite *sprite, unsigned int frame)
     unsigned int best = PIXEL_NONE;
     for (unsigned int at = 0u; at < sprite->tags; at += 1u)
     {
-        const PixelTag *const tag = &sprite->tag[at];
-        const int has = (frame >= tag->from) && (frame <= tag->to);
-        if (has && ((best == PIXEL_NONE) || ((tag->to - tag->from) < (sprite->tag[best].to - sprite->tag[best].from))))
+        const PixelTag tag = pixel_tag(sprite, at);
+        const int has = (frame >= tag.from) && (frame <= tag.to);
+        if (has && ((best == PIXEL_NONE) ||
+                    ((tag.to - tag.from) < (pixel_tag(sprite, best).to - pixel_tag(sprite, best).from))))
         {
             best = at;
         }
@@ -457,9 +458,9 @@ unsigned int studio_tag_at(const PixelSprite *sprite, unsigned int frame)
 unsigned int studio_frame_next(const PixelSprite *sprite, unsigned int frame, unsigned int tag, int *way)
 {
     const int tagged = tag < sprite->tags;
-    const unsigned int from = tagged ? sprite->tag[tag].from : 0u;
-    const unsigned int to = tagged ? sprite->tag[tag].to : (sprite->frames - 1u);
-    const unsigned int direction = tagged ? sprite->tag[tag].direction : PIXEL_FORWARD;
+    const unsigned int from = tagged ? pixel_tag(sprite, tag).from : 0u;
+    const unsigned int to = tagged ? pixel_tag(sprite, tag).to : (sprite->frames - 1u);
+    const unsigned int direction = tagged ? pixel_tag(sprite, tag).direction : PIXEL_FORWARD;
     if (*way == 0)
     {
         *way = ((direction == PIXEL_REVERSE) || (direction == PIXEL_PING_PONG_REVERSE)) ? -1 : 1;

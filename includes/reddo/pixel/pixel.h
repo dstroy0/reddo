@@ -178,7 +178,10 @@ typedef struct
 } PixelTileset;
 
 // A sprite: one state of the history. `cels` has a place for each layer of each frame, and the place of a cel is
-// frame * layers + layer. `mask` is the selection, a word of 0 or 1 for each pixel of the sprite, EMBED_NULL for none
+// frame * layers + layer. `mask` is the selection, a word of 0 or 1 for each pixel of the sprite, EMBED_NULL for none.
+//
+// The tables from `layer` to `tileset` grow across the calls, and thus they are on the movable tier. The calls of
+// pixel_sprite.c read and write their records by value
 typedef struct
 {
     unsigned int width;
@@ -197,12 +200,12 @@ typedef struct
     unsigned int tilesets;
     unsigned int links;
     Color *palette;
-    PixelLayer *layer;
-    unsigned int *duration;
-    PixelCel *cel;
-    PixelTag *tag;
-    PixelSlice *slice;
-    PixelTileset *tileset;
+    PlatformArray layer;
+    PlatformArray duration;
+    PlatformArray cel;
+    PlatformArray tag;
+    PlatformArray slice;
+    PlatformArray tileset;
     PixelImage *mask;
     PixelNote note;
 } PixelSprite;
@@ -420,7 +423,25 @@ PixelSprite *pixel_sprite_copied(const PixelSprite *sprite);
 void pixel_sprite_free(PixelSprite *sprite);
 // the bytes of the tables of a sprite, and of each image that `sprite` alone holds
 unsigned long long pixel_sprite_bytes(const PixelSprite *sprite);
-PixelCel *pixel_cel(const PixelSprite *sprite, unsigned int layer, unsigned int frame);
+// The records of the tables by value, and a record put back. A place past the end of a table reads as zero
+PixelLayer pixel_layer(const PixelSprite *sprite, unsigned int at);
+void pixel_layer_put(PixelSprite *sprite, unsigned int at, const PixelLayer *layer);
+PixelTag pixel_tag(const PixelSprite *sprite, unsigned int at);
+void pixel_tag_put(PixelSprite *sprite, unsigned int at, const PixelTag *tag);
+PixelSlice pixel_slice(const PixelSprite *sprite, unsigned int at);
+void pixel_slice_put(PixelSprite *sprite, unsigned int at, const PixelSlice *slice);
+PixelTileset pixel_tileset(const PixelSprite *sprite, unsigned int at);
+void pixel_tileset_put(PixelSprite *sprite, unsigned int at, const PixelTileset *tileset);
+// the time of a frame in milliseconds
+unsigned int pixel_duration(const PixelSprite *sprite, unsigned int frame);
+void pixel_duration_put(PixelSprite *sprite, unsigned int frame, unsigned int duration);
+// a cel by its layer and its frame, and by its place in the table
+PixelCel pixel_cel(const PixelSprite *sprite, unsigned int layer, unsigned int frame);
+void pixel_cel_changed(PixelSprite *sprite, unsigned int layer, unsigned int frame, const PixelCel *cel);
+PixelCel pixel_cel_at(const PixelSprite *sprite, unsigned long long at);
+void pixel_cel_at_put(PixelSprite *sprite, unsigned long long at, const PixelCel *cel);
+// the flags `flags` of a layer set, and those of `off` taken away
+void pixel_layer_flagged(PixelSprite *sprite, unsigned int at, unsigned int flags, unsigned int off);
 // the image and the place of a cel and of each cel linked to it. The cel takes over the reference of `image`
 void pixel_cel_put(PixelSprite *sprite, unsigned int layer, unsigned int frame, PixelImage *image, int x, int y);
 // the word of a pixel with no color on `layer`
@@ -435,12 +456,13 @@ int pixel_layers_opened(PixelSprite *sprite, unsigned int at, unsigned int count
 void pixel_layers_closed(PixelSprite *sprite, unsigned int at, unsigned int count);
 int pixel_frames_opened(PixelSprite *sprite, unsigned int at, unsigned int count);
 void pixel_frames_closed(PixelSprite *sprite, unsigned int at, unsigned int count);
-PixelTag *pixel_tag_added(PixelSprite *sprite, unsigned int at);
+int pixel_tag_added(PixelSprite *sprite, unsigned int at, const PixelTag *tag);
 void pixel_tag_removed(PixelSprite *sprite, unsigned int at);
-// The slice at `at` is new, in a group of its own
-PixelSlice *pixel_slice_added(PixelSprite *sprite, unsigned int at);
+// The slice at `at` is new, in a group of its own whatever `slice` says
+int pixel_slice_added(PixelSprite *sprite, unsigned int at, const PixelSlice *slice);
 void pixel_slice_removed(PixelSprite *sprite, unsigned int at);
-PixelTileset *pixel_tileset_added(PixelSprite *sprite);
+// The tileset goes last, and the sprite takes over the reference of its image
+int pixel_tileset_added(PixelSprite *sprite, const PixelTileset *tileset);
 // the layer after the last one inside the group `layer`, and the group that holds `layer`, PIXEL_NONE for none
 unsigned int pixel_layer_end(const PixelSprite *sprite, unsigned int layer);
 unsigned int pixel_layer_parent(const PixelSprite *sprite, unsigned int layer);
@@ -448,7 +470,7 @@ unsigned int pixel_layer_parent(const PixelSprite *sprite, unsigned int layer);
 int pixel_layer_has(const PixelSprite *sprite, unsigned int layer, unsigned int flag);
 // the layers from `from` moved before the layer `to`, with the level of the first changed to `level`
 int pixel_layers_moved(PixelSprite *sprite, unsigned int from, unsigned int to, unsigned int level);
-int pixel_frames_moved(PixelSprite *sprite, unsigned int from, unsigned int count, unsigned int to);
+void pixel_frames_moved(PixelSprite *sprite, unsigned int from, unsigned int count, unsigned int to);
 
 // ---- pixel_render.c ----
 

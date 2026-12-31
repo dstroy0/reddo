@@ -211,25 +211,32 @@ static void part_named(const SheetData *data, const SheetPart *part, char *name)
     {
         fill.value[PIXEL_PART_EXTENSION] = (PixelFillValue){PIXEL_FILL_TEXT, 0u, sheet->title + stem + 1ULL};
     }
+    // the names stay here until the line has them
+    PixelLayer layer = {0};
+    PixelLayer over = {0};
+    PixelTag tag = {0};
     if (part->layer != PIXEL_NONE)
     {
-        fill.value[PIXEL_PART_LAYER] = (PixelFillValue){PIXEL_FILL_TEXT, 0u, sprite->layer[part->layer].name};
+        layer = pixel_layer(sprite, part->layer);
+        fill.value[PIXEL_PART_LAYER] = (PixelFillValue){PIXEL_FILL_TEXT, 0u, layer.name};
         const unsigned int group = pixel_layer_parent(sprite, part->layer);
         if (group != PIXEL_NONE)
         {
-            fill.value[PIXEL_PART_GROUP] = (PixelFillValue){PIXEL_FILL_TEXT, 0u, sprite->layer[group].name};
+            over = pixel_layer(sprite, group);
+            fill.value[PIXEL_PART_GROUP] = (PixelFillValue){PIXEL_FILL_TEXT, 0u, over.name};
         }
     }
     // the smallest tag that has the frame
     unsigned int span = PIXEL_NONE;
     for (unsigned int at = 0u; at < sprite->tags; at += 1u)
     {
-        const PixelTag *const tag = &sprite->tag[at];
-        if ((part->frame >= tag->from) && (part->frame <= tag->to) && ((tag->to - tag->from) < span))
+        const PixelTag read = pixel_tag(sprite, at);
+        if ((part->frame >= read.from) && (part->frame <= read.to) && ((read.to - read.from) < span))
         {
-            span = tag->to - tag->from;
-            fill.value[PIXEL_PART_TAG] = (PixelFillValue){PIXEL_FILL_TEXT, 0u, tag->name};
-            fill.value[PIXEL_PART_TAG_FRAME].number = part->frame - tag->from;
+            span = read.to - read.from;
+            tag = read;
+            fill.value[PIXEL_PART_TAG] = (PixelFillValue){PIXEL_FILL_TEXT, 0u, tag.name};
+            fill.value[PIXEL_PART_TAG_FRAME].number = part->frame - tag.from;
         }
     }
     VerbaLinea line = mmgr_line_over(name, DATA_NAME);
@@ -271,7 +278,7 @@ static unsigned int frames_put(SheetData *data, const Reddo2dRuleRecord *record)
                                     NONE,
                                     NONE,
                                     NONE,
-                                    NUMBER(data->sprite->duration[part->frame])};
+                                    NUMBER(pixel_duration(data->sprite, part->frame))};
         const StatementWord key = (sheet->array != 0u) ? (StatementWord){EMBED_NULL, 0u} : text_quoted(data, name);
         object_put(data, key, record, VALUES(values));
     }
@@ -282,14 +289,14 @@ static unsigned int tags_put(SheetData *data, const Reddo2dRuleRecord *record)
 {
     for (unsigned int at = 0u; at < data->sprite->tags; at += 1u)
     {
-        const PixelTag *const tag = &data->sprite->tag[at];
-        const DataValue values[] = {TEXT(tag->name),
-                                    NUMBER(tag->from),
-                                    NUMBER(tag->to),
-                                    TEXT(pixel_word(PIXEL_WORDS_DIRECTION, tag->direction)),
-                                    (tag->repeat != 0u) ? NUMBER(tag->repeat) : NONE,
-                                    note_color(&tag->note),
-                                    note_text(&tag->note)};
+        const PixelTag tag = pixel_tag(data->sprite, at);
+        const DataValue values[] = {TEXT(tag.name),
+                                    NUMBER(tag.from),
+                                    NUMBER(tag.to),
+                                    TEXT(pixel_word(PIXEL_WORDS_DIRECTION, tag.direction)),
+                                    (tag.repeat != 0u) ? NUMBER(tag.repeat) : NONE,
+                                    note_color(&tag.note),
+                                    note_text(&tag.note)};
         item_put(data, record, VALUES(values));
     }
     return data->sprite->tags;
@@ -307,13 +314,13 @@ static unsigned int cels_put(SheetData *data, const Reddo2dRuleRecord *record)
     unsigned int count = 0u;
     for (unsigned int frame = 0u; frame < data->sprite->frames; frame += 1u)
     {
-        const PixelCel *const cel = pixel_cel(data->sprite, data->inside, frame);
-        if (!cel_told(cel))
+        const PixelCel cel = pixel_cel(data->sprite, data->inside, frame);
+        if (!cel_told(&cel))
         {
             continue;
         }
-        const DataValue values[] = {NUMBER(frame), NUMBER(cel->opacity), (cel->z != 0) ? NUMBER(cel->z) : NONE,
-                                    note_color(&cel->note), note_text(&cel->note)};
+        const DataValue values[] = {NUMBER(frame), NUMBER(cel.opacity), (cel.z != 0) ? NUMBER(cel.z) : NONE,
+                                    note_color(&cel.note), note_text(&cel.note)};
         item_put(data, record, VALUES(values));
         count += 1u;
     }
@@ -325,21 +332,23 @@ static unsigned int layers_put(SheetData *data, const Reddo2dRuleRecord *record)
     const PixelSprite *const sprite = data->sprite;
     for (unsigned int at = 0u; at < sprite->layers; at += 1u)
     {
-        const PixelLayer *const layer = &sprite->layer[at];
-        const int group = layer->type == PIXEL_LAYER_GROUP;
+        const PixelLayer layer = pixel_layer(sprite, at);
+        const int group = layer.type == PIXEL_LAYER_GROUP;
         const unsigned int holder = pixel_layer_parent(sprite, at);
+        const PixelLayer over = pixel_layer(sprite, holder);
         int told = 0;
         for (unsigned int frame = 0u; frame < sprite->frames; frame += 1u)
         {
-            told = told || cel_told(pixel_cel(sprite, at, frame));
+            const PixelCel cel = pixel_cel(sprite, at, frame);
+            told = told || cel_told(&cel);
         }
         data->inside = at;
-        const DataValue values[] = {TEXT(layer->name),
-                                    (holder != PIXEL_NONE) ? TEXT(sprite->layer[holder].name) : NONE,
-                                    group ? NONE : NUMBER(layer->opacity),
-                                    group ? NONE : TEXT(pixel_word(PIXEL_WORDS_BLEND, layer->blend)),
-                                    note_color(&layer->note),
-                                    note_text(&layer->note),
+        const DataValue values[] = {TEXT(layer.name),
+                                    (holder != PIXEL_NONE) ? TEXT(over.name) : NONE,
+                                    group ? NONE : NUMBER(layer.opacity),
+                                    group ? NONE : TEXT(pixel_word(PIXEL_WORDS_BLEND, layer.blend)),
+                                    note_color(&layer.note),
+                                    note_text(&layer.note),
                                     told ? ITEMS(cels_put) : NONE};
         item_put(data, record, VALUES(values));
     }
@@ -349,29 +358,29 @@ static unsigned int layers_put(SheetData *data, const Reddo2dRuleRecord *record)
 static unsigned int keys_put(SheetData *data, const Reddo2dRuleRecord *record)
 {
     const PixelSprite *const sprite = data->sprite;
-    const unsigned int group = sprite->slice[data->inside].group;
+    const unsigned int group = pixel_slice(sprite, data->inside).group;
     unsigned int count = 0u;
-    for (unsigned int at = data->inside; (at < sprite->slices) && (sprite->slice[at].group == group); at += 1u)
+    for (unsigned int at = data->inside; (at < sprite->slices) && (pixel_slice(sprite, at).group == group); at += 1u)
     {
-        const PixelSlice *const key = &sprite->slice[at];
-        const DataValue frame[] = {NUMBER(key->frame),     OPEN,
-                                   NUMBER(key->box.x),     NUMBER(key->box.y),
-                                   NUMBER(key->box.width), NUMBER(key->box.height)};
-        const DataValue center[] = {OPEN, NUMBER(key->center.x), NUMBER(key->center.y), NUMBER(key->center.width),
-                                    NUMBER(key->center.height)};
-        const DataValue pivot[] = {OPEN, NUMBER(key->pivot_x), NUMBER(key->pivot_y)};
+        const PixelSlice key = pixel_slice(sprite, at);
+        const DataValue frame[] = {NUMBER(key.frame),     OPEN,
+                                   NUMBER(key.box.x),     NUMBER(key.box.y),
+                                   NUMBER(key.box.width), NUMBER(key.box.height)};
+        const DataValue center[] = {OPEN, NUMBER(key.center.x), NUMBER(key.center.y), NUMBER(key.center.width),
+                                    NUMBER(key.center.height)};
+        const DataValue pivot[] = {OPEN, NUMBER(key.pivot_x), NUMBER(key.pivot_y)};
         DataValue values[16];
         unsigned int put = 6u;
         pixel_copy(values, frame, EMBED_SIZEOF(frame));
         values[put] = NONE;
-        if ((key->flags & PIXEL_SLICE_CENTER) != 0u)
+        if ((key.flags & PIXEL_SLICE_CENTER) != 0u)
         {
             pixel_copy(values + put, center, EMBED_SIZEOF(center));
             put += 4u;
         }
         put += 1u;
         values[put] = NONE;
-        if ((key->flags & PIXEL_SLICE_PIVOT) != 0u)
+        if ((key.flags & PIXEL_SLICE_PIVOT) != 0u)
         {
             pixel_copy(values + put, pivot, EMBED_SIZEOF(pivot));
             put += 2u;
@@ -388,14 +397,13 @@ static unsigned int slices_put(SheetData *data, const Reddo2dRuleRecord *record)
     unsigned int count = 0u;
     for (unsigned int at = 0u; at < sprite->slices; at += 1u)
     {
-        const PixelSlice *const slice = &sprite->slice[at];
-        if ((at != 0u) && (sprite->slice[at - 1u].group == slice->group))
+        const PixelSlice slice = pixel_slice(sprite, at);
+        if ((at != 0u) && (pixel_slice(sprite, at - 1u).group == slice.group))
         {
             continue;
         }
         data->inside = at;
-        const DataValue values[] = {TEXT(slice->name), note_color(&slice->note), note_text(&slice->note),
-                                    ITEMS(keys_put)};
+        const DataValue values[] = {TEXT(slice.name), note_color(&slice.note), note_text(&slice.note), ITEMS(keys_put)};
         item_put(data, record, VALUES(values));
         count += 1u;
     }

@@ -240,14 +240,12 @@ static int slice_made(const PixelCommandCfg *args)
         return studio_refused(args->studio, STUDIO_SAY_WORDS, args->name);
     }
     PixelSprite *const sprite = pixel_command_edit(args);
-    PixelSlice *const slice = (sprite != EMBED_NULL) ? pixel_slice_added(sprite, sprite->slices) : EMBED_NULL;
-    if (slice == EMBED_NULL)
+    if (sprite == EMBED_NULL)
     {
         return 0;
     }
-    slice->box = box;
-    slice->note.color = args->studio->fore;
-    VerbaLinea line = mmgr_line_over(slice->name, PIXEL_NAME);
+    PixelSlice slice = {.box = box, .note = {.color = args->studio->fore}};
+    VerbaLinea line = mmgr_line_over(slice.name, PIXEL_NAME);
     if (args->count > 4u)
     {
         mmgr_line_put(&line, args->words[4]);
@@ -257,18 +255,18 @@ static int slice_made(const PixelCommandCfg *args)
         command_line_message_put(&(MessageCfg){.id = "studio.name.slice",
                                                .out = &line,
                                                .number_names = (const char *const[]){"number"},
-                                               .numbers = (const unsigned long long[]){sprite->slices},
+                                               .numbers = (const unsigned long long[]){sprite->slices + 1ULL},
                                                .number_count = 1u});
     }
     (void)mmgr_line_finish(&line);
-    return 1;
+    return pixel_slice_added(sprite, sprite->slices, &slice);
 }
 
 static int slice_deleted(const PixelCommandCfg *args)
 {
     const PixelSprite *const before = studio_sprite(args->studio);
     unsigned int at = 0u;
-    while ((at < before->slices) && !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = before->slice[at].name,
+    while ((at < before->slices) && !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = pixel_slice(before, at).name,
                                                 .other = args->words[0], .cap = PIXEL_NAME))
     {
         at += 1u;

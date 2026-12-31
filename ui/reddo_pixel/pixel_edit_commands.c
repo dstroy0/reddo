@@ -27,7 +27,7 @@ static int canvases_run(const PixelCommandCfg *args, CanvasRun run)
     int done = sprite != EMBED_NULL;
     for (unsigned int layer = range.layer_from; done && (layer <= range.layer_to); layer += 1u)
     {
-        if ((sprite->layer[layer].type == PIXEL_LAYER_GROUP) || !pixel_layer_has(sprite, layer, PIXEL_EDITABLE))
+        if ((pixel_layer(sprite, layer).type == PIXEL_LAYER_GROUP) || !pixel_layer_has(sprite, layer, PIXEL_EDITABLE))
         {
             continue;
         }
@@ -114,8 +114,8 @@ static int range_pasted(const PixelCommandCfg *args)
     for (unsigned int at = range.layer_from; done && (at <= range.layer_to); at += 1u)
     {
         const unsigned int layer = doc->layer + (at - range.layer_from);
-        if ((layer >= sprite->layers) || (sprite->layer[layer].type != PIXEL_LAYER_IMAGE) ||
-            (from->layer[at].type == PIXEL_LAYER_GROUP))
+        if ((layer >= sprite->layers) || (pixel_layer(sprite, layer).type != PIXEL_LAYER_IMAGE) ||
+            (pixel_layer(from, at).type == PIXEL_LAYER_GROUP))
         {
             continue;
         }
@@ -131,7 +131,9 @@ static int range_pasted(const PixelCommandCfg *args)
                 pixel_colors_worded(sprite, put);
             }
             pixel_image_free(canvas);
-            pixel_cel(sprite, layer, first + frame)->link = 0u;
+            PixelCel cel = pixel_cel(sprite, layer, first + frame);
+            cel.link = 0u;
+            pixel_cel_changed(sprite, layer, first + frame, &cel);
             done = pixel_canvas_filed(sprite, layer, first + frame, put);
         }
     }
