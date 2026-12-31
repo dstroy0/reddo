@@ -141,6 +141,9 @@ static void fits_checked(void)
     const Reddo2dFit none = fit_in(REDDO2D_CROP_NONE, REDDO2D_SNAPPING_NONE, 0u, 0u);
     check_that((none.width == 960u) && (none.height == 540u) && (none.pictured == 0u),
                "a caller with no window takes the window box");
+    const Reddo2dFit small = fit_in(REDDO2D_CROP_WINDOWBOX, REDDO2D_SNAPPING_NONE, 940u, 700u);
+    check_that((small.width == 960u) && (small.height == 540u) && (small.pictured == 1u),
+               "a window smaller than the view shows a picture of the view");
     const Reddo2dFit fill = fit_of(REDDO2D_CROP_STRETCH_FILL, REDDO2D_SNAPPING_NONE);
     check_that((fill.width == 960u) && (fill.height == 540u) && (fill.margin_x == 0u) && (fill.margin_y == 0u) &&
                    (fill.drawn == 3u) && (fill.pictured == 1u),

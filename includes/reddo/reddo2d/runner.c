@@ -92,7 +92,11 @@ void reddo2d_runner_fitted(const Reddo2dRunnerCfg *args)
     const unsigned int margin_x = (((width - across + 1u) / 2u) + zoom - 1u) / zoom;
     const unsigned int margin_y = (((height - down + 1u) / 2u) + zoom - 1u) / zoom;
     const int upscaled = (game->grid_snapping == REDDO2D_SNAPPING_UPSCALE) && (zoom > 1u);
-    const int pictured = upscaled || wide || tall || (crop == REDDO2D_CROP_STRETCH_FILL) || (game->view_sized != 0u);
+    // a window smaller than the view shows a picture of the view made smaller. A window with no size yet is not one
+    const int small = ((args->window_width != 0u) && (args->window_width < across)) ||
+                      ((args->window_height != 0u) && (args->window_height < down));
+    const int pictured =
+        upscaled || wide || tall || small || (crop == REDDO2D_CROP_STRETCH_FILL) || (game->view_sized != 0u);
     *args->fit_out = (Reddo2dFit){.drawn = upscaled ? 1u : zoom,
                                   .margin_x = margin_x,
                                   .margin_y = margin_y,

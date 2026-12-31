@@ -203,6 +203,16 @@ static void game_bar_drawn(GameCompositor *game)
                .color = GAME_BAR_STEPS);
 }
 
+// 1 where the view of `game` fills its window: with Stretch Fill, and in a window that is smaller than the view
+static int game_fills(const GameCompositor *game)
+{
+    unsigned int across = 0u;
+    unsigned int down = 0u;
+    game_window(game, &across, &down);
+    return (game->runner.play.game.crop_frame == REDDO2D_CROP_STRETCH_FILL) ||
+           (across < game->runner.play.game.view_width) || (down < game->runner.play.game.view_height);
+}
+
 // 1 where the view of `game` and its texts have the whole scale `scale` and the fit of a window of `width` by `height`
 static int game_fitted(const GameCompositor *game, unsigned int scale, unsigned int width, unsigned int height)
 {
@@ -222,12 +232,12 @@ static void game_texts_shown(GameCompositor *game, Raster *raster, CompositorRec
 }
 
 // The box `made` of the picture of `game` put into the frame, with the texts over it. The picture stands at `clip` of
-// the frame. With Stretch Fill, the texts draw into the picture, and thus they stretch with it. A `whole` that is 1
-// puts all of the picture and its bands into the frame. The answer is the rectangle of the frame that changed
+// the frame. Where the view fills the window, the texts draw into the picture, and thus they stretch with it. A `whole`
+// that is 1 puts all of the picture and its bands into the frame. The answer is the rectangle of the frame that changed
 static Rect game_framed(GameCompositor *game, CompositorRect clip, CompositorRect made, int whole)
 {
     Raster *const frame = &game->frame;
-    if (game->runner.play.game.crop_frame == REDDO2D_CROP_STRETCH_FILL)
+    if (game_fills(game))
     {
         game_texts_shown(game, &game->runner.picture, made);
         return EMBED_CALL(reddo2d_runner.stretched, Reddo2dRunnerCfg, .runner_read = &game->runner, .raster = frame,
@@ -246,7 +256,7 @@ static Rect game_framed(GameCompositor *game, CompositorRect clip, CompositorRec
 // goes into the frame. The texts draw inside that box, and the system shows its rows alone. A start, or a change of
 // the size of the window, makes and shows the whole frame.
 //
-// A window smaller than the view shows nothing new, but with Stretch Fill it shows the view at the scale 1 made smaller
+// A window smaller than the view shows the view at the scale 1 made smaller. A window with no size shows nothing new
 static void game_shown(GameCompositor *game)
 {
     Raster *const frame = &game->frame;
@@ -255,8 +265,8 @@ static void game_shown(GameCompositor *game)
     unsigned int across = 0u;
     unsigned int down = 0u;
     game_window(game, &across, &down);
-    const int fills = game->runner.play.game.crop_frame == REDDO2D_CROP_STRETCH_FILL;
-    if ((across < (fills ? 1u : width)) || (down < (fills ? 1u : height)))
+    const int fills = game_fills(game);
+    if ((across == 0u) || (down == 0u))
     {
         return;
     }
@@ -272,7 +282,8 @@ static void game_shown(GameCompositor *game)
         return;
     }
     const Raster *const view = game->runner.shown;
-    // The sides of a frame and a view are far inside an int. The texts of Stretch Fill lay in the picture itself
+    // The sides of a frame and a view are far inside an int. The texts of a view that fills its window lay in the
+    // picture itself
     const CompositorRect clip = {fills ? 0 : (embed_i32)((frame->width - view->width) / 2u),
                                  fills ? 0 : (embed_i32)((frame->height - view->height) / 2u), (embed_i32)view->width,
                                  (embed_i32)view->height};
