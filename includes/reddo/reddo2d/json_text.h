@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // json_text.h: a JSON file of a game engine as a text of reddo, and back. GameMaker has rooms, tilesets and sprites,
 // and LDtk has projects and levels. DragonBones has skeletons and atlases, and Tiled has maps, tilesets and templates.
-// TexturePacker and Aseprite have atlases.
+// TexturePacker and Aseprite have atlases. The atlas of Cocos2d is a property list, an XML file with the values of a
+// JSON file (json_text_plist.c).
+//
 // The words of the text are those of the map text where both have them.
 //
 // The ruleset of a program gives its records, the order and the defaults of their members, and the lines that its
@@ -24,6 +26,7 @@ typedef struct Reddo2dJsonTextCfg Reddo2dJsonTextCfg;
 #define REDDO2D_JSON_DRAGONBONES 2u
 #define REDDO2D_JSON_TILED 3u
 #define REDDO2D_JSON_TEXTUREPACKER 4u
+#define REDDO2D_JSON_COCOS 5u
 
 // what the root of a file is: a map, a tileset, a sprite, a level, a skeleton, an atlas, or another thing
 #define REDDO2D_JSON_MAP 0u
@@ -37,6 +40,7 @@ typedef struct Reddo2dJsonTextCfg Reddo2dJsonTextCfg;
 // The `length` bytes at `text`, a JSON file of the program `program`, as a text onto `text_out`. What the root is goes
 // into `root_out`. A note goes onto `notes_out` where the export would not give each byte of the file. The answer is
 // REDDO2D_READ, or one of these refusals at the line in `line_out`:
+// - REDDO2D_UNKNOWN for an element that is no value of a property list
 // - REDDO2D_MARKUP for bytes that are not JSON, and REDDO2D_RANGE for brackets deeper than 48 levels
 // - REDDO2D_TOO_LARGE, or REDDO2D_NO_CELL
 unsigned int reddo2d_json_text_imported(const Reddo2dJsonTextCfg *args);

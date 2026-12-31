@@ -1,0 +1,40 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// atlas_convert_internal.h: what the conversions of an XML atlas and of a `.plist` atlas share. Each puts its images
+// into the text of a JSON atlas, and the conversion of that text makes the atlas for a game (atlas_convert.h)
+#ifndef REDDO2D_ATLAS_CONVERT_INTERNAL_H
+#define REDDO2D_ATLAS_CONVERT_INTERNAL_H
+#include "atlas_convert.h"
+#include "statement.h"
+
+// An image: its name with the entities of XML, its corner on the page, and its upright size there. `wide` and `tall`
+// are the whole image, and `left` and `top` are the corner of the image in it. The pivot counts from the corner of the
+// whole image, y down. `turned` is 1 for an image that the packer turned
+typedef struct
+{
+    StatementWord name;
+    double x;
+    double y;
+    double width;
+    double height;
+    double left;
+    double top;
+    double wide;
+    double tall;
+    double pivot_x;
+    double pivot_y;
+    int turned;
+    int pivoted;
+} AtlasImage;
+
+// the image `image` onto the text. The answer is REDDO2D_READ, or REDDO2D_TEXT_LONG for a name past its bound
+unsigned int atlas_image_put(VerbaLinea *out, const AtlasImage *image);
+// the page with the image file `image`, whose name has the entities of XML, and its size. The answer is as above
+unsigned int atlas_page_put(VerbaLinea *out, StatementWord image, double width, double height);
+// The start of the text into `text`, for the calls above
+void atlas_images_begun(const Reddo2dAtlasConvertCfg *args, PlatformText *text);
+// The end of `text`, and its conversion as `args` asks, where `answer` is REDDO2D_READ. The answer is that of the
+// conversion, or `answer`
+unsigned int atlas_images_ended(const Reddo2dAtlasConvertCfg *args, PlatformText *text, unsigned int answer);
+
+#endif

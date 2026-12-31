@@ -13,7 +13,7 @@ static const char *const s_statements[] = {"row",   "list",  "timeline", "nop", 
                                            "curve", "field", "flag",     "code", "keys", "hold", "member"};
 // the words of the kinds and of the layouts of a member of a JSON file, each in the order of its codes
 static const char *const s_members[] = {"value", "object", "flat", "list", "rows", "packed", "reference", "folder"};
-static const char *const s_layouts[] = {"none", "line", "lines", "column", "rows", "blank", "wide"};
+static const char *const s_layouts[] = {"none", "line", "lines", "column", "rows", "blank", "wide", "real"};
 static const char *const s_kinds[] = {"number", "truth", "word",  "text",  "color",    "dark",
                                       "bone",   "slot",  "bones", "names", "animation"};
 // the words of the forms of a field and of the tests of a flag, each in the order of its codes
@@ -43,7 +43,7 @@ static const StatementWords s_test_words = RULES_TABLE(s_tests);
 static const StatementWords s_member_words = RULES_TABLE(s_members);
 _Static_assert((EMBED_SIZEOF(s_members) / EMBED_SIZEOF(s_members[0])) == (REDDO2D_JSON_FOLDER + 1u),
                "each kind of a member must have its word");
-_Static_assert((EMBED_SIZEOF(s_layouts) / EMBED_SIZEOF(s_layouts[0])) == (REDDO2D_LAYOUT_WIDE + 1u),
+_Static_assert((EMBED_SIZEOF(s_layouts) / EMBED_SIZEOF(s_layouts[0])) == (REDDO2D_LAYOUT_REAL + 1u),
                "each layout of a member must have its word");
 _Static_assert((EMBED_SIZEOF(s_fields) / EMBED_SIZEOF(s_fields[0])) == (REDDO2D_FIELD_PROPERTIES + 1u),
                "each form of a field must have its word");

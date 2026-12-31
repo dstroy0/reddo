@@ -1,6 +1,6 @@
 # reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-"""harness.py reddo2d tiled|aseprite|gamemaker|ldtk|dragonbones|texturepacker|starling <folder>: each file of a program under a folder goes through reddo and back.
+"""harness.py reddo2d tiled|aseprite|gamemaker|ldtk|dragonbones|texturepacker|starling|cocos <folder>: each file of a program under a folder goes through reddo and back.
 
 Each file imports as a text of reddo, and that text exports as a file of the program. The file that comes out must have
 each bit of the file that went in. No difference passes, whatever its size or its cause. A note of an import tells of a
@@ -30,6 +30,7 @@ PROGRAMS = {
     "tiled_json": {".tmj": ".map", ".tsj": ".tileset", ".tj": ".template", ".json": ""},
     "texturepacker": {".json": ".textureatlas"},
     "starling": {".xml": ".textureatlas"},
+    "cocos": {".plist": ".textureatlas"},
 }
 
 
@@ -51,6 +52,9 @@ def version_of(data, program):
     if program == "texturepacker":
         found = re.search(rb"\"app\": ?\"([^\"]+)\"", data)
         return found.group(1).decode() if found else "none"
+    if program == "cocos":
+        found = re.search(rb"<key>format</key>\s*<integer>(\d)", data)
+        return "format " + (found.group(1).decode() if found else "0")
     if program == "starling":
         found = re.search(rb"<!--[^>]*?(?:Created with|made with)? *(TexturePacker|ShoeBox|Adobe \w+)", data)
         return found.group(1).decode() if found else "none"
@@ -73,6 +77,8 @@ def is_file(data, program):
         return b'"frames"' in data and b'"meta"' in data and b'"tilewidth"' not in data and b'"skeleton"' not in data
     if program == "starling":
         return b"<TextureAtlas" in data
+    if program == "cocos":
+        return b"<key>frames</key>" in data
     if program in ("gamemaker", "ldtk", "dragonbones"):
         return data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"{")
     return data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<?xml")

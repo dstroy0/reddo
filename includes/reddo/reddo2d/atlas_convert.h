@@ -1,7 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // atlas_convert.h: a JSON atlas of TexturePacker or of Aseprite as an atlas that a game plays from (atlas.h). An XML
-// atlas of Starling goes through the same steps (atlas_convert_xml.c).
+// atlas of Starling and a `.plist` atlas of Cocos2d go through the same steps (atlas_convert_xml.c,
+// atlas_convert_plist.c).
 //
 // Each image becomes a region. The end of an image file goes from its name, and so `walk_01.png` is `walk_01`. A number
 // after the last `_` of a name is the index of a frame, as libGDX reads it, and thus `walk_01` is the frame 1 of
@@ -35,6 +36,9 @@ unsigned int reddo2d_atlas_converted(const Reddo2dAtlasConvertCfg *args);
 // The same for the text of an XML atlas of Starling (map_text.h). It is REDDO2D_TEXT_LONG too, for a name past its
 // bound or with an entity that names no code point
 unsigned int reddo2d_atlas_xml_converted(const Reddo2dAtlasConvertCfg *args);
+// The same for the text of a `.plist` atlas of Cocos2d (json_text.h). It is REDDO2D_NUMBER too, for an image with no
+// place on the page
+unsigned int reddo2d_atlas_plist_converted(const Reddo2dAtlasConvertCfg *args);
 
 struct Reddo2dAtlasConvertCfg
 {

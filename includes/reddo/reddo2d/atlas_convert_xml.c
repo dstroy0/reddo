@@ -9,15 +9,13 @@
 //
 // A pivot counts from the corner of the frame in pixels. Adobe Animate writes it for the first image of an animation
 // alone. Each image after it with the same name before its digits has that pivot too
-#include "atlas_convert.h"
+#include "atlas_convert_internal.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
-#include "statement.h"
 #include "xml.h"
 
 // the bytes of a name at most, its end among them
 #define XML_NAME 1024u
-#define XML_DIGITS "0123456789"
 
 // The numbers of an image, in the order of their keys
 #define XML_X 0u
@@ -32,53 +30,106 @@
 #define XML_PIVOT_Y 9u
 #define XML_NUMBERS 10u
 
-// An atlas on its way: the text of it, the text of the JSON atlas, and the last pivot. `pivoted` is the name of the
-// animation of that pivot, with no digits at its end
+// An atlas on its way: the text of the JSON atlas, and the last pivot. `pivoted` is the name of the animation of that
+// pivot, with no digits at its end
 typedef struct
 {
-    const Reddo2dAtlasConvertCfg *args;
     VerbaLinea *out;
     StatementWord pivoted;
     double pivot[2];
 } XmlAtlas;
 
 // the word `word` as a string of the text of a JSON atlas. The answer is REDDO2D_READ, or REDDO2D_TEXT_LONG
-static unsigned int xml_string_put(const XmlAtlas *atlas, StatementWord word)
+static unsigned int xml_string_put(VerbaLinea *out, StatementWord word)
 {
     char name[XML_NAME];
-    const Reddo2dXml text = {.text = atlas->args->text, .length = atlas->args->length};
-    // the word lies inside the text, whose length is an unsigned int
-    const unsigned int at = (word.length != 0u) ? (unsigned int)(word.text - atlas->args->text) : 0u;
-    const unsigned int length = EMBED_CALL(reddo2d_xml.unescaped, Reddo2dXmlCfg, .xml_read = &text,
-                                           .piece = {.at = at, .end_at = at + word.length, .length = word.length},
-                                           .out = name, .room = XML_NAME);
+    const Reddo2dXml text = {.text = word.text, .length = word.length};
+    const unsigned int length =
+        EMBED_CALL(reddo2d_xml.unescaped, Reddo2dXmlCfg, .xml_read = &text,
+                   .piece = {.at = 0u, .end_at = word.length, .length = word.length}, .out = name, .room = XML_NAME);
     if (length == REDDO2D_NONE)
     {
         return REDDO2D_TEXT_LONG;
     }
     unsigned int from = 0u;
-    mmgr_line_ch(atlas->out, '"');
+    mmgr_line_ch(out, '"');
     while (from < length)
     {
         // the span lies inside the name
         const unsigned int plain = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = name + from,
                                                             .cap = length - from, .other = "&\"");
-        (void)mmgr_line_put_n(atlas->out, name + from, plain);
+        (void)mmgr_line_put_n(out, name + from, plain);
         from += plain;
-        mmgr_line_put(atlas->out, (from < length) ? ((name[from] == '&') ? "&amp;" : "&quot;") : "");
+        mmgr_line_put(out, (from < length) ? ((name[from] == '&') ? "&amp;" : "&quot;") : "");
         from += 1u;
     }
-    mmgr_line_ch(atlas->out, '"');
+    mmgr_line_ch(out, '"');
     return REDDO2D_READ;
 }
 
 // the numbers `one` and `other` under the keys `key` and `key_other`
-static void xml_pair_put(const XmlAtlas *atlas, const char *key, double one, const char *key_other, double other)
+static void xml_pair_put(VerbaLinea *out, const char *key, double one, const char *key_other, double other)
 {
-    mmgr_line_put(atlas->out, key);
-    mmgr_line_general(atlas->out, one, 17u, 0u, EMBED_FALSE);
-    mmgr_line_put(atlas->out, key_other);
-    mmgr_line_general(atlas->out, other, 17u, 0u, EMBED_FALSE);
+    mmgr_line_put(out, key);
+    mmgr_line_general(out, one, 17u, 0u, EMBED_FALSE);
+    mmgr_line_put(out, key_other);
+    mmgr_line_general(out, other, 17u, 0u, EMBED_FALSE);
+}
+
+unsigned int atlas_image_put(VerbaLinea *out, const AtlasImage *image)
+{
+    mmgr_line_put(out, "  sprite ");
+    const unsigned int answer = xml_string_put(out, image->name);
+    xml_pair_put(out, " frame.x ", image->x, " frame.y ", image->y);
+    xml_pair_put(out, " frame.w ", image->width, " frame.h ", image->height);
+    mmgr_line_put(out, image->turned ? " rotated true" : " rotated false");
+    xml_pair_put(out, " spriteSourceSize.x ", image->left, " spriteSourceSize.y ", image->top);
+    xml_pair_put(out, " spriteSourceSize.w ", image->width, " spriteSourceSize.h ", image->height);
+    xml_pair_put(out, " sourceSize.w ", image->wide, " sourceSize.h ", image->tall);
+    if (image->pivoted && (image->wide > 0.0) && (image->tall > 0.0))
+    {
+        // a JSON atlas gives a pivot as a part of the whole image
+        xml_pair_put(out, " pivot.x ", image->pivot_x / image->wide, " pivot.y ", image->pivot_y / image->tall);
+    }
+    mmgr_line_ch(out, '\n');
+    return answer;
+}
+
+unsigned int atlas_page_put(VerbaLinea *out, StatementWord image, double width, double height)
+{
+    unsigned int answer = REDDO2D_READ;
+    mmgr_line_put(out, "  meta");
+    if (image.length != 0u)
+    {
+        mmgr_line_put(out, " image ");
+        answer = xml_string_put(out, image);
+    }
+    xml_pair_put(out, " size.w ", width, " size.h ", height);
+    mmgr_line_ch(out, '\n');
+    return answer;
+}
+
+void atlas_images_begun(const Reddo2dAtlasConvertCfg *args, PlatformText *text)
+{
+    platform_text_begun(text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    mmgr_line_put(&text->line, "format texturepacker tail 1\natlas :\n");
+}
+
+unsigned int atlas_images_ended(const Reddo2dAtlasConvertCfg *args, PlatformText *text, unsigned int answer)
+{
+    mmgr_line_put(&text->line, "end\n");
+    const char *const made = platform_text_bytes(text);
+    unsigned int given = ((answer == REDDO2D_READ) && (made == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
+    if (given == REDDO2D_READ)
+    {
+        Reddo2dAtlasConvertCfg json = *args;
+        json.text = made;
+        // the text is below REDDO2D_FILE_BYTES, its bound
+        json.length = (unsigned int)platform_text_size(text);
+        given = reddo2d_atlas_converted(&json);
+    }
+    platform_text_ended(text);
+    return given;
 }
 
 // the name `name` with no digits at its end
@@ -121,8 +172,7 @@ static unsigned int xml_sprite_put(XmlAtlas *atlas, const StatementWord *words, 
                                                     "frameY", "frameWidth", "frameHeight", "pivotX", "pivotY"};
     static const StatementWords s_words = {s_keys, XML_NUMBERS};
     double numbers[XML_NUMBERS] = {0.0};
-    StatementWord name = {"", 0u};
-    int turned = 0;
+    AtlasImage image = {.name = {"", 0u}};
     unsigned int answer = REDDO2D_READ;
     for (unsigned int at = 1u; (answer == REDDO2D_READ) && ((at + 1u) < count); at += 2u)
     {
@@ -130,39 +180,27 @@ static unsigned int xml_sprite_put(XmlAtlas *atlas, const StatementWord *words, 
         const StatementWord value = words[at + 1u];
         const int number = statement_code(words[at], &s_words, &code) == REDDO2D_READ;
         answer = number ? statement_number(value, &numbers[code]) : REDDO2D_READ;
-        name = statement_word_is(words[at], "name") ? value : name;
-        turned = statement_word_is(words[at], "rotated") ? statement_word_is(value, "true") : turned;
+        image.name = statement_word_is(words[at], "name") ? value : image.name;
+        image.turned = statement_word_is(words[at], "rotated") ? statement_word_is(value, "true") : image.turned;
     }
     if (answer != REDDO2D_READ)
     {
         return answer;
     }
-    const double width = numbers[turned ? XML_HEIGHT : XML_WIDTH];
-    const double height = numbers[turned ? XML_WIDTH : XML_HEIGHT];
     const int framed = (numbers[XML_FRAME_WIDTH] > 0.0) && (numbers[XML_FRAME_HEIGHT] > 0.0);
-    const double wide = framed ? numbers[XML_FRAME_WIDTH] : width;
-    const double tall = framed ? numbers[XML_FRAME_HEIGHT] : height;
-    const int pivoted = xml_pivoted(atlas, name, numbers) && (wide > 0.0) && (tall > 0.0);
-    mmgr_line_put(atlas->out, "  sprite ");
-    answer = xml_string_put(atlas, name);
-    xml_pair_put(atlas, " frame.x ", numbers[XML_X], " frame.y ", numbers[XML_Y]);
-    xml_pair_put(atlas, " frame.w ", width, " frame.h ", height);
-    mmgr_line_put(atlas->out, turned ? " rotated true" : " rotated false");
-    if (framed)
-    {
-        // a 0 less a number gives no sign to a 0
-        xml_pair_put(atlas, " spriteSourceSize.x ", 0.0 - numbers[XML_FRAME_X], " spriteSourceSize.y ",
-                     0.0 - numbers[XML_FRAME_Y]);
-        xml_pair_put(atlas, " spriteSourceSize.w ", width, " spriteSourceSize.h ", height);
-        xml_pair_put(atlas, " sourceSize.w ", wide, " sourceSize.h ", tall);
-    }
-    if (pivoted)
-    {
-        // a JSON atlas gives a pivot as a part of the whole image
-        xml_pair_put(atlas, " pivot.x ", numbers[XML_PIVOT_X] / wide, " pivot.y ", numbers[XML_PIVOT_Y] / tall);
-    }
-    mmgr_line_ch(atlas->out, '\n');
-    return answer;
+    image.x = numbers[XML_X];
+    image.y = numbers[XML_Y];
+    image.width = numbers[image.turned ? XML_HEIGHT : XML_WIDTH];
+    image.height = numbers[image.turned ? XML_WIDTH : XML_HEIGHT];
+    // a 0 less a number gives no sign to a 0
+    image.left = framed ? (0.0 - numbers[XML_FRAME_X]) : 0.0;
+    image.top = framed ? (0.0 - numbers[XML_FRAME_Y]) : 0.0;
+    image.wide = framed ? numbers[XML_FRAME_WIDTH] : image.width;
+    image.tall = framed ? numbers[XML_FRAME_HEIGHT] : image.height;
+    image.pivoted = xml_pivoted(atlas, image.name, numbers);
+    image.pivot_x = numbers[XML_PIVOT_X];
+    image.pivot_y = numbers[XML_PIVOT_Y];
+    return atlas_image_put(atlas->out, &image);
 }
 
 // the page of the atlas of the `count` words `words`. The answer is as for an image
@@ -179,26 +217,17 @@ static unsigned int xml_meta_put(const XmlAtlas *atlas, const StatementWord *wor
         answer = (width || height) ? statement_number(value, &size[height]) : REDDO2D_READ;
         image = statement_word_is(words[at], "image") ? value : image;
     }
-    mmgr_line_put(atlas->out, "  meta");
-    if ((answer == REDDO2D_READ) && (image.length != 0u))
-    {
-        mmgr_line_put(atlas->out, " image ");
-        answer = xml_string_put(atlas, image);
-    }
-    xml_pair_put(atlas, " size.w ", size[0], " size.h ", size[1]);
-    mmgr_line_ch(atlas->out, '\n');
-    return answer;
+    return (answer == REDDO2D_READ) ? atlas_page_put(atlas->out, image, size[0], size[1]) : answer;
 }
 
 unsigned int reddo2d_atlas_xml_converted(const Reddo2dAtlasConvertCfg *args)
 {
     PlatformText text;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-    XmlAtlas atlas = {.args = args, .out = &text.line, .pivoted = {"", 0u}};
+    atlas_images_begun(args, &text);
+    XmlAtlas atlas = {.out = &text.line, .pivoted = {"", 0u}};
     unsigned int answer = REDDO2D_READ;
     unsigned int at = 0u;
     unsigned int number = 0u;
-    mmgr_line_put(atlas.out, "format texturepacker tail 1\natlas :\n");
     while ((answer == REDDO2D_READ) && (at < args->length))
     {
         StatementWord words[REDDO2D_WORDS];
@@ -217,17 +246,5 @@ unsigned int reddo2d_atlas_xml_converted(const Reddo2dAtlasConvertCfg *args)
         }
     }
     *args->line_out = (answer != REDDO2D_READ) ? number : 0u;
-    mmgr_line_put(atlas.out, "end\n");
-    const char *const made = platform_text_bytes(&text);
-    answer = ((answer == REDDO2D_READ) && (made == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
-    if (answer == REDDO2D_READ)
-    {
-        Reddo2dAtlasConvertCfg json = *args;
-        json.text = made;
-        // the text is below REDDO2D_FILE_BYTES, its bound
-        json.length = (unsigned int)platform_text_size(&text);
-        answer = reddo2d_atlas_converted(&json);
-    }
-    platform_text_ended(&text);
-    return answer;
+    return atlas_images_ended(args, &text, answer);
 }

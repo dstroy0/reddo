@@ -150,6 +150,15 @@ void json_brace_put(const JsonForm *form, const JsonTree *tree, PlatformText *ou
 // the tree `tree` in the lines of an atlas, with the same `limit`, for a ruleset with `print sheet`
 void json_sheet_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
 
+// The property list of `args` into `tree`, whose cell goes into `cell` for the caller to give back. The answer is
+// REDDO2D_READ, or a refusal with its line in `line_out`
+unsigned int json_plist_read(const Reddo2dJsonTextCfg *args, JsonTree *tree, JsonNode **cell);
+// The string `text` of a tree of a property list onto `out` as the file has it, for `entities` as in the call above
+void json_plist_string_put(VerbaLinea *out, StatementWord text, int entities);
+// the tree `tree` in the lines of a property list, with the same `limit`, for a ruleset with `print sheet 2`
+void json_plist_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
+#define JSON_SHEET_PLIST 2.0
+
 // The statements for the blanks of the file `file` that are not those of `made`, the same JSON as its ruleset has it,
 // onto `out` (json_text_blank.c). 1, or 0 for two files with other words
 int json_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out);

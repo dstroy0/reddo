@@ -86,7 +86,8 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 
 // The layouts of a member in its file, in the order of their words. `line` has a list on one line, and `lines` an
 // object with a line for each member. `column` has a line for each number, and `rows` a line with no blank for each
-// row. `blank` has blanks inside its brackets, and `wide` has 5 blanks before its value
+// row. `blank` has blanks inside its brackets, and `wide` has 5 blanks before its value. `real` is a number of a
+// property list that is a `real` with no point too
 #define REDDO2D_LAYOUT_NONE 0u
 #define REDDO2D_LAYOUT_LINE 1u
 #define REDDO2D_LAYOUT_LINES 2u
@@ -94,6 +95,7 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_LAYOUT_ROWS 4u
 #define REDDO2D_LAYOUT_BLANK 5u
 #define REDDO2D_LAYOUT_WIDE 6u
+#define REDDO2D_LAYOUT_REAL 7u
 
 // The numbers of `print`, in the order of their words. First are the blanks and the tabs of a depth. The gap after a
 // name is 0 for none, 1 for an object on lines alone, and 2 for each. Then comes 1 for a comma after the last member.
@@ -103,7 +105,8 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 // on one line, as LDtk works it out. Then come the bytes from where a line of numbers ends, 0 for a count of them.
 //
 // Then comes 1 for a text with the members of each object in the order of the file. Then comes 1 for the lines of Tiled
-// (json_text_brace.c). Last is 1 for the lines of an atlas (json_text_sheet.c)
+// (json_text_brace.c). Last is 1 for the lines of an atlas (json_text_sheet.c), and 2 for
+// those of a property list (json_text_plist.c)
 #define REDDO2D_PRINT_INDENT 0u
 #define REDDO2D_PRINT_TABS 1u
 #define REDDO2D_PRINT_GAP 2u

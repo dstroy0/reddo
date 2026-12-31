@@ -1,8 +1,9 @@
-# JSON and XML atlases
+# Atlases of other programs
 
 reddo takes the JSON atlases of [TexturePacker](https://www.codeandweb.com/texturepacker) and the sprite sheets of
 Aseprite. It also takes the XML atlases of Sparrow and [Starling](https://gamua.com/starling/), which TexturePacker,
-Adobe Animate and ShoeBox write, and which HaxeFlixel reads.
+Adobe Animate and ShoeBox write, and which HaxeFlixel reads. The third kind is the `.plist` atlas of
+[Cocos2d](https://www.cocos.com/en/cocos2d-x), in each of its formats from 0 to 3.
 
 An atlas becomes a text that you can read, compare and change, and that text becomes the same file again.
 
@@ -11,14 +12,17 @@ reddo import hero.json
 reddo export hero.textureatlas out texturepacker
 reddo import fish.xml
 reddo export fish.textureatlas out starling
+reddo import coin.plist
+reddo export coin.textureatlas out cocos
 ```
 
 The first line writes `hero.textureatlas` beside the file, and `hero.atlas` for a game. The second line writes
-`out/hero.json` from the text. The last two lines do the same for an XML atlas. The new file has each byte of the first
+`out/hero.json` from the text. The other lines do the same for an XML atlas and for a `.plist` atlas. The new file has each byte of the first
 one, as long as the text does not change.
 
 Many programs write files with the end `.json`. reddo looks in the file, and it takes one with the members `frames` and
-`meta` as an atlas. An XML atlas has the root `TextureAtlas`, and reddo refuses an XML file with another root.
+`meta` as an atlas. An XML atlas has the root `TextureAtlas`, and reddo refuses an XML file with another root. A
+`.plist` atlas has the key `frames`.
 
 ## The atlas for a game
 
@@ -37,6 +41,8 @@ object player sprite_index hero.walk
 - Each tag of Aseprite is an animation of its name, in the direction of the tag. Each frame has its time.
 - A `pivot` or an `anchor` is the origin of the sprite. In an XML atlas, the `pivotX` and `pivotY` of the first image of
   an animation are the origin of each image after it, as Starling has it.
+- The `anchor` of a `.plist` atlas counts from the lower left corner, and the import turns it over. Each name in
+  `aliases` is one more sprite with the same image.
 - An image that the packer turned has `rotate: 270`, and the game draws it upright.
 - An atlas that names no image takes the PNG with its own name. Aseprite can write the whole path of the sheet on its
   machine, and the `.atlas` takes the name of the file from it.
@@ -45,6 +51,10 @@ Two images can come to the same sprite and the same frame, as `a_1.png` and `a_0
 keep their whole names. Where a tag still has the name of an image, the `.atlas` has the images alone.
 
 The `.atlas` is yours to change. An import after that writes the new one beside it, as `hero.new.atlas`.
+
+The `offset` of a `.plist` atlas goes from middle to middle, and it can end at half a pixel. An `.atlas` has whole
+pixels. The import takes the exact place from `sourceColorRect` or `spriteColorRect`. Where the file has none that fits,
+it takes the pixel before.
 
 ## The text of a JSON atlas
 
@@ -102,3 +112,37 @@ In `indent` and `blank`, `\t` is a tab, `\n` a line end, `\r` a return, `\q` a d
 
 You can take images out of the text and put new ones in. A comment then stays in the file, and it can move to another
 place between two images. The other bytes of `blank` go only where the file stays the same XML with them.
+
+## The text of a `.plist` atlas
+
+```text
+format cocos variant 1
+atlas :
+  texture width 64 height 32
+  sprite "coin_01.png" x 1 y 2 width 9 height 8 offsetX 1 offsetY -0.5 originalWidth 20 originalHeight 10
+end
+```
+
+A property list has the same kinds of values as a JSON file, and its text has the same form. A `sprite` is an image, and
+its keys are those of the file. The keys depend on the `format` that the file gives in `metadata`:
+
+| `format` | The box on the page | The offset | The whole image | Turned |
+|---|---|---|---|---|
+| 0 | `x`, `y`, `width`, `height` | `offsetX`, `offsetY` | `originalWidth`, `originalHeight` | no |
+| 1 | `frame` | `offset` | `sourceSize` | no |
+| 2 | `frame` | `offset` | `sourceSize` | `rotated` |
+| 3 | `textureRect`, `spriteSize` | `spriteOffset` | `spriteSourceSize` | `textureRotated` |
+
+The offset has y up. The size is that of the upright image, also where the packer turned it.
+
+A number with a point is a `real` in the file, and another number is an `integer`. `offsetX` and `offsetY` are a `real`
+in each case.
+
+| `variant` | The lines of the file |
+|---|---|
+| 0 | TexturePacker, with four blanks for each depth |
+| 1 | the tools of Apple, with a tab for each depth |
+| 2 | a tab for each depth, and the root has one too |
+
+A file with other lines, or with comments, has the statements `indent` and `blank`, as an XML atlas has. They come
+before the `atlas`. The `animations` of a file stay in the text, and the `.atlas` has the images alone.

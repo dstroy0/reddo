@@ -8,6 +8,7 @@
 // of the whole text is the last check
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "json_text_internal.h"
+#include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
 // The bytes of a file that the first look at a ruleset writes. A ruleset that differs in them does not write the rest
@@ -189,16 +190,21 @@ static void import_quoted_put(VerbaLinea *out, StatementWord text, int slashed)
     {
         // the span lies inside the text
         const unsigned int plain = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text.text + at,
-                                                            .cap = text.length - at, .other = "\\&");
+                                                            .cap = text.length - at, .other = "\\&\"\n\r");
         (void)mmgr_line_put_n(out, text.text + at, plain);
         at += plain;
-        const int escape = (at < text.length) && (text.text[at] == '\\');
-        const int quote = escape && ((at + 1u) < text.length) && (text.text[at + 1u] == '"');
-        const int slash = slashed && escape && ((at + 1u) < text.length) && (text.text[at + 1u] == '/');
+        // a string of a property list has its quotes, its line ends and its backslashes as they are
+        const char byte = (at < text.length) ? text.text[at] : '\0';
+        const int raw = (byte == '"') || (byte == '\n') || (byte == '\r');
+        const int escape = (byte == '\\') && ((at + 1u) < text.length);
+        const int quote = escape && (text.text[at + 1u] == '"');
+        const int slash = slashed && escape && (text.text[at + 1u] == '/');
         // each other escape stays as the file has it, with the byte after it
         (void)mmgr_line_put_n(out, text.text + at, (escape && !quote && !slash) ? 2u : 0u);
         mmgr_line_put(out, slash ? "/" : "");
-        mmgr_line_put(out, quote ? "&quot;" : ((!escape && (at < text.length)) ? "&amp;" : ""));
+        mmgr_line_put(out, (quote || (byte == '"')) ? "&quot;" : ((byte == '&') ? "&amp;" : ""));
+        mmgr_line_put(out, (byte == '\n') ? "&#10;" : ((byte == '\r') ? "&#13;" : ""));
+        mmgr_line_put(out, (!escape && !raw && (byte == '\\')) ? "\\" : "");
         at += escape ? 2u : ((at < text.length) ? 1u : 0u);
     }
     mmgr_line_ch(out, '"');
@@ -211,7 +217,7 @@ static void import_string_put(VerbaLinea *out, StatementWord text, int slashed)
     const char first = (text.length != 0u) ? text.text[0] : '\0';
     const int bare = (text.length != 0u) &&
                      (EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text.text, .cap = text.length,
-                                 .other = " \t,()[]{}\":;&\\") == text.length) &&
+                                 .other = " \t\n\r,()[]{}\":;&\\") == text.length) &&
                      !((first >= '0') && (first <= '9')) && (first != '-') && !json_word_is(text, "true") &&
                      !json_word_is(text, "false") && !json_word_is(text, "null");
     if (bare)
@@ -860,7 +866,8 @@ static int import_trip_is(const Reddo2dJsonTextCfg *args, PlatformText *text, Pl
         const StatementWord file = {args->text, args->length};
         PlatformText found;
         platform_text_begun(&found, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-        const int alike = json_blanks_found(file, made, &found.line);
+        const int alike = (args->program == REDDO2D_JSON_COCOS) ? map_blanks_found(file, made, &found.line)
+                                                                : json_blanks_found(file, made, &found.line);
         const char *const lines = (alike && mmgr_line_ok(&found.line)) ? platform_text_bytes(&found) : EMBED_NULL;
         if (lines != EMBED_NULL)
         {
@@ -1034,9 +1041,11 @@ unsigned int reddo2d_json_text_imported(const Reddo2dJsonTextCfg *args)
     JsonTree tree;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &tree, .val = 0, .bytes = EMBED_SIZEOF(tree));
     unsigned int at = 0u;
-    unsigned int answer = read_file(args->text, args->length, &tree, &at);
     JsonNode *cell = EMBED_NULL;
-    if (answer == REDDO2D_READ)
+    const int listed = args->program == REDDO2D_JSON_COCOS;
+    unsigned int answer =
+        listed ? json_plist_read(args, &tree, &cell) : read_file(args->text, args->length, &tree, &at);
+    if (!listed && (answer == REDDO2D_READ))
     {
         // a node has two bytes of the file at least, and thus the bytes of the nodes fit a size
         cell = (JsonNode *)g_platform_guard->temporary_buf_alloc((embed_word)tree.count * EMBED_SIZEOF(JsonNode),
@@ -1047,7 +1056,10 @@ unsigned int reddo2d_json_text_imported(const Reddo2dJsonTextCfg *args)
     {
         tree.nodes = cell;
         tree.room = tree.count;
-        (void)read_file(args->text, args->length, &tree, &at);
+        if (!listed)
+        {
+            (void)read_file(args->text, args->length, &tree, &at);
+        }
         at = 0u;
         answer = import_by_rules(args, &tree);
     }
@@ -1056,7 +1068,10 @@ unsigned int reddo2d_json_text_imported(const Reddo2dJsonTextCfg *args)
         g_platform_guard->buf_release(cell, args->owner);
     }
     const Reddo2dXml text = {.text = args->text, .length = args->length};
-    *args->line_out =
-        (answer != REDDO2D_READ) ? EMBED_CALL(reddo2d_xml.line, Reddo2dXmlCfg, .xml_read = &text, .at = at) : 0u;
+    if (!listed || (answer == REDDO2D_READ))
+    {
+        *args->line_out =
+            (answer != REDDO2D_READ) ? EMBED_CALL(reddo2d_xml.line, Reddo2dXmlCfg, .xml_read = &text, .at = at) : 0u;
+    }
     return answer;
 }

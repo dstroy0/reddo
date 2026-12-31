@@ -3,6 +3,8 @@
 // json_text_test.c: the check of the texts of the JSON files of GameMaker and LDtk. Each text goes out as its file, and
 // the file comes in as the same text. The check looks for the lines of each program in its file.
 //
+// The property list of Cocos2d goes the same way, with strings that JSON would write in another way.
+//
 // Then come packed tiles, a thing that no ruleset has, and a file with other lines than its program writes. Last are
 // the refusals, each with its line
 #include "../../../../../../includes/reddo/reddo2d/json_text.h"
@@ -380,6 +382,47 @@ static void atlases_checked(void)
                "each sprite of a hash has its name");
 }
 
+// the property list `file` comes in as a text with `words` and goes out with each of its bytes. It has notes or not
+static void list_checked(const char *file, const char *words, int noted, const char *what)
+{
+    const unsigned int in = imported(REDDO2D_JSON_COCOS, file);
+    const int told = (s_notes[0] != '\0') == (noted != 0);
+    const int has = (in == REDDO2D_READ) && holds(s_text, words);
+    const unsigned int out = (in == REDDO2D_READ) ? exported(REDDO2D_JSON_COCOS, s_text) : in;
+    const int whole = has && told && (out == REDDO2D_READ) && same(s_file, file);
+    check_that(whole, (whole || (in != REDDO2D_READ)) ? what : s_text);
+}
+
+#define CHECK_APPLE                                                                                                    \
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" "              \
+    "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n"
+
+static void lists_checked(void)
+{
+    list_checked(
+        CHECK_APPLE "<dict>\n\t<key>texture</key>\n\t<dict>\n\t\t<key>width</key>\n\t\t<integer>64</integer>\n"
+                    "\t</dict>\n\t<key>frames</key>\n\t<dict>\n\t\t<key>a.png</key>\n\t\t<dict>\n"
+                    "\t\t\t<key>offsetX</key>\n\t\t\t<real>1</real>\n\t\t\t<key>offsetY</key>\n"
+                    "\t\t\t<real>-0.5</real>\n\t\t\t<key>x</key>\n\t\t\t<integer>3</integer>\n\t\t</dict>\n"
+                    "\t</dict>\n</dict>\n</plist>",
+        "format cocos variant 1\natlas :\n  texture width 64\n  sprite \"a.png\" offsetX 1 offsetY -0.5 x 3\nend\n", 0,
+        "a property list of the tools of Apple comes back, with its `real` numbers");
+    list_checked("<plist version=\"1.0\">\n<!-- by hand -->\n<dict><key>frames</key>\n<dict>\n"
+                 "<key>&lt;a&gt; &amp; \"b\"\\</key><dict><key>aliases</key><array/>"
+                 "<key>note</key><string>one\n two\\</string><key>empty</key><string></string>"
+                 "<key>blank</key><string> </string><key>rows</key><array><integer>1</integer><real>2.5</real></array>"
+                 "</dict></dict></dict></plist>\n",
+                 "note \"one&#10; two\\\" empty \"\"", 1,
+                 "a property list by hand comes back, with its comment, its entities, its quotes and its line ends");
+    check_that(imported(REDDO2D_JSON_COCOS, "<plist><dict><key>a</key><date>2026</date></dict></plist>") ==
+                   REDDO2D_UNKNOWN,
+               "an element that no atlas has is a refusal");
+    check_that(imported(REDDO2D_JSON_COCOS, "<plist><dict><key>a</key></dict></plist>") == REDDO2D_UNKNOWN,
+               "a key with no value is a refusal");
+    check_that((imported(REDDO2D_JSON_COCOS, "<plist>\n<dict>\n</plist>") == REDDO2D_MARKUP) && (s_line == 3u),
+               "an element that does not close is a refusal at its line");
+}
+
 // a key that no member has, and a body with no end, in a text with the order of the file
 static void order_refused(void)
 {
@@ -429,6 +472,7 @@ int program_main(int word_count, char **words)
     ldtk_checked();
     dragonbones_checked();
     atlases_checked();
+    lists_checked();
     order_refused();
     refusals_checked();
     return check_ended();

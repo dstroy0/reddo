@@ -1,14 +1,15 @@
 # reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-"""The harness's JSON and XML atlases as atlases that a game plays from.
+"""The harness's JSON, XML and PLIST atlases as atlases that a game plays from.
 
-    reddo2d playable <folder>    each JSON and XML atlas below the folder imported, and its `.atlas` compared with the file
+    reddo2d playable <folder>    each JSON, XML and PLIST atlas below the folder imported, and its `.atlas` compared with the file
 
 The check reads the file and the `.atlas` in Python. Each image of the file must have a region with its box, its offsets, its turn, its
 origin and its time. Each frame of a tag must have one too. The atlas must have no other region"""
 import concurrent.futures
 import json
 import os
+import plistlib
 import re
 import shutil
 import subprocess
@@ -46,10 +47,45 @@ def of_starling(data):
     return {"frames": images, "meta": {"image": atlas.get("imagePath", "s.png"), "size": size}}
 
 
+def numbers_of(text):
+    """The numbers of a string of Cocos2d, as `{{x,y},{w,h}}` has them."""
+    return [float(each) for each in re.findall(r"[-+.\de]+", text or "")]
+
+
+def of_cocos(data):
+    """The root of a PLIST atlas with the members of a JSON atlas."""
+    root = plistlib.loads(data)
+    images = []
+    for name, each in root["frames"].items():
+        third = "textureRect" in each
+        if third or "frame" in each:
+            rect = numbers_of(each["textureRect" if third else "frame"])
+            rect[2:] = numbers_of(each.get("spriteSize")) or rect[2:]
+            offset, whole = numbers_of(each["spriteOffset" if third else "offset"]), numbers_of(each["spriteSourceSize" if third else "sourceSize"])
+        else:
+            rect = [each[key] for key in ("x", "y", "width", "height")]
+            offset, whole = [each["offsetX"], each["offsetY"]], [abs(each["originalWidth"]), abs(each["originalHeight"])]
+        corner = [(whole[0] - rect[2]) / 2 + offset[0], (whole[1] - rect[3]) / 2 - offset[1]]
+        box = numbers_of(each.get("spriteColorRect" if third else "sourceColorRect"))
+        corner = [box[at] if box and abs(corner[at] - box[at]) < 1 else int(corner[at]) for at in range(2)]
+        image = {"frame": dict(zip("xywh", rect)), "rotated": each.get("textureRotated" if third else "rotated", False),
+                 "spriteSourceSize": dict(zip("xy", corner)), "sourceSize": dict(zip("wh", whole))}
+        anchor = numbers_of(each.get("anchor"))
+        if anchor:
+            image["pivot"] = {"x": anchor[0], "y": 1 - anchor[1]}
+        images += [dict(image, filename=own) for own in [name] + each.get("aliases", [])]
+    about = root.get("metadata", {})
+    size = numbers_of(about.get("size")) or [root.get("texture", {}).get(key, 0) for key in ("width", "height")]
+    return {"frames": images, "meta": {"image": about.get("realTextureFileName") or about.get("textureFileName") or "s.png",
+                                       "size": dict(zip("wh", size))}}
+
+
 def root_of(path):
-    """The root of an atlas file, a JSON one or an XML one."""
+    """The root of an atlas file, a JSON one, an XML one or a PLIST one."""
     with open(path, "rb") as handle:
         data = handle.read()
+    if path.lower().endswith(".plist"):
+        return of_cocos(data)
     return of_starling(data) if path.lower().endswith(".xml") else json.loads(data.decode("utf-8-sig"))
 
 
@@ -171,6 +207,8 @@ def is_atlas(path):
         data = handle.read()
     if path.lower().endswith(".xml"):
         return b"<TextureAtlas" in data
+    if path.lower().endswith(".plist"):
+        return b"<key>frames</key>" in data
     if b'"frames"' not in data or b'"meta"' not in data:
         return False
     try:
@@ -182,7 +220,7 @@ def is_atlas(path):
 
 
 def cmd_playable(args):
-    """Each JSON and XML atlas under the folder as an atlas that a game plays from."""
+    """Each JSON, XML and PLIST atlas under the folder as an atlas that a game plays from."""
     reddo = harness_spine.program()
     if not reddo:
         print("playable: no reddo is built")
@@ -195,7 +233,7 @@ def cmd_playable(args):
         folders[:] = sorted(each for each in folders if each != ".git" and not each.startswith("_"))
         for name in sorted(names):
             path = os.path.join(base, name)
-            if not name.lower().endswith((".json", ".xml")) or args.only not in name:
+            if not name.lower().endswith((".json", ".xml", ".plist")) or args.only not in name:
                 continue
             if is_atlas(path):
                 jobs.append((reddo, folder, path, os.path.join(work, "%04d" % len(jobs))))

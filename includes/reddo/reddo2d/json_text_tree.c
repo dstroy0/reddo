@@ -794,6 +794,10 @@ void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out
     {
         json_brace_put(form, tree, out, limit);
     }
+    else if (form->rules->print[REDDO2D_PRINT_SHEET] == JSON_SHEET_PLIST)
+    {
+        json_plist_put(form, tree, out, limit);
+    }
     else if (form->rules->print[REDDO2D_PRINT_SHEET] != 0.0)
     {
         json_sheet_put(form, tree, out, limit);

@@ -1,0 +1,60 @@
+rrs 1
+# The ruleset of the `.plist` atlases of Cocos2d for the texts of reddo (json_text.h). TexturePacker, Zwoptex and the
+# packer of Cocos Studio write them.
+#
+# A property list has the values of a JSON file: `dict` is an object, `array` is a list, and `integer` and `real` are
+# numbers. `print sheet 2` gives its lines (json_text_plist.c). A number with a point is a `real`, and the layout `real`
+# is for a member that is one with no point too.
+#
+# The members are those that the class `SpriteFrameCache` of Cocos2d-x reads, with those that the packers write. A file
+# has the members of its `format`: 0 has numbers, 1 and 2 have `frame`, and 3 has `textureRect`.
+ruleset cocos
+version 3
+print sheet 2 order 1
+
+record atlas at root in frames
+member texture object in texture
+member frames list in sprite
+member animations object
+member metadata object in metadata
+
+record texture
+member width value
+member height value
+
+record sprite
+member x value
+member y value
+member width value
+member height value
+member offsetX value print real
+member offsetY value print real
+member originalWidth value
+member originalHeight value
+member frame value
+member offset value
+member rotated value
+member sourceColorRect value
+member sourceSize value
+member aliases list
+member anchor value
+member spriteColorRect value
+member spriteOffset value
+member spriteSize value
+member spriteSourceSize value
+member spriteTrimmed value
+member textureRect value
+member textureRotated value
+member triangles value
+member vertices value
+member verticesUV value
+
+record metadata
+member format value
+member pixelFormat value
+member premultiplyAlpha value
+member realTextureFileName value
+member size value
+member smartupdate value
+member target object
+member textureFileName value

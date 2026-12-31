@@ -9,6 +9,7 @@
 // two times, to count the nodes and to fill their cell
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "json_text_internal.h"
+#include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
 // The rulesets of each program, the newest first
@@ -19,7 +20,8 @@ static const char *const s_rulesets[][JSON_RULESETS] = {{"gamemaker2024", "gamem
                                                         {"ldtk", "ldtk_early", EMBED_NULL},
                                                         {"dragonbones", EMBED_NULL},
                                                         {"tiled_json", EMBED_NULL},
-                                                        {"texturepacker", EMBED_NULL}};
+                                                        {"texturepacker", EMBED_NULL},
+                                                        {"cocos", EMBED_NULL}};
 static const char *const s_roots[] = {"map", "tileset", "sprite", "level", "skeleton", "atlas"};
 
 // The kinds of statements that one body has at most, and the parts of open bodies that a member took before its place
@@ -964,7 +966,7 @@ unsigned int json_text_built(const Reddo2dJsonTextCfg *args, JsonBuilt *built)
     while (blanks)
     {
         const StatementLine line = build_line(&build);
-        blanks = (line.length != 0u) && statement_begins(line, JSON_BLANK);
+        blanks = (line.length != 0u) && (statement_begins(line, JSON_BLANK) || statement_begins(line, MAP_TEXT_INDENT));
         build.at = blanks ? line.next : build.at;
     }
     built->blanks = (StatementWord){args->text + first, build.at - first};
@@ -994,7 +996,15 @@ unsigned int json_file_put(const JsonForm *form, const JsonTree *tree, Statement
     if (bytes != EMBED_NULL)
     {
         // the text is below REDDO2D_FILE_BYTES, its bound
-        json_blanks_put(blanks, (StatementWord){bytes, (unsigned int)platform_text_size(&made)}, &out->line);
+        const StatementWord whole = {bytes, (unsigned int)platform_text_size(&made)};
+        if (form->rules->print[REDDO2D_PRINT_SHEET] == JSON_SHEET_PLIST)
+        {
+            map_blanks_put(blanks, whole, &out->line);
+        }
+        else
+        {
+            json_blanks_put(blanks, whole, &out->line);
+        }
     }
     platform_text_ended(&made);
     return (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : (mmgr_line_ok(&out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE);

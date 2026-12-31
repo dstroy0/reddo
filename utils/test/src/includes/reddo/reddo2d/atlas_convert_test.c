@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // atlas_convert_test.c: the check of a JSON atlas as an atlas that a game plays from. The check compares each byte of
 // the atlas with the bytes that it must have. It has names with an index, a turned image, a trimmed one, and an origin.
-// Then come the tags of Aseprite in each direction, two pages, and names that come to one region. Last is an XML atlas
+// Then come the tags of Aseprite in each direction, two pages, and names that come to one region. Last are an XML
+// atlas and the PLIST atlases of Cocos2d
 #include "../../../../../../includes/reddo/reddo2d/atlas_convert.h"
 #include "../../../../../../includes/reddo/reddo2d/json_text.h"
 #include "../../../../../../includes/reddo/reddo2d/map_text.h"
@@ -31,7 +32,8 @@ static void text_kept(PlatformText *text, char *out)
     platform_text_ended(text);
 }
 
-// the atlas `file` as an atlas of a game into s_atlas: the answer. A file that begins with `<` is an XML atlas
+// the atlas `file` as an atlas of a game into s_atlas: the answer. A file that begins with `<` is an XML atlas, and one
+// that begins with `<plist` is a PLIST atlas
 static unsigned int converted(const char *file)
 {
     PlatformText text;
@@ -41,14 +43,16 @@ static unsigned int converted(const char *file)
     platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
     platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
     platform_text_begun(&atlas, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    const int marked = file[0] == '<';
+    const int listed = EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = file, .cap = CHECK_TEXT, .other = "<plist",
+                                  .other_cap = 7u) != 0;
+    const int marked = !listed && (file[0] == '<');
     unsigned int answer =
         marked ? EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = file, .length = length_of(file),
                             .program = REDDO2D_MAP_TEXT_STARLING, .text_out = &text, .notes_out = &notes,
                             .owner = g_view_owner, .line_out = &s_line)
                : EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = file, .length = length_of(file),
-                            .program = REDDO2D_JSON_TEXTUREPACKER, .text_out = &text, .notes_out = &notes,
-                            .owner = g_view_owner, .root_out = &root, .line_out = &s_line);
+                            .program = listed ? REDDO2D_JSON_COCOS : REDDO2D_JSON_TEXTUREPACKER, .text_out = &text,
+                            .notes_out = &notes, .owner = g_view_owner, .root_out = &root, .line_out = &s_line);
     platform_text_ended(&notes);
     text_kept(&text, s_text);
     const Reddo2dAtlasConvertCfg cfg = {.text = s_text,
@@ -59,7 +63,9 @@ static unsigned int converted(const char *file)
                                         .line_out = &s_line};
     if (answer == REDDO2D_READ)
     {
-        answer = marked ? reddo2d_atlas_xml_converted(&cfg) : reddo2d_atlas_converted(&cfg);
+        answer = marked   ? reddo2d_atlas_xml_converted(&cfg)
+                 : listed ? reddo2d_atlas_plist_converted(&cfg)
+                          : reddo2d_atlas_converted(&cfg);
     }
     text_kept(&atlas, s_atlas);
     return answer;
@@ -168,6 +174,40 @@ static void starling_checked(void)
                "a number that does not read is a refusal at its line");
 }
 
+// the PLIST atlases of Cocos2d: the members of each format, a turned image, an alias and an anchor
+static void cocos_checked(void)
+{
+    atlas_checked("<plist><dict><key>frames</key><dict><key>a &amp; b_1.png</key><dict><key>aliases</key><array>"
+                  "<string>c.png</string></array><key>anchor</key><string>{0.5,0.25}</string><key>spriteOffset</key>"
+                  "<string>{-2,3.5}</string><key>spriteSize</key><string>{10,21}</string><key>spriteSourceSize</key>"
+                  "<string>{20,40}</string><key>textureRect</key><string>{{1,2},{10,21}}</string>"
+                  "<key>textureRotated</key><true/></dict></dict><key>metadata</key><dict><key>format</key>"
+                  "<integer>3</integer><key>realTextureFileName</key><string>sea.png</string><key>size</key>"
+                  "<string>{64,32}</string></dict></dict></plist>",
+                  "sea.png\nsize: 64, 32\n"
+                  "a & b\n  index: 1\n  bounds: 1, 2, 10, 21\n  offsets: 3, 13, 20, 40\n  rotate: 270\n  pivot: 7, 24\n"
+                  "c\n  bounds: 1, 2, 10, 21\n  offsets: 3, 13, 20, 40\n  rotate: 270\n  pivot: 7, 24\n",
+                  "format 3 gives its turn, its offsets, its anchor and an image for each alias");
+    atlas_checked("<plist><dict><key>frames</key><dict><key>a</key><dict><key>frame</key><string>{{1,2},{9,8}}</string>"
+                  "<key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceColorRect</key>"
+                  "<string>{{6,1},{9,8}}</string><key>sourceSize</key><string>{20,10}</string></dict></dict>"
+                  "<key>metadata</key><dict><key>format</key><integer>2</integer></dict></dict></plist>",
+                  "own.png\nsize: 0, 0\na\n  bounds: 1, 2, 9, 8\n  offsets: 6, 1, 20, 10\n",
+                  "format 2 takes the exact corner from the box of the cut image");
+    atlas_checked(
+        "<plist><dict><key>texture</key><dict><key>width</key><integer>64</integer><key>height</key>"
+        "<integer>32</integer></dict><key>frames</key><dict><key>a</key><dict><key>x</key><integer>1</integer>"
+        "<key>y</key><integer>2</integer><key>width</key><integer>9</integer><key>height</key>"
+        "<integer>8</integer><key>offsetX</key><real>1</real><key>offsetY</key><real>-0.5</real>"
+        "<key>originalWidth</key><integer>-20</integer><key>originalHeight</key><integer>10</integer></dict>"
+        "</dict></dict></plist>",
+        "own.png\nsize: 64, 32\na\n  bounds: 1, 2, 9, 8\n  offsets: 6, 1, 20, 10\n",
+        "format 0 has its numbers apart, and half a pixel goes to the pixel before it");
+    check_that(converted("<plist><dict><key>frames</key><dict><key>a</key><dict><key>offset</key><string>{0,0}</string>"
+                         "</dict></dict></dict></plist>") == REDDO2D_NUMBER,
+               "an image with no place on the page is a refusal");
+}
+
 // names that come to one region twice, and a text that is no atlas
 static void twice_checked(void)
 {
@@ -198,6 +238,7 @@ int program_main(int word_count, char **words)
     packer_checked();
     tags_checked();
     starling_checked();
+    cocos_checked();
     twice_checked();
     return check_ended();
 }
