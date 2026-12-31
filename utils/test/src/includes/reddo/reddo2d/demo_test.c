@@ -417,6 +417,35 @@ static void stopped_checked(void)
     check_that((s_world.phy_rotation[two] - lean) > (REDDO2D_FIXED(1) / 4), "the body turns back as it flies");
 }
 
+// A heavy hit throws player 2 into the wall behind it, and player 1 slides back from it. Away from a wall it stays
+static void backed_checked(embed_i32 place, int slides)
+{
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    const unsigned int one = row_of("fighter.p1");
+    const unsigned int two = row_of("fighter.p2");
+    for (unsigned int step = 0u; step < 30u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    s_world.x[one] = place - REDDO2D_FIXED(40);
+    s_world.x[two] = place;
+    s_world.variable[DEMO_STATE][one] = REDDO2D_FIXED(3);
+    s_world.variable[DEMO_STATE][two] = REDDO2D_FIXED(4);
+    s_world.variable[DEMO_MOVE][two] = REDDO2D_FIXED(DEMO_STRUCK);
+    s_world.hspeed[two] = REDDO2D_FIXED(8);
+    s_world.alarm[3][two] = 10;
+    for (unsigned int step = 0u; step < 13u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    check_that((s_world.hspeed[one] < 0) == slides, slides
+                                                        ? "a fighter slides back from a body that it throws into a wall"
+                                                        : "a fighter stays where it throws a body with no wall behind");
+}
+
 // Player 2 stands on the floor, and a hit takes it at 40 pixels for each step to the left with a spin of a quarter
 // radian. It goes limp at that step. Its body keeps the speed in the steps after it, and it turns: its head and its
 // feet go at speeds that are far apart
@@ -462,5 +491,7 @@ int program_main(int word_count, char **words)
     struck_checked();
     lying_checked();
     stopped_checked();
+    backed_checked(REDDO2D_FIXED(270), 1);
+    backed_checked(REDDO2D_FIXED(160), 0);
     return check_ended();
 }
