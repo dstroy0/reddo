@@ -421,6 +421,8 @@ EMBED_INLINE Color pixel_lanes_color(embed_u64 lanes)
 PixelSprite *pixel_sprite_made(unsigned int width, unsigned int height, unsigned int mode);
 PixelSprite *pixel_sprite_copied(const PixelSprite *sprite);
 void pixel_sprite_free(PixelSprite *sprite);
+// the sprites that went back and wait for the next copy given to the pool
+void pixel_sprites_released(void);
 // the bytes of the tables of a sprite, and of each image that `sprite` alone holds
 unsigned long long pixel_sprite_bytes(const PixelSprite *sprite);
 // The records of the tables by value, and a record put back. A place past the end of a table reads as zero

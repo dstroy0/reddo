@@ -99,6 +99,7 @@ void studio_ended(Studio *studio)
     }
     pixel_cell_free(studio->stroke.point);
     studio->stroke.point = EMBED_NULL;
+    pixel_sprites_released();
     (void)pixel_spares_released();
 }
 

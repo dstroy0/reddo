@@ -29,6 +29,73 @@ static void tables_begun(PixelSprite *sprite)
     platform_array_begun(&sprite->tileset, EMBED_SIZEOF(PixelTileset), SPRITE_PLACE, PLATFORM_TIER_MOVABLE);
 }
 
+// The sprites that went back, with their tables and their palette. The pool takes a hole again only after its gap is
+// full. Each edit makes a state of the history and gives an old one back, and thus the next state takes the tables of
+// that one. One thread at a time makes and frees sprites, that of the studio
+#define SPRITE_SPARES 8u
+
+typedef struct
+{
+    PixelSprite *spare[SPRITE_SPARES];
+    unsigned int count;
+} SpriteCtx;
+
+static SpriteCtx s_sprites;
+
+static void tables_ended(PixelSprite *sprite)
+{
+    pixel_cell_free(sprite->palette);
+    platform_array_ended(&sprite->layer);
+    platform_array_ended(&sprite->duration);
+    platform_array_ended(&sprite->cel);
+    platform_array_ended(&sprite->tag);
+    platform_array_ended(&sprite->slice);
+    platform_array_ended(&sprite->tileset);
+    pixel_cell_free(sprite);
+}
+
+void pixel_sprites_released(void)
+{
+    while (s_sprites.count != 0u)
+    {
+        s_sprites.count -= 1u;
+        tables_ended(s_sprites.spare[s_sprites.count]);
+    }
+}
+
+// a sprite with the numbers of `sprite`, and with empty tables and a palette of its own: a spare one, or a new one
+static PixelSprite *sprite_begun(const PixelSprite *sprite)
+{
+    PixelSprite *made = EMBED_NULL;
+    if (s_sprites.count != 0u)
+    {
+        s_sprites.count -= 1u;
+        made = s_sprites.spare[s_sprites.count];
+        const PixelSprite spare = *made;
+        *made = *sprite;
+        made->palette = spare.palette;
+        made->layer = spare.layer;
+        made->duration = spare.duration;
+        made->cel = spare.cel;
+        made->tag = spare.tag;
+        made->slice = spare.slice;
+        made->tileset = spare.tileset;
+    }
+    else
+    {
+        made = (PixelSprite *)pixel_cell(EMBED_SIZEOF(PixelSprite));
+        if (made == EMBED_NULL)
+        {
+            return EMBED_NULL;
+        }
+        *made = *sprite;
+        tables_begun(made);
+        made->palette = (Color *)pixel_cell(PIXEL_COLORS * EMBED_SIZEOF(Color));
+    }
+    made->mask = EMBED_NULL;
+    return made;
+}
+
 // The records of a table that one read of its movable cell takes. A read costs the same for one record as for a page,
 // and an edit copies each table of the sprite
 #define SPRITE_PAGE 64u
@@ -154,15 +221,12 @@ static int cels_copied(PixelSprite *made, const PixelSprite *sprite)
 
 PixelSprite *pixel_sprite_copied(const PixelSprite *sprite)
 {
-    PixelSprite *const made = (PixelSprite *)pixel_cell(EMBED_SIZEOF(PixelSprite));
+    PixelSprite *const made = sprite_begun(sprite);
     if (made == EMBED_NULL)
     {
         return EMBED_NULL;
     }
-    *made = *sprite;
     made->mask = pixel_image_held(sprite->mask);
-    tables_begun(made);
-    made->palette = (Color *)pixel_cell(PIXEL_COLORS * EMBED_SIZEOF(Color));
     // the tables with images go last, since each of their images then has one reference more
     const int plain = (made->palette != EMBED_NULL) && table_copied(&made->layer, &sprite->layer) &&
                       table_copied(&made->duration, &sprite->duration) && table_copied(&made->tag, &sprite->tag) &&
@@ -203,14 +267,21 @@ void pixel_sprite_free(PixelSprite *sprite)
         pixel_image_free(pixel_tileset(sprite, (unsigned int)at).image);
     }
     pixel_image_free(sprite->mask);
-    pixel_cell_free(sprite->palette);
-    platform_array_ended(&sprite->layer);
-    platform_array_ended(&sprite->duration);
-    platform_array_ended(&sprite->cel);
-    platform_array_ended(&sprite->tag);
-    platform_array_ended(&sprite->slice);
-    platform_array_ended(&sprite->tileset);
-    pixel_cell_free(sprite);
+    if ((s_sprites.count == SPRITE_SPARES) || (sprite->palette == EMBED_NULL))
+    {
+        tables_ended(sprite);
+        return;
+    }
+    // a table with no record keeps its room
+    sprite->mask = EMBED_NULL;
+    sprite->layer.count = 0ULL;
+    sprite->duration.count = 0ULL;
+    sprite->cel.count = 0ULL;
+    sprite->tag.count = 0ULL;
+    sprite->slice.count = 0ULL;
+    sprite->tileset.count = 0ULL;
+    s_sprites.spare[s_sprites.count] = sprite;
+    s_sprites.count += 1u;
 }
 
 // the bytes of `image` where one reference holds it, else 0

@@ -19,7 +19,9 @@
 
 #define MACRO_KEY "macro."
 #define MACRO_KEYS_KEY "keys.macro."
-#define MACRO_FILE_MOST (1ULL << 20u)
+// the most bytes of a macro in a file. The place of a line is an unsigned int, and a line has far fewer bytes than the
+// rest
+#define MACRO_FILE_MOST (1ULL << 31u)
 // the points of one line of a stroke, two words each
 #define STROKE_POINTS 200u
 #define NUMBER_ROOM 12u
@@ -362,22 +364,26 @@ static int played(const PixelCommandCfg *args)
     }
     if (!found)
     {
-        if (!platform_file_size(name, &size) || (size > MACRO_FILE_MOST))
+        if (!platform_file_size(name, &size))
         {
             return studio_refused(studio, STUDIO_SAY_MACRO_UNKNOWN, name);
         }
-        s_macro.play = (unsigned char *)pixel_cell(size + 1ULL);
-        found = (s_macro.play != EMBED_NULL) && platform_file_read(name, s_macro.play, size, &size);
+    }
+    s_macro.play = (size <= MACRO_FILE_MOST) ? (unsigned char *)pixel_cell(size + 1ULL) : EMBED_NULL;
+    if (s_macro.play == EMBED_NULL)
+    {
+        pixel_macro_ended();
+        return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
+    }
+    if (found)
+    {
+        pixel_copy(s_macro.play, text, size);
     }
     else
     {
-        s_macro.play = (unsigned char *)pixel_cell(size + 1ULL);
-        if (s_macro.play != EMBED_NULL)
-        {
-            pixel_copy(s_macro.play, text, size);
-        }
+        found = platform_file_read(name, s_macro.play, size, &size);
     }
-    if (!found || (s_macro.play == EMBED_NULL) || (size == 0ULL))
+    if (!found || (size == 0ULL))
     {
         pixel_macro_ended();
         return studio_refused(studio, (name != EMBED_NULL) ? STUDIO_SAY_MACRO_UNKNOWN : STUDIO_SAY_MACRO_NONE, name);
