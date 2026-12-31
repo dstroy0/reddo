@@ -98,6 +98,7 @@ mechanics, and high-skill arcade combat.
   - A fighter that throws a body into a wall close behind it slides back, and the body has room to fall.
   - The way up starts from the way that the body lies: a sit-up from the back, or a push-up from the front.
   - Each blow has a windup, a fast strike and a slow return. The feet stay planted, and the spine bends.
+  - A foot on the floor is flat, or stands on its ball with the heel up. Each knee bends forward.
   - The hit that ends a round throws the body harder than the same hit before it.
 - Combo & Juggle System:
   - Chains of normals (`Light → Light → Heavy → Special`).
@@ -138,7 +139,7 @@ fighter in the stance, and a card shows the name and the story. The two players 
 
 - Art Direction: Lean figures with thin edges, a shadow side and quiet colors. Each limb tapers from joint to joint, and
   the head is small and round. The hair and the pose make the silhouette. Each fighter has a suit of one color and a
-  scarf of a color far from it. The scarf is a flat strip of cloth with folds and a fringe.
+  scarf of a color far from it. The scarf has two narrow ribbons with forked ends.
 - Pixels: The heads, the faces, the hair and the hands are small images in `pixels`, and they move with the bones as the
   limbs do. The face glides over the head toward what the fighter looks at, and the hair goes a little the other way.
   Thus the head seems to turn.

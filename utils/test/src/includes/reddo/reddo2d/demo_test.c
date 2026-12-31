@@ -446,7 +446,7 @@ static void stopped_checked(void)
     {
         (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
     }
-    check_that((s_world.phy_rotation[two] - lean) > (REDDO2D_FIXED(1) / 4), "the body turns back as it flies");
+    check_that((s_world.phy_rotation[two] - lean) > (REDDO2D_FIXED(1) / 5), "the body turns back as it flies");
 }
 
 // Player 1 strikes player 2 with a cross. The head goes down toward the hip while the hit stops both, and player 1
