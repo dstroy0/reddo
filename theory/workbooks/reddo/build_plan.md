@@ -18,7 +18,7 @@
 | F8 | the frames of a sprite of Godot with `hframes` and `vframes`, in the `.atlas` | open |
 | F9 | `project.godot` and values with a comment inside them | open |
 | F10 | DDS and TGA images as the pages of a bitmap font | open |
-| F11 | a tile map and a collection of Defold as a map that a game plays | open |
+| F11 | a collection of Defold as a room that a game plays | open |
 | F12 | the texts of RPG Maker 2000 and 2003 as readable characters, for a named encoding | open |
 | F14 | a map of RPG Maker as a map that a game plays | open |
 

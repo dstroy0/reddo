@@ -693,6 +693,12 @@ void reddo_asset_written(const char *file)
     EMBED_CALL(reddo_said, ReddoCfg, .text = said);
 }
 
+// Whether the file at `path` is a tile map of Defold, whose import gives a map for a game in place of an atlas
+static int asset_defold_map(const char *path)
+{
+    return reddo_path_ends(path, ".tilemap") || reddo_path_ends(path, ".tilegrid");
+}
+
 // The text `text` of the file at `path` written beside it through its record. `program` is the program of the file, and
 // `end` is the place of its end. `own` is the end of the name of the file. An `atlas` with bytes goes beside the text
 // as a `.atlas`, through the same record. The answer is REDDO2D_READ, or a refusal
@@ -712,7 +718,11 @@ static unsigned int asset_text_recorded(const AssetProgram *program, unsigned in
     const char *const played = (platform_text_size(atlas) != 0ULL) ? platform_text_bytes(atlas) : EMBED_NULL;
     if ((made == EMBED_NULL) || !reddo_asset_path_cut(path, folder, name) ||
         !asset_name_ended(name, own, program->texts[end], file) ||
-        !asset_name_ended(name, own, (program->imported == asset_defold_imported) ? ".game.atlas" : ".atlas", beside))
+        !asset_name_ended(name, own,
+                          asset_defold_map(path)                         ? ".game.map"
+                          : (program->imported == asset_defold_imported) ? ".game.atlas"
+                                                                         : ".atlas",
+                          beside))
     {
         return (made == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
     }
@@ -758,15 +768,13 @@ static unsigned int asset_text_recorded(const AssetProgram *program, unsigned in
 // begins with `res://` goes from the project of Godot, and one with `/` from that of Defold. The project is the first
 // folder upward with the file `project.godot` or `game.project`. With `upward://` it is the first folder upward with
 // the image
-static int asset_project_image(void *context, const char *path, unsigned int *up, unsigned int *width,
-                               unsigned int *height)
+static int asset_project_path(const char *context, const char *path, unsigned int *up, char *whole)
 {
     static const struct
     {
         const char *start;
         const char *project;
     } s_ways[] = {{"res://", "project.godot"}, {"upward://", EMBED_NULL}, {"/", "game.project"}, {"", EMBED_NULL}};
-    char whole[PATH_MAX_LEN];
     unsigned int way = 0u;
     // the last start is empty, and thus one of them fits
     while (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = path, .cap = PATH_MAX_LEN, .other = s_ways[way].start) ==
@@ -782,9 +790,8 @@ static int asset_project_image(void *context, const char *path, unsigned int *up
     *up = 0u;
     for (unsigned int at = 0u; !found && (at < folders); at += 1u)
     {
-        VerbaLinea line = mmgr_line_over(whole, EMBED_SIZEOF(whole));
-        // Explicit cast reads the context as the folder that the import gave
-        mmgr_line_put(&line, (const char *)context);
+        VerbaLinea line = mmgr_line_over(whole, PATH_MAX_LEN);
+        mmgr_line_put(&line, context);
         for (unsigned int folder = 0u; folder < at; folder += 1u)
         {
             mmgr_line_put(&line, "/..");
@@ -802,8 +809,32 @@ static int asset_project_image(void *context, const char *path, unsigned int *up
             break;
         }
     }
-    return found && (EMBED_CALL(reddo2d_image_file.sized, Reddo2dImageFileCfg, .path = whole, .width_out = width,
-                                .height_out = height, .owner = g_reddo_owner) == REDDO2D_READ);
+    return found;
+}
+
+// the size of the image at `path` of a text in the folder `context`. It is `sized` of atlas_convert.h
+static int asset_project_image(void *context, const char *path, unsigned int *up, unsigned int *width,
+                               unsigned int *height)
+{
+    char whole[PATH_MAX_LEN];
+    // Explicit cast reads the context as the folder that the import gave
+    return asset_project_path((const char *)context, path, up, whole) &&
+           (EMBED_CALL(reddo2d_image_file.sized, Reddo2dImageFileCfg, .path = whole, .width_out = width,
+                       .height_out = height, .owner = g_reddo_owner) == REDDO2D_READ);
+}
+
+// the file at `path` of a text in the folder `context`. It is `file` of atlas_convert.h
+static int asset_project_file(void *context, const char *path, char **bytes, embed_word *size)
+{
+    char whole[PATH_MAX_LEN];
+    unsigned int up = 0u;
+    unsigned long long length = 0ULL;
+    // Explicit cast reads the context as the folder that the import gave
+    const int read = asset_project_path((const char *)context, path, &up, whole) &&
+                     (reddo_asset_read(whole, bytes, &length) == REDDO2D_READ);
+    // a file that reads is below REDDO2D_FILE_BYTES
+    *size = (embed_word)length;
+    return read;
 }
 
 // The atlas of a game from the text `text` of the atlas at `path` onto `atlas`, which stays empty for another text.
@@ -816,6 +847,7 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
     char name[REDDO2D_CHAIN_BYTES];
     char image[PATH_MAX_LEN];
     unsigned int line = 0u;
+    const int mapped = asset_defold_map(path);
     const char *const bytes = platform_text_bytes(text);
     // an atlas that names no image has the PNG of its own name
     const int named = reddo_asset_path_cut(path, folder, name) && asset_name_ended(name, EMBED_NULL, ".png", image);
@@ -824,6 +856,7 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
                                         .length = (unsigned int)platform_text_size(text),
                                         .image = image,
                                         .sized = asset_project_image,
+                                        .file = asset_project_file,
                                         .context = folder,
                                         .text_out = atlas,
                                         .notes_out = notes,
@@ -832,7 +865,7 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
     unsigned int answer = (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : (named ? REDDO2D_READ : REDDO2D_TEXT_LONG);
     if (answer == REDDO2D_READ)
     {
-        answer = converted(&cfg);
+        answer = mapped ? reddo2d_map_defold_converted(&cfg) : converted(&cfg);
     }
     if (answer != REDDO2D_READ)
     {
@@ -841,7 +874,8 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
     if (answer == REDDO2D_NO_IMAGE)
     {
         mmgr_line_put(&notes->line,
-                      "0: an image of the animations is not in the project, and the import writes no atlas\n");
+                      mapped ? "0: the tile source or its image is not in the project, and the import writes no map\n"
+                             : "0: an image of the animations is not in the project, and the import writes no atlas\n");
         answer = REDDO2D_READ;
     }
     return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);

@@ -102,7 +102,7 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
   [a text](docs/reference/godot_format.md), and back bit for bit. A game plays the animations of their sprites.
 - **Defold.** Atlases, tile sources, collections, game objects and GUIs go into
   [a text](docs/reference/defold_format.md), and back bit for bit. The data of a component, a text inside a string in
-  Defold, has lines of its own there. A game plays the atlases and the tile sources.
+  Defold, has lines of its own there. A game plays the atlases, the tile sources and the tile maps.
 - **RPG Maker.** The maps, the tilesets and the database of RPG Maker MV and MZ go into
   [a text](docs/reference/rpgmaker_format.md), and back bit for bit. Each row of tiles has its own line there, and
   each command of an event has its own statement. So do

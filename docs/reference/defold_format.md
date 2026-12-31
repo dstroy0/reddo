@@ -14,7 +14,7 @@ long as nobody changed the text. A change of the text changes only its own place
 
 The text is for a look at the file, for a compare of two versions, and for a change by hand or by a program. A game of
 reddo does not play a collection of Defold. It plays the [images and the animations](#the-atlas-for-a-game) of an atlas
-and of a tile source.
+and of a tile source, and it plays a [tile map](#the-map-for-a-game).
 
 ## The files
 
@@ -112,6 +112,28 @@ object player sprite_index hero.walk
 
 An atlas of a game has no flip. The import has a note for each animation with `flip_horizontal` or `flip_vertical`. Set
 `image_xscale` or `image_yscale` to -1 in the game for those. The text keeps both fields.
+
+## The map for a game
+
+A tile map also gives a map beside its text, with the end `.game.map`:
+
+```text
+map level level.game.map
+```
+
+- It is [a map text](map_format.md) with the words of Tiled. `reddo export level.game.map out tiled` makes a file of
+  Tiled from it.
+- The layers go by their `z`, the lowest one first. A layer with `is_visible: 0` does not show.
+- Each tile keeps its flips and its turn.
+- The map begins at the cell at the top left of all its layers. Defold counts the rows up from 0, and a cell can be below
+  0 there. Thus a place in the game is another one than in Defold.
+- The collision group of a tile is a flag of the tile with that name. A game asks for it, as in `tile.player.danger`.
+
+A game stops an instance at a tile with the flag `solid`. In Defold the objects tell which groups stop them, and a tile
+map does not have that. Name such a group `solid` in the tile source, or change its name in the map.
+
+The import looks for the tile source and its image in the project. Where one of them is not there, it says so and writes
+no map.
 
 ## The blanks of a file
 

@@ -31,7 +31,7 @@ difference passes, whatever its size. A part that reddo does not know stays in t
 | Phaser 4, `.pct` atlases | its reader `PCTDecode.js` | proved, 4 of 4. That is each public file that a search found | the atlas |
 | BMFont, text, XML and binary | the document of AngelCode | 490 of 494. The four refusals are damaged files | the font of its texts |
 | Godot 2 to 4, `.tscn` and `.tres` | the code of its writer and its document | proved, 1555 of 1555 | the animations of its sprites |
-| Defold, 22 ends | the specification of the protobuf text format, and the `.proto` files and the build code of Defold | proved, 1809 of 1809 | its atlases and tile sources, with their animations |
+| Defold, 22 ends | the specification of the protobuf text format, and the `.proto` files and the build code of Defold | proved, 1809 of 1809 | its atlases and tile sources, with their animations, and its tile maps |
 | RPG Maker MV and MZ, `.json` | the public files of its editor | proved, 203 of 203 | nothing yet |
 | RPG Maker XP, VX and VX Ace, in the Marshal format of Ruby | the document of the format and `marshal.c` of Ruby | proved, 188 of 188 | nothing yet |
 | RPG Maker 2000 and 2003, `.lmu`, `.ldb` and `.lmt` | the tables and the code of liblcf | proved, 169 of 169 | nothing yet |
@@ -47,7 +47,7 @@ difference passes, whatever its size. A part that reddo does not know stays in t
 | BMFont | a file with quotes that do not close, or with blocks that are not whole | a refusal with its line |
 | Godot | the binary files `.scn` and `.res`, `project.godot`, and a comment inside a value | a refusal |
 | Defold | the flip of an animation, in the atlas of a game | a note. The text keeps it |
-| Defold | a collection or a tile map as a map that a game plays | the text alone |
+| Defold | a collection as a room that a game plays | the text alone |
 | RPG Maker 2000 and 2003 | the encoding of the texts, which a file does not tell | each byte past the plain letters stays as its hex |
 | RPG Maker 2000 and 2003 | the saved games, `.lsd` | a refusal |
 | Phaser 4 | an image on no page, in the atlas of a game | a refusal with its line |

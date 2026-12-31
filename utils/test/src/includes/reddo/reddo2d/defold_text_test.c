@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // defold_text_test.c: the check of the text of a file of Defold. A file goes into the text and comes back with each
 // byte. So does one with a text inside a string, with lists, with comments, with blanks of its own, and with the line
-// ends of Windows. Then come the atlas of a game from an atlas and from a tile source, and the refusals, each with its
-// line
+// ends of Windows. Then come the atlas of a game from an atlas and from a tile source, and the map of a game from a
+// tile map. Last are the refusals, each with its line
 #include "../../../../../../includes/reddo/reddo2d/atlas_convert.h"
 #include "../../../../../../includes/reddo/reddo2d/defold_text.h"
+#include "../../../../../../includes/reddo/reddo2d/map.h"
 #include "../../../check/check.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "platform/platform.h"
@@ -176,6 +177,77 @@ static void atlas_checked(void)
         "a tile past the image is a refusal");
 }
 
+// the tile source of the check for each path but `/none.tilesource`. It is `file` of atlas_convert.h
+static int source_loaded(void *context, const char *path, char **bytes, embed_word *size)
+{
+    static const char s_source[] = "image: \"/t.png\"\ntile_width: 8\ntile_height: 8\ntile_margin: 1\ntile_spacing: 2\n"
+                                   "convex_hulls {\n  index: 0\n  count: 0\n  collision_group: \"\"\n}\n"
+                                   "convex_hulls {\n  index: 0\n  count: 4\n  collision_group: \"solid\"\n}\n";
+    (void)context;
+    *size = EMBED_SIZEOF(s_source) - 1u;
+    *bytes = same(path, "/none.tilesource")
+                 ? EMBED_NULL
+                 : (char *)g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(s_source), g_view_owner);
+    if (*bytes != EMBED_NULL)
+    {
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = *bytes, .src = s_source, .bytes = EMBED_SIZEOF(s_source));
+    }
+    return *bytes != EMBED_NULL;
+}
+
+// the tile map `file` as a map text into s_back: the answer
+static unsigned int mapped(const char *file)
+{
+    PlatformText text;
+    if (imported(file) != REDDO2D_READ)
+    {
+        return REDDO2D_UNREAD;
+    }
+    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const Reddo2dAtlasConvertCfg cfg = {.text = s_text,
+                                        .length = length_of(s_text),
+                                        .sized = image_sized,
+                                        .file = source_loaded,
+                                        .text_out = &text,
+                                        .owner = g_view_owner,
+                                        .line_out = &s_line};
+    const unsigned int answer = reddo2d_map_defold_converted(&cfg);
+    text_kept(&text, s_back);
+    return answer;
+}
+
+static void maps_checked(void)
+{
+    static Reddo2dMap s_map;
+    check_that(mapped("tile_set: \"/t.tilesource\"\nlayers {\n  id: \"front\"\n  z: 0.5\n  is_visible: 0\n  cell {\n"
+                      "    x: -1\n    y: 2\n    tile: 1\n    h_flip: 1\n  }\n}\nlayers {\n  id: \"back\"\n  z: -0.5\n"
+                      "  cell {\n    x: 0\n    y: 1\n    tile: 0\n    rotate90: 1\n  }\n  cell {\n    x: 0\n    y: 2\n"
+                      "    tile: 2\n    v_flip: 1\n    rotate90: 1\n  }\n}\n") == REDDO2D_READ,
+               "a tile map of Defold gives a map");
+    check_that(
+        same(s_back,
+             "map version 1.10 orientation orthogonal renderorder right-down width 2 height 2 tilewidth 8 "
+             "tileheight 8 infinite 0 :\n"
+             "  tileset firstgid 1 name tiles tilewidth 8 tileheight 8 spacing 4 margin 1 tilecount 10 columns 5 :\n"
+             "    image source \"../t.png\" width 64 height 32\n"
+             "    tile id 1 :\n      properties :\n        property name \"solid\" type bool value true\n"
+             "      end\n    end\n  end\n"
+             "  layer id 1 name \"back\" width 2 height 2 :\n    data encoding csv :\n"
+             "      0 536870915\n      0 2684354561\n    end\n  end\n"
+             "  layer id 2 name \"front\" width 2 height 2 visible 0 :\n    data encoding csv :\n"
+             "      2147483650 0\n      0 0\n    end\n  end\nend\n"),
+        "its layers go by their height, its rows go down, and a tile has its flips and its group");
+    check_that((EMBED_CALL(reddo2d_map.read, Reddo2dMapCfg, .text = s_back, .length = length_of(s_back), .map = &s_map,
+                           .owner = g_view_owner, .line_out = &s_line) == REDDO2D_READ),
+               "a game reads that map");
+    EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_map, .owner = g_view_owner);
+    check_that((mapped("tile_set: \"/none.tilesource\"\nlayers {\n  id: \"a\"\n  z: 0\n  cell {\n    x: 0\n    y: 0\n"
+                       "    tile: 0\n  }\n}\n") == REDDO2D_NO_IMAGE) &&
+                   (mapped("tile_set: \"/t.tilesource\"\nlayers {\n  id: \"a\"\n  z: 0\n}\n") == REDDO2D_READ) &&
+                   (s_back[0] == '\0'),
+               "a map with no tile source is a refusal, and one with no cell gives no map");
+}
+
 static void refusals_checked(void)
 {
     check_that((imported("a {\n  b: 1\n") == REDDO2D_UNREAD) && (imported("a: \"b\n") == REDDO2D_UNREAD) &&
@@ -200,6 +272,7 @@ int program_main(int word_count, char **words)
     files_checked();
     values_checked();
     atlas_checked();
+    maps_checked();
     refusals_checked();
     return check_ended();
 }

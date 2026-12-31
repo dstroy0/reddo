@@ -3,7 +3,10 @@
 """The part of `harness.py reddo2d playable` for an atlas and a tile source of Defold.
 
 The check reads the file in Python and finds what a game must have. That is each image of the root by its name, and each frame of
-each animation in the order of its `playback`. The `.game.atlas` of the import must have those regions and no other"""
+each animation in the order of its `playback`. The `.game.atlas` of the import must have those regions and no other.
+
+A tile map gives a `.game.map`. Each of its cells must have the tile of the file, and the corners of the tile must be at the same
+places. The check works those out from the flips and the turn of both"""
 import os
 import re
 import shutil
@@ -12,7 +15,7 @@ import subprocess
 import harness_playable
 import harness_spine
 
-ENDS = (".atlas", ".tilesource")
+ENDS = (".atlas", ".tilesource", ".tilemap")
 WORD = re.compile(r"\s+|#[^\n]*|(?P<text>\"(?:[^\"\\\n]|\\.)*\")|(?P<mark>[{}\[\]:,])|(?P<word>[^\s{}\[\]:,\"#]+)")
 
 
@@ -63,6 +66,15 @@ def images_of(fields):
     return [path for body in bodies for path in body.get("image", [])]
 
 
+def source_of(project, fields):
+    """The fields of the tile source of a tile map, or None where it is not in the project."""
+    path = os.path.join(project, fields.get("tile_set", [""])[0].lstrip("/"))
+    if not os.path.isfile(path):
+        return None
+    with open(path, "rb") as handle:
+        return fields_of(handle.read())
+
+
 def is_atlas(path, data):
     """Whether the file gives an atlas: it has an image or a frame, and each image of it is in the project."""
     project = project_of(path)
@@ -70,6 +82,10 @@ def is_atlas(path, data):
         fields = fields_of(data)
     except (StopIteration, RuntimeError, UnicodeDecodeError):
         return False
+    if path.endswith(".tilemap"):
+        source = source_of(project, fields) if project else None
+        return bool(source and any(layer.get("cell") for layer in fields.get("layers", [])) and
+                    os.path.isfile(os.path.join(project, source.get("image", [""])[0].lstrip("/"))))
     images = [each for each in images_of(fields) if each]
     return bool(project and images and (fields.get("images") or fields.get("animations")) and
                 all(os.path.exists(os.path.join(project, each.lstrip("/"))) for each in images))
@@ -134,8 +150,70 @@ def wanted_of(fields, sizes):
     return wanted, faults
 
 
+def corners(across, down, diagonal, turned):
+    """The corners of a tile after its flips: those of its first row, and then those of its second one."""
+    rows = [[0, 1], [2, 3]]
+    if diagonal:
+        rows = [list(row) for row in zip(*rows)]
+    if across:
+        rows = [row[::-1] for row in rows]
+    if down:
+        rows = rows[::-1]
+    # a turn with the clock takes the first column, from its foot up, as the first row
+    return [list(row) for row in zip(*rows[::-1])] if turned else rows
+
+
+def mapped(reddo, source, work):
+    """A tile map imported in a project with its tile source and its image: its first fault, and the count of its tiles."""
+    project = project_of(source)
+    with open(source, "rb") as handle:
+        fields = fields_of(handle.read())
+    tiles = source_of(project, fields)
+    copy = os.path.normpath(os.path.join(work, os.path.relpath(os.path.dirname(source), project), "s.tilemap"))
+    with open(os.path.join(work, "game.project"), "w", encoding="utf-8"):
+        pass
+    for each, to in ((source, copy),) + tuple((os.path.join(project, path.lstrip("/")), os.path.join(work, path.lstrip("/")))
+                                              for path in (fields["tile_set"][0], tiles["image"][0])):
+        os.makedirs(os.path.dirname(to), exist_ok=True)
+        shutil.copyfile(each, to)
+    done = subprocess.run([reddo, "import", copy], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace",
+                          timeout=harness_spine.SECONDS)
+    if done.returncode != 0:
+        return (done.stdout + done.stderr).strip()[-300:].replace("\n", " | "), (0, 0, 0)
+    with open(copy[:-len(".tilemap")] + ".game.map", encoding="utf-8") as handle:
+        text = handle.read()
+    layers = []
+    for body in re.findall(r"  layer id [^\n]* :\n    data encoding csv :\n(.*?)    end\n", text, re.S):
+        layers.append([[int(number) for number in row.split()] for row in body.splitlines()])
+    flag = lambda cell, key: int(cell.get(key, ["0"])[0]) != 0
+    own = sorted(fields["layers"], key=lambda layer: float(layer.get("z", ["0"])[0]))
+    cells = [{(int(cell.get("x", ["0"])[0]), int(cell.get("y", ["0"])[0])): cell for cell in layer.get("cell", [])} for layer in own]
+    left, top = min(x for layer in cells for x, _ in layer), max(y for layer in cells for _, y in layer)
+    count = 0
+    if len(layers) != len(cells):
+        return "%d layers for %d" % (len(layers), len(cells)), (0, 0, 0)
+    for at, (rows, wanted) in enumerate(zip(layers, cells)):
+        for down, row in enumerate(rows):
+            for across, number in enumerate(row):
+                cell = wanted.pop((left + across, top - down), None)
+                right = int(cell.get("tile", ["0"])[0]) + 1 if cell else 0
+                same = (number & 0x1FFFFFFF) == right
+                if same and cell:
+                    count += 1
+                    same = corners(number >> 31 & 1, number >> 30 & 1, number >> 29 & 1, False) == corners(
+                        flag(cell, "h_flip"), flag(cell, "v_flip"), False, flag(cell, "rotate90"))
+                if not same:
+                    return "the layer %d at %d, %d has %#x for %s" % (at, across, down, number, cell), (0, 0, 0)
+        if wanted:
+            return "the layer %d has no place for %s" % (at, list(wanted)[:3]), (0, 0, 0)
+    shutil.rmtree(work, ignore_errors=True)
+    return "", (count, 0, 0)
+
+
 def played(reddo, source, work):
     """One file imported in a project with its images alone: its first fault, and the counts of its regions as `playable` has them."""
+    if source.endswith(".tilemap"):
+        return mapped(reddo, source, work)
     project = project_of(source)
     with open(source, "rb") as handle:
         fields = fields_of(handle.read())

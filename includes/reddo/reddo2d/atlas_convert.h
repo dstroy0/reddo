@@ -57,6 +57,13 @@ unsigned int reddo2d_atlas_defold_converted(const Reddo2dAtlasConvertCfg *args);
 // image whose file `sized` does not find stays out of the atlas, with a note
 unsigned int reddo2d_atlas_renpy_converted(const Reddo2dAtlasConvertCfg *args);
 
+// The text of a tile map of Defold (defold_text.h) as a map text that a game reads (map_text.h). `file` loads its tile
+// source. A map with no cell leaves `text_out` empty. These are the other answers:
+// - REDDO2D_NO_IMAGE for a tile source or an image that is not there
+// - REDDO2D_RANGE for a source with no size of a tile
+// - REDDO2D_TOO_LARGE for more than 2^24 cells
+unsigned int reddo2d_map_defold_converted(const Reddo2dAtlasConvertCfg *args);
+
 struct Reddo2dAtlasConvertCfg
 {
     const char *text;
@@ -65,6 +72,8 @@ struct Reddo2dAtlasConvertCfg
     // the size of the image file at `path`, a path of the project that begins with `res://` or with `/`, or one beside
     // the text. The count of the folders from the text up to the project goes into `up`. 1, or 0 for no such file
     int (*sized)(void *context, const char *path, unsigned int *up, unsigned int *width, unsigned int *height);
+    // The file at `path` of the project, whose bytes go into a cell of the temporary tier of `owner`. 1, or 0 for none
+    int (*file)(void *context, const char *path, char **bytes, embed_word *size);
     void *context;
     PlatformText *text_out;
     // the notes for what an atlas does not hold, EMBED_NULL for none

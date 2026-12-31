@@ -38,7 +38,7 @@
 | `reddo export <font> <folder> bmfont` | the `.fnt` file of such a text |
 | `reddo import <tscn>` | [a text](godot_format.md) beside each scene of Godot, and beside each resource, a `.tres` file. Animations also give the atlas for a game |
 | `reddo export <scene> <folder> godot` | the `.tscn` or the `.tres` file of such a text |
-| `reddo import <defold atlas>` | [a text](defold_format.md) beside an `.atlas`, a `.collection` or another file of the editor of Defold. An atlas and a tile source also give the atlas for a game |
+| `reddo import <defold atlas>` | [a text](defold_format.md) beside an `.atlas`, a `.collection` or another file of the editor of Defold. An atlas and a tile source also give the atlas for a game, and a tile map gives its map |
 | `reddo export <text> <folder> defold` | the file of Defold of such a text |
 | `reddo import <Map001.json>` | [a text](rpgmaker_format.md) beside a map or another data file of RPG Maker MV or MZ |
 | `reddo import <Map001.rvdata2>` | [a text](rpgmaker_ruby.md) beside a data file of RPG Maker XP, VX or VX Ace |
