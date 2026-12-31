@@ -105,17 +105,17 @@ static void physics_moved(Reddo2dPhysicsConstraint *state, const PhysicsUpdate *
 static void physics_turned(Reddo2dPhysicsConstraint *state, const PhysicsUpdate *update, const Reddo2dPoseBone *bone,
                            float length, float inertia, float limit)
 {
-    const float turn = arith_atan2_f32(bone->c, bone->a);
+    const float turn = pose_angle_of(bone->c, bone->a);
     state->limited |=
         physics_passes(state->cx - bone->world_x, limit) | physics_passes(state->cy - bone->world_y, limit);
     const float dx = physics_limited(state->cx - bone->world_x, limit);
     const float dy = physics_limited(state->cy - bone->world_y, limit);
     const float mix_turn = (update->weight_rotate + update->weight_shear) * update->mix;
-    const float r = arith_atan2_f32(dy + state->ty, dx + state->tx) - turn - (state->rotate.offset * mix_turn);
+    const float r = pose_angle_of(dy + state->ty, dx + state->tx) - turn - (state->rotate.offset * mix_turn);
     state->rotate.offset += (r - (arith_ceil_f32((r * PHYSICS_CIRCLE_INVERSE) - 0.5f) * PHYSICS_CIRCLE)) * inertia;
     float angle = (state->rotate.offset * mix_turn) + turn;
-    float cos = arith_cos_f32(angle);
-    float sin = arith_sin_f32(angle);
+    float cos = pose_cos_radians(angle);
+    float sin = pose_sin_radians(angle);
     const float reach = length * arith_hypot_f32(bone->a, bone->c);
     // a bone of no length takes no stretch
     const float spread = (reach > 0.0f) ? (inertia / reach) : 0.0f;
@@ -126,8 +126,8 @@ static void physics_turned(Reddo2dPhysicsConstraint *state, const PhysicsUpdate 
         physics_spring_put(&state->scale, update, (update->wind * cos) - (update->gravity * sin));
         physics_spring_put(&state->rotate, update, -((update->wind * sin) + (update->gravity * cos)) * lever);
         angle = (state->rotate.offset * mix_turn) + turn;
-        cos = arith_cos_f32(angle);
-        sin = arith_sin_f32(angle);
+        cos = pose_cos_radians(angle);
+        sin = pose_sin_radians(angle);
     }
     state->failed |= physics_spring_held(&state->scale) | physics_spring_held(&state->rotate);
 }
@@ -140,13 +140,13 @@ static void physics_posed(const Reddo2dPhysicsConstraint *state, const PhysicsUp
     const float turn_b = offset * update->weight_rotate;
     const float turn_a = turn_b + (offset * update->weight_shear);
     // a weight of 0 gives a turn of 0 and a scale of 1, whose cosine, sine and product are exact
-    const float cos_b = arith_cos_f32(turn_b);
-    const float sin_b = arith_sin_f32(turn_b);
+    const float cos_b = pose_cos_radians(turn_b);
+    const float sin_b = pose_sin_radians(turn_b);
     const float b = bone->b;
     bone->b = (cos_b * b) - (sin_b * bone->d);
     bone->d = (sin_b * b) + (cos_b * bone->d);
-    const float cos_a = arith_cos_f32(turn_a);
-    const float sin_a = arith_sin_f32(turn_a);
+    const float cos_a = pose_cos_radians(turn_a);
+    const float sin_a = pose_sin_radians(turn_a);
     const float a = bone->a;
     const float scale = 1.0f + (state->scale.offset * update->mix * update->weight_scale);
     bone->a = ((cos_a * a) - (sin_a * bone->c)) * scale;

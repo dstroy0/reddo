@@ -104,10 +104,10 @@ void reddo2d_pose_setup(const Reddo2dPoseCfg *args)
 // The four numbers of the local matrix of a turn of x and a turn of y in degrees, each at its scale
 static PoseMatrix pose_local(float rotation_x, float rotation_y, float scale_x, float scale_y)
 {
-    return (PoseMatrix){.a = pose_cos(rotation_x) * scale_x,
-                        .b = pose_cos(rotation_y) * scale_y,
-                        .c = pose_sin(rotation_x) * scale_x,
-                        .d = pose_sin(rotation_y) * scale_y};
+    const PoseTurn across = pose_turn_of(rotation_x);
+    const PoseTurn down = pose_turn_of(rotation_y);
+    return (PoseMatrix){
+        .a = across.cos * scale_x, .b = down.cos * scale_y, .c = across.sin * scale_x, .d = down.sin * scale_y};
 }
 
 // The product of the matrix `left` and the matrix `right`, into the bone `bone`
@@ -134,8 +134,8 @@ static PoseMatrix pose_unscaled(PoseMatrix parent, float rotation, unsigned int 
     scale = arith_hypot_f32(za, zc);
     const int reflected = ((parent.a * parent.d) - (parent.b * parent.c)) < 0.0f;
     scale = ((inherit == REDDO2D_INHERIT_NO_SCALE) && reflected) ? -scale : scale;
-    const float turn = (float)(ARITH_PI / 2.0) + arith_atan2_f32(zc, za);
-    return (PoseMatrix){.a = za, .b = arith_cos_f32(turn) * scale, .c = zc, .d = arith_sin_f32(turn) * scale};
+    const float turn = (float)(ARITH_PI / 2.0) + pose_angle_of(zc, za);
+    return (PoseMatrix){.a = za, .b = pose_cos_radians(turn) * scale, .c = zc, .d = pose_sin_radians(turn) * scale};
 }
 
 void pose_bone_world(Reddo2dPose *pose, unsigned int bone_at)
@@ -169,13 +169,13 @@ void pose_bone_world(Reddo2dPose *pose, unsigned int bone_at)
             scale = arith_abs_f32((parent.a * parent.d) - (parent.b * parent.c)) / scale;
             turned.b = parent.c * scale;
             turned.d = parent.a * scale;
-            turn = arith_atan2_f32(parent.c, parent.a) * POSE_DEGREES;
+            turn = pose_angle_of(parent.c, parent.a) * POSE_DEGREES;
         }
         else
         {
             turned.a = 0.0f;
             turned.c = 0.0f;
-            turn = 90.0f - (arith_atan2_f32(parent.d, parent.b) * POSE_DEGREES);
+            turn = 90.0f - (pose_angle_of(parent.d, parent.b) * POSE_DEGREES);
         }
         turned.b = -turned.b;
         pose_product(bone, turned,
@@ -230,12 +230,12 @@ void pose_values_found(PoseMatrix parent, PoseMatrix bone, int root, Reddo2dPose
     {
         value->x = bone.x - parent.x;
         value->y = bone.y - parent.y;
-        value->rotation = arith_atan2_f32(bone.c, bone.a) * POSE_DEGREES;
+        value->rotation = pose_angle_of(bone.c, bone.a) * POSE_DEGREES;
         value->scale_x = arith_hypot_f32(bone.a, bone.c);
         value->scale_y = arith_hypot_f32(bone.b, bone.d);
         value->shear_x = 0.0f;
-        value->shear_y = arith_atan2_f32((bone.a * bone.b) + (bone.c * bone.d), (bone.a * bone.d) - (bone.b * bone.c)) *
-                         POSE_DEGREES;
+        value->shear_y =
+            pose_angle_of((bone.a * bone.b) + (bone.c * bone.d), (bone.a * bone.d) - (bone.b * bone.c)) * POSE_DEGREES;
         return;
     }
     const float whole = 1.0f / ((parent.a * parent.d) - (parent.b * parent.c));
@@ -259,14 +259,14 @@ void pose_values_found(PoseMatrix parent, PoseMatrix bone, int root, Reddo2dPose
         const float determinant = (relative.a * relative.d) - (relative.b * relative.c);
         value->scale_y = determinant / value->scale_x;
         value->shear_y =
-            -arith_atan2_f32((relative.a * relative.b) + (relative.c * relative.d), determinant) * POSE_DEGREES;
-        value->rotation = arith_atan2_f32(relative.c, relative.a) * POSE_DEGREES;
+            -pose_angle_of((relative.a * relative.b) + (relative.c * relative.d), determinant) * POSE_DEGREES;
+        value->rotation = pose_angle_of(relative.c, relative.a) * POSE_DEGREES;
         return;
     }
     value->scale_x = 0.0f;
     value->scale_y = arith_hypot_f32(relative.b, relative.d);
     value->shear_y = 0.0f;
-    value->rotation = 90.0f - (arith_atan2_f32(relative.d, relative.b) * POSE_DEGREES);
+    value->rotation = 90.0f - (pose_angle_of(relative.d, relative.b) * POSE_DEGREES);
 }
 
 // the turn from `from` to `to` in degrees, from -180 to 180
@@ -293,7 +293,7 @@ static float pose_scaled(float value, float from, float to)
 // bone with a parent, and a shear makes the axis longer than its height
 static float pose_long(const Reddo2dPoseValues *value, int root)
 {
-    const float across = arith_cos_f32(value->shear_y / POSE_DEGREES);
+    const float across = pose_cos_radians(value->shear_y / POSE_DEGREES);
     return (root || (arith_abs_f32(across) < POSE_SMALL)) ? value->scale_y : (value->scale_y / across);
 }
 

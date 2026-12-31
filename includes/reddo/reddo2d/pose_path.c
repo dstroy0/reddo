@@ -42,18 +42,18 @@ typedef struct
 // The point at `p` before the start of the path, on the line of its first two points `point`
 static void path_before(float p, const float *point, float *out)
 {
-    const float turn = arith_atan2_f32(point[3] - point[1], point[2] - point[0]);
-    out[0] = point[0] + (p * arith_cos_f32(turn));
-    out[1] = point[1] + (p * arith_sin_f32(turn));
+    const float turn = pose_angle_of(point[3] - point[1], point[2] - point[0]);
+    out[0] = point[0] + (p * pose_cos_radians(turn));
+    out[1] = point[1] + (p * pose_sin_radians(turn));
     out[2] = turn;
 }
 
 // The point at `p` past the end of the path, on the line of its last two points `point`
 static void path_after(float p, const float *point, float *out)
 {
-    const float turn = arith_atan2_f32(point[3] - point[1], point[2] - point[0]);
-    out[0] = point[2] + (p * arith_cos_f32(turn));
-    out[1] = point[3] + (p * arith_sin_f32(turn));
+    const float turn = pose_angle_of(point[3] - point[1], point[2] - point[0]);
+    out[0] = point[2] + (p * pose_cos_radians(turn));
+    out[1] = point[3] + (p * pose_sin_radians(turn));
     out[2] = turn;
 }
 
@@ -65,7 +65,7 @@ static void path_on_curve(float p, const float *curve, float *out, int tangents)
     {
         out[0] = curve[0];
         out[1] = curve[1];
-        out[2] = arith_atan2_f32(curve[3] - curve[1], curve[2] - curve[0]);
+        out[2] = pose_angle_of(curve[3] - curve[1], curve[2] - curve[0]);
         return;
     }
     const float tt = p * p;
@@ -85,9 +85,9 @@ static void path_on_curve(float p, const float *curve, float *out, int tangents)
     {
         return;
     }
-    out[2] = (p < 0.001f) ? arith_atan2_f32(curve[3] - curve[1], curve[2] - curve[0])
-                          : arith_atan2_f32(y - ((curve[1] * uu) + (curve[3] * ut * 2.0f) + (curve[5] * tt)),
-                                            x - ((curve[0] * uu) + (curve[2] * ut * 2.0f) + (curve[4] * tt)));
+    out[2] = (p < 0.001f) ? pose_angle_of(curve[3] - curve[1], curve[2] - curve[0])
+                          : pose_angle_of(y - ((curve[1] * uu) + (curve[3] * ut * 2.0f) + (curve[5] * tt)),
+                                          x - ((curve[0] * uu) + (curve[2] * ut * 2.0f) + (curve[4] * tt)));
 }
 
 // The eight numbers of a curve copied from the vertices of the path, from the number `from`. A place past the end
@@ -391,13 +391,13 @@ static void path_bone_put(Reddo2dPose *pose, const PathWork *work, unsigned int 
         const PoseMatrix was = {.a = posed->a, .b = posed->b, .c = posed->c, .d = posed->d};
         float turn = (mode == PATH_ROTATE_TANGENT)          ? place[-1]
                      : (work->spaces[at + 1u] < PATH_SMALL) ? place[2]
-                                                            : arith_atan2_f32(dy, dx);
-        turn -= arith_atan2_f32(was.c, was.a);
+                                                            : pose_angle_of(dy, dx);
+        turn -= pose_angle_of(was.c, was.a);
         if (tip)
         {
             const float length = (float)pose->skeleton->bones[bone].value[REDDO2D_BONE_LENGTH];
-            const float cos = arith_cos_f32(turn);
-            const float sin = arith_sin_f32(turn);
+            const float cos = pose_cos_radians(turn);
+            const float sin = pose_sin_radians(turn);
             from[0] += ((length * ((cos * was.a) - (sin * was.c))) - dx) * mix_rotate;
             from[1] += ((length * ((sin * was.a) + (cos * was.c))) - dy) * mix_rotate;
         }
@@ -407,8 +407,8 @@ static void path_bone_put(Reddo2dPose *pose, const PathWork *work, unsigned int 
         }
         turn = (turn > PATH_PI) ? (turn - (2.0f * PATH_PI)) : ((turn < -PATH_PI) ? (turn + (2.0f * PATH_PI)) : turn);
         turn *= mix_rotate;
-        const float cos = arith_cos_f32(turn);
-        const float sin = arith_sin_f32(turn);
+        const float cos = pose_cos_radians(turn);
+        const float sin = pose_sin_radians(turn);
         posed->a = (cos * was.a) - (sin * was.c);
         posed->b = (cos * was.b) - (sin * was.d);
         posed->c = (sin * was.a) + (cos * was.c);

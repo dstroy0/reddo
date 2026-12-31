@@ -8,6 +8,7 @@
 #define REDDO2D_POSE_INTERNAL_H
 #include "base/arith/arith.h"
 #include "pose.h"
+#include "pose_points.h"
 
 // the words of the bits of the constraints that are active
 #define POSE_CONSTRAINT_WORDS REDDO2D_POSE_CONSTRAINT_WORDS
@@ -27,12 +28,23 @@ EMBED_INLINE int pose_bit(const unsigned long long *bits, unsigned int place)
 // the cosine and the sine of a turn in degrees
 EMBED_INLINE float pose_cos(float degrees)
 {
-    return arith_cos_f32(degrees * POSE_RADIANS);
+    return pose_turn_of(degrees).cos;
 }
 
 EMBED_INLINE float pose_sin(float degrees)
 {
-    return arith_sin_f32(degrees * POSE_RADIANS);
+    return pose_turn_of(degrees).sin;
+}
+
+// the cosine and the sine of a turn in radians
+EMBED_INLINE float pose_cos_radians(float turn)
+{
+    return pose_turn_of(turn * POSE_DEGREES).cos;
+}
+
+EMBED_INLINE float pose_sin_radians(float turn)
+{
+    return pose_turn_of(turn * POSE_DEGREES).sin;
 }
 
 // a turn in degrees from -360 to 360 brought into -180 to 180
@@ -109,7 +121,8 @@ EMBED_INLINE void pose_bone_set(Reddo2dPose *pose, unsigned int bone, Reddo2dPos
 }
 // The property `property` of the bone `bone_at`, one of REDDO2D_PROPERTY_*, as Spine 4.3 reads one. It comes from the
 // applied values with `local` 1, and else from the world. `offsets` has a number for each property that goes onto it,
-// or is EMBED_NULL. A place in the world is the way from the place of the pose. A turn in the world goes from 0 down to -360 degrees (pose_transform.c)
+// or is EMBED_NULL. A place in the world is the way from the place of the pose. A turn in the world goes from 0 down to
+// -360 degrees (pose_transform.c)
 float pose_property(const Reddo2dPose *pose, unsigned int bone_at, unsigned int property, int local,
                     const float *offsets);
 // The value that the map `map` of a transform constraint gives its property where the property of the target is

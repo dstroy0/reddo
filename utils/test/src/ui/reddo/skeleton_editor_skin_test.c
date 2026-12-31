@@ -535,7 +535,7 @@ static void slotted_checked(Work *work, const WindowFrame *frame)
                                    "slot root.plate.zone attachment zone\n"),
                "a press with Create takes the slots to a new bone with the name of the first `slot`");
     check_that(view_holds(key, "root.plate.body.body region x -4 y 6 width 6 height 6\n") &&
-                   view_holds(key, "root.plate.plate.plate region x 4 y 6 width 6 height 6 rotation -180\n") &&
+                   view_holds(key, "root.plate.plate.plate region x 4 y 6 width 6 height 6 rotation 180\n") &&
                    view_holds(key, "root.plate.zone.zone boundingbox\nvertices 4 3 1 3 4 0\n"),
                "each attachment stays in its place, from the bone that it was on");
     check_that((arm_moved(work, frame, 0.0f, -3.0f) == WORK_EDITED) &&

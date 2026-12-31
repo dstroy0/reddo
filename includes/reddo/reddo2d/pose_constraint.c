@@ -42,7 +42,7 @@ static void pose_ik_one(Reddo2dPose *pose, unsigned int bone_at, float target_x,
                                 arith_max_f32(POSE_IK_SMALL, (parent.a * parent.a) + (parent.c * parent.c));
             parent.b = -parent.c * scale;
             parent.d = parent.a * scale;
-            turn += arith_atan2_f32(parent.c, parent.a) * POSE_DEGREES;
+            turn += pose_angle_of(parent.c, parent.a) * POSE_DEGREES;
         }
         const float x = target_x - parent.x;
         const float y = target_y - parent.y;
@@ -51,7 +51,7 @@ static void pose_ik_one(Reddo2dPose *pose, unsigned int bone_at, float target_x,
         across = flat ? 0.0f : ((((x * parent.d) - (y * parent.b)) / determinant) - value.x);
         down = flat ? 0.0f : ((((y * parent.a) - (x * parent.c)) / determinant) - value.y);
     }
-    turn += arith_atan2_f32(down, across) * POSE_DEGREES;
+    turn += pose_angle_of(down, across) * POSE_DEGREES;
     turn = pose_wrap((value.scale_x < 0.0f) ? (turn + 180.0f) : turn);
     if ((compress != 0u) || (stretch != 0u))
     {
@@ -87,7 +87,7 @@ static void pose_ik_uneven(float l1, float l2, float scale_x, float scale_y, flo
     const float b = scale_y * l2;
     const float aa = a * a;
     const float bb = b * b;
-    const float ta = arith_atan2_f32(ty, tx);
+    const float ta = pose_angle_of(ty, tx);
     float c = (bb * l1 * l1) + (aa * dd) - (aa * bb);
     const float c1 = -2.0f * bb * l1;
     const float c2 = bb - aa;
@@ -104,8 +104,8 @@ static void pose_ik_uneven(float l1, float l2, float scale_x, float scale_y, flo
         if (left >= 0.0f)
         {
             const float y = arith_root_f32(left) * bend;
-            turns[0] = ta - arith_atan2_f32(y, r);
-            turns[1] = arith_atan2_f32(y / scale_y, (r - l1) / scale_x);
+            turns[0] = ta - pose_angle_of(y, r);
+            turns[1] = pose_angle_of(y / scale_y, (r - l1) / scale_x);
             return;
         }
     }
@@ -120,9 +120,9 @@ static void pose_ik_uneven(float l1, float l2, float scale_x, float scale_y, flo
     c = -a * l1 / (aa - bb);
     if ((c >= -1.0f) && (c <= 1.0f))
     {
-        c = arith_acos_f32(c);
-        const float x = (a * arith_cos_f32(c)) + l1;
-        const float y = b * arith_sin_f32(c);
+        c = pose_angle_of_cosine(c);
+        const float x = (a * pose_cos_radians(c)) + l1;
+        const float y = b * pose_sin_radians(c);
         const float distance = (x * x) + (y * y);
         min_angle = (distance < min_distance) ? c : min_angle;
         min_x = (distance < min_distance) ? x : min_x;
@@ -134,7 +134,7 @@ static void pose_ik_uneven(float l1, float l2, float scale_x, float scale_y, flo
         max_distance = (distance > max_distance) ? distance : max_distance;
     }
     const int near = dd <= ((min_distance + max_distance) * 0.5f);
-    turns[0] = ta - arith_atan2_f32((near ? min_y : max_y) * bend, near ? min_x : max_x);
+    turns[0] = ta - pose_angle_of((near ? min_y : max_y) * bend, near ? min_x : max_x);
     turns[1] = (near ? min_angle : max_angle) * bend;
 }
 
@@ -220,7 +220,7 @@ static unsigned int pose_ik_two(Reddo2dPose *pose, unsigned int parent_at, unsig
         l2 *= psx;
         float cos = (dd - (l1 * l1) - (l2 * l2)) / (2.0f * l1 * l2);
         const int reached = cos > 1.0f;
-        turns[1] = (cos < -1.0f) ? (POSE_PI * ik->bend) : (reached ? 0.0f : (arith_acos_f32(cos) * ik->bend));
+        turns[1] = (cos < -1.0f) ? (POSE_PI * ik->bend) : (reached ? 0.0f : (pose_angle_of_cosine(cos) * ik->bend));
         cos = arith_min_f32(1.0f, arith_max_f32(-1.0f, cos));
         if (reached && (ik->stretch != 0u))
         {
@@ -229,14 +229,14 @@ static unsigned int pose_ik_two(Reddo2dPose *pose, unsigned int parent_at, unsig
             scale_y *= pose_ik_scale(ik->mode, scale);
         }
         const float a = l1 + (l2 * cos);
-        const float b = l2 * arith_sin_f32(turns[1]);
-        turns[0] = arith_atan2_f32((ty * a) - (tx * b), (tx * a) + (ty * b));
+        const float b = l2 * pose_sin_radians(turns[1]);
+        turns[0] = pose_angle_of((ty * a) - (tx * b), (tx * a) + (ty * b));
     }
     else
     {
         pose_ik_uneven(l1, l2, psx, psy, tx, ty, ik->bend, turns);
     }
-    const float os = arith_atan2_f32(cy, cx) * s2;
+    const float os = pose_angle_of(cy, cx) * s2;
     Reddo2dPoseValues parent_put = parent_value;
     const float parent_turn = pose_wrap(((turns[0] - os) * POSE_DEGREES) + os1 - parent_value.rotation);
     parent_put.rotation += parent_turn * ik->alpha;

@@ -352,7 +352,7 @@ static void kinds_checked(Work *work, const WindowFrame *frame)
     check_that(EMBED_CALL(reddo_skeleton_bone.hovers, ReddoSkeletonEditorCfg, .on = 1) == 1,
                "Attachment Hover goes down");
     arm_pointed(work, frame, -4.0f, 1.0f);
-    check_that(highlight_covers(-1, 4, 9u, 8u), "Attachment Hover shows the edge of the image under the pointer");
+    check_that(highlight_covers(0, 4, 8u, 8u), "Attachment Hover shows the edge of the image under the pointer");
     check_that(reddo_skeletonview_camera_given(&(Input){.type = INPUT_KEY_RELEASED, .name = "H"}) == 1,
                "the release of a key ends Attachment Hover");
     arm_pointed(work, frame, -4.0f, 1.0f);
@@ -394,9 +394,9 @@ static void highlight_checked(Work *work, const WindowFrame *frame)
     arm_pointed(work, frame, 0.0f, 6.0f);
     check_that(highlight_covers(0, 0, 0u, 0u), "no edge shows with the pointer off each image and no selection");
     arm_pointed(work, frame, -4.0f, 1.0f);
-    check_that(highlight_covers(-1, 4, 9u, 8u), "the edge of the image under the pointer shows");
-    check_that((highlight_pixel(3u, 2u) == 0xa0a0a0a0u) && (highlight_pixel(6u, 4u) == 0xa0a0a0a0u) &&
-                   (highlight_pixel(4u, 3u) == 0u) && (highlight_pixel(2u, 2u) == 0u),
+    check_that(highlight_covers(0, 4, 8u, 8u), "the edge of the image under the pointer shows");
+    check_that((highlight_pixel(2u, 2u) == 0xa0a0a0a0u) && (highlight_pixel(5u, 4u) == 0xa0a0a0a0u) &&
+                   (highlight_pixel(3u, 3u) == 0u) && (highlight_pixel(1u, 2u) == 0u),
                "the edge is one pixel round the image, inside it");
     arm_pointed(work, frame, 0.0f, 6.0f);
     check_that(highlight_covers(0, 0, 0u, 0u), "the edge goes with the pointer");
@@ -407,13 +407,13 @@ static void highlight_checked(Work *work, const WindowFrame *frame)
                    (highlight_pixel(2u, 2u) == 0xffffffffu),
                "the edge of the selected image shows, also where its slot is clear");
     arm_pointed(work, frame, -4.0f, 1.0f);
-    check_that(highlight_covers(-1, 4, 17u, 8u) && (highlight_pixel(3u, 2u) == 0xa0a0a0a0u) &&
-                   (highlight_pixel(11u, 2u) == 0xffffffffu),
+    check_that(highlight_covers(0, 4, 16u, 8u) && (highlight_pixel(2u, 2u) == 0xa0a0a0a0u) &&
+                   (highlight_pixel(10u, 2u) == 0xffffffffu),
                "the selected image and the image under the pointer show their edges at once");
     setting_put(REDDO_SKELETON_SETTING_HIGHLIGHT, 0);
     check_that(highlight_covers(0, 0, 0u, 0u), "with Highlight attachments off, no edge shows");
     setting_put(REDDO_SKELETON_SETTING_HIGHLIGHT, 1);
-    check_that(highlight_covers(-1, 4, 17u, 8u), "with Highlight attachments on, the edges show again");
+    check_that(highlight_covers(0, 4, 16u, 8u), "with Highlight attachments on, the edges show again");
     kinds_checked(work, frame);
     EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
     view_ended(key);

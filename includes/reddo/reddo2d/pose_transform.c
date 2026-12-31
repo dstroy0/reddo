@@ -53,11 +53,11 @@ float pose_property(const Reddo2dPose *pose, unsigned int bone_at, unsigned int 
     // a bone with a mirror turns the other way, and so its offset does too
     const int mirrored = ((bone->a * bone->d) - (bone->b * bone->c)) <= 0.0f;
     const float add_turn = adds[REDDO2D_PROPERTY_ROTATE];
-    const float turn = (arith_atan2_f32(bone->c, bone->a) * POSE_DEGREES) + (mirrored ? -add_turn : add_turn);
+    const float turn = (pose_angle_of(bone->c, bone->a) * POSE_DEGREES) + (mirrored ? -add_turn : add_turn);
     // Spine puts y up, and its turn from 0 to 360 is a turn from 0 down to -360 here. Its shear is the turn of the y
     // axis less that of the x axis, both of them with y up
     const float shear =
-        TRANSFORM_SQUARE - ((arith_atan2_f32(bone->d, -bone->b) - arith_atan2_f32(-bone->c, bone->a)) * POSE_DEGREES);
+        TRANSFORM_SQUARE - ((pose_angle_of(bone->d, -bone->b) - pose_angle_of(-bone->c, bone->a)) * POSE_DEGREES);
     const float add_x = adds[REDDO2D_PROPERTY_X];
     const float add_y = adds[REDDO2D_PROPERTY_Y];
     const float worlds[REDDO2D_PROPERTIES] = {
@@ -93,8 +93,8 @@ static void transform_local_put(Reddo2dPoseValues *bone, unsigned int property, 
 // the matrix of the bone `bone` turned by `radians`
 static void transform_turned(Reddo2dPoseBone *bone, float radians)
 {
-    const float cos = arith_cos_f32(radians);
-    const float sin = arith_sin_f32(radians);
+    const float cos = pose_cos_radians(radians);
+    const float sin = pose_sin_radians(radians);
     const PoseMatrix was = {.a = bone->a, .b = bone->b, .c = bone->c, .d = bone->d};
     bone->a = (cos * was.a) - (sin * was.c);
     bone->b = (cos * was.b) - (sin * was.d);
@@ -121,7 +121,7 @@ static void transform_world_put(const Reddo2dPose *pose, Reddo2dPoseBone *bone, 
     switch (property)
     {
     case REDDO2D_PROPERTY_ROTATE: {
-        const float turn = (value * POSE_RADIANS) - (adds ? 0.0f : arith_atan2_f32(bone->c, bone->a));
+        const float turn = (value * POSE_RADIANS) - (adds ? 0.0f : pose_angle_of(bone->c, bone->a));
         transform_turned(bone, transform_wrapped(turn) * mix);
         return;
     }
@@ -141,14 +141,14 @@ static void transform_world_put(const Reddo2dPose *pose, Reddo2dPoseBone *bone, 
         break;
     }
     // a shear turns the y axis alone
-    const float own = arith_atan2_f32(bone->d, bone->b);
+    const float own = pose_angle_of(bone->d, bone->b);
     const float square = (value + TRANSFORM_SQUARE) * POSE_RADIANS;
     const float way =
-        adds ? (value * POSE_RADIANS) : transform_wrapped(square - (own - arith_atan2_f32(bone->c, bone->a)));
+        adds ? (value * POSE_RADIANS) : transform_wrapped(square - (own - pose_angle_of(bone->c, bone->a)));
     const float turn = own + (way * mix);
     const float length = arith_hypot_f32(bone->b, bone->d);
-    bone->b = arith_cos_f32(turn) * length;
-    bone->d = arith_sin_f32(turn) * length;
+    bone->b = pose_cos_radians(turn) * length;
+    bone->d = pose_sin_radians(turn) * length;
 }
 
 float pose_transform_mapped(const Reddo2dTransformMap *map, float value, int clamps)
