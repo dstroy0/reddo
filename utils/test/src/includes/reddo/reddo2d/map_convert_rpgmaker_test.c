@@ -1,11 +1,13 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // map_convert_rpgmaker_test.c: the check of a map of RPG Maker as a map for a game. First come the parts of the tiles.
-// Then a small map gives its layers, its flags, its water, its events and its image. Last are the refusals
+// Then a small map gives its layers, its flags, its water, its events and its image. A map of VX Ace and one of XP come
+// after it. Last are the refusals
 #include "../../../../../../includes/reddo/reddo2d/atlas_convert.h"
 #include "../../../../../../includes/reddo/reddo2d/json_text.h"
 #include "../../../../../../includes/reddo/reddo2d/map.h"
 #include "../../../../../../includes/reddo/reddo2d/rpgmaker_tiles.h"
+#include "../../../../../../includes/reddo/reddo2d/ruby_text.h"
 #include "../../../check/check.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "platform/platform.h"
@@ -16,6 +18,7 @@
 #define CHECK_HEIGHT 4u
 static char s_text[CHECK_TEXT];
 static char s_made[CHECK_TEXT];
+static char s_back[CHECK_TEXT];
 static Color s_page[CHECK_WIDTH * CHECK_HEIGHT];
 static unsigned int s_line;
 
@@ -123,6 +126,163 @@ static unsigned int converted(const char *file)
     return answer;
 }
 
+// ---- the maps of Ruby ----
+
+// The tilesets of the check. That of VX Ace has the flags of MV. That of XP has a tile that closes its left side with a
+// priority, a tile with a terrain, and an autotile
+static const char s_ace_sets[] =
+    "format ruby 4.8 strings utf8\nvalue list :\n  item nil\n  item object RPG::Tileset id 1 :\n"
+    "    tileset_names [ \"\" \"\" \"\" \"\" \"\" \"B\" \"\" \"\" \"\" ]\n    flags table Table 3 :\n      16 1551 0\n "
+    "   end\n"
+    "  end\nend\n";
+static const char s_xp_sets[] =
+    "format ruby 4.8 strings bare\nvalue list :\n  item nil\n  item object RPG::Tileset :\n"
+    "    autotile_names [ \"sea\" \"\" \"\" \"\" \"\" \"\" \"\" ]\n    tileset_name \"land\"\n"
+    "    passages table Table 387 :\n";
+
+// the text `text` of a file of Ruby as its file. The bytes go into a cell for the caller
+static int ruby_made(const char *text, unsigned int length, char **bytes, embed_word *size)
+{
+    PlatformText file;
+    platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_ruby_text.exported, Reddo2dRubyTextCfg, .text = text, .length = length, .text_out = &file,
+                   .owner = g_view_owner, .line_out = &s_line);
+    // the file is below CHECK_TEXT
+    *size = (answer == REDDO2D_READ) ? (embed_word)platform_text_size(&file) : 0u;
+    *bytes = (*size != 0u) ? (char *)g_platform_guard->temporary_buf_alloc(*size, g_view_owner) : EMBED_NULL;
+    const int read = (*bytes != EMBED_NULL) && platform_text_read(&file, 0ULL, *bytes, *size);
+    platform_text_ended(&file);
+    return read;
+}
+
+// 387 numbers of a table of XP onto `line`: `first`, then 0, and then the three of `last`
+static void xp_table_put(VerbaLinea *line, const char *first, const char *last)
+{
+    mmgr_line_put(line, "\n");
+    mmgr_line_put(line, first);
+    for (unsigned int at = 1u; at < 384u; at += 1u)
+    {
+        mmgr_line_put(line, ((at % 32u) == 0u) ? "\n0" : " 0");
+    }
+    mmgr_line_ch(line, '\n');
+    mmgr_line_put(line, last);
+    mmgr_line_put(line, "\nend\n");
+}
+
+// The tilesets beside a map of Ruby. It is `file` of atlas_convert.h
+static int ruby_loaded(void *context, const char *path, char **bytes, embed_word *size)
+{
+    (void)context;
+    if (same(path, "Tilesets.rvdata2"))
+    {
+        return ruby_made(s_ace_sets, length_of(s_ace_sets), bytes, size);
+    }
+    VerbaLinea line = mmgr_line_over(s_back, EMBED_SIZEOF(s_back));
+    mmgr_line_put(&line, s_xp_sets);
+    xp_table_put(&line, "0", "0 2 15");
+    mmgr_line_put(&line, "priorities table Table 387 :");
+    xp_table_put(&line, "5", "0 1 0");
+    mmgr_line_put(&line, "terrain_tags table Table 387 :");
+    xp_table_put(&line, "0", "3 0 0");
+    mmgr_line_put(&line, "end\nend\n");
+    return same(path, "Tilesets.rxdata") && (mmgr_line_finish(&line) != 0u) &&
+           ruby_made(s_back, length_of(s_back), bytes, size);
+}
+
+// An autotile of XP with two pictures. It is `sized` of atlas_convert.h
+static int ruby_sized(void *context, const char *path, unsigned int *up, unsigned int *width, unsigned int *height)
+{
+    (void)context;
+    *up = 0u;
+    *width = 192u;
+    *height = 128u;
+    return same(path, "../Graphics/Autotiles/sea.png");
+}
+
+// any image of a map of Ruby is good. It is `page_put` of atlas_convert.h
+static unsigned int page_taken(void *context, const Raster *page)
+{
+    (void)context;
+    return (page->width == (32u * 32u)) ? REDDO2D_READ : REDDO2D_RANGE;
+}
+
+// the text `text` of a map of Ruby as the map of a game into s_made: the answer
+static unsigned int ruby_converted(const char *text)
+{
+    PlatformText made;
+    platform_text_begun(&made, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const Reddo2dAtlasConvertCfg cfg = {.text = text,
+                                        .length = length_of(text),
+                                        .image = "a.game.png",
+                                        .sized = ruby_sized,
+                                        .file = ruby_loaded,
+                                        .pixels = image_loaded,
+                                        .page_put = page_taken,
+                                        .text_out = &made,
+                                        .owner = g_view_owner,
+                                        .line_out = &s_line};
+    const unsigned int answer = reddo2d_map_rpgmaker_converted(&cfg);
+    text_kept(&made, s_made);
+    return answer;
+}
+
+static void ruby_checked(void)
+{
+    // the cells of VX Ace: the tile 1 on the ground, and in the fourth layer the shadow 5 with the region 2
+    check_that((ruby_converted("format ruby 4.8 strings utf8\nvalue object RPG::Map tileset_id 1 width 2 height 1 :\n"
+                               "  data table Table 2 1 4 :\n    1 2\n    0 0\n    0 0\n    517 0\n  end\n"
+                               "  events hash :\n    key 4 object RPG::Event id 4 name utf8 \"Door\" x 1 y 0\n  end\n"
+                               "end\n") == REDDO2D_READ) &&
+                   has(s_made, "width 2 height 1 tilewidth 32 tileheight 32"),
+               "a map of VX Ace gives a map");
+    check_that(has(s_made, "name \"layer 1\" width 2 height 1 :\n    data encoding csv :\n      1 2\n") &&
+                   has(s_made, "name \"shadow\" width 2 height 1 :\n    data encoding csv :\n      3 0\n") &&
+                   has(s_made, "        property name region_2 type bool value true\n") &&
+                   has(s_made, "    object id 4 name \"Door\" x 32 y 0 width 32 height 32\n"),
+               "its fourth layer has the shadow and the region, and a name can have an encoding");
+    // the cells of XP: the sea, then a tile with a priority over an open one, then a closed one over that
+    check_that((ruby_converted(
+                    "format ruby 4.8 strings bare\nvalue object RPG::Map :\n  tileset_id 1\n"
+                    "  data with :\n    item table Table 3 1 3 :\n      95 384 384\n      0 385 386\n      0 0 0\n"
+                    "    end\n    changed true\n  end\n  events hash :\n    key 2 object RPG::Event :\n"
+                    "      name \"Boat\"\n      y 0\n      x 2\n      id 2\n    end\n  end\nend\n") == REDDO2D_READ) &&
+                   has(s_made, "        frame tileid 0 duration 375\n        frame tileid 1 duration 375\n      end\n"),
+               "a map of XP gives a map, and its autotile has the pictures of its image");
+    check_that(has(s_made, "name \"layer 1\" width 3 height 1 :\n    data encoding csv :\n      1 3 3\n") &&
+                   has(s_made, "name \"layer 2\" width 3 height 1 :\n    data encoding csv :\n      0 0 5\n") &&
+                   has(s_made, "name \"over 2\" width 3 height 1 :\n    data encoding csv :\n      0 4 0\n"),
+               "a tile of XP with a priority goes over the events");
+    check_that(has(s_made, "        property name no_left type bool value true\n"
+                           "        property name terrain_3 type bool value true\n") &&
+                   has(s_made, "        property name solid type bool value true\n") &&
+                   has(s_made, "    object id 2 name \"Boat\" x 64 y 0 width 32 height 32\n"),
+               "a tile with a priority closes its side, and the tile below it opens the others");
+    check_that(ruby_converted("format ruby 4.8 strings utf8\nvalue object RPG::Map tileset_id 7 :\n"
+                              "  data table Table 1 1 4 :\n    1\n    0\n    0\n    0\n  end\nend\n") ==
+                   REDDO2D_NO_IMAGE,
+               "a map of Ruby with no tileset is a refusal");
+    check_that((ruby_converted("format ruby 4.8 strings utf8\nvalue list :\n  item 1\nend\n") == REDDO2D_READ) &&
+                   (s_made[0] == '\0'),
+               "another file of Ruby gives no map");
+}
+
+static void xp_tiles_checked(void)
+{
+    RpgmakerPart parts[RPGMAKER_PARTS];
+    check_that((rpgmaker_xp_image(47u) == RPGMAKER_IMAGES) && (rpgmaker_xp_image(48u) == 0u) &&
+                   (rpgmaker_xp_image(383u) == 6u) && (rpgmaker_xp_image(384u) == RPGMAKER_XP_TILESET) &&
+                   (rpgmaker_xp_image(8192u) == RPGMAKER_IMAGES),
+               "a tile of XP is in the image of its number");
+    // the shape 47 is a tile alone, and the shape 0 is the middle of the block
+    check_that((rpgmaker_xp_parts(95u, 1u, 0, parts) == 4u) && (parts[0].from_x == 12u) && (parts[0].from_y == 0u) &&
+                   (rpgmaker_xp_parts(48u, 0u, 0, parts) == 4u) && (parts[3].from_x == 6u) && (parts[3].from_y == 10u),
+               "an autotile of XP takes its quarters from its block");
+    check_that((rpgmaker_xp_parts(48u, 3u, 1, parts) == 1u) && (parts[0].from_x == 12u) &&
+                   (rpgmaker_xp_parts(393u, 0u, 0, parts) == 1u) && (parts[0].from_x == 4u) && (parts[0].from_y == 4u),
+               "a small autotile and another tile are one part");
+}
+
 static void tiles_checked(void)
 {
     RpgmakerPart parts[RPGMAKER_PARTS];
@@ -205,6 +365,8 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     tiles_checked();
     maps_checked();
+    xp_tiles_checked();
+    ruby_checked();
     refusals_checked();
     return check_ended();
 }

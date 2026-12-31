@@ -1,0 +1,262 @@
+# reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+"""The part of `harness.py reddo2d playable` for a map of RPG Maker XP or VX Ace.
+
+The check reads the Marshal files in Python. The shapes of the autotiles come from the sources of mkxp, `mkxp_autotiles.cpp` and
+`mkxp_autotilesvx.cpp`, in a folder `source/old` beside a folder above the project. With no such folder the maps do not go. The pictures,
+the flags and the events of the `.game.map` go through the same steps as those of MV (harness_rpgmaker.py)"""
+import functools
+import os
+import re
+import shutil
+import struct
+import subprocess
+
+import harness_rpgmaker
+import harness_spine
+
+ENDS = tuple("Map%03d.%s" % (number, end) for number in range(1, 1000) for end in ("rxdata", "rvdata2"))
+SIDE = 32
+
+
+class Marshal:
+    """A file of the Marshal format 4.8 as lists, dictionaries, texts and numbers. An object is a dictionary of its members."""
+
+    def __init__(self, data):
+        self.data, self.at, self.names, self.objects = data, 2, [], []
+
+    def bytes(self, count):
+        self.at += count
+        return self.data[self.at - count:self.at]
+
+    def number(self):
+        first = struct.unpack("b", self.bytes(1))[0]
+        if first == 0:
+            return 0
+        if abs(first) > 4:
+            return first - 5 if first > 0 else first + 5
+        whole = int.from_bytes(self.bytes(abs(first)), "little")
+        return whole if first > 0 else whole - (1 << (8 * -first))
+
+    def kept(self, value):
+        self.objects.append(value)
+        return value
+
+    def members(self, into):
+        for _ in range(self.number()):
+            name = self.value()
+            into[name.lstrip("@")] = self.value()
+        return into
+
+    def value(self):
+        kind = self.bytes(1)
+        if kind in b"0TF":
+            return {b"0": None, b"T": True, b"F": False}[kind]
+        if kind == b"i":
+            return self.number()
+        if kind == b":":
+            self.names.append(self.bytes(self.number()).decode("utf-8"))
+            return self.names[-1]
+        if kind == b";":
+            return self.names[self.number()]
+        if kind == b"@":
+            return self.objects[self.number()]
+        if kind == b"I":
+            value = self.value()
+            self.members({})
+            return value
+        if kind == b'"':
+            return self.kept(self.bytes(self.number()).decode("utf-8", "replace"))
+        if kind == b"f":
+            return self.kept(float(self.bytes(self.number())))
+        if kind == b"[":
+            into = self.kept([])
+            into.extend([self.value() for _ in range(self.number())])
+            return into
+        if kind in b"{}":
+            into = self.kept({})
+            for _ in range(self.number()):
+                key = self.value()
+                into[key] = self.value()
+            if kind == b"}":
+                self.value()
+            return into
+        if kind == b"o":
+            into = self.kept({})
+            self.value()
+            return self.members(into)
+        if kind == b"u":
+            self.value()
+            return self.kept(self.bytes(self.number()))
+        raise ValueError("a value of the kind %r at %d" % (kind, self.at))
+
+
+def table_of(raw):
+    """The numbers of a `Table` of RPG Maker."""
+    count = struct.unpack("<5i", raw[:20])[4]
+    return list(struct.unpack("<%dH" % count, raw[20:20 + 2 * count]))
+
+
+@functools.lru_cache(maxsize=8)
+def sources(folder):
+    """The folder of the sources of mkxp for a project, or an empty text."""
+    while True:
+        found = os.path.join(folder, "source", "old")
+        if os.path.isfile(os.path.join(found, "mkxp_autotiles.cpp")):
+            return found
+        if os.path.dirname(folder) == folder:
+            return ""
+        folder = os.path.dirname(folder)
+
+
+@functools.lru_cache(maxsize=8)
+def rows_of(folder, name, table):
+    """The corners of the quarters of an autotile in a table of mkxp, in halves of a tile."""
+    with open(os.path.join(folder, name), encoding="utf-8") as handle:
+        body = re.search(r"\b%s\[\] =\s*\{(.*?)\n\};" % table, handle.read(), re.S).group(1)
+    return [tuple(int(float(number.rstrip("f")) // 16) for number in each.split(",")[:2]) for each in re.findall(r"\{([^{}]*)\}", body)]
+
+
+def shapes_ace(folder):
+    """The tables of MV from those of mkxp. A quarter of a waterfall is half of its rectangle, which is one tile high."""
+    floor = rows_of(folder, "mkxp_autotilesvx.cpp", "autotileVXRectsA")
+    wall = rows_of(folder, "mkxp_autotilesvx.cpp", "autotileVXRectsB")
+    with open(os.path.join(folder, "mkxp_tileatlasvx.cpp"), encoding="utf-8") as handle:
+        text = handle.read()
+    with open(os.path.join(folder, "mkxp_autotilesvx.cpp"), encoding="utf-8") as handle:
+        text += handle.read()
+    fall = [int(float(each.split(",")[0].rstrip("f")) // 16) for each in re.findall(
+        r"\{([^{}]*)\}", re.search(r"\bautotileVXRectsC\[\] =\s*\{(.*?)\n\};", text, re.S).group(1))]
+    return {"FLOOR": [[list(floor[at * 4 + part]) for part in range(4)] for at in range(48)],
+            "WALL": [[list(wall[at * 4 + part]) for part in range(4)] for at in range(16)],
+            "WATERFALL": [[[fall[at * 2 + part % 2], part // 2] for part in range(4)] for at in range(4)]}
+
+
+def project_of(path):
+    """The map, its tileset, and whether it is a map of XP."""
+    def of(name):
+        with open(os.path.join(os.path.dirname(path), name), "rb") as handle:
+            return Marshal(handle.read()).value()
+    level, xp = of(os.path.basename(path)), path.endswith(".rxdata")
+    tileset = of("Tilesets.rxdata" if xp else "Tilesets.rvdata2")[level["tileset_id"]]
+    graphics = os.path.join(os.path.dirname(os.path.dirname(path)), "Graphics")
+    if xp:
+        names = [("Autotiles", name) for name in tileset["autotile_names"]] + [("Tilesets", tileset["tileset_name"])]
+    else:
+        names = [("Tilesets", name) for name in tileset["tileset_names"]]
+    images = [os.path.join(graphics, folder, name + ".png") if name else "" for folder, name in names]
+    return level, tileset, images, xp
+
+
+def drawn_images(path):
+    """The images that the tiles of the map need."""
+    level, _, images, xp = project_of(path)
+    data = table_of(level["data"])[:3 * level["width"] * level["height"]]
+    needed = set()
+    for tile in set(data):
+        if xp:
+            needed |= {min(tile // 48 - 1, 7)} if tile >= 48 else set()
+        elif tile:
+            needed.add(harness_rpgmaker.rects_of({"FLOOR": [[]] * 48, "WALL": [[]] * 48, "WATERFALL": [[]] * 48}, tile, 0, False)[0][0]
+                       if tile < 2048 else 0 if tile < 2816 else 1 if tile < 4352 else 2 if tile < 5888 else 3)
+    return [images[at] for at in needed if at < len(images) and images[at]]
+
+
+def is_atlas(path, _):
+    """Whether the map has a tile, the project has the images of its tiles, and mkxp is there for the shapes."""
+    try:
+        images = drawn_images(path)
+        return bool(images and sources(os.path.dirname(path))) and all(os.path.isfile(each) for each in images)
+    except (OSError, ValueError, KeyError, IndexError, TypeError, struct.error):
+        return False
+
+
+def level_of(path):
+    """The map with the members and the layers of one of MV, the flags of its tiles, and its images."""
+    level, tileset, images, xp = project_of(path)
+    data, places = table_of(level["data"]), level["width"] * level["height"]
+    last = [0] * places if xp else data[3 * places:]
+    flat = data[:3 * places] + [0] * places + [each & 15 for each in last] + [each >> 8 for each in last]
+    if xp:
+        flags = [table_of(tileset[name]) for name in ("passages", "priorities", "terrain_tags")]
+        flags = [passage | (0x10 if priority else 0) | terrain << 12 for passage, priority, terrain in zip(*flags)]
+    else:
+        flags = table_of(tileset["flags"])
+    events = [{"id": each["id"], "x": each["x"], "y": each["y"]} for each in level["events"].values()]
+    shown = {"width": level["width"], "height": level["height"], "data": flat, "scrollType": level.get("scroll_type", 0), "events": events}
+    return shown, flags + [0] * (8192 - len(flags)), images + [""] * (32 - len(images)), xp
+
+
+def pictures_xp(images, tile):
+    """The pictures of a tile of XP, 8 at most."""
+    if tile < 48 or tile >= 384 or not images[tile // 48 - 1]:
+        return 1
+    _, width, height = harness_rpgmaker.picture(images[tile // 48 - 1])
+    return min(8, max(1, width // (SIDE if height == SIDE else 3 * SIDE)))
+
+
+def rects_xp(folder, images, tile, frame):
+    """The rectangles of a tile of XP, as `handleTile` and `handleAutotile` of mkxp give them."""
+    if tile < 48:
+        return []
+    if tile >= 384:
+        return [(7, (tile - 384) % 8, (tile - 384) // 8, 0, 0, 1, 1)]
+    image = tile // 48 - 1
+    if not images[image]:
+        return []
+    _, width, height = harness_rpgmaker.picture(images[image])
+    if height == SIDE:
+        return [(image, frame % max(1, width // SIDE), 0, 0, 0, 1, 1)]
+    quarters = rows_of(folder, "mkxp_autotiles.cpp", "autotileRects")[tile % 48 * 4:tile % 48 * 4 + 4]
+    left = frame % max(1, width // (3 * SIDE)) * 3
+    return [(image, left + x / 2, y / 2, at % 2 / 2, at // 2 / 2, 0.5, 0.5) for at, (x, y) in enumerate(quarters)]
+
+
+def passage_xp(flags, cells):
+    """The names of the flags of a cell of XP, as `passable?` and the calls after it in `Game_Map` have them."""
+    sides = set()
+    for bit, name in ((1, "no_down"), (2, "no_left"), (4, "no_right"), (8, "no_up")):
+        for tile in cells:
+            if flags[tile] & bit:
+                sides.add(name)
+            if flags[tile] & bit or not flags[tile] & 0x10:
+                break
+    names = {"solid"} if len(sides) == 4 else sides
+    for bit, name in ((0x40, "bush"), (0x80, "counter")):
+        names |= {name} if any(flags[tile] & bit for tile in cells) else set()
+    terrain = next((flags[tile] >> 12 for tile in cells if flags[tile] >> 12), 0)
+    return names | ({"terrain_%d" % terrain} if terrain else set())
+
+
+def played(reddo, source, work):
+    """A map imported in a project with its data and its images: its first fault, the count of its cells, and that of its pictures."""
+    os.makedirs(os.path.join(work, "Data"))
+    level, flags, images, xp = level_of(source)
+    folder = sources(os.path.dirname(source))
+    for name in (os.path.basename(source), "Tilesets.rxdata" if xp else "Tilesets.rvdata2"):
+        shutil.copyfile(os.path.join(os.path.dirname(source), name), os.path.join(work, "Data", name))
+    for path in images:
+        if path and os.path.isfile(path):
+            to = os.path.join(work, "Graphics", os.path.basename(os.path.dirname(path)))
+            os.makedirs(to, exist_ok=True)
+            shutil.copyfile(path, os.path.join(to, os.path.basename(path)))
+    copy = os.path.join(work, "Data", os.path.basename(source))
+    done = subprocess.run([reddo, "import", copy], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace",
+                          timeout=harness_spine.SECONDS)
+    if done.returncode != 0:
+        return (done.stdout + done.stderr).strip()[-300:].replace("\n", " | "), (0, 0, 0)
+    images = [path if path and os.path.isfile(path) else "" for path in images]
+    tables = shapes_ace(folder)
+    form = harness_rpgmaker.Form(
+        rects=(lambda tile, frame, table: rects_xp(folder, images, tile, frame)) if xp else
+        (lambda tile, frame, table: harness_rpgmaker.rects_of(tables, tile, frame, table)),
+        edge=lambda tile: harness_rpgmaker.edge_of(tables, tile),
+        frames=lambda tile: pictures_xp(images, tile) if xp else harness_rpgmaker.frames_of(tile),
+        passage=(lambda cells, region: passage_xp(flags, cells)) if xp else
+        (lambda cells, region: harness_rpgmaker.passage_of(flags, cells, region)),
+        time=375 if xp else 500, levels=3, tables=not xp)
+    stem = copy[:-len(os.path.splitext(copy)[1])]
+    fault = harness_rpgmaker.compared((level, flags, images, SIDE), form, stem + ".game.map", stem + ".game.png")
+    if not fault[0]:
+        shutil.rmtree(work, ignore_errors=True)
+    return fault

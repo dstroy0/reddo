@@ -207,3 +207,61 @@ unsigned int rpgmaker_edge_parts(unsigned int tile, RpgmakerPart *parts)
     }
     return 2u;
 }
+
+unsigned int rpgmaker_xp_image(unsigned int tile)
+{
+    const unsigned int group = tile / TILES_SHAPES;
+    const unsigned int autotile = (group != 0u) ? (group - 1u) : RPGMAKER_IMAGES;
+    const int plain = (group > RPGMAKER_XP_AUTOTILES) && (tile < RPGMAKER_TILES);
+    return plain ? RPGMAKER_XP_TILESET : ((group <= RPGMAKER_XP_AUTOTILES) ? autotile : RPGMAKER_IMAGES);
+}
+
+unsigned int rpgmaker_xp_parts(unsigned int tile, unsigned int picture, int small, RpgmakerPart *parts)
+{
+    const unsigned int image = rpgmaker_xp_image(tile);
+    if (image >= RPGMAKER_XP_TILESET)
+    {
+        const unsigned int plain = tile - (TILES_SHAPES * (RPGMAKER_XP_AUTOTILES + 1u));
+        parts[0] = (RpgmakerPart){.from_x = (plain % 8u) * 4u, .from_y = (plain / 8u) * 4u, .width = 4u, .height = 4u};
+        return (image == RPGMAKER_XP_TILESET) ? 1u : 0u;
+    }
+    if (small)
+    {
+        parts[0] = (RpgmakerPart){.from_x = picture * 4u, .width = 4u, .height = 4u};
+        return 1u;
+    }
+    // A shape of XP has the edges and the corners of the same shape of a floor. The first row of the image has a tile
+    // alone and the four inner corners. The three rows below it are a block with an edge all round. The edges of the
+    // shape tell which tile of that block gives a quarter
+    const unsigned char (*const quarters)[2] = s_floors[tile % TILES_SHAPES];
+    const int alone = (tile % TILES_SHAPES) == (TILES_SHAPES - 1u);
+    int left = 0;
+    int right = 0;
+    int top = 0;
+    int bottom = 0;
+    for (unsigned int at = 0u; at < 4u; at += 1u)
+    {
+        const int block = quarters[at][1] >= 2u;
+        left = (block && (quarters[at][0] == 0u)) || left;
+        right = (block && (quarters[at][0] == 3u)) || right;
+        top = (block && (quarters[at][1] == 2u)) || top;
+        bottom = (block && (quarters[at][1] == 5u)) || bottom;
+    }
+    for (unsigned int at = 0u; at < 4u; at += 1u)
+    {
+        const unsigned int across = at % 2u;
+        const unsigned int down = at / 2u;
+        // the edge of the own side goes first, then that of the other side, and a quarter with none is in the middle
+        const unsigned int column = (across == 0u) ? (left ? 0u : (right ? 2u : 1u)) : (right ? 2u : (left ? 0u : 1u));
+        const unsigned int row = (down == 0u) ? (top ? 1u : (bottom ? 3u : 2u)) : (bottom ? 3u : (top ? 1u : 2u));
+        const int corner = quarters[at][1] < 2u;
+        const unsigned int from_x = corner ? (alone ? 0u : 2u) : column;
+        parts[at] = (RpgmakerPart){.from_x = (picture * 12u) + (((from_x * 2u) + across) * 2u),
+                                   .from_y = (((corner ? 0u : row) * 2u) + down) * 2u,
+                                   .width = 2u,
+                                   .height = 2u,
+                                   .x = across * 2u,
+                                   .y = down * 2u};
+    }
+    return 4u;
+}

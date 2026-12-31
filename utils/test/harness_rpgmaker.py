@@ -5,6 +5,7 @@
 The check takes the shapes of the autotiles from the script `rpg_core.js` or `rmmz_core.js` of the project itself. With them it makes the
 picture of each cell in Python. The `.game.map` of the import must give each cell the same pictures in the same order, with each picture of
 the water. Its flags must be those of the passage of the cell, and its objects must be the events"""
+import collections
 import functools
 import json
 import os
@@ -18,7 +19,11 @@ import harness_frames
 import harness_spine
 
 ENDS = tuple("Map%03d.json" % number for number in range(1, 1000))
-SETS = 9
+
+# What a version of RPG Maker does with a tile. `rects` gives the rectangles of a tile in a frame, and `edge` those of the edge of a table.
+# `frames` is the count of the frames of a tile. `passage` gives the flags of a cell from its tiles, top first, and its region. `time` is
+# that of a frame, `levels` is the count of the layers of tiles, and `tables` tells whether a tile can be a table
+Form = collections.namedtuple("Form", "rects edge frames passage time levels tables")
 
 
 @functools.lru_cache(maxsize=64)
@@ -98,6 +103,11 @@ def rects_of(tables, tile, frame, table):
     return rects
 
 
+def frames_of(tile):
+    """The frames after which a tile begins again: 12 for water, and 1 for a tile that stands still, as the kinds 2 and 3 of the water do."""
+    return 12 if 2048 <= tile < 2816 and (tile - 2048) // 96 != 1 else 1
+
+
 def edge_of(tables, tile):
     """The rectangles of the edge of a table, as `_addTableEdge` gives them."""
     kind, shape = divmod(tile - 2048, 48)
@@ -151,7 +161,7 @@ def passage_of(flags, cells, region):
     return names | ({"terrain_%d" % terrain} if terrain else set()) | ({"region_%d" % region} if region else set())
 
 
-def cell_of(level, flags, x, y):
+def cell_of(level, flags, form, x, y):
     """What a cell draws: the parts under the events, and those over them. A part is a tile, an edge or a shadow with its number."""
     wide, tall, data = level["width"], level["height"], level["data"]
 
@@ -161,8 +171,8 @@ def cell_of(level, flags, x, y):
         return data[(layer * tall + row) * wide + x] if row >= 0 else 0
 
     def table(tile):
-        return 2816 <= tile < 4352 and flags[tile] & 0x80
-    tiles = [at(layer, y) for layer in range(4)]
+        return form.tables and 2816 <= tile < 4352 and flags[tile] & 0x80
+    tiles = [at(layer, y) for layer in range(form.levels)]
     parts = [("tile", tile, bool(flags[tile] & 0x10)) for tile in tiles]
     middle = [("shadow", at(4, y) & 15, False)] if at(4, y) & 15 else []
     if table(at(1, y - 1)) and not table(tiles[1]) and not 4352 <= tiles[0] < 8192:
@@ -211,9 +221,18 @@ def game_of(path):
 
 
 def fault_of(source, game, page):
-    """The first fault of a map, and the count of its cells and of its pictures."""
-    level, flags, images, side = project_of(source)
+    """The first fault of a map of MV or MZ, and the count of its cells and of its pictures."""
+    project = project_of(source)
     tables = shapes(os.path.dirname(os.path.dirname(source)))
+    form = Form(rects=lambda tile, frame, table: rects_of(tables, tile, frame, table), edge=lambda tile: edge_of(tables, tile),
+                frames=frames_of, passage=lambda cells, region: passage_of(project[1], cells, region),
+                time=500, levels=4, tables=True)
+    return compared(project, form, game, page)
+
+
+def compared(project, form, game, page):
+    """The first fault of the map `game` with the image `page` against the project, and the count of its cells and of its pictures."""
+    level, flags, images, side = project
     layers, steps, named, objects = game_of(game)
     events = [(each["id"], each["x"] * side, each["y"] * side) for each in level["events"] if each]
     if objects != events:
@@ -223,25 +242,27 @@ def fault_of(source, game, page):
 
     def picture_is(part, tile):
         kind, number = part
-        frames = 12 if kind == "tile" and 2048 <= number < 2816 else 1
-        table = kind == "tile" and 2816 <= number < 4352 and bool(flags[number] & 0x80)
-        shown = steps.get(tile) or [(tile, 500)]
+        frames = form.frames(number) if kind == "tile" else 1
+        table = form.tables and kind == "tile" and 2816 <= number < 4352 and bool(flags[number] & 0x80)
+        shown = steps.get(tile) or [(tile, form.time)]
+        if (len(shown) == 1) != (frames == 1) or frames % len(shown):
+            return False
         for frame in range(frames):
             if kind == "shadow":
                 wanted = [b"".join(b"\0\0\0\x80" if number >> (row * 2 // side * 2 + at * 2 // side) & 1 else bytes(4) for at in range(side)) for row in range(side)]
             else:
-                wanted = drawn(images, edge_of(tables, number) if kind == "edge" else rects_of(tables, number, frame, table), side)
+                wanted = drawn(images, form.edge(number) if kind == "edge" else form.rects(number, frame, table), side)
             slot, time = shown[frame % len(shown)]
             left, top = slot % (made[1] // side) * side * 4, slot // (made[1] // side) * side
-            if time != 500 or not same(wanted, [row[left:left + side * 4] for row in made[0][top:top + side]]):
+            if time != form.time or not same(wanted, [row[left:left + side * 4] for row in made[0][top:top + side]]):
                 return False
         return True
 
     for y in range(level["height"]):
         for x in range(level["width"]):
-            under, above, tiles, region = cell_of(level, flags, x, y)
+            under, above, tiles, region = cell_of(level, flags, form, x, y)
             wanted = [[part for part in parts if part[0] == "shadow" or any(images[rect[0]] for rect in (
-                rects_of(tables, part[1], 0, False) if part[0] == "tile" else edge_of(tables, part[1])))] for parts in (under, above)]
+                form.rects(part[1], 0, False) if part[0] == "tile" else form.edge(part[1])))] for parts in (under, above)]
             for after, parts in enumerate(wanted):
                 shown = [rows[y][x] - 1 for shows, front, rows in layers if shows and front == bool(after) and rows[y][x]]
                 if len(shown) != len(parts):
@@ -252,7 +273,7 @@ def fault_of(source, game, page):
                     if not known[(part, tile)]:
                         return "the cell %d, %d has another picture for %s in %d" % (x, y, part, tile), (0, 0, 0)
             told = set().union(*(named.get(rows[y][x] - 1, set()) for shows, _, rows in layers if not shows))
-            passage = passage_of(flags, tiles[::-1], region)
+            passage = form.passage(tiles[::-1], region)
             if told != passage:
                 return "the cell %d, %d has the flags %s and not %s" % (x, y, sorted(told), sorted(passage)), (0, 0, 0)
     return "", (level["width"] * level["height"], 0, len(known))

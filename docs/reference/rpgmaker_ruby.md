@@ -15,8 +15,8 @@ only its own place in the file.
 Git sees a binary file as one thing, and thus it cannot show a change or merge two of them. The text has a line for each
 row of tiles, for each command of an event and for each line of a script.
 
-A game of reddo does not play such a map. The text is for a look at the file, for a compare of two versions, and for a
-change by hand or by a program. The files of RPG Maker MV and MZ are JSON, and
+A game does not play the text. For a map of XP or VX Ace, the import also writes a [map for a game](#the-map-for-a-game).
+The files of RPG Maker MV and MZ are JSON, and
 [another page](rpgmaker_format.md) has them.
 
 ## A map
@@ -55,6 +55,33 @@ end
 - `value` is the thing in the file. A file with more than one has a statement `value` for each.
 - `object` has its class, and then its members with their names in RPG Maker. The members with short values stand on its
   line. Each other one has a line of its own in the body, which begins with `:` and ends with `end`.
+
+## The map for a game
+
+An import of a map of XP or VX Ace in its project also writes `Map001.game.map` and `Map001.game.png`. They are like those
+of [a map of MV](rpgmaker_format.md#the-map-for-a-game), with the same layers and the same flags. The side of a tile is
+32 pixels.
+
+```text
+map harbor Map001.game.map
+```
+
+The tileset comes from `Tilesets.rxdata` or `Tilesets.rvdata2` beside the map. Its images come from `Graphics/Tilesets`,
+and the autotiles of XP from `Graphics/Autotiles`.
+
+A map of VX Ace has the tiles and the rules of MV. These are other in XP:
+
+- A tile with a priority of 1 or more goes over the events. RPG Maker XP draws such a tile over a character by the row of
+  the character. Here it is always over it.
+- A tile with a priority can close a side of its cell. It opens none, and the tile below it tells of the other sides.
+- An autotile has as many pictures as its image has, 8 at most, and each shows for 375 milliseconds. An image that is 32
+  pixels high has a tile alone in each picture.
+- XP does not have shadows, regions or ladders. It does not have floors that hurt.
+
+Many games take images from the RTP, a package of RPG Maker that is not in the project. The import then says that an image
+is not there, and it writes no map. Copy the images into the project first.
+
+A map of VX has a text alone.
 
 ## The scripts
 

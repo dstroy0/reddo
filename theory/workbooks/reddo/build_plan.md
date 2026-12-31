@@ -20,7 +20,7 @@
 | F10 | DDS and TGA images as the pages of a bitmap font | open |
 | F11 | a collection of Defold as a room that a game plays | open |
 | F12 | the texts of RPG Maker 2000 and 2003 as readable characters, for a named encoding | open |
-| F14 | a map of RPG Maker XP, VX and VX Ace, and of 2000 and 2003, as a map that a game plays | open |
+| F14 | a map of RPG Maker VX, and of 2000 and 2003, as a map that a game plays | open |
 
 ## Spine
 

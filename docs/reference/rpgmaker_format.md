@@ -111,7 +111,8 @@ out of the map for a game, and it says so.
 - The import writes no map for a game where the tileset or one of its images is not in the project. It says so.
 - An image that RPG Maker encrypted does not read.
 - The parallax picture, the music and the encounters stay in the text alone.
-- The maps of XP, VX and VX Ace, and those of 2000 and 2003, have a text alone.
+- The maps of VX, and those of 2000 and 2003, have a text alone. Those of [XP and VX Ace](rpgmaker_ruby.md) go the same
+  way as these.
 
 ## Another file
 

@@ -700,6 +700,17 @@ static int asset_defold_map(const char *path)
     return reddo_path_ends(path, ".tilemap") || reddo_path_ends(path, ".tilegrid");
 }
 
+// Whether the file at `path` is a map of RPG Maker XP or VX Ace, as `Map001.rxdata` is. The other files of those
+// programs have other names
+static int asset_ruby_map(const char *path)
+{
+    char folder[PATH_MAX_LEN];
+    char name[REDDO2D_CHAIN_BYTES];
+    return (reddo_path_ends(path, ".rxdata") || reddo_path_ends(path, ".rvdata2")) &&
+           reddo_asset_path_cut(path, folder, name) &&
+           (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES, .other = "Map") != 0);
+}
+
 // The folder of a text that an import reads the other files from. `map` is the text of a map for a game, empty for
 // none. `page` is the image of that map as a PNG file, in a cell that the import gives back
 typedef struct
@@ -963,9 +974,10 @@ int reddo_asset_imported(const char *path)
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
     AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes, .root = end};
     answer = program->imported(&trip);
-    const int played = (trip.root == REDDO2D_JSON_ATLAS) || (program->imported == asset_godot_imported) ||
-                       (program->imported == asset_defold_imported) || (program->imported == asset_renpy_imported) ||
-                       ((program->imported == asset_rpgmaker_imported) && (trip.root == REDDO2D_JSON_MAP));
+    const int played =
+        (trip.root == REDDO2D_JSON_ATLAS) || (program->imported == asset_godot_imported) ||
+        (program->imported == asset_defold_imported) || (program->imported == asset_renpy_imported) ||
+        ((program->imported == asset_rpgmaker_imported) && ((trip.root == REDDO2D_JSON_MAP) || asset_ruby_map(path)));
     if ((answer == REDDO2D_READ) && played && (program->converted != EMBED_NULL))
     {
         // a file of maps gives its map alone, and a scene of Godot gives both

@@ -20,6 +20,10 @@
 #define RPGMAKER_IMAGE_A4 3u
 #define RPGMAKER_IMAGE_A5 4u
 
+// the autotiles of a tileset of XP, which are its first images, and the image of its other tiles
+#define RPGMAKER_XP_AUTOTILES 7u
+#define RPGMAKER_XP_TILESET 7u
+
 // A part of an image and its place in the tile, each in quarters of the side of a tile
 typedef struct
 {
@@ -44,5 +48,12 @@ unsigned int rpgmaker_tile_steps(unsigned int tile);
 unsigned int rpgmaker_tile_parts(unsigned int tile, unsigned int picture, int table, RpgmakerPart *parts);
 // the parts of the edge that the table `tile` draws into the cell below it, and their count
 unsigned int rpgmaker_edge_parts(unsigned int tile, RpgmakerPart *parts);
+
+// The image of the tile `tile` of XP, or RPGMAKER_IMAGES for a tile that does not draw. Each autotile has 48 numbers
+// from 48 on, and the other tiles follow the last of them
+unsigned int rpgmaker_xp_image(unsigned int tile);
+// The parts of the picture `picture` of a tile of XP into `parts`, and their count. `small` is 1 for an autotile whose
+// image has one tile in each picture
+unsigned int rpgmaker_xp_parts(unsigned int tile, unsigned int picture, int small, RpgmakerPart *parts);
 
 #endif

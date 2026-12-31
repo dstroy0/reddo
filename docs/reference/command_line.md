@@ -41,7 +41,7 @@
 | `reddo import <defold atlas>` | [a text](defold_format.md) beside an `.atlas`, a `.collection` or another file of the editor of Defold. An atlas and a tile source also give the atlas for a game, and a tile map gives its map |
 | `reddo export <text> <folder> defold` | the file of Defold of such a text |
 | `reddo import <Map001.json>` | [a text](rpgmaker_format.md) beside a map or another data file of RPG Maker MV or MZ. A map also gives the map and the image for a game |
-| `reddo import <Map001.rvdata2>` | [a text](rpgmaker_ruby.md) beside a data file of RPG Maker XP, VX or VX Ace |
+| `reddo import <Map001.rvdata2>` | [a text](rpgmaker_ruby.md) beside a data file of RPG Maker XP, VX or VX Ace. A map of XP or VX Ace also gives the map and the image for a game |
 | `reddo import <Map0001.lmu>` | [a text](rpgmaker_lcf.md) beside a map, a database or a tree of maps of RPG Maker 2000 or 2003 |
 | `reddo export <text> <folder> rpgmaker` | the data file of RPG Maker of such a text |
 | `reddo import <rpy>` | [a text](renpy_format.md) beside a script of Ren'Py. Its images also give the atlas for a game |

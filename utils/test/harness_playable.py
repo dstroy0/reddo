@@ -5,7 +5,8 @@
     reddo2d playable <folder>    each JSON, XML and PLIST atlas below the folder imported, and its `.atlas` compared with the file.
                                  A scene or a resource of Godot with animations goes too, in a project with its images alone.
                                  So does an atlas and a tile source of Defold (harness_defold.py), and a script of Ren'Py with images
-                                 (harness_renpy.py). A map of RPG Maker with its images goes too (harness_rpgmaker.py).
+                                 (harness_renpy.py). A map of RPG Maker with its images goes too (harness_rpgmaker.py
+                                 and harness_rpgmaker_ruby.py).
 
 The check reads the file and the `.atlas` in Python. Each image of the file must have a region with its box, its offsets, its turn, its
 origin and its time. Each frame of a tag must have one too. The atlas must have no other region"""
@@ -23,9 +24,12 @@ import xml.etree.ElementTree
 import harness_defold
 import harness_renpy
 import harness_rpgmaker
+import harness_rpgmaker_ruby
 import harness_spine
 
 WORK = "_playable"
+# the formats with a check of their own
+PARTS = (harness_defold, harness_renpy, harness_rpgmaker, harness_rpgmaker_ruby)
 
 
 def of_starling(data):
@@ -387,7 +391,7 @@ def played(job):
     name = os.path.relpath(source, folder).replace("\\", "/")
     try:
         os.makedirs(work)
-        for part in (harness_defold, harness_renpy, harness_rpgmaker):
+        for part in PARTS:
             if source.endswith(part.ENDS):
                 return (name,) + part.played(reddo, source, work)
         scene = source.endswith((".tscn", ".tres"))
@@ -412,7 +416,7 @@ def is_atlas(path):
     """Whether a file is an atlas: the images of its first page have boxes."""
     with open(path, "rb") as handle:
         data = handle.read()
-    for part in (harness_defold, harness_renpy, harness_rpgmaker):
+    for part in PARTS:
         if path.endswith(part.ENDS):
             return part.is_atlas(path, data)
     if path.endswith((".tscn", ".tres")):
@@ -447,7 +451,8 @@ def cmd_playable(args):
         folders[:] = sorted(each for each in folders if each != ".git" and not each.startswith("_"))
         for name in sorted(names):
             path = os.path.join(base, name)
-            if not name.lower().endswith((".json", ".xml", ".plist", ".pct", ".tscn", ".tres") + harness_defold.ENDS + harness_renpy.ENDS) or args.only not in name:
+            ends = name.lower().endswith((".json", ".xml", ".plist", ".pct", ".tscn", ".tres")) or any(name.endswith(part.ENDS) for part in PARTS)
+            if not ends or args.only not in name:
                 continue
             if is_atlas(path):
                 jobs.append((reddo, folder, path, os.path.join(work, "%04d" % len(jobs))))

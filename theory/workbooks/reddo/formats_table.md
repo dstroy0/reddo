@@ -33,7 +33,7 @@ difference passes, whatever its size. A part that reddo does not know stays in t
 | Godot 2 to 4, `.tscn` and `.tres` | the code of its writer and its document | proved, 1555 of 1555 | the animations of its sprites, and the tile maps of Godot 3 and 4 |
 | Defold, 22 ends | the specification of the protobuf text format, and the `.proto` files and the build code of Defold | proved, 1809 of 1809 | its atlases and tile sources, with their animations, and its tile maps |
 | RPG Maker MV and MZ, `.json` | the public files of its editor | proved, 203 of 203 | its maps, with their tiles, their water and their passages |
-| RPG Maker XP, VX and VX Ace, in the Marshal format of Ruby | the document of the format and `marshal.c` of Ruby | proved, 188 of 188 | nothing yet |
+| RPG Maker XP, VX and VX Ace, in the Marshal format of Ruby | the document of the format and `marshal.c` of Ruby | proved, 188 of 188 | the maps of XP and VX Ace, as those of MV |
 | RPG Maker 2000 and 2003, `.lmu`, `.ldb` and `.lmt` | the tables and the code of liblcf | proved, 169 of 169 | nothing yet |
 | Ren'Py, `.rpy` and `.rpym` | `lexer.py` and `atl.py` of Ren'Py | proved, 916 of 916 | the images of a script, and its animations of files and pauses |
 | GIF | the GIF89a specification | only in. 72 of 75 files of a public test suite have each pixel | its frames |
