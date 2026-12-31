@@ -5,8 +5,9 @@
 // where the count is odd. The walk jumps from chunk to chunk. The chunk `fmt ` gives the format, and the chunk `data`
 // gives the frames. The walk passes over each other chunk.
 //
-// A frame of 8 bits holds samples without a sign, from 0 to 255 with the middle at 128. A frame of 16 bits holds
-// samples with a sign, low byte first. Each frame of the sound is a step between two frames of the file, in 16.16
+// A frame of 8 bits holds samples without a sign, from 0 to 255 with the middle at 128. A frame of 16 bits or more
+// holds samples with a sign, low byte first. Each frame of a sound of a game is a step between two frames of the file,
+// in 16.16. A recording of an instrument keeps its own frames
 #include "audio.h"
 #include "memoria_operor/memoria_operor.h"
 
@@ -22,6 +23,9 @@
 // the least and the most frames of each second that a WAV file can have
 #define WAVE_RATE_LEAST 8000u
 #define WAVE_RATE_MOST 192000u
+// the most bits of a sample of a game, and of a sample of a recording
+#define WAVE_GAME_BITS 16u
+#define WAVE_WHOLE_BITS 32u
 
 // A WAV file as its chunks give it: its format, its channels, its frames of each second, its bits of each sample. Then
 // the bytes of each frame, the place of its frames in the text, their bytes, and the count of its frames. Last, 1 where
@@ -78,9 +82,10 @@ static void wave_format_read(AudioWave *wave, const unsigned char *body, unsigne
     }
 }
 
-// The WAV file of the `length` bytes at `text` walked into `wave`. The answer is AUDIO_READ, or AUDIO_FORMAT where the
+// The WAV file of the `length` bytes at `text` walked into `wave`, with samples of up to `deepest` bits. The answer is
+// AUDIO_READ, or AUDIO_FORMAT where the
 // read does not take its format. It is AUDIO_NOT_WAVE where the text is not RIFF of the form WAVE with both chunks
-static unsigned int wave_walked(const unsigned char *text, unsigned int length, AudioWave *wave)
+static unsigned int wave_walked(const unsigned char *text, unsigned int length, unsigned int deepest, AudioWave *wave)
 {
     EMBED_CALL(memor.set, MemoriaCfg, .dst = wave, .val = 0, .bytes = EMBED_SIZEOF(*wave));
     if ((length < WAVE_HEAD) || !wave_is(text, "RIFF") || !wave_is(text + 8, "WAVE"))
@@ -115,8 +120,9 @@ static unsigned int wave_walked(const unsigned char *text, unsigned int length, 
         return AUDIO_NOT_WAVE;
     }
     const int taken = (wave->format == WAVE_PCM) && (wave->channels >= 1u) && (wave->channels <= AUDIO_CHANNELS) &&
-                      ((wave->bits == 8u) || (wave->bits == 16u)) && (wave->rate >= WAVE_RATE_LEAST) &&
-                      (wave->rate <= WAVE_RATE_MOST) && (wave->align == (wave->channels * wave->bits) / 8u);
+                      (wave->bits >= 8u) && (wave->bits <= deepest) && ((wave->bits % 8u) == 0u) &&
+                      (wave->rate >= WAVE_RATE_LEAST) && (wave->rate <= WAVE_RATE_MOST) &&
+                      (wave->align == (wave->channels * wave->bits) / 8u);
     if (!taken)
     {
         return AUDIO_FORMAT;
@@ -146,7 +152,7 @@ static unsigned long long wave_frames_made(const AudioWave *wave, unsigned int r
 unsigned int audio_wave_counted(const AudioCfg *args)
 {
     AudioWave wave;
-    const unsigned int answer = wave_walked(args->text, args->length, &wave);
+    const unsigned int answer = wave_walked(args->text, args->length, WAVE_GAME_BITS, &wave);
     if (answer != AUDIO_READ)
     {
         return answer;
@@ -198,7 +204,7 @@ static void wave_resampled(const AudioCfg *args, const unsigned char *text, cons
 unsigned int audio_wave_read(const AudioCfg *args)
 {
     AudioWave wave;
-    unsigned int answer = wave_walked(args->text, args->length, &wave);
+    unsigned int answer = wave_walked(args->text, args->length, WAVE_GAME_BITS, &wave);
     const unsigned long long frames = (answer == AUDIO_READ) ? wave_frames_made(&wave, wave_rate(args)) : 0ULL;
     answer = ((answer == AUDIO_READ) && (frames != args->frames_count)) ? AUDIO_TOO_LARGE : answer;
     if (answer == AUDIO_READ)
@@ -206,6 +212,37 @@ unsigned int audio_wave_read(const AudioCfg *args)
         wave_resampled(args, args->text, &wave);
     }
     return answer;
+}
+
+unsigned int audio_wave_told(const AudioCfg *args)
+{
+    AudioWave wave;
+    const unsigned int answer = wave_walked(args->text, args->length, WAVE_WHOLE_BITS, &wave);
+    *args->told = (AudioTold){.rate = wave.rate, .channels = wave.channels, .count = wave.frames};
+    return answer;
+}
+
+unsigned int audio_wave_samples(const AudioCfg *args)
+{
+    AudioWave wave;
+    const unsigned int answer = wave_walked(args->text, args->length, WAVE_WHOLE_BITS, &wave);
+    if (answer != AUDIO_READ)
+    {
+        return answer;
+    }
+    const unsigned int bytes = wave.bits / 8u;
+    // The word that ends with the last byte of the first sample. The head of the chunk is ahead of the samples, and
+    // thus the word is in the text. The bits below the sample are those of the sample before it
+    const unsigned char *const words = (args->text + wave.data + bytes) - 4;
+    const unsigned int kept = 0xffffffffu << (32u - wave.bits);
+    // a sample of 8 bits has no sign, and its top bit makes one
+    const unsigned int middle = (wave.bits == 8u) ? 0x80000000u : 0u;
+    const embed_u64 values = (embed_u64)wave.frames * wave.channels;
+    for (embed_u64 at = 0ULL; at < values; at += 1ULL)
+    {
+        args->wide[at] = (embed_i32)((wave_u32(words + (at * bytes)) & kept) ^ middle) / 256;
+    }
+    return AUDIO_READ;
 }
 
 // The samples of `pcm` as a WAV file of 16 bits has them, into `wave`. The answer is 1, or 0 for a rate or a count of

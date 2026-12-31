@@ -7,7 +7,8 @@
 // variation 0, at 6 dB less. `drums 1 kit.sfz` is the drum set 1. The programs count from 1, as in the manual, and a
 // path goes from the folder of the set. A name with a blank has double quotes.
 //
-// A recording is a FLAC file. It reads into its cell when the first note needs it, and it stays there (tones.c)
+// A recording is a FLAC file or a WAV file. It reads into its cell when the first note needs it, and it stays there
+// (tones.c)
 #ifndef REDDO_TONES_H
 #define REDDO_TONES_H
 #include "embed_types.h"
@@ -19,7 +20,7 @@
 #define TONE_NONE 0xffffffffu
 
 // The answers of a read. A text that is not there, one with a line that is no statement of it, and a pool with no cell.
-// Then a set of more than TONE_FILES files, and a recording that is no whole FLAC file
+// Then a set of more than TONE_FILES files, and a recording that is no whole FLAC file or WAV file
 #define TONES_READ 0u
 #define TONES_UNREAD 1u
 #define TONES_LINE 2u

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // audio_test.c: the check of the sound. A WAV file of 16 bits in two channels at the rate of the mixer reads as it is.
 // A file of 8 bits in one channel at half the rate reads to both channels, with a frame between each two. The walk
-// passes over a chunk of an odd count and its pad. A file that is not RIFF, a format that the read does not take, and
-// a chunk past the end each refuse.
+// passes over a chunk of an odd count and its pad. A recording of 8 to 32 bits keeps its rate, in 24 bits. A file that
+// is not RIFF, a format that the read does not take, and a chunk past the end each refuse.
 //
 // The mixer adds each voice at its gain and clamps the sum to 16 bits. A sound that ends gives back its voice. Where
 // all voices play, an order takes the voice furthest into its sound. A full ring refuses an order. A muted mixer gives
@@ -135,6 +135,44 @@ static void waves_checked(void)
     wave_ended(&text, s_whole, EMBED_SIZEOF(s_whole));
     text.at -= 4u;
     check_that(wave_taken(&text, frames, &count) == AUDIO_NOT_WAVE, "a chunk past the end of the file refuses");
+}
+
+// A WAV file of `bits` bits in one channel with the `bytes` bytes at `data` read as a recording into `wide`. The answer
+// is 1 where it has `count` samples at its own rate
+static int recording_taken(unsigned int bits, const unsigned char *data, unsigned int bytes, unsigned int count,
+                           embed_i32 *wide)
+{
+    WaveText text;
+    AudioTold told = {0};
+    wave_begun(&text, 1u, 1u, 44100u, bits, 1);
+    wave_ended(&text, data, bytes);
+    return (EMBED_CALL(audio.wave_told, AudioCfg, .text = text.bytes, .length = text.at, .told = &told) ==
+            AUDIO_READ) &&
+           (told.rate == 44100u) && (told.channels == 1u) && (told.count == count) &&
+           (EMBED_CALL(audio.wave_samples, AudioCfg, .text = text.bytes, .length = text.at, .wide = wide) ==
+            AUDIO_READ);
+}
+
+static void recordings_checked(void)
+{
+    embed_i32 wide[4] = {0};
+    static const unsigned char s_bytes[3] = {0u, 128u, 255u};
+    check_that(recording_taken(8u, s_bytes, 3u, 3u, wide) && (wide[0] == -8388608) && (wide[1] == 0) &&
+                   (wide[2] == 8323072),
+               "a recording of 8 bits has its samples in 24 bits");
+    static const unsigned char s_deep[9] = {0x01, 0x00, 0x00, 0xff, 0xff, 0xff, 0x00, 0x00, 0x80};
+    check_that(recording_taken(24u, s_deep, 9u, 3u, wide) && (wide[0] == 1) && (wide[1] == -1) && (wide[2] == -8388608),
+               "a recording of 24 bits reads with no loss");
+    static const unsigned char s_deepest[8] = {0xff, 0xff, 0xff, 0x7f, 0x00, 0xff, 0xff, 0xff};
+    check_that(recording_taken(32u, s_deepest, 8u, 2u, wide) && (wide[0] == 8388607) && (wide[1] == -1),
+               "a recording of 32 bits comes down to 24 bits");
+    WaveText text;
+    AudioTold told = {0};
+    wave_begun(&text, 3u, 1u, 44100u, 32u, 0);
+    wave_ended(&text, s_deepest, 8u);
+    check_that(EMBED_CALL(audio.wave_told, AudioCfg, .text = text.bytes, .length = text.at, .told = &told) ==
+                   AUDIO_FORMAT,
+               "a recording of floats refuses");
 }
 
 // a sound of `count` frames, each sample `sample`
@@ -356,6 +394,7 @@ int program_main(int word_count, char **words)
     (void)words;
     (void)pool_made(POOL_BYTES);
     waves_checked();
+    recordings_checked();
     mixes_checked();
     states_checked();
     lanes_checked();

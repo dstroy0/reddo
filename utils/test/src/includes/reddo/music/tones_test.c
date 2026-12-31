@@ -166,9 +166,10 @@ static void recordings_checked(void)
         s_sound[(at * 2u) + 1u] = (short)(12000 - (embed_i32)at * 37);
     }
     flac_file("right.flac", s_sound, RECORDING_FRAMES);
+    wave_file("right.wav", s_sound, RECORDING_FRAMES);
     text_file("wrong.flac", "this is no recording");
     text_file("sounds.sfz", "<region> key=1 sample=right.flac\n<region> key=2 sample=wrong.flac\n"
-                            "<region> key=3 sample=none.flac\n");
+                            "<region> key=3 sample=none.flac\n<region> key=4 sample=right.wav\n");
     text_file("sounds.txt", "sounds 1\ntone 1 0 sounds.sfz\n");
     const int read = set_read("sounds.txt") == TONES_READ;
     check_that(read && (s_set.files[0]->samples[0].tried == 0u), "a recording does not read before a note needs it");
@@ -184,6 +185,12 @@ static void recordings_checked(void)
         right = sample->frames[at] == ((embed_i32)s_sound[at] * 256);
     }
     check_that(right, "a recording of 16 bits has its samples in 24 bits");
+    const ToneSample *const wave = tones_sample(&s_set, 0u, zone_of(0u, 3u));
+    check_that((wave != EMBED_NULL) && (sample != EMBED_NULL) && (wave->count == sample->count) &&
+                   (wave->channels == 2u) && (wave->rate == SOUND_FILE_RATE) &&
+                   (EMBED_CALL(memor.cmp, MemoriaCfg, .src = wave->frames, .other = sample->frames,
+                               .bytes = EMBED_SIZEOF(embed_i32) * RECORDING_FRAMES * 2u) == 0),
+               "a WAV file has the same samples as the FLAC file of its sound");
     check_that((tones_sample(&s_set, 0u, zone_of(0u, 1u)) == EMBED_NULL) &&
                    (s_set.files[0]->samples[1].answer == TONES_SOUND) &&
                    (tones_sample(&s_set, 0u, zone_of(0u, 2u)) == EMBED_NULL) &&

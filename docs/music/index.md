@@ -38,7 +38,7 @@ above it. `rpro` prints the number of each such program.
 ## The SFZ files
 
 An SFZ file has zones, and each zone plays one recording for a range of keys and velocities. The recordings are FLAC
-files with one or two channels and up to 24 bits.
+files of up to 24 bits or WAV files of up to 32 bits, with one or two channels.
 
 | Words | What they give |
 |---|---|

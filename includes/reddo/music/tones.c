@@ -8,6 +8,7 @@
 // as each player of SFZ has it
 #include "tones.h"
 
+#include "../audio/audio.h"
 #include "../audio/flac_read.h"
 #include "../reddo2d/game_files.h"
 #include "../reddo2d/statement.h"
@@ -677,7 +678,47 @@ const ToneZone *tones_zone(ToneSet *set, embed_u32 file, embed_u32 key, embed_u3
     return EMBED_NULL;
 }
 
-// the recording `sample` of `file` read from its FLAC file, with its samples in 24 bits
+// The sound of the `length` bytes at `text`, a WAV file or a FLAC file, into `sound`. The answer is 0 for a file that
+// is no recording. A WAV file has a depth of 0 there, as its samples come in 24 bits
+static int sound_told(const embed_u8 *text, embed_u64 length, FlacSound *sound)
+{
+    AudioTold told = {0};
+    const embed_u32 answer = flac_counted(text, length, sound);
+    // a file is below SOUND_MOST bytes, which an unsigned int holds
+    if ((answer != FLAC_READ_NOT) || (EMBED_CALL(audio.wave_told, AudioCfg, .text = text,
+                                                 .length = (unsigned int)length, .told = &told) != AUDIO_READ))
+    {
+        return answer == FLAC_READ;
+    }
+    *sound = (FlacSound){.rate = told.rate, .channels = told.channels, .depth = 0u, .count = told.count};
+    return 1;
+}
+
+// the samples of the FLAC file or the WAV file at `text` in 24 bits into `out`, or 0 for a damaged file
+static int sound_made(const embed_u8 *text, embed_u64 length, const FlacSound *sound, embed_i32 *out)
+{
+    if (sound->depth == 0u)
+    {
+        return EMBED_CALL(audio.wave_samples, AudioCfg, .text = text, .length = (unsigned int)length, .wide = out) ==
+               AUDIO_READ;
+    }
+    void *const work = g_platform_guard->temporary_buf_alloc(FLAC_READ_CELL, g_game_owner);
+    if (work == EMBED_NULL)
+    {
+        return 0;
+    }
+    const int whole = flac_samples(text, length, out, work) == FLAC_READ;
+    g_platform_guard->buf_release(work, g_game_owner);
+    const embed_u64 values = (embed_u64)sound->count * sound->channels;
+    for (embed_u64 at = 0ULL; whole && (sound->depth < 24u) && (at < values); at += 1ULL)
+    {
+        // a sample of fewer bits goes up to 24 bits, which 32 bits have room for
+        out[at] *= 1 << (24u - sound->depth);
+    }
+    return whole;
+}
+
+// the recording `sample` of `file` read from its FLAC file or its WAV file, with its samples in 24 bits
 static embed_u32 sample_read(const ToneFile *file, ToneSample *sample)
 {
     char path[TONE_PATH_BYTES];
@@ -689,29 +730,19 @@ static embed_u32 sample_read(const ToneFile *file, ToneSample *sample)
     }
     embed_u32 answer = text_read(path, SOUND_MOST, 1, &text, &length);
     FlacSound sound = {0};
-    if ((answer == TONES_READ) && (flac_counted((const embed_u8 *)text, length, &sound) != FLAC_READ))
+    if ((answer == TONES_READ) && !sound_told((const embed_u8 *)text, length, &sound))
     {
         answer = TONES_SOUND;
     }
     if (answer == TONES_READ)
     {
         const embed_u64 values = (embed_u64)sound.count * sound.channels;
-        void *const work = g_platform_guard->temporary_buf_alloc(FLAC_READ_CELL, g_game_owner);
         sample->frames =
             (embed_i32 *)g_platform_guard->persistent_buf_alloc(values * EMBED_SIZEOF(embed_i32), g_game_owner);
-        answer = ((work != EMBED_NULL) && (sample->frames != EMBED_NULL)) ? TONES_READ : TONES_NO_CELL;
-        if ((answer == TONES_READ) && (flac_samples((const embed_u8 *)text, length, sample->frames, work) != FLAC_READ))
+        answer = (sample->frames != EMBED_NULL) ? TONES_READ : TONES_NO_CELL;
+        if ((answer == TONES_READ) && !sound_made((const embed_u8 *)text, length, &sound, sample->frames))
         {
             answer = TONES_SOUND;
-        }
-        for (embed_u64 at = 0ULL; (answer == TONES_READ) && (sound.depth < 24u) && (at < values); at += 1ULL)
-        {
-            // a sample of fewer bits goes up to 24 bits, which 32 bits have room for
-            sample->frames[at] *= 1 << (24u - sound.depth);
-        }
-        if (work != EMBED_NULL)
-        {
-            g_platform_guard->buf_release(work, g_game_owner);
         }
         sample->count = sound.count;
         sample->channels = sound.channels;

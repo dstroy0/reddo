@@ -1,6 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// sound_files.h: the files that the checks of the sounds read. They are texts and FLAC files in a folder of the run
+// sound_files.h: the files that the checks of the sounds read. They are texts, FLAC files and WAV files in a
+// folder of the run
 #ifndef SOUND_FILES_H
 #define SOUND_FILES_H
 #include "../../../check/check.h"
@@ -66,6 +67,18 @@ static void flac_file(const char *name, const short *samples, embed_u32 count)
         check_that(0, "the writer of FLAC makes a recording");
     }
     bytes_file(name, s_flac_file, at);
+}
+
+// `count` frames of two channels at `samples` into the WAV file `name`
+static void wave_file(const char *name, const short *samples, embed_u32 count)
+{
+    const embed_u32 bytes = count * 4u;
+    // the marks RIFF, WAVE, `fmt ` and data, and between them the numbers of the format. Each number is low byte first
+    const embed_u32 head[11] = {0x46464952u,     bytes + 36u,          0x45564157u, 0x20746d66u, 16u,  0x00020001u,
+                                SOUND_FILE_RATE, SOUND_FILE_RATE * 4u, 0x00100004u, 0x61746164u, bytes};
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_flac_file, .src = head, .bytes = EMBED_SIZEOF(head));
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_flac_file + EMBED_SIZEOF(head), .src = samples, .bytes = bytes);
+    bytes_file(name, s_flac_file, EMBED_SIZEOF(head) + bytes);
 }
 
 #endif
