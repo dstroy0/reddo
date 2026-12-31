@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" orientation="orthogonal" renderorder="right-down" width="20" height="12" tilewidth="16" tileheight="16" infinite="0">
  <tileset firstgid="1" name="floor" tilewidth="16" tileheight="16" tilecount="2" columns="2">
-  <image source="floor.svg" width="32" height="16"/>
+  <image source="hall_floor.svg" width="32" height="16"/>
   <tile id="0">
    <properties>
     <property name="solid" type="bool" value="true"/>
@@ -13,7 +13,7 @@
    </properties>
   </tile>
  </tileset>
- <imagelayer id="1" name="checker">
+ <imagelayer id="1" name="hall">
   <image source="stage.svg" width="320" height="192"/>
  </imagelayer>
  <layer id="2" name="floor" width="20" height="12">

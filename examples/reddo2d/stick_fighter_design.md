@@ -136,9 +136,12 @@ fighter in the stance, and a card shows the name and the story. The two players 
 
 ### 5.1 Visual Style & Render Pipeline
 
-- Art Direction: Stick figures as the cels of a cartoon: an ink outline, a hard shadow, a flat color and a streak of
-  light. The head, the hands and the shoes are large, and thus a pose reads from its silhouette. Each fighter has a
-  suit of one color and a scarf of a color far from it. The scarf is a flat strip of cloth with folds and a fringe.
+- Art Direction: Lean figures with thin edges, a shadow side and quiet colors. Each limb tapers from joint to joint, and
+  the head is small with a jaw. The hair and the pose make the silhouette. Each fighter has a suit of one color and a
+  scarf of a color far from it. The scarf is a flat strip of cloth with folds and a fringe.
+- The hall: An old training hall at dusk, with plaster, dark beams, windows and a floor of boards. The furniture,
+  the walls and the weapons have the proportions and the colors of real ones. The upper wall is dark, and thus the
+  white texts read well over it.
 - Faces: Anime faces that change with each move: a glare, a shout, a smirk, a shock, a pain. A fighter that stands goes
   into a rage with steam from its ears. It then taunts with a troll face, with shades, and with a scream over two low
   fists. The scream then embarrasses it: blue lines of shadow come down over a blank stare, and its lips hang. A guard

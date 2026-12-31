@@ -22,457 +22,457 @@ attachment glove.box.area boundingbox
 vertices -25 -25 25 -25 25 25 -25 25
 end
 attachment glove.shade.shade region
-line -9 0 9 0 color 0c040a70 stroke 5
-line -5 0 5 0 color 0c040a60 stroke 3
+line -9 0 9 0 color 0a060970 stroke 5
+line -5 0 5 0 color 0a060960 stroke 3
 end
 attachment glove.art.glove region
-line -4 -1.6 4 -1.6 color 0b0b10ff stroke 6
-line -3.4 -9.4 3.4 -9.4 color 0b0b10ff stroke 13.4
-line 6 -9.5 9.4 -13 color 0b0b10ff stroke 5.8
-line -5.4 -13.6 -5.4 -17.6 color 0b0b10ff stroke 5.4
-line -1.8 -14 -1.8 -19 color 0b0b10ff stroke 5.4
-line 1.8 -14 1.8 -19 color 0b0b10ff stroke 5.4
-line 5.4 -13.6 5.4 -17.2 color 0b0b10ff stroke 5.4
-line -4 -1.6 4 -1.6 color c87808ff stroke 4
-line -4 -2 4 -2 color ffc42eff stroke 2.4
-line -3.4 -9.4 3.4 -9.4 color 8c1020ff stroke 11
-line -2.6 -9.8 3.4 -9.8 color d81e34ff stroke 9
-line 6 -9.5 9.4 -13 color d81e34ff stroke 3.6
-line -5.4 -13.6 -5.4 -17.6 color d81e34ff stroke 3.3
-line -1.8 -14 -1.8 -19 color d81e34ff stroke 3.3
-line 1.8 -14 1.8 -19 color d81e34ff stroke 3.3
-line 5.4 -13.6 5.4 -17.2 color d81e34ff stroke 3.3
-dot -5.4 -14.6 color 0b0b10ff stroke 4.4
-dot -1.8 -14.6 color 0b0b10ff stroke 4.4
-dot 1.8 -14.6 color 0b0b10ff stroke 4.4
-dot 5.4 -14.6 color 0b0b10ff stroke 4.4
-dot -5.4 -14.6 color ffc42eff stroke 3
-dot -1.8 -14.6 color ffc42eff stroke 3
-dot 1.8 -14.6 color ffc42eff stroke 3
-dot 5.4 -14.6 color ffc42eff stroke 3
-dot -5 -15 color fff2a8ff stroke 1.1
-dot -1.4 -15 color fff2a8ff stroke 1.1
-dot 2.2 -15 color fff2a8ff stroke 1.1
-dot 5.8 -15 color fff2a8ff stroke 1.1
-dot 0.4 -8.6 color 0b0b10ff stroke 7
-dot 0.4 -8.6 color c87808ff stroke 5.4
-dot 0.6 -8.9 color ffc42eff stroke 4.2
-dot 1 -9.4 color ffffffff stroke 1.6
-line -6.6 -11.6 -6.6 -7.4 color ff7a7aff stroke 1
+line -4 -1.6 4 -1.6 color 17161aff stroke 5
+line -3.4 -9.4 3.4 -9.4 color 17161aff stroke 12.2
+line 6 -9.5 9.4 -13 color 17161aff stroke 4.7
+line -5.4 -13.6 -5.4 -17.6 color 17161aff stroke 4.35
+line -1.8 -14 -1.8 -19 color 17161aff stroke 4.35
+line 1.8 -14 1.8 -19 color 17161aff stroke 4.35
+line 5.4 -13.6 5.4 -17.2 color 17161aff stroke 4.35
+line -4 -1.6 4 -1.6 color ac7f3fff stroke 4
+line -4 -2 4 -2 color dbba65ff stroke 2.4
+line -3.4 -9.4 3.4 -9.4 color 78323bff stroke 11
+line -2.6 -9.8 3.4 -9.8 color ba505dff stroke 9
+line 6 -9.5 9.4 -13 color ba505dff stroke 3.6
+line -5.4 -13.6 -5.4 -17.6 color ba505dff stroke 3.3
+line -1.8 -14 -1.8 -19 color ba505dff stroke 3.3
+line 1.8 -14 1.8 -19 color ba505dff stroke 3.3
+line 5.4 -13.6 5.4 -17.2 color ba505dff stroke 3.3
+dot -5.4 -14.6 color 17161aff stroke 3.7
+dot -1.8 -14.6 color 17161aff stroke 3.7
+dot 1.8 -14.6 color 17161aff stroke 3.7
+dot 5.4 -14.6 color 17161aff stroke 3.7
+dot -5.4 -14.6 color dbba65ff stroke 3
+dot -1.8 -14.6 color dbba65ff stroke 3
+dot 1.8 -14.6 color dbba65ff stroke 3
+dot 5.4 -14.6 color dbba65ff stroke 3
+dot -5 -15 color dbd4aaff stroke 1.1
+dot -1.4 -15 color dbd4aaff stroke 1.1
+dot 2.2 -15 color dbd4aaff stroke 1.1
+dot 5.8 -15 color dbd4aaff stroke 1.1
+dot 0.4 -8.6 color 17161aff stroke 6.2
+dot 0.4 -8.6 color ac7f3fff stroke 5.4
+dot 0.6 -8.9 color dbba65ff stroke 4.2
+dot 1 -9.4 color dbdbdbff stroke 1.6
+line -6.6 -11.6 -6.6 -7.4 color db9090ff stroke 1
 end
 attachment glove.rays.rays0 region
-line 14 -10 20 -10 color fff2a8ff stroke 2.2
-line 12.9 -0.6 20.2 4.7 color ffc42eff stroke 2.2
-line 4.3 3.3 6.2 9 color fff2a8ff stroke 2.2
-line -4.9 5.2 -7.7 13.8 color ffc42eff stroke 2.2
-line -11.3 -1.8 -16.2 1.8 color fff2a8ff stroke 2.2
-line -16 -10 -25 -10 color ffc42eff stroke 2.2
-line -11.3 -18.2 -16.2 -21.8 color fff2a8ff stroke 2.2
-line -4.9 -25.2 -7.7 -33.8 color ffc42eff stroke 2.2
-line 4.3 -23.3 6.2 -29 color fff2a8ff stroke 2.2
-line 12.9 -19.4 20.2 -24.7 color ffc42eff stroke 2.2
+line 14 -10 20 -10 color dbd4aaff stroke 2.2
+line 12.9 -0.6 20.2 4.7 color dbba65ff stroke 2.2
+line 4.3 3.3 6.2 9 color dbd4aaff stroke 2.2
+line -4.9 5.2 -7.7 13.8 color dbba65ff stroke 2.2
+line -11.3 -1.8 -16.2 1.8 color dbd4aaff stroke 2.2
+line -16 -10 -25 -10 color dbba65ff stroke 2.2
+line -11.3 -18.2 -16.2 -21.8 color dbd4aaff stroke 2.2
+line -4.9 -25.2 -7.7 -33.8 color dbba65ff stroke 2.2
+line 4.3 -23.3 6.2 -29 color dbd4aaff stroke 2.2
+line 12.9 -19.4 20.2 -24.7 color dbba65ff stroke 2.2
 end
 attachment glove.rays.rays1 region
-line 13.8 -7.8 24.7 -6 color ffc42eff stroke 2.2
-line 11.3 1.3 14.1 4.2 color fff2a8ff stroke 2.2
-line 2.1 3.8 3.8 14.7 color ffc42eff stroke 2.2
-line -7.3 4.2 -9.1 7.8 color fff2a8ff stroke 2.2
-line -12.5 -3.7 -22.3 1.3 color ffc42eff stroke 2.2
-line -15.8 -12.5 -19.7 -13.2 color fff2a8ff stroke 2.2
-line -9.9 -19.9 -17.6 -27.7 color ffc42eff stroke 2.2
-line -2.5 -25.8 -3.1 -29.8 color fff2a8ff stroke 2.2
-line 6.4 -22.5 11.4 -32.2 color ffc42eff stroke 2.2
-line 14.3 -17.2 17.8 -19 color fff2a8ff stroke 2.2
+line 13.8 -7.8 24.7 -6 color dbba65ff stroke 2.2
+line 11.3 1.3 14.1 4.2 color dbd4aaff stroke 2.2
+line 2.1 3.8 3.8 14.7 color dbba65ff stroke 2.2
+line -7.3 4.2 -9.1 7.8 color dbd4aaff stroke 2.2
+line -12.5 -3.7 -22.3 1.3 color dbba65ff stroke 2.2
+line -15.8 -12.5 -19.7 -13.2 color dbd4aaff stroke 2.2
+line -9.9 -19.9 -17.6 -27.7 color dbba65ff stroke 2.2
+line -2.5 -25.8 -3.1 -29.8 color dbd4aaff stroke 2.2
+line 6.4 -22.5 11.4 -32.2 color dbba65ff stroke 2.2
+line 14.3 -17.2 17.8 -19 color dbd4aaff stroke 2.2
 end
 attachment glove.mitt.mitt0 region
-dot 0 0 color ffc42e60 stroke 18
-dot 0 0 color 0b0b10ff stroke 12.6
-dot 0 0 color 8c1020ff stroke 10.6
-dot 0.5 -0.6 color d81e34ff stroke 8.8
-dot 3.8 1.2 color 0b0b10ff stroke 3.4
-dot 3.8 1.2 color ffc42eff stroke 2.2
-dot 0 4 color 0b0b10ff stroke 3.4
-dot 0 4 color ffc42eff stroke 2.2
-dot -3.8 1.3 color 0b0b10ff stroke 3.4
-dot -3.8 1.3 color ffc42eff stroke 2.2
-dot -2.4 -3.2 color 0b0b10ff stroke 3.4
-dot -2.4 -3.2 color ffc42eff stroke 2.2
-dot 2.3 -3.2 color 0b0b10ff stroke 3.4
-dot 2.3 -3.2 color ffc42eff stroke 2.2
-dot 0 0 color c87808ff stroke 4.4
-dot 0.3 -0.3 color ffc42eff stroke 3.2
-dot 0.8 -0.9 color ffffffff stroke 1.3
+dot 0 0 color dbba6560 stroke 18
+dot 0 0 color 17161aff stroke 12.6
+dot 0 0 color 78323bff stroke 10.6
+dot 0.5 -0.6 color ba505dff stroke 8.8
+dot 3.8 1.2 color 17161aff stroke 2.8
+dot 3.8 1.2 color dbba65ff stroke 2.2
+dot 0 4 color 17161aff stroke 2.8
+dot 0 4 color dbba65ff stroke 2.2
+dot -3.8 1.3 color 17161aff stroke 2.8
+dot -3.8 1.3 color dbba65ff stroke 2.2
+dot -2.4 -3.2 color 17161aff stroke 2.8
+dot -2.4 -3.2 color dbba65ff stroke 2.2
+dot 2.3 -3.2 color 17161aff stroke 2.8
+dot 2.3 -3.2 color dbba65ff stroke 2.2
+dot 0 0 color ac7f3fff stroke 4.4
+dot 0.3 -0.3 color dbba65ff stroke 3.2
+dot 0.8 -0.9 color dbdbdbff stroke 1.3
 end
 attachment glove.mitt.mitt1 region
-dot 0 0 color fff2a890 stroke 20
-dot 0 0 color 0b0b10ff stroke 12.6
-dot 0 0 color 8c1020ff stroke 10.6
-dot 0.5 -0.6 color d81e34ff stroke 8.8
-dot 3.8 1.2 color 0b0b10ff stroke 3.4
-dot 3.8 1.2 color ffc42eff stroke 2.2
-dot 0 4 color 0b0b10ff stroke 3.4
-dot 0 4 color ffc42eff stroke 2.2
-dot -3.8 1.3 color 0b0b10ff stroke 3.4
-dot -3.8 1.3 color ffc42eff stroke 2.2
-dot -2.4 -3.2 color 0b0b10ff stroke 3.4
-dot -2.4 -3.2 color ffc42eff stroke 2.2
-dot 2.3 -3.2 color 0b0b10ff stroke 3.4
-dot 2.3 -3.2 color ffc42eff stroke 2.2
-dot 0 0 color c87808ff stroke 4.4
-dot 0.3 -0.3 color ffc42eff stroke 3.2
-dot 0.8 -0.9 color ffffffff stroke 1.3
+dot 0 0 color dbd4aa90 stroke 20
+dot 0 0 color 17161aff stroke 12.6
+dot 0 0 color 78323bff stroke 10.6
+dot 0.5 -0.6 color ba505dff stroke 8.8
+dot 3.8 1.2 color 17161aff stroke 2.8
+dot 3.8 1.2 color dbba65ff stroke 2.2
+dot 0 4 color 17161aff stroke 2.8
+dot 0 4 color dbba65ff stroke 2.2
+dot -3.8 1.3 color 17161aff stroke 2.8
+dot -3.8 1.3 color dbba65ff stroke 2.2
+dot -2.4 -3.2 color 17161aff stroke 2.8
+dot -2.4 -3.2 color dbba65ff stroke 2.2
+dot 2.3 -3.2 color 17161aff stroke 2.8
+dot 2.3 -3.2 color dbba65ff stroke 2.2
+dot 0 0 color ac7f3fff stroke 4.4
+dot 0.3 -0.3 color dbba65ff stroke 3.2
+dot 0.8 -0.9 color dbdbdbff stroke 1.3
 end
 attachment glove.crt.crt0 region
-line -400 0 400 0 color 04040c40 stroke 420
-line -400 0 400 0 color f4f8fff0 stroke 640
-line -400 -316 400 -316 color a8b8d840 stroke 1
-line -400 -310 400 -310 color a8b8d840 stroke 1
-line -400 -304 400 -304 color a8b8d840 stroke 1
-line -400 -298 400 -298 color a8b8d840 stroke 1
-line -400 -292 400 -292 color a8b8d840 stroke 1
-line -400 -286 400 -286 color a8b8d840 stroke 1
-line -400 -280 400 -280 color a8b8d840 stroke 1
-line -400 -274 400 -274 color a8b8d840 stroke 1
-line -400 -268 400 -268 color a8b8d840 stroke 1
-line -400 -262 400 -262 color a8b8d840 stroke 1
-line -400 -256 400 -256 color a8b8d840 stroke 1
-line -400 -250 400 -250 color a8b8d840 stroke 1
-line -400 -244 400 -244 color a8b8d840 stroke 1
-line -400 -238 400 -238 color a8b8d840 stroke 1
-line -400 -232 400 -232 color a8b8d840 stroke 1
-line -400 -226 400 -226 color a8b8d840 stroke 1
-line -400 -220 400 -220 color a8b8d840 stroke 1
-line -400 -214 400 -214 color a8b8d840 stroke 1
-line -400 -208 400 -208 color a8b8d840 stroke 1
-line -400 -202 400 -202 color a8b8d840 stroke 1
-line -400 -196 400 -196 color a8b8d840 stroke 1
-line -400 -190 400 -190 color a8b8d840 stroke 1
-line -400 -184 400 -184 color a8b8d840 stroke 1
-line -400 -178 400 -178 color a8b8d840 stroke 1
-line -400 -172 400 -172 color a8b8d840 stroke 1
-line -400 -166 400 -166 color a8b8d840 stroke 1
-line -400 -160 400 -160 color a8b8d840 stroke 1
-line -400 -154 400 -154 color a8b8d840 stroke 1
-line -400 -148 400 -148 color a8b8d840 stroke 1
-line -400 -142 400 -142 color a8b8d840 stroke 1
-line -400 -136 400 -136 color a8b8d840 stroke 1
-line -400 -130 400 -130 color a8b8d840 stroke 1
-line -400 -124 400 -124 color a8b8d840 stroke 1
-line -400 -118 400 -118 color a8b8d840 stroke 1
-line -400 -112 400 -112 color a8b8d840 stroke 1
-line -400 -106 400 -106 color a8b8d840 stroke 1
-line -400 -100 400 -100 color a8b8d840 stroke 1
-line -400 -94 400 -94 color a8b8d840 stroke 1
-line -400 -88 400 -88 color a8b8d840 stroke 1
-line -400 -82 400 -82 color a8b8d840 stroke 1
-line -400 -76 400 -76 color a8b8d840 stroke 1
-line -400 -70 400 -70 color a8b8d840 stroke 1
-line -400 -64 400 -64 color a8b8d840 stroke 1
-line -400 -58 400 -58 color a8b8d840 stroke 1
-line -400 -52 400 -52 color a8b8d840 stroke 1
-line -400 -46 400 -46 color a8b8d840 stroke 1
-line -400 -40 400 -40 color a8b8d840 stroke 1
-line -400 -34 400 -34 color a8b8d840 stroke 1
-line -400 -28 400 -28 color a8b8d840 stroke 1
-line -400 -22 400 -22 color a8b8d840 stroke 1
-line -400 -16 400 -16 color a8b8d840 stroke 1
-line -400 -10 400 -10 color a8b8d840 stroke 1
-line -400 -4 400 -4 color a8b8d840 stroke 1
-line -400 2 400 2 color a8b8d840 stroke 1
-line -400 8 400 8 color a8b8d840 stroke 1
-line -400 14 400 14 color a8b8d840 stroke 1
-line -400 20 400 20 color a8b8d840 stroke 1
-line -400 26 400 26 color a8b8d840 stroke 1
-line -400 32 400 32 color a8b8d840 stroke 1
-line -400 38 400 38 color a8b8d840 stroke 1
-line -400 44 400 44 color a8b8d840 stroke 1
-line -400 50 400 50 color a8b8d840 stroke 1
-line -400 56 400 56 color a8b8d840 stroke 1
-line -400 62 400 62 color a8b8d840 stroke 1
-line -400 68 400 68 color a8b8d840 stroke 1
-line -400 74 400 74 color a8b8d840 stroke 1
-line -400 80 400 80 color a8b8d840 stroke 1
-line -400 86 400 86 color a8b8d840 stroke 1
-line -400 92 400 92 color a8b8d840 stroke 1
-line -400 98 400 98 color a8b8d840 stroke 1
-line -400 104 400 104 color a8b8d840 stroke 1
-line -400 110 400 110 color a8b8d840 stroke 1
-line -400 116 400 116 color a8b8d840 stroke 1
-line -400 122 400 122 color a8b8d840 stroke 1
-line -400 128 400 128 color a8b8d840 stroke 1
-line -400 134 400 134 color a8b8d840 stroke 1
-line -400 140 400 140 color a8b8d840 stroke 1
-line -400 146 400 146 color a8b8d840 stroke 1
-line -400 152 400 152 color a8b8d840 stroke 1
-line -400 158 400 158 color a8b8d840 stroke 1
-line -400 164 400 164 color a8b8d840 stroke 1
-line -400 170 400 170 color a8b8d840 stroke 1
-line -400 176 400 176 color a8b8d840 stroke 1
-line -400 182 400 182 color a8b8d840 stroke 1
-line -400 188 400 188 color a8b8d840 stroke 1
-line -400 194 400 194 color a8b8d840 stroke 1
-line -400 200 400 200 color a8b8d840 stroke 1
-line -400 206 400 206 color a8b8d840 stroke 1
-line -400 212 400 212 color a8b8d840 stroke 1
-line -400 218 400 218 color a8b8d840 stroke 1
-line -400 224 400 224 color a8b8d840 stroke 1
-line -400 230 400 230 color a8b8d840 stroke 1
-line -400 236 400 236 color a8b8d840 stroke 1
-line -400 242 400 242 color a8b8d840 stroke 1
-line -400 248 400 248 color a8b8d840 stroke 1
-line -400 254 400 254 color a8b8d840 stroke 1
-line -400 260 400 260 color a8b8d840 stroke 1
-line -400 266 400 266 color a8b8d840 stroke 1
-line -400 272 400 272 color a8b8d840 stroke 1
-line -400 278 400 278 color a8b8d840 stroke 1
-line -400 284 400 284 color a8b8d840 stroke 1
-line -400 290 400 290 color a8b8d840 stroke 1
-line -400 296 400 296 color a8b8d840 stroke 1
-line -400 302 400 302 color a8b8d840 stroke 1
-line -400 308 400 308 color a8b8d840 stroke 1
-line -400 314 400 314 color a8b8d840 stroke 1
+line -400 0 400 0 color 06060a40 stroke 420
+line -400 0 400 0 color d5d7dbf0 stroke 640
+line -400 -316 400 -316 color 9fa8ba40 stroke 1
+line -400 -310 400 -310 color 9fa8ba40 stroke 1
+line -400 -304 400 -304 color 9fa8ba40 stroke 1
+line -400 -298 400 -298 color 9fa8ba40 stroke 1
+line -400 -292 400 -292 color 9fa8ba40 stroke 1
+line -400 -286 400 -286 color 9fa8ba40 stroke 1
+line -400 -280 400 -280 color 9fa8ba40 stroke 1
+line -400 -274 400 -274 color 9fa8ba40 stroke 1
+line -400 -268 400 -268 color 9fa8ba40 stroke 1
+line -400 -262 400 -262 color 9fa8ba40 stroke 1
+line -400 -256 400 -256 color 9fa8ba40 stroke 1
+line -400 -250 400 -250 color 9fa8ba40 stroke 1
+line -400 -244 400 -244 color 9fa8ba40 stroke 1
+line -400 -238 400 -238 color 9fa8ba40 stroke 1
+line -400 -232 400 -232 color 9fa8ba40 stroke 1
+line -400 -226 400 -226 color 9fa8ba40 stroke 1
+line -400 -220 400 -220 color 9fa8ba40 stroke 1
+line -400 -214 400 -214 color 9fa8ba40 stroke 1
+line -400 -208 400 -208 color 9fa8ba40 stroke 1
+line -400 -202 400 -202 color 9fa8ba40 stroke 1
+line -400 -196 400 -196 color 9fa8ba40 stroke 1
+line -400 -190 400 -190 color 9fa8ba40 stroke 1
+line -400 -184 400 -184 color 9fa8ba40 stroke 1
+line -400 -178 400 -178 color 9fa8ba40 stroke 1
+line -400 -172 400 -172 color 9fa8ba40 stroke 1
+line -400 -166 400 -166 color 9fa8ba40 stroke 1
+line -400 -160 400 -160 color 9fa8ba40 stroke 1
+line -400 -154 400 -154 color 9fa8ba40 stroke 1
+line -400 -148 400 -148 color 9fa8ba40 stroke 1
+line -400 -142 400 -142 color 9fa8ba40 stroke 1
+line -400 -136 400 -136 color 9fa8ba40 stroke 1
+line -400 -130 400 -130 color 9fa8ba40 stroke 1
+line -400 -124 400 -124 color 9fa8ba40 stroke 1
+line -400 -118 400 -118 color 9fa8ba40 stroke 1
+line -400 -112 400 -112 color 9fa8ba40 stroke 1
+line -400 -106 400 -106 color 9fa8ba40 stroke 1
+line -400 -100 400 -100 color 9fa8ba40 stroke 1
+line -400 -94 400 -94 color 9fa8ba40 stroke 1
+line -400 -88 400 -88 color 9fa8ba40 stroke 1
+line -400 -82 400 -82 color 9fa8ba40 stroke 1
+line -400 -76 400 -76 color 9fa8ba40 stroke 1
+line -400 -70 400 -70 color 9fa8ba40 stroke 1
+line -400 -64 400 -64 color 9fa8ba40 stroke 1
+line -400 -58 400 -58 color 9fa8ba40 stroke 1
+line -400 -52 400 -52 color 9fa8ba40 stroke 1
+line -400 -46 400 -46 color 9fa8ba40 stroke 1
+line -400 -40 400 -40 color 9fa8ba40 stroke 1
+line -400 -34 400 -34 color 9fa8ba40 stroke 1
+line -400 -28 400 -28 color 9fa8ba40 stroke 1
+line -400 -22 400 -22 color 9fa8ba40 stroke 1
+line -400 -16 400 -16 color 9fa8ba40 stroke 1
+line -400 -10 400 -10 color 9fa8ba40 stroke 1
+line -400 -4 400 -4 color 9fa8ba40 stroke 1
+line -400 2 400 2 color 9fa8ba40 stroke 1
+line -400 8 400 8 color 9fa8ba40 stroke 1
+line -400 14 400 14 color 9fa8ba40 stroke 1
+line -400 20 400 20 color 9fa8ba40 stroke 1
+line -400 26 400 26 color 9fa8ba40 stroke 1
+line -400 32 400 32 color 9fa8ba40 stroke 1
+line -400 38 400 38 color 9fa8ba40 stroke 1
+line -400 44 400 44 color 9fa8ba40 stroke 1
+line -400 50 400 50 color 9fa8ba40 stroke 1
+line -400 56 400 56 color 9fa8ba40 stroke 1
+line -400 62 400 62 color 9fa8ba40 stroke 1
+line -400 68 400 68 color 9fa8ba40 stroke 1
+line -400 74 400 74 color 9fa8ba40 stroke 1
+line -400 80 400 80 color 9fa8ba40 stroke 1
+line -400 86 400 86 color 9fa8ba40 stroke 1
+line -400 92 400 92 color 9fa8ba40 stroke 1
+line -400 98 400 98 color 9fa8ba40 stroke 1
+line -400 104 400 104 color 9fa8ba40 stroke 1
+line -400 110 400 110 color 9fa8ba40 stroke 1
+line -400 116 400 116 color 9fa8ba40 stroke 1
+line -400 122 400 122 color 9fa8ba40 stroke 1
+line -400 128 400 128 color 9fa8ba40 stroke 1
+line -400 134 400 134 color 9fa8ba40 stroke 1
+line -400 140 400 140 color 9fa8ba40 stroke 1
+line -400 146 400 146 color 9fa8ba40 stroke 1
+line -400 152 400 152 color 9fa8ba40 stroke 1
+line -400 158 400 158 color 9fa8ba40 stroke 1
+line -400 164 400 164 color 9fa8ba40 stroke 1
+line -400 170 400 170 color 9fa8ba40 stroke 1
+line -400 176 400 176 color 9fa8ba40 stroke 1
+line -400 182 400 182 color 9fa8ba40 stroke 1
+line -400 188 400 188 color 9fa8ba40 stroke 1
+line -400 194 400 194 color 9fa8ba40 stroke 1
+line -400 200 400 200 color 9fa8ba40 stroke 1
+line -400 206 400 206 color 9fa8ba40 stroke 1
+line -400 212 400 212 color 9fa8ba40 stroke 1
+line -400 218 400 218 color 9fa8ba40 stroke 1
+line -400 224 400 224 color 9fa8ba40 stroke 1
+line -400 230 400 230 color 9fa8ba40 stroke 1
+line -400 236 400 236 color 9fa8ba40 stroke 1
+line -400 242 400 242 color 9fa8ba40 stroke 1
+line -400 248 400 248 color 9fa8ba40 stroke 1
+line -400 254 400 254 color 9fa8ba40 stroke 1
+line -400 260 400 260 color 9fa8ba40 stroke 1
+line -400 266 400 266 color 9fa8ba40 stroke 1
+line -400 272 400 272 color 9fa8ba40 stroke 1
+line -400 278 400 278 color 9fa8ba40 stroke 1
+line -400 284 400 284 color 9fa8ba40 stroke 1
+line -400 290 400 290 color 9fa8ba40 stroke 1
+line -400 296 400 296 color 9fa8ba40 stroke 1
+line -400 302 400 302 color 9fa8ba40 stroke 1
+line -400 308 400 308 color 9fa8ba40 stroke 1
+line -400 314 400 314 color 9fa8ba40 stroke 1
 end
 attachment glove.crt.crt1 region
-line -400 0 400 0 color 04040cd8 stroke 420
-line -400 0 400 0 color f4f8fff0 stroke 190
-line -400 -91 400 -91 color a8b8d840 stroke 1
-line -400 -85 400 -85 color a8b8d840 stroke 1
-line -400 -79 400 -79 color a8b8d840 stroke 1
-line -400 -73 400 -73 color a8b8d840 stroke 1
-line -400 -67 400 -67 color a8b8d840 stroke 1
-line -400 -61 400 -61 color a8b8d840 stroke 1
-line -400 -55 400 -55 color a8b8d840 stroke 1
-line -400 -49 400 -49 color a8b8d840 stroke 1
-line -400 -43 400 -43 color a8b8d840 stroke 1
-line -400 -37 400 -37 color a8b8d840 stroke 1
-line -400 -31 400 -31 color a8b8d840 stroke 1
-line -400 -25 400 -25 color a8b8d840 stroke 1
-line -400 -19 400 -19 color a8b8d840 stroke 1
-line -400 -13 400 -13 color a8b8d840 stroke 1
-line -400 -7 400 -7 color a8b8d840 stroke 1
-line -400 -1 400 -1 color a8b8d840 stroke 1
-line -400 5 400 5 color a8b8d840 stroke 1
-line -400 11 400 11 color a8b8d840 stroke 1
-line -400 17 400 17 color a8b8d840 stroke 1
-line -400 23 400 23 color a8b8d840 stroke 1
-line -400 29 400 29 color a8b8d840 stroke 1
-line -400 35 400 35 color a8b8d840 stroke 1
-line -400 41 400 41 color a8b8d840 stroke 1
-line -400 47 400 47 color a8b8d840 stroke 1
-line -400 53 400 53 color a8b8d840 stroke 1
-line -400 59 400 59 color a8b8d840 stroke 1
-line -400 65 400 65 color a8b8d840 stroke 1
-line -400 71 400 71 color a8b8d840 stroke 1
-line -400 77 400 77 color a8b8d840 stroke 1
-line -400 83 400 83 color a8b8d840 stroke 1
-line -400 89 400 89 color a8b8d840 stroke 1
+line -400 0 400 0 color 06060ad8 stroke 420
+line -400 0 400 0 color d5d7dbf0 stroke 190
+line -400 -91 400 -91 color 9fa8ba40 stroke 1
+line -400 -85 400 -85 color 9fa8ba40 stroke 1
+line -400 -79 400 -79 color 9fa8ba40 stroke 1
+line -400 -73 400 -73 color 9fa8ba40 stroke 1
+line -400 -67 400 -67 color 9fa8ba40 stroke 1
+line -400 -61 400 -61 color 9fa8ba40 stroke 1
+line -400 -55 400 -55 color 9fa8ba40 stroke 1
+line -400 -49 400 -49 color 9fa8ba40 stroke 1
+line -400 -43 400 -43 color 9fa8ba40 stroke 1
+line -400 -37 400 -37 color 9fa8ba40 stroke 1
+line -400 -31 400 -31 color 9fa8ba40 stroke 1
+line -400 -25 400 -25 color 9fa8ba40 stroke 1
+line -400 -19 400 -19 color 9fa8ba40 stroke 1
+line -400 -13 400 -13 color 9fa8ba40 stroke 1
+line -400 -7 400 -7 color 9fa8ba40 stroke 1
+line -400 -1 400 -1 color 9fa8ba40 stroke 1
+line -400 5 400 5 color 9fa8ba40 stroke 1
+line -400 11 400 11 color 9fa8ba40 stroke 1
+line -400 17 400 17 color 9fa8ba40 stroke 1
+line -400 23 400 23 color 9fa8ba40 stroke 1
+line -400 29 400 29 color 9fa8ba40 stroke 1
+line -400 35 400 35 color 9fa8ba40 stroke 1
+line -400 41 400 41 color 9fa8ba40 stroke 1
+line -400 47 400 47 color 9fa8ba40 stroke 1
+line -400 53 400 53 color 9fa8ba40 stroke 1
+line -400 59 400 59 color 9fa8ba40 stroke 1
+line -400 65 400 65 color 9fa8ba40 stroke 1
+line -400 71 400 71 color 9fa8ba40 stroke 1
+line -400 77 400 77 color 9fa8ba40 stroke 1
+line -400 83 400 83 color 9fa8ba40 stroke 1
+line -400 89 400 89 color 9fa8ba40 stroke 1
 end
 attachment glove.crt.crt2 region
-line -400 0 400 0 color 04040cd8 stroke 420
-line -400 0 400 0 color 8ac8ff60 stroke 164.6
-line -400 0 400 0 color d8ecffff stroke 85.2
-line -400 0 400 0 color ffffffff stroke 84
+line -400 0 400 0 color 06060ad8 stroke 420
+line -400 0 400 0 color 99bcdb60 stroke 164.6
+line -400 0 400 0 color c5d1dbff stroke 85.2
+line -400 0 400 0 color dbdbdbff stroke 84
 end
 attachment glove.crt.crt3 region
-line -400 0 400 0 color 04040cd8 stroke 420
-line -400 0 400 0 color 8ac8ff60 stroke 69.6
-line -400 0 400 0 color d8ecffff stroke 35.2
-line -400 0 400 0 color ffffffff stroke 34
+line -400 0 400 0 color 06060ad8 stroke 420
+line -400 0 400 0 color 99bcdb60 stroke 69.6
+line -400 0 400 0 color c5d1dbff stroke 35.2
+line -400 0 400 0 color dbdbdbff stroke 34
 end
 attachment glove.crt.crt4 region
-line -400 0 400 0 color 04040cd8 stroke 420
-line -400 0 400 0 color 8ac8ff60 stroke 27.8
-line -400 0 400 0 color d8ecffff stroke 13.2
-line -400 0 400 0 color ffffffff stroke 12
+line -400 0 400 0 color 06060ad8 stroke 420
+line -400 0 400 0 color 99bcdb60 stroke 27.8
+line -400 0 400 0 color c5d1dbff stroke 13.2
+line -400 0 400 0 color dbdbdbff stroke 12
 end
 attachment glove.crt.crt5 region
-line -400 0 400 0 color 04040cd8 stroke 420
-line -400 0 400 0 color 8ac8ff60 stroke 12.6
-line -400 0 400 0 color d8ecffff stroke 5.2
-line -400 0 400 0 color ffffffff stroke 4
+line -400 0 400 0 color 06060ad8 stroke 420
+line -400 0 400 0 color 99bcdb60 stroke 12.6
+line -400 0 400 0 color c5d1dbff stroke 5.2
+line -400 0 400 0 color dbdbdbff stroke 4
 end
 attachment glove.crt.crt6 region
-line -400 0 400 0 color 04040cd8 stroke 420
-line -210 0 210 0 color 8ac8ff60 stroke 12.6
-line -210 0 210 0 color d8ecffff stroke 5.2
-line -210 0 210 0 color ffffffff stroke 4
+line -400 0 400 0 color 06060ad8 stroke 420
+line -210 0 210 0 color 99bcdb60 stroke 12.6
+line -210 0 210 0 color c5d1dbff stroke 5.2
+line -210 0 210 0 color dbdbdbff stroke 4
 end
 attachment glove.crt.crt7 region
-line -400 0 400 0 color 04040cd8 stroke 420
-line -110 0 110 0 color 8ac8ff60 stroke 12.6
-line -110 0 110 0 color d8ecffff stroke 5.2
-line -110 0 110 0 color ffffffff stroke 4
+line -400 0 400 0 color 06060ad8 stroke 420
+line -110 0 110 0 color 99bcdb60 stroke 12.6
+line -110 0 110 0 color c5d1dbff stroke 5.2
+line -110 0 110 0 color dbdbdbff stroke 4
 end
 attachment glove.crt.crt8 region
-line -400 0 400 0 color 04040cd8 stroke 420
-line -48 0 48 0 color 8ac8ff60 stroke 13.7
-line -48 0 48 0 color d8ecffff stroke 5.8
-line -48 0 48 0 color ffffffff stroke 4.6
+line -400 0 400 0 color 06060ad8 stroke 420
+line -48 0 48 0 color 99bcdb60 stroke 13.7
+line -48 0 48 0 color c5d1dbff stroke 5.8
+line -48 0 48 0 color dbdbdbff stroke 4.6
 end
 attachment glove.crt.crt9 region
-line -400 0 400 0 color 04040cd8 stroke 420
-line -16 0 16 0 color 8ac8ff60 stroke 15.3
-line -16 0 16 0 color d8ecffff stroke 6.6
-line -16 0 16 0 color ffffffff stroke 5.4
+line -400 0 400 0 color 06060ad8 stroke 420
+line -16 0 16 0 color 99bcdb60 stroke 15.3
+line -16 0 16 0 color c5d1dbff stroke 6.6
+line -16 0 16 0 color dbdbdbff stroke 5.4
 end
 attachment glove.crt.crt10 region
-line -400 0 400 0 color 04040cd8 stroke 420
-dot 0 0 color 8ac8ff70 stroke 36
-line -27 0 27 0 color d8ecffff stroke 0.9
-line 0 -27 0 27 color d8ecffff stroke 0.9
-dot 0 0 color ffffffff stroke 9
+line -400 0 400 0 color 06060ad8 stroke 420
+dot 0 0 color 99bcdb70 stroke 36
+line -27 0 27 0 color c5d1dbff stroke 0.9
+line 0 -27 0 27 color c5d1dbff stroke 0.9
+dot 0 0 color dbdbdbff stroke 9
 end
 attachment glove.crt.crt11 region
-line -400 0 400 0 color 04040cd8 stroke 420
-dot 0 0 color 8ac8ff70 stroke 24
-line -18 0 18 0 color d8ecffff stroke 0.9
-line 0 -18 0 18 color d8ecffff stroke 0.9
-dot 0 0 color ffffffff stroke 6
+line -400 0 400 0 color 06060ad8 stroke 420
+dot 0 0 color 99bcdb70 stroke 24
+line -18 0 18 0 color c5d1dbff stroke 0.9
+line 0 -18 0 18 color c5d1dbff stroke 0.9
+dot 0 0 color dbdbdbff stroke 6
 end
 attachment glove.crt.crt12 region
-line -400 0 400 0 color 04040cd8 stroke 420
-dot 0 0 color 8ac8ff70 stroke 13.6
-line -10.2 0 10.2 0 color d8ecffff stroke 0.9
-line 0 -10.2 0 10.2 color d8ecffff stroke 0.9
-dot 0 0 color ffffffff stroke 3.4
+line -400 0 400 0 color 06060ad8 stroke 420
+dot 0 0 color 99bcdb70 stroke 13.6
+line -10.2 0 10.2 0 color c5d1dbff stroke 0.9
+line 0 -10.2 0 10.2 color c5d1dbff stroke 0.9
+dot 0 0 color dbdbdbff stroke 3.4
 end
 attachment glove.crt.crt13 region
-line -400 0 400 0 color 04040c90 stroke 420
+line -400 0 400 0 color 06060a90 stroke 420
 end
 attachment glove.crt.crt14 region
-line -400 0 400 0 color 04040c48 stroke 420
+line -400 0 400 0 color 06060a48 stroke 420
 end
 attachment glove.nova.nova0 region
-dot 0 0 color 0b0b10ff stroke 8.4
-dot 0 0 color a8c8f0ff stroke 6
-dot 0.3 -0.4 color dcecffff stroke 5.1
-dot 0.6 -0.7 color ffffffff stroke 3.7
+dot 0 0 color 17161aff stroke 7.2
+dot 0 0 color a6b8ceff stroke 6
+dot 0.3 -0.4 color c7d1dbff stroke 5.1
+dot 0.6 -0.7 color dbdbdbff stroke 3.7
 end
 attachment glove.nova.nova1 region
-dot 0 0 color 0b0b10ff stroke 11.2
-dot 0 0 color a8c8f0ff stroke 8.8
-dot 0.4 -0.5 color dcecffff stroke 7.5
-dot 0.9 -1.1 color ffffffff stroke 5.5
+dot 0 0 color 17161aff stroke 10
+dot 0 0 color a6b8ceff stroke 8.8
+dot 0.4 -0.5 color c7d1dbff stroke 7.5
+dot 0.9 -1.1 color dbdbdbff stroke 5.5
 end
 attachment glove.nova.nova2 region
-dot 0 0 color 0b0b10ff stroke 14.4
-dot 0 0 color a8c8f0ff stroke 12
-dot 0.6 -0.7 color dcecffff stroke 10.2
-dot 1.2 -1.4 color ffffffff stroke 7.4
+dot 0 0 color 17161aff stroke 13.2
+dot 0 0 color a6b8ceff stroke 12
+dot 0.6 -0.7 color c7d1dbff stroke 10.2
+dot 1.2 -1.4 color dbdbdbff stroke 7.4
 end
 attachment glove.nova.nova3 region
-dot 0 0 color 0b0b10ff stroke 17.6
-dot 0 0 color a8c8f0ff stroke 15.2
-dot 0.8 -0.9 color dcecffff stroke 12.9
-dot 1.5 -1.8 color ffffffff stroke 9.4
+dot 0 0 color 17161aff stroke 16.4
+dot 0 0 color a6b8ceff stroke 15.2
+dot 0.8 -0.9 color c7d1dbff stroke 12.9
+dot 1.5 -1.8 color dbdbdbff stroke 9.4
 end
 attachment glove.burst.burst0 region
-line 12.6 0 15.4 0 color ffffffff stroke 2
-line 11 6.3 13.3 7.7 color ffffffff stroke 2
-line 6.3 11 7.7 13.3 color ffffffff stroke 2
-line 0 12.6 0 15.4 color ffffffff stroke 2
-line -6.3 11 -7.7 13.3 color ffffffff stroke 2
-line -11 6.3 -13.3 7.7 color ffffffff stroke 2
-line -12.6 0 -15.4 0 color ffffffff stroke 2
-line -11 -6.3 -13.3 -7.7 color ffffffff stroke 2
-line -6.3 -11 -7.7 -13.3 color ffffffff stroke 2
-line -0 -12.6 -0 -15.4 color ffffffff stroke 2
-line 6.3 -11 7.7 -13.3 color ffffffff stroke 2
-line 11 -6.3 13.3 -7.7 color ffffffff stroke 2
-dot 0 0 color 0b0b10ff stroke 24.6
-dot 0 0 color a8c8f0ff stroke 22
-dot 0.88 -1.1 color dcecffff stroke 19.1
-dot 1.8 -2.2 color ffffffff stroke 15
+line 12.6 0 15.4 0 color dbdbdbff stroke 2
+line 11 6.3 13.3 7.7 color dbdbdbff stroke 2
+line 6.3 11 7.7 13.3 color dbdbdbff stroke 2
+line 0 12.6 0 15.4 color dbdbdbff stroke 2
+line -6.3 11 -7.7 13.3 color dbdbdbff stroke 2
+line -11 6.3 -13.3 7.7 color dbdbdbff stroke 2
+line -12.6 0 -15.4 0 color dbdbdbff stroke 2
+line -11 -6.3 -13.3 -7.7 color dbdbdbff stroke 2
+line -6.3 -11 -7.7 -13.3 color dbdbdbff stroke 2
+line -0 -12.6 -0 -15.4 color dbdbdbff stroke 2
+line 6.3 -11 7.7 -13.3 color dbdbdbff stroke 2
+line 11 -6.3 13.3 -7.7 color dbdbdbff stroke 2
+dot 0 0 color 17161aff stroke 23.3
+dot 0 0 color a6b8ceff stroke 22
+dot 0.88 -1.1 color c7d1dbff stroke 19.1
+dot 1.8 -2.2 color dbdbdbff stroke 15
 end
 attachment glove.burst.burst1 region
-line 23 0 30.4 0 color ffffffff stroke 2
-line 19.9 11.5 26.3 15.2 color ffffffff stroke 2
-line 11.5 19.9 15.2 26.3 color ffffffff stroke 2
-line 0 23 0 30.4 color ffffffff stroke 2
-line -11.5 19.9 -15.2 26.3 color ffffffff stroke 2
-line -19.9 11.5 -26.3 15.2 color ffffffff stroke 2
-line -23 0 -30.4 0 color ffffffff stroke 2
-line -19.9 -11.5 -26.3 -15.2 color ffffffff stroke 2
-line -11.5 -19.9 -15.2 -26.3 color ffffffff stroke 2
-line -0 -23 -0 -30.4 color ffffffff stroke 2
-line 11.5 -19.9 15.2 -26.3 color ffffffff stroke 2
-line 19.9 -11.5 26.3 -15.2 color ffffffff stroke 2
-dot 0 0 color 0b0b10ff stroke 42.6
-dot 0 0 color a8c8f0ff stroke 40
-dot 1.6 -2 color dcecffff stroke 34.8
-dot 3.2 -4 color ffffffff stroke 27.2
+line 23 0 30.4 0 color dbdbdbff stroke 2
+line 19.9 11.5 26.3 15.2 color dbdbdbff stroke 2
+line 11.5 19.9 15.2 26.3 color dbdbdbff stroke 2
+line 0 23 0 30.4 color dbdbdbff stroke 2
+line -11.5 19.9 -15.2 26.3 color dbdbdbff stroke 2
+line -19.9 11.5 -26.3 15.2 color dbdbdbff stroke 2
+line -23 0 -30.4 0 color dbdbdbff stroke 2
+line -19.9 -11.5 -26.3 -15.2 color dbdbdbff stroke 2
+line -11.5 -19.9 -15.2 -26.3 color dbdbdbff stroke 2
+line -0 -23 -0 -30.4 color dbdbdbff stroke 2
+line 11.5 -19.9 15.2 -26.3 color dbdbdbff stroke 2
+line 19.9 -11.5 26.3 -15.2 color dbdbdbff stroke 2
+dot 0 0 color 17161aff stroke 41.3
+dot 0 0 color a6b8ceff stroke 40
+dot 1.6 -2 color c7d1dbff stroke 34.8
+dot 3.2 -4 color dbdbdbff stroke 27.2
 end
 attachment glove.burst.burst2 region
-line 29.9 0 42.6 0 color ffffffff stroke 2
-line 25.9 14.9 36.9 21.3 color ffffffff stroke 2
-line 15 25.9 21.3 36.9 color ffffffff stroke 2
-line 0 29.9 0 42.6 color ffffffff stroke 2
-line -14.9 25.9 -21.3 36.9 color ffffffff stroke 2
-line -25.9 14.9 -36.9 21.3 color ffffffff stroke 2
-line -29.9 0 -42.6 0 color ffffffff stroke 2
-line -25.9 -14.9 -36.9 -21.3 color ffffffff stroke 2
-line -15 -25.9 -21.3 -36.9 color ffffffff stroke 2
-line -0 -29.9 -0 -42.6 color ffffffff stroke 2
-line 15 -25.9 21.3 -36.9 color ffffffff stroke 2
-line 25.9 -15 36.9 -21.3 color ffffffff stroke 2
-dot 0 0 color 0b0b10ff stroke 54.6
-dot 0 0 color a8c8f0ff stroke 52
-dot 2.08 -2.6 color dcecffff stroke 45.2
-dot 4.2 -5.2 color ffffffff stroke 35.4
+line 29.9 0 42.6 0 color dbdbdbff stroke 2
+line 25.9 14.9 36.9 21.3 color dbdbdbff stroke 2
+line 15 25.9 21.3 36.9 color dbdbdbff stroke 2
+line 0 29.9 0 42.6 color dbdbdbff stroke 2
+line -14.9 25.9 -21.3 36.9 color dbdbdbff stroke 2
+line -25.9 14.9 -36.9 21.3 color dbdbdbff stroke 2
+line -29.9 0 -42.6 0 color dbdbdbff stroke 2
+line -25.9 -14.9 -36.9 -21.3 color dbdbdbff stroke 2
+line -15 -25.9 -21.3 -36.9 color dbdbdbff stroke 2
+line -0 -29.9 -0 -42.6 color dbdbdbff stroke 2
+line 15 -25.9 21.3 -36.9 color dbdbdbff stroke 2
+line 25.9 -15 36.9 -21.3 color dbdbdbff stroke 2
+dot 0 0 color 17161aff stroke 53.3
+dot 0 0 color a6b8ceff stroke 52
+dot 2.08 -2.6 color c7d1dbff stroke 45.2
+dot 4.2 -5.2 color dbdbdbff stroke 35.4
 end
 attachment glove.burst.burst3 region
-line 32.2 0 49.3 0 color ffffffe0 stroke 2
-line 27.9 16.1 42.7 24.6 color ffffffe0 stroke 2
-line 16.1 27.9 24.6 42.7 color ffffffe0 stroke 2
-line 0 32.2 0 49.3 color ffffffe0 stroke 2
-line -16.1 27.9 -24.6 42.7 color ffffffe0 stroke 2
-line -27.9 16.1 -42.7 24.6 color ffffffe0 stroke 2
-line -32.2 0 -49.3 0 color ffffffe0 stroke 2
-line -27.9 -16.1 -42.7 -24.6 color ffffffe0 stroke 2
-line -16.1 -27.9 -24.6 -42.7 color ffffffe0 stroke 2
-line -0 -32.2 -0 -49.3 color ffffffe0 stroke 2
-line 16.1 -27.9 24.6 -42.7 color ffffffe0 stroke 2
-line 27.9 -16.1 42.7 -24.6 color ffffffe0 stroke 2
-dot 0 0 color 0b0b10e0 stroke 58.6
-dot 0 0 color a8c8f0e0 stroke 56
-dot 2.24 -2.8 color dcecffe0 stroke 48.7
-dot 4.5 -5.6 color ffffffe0 stroke 38.1
+line 32.2 0 49.3 0 color dbdbdbe0 stroke 2
+line 27.9 16.1 42.7 24.6 color dbdbdbe0 stroke 2
+line 16.1 27.9 24.6 42.7 color dbdbdbe0 stroke 2
+line 0 32.2 0 49.3 color dbdbdbe0 stroke 2
+line -16.1 27.9 -24.6 42.7 color dbdbdbe0 stroke 2
+line -27.9 16.1 -42.7 24.6 color dbdbdbe0 stroke 2
+line -32.2 0 -49.3 0 color dbdbdbe0 stroke 2
+line -27.9 -16.1 -42.7 -24.6 color dbdbdbe0 stroke 2
+line -16.1 -27.9 -24.6 -42.7 color dbdbdbe0 stroke 2
+line -0 -32.2 -0 -49.3 color dbdbdbe0 stroke 2
+line 16.1 -27.9 24.6 -42.7 color dbdbdbe0 stroke 2
+line 27.9 -16.1 42.7 -24.6 color dbdbdbe0 stroke 2
+dot 0 0 color 0b0b0ee0 stroke 58.6
+dot 0 0 color a6b8cee0 stroke 56
+dot 2.24 -2.8 color c7d1dbe0 stroke 48.7
+dot 4.5 -5.6 color dbdbdbe0 stroke 38.1
 end
 attachment glove.burst.burst4 region
-line 31 0 50.8 0 color ffffff90 stroke 2
-line 26.9 15.5 44 25.4 color ffffff90 stroke 2
-line 15.5 26.9 25.4 44 color ffffff90 stroke 2
-line 0 31 0 50.8 color ffffff90 stroke 2
-line -15.5 26.9 -25.4 44 color ffffff90 stroke 2
-line -26.9 15.5 -44 25.4 color ffffff90 stroke 2
-line -31 0 -50.8 0 color ffffff90 stroke 2
-line -26.9 -15.5 -44 -25.4 color ffffff90 stroke 2
-line -15.5 -26.9 -25.4 -44 color ffffff90 stroke 2
-line -0 -31 -0 -50.8 color ffffff90 stroke 2
-line 15.5 -26.9 25.4 -44 color ffffff90 stroke 2
-line 26.9 -15.5 44 -25.4 color ffffff90 stroke 2
-dot 0 0 color 0b0b1090 stroke 56.6
-dot 0 0 color a8c8f090 stroke 54
-dot 2.16 -2.7 color dcecff90 stroke 47
-dot 4.3 -5.4 color ffffff90 stroke 36.7
+line 31 0 50.8 0 color dbdbdb90 stroke 2
+line 26.9 15.5 44 25.4 color dbdbdb90 stroke 2
+line 15.5 26.9 25.4 44 color dbdbdb90 stroke 2
+line 0 31 0 50.8 color dbdbdb90 stroke 2
+line -15.5 26.9 -25.4 44 color dbdbdb90 stroke 2
+line -26.9 15.5 -44 25.4 color dbdbdb90 stroke 2
+line -31 0 -50.8 0 color dbdbdb90 stroke 2
+line -26.9 -15.5 -44 -25.4 color dbdbdb90 stroke 2
+line -15.5 -26.9 -25.4 -44 color dbdbdb90 stroke 2
+line -0 -31 -0 -50.8 color dbdbdb90 stroke 2
+line 15.5 -26.9 25.4 -44 color dbdbdb90 stroke 2
+line 26.9 -15.5 44 -25.4 color dbdbdb90 stroke 2
+dot 0 0 color 0b0b0e90 stroke 56.6
+dot 0 0 color a6b8ce90 stroke 54
+dot 2.16 -2.7 color c7d1db90 stroke 47
+dot 4.3 -5.4 color dbdbdb90 stroke 36.7
 end
 attachment glove.burst.burst5 region
-line 28.7 0 50 0 color ffffff40 stroke 2
-line 24.9 14.4 43.3 25 color ffffff40 stroke 2
-line 14.4 24.9 25 43.3 color ffffff40 stroke 2
-line 0 28.7 0 50 color ffffff40 stroke 2
-line -14.4 24.9 -25 43.3 color ffffff40 stroke 2
-line -24.9 14.4 -43.3 25 color ffffff40 stroke 2
-line -28.7 0 -50 0 color ffffff40 stroke 2
-line -24.9 -14.4 -43.3 -25 color ffffff40 stroke 2
-line -14.4 -24.9 -25 -43.3 color ffffff40 stroke 2
-line -0 -28.7 -0 -50 color ffffff40 stroke 2
-line 14.4 -24.9 25 -43.3 color ffffff40 stroke 2
-line 24.9 -14.4 43.3 -25 color ffffff40 stroke 2
-dot 0 0 color 0b0b1040 stroke 52.6
-dot 0 0 color a8c8f040 stroke 50
-dot 2 -2.5 color dcecff40 stroke 43.5
-dot 4 -5 color ffffff40 stroke 34
+line 28.7 0 50 0 color dbdbdb40 stroke 2
+line 24.9 14.4 43.3 25 color dbdbdb40 stroke 2
+line 14.4 24.9 25 43.3 color dbdbdb40 stroke 2
+line 0 28.7 0 50 color dbdbdb40 stroke 2
+line -14.4 24.9 -25 43.3 color dbdbdb40 stroke 2
+line -24.9 14.4 -43.3 25 color dbdbdb40 stroke 2
+line -28.7 0 -50 0 color dbdbdb40 stroke 2
+line -24.9 -14.4 -43.3 -25 color dbdbdb40 stroke 2
+line -14.4 -24.9 -25 -43.3 color dbdbdb40 stroke 2
+line -0 -28.7 -0 -50 color dbdbdb40 stroke 2
+line 14.4 -24.9 25 -43.3 color dbdbdb40 stroke 2
+line 24.9 -14.4 43.3 -25 color dbdbdb40 stroke 2
+dot 0 0 color 0b0b0e40 stroke 52.6
+dot 0 0 color a6b8ce40 stroke 50
+dot 2 -2.5 color c7d1db40 stroke 43.5
+dot 4 -5 color dbdbdb40 stroke 34
 end
 end
 animation glove
