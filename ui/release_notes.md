@@ -11,7 +11,7 @@ New in the imports:
 - The files of the editor of Defold go into a text and back bit for bit. A game plays its atlases, its tile sources and
   its tile maps.
 - The files of RPG Maker go into a text and back bit for bit: 2000, 2003, XP, VX, VX Ace, MV and MZ. A game plays the
-  maps of MV and MZ.
+  maps of MV and MZ. The files of VX had no test on a real game, as we found none that is public.
 - The scripts of Ren'Py go into a text and back bit for bit, and a game plays their images.
 
 New in the pixel studio:
