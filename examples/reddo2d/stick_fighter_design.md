@@ -47,7 +47,13 @@ mechanics, and high-skill arcade combat.
   - `Special Attack`: Directional signature move
   - `Charge`: A hold of 1.5 seconds makes the charge whole. The release then shoots a ray from the eyes. The ray cuts
     the floor and harms no one, and then the cut blows up from its near end to its far end. A blow ends the charge
-  - `Grab`: Close-range throw (beats Guard)
+  - `Grab`: Close-range throw (beats Guard). A grab also lifts the furniture and the weapons, from the floor or off the
+    wall, and the next grab throws them. The arms push a thing for 6 steps with one force. Thus a light thing leaves
+    the hands faster than a heavy one
+  - Weapons: A bat, a katana and a hammer. A jab or a heavy swings the weapon in the hands. A bar shows its health,
+    which each swing that lands wears down. A worn weapon breaks in the hands
+  - The yard: A crate, a table, a chair, a barrel, a vase and two walls. Blows, thrown things, thrown fighters and the
+    ray break them. Each new round brings them back
   - `Guard`: Block, up or low
   - `Dodge`: Spot-dodge or roll with a fixed invulnerability (`i-frame`) window
 

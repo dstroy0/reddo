@@ -8,6 +8,10 @@
 ; heavy or a kick in the air is the dive kick. A grab beats a guard. Enter or start plays again, and Escape ends the
 ; game. V charges player 1, M charges player 2, and the left trigger charges the player of a pad. A fighter that lets
 ; go at the whole charge shoots a ray from its eyes. The ray cuts the floor, and then the cut blows up.
+;
+; A grab lifts the furniture and the weapons, and the next grab throws them. A weapon in the hands swings with a jab
+; or a heavy. Blows, thrown things and thrown fighters break the furniture and the two walls. A bar
+; under that of the fighter shows the health of its weapon, which wears with each swing that lands and then breaks.
 game stick_fighter
 view 320 180
 speed 60
@@ -18,6 +22,7 @@ atlas pow pow.skeleton
 atlas mist steam.skeleton
 atlas ki ki.skeleton
 atlas kijin ki.skeleton skin jin
+atlas yard yard.skeleton
 map stage stage.tmx
 sound impact sounds/impact.wav
 sound block sounds/block.wav
@@ -48,6 +53,12 @@ variable hit word 0
 object hit.p1 image_blend 8cc8ff
 object hit.p2 image_blend ff9a8a
 object hit.p1.jab sprite_index fx.fx.jab
+object hit.p1.toss sprite_index fx.fx.upper image_alpha 0
+variable hit.p1.toss word 9
+variable hit.p1.toss active 90
+object hit.p1.swing sprite_index fx.fx.dash image_alpha 0
+variable hit.p1.swing word 10
+variable hit.p1.swing active 5
 object hit.p1.ray sprite_index fx.fx.dash image_alpha 0
 variable hit.p1.ray word 8
 variable hit.p1.ray active 3
@@ -72,6 +83,12 @@ variable hit.p1.dash rush 5
 variable hit.p1.grab throw 1
 variable hit.p1.grab active 3
 object hit.p2.jab sprite_index fx.fx.jab
+object hit.p2.toss sprite_index fx.fx.upper image_alpha 0
+variable hit.p2.toss word 9
+variable hit.p2.toss active 90
+object hit.p2.swing sprite_index fx.fx.dash image_alpha 0
+variable hit.p2.swing word 10
+variable hit.p2.swing active 5
 object hit.p2.ray sprite_index fx.fx.dash image_alpha 0
 variable hit.p2.ray word 8
 variable hit.p2.ray active 3
@@ -108,6 +125,9 @@ object word.bonk sprite_index pow.pow.bonk
 object word.splat sprite_index pow.pow.splat
 object word.clang sprite_index pow.pow.clang
 object word.haaa sprite_index pow.pow.haaa
+object word.smash sprite_index pow.pow.smash
+object word.crash sprite_index pow.pow.crash
+object word.whack sprite_index pow.pow.whack
 object word.max sprite_index pow.pow.max
 object word.kaboom sprite_index pow.pow.kaboom
 object word.wot sprite_index pow.pow.wot
@@ -122,6 +142,100 @@ object slice.p2 skin kijin
 object blast sprite_index ki.ki.boom depth -7
 object blast.p1
 object blast.p2
+object thing solid true gravity 0.4 depth 0
+variable thing held 0
+variable thing hp 0
+variable thing safe 0
+variable thing arm 0
+variable thing mat 0
+variable thing accel 0
+variable thing push 0
+variable thing hurt 0
+object thing.crate sprite_index yard.yard.crate pushbox 22
+variable thing.crate hp 2
+variable thing.crate accel 0.9
+variable thing.crate hurt -12
+object thing.table sprite_index yard.yard.table pushbox 36
+variable thing.table hp 2
+variable thing.table accel 0.75
+variable thing.table hurt -14
+object thing.chair sprite_index yard.yard.chair pushbox 14
+variable thing.chair hp 1
+variable thing.chair accel 1.3
+variable thing.chair hurt -9
+object thing.barrel sprite_index yard.yard.barrel pushbox 18
+variable thing.barrel hp 2
+variable thing.barrel accel 0.85
+variable thing.barrel hurt -13
+object thing.vase sprite_index yard.yard.vase pushbox 12
+variable thing.vase hp 1
+variable thing.vase accel 1.9
+variable thing.vase hurt -7
+variable thing.vase mat 1
+object thing.bat sprite_index yard.yard.bat
+variable thing.bat arm 1
+variable thing.bat hp 100
+variable thing.bat accel 1.6
+variable thing.bat hurt -12
+variable thing.bat mat 3
+object thing.katana sprite_index yard.yard.katana
+variable thing.katana arm 1
+variable thing.katana hp 100
+variable thing.katana accel 1.9
+variable thing.katana hurt -14
+variable thing.katana mat 4
+object thing.hammer sprite_index yard.yard.hammer
+variable thing.hammer arm 1
+variable thing.hammer hp 100
+variable thing.hammer accel 0.95
+variable thing.hammer hurt -18
+variable thing.hammer mat 5
+object thing.katana.hung gravity 0
+object thing.hammer.hung gravity 0
+object rack sprite_index yard.yard.rack depth 2
+object wall sprite_index yard.yard.wall0 pushbox 4 depth 1
+variable wall hp 4
+variable wall safe 0
+variable wall home 0
+object wall.left
+variable wall.left home 34
+object wall.right
+variable wall.right home 286
+object pieces sprite_index yard.yard.break_wood depth -7
+object pieces.clay sprite_index yard.yard.break_clay
+object pieces.brick sprite_index yard.yard.break_brick
+object grip visible false
+object grip.p1
+object grip.p2
+object hilt visible false
+object hilt.p1
+object hilt.p2
+object sign visible false
+variable sign life 2
+object sign.toss
+variable sign.toss life 2
+object sign.toss.p1
+object sign.toss.p2
+object sign.drop
+variable sign.drop life 2
+object sign.drop.p1
+object sign.drop.p2
+object sign.wind
+variable sign.wind life 8
+object sign.wind.p1
+object sign.wind.p2
+object sign.swing
+variable sign.swing life 5
+object sign.swing.p1
+object sign.swing.p2
+object sign.reach sprite_index yard.yard.reach
+variable sign.reach life 3
+object sign.reach.p1
+object sign.reach.p2
+object sign.worn
+variable sign.worn life 4
+object sign.worn.p1
+object sign.worn.p2
 object ghost sprite_index raze.raze.dash image_speed 0 image_alpha 0.45 image_blend c8c8c8 depth 2
 object ghost.p2 skin jin
 object referee visible false
@@ -143,6 +257,229 @@ animation_end.spark self.destroy
 create.word self.image_xscale.set(1)
 animation_end.word self.destroy
 animation_end.steam self.destroy
+create.referee instance.create(thing.crate px 62 158)
+create.referee instance.create(thing.bat px 128 158)
+create.referee instance.create(thing.table px 160 158)
+create.referee instance.create(rack px 212 112)
+create.referee instance.create(thing.katana.hung px 212 126)
+create.referee instance.create(thing.barrel px 256 158)
+create.referee instance.create(rack px 92 112)
+create.referee instance.create(thing.hammer.hung px 92 126)
+create.referee instance.create(wall.left px 34 160)
+create.referee instance.create(wall.right px 286 160)
+create.referee instance.create(thing.chair px 196 158)
+create.referee instance.create(thing.vase px 112 158)
+create.word self.image_angle.set(0)
+create.sign self.alarm.0.set(self.life)
+alarm.0.sign self.destroy
+animation_end.pieces self.destroy
+alarm.0.thing self.safe.set(0)
+alarm.0.wall self.safe.set(0)
+step.wall self.x.set(self.home)
+step.wall self.hspeed.set(0)
+step.thing self.held.equal(1) sign.drop.p1.number.above(0) self.held.set(31)
+step.thing self.held.equal(31) self.parent.set(none)
+step.thing self.held.equal(31) self.gravity.set(0.4)
+step.thing self.held.equal(31) self.image_angle.set(0)
+step.thing self.held.equal(31) grip.p1.destroy
+step.thing self.held.equal(31) hilt.p1.destroy
+step.thing self.held.equal(31) self.held.set(3)
+step.thing self.held.equal(1) sign.toss.p1.number.above(0) self.held.set(21)
+step.thing self.held.equal(21) self.parent.set(none)
+step.thing self.held.equal(21) self.push.set(self.accel)
+step.thing self.held.equal(21) self.push.multiply(fighter.p1.image_xscale)
+step.thing self.held.equal(21) fighter.p1.power.set(self.hurt)
+step.thing self.held.equal(21) grip.p1.destroy
+step.thing self.held.equal(21) hilt.p1.destroy
+step.thing self.held.equal(21) instance.create(hit.p1.toss child px 0 -10)
+step.thing self.held.equal(21) self.alarm.1.set(6)
+step.thing self.held.equal(21) self.held.set(5)
+step.thing self.held.equal(5) self.hspeed.add(self.push)
+step.thing self.held.equal(5) self.vspeed.add(-0.3)
+alarm.1.thing self.held.equal(5) self.gravity.set(0.4)
+alarm.1.thing self.held.equal(5) self.push.multiply(-8)
+alarm.1.thing self.held.equal(5) self.held.set(7)
+step.thing self.held.equal(1) self.arm.equal(1) sign.wind.p1.number.above(0) self.local_angle.add(9)
+step.thing self.held.equal(1) self.arm.equal(1) sign.swing.p1.number.above(0) self.local_angle.add(-44)
+step.thing self.held.equal(1) self.arm.equal(1) sign.wind.p1.number.equal(0) sign.swing.p1.number.equal(0) self.local_angle.set(-18)
+step.thing self.held.equal(1) self.arm.equal(1) sign.swing.p1.number.above(0) fighter.p1.power.set(self.hurt)
+step.thing self.held.equal(2) sign.drop.p2.number.above(0) self.held.set(32)
+step.thing self.held.equal(32) self.parent.set(none)
+step.thing self.held.equal(32) self.gravity.set(0.4)
+step.thing self.held.equal(32) self.image_angle.set(0)
+step.thing self.held.equal(32) grip.p2.destroy
+step.thing self.held.equal(32) hilt.p2.destroy
+step.thing self.held.equal(32) self.held.set(3)
+step.thing self.held.equal(2) sign.toss.p2.number.above(0) self.held.set(22)
+step.thing self.held.equal(22) self.parent.set(none)
+step.thing self.held.equal(22) self.push.set(self.accel)
+step.thing self.held.equal(22) self.push.multiply(fighter.p2.image_xscale)
+step.thing self.held.equal(22) fighter.p2.power.set(self.hurt)
+step.thing self.held.equal(22) grip.p2.destroy
+step.thing self.held.equal(22) hilt.p2.destroy
+step.thing self.held.equal(22) instance.create(hit.p2.toss child px 0 -10)
+step.thing self.held.equal(22) self.alarm.1.set(6)
+step.thing self.held.equal(22) self.held.set(6)
+step.thing self.held.equal(6) self.hspeed.add(self.push)
+step.thing self.held.equal(6) self.vspeed.add(-0.3)
+alarm.1.thing self.held.equal(6) self.gravity.set(0.4)
+alarm.1.thing self.held.equal(6) self.push.multiply(-8)
+alarm.1.thing self.held.equal(6) self.held.set(8)
+step.thing self.held.equal(2) self.arm.equal(1) sign.wind.p2.number.above(0) self.local_angle.add(9)
+step.thing self.held.equal(2) self.arm.equal(1) sign.swing.p2.number.above(0) self.local_angle.add(-44)
+step.thing self.held.equal(2) self.arm.equal(1) sign.wind.p2.number.equal(0) sign.swing.p2.number.equal(0) self.local_angle.set(-18)
+step.thing self.held.equal(2) self.arm.equal(1) sign.swing.p2.number.above(0) fighter.p2.power.set(self.hurt)
+step.thing self.held.equal(1) sign.worn.p1.number.above(0) self.safe.equal(0) self.hp.add(self.hurt)
+step.thing self.held.equal(1) sign.worn.p1.number.above(0) self.safe.equal(0) self.alarm.0.set(14)
+step.thing self.held.equal(1) sign.worn.p1.number.above(0) self.safe.equal(0) self.safe.set(1)
+step.thing self.held.equal(1) self.arm.equal(1) self.hp.below(1) self.held.set(31)
+step.thing self.held.equal(2) sign.worn.p2.number.above(0) self.safe.equal(0) self.hp.add(self.hurt)
+step.thing self.held.equal(2) sign.worn.p2.number.above(0) self.safe.equal(0) self.alarm.0.set(14)
+step.thing self.held.equal(2) sign.worn.p2.number.above(0) self.safe.equal(0) self.safe.set(1)
+step.thing self.held.equal(2) self.arm.equal(1) self.hp.below(1) self.held.set(32)
+step.thing self.held.equal(10) self.arm.equal(1) self.hp.add(self.hurt)
+step.thing self.held.equal(3) self.mat.equal(3) self.sprite_index.set(yard.yard.bat)
+step.thing self.held.equal(3) self.mat.equal(4) self.sprite_index.set(yard.yard.katana)
+step.thing self.held.equal(3) self.mat.equal(5) self.sprite_index.set(yard.yard.hammer)
+step.thing self.held.equal(3) self.held.set(0)
+step.thing self.held.above(6) self.held.below(9) self.image_angle.add(self.push)
+step.thing self.held.above(6) self.held.below(9) self.vspeed.equal(0) self.held.set(10)
+step.thing self.held.above(6) self.held.below(9) self.hspeed.equal(0) self.held.set(10)
+step.thing self.held.equal(10) self.arm.equal(0) self.held.set(9)
+step.thing self.held.equal(10) self.hspeed.set(0)
+step.thing self.held.equal(10) self.image_angle.set(0)
+step.thing self.held.equal(10) audio_play_sound(block)
+step.thing self.held.equal(10) hit.p1.toss.destroy
+step.thing self.held.equal(10) hit.p2.toss.destroy
+step.thing self.held.equal(10) self.held.set(3)
+step.thing self.held.equal(0) self.y.above(150) self.hspeed.multiply(0.8)
+step.thing self.held.equal(0) self.hp.below(1) self.held.set(9)
+step.thing self.held.equal(9) self.mat.equal(0) instance.create(pieces relative px 0 0)
+step.thing self.held.equal(9) self.mat.equal(1) instance.create(pieces.clay relative px 0 0)
+step.thing self.held.equal(9) self.mat.above(1) instance.create(pieces relative px 0 0)
+step.thing self.held.equal(9) instance.create(word.smash relative px 0 -10)
+step.thing self.held.equal(9) audio_play_sound(impact)
+step.thing self.held.equal(9) self.destroy
+collision.thing.sign.reach.p1 self.held.equal(0) grip.p1.number.equal(0) self.held.set(11)
+collision.thing.sign.reach.p1 self.held.equal(11) self.parent.set(fighter.p1 local)
+collision.thing.sign.reach.p1 self.held.equal(11) self.hspeed.set(0)
+collision.thing.sign.reach.p1 self.held.equal(11) self.vspeed.set(0)
+collision.thing.sign.reach.p1 self.held.equal(11) self.gravity.set(0)
+collision.thing.sign.reach.p1 self.held.equal(11) self.local_xscale.set(1)
+collision.thing.sign.reach.p1 self.held.equal(11) self.local_yscale.set(1)
+collision.thing.sign.reach.p1 self.held.equal(11) self.local_angle.set(0)
+collision.thing.sign.reach.p1 self.held.equal(11) self.arm.equal(0) self.local_x.set(2)
+collision.thing.sign.reach.p1 self.held.equal(11) self.arm.equal(0) self.local_y.set(-56)
+collision.thing.sign.reach.p1 self.held.equal(11) self.arm.equal(1) self.local_x.set(16)
+collision.thing.sign.reach.p1 self.held.equal(11) self.arm.equal(1) self.local_y.set(-31)
+collision.thing.sign.reach.p1 self.held.equal(11) self.arm.equal(1) instance.create(hilt.p1 relative px 0 0)
+collision.thing.sign.reach.p1 self.held.equal(11) self.mat.equal(3) self.sprite_index.set(yard.yard.bat_held)
+collision.thing.sign.reach.p1 self.held.equal(11) self.mat.equal(4) self.sprite_index.set(yard.yard.katana_held)
+collision.thing.sign.reach.p1 self.held.equal(11) self.mat.equal(5) self.sprite_index.set(yard.yard.hammer_held)
+collision.thing.sign.reach.p1 self.held.equal(11) instance.create(grip.p1 relative px 0 0)
+collision.thing.sign.reach.p1 self.held.equal(11) audio_play_sound(block)
+collision.thing.sign.reach.p1 self.held.equal(11) self.held.set(1)
+collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.hspeed.add(other.image_xscale)
+collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.gravity.set(0.4)
+collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.hp.add(-1)
+collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) other.word.equal(8) self.hp.add(-3)
+collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) other.word.equal(10) instance.create(sign.worn.p1 relative px 0 0)
+collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.alarm.0.set(14)
+collision.thing.hit.p1 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.safe.set(1)
+collision.thing.fighter.p1 self.held.equal(8) self.arm.equal(0) hit.p2.toss.number.equal(0) self.held.set(9)
+collision.thing.fighter.p1 other.strength.equal(0) self.held.equal(0) self.arm.equal(0) other.hspeed.above(3) self.hp.add(-9)
+collision.thing.fighter.p1 other.strength.equal(0) self.held.equal(0) self.arm.equal(0) other.hspeed.below(-3) self.hp.add(-9)
+collision.thing.sign.reach.p2 self.held.equal(0) grip.p2.number.equal(0) self.held.set(12)
+collision.thing.sign.reach.p2 self.held.equal(12) self.parent.set(fighter.p2 local)
+collision.thing.sign.reach.p2 self.held.equal(12) self.hspeed.set(0)
+collision.thing.sign.reach.p2 self.held.equal(12) self.vspeed.set(0)
+collision.thing.sign.reach.p2 self.held.equal(12) self.gravity.set(0)
+collision.thing.sign.reach.p2 self.held.equal(12) self.local_xscale.set(1)
+collision.thing.sign.reach.p2 self.held.equal(12) self.local_yscale.set(1)
+collision.thing.sign.reach.p2 self.held.equal(12) self.local_angle.set(0)
+collision.thing.sign.reach.p2 self.held.equal(12) self.arm.equal(0) self.local_x.set(2)
+collision.thing.sign.reach.p2 self.held.equal(12) self.arm.equal(0) self.local_y.set(-56)
+collision.thing.sign.reach.p2 self.held.equal(12) self.arm.equal(1) self.local_x.set(16)
+collision.thing.sign.reach.p2 self.held.equal(12) self.arm.equal(1) self.local_y.set(-31)
+collision.thing.sign.reach.p2 self.held.equal(12) self.arm.equal(1) instance.create(hilt.p2 relative px 0 0)
+collision.thing.sign.reach.p2 self.held.equal(12) self.mat.equal(3) self.sprite_index.set(yard.yard.bat_held)
+collision.thing.sign.reach.p2 self.held.equal(12) self.mat.equal(4) self.sprite_index.set(yard.yard.katana_held)
+collision.thing.sign.reach.p2 self.held.equal(12) self.mat.equal(5) self.sprite_index.set(yard.yard.hammer_held)
+collision.thing.sign.reach.p2 self.held.equal(12) instance.create(grip.p2 relative px 0 0)
+collision.thing.sign.reach.p2 self.held.equal(12) audio_play_sound(block)
+collision.thing.sign.reach.p2 self.held.equal(12) self.held.set(2)
+collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.hspeed.add(other.image_xscale)
+collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.gravity.set(0.4)
+collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.hp.add(-1)
+collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) other.word.equal(8) self.hp.add(-3)
+collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) other.word.equal(10) instance.create(sign.worn.p2 relative px 0 0)
+collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.alarm.0.set(14)
+collision.thing.hit.p2 other.throw.equal(0) self.held.equal(0) self.safe.equal(0) self.safe.set(1)
+collision.thing.fighter.p2 self.held.equal(7) self.arm.equal(0) hit.p1.toss.number.equal(0) self.held.set(9)
+collision.thing.fighter.p2 other.strength.equal(0) self.held.equal(0) self.arm.equal(0) other.hspeed.above(3) self.hp.add(-9)
+collision.thing.fighter.p2 other.strength.equal(0) self.held.equal(0) self.arm.equal(0) other.hspeed.below(-3) self.hp.add(-9)
+collision.thing.wall self.held.above(6) self.held.below(9) self.held.set(10)
+collision.wall.hit.p1 self.safe.equal(0) other.word.equal(10) instance.create(sign.worn.p1 relative px 0 0)
+collision.wall.hit.p1 self.safe.equal(0) other.throw.equal(0) self.hp.add(-1)
+collision.wall.hit.p1 self.safe.equal(0) other.throw.equal(0) self.alarm.0.set(14)
+collision.wall.hit.p1 self.safe.equal(0) other.throw.equal(0) self.safe.set(1)
+collision.wall.hit.p2 self.safe.equal(0) other.word.equal(10) instance.create(sign.worn.p2 relative px 0 0)
+collision.wall.hit.p2 self.safe.equal(0) other.throw.equal(0) self.hp.add(-1)
+collision.wall.hit.p2 self.safe.equal(0) other.throw.equal(0) self.alarm.0.set(14)
+collision.wall.hit.p2 self.safe.equal(0) other.throw.equal(0) self.safe.set(1)
+collision.wall.fighter other.state.equal(4) other.strength.equal(0) self.safe.equal(0) self.hp.add(-2)
+collision.wall.fighter other.state.equal(4) other.strength.equal(0) self.safe.equal(0) self.alarm.0.set(14)
+collision.wall.fighter other.state.equal(4) other.strength.equal(0) self.safe.equal(0) self.safe.set(1)
+collision.wall.thing other.held.above(6) self.safe.equal(0) self.hp.add(-2)
+collision.wall.thing other.held.above(6) self.safe.equal(0) self.alarm.0.set(14)
+collision.wall.thing other.held.above(6) self.safe.equal(0) self.safe.set(1)
+step.wall self.hp.below(4) self.sprite_index.set(yard.yard.wall1)
+step.wall self.hp.below(2) self.sprite_index.set(yard.yard.wall2)
+step.wall self.hp.below(1) instance.create(pieces.brick relative px 0 0)
+step.wall self.hp.below(1) instance.create(pieces.brick relative px 4 0)
+step.wall self.hp.below(1) instance.create(word.crash relative px 0 -40)
+step.wall self.hp.below(1) audio_play_sound(knockout)
+step.wall self.hp.below(1) self.destroy
+step.fighter self.side.equal(1) grip.p1.number.above(0) self.state.equal(4) instance.create(sign.drop.p1 relative px 0 0)
+step.fighter self.side.equal(1) grip.p1.number.above(0) hilt.p1.number.equal(0) skeleton_bone_state_set(raze.target.arm.front relative px 11 -57)
+step.fighter self.side.equal(1) grip.p1.number.above(0) hilt.p1.number.equal(0) skeleton_bone_state_set(raze.target.arm.back relative px -7 -57)
+step.fighter self.side.equal(1) grip.p1.number.above(0) hilt.p1.number.above(0) skeleton_bone_state_set(raze.target.arm.front relative px 16 -31)
+step.fighter self.side.equal(1) grip.p1.number.above(0) hilt.p1.number.above(0) skeleton_bone_state_set(raze.target.arm.back relative px 14 -27)
+step.fighter self.side.equal(2) grip.p2.number.above(0) self.state.equal(4) instance.create(sign.drop.p2 relative px 0 0)
+step.fighter self.side.equal(2) grip.p2.number.above(0) hilt.p2.number.equal(0) skeleton_bone_state_set(raze.target.arm.front relative px 11 -57)
+step.fighter self.side.equal(2) grip.p2.number.above(0) hilt.p2.number.equal(0) skeleton_bone_state_set(raze.target.arm.back relative px -7 -57)
+step.fighter self.side.equal(2) grip.p2.number.above(0) hilt.p2.number.above(0) skeleton_bone_state_set(raze.target.arm.front relative px 16 -31)
+step.fighter self.side.equal(2) grip.p2.number.above(0) hilt.p2.number.above(0) skeleton_bone_state_set(raze.target.arm.back relative px 14 -27)
+step.fighter self.move.equal(23) self.state.below(3) self.sprite_index.set(raze.raze.cross)
+step.fighter self.move.equal(23) self.state.below(3) self.image_index.set(0)
+step.fighter self.move.equal(23) self.state.below(3) self.image_speed.set(1)
+step.fighter self.move.equal(23) self.state.below(3) self.hspeed.set(0)
+step.fighter self.move.equal(23) self.state.below(3) self.alarm.0.set(9)
+step.fighter self.move.equal(23) self.state.below(3) self.power.set(-12)
+step.fighter self.move.equal(23) self.state.below(3) self.knock.set(523.2)
+step.fighter self.move.equal(23) self.state.below(3) self.lift.set(-196.2)
+step.fighter self.move.equal(23) self.state.below(3) self.stun.set(55)
+step.fighter self.move.equal(23) self.state.below(3) self.side.equal(1) instance.create(sign.wind.p1 relative px 0 0)
+step.fighter self.move.equal(23) self.state.below(3) self.side.equal(2) instance.create(sign.wind.p2 relative px 0 0)
+step.fighter self.move.equal(23) self.state.below(3) self.state.set(3)
+step.fighter self.move.equal(25) self.state.below(3) self.sprite_index.set(raze.raze.toss)
+step.fighter self.move.equal(25) self.state.below(3) self.image_index.set(0)
+step.fighter self.move.equal(25) self.state.below(3) self.image_speed.set(1)
+step.fighter self.move.equal(25) self.state.below(3) self.hspeed.set(0)
+step.fighter self.move.equal(25) self.state.below(3) self.alarm.0.set(10)
+step.fighter self.move.equal(25) self.state.below(3) self.power.set(-12)
+step.fighter self.move.equal(25) self.state.below(3) self.knock.set(523.2)
+step.fighter self.move.equal(25) self.state.below(3) self.lift.set(-228.9)
+step.fighter self.move.equal(25) self.state.below(3) self.stun.set(60)
+step.fighter self.move.equal(25) self.state.below(3) self.state.set(3)
+alarm.0.fighter self.state.equal(3) self.side.equal(1) self.move.equal(5) instance.create(sign.reach.p1 relative px 0 0)
+alarm.0.fighter self.state.equal(3) self.side.equal(1) self.move.equal(23) instance.create(hit.p1.swing relative px 34 -30)
+alarm.0.fighter self.state.equal(3) self.side.equal(1) self.move.equal(23) instance.create(sign.swing.p1 relative px 0 0)
+alarm.0.fighter self.state.equal(3) self.side.equal(1) self.move.equal(25) instance.create(sign.toss.p1 relative px 0 0)
+alarm.0.fighter self.state.equal(3) self.side.equal(2) self.move.equal(5) instance.create(sign.reach.p2 relative px 0 0)
+alarm.0.fighter self.state.equal(3) self.side.equal(2) self.move.equal(23) instance.create(hit.p2.swing relative px 34 -30)
+alarm.0.fighter self.state.equal(3) self.side.equal(2) self.move.equal(23) instance.create(sign.swing.p2 relative px 0 0)
+alarm.0.fighter self.state.equal(3) self.side.equal(2) self.move.equal(25) instance.create(sign.toss.p2 relative px 0 0)
 animation_end.aura self.destroy
 animation_end.slice self.destroy
 animation_end.blast self.destroy
@@ -454,6 +791,9 @@ collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(5) instance.cre
 collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(6) instance.create(word.kapow contact)
 collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(7) instance.create(word.bonk contact)
 collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(8) instance.create(word.kaboom contact)
+collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(9) instance.create(word.crash contact)
+collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(10) instance.create(word.whack contact)
+collision.fighter.p2.hit.p1 self.state.below(5) other.word.equal(10) instance.create(sign.worn.p1 contact)
 collision.fighter.p2.hit.p1 self.state.equal(5) other.throw.equal(1) self.state.set(0)
 collision.fighter.p2.hit.p1 self.state.equal(5) self.hspeed.set(other.image_xscale)
 collision.fighter.p2.hit.p1 self.state.equal(5) self.hspeed.multiply(2)
@@ -500,6 +840,9 @@ collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(5) instance.cre
 collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(6) instance.create(word.kapow contact)
 collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(7) instance.create(word.bonk contact)
 collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(8) instance.create(word.kaboom contact)
+collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(9) instance.create(word.crash contact)
+collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(10) instance.create(word.whack contact)
+collision.fighter.p1.hit.p2 self.state.below(5) other.word.equal(10) instance.create(sign.worn.p2 contact)
 collision.fighter.p1.hit.p2 self.state.equal(5) other.throw.equal(1) self.state.set(0)
 collision.fighter.p1.hit.p2 self.state.equal(5) self.hspeed.set(other.image_xscale)
 collision.fighter.p1.hit.p2 self.state.equal(5) self.hspeed.multiply(2)
@@ -539,6 +882,23 @@ collision.fighter.p1.hit.p2 self.state.below(5) self.move.above(19) self.move.se
 collision.fighter.p1.hit.p2 self.state.below(5) self.state.set(4)
 collision.fighter.p1.hit.p2 self.state.below(6) other.destroy
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) self.round.add(1)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) grip.destroy
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) hilt.destroy
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) thing.destroy
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) wall.destroy
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) rack.destroy
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(thing.crate px 62 158)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(thing.bat px 128 158)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(thing.table px 160 158)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(rack px 212 112)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(thing.katana.hung px 212 126)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(thing.barrel px 256 158)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(rack px 92 112)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(thing.hammer.hung px 92 126)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(wall.left px 34 160)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(wall.right px 286 160)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(thing.chair px 196 158)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(thing.vase px 112 158)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) self.ko.set(0)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p1.x.set(px 96)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p1.y.set(px 158)
@@ -595,13 +955,18 @@ key.W.released self.state.equal(2) self.vspeed.below(0) fighter.p1.vspeed.multip
 key.S.pressed self.state.equal(0) fighter.p1.move.set(11)
 key.S.released self.state.equal(1) fighter.p1.move.set(12)
 key.F.pressed self.state.below(2) fighter.p1.move.set(1)
+key.F.pressed self.state.below(2) grip.p1.number.above(0) fighter.p1.move.set(25)
+key.F.pressed self.state.below(2) hilt.p1.number.above(0) fighter.p1.move.set(23)
 key.G.pressed self.state.equal(0) fighter.p1.move.set(2)
 key.G.pressed self.state.equal(1) fighter.p1.move.set(21)
 key.G.pressed self.state.equal(2) fighter.p1.move.set(22)
+key.G.pressed self.state.below(2) grip.p1.number.above(0) fighter.p1.move.set(25)
+key.G.pressed self.state.below(2) hilt.p1.number.above(0) fighter.p1.move.set(23)
 key.H.pressed self.state.below(2) fighter.p1.move.set(3)
 key.H.pressed self.state.equal(2) fighter.p1.move.set(22)
 key.R.pressed self.state.below(2) fighter.p1.move.set(4)
 key.T.pressed self.state.below(2) fighter.p1.move.set(5)
+key.T.pressed self.state.below(2) grip.p1.number.above(0) fighter.p1.move.set(25)
 key.Q.pressed self.state.below(2) fighter.p1.move.set(6)
 key.Q.released self.state.equal(5) fighter.p1.move.set(7)
 key.E.pressed self.state.below(2) fighter.p1.move.set(8)
@@ -624,13 +989,18 @@ pad.0.dpup.released self.state.equal(2) self.vspeed.below(0) fighter.p1.vspeed.m
 pad.0.dpdown.pressed self.state.equal(0) fighter.p1.move.set(11)
 pad.0.dpdown.released self.state.equal(1) fighter.p1.move.set(12)
 pad.0.a.pressed self.state.below(2) fighter.p1.move.set(1)
+pad.0.a.pressed self.state.below(2) grip.p1.number.above(0) fighter.p1.move.set(25)
+pad.0.a.pressed self.state.below(2) hilt.p1.number.above(0) fighter.p1.move.set(23)
 pad.0.x.pressed self.state.equal(0) fighter.p1.move.set(2)
 pad.0.x.pressed self.state.equal(1) fighter.p1.move.set(21)
 pad.0.x.pressed self.state.equal(2) fighter.p1.move.set(22)
+pad.0.x.pressed self.state.below(2) grip.p1.number.above(0) fighter.p1.move.set(25)
+pad.0.x.pressed self.state.below(2) hilt.p1.number.above(0) fighter.p1.move.set(23)
 pad.0.b.pressed self.state.below(2) fighter.p1.move.set(3)
 pad.0.b.pressed self.state.equal(2) fighter.p1.move.set(22)
 pad.0.y.pressed self.state.below(2) fighter.p1.move.set(4)
 pad.0.rightshoulder.pressed self.state.below(2) fighter.p1.move.set(5)
+pad.0.rightshoulder.pressed self.state.below(2) grip.p1.number.above(0) fighter.p1.move.set(25)
 pad.0.leftshoulder.pressed self.state.below(2) fighter.p1.move.set(6)
 pad.0.leftshoulder.released self.state.equal(5) fighter.p1.move.set(7)
 pad.0.righttrigger.pressed self.state.below(2) fighter.p1.move.set(8)
@@ -653,13 +1023,18 @@ key.Up.released self.state.equal(2) self.vspeed.below(0) fighter.p2.vspeed.multi
 key.Down.pressed self.state.equal(0) fighter.p2.move.set(11)
 key.Down.released self.state.equal(1) fighter.p2.move.set(12)
 key.J.pressed self.state.below(2) fighter.p2.move.set(1)
+key.J.pressed self.state.below(2) grip.p2.number.above(0) fighter.p2.move.set(25)
+key.J.pressed self.state.below(2) hilt.p2.number.above(0) fighter.p2.move.set(23)
 key.K.pressed self.state.equal(0) fighter.p2.move.set(2)
 key.K.pressed self.state.equal(1) fighter.p2.move.set(21)
 key.K.pressed self.state.equal(2) fighter.p2.move.set(22)
+key.K.pressed self.state.below(2) grip.p2.number.above(0) fighter.p2.move.set(25)
+key.K.pressed self.state.below(2) hilt.p2.number.above(0) fighter.p2.move.set(23)
 key.L.pressed self.state.below(2) fighter.p2.move.set(3)
 key.L.pressed self.state.equal(2) fighter.p2.move.set(22)
 key.I.pressed self.state.below(2) fighter.p2.move.set(4)
 key.O.pressed self.state.below(2) fighter.p2.move.set(5)
+key.O.pressed self.state.below(2) grip.p2.number.above(0) fighter.p2.move.set(25)
 key.U.pressed self.state.below(2) fighter.p2.move.set(6)
 key.U.released self.state.equal(5) fighter.p2.move.set(7)
 key.P.pressed self.state.below(2) fighter.p2.move.set(8)
@@ -682,13 +1057,18 @@ pad.1.dpup.released self.state.equal(2) self.vspeed.below(0) fighter.p2.vspeed.m
 pad.1.dpdown.pressed self.state.equal(0) fighter.p2.move.set(11)
 pad.1.dpdown.released self.state.equal(1) fighter.p2.move.set(12)
 pad.1.a.pressed self.state.below(2) fighter.p2.move.set(1)
+pad.1.a.pressed self.state.below(2) grip.p2.number.above(0) fighter.p2.move.set(25)
+pad.1.a.pressed self.state.below(2) hilt.p2.number.above(0) fighter.p2.move.set(23)
 pad.1.x.pressed self.state.equal(0) fighter.p2.move.set(2)
 pad.1.x.pressed self.state.equal(1) fighter.p2.move.set(21)
 pad.1.x.pressed self.state.equal(2) fighter.p2.move.set(22)
+pad.1.x.pressed self.state.below(2) grip.p2.number.above(0) fighter.p2.move.set(25)
+pad.1.x.pressed self.state.below(2) hilt.p2.number.above(0) fighter.p2.move.set(23)
 pad.1.b.pressed self.state.below(2) fighter.p2.move.set(3)
 pad.1.b.pressed self.state.equal(2) fighter.p2.move.set(22)
 pad.1.y.pressed self.state.below(2) fighter.p2.move.set(4)
 pad.1.rightshoulder.pressed self.state.below(2) fighter.p2.move.set(5)
+pad.1.rightshoulder.pressed self.state.below(2) grip.p2.number.above(0) fighter.p2.move.set(25)
 pad.1.leftshoulder.pressed self.state.below(2) fighter.p2.move.set(6)
 pad.1.leftshoulder.released self.state.equal(5) fighter.p2.move.set(7)
 pad.1.righttrigger.pressed self.state.below(2) fighter.p2.move.set(8)
@@ -697,6 +1077,8 @@ pad.1.lefttrigger.released self.move.equal(31) fighter.p2.move.set(34)
 pad.1.lefttrigger.released self.move.equal(30) fighter.p2.move.set(33)
 draw_gui draw_healthbar(fighter.p1.health px 10 8 140 14)
 draw_gui draw_healthbar(fighter.p2.health px 310 8 180 14)
+draw_gui.thing self.held.equal(1) self.arm.equal(1) draw_healthbar(self.hp px 26 19 90 22)
+draw_gui.thing self.held.equal(2) self.arm.equal(1) draw_healthbar(self.hp px 290 19 226 22)
 draw_gui draw_text(P1 px 10 17)
 draw_gui draw_text(P2 px 294 17)
 draw_gui draw_text(referee.wins1 px 146 5)

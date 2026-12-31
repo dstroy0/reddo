@@ -5,6 +5,7 @@
 // the world. After each step it reads the pushboxes of the two fighters. Two pushboxes must not stay over each other
 #include "../../../../../../includes/reddo/reddo2d/answer.h"
 #include "../../../../../../includes/reddo/reddo2d/play.h"
+#include "../../../../../../includes/reddo/reddo2d/world_internal.h"
 #include "../../../check/check.h"
 #include "platform/platform.h"
 
@@ -109,12 +110,39 @@ static unsigned int row_of(const char *object)
     return REDDO2D_NONE;
 }
 
-// the world of the demo begun again: the answer
-static unsigned int world_begun(void)
+// the world of the demo begun again, with the things of its yard: the answer
+static unsigned int yard_begun(void)
 {
     return EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &s_world, .game = &s_play.game,
                       .sprites = s_play.scene.sprites, .sprites_count = s_play.scene.sprites_count,
                       .maps = (s_play.game.count.maps != 0u) ? s_play.map_list : EMBED_NULL);
+}
+
+// Each instance of the object `name` and of its children gone from the world. The rows after them move up
+static void cleared(const char *name)
+{
+    const unsigned int index =
+        REDDO2D_GAME_INDEX(EMBED_CALL(reddo2d_game.found, Reddo2dGameCfg, .game_read = &s_play.game, .name = name));
+    for (unsigned int row = 0u; row < s_world.count; row += 1u)
+    {
+        if (((s_world.kin[s_world.object[row]][index / 32u] >> (index % 32u)) & 1u) != 0u)
+        {
+            world_gone(&s_world, row);
+        }
+    }
+    world_compacted(&s_world);
+}
+
+// The world of the demo begun again on an open floor, for a check of the fighters alone: the answer
+static unsigned int world_begun(void)
+{
+    const unsigned int begun = yard_begun();
+    if (begun == REDDO2D_READ)
+    {
+        cleared("thing");
+        cleared("wall");
+    }
+    return begun;
 }
 
 // The overlap in 16.16 of the pushboxes of the rows `one` and `other` across, where their masks overlap down, else 0
@@ -208,8 +236,6 @@ static unsigned int round_played(const DemoKey *keys, unsigned int count, unsign
     {
         return steps;
     }
-    const unsigned int one = row_of("fighter.p1");
-    const unsigned int other = row_of("fighter.p2");
     unsigned int next = 0u;
     unsigned int run = 0u;
     unsigned int most = 0u;
@@ -222,6 +248,9 @@ static unsigned int round_played(const DemoKey *keys, unsigned int count, unsign
             next += 1u;
         }
         (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+        // a new round brings the things of the yard back, and a thing that goes moves the rows after it
+        const unsigned int one = row_of("fighter.p1");
+        const unsigned int other = row_of("fighter.p2");
         const embed_i32 over = over_of(one, other);
         run = (over > DEMO_OVER_ALLOWED) ? (run + 1u) : 0u;
         most = (run > most) ? run : most;
@@ -727,12 +756,162 @@ static void trailed_checked(void)
     check_that(scarf_depth(ragdoll) < (hung - REDDO2D_FIXED(4)), "a fast move pulls the scarf out behind the fighter");
 }
 
+// The world stepped `steps` times
+static void steps_taken(unsigned int steps)
+{
+    for (unsigned int step = 0u; step < steps; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+}
+
+// The key `name` pressed for one step, and then let go
+static void key_struck(const char *name)
+{
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = name, .down = 1u);
+    steps_taken(1u);
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = name, .down = 0u);
+}
+
+// Whether player 1 has the thing `name` in its hands
+static int held(const char *name)
+{
+    const unsigned int thing = row_of(name);
+    return (thing != REDDO2D_NONE) && (s_world.parent[thing] == row_of("fighter.p1"));
+}
+
+// The thing `name` put in front of player 1, who grabs it and throws it. The speed across at each of the 6 steps of the
+// push goes into `speeds`. The answer is 1 where the hands of player 1 took the thing
+static unsigned int thrown(const char *name, embed_i32 *speeds)
+{
+    if (yard_begun() != REDDO2D_READ)
+    {
+        return 0u;
+    }
+    steps_taken(20u);
+    static const char *const s_things[] = {"thing.crate", "thing.table", "thing.chair",  "thing.barrel",
+                                           "thing.vase",  "thing.bat",   "thing.katana", "thing.hammer"};
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_things) / EMBED_SIZEOF(s_things[0])); at += 1u)
+    {
+        if (!EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_things[at], .other = name, .cap = REDDO2D_CHAIN_BYTES))
+        {
+            cleared(s_things[at]);
+        }
+    }
+    s_world.x[row_of(name)] = s_world.x[row_of("fighter.p1")] + REDDO2D_FIXED(20);
+    s_world.y[row_of(name)] = s_world.y[row_of("fighter.p1")];
+    key_struck("T");
+    steps_taken(50u);
+    const unsigned int took = held(name) ? 1u : 0u;
+    key_struck("T");
+    for (unsigned int step = 0u; (step < 30u) && held(name); step += 1u)
+    {
+        steps_taken(1u);
+    }
+    for (unsigned int at = 0u; at < 6u; at += 1u)
+    {
+        const unsigned int row = row_of(name);
+        speeds[at] = (row != REDDO2D_NONE) ? s_world.hspeed[row] : 0;
+        steps_taken(1u);
+    }
+    return took;
+}
+
+// A grab takes a thing of the yard, and the next grab throws it. The arms push it for 6 steps, and thus its speed grows
+// at each. A light thing takes more speed from the push than a heavy one. The furniture breaks on the other fighter
+static void thrown_checked(void)
+{
+    embed_i32 light[6];
+    embed_i32 heavy[6];
+    const unsigned int took = thrown("thing.chair", light);
+    const embed_i32 health = s_world.variable[DEMO_HEALTH][row_of("fighter.p2")];
+    check_that(took != 0u, "a grab takes a chair of the yard into the hands of the fighter");
+    unsigned int grew = 0u;
+    for (unsigned int at = 1u; at < 6u; at += 1u)
+    {
+        grew += (light[at] > light[at - 1u]) ? 1u : 0u;
+    }
+    check_that(grew == 5u, "the push of a throw gives a chair more speed at each of its steps");
+    steps_taken(60u);
+    embed_i32 scale = 0;
+    check_that((s_world.variable[DEMO_HEALTH][row_of("fighter.p2")] < health) &&
+                   (instances_of("thing.chair", &scale) == 0u),
+               "a chair that is thrown at the other fighter harms it and breaks");
+    check_that(thrown("thing.table", heavy) != 0u, "a grab takes a table, which is lower than the hands");
+    check_that((heavy[5] > 0) && (light[5] > ((heavy[5] * 3) / 2)), "a chair leaves the hands faster than a table");
+}
+
+// A weapon hangs on the wall until a grab takes it. A blow with it in the hands is a swing, which harms more than a jab
+static void armed_checked(void)
+{
+    if (yard_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    const unsigned int hung = row_of("thing.hammer.hung");
+    const embed_i32 high = s_world.y[hung];
+    steps_taken(30u);
+    check_that(s_world.y[row_of("thing.hammer.hung")] == high, "a weapon on the wall hangs there");
+    cleared("thing.crate");
+    cleared("thing.vase");
+    cleared("thing.table");
+    cleared("thing.chair");
+    cleared("thing.bat");
+    s_world.x[row_of("thing.hammer.hung")] = s_world.x[row_of("fighter.p1")] + REDDO2D_FIXED(18);
+    key_struck("T");
+    steps_taken(50u);
+    check_that(held("thing.hammer.hung"), "a grab takes a weapon off the wall");
+    s_world.x[row_of("fighter.p2")] = s_world.x[row_of("fighter.p1")] + REDDO2D_FIXED(44);
+    const embed_i32 health = s_world.variable[DEMO_HEALTH][row_of("fighter.p2")];
+    key_struck("F");
+    steps_taken(30u);
+    check_that((s_world.variable[DEMO_HEALTH][row_of("fighter.p2")] < (health - REDDO2D_FIXED(5))) &&
+                   held("thing.hammer.hung"),
+               "a blow with a hammer in the hands is a swing of the hammer");
+    // the place of the health of a thing among its variables, after its holder
+    const embed_i32 worn = s_world.variable[1][row_of("thing.hammer.hung")];
+    check_that(worn == REDDO2D_FIXED(82), "a swing that lands wears the hammer once");
+    s_world.variable[1][row_of("thing.hammer.hung")] = 0;
+    steps_taken(8u);
+    check_that(instances_of("thing.hammer.hung", &(embed_i32){0}) == 0u,
+               "a hammer that is worn out breaks in the hands");
+}
+
+// A fighter that flies limp into a wall of the yard cracks it, and the second one breaks it
+static void walls_checked(void)
+{
+    if (yard_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    steps_taken(20u);
+    cleared("thing");
+    unsigned int thrown_in = 0u;
+    embed_i32 scale = 0;
+    for (; (thrown_in < 8u) && (instances_of("wall.right", &scale) != 0u); thrown_in += 1u)
+    {
+        const unsigned int two = row_of("fighter.p2");
+        s_world.x[two] = REDDO2D_FIXED(240);
+        s_world.variable[DEMO_STATE][two] = REDDO2D_FIXED(4);
+        s_world.variable[DEMO_MOVE][two] = REDDO2D_FIXED(DEMO_STRUCK);
+        s_world.hspeed[two] = REDDO2D_FIXED(8);
+        s_world.vspeed[two] = -REDDO2D_FIXED(4);
+        s_world.alarm[2][two] = 60;
+        s_world.alarm[3][two] = 3;
+        steps_taken(180u);
+    }
+    check_that(thrown_in == 2u, "a wall of the yard breaks as the second fighter flies into it");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
     (void)words;
     (void)pool_made(POOL_BYTES);
     rounds_checked();
+    thrown_checked();
+    armed_checked();
+    walls_checked();
     limp_checked();
     struck_checked();
     lying_checked();

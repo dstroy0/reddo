@@ -1,0 +1,2790 @@
+; The things of the yard of Stick Fighter: the furniture, the weapons, the walls and their pieces. Each thing has the box
+; that a blow meets. A weapon has a drawing for the floor and one for the hand.
+skeleton yard
+x -40
+y -84
+size 80 100
+fps 60
+bone yard
+bone yard.piece0
+bone yard.piece1
+bone yard.piece2
+bone yard.piece3
+bone yard.piece4
+bone yard.piece5
+bone yard.piece6
+bone yard.piece7
+bone yard.piece8
+bone yard.piece9
+bone yard.piece10
+bone yard.piece11
+slot yard.box
+slot yard.art
+slot yard.piece0.art
+slot yard.piece1.art
+slot yard.piece2.art
+slot yard.piece3.art
+slot yard.piece4.art
+slot yard.piece5.art
+slot yard.piece6.art
+slot yard.piece7.art
+slot yard.piece8.art
+slot yard.piece9.art
+slot yard.piece10.art
+slot yard.piece11.art
+skin default
+attachment yard.box.crate boundingbox
+vertices -11 -24 11 -24 11 0 -11 0
+end
+attachment yard.box.table boundingbox
+vertices -19 -25 19 -25 19 0 -19 0
+end
+attachment yard.box.chair boundingbox
+vertices -8 -33 8 -33 8 0 -8 0
+end
+attachment yard.box.barrel boundingbox
+vertices -9 -27 9 -27 9 0 -9 0
+end
+attachment yard.box.vase boundingbox
+vertices -7 -24 7 -24 7 0 -7 0
+end
+attachment yard.box.bat boundingbox
+vertices -4 -34 4 -34 4 0 -4 0
+end
+attachment yard.box.katana boundingbox
+vertices -4 -40 4 -40 4 0 -4 0
+end
+attachment yard.box.hammer boundingbox
+vertices -10 -40 10 -40 10 0 -10 0
+end
+attachment yard.box.bat_held boundingbox
+vertices -4 -32 4 -32 4 4 -4 4
+end
+attachment yard.box.katana_held boundingbox
+vertices -4 -38 4 -38 4 4 -4 4
+end
+attachment yard.box.hammer_held boundingbox
+vertices -10 -39 10 -39 10 4 -10 4
+end
+attachment yard.box.rack boundingbox
+vertices -1 -2 1 -2 1 0 -1 0
+end
+attachment yard.box.reach boundingbox
+vertices 4 -52 28 -52 28 -2 4 -2
+end
+attachment yard.box.wall0 boundingbox
+vertices -8 -74 8 -74 8 0 -8 0
+end
+attachment yard.box.wall1 boundingbox
+vertices -8 -74 8 -74 8 0 -8 0
+end
+attachment yard.box.wall2 boundingbox
+vertices -8 -74 8 -74 8 0 -8 0
+end
+attachment yard.art.crate region
+line -9.8 -21.8 9.8 -21.8 color 0b0b10ff stroke 7
+line -9.8 -17.88 9.8 -17.88 color 0b0b10ff stroke 7
+line -9.8 -13.96 9.8 -13.96 color 0b0b10ff stroke 7
+line -9.8 -10.04 9.8 -10.04 color 0b0b10ff stroke 7
+line -9.8 -6.12 9.8 -6.12 color 0b0b10ff stroke 7
+line -9.8 -2.2 9.8 -2.2 color 0b0b10ff stroke 7
+line -8.5 -20.5 8.5 -20.5 color b8703aff stroke 7
+line -8.5 -17.1 8.5 -17.1 color b8703aff stroke 7
+line -8.5 -13.7 8.5 -13.7 color b8703aff stroke 7
+line -8.5 -10.3 8.5 -10.3 color b8703aff stroke 7
+line -8.5 -6.9 8.5 -6.9 color b8703aff stroke 7
+line -8.5 -3.5 8.5 -3.5 color b8703aff stroke 7
+line -9.5 -19.5 9.5 -19.5 color e0a060ff stroke 4.2
+line -9.5 -12 9.5 -12 color e0a060ff stroke 4.2
+line -9.5 -4.8 9.5 -4.8 color e0a060ff stroke 4.2
+line -9 -3.5 9 -20.5 color 74401eff stroke 4.6
+line -9 -3.5 9 -20.5 color e0a060ff stroke 3
+line -10.4 -22.4 10.4 -22.4 color 74401eff stroke 3.4
+line 10.4 -22.4 10.4 -1.6 color 74401eff stroke 3.4
+line 10.4 -1.6 -10.4 -1.6 color 74401eff stroke 3.4
+line -10.4 -1.6 -10.4 -22.4 color 74401eff stroke 3.4
+line -10.4 -22.4 10.4 -22.4 color cf8848ff stroke 2.2
+line 10.4 -22.4 10.4 -1.6 color cf8848ff stroke 2.2
+line 10.4 -1.6 -10.4 -1.6 color cf8848ff stroke 2.2
+line -10.4 -1.6 -10.4 -22.4 color cf8848ff stroke 2.2
+end
+attachment yard.art.table region
+line -14.25 -18.25 -14.25 -1.75 color 0b0b10ff stroke 6.1
+line 14.25 -18.25 14.25 -1.75 color 0b0b10ff stroke 6.1
+line -17.8 -22.8 17.8 -22.8 color 0b0b10ff stroke 7
+line -17.8 -22.2 17.8 -22.2 color 0b0b10ff stroke 7
+line -14.25 -18.25 -14.25 -1.75 color b8703aff stroke 3.5
+line 14.25 -18.25 14.25 -1.75 color b8703aff stroke 3.5
+line -17.5 -22.5 17.5 -22.5 color b8703aff stroke 5
+line -14.16 -18.36 -14.16 -12.63 color e0a060ff stroke 2.07
+line 14.34 -18.36 14.34 -12.63 color e0a060ff stroke 2.07
+line -18.45 -23.65 12.05 -23.65 color e0a060ff stroke 1.5
+line -11 -15 11 -15 color 0b0b10ff stroke 3.4
+line -11 -15 11 -15 color b8703aff stroke 1.8
+end
+attachment yard.art.chair region
+line -6.5 -32.5 -6.5 -1.5 color 0b0b10ff stroke 5.6
+line 6.5 -12.5 6.5 -1.5 color 0b0b10ff stroke 5.6
+line -6 -15 7 -15 color 0b0b10ff stroke 6.6
+line -6.5 -32.5 -6.5 -1.5 color 9c4a2cff stroke 3
+line 6.5 -12.5 6.5 -1.5 color 9c4a2cff stroke 3
+line -6 -15 7 -15 color 9c4a2cff stroke 4
+line -6.37 -32.57 -6.37 -20.55 color d87848ff stroke 1.66
+line 6.63 -12.57 6.63 -8.95 color d87848ff stroke 1.66
+line -6.66 -15.86 5.4 -15.86 color d87848ff stroke 1.08
+line -6.5 -32 -6.5 -20 color d87848ff stroke 1.2
+end
+attachment yard.art.barrel region
+line -6.3 -24.8 -6.3 -2.2 color 0b0b10ff stroke 7
+line -2.1 -24.8 -2.1 -2.2 color 0b0b10ff stroke 7
+line 2.1 -24.8 2.1 -2.2 color 0b0b10ff stroke 7
+line 6.3 -24.8 6.3 -2.2 color 0b0b10ff stroke 7
+line -8.3 -17.8 8.3 -17.8 color 0b0b10ff stroke 7
+line -8.3 -14.93 8.3 -14.93 color 0b0b10ff stroke 7
+line -8.3 -12.07 8.3 -12.07 color 0b0b10ff stroke 7
+line -8.3 -9.2 8.3 -9.2 color 0b0b10ff stroke 7
+line -5 -23.5 -5 -3.5 color b8703aff stroke 7
+line -1.67 -23.5 -1.67 -3.5 color b8703aff stroke 7
+line 1.67 -23.5 1.67 -3.5 color b8703aff stroke 7
+line 5 -23.5 5 -3.5 color b8703aff stroke 7
+line -7 -16.5 7 -16.5 color b8703aff stroke 7
+line -7 -13.5 7 -13.5 color b8703aff stroke 7
+line -7 -10.5 7 -10.5 color b8703aff stroke 7
+line -4.5 -25 -5 -2 color 74401eff stroke 0.8
+line 1 -25 1 -2 color 74401eff stroke 0.8
+line 5.5 -24 6 -3 color e0a060ff stroke 2
+line -9 -21 9 -21 color 0b0b10ff stroke 3.8
+line -9 -6 9 -6 color 0b0b10ff stroke 3.8
+line -9 -21 9 -21 color 9aa4b8ff stroke 2.3
+line -9 -6 9 -6 color 9aa4b8ff stroke 2.3
+end
+attachment yard.art.vase region
+line 1 -22 3 -32 color 0b0b10ff stroke 3
+line 1 -22 3 -32 color 3cae4aff stroke 1.6
+dot 3.4 -33 color 0b0b10ff stroke 9.4
+dot 3.4 -33 color ff5a8cff stroke 7
+dot 3.4 -33 color ffe94aff stroke 2.8
+dot 0 -8 color 0b0b10ff stroke 18.4
+line 0 -8 0 -20 color 0b0b10ff stroke 9.6
+line -4 -21 4 -21 color 0b0b10ff stroke 4.6
+dot 0 -8 color 2f6ad8ff stroke 15.8
+line 0 -8 0 -20 color 2f6ad8ff stroke 7
+line -4 -21 4 -21 color 2f6ad8ff stroke 2.2
+dot 1.6 -9.5 color 6aa8ffff stroke 10
+line -6 -8 6 -8 color ffffffff stroke 1.6
+end
+attachment yard.art.bat region
+line 0 -38 0 -23 color 0b0b10ff stroke 6
+line 0 -23 0 -13 color 0b0b10ff stroke 7.6
+line 0 -13 0 -3 color 0b0b10ff stroke 9
+line 0 -38 0 -23 color d09050ff stroke 3.4
+line 0 -23 0 -13 color d09050ff stroke 5
+line 0 -13 0 -3 color d09050ff stroke 6.4
+line 1 -21 1.4 -4 color f0c080ff stroke 1.6
+line 0 -38 0 -28 color e8281eff stroke 3
+end
+attachment yard.art.bat_held region
+line 0 3 0 -12 color 0b0b10ff stroke 6
+line 0 -12 0 -22 color 0b0b10ff stroke 7.6
+line 0 -22 0 -32 color 0b0b10ff stroke 9
+line 0 3 0 -12 color d09050ff stroke 3.4
+line 0 -12 0 -22 color d09050ff stroke 5
+line 0 -22 0 -32 color d09050ff stroke 6.4
+line 1 -14 1.4 -31 color f0c080ff stroke 1.6
+line 0 3 0 -7 color e8281eff stroke 3
+end
+attachment yard.art.katana region
+line 0 -43.5 0 -33.5 color 0b0b10ff stroke 5
+line -3.4 -32.5 3.4 -32.5 color 0b0b10ff stroke 4.6
+line 0 -31.5 1 -13.5 color 0b0b10ff stroke 4.8
+line 1 -13.5 3.4 -1.5 color 0b0b10ff stroke 4.2
+line 0 -43.5 0 -33.5 color 7a1c3cff stroke 2.8
+line -3.4 -32.5 3.4 -32.5 color ffd24aff stroke 2.4
+line 0 -31.5 1 -13.5 color b8c8e0ff stroke 2.8
+line 1 -13.5 3.4 -1.5 color b8c8e0ff stroke 2.2
+line 0.6 -30.5 1.5 -13.5 color ffffffff stroke 1.1
+line 1.5 -13.5 3.6 -3.5 color ffffffff stroke 0.9
+end
+attachment yard.art.katana_held region
+line 0 4 0 -6 color 0b0b10ff stroke 5
+line -3.4 -7 3.4 -7 color 0b0b10ff stroke 4.6
+line 0 -8 1 -26 color 0b0b10ff stroke 4.8
+line 1 -26 3.4 -38 color 0b0b10ff stroke 4.2
+line 0 4 0 -6 color 7a1c3cff stroke 2.8
+line -3.4 -7 3.4 -7 color ffd24aff stroke 2.4
+line 0 -8 1 -26 color b8c8e0ff stroke 2.8
+line 1 -26 3.4 -38 color b8c8e0ff stroke 2.2
+line 0.6 -9 1.5 -26 color ffffffff stroke 1.1
+line 1.5 -26 3.6 -36 color ffffffff stroke 0.9
+end
+attachment yard.art.hammer region
+line 0 -44 0 -12 color 0b0b10ff stroke 5.6
+line -8.9 -3.1 8.9 -3.1 color 0b0b10ff stroke 7
+line -8.9 -6.37 8.9 -6.37 color 0b0b10ff stroke 7
+line -8.9 -9.63 8.9 -9.63 color 0b0b10ff stroke 7
+line -8.9 -12.9 8.9 -12.9 color 0b0b10ff stroke 7
+line 0 -44 0 -14 color c88848ff stroke 3
+line -7.5 -4.5 7.5 -4.5 color d83a30ff stroke 7
+line -7.5 -8 7.5 -8 color d83a30ff stroke 7
+line -7.5 -11.5 7.5 -11.5 color d83a30ff stroke 7
+line -6.5 -4.5 6.5 -4.5 color ff8a70ff stroke 5
+line -9.6 -3 -9.6 -13 color ffd24aff stroke 2.6
+line 9.6 -3 9.6 -13 color ffd24aff stroke 2.6
+end
+attachment yard.art.hammer_held region
+line 0 4 0 -28 color 0b0b10ff stroke 5.6
+line -8.9 -36.9 8.9 -36.9 color 0b0b10ff stroke 7
+line -8.9 -33.63 8.9 -33.63 color 0b0b10ff stroke 7
+line -8.9 -30.37 8.9 -30.37 color 0b0b10ff stroke 7
+line -8.9 -27.1 8.9 -27.1 color 0b0b10ff stroke 7
+line 0 4 0 -26 color c88848ff stroke 3
+line -7.5 -35.5 7.5 -35.5 color d83a30ff stroke 7
+line -7.5 -32 7.5 -32 color d83a30ff stroke 7
+line -7.5 -28.5 7.5 -28.5 color d83a30ff stroke 7
+line -6.5 -35.5 6.5 -35.5 color ff8a70ff stroke 5
+line -9.6 -37 -9.6 -27 color ffd24aff stroke 2.6
+line 9.6 -37 9.6 -27 color ffd24aff stroke 2.6
+end
+attachment yard.art.rack region
+line -10.8 -6.8 10.8 -6.8 color 0b0b10ff stroke 7
+line -10.8 -3.2 10.8 -3.2 color 0b0b10ff stroke 7
+line -9.5 -5.5 9.5 -5.5 color 74401eff stroke 7
+line -9.5 -4.5 9.5 -4.5 color 74401eff stroke 7
+line -11 -7 11 -7 color b8703aff stroke 2
+line -8 -4 -8 1 color 0b0b10ff stroke 3.6
+line 8 -4 8 1 color 0b0b10ff stroke 3.6
+line -8 -4 -8 1 color ffd24aff stroke 2
+line 8 -4 8 1 color ffd24aff stroke 2
+end
+attachment yard.art.wall0 region
+line -4.4 -71.9 -4.4 -2.1 color 0b0b10ff stroke 7
+line -1.47 -71.9 -1.47 -2.1 color 0b0b10ff stroke 7
+line 1.47 -71.9 1.47 -2.1 color 0b0b10ff stroke 7
+line 4.4 -71.9 4.4 -2.1 color 0b0b10ff stroke 7
+line -3 -70.5 -3 -3.5 color 6a4038ff stroke 7
+line 0 -70.5 0 -3.5 color 6a4038ff stroke 7
+line 3 -70.5 3 -3.5 color 6a4038ff stroke 7
+line -4.6 -71.2 -3.2 -71.2 color c8603cff stroke 4.6
+line 0.4 -71.2 4.6 -71.2 color b85234ff stroke 4.6
+line -4.6 -65.1 -0.6 -65.1 color b85234ff stroke 4.6
+line 3 -65.1 4.6 -65.1 color c8603cff stroke 4.6
+line -4.6 -59 -3.2 -59 color d87a50ff stroke 4.6
+line 0.4 -59 4.6 -59 color b85234ff stroke 4.6
+line -4.6 -52.9 -0.6 -52.9 color d87a50ff stroke 4.6
+line 3 -52.9 4.6 -52.9 color b85234ff stroke 4.6
+line -4.6 -46.8 -3.2 -46.8 color b85234ff stroke 4.6
+line 0.4 -46.8 4.6 -46.8 color c8603cff stroke 4.6
+line -4.6 -40.7 -0.6 -40.7 color b85234ff stroke 4.6
+line 3 -40.7 4.6 -40.7 color c8603cff stroke 4.6
+line -4.6 -34.6 -3.2 -34.6 color d87a50ff stroke 4.6
+line 0.4 -34.6 4.6 -34.6 color d87a50ff stroke 4.6
+line -4.6 -28.5 -0.6 -28.5 color b85234ff stroke 4.6
+line 3 -28.5 4.6 -28.5 color c8603cff stroke 4.6
+line -4.6 -22.4 -3.2 -22.4 color c8603cff stroke 4.6
+line 0.4 -22.4 4.6 -22.4 color b85234ff stroke 4.6
+line -4.6 -16.3 -0.6 -16.3 color d87a50ff stroke 4.6
+line 3 -16.3 4.6 -16.3 color b85234ff stroke 4.6
+line -4.6 -10.2 -3.2 -10.2 color b85234ff stroke 4.6
+line 0.4 -10.2 4.6 -10.2 color d87a50ff stroke 4.6
+line -4.6 -4.1 -0.6 -4.1 color d87a50ff stroke 4.6
+line 3 -4.1 4.6 -4.1 color b85234ff stroke 4.6
+end
+attachment yard.art.wall1 region
+line -4.4 -71.9 -4.4 -2.1 color 0b0b10ff stroke 7
+line -1.47 -71.9 -1.47 -2.1 color 0b0b10ff stroke 7
+line 1.47 -71.9 1.47 -2.1 color 0b0b10ff stroke 7
+line 4.4 -71.9 4.4 -2.1 color 0b0b10ff stroke 7
+line -3 -70.5 -3 -3.5 color 6a4038ff stroke 7
+line 0 -70.5 0 -3.5 color 6a4038ff stroke 7
+line 3 -70.5 3 -3.5 color 6a4038ff stroke 7
+line -4.6 -71.2 -3.2 -71.2 color b85234ff stroke 4.6
+line -4.6 -65.1 -0.6 -65.1 color d87a50ff stroke 4.6
+line 3 -65.1 4.6 -65.1 color c8603cff stroke 4.6
+line -4.6 -59 -3.2 -59 color d87a50ff stroke 4.6
+line 0.4 -59 4.6 -59 color c8603cff stroke 4.6
+line -4.6 -52.9 -0.6 -52.9 color b85234ff stroke 4.6
+line 3 -52.9 4.6 -52.9 color b85234ff stroke 4.6
+line -4.6 -46.8 -3.2 -46.8 color b85234ff stroke 4.6
+line 0.4 -46.8 4.6 -46.8 color c8603cff stroke 4.6
+line -4.6 -40.7 -0.6 -40.7 color b85234ff stroke 4.6
+line 3 -40.7 4.6 -40.7 color c8603cff stroke 4.6
+line -4.6 -34.6 -3.2 -34.6 color c8603cff stroke 4.6
+line -4.6 -28.5 -0.6 -28.5 color c8603cff stroke 4.6
+line 3 -28.5 4.6 -28.5 color c8603cff stroke 4.6
+line -4.6 -22.4 -3.2 -22.4 color d87a50ff stroke 4.6
+line 0.4 -22.4 4.6 -22.4 color b85234ff stroke 4.6
+line -4.6 -16.3 -0.6 -16.3 color d87a50ff stroke 4.6
+line 3 -16.3 4.6 -16.3 color d87a50ff stroke 4.6
+line -4.6 -10.2 -3.2 -10.2 color b85234ff stroke 4.6
+line 0.4 -10.2 4.6 -10.2 color c8603cff stroke 4.6
+line -4.6 -4.1 -0.6 -4.1 color c8603cff stroke 4.6
+line -6 -66 -2 -62 color 0b0b10ff stroke 1.6
+line -2 -62 -3 -58 color 0b0b10ff stroke 1.6
+line -3 -58 2 -56 color 0b0b10ff stroke 1.6
+line 2 -56 1 -51 color 0b0b10ff stroke 1.6
+line 1 -51 6 -49 color 0b0b10ff stroke 1.6
+line -6 -51 -2 -47 color 0b0b10ff stroke 1.6
+line -2 -47 -3 -43 color 0b0b10ff stroke 1.6
+line -3 -43 2 -41 color 0b0b10ff stroke 1.6
+line 2 -41 1 -36 color 0b0b10ff stroke 1.6
+line 1 -36 6 -34 color 0b0b10ff stroke 1.6
+end
+attachment yard.art.wall2 region
+line -4.4 -71.9 -4.4 -2.1 color 0b0b10ff stroke 7
+line -1.47 -71.9 -1.47 -2.1 color 0b0b10ff stroke 7
+line 1.47 -71.9 1.47 -2.1 color 0b0b10ff stroke 7
+line 4.4 -71.9 4.4 -2.1 color 0b0b10ff stroke 7
+line -3 -70.5 -3 -3.5 color 6a4038ff stroke 7
+line 0 -70.5 0 -3.5 color 6a4038ff stroke 7
+line 3 -70.5 3 -3.5 color 6a4038ff stroke 7
+line 0.4 -71.2 4.6 -71.2 color d87a50ff stroke 4.6
+line -4.6 -65.1 -0.6 -65.1 color d87a50ff stroke 4.6
+line 3 -65.1 4.6 -65.1 color c8603cff stroke 4.6
+line -4.6 -59 -3.2 -59 color d87a50ff stroke 4.6
+line 3 -52.9 4.6 -52.9 color d87a50ff stroke 4.6
+line -4.6 -46.8 -3.2 -46.8 color b85234ff stroke 4.6
+line 0.4 -46.8 4.6 -46.8 color b85234ff stroke 4.6
+line -4.6 -40.7 -0.6 -40.7 color c8603cff stroke 4.6
+line 3 -40.7 4.6 -40.7 color b85234ff stroke 4.6
+line -4.6 -34.6 -3.2 -34.6 color c8603cff stroke 4.6
+line 0.4 -34.6 4.6 -34.6 color c8603cff stroke 4.6
+line 3 -28.5 4.6 -28.5 color c8603cff stroke 4.6
+line -4.6 -16.3 -0.6 -16.3 color d87a50ff stroke 4.6
+line 3 -16.3 4.6 -16.3 color d87a50ff stroke 4.6
+line -4.6 -10.2 -3.2 -10.2 color d87a50ff stroke 4.6
+line 0.4 -10.2 4.6 -10.2 color b85234ff stroke 4.6
+line -4.6 -4.1 -0.6 -4.1 color c8603cff stroke 4.6
+line 3 -4.1 4.6 -4.1 color c8603cff stroke 4.6
+line -6 -66 -2 -62 color 0b0b10ff stroke 1.6
+line -2 -62 -3 -58 color 0b0b10ff stroke 1.6
+line -3 -58 2 -56 color 0b0b10ff stroke 1.6
+line 2 -56 1 -51 color 0b0b10ff stroke 1.6
+line 1 -51 6 -49 color 0b0b10ff stroke 1.6
+line -6 -51 -2 -47 color 0b0b10ff stroke 1.6
+line -2 -47 -3 -43 color 0b0b10ff stroke 1.6
+line -3 -43 2 -41 color 0b0b10ff stroke 1.6
+line 2 -41 1 -36 color 0b0b10ff stroke 1.6
+line 1 -36 6 -34 color 0b0b10ff stroke 1.6
+line -6 -36 -2 -32 color 0b0b10ff stroke 1.6
+line -2 -32 -3 -28 color 0b0b10ff stroke 1.6
+line -3 -28 2 -26 color 0b0b10ff stroke 1.6
+line 2 -26 1 -21 color 0b0b10ff stroke 1.6
+line 1 -21 6 -19 color 0b0b10ff stroke 1.6
+line -6 -21 -2 -17 color 0b0b10ff stroke 1.6
+line -2 -17 -3 -13 color 0b0b10ff stroke 1.6
+line -3 -13 2 -11 color 0b0b10ff stroke 1.6
+line 2 -11 1 -6 color 0b0b10ff stroke 1.6
+line 1 -6 6 -4 color 0b0b10ff stroke 1.6
+end
+attachment yard.piece0.art.wood region
+line -5.5 0 5.5 0 color 0b0b10ff stroke 5.4
+line -5.5 0 5.5 0 color b8703aff stroke 3.2
+line -4.5 -0.6 4.5 -0.6 color e0a060ff stroke 1
+end
+attachment yard.piece0.art.clay region
+line -2.75 0 2.75 0 color 0b0b10ff stroke 5.8
+line -2.75 0 2.75 0 color 2f6ad8ff stroke 3.6
+line -1.65 -0.6 1.65 -0.6 color 9ad2ffff stroke 1.2
+end
+attachment yard.piece0.art.brick region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 7
+line -2.4 0 2.4 0 color c8603cff stroke 4.8
+line -2 -0.9 2 -0.9 color e89a70ff stroke 1.4
+end
+attachment yard.piece1.art.wood region
+line -6 0 6 0 color 0b0b10ff stroke 5.4
+line -6 0 6 0 color b8703aff stroke 3.2
+line -5 -0.6 5 -0.6 color e0a060ff stroke 1
+end
+attachment yard.piece1.art.clay region
+line -3 0 3 0 color 0b0b10ff stroke 5.8
+line -3 0 3 0 color 2f6ad8ff stroke 3.6
+line -1.8 -0.6 1.8 -0.6 color 9ad2ffff stroke 1.2
+end
+attachment yard.piece1.art.brick region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 7
+line -2.4 0 2.4 0 color c8603cff stroke 4.8
+line -2 -0.9 2 -0.9 color e89a70ff stroke 1.4
+end
+attachment yard.piece2.art.wood region
+line -7.7 0 7.7 0 color 0b0b10ff stroke 5.4
+line -7.7 0 7.7 0 color b8703aff stroke 3.2
+line -6.7 -0.6 6.7 -0.6 color e0a060ff stroke 1
+end
+attachment yard.piece2.art.clay region
+line -3.85 0 3.85 0 color 0b0b10ff stroke 5.8
+line -3.85 0 3.85 0 color 2f6ad8ff stroke 3.6
+line -2.31 -0.6 2.31 -0.6 color 9ad2ffff stroke 1.2
+end
+attachment yard.piece2.art.brick region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 7
+line -2.4 0 2.4 0 color c8603cff stroke 4.8
+line -2 -0.9 2 -0.9 color e89a70ff stroke 1.4
+end
+attachment yard.piece3.art.wood region
+line -5.5 0 5.5 0 color 0b0b10ff stroke 5.4
+line -5.5 0 5.5 0 color b8703aff stroke 3.2
+line -4.5 -0.6 4.5 -0.6 color e0a060ff stroke 1
+end
+attachment yard.piece3.art.clay region
+line -2.75 0 2.75 0 color 0b0b10ff stroke 5.8
+line -2.75 0 2.75 0 color 2f6ad8ff stroke 3.6
+line -1.65 -0.6 1.65 -0.6 color 9ad2ffff stroke 1.2
+end
+attachment yard.piece3.art.brick region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 7
+line -2.4 0 2.4 0 color c8603cff stroke 4.8
+line -2 -0.9 2 -0.9 color e89a70ff stroke 1.4
+end
+attachment yard.piece4.art.wood region
+line -5.7 0 5.7 0 color 0b0b10ff stroke 5.4
+line -5.7 0 5.7 0 color b8703aff stroke 3.2
+line -4.7 -0.6 4.7 -0.6 color e0a060ff stroke 1
+end
+attachment yard.piece4.art.clay region
+line -2.85 0 2.85 0 color 0b0b10ff stroke 5.8
+line -2.85 0 2.85 0 color 2f6ad8ff stroke 3.6
+line -1.71 -0.6 1.71 -0.6 color 9ad2ffff stroke 1.2
+end
+attachment yard.piece4.art.brick region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 7
+line -2.4 0 2.4 0 color c8603cff stroke 4.8
+line -2 -0.9 2 -0.9 color e89a70ff stroke 1.4
+end
+attachment yard.piece5.art.wood region
+line -6.1 0 6.1 0 color 0b0b10ff stroke 5.4
+line -6.1 0 6.1 0 color b8703aff stroke 3.2
+line -5.1 -0.6 5.1 -0.6 color e0a060ff stroke 1
+end
+attachment yard.piece5.art.clay region
+line -3.05 0 3.05 0 color 0b0b10ff stroke 5.8
+line -3.05 0 3.05 0 color 2f6ad8ff stroke 3.6
+line -1.83 -0.6 1.83 -0.6 color 9ad2ffff stroke 1.2
+end
+attachment yard.piece5.art.brick region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 7
+line -2.4 0 2.4 0 color c8603cff stroke 4.8
+line -2 -0.9 2 -0.9 color e89a70ff stroke 1.4
+end
+attachment yard.piece6.art.wood region
+line -4.2 0 4.2 0 color 0b0b10ff stroke 5.4
+line -4.2 0 4.2 0 color b8703aff stroke 3.2
+line -3.2 -0.6 3.2 -0.6 color e0a060ff stroke 1
+end
+attachment yard.piece6.art.clay region
+line -2.1 0 2.1 0 color 0b0b10ff stroke 5.8
+line -2.1 0 2.1 0 color 2f6ad8ff stroke 3.6
+line -1.26 -0.6 1.26 -0.6 color 9ad2ffff stroke 1.2
+end
+attachment yard.piece6.art.brick region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 7
+line -2.4 0 2.4 0 color c8603cff stroke 4.8
+line -2 -0.9 2 -0.9 color e89a70ff stroke 1.4
+end
+attachment yard.piece7.art.wood region
+line -5.8 0 5.8 0 color 0b0b10ff stroke 5.4
+line -5.8 0 5.8 0 color b8703aff stroke 3.2
+line -4.8 -0.6 4.8 -0.6 color e0a060ff stroke 1
+end
+attachment yard.piece7.art.clay region
+line -2.9 0 2.9 0 color 0b0b10ff stroke 5.8
+line -2.9 0 2.9 0 color 2f6ad8ff stroke 3.6
+line -1.74 -0.6 1.74 -0.6 color 9ad2ffff stroke 1.2
+end
+attachment yard.piece7.art.brick region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 7
+line -2.4 0 2.4 0 color c8603cff stroke 4.8
+line -2 -0.9 2 -0.9 color e89a70ff stroke 1.4
+end
+attachment yard.piece8.art.wood region
+line -6.3 0 6.3 0 color 0b0b10ff stroke 5.4
+line -6.3 0 6.3 0 color b8703aff stroke 3.2
+line -5.3 -0.6 5.3 -0.6 color e0a060ff stroke 1
+end
+attachment yard.piece8.art.clay region
+line -3.15 0 3.15 0 color 0b0b10ff stroke 5.8
+line -3.15 0 3.15 0 color 2f6ad8ff stroke 3.6
+line -1.89 -0.6 1.89 -0.6 color 9ad2ffff stroke 1.2
+end
+attachment yard.piece8.art.brick region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 7
+line -2.4 0 2.4 0 color c8603cff stroke 4.8
+line -2 -0.9 2 -0.9 color e89a70ff stroke 1.4
+end
+attachment yard.piece9.art.wood region
+line -7 0 7 0 color 0b0b10ff stroke 5.4
+line -7 0 7 0 color b8703aff stroke 3.2
+line -6 -0.6 6 -0.6 color e0a060ff stroke 1
+end
+attachment yard.piece9.art.clay region
+line -3.5 0 3.5 0 color 0b0b10ff stroke 5.8
+line -3.5 0 3.5 0 color 2f6ad8ff stroke 3.6
+line -2.1 -0.6 2.1 -0.6 color 9ad2ffff stroke 1.2
+end
+attachment yard.piece9.art.brick region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 7
+line -2.4 0 2.4 0 color c8603cff stroke 4.8
+line -2 -0.9 2 -0.9 color e89a70ff stroke 1.4
+end
+attachment yard.piece10.art.wood region
+line -3.8 0 3.8 0 color 0b0b10ff stroke 5.4
+line -3.8 0 3.8 0 color b8703aff stroke 3.2
+line -2.8 -0.6 2.8 -0.6 color e0a060ff stroke 1
+end
+attachment yard.piece10.art.clay region
+line -1.9 0 1.9 0 color 0b0b10ff stroke 5.8
+line -1.9 0 1.9 0 color 2f6ad8ff stroke 3.6
+line -1.14 -0.6 1.14 -0.6 color 9ad2ffff stroke 1.2
+end
+attachment yard.piece10.art.brick region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 7
+line -2.4 0 2.4 0 color c8603cff stroke 4.8
+line -2 -0.9 2 -0.9 color e89a70ff stroke 1.4
+end
+attachment yard.piece11.art.wood region
+line -4.8 0 4.8 0 color 0b0b10ff stroke 5.4
+line -4.8 0 4.8 0 color b8703aff stroke 3.2
+line -3.8 -0.6 3.8 -0.6 color e0a060ff stroke 1
+end
+attachment yard.piece11.art.clay region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 5.8
+line -2.4 0 2.4 0 color 2f6ad8ff stroke 3.6
+line -1.44 -0.6 1.44 -0.6 color 9ad2ffff stroke 1.2
+end
+attachment yard.piece11.art.brick region
+line -2.4 0 2.4 0 color 0b0b10ff stroke 7
+line -2.4 0 2.4 0 color c8603cff stroke 4.8
+line -2 -0.9 2 -0.9 color e89a70ff stroke 1.4
+end
+end
+animation crate
+time 0
+yard.box.attachment(crate)
+yard.art.attachment(crate)
+end
+animation table
+time 0
+yard.box.attachment(table)
+yard.art.attachment(table)
+end
+animation chair
+time 0
+yard.box.attachment(chair)
+yard.art.attachment(chair)
+end
+animation barrel
+time 0
+yard.box.attachment(barrel)
+yard.art.attachment(barrel)
+end
+animation vase
+time 0
+yard.box.attachment(vase)
+yard.art.attachment(vase)
+end
+animation bat
+time 0
+yard.box.attachment(bat)
+yard.art.attachment(bat)
+end
+animation katana
+time 0
+yard.box.attachment(katana)
+yard.art.attachment(katana)
+end
+animation hammer
+time 0
+yard.box.attachment(hammer)
+yard.art.attachment(hammer)
+end
+animation bat_held
+time 0
+yard.box.attachment(bat_held)
+yard.art.attachment(bat_held)
+end
+animation katana_held
+time 0
+yard.box.attachment(katana_held)
+yard.art.attachment(katana_held)
+end
+animation hammer_held
+time 0
+yard.box.attachment(hammer_held)
+yard.art.attachment(hammer_held)
+end
+animation rack
+time 0
+yard.box.attachment(rack)
+yard.art.attachment(rack)
+end
+animation reach
+time 0
+yard.box.attachment(reach)
+yard.art.attachment(reach)
+end
+animation wall0
+time 0
+yard.box.attachment(wall0)
+yard.art.attachment(wall0)
+end
+animation wall1
+time 0
+yard.box.attachment(wall1)
+yard.art.attachment(wall1)
+end
+animation wall2
+time 0
+yard.box.attachment(wall2)
+yard.art.attachment(wall2)
+end
+animation break_wood
+time 0
+yard.piece0.translate(px -6 -17.8)
+yard.piece0.rotate(deg 142.7)
+yard.piece0.art.alpha(1)
+yard.piece0.art.attachment(wood)
+yard.piece1.translate(px 5.5 -14.2)
+yard.piece1.rotate(deg 66.8)
+yard.piece1.art.alpha(1)
+yard.piece1.art.attachment(wood)
+yard.piece2.translate(px 1.5 -5.4)
+yard.piece2.rotate(deg 7.6)
+yard.piece2.art.alpha(1)
+yard.piece2.art.attachment(wood)
+yard.piece3.translate(px 9 -18.8)
+yard.piece3.rotate(deg 59.2)
+yard.piece3.art.alpha(1)
+yard.piece3.art.attachment(wood)
+yard.piece4.translate(px -0 -6.3)
+yard.piece4.rotate(deg 147.2)
+yard.piece4.art.alpha(1)
+yard.piece4.art.attachment(wood)
+yard.piece5.translate(px -6.8 -22.6)
+yard.piece5.rotate(deg 87.2)
+yard.piece5.art.alpha(1)
+yard.piece5.art.attachment(wood)
+yard.piece6.translate(px -5.6 -4.7)
+yard.piece6.rotate(deg 37.5)
+yard.piece6.art.alpha(1)
+yard.piece6.art.attachment(wood)
+yard.piece7.translate(px 8.4 -21.9)
+yard.piece7.rotate(deg 131.4)
+yard.piece7.art.alpha(1)
+yard.piece7.art.attachment(wood)
+yard.piece8.translate(px -6.8 -13.5)
+yard.piece8.rotate(deg 159.8)
+yard.piece8.art.alpha(1)
+yard.piece8.art.attachment(wood)
+yard.piece9.translate(px -1.6 -11.3)
+yard.piece9.rotate(deg 69.6)
+yard.piece9.art.alpha(1)
+yard.piece9.art.attachment(wood)
+yard.piece10.translate(px -8.5 -5.9)
+yard.piece10.rotate(deg 88.5)
+yard.piece10.art.alpha(1)
+yard.piece10.art.attachment(wood)
+yard.piece11.translate(px 0.9 -19)
+yard.piece11.rotate(deg 112.1)
+yard.piece11.art.alpha(1)
+yard.piece11.art.attachment(wood)
+time 0.05
+yard.piece0.translate(px -4.2 -25.3)
+yard.piece0.rotate(deg 101.8)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.6 -19.3)
+yard.piece1.rotate(deg -4.8)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 5.6 -10.4)
+yard.piece2.rotate(deg -30.9)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 14.1 -27.7)
+yard.piece3.rotate(deg -7.9)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 6.2 -12.7)
+yard.piece4.rotate(deg 97.4)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -7.4 -30.8)
+yard.piece5.rotate(deg 64.6)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px -0.6 -9.8)
+yard.piece6.rotate(deg 77.9)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 12 -32.3)
+yard.piece7.rotate(deg 143)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px -2.3 -18.2)
+yard.piece8.rotate(deg 220.7)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -2.3 -17.9)
+yard.piece9.rotate(deg 140.8)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px -5.5 -18.6)
+yard.piece10.rotate(deg 87.9)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -2.9 -27.8)
+yard.piece11.rotate(deg 120.2)
+yard.piece11.art.alpha(1)
+time 0.1
+yard.piece0.translate(px -2.3 -30)
+yard.piece0.rotate(deg 60.9)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.7 -21.5)
+yard.piece1.rotate(deg -76.3)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 9.6 -12.5)
+yard.piece2.rotate(deg -69.4)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 19.3 -33.7)
+yard.piece3.rotate(deg -75)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 12.4 -16.2)
+yard.piece4.rotate(deg 47.7)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -8 -36.2)
+yard.piece5.rotate(deg 42)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 4.5 -11.9)
+yard.piece6.rotate(deg 118.3)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 15.5 -39.8)
+yard.piece7.rotate(deg 154.6)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 2.2 -20)
+yard.piece8.rotate(deg 281.6)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -3 -21.6)
+yard.piece9.rotate(deg 212.1)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px -2.5 -28.5)
+yard.piece10.rotate(deg 87.3)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -6.8 -33.8)
+yard.piece11.rotate(deg 128.3)
+yard.piece11.art.alpha(1)
+time 0.15
+yard.piece0.translate(px -0.4 -31.7)
+yard.piece0.rotate(deg 20)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.8 -20.8)
+yard.piece1.rotate(deg -147.8)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 13.7 -11.8)
+yard.piece2.rotate(deg -107.9)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 24.5 -36.9)
+yard.piece3.rotate(deg -142.1)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 18.7 -16.9)
+yard.piece4.rotate(deg -2)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -8.7 -38.7)
+yard.piece5.rotate(deg 19.4)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 9.5 -11.2)
+yard.piece6.rotate(deg 158.6)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 19 -44.5)
+yard.piece7.rotate(deg 166.2)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 6.7 -19)
+yard.piece8.rotate(deg 342.6)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -3.6 -22.4)
+yard.piece9.rotate(deg 283.4)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 0.5 -35.5)
+yard.piece10.rotate(deg 86.8)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -10.6 -36.9)
+yard.piece11.rotate(deg 136.5)
+yard.piece11.art.alpha(1)
+time 0.2
+yard.piece0.translate(px 1.4 -30.6)
+yard.piece0.rotate(deg -20.9)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.8 -17.2)
+yard.piece1.rotate(deg -219.4)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 17.8 -8.1)
+yard.piece2.rotate(deg -146.3)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 29.7 -37.2)
+yard.piece3.rotate(deg -209.2)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 24.9 -14.6)
+yard.piece4.rotate(deg -51.7)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -9.3 -38.4)
+yard.piece5.rotate(deg -3.2)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 14.6 -7.6)
+yard.piece6.rotate(deg 199)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 22.5 -46.3)
+yard.piece7.rotate(deg 177.9)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 11.3 -15)
+yard.piece8.rotate(deg 403.5)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -4.3 -20.3)
+yard.piece9.rotate(deg 354.6)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 3.5 -39.7)
+yard.piece10.rotate(deg 86.2)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -14.4 -37.1)
+yard.piece11.rotate(deg 144.6)
+yard.piece11.art.alpha(1)
+time 0.25
+yard.piece0.translate(px 3.3 -26.6)
+yard.piece0.rotate(deg -61.8)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.9 -10.7)
+yard.piece1.rotate(deg -290.9)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 21.8 -2)
+yard.piece2.rotate(deg -184.8)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 34.8 -34.6)
+yard.piece3.rotate(deg -276.3)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 31.1 -9.5)
+yard.piece4.rotate(deg -101.4)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -10 -35.1)
+yard.piece5.rotate(deg -25.8)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 19.6 -2)
+yard.piece6.rotate(deg 239.3)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 26 -45.2)
+yard.piece7.rotate(deg 189.5)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 15.8 -8.2)
+yard.piece8.rotate(deg 464.4)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -5 -15.4)
+yard.piece9.rotate(deg 425.9)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 6.5 -40.9)
+yard.piece10.rotate(deg 85.6)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -18.3 -34.4)
+yard.piece11.rotate(deg 152.7)
+yard.piece11.art.alpha(1)
+time 0.3
+yard.piece0.translate(px 5.1 -19.8)
+yard.piece0.rotate(deg -102.7)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6 -2)
+yard.piece1.rotate(deg -362.5)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 24.2 -4)
+yard.piece2.rotate(deg -200.2)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 40 -29.1)
+yard.piece3.rotate(deg -343.4)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 37.4 -2)
+yard.piece4.rotate(deg -151.1)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -10.6 -29)
+yard.piece5.rotate(deg -48.5)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 22.6 -4)
+yard.piece6.rotate(deg 255.5)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 29.5 -41.2)
+yard.piece7.rotate(deg 201.1)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 20.3 -2)
+yard.piece8.rotate(deg 525.4)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -5.7 -7.6)
+yard.piece9.rotate(deg 497.1)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 9.5 -39.3)
+yard.piece10.rotate(deg 85)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -22.1 -28.9)
+yard.piece11.rotate(deg 160.9)
+yard.piece11.art.alpha(1)
+time 0.35
+yard.piece0.translate(px 7 -10)
+yard.piece0.rotate(deg -143.6)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6 -5)
+yard.piece1.rotate(deg -391.1)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 26.7 -3.1)
+yard.piece2.rotate(deg -215.6)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 45.2 -20.7)
+yard.piece3.rotate(deg -410.5)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 41.1 -4.5)
+yard.piece4.rotate(deg -171)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -11.3 -20)
+yard.piece5.rotate(deg -71.1)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 25.7 -3.1)
+yard.piece6.rotate(deg 271.6)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 33.1 -34.3)
+yard.piece7.rotate(deg 212.8)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 23 -5.1)
+yard.piece8.rotate(deg 549.8)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -6.2 -3.4)
+yard.piece9.rotate(deg 554.1)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 12.6 -34.8)
+yard.piece10.rotate(deg 84.5)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -25.9 -20.4)
+yard.piece11.rotate(deg 169)
+yard.piece11.art.alpha(1)
+time 0.4
+yard.piece0.translate(px 8.6 -3.6)
+yard.piece0.rotate(deg -176.3)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6 -5.1)
+yard.piece1.rotate(deg -419.7)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 28.8 -2.6)
+yard.piece2.rotate(deg -228)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 50.4 -9.5)
+yard.piece3.rotate(deg -477.5)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 44.9 -4.1)
+yard.piece4.rotate(deg -190.9)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -11.9 -8.1)
+yard.piece5.rotate(deg -93.7)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 28.3 -2.6)
+yard.piece6.rotate(deg 284.5)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 36.6 -24.6)
+yard.piece7.rotate(deg 224.4)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 25.7 -5.3)
+yard.piece8.rotate(deg 574.1)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -6.6 -5.5)
+yard.piece9.rotate(deg 582.6)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 15.6 -27.4)
+yard.piece10.rotate(deg 83.9)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -29.8 -9.1)
+yard.piece11.rotate(deg 177.1)
+yard.piece11.art.alpha(1)
+time 0.45
+yard.piece0.translate(px 9.7 -6.4)
+yard.piece0.rotate(deg -192.7)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.1 -2.3)
+yard.piece1.rotate(deg -448.3)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 30.2 -2.3)
+yard.piece2.rotate(deg -234.1)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 54.8 -3.8)
+yard.piece3.rotate(deg -531.2)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 48.6 -2)
+yard.piece4.rotate(deg -210.7)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -12.5 -3.8)
+yard.piece5.rotate(deg -111.8)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 30.1 -2.3)
+yard.piece6.rotate(deg 291)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 40.1 -12)
+yard.piece7.rotate(deg 236)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 28.4 -2.7)
+yard.piece8.rotate(deg 598.5)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -7 -4.8)
+yard.piece9.rotate(deg 611.1)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 18.6 -17.1)
+yard.piece10.rotate(deg 83.3)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -33.1 -3.8)
+yard.piece11.rotate(deg 183.7)
+yard.piece11.art.alpha(1)
+time 0.5
+yard.piece0.translate(px 10.9 -6.4)
+yard.piece0.rotate(deg -209)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.1 -3)
+yard.piece1.rotate(deg -465.5)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 31.3 -2.4)
+yard.piece2.rotate(deg -237.8)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 58 -7.1)
+yard.piece3.rotate(deg -558.1)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 50.9 -2.8)
+yard.piece4.rotate(deg -218.7)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -12.9 -7.4)
+yard.piece5.rotate(deg -120.9)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 31.4 -2.4)
+yard.piece6.rotate(deg 294.9)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 43.1 -3.9)
+yard.piece7.rotate(deg 245.3)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 30.4 -3)
+yard.piece8.rotate(deg 613.1)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -7.4 -2)
+yard.piece9.rotate(deg 639.6)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 21.6 -3.9)
+yard.piece10.rotate(deg 82.7)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -35.4 -7.1)
+yard.piece11.rotate(deg 186.9)
+yard.piece11.art.alpha(1)
+time 0.55
+yard.piece0.translate(px 12 -3.5)
+yard.piece0.rotate(deg -225.4)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.1 -2.1)
+yard.piece1.rotate(deg -476.9)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 32.1 -2.3)
+yard.piece2.rotate(deg -239.8)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 61.1 -7.6)
+yard.piece3.rotate(deg -584.9)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 52.8 -2.3)
+yard.piece4.rotate(deg -225.1)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -13.3 -8.1)
+yard.piece5.rotate(deg -129.9)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 32.4 -2.3)
+yard.piece6.rotate(deg 296.9)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 45.2 -7.8)
+yard.piece7.rotate(deg 250)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 32 -2)
+yard.piece8.rotate(deg 622.9)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -7.7 -3)
+yard.piece9.rotate(deg 651)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 23.8 -5.4)
+yard.piece10.rotate(deg 82.4)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -37.7 -7.7)
+yard.piece11.rotate(deg 190.2)
+yard.piece11.art.alpha(1)
+time 0.6
+yard.piece0.translate(px 12.8 -3)
+yard.piece0.rotate(deg -235.2)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.2 -2.6)
+yard.piece1.rotate(deg -483.8)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 32.5 -2.2)
+yard.piece2.rotate(deg -240.6)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 64.2 -5.2)
+yard.piece3.rotate(deg -611.7)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 54.1 -2)
+yard.piece4.rotate(deg -228.2)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -13.7 -6)
+yard.piece5.rotate(deg -138.9)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 33 -2.2)
+yard.piece6.rotate(deg 297.8)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 47.3 -8.7)
+yard.piece7.rotate(deg 254.6)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 33.2 -2.6)
+yard.piece8.rotate(deg 628.7)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -7.9 -2)
+yard.piece9.rotate(deg 662.4)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 25.6 -8.2)
+yard.piece10.rotate(deg 82.2)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -40 -5.3)
+yard.piece11.rotate(deg 193.4)
+yard.piece11.art.alpha(1)
+time 0.65
+yard.piece0.translate(px 13.5 -2.2)
+yard.piece0.rotate(deg -241.7)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.2 -2.3)
+yard.piece1.rotate(deg -487.5)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 32.8 -2.3)
+yard.piece2.rotate(deg -240.9)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 66.9 -2.7)
+yard.piece3.rotate(deg -633.2)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 55 -2)
+yard.piece4.rotate(deg -229.5)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -14 -2)
+yard.piece5.rotate(deg -148)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 33.3 -2.3)
+yard.piece6.rotate(deg 298.1)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 49.5 -6.8)
+yard.piece7.rotate(deg 259.3)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 34.1 -2.3)
+yard.piece8.rotate(deg 631.8)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -8.1 -2.4)
+yard.piece9.rotate(deg 667)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 27.4 -8)
+yard.piece10.rotate(deg 81.9)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -42.3 -2)
+yard.piece11.rotate(deg 196.7)
+yard.piece11.art.alpha(1)
+time 0.7
+yard.piece0.translate(px 14 -2.6)
+yard.piece0.rotate(deg -245.7)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.2 -2.2)
+yard.piece1.rotate(deg -488.9)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 33 -2.2)
+yard.piece2.rotate(deg -241)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 68.7 -3)
+yard.piece3.rotate(deg -643.9)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 55.5 -2.3)
+yard.piece4.rotate(deg -230.3)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -14.3 -3.5)
+yard.piece5.rotate(deg -151.6)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 33.5 -2.2)
+yard.piece6.rotate(deg 298.2)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 51.6 -2)
+yard.piece7.rotate(deg 263.9)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 34.6 -2.2)
+yard.piece8.rotate(deg 633.1)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -8.2 -2.3)
+yard.piece9.rotate(deg 669.7)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 29.2 -5)
+yard.piece10.rotate(deg 81.7)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -43.7 -3.6)
+yard.piece11.rotate(deg 198)
+yard.piece11.art.alpha(1)
+time 0.75
+yard.piece0.translate(px 14.3 -2.3)
+yard.piece0.rotate(deg -247.7)
+yard.piece0.art.alpha(0.75)
+yard.piece1.translate(px 6.2 -2.3)
+yard.piece1.rotate(deg -489.5)
+yard.piece1.art.alpha(0.75)
+yard.piece2.translate(px 33.1 -2.2)
+yard.piece2.rotate(deg -241.1)
+yard.piece2.art.alpha(0.75)
+yard.piece3.translate(px 70.3 -2.4)
+yard.piece3.rotate(deg -652.5)
+yard.piece3.art.alpha(0.75)
+yard.piece4.translate(px 56 -2.3)
+yard.piece4.rotate(deg -230.7)
+yard.piece4.art.alpha(0.75)
+yard.piece5.translate(px -14.5 -2.1)
+yard.piece5.rotate(deg -155.2)
+yard.piece5.art.alpha(0.75)
+yard.piece6.translate(px 33.6 -2.2)
+yard.piece6.rotate(deg 298.3)
+yard.piece6.art.alpha(0.75)
+yard.piece7.translate(px 53.1 -3.5)
+yard.piece7.rotate(deg 266.7)
+yard.piece7.art.alpha(0.75)
+yard.piece8.translate(px 34.9 -2.3)
+yard.piece8.rotate(deg 633.6)
+yard.piece8.art.alpha(0.75)
+yard.piece9.translate(px -8.2 -2.1)
+yard.piece9.rotate(deg 670.8)
+yard.piece9.art.alpha(0.75)
+yard.piece10.translate(px 30.8 -2.8)
+yard.piece10.rotate(deg 81.5)
+yard.piece10.art.alpha(0.75)
+yard.piece11.translate(px -45.1 -2.2)
+yard.piece11.rotate(deg 199.3)
+yard.piece11.art.alpha(0.75)
+time 0.8
+yard.piece0.translate(px 14.5 -2.2)
+yard.piece0.rotate(deg -248.6)
+yard.piece0.art.alpha(0.5)
+yard.piece1.translate(px 6.2 -2.2)
+yard.piece1.rotate(deg -489.7)
+yard.piece1.art.alpha(0.5)
+yard.piece2.translate(px 33.1 -2.2)
+yard.piece2.rotate(deg -241.1)
+yard.piece2.art.alpha(0.5)
+yard.piece3.translate(px 71.4 -2)
+yard.piece3.rotate(deg -656.8)
+yard.piece3.art.alpha(0.5)
+yard.piece4.translate(px 56.3 -2)
+yard.piece4.rotate(deg -230.9)
+yard.piece4.art.alpha(0.5)
+yard.piece5.translate(px -14.7 -2.7)
+yard.piece5.rotate(deg -157.4)
+yard.piece5.art.alpha(0.5)
+yard.piece6.translate(px 33.7 -2.2)
+yard.piece6.rotate(deg 298.3)
+yard.piece6.art.alpha(0.5)
+yard.piece7.translate(px 54.4 -3.3)
+yard.piece7.rotate(deg 268.6)
+yard.piece7.art.alpha(0.5)
+yard.piece8.translate(px 35 -2.2)
+yard.piece8.rotate(deg 633.8)
+yard.piece8.art.alpha(0.5)
+yard.piece9.translate(px -8.3 -2.2)
+yard.piece9.rotate(deg 671.3)
+yard.piece9.art.alpha(0.5)
+yard.piece10.translate(px 31.9 -3.3)
+yard.piece10.rotate(deg 81.4)
+yard.piece10.art.alpha(0.5)
+yard.piece11.translate(px -46.1 -2.7)
+yard.piece11.rotate(deg 200.1)
+yard.piece11.art.alpha(0.5)
+time 0.85
+yard.piece0.translate(px 14.6 -2.3)
+yard.piece0.rotate(deg -248.9)
+yard.piece0.art.alpha(0.25)
+yard.piece1.translate(px 6.2 -2.2)
+yard.piece1.rotate(deg -489.8)
+yard.piece1.art.alpha(0.25)
+yard.piece2.translate(px 33.2 -2.2)
+yard.piece2.rotate(deg -241.1)
+yard.piece2.art.alpha(0.25)
+yard.piece3.translate(px 72.1 -2)
+yard.piece3.rotate(deg -658.5)
+yard.piece3.art.alpha(0.25)
+yard.piece4.translate(px 56.4 -2)
+yard.piece4.rotate(deg -231)
+yard.piece4.art.alpha(0.25)
+yard.piece5.translate(px -14.8 -2)
+yard.piece5.rotate(deg -158.9)
+yard.piece5.art.alpha(0.25)
+yard.piece6.translate(px 33.7 -2.2)
+yard.piece6.rotate(deg 298.3)
+yard.piece6.art.alpha(0.25)
+yard.piece7.translate(px 55.5 -2.5)
+yard.piece7.rotate(deg 270.1)
+yard.piece7.art.alpha(0.25)
+yard.piece8.translate(px 35.2 -2.2)
+yard.piece8.rotate(deg 633.9)
+yard.piece8.art.alpha(0.25)
+yard.piece9.translate(px -8.3 -2.2)
+yard.piece9.rotate(deg 671.5)
+yard.piece9.art.alpha(0.25)
+yard.piece10.translate(px 32.9 -2)
+yard.piece10.rotate(deg 81.3)
+yard.piece10.art.alpha(0.25)
+yard.piece11.translate(px -46.9 -2)
+yard.piece11.rotate(deg 200.6)
+yard.piece11.art.alpha(0.25)
+time 0.9
+yard.piece0.translate(px 14.7 -2.2)
+yard.piece0.rotate(deg -249.1)
+yard.piece0.art.alpha(0)
+yard.piece1.translate(px 6.2 -2.2)
+yard.piece1.rotate(deg -489.9)
+yard.piece1.art.alpha(0)
+yard.piece2.translate(px 33.2 -2.2)
+yard.piece2.rotate(deg -241.1)
+yard.piece2.art.alpha(0)
+yard.piece3.translate(px 72.5 -2)
+yard.piece3.rotate(deg -659.2)
+yard.piece3.art.alpha(0)
+yard.piece4.translate(px 56.6 -2.3)
+yard.piece4.rotate(deg -231)
+yard.piece4.art.alpha(0)
+yard.piece5.translate(px -14.9 -2.2)
+yard.piece5.rotate(deg -159.4)
+yard.piece5.art.alpha(0)
+yard.piece6.translate(px 33.8 -2.2)
+yard.piece6.rotate(deg 298.3)
+yard.piece6.art.alpha(0)
+yard.piece7.translate(px 56.2 -2)
+yard.piece7.rotate(deg 270.8)
+yard.piece7.art.alpha(0)
+yard.piece8.translate(px 35.2 -2.2)
+yard.piece8.rotate(deg 633.9)
+yard.piece8.art.alpha(0)
+yard.piece9.translate(px -8.3 -2.2)
+yard.piece9.rotate(deg 671.5)
+yard.piece9.art.alpha(0)
+yard.piece10.translate(px 33.6 -2.6)
+yard.piece10.rotate(deg 81.3)
+yard.piece10.art.alpha(0)
+yard.piece11.translate(px -47.4 -2.2)
+yard.piece11.rotate(deg 200.8)
+yard.piece11.art.alpha(0)
+end
+animation break_clay
+time 0
+yard.piece0.translate(px -6 -17.8)
+yard.piece0.rotate(deg 142.7)
+yard.piece0.art.alpha(1)
+yard.piece0.art.attachment(clay)
+yard.piece1.translate(px 5.5 -14.2)
+yard.piece1.rotate(deg 66.8)
+yard.piece1.art.alpha(1)
+yard.piece1.art.attachment(clay)
+yard.piece2.translate(px 1.5 -5.4)
+yard.piece2.rotate(deg 7.6)
+yard.piece2.art.alpha(1)
+yard.piece2.art.attachment(clay)
+yard.piece3.translate(px 9 -18.8)
+yard.piece3.rotate(deg 59.2)
+yard.piece3.art.alpha(1)
+yard.piece3.art.attachment(clay)
+yard.piece4.translate(px -0 -6.3)
+yard.piece4.rotate(deg 147.2)
+yard.piece4.art.alpha(1)
+yard.piece4.art.attachment(clay)
+yard.piece5.translate(px -6.8 -22.6)
+yard.piece5.rotate(deg 87.2)
+yard.piece5.art.alpha(1)
+yard.piece5.art.attachment(clay)
+yard.piece6.translate(px -5.6 -4.7)
+yard.piece6.rotate(deg 37.5)
+yard.piece6.art.alpha(1)
+yard.piece6.art.attachment(clay)
+yard.piece7.translate(px 8.4 -21.9)
+yard.piece7.rotate(deg 131.4)
+yard.piece7.art.alpha(1)
+yard.piece7.art.attachment(clay)
+yard.piece8.translate(px -6.8 -13.5)
+yard.piece8.rotate(deg 159.8)
+yard.piece8.art.alpha(1)
+yard.piece8.art.attachment(clay)
+yard.piece9.translate(px -1.6 -11.3)
+yard.piece9.rotate(deg 69.6)
+yard.piece9.art.alpha(1)
+yard.piece9.art.attachment(clay)
+yard.piece10.translate(px -8.5 -5.9)
+yard.piece10.rotate(deg 88.5)
+yard.piece10.art.alpha(1)
+yard.piece10.art.attachment(clay)
+yard.piece11.translate(px 0.9 -19)
+yard.piece11.rotate(deg 112.1)
+yard.piece11.art.alpha(1)
+yard.piece11.art.attachment(clay)
+time 0.05
+yard.piece0.translate(px -4.2 -25.3)
+yard.piece0.rotate(deg 101.8)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.6 -19.3)
+yard.piece1.rotate(deg -4.8)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 5.6 -10.4)
+yard.piece2.rotate(deg -30.9)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 14.1 -27.7)
+yard.piece3.rotate(deg -7.9)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 6.2 -12.7)
+yard.piece4.rotate(deg 97.4)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -7.4 -30.8)
+yard.piece5.rotate(deg 64.6)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px -0.6 -9.8)
+yard.piece6.rotate(deg 77.9)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 12 -32.3)
+yard.piece7.rotate(deg 143)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px -2.3 -18.2)
+yard.piece8.rotate(deg 220.7)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -2.3 -17.9)
+yard.piece9.rotate(deg 140.8)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px -5.5 -18.6)
+yard.piece10.rotate(deg 87.9)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -2.9 -27.8)
+yard.piece11.rotate(deg 120.2)
+yard.piece11.art.alpha(1)
+time 0.1
+yard.piece0.translate(px -2.3 -30)
+yard.piece0.rotate(deg 60.9)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.7 -21.5)
+yard.piece1.rotate(deg -76.3)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 9.6 -12.5)
+yard.piece2.rotate(deg -69.4)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 19.3 -33.7)
+yard.piece3.rotate(deg -75)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 12.4 -16.2)
+yard.piece4.rotate(deg 47.7)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -8 -36.2)
+yard.piece5.rotate(deg 42)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 4.5 -11.9)
+yard.piece6.rotate(deg 118.3)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 15.5 -39.8)
+yard.piece7.rotate(deg 154.6)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 2.2 -20)
+yard.piece8.rotate(deg 281.6)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -3 -21.6)
+yard.piece9.rotate(deg 212.1)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px -2.5 -28.5)
+yard.piece10.rotate(deg 87.3)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -6.8 -33.8)
+yard.piece11.rotate(deg 128.3)
+yard.piece11.art.alpha(1)
+time 0.15
+yard.piece0.translate(px -0.4 -31.7)
+yard.piece0.rotate(deg 20)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.8 -20.8)
+yard.piece1.rotate(deg -147.8)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 13.7 -11.8)
+yard.piece2.rotate(deg -107.9)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 24.5 -36.9)
+yard.piece3.rotate(deg -142.1)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 18.7 -16.9)
+yard.piece4.rotate(deg -2)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -8.7 -38.7)
+yard.piece5.rotate(deg 19.4)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 9.5 -11.2)
+yard.piece6.rotate(deg 158.6)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 19 -44.5)
+yard.piece7.rotate(deg 166.2)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 6.7 -19)
+yard.piece8.rotate(deg 342.6)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -3.6 -22.4)
+yard.piece9.rotate(deg 283.4)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 0.5 -35.5)
+yard.piece10.rotate(deg 86.8)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -10.6 -36.9)
+yard.piece11.rotate(deg 136.5)
+yard.piece11.art.alpha(1)
+time 0.2
+yard.piece0.translate(px 1.4 -30.6)
+yard.piece0.rotate(deg -20.9)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.8 -17.2)
+yard.piece1.rotate(deg -219.4)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 17.8 -8.1)
+yard.piece2.rotate(deg -146.3)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 29.7 -37.2)
+yard.piece3.rotate(deg -209.2)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 24.9 -14.6)
+yard.piece4.rotate(deg -51.7)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -9.3 -38.4)
+yard.piece5.rotate(deg -3.2)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 14.6 -7.6)
+yard.piece6.rotate(deg 199)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 22.5 -46.3)
+yard.piece7.rotate(deg 177.9)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 11.3 -15)
+yard.piece8.rotate(deg 403.5)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -4.3 -20.3)
+yard.piece9.rotate(deg 354.6)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 3.5 -39.7)
+yard.piece10.rotate(deg 86.2)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -14.4 -37.1)
+yard.piece11.rotate(deg 144.6)
+yard.piece11.art.alpha(1)
+time 0.25
+yard.piece0.translate(px 3.3 -26.6)
+yard.piece0.rotate(deg -61.8)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.9 -10.7)
+yard.piece1.rotate(deg -290.9)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 21.8 -2)
+yard.piece2.rotate(deg -184.8)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 34.8 -34.6)
+yard.piece3.rotate(deg -276.3)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 31.1 -9.5)
+yard.piece4.rotate(deg -101.4)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -10 -35.1)
+yard.piece5.rotate(deg -25.8)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 19.6 -2)
+yard.piece6.rotate(deg 239.3)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 26 -45.2)
+yard.piece7.rotate(deg 189.5)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 15.8 -8.2)
+yard.piece8.rotate(deg 464.4)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -5 -15.4)
+yard.piece9.rotate(deg 425.9)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 6.5 -40.9)
+yard.piece10.rotate(deg 85.6)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -18.3 -34.4)
+yard.piece11.rotate(deg 152.7)
+yard.piece11.art.alpha(1)
+time 0.3
+yard.piece0.translate(px 5.1 -19.8)
+yard.piece0.rotate(deg -102.7)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6 -2)
+yard.piece1.rotate(deg -362.5)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 24.2 -4)
+yard.piece2.rotate(deg -200.2)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 40 -29.1)
+yard.piece3.rotate(deg -343.4)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 37.4 -2)
+yard.piece4.rotate(deg -151.1)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -10.6 -29)
+yard.piece5.rotate(deg -48.5)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 22.6 -4)
+yard.piece6.rotate(deg 255.5)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 29.5 -41.2)
+yard.piece7.rotate(deg 201.1)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 20.3 -2)
+yard.piece8.rotate(deg 525.4)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -5.7 -7.6)
+yard.piece9.rotate(deg 497.1)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 9.5 -39.3)
+yard.piece10.rotate(deg 85)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -22.1 -28.9)
+yard.piece11.rotate(deg 160.9)
+yard.piece11.art.alpha(1)
+time 0.35
+yard.piece0.translate(px 7 -10)
+yard.piece0.rotate(deg -143.6)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6 -5)
+yard.piece1.rotate(deg -391.1)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 26.7 -3.1)
+yard.piece2.rotate(deg -215.6)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 45.2 -20.7)
+yard.piece3.rotate(deg -410.5)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 41.1 -4.5)
+yard.piece4.rotate(deg -171)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -11.3 -20)
+yard.piece5.rotate(deg -71.1)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 25.7 -3.1)
+yard.piece6.rotate(deg 271.6)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 33.1 -34.3)
+yard.piece7.rotate(deg 212.8)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 23 -5.1)
+yard.piece8.rotate(deg 549.8)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -6.2 -3.4)
+yard.piece9.rotate(deg 554.1)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 12.6 -34.8)
+yard.piece10.rotate(deg 84.5)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -25.9 -20.4)
+yard.piece11.rotate(deg 169)
+yard.piece11.art.alpha(1)
+time 0.4
+yard.piece0.translate(px 8.6 -3.6)
+yard.piece0.rotate(deg -176.3)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6 -5.1)
+yard.piece1.rotate(deg -419.7)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 28.8 -2.6)
+yard.piece2.rotate(deg -228)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 50.4 -9.5)
+yard.piece3.rotate(deg -477.5)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 44.9 -4.1)
+yard.piece4.rotate(deg -190.9)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -11.9 -8.1)
+yard.piece5.rotate(deg -93.7)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 28.3 -2.6)
+yard.piece6.rotate(deg 284.5)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 36.6 -24.6)
+yard.piece7.rotate(deg 224.4)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 25.7 -5.3)
+yard.piece8.rotate(deg 574.1)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -6.6 -5.5)
+yard.piece9.rotate(deg 582.6)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 15.6 -27.4)
+yard.piece10.rotate(deg 83.9)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -29.8 -9.1)
+yard.piece11.rotate(deg 177.1)
+yard.piece11.art.alpha(1)
+time 0.45
+yard.piece0.translate(px 9.7 -6.4)
+yard.piece0.rotate(deg -192.7)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.1 -2.3)
+yard.piece1.rotate(deg -448.3)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 30.2 -2.3)
+yard.piece2.rotate(deg -234.1)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 54.8 -3.8)
+yard.piece3.rotate(deg -531.2)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 48.6 -2)
+yard.piece4.rotate(deg -210.7)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -12.5 -3.8)
+yard.piece5.rotate(deg -111.8)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 30.1 -2.3)
+yard.piece6.rotate(deg 291)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 40.1 -12)
+yard.piece7.rotate(deg 236)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 28.4 -2.7)
+yard.piece8.rotate(deg 598.5)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -7 -4.8)
+yard.piece9.rotate(deg 611.1)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 18.6 -17.1)
+yard.piece10.rotate(deg 83.3)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -33.1 -3.8)
+yard.piece11.rotate(deg 183.7)
+yard.piece11.art.alpha(1)
+time 0.5
+yard.piece0.translate(px 10.9 -6.4)
+yard.piece0.rotate(deg -209)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.1 -3)
+yard.piece1.rotate(deg -465.5)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 31.3 -2.4)
+yard.piece2.rotate(deg -237.8)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 58 -7.1)
+yard.piece3.rotate(deg -558.1)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 50.9 -2.8)
+yard.piece4.rotate(deg -218.7)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -12.9 -7.4)
+yard.piece5.rotate(deg -120.9)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 31.4 -2.4)
+yard.piece6.rotate(deg 294.9)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 43.1 -3.9)
+yard.piece7.rotate(deg 245.3)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 30.4 -3)
+yard.piece8.rotate(deg 613.1)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -7.4 -2)
+yard.piece9.rotate(deg 639.6)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 21.6 -3.9)
+yard.piece10.rotate(deg 82.7)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -35.4 -7.1)
+yard.piece11.rotate(deg 186.9)
+yard.piece11.art.alpha(1)
+time 0.55
+yard.piece0.translate(px 12 -3.5)
+yard.piece0.rotate(deg -225.4)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.1 -2.1)
+yard.piece1.rotate(deg -476.9)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 32.1 -2.3)
+yard.piece2.rotate(deg -239.8)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 61.1 -7.6)
+yard.piece3.rotate(deg -584.9)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 52.8 -2.3)
+yard.piece4.rotate(deg -225.1)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -13.3 -8.1)
+yard.piece5.rotate(deg -129.9)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 32.4 -2.3)
+yard.piece6.rotate(deg 296.9)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 45.2 -7.8)
+yard.piece7.rotate(deg 250)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 32 -2)
+yard.piece8.rotate(deg 622.9)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -7.7 -3)
+yard.piece9.rotate(deg 651)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 23.8 -5.4)
+yard.piece10.rotate(deg 82.4)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -37.7 -7.7)
+yard.piece11.rotate(deg 190.2)
+yard.piece11.art.alpha(1)
+time 0.6
+yard.piece0.translate(px 12.8 -3)
+yard.piece0.rotate(deg -235.2)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.2 -2.6)
+yard.piece1.rotate(deg -483.8)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 32.5 -2.2)
+yard.piece2.rotate(deg -240.6)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 64.2 -5.2)
+yard.piece3.rotate(deg -611.7)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 54.1 -2)
+yard.piece4.rotate(deg -228.2)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -13.7 -6)
+yard.piece5.rotate(deg -138.9)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 33 -2.2)
+yard.piece6.rotate(deg 297.8)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 47.3 -8.7)
+yard.piece7.rotate(deg 254.6)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 33.2 -2.6)
+yard.piece8.rotate(deg 628.7)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -7.9 -2)
+yard.piece9.rotate(deg 662.4)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 25.6 -8.2)
+yard.piece10.rotate(deg 82.2)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -40 -5.3)
+yard.piece11.rotate(deg 193.4)
+yard.piece11.art.alpha(1)
+time 0.65
+yard.piece0.translate(px 13.5 -2.2)
+yard.piece0.rotate(deg -241.7)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.2 -2.3)
+yard.piece1.rotate(deg -487.5)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 32.8 -2.3)
+yard.piece2.rotate(deg -240.9)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 66.9 -2.7)
+yard.piece3.rotate(deg -633.2)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 55 -2)
+yard.piece4.rotate(deg -229.5)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -14 -2)
+yard.piece5.rotate(deg -148)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 33.3 -2.3)
+yard.piece6.rotate(deg 298.1)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 49.5 -6.8)
+yard.piece7.rotate(deg 259.3)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 34.1 -2.3)
+yard.piece8.rotate(deg 631.8)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -8.1 -2.4)
+yard.piece9.rotate(deg 667)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 27.4 -8)
+yard.piece10.rotate(deg 81.9)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -42.3 -2)
+yard.piece11.rotate(deg 196.7)
+yard.piece11.art.alpha(1)
+time 0.7
+yard.piece0.translate(px 14 -2.6)
+yard.piece0.rotate(deg -245.7)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.2 -2.2)
+yard.piece1.rotate(deg -488.9)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 33 -2.2)
+yard.piece2.rotate(deg -241)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 68.7 -3)
+yard.piece3.rotate(deg -643.9)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 55.5 -2.3)
+yard.piece4.rotate(deg -230.3)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -14.3 -3.5)
+yard.piece5.rotate(deg -151.6)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 33.5 -2.2)
+yard.piece6.rotate(deg 298.2)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 51.6 -2)
+yard.piece7.rotate(deg 263.9)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 34.6 -2.2)
+yard.piece8.rotate(deg 633.1)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -8.2 -2.3)
+yard.piece9.rotate(deg 669.7)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 29.2 -5)
+yard.piece10.rotate(deg 81.7)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -43.7 -3.6)
+yard.piece11.rotate(deg 198)
+yard.piece11.art.alpha(1)
+time 0.75
+yard.piece0.translate(px 14.3 -2.3)
+yard.piece0.rotate(deg -247.7)
+yard.piece0.art.alpha(0.75)
+yard.piece1.translate(px 6.2 -2.3)
+yard.piece1.rotate(deg -489.5)
+yard.piece1.art.alpha(0.75)
+yard.piece2.translate(px 33.1 -2.2)
+yard.piece2.rotate(deg -241.1)
+yard.piece2.art.alpha(0.75)
+yard.piece3.translate(px 70.3 -2.4)
+yard.piece3.rotate(deg -652.5)
+yard.piece3.art.alpha(0.75)
+yard.piece4.translate(px 56 -2.3)
+yard.piece4.rotate(deg -230.7)
+yard.piece4.art.alpha(0.75)
+yard.piece5.translate(px -14.5 -2.1)
+yard.piece5.rotate(deg -155.2)
+yard.piece5.art.alpha(0.75)
+yard.piece6.translate(px 33.6 -2.2)
+yard.piece6.rotate(deg 298.3)
+yard.piece6.art.alpha(0.75)
+yard.piece7.translate(px 53.1 -3.5)
+yard.piece7.rotate(deg 266.7)
+yard.piece7.art.alpha(0.75)
+yard.piece8.translate(px 34.9 -2.3)
+yard.piece8.rotate(deg 633.6)
+yard.piece8.art.alpha(0.75)
+yard.piece9.translate(px -8.2 -2.1)
+yard.piece9.rotate(deg 670.8)
+yard.piece9.art.alpha(0.75)
+yard.piece10.translate(px 30.8 -2.8)
+yard.piece10.rotate(deg 81.5)
+yard.piece10.art.alpha(0.75)
+yard.piece11.translate(px -45.1 -2.2)
+yard.piece11.rotate(deg 199.3)
+yard.piece11.art.alpha(0.75)
+time 0.8
+yard.piece0.translate(px 14.5 -2.2)
+yard.piece0.rotate(deg -248.6)
+yard.piece0.art.alpha(0.5)
+yard.piece1.translate(px 6.2 -2.2)
+yard.piece1.rotate(deg -489.7)
+yard.piece1.art.alpha(0.5)
+yard.piece2.translate(px 33.1 -2.2)
+yard.piece2.rotate(deg -241.1)
+yard.piece2.art.alpha(0.5)
+yard.piece3.translate(px 71.4 -2)
+yard.piece3.rotate(deg -656.8)
+yard.piece3.art.alpha(0.5)
+yard.piece4.translate(px 56.3 -2)
+yard.piece4.rotate(deg -230.9)
+yard.piece4.art.alpha(0.5)
+yard.piece5.translate(px -14.7 -2.7)
+yard.piece5.rotate(deg -157.4)
+yard.piece5.art.alpha(0.5)
+yard.piece6.translate(px 33.7 -2.2)
+yard.piece6.rotate(deg 298.3)
+yard.piece6.art.alpha(0.5)
+yard.piece7.translate(px 54.4 -3.3)
+yard.piece7.rotate(deg 268.6)
+yard.piece7.art.alpha(0.5)
+yard.piece8.translate(px 35 -2.2)
+yard.piece8.rotate(deg 633.8)
+yard.piece8.art.alpha(0.5)
+yard.piece9.translate(px -8.3 -2.2)
+yard.piece9.rotate(deg 671.3)
+yard.piece9.art.alpha(0.5)
+yard.piece10.translate(px 31.9 -3.3)
+yard.piece10.rotate(deg 81.4)
+yard.piece10.art.alpha(0.5)
+yard.piece11.translate(px -46.1 -2.7)
+yard.piece11.rotate(deg 200.1)
+yard.piece11.art.alpha(0.5)
+time 0.85
+yard.piece0.translate(px 14.6 -2.3)
+yard.piece0.rotate(deg -248.9)
+yard.piece0.art.alpha(0.25)
+yard.piece1.translate(px 6.2 -2.2)
+yard.piece1.rotate(deg -489.8)
+yard.piece1.art.alpha(0.25)
+yard.piece2.translate(px 33.2 -2.2)
+yard.piece2.rotate(deg -241.1)
+yard.piece2.art.alpha(0.25)
+yard.piece3.translate(px 72.1 -2)
+yard.piece3.rotate(deg -658.5)
+yard.piece3.art.alpha(0.25)
+yard.piece4.translate(px 56.4 -2)
+yard.piece4.rotate(deg -231)
+yard.piece4.art.alpha(0.25)
+yard.piece5.translate(px -14.8 -2)
+yard.piece5.rotate(deg -158.9)
+yard.piece5.art.alpha(0.25)
+yard.piece6.translate(px 33.7 -2.2)
+yard.piece6.rotate(deg 298.3)
+yard.piece6.art.alpha(0.25)
+yard.piece7.translate(px 55.5 -2.5)
+yard.piece7.rotate(deg 270.1)
+yard.piece7.art.alpha(0.25)
+yard.piece8.translate(px 35.2 -2.2)
+yard.piece8.rotate(deg 633.9)
+yard.piece8.art.alpha(0.25)
+yard.piece9.translate(px -8.3 -2.2)
+yard.piece9.rotate(deg 671.5)
+yard.piece9.art.alpha(0.25)
+yard.piece10.translate(px 32.9 -2)
+yard.piece10.rotate(deg 81.3)
+yard.piece10.art.alpha(0.25)
+yard.piece11.translate(px -46.9 -2)
+yard.piece11.rotate(deg 200.6)
+yard.piece11.art.alpha(0.25)
+time 0.9
+yard.piece0.translate(px 14.7 -2.2)
+yard.piece0.rotate(deg -249.1)
+yard.piece0.art.alpha(0)
+yard.piece1.translate(px 6.2 -2.2)
+yard.piece1.rotate(deg -489.9)
+yard.piece1.art.alpha(0)
+yard.piece2.translate(px 33.2 -2.2)
+yard.piece2.rotate(deg -241.1)
+yard.piece2.art.alpha(0)
+yard.piece3.translate(px 72.5 -2)
+yard.piece3.rotate(deg -659.2)
+yard.piece3.art.alpha(0)
+yard.piece4.translate(px 56.6 -2.3)
+yard.piece4.rotate(deg -231)
+yard.piece4.art.alpha(0)
+yard.piece5.translate(px -14.9 -2.2)
+yard.piece5.rotate(deg -159.4)
+yard.piece5.art.alpha(0)
+yard.piece6.translate(px 33.8 -2.2)
+yard.piece6.rotate(deg 298.3)
+yard.piece6.art.alpha(0)
+yard.piece7.translate(px 56.2 -2)
+yard.piece7.rotate(deg 270.8)
+yard.piece7.art.alpha(0)
+yard.piece8.translate(px 35.2 -2.2)
+yard.piece8.rotate(deg 633.9)
+yard.piece8.art.alpha(0)
+yard.piece9.translate(px -8.3 -2.2)
+yard.piece9.rotate(deg 671.5)
+yard.piece9.art.alpha(0)
+yard.piece10.translate(px 33.6 -2.6)
+yard.piece10.rotate(deg 81.3)
+yard.piece10.art.alpha(0)
+yard.piece11.translate(px -47.4 -2.2)
+yard.piece11.rotate(deg 200.8)
+yard.piece11.art.alpha(0)
+end
+animation break_brick
+time 0
+yard.piece0.translate(px -6 -48.1)
+yard.piece0.rotate(deg 142.7)
+yard.piece0.art.alpha(1)
+yard.piece0.art.attachment(brick)
+yard.piece1.translate(px 5.5 -36.8)
+yard.piece1.rotate(deg 66.8)
+yard.piece1.art.alpha(1)
+yard.piece1.art.attachment(brick)
+yard.piece2.translate(px 1.5 -8.4)
+yard.piece2.rotate(deg 7.6)
+yard.piece2.art.alpha(1)
+yard.piece2.art.attachment(brick)
+yard.piece3.translate(px 9 -51.3)
+yard.piece3.rotate(deg 59.2)
+yard.piece3.art.alpha(1)
+yard.piece3.art.attachment(brick)
+yard.piece4.translate(px -0 -11.4)
+yard.piece4.rotate(deg 147.2)
+yard.piece4.art.alpha(1)
+yard.piece4.art.attachment(brick)
+yard.piece5.translate(px -6.8 -63.4)
+yard.piece5.rotate(deg 87.2)
+yard.piece5.art.alpha(1)
+yard.piece5.art.attachment(brick)
+yard.piece6.translate(px -5.6 -6.4)
+yard.piece6.rotate(deg 37.5)
+yard.piece6.art.alpha(1)
+yard.piece6.art.attachment(brick)
+yard.piece7.translate(px 8.4 -61.2)
+yard.piece7.rotate(deg 131.4)
+yard.piece7.art.alpha(1)
+yard.piece7.art.attachment(brick)
+yard.piece8.translate(px -6.8 -34.5)
+yard.piece8.rotate(deg 159.8)
+yard.piece8.art.alpha(1)
+yard.piece8.art.attachment(brick)
+yard.piece9.translate(px -1.6 -27.4)
+yard.piece9.rotate(deg 69.6)
+yard.piece9.art.alpha(1)
+yard.piece9.art.attachment(brick)
+yard.piece10.translate(px -8.5 -10)
+yard.piece10.rotate(deg 88.5)
+yard.piece10.art.alpha(1)
+yard.piece10.art.attachment(brick)
+yard.piece11.translate(px 0.9 -51.9)
+yard.piece11.rotate(deg 112.1)
+yard.piece11.art.alpha(1)
+yard.piece11.art.attachment(brick)
+time 0.05
+yard.piece0.translate(px -4.2 -55.7)
+yard.piece0.rotate(deg 101.8)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.6 -41.8)
+yard.piece1.rotate(deg -4.8)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 5.6 -13.4)
+yard.piece2.rotate(deg -30.9)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 14.1 -60.2)
+yard.piece3.rotate(deg -7.9)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 6.2 -17.8)
+yard.piece4.rotate(deg 97.4)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -7.4 -71.7)
+yard.piece5.rotate(deg 64.6)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px -0.6 -11.4)
+yard.piece6.rotate(deg 77.9)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 12 -71.6)
+yard.piece7.rotate(deg 143)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px -2.3 -39.2)
+yard.piece8.rotate(deg 220.7)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -2.3 -33.9)
+yard.piece9.rotate(deg 140.8)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px -5.5 -22.7)
+yard.piece10.rotate(deg 87.9)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -2.9 -60.7)
+yard.piece11.rotate(deg 120.2)
+yard.piece11.art.alpha(1)
+time 0.1
+yard.piece0.translate(px -2.3 -60.3)
+yard.piece0.rotate(deg 60.9)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.7 -44)
+yard.piece1.rotate(deg -76.3)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 9.6 -15.6)
+yard.piece2.rotate(deg -69.4)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 19.3 -66.2)
+yard.piece3.rotate(deg -75)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 12.4 -21.3)
+yard.piece4.rotate(deg 47.7)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -8 -77)
+yard.piece5.rotate(deg 42)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 4.5 -13.6)
+yard.piece6.rotate(deg 118.3)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 15.5 -79.2)
+yard.piece7.rotate(deg 154.6)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 2.2 -41)
+yard.piece8.rotate(deg 281.6)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -3 -37.6)
+yard.piece9.rotate(deg 212.1)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px -2.5 -32.6)
+yard.piece10.rotate(deg 87.3)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -6.8 -66.7)
+yard.piece11.rotate(deg 128.3)
+yard.piece11.art.alpha(1)
+time 0.15
+yard.piece0.translate(px -0.4 -62.1)
+yard.piece0.rotate(deg 20)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.8 -43.3)
+yard.piece1.rotate(deg -147.8)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 13.7 -14.8)
+yard.piece2.rotate(deg -107.9)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 24.5 -69.4)
+yard.piece3.rotate(deg -142.1)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 18.7 -22)
+yard.piece4.rotate(deg -2)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -8.7 -79.6)
+yard.piece5.rotate(deg 19.4)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 9.5 -12.8)
+yard.piece6.rotate(deg 158.6)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 19 -83.8)
+yard.piece7.rotate(deg 166.2)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 6.7 -39.9)
+yard.piece8.rotate(deg 342.6)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -3.6 -38.5)
+yard.piece9.rotate(deg 283.4)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 0.5 -39.6)
+yard.piece10.rotate(deg 86.8)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -10.6 -69.8)
+yard.piece11.rotate(deg 136.5)
+yard.piece11.art.alpha(1)
+time 0.2
+yard.piece0.translate(px 1.4 -61)
+yard.piece0.rotate(deg -20.9)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.8 -39.7)
+yard.piece1.rotate(deg -219.4)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 17.8 -11.2)
+yard.piece2.rotate(deg -146.3)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 29.7 -69.7)
+yard.piece3.rotate(deg -209.2)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 24.9 -19.7)
+yard.piece4.rotate(deg -51.7)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -9.3 -79.2)
+yard.piece5.rotate(deg -3.2)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 14.6 -9.2)
+yard.piece6.rotate(deg 199)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 22.5 -85.6)
+yard.piece7.rotate(deg 177.9)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 11.3 -36)
+yard.piece8.rotate(deg 403.5)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -4.3 -36.4)
+yard.piece9.rotate(deg 354.6)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 3.5 -43.8)
+yard.piece10.rotate(deg 86.2)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -14.4 -70)
+yard.piece11.rotate(deg 144.6)
+yard.piece11.art.alpha(1)
+time 0.25
+yard.piece0.translate(px 3.3 -57)
+yard.piece0.rotate(deg -61.8)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 5.9 -33.2)
+yard.piece1.rotate(deg -290.9)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 21.8 -4.7)
+yard.piece2.rotate(deg -184.8)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 34.8 -67.1)
+yard.piece3.rotate(deg -276.3)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 31.1 -14.6)
+yard.piece4.rotate(deg -101.4)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -10 -75.9)
+yard.piece5.rotate(deg -25.8)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 19.6 -2.8)
+yard.piece6.rotate(deg 239.3)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 26 -84.5)
+yard.piece7.rotate(deg 189.5)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 15.8 -29.1)
+yard.piece8.rotate(deg 464.4)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -5 -31.4)
+yard.piece9.rotate(deg 425.9)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 6.5 -45)
+yard.piece10.rotate(deg 85.6)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -18.3 -67.3)
+yard.piece11.rotate(deg 152.7)
+yard.piece11.art.alpha(1)
+time 0.3
+yard.piece0.translate(px 5.1 -50.1)
+yard.piece0.rotate(deg -102.7)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6 -23.9)
+yard.piece1.rotate(deg -362.5)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 24.8 -3.9)
+yard.piece2.rotate(deg -207.9)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 40 -61.6)
+yard.piece3.rotate(deg -343.4)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 37.4 -6.6)
+yard.piece4.rotate(deg -151.1)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -10.6 -69.8)
+yard.piece5.rotate(deg -48.5)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 23.3 -3.9)
+yard.piece6.rotate(deg 263.5)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 29.5 -80.5)
+yard.piece7.rotate(deg 201.1)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 20.3 -19.4)
+yard.piece8.rotate(deg 525.4)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -5.7 -23.6)
+yard.piece9.rotate(deg 497.1)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 9.5 -43.4)
+yard.piece10.rotate(deg 85)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -22.1 -61.8)
+yard.piece11.rotate(deg 160.9)
+yard.piece11.art.alpha(1)
+time 0.35
+yard.piece0.translate(px 7 -40.4)
+yard.piece0.rotate(deg -143.6)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6 -11.7)
+yard.piece1.rotate(deg -434)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 27.2 -4.3)
+yard.piece2.rotate(deg -223.3)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 45.2 -53.3)
+yard.piece3.rotate(deg -410.5)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 42.8 -3.4)
+yard.piece4.rotate(deg -190.9)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -11.3 -60.8)
+yard.piece5.rotate(deg -71.1)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 26.3 -4.3)
+yard.piece6.rotate(deg 279.7)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 33.1 -73.7)
+yard.piece7.rotate(deg 212.8)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 24.8 -6.8)
+yard.piece8.rotate(deg 586.3)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -6.3 -12.9)
+yard.piece9.rotate(deg 568.4)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 12.6 -38.9)
+yard.piece10.rotate(deg 84.5)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -25.9 -53.4)
+yard.piece11.rotate(deg 169)
+yard.piece11.art.alpha(1)
+time 0.4
+yard.piece0.translate(px 8.9 -27.7)
+yard.piece0.rotate(deg -184.5)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.1 -3.9)
+yard.piece1.rotate(deg -491.2)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 29.6 -2)
+yard.piece2.rotate(deg -238.7)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 50.4 -42)
+yard.piece3.rotate(deg -477.5)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 46.5 -5.6)
+yard.piece4.rotate(deg -210.7)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -11.9 -48.9)
+yard.piece5.rotate(deg -93.7)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 29.4 -2)
+yard.piece6.rotate(deg 295.8)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 36.6 -63.9)
+yard.piece7.rotate(deg 224.4)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 28.7 -3.9)
+yard.piece8.rotate(deg 635.1)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -7 -2)
+yard.piece9.rotate(deg 639.6)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 15.6 -31.5)
+yard.piece10.rotate(deg 83.9)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -29.8 -42)
+yard.piece11.rotate(deg 177.1)
+yard.piece11.art.alpha(1)
+time 0.45
+yard.piece0.translate(px 10.7 -12.2)
+yard.piece0.rotate(deg -225.4)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.1 -7.6)
+yard.piece1.rotate(deg -519.9)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 31.1 -2.6)
+yard.piece2.rotate(deg -244.9)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 55.5 -27.9)
+yard.piece3.rotate(deg -544.6)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 50.3 -5)
+yard.piece4.rotate(deg -230.6)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -12.6 -34.1)
+yard.piece5.rotate(deg -116.3)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 31.2 -2.6)
+yard.piece6.rotate(deg 302.3)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 40.1 -51.3)
+yard.piece7.rotate(deg 236)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 31.4 -7.7)
+yard.piece8.rotate(deg 659.4)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -7.4 -6.5)
+yard.piece9.rotate(deg 668.1)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 18.6 -21.2)
+yard.piece10.rotate(deg 83.3)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -33.6 -27.9)
+yard.piece11.rotate(deg 185.3)
+yard.piece11.art.alpha(1)
+time 0.5
+yard.piece0.translate(px 12.4 -4.3)
+yard.piece0.rotate(deg -258.1)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.2 -8.4)
+yard.piece1.rotate(deg -548.5)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 32.4 -2.4)
+yard.piece2.rotate(deg -249.8)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 60.7 -10.9)
+yard.piece3.rotate(deg -611.7)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 54 -2)
+yard.piece4.rotate(deg -250.5)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -13.2 -16.5)
+yard.piece5.rotate(deg -138.9)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 32.8 -2.4)
+yard.piece6.rotate(deg 307.5)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 43.6 -35.8)
+yard.piece7.rotate(deg 247.7)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 34.1 -8.7)
+yard.piece8.rotate(deg 683.8)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -7.8 -8.1)
+yard.piece9.rotate(deg 696.7)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 21.6 -8)
+yard.piece10.rotate(deg 82.7)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -37.5 -10.8)
+yard.piece11.rotate(deg 193.4)
+yard.piece11.art.alpha(1)
+time 0.55
+yard.piece0.translate(px 13.5 -9.1)
+yard.piece0.rotate(deg -274.4)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.2 -6.4)
+yard.piece1.rotate(deg -577.1)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 33.2 -2)
+yard.piece2.rotate(deg -252.3)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 65.2 -4.4)
+yard.piece3.rotate(deg -665.4)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 56.3 -2.9)
+yard.piece4.rotate(deg -258.5)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -13.9 -2)
+yard.piece5.rotate(deg -161.6)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 33.9 -2)
+yard.piece6.rotate(deg 310)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 47.1 -17.4)
+yard.piece7.rotate(deg 259.3)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 36.8 -6.8)
+yard.piece8.rotate(deg 708.2)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -8.2 -6.8)
+yard.piece9.rotate(deg 725.2)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 24.2 -4)
+yard.piece10.rotate(deg 82.3)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -40.8 -4.4)
+yard.piece11.rotate(deg 199.9)
+yard.piece11.art.alpha(1)
+time 0.6
+yard.piece0.translate(px 14.6 -11.1)
+yard.piece0.rotate(deg -290.8)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.3 -2)
+yard.piece1.rotate(deg -605.7)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 33.8 -2)
+yard.piece2.rotate(deg -253.3)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 68.3 -9.8)
+yard.piece3.rotate(deg -692.2)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 58.2 -2.3)
+yard.piece4.rotate(deg -264.8)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -14.3 -8.9)
+yard.piece5.rotate(deg -170.6)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 34.5 -2)
+yard.piece6.rotate(deg 311.1)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 50.6 -2)
+yard.piece7.rotate(deg 270.9)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 39.5 -2)
+yard.piece8.rotate(deg 732.6)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -8.6 -2.6)
+yard.piece9.rotate(deg 753.7)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 26 -8)
+yard.piece10.rotate(deg 82)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -43.1 -9.8)
+yard.piece11.rotate(deg 203.2)
+yard.piece11.art.alpha(1)
+time 0.65
+yard.piece0.translate(px 15.7 -10.2)
+yard.piece0.rotate(deg -307.2)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.3 -3.4)
+yard.piece1.rotate(deg -617.2)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 34.1 -2)
+yard.piece2.rotate(deg -253.7)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 71.4 -12.3)
+yard.piece3.rotate(deg -719.1)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 59.5 -2)
+yard.piece4.rotate(deg -268)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -14.6 -12.9)
+yard.piece5.rotate(deg -179.7)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 34.9 -2)
+yard.piece6.rotate(deg 311.5)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 52.7 -9.2)
+yard.piece7.rotate(deg 275.6)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 41.2 -3.4)
+yard.piece8.rotate(deg 742.3)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -8.9 -3.3)
+yard.piece9.rotate(deg 770.8)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 27.8 -9.2)
+yard.piece10.rotate(deg 81.8)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -45.4 -12.4)
+yard.piece11.rotate(deg 206.4)
+yard.piece11.art.alpha(1)
+time 0.7
+yard.piece0.translate(px 16.8 -6.4)
+yard.piece0.rotate(deg -323.5)
+yard.piece0.art.alpha(1)
+yard.piece1.translate(px 6.3 -2)
+yard.piece1.rotate(deg -628.6)
+yard.piece1.art.alpha(1)
+yard.piece2.translate(px 34.3 -2)
+yard.piece2.rotate(deg -253.8)
+yard.piece2.art.alpha(1)
+yard.piece3.translate(px 74.5 -11.9)
+yard.piece3.rotate(deg -745.9)
+yard.piece3.art.alpha(1)
+yard.piece4.translate(px 60.4 -2)
+yard.piece4.rotate(deg -269.3)
+yard.piece4.art.alpha(1)
+yard.piece5.translate(px -15 -14.1)
+yard.piece5.rotate(deg -188.7)
+yard.piece5.art.alpha(1)
+yard.piece6.translate(px 35.1 -2)
+yard.piece6.rotate(deg 311.6)
+yard.piece6.art.alpha(1)
+yard.piece7.translate(px 54.9 -13.4)
+yard.piece7.rotate(deg 280.2)
+yard.piece7.art.alpha(1)
+yard.piece8.translate(px 42.8 -2)
+yard.piece8.rotate(deg 752.1)
+yard.piece8.art.alpha(1)
+yard.piece9.translate(px -9.2 -2.9)
+yard.piece9.rotate(deg 782.2)
+yard.piece9.art.alpha(1)
+yard.piece10.translate(px 29.6 -7.4)
+yard.piece10.rotate(deg 81.6)
+yard.piece10.art.alpha(1)
+yard.piece11.translate(px -47.7 -12)
+yard.piece11.rotate(deg 209.7)
+yard.piece11.art.alpha(1)
+time 0.75
+yard.piece0.translate(px 17.9 -2)
+yard.piece0.rotate(deg -339.9)
+yard.piece0.art.alpha(0.75)
+yard.piece1.translate(px 6.3 -2.2)
+yard.piece1.rotate(deg -633.2)
+yard.piece1.art.alpha(0.75)
+yard.piece2.translate(px 34.4 -2)
+yard.piece2.rotate(deg -253.9)
+yard.piece2.art.alpha(0.75)
+yard.piece3.translate(px 77.6 -8.6)
+yard.piece3.rotate(deg -772.8)
+yard.piece3.art.alpha(0.75)
+yard.piece4.translate(px 61 -2.3)
+yard.piece4.rotate(deg -270)
+yard.piece4.art.alpha(0.75)
+yard.piece5.translate(px -15.4 -12.3)
+yard.piece5.rotate(deg -197.8)
+yard.piece5.art.alpha(0.75)
+yard.piece6.translate(px 35.3 -2)
+yard.piece6.rotate(deg 311.7)
+yard.piece6.art.alpha(0.75)
+yard.piece7.translate(px 57 -14.8)
+yard.piece7.rotate(deg 284.9)
+yard.piece7.art.alpha(0.75)
+yard.piece8.translate(px 43.8 -2.2)
+yard.piece8.rotate(deg 756)
+yard.piece8.art.alpha(0.75)
+yard.piece9.translate(px -9.4 -2.5)
+yard.piece9.rotate(deg 791.3)
+yard.piece9.art.alpha(0.75)
+yard.piece10.translate(px 31.4 -2.8)
+yard.piece10.rotate(deg 81.4)
+yard.piece10.art.alpha(0.75)
+yard.piece11.translate(px -50 -8.8)
+yard.piece11.rotate(deg 212.9)
+yard.piece11.art.alpha(0.75)
+time 0.8
+yard.piece0.translate(px 18.6 -4)
+yard.piece0.rotate(deg -346.4)
+yard.piece0.art.alpha(0.5)
+yard.piece1.translate(px 6.3 -2.3)
+yard.piece1.rotate(deg -635.9)
+yard.piece1.art.alpha(0.5)
+yard.piece2.translate(px 34.5 -2)
+yard.piece2.rotate(deg -253.9)
+yard.piece2.art.alpha(0.5)
+yard.piece3.translate(px 80.7 -2.5)
+yard.piece3.rotate(deg -799.6)
+yard.piece3.art.alpha(0.5)
+yard.piece4.translate(px 61.4 -2.3)
+yard.piece4.rotate(deg -270.4)
+yard.piece4.art.alpha(0.5)
+yard.piece5.translate(px -15.8 -7.7)
+yard.piece5.rotate(deg -206.8)
+yard.piece5.art.alpha(0.5)
+yard.piece6.translate(px 35.4 -2)
+yard.piece6.rotate(deg 311.7)
+yard.piece6.art.alpha(0.5)
+yard.piece7.translate(px 59.1 -13.3)
+yard.piece7.rotate(deg 289.5)
+yard.piece7.art.alpha(0.5)
+yard.piece8.translate(px 44.5 -2.3)
+yard.piece8.rotate(deg 758.3)
+yard.piece8.art.alpha(0.5)
+yard.piece9.translate(px -9.5 -2.1)
+yard.piece9.rotate(deg 795.8)
+yard.piece9.art.alpha(0.5)
+yard.piece10.translate(px 32.7 -3.4)
+yard.piece10.rotate(deg 81.2)
+yard.piece10.art.alpha(0.5)
+yard.piece11.translate(px -52.3 -2.6)
+yard.piece11.rotate(deg 216.2)
+yard.piece11.art.alpha(0.5)
+time 0.85
+yard.piece0.translate(px 19.3 -3.2)
+yard.piece0.rotate(deg -353)
+yard.piece0.art.alpha(0.25)
+yard.piece1.translate(px 6.3 -2.1)
+yard.piece1.rotate(deg -637)
+yard.piece1.art.alpha(0.25)
+yard.piece2.translate(px 34.5 -2)
+yard.piece2.rotate(deg -253.9)
+yard.piece2.art.alpha(0.25)
+yard.piece3.translate(px 83 -3.8)
+yard.piece3.rotate(deg -815.7)
+yard.piece3.art.alpha(0.25)
+yard.piece4.translate(px 61.7 -2)
+yard.piece4.rotate(deg -270.6)
+yard.piece4.art.alpha(0.25)
+yard.piece5.translate(px -16.2 -2)
+yard.piece5.rotate(deg -215.9)
+yard.piece5.art.alpha(0.25)
+yard.piece6.translate(px 35.4 -2)
+yard.piece6.rotate(deg 311.7)
+yard.piece6.art.alpha(0.25)
+yard.piece7.translate(px 61.2 -9)
+yard.piece7.rotate(deg 294.2)
+yard.piece7.art.alpha(0.25)
+yard.piece8.translate(px 44.9 -2.1)
+yard.piece8.rotate(deg 759.2)
+yard.piece8.art.alpha(0.25)
+yard.piece9.translate(px -9.6 -2.5)
+yard.piece9.rotate(deg 798.6)
+yard.piece9.art.alpha(0.25)
+yard.piece10.translate(px 33.8 -3.2)
+yard.piece10.rotate(deg 81.1)
+yard.piece10.art.alpha(0.25)
+yard.piece11.translate(px -54 -3.8)
+yard.piece11.rotate(deg 218.1)
+yard.piece11.art.alpha(0.25)
+time 0.9
+yard.piece0.translate(px 19.9 -2.5)
+yard.piece0.rotate(deg -358.2)
+yard.piece0.art.alpha(0)
+yard.piece1.translate(px 6.3 -2.2)
+yard.piece1.rotate(deg -637.5)
+yard.piece1.art.alpha(0)
+yard.piece2.translate(px 34.5 -2)
+yard.piece2.rotate(deg -253.9)
+yard.piece2.art.alpha(0)
+yard.piece3.translate(px 84.9 -4.1)
+yard.piece3.rotate(deg -826.4)
+yard.piece3.art.alpha(0)
+yard.piece4.translate(px 61.8 -2)
+yard.piece4.rotate(deg -270.7)
+yard.piece4.art.alpha(0)
+yard.piece5.translate(px -16.4 -4.3)
+yard.piece5.rotate(deg -219.5)
+yard.piece5.art.alpha(0)
+yard.piece6.translate(px 35.4 -2)
+yard.piece6.rotate(deg 311.8)
+yard.piece6.art.alpha(0)
+yard.piece7.translate(px 63.3 -2)
+yard.piece7.rotate(deg 298.8)
+yard.piece7.art.alpha(0)
+yard.piece8.translate(px 45.2 -2.2)
+yard.piece8.rotate(deg 759.6)
+yard.piece8.art.alpha(0)
+yard.piece9.translate(px -9.7 -2.3)
+yard.piece9.rotate(deg 800)
+yard.piece9.art.alpha(0)
+yard.piece10.translate(px 34.8 -2.5)
+yard.piece10.rotate(deg 81.1)
+yard.piece10.art.alpha(0)
+yard.piece11.translate(px -55.4 -4.1)
+yard.piece11.rotate(deg 219.4)
+yard.piece11.art.alpha(0)
+end
