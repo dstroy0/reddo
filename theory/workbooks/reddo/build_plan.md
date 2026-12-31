@@ -19,7 +19,8 @@
 | F9 | `project.godot` and values with a comment inside them | open |
 | F10 | DDS and TGA images as the pages of a bitmap font | open |
 | F11 | a tile map and a collection of Defold as a map that a game plays | open |
-| F12 | RPG Maker, from 2000 to MZ, as texts and back | open |
+| F12 | RPG Maker 2000, 2003, XP, VX and VX Ace, whose files are binary, as texts and back | open |
+| F14 | a map of RPG Maker as a map that a game plays | open |
 | F13 | the scripts of Ren'Py as texts and back | open |
 
 ## Spine

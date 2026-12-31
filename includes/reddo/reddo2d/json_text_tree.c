@@ -450,7 +450,9 @@ static unsigned int write_layout(const JsonWrite *write, const Reddo2dRule *rule
     const unsigned int other = (rule != EMBED_NULL) ? rule->apart : REDDO2D_LAYOUT_NONE;
     const unsigned int bit = (rule != EMBED_NULL) ? rule->bits : 0u;
     const int own = (write->form->variant < REDDO2D_PRINT_SMALL) && (((write->form->variant >> (bit & 7u)) & 1u) != 0u);
-    return (own && (other != REDDO2D_LAYOUT_NONE)) ? other : first;
+    // the layouts of a ruleset with `print sheet 3` are those of its lines alone
+    const int lined = write->form->rules->print[REDDO2D_PRINT_SHEET] == JSON_SHEET_LINES;
+    return lined ? REDDO2D_LAYOUT_NONE : ((own && (other != REDDO2D_LAYOUT_NONE)) ? other : first);
 }
 
 // The numbers `text` of a list, whose bracket is at the depth `depth`. `layout` is that of its member, and `columns` is
@@ -782,6 +784,63 @@ static void write_node_put(const JsonWrite *write, unsigned int at, unsigned int
     write_body_put(write, at, depth, inner);
 }
 
+// The root of the tree in the lines of RPG Maker, a ruleset with `print sheet 3`. What is inside a line has no blanks.
+// A list at the root has a line for each item. An object at the root is one line, or it has a line for each member with
+// a layout in the ruleset. The items of such a list then have their lines too, and the members before it share one
+static void write_sheet_lines(const JsonWrite *write)
+{
+    JsonForm small = *write->form;
+    small.variant = REDDO2D_PRINT_SMALL;
+    const JsonWrite inside = {&small, write->tree, write->text, write->out, write->limit};
+    const JsonNode *const nodes = write->tree->nodes;
+    const JsonNode *const root = &nodes[0];
+    const char *const end = (write->form->crlf != 0u) ? "\r\n" : "\n";
+    const int object = root->kind == JSON_OBJECT;
+    int laid = root->kind == JSON_LIST;
+    for (unsigned int child = 1u; object && !laid && (child < root->next); child = nodes[child].next)
+    {
+        laid = (nodes[child].rule != EMBED_NULL) && (nodes[child].rule->first != REDDO2D_LAYOUT_NONE);
+    }
+    if (!laid)
+    {
+        write_node_put(&inside, 0u, 0u, 1);
+        return;
+    }
+    mmgr_line_ch(write->out, object ? '{' : '[');
+    mmgr_line_put(write->out, end);
+    int own = 0;
+    for (unsigned int child = 1u; child < root->next; child = nodes[child].next)
+    {
+        const unsigned int layout =
+            (object && (nodes[child].rule != EMBED_NULL)) ? nodes[child].rule->first : REDDO2D_LAYOUT_NONE;
+        const int listed = (layout == REDDO2D_LAYOUT_LINES) && (nodes[child].kind == JSON_LIST);
+        const int begun = !object || own || (layout != REDDO2D_LAYOUT_NONE);
+        mmgr_line_put(write->out, (child != 1u) ? "," : "");
+        mmgr_line_put(write->out, ((child != 1u) && begun) ? end : "");
+        own = layout != REDDO2D_LAYOUT_NONE;
+        if (object)
+        {
+            write_key_put(&inside, child, 1);
+        }
+        if (!listed)
+        {
+            write_node_put(&inside, child, 1u, 1);
+            continue;
+        }
+        mmgr_line_ch(write->out, '[');
+        for (unsigned int item = child + 1u; item < nodes[child].next; item = nodes[item].next)
+        {
+            mmgr_line_put(write->out, (item != (child + 1u)) ? "," : "");
+            mmgr_line_put(write->out, end);
+            write_node_put(&inside, item, 1u, 1);
+        }
+        mmgr_line_put(write->out, end);
+        mmgr_line_ch(write->out, ']');
+    }
+    mmgr_line_put(write->out, (root->next > 1u) ? end : "");
+    mmgr_line_ch(write->out, object ? '}' : ']');
+}
+
 void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit)
 {
     const JsonWrite write = {form, tree, out, &out->line, limit};
@@ -798,7 +857,12 @@ void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out
     {
         json_plist_put(form, tree, out, limit);
     }
-    else if (form->rules->print[REDDO2D_PRINT_SHEET] != 0.0)
+    else if ((form->rules->print[REDDO2D_PRINT_SHEET] == JSON_SHEET_LINES) && (form->variant == 0u))
+    {
+        write_sheet_lines(&write);
+    }
+    else if ((form->rules->print[REDDO2D_PRINT_SHEET] != 0.0) &&
+             (form->rules->print[REDDO2D_PRINT_SHEET] != JSON_SHEET_LINES))
     {
         json_sheet_put(form, tree, out, limit);
     }

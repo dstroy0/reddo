@@ -230,6 +230,18 @@ static unsigned int asset_font_exported(AssetTrip *trip)
                       .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
 }
 
+static unsigned int asset_rpgmaker_imported(AssetTrip *trip)
+{
+    const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_RPGMAKER);
+    return reddo2d_json_text.imported(&json);
+}
+
+static unsigned int asset_rpgmaker_exported(AssetTrip *trip)
+{
+    const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_RPGMAKER);
+    return reddo2d_json_text.exported(&json);
+}
+
 static unsigned int asset_phaser_imported(AssetTrip *trip)
 {
     trip->root = REDDO2D_JSON_ATLAS;
@@ -314,6 +326,11 @@ static const AssetProgram s_programs[] = {
      asset_phaser_imported,
      asset_phaser_exported,
      reddo2d_atlas_pct_converted},
+    {"rpgmaker",
+     {".json", EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, ".json"},
+     {".map", ".asset", ".asset", ".asset", ".asset", ".asset", ".asset"},
+     asset_rpgmaker_imported,
+     asset_rpgmaker_exported},
     {"bmfont", {".fnt"}, {".font"}, asset_font_imported, asset_font_exported},
     {"godot",
      {".tscn", ".tres"},
@@ -392,7 +409,8 @@ static const AssetProgram *asset_program_named(const char *word)
 // EMBED_NULL is for a file of none here. `end` takes the place of its end among those of the program
 static const AssetProgram *asset_json_program(const char *path, unsigned int *end)
 {
-    static const char *const s_marks[] = {"\"tilewidth\"", "\"layers\"", "\"skeleton\"", "\"frames\"", "\"meta\""};
+    static const char *const s_marks[] = {"\"tilewidth\"", "\"layers\"",        "\"skeleton\"", "\"frames\"",
+                                          "\"meta\"",      "\"encounterList\"", "\"gameTitle\""};
     int has[EMBED_SIZEOF(s_marks) / EMBED_SIZEOF(s_marks[0])] = {0};
     char *bytes = EMBED_NULL;
     unsigned long long size = 0ULL;
@@ -408,7 +426,17 @@ static const AssetProgram *asset_json_program(const char *path, unsigned int *en
         has[at] = EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = bytes, .cap = (embed_word)size, .other = s_marks[at],
                              .other_len = length, .other_cap = length) != 0;
     }
+    // a list of RPG Maker has no thing at the place 0
+    const embed_word from =
+        EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = bytes, .cap = (embed_word)size, .other = " \t\r\n[");
+    const int listed = (from != 0u) && (((embed_word)size - from) >= 4u) &&
+                       (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes + from, .other = "null", .bytes = 4u) == 0);
     g_platform_guard->buf_release(bytes, g_reddo_owner);
+    if (listed || has[5] || has[6])
+    {
+        *end = has[5] ? REDDO2D_JSON_MAP : REDDO2D_JSON_ASSET;
+        return asset_program_named("rpgmaker");
+    }
     const int tiled = has[0] && !has[2];
     const int atlas = !has[0] && !has[2] && has[3] && has[4];
     *end = tiled ? (has[1] ? REDDO2D_JSON_MAP : REDDO2D_JSON_TILESET) : (atlas ? REDDO2D_JSON_ATLAS : *end);

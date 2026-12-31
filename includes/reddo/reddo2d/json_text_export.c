@@ -21,7 +21,8 @@ static const char *const s_rulesets[][JSON_RULESETS] = {{"gamemaker2024", "gamem
                                                         {"dragonbones", EMBED_NULL},
                                                         {"tiled_json", EMBED_NULL},
                                                         {"texturepacker", EMBED_NULL},
-                                                        {"cocos", EMBED_NULL}};
+                                                        {"cocos", EMBED_NULL},
+                                                        {"rpgmaker", EMBED_NULL}};
 static const char *const s_roots[] = {"map", "tileset", "sprite", "level", "skeleton", "atlas"};
 
 // The kinds of statements that one body has at most, and the parts of open bodies that a member took before its place

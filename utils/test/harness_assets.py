@@ -1,6 +1,6 @@
 # reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-"""harness.py reddo2d tiled|aseprite|gamemaker|ldtk|dragonbones|texturepacker|starling|cocos|bmfont|phaser|godot|defold <folder>: each file under a folder through reddo and back.
+"""harness.py reddo2d tiled|aseprite|gamemaker|ldtk|dragonbones|texturepacker|starling|cocos|bmfont|phaser|godot|defold|rpgmaker <folder>: each file under a folder through reddo and back.
 
 Each file imports as a text of reddo, and that text exports as a file of the program. The file that comes out must have
 each bit of the file that went in. No difference passes, whatever its size or its cause. A note of an import tells of a
@@ -37,6 +37,7 @@ PROGRAMS = {
         "atlas", "camera", "collection", "collectionfactory", "collectionproxy", "collisionobject", "display_profiles", "factory",
         "font", "gamepads", "go", "gui", "input_binding", "label", "material", "model",
         "particlefx", "render", "sound", "sprite", "texture_profiles", "tilegrid", "tilemap", "tilesource")},
+    "rpgmaker": {".json": ""},
     "bmfont": {".fnt": ".font", ".xml": ".font", ".bin": ".font"},
 }
 
@@ -67,6 +68,8 @@ def version_of(data, program):
         return "format " + (found.group(1).decode() if found else "none")
     if program == "defold":
         return "text"
+    if program == "rpgmaker":
+        return "map" if b'"encounterList"' in data else "list" if data.lstrip(b"\xef\xbb\xbf \r\n").startswith(b"[") else "system"
     if program == "phaser":
         return data[4:7].decode(errors="replace")
     if program == "bmfont":
@@ -99,6 +102,8 @@ def is_file(data, program):
         return re.match(rb"(?:\s*;[^\n]*\n)*\s*\[gd_", data) is not None
     if program == "defold":
         return re.match(rb"\s*(?:#[^\n]*\s*)*\w+\s*[:{]|\s*$", data) is not None
+    if program == "rpgmaker":
+        return re.match(rb"\s*\[\s*null", data) is not None or b'"encounterList"' in data or b'"gameTitle"' in data
     if program == "phaser":
         return data.startswith(b"PCT:")
     if program == "bmfont":

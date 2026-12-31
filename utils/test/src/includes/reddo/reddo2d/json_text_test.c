@@ -423,6 +423,39 @@ static void lists_checked(void)
                "an element that does not close is a refusal at its line");
 }
 
+// whether the file `file` of RPG Maker comes back with each byte and with no note, and what its root is
+static int rpgmaker_trips(const char *file, unsigned int root)
+{
+    return (imported(REDDO2D_JSON_RPGMAKER, file) == REDDO2D_READ) && (s_notes[0] == '\0') && (s_root == root) &&
+           (exported(REDDO2D_JSON_RPGMAKER, s_text) == REDDO2D_READ) && same(s_file, file);
+}
+
+static void rpgmaker_checked(void)
+{
+    static const char s_map[] =
+        "{\n\"displayName\":\"\",\"encounterList\":[],\"height\":2,\"width\":2,\n"
+        "\"data\":[1,2,3,4,5,6,7,8],\n\"events\":[\nnull,\n"
+        "{\"id\":1,\"name\":\"a b\",\"pages\":[{\"list\":[{\"code\":101,\"indent\":0,"
+        "\"parameters\":[\"A\",0]},{\"code\":0,\"indent\":0,\"parameters\":[]}]}],\"x\":3}\n]\n}";
+    check_that(rpgmaker_trips(s_map, REDDO2D_JSON_MAP), "a map of RPG Maker comes back with its lines");
+    check_that(holds(s_text, "  data :\n    1 2\n    3 4\n    5 6\n    7 8\n  end\n") &&
+                   holds(s_text, "    item null\n") && holds(s_text, "        command code 0 indent 0 parameters []\n"),
+               "a row of tiles, a number with no event and a command have their lines");
+    check_that(
+        rpgmaker_trips("{\n\"encounterList\":[],\"width\":1,\n\"data\":[0],\n\"events\":[\n]\n}", REDDO2D_JSON_MAP),
+        "a map with no event comes back");
+    check_that(
+        rpgmaker_trips("[\nnull,\n{\"id\":1,\"name\":\"\"},\n{\"id\":2,\"flags\":[16,0]}\n]", REDDO2D_JSON_ASSET),
+        "a list of the database comes back with a line for each thing");
+    check_that(rpgmaker_trips("{\"gameTitle\":\"a\",\"list\":[{\"b\":true}]}", REDDO2D_JSON_ASSET),
+               "a file on one line comes back");
+    check_that(rpgmaker_trips("{\n  \"encounterList\": [],\n  \"width\": 2,\n  \"data\": [\n    1,\n    2\n  ],\n"
+                              "  \"events\": [\n    null\n  ]\n}\n",
+                              REDDO2D_JSON_MAP) &&
+                   holds(s_text, "format rpgmaker variant 1 tail 1\n"),
+               "a map with each value on its line is a variant");
+}
+
 // a key that no member has, and a body with no end, in a text with the order of the file
 static void order_refused(void)
 {
@@ -473,6 +506,7 @@ int program_main(int word_count, char **words)
     dragonbones_checked();
     atlases_checked();
     lists_checked();
+    rpgmaker_checked();
     order_refused();
     refusals_checked();
     return check_ended();

@@ -1,0 +1,67 @@
+rrs 1
+# The ruleset of the data files of RPG Maker MV and MZ for the texts of reddo (json_text.h). The files are those of the
+# folder `data` of a project, and the names are those of the core scripts of both programs.
+#
+# `print sheet 3` gives the lines of their editor. A list at the root has an item on each line. A map has its values on
+# one line, its tiles on the next one, and an event on each line after that. Each other file is one line. A tool for the
+# source can give each value a line of its own, with an indent of 2. That is the variant 1 of a text.
+#
+# The text has the members in the order of the file, and it leaves none out.
+ruleset rpgmaker
+version 1
+print sheet 3 order 1 indent 2 gap 2
+
+record map at root in encounterList
+member autoplayBgm value
+member autoplayBgs value
+member battleback1Name value
+member battleback2Name value
+member bgm object
+member bgs object
+member disableDashing value
+member displayName value
+member encounterList list
+member encounterStep value
+member height value
+member note value
+member parallaxLoopX value
+member parallaxLoopY value
+member parallaxName value
+member parallaxShow value
+member parallaxSx value
+member parallaxSy value
+member scrollType value
+member specifyBattleback value
+member tilesetId value
+member width value
+member data rows columns width print line
+member events list in event print lines
+
+record event
+member id value
+member meta object
+member name value
+member note value
+member pages list in page
+member x value
+member y value
+
+record page
+member conditions object
+member directionFix value
+member image object
+member list list in command
+member moveFrequency value
+member moveRoute object
+member moveSpeed value
+member moveType value
+member priorityType value
+member stepAnime value
+member through value
+member trigger value
+member walkAnime value
+
+record command
+member code value
+member indent value
+member parameters list

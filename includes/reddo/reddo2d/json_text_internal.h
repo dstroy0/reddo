@@ -161,6 +161,8 @@ void json_plist_string_put(VerbaLinea *out, StatementWord text, int entities);
 // the tree `tree` in the lines of a property list, with the same `limit`, for a ruleset with `print sheet 2`
 void json_plist_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
 #define JSON_SHEET_PLIST 2.0
+// the `print sheet` of the lines of RPG Maker (json_text_tree.c)
+#define JSON_SHEET_LINES 3.0
 
 // The statements for the blanks of the file `file` that are not those of `made`, the same JSON as its ruleset has it,
 // onto `out` (json_text_blank.c). `marks` has the marks of the format. 1, or 0 for two files with other words

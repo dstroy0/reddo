@@ -3,7 +3,7 @@
 // json_text.h: a JSON file of a game engine as a text of reddo, and back. GameMaker has rooms, tilesets and sprites,
 // and LDtk has projects and levels. DragonBones has skeletons and atlases, and Tiled has maps, tilesets and templates.
 // TexturePacker and Aseprite have atlases. The atlas of Cocos2d is a property list, an XML file with the values of a
-// JSON file (json_text_plist.c).
+// JSON file (json_text_plist.c). RPG Maker MV and MZ have maps, tilesets and their other data.
 //
 // The words of the text are those of the map text where both have them.
 //
@@ -27,6 +27,7 @@ typedef struct Reddo2dJsonTextCfg Reddo2dJsonTextCfg;
 #define REDDO2D_JSON_TILED 3u
 #define REDDO2D_JSON_TEXTUREPACKER 4u
 #define REDDO2D_JSON_COCOS 5u
+#define REDDO2D_JSON_RPGMAKER 6u
 
 // what the root of a file is: a map, a tileset, a sprite, a level, a skeleton, an atlas, or another thing
 #define REDDO2D_JSON_MAP 0u
