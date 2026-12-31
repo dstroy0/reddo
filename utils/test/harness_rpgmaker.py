@@ -28,8 +28,9 @@ Form = collections.namedtuple("Form", "rects edge frames passage time levels tab
 
 @functools.lru_cache(maxsize=64)
 def picture(path):
-    """The rows of an image as RGBA bytes, and its size."""
-    with open(path, "rb") as handle:
+    """The rows of an image as RGBA bytes, and its size. The first color is clear in an image whose path is a pair with `keyed`."""
+    keyed = isinstance(path, tuple)
+    with open(path[1] if keyed else path, "rb") as handle:
         data = handle.read()
     head, palette, clear, body = None, [], b"", b""
     for kind, part in harness_frames.chunks_of(data):
@@ -42,6 +43,7 @@ def picture(path):
         elif kind == b"IDAT":
             body += part
     width, height = head[:2]
+    clear = b"\0" if keyed else clear
     if head[2] == 8 and head[3] == 6 and not head[6]:
         rows, _ = harness_frames.rows_unfiltered(zlib.decompress(body), 0, width, height, 8, 4)
         return [bytes(row) for row in rows], width, height
@@ -216,7 +218,7 @@ def game_of(path):
     for number, body in re.findall(r"    tile id (\d+) :\n(.*?)\n    end\n", text, re.S):
         steps[int(number)] = [(int(tile), int(time)) for tile, time in re.findall(r"frame tileid (\d+) duration (\d+)", body)]
         flags[int(number)] = set(re.findall(r"property name (\w+) type bool value true", body))
-    objects = [tuple(int(each) for each in found) for found in re.findall(r"    object id (\d+)[^\n]*? x (\d+) y (\d+) width \d+ height \d+\n", text)]
+    objects = [tuple(int(each) for each in found) for found in re.findall(r"    object id (\d+)[^\n]*? x (-?\d+) y (-?\d+) width \d+ height \d+\n", text)]
     return layers, steps, flags, objects
 
 
@@ -244,7 +246,7 @@ def compared(project, form, game, page):
         kind, number = part
         frames = form.frames(number) if kind == "tile" else 1
         table = form.tables and kind == "tile" and 2816 <= number < 4352 and bool(flags[number] & 0x80)
-        shown = steps.get(tile) or [(tile, form.time)]
+        shown = steps.get(tile) or [(tile, 0)]
         if (len(shown) == 1) != (frames == 1) or frames % len(shown):
             return False
         for frame in range(frames):
@@ -254,7 +256,7 @@ def compared(project, form, game, page):
                 wanted = drawn(images, form.edge(number) if kind == "edge" else form.rects(number, frame, table), side)
             slot, time = shown[frame % len(shown)]
             left, top = slot % (made[1] // side) * side * 4, slot // (made[1] // side) * side
-            if time != form.time or not same(wanted, [row[left:left + side * 4] for row in made[0][top:top + side]]):
+            if steps.get(tile) and time != (form.time(number) if callable(form.time) else form.time) or not same(wanted, [row[left:left + side * 4] for row in made[0][top:top + side]]):
                 return False
         return True
 

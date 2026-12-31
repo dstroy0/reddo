@@ -1,10 +1,11 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // map_convert_rpgmaker_test.c: the check of a map of RPG Maker as a map for a game. First come the parts of the tiles.
-// Then a small map gives its layers, its flags, its water, its events and its image. A map of VX Ace and one of XP come
-// after it. Last are the refusals
+// Then a small map gives its layers, its flags, its water, its events and its image. A map of VX Ace, one of XP and one
+// of 2000 come after it. Last are the refusals
 #include "../../../../../../includes/reddo/reddo2d/atlas_convert.h"
 #include "../../../../../../includes/reddo/reddo2d/json_text.h"
+#include "../../../../../../includes/reddo/reddo2d/lcf_text.h"
 #include "../../../../../../includes/reddo/reddo2d/map.h"
 #include "../../../../../../includes/reddo/reddo2d/rpgmaker_tiles.h"
 #include "../../../../../../includes/reddo/reddo2d/ruby_text.h"
@@ -267,6 +268,118 @@ static void ruby_checked(void)
                "another file of Ruby gives no map");
 }
 
+// ---- the maps of 2000 and 2003 ----
+
+// The database beside a map of 2000. The first part of the lower layer has no open side, and the seventh is a wall. The
+// first tile of the upper layer goes over the characters, and the second one is a counter that is open at its foot
+// alone
+static int database_loaded(void *context, const char *path, char **bytes, embed_word *size)
+{
+    static const char s_database[] =
+        "format lcf\nDatabase :\n  chipsets :\n    Chipset 2 name \"a\" chipset_name \"land\" :\n"
+        "      terrain_data :\n        7 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 300\n      end\n"
+        "      passable_data_lower :\n        0 15 15 15 15 15 32\n      end\n"
+        "      passable_data_upper :\n        31 65\n      end\n"
+        "      animation_type 1\n      animation_speed 1\n    end\n  end\nend\n";
+    PlatformText file;
+    (void)context;
+    platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_lcf_text.exported, Reddo2dLcfTextCfg, .text = s_database, .length = length_of(s_database),
+                   .text_out = &file, .owner = g_view_owner, .line_out = &s_line);
+    // the file is below CHECK_TEXT
+    *size = (answer == REDDO2D_READ) ? (embed_word)platform_text_size(&file) : 0u;
+    *bytes = (*size != 0u) ? (char *)g_platform_guard->temporary_buf_alloc(*size, g_view_owner) : EMBED_NULL;
+    const int read = (*bytes != EMBED_NULL) && platform_text_read(&file, 0ULL, *bytes, *size);
+    platform_text_ended(&file);
+    return read && same(path, "RPG_RT.ldb");
+}
+
+// the chipset of the check. It is `keyed` of atlas_convert.h
+static int chipset_loaded(void *context, const char *path, Raster *raster)
+{
+    return same(path, "ChipSet/land") && image_loaded(context, path, raster);
+}
+
+// the image of a map of 2000, 32 tiles of 16 pixels across. It is `page_put` of atlas_convert.h
+static unsigned int chipset_page(void *context, const Raster *page)
+{
+    (void)context;
+    return ((page->width == 512u) && (page->height == 16u)) ? REDDO2D_READ : REDDO2D_RANGE;
+}
+
+// the text `text` of a map of 2000 as the map of a game into s_made: the answer
+static unsigned int chipset_converted(const char *text)
+{
+    PlatformText made;
+    platform_text_begun(&made, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const Reddo2dAtlasConvertCfg cfg = {.text = text,
+                                        .length = length_of(text),
+                                        .image = "a.game.png",
+                                        .file = database_loaded,
+                                        .keyed = chipset_loaded,
+                                        .page_put = chipset_page,
+                                        .text_out = &made,
+                                        .owner = g_view_owner,
+                                        .line_out = &s_line};
+    const unsigned int answer = reddo2d_map_rpgmaker_converted(&cfg);
+    text_kept(&made, s_made);
+    return answer;
+}
+
+static void chipset_checked(void)
+{
+    // the cells: water, a tile with four pictures, the front of a wall, and a plain tile under a counter
+    check_that(
+        (chipset_converted("format lcf\nMap chipset_id 2 width 4 height 1 :\n  lower_layer :\n    0 3000 4020 5000\n"
+                           "  end\n  upper_layer :\n    10000 10000 10000 10001\n  end\n  events :\n"
+                           "    Event 3 name \"Ship\" x -1 y 2\n  end\nend\n") == REDDO2D_READ) &&
+            has(s_made, "width 4 height 1 tilewidth 16 tileheight 16"),
+        "a map of 2000 gives a map");
+    check_that(has(s_made, "        frame tileid 0 duration 200\n        frame tileid 1 duration 200\n"
+                           "        frame tileid 2 duration 200\n      end\n") &&
+                   has(s_made, "        frame tileid 5 duration 100\n        frame tileid 6 duration 100\n      end\n"),
+               "its water goes in a circle at the fast time, and the other tile has four pictures");
+    check_that(has(s_made, "name \"layer 1\" width 4 height 1 :\n    data encoding csv :\n      1 4 8 9\n") &&
+                   has(s_made, "name \"layer 2\" width 4 height 1 :\n    data encoding csv :\n      0 0 0 11\n") &&
+                   has(s_made, "name \"over 2\" width 4 height 1 :\n    data encoding csv :\n      10 10 10 0\n"),
+               "a tile over the characters goes over the events");
+    check_that(has(s_made, "    data encoding csv :\n      12 0 0 13\n") &&
+                   has(s_made, "        property name no_up type bool value true\n"
+                               "        property name counter type bool value true\n") &&
+                   has(s_made, "        property name terrain_7 type bool value true\n") &&
+                   has(s_made, "        property name terrain_300 type bool value true\n"),
+               "the front of a wall is open, and a terrain can have a number past 255");
+    check_that(has(s_made, "    object id 3 name \"Ship\" x -16 y 32 width 16 height 16\n"),
+               "an event can stand outside the map");
+    check_that(chipset_converted("format lcf\nMap chipset_id 9 :\n  lower_layer :\n    0\n  end\nend\n") ==
+                   REDDO2D_NO_IMAGE,
+               "a map with no chipset is a refusal");
+}
+
+static void chipset_tiles_checked(void)
+{
+    RpgmakerPart parts[RPGMAKER_PARTS];
+    check_that((rpgmaker_chip_tile(0u, 0) == 1u) && (rpgmaker_chip_tile(3150u, 0) == 0u) &&
+                   (rpgmaker_chip_tile(5143u, 0) == 5144u) && (rpgmaker_chip_tile(5144u, 0) == 0u) &&
+                   (rpgmaker_chip_tile(10143u, 1) == 6144u) && (rpgmaker_chip_tile(5000u, 1) == 0u),
+               "each number of a tile of 2000 has its place, and another one is no tile");
+    check_that((rpgmaker_chip_part(1u) == 0u) && (rpgmaker_chip_part(3101u) == 5u) &&
+                   (rpgmaker_chip_part(4551u) == 17u) && (rpgmaker_chip_part(5144u) == 161u) &&
+                   (rpgmaker_chip_part(6144u) == 305u) && (rpgmaker_chip_part(0u) > 305u),
+               "each tile has its part of the database");
+    // the second shore with the shape 46, which is an outer corner in each quarter
+    check_that((rpgmaker_chip_parts(1047u, 1u, parts) == 4u) && (parts[0].from_x == 16u) && (parts[0].from_y == 0u) &&
+                   (parts[3].from_x == 18u) && (parts[3].from_y == 2u),
+               "a shore has its corners in the first row");
+    // deep water in the first quarter alone
+    check_that((rpgmaker_chip_parts(51u, 2u, parts) == 4u) && (parts[0].from_x == 8u) && (parts[0].from_y == 20u) &&
+                   (parts[1].from_x == 10u) && (parts[1].from_y == 16u),
+               "a bit of a tile of water makes its quarter deep");
+    check_that((rpgmaker_chip_parts(4550u, 0u, parts) == 4u) && (parts[0].from_x == 24u) && (parts[0].from_y == 48u),
+               "the last shape of an autotile is the tile alone");
+}
+
 static void xp_tiles_checked(void)
 {
     RpgmakerPart parts[RPGMAKER_PARTS];
@@ -366,7 +479,9 @@ int program_main(int word_count, char **words)
     tiles_checked();
     maps_checked();
     xp_tiles_checked();
+    chipset_tiles_checked();
     ruby_checked();
+    chipset_checked();
     refusals_checked();
     return check_ended();
 }

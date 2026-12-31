@@ -56,4 +56,19 @@ unsigned int rpgmaker_xp_image(unsigned int tile);
 // image has one tile in each picture
 unsigned int rpgmaker_xp_parts(unsigned int tile, unsigned int picture, int small, RpgmakerPart *parts);
 
+// A tile of 2000 and 2003 by the number `number` of the file, in the upper layer where `upper` is 1. The tiles of both
+// layers go into one row of numbers from 1 on. The answer is 0 for a number of no tile
+unsigned int rpgmaker_chip_tile(unsigned int number, int upper);
+// the part of the database with the passage of such a tile: 0 to 161 for the lower layer, then 144 for the upper one.
+// It is a number past them for no tile
+unsigned int rpgmaker_chip_part(unsigned int tile);
+// whether the tile is the front of a wall with an edge at its top
+int rpgmaker_chip_wall(unsigned int tile);
+// 0 for a tile that draws, as a map has one image, else RPGMAKER_IMAGES
+unsigned int rpgmaker_chip_image(unsigned int tile);
+// the pictures of the tile: three for water, four for the three tiles after it, else one
+unsigned int rpgmaker_chip_pictures(unsigned int tile);
+// the parts of the picture `picture` of the tile into `parts`, and their count
+unsigned int rpgmaker_chip_parts(unsigned int tile, unsigned int picture, RpgmakerPart *parts);
+
 #endif

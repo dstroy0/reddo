@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // map_convert_rpgmaker.c: a map of RPG Maker as a map text that a game reads (map_text.h), with the image of its tiles.
-// It takes those of MV and MZ, of VX Ace and of XP. The source is `Tilemap` of rmmz_core.js and `Game_Map` of
-// rmmz_objects.js.
+// It takes those of MV and MZ, of VX Ace, of XP, and of 2000 and 2003. The source is `Tilemap` of rmmz_core.js and
+// `Game_Map` of rmmz_objects.js.
 //
 // RPG Maker makes an autotile from four quarters of its image. The number of the tile tells which quarters. Thus the
 // image of the map has each tile whole, and only the tiles that the map shows. A tile of water has its three pictures
@@ -23,14 +23,17 @@
 // the tiles in a row of the image, and the time of a picture of the water: 30 steps of 60 in a second
 #define RPG_COLUMNS 32u
 #define RPG_TIME 500u
+// the time of a picture of a tile of 2000 and 2003 that is no water: 6 steps of 60 in a second
+#define RPG_TIME_CHIPSET 100u
 
 // The keys of what the image has: a tile, the edge of a table, a shadow, a passage and a region. A passage is its
 // sides, then its kinds, then its terrain, each of four bits
 #define RPG_KEY_EDGE RPGMAKER_TILES
 #define RPG_KEY_SHADOW (RPG_KEY_EDGE + RPGMAKER_TILES)
 #define RPG_KEY_PASSAGE (RPG_KEY_SHADOW + 16u)
+#define RPG_REGION_NUMBERS 65536u
 #define RPG_KEY_REGION (RPG_KEY_PASSAGE + 4096u)
-#define RPG_KEYS (RPG_KEY_REGION + 256u)
+#define RPG_KEYS (RPG_KEY_REGION + RPG_REGION_NUMBERS)
 #define RPG_KINDS_AT 4u
 #define RPG_TERRAIN_AT 8u
 
@@ -53,12 +56,31 @@ static const char *const s_kinds[] = {"ladder", "bush", "counter", "damage"};
 
 // ---- the read ----
 
-// whether the text of the map is that of a file of Ruby
-static int rpg_ruby(const RpgMap *map)
+// a reader of a map: its map, its tileset and its events, as map_convert_rpgmaker_internal.h has them
+typedef struct
+{
+    const char *format;
+    void (*map)(RpgMap *map);
+    unsigned int (*tileset)(RpgMap *map);
+    void (*events)(const RpgMap *map, VerbaLinea *out);
+} RpgReader;
+
+static const RpgReader s_readers[] = {{"ruby", rpg_ruby_map_read, rpg_ruby_tileset_read, rpg_ruby_events_put},
+                                      {"lcf", rpg_lcf_map_read, rpg_lcf_tileset_read, rpg_lcf_events_put},
+                                      {"rpgmaker", rpg_json_map_read, rpg_json_tileset_read, rpg_json_events_put}};
+#define RPG_READERS (EMBED_SIZEOF(s_readers) / EMBED_SIZEOF(s_readers[0]))
+
+// the reader of the text of the map by its first statement, that of MV for a text of another program
+static const RpgReader *rpg_reader(const RpgMap *map)
 {
     AtlasWalk walk = {.text = {map->args->text, map->args->length}};
-    return atlas_walk_next(&walk) && (walk.count > 1u) && statement_word_is(walk.words[0], "format") &&
-           statement_word_is(walk.words[1], "ruby");
+    const int is = atlas_walk_next(&walk) && (walk.count > 1u) && statement_word_is(walk.words[0], "format");
+    unsigned int at = 0u;
+    while (((at + 1u) < RPG_READERS) && !(is && statement_word_is(walk.words[1], s_readers[at].format)))
+    {
+        at += 1u;
+    }
+    return &s_readers[at];
 }
 
 unsigned int rpg_whole(StatementWord word, unsigned int most)
@@ -75,6 +97,23 @@ unsigned int rpg_member(const AtlasWalk *walk, unsigned int from, const char *me
     {
         value =
             statement_word_is(walk->words[at], member) ? rpg_whole(walk->words[at + 1u], REDDO2D_MAP_PLACES) : value;
+    }
+    return value;
+}
+
+int rpg_cell(StatementWord word, int value)
+{
+    double number = 0.0;
+    const int is = (word.length != 0u) && (statement_number(word, &number) == REDDO2D_READ);
+    // the comparisons come first, and thus the cast holds its number
+    return (is && (number >= -32768.0) && (number <= 32767.0)) ? (int)number : value;
+}
+
+int rpg_cell_member(const AtlasWalk *walk, unsigned int from, const char *member, int value)
+{
+    for (unsigned int at = from; (at + 1u) < walk->count; at += 2u)
+    {
+        value = statement_word_is(walk->words[at], member) ? rpg_cell(walk->words[at + 1u], value) : value;
     }
     return value;
 }
@@ -97,7 +136,7 @@ void rpg_numbers(AtlasWalk *walk, embed_u32 *numbers, embed_word count)
     }
 }
 
-int rpg_path(const char *folder, StatementWord name, char *path)
+int rpg_path(const char *folder, StatementWord name, const char *end, char *path)
 {
     path[0] = '\0';
     if ((name.length == 0u) || statement_word_is(name, "null"))
@@ -107,7 +146,7 @@ int rpg_path(const char *folder, StatementWord name, char *path)
     VerbaLinea line = mmgr_line_over(path, RPG_PATH);
     mmgr_line_put(&line, folder);
     godot_plain_put(&line, name);
-    mmgr_line_put(&line, ".png");
+    mmgr_line_put(&line, end);
     return mmgr_line_finish(&line) != 0u;
 }
 
@@ -136,7 +175,9 @@ static unsigned int rpg_flags(const RpgMap *map, unsigned int tile)
 // the image of a tile, RPGMAKER_IMAGES for one that does not draw
 static unsigned int rpg_image(const RpgMap *map, unsigned int tile)
 {
-    return (map->form == RPG_FORM_XP) ? rpgmaker_xp_image(tile) : rpgmaker_tile_image(tile);
+    return (map->form == RPG_FORM_CHIPSET) ? rpgmaker_chip_image(tile)
+           : (map->form == RPG_FORM_XP)    ? rpgmaker_xp_image(tile)
+                                           : rpgmaker_tile_image(tile);
 }
 
 // the tile where it draws and has an image, else 0
@@ -149,7 +190,7 @@ static unsigned int rpg_drawn(const RpgMap *map, unsigned int tile)
 // whether the tile is a counter that draws its legs, as a tile of the second image does
 static int rpg_table(const RpgMap *map, unsigned int tile)
 {
-    return (map->form != RPG_FORM_XP) && (rpgmaker_tile_image(tile) == RPGMAKER_IMAGE_A2) &&
+    return (map->form == RPG_FORM_AUTOTILES) && (rpgmaker_tile_image(tile) == RPGMAKER_IMAGE_A2) &&
            ((rpg_flags(map, tile) & RPG_FLAG_COUNTER) != 0u);
 }
 
@@ -169,10 +210,10 @@ static unsigned int rpg_edge(const RpgMap *map, unsigned int column, unsigned in
 }
 
 // The passage of a cell, 0 for one with nothing of its own. The first tile from the top with no star tells of a side.
-// In XP a tile with a priority can close a side, and only one with none can open it
+// In XP, 2000 and 2003 a tile with a priority can close a side, and only one with none can open it
 static unsigned int rpg_passage(const RpgMap *map, unsigned int column, unsigned int row)
 {
-    const int xp = map->form == RPG_FORM_XP;
+    const int xp = map->form != RPG_FORM_AUTOTILES;
     unsigned int open = 0u;
     unsigned int closed = 0u;
     unsigned int kinds = 0u;
@@ -207,7 +248,7 @@ static unsigned int rpg_key(const RpgMap *map, unsigned int layer, unsigned int 
         number = rpg_passage(map, column, row);
         return (number != 0u) ? (RPG_KEY_PASSAGE + number) : 0u;
     case RPG_LAYER_REGION:
-        number = rpg_at(map, RPG_REGIONS, column, row) & 0xffu;
+        number = rpg_at(map, RPG_REGIONS, column, row) % RPG_REGION_NUMBERS;
         return (number != 0u) ? (RPG_KEY_REGION + number) : 0u;
     default:
         number = rpg_at(map, s_data[layer], column, row);
@@ -219,12 +260,41 @@ static unsigned int rpg_key(const RpgMap *map, unsigned int layer, unsigned int 
 // the pictures of the key: more than one for a tile of water
 static unsigned int rpg_pictures(const RpgMap *map, unsigned int key)
 {
+    if (map->form == RPG_FORM_CHIPSET)
+    {
+        return (key < RPG_KEY_EDGE) ? rpgmaker_chip_pictures(key) : 1u;
+    }
     if (map->form == RPG_FORM_XP)
     {
         const unsigned int image = (key < RPG_KEY_EDGE) ? rpgmaker_xp_image(key) : RPGMAKER_IMAGES;
         return (image < RPGMAKER_XP_AUTOTILES) ? map->pictures[image] : 1u;
     }
     return (key < RPG_KEY_EDGE) ? rpgmaker_tile_pictures(key) : 1u;
+}
+
+// the steps of the animation of the key, 1 for a tile that stands still
+static unsigned int rpg_steps(const RpgMap *map, unsigned int key)
+{
+    const unsigned int pictures = rpg_pictures(map, key);
+    if (map->form == RPG_FORM_CHIPSET)
+    {
+        // the water of 2000 and 2003 goes there and back, or in a circle
+        return ((pictures == 3u) && (map->cyclic == 0u)) ? 4u : pictures;
+    }
+    return ((map->form == RPG_FORM_AUTOTILES) && (key < RPG_KEY_EDGE)) ? rpgmaker_tile_steps(key) : pictures;
+}
+
+// The picture of the step `step`. The water goes over its three pictures and back
+static unsigned int rpg_step(const RpgMap *map, unsigned int key, unsigned int step)
+{
+    return ((step == 3u) && (rpg_pictures(map, key) == 3u)) ? 1u : step;
+}
+
+// the time of a picture of the key in milliseconds. The tiles with four pictures of 2000 and 2003 have a time of their
+// own
+static unsigned int rpg_time(const RpgMap *map, unsigned int key)
+{
+    return ((map->form == RPG_FORM_CHIPSET) && (rpg_pictures(map, key) == 4u)) ? RPG_TIME_CHIPSET : map->time;
 }
 
 // the flags of the text that the passages of the map have, each a bit: the sides, `solid`, the kinds, and the terrains
@@ -337,7 +407,11 @@ static void rpg_image_put(const RpgMap *map, unsigned int at, const Raster *imag
         {
             RpgmakerPart parts[RPGMAKER_PARTS];
             unsigned int count = 0u;
-            if (map->form == RPG_FORM_XP)
+            if (map->form == RPG_FORM_CHIPSET)
+            {
+                count = rpgmaker_chip_parts(tile, picture, parts);
+            }
+            else if (map->form == RPG_FORM_XP)
             {
                 const int small = (at < RPGMAKER_XP_AUTOTILES) && (map->small[at] != 0u);
                 count = rpgmaker_xp_parts(tile, picture, small, parts);
@@ -410,7 +484,10 @@ static unsigned int rpg_page_put(const RpgMap *map)
         if (rpg_image_used(map, at))
         {
             Raster image = {.pixels = EMBED_NULL};
-            answer = map->args->pixels(map->args->context, map->paths[at], &image) ? REDDO2D_READ : REDDO2D_NO_IMAGE;
+            int (*const loaded)(void *, const char *, Raster *) =
+                (map->form == RPG_FORM_CHIPSET) ? map->args->keyed : map->args->pixels;
+            answer = ((loaded != EMBED_NULL) && loaded(map->args->context, map->paths[at], &image)) ? REDDO2D_READ
+                                                                                                    : REDDO2D_NO_IMAGE;
             if (answer == REDDO2D_READ)
             {
                 rpg_image_put(map, at, &image, &page);
@@ -496,8 +573,7 @@ static void rpg_tileset_put(const RpgMap *map, VerbaLinea *out)
     for (unsigned int key = 1u; key < RPG_KEYS; key += 1u)
     {
         const unsigned int slot = map->slots[key];
-        const int xp = map->form == RPG_FORM_XP;
-        const unsigned int steps = xp ? rpg_pictures(map, key) : ((key < RPG_KEY_EDGE) ? rpgmaker_tile_steps(key) : 1u);
+        const unsigned int steps = rpg_steps(map, key);
         const int flagged = key > RPG_KEY_PASSAGE;
         if ((slot == 0u) || (!flagged && (steps == 1u)))
         {
@@ -508,7 +584,7 @@ static void rpg_tileset_put(const RpgMap *map, VerbaLinea *out)
         mmgr_line_put(out, flagged ? " :\n      properties :\n" : " :\n      animation :\n");
         if (key > RPG_KEY_REGION)
         {
-            rpg_flag_put(out, "region", key - RPG_KEY_REGION);
+            rpg_flag_put(out, map->regions, key - RPG_KEY_REGION);
         }
         else if (flagged)
         {
@@ -517,9 +593,8 @@ static void rpg_tileset_put(const RpgMap *map, VerbaLinea *out)
         for (unsigned int step = 0u; !flagged && (step < steps); step += 1u)
         {
             mmgr_line_put(out, "        frame");
-            // the water goes over its three pictures and back, and a fall goes over them in a circle
-            rpg_number_put(out, "tileid", slot - 1u + (((step == 3u) && !xp) ? 1u : step));
-            rpg_number_put(out, "duration", map->time);
+            rpg_number_put(out, "tileid", slot - 1u + rpg_step(map, key, step));
+            rpg_number_put(out, "duration", rpg_time(map, key));
             mmgr_line_ch(out, '\n');
         }
         mmgr_line_put(out, "      end\n    end\n");
@@ -542,7 +617,7 @@ static int rpg_layer_put(const RpgMap *map, unsigned int layer, unsigned int num
     mmgr_line_put(out, "  layer");
     rpg_number_put(out, "id", number);
     mmgr_line_put(out, " name \"");
-    mmgr_line_put(out, s_layers[layer]);
+    mmgr_line_put(out, (layer == RPG_LAYER_REGION) ? map->regions : s_layers[layer]);
     mmgr_line_put(out, "\"");
     rpg_number_put(out, "width", map->width);
     rpg_number_put(out, "height", map->height);
@@ -562,8 +637,7 @@ static int rpg_layer_put(const RpgMap *map, unsigned int layer, unsigned int num
     return 1;
 }
 
-void rpg_object_put(const RpgMap *map, unsigned int number, StatementWord name, unsigned int column, unsigned int row,
-                    VerbaLinea *out)
+void rpg_object_put(const RpgMap *map, unsigned int number, StatementWord name, int column, int row, VerbaLinea *out)
 {
     mmgr_line_put(out, "    object");
     rpg_number_put(out, "id", number);
@@ -574,8 +648,19 @@ void rpg_object_put(const RpgMap *map, unsigned int number, StatementWord name, 
         (void)mmgr_line_put_n(out, name.text, name.length);
         mmgr_line_put(out, "\"");
     }
-    rpg_number_put(out, "x", column * map->side);
-    rpg_number_put(out, "y", row * map->side);
+    else if ((name.length != 0u) && (map->args->notes_out != EMBED_NULL))
+    {
+        VerbaLinea *const notes = &map->args->notes_out->line;
+        mmgr_line_put(notes, "0: the name of the event ");
+        mmgr_line_decimal(notes, number, 1u);
+        mmgr_line_put(notes, " is too long for a map of a game, which has its number alone\n");
+    }
+    // a place is a number of 16 bits, and a side is RPG_SIDE_MOST at most
+    const int places[2] = {column * (int)map->side, row * (int)map->side};
+    mmgr_line_put(out, " x ");
+    mmgr_line_decimal_signed(out, places[0]);
+    mmgr_line_put(out, " y ");
+    mmgr_line_decimal_signed(out, places[1]);
     rpg_number_put(out, "width", map->side);
     rpg_number_put(out, "height", map->side);
     mmgr_line_ch(out, '\n');
@@ -587,14 +672,7 @@ static void rpg_events_put(const RpgMap *map, unsigned int number, VerbaLinea *o
     mmgr_line_put(out, "  objectgroup");
     rpg_number_put(out, "id", number);
     mmgr_line_put(out, " name events :\n");
-    if (rpg_ruby(map))
-    {
-        rpg_ruby_events_put(map, out);
-    }
-    else
-    {
-        rpg_json_events_put(map, out);
-    }
+    rpg_reader(map)->events(map, out);
     mmgr_line_put(out, "  end\n");
 }
 
@@ -628,10 +706,10 @@ unsigned int reddo2d_map_rpgmaker_converted(const Reddo2dAtlasConvertCfg *args)
     map.side = RPG_SIDE;
     map.levels = RPG_SHADOWS;
     map.time = RPG_TIME;
+    map.regions = "region";
     *args->line_out = 0u;
-    const int ruby = rpg_ruby(&map);
-    void (*const read)(RpgMap *) = ruby ? rpg_ruby_map_read : rpg_json_map_read;
-    read(&map);
+    const RpgReader *const reader = rpg_reader(&map);
+    reader->map(&map);
     // each side is REDDO2D_MAP_PLACES at most, and thus the product fits
     const embed_u64 places = (embed_u64)map.width * map.height;
     if ((places == 0u) || (places > REDDO2D_MAP_PLACES))
@@ -650,8 +728,8 @@ unsigned int reddo2d_map_rpgmaker_converted(const Reddo2dAtlasConvertCfg *args)
     map.slots = cell;
     map.flags = cell + RPG_KEYS;
     map.data = map.flags + RPGMAKER_TILES;
-    read(&map);
-    unsigned int answer = ruby ? rpg_ruby_tileset_read(&map) : rpg_json_tileset_read(&map);
+    reader->map(&map);
+    unsigned int answer = reader->tileset(&map);
     const int sided = (map.side != 0u) && (map.side <= RPG_SIDE_MOST) && ((map.side % 4u) == 0u);
     answer = ((answer == REDDO2D_READ) && !sided) ? REDDO2D_RANGE : answer;
     for (embed_word at = 0u; (map.form == RPG_FORM_XP) && (at < (embed_word)(places * map.levels)); at += 1u)
@@ -663,8 +741,8 @@ unsigned int reddo2d_map_rpgmaker_converted(const Reddo2dAtlasConvertCfg *args)
         if (!rpg_slots(&map) && (args->notes_out != EMBED_NULL))
         {
             mmgr_line_put(&args->notes_out->line,
-                          "0: the map has more regions than a game can hold flags, and thus the "
-                          "map of the game has no region\n");
+                          "0: the map has more regions or terrains than a game can hold flags, and thus the "
+                          "map of the game has none\n");
         }
         answer = (map.tiles != 0u) ? rpg_page_put(&map) : REDDO2D_READ;
         if ((answer == REDDO2D_READ) && (map.tiles != 0u))

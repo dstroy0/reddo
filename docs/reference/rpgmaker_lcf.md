@@ -17,9 +17,8 @@ The first line writes the text `Map0001.lmu.lcf` beside the file, and the second
 text. The new file has each byte of the first one, as long as nobody changed the text. A change of the text changes only
 its own place in the file.
 
-A game of reddo does not play such a map. The text is for a look at the file, for a compare of two versions, and for a
-change by hand or by a program. The newer versions of RPG Maker have other files:
-[XP, VX and VX Ace](rpgmaker_ruby.md), and [MV and MZ](rpgmaker_format.md).
+A game does not play the text. For a map, the import also writes a [map for a game](#the-map-for-a-game).
+The newer versions of RPG Maker have other files: [XP, VX and VX Ace](rpgmaker_ruby.md), and [MV and MZ](rpgmaker_format.md).
 
 ## A map
 
@@ -66,6 +65,30 @@ end
 
 A file leaves out most values that are the default of RPG Maker, and the text does too. A map with no `width` has 20 tiles
 in a row, and one with no `height` has 15 rows.
+
+## The map for a game
+
+An import of a map in its project also writes `Map0001.game.map` and `Map0001.game.png`. They are like those of
+[a map of MV](rpgmaker_format.md#the-map-for-a-game). The side of a tile is 16 pixels.
+
+```text
+map harbor Map0001.game.map
+```
+
+The chipset comes from the database `RPG_RT.ldb` beside the map, and its image from the folder `ChipSet`. The image can be
+a `.png`, an `.xyz` or a `.bmp` file. The first color of its palette is clear, as in RPG Maker. A second color with the
+same numbers is not.
+
+- `layer 1` and `layer 2` are the lower and the upper layer of the map. A tile that goes over the characters is in
+  `over 1` or `over 2`.
+- The water has three pictures. They go there and back or in a circle, at the speed that the chipset gives.
+- `solid`, `no_down`, `no_left`, `no_right`, `no_up` and `counter` are the passage of a cell. The front of a wall is open
+  at its edge, as in RPG Maker.
+- `terrain_1` and the numbers after it are the terrain of the lower tile. The layer `terrain` has them.
+- An event can stand outside the map, and its place is then below 0.
+
+The import writes no map for a game where the database or the image is not in the project, and it says so. The images of
+the RTP are not in a project. Copy them into its folder `ChipSet` first.
 
 ## The commands
 

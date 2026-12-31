@@ -164,7 +164,7 @@ static int ruby_names_read(RpgMap *map, AtlasWalk *walk, const char *member, con
     for (unsigned int at = from + 1u; ((at + 1u) < past) && (put < count); at += 1u)
     {
         const int name = !ruby_encoding(walk, at);
-        fits = (!name || rpg_path(folder, walk->words[at], map->paths[put])) && fits;
+        fits = (!name || rpg_path(folder, walk->words[at], ".png", map->paths[put])) && fits;
         put += name ? 1u : 0u;
     }
     const int bodied = walk->body && (from == 1u) && statement_word_is(walk->words[1], "list");
@@ -172,7 +172,7 @@ static int ruby_names_read(RpgMap *map, AtlasWalk *walk, const char *member, con
     while (bodied && atlas_walk_next(walk) && (walk->inside >= own))
     {
         const int named = (walk->count >= 2u) && (put < count);
-        fits = (!named || rpg_path(folder, walk->words[walk->count - 1u], map->paths[put])) && fits;
+        fits = (!named || rpg_path(folder, walk->words[walk->count - 1u], ".png", map->paths[put])) && fits;
         put += 1u;
     }
     return fits;
@@ -214,7 +214,8 @@ static int ruby_tileset_member(RpgMap *map, AtlasWalk *walk)
         return 1;
     }
     const StatementWord name = ruby_word(walk, "tileset_name", (StatementWord){"", 0u});
-    const int tileset = (name.length == 0u) || rpg_path("../Graphics/Tilesets/", name, map->paths[RPGMAKER_XP_TILESET]);
+    const int tileset =
+        (name.length == 0u) || rpg_path("../Graphics/Tilesets/", name, ".png", map->paths[RPGMAKER_XP_TILESET]);
     const int xp = map->form == RPG_FORM_XP;
     const char *const folder = xp ? "../Graphics/Autotiles/" : "../Graphics/Tilesets/";
     return ruby_names_read(map, walk, xp ? "autotile_names" : "tileset_names", folder,
@@ -306,8 +307,8 @@ void rpg_ruby_events_put(const RpgMap *map, VerbaLinea *out)
         int body = walk.body;
         StatementWord name = {"", 0u};
         unsigned int number = 0u;
-        unsigned int column = 0u;
-        unsigned int row = 0u;
+        int column = 0;
+        int row = 0;
         // the pairs of the event itself, and then those of each member in its body
         while (inside)
         {
@@ -315,8 +316,8 @@ void rpg_ruby_events_put(const RpgMap *map, VerbaLinea *out)
             const int member = (walk.depth == 2u) || ((walk.depth == own) && (from == 0u));
             name = member ? ruby_word(&walk, "name", name) : name;
             number = member ? ruby_number(&walk, "id", number) : number;
-            column = member ? ruby_number(&walk, "x", column) : column;
-            row = member ? ruby_number(&walk, "y", row) : row;
+            column = member ? rpg_cell(ruby_word(&walk, "x", (StatementWord){"", 0u}), column) : column;
+            row = member ? rpg_cell(ruby_word(&walk, "y", (StatementWord){"", 0u}), row) : row;
             inside = body && atlas_walk_next(&walk) && (walk.inside >= own);
         }
         rpg_object_put(map, number, name, column, row, out);

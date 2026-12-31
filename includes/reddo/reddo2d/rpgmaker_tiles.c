@@ -208,6 +208,50 @@ unsigned int rpgmaker_edge_parts(unsigned int tile, RpgmakerPart *parts)
     return 2u;
 }
 
+// the quarter `at` of the tile at `column`, `row` of an image, at the same quarter of a tile
+static RpgmakerPart tile_quarter(unsigned int column, unsigned int row, unsigned int at)
+{
+    const unsigned int across = at % 2u;
+    const unsigned int down = at / 2u;
+    return (RpgmakerPart){.from_x = ((column * 2u) + across) * 2u,
+                          .from_y = ((row * 2u) + down) * 2u,
+                          .width = 2u,
+                          .height = 2u,
+                          .x = across * 2u,
+                          .y = down * 2u};
+}
+
+// The tile of a block that gives the quarter `at` of the shape `shape`: its column as the answer, and its row into
+// `row`.
+//
+// XP, 2000 and 2003 have such a block, and its shapes have the edges and the corners of the same shapes of a floor. The
+// first row of the block has a tile alone and the four inner corners. The three rows below it have an edge all round.
+// The edges of the shape tell which tile gives a quarter
+static unsigned int tile_block_quarter(unsigned int shape, unsigned int at, unsigned int *row)
+{
+    const unsigned char (*const quarters)[2] = s_floors[shape];
+    int left = 0;
+    int right = 0;
+    int top = 0;
+    int bottom = 0;
+    for (unsigned int each = 0u; each < 4u; each += 1u)
+    {
+        const int block = quarters[each][1] >= 2u;
+        left = (block && (quarters[each][0] == 0u)) || left;
+        right = (block && (quarters[each][0] == 3u)) || right;
+        top = (block && (quarters[each][1] == 2u)) || top;
+        bottom = (block && (quarters[each][1] == 5u)) || bottom;
+    }
+    if (quarters[at][1] < 2u)
+    {
+        *row = 0u;
+        return (shape == (TILES_SHAPES - 1u)) ? 0u : 2u;
+    }
+    // the edge of the own side goes first, then that of the other side, and a quarter with none is in the middle
+    *row = ((at / 2u) == 0u) ? (top ? 1u : (bottom ? 3u : 2u)) : (bottom ? 3u : (top ? 1u : 2u));
+    return ((at % 2u) == 0u) ? (left ? 0u : (right ? 2u : 1u)) : (right ? 2u : (left ? 0u : 1u));
+}
+
 unsigned int rpgmaker_xp_image(unsigned int tile)
 {
     const unsigned int group = tile / TILES_SHAPES;
@@ -230,38 +274,152 @@ unsigned int rpgmaker_xp_parts(unsigned int tile, unsigned int picture, int smal
         parts[0] = (RpgmakerPart){.from_x = picture * 4u, .width = 4u, .height = 4u};
         return 1u;
     }
-    // A shape of XP has the edges and the corners of the same shape of a floor. The first row of the image has a tile
-    // alone and the four inner corners. The three rows below it are a block with an edge all round. The edges of the
-    // shape tell which tile of that block gives a quarter
-    const unsigned char (*const quarters)[2] = s_floors[tile % TILES_SHAPES];
-    const int alone = (tile % TILES_SHAPES) == (TILES_SHAPES - 1u);
-    int left = 0;
-    int right = 0;
-    int top = 0;
-    int bottom = 0;
     for (unsigned int at = 0u; at < 4u; at += 1u)
     {
-        const int block = quarters[at][1] >= 2u;
-        left = (block && (quarters[at][0] == 0u)) || left;
-        right = (block && (quarters[at][0] == 3u)) || right;
-        top = (block && (quarters[at][1] == 2u)) || top;
-        bottom = (block && (quarters[at][1] == 5u)) || bottom;
-    }
-    for (unsigned int at = 0u; at < 4u; at += 1u)
-    {
-        const unsigned int across = at % 2u;
-        const unsigned int down = at / 2u;
-        // the edge of the own side goes first, then that of the other side, and a quarter with none is in the middle
-        const unsigned int column = (across == 0u) ? (left ? 0u : (right ? 2u : 1u)) : (right ? 2u : (left ? 0u : 1u));
-        const unsigned int row = (down == 0u) ? (top ? 1u : (bottom ? 3u : 2u)) : (bottom ? 3u : (top ? 1u : 2u));
-        const int corner = quarters[at][1] < 2u;
-        const unsigned int from_x = corner ? (alone ? 0u : 2u) : column;
-        parts[at] = (RpgmakerPart){.from_x = (picture * 12u) + (((from_x * 2u) + across) * 2u),
-                                   .from_y = (((corner ? 0u : row) * 2u) + down) * 2u,
-                                   .width = 2u,
-                                   .height = 2u,
-                                   .x = across * 2u,
-                                   .y = down * 2u};
+        unsigned int row = 0u;
+        const unsigned int column = tile_block_quarter(tile % TILES_SHAPES, at, &row);
+        parts[at] = tile_quarter((picture * 3u) + column, row, at);
     }
     return 4u;
+}
+
+// ---- the tiles of 2000 and 2003 ----
+
+// The first number of each block of the file. The water goes from 0, and then come the three tiles with four pictures.
+// The autotiles follow them, and then the other tiles of the lower layer. Those of the upper layer are the last, and
+// CHIP_UPPER_AT is where they go in the row of the tiles
+#define CHIP_MOVES 3000u
+#define CHIP_AUTOTILES 4000u
+#define CHIP_LOWER 5000u
+#define CHIP_UPPER 10000u
+#define CHIP_UPPER_AT 6000u
+// the tiles of each layer that are no autotiles, and the numbers of an autotile or of a tile with four pictures
+#define CHIP_PLAIN 144u
+#define CHIP_STRIDE 50u
+#define CHIP_WATERS 47u
+
+unsigned int rpgmaker_chip_tile(unsigned int number, int upper)
+{
+    if (upper)
+    {
+        const int is = (number >= CHIP_UPPER) && (number < (CHIP_UPPER + CHIP_PLAIN));
+        return is ? ((number - CHIP_UPPER) + CHIP_UPPER_AT + 1u) : 0u;
+    }
+    const int is = (number < (CHIP_MOVES + (3u * CHIP_STRIDE))) ||
+                   ((number >= CHIP_AUTOTILES) && (number < (CHIP_AUTOTILES + (12u * CHIP_STRIDE)))) ||
+                   ((number >= CHIP_LOWER) && (number < (CHIP_LOWER + CHIP_PLAIN)));
+    return is ? (number + 1u) : 0u;
+}
+
+unsigned int rpgmaker_chip_part(unsigned int tile)
+{
+    const unsigned int number = tile - 1u;
+    if ((tile == 0u) || (number >= (CHIP_UPPER_AT + CHIP_PLAIN)))
+    {
+        return RPGMAKER_TILES;
+    }
+    return (number >= CHIP_UPPER_AT)    ? (162u + (number - CHIP_UPPER_AT))
+           : (number >= CHIP_LOWER)     ? (18u + (number - CHIP_LOWER))
+           : (number >= CHIP_AUTOTILES) ? (6u + ((number - CHIP_AUTOTILES) / CHIP_STRIDE))
+           : (number >= CHIP_MOVES)     ? (3u + ((number - CHIP_MOVES) / CHIP_STRIDE))
+                                        : (number / 1000u);
+}
+
+int rpgmaker_chip_wall(unsigned int tile)
+{
+    const unsigned int number = tile - 1u;
+    const unsigned int shape = number % CHIP_STRIDE;
+    const int autotile = (number >= CHIP_AUTOTILES) && (number < CHIP_LOWER);
+    return autotile && (((shape >= 20u) && (shape <= 23u)) || ((shape >= 33u) && (shape <= 37u)) || (shape == 42u) ||
+                        (shape == 43u) || (shape == 45u) || (shape == 46u));
+}
+
+unsigned int rpgmaker_chip_image(unsigned int tile)
+{
+    const unsigned int number = tile - 1u;
+    const int water = (tile != 0u) && (number < CHIP_MOVES);
+    // a tile of water has a shape of its shore and one of its deep part
+    const int shaped = !water || (((number % CHIP_STRIDE) < CHIP_WATERS) && (((number % 1000u) / CHIP_STRIDE) < 16u));
+    return ((tile != 0u) && (tile < RPGMAKER_TILES) && shaped) ? 0u : RPGMAKER_IMAGES;
+}
+
+unsigned int rpgmaker_chip_pictures(unsigned int tile)
+{
+    const unsigned int number = tile - 1u;
+    return (rpgmaker_chip_image(tile) != 0u) ? 1u : (number < CHIP_MOVES) ? 3u : (number < CHIP_AUTOTILES) ? 4u : 1u;
+}
+
+// The parts of a tile of water. `number` has its form in the thousands: the first shore, the second one, or the deep
+// water. The fifties are a bit for each quarter, and the rest is the shape of the shore
+static void chip_water_parts(unsigned int number, unsigned int picture, RpgmakerPart *parts)
+{
+    const unsigned int form = number / 1000u;
+    const unsigned int deep = (number % 1000u) / CHIP_STRIDE;
+    const unsigned int shape = number % CHIP_STRIDE;
+    for (unsigned int at = 0u; at < 4u; at += 1u)
+    {
+        const unsigned int across = s_floors[shape][at][0];
+        const unsigned int down = s_floors[shape][at][1];
+        const unsigned int bit = (deep >> at) & 1u;
+        const int side = (down >= 2u) && ((across == 0u) || (across == 3u));
+        const int edge = (down == 2u) || (down == 5u);
+        // the rows of a shore: its outer corner, its sides, its top and foot, and its inner corner. The water has none
+        const unsigned int row = (down < 2u) ? 3u : (side ? (edge ? 0u : 1u) : 2u);
+        const int open = (down >= 2u) && !side && !edge;
+        const unsigned int below = (form == 2u) ? (bit ^ 3u) : bit;
+        const unsigned int over = (form == 2u) ? (bit * 2u) : bit;
+        const int mixed = (deep != 0u) && (shape != 0u) && (over != 0u);
+        const unsigned int shore = picture + ((form == 1u) ? 3u : 0u);
+        parts[at] =
+            tile_quarter((open || mixed) ? picture : shore, mixed ? (4u + over) : (open ? (4u + below) : row), at);
+    }
+}
+
+unsigned int rpgmaker_chip_parts(unsigned int tile, unsigned int picture, RpgmakerPart *parts)
+{
+    const unsigned int number = tile - 1u;
+    if (rpgmaker_chip_image(tile) != 0u)
+    {
+        return 0u;
+    }
+    if (number < CHIP_MOVES)
+    {
+        chip_water_parts(number, picture, parts);
+        return 4u;
+    }
+    if ((number >= CHIP_AUTOTILES) && (number < CHIP_LOWER))
+    {
+        const unsigned int block = (number - CHIP_AUTOTILES) / CHIP_STRIDE;
+        const unsigned int own = (number - CHIP_AUTOTILES) % CHIP_STRIDE;
+        // the shapes 47 and 48 are the middle of the block, and the last one is the tile alone
+        const unsigned int shape = (own < CHIP_WATERS) ? own : ((own == (CHIP_STRIDE - 1u)) ? (TILES_SHAPES - 1u) : 0u);
+        const unsigned int left = ((block < 4u) ? 0u : 6u) + ((block % 2u) * 3u);
+        const unsigned int top = (block < 4u) ? (8u + ((block / 2u) * 4u)) : (((block - 4u) / 2u) * 4u);
+        for (unsigned int at = 0u; at < 4u; at += 1u)
+        {
+            unsigned int row = 0u;
+            const unsigned int column = tile_block_quarter(shape, at, &row);
+            parts[at] = tile_quarter(left + column, top + row, at);
+        }
+        return 4u;
+    }
+    unsigned int column = 0u;
+    unsigned int row = 0u;
+    if (number < CHIP_AUTOTILES)
+    {
+        column = 3u + ((number - CHIP_MOVES) / CHIP_STRIDE);
+        row = 4u + picture;
+    }
+    else
+    {
+        // the tiles stand in two columns of six, and the second column of the upper layer is longer
+        const int upper = number >= CHIP_UPPER_AT;
+        const unsigned int plain = number - (upper ? CHIP_UPPER_AT : CHIP_LOWER);
+        const unsigned int first = upper ? 48u : 96u;
+        const unsigned int own = (plain < first) ? plain : (plain - first);
+        column = (upper ? 18u : 12u) + ((plain < first) ? 0u : 6u) + (own % 6u);
+        row = ((upper && (plain < first)) ? 8u : 0u) + (own / 6u);
+    }
+    parts[0] = (RpgmakerPart){.from_x = column * 4u, .from_y = row * 4u, .width = 4u, .height = 4u};
+    return 1u;
 }

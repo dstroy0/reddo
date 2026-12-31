@@ -69,7 +69,7 @@ static int rpg_tileset_read(RpgMap *map, AtlasWalk *walk)
             while (atlas_walk_next(walk) && (walk->inside >= names))
             {
                 const int named = (walk->count == 2u) && (at < RPGMAKER_IMAGES);
-                fits = (!named || rpg_path("../img/tilesets/", walk->words[1], map->paths[at])) && fits;
+                fits = (!named || rpg_path("../img/tilesets/", walk->words[1], ".png", map->paths[at])) && fits;
                 at += 1u;
             }
         }
@@ -167,15 +167,15 @@ static void rpg_event_put(const RpgMap *map, AtlasWalk *walk, VerbaLinea *out)
         name = statement_word_is(walk->words[at], "name") ? walk->words[at + 1u] : name;
     }
     const unsigned int number = rpg_member(walk, 1u, "id", 0u);
-    unsigned int column = rpg_member(walk, 1u, "x", 0u);
-    unsigned int row = rpg_member(walk, 1u, "y", 0u);
+    int column = rpg_cell_member(walk, 1u, "x", 0);
+    int row = rpg_cell_member(walk, 1u, "y", 0);
     while (walk->body && atlas_walk_next(walk) && (walk->inside >= own))
     {
         // a page has members with these names too, one deeper
         const int set = (walk->depth == own) && statement_word_is(walk->words[0], "set");
         name = (set && (walk->count > 2u) && statement_word_is(walk->words[1], "name")) ? walk->words[2] : name;
-        column = set ? rpg_member(walk, 1u, "x", column) : column;
-        row = set ? rpg_member(walk, 1u, "y", row) : row;
+        column = set ? rpg_cell_member(walk, 1u, "x", column) : column;
+        row = set ? rpg_cell_member(walk, 1u, "y", row) : row;
         walk->body = 1;
     }
     rpg_object_put(map, number, name, column, row, out);

@@ -34,6 +34,7 @@
 #include "../../includes/reddo/reddo2d/font_text.h"
 #include "../../includes/reddo/reddo2d/godot_text.h"
 #include "../../includes/reddo/reddo2d/image_file.h"
+#include "../../includes/reddo/reddo2d/image_keyed.h"
 #include "../../includes/reddo/reddo2d/import_record.h"
 #include "../../includes/reddo/reddo2d/json_text.h"
 #include "../../includes/reddo/reddo2d/lcf_text.h"
@@ -700,13 +701,13 @@ static int asset_defold_map(const char *path)
     return reddo_path_ends(path, ".tilemap") || reddo_path_ends(path, ".tilegrid");
 }
 
-// Whether the file at `path` is a map of RPG Maker XP or VX Ace, as `Map001.rxdata` is. The other files of those
+// Whether the file at `path` is a map of RPG Maker 2000 to VX Ace, as `Map001.rxdata` is. The other files of those
 // programs have other names
-static int asset_ruby_map(const char *path)
+static int asset_rpgmaker_map(const char *path)
 {
     char folder[PATH_MAX_LEN];
     char name[REDDO2D_CHAIN_BYTES];
-    return (reddo_path_ends(path, ".rxdata") || reddo_path_ends(path, ".rvdata2")) &&
+    return (reddo_path_ends(path, ".rxdata") || reddo_path_ends(path, ".rvdata2") || reddo_path_ends(path, ".lmu")) &&
            reddo_asset_path_cut(path, folder, name) &&
            (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES, .other = "Map") != 0);
 }
@@ -888,6 +889,27 @@ static int asset_project_pixels(void *context, const char *path, Raster *raster)
     return read;
 }
 
+// An image of RPG Maker 2000 or 2003 at `path`, which has no end. It is `keyed` of atlas_convert.h
+static int asset_project_keyed(void *context, const char *path, Raster *raster)
+{
+    static const char *const s_kinds[] = {".png", ".xyz", ".bmp"};
+    int read = 0;
+    for (unsigned int at = 0u; !read && (at < (EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0]))); at += 1u)
+    {
+        char whole[PATH_MAX_LEN];
+        VerbaLinea line = mmgr_line_over(whole, EMBED_SIZEOF(whole));
+        // Explicit cast reads the context as the folder that the import gave
+        mmgr_line_put(&line, ((const AssetFolder *)context)->path);
+        mmgr_line_ch(&line, '/');
+        mmgr_line_put(&line, path);
+        mmgr_line_put(&line, s_kinds[at]);
+        read = (mmgr_line_finish(&line) != 0u) &&
+               (EMBED_CALL(reddo2d_image_keyed_read, Reddo2dImageKeyedCfg, .path = whole, .raster = raster,
+                           .owner = g_reddo_owner) == REDDO2D_READ);
+    }
+    return read;
+}
+
 // the image of a map as a PNG file for the folder `context`. It is `page_put` of atlas_convert.h
 static unsigned int asset_page_put(void *context, const Raster *page)
 {
@@ -918,6 +940,7 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
                                         .sized = asset_project_image,
                                         .file = asset_project_file,
                                         .pixels = asset_project_pixels,
+                                        .keyed = asset_project_keyed,
                                         .page_put = asset_page_put,
                                         .context = folder,
                                         .text_out = atlas,
@@ -974,10 +997,10 @@ int reddo_asset_imported(const char *path)
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
     AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes, .root = end};
     answer = program->imported(&trip);
-    const int played =
-        (trip.root == REDDO2D_JSON_ATLAS) || (program->imported == asset_godot_imported) ||
-        (program->imported == asset_defold_imported) || (program->imported == asset_renpy_imported) ||
-        ((program->imported == asset_rpgmaker_imported) && ((trip.root == REDDO2D_JSON_MAP) || asset_ruby_map(path)));
+    const int played = (trip.root == REDDO2D_JSON_ATLAS) || (program->imported == asset_godot_imported) ||
+                       (program->imported == asset_defold_imported) || (program->imported == asset_renpy_imported) ||
+                       ((program->imported == asset_rpgmaker_imported) &&
+                        ((trip.root == REDDO2D_JSON_MAP) || asset_rpgmaker_map(path)));
     if ((answer == REDDO2D_READ) && played && (program->converted != EMBED_NULL))
     {
         // a file of maps gives its map alone, and a scene of Godot gives both

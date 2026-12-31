@@ -98,6 +98,9 @@ struct Reddo2dAtlasConvertCfg
     // The image at `path` of the project, with its size. Its pixels go into a cell of the temporary tier of `owner`,
     // with straight colors. 1, or 0 for none
     int (*pixels)(void *context, const char *path, Raster *raster);
+    // The same for an image of RPG Maker 2000 or 2003 (image_keyed.h). `path` has no end, as the file can be of three
+    // kinds
+    int (*keyed)(void *context, const char *path, Raster *raster);
     // the image that the conversion made. The answer is REDDO2D_READ, or a refusal
     unsigned int (*page_put)(void *context, const Raster *page);
     void *context;

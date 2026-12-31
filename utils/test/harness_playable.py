@@ -6,7 +6,7 @@
                                  A scene or a resource of Godot with animations goes too, in a project with its images alone.
                                  So does an atlas and a tile source of Defold (harness_defold.py), and a script of Ren'Py with images
                                  (harness_renpy.py). A map of RPG Maker with its images goes too (harness_rpgmaker.py
-                                 and harness_rpgmaker_ruby.py).
+                                 with harness_rpgmaker_ruby.py and harness_rpgmaker_lcf.py).
 
 The check reads the file and the `.atlas` in Python. Each image of the file must have a region with its box, its offsets, its turn, its
 origin and its time. Each frame of a tag must have one too. The atlas must have no other region"""
@@ -24,12 +24,13 @@ import xml.etree.ElementTree
 import harness_defold
 import harness_renpy
 import harness_rpgmaker
+import harness_rpgmaker_lcf
 import harness_rpgmaker_ruby
 import harness_spine
 
 WORK = "_playable"
 # the formats with a check of their own
-PARTS = (harness_defold, harness_renpy, harness_rpgmaker, harness_rpgmaker_ruby)
+PARTS = (harness_defold, harness_renpy, harness_rpgmaker, harness_rpgmaker_ruby, harness_rpgmaker_lcf)
 
 
 def of_starling(data):
