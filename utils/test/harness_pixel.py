@@ -1,0 +1,175 @@
+# reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+"""The pixel studio driven by macros, and its pictures compared with those of the repository, pixel for pixel.
+
+    reddo2d studio [name...]    each macro of examples/pixel, or those named, and the checks after them
+
+A macro comes in over the command line. The studio plays it and writes the frames of its sprite as one row. The harness
+reads that file with its own reader and compares each pixel with the pictures of TABLE. Then come these checks:
+
+- one stroke more must make the compare fail, and thus the compare can fail
+- a picture goes through a file of each format and comes back the same
+- a macro that the studio recorded gives the picture of its commands again"""
+import os
+import struct
+import subprocess
+import zlib
+
+import harness_cli
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PIXELS = os.path.join(ROOT, "examples", "reddo2d", "pixels")
+WORK = os.path.join(ROOT, "build", "harness", "pixel")
+# the pictures of the frames that each macro draws
+TABLE = {
+    "head": ["kuro/head"],
+    "outline": ["kuro/head"],
+    "faces": ["kuro/blink", "kuro/joy"],
+    "shapes": ["kuro/derp"],
+    "fist": ["sol/fist_front"],
+    "turns": ["kuro/hair"],
+    "tiles": ["kuro/troll"],
+}
+FORMATS = ("aseprite", "sprite", "png", "apng", "gif", "webp", "qoi", "tga", "bmp", "ico")
+CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
+
+
+def lines_of(raw, height, width, stride):
+    """The rows of a PNG with the filter of each row undone. A byte of a filter reads the one `width` places before it."""
+    rows, above = [], bytes(stride)
+    for at in range(height):
+        kind = raw[at * (stride + 1)]
+        row = bytearray(raw[at * (stride + 1) + 1:(at + 1) * (stride + 1)])
+        for place in range(stride):
+            left = row[place - width] if place >= width else 0
+            corner = above[place - width] if place >= width else 0
+            up = above[place]
+            near = min((abs(up - corner), 0, left), (abs(left - corner), 1, up), (abs(left + up - 2 * corner), 2, corner))[2]
+            row[place] = (row[place] + (0, left, up, (left + up) // 2, near)[kind]) & 255
+        rows.append(row)
+        above = row
+    return rows
+
+
+def picture(path):
+    """The width, the height and the pixels of a PNG of 8 bits, each pixel as four numbers. A clear pixel has no color."""
+    with open(path, "rb") as handle:
+        data = handle.read()
+    at, packed, palette, clear = 8, b"", b"", b""
+    while at < len(data):
+        size, kind = struct.unpack(">I4s", data[at:at + 8])
+        body = data[at + 8:at + 8 + size]
+        at += size + 12
+        if kind == b"IHDR":
+            width, height, depth, color = struct.unpack(">IIBB", body[:10])
+        elif kind == b"PLTE":
+            palette = body
+        elif kind == b"tRNS":
+            clear = body
+        elif kind == b"IDAT":
+            packed += body
+    if depth != 8:
+        raise ValueError("%s has %d bits for a channel" % (path, depth))
+    count = CHANNELS[color]
+    pixels = []
+    for row in lines_of(zlib.decompress(packed), height, count, width * count):
+        for place in range(0, width * count, count):
+            one = tuple(row[place:place + count])
+            if color == 3:
+                alpha = clear[one[0]] if one[0] < len(clear) else 255
+                one = tuple(palette[3 * one[0]:3 * one[0] + 3]) + (alpha,)
+            elif color in (0, 4):
+                one = (one[0],) * 3 + (one[1:] or (255,))
+            elif color == 2:
+                one += (255,)
+            pixels.append(one if one[3] else (0, 0, 0, 0))
+    return width, height, pixels
+
+
+def apart(path, names):
+    """What differs between the file `path` and the pictures `names`, side by side in one row, or an empty text."""
+    width, height, pixels = picture(path)
+    from_x = 0
+    for name in names:
+        wide, tall, wanted = picture(os.path.join(PIXELS, name + ".png"))
+        if from_x + wide > width or tall != height:
+            return "%s is %d by %d in a row of %d by %d" % (name, wide, tall, width, height)
+        bad = [(x, y) for y in range(tall) for x in range(wide)
+               if wanted[y * wide + x] != pixels[y * width + from_x + x]]
+        if bad:
+            return "%s has %d other pixels, the first at %d, %d" % ((name, len(bad)) + bad[0])
+        from_x += wide
+    return "" if from_x == width else "the row has more frames than %s" % " ".join(names)
+
+
+def studio(program, *words):
+    """The studio run with `words` at the top of the repository: the refusal, or an empty text."""
+    ran = subprocess.run([program, *words], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    return "" if ran.returncode == 0 else (ran.stderr or "exit %d" % ran.returncode).strip()
+
+
+def macro_of(name):
+    return "examples/pixel/%s.macro" % name
+
+
+def played(program, name, more=()):
+    """The macro `name` played, and what its picture has apart from those of TABLE."""
+    out = os.path.join(WORK, name + ".png")
+    return (studio(program, "--macro", macro_of(name), *more, "--run", "export-sprite-sheet", out) or
+            apart(out, TABLE[name]))
+
+
+def through_format(program, end):
+    """The head written as a file of the format `end` and read again."""
+    first, out = os.path.join(WORK, "head." + end), os.path.join(WORK, "head_%s.png" % end)
+    return (studio(program, "--macro", macro_of("head"), "--run", "save-copy-as", first) or
+            studio(program, first, "--run", "save-copy-as", out) or apart(out, TABLE["head"]))
+
+
+def recorded(program):
+    """The macro `head` recorded as the studio plays it, and the recorded macro played after it."""
+    with open(os.path.join(ROOT, macro_of("head")), encoding="utf-8") as handle:
+        lines = [line.split() for line in handle if line.strip() and not line.startswith(";")]
+    keys = {"G": "paint-bucket", "D": "contour"}
+    words = ["--run", "macro-record"]
+    for line in lines:
+        words += ["--run"] + ([keys[line[1]]] if line[0] == "key" else line)
+    kept, out = os.path.join(WORK, "recorded.macro"), os.path.join(WORK, "recorded.png")
+    return (studio(program, *words, "--run", "macro-record", "--run", "macro-save", kept) or
+            studio(program, "--macro", kept, "--run", "export-sprite-sheet", out) or apart(out, TABLE["head"]))
+
+
+def studio_checked(names, program):
+    """The macros, the formats and the record. Each check gives a line, and the last line has the count of all"""
+    chosen = names or sorted(TABLE)
+    unknown = [name for name in chosen if name not in TABLE]
+    if unknown:
+        print("no macro of the table is named %s. It has %s" % (" ".join(unknown), " ".join(sorted(TABLE))), flush=True)
+        return 2
+    os.makedirs(WORK, exist_ok=True)
+    for name in os.listdir(WORK):
+        if os.path.isfile(os.path.join(WORK, name)):
+            os.remove(os.path.join(WORK, name))
+    checks = [("the macro %s draws %s" % (name, " and ".join(TABLE[name])), lambda name=name: played(program, name))
+              for name in chosen]
+    if not names:
+        wrong = ("--run", "foreground-color", "00ff00", "--run", "pencil", "--run", "use-tool", "10", "10")
+        checks.append(("one stroke more makes the compare fail",
+                       lambda: "" if "1 other pixels" in played(program, "head", wrong) else "the compare did not see it"))
+        checks += [("the head goes through a file of %s" % end, lambda end=end: through_format(program, end))
+                   for end in FORMATS]
+        checks.append(("a recorded macro draws the head again", lambda: recorded(program)))
+    failed = 0
+    for what, check in checks:
+        why = check()
+        failed += why != ""
+        print("%s  %s%s" % ("FAIL" if why else "pass", what, ": " + why if why else ""), flush=True)
+    print("%d checks, %d failed" % (len(checks), failed), flush=True)
+    return 1 if failed else 0
+
+
+def ran(names, build, program):
+    """The studio built by the script `build`, and its checks. `program` gives the path of the program, or None"""
+    code = harness_cli.streamed([harness_cli.bash(), build])
+    path = program() if code == 0 else None
+    return studio_checked(names, path) if path else (code or 1)

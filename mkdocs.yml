@@ -126,6 +126,7 @@ nav:
       - Physics and ragdolls: game/physics.md
       - The player: game/player.md
       - One file for a game: game/package.md
+  - The pixel studio: pixel/index.md
   - Skeletons:
       - The skeleton editor: skeleton/index.md
       - Setup:
@@ -168,6 +169,7 @@ nav:
       - The game format: reference/game_format.md
       - The command line: reference/command_line.md
       - Hotkeys and commands: reference/hotkeys.md
+      - Commands of the pixel studio: reference/pixel_commands.md
       - Commands with no hotkey: skeleton/commands.md
   - Licensing:
       - Licensing: licensing.md

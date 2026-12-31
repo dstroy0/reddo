@@ -1,0 +1,434 @@
+{
+  "line": [
+    { "label": "studio.help.macro", "command": "--macro", "args": "<file>" },
+    { "label": "studio.help.run", "command": "--run", "args": "<command> [word]..." }
+  ],
+  "menus": [
+    {
+      "title": "menu.file",
+      "items": [
+        { "label": "menu.file.new-sprite", "command": "new-sprite", "args": "[width] [height] [frames]", "keys": "Ctrl+N" },
+        { "label": "menu.file.open", "command": "open", "args": "<file>", "keys": "Ctrl+O" },
+        "-",
+        { "label": "menu.file.save", "command": "save", "keys": "Ctrl+S" },
+        { "label": "menu.file.save-as", "command": "save-as", "args": "<file>", "keys": "Ctrl+Shift+S" },
+        { "label": "menu.file.save-copy-as", "command": "save-copy-as", "args": "<file> [scale]", "keys": "Ctrl+Alt+Shift+S" },
+        { "label": "menu.file.close", "command": "close", "keys": "Ctrl+W" },
+        "-",
+        { "label": "menu.file.import-sprite-sheet", "command": "import-sprite-sheet", "args": "<x> <y> <width> <height> [columns]", "keys": "Ctrl+I" },
+        { "label": "menu.file.export-sprite-sheet", "items": [
+            { "label": "menu.file.export-sprite-sheet.export-sprite-sheet", "command": "export-sprite-sheet", "args": "<image> [data] [columns]", "keys": "Ctrl+E" },
+            { "label": "menu.file.export-sprite-sheet.export-sprite-sheet-columns", "command": "export-sprite-sheet-columns", "args": "<image> [data] [rows]" },
+            { "label": "menu.file.export-sprite-sheet.export-sprite-sheet-packed", "command": "export-sprite-sheet-packed", "args": "<image> [data]" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "menu.edit",
+      "items": [
+        { "label": "menu.edit.undo", "command": "undo", "keys": "Ctrl+Z" },
+        { "label": "menu.edit.redo", "command": "redo", "keys": "Ctrl+Y", "also": "Ctrl+Shift+Z" },
+        { "label": "menu.edit.go-to-state", "command": "go-to-state", "args": "<state>" },
+        "-",
+        { "label": "menu.edit.cut", "command": "cut", "keys": "Ctrl+X", "also": "Shift+Delete" },
+        { "label": "menu.edit.copy", "command": "copy", "keys": "Ctrl+C", "also": "Ctrl+Insert" },
+        { "label": "menu.edit.copy-merged", "command": "copy-merged", "keys": "Ctrl+Shift+C" },
+        { "label": "menu.edit.paste", "command": "paste", "args": "[x] [y]", "keys": "Ctrl+V", "also": "Shift+Insert" },
+        { "label": "menu.edit.paste-special", "items": [
+            { "label": "menu.edit.paste-special.paste-as-new-sprite", "command": "paste-as-new-sprite", "keys": "Ctrl+Alt+V" },
+            { "label": "menu.edit.paste-special.paste-as-new-layer", "command": "paste-as-new-layer", "keys": "Ctrl+Shift+V" }
+          ]
+        },
+        { "label": "menu.edit.delete", "command": "delete", "keys": "Delete", "also": "Backspace" },
+        "-",
+        { "label": "menu.edit.fill", "command": "fill", "keys": "F" },
+        { "label": "menu.edit.stroke", "command": "stroke", "keys": "S" },
+        "-",
+        { "label": "menu.edit.rotate", "items": [
+            { "label": "menu.edit.rotate.rotate-180", "command": "rotate-180" },
+            { "label": "menu.edit.rotate.rotate-90-cw", "command": "rotate-90-cw" },
+            { "label": "menu.edit.rotate.rotate-90-ccw", "command": "rotate-90-ccw" }
+          ]
+        },
+        { "label": "menu.edit.flip-horizontal", "command": "flip-horizontal", "keys": "Shift+H" },
+        { "label": "menu.edit.flip-vertical", "command": "flip-vertical", "keys": "Shift+V" },
+        { "label": "menu.edit.transform", "command": "transform", "args": "[x] [y] [width] [height] [angle]", "keys": "Ctrl+T" },
+        { "label": "menu.edit.shift", "command": "shift", "args": "<right> <down>" },
+        "-",
+        { "label": "menu.edit.new-brush", "command": "new-brush", "keys": "Ctrl+B" },
+        { "label": "menu.edit.new-sprite-from-selection", "command": "new-sprite-from-selection", "keys": "Ctrl+Alt+N" },
+        "-",
+        { "label": "menu.edit.replace-color", "command": "replace-color", "args": "[from] [to] [tolerance]", "keys": "Shift+R" },
+        { "label": "menu.edit.invert-color", "command": "invert-color" },
+        { "label": "menu.edit.adjustments", "items": [
+            { "label": "menu.edit.adjustments.brightness-contrast", "command": "brightness-contrast", "args": "<brightness> <contrast>" },
+            { "label": "menu.edit.adjustments.hue-saturation", "command": "hue-saturation", "args": "<hue> <saturation> <lightness> [alpha]", "keys": "Ctrl+U" },
+            { "label": "menu.edit.adjustments.color-curve", "command": "color-curve", "args": "<from> <to> <from> <to>", "keys": "Ctrl+M", "also": "F10" }
+          ]
+        },
+        { "label": "menu.edit.fx", "items": [
+            { "label": "menu.edit.fx.outline", "command": "outline", "args": "[color] [inside] [matrix]", "keys": "Shift+O" },
+            { "label": "menu.edit.fx.convolution-matrix", "command": "convolution-matrix", "args": "<weights>", "keys": "F9" },
+            { "label": "menu.edit.fx.despeckle", "command": "despeckle", "args": "[width] [height]" }
+          ]
+        },
+        "-",
+        { "label": "menu.edit.macros", "items": [
+            { "label": "menu.edit.macros.macro-record", "command": "macro-record" },
+            { "label": "menu.edit.macros.macro-play", "command": "macro-play", "args": "[times] [name|file]" },
+            { "label": "menu.edit.macros.macro-save", "command": "macro-save", "args": "<file>" },
+            { "label": "menu.edit.macros.macro-retain", "command": "macro-retain", "args": "<name>" },
+            { "label": "menu.edit.macros.macro-keys", "command": "macro-keys", "args": "<macro> [keys]" },
+            { "label": "menu.edit.macros.macro-forget", "command": "macro-forget", "args": "<macro>" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "menu.sprite",
+      "items": [
+        { "label": "menu.sprite.color-mode", "items": [
+            { "label": "menu.sprite.color-mode.color-mode-rgb", "command": "color-mode-rgb" },
+            { "label": "menu.sprite.color-mode.color-mode-grayscale", "command": "color-mode-grayscale" },
+            { "label": "menu.sprite.color-mode.color-mode-indexed", "command": "color-mode-indexed", "args": "[colors]" }
+          ]
+        },
+        "-",
+        { "label": "menu.sprite.duplicate-sprite", "command": "duplicate-sprite" },
+        { "label": "menu.sprite.sprite-size", "items": [
+            { "label": "menu.sprite.sprite-size.sprite-size", "command": "sprite-size", "args": "<width> <height>", "keys": "Ctrl+Alt+I" },
+            { "label": "menu.sprite.sprite-size.sprite-size-bilinear", "command": "sprite-size-bilinear", "args": "<width> <height>" },
+            { "label": "menu.sprite.sprite-size.sprite-size-rotsprite", "command": "sprite-size-rotsprite", "args": "<width> <height>" }
+          ]
+        },
+        { "label": "menu.sprite.canvas-size", "command": "canvas-size", "args": "<width> <height> [x] [y]", "keys": "C" },
+        { "label": "menu.sprite.rotate-canvas", "items": [
+            { "label": "menu.sprite.rotate-canvas.canvas-180", "command": "canvas-180" },
+            { "label": "menu.sprite.rotate-canvas.canvas-90-cw", "command": "canvas-90-cw" },
+            { "label": "menu.sprite.rotate-canvas.canvas-90-ccw", "command": "canvas-90-ccw" },
+            "-",
+            { "label": "menu.sprite.rotate-canvas.canvas-flip-horizontal", "command": "canvas-flip-horizontal" },
+            { "label": "menu.sprite.rotate-canvas.canvas-flip-vertical", "command": "canvas-flip-vertical" }
+          ]
+        },
+        "-",
+        { "label": "menu.sprite.crop", "command": "crop" },
+        { "label": "menu.sprite.trim", "command": "trim" },
+        "-",
+        { "label": "menu.sprite.palette", "items": [
+            { "label": "menu.sprite.palette.load-palette", "command": "load-palette", "args": "<file>" },
+            { "label": "menu.sprite.palette.save-palette", "command": "save-palette", "args": "<file>" },
+            { "label": "menu.sprite.palette.presets", "items": [
+                { "label": "menu.sprite.palette.presets.palette-arne16", "command": "palette-arne16" },
+                { "label": "menu.sprite.palette.presets.palette-black-white", "command": "palette-black-white" },
+                { "label": "menu.sprite.palette.presets.palette-c64", "command": "palette-c64" },
+                { "label": "menu.sprite.palette.presets.palette-cga", "command": "palette-cga" },
+                { "label": "menu.sprite.palette.presets.palette-db16", "command": "palette-db16" },
+                { "label": "menu.sprite.palette.presets.palette-db32", "command": "palette-db32" },
+                { "label": "menu.sprite.palette.presets.palette-endesga32", "command": "palette-endesga32" },
+                { "label": "menu.sprite.palette.presets.palette-gameboy", "command": "palette-gameboy" },
+                { "label": "menu.sprite.palette.presets.palette-gameboy-pocket", "command": "palette-gameboy-pocket" },
+                { "label": "menu.sprite.palette.presets.palette-nes", "command": "palette-nes" },
+                { "label": "menu.sprite.palette.presets.palette-pico-8", "command": "palette-pico-8" },
+                { "label": "menu.sprite.palette.presets.palette-sweetie16", "command": "palette-sweetie16" },
+                { "label": "menu.sprite.palette.presets.palette-zx-spectrum", "command": "palette-zx-spectrum" },
+                { "label": "menu.sprite.palette.presets.palette-gray", "command": "palette-gray" },
+                { "label": "menu.sprite.palette.presets.palette-web-safe", "command": "palette-web-safe" }
+              ]
+            },
+            { "label": "menu.sprite.palette.palette-size", "command": "palette-size", "args": "<colors>" },
+            { "label": "menu.sprite.palette.palette-color", "command": "palette-color", "args": "<place> [color]" },
+            { "label": "menu.sprite.palette.palette-from-sprite", "command": "palette-from-sprite", "args": "[colors]" },
+            "-",
+            { "label": "menu.sprite.palette.palette-gradient", "command": "palette-gradient", "args": "[from] [to]" },
+            { "label": "menu.sprite.palette.palette-gradient-hue", "command": "palette-gradient-hue", "args": "[from] [to]" },
+            { "label": "menu.sprite.palette.palette-reverse", "command": "palette-reverse", "args": "[from] [to]" },
+            { "label": "menu.sprite.palette.palette-sort-hue", "command": "palette-sort-hue", "args": "[from] [to]" },
+            { "label": "menu.sprite.palette.palette-sort-saturation", "command": "palette-sort-saturation", "args": "[from] [to]" },
+            { "label": "menu.sprite.palette.palette-sort-brightness", "command": "palette-sort-brightness", "args": "[from] [to]" },
+            { "label": "menu.sprite.palette.palette-sort-luminance", "command": "palette-sort-luminance", "args": "[from] [to]" },
+            { "label": "menu.sprite.palette.palette-sort-red", "command": "palette-sort-red", "args": "[from] [to]" },
+            { "label": "menu.sprite.palette.palette-sort-green", "command": "palette-sort-green", "args": "[from] [to]" },
+            { "label": "menu.sprite.palette.palette-sort-blue", "command": "palette-sort-blue", "args": "[from] [to]" },
+            { "label": "menu.sprite.palette.palette-sort-alpha", "command": "palette-sort-alpha", "args": "[from] [to]" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "menu.layer",
+      "items": [
+        { "label": "menu.layer.properties", "items": [
+            { "label": "menu.layer.properties.layer-name", "command": "layer-name", "args": "<name>", "keys": "F2" },
+            { "label": "menu.layer.properties.layer-opacity", "command": "layer-opacity", "args": "<opacity>" },
+            { "label": "menu.layer.properties.layer-blend-mode", "command": "layer-blend-mode", "args": "<mode>" }
+          ]
+        },
+        { "label": "menu.layer.toggle-visibility", "command": "toggle-visibility", "keys": "Shift+X" },
+        { "label": "menu.layer.toggle-lock", "command": "toggle-lock" },
+        { "label": "menu.layer.toggle-continuous", "command": "toggle-continuous" },
+        { "label": "menu.layer.toggle-group", "command": "toggle-group", "keys": "Shift+E" },
+        "-",
+        { "label": "menu.layer.new", "items": [
+            { "label": "menu.layer.new.new-layer", "command": "new-layer", "args": "[name]", "keys": "Shift+N" },
+            { "label": "menu.layer.new.new-group", "command": "new-group", "args": "[name]", "keys": "Alt+Shift+N" },
+            { "label": "menu.layer.new.layer-via-copy", "command": "layer-via-copy", "keys": "Ctrl+J" },
+            { "label": "menu.layer.new.layer-via-cut", "command": "layer-via-cut", "keys": "Ctrl+Shift+J" },
+            { "label": "menu.layer.new.new-tilemap-layer", "command": "new-tilemap-layer", "args": "[width] [height]" }
+          ]
+        },
+        { "label": "menu.layer.delete-layer", "command": "delete-layer" },
+        { "label": "menu.layer.convert-to", "items": [
+            { "label": "menu.layer.convert-to.background-from-layer", "command": "background-from-layer" },
+            { "label": "menu.layer.convert-to.layer-from-background", "command": "layer-from-background" },
+            { "label": "menu.layer.convert-to.convert-to-layer", "command": "convert-to-layer" },
+            { "label": "menu.layer.convert-to.convert-to-tilemap", "command": "convert-to-tilemap", "args": "[width] [height]" }
+          ]
+        },
+        "-",
+        { "label": "menu.layer.duplicate-layer", "command": "duplicate-layer" },
+        { "label": "menu.layer.merge-down", "command": "merge-down" },
+        { "label": "menu.layer.flatten", "command": "flatten" },
+        { "label": "menu.layer.move-layer", "command": "move-layer", "args": "<place>" },
+        "-",
+        { "label": "menu.layer.select-layer", "command": "select-layer", "args": "<name|place>" },
+        { "label": "menu.layer.next-layer", "command": "next-layer", "keys": "Up" },
+        { "label": "menu.layer.previous-layer", "command": "previous-layer", "keys": "Down" },
+        { "label": "menu.layer.select-layers", "command": "select-layers", "args": "[from] [to]" }
+      ]
+    },
+    {
+      "title": "menu.frame",
+      "items": [
+        { "label": "menu.frame.frame-duration", "command": "frame-duration", "args": "<milliseconds>", "keys": "P" },
+        { "label": "menu.frame.cel", "items": [
+            { "label": "menu.frame.cel.cel-opacity", "command": "cel-opacity", "args": "<opacity>" },
+            { "label": "menu.frame.cel.cel-position", "command": "cel-position", "args": "<x> <y>" }
+          ]
+        },
+        "-",
+        { "label": "menu.frame.new-frame", "command": "new-frame", "keys": "Alt+N" },
+        { "label": "menu.frame.new-empty-frame", "command": "new-empty-frame", "keys": "Alt+B" },
+        { "label": "menu.frame.duplicate-cel", "command": "duplicate-cel", "keys": "Alt+D" },
+        { "label": "menu.frame.duplicate-linked-cel", "command": "duplicate-linked-cel", "keys": "Alt+M" },
+        { "label": "menu.frame.link-cels", "command": "link-cels" },
+        { "label": "menu.frame.unlink-cel", "command": "unlink-cel" },
+        { "label": "menu.frame.delete-cel", "command": "delete-cel" },
+        { "label": "menu.frame.delete-frame", "command": "delete-frame", "keys": "Alt+C" },
+        "-",
+        { "label": "menu.frame.tags", "items": [
+            { "label": "menu.frame.tags.new-tag", "command": "new-tag", "args": "<name> [from] [to] [direction] [repeat]" },
+            { "label": "menu.frame.tags.delete-tag", "command": "delete-tag", "args": "[name]" }
+          ]
+        },
+        { "label": "menu.frame.jump-to", "items": [
+            { "label": "menu.frame.jump-to.first-frame", "command": "first-frame", "keys": "Home" },
+            { "label": "menu.frame.jump-to.previous-frame", "command": "previous-frame", "keys": "Left", "also": "," },
+            { "label": "menu.frame.jump-to.next-frame", "command": "next-frame", "keys": "Right", "also": "." },
+            { "label": "menu.frame.jump-to.last-frame", "command": "last-frame", "keys": "End" },
+            "-",
+            { "label": "menu.frame.jump-to.go-to-frame", "command": "go-to-frame", "args": "<frame>", "keys": "Alt+G" }
+          ]
+        },
+        { "label": "menu.frame.select-frames", "command": "select-frames", "args": "[from] [to]" },
+        { "label": "menu.frame.select-cels", "command": "select-cels", "args": "[from] [to] [layer] [layer]" },
+        "-",
+        { "label": "menu.frame.reverse-frames", "command": "reverse-frames", "keys": "Alt+I" },
+        { "label": "menu.frame.move-frame", "command": "move-frame", "args": "<frame>" }
+      ]
+    },
+    {
+      "title": "menu.select",
+      "items": [
+        { "label": "menu.select.select-all", "command": "select-all", "keys": "Ctrl+A" },
+        { "label": "menu.select.deselect-all", "command": "deselect-all", "keys": "Ctrl+D" },
+        { "label": "menu.select.reselect", "command": "reselect", "keys": "Ctrl+Shift+D" },
+        { "label": "menu.select.invert-selection", "command": "invert-selection", "keys": "Ctrl+Shift+I" },
+        "-",
+        { "label": "menu.select.box", "items": [
+            { "label": "menu.select.box.select-box", "command": "select-box", "args": "<x> <y> <width> <height>" },
+            { "label": "menu.select.box.select-box-add", "command": "select-box-add", "args": "<x> <y> <width> <height>" },
+            { "label": "menu.select.box.select-box-subtract", "command": "select-box-subtract", "args": "<x> <y> <width> <height>" },
+            { "label": "menu.select.box.select-box-intersect", "command": "select-box-intersect", "args": "<x> <y> <width> <height>" }
+          ]
+        },
+        { "label": "menu.select.color-range", "command": "color-range", "args": "[color] [tolerance]" },
+        { "label": "menu.select.modify", "items": [
+            { "label": "menu.select.modify.border-selection", "command": "border-selection", "args": "[pixels]" },
+            { "label": "menu.select.modify.expand-selection", "command": "expand-selection", "args": "[pixels] [square]" },
+            { "label": "menu.select.modify.contract-selection", "command": "contract-selection", "args": "[pixels] [square]" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "menu.tool",
+      "items": [
+        { "label": "menu.tool.selection-tools", "items": [
+            { "label": "studio.tool.rectangular-marquee", "command": "rectangular-marquee", "keys": "M", "checks": "rectangular-marquee" },
+            { "label": "studio.tool.elliptical-marquee", "command": "elliptical-marquee", "keys": "Shift+M", "checks": "elliptical-marquee" },
+            { "label": "studio.tool.lasso", "command": "lasso", "keys": "Q", "checks": "lasso" },
+            { "label": "studio.tool.polygonal-lasso", "command": "polygonal-lasso", "keys": "Shift+Q", "checks": "polygonal-lasso" },
+            { "label": "studio.tool.magic-wand", "command": "magic-wand", "keys": "W", "checks": "magic-wand" }
+          ]
+        },
+        { "label": "menu.tool.paint-tools", "items": [
+            { "label": "studio.tool.pencil", "command": "pencil", "keys": "B", "checks": "pencil" },
+            { "label": "studio.tool.spray", "command": "spray", "keys": "Shift+B", "checks": "spray" },
+            { "label": "studio.tool.eraser", "command": "eraser", "keys": "E", "checks": "eraser" },
+            { "label": "studio.tool.paint-bucket", "command": "paint-bucket", "keys": "G", "checks": "paint-bucket" },
+            { "label": "studio.tool.gradient", "command": "gradient", "keys": "Shift+G", "checks": "gradient" },
+            { "label": "studio.tool.blur", "command": "blur", "keys": "R", "checks": "blur" },
+            { "label": "studio.tool.jumble", "command": "jumble", "checks": "jumble" }
+          ]
+        },
+        { "label": "menu.tool.shape-tools", "items": [
+            { "label": "studio.tool.line", "command": "line", "keys": "L", "checks": "line" },
+            { "label": "studio.tool.curve", "command": "curve", "keys": "Shift+L", "checks": "curve" },
+            { "label": "studio.tool.rectangle", "command": "rectangle", "keys": "U", "checks": "rectangle" },
+            { "label": "studio.tool.filled-rectangle", "command": "filled-rectangle", "checks": "filled-rectangle" },
+            { "label": "studio.tool.ellipse", "command": "ellipse", "keys": "Shift+U", "checks": "ellipse" },
+            { "label": "studio.tool.filled-ellipse", "command": "filled-ellipse", "checks": "filled-ellipse" },
+            { "label": "studio.tool.contour", "command": "contour", "keys": "D", "checks": "contour" },
+            { "label": "studio.tool.polygon", "command": "polygon", "keys": "Shift+D", "checks": "polygon" }
+          ]
+        },
+        { "label": "menu.tool.view-tools", "items": [
+            { "label": "studio.tool.eyedropper", "command": "eyedropper", "keys": "I", "checks": "eyedropper" },
+            { "label": "studio.tool.zoom", "command": "zoom", "keys": "Z", "checks": "zoom" },
+            { "label": "studio.tool.hand", "command": "hand", "keys": "H", "checks": "hand" },
+            { "label": "studio.tool.move", "command": "move", "keys": "V", "checks": "move" },
+            { "label": "studio.tool.slice", "command": "slice", "keys": "Shift+C", "checks": "slice" }
+          ]
+        },
+        { "label": "menu.tool.use-tool", "command": "use-tool", "args": "<x> <y> [x] [y]" },
+        { "label": "menu.tool.use-tool-right", "command": "use-tool-right", "args": "<x> <y> [x] [y]" },
+        "-",
+        { "label": "menu.tool.brush", "items": [
+            { "label": "menu.tool.brush.brush-size", "command": "brush-size", "args": "<pixels>" },
+            { "label": "menu.tool.brush.brush-larger", "command": "brush-larger", "keys": "+", "also": "=" },
+            { "label": "menu.tool.brush.brush-smaller", "command": "brush-smaller", "keys": "-" },
+            { "label": "menu.tool.brush.brush-angle", "command": "brush-angle", "args": "<degrees>" },
+            "-",
+            { "label": "menu.tool.brush.brush-circle", "command": "brush-circle", "checks": "brush-circle" },
+            { "label": "menu.tool.brush.brush-square", "command": "brush-square", "checks": "brush-square" },
+            { "label": "menu.tool.brush.brush-line", "command": "brush-line", "checks": "brush-line" },
+            { "label": "menu.tool.brush.brush-pattern", "command": "brush-pattern", "checks": "brush-pattern" }
+          ]
+        },
+        { "label": "menu.tool.ink", "items": [
+            { "label": "menu.tool.ink.ink-simple", "command": "ink-simple", "checks": "ink-simple" },
+            { "label": "menu.tool.ink.ink-alpha-compositing", "command": "ink-alpha-compositing", "checks": "ink-alpha-compositing" },
+            { "label": "menu.tool.ink.ink-copy-color-alpha", "command": "ink-copy-color-alpha", "checks": "ink-copy-color-alpha" },
+            { "label": "menu.tool.ink.ink-lock-alpha", "command": "ink-lock-alpha", "checks": "ink-lock-alpha" },
+            { "label": "menu.tool.ink.ink-shading", "command": "ink-shading", "checks": "ink-shading" }
+          ]
+        },
+        { "label": "menu.tool.options", "items": [
+            { "label": "menu.tool.options.tool-opacity", "command": "tool-opacity", "args": "<opacity>" },
+            { "label": "menu.tool.options.tool-tolerance", "command": "tool-tolerance", "args": "<tolerance>" },
+            { "label": "menu.tool.options.corner-radius", "command": "corner-radius", "args": "<pixels>" },
+            { "label": "menu.tool.options.spray-width", "command": "spray-width", "args": "<pixels>" },
+            { "label": "menu.tool.options.spray-speed", "command": "spray-speed", "args": "<speed>" },
+            { "label": "menu.tool.options.stabilizer", "command": "stabilizer", "args": "<amount>" },
+            "-",
+            { "label": "menu.tool.options.toggle-pixel-perfect", "command": "toggle-pixel-perfect", "checks": "toggle-pixel-perfect" },
+            { "label": "menu.tool.options.toggle-contiguous", "command": "toggle-contiguous", "checks": "toggle-contiguous" },
+            { "label": "menu.tool.options.toggle-diagonal", "command": "toggle-diagonal", "checks": "toggle-diagonal" },
+            { "label": "menu.tool.options.toggle-stop-at-grid", "command": "toggle-stop-at-grid", "checks": "toggle-stop-at-grid" },
+            { "label": "menu.tool.options.toggle-refer-all-layers", "command": "toggle-refer-all-layers", "checks": "toggle-refer-all-layers" },
+            { "label": "menu.tool.options.toggle-sample-all-layers", "command": "toggle-sample-all-layers", "checks": "toggle-sample-all-layers" }
+          ]
+        },
+        { "label": "menu.tool.gradient-options", "items": [
+            { "label": "menu.tool.gradient-options.gradient-linear", "command": "gradient-linear", "checks": "gradient-linear" },
+            { "label": "menu.tool.gradient-options.gradient-radial", "command": "gradient-radial", "checks": "gradient-radial" },
+            "-",
+            { "label": "menu.tool.gradient-options.dither-none", "command": "dither-none", "checks": "dither-none" },
+            { "label": "menu.tool.gradient-options.dither-bayer-2", "command": "dither-bayer-2", "checks": "dither-bayer-2" },
+            { "label": "menu.tool.gradient-options.dither-bayer-4", "command": "dither-bayer-4", "checks": "dither-bayer-4" },
+            { "label": "menu.tool.gradient-options.dither-bayer-8", "command": "dither-bayer-8", "checks": "dither-bayer-8" }
+          ]
+        },
+        { "label": "menu.tool.selection-mode", "items": [
+            { "label": "menu.tool.selection-mode.selection-replace", "command": "selection-replace", "checks": "selection-replace" },
+            { "label": "menu.tool.selection-mode.selection-add", "command": "selection-add", "checks": "selection-add" },
+            { "label": "menu.tool.selection-mode.selection-subtract", "command": "selection-subtract", "checks": "selection-subtract" },
+            { "label": "menu.tool.selection-mode.selection-intersect", "command": "selection-intersect", "checks": "selection-intersect" }
+          ]
+        },
+        "-",
+        { "label": "menu.tool.color", "items": [
+            { "label": "menu.tool.color.foreground-color", "command": "foreground-color", "args": "<color>" },
+            { "label": "menu.tool.color.background-color", "command": "background-color", "args": "<color>" },
+            { "label": "menu.tool.color.swap-colors", "command": "swap-colors", "keys": "X" },
+            { "label": "menu.tool.color.foreground-previous-color", "command": "foreground-previous-color", "keys": "9" },
+            { "label": "menu.tool.color.foreground-next-color", "command": "foreground-next-color", "keys": "0" },
+            { "label": "menu.tool.color.background-previous-color", "command": "background-previous-color" },
+            { "label": "menu.tool.color.background-next-color", "command": "background-next-color" }
+          ]
+        },
+        { "label": "menu.tool.tileset", "items": [
+            { "label": "menu.tool.tileset.toggle-tiles-mode", "command": "toggle-tiles-mode", "checks": "toggle-tiles-mode" },
+            { "label": "menu.tool.tileset.tile", "command": "tile", "args": "<tile>" },
+            "-",
+            { "label": "menu.tool.tileset.tileset-mode-manual", "command": "tileset-mode-manual", "checks": "tileset-mode-manual" },
+            { "label": "menu.tool.tileset.tileset-mode-auto", "command": "tileset-mode-auto", "checks": "tileset-mode-auto" },
+            { "label": "menu.tool.tileset.tileset-mode-stack", "command": "tileset-mode-stack", "checks": "tileset-mode-stack" }
+          ]
+        },
+        { "label": "menu.tool.slices", "items": [
+            { "label": "menu.tool.slices.new-slice", "command": "new-slice", "args": "<x> <y> <width> <height> [name]" },
+            { "label": "menu.tool.slices.delete-slice", "command": "delete-slice", "args": "<name>" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "menu.view",
+      "items": [
+        { "label": "menu.view.next-sprite", "command": "next-sprite", "keys": "Ctrl+Tab" },
+        { "label": "menu.view.previous-sprite", "command": "previous-sprite", "keys": "Ctrl+Shift+Tab" },
+        "-",
+        { "label": "menu.view.toggle-extras", "command": "toggle-extras", "keys": "Ctrl+H", "checks": "toggle-extras" },
+        { "label": "menu.view.show", "items": [
+            { "label": "menu.view.show.toggle-layer-edges", "command": "toggle-layer-edges", "checks": "toggle-layer-edges" },
+            { "label": "menu.view.show.toggle-selection-edges", "command": "toggle-selection-edges", "checks": "toggle-selection-edges" },
+            { "label": "menu.view.show.toggle-grid", "command": "toggle-grid", "keys": "Ctrl+'", "checks": "toggle-grid" },
+            { "label": "menu.view.show.toggle-guides", "command": "toggle-guides", "checks": "toggle-guides" },
+            { "label": "menu.view.show.toggle-slices", "command": "toggle-slices", "checks": "toggle-slices" },
+            { "label": "menu.view.show.toggle-pixel-grid", "command": "toggle-pixel-grid", "keys": "Ctrl+Shift+'", "checks": "toggle-pixel-grid" },
+            { "label": "menu.view.show.toggle-tile-numbers", "command": "toggle-tile-numbers", "checks": "toggle-tile-numbers" },
+            "-",
+            { "label": "menu.view.show.toggle-brush-preview", "command": "toggle-brush-preview", "checks": "toggle-brush-preview" }
+          ]
+        },
+        "-",
+        { "label": "menu.view.grid", "items": [
+            { "label": "menu.view.grid.grid-settings", "command": "grid-settings", "args": "<x> <y> <width> <height>" },
+            { "label": "menu.view.grid.toggle-snapping", "command": "toggle-snapping", "keys": "Shift+S", "checks": "toggle-snapping" }
+          ]
+        },
+        { "label": "menu.view.tiled-mode", "items": [
+            { "label": "menu.view.tiled-mode.tiled-mode-none", "command": "tiled-mode-none", "checks": "tiled-mode-none" },
+            { "label": "menu.view.tiled-mode.tiled-mode-both", "command": "tiled-mode-both", "checks": "tiled-mode-both" },
+            { "label": "menu.view.tiled-mode.tiled-mode-x", "command": "tiled-mode-x", "checks": "tiled-mode-x" },
+            { "label": "menu.view.tiled-mode.tiled-mode-y", "command": "tiled-mode-y", "checks": "tiled-mode-y" }
+          ]
+        },
+        { "label": "menu.view.symmetry-options", "items": [
+            { "label": "menu.view.symmetry-options.symmetry-horizontal", "command": "symmetry-horizontal", "checks": "symmetry-horizontal" },
+            { "label": "menu.view.symmetry-options.symmetry-vertical", "command": "symmetry-vertical", "checks": "symmetry-vertical" },
+            { "label": "menu.view.symmetry-options.symmetry-diagonal-down", "command": "symmetry-diagonal-down", "checks": "symmetry-diagonal-down" },
+            { "label": "menu.view.symmetry-options.symmetry-diagonal-up", "command": "symmetry-diagonal-up", "checks": "symmetry-diagonal-up" }
+          ]
+        },
+        "-",
+        { "label": "menu.view.toggle-timeline", "command": "toggle-timeline", "keys": "Tab", "checks": "toggle-timeline" },
+        { "label": "menu.view.toggle-preview", "command": "toggle-preview", "keys": "F7", "checks": "toggle-preview" },
+        { "label": "menu.view.toggle-onion-skin", "command": "toggle-onion-skin", "keys": "F3", "checks": "toggle-onion-skin" }
+      ]
+    }
+  ]
+}

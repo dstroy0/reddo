@@ -1,0 +1,11 @@
+; A picture as a tilemap: the face of Kuro cut into tiles of 5 by 5, drawn on through the tiles, and made an image
+; again. The mouth goes away and comes back. It is examples/reddo2d/pixels/kuro/troll.png, pixel for pixel
+open examples/reddo2d/pixels/kuro/troll.png
+convert-to-tilemap 5 5
+tileset-mode-auto
+copy
+eraser
+brush-size 5
+use-tool 2 10 16 10
+paste
+convert-to-layer

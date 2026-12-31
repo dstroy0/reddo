@@ -134,6 +134,7 @@ static void formats_checked(void)
         {"walk.tga", 1u, 4096u, 1},
         {"walk.pcx", 1u, 4096u, 0},
         {"walk.qoi", 1u, 4096u, 1},
+        {"walk.apng", CHECK_FRAMES, 4096u, 1},
         {"walk.fli", CHECK_FRAMES, 24u, 0},
     };
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_formats) / EMBED_SIZEOF(s_formats[0])); at += 1u)

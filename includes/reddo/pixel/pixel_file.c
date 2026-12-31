@@ -17,8 +17,8 @@
 
 int pixel_type_reads(unsigned int type)
 {
-    // the types from the file of Aseprite to the ICO read, but for the APNG, whose first frame reads as a PNG
-    return (type >= PIXEL_TYPE_ASEPRITE) && (type <= PIXEL_TYPE_ICO) && (type != PIXEL_TYPE_APNG);
+    // the types from the file of Aseprite to the ICO read
+    return (type >= PIXEL_TYPE_ASEPRITE) && (type <= PIXEL_TYPE_ICO);
 }
 
 unsigned char *pixel_file_bytes(const char *path, unsigned long long *length)
@@ -107,6 +107,8 @@ static PixelSprite *bytes_read(unsigned int type, const unsigned char *bytes, un
         return pixel_gif_read(bytes, length);
     case PIXEL_TYPE_FLI:
         return pixel_fli_read(bytes, length);
+    case PIXEL_TYPE_APNG:
+        return pixel_apng_read(bytes, length);
     default:
         return pixel_simple_read(type, bytes, length);
     }

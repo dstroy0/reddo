@@ -37,8 +37,7 @@ static int walk_has(const MotionWalk *walk, unsigned long long count)
     return (walk->at + count) <= walk->length;
 }
 
-// the picture `shown` put into the frame `frame` of `sprite`, cut to the pixels that it has
-static int frame_kept(PixelSprite *sprite, unsigned int frame, const PixelImage *shown)
+int pixel_frame_kept(PixelSprite *sprite, unsigned int frame, const PixelImage *shown)
 {
     const Rect box = pixel_image_bounds(shown, pixel_clear_word(sprite));
     if (box.width == 0)
@@ -316,7 +315,7 @@ PixelSprite *pixel_gif_read(const unsigned char *bytes, unsigned long long lengt
             image.colors = local;
         }
         pixel_copy(before->pixels, shown->pixels, picture);
-        whole = gif_image_read(&walk, table, &image, shown) && frame_kept(sprite, frame, shown);
+        whole = gif_image_read(&walk, table, &image, shown) && pixel_frame_kept(sprite, frame, shown);
         sprite->duration[frame] = (delay != 0u) ? (delay * 10u) : 100u;
         if (dispose == 2u)
         {
@@ -521,7 +520,7 @@ PixelSprite *pixel_fli_read(const unsigned char *bytes, unsigned long long lengt
         {
             colors->pixels[at] = sprite->palette[shown->pixels[at]] | 0xff000000u;
         }
-        whole = frame_kept(sprite, frame, colors);
+        whole = pixel_frame_kept(sprite, frame, colors);
         // an FLI counts the time in 70ths of a second, and an FLC in thousandths
         sprite->duration[frame] = (magic == FLI_MARK) ? ((speed * 1000u) / 70u) : speed;
         sprite->duration[frame] = (sprite->duration[frame] != 0u) ? sprite->duration[frame] : 14u;

@@ -7,6 +7,9 @@
     `harness.py reddo2d audio [name...]`    each *_test.c under utils/test/src/includes/reddo/audio, or those named.
     `harness.py reddo2d physics [name...]`  each *_test.c under utils/test/src/includes/reddo/physics, or those named.
     `harness.py reddo2d pixel [name...]`    each *_test.c under utils/test/src/includes/reddo/pixel, or those named.
+
+    `harness.py reddo2d studio [name...]` the pixel studio built, and the macros of examples/pixel played by it. Each
+                                          picture must be the same as that of the repository.
     `harness.py reddo2d web`              the module of the web player built, and its checks run under node.
 
     `harness.py reddo2d demo`             the demo game built, and played to its end from its replay.
@@ -48,6 +51,7 @@ import harness_cli  # noqa: E402
 import harness_lz4  # noqa: E402
 import harness_mp4  # noqa: E402
 import harness_mpeg4  # noqa: E402
+import harness_pixel  # noqa: E402
 import harness_spine  # noqa: E402
 import harness_webp  # noqa: E402
 import harness_prores  # noqa: E402
@@ -65,6 +69,7 @@ PIXEL_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "
 WEB_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "web", "web_test.sh")
 REDDO_BUILD = os.path.join(ROOT, "ui", "reddo", "build.sh")
 GAME_BUILD = os.path.join(ROOT, "ui", "reddo_player", "build.sh")
+PIXEL_BUILD = os.path.join(ROOT, "ui", "reddo_pixel", "build.sh")
 DEMO_GAME = os.path.join(ROOT, "examples", "reddo2d", "demo.game")
 DEMO_FOLDER = os.path.join(ROOT, "build", "demo_try")
 CLOSE_FOLDER = os.path.join(ROOT, "build", "close_try")
@@ -170,6 +175,16 @@ def game_program(label, name="reddo_player"):
     print("%s: %s is not there. Run `harness.py reddo2d full` or ui/%s/build.sh" %
           (label, os.path.relpath(program, ROOT), name), flush=True)
     return None
+
+
+def studio_program():
+    """The path of the pixel studio of the host, or None where it is not there"""
+    return game_program("studio", "reddo_pixel")
+
+
+def cmd_studio(a):
+    """The pixel studio built, and the macros of examples/pixel, or those named, played and compared"""
+    return harness_pixel.ran(a.names, PIXEL_BUILD, studio_program)
 
 
 def cmd_demo(a):
@@ -371,6 +386,7 @@ def cmd_full(a):
              ("web check", lambda: cmd_web(a)),
              ("reddo build", lambda: harness_cli.streamed([harness_cli.bash(), REDDO_BUILD])),
              ("player build", lambda: harness_cli.streamed([harness_cli.bash(), GAME_BUILD])),
+             ("pixel studio", lambda: harness_pixel.ran([], PIXEL_BUILD, studio_program)),
              ("demo", lambda: cmd_demo(a)))
     results = []
     for name, step in steps:
@@ -516,6 +532,9 @@ def register(sub):
     p = reddo2d.add_parser("pixel", help="each *_test.c under utils/test/src/includes/reddo/pixel, or those named")
     p.add_argument("names", nargs="*", help="checks by name")
     p.set_defaults(fn=cmd_pixel)
+    p = reddo2d.add_parser("studio", help="the macros of examples/pixel played by the pixel studio, and compared")
+    p.add_argument("names", nargs="*", help="macros by name")
+    p.set_defaults(fn=cmd_studio)
     p = reddo2d.add_parser("web", help="the module of the web player built, and its checks run under node")
     p.set_defaults(fn=cmd_web)
     p = reddo2d.add_parser("webp", help="the files of the check webp read by libwebp, with their sizes beside its own")

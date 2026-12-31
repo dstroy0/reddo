@@ -44,6 +44,9 @@ of the regions of an atlas.
 - **The player** ([`ui/reddo_player/`](ui/reddo_player)),
   the program `reddo_player`, plays a `.game` in a window of its own. It records the inputs of a play,
   and it plays a record again.
+- **The pixel studio** ([`ui/reddo_pixel/`](ui/reddo_pixel)), the program `reddo_pixel`, draws sprites with layers, frames,
+  palettes and tilemaps. Its commands and keys have the names of Aseprite. It runs from the command line and from macros,
+  and it has no window yet. [The pixel studio](docs/pixel/index.md) shows how to use it.
 - **One file for a game.** `reddo package demo.game demo.exe` makes one program of the player, the game and each file that
   it plays with. It has the finished pages of each skeleton and the pixels of
   each image, in tiles that unpack on each processor.
@@ -149,6 +152,7 @@ The manual is in [`docs/`](docs/index.md), and on the web at <https://dstroy0.gi
 git clone --recurse-submodules https://github.com/dstroy0/reddo.git
 ui/reddo/build.sh                                               # reddo, into build/cli/<target>/
 ui/reddo_player/build.sh                                        # reddo_player, into build/cli/<target>/
+ui/reddo_pixel/build.sh                                         # reddo_pixel, into build/cli/<target>/
 build/cli/<target>/reddo examples/reddo2d/raze.skeleton         # a skeleton in the editor
 build/cli/<target>/reddo_player examples/reddo2d/demo.game      # the demo game
 build/cli/<target>/reddo package examples/reddo2d/demo.game stick_fighter    # the demo game as one program
@@ -168,6 +172,7 @@ python utils/test/harness.py reddo2d check     # the engine
 python utils/test/harness.py reddo2d reddo     # the main program and its editor
 python utils/test/harness.py reddo2d physics   # the physics
 python utils/test/harness.py reddo2d pixel     # the sprites and the tools of the pixel studio
+python utils/test/harness.py reddo2d studio    # the pixel studio, whose macros draw the art of the demo
 python utils/test/harness.py reddo2d audio     # the sound
 python utils/test/harness.py reddo2d web       # the web player, which needs node
 ```

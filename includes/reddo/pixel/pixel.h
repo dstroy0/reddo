@@ -623,6 +623,35 @@ unsigned int pixel_tile_added(PixelTileset *tileset, const embed_u32 *words);
 // the tiles that no tilemap shows taken out
 void pixel_tileset_cleaned(PixelSprite *sprite, unsigned int tileset);
 
+// ---- pixel_canvas.c ----
+
+// A change of the whole canvas. It keeps the part `part` alone, flips the canvas, or turns it clockwise by 90, 180 or
+// 270 degrees. The last one scales the picture to the sides of `part` by `method`. `back` is the word of a new pixel of
+// a background
+#define PIXEL_RESHAPE_PART 0u
+#define PIXEL_RESHAPE_FLIP_X 1u
+#define PIXEL_RESHAPE_FLIP_Y 2u
+#define PIXEL_RESHAPE_RIGHT 3u
+#define PIXEL_RESHAPE_HALF 4u
+#define PIXEL_RESHAPE_LEFT 5u
+#define PIXEL_RESHAPE_SCALE 6u
+typedef struct
+{
+    unsigned int kind;
+    Rect part;
+    unsigned int method;
+    embed_u32 back;
+} PixelReshape;
+
+// each cel, the selection and the slices changed: 1, or 0 for a side that no sprite has and with no cell
+int pixel_reshaped(PixelSprite *sprite, const PixelReshape *shape);
+// The canvas `canvas`, with the size of the sprite, as the whole picture of the cel. It takes the canvas over
+int pixel_canvas_filed(PixelSprite *sprite, unsigned int layer, unsigned int frame, PixelImage *canvas);
+// the layer drawn onto the one under it, which then has the pixels of both
+int pixel_layer_merged(PixelSprite *sprite, unsigned int layer);
+// each layer drawn into one layer with the name `name`
+int pixel_flattened(PixelSprite *sprite, const char *name);
+
 // ---- pixel_ase.c ----
 
 // The bytes of a file of Aseprite as a sprite, or EMBED_NULL. The write puts a sprite onto `out` as such a file: 1, or
@@ -655,8 +684,13 @@ int pixel_png_written(const char *path, const Raster *raster);
 PixelImage *pixel_image_sized(const PixelImage *image, unsigned int scale);
 // a sprite of `frames` frames with one empty layer, or EMBED_NULL
 PixelSprite *pixel_sprite_plain(unsigned int width, unsigned int height, unsigned int mode, unsigned int frames);
+// the picture `shown` put into the frame `frame` of `sprite`, cut to the pixels that it has
+int pixel_frame_kept(PixelSprite *sprite, unsigned int frame, const PixelImage *shown);
 PixelSprite *pixel_gif_read(const unsigned char *bytes, unsigned long long length);
 PixelSprite *pixel_fli_read(const unsigned char *bytes, unsigned long long length);
+// ---- pixel_apng.c ----
+// the frames of an animated PNG, or EMBED_NULL for a PNG with no animation and for a file with an error
+PixelSprite *pixel_apng_read(const unsigned char *bytes, unsigned long long length);
 int pixel_fli_written(const PixelSprite *sprite, const PixelExport *how, PlatformText *out);
 PixelSprite *pixel_simple_read(unsigned int type, const unsigned char *bytes, unsigned long long length);
 int pixel_simple_written(unsigned int type, const PixelImage *image, PlatformText *out);

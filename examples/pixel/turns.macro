@@ -1,0 +1,32 @@
+; The hair of the fighter Kuro taken apart and put together again: the clipboard, the layers, the flips, the turns of
+; the canvas and the history. It is examples/reddo2d/pixels/kuro/hair.png, pixel for pixel
+open examples/reddo2d/pixels/kuro/hair.png
+; the left half goes to a layer of its own
+select-box 0 0 15 26
+layer-via-cut
+deselect-all
+; the right half goes through the clipboard onto a third layer
+previous-layer
+select-all
+cut
+paste-as-new-layer
+deselect-all
+canvas-90-cw
+canvas-90-cw
+canvas-90-ccw
+canvas-180
+canvas-90-cw
+canvas-flip-horizontal
+canvas-flip-vertical
+canvas-180
+; a larger canvas and back
+canvas-size 40 40 -5 -7
+canvas-size 30 26 5 7
+; a cel moved by its place, and the history back over it
+cel-position 3 3
+undo
+redo
+undo
+flatten
+shift 7 -9
+shift -7 9

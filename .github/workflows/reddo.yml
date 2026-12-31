@@ -84,6 +84,9 @@ jobs:
       - name: The checks of the pixel studio
         run: python utils/test/harness.py reddo2d pixel
 
+      - name: The pixel studio and its macros
+        run: python utils/test/harness.py reddo2d studio
+
       - name: The checks of the sound
         run: python utils/test/harness.py reddo2d audio
 
