@@ -99,7 +99,10 @@
             { "label": "menu.edit.macros.macro-keys", "command": "macro-keys", "args": "<macro> [keys]" },
             { "label": "menu.edit.macros.macro-forget", "command": "macro-forget", "args": "<macro>" }
           ]
-        }
+        },
+        "-",
+        { "label": "menu.edit.keyboard-shortcuts", "command": "keyboard-shortcuts", "keys": "Ctrl+Alt+Shift+K" },
+        { "label": "menu.edit.preferences", "command": "preferences", "keys": "Ctrl+K" }
       ]
     },
     {
@@ -520,6 +523,21 @@
         { "label": "menu.view.toggle-fullscreen-preview", "command": "toggle-fullscreen-preview", "keys": "F8", "checks": "toggle-fullscreen-preview" },
         { "label": "menu.view.toggle-advanced-mode", "command": "toggle-advanced-mode", "keys": "Ctrl+F", "checks": "toggle-advanced-mode" },
         { "label": "menu.view.toggle-onion-skin", "command": "toggle-onion-skin", "keys": "F3", "checks": "toggle-onion-skin" }
+      ]
+    },
+    {
+      "title": "menu.preferences",
+      "popup": true,
+      "items": [
+        { "label": "menu.preferences.zoom", "command": "zoom", "args": "<percent>", "setting": true },
+        { "label": "menu.preferences.language", "command": "language", "args": "<tag|system>", "setting": true },
+        { "label": "menu.preferences.opacity", "command": "opacity", "items": [
+            { "label": "menu.preferences.opacity.bar", "command": "bar", "args": "<percent>", "setting": true },
+            { "label": "menu.preferences.opacity.editor", "command": "editor", "args": "<percent>", "setting": true }
+          ]
+        },
+        { "label": "menu.preferences.freeze-lattice", "command": "freeze-lattice", "args": "[on|off]", "setting": true },
+        { "label": "menu.preferences.keys", "command": "keys", "args": "<command> [keys]", "setting": true, "each": true }
       ]
     }
   ]

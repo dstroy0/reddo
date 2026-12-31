@@ -202,12 +202,14 @@ static int chrome_begun(PixelWindow *window)
     // no shape is POINTER_SHAPES. Thus the first send carries the picture
     window->shape_sent = POINTER_SHAPES;
     window_ground_waking(window_woken_by);
-    return 1;
+    return pixel_preferences_begun(window);
 }
 
-static int chrome_sized(PixelWindow *window, unsigned int width, unsigned int height, int scale)
+int pixel_chrome_sized(PixelWindow *window, unsigned int width, unsigned int height, int scale)
 {
     const int system_scale = (scale > 0) ? scale : SCALE_ONE;
+    const int zoomed = EMBED_CALL(window_preferences_view.scale, WindowPreferencesViewCfg,
+                                  .view_read = &window->preferences, .system_scale = system_scale);
     // every take of the size comes first, and a take that the block refuses keeps the size that the window has
     if ((!EMBED_CALL(frame_buffer_framebuffer.ready, FramebufferCfg) &&
          !EMBED_CALL(block_framebuffer.init, BlockFramebufferCfg, .width = width, .height = height)) ||
@@ -223,8 +225,8 @@ static int chrome_sized(PixelWindow *window, unsigned int width, unsigned int he
         window_chrome.resized, WindowChromeCfg, .chrome = &window->chrome, .frame = &window->frame,
         .ground = EMBED_CALL(frame_buffer_framebuffer.raster, FramebufferCfg, .at = FRAMEBUFFER_BACKGROUND),
         .ground_next = EMBED_CALL(frame_buffer_framebuffer.raster, FramebufferCfg, .at = FRAMEBUFFER_BACKGROUND_NEXT),
-        .palette = window->palette, .menubar = &window->menubar, .width = width, .height = height,
-        .scale = system_scale, .time_ms = clock_milliseconds());
+        .palette = window->palette, .menubar = &window->menubar, .width = width, .height = height, .scale = zoomed,
+        .time_ms = clock_milliseconds());
     (void)EMBED_CALL(window_chrome.claim, WindowChromeCfg, .chrome = &window->chrome, .frame = &window->frame,
                      .palette = window->palette, .menubar = &window->menubar, .on = 1, .time_ms = clock_milliseconds());
     pixel_menus_laid(window);
@@ -337,8 +339,9 @@ static void window_drawn(PixelWindow *window)
                                  .item_text = item_text};
     EMBED_CALL(window_chrome.parts, WindowChromeCfg, .chrome = &window->chrome, .frame_read = &window->frame,
                .palette = window->palette, .raster = window->raster, .title = window_titled(window),
-               .top_tools = EMBED_NULL, .marked = TOP_MENU_TOOL_NONE, .focused = 1, .status = &status,
-               .time_ms = now_ms);
+               .top_tools = EMBED_NULL, .marked = TOP_MENU_TOOL_NONE,
+               .focused = !(window->preferences.preferences.displayed && window->preferences.preferences.focused),
+               .status = &status, .time_ms = now_ms);
     EMBED_CALL(window_menubar_glyphs_frame.titles_draw, WindowMenubarGlyphsFrameCfg, .menubar_read = &window->menubar,
                .raster = window->raster, .palette = window->palette, .frame = &window->frame);
     pixel_bar_drawn(window);
@@ -406,6 +409,7 @@ static void window_paced(const PixelWindow *window)
                .buttons_more_read = EMBED_NULL, .deadlines_out = deadlines, .time_ms = now_ms);
     unsigned long long next_ms = sooner(EMBED_CALL(window_tip_read.deadline_ms, TipCfg), menus_rest_due());
     next_ms = sooner(next_ms, window_hands.due_ms());
+    next_ms = sooner(next_ms, pixel_preferences_due(window));
     next_ms = sooner(next_ms, window->play.on ? window->play.due_ms : 0ULL);
     next_ms = sooner(next_ms, pixel_macro_plays() ? (now_ms + MACRO_WAIT_MS) : 0ULL);
     for (unsigned int at = 0u; at < WINDOW_CHROME_WAKES; at += 1u)
@@ -431,6 +435,7 @@ static void window_framed(PixelWindow *window)
     {
         window_drawn(window);
     }
+    pixel_preferences_framed(window);
     window_paced(window);
 }
 
@@ -457,30 +462,32 @@ static void pointer_placed(PixelWindow *window, const Input *input)
                      .shown = !off);
 }
 
-static void pointer_sent(PixelWindow *window)
+void pixel_pointer_sent(PixelWindow *window)
 {
-    Pointer *const pointer = &window->pointer;
-    const int scale = window->frame.scale;
+    const int preferring = (window->preferences_system != EMBED_NULL) && window->preferences.pointer.shown;
+    Pointer *const pointer = preferring ? &window->preferences.pointer : &window->pointer;
+    const System *const system = preferring ? window->preferences_system : window->system;
+    const int scale = preferring ? window->preferences.preferences.scale : window->frame.scale;
     const Rect part = EMBED_CALL(window_pointer_read.rect, PointerReadCfg, .pointer_read = pointer, .scale = scale);
     const int shown = pointer->shown && (part.width > 0) && (part.height > 0);
     if (!shown)
     {
         if (window->shown_sent)
         {
-            EMBED_CALL(window_system_pointer.put, SystemPointerCfg, .at = 0u, .system_read = window->system,
-                       .shown = 0);
+            EMBED_CALL(window_system_pointer.put, SystemPointerCfg, .at = 0u, .system_read = system, .shown = 0);
             window->shown_sent = 0;
         }
         return;
     }
     const Color *const picture = EMBED_CALL(pointer_raster.picture, PointerRasterCfg, .pointer = pointer,
                                             .palette = window->palette, .scale = scale);
-    const int pictured = (window->shape_sent == pointer->shape) && (window->bakes_sent == pointer->sheet.bakes) &&
-                         (window->scale_sent == scale);
+    const int pictured = (window->pointer_sent == pointer) && (window->shape_sent == pointer->shape) &&
+                         (window->bakes_sent == pointer->sheet.bakes) && (window->scale_sent == scale);
     // the sides of a picture are a few dozen pixels
-    EMBED_CALL(window_system_pointer.put, SystemPointerCfg, .at = 0u, .system_read = window->system,
+    EMBED_CALL(window_system_pointer.put, SystemPointerCfg, .at = 0u, .system_read = system,
                .picture = pictured ? EMBED_NULL : picture, .width = (unsigned int)part.width,
                .height = (unsigned int)part.height, .x = part.x, .y = part.y, .shown = 1);
+    window->pointer_sent = pointer;
     window->shape_sent = pointer->shape;
     window->bakes_sent = pointer->sheet.bakes;
     window->scale_sent = scale;
@@ -637,7 +644,7 @@ static void window_input(const EachInputCfg *args)
     if (input->type <= INPUT_WHEEL)
     {
         pointer_placed(window, input);
-        pointer_sent(window);
+        pixel_pointer_sent(window);
     }
     if (input->type == INPUT_DOWN)
     {
@@ -706,6 +713,13 @@ static void window_input(const EachInputCfg *args)
         window->space = pixel_name_is(input->name, "Space") ? (input->type == INPUT_KEY_PRESSED) : window->space;
         return;
     }
+    else if (input->type == INPUT_FOCUS)
+    {
+        // the focus is on the studio, and not on Preferences
+        window->preferences.preferences.focused = 0;
+        window->preferences.pending = 1;
+        window->owed = 1;
+    }
     else if (input->type == INPUT_BLUR)
     {
         window->space = 0;
@@ -769,10 +783,10 @@ static void window_sized(const EachWidthHeightScaleCfg *args)
 {
     // Explicit cast reads the context as the state that the open gave
     PixelWindow *const window = (PixelWindow *)args->context;
-    (void)chrome_sized(window, args->width, args->height, args->scale);
+    (void)pixel_chrome_sized(window, args->width, args->height, args->scale);
     // the window has no picture at its new size
     reddo_kept_lost(&window->kept);
-    pointer_sent(window);
+    pixel_pointer_sent(window);
     window_framed(window);
 }
 
@@ -872,8 +886,9 @@ static int system_opened(PixelWindow *window)
     motion_read(window);
     // Windows gives the size while the window opens. The other systems give it with the first events
     return (window->frame.scale != 0) ||
-           chrome_sized(window, width, height,
-                        EMBED_CALL(window_system_position.scale, SystemPositionCfg, .system_read = window->system)) ||
+           pixel_chrome_sized(
+               window, width, height,
+               EMBED_CALL(window_system_position.scale, SystemPositionCfg, .system_read = window->system)) ||
            window_refused(command_line_message("studio.window.block-not-there"));
 }
 
@@ -917,6 +932,7 @@ static void window_given(PixelWindow *window)
         reach_close();
     }
     window_ground_waking(EMBED_NULL);
+    pixel_preferences_ended(window);
     EMBED_CALL(window_chrome.end, WindowChromeCfg, .chrome = &window->chrome, .time_ms = clock_milliseconds());
     reddo_kept_released(&window->kept);
     pixel_view_ended();

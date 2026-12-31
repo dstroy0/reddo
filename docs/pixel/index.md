@@ -84,6 +84,17 @@ the menu, the keys and `--run`. Two more commands give the window its inputs.
 
 A command waits until the pointer gets to its place and the window took each input before it.
 
+## Preferences
+
+`Preferences` in the menu Edit, or Ctrl+K, opens the window of the settings. It has the zoom of the window, the language,
+the opacity, the colors and the theme. `Freeze background lattice` stops the motion behind the panes.
+
+`Keyboard Shortcuts` in the same menu, or Ctrl+Alt+Shift+K, opens it at the list of the commands with their keys. Press
+Enter or click on the keys of a command, and then press the new keys. The first command of the menus that has the keys
+runs, and thus two commands with the same keys do not both run.
+
+The studio and reddo share these settings. They are in `settings.json` in the folder of reddo.
+
 ## Files
 
 | The studio reads and writes | What the file keeps |

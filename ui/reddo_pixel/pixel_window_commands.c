@@ -13,6 +13,8 @@
 #include "window/window_hands.h"
 
 #define VIEW_IN 0u
+#define PREFER_SHOW 0u
+#define PREFER_KEYS 1u
 #define VIEW_OUT 1u
 #define VIEW_LEVEL 2u
 #define VIEW_FIT 3u
@@ -293,6 +295,23 @@ static int sprite_selected(const PixelCommandCfg *args)
     return 1;
 }
 
+// Preferences opened or closed, or open at Keyboard Shortcuts
+static int preferred(const PixelCommandCfg *args)
+{
+    PixelWindow *const window = pixel_window();
+    if (window->system == EMBED_NULL)
+    {
+        return studio_refused(args->studio, STUDIO_SAY_WINDOW_NONE, EMBED_NULL);
+    }
+    if (args->what == PREFER_KEYS)
+    {
+        pixel_preferences_keys(window);
+        return 1;
+    }
+    pixel_preferences_toggled(window);
+    return 1;
+}
+
 #define OPENS PIXEL_COMMAND_FREE
 #define PASSES (PIXEL_COMMAND_FREE | PIXEL_COMMAND_KEEPS | PIXEL_COMMAND_PASSES)
 
@@ -306,6 +325,8 @@ static const PixelCommand s_window_commands[] = {
     {"play", 0u, 0u, played, 0u},
     {"select-sprite", 1u, OPENS, sprite_selected, 0u},
     {"run-command", 0u, PASSES, prompted, 0u},
+    {"preferences", 0u, PASSES, preferred, PREFER_SHOW},
+    {"keyboard-shortcuts", 0u, PASSES, preferred, PREFER_KEYS},
     {"exit", 0u, PASSES, left, 0u},
     {"pixel-pointer", 1u, PASSES, pointer_driven, 0u},
     {"pixel-input", 1u, PASSES, input_driven, 0u},

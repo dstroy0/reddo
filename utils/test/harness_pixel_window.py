@@ -8,6 +8,7 @@ The macros of examples/pixel play in the window and must draw the pictures that 
 pointer and the keys do what commands of the command line do, and the two pictures must be the same. The window closes at
 the end. A machine with no display gives one line and no check."""
 import importlib.util
+import json
 import os
 import subprocess
 import time
@@ -20,6 +21,9 @@ DOOR = os.path.join(ROOT, "examples", "door", "reddo_door.py")
 OPEN_SECONDS = 20
 # a menu with a menu in it has two titles before its row
 MENU_DEEP = 3
+# the command that the settings of the checks give other keys, and those keys
+OWN_COMMAND = "flip-horizontal"
+OWN_KEYS = "Shift+J"
 
 # What the pointer and the keys do in the window, and the commands that do the same with no window. A click on the tool
 # that is on takes the next tool of its group. Thus a key picks a tool that can be on already
@@ -103,10 +107,22 @@ STROKES = [
      ["key B", "drag 2,2 9,2", "key Space+Shift+N", "key X", "drag 5,1 5,6"],
      [["pencil"], ["swap-colors"], ["use-tool", "5", "1", "5", "6"], ["new-layer"], ["swap-colors"],
       ["use-tool", "2", "2", "9", "2"]]),
+    ("a key of the settings runs its command, and Preferences stays open over a drag",
+     ["key B", "drag 2,2 5,2", "key Ctrl+K", "drag 1,9 8,9", "key Ctrl+K", "key %s" % OWN_KEYS,
+      "key Ctrl+Alt+Shift+K", "run preferences"],
+     [["pencil"], ["use-tool", "2", "2", "5", "2"], ["use-tool", "1", "9", "8", "9"], [OWN_COMMAND]]),
     ("a key sets the opacity of the layer",
      ["key B", "drag 2,2 9,2", "key Shift+2"],
      [["pencil"], ["use-tool", "2", "2", "9", "2"], ["layer-opacity", "127"]]),
 ]
+
+
+def settings_put():
+    """The settings of the checks, with the keys of one command. With no state.json, a folder has no settings."""
+    os.makedirs(harness_pixel.HOME, exist_ok=True)
+    for name, held in (("settings.json", {"keys." + OWN_COMMAND: OWN_KEYS}), ("state.json", {})):
+        with open(os.path.join(harness_pixel.HOME, name), "w", encoding="utf-8") as file:
+            json.dump(held, file)
 
 
 def door_module():
@@ -244,6 +260,7 @@ def window_checked(program):
         return 0
     os.makedirs(WORK, exist_ok=True)
     harness_pixel.home_emptied()
+    settings_put()
     window = Window(program)
     checks = [("the macro %s draws its pictures in the window" % name, lambda name=name: played(window, name))
               for name in sorted(harness_pixel.TABLE)]

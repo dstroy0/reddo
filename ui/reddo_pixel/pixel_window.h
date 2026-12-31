@@ -14,6 +14,7 @@
 #include "window/menubar.h"
 #include "window/palette.h"
 #include "window/pointer.h"
+#include "window/preferences_view.h"
 #include "window/system.h"
 
 // what holds the pointer from a press to its release
@@ -123,6 +124,14 @@ typedef struct
     int stale;
     ReddoKept kept;
     Pointer pointer;
+    // Preferences, its window, EMBED_NULL while none is open, and the pixels that it has. `preferences_turning` is 1
+    // while the system opens or closes it
+    WindowPreferencesView preferences;
+    System *preferences_system;
+    ReddoKept preferences_kept;
+    int preferences_turning;
+    // the pointer that the system has: that of the studio or that of Preferences
+    const Pointer *pointer_sent;
     unsigned int shape_sent;
     unsigned int bakes_sent;
     int scale_sent;
@@ -251,6 +260,27 @@ int pixel_prompt_keyed(PixelWindow *window, const char *name);
 // the command run with the words of the text (pixel_window_commands.c)
 void pixel_prompt_run(const PixelPrompt *prompt);
 void pixel_prompt_typed(PixelWindow *window, const char *text, unsigned long long size);
+
+// ---- pixel_window.c, for Preferences ----
+
+// The parts laid out again for a size and the scale of the system, times the zoom of Preferences
+int pixel_chrome_sized(PixelWindow *window, unsigned int width, unsigned int height, int scale);
+// the pointer over the window that it is on, the studio or Preferences
+void pixel_pointer_sent(PixelWindow *window);
+
+// ---- pixel_preferences.c ----
+
+// Preferences with the saved settings, which the window takes: 1, or 0 with no cell
+int pixel_preferences_begun(PixelWindow *window);
+void pixel_preferences_ended(PixelWindow *window);
+// Preferences opened, or closed where it is open
+void pixel_preferences_toggled(PixelWindow *window);
+// Preferences open at Keyboard Shortcuts
+void pixel_preferences_keys(PixelWindow *window);
+// the window of Preferences opened, drawn or closed, as its record says
+void pixel_preferences_framed(PixelWindow *window);
+// the time of its next frame, or 0
+unsigned long long pixel_preferences_due(const PixelWindow *window);
 
 // the draws of the parts. Each stays inside `clip`
 void pixel_box_filled(PixelWindow *window, Rect rect, Rect clip, Color color);

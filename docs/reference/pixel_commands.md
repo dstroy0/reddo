@@ -69,6 +69,8 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Macros > Retain Last Macro |  | `macro-retain <name>` |
 | Macros > Macro Keys |  | `macro-keys <macro> [keys]` |
 | Macros > Forget Macro |  | `macro-forget <macro>` |
+| Keyboard Shortcuts | `Ctrl+Alt+Shift+K` | `keyboard-shortcuts` |
+| Preferences | `Ctrl+K` | `preferences` |
 
 ## Sprite
 
@@ -262,3 +264,14 @@ This menu has 100 commands. [Commands of the menu Tool](pixel_commands_tool.md) 
 | Fullscreen Preview | `F8` | `toggle-fullscreen-preview` |
 | Advanced Mode | `Ctrl+F` | `toggle-advanced-mode` |
 | Show Onion Skin | `F3` | `toggle-onion-skin` |
+
+## Preferences
+
+| Command | Keys | Name |
+|---|---|---|
+| Zoom |  | `zoom <percent>` |
+| Language |  | `language <tag or system>` |
+| Opacity > Bar |  | `bar <percent>` |
+| Opacity > Editor |  | `editor <percent>` |
+| Freeze Lattice |  | `freeze-lattice [on or off]` |
+| Keyboard Shortcuts |  | `keys <command> [keys]` |
