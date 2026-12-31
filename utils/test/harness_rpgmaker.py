@@ -23,7 +23,7 @@ ENDS = tuple("Map%03d.json" % number for number in range(1, 1000))
 # What a version of RPG Maker does with a tile. `rects` gives the rectangles of a tile in a frame, and `edge` those of the edge of a table.
 # `frames` is the count of the frames of a tile. `passage` gives the flags of a cell from its tiles, top first, and its region. `time` is
 # that of a frame, `levels` is the count of the layers of tiles, and `tables` tells whether a tile can be a table
-Form = collections.namedtuple("Form", "rects edge frames passage time levels tables")
+Form = collections.namedtuple("Form", "rects edge frames passage time levels tables ruby", defaults=(False,))
 
 
 @functools.lru_cache(maxsize=64)
@@ -188,6 +188,10 @@ def cell_of(level, flags, form, x, y):
     tiles = [at(layer, y) for layer in range(form.levels)]
     parts = [("tile", tile, bool(flags[tile] & 0x10)) for tile in tiles]
     middle = [("shadow", at(4, y) & 15, False)] if at(4, y) & 15 else []
+    if form.ruby:
+        edges = [[("edge", at(layer, y - 1), False)] if table(at(layer, y - 1)) and form.edge(at(layer, y - 1)) else [] for layer in (0, 1)]
+        order = [part for part in parts[:1] + edges[0] + parts[1:2] + edges[1] + middle + parts[2:] if part[1]]
+        return [part[:2] for part in order if not part[2]], [part[:2] for part in order if part[2]], tiles, at(5, y)
     if table(at(1, y - 1)) and not table(tiles[1]) and not 4352 <= tiles[0] < 8192:
         middle.append(("edge", at(1, y - 1), False))
     order = [part for part in parts[:2] + middle + parts[2:] if part[1]]

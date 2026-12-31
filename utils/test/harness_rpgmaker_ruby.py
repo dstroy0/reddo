@@ -132,6 +132,23 @@ def shapes_ace(folder):
             "WATERFALL": [[[fall[at * 2 + part % 2], part // 2] for part in range(4)] for at in range(4)]}
 
 
+def edge_ace(folder, tile):
+    """The rectangles of the edge of a table: the lower halves of the two last quads of `readAutotileA2` of mkxp, which start 8 pixels above the
+    cell. A quad of no size has no legs."""
+    kind, shape = divmod(tile - 2816, 48)
+    rects = rows_of(folder, "mkxp_autotilesvx.cpp", "autotileVXRectsA2")[shape * 6 + 4:shape * 6 + 6]
+    sizes = legs_of(folder)[shape * 6 + 4:shape * 6 + 6]
+    return [(1, kind % 8 * 2 + x / 2, kind // 8 * 3 + y / 2 + 0.25, at / 2, 0, 0.5, 0.25) for at, ((x, y), size) in enumerate(zip(rects, sizes)) if size]
+
+
+@functools.lru_cache(maxsize=2)
+def legs_of(folder):
+    """The sizes of the quads of the tables of mkxp."""
+    with open(os.path.join(folder, "mkxp_autotilesvx.cpp"), encoding="utf-8") as handle:
+        body = re.search(r"\bautotileVXRectsA2Sizes\[\] =\s*\{(.*?)\};", handle.read(), re.S).group(1)
+    return [float(each) for each in body.replace(",", " ").split()]
+
+
 def project_of(path):
     """The map, its tileset, and whether it is a map of XP."""
     def of(name):
@@ -301,7 +318,7 @@ def played(reddo, source, work):
     form = harness_rpgmaker.Form(
         rects=(lambda tile, frame, table: rects_xp(folder, images, tile, frame)) if xp else
         (lambda tile, frame, table: harness_rpgmaker.rects_of(tables, tile, frame, table)),
-        edge=lambda tile: harness_rpgmaker.edge_of(tables, tile),
+        edge=lambda tile: edge_ace(folder, tile), ruby=not xp,
         frames=lambda tile: pictures_xp(images, tile) if xp else harness_rpgmaker.frames_of(tile),
         passage=(lambda cells, region: passage_xp(flags, cells)) if xp else (lambda cells, region: passage_vx(marks, cells)) if vx else
         (lambda cells, region: harness_rpgmaker.passage_of(flags, cells, region)),

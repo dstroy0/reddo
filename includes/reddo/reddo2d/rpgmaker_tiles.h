@@ -53,8 +53,9 @@ int rpgmaker_tile_shaded(unsigned int tile);
 // The parts of the picture `picture` of the tile into `parts`, each one over those before it. A tile of A2 with `table`
 // draws its legs under its front. The answer is their count
 unsigned int rpgmaker_tile_parts(unsigned int tile, unsigned int picture, int table, RpgmakerPart *parts);
-// the parts of the edge that the table `tile` draws into the cell below it, and their count
-unsigned int rpgmaker_edge_parts(unsigned int tile, RpgmakerPart *parts);
+// The parts of the edge that the table `tile` draws into the cell below it, and their count. With `legs` only a quarter
+// that has legs gives a part, as in VX and VX Ace. MV and MZ take both quarters
+unsigned int rpgmaker_edge_parts(unsigned int tile, int legs, RpgmakerPart *parts);
 
 // The image of the tile `tile` of XP, or RPGMAKER_IMAGES for a tile that does not draw. Each autotile has 48 numbers
 // from 48 on, and the other tiles follow the last of them

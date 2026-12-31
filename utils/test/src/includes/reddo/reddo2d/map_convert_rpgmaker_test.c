@@ -412,6 +412,18 @@ static void vx_checked(void)
     check_that(has(s_made, "property name bush ") && !has(s_made, "property name counter ") &&
                    has(s_made, "name \"over 3\" width 3 height 3 :\n    data encoding csv :\n      0 0 2\n"),
                "VX reads a bush in the second layer and a counter in the first one alone");
+    // a table of the first layer over a wall, and one of the second layer over another table
+    check_that(
+        (ruby_converted("format ruby 4.8 strings bare\nvalue object RPG::Map scroll_type 0 :\n"
+                        "  data table Table 2 2 3 :\n    3198 0\n    4352 0\n"
+                        "    0 3198\n    0 3582\n    0 0\n    0 0\n  end\nend\n") == REDDO2D_READ) &&
+            has(s_made, "name \"table edge 1\" width 2 height 2 :\n    data encoding csv :\n      0 0\n      ") &&
+            has(s_made, "name \"table edge 2\" width 2 height 2 :\n    data encoding csv :\n      0 0\n      0 "),
+        "a table of VX draws its edge from each of the two layers, over a wall and over another table");
+    RpgmakerPart parts[RPGMAKER_PARTS];
+    check_that((rpgmaker_edge_parts(3152u, 1, parts) == 0u) && (rpgmaker_edge_parts(3152u, 0, parts) == 2u) &&
+                   (rpgmaker_edge_parts(3152u + 4u, 1, parts) == 1u) && (parts[0].x == 2u),
+               "a table that goes on in the cell below has no legs, and one can have legs at its right alone");
     check_that(!rpgmaker_tile_shaded(2816u + (6u * 48u)) && rpgmaker_tile_shaded(2816u + (7u * 48u)) &&
                    rpgmaker_tile_table(2816u + (7u * 48u)) && !rpgmaker_tile_table(2816u) &&
                    rpgmaker_tile_wall(5888u) && !rpgmaker_tile_wall(4351u),
@@ -451,8 +463,8 @@ static void tiles_checked(void)
     check_that((rpgmaker_tile_parts(2816u + 46u, 0u, 1, parts) == 6u) && (parts[2].from_y == 6u) &&
                    (parts[2].height == 2u) && (parts[3].from_y == 10u) && (parts[3].y == 3u) && (parts[3].height == 1u),
                "a table draws its legs under its front");
-    check_that((rpgmaker_edge_parts(2816u + 46u, parts) == 2u) && (parts[0].from_y == 11u) && (parts[0].y == 0u) &&
-                   (parts[1].x == 2u) && (rpgmaker_edge_parts(1536u, parts) == 0u),
+    check_that((rpgmaker_edge_parts(2816u + 46u, 0, parts) == 2u) && (parts[0].from_y == 11u) && (parts[0].y == 0u) &&
+                   (parts[1].x == 2u) && (rpgmaker_edge_parts(1536u, 0, parts) == 0u),
                "the edge of a table goes to the top of the cell below it");
 }
 

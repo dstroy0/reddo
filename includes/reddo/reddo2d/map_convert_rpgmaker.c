@@ -39,19 +39,22 @@
 #define RPG_CELL_VEHICLES_AT 12u
 
 // The layers of the map text in their order: what goes under the events, then what goes over them, then the passages
-// and the regions
+// and the regions. VX and VX Ace draw the edge of a table with the layer of the table, and MV after the shadow
 #define RPG_LAYER_UNDER 0u
-#define RPG_LAYER_SHADOW 2u
-#define RPG_LAYER_EDGE 3u
-#define RPG_LAYER_OVER 6u
-#define RPG_LAYER_PASSAGE 10u
-#define RPG_LAYER_REGION 11u
-#define RPG_LAYERS 12u
+#define RPG_LAYER_EDGE_1 1u
+#define RPG_LAYER_EDGE_2 3u
+#define RPG_LAYER_SHADOW 4u
+#define RPG_LAYER_EDGE 5u
+#define RPG_LAYER_OVER 8u
+#define RPG_LAYER_PASSAGE 12u
+#define RPG_LAYER_REGION 13u
+#define RPG_LAYERS 14u
 
-static const char *const s_layers[RPG_LAYERS] = {"layer 1", "layer 2", "shadow", "table edge", "layer 3", "layer 4",
-                                                 "over 1",  "over 2",  "over 3", "over 4",     "passage", "region"};
+static const char *const s_layers[RPG_LAYERS] = {"layer 1",    "table edge 1", "layer 2", "table edge 2", "shadow",
+                                                 "table edge", "layer 3",      "layer 4", "over 1",       "over 2",
+                                                 "over 3",     "over 4",       "passage", "region"};
 // the layer of the data of each layer of tiles
-static const unsigned int s_data[RPG_LAYER_PASSAGE] = {0u, 1u, 0u, 0u, 2u, 3u, 0u, 1u, 2u, 3u};
+static const unsigned int s_data[RPG_LAYER_PASSAGE] = {0u, 0u, 1u, 1u, 0u, 1u, 2u, 3u, 0u, 1u, 2u, 3u};
 static const char *const s_sides[] = {"no_down", "no_left", "no_right", "no_up"};
 static const char *const s_kinds[] = {"ladder", "bush", "counter", "damage"};
 static const char *const s_vehicles[] = {"no_boat", "no_ship", "no_landing", "no_airship"};
@@ -196,18 +199,29 @@ static int rpg_table(const RpgMap *map, unsigned int tile)
     return (map->form == RPG_FORM_AUTOTILES) && (rpgmaker_tile_image(tile) == RPGMAKER_IMAGE_A2) && marked;
 }
 
-// the key of the edge of a table that goes down into the cell from the cell above it, 0 for none
-static unsigned int rpg_edge(const RpgMap *map, unsigned int column, unsigned int row)
+// whether the map is of VX or VX Ace, which have three layers of tiles where MV has four
+static int rpg_ruby(const RpgMap *map)
+{
+    return (map->form == RPG_FORM_AUTOTILES) && (map->levels == 3u);
+}
+
+// The key of the edge of a table that goes down into the cell from the cell above it, 0 for none. The table is in the
+// layer `layer` of the data. In MV another table and a wall in the cell stop the edge. In VX and VX Ace only a table
+// with no legs has none
+static unsigned int rpg_edge(const RpgMap *map, unsigned int layer, unsigned int column, unsigned int row)
 {
     const int loops = (map->scroll == 1u) || (map->scroll == 3u);
     if ((row == 0u) && !loops)
     {
         return 0u;
     }
-    const unsigned int above = rpg_at(map, 1u, column, (row != 0u) ? (row - 1u) : (map->height - 1u));
+    const unsigned int above = rpg_at(map, layer, column, (row != 0u) ? (row - 1u) : (map->height - 1u));
     const unsigned int ground = rpgmaker_tile_image(rpg_at(map, 0u, column, row));
     const int wall = (ground == RPGMAKER_IMAGE_A3) || (ground == RPGMAKER_IMAGE_A4);
-    const int is = rpg_table(map, above) && !rpg_table(map, rpg_at(map, 1u, column, row)) && !wall;
+    RpgmakerPart parts[RPGMAKER_PARTS];
+    const int open = rpg_ruby(map) ? (rpgmaker_edge_parts(above, 1, parts) != 0u)
+                                   : (!rpg_table(map, rpg_at(map, layer, column, row)) && !wall);
+    const int is = open && rpg_table(map, above);
     return (is && (rpg_drawn(map, above) != 0u)) ? (RPG_KEY_EDGE + above) : 0u;
 }
 
@@ -285,8 +299,11 @@ static unsigned int rpg_key(const RpgMap *map, unsigned int layer, unsigned int 
     case RPG_LAYER_SHADOW:
         number = rpg_at(map, RPG_SHADOWS, column, row) & 0x0fu;
         return (number != 0u) ? (RPG_KEY_SHADOW + number) : 0u;
+    case RPG_LAYER_EDGE_1:
+    case RPG_LAYER_EDGE_2:
+        return rpg_ruby(map) ? rpg_edge(map, s_data[layer], column, row) : 0u;
     case RPG_LAYER_EDGE:
-        return rpg_edge(map, column, row);
+        return rpg_ruby(map) ? 0u : rpg_edge(map, s_data[layer], column, row);
     case RPG_LAYER_PASSAGE:
         number = rpg_passage(map, column, row);
         return (number != 0u) ? (RPG_KEY_PASSAGE + number) : 0u;
@@ -462,7 +479,7 @@ static void rpg_image_put(const RpgMap *map, unsigned int at, const Raster *imag
             }
             else
             {
-                count = edge ? rpgmaker_edge_parts(tile, parts)
+                count = edge ? rpgmaker_edge_parts(tile, rpg_ruby(map), parts)
                              : rpgmaker_tile_parts(tile, picture, rpg_table(map, tile), parts);
             }
             for (unsigned int part = 0u; part < count; part += 1u)

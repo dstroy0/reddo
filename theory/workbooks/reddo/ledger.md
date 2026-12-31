@@ -68,7 +68,7 @@ compares each region: its box, its offsets, its turn, its origin, its index and 
 | Defold, atlases and tile sources in a project with their images | 134 of 134 | 2098 |
 | Defold, tile maps in a project with their image | 5 of 5 | 2959 cells, each with the corners of its tile |
 | RPG Maker MV and MZ, maps in a project with their images | 93 of 93 | the picture, the passage and the events of each cell, with the shapes of the script of the project |
-| RPG Maker XP and VX Ace, maps in a project with their images | 53 of 53 | 39 of XP and 14 of VX Ace, each cell as above, with the shapes of the sources of mkxp. Each tile of XP with a priority sorts at the row that mkxp gives it |
+| RPG Maker XP and VX Ace, maps in a project with their images | 53 of 53 | 39 of XP and 14 of VX Ace, each cell as above, with the shapes of the sources of mkxp. Each tile of XP with a priority sorts at the row that mkxp gives it. The 48 shapes of a table and its edge are those of mkxp |
 | RPG Maker 2000 and 2003, maps in a project with their chipset | 160 of 160 | 157 of the test games of EasyRPG and 3 of a game, each cell as above, with the shapes of the source of EasyRPG |
 | RPG Maker VX, maps in a project with their images | 33 of 33 | one game, whose other 22 maps have no tile. Its shadows go by the rule of the manual of VX |
 | Godot 3 and 4, scenes with tiles in a project | 41 of 41 | 23608 cells and 449 tiles, each at its place with its pixels. 12 of the scenes have no map, as they have no cell or their layers stay out |

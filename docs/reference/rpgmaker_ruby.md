@@ -74,7 +74,11 @@ The tileset and its images come from these files:
 | VX | `System.rvdata`, as VX has one tileset | `TileA1.png` to `TileE.png` in `Graphics/System` |
 | VX Ace | `Tilesets.rvdata2` | `Graphics/Tilesets` |
 
-A map of VX or VX Ace has the tiles and the rules of MV. These are other in VX:
+A map of VX or VX Ace has the tiles and the rules of MV. The edge of a table is other in both. A table of the first
+layer has one too. The layers `table edge 1` and `table edge 2` have the edges of the two layers. They draw under the
+shadow, and a wall or another table in the next cell does not stop them.
+
+These are other in VX:
 
 - The file does not have the shadows. VX casts them itself, and the import does so too. A wall or a roof with another one
   above it casts a shadow on the ground at its right.

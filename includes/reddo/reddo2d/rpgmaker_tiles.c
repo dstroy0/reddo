@@ -129,6 +129,12 @@ unsigned int rpgmaker_tile_steps(unsigned int tile)
     return moves ? (tile_falls(tile) ? 3u : 4u) : 1u;
 }
 
+// whether a quarter from the line `line` of a block has the legs of a table
+static int tile_legs(unsigned int line)
+{
+    return (line == 1u) || (line == 5u);
+}
+
 // The block of the autotile in its image for the picture `picture`, in tiles: the column into `x`, and the row as the
 // answer
 static unsigned int tile_block(unsigned int tile, unsigned int picture, unsigned int *x)
@@ -187,7 +193,7 @@ unsigned int rpgmaker_tile_parts(unsigned int tile, unsigned int picture, int ta
                              .height = 2u,
                              .x = (at % 2u) * 2u,
                              .y = (at / 2u) * 2u};
-        if (table && ((line == 1u) || (line == 5u)))
+        if (table && tile_legs(line))
         {
             // the quarter with the legs goes under the front, which moves down by half of a quarter
             const unsigned int under = (line == 1u) ? ((4u - column) % 4u) : column;
@@ -204,7 +210,7 @@ unsigned int rpgmaker_tile_parts(unsigned int tile, unsigned int picture, int ta
     return count;
 }
 
-unsigned int rpgmaker_edge_parts(unsigned int tile, RpgmakerPart *parts)
+unsigned int rpgmaker_edge_parts(unsigned int tile, int legs, RpgmakerPart *parts)
 {
     if (rpgmaker_tile_image(tile) != RPGMAKER_IMAGE_A2)
     {
@@ -212,17 +218,23 @@ unsigned int rpgmaker_edge_parts(unsigned int tile, RpgmakerPart *parts)
     }
     unsigned int block = 0u;
     const unsigned int row = tile_block(tile, 0u, &block);
+    unsigned int count = 0u;
     for (unsigned int at = 0u; at < 2u; at += 1u)
     {
         const unsigned char *const quarter = s_floors[tile_shape(tile)][2u + at];
+        if (legs && !tile_legs(quarter[1]))
+        {
+            continue;
+        }
         // the lower half of the quarter goes to the top of the cell
-        parts[at] = (RpgmakerPart){.from_x = ((block * 2u) + quarter[0]) * 2u,
-                                   .from_y = (((row * 2u) + quarter[1]) * 2u) + 1u,
-                                   .width = 2u,
-                                   .height = 1u,
-                                   .x = at * 2u};
+        parts[count] = (RpgmakerPart){.from_x = ((block * 2u) + quarter[0]) * 2u,
+                                      .from_y = (((row * 2u) + quarter[1]) * 2u) + 1u,
+                                      .width = 2u,
+                                      .height = 1u,
+                                      .x = at * 2u};
+        count += 1u;
     }
-    return 2u;
+    return count;
 }
 
 // the quarter `at` of the tile at `column`, `row` of an image, at the same quarter of a tile
