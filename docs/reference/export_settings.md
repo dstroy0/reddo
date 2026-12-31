@@ -108,6 +108,25 @@ The formats that draw have these members. `packAtlas` is a member of a PNG expor
 | `alphaDitherType` | GIF | `pattern` | `diffusion`, `pattern` or `noise` |
 | `alphaDitherOption` | GIF | `normal` | `normal`, `compress` or `expand`: how much of the alpha takes the dots |
 
+## The names in the dialog
+
+Most members have the name of their row in [the Export dialog](../skeleton/export.md). These rows have other words:
+
+| Row | Member |
+|---|---|
+| Output folder, Output file, Output prefix | `output`. The dialog takes the word that fits the format and the output type |
+| Open after export | `open` |
+| Single file, File per animation, File per frame | the words of `outputType` |
+| Fit width, Fit height | `fitWidth`, `fitHeight` |
+| Range start, Range end | `rangeStart`, `rangeEnd` |
+| Crop X, Crop Y, Crop width, Crop height | `cropX`, `cropY`, `cropWidth`, `cropHeight` |
+| Color dither | `colorDither` |
+| Alpha dither, Alpha dither type, Alpha dither option | `alphaDither`, `alphaDitherType`, `alphaDitherOption` |
+| Image folders | `imagefolders`, a word of `packSource` |
+| Single atlas, Atlas per skeleton, Atlas per skin | `single`, `perskeleton` and `perskin`, the words of `packTarget` |
+
+A word beside a number says what the number gives, such as Medium for a quality from 65 to 70.
+
 ## The packer
 
 These are the members of `packAtlas` in the file of an export, and those of a `pack.json`. On the command line of an export,

@@ -30,11 +30,12 @@ active animation in a color of its own. The plot shows the wave of each sound fr
 - A press on a key of the list shows its frame and dims the other waves. A second press lights them again.
 - The slider sets the volume, and the button beside it mutes the sounds.
 - A press on the plot scrubs, as on the ruler.
-- The box under the slider has the output, and a press shows each output of the system.
+- The box under the slider has the output, and a press shows each output of the system. With Default audio
+  device, the system chooses it.
 
 ## The node Audio
 
 The node Audio of the tree lists the sounds of a folder. Browse takes another folder, and Refresh reads the folder again. The
 icon of a file is green where an event uses it, and red where none does.
 
-New Event of the Inspector makes an event from a selected file. A drag of a file onto an event gives the event that sound.
+With more than one file selected, the Inspector says Audio Files. New Event there makes an event from a selected file. A drag of a file onto an event gives the event that sound.

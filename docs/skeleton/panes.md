@@ -4,7 +4,8 @@
 
 ![The Color pane with the wheel for the hue and the saturation](../images/color_pane.png)
 
-Color in the menu Window opens and closes the floating Color pane, as in Spine 4.3. In setup mode it has the color of
+Color in the menu Window opens and closes the floating Color pane, as in Spine 4.3. With nothing that has a color it says
+Nothing selected. In setup mode it has the color of
 the selected slots. With no `slot` in the selection it has that of the attachments, and else that of the bones. In animate
 mode it has the color of the slots, and a selected attachment stands for its `slot`.
 

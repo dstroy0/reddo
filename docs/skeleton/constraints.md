@@ -92,6 +92,10 @@ With Clamp on, the viewport shows the ranges of the selected constraint. The ran
 bone, and both together are a box. The range of a turn is an arc round the origin of the bone. A slider with a bone and
 with no Loop shows the range of its bone in the same way.
 
+Under the grid stand the offsets and the mixes. Translate X Offset, Scale X Offset, Shear Y Offset and the others add to what
+the target gives. Translate X Mix, Scale X Mix, Shear Y Mix and the others say how much of each property counts. An Y
+beside such a row is the same for the other axis.
+
 Match of a transform constraint sets the offsets, so that they hold the first bone at its place on show. Link sliders
 moves each mix with one of them. A path constraint has the words of its modes under its spacing, its position and its
 rotate mix.

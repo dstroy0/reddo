@@ -32,5 +32,8 @@ A smaller view shows larger pixels. The texts of `draw_gui` keep their size.
 | the look of an old console | `grid_snapping upscale_render_texture` |
 | hard pixels in a zoom | `filter_mode point` |
 
+With nothing selected, the Inspector shows these statements. Current Pixel Ratio at its end is how many pixels of the window
+one pixel of the game takes at the moment.
+
 These are the settings of the Pixel Perfect Camera of Unity. [The game
 format](../reference/game_format.md#the-camera) gives each word.

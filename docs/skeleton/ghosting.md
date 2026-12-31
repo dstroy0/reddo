@@ -7,7 +7,7 @@ another frame. Ghosts show in animate mode, and the text does not have them. A c
 
 - Frames shows a ghost at each Frame step, up to Before frames before the frame on show and After frames after it.
   Current shows the ghost of the frame on show, in the color of Before.
-- Keys shows a ghost at each frame that has a key in the Dopesheet.
+- Keys shows a ghost at each frame that has a key in the Dopesheet. With a Key frame step of 2 it takes each second one.
 - Motion Vectors draws a line from each vertex of an image to its place at another frame. A line shorter than Threshold
   does not show.
 - The left color is for the frames before, and the right color is for the frames after.

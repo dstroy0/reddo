@@ -107,3 +107,9 @@ its share of the change.
 
 Ctrl and Alt with a press take a vertex out of the soft selection, and the next such press gives it back. A box with
 Ctrl and Alt takes each vertex in it out. The next selection starts with none of them out.
+
+## An image that grew
+
+An image editor can make the image of a mesh larger, to draw more at its sides. The pane Image resize then asks whether to
+scale the texture coordinates. With Yes the picture keeps its size on the mesh, and the new sides lie outside it. With No
+the mesh shows the whole new image in the old shape. The vertices, the weights and the deform keys stay in each case.
