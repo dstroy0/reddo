@@ -257,9 +257,14 @@ static void levels_checked(void)
     control(7u, 64u);
     note(60u, 127u);
     synth_played(&s_synth, s_again, 480u);
-    // the square of 64 / 127 of the volume, and again as a level is a power: near 1 / 3.94
+    // the square of 64 / 127 goes down to a whole step of 127
     const double share = (double)s_again[24u * 2u] / middled(sound_at(24u, 0u));
-    check_that(near(share, 0.25395, 0.0005), "the level goes with the square of the volume");
+    begun(1u);
+    control(7u, 10u);
+    note(60u, 127u);
+    synth_played(&s_synth, s_again, 480u);
+    check_that(near(share, 32.0 / 127.0, 0.0001) && silent(s_again, 0u, 480u),
+               "the level goes with the square of the volume in 127 steps, and a volume of 10 is silent");
 }
 
 static void loops_checked(void)
@@ -328,6 +333,64 @@ static void moves_checked(void)
     check_that((s_out[2000] == whole) && (s_out[4799u * 2u] == whole) && (s_out[9600u * 2u] < whole) &&
                    near((double)s_out[47999u * 2u] / whole, 0.25, 0.005),
                "a note stays at its top for the hold and then falls to its sustain");
+}
+
+// a control `number` of the tone of the part, with no number of the manual that it registers, set to `value`
+static void tone_control(embed_u32 number, embed_u32 value)
+{
+    control(99u, 1u);
+    control(98u, number);
+    control(6u, value);
+}
+
+// the frames until the first sample of the left side past `level`, or `count`
+static embed_u32 frames_until(embed_i32 level, embed_u32 count)
+{
+    embed_u32 at = 0u;
+    while ((at < count) && (s_out[at * 2u] < level))
+    {
+        at += 1u;
+    }
+    return at;
+}
+
+static void controls_checked(void)
+{
+    // the step 13 of the attack is 324 ms for a tone with none, in a straight line
+    begun(5u);
+    tone_control(0x63u, 77u);
+    note(60u, 127u);
+    synth_played(&s_synth, s_out, 24000u);
+    const embed_i32 whole = middled(8000 * 256);
+    const embed_u32 quarter = frames_until(whole / 4, 24000u);
+    const embed_u32 most = frames_until((whole / 4) * 3, 24000u);
+    check_that((quarter > 3750u) && (quarter < 4030u) && (most > 11500u) && (most < 11800u),
+               "a change of the attack goes along the measured times");
+    // two octaves at the time 64 are 1.298 s, and the tone is 1600 Hz at their end
+    begun(1u);
+    control(65u, 127u);
+    note(60u, 127u);
+    synth_played(&s_synth, s_out, 64u);
+    control(5u, 64u);
+    note(84u, 127u);
+    synth_played(&s_synth, s_out, 31150u);
+    const embed_u32 middle = waves_played(480u);
+    synth_played(&s_synth, s_out, 31200u);
+    const embed_u32 end = waves_played(4800u);
+    check_that((middle >= 7u) && (middle <= 9u) && (end >= 159u) && (end <= 161u),
+               "a glide goes at an even speed for its time");
+    // the filter of a tone with none of its own takes the top away and leaves the low part
+    begun(1u);
+    tone_control(0x20u, 14u);
+    note(60u, 127u);
+    synth_played(&s_synth, s_out, 9600u);
+    embed_i32 right = 0;
+    for (embed_u32 at = 4800u; at < 9600u; at += 1u)
+    {
+        right = (s_out[(at * 2u) + 1u] > right) ? s_out[(at * 2u) + 1u] : right;
+    }
+    // 400 Hz over a cutoff of 200 Hz with the factor 1.12: 1 / sqrt(3^2 + 1.79^2) of the level
+    check_that(near((double)right / middled(9000 * 256), 0.286, 0.01), "a cutoff goes a semitone down for each step");
 }
 
 static void clicks_checked(void)
@@ -575,6 +638,7 @@ int program_main(int word_count, char **words)
     levels_checked();
     loops_checked();
     moves_checked();
+    controls_checked();
     clicks_checked();
     lost_checked();
     effects_checked();

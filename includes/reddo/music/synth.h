@@ -70,11 +70,11 @@ typedef struct
 {
     embed_i32 line[SYNTH_LINES][SYNTH_LINE_FRAMES];
     embed_i32 smear[SYNTH_SMEARS][SYNTH_SMEAR_FRAMES];
-    embed_i32 echo[SYNTH_SIDES][SYNTH_ECHO_FRAMES];
-    embed_i32 chorus[SYNTH_SIDES][SYNTH_CHORUS_FRAMES];
+    embed_i32 echo[SYNTH_ECHO_FRAMES];
+    embed_i32 chorus[SYNTH_CHORUS_FRAMES];
     embed_i64 damped[SYNTH_LINES];
     embed_i64 entry[SYNTH_SIDES];
-    embed_i64 chorus_entry[SYNTH_SIDES];
+    embed_i64 chorus_entry;
     embed_u32 at;
     embed_u32 wave;
 } SynthEffect;
