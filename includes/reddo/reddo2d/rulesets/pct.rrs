@@ -1,0 +1,65 @@
+rrs 1
+# The ruleset of the compact atlases of Phaser 4, `.pct` files, for the atlas text of reddo (atlas_format.md).
+#
+# A file has a record on each line. `record <statement> at <mark>` begins the fields of the lines with that mark, and a
+# record with no mark is for each other line. The fields are in the order of the line:
+# - `field <key> count` is a whole number, and `field <key> text` ends before the first of the bytes of its `in`.
+# - `field <key> string` is the rest of the line.
+# - `with <byte>` is the byte before the field. `with line` puts the field on the next line.
+# - `apart true` begins fields that a line can leave out together. They go up to a field with another byte before it
+#   than a comma.
+# - `flag <key> <bits> true` after a field is a truth for a bit of it.
+#
+# The source is the reader of Phaser 4, `PCTDecode.js`.
+ruleset pct
+version 1.0
+
+record format at "PCT:"
+field pct string
+
+record page at "P:"
+field image text in ,
+field format text in , with ,
+field width count with ,
+field height count with ,
+field padding count with ,
+
+# a folder of names, which a name gives by its place, as in `0/walk`
+record folder at "F:"
+field name string
+
+# the page of the images after it, from 0
+record use at "#"
+field page count
+
+# Images of one size in rows. `names` has their names in the rows, with `walk#1-4` for a run of numbers
+record block at "B:"
+field x count
+field y count with ,
+field columns count with ,
+field width count with ,
+field height count with ,
+field sourceWidth count with | apart true
+field sourceHeight count with ,
+field trimX count with ,
+field trimY count with ,
+field names string with line
+
+# more names for one image
+record alias at "A:"
+field of text in =
+field names string with =
+
+record sprite
+field name text in |
+field flags count with |
+flag rotated 1 true
+flag trimmed 2 true
+field x count with |
+field y count with ,
+field width count with ,
+field height count with ,
+field sourceWidth count with | apart true
+field sourceHeight count with ,
+field trimX count with ,
+field trimY count with ,

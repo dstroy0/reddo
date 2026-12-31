@@ -3,7 +3,8 @@
 reddo takes the JSON atlases of [TexturePacker](https://www.codeandweb.com/texturepacker) and the sprite sheets of
 Aseprite. It also takes the XML atlases of Sparrow and [Starling](https://gamua.com/starling/), which TexturePacker,
 Adobe Animate and ShoeBox write, and which HaxeFlixel reads. The third kind is the `.plist` atlas of
-[Cocos2d](https://www.cocos.com/en/cocos2d-x), in each of its formats from 0 to 3.
+[Cocos2d](https://www.cocos.com/en/cocos2d-x), in each of its formats from 0 to 3. The fourth is the compact `.pct`
+atlas of [Phaser 4](https://phaser.io).
 
 An atlas becomes a text that you can read, compare and change, and that text becomes the same file again.
 
@@ -14,10 +15,12 @@ reddo import fish.xml
 reddo export fish.textureatlas out starling
 reddo import coin.plist
 reddo export coin.textureatlas out cocos
+reddo import blocks.pct
+reddo export blocks.textureatlas out phaser
 ```
 
 The first line writes `hero.textureatlas` beside the file, and `hero.atlas` for a game. The second line writes
-`out/hero.json` from the text. The other lines do the same for an XML atlas and for a `.plist` atlas. The new file has each byte of the first
+`out/hero.json` from the text. The other lines do the same for the other kinds. The new file has each byte of the first
 one, as long as the text does not change.
 
 Many programs write files with the end `.json`. reddo looks in the file, and it takes one with the members `frames` and
@@ -113,6 +116,35 @@ In `indent` and `blank`, `\t` is a tab, `\n` a line end, `\r` a return, `\q` a d
 
 You can take images out of the text and put new ones in. A comment then stays in the file, and it can move to another
 place between two images. The other bytes of `blank` go only where the file stays the same XML with them.
+
+## The text of a `.pct` atlas
+
+```text
+format pct 1.0
+page image blocks_0.png format RGBA8888 width 256 height 128 padding 2
+folder name hero
+block x 0 y 0 columns 4 width 32 height 48 names 0/walk#1-4,0/idle
+sprite name coin rotated false trimmed false x 200 y 4 width 16 height 16
+alias of coin names gold,money
+```
+
+Each statement is a line of the file, and a `block` is two of them.
+
+| Statement | What it is |
+|---|---|
+| `page` | an image file with its size. `padding` is the clear edge round each image of a block |
+| `folder` | the start of many names. A name `0/walk` is in the first folder, and here it is `hero/walk` |
+| `use` | the number of the page of the images after it, from 0 |
+| `block` | images of one size, in rows of as many as `columns` tells. `x` and `y` are the corner of the block |
+| `sprite` | one image. Its `x` and `y` are its own corner, with no padding |
+| `alias` | other names for one image |
+| `line` | the bytes of a line that is none of these |
+
+- In `names`, `walk#1-4` is `walk1`, `walk2`, `walk3` and `walk4`. With `walk#01-04` each number has two digits.
+- A `~` and a number at the end give a name the end of an image file: 1 is `.png`, 2 `.webp`, 3 `.jpg`, 4 `.jpeg` and
+  5 `.gif`. At the end of all names it is for each of them. The `.atlas` for a game leaves such an end out.
+- `trimmed true` is for an image without its clear edges. `sourceWidth` and `sourceHeight` are then the size of the whole
+  image, and `trimX` and `trimY` the place of the cut one in it. A `block` with these four keys is for such images.
 
 ## The text of a `.plist` atlas
 

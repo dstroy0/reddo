@@ -1,6 +1,6 @@
 # reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-"""harness.py reddo2d tiled|aseprite|gamemaker|ldtk|dragonbones|texturepacker|starling|cocos|bmfont <folder>: each file of a program under a folder goes through reddo and back.
+"""harness.py reddo2d tiled|aseprite|gamemaker|ldtk|dragonbones|texturepacker|starling|cocos|bmfont|phaser <folder>: each file under a folder through reddo and back.
 
 Each file imports as a text of reddo, and that text exports as a file of the program. The file that comes out must have
 each bit of the file that went in. No difference passes, whatever its size or its cause. A note of an import tells of a
@@ -31,6 +31,7 @@ PROGRAMS = {
     "texturepacker": {".json": ".textureatlas"},
     "starling": {".xml": ".textureatlas"},
     "cocos": {".plist": ".textureatlas"},
+    "phaser": {".pct": ".textureatlas"},
     "bmfont": {".fnt": ".font", ".xml": ".font", ".bin": ".font"},
 }
 
@@ -56,6 +57,8 @@ def version_of(data, program):
     if program == "cocos":
         found = re.search(rb"<key>format</key>\s*<integer>(\d)", data)
         return "format " + (found.group(1).decode() if found else "0")
+    if program == "phaser":
+        return data[4:7].decode(errors="replace")
     if program == "bmfont":
         return "binary" if data.startswith(b"BMF") else "xml" if b"<font" in data else "text"
     if program == "starling":
@@ -82,6 +85,8 @@ def is_file(data, program):
         return b"<TextureAtlas" in data
     if program == "cocos":
         return b"<key>frames</key>" in data
+    if program == "phaser":
+        return data.startswith(b"PCT:")
     if program == "bmfont":
         return data.startswith(b"BMF") or b"<font>" in data or bool(re.search(rb"^(info|common|char) ", data, re.M))
     if program in ("gamemaker", "ldtk", "dragonbones"):

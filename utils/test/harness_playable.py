@@ -47,6 +47,63 @@ def of_starling(data):
     return {"frames": images, "meta": {"image": atlas.get("imagePath", "s.png"), "size": size}}
 
 
+def of_phaser(data):
+    """The members of a JSON atlas of a compact atlas of Phaser 4, by the rules of its reader PCTDecode.js."""
+    ends = {"1": ".png", "2": ".webp", "3": ".jpg", "4": ".jpeg", "5": ".gif"}
+    pages, folders, frames, page, block = [], [], {}, 0, None
+
+    def named(raw, end):
+        found, folder = re.match(r"(\d+)/(.*)$", raw), ""
+        if found:
+            folder, raw = folders[int(found.group(1))], found.group(2)
+        own = re.search(r"~([1-5])$", raw)
+        raw = raw[:-2] + ends[own.group(1)] if own else raw + end
+        return folder + "/" + raw if folder else raw
+
+    def names_of(line):
+        last = re.search(r"~([1-5])$", line)
+        end, line = (ends[last.group(1)], line[:-2]) if last else ("", line)
+        for each in line.split(","):
+            stem, run, numbers = each.partition("#")
+            first, _, final = numbers.partition("-")
+            wide = len(first) if len(first) > 1 and first[0] == "0" else 0
+            for number in [str(at).zfill(wide) for at in range(int(first), int(final) + 1)] if run else [""]:
+                yield named(stem + number, end)
+
+    def image_of(x, y, w, h, trim, turned):
+        image = {"page": page, "frame": {"x": x, "y": y, "w": w, "h": h}, "rotated": turned}
+        if trim:
+            image["sourceSize"], image["spriteSourceSize"] = {"w": trim[0], "h": trim[1]}, {"x": trim[2], "y": trim[3]}
+        return image
+
+    for line in [each for each in data.decode().replace("\r\n", "\n").split("\n")[1:] if each]:
+        if block:
+            (x, y, columns, w, h), trim, pad = block[0], block[1], pages[page]["padding"]
+            for at, name in enumerate(names_of(line)):
+                frames[name] = image_of(x + at % columns * (w + 2 * pad) + pad, y + at // columns * (h + 2 * pad) + pad, w, h, trim, False)
+            block = None
+        elif line.startswith("P:"):
+            image, _, w, h, pad = line[2:].split(",")
+            pages.append({"image": image, "size": {"w": int(w), "h": int(h)}, "padding": int(pad), "frames": []})
+        elif line.startswith("F:"):
+            folders.append(line[2:])
+        elif line.startswith("#"):
+            page = int(line[1:])
+        elif line.startswith("B:"):
+            block = [[int(number) for number in part.split(",")] for part in line[2:].split("|")] + [None]
+        elif line.startswith("A:"):
+            first, _, others = line[2:].partition("=")
+            for name in names_of(others) if named(first, "") in frames else []:
+                frames[name] = dict(frames[named(first, "")])
+        elif line.count("|") >= 2:
+            name, flags, *parts = line.split("|")
+            parts = [[int(number) for number in part.split(",")] for part in parts] + [None]
+            frames[named(name, "")] = image_of(*parts[0], parts[1] if int(flags) & 2 else None, bool(int(flags) & 1))
+    for name, image in frames.items():
+        pages[image["page"]]["frames"].append(dict(image, filename=name))
+    return {"textures": pages}
+
+
 def numbers_of(text):
     """The numbers of a string of Cocos2d, as `{{x,y},{w,h}}` has them."""
     return [float(each) for each in re.findall(r"[-+.\de]+", text or "")]
@@ -86,6 +143,8 @@ def root_of(path):
         data = handle.read()
     if path.lower().endswith(".plist"):
         return of_cocos(data)
+    if path.lower().endswith(".pct"):
+        return of_phaser(data)
     return of_starling(data) if path.lower().endswith(".xml") else json.loads(data.decode("utf-8-sig"))
 
 
@@ -209,6 +268,8 @@ def is_atlas(path):
         return b"<TextureAtlas" in data
     if path.lower().endswith(".plist"):
         return b"<key>frames</key>" in data
+    if path.lower().endswith(".pct"):
+        return data.startswith(b"PCT:")
     if b'"frames"' not in data or b'"meta"' not in data:
         return False
     try:
@@ -233,7 +294,7 @@ def cmd_playable(args):
         folders[:] = sorted(each for each in folders if each != ".git" and not each.startswith("_"))
         for name in sorted(names):
             path = os.path.join(base, name)
-            if not name.lower().endswith((".json", ".xml", ".plist")) or args.only not in name:
+            if not name.lower().endswith((".json", ".xml", ".plist", ".pct")) or args.only not in name:
                 continue
             if is_atlas(path):
                 jobs.append((reddo, folder, path, os.path.join(work, "%04d" % len(jobs))))

@@ -32,6 +32,8 @@
 | `reddo export <textureatlas> <folder> starling` | the XML atlas of such a text |
 | `reddo import <atlas plist>` | [the atlas for a game and a text](atlas_format.md) beside a `.plist` atlas of Cocos2d |
 | `reddo export <textureatlas> <folder> cocos` | the `.plist` atlas of such a text |
+| `reddo import <atlas pct>` | [the atlas for a game and a text](atlas_format.md) beside a compact atlas of Phaser 4 |
+| `reddo export <textureatlas> <folder> phaser` | the `.pct` atlas of such a text |
 | `reddo import <fnt>` | [a text](font_format.md) beside each bitmap font of BMFont, also beside one with the end `.xml` |
 | `reddo export <font> <folder> bmfont` | the `.fnt` file of such a text |
 | `reddo import <file> --merge <skeleton>` | the animations of the file, put into that skeleton |

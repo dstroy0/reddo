@@ -16,6 +16,8 @@
 //   hero.armature <folder> dragonbones` writes the file. The import gives the skeletons too (reddo_import_armature.c).
 // - A `.json` of TexturePacker or of Aseprite with an atlas gives a `.textureatlas`, and `texturepacker` is the word of
 //   its export. The import also gives the `.atlas` that a game plays from (atlas_convert.h).
+// - A `.pct` of Phaser 4 gives a `.textureatlas` and the `.atlas` of a game. `phaser` is the word of its export
+//   (line_text.h).
 // - A `.fnt` of BMFont gives a `.font`, and so does a `.xml` with a bitmap font in it. `bmfont` is the word of its
 //   export (font_text.h).
 //
@@ -27,6 +29,7 @@
 #include "../../includes/reddo/reddo2d/image_file.h"
 #include "../../includes/reddo/reddo2d/import_record.h"
 #include "../../includes/reddo/reddo2d/json_text.h"
+#include "../../includes/reddo/reddo2d/line_text.h"
 #include "../../includes/reddo/reddo2d/map_convert.h"
 #include "../../includes/reddo/reddo2d/map_json.h"
 #include "../../includes/reddo/reddo2d/map_level.h"
@@ -218,6 +221,21 @@ static unsigned int asset_font_exported(AssetTrip *trip)
                       .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
 }
 
+static unsigned int asset_phaser_imported(AssetTrip *trip)
+{
+    trip->root = REDDO2D_JSON_ATLAS;
+    return EMBED_CALL(reddo2d_line_text.imported, Reddo2dLineTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .notes_out = trip->notes, .owner = g_reddo_owner,
+                      .line_out = &trip->line);
+}
+
+static unsigned int asset_phaser_exported(AssetTrip *trip)
+{
+    trip->root = REDDO2D_JSON_ATLAS;
+    return EMBED_CALL(reddo2d_line_text.exported, Reddo2dLineTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
+}
+
 static const AssetProgram s_programs[] = {
     {"tiled", {".tmx", ".tsx", ".tx"}, {".map", ".tileset", ".template"}, asset_map_imported, asset_map_exported},
     {"aseprite", {".aseprite", ".ase"}, {".sprite", ".sprite"}, asset_sprite_imported, asset_sprite_exported},
@@ -259,6 +277,12 @@ static const AssetProgram s_programs[] = {
      asset_cocos_imported,
      asset_cocos_exported,
      reddo2d_atlas_plist_converted},
+    {"phaser",
+     {EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, ".pct"},
+     {".asset", ".asset", ".asset", ".asset", ".asset", ".textureatlas", ".asset"},
+     asset_phaser_imported,
+     asset_phaser_exported,
+     reddo2d_atlas_pct_converted},
     {"bmfont", {".fnt"}, {".font"}, asset_font_imported, asset_font_exported}};
 #define ASSET_PROGRAMS (EMBED_SIZEOF(s_programs) / EMBED_SIZEOF(s_programs[0]))
 

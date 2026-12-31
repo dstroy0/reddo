@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 # The copies of a text whose bytes are the text's own length, each one kept to the room of the place it goes to.
 #
-# A copy here is memor.cpy, and its bytes count the text with cellul.len under the pool's whole size, POOL_BYTES.
+# A copy here is memor.cpy, and its bytes count the text with cellul.len under the pool's whole size, POOL_BYTES, or
+# under PLATFORM_TEXT_TO_TERMINATOR.
 # That count has no bound but the text's own end. Thus such a copy is sound only where the place holds the text. The
 # length counts either in the copy's bytes or in a name that the function sets to it before.
 #
@@ -41,10 +42,19 @@ DATABASE = os.path.join(ROOT, "build", "bounds", "compile_commands.json")
 # a call has its record as &(MemoriaCfg){...}, or through EMBED_CALL as the words after MemoriaCfg
 START = re.compile(r"memor\.cpy(?:\(\s*&\(MemoriaCfg\)\s*\{|\s*,\s*MemoriaCfg\s*,)")
 FIELD = re.compile(r"\.(dst|src|bytes)\s*=\s*")
-UNBOUNDED = re.compile(r"cellul\.len(?:\(\s*&\(CatenaFinitaCfg\)\s*\{|\s*,\s*CatenaFinitaCfg\s*,)[^{};]*\.cap\s*=\s*POOL_BYTES")
+UNBOUNDED = re.compile(r"cellul\.len(?:\(\s*&\(CatenaFinitaCfg\)\s*\{|\s*,\s*CatenaFinitaCfg\s*,)[^{};]*\.cap\s*=\s*(?:POOL_BYTES|PLATFORM_TEXT_TO_TERMINATOR)")
 HEAD = re.compile(r"^(?:static |EMBED_INLINE )?(?:const )?[A-Za-z_][\w ]*?\**\s*\**(\w+)"
                   r"\((?:const )?[\w ]+\*?\s*\w*\)\s*$", re.M)
 CEILING = re.compile(r"^# unread ceiling: (\d+)$")
+
+
+# Copies of each form, with no bound and with one. Each run must find the first ones and pass over the others. Thus a
+# count of 0 in the sources is a count of what the check sees
+SAMPLE_LENGTHS = ("cellul.len(&(CatenaFinitaCfg){.src = text, .cap = %s})",
+                  "EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = %s)")
+SAMPLE_COPIES = ("memor.cpy(&(MemoriaCfg){.dst = out, .src = text, .bytes = %s});",
+                 "EMBED_CALL(memor.cpy, MemoriaCfg, .dst = out, .src = text,\n               .bytes = %s);",
+                 "bytes = %s;\n    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = out, .src = text, .bytes = bytes);")
 
 
 def squash(text):
@@ -106,6 +116,38 @@ def unbounded(bytes_text, body):
     return False
 
 
+def copies_of(path, text):
+    """each copy of one file's text whose bytes count a text without bound"""
+    found = []
+    seen = {}
+    for match in START.finditer(text):
+        copy = fields(balanced(text, match.end()))
+        if not {"dst", "src", "bytes"} <= set(copy):
+            continue
+        function, start = function_of(text, match.start())
+        if not unbounded(copy["bytes"], text[start:match.start()]):
+            continue
+        key = (function, squash(copy["dst"]), squash(copy["src"]))
+        seen[key] = seen.get(key, 0) + 1
+        # The function's text from its head to the copy's end, its white space left out. A read of the
+        # copy rests on it, since a check that bounds the copy comes before it
+        end = text.find(";", match.end())
+        digest = hashlib.sha256(squash(text[start:end]).encode("utf-8")).hexdigest()[:16]
+        found.append({"path": path, "line": text.count("\n", 0, match.start()) + 1, "function": function,
+                      "dst": copy["dst"], "src": copy["src"], "order": seen[key], "digest": digest})
+    return found
+
+
+def sampled():
+    """ends the run where the check does not see each copy of the sample that has no bound, or sees one that has"""
+    for bound, wanted in (("POOL_BYTES", 1), ("PLATFORM_TEXT_TO_TERMINATOR", 1), ("sizeof(out)", 0)):
+        for length in SAMPLE_LENGTHS:
+            for copy in SAMPLE_COPIES:
+                text = "static void sample(char *out, const char *text)\n{\n    %s\n}\n" % (copy % (length % bound))
+                if len(copies_of("sample.c", text)) != wanted:
+                    raise SystemExit("bounds_check: the check does not read its own sample:\n" + text)
+
+
 def candidates():
     """each copy whose bytes count a text without bound: its file, line, function, place, text and order in it"""
     found = []
@@ -117,22 +159,7 @@ def candidates():
                     continue
                 path = os.path.relpath(os.path.join(folder, name), ROOT).replace(os.sep, "/")
                 text = open(os.path.join(ROOT, path), encoding="utf-8", errors="replace").read()
-                seen = {}
-                for match in START.finditer(text):
-                    copy = fields(balanced(text, match.end()))
-                    if not {"dst", "src", "bytes"} <= set(copy):
-                        continue
-                    function, start = function_of(text, match.start())
-                    if not unbounded(copy["bytes"], text[start:match.start()]):
-                        continue
-                    key = (function, squash(copy["dst"]), squash(copy["src"]))
-                    seen[key] = seen.get(key, 0) + 1
-                    # The function's text from its head to the copy's end, its white space left out. A read of the
-                    # copy rests on it, since a check that bounds the copy comes before it
-                    end = text.find(";", match.end())
-                    digest = hashlib.sha256(squash(text[start:end]).encode("utf-8")).hexdigest()[:16]
-                    found.append({"path": path, "line": text.count("\n", 0, match.start()) + 1, "function": function,
-                                  "dst": copy["dst"], "src": copy["src"], "order": seen[key], "digest": digest})
+                found += copies_of(path, text)
     return found
 
 
@@ -258,6 +285,7 @@ def main():
     parser.add_argument("--rows", action="store_true", help="print a row for each copy that has none")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="the files read at once")
     args = parser.parse_args()
+    sampled()
     found = candidates()
     flags = database()
     by_file = {}

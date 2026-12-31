@@ -109,6 +109,15 @@ unsigned int atlas_page_put(VerbaLinea *out, StatementWord image, double width, 
     return answer;
 }
 
+unsigned int atlas_texture_begun(VerbaLinea *out, StatementWord image, double width, double height)
+{
+    mmgr_line_put(out, "  texture image ");
+    const unsigned int answer = xml_string_put(out, image);
+    xml_pair_put(out, " size.w ", width, " size.h ", height);
+    mmgr_line_put(out, " :\n");
+    return answer;
+}
+
 void atlas_images_begun(const Reddo2dAtlasConvertCfg *args, PlatformText *text)
 {
     platform_text_begun(text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);

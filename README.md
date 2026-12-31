@@ -78,9 +78,10 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
   becomes a new room of GameMaker or a new project of LDtk.
 - **DragonBones.** Skeletons with their animations and their images become
   [skeletons of reddo](docs/reference/dragonbones_format.md). The files go back bit for bit.
-- **Atlases.** JSON atlases of TexturePacker, XML atlases of Starling, `.plist` atlases of Cocos2d, and sprite sheets of
-  Aseprite go into [a text](docs/reference/atlas_format.md), and back bit for bit. The import also writes an atlas that
-  a game plays from, with the animations of the file. A game draws the images that a packer turned upright.
+- **Atlases.** reddo reads the atlases of TexturePacker (JSON), Starling (XML), Cocos2d (`.plist`) and Phaser 4
+  (`.pct`), and the sprite sheets of Aseprite. They go into [a text](docs/reference/atlas_format.md), and back bit for
+  bit. The import also writes an atlas that a game plays from, with the animations of the file. A game draws the images
+  that a packer turned upright.
 - **Bitmap fonts.** The `.fnt` fonts of BMFont, as text, XML and binary, go into
   [a text](docs/reference/font_format.md), and back bit for bit. A game draws its texts with them, in their colors.
 - **Images.** PNG, JPEG and WebP files, in the skeletons, the games and the web player.
