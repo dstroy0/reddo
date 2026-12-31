@@ -22,13 +22,16 @@ A press on a check turns it, and a press on a choice takes its next word. A numb
 `-`, `*` or `/` before a number. The slider beside the field goes over the usual range, and the field takes a number
 past its end. Defaults puts the settings of the format back and keeps the output.
 
-Save writes the settings as a file `<name>.export.json` with the members of Spine, and Load reads such a file. A file of
+Save writes the settings as a file `<name>.export.json` with the members of Spine, and Load reads such a file.
+[The settings of an export](../reference/export_settings.md) has each member. A file of
 Spine loads here, and a file from here loads in Spine.
 
 The output is a path from the folder of the skeleton, and thus the settings work in another folder and on another
 computer. A path on another drive stays whole.
 
-**Data.** The output folder starts as the folder `export` beside the skeleton. The file has the name of the skeleton
+## Data
+
+The output folder starts as the folder `export` beside the skeleton. The file has the name of the skeleton
 and the extension. These are the settings:
 
 - Format is the JSON itself, JavaScript, or Minimal with no quotes where none are necessary.
@@ -50,7 +53,9 @@ and the extension. These are the settings:
 Spine has no inline shapes. With Pack, a region of inline shapes goes out as an image with one pixel for each unit.
 With no Pack, such a region is a refusal.
 
-**Images and video.** Export type is the frames of animations, or the current pose. Animations and Skins are the current
+## Images and video
+
+Export type is the frames of animations, or the current pose. Animations and Skins are the current
 one, all of them, or a single one from the list under its field. With all skins, None adds the skeleton with no skin.
 
 An export with no skin warns where the skeleton has skin bones, as they do not show in it.
@@ -85,65 +90,12 @@ and the frame follow it.
   animated image with no end.
 - Pack puts the frames of a PNG export into a texture atlas.
 
-**The encodings of an AVI and a MOV.** Encoding says how each frame lies in the file. Each frame stands alone in all of
-them but `MPEG4`, and thus a video editor can cut between any two.
+## Video files
 
-| Encoding | Alpha | Loss | Use |
-|---|---|---|---|
-| `RAW` | yes | none | the largest files, for a program that reads nothing else |
-| `PNG` | yes | none | smaller files with each pixel as it is |
-| `JPEG` | no | by Quality | small files over a Background |
-| `PRORES` | yes | by Quality | ProRes 4444, for video editors. Only a MOV has it |
-| `MPEG4` | no | by Quality | small files over a Background, for players of each age |
+An AVI, a MOV, a WEBM and an MP4 each have encodings of their own. [Video files](export_video.md) tells
+which one to take.
 
-With `PRORES`, the colors have no half size, and the alpha has no loss at any Quality. At 90 a person sees no difference.
-An editor asks at times how to read the alpha. The answer is straight, or unmatted.
-
-With `MPEG4`, a frame has only what changed since the one before it, with a key frame each five seconds. It is MPEG-4
-Visual in its Simple profile, which Windows plays with no more programs. A file is larger than one with AV1 at the same
-Quality. Its frames have even sides. An export with an odd side has its last row or its last column twice.
-
-**The sound of an AVI.** Include audio puts the sounds of the event keys into a video. An AVI has them as `PCM` or as
-`AC3`, by Audio encoding. The settings file has it as `audioEncoding`.
-
-| Audio encoding | Size of a second | Use |
-|---|---|---|
-| `PCM` | 176 KB | each sample as it is, which each player and each video editor reads |
-| `AC3` | 24 KB | a small file, for players and receivers that read AC-3 |
-
-`AC3` loses some of the sound, and it makes the sound start 6 ms late. A Windows with no decoder for AC-3 plays the file
-in its own player with no sound. The other video formats have an encoding of their own for the sound.
-
-**A WEBM on a web page.** A WEBM has its frames as VP8 or as AV1, and its sound as Vorbis. A frame has only what changed
-since the one before it. Thus a file is much smaller than an AVI, a MOV or an animated PNG. There is a key frame each five
-seconds, from which a player can start.
-
-| Encoding | Alpha | Use |
-|---|---|---|
-| `VP8` | yes | a skeleton over a page, and players of each age |
-| `AV1` | no | the smallest files, over a Background |
-
-As an example, 7 seconds of a stick figure at 400 by 325 pixels and Quality 75 took 178 KB as AV1 and 529 KB as VP8 with its
-alpha. An AV1 export with no Background color has white there. It takes more time than VP8, and it uses each core of the
-processor.
-
-- With VP8 and no background, the video has an alpha, and the page shows round the skeleton.
-- Quality goes from 1 to 100 and rules the colors. The alpha takes a better quality than the colors.
-- The file cannot ask a player to repeat it. The page says so, with `loop`:
-
-```html
-<video src="robot.webm" autoplay loop muted playsinline></video>
-```
-
-A browser starts a video by itself only without sound, which `muted` gives. Some versions of
-Safari play a WEBM and show black where it is clear. A page for them takes an animated WebP or the HTML export in its
-place.
-
-**An MP4.** An MP4 has its frames as AV1 and its sound as FLAC, which loses nothing. Its Quality and its Compression do
-what they do for an AV1 in a WEBM, and it has no alpha either. The head of the file comes first, thus a page can start the
-video before it has the whole file. Use an MP4 where a program or a site takes no WEBM.
-
-The player must read AV1. A program that knows only the older encodings of an MP4 shows nothing.
+## The preview
 
 Preview opens a panel with a frame of the export, its size, and about the bytes of all the files. The frame has the
 loss that the file has. That is so for a JPEG, a GIF, a WEBM, an MP4, a PRORES, and a WebP with Lossless off. The slider and the arrows

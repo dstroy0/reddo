@@ -36,7 +36,7 @@ touches. A selected instance has an outline, and each instance below it has one 
 | Invert Selection | Ctrl+I |
 | Isolate Selected GameObjects | Shift+H |
 
-Isolate shows the selection alone. A button at the top of the Scene ends it.
+Isolate shows the selection alone. The button Exit Isolation View at the top of the Scene ends it.
 
 ## The tools
 
@@ -60,7 +60,18 @@ The gizmos have the colors of Unity: red goes across, green goes up, and the par
 ## Grid and Snap
 
 The overlay beside the tools has the switch and the size of the grid, the snap to the grid, and the increments. Its button
-opens the panel with each setting.
+opens the panel with each setting:
+
+| Row | What it sets |
+|---|---|
+| Display Grid, Opacity | whether the grid shows, and how strong its lines are |
+| Grid Size | the width and the height of a cell |
+| Increment Snap | the steps of a move across and down. A move takes them while the switch of the increments is on |
+| Position, Rotation | the place and the turn of the grid |
+| Copy from Active Object | gives the grid the place and the turn of the selected instance |
+| Reset to World | puts the grid back to the corner of the room, with no turn |
+| Apply Last Custom | gives the grid the last place and turn that it had apart from the world |
+| Align Selected | puts the selection on the grid: X, Y or All Axes |
 
 | Command | Keys |
 |---|---|

@@ -53,4 +53,4 @@ and the row still gives its value.
 | Sprite Count, Sprites rendered | the sprites of the game, and those of the frame |
 | SpriteAtlas Count, SpriteAtlases rendered | the same for the atlases |
 | Tilemaps rendered | the layers of tiles of the frame |
-| Normal, Light and Shadow Textures | the textures of the light |
+| Normal Textures, Light Textures, Shadow Textures | the textures of the light |

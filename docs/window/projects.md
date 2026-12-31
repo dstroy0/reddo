@@ -20,6 +20,7 @@ file.
 
 ## Unsaved changes
 
-A close of the window with unsaved changes asks first, with the words of Spine.
+A close of the window with unsaved changes asks first, with the words of Spine. They begin with
+`Your project has unsaved changes.`
 `Continue without saving` closes the window, `Save and continue` saves the file first, and `Cancel` or Escape leaves the
 window open.

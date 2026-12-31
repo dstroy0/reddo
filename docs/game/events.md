@@ -23,7 +23,7 @@ the order of the file, and a later line sees what an earlier one changed.
 | a thing out of the picture | `outside_view.<object>` |
 | a tile under a thing | `tile.<object>.<flag>` |
 
-[The game format](../reference/game_format.md#events) has all of them.
+[Events and actions of a game](../reference/game_events.md) has all of them.
 
 ## self and other
 

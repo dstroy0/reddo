@@ -158,20 +158,30 @@ nav:
       - Import and export:
           - The import from Spine: skeleton/spine_import.md
           - Export: skeleton/export.md
+          - Video files: skeleton/export_video.md
           - The page of an HTML export: skeleton/web_page.md
           - The texture packer: skeleton/texture_packer.md
   - Reference:
       - The skeleton format: reference/skeleton_format.md
+      - Skins and attachments of a skeleton: reference/skeleton_attachments.md
+      - Animations of a skeleton: reference/skeleton_animations.md
       - The map format: reference/map_format.md
       - Atlases of other programs: reference/atlas_format.md
       - Bitmap fonts: reference/font_format.md
       - The sprite format: reference/sprite_format.md
       - GameMaker and LDtk files: reference/engine_format.md
+      - Rooms and levels in Tiled: reference/engine_tiled.md
       - DragonBones files: reference/dragonbones_format.md
       - Godot files: reference/godot_format.md
       - The game format: reference/game_format.md
+      - Objects of a game: reference/game_objects.md
+      - Events and actions of a game: reference/game_events.md
+      - Lights of a game: reference/game_lights.md
+      - Ragdolls of a game: reference/game_ragdolls.md
       - The command line: reference/command_line.md
+      - The settings of an export: reference/export_settings.md
       - Hotkeys and commands: reference/hotkeys.md
+      - Commands of the menu Skeleton: reference/hotkeys_skeleton.md
       - Commands of the pixel studio: reference/pixel_commands.md
       - Commands with no hotkey: skeleton/commands.md
   - Licensing:

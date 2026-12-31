@@ -69,7 +69,7 @@ falls on the sides of the stones. A file with `_m` at its end is a mask, and a `
 ## In the window
 
 A press on a light in the Hierarchy or the Scene shows its keys in the Inspector. The menu GameObject makes each kind.
-`Light Batching` of the menu Window shows what the lights cost. [The game format](../reference/game_format.md#lights) has
+`Light Batching` of the menu Window shows what the lights cost. [Lights of a game](../reference/game_lights.md) has
 each key.
 
 `examples/reddo2d/lights.game` uses all of this.

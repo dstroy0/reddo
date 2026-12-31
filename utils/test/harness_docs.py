@@ -21,6 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 import harness_examples  # noqa: E402
+import harness_words  # noqa: E402
 import harness_hotkeys  # noqa: E402
 import harness_window  # noqa: E402
 from utils.tools import findroot  # noqa: E402
@@ -89,7 +90,8 @@ def cmd_ste(a):
     held = subprocess.run([sys.executable, STE_CHECK, "--ratchet", STE_RATCHET] + files, cwd=ROOT).returncode
     same = ste_copies_same()
     page = harness_hotkeys.page_same()
-    return 1 if held or same or page else 0
+    words = harness_words.cmd_words()
+    return 1 if held or same or page or words else 0
 
 
 def register(sub):
@@ -102,5 +104,7 @@ def register(sub):
     p.set_defaults(fn=cmd_ste)
     p = docs.add_parser("examples", help="each example of a game in docs/game read by the program that ui/reddo/build.sh builds")
     p.set_defaults(fn=lambda a: harness_examples.cmd_examples(harness_window.program()))
+    p = docs.add_parser("words", help="the words of the files and the labels of the window that no page has, and each section that is too long")
+    p.set_defaults(fn=harness_words.cmd_words)
     p = docs.add_parser("hotkeys", help="the page of the commands and their hotkeys written from the catalog")
     p.set_defaults(fn=harness_hotkeys.cmd_hotkeys)

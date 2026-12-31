@@ -62,5 +62,5 @@ The last rule takes the `tone` away on the ground, and the body crumples where i
 lies: below 0 on its left side, above 0 on its right side. A rule can start a way up from it, with a small `strength` that
 grows.
 
-`examples/reddo2d/demo.game` is a whole fight game with ragdolls. [The game format](../reference/game_format.md#objects)
+`examples/reddo2d/demo.game` is a whole fight game with ragdolls. [Ragdolls of a game](../reference/game_ragdolls.md)
 gives the model of the body and each key.
