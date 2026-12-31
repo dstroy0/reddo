@@ -1,5 +1,5 @@
 ; Raze, the stick fighter of the demo, drawn with shapes in the file. The setup pose is the stance, and the white
-; scarf takes the image_blend of each player.
+; scarf takes the image_blend of each player. Each tail of the scarf is a chain of short bones that swing by their springs.
 skeleton raze
 x -60
 y -74
@@ -12,6 +12,18 @@ bone raze.hip.body.chest y -8 rotation 4
 bone raze.hip.body.chest.neck y -9
 bone raze.hip.body.chest.neck.head y -1
 bone raze.hip.body.chest.neck.scarf
+bone raze.hip.body.chest.neck.scarf.long rotation 78
+bone raze.hip.body.chest.neck.scarf.long.end y 4 rotation 4
+bone raze.hip.body.chest.neck.scarf.long.end.end y 4 rotation 8
+bone raze.hip.body.chest.neck.scarf.long.end.end.end y 4 rotation 8
+bone raze.hip.body.chest.neck.scarf.long.end.end.end.end y 4 rotation 4
+bone raze.hip.body.chest.neck.scarf.long.end.end.end.end.end y 4 rotation -4
+bone raze.hip.body.chest.neck.scarf.long.end.end.end.end.end.end y 4 rotation -8
+bone raze.hip.body.chest.neck.scarf.short rotation 60
+bone raze.hip.body.chest.neck.scarf.short.end y 4 rotation 6
+bone raze.hip.body.chest.neck.scarf.short.end.end y 4 rotation 10
+bone raze.hip.body.chest.neck.scarf.short.end.end.end y 4 rotation 6
+bone raze.hip.body.chest.neck.scarf.short.end.end.end.end y 4 rotation -4
 bone raze.hip.body.chest.neck.arm.back rotation -15
 bone raze.hip.body.chest.neck.arm.back.fore y 10 rotation -115
 bone raze.hip.body.chest.neck.arm.front rotation -40
@@ -29,10 +41,22 @@ slot raze.hip.body.chest.neck.arm.back.art attachment limb
 slot raze.hip.body.chest.neck.arm.back.fore.art attachment fist
 slot raze.hip.leg.back.art attachment thigh
 slot raze.hip.leg.back.shin.art attachment shin
-slot raze.hip.body.chest.neck.scarf.art attachment scarf
+slot raze.hip.body.chest.neck.scarf.long.art attachment cloth
+slot raze.hip.body.chest.neck.scarf.long.end.art attachment cloth
+slot raze.hip.body.chest.neck.scarf.long.end.end.art attachment cloth
+slot raze.hip.body.chest.neck.scarf.long.end.end.end.art attachment cloth
+slot raze.hip.body.chest.neck.scarf.long.end.end.end.end.art attachment cloth
+slot raze.hip.body.chest.neck.scarf.long.end.end.end.end.end.art attachment cloth
+slot raze.hip.body.chest.neck.scarf.long.end.end.end.end.end.end.art attachment cloth
+slot raze.hip.body.chest.neck.scarf.short.art attachment cloth
+slot raze.hip.body.chest.neck.scarf.short.end.art attachment cloth
+slot raze.hip.body.chest.neck.scarf.short.end.end.art attachment cloth
+slot raze.hip.body.chest.neck.scarf.short.end.end.end.art attachment cloth
+slot raze.hip.body.chest.neck.scarf.short.end.end.end.end.art attachment cloth
 slot raze.hip.body.art attachment torso
 slot raze.hip.body.chest.art attachment chest
 slot raze.hip.body.chest.neck.head.art attachment head
+slot raze.hip.body.chest.neck.head.knot attachment knot
 slot raze.hip.leg.front.art attachment thigh
 slot raze.hip.leg.front.shin.art attachment shin
 slot raze.hip.body.chest.neck.arm.front.art attachment limb
@@ -43,6 +67,18 @@ ik raze.hip.leg.back.ik bones raze.hip.leg.back raze.hip.leg.back.shin target ra
 ik raze.hip.leg.front.ik bones raze.hip.leg.front raze.hip.leg.front.shin target raze.target.leg.front mix 0
 ik raze.hip.body.chest.neck.arm.back.ik bones raze.hip.body.chest.neck.arm.back raze.hip.body.chest.neck.arm.back.fore target raze.target.arm.back mix 0 bendPositive false
 ik raze.hip.body.chest.neck.arm.front.ik bones raze.hip.body.chest.neck.arm.front raze.hip.body.chest.neck.arm.front.fore target raze.target.arm.front mix 0 bendPositive false
+physics raze.hip.body.chest.neck.scarf.long.swing bone raze.hip.body.chest.neck.scarf.long rotate 1 inertia 0.8 strength 500 damping 0.94 gravity 4
+physics raze.hip.body.chest.neck.scarf.long.end.swing bone raze.hip.body.chest.neck.scarf.long.end rotate 1 inertia 0.8 strength 240 damping 0.94 gravity 4
+physics raze.hip.body.chest.neck.scarf.long.end.end.swing bone raze.hip.body.chest.neck.scarf.long.end.end rotate 1 inertia 0.8 strength 110 damping 0.94 gravity 4
+physics raze.hip.body.chest.neck.scarf.long.end.end.end.swing bone raze.hip.body.chest.neck.scarf.long.end.end.end rotate 1 inertia 0.8 strength 50 damping 0.94 gravity 4
+physics raze.hip.body.chest.neck.scarf.long.end.end.end.end.swing bone raze.hip.body.chest.neck.scarf.long.end.end.end.end rotate 1 inertia 0.8 strength 25 damping 0.94 gravity 4
+physics raze.hip.body.chest.neck.scarf.long.end.end.end.end.end.swing bone raze.hip.body.chest.neck.scarf.long.end.end.end.end.end rotate 1 inertia 0.8 strength 12 damping 0.94 gravity 4
+physics raze.hip.body.chest.neck.scarf.long.end.end.end.end.end.end.swing bone raze.hip.body.chest.neck.scarf.long.end.end.end.end.end.end rotate 1 inertia 0.8 strength 6 damping 0.94 gravity 4
+physics raze.hip.body.chest.neck.scarf.short.swing bone raze.hip.body.chest.neck.scarf.short rotate 1 inertia 0.8 strength 500 damping 0.92 gravity 4
+physics raze.hip.body.chest.neck.scarf.short.end.swing bone raze.hip.body.chest.neck.scarf.short.end rotate 1 inertia 0.8 strength 240 damping 0.92 gravity 4
+physics raze.hip.body.chest.neck.scarf.short.end.end.swing bone raze.hip.body.chest.neck.scarf.short.end.end rotate 1 inertia 0.8 strength 110 damping 0.92 gravity 4
+physics raze.hip.body.chest.neck.scarf.short.end.end.end.swing bone raze.hip.body.chest.neck.scarf.short.end.end.end rotate 1 inertia 0.8 strength 50 damping 0.92 gravity 4
+physics raze.hip.body.chest.neck.scarf.short.end.end.end.end.swing bone raze.hip.body.chest.neck.scarf.short.end.end.end.end rotate 1 inertia 0.8 strength 25 damping 0.92 gravity 4
 skin default
 attachment raze.box.body boundingbox
 vertices -7 -52 12 -52 12 0 -7 0
@@ -84,10 +120,44 @@ end
 attachment raze.hip.body.chest.neck.head.art.head region
 circle 0.6 -5.4 5.6 color 0b0b10ff
 end
-attachment raze.hip.body.chest.neck.scarf.art.scarf region
-line -2.6 0.4 2.6 0.4 color ffffffff stroke 2.8
-quad -1 0 -7 -1.5 -13 2.5 color ffffffff stroke 2.4
-quad -1 1 -6 2.5 -11 6.5 color ffffffff stroke 1.8
+attachment raze.hip.body.chest.neck.head.knot.knot region
+line -2.6 1.4 2.6 1.4 color ffffffff stroke 2.8
+end
+attachment raze.hip.body.chest.neck.scarf.long.art.cloth region
+line 0 0 0 4 color ffffffff stroke 2.7
+end
+attachment raze.hip.body.chest.neck.scarf.long.end.art.cloth region
+line 0 0 0 4 color ffffffff stroke 2.7
+end
+attachment raze.hip.body.chest.neck.scarf.long.end.end.art.cloth region
+line 0 0 0 4 color ffffffff stroke 2.6
+end
+attachment raze.hip.body.chest.neck.scarf.long.end.end.end.art.cloth region
+line 0 0 0 4 color ffffffff stroke 2.5
+end
+attachment raze.hip.body.chest.neck.scarf.long.end.end.end.end.art.cloth region
+line 0 0 0 4 color ffffffff stroke 2.3
+end
+attachment raze.hip.body.chest.neck.scarf.long.end.end.end.end.end.art.cloth region
+line 0 0 0 4 color ffffffff stroke 2.1
+end
+attachment raze.hip.body.chest.neck.scarf.long.end.end.end.end.end.end.art.cloth region
+line 0 0 0 4 color ffffffff stroke 1.8
+end
+attachment raze.hip.body.chest.neck.scarf.short.art.cloth region
+line 0 0 0 4 color ffffffff stroke 2.2
+end
+attachment raze.hip.body.chest.neck.scarf.short.end.art.cloth region
+line 0 0 0 4 color ffffffff stroke 2.1
+end
+attachment raze.hip.body.chest.neck.scarf.short.end.end.art.cloth region
+line 0 0 0 4 color ffffffff stroke 2.0
+end
+attachment raze.hip.body.chest.neck.scarf.short.end.end.end.art.cloth region
+line 0 0 0 4 color ffffffff stroke 1.8
+end
+attachment raze.hip.body.chest.neck.scarf.short.end.end.end.end.art.cloth region
+line 0 0 0 4 color ffffffff stroke 1.5
 end
 attachment raze.hip.leg.back.shin.toe.foot point y 14
 attachment raze.hip.leg.front.shin.toe.foot point y 14
@@ -96,7 +166,6 @@ animation idle
 time 0 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -109,7 +178,6 @@ raze.hip.translate(px 0 2.5)
 time 0.45 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 5)
 raze.hip.body.chest.rotate(deg 1)
-raze.hip.body.chest.neck.scarf.rotate(deg 7)
 raze.hip.body.chest.neck.arm.front.rotate(deg 3.2)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -7.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 12.7)
@@ -122,7 +190,6 @@ raze.hip.translate(px 0.4 3.9)
 time 0.9
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -139,7 +206,6 @@ raze.hip.leg.back.shin.toe.attachment(foot)
 raze.hip.leg.front.shin.toe.attachment(foot)
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg 1.5)
-raze.hip.body.chest.neck.scarf.rotate(deg 6)
 raze.hip.body.chest.neck.arm.front.rotate(deg 91.8)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -35.5)
 raze.hip.body.chest.neck.arm.back.rotate(deg -0.3)
@@ -152,7 +218,6 @@ raze.hip.translate(px 0 2.7)
 time 0.05
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg 0.8)
-raze.hip.body.chest.neck.scarf.rotate(deg 10.3)
 raze.hip.body.chest.neck.arm.front.rotate(deg 83.9)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -30.1)
 raze.hip.body.chest.neck.arm.back.rotate(deg 5.2)
@@ -165,7 +230,6 @@ raze.hip.translate(px 0 2.2)
 time 0.1
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg -0.8)
-raze.hip.body.chest.neck.scarf.rotate(deg 10.3)
 raze.hip.body.chest.neck.arm.front.rotate(deg 66.5)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -15.1)
 raze.hip.body.chest.neck.arm.back.rotate(deg 18.7)
@@ -178,7 +242,6 @@ raze.hip.translate(px 0 1.1)
 time 0.15
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg -1.5)
-raze.hip.body.chest.neck.scarf.rotate(deg 6)
 raze.hip.body.chest.neck.arm.front.rotate(deg 47.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 3.6)
 raze.hip.body.chest.neck.arm.back.rotate(deg 34.8)
@@ -191,7 +254,6 @@ raze.hip.translate(px 0 0.5)
 time 0.2
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg -0.8)
-raze.hip.body.chest.neck.scarf.rotate(deg 1.7)
 raze.hip.body.chest.neck.arm.front.rotate(deg 30.8)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 8.7)
 raze.hip.body.chest.neck.arm.back.rotate(deg 56.1)
@@ -204,7 +266,6 @@ raze.hip.translate(px 0 1.1)
 time 0.25
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg 0.8)
-raze.hip.body.chest.neck.scarf.rotate(deg 1.7)
 raze.hip.body.chest.neck.arm.front.rotate(deg 17.2)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 11.5)
 raze.hip.body.chest.neck.arm.back.rotate(deg 74.4)
@@ -217,7 +278,6 @@ raze.hip.translate(px 0 2.2)
 time 0.3
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg 1.5)
-raze.hip.body.chest.neck.scarf.rotate(deg 6)
 raze.hip.body.chest.neck.arm.front.rotate(deg 11.7)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 12.6)
 raze.hip.body.chest.neck.arm.back.rotate(deg 81.8)
@@ -230,7 +290,6 @@ raze.hip.translate(px 0 2.7)
 time 0.35
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg 0.8)
-raze.hip.body.chest.neck.scarf.rotate(deg 10.3)
 raze.hip.body.chest.neck.arm.front.rotate(deg 17.2)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 11.5)
 raze.hip.body.chest.neck.arm.back.rotate(deg 74.4)
@@ -243,7 +302,6 @@ raze.hip.translate(px 0 2.2)
 time 0.4
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg -0.7)
-raze.hip.body.chest.neck.scarf.rotate(deg 10.3)
 raze.hip.body.chest.neck.arm.front.rotate(deg 30.8)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 8.7)
 raze.hip.body.chest.neck.arm.back.rotate(deg 56.1)
@@ -256,7 +314,6 @@ raze.hip.translate(px 0 1.1)
 time 0.45
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg -1.5)
-raze.hip.body.chest.neck.scarf.rotate(deg 6)
 raze.hip.body.chest.neck.arm.front.rotate(deg 47.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 3.6)
 raze.hip.body.chest.neck.arm.back.rotate(deg 34.8)
@@ -269,7 +326,6 @@ raze.hip.translate(px 0 0.5)
 time 0.5
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg -0.8)
-raze.hip.body.chest.neck.scarf.rotate(deg 1.7)
 raze.hip.body.chest.neck.arm.front.rotate(deg 66.5)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -15.1)
 raze.hip.body.chest.neck.arm.back.rotate(deg 18.7)
@@ -282,7 +338,6 @@ raze.hip.translate(px 0 1.1)
 time 0.55
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg 0.7)
-raze.hip.body.chest.neck.scarf.rotate(deg 1.7)
 raze.hip.body.chest.neck.arm.front.rotate(deg 83.9)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -30.1)
 raze.hip.body.chest.neck.arm.back.rotate(deg 5.2)
@@ -295,7 +350,6 @@ raze.hip.translate(px 0 2.2)
 time 0.6
 raze.hip.body.rotate(deg 1)
 raze.hip.body.chest.rotate(deg 1.5)
-raze.hip.body.chest.neck.scarf.rotate(deg 6)
 raze.hip.body.chest.neck.arm.front.rotate(deg 91.8)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -35.5)
 raze.hip.body.chest.neck.arm.back.rotate(deg -0.3)
@@ -310,7 +364,6 @@ animation crouch
 time 0
 raze.hip.body.rotate(deg 18)
 raze.hip.body.chest.rotate(deg 6)
-raze.hip.body.chest.neck.scarf.rotate(deg 4)
 raze.hip.body.chest.neck.arm.front.rotate(deg 14)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -30.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 24.4)
@@ -325,7 +378,6 @@ animation jump
 time 0 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg 10)
 raze.hip.body.chest.rotate(deg 2)
-raze.hip.body.chest.neck.scarf.rotate(deg 10)
 raze.hip.body.chest.neck.arm.front.rotate(deg 45.6)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 1.7)
 raze.hip.body.chest.neck.arm.back.rotate(deg 41.9)
@@ -338,7 +390,6 @@ raze.hip.translate(px 0 6)
 time 0.14 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 0)
 raze.hip.body.chest.rotate(deg -2)
-raze.hip.body.chest.neck.scarf.rotate(deg -6)
 raze.hip.body.chest.neck.arm.front.rotate(deg -15.3)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -10.9)
 raze.hip.body.chest.neck.arm.back.rotate(deg -102.3)
@@ -351,7 +402,6 @@ raze.hip.translate(px 0 -1)
 time 0.32 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 4)
 raze.hip.body.chest.rotate(deg 2)
-raze.hip.body.chest.neck.scarf.rotate(deg -12)
 raze.hip.body.chest.neck.arm.front.rotate(deg 17.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -4.1)
 raze.hip.body.chest.neck.arm.back.rotate(deg -256.4)
@@ -364,7 +414,6 @@ raze.hip.translate(px 0 -2)
 time 0.55
 raze.hip.body.rotate(deg 0)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg -20)
 raze.hip.body.chest.neck.arm.front.rotate(deg 13.7)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -18.6)
 raze.hip.body.chest.neck.arm.back.rotate(deg -229.6)
@@ -379,7 +428,6 @@ animation jab
 time 0 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -392,7 +440,6 @@ raze.hip.translate(px 0 2.5)
 time 0.05 curve bezier 0.6 0 0.9 0.5
 raze.hip.body.rotate(deg 0)
 raze.hip.body.chest.rotate(deg -5)
-raze.hip.body.chest.neck.scarf.rotate(deg -4)
 raze.hip.body.chest.neck.arm.front.rotate(deg 21.6)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -23.5)
 raze.hip.body.chest.neck.arm.back.rotate(deg 14.2)
@@ -405,7 +452,6 @@ raze.hip.translate(px -1.5 3.2)
 time 0.1 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg 10)
 raze.hip.body.chest.rotate(deg 4)
-raze.hip.body.chest.neck.scarf.rotate(deg 12)
 raze.hip.body.chest.neck.arm.front.rotate(deg -73.1)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 94.8)
 raze.hip.body.chest.neck.arm.back.rotate(deg 85.2)
@@ -418,7 +464,6 @@ raze.hip.translate(px 5 3.5)
 time 0.1667 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 11)
 raze.hip.body.chest.rotate(deg 4)
-raze.hip.body.chest.neck.scarf.rotate(deg 8)
 raze.hip.body.chest.neck.arm.front.rotate(deg -69.8)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 86.5)
 raze.hip.body.chest.neck.arm.back.rotate(deg 92.9)
@@ -431,7 +476,6 @@ raze.hip.translate(px 5.4 3.7)
 time 0.3167
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -446,7 +490,6 @@ animation cross
 time 0 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -459,7 +502,6 @@ raze.hip.translate(px 0 2.5)
 time 0.1 curve bezier 0.6 0 0.9 0.5
 raze.hip.body.rotate(deg -10)
 raze.hip.body.chest.rotate(deg -10)
-raze.hip.body.chest.neck.scarf.rotate(deg -10)
 raze.hip.body.chest.neck.arm.front.rotate(deg -10.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 31.1)
 raze.hip.body.chest.neck.arm.back.rotate(deg 34.2)
@@ -472,7 +514,6 @@ raze.hip.translate(px -4 4)
 time 0.1667 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg 14)
 raze.hip.body.chest.rotate(deg 8)
-raze.hip.body.chest.neck.scarf.rotate(deg 26)
 raze.hip.body.chest.neck.arm.front.rotate(deg 103.5)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -37.7)
 raze.hip.body.chest.neck.arm.back.rotate(deg -106.7)
@@ -485,7 +526,6 @@ raze.hip.translate(px 5 5)
 time 0.2667 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 18)
 raze.hip.body.chest.rotate(deg 8)
-raze.hip.body.chest.neck.scarf.rotate(deg 14)
 raze.hip.body.chest.neck.arm.front.rotate(deg 104.5)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -20.6)
 raze.hip.body.chest.neck.arm.back.rotate(deg -103.7)
@@ -498,7 +538,6 @@ raze.hip.translate(px 6 5.4)
 time 0.5
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -513,7 +552,6 @@ animation kick
 time 0 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -526,7 +564,6 @@ raze.hip.translate(px 0 2.5)
 time 0.1 curve bezier 0.6 0 0.9 0.5
 raze.hip.body.rotate(deg -12)
 raze.hip.body.chest.rotate(deg -4)
-raze.hip.body.chest.neck.scarf.rotate(deg -8)
 raze.hip.body.chest.neck.arm.front.rotate(deg 15.6)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 3.9)
 raze.hip.body.chest.neck.arm.back.rotate(deg 119.5)
@@ -539,7 +576,6 @@ raze.hip.translate(px -3 2)
 time 0.1667 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg -32)
 raze.hip.body.chest.rotate(deg -14)
-raze.hip.body.chest.neck.scarf.rotate(deg 24)
 raze.hip.body.chest.neck.arm.front.rotate(deg 87.3)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 34.9)
 raze.hip.body.chest.neck.arm.back.rotate(deg 160.6)
@@ -552,7 +588,6 @@ raze.hip.translate(px 0 1)
 time 0.2667 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg -30)
 raze.hip.body.chest.rotate(deg -14)
-raze.hip.body.chest.neck.scarf.rotate(deg 12)
 raze.hip.body.chest.neck.arm.front.rotate(deg 88.2)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 32)
 raze.hip.body.chest.neck.arm.back.rotate(deg 149.3)
@@ -565,7 +600,6 @@ raze.hip.translate(px 0 1.4)
 time 0.3833 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg -12)
 raze.hip.body.chest.rotate(deg -4)
-raze.hip.body.chest.neck.scarf.rotate(deg 2)
 raze.hip.body.chest.neck.arm.front.rotate(deg 31.8)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -5.7)
 raze.hip.body.chest.neck.arm.back.rotate(deg 110.4)
@@ -578,7 +612,6 @@ raze.hip.translate(px -1 2)
 time 0.5333
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -593,7 +626,6 @@ animation upper
 time 0 curve bezier 0.6 0 0.9 0.5
 raze.hip.body.rotate(deg 24)
 raze.hip.body.chest.rotate(deg 6)
-raze.hip.body.chest.neck.scarf.rotate(deg 6)
 raze.hip.body.chest.neck.arm.front.rotate(deg 54.3)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 12)
 raze.hip.body.chest.neck.arm.back.rotate(deg 25.4)
@@ -606,7 +638,6 @@ raze.hip.translate(px 0 13)
 time 0.1167 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg -2)
 raze.hip.body.chest.rotate(deg -6)
-raze.hip.body.chest.neck.scarf.rotate(deg 24)
 raze.hip.body.chest.neck.arm.front.rotate(deg -47.2)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 45.1)
 raze.hip.body.chest.neck.arm.back.rotate(deg 90.2)
@@ -619,7 +650,6 @@ raze.hip.translate(px 9 1.5)
 time 0.2333 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg -10)
 raze.hip.body.chest.rotate(deg -12)
-raze.hip.body.chest.neck.scarf.rotate(deg 8)
 raze.hip.body.chest.neck.arm.front.rotate(deg -84)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 94.8)
 raze.hip.body.chest.neck.arm.back.rotate(deg 94)
@@ -632,7 +662,6 @@ raze.hip.translate(px 8 0)
 time 0.55
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -647,7 +676,6 @@ animation dive
 time 0 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg -2)
 raze.hip.body.chest.rotate(deg -4)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 32.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -17.9)
 raze.hip.body.chest.neck.arm.back.rotate(deg 114.3)
@@ -660,7 +688,6 @@ raze.hip.translate(px 0 -2)
 time 0.0833 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg -24)
 raze.hip.body.chest.rotate(deg -16)
-raze.hip.body.chest.neck.scarf.rotate(deg -16)
 raze.hip.body.chest.neck.arm.front.rotate(deg 167.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -43.2)
 raze.hip.body.chest.neck.arm.back.rotate(deg 124.2)
@@ -673,7 +700,6 @@ raze.hip.translate(px 0 -2)
 time 0.4
 raze.hip.body.rotate(deg -24)
 raze.hip.body.chest.rotate(deg -16)
-raze.hip.body.chest.neck.scarf.rotate(deg -16)
 raze.hip.body.chest.neck.arm.front.rotate(deg 167.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -43.2)
 raze.hip.body.chest.neck.arm.back.rotate(deg 124.2)
@@ -688,7 +714,6 @@ animation dash
 time 0 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -701,7 +726,6 @@ raze.hip.translate(px 0 2.5)
 time 0.1 curve bezier 0.6 0 0.9 0.5
 raze.hip.body.rotate(deg 8)
 raze.hip.body.chest.rotate(deg 6)
-raze.hip.body.chest.neck.scarf.rotate(deg -6)
 raze.hip.body.chest.neck.arm.front.rotate(deg 53.8)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -21.3)
 raze.hip.body.chest.neck.arm.back.rotate(deg 77.8)
@@ -714,7 +738,6 @@ raze.hip.translate(px -3 7)
 time 0.1667 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg 40)
 raze.hip.body.chest.rotate(deg 12)
-raze.hip.body.chest.neck.scarf.rotate(deg 24)
 raze.hip.body.chest.neck.arm.front.rotate(deg -93.9)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 21.9)
 raze.hip.body.chest.neck.arm.back.rotate(deg 28.7)
@@ -727,7 +750,6 @@ raze.hip.translate(px 8 8)
 time 0.4 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 42)
 raze.hip.body.chest.rotate(deg 12)
-raze.hip.body.chest.neck.scarf.rotate(deg 16)
 raze.hip.body.chest.neck.arm.front.rotate(deg -94.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 18.7)
 raze.hip.body.chest.neck.arm.back.rotate(deg 26.7)
@@ -740,7 +762,6 @@ raze.hip.translate(px 8 8.4)
 time 0.5667
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -755,7 +776,6 @@ animation grab
 time 0 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -768,7 +788,6 @@ raze.hip.translate(px 0 2.5)
 time 0.0833 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg 12)
 raze.hip.body.chest.rotate(deg 4)
-raze.hip.body.chest.neck.scarf.rotate(deg 8)
 raze.hip.body.chest.neck.arm.front.rotate(deg -64.2)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 94.8)
 raze.hip.body.chest.neck.arm.back.rotate(deg -85.5)
@@ -781,7 +800,6 @@ raze.hip.translate(px 3 4.5)
 time 0.1667 curve bezier 0.6 0 0.9 0.5
 raze.hip.body.rotate(deg 10)
 raze.hip.body.chest.rotate(deg 2)
-raze.hip.body.chest.neck.scarf.rotate(deg 6)
 raze.hip.body.chest.neck.arm.front.rotate(deg -23.8)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 27.7)
 raze.hip.body.chest.neck.arm.back.rotate(deg -61.6)
@@ -794,7 +812,6 @@ raze.hip.translate(px 3 4.5)
 time 0.3333 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg -20)
 raze.hip.body.chest.rotate(deg -16)
-raze.hip.body.chest.neck.scarf.rotate(deg -14)
 raze.hip.body.chest.neck.arm.front.rotate(deg -55.7)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 94.8)
 raze.hip.body.chest.neck.arm.back.rotate(deg -84.4)
@@ -807,7 +824,6 @@ raze.hip.translate(px -4 4)
 time 0.5833
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -822,7 +838,6 @@ animation guard
 time 0
 raze.hip.body.rotate(deg -4)
 raze.hip.body.chest.rotate(deg 2)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg -41.6)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 4.9)
 raze.hip.body.chest.neck.arm.back.rotate(deg -27.6)
@@ -837,7 +852,6 @@ animation dodge
 time 0 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -850,7 +864,6 @@ raze.hip.translate(px 0 2.5)
 time 0.1167 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg -20)
 raze.hip.body.chest.rotate(deg -16)
-raze.hip.body.chest.neck.scarf.rotate(deg 12)
 raze.hip.body.chest.neck.arm.front.rotate(deg 1.7)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 39.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 9.9)
@@ -863,7 +876,6 @@ raze.hip.translate(px -6 11)
 time 0.2667 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg -20)
 raze.hip.body.chest.rotate(deg -16)
-raze.hip.body.chest.neck.scarf.rotate(deg 12)
 raze.hip.body.chest.neck.arm.front.rotate(deg 1.7)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 39.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 9.9)
@@ -876,7 +888,6 @@ raze.hip.translate(px -6 11)
 time 0.4167
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -891,7 +902,6 @@ animation hurt
 time 0 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg -6)
 raze.hip.body.chest.rotate(deg -18)
-raze.hip.body.chest.neck.scarf.rotate(deg 14)
 raze.hip.body.chest.neck.arm.front.rotate(deg 39)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 51.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 66.2)
@@ -904,7 +914,6 @@ raze.hip.translate(px -3 2.8)
 time 0.1 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg -12)
 raze.hip.body.chest.rotate(deg -26)
-raze.hip.body.chest.neck.scarf.rotate(deg 24)
 raze.hip.body.chest.neck.arm.front.rotate(deg 31.1)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 94.8)
 raze.hip.body.chest.neck.arm.back.rotate(deg 68)
@@ -917,7 +926,6 @@ raze.hip.translate(px -4 3)
 time 0.2667 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg -22)
 raze.hip.body.chest.rotate(deg -46)
-raze.hip.body.chest.neck.scarf.rotate(deg 34)
 raze.hip.body.chest.neck.arm.front.rotate(deg 49.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 94.8)
 raze.hip.body.chest.neck.arm.back.rotate(deg 56.2)
@@ -930,7 +938,6 @@ raze.hip.translate(px -1 3.5)
 time 1
 raze.hip.body.rotate(deg -23)
 raze.hip.body.chest.rotate(deg -47)
-raze.hip.body.chest.neck.scarf.rotate(deg 32)
 raze.hip.body.chest.neck.arm.front.rotate(deg 50.9)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 94.8)
 raze.hip.body.chest.neck.arm.back.rotate(deg 56)
@@ -945,7 +952,6 @@ animation fall
 time 0 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg 8)
 raze.hip.body.chest.rotate(deg 16)
-raze.hip.body.chest.neck.scarf.rotate(deg 24)
 raze.hip.body.chest.neck.arm.front.rotate(deg -16.6)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 1.1)
 raze.hip.body.chest.neck.arm.back.rotate(deg -22.4)
@@ -958,7 +964,6 @@ raze.hip.translate(px -3 3)
 time 0.2 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 12)
 raze.hip.body.chest.rotate(deg 26)
-raze.hip.body.chest.neck.scarf.rotate(deg 30)
 raze.hip.body.chest.neck.arm.front.rotate(deg -41.3)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 13.7)
 raze.hip.body.chest.neck.arm.back.rotate(deg -40.6)
@@ -971,7 +976,6 @@ raze.hip.translate(px -3 4)
 time 0.6
 raze.hip.body.rotate(deg 4)
 raze.hip.body.chest.rotate(deg 16)
-raze.hip.body.chest.neck.scarf.rotate(deg 20)
 raze.hip.body.chest.neck.arm.front.rotate(deg 1.3)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 17.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg -1.1)
@@ -986,7 +990,6 @@ animation down
 time 0
 raze.hip.body.rotate(deg 4)
 raze.hip.body.chest.rotate(deg 16)
-raze.hip.body.chest.neck.scarf.rotate(deg 20)
 raze.hip.body.chest.neck.arm.front.rotate(deg 1.3)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 17.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg -1.1)
@@ -1001,7 +1004,6 @@ animation rise
 time 0 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg -92)
 raze.hip.body.chest.rotate(deg 2)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 135.2)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -44.1)
 raze.hip.body.chest.neck.arm.back.rotate(deg -152.7)
@@ -1014,7 +1016,6 @@ raze.hip.translate(px 0 23)
 time 0.2 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg -52)
 raze.hip.body.chest.rotate(deg 24)
-raze.hip.body.chest.neck.scarf.rotate(deg 4)
 raze.hip.body.chest.neck.arm.front.rotate(deg 13.2)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 27)
 raze.hip.body.chest.neck.arm.back.rotate(deg -282.6)
@@ -1027,7 +1028,6 @@ raze.hip.translate(px 1 22.5)
 time 0.4 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 8)
 raze.hip.body.chest.rotate(deg 22)
-raze.hip.body.chest.neck.scarf.rotate(deg 6)
 raze.hip.body.chest.neck.arm.front.rotate(deg 31.7)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -14.8)
 raze.hip.body.chest.neck.arm.back.rotate(deg -343.2)
@@ -1040,7 +1040,6 @@ raze.hip.translate(px 5 17)
 time 0.6 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 18)
 raze.hip.body.chest.rotate(deg 6)
-raze.hip.body.chest.neck.scarf.rotate(deg 6)
 raze.hip.body.chest.neck.arm.front.rotate(deg 24.3)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -31.1)
 raze.hip.body.chest.neck.arm.back.rotate(deg -313.7)
@@ -1053,7 +1052,6 @@ raze.hip.translate(px 3 9)
 time 0.85
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg -348.5)
@@ -1068,7 +1066,6 @@ animation push
 time 0 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 86)
 raze.hip.body.chest.rotate(deg -10)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 26.8)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -66.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 65.1)
@@ -1081,7 +1078,6 @@ raze.hip.translate(px 0 23)
 time 0.2 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 64)
 raze.hip.body.chest.rotate(deg -28)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 19.7)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 40.5)
 raze.hip.body.chest.neck.arm.back.rotate(deg 8.7)
@@ -1094,7 +1090,6 @@ raze.hip.translate(px 0 18)
 time 0.4 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 50)
 raze.hip.body.chest.rotate(deg -8)
-raze.hip.body.chest.neck.scarf.rotate(deg 4)
 raze.hip.body.chest.neck.arm.front.rotate(deg -12.6)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 94.8)
 raze.hip.body.chest.neck.arm.back.rotate(deg -9.4)
@@ -1107,7 +1102,6 @@ raze.hip.translate(px 0 12)
 time 0.6 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg 20)
 raze.hip.body.chest.rotate(deg 2)
-raze.hip.body.chest.neck.scarf.rotate(deg 6)
 raze.hip.body.chest.neck.arm.front.rotate(deg 13.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -20.9)
 raze.hip.body.chest.neck.arm.back.rotate(deg 32.4)
@@ -1120,7 +1114,6 @@ raze.hip.translate(px 1 7)
 time 0.85
 raze.hip.body.rotate(deg 3)
 raze.hip.body.chest.rotate(deg 0)
-raze.hip.body.chest.neck.scarf.rotate(deg 0)
 raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
@@ -1135,7 +1128,6 @@ animation win
 time 0 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg -6)
 raze.hip.body.chest.rotate(deg -10)
-raze.hip.body.chest.neck.scarf.rotate(deg 10)
 raze.hip.body.chest.neck.arm.front.rotate(deg -84.9)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 59.2)
 raze.hip.body.chest.neck.arm.back.rotate(deg 78)
@@ -1148,7 +1140,6 @@ raze.hip.translate(px 0 1)
 time 0.5 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg -6)
 raze.hip.body.chest.rotate(deg -8)
-raze.hip.body.chest.neck.scarf.rotate(deg 18)
 raze.hip.body.chest.neck.arm.front.rotate(deg -66)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 31.4)
 raze.hip.body.chest.neck.arm.back.rotate(deg 76.1)
@@ -1161,7 +1152,6 @@ raze.hip.translate(px 0 2)
 time 1
 raze.hip.body.rotate(deg -6)
 raze.hip.body.chest.rotate(deg -10)
-raze.hip.body.chest.neck.scarf.rotate(deg 10)
 raze.hip.body.chest.neck.arm.front.rotate(deg -84.9)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 59.2)
 raze.hip.body.chest.neck.arm.back.rotate(deg 78)
@@ -1176,7 +1166,6 @@ animation slam
 time 0 curve bezier 0.1 0.6 0.3 1
 raze.hip.body.rotate(deg -10)
 raze.hip.body.chest.rotate(deg -10)
-raze.hip.body.chest.neck.scarf.rotate(deg 26)
 raze.hip.body.chest.neck.arm.front.rotate(deg -31.6)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 27.7)
 raze.hip.body.chest.neck.arm.back.rotate(deg -135)
@@ -1189,7 +1178,6 @@ raze.hip.translate(px -3 1)
 time 0.1 curve bezier 0.4 0 0.6 1
 raze.hip.body.rotate(deg -9)
 raze.hip.body.chest.rotate(deg -15)
-raze.hip.body.chest.neck.scarf.rotate(deg 30)
 raze.hip.body.chest.neck.arm.front.rotate(deg -23)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 51.9)
 raze.hip.body.chest.neck.arm.back.rotate(deg -184.1)
@@ -1202,7 +1190,6 @@ raze.hip.translate(px -3 2)
 time 1
 raze.hip.body.rotate(deg -8)
 raze.hip.body.chest.rotate(deg -14)
-raze.hip.body.chest.neck.scarf.rotate(deg 24)
 raze.hip.body.chest.neck.arm.front.rotate(deg -15.5)
 raze.hip.body.chest.neck.arm.front.fore.rotate(deg 43)
 raze.hip.body.chest.neck.arm.back.rotate(deg -210)

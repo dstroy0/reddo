@@ -76,6 +76,11 @@ typedef struct
 // A point is upright, 1, where its parent is the root or an upright point. Its bone in the first frame also goes up
 // more than it goes across. The upright points are the line of the body from the root to the head.
 //
+// `loose` holds a bit for the point at the end of each bone that a `physics` constraint turns. The strength of the body
+// does not hold such a point, and it swings from the body. `swing` is the stiffness of its drive, from the `strength`
+// and the `mass` of the constraint. `drag` is the share of its speed that a step takes, from the `damping`. Each is in
+// 16.16.
+//
 // Then come its reaches, one for each `ik` constraint of 1 or 2 bones whose bones have their own points. A rig keeps
 // REDDO2D_LIVE_REACHES at most, the first in the order of the constraints
 typedef struct
@@ -86,6 +91,9 @@ typedef struct
     unsigned char upright[REDDO2D_LIVE_POINTS];
     embed_i32 local[REDDO2D_LIVE_POINTS][2];
     embed_i32 radius[REDDO2D_LIVE_POINTS];
+    embed_u32 loose;
+    embed_i32 swing[REDDO2D_LIVE_POINTS];
+    embed_i32 drag[REDDO2D_LIVE_POINTS];
     unsigned int reaches;
     Reddo2dLiveReach reach[REDDO2D_LIVE_REACHES];
 } Reddo2dLiveRig;

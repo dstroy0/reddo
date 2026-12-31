@@ -297,7 +297,7 @@ alarm.3.fighter self.move.equal(8) self.side.equal(2) self.x.below(70) self.knoc
 alarm.3.fighter self.move.equal(8) self.state.above(3) self.hspeed.set(self.knock)
 alarm.3.fighter self.move.equal(8) self.state.above(3) self.vspeed.set(self.lift)
 alarm.3.fighter self.move.equal(8) self.state.above(3) self.phy_angular_velocity.set(self.knock)
-alarm.3.fighter self.move.equal(8) self.state.above(3) self.phy_angular_velocity.multiply(40)
+alarm.3.fighter self.move.equal(8) self.state.above(3) self.phy_angular_velocity.multiply(48)
 alarm.3.fighter self.move.equal(8) self.state.above(3) self.strength.set(0)
 alarm.3.fighter self.move.equal(8) self.state.above(3) self.damping.set(0.15)
 alarm.3.fighter self.move.equal(8) self.state.above(3) self.tone.set(0.1)

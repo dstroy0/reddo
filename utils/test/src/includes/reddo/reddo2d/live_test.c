@@ -40,6 +40,7 @@ static const char s_stick[] = "skeleton stick\n"
                               "slot root.arm.art attachment limb\n"
                               "slot root.head attachment ball\n"
                               "ik root.arm.ik bones root.arm target root.target mix 0 softness 2 bendPositive false\n"
+                              "physics root.arm.swing bone root.arm rotate 1 strength 36 mass 2 damping 0.75 mix 0\n"
                               "skin default\n"
                               "attachment root.arm.art.limb region x 1\n"
                               "line 0 0 10 0 color ff0000ff stroke 2\n"
@@ -223,6 +224,9 @@ static void rig_checked(void)
                    near(second[4], 509750) && near(second[4], (second[5] < 0) ? -second[5] : second[5]) &&
                    near(s_live.rests[REDDO2D_LIVE_POINTS + 2u], 11 << 16),
                "the end of the arm turns an eighth in the second frame, and its link keeps 11 units");
+    check_that((rig->loose == 4u) && near(rig->swing[2], 65536 / 200) && near(rig->drag[2], 65536 / 4) &&
+                   (rig->swing[1] == 0) && (rig->drag[1] == 0),
+               "a spring that turns the arm makes its end loose, with its strength over its mass and its damping");
     const Reddo2dLiveReach *const reach = &rig->reach[0];
     const int named = EMBED_CALL(memor.cmp, MemoriaCfg, .src = reach->bone, .other = "root.target", .bytes = 12u) == 0;
     check_that((rig->reaches == 1u) && named && (reach->root == 0u) && (reach->joint == REDDO2D_LIVE_NO_POINT) &&

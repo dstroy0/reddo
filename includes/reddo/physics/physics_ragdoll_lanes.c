@@ -135,10 +135,11 @@ static void lanes_jointed(PhysicsRagdoll *ragdoll, const RagdollStep *step, cons
 {
     const RagdollWides middle_x = -(end.x + start.x);
     const RagdollWides middle_y = -(end.y + start.y);
-    const RagdollWords based = lanes_gathered(step->based, joints->points);
+    const RagdollWords turns_parent = lanes_gathered(step->turns_parent, joints->points);
+    const RagdollWords turns_base = lanes_gathered(step->turns_base, joints->points);
     const RagdollWides end_weight = lanes_wide(lanes_gathered(step->weight, joints->points));
-    const RagdollWides middle_weight = lanes_wide(lanes_gathered(step->led, joints->parents) & based);
-    const RagdollWides start_weight = lanes_wide(lanes_gathered(step->led, joints->bases) & based);
+    const RagdollWides middle_weight = lanes_wide(lanes_gathered(step->led, joints->parents) & turns_parent);
+    const RagdollWides start_weight = lanes_wide(lanes_gathered(step->led, joints->bases) & turns_base);
     // a lever is inside 2 to the power 18, the sum of two inside 19, and the sum of the squares by a weight inside 56
     const RagdollWides sum = (end_weight * ((end.x * end.x) + (end.y * end.y))) +
                              (middle_weight * ((middle_x * middle_x) + (middle_y * middle_y))) +
@@ -258,8 +259,9 @@ void physics_ragdoll_linked_lanes(PhysicsRagdoll *ragdoll, const RagdollStep *st
     const RagdollWords whole_y = __builtin_convertvector((down * change) / divisor, RagdollWords);
     const RagdollWords point_held = lanes_gathered(step->held, points) & after;
     const RagdollWords parent_held = lanes_gathered(step->held, parents) & after;
-    const RagdollWords given =
-        lanes_pick(point_held != parent_held, point_held & (embed_i32)PHYSICS_ONE, lanes_gathered(step->given, points));
+    const RagdollWords given = lanes_pick(point_held != parent_held, point_held & (embed_i32)PHYSICS_ONE,
+                                          lanes_gathered(step->given, points)) &
+                               lanes_gathered(step->leads, points);
     const RagdollWords moved_x = lanes_share(whole_x, given);
     const RagdollWords moved_y = lanes_share(whole_y, given);
     const unsigned int count = end - first;

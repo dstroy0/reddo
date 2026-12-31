@@ -14,6 +14,8 @@
 
 // the distance in the units of the skeleton inside which the origin of a bone shares the point of its parent
 #define LIVE_NEAR 4.0
+// the square of the steps of a game in one second
+#define LIVE_STEPS_SQUARE 3600.0
 
 // a value of the units of the skeleton in 16.16, rounded
 static embed_i32 live_fixed(float value)
@@ -274,6 +276,36 @@ static void live_reaches_put(LiveRig *made, const Reddo2dSkeleton *skeleton)
     }
 }
 
+// The point at the end of each bone that a `physics` constraint turns, marked loose. A bone with no point of its own at
+// its end marks none. The strength and the damping of the constraint go to its point
+static void live_loose_put(LiveRig *made, const Reddo2dSkeleton *skeleton)
+{
+    for (unsigned int at = 0u; at < skeleton->count.constraints; at += 1u)
+    {
+        const Reddo2dConstraint *const constraint = &skeleton->constraints[at];
+        if ((constraint->kind != REDDO2D_CONSTRAINT_PHYSICS) || !(constraint->value[REDDO2D_PHYSICS_ROTATE] > 0.0))
+        {
+            continue;
+        }
+        // a physics constraint has one bone, the first of its links
+        const unsigned int bone = REDDO2D_SKELETON_INDEX(skeleton->links[constraint->first_link]);
+        const unsigned int tip = (bone < skeleton->count.bones) ? made->tip[bone] : REDDO2D_LIVE_NO_POINT;
+        if (tip >= REDDO2D_LIVE_POINTS)
+        {
+            continue;
+        }
+        // The strength over the mass is the share of the gap in the square of a second, and a game has 60 steps in
+        // each. The damping is the share of the speed that a sixtieth of a second leaves, and thus one step
+        const double mass = constraint->value[REDDO2D_PHYSICS_MASS];
+        const double strength = constraint->value[REDDO2D_PHYSICS_STRENGTH];
+        const double share = (mass > 0.0) ? (strength / (mass * LIVE_STEPS_SQUARE)) : 1.0;
+        made->rig->loose |= 1u << tip;
+        made->rig->swing[tip] = live_fixed((float)arith_clamp(share, 0.0, 1.0));
+        made->rig->drag[tip] =
+            live_fixed((float)(1.0 - arith_clamp(constraint->value[REDDO2D_PHYSICS_DAMPING], 0.0, 1.0)));
+    }
+}
+
 // The rig of the ragdoll of the skeleton, and the body of each `slot`. The root of the drawn bones is the last bone in
 // the order of the bones that holds each drawn bone below it. A rig past REDDO2D_LIVE_POINTS points, or a parent after
 // its child, gives a rig of 0 points
@@ -320,6 +352,7 @@ static void live_rig_made(const Bake *bake)
             live_radius_kept(&made, bake, at);
         }
         live_reaches_put(&made, skeleton);
+        live_loose_put(&made, skeleton);
     }
     const int whole = rigged && (made.full == 0u);
     live->rig->points = whole ? live->rig->points : 0u;
@@ -377,7 +410,8 @@ static void live_points_posed(const Bake *bake, unsigned int frame)
         rests[at] = live_fixed(arith_root_f32((across * across) + (down * down)));
         const int jointed = parent != at;
         const int above = jointed && ((rig->parent[parent] >= parent) || (rig->upright[parent] != 0u));
-        const int up = (down < 0.0f) && (-down > arith_abs_f32(across));
+        const int swings = ((rig->loose >> at) & 1u) != 0u;
+        const int up = (down < 0.0f) && (-down > arith_abs_f32(across)) && !swings;
         rig->upright[at] = (frame == 0u) ? (unsigned char)(above && up) : rig->upright[at];
     }
 }

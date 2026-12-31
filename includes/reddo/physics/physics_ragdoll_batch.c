@@ -6,13 +6,26 @@
 // at once, solve, and write at once. The places are then the same as one joint after the other in the batch.
 //
 // A word of 32 bits holds a set of points, one bit for each point. Each joint takes the first batch whose sets do not
-// meet its own, and that has fewer than PHYSICS_LANES joints
+// meet its own, and that has fewer than PHYSICS_LANES joints. The search starts after the batches of its parent and of
+// its base. Thus the joints go from the root outward, and no link pulls a point off a link that is already at its
+// length.
+//
+// The joints of the loose points take batches after all the others. A cloth then changes no place of the body, not even
+// by the order of the joints
 #include "physics_ragdoll_internal.h"
 
 // the set of the one point `at`, as a bit of a word
 static embed_u32 batch_bit(unsigned int at)
 {
     return 1u << at;
+}
+
+// The first batch after the batch of the joint of `point`, or 0 where no joint before `at` moves it
+static unsigned int batch_after(const PhysicsRagdoll *ragdoll, const unsigned char *batch_of, unsigned int point,
+                                unsigned int at)
+{
+    const int jointed = (point < at) && (ragdoll->parent[point] < point);
+    return jointed ? (batch_of[point] + 1u) : 0u;
 }
 
 // The share of the move of a link that the parent of each point takes, by the masses of the two ends. Each end of a
@@ -66,17 +79,27 @@ void physics_ragdoll_batched(const PhysicsCfg *args)
     unsigned char batch_of[PHYSICS_POINTS] = {0u};
     unsigned int batches = 0u;
     batch_based(ragdoll, count);
-    for (unsigned int at = 0u; at < count; at += 1u)
+    // the joints of the body go first, and the joints of the loose points in batches of their own after them
+    unsigned int body = 0u;
+    for (unsigned int turn = 0u; turn < (2u * count); turn += 1u)
     {
+        const unsigned int at = turn % count;
         const unsigned int parent = ragdoll->parent[at];
-        if (parent >= at)
+        const int swings = ((ragdoll->loose >> at) & 1u) != 0u;
+        const int second = turn >= count;
+        body = (turn == count) ? batches : body;
+        if ((parent >= at) || (swings != second))
         {
             continue;
         }
         const unsigned int base = ragdoll->base[at];
         const embed_u32 joined = (base < PHYSICS_POINTS) ? batch_bit(base) : 0u;
         const embed_u32 written = batch_bit(at) | batch_bit(parent) | joined;
-        unsigned int batch = 0u;
+        const unsigned int after_parent = batch_after(ragdoll, batch_of, parent, at);
+        const unsigned int after_base = batch_after(ragdoll, batch_of, base, at);
+        const unsigned int after = (after_parent > after_base) ? after_parent : after_base;
+        const unsigned int least = second ? body : 0u;
+        unsigned int batch = (after > least) ? after : least;
         // each step of this search tests the sets of one batch, and a free batch is the end of it
         while ((batch < batches) && (((written & writes[batch]) != 0u) || (sizes[batch] >= PHYSICS_LANES)))
         {

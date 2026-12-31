@@ -444,6 +444,8 @@ The drives hold the body up against the gravity. A point takes the part of the g
 does not hold. The mass of a point does not change the swing of its drive. Thus a heavy body and a light body follow the
 pose at the same speed. The gravity and a hit move them by their masses.
 
+A [loose bone](skeleton_format.md) of the skeleton has no mass, and it swings from the body at each strength.
+
 The limits of a joint are the least and the most angle of its bone from its reference bone over the frames of the
 skeleton. Each limit lets the bone go the `slack` past it. A bone that bends past a limit turns back onto it, and the
 body turns the other way by its mass. Thus a knee does not bend the wrong way, and a head does not swing round its neck. A joint whose range is a whole

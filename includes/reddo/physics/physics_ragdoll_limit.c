@@ -68,11 +68,15 @@ void physics_ragdoll_limited(const PhysicsCfg *args)
 {
     PhysicsRagdoll *const ragdoll = args->ragdoll;
     const unsigned int count = (ragdoll->count < PHYSICS_POINTS) ? ragdoll->count : PHYSICS_POINTS;
-    const embed_i64 margin = args->margin;
     embed_u32 limited = 0u;
     for (unsigned int at = 0u; at < count; at += 1u)
     {
-        const int based = (ragdoll->parent[at] < at) && (ragdoll->base[at] < PHYSICS_POINTS);
+        const unsigned int parent = ragdoll->parent[at];
+        const int jointed = parent < at;
+        const int swings = ((ragdoll->loose >> at) & 1u) != 0u;
+        const int chained = swings && jointed && (((ragdoll->loose >> parent) & 1u) != 0u);
+        const int based = jointed && (ragdoll->base[at] < PHYSICS_POINTS) && (!swings || chained);
+        const embed_i64 margin = swings ? PHYSICS_LOOSE_BEND : args->margin;
         embed_i64 center = 0;
         embed_i64 least = 0;
         embed_i64 most = 0;
@@ -83,8 +87,9 @@ void physics_ragdoll_limited(const PhysicsCfg *args)
             const int some = limit_posed(ragdoll, &args->poses[pose * PHYSICS_POINTS * 2u], at, &angle);
             center = (some && !counted) ? angle : center;
             const embed_i64 apart = limit_wrapped(angle - center);
-            least = (some && (apart < least)) ? apart : least;
-            most = (some && (apart > most)) ? apart : most;
+            const int ranges = some && !swings;
+            least = (ranges && (apart < least)) ? apart : least;
+            most = (ranges && (apart > most)) ? apart : most;
             counted = counted || some;
         }
         const int narrow = ((most - least) + (2 * margin)) < (2LL * PHYSICS_PI);

@@ -134,13 +134,19 @@ static void ragdoll_started(PhysicsRagdoll *ragdoll, const Reddo2dLive *live, co
     const embed_i32 density = object->value[REDDO2D_OBJECT_DENSITY];
     const unsigned int points = live->rig->points;
     ragdoll->count = points;
+    ragdoll->loose = live->rig->loose;
     for (unsigned int at = 0u; at < points; at += 1u)
     {
         // a density inside REDDO2D_DENSITY_MOST times a length inside 32768 pixels fits 51 bits
-        const embed_i64 mass = ((embed_i64)density * (embed_i64)ragdoll->rest[at]) / REDDO2D_FIXED(1);
+        const embed_i64 whole = ((embed_i64)density * (embed_i64)ragdoll->rest[at]) / REDDO2D_FIXED(1);
+        // a loose bone is a cloth with no mass, and thus the body swings it and takes nothing back
+        const int swings = ((live->rig->loose >> at) & 1u) != 0u;
+        const embed_i64 mass = swings ? 0 : whole;
         // the mass stays inside PHYSICS_BONE_MASS_MOST, which fits 32 bits
         ragdoll->mass[at] = (embed_i32)((mass < PHYSICS_BONE_MASS_MOST) ? mass : PHYSICS_BONE_MASS_MOST);
         ragdoll->radius[at] = live->rig->radius[at];
+        ragdoll->swing[at] = live->rig->swing[at];
+        ragdoll->drag[at] = live->rig->drag[at];
         ragdoll->parent[at] = live->rig->parent[at];
         ragdoll->upright[at] = live->rig->upright[at];
         ragdoll->x[at] = ragdoll->target_x[at];

@@ -55,12 +55,14 @@ static void ragdoll_weighted(const PhysicsRagdoll *ragdoll, unsigned int count, 
 
 // The tables of the step of `ragdoll` into `step`, the parents first. A root, a joint on a root and an upright point
 // have the whole stiffness. Each other joint has the share `falloff` of the strength of the joint above it. A joint
-// with a base keeps PHYSICS_TONE. The share that a strength holds against the stiffness takes off that share of the
-// gravity
+// with a base keeps PHYSICS_TONE. A loose point has its own swing alone. The share that a strength holds against the
+// stiffness takes off that share of the gravity
 static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, RagdollStep *step, const PhysicsCfg *args)
 {
     const embed_i64 squares = (embed_i64)PHYSICS_SUBSTEPS * (embed_i64)PHYSICS_SUBSTEPS;
     embed_i32 strength[PHYSICS_POINTS];
+    // the stiffness of each point, which is 0 for a loose one
+    embed_i32 stiff[PHYSICS_POINTS];
     embed_i32 weight[PHYSICS_POINTS];
     ragdoll_weighted(ragdoll, count, weight);
     // a drive moves a foot over the ground as a step does, and thus the friction has the share that the drives leave
@@ -75,15 +77,24 @@ static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, Ra
         const int above = jointed && (ragdoll->parent[parent] < parent);
         const int whole = !above || (ragdoll->upright[at] != 0u);
         const int based = jointed && (ragdoll->base[at] < PHYSICS_POINTS);
-        strength[at] = whole ? args->stiffness : ragdoll_share(strength[jointed ? parent : at], args->falloff);
-        const embed_i32 least = based ? tone : 0;
+        const int swings = jointed && (((ragdoll->loose >> at) & 1u) != 0u);
+        stiff[at] = swings ? 0 : args->stiffness;
+        const embed_i32 driven =
+            whole ? args->stiffness : ragdoll_share(strength[jointed ? parent : at], args->falloff);
+        strength[at] = swings ? 0 : driven;
+        const embed_i32 least = based ? (swings ? ragdoll->swing[at] : tone) : 0;
         const embed_i32 drive = (strength[at] > least) ? strength[at] : least;
-        // a root keeps its place in a joint, and is heavy by the stiffness in a link
+        // a root keeps its place in a joint, and a parent is heavy by the stiffness in a link
         const embed_i32 share = ragdoll->parent_share[at];
         step->weight[at] = jointed ? weight[at] : ragdoll_share(weight[at], PHYSICS_ONE - args->stiffness);
-        step->led[at] = ragdoll_share(weight[at], loose);
+        step->led[at] = ragdoll_share(weight[at], PHYSICS_ONE - stiff[at]);
         step->based[at] = based ? -1 : 0;
-        step->given[at] = ragdoll_share(PHYSICS_ONE - (above ? 0 : args->stiffness), share);
+        const int base_swings = based && (((ragdoll->loose >> ragdoll->base[at]) & 1u) != 0u);
+        step->turns_base[at] = (based && (!swings || base_swings)) ? -1 : 0;
+        const int parent_loose = jointed && (((ragdoll->loose >> parent) & 1u) != 0u);
+        step->leads[at] = (!swings || parent_loose) ? -1 : 0;
+        step->turns_parent[at] = based ? step->leads[at] : 0;
+        step->given[at] = ragdoll_share(PHYSICS_ONE - stiff[jointed ? parent : at], share);
         // a strength is at most the stiffness, and the share that it holds is at most PHYSICS_ONE
         const embed_i32 held =
             (args->stiffness > 0) ? (embed_i32)(((embed_i64)strength[at] * PHYSICS_ONE) / args->stiffness) : 0;
@@ -108,15 +119,18 @@ static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, Ra
         step->spring[at] = rigid ? PHYSICS_ONE : (embed_i32)((spring * PHYSICS_ONE) / whole_share);
         step->damper[at] = rigid ? 0 : (embed_i32)((damper * PHYSICS_ONE) / whole_share);
         step->rooted[at] = jointed ? 0 : -1;
-        step->radius[at] = (args->stiffness == 0) ? ragdoll->radius[at] : 0;
+        step->radius[at] = (stiff[at] == 0) ? ragdoll->radius[at] : 0;
         step->grip_x[at] = grip;
         step->grip_y[at] = grip;
         step->rub_x[at] = rub;
         step->rub_y[at] = rub;
         step->back_x[at] = args->restitution;
         step->back_y[at] = args->restitution;
-        step->speed_x[at] = (ragdoll->x[at] - ragdoll->x_previous[at]) / (embed_i32)PHYSICS_SUBSTEPS;
-        step->speed_y[at] = (ragdoll->y[at] - ragdoll->y_previous[at]) / (embed_i32)PHYSICS_SUBSTEPS;
+        const embed_i32 kept = PHYSICS_ONE - (swings ? ragdoll->drag[at] : 0);
+        step->speed_x[at] =
+            ragdoll_share((ragdoll->x[at] - ragdoll->x_previous[at]) / (embed_i32)PHYSICS_SUBSTEPS, kept);
+        step->speed_y[at] =
+            ragdoll_share((ragdoll->y[at] - ragdoll->y_previous[at]) / (embed_i32)PHYSICS_SUBSTEPS, kept);
         // a mirror turns each angle of a joint the other way, and the low limit comes from the high
         const embed_i32 low = args->mirrored ? -ragdoll->high[at] : ragdoll->low[at];
         const embed_i32 high = args->mirrored ? -ragdoll->low[at] : ragdoll->high[at];
@@ -218,8 +232,8 @@ static void ragdoll_jointed(PhysicsRagdoll *ragdoll, const RagdollStep *step, un
     const embed_i64 middle_x = -(end.x + start.x);
     const embed_i64 middle_y = -(end.y + start.y);
     const embed_i64 end_weight = step->weight[at];
-    const embed_i64 middle_weight = step->led[parent] & step->based[at];
-    const embed_i64 start_weight = step->led[base] & step->based[at];
+    const embed_i64 middle_weight = step->led[parent] & step->turns_parent[at];
+    const embed_i64 start_weight = step->led[base] & step->turns_base[at];
     // a lever is inside 2 to the power 18, the sum of two inside 19, and the sum of the squares by a weight inside 56
     const embed_i64 sum = (end_weight * ((end.x * end.x) + (end.y * end.y))) +
                           (middle_weight * ((middle_x * middle_x) + (middle_y * middle_y))) +
@@ -308,8 +322,9 @@ static void ragdoll_limited(PhysicsRagdoll *ragdoll, const RagdollStep *step, un
 }
 
 // The link of the point `at` back to its length. The parent takes the share `given` of the change, and the point the
-// rest. A root is heavy by the stiffness, and takes less than its share. `after` is all ones after the contacts, else
-// 0. Then an end that friction holds stays, and the other end takes the whole change
+// rest. A strong body leads, and the parent takes the part of its share that the stiffness leaves. With the whole
+// share, a link pulls the parent off the length of the link above it, and the limbs of a rigid body stretch. `after` is
+// all ones after the contacts, else 0. Then an end that friction holds stays, and the other end takes the whole change
 static void ragdoll_linked(PhysicsRagdoll *ragdoll, const RagdollStep *step, unsigned int at, embed_i32 after)
 {
     const unsigned int parent = ragdoll->parent[at];
@@ -325,7 +340,7 @@ static void ragdoll_linked(PhysicsRagdoll *ragdoll, const RagdollStep *step, uns
     const embed_i32 point_held = step->held[at] & after;
     const embed_i32 parent_held = step->held[parent] & after;
     const embed_i32 one_given = (point_held != 0) ? PHYSICS_ONE : 0;
-    const embed_i32 given = (point_held != parent_held) ? one_given : step->given[at];
+    const embed_i32 given = ((point_held != parent_held) ? one_given : step->given[at]) & step->leads[at];
     const embed_i32 parent_x = ragdoll_share(whole_x, given);
     const embed_i32 parent_y = ragdoll_share(whole_y, given);
     ragdoll->x[at] -= whole_x - parent_x;

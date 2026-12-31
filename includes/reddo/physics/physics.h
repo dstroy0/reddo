@@ -180,6 +180,8 @@ typedef struct
 // thus a limp ragdoll folds under its own weight. Its damper is the friction of the joint, which brings a limp limb to
 // rest
 #define PHYSICS_TONE (PHYSICS_ONE / 64)
+// the most bend of a joint between two loose points, 0.6 radians in 16.16
+#define PHYSICS_LOOSE_BEND ((PHYSICS_ONE * 6) / 10)
 
 // The most mass of one bone of a ragdoll, in 16.16. The sums of the mass of a ragdoll stay inside 64 bits by it
 #define PHYSICS_BONE_MASS_MOST (512 * PHYSICS_ONE)
@@ -206,6 +208,14 @@ typedef struct
 // the parent of the parent. A joint on a root takes the first upright child of the root, other than itself. A joint
 // with no such point has PHYSICS_NO_PARENT, and its drive aims the bone of its pose in the space of the world.
 //
+// `loose` holds a bit for each point that the strength of the body does not drive, such as the end of a scarf. The
+// point swings from the body as a point of a limp body does, and a body with a strength takes no pull from it. `swing`
+// is the stiffness of its own drive. `drag` is the share of its speed that the air takes in one step. Thus it
+// trails. Each is in 16.16, and only a loose point reads them.
+//
+// The joint between two loose points bends at most PHYSICS_LOOSE_BEND from its first pose. Thus a chain of them makes a
+// curve and no fold. The joint of a loose point on the body has no limit.
+//
 // Last are the limits of the joints. `low` and `high` are the least and the most angle of the bone of a point from
 // its reference bone, in radians in 16.16. A positive angle turns from x toward y. The angles go from low up to high,
 // less than a whole turn. `limited` holds a bit for each joint with a limit, and a joint with no base has none
@@ -224,6 +234,9 @@ typedef struct
     embed_i32 radius[PHYSICS_POINTS];
     unsigned char parent[PHYSICS_POINTS];
     unsigned char upright[PHYSICS_POINTS];
+    embed_u32 loose;
+    embed_i32 swing[PHYSICS_POINTS];
+    embed_i32 drag[PHYSICS_POINTS];
     unsigned int count;
     unsigned char order[PHYSICS_POINTS];
     unsigned char batch_end[PHYSICS_POINTS];

@@ -26,7 +26,12 @@
 // below it, which the stiffness takes off too. Thus a body that a strength holds leads its limbs, and the push of a
 // limb does not ring in the joints above it. `based` is all ones where the joint of the point has a base, else 0. A
 // joint with no base turns against the world, and its point takes the whole turn. `given` is the share of a link that
-// the parent of the point takes.
+// the parent of the point takes. The stiffness takes off that share as well.
+//
+// `turns_parent` and `turns_base` are all ones where the joint of the point also moves its parent and its base, else 0.
+// The joint of a loose point moves only the loose points above it. Thus a cloth follows its body and does not steer it.
+// `leads` is 0 where the point is loose and its parent is not, else all ones. The link of such a point never moves the
+// parent, and a cloth that friction holds to the floor does not hold the body.
 //
 // `spring` and `damper` are the shares of the gap and of the change of the gap that its drive takes in one substep.
 // `rooted` is all ones for a root, else 0. The drive of a root pulls it toward its target, and the drive of a joint
@@ -57,6 +62,9 @@ typedef struct
     embed_i32 weight[PHYSICS_POINTS];
     embed_i32 led[PHYSICS_POINTS];
     embed_i32 based[PHYSICS_POINTS];
+    embed_i32 turns_parent[PHYSICS_POINTS];
+    embed_i32 turns_base[PHYSICS_POINTS];
+    embed_i32 leads[PHYSICS_POINTS];
     embed_i32 given[PHYSICS_POINTS];
     embed_i32 spring[PHYSICS_POINTS];
     embed_i32 damper[PHYSICS_POINTS];

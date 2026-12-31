@@ -572,6 +572,45 @@ static void struck_checked(void)
     check_that((high - low) > REDDO2D_FIXED(6), "a hit turns a fighter that stands on the floor");
 }
 
+// The most depth of a loose point of `ragdoll` below the point where its chain starts
+static embed_i32 scarf_depth(const PhysicsRagdoll *ragdoll)
+{
+    embed_i32 most = 0;
+    embed_i32 neck = 0;
+    for (unsigned int at = 1u; at < ragdoll->count; at += 1u)
+    {
+        const unsigned int parent = ragdoll->parent[at];
+        const int swings = ((ragdoll->loose >> at) & 1u) != 0u;
+        neck = (swings && (((ragdoll->loose >> parent) & 1u) == 0u)) ? ragdoll->y[parent] : neck;
+        const embed_i32 depth = ragdoll->y[at] - neck;
+        most = (swings && (depth > most)) ? depth : most;
+    }
+    return most;
+}
+
+// The scarf of player 2 hangs from the neck of a fighter that stands. A fast move pulls it out behind the fighter
+static void trailed_checked(void)
+{
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    const unsigned int two = row_of("fighter.p2");
+    for (unsigned int step = 0u; step < 60u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    const PhysicsRagdoll *const ragdoll = &s_world.ragdolls[s_world.ragdoll[two]];
+    const embed_i32 hung = scarf_depth(ragdoll);
+    check_that(hung > REDDO2D_FIXED(18), "the scarf hangs down from the neck of a fighter that stands");
+    for (unsigned int step = 0u; step < 8u; step += 1u)
+    {
+        s_world.x[two] -= REDDO2D_FIXED(6);
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    check_that(scarf_depth(ragdoll) < (hung - REDDO2D_FIXED(5)), "a fast move pulls the scarf out behind the fighter");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -584,6 +623,7 @@ int program_main(int word_count, char **words)
     stopped_checked();
     bent_checked();
     slammed_checked();
+    trailed_checked();
     backed_checked(REDDO2D_FIXED(270), 1);
     backed_checked(REDDO2D_FIXED(160), 0);
     return check_ended();

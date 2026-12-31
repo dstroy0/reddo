@@ -259,6 +259,13 @@ the last bone must have points. The second bone of 2 must have a point of its ow
 8 reaches at most. The reach keeps the `softness` and `bendPositive` of the `ik`. Its target bone is the name that a
 game gives to `skeleton_bone_state_set`.
 
+A `physics` constraint with a `rotate` above 0 makes its bone loose in the ragdoll, as a scarf or a braid is. The strength of the
+body does not hold a loose bone. The body swings it, and it gives no push back to the body. A chain of short loose bones
+makes a curve, as each joint between two of them bends 0.6 radians at most.
+
+The drive of a loose bone takes the `strength` over the `mass` as its spring. The `damping` is the share of its speed that the
+air leaves in each step. The gravity is the gravity of the instance. The other values move the drawn pose alone.
+
 `vertices` and its numbers give x and y of each point. More lines of `vertices` add more points. Each list of a body is
 one run of lines, and another list must not come between two of its lines.
 

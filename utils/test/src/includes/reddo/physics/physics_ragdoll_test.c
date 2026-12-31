@@ -16,7 +16,8 @@
 // on a floor gets no energy from it, comes to rest and stays there. A tile with a surface changes a slide and a bounce.
 //
 // A strong body comes to a new pose and stands still in it, and friction does not hold its foot away from the pose. A
-// limp body lies on a tile by its radius, and a point that starts nearer does not jump
+// limp body lies on a tile by its radius, and a point that starts nearer does not jump. A limp
+// body that gets the whole stiffness in one step keeps the length of its bones
 #include "../../../../../../includes/reddo/physics/physics.h"
 #include "../../../check/check.h"
 #include "base/arith/arith.h"
@@ -673,6 +674,45 @@ static void firm_checked(void)
                "a strong body comes to a new pose, and friction does not hold its foot away from it");
 }
 
+// The most length of a bone as a share of its rest, where a limp body that turns takes the stiffness `stiffness` in one
+// step. Its pose is then the mirror of its first one, and most bones have to swing far
+static double taut_most(embed_i32 stiffness)
+{
+    limp_put(1.0, 0.1);
+    for (unsigned int step = 0u; step < 20u; step += 1u)
+    {
+        EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = &s_ragdoll, .damping_ratio = PHYSICS_ONE);
+    }
+    const embed_i32 middle = s_ragdoll.target_x[0];
+    const embed_i32 root = s_ragdoll.target_y[0];
+    for (unsigned int at = 0u; at < s_ragdoll.count; at += 1u)
+    {
+        s_ragdoll.target_x[at] = (s_ragdoll.x[0] + middle) - s_ragdoll.target_x[at];
+        s_ragdoll.target_y[at] += s_ragdoll.y[0] - root;
+        s_ragdoll.target_x_previous[at] = s_ragdoll.target_x[at];
+        s_ragdoll.target_y_previous[at] = s_ragdoll.target_y[at];
+    }
+    double most = 0.0;
+    for (unsigned int step = 0u; step < 60u; step += 1u)
+    {
+        EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = &s_ragdoll, .stiffness = stiffness,
+                   .falloff = (PHYSICS_ONE * 17) / 20, .damping_ratio = PHYSICS_ONE);
+        for (unsigned int at = 1u; at < s_ragdoll.count; at += 1u)
+        {
+            const double across = (double)(s_ragdoll.x[at] - s_ragdoll.x[s_ragdoll.parent[at]]);
+            const double down = (double)(s_ragdoll.y[at] - s_ragdoll.y[s_ragdoll.parent[at]]);
+            most = arith_max(most, arith_root((across * across) + (down * down)) / (double)s_ragdoll.rest[at]);
+        }
+    }
+    return most;
+}
+
+static void taut_checked(void)
+{
+    check_that(taut_most(PHYSICS_ONE) < 1.1, "a limp body that turns rigid in one step keeps the length of its bones");
+    check_that(taut_most(PHYSICS_ONE / 2) < 1.1, "a limp body that turns half as strong keeps the length of its bones");
+}
+
 // A limp bone of two points of a radius of 5 pixels falls on the floor along row 7, whose top is at 112. `start` is the
 // place down of the second point. The answer is the lowest place of a point after the first step and at the end
 static void round_fallen(embed_i32 start, embed_i32 *first_out, embed_i32 *last_out)
@@ -796,6 +836,78 @@ static void reach_lanes_checked(void)
     check_that(same && moved, "the lanes and the scalar form give the same targets over 40 calls of five reaches");
 }
 
+// The first and the last point of the cloth of the check, the last limb of batch_checked
+#define CLOTH_FIRST 16u
+#define CLOTH_COUNT 20u
+
+// One step of `ragdoll` over a floor, at the stiffness `stiffness`, in the scalar form where `scalar` is 1
+static void cloth_stepped(PhysicsRagdoll *ragdoll, embed_i32 stiffness, int scalar)
+{
+    const PhysicsCfg step = {.ragdoll = ragdoll,
+                             .stiffness = stiffness,
+                             .falloff = (PHYSICS_ONE * 17) / 20,
+                             .damping_ratio = (PHYSICS_ONE * 3) / 5,
+                             .pull_y = PHYSICS_ONE / 4,
+                             .static_friction = (PHYSICS_ONE * 4) / 5,
+                             .dynamic_friction = PHYSICS_ONE / 2,
+                             .floor = CHECK_PIXELS(90)};
+    if (scalar)
+    {
+        physics_ragdoll_stepped_scalar(&step);
+        return;
+    }
+    physics_ragdoll_stepped(&step);
+}
+
+// A body with a cloth on it, and the same body with no cloth, both strong and then limp on a floor. The body goes the
+// same way to the last bit. The cloth swings off its pose while the body holds its own, and it does not stretch
+static void cloth_checked(void)
+{
+    limp_put(3.0, 0.1);
+    s_ragdoll.loose = 0x000f0000u;
+    for (unsigned int at = CLOTH_FIRST; at < CLOTH_COUNT; at += 1u)
+    {
+        s_ragdoll.mass[at] = 0;
+        s_ragdoll.swing[at] = PHYSICS_ONE / 40;
+        s_ragdoll.drag[at] = PHYSICS_ONE / 8;
+    }
+    PhysicsRagdoll bare = s_ragdoll;
+    bare.count = CLOTH_FIRST;
+    bare.loose = 0u;
+    bare.limited &= 0x0000ffffu;
+    EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
+    EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &bare);
+    PhysicsRagdoll scalar = s_ragdoll;
+    int apart = 0;
+    double swung = 0.0;
+    double longest = 0.0;
+    for (unsigned int step = 0u; step < 120u; step += 1u)
+    {
+        const embed_i32 stiffness = (step < 60u) ? PHYSICS_ONE : 0;
+        cloth_stepped(&s_ragdoll, stiffness, 0);
+        cloth_stepped(&scalar, stiffness, 1);
+        cloth_stepped(&bare, stiffness, 0);
+        for (unsigned int at = 0u; at < CLOTH_FIRST; at += 1u)
+        {
+            apart += (s_ragdoll.x[at] != bare.x[at]) || (s_ragdoll.y[at] != bare.y[at]);
+        }
+        for (unsigned int at = CLOTH_FIRST; at < CLOTH_COUNT; at += 1u)
+        {
+            const double across = (double)(s_ragdoll.x[at] - s_ragdoll.x[s_ragdoll.parent[at]]);
+            const double down = (double)(s_ragdoll.y[at] - s_ragdoll.y[s_ragdoll.parent[at]]);
+            longest = arith_max(longest, arith_root((across * across) + (down * down)) / (double)s_ragdoll.rest[at]);
+        }
+        const double off = (double)(s_ragdoll.y[CLOTH_COUNT - 1u] - s_ragdoll.target_y[CLOTH_COUNT - 1u]);
+        swung = (step < 60u) ? arith_max(swung, off / PHYSICS_ONE) : swung;
+    }
+    check_that(apart == 0, "a cloth does not move the body that it hangs on, strong or limp");
+    check_that(swung > 3.0, "a cloth falls off its pose while its body holds its own");
+    check_that(longest < 1.1, "a cloth keeps its length");
+    check_that(EMBED_CALL(memor.cmp, MemoriaCfg, .src = &s_ragdoll, .other = &scalar, .bytes = EMBED_SIZEOF(scalar)) ==
+                   0,
+               "the lanes and the scalar form swing a cloth alike");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -815,9 +927,11 @@ int program_main(int word_count, char **words)
     fallen_checked(0.0, PHYSICS_ONE / 2);
     surface_checked();
     firm_checked();
+    taut_checked();
     round_checked();
     leaned_checked();
     reach_checked();
     reach_lanes_checked();
+    cloth_checked();
     return check_ended();
 }
