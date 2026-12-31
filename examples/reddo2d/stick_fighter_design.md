@@ -63,7 +63,9 @@ mechanics, and high-skill arcade combat.
   - A jab bends the fighter, which stays on its feet.
   - Each heavier hit makes the body limp and throws it across the stage. It folds about the hit, slams into the wall,
     comes back and crumples on the floor.
-  - A hit away from the center of the body turns it.
+  - Each heavier hit stops both fighters for 10 steps at the contact, and the last hit of a round for 18. The body
+    shakes in its pose, and then it flies.
+  - The body turns back as it flies, more after a harder throw, and lands on its back.
   - The way up starts from the way that the body lies: a sit-up from the back, or a push-up from the front.
   - Each blow has a windup, a fast strike and a slow return. The feet stay planted, and the spine bends.
   - The hit that ends a round throws the body harder than the same hit before it.

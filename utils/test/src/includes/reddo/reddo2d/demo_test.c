@@ -24,6 +24,9 @@
 #define DEMO_WALL REDDO2D_FIXED(16)
 // the place of the variable state among the variables of a fighter, after its health
 #define DEMO_STATE 1u
+#define DEMO_MOVE 2u
+// the move of a fighter that a heavy hit stops, before its speed goes into its variables
+#define DEMO_STRUCK 9
 
 // A key of a round: the step of the round that it goes down or up at, its name, and 1 where it goes down
 typedef struct
@@ -371,6 +374,49 @@ static void lying_checked(void)
                "a fighter that lies gets up into its stance");
 }
 
+// A heavy hit stops player 2 where it stands for 10 steps. The body then flies at the speed of the hit, limp and with a
+// spin back
+static void stopped_checked(void)
+{
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    const unsigned int two = row_of("fighter.p2");
+    for (unsigned int step = 0u; step < 30u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    const embed_i32 stood = s_world.x[two];
+    s_world.variable[DEMO_STATE][two] = REDDO2D_FIXED(4);
+    s_world.variable[DEMO_MOVE][two] = REDDO2D_FIXED(DEMO_STRUCK);
+    s_world.hspeed[two] = REDDO2D_FIXED(8);
+    s_world.vspeed[two] = -REDDO2D_FIXED(2);
+    s_world.alarm[3][two] = 10;
+    embed_i32 most = 0;
+    for (unsigned int step = 0u; step < 9u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+        const embed_i32 apart = s_world.x[two] - stood;
+        const embed_i32 size = (apart < 0) ? -apart : apart;
+        most = (size > most) ? size : most;
+    }
+    check_that((most <= REDDO2D_FIXED(3)) && (s_world.strength[two] == REDDO2D_FIXED(1)),
+               "a heavy hit holds the fighter in its pose at the contact");
+    for (unsigned int step = 0u; step < 4u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    check_that((s_world.strength[two] == 0) && (body_speed(two) > REDDO2D_FIXED(5)),
+               "the fighter then flies limp at the speed of the hit");
+    const embed_i32 lean = s_world.phy_rotation[two];
+    for (unsigned int step = 0u; step < 6u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    check_that((s_world.phy_rotation[two] - lean) > (REDDO2D_FIXED(1) / 4), "the body turns back as it flies");
+}
+
 // Player 2 stands on the floor, and a hit takes it at 40 pixels for each step to the left with a spin of a quarter
 // radian. It goes limp at that step. Its body keeps the speed in the steps after it, and it turns: its head and its
 // feet go at speeds that are far apart
@@ -415,5 +461,6 @@ int program_main(int word_count, char **words)
     limp_checked();
     struck_checked();
     lying_checked();
+    stopped_checked();
     return check_ended();
 }
