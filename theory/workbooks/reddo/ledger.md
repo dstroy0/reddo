@@ -61,6 +61,19 @@ compares each region: its box, its offsets, its turn, its origin, its index and 
 | Phaser 4 | 4 of 4 | 181 |
 | Godot, scenes and resources with animations in a project | 24 of 24 | 729 |
 
+### The frames of moving images
+
+`harness.py reddo2d frames <folder>` puts each region of the `.atlas` back into its whole image. It compares each pixel with
+the frames that the suite gives, and for an animated PNG with a reader in Python.
+
+| Files | The same | Settles |
+|---|---|---|
+| the GIF test suite of pygif | 72 of 75, with 119 frames | the others are a file with no image and two with a side of 65535 pixels, which reddo refuses |
+| the animated PNG files of the web platform tests | 35 of 35, with 201 frames | proved |
+
+The suite found a fault of the reader: a GIF with LZW codes that begin at more than 9 bits gave wrong pixels. The reader takes
+them up to the 12 bits of the format.
+
 ### The pose of a skeleton
 
 | What | Result | Settles |

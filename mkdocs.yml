@@ -118,6 +118,7 @@ nav:
       - A whole game, step by step: game/space_game.md
       - Objects and instances: game/objects.md
       - Events and actions: game/events.md
+      - Animations from moving images: game/moving_images.md
       - Maps: game/maps.md
       - The camera: game/camera.md
       - Lights: game/lights.md

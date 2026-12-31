@@ -111,9 +111,9 @@ reddo import hero.aseprite
 reddo export hero.sprite out aseprite
 ```
 
-The import writes `hero.sprite` beside the file, and the export writes `out/hero.aseprite`. The import makes each part of
-the file again from its statement and compares the two. A part that would not come back the same stays as its bytes, and
-the import gives a note:
+The import writes `hero.sprite` beside the file, with [the atlas for a game](../game/moving_images.md). The export writes
+`out/hero.aseprite`. The import makes each part of the file again from its statement and compares the two. A part that
+would not come back the same stays as its bytes, and the import gives a note:
 
 ```text
 chunk 2016 :

@@ -319,6 +319,11 @@ typedef struct
 // The skeleton of each armature of the import of `args` beside its file, with the images of its texture atlas. 1, or 0
 // with each refusal said (reddo_import_armature.c)
 int reddo_armature_imported(const ReddoArmatureCfg *args);
+// 1 where the end of the path `path` is that of a file with frames. That is a GIF, an animated PNG, a FLIC film, a file
+// of Aseprite or a sprite text (reddo_import_frames.c)
+int reddo_frames_is(const char *path);
+// The atlas for a game from the file at `path` beside it, with its pages. 1, or 0 with the refusal said
+int reddo_frames_imported(const char *path);
 // The text at `path` exported as a file of the program `word` into the folder `folder`. 1, or 0 with the refusal said
 int reddo_asset_exported(const char *path, const char *folder, const char *word);
 // The levels of the `length` bytes at `bytes`, each as a file of Tiled in the folder `folder`. The bytes are the text

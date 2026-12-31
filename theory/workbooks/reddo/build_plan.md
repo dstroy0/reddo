@@ -9,7 +9,7 @@
 | Item | What it is | Status |
 |---|---|---|
 | F1 | a tileset of Tiled as a tileset of GameMaker | open |
-| F2 | GIF and APNG files as the images of a skeleton or a game | open |
+| F2 | GIF and APNG files as a sequence of a skeleton | open |
 | F3 | OpenRaster and Krita files as images | open |
 | F4 | a `.skeleton` out as a file of DragonBones | open |
 | F5 | `.world` files of Tiled | open |

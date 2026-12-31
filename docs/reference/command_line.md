@@ -38,6 +38,7 @@
 | `reddo export <font> <folder> bmfont` | the `.fnt` file of such a text |
 | `reddo import <tscn>` | [a text](godot_format.md) beside each scene of Godot, and beside each resource, a `.tres` file. Animations also give the atlas for a game |
 | `reddo export <scene> <folder> godot` | the `.tscn` or the `.tres` file of such a text |
+| `reddo import <gif>` | [an atlas for a game](../game/moving_images.md) and its image, also from an `.apng`, a FLIC film and a file of Aseprite |
 | `reddo import <file> --merge <skeleton>` | the animations of the file, put into that skeleton |
 
 The word for the window takes two options of Spine, before the file or after it:

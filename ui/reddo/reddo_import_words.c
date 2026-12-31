@@ -222,9 +222,16 @@ static int import_file_taken(const char *path)
     {
         return import_file_merged(path);
     }
+    const int framed = reddo_frames_is(path);
     if (reddo_asset_is(path))
     {
-        return reddo_asset_imported(path);
+        // a file of Aseprite gives its text and the atlas for a game
+        const int texted = reddo_asset_imported(path);
+        return (!framed || reddo_frames_imported(path)) && texted;
+    }
+    if (framed)
+    {
+        return reddo_frames_imported(path);
     }
     const int layered = reddo_path_ends(path, ".psd") || reddo_path_ends(path, ".psb");
     return reddo_import_alone(&s_alone, path, layered ? &s_run.settings : EMBED_NULL);

@@ -127,7 +127,8 @@ static unsigned char *gif_blocks_read(MotionWalk *walk, unsigned long long *size
 static void gif_places_read(MotionWalk *walk, GifTable *table, unsigned char *out, unsigned long long count)
 {
     const unsigned int least = number_next(walk, 1u);
-    const unsigned int size = (least < 2u) ? 2u : ((least > 8u) ? 8u : least);
+    // a code has GIF_WIDTH_MOST bits at most, and the codes of the marks need one bit more than those of the places
+    const unsigned int size = (least < 2u) ? 2u : ((least >= GIF_WIDTH_MOST) ? (GIF_WIDTH_MOST - 1u) : least);
     const unsigned int clear = 1u << size;
     unsigned long long bytes = 0ULL;
     unsigned char *const packed = gif_blocks_read(walk, &bytes);
@@ -163,8 +164,8 @@ static void gif_places_read(MotionWalk *walk, GifTable *table, unsigned char *ou
         const unsigned int length = (code < clear) ? 1u : table->length[code];
         if (code < clear)
         {
-            // the comparison comes first, and thus the cast holds the place
-            out[put] = (unsigned char)code;
+            // a palette has 256 colors at most, and a place past them takes the last one
+            out[put] = (unsigned char)((code < 256u) ? code : 255u);
         }
         else
         {

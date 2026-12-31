@@ -24,13 +24,15 @@ difference passes, whatever its size. A part that reddo does not know stays in t
 | Tiled, `.tmj`, `.tsj`, `.tj` | the JSON reference | proved, 79 of 79 | the map |
 | LDtk, `.ldtk`, `.ldtkl` | the JSON format of LDtk, and the lines of its writer | proved, 66 of 66 | the levels as maps |
 | DragonBones | the format document of DragonBones 5.5 and its converter | proved, 136 of 136 | the skeleton with its animations |
-| Aseprite | its document of the file format | proved, 20 of 20 | the sprite sheets that Aseprite exports |
+| Aseprite | its document of the file format | proved, 20 of 20 | its frames and its tags |
 | TexturePacker, Aseprite and Animate, JSON atlases | the files of the packers | proved, 112 of 112 | the atlas, with the tags as animations |
 | Starling and Sparrow, XML atlases | the class `TextureAtlas` of Starling | proved, 65 of 65 | the atlas |
 | Cocos2d, `.plist` atlases | the class `SpriteFrameCache` of Cocos2d-x | proved, 116 of 116 | the atlas |
 | Phaser 4, `.pct` atlases | its reader `PCTDecode.js` | proved, 4 of 4. That is each public file that a search found | the atlas |
 | BMFont, text, XML and binary | the document of AngelCode | 490 of 494. The four refusals are damaged files | the font of its texts |
 | Godot 2 to 4, `.tscn` and `.tres` | the code of its writer and its document | proved, 1555 of 1555 | the animations of its sprites |
+| GIF | the GIF89a specification | only in. 72 of 75 files of a public test suite have each pixel | its frames |
+| Animated PNG | the PNG standard, third edition | only in. 35 of 35 files of the web platform tests have each pixel | its frames |
 | GameMaker, `.yy` | the public files of GameMaker, checked with its ResourceTool | proved on the three sets that the [ledger](ledger.md) counts | the rooms as maps |
 
 ## What does not go through
