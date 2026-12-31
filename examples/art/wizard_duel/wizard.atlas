@@ -1,0 +1,530 @@
+wizard.png
+size: 4090, 739
+cast
+  bounds: 3625, 247, 215, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 0
+  duration: 80
+cast
+  bounds: 1734, 250, 214, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 1
+  duration: 80
+cast
+  bounds: 681, 263, 212, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 2
+  duration: 80
+cast
+  bounds: 228, 267, 209, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 3
+  duration: 80
+cast
+  bounds: 2787, 494, 208, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 4
+  duration: 80
+cast
+  bounds: 2220, 0, 210, 248
+  offsets: 16, 7, 256, 304
+  pivot: 115, 241
+  index: 5
+  duration: 80
+cast
+  bounds: 904, 0, 216, 255
+  offsets: 16, 7, 256, 304
+  pivot: 115, 248
+  index: 6
+  duration: 80
+cast
+  bounds: 681, 0, 221, 261
+  offsets: 16, 7, 256, 304
+  pivot: 115, 254
+  index: 7
+  duration: 80
+cast
+  bounds: 455, 0, 224, 264
+  offsets: 15, 7, 256, 304
+  pivot: 116, 257
+  index: 8
+  duration: 80
+cast
+  bounds: 228, 0, 225, 265
+  offsets: 16, 7, 256, 304
+  pivot: 115, 258
+  index: 9
+  duration: 80
+cast
+  bounds: 0, 0, 226, 267
+  offsets: 16, 7, 256, 304
+  pivot: 115, 260
+  index: 10
+  duration: 130
+cast
+  bounds: 2971, 247, 216, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 11
+  duration: 60
+cast
+  bounds: 3206, 0, 227, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 12
+  duration: 60
+cast
+  bounds: 2971, 0, 233, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 13
+  duration: 80
+cast
+  bounds: 2570, 0, 237, 247
+  offsets: 14, 5, 256, 304
+  pivot: 117, 238
+  index: 14
+  duration: 80
+cast
+  bounds: 1734, 0, 242, 248
+  offsets: 7, 4, 256, 304
+  pivot: 124, 238
+  index: 15
+  duration: 80
+cast
+  bounds: 1978, 0, 240, 248
+  offsets: 3, 4, 256, 304
+  pivot: 128, 238
+  index: 16
+  duration: 80
+cast
+  bounds: 3842, 247, 215, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 17
+  duration: 80
+cast
+  bounds: 0, 269, 208, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 18
+  duration: 80
+cast
+  bounds: 455, 266, 211, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 19
+  duration: 80
+idle
+  bounds: 3625, 247, 215, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 0
+  duration: 110
+idle
+  bounds: 3189, 247, 216, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 1
+  duration: 110
+idle
+  bounds: 3654, 0, 217, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 2
+  duration: 110
+idle
+  bounds: 3873, 0, 217, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 3
+  duration: 110
+idle
+  bounds: 3435, 0, 217, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 4
+  duration: 110
+idle
+  bounds: 3407, 247, 216, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 5
+  duration: 110
+idle
+  bounds: 2570, 249, 215, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 6
+  duration: 110
+idle
+  bounds: 2166, 250, 214, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 7
+  duration: 110
+idle
+  bounds: 904, 257, 213, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 8
+  duration: 110
+idle
+  bounds: 1122, 255, 213, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 9
+  duration: 110
+idle
+  bounds: 1430, 253, 213, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 10
+  duration: 110
+idle
+  bounds: 1950, 250, 214, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 11
+  duration: 110
+walk
+  bounds: 2809, 0, 160, 246
+  offsets: 66, 8, 256, 304
+  pivot: 65, 240
+  index: 0
+  duration: 80
+walk
+  bounds: 1574, 0, 158, 250
+  offsets: 64, 8, 256, 304
+  pivot: 67, 244
+  index: 1
+  duration: 80
+walk
+  bounds: 1273, 0, 155, 252
+  offsets: 62, 8, 256, 304
+  pivot: 69, 246
+  index: 2
+  duration: 80
+walk
+  bounds: 1122, 0, 149, 253
+  offsets: 62, 8, 256, 304
+  pivot: 69, 247
+  index: 3
+  duration: 80
+walk
+  bounds: 1430, 0, 142, 251
+  offsets: 64, 8, 256, 304
+  pivot: 67, 245
+  index: 4
+  duration: 80
+walk
+  bounds: 2432, 0, 136, 248
+  offsets: 66, 8, 256, 304
+  pivot: 65, 242
+  index: 5
+  duration: 80
+walk
+  bounds: 3292, 494, 135, 244
+  offsets: 66, 8, 256, 304
+  pivot: 65, 238
+  index: 6
+  duration: 80
+walk
+  bounds: 3148, 494, 142, 244
+  offsets: 64, 8, 256, 304
+  pivot: 67, 238
+  index: 7
+  duration: 80
+walk
+  bounds: 2997, 494, 149, 244
+  offsets: 62, 8, 256, 304
+  pivot: 69, 238
+  index: 8
+  duration: 80
+walk
+  bounds: 2382, 250, 155, 244
+  offsets: 62, 8, 256, 304
+  pivot: 69, 238
+  index: 9
+  duration: 80
+walk
+  bounds: 3429, 494, 158, 243
+  offsets: 64, 8, 256, 304
+  pivot: 67, 237
+  index: 10
+  duration: 80
+walk
+  bounds: 3589, 494, 161, 242
+  offsets: 66, 8, 256, 304
+  pivot: 65, 236
+  index: 11
+  duration: 80
+wizard
+  bounds: 3625, 247, 215, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 0
+  duration: 110
+wizard
+  bounds: 3189, 247, 216, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 1
+  duration: 110
+wizard
+  bounds: 3654, 0, 217, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 2
+  duration: 110
+wizard
+  bounds: 3873, 0, 217, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 3
+  duration: 110
+wizard
+  bounds: 3435, 0, 217, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 4
+  duration: 110
+wizard
+  bounds: 3407, 247, 216, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 5
+  duration: 110
+wizard
+  bounds: 2570, 249, 215, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 6
+  duration: 110
+wizard
+  bounds: 2166, 250, 214, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 7
+  duration: 110
+wizard
+  bounds: 904, 257, 213, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 8
+  duration: 110
+wizard
+  bounds: 1122, 255, 213, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 9
+  duration: 110
+wizard
+  bounds: 1430, 253, 213, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 10
+  duration: 110
+wizard
+  bounds: 1950, 250, 214, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 11
+  duration: 110
+wizard
+  bounds: 3625, 247, 215, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 12
+  duration: 80
+wizard
+  bounds: 1734, 250, 214, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 13
+  duration: 80
+wizard
+  bounds: 681, 263, 212, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 14
+  duration: 80
+wizard
+  bounds: 228, 267, 209, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 15
+  duration: 80
+wizard
+  bounds: 2787, 494, 208, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 16
+  duration: 80
+wizard
+  bounds: 2220, 0, 210, 248
+  offsets: 16, 7, 256, 304
+  pivot: 115, 241
+  index: 17
+  duration: 80
+wizard
+  bounds: 904, 0, 216, 255
+  offsets: 16, 7, 256, 304
+  pivot: 115, 248
+  index: 18
+  duration: 80
+wizard
+  bounds: 681, 0, 221, 261
+  offsets: 16, 7, 256, 304
+  pivot: 115, 254
+  index: 19
+  duration: 80
+wizard
+  bounds: 455, 0, 224, 264
+  offsets: 15, 7, 256, 304
+  pivot: 116, 257
+  index: 20
+  duration: 80
+wizard
+  bounds: 228, 0, 225, 265
+  offsets: 16, 7, 256, 304
+  pivot: 115, 258
+  index: 21
+  duration: 80
+wizard
+  bounds: 0, 0, 226, 267
+  offsets: 16, 7, 256, 304
+  pivot: 115, 260
+  index: 22
+  duration: 130
+wizard
+  bounds: 2971, 247, 216, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 23
+  duration: 60
+wizard
+  bounds: 3206, 0, 227, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 24
+  duration: 60
+wizard
+  bounds: 2971, 0, 233, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 25
+  duration: 80
+wizard
+  bounds: 2570, 0, 237, 247
+  offsets: 14, 5, 256, 304
+  pivot: 117, 238
+  index: 26
+  duration: 80
+wizard
+  bounds: 1734, 0, 242, 248
+  offsets: 7, 4, 256, 304
+  pivot: 124, 238
+  index: 27
+  duration: 80
+wizard
+  bounds: 1978, 0, 240, 248
+  offsets: 3, 4, 256, 304
+  pivot: 128, 238
+  index: 28
+  duration: 80
+wizard
+  bounds: 3842, 247, 215, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 29
+  duration: 80
+wizard
+  bounds: 0, 269, 208, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 30
+  duration: 80
+wizard
+  bounds: 455, 266, 211, 245
+  offsets: 16, 7, 256, 304
+  pivot: 115, 238
+  index: 31
+  duration: 80
+wizard
+  bounds: 2809, 0, 160, 246
+  offsets: 66, 8, 256, 304
+  pivot: 65, 240
+  index: 32
+  duration: 80
+wizard
+  bounds: 1574, 0, 158, 250
+  offsets: 64, 8, 256, 304
+  pivot: 67, 244
+  index: 33
+  duration: 80
+wizard
+  bounds: 1273, 0, 155, 252
+  offsets: 62, 8, 256, 304
+  pivot: 69, 246
+  index: 34
+  duration: 80
+wizard
+  bounds: 1122, 0, 149, 253
+  offsets: 62, 8, 256, 304
+  pivot: 69, 247
+  index: 35
+  duration: 80
+wizard
+  bounds: 1430, 0, 142, 251
+  offsets: 64, 8, 256, 304
+  pivot: 67, 245
+  index: 36
+  duration: 80
+wizard
+  bounds: 2432, 0, 136, 248
+  offsets: 66, 8, 256, 304
+  pivot: 65, 242
+  index: 37
+  duration: 80
+wizard
+  bounds: 3292, 494, 135, 244
+  offsets: 66, 8, 256, 304
+  pivot: 65, 238
+  index: 38
+  duration: 80
+wizard
+  bounds: 3148, 494, 142, 244
+  offsets: 64, 8, 256, 304
+  pivot: 67, 238
+  index: 39
+  duration: 80
+wizard
+  bounds: 2997, 494, 149, 244
+  offsets: 62, 8, 256, 304
+  pivot: 69, 238
+  index: 40
+  duration: 80
+wizard
+  bounds: 2382, 250, 155, 244
+  offsets: 62, 8, 256, 304
+  pivot: 69, 238
+  index: 41
+  duration: 80
+wizard
+  bounds: 3429, 494, 158, 243
+  offsets: 64, 8, 256, 304
+  pivot: 67, 237
+  index: 42
+  duration: 80
+wizard
+  bounds: 3589, 494, 161, 242
+  offsets: 66, 8, 256, 304
+  pivot: 65, 236
+  index: 43
+  duration: 80

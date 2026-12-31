@@ -1,0 +1,415 @@
+; Wizard's Watch: hold the graveyard with bolts and familiars
+game wizards_watch
+view 960 540
+speed 60
+atlas backdrop backdrop.atlas
+atlas mask mask.atlas
+atlas wizard wizard.atlas
+atlas skeleton skeleton.atlas
+atlas zombie zombie.atlas
+atlas rune rune.atlas
+atlas marrow marrow.atlas
+atlas blast blast.atlas
+atlas grimoire grimoire.atlas
+atlas grimoire_shot grimoire_shot.atlas
+atlas imp imp.atlas
+atlas imp_shot imp_shot.atlas
+atlas snapper snapper.atlas
+atlas snapper_shot snapper_shot.atlas
+atlas snowman snowman.atlas
+atlas snowman_shot snowman_shot.atlas
+atlas djinn djinn.atlas
+atlas djinn_shot djinn_shot.atlas
+atlas raven raven.atlas
+atlas raven_shot raven_shot.atlas
+atlas void void.atlas
+atlas void_shot void_shot.atlas
+atlas slime slime.atlas
+atlas slime_shot slime_shot.atlas
+font latin.pen 16
+sound shoot swing.wav
+sound crash impact.wav
+sound end knockout.wav
+sound hurt block.wav
+
+object scenery sprite_index backdrop.backdrop depth 1000
+object mage sprite_index wizard.idle mask_index mask.wizard depth 10
+variable mage health 100
+variable mage mana 100
+variable mage cool 0
+variable mage busy 0
+variable mage pick 0
+variable mage hurt 0
+object foe mask_index mask.foe depth 5
+variable foe health 2
+variable foe pace 0.9
+variable foe hurt 0
+variable foe stop 0
+variable foe bite 0
+variable foe pose 0
+object foe.skeleton sprite_index skeleton.walk
+object foe.zombie sprite_index zombie.walk
+variable foe.zombie health 5
+variable foe.zombie pace 0.55
+object friend mask_index mask.friend depth 0 pushbox 70
+variable friend health 4
+variable friend pose 1
+object bolt mask_index mask.shot depth -5
+variable bolt harm 1
+object bone sprite_index marrow.fly mask_index mask.shot depth -5
+object burst sprite_index blast.blast depth -10
+object burst.small
+object bolt.rune sprite_index rune.fly
+object friend.grimoire sprite_index grimoire.spawn
+variable friend.grimoire health 4
+object bolt.grimoire sprite_index grimoire_shot.fly
+object friend.imp sprite_index imp.spawn
+variable friend.imp health 3
+object bolt.imp sprite_index imp_shot.fly
+variable bolt.imp harm 2
+object friend.snapper sprite_index snapper.spawn
+variable friend.snapper health 6
+object bolt.snapper sprite_index snapper_shot.fly
+object friend.snowman sprite_index snowman.spawn
+variable friend.snowman health 6
+object bolt.snowman sprite_index snowman_shot.fly
+object friend.djinn sprite_index djinn.spawn
+variable friend.djinn health 7
+object bolt.djinn sprite_index djinn_shot.fly
+object friend.raven sprite_index raven.spawn
+variable friend.raven health 3
+object bolt.raven sprite_index raven_shot.fly
+variable bolt.raven harm 1
+object friend.void sprite_index void.spawn
+variable friend.void health 4
+object bolt.void sprite_index void_shot.fly
+variable bolt.void harm 2
+object friend.slime sprite_index slime.spawn
+variable friend.slime health 8
+object bolt.slime sprite_index slime_shot.fly
+object over
+object director
+variable director score 0
+variable director gap 170
+variable director turn 0
+variable director side 0
+
+instance scenery 0 0
+object icon_grimoire sprite_index grimoire.idle depth -20 image_xscale 0.25 image_yscale 0.25 image_speed 0
+object icon_imp sprite_index imp.idle depth -20 image_xscale 0.25 image_yscale 0.25 image_speed 0
+object icon_snapper sprite_index snapper.idle depth -20 image_xscale 0.25 image_yscale 0.25 image_speed 0
+object icon_snowman sprite_index snowman.idle depth -20 image_xscale 0.25 image_yscale 0.25 image_speed 0
+object icon_djinn sprite_index djinn.idle depth -20 image_xscale 0.25 image_yscale 0.25 image_speed 0
+object icon_raven sprite_index raven.idle depth -20 image_xscale 0.25 image_yscale 0.25 image_speed 0
+object icon_void sprite_index void.idle depth -20 image_xscale 0.25 image_yscale 0.25 image_speed 0
+object icon_slime sprite_index slime.idle depth -20 image_xscale 0.25 image_yscale 0.25 image_speed 0
+instance icon_grimoire 306 537
+instance icon_imp 378 537
+instance icon_snapper 450 537
+instance icon_snowman 522 537
+instance icon_djinn 594 537
+instance icon_raven 666 537
+instance icon_void 738 537
+instance icon_slime 810 537
+instance director 0 0
+instance mage 170 462
+
+; a new game
+key.Enter.pressed mage.number.equal(0) foe.destroy
+key.Enter.pressed mage.number.equal(0) friend.destroy
+key.Enter.pressed mage.number.equal(0) director.score.set(0)
+key.Enter.pressed mage.number.equal(0) director.gap.set(170)
+key.Enter.pressed mage.number.equal(0) instance.create(mage px 170 462)
+create.mage over.destroy
+key.Escape.pressed game.end
+
+; the wizard walks, and stands still while a familiar comes
+key.D.down self.busy.equal(0) self.x.below(900) mage.x.add(px 2)
+key.D.down self.busy.equal(0) mage.sprite_index.set(wizard.walk)
+key.D.down self.busy.equal(0) mage.image_xscale.set(1)
+key.A.down self.busy.equal(0) self.x.above(60) mage.x.add(px -2)
+key.A.down self.busy.equal(0) mage.sprite_index.set(wizard.walk)
+key.A.down self.busy.equal(0) mage.image_xscale.set(-1)
+key.D.released self.busy.equal(0) mage.sprite_index.set(wizard.idle)
+key.A.released self.busy.equal(0) mage.sprite_index.set(wizard.idle)
+
+; a bolt leaves the open hand, and the key can stay down
+key.Space.down self.busy.equal(0) self.cool.below(1) mage.alarm.0.set(1)
+key.Space.down self.busy.equal(0) self.cool.below(1) mage.cool.set(16)
+step.mage self.cool.above(0) self.cool.add(-1)
+alarm.0.mage instance.create(bolt.rune relative px 84 -112)
+alarm.0.mage audio_play_sound(shoot)
+step.mage self.mana.below(100) self.mana.add(0.12)
+step.mage self.hurt.above(0) self.hurt.add(-1)
+step.mage self.hurt.above(0) self.image_alpha.set(0.55)
+step.mage self.hurt.equal(0) self.image_alpha.set(1)
+animation_end.mage self.busy.equal(1) self.sprite_index.set(wizard.idle)
+animation_end.mage self.busy.equal(1) self.image_speed.set(1)
+animation_end.mage self.busy.equal(1) self.busy.set(0)
+step.mage self.health.below(1) self.destroy
+destroy.mage instance.create(burst relative px 0 -90)
+destroy.mage audio_play_sound(end)
+destroy.mage instance.create(over px 0 0)
+
+; the dead come out of the night: a skeleton, a skeleton, a zombie, and each fourth from the left
+create.director self.alarm.0.set(90)
+alarm.0.director mage.number.above(0) self.turn.add(1)
+alarm.0.director self.side.add(1)
+alarm.0.director self.x.set(1010)
+alarm.0.director self.side.equal(4) self.x.set(-50)
+alarm.0.director self.side.equal(4) self.side.set(0)
+alarm.0.director mage.number.above(0) self.turn.below(3) instance.create(foe.skeleton relative px 0 462)
+alarm.0.director mage.number.above(0) self.turn.equal(3) instance.create(foe.zombie relative px 0 462)
+alarm.0.director self.turn.equal(3) self.turn.set(0)
+alarm.0.director self.gap.above(60) self.gap.add(-3)
+alarm.0.director self.alarm.0.set(self.gap)
+
+; they go to the wizard. One that bites stands
+create.foe self.x.above(mage.x) self.image_xscale.set(-1)
+create.foe self.x.above(mage.x) self.pace.multiply(-1)
+create.foe self.alarm.1.set(170)
+step.foe self.stop.below(1) self.x.add(self.pace)
+step.foe self.stop.above(0) self.stop.add(-1)
+step.foe self.bite.above(0) self.bite.add(-1)
+step.foe self.hurt.above(0) self.hurt.add(-1)
+step.foe self.hurt.above(0) self.image_alpha.set(0.5)
+step.foe self.hurt.equal(0) self.image_alpha.set(1)
+step.foe self.health.below(1) self.destroy
+destroy.foe instance.create(burst relative px 0 -50)
+destroy.foe audio_play_sound(crash)
+destroy.foe director.score.add(10)
+collision.foe.mage self.stop.set(3)
+collision.foe.mage self.bite.below(1) other.health.add(-9)
+collision.foe.mage self.bite.below(1) other.hurt.set(16)
+collision.foe.mage self.bite.below(1) audio_play_sound(hurt)
+collision.foe.mage self.bite.below(1) self.bite.set(45)
+collision.foe.friend self.stop.set(3)
+collision.foe.friend self.bite.below(1) other.health.add(-1)
+collision.foe.friend self.bite.below(1) self.bite.set(45)
+
+; a skeleton throws a bone from far away
+alarm.1.foe.skeleton self.sprite_index.set(skeleton.shoot)
+alarm.1.foe.skeleton self.image_index.set(0)
+alarm.1.foe.skeleton self.pose.set(1)
+alarm.1.foe.skeleton self.stop.set(60)
+alarm.1.foe.skeleton self.alarm.2.set(17)
+alarm.1.foe.skeleton self.alarm.1.set(230)
+alarm.2.foe.skeleton instance.create(bone relative px 26 -72)
+animation_end.foe.skeleton self.pose.equal(1) self.sprite_index.set(skeleton.walk)
+animation_end.foe.skeleton self.pose.equal(1) self.stop.set(0)
+animation_end.foe.skeleton self.pose.equal(1) self.pose.set(0)
+create.bone self.image_xscale.above(0) self.hspeed.set(5)
+create.bone self.image_xscale.below(0) self.hspeed.set(-5)
+collision.bone.mage other.health.add(-5)
+collision.bone.mage other.hurt.set(16)
+collision.bone.mage audio_play_sound(hurt)
+collision.bone.mage self.destroy
+collision.bone.friend other.health.add(-1)
+collision.bone.friend self.destroy
+outside_view.bone self.destroy
+
+; the bolts
+create.bolt self.image_xscale.above(0) self.hspeed.set(9)
+create.bolt self.image_xscale.below(0) self.hspeed.set(-9)
+step.bolt self.y.below(404) self.y.add(3)
+outside_view.bolt self.destroy
+collision.bolt.foe self.harm.above(0) other.health.add(-1)
+collision.bolt.foe self.harm.above(1) other.health.add(-1)
+collision.bolt.foe other.hurt.set(8)
+collision.bolt.foe instance.create(burst.small contact)
+collision.bolt.foe self.destroy
+; the void goes through a foe, and it hits each one once in a while
+collision.bolt.void.foe other.hurt.equal(0) other.health.add(-2)
+collision.bolt.void.foe other.hurt.equal(0) other.hurt.set(20)
+; snow makes a foe slow
+collision.bolt.snowman.foe other.health.add(-1)
+collision.bolt.snowman.foe other.hurt.set(8)
+collision.bolt.snowman.foe other.pace.multiply(0.6)
+collision.bolt.snowman.foe instance.create(burst.small contact)
+collision.bolt.snowman.foe self.destroy
+; sand throws a foe back
+collision.bolt.djinn.foe other.health.add(-1)
+collision.bolt.djinn.foe other.hurt.set(8)
+collision.bolt.djinn.foe self.hspeed.above(0) other.x.add(px 40)
+collision.bolt.djinn.foe self.hspeed.below(0) other.x.add(px -40)
+collision.bolt.djinn.foe instance.create(burst.small contact)
+collision.bolt.djinn.foe self.destroy
+create.burst.small self.image_xscale.set(0.45)
+create.burst.small self.image_yscale.set(0.45)
+create.burst.small self.image_speed.set(2)
+animation_end.burst self.destroy
+
+; the familiars: each comes, stands, shoots while there is a foe, and goes after half a minute
+create.friend self.alarm.0.set(80)
+create.friend self.alarm.2.set(s 30)
+step.friend self.health.below(1) self.destroy
+alarm.2.friend self.destroy
+destroy.friend instance.create(burst relative px 0 -50)
+key.1.pressed self.busy.equal(0) self.mana.above(24) mage.pick.set(1)
+key.1.pressed self.busy.equal(0) self.mana.above(24) mage.sprite_index.set(wizard.cast)
+key.1.pressed self.busy.equal(0) self.mana.above(24) mage.image_index.set(0)
+key.1.pressed self.busy.equal(0) self.mana.above(24) mage.image_speed.set(1.6)
+key.1.pressed self.busy.equal(0) self.mana.above(24) mage.alarm.1.set(38)
+key.1.pressed self.busy.equal(0) self.mana.above(24) mage.busy.set(1)
+alarm.1.mage self.pick.equal(1) instance.create(friend.grimoire relative px 160 0)
+alarm.0.friend.grimoire self.x.above(foe.x) self.image_xscale.set(-1)
+alarm.0.friend.grimoire self.x.below(foe.x) self.image_xscale.set(1)
+alarm.0.friend.grimoire foe.number.above(0) self.sprite_index.set(grimoire.shoot)
+alarm.0.friend.grimoire foe.number.above(0) self.image_index.set(0)
+alarm.0.friend.grimoire foe.number.above(0) self.pose.set(1)
+alarm.0.friend.grimoire foe.number.above(0) self.alarm.1.set(17)
+alarm.0.friend.grimoire self.alarm.0.set(70)
+alarm.1.friend.grimoire instance.create(bolt.grimoire relative px 30 -54)
+alarm.1.friend.grimoire audio_play_sound(shoot)
+animation_end.friend.grimoire self.pose.equal(1) self.sprite_index.set(grimoire.idle)
+animation_end.friend.grimoire self.pose.equal(1) self.pose.set(0)
+draw_gui draw_text(1 px 268 514)
+key.2.pressed self.busy.equal(0) self.mana.above(24) mage.pick.set(2)
+key.2.pressed self.busy.equal(0) self.mana.above(24) mage.sprite_index.set(wizard.cast)
+key.2.pressed self.busy.equal(0) self.mana.above(24) mage.image_index.set(0)
+key.2.pressed self.busy.equal(0) self.mana.above(24) mage.image_speed.set(1.6)
+key.2.pressed self.busy.equal(0) self.mana.above(24) mage.alarm.1.set(38)
+key.2.pressed self.busy.equal(0) self.mana.above(24) mage.busy.set(1)
+alarm.1.mage self.pick.equal(2) instance.create(friend.imp relative px 160 0)
+alarm.0.friend.imp self.x.above(foe.x) self.image_xscale.set(-1)
+alarm.0.friend.imp self.x.below(foe.x) self.image_xscale.set(1)
+alarm.0.friend.imp foe.number.above(0) self.sprite_index.set(imp.shoot)
+alarm.0.friend.imp foe.number.above(0) self.image_index.set(0)
+alarm.0.friend.imp foe.number.above(0) self.pose.set(1)
+alarm.0.friend.imp foe.number.above(0) self.alarm.1.set(17)
+alarm.0.friend.imp self.alarm.0.set(95)
+alarm.1.friend.imp instance.create(bolt.imp relative px 26 -44)
+alarm.1.friend.imp audio_play_sound(shoot)
+animation_end.friend.imp self.pose.equal(1) self.sprite_index.set(imp.idle)
+animation_end.friend.imp self.pose.equal(1) self.pose.set(0)
+draw_gui draw_text(2 px 340 514)
+key.3.pressed self.busy.equal(0) self.mana.above(24) mage.pick.set(3)
+key.3.pressed self.busy.equal(0) self.mana.above(24) mage.sprite_index.set(wizard.cast)
+key.3.pressed self.busy.equal(0) self.mana.above(24) mage.image_index.set(0)
+key.3.pressed self.busy.equal(0) self.mana.above(24) mage.image_speed.set(1.6)
+key.3.pressed self.busy.equal(0) self.mana.above(24) mage.alarm.1.set(38)
+key.3.pressed self.busy.equal(0) self.mana.above(24) mage.busy.set(1)
+alarm.1.mage self.pick.equal(3) instance.create(friend.snapper relative px 160 0)
+alarm.0.friend.snapper self.x.above(foe.x) self.image_xscale.set(-1)
+alarm.0.friend.snapper self.x.below(foe.x) self.image_xscale.set(1)
+alarm.0.friend.snapper foe.number.above(0) self.sprite_index.set(snapper.shoot)
+alarm.0.friend.snapper foe.number.above(0) self.image_index.set(0)
+alarm.0.friend.snapper foe.number.above(0) self.pose.set(1)
+alarm.0.friend.snapper foe.number.above(0) self.alarm.1.set(17)
+alarm.0.friend.snapper self.alarm.0.set(75)
+alarm.1.friend.snapper instance.create(bolt.snapper relative px 40 -66)
+alarm.1.friend.snapper audio_play_sound(shoot)
+animation_end.friend.snapper self.pose.equal(1) self.sprite_index.set(snapper.idle)
+animation_end.friend.snapper self.pose.equal(1) self.pose.set(0)
+draw_gui draw_text(3 px 412 514)
+key.4.pressed self.busy.equal(0) self.mana.above(24) mage.pick.set(4)
+key.4.pressed self.busy.equal(0) self.mana.above(24) mage.sprite_index.set(wizard.cast)
+key.4.pressed self.busy.equal(0) self.mana.above(24) mage.image_index.set(0)
+key.4.pressed self.busy.equal(0) self.mana.above(24) mage.image_speed.set(1.6)
+key.4.pressed self.busy.equal(0) self.mana.above(24) mage.alarm.1.set(38)
+key.4.pressed self.busy.equal(0) self.mana.above(24) mage.busy.set(1)
+alarm.1.mage self.pick.equal(4) instance.create(friend.snowman relative px 160 0)
+alarm.0.friend.snowman self.x.above(foe.x) self.image_xscale.set(-1)
+alarm.0.friend.snowman self.x.below(foe.x) self.image_xscale.set(1)
+alarm.0.friend.snowman foe.number.above(0) self.sprite_index.set(snowman.shoot)
+alarm.0.friend.snowman foe.number.above(0) self.image_index.set(0)
+alarm.0.friend.snowman foe.number.above(0) self.pose.set(1)
+alarm.0.friend.snowman foe.number.above(0) self.alarm.1.set(17)
+alarm.0.friend.snowman self.alarm.0.set(85)
+alarm.1.friend.snowman instance.create(bolt.snowman relative px 25 -62)
+alarm.1.friend.snowman audio_play_sound(shoot)
+animation_end.friend.snowman self.pose.equal(1) self.sprite_index.set(snowman.idle)
+animation_end.friend.snowman self.pose.equal(1) self.pose.set(0)
+draw_gui draw_text(4 px 484 514)
+key.5.pressed self.busy.equal(0) self.mana.above(24) mage.pick.set(5)
+key.5.pressed self.busy.equal(0) self.mana.above(24) mage.sprite_index.set(wizard.cast)
+key.5.pressed self.busy.equal(0) self.mana.above(24) mage.image_index.set(0)
+key.5.pressed self.busy.equal(0) self.mana.above(24) mage.image_speed.set(1.6)
+key.5.pressed self.busy.equal(0) self.mana.above(24) mage.alarm.1.set(38)
+key.5.pressed self.busy.equal(0) self.mana.above(24) mage.busy.set(1)
+alarm.1.mage self.pick.equal(5) instance.create(friend.djinn relative px 160 0)
+alarm.0.friend.djinn self.x.above(foe.x) self.image_xscale.set(-1)
+alarm.0.friend.djinn self.x.below(foe.x) self.image_xscale.set(1)
+alarm.0.friend.djinn foe.number.above(0) self.sprite_index.set(djinn.shoot)
+alarm.0.friend.djinn foe.number.above(0) self.image_index.set(0)
+alarm.0.friend.djinn foe.number.above(0) self.pose.set(1)
+alarm.0.friend.djinn foe.number.above(0) self.alarm.1.set(17)
+alarm.0.friend.djinn self.alarm.0.set(85)
+alarm.1.friend.djinn instance.create(bolt.djinn relative px 27 -62)
+alarm.1.friend.djinn audio_play_sound(shoot)
+animation_end.friend.djinn self.pose.equal(1) self.sprite_index.set(djinn.idle)
+animation_end.friend.djinn self.pose.equal(1) self.pose.set(0)
+draw_gui draw_text(5 px 556 514)
+key.6.pressed self.busy.equal(0) self.mana.above(24) mage.pick.set(6)
+key.6.pressed self.busy.equal(0) self.mana.above(24) mage.sprite_index.set(wizard.cast)
+key.6.pressed self.busy.equal(0) self.mana.above(24) mage.image_index.set(0)
+key.6.pressed self.busy.equal(0) self.mana.above(24) mage.image_speed.set(1.6)
+key.6.pressed self.busy.equal(0) self.mana.above(24) mage.alarm.1.set(38)
+key.6.pressed self.busy.equal(0) self.mana.above(24) mage.busy.set(1)
+alarm.1.mage self.pick.equal(6) instance.create(friend.raven relative px 160 0)
+alarm.0.friend.raven self.x.above(foe.x) self.image_xscale.set(-1)
+alarm.0.friend.raven self.x.below(foe.x) self.image_xscale.set(1)
+alarm.0.friend.raven foe.number.above(0) self.sprite_index.set(raven.shoot)
+alarm.0.friend.raven foe.number.above(0) self.image_index.set(0)
+alarm.0.friend.raven foe.number.above(0) self.pose.set(1)
+alarm.0.friend.raven foe.number.above(0) self.alarm.1.set(17)
+alarm.0.friend.raven self.alarm.0.set(55)
+alarm.1.friend.raven instance.create(bolt.raven relative px 45 -60)
+alarm.1.friend.raven audio_play_sound(shoot)
+animation_end.friend.raven self.pose.equal(1) self.sprite_index.set(raven.idle)
+animation_end.friend.raven self.pose.equal(1) self.pose.set(0)
+draw_gui draw_text(6 px 628 514)
+key.7.pressed self.busy.equal(0) self.mana.above(24) mage.pick.set(7)
+key.7.pressed self.busy.equal(0) self.mana.above(24) mage.sprite_index.set(wizard.cast)
+key.7.pressed self.busy.equal(0) self.mana.above(24) mage.image_index.set(0)
+key.7.pressed self.busy.equal(0) self.mana.above(24) mage.image_speed.set(1.6)
+key.7.pressed self.busy.equal(0) self.mana.above(24) mage.alarm.1.set(38)
+key.7.pressed self.busy.equal(0) self.mana.above(24) mage.busy.set(1)
+alarm.1.mage self.pick.equal(7) instance.create(friend.void relative px 160 0)
+alarm.0.friend.void self.x.above(foe.x) self.image_xscale.set(-1)
+alarm.0.friend.void self.x.below(foe.x) self.image_xscale.set(1)
+alarm.0.friend.void foe.number.above(0) self.sprite_index.set(void.shoot)
+alarm.0.friend.void foe.number.above(0) self.image_index.set(0)
+alarm.0.friend.void foe.number.above(0) self.pose.set(1)
+alarm.0.friend.void foe.number.above(0) self.alarm.1.set(17)
+alarm.0.friend.void self.alarm.0.set(100)
+alarm.1.friend.void instance.create(bolt.void relative px 25 -58)
+alarm.1.friend.void audio_play_sound(shoot)
+animation_end.friend.void self.pose.equal(1) self.sprite_index.set(void.idle)
+animation_end.friend.void self.pose.equal(1) self.pose.set(0)
+draw_gui draw_text(7 px 700 514)
+key.8.pressed self.busy.equal(0) self.mana.above(24) mage.pick.set(8)
+key.8.pressed self.busy.equal(0) self.mana.above(24) mage.sprite_index.set(wizard.cast)
+key.8.pressed self.busy.equal(0) self.mana.above(24) mage.image_index.set(0)
+key.8.pressed self.busy.equal(0) self.mana.above(24) mage.image_speed.set(1.6)
+key.8.pressed self.busy.equal(0) self.mana.above(24) mage.alarm.1.set(38)
+key.8.pressed self.busy.equal(0) self.mana.above(24) mage.busy.set(1)
+alarm.1.mage self.pick.equal(8) instance.create(friend.slime relative px 160 0)
+alarm.0.friend.slime self.x.above(foe.x) self.image_xscale.set(-1)
+alarm.0.friend.slime self.x.below(foe.x) self.image_xscale.set(1)
+alarm.0.friend.slime foe.number.above(0) self.sprite_index.set(slime.shoot)
+alarm.0.friend.slime foe.number.above(0) self.image_index.set(0)
+alarm.0.friend.slime foe.number.above(0) self.pose.set(1)
+alarm.0.friend.slime foe.number.above(0) self.alarm.1.set(17)
+alarm.0.friend.slime self.alarm.0.set(80)
+alarm.1.friend.slime instance.create(bolt.slime relative px 30 -50)
+alarm.1.friend.slime audio_play_sound(shoot)
+animation_end.friend.slime self.pose.equal(1) self.sprite_index.set(slime.idle)
+animation_end.friend.slime self.pose.equal(1) self.pose.set(0)
+draw_gui draw_text(8 px 772 514)
+alarm.1.mage self.mana.add(-25)
+draw_gui draw_text(HEALTH px 14 8)
+draw_gui mage.number.above(0) draw_healthbar(mage.health px 92 11 292 23)
+draw_gui draw_text(MANA px 14 30)
+draw_gui mage.number.above(0) draw_healthbar(mage.mana px 92 33 292 45)
+draw_gui draw_text(SCORE px 800 8)
+draw_gui draw_text(director.score px 880 8)
+draw_gui draw_text(A/D px 14 514)
+draw_gui draw_text(WALK px 48 514)
+draw_gui draw_text(SPACE px 112 514)
+draw_gui draw_text(SHOOT px 178 514)
+draw_gui over.number.above(0) draw_text(THE px 392 200)
+draw_gui over.number.above(0) draw_text(DEAD px 436 200)
+draw_gui over.number.above(0) draw_text(WIN px 494 200)
+draw_gui over.number.above(0) draw_text(PRESS px 414 228)
+draw_gui over.number.above(0) draw_text(ENTER px 482 228)

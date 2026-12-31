@@ -1,0 +1,446 @@
+zombie.png
+size: 2583, 104
+idle
+  bounds: 1376, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 0
+  duration: 110
+idle
+  bounds: 1726, 0, 78, 99
+  offsets: 28, 7, 128, 128
+  pivot: 34, 92
+  index: 1
+  duration: 110
+idle
+  bounds: 2043, 0, 78, 98
+  offsets: 28, 7, 128, 128
+  pivot: 34, 91
+  index: 2
+  duration: 110
+idle
+  bounds: 1726, 0, 78, 99
+  offsets: 28, 7, 128, 128
+  pivot: 34, 92
+  index: 3
+  duration: 110
+idle
+  bounds: 1376, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 4
+  duration: 110
+idle
+  bounds: 867, 0, 78, 103
+  offsets: 28, 7, 128, 128
+  pivot: 34, 96
+  index: 5
+  duration: 110
+idle
+  bounds: 431, 0, 78, 104
+  offsets: 28, 7, 128, 128
+  pivot: 34, 97
+  index: 6
+  duration: 110
+idle
+  bounds: 867, 0, 78, 103
+  offsets: 28, 7, 128, 128
+  pivot: 34, 96
+  index: 7
+  duration: 110
+shoot
+  bounds: 1376, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 0
+  duration: 70
+shoot
+  bounds: 1885, 0, 76, 99
+  offsets: 28, 7, 128, 128
+  pivot: 34, 92
+  index: 1
+  duration: 70
+shoot
+  bounds: 2203, 0, 72, 98
+  offsets: 28, 7, 128, 128
+  pivot: 34, 91
+  index: 2
+  duration: 70
+shoot
+  bounds: 1806, 0, 77, 99
+  offsets: 28, 7, 128, 128
+  pivot: 34, 92
+  index: 3
+  duration: 70
+shoot
+  bounds: 1042, 0, 92, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 4
+  duration: 70
+shoot
+  bounds: 697, 0, 87, 103
+  offsets: 28, 7, 128, 128
+  pivot: 34, 96
+  index: 5
+  duration: 70
+shoot
+  bounds: 188, 0, 81, 104
+  offsets: 28, 7, 128, 128
+  pivot: 34, 97
+  index: 6
+  duration: 70
+shoot
+  bounds: 786, 0, 79, 103
+  offsets: 28, 7, 128, 128
+  pivot: 34, 96
+  index: 7
+  duration: 70
+shoot
+  bounds: 1376, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 8
+  duration: 70
+spawn
+  bounds: 2536, 0, 47, 50
+  offsets: 40, 6, 128, 128
+  pivot: 22, 42
+  index: 0
+  duration: 80
+spawn
+  bounds: 2461, 0, 73, 56
+  offsets: 27, 3, 128, 128
+  pivot: 35, 45
+  index: 1
+  duration: 80
+spawn
+  bounds: 2372, 0, 87, 88
+  offsets: 20, 1, 128, 128
+  pivot: 42, 75
+  index: 2
+  duration: 80
+spawn
+  bounds: 2277, 0, 93, 95
+  offsets: 17, 1, 128, 128
+  pivot: 45, 82
+  index: 3
+  duration: 80
+spawn
+  bounds: 1536, 0, 93, 100
+  offsets: 17, 0, 128, 128
+  pivot: 45, 86
+  index: 4
+  duration: 80
+spawn
+  bounds: 947, 0, 93, 102
+  offsets: 17, 0, 128, 128
+  pivot: 45, 88
+  index: 5
+  duration: 80
+spawn
+  bounds: 1631, 0, 93, 100
+  offsets: 17, 0, 128, 128
+  pivot: 45, 86
+  index: 6
+  duration: 80
+spawn
+  bounds: 511, 0, 93, 103
+  offsets: 17, 0, 128, 128
+  pivot: 45, 89
+  index: 7
+  duration: 80
+spawn
+  bounds: 0, 0, 93, 104
+  offsets: 17, 1, 128, 128
+  pivot: 45, 91
+  index: 8
+  duration: 80
+spawn
+  bounds: 95, 0, 91, 104
+  offsets: 18, 1, 128, 128
+  pivot: 44, 91
+  index: 9
+  duration: 80
+spawn
+  bounds: 606, 0, 89, 103
+  offsets: 19, 2, 128, 128
+  pivot: 43, 91
+  index: 10
+  duration: 80
+spawn
+  bounds: 1726, 0, 78, 99
+  offsets: 28, 7, 128, 128
+  pivot: 34, 92
+  index: 11
+  duration: 80
+walk
+  bounds: 2123, 0, 78, 98
+  offsets: 28, 7, 128, 128
+  pivot: 34, 91
+  index: 0
+  duration: 100
+walk
+  bounds: 1136, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 1
+  duration: 100
+walk
+  bounds: 351, 0, 78, 104
+  offsets: 28, 7, 128, 128
+  pivot: 34, 97
+  index: 2
+  duration: 100
+walk
+  bounds: 1296, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 3
+  duration: 100
+walk
+  bounds: 1963, 0, 78, 98
+  offsets: 28, 7, 128, 128
+  pivot: 34, 91
+  index: 4
+  duration: 100
+walk
+  bounds: 1456, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 5
+  duration: 100
+walk
+  bounds: 271, 0, 78, 104
+  offsets: 28, 7, 128, 128
+  pivot: 34, 97
+  index: 6
+  duration: 100
+walk
+  bounds: 1216, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 7
+  duration: 100
+zombie
+  bounds: 2536, 0, 47, 50
+  offsets: 40, 6, 128, 128
+  pivot: 22, 42
+  index: 0
+  duration: 80
+zombie
+  bounds: 2461, 0, 73, 56
+  offsets: 27, 3, 128, 128
+  pivot: 35, 45
+  index: 1
+  duration: 80
+zombie
+  bounds: 2372, 0, 87, 88
+  offsets: 20, 1, 128, 128
+  pivot: 42, 75
+  index: 2
+  duration: 80
+zombie
+  bounds: 2277, 0, 93, 95
+  offsets: 17, 1, 128, 128
+  pivot: 45, 82
+  index: 3
+  duration: 80
+zombie
+  bounds: 1536, 0, 93, 100
+  offsets: 17, 0, 128, 128
+  pivot: 45, 86
+  index: 4
+  duration: 80
+zombie
+  bounds: 947, 0, 93, 102
+  offsets: 17, 0, 128, 128
+  pivot: 45, 88
+  index: 5
+  duration: 80
+zombie
+  bounds: 1631, 0, 93, 100
+  offsets: 17, 0, 128, 128
+  pivot: 45, 86
+  index: 6
+  duration: 80
+zombie
+  bounds: 511, 0, 93, 103
+  offsets: 17, 0, 128, 128
+  pivot: 45, 89
+  index: 7
+  duration: 80
+zombie
+  bounds: 0, 0, 93, 104
+  offsets: 17, 1, 128, 128
+  pivot: 45, 91
+  index: 8
+  duration: 80
+zombie
+  bounds: 95, 0, 91, 104
+  offsets: 18, 1, 128, 128
+  pivot: 44, 91
+  index: 9
+  duration: 80
+zombie
+  bounds: 606, 0, 89, 103
+  offsets: 19, 2, 128, 128
+  pivot: 43, 91
+  index: 10
+  duration: 80
+zombie
+  bounds: 1726, 0, 78, 99
+  offsets: 28, 7, 128, 128
+  pivot: 34, 92
+  index: 11
+  duration: 80
+zombie
+  bounds: 1376, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 12
+  duration: 110
+zombie
+  bounds: 1726, 0, 78, 99
+  offsets: 28, 7, 128, 128
+  pivot: 34, 92
+  index: 13
+  duration: 110
+zombie
+  bounds: 2043, 0, 78, 98
+  offsets: 28, 7, 128, 128
+  pivot: 34, 91
+  index: 14
+  duration: 110
+zombie
+  bounds: 1726, 0, 78, 99
+  offsets: 28, 7, 128, 128
+  pivot: 34, 92
+  index: 15
+  duration: 110
+zombie
+  bounds: 1376, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 16
+  duration: 110
+zombie
+  bounds: 867, 0, 78, 103
+  offsets: 28, 7, 128, 128
+  pivot: 34, 96
+  index: 17
+  duration: 110
+zombie
+  bounds: 431, 0, 78, 104
+  offsets: 28, 7, 128, 128
+  pivot: 34, 97
+  index: 18
+  duration: 110
+zombie
+  bounds: 867, 0, 78, 103
+  offsets: 28, 7, 128, 128
+  pivot: 34, 96
+  index: 19
+  duration: 110
+zombie
+  bounds: 1376, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 20
+  duration: 70
+zombie
+  bounds: 1885, 0, 76, 99
+  offsets: 28, 7, 128, 128
+  pivot: 34, 92
+  index: 21
+  duration: 70
+zombie
+  bounds: 2203, 0, 72, 98
+  offsets: 28, 7, 128, 128
+  pivot: 34, 91
+  index: 22
+  duration: 70
+zombie
+  bounds: 1806, 0, 77, 99
+  offsets: 28, 7, 128, 128
+  pivot: 34, 92
+  index: 23
+  duration: 70
+zombie
+  bounds: 1042, 0, 92, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 24
+  duration: 70
+zombie
+  bounds: 697, 0, 87, 103
+  offsets: 28, 7, 128, 128
+  pivot: 34, 96
+  index: 25
+  duration: 70
+zombie
+  bounds: 188, 0, 81, 104
+  offsets: 28, 7, 128, 128
+  pivot: 34, 97
+  index: 26
+  duration: 70
+zombie
+  bounds: 786, 0, 79, 103
+  offsets: 28, 7, 128, 128
+  pivot: 34, 96
+  index: 27
+  duration: 70
+zombie
+  bounds: 1376, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 28
+  duration: 70
+zombie
+  bounds: 2123, 0, 78, 98
+  offsets: 28, 7, 128, 128
+  pivot: 34, 91
+  index: 29
+  duration: 100
+zombie
+  bounds: 1136, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 30
+  duration: 100
+zombie
+  bounds: 351, 0, 78, 104
+  offsets: 28, 7, 128, 128
+  pivot: 34, 97
+  index: 31
+  duration: 100
+zombie
+  bounds: 1296, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 32
+  duration: 100
+zombie
+  bounds: 1963, 0, 78, 98
+  offsets: 28, 7, 128, 128
+  pivot: 34, 91
+  index: 33
+  duration: 100
+zombie
+  bounds: 1456, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 34
+  duration: 100
+zombie
+  bounds: 271, 0, 78, 104
+  offsets: 28, 7, 128, 128
+  pivot: 34, 97
+  index: 35
+  duration: 100
+zombie
+  bounds: 1216, 0, 78, 101
+  offsets: 28, 7, 128, 128
+  pivot: 34, 94
+  index: 36
+  duration: 100

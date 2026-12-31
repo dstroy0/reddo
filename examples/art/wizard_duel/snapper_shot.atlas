@@ -1,0 +1,74 @@
+snapper_shot.png
+size: 107, 24
+fly
+  bounds: 72, 0, 35, 23
+  offsets: 11, 12, 48, 48
+  pivot: 17, 11
+  index: 0
+  duration: 60
+fly
+  bounds: 0, 0, 34, 24
+  offsets: 11, 13, 48, 48
+  pivot: 17, 13
+  index: 1
+  duration: 60
+fly
+  bounds: 0, 0, 34, 24
+  offsets: 11, 13, 48, 48
+  pivot: 17, 13
+  index: 2
+  duration: 60
+fly
+  bounds: 72, 0, 35, 23
+  offsets: 11, 12, 48, 48
+  pivot: 17, 11
+  index: 3
+  duration: 60
+fly
+  bounds: 36, 0, 34, 24
+  offsets: 11, 10, 48, 48
+  pivot: 17, 10
+  index: 4
+  duration: 60
+fly
+  bounds: 36, 0, 34, 24
+  offsets: 11, 10, 48, 48
+  pivot: 17, 10
+  index: 5
+  duration: 60
+snapper_shot
+  bounds: 72, 0, 35, 23
+  offsets: 11, 12, 48, 48
+  pivot: 17, 11
+  index: 0
+  duration: 60
+snapper_shot
+  bounds: 0, 0, 34, 24
+  offsets: 11, 13, 48, 48
+  pivot: 17, 13
+  index: 1
+  duration: 60
+snapper_shot
+  bounds: 0, 0, 34, 24
+  offsets: 11, 13, 48, 48
+  pivot: 17, 13
+  index: 2
+  duration: 60
+snapper_shot
+  bounds: 72, 0, 35, 23
+  offsets: 11, 12, 48, 48
+  pivot: 17, 11
+  index: 3
+  duration: 60
+snapper_shot
+  bounds: 36, 0, 34, 24
+  offsets: 11, 10, 48, 48
+  pivot: 17, 10
+  index: 4
+  duration: 60
+snapper_shot
+  bounds: 36, 0, 34, 24
+  offsets: 11, 10, 48, 48
+  pivot: 17, 10
+  index: 5
+  duration: 60

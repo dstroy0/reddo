@@ -1,0 +1,146 @@
+blast.png
+size: 2295, 113
+blast
+  bounds: 2268, 0, 24, 25
+  offsets: 52, 43, 128, 128
+  pivot: 12, 4
+  index: 0
+  duration: 50
+blast
+  bounds: 2211, 0, 55, 50
+  offsets: 37, 30, 128, 128
+  pivot: 27, 16
+  index: 1
+  duration: 50
+blast
+  bounds: 2061, 0, 76, 76
+  offsets: 26, 17, 128, 128
+  pivot: 38, 29
+  index: 2
+  duration: 50
+blast
+  bounds: 1414, 0, 101, 102
+  offsets: 13, 4, 128, 128
+  pivot: 51, 42
+  index: 3
+  duration: 50
+blast
+  bounds: 1954, 0, 105, 88
+  offsets: 13, 12, 128, 128
+  pivot: 51, 36
+  index: 4
+  duration: 50
+blast
+  bounds: 1622, 0, 120, 99
+  offsets: 5, 4, 128, 128
+  pivot: 59, 39
+  index: 5
+  duration: 50
+blast
+  bounds: 1072, 0, 128, 106
+  offsets: 0, 0, 128, 128
+  pivot: 64, 42
+  index: 6
+  duration: 50
+blast
+  bounds: 943, 0, 127, 107
+  offsets: 0, 0, 128, 128
+  pivot: 64, 43
+  index: 7
+  duration: 50
+blast
+  bounds: 577, 0, 128, 109
+  offsets: 0, 0, 128, 128
+  pivot: 64, 45
+  index: 8
+  duration: 50
+blast
+  bounds: 447, 0, 128, 110
+  offsets: 0, 0, 128, 128
+  pivot: 64, 46
+  index: 9
+  duration: 50
+blast
+  bounds: 317, 0, 128, 111
+  offsets: 0, 0, 128, 128
+  pivot: 64, 47
+  index: 10
+  duration: 50
+blast
+  bounds: 814, 0, 127, 107
+  offsets: 0, 5, 128, 128
+  pivot: 64, 48
+  index: 11
+  duration: 50
+blast
+  bounds: 1202, 0, 105, 104
+  offsets: 13, 9, 128, 128
+  pivot: 51, 49
+  index: 12
+  duration: 50
+blast
+  bounds: 707, 0, 105, 109
+  offsets: 14, 5, 128, 128
+  pivot: 50, 50
+  index: 13
+  duration: 50
+blast
+  bounds: 107, 0, 104, 112
+  offsets: 16, 2, 128, 128
+  pivot: 48, 50
+  index: 14
+  duration: 50
+blast
+  bounds: 0, 0, 105, 113
+  offsets: 16, 0, 128, 128
+  pivot: 48, 49
+  index: 15
+  duration: 50
+blast
+  bounds: 213, 0, 102, 112
+  offsets: 19, 0, 128, 128
+  pivot: 45, 48
+  index: 16
+  duration: 50
+blast
+  bounds: 1849, 0, 103, 98
+  offsets: 19, 12, 128, 128
+  pivot: 45, 46
+  index: 17
+  duration: 50
+blast
+  bounds: 1744, 0, 103, 99
+  offsets: 19, 9, 128, 128
+  pivot: 45, 44
+  index: 18
+  duration: 50
+blast
+  bounds: 1517, 0, 103, 101
+  offsets: 19, 5, 128, 128
+  pivot: 45, 42
+  index: 19
+  duration: 50
+blast
+  bounds: 1309, 0, 103, 103
+  offsets: 19, 1, 128, 128
+  pivot: 45, 40
+  index: 20
+  duration: 50
+blast
+  bounds: 2139, 0, 70, 57
+  offsets: 19, 46, 128, 128
+  pivot: 45, 39
+  index: 21
+  duration: 50
+blast
+  bounds: 2294, 0, 1, 1
+  offsets: 0, 127, 128, 128
+  pivot: 64, 64
+  index: 22
+  duration: 50
+blast
+  bounds: 2294, 0, 1, 1
+  offsets: 0, 127, 128, 128
+  pivot: 64, 64
+  index: 23
+  duration: 50

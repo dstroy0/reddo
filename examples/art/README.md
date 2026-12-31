@@ -1,0 +1,38 @@
+# Art of the pixel studio
+
+[`rpx`](../../docs/pixel/index.md) drew each picture here, one command after the other. The `.macro` file beside a picture
+has those commands.
+
+![Wizard's Watch: a wizard holds a graveyard with bolts and familiars](wizard_duel/wizards_watch.gif)
+
+| Folder | What it has |
+|---|---|
+| [`wizards`](wizards) | nine wizards of 1024 by 1024 pixels |
+| [`staffs`](staffs) | nine staffs that move, with eyes, claws and tentacles |
+| [`wizards_with_staffs`](wizards_with_staffs) | the wizards with their staffs, as animations |
+| [`character_sheets`](character_sheets) | the wizards from each side, with their parts |
+| [`wizard_animations`](wizard_animations) | the idle, the walk and the cast of each wizard, with a sheet and its data |
+| [`magic`](magic) | fire, ice, lightning and ten more effects of magic |
+| [`beams`](beams) | seventeen beams |
+| [`familiars`](familiars) | the familiar of each wizard, and its shot |
+| [`animals`](animals) | dogs, frogs, snakes, a fox and an owl |
+| [`plants`](plants) | twelve plants |
+| [`wizard_duel`](wizard_duel) | Wizard's Watch, a game with this art |
+
+## The files to draw on
+
+The repository does not keep the `.rpx` files, which are large. A macro makes its file again, with its layers and its
+frames:
+
+```sh
+rpx --macro examples/art/animals/fox.macro --run save-as fox
+rpx --macro examples/art/beams/fireball_helix.macro --window
+```
+
+## The game
+
+```sh
+reddo_player examples/art/wizard_duel/duel.game
+```
+
+A and D walk, and Space throws a bolt. The number keys call the familiars. Enter starts again, and Escape ends the game.

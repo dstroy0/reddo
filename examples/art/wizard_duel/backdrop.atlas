@@ -1,0 +1,7 @@
+backdrop.png
+size: 960, 540
+backdrop
+  bounds: 0, 0, 960, 540
+  pivot: 0, 0
+  index: 0
+  duration: 100

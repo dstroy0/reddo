@@ -157,6 +157,9 @@ reddo works with no window too, for a build script:
 | [`examples/tutorial/room.game`](examples/tutorial/room.game) | a room of Tiled with walls, lights and sounds |
 | [`examples/door/reddo_door.py`](examples/door/reddo_door.py) | a script that gives commands to an [open window](docs/window/door.md) |
 | [`examples/reddo2d/demo.game`](examples/reddo2d/demo.game) | Stick Fighter, a fight game with ragdolls. [Its keys and its six fighters](docs/game/stick_fighter.md) |
+| [`examples/art`](examples/art) | wizards, familiars, beams, animals and plants drawn with the pixel studio, and [a game](examples/art/wizard_duel/duel.game) with them |
+
+![Wizard's Watch, a game with art of the pixel studio](examples/art/wizard_duel/wizards_watch.gif)
 
 ![The intro of Stick Fighter: a chase through the rooms of a house](docs/images/fight_intro.png)
 

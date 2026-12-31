@@ -1,0 +1,74 @@
+snowman_shot.png
+size: 223, 27
+fly
+  bounds: 82, 0, 39, 27
+  offsets: 7, 10, 48, 48
+  pivot: 21, 13
+  index: 0
+  duration: 60
+fly
+  bounds: 123, 0, 32, 27
+  offsets: 7, 10, 48, 48
+  pivot: 21, 13
+  index: 1
+  duration: 60
+fly
+  bounds: 0, 0, 39, 27
+  offsets: 7, 10, 48, 48
+  pivot: 21, 13
+  index: 2
+  duration: 60
+fly
+  bounds: 157, 0, 32, 27
+  offsets: 7, 10, 48, 48
+  pivot: 21, 13
+  index: 3
+  duration: 60
+fly
+  bounds: 41, 0, 39, 27
+  offsets: 7, 10, 48, 48
+  pivot: 21, 13
+  index: 4
+  duration: 60
+fly
+  bounds: 191, 0, 32, 27
+  offsets: 7, 10, 48, 48
+  pivot: 21, 13
+  index: 5
+  duration: 60
+snowman_shot
+  bounds: 82, 0, 39, 27
+  offsets: 7, 10, 48, 48
+  pivot: 21, 13
+  index: 0
+  duration: 60
+snowman_shot
+  bounds: 123, 0, 32, 27
+  offsets: 7, 10, 48, 48
+  pivot: 21, 13
+  index: 1
+  duration: 60
+snowman_shot
+  bounds: 0, 0, 39, 27
+  offsets: 7, 10, 48, 48
+  pivot: 21, 13
+  index: 2
+  duration: 60
+snowman_shot
+  bounds: 157, 0, 32, 27
+  offsets: 7, 10, 48, 48
+  pivot: 21, 13
+  index: 3
+  duration: 60
+snowman_shot
+  bounds: 41, 0, 39, 27
+  offsets: 7, 10, 48, 48
+  pivot: 21, 13
+  index: 4
+  duration: 60
+snowman_shot
+  bounds: 191, 0, 32, 27
+  offsets: 7, 10, 48, 48
+  pivot: 21, 13
+  index: 5
+  duration: 60

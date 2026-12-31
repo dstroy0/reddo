@@ -1,0 +1,74 @@
+slime_shot.png
+size: 91, 23
+fly
+  bounds: 30, 0, 29, 21
+  offsets: 10, 13, 48, 48
+  pivot: 18, 10
+  index: 0
+  duration: 60
+fly
+  bounds: 61, 0, 30, 19
+  offsets: 10, 14, 48, 48
+  pivot: 18, 9
+  index: 1
+  duration: 60
+fly
+  bounds: 61, 0, 30, 19
+  offsets: 10, 14, 48, 48
+  pivot: 18, 9
+  index: 2
+  duration: 60
+fly
+  bounds: 30, 0, 29, 21
+  offsets: 10, 13, 48, 48
+  pivot: 18, 10
+  index: 3
+  duration: 60
+fly
+  bounds: 0, 0, 28, 23
+  offsets: 10, 12, 48, 48
+  pivot: 18, 11
+  index: 4
+  duration: 60
+fly
+  bounds: 0, 0, 28, 23
+  offsets: 10, 12, 48, 48
+  pivot: 18, 11
+  index: 5
+  duration: 60
+slime_shot
+  bounds: 30, 0, 29, 21
+  offsets: 10, 13, 48, 48
+  pivot: 18, 10
+  index: 0
+  duration: 60
+slime_shot
+  bounds: 61, 0, 30, 19
+  offsets: 10, 14, 48, 48
+  pivot: 18, 9
+  index: 1
+  duration: 60
+slime_shot
+  bounds: 61, 0, 30, 19
+  offsets: 10, 14, 48, 48
+  pivot: 18, 9
+  index: 2
+  duration: 60
+slime_shot
+  bounds: 30, 0, 29, 21
+  offsets: 10, 13, 48, 48
+  pivot: 18, 10
+  index: 3
+  duration: 60
+slime_shot
+  bounds: 0, 0, 28, 23
+  offsets: 10, 12, 48, 48
+  pivot: 18, 11
+  index: 4
+  duration: 60
+slime_shot
+  bounds: 0, 0, 28, 23
+  offsets: 10, 12, 48, 48
+  pivot: 18, 11
+  index: 5
+  duration: 60

@@ -1,0 +1,74 @@
+raven_shot.png
+size: 284, 21
+fly
+  bounds: 239, 0, 45, 19
+  offsets: 3, 14, 48, 48
+  pivot: 25, 9
+  index: 0
+  duration: 60
+fly
+  bounds: 144, 0, 46, 19
+  offsets: 2, 14, 48, 48
+  pivot: 26, 9
+  index: 1
+  duration: 60
+fly
+  bounds: 96, 0, 46, 19
+  offsets: 2, 14, 48, 48
+  pivot: 26, 9
+  index: 2
+  duration: 60
+fly
+  bounds: 0, 0, 46, 21
+  offsets: 2, 14, 48, 48
+  pivot: 26, 11
+  index: 3
+  duration: 60
+fly
+  bounds: 192, 0, 45, 19
+  offsets: 3, 14, 48, 48
+  pivot: 25, 9
+  index: 4
+  duration: 60
+fly
+  bounds: 48, 0, 46, 20
+  offsets: 2, 14, 48, 48
+  pivot: 26, 10
+  index: 5
+  duration: 60
+raven_shot
+  bounds: 239, 0, 45, 19
+  offsets: 3, 14, 48, 48
+  pivot: 25, 9
+  index: 0
+  duration: 60
+raven_shot
+  bounds: 144, 0, 46, 19
+  offsets: 2, 14, 48, 48
+  pivot: 26, 9
+  index: 1
+  duration: 60
+raven_shot
+  bounds: 96, 0, 46, 19
+  offsets: 2, 14, 48, 48
+  pivot: 26, 9
+  index: 2
+  duration: 60
+raven_shot
+  bounds: 0, 0, 46, 21
+  offsets: 2, 14, 48, 48
+  pivot: 26, 11
+  index: 3
+  duration: 60
+raven_shot
+  bounds: 192, 0, 45, 19
+  offsets: 3, 14, 48, 48
+  pivot: 25, 9
+  index: 4
+  duration: 60
+raven_shot
+  bounds: 48, 0, 46, 20
+  offsets: 2, 14, 48, 48
+  pivot: 26, 10
+  index: 5
+  duration: 60

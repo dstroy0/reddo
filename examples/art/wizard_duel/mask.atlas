@@ -1,0 +1,50 @@
+mask.png
+size: 158, 161
+foe
+  bounds: 47, 0, 37, 91
+  offsets: 82, 9, 200, 260
+  pivot: 18, 90
+  index: 0
+  duration: 100
+friend
+  bounds: 86, 0, 53, 81
+  offsets: 74, 9, 200, 260
+  pivot: 26, 80
+  index: 0
+  duration: 100
+mask
+  bounds: 0, 0, 45, 161
+  offsets: 78, 9, 200, 260
+  pivot: 22, 160
+  index: 0
+  duration: 100
+mask
+  bounds: 47, 0, 37, 91
+  offsets: 82, 9, 200, 260
+  pivot: 18, 90
+  index: 1
+  duration: 100
+mask
+  bounds: 86, 0, 53, 81
+  offsets: 74, 9, 200, 260
+  pivot: 26, 80
+  index: 2
+  duration: 100
+mask
+  bounds: 141, 0, 17, 17
+  offsets: 92, 151, 200, 260
+  pivot: 8, 158
+  index: 3
+  duration: 100
+shot
+  bounds: 141, 0, 17, 17
+  offsets: 92, 151, 200, 260
+  pivot: 8, 8
+  index: 0
+  duration: 100
+wizard
+  bounds: 0, 0, 45, 161
+  offsets: 78, 9, 200, 260
+  pivot: 22, 160
+  index: 0
+  duration: 100

@@ -1,0 +1,350 @@
+grimoire.png
+size: 2206, 110
+grimoire
+  bounds: 2159, 0, 47, 50
+  offsets: 40, 8, 128, 128
+  pivot: 22, 44
+  index: 0
+  duration: 80
+grimoire
+  bounds: 2084, 0, 73, 56
+  offsets: 27, 5, 128, 128
+  pivot: 35, 47
+  index: 1
+  duration: 80
+grimoire
+  bounds: 1995, 0, 87, 86
+  offsets: 20, 3, 128, 128
+  pivot: 42, 75
+  index: 2
+  duration: 80
+grimoire
+  bounds: 1900, 0, 93, 93
+  offsets: 17, 3, 128, 128
+  pivot: 45, 82
+  index: 3
+  duration: 80
+grimoire
+  bounds: 1721, 0, 93, 98
+  offsets: 17, 2, 128, 128
+  pivot: 45, 86
+  index: 4
+  duration: 80
+grimoire
+  bounds: 1541, 0, 93, 100
+  offsets: 17, 2, 128, 128
+  pivot: 45, 88
+  index: 5
+  duration: 80
+grimoire
+  bounds: 1197, 0, 93, 102
+  offsets: 17, 2, 128, 128
+  pivot: 45, 90
+  index: 6
+  duration: 80
+grimoire
+  bounds: 448, 0, 93, 107
+  offsets: 17, 2, 128, 128
+  pivot: 45, 95
+  index: 7
+  duration: 80
+grimoire
+  bounds: 271, 0, 93, 108
+  offsets: 17, 3, 128, 128
+  pivot: 45, 97
+  index: 8
+  duration: 80
+grimoire
+  bounds: 90, 0, 91, 109
+  offsets: 18, 3, 128, 128
+  pivot: 44, 98
+  index: 9
+  duration: 80
+grimoire
+  bounds: 624, 0, 89, 106
+  offsets: 19, 4, 128, 128
+  pivot: 43, 96
+  index: 10
+  duration: 80
+grimoire
+  bounds: 1460, 0, 79, 101
+  offsets: 23, 7, 128, 128
+  pivot: 39, 94
+  index: 11
+  duration: 80
+grimoire
+  bounds: 715, 0, 77, 106
+  offsets: 24, 7, 128, 128
+  pivot: 38, 99
+  index: 12
+  duration: 110
+grimoire
+  bounds: 875, 0, 75, 105
+  offsets: 25, 7, 128, 128
+  pivot: 37, 98
+  index: 13
+  duration: 110
+grimoire
+  bounds: 1118, 0, 77, 103
+  offsets: 24, 7, 128, 128
+  pivot: 38, 96
+  index: 14
+  duration: 110
+grimoire
+  bounds: 1460, 0, 79, 101
+  offsets: 23, 7, 128, 128
+  pivot: 39, 94
+  index: 15
+  duration: 110
+grimoire
+  bounds: 1377, 0, 81, 101
+  offsets: 22, 7, 128, 128
+  pivot: 40, 94
+  index: 16
+  duration: 110
+grimoire
+  bounds: 1035, 0, 81, 103
+  offsets: 22, 7, 128, 128
+  pivot: 40, 96
+  index: 17
+  duration: 110
+grimoire
+  bounds: 952, 0, 81, 104
+  offsets: 22, 7, 128, 128
+  pivot: 40, 97
+  index: 18
+  duration: 110
+grimoire
+  bounds: 794, 0, 79, 105
+  offsets: 23, 7, 128, 128
+  pivot: 39, 98
+  index: 19
+  duration: 110
+grimoire
+  bounds: 715, 0, 77, 106
+  offsets: 24, 7, 128, 128
+  pivot: 38, 99
+  index: 20
+  duration: 70
+grimoire
+  bounds: 1292, 0, 83, 102
+  offsets: 21, 7, 128, 128
+  pivot: 41, 95
+  index: 21
+  duration: 70
+grimoire
+  bounds: 1816, 0, 82, 98
+  offsets: 18, 7, 128, 128
+  pivot: 44, 91
+  index: 22
+  duration: 70
+grimoire
+  bounds: 1636, 0, 83, 100
+  offsets: 21, 7, 128, 128
+  pivot: 41, 93
+  index: 23
+  duration: 70
+grimoire
+  bounds: 0, 0, 88, 110
+  offsets: 29, 7, 128, 128
+  pivot: 33, 103
+  index: 24
+  duration: 70
+grimoire
+  bounds: 183, 0, 86, 109
+  offsets: 27, 7, 128, 128
+  pivot: 35, 102
+  index: 25
+  duration: 70
+grimoire
+  bounds: 366, 0, 80, 108
+  offsets: 25, 7, 128, 128
+  pivot: 37, 101
+  index: 26
+  duration: 70
+grimoire
+  bounds: 543, 0, 79, 107
+  offsets: 24, 7, 128, 128
+  pivot: 38, 100
+  index: 27
+  duration: 70
+grimoire
+  bounds: 715, 0, 77, 106
+  offsets: 24, 7, 128, 128
+  pivot: 38, 99
+  index: 28
+  duration: 70
+idle
+  bounds: 715, 0, 77, 106
+  offsets: 24, 7, 128, 128
+  pivot: 38, 99
+  index: 0
+  duration: 110
+idle
+  bounds: 875, 0, 75, 105
+  offsets: 25, 7, 128, 128
+  pivot: 37, 98
+  index: 1
+  duration: 110
+idle
+  bounds: 1118, 0, 77, 103
+  offsets: 24, 7, 128, 128
+  pivot: 38, 96
+  index: 2
+  duration: 110
+idle
+  bounds: 1460, 0, 79, 101
+  offsets: 23, 7, 128, 128
+  pivot: 39, 94
+  index: 3
+  duration: 110
+idle
+  bounds: 1377, 0, 81, 101
+  offsets: 22, 7, 128, 128
+  pivot: 40, 94
+  index: 4
+  duration: 110
+idle
+  bounds: 1035, 0, 81, 103
+  offsets: 22, 7, 128, 128
+  pivot: 40, 96
+  index: 5
+  duration: 110
+idle
+  bounds: 952, 0, 81, 104
+  offsets: 22, 7, 128, 128
+  pivot: 40, 97
+  index: 6
+  duration: 110
+idle
+  bounds: 794, 0, 79, 105
+  offsets: 23, 7, 128, 128
+  pivot: 39, 98
+  index: 7
+  duration: 110
+shoot
+  bounds: 715, 0, 77, 106
+  offsets: 24, 7, 128, 128
+  pivot: 38, 99
+  index: 0
+  duration: 70
+shoot
+  bounds: 1292, 0, 83, 102
+  offsets: 21, 7, 128, 128
+  pivot: 41, 95
+  index: 1
+  duration: 70
+shoot
+  bounds: 1816, 0, 82, 98
+  offsets: 18, 7, 128, 128
+  pivot: 44, 91
+  index: 2
+  duration: 70
+shoot
+  bounds: 1636, 0, 83, 100
+  offsets: 21, 7, 128, 128
+  pivot: 41, 93
+  index: 3
+  duration: 70
+shoot
+  bounds: 0, 0, 88, 110
+  offsets: 29, 7, 128, 128
+  pivot: 33, 103
+  index: 4
+  duration: 70
+shoot
+  bounds: 183, 0, 86, 109
+  offsets: 27, 7, 128, 128
+  pivot: 35, 102
+  index: 5
+  duration: 70
+shoot
+  bounds: 366, 0, 80, 108
+  offsets: 25, 7, 128, 128
+  pivot: 37, 101
+  index: 6
+  duration: 70
+shoot
+  bounds: 543, 0, 79, 107
+  offsets: 24, 7, 128, 128
+  pivot: 38, 100
+  index: 7
+  duration: 70
+shoot
+  bounds: 715, 0, 77, 106
+  offsets: 24, 7, 128, 128
+  pivot: 38, 99
+  index: 8
+  duration: 70
+spawn
+  bounds: 2159, 0, 47, 50
+  offsets: 40, 8, 128, 128
+  pivot: 22, 44
+  index: 0
+  duration: 80
+spawn
+  bounds: 2084, 0, 73, 56
+  offsets: 27, 5, 128, 128
+  pivot: 35, 47
+  index: 1
+  duration: 80
+spawn
+  bounds: 1995, 0, 87, 86
+  offsets: 20, 3, 128, 128
+  pivot: 42, 75
+  index: 2
+  duration: 80
+spawn
+  bounds: 1900, 0, 93, 93
+  offsets: 17, 3, 128, 128
+  pivot: 45, 82
+  index: 3
+  duration: 80
+spawn
+  bounds: 1721, 0, 93, 98
+  offsets: 17, 2, 128, 128
+  pivot: 45, 86
+  index: 4
+  duration: 80
+spawn
+  bounds: 1541, 0, 93, 100
+  offsets: 17, 2, 128, 128
+  pivot: 45, 88
+  index: 5
+  duration: 80
+spawn
+  bounds: 1197, 0, 93, 102
+  offsets: 17, 2, 128, 128
+  pivot: 45, 90
+  index: 6
+  duration: 80
+spawn
+  bounds: 448, 0, 93, 107
+  offsets: 17, 2, 128, 128
+  pivot: 45, 95
+  index: 7
+  duration: 80
+spawn
+  bounds: 271, 0, 93, 108
+  offsets: 17, 3, 128, 128
+  pivot: 45, 97
+  index: 8
+  duration: 80
+spawn
+  bounds: 90, 0, 91, 109
+  offsets: 18, 3, 128, 128
+  pivot: 44, 98
+  index: 9
+  duration: 80
+spawn
+  bounds: 624, 0, 89, 106
+  offsets: 19, 4, 128, 128
+  pivot: 43, 96
+  index: 10
+  duration: 80
+spawn
+  bounds: 1460, 0, 79, 101
+  offsets: 23, 7, 128, 128
+  pivot: 39, 94
+  index: 11
+  duration: 80
