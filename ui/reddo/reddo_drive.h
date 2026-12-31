@@ -4,6 +4,7 @@
 // (reddo_drive.c)
 #ifndef REDDO_DRIVE_H
 #define REDDO_DRIVE_H
+#include "../../includes/reddo/window/driven.h"
 #include "reddo.h"
 #include "window/input_event.h"
 
@@ -14,10 +15,5 @@
 // The command `text` run with its words where it is one of the two, and its inputs put on the queue. 1 where it ran, 0
 // where reddo refuses its words, and REACH_NONE where `text` is another command
 int reddo_drive_run(const ReddoCfg *args);
-// The next input of the queue into `input`: 1, or 0 with none left. The inputs of the pointer go before those of the
-// keys. The name and the text of an input last until the next call
-int reddo_drive_next(Input *input);
-// 1 where an input waits in the queue, else 0
-int reddo_drive_waits(void);
 
 #endif

@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// reddo_baker_test.c: the baker and the pacer of reddo (ui/reddo/reddo_baker.c) on their workers, with no window. A
-// change of the text, of the art or of a setting bakes the sheet one time, and no change bakes nothing. Each bake wakes
-// the window, and so does the end of a wait of the pacer.
+// reddo_baker_test.c: the baker (ui/reddo/reddo_baker.c) and the pacer (includes/reddo/window/pace.c) on their workers,
+// with no window. A change of the text, of the art or of a setting bakes the sheet one time, and no change bakes
+// nothing. Each bake wakes the window, and so does the end of a wait of the pacer.
 //
 // The check has the source of the baker, with a count in place of the wake of the system
 #include "../../../../../ui/reddo/reddo_parts.h"
@@ -30,6 +30,7 @@ typedef struct
 } CheckSystemNs;
 static const CheckSystemNs s_check_system = {.wake = check_woken};
 #define system_table s_check_system
+#include "../../../../../includes/reddo/window/pace.c"
 #include "../../../../../ui/reddo/reddo_baker.c"
 
 void reddo_said(const ReddoCfg *args)
@@ -145,7 +146,7 @@ static void pacer_checked(void)
     EMBED_CALL(wake_internal.wake_all, WakeCtx, .wake = &s_pace_wake);
     check_that(paced(REDDO_PACER_DELAYED + 60000u, seen) == 0u, "another deadline ends the wait before, with no wake");
     check_that(paced(REDDO_PACER_REFRESH, 0u) == 1u, "a refresh wakes the window");
-    check_that(reddo_pacer_begun(), "the worker of the pacer starts");
+    check_that(reddo_pacer_begun(EMBED_NULL), "the worker of the pacer starts");
     reddo_pacer_ended();
 }
 

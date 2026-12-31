@@ -3,10 +3,10 @@
 // reddo_popup_test.c: the menu of a right press on the Hierarchy of reddo. A press on a row selects the row, and a
 // press past the rows selects the room. The menu opens at the pointer, and a press on one of its rows runs its command.
 // A right press on the Scene moves the camera and opens no menu
+#include "../../../../../includes/reddo/icon/reddo_icons.h"
 #include "../../../../../ui/reddo/game/game_editor.h"
 #include "../../../../../ui/reddo/game/game_hierarchy.h"
 #include "../../../../../ui/reddo/reddo.c"
-#include "../../../../../ui/reddo/reddo_icons.h"
 #include "../../../../../ui/reddo/view/gameview.h"
 #include "../../../../../ui/reddo/view/gameview_tree.h"
 #include "../../check/check.h"

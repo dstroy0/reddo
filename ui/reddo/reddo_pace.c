@@ -48,8 +48,6 @@
 #include "window/window_hands.h"
 #include "window/work.h"
 
-#define REDDO_PACER_LONGEST_MS 1000ULL
-
 // the time of the next frame of Preferences, 0 where none is due
 static unsigned long long reddo_preferences_deadline_ms(const ReddoReadCfg *args);
 
@@ -150,12 +148,5 @@ embed_atomic_word_value reddo_chrome_paced(const ReddoReadCfg *args)
             next_ms = deadlines[at];
         }
     }
-    if (next_ms == 0ULL)
-    {
-        return REDDO_PACER_STILL;
-    }
-    // a deadline that passed waits the least, 1 millisecond
-    const unsigned long long wait_ms = (next_ms > now_ms) ? (next_ms - now_ms) : 1ULL;
-    return (embed_atomic_word_value)(((wait_ms < REDDO_PACER_LONGEST_MS) ? wait_ms : REDDO_PACER_LONGEST_MS) +
-                                     REDDO_PACER_DELAYED);
+    return reddo_pace_until(next_ms, now_ms);
 }

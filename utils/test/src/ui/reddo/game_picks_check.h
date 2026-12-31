@@ -5,9 +5,9 @@
 // of the Hierarchy as the window does
 #ifndef GAME_PICKS_CHECK_H
 #define GAME_PICKS_CHECK_H
+#include "../../../../../includes/reddo/icon/reddo_icons.h"
 #include "../../../../../ui/reddo/game/game_editor.h"
 #include "../../../../../ui/reddo/reddo.h"
-#include "../../../../../ui/reddo/reddo_icons.h"
 #include "../../../../../ui/reddo/reddo_text.h"
 #include "../../../../../ui/reddo/view/gameview.h"
 #include "../../../../../ui/reddo/view/gameview_tree.h"

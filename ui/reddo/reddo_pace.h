@@ -48,13 +48,6 @@
 #include "window/window_ground.h"
 #include "window/work.h"
 
-// The word of the pacer for a wake at each refresh: the chrome moves or an animation plays. A word past it is a wait
-// of its value less REDDO_PACER_DELAYED milliseconds. The longest wait is REDDO_PACER_LONGEST_MS, and the window then
-// reads its deadlines again
-#define REDDO_PACER_REFRESH 1u
-
-#define REDDO_PACER_DELAYED 2u
-
 // 1 where a rest of the pointer shows a tip: Tooltips of the settings of Spine is on
 int reddo_tips_rest(void);
 

@@ -4,10 +4,10 @@
 // row of the Hierarchy onto another row makes it a child, and a drag between two rows gives it that place. The instance
 // stays where it is in the room. The menu GameObject has the commands for a parent, for the siblings and for a new
 // parent or a new child. Each of them is one step of the undo. It has those of the default parent too
+#include "../../../../../includes/reddo/icon/reddo_icons.h"
 #include "../../../../../ui/reddo/game/game_editor.h"
 #include "../../../../../ui/reddo/game/game_hierarchy.h"
 #include "../../../../../ui/reddo/reddo.c"
-#include "../../../../../ui/reddo/reddo_icons.h"
 #include "../../../../../ui/reddo/reddo_text.h"
 #include "../../../../../ui/reddo/view/gameview.h"
 #include "../../../../../ui/reddo/view/viewpanels.h"

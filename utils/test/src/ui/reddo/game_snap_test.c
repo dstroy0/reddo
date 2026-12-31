@@ -3,9 +3,9 @@
 // game_snap_test.c: Grid and Snap of the Scene of reddo, on a tree of its own. The grid starts at its size and shows
 // its lines. A drag of a tool goes to the grid or by the increments, by the switches of the overlay and by Control. The
 // fields take a number, and the commands of the menu move the grid and the instance
+#include "../../../../../includes/reddo/icon/reddo_icons.h"
 #include "../../../../../ui/reddo/game/game_editor.h"
 #include "../../../../../ui/reddo/reddo.c"
-#include "../../../../../ui/reddo/reddo_icons.h"
 #include "../../../../../ui/reddo/reddo_text.h"
 #include "../../../../../ui/reddo/view/gameview.h"
 #include "../../../../../ui/reddo/view/gameview_snap.h"

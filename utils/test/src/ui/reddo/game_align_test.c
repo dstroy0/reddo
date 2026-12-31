@@ -4,11 +4,11 @@
 // them put the instance at the middle of the Scene, and one of the two takes the turn of the Scene too. One puts the
 // camera at the instance. One puts a parent at the middle of its children. The last one turns the state of the instance
 // round
+#include "../../../../../includes/reddo/icon/reddo_icons.h"
 #include "../../../../../ui/reddo/game/game_editor.h"
 #include "../../../../../ui/reddo/game/game_hierarchy.h"
 #include "../../../../../ui/reddo/game/game_nested.h"
 #include "../../../../../ui/reddo/reddo.c"
-#include "../../../../../ui/reddo/reddo_icons.h"
 #include "../../../../../ui/reddo/reddo_text.h"
 #include "../../../../../ui/reddo/view/gameview.h"
 #include "../../check/check.h"

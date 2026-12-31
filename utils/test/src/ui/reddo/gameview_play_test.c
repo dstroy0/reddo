@@ -17,6 +17,7 @@
 // A step of a play draws the parts that it changes, and they are the pixels of a whole draw. Last, the Game shows the
 // picture of an upscale
 #include "../../../../../includes/reddo/audio/audio.h"
+#include "../../../../../includes/reddo/window/sent.c"
 #include "../../../../../ui/reddo/reddo.c"
 #include "../../../../../ui/reddo/reddo_text.h"
 #include "../../../../../ui/reddo/view/gameview_bar.h"

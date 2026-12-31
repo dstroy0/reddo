@@ -44,7 +44,7 @@ library_sources_found() {
     while IFS= read -r source; do
         LIBRARY_SOURCES+=("$source")
     done < <(find "$TOP/includes/reddo/physics" "$TOP/includes/reddo/audio" "$TOP/includes/reddo/reddo2d" \
-                  "$TOP/includes/reddo/pixel" \
+                  "$TOP/includes/reddo/pixel" "$TOP/includes/reddo/window" \
                   -name '*.c' -not -name '*_audio.c' | sort)
 }
 

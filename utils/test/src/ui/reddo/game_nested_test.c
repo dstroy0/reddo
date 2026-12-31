@@ -4,10 +4,10 @@
 // shows a child under its parent, and the Inspector shows the values of its line, which are inside the parent. The
 // Scene shows each instance at its place in the room, and a tool writes the values inside the parent. An instance that
 // is not active has a dim row and no handle. While the game plays, the rows of the Inspector are inside the parent too
+#include "../../../../../includes/reddo/icon/reddo_icons.h"
 #include "../../../../../ui/reddo/game/game_editor.h"
 #include "../../../../../ui/reddo/game/game_hierarchy.h"
 #include "../../../../../ui/reddo/reddo.h"
-#include "../../../../../ui/reddo/reddo_icons.h"
 #include "../../../../../ui/reddo/reddo_text.h"
 #include "../../../../../ui/reddo/view/gameview.h"
 #include "../../../../../ui/reddo/view/gameview_tool.h"

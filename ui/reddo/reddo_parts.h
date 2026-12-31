@@ -85,15 +85,6 @@ void reddo_sheet_baked(Reddo *reddo);
 // its own in the same way (ui/gui/src/thread.c). A new shape or bake sends the picture,
 // and a move sends the place alone. On the window thread alone
 void reddo_pointer_sent(const ReddoCfg *args);
-// The pixels of the part `part` of `raster` that the window `system` does not show yet, sent to it. The first frame of
-// a window and a frame of a new size send each pixel. `kept` holds the window as the last frame sent it. Each pixel
-// sent goes through the server and the compositor of the desktop, and a part with no change costs them nothing
-void reddo_raster_sent(System *system, const Raster *raster, ReddoKept *kept, Rect part);
-// The window of `kept` shows no picture, as after each size that the system gives. The next frame sends each pixel. A
-// window of Wayland takes no picture before its first size, and it drops what went to it before that
-void reddo_kept_lost(ReddoKept *kept);
-// the memory of `kept` given back
-void reddo_kept_released(ReddoKept *kept);
 // The place `part` of the window, which the pointer left or entered, put into the box that the next frame draws. An
 // empty place changes nothing
 void reddo_box_hovered(Reddo *reddo, Rect part);
@@ -217,10 +208,6 @@ Pointer *reddo_unsaved_pointed(System **system_out);
 int reddo_unsaved_framed(const ReddoCfg *args);
 // the window of the question closed, and its raster let go
 void reddo_unsaved_ended(const ReddoCfg *args);
-// the worker of the pacer started: 1, or 0 where the system starts none
-int reddo_pacer_begun(void);
-// the last wait of the pacer ended
-void reddo_pacer_ended(void);
 // the pacer given its next wait, where the word of the next wake changed or the last wait ended
 void reddo_pace_told(const ReddoCfg *args);
 // a job of a ring of reddo run. The worker stays for the next one

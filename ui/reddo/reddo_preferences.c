@@ -527,8 +527,12 @@ void reddo_preferences_framed(const ReddoCfg *args)
     {
         EMBED_CALL(window_preferences_view.draw, WindowPreferencesViewCfg, .view = view);
         // the sides of a raster are far inside an int
-        reddo_raster_sent(reddo->preferences_system, raster, &reddo->preferences_kept,
-                          (Rect){0, 0, (int)raster->width, (int)raster->height});
+        reddo_raster_sent(&(ReddoSentCfg){.system = reddo->preferences_system,
+                                          .raster = raster,
+                                          .kept = &reddo->preferences_kept,
+                                          .part = {0, 0, (int)raster->width, (int)raster->height},
+                                          .border_active = REDDO_BORDER_ACTIVE,
+                                          .border_inactive = reddo->palette->line});
     }
 }
 

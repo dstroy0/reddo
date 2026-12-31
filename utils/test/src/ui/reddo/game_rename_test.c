@@ -3,10 +3,10 @@
 // game_rename_test.c: Rename of an instance in the game editor of reddo, on a tree of its own. The command opens the
 // field of the name, and the row of the Hierarchy shows it. The write changes the `parent` of each child too, as one
 // step of the undo. A name that another instance has is a refusal, and the text stays
+#include "../../../../../includes/reddo/icon/reddo_icons.h"
 #include "../../../../../ui/reddo/game/game_editor.h"
 #include "../../../../../ui/reddo/game/game_hierarchy.h"
 #include "../../../../../ui/reddo/reddo.c"
-#include "../../../../../ui/reddo/reddo_icons.h"
 #include "../../../../../ui/reddo/reddo_text.h"
 #include "../../../../../ui/reddo/view/gameview.h"
 #include "../../check/check.h"

@@ -6,11 +6,11 @@
 // After the step the frame of the room stands in the middle of the view, at the largest whole scale that fits. The
 // red square of the hero stands at the middle of the frame, and the well stays round the frame. A change of the text
 // begins the game again. A text that the read refuses shows its refusal with its path and its line, and no frame
+#include "../../../../../includes/reddo/icon/reddo_icons.h"
 #include "../../../../../ui/reddo/console.h"
 #include "../../../../../ui/reddo/game/game_editor.h"
 #include "../../../../../ui/reddo/game/game_hierarchy.h"
 #include "../../../../../ui/reddo/reddo.h"
-#include "../../../../../ui/reddo/reddo_icons.h"
 #include "../../../../../ui/reddo/reddo_project.h"
 #include "../../../../../ui/reddo/reddo_text.h"
 #include "../../../../../ui/reddo/view/consoleview.h"

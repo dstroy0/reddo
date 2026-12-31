@@ -20,6 +20,8 @@
 #ifndef REDDO_H
 #define REDDO_H
 #include "../../includes/reddo/reddo2d/psd_import.h"
+#include "../../includes/reddo/window/pace.h"
+#include "../../includes/reddo/window/sent.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/command_line_base.h"
 #include "base/system_calls/query_calls.h"
@@ -76,8 +78,6 @@
 #define REDDO_COMMAND_SCENE "reddo-scene"
 #define REDDO_COMMAND_GAME "reddo-game"
 
-// the word of the pacer while nothing is due. A greater one gives the next wake (reddo_pace.h)
-#define REDDO_PACER_STILL 0u
 // The word of the baker: the count of the bakes that the window asked for, 0 before the first. A bake of another count
 // stops. The greatest value stops the last bake as reddo ends
 #define REDDO_BAKER_ENDED ((embed_atomic_word_value) ~(embed_atomic_word_value)0u)
@@ -125,16 +125,6 @@ typedef struct
 // the parts of the window that a play draws at most: those of the game, or the view of a skeleton and the status bar
 #define REDDO_PLAYED_PARTS 2u
 
-// The pixels of the window as the last frame sent them, with their sides. Then come the pixels that the memory has the
-// room for
-typedef struct
-{
-    Color *pixels;
-    unsigned long long room;
-    unsigned int width;
-    unsigned int height;
-} ReddoKept;
-
 // The state of reddo. First the file: the top of the tree, the path from that top, and the whole path. Then the view of
 // the file, its key and its place among the views.
 //
@@ -153,7 +143,7 @@ typedef struct
 // in the folder of the skeleton, which its watch writes, and that count at the last bake.
 //
 // Last, whether the door opened. Then comes `ended`, 1 as reddo ends, after which no other thread wakes the window.
-// Then come the last word of the pacer, REDDO_PACER_*, and the word of the baker
+// Then comes the word of the baker
 typedef struct
 {
     char root[PATH_MAX_LEN];
@@ -228,7 +218,6 @@ typedef struct
     embed_atomic_word_value art_baked;
     int door;
     embed_atomic_word ended;
-    embed_atomic_word_value paced;
     embed_atomic_word baked;
 } Reddo;
 

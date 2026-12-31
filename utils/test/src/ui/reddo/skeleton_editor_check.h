@@ -4,9 +4,9 @@
 // that more than one of them opens, and the presses and the reads of the view
 #ifndef SKELETON_EDITOR_CHECK_H
 #define SKELETON_EDITOR_CHECK_H
+#include "../../../../../includes/reddo/icon/reddo_icons.h"
 #include "../../../../../includes/reddo/reddo2d/edit_tree.h"
 #include "../../../../../ui/reddo/reddo.h"
-#include "../../../../../ui/reddo/reddo_icons.h"
 #include "../../../../../ui/reddo/reddo_text.h"
 #include "../../../../../ui/reddo/skeleton/skeleton_editor.h"
 #include "../../../../../ui/reddo/skeleton/skeleton_ground.h"

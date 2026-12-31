@@ -18,10 +18,10 @@
 // The menu bar has the titles of the Unity editor. A press on a title opens its menu, a press on a row runs its
 // command, and a press off the menus closes them. In animate mode the status bar shows the animation and its frame at
 // its right
+#include "../../../../../includes/reddo/icon/reddo_icons.h"
 #include "../../../../../ui/reddo/console.h"
 #include "../../../../../ui/reddo/game/game_editor.h"
 #include "../../../../../ui/reddo/reddo.c"
-#include "../../../../../ui/reddo/reddo_icons.h"
 #include "../../../../../ui/reddo/skeleton/skeleton_editor_keys.h"
 #include "../../../../../ui/reddo/skeleton/skeleton_editor_mesh.h"
 #include "../../../../../ui/reddo/skeleton/skeleton_editor_pane.h"
