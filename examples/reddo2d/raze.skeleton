@@ -604,6 +604,226 @@ line -2.75 -9.95 -2.98 -8.6 color e8281eff stroke 0.9
 line -2.08 -11.87 -1.96 -10.52 color e8281eff stroke 0.9
 line -1.96 -10.52 -0.72 -9.95 color e8281eff stroke 0.9
 end
+attachment raze.hip.body.chest.neck.head.face.charge region
+line -1.29 -7.35 3.35 -6.34 color 0b0b10ff stroke 4.29
+line 4.7 -6.34 7.98 -7.24 color 0b0b10ff stroke 4.07
+line -1.06 -7.24 3.23 -6.34 color 7ae8ffff stroke 3.16
+line 4.82 -6.34 7.75 -7.13 color 7ae8ffff stroke 2.94
+line -0.38 -7.01 2.78 -6.45 color ffffffff stroke 1.58
+line 5.27 -6.45 7.3 -6.9 color ffffffff stroke 1.47
+line -1.62 -10.29 3.12 -7.8 color 0b0b10ff stroke 1.81
+line 4.59 -7.8 7.98 -9.72 color 0b0b10ff stroke 1.69
+line 2.56 -2.83 4.93 -2.61 color 0b0b10ff stroke 6.1
+line 2.56 -2.83 4.93 -2.61 color 9c1430ff stroke 4.63
+line 2.89 -1.36 4.48 -1.25 color ff8c96ff stroke 1.81
+line 1.65 -4.3 5.83 -4.08 color ffffffff stroke 1.13
+line -4 -10.74 -2.75 -9.95 color e8281eff stroke 0.9
+line -2.75 -9.95 -2.98 -8.6 color e8281eff stroke 0.9
+line -2.08 -11.87 -1.96 -10.52 color e8281eff stroke 0.9
+line -1.96 -10.52 -0.72 -9.95 color e8281eff stroke 0.9
+end
+attachment raze.hip.body.chest.neck.head.face.super region
+line -5.58 -10.06 -10.66 -12.32 color 0b0b10ff stroke 10.17
+line -10.66 -12.32 -13.96 -13.79 color 0b0b10ff stroke 6.38
+line -10.66 -12.32 -15.75 -14.58 color 0b0b10ff stroke 2.6
+line -4.45 -12.89 -9.25 -18.82 color 0b0b10ff stroke 10.17
+line -9.25 -18.82 -12.37 -22.67 color 0b0b10ff stroke 6.38
+line -9.25 -18.82 -14.05 -24.75 color 0b0b10ff stroke 2.6
+line -1.06 -14.02 -3.32 -22.78 color 0b0b10ff stroke 10.17
+line -3.32 -22.78 -4.79 -28.47 color 0b0b10ff stroke 6.38
+line -3.32 -22.78 -5.58 -31.53 color 0b0b10ff stroke 2.6
+line 2.33 -14.58 4.02 -24.75 color 0b0b10ff stroke 10.17
+line 4.02 -24.75 5.12 -31.36 color 0b0b10ff stroke 6.38
+line 4.02 -24.75 5.72 -34.92 color 0b0b10ff stroke 2.6
+line 5.27 -14.02 9.73 -21.08 color 0b0b10ff stroke 10.17
+line 9.73 -21.08 12.64 -25.67 color 0b0b10ff stroke 6.38
+line 9.73 -21.08 14.19 -28.14 color 0b0b10ff stroke 2.6
+line 7.3 -12.1 11.88 -15.32 color 0b0b10ff stroke 10.17
+line 11.88 -15.32 14.85 -17.41 color 0b0b10ff stroke 6.38
+line 11.88 -15.32 16.45 -18.54 color 0b0b10ff stroke 2.6
+line -5.58 -10.06 -10.66 -12.32 color f0a010ff stroke 8.14
+line -10.66 -12.32 -13.96 -13.79 color f0a010ff stroke 4.58
+line -10.66 -12.32 -15.75 -14.58 color f0a010ff stroke 1.02
+line -4.45 -12.89 -9.25 -18.82 color f0a010ff stroke 8.14
+line -9.25 -18.82 -12.37 -22.67 color f0a010ff stroke 4.58
+line -9.25 -18.82 -14.05 -24.75 color f0a010ff stroke 1.02
+line -1.06 -14.02 -3.32 -22.78 color f0a010ff stroke 8.14
+line -3.32 -22.78 -4.79 -28.47 color f0a010ff stroke 4.58
+line -3.32 -22.78 -5.58 -31.53 color f0a010ff stroke 1.02
+line 2.33 -14.58 4.02 -24.75 color f0a010ff stroke 8.14
+line 4.02 -24.75 5.12 -31.36 color f0a010ff stroke 4.58
+line 4.02 -24.75 5.72 -34.92 color f0a010ff stroke 1.02
+line 5.27 -14.02 9.73 -21.08 color f0a010ff stroke 8.14
+line 9.73 -21.08 12.64 -25.67 color f0a010ff stroke 4.58
+line 9.73 -21.08 14.19 -28.14 color f0a010ff stroke 1.02
+line 7.3 -12.1 11.88 -15.32 color f0a010ff stroke 8.14
+line 11.88 -15.32 14.85 -17.41 color f0a010ff stroke 4.58
+line 11.88 -15.32 16.45 -18.54 color f0a010ff stroke 1.02
+line -4.79 -10.4 -9.99 -11.7 color ffe94aff stroke 4.97
+line -9.99 -11.7 -13.37 -12.55 color ffe94aff stroke 2.82
+line -9.99 -11.7 -15.18 -13 color ffe94aff stroke 0.68
+line -3.66 -13.23 -8.57 -18.2 color ffe94aff stroke 4.97
+line -8.57 -18.2 -11.77 -21.43 color ffe94aff stroke 2.82
+line -8.57 -18.2 -13.49 -23.17 color ffe94aff stroke 0.68
+line -0.27 -14.36 -2.64 -22.16 color ffe94aff stroke 4.97
+line -2.64 -22.16 -4.19 -27.23 color ffe94aff stroke 2.82
+line -2.64 -22.16 -5.01 -29.95 color ffe94aff stroke 0.68
+line 3.12 -14.92 4.7 -24.13 color ffe94aff stroke 4.97
+line 4.7 -24.13 5.73 -30.12 color ffe94aff stroke 2.82
+line 4.7 -24.13 6.28 -33.34 color ffe94aff stroke 0.68
+line 6.06 -14.36 10.41 -20.46 color ffe94aff stroke 4.97
+line 10.41 -20.46 13.23 -24.43 color ffe94aff stroke 2.82
+line 10.41 -20.46 14.76 -26.56 color ffe94aff stroke 0.68
+line 8.09 -12.44 12.56 -14.7 color ffe94aff stroke 4.97
+line 12.56 -14.7 15.46 -16.17 color ffe94aff stroke 2.82
+line 12.56 -14.7 17.02 -16.96 color ffe94aff stroke 0.68
+line -1.29 -7.35 3.35 -6.34 color 0b0b10ff stroke 4.29
+line 4.7 -6.34 7.98 -7.24 color 0b0b10ff stroke 4.07
+line -1.06 -7.24 3.23 -6.34 color 7ae8ffff stroke 3.16
+line 4.82 -6.34 7.75 -7.13 color 7ae8ffff stroke 2.94
+line -0.38 -7.01 2.78 -6.45 color ffffffff stroke 1.58
+line 5.27 -6.45 7.3 -6.9 color ffffffff stroke 1.47
+line -1.62 -10.29 3.12 -7.8 color 0b0b10ff stroke 1.81
+line 4.59 -7.8 7.98 -9.72 color 0b0b10ff stroke 1.69
+line 2.56 -2.83 4.93 -2.61 color 0b0b10ff stroke 6.1
+line 2.56 -2.83 4.93 -2.61 color 9c1430ff stroke 4.63
+line 2.89 -1.36 4.48 -1.25 color ff8c96ff stroke 1.81
+line 1.65 -4.3 5.83 -4.08 color ffffffff stroke 1.13
+end
+attachment raze.hip.body.chest.neck.head.face.beam region
+line -5.58 -10.06 -10.66 -12.32 color 0b0b10ff stroke 10.17
+line -10.66 -12.32 -13.96 -13.79 color 0b0b10ff stroke 6.38
+line -10.66 -12.32 -15.75 -14.58 color 0b0b10ff stroke 2.6
+line -4.45 -12.89 -9.25 -18.82 color 0b0b10ff stroke 10.17
+line -9.25 -18.82 -12.37 -22.67 color 0b0b10ff stroke 6.38
+line -9.25 -18.82 -14.05 -24.75 color 0b0b10ff stroke 2.6
+line -1.06 -14.02 -3.32 -22.78 color 0b0b10ff stroke 10.17
+line -3.32 -22.78 -4.79 -28.47 color 0b0b10ff stroke 6.38
+line -3.32 -22.78 -5.58 -31.53 color 0b0b10ff stroke 2.6
+line 2.33 -14.58 4.02 -24.75 color 0b0b10ff stroke 10.17
+line 4.02 -24.75 5.12 -31.36 color 0b0b10ff stroke 6.38
+line 4.02 -24.75 5.72 -34.92 color 0b0b10ff stroke 2.6
+line 5.27 -14.02 9.73 -21.08 color 0b0b10ff stroke 10.17
+line 9.73 -21.08 12.64 -25.67 color 0b0b10ff stroke 6.38
+line 9.73 -21.08 14.19 -28.14 color 0b0b10ff stroke 2.6
+line 7.3 -12.1 11.88 -15.32 color 0b0b10ff stroke 10.17
+line 11.88 -15.32 14.85 -17.41 color 0b0b10ff stroke 6.38
+line 11.88 -15.32 16.45 -18.54 color 0b0b10ff stroke 2.6
+line -5.58 -10.06 -10.66 -12.32 color f0a010ff stroke 8.14
+line -10.66 -12.32 -13.96 -13.79 color f0a010ff stroke 4.58
+line -10.66 -12.32 -15.75 -14.58 color f0a010ff stroke 1.02
+line -4.45 -12.89 -9.25 -18.82 color f0a010ff stroke 8.14
+line -9.25 -18.82 -12.37 -22.67 color f0a010ff stroke 4.58
+line -9.25 -18.82 -14.05 -24.75 color f0a010ff stroke 1.02
+line -1.06 -14.02 -3.32 -22.78 color f0a010ff stroke 8.14
+line -3.32 -22.78 -4.79 -28.47 color f0a010ff stroke 4.58
+line -3.32 -22.78 -5.58 -31.53 color f0a010ff stroke 1.02
+line 2.33 -14.58 4.02 -24.75 color f0a010ff stroke 8.14
+line 4.02 -24.75 5.12 -31.36 color f0a010ff stroke 4.58
+line 4.02 -24.75 5.72 -34.92 color f0a010ff stroke 1.02
+line 5.27 -14.02 9.73 -21.08 color f0a010ff stroke 8.14
+line 9.73 -21.08 12.64 -25.67 color f0a010ff stroke 4.58
+line 9.73 -21.08 14.19 -28.14 color f0a010ff stroke 1.02
+line 7.3 -12.1 11.88 -15.32 color f0a010ff stroke 8.14
+line 11.88 -15.32 14.85 -17.41 color f0a010ff stroke 4.58
+line 11.88 -15.32 16.45 -18.54 color f0a010ff stroke 1.02
+line -4.79 -10.4 -9.99 -11.7 color ffe94aff stroke 4.97
+line -9.99 -11.7 -13.37 -12.55 color ffe94aff stroke 2.82
+line -9.99 -11.7 -15.18 -13 color ffe94aff stroke 0.68
+line -3.66 -13.23 -8.57 -18.2 color ffe94aff stroke 4.97
+line -8.57 -18.2 -11.77 -21.43 color ffe94aff stroke 2.82
+line -8.57 -18.2 -13.49 -23.17 color ffe94aff stroke 0.68
+line -0.27 -14.36 -2.64 -22.16 color ffe94aff stroke 4.97
+line -2.64 -22.16 -4.19 -27.23 color ffe94aff stroke 2.82
+line -2.64 -22.16 -5.01 -29.95 color ffe94aff stroke 0.68
+line 3.12 -14.92 4.7 -24.13 color ffe94aff stroke 4.97
+line 4.7 -24.13 5.73 -30.12 color ffe94aff stroke 2.82
+line 4.7 -24.13 6.28 -33.34 color ffe94aff stroke 0.68
+line 6.06 -14.36 10.41 -20.46 color ffe94aff stroke 4.97
+line 10.41 -20.46 13.23 -24.43 color ffe94aff stroke 2.82
+line 10.41 -20.46 14.76 -26.56 color ffe94aff stroke 0.68
+line 8.09 -12.44 12.56 -14.7 color ffe94aff stroke 4.97
+line 12.56 -14.7 15.46 -16.17 color ffe94aff stroke 2.82
+line 12.56 -14.7 17.02 -16.96 color ffe94aff stroke 0.68
+line -1.29 -7.35 3.35 -6.34 color 0b0b10ff stroke 4.29
+line 4.7 -6.34 7.98 -7.24 color 0b0b10ff stroke 4.07
+line -1.06 -7.24 3.23 -6.34 color 7ae8ffff stroke 3.16
+line 4.82 -6.34 7.75 -7.13 color 7ae8ffff stroke 2.94
+line -0.38 -7.01 2.78 -6.45 color ffffffff stroke 1.58
+line 5.27 -6.45 7.3 -6.9 color ffffffff stroke 1.47
+line -1.29 -9.27 3.01 -7.46 color 0b0b10ff stroke 2.03
+line 4.59 -7.46 7.98 -8.82 color 0b0b10ff stroke 1.92
+line 1.65 -2.38 5.72 -2.61 color 0b0b10ff stroke 3.5
+line 1.65 -2.38 5.72 -2.61 color ffffffff stroke 2.26
+line 1.99 -3.62 1.99 -1.36 color 0b0b10ff stroke 0.51
+line 3.23 -3.62 3.23 -1.36 color 0b0b10ff stroke 0.51
+line 4.48 -3.62 4.48 -1.36 color 0b0b10ff stroke 0.51
+end
+attachment raze.hip.body.chest.neck.head.face.cool region
+line -5.58 -10.06 -10.66 -12.32 color 0b0b10ff stroke 10.17
+line -10.66 -12.32 -13.96 -13.79 color 0b0b10ff stroke 6.38
+line -10.66 -12.32 -15.75 -14.58 color 0b0b10ff stroke 2.6
+line -4.45 -12.89 -9.25 -18.82 color 0b0b10ff stroke 10.17
+line -9.25 -18.82 -12.37 -22.67 color 0b0b10ff stroke 6.38
+line -9.25 -18.82 -14.05 -24.75 color 0b0b10ff stroke 2.6
+line -1.06 -14.02 -3.32 -22.78 color 0b0b10ff stroke 10.17
+line -3.32 -22.78 -4.79 -28.47 color 0b0b10ff stroke 6.38
+line -3.32 -22.78 -5.58 -31.53 color 0b0b10ff stroke 2.6
+line 2.33 -14.58 4.02 -24.75 color 0b0b10ff stroke 10.17
+line 4.02 -24.75 5.12 -31.36 color 0b0b10ff stroke 6.38
+line 4.02 -24.75 5.72 -34.92 color 0b0b10ff stroke 2.6
+line 5.27 -14.02 9.73 -21.08 color 0b0b10ff stroke 10.17
+line 9.73 -21.08 12.64 -25.67 color 0b0b10ff stroke 6.38
+line 9.73 -21.08 14.19 -28.14 color 0b0b10ff stroke 2.6
+line 7.3 -12.1 11.88 -15.32 color 0b0b10ff stroke 10.17
+line 11.88 -15.32 14.85 -17.41 color 0b0b10ff stroke 6.38
+line 11.88 -15.32 16.45 -18.54 color 0b0b10ff stroke 2.6
+line -5.58 -10.06 -10.66 -12.32 color f0a010ff stroke 8.14
+line -10.66 -12.32 -13.96 -13.79 color f0a010ff stroke 4.58
+line -10.66 -12.32 -15.75 -14.58 color f0a010ff stroke 1.02
+line -4.45 -12.89 -9.25 -18.82 color f0a010ff stroke 8.14
+line -9.25 -18.82 -12.37 -22.67 color f0a010ff stroke 4.58
+line -9.25 -18.82 -14.05 -24.75 color f0a010ff stroke 1.02
+line -1.06 -14.02 -3.32 -22.78 color f0a010ff stroke 8.14
+line -3.32 -22.78 -4.79 -28.47 color f0a010ff stroke 4.58
+line -3.32 -22.78 -5.58 -31.53 color f0a010ff stroke 1.02
+line 2.33 -14.58 4.02 -24.75 color f0a010ff stroke 8.14
+line 4.02 -24.75 5.12 -31.36 color f0a010ff stroke 4.58
+line 4.02 -24.75 5.72 -34.92 color f0a010ff stroke 1.02
+line 5.27 -14.02 9.73 -21.08 color f0a010ff stroke 8.14
+line 9.73 -21.08 12.64 -25.67 color f0a010ff stroke 4.58
+line 9.73 -21.08 14.19 -28.14 color f0a010ff stroke 1.02
+line 7.3 -12.1 11.88 -15.32 color f0a010ff stroke 8.14
+line 11.88 -15.32 14.85 -17.41 color f0a010ff stroke 4.58
+line 11.88 -15.32 16.45 -18.54 color f0a010ff stroke 1.02
+line -4.79 -10.4 -9.99 -11.7 color ffe94aff stroke 4.97
+line -9.99 -11.7 -13.37 -12.55 color ffe94aff stroke 2.82
+line -9.99 -11.7 -15.18 -13 color ffe94aff stroke 0.68
+line -3.66 -13.23 -8.57 -18.2 color ffe94aff stroke 4.97
+line -8.57 -18.2 -11.77 -21.43 color ffe94aff stroke 2.82
+line -8.57 -18.2 -13.49 -23.17 color ffe94aff stroke 0.68
+line -0.27 -14.36 -2.64 -22.16 color ffe94aff stroke 4.97
+line -2.64 -22.16 -4.19 -27.23 color ffe94aff stroke 2.82
+line -2.64 -22.16 -5.01 -29.95 color ffe94aff stroke 0.68
+line 3.12 -14.92 4.7 -24.13 color ffe94aff stroke 4.97
+line 4.7 -24.13 5.73 -30.12 color ffe94aff stroke 2.82
+line 4.7 -24.13 6.28 -33.34 color ffe94aff stroke 0.68
+line 6.06 -14.36 10.41 -20.46 color ffe94aff stroke 4.97
+line 10.41 -20.46 13.23 -24.43 color ffe94aff stroke 2.82
+line 10.41 -20.46 14.76 -26.56 color ffe94aff stroke 0.68
+line 8.09 -12.44 12.56 -14.7 color ffe94aff stroke 4.97
+line 12.56 -14.7 15.46 -16.17 color ffe94aff stroke 2.82
+line 12.56 -14.7 17.02 -16.96 color ffe94aff stroke 0.68
+line -3.77 -8.03 8.43 -8.03 color 0b0b10ff stroke 1.69
+line -1.06 -6.56 1.76 -6.56 color 0b0b10ff stroke 3.28
+line 4.82 -6.56 7.42 -6.56 color 0b0b10ff stroke 3.05
+line -0.95 -7.46 -0.16 -7.46 color ffffffff stroke 0.9
+line 0.07 -6.45 0.75 -6.45 color ffffffff stroke 0.9
+line 4.93 -7.46 5.72 -7.46 color ffffffff stroke 0.9
+line 5.83 -6.45 6.51 -6.45 color ffffffff stroke 0.9
+line 1.88 -2.38 4.36 -1.93 color 0b0b10ff stroke 1.24
+line 4.36 -1.93 6.51 -3.28 color 0b0b10ff stroke 1.24
+end
 attachment raze.hip.body.chest.neck.head.face.poker region
 line -0.72 -7.8 2.67 -7.8 color 0b0b10ff stroke 1.36
 line 4.59 -7.8 7.64 -7.8 color 0b0b10ff stroke 1.24
@@ -1191,6 +1411,226 @@ line -2.75 -9.95 -2.98 -8.6 color e8281eff stroke 0.9
 line -2.08 -11.87 -1.96 -10.52 color e8281eff stroke 0.9
 line -1.96 -10.52 -0.72 -9.95 color e8281eff stroke 0.9
 end
+attachment raze.hip.body.chest.neck.head.face.charge region
+line -1.29 -7.35 3.35 -6.34 color 0b0b10ff stroke 4.29
+line 4.7 -6.34 7.98 -7.24 color 0b0b10ff stroke 4.07
+line -1.06 -7.24 3.23 -6.34 color ff6a5aff stroke 3.16
+line 4.82 -6.34 7.75 -7.13 color ff6a5aff stroke 2.94
+line -0.38 -7.01 2.78 -6.45 color ffffffff stroke 1.58
+line 5.27 -6.45 7.3 -6.9 color ffffffff stroke 1.47
+line -1.62 -10.29 3.12 -7.8 color 0b0b10ff stroke 1.81
+line 4.59 -7.8 7.98 -9.72 color 0b0b10ff stroke 1.69
+line 2.56 -2.83 4.93 -2.61 color 0b0b10ff stroke 6.1
+line 2.56 -2.83 4.93 -2.61 color 9c1430ff stroke 4.63
+line 2.89 -1.36 4.48 -1.25 color ff8c96ff stroke 1.81
+line 1.65 -4.3 5.83 -4.08 color ffffffff stroke 1.13
+line -4 -10.74 -2.75 -9.95 color e8281eff stroke 0.9
+line -2.75 -9.95 -2.98 -8.6 color e8281eff stroke 0.9
+line -2.08 -11.87 -1.96 -10.52 color e8281eff stroke 0.9
+line -1.96 -10.52 -0.72 -9.95 color e8281eff stroke 0.9
+end
+attachment raze.hip.body.chest.neck.head.face.super region
+line -5.58 -10.06 -10.66 -12.32 color 0b0b10ff stroke 10.17
+line -10.66 -12.32 -13.96 -13.79 color 0b0b10ff stroke 6.38
+line -10.66 -12.32 -15.75 -14.58 color 0b0b10ff stroke 2.6
+line -4.45 -12.89 -9.25 -18.82 color 0b0b10ff stroke 10.17
+line -9.25 -18.82 -12.37 -22.67 color 0b0b10ff stroke 6.38
+line -9.25 -18.82 -14.05 -24.75 color 0b0b10ff stroke 2.6
+line -1.06 -14.02 -3.32 -22.78 color 0b0b10ff stroke 10.17
+line -3.32 -22.78 -4.79 -28.47 color 0b0b10ff stroke 6.38
+line -3.32 -22.78 -5.58 -31.53 color 0b0b10ff stroke 2.6
+line 2.33 -14.58 4.02 -24.75 color 0b0b10ff stroke 10.17
+line 4.02 -24.75 5.12 -31.36 color 0b0b10ff stroke 6.38
+line 4.02 -24.75 5.72 -34.92 color 0b0b10ff stroke 2.6
+line 5.27 -14.02 9.73 -21.08 color 0b0b10ff stroke 10.17
+line 9.73 -21.08 12.64 -25.67 color 0b0b10ff stroke 6.38
+line 9.73 -21.08 14.19 -28.14 color 0b0b10ff stroke 2.6
+line 7.3 -12.1 11.88 -15.32 color 0b0b10ff stroke 10.17
+line 11.88 -15.32 14.85 -17.41 color 0b0b10ff stroke 6.38
+line 11.88 -15.32 16.45 -18.54 color 0b0b10ff stroke 2.6
+line -5.58 -10.06 -10.66 -12.32 color f0a010ff stroke 8.14
+line -10.66 -12.32 -13.96 -13.79 color f0a010ff stroke 4.58
+line -10.66 -12.32 -15.75 -14.58 color f0a010ff stroke 1.02
+line -4.45 -12.89 -9.25 -18.82 color f0a010ff stroke 8.14
+line -9.25 -18.82 -12.37 -22.67 color f0a010ff stroke 4.58
+line -9.25 -18.82 -14.05 -24.75 color f0a010ff stroke 1.02
+line -1.06 -14.02 -3.32 -22.78 color f0a010ff stroke 8.14
+line -3.32 -22.78 -4.79 -28.47 color f0a010ff stroke 4.58
+line -3.32 -22.78 -5.58 -31.53 color f0a010ff stroke 1.02
+line 2.33 -14.58 4.02 -24.75 color f0a010ff stroke 8.14
+line 4.02 -24.75 5.12 -31.36 color f0a010ff stroke 4.58
+line 4.02 -24.75 5.72 -34.92 color f0a010ff stroke 1.02
+line 5.27 -14.02 9.73 -21.08 color f0a010ff stroke 8.14
+line 9.73 -21.08 12.64 -25.67 color f0a010ff stroke 4.58
+line 9.73 -21.08 14.19 -28.14 color f0a010ff stroke 1.02
+line 7.3 -12.1 11.88 -15.32 color f0a010ff stroke 8.14
+line 11.88 -15.32 14.85 -17.41 color f0a010ff stroke 4.58
+line 11.88 -15.32 16.45 -18.54 color f0a010ff stroke 1.02
+line -4.79 -10.4 -9.99 -11.7 color ffe94aff stroke 4.97
+line -9.99 -11.7 -13.37 -12.55 color ffe94aff stroke 2.82
+line -9.99 -11.7 -15.18 -13 color ffe94aff stroke 0.68
+line -3.66 -13.23 -8.57 -18.2 color ffe94aff stroke 4.97
+line -8.57 -18.2 -11.77 -21.43 color ffe94aff stroke 2.82
+line -8.57 -18.2 -13.49 -23.17 color ffe94aff stroke 0.68
+line -0.27 -14.36 -2.64 -22.16 color ffe94aff stroke 4.97
+line -2.64 -22.16 -4.19 -27.23 color ffe94aff stroke 2.82
+line -2.64 -22.16 -5.01 -29.95 color ffe94aff stroke 0.68
+line 3.12 -14.92 4.7 -24.13 color ffe94aff stroke 4.97
+line 4.7 -24.13 5.73 -30.12 color ffe94aff stroke 2.82
+line 4.7 -24.13 6.28 -33.34 color ffe94aff stroke 0.68
+line 6.06 -14.36 10.41 -20.46 color ffe94aff stroke 4.97
+line 10.41 -20.46 13.23 -24.43 color ffe94aff stroke 2.82
+line 10.41 -20.46 14.76 -26.56 color ffe94aff stroke 0.68
+line 8.09 -12.44 12.56 -14.7 color ffe94aff stroke 4.97
+line 12.56 -14.7 15.46 -16.17 color ffe94aff stroke 2.82
+line 12.56 -14.7 17.02 -16.96 color ffe94aff stroke 0.68
+line -1.29 -7.35 3.35 -6.34 color 0b0b10ff stroke 4.29
+line 4.7 -6.34 7.98 -7.24 color 0b0b10ff stroke 4.07
+line -1.06 -7.24 3.23 -6.34 color ff6a5aff stroke 3.16
+line 4.82 -6.34 7.75 -7.13 color ff6a5aff stroke 2.94
+line -0.38 -7.01 2.78 -6.45 color ffffffff stroke 1.58
+line 5.27 -6.45 7.3 -6.9 color ffffffff stroke 1.47
+line -1.62 -10.29 3.12 -7.8 color 0b0b10ff stroke 1.81
+line 4.59 -7.8 7.98 -9.72 color 0b0b10ff stroke 1.69
+line 2.56 -2.83 4.93 -2.61 color 0b0b10ff stroke 6.1
+line 2.56 -2.83 4.93 -2.61 color 9c1430ff stroke 4.63
+line 2.89 -1.36 4.48 -1.25 color ff8c96ff stroke 1.81
+line 1.65 -4.3 5.83 -4.08 color ffffffff stroke 1.13
+end
+attachment raze.hip.body.chest.neck.head.face.beam region
+line -5.58 -10.06 -10.66 -12.32 color 0b0b10ff stroke 10.17
+line -10.66 -12.32 -13.96 -13.79 color 0b0b10ff stroke 6.38
+line -10.66 -12.32 -15.75 -14.58 color 0b0b10ff stroke 2.6
+line -4.45 -12.89 -9.25 -18.82 color 0b0b10ff stroke 10.17
+line -9.25 -18.82 -12.37 -22.67 color 0b0b10ff stroke 6.38
+line -9.25 -18.82 -14.05 -24.75 color 0b0b10ff stroke 2.6
+line -1.06 -14.02 -3.32 -22.78 color 0b0b10ff stroke 10.17
+line -3.32 -22.78 -4.79 -28.47 color 0b0b10ff stroke 6.38
+line -3.32 -22.78 -5.58 -31.53 color 0b0b10ff stroke 2.6
+line 2.33 -14.58 4.02 -24.75 color 0b0b10ff stroke 10.17
+line 4.02 -24.75 5.12 -31.36 color 0b0b10ff stroke 6.38
+line 4.02 -24.75 5.72 -34.92 color 0b0b10ff stroke 2.6
+line 5.27 -14.02 9.73 -21.08 color 0b0b10ff stroke 10.17
+line 9.73 -21.08 12.64 -25.67 color 0b0b10ff stroke 6.38
+line 9.73 -21.08 14.19 -28.14 color 0b0b10ff stroke 2.6
+line 7.3 -12.1 11.88 -15.32 color 0b0b10ff stroke 10.17
+line 11.88 -15.32 14.85 -17.41 color 0b0b10ff stroke 6.38
+line 11.88 -15.32 16.45 -18.54 color 0b0b10ff stroke 2.6
+line -5.58 -10.06 -10.66 -12.32 color f0a010ff stroke 8.14
+line -10.66 -12.32 -13.96 -13.79 color f0a010ff stroke 4.58
+line -10.66 -12.32 -15.75 -14.58 color f0a010ff stroke 1.02
+line -4.45 -12.89 -9.25 -18.82 color f0a010ff stroke 8.14
+line -9.25 -18.82 -12.37 -22.67 color f0a010ff stroke 4.58
+line -9.25 -18.82 -14.05 -24.75 color f0a010ff stroke 1.02
+line -1.06 -14.02 -3.32 -22.78 color f0a010ff stroke 8.14
+line -3.32 -22.78 -4.79 -28.47 color f0a010ff stroke 4.58
+line -3.32 -22.78 -5.58 -31.53 color f0a010ff stroke 1.02
+line 2.33 -14.58 4.02 -24.75 color f0a010ff stroke 8.14
+line 4.02 -24.75 5.12 -31.36 color f0a010ff stroke 4.58
+line 4.02 -24.75 5.72 -34.92 color f0a010ff stroke 1.02
+line 5.27 -14.02 9.73 -21.08 color f0a010ff stroke 8.14
+line 9.73 -21.08 12.64 -25.67 color f0a010ff stroke 4.58
+line 9.73 -21.08 14.19 -28.14 color f0a010ff stroke 1.02
+line 7.3 -12.1 11.88 -15.32 color f0a010ff stroke 8.14
+line 11.88 -15.32 14.85 -17.41 color f0a010ff stroke 4.58
+line 11.88 -15.32 16.45 -18.54 color f0a010ff stroke 1.02
+line -4.79 -10.4 -9.99 -11.7 color ffe94aff stroke 4.97
+line -9.99 -11.7 -13.37 -12.55 color ffe94aff stroke 2.82
+line -9.99 -11.7 -15.18 -13 color ffe94aff stroke 0.68
+line -3.66 -13.23 -8.57 -18.2 color ffe94aff stroke 4.97
+line -8.57 -18.2 -11.77 -21.43 color ffe94aff stroke 2.82
+line -8.57 -18.2 -13.49 -23.17 color ffe94aff stroke 0.68
+line -0.27 -14.36 -2.64 -22.16 color ffe94aff stroke 4.97
+line -2.64 -22.16 -4.19 -27.23 color ffe94aff stroke 2.82
+line -2.64 -22.16 -5.01 -29.95 color ffe94aff stroke 0.68
+line 3.12 -14.92 4.7 -24.13 color ffe94aff stroke 4.97
+line 4.7 -24.13 5.73 -30.12 color ffe94aff stroke 2.82
+line 4.7 -24.13 6.28 -33.34 color ffe94aff stroke 0.68
+line 6.06 -14.36 10.41 -20.46 color ffe94aff stroke 4.97
+line 10.41 -20.46 13.23 -24.43 color ffe94aff stroke 2.82
+line 10.41 -20.46 14.76 -26.56 color ffe94aff stroke 0.68
+line 8.09 -12.44 12.56 -14.7 color ffe94aff stroke 4.97
+line 12.56 -14.7 15.46 -16.17 color ffe94aff stroke 2.82
+line 12.56 -14.7 17.02 -16.96 color ffe94aff stroke 0.68
+line -1.29 -7.35 3.35 -6.34 color 0b0b10ff stroke 4.29
+line 4.7 -6.34 7.98 -7.24 color 0b0b10ff stroke 4.07
+line -1.06 -7.24 3.23 -6.34 color ff6a5aff stroke 3.16
+line 4.82 -6.34 7.75 -7.13 color ff6a5aff stroke 2.94
+line -0.38 -7.01 2.78 -6.45 color ffffffff stroke 1.58
+line 5.27 -6.45 7.3 -6.9 color ffffffff stroke 1.47
+line -1.29 -9.27 3.01 -7.46 color 0b0b10ff stroke 2.03
+line 4.59 -7.46 7.98 -8.82 color 0b0b10ff stroke 1.92
+line 1.65 -2.38 5.72 -2.61 color 0b0b10ff stroke 3.5
+line 1.65 -2.38 5.72 -2.61 color ffffffff stroke 2.26
+line 1.99 -3.62 1.99 -1.36 color 0b0b10ff stroke 0.51
+line 3.23 -3.62 3.23 -1.36 color 0b0b10ff stroke 0.51
+line 4.48 -3.62 4.48 -1.36 color 0b0b10ff stroke 0.51
+end
+attachment raze.hip.body.chest.neck.head.face.cool region
+line -5.58 -10.06 -10.66 -12.32 color 0b0b10ff stroke 10.17
+line -10.66 -12.32 -13.96 -13.79 color 0b0b10ff stroke 6.38
+line -10.66 -12.32 -15.75 -14.58 color 0b0b10ff stroke 2.6
+line -4.45 -12.89 -9.25 -18.82 color 0b0b10ff stroke 10.17
+line -9.25 -18.82 -12.37 -22.67 color 0b0b10ff stroke 6.38
+line -9.25 -18.82 -14.05 -24.75 color 0b0b10ff stroke 2.6
+line -1.06 -14.02 -3.32 -22.78 color 0b0b10ff stroke 10.17
+line -3.32 -22.78 -4.79 -28.47 color 0b0b10ff stroke 6.38
+line -3.32 -22.78 -5.58 -31.53 color 0b0b10ff stroke 2.6
+line 2.33 -14.58 4.02 -24.75 color 0b0b10ff stroke 10.17
+line 4.02 -24.75 5.12 -31.36 color 0b0b10ff stroke 6.38
+line 4.02 -24.75 5.72 -34.92 color 0b0b10ff stroke 2.6
+line 5.27 -14.02 9.73 -21.08 color 0b0b10ff stroke 10.17
+line 9.73 -21.08 12.64 -25.67 color 0b0b10ff stroke 6.38
+line 9.73 -21.08 14.19 -28.14 color 0b0b10ff stroke 2.6
+line 7.3 -12.1 11.88 -15.32 color 0b0b10ff stroke 10.17
+line 11.88 -15.32 14.85 -17.41 color 0b0b10ff stroke 6.38
+line 11.88 -15.32 16.45 -18.54 color 0b0b10ff stroke 2.6
+line -5.58 -10.06 -10.66 -12.32 color f0a010ff stroke 8.14
+line -10.66 -12.32 -13.96 -13.79 color f0a010ff stroke 4.58
+line -10.66 -12.32 -15.75 -14.58 color f0a010ff stroke 1.02
+line -4.45 -12.89 -9.25 -18.82 color f0a010ff stroke 8.14
+line -9.25 -18.82 -12.37 -22.67 color f0a010ff stroke 4.58
+line -9.25 -18.82 -14.05 -24.75 color f0a010ff stroke 1.02
+line -1.06 -14.02 -3.32 -22.78 color f0a010ff stroke 8.14
+line -3.32 -22.78 -4.79 -28.47 color f0a010ff stroke 4.58
+line -3.32 -22.78 -5.58 -31.53 color f0a010ff stroke 1.02
+line 2.33 -14.58 4.02 -24.75 color f0a010ff stroke 8.14
+line 4.02 -24.75 5.12 -31.36 color f0a010ff stroke 4.58
+line 4.02 -24.75 5.72 -34.92 color f0a010ff stroke 1.02
+line 5.27 -14.02 9.73 -21.08 color f0a010ff stroke 8.14
+line 9.73 -21.08 12.64 -25.67 color f0a010ff stroke 4.58
+line 9.73 -21.08 14.19 -28.14 color f0a010ff stroke 1.02
+line 7.3 -12.1 11.88 -15.32 color f0a010ff stroke 8.14
+line 11.88 -15.32 14.85 -17.41 color f0a010ff stroke 4.58
+line 11.88 -15.32 16.45 -18.54 color f0a010ff stroke 1.02
+line -4.79 -10.4 -9.99 -11.7 color ffe94aff stroke 4.97
+line -9.99 -11.7 -13.37 -12.55 color ffe94aff stroke 2.82
+line -9.99 -11.7 -15.18 -13 color ffe94aff stroke 0.68
+line -3.66 -13.23 -8.57 -18.2 color ffe94aff stroke 4.97
+line -8.57 -18.2 -11.77 -21.43 color ffe94aff stroke 2.82
+line -8.57 -18.2 -13.49 -23.17 color ffe94aff stroke 0.68
+line -0.27 -14.36 -2.64 -22.16 color ffe94aff stroke 4.97
+line -2.64 -22.16 -4.19 -27.23 color ffe94aff stroke 2.82
+line -2.64 -22.16 -5.01 -29.95 color ffe94aff stroke 0.68
+line 3.12 -14.92 4.7 -24.13 color ffe94aff stroke 4.97
+line 4.7 -24.13 5.73 -30.12 color ffe94aff stroke 2.82
+line 4.7 -24.13 6.28 -33.34 color ffe94aff stroke 0.68
+line 6.06 -14.36 10.41 -20.46 color ffe94aff stroke 4.97
+line 10.41 -20.46 13.23 -24.43 color ffe94aff stroke 2.82
+line 10.41 -20.46 14.76 -26.56 color ffe94aff stroke 0.68
+line 8.09 -12.44 12.56 -14.7 color ffe94aff stroke 4.97
+line 12.56 -14.7 15.46 -16.17 color ffe94aff stroke 2.82
+line 12.56 -14.7 17.02 -16.96 color ffe94aff stroke 0.68
+line -3.77 -8.03 8.43 -8.03 color 0b0b10ff stroke 1.69
+line -1.06 -6.56 1.76 -6.56 color 0b0b10ff stroke 3.28
+line 4.82 -6.56 7.42 -6.56 color 0b0b10ff stroke 3.05
+line -0.95 -7.46 -0.16 -7.46 color ffffffff stroke 0.9
+line 0.07 -6.45 0.75 -6.45 color ffffffff stroke 0.9
+line 4.93 -7.46 5.72 -7.46 color ffffffff stroke 0.9
+line 5.83 -6.45 6.51 -6.45 color ffffffff stroke 0.9
+line 1.88 -2.38 4.36 -1.93 color 0b0b10ff stroke 1.24
+line 4.36 -1.93 6.51 -3.28 color 0b0b10ff stroke 1.24
+end
 attachment raze.hip.body.chest.neck.head.face.poker region
 line -0.72 -7.8 2.67 -7.8 color 0b0b10ff stroke 1.36
 line 4.59 -7.8 7.64 -7.8 color 0b0b10ff stroke 1.24
@@ -1259,6 +1699,1687 @@ line 0 4 0 7 color 0a78c0ff stroke 1
 line 0.85 4 0.85 5.9 color 0a78c0ff stroke 1
 line 1.7 4 1.7 5.9 color 0a78c0ff stroke 1
 end
+end
+animation charge
+time 0
+raze.hip.body.chest.neck.arm.front.fore.hand.attachment(fist)
+raze.hip.body.chest.neck.arm.back.fore.hand.attachment(fist)
+raze.hip.body.chest.neck.head.face.attachment(grit)
+raze.hip.body.rotate(deg 3) curve bezier 0.04 3 0.08 1.818
+raze.hip.body.chest.rotate(deg 0) curve bezier 0.0433 0 0.0867 -0.801
+raze.hip.body.chest.neck.head.rotate(deg 0.4) curve bezier 0.05 0.4 0.1 -13.014
+raze.hip.body.chest.neck.arm.front.rotate(deg 2.4) curve bezier 0.045 2.4 0.09 41.625
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.7) curve bezier 0.0517 -3.7 0.1033 16.2
+raze.hip.body.chest.neck.arm.back.rotate(deg 11.5) curve bezier 0.0475 11.5 0.095 -14.037
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg -14) curve bezier 0.0542 -14 0.1083 42.126
+raze.hip.leg.front.rotate(deg -20.9) curve bezier 0.04 -20.9 0.08 -17.279
+raze.hip.leg.front.shin.rotate(deg 20.4) curve bezier 0.04 20.4 0.08 20.104
+raze.hip.leg.back.rotate(deg -25.2) curve bezier 0.04 -25.2 0.08 -2.141
+raze.hip.leg.back.shin.rotate(deg 42.5) curve bezier 0.04 42.5 0.08 5.177
+raze.hip.translate(px 0 2.5) curve bezier 0.04 0 0.08 0 0.04 2.5 0.08 4.466
+raze.hip.leg.front.shin.foot.rotate(deg -3.5) curve bezier 0.04 -3.5 0.08 -6.826
+raze.hip.leg.back.shin.foot.rotate(deg -47.3) curve bezier 0.04 -47.3 0.08 -33.036
+time 0.12
+raze.hip.body.chest.neck.head.face.attachment(charge)
+raze.hip.body.rotate(deg 1.08) curve bezier 0.1311 0.875 0.1422 0.192
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.1311 -15.645 0.1422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.1311 19.971 0.1422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.1311 8.259 0.1422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.1311 -11.657 0.1422 -8
+raze.hip.translate(px 0 5.16) curve bezier 0.1311 0 0.1422 0 0.1311 5.353 0.1422 5.158
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.1311 -8.326 0.1422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.1311 -26.603 0.1422 -28
+time 0.13
+raze.hip.body.chest.rotate(deg -0.78) curve bezier 0.1411 -0.775 0.1522 0.118
+time 0.135
+raze.hip.body.chest.neck.arm.front.rotate(deg 56.59) curve bezier 0.1461 60.281 0.1572 58.432
+time 0.1425
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.77) curve bezier 0.1536 -24.811 0.1647 -20.818
+time 0.15
+raze.hip.body.chest.neck.head.rotate(deg -18.66) curve bezier 0.1611 -19.914 0.1722 -20.277
+time 0.1533
+raze.hip.body.rotate(deg 0.17) curve bezier 0.1644 0.148 0.1756 0.987
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.1644 -16 0.1756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.1644 20 0.1756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.1644 6 0.1756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.1644 -8 0.1756 -8
+raze.hip.translate(px 0 5.16) curve bezier 0.1644 0 0.1756 0 0.1644 5.162 0.1756 5.167
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.1644 -8 0.1756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.1644 -28 0.1756 -28
+time 0.155
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.89) curve bezier 0.1661 24.327 0.1772 20.675
+time 0.1625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.73) curve bezier 0.1736 66.952 0.1847 60.49
+time 0.1633
+raze.hip.body.chest.rotate(deg 0.08) curve bezier 0.1744 0.042 0.1856 -0.988
+time 0.1683
+raze.hip.body.chest.neck.arm.front.rotate(deg 58.37) curve bezier 0.1794 58.308 0.1906 56.248
+time 0.1758
+raze.hip.body.chest.neck.arm.back.rotate(deg -20.82) curve bezier 0.1869 -20.822 0.1981 -22.812
+time 0.1833
+raze.hip.body.chest.neck.head.rotate(deg -20.3) curve bezier 0.1944 -20.323 0.2056 -18.75
+time 0.1867
+raze.hip.body.rotate(deg 0.95) curve bezier 0.1978 0.913 0.2089 -0.027
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.1978 -16 0.2089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.1978 20 0.2089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.1978 6 0.2089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.1978 -8 0.2089 -8
+raze.hip.translate(px 0 5.17) curve bezier 0.1978 0 0.2089 0 0.1978 5.173 0.2089 5.177
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.1978 -8 0.2089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.1978 -28 0.2089 -28
+time 0.1883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 20.68) curve bezier 0.1994 20.685 0.2106 22.953
+time 0.1958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 60.48) curve bezier 0.2069 60.47 0.2181 62.718
+time 0.1967
+raze.hip.body.chest.rotate(deg -1.01) curve bezier 0.2078 -1.032 0.2189 -0.012
+time 0.2017
+raze.hip.body.chest.neck.arm.front.rotate(deg 56.22) curve bezier 0.2128 56.192 0.2239 58.26
+time 0.2092
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.78) curve bezier 0.2203 -22.748 0.2314 -20.628
+time 0.2167
+raze.hip.body.chest.neck.head.rotate(deg -18.8) curve bezier 0.2278 -18.85 0.2389 -20.577
+time 0.22
+raze.hip.body.rotate(deg -0.05) curve bezier 0.2311 -0.073 0.2422 0.848
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.2311 -16 0.2422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.2311 20 0.2422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.2311 6 0.2422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.2311 -8 0.2422 -8
+raze.hip.translate(px 0 5.18) curve bezier 0.2311 0 0.2422 0 0.2311 5.183 0.2422 5.187
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.2311 -8 0.2422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.2311 -28 0.2422 -28
+time 0.2217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.92) curve bezier 0.2328 22.887 0.2439 20.477
+time 0.2292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.67) curve bezier 0.2403 62.622 0.2514 60.2
+time 0.23
+raze.hip.body.chest.rotate(deg -0.05) curve bezier 0.2411 -0.088 0.2522 -1.22
+time 0.235
+raze.hip.body.chest.neck.arm.front.rotate(deg 58.2) curve bezier 0.2461 58.14 0.2572 55.888
+time 0.2425
+raze.hip.body.chest.neck.arm.back.rotate(deg -20.63) curve bezier 0.2536 -20.632 0.2647 -22.822
+time 0.25
+raze.hip.body.chest.neck.head.rotate(deg -20.6) curve bezier 0.2611 -20.623 0.2722 -18.89
+time 0.2533
+raze.hip.body.rotate(deg 0.81) curve bezier 0.2644 0.772 0.2756 -0.258
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.2644 -16 0.2756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.2644 20 0.2756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.2644 6 0.2756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.2644 -8 0.2756 -8
+raze.hip.translate(px 0 5.19) curve bezier 0.2644 0 0.2756 0 0.2644 5.193 0.2756 5.197
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.2644 -8 0.2756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.2644 -28 0.2756 -28
+time 0.255
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 20.48) curve bezier 0.2661 20.483 0.2772 22.973
+time 0.2625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 60.19) curve bezier 0.2736 60.18 0.2847 62.658
+time 0.2633
+raze.hip.body.chest.rotate(deg -1.24) curve bezier 0.2744 -1.26 0.2856 -0.132
+time 0.2683
+raze.hip.body.chest.neck.arm.front.rotate(deg 55.86) curve bezier 0.2794 55.832 0.2906 58.092
+time 0.2758
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.79) curve bezier 0.2869 -22.758 0.2981 -20.438
+time 0.2833
+raze.hip.body.chest.neck.head.rotate(deg -18.94) curve bezier 0.2944 -18.99 0.3056 -20.877
+time 0.2867
+raze.hip.body.rotate(deg -0.28) curve bezier 0.2978 -0.302 0.3089 0.717
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.2978 -16 0.3089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.2978 20 0.3089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.2978 6 0.3089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.2978 -8 0.3089 -8
+raze.hip.translate(px 0 5.2) curve bezier 0.2978 0 0.3089 0 0.2978 5.203 0.3089 5.208
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.2978 -8 0.3089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.2978 -28 0.3089 -28
+time 0.2883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.94) curve bezier 0.2994 22.907 0.3106 20.275
+time 0.2958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.61) curve bezier 0.3069 62.562 0.3181 59.912
+time 0.2967
+raze.hip.body.chest.rotate(deg -0.17) curve bezier 0.3078 -0.208 0.3189 -1.448
+time 0.3017
+raze.hip.body.chest.neck.arm.front.rotate(deg 58.03) curve bezier 0.3128 57.968 0.3239 55.517
+time 0.3092
+raze.hip.body.chest.neck.arm.back.rotate(deg -20.44) curve bezier 0.3203 -20.442 0.3314 -22.832
+time 0.3167
+raze.hip.body.chest.neck.head.rotate(deg -20.9) curve bezier 0.3278 -20.923 0.3389 -19.03
+time 0.32
+raze.hip.body.rotate(deg 0.68) curve bezier 0.3311 0.643 0.3422 -0.478
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.3311 -16 0.3422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.3311 20 0.3422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.3311 6 0.3422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.3311 -8 0.3422 -8
+raze.hip.translate(px 0 5.21) curve bezier 0.3311 0 0.3422 0 0.3311 5.212 0.3422 5.208
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.3311 -8 0.3422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.3311 -28 0.3422 -28
+time 0.3217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 20.28) curve bezier 0.3328 20.285 0.3439 23.003
+time 0.3292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 59.9) curve bezier 0.3403 59.888 0.3514 62.588
+time 0.33
+raze.hip.body.chest.rotate(deg -1.47) curve bezier 0.3411 -1.492 0.3522 -0.262
+time 0.335
+raze.hip.body.chest.neck.arm.front.rotate(deg 55.49) curve bezier 0.3461 55.463 0.3572 57.932
+time 0.3425
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.8) curve bezier 0.3536 -22.768 0.3647 -20.248
+time 0.35
+raze.hip.body.chest.neck.head.rotate(deg -19.08) curve bezier 0.3611 -19.13 0.3722 -21.177
+time 0.3533
+raze.hip.body.rotate(deg -0.5) curve bezier 0.3644 -0.522 0.3756 0.587
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.3644 -16 0.3756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.3644 20 0.3756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.3644 6 0.3756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.3644 -8 0.3756 -8
+raze.hip.translate(px 0 5.21) curve bezier 0.3644 0 0.3756 0 0.3644 5.212 0.3756 5.217
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.3644 -8 0.3756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.3644 -28 0.3756 -28
+time 0.355
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.97) curve bezier 0.3661 22.937 0.3772 20.077
+time 0.3625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.54) curve bezier 0.3736 62.492 0.3847 59.62
+time 0.3633
+raze.hip.body.chest.rotate(deg -0.3) curve bezier 0.3744 -0.338 0.3856 -1.678
+time 0.3683
+raze.hip.body.chest.neck.arm.front.rotate(deg 57.87) curve bezier 0.3794 57.808 0.3906 55.148
+time 0.3758
+raze.hip.body.chest.neck.arm.back.rotate(deg -20.25) curve bezier 0.3869 -20.252 0.3981 -22.842
+time 0.3833
+raze.hip.body.chest.neck.head.rotate(deg -21.2) curve bezier 0.3944 -21.223 0.4056 -19.17
+time 0.3867
+raze.hip.body.rotate(deg 0.55) curve bezier 0.3978 0.513 0.4089 -0.697
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.3978 -16 0.4089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.3978 20 0.4089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.3978 6 0.4089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.3978 -8 0.4089 -8
+raze.hip.translate(px 0 5.22) curve bezier 0.3978 0 0.4089 0 0.3978 5.223 0.4089 5.227
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.3978 -8 0.4089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.3978 -28 0.4089 -28
+time 0.3883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 20.08) curve bezier 0.3994 20.083 0.4106 23.023
+time 0.3958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 59.61) curve bezier 0.4069 59.6 0.4181 62.528
+time 0.3967
+raze.hip.body.chest.rotate(deg -1.7) curve bezier 0.4078 -1.722 0.4189 -0.393
+time 0.4017
+raze.hip.body.chest.neck.arm.front.rotate(deg 55.12) curve bezier 0.4128 55.092 0.4239 57.76
+time 0.4092
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.81) curve bezier 0.4203 -22.778 0.4314 -20.057
+time 0.4167
+raze.hip.body.chest.neck.head.rotate(deg -19.22) curve bezier 0.4278 -19.27 0.4389 -21.475
+time 0.42
+raze.hip.body.rotate(deg -0.72) curve bezier 0.4311 -0.743 0.4422 0.447
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.4311 -16 0.4422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.4311 20 0.4422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.4311 6 0.4422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.4311 -8 0.4422 -8
+raze.hip.translate(px 0 5.23) curve bezier 0.4311 0 0.4422 0 0.4311 5.233 0.4422 5.237
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.4311 -8 0.4422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.4311 -28 0.4422 -28
+time 0.4217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.99) curve bezier 0.4328 22.957 0.4439 19.875
+time 0.4292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.48) curve bezier 0.4403 62.432 0.4514 59.332
+time 0.43
+raze.hip.body.chest.rotate(deg -0.43) curve bezier 0.4411 -0.467 0.4522 -1.898
+time 0.435
+raze.hip.body.chest.neck.arm.front.rotate(deg 57.7) curve bezier 0.4461 57.64 0.4572 54.788
+time 0.4425
+raze.hip.body.chest.neck.arm.back.rotate(deg -20.06) curve bezier 0.4536 -20.063 0.4647 -22.862
+time 0.45
+raze.hip.body.chest.neck.head.rotate(deg -21.5) curve bezier 0.4611 -21.525 0.4722 -19.318
+time 0.4533
+raze.hip.body.rotate(deg 0.41) curve bezier 0.4644 0.373 0.4756 -0.918
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.4644 -16 0.4756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.4644 20 0.4756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.4644 6 0.4756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.4644 -8 0.4756 -8
+raze.hip.translate(px 0 5.24) curve bezier 0.4644 0 0.4756 0 0.4644 5.243 0.4756 5.248
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.4644 -8 0.4756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.4644 -28 0.4756 -28
+time 0.455
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 19.88) curve bezier 0.4661 19.885 0.4772 23.055
+time 0.4625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 59.32) curve bezier 0.4736 59.308 0.4847 62.46
+time 0.4633
+raze.hip.body.chest.rotate(deg -1.92) curve bezier 0.4744 -1.942 0.4856 -0.522
+time 0.4683
+raze.hip.body.chest.neck.arm.front.rotate(deg 54.76) curve bezier 0.4794 54.732 0.4906 57.592
+time 0.4758
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.83) curve bezier 0.4869 -22.798 0.4981 -19.868
+time 0.4833
+raze.hip.body.chest.neck.head.rotate(deg -19.37) curve bezier 0.4944 -19.422 0.5056 -21.787
+time 0.4867
+raze.hip.body.rotate(deg -0.94) curve bezier 0.4978 -0.962 0.5089 0.317
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.4978 -16 0.5089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.4978 20 0.5089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.4978 6 0.5089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.4978 -8 0.5089 -8
+raze.hip.translate(px 0 5.25) curve bezier 0.4978 0 0.5089 0 0.4978 5.252 0.5089 5.248
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.4978 -8 0.5089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.4978 -28 0.5089 -28
+time 0.4883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.02) curve bezier 0.4994 22.985 0.5106 19.667
+time 0.4958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.41) curve bezier 0.5069 62.36 0.5181 59.03
+time 0.4967
+raze.hip.body.chest.rotate(deg -0.56) curve bezier 0.5078 -0.598 0.5189 -2.128
+time 0.5017
+raze.hip.body.chest.neck.arm.front.rotate(deg 57.53) curve bezier 0.5128 57.468 0.5239 54.417
+time 0.5092
+raze.hip.body.chest.neck.arm.back.rotate(deg -19.87) curve bezier 0.5203 -19.872 0.5314 -22.872
+time 0.5167
+raze.hip.body.chest.neck.head.rotate(deg -21.81) curve bezier 0.5278 -21.833 0.5389 -19.46
+time 0.52
+raze.hip.body.rotate(deg 0.28) curve bezier 0.5311 0.243 0.5422 -1.137
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.5311 -16 0.5422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.5311 20 0.5422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.5311 6 0.5422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.5311 -8 0.5422 -8
+raze.hip.translate(px 0 5.25) curve bezier 0.5311 0 0.5422 0 0.5311 5.252 0.5422 5.257
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.5311 -8 0.5422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.5311 -28 0.5422 -28
+time 0.5217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 19.67) curve bezier 0.5328 19.673 0.5439 23.073
+time 0.5292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 59.02) curve bezier 0.5403 59.01 0.5514 62.398
+time 0.53
+raze.hip.body.chest.rotate(deg -2.15) curve bezier 0.5411 -2.172 0.5522 -0.652
+time 0.535
+raze.hip.body.chest.neck.arm.front.rotate(deg 54.39) curve bezier 0.5461 54.363 0.5572 57.432
+time 0.5425
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.84) curve bezier 0.5536 -22.808 0.5647 -19.678
+time 0.55
+raze.hip.body.chest.neck.head.rotate(deg -19.51) curve bezier 0.5611 -19.56 0.5722 -22.087
+time 0.5533
+raze.hip.body.rotate(deg -1.16) curve bezier 0.5644 -1.183 0.5756 0.177
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.5644 -16 0.5756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.5644 20 0.5756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.5644 6 0.5756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.5644 -8 0.5756 -8
+raze.hip.translate(px 0 5.26) curve bezier 0.5644 0 0.5756 0 0.5644 5.263 0.5756 5.267
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.5644 -8 0.5756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.5644 -28 0.5756 -28
+time 0.555
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.04) curve bezier 0.5661 23.007 0.5772 19.465
+time 0.5625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.35) curve bezier 0.5736 62.302 0.5847 58.742
+time 0.5633
+raze.hip.body.chest.rotate(deg -0.69) curve bezier 0.5744 -0.728 0.5856 -2.36
+time 0.5683
+raze.hip.body.chest.neck.arm.front.rotate(deg 57.37) curve bezier 0.5794 57.308 0.5906 54.048
+time 0.5758
+raze.hip.body.chest.neck.arm.back.rotate(deg -19.68) curve bezier 0.5869 -19.682 0.5981 -22.882
+time 0.5833
+raze.hip.body.chest.neck.head.rotate(deg -22.11) curve bezier 0.5944 -22.133 0.6056 -19.6
+time 0.5867
+raze.hip.body.rotate(deg 0.14) curve bezier 0.5978 0.103 0.6089 -1.358
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.5978 -16 0.6089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.5978 20 0.6089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.5978 6 0.6089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.5978 -8 0.6089 -8
+raze.hip.translate(px 0 5.27) curve bezier 0.5978 0 0.6089 0 0.5978 5.273 0.6089 5.277
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.5978 -8 0.6089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.5978 -28 0.6089 -28
+time 0.5883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 19.47) curve bezier 0.5994 19.475 0.6106 23.103
+time 0.5958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 58.73) curve bezier 0.6069 58.718 0.6181 62.328
+time 0.5967
+raze.hip.body.chest.rotate(deg -2.38) curve bezier 0.6078 -2.4 0.6189 -0.772
+time 0.6017
+raze.hip.body.chest.neck.arm.front.rotate(deg 54.02) curve bezier 0.6128 53.992 0.6239 57.26
+time 0.6092
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.85) curve bezier 0.6203 -22.818 0.6314 -19.488
+time 0.6167
+raze.hip.body.chest.neck.head.rotate(deg -19.65) curve bezier 0.6278 -19.7 0.6389 -22.387
+time 0.62
+raze.hip.body.rotate(deg -1.38) curve bezier 0.6311 -1.402 0.6422 0.047
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.6311 -16 0.6422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.6311 20 0.6422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.6311 6 0.6422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.6311 -8 0.6422 -8
+raze.hip.translate(px 0 5.28) curve bezier 0.6311 0 0.6422 0 0.6311 5.283 0.6422 5.287
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.6311 -8 0.6422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.6311 -28 0.6422 -28
+time 0.6217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.07) curve bezier 0.6328 23.037 0.6439 19.267
+time 0.6292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.28) curve bezier 0.6403 62.232 0.6514 58.45
+time 0.63
+raze.hip.body.chest.rotate(deg -0.81) curve bezier 0.6411 -0.848 0.6522 -2.588
+time 0.635
+raze.hip.body.chest.neck.arm.front.rotate(deg 57.2) curve bezier 0.6461 57.14 0.6572 53.688
+time 0.6425
+raze.hip.body.chest.neck.arm.back.rotate(deg -19.49) curve bezier 0.6536 -19.492 0.6647 -22.892
+time 0.65
+raze.hip.body.chest.neck.head.rotate(deg -22.41) curve bezier 0.6611 -22.433 0.6722 -19.74
+time 0.6533
+raze.hip.body.rotate(deg 0.01) curve bezier 0.6644 -0.027 0.6756 -1.577
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.6644 -16 0.6756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.6644 20 0.6756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.6644 6 0.6756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.6644 -8 0.6756 -8
+raze.hip.translate(px 0 5.29) curve bezier 0.6644 0 0.6756 0 0.6644 5.293 0.6756 5.298
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.6644 -8 0.6756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.6644 -28 0.6756 -28
+time 0.655
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 19.27) curve bezier 0.6661 19.273 0.6772 23.123
+time 0.6625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 58.44) curve bezier 0.6736 58.43 0.6847 62.268
+time 0.6633
+raze.hip.body.chest.rotate(deg -2.61) curve bezier 0.6744 -2.632 0.6856 -0.903
+time 0.6683
+raze.hip.body.chest.neck.arm.front.rotate(deg 53.66) curve bezier 0.6794 53.632 0.6906 57.092
+time 0.6758
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.86) curve bezier 0.6869 -22.828 0.6981 -19.298
+time 0.6833
+raze.hip.body.chest.neck.head.rotate(deg -19.79) curve bezier 0.6944 -19.84 0.7056 -22.685
+time 0.6867
+raze.hip.body.rotate(deg -1.6) curve bezier 0.6978 -1.623 0.7089 -0.093
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.6978 -16 0.7089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.6978 20 0.7089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.6978 6 0.7089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.6978 -8 0.7089 -8
+raze.hip.translate(px 0 5.3) curve bezier 0.6978 0 0.7089 0 0.6978 5.302 0.7089 5.298
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.6978 -8 0.7089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.6978 -28 0.7089 -28
+time 0.6883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.09) curve bezier 0.6994 23.057 0.7106 19.067
+time 0.6958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.22) curve bezier 0.7069 62.172 0.7181 58.162
+time 0.6967
+raze.hip.body.chest.rotate(deg -0.94) curve bezier 0.7078 -0.977 0.7189 -2.808
+time 0.7017
+raze.hip.body.chest.neck.arm.front.rotate(deg 57.03) curve bezier 0.7128 56.968 0.7239 53.317
+time 0.7092
+raze.hip.body.chest.neck.arm.back.rotate(deg -19.3) curve bezier 0.7203 -19.302 0.7314 -22.9
+time 0.7167
+raze.hip.body.chest.neck.head.rotate(deg -22.71) curve bezier 0.7278 -22.735 0.7389 -19.888
+time 0.72
+raze.hip.body.rotate(deg -0.13) curve bezier 0.7311 -0.167 0.7422 -1.798
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.7311 -16 0.7422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.7311 20 0.7422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.7311 6 0.7422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.7311 -8 0.7422 -8
+raze.hip.translate(px 0 5.3) curve bezier 0.7311 0 0.7422 0 0.7311 5.302 0.7422 5.307
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.7311 -8 0.7422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.7311 -28 0.7422 -28
+time 0.7217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 19.07) curve bezier 0.7328 19.073 0.7439 23.145
+time 0.7292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 58.15) curve bezier 0.7403 58.138 0.7514 62.198
+time 0.73
+raze.hip.body.chest.rotate(deg -2.83) curve bezier 0.7411 -2.852 0.7522 -1.032
+time 0.735
+raze.hip.body.chest.neck.arm.front.rotate(deg 53.29) curve bezier 0.7461 53.263 0.7572 56.932
+time 0.7425
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.87) curve bezier 0.7536 -22.84 0.7647 -19.118
+time 0.75
+raze.hip.body.chest.neck.head.rotate(deg -19.94) curve bezier 0.7611 -19.992 0.7722 -22.997
+time 0.7533
+raze.hip.body.rotate(deg -1.82) curve bezier 0.7644 -1.842 0.7756 -0.223
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.7644 -16 0.7756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.7644 20 0.7756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.7644 6 0.7756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.7644 -8 0.7756 -8
+raze.hip.translate(px 0 5.31) curve bezier 0.7644 0 0.7756 0 0.7644 5.313 0.7756 5.317
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.7644 -8 0.7756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.7644 -28 0.7756 -28
+time 0.755
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.11) curve bezier 0.7661 23.075 0.7772 18.855
+time 0.7625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.15) curve bezier 0.7736 62.102 0.7847 57.87
+time 0.7633
+raze.hip.body.chest.rotate(deg -1.07) curve bezier 0.7744 -1.108 0.7856 -3.038
+time 0.7683
+raze.hip.body.chest.neck.arm.front.rotate(deg 56.87) curve bezier 0.7794 56.808 0.7906 52.948
+time 0.7758
+raze.hip.body.chest.neck.arm.back.rotate(deg -19.12) curve bezier 0.7869 -19.122 0.7981 -22.912
+time 0.7833
+raze.hip.body.chest.neck.head.rotate(deg -23.02) curve bezier 0.7944 -23.043 0.8056 -20.03
+time 0.7867
+raze.hip.body.rotate(deg -0.26) curve bezier 0.7978 -0.297 0.8089 -2.017
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.7978 -16 0.8089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.7978 20 0.8089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.7978 6 0.8089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.7978 -8 0.8089 -8
+raze.hip.translate(px 0 5.32) curve bezier 0.7978 0 0.8089 0 0.7978 5.323 0.8089 5.327
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.7978 -8 0.8089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.7978 -28 0.8089 -28
+time 0.7883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 18.86) curve bezier 0.7994 18.865 0.8106 23.173
+time 0.7958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 57.86) curve bezier 0.8069 57.85 0.8181 62.138
+time 0.7967
+raze.hip.body.chest.rotate(deg -3.06) curve bezier 0.8078 -3.082 0.8189 -1.162
+time 0.8017
+raze.hip.body.chest.neck.arm.front.rotate(deg 52.92) curve bezier 0.8128 52.892 0.8239 56.76
+time 0.8092
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.88) curve bezier 0.8203 -22.848 0.8314 -18.928
+time 0.8167
+raze.hip.body.chest.neck.head.rotate(deg -20.08) curve bezier 0.8278 -20.13 0.8389 -23.297
+time 0.82
+raze.hip.body.rotate(deg -2.04) curve bezier 0.8311 -2.063 0.8422 -0.362
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.8311 -16 0.8422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.8311 20 0.8422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.8311 6 0.8422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.8311 -8 0.8422 -8
+raze.hip.translate(px 0 5.33) curve bezier 0.8311 0 0.8422 0 0.8311 5.333 0.8422 5.337
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.8311 -8 0.8422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.8311 -28 0.8422 -28
+time 0.8217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.14) curve bezier 0.8328 23.107 0.8439 18.657
+time 0.8292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.09) curve bezier 0.8403 62.042 0.8514 57.58
+time 0.83
+raze.hip.body.chest.rotate(deg -1.2) curve bezier 0.8411 -1.238 0.8522 -3.27
+time 0.835
+raze.hip.body.chest.neck.arm.front.rotate(deg 56.7) curve bezier 0.8461 56.64 0.8572 52.588
+time 0.8425
+raze.hip.body.chest.neck.arm.back.rotate(deg -18.93) curve bezier 0.8536 -18.932 0.8647 -22.922
+time 0.85
+raze.hip.body.chest.neck.head.rotate(deg -23.32) curve bezier 0.8611 -23.343 0.8722 -20.17
+time 0.8533
+raze.hip.body.rotate(deg -0.4) curve bezier 0.8644 -0.438 0.8756 -2.248
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.8644 -16 0.8756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.8644 20 0.8756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.8644 6 0.8756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.8644 -8 0.8756 -8
+raze.hip.translate(px 0 5.34) curve bezier 0.8644 0 0.8756 0 0.8644 5.343 0.8756 5.347
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.8644 -8 0.8756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.8644 -28 0.8756 -28
+time 0.855
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 18.66) curve bezier 0.8661 18.663 0.8772 23.193
+time 0.8625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 57.57) curve bezier 0.8736 57.56 0.8847 62.078
+time 0.8633
+raze.hip.body.chest.rotate(deg -3.29) curve bezier 0.8744 -3.31 0.8856 -1.282
+time 0.8683
+raze.hip.body.chest.neck.arm.front.rotate(deg 52.56) curve bezier 0.8794 52.532 0.8906 56.592
+time 0.8758
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.89) curve bezier 0.8869 -22.858 0.8981 -18.738
+time 0.8833
+raze.hip.body.chest.neck.head.rotate(deg -20.22) curve bezier 0.8944 -20.27 0.9056 -23.597
+time 0.8867
+raze.hip.body.rotate(deg -2.27) curve bezier 0.8978 -2.292 0.9089 -0.493
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.8978 -16 0.9089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.8978 20 0.9089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.8978 6 0.9089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.8978 -8 0.9089 -8
+raze.hip.translate(px 0 5.35) curve bezier 0.8978 0 0.9089 0 0.8978 5.353 0.9089 5.358
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.8978 -8 0.9089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.8978 -28 0.9089 -28
+time 0.8883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.16) curve bezier 0.8994 23.127 0.9106 18.455
+time 0.8958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.03) curve bezier 0.9069 61.982 0.9181 57.292
+time 0.8967
+raze.hip.body.chest.rotate(deg -1.32) curve bezier 0.9078 -1.358 0.9189 -3.498
+time 0.9017
+raze.hip.body.chest.neck.arm.front.rotate(deg 56.53) curve bezier 0.9128 56.468 0.9239 52.217
+time 0.9092
+raze.hip.body.chest.neck.arm.back.rotate(deg -18.74) curve bezier 0.9203 -18.742 0.9314 -22.932
+time 0.9167
+raze.hip.body.chest.neck.head.rotate(deg -23.62) curve bezier 0.9278 -23.643 0.9389 -20.31
+time 0.92
+raze.hip.body.rotate(deg -0.53) curve bezier 0.9311 -0.567 0.9422 -2.468
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.9311 -16 0.9422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.9311 20 0.9422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.9311 6 0.9422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.9311 -8 0.9422 -8
+raze.hip.translate(px 0 5.36) curve bezier 0.9311 0 0.9422 0 0.9311 5.362 0.9422 5.358
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.9311 -8 0.9422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.9311 -28 0.9422 -28
+time 0.9217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 18.46) curve bezier 0.9328 18.465 0.9439 23.223
+time 0.9292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 57.28) curve bezier 0.9403 57.268 0.9514 62.008
+time 0.93
+raze.hip.body.chest.rotate(deg -3.52) curve bezier 0.9411 -3.542 0.9522 -1.412
+time 0.935
+raze.hip.body.chest.neck.arm.front.rotate(deg 52.19) curve bezier 0.9461 52.163 0.9572 56.432
+time 0.9425
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.9) curve bezier 0.9536 -22.868 0.9647 -18.548
+time 0.95
+raze.hip.body.chest.neck.head.rotate(deg -20.36) curve bezier 0.9611 -20.41 0.9722 -23.897
+time 0.9533
+raze.hip.body.rotate(deg -2.49) curve bezier 0.9644 -2.512 0.9756 -0.623
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.9644 -16 0.9756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.9644 20 0.9756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.9644 6 0.9756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.9644 -8 0.9756 -8
+raze.hip.translate(px 0 5.36) curve bezier 0.9644 0 0.9756 0 0.9644 5.362 0.9756 5.367
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.9644 -8 0.9756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.9644 -28 0.9756 -28
+time 0.955
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.19) curve bezier 0.9661 23.157 0.9772 18.257
+time 0.9625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.96) curve bezier 0.9736 61.912 0.9847 57
+time 0.9633
+raze.hip.body.chest.rotate(deg -1.45) curve bezier 0.9744 -1.488 0.9856 -3.728
+time 0.9683
+raze.hip.body.chest.neck.arm.front.rotate(deg 56.37) curve bezier 0.9794 56.308 0.9906 51.848
+time 0.9758
+raze.hip.body.chest.neck.arm.back.rotate(deg -18.55) curve bezier 0.9869 -18.552 0.9981 -22.942
+time 0.9833
+raze.hip.body.chest.neck.head.rotate(deg -23.92) curve bezier 0.9944 -23.943 1.0056 -20.45
+time 0.9867
+raze.hip.body.rotate(deg -0.66) curve bezier 0.9978 -0.697 1.0089 -2.687
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.9978 -16 1.0089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.9978 20 1.0089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.9978 6 1.0089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.9978 -8 1.0089 -8
+raze.hip.translate(px 0 5.37) curve bezier 0.9978 0 1.0089 0 0.9978 5.373 1.0089 5.377
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.9978 -8 1.0089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.9978 -28 1.0089 -28
+time 0.9883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 18.26) curve bezier 0.9994 18.263 1.0106 23.243
+time 0.9958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 56.99) curve bezier 1.0069 56.98 1.0181 61.948
+time 0.9967
+raze.hip.body.chest.rotate(deg -3.75) curve bezier 1.0078 -3.772 1.0189 -1.543
+time 1.0017
+raze.hip.body.chest.neck.arm.front.rotate(deg 51.82) curve bezier 1.0128 51.792 1.0239 56.26
+time 1.0092
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.91) curve bezier 1.0203 -22.878 1.0314 -18.357
+time 1.0167
+raze.hip.body.chest.neck.head.rotate(deg -20.5) curve bezier 1.0278 -20.55 1.0389 -24.195
+time 1.02
+raze.hip.body.rotate(deg -2.71) curve bezier 1.0311 -2.733 1.0422 -0.763
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.0311 -16 1.0422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.0311 20 1.0422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.0311 6 1.0422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.0311 -8 1.0422 -8
+raze.hip.translate(px 0 5.38) curve bezier 1.0311 0 1.0422 0 1.0311 5.383 1.0422 5.387
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.0311 -8 1.0422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.0311 -28 1.0422 -28
+time 1.0217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.21) curve bezier 1.0328 23.177 1.0439 18.055
+time 1.0292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.9) curve bezier 1.0403 61.852 1.0514 56.712
+time 1.03
+raze.hip.body.chest.rotate(deg -1.58) curve bezier 1.0411 -1.617 1.0522 -3.948
+time 1.035
+raze.hip.body.chest.neck.arm.front.rotate(deg 56.2) curve bezier 1.0461 56.14 1.0572 51.488
+time 1.0425
+raze.hip.body.chest.neck.arm.back.rotate(deg -18.36) curve bezier 1.0536 -18.363 1.0647 -22.962
+time 1.05
+raze.hip.body.chest.neck.head.rotate(deg -24.22) curve bezier 1.0611 -24.245 1.0722 -20.598
+time 1.0533
+raze.hip.body.rotate(deg -0.8) curve bezier 1.0644 -0.837 1.0756 -2.908
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.0644 -16 1.0756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.0644 20 1.0756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.0644 6 1.0756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.0644 -8 1.0756 -8
+raze.hip.translate(px 0 5.39) curve bezier 1.0644 0 1.0756 0 1.0644 5.393 1.0756 5.397
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.0644 -8 1.0756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.0644 -28 1.0756 -28
+time 1.055
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 18.06) curve bezier 1.0661 18.065 1.0772 23.275
+time 1.0625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 56.7) curve bezier 1.0736 56.688 1.0847 61.88
+time 1.0633
+raze.hip.body.chest.rotate(deg -3.97) curve bezier 1.0744 -3.992 1.0856 -1.672
+time 1.0683
+raze.hip.body.chest.neck.arm.front.rotate(deg 51.46) curve bezier 1.0794 51.432 1.0906 56.092
+time 1.0758
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.93) curve bezier 1.0869 -22.898 1.0981 -18.168
+time 1.0833
+raze.hip.body.chest.neck.head.rotate(deg -20.65) curve bezier 1.0944 -20.702 1.1056 -24.507
+time 1.0867
+raze.hip.body.rotate(deg -2.93) curve bezier 1.0978 -2.952 1.1089 -0.893
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.0978 -16 1.1089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.0978 20 1.1089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.0978 6 1.1089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.0978 -8 1.1089 -8
+raze.hip.translate(px 0 5.4) curve bezier 1.0978 0 1.1089 0 1.0978 5.403 1.1089 5.408
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.0978 -8 1.1089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.0978 -28 1.1089 -28
+time 1.0883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.24) curve bezier 1.0994 23.205 1.1106 17.847
+time 1.0958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.83) curve bezier 1.1069 61.78 1.1181 56.41
+time 1.0967
+raze.hip.body.chest.rotate(deg -1.71) curve bezier 1.1078 -1.748 1.1189 -4.178
+time 1.1017
+raze.hip.body.chest.neck.arm.front.rotate(deg 56.03) curve bezier 1.1128 55.968 1.1239 51.117
+time 1.1092
+raze.hip.body.chest.neck.arm.back.rotate(deg -18.17) curve bezier 1.1203 -18.172 1.1314 -22.972
+time 1.1167
+raze.hip.body.chest.neck.head.rotate(deg -24.53) curve bezier 1.1278 -24.553 1.1389 -20.74
+time 1.12
+raze.hip.body.rotate(deg -0.93) curve bezier 1.1311 -0.967 1.1422 -3.127
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.1311 -16 1.1422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.1311 20 1.1422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.1311 6 1.1422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.1311 -8 1.1422 -8
+raze.hip.translate(px 0 5.41) curve bezier 1.1311 0 1.1422 0 1.1311 5.412 1.1422 5.408
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.1311 -8 1.1422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.1311 -28 1.1422 -28
+time 1.1217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 17.85) curve bezier 1.1328 17.853 1.1439 23.293
+time 1.1292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 56.4) curve bezier 1.1403 56.39 1.1514 61.818
+time 1.13
+raze.hip.body.chest.rotate(deg -4.2) curve bezier 1.1411 -4.222 1.1522 -1.802
+time 1.135
+raze.hip.body.chest.neck.arm.front.rotate(deg 51.09) curve bezier 1.1461 51.063 1.1572 55.932
+time 1.1425
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.94) curve bezier 1.1536 -22.908 1.1647 -17.978
+time 1.15
+raze.hip.body.chest.neck.head.rotate(deg -20.79) curve bezier 1.1611 -20.84 1.1722 -24.807
+time 1.1533
+raze.hip.body.rotate(deg -3.15) curve bezier 1.1644 -3.173 1.1756 -1.033
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.1644 -16 1.1756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.1644 20 1.1756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.1644 6 1.1756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.1644 -8 1.1756 -8
+raze.hip.translate(px 0 5.41) curve bezier 1.1644 0 1.1756 0 1.1644 5.412 1.1756 5.417
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.1644 -8 1.1756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.1644 -28 1.1756 -28
+time 1.155
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.26) curve bezier 1.1661 23.227 1.1772 17.645
+time 1.1625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.77) curve bezier 1.1736 61.722 1.1847 56.122
+time 1.1633
+raze.hip.body.chest.rotate(deg -1.84) curve bezier 1.1744 -1.878 1.1856 -4.41
+time 1.1683
+raze.hip.body.chest.neck.arm.front.rotate(deg 55.87) curve bezier 1.1794 55.808 1.1906 50.748
+time 1.1758
+raze.hip.body.chest.neck.arm.back.rotate(deg -17.98) curve bezier 1.1869 -17.982 1.1981 -22.982
+time 1.1833
+raze.hip.body.chest.neck.head.rotate(deg -24.83) curve bezier 1.1944 -24.853 1.2056 -20.88
+time 1.1867
+raze.hip.body.rotate(deg -1.07) curve bezier 1.1978 -1.107 1.2089 -3.348
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.1978 -16 1.2089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.1978 20 1.2089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.1978 6 1.2089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.1978 -8 1.2089 -8
+raze.hip.translate(px 0 5.42) curve bezier 1.1978 0 1.2089 0 1.1978 5.423 1.2089 5.427
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.1978 -8 1.2089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.1978 -28 1.2089 -28
+time 1.1883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 17.65) curve bezier 1.1994 17.655 1.2106 23.323
+time 1.1958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 56.11) curve bezier 1.2069 56.098 1.2181 61.748
+time 1.1967
+raze.hip.body.chest.rotate(deg -4.43) curve bezier 1.2078 -4.45 1.2189 -1.922
+time 1.2017
+raze.hip.body.chest.neck.arm.front.rotate(deg 50.72) curve bezier 1.2128 50.692 1.2239 55.76
+time 1.2092
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.95) curve bezier 1.2203 -22.918 1.2314 -17.788
+time 1.2167
+raze.hip.body.chest.neck.head.rotate(deg -20.93) curve bezier 1.2278 -20.98 1.2389 -25.107
+time 1.22
+raze.hip.body.rotate(deg -3.37) curve bezier 1.2311 -3.392 1.2422 -1.163
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.2311 -16 1.2422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.2311 20 1.2422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.2311 6 1.2422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.2311 -8 1.2422 -8
+raze.hip.translate(px 0 5.43) curve bezier 1.2311 0 1.2422 0 1.2311 5.433 1.2422 5.437
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.2311 -8 1.2422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.2311 -28 1.2422 -28
+time 1.2217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.29) curve bezier 1.2328 23.257 1.2439 17.447
+time 1.2292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.7) curve bezier 1.2403 61.652 1.2514 55.83
+time 1.23
+raze.hip.body.chest.rotate(deg -1.96) curve bezier 1.2411 -1.998 1.2522 -4.638
+time 1.235
+raze.hip.body.chest.neck.arm.front.rotate(deg 55.7) curve bezier 1.2461 55.64 1.2572 50.388
+time 1.2425
+raze.hip.body.chest.neck.arm.back.rotate(deg -17.79) curve bezier 1.2536 -17.792 1.2647 -22.992
+time 1.25
+raze.hip.body.chest.neck.head.rotate(deg -25.13) curve bezier 1.2611 -25.153 1.2722 -21.02
+time 1.2533
+raze.hip.body.rotate(deg -1.2) curve bezier 1.2644 -1.237 1.2756 -3.567
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.2644 -16 1.2756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.2644 20 1.2756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.2644 6 1.2756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.2644 -8 1.2756 -8
+raze.hip.translate(px 0 5.44) curve bezier 1.2644 0 1.2756 0 1.2644 5.443 1.2756 5.447
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.2644 -8 1.2756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.2644 -28 1.2756 -28
+time 1.255
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 17.45) curve bezier 1.2661 17.453 1.2772 23.343
+time 1.2625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 55.82) curve bezier 1.2736 55.81 1.2847 61.688
+time 1.2633
+raze.hip.body.chest.rotate(deg -4.66) curve bezier 1.2744 -4.682 1.2856 -2.053
+time 1.2683
+raze.hip.body.chest.neck.arm.front.rotate(deg 50.36) curve bezier 1.2794 50.332 1.2906 55.592
+time 1.2758
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.96) curve bezier 1.2869 -22.928 1.2981 -17.598
+time 1.2833
+raze.hip.body.chest.neck.head.rotate(deg -21.07) curve bezier 1.2944 -21.12 1.3056 -25.405
+time 1.2867
+raze.hip.body.rotate(deg -3.59) curve bezier 1.2978 -3.613 1.3089 -1.303
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.2978 -16 1.3089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.2978 20 1.3089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.2978 6 1.3089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.2978 -8 1.3089 -8
+raze.hip.translate(px 0 5.45) curve bezier 1.2978 0 1.3089 0 1.2978 5.453 1.3089 5.458
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.2978 -8 1.3089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.2978 -28 1.3089 -28
+time 1.2883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.31) curve bezier 1.2994 23.277 1.3106 17.247
+time 1.2958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.64) curve bezier 1.3069 61.592 1.3181 55.542
+time 1.2967
+raze.hip.body.chest.rotate(deg -2.09) curve bezier 1.3078 -2.127 1.3189 -4.858
+time 1.3017
+raze.hip.body.chest.neck.arm.front.rotate(deg 55.53) curve bezier 1.3128 55.468 1.3239 50.017
+time 1.3092
+raze.hip.body.chest.neck.arm.back.rotate(deg -17.6) curve bezier 1.3203 -17.602 1.3314 -23
+time 1.3167
+raze.hip.body.chest.neck.head.rotate(deg -25.43) curve bezier 1.3278 -25.455 1.3389 -21.168
+time 1.32
+raze.hip.body.rotate(deg -1.34) curve bezier 1.3311 -1.377 1.3422 -3.788
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.3311 -16 1.3422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.3311 20 1.3422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.3311 6 1.3422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.3311 -8 1.3422 -8
+raze.hip.translate(px 0 5.46) curve bezier 1.3311 0 1.3422 0 1.3311 5.462 1.3422 5.458
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.3311 -8 1.3422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.3311 -28 1.3422 -28
+time 1.3217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 17.25) curve bezier 1.3328 17.253 1.3439 23.365
+time 1.3292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 55.53) curve bezier 1.3403 55.518 1.3514 61.618
+time 1.33
+raze.hip.body.chest.rotate(deg -4.88) curve bezier 1.3411 -4.902 1.3522 -2.182
+time 1.335
+raze.hip.body.chest.neck.arm.front.rotate(deg 49.99) curve bezier 1.3461 49.963 1.3572 55.432
+time 1.3425
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.97) curve bezier 1.3536 -22.94 1.3647 -17.418
+time 1.35
+raze.hip.body.chest.neck.head.rotate(deg -21.22) curve bezier 1.3611 -21.272 1.3722 -25.717
+time 1.3533
+raze.hip.body.rotate(deg -3.81) curve bezier 1.3644 -3.832 1.3756 -1.433
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.3644 -16 1.3756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.3644 20 1.3756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.3644 6 1.3756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.3644 -8 1.3756 -8
+raze.hip.translate(px 0 5.46) curve bezier 1.3644 0 1.3756 0 1.3644 5.462 1.3756 5.467
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.3644 -8 1.3756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.3644 -28 1.3756 -28
+time 1.355
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.33) curve bezier 1.3661 23.295 1.3772 17.035
+time 1.3625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.57) curve bezier 1.3736 61.522 1.3847 55.25
+time 1.3633
+raze.hip.body.chest.rotate(deg -2.22) curve bezier 1.3744 -2.258 1.3856 -5.088
+time 1.3683
+raze.hip.body.chest.neck.arm.front.rotate(deg 55.37) curve bezier 1.3794 55.308 1.3906 49.648
+time 1.3758
+raze.hip.body.chest.neck.arm.back.rotate(deg -17.42) curve bezier 1.3869 -17.422 1.3981 -23.012
+time 1.3833
+raze.hip.body.chest.neck.head.rotate(deg -25.74) curve bezier 1.3944 -25.763 1.4056 -21.31
+time 1.3867
+raze.hip.body.rotate(deg -1.47) curve bezier 1.3978 -1.507 1.4089 -4.007
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.3978 -16 1.4089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.3978 20 1.4089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.3978 6 1.4089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.3978 -8 1.4089 -8
+raze.hip.translate(px 0 5.47) curve bezier 1.3978 0 1.4089 0 1.3978 5.473 1.4089 5.477
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.3978 -8 1.4089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.3978 -28 1.4089 -28
+time 1.3883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 17.04) curve bezier 1.3994 17.045 1.4106 23.393
+time 1.3958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 55.24) curve bezier 1.4069 55.23 1.4181 61.558
+time 1.3967
+raze.hip.body.chest.rotate(deg -5.11) curve bezier 1.4078 -5.132 1.4189 -2.312
+time 1.4017
+raze.hip.body.chest.neck.arm.front.rotate(deg 49.62) curve bezier 1.4128 49.592 1.4239 55.26
+time 1.4092
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.98) curve bezier 1.4203 -22.948 1.4314 -17.228
+time 1.4167
+raze.hip.body.chest.neck.head.rotate(deg -21.36) curve bezier 1.4278 -21.41 1.4389 -26.017
+time 1.42
+raze.hip.body.rotate(deg -4.03) curve bezier 1.4311 -4.053 1.4422 -1.572
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.4311 -16 1.4422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.4311 20 1.4422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.4311 6 1.4422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.4311 -8 1.4422 -8
+raze.hip.translate(px 0 5.48) curve bezier 1.4311 0 1.4422 0 1.4311 5.483 1.4422 5.487
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.4311 -8 1.4422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.4311 -28 1.4422 -28
+time 1.4217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.36) curve bezier 1.4328 23.327 1.4439 16.837
+time 1.4292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.51) curve bezier 1.4403 61.462 1.4514 54.96
+time 1.43
+raze.hip.body.chest.rotate(deg -2.35) curve bezier 1.4411 -2.388 1.4522 -5.32
+time 1.435
+raze.hip.body.chest.neck.arm.front.rotate(deg 55.2) curve bezier 1.4461 55.14 1.4572 49.288
+time 1.4425
+raze.hip.body.chest.neck.arm.back.rotate(deg -17.23) curve bezier 1.4536 -17.232 1.4647 -23.022
+time 1.45
+raze.hip.body.chest.neck.head.rotate(deg -26.04) curve bezier 1.4611 -26.063 1.4722 -21.45
+time 1.4533
+raze.hip.body.rotate(deg -1.61) curve bezier 1.4644 -1.648 1.4756 -4.245
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.4644 -16 1.4756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.4644 20 1.4756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.4644 6 1.4756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.4644 -8 1.4756 -8
+raze.hip.translate(px 0 5.49) curve bezier 1.4644 0 1.4756 0 1.4644 5.493 1.4756 5.498
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.4644 -8 1.4756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.4644 -28 1.4756 -28
+time 1.455
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 16.84) curve bezier 1.4661 16.843 1.4772 23.413
+time 1.4625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 54.95) curve bezier 1.4736 54.94 1.4847 61.498
+time 1.4633
+raze.hip.body.chest.rotate(deg -5.34) curve bezier 1.4744 -5.36 1.4856 -2.443
+time 1.4683
+raze.hip.body.chest.neck.arm.front.rotate(deg 49.26) curve bezier 1.4794 49.232 1.4906 55.073
+time 1.4758
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.99) curve bezier 1.4869 -22.958 1.4981 -17.038
+time 1.4833
+raze.hip.body.chest.neck.head.rotate(deg -21.5) curve bezier 1.4944 -21.55 1.5056 -26.323
+time 1.4867
+raze.hip.body.rotate(deg -4.26) curve bezier 1.4978 -4.275 1.5089 -1.693
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.4978 -16 1.5089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.4978 20 1.5089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.4978 6 1.5089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.4978 -8 1.5089 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.4978 0 1.5089 0 1.4978 5.502 1.5089 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.4978 -8 1.5089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.4978 -28 1.5089 -28
+time 1.4883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.38) curve bezier 1.4994 23.347 1.5106 16.637
+time 1.4958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.45) curve bezier 1.5069 61.402 1.5181 54.668
+time 1.4967
+raze.hip.body.chest.rotate(deg -2.47) curve bezier 1.5078 -2.497 1.5189 -5.495
+time 1.5
+raze.hip.body.chest.neck.head.face.attachment(super)
+time 1.5017
+raze.hip.body.chest.neck.arm.front.rotate(deg 55.03) curve bezier 1.5128 54.987 1.5239 49.005
+time 1.5092
+raze.hip.body.chest.neck.arm.back.rotate(deg -17.04) curve bezier 1.5203 -17.042 1.5314 -23.007
+time 1.5167
+raze.hip.body.chest.neck.head.rotate(deg -26.34) curve bezier 1.5278 -26.357 1.5389 -21.59
+time 1.52
+raze.hip.body.rotate(deg -1.7) curve bezier 1.5311 -1.707 1.5422 -4.3
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.5311 -16 1.5422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.5311 20 1.5422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.5311 6 1.5422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.5311 -8 1.5422 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.5311 0 1.5422 0 1.5311 5.5 1.5422 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.5311 -8 1.5422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.5311 -28 1.5422 -28
+time 1.5217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 16.64) curve bezier 1.5328 16.643 1.5439 23.407
+time 1.5292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 54.66) curve bezier 1.5403 54.652 1.5514 61.41
+time 1.53
+raze.hip.body.chest.rotate(deg -5.5) curve bezier 1.5411 -5.505 1.5522 -2.5
+time 1.535
+raze.hip.body.chest.neck.arm.front.rotate(deg 49) curve bezier 1.5461 48.995 1.5572 55
+time 1.5425
+raze.hip.body.chest.neck.arm.back.rotate(deg -23) curve bezier 1.5536 -22.993 1.5647 -17
+time 1.55
+raze.hip.body.chest.neck.head.rotate(deg -21.6) curve bezier 1.5611 -21.61 1.5722 -26.4
+time 1.5533
+raze.hip.body.rotate(deg -4.3) curve bezier 1.5644 -4.3 1.5756 -1.7
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.5644 -16 1.5756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.5644 20 1.5756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.5644 6 1.5756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.5644 -8 1.5756 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.5644 0 1.5756 0 1.5644 5.5 1.5756 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.5644 -8 1.5756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.5644 -28 1.5756 -28
+time 1.555
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.4) curve bezier 1.5661 23.393 1.5772 16.6
+time 1.5625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.4) curve bezier 1.5736 61.39 1.5847 54.6
+time 1.5633
+raze.hip.body.chest.rotate(deg -2.5) curve bezier 1.5744 -2.5 1.5856 -5.5
+time 1.5683
+raze.hip.body.chest.neck.arm.front.rotate(deg 55) curve bezier 1.5794 55 1.5906 49
+time 1.5758
+raze.hip.body.chest.neck.arm.back.rotate(deg -17) curve bezier 1.5869 -17 1.5981 -23
+time 1.5833
+raze.hip.body.chest.neck.head.rotate(deg -26.4) curve bezier 1.5944 -26.4 1.6056 -21.6
+time 1.5867
+raze.hip.body.rotate(deg -1.7) curve bezier 1.5978 -1.7 1.6089 -4.3
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.5978 -16 1.6089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.5978 20 1.6089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.5978 6 1.6089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.5978 -8 1.6089 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.5978 0 1.6089 0 1.5978 5.5 1.6089 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.5978 -8 1.6089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.5978 -28 1.6089 -28
+time 1.5883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 16.6) curve bezier 1.5994 16.6 1.6106 23.4
+time 1.5958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 54.6) curve bezier 1.6069 54.6 1.6181 61.4
+time 1.5967
+raze.hip.body.chest.rotate(deg -5.5) curve bezier 1.6078 -5.5 1.6189 -2.5
+time 1.6017
+raze.hip.body.chest.neck.arm.front.rotate(deg 49) curve bezier 1.6128 49 1.6239 55
+time 1.6092
+raze.hip.body.chest.neck.arm.back.rotate(deg -23) curve bezier 1.6203 -23 1.6314 -17
+time 1.6167
+raze.hip.body.chest.neck.head.rotate(deg -21.6) curve bezier 1.6278 -21.6 1.6389 -26.4
+time 1.62
+raze.hip.body.rotate(deg -4.3) curve bezier 1.6311 -4.3 1.6422 -1.7
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.6311 -16 1.6422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.6311 20 1.6422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.6311 6 1.6422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.6311 -8 1.6422 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.6311 0 1.6422 0 1.6311 5.5 1.6422 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.6311 -8 1.6422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.6311 -28 1.6422 -28
+time 1.6217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.4) curve bezier 1.6328 23.4 1.6439 16.6
+time 1.6292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.4) curve bezier 1.6403 61.4 1.6514 54.6
+time 1.63
+raze.hip.body.chest.rotate(deg -2.5) curve bezier 1.6411 -2.5 1.6522 -5.5
+time 1.635
+raze.hip.body.chest.neck.arm.front.rotate(deg 55) curve bezier 1.6461 55 1.6572 49
+time 1.6425
+raze.hip.body.chest.neck.arm.back.rotate(deg -17) curve bezier 1.6536 -17 1.6647 -23
+time 1.65
+raze.hip.body.chest.neck.head.rotate(deg -26.4) curve bezier 1.6611 -26.4 1.6722 -21.6
+time 1.6533
+raze.hip.body.rotate(deg -1.7) curve bezier 1.6644 -1.7 1.6756 -4.3
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.6644 -16 1.6756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.6644 20 1.6756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.6644 6 1.6756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.6644 -8 1.6756 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.6644 0 1.6756 0 1.6644 5.5 1.6756 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.6644 -8 1.6756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.6644 -28 1.6756 -28
+time 1.655
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 16.6) curve bezier 1.6661 16.6 1.6772 23.4
+time 1.6625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 54.6) curve bezier 1.6736 54.6 1.6847 61.4
+time 1.6633
+raze.hip.body.chest.rotate(deg -5.5) curve bezier 1.6744 -5.5 1.6856 -2.5
+time 1.6683
+raze.hip.body.chest.neck.arm.front.rotate(deg 49) curve bezier 1.6794 49 1.6906 55
+time 1.6758
+raze.hip.body.chest.neck.arm.back.rotate(deg -23) curve bezier 1.6869 -23 1.6981 -17
+time 1.6833
+raze.hip.body.chest.neck.head.rotate(deg -21.6) curve bezier 1.6944 -21.6 1.7056 -26.4
+time 1.6867
+raze.hip.body.rotate(deg -4.3) curve bezier 1.6978 -4.3 1.7089 -1.7
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.6978 -16 1.7089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.6978 20 1.7089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.6978 6 1.7089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.6978 -8 1.7089 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.6978 0 1.7089 0 1.6978 5.5 1.7089 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.6978 -8 1.7089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.6978 -28 1.7089 -28
+time 1.6883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.4) curve bezier 1.6994 23.4 1.7106 16.6
+time 1.6958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.4) curve bezier 1.7069 61.4 1.7181 54.6
+time 1.6967
+raze.hip.body.chest.rotate(deg -2.5) curve bezier 1.7078 -2.5 1.7189 -5.5
+time 1.7017
+raze.hip.body.chest.neck.arm.front.rotate(deg 55) curve bezier 1.7128 55 1.7239 49
+time 1.7092
+raze.hip.body.chest.neck.arm.back.rotate(deg -17) curve bezier 1.7203 -17 1.7314 -23
+time 1.7167
+raze.hip.body.chest.neck.head.rotate(deg -26.4) curve bezier 1.7278 -26.4 1.7389 -21.6
+time 1.72
+raze.hip.body.rotate(deg -1.7) curve bezier 1.7311 -1.7 1.7422 -4.3
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.7311 -16 1.7422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.7311 20 1.7422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.7311 6 1.7422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.7311 -8 1.7422 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.7311 0 1.7422 0 1.7311 5.5 1.7422 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.7311 -8 1.7422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.7311 -28 1.7422 -28
+time 1.7217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 16.6) curve bezier 1.7328 16.6 1.7439 23.4
+time 1.7292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 54.6) curve bezier 1.7403 54.6 1.7514 61.4
+time 1.73
+raze.hip.body.chest.rotate(deg -5.5) curve bezier 1.7411 -5.5 1.7522 -2.5
+time 1.735
+raze.hip.body.chest.neck.arm.front.rotate(deg 49) curve bezier 1.7461 49 1.7572 55
+time 1.7425
+raze.hip.body.chest.neck.arm.back.rotate(deg -23) curve bezier 1.7536 -23 1.7647 -17
+time 1.75
+raze.hip.body.chest.neck.head.rotate(deg -21.6) curve bezier 1.7611 -21.6 1.7722 -26.4
+time 1.7533
+raze.hip.body.rotate(deg -4.3) curve bezier 1.7644 -4.3 1.7756 -1.7
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.7644 -16 1.7756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.7644 20 1.7756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.7644 6 1.7756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.7644 -8 1.7756 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.7644 0 1.7756 0 1.7644 5.5 1.7756 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.7644 -8 1.7756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.7644 -28 1.7756 -28
+time 1.755
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.4) curve bezier 1.7661 23.4 1.7772 16.6
+time 1.7625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.4) curve bezier 1.7736 61.4 1.7847 54.6
+time 1.7633
+raze.hip.body.chest.rotate(deg -2.5) curve bezier 1.7744 -2.5 1.7856 -5.5
+time 1.7683
+raze.hip.body.chest.neck.arm.front.rotate(deg 55) curve bezier 1.7794 55 1.7906 49
+time 1.7758
+raze.hip.body.chest.neck.arm.back.rotate(deg -17) curve bezier 1.7869 -17 1.7981 -23
+time 1.7833
+raze.hip.body.chest.neck.head.rotate(deg -26.4) curve bezier 1.7944 -26.4 1.8056 -21.6
+time 1.7867
+raze.hip.body.rotate(deg -1.7) curve bezier 1.7978 -1.7 1.8089 -4.3
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.7978 -16 1.8089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.7978 20 1.8089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.7978 6 1.8089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.7978 -8 1.8089 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.7978 0 1.8089 0 1.7978 5.5 1.8089 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.7978 -8 1.8089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.7978 -28 1.8089 -28
+time 1.7883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 16.6) curve bezier 1.7994 16.6 1.8106 23.4
+time 1.7958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 54.6) curve bezier 1.8069 54.6 1.8181 61.4
+time 1.7967
+raze.hip.body.chest.rotate(deg -5.5) curve bezier 1.8078 -5.5 1.8189 -2.5
+time 1.8017
+raze.hip.body.chest.neck.arm.front.rotate(deg 49) curve bezier 1.8128 49 1.8239 55
+time 1.8092
+raze.hip.body.chest.neck.arm.back.rotate(deg -23) curve bezier 1.8203 -23 1.8314 -17
+time 1.8167
+raze.hip.body.chest.neck.head.rotate(deg -21.6) curve bezier 1.8278 -21.6 1.8389 -26.4
+time 1.82
+raze.hip.body.rotate(deg -4.3) curve bezier 1.8311 -4.3 1.8422 -1.7
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.8311 -16 1.8422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.8311 20 1.8422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.8311 6 1.8422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.8311 -8 1.8422 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.8311 0 1.8422 0 1.8311 5.5 1.8422 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.8311 -8 1.8422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.8311 -28 1.8422 -28
+time 1.8217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.4) curve bezier 1.8328 23.4 1.8439 16.6
+time 1.8292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.4) curve bezier 1.8403 61.4 1.8514 54.6
+time 1.83
+raze.hip.body.chest.rotate(deg -2.5) curve bezier 1.8411 -2.5 1.8522 -5.5
+time 1.835
+raze.hip.body.chest.neck.arm.front.rotate(deg 55) curve bezier 1.8461 55 1.8572 49
+time 1.8425
+raze.hip.body.chest.neck.arm.back.rotate(deg -17) curve bezier 1.8536 -17 1.8647 -23
+time 1.85
+raze.hip.body.chest.neck.head.rotate(deg -26.4) curve bezier 1.8611 -26.4 1.8722 -21.6
+time 1.8533
+raze.hip.body.rotate(deg -1.7) curve bezier 1.8644 -1.7 1.8756 -4.3
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.8644 -16 1.8756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.8644 20 1.8756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.8644 6 1.8756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.8644 -8 1.8756 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.8644 0 1.8756 0 1.8644 5.5 1.8756 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.8644 -8 1.8756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.8644 -28 1.8756 -28
+time 1.855
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 16.6) curve bezier 1.8661 16.6 1.8772 23.4
+time 1.8625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 54.6) curve bezier 1.8736 54.6 1.8847 61.4
+time 1.8633
+raze.hip.body.chest.rotate(deg -5.5) curve bezier 1.8744 -5.5 1.8856 -2.5
+time 1.8683
+raze.hip.body.chest.neck.arm.front.rotate(deg 49) curve bezier 1.8794 49 1.8906 55
+time 1.8758
+raze.hip.body.chest.neck.arm.back.rotate(deg -23) curve bezier 1.8869 -23 1.8981 -17
+time 1.8833
+raze.hip.body.chest.neck.head.rotate(deg -21.6) curve bezier 1.8944 -21.6 1.9056 -26.4
+time 1.8867
+raze.hip.body.rotate(deg -4.3) curve bezier 1.8978 -4.3 1.9089 -1.7
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.8978 -16 1.9089 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.8978 20 1.9089 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.8978 6 1.9089 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.8978 -8 1.9089 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.8978 0 1.9089 0 1.8978 5.5 1.9089 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.8978 -8 1.9089 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.8978 -28 1.9089 -28
+time 1.8883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.4) curve bezier 1.8994 23.4 1.9106 16.6
+time 1.8958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.4) curve bezier 1.9069 61.4 1.9181 54.6
+time 1.8967
+raze.hip.body.chest.rotate(deg -2.5) curve bezier 1.9078 -2.5 1.9189 -5.5
+time 1.9017
+raze.hip.body.chest.neck.arm.front.rotate(deg 55) curve bezier 1.9128 55 1.9239 49
+time 1.9092
+raze.hip.body.chest.neck.arm.back.rotate(deg -17) curve bezier 1.9203 -17 1.9314 -23
+time 1.9167
+raze.hip.body.chest.neck.head.rotate(deg -26.4) curve bezier 1.9278 -26.4 1.9389 -21.6
+time 1.92
+raze.hip.body.rotate(deg -1.7) curve bezier 1.9311 -1.7 1.9422 -4.3
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.9311 -16 1.9422 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.9311 20 1.9422 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.9311 6 1.9422 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.9311 -8 1.9422 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.9311 0 1.9422 0 1.9311 5.5 1.9422 5.5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.9311 -8 1.9422 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.9311 -28 1.9422 -28
+time 1.9217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 16.6) curve bezier 1.9328 16.6 1.9439 23.4
+time 1.9292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 54.6) curve bezier 1.9403 54.6 1.9514 61.4
+time 1.93
+raze.hip.body.chest.rotate(deg -5.5) curve bezier 1.9411 -5.5 1.9522 -2.5
+time 1.935
+raze.hip.body.chest.neck.arm.front.rotate(deg 49) curve bezier 1.9461 49 1.9572 55
+time 1.9425
+raze.hip.body.chest.neck.arm.back.rotate(deg -23) curve bezier 1.9536 -23 1.9647 -17
+time 1.95
+raze.hip.body.chest.neck.head.rotate(deg -21.6) curve bezier 1.9611 -21.6 1.9722 -26.4
+time 1.9533
+raze.hip.body.rotate(deg -4.3) curve bezier 1.9644 -4.3 1.9756 -2.01
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.9644 -16 1.9756 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.9644 20 1.9756 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.9644 6 1.9756 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.9644 -8 1.9756 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.9644 0 1.9756 0 1.9644 5.5 1.9756 5.619
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.9644 -8 1.9756 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.9644 -28 1.9756 -28
+time 1.955
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.4) curve bezier 1.9661 23.4 1.9772 16.6
+time 1.9625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.4) curve bezier 1.9736 61.4 1.9847 54.6
+time 1.9633
+raze.hip.body.chest.rotate(deg -2.5) curve bezier 1.9744 -2.5 1.9856 -5.045
+time 1.9683
+raze.hip.body.chest.neck.arm.front.rotate(deg 55) curve bezier 1.9794 55 1.9906 50.054
+time 1.9758
+raze.hip.body.chest.neck.arm.back.rotate(deg -17) curve bezier 1.9869 -17 1.9981 -21.62
+time 1.9833
+raze.hip.body.chest.neck.head.rotate(deg -26.4) curve bezier 1.9944 -26.4 2.0056 -23.2
+time 1.9867
+raze.hip.body.rotate(deg -1.7) curve bezier 1.9911 -1.577 1.9956 -3
+raze.hip.leg.front.rotate(deg -16) curve bezier 1.9911 -16 1.9956 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 1.9911 20 1.9956 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 1.9911 6 1.9956 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 1.9911 -8 1.9956 -8
+raze.hip.translate(px 0 5.5) curve bezier 1.9911 0 1.9956 0 1.9911 5.453 1.9956 5
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 1.9911 -8 1.9956 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 1.9911 -28 1.9956 -28
+time 1.9883
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 16.6) curve bezier 1.9994 16.6 2.0106 20.165
+time 1.9958
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 54.6) curve bezier 2.0069 54.6 2.0181 52.387
+time 1.9967
+raze.hip.body.chest.rotate(deg -5.5) curve bezier 1.9978 -5.545 1.9989 -4
+time 2
+raze.hip.body.rotate(deg -3)
+raze.hip.body.chest.rotate(deg -4)
+raze.hip.body.chest.neck.head.rotate(deg -24)
+raze.hip.body.chest.neck.arm.front.rotate(deg 52)
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 20)
+raze.hip.body.chest.neck.arm.back.rotate(deg -20)
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 58)
+raze.hip.leg.front.rotate(deg -16)
+raze.hip.leg.front.shin.rotate(deg 20)
+raze.hip.leg.back.rotate(deg 6)
+raze.hip.leg.back.shin.rotate(deg -8)
+raze.hip.translate(px 0 5)
+raze.hip.leg.front.shin.foot.rotate(deg -8)
+raze.hip.leg.back.shin.foot.rotate(deg -28)
+time 2.0017
+raze.hip.body.chest.neck.arm.front.rotate(deg 49) curve bezier 2.0011 49.054 2.0006 52
+time 2.0092
+raze.hip.body.chest.neck.arm.back.rotate(deg -23) curve bezier 2.0061 -22.62 2.0031 -20
+time 2.0167
+raze.hip.body.chest.neck.head.rotate(deg -21.6) curve bezier 2.0111 -22.4 2.0056 -24
+time 2.0217
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 23.4) curve bezier 2.0145 21.298 2.0072 20
+time 2.0292
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.4) curve bezier 2.0195 53.521 2.0097 58
+end
+animation ray
+time 0
+raze.hip.body.chest.neck.arm.front.fore.hand.attachment(fist)
+raze.hip.body.chest.neck.arm.back.fore.hand.attachment(fist)
+raze.hip.body.chest.neck.head.face.attachment(super)
+raze.hip.body.rotate(deg -3) curve bezier 0.0467 -3 0.0933 1.76
+raze.hip.body.chest.rotate(deg -4) curve bezier 0.05 -4 0.1 -0.115
+raze.hip.body.chest.neck.head.rotate(deg -24) curve bezier 0.0567 -24 0.1133 -33.464
+raze.hip.body.chest.neck.arm.front.rotate(deg 52) curve bezier 0.0517 52 0.1033 56.39
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 20) curve bezier 0.0583 20 0.1167 23.181
+raze.hip.body.chest.neck.arm.back.rotate(deg -20) curve bezier 0.0542 -20 0.1083 -20.807
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 58) curve bezier 0.0608 58 0.1217 61.584
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.0467 -16 0.0933 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.0467 20 0.0933 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.0467 6 0.0933 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.0467 -8 0.0933 -8
+raze.hip.translate(px 0 5) curve bezier 0.0467 0 0.0933 0 0.0467 5 0.0933 3.813
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.0467 -8 0.0933 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.0467 -28 0.0933 -28
+time 0.12
+raze.hip.body.chest.neck.head.face.attachment(beam)
+time 0.14
+raze.hip.body.rotate(deg 4) curve bezier 0.1767 5.76 0.2133 7.931
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.1767 -16 0.2133 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.1767 20 0.2133 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.1767 6 0.2133 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.1767 -8 0.2133 -8
+raze.hip.translate(px 0 4) curve bezier 0.1767 0 0.2133 0 0.1767 4.147 0.2133 5.434
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.1767 -8 0.2133 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.1767 -28 0.2133 -28
+time 0.15
+raze.hip.body.chest.rotate(deg 2) curve bezier 0.1867 3.551 0.2233 5.601
+time 0.155
+raze.hip.body.chest.neck.arm.front.rotate(deg 56) curve bezier 0.1917 55.723 0.2283 51.113
+time 0.1625
+raze.hip.body.chest.neck.arm.back.rotate(deg -22) curve bezier 0.1992 -22.807 0.2358 -25.377
+time 0.17
+raze.hip.body.chest.neck.head.rotate(deg -28) curve bezier 0.2067 -24.464 0.2433 -4.294
+time 0.175
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 24) curve bezier 0.2117 24.515 0.2483 24.401
+time 0.1825
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62) curve bezier 0.2192 62.251 0.2558 60.89
+time 0.25
+raze.hip.body.rotate(deg 9) curve bezier 0.26 9.291 0.27 8.093
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.26 -16 0.27 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.26 20 0.27 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.26 6 0.27 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.26 -8 0.27 -8
+raze.hip.translate(px 0 6) curve bezier 0.26 0 0.27 0 0.26 6.154 0.27 6.145
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.26 -8 0.27 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.26 -28 0.27 -28
+time 0.26
+raze.hip.body.chest.rotate(deg 7) curve bezier 0.27 7.381 0.28 7.563
+time 0.265
+raze.hip.body.chest.neck.arm.front.rotate(deg 50) curve bezier 0.275 49.696 0.285 51.842
+time 0.2725
+raze.hip.body.chest.neck.arm.back.rotate(deg -26) curve bezier 0.2825 -26.17 0.2925 -24.243
+time 0.28
+raze.hip.body.rotate(deg 8.08) curve bezier 0.29 8.067 0.3 9.03
+raze.hip.body.chest.neck.head.rotate(deg 3) curve bezier 0.29 4.989 0.3 0.358
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.29 -16 0.3 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.29 20 0.3 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.29 6 0.3 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.29 -8 0.3 -8
+raze.hip.translate(px 0 6.16) curve bezier 0.29 0 0.3 0 0.29 6.175 0.3 6.113
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.29 -8 0.3 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.29 -28 0.3 -28
+time 0.285
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 24) curve bezier 0.295 23.891 0.305 22.215
+time 0.29
+raze.hip.body.chest.rotate(deg 7.34) curve bezier 0.3 7.117 0.31 5.772
+time 0.2925
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 60) curve bezier 0.3025 59.757 0.3125 58.3
+time 0.295
+raze.hip.body.chest.neck.arm.front.rotate(deg 51.75) curve bezier 0.305 51.658 0.315 49.317
+time 0.3025
+raze.hip.body.chest.neck.arm.back.rotate(deg -24.38) curve bezier 0.3125 -24.517 0.3225 -26.908
+time 0.31
+raze.hip.body.rotate(deg 8.92) curve bezier 0.32 8.81 0.33 7.532
+raze.hip.body.chest.neck.head.rotate(deg -0.15) curve bezier 0.32 -0.658 0.33 0.638
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.32 -16 0.33 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.32 20 0.33 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.32 6 0.33 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.32 -8 0.33 -8
+raze.hip.translate(px 0 6.09) curve bezier 0.32 0 0.33 0 0.32 6.067 0.33 6.042
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.32 -8 0.33 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.32 -28 0.33 -28
+time 0.315
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.47) curve bezier 0.325 22.725 0.335 25.53
+time 0.32
+raze.hip.body.chest.rotate(deg 5.66) curve bezier 0.33 5.548 0.34 6.782
+time 0.3225
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 58.6) curve bezier 0.3325 58.9 0.3425 61.755
+time 0.325
+raze.hip.body.chest.neck.arm.front.rotate(deg 49.45) curve bezier 0.335 49.583 0.345 52.417
+time 0.3325
+raze.hip.body.chest.neck.arm.back.rotate(deg -26.82) curve bezier 0.3425 -26.732 0.3525 -23.94
+time 0.34
+raze.hip.body.rotate(deg 7.42) curve bezier 0.35 7.308 0.36 8.362
+raze.hip.body.chest.neck.head.rotate(deg -0.05) curve bezier 0.35 -0.738 0.36 -3.59
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.35 -16 0.36 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.35 20 0.36 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.35 6 0.36 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.35 -8 0.36 -8
+raze.hip.translate(px 0 6.02) curve bezier 0.35 0 0.36 0 0.35 5.998 0.36 5.982
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.35 -8 0.36 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.35 -28 0.36 -28
+time 0.345
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 25.53) curve bezier 0.355 25.53 0.365 22.47
+time 0.35
+raze.hip.body.chest.rotate(deg 6.67) curve bezier 0.36 6.558 0.37 5.1
+time 0.3525
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 61.8) curve bezier 0.3625 61.845 0.3725 58.827
+time 0.355
+raze.hip.body.chest.neck.arm.front.rotate(deg 52.55) curve bezier 0.365 52.683 0.375 50.117
+time 0.3625
+raze.hip.body.chest.neck.arm.back.rotate(deg -23.85) curve bezier 0.3725 -23.76 0.3825 -26.368
+time 0.37
+raze.hip.body.rotate(deg 8.25) curve bezier 0.38 8.138 0.39 6.862
+raze.hip.body.chest.neck.head.rotate(deg -4.28) curve bezier 0.38 -4.97 0.39 -3.502
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.38 -16 0.39 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.38 20 0.39 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.38 6 0.39 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.38 -8 0.39 -8
+raze.hip.translate(px 0 5.96) curve bezier 0.38 0 0.39 0 0.38 5.938 0.39 5.913
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.38 -8 0.39 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.38 -28 0.39 -28
+time 0.375
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.47) curve bezier 0.385 22.47 0.395 25.53
+time 0.38
+raze.hip.body.chest.rotate(deg 4.99) curve bezier 0.39 4.88 0.4 6.12
+time 0.3825
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 58.87) curve bezier 0.3925 58.913 0.4025 62.015
+time 0.385
+raze.hip.body.chest.neck.arm.front.rotate(deg 50.25) curve bezier 0.395 50.383 0.405 53.217
+time 0.3925
+raze.hip.body.chest.neck.arm.back.rotate(deg -26.28) curve bezier 0.4025 -26.192 0.4125 -23.408
+time 0.4
+raze.hip.body.rotate(deg 6.75) curve bezier 0.41 6.638 0.42 7.692
+raze.hip.body.chest.neck.head.rotate(deg -4.19) curve bezier 0.41 -4.878 0.42 -7.722
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.41 -16 0.42 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.41 20 0.42 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.41 6 0.42 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.41 -8 0.42 -8
+raze.hip.translate(px 0 5.89) curve bezier 0.41 0 0.42 0 0.41 5.867 0.42 5.842
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.41 -8 0.42 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.41 -28 0.42 -28
+time 0.405
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 25.53) curve bezier 0.415 25.53 0.425 22.47
+time 0.41
+raze.hip.body.chest.rotate(deg 6.01) curve bezier 0.42 5.9 0.43 4.442
+time 0.4125
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.06) curve bezier 0.4225 62.105 0.4325 59.095
+time 0.415
+raze.hip.body.chest.neck.arm.front.rotate(deg 53.35) curve bezier 0.425 53.483 0.435 50.917
+time 0.4225
+raze.hip.body.chest.neck.arm.back.rotate(deg -23.32) curve bezier 0.4325 -23.232 0.4425 -25.84
+time 0.43
+raze.hip.body.rotate(deg 7.58) curve bezier 0.44 7.468 0.45 6.19
+raze.hip.body.chest.neck.head.rotate(deg -8.41) curve bezier 0.44 -9.098 0.45 -7.63
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.44 -16 0.45 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.44 20 0.45 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.44 6 0.45 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.44 -8 0.45 -8
+raze.hip.translate(px 0 5.82) curve bezier 0.44 0 0.45 0 0.44 5.798 0.45 5.782
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.44 -8 0.45 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.44 -28 0.45 -28
+time 0.435
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.47) curve bezier 0.445 22.47 0.455 25.53
+time 0.44
+raze.hip.body.chest.rotate(deg 4.33) curve bezier 0.45 4.218 0.46 5.452
+time 0.4425
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 59.14) curve bezier 0.4525 59.185 0.4625 62.287
+time 0.445
+raze.hip.body.chest.neck.arm.front.rotate(deg 51.05) curve bezier 0.455 51.183 0.465 54.017
+time 0.4525
+raze.hip.body.chest.neck.arm.back.rotate(deg -25.75) curve bezier 0.4625 -25.66 0.4725 -22.868
+time 0.46
+raze.hip.body.rotate(deg 6.08) curve bezier 0.47 5.97 0.48 7.03
+raze.hip.body.chest.neck.head.rotate(deg -8.32) curve bezier 0.47 -9.01 0.48 -11.862
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.47 -16 0.48 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.47 20 0.48 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.47 6 0.48 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.47 -8 0.48 -8
+raze.hip.translate(px 0 5.76) curve bezier 0.47 0 0.48 0 0.47 5.738 0.48 5.713
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.47 -8 0.48 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.47 -28 0.48 -28
+time 0.465
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 25.53) curve bezier 0.475 25.53 0.485 22.47
+time 0.47
+raze.hip.body.chest.rotate(deg 5.34) curve bezier 0.48 5.228 0.49 3.772
+time 0.4725
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.33) curve bezier 0.4825 62.373 0.4925 59.355
+time 0.475
+raze.hip.body.chest.neck.arm.front.rotate(deg 54.15) curve bezier 0.485 54.283 0.495 51.717
+time 0.4825
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.78) curve bezier 0.4925 -22.692 0.5025 -25.308
+time 0.49
+raze.hip.body.rotate(deg 6.92) curve bezier 0.5 6.81 0.51 5.532
+raze.hip.body.chest.neck.head.rotate(deg -12.55) curve bezier 0.5 -13.238 0.51 -11.762
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.5 -16 0.51 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.5 20 0.51 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.5 6 0.51 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.5 -8 0.51 -8
+raze.hip.translate(px 0 5.69) curve bezier 0.5 0 0.51 0 0.5 5.667 0.51 5.642
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.5 -8 0.51 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.5 -28 0.51 -28
+time 0.495
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.47) curve bezier 0.505 22.47 0.515 25.53
+time 0.5
+raze.hip.body.chest.rotate(deg 3.66) curve bezier 0.51 3.548 0.52 4.782
+time 0.5025
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 59.4) curve bezier 0.5125 59.445 0.5225 62.555
+time 0.505
+raze.hip.body.chest.neck.arm.front.rotate(deg 51.85) curve bezier 0.515 51.983 0.525 54.817
+time 0.5125
+raze.hip.body.chest.neck.arm.back.rotate(deg -25.22) curve bezier 0.5225 -25.132 0.5325 -22.34
+time 0.52
+raze.hip.body.rotate(deg 5.42) curve bezier 0.53 5.308 0.54 6.362
+raze.hip.body.chest.neck.head.rotate(deg -12.45) curve bezier 0.53 -13.138 0.54 -15.99
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.53 -16 0.54 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.53 20 0.54 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.53 6 0.54 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.53 -8 0.54 -8
+raze.hip.translate(px 0 5.62) curve bezier 0.53 0 0.54 0 0.53 5.598 0.54 5.582
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.53 -8 0.54 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.53 -28 0.54 -28
+time 0.525
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 25.53) curve bezier 0.535 25.53 0.545 22.47
+time 0.53
+raze.hip.body.chest.rotate(deg 4.67) curve bezier 0.54 4.558 0.55 3.1
+time 0.5325
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.6) curve bezier 0.5425 62.645 0.5525 59.627
+time 0.535
+raze.hip.body.chest.neck.arm.front.rotate(deg 54.95) curve bezier 0.545 55.083 0.555 52.517
+time 0.5425
+raze.hip.body.chest.neck.arm.back.rotate(deg -22.25) curve bezier 0.5525 -22.16 0.5625 -24.768
+time 0.55
+raze.hip.body.rotate(deg 6.25) curve bezier 0.56 6.138 0.57 4.862
+raze.hip.body.chest.neck.head.rotate(deg -16.68) curve bezier 0.56 -17.37 0.57 -15.902
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.56 -16 0.57 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.56 20 0.57 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.56 6 0.57 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.56 -8 0.57 -8
+raze.hip.translate(px 0 5.56) curve bezier 0.56 0 0.57 0 0.56 5.538 0.57 5.513
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.56 -8 0.57 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.56 -28 0.57 -28
+time 0.555
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.47) curve bezier 0.565 22.47 0.575 25.53
+time 0.56
+raze.hip.body.chest.rotate(deg 2.99) curve bezier 0.57 2.88 0.58 4.12
+time 0.5625
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 59.67) curve bezier 0.5725 59.713 0.5825 62.815
+time 0.565
+raze.hip.body.chest.neck.arm.front.rotate(deg 52.65) curve bezier 0.575 52.783 0.585 55.617
+time 0.5725
+raze.hip.body.chest.neck.arm.back.rotate(deg -24.68) curve bezier 0.5825 -24.592 0.5925 -21.808
+time 0.58
+raze.hip.body.rotate(deg 4.75) curve bezier 0.59 4.638 0.6 5.692
+raze.hip.body.chest.neck.head.rotate(deg -16.59) curve bezier 0.59 -17.278 0.6 -20.122
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.59 -16 0.6 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.59 20 0.6 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.59 6 0.6 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.59 -8 0.6 -8
+raze.hip.translate(px 0 5.49) curve bezier 0.59 0 0.6 0 0.59 5.467 0.6 5.442
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.59 -8 0.6 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.59 -28 0.6 -28
+time 0.585
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 25.53) curve bezier 0.595 25.53 0.605 22.47
+time 0.59
+raze.hip.body.chest.rotate(deg 4.01) curve bezier 0.6 3.9 0.61 2.442
+time 0.5925
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62.86) curve bezier 0.6025 62.905 0.6125 59.895
+time 0.595
+raze.hip.body.chest.neck.arm.front.rotate(deg 55.75) curve bezier 0.605 55.883 0.615 53.317
+time 0.6025
+raze.hip.body.chest.neck.arm.back.rotate(deg -21.72) curve bezier 0.6125 -21.632 0.6225 -24.24
+time 0.61
+raze.hip.body.rotate(deg 5.58) curve bezier 0.62 5.468 0.63 4.19
+raze.hip.body.chest.neck.head.rotate(deg -20.81) curve bezier 0.62 -21.498 0.63 -20.03
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.62 -16 0.63 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.62 20 0.63 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.62 6 0.63 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.62 -8 0.63 -8
+raze.hip.translate(px 0 5.42) curve bezier 0.62 0 0.63 0 0.62 5.398 0.63 5.382
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.62 -8 0.63 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.62 -28 0.63 -28
+time 0.615
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.47) curve bezier 0.625 22.47 0.635 25.53
+time 0.62
+raze.hip.body.chest.rotate(deg 2.33) curve bezier 0.63 2.218 0.64 3.452
+time 0.6225
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 59.94) curve bezier 0.6325 59.985 0.6425 63.087
+time 0.625
+raze.hip.body.chest.neck.arm.front.rotate(deg 53.45) curve bezier 0.635 53.583 0.645 56.417
+time 0.6325
+raze.hip.body.chest.neck.arm.back.rotate(deg -24.15) curve bezier 0.6425 -24.06 0.6525 -21.268
+time 0.64
+raze.hip.body.rotate(deg 4.08) curve bezier 0.65 3.97 0.66 5.03
+raze.hip.body.chest.neck.head.rotate(deg -20.72) curve bezier 0.65 -21.41 0.66 -24.262
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.65 -16 0.66 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.65 20 0.66 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.65 6 0.66 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.65 -8 0.66 -8
+raze.hip.translate(px 0 5.36) curve bezier 0.65 0 0.66 0 0.65 5.338 0.66 5.313
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.65 -8 0.66 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.65 -28 0.66 -28
+time 0.645
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 25.53) curve bezier 0.655 25.53 0.665 22.47
+time 0.65
+raze.hip.body.chest.rotate(deg 3.34) curve bezier 0.66 3.228 0.67 1.772
+time 0.6525
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 63.13) curve bezier 0.6625 63.173 0.6725 60.155
+time 0.655
+raze.hip.body.chest.neck.arm.front.rotate(deg 56.55) curve bezier 0.665 56.683 0.675 54.117
+time 0.6625
+raze.hip.body.chest.neck.arm.back.rotate(deg -21.18) curve bezier 0.6725 -21.092 0.6825 -23.708
+time 0.67
+raze.hip.body.rotate(deg 4.92) curve bezier 0.68 4.81 0.69 3.491
+raze.hip.body.chest.neck.head.rotate(deg -24.95) curve bezier 0.68 -25.638 0.69 -24.162
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.68 -16 0.69 -16
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.68 20 0.69 20
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.68 6 0.69 6
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.68 -8 0.69 -8
+raze.hip.translate(px 0 5.29) curve bezier 0.68 0 0.69 0 0.68 5.267 0.69 5.242
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.68 -8 0.69 -8
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.68 -28 0.69 -28
+time 0.675
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.47) curve bezier 0.685 22.47 0.695 25.53
+time 0.68
+raze.hip.body.chest.rotate(deg 1.66) curve bezier 0.69 1.548 0.7 2.644
+time 0.6825
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 60.2) curve bezier 0.6925 60.245 0.7025 63.355
+time 0.685
+raze.hip.body.chest.neck.arm.front.rotate(deg 54.25) curve bezier 0.695 54.383 0.705 57.215
+time 0.6925
+raze.hip.body.chest.neck.arm.back.rotate(deg -23.62) curve bezier 0.7025 -23.532 0.7125 -20.775
+time 0.7
+raze.hip.body.rotate(deg 3.42) curve bezier 0.7333 3.184 0.7667 4.602
+raze.hip.body.chest.neck.head.rotate(deg -24.85) curve bezier 0.71 -25.538 0.72 -28.838
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.7333 -16 0.7667 -15.456
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.7333 20 0.7667 19.956
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.7333 6 0.7667 9.467
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.7333 -8 0.7667 -13.611
+raze.hip.translate(px 0 5.22) curve bezier 0.7333 0 0.7667 0 0.7333 5.146 0.7667 5.302
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.7333 -8 0.7667 -8.5
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.7333 -28 0.7667 -25.856
+time 0.705
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 25.53) curve bezier 0.715 25.53 0.725 22.588
+time 0.71
+raze.hip.body.chest.rotate(deg 2.67) curve bezier 0.7433 2.757 0.7767 2.519
+time 0.7125
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 63.4) curve bezier 0.7225 63.445 0.7325 60.578
+time 0.715
+raze.hip.body.chest.neck.arm.front.rotate(deg 57.35) curve bezier 0.7483 57.799 0.7817 63.261
+time 0.7225
+raze.hip.body.chest.neck.arm.back.rotate(deg -20.65) curve bezier 0.7558 -20.235 0.7892 -26.517
+time 0.73
+raze.hip.body.chest.neck.head.rotate(deg -29.08) curve bezier 0.7633 -29.888 0.7967 -31.898
+time 0.735
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 22.47) curve bezier 0.7683 22.078 0.8017 24.274
+time 0.7425
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 60.47) curve bezier 0.7758 60.111 0.8092 66.497
+time 0.8
+raze.hip.body.chest.neck.head.face.attachment(cool)
+raze.hip.body.rotate(deg 4) curve bezier 0.8667 2.796 0.9333 -1.556
+raze.hip.leg.front.rotate(deg -16) curve bezier 0.8667 -17.089 0.9333 -20.537
+raze.hip.leg.front.shin.rotate(deg 20) curve bezier 0.8667 20.089 0.9333 20.37
+raze.hip.leg.back.rotate(deg 6) curve bezier 0.8667 -0.933 0.9333 -22.889
+raze.hip.leg.back.shin.rotate(deg -8) curve bezier 0.8667 3.222 0.9333 38.759
+raze.hip.translate(px 0 5) curve bezier 0.8667 0 0.9333 0 0.8667 4.396 0.9333 2.685
+raze.hip.leg.front.shin.foot.rotate(deg -8) curve bezier 0.8667 -7 0.9333 -3.833
+raze.hip.leg.back.shin.foot.rotate(deg -28) curve bezier 0.8667 -32.289 0.9333 -45.87
+time 0.81
+raze.hip.body.chest.rotate(deg 2) curve bezier 0.8767 0.962 0.9433 -1.704
+time 0.815
+raze.hip.body.chest.neck.arm.front.rotate(deg 56) curve bezier 0.8817 41.478 0.9483 -3.259
+time 0.8225
+raze.hip.body.chest.neck.arm.back.rotate(deg -22) curve bezier 0.8892 -12.967 0.9558 16.889
+time 0.83
+raze.hip.body.chest.neck.head.rotate(deg -28) curve bezier 0.8967 -20.204 0.9633 3.481
+time 0.835
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 24) curve bezier 0.9017 23.451 0.9683 20.296
+time 0.8425
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 62) curve bezier 0.9092 53.007 0.9758 23.111
+time 0.85
+raze.hip.body.chest.neck.arm.front.fore.hand.attachment(thumb)
+raze.hip.body.chest.neck.arm.back.fore.hand.attachment(fist)
+time 1
+raze.hip.body.rotate(deg -2) curve bezier 1.2333 -3.556 1.4667 -3.296
+raze.hip.leg.front.rotate(deg -20.9) curve bezier 1.2333 -22.17 1.4667 -20.9
+raze.hip.leg.front.shin.rotate(deg 20.4) curve bezier 1.2333 20.504 1.4667 20.4
+raze.hip.leg.back.rotate(deg -25.2) curve bezier 1.2333 -33.289 1.4667 -25.2
+raze.hip.leg.back.shin.rotate(deg 42.5) curve bezier 1.2333 55.593 1.4667 42.5
+raze.hip.translate(px 0 2.5) curve bezier 1.2333 0 1.4667 0 1.2333 1.852 1.4667 2.5
+raze.hip.leg.front.shin.foot.rotate(deg -3.5) curve bezier 1.2333 -2.333 1.4667 -3.5
+raze.hip.leg.back.shin.foot.rotate(deg -47.3) curve bezier 1.2333 -52.304 1.4667 -47.3
+time 1.01
+raze.hip.body.chest.rotate(deg -2) curve bezier 1.2433 -3.037 1.4767 -2.524
+time 1.015
+raze.hip.body.chest.neck.arm.front.rotate(deg -8) curve bezier 1.2483 -24.593 1.4817 -10.742
+time 1.0225
+raze.hip.body.chest.neck.arm.back.rotate(deg 20) curve bezier 1.2558 30.889 1.4892 22.26
+time 1.03
+raze.hip.body.chest.neck.head.rotate(deg 6) curve bezier 1.2633 14.815 1.4967 7.502
+time 1.035
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 20) curve bezier 1.2683 18.963 1.5017 26.393
+time 1.0425
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 20) curve bezier 1.2758 9.111 1.5092 29.252
+time 1.7
+raze.hip.body.rotate(deg -2) curve bezier 1.7667 -1.63 1.8333 3
+raze.hip.leg.front.rotate(deg -20.9) curve bezier 1.7667 -20.9 1.8333 -20.9
+raze.hip.leg.front.shin.rotate(deg 20.4) curve bezier 1.7667 20.4 1.8333 20.4
+raze.hip.leg.back.rotate(deg -25.2) curve bezier 1.7667 -25.2 1.8333 -25.2
+raze.hip.leg.back.shin.rotate(deg 42.5) curve bezier 1.7667 42.5 1.8333 42.5
+raze.hip.translate(px 0 2.5) curve bezier 1.7667 0 1.8333 0 1.7667 2.5 1.8333 2.5
+raze.hip.leg.front.shin.foot.rotate(deg -3.5) curve bezier 1.7667 -3.5 1.8333 -3.5
+raze.hip.leg.back.shin.foot.rotate(deg -47.3) curve bezier 1.7667 -47.3 1.8333 -47.3
+time 1.71
+raze.hip.body.chest.rotate(deg -2) curve bezier 1.7733 -1.858 1.8367 0
+time 1.715
+raze.hip.body.chest.neck.arm.front.rotate(deg -8) curve bezier 1.7767 -7.275 1.8383 2.4
+time 1.7225
+raze.hip.body.chest.neck.arm.back.rotate(deg 20) curve bezier 1.7817 19.427 1.8408 11.5
+time 1.73
+raze.hip.body.chest.neck.head.rotate(deg 6) curve bezier 1.7867 5.635 1.8433 0.4
+time 1.735
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg 20) curve bezier 1.79 18.493 1.845 -3.7
+time 1.7425
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg 20) curve bezier 1.795 17.918 1.8475 -14
+time 1.9
+raze.hip.body.rotate(deg 3)
+raze.hip.body.chest.rotate(deg 0)
+raze.hip.body.chest.neck.head.rotate(deg 0.4)
+raze.hip.body.chest.neck.arm.front.rotate(deg 2.4)
+raze.hip.body.chest.neck.arm.front.fore.rotate(deg -3.7)
+raze.hip.body.chest.neck.arm.back.rotate(deg 11.5)
+raze.hip.body.chest.neck.arm.back.fore.rotate(deg -14)
+raze.hip.leg.front.rotate(deg -20.9)
+raze.hip.leg.front.shin.rotate(deg 20.4)
+raze.hip.leg.back.rotate(deg -25.2)
+raze.hip.leg.back.shin.rotate(deg 42.5)
+raze.hip.translate(px 0 2.5)
+raze.hip.leg.front.shin.foot.rotate(deg -3.5)
+raze.hip.leg.back.shin.foot.rotate(deg -47.3)
 end
 animation idle
 time 0

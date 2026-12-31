@@ -45,6 +45,8 @@ mechanics, and high-skill arcade combat.
   - `Light Attack`: Fast jab / poke
   - `Heavy Attack`: High-damage launcher or knockback blow
   - `Special Attack`: Directional signature move
+  - `Charge`: A hold of 1.5 seconds makes the charge whole. The release then shoots a ray from the eyes. The ray cuts
+    the floor and harms no one, and then the cut blows up from its near end to its far end. A blow ends the charge
   - `Grab`: Close-range throw (beats Guard)
   - `Guard`: Block, up or low
   - `Dodge`: Spot-dodge or roll with a fixed invulnerability (`i-frame`) window
@@ -104,6 +106,8 @@ A balanced all-rounder with rushdown tools. Its design teaches the core space be
   fists. A guard has a poker face.
 - Motion: A joint keeps its speed through a key. The hands follow the arms, and the arms follow the chest. The head
   turns against the lean of the body, and thus the eyes stay on the other fighter.
+- Charge: An aura of flames grows around the fighter, and at the whole charge its hair stands up in gold. The fighter
+  puts on its shades as the floor blows up.
 - Words: Each blow gives a burst with its word, such as `POW!`, as a comic does. A wall gives `SPLAT!`, and a guard
   gives `CLANG!`. The burst comes and goes in hard steps, with no fade.
 - SIMD/SWAR Blits: Aligned atlas sheets hold the sprite frames and limb segments. Host-width SIMD/SWAR primitives blit

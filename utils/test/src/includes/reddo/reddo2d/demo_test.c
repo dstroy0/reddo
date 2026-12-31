@@ -23,6 +23,7 @@
 // the width in 16.16 of the wall of solid tiles at each side of the stage of the demo, stage.tmx
 #define DEMO_WALL REDDO2D_FIXED(16)
 // the place of the variable state among the variables of a fighter, after its health
+#define DEMO_HEALTH 0u
 #define DEMO_STATE 1u
 #define DEMO_MOVE 2u
 // the move of a fighter that a heavy hit stops, before its speed goes into its variables
@@ -552,6 +553,45 @@ static void comic_checked(void)
                "player 2 draws the sprites of player 1 in a skin of its own");
 }
 
+// Player 1 holds the charge for 110 steps, and then lets go
+static const DemoKey s_ray[] = {{10u, "V", 1u}, {120u, "V", 0u}};
+
+// Player 1 lets the charge go before it is whole
+static const DemoKey s_early[] = {{10u, "V", 1u}, {60u, "V", 0u}};
+
+// Player 2 walks in and strikes player 1, who holds the charge
+static const DemoKey s_broken[] = {{10u, "Left", 1u}, {74u, "Left", 0u}, {75u, "V", 1u},
+                                   {94u, "K", 1u},    {95u, "K", 0u},    {240u, "V", 0u}};
+
+// A whole charge gives a ray at the release. The ray cuts the floor and harms no one, and then the cut blows up under
+// the other fighter. A release before the charge is whole gives no ray, and a blow ends the charge
+static void charged_checked(void)
+{
+    embed_i32 scale = 0;
+    const unsigned int keys = (unsigned int)(EMBED_SIZEOF(s_ray) / EMBED_SIZEOF(s_ray[0]));
+    (void)round_played(s_ray, keys, 90u);
+    const unsigned int one = row_of("fighter.p1");
+    const unsigned int two = row_of("fighter.p2");
+    const embed_i32 health = s_world.variable[DEMO_HEALTH][two];
+    check_that((instances_of("aura.p1", &scale) != 0u) && (instances_of("aura.p2", &scale) == 0u),
+               "a fighter that charges has an aura, and the other has none");
+    (void)round_played(s_ray, keys, 160u);
+    check_that((instances_of("slice.p1", &scale) == 1u) && (instances_of("aura.p1", &scale) == 0u) &&
+                   (s_world.variable[DEMO_HEALTH][two] == health),
+               "the release of a whole charge gives a ray in place of the aura, and the ray alone harms no one");
+    (void)round_played(s_ray, keys, 230u);
+    check_that((s_world.variable[DEMO_HEALTH][two] < health) && (s_world.variable[DEMO_HEALTH][one] == health),
+               "the cut of the ray blows up under the other fighter alone");
+    (void)round_played(s_early, keys, 160u);
+    check_that((s_world.variable[DEMO_STATE][one] == 0) && (instances_of("slice.p1", &scale) == 0u) &&
+                   (instances_of("aura.p1", &scale) == 0u) && (s_world.variable[DEMO_HEALTH][two] == health),
+               "a release before the charge is whole gives no ray, and the fighter stands again");
+    (void)round_played(s_broken, (unsigned int)(EMBED_SIZEOF(s_broken) / EMBED_SIZEOF(s_broken[0])), 260u);
+    check_that((s_world.variable[DEMO_HEALTH][one] < health) && (instances_of("slice.p1", &scale) == 0u) &&
+                   (instances_of("aura.p1", &scale) == 0u),
+               "a blow ends the charge, and its release then gives no ray");
+}
+
 // A blow pushes the fighter that gives it back as hard as it pushes the other forth. The feet then stop the slide
 static void recoiled_checked(void)
 {
@@ -702,5 +742,6 @@ int program_main(int word_count, char **words)
     trailed_checked();
     recoiled_checked();
     comic_checked();
+    charged_checked();
     return check_ended();
 }
