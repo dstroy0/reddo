@@ -100,6 +100,9 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
   [a text](docs/reference/font_format.md), and back bit for bit. A game draws its texts with them, in their colors.
 - **Godot.** Scenes (`.tscn`) and resources (`.tres`) of Godot 2, 3 and 4 go into
   [a text](docs/reference/godot_format.md), and back bit for bit. A game plays the animations of their sprites.
+- **Defold.** Atlases, tile sources, collections, game objects and GUIs go into
+  [a text](docs/reference/defold_format.md), and back bit for bit. The data of a component, a text inside a string in
+  Defold, has lines of its own there. A game plays the atlases and the tile sources.
 - **Moving images.** A GIF, an animated PNG or a file of Aseprite becomes
   [an animation of a game](docs/game/moving_images.md) with one command.
 - **Images.** PNG, JPEG and WebP files, in the skeletons, the games and the web player.

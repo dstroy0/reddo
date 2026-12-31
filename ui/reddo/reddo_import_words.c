@@ -222,7 +222,7 @@ static int import_file_taken(const char *path)
     {
         return import_file_merged(path);
     }
-    const int framed = reddo_frames_is(path);
+    const int framed = reddo_frames_is(path) && !reddo_asset_sprite_is(path);
     if (reddo_asset_is(path))
     {
         // a file of Aseprite gives its text and the atlas for a game

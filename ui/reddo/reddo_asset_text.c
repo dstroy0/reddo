@@ -22,11 +22,15 @@
 //   export (font_text.h).
 // - A `.tscn` of Godot gives a `.scene`, and a `.tres` gives a `.resource`. `godot` is the word of their export
 //   (godot_text.h). Their animations also give the `.atlas` of a game.
+// - An `.atlas`, a `.collection` and the other files of the editor of Defold keep their end and take `.defold` after
+//   it, as `hero.atlas.defold` (defold_text.h). `defold` is the word of their export. An atlas and a tile source also
+//   give the `.game.atlas` of a game.
 //
 // An import goes through the record `<file>.import` beside its file (import_record.h). Thus a text that a person
 // changed stays, and the new one goes beside it. The record has the whole name of the file, as a map and a tileset can
 // have one name with two ends
 #include "../../includes/reddo/reddo2d/atlas_convert.h"
+#include "../../includes/reddo/reddo2d/defold_text.h"
 #include "../../includes/reddo/reddo2d/font_text.h"
 #include "../../includes/reddo/reddo2d/godot_text.h"
 #include "../../includes/reddo/reddo2d/image_file.h"
@@ -45,12 +49,14 @@
 #include "reddo_started.h"
 
 // the ends of the names of a program at most
-#define ASSET_ENDS 7u
+#define ASSET_ENDS 24u
 
 // What an import or an export takes: the bytes of a file or of a text, its output and its notes. `root` is the place of
-// its root among the ends of the program. `line` is the line or the byte of a refusal
+// its root among the ends of the program. `line` is the line or the byte of a refusal. `path` is the path of the text
+// of an export
 typedef struct
 {
+    const char *path;
     const char *bytes;
     unsigned int length;
     PlatformText *text;
@@ -252,6 +258,15 @@ static unsigned int asset_godot_exported(AssetTrip *trip)
                       .text_out = trip->text, .owner = g_reddo_owner, .root_out = &trip->root, .line_out = &trip->line);
 }
 
+static unsigned int asset_defold_imported(AssetTrip *trip)
+{
+    return EMBED_CALL(reddo2d_defold_text.imported, Reddo2dDefoldTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .notes_out = trip->notes, .owner = g_reddo_owner,
+                      .line_out = &trip->line);
+}
+
+static unsigned int asset_defold_exported(AssetTrip *trip);
+
 static const AssetProgram s_programs[] = {
     {"tiled", {".tmx", ".tsx", ".tx"}, {".map", ".tileset", ".template"}, asset_map_imported, asset_map_exported},
     {"aseprite", {".aseprite", ".ase"}, {".sprite", ".sprite"}, asset_sprite_imported, asset_sprite_exported},
@@ -305,7 +320,59 @@ static const AssetProgram s_programs[] = {
      {".scene", ".resource"},
      asset_godot_imported,
      asset_godot_exported,
-     reddo2d_atlas_godot_converted}};
+     reddo2d_atlas_godot_converted},
+    {"defold",
+     {".atlas",
+      ".camera",
+      ".collection",
+      ".collectionfactory",
+      ".collectionproxy",
+      ".collisionobject",
+      ".display_profiles",
+      ".factory",
+      ".font",
+      ".gamepads",
+      ".go",
+      ".gui",
+      ".input_binding",
+      ".label",
+      ".material",
+      ".model",
+      ".particlefx",
+      ".render",
+      ".sound",
+      ".sprite",
+      ".texture_profiles",
+      ".tilegrid",
+      ".tilemap",
+      ".tilesource"},
+     {".atlas.defold",
+      ".camera.defold",
+      ".collection.defold",
+      ".collectionfactory.defold",
+      ".collectionproxy.defold",
+      ".collisionobject.defold",
+      ".display_profiles.defold",
+      ".factory.defold",
+      ".font.defold",
+      ".gamepads.defold",
+      ".go.defold",
+      ".gui.defold",
+      ".input_binding.defold",
+      ".label.defold",
+      ".material.defold",
+      ".model.defold",
+      ".particlefx.defold",
+      ".render.defold",
+      ".sound.defold",
+      ".sprite.defold",
+      ".texture_profiles.defold",
+      ".tilegrid.defold",
+      ".tilemap.defold",
+      ".tilesource.defold"},
+     asset_defold_imported,
+     asset_defold_exported,
+     reddo2d_atlas_defold_converted}};
 #define ASSET_PROGRAMS (EMBED_SIZEOF(s_programs) / EMBED_SIZEOF(s_programs[0]))
 
 // the program of the word `word` of an export, EMBED_NULL for none
@@ -367,6 +434,26 @@ static const AssetProgram *asset_xml_program(const char *path, unsigned int *end
     return asset_program_named(font ? "bmfont" : "starling");
 }
 
+int reddo_asset_sprite_is(const char *path)
+{
+    static const char s_blanks[] = " \t\r\n";
+    char *bytes = EMBED_NULL;
+    unsigned long long size = 0ULL;
+    int is = 0;
+    if (reddo_path_ends(path, ".sprite") && (reddo_asset_read(path, &bytes, &size) == REDDO2D_READ))
+    {
+        // the file is below REDDO2D_FILE_BYTES, which a size holds
+        const embed_word length = (embed_word)size;
+        embed_word at = EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = bytes, .cap = length, .other = s_blanks);
+        at +=
+            EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = bytes + at, .cap = length - at, .other = " \t\r\n:{;");
+        at += EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = bytes + at, .cap = length - at, .other = s_blanks);
+        is = (at < length) && ((bytes[at] == ':') || (bytes[at] == '{'));
+        g_platform_guard->buf_release(bytes, g_reddo_owner);
+    }
+    return is;
+}
+
 // The program whose files have the end of the path `path`, with the place of that end into `end`. EMBED_NULL is none
 static const AssetProgram *asset_program_found(const char *path, unsigned int *end)
 {
@@ -382,9 +469,25 @@ static const AssetProgram *asset_program_found(const char *path, unsigned int *e
         found = is ? program : found;
         *end = is ? (at % ASSET_ENDS) : *end;
     }
+    // a sprite text of reddo has the end of a sprite of Defold
+    found = (reddo_path_ends(path, ".sprite") && !reddo_asset_sprite_is(path)) ? EMBED_NULL : found;
     // the ends `.json` and `.xml` are those of more than one program
     found = reddo_path_ends(path, ".xml") ? asset_xml_program(path, end) : found;
     return ((found == EMBED_NULL) && reddo_path_ends(path, s_json)) ? asset_json_program(path, end) : found;
+}
+
+// the end of the file comes from that of its text, as each file of Defold has one form
+static unsigned int asset_defold_exported(AssetTrip *trip)
+{
+    const AssetProgram *const program = asset_program_named("defold");
+    trip->root = ASSET_ENDS;
+    for (unsigned int at = 0u; (trip->path != EMBED_NULL) && (at < ASSET_ENDS); at += 1u)
+    {
+        const char *const end = program->texts[at];
+        trip->root = ((end != EMBED_NULL) && reddo_path_ends(trip->path, end)) ? at : trip->root;
+    }
+    return EMBED_CALL(reddo2d_defold_text.exported, Reddo2dDefoldTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
 }
 
 int reddo_asset_is(const char *path)
@@ -516,7 +619,8 @@ static unsigned int asset_text_recorded(const AssetProgram *program, unsigned in
     const char *const made = platform_text_bytes(text);
     const char *const played = (platform_text_size(atlas) != 0ULL) ? platform_text_bytes(atlas) : EMBED_NULL;
     if ((made == EMBED_NULL) || !reddo_asset_path_cut(path, folder, name) ||
-        !asset_name_ended(name, own, program->texts[end], file) || !asset_name_ended(name, own, ".atlas", beside))
+        !asset_name_ended(name, own, program->texts[end], file) ||
+        !asset_name_ended(name, own, (program->imported == asset_defold_imported) ? ".game.atlas" : ".atlas", beside))
     {
         return (made == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
     }
@@ -555,19 +659,22 @@ static unsigned int asset_text_recorded(const AssetProgram *program, unsigned in
     return (answer == REDDO2D_READ) ? ended : answer;
 }
 
-// the folders from a file of Godot up to its project at most
+// the folders from a file of Godot or of Defold up to its project at most
 #define ASSET_FOLDERS 32u
 
-// The size of the image at `path` of a file of Godot in the folder `context`. It is `sized` of atlas_convert.h. The
-// project is the first folder upward with the file `project.godot`
-static int asset_godot_image(void *context, const char *path, unsigned int *up, unsigned int *width,
-                             unsigned int *height)
+// The size of the image at `path` of a file of Godot or of Defold in the folder `context`. It is `sized` of
+// atlas_convert.h. The project is the first folder upward with the file `project.godot` or `game.project`. A path from
+// it begins with `res://` in Godot and with `/` in Defold
+static int asset_project_image(void *context, const char *path, unsigned int *up, unsigned int *width,
+                               unsigned int *height)
 {
     static const char s_project[] = "res://";
     char whole[PATH_MAX_LEN];
     int found = 0;
-    const int projected =
+    const int godot =
         EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = path, .cap = PATH_MAX_LEN, .other = s_project) != 0;
+    const int projected = godot || (path[0] == '/');
+    const char *const own = path + (godot ? (EMBED_SIZEOF(s_project) - 1u) : (projected ? 1u : 0u));
     *up = 0u;
     for (unsigned int at = 0u; !found && (at < (projected ? ASSET_FOLDERS : 1u)); at += 1u)
     {
@@ -580,12 +687,12 @@ static int asset_godot_image(void *context, const char *path, unsigned int *up, 
         }
         mmgr_line_put(&line, "/");
         VerbaLinea image = line;
-        mmgr_line_put(&line, "project.godot");
+        mmgr_line_put(&line, godot ? "project.godot" : "game.project");
         unsigned long long size = 0ULL;
         found = !projected || ((mmgr_line_finish(&line) != 0u) && platform_file_size(whole, &size));
         if (found)
         {
-            mmgr_line_put(&image, path + (projected ? (EMBED_SIZEOF(s_project) - 1u) : 0u));
+            mmgr_line_put(&image, own);
             found = mmgr_line_finish(&image) != 0u;
             *up = at;
             break;
@@ -596,7 +703,8 @@ static int asset_godot_image(void *context, const char *path, unsigned int *up, 
 }
 
 // The atlas of a game from the text `text` of the atlas at `path` onto `atlas`, which stays empty for another text.
-// `converted` is the conversion of its program. An image that is not there is a note onto `notes`. 1, or 0 with the refusal said
+// `converted` is the conversion of its program. An image that is not there is a note onto `notes`. 1, or 0 with the
+// refusal said
 static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *atlas, PlatformText *notes,
                             AssetConverted converted)
 {
@@ -611,9 +719,10 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
     const Reddo2dAtlasConvertCfg cfg = {.text = bytes,
                                         .length = (unsigned int)platform_text_size(text),
                                         .image = image,
-                                        .sized = asset_godot_image,
+                                        .sized = asset_project_image,
                                         .context = folder,
                                         .text_out = atlas,
+                                        .notes_out = notes,
                                         .owner = g_reddo_owner,
                                         .line_out = &line};
     unsigned int answer = (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : (named ? REDDO2D_READ : REDDO2D_TEXT_LONG);
@@ -655,7 +764,8 @@ int reddo_asset_imported(const char *path)
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
     AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes, .root = end};
     answer = program->imported(&trip);
-    const int played = (trip.root == REDDO2D_JSON_ATLAS) || (program->imported == asset_godot_imported);
+    const int played = (trip.root == REDDO2D_JSON_ATLAS) || (program->imported == asset_godot_imported) ||
+                       (program->imported == asset_defold_imported);
     if ((answer == REDDO2D_READ) && played && (program->converted != EMBED_NULL))
     {
         skinned = asset_atlas_made(path, &text, &atlas, &notes, program->converted);
@@ -684,17 +794,18 @@ int reddo_asset_imported(const char *path)
     return ((answer == REDDO2D_READ) || reddo_file_refused(path, trip.line, answer)) && skinned;
 }
 
-// The file `text` of the text at `path` written into the folder `folder` with the end `end`. The call makes the folder.
-// The answer is REDDO2D_READ, or a refusal
-static unsigned int asset_file_written(const char *path, const char *folder, const char *end, PlatformText *text)
+// The file `text` of the text at `path` written into the folder `folder` with the end `end` in place of `own`, the end
+// of the text. With EMBED_NULL for `own` that is the end after its last point. The call makes the folder. The answer is
+// REDDO2D_READ, or a refusal
+static unsigned int asset_file_written(const char *path, const char *folder, const char *own, const char *end,
+                                       PlatformText *text)
 {
     char from[PATH_MAX_LEN];
     char name[REDDO2D_CHAIN_BYTES];
     char file[PATH_MAX_LEN];
     char out[PATH_MAX_LEN];
     const char *const bytes = platform_text_bytes(text);
-    if ((bytes == EMBED_NULL) || !reddo_asset_path_cut(path, from, name) ||
-        !asset_name_ended(name, EMBED_NULL, end, file))
+    if ((bytes == EMBED_NULL) || !reddo_asset_path_cut(path, from, name) || !asset_name_ended(name, own, end, file))
     {
         return (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
     }
@@ -812,7 +923,8 @@ static int asset_room_exported(const char *path, const char *folder, const char 
     AssetTrip trip = {.bytes = text, .length = (unsigned int)platform_text_size(&room), .text = &file};
     answer = (text != EMBED_NULL) ? (leveled ? asset_ldtk_exported(&trip) : asset_gamemaker_exported(&trip))
                                   : ((answer == REDDO2D_READ) ? REDDO2D_NO_CELL : answer);
-    answer = (answer == REDDO2D_READ) ? asset_file_written(path, folder, leveled ? ".ldtk" : ".yy", &file) : answer;
+    answer = (answer == REDDO2D_READ) ? asset_file_written(path, folder, EMBED_NULL, leveled ? ".ldtk" : ".yy", &file)
+                                      : answer;
     platform_text_ended(&file);
     platform_text_ended(&notes);
     platform_text_ended(&room);
@@ -858,12 +970,17 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word)
     PlatformText text;
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
-    AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text};
+    AssetTrip trip = {.path = path, .bytes = bytes, .length = (unsigned int)size, .text = &text};
     answer = program->exported(&trip);
     answer = ((answer == REDDO2D_READ) && ((trip.root >= ASSET_ENDS) || (program->ends[trip.root] == EMBED_NULL)))
                  ? REDDO2D_UNKNOWN
                  : answer;
-    answer = (answer == REDDO2D_READ) ? asset_file_written(path, folder, program->ends[trip.root], &text) : answer;
+    answer = (answer == REDDO2D_READ)
+                 ? asset_file_written(path, folder,
+                                      reddo_path_ends(path, program->texts[trip.root]) ? program->texts[trip.root]
+                                                                                       : EMBED_NULL,
+                                      program->ends[trip.root], &text)
+                 : answer;
     platform_text_ended(&text);
     g_platform_guard->buf_release(bytes, g_reddo_owner);
     return (answer == REDDO2D_READ) || reddo_file_refused(path, trip.line, answer);

@@ -25,7 +25,8 @@
 #define GODOT_DICTIONARY "dictionary"
 #define GODOT_STRING "string"
 // The statements in the body of a list, a call and a dictionary. JSON_ITEM is an item. The others are a word with no
-// quotes, a row of numbers, and the type of a typed list. A pair is an entry of a dictionary whose key is no string and no number
+// quotes, a row of numbers, and the type of a typed list. A pair is an entry of a dictionary whose key is no string and
+// no number
 #define GODOT_WORD "word"
 #define GODOT_ROW "row"
 #define GODOT_OF "of"
@@ -59,6 +60,10 @@
 int godot_scalar_is(StatementWord word);
 // whether `word` is one of the statements in a body
 int godot_statement_is(StatementWord word);
+// The inside `text` of a string onto `out` with an entity for each escaped quote, `&`, line end and return
+void godot_entities_put(VerbaLinea *out, StatementWord text);
+// the word `word` of a statement onto `out` as the inside of a string, with the bytes of those entities
+void godot_plain_put(VerbaLinea *out, StatementWord word);
 // The statements `text`, a text with no `format` and no `blank`, as the file of the ruleset `rules` onto `out`. What
 // the file is goes into `root`, and the line of a refusal into `line`. `end` is the line end of the file. The answer is
 // that of the export

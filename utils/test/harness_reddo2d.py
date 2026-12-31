@@ -572,7 +572,7 @@ def register(sub):
     p.set_defaults(fn=harness_spine.cmd_spine)
     for program, files in (("tiled", "TMX, TSX and TX"), ("aseprite", "ASEPRITE and ASE"), ("gamemaker", "YY"),
                            ("ldtk", "LDTK and LDTKL"), ("dragonbones", "_ske.json and _tex.json"), ("tiled_json", "TMJ, TSJ and TJ"),
-                           ("texturepacker", "JSON atlas"), ("starling", "XML atlas"), ("cocos", "PLIST atlas"), ("bmfont", "FNT"), ("phaser", "PCT"), ("godot", "TSCN and TRES")):
+                           ("texturepacker", "JSON atlas"), ("starling", "XML atlas"), ("cocos", "PLIST atlas"), ("bmfont", "FNT"), ("phaser", "PCT"), ("godot", "TSCN and TRES"), ("defold", "Defold")):
         p = reddo2d.add_parser(program, help="each file of %s under a folder through reddo and back" % program)
         p.add_argument("folder", help="a folder with %s files" % files)
         p.add_argument("--only", default="", help="a part of the path of the files that go")

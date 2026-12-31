@@ -31,6 +31,7 @@ difference passes, whatever its size. A part that reddo does not know stays in t
 | Phaser 4, `.pct` atlases | its reader `PCTDecode.js` | proved, 4 of 4. That is each public file that a search found | the atlas |
 | BMFont, text, XML and binary | the document of AngelCode | 490 of 494. The four refusals are damaged files | the font of its texts |
 | Godot 2 to 4, `.tscn` and `.tres` | the code of its writer and its document | proved, 1555 of 1555 | the animations of its sprites |
+| Defold, 22 ends | the specification of the protobuf text format, and the `.proto` files and the build code of Defold | proved, 1809 of 1809 | its atlases and tile sources, with their animations |
 | GIF | the GIF89a specification | only in. 72 of 75 files of a public test suite have each pixel | its frames |
 | Animated PNG | the PNG standard, third edition | only in. 35 of 35 files of the web platform tests have each pixel | its frames |
 | GameMaker, `.yy` | the public files of GameMaker, checked with its ResourceTool | proved on the three sets that the [ledger](ledger.md) counts | the rooms as maps |
@@ -41,4 +42,6 @@ difference passes, whatever its size. A part that reddo does not know stays in t
 |---|---|---|
 | BMFont | a file with quotes that do not close, or with blocks that are not whole | a refusal with its line |
 | Godot | the binary files `.scn` and `.res`, `project.godot`, and a comment inside a value | a refusal |
+| Defold | the flip of an animation, in the atlas of a game | a note. The text keeps it |
+| Defold | a collection or a tile map as a map that a game plays | the text alone |
 | Phaser 4 | an image on no page, in the atlas of a game | a refusal with its line |

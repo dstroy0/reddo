@@ -154,7 +154,7 @@ static void read_ended(GodotRead *read)
 }
 
 // the bytes `text` of a string onto the text, with an entity for each quote, `&`, line end and return
-static void read_plain_put(VerbaLinea *out, StatementWord text)
+void godot_entities_put(VerbaLinea *out, StatementWord text)
 {
     unsigned int at = 0u;
     while (at < text.length)
@@ -175,7 +175,7 @@ static void read_plain_put(VerbaLinea *out, StatementWord text)
 static void read_text_put(GodotRead *read, StatementWord text)
 {
     mmgr_line_ch(read->out, '"');
-    read_plain_put(read->out, text);
+    godot_entities_put(read->out, text);
     mmgr_line_ch(read->out, '"');
 }
 

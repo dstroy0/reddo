@@ -18,6 +18,9 @@
 | F8 | the frames of a sprite of Godot with `hframes` and `vframes`, in the `.atlas` | open |
 | F9 | `project.godot` and values with a comment inside them | open |
 | F10 | DDS and TGA images as the pages of a bitmap font | open |
+| F11 | a tile map and a collection of Defold as a map that a game plays | open |
+| F12 | RPG Maker, from 2000 to MZ, as texts and back | open |
+| F13 | the scripts of Ren'Py as texts and back | open |
 
 ## Spine
 

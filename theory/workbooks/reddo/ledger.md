@@ -36,6 +36,7 @@ and a file with the same bytes as one before it goes one time.
 | Godot, `format=2` | 429 of 429 | proved |
 | Godot, `format=3` | 1007 of 1007 | proved |
 | Godot, `format=4` | 16 of 16 | proved |
+| Defold | 1809 of 1809 | proved |
 | GameMaker, the public projects | 6698 of 6698 | proved |
 | GameMaker, its samples | 591 of 591 | proved |
 | GameMaker, its tests | 313 of 313 | proved |
@@ -60,6 +61,7 @@ compares each region: its box, its offsets, its turn, its origin, its index and 
 | Starling | 65 of 65 | 4107 |
 | Phaser 4 | 4 of 4 | 181 |
 | Godot, scenes and resources with animations in a project | 24 of 24 | 729 |
+| Defold, atlases and tile sources in a project with their images | 134 of 134 | 2098 |
 
 ### The frames of moving images
 

@@ -117,7 +117,7 @@ static int make_listed(const GodotMake *make, const char *record, StatementWord 
 
 // The bytes of `word` as a string of the file has them, with no quotes. `&quot;` is an escaped quote, `&amp;` is `&`,
 // and `&#10;` and `&#13;` are a line end and a return
-static void make_plain_put(VerbaLinea *out, StatementWord word)
+void godot_plain_put(VerbaLinea *out, StatementWord word)
 {
     static const char *const s_entities[] = {"&quot;", "&amp;", "&#10;", "&#13;"};
     static const char *const s_bytes[] = {"\\\"", "&", "\n", "\r"};
@@ -147,7 +147,7 @@ static void make_plain_put(VerbaLinea *out, StatementWord word)
 static void make_string_put(GodotMake *make, StatementWord word)
 {
     mmgr_line_ch(make->out, '"');
-    make_plain_put(make->out, word);
+    godot_plain_put(make->out, word);
     mmgr_line_ch(make->out, '"');
 }
 
@@ -350,7 +350,7 @@ static void make_string_block(GodotMake *make)
         }
         else
         {
-            make_plain_put(make->out, make->words[1]);
+            godot_plain_put(make->out, make->words[1]);
             make_ends(make, lined ? 1u : 0u);
         }
         more = make_next(make);

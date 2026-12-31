@@ -1,0 +1,15 @@
+rrs 1
+# The ruleset of the files of Defold for the text of reddo (defold_format.md). The source is the specification of the text
+# format of protocol buffers, with the `.proto` files of Defold and the lines that its editor writes.
+#
+# `code indent` is the count of the blanks for each depth of a message, and `code more` that before the next piece of a
+# string. The members of `nested` are the fields whose string is a text of the same format again.
+ruleset defold
+version 1
+
+record layout
+code indent 2
+code more 2
+
+record nested
+member data value

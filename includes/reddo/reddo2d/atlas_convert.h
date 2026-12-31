@@ -3,7 +3,8 @@
 // atlas_convert.h: a JSON atlas of TexturePacker or of Aseprite as an atlas that a game plays from (atlas.h). An XML
 // atlas of Starling and a `.plist` atlas of Cocos2d go through the same steps (atlas_convert_xml.c,
 // atlas_convert_plist.c). So does a compact atlas of Phaser 4 (atlas_convert_pct.c), and so do the animations of a
-// scene or a resource of Godot (atlas_convert_godot.c).
+// scene or a resource of Godot (atlas_convert_godot.c). An atlas and a tile source of Defold give their regions
+// directly (atlas_convert_defold.c).
 //
 // Each image becomes a region. The end of an image file goes from its name, and so `walk_01.png` is `walk_01`. A number
 // after the last `_` of a name is the index of a frame, as libGDX reads it, and thus `walk_01` is the frame 1 of
@@ -48,17 +49,22 @@ unsigned int reddo2d_atlas_pct_converted(const Reddo2dAtlasConvertCfg *args);
 // file. A text with no such animation leaves `text_out` empty. The answer is REDDO2D_NO_IMAGE too, for an image that
 // `sized` does not find, with the line of its `ext_resource` in the text
 unsigned int reddo2d_atlas_godot_converted(const Reddo2dAtlasConvertCfg *args);
+// The same for the text of an atlas or of a tile source of Defold (defold_text.h). Another text of Defold leaves
+// `text_out` empty
+unsigned int reddo2d_atlas_defold_converted(const Reddo2dAtlasConvertCfg *args);
 
 struct Reddo2dAtlasConvertCfg
 {
     const char *text;
     unsigned int length;
     const char *image;
-    // the size of the image file at `path`, a path of the project that begins with `res://` or one beside the text. The
-    // count of the folders from the text up to the project goes into `up`. 1, or 0 for no such file
+    // the size of the image file at `path`, a path of the project that begins with `res://` or with `/`, or one beside
+    // the text. The count of the folders from the text up to the project goes into `up`. 1, or 0 for no such file
     int (*sized)(void *context, const char *path, unsigned int *up, unsigned int *width, unsigned int *height);
     void *context;
     PlatformText *text_out;
+    // the notes for what an atlas does not hold, EMBED_NULL for none
+    PlatformText *notes_out;
     const CellOwner *owner;
     unsigned int *line_out;
 };

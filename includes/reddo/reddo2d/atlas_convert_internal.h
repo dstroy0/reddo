@@ -1,7 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // atlas_convert_internal.h: what the conversions of an XML atlas and of a `.plist` atlas share. Each puts its images
-// into the text of a JSON atlas, and the conversion of that text makes the atlas for a game (atlas_convert.h)
+// into the text of a JSON atlas, and the conversion of that text makes the atlas for a game (atlas_convert.h). The
+// conversions of a text of Godot and of Defold share a walk over its statements
 #ifndef REDDO2D_ATLAS_CONVERT_INTERNAL_H
 #define REDDO2D_ATLAS_CONVERT_INTERNAL_H
 #include "atlas_convert.h"
@@ -29,6 +30,23 @@ typedef struct
     int pivoted;
 } AtlasImage;
 
+// A walk over the statements of the text. `depth` is the count of the bodies round the statement in `words`, and `body`
+// is 1 where that statement begins one
+typedef struct
+{
+    StatementWord text;
+    unsigned int at;
+    unsigned int line;
+    unsigned int depth;
+    unsigned int inside;
+    unsigned int count;
+    int body;
+    int ends;
+    StatementWord words[REDDO2D_WORDS];
+} AtlasWalk;
+
+// The next statement into the walk. The answer is 1, or 0 at the end of the text
+int atlas_walk_next(AtlasWalk *walk);
 // the image `image` onto the text. The answer is REDDO2D_READ, or REDDO2D_TEXT_LONG for a name past its bound
 unsigned int atlas_image_put(VerbaLinea *out, const AtlasImage *image);
 // the page with the image file `image`, whose name has the entities of XML, and its size. The answer is as above

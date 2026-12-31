@@ -63,23 +63,7 @@ typedef struct
     VerbaLinea *out;
 } SheetAtlas;
 
-// A walk over the statements of the text. `depth` is the count of the bodies round the statement in `words`, and `body`
-// is 1 where that statement begins one
-typedef struct
-{
-    StatementWord text;
-    unsigned int at;
-    unsigned int line;
-    unsigned int depth;
-    unsigned int inside;
-    unsigned int count;
-    int body;
-    int ends;
-    StatementWord words[REDDO2D_WORDS];
-} SheetWalk;
-
-// The next statement into the walk. The answer is 1, or 0 at the end of the text
-static int sheet_next(SheetWalk *walk)
+int atlas_walk_next(AtlasWalk *walk)
 {
     walk->count = 0u;
     walk->depth = walk->inside;
@@ -102,7 +86,7 @@ static int sheet_next(SheetWalk *walk)
 }
 
 // the value of the key `key` in the head of the section of the walk, a string, empty for none
-static StatementWord sheet_key(const SheetWalk *walk, const char *key)
+static StatementWord sheet_key(const AtlasWalk *walk, const char *key)
 {
     StatementWord value = {"", 0u};
     for (unsigned int at = 1u; (at + 1u) < walk->count; at += 1u)
@@ -124,7 +108,7 @@ static double sheet_pixel(double number, double more)
 }
 
 // the numbers of the `Rect2` of the walk into `numbers`, in whole pixels
-static void sheet_rect(const SheetWalk *walk, double *numbers)
+static void sheet_rect(const AtlasWalk *walk, double *numbers)
 {
     for (unsigned int at = 0u; (at < SHEET_NUMBERS) && ((at + 2u) < walk->count); at += 1u)
     {
@@ -168,7 +152,7 @@ static SheetTexture *sheet_found(const SheetAtlas *atlas, StatementWord id, unsi
 
 // The texture of the value at the word `at` of the walk, `ExtResource` or `SubResource` with an id. EMBED_NULL is for
 // another value
-static SheetTexture *sheet_texture(const SheetAtlas *atlas, const SheetWalk *walk, unsigned int at)
+static SheetTexture *sheet_texture(const SheetAtlas *atlas, const AtlasWalk *walk, unsigned int at)
 {
     const int named = (at + 1u) < walk->count;
     const int file = named && statement_word_is(walk->words[at], "ExtResource");
@@ -180,12 +164,12 @@ static SheetTexture *sheet_texture(const SheetAtlas *atlas, const SheetWalk *wal
 // counted
 static void sheet_tables(SheetAtlas *atlas)
 {
-    SheetWalk walk = {.text = {atlas->args->text, atlas->args->length}};
+    AtlasWalk walk = {.text = {atlas->args->text, atlas->args->length}};
     SheetTexture *cut = EMBED_NULL;
     int main_frames = 0;
     atlas->textures_count = 0u;
     atlas->sheets_count = 0u;
-    while (sheet_next(&walk))
+    while (atlas_walk_next(&walk))
     {
         if (walk.depth == 0u)
         {
@@ -235,11 +219,11 @@ static void sheet_tables(SheetAtlas *atlas)
 // The name of the first node with the `SpriteFrames` of the `id`, or the `id` where no node has it
 static StatementWord sheet_node(const SheetAtlas *atlas, StatementWord id)
 {
-    SheetWalk walk = {.text = {atlas->args->text, atlas->args->length}};
+    AtlasWalk walk = {.text = {atlas->args->text, atlas->args->length}};
     StatementWord node = {"", 0u};
     StatementWord found = id;
     int more = 1;
-    while (more && sheet_next(&walk))
+    while (more && atlas_walk_next(&walk))
     {
         const int is =
             (walk.depth == 1u) && (walk.count == 3u) && (node.length != 0u) &&
@@ -326,13 +310,13 @@ static void sheet_frame_put(SheetAtlas *atlas, SheetAnimation *animation, const 
 
 // The animation whose statements begin at the place of `walk`, up to the end of its body. The first look finds its name
 // and its speed, which come after its frames, and the second one gives the frames
-static void sheet_animation_put(SheetAtlas *atlas, SheetWalk *walk, StatementWord node)
+static void sheet_animation_put(SheetAtlas *atlas, AtlasWalk *walk, StatementWord node)
 {
-    SheetWalk look = *walk;
+    AtlasWalk look = *walk;
     SheetAnimation animation = {.node = node, .speed = 5.0};
     const unsigned int own = walk->inside;
     int frames = 0;
-    while (sheet_next(&look) && (look.inside >= own))
+    while (atlas_walk_next(&look) && (look.inside >= own))
     {
         const int member = (look.depth == own) && (look.count > 1u);
         const StatementWord value = member ? look.words[look.count - 1u] : (StatementWord){"", 0u};
@@ -344,7 +328,7 @@ static void sheet_animation_put(SheetAtlas *atlas, SheetWalk *walk, StatementWor
     }
     SheetTexture *texture = EMBED_NULL;
     double duration = 1.0;
-    while (sheet_next(walk) && (walk->inside >= own))
+    while (atlas_walk_next(walk) && (walk->inside >= own))
     {
         const unsigned int depth = walk->depth - own;
         if ((depth == 0u) && !walk->ends)
@@ -381,10 +365,10 @@ static void sheet_frames_put(SheetAtlas *atlas)
     {
         const SheetFrames *const sheet = &atlas->sheets[at];
         const StatementWord node = (atlas->sheets_count > 1u) ? sheet_node(atlas, sheet->id) : (StatementWord){"", 0u};
-        SheetWalk walk = {
+        AtlasWalk walk = {
             .text = {atlas->args->text, atlas->args->length}, .at = sheet->at, .line = sheet->line, .inside = 1u};
         int animations = 0;
-        while (sheet_next(&walk) && (walk.inside != 0u))
+        while (atlas_walk_next(&walk) && (walk.inside != 0u))
         {
             if ((walk.depth == 1u) && !walk.ends)
             {

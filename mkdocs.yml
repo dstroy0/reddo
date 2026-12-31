@@ -173,6 +173,7 @@ nav:
       - Rooms and levels in Tiled: reference/engine_tiled.md
       - DragonBones files: reference/dragonbones_format.md
       - Godot files: reference/godot_format.md
+      - Defold files: reference/defold_format.md
       - The game format: reference/game_format.md
       - Objects of a game: reference/game_objects.md
       - Events and actions of a game: reference/game_events.md
