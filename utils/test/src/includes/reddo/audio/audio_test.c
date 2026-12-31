@@ -166,13 +166,22 @@ static void recordings_checked(void)
     static const unsigned char s_deepest[8] = {0xff, 0xff, 0xff, 0x7f, 0x00, 0xff, 0xff, 0xff};
     check_that(recording_taken(32u, s_deepest, 8u, 2u, wide) && (wide[0] == 8388607) && (wide[1] == -1),
                "a recording of 32 bits comes down to 24 bits");
+    // the floats 0.5, -1, 1.5 and 2^-23, low byte first
+    static const unsigned char s_floats[16] = {0x00, 0x00, 0x00, 0x3f, 0x00, 0x00, 0x80, 0xbf,
+                                               0x00, 0x00, 0xc0, 0x3f, 0x00, 0x00, 0x00, 0x34};
     WaveText text;
     AudioTold told = {0};
     wave_begun(&text, 3u, 1u, 44100u, 32u, 0);
-    wave_ended(&text, s_deepest, 8u);
+    wave_ended(&text, s_floats, 16u);
+    check_that(
+        (EMBED_CALL(audio.wave_samples, AudioCfg, .text = text.bytes, .length = text.at, .wide = wide) == AUDIO_READ) &&
+            (wide[0] == 4194304) && (wide[1] == -8388607) && (wide[2] == 8388607) && (wide[3] == 1),
+        "a recording of floats has its samples in 24 bits");
+    wave_begun(&text, 3u, 1u, 44100u, 64u, 0);
+    wave_ended(&text, s_floats, 16u);
     check_that(EMBED_CALL(audio.wave_told, AudioCfg, .text = text.bytes, .length = text.at, .told = &told) ==
                    AUDIO_FORMAT,
-               "a recording of floats refuses");
+               "a recording of floats of 64 bits refuses");
 }
 
 // a sound of `count` frames, each sample `sample`

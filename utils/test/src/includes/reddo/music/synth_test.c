@@ -187,9 +187,20 @@ static void sounds_made(void)
                           "loop_end=199 ampeg_attack=0.005 ampeg_release=0.05 volume=-24\n");
     text_file("falls.sfz", "<region> sample=flat.flac pitch_keycenter=60 loop_mode=loop_continuous loop_start=0 "
                            "loop_end=199 ampeg_hold=0.1 ampeg_decay=1 ampeg_sustain=25\n");
+    // a rise of 10 each frame, whose loop goes back from its top to its middle
+    static short s_rise[FLAT_FRAMES * 2u];
+    for (embed_u32 at = 0u; at < FLAT_FRAMES; at += 1u)
+    {
+        // the last value is below 32768
+        s_rise[at * 2u] = (short)(at * 10u);
+        s_rise[(at * 2u) + 1u] = (short)(at * 10u);
+    }
+    flac_file("rise.flac", s_rise, FLAT_FRAMES);
+    text_file("fades.sfz", "<region> sample=rise.flac pitch_keycenter=60 loop_mode=loop_continuous loop_start=100 "
+                           "loop_end=199 loop_crossfade=0.001\n");
     text_file("absent.sfz", "<region> sample=none.flac\n");
     text_file("set.txt", "sounds 1\ntone 1 0 plain.sfz\ntone 2 0 loop.sfz\ntone 3 0 shot.sfz\ntone 4 0 flat.sfz\n"
-                         "tone 5 0 absent.sfz\ntone 6 0 falls.sfz\n");
+                         "tone 5 0 absent.sfz\ntone 6 0 falls.sfz\ntone 7 0 fades.sfz\n");
     char path[PATH_MAX_LEN];
     embed_u32 line = 0u;
     check_that(tones_read(&s_set, file_path("set.txt", path), s_refused, &line) == TONES_READ, "the set reads");
@@ -281,6 +292,19 @@ static void loops_checked(void)
                 (s_out[(at * 2u) + 1u] == middled(sound_at(from, 1u)));
     }
     check_that(right, "a loop goes round with no change of a sample");
+    // The crossfade of 48 frames goes from the frame 152 to the end at 200, where the frame 100 comes next. In its
+    // middle the sound is halfway from the frame 176 to the frame 76
+    begun(6u);
+    note(60u, 127u);
+    synth_played(&s_synth, s_again, 480u);
+    check_that((s_again[151u * 2u] == middled(1510 * 256)) &&
+                   near((double)s_again[176u * 2u] / middled(1260 * 256), 1.0, 0.001) &&
+                   near((double)s_again[199u * 2u] / middled(1011 * 256), 1.0, 0.005) &&
+                   (s_again[200u * 2u] == middled(1000 * 256)) && (s_again[210u * 2u] == middled(1100 * 256)),
+               "a loop with a crossfade goes over into its start");
+    begun(1u);
+    note(60u, 127u);
+    synth_played(&s_synth, s_again, PLAY_FRAMES / 2u);
     synth_message(&s_synth, 0x80u, 60u, 0u);
     synth_played(&s_synth, s_out, 9600u);
     embed_i32 early = 0;

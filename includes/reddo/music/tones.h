@@ -37,7 +37,8 @@
 
 // A zone: its recording, its keys, its velocities and the key of its pitch. `turns` zones with the same keys play one
 // after the other, and `turn` counts from 1. The tune is in cents, the volume in 1/100 dB, and the pan from -100 to
-// 100. The times are in ms, and the sustain in 1/1000. The cutoff is in Hz, 0 for no filter
+// 100. The times are in ms, and the sustain in 1/1000. The cutoff is in Hz, 0 for no filter. In the
+// time `crossfade` ahead of the end of the loop, the sound ahead of its start comes in
 typedef struct
 {
     embed_u32 sample;
@@ -61,6 +62,7 @@ typedef struct
     embed_u32 sustain;
     embed_u32 release;
     embed_u32 cutoff;
+    embed_u32 crossfade;
 } ToneZone;
 
 // A recording: the place and the length of its folder and of its name in the text of its file. Then its samples, which

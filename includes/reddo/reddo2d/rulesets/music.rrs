@@ -62,6 +62,7 @@ code ampeg_release 20
 code cutoff 21
 code seq_length 22
 code seq_position 23
+code loop_crossfade 24
 
 # the loops of an SFZ file
 record words at sfz_loop

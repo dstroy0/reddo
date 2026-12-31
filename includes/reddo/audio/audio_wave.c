@@ -11,12 +11,13 @@
 #include "audio.h"
 #include "memoria_operor/memoria_operor.h"
 
-// The bytes of the head of RIFF, of the head of a chunk, and of the least chunk `fmt `. The format of PCM, and the
-// format that takes its kind from its sub-format, with the place of the sub-format in its chunk
+// The bytes of the head of RIFF, of the head of a chunk, and of the least chunk `fmt `. Then the formats of PCM and of
+// floats. The last format takes its kind from its sub-format, whose place in the chunk comes after it
 #define WAVE_HEAD 12u
 #define WAVE_CHUNK 8u
 #define WAVE_FORMAT_BYTES 16u
 #define WAVE_PCM 1u
+#define WAVE_FLOAT 3u
 #define WAVE_EXTENSIBLE 0xfffeu
 #define WAVE_SUB_FORMAT 24u
 
@@ -82,9 +83,9 @@ static void wave_format_read(AudioWave *wave, const unsigned char *body, unsigne
     }
 }
 
-// The WAV file of the `length` bytes at `text` walked into `wave`, with samples of up to `deepest` bits. The answer is
-// AUDIO_READ, or AUDIO_FORMAT where the
-// read does not take its format. It is AUDIO_NOT_WAVE where the text is not RIFF of the form WAVE with both chunks
+// The WAV file of the `length` bytes at `text` walked into `wave`, with samples of up to `deepest` bits. Samples
+// of 32 bits can be floats. The answer is AUDIO_READ, or AUDIO_FORMAT where the read does not take its format. It is
+// AUDIO_NOT_WAVE where the text is not RIFF of the form WAVE with both chunks
 static unsigned int wave_walked(const unsigned char *text, unsigned int length, unsigned int deepest, AudioWave *wave)
 {
     EMBED_CALL(memor.set, MemoriaCfg, .dst = wave, .val = 0, .bytes = EMBED_SIZEOF(*wave));
@@ -119,10 +120,10 @@ static unsigned int wave_walked(const unsigned char *text, unsigned int length, 
     {
         return AUDIO_NOT_WAVE;
     }
-    const int taken = (wave->format == WAVE_PCM) && (wave->channels >= 1u) && (wave->channels <= AUDIO_CHANNELS) &&
-                      (wave->bits >= 8u) && (wave->bits <= deepest) && ((wave->bits % 8u) == 0u) &&
-                      (wave->rate >= WAVE_RATE_LEAST) && (wave->rate <= WAVE_RATE_MOST) &&
-                      (wave->align == (wave->channels * wave->bits) / 8u);
+    const int kind = (wave->format == WAVE_PCM) || ((wave->format == WAVE_FLOAT) && (wave->bits == 32u));
+    const int taken = kind && (wave->channels >= 1u) && (wave->channels <= AUDIO_CHANNELS) && (wave->bits >= 8u) &&
+                      (wave->bits <= deepest) && ((wave->bits % 8u) == 0u) && (wave->rate >= WAVE_RATE_LEAST) &&
+                      (wave->rate <= WAVE_RATE_MOST) && (wave->align == (wave->channels * wave->bits) / 8u);
     if (!taken)
     {
         return AUDIO_FORMAT;
@@ -222,6 +223,19 @@ unsigned int audio_wave_told(const AudioCfg *args)
     return answer;
 }
 
+// The float of 32 bits whose bits are `bits`, in 24 bits with a sign. A full level is 1, and a louder sample comes down
+// to it. The part below the last bit goes away
+static embed_i32 wave_float(unsigned int bits)
+{
+    const unsigned int power = (bits >> 23u) & 0xffu;
+    // the power 127 is that of 1, whose 24 bits of the value are one past the top
+    const unsigned int down = (power < 127u) ? (127u - power) : 0u;
+    const unsigned int whole = (down < 24u) ? (((bits & 0x7fffffu) | 0x800000u) >> down) : 0u;
+    // the value has 23 bits at most
+    const embed_i32 value = (embed_i32)((power < 127u) ? whole : 0x7fffffu);
+    return ((bits >> 31u) != 0u) ? -value : value;
+}
+
 unsigned int audio_wave_samples(const AudioCfg *args)
 {
     AudioWave wave;
@@ -240,7 +254,8 @@ unsigned int audio_wave_samples(const AudioCfg *args)
     const embed_u64 values = (embed_u64)wave.frames * wave.channels;
     for (embed_u64 at = 0ULL; at < values; at += 1ULL)
     {
-        args->wide[at] = (embed_i32)((wave_u32(words + (at * bytes)) & kept) ^ middle) / 256;
+        const unsigned int word = wave_u32(words + (at * bytes));
+        args->wide[at] = (wave.format == WAVE_FLOAT) ? wave_float(word) : ((embed_i32)((word & kept) ^ middle) / 256);
     }
     return AUDIO_READ;
 }

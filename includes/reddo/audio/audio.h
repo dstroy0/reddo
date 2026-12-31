@@ -117,7 +117,7 @@ unsigned int audio_wave_counted(const AudioCfg *args);
 // of the file on each side of it. One channel goes to both. The answer is that of audio_wave_counted
 unsigned int audio_wave_read(const AudioCfg *args);
 // What the WAV file of the `length` bytes at `text` says of its recording, into `told`. A recording has PCM of 8 to 32
-// bits, and it keeps its rate and its channels. The answer is that of audio_wave_counted
+// bits or floats of 32 bits, and it keeps its rate and its channels. The answer is that of audio_wave_counted
 unsigned int audio_wave_told(const AudioCfg *args);
 // The samples of that recording into `wide`, in 24 bits with a sign, the channels of a frame side by side. It has room
 // for the channels times the count of audio_wave_told

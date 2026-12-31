@@ -38,7 +38,7 @@ above it. `rpro` prints the number of each such program.
 ## The SFZ files
 
 An SFZ file has zones, and each zone plays one recording for a range of keys and velocities. The recordings are FLAC
-files of up to 24 bits or WAV files of up to 32 bits, with one or two channels.
+files of up to 24 bits or WAV files of up to 32 bits, floats too, with one or two channels.
 
 | Words | What they give |
 |---|---|
@@ -48,8 +48,9 @@ files of up to 24 bits or WAV files of up to 32 bits, with one or two channels.
 | `seq_length`, `seq_position` | zones that play one after the other |
 | `tune`, `transpose`, `volume`, `pan` | cents, semitones, dB, and -100 to 100 |
 | `loop_mode`, `loop_start`, `loop_end` | `no_loop`, `one_shot`, `loop_continuous` or `loop_sustain`, and the frames |
+| `loop_crossfade` | the seconds at the end of a loop that go over into its start |
 | `ampeg_attack`, `ampeg_hold`, `ampeg_decay`, `ampeg_sustain`, `ampeg_release` | the envelope, in seconds and percent |
 | `cutoff` | a low-pass filter, in Hz |
 
-The heads are `<control>`, `<global>`, `<master>`, `<group>` and `<region>`. Another word has no effect. Names of keys,
-`#include` and recordings in WAV do not read. One note plays one zone.
+The heads are `<control>`, `<global>`, `<master>`, `<group>` and `<region>`. Another word has no effect. Names of keys
+and `#include` do not read. One note plays one zone.

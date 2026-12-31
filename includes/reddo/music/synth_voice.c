@@ -310,13 +310,14 @@ static int voice_loops(const SynthVoice *voice)
     return on && (zone->loop_end > zone->loop_start) && (zone->loop_end < voice->sample->count);
 }
 
-// the samples of each side of the recording at the place of `voice`, through the weights of its share of a frame
-static void sample_taken(const SynthVoice *voice, int loops, embed_i64 *side)
+// The samples of each side of the recording of `voice` at the place `place`, through the weights of its share of a
+// frame. The frames around the ends of the loop go on at its other end where `loops` is 1
+static void sample_taken(const SynthVoice *voice, embed_u64 place, int loops, embed_i64 *side)
 {
     const ToneSample *const sample = voice->sample;
     // the first weight goes to 7 frames before the place
-    const embed_i64 first = (embed_i64)(voice->at >> 32u) - ((embed_i64)(VOICE_TAPS / 2u) - 1);
-    const embed_u32 share = (embed_u32)voice->at;
+    const embed_i64 first = (embed_i64)(place >> 32u) - ((embed_i64)(VOICE_TAPS / 2u) - 1);
+    const embed_u32 share = (embed_u32)place;
     const embed_u32 row = share >> 24u;
     // 15 bits of the share between two rows
     const embed_i32 inside = (embed_i32)((share >> 9u) & 0x7fffu);
@@ -351,6 +352,35 @@ static void sample_taken(const SynthVoice *voice, int loops, embed_i64 *side)
         side[channel] = (sum + (1LL << 28)) >> 29;
     }
     side[1] = (sample->channels == 1u) ? side[0] : side[1];
+}
+
+// The frames of the crossfade of the loop of `voice`. It is not longer than the loop or than the sound ahead of it
+static embed_u64 loop_fade(const SynthVoice *voice)
+{
+    const ToneZone *const zone = voice->zone;
+    const embed_u64 length = ((embed_u64)zone->loop_end + 1ULL) - zone->loop_start;
+    const embed_u64 most = (length < zone->loop_start) ? length : zone->loop_start;
+    const embed_u64 frames = (embed_u64)zone->crossfade * voice->sample->rate / 1000ULL;
+    return (frames < most) ? frames : most;
+}
+
+// The samples of `voice` in a loop with a crossfade of `fade` frames that begins at the place `from`. The sound of one
+// loop before comes in, and thus the end of the loop is the sound ahead of its start
+static void fade_taken(const SynthVoice *voice, embed_u64 from, embed_u64 fade, embed_u64 length, embed_i64 *side)
+{
+    sample_taken(voice, voice->at, 0, side);
+    if (voice->at < from)
+    {
+        return;
+    }
+    embed_i64 before[SYNTH_SIDES];
+    sample_taken(voice, voice->at - length, 0, before);
+    // the share of the sound before has 15 bits
+    const embed_i64 share = (embed_i64)(((voice->at - from) >> 17u) / fade);
+    for (embed_u32 one = 0u; one < SYNTH_SIDES; one += 1u)
+    {
+        side[one] += (before[one] - side[one]) * share / 32768;
+    }
 }
 
 // The cutoff of a recording with no filter of its own that goes `down` below its open place
@@ -483,6 +513,7 @@ int synth_voice_played(Synth *synth, SynthVoice *voice, embed_u32 count, int fad
     const embed_u64 loop_end = ((embed_u64)voice->zone->loop_end + 1ULL) << 32u;
     const embed_u64 loop_length = loop_end - ((embed_u64)voice->zone->loop_start << 32u);
     const embed_u64 end = (embed_u64)voice->sample->count << 32u;
+    const embed_u64 fade = loops ? loop_fade(voice) : 0ULL;
     for (embed_u32 at = 0u; at < count; at += 1u)
     {
         if (loops && (voice->at >= loop_end))
@@ -495,7 +526,14 @@ int synth_voice_played(Synth *synth, SynthVoice *voice, embed_u32 count, int fad
             return 0;
         }
         embed_i64 side[SYNTH_SIDES];
-        sample_taken(voice, loops, side);
+        if (fade != 0ULL)
+        {
+            fade_taken(voice, loop_end - (fade << 32u), fade, loop_length, side);
+        }
+        else
+        {
+            sample_taken(voice, voice->at, loops, side);
+        }
         for (embed_u32 one = 0u; one < SYNTH_SIDES; one += 1u)
         {
             const embed_i64 value = filters ? filtered(factor, voice->kept[one], side[one]) : side[one];

@@ -59,6 +59,7 @@
 #define SFZ_CUTOFF 21u
 #define SFZ_TURNS 22u
 #define SFZ_TURN 23u
+#define SFZ_CROSSFADE 24u
 
 // the bits after the point of a number of statement_fixed, and the half of its one
 #define FIXED_BITS 16u
@@ -246,6 +247,9 @@ static void number_put(ToneZone *zone, embed_u32 code, embed_i32 fixed)
         return;
     case SFZ_CUTOFF:
         zone->cutoff = bounded(whole, 24000u);
+        return;
+    case SFZ_CROSSFADE:
+        zone->crossfade = time;
         return;
     case SFZ_TURNS:
         zone->turns = (embed_u8)(bounded(whole - 1, 126u) + 1u);
