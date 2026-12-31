@@ -15,6 +15,8 @@ as long as nobody changed the text. A change of the text changes only its own pl
 The editor of RPG Maker writes the tiles of a map as one long line, and each event as one line. Git then shows a change of
 one tile as a change of all of them. In the text, each row of tiles has its line, and so has each value of a command.
 
+The files of older versions are binary, and [another page](rpgmaker_ruby.md) has them.
+
 A game of reddo does not play a map of RPG Maker. The text is for a look at the file, for a compare of two versions, and
 for a change by hand or by a program.
 

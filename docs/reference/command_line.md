@@ -41,6 +41,7 @@
 | `reddo import <defold atlas>` | [a text](defold_format.md) beside an `.atlas`, a `.collection` or another file of the editor of Defold. An atlas and a tile source also give the atlas for a game |
 | `reddo export <text> <folder> defold` | the file of Defold of such a text |
 | `reddo import <Map001.json>` | [a text](rpgmaker_format.md) beside a map or another data file of RPG Maker MV or MZ |
+| `reddo import <Map001.rvdata2>` | [a text](rpgmaker_ruby.md) beside a data file of RPG Maker XP, VX or VX Ace |
 | `reddo export <text> <folder> rpgmaker` | the data file of RPG Maker of such a text |
 | `reddo import <gif>` | [an atlas for a game](../game/moving_images.md) and its image, also from an `.apng`, a FLIC film and a file of Aseprite |
 | `reddo import <file> --merge <skeleton>` | the animations of the file, put into that skeleton |

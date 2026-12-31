@@ -43,6 +43,7 @@
 #include "../../includes/reddo/reddo2d/map_project.h"
 #include "../../includes/reddo/reddo2d/map_room.h"
 #include "../../includes/reddo/reddo2d/map_text.h"
+#include "../../includes/reddo/reddo2d/ruby_text.h"
 #include "../../includes/reddo/reddo2d/sprite_text.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "reddo.h"
@@ -230,14 +231,33 @@ static unsigned int asset_font_exported(AssetTrip *trip)
                       .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
 }
 
+// the ends of the files of RPG Maker with JSON, which come before those with the Marshal format of Ruby
+#define ASSET_RPGMAKER_JSON 7u
+
 static unsigned int asset_rpgmaker_imported(AssetTrip *trip)
 {
+    if (trip->root >= ASSET_RPGMAKER_JSON)
+    {
+        return EMBED_CALL(reddo2d_ruby_text.imported, Reddo2dRubyTextCfg, .text = trip->bytes, .length = trip->length,
+                          .text_out = trip->text, .notes_out = trip->notes, .owner = g_reddo_owner,
+                          .line_out = &trip->line);
+    }
     const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_RPGMAKER);
     return reddo2d_json_text.imported(&json);
 }
 
+// The place among the ends of the program `word` of the end of the text of `trip`, ASSET_ENDS for a text of another end
+static unsigned int asset_text_end(const AssetTrip *trip, const char *word);
+
 static unsigned int asset_rpgmaker_exported(AssetTrip *trip)
 {
+    const unsigned int end = asset_text_end(trip, "rpgmaker");
+    if ((end >= ASSET_RPGMAKER_JSON) && (end < ASSET_ENDS))
+    {
+        trip->root = end;
+        return EMBED_CALL(reddo2d_ruby_text.exported, Reddo2dRubyTextCfg, .text = trip->bytes, .length = trip->length,
+                          .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
+    }
     const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_RPGMAKER);
     return reddo2d_json_text.exported(&json);
 }
@@ -327,8 +347,9 @@ static const AssetProgram s_programs[] = {
      asset_phaser_exported,
      reddo2d_atlas_pct_converted},
     {"rpgmaker",
-     {".json", EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, ".json"},
-     {".map", ".asset", ".asset", ".asset", ".asset", ".asset", ".asset"},
+     {".json", EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, ".json", ".rxdata", ".rvdata", ".rvdata2"},
+     {".map", ".asset", ".asset", ".asset", ".asset", ".asset", ".asset", ".rxdata.ruby", ".rvdata.ruby",
+      ".rvdata2.ruby"},
      asset_rpgmaker_imported,
      asset_rpgmaker_exported},
     {"bmfont", {".fnt"}, {".font"}, asset_font_imported, asset_font_exported},
@@ -504,16 +525,22 @@ static const AssetProgram *asset_program_found(const char *path, unsigned int *e
     return ((found == EMBED_NULL) && reddo_path_ends(path, s_json)) ? asset_json_program(path, end) : found;
 }
 
-// the end of the file comes from that of its text, as each file of Defold has one form
-static unsigned int asset_defold_exported(AssetTrip *trip)
+static unsigned int asset_text_end(const AssetTrip *trip, const char *word)
 {
-    const AssetProgram *const program = asset_program_named("defold");
-    trip->root = ASSET_ENDS;
+    const AssetProgram *const program = asset_program_named(word);
+    unsigned int found = ASSET_ENDS;
     for (unsigned int at = 0u; (trip->path != EMBED_NULL) && (at < ASSET_ENDS); at += 1u)
     {
         const char *const end = program->texts[at];
-        trip->root = ((end != EMBED_NULL) && reddo_path_ends(trip->path, end)) ? at : trip->root;
+        found = ((end != EMBED_NULL) && reddo_path_ends(trip->path, end)) ? at : found;
     }
+    return found;
+}
+
+// the end of the file comes from that of its text, as each file of Defold has one form
+static unsigned int asset_defold_exported(AssetTrip *trip)
+{
+    trip->root = asset_text_end(trip, "defold");
     return EMBED_CALL(reddo2d_defold_text.exported, Reddo2dDefoldTextCfg, .text = trip->bytes, .length = trip->length,
                       .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
 }

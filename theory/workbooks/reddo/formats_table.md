@@ -33,6 +33,7 @@ difference passes, whatever its size. A part that reddo does not know stays in t
 | Godot 2 to 4, `.tscn` and `.tres` | the code of its writer and its document | proved, 1555 of 1555 | the animations of its sprites |
 | Defold, 22 ends | the specification of the protobuf text format, and the `.proto` files and the build code of Defold | proved, 1809 of 1809 | its atlases and tile sources, with their animations |
 | RPG Maker MV and MZ, `.json` | the public files of its editor | proved, 203 of 203 | nothing yet |
+| RPG Maker XP, VX and VX Ace, in the Marshal format of Ruby | the document of the format and `marshal.c` of Ruby | proved, 188 of 188 | nothing yet |
 | GIF | the GIF89a specification | only in. 72 of 75 files of a public test suite have each pixel | its frames |
 | Animated PNG | the PNG standard, third edition | only in. 35 of 35 files of the web platform tests have each pixel | its frames |
 | GameMaker, `.yy` | the public files of GameMaker, checked with its ResourceTool | proved on the three sets that the [ledger](ledger.md) counts | the rooms as maps |

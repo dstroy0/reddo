@@ -175,6 +175,7 @@ nav:
       - Godot files: reference/godot_format.md
       - Defold files: reference/defold_format.md
       - RPG Maker files: reference/rpgmaker_format.md
+      - RPG Maker XP, VX and VX Ace: reference/rpgmaker_ruby.md
       - The game format: reference/game_format.md
       - Objects of a game: reference/game_objects.md
       - Events and actions of a game: reference/game_events.md

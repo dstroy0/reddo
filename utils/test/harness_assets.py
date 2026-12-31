@@ -37,7 +37,7 @@ PROGRAMS = {
         "atlas", "camera", "collection", "collectionfactory", "collectionproxy", "collisionobject", "display_profiles", "factory",
         "font", "gamepads", "go", "gui", "input_binding", "label", "material", "model",
         "particlefx", "render", "sound", "sprite", "texture_profiles", "tilegrid", "tilemap", "tilesource")},
-    "rpgmaker": {".json": ""},
+    "rpgmaker": {".json": "", ".rxdata": ".rxdata.ruby", ".rvdata": ".rvdata.ruby", ".rvdata2": ".rvdata2.ruby"},
     "bmfont": {".fnt": ".font", ".xml": ".font", ".bin": ".font"},
 }
 
@@ -69,6 +69,8 @@ def version_of(data, program):
     if program == "defold":
         return "text"
     if program == "rpgmaker":
+        if data.startswith(b"\x04\x08"):
+            return "marshal"
         return "map" if b'"encounterList"' in data else "list" if data.lstrip(b"\xef\xbb\xbf \r\n").startswith(b"[") else "system"
     if program == "phaser":
         return data[4:7].decode(errors="replace")
@@ -103,7 +105,7 @@ def is_file(data, program):
     if program == "defold":
         return re.match(rb"\s*(?:#[^\n]*\s*)*\w+\s*[:{]|\s*$", data) is not None
     if program == "rpgmaker":
-        return re.match(rb"\s*\[\s*null", data) is not None or b'"encounterList"' in data or b'"gameTitle"' in data
+        return data.startswith(b"\x04\x08") or re.match(rb"\s*\[\s*null", data) is not None or b'"encounterList"' in data or b'"gameTitle"' in data
     if program == "phaser":
         return data.startswith(b"PCT:")
     if program == "bmfont":

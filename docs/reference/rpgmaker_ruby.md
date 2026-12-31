@@ -1,0 +1,136 @@
+# RPG Maker XP, VX and VX Ace
+
+Three older versions of RPG Maker keep their maps, their database and their scripts in binary files of Ruby. An
+import takes each of them: `.rxdata` of XP, `.rvdata` of VX and `.rvdata2` of VX Ace.
+
+```bash
+reddo import Data/Map001.rvdata2
+reddo export Data/Map001.rvdata2.ruby out rpgmaker
+```
+
+The first line writes the text `Map001.rvdata2.ruby` beside the file, and the second one writes `out/Map001.rvdata2` from
+the text. The new file has each byte of the first one, as long as nobody changed the text. A change of the text changes
+only its own place in the file.
+
+Git sees a binary file as one thing, and thus it cannot show a change or merge two of them. The text has a line for each
+row of tiles, for each command of an event and for each line of a script.
+
+A game of reddo does not play such a map. The text is for a look at the file, for a compare of two versions, and for a
+change by hand or by a program. The files of RPG Maker MV and MZ are JSON, and
+[another page](rpgmaker_format.md) has them.
+
+## A map
+
+```text
+format ruby 4.8 strings utf8
+value object RPG::Map display_name "Harbor" tileset_id 1 width 3 height 2 :
+  bgm object RPG::BGM name "Town1" volume 100 pitch 100
+  data table Table 3 2 4 :
+    2048 2048 2048
+    2048 2816 2048
+    0 0 0
+    0 0 0
+    0 0 0
+    0 12 0
+    0 0 0
+    0 0 0
+  end
+  events hash :
+    key 1 object RPG::Event id 1 name "EV001" x 1 y 1 :
+      pages list :
+        item object RPG::Event::Page trigger 0 :
+          list list :
+            item object RPG::EventCommand code 401 indent 0 parameters [ "The boat is ready." ]
+            item object RPG::EventCommand code 0 indent 0 parameters [ ]
+          end
+        end
+      end
+    end
+  end
+end
+```
+
+- `format ruby 4.8` is the first line, with the version of the file format of Ruby. `strings` tells the encoding of a plain
+  string: `utf8` for VX Ace, and `bare` for a file whose strings have none.
+- `value` is the thing in the file. A file with more than one has a statement `value` for each.
+- `object` has its class, and then its members with their names in RPG Maker. The members with short values stand on its
+  line. Each other one has a line of its own in the body, which begins with `:` and ends with `end`.
+
+## The scripts
+
+The file `Scripts` has each script packed. The text has its lines:
+
+```text
+format ruby 4.8 strings utf8
+value list :
+  item list :
+    item 97506006
+    item "Vocab"
+    item packed 6 8 15 0 crlf :
+      line "module Vocab"
+      line "  ShopBuy = &quot;Buy&quot;"
+      line "end"
+    end
+  end
+end
+```
+
+The numbers after `packed` are the settings of zlib that give the same bytes again. A script that you change goes
+through the same settings. `crlf` tells that the lines end as those of Windows do.
+
+## The values
+
+| Value | In the text |
+|---|---|
+| a number, `true`, `false` or nothing | `12`, `true`, `false`, `nil` |
+| a number with a fraction | `float "0.5"` |
+| a string | `"Harbor"` |
+| a symbol | `symbol idle` |
+| a list of short values | `[ 1 2 "three" ]` |
+| a list | `list :`, with an `item` for each thing |
+| a hash | `hash :`, with a `key` for each pair. The value comes after the key on the same line |
+| a table of numbers | `table Table 3 2 :`, with its sizes and a line for each row |
+| a color or a tone | `doubles Tone 0 0 0 0` |
+
+In a string, `&quot;` is a quote and `&amp;` is the character `&`. `&#10;` and `&#13;` are a line end and a return. A
+string with more than one line is a `string` with a body, and a `line` is there for each of them. The last one is a
+`part` where it has no line end.
+
+A plain string has the encoding of the first line of the text. A string with the other one has the word `utf8` or `bare`
+before it.
+
+### An object that comes two times
+
+A file of Ruby can name one object at two places. The first place has a `label` in the text, and the second one has a
+`link` to it:
+
+```text
+item label 1 "Yes"
+item link 1
+```
+
+A change of the string then changes it at both places. You can add an object before them, and the links stay right.
+
+### Other values
+
+| Value | In the text |
+|---|---|
+| a big number | `big + "00000001"`, with its bytes as hex digits, the lowest one first |
+| a struct | `struct Point "x" 1 "y" 2` |
+| a hash with a default | the statement `default 0` at the end of its body |
+| a pair whose key is no short value | `pair :`, with an `item` for the key, an `item` for the value, and `end` |
+| a value with members of its own | `with :`, with the value as an `item`, and then the members |
+| a regular expression | `regexp 1 "abc"`, with its options as a number |
+| a class or a module | `class Name` or `module Name` |
+| an object of a subclass of a string, a list or a hash | `subclass Name`, and then the value |
+| an object with a module of its own | `extended Name`, and then the value |
+| an object that its class writes | `dump Name :`, with its bytes as base64, or `marshal Name` and `data Name` with a value |
+| a string that is no text | `bytes :`, with its bytes as base64 |
+
+The name of a member in quotes stands in the file as it is. A plain name has the sign `@` before it in the file.
+
+## What an import refuses
+
+- A file of another version than 4.8. Each Ruby since 1.8 writes this one.
+- A file that ends too early, and one with a link to an object that is not there.
+- A file with more than 64 values inside each other, or with more than 8192 names.

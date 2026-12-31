@@ -1,0 +1,15 @@
+rrs 1
+# The ruleset of the files of RPG Maker XP, VX and VX Ace for the text of reddo (rpgmaker_ruby.md). Their form is the
+# Marshal format of Ruby, whose document gives each value.
+#
+# A class of those programs can write its object as bytes. The members of `table` are the classes whose bytes are a table:
+# five numbers of 32 bits, and then the entries of 16 bits. The members of `doubles` are those with numbers of 64 bits.
+ruleset ruby
+version 4.8
+
+record table
+member Table value
+
+record doubles
+member Color value
+member Tone value
