@@ -426,6 +426,7 @@ unsigned int reddo2d_bake_baked(const Reddo2dBakeCfg *args)
         return REDDO2D_NO_CELL;
     }
     Bake *const bake = bake_laid(args, &measure, cell);
+    bake_kept_begun(bake);
     // the place of the box of a skeleton is far inside the range of a float
     EMBED_CALL(reddo2d_pose.setup, Reddo2dPoseCfg, .skeleton_read = skeleton, .pose = &bake->setup, .skin = args->skin,
                .x = (float)-skeleton->x, .y = (float)-skeleton->y);
@@ -449,6 +450,7 @@ unsigned int reddo2d_bake_baked(const Reddo2dBakeCfg *args)
     }
     answer = (answer == REDDO2D_READ) ? bake_animations_drawn(bake) : answer;
     answer = (answer == REDDO2D_READ) ? bake_packed(bake) : answer;
+    (void)bake_kept_ended(bake);
     bake_meshes_ended(bake);
     bake_art_ended(bake);
     g_platform_guard->buf_release(cell, args->owner);

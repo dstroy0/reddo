@@ -536,6 +536,7 @@ static void frame_trimmed(Bake *bake, BakeFrame *frame)
         }
     }
     blake3_digest(&digest, frame->digest);
+    bake_frame_kept(bake, frame);
     bake_cleared(&bake->frame, box);
     frame_reach_ended(bake);
     // The place of the root is the place of the pose in pixels less the box of the trim. A place inside a frame is a

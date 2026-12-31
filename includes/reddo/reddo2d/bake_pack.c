@@ -231,7 +231,7 @@ static unsigned int pack_page_put(Bake *bake, const Pack *pack, unsigned int pag
     EMBED_CALL(memor.set, MemoriaCfg, .dst = raster->pixels, .val = 0u,
                .bytes = (embed_word)raster->width * raster->height * EMBED_SIZEOF(Color));
     bake->companions = 0u;
-    unsigned int answer = bake_page_drawn(bake, page, raster);
+    unsigned int answer = bake_page_kept(bake, page, raster) ? REDDO2D_READ : bake_page_drawn(bake, page, raster);
     if (answer == REDDO2D_READ)
     {
         bake->args->page_put(bake->args->context, page, raster);
@@ -296,6 +296,12 @@ static unsigned int pack_atlas_made(Bake *bake, const Pack *pack)
     // the widest page widens to a size, and the pixels of the largest page fit a size
     Raster raster = {.pixels = g_platform_guard->temporary_buf_alloc((embed_word)widest * tallest * EMBED_SIZEOF(Color),
                                                                      bake->args->owner)};
+    if ((raster.pixels == EMBED_NULL) && bake_kept_ended(bake))
+    {
+        // the kept frames can hold the cell of the page
+        raster.pixels = g_platform_guard->temporary_buf_alloc((embed_word)widest * tallest * EMBED_SIZEOF(Color),
+                                                              bake->args->owner);
+    }
     if (raster.pixels == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;

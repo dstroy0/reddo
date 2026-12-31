@@ -252,8 +252,10 @@ unsigned int bake_lanes_ran(Bake *bake, unsigned int (*run)(Bake *bake, const Ba
     // a live skeleton paints no frame, and its one lane needs no room
     const int live = bake->args->live != EMBED_NULL;
     LanePass pass = {.run = run, .page = page, .page_raster = page_raster, .count = live ? 1u : bake->lanes_count};
+    bake->kept_left = BAKE_KEPT_BYTES / pass.count;
     unsigned int answer = live ? lanes_ran(&bake, &pass) : lanes_lent(bake, &pass);
-    while ((answer == REDDO2D_NO_CELL) && (pass.count > 1u))
+    // the kept frames can hold the cells that the pass lacks, and the pass runs again without them at any count
+    while ((answer == REDDO2D_NO_CELL) && (bake_kept_ended(bake) || (pass.count > 1u)))
     {
         // The paints of all the lanes take cells at the same time, and fewer lanes take fewer. Thus the pass runs again
         // on half of them, from a clear frame
@@ -265,7 +267,7 @@ unsigned int bake_lanes_ran(Bake *bake, unsigned int (*run)(Bake *bake, const Ba
         EMBED_CALL(memor.set, MemoriaCfg, .dst = bake->reach, .val = 0u, .bytes = EMBED_SIZEOF(bake->reach));
         bake_companions_begun(bake);
         *bake->args->refused_out = 0u;
-        pass.count /= 2u;
+        pass.count = (pass.count > 1u) ? (pass.count / 2u) : 1u;
         answer = lanes_lent(bake, &pass);
     }
     bake->lanes_count = pass.count;

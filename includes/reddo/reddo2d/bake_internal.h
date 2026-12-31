@@ -136,8 +136,9 @@ typedef struct
 // one: left, top, right and bottom.
 //
 // Then come its point attachments, each with its slot and its place in the units of the skeleton. The place across of
-// its root and of the root of the next frame follow. Then come its page and its place on the page. Last comes 1 where
-// the frame takes the place of a frame with the same pixels, as the `alias` of the packer of Spine does
+// its root and of the root of the next frame follow. Then come its page and its place on the page. Then comes 1 where
+// the frame takes the place of a frame with the same pixels, as the `alias` of the packer of Spine does. Last are the
+// pixels of its box from its draw, EMBED_NULL where the bake keeps none (bake_kept.c)
 typedef struct
 {
     unsigned int animation;
@@ -161,6 +162,7 @@ typedef struct
     unsigned int x;
     unsigned int y;
     unsigned int alias;
+    Color *kept;
 } BakeFrame;
 
 // a frame in the order of the pack: its height, its width and the digest of its pixels, then its place among the frames
@@ -212,6 +214,8 @@ typedef struct
 //
 // A pose bake outlasts the call that began it. Thus its bake holds a copy of that call and of its measure, and its call
 // and its measure point to them. The refusal of a paint of a pose bake goes into its own line
+//
+// `keeps` is 1 while the draw of a frame keeps its pixels, and `kept_left` is the bytes that a lane can still keep
 typedef struct Bake Bake;
 struct Bake
 {
@@ -254,7 +258,21 @@ struct Bake
     Raster companion;
     Raster companion_frame[REDDO2D_COMPANIONS];
     BakeCompanion *companion_art;
+    unsigned int keeps;
+    unsigned long long kept_left;
 };
+
+// the most bytes of the pixels that the frames of a bake keep from their draw
+#define BAKE_KEPT_BYTES (256ULL << 20u)
+// No frame of `bake` has pixels, and each draw from here on keeps them. A live skeleton and a pose bake keep none
+void bake_kept_begun(Bake *bake);
+// the pixels of the box of `frame` from the frame of its lane `bake` into a cell, where the lane has the bytes for them
+void bake_frame_kept(Bake *bake, BakeFrame *frame);
+// The frames of the page `page` put on `raster` from their cells. The answer is 1, or 0 with no pixel put, where a frame
+// of the page has no cell
+int bake_page_kept(const Bake *bake, unsigned int page, Raster *raster);
+// Each cell of the frames of `bake` given back, and no draw after it keeps its pixels. 1 where a frame had one, else 0
+int bake_kept_ended(Bake *bake);
 
 // The place of a lane among the `count` lanes of a pass. Then come the page that the pass fills and its raster, and the
 // word of the end of the pass (bake_lane.c)
