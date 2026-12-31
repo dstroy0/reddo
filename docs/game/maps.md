@@ -16,6 +16,7 @@ object player sprite_index robot.robot.idle solid true gravity 0.4
 ```
 
 An object with `solid true` stops at each tile with the flag `solid`. `examples/tutorial/room.tmx` is such a room.
+The JSON files of Tiled work too, and so do those of its early versions, which keep the properties apart from the tiles.
 
 A solid tile can also be slippery or springy for a [ragdoll](physics.md#ragdolls). Give the tile the number
 `static_friction`, `dynamic_friction` or `restitution`, from 0 to 1. Ice has both frictions near 0, and rubber has a

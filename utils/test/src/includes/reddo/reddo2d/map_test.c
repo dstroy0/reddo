@@ -485,11 +485,26 @@ static const char s_surface_tmj[] =
     "{\"id\": 2, \"properties\": [{\"name\": \"static_friction\", \"type\": \"float\", \"value\": 0.5}]}]}], "
     "\"layers\": [{\"type\": \"tilelayer\", \"width\": 3, \"height\": 1, \"data\": [1, 2, 3]}]}";
 
+// The same map in the form of an early file, with the types of the properties beside them. In the second text the
+// properties have no types, and thus the values give them. The tile 2 of each has an animation of two frames
+#define CHECK_EARLY(types_)                                                                                            \
+    "{\"orientation\": \"orthogonal\", \"width\": 3, \"height\": 1, \"tilewidth\": 16, \"tileheight\": 16, "           \
+    "\"tilesets\": [{\"firstgid\": 1, \"tilecount\": 3, \"tileproperties\": {"                                         \
+    "\"0\": {\"dynamic_friction\": 0, \"restitution\": 1, \"solid\": true, \"static_friction\": 0.25}, "               \
+    "\"1\": {\"restitution\": \"1\", \"solid\": true}, \"2\": {\"static_friction\": 0.5}}, " types_                    \
+    "\"tiles\": {\"2\": {\"animation\": [{\"duration\": 100, \"tileid\": 1}, {\"duration\": 50, \"tileid\": 2}]}}}], " \
+    "\"layers\": [{\"type\": \"tilelayer\", \"width\": 3, \"height\": 1, \"data\": [1, 2, 3]}]}"
+static const char s_early_typed[] = CHECK_EARLY(
+    "\"tilepropertytypes\": {\"0\": {\"dynamic_friction\": \"int\", \"restitution\": \"int\", \"solid\": \"bool\", "
+    "\"static_friction\": \"float\"}, \"1\": {\"restitution\": \"string\", \"solid\": \"bool\"}, "
+    "\"2\": {\"static_friction\": \"float\"}}, ");
+static const char s_early[] = CHECK_EARLY("");
+
 static void surfaces_checked(void)
 {
-    const char *const texts[2] = {s_surface_tmx, s_surface_tmj};
+    const char *const texts[4] = {s_surface_tmx, s_surface_tmj, s_early_typed, s_early};
     static const unsigned char solid[3] = {2u, 1u, 0u};
-    for (unsigned int at = 0u; at < 2u; at += 1u)
+    for (unsigned int at = 0u; at < 4u; at += 1u)
     {
         unsigned int line = 0u;
         const int reads = (read_of(&s_map, texts[at], &line) == REDDO2D_READ) &&
@@ -501,9 +516,27 @@ static void surfaces_checked(void)
                        (tiles->surfaces[0].static_friction == (REDDO2D_FIXED(1) / 4)) &&
                        (tiles->surfaces[0].dynamic_friction == 0) &&
                        (tiles->surfaces[0].restitution == REDDO2D_FIXED(1)) && (s_map.names_count == 1u),
-                   "the numbers of a solid tile give its surface in TMX and in TMJ, as an int and as a float");
+                   "the numbers of a solid tile give its surface in TMX, in TMJ and in an early file");
+        const Reddo2dMapTileset *const tileset = &s_map.tilesets[0];
+        check_that((at < 2u) || ((tileset->animations_count == 1u) && (tileset->animations[0].tile == 2u) &&
+                                 (tileset->animations[0].count == 2u) && (tileset->frames[1].tile == 2u)),
+                   "an animated tile of an early file has its frames");
         EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_map, .owner = g_view_owner);
     }
+}
+
+static int refused(const char *text, unsigned int answer, unsigned int line);
+
+// The refusals of the properties of an early file, each at its line
+static void early_refused(void)
+{
+#define CHECK_EARLY_TILE(tile_)                                                                                        \
+    "{\"orientation\": \"orthogonal\", \"width\": 1, \"height\": 1, \"tilewidth\": 16, \"tileheight\": 16,\n"          \
+    "\"tilesets\": [{\"firstgid\": 1, \"tilecount\": 3, \"tileproperties\": {\n" tile_ "}}], \"layers\": []}"
+    check_that(refused(CHECK_EARLY_TILE("\"3\": {\"solid\": true}"), REDDO2D_RANGE, 3u) &&
+                   refused(CHECK_EARLY_TILE("\"one\": {\"solid\": true}"), REDDO2D_NUMBER, 3u) &&
+                   refused(CHECK_EARLY_TILE("\"0\": {\n\"restitution\": 1.5}"), REDDO2D_RANGE, 4u),
+               "a tile of an early file past its tileset, one with no number and a share past 1 are refused");
 }
 
 // the answer of the read of `text`, and whether its line is `line`
@@ -787,6 +820,7 @@ int program_main(int word_count, char **words)
     orders_checked();
     solids_checked();
     surfaces_checked();
+    early_refused();
     surface_refused();
     tints_checked();
     offsets_checked();

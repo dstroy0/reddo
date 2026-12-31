@@ -99,6 +99,16 @@ unsigned int map_image_filled(MapRead *read, unsigned int node, const char *cons
 // The move of the tiles of a tileset at the node `node` into `tileset`: the `tileoffset` element of TMX, or the member
 // of that name in TMJ. The answer is as above
 unsigned int map_offset_filled(MapRead *read, unsigned int node, Reddo2dMapTileset *tileset);
+// The words of a property of a tile: its name, its type and its value. A name and a value have no quotes here
+typedef struct
+{
+    StatementWord name;
+    StatementWord type;
+    StatementWord value;
+} MapFlagWords;
+// What the property `words` of the tile `tile` gives, into `flag` with no name. The answer and `kept` are those of
+// map_flag_filled. A flag that is kept and has no share then takes its name from the caller
+unsigned int map_flag_put(const MapFlagWords *words, unsigned int tile, Reddo2dMapFlag *flag, unsigned int *kept);
 // The flag of the property at the node `node` of the tile `tile` into `flag`, where it is a bool that is true. A
 // number that gives a share of the surface of the tile goes there too (map.h). The answer is REDDO2D_READ with `kept` 1
 // for each of the two and 0 for any other property, or a refusal. A share outside 0 to 1 is REDDO2D_RANGE

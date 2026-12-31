@@ -274,27 +274,37 @@ static unsigned int map_share(StatementWord name)
     return share;
 }
 
+unsigned int map_flag_put(const MapFlagWords *words, unsigned int tile, Reddo2dMapFlag *flag, unsigned int *kept)
+{
+    const int truth = statement_word_is(words->type, "bool") && statement_word_is(words->value, "true");
+    // Tiled gives a whole number of a property the type int, and each other number the type float
+    const int number = statement_word_is(words->type, "float") || statement_word_is(words->type, "int");
+    flag->tile = tile;
+    flag->value = 0;
+    flag->share = number ? map_share(words->name) : REDDO2D_MAP_NO_SHARE;
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = flag->name, .val = 0, .bytes = REDDO2D_CHAIN_BYTES);
+    *kept = (truth || (flag->share != REDDO2D_MAP_NO_SHARE)) ? 1u : 0u;
+    if (flag->share == REDDO2D_MAP_NO_SHARE)
+    {
+        return REDDO2D_READ;
+    }
+    double value = 0.0;
+    const unsigned int answer = map_number(words->value, &value);
+    const int inside = (value >= 0.0) && (value <= 1.0);
+    return (answer != REDDO2D_READ) ? answer : (inside ? statement_fixed(value, &flag->value) : REDDO2D_RANGE);
+}
+
 unsigned int map_flag_filled(MapRead *read, unsigned int node, unsigned int tile, Reddo2dMapFlag *flag,
                              unsigned int *kept)
 {
     const MapSource *const source = read->source;
+    const MapFlagWords words = {map_word(source, node, "name"), map_word(source, node, "type"),
+                                map_word(source, node, "value")};
     read->node = node;
-    const StatementWord type = map_word(source, node, "type");
-    const int truth = statement_word_is(type, "bool") && statement_word_is(map_word(source, node, "value"), "true");
-    // Tiled gives a whole number of a property the type int, and each other number the type float
-    const int number = statement_word_is(type, "float") || statement_word_is(type, "int");
-    flag->tile = tile;
-    flag->value = 0;
-    flag->share = number ? map_share(map_word(source, node, "name")) : REDDO2D_MAP_NO_SHARE;
-    *kept = (truth || (flag->share != REDDO2D_MAP_NO_SHARE)) ? 1u : 0u;
-    if (flag->share != REDDO2D_MAP_NO_SHARE)
-    {
-        double value = 0.0;
-        const unsigned int answer = map_number(map_word(source, node, "value"), &value);
-        const int inside = (value >= 0.0) && (value <= 1.0);
-        return (answer != REDDO2D_READ) ? answer : (inside ? statement_fixed(value, &flag->value) : REDDO2D_RANGE);
-    }
-    return truth ? map_text(source, node, "name", flag->name, REDDO2D_CHAIN_BYTES) : REDDO2D_READ;
+    const unsigned int answer = map_flag_put(&words, tile, flag, kept);
+    const int named = (*kept != 0u) && (flag->share == REDDO2D_MAP_NO_SHARE);
+    return ((answer == REDDO2D_READ) && named) ? map_text(source, node, "name", flag->name, REDDO2D_CHAIN_BYTES)
+                                               : answer;
 }
 
 unsigned int map_frame_filled(MapRead *read, unsigned int node, Reddo2dMapTileset *tileset)
@@ -390,9 +400,10 @@ unsigned int map_group_filled(MapRead *read, unsigned int node, const MapGroup *
                         .opacity = outer->opacity * opacity,
                         .visible = outer->visible & visible,
                         .tint = map_tinted(outer->tint, tint)};
-    // a product past the numbers of a double, times 0, is no number, which is on no side of 0
-    const int lost = !((group->parallax_x >= 0.0) || (group->parallax_x < 0.0)) ||
-                     !((group->parallax_y >= 0.0) || (group->parallax_y < 0.0));
+    // A product past the numbers of a double, times 0, is no number. It is not below 0, and its size is not 0 or more
+    const double across = (group->parallax_x < 0.0) ? -group->parallax_x : group->parallax_x;
+    const double down = (group->parallax_y < 0.0) ? -group->parallax_y : group->parallax_y;
+    const int lost = !(across >= 0.0) || !(down >= 0.0);
     return ((answer == REDDO2D_READ) && (lost || (opacity < 0.0) || (opacity > 1.0))) ? REDDO2D_RANGE : answer;
 }
 

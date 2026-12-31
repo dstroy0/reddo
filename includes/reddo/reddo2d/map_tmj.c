@@ -5,6 +5,7 @@
 // gives. Each group that is open has a record in one table, and no call calls itself. Thus a group can lie at any
 // depth. The data of a layer of tiles is a list of gids or a text of base64
 #include "map_internal.h"
+#include "memoria_operor/memoria_operor.h"
 
 // A group in the walk of the layers. It holds the group that holds it, REDDO2D_NONE for the top. Then it holds the
 // array of its layers, its next layer, and the count of the layers from there on. Last is what it gives its layers
@@ -43,19 +44,53 @@ static unsigned int tmj_count(const char *text, const CfgJsonToken *tokens, unsi
     return ((member != 0u) && (tokens[member].type == CFG_JSON_ARRAY)) ? tokens[member].count : 0u;
 }
 
+// The tiles of a tileset, or the lists of properties of an early one. `left` of them stay, and `at` is the next. A list
+// has the tiles alone. An early file has an object, where the number of a tile is the key before the tile
+typedef struct
+{
+    unsigned int left;
+    unsigned int at;
+    unsigned int keys;
+} TmjTiles;
+
+// the walk of the member `name` of `node`, with no tile where the node has no such list and no such object
+static TmjTiles tmj_tiles_begun(const char *text, const CfgJsonToken *tokens, unsigned int node, const char *name)
+{
+    const unsigned int member = cfg_json_member(text, tokens, node, name);
+    const unsigned int keys = ((member != 0u) && (tokens[member].type == CFG_JSON_OBJECT)) ? 1u : 0u;
+    const int listed = (keys != 0u) || ((member != 0u) && (tokens[member].type == CFG_JSON_ARRAY));
+    return (TmjTiles){.left = listed ? tokens[member].count : 0u, .at = member + 1u, .keys = keys};
+}
+
+// the next tile of the walk, 0 past the last one
+static unsigned int tmj_tile_next(TmjTiles *walk, const CfgJsonToken *tokens)
+{
+    if (walk->left == 0u)
+    {
+        return 0u;
+    }
+    const unsigned int tile = walk->at + walk->keys;
+    walk->left -= 1u;
+    walk->at = tokens[tile].next;
+    return tile;
+}
+
 // The counts of the tiles of the tileset `node` added to `tiles`: the properties, the animations that have a frame, and
 // the frames
 static void tmj_tiles_counted(const char *text, const CfgJsonToken *tokens, unsigned int node, MapTileCounts *tiles)
 {
-    const unsigned int count = tmj_count(text, tokens, node, "tiles");
-    unsigned int tile = cfg_json_member(text, tokens, node, "tiles") + 1u;
-    for (unsigned int at = 0u; at < count; at += 1u)
+    TmjTiles walk = tmj_tiles_begun(text, tokens, node, "tiles");
+    for (unsigned int tile = tmj_tile_next(&walk, tokens); tile != 0u; tile = tmj_tile_next(&walk, tokens))
     {
         const unsigned int frames = tmj_count(text, tokens, tile, "animation");
         tiles->flags += tmj_count(text, tokens, tile, "properties");
         tiles->animations += (frames != 0u) ? 1u : 0u;
         tiles->frames += frames;
-        tile = tokens[tile].next;
+    }
+    walk = tmj_tiles_begun(text, tokens, node, "tileproperties");
+    for (unsigned int tile = tmj_tile_next(&walk, tokens); tile != 0u; tile = tmj_tile_next(&walk, tokens))
+    {
+        tiles->flags += (tokens[tile].type == CFG_JSON_OBJECT) ? tokens[tile].count : 0u;
     }
 }
 
@@ -160,16 +195,113 @@ unsigned int map_tmj_counted(const MapSource *source, const CellOwner *owner, Ma
     return REDDO2D_READ;
 }
 
-// The flags and the animation of the tile `node` put next in `tileset`. The answer is REDDO2D_READ, or a refusal. It is
-// REDDO2D_RANGE for a tile past those of the tileset that has any of them
-static unsigned int tmj_tile_read(MapRead *read, unsigned int node, Reddo2dMapTileset *tileset)
+// the bytes of the token `token`, with no quotes
+static StatementWord tmj_token_word(const MapSource *source, unsigned int token)
+{
+    // a token of a map file lies inside its text, whose length is an unsigned int
+    return (StatementWord){source->text + source->tokens[token].start,
+                           (unsigned int)(source->tokens[token].end - source->tokens[token].start)};
+}
+
+// whether the words `one` and `other` have the same bytes
+static int tmj_words_same(StatementWord one, StatementWord other)
+{
+    return (one.length == other.length) &&
+           (EMBED_CALL(memor.cmp, MemoriaCfg, .src = one.text, .other = other.text, .bytes = one.length) == 0);
+}
+
+// The type of the property with the key `key` in an early file. `types` is the object of the types of its tile, 0 for
+// none. A property with no type there has the type of its value in JSON, as Tiled reads it
+static StatementWord tmj_early_type(const MapSource *source, unsigned int types, unsigned int key)
+{
+    const CfgJsonToken *const tokens = source->tokens;
+    const StatementWord name = tmj_token_word(source, key);
+    const unsigned int count = ((types != 0u) && (tokens[types].type == CFG_JSON_OBJECT)) ? tokens[types].count : 0u;
+    unsigned int each = types + 1u;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        const StatementWord other = tmj_token_word(source, each);
+        if (tmj_words_same(other, name))
+        {
+            return tmj_token_word(source, each + 1u);
+        }
+        each = tokens[each + 1u].next;
+    }
+    const CfgJsonType type = tokens[key + 1u].type;
+    return (type == CFG_JSON_TRUE)     ? (StatementWord){"bool", 4u}
+           : (type == CFG_JSON_NUMBER) ? (StatementWord){"float", 5u}
+                                       : (StatementWord){"string", 6u};
+}
+
+// The object of the types of the tile with the key `key`, from the member `tilepropertytypes` of the tileset `node`. It
+// is 0 for none
+static unsigned int tmj_early_types(const MapSource *source, unsigned int node, unsigned int key)
+{
+    const StatementWord name = tmj_token_word(source, key);
+    TmjTiles walk = tmj_tiles_begun(source->text, source->tokens, node, "tilepropertytypes");
+    for (unsigned int types = tmj_tile_next(&walk, source->tokens); (types != 0u) && (walk.keys != 0u);
+         types = tmj_tile_next(&walk, source->tokens))
+    {
+        const StatementWord other = tmj_token_word(source, types - 1u);
+        if (tmj_words_same(other, name))
+        {
+            return types;
+        }
+    }
+    return 0u;
+}
+
+// The flags of the tiles of an early file put next in `tileset`: the members `tileproperties` and `tilepropertytypes`
+// of the tileset `node`. The answer is as for the read of a tile
+static unsigned int tmj_early_read(MapRead *read, unsigned int node, Reddo2dMapTileset *tileset)
+{
+    const MapSource *const source = read->source;
+    const CfgJsonToken *const tokens = source->tokens;
+    unsigned int answer = REDDO2D_READ;
+    TmjTiles walk = tmj_tiles_begun(source->text, tokens, node, "tileproperties");
+    for (unsigned int tile = tmj_tile_next(&walk, tokens); (tile != 0u) && (answer == REDDO2D_READ);
+         tile = tmj_tile_next(&walk, tokens))
+    {
+        const unsigned int count = (tokens[tile].type == CFG_JSON_OBJECT) ? tokens[tile].count : 0u;
+        if ((count == 0u) || (walk.keys == 0u))
+        {
+            continue;
+        }
+        unsigned int id = 0u;
+        read->node = tile - 1u;
+        answer = map_whole(tmj_token_word(source, tile - 1u), (double)REDDO2D_MAP_GID, &id);
+        answer = ((answer == REDDO2D_READ) && (id >= tileset->tiles)) ? REDDO2D_RANGE : answer;
+        const unsigned int types = tmj_early_types(source, node, tile - 1u);
+        unsigned int key = tile + 1u;
+        for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < count); at += 1u)
+        {
+            const MapFlagWords words = {tmj_token_word(source, key), tmj_early_type(source, types, key),
+                                        tmj_token_word(source, key + 1u)};
+            Reddo2dMapFlag *const flag = &tileset->flags[tileset->flags_count];
+            unsigned int kept = 0u;
+            read->node = key;
+            answer = map_flag_put(&words, id, flag, &kept);
+            const int named = (kept != 0u) && (flag->share == REDDO2D_MAP_NO_SHARE);
+            const int long_name =
+                named && !cfg_json_string(source->text, &tokens[key], flag->name, REDDO2D_CHAIN_BYTES);
+            answer = ((answer == REDDO2D_READ) && long_name) ? REDDO2D_TEXT_LONG : answer;
+            tileset->flags_count += kept;
+            key = tokens[key + 1u].next;
+        }
+    }
+    return answer;
+}
+
+// The flags and the animation of the tile `node` with the number `number` put next in `tileset`. The answer is
+// REDDO2D_READ, or a refusal. It is REDDO2D_RANGE for a tile past those of the tileset that has any of them
+static unsigned int tmj_tile_read(MapRead *read, unsigned int node, StatementWord number, Reddo2dMapTileset *tileset)
 {
     const CfgJsonToken *const tokens = read->source->tokens;
     const unsigned int listed = tmj_count(read->source->text, tokens, node, "properties");
     const unsigned int frames = tmj_count(read->source->text, tokens, node, "animation");
     unsigned int id = 0u;
     read->node = node;
-    unsigned int answer = map_whole(map_word(read->source, node, "id"), (double)REDDO2D_MAP_GID, &id);
+    unsigned int answer = map_whole(number, (double)REDDO2D_MAP_GID, &id);
     answer = ((answer == REDDO2D_READ) && ((listed != 0u) || (frames != 0u)) && (id >= tileset->tiles)) ? REDDO2D_RANGE
                                                                                                         : answer;
     unsigned int property = tmj_member(read->source, node, "properties") + 1u;
@@ -201,18 +333,18 @@ static unsigned int tmj_tileset_read(MapRead *read, unsigned int node, Reddo2dMa
 {
     static const char *const names[3] = {"image", "imagewidth", "imageheight"};
     const CfgJsonToken *const tokens = read->source->tokens;
-    const unsigned int tiles = tmj_member(read->source, node, "tiles");
-    const unsigned int count = tmj_count(read->source->text, tokens, node, "tiles");
     const unsigned int offset = tmj_member(read->source, node, "tileoffset");
     unsigned int answer = map_image_filled(read, node, names, tileset);
     answer = ((answer == REDDO2D_READ) && (offset != 0u)) ? map_offset_filled(read, offset, tileset) : answer;
-    unsigned int tile = tiles + 1u;
-    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < count); at += 1u)
+    TmjTiles walk = tmj_tiles_begun(read->source->text, tokens, node, "tiles");
+    for (unsigned int tile = tmj_tile_next(&walk, tokens); (tile != 0u) && (answer == REDDO2D_READ);
+         tile = tmj_tile_next(&walk, tokens))
     {
-        answer = tmj_tile_read(read, tile, tileset);
-        tile = tokens[tile].next;
+        const StatementWord number =
+            (walk.keys != 0u) ? tmj_token_word(read->source, tile - 1u) : map_word(read->source, tile, "id");
+        answer = tmj_tile_read(read, tile, number, tileset);
     }
-    return answer;
+    return (answer == REDDO2D_READ) ? tmj_early_read(read, node, tileset) : answer;
 }
 
 // The data of the layer of tiles `node`: a list of gids, or a text with its encoding and its compression. The
