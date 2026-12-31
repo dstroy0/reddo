@@ -73,6 +73,7 @@ WEB_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "we
 REDDO_BUILD = os.path.join(ROOT, "ui", "reddo", "build.sh")
 GAME_BUILD = os.path.join(ROOT, "ui", "reddo_player", "build.sh")
 PIXEL_BUILD = os.path.join(ROOT, "ui", "reddo_pixel", "build.sh")
+MUSIC_BUILD = os.path.join(ROOT, "ui", "reddo_music", "build.sh")
 DEMO_GAME = os.path.join(ROOT, "examples", "reddo2d", "demo.game")
 DEMO_FOLDER = os.path.join(ROOT, "build", "demo_try")
 CLOSE_FOLDER = os.path.join(ROOT, "build", "close_try")
@@ -397,6 +398,7 @@ def cmd_full(a):
              ("reddo build", lambda: harness_cli.streamed([harness_cli.bash(), REDDO_BUILD])),
              ("player build", lambda: harness_cli.streamed([harness_cli.bash(), GAME_BUILD])),
              ("pixel studio", lambda: harness_pixel.ran([], PIXEL_BUILD, studio_program)),
+             ("music studio", lambda: harness_cli.streamed([harness_cli.bash(), MUSIC_BUILD])),
              ("demo", lambda: cmd_demo(a)))
     results = []
     for name, step in steps:

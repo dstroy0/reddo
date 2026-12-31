@@ -47,6 +47,9 @@ of the regions of an atlas.
 - **The pixel studio** ([`ui/reddo_pixel/`](ui/reddo_pixel)), the program `rpx`, draws sprites with layers, frames,
   palettes and tilemaps. Its commands and keys have the names of Aseprite. It runs in a window, from the command line
   and from macros. [The pixel studio](docs/pixel/index.md) shows how to use it.
+- **The music studio** ([`ui/reddo_music/`](ui/reddo_music)), the program `rpro`, plays a MIDI file into a WAV file.
+  Its sound module takes the messages of a Roland SC-55, and its sounds are your own recordings.
+  [The music studio](docs/music/index.md) shows how to use it.
 - **One file for a game.** `reddo package demo.game demo.exe` makes one program of the player, the game and each file that
   it plays with. It has the finished pages of each skeleton and the pixels of
   each image, in tiles that unpack on each processor.
@@ -179,6 +182,7 @@ git clone --recurse-submodules https://github.com/dstroy0/reddo.git
 ui/reddo/build.sh                                               # reddo, into build/cli/<target>/
 ui/reddo_player/build.sh                                        # reddo_player, into build/cli/<target>/
 ui/reddo_pixel/build.sh                                         # rpx, into build/cli/<target>/
+ui/reddo_music/build.sh                                         # rpro, into build/cli/<target>/
 build/cli/<target>/reddo examples/reddo2d/raze.skeleton         # a skeleton in the editor
 build/cli/<target>/reddo_player examples/reddo2d/demo.game      # the demo game
 build/cli/<target>/reddo package examples/reddo2d/demo.game stick_fighter    # the demo game as one program

@@ -8,3 +8,71 @@ version 1
 record words at midi
 code MThd 0
 code MTrk 1
+
+# the statements of a sound set, which names the file of each tone, and the mark of a comment (tones.c)
+record words at sounds
+code sounds 0
+code tone 1
+code drums 2
+code # 3
+
+# the characters that part the folders of a path, and the one that a path of each system takes
+record words at path
+code /\ 0
+code \ 1
+
+# the marks of an SFZ file: the start of a comment, the ends of a head, and the mark between a word and its value
+record words at sfz_mark
+code // 0
+code < 1
+code > 2
+code = 3
+
+# the heads of an SFZ file
+record words at sfz_head
+code <control> 0
+code <global> 1
+code <master> 2
+code <group> 3
+code <region> 4
+
+# the words of an SFZ file that a voice plays
+record words at sfz
+code sample 0
+code default_path 1
+code key 2
+code lokey 3
+code hikey 4
+code pitch_keycenter 5
+code lovel 6
+code hivel 7
+code loop_mode 8
+code loop_start 9
+code loop_end 10
+code offset 11
+code volume 12
+code pan 13
+code tune 14
+code transpose 15
+code ampeg_attack 16
+code ampeg_hold 17
+code ampeg_decay 18
+code ampeg_sustain 19
+code ampeg_release 20
+code cutoff 21
+code seq_length 22
+code seq_position 23
+
+# the loops of an SFZ file
+record words at sfz_loop
+code no_loop 0
+code one_shot 1
+code loop_continuous 2
+code loop_sustain 3
+
+# the marks of the chunks of a WAV file
+record words at wave
+code RIFF 0
+code WAVE 1
+code "fmt " 2
+code data 3

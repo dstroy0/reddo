@@ -1,0 +1,10 @@
+{
+  "line": [
+    {
+      "label": "music.help.render",
+      "command": "--run render",
+      "args": "<song> <sounds> <wave>"
+    }
+  ],
+  "menus": []
+}

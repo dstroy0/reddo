@@ -655,7 +655,8 @@ def byte_loop_plain(text):
 # other has the folders of its program. An empty text is a program with no catalog of its own
 MESSAGES_SHARED = "deps/export/includes/text/messages/catalogs"
 MESSAGES_PROGRAMS = (("ui/reddo/messages", ("ui/reddo",)), ("", ("ui/reddo_player",)),
-                     ("ui/reddo_pixel/messages", ("ui/reddo_pixel",)))
+                     ("ui/reddo_pixel/messages", ("ui/reddo_pixel",)),
+                     ("ui/reddo_music/messages", ("ui/reddo_music",)))
 # The ID of a command_line_message call, or the expression of the id of a MessageCfg. A choice between two IDs has each of
 # its literals read as an ID
 MESSAGE_NAMED = re.compile(r'command_line_message\(\s*"([^"]+)"|MessageCfg\)\{\s*\.id = ([^,]+),', re.S)

@@ -5,8 +5,8 @@
 # archives stay with the run for 30 days. With one, they go to the release of that tag, which the run makes where it is
 # not there.
 #
-# An archive holds reddo, reddo_player and rpx, the pixel studio. The first two lie side by side, as reddo makes the
-# program of a game from the player beside it (reddo_game_package.c). The web player is in reddo, which puts it into each
+# An archive holds reddo, reddo_player, the pixel studio rpx and the music studio rpro. The first two lie side by side,
+# as reddo makes the program of a game from the player beside it (reddo_game_package.c). The web player is in reddo, which puts it into each
 # page of HTML that it exports (web_parts.sh). An archive also keeps the right to run of each file, which an upload of
 # the file alone loses.
 
@@ -67,6 +67,7 @@ jobs:
           bash ui/reddo/build.sh
           bash ui/reddo_player/build.sh
           bash ui/reddo_pixel/build.sh
+          bash ui/reddo_music/build.sh
 
       - name: The archive
         run: |
@@ -74,9 +75,10 @@ jobs:
           mkdir -p "$folder"
           suffix=""
           [ "$RUNNER_OS" != Windows ] || suffix=.exe
-          cp build/cli/*/"reddo$suffix" build/cli/*/"reddo_player$suffix" build/cli/*/"rpx$suffix" "$folder/"
+          cp build/cli/*/"reddo$suffix" build/cli/*/"reddo_player$suffix" build/cli/*/"rpx$suffix" \
+              build/cli/*/"rpro$suffix" "$folder/"
           # a build keeps the debug tables of Linux inside the program, and a person who plays needs none of them
-          [ "$RUNNER_OS" != Linux ] || strip "$folder/reddo" "$folder/reddo_player" "$folder/rpx"
+          [ "$RUNNER_OS" != Linux ] || strip "$folder/reddo" "$folder/reddo_player" "$folder/rpx" "$folder/rpro"
           cp -r README.md LICENSES "$folder/"
           cd dist
           case "$ARCHIVE" in
@@ -109,6 +111,7 @@ jobs:
           [ -s page/glove.html ]
           ./rpx --run new-sprite 8 8 --run use-tool 1 1 6 6 --run save-copy-as drawn.png
           [ -s drawn.png ]
+          ./rpro --help
 
       - uses: actions/upload-artifact@v4
         with:

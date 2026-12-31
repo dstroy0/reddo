@@ -3,3 +3,4 @@ library_bundle	reddo_library_bundle	program	deps/export/includes/program/bundle	
 reddo	reddo	program	ui/reddo	build/cli/<target>/reddo	the window of reddo, with the skeleton editor reddo2d in it
 reddo_player	reddo_player	program	ui/reddo_player	build/cli/<target>/reddo_player	the player, which runs a .game in a window of its own
 reddo_pixel	rpx	program	ui/reddo_pixel	build/cli/<target>/rpx	the pixel studio, which draws sprites and plays macros
+reddo_music	rpro	program	ui/reddo_music	build/cli/<target>/rpro	the music studio, which plays MIDI files into WAV files

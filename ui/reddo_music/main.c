@@ -1,0 +1,184 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// main.c: the entry of the music studio, its pool, and the words of its command line. A command comes after `--run`, as
+// in the pixel studio. The studio has the command `render`, which plays a MIDI file into a WAV file
+#include "../../includes/reddo/music/render.h"
+#include "base/pool/pool.h"
+#include "base/system_calls/query_calls.h"
+#include "base/system_calls/system_calls.h"
+#include "cellularum_laboro/cellularum_laboro.h"
+#include "program/command_line/commands.h"
+#include "text/messages/messages.h"
+
+// the pool of the studio. The frames of a song are there whole, and the system gives a page only where the studio
+// writes it
+#define MUSIC_POOL_BYTES (3ULL << 30u)
+// the words of a render: the song, the sound set and the WAV file
+#define RENDER_WORDS 3
+#define SECOND_FRAMES 48000ULL
+
+unsigned long long program_pool_bytes(int count, char **words)
+{
+    (void)count;
+    (void)words;
+    return MUSIC_POOL_BYTES - (unsigned long long)MMGR_CARCER_REGION_AREA;
+}
+
+static MusicRender s_render;
+
+static int word_is(const char *word, const char *other)
+{
+    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = word, .other = other, .cap = LABEL_MAX_LEN) != 0;
+}
+
+// the line `line` with a line end, on the output or on the errors
+static void line_said(VerbaLinea *line, const char *text, int error)
+{
+    mmgr_line_ch(line, '\n');
+    const embed_word length = mmgr_line_finish(line);
+    EMBED_CALL(query_errors_internal.terminal_write, QueryErrorsCtx, .errors = error, .text = text, .length = length);
+}
+
+// the message `id`, and after it `text` and the line `number`, where they are there
+static void message_said(const char *id, const char *text, embed_u32 number, int error)
+{
+    char said[PATH_MAX_LEN + ERR_MSG_MAX_LEN];
+    VerbaLinea line = mmgr_line_over(said, EMBED_SIZEOF(said));
+    mmgr_line_put(&line, command_line_message(id));
+    if (text != EMBED_NULL)
+    {
+        mmgr_line_ch(&line, ' ');
+        mmgr_line_put(&line, text);
+    }
+    if (number != 0u)
+    {
+        mmgr_line_ch(&line, ':');
+        mmgr_line_decimal(&line, number, 1u);
+    }
+    line_said(&line, said, error);
+}
+
+// the usage: the words, and then each command of the catalog of the command line
+static void usage_said(void)
+{
+    message_said("music.usage", EMBED_NULL, 0u, 0);
+    const unsigned int list = line_list();
+    const unsigned int count = (list != 0u) ? EMBED_CALL(command_line_rows_count, MenusCfg, .list = list) : 0u;
+    CommandLineItem *const rows =
+        (count != 0u) ? EMBED_CALL(command_line_items_alloc, MenusCfg, .count = count) : EMBED_NULL;
+    if (rows == EMBED_NULL)
+    {
+        return;
+    }
+    const unsigned int read =
+        EMBED_CALL(command_line_menu_rows, MenusCfg, .list = list, .items = rows, .capacity = count);
+    for (unsigned int at = 0u; at < read; at += 1u)
+    {
+        // a row has a word, its arguments and its label, each below LABEL_MAX_LEN bytes
+        char text[4u * LABEL_MAX_LEN];
+        VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+        mmgr_line_put(&line, rows[at].command);
+        mmgr_line_ch(&line, ' ');
+        mmgr_line_put(&line, rows[at].args);
+        mmgr_line_put(&line, "\n    ");
+        mmgr_line_put(&line, rows[at].label);
+        line_said(&line, text, 0);
+    }
+    EMBED_CALL(items_release, MenusCfg, .items = rows);
+}
+
+// each program and each drum set that the song needed and the sounds do not have, with its number in the manual
+static void absent_said(void)
+{
+    for (embed_u32 drums = 0u; drums < 2u; drums += 1u)
+    {
+        for (embed_u32 program = 0u; program < CANVAS_KEYS; program += 1u)
+        {
+            if (s_render.absent[drums][program] != 0u)
+            {
+                char number[LABEL_MAX_LEN];
+                VerbaLinea line = mmgr_line_over(number, EMBED_SIZEOF(number));
+                mmgr_line_decimal(&line, program + 1u, 1u);
+                (void)mmgr_line_finish(&line);
+                message_said((drums != 0u) ? "music.render.absent-drums" : "music.render.absent-tone", number, 0u, 0);
+            }
+        }
+    }
+}
+
+// the file of the render with its length in minutes and seconds
+static void done_said(void)
+{
+    char text[PATH_MAX_LEN + ERR_MSG_MAX_LEN];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    const embed_u64 seconds = s_render.frames / SECOND_FRAMES;
+    mmgr_line_put(&line, s_render.out);
+    mmgr_line_ch(&line, ' ');
+    // the length of a render fits its cell, and thus its seconds are far inside 32 bits
+    mmgr_line_decimal(&line, (unsigned int)(seconds / 60ULL), 1u);
+    mmgr_line_ch(&line, ':');
+    mmgr_line_decimal(&line, (unsigned int)(seconds % 60ULL), 2u);
+    line_said(&line, text, 0);
+}
+
+// the command `render` with its three words
+static int render_run(char **words)
+{
+    static const char *const s_refusals[] = {
+        "",
+        "music.render.song-unread",
+        "music.render.song",
+        "music.render.sounds",
+        "music.render.recording",
+        "music.render.no-cell",
+        "music.render.unwritten",
+    };
+    s_render = (MusicRender){.song = words[0], .sounds = words[1], .out = words[2]};
+    const embed_u32 answer = music_rendered(&s_render);
+    if (answer == RENDER_DONE)
+    {
+        absent_said();
+        if (s_render.other_port != 0u)
+        {
+            message_said("music.render.other-port", EMBED_NULL, 0u, 0);
+        }
+        done_said();
+        return 1;
+    }
+    const int inside = (answer == RENDER_SOUNDS) || (answer == RENDER_RECORDING);
+    const char *const path = inside ? s_render.refused : ((answer == RENDER_UNWRITTEN) ? s_render.out : s_render.song);
+    message_said(s_refusals[answer], path, inside ? s_render.line : 0u, 1);
+    return 0;
+}
+
+int program_main(int word_count, char **words)
+{
+    (void)pool_made(POOL_BYTES);
+    char reason[ERR_MSG_MAX_LEN];
+    VerbaLinea why = mmgr_line_over(reason, EMBED_SIZEOF(reason));
+    if (!EMBED_CALL(command_line_commands.read, CommandsCfg, .err_msg = &why))
+    {
+        line_said(&why, reason, 1);
+        return 1;
+    }
+    int at = 1;
+    int done = word_count > 1;
+    while (done && (at < word_count))
+    {
+        done =
+            ((at + 1 + RENDER_WORDS) < word_count) && word_is(words[at], "--run") && word_is(words[at + 1], "render");
+        if (done)
+        {
+            if (!render_run(words + at + 2))
+            {
+                return 1;
+            }
+            at += 2 + RENDER_WORDS;
+        }
+    }
+    if (!done)
+    {
+        usage_said();
+    }
+    return (done || ((word_count > 1) && word_is(words[1], "--help"))) ? 0 : 1;
+}

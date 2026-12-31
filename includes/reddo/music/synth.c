@@ -1,0 +1,195 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// synth.c: the voices of the module follow its partials (synth.h). After each message, a partial with a new note gives
+// its voice that note. The note that the voice played before goes to the tail of the partial, where it fades. Thus a
+// note that loses its partial makes no click
+#include "synth.h"
+
+#include "memoria_operor/memoria_operor.h"
+#include "synth_tables.h"
+
+// the least cents of a level that a gain of SYNTH_ONE_BITS has
+#define RATIO_LEAST (-28800 * SYNTH_CENT)
+#define RATIO_MOST (16800 * SYNTH_CENT)
+
+embed_i64 synth_ratio(embed_i64 cents)
+{
+    if (cents < RATIO_LEAST)
+    {
+        return 0;
+    }
+    // the place counts from the least one, and thus it is not below 0
+    const embed_u64 place = (embed_u64)(((cents > RATIO_MOST) ? RATIO_MOST : cents) - RATIO_LEAST);
+    const embed_u64 whole = place / SYNTH_CENT;
+    const embed_u64 part = place % SYNTH_CENT;
+    const embed_u64 octave = whole / 1200ULL;
+    const embed_u64 semitone = (whole % 1200ULL) / 100ULL;
+    const embed_u64 cent = whole % 100ULL;
+    const embed_u64 from = s_cents[cent];
+    const embed_u64 to = (cent == 99ULL) ? s_semitones[1] : s_cents[cent + 1ULL];
+    // both tables have 30 bits after the point, and so has the product
+    const embed_u64 ratio = ((embed_u64)s_semitones[semitone] * (from + (((to - from) * part) / SYNTH_CENT))) >> 30u;
+    // The least place is 24 octaves down. The octaves less the bits past SYNTH_ONE_BITS are the shift, either way
+    const embed_u64 past = 24u + 30u - SYNTH_ONE_BITS;
+    return (embed_i64)((octave < past) ? (ratio >> (past - octave)) : (ratio << (octave - past)));
+}
+
+embed_i32 synth_sine(embed_u32 angle)
+{
+    const embed_u32 quarter = angle >> 30u;
+    const embed_u32 inside = (angle >> 8u) & 0x3fffffu;
+    // the second and the last quarter go back
+    const embed_u32 way = ((quarter & 1u) != 0u) ? (0x400000u - inside) : inside;
+    const embed_u32 step = way >> 16u;
+    const embed_i32 from = s_sines[step];
+    const embed_i32 to = s_sines[(step < 64u) ? (step + 1u) : step];
+    // the low 16 bits are the share between two steps
+    const embed_i32 value = from + (((to - from) * (embed_i32)(way & 0xffffu)) >> 16);
+    return (quarter >= 2u) ? -value : value;
+}
+
+embed_i32 synth_cutoff(embed_u32 hertz)
+{
+    embed_i32 cents = 0;
+    // each step is a semitone, up to the last one of the table of the cutoffs
+    while ((cents < (12600 * SYNTH_CENT)) && (((synth_ratio(cents) * 16) >> SYNTH_ONE_BITS) < (embed_i64)hertz))
+    {
+        cents += 100 * SYNTH_CENT;
+    }
+    return cents;
+}
+
+void synth_begun(Synth *synth, ToneSet *set)
+{
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = synth, .val = 0, .bytes = EMBED_SIZEOF(*synth));
+    canvas_reset(&synth->canvas);
+    synth->set = set;
+    for (embed_u32 part = 0u; part < CANVAS_PARTS; part += 1u)
+    {
+        synth->key[part] = CANVAS_NONE;
+    }
+}
+
+// the note of the partial `at` into its voice. A note with no zone or no recording gives its partial back
+static void voice_begun(Synth *synth, embed_u32 at)
+{
+    const CanvasPartial *const partial = &synth->canvas.partial[at];
+    const embed_u8 *const page = synth->canvas.map[CANVAS_PAGE_PART + partial->part];
+    const CanvasPart *const part = &synth->canvas.part[partial->part];
+    const embed_u32 drums = (page[CANVAS_RHYTHM] != 0u) ? 1u : 0u;
+    const embed_u32 file = tones_found(synth->set, drums, page[CANVAS_PROGRAM], page[CANVAS_BANK]);
+    const ToneZone *const zone =
+        (file != TONE_NONE) ? tones_zone(synth->set, file, partial->key, partial->velocity) : EMBED_NULL;
+    const ToneSample *const sample = (zone != EMBED_NULL) ? tones_sample(synth->set, file, zone) : EMBED_NULL;
+    SynthVoice *const voice = &synth->voice[at];
+    *voice = (SynthVoice){.begun = partial->begun};
+    const int own = (file != TONE_NONE) && (synth->set->files[file]->program == page[CANVAS_PROGRAM]);
+    synth->absent[drums][page[CANVAS_PROGRAM]] |= own ? 0u : 1u;
+    if ((zone != EMBED_NULL) && (sample == EMBED_NULL) && (synth->unread == EMBED_NULL))
+    {
+        synth->unread = &synth->set->files[file]->samples[zone->sample];
+        synth->unread_file = file;
+    }
+    if (sample == EMBED_NULL)
+    {
+        canvas_partial_ended(&synth->canvas, at);
+        return;
+    }
+    const embed_u32 before = synth->key[partial->part];
+    const int glides = (part->portamento >= 0x40u) && (before != CANVAS_NONE) && (drums == 0u);
+    // a key is below 128
+    const embed_i32 apart = ((embed_i32)before - (embed_i32)partial->key) * 100 * SYNTH_CENT;
+    // a number that looks like chance, for a drum or a part with a random pan
+    const embed_u64 chance = (partial->begun * 0x9e3779b97f4a7c15ULL) >> 57u;
+    voice->zone = zone;
+    voice->sample = sample;
+    voice->at = (embed_u64)zone->from << 32u;
+    voice->part = partial->part;
+    voice->key = partial->key;
+    voice->velocity = partial->velocity;
+    voice->drums = drums;
+    voice->volume = zone->volume + synth->set->files[file]->volume;
+    voice->cutoff = (zone->cutoff != 0u) ? synth_cutoff(zone->cutoff) : 0;
+    voice->glide = glides ? apart : 0;
+    // the chance has 7 bits
+    voice->pan = (embed_i32)chance;
+    synth->key[partial->part] = partial->key;
+}
+
+// Each voice in step with its partial. A voice whose partial is free or has another note goes to the tail
+static void voices_followed(Synth *synth)
+{
+    for (embed_u32 at = 0u; at < CANVAS_PARTIALS; at += 1u)
+    {
+        const CanvasPartial *const partial = &synth->canvas.partial[at];
+        SynthVoice *const voice = &synth->voice[at];
+        const int plays = partial->state != CANVAS_FREE;
+        const int own = plays && (voice->begun == partial->begun);
+        if (!own && (voice->zone != EMBED_NULL))
+        {
+            synth->tail[at] = *voice;
+            *voice = (SynthVoice){0};
+        }
+        if (plays && !own)
+        {
+            voice_begun(synth, at);
+        }
+        voice->released = (partial->state == CANVAS_RELEASED) ? 1u : 0u;
+    }
+}
+
+void synth_message(Synth *synth, embed_u32 status, embed_u32 first, embed_u32 second)
+{
+    canvas_message(&synth->canvas, status, first, second);
+    voices_followed(synth);
+}
+
+int synth_exclusive(Synth *synth, const embed_u8 *bytes, embed_u32 length)
+{
+    const int taken = canvas_exclusive(&synth->canvas, bytes, length);
+    voices_followed(synth);
+    return taken;
+}
+
+int synth_sounds(const Synth *synth)
+{
+    int sounds = 0;
+    for (embed_u32 at = 0u; at < CANVAS_PARTIALS; at += 1u)
+    {
+        sounds = sounds || (synth->voice[at].zone != EMBED_NULL) || (synth->tail[at].zone != EMBED_NULL);
+    }
+    return sounds;
+}
+
+void synth_played(Synth *synth, embed_i32 *out, embed_u32 count)
+{
+    embed_u32 done = 0u;
+    while (done < count)
+    {
+        const embed_u32 left = count - done;
+        const embed_u32 run = (left < SYNTH_BLOCK) ? left : SYNTH_BLOCK;
+        EMBED_CALL(memor.set, MemoriaCfg, .dst = synth->bus, .val = 0, .bytes = EMBED_SIZEOF(synth->bus));
+        for (embed_u32 at = 0u; at < CANVAS_PARTIALS; at += 1u)
+        {
+            SynthVoice *const voice = &synth->voice[at];
+            SynthVoice *const tail = &synth->tail[at];
+            if ((voice->zone != EMBED_NULL) && !synth_voice_played(synth, voice, run, 0))
+            {
+                *voice = (SynthVoice){0};
+                canvas_partial_ended(&synth->canvas, at);
+            }
+            if ((tail->zone != EMBED_NULL) && !synth_voice_played(synth, tail, run, 1))
+            {
+                *tail = (SynthVoice){0};
+            }
+        }
+        synth_effects_played(synth, run);
+        for (embed_u32 at = 0u; at < run; at += 1u)
+        {
+            // 24 voices and two effects of 24 bits stay inside 32 bits
+            out[(done + at) * 2u] = (embed_i32)synth->bus[SYNTH_BUS_OUT][0][at];
+            out[((done + at) * 2u) + 1u] = (embed_i32)synth->bus[SYNTH_BUS_OUT][1][at];
+        }
+        done += run;
+    }
+}

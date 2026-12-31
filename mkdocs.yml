@@ -129,6 +129,7 @@ nav:
       - One file for a game: game/package.md
       - Version control: game/version_control.md
   - The pixel studio: pixel/index.md
+  - The music studio: music/index.md
   - Skeletons:
       - The skeleton editor: skeleton/index.md
       - Setup:

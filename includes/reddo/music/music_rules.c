@@ -42,17 +42,23 @@ static void rules_filled(void *context)
     }
 }
 
-embed_u32 music_mark(unsigned int table, unsigned int code)
+const StatementWords *music_words(unsigned int table)
 {
     if (!rules_there())
     {
         job_ring_run(&s_jobs, rules_filled, EMBED_NULL);
     }
-    if (!rules_there() || (table >= MUSIC_WORDS_TABLES) || (code >= s_rules.words[table].count))
+    return (rules_there() && (table < MUSIC_WORDS_TABLES)) ? &s_rules.words[table] : EMBED_NULL;
+}
+
+embed_u32 music_mark(unsigned int table, unsigned int code)
+{
+    const StatementWords *const words = music_words(table);
+    if ((words == EMBED_NULL) || (code >= words->count))
     {
         return 0u;
     }
     // a word of the ruleset has 4 bytes here, and a load of 32 bits fits the result
-    return (embed_u32)EMBED_CALL(magna_extremitas.rd, EndianCfg,
-                                 .src = (const embed_u8 *)s_rules.words[table].words[code], .width = MMGR_ENDIAN_32);
+    return (embed_u32)EMBED_CALL(magna_extremitas.rd, EndianCfg, .src = (const embed_u8 *)words->words[code],
+                                 .width = MMGR_ENDIAN_32);
 }
