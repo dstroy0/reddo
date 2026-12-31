@@ -17,6 +17,7 @@ sounds, and a font. No program code is necessary.
 | The texts | `font`, `draw_gui` | [texts and bars](texts.md) |
 | The bodies | `ragdoll`, `strength`, `density` | [physics and ragdolls](physics.md) |
 
+[Play Stick Fighter](stick_fighter.md) has the keys and the fighters of the demo.
 [A whole game, step by step](space_game.md) puts these parts together.
 [The game format](../reference/game_format.md) has each statement, each key with its default, and each bound.
 
