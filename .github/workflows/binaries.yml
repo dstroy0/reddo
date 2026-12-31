@@ -75,6 +75,8 @@ jobs:
           suffix=""
           [ "$RUNNER_OS" != Windows ] || suffix=.exe
           cp build/cli/*/"reddo$suffix" build/cli/*/"reddo_player$suffix" build/cli/*/"rpx$suffix" "$folder/"
+          # a build keeps the debug tables of Linux inside the program, and a person who plays needs none of them
+          [ "$RUNNER_OS" != Linux ] || strip "$folder/reddo" "$folder/reddo_player" "$folder/rpx"
           cp -r README.md LICENSES "$folder/"
           cd dist
           case "$ARCHIVE" in
