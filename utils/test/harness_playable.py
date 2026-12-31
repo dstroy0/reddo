@@ -2,16 +2,19 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 """The harness's JSON, XML and PLIST atlases as atlases that a game plays from.
 
-    reddo2d playable <folder>    each JSON, XML and PLIST atlas below the folder imported, and its `.atlas` compared with the file
+    reddo2d playable <folder>    each JSON, XML and PLIST atlas below the folder imported, and its `.atlas` compared with the file.
+                                 A scene or a resource of Godot with animations goes too, in a project with its images alone.
 
 The check reads the file and the `.atlas` in Python. Each image of the file must have a region with its box, its offsets, its turn, its
 origin and its time. Each frame of a tag must have one too. The atlas must have no other region"""
 import concurrent.futures
+import itertools
 import json
 import os
 import plistlib
 import re
 import shutil
+import struct
 import subprocess
 import xml.etree.ElementTree
 
@@ -137,6 +140,133 @@ def of_cocos(data):
                                        "size": dict(zip("wh", size))}}
 
 
+GODOT = re.compile(rb'\s+|;[^\n]*|(?P<text>"(?:[^"\\\\]|\\\\.)*")|(?P<mark>[\[\](){},:=&@])|(?P<word>[^\s\[\](){},:=&@";]+)', re.S)
+
+
+def godot_value(words):
+    """The next value of the words of a file of Godot. A call is a pair of its name and its values."""
+    kind, word = next(words)
+    if word in (b"&", b"@"):
+        kind, word = next(words)
+    if kind == "text":
+        return word[1:-1].decode()
+    if word in (b"[", b"{"):
+        items, ends = [], b"]" if word == b"[" else b"}"
+        for kind, each in words:
+            if each == ends:
+                return items if ends == b"]" else dict(zip(items[::2], items[1::2]))
+            if each not in (b",", b":"):
+                items.append(godot_value(itertools.chain([(kind, each)], words)))
+    if kind == "word" and re.match(rb"[A-Za-z]", word) and word not in (b"true", b"false", b"null", b"nan", b"inf", b"inf_neg"):
+        kind, mark = next(words)
+        if mark == b"[":
+            while next(words)[1] != b"(":
+                pass
+        items = []
+        for kind, each in words:
+            if each == b")":
+                return word.decode(), items
+            if each not in (b",", b":"):
+                items.append(each.decode() if kind == "word" and re.match(rb"[A-Z]", each) and items == [] and word == b"Object" else godot_value(itertools.chain([(kind, each)], words)))
+    return float(word) if re.match(rb"[-+.\d]", word) else word.decode()
+
+
+def godot_sections(data):
+    """The sections of a file of Godot: the name of each, its head and its properties."""
+    words = ((each.lastgroup, each.group()) for each in GODOT.finditer(data) if each.lastgroup)
+    found = []
+    for kind, word in words:
+        if word == b"[":
+            found.append((next(words)[1].decode(), {}, {}))
+            for kind, key in words:
+                if key == b"]":
+                    break
+                next(words)
+                found[-1][1][key.decode()] = godot_value(words)
+        else:
+            key = word
+            for kind, more in words:
+                if more == b"=":
+                    break
+                key += more
+            found[-1][2][key.decode()] = godot_value(words)
+    return found
+
+
+def image_size(path):
+    """The size of a PNG or a WebP file."""
+    with open(path, "rb") as handle:
+        head = handle.read(30)
+    if head.startswith(b"\x89PNG"):
+        return struct.unpack(">II", head[16:24])
+    if head[12:16] == b"VP8X":
+        return int.from_bytes(head[24:27], "little") + 1, int.from_bytes(head[27:30], "little") + 1
+    if head[12:16] == b"VP8L":
+        bits = int.from_bytes(head[21:25], "little")
+        return (bits & 0x3FFF) + 1, (bits >> 14 & 0x3FFF) + 1
+    return tuple(each & 0x3FFF for each in struct.unpack("<HH", head[26:30]))
+
+
+def of_godot(source, project):
+    """The members of a JSON atlas of the animations of a file of Godot, whose project is the folder `project`."""
+    with open(source, "rb") as handle:
+        sections = godot_sections(handle.read())
+    up = os.path.relpath(project, os.path.dirname(source)).replace("\\", "/")
+    up = "" if up == "." else up + "/"
+    files = {str(head["id"]): head["path"][6:] for name, head, _ in sections if name == "ext_resource"}
+    cuts = {str(head["id"]): body for name, head, body in sections if name == "sub_resource" and head["type"] == "AtlasTexture"}
+    main = sections[0][1].get("type") == "SpriteFrames"
+    sheets = [(head.get("id"), body) for name, head, body in sections if name == "resource" and main or name == "sub_resource" and head["type"] == "SpriteFrames"]
+    sheets = [each for each in sheets if each[1]]
+    pages = {}
+    for own, body in sheets:
+        node = next((head["name"] for name, head, each in sections if name == "node" and ("SubResource", [own]) in (each.get("frames"), each.get("sprite_frames"))), own)
+        for animation in body.get("animations", []):
+            time = 0.0
+            for index, frame in enumerate(animation["frames"]):
+                shown, texture = (frame["duration"], frame["texture"]) if isinstance(frame, dict) else (1.0, frame)
+                before, time = int(time + 0.5), time + (1000.0 * shown / animation["speed"] if animation["speed"] > 0 else 0.0)
+                if not isinstance(texture, tuple):
+                    continue
+                key, cut = str(texture[1][0]), {}
+                if texture[0] == "SubResource":
+                    cut = cuts.get(key, {})
+                    key = str(cut.get("atlas", ("", [""]))[1][0])
+                if key not in files:
+                    continue
+                size = image_size(os.path.join(project, files[key]))
+                x, y, w, h = cut.get("region", ("", [0.0] * 4))[1]
+                left, top, more, taller = (int(each) for each in cut.get("margin", ("", [0.0] * 4))[1])
+                w, h = int(w) or size[0], int(h) or size[1]
+                image = {"filename": ("%s/" % node if len(sheets) > 1 else "") + "%s_%02d.png" % (animation["name"], index),
+                         "frame": {"x": int(x + 0.5), "y": int(y + 0.5), "w": w, "h": h}, "spriteSourceSize": {"x": left, "y": top},
+                         "sourceSize": {"w": w + more, "h": h + taller}, "duration": int(time + 0.5) - before}
+                page = pages.setdefault(key.removesuffix(".0"), {"image": up + files[key], "size": {"w": size[0], "h": size[1]}, "frames": []})
+                page["frames"].append(image)
+    return {"textures": [pages[key] for key in sorted(pages, key=str.encode)]}
+
+
+def godot_project(source, work):
+    """A project in the folder `work` with the file of Godot and the images that it names. The answer has the copy of the file."""
+    project = os.path.dirname(source)
+    while not os.path.exists(os.path.join(project, "project.godot")):
+        if os.path.dirname(project) == project:
+            raise ValueError("no project")
+        project = os.path.dirname(project)
+    with open(os.path.join(work, "project.godot"), "w", encoding="utf-8"):
+        pass
+    with open(source, encoding="utf-8") as handle:
+        images = re.findall(r'path="res://([^"]+\.(?:png|webp))"', handle.read())
+    for image in images:
+        if os.path.exists(os.path.join(project, image)):
+            os.makedirs(os.path.dirname(os.path.join(work, image)), exist_ok=True)
+            shutil.copyfile(os.path.join(project, image), os.path.join(work, image))
+    copy = os.path.join(work, os.path.relpath(os.path.dirname(source), project), "s" + os.path.splitext(source)[1])
+    os.makedirs(os.path.dirname(copy), exist_ok=True)
+    shutil.copyfile(source, copy)
+    return os.path.normpath(copy)
+
+
 def root_of(path):
     """The root of an atlas file, a JSON one, an XML one or a PLIST one."""
     with open(path, "rb") as handle:
@@ -244,14 +374,16 @@ def played(job):
     name = os.path.relpath(source, folder).replace("\\", "/")
     try:
         os.makedirs(work)
-        copy = os.path.join(work, "s" + os.path.splitext(source)[1].lower())
-        shutil.copyfile(source, copy)
+        scene = source.endswith((".tscn", ".tres"))
+        copy = godot_project(source, work) if scene else os.path.join(work, "s" + os.path.splitext(source)[1].lower())
+        if not scene:
+            shutil.copyfile(source, copy)
         done = subprocess.run([reddo, "import", copy], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace",
                               timeout=harness_spine.SECONDS)
         if done.returncode != 0:
             raise ValueError((done.stdout + done.stderr).strip()[-300:].replace("\n", " | "))
-        root = root_of(source)
-        pages, regions = atlas_of(os.path.join(work, "s.atlas"))
+        root = of_godot(copy, work) if scene else root_of(source)
+        pages, regions = atlas_of(os.path.splitext(copy)[0] + ".atlas")
         fault = fault_of(root, pages, regions)
         if not fault:
             shutil.rmtree(work, ignore_errors=True)
@@ -264,6 +396,8 @@ def is_atlas(path):
     """Whether a file is an atlas: the images of its first page have boxes."""
     with open(path, "rb") as handle:
         data = handle.read()
+    if path.endswith((".tscn", ".tres")):
+        return b'type="SpriteFrames"' in data and re.search(rb'"frames": \[ ?[^\] ]', data) is not None
     if path.lower().endswith(".xml"):
         return b"<TextureAtlas" in data
     if path.lower().endswith(".plist"):
@@ -294,7 +428,7 @@ def cmd_playable(args):
         folders[:] = sorted(each for each in folders if each != ".git" and not each.startswith("_"))
         for name in sorted(names):
             path = os.path.join(base, name)
-            if not name.lower().endswith((".json", ".xml", ".plist", ".pct")) or args.only not in name:
+            if not name.lower().endswith((".json", ".xml", ".plist", ".pct", ".tscn", ".tres")) or args.only not in name:
                 continue
             if is_atlas(path):
                 jobs.append((reddo, folder, path, os.path.join(work, "%04d" % len(jobs))))

@@ -9,7 +9,8 @@
 
 // An image: its name with the entities of XML, its corner on the page, and its upright size there. `wide` and `tall`
 // are the whole image, and `left` and `top` are the corner of the image in it. The pivot counts from the corner of the
-// whole image, y down. `turned` is 1 for an image that the packer turned
+// whole image, y down. `turned` is 1 for an image that the packer turned. `time` is how long the image shows in
+// milliseconds, 0 for an image with no time
 typedef struct
 {
     StatementWord name;
@@ -23,6 +24,7 @@ typedef struct
     double tall;
     double pivot_x;
     double pivot_y;
+    double time;
     int turned;
     int pivoted;
 } AtlasImage;

@@ -43,6 +43,8 @@
 #define JSON_NUMBER_BYTES "+-.0123456789eE"
 #define JSON_BETWEEN " ,\t\r\n"
 
+// the marks of JSON
+#define JSON_MARKS "{}[],:"
 // the words of the text that the ruleset does not give
 #define JSON_FORMAT "format"
 #define JSON_BLANK "blank"
@@ -161,13 +163,13 @@ void json_plist_put(const JsonForm *form, const JsonTree *tree, PlatformText *ou
 #define JSON_SHEET_PLIST 2.0
 
 // The statements for the blanks of the file `file` that are not those of `made`, the same JSON as its ruleset has it,
-// onto `out` (json_text_blank.c). 1, or 0 for two files with other words
-int json_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out);
+// onto `out` (json_text_blank.c). `marks` has the marks of the format. 1, or 0 for two files with other words
+int json_blanks_found(StatementWord file, StatementWord made, const char *marks, VerbaLinea *out);
 // The tree `tree` in the form `form` as its file onto `out`, with the lines `blanks` of its text for its blanks. The
 // answer is REDDO2D_READ, REDDO2D_NO_CELL, or REDDO2D_TOO_LARGE for a file past the bound of `out`
 unsigned int json_file_put(const JsonForm *form, const JsonTree *tree, StatementWord blanks, PlatformText *out);
 // the JSON `made` onto `out` with the blanks that the lines of `statements` give it
-void json_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *out);
+void json_blanks_put(StatementWord statements, StatementWord made, const char *marks, VerbaLinea *out);
 
 // A text of a JSON file as its tree, with the ruleset and the two cells that both lie in. `blanks` has the lines of the
 // text for the blanks of the file, empty for none

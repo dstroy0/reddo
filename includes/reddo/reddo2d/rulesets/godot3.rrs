@@ -1,0 +1,37 @@
+rrs 1
+# The ruleset of the text files of Godot 4 for the scene text of reddo (godot_format.md). `version` is the `format` that
+# the first line of such a file has. Godot 4 writes 3, and 4 for a file with bytes as base64.
+#
+# The source is the writer of Godot, `resource_format_text.cpp` and `variant_parser.cpp`, with its document of the TSCN
+# file format. The words of a file stay as they are, and these rows give the blanks between them:
+# - `pad` 1 has a blank inside the brackets of a list and of a call. The names of `tight` never have it.
+# - `spread` 1 has each entry of a dictionary on a line of its own, and `colon` 1 has a blank after its colon.
+# - `empty` is the count of the line ends in a dictionary with no entry.
+# - `groups` 1 has each item of a list in the head of a section on a line of its own.
+# - `body` is the count of the line ends from the head of a section to its first property. `bare` is that count for a
+#   section with no property, `next` that after the last property, and `last` that at the end of a scene. `resource` is
+#   that at the end of a resource. `first` is that after the first section and after the last one of `joined`.
+# - The sections of `joined` follow each other line by line, and the keys of `spaced` have a blank after their sign.
+ruleset godot3
+version 3
+
+record layout
+code pad 0
+code spread 1
+code colon 1
+code empty 0
+code groups 0
+code body 1
+code bare 2
+code next 2
+code last 1
+code first 2
+code resource 1
+
+record joined
+member ext_resource value
+member connection value
+member editable value
+
+record spaced
+member binds value

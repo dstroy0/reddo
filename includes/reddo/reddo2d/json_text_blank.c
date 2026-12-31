@@ -6,19 +6,23 @@
 //     blank <place> "<blanks>"
 //
 // The place counts the words of the file before it. A word is a string, a number, `true`, `false`, `null`, or one of
-// the marks of JSON. In the blanks, `\t` is a tab, `\n` a line end and `\r` a return. A change of the text moves the
-// places, and the file is then the same JSON with its blanks in other places
+// the marks of the format, as those of JSON are. In the blanks, `\t` is a tab, `\n` a line end and `\r` a return. A
+// change of the text moves the places, and the file is then the same JSON with its blanks in other places
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "json_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
 #define BLANK_BYTES " \t\r\n"
-#define BLANK_MARKS "{}[],:"
+// the marks of a format at most
+#define BLANK_MARKS_MOST 16u
 
 // A walk over the words of a file: its bytes and the place in them. `blanks` has the blanks before the word, and `word`
-// has the word, which is empty at the end of the file
+// has the word, which is empty at the end of the file. `marks` has each byte that is a word of its own. With `;` among
+// them a comment is one word, from that byte to the end of its line. `ends` has each byte that ends another word
 typedef struct
 {
+    const char *marks;
+    char ends[BLANK_MARKS_MOST + EMBED_SIZEOF(BLANK_BYTES) + 1u];
     const char *text;
     unsigned long long length;
     unsigned long long at;
@@ -34,6 +38,35 @@ static unsigned int blank_span(const BlankWalk *walk, const char *set, int other
     // the span lies inside the file, which is below REDDO2D_FILE_BYTES
     return (unsigned int)(other ? EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = from, .cap = left, .other = set)
                                 : EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = from, .cap = left, .other = set));
+}
+
+// the bytes of the comment at the place of `walk`, with no line end
+static unsigned int blank_comment(const BlankWalk *walk)
+{
+    const unsigned int length = blank_span(walk, "\n", 1);
+    return length - ((walk->text[walk->at + length - 1u] == '\r') ? 1u : 0u);
+}
+
+// the bytes of the word at the place of `walk` that is no string, which is not at the end of the file
+static unsigned int blank_word(const BlankWalk *walk)
+{
+    // Explicit cast reads the byte with no sign, as a search of a byte takes it
+    const embed_u8 first = (embed_u8)walk->text[walk->at];
+    const embed_word marks = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = walk->marks, .cap = BLANK_MARKS_MOST);
+    const int mark =
+        EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = walk->marks, .cap = marks, .byte = first) != EMBED_NULL;
+    return mark ? ((first == ';') ? blank_comment(walk) : 1u) : blank_span(walk, walk->ends, 1);
+}
+
+// the walk over the words of `file`, a format with the marks `marks`
+static BlankWalk blank_walk(StatementWord file, const char *marks)
+{
+    BlankWalk walk = {.marks = marks, .text = file.text, .length = file.length};
+    VerbaLinea line = mmgr_line_over(walk.ends, EMBED_SIZEOF(walk.ends));
+    mmgr_line_put(&line, BLANK_BYTES "\"");
+    mmgr_line_put(&line, marks);
+    (void)mmgr_line_finish(&line);
+    return walk;
 }
 
 // the next word of the walk with the blanks before it
@@ -60,8 +93,7 @@ static void blank_next(BlankWalk *walk)
     }
     else
     {
-        const unsigned int other = (from < walk->length) ? blank_span(walk, BLANK_BYTES BLANK_MARKS "\"", 1) : 0u;
-        walk->at += (other != 0u) ? other : ((from < walk->length) ? 1u : 0u);
+        walk->at += (from < walk->length) ? blank_word(walk) : 0u;
     }
     // the word is below REDDO2D_FILE_BYTES
     walk->word = (StatementWord){walk->text + from, (unsigned int)(walk->at - from)};
@@ -73,10 +105,10 @@ static int blank_same(StatementWord one, StatementWord other)
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = one.text, .other = other.text, .bytes = one.length) == 0);
 }
 
-int json_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out)
+int json_blanks_found(StatementWord file, StatementWord made, const char *marks, VerbaLinea *out)
 {
-    BlankWalk own = {.text = file.text, .length = file.length};
-    BlankWalk other = {.text = made.text, .length = made.length};
+    BlankWalk own = blank_walk(file, marks);
+    BlankWalk other = blank_walk(made, marks);
     unsigned int place = 0u;
     int same = 1;
     int more = 1;
@@ -124,9 +156,9 @@ static void blank_put(VerbaLinea *out, StatementWord word)
     }
 }
 
-void json_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *out)
+void json_blanks_put(StatementWord statements, StatementWord made, const char *marks, VerbaLinea *out)
 {
-    BlankWalk walk = {.text = made.text, .length = made.length};
+    BlankWalk walk = blank_walk(made, marks);
     unsigned int next = 0u;
     unsigned int place = 0u;
     double wanted = -1.0;

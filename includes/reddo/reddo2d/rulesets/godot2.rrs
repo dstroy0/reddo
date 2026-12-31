@@ -1,0 +1,30 @@
+rrs 1
+# The ruleset of the text files of Godot 3 for the scene text of reddo (godot_format.md). The rows are those of
+# godot3.rrs, which tells what each one gives. The source is the writer of Godot 3, `variant_parser.cpp`.
+ruleset godot2
+version 2
+
+record layout
+code pad 1
+code spread 1
+code colon 1
+code empty 1
+code groups 0
+code body 1
+code bare 2
+code next 2
+code last 1
+code first 2
+code resource 1
+
+record joined
+member ext_resource value
+member connection value
+member editable value
+
+record spaced
+member binds value
+
+record tight
+member NodePath value
+member Resource value

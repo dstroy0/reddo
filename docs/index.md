@@ -33,6 +33,7 @@ own, and a player.
 | [The window](window/index.md) | the Scene, the Game, the Inspector, the Console and the settings |
 | [Games](game/index.md) | objects, events, maps, lights, sounds, physics and the player |
 | [Skeletons](skeleton/index.md) | bones, meshes, weights, skins, constraints, the Dopesheet and the Graph |
+| [Version control](game/version_control.md) | why each file is a text, and records of play as macros |
 | [Export](skeleton/export.md) | the data of Spine, images, video and a page for the web |
 
 ## The reference

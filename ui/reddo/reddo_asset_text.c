@@ -20,12 +20,15 @@
 //   (line_text.h).
 // - A `.fnt` of BMFont gives a `.font`, and so does a `.xml` with a bitmap font in it. `bmfont` is the word of its
 //   export (font_text.h).
+// - A `.tscn` of Godot gives a `.scene`, and a `.tres` gives a `.resource`. `godot` is the word of their export
+//   (godot_text.h). Their animations also give the `.atlas` of a game.
 //
 // An import goes through the record `<file>.import` beside its file (import_record.h). Thus a text that a person
 // changed stays, and the new one goes beside it. The record has the whole name of the file, as a map and a tileset can
 // have one name with two ends
 #include "../../includes/reddo/reddo2d/atlas_convert.h"
 #include "../../includes/reddo/reddo2d/font_text.h"
+#include "../../includes/reddo/reddo2d/godot_text.h"
 #include "../../includes/reddo/reddo2d/image_file.h"
 #include "../../includes/reddo/reddo2d/import_record.h"
 #include "../../includes/reddo/reddo2d/json_text.h"
@@ -236,6 +239,19 @@ static unsigned int asset_phaser_exported(AssetTrip *trip)
                       .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
 }
 
+static unsigned int asset_godot_imported(AssetTrip *trip)
+{
+    return EMBED_CALL(reddo2d_godot_text.imported, Reddo2dGodotTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .notes_out = trip->notes, .owner = g_reddo_owner, .root_out = &trip->root,
+                      .line_out = &trip->line);
+}
+
+static unsigned int asset_godot_exported(AssetTrip *trip)
+{
+    return EMBED_CALL(reddo2d_godot_text.exported, Reddo2dGodotTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .owner = g_reddo_owner, .root_out = &trip->root, .line_out = &trip->line);
+}
+
 static const AssetProgram s_programs[] = {
     {"tiled", {".tmx", ".tsx", ".tx"}, {".map", ".tileset", ".template"}, asset_map_imported, asset_map_exported},
     {"aseprite", {".aseprite", ".ase"}, {".sprite", ".sprite"}, asset_sprite_imported, asset_sprite_exported},
@@ -283,7 +299,13 @@ static const AssetProgram s_programs[] = {
      asset_phaser_imported,
      asset_phaser_exported,
      reddo2d_atlas_pct_converted},
-    {"bmfont", {".fnt"}, {".font"}, asset_font_imported, asset_font_exported}};
+    {"bmfont", {".fnt"}, {".font"}, asset_font_imported, asset_font_exported},
+    {"godot",
+     {".tscn", ".tres"},
+     {".scene", ".resource"},
+     asset_godot_imported,
+     asset_godot_exported,
+     reddo2d_atlas_godot_converted}};
 #define ASSET_PROGRAMS (EMBED_SIZEOF(s_programs) / EMBED_SIZEOF(s_programs[0]))
 
 // the program of the word `word` of an export, EMBED_NULL for none
@@ -533,9 +555,50 @@ static unsigned int asset_text_recorded(const AssetProgram *program, unsigned in
     return (answer == REDDO2D_READ) ? ended : answer;
 }
 
+// the folders from a file of Godot up to its project at most
+#define ASSET_FOLDERS 32u
+
+// The size of the image at `path` of a file of Godot in the folder `context`. It is `sized` of atlas_convert.h. The
+// project is the first folder upward with the file `project.godot`
+static int asset_godot_image(void *context, const char *path, unsigned int *up, unsigned int *width,
+                             unsigned int *height)
+{
+    static const char s_project[] = "res://";
+    char whole[PATH_MAX_LEN];
+    int found = 0;
+    const int projected =
+        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = path, .cap = PATH_MAX_LEN, .other = s_project) != 0;
+    *up = 0u;
+    for (unsigned int at = 0u; !found && (at < (projected ? ASSET_FOLDERS : 1u)); at += 1u)
+    {
+        VerbaLinea line = mmgr_line_over(whole, EMBED_SIZEOF(whole));
+        // Explicit cast reads the context as the folder that the import gave
+        mmgr_line_put(&line, (const char *)context);
+        for (unsigned int folder = 0u; folder < at; folder += 1u)
+        {
+            mmgr_line_put(&line, "/..");
+        }
+        mmgr_line_put(&line, "/");
+        VerbaLinea image = line;
+        mmgr_line_put(&line, "project.godot");
+        unsigned long long size = 0ULL;
+        found = !projected || ((mmgr_line_finish(&line) != 0u) && platform_file_size(whole, &size));
+        if (found)
+        {
+            mmgr_line_put(&image, path + (projected ? (EMBED_SIZEOF(s_project) - 1u) : 0u));
+            found = mmgr_line_finish(&image) != 0u;
+            *up = at;
+            break;
+        }
+    }
+    return found && (EMBED_CALL(reddo2d_image_file.sized, Reddo2dImageFileCfg, .path = whole, .width_out = width,
+                                .height_out = height, .owner = g_reddo_owner) == REDDO2D_READ);
+}
+
 // The atlas of a game from the text `text` of the atlas at `path` onto `atlas`, which stays empty for another text.
-// `converted` is the conversion of its program. 1, or 0 with the refusal said
-static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *atlas, AssetConverted converted)
+// `converted` is the conversion of its program. An image that is not there is a note onto `notes`. 1, or 0 with the refusal said
+static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *atlas, PlatformText *notes,
+                            AssetConverted converted)
 {
     char folder[PATH_MAX_LEN];
     char name[REDDO2D_CHAIN_BYTES];
@@ -548,6 +611,8 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
     const Reddo2dAtlasConvertCfg cfg = {.text = bytes,
                                         .length = (unsigned int)platform_text_size(text),
                                         .image = image,
+                                        .sized = asset_godot_image,
+                                        .context = folder,
                                         .text_out = atlas,
                                         .owner = g_reddo_owner,
                                         .line_out = &line};
@@ -559,6 +624,12 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
     if (answer != REDDO2D_READ)
     {
         platform_text_reset(atlas);
+    }
+    if (answer == REDDO2D_NO_IMAGE)
+    {
+        mmgr_line_put(&notes->line,
+                      "0: an image of the animations is not in the project, and the import writes no atlas\n");
+        answer = REDDO2D_READ;
     }
     return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
 }
@@ -584,11 +655,12 @@ int reddo_asset_imported(const char *path)
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
     AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes, .root = end};
     answer = program->imported(&trip);
-    reddo_asset_notes_said(path, &notes);
-    if ((answer == REDDO2D_READ) && (trip.root == REDDO2D_JSON_ATLAS) && (program->converted != EMBED_NULL))
+    const int played = (trip.root == REDDO2D_JSON_ATLAS) || (program->imported == asset_godot_imported);
+    if ((answer == REDDO2D_READ) && played && (program->converted != EMBED_NULL))
     {
-        skinned = asset_atlas_made(path, &text, &atlas, program->converted);
+        skinned = asset_atlas_made(path, &text, &atlas, &notes, program->converted);
     }
+    reddo_asset_notes_said(path, &notes);
     answer = (answer == REDDO2D_READ)
                  ? asset_text_recorded(program, trip.root,
                                        reddo_path_ends(path, program->ends[end]) ? program->ends[end] : EMBED_NULL,

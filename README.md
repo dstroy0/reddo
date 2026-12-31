@@ -54,6 +54,16 @@ of the regions of an atlas.
 - **The web player** ([`includes/reddo/web/`](includes/reddo/web)) plays a skeleton in a browser. It is the same
   engine as a module of WebAssembly, and it draws through WebGL. An export of HTML has it inside.
 
+## Texts and version control
+
+Each file that you make in reddo is a text of lines: the game, the skeletons, the atlases, and the imports from other
+programs. An edit in the window changes the lines of that edit and no others. Git shows a new key of an animation as one
+line, and it merges the work of two persons on one character.
+
+Recorded play is a text too. `reddo_player demo.game --record fight.replay` writes a line for each input, and you can edit
+those lines. Thus the macros that you make to choreograph a fight or to show a tutorial go into version control
+as code does. A review shows which press moved. [Version control](docs/game/version_control.md) gives examples.
+
 ## The window
 
 reddo ([`ui/reddo/`](ui/reddo)) is the program with a window, for skeletons and for games. It has a Scene, a Hierarchy, an
@@ -87,6 +97,8 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
   that a packer turned upright.
 - **Bitmap fonts.** The `.fnt` fonts of BMFont, as text, XML and binary, go into
   [a text](docs/reference/font_format.md), and back bit for bit. A game draws its texts with them, in their colors.
+- **Godot.** Scenes (`.tscn`) and resources (`.tres`) of Godot 2, 3 and 4 go into
+  [a text](docs/reference/godot_format.md), and back bit for bit. A game plays the animations of their sprites.
 - **Images.** PNG, JPEG and WebP files, in the skeletons, the games and the web player.
 - **Export.** Spine JSON and binary, and PNG, JPEG, WebP and PSD images. Moving images are GIF, APNG and WebP, and videos
   are AVI, MOV and WebM with an alpha and sound. AV1 gives the smallest files, in a WebM or an MP4, and

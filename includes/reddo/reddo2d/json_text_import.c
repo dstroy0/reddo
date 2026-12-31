@@ -867,7 +867,7 @@ static int import_trip_is(const Reddo2dJsonTextCfg *args, PlatformText *text, Pl
         PlatformText found;
         platform_text_begun(&found, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
         const int alike = (args->program == REDDO2D_JSON_COCOS) ? map_blanks_found(file, made, &found.line)
-                                                                : json_blanks_found(file, made, &found.line);
+                                                                : json_blanks_found(file, made, JSON_MARKS, &found.line);
         const char *const lines = (alike && mmgr_line_ok(&found.line)) ? platform_text_bytes(&found) : EMBED_NULL;
         if (lines != EMBED_NULL)
         {

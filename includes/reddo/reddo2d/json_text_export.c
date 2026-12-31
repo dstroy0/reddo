@@ -1003,7 +1003,7 @@ unsigned int json_file_put(const JsonForm *form, const JsonTree *tree, Statement
         }
         else
         {
-            json_blanks_put(blanks, whole, &out->line);
+            json_blanks_put(blanks, whole, JSON_MARKS, &out->line);
         }
     }
     platform_text_ended(&made);

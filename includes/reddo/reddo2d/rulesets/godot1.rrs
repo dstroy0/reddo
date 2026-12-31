@@ -1,0 +1,29 @@
+rrs 1
+# The ruleset of the text files of Godot 2.1 for the scene text of reddo (godot_format.md). The rows are those of
+# godot3.rrs, which tells what each one gives. The source is the writer of Godot 2.1, `scene_format_text.cpp` and
+# `variant_parser.cpp`.
+ruleset godot1
+version 1
+
+record layout
+code pad 1
+code spread 1
+code colon 1
+code empty 1
+code groups 1
+code body 2
+code bare 3
+code next 2
+code last 3
+code first 2
+code resource 2
+
+record joined
+member ext_resource value
+
+record spaced
+member binds value
+
+record tight
+member NodePath value
+member Resource value

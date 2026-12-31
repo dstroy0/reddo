@@ -91,6 +91,11 @@ unsigned int atlas_image_put(VerbaLinea *out, const AtlasImage *image)
         // a JSON atlas gives a pivot as a part of the whole image
         xml_pair_put(out, " pivot.x ", image->pivot_x / image->wide, " pivot.y ", image->pivot_y / image->tall);
     }
+    if (image->time > 0.0)
+    {
+        mmgr_line_put(out, " duration ");
+        mmgr_line_general(out, image->time, 17u, 0u, EMBED_FALSE);
+    }
     mmgr_line_ch(out, '\n');
     return answer;
 }

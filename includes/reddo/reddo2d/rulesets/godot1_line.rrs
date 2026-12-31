@@ -1,0 +1,29 @@
+rrs 1
+# The ruleset of the text files that the builds of Godot before 2.1 write, for the scene text of reddo
+# (godot_format.md). Such a file has a dictionary on one line. The rows are those of godot3.rrs, which tells what each
+# one gives. The source is the public files of those builds.
+ruleset godot1_line
+version 1
+
+record layout
+code pad 1
+code spread 0
+code colon 0
+code empty 0
+code groups 1
+code body 2
+code bare 3
+code next 2
+code last 3
+code first 2
+code resource 2
+
+record joined
+member ext_resource value
+
+record spaced
+member binds value
+
+record tight
+member NodePath value
+member Resource value
