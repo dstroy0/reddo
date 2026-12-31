@@ -417,8 +417,8 @@ static void stopped_checked(void)
     check_that((s_world.phy_rotation[two] - lean) > (REDDO2D_FIXED(1) / 4), "the body turns back as it flies");
 }
 
-// Player 1 strikes player 2 with a cross. The head goes on from the hip while the hit stops both, and player 1 keeps
-// its pose for 4 steps after the body flies
+// Player 1 strikes player 2 with a cross. The head goes down toward the hip while the hit stops both, and player 1
+// keeps its pose for 4 steps after the body flies
 static void bent_checked(void)
 {
     if (world_begun() != REDDO2D_READ)
@@ -445,12 +445,12 @@ static void bent_checked(void)
         round = (ragdoll->radius[at] > ragdoll->radius[round]) ? at : round;
     }
     (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
-    const embed_i32 before = ragdoll->x[round] - ragdoll->x[0];
+    const embed_i32 before = ragdoll->y[round] - ragdoll->y[0];
     unsigned int stopped = 0u;
     embed_i32 after = before;
     for (; (stopped < 30u) && (s_world.strength[two] != 0); stopped += 1u)
     {
-        after = ragdoll->x[round] - ragdoll->x[0];
+        after = ragdoll->y[round] - ragdoll->y[0];
         (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
     }
     check_that((stopped < 30u) && ((after - before) > REDDO2D_FIXED(4)),
