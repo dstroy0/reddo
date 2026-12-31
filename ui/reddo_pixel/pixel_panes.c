@@ -590,23 +590,40 @@ void pixel_prompt_typed(PixelWindow *window, const char *text, unsigned long lon
 
 // ---- the parts together ----
 
-Rect pixel_panes_drawn(PixelWindow *window, Rect whole)
+static int timeline_high(const PixelWindow *window)
 {
+    return ((window->studio->show & STUDIO_SHOW_TIMELINE) != 0u) ? pixel_paged(window, TIMELINE_HIGH) : 0;
+}
+
+Rect pixel_panes_left(const PixelWindow *window, Rect whole)
+{
+    if ((window->studio->show & (STUDIO_SHOW_ADVANCED | STUDIO_SHOW_FULL)) != 0u)
+    {
+        return whole;
+    }
     const int docs = pixel_paged(window, DOCS_HIGH);
     const int colors = pixel_paged(window, COLORS_WIDE);
-    const int timeline = ((window->studio->show & STUDIO_SHOW_TIMELINE) != 0u) ? pixel_paged(window, TIMELINE_HIGH) : 0;
-    const int middle = whole.height - docs - timeline;
-    if ((middle <= 0) || (whole.width <= colors))
+    const int middle = whole.height - docs - timeline_high(window);
+    return ((middle > 0) && (whole.width > colors))
+               ? (Rect){whole.x + colors, whole.y + docs, whole.width - colors, middle}
+               : (Rect){0, 0, 0, 0};
+}
+
+void pixel_panes_drawn(PixelWindow *window, Rect whole)
+{
+    const Rect left = pixel_panes_left(window, whole);
+    // the canvas alone has the place of the panes too
+    if ((left.width <= 0) || (left.width == whole.width))
     {
-        return (Rect){0, 0, 0, 0};
+        return;
     }
-    docs_drawn(window, (Rect){whole.x, whole.y, whole.width, docs});
-    colors_drawn(window, (Rect){whole.x, whole.y + docs, colors, middle});
+    const int timeline = timeline_high(window);
+    docs_drawn(window, (Rect){whole.x, whole.y, whole.width, left.y - whole.y});
+    colors_drawn(window, (Rect){whole.x, left.y, left.x - whole.x, left.height});
     if (timeline != 0)
     {
-        timeline_drawn(window, (Rect){whole.x, whole.y + docs + middle, whole.width, timeline});
+        timeline_drawn(window, (Rect){whole.x, left.y + left.height, whole.width, timeline});
     }
-    return (Rect){whole.x + colors, whole.y + docs, whole.width - colors, middle};
 }
 
 void pixel_panes_pressed(PixelWindow *window, const PixelSpot *spot, const Input *input)

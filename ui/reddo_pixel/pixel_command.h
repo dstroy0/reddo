@@ -104,6 +104,8 @@ PixelSprite *pixel_command_edit(const PixelCommandCfg *args);
 
 // a new layer of the type `type` over the active one, and active then. With no name it takes the next number
 int pixel_layer_made(Studio *studio, PixelSprite *sprite, unsigned int type, const char *name);
+// a name for the one layer of a new sprite or of a plain image, whose file has none for it
+void pixel_layer_first_named(PixelSprite *sprite);
 // a sprite with no file opened, with the next number as its name. It takes the sprite over
 int pixel_sprite_shown(Studio *studio, PixelSprite *sprite);
 // the file `path` opened

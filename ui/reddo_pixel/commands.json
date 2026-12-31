@@ -468,6 +468,8 @@
         "-",
         { "label": "menu.view.toggle-timeline", "command": "toggle-timeline", "keys": "Tab", "checks": "toggle-timeline" },
         { "label": "menu.view.toggle-preview", "command": "toggle-preview", "keys": "F7", "checks": "toggle-preview" },
+        { "label": "menu.view.toggle-fullscreen-preview", "command": "toggle-fullscreen-preview", "keys": "F8", "checks": "toggle-fullscreen-preview" },
+        { "label": "menu.view.toggle-advanced-mode", "command": "toggle-advanced-mode", "keys": "Ctrl+F", "checks": "toggle-advanced-mode" },
         { "label": "menu.view.toggle-onion-skin", "command": "toggle-onion-skin", "keys": "F3", "checks": "toggle-onion-skin" }
       ]
     }

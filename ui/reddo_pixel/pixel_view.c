@@ -50,7 +50,8 @@ static const float s_zooms[] = {0.125f, 0.25f, 0.5f,  1.0f,  2.0f,  3.0f,  4.0f,
 
 // The pictures of the canvas, the one that goes next, and the count of the changes that they show. Then the place of
 // the canvas in the window and the last pixel under the pointer. Then the hold of the floating pixels with their turn
-// at the press
+// at the press. Last, the sprite of the full preview, EMBED_NULL where none is on, with the zoom and the scroll that it
+// had before
 typedef struct
 {
     ViewPicture picture[VIEW_PICTURES];
@@ -62,15 +63,13 @@ typedef struct
     unsigned int float_held;
     PixelTurn turn;
     double angle_from;
+    StudioDoc *full;
+    float full_zoom;
+    float full_x;
+    float full_y;
 } PixelView;
 
 static PixelView s_view;
-
-Rect pixel_canvas_place(const PixelWindow *window)
-{
-    (void)window;
-    return s_view.canvas;
-}
 
 // the left and the top of the sprite in the window
 static void origin_read(const StudioDoc *doc, int *x, int *y)
@@ -138,6 +137,49 @@ void pixel_canvas_fitted(PixelWindow *window)
     }
     doc->zoom = s_zooms[at];
     pixel_canvas_centered(window);
+}
+
+// the full preview begun or ended where the reader switched it, and the zoom and the scroll of before put back
+static void full_switched(PixelWindow *window)
+{
+    StudioDoc *const doc = studio_doc(window->studio);
+    const int on = (window->studio->show & STUDIO_SHOW_FULL) != 0u;
+    if (on && (s_view.full == EMBED_NULL) && (doc != EMBED_NULL))
+    {
+        s_view.full = doc;
+        s_view.full_zoom = doc->zoom;
+        s_view.full_x = doc->scroll_x;
+        s_view.full_y = doc->scroll_y;
+        pixel_canvas_fitted(window);
+    }
+    else if (!on && (s_view.full != EMBED_NULL))
+    {
+        // another sprite can be the active one by now, and it keeps its own view
+        if (s_view.full == doc)
+        {
+            doc->zoom = s_view.full_zoom;
+            doc->scroll_x = s_view.full_x;
+            doc->scroll_y = s_view.full_y;
+        }
+        s_view.full = EMBED_NULL;
+    }
+}
+
+Rect pixel_canvas_place(PixelWindow *window)
+{
+    StudioDoc *const doc = studio_doc(window->studio);
+    const Rect before = s_view.canvas;
+    const Rect canvas = pixel_panes_left(window, window->frame.editor);
+    const int turns = ((window->studio->show & STUDIO_SHOW_FULL) != 0u) != (s_view.full != EMBED_NULL);
+    // the picture keeps its place about the middle where the panes or the window change
+    if (!turns && (doc != EMBED_NULL) && (doc->placed != 0u) && (before.width > 0) && (canvas.width > 0))
+    {
+        doc->scroll_x += (float)(canvas.width - before.width) * 0.5f;
+        doc->scroll_y += (float)(canvas.height - before.height) * 0.5f;
+    }
+    s_view.canvas = canvas;
+    full_switched(window);
+    return canvas;
 }
 
 float pixel_zoom_stepped(float zoom, int by)
@@ -711,6 +753,11 @@ static void canvas_drawn(PixelWindow *window, const PixelSprite *sprite)
     pixel_canvas_pixel(window, place.x, place.y, &first_x, &first_y);
     pixel_canvas_pixel(window, place.x + place.width - 1, place.y + place.height - 1, &last_x, &last_y);
     const Rect seen = {first_x, first_y, (last_x - first_x) + 1, (last_y - first_y) + 1};
+    // the full preview has the picture alone
+    if ((window->studio->show & STUDIO_SHOW_FULL) != 0u)
+    {
+        return;
+    }
     const PixelSpot *const spot = pixel_view_spot(window, window->pointer.x, window->pointer.y);
     const int hovers = (spot != EMBED_NULL) && (spot->part == PIXEL_SPOT_CANVAS) && window->pointer.shown &&
                        (window->held == PIXEL_HELD_NONE) && !window->space;
@@ -733,8 +780,8 @@ void pixel_view_drawn(PixelWindow *window)
 {
     const Rect whole = window->frame.editor;
     pixel_box_filled(window, whole, whole, window->palette->well);
-    s_view.canvas = pixel_panes_drawn(window, whole);
-    const Rect canvas = s_view.canvas;
+    pixel_panes_drawn(window, whole);
+    const Rect canvas = pixel_canvas_place(window);
     StudioDoc *const doc = studio_doc(window->studio);
     const PixelSprite *const sprite = studio_sprite(window->studio);
     pixel_box_filled(window, canvas, canvas, window->palette->deep);

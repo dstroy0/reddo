@@ -33,6 +33,9 @@ A selection tool moves the pixels that it selected, and Alt moves a copy of them
 drag outside turns them. Enter puts them down, and Escape gives them up. The arrows move them by one pixel, and Shift
 with an arrow by one cell of the grid. With no selection, the arrows go to the other frames and layers.
 
+F8 shows the picture alone, as large as the window lets it, and F8 or Escape goes back. Ctrl+F hides the panes, and the
+tools go on working.
+
 A command that needs words opens a field for them. Its keys do the same: `C` asks for the size of the canvas.
 
 A canvas goes up to 16384 pixels on each side, and an empty canvas of that size costs no more than a small one. The

@@ -19,6 +19,16 @@ static void name_numbered(char *to, unsigned int room, const char *id, unsigned 
     (void)mmgr_line_finish(&line);
 }
 
+void pixel_layer_first_named(PixelSprite *sprite)
+{
+    PixelLayer layer = pixel_layer(sprite, 0u);
+    if ((sprite->layers == 1u) && (layer.name[0] == 0))
+    {
+        name_numbered(layer.name, PIXEL_NAME, "studio.name.layer", 1u);
+        pixel_layer_put(sprite, 0u, &layer);
+    }
+}
+
 // a new layer at the place `at`, with the level of the active one. It is the active one after that
 static int layer_placed(Studio *studio, PixelSprite *sprite, unsigned int at, unsigned int type, const char *name)
 {

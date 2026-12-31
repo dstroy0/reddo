@@ -270,6 +270,7 @@ typedef struct
 #define STUDIO_SHOW_EXTRAS 8192u
 #define STUDIO_SHOW_ADVANCED 16384u
 #define STUDIO_SHOW_ISOMETRIC 32768u
+#define STUDIO_SHOW_FULL 65536u
 
 typedef struct Studio
 {

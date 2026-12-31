@@ -444,6 +444,8 @@ static const PixelCommand s_views[] = {
     {"toggle-onion-skin", 0u, FREE, shown, STUDIO_SHOW_ONION},
     {"toggle-timeline", 0u, FREE, shown, STUDIO_SHOW_TIMELINE},
     {"toggle-preview", 0u, FREE, shown, STUDIO_SHOW_PREVIEW},
+    {"toggle-fullscreen-preview", 0u, FREE, shown, STUDIO_SHOW_FULL},
+    {"toggle-advanced-mode", 0u, FREE, shown, STUDIO_SHOW_ADVANCED},
 };
 
 const PixelCommandTable g_pixel_view_commands = PIXEL_COMMANDS(s_views);

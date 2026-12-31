@@ -570,6 +570,11 @@ static void key_passed(PixelWindow *window, const char *name)
         window->stale = 1;
         return;
     }
+    if (leaves && ((studio->show & STUDIO_SHOW_FULL) != 0u))
+    {
+        (void)pixel_window_command("toggle-fullscreen-preview", EMBED_NULL, 0u, 1);
+        return;
+    }
     for (unsigned int at = 0u; !window->space && (at < (EMBED_SIZEOF(s_zooms) / EMBED_SIZEOF(s_zooms[0]))); at += 1u)
     {
         if (pixel_name_is(name, s_zoom_keys[at]))

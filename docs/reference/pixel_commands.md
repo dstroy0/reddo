@@ -322,4 +322,6 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Symmetry Options > Diagonal Symmetry, Up |  | `symmetry-diagonal-up` |
 | Timeline | `Tab` | `toggle-timeline` |
 | Preview | `F7` | `toggle-preview` |
+| Fullscreen Preview | `F8` | `toggle-fullscreen-preview` |
+| Advanced Mode | `Ctrl+F` | `toggle-advanced-mode` |
 | Show Onion Skin | `F3` | `toggle-onion-skin` |

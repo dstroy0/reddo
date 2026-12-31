@@ -180,7 +180,7 @@ const ViewPicture *pixel_view_picture(const PixelWindow *window, Rect part, unsi
 const PixelSpot *pixel_view_spot(const PixelWindow *window, int x, int y);
 void pixel_spot_put(PixelWindow *window, const PixelSpot *spot);
 // the place of the canvas, and the pixel of the sprite at x, y of the window
-Rect pixel_canvas_place(const PixelWindow *window);
+Rect pixel_canvas_place(PixelWindow *window);
 void pixel_canvas_pixel(const PixelWindow *window, int x, int y, int *across, int *down);
 // the middle of the pixel at `across`, `down` in the window
 void pixel_canvas_point(const PixelWindow *window, int across, int down, int *x, int *y);
@@ -196,8 +196,10 @@ void pixel_view_wheeled(PixelWindow *window, const Input *input);
 
 // ---- pixel_panes.c ----
 
-// the rectangle that the panes leave to the canvas, and the panes drawn
-Rect pixel_panes_drawn(PixelWindow *window, Rect whole);
+// the panes drawn in `whole`
+void pixel_panes_drawn(PixelWindow *window, Rect whole);
+// the part of `whole` that the panes leave to the canvas, empty where the window is too small for them
+Rect pixel_panes_left(const PixelWindow *window, Rect whole);
 void pixel_preview_drawn(PixelWindow *window, Rect canvas);
 void pixel_panes_pressed(PixelWindow *window, const PixelSpot *spot, const Input *input);
 int pixel_panes_wheeled(PixelWindow *window, const PixelSpot *spot, const Input *input);

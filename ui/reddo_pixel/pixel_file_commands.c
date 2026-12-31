@@ -42,6 +42,7 @@ static int made(const PixelCommandCfg *args)
     if (sprite != EMBED_NULL)
     {
         pixel_preset(sprite, PIXEL_PRESET_DB32);
+        pixel_layer_first_named(sprite);
     }
     return pixel_sprite_shown(args->studio, sprite);
 }
@@ -53,6 +54,7 @@ int pixel_file_opened(Studio *studio, const char *path)
     {
         return studio_refused(studio, STUDIO_SAY_FILE_UNREAD, path);
     }
+    pixel_layer_first_named(sprite);
     const int opened = studio_opened(studio, sprite, path, "");
     if (opened)
     {

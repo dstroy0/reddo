@@ -200,6 +200,8 @@ static int control_found(PixelWindow *window, const PointerDrive *drive, int *to
         {
             return 0;
         }
+        // the panes of the command before this one show in the next frame, and their place counts now
+        (void)pixel_canvas_place(window);
         pixel_canvas_point(window, across, down, to_x, to_y);
         return 1;
     }

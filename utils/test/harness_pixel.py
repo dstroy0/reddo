@@ -225,6 +225,10 @@ def studio_checked(names, program):
         checks += [("the keys %s flip a %s as its pixels" % (" ".join(keys), "brush" if brush else "tile"),
                     lambda keys=keys, commands=commands, brush=brush: faced(program, keys, commands, brush))
                    for brush in (0, 1) for keys, commands in FACES]
+        checks += [("the layer of %s has a name" % what,
+                    lambda words=words: studio(program, *words, "--run", "select-layer", "Layer 1"))
+                   for what, words in (("a new sprite", ("--run", "new-sprite", "8", "8")),
+                                       ("an image", (os.path.join("examples", "reddo2d", "pixels", "kuro", "troll.png"),)))]
         checks.append(("the keys of the grid move the selected pixels", lambda: grid_moved(program)))
         checks.append(("a recorded macro draws the head again", lambda: recorded(program)))
     failed = 0
