@@ -13,9 +13,9 @@
 
 // the cents of 1/100 dB of a level with 8 bits after the point, in 1/1000. A dB is 1200 / 6.0206 cents
 #define CENTIBEL_CENTS 510250
-// the cents that an envelope falls in its whole time, near 96 dB for a decay and 72 dB for a release
-#define FALL_DECAY (19200LL * SYNTH_CENT)
-#define FALL_RELEASE (14400LL * SYNTH_CENT)
+// The cents that an envelope falls in its whole time, near 96 dB. The release of a zone is the time of 72 dB, and thus
+// its whole time is 4 / 3 of that
+#define FALL_WHOLE (19200LL * SYNTH_CENT)
 // the frames of the fade of a voice that stops at once, and the frames of 1 ms
 #define FADE_FRAMES 576u
 #define MS_FRAMES 48u
@@ -92,8 +92,9 @@ static embed_u32 drum_setting(const Synth *synth, const SynthVoice *voice, embed
     return synth->canvas.map[pages + page][voice->key];
 }
 
-// The time `ms` in frames, with the change `change` of the tone, 64 for none. The change moves the place in `table`
-static embed_u64 time_frames(const embed_u32 *table, embed_u32 ms, embed_u32 change)
+// The time `ms` in frames, with the change `change` of the tone, 64 for none. The change moves the place in `table`, up
+// to the place `top` or the place of the time itself
+static embed_u64 time_frames(const embed_u32 *table, embed_u32 ms, embed_u32 change, embed_u32 top)
 {
     if (change == 64u)
     {
@@ -107,9 +108,11 @@ static embed_u64 time_frames(const embed_u32 *table, embed_u32 ms, embed_u32 cha
     // a time past the table takes its last place. The places have 8 bits after the point
     const embed_u64 wide = (step < (CONTROL_TIMES - 1u)) ? (table[step + 1u] - table[step]) : 1ULL;
     const embed_u64 inside = (step < (CONTROL_TIMES - 1u)) ? (((embed_u64)(ms - table[step]) * 256ULL) / wide) : 0ULL;
-    const embed_i64 moved = (embed_i64)(((embed_u64)step * 256ULL) + inside) + (((embed_i64)change - 64) * 256);
+    const embed_i64 own = (embed_i64)(((embed_u64)step * 256ULL) + inside);
+    const embed_i64 moved = own + (((embed_i64)change - 64) * 256);
     const embed_i64 last = ((embed_i64)CONTROL_TIMES - 1) * 256;
-    const embed_i64 place = (moved < 0) ? 0 : ((moved > last) ? last : moved);
+    const embed_i64 most = (own > ((embed_i64)top * 256)) ? own : ((embed_i64)top * 256);
+    const embed_i64 place = (moved < 0) ? 0 : ((moved > most) ? most : moved);
     const embed_i64 from = table[place >> 8];
     const embed_i64 to = table[(place < last) ? ((place >> 8) + 1) : (place >> 8)];
     // both times are above 0, and the second is not below the first
@@ -207,36 +210,38 @@ static embed_i64 envelope_stepped(const Synth *synth, SynthVoice *voice, embed_u
     const embed_u64 hold = attack + ((embed_u64)zone->hold * MS_FRAMES);
     voice->sound_for += count;
     const int released = (voice->released != 0u) && (zone->loop != TONE_LOOP_SHOT);
+    // a note that ends in its attack falls from the level that it has, and does not go on up
+    voice->risen += (released || fades) ? 0u : count;
     if (fades)
     {
-        voice->fall += FALL_DECAY * count / FADE_FRAMES;
+        voice->fall += FALL_WHOLE * count / FADE_FRAMES;
     }
     else if (released)
     {
         const embed_u32 ms = (zone->release > RELEASE_LEAST) ? zone->release : RELEASE_LEAST;
-        const embed_u64 frames = time_frames(s_releases, ms, page[CANVAS_RELEASE]);
+        const embed_u64 frames = time_frames(s_releases, ms * 4u / 3u, page[CANVAS_RELEASE], CONTROL_RELEASE_TOP);
         // the least time is that of RELEASE_LEAST, and the count of the frames fits 63 bits
-        voice->fall += FALL_RELEASE * count / (embed_i64)((frames > 192ULL) ? frames : 192ULL);
+        voice->fall += FALL_WHOLE * count / (embed_i64)((frames > 256ULL) ? frames : 256ULL);
     }
     else if ((voice->sound_for > hold) && (zone->sustain < 1000u))
     {
         // a sustain of 0 goes down for all of the decay
-        const embed_u64 frames = time_frames(s_releases, zone->decay, page[CANVAS_DECAY]) + 1ULL;
+        const embed_u64 frames = time_frames(s_releases, zone->decay, page[CANVAS_DECAY], CONTROL_TIMES - 1u) + 1ULL;
         embed_i64 most = 0;
-        while ((most < FALL_DECAY) && (synth_ratio(-most) > ((embed_i64)zone->sustain << SYNTH_ONE_BITS) / 1000))
+        while ((most < FALL_WHOLE) && (synth_ratio(-most) > ((embed_i64)zone->sustain << SYNTH_ONE_BITS) / 1000))
         {
             most += 25 * SYNTH_CENT;
         }
-        const embed_i64 fall = voice->fall + (FALL_DECAY * count / (embed_i64)frames);
+        const embed_i64 fall = voice->fall + (FALL_WHOLE * count / (embed_i64)frames);
         voice->fall = (fall < most) ? fall : most;
     }
-    if (voice->fall >= FALL_DECAY)
+    if (voice->fall >= FALL_WHOLE)
     {
         return -1;
     }
     const embed_i64 level = synth_ratio(-voice->fall);
     // the place inside the attack is below its frames, and the level has SYNTH_ONE_BITS
-    return (voice->sound_for < attack) ? (level * (embed_i64)voice->sound_for / (embed_i64)attack) : level;
+    return (voice->risen < attack) ? (level * (embed_i64)voice->risen / (embed_i64)attack) : level;
 }
 
 // the gain of a side for the pan `pan`, from 0 to 127
@@ -442,7 +447,7 @@ int synth_voice_played(Synth *synth, SynthVoice *voice, embed_u32 count, int fad
         (rate * (embed_u64)((ratio > (64LL << SYNTH_ONE_BITS)) ? (64LL << SYNTH_ONE_BITS) : ratio)) >> 22u;
 
     const embed_i64 plain = level_of(synth, voice, &route, wave);
-    const embed_u64 attack = time_frames(s_attacks, voice->zone->attack, page[CANVAS_ATTACK]);
+    const embed_u64 attack = time_frames(s_attacks, voice->zone->attack, page[CANVAS_ATTACK], CONTROL_TIMES - 1u);
     const embed_i64 envelope = envelope_stepped(synth, voice, count, fades, attack);
     embed_i64 next[SYNTH_BUSES][SYNTH_SIDES] = {0};
     if (envelope > 0)

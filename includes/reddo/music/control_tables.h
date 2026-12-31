@@ -7,6 +7,8 @@
 #include "embed_types.h"
 
 #define CONTROL_TIMES 128u
+// no change of the release goes past this place, near 29 s
+#define CONTROL_RELEASE_TOP 58u
 #define CONTROL_GLIDES 15u
 #define CONTROL_DELAYS 9u
 #define CONTROL_OPENS 25u

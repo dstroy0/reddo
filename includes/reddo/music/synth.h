@@ -39,9 +39,10 @@
 // A voice: its note, its zone and its recording, EMBED_NULL for a voice that does not play. `begun` is that of its
 // partial. `at` is the place in the recording, with 32 bits after the point.
 //
-// `fall` is how far the envelope is below its top, in cents. `sound_for` counts the frames of the voice. The gains are
-// those at the end of the last block, and the next block goes from them to its own. `glide` is the way to the pitch of
-// the key, in cents. The last are the values that the filter keeps for each side
+// `fall` is how far the envelope is below its top, in cents. `sound_for` counts the frames of the voice, and
+// `risen` those before its end. The gains are those at the end of the last block, and the next block goes from them to
+// its own. `glide` is the way to the pitch of the key, in cents. The last are the values that the filter keeps for each
+// side
 typedef struct
 {
     const ToneZone *zone;
@@ -58,6 +59,7 @@ typedef struct
     embed_u32 looped;
     embed_i64 fall;
     embed_u64 sound_for;
+    embed_u64 risen;
     embed_u32 wave;
     embed_i32 glide;
     embed_i32 pan;

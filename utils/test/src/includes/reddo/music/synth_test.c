@@ -366,6 +366,32 @@ static void controls_checked(void)
     const embed_u32 most = frames_until((whole / 4) * 3, 24000u);
     check_that((quarter > 3750u) && (quarter < 4030u) && (most > 11500u) && (most < 11800u),
                "a change of the attack goes along the measured times");
+    // The release of 0.1 s is 133 ms for 96 dB. Its step is 4.27, and 13 steps on it is 834 ms: 11.5 dB in 100 ms
+    begun(1u);
+    tone_control(0x66u, 77u);
+    note(60u, 127u);
+    synth_played(&s_synth, s_out, 4800u);
+    synth_message(&s_synth, 0x80u, 60u, 0u);
+    synth_played(&s_synth, s_out, 9600u);
+    embed_i32 early = 0;
+    embed_i32 late = 0;
+    for (embed_u32 at = 0u; at < 480u; at += 1u)
+    {
+        early = (s_out[at * 2u] > early) ? s_out[at * 2u] : early;
+        late = (s_out[(at + 4800u) * 2u] > late) ? s_out[(at + 4800u) * 2u] : late;
+    }
+    check_that(near((double)late / early, 0.2657, 0.005), "a change of the release goes along the measured times");
+    // a note that ends in its attack falls 10.1 dB in 200 ms, and its attack does not go on
+    begun(5u);
+    tone_control(0x63u, 77u);
+    tone_control(0x66u, 90u);
+    note(60u, 127u);
+    synth_played(&s_synth, s_out, 4800u);
+    const embed_i32 reached = s_out[4799u * 2u];
+    synth_message(&s_synth, 0x80u, 60u, 0u);
+    synth_played(&s_synth, s_out, 9600u);
+    check_that(near((double)s_out[9599u * 2u] / reached, 0.313, 0.005),
+               "a note that ends in its attack goes no higher");
     // two octaves at the time 64 are 1.298 s, and the tone is 1600 Hz at their end
     begun(1u);
     control(65u, 127u);
