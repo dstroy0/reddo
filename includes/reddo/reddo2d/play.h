@@ -53,7 +53,10 @@ typedef struct
 // it holds the drawn images at the drawn scale of the scene, with whether the play took each cell and their count. It
 // holds the sheet that a bake works through, and the atlases and the maps that it read. It holds each sound of the game
 // at AUDIO_RATE, its cell, and the count of the sounds that it read. Then it holds the path of the file of a refusal
-// and its line. Last, it holds the font of the texts of the game, and whether the play read it
+// and its line.
+//
+// Last, it holds the font of the texts of the game, and whether the play read it.
+// `bitmap` and `bitmap_read` are the same for a bitmap font
 typedef struct
 {
     char game_path[REDDO2D_MAP_PATH_BYTES];
@@ -62,6 +65,8 @@ typedef struct
     void *game_cell;
     FontProgram font;
     unsigned int font_read;
+    Reddo2dFontBitmap bitmap;
+    unsigned int bitmap_read;
     Reddo2dAtlas atlases[REDDO2D_MAPS];
     void *atlas_cells[REDDO2D_MAPS];
     unsigned int baked[REDDO2D_MAPS];

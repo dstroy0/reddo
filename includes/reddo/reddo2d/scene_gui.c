@@ -91,10 +91,17 @@ static void reddo_text(Lay *lay, unsigned int rule, unsigned int row)
     CompositorGlyph *const run = &scene->laid_glyphs[first];
     const CompositorGlyph *const glyphs = &scene->text_glyphs[scene->text_first[rule]];
     embed_i32 pen = x;
+    embed_u32 before = REDDO2D_NONE;
     for (unsigned int at = 0u; at < count; at += 1u)
     {
         const int word = action->variable == REDDO2D_NONE;
         const embed_u32 entry = word ? glyphs[at].entry : scene->figure_entry[figures[at]];
+        // the run of a word has the kernings of its font
+        pen += (!word && (scene->text_bitmap != EMBED_NULL))
+                   ? EMBED_CALL(reddo2d_font_bitmap.kerned, Reddo2dFontBitmapCfg, .font_read = scene->text_bitmap,
+                                .before = before, .glyph = entry)
+                   : 0;
+        before = entry;
         run[at] = word ? (CompositorGlyph){glyphs[at].x + x, glyphs[at].y + y, entry}
                        : (CompositorGlyph){pen, y + scene->text_baseline, entry};
         pen += word ? 0 : scene->figure_advance[figures[at]];
@@ -196,6 +203,28 @@ static CompositorRect reddo_cut(CompositorRect box, CompositorRect clip)
                                               : (CompositorRect){0, 0, 0, 0};
 }
 
+// The box of the laid glyph `glyph` in the window, an empty box for one that no font holds
+static CompositorRect reddo_glyph_box(const Reddo2dScene *scene, const Compositor *compositor,
+                                      const CompositorGlyph *glyph)
+{
+    const Reddo2dFontBitmap *const bitmap = scene->text_bitmap;
+    if (bitmap != EMBED_NULL)
+    {
+        const Reddo2dFontGlyph *const own = &bitmap->glyphs[glyph->entry];
+        // a side of the image of a character is far inside an int
+        return (CompositorRect){COMPOSITOR_PIXEL(glyph->x) + own->left, COMPOSITOR_PIXEL(glyph->y) - own->top,
+                                (embed_i32)own->drawn_width, (embed_i32)own->drawn_height};
+    }
+    if (glyph->entry >= compositor->limits.glyphs_max)
+    {
+        return (CompositorRect){0, 0, 0, 0};
+    }
+    const CompositorGlyphEntry *const entry = &compositor->entry[glyph->entry];
+    // a glyph's box is far inside an int
+    return (CompositorRect){COMPOSITOR_PIXEL(glyph->x) + entry->left, COMPOSITOR_PIXEL(glyph->y) - entry->top,
+                            (embed_i32)entry->width, (embed_i32)entry->height};
+}
+
 // The box of the laid glyphs and bars of `scene`, cut to `clip`. The digest of their pens, entries, boxes and colors
 // goes into `digest`
 static CompositorRect reddo_box(const Reddo2dScene *scene, const Compositor *compositor, CompositorRect clip,
@@ -218,16 +247,7 @@ static CompositorRect reddo_box(const Reddo2dScene *scene, const Compositor *com
     for (unsigned int at = 0u; at < scene->laid_glyphs_count; at += 1u)
     {
         const CompositorGlyph *const glyph = &scene->laid_glyphs[at];
-        if (glyph->entry >= compositor->limits.glyphs_max)
-        {
-            continue;
-        }
-        const CompositorGlyphEntry *const entry = &compositor->entry[glyph->entry];
-        // a glyph's box is far inside an int
-        const CompositorRect covered = {COMPOSITOR_PIXEL(glyph->x) + entry->left,
-                                        COMPOSITOR_PIXEL(glyph->y) - entry->top, (embed_i32)entry->width,
-                                        (embed_i32)entry->height};
-        box = reddo_joined(box, covered);
+        box = reddo_joined(box, reddo_glyph_box(scene, compositor, glyph));
         // the bits of a place go into the fold as they are
         const embed_u32 words[3] = {(embed_u32)glyph->x, (embed_u32)glyph->y, glyph->entry};
         for (unsigned int word = 0u; word < 3u; word += 1u)
@@ -284,7 +304,14 @@ unsigned int reddo2d_scene_shown(const Reddo2dSceneCfg *args)
                        .raster = args->raster, .color = colors[part]);
         }
     }
-    for (unsigned int run = 0u; run < scene->laid_runs; run += 1u)
+    for (unsigned int at = 0u; (scene->text_bitmap != EMBED_NULL) && (at < scene->laid_glyphs_count); at += 1u)
+    {
+        const CompositorGlyph *const glyph = &scene->laid_glyphs[at];
+        const CompositorRect box = reddo_glyph_box(scene, args->compositor, glyph);
+        EMBED_CALL(reddo2d_font_bitmap.over, Reddo2dFontBitmapCfg, .font_read = scene->text_bitmap,
+                   .glyph = glyph->entry, .x = box.x, .y = box.y, .clip = args->clip, .raster = args->raster);
+    }
+    for (unsigned int run = 0u; (scene->text_bitmap == EMBED_NULL) && (run < scene->laid_runs); run += 1u)
     {
         const int drawn = EMBED_CALL(compositor_atlas.over, CompositorGlyphsCfg, .compositor = args->compositor,
                                      .color = REDDO2D_TEXT_COLOR, .glyphs = &scene->laid_glyphs[scene->laid_first[run]],

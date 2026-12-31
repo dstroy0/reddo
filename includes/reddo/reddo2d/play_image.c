@@ -326,8 +326,7 @@ unsigned int play_images_read(Reddo2dPlay *play, const CellOwner *owner)
         const unsigned int read = baked ? REDDO2D_READ : image_read(play, image, owner);
         const unsigned int base = image_companion(play, image) ? named->part : image;
         const unsigned int svg = image_is_svg(play->scene.images[base].path) ? 1u : 0u;
-        const unsigned int answer =
-            (read == REDDO2D_READ) ? play_image_uprighted(play, image, base, svg, owner) : read;
+        const unsigned int answer = (read == REDDO2D_READ) ? play_image_uprighted(play, image, base, svg, owner) : read;
         if (answer != REDDO2D_READ)
         {
             return answer;
@@ -430,7 +429,8 @@ unsigned int reddo2d_play_texts(const Reddo2dPlayCfg *args)
     unsigned int line = 0u;
     const unsigned int answer =
         EMBED_CALL(reddo2d_scene.texts, Reddo2dSceneCfg, .scene = &play->scene, .game_read = &play->game,
-                   .program = (play->font_read != 0u) ? &play->font : EMBED_NULL, .size = play->game.font_size,
+                   .program = (play->font_read != 0u) ? &play->font : EMBED_NULL,
+                   .bitmap = (play->bitmap_read != 0u) ? &play->bitmap : EMBED_NULL, .size = play->game.font_size,
                    .scale = args->scale, .compositor = args->compositor, .owner = args->owner, .line_out = &line);
     return (answer == REDDO2D_READ) ? answer : play_refused(play, play->game_path, line, answer);
 }

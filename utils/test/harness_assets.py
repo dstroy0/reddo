@@ -97,7 +97,8 @@ def imported_as(reddo, copy, folder, end):
     # a program with one end for each kind of file has the kind in the end of the text
     ends = (end,) if end else (".map", ".tileset", ".sprite", ".level", ".asset")
     names = [name for name in os.listdir(folder) if name.endswith(ends)]
-    if done.returncode != 0 or len(names) != 1:
+    # the text has the name of its file with another end
+    if done.returncode != 0 or len(names) != 1 or not names[0].startswith("s."):
         raise ValueError("import: " + said.strip()[-300:].replace("\n", " | "))
     return os.path.join(folder, names[0]), said.count(": note: ")
 

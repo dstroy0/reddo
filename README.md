@@ -82,7 +82,7 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
   Aseprite go into [a text](docs/reference/atlas_format.md), and back bit for bit. The import also writes an atlas that
   a game plays from, with the animations of the file. A game draws the images that a packer turned upright.
 - **Bitmap fonts.** The `.fnt` fonts of BMFont, as text, XML and binary, go into
-  [a text](docs/reference/font_format.md), and back bit for bit.
+  [a text](docs/reference/font_format.md), and back bit for bit. A game draws its texts with them, in their colors.
 - **Images.** PNG, JPEG and WebP files, in the skeletons, the games and the web player.
 - **Export.** Spine JSON and binary, and PNG, JPEG, WebP and PSD images. Moving images are GIF, APNG and WebP, and videos
   are AVI, MOV and WebM with an alpha and sound. AV1 gives the smallest files, in a WebM or an MP4, and

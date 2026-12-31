@@ -61,7 +61,7 @@ Fewer scales make a smaller file. `--scales 1,4` has two.
 | a skeleton | its atlas and its pages, finished, at each scale. The `.skeleton` and its images too, for the other scales |
 | an SVG image | its pixels at each scale, and the `.svg` |
 | a PNG image of the game | its pixels, and not the `.png` |
-| a map, a sound, the font, the `.game` | the file |
+| a map, a sound, the font with the images of a bitmap font, the `.game` | the file |
 
 The pixels have their colors multiplied by their alpha, as the draw takes them.
 

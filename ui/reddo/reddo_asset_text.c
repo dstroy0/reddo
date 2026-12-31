@@ -567,8 +567,8 @@ int reddo_asset_imported(const char *path)
     }
     answer = (answer == REDDO2D_READ)
                  ? asset_text_recorded(program, trip.root,
-                                       reddo_path_ends(path, program->ends[end]) ? program->ends[end] : ".json", path,
-                                       bytes, size, &text, &atlas)
+                                       reddo_path_ends(path, program->ends[end]) ? program->ends[end] : EMBED_NULL,
+                                       path, bytes, size, &text, &atlas)
                  : answer;
     const char *const made = platform_text_bytes(&text);
     if ((answer == REDDO2D_READ) && (made != EMBED_NULL) && (trip.root == REDDO2D_JSON_SKELETON) &&

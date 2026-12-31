@@ -8,6 +8,7 @@
 #include "game_files.h"
 #include "memoria_operor/memoria_operor.h"
 #include "play_internal.h"
+#include "png_art.h"
 #include "scene_internal.h"
 #include "spine.h"
 #include "verba_scribo/verba_linea.h"
@@ -190,6 +191,54 @@ static const unsigned int s_font_answers[PLAY_FONT_ANSWERS] = {
     REDDO2D_TABLE_FULL, REDDO2D_UNKNOWN,    REDDO2D_NAME_UNKNOWN, REDDO2D_BLOCK,        REDDO2D_BUDGET,
     REDDO2D_RANGE,      REDDO2D_UNKNOWN};
 
+// The bitmap font of the `length` bytes at `text`, the font text at `path`, read into the play with the image of each
+// page from beside it. The answer is REDDO2D_READ, or a refusal put into the play
+static unsigned int play_bitmap_read(Reddo2dPlay *play, const char *path, const char *text, unsigned int length,
+                                     const CellOwner *owner)
+{
+    unsigned int line = 0u;
+    unsigned int answer = EMBED_CALL(reddo2d_font_bitmap.read, Reddo2dFontBitmapCfg, .font = &play->bitmap,
+                                     .text = text, .length = length, .owner = owner, .line_out = &line);
+    if (answer != REDDO2D_READ)
+    {
+        return play_refused(play, path, line, answer);
+    }
+    // the end of the play gives back the cells of the font, also after a refusal of a page
+    play->bitmap_read = 1u;
+    for (unsigned int page = 0u; (answer == REDDO2D_READ) && (page < play->bitmap.pages_count); page += 1u)
+    {
+        char image[REDDO2D_MAP_PATH_BYTES];
+        char *bytes = EMBED_NULL;
+        unsigned int size = 0u;
+        const unsigned int beside = play_beside(image, path, play->bitmap.paths[page]);
+        if (beside != REDDO2D_READ)
+        {
+            return play_refused(play, path, 0u, beside);
+        }
+        answer = play_file_read(image, 0u, owner, &bytes, &size);
+        if (answer == REDDO2D_READ)
+        {
+            // a char and an unsigned char have the same bytes
+            answer =
+                EMBED_CALL(reddo2d_png_art.read, Reddo2dPngArtCfg, .bytes = (const unsigned char *)bytes, .size = size,
+                           .raster_out = &play->bitmap.pages[page], .owner = owner, .persistent = 1u);
+            g_platform_guard->buf_release(bytes, owner);
+        }
+        answer = (answer == REDDO2D_READ) ? answer : play_refused(play, image, 0u, answer);
+    }
+    return answer;
+}
+
+// whether the font at `path` is a font text of a bitmap font
+static int play_font_bitmap(const char *path)
+{
+    static const char s_end[] = ".font";
+    const embed_word end = EMBED_SIZEOF(s_end) - 1u;
+    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = path, .cap = REDDO2D_MAP_PATH_BYTES);
+    return (length > end) &&
+           (EMBED_CALL(memor.cmp, MemoriaCfg, .src = path + length - end, .other = s_end, .bytes = end) == 0);
+}
+
 // The font of the texts of the game read from beside the game. The play keeps it on the persistent tier, as the glyphs
 // bake from it after the make, and gives it back at its end. A game with no `font` line reads none. The answer is
 // REDDO2D_READ, or a refusal put into the play
@@ -211,6 +260,12 @@ static unsigned int play_font_read(Reddo2dPlay *play, const CellOwner *owner)
     if (answer != REDDO2D_READ)
     {
         return play_refused(play, path, 0u, answer);
+    }
+    if (play_font_bitmap(path))
+    {
+        const unsigned int bitmap = play_bitmap_read(play, path, text, length, owner);
+        g_platform_guard->buf_release(text, owner);
+        return bitmap;
     }
     unsigned int line = 0u;
     const unsigned int read = EMBED_CALL(font_program.read, FontProgramCfg, .text = text, .size = length,
@@ -757,6 +812,11 @@ void reddo2d_play_ended(const Reddo2dPlayCfg *args)
         EMBED_CALL(font_program.release, FontProgramCfg, .program = &play->font);
     }
     play->font_read = 0u;
+    if (play->bitmap_read != 0u)
+    {
+        EMBED_CALL(reddo2d_font_bitmap.ended, Reddo2dFontBitmapCfg, .font = &play->bitmap, .owner = args->owner);
+    }
+    play->bitmap_read = 0u;
     play_sounds_ended(play, args->owner);
     g_platform_guard->buf_release(play->game_cell, args->owner);
     play->game_cell = EMBED_NULL;

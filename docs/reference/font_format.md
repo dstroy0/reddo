@@ -40,6 +40,24 @@ too when you put in a character.
 
 In a value, `&quot;` is a double quote and `&amp;` is the character `&`.
 
+## A font in a game
+
+A [game](game_format.md) takes the text in its `font` line, with the size of its texts in pixels of the view:
+
+```text
+font lato.font 32
+draw_gui draw_text(START px 10 10)
+```
+
+- The images of the pages are PNG or JPEG files. Their paths begin at the folder of the text. A game does not read a DDS
+  or a TGA image, which BMFont can write. Choose PNG there.
+- The characters keep the colors of the image. A kerning moves two characters nearer or apart.
+- The `size` of `info` is the size at which the characters are as large as on the image. At another size reddo makes
+  them larger or smaller. With `smooth 0` each pixel stays a hard square, as a pixel font needs it.
+- With `packed 1` a character is white, and its shape is the channel that its `chnl` names. Where `alphaChnl` is 3 or 4,
+  the shape is the red channel.
+- A character that a text of the game needs and that the font does not have is an error at the line of the text.
+
 ## A text file
 
 ```text

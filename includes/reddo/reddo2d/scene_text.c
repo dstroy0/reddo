@@ -6,7 +6,10 @@
 //
 // A glyph goes into the atlas at the first place across a pixel, as a text draws at whole pixels. The atlas finds a
 // glyph that a word baked before, so that each glyph bakes once. Each word that a rule draws becomes a run of glyphs,
-// each with its pen from the top left of the text
+// each with its pen from the top left of the text.
+//
+// A bitmap font has the images of its characters, and the texts ask it for them (font_bitmap.h). Its kernings move
+// the pen between two characters
 #include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
@@ -21,7 +24,8 @@ static const unsigned int s_figures[REDDO2D_TEXT_FIGURES] = {'0', '1', '2', '3',
                                                              '6', '7', '8', '9', '-', '.'};
 
 // A bake of the texts. It holds the scene, the font and its size, and the compositor. Then it holds the room of the
-// draw of a frame with its bytes, and the cover of the frame after the room. Last is the baseline in pixels
+// draw of a frame with its bytes, and the cover of the frame after the room. Then come the baseline in pixels and the
+// bitmap font, EMBED_NULL for a `.pen` font
 typedef struct
 {
     Reddo2dScene *scene;
@@ -32,12 +36,18 @@ typedef struct
     unsigned long long room_bytes;
     unsigned char *cover;
     embed_i32 baseline;
+    Reddo2dFontBitmap *bitmap;
 } TextBake;
 
 // The entry in the atlas of the glyph of `code` into `entry`, baked where the atlas does not hold it. The answer is
 // REDDO2D_READ, REDDO2D_NAME_UNKNOWN for a character that the font does not hold, or REDDO2D_TABLE_FULL
 static unsigned int text_glyph(const TextBake *bake, unsigned int code, embed_u32 *entry)
 {
+    if (bake->bitmap != EMBED_NULL)
+    {
+        *entry = EMBED_CALL(reddo2d_font_bitmap.asked, Reddo2dFontBitmapCfg, .font = bake->bitmap, .code = code);
+        return (*entry != REDDO2D_NONE) ? REDDO2D_READ : REDDO2D_NAME_UNKNOWN;
+    }
     *entry = EMBED_CALL(compositor_atlas.find, CompositorGlyphFindCfg, .compositor_read = bake->compositor,
                         .face = REDDO2D_TEXT_FACE, .size = bake->size, .glyph = code, .phase = 0u);
     if (*entry != COMPOSITOR_NO_GLYPH)
@@ -64,6 +74,12 @@ static unsigned int text_glyph(const TextBake *bake, unsigned int code, embed_u3
     return (*entry != COMPOSITOR_NO_GLYPH) ? REDDO2D_READ : REDDO2D_TABLE_FULL;
 }
 
+// the advance of the glyph `entry` in 16.16
+static embed_i32 text_advance(const TextBake *bake, embed_u32 entry)
+{
+    return (bake->bitmap != EMBED_NULL) ? bake->bitmap->glyphs[entry].advance : bake->compositor->entry[entry].advance;
+}
+
 // The run of the word of the rule `rule` into the glyphs of the scene, one glyph for each character. The answer is
 // REDDO2D_READ, or a refusal
 static unsigned int text_word_baked(const TextBake *bake, const Reddo2dRule *rules, unsigned int rule)
@@ -73,6 +89,7 @@ static unsigned int text_word_baked(const TextBake *bake, const Reddo2dRule *rul
     const unsigned long long length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = word, .cap = REDDO2D_CHAIN_BYTES);
     scene->text_first[rule] = scene->text_glyphs_count;
     embed_i32 pen = 0;
+    embed_u32 before = REDDO2D_NONE;
     unsigned int answer = REDDO2D_READ;
     unsigned long long at = 0ULL;
     // each step reads one character and bakes its glyph
@@ -86,9 +103,14 @@ static unsigned int text_word_baked(const TextBake *bake, const Reddo2dRule *rul
         answer = (scene->text_glyphs_count < REDDO2D_TEXT_GLYPHS) ? text_glyph(bake, code, &entry) : REDDO2D_TABLE_FULL;
         if (answer == REDDO2D_READ)
         {
+            pen += (bake->bitmap != EMBED_NULL)
+                       ? EMBED_CALL(reddo2d_font_bitmap.kerned, Reddo2dFontBitmapCfg, .font_read = bake->bitmap,
+                                    .before = before, .glyph = entry)
+                       : 0;
+            before = entry;
             scene->text_glyphs[scene->text_glyphs_count] = (CompositorGlyph){pen, REDDO2D_FIXED(bake->baseline), entry};
             scene->text_glyphs_count += 1u;
-            pen += bake->compositor->entry[entry].advance;
+            pen += text_advance(bake, entry);
         }
     }
     scene->text_count[rule] = scene->text_glyphs_count - scene->text_first[rule];
@@ -103,8 +125,7 @@ static unsigned int text_figures_baked(const TextBake *bake)
     for (unsigned int figure = 0u; (answer == REDDO2D_READ) && (figure < REDDO2D_TEXT_FIGURES); figure += 1u)
     {
         answer = text_glyph(bake, s_figures[figure], &scene->figure_entry[figure]);
-        scene->figure_advance[figure] =
-            (answer == REDDO2D_READ) ? bake->compositor->entry[scene->figure_entry[figure]].advance : 0;
+        scene->figure_advance[figure] = (answer == REDDO2D_READ) ? text_advance(bake, scene->figure_entry[figure]) : 0;
     }
     return answer;
 }
@@ -126,6 +147,49 @@ static void text_gui_found(Reddo2dScene *scene, const Reddo2dGame *game)
     }
 }
 
+// The words and the figures of the rules of the game baked through `bake`. The place of a refused rule goes into
+// `refused`. The answer is REDDO2D_READ, or a refusal
+static unsigned int text_rules_baked(const TextBake *bake, const Reddo2dGame *game, unsigned int *refused)
+{
+    unsigned int answer = REDDO2D_READ;
+    unsigned int figures = REDDO2D_NONE;
+    unsigned int rule = 0u;
+    while ((answer == REDDO2D_READ) && (rule < game->count.rules))
+    {
+        const Reddo2dAction *const action = &game->rules[rule].action;
+        const int text = action->verb == REDDO2D_VERB_DRAW_TEXT;
+        figures = (text && (action->variable != REDDO2D_NONE) && (figures == REDDO2D_NONE)) ? rule : figures;
+        answer = (text && (action->variable == REDDO2D_NONE)) ? text_word_baked(bake, game->rules, rule) : answer;
+        rule += (answer == REDDO2D_READ) ? 1u : 0u;
+    }
+    if ((answer == REDDO2D_READ) && (figures != REDDO2D_NONE))
+    {
+        answer = text_figures_baked(bake);
+        rule = figures;
+    }
+    *refused = rule;
+    return answer;
+}
+
+// The texts of the game in the bitmap font of `args`. The answer is REDDO2D_READ, or a refusal at the line of its rule,
+// or at the line of the font
+static unsigned int text_bitmap_baked(const Reddo2dSceneCfg *args)
+{
+    Reddo2dScene *const scene = args->scene;
+    const Reddo2dGame *const game = args->game_read;
+    EMBED_CALL(reddo2d_font_bitmap.sized, Reddo2dFontBitmapCfg, .font = args->bitmap,
+               .size = args->size * scene->text_scale);
+    const TextBake bake = {.scene = scene, .bitmap = args->bitmap, .baseline = args->bitmap->baseline};
+    unsigned int rule = 0u;
+    scene->text_bitmap = args->bitmap;
+    scene->text_baseline = REDDO2D_FIXED(bake.baseline);
+    unsigned int answer = text_rules_baked(&bake, game, &rule);
+    *args->line_out = (answer != REDDO2D_READ) ? game->rules[rule].line : game->font_line;
+    return (answer == REDDO2D_READ)
+               ? EMBED_CALL(reddo2d_font_bitmap.drawn, Reddo2dFontBitmapCfg, .font = args->bitmap, .owner = args->owner)
+               : answer;
+}
+
 unsigned int reddo2d_scene_texts(const Reddo2dSceneCfg *args)
 {
     Reddo2dScene *const scene = args->scene;
@@ -134,6 +198,11 @@ unsigned int reddo2d_scene_texts(const Reddo2dSceneCfg *args)
     EMBED_CALL(memor.set, MemoriaCfg, .dst = scene->text_count, .val = 0, .bytes = EMBED_SIZEOF(scene->text_count));
     text_gui_found(scene, game);
     scene->text_scale = (args->scale != 0u) ? args->scale : 1u;
+    scene->text_bitmap = EMBED_NULL;
+    if (args->bitmap != EMBED_NULL)
+    {
+        return text_bitmap_baked(args);
+    }
     if (args->program == EMBED_NULL)
     {
         return REDDO2D_READ;
@@ -161,24 +230,11 @@ unsigned int reddo2d_scene_texts(const Reddo2dSceneCfg *args)
                            room,
                            room_bytes,
                            room + room_bytes,
-                           (embed_i32)arith_round_f32((float)program->baseline * (float)size / (float)program->em)};
+                           (embed_i32)arith_round_f32((float)program->baseline * (float)size / (float)program->em),
+                           EMBED_NULL};
     scene->text_baseline = REDDO2D_FIXED(bake.baseline);
-    unsigned int answer = REDDO2D_READ;
-    unsigned int figures = REDDO2D_NONE;
     unsigned int rule = 0u;
-    while ((answer == REDDO2D_READ) && (rule < game->count.rules))
-    {
-        const Reddo2dAction *const action = &game->rules[rule].action;
-        const int text = action->verb == REDDO2D_VERB_DRAW_TEXT;
-        figures = (text && (action->variable != REDDO2D_NONE) && (figures == REDDO2D_NONE)) ? rule : figures;
-        answer = (text && (action->variable == REDDO2D_NONE)) ? text_word_baked(&bake, game->rules, rule) : answer;
-        rule += (answer == REDDO2D_READ) ? 1u : 0u;
-    }
-    if ((answer == REDDO2D_READ) && (figures != REDDO2D_NONE))
-    {
-        answer = text_figures_baked(&bake);
-        rule = figures;
-    }
+    const unsigned int answer = text_rules_baked(&bake, game, &rule);
     if (answer != REDDO2D_READ)
     {
         *args->line_out = game->rules[rule].line;

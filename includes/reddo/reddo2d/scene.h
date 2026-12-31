@@ -19,6 +19,7 @@
 #define REDDO2D_SCENE_H
 #include "atlas.h"
 #include "bake.h"
+#include "font_bitmap.h"
 #include "graphics/compositor/compositor.h"
 #include "graphics/font/font_program.h"
 #include "live.h"
@@ -263,6 +264,7 @@ typedef struct
     embed_u32 figure_entry[REDDO2D_TEXT_FIGURES];
     embed_i32 figure_advance[REDDO2D_TEXT_FIGURES];
     embed_i32 text_baseline;
+    const Reddo2dFontBitmap *text_bitmap;
     unsigned int reddo_first;
     unsigned int reddo_end;
     unsigned int text_scale;
@@ -309,8 +311,12 @@ void reddo2d_scene_ended(const Reddo2dSceneCfg *args);
 // of a glyph takes one cell from `owner`, which the call gives back. The answer is REDDO2D_READ, or one of these
 // refusals at the line of its rule in `line_out`:
 // - REDDO2D_NAME_UNKNOWN for a character that the font does not hold.
+// - REDDO2D_RANGE for a character of a bitmap font whose box passes its page.
 // - REDDO2D_TABLE_FULL for more glyphs than the atlas or REDDO2D_TEXT_GLYPHS holds.
 // - REDDO2D_NO_CELL where the pool has no cell for the frame.
+//
+// With `bitmap` the texts are in that font (font_bitmap.h). An entry of a glyph is then the place of its character in
+// the font, and the atlas has no glyph of it. The scene reads the font while it draws
 unsigned int reddo2d_scene_texts(const Reddo2dSceneCfg *args);
 // The room and the instances of `world_read` recorded into the layers of `surface` of `compositor`, from the far
 // layer to the front layer. Each place is the share `alpha` of the way from its place before the step to its place
@@ -355,6 +361,7 @@ struct Reddo2dSceneCfg
     embed_u32 surface;
     embed_i32 alpha;
     const FontProgram *program;
+    Reddo2dFontBitmap *bitmap;
     unsigned int size;
     unsigned int scale;
     embed_i32 left;

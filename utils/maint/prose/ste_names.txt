@@ -218,3 +218,4 @@ recording
 scrolling
 trailing
 starling
+kerning

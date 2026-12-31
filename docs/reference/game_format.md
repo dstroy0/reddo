@@ -81,7 +81,7 @@ The first statement is `game` and a name. These statements can follow it at the 
 | `atlas <name> <path>` | an atlas of reddo2d, or a skeleton that the game bakes at its start | none |
 | `atlas <name> <path> skin <skin>` | the same skeleton, baked in one of its skins | none |
 | `map <name> <path>` | a map of Tiled, a `.tmx` or a `.tmj` file | none |
-| `font <path> <size>` | the `.pen` font of the texts of the game, at its size in pixels, from 4 to 256 | none |
+| `font <path> <size>` | the `.pen` font or the `.font` [bitmap font](font_format.md#a-font-in-a-game) of the texts of the game, at its size in pixels, from 4 to 256 | none |
 | `sound <name> <path>` | a sound, a `.wav` file of PCM, an `.mp3` file or an `.ogg` file | none |
 | `tilemap <map> <layer>` | the draw of a layer of tiles of a map, and its keys (Tilemaps) | the default of each key |
 | `light <name> <kind>` | a light and its keys (Lights) | none |
@@ -973,8 +973,8 @@ reads the world and changes nothing in it. Its conditions hold or fail as the co
 bars of `draw_gui` draw first. Then those of each instance draw, in the order of the draw of the instances.
 
 The value of a text is one word. A variable draws as GameMaker writes a number: a whole number has no point, and any
-other number has two figures after its point. Any other word draws as it is. A text draws in white, in the font of the
-`font` line, over the view.
+other number has two figures after its point. Any other word draws as it is. A text draws over the view, in the font of
+the `font` line. A `.pen` font draws in white, and a bitmap font has the colors of its image.
 
 A health bar draws as GameMaker draws one. Its amount is a number or a variable, and it is kept from 0 to 100. The back
 of the bar is black, and it covers the corners and each pixel between them. The fill starts at the first corner and
