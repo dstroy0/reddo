@@ -903,12 +903,114 @@ static void walls_checked(void)
     check_that(thrown_in == 2u, "a wall of the yard breaks as the second fighter flies into it");
 }
 
+// A move of the fighters. `hold` is the key of the stick, which goes down `steps` steps before the key `blow`. `move`
+// is the number of the move, and `apart` is the way from player 1 to player 2 in pixels
+typedef struct
+{
+    const char *hold;
+    unsigned int steps;
+    const char *blow;
+    unsigned int move;
+    int apart;
+} DemoMove;
+
+static const DemoMove s_moves[] = {
+    {"D", 2u, "F", 41u, 34},  {"D", 2u, "G", 42u, 34},  {"D", 2u, "H", 43u, 34}, {"A", 2u, "F", 44u, 30},
+    {"A", 2u, "G", 45u, 34},  {"A", 2u, "H", 46u, 34},  {"S", 9u, "F", 47u, 36}, {"S", 9u, "H", 48u, 34},
+    {"W", 24u, "F", 49u, 30}, {"W", 24u, "G", 50u, 30},
+};
+
+// The move `move` played with player 2 at its place, crouched where `low` is 1. The harm goes into `harm`. The answer
+// is 1 where player 1 took the move that the keys ask for
+static unsigned int move_played(const DemoMove *move, unsigned int low, embed_i32 *harm)
+{
+    *harm = 0;
+    if (world_begun() != REDDO2D_READ)
+    {
+        return 0u;
+    }
+    steps_taken(20u);
+    if (low != 0u)
+    {
+        EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = "Down", .down = 1u);
+    }
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = move->hold, .down = 1u);
+    steps_taken(move->steps);
+    s_world.x[row_of("fighter.p2")] = s_world.x[row_of("fighter.p1")] + REDDO2D_FIXED(move->apart);
+    const embed_i32 health = s_world.variable[DEMO_HEALTH][row_of("fighter.p2")];
+    key_struck(move->blow);
+    const unsigned int took =
+        (s_world.variable[DEMO_MOVE][row_of("fighter.p1")] == REDDO2D_FIXED(move->move)) ? 1u : 0u;
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = move->hold, .down = 0u);
+    steps_taken(70u);
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = "Down", .down = 0u);
+    *harm = health - s_world.variable[DEMO_HEALTH][row_of("fighter.p2")];
+    return took;
+}
+
+// The stick changes the blow of a key: the stick ahead, back or down, and a key in the air. A high blow goes over a
+// fighter that crouches, and a low one does not. A fighter comes back to its stance after each blow
+static void moves_checked(void)
+{
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_moves) / EMBED_SIZEOF(s_moves[0])); at += 1u)
+    {
+        char text[128];
+        VerbaLinea said = mmgr_line_over(text, EMBED_SIZEOF(text));
+        mmgr_line_put(&said, "the move ");
+        mmgr_line_decimal(&said, s_moves[at].move, 1u);
+        mmgr_line_put(&said, " comes from its keys, harms the other fighter and ends in the stance");
+        (void)mmgr_line_finish(&said);
+        embed_i32 harm = 0;
+        const unsigned int took = move_played(&s_moves[at], 0u, &harm);
+        const unsigned int one = row_of("fighter.p1");
+        check_that((took != 0u) && (harm > 0) && (s_world.variable[DEMO_STATE][one] == 0) &&
+                       (s_world.image_xscale[one] > 0),
+                   text);
+    }
+    embed_i32 high = 0;
+    embed_i32 low = 0;
+    (void)move_played(&s_moves[0], 1u, &high);
+    (void)move_played(&s_moves[7], 1u, &low);
+    check_that((high == 0) && (low > 0), "a hook goes over a fighter that crouches, and a sweep takes it down");
+}
+
+// A fighter that rolls goes ahead, and no blow meets it. A punch or a kick in the roll comes as the roll ends
+static void rolled_checked(void)
+{
+    static const char *const s_outs[2] = {"F", "H"};
+    for (unsigned int out = 0u; out < 2u; out += 1u)
+    {
+        if (world_begun() != REDDO2D_READ)
+        {
+            return;
+        }
+        steps_taken(20u);
+        const embed_i32 from = s_world.x[row_of("fighter.p1")];
+        EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = "S", .down = 1u);
+        steps_taken(4u);
+        key_struck("E");
+        EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = "S", .down = 0u);
+        steps_taken(6u);
+        const unsigned int one = row_of("fighter.p1");
+        const unsigned int rolls = (s_world.variable[DEMO_STATE][one] == REDDO2D_FIXED(7)) ? 1u : 0u;
+        s_world.x[row_of("fighter.p2")] = s_world.x[one] + REDDO2D_FIXED(64);
+        const embed_i32 health = s_world.variable[DEMO_HEALTH][row_of("fighter.p2")];
+        key_struck(s_outs[out]);
+        steps_taken(40u);
+        check_that((rolls != 0u) && ((s_world.x[row_of("fighter.p1")] - from) > REDDO2D_FIXED(30)) &&
+                       (s_world.variable[DEMO_HEALTH][row_of("fighter.p2")] < health),
+                   (out == 0u) ? "a punch comes out of a roll" : "a slide comes out of a roll");
+    }
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
     (void)words;
     (void)pool_made(POOL_BYTES);
     rounds_checked();
+    moves_checked();
+    rolled_checked();
     thrown_checked();
     armed_checked();
     walls_checked();

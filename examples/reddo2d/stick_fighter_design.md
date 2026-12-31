@@ -45,6 +45,14 @@ mechanics, and high-skill arcade combat.
   - `Light Attack`: Fast jab / poke
   - `Heavy Attack`: High-damage launcher or knockback blow
   - `Special Attack`: Directional signature move
+  - The stick changes each blow. With the stick ahead, a jab is a hook, a heavy is a backfist with a turn and a kick is
+    a spin kick. With the stick back, they are an elbow, an overhead with the two fists and an axe kick. With the stick
+    down, they are a low punch, the uppercut and a sweep. In the air, they are a flying punch, a flying spin kick and
+    the dive kick
+  - Heights: A crouch makes the fighter low. A high blow, such as the hook or the backfist, goes over it. A low punch, a
+    sweep, an overhead and an axe kick still meet it
+  - Roll: A dodge with the stick ahead or down. No blow meets a fighter that rolls. A punch in the roll comes as a
+    rising punch at its end, and a kick comes as a slide
   - `Charge`: A hold of 1.5 seconds makes the charge whole. The release then shoots a ray from the eyes. The ray cuts
     the floor and harms no one, and then the cut blows up from its near end to its far end. A blow ends the charge
   - `Grab`: Close-range throw (beats Guard). A grab also lifts the furniture and the weapons, from the floor or off the
