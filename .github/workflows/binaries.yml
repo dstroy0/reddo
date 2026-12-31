@@ -5,8 +5,10 @@
 # archives stay with the run for 30 days. With one, they go to the release of that tag, which the run makes where it is
 # not there.
 #
-# An archive holds reddo and reddo_player side by side, as reddo makes the program of a game from the player beside it
-# (reddo_game_package.c). An archive also keeps the right to run of each file, which an upload of the file alone loses.
+# An archive holds reddo, reddo_player and rpx, the pixel studio. The first two lie side by side, as reddo makes the
+# program of a game from the player beside it (reddo_game_package.c). The web player is in reddo, which puts it into each
+# page of HTML that it exports (web_parts.sh). An archive also keeps the right to run of each file, which an upload of
+# the file alone loses.
 
 name: binaries
 
@@ -51,11 +53,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential clang lld llvm cmake ninja-build
 
-      # as in reddo.yml: the archiver of LLVM comes from Homebrew, and the builds keep the clang of Xcode
+      # as in reddo.yml: the archiver of LLVM comes from Homebrew, and the builds keep the clang of Xcode. That clang makes
+      # no WebAssembly, and thus the web player takes the clang and the linker of Homebrew (web_parts.sh)
       - name: macOS tools
         if: runner.os == 'macOS'
         run: |
-          brew install llvm ninja
+          brew install llvm lld ninja
           echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
           echo "CC=/usr/bin/clang" >> "$GITHUB_ENV"
 
@@ -63,6 +66,7 @@ jobs:
         run: |
           bash ui/reddo/build.sh
           bash ui/reddo_player/build.sh
+          bash ui/reddo_pixel/build.sh
 
       - name: The archive
         run: |
@@ -70,7 +74,7 @@ jobs:
           mkdir -p "$folder"
           suffix=""
           [ "$RUNNER_OS" != Windows ] || suffix=.exe
-          cp build/cli/*/"reddo$suffix" build/cli/*/"reddo_player$suffix" "$folder/"
+          cp build/cli/*/"reddo$suffix" build/cli/*/"reddo_player$suffix" build/cli/*/"rpx$suffix" "$folder/"
           cp -r README.md LICENSES "$folder/"
           cd dist
           case "$ARCHIVE" in
@@ -98,6 +102,11 @@ jobs:
           # a package of a game is the player beside reddo with the game behind it
           ./reddo package "$examples/demo.game" packaged.exe
           [ -s packaged.exe ]
+          # a page of HTML is the web player with the skeleton inside
+          ./reddo export "$examples/glove.skeleton" page html
+          [ -s page/glove.html ]
+          ./rpx --run new-sprite 8 8 --run use-tool 1 1 6 6 --run save-copy-as drawn.png
+          [ -s drawn.png ]
 
       - uses: actions/upload-artifact@v4
         with:

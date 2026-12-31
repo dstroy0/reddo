@@ -5,7 +5,8 @@
 # - page.part is the page with its script, player.html of this folder.
 # - module.part is the engine as a module of WebAssembly.
 #
-# The module needs a clang with the target wasm32, and wasm-ld. Where the machine has none, the folder has no module.
+# The module needs a clang with the target wasm32, and wasm-ld. The clang of Xcode has no such target, and thus the module
+# can have a compiler other than CC. Where the machine has none, the folder has no module.
 # The export of HTML of that program is then a refusal with its reason (export_html.c)
 WEB_FOLDER="$TOP/includes/reddo/web"
 WEB_OUT="$TOP/build/web"
@@ -15,10 +16,22 @@ WEB_TARGET="wasm32-unknown-unknown"
 # words of 32 bits. The pool of a page is smaller than that of a program, as the memory of a module is 4 GiB at most
 WEB_REGION_WORDS=(-DEMBED_WORD_BITS=64 -DMMGR_RING_WORDS=128u -DMMGR_CARCER_REGIONS=1u -DMMGR_CARCER_REGION_BYTES=4194304u -DMMGR_CARCER_LARGE_REGION_BYTES=134217728u)
 
+# the compiler of WebAssembly into WEB_CC, empty for none: CC, or else the first clang on PATH with the target
+web_compiler_found() {
+    local compiler
+    WEB_CC=""
+    while IFS= read -r compiler; do
+        if "$compiler" --print-targets 2> /dev/null | grep -q wasm32; then
+            WEB_CC="$compiler"
+            return
+        fi
+    done < <(printf "%s\n" "$CC"; type -aP clang)
+}
+
 # the linker of WebAssembly into WEB_LINKER, on PATH or beside the compiler, empty for none
 web_linker_found() {
     WEB_LINKER="$(command -v wasm-ld 2> /dev/null || true)"
-    [ -n "$WEB_LINKER" ] || WEB_LINKER="$("$CC" -print-prog-name=wasm-ld 2> /dev/null || true)"
+    [ -n "$WEB_LINKER" ] || WEB_LINKER="$("$WEB_CC" -print-prog-name=wasm-ld 2> /dev/null || true)"
     [ -x "$WEB_LINKER" ] || WEB_LINKER="$(command -v "$WEB_LINKER" 2> /dev/null || true)"
 }
 
@@ -56,7 +69,7 @@ web_module_built() {
                   "$TOP/deps/export/includes/formats/mp3" "$TOP/deps/export/includes/formats/ogg" \
                   -name '*.c' -not -name '*_audio.c' -not -name 'font_families.c' \
                   -not -name 'locus_carcerum.c' | sort)
-    WORDS=("$CC" "--target=$WEB_TARGET" -std=c11 -O3 -msimd128 -mbulk-memory -ffreestanding -ffunction-sections
+    WORDS=("$WEB_CC" "--target=$WEB_TARGET" -std=c11 -O3 -msimd128 -mbulk-memory -ffreestanding -ffunction-sections
         -fdata-sections -c "$PINS_WORD" "${REDDO_FOLDER_WORDS[@]}" "${MMGR_LIBRARY_WORDS[@]}" "${WEB_REGION_WORDS[@]}"
         "${REDDO_WINDOW_WORDS[@]}")
     compile_objects "$WEB_OUT/objects" "${sources[@]}"
@@ -76,8 +89,9 @@ web_module_built() {
 web_parts_built() {
     mkdir -p "$WEB_PARTS"
     cmp -s "$WEB_FOLDER/player.html" "$WEB_PARTS/page.part" || cp "$WEB_FOLDER/player.html" "$WEB_PARTS/page.part"
-    web_linker_found
-    if [ -z "$WEB_LINKER" ] || ! "$CC" --print-targets 2> /dev/null | grep -q wasm32; then
+    web_compiler_found
+    [ -z "$WEB_CC" ] || web_linker_found
+    if [ -z "$WEB_CC" ] || [ -z "$WEB_LINKER" ]; then
         echo "  the compiler has no WebAssembly, and this build exports no HTML"
         rm -f "$WEB_PARTS/module.part"
         return 0
