@@ -80,6 +80,12 @@ static void zones_checked(void)
                                .other = file_path("takes/a low take.flac", wanted), .cap = TONE_PATH_BYTES) != 0),
                "a recording has the folder of the control before it, and a name with blanks");
     tones_ended(&s_set);
+    static const ToneFile s_file = {.text = "takes\\low.wav", .path = "C:\\sets\\one.sfz"};
+    const ToneSample sample = {.name_length = 13u};
+    check_that(tones_path(&s_file, &sample, path) &&
+                   (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = path, .other = "C:\\sets\\takes/low.wav",
+                               .cap = TONE_PATH_BYTES) != 0),
+               "the folder of a set stays as it is, and only a path inside a file changes its marks");
 }
 
 static void turns_checked(void)

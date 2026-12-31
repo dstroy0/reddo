@@ -129,8 +129,9 @@ static embed_u32 folder_length(const char *path)
     return (embed_u32)(length - name);
 }
 
-// The folder of `base` and then the names `one` and `two` into `out`. Each mark of a folder becomes that of all
-// systems. The answer is 0 for a path that is too long
+// The folder of `base` and then the names `one` and `two` into `out`. Each mark of a folder in both
+// names becomes that of all systems. `base` is a path of this system, where the other mark can be a letter of a name.
+// The answer is 0 for a path that is too long
 static int path_joined(char *out, const char *base, StatementWord one, StatementWord two)
 {
     char text[TONE_PATH_BYTES];
@@ -141,7 +142,7 @@ static int path_joined(char *out, const char *base, StatementWord one, Statement
     whole = whole && (mmgr_line_put_n(&line, two.text, two.length) == two.length);
     const embed_word length = mmgr_line_finish(&line);
     const char other = word_of(MUSIC_WORDS_PATH, 1u)[0];
-    char *at = text;
+    char *at = text + ((folder < length) ? folder : length);
     while (at != EMBED_NULL)
     {
         // the place is inside `text`, which this function owns
