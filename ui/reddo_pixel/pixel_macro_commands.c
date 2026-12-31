@@ -307,6 +307,9 @@ int pixel_macro_next(Studio *studio, PixelMacroLine *line)
         s_macro.line += 1u;
         if (read.type != INPUT_LINE_NONE)
         {
+            // a file of Windows has a carriage return before each line feed, and it is no part of a key or a text
+            read.length -= ((read.length != 0ULL) && (s_bytes[read.length - 1ULL] == 0x0d)) ? 1ULL : 0ULL;
+            s_bytes[read.length] = 0;
             *line = (PixelMacroLine){.type = read.type, .text = s_bytes, .size = read.length};
             return 1;
         }

@@ -1,1 +1,17 @@
 # Release notes
+
+## 0.1.0
+
+The first release of reddo. Each archive has three programs.
+
+- `reddo` is the editor of skeletons and games, with a command line.
+- `reddo_player` plays a game in a window of its own.
+- `rpx` is the pixel studio. It draws sprites with layers, frames, palettes and tilemaps.
+
+The archives are for Windows on x86-64, Linux on x86-64 and ARM64, and macOS on Apple silicon. On Linux the programs need
+no C library.
+
+The programs have no signature of Microsoft or Apple. Windows and macOS can warn at the first start.
+
+The pixel studio does not have each part of Aseprite yet. It has no saved brushes, and no windows for the properties of a
+sprite, the preferences and the keyboard shortcuts.

@@ -11,6 +11,7 @@
 #define PROGRAM_NAME "reddo"
 #define PROGRAM_SETTING "REDDO"
 #define PROGRAM_REPOSITORY "dstroy0/reddo"
+#define PROGRAM_VERSION "0.1.0"
 #define PROGRAM_SHARED_NAME "tabvla_shared"
 #define PROGRAM_SHARED_SETTING "TABVLA"
 

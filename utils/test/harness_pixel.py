@@ -221,6 +221,14 @@ def sprites_alike(program, first, other):
     return "" if kept[0] == kept[1] else "the sprites differ"
 
 
+def lines_of_windows(program):
+    """A macro with the line ends of Windows, whose keys and commands work as those of a plain one."""
+    path = os.path.join(WORK, "windows.macro")
+    with open(path, "wb") as handle:
+        handle.write(b"new-sprite 8 8\r\npencil\r\nuse-tool 1 1 5 1\r\nkey Ctrl+Z\r\n")
+    return studio(program, "--macro", path)
+
+
 def grid_moved(program):
     """The selected pixels moved by the keys of the grid, against the same move by its numbers."""
     drawn = ["new-sprite 24 24", "foreground-color 2060c0", "pencil", "use-tool 2 2 5 3", "grid-settings 0 0 7 5",
@@ -260,6 +268,7 @@ def studio_checked(names, program):
                                        ("an image", (os.path.join("examples", "reddo2d", "pixels", "kuro", "troll.png"),)))]
         sprite = ("--run", "new-sprite", "8", "8")
         checks.append(("a text has whole pixels of its color", lambda: texted(program)))
+        checks.append(("a macro with the line ends of Windows plays", lambda: lines_of_windows(program)))
         drawn = ["foreground-color d95763", "pencil", "use-tool 1 1 5 1"]
         checks.append(("a new sprite with a palette takes the colors of it", lambda: drawn_alike(
             program, ["new-sprite 8 8", "color-mode-indexed"] + drawn, ["new-sprite 8 8"] + drawn)))
