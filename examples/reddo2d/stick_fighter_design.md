@@ -61,9 +61,11 @@ mechanics, and high-skill arcade combat.
   - Specials: Wall-bounce, ground-bounce, or multi-hit carry.
 - Throws of the Body: The hits have the look of the Flash fight films such as Xiao Xiao 3.
   - A jab bends the fighter, which stays on its feet.
-  - Each heavier hit makes the body limp and throws it across the stage. It folds about the hit, opens in the air, slams
-    into the wall, comes back and slides on the floor.
-  - A hit away from the center of the body turns it. A low kick thus puts the fighter on its head.
+  - Each heavier hit makes the body limp and throws it across the stage. It folds about the hit, slams into the wall,
+    comes back and crumples on the floor.
+  - A hit away from the center of the body turns it.
+  - The way up starts from the way that the body lies: a sit-up from the back, or a push-up from the front.
+  - Each blow has a windup, a fast strike and a slow return. The feet stay planted, and the spine bends.
   - The hit that ends a round throws the body harder than the same hit before it.
 - Combo & Juggle System:
   - Chains of normals (`Light → Light → Heavy → Special`).
@@ -76,7 +78,7 @@ mechanics, and high-skill arcade combat.
 
 A balanced all-rounder with rushdown tools. Its design teaches the core space between fighters and cancel timings.
 
-- Light Punch: 4-frame startup jab; chains into itself.
+- Light Punch: 6-frame startup jab; chains into itself.
 - Heavy Punch: Straight cross with a lunge and strong horizontal knockback.
 - Kick: Mid-range horizontal poke; good to punish a whiff.
 - Uppercut (`Down + Heavy`): Anti-air that rises, and the primary juggle launcher.

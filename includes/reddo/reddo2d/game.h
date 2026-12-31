@@ -255,6 +255,8 @@ static const char *const reddo2d_room_layers[REDDO2D_ROOM_LAYERS] = {"far", "nea
 // Whether the instance itself is active, as `activeSelf` of Unity is. An instance below one that is not active is not
 // active either, and it keeps its own value here
 #define REDDO2D_VARIABLE_ACTIVE 30u
+// the tone of the ragdoll, the least strength of the joints below those on its root
+#define REDDO2D_VARIABLE_TONE 31u
 // the codes below the alarms that no variable has are free for a variable that the world keeps
 #define REDDO2D_VARIABLE_ALARM 32u
 #define REDDO2D_VARIABLE_OWN 40u

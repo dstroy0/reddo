@@ -20,18 +20,28 @@
 #define RAGDOLL_COARSE_MOST 32767
 
 // The tables of one step, for each point. `weight` is the weight of the point in the turn of a joint, its inverse mass
-// as a share of the most. A root is heavy by the stiffness, and takes less. `based` is all ones where the joint of the
-// point has a base, else 0. A joint with no base turns against the world, and its point takes the whole turn. `given`
-// is the share of a link that the parent of the point takes.
+// as a share of the most. A root is heavy by the stiffness, and takes less.
+//
+// `led` is its weight in the turn of a joint
+// below it, which the stiffness takes off too. Thus a body that a strength holds leads its limbs, and the push of a
+// limb does not ring in the joints above it. `based` is all ones where the joint of the point has a base, else 0. A
+// joint with no base turns against the world, and its point takes the whole turn. `given` is the share of a link that
+// the parent of the point takes.
 //
 // `spring` and `damper` are the shares of the gap and of the change of the gap that its drive takes in one substep.
 // `rooted` is all ones for a root, else 0. The drive of a root pulls it toward its target, and the drive of a joint
 // turns it toward the angle of its pose. `gravity_x` and `gravity_y` are its gravity of one substep, after the share
 // that its drive holds.
 //
+// `radius` is the radius of the point against the tiles and the floor. A pose already puts its feet on the ground, and
+// thus a ragdoll with a stiffness has none.
+//
 // Each substep fills the rest. `speed` is the move of the point in one substep, and `before` that move before the
 // substep solves the constraints. `start` is its place at the start of the substep. `move` is the move of its target in
 // the substep. `block` is the depth of its contact, the part of its move that the tiles and the floor stop.
+//
+// `side` is the way from the point to the side of its body that a contact stops on that axis. It is below 0 for the
+// left and the top.
 //
 // `press` is the whole speed that the contact takes from the point: the depth and the move up to the contact. By the
 // law of Coulomb, the friction is a share of it. `held` is all ones where static friction holds the point, else 0.
@@ -45,6 +55,7 @@
 typedef struct
 {
     embed_i32 weight[PHYSICS_POINTS];
+    embed_i32 led[PHYSICS_POINTS];
     embed_i32 based[PHYSICS_POINTS];
     embed_i32 given[PHYSICS_POINTS];
     embed_i32 spring[PHYSICS_POINTS];
@@ -52,6 +63,7 @@ typedef struct
     embed_i32 rooted[PHYSICS_POINTS];
     embed_i32 gravity_x[PHYSICS_POINTS];
     embed_i32 gravity_y[PHYSICS_POINTS];
+    embed_i32 radius[PHYSICS_POINTS];
     embed_i32 speed_x[PHYSICS_POINTS];
     embed_i32 speed_y[PHYSICS_POINTS];
     embed_i32 before_x[PHYSICS_POINTS];
@@ -62,6 +74,8 @@ typedef struct
     embed_i32 move_y[PHYSICS_POINTS];
     embed_i32 block_x[PHYSICS_POINTS];
     embed_i32 block_y[PHYSICS_POINTS];
+    embed_i32 side_x[PHYSICS_POINTS];
+    embed_i32 side_y[PHYSICS_POINTS];
     embed_i32 press_x[PHYSICS_POINTS];
     embed_i32 press_y[PHYSICS_POINTS];
     embed_i32 held[PHYSICS_POINTS];

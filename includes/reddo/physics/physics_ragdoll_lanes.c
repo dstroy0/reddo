@@ -137,8 +137,8 @@ static void lanes_jointed(PhysicsRagdoll *ragdoll, const RagdollStep *step, cons
     const RagdollWides middle_y = -(end.y + start.y);
     const RagdollWords based = lanes_gathered(step->based, joints->points);
     const RagdollWides end_weight = lanes_wide(lanes_gathered(step->weight, joints->points));
-    const RagdollWides middle_weight = lanes_wide(lanes_gathered(step->weight, joints->parents) & based);
-    const RagdollWides start_weight = lanes_wide(lanes_gathered(step->weight, joints->bases) & based);
+    const RagdollWides middle_weight = lanes_wide(lanes_gathered(step->led, joints->parents) & based);
+    const RagdollWides start_weight = lanes_wide(lanes_gathered(step->led, joints->bases) & based);
     // a lever is inside 2 to the power 18, the sum of two inside 19, and the sum of the squares by a weight inside 56
     const RagdollWides sum = (end_weight * ((end.x * end.x) + (end.y * end.y))) +
                              (middle_weight * ((middle_x * middle_x) + (middle_y * middle_y))) +
@@ -309,16 +309,17 @@ static RagdollWords lanes_pressed(RagdollWords block, RagdollWords went)
 
 void physics_ragdoll_floored_lanes(PhysicsRagdoll *ragdoll, RagdollStep *step, unsigned int at, embed_i32 floor)
 {
-    const RagdollWords zero = {0};
     const RagdollWords start_x = lanes_loaded(step->start_x, at);
     const RagdollWords start_y = lanes_loaded(step->start_y, at);
     const RagdollWords block_x = lanes_loaded(step->block_x, at);
     const RagdollWords y_moved = lanes_loaded(ragdoll->y, at);
     const embed_i32 some = (floor != 0) ? -1 : 0;
     // a compare gives all ones in a lane where it holds
-    const RagdollWords below = (y_moved > floor) & some;
-    const RagdollWords block_y = lanes_loaded(step->block_y, at) + ((y_moved - floor) & below);
-    const RagdollWords y_floored = lanes_pick(below, zero + floor, y_moved);
+    const RagdollWords room = (floor - start_y) & (start_y < floor);
+    const RagdollWords ground = floor - __builtin_elementwise_min(room, lanes_loaded(step->radius, at));
+    const RagdollWords below = (y_moved > ground) & some;
+    const RagdollWords block_y = lanes_loaded(step->block_y, at) + ((y_moved - ground) & below);
+    const RagdollWords y_floored = lanes_pick(below, ground, y_moved);
     const RagdollWords x_moved = lanes_loaded(ragdoll->x, at);
     const RagdollWords press_x = lanes_pressed(block_x, x_moved - start_x);
     const RagdollWords press_y = lanes_pressed(block_y, y_floored - start_y);

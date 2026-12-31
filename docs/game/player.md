@@ -16,6 +16,10 @@ reddo_player demo.game --replay fight.replay --speed 10
 | `--replay <file>` | plays the inputs of the file, and stops at the first step whose digest differs |
 | `--speed <steps>` | the steps of a second, from 1 to 240. A slow replay shows a fast move step by step |
 
+A replay is a line as wide as the window. Drag across the window to go to any step, back or forward. The left and right
+arrows go one step, and Space stops the play or lets it go on. A bar at the foot then shows the step, and the window stays
+open at the end.
+
 The player reads the game again each time that you save it. A file that does not read gives its line and its reason.
 
 ## Give a game to a person

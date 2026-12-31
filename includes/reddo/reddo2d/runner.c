@@ -371,6 +371,7 @@ unsigned int reddo2d_runner_begun(const Reddo2dRunnerCfg *args)
     Reddo2dPlay *const play = &runner->play;
     runner->owner = args->owner;
     runner->profile = EMBED_NULL;
+    runner->quiet = 0u;
     runner->view = (Raster){0};
     runner->picture = (Raster){0};
     runner->shown = &runner->view;
@@ -458,6 +459,19 @@ void reddo2d_runner_sounded(const Reddo2dRunnerCfg *args)
     }
 }
 
+void reddo2d_runner_rewound(const Reddo2dRunnerCfg *args)
+{
+    Reddo2dRunner *const runner = args->runner;
+    const Reddo2dPlay *const play = &runner->play;
+    // the begin of the runner took the same game, and thus this one has no refusal
+    (void)EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &runner->world, .game = &play->game,
+                     .sprites = play->scene.sprites, .sprites_count = play->scene.sprites_count,
+                     .maps = (play->game.count.maps != 0u) ? play->map_list : EMBED_NULL);
+    runner->pads = (Reddo2dPads){0};
+    runner->clock.remaining = 0.0F;
+    runner->steps = 0u;
+}
+
 void reddo2d_runner_held(const Reddo2dRunnerCfg *args)
 {
     Reddo2dRunner *const runner = args->runner;
@@ -510,7 +524,8 @@ unsigned int reddo2d_runner_stepped(const Reddo2dRunnerCfg *args)
     }
     EMBED_CALL(reddo2d_pad.ticked, Reddo2dPadCfg, .pads = &runner->pads);
     // a full ring drops a sound, and the step goes on
-    const unsigned int count = (runner->device.open != 0u) ? runner->world.sounds_played : 0u;
+    const int sounds = (runner->device.open != 0u) && (runner->quiet == 0u);
+    const unsigned int count = sounds ? runner->world.sounds_played : 0u;
     for (unsigned int at = 0u; at < count; at += 1u)
     {
         (void)EMBED_CALL(audio.played, AudioCfg, .mixer = &runner->mixer, .sound = runner->world.sound_played[at],

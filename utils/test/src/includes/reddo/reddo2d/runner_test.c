@@ -548,6 +548,39 @@ static void digests_checked(const char *path)
                "60 steps give that digest with Stretch Fill too");
 }
 
+// 40 steps of the runner with the key D down from step 5, and the digest of the last into `digest`
+static void walked(unsigned char *digest)
+{
+    for (unsigned int step = 0u; step < 40u; step += 1u)
+    {
+        if (step == 5u)
+        {
+            EMBED_CALL(reddo2d_runner.input, Reddo2dRunnerCfg, .runner = &s_runner,
+                       .input = KEY_PRESSED_INPUT("D", 0u, 0u));
+        }
+        (void)EMBED_CALL(reddo2d_runner.stepped, Reddo2dRunnerCfg, .runner = &s_runner);
+    }
+    EMBED_CALL(reddo2d_world.digest, Reddo2dWorldCfg, .world_read = &s_runner.world, .digest_out = digest);
+}
+
+// a run of the demo set back to its start, with a key still down, plays the same steps again bit for bit
+static void rewound_checked(void)
+{
+    if (!begun("../../examples/reddo2d/demo.game"))
+    {
+        return;
+    }
+    unsigned char first[REDDO2D_DIGEST_BYTES] = {0u};
+    unsigned char again[REDDO2D_DIGEST_BYTES] = {1u};
+    walked(first);
+    EMBED_CALL(reddo2d_runner.rewound, Reddo2dRunnerCfg, .runner = &s_runner);
+    check_that((s_runner.steps == 0u) && (s_runner.world.key_down == 0u), "a run set back has no step and no key");
+    walked(again);
+    check_that(EMBED_CALL(memor.cmp, MemoriaCfg, .src = first, .other = again, .bytes = EMBED_SIZEOF(first)) == 0,
+               "a run set back plays the same steps again");
+    EMBED_CALL(reddo2d_runner.ended, Reddo2dRunnerCfg, .runner = &s_runner);
+}
+
 // the lights and the shadows of the lights example stand at the same places with no crop
 static void lights_checked(void)
 {
@@ -881,6 +914,7 @@ int program_main(int word_count, char **words)
         EMBED_CALL(reddo2d_runner.ended, Reddo2dRunnerCfg, .runner = &s_runner);
     }
     digests_checked(path);
+    rewound_checked();
     lights_checked();
     zoom_lights_checked();
     path_of("zoom.game", path);

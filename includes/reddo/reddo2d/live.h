@@ -67,7 +67,7 @@ typedef struct
 
 // The rig of the ragdoll of a skeleton: the count of its points, and the parent of each point, REDDO2D_LIVE_NO_POINT
 // for the root. A parent comes before its child. Each point is a place on a bone: its bone, and its place in the units
-// of the bone in 16.16.
+// of the bone in 16.16. `radius` is the most radius in those units of a capsule that ends at the point.
 //
 // The origin of each bone under the root of the drawn bones is a point. A bone within 4 units of the origin of its
 // parent shares the point of its parent. A drawn bone with no point at the end of it takes one more point at the far
@@ -85,6 +85,7 @@ typedef struct
     unsigned char bone[REDDO2D_LIVE_POINTS];
     unsigned char upright[REDDO2D_LIVE_POINTS];
     embed_i32 local[REDDO2D_LIVE_POINTS][2];
+    embed_i32 radius[REDDO2D_LIVE_POINTS];
     unsigned int reaches;
     Reddo2dLiveReach reach[REDDO2D_LIVE_REACHES];
 } Reddo2dLiveRig;

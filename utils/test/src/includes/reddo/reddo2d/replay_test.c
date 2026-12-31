@@ -3,7 +3,7 @@
 // replay_test.c: the check of the record of a play and its play again. A record of two steps goes to a file. It holds
 // a key that goes down, a repeat that does not go, and a blur. Then it holds an axis of a pad and a key that comes up,
 // and the digest of each step. The play again reads it, gives the inputs of each step in their order, and finds a
-// digest that differs.
+// digest that differs. A play again set back gives its first inputs again.
 //
 // Last, records each stop the read at a line. One is of another game, and one has a digest that does not read. One has
 // a step that goes back, one has a word of no form, and one has a key with no state. A blur alone reads, and a blur
@@ -117,6 +117,9 @@ static void record_checked(void)
     check_that((given_at(2u) == 0u) && (EMBED_CALL(reddo2d_replay.checked, Reddo2dReplayCfg, .replay = &s_replay,
                                                    .step = 2u, .digest = s_digests[0]) == 1u),
                "a step past the record gives no input and has no digest");
+    EMBED_CALL(reddo2d_replay.rewound, Reddo2dReplayCfg, .replay = &s_replay);
+    check_that((given_at(0u) == 3u) && (s_type == INPUT_PAD_AXIS),
+               "a play again set back gives the inputs of its first step again");
     EMBED_CALL(reddo2d_replay.ended, Reddo2dReplayCfg, .replay = &s_replay, .owner = g_view_owner);
 }
 

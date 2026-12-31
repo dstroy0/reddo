@@ -204,6 +204,37 @@ static void live_tips_put(LiveRig *made, const Reddo2dSkeleton *skeleton)
     }
 }
 
+// The radius of each point: the most radius of a capsule of the attachment `at` that ends at it. An end near the origin
+// of the bone is at the point of that origin. An end near the far end of the bone is at the point of that end
+static void live_radius_kept(LiveRig *made, const Bake *bake, unsigned int at)
+{
+    const Reddo2dSkeleton *const skeleton = bake->skeleton;
+    const BakeRegion *const region = &bake->regions[at];
+    const unsigned int bone = skeleton->slots[skeleton->attachments[at].slot].bone;
+    const embed_i64 near = live_fixed((float)LIVE_NEAR);
+    for (unsigned int capsule = region->first_capsule; capsule < (region->first_capsule + region->capsules);
+         capsule += 1u)
+    {
+        const Reddo2dLiveCapsule *const drawn = &bake->args->live->capsules[capsule];
+        const embed_i32 ends[4] = {drawn->x0, drawn->y0, drawn->x1, drawn->y1};
+        for (unsigned int end = 0u; end < 4u; end += 2u)
+        {
+            const embed_i64 x = ends[end];
+            const embed_i64 y = ends[end + 1u];
+            const embed_i64 apart_x = x - made->far[bone][0];
+            const embed_i64 apart_y = y - made->far[bone][1];
+            const int first = ((x * x) + (y * y)) < (near * near);
+            const int last = ((apart_x * apart_x) + (apart_y * apart_y)) < (near * near);
+            const unsigned int other = last ? made->tip[bone] : REDDO2D_LIVE_NO_POINT;
+            const unsigned int point = first ? made->origin[bone] : other;
+            if ((point != REDDO2D_LIVE_NO_POINT) && (drawn->radius > made->rig->radius[point]))
+            {
+                made->rig->radius[point] = drawn->radius;
+            }
+        }
+    }
+}
+
 // The reaches of the rig, one for each `ik` constraint of 1 or 2 bones in the order of the file. The first bone and the
 // end of the last bone must have points. The second bone of 2 must have a point of its own at its origin
 static void live_reaches_put(LiveRig *made, const Reddo2dSkeleton *skeleton)
@@ -284,6 +315,10 @@ static void live_rig_made(const Bake *bake)
     {
         live_origins_put(&made, skeleton, top);
         live_tips_put(&made, skeleton);
+        for (unsigned int at = 0u; at < skeleton->count.attachments; at += 1u)
+        {
+            live_radius_kept(&made, bake, at);
+        }
         live_reaches_put(&made, skeleton);
     }
     const int whole = rigged && (made.full == 0u);

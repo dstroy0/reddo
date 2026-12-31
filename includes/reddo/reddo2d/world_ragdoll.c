@@ -140,6 +140,7 @@ static void ragdoll_started(PhysicsRagdoll *ragdoll, const Reddo2dLive *live, co
         const embed_i64 mass = ((embed_i64)density * (embed_i64)ragdoll->rest[at]) / REDDO2D_FIXED(1);
         // the mass stays inside PHYSICS_BONE_MASS_MOST, which fits 32 bits
         ragdoll->mass[at] = (embed_i32)((mass < PHYSICS_BONE_MASS_MOST) ? mass : PHYSICS_BONE_MASS_MOST);
+        ragdoll->radius[at] = live->rig->radius[at];
         ragdoll->parent[at] = live->rig->parent[at];
         ragdoll->upright[at] = live->rig->upright[at];
         ragdoll->x[at] = ragdoll->target_x[at];
@@ -277,9 +278,10 @@ static void ragdoll_risen(Reddo2dWorld *world, unsigned int row, PhysicsRagdoll 
 }
 
 // The row `row` of a limp ragdoll moved across under the root of `ragdoll`, with the speed of the root across. The
-// row keeps its place down, and its own motion and the solid tiles move it down. The solid tiles stop the mask of a
+// row keeps its place down, and its own motion and the solid tiles move it down. The angle of the row is the lean of
+// its body, as its spin does not know the contacts of the points. The solid tiles stop the mask of a
 // solid row on that move across. Thus the mask of a limp row does not go into a wall, and the row rises outside it
-static void ragdoll_followed(Reddo2dWorld *world, unsigned int row, const PhysicsRagdoll *ragdoll)
+static void ragdoll_followed(Reddo2dWorld *world, unsigned int row, PhysicsRagdoll *ragdoll)
 {
     const embed_i32 offset = ragdoll->target_x[0] - world->x[row];
     world->hspeed[row] = ragdoll->x[0] - ragdoll->x_previous[0];
@@ -292,6 +294,7 @@ static void ragdoll_followed(Reddo2dWorld *world, unsigned int row, const Physic
                          .went_out = went);
     }
     world->x[row] += went[0];
+    world->phy_rotation[row] = EMBED_CALL(physics_ragdoll.leaned, PhysicsCfg, .ragdoll = ragdoll);
 }
 
 // `place` mirrored about `axis`
@@ -389,8 +392,8 @@ void world_ragdolls_stepped(Reddo2dWorld *world, unsigned int count)
         const int mirrored = (world->image_xscale[row] < 0) != (world->image_yscale[row] < 0);
         EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = ragdoll, .stiffness = world->strength[row],
                    .falloff = values[REDDO2D_OBJECT_FALLOFF], .damping_ratio = world->damping[row],
-                   .tone = values[REDDO2D_OBJECT_TONE], .pull_x = world->gravity_x[row],
-                   .pull_y = world->gravity_y[row], .static_friction = values[REDDO2D_OBJECT_STATIC_FRICTION],
+                   .tone = world->tone[row], .pull_x = world->gravity_x[row], .pull_y = world->gravity_y[row],
+                   .static_friction = values[REDDO2D_OBJECT_STATIC_FRICTION],
                    .dynamic_friction = values[REDDO2D_OBJECT_DYNAMIC_FRICTION],
                    .restitution = values[REDDO2D_OBJECT_RESTITUTION], .mirrored = mirrored, .tiles = world->tiles,
                    .floor = world->room_height);

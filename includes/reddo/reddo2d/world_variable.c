@@ -148,6 +148,8 @@ embed_i32 world_variable(const Reddo2dWorld *world, unsigned int row, unsigned i
         return world->strength[row];
     case REDDO2D_VARIABLE_DAMPING:
         return world->damping[row];
+    case REDDO2D_VARIABLE_TONE:
+        return world->tone[row];
     case REDDO2D_VARIABLE_PHY_MASS:
         return variable_mass(world, row);
     case REDDO2D_VARIABLE_PHY_ROTATION:
@@ -269,6 +271,9 @@ void world_variable_put(Reddo2dWorld *world, unsigned int row, unsigned int vari
         break;
     case REDDO2D_VARIABLE_DAMPING:
         world->damping[row] = (value < 0) ? 0 : ((value > REDDO2D_FIXED(1)) ? REDDO2D_FIXED(1) : value);
+        break;
+    case REDDO2D_VARIABLE_TONE:
+        world->tone[row] = (value < 0) ? 0 : ((value > REDDO2D_FIXED(1)) ? REDDO2D_FIXED(1) : value);
         break;
     case REDDO2D_VARIABLE_PHY_MASS:
         // the mass comes from the density and the bones, as GameMaker reads phy_mass alone

@@ -297,6 +297,11 @@ unsigned int reddo2d_replay_given(const Reddo2dReplayCfg *args)
     return given;
 }
 
+void reddo2d_replay_rewound(const Reddo2dReplayCfg *args)
+{
+    args->replay->at = 0u;
+}
+
 unsigned int reddo2d_replay_checked(const Reddo2dReplayCfg *args)
 {
     Reddo2dReplay *const replay = args->replay;

@@ -80,7 +80,8 @@ static const char *const s_kept[] = {"x",
                                      "local_xscale",
                                      "local_yscale",
                                      "local_angle",
-                                     "active_self"};
+                                     "active_self",
+                                     "tone"};
 static const StatementWords s_kept_words = {s_kept, (unsigned int)(EMBED_SIZEOF(s_kept) / EMBED_SIZEOF(s_kept[0]))};
 _Static_assert((EMBED_SIZEOF(s_kept) / EMBED_SIZEOF(s_kept[0])) <= REDDO2D_VARIABLE_ALARM,
                "the codes of the variables that the world keeps must stay below the codes of the alarms");

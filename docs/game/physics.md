@@ -46,12 +46,18 @@ most. The Scene draws the bones and the limits of the joints with the gizmos Bon
 A blow that throws a fighter makes it limp and loose at once. The animation then gives the shape of the flight:
 
 ```text
-object fighter sprite_index raze.raze.idle ragdoll true tone 0.06 restitution 0.45 dynamic_friction 0.15
+object fighter sprite_index raze.raze.idle ragdoll true restitution 0.2 static_friction 0.6 dynamic_friction 0.3
 collision.fighter.hammer self.strength.set(0)
 collision.fighter.hammer self.damping.set(0.15)
+collision.fighter.hammer self.tone.set(0.1)
 collision.fighter.hammer self.sprite_index.set(raze.raze.fall)
 collision.fighter.hammer physics_apply_impulse(px 520 -160)
+step.fighter self.vspeed.equal(0) self.tone.set(0)
 ```
+
+The last rule takes the `tone` away on the ground, and the body crumples where it lands. `phy_rotation` then says how it
+lies: below 0 on its left side, above 0 on its right side. A rule can start a way up from it, with a small `strength` that
+grows.
 
 `examples/reddo2d/demo.game` is a whole fight game with ragdolls. [The game format](../reference/game_format.md#objects)
 gives the model of the body and each key.

@@ -22,6 +22,8 @@
 
 // the width in 16.16 of the wall of solid tiles at each side of the stage of the demo, stage.tmx
 #define DEMO_WALL REDDO2D_FIXED(16)
+// the place of the variable state among the variables of a fighter, after its health
+#define DEMO_STATE 1u
 
 // A key of a round: the step of the round that it goes down or up at, its name, and 1 where it goes down
 typedef struct
@@ -326,6 +328,49 @@ static void limp_checked(void)
                "a fighter that goes limp in its walk goes on at the speed of its walk");
 }
 
+// Player 2 goes limp where it stands and falls. Its head lies above the top of the floor by its radius, and its angle
+// is the lean of its body. The rise then ends in the stance, with no spin
+static void lying_checked(void)
+{
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    const unsigned int two = row_of("fighter.p2");
+    for (unsigned int step = 0u; step < 30u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    const embed_i32 stood = s_world.y[two];
+    s_world.variable[DEMO_STATE][two] = REDDO2D_FIXED(4);
+    s_world.strength[two] = 0;
+    s_world.hspeed[two] = REDDO2D_FIXED(2);
+    s_world.alarm[2][two] = 120;
+    for (unsigned int step = 0u; step < 110u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    const PhysicsRagdoll *const ragdoll = &s_world.ragdolls[s_world.ragdoll[two]];
+    unsigned int round = 0u;
+    for (unsigned int at = 1u; at < ragdoll->count; at += 1u)
+    {
+        round = (ragdoll->radius[at] > ragdoll->radius[round]) ? at : round;
+    }
+    check_that((ragdoll->radius[round] > REDDO2D_FIXED(5)) &&
+                   (ragdoll->y[round] <= ((stood - ragdoll->radius[round]) + (REDDO2D_FIXED(1) / 4))),
+               "the head of a fighter that lies on the floor is over the floor by its radius");
+    const embed_i32 angle = s_world.phy_rotation[two];
+    check_that((angle > REDDO2D_FIXED(1)) || (angle < -REDDO2D_FIXED(1)),
+               "a fighter that lies has the angle of its body");
+    for (unsigned int step = 0u; step < 80u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    check_that((s_world.strength[two] > (REDDO2D_FIXED(1) / 2)) && (s_world.variable[DEMO_STATE][two] == 0) &&
+                   (ragdoll->y[round] < (stood - REDDO2D_FIXED(38))),
+               "a fighter that lies gets up into its stance");
+}
+
 // Player 2 stands on the floor, and a hit takes it at 40 pixels for each step to the left with a spin of a quarter
 // radian. It goes limp at that step. Its body keeps the speed in the steps after it, and it turns: its head and its
 // feet go at speeds that are far apart
@@ -369,5 +414,6 @@ int program_main(int word_count, char **words)
     rounds_checked();
     limp_checked();
     struck_checked();
+    lying_checked();
     return check_ended();
 }

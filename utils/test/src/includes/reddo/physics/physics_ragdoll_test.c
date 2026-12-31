@@ -13,7 +13,10 @@
 // falls flat.
 //
 // A limp body in the air with no gravity keeps its momentum, and its spin does not turn round. A limp body that falls
-// on a floor gets no energy from it, comes to rest and stays there. A tile with a surface changes a slide and a bounce
+// on a floor gets no energy from it, comes to rest and stays there. A tile with a surface changes a slide and a bounce.
+//
+// A strong body comes to a new pose and stands still in it, and friction does not hold its foot away from the pose. A
+// limp body lies on a tile by its radius, and a point that starts nearer does not jump
 #include "../../../../../../includes/reddo/physics/physics.h"
 #include "../../../check/check.h"
 #include "base/arith/arith.h"
@@ -605,6 +608,130 @@ static void surface_checked(void)
 // A leg of two bones of 20 pixels straight down from 100, 100, with a foot 5 pixels under its end. A reach to 124, 100
 // puts the end there, and the knee goes 12 pixels along and 16 pixels up, on the side of the bend. A reach to 200, 100
 // is past the leg, and the leg points at it. The foot moves as the end moves
+// The most distance on an axis of a point of the ragdoll from its target
+static embed_i32 apart_most(void)
+{
+    embed_i32 most = 0;
+    for (unsigned int at = 0u; at < s_ragdoll.count; at += 1u)
+    {
+        const embed_i32 across = s_ragdoll.x[at] - s_ragdoll.target_x[at];
+        const embed_i32 down = s_ragdoll.y[at] - s_ragdoll.target_y[at];
+        const embed_i32 size_x = (across < 0) ? -across : across;
+        const embed_i32 size_y = (down < 0) ? -down : down;
+        most = (size_x > most) ? size_x : most;
+        most = (size_y > most) ? size_y : most;
+    }
+    return most;
+}
+
+// A body of a spine, an arm and two legs on a floor at 100 takes a new pose at one step, with the stiffness
+// `stiffness`. The answer is the most distance of a point from the pose in the steps from 40 to 60
+static embed_i32 firm_apart(embed_i32 stiffness)
+{
+    static const signed char before[9][2] = {{0, -24}, {1, -32}, {3, -41}, {4, -48}, {9, -34},
+                                             {6, -13}, {2, -12}, {8, 0},   {-8, 0}};
+    static const signed char after[9][2] = {{0, -24}, {3, -31},  {9, -38}, {13, -44}, {17, -32},
+                                            {9, -14}, {-1, -11}, {13, 0},  {-3, 0}};
+    static const unsigned char parents[9] = {PHYSICS_NO_PARENT, 0u, 1u, 2u, 2u, 0u, 0u, 5u, 6u};
+    s_ragdoll = (PhysicsRagdoll){.count = 9u};
+    for (unsigned int at = 0u; at < 9u; at += 1u)
+    {
+        point_put(at, 60 + before[at][0], 100 + before[at][1], parents[at]);
+        s_ragdoll.upright[at] = ((at >= 1u) && (at <= 3u)) ? 1u : 0u;
+        s_ragdoll.mass[at] = (at == 0u) ? 0 : CHECK_PIXELS(5);
+    }
+    EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
+    embed_i32 most = 0;
+    for (unsigned int step = 0u; step < 60u; step += 1u)
+    {
+        for (unsigned int at = 0u; at < 9u; at += 1u)
+        {
+            const unsigned int parent = (at == 0u) ? 0u : parents[at];
+            const double across = (double)(after[at][0] - after[parent][0]);
+            const double down = (double)(after[at][1] - after[parent][1]);
+            s_ragdoll.target_x[at] = CHECK_PIXELS(60 + after[at][0]);
+            s_ragdoll.target_y[at] = CHECK_PIXELS(100 + after[at][1]);
+            s_ragdoll.target_x_previous[at] = s_ragdoll.target_x[at];
+            s_ragdoll.target_y_previous[at] = s_ragdoll.target_y[at];
+            // a bone of a body is far inside 16 bits of pixels
+            s_ragdoll.rest[at] = (embed_i32)(arith_root((across * across) + (down * down)) * 65536.0);
+        }
+        EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = &s_ragdoll, .stiffness = stiffness,
+                   .falloff = (PHYSICS_ONE * 85) / 100, .damping_ratio = PHYSICS_ONE, .pull_y = (PHYSICS_ONE * 2) / 5,
+                   .static_friction = (PHYSICS_ONE * 3) / 5, .dynamic_friction = (PHYSICS_ONE * 3) / 10,
+                   .floor = CHECK_PIXELS(100));
+        const embed_i32 apart = apart_most();
+        most = ((step >= 40u) && (apart > most)) ? apart : most;
+    }
+    return most;
+}
+
+static void firm_checked(void)
+{
+    check_that(firm_apart(PHYSICS_ONE) < (PHYSICS_ONE / 4), "a rigid body comes to a new pose and stands still in it");
+    check_that(firm_apart((PHYSICS_ONE * 9) / 10) < (PHYSICS_ONE / 2),
+               "a strong body comes to a new pose, and friction does not hold its foot away from it");
+}
+
+// A limp bone of two points of a radius of 5 pixels falls on the floor along row 7, whose top is at 112. `start` is the
+// place down of the second point. The answer is the lowest place of a point after the first step and at the end
+static void round_fallen(embed_i32 start, embed_i32 *first_out, embed_i32 *last_out)
+{
+    const PhysicsTiles tiles = {.solid = s_grid,
+                                .solid_down = s_grid_down,
+                                .columns = 8u,
+                                .rows = 8u,
+                                .width = CHECK_PIXELS(16),
+                                .height = CHECK_PIXELS(16)};
+    s_ragdoll = (PhysicsRagdoll){.count = 2u};
+    point_put(0u, 40, 90, PHYSICS_NO_PARENT);
+    point_put(1u, 60, start, 0u);
+    s_ragdoll.mass[1] = CHECK_PIXELS(10);
+    // the bone starts at its own length, and thus no link pulls the point at the first step
+    const double down = (double)(start - 90);
+    s_ragdoll.rest[1] = (embed_i32)(arith_root(400.0 + (down * down)) * 65536.0);
+    s_ragdoll.radius[0] = CHECK_PIXELS(5);
+    s_ragdoll.radius[1] = CHECK_PIXELS(5);
+    EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
+    for (unsigned int step = 0u; step < 200u; step += 1u)
+    {
+        EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = &s_ragdoll, .damping_ratio = PHYSICS_ONE,
+                   .pull_y = (PHYSICS_ONE * 2) / 5, .static_friction = PHYSICS_ONE / 2,
+                   .dynamic_friction = PHYSICS_ONE / 4, .tiles = &tiles);
+        const embed_i32 low = (s_ragdoll.y[0] > s_ragdoll.y[1]) ? s_ragdoll.y[0] : s_ragdoll.y[1];
+        *first_out = (step == 0u) ? s_ragdoll.y[1] : *first_out;
+        *last_out = low;
+    }
+}
+
+static void round_checked(void)
+{
+    embed_i32 first = 0;
+    embed_i32 last = 0;
+    round_fallen(90, &first, &last);
+    check_that(near_to(last, CHECK_PIXELS(107), PHYSICS_ONE / 8), "a limp body lies on a tile by its radius");
+    round_fallen(110, &first, &last);
+    check_that(near_to(first, CHECK_PIXELS(110), PHYSICS_ONE),
+               "a point that starts nearer than its radius does not jump");
+}
+
+static void leaned_checked(void)
+{
+    s_ragdoll = (PhysicsRagdoll){.count = 2u};
+    point_put(0u, 50, 50, PHYSICS_NO_PARENT);
+    point_put(1u, 50, 30, 0u);
+    s_ragdoll.upright[1] = 1u;
+    const embed_i32 up = EMBED_CALL(physics_ragdoll.leaned, PhysicsCfg, .ragdoll = &s_ragdoll);
+    s_ragdoll.x[1] = CHECK_PIXELS(70);
+    s_ragdoll.y[1] = CHECK_PIXELS(50);
+    const embed_i32 right = EMBED_CALL(physics_ragdoll.leaned, PhysicsCfg, .ragdoll = &s_ragdoll);
+    s_ragdoll.x[1] = CHECK_PIXELS(30);
+    const embed_i32 left = EMBED_CALL(physics_ragdoll.leaned, PhysicsCfg, .ragdoll = &s_ragdoll);
+    check_that(
+        near_to(up, 0, 16) && near_to(right, PHYSICS_PI / 2, 16) && near_to(left, -PHYSICS_PI / 2, 16),
+        "a body that lies toward x leans a quarter turn, and one that lies the other way leans less a quarter turn");
+}
+
 static void reach_checked(void)
 {
     s_ragdoll = (PhysicsRagdoll){.count = 4u};
@@ -687,6 +814,9 @@ int program_main(int word_count, char **words)
     fallen_checked(2.0, PHYSICS_ONE / 10);
     fallen_checked(0.0, PHYSICS_ONE / 2);
     surface_checked();
+    firm_checked();
+    round_checked();
+    leaned_checked();
     reach_checked();
     reach_lanes_checked();
     return check_ended();

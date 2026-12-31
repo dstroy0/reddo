@@ -44,7 +44,7 @@ _Static_assert(REDDO2D_WORLD_DRAW_GUI == (REDDO2D_WORLD_KINDS - 1u), "the draw o
 
 // The steps of the blend of the live limbs of an instance after a change of its sprite. The limbs go from the pose of
 // the last sprite to the pose of the new sprite in these steps, 50 ms at 60 steps a second
-#define REDDO2D_BLEND_TICKS 3
+#define REDDO2D_BLEND_TICKS 6
 
 // The ragdolls that the instances of a world hold at once. Then the reach of an impulse from the place of `other`, in
 // which a point takes the whole impulse. A point past it takes half
@@ -109,7 +109,7 @@ _Static_assert(REDDO2D_EVENTS <= 65535u, "the place of a rule must fit a run");
 // The turn of the sprite of an instance is in degrees in 16.16. Its cosine and its sine are in 16.16 too, and the
 // write of the turn works out the two.
 //
-// The strength and the damping of the ragdoll of an instance come next. Then come its
+// The strength, the damping and the tone of the ragdoll of an instance come next. Then come its
 // angle and its spin, and its inverse mass and inverse inertia, as includes/reddo/physics gives them. Last is the place
 // of its ragdoll, REDDO2D_NONE for none.
 //
@@ -174,6 +174,7 @@ typedef struct
     embed_i32 depth[REDDO2D_INSTANCES];
     embed_i32 strength[REDDO2D_INSTANCES];
     embed_i32 damping[REDDO2D_INSTANCES];
+    embed_i32 tone[REDDO2D_INSTANCES];
     embed_i32 phy_rotation[REDDO2D_INSTANCES];
     embed_i32 phy_angular_velocity[REDDO2D_INSTANCES];
     embed_i32 inverse_mass[REDDO2D_INSTANCES];

@@ -63,6 +63,10 @@ static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, Ra
     embed_i32 strength[PHYSICS_POINTS];
     embed_i32 weight[PHYSICS_POINTS];
     ragdoll_weighted(ragdoll, count, weight);
+    // a drive moves a foot over the ground as a step does, and thus the friction has the share that the drives leave
+    const embed_i32 loose = PHYSICS_ONE - args->stiffness;
+    const embed_i32 grip = ragdoll_share(args->static_friction, loose);
+    const embed_i32 rub = ragdoll_share(args->dynamic_friction, loose);
     const embed_i32 tone = (args->tone > PHYSICS_TONE) ? args->tone : PHYSICS_TONE;
     for (unsigned int at = 0u; at < count; at += 1u)
     {
@@ -77,6 +81,7 @@ static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, Ra
         // a root keeps its place in a joint, and is heavy by the stiffness in a link
         const embed_i32 share = ragdoll->parent_share[at];
         step->weight[at] = jointed ? weight[at] : ragdoll_share(weight[at], PHYSICS_ONE - args->stiffness);
+        step->led[at] = ragdoll_share(weight[at], loose);
         step->based[at] = based ? -1 : 0;
         step->given[at] = ragdoll_share(PHYSICS_ONE - (above ? 0 : args->stiffness), share);
         // a strength is at most the stiffness, and the share that it holds is at most PHYSICS_ONE
@@ -103,10 +108,11 @@ static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, Ra
         step->spring[at] = rigid ? PHYSICS_ONE : (embed_i32)((spring * PHYSICS_ONE) / whole_share);
         step->damper[at] = rigid ? 0 : (embed_i32)((damper * PHYSICS_ONE) / whole_share);
         step->rooted[at] = jointed ? 0 : -1;
-        step->grip_x[at] = args->static_friction;
-        step->grip_y[at] = args->static_friction;
-        step->rub_x[at] = args->dynamic_friction;
-        step->rub_y[at] = args->dynamic_friction;
+        step->radius[at] = (args->stiffness == 0) ? ragdoll->radius[at] : 0;
+        step->grip_x[at] = grip;
+        step->grip_y[at] = grip;
+        step->rub_x[at] = rub;
+        step->rub_y[at] = rub;
         step->back_x[at] = args->restitution;
         step->back_y[at] = args->restitution;
         step->speed_x[at] = (ragdoll->x[at] - ragdoll->x_previous[at]) / (embed_i32)PHYSICS_SUBSTEPS;
@@ -122,8 +128,8 @@ static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, Ra
         step->wide[at] = (((embed_i64)high - (embed_i64)low) > PHYSICS_PI) ? -1 : 0;
         step->limit[at] = (based && (((ragdoll->limited >> at) & 1u) != 0u)) ? -1 : 0;
     }
-    step->static_friction = args->static_friction;
-    step->dynamic_friction = args->dynamic_friction;
+    step->static_friction = grip;
+    step->dynamic_friction = rub;
     step->restitution = args->restitution;
     // twice the gravity of a substep, the least speed into a contact that comes back
     step->rebound_x = (embed_i32)((2 * (embed_i64)ragdoll_size(args->pull_x)) / squares);
@@ -198,8 +204,12 @@ static embed_i64 ragdoll_went(RagdollLever lever, embed_i32 end_x, embed_i32 end
 }
 
 // The joint of the point `at` turned by `angle` radians in 16.16. `end` is the lever of its bone, and `start` the lever
-// of its reference bone. The point, its parent and the base of the joint share the turn by their weights. The sum of
-// the moves times the masses is 0, and so is the sum of their moments. Thus a joint gives the body no speed and no spin
+// of its reference bone. The point, its parent and the base of the joint share the turn by their weights. In a
+// limp body the sum of the moves times the masses is 0, and so is the sum of their moments. Thus a joint gives a limp
+// body no speed and no spin.
+//
+// A strong body leads: the parent and the base take the part of their weight that the stiffness leaves. With the whole
+// weight, each drive pushes back on the drive above it, and a body near the whole stiffness rings
 static void ragdoll_jointed(PhysicsRagdoll *ragdoll, const RagdollStep *step, unsigned int at, embed_i64 angle,
                             RagdollLever end, RagdollLever start)
 {
@@ -208,8 +218,8 @@ static void ragdoll_jointed(PhysicsRagdoll *ragdoll, const RagdollStep *step, un
     const embed_i64 middle_x = -(end.x + start.x);
     const embed_i64 middle_y = -(end.y + start.y);
     const embed_i64 end_weight = step->weight[at];
-    const embed_i64 middle_weight = step->weight[parent] & step->based[at];
-    const embed_i64 start_weight = step->weight[base] & step->based[at];
+    const embed_i64 middle_weight = step->led[parent] & step->based[at];
+    const embed_i64 start_weight = step->led[base] & step->based[at];
     // a lever is inside 2 to the power 18, the sum of two inside 19, and the sum of the squares by a weight inside 56
     const embed_i64 sum = (end_weight * ((end.x * end.x) + (end.y * end.y))) +
                           (middle_weight * ((middle_x * middle_x) + (middle_y * middle_y))) +
@@ -340,8 +350,8 @@ static void ragdoll_surfaced(const PhysicsRagdoll *ragdoll, RagdollStep *step, u
 {
     const embed_i32 x = ragdoll->x[at];
     const embed_i32 y = ragdoll->y[at];
-    const embed_i32 beside = x + ((step->block_x[at] > 0) ? 1 : -1);
-    const embed_i32 under = y + ((step->block_y[at] > 0) ? 1 : -1);
+    const embed_i32 beside = x + step->side_x[at] + ((step->block_x[at] > 0) ? 1 : -1);
+    const embed_i32 under = y + step->side_y[at] + ((step->block_y[at] > 0) ? 1 : -1);
     const PhysicsTileSurface *const across =
         (step->block_x[at] != 0) ? physics_tiles_surface(tiles, beside, step->start_y[at]) : EMBED_NULL;
     const PhysicsTileSurface *const down =
@@ -357,21 +367,65 @@ static void ragdoll_surfaced(const PhysicsRagdoll *ragdoll, RagdollStep *step, u
     step->back_y[at] = (ground.restitution > step->restitution) ? ground.restitution : step->restitution;
 }
 
+// The way that the box `box` goes along one axis against `tiles`, at most `reach`, as a size. A box that starts in a
+// solid tile has no way
+static embed_i32 ragdoll_room(const PhysicsTiles *tiles, PhysicsBox box, embed_i32 across, embed_i32 down)
+{
+    embed_i32 went[2] = {0, 0};
+    (void)EMBED_CALL(physics_tiles.moved, PhysicsCfg, .tiles = tiles, .box = &box, .dx = across, .dy = down,
+                     .went_out = went);
+    const embed_i32 along = (across + down) > 0 ? (went[0] + went[1]) : -(went[0] + went[1]);
+    const embed_i32 most = ragdoll_size(across + down);
+    return (along < 0) ? 0 : ((along > most) ? most : along);
+}
+
+// The box of the point `at` at `x`, `y` against `tiles`, for a move of `across` and `down`. The box goes out from the
+// point by the radius on each side, up to the first solid tile. Thus the body does not go into a tile, and a point that
+// starts nearer than its radius does not jump. A box with no solid tile inside its reach is the point alone, as no
+// contact can stop it
+static PhysicsBox ragdoll_box(const RagdollStep *step, unsigned int at, const PhysicsTiles *tiles, embed_i32 x,
+                              embed_i32 y, embed_i32 across, embed_i32 down)
+{
+    const embed_i32 radius = step->radius[at];
+    PhysicsBox box = {.left = x, .top = y, .right = x + 1, .bottom = y + 1, .body = at};
+    const embed_i32 reach_x = radius + ragdoll_size(across);
+    const embed_i32 reach_y = radius + ragdoll_size(down);
+    PhysicsBox whole = {
+        .left = x - reach_x, .top = y - reach_y, .right = x + reach_x + 1, .bottom = y + reach_y + 1, .body = at};
+    if ((radius == 0) ||
+        (EMBED_CALL(physics_tiles.moved, PhysicsCfg, .tiles = tiles, .box = &whole, .dx = 0, .dy = 0) == 0u))
+    {
+        return box;
+    }
+    const embed_i32 up = ragdoll_room(tiles, box, 0, -radius);
+    const embed_i32 under = ragdoll_room(tiles, box, 0, radius);
+    box.top -= up;
+    box.bottom += under;
+    const embed_i32 left = ragdoll_room(tiles, box, -radius, 0);
+    const embed_i32 right = ragdoll_room(tiles, box, radius, 0);
+    box.left -= left;
+    box.right += right;
+    return box;
+}
+
 // The point `at` moved from its place at the start of the substep against the tiles. The part of each axis of the
 // move that the tiles stop goes into `block`
 static void ragdoll_tiled(PhysicsRagdoll *ragdoll, RagdollStep *step, unsigned int at, const PhysicsTiles *tiles)
 {
-    PhysicsBox box = {.left = step->start_x[at],
-                      .top = step->start_y[at],
-                      .right = step->start_x[at] + 1,
-                      .bottom = step->start_y[at] + 1,
-                      .body = at};
-    (void)EMBED_CALL(physics_tiles.moved, PhysicsCfg, .tiles = tiles, .box = &box,
-                     .dx = ragdoll->x[at] - step->start_x[at], .dy = ragdoll->y[at] - step->start_y[at]);
-    step->block_x[at] = ragdoll->x[at] - box.left;
-    step->block_y[at] = ragdoll->y[at] - box.top;
-    ragdoll->x[at] = box.left;
-    ragdoll->y[at] = box.top;
+    const embed_i32 across = ragdoll->x[at] - step->start_x[at];
+    const embed_i32 down = ragdoll->y[at] - step->start_y[at];
+    PhysicsBox box = ragdoll_box(step, at, tiles, step->start_x[at], step->start_y[at], across, down);
+    const embed_i32 left = step->start_x[at] - box.left;
+    const embed_i32 up = step->start_y[at] - box.top;
+    const embed_i32 right = (box.right - 1) - step->start_x[at];
+    const embed_i32 under = (box.bottom - 1) - step->start_y[at];
+    (void)EMBED_CALL(physics_tiles.moved, PhysicsCfg, .tiles = tiles, .box = &box, .dx = across, .dy = down);
+    step->block_x[at] = ragdoll->x[at] - (box.left + left);
+    step->block_y[at] = ragdoll->y[at] - (box.top + up);
+    step->side_x[at] = (step->block_x[at] > 0) ? right : -left;
+    step->side_y[at] = (step->block_y[at] > 0) ? under : -up;
+    ragdoll->x[at] = box.left + left;
+    ragdoll->y[at] = box.top + up;
 }
 
 // The point `at` moved by the last links from its place after the contacts, against the tiles. Thus a link does not
@@ -379,15 +433,14 @@ static void ragdoll_tiled(PhysicsRagdoll *ragdoll, RagdollStep *step, unsigned i
 static void ragdoll_relinked(PhysicsRagdoll *ragdoll, const RagdollStep *step, unsigned int at,
                              const PhysicsTiles *tiles)
 {
-    PhysicsBox box = {.left = step->contact_x[at],
-                      .top = step->contact_y[at],
-                      .right = step->contact_x[at] + 1,
-                      .bottom = step->contact_y[at] + 1,
-                      .body = at};
-    (void)EMBED_CALL(physics_tiles.moved, PhysicsCfg, .tiles = tiles, .box = &box,
-                     .dx = ragdoll->x[at] - step->contact_x[at], .dy = ragdoll->y[at] - step->contact_y[at]);
-    ragdoll->x[at] = box.left;
-    ragdoll->y[at] = box.top;
+    const embed_i32 across = ragdoll->x[at] - step->contact_x[at];
+    const embed_i32 down = ragdoll->y[at] - step->contact_y[at];
+    PhysicsBox box = ragdoll_box(step, at, tiles, step->contact_x[at], step->contact_y[at], across, down);
+    const embed_i32 left = step->contact_x[at] - box.left;
+    const embed_i32 up = step->contact_y[at] - box.top;
+    (void)EMBED_CALL(physics_tiles.moved, PhysicsCfg, .tiles = tiles, .box = &box, .dx = across, .dy = down);
+    ragdoll->x[at] = box.left + left;
+    ragdoll->y[at] = box.top + up;
 }
 
 // The speed that a contact takes from a point: the depth `block` that it stops, and the part of the move `went` toward
@@ -398,16 +451,18 @@ static embed_i32 ragdoll_pressed(embed_i32 block, embed_i32 went)
     return (block != 0) ? (ragdoll_size(block) + ((toward > 0) ? toward : 0)) : 0;
 }
 
-// The point `at` kept above the floor `floor`, 0 for none, and its contacts. The depth below the floor goes into
-// `block`, and the whole speed that the contact takes goes into `press`. Static friction cancels a move along a contact
-// up to its share of the press
+// The point `at` kept above the floor `floor` by its radius, 0 for no floor, and its contacts. A point that starts
+// nearer the floor than its radius goes no nearer. The depth below that place goes into `block`, and the whole speed
+// that the contact takes goes into `press`. Static friction cancels a move along a contact up to its share of the press
 static void ragdoll_floored(PhysicsRagdoll *ragdoll, RagdollStep *step, unsigned int at, embed_i32 floor)
 {
-    const int below = (floor != 0) && (ragdoll->y[at] > floor);
-    const embed_i32 block_y = step->block_y[at] + (below ? (ragdoll->y[at] - floor) : 0);
+    const embed_i32 room = (step->start_y[at] < floor) ? (floor - step->start_y[at]) : 0;
+    const embed_i32 ground = floor - ((room < step->radius[at]) ? room : step->radius[at]);
+    const int below = (floor != 0) && (ragdoll->y[at] > ground);
+    const embed_i32 block_y = step->block_y[at] + (below ? (ragdoll->y[at] - ground) : 0);
     const embed_i32 block_x = step->block_x[at];
     step->block_y[at] = block_y;
-    ragdoll->y[at] = below ? floor : ragdoll->y[at];
+    ragdoll->y[at] = below ? ground : ragdoll->y[at];
     step->press_x[at] = ragdoll_pressed(block_x, ragdoll->x[at] - step->start_x[at]);
     step->press_y[at] = ragdoll_pressed(block_y, ragdoll->y[at] - step->start_y[at]);
     const embed_i32 grip_y = ragdoll_share(step->press_y[at], step->grip_y[at]);

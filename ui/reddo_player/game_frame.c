@@ -7,13 +7,27 @@
 //
 // The view is at the pixels of the window, and the crop of the game can open it past its sides (runner.h). The box of
 // its dirty tiles goes into the frame, and the texts draw over it. The system shows that box. A wake after a save
-// begins the game again first, and a wake while the files refuse does nothing
+// begins the game again first, and a wake while the files refuse does nothing.
+//
+// A play again is a line of steps as wide as the window. A drag goes to the step under the pointer, the arrows go one
+// step, and Space stops the play or lets it go on. A step before this one begins the world again, and gives it the same
+// inputs up to that step. Thus each step is the step of the play, bit for bit
 #include "game_compositor.h"
 
+#include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 
 // the pause of the pacer where the system has no refresh to wait for
 #define GAME_PAUSE_MS 16ULL
+
+// the most time that one wake steps toward the step of a drag, so that the window answers in a long play
+#define GAME_SEEK_NS 12000000ULL
+
+// the bar of the steps of a play again that a reader has hold of. These are its height in pixels, the color of its
+// line and the color of its steps so far
+#define GAME_BAR 4u
+#define GAME_BAR_LINE 0xff505050u
+#define GAME_BAR_STEPS 0xffe0e0e0u
 
 void game_input_applied(void *context, const Input *input)
 {
@@ -21,12 +35,62 @@ void game_input_applied(void *context, const Input *input)
     EMBED_CALL(reddo2d_runner.input, Reddo2dRunnerCfg, .runner = &game->runner, .input = input);
 }
 
-// an input of the window: to the world and to the record, but not in a play again, which takes its inputs from its file
+// 1 where the name of the key of `input` is `name`
+static int game_key_is(const Input *input, const char *name)
+{
+    return (input->type == INPUT_KEY_PRESSED) &&
+           EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = input->name, .other = name, .cap = 16u);
+}
+
+// The reader takes hold of the play again of `game`. It pauses, on its way to the step `step`, at most the one after
+// its last
+static void game_seek(GameCompositor *game, unsigned long long step)
+{
+    const unsigned long long end = game->replay.last + 1ULL;
+    game->held = 1u;
+    game->paused = 1u;
+    game->sought = (step < end) ? step : end;
+}
+
+// an input of the window in a play again: the drag to a step, the arrows and Space
+static void game_replay_input(GameCompositor *game, const Input *input)
+{
+    const int pressed = input->type == INPUT_DOWN;
+    const int let_go = (input->type == INPUT_UP) || (input->type == INPUT_BLUR);
+    game->dragged = pressed ? 1u : (let_go ? 0u : game->dragged);
+    if ((pressed || (input->type == INPUT_MOVED)) && (game->dragged != 0u) && (game->frame.width != 0u))
+    {
+        const unsigned long long width = game->frame.width;
+        // a drag past a side of the window stays at that end of the play. A place that is not below 0 fits its count
+        const unsigned long long x = (input->x > 0) ? (unsigned long long)input->x : 0ULL;
+        game_seek(game, ((x + 1ULL) >= width) ? ~0ULL : ((x * (game->replay.last + 1ULL)) / width));
+    }
+    const unsigned long long here = (game->paused != 0u) ? game->sought : game->runner.steps;
+    if (game_key_is(input, "Left"))
+    {
+        game_seek(game, (here != 0ULL) ? (here - 1ULL) : 0ULL);
+    }
+    if (game_key_is(input, "Right"))
+    {
+        game_seek(game, here + 1ULL);
+    }
+    if (game_key_is(input, "Space") && (input->repeat == 0u))
+    {
+        const unsigned int goes_on = game->paused;
+        // a play at its end goes on from its start
+        const int over = (here > game->replay.last) || (game->runner.world.ended != 0u);
+        game_seek(game, ((goes_on != 0u) && over) ? 0ULL : here);
+        game->paused = (goes_on != 0u) ? 0u : 1u;
+    }
+}
+
+// an input of the window: to the world and to the record. A play again takes the inputs of its world from its file
 static void game_input(const EachInputCfg *args)
 {
     GameCompositor *const game = (GameCompositor *)args->context;
     if (game->replay_mode == GAME_REPLAY_PLAY)
     {
+        game_replay_input(game, args->input);
         return;
     }
     if (game->replay_mode == GAME_REPLAY_RECORD)
@@ -70,6 +134,73 @@ static unsigned int game_stepped(GameCompositor *game)
     const unsigned int going = (game->replay_mode == GAME_REPLAY_NONE) ? 1u : game_digest_kept(game, step);
     const int past = (game->replay_mode == GAME_REPLAY_PLAY) && (game->runner.steps > game->replay.last);
     return ((ended == 0u) && (going != 0u) && !past) ? 1u : 0u;
+}
+
+// The paused play again of `game` taken toward its step `sought`, with no sound, for GAME_SEEK_NS at most. The answer
+// is 1 where the world is at that step, else 0, and the next wake goes on
+static int game_sought(GameCompositor *game)
+{
+    Reddo2dRunner *const runner = &game->runner;
+    if (game->sought < runner->steps)
+    {
+        EMBED_CALL(reddo2d_runner.rewound, Reddo2dRunnerCfg, .runner = runner);
+        EMBED_CALL(reddo2d_replay.rewound, Reddo2dReplayCfg, .replay = &game->replay);
+        game->whole = 1u;
+    }
+    const unsigned long long from = platform_clock_ns();
+    runner->quiet = 1u;
+    while ((runner->steps < game->sought) && ((platform_clock_ns() - from) < GAME_SEEK_NS))
+    {
+        game->whole = 1u;
+        // a game that ends before the last step of its record has no step after it
+        game->sought = (game_stepped(game) == 0u) ? runner->steps : game->sought;
+    }
+    runner->quiet = 0u;
+    return runner->steps >= game->sought;
+}
+
+// The steps of `game` that its clock gives. A play again that a reader has hold of waits at its last
+// step, and another one ends there. The
+// answer is 1 where the scene can draw, or 0 on the way to the step of a drag
+static int game_advanced(GameCompositor *game)
+{
+    const int seeks = (game->held != 0u) && ((game->paused != 0u) || (game->sought < game->runner.steps));
+    if (seeks && !game_sought(game))
+    {
+        return 0;
+    }
+    const unsigned int steps = EMBED_CALL(reddo2d_runner.due, Reddo2dRunnerCfg, .runner = &game->runner);
+    if (game->paused != 0u)
+    {
+        // the time of the wait gives no step as the play goes on, and the scene stands still
+        game->runner.clock.remaining = 0.0F;
+        game->ended = game->differs;
+        return 1;
+    }
+    for (unsigned int step = 0u; (step < steps) && (game->ended == 0u) && (game->paused == 0u); step += 1u)
+    {
+        const unsigned int over = (game_stepped(game) == 0u) ? 1u : 0u;
+        const int stays = (game->held != 0u) && (game->differs == 0u);
+        game->paused = stays ? over : 0u;
+        game->ended = stays ? 0u : over;
+        // the bar of the steps moves with each step
+        game->whole = (game->held != 0u) ? 1u : game->whole;
+    }
+    game->sought = game->runner.steps;
+    return 1;
+}
+
+// the bar of the steps of a play again that a reader has hold of, over the foot of the frame
+static void game_bar_drawn(GameCompositor *game)
+{
+    Raster *const frame = &game->frame;
+    const unsigned long long done = (game->runner.steps * frame->width) / (game->replay.last + 1ULL);
+    // the sides of a frame are far inside an int
+    const int top = (int)(frame->height - GAME_BAR);
+    EMBED_CALL(raster_rect_color.fill, RasterRectColorCfg, .raster = frame,
+               .rect = {0, top, (int)frame->width, (int)GAME_BAR}, .color = GAME_BAR_LINE);
+    EMBED_CALL(raster_rect_color.fill, RasterRectColorCfg, .raster = frame, .rect = {0, top, (int)done, (int)GAME_BAR},
+               .color = GAME_BAR_STEPS);
 }
 
 // 1 where the view of `game` and its texts have the whole scale `scale` and the fit of a window of `width` by `height`
@@ -158,6 +289,10 @@ static void game_shown(GameCompositor *game)
         return;
     }
     const Rect written = game_framed(game, clip, made, whole);
+    if (whole && (game->held != 0u))
+    {
+        game_bar_drawn(game);
+    }
     if (whole)
     {
         EMBED_CALL(system_raster.present, SystemRasterCfg, .system = game->system, .raster = frame);
@@ -188,17 +323,16 @@ static void game_woken(void *context)
     {
         return;
     }
-    const unsigned int steps = EMBED_CALL(reddo2d_runner.due, Reddo2dRunnerCfg, .runner = &game->runner);
-    for (unsigned int step = 0u; (step < steps) && (game->ended == 0u); step += 1u)
-    {
-        game->ended = (game_stepped(game) == 0u) ? 1u : 0u;
-    }
+    const int draws = game_advanced(game);
     if (game->ended != 0u)
     {
         EMBED_CALL(system_table.close, SystemCfg, .system = game->system);
         return;
     }
-    game_shown(game);
+    if (draws)
+    {
+        game_shown(game);
+    }
 }
 
 // the client sized: the frame takes the size, within the pixels of its cell

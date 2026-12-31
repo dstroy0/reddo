@@ -194,6 +194,10 @@ typedef struct
 // `mass` is the mass of the bone from the parent to the point, as a rod, from 0 to PHYSICS_BONE_MASS_MOST. The mass of
 // a root is a lump at the root. Each end of a bone takes half of its mass.
 //
+// `radius` is the thickness of the body about
+// the point, at 0 or above. A contact of a limp body, whose stiffness is 0, keeps the point that far from a surface. A
+// point that starts nearer goes no nearer. A body with a stiffness stands on its points.
+//
 // Next are the batches of the joints that physics_ragdoll_batched gives. `order` holds the point of each joint, in the
 // order of the batches. Each batch ends at its `batch_end` in `order`, and `batches` counts them. `parent_share` holds
 // the share of the move of a link that the parent of each point takes, by the masses of the two ends.
@@ -217,6 +221,7 @@ typedef struct
     embed_i32 target_y_previous[PHYSICS_POINTS];
     embed_i32 rest[PHYSICS_POINTS];
     embed_i32 mass[PHYSICS_POINTS];
+    embed_i32 radius[PHYSICS_POINTS];
     unsigned char parent[PHYSICS_POINTS];
     unsigned char upright[PHYSICS_POINTS];
     unsigned int count;
@@ -422,6 +427,10 @@ void physics_ragdoll_limited(const PhysicsCfg *args);
 // of the point from its reference bone, at the length of the link. `mirrored` 1 gives each limit as a mirror gives it,
 // and a point with no limit gives its own place twice
 void physics_ragdoll_spanned(const PhysicsCfg *args);
+// The lean of the body of `ragdoll` in radians in 16.16, from -pi up to pi. It is the angle from straight up to the
+// line from the root to the last upright point, and a positive angle leans toward x. A ragdoll with no upright point
+// has 0
+embed_i32 physics_ragdoll_leaned(const PhysicsCfg *args);
 
 struct PhysicsCfg
 {
@@ -560,8 +569,10 @@ typedef struct
     void (*reached_scalar)(const PhysicsCfg *args);
     void (*limited)(const PhysicsCfg *args);
     void (*spanned)(const PhysicsCfg *args);
+    embed_i32 (*leaned)(const PhysicsCfg *args);
 } PhysicsRagdollNs;
-EMBED_TABLE_LAYOUT(PhysicsRagdollNs, stepped, stepped_scalar, batched, reached, reached_scalar, limited, spanned);
+EMBED_TABLE_LAYOUT(PhysicsRagdollNs, stepped, stepped_scalar, batched, reached, reached_scalar, limited, spanned,
+                   leaned);
 EMBED_TABLE_STORAGE PhysicsRagdollNs physics_ragdoll EMBED_UNUSED = {
     .stepped = physics_ragdoll_stepped,
     .stepped_scalar = physics_ragdoll_stepped_scalar,
@@ -570,6 +581,7 @@ EMBED_TABLE_STORAGE PhysicsRagdollNs physics_ragdoll EMBED_UNUSED = {
     .reached_scalar = physics_ragdoll_reached_scalar,
     .limited = physics_ragdoll_limited,
     .spanned = physics_ragdoll_spanned,
+    .leaned = physics_ragdoll_leaned,
 };
 
 #endif

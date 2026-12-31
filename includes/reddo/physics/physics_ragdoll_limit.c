@@ -129,3 +129,17 @@ void physics_ragdoll_spanned(const PhysicsCfg *args)
         span[3] = (embed_i32)(ragdoll->y[parent] + ((length * physics_sine(reference + high)) >> PHYSICS_FINE_SHIFT));
     }
 }
+
+embed_i32 physics_ragdoll_leaned(const PhysicsCfg *args)
+{
+    const PhysicsRagdoll *const ragdoll = args->ragdoll;
+    const unsigned int count = (ragdoll->count < PHYSICS_POINTS) ? ragdoll->count : PHYSICS_POINTS;
+    unsigned int top = 0u;
+    for (unsigned int at = 1u; at < count; at += 1u)
+    {
+        top = (ragdoll->upright[at] != 0u) ? at : top;
+    }
+    // up is the first axis of the angle, and x the second. An angle inside half a turn fits 32 bits
+    return (embed_i32)limit_angle((embed_i64)ragdoll->y[0] - (embed_i64)ragdoll->y[top],
+                                  (embed_i64)ragdoll->x[top] - (embed_i64)ragdoll->x[0]);
+}

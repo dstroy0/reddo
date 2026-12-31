@@ -428,7 +428,8 @@ the body as its reference bone. Thus a hit bends the joints that it lands on, an
 
 Then each joint stays inside its limits, the links hold, and the solid tiles and the floor of the room stop the points.
 Last, the links hold again after the stops. Thus a foot that holds to the floor does not pull its leg apart. A root with
-a strong drive is heavy, and the links move it little.
+a strong drive is heavy, and the links move it little. The turn of a joint moves the points above it by the part that
+the strength leaves. Thus a strong body leads its limbs, and a limp body swings with them.
 
 A drive is a spring with a damper, as the physics constraint of Spine has. The `strength` is the part of the gap to the
 pose that the spring closes in one step. A `strength` of 1 holds the pose rigidly. The `damping` is a part of the
@@ -462,13 +463,21 @@ A point that hits a contact faster than twice its gravity in a substep comes bac
 contact takes energy from the body and gives it none. Thus a foot plants, slides a little, and a body that falls bounces
 little and comes to rest.
 
+The two frictions take the part that the `strength` leaves. A strong body moves its feet as a step does, and friction does
+not hold a foot away from its pose.
+
+A limp body has the thickness that its skeleton draws. A contact keeps each point off the tile by half the stroke of its
+limb, and a head by its radius. A point that is nearer as the body goes limp stays there, and thus it does not jump. A
+body with a strength stands on the points of its pose.
+
 At a strength of 0 the ragdoll falls limp, as a fighter falls when a hit lands on it. At that step the body takes the
 speed and the spin of the instance, and the limbs keep their own motion. The body then flies with the whole gravity, and
 no drive pulls the root. The joints of a limp body give it no speed and no spin.
 
 A joint below the joints on the root keeps the `tone`. At 1/64 it is less than the weight of a limb. Thus the body folds
 where it lands, inside its limits. A higher `tone` springs the limbs toward the pose of the sprite, and a low `damping`
-lets them swing past it. Thus a body can fold about a hit and open again in the air.
+lets them swing past it. Thus a body can fold about a hit and open again in the air. A rule can set the `tone` to 0 as the
+body lands, and the body then crumples.
 
 While the body is limp, the instance moves across under the root. At the step its strength
 comes back, the instance moves across to the root, and the pose rises from there.
@@ -497,7 +506,9 @@ impulse moves a heavy body less, and a hit high on the body turns it.
 
 The spin turns the body, and the pose of a ragdoll turns about its center. A body on the floor has no spin, and a
 body that stands springs back upright by its `strength`. At the step that a ragdoll falls limp, each point takes the
-speed and the spin of the body. At the step that it rises, the body is upright with no spin.
+speed and the spin of the body. The angle of a limp body is the lean of the line from its root to its head, from -180 to
+180 degrees. Thus a rule can choose the way up from the back or from the front. At the step that it rises, the body is
+upright with no spin.
 
 Each `ik` of the skeleton is a reach of its limb, as [the skeleton format](skeleton_format.md) gives it. In each step, before the springs,
 the reach turns the pose of the limb toward a place. The end goes to the place, and the joint keeps the length of each
@@ -822,8 +833,8 @@ An action or a condition is a chain: who it moves, a dot, the verb, and the valu
 The variables that the world keeps are `x`, `y`, `hspeed`, `vspeed`, `speed`, `direction`, `gravity`,
 `gravity_direction`, `friction`, `image_index`, `image_speed`, `image_xscale`, `image_yscale`, `image_alpha`, `depth`,
 `visible`, `sprite_index`, `mask_index`, `strength`, `damping`, `phy_mass`, `phy_rotation`, `phy_angular_velocity`,
-`image_angle`, `local_x`, `local_y`, `local_xscale`, `local_yscale`, `local_angle` and `active_self`. `sprite_index` and `mask_index`
-take a sprite, and they take `set` alone. A `strength` or a `damping`
+`image_angle`, `local_x`, `local_y`, `local_xscale`, `local_yscale`, `local_angle`, `active_self` and `tone`. `sprite_index` and `mask_index`
+take a sprite, and they take `set` alone. A `strength`, a `damping` or a `tone`
 stays from 0 to 1. A place or a speed can have `px` before it, and a turn can have `deg` or `rad` before it.
 
 A scale and an `image_angle` keep the value that a rule writes. An `add` that takes an `image_angle` past 32767 or below

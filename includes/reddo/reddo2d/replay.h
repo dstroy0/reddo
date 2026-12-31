@@ -73,6 +73,8 @@ unsigned int reddo2d_replay_written(const Reddo2dReplayCfg *args);
 unsigned int reddo2d_replay_read(const Reddo2dReplayCfg *args);
 // Each input of the play again before the step `step` given to `input_put` with `context`. The answer is their count
 unsigned int reddo2d_replay_given(const Reddo2dReplayCfg *args);
+// the play again set back to its first line, for a world that begins again
+void reddo2d_replay_rewound(const Reddo2dReplayCfg *args);
 // Whether the digest `digest` after the step `step` is the digest of the record: 1, or 0 where it differs. A step with
 // no digest in the record is 1
 unsigned int reddo2d_replay_checked(const Reddo2dReplayCfg *args);
@@ -103,8 +105,9 @@ typedef struct
     unsigned int (*given)(const Reddo2dReplayCfg *args);
     unsigned int (*checked)(const Reddo2dReplayCfg *args);
     void (*ended)(const Reddo2dReplayCfg *args);
+    void (*rewound)(const Reddo2dReplayCfg *args);
 } Reddo2dReplayNs;
-EMBED_TABLE_LAYOUT(Reddo2dReplayNs, begun, input_put, digest_put, written, read, given, checked, ended);
+EMBED_TABLE_LAYOUT(Reddo2dReplayNs, begun, input_put, digest_put, written, read, given, checked, ended, rewound);
 EMBED_TABLE_STORAGE Reddo2dReplayNs reddo2d_replay EMBED_UNUSED = {
     .begun = reddo2d_replay_begun,
     .input_put = reddo2d_replay_input_put,
@@ -114,6 +117,7 @@ EMBED_TABLE_STORAGE Reddo2dReplayNs reddo2d_replay EMBED_UNUSED = {
     .given = reddo2d_replay_given,
     .checked = reddo2d_replay_checked,
     .ended = reddo2d_replay_ended,
+    .rewound = reddo2d_replay_rewound,
 };
 
 #endif

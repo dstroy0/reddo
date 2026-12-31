@@ -124,6 +124,8 @@ typedef struct
 // Then it holds the clock of the steps, its last read, and the steps since the start. Then it holds the mixer of the
 // sounds of the play, the device that plays it, and the owner of the cells of the runner.
 //
+// `quiet` is 1 while the steps put no sound into the mixer, as a play again goes to another step.
+//
 // Then comes the profile that the steps and the draw fill, EMBED_NULL for none. A begin sets it to EMBED_NULL. Last is
 // the view of an editor, whose width is 0 while the runner shows the view of the game
 typedef struct
@@ -145,6 +147,7 @@ typedef struct
     PhysicsClock clock;
     unsigned long long clock_ns;
     unsigned long long steps;
+    unsigned int quiet;
     AudioMixer mixer;
     AudioDevice device;
     const CellOwner *owner;
@@ -197,6 +200,9 @@ void reddo2d_runner_started(const Reddo2dRunnerCfg *args);
 // The clock of `runner` begun at the speed of its game, with no step and no rest. The mixer begins with no sound. An
 // editor holds the world of the runner as it began, and draws it
 void reddo2d_runner_held(const Reddo2dRunnerCfg *args);
+// The world of `runner` begun again from the game that the runner holds, at step 0. Each key and each pad is up. The
+// files do not read again. The speed and the sounds go on, and the caller asks for a whole draw next
+void reddo2d_runner_rewound(const Reddo2dRunnerCfg *args);
 // The mixer of `runner` begun on the sounds of the play, in the state `sound` of audio.h. The device of the system then
 // opens where the play has a sound. A system with no device gives no sound
 void reddo2d_runner_sounded(const Reddo2dRunnerCfg *args);
@@ -279,9 +285,10 @@ typedef struct
     void (*fitted)(const Reddo2dRunnerCfg *args);
     Rect (*filled)(const Reddo2dRunnerCfg *args);
     Rect (*stretched)(const Reddo2dRunnerCfg *args);
+    void (*rewound)(const Reddo2dRunnerCfg *args);
 } Reddo2dRunnerNs;
 EMBED_TABLE_LAYOUT(Reddo2dRunnerNs, begun, rescaled, scale, started, held, due, input, stepped, drawn, ended, sounded,
-                   moved, share, fitted, filled, stretched);
+                   moved, share, fitted, filled, stretched, rewound);
 EMBED_TABLE_STORAGE Reddo2dRunnerNs reddo2d_runner EMBED_UNUSED = {
     .begun = reddo2d_runner_begun,
     .rescaled = reddo2d_runner_rescaled,
@@ -299,6 +306,7 @@ EMBED_TABLE_STORAGE Reddo2dRunnerNs reddo2d_runner EMBED_UNUSED = {
     .fitted = reddo2d_runner_fitted,
     .filled = reddo2d_runner_filled,
     .stretched = reddo2d_runner_stretched,
+    .rewound = reddo2d_runner_rewound,
 };
 
 #endif
