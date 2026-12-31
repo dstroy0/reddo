@@ -1020,7 +1020,7 @@ void pixel_view_moved(PixelWindow *window, const Input *input)
         doc->scroll_y = window->held_scroll_y + (float)(input->y - window->held_y);
         window->owed = 1;
     }
-    else if (window->held == PIXEL_HELD_CHANNEL)
+    else if ((window->held == PIXEL_HELD_CHANNEL) || (window->held == PIXEL_HELD_TIMELINE))
     {
         pixel_panes_moved(window, input);
     }
@@ -1081,9 +1081,9 @@ void pixel_view_released(PixelWindow *window, const Input *input)
         }
         studio_settled(studio);
     }
-    if (window->held == PIXEL_HELD_CHANNEL)
+    if ((window->held == PIXEL_HELD_CHANNEL) || (window->held == PIXEL_HELD_TIMELINE))
     {
-        pixel_panes_released(window);
+        pixel_panes_released(window, input);
     }
     s_view.float_held = 0u;
     window->held = PIXEL_HELD_NONE;

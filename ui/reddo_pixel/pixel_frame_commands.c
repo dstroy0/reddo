@@ -104,6 +104,159 @@ static int cels_copied(const PixelCommandCfg *args)
     return 1;
 }
 
+#define CARRY_MOVE 0u
+#define CARRY_COPY 1u
+// the frames that one command can put after the last one
+#define FRAMES_MORE 999
+
+// whether the cels of the layer `from` can go to the layer `to`: the same kind of cel, and no layer without clear
+// pixels
+static int cels_fit(const PixelSprite *sprite, unsigned int from, unsigned int to)
+{
+    const PixelLayer one = pixel_layer(sprite, from);
+    const PixelLayer other = pixel_layer(sprite, to);
+    return (from == to) || ((one.type == other.type) && (one.tileset == other.tileset) &&
+                            (((one.flags | other.flags) & PIXEL_BACKGROUND) == 0u));
+}
+
+// a cel put at a place of the table, which takes over the reference of its image
+static void cel_replaced(PixelSprite *sprite, unsigned int layer, unsigned int frame, const PixelCel *cel)
+{
+    pixel_image_free(pixel_cel(sprite, layer, frame).image);
+    pixel_cel_changed(sprite, layer, frame, cel);
+}
+
+// The cels of the range with their first one at the frame and the layer of the words. Frames past the end are new. A
+// copy on a continuous layer has a link to its cel
+static int cels_carried(const PixelCommandCfg *args)
+{
+    Studio *const studio = args->studio;
+    StudioDoc *const doc = studio_doc(studio);
+    const PixelSprite *const before = studio_sprite(studio);
+    const StudioRange range = studio_range(studio);
+    const unsigned int frames = (range.frame_to - range.frame_from) + 1u;
+    const unsigned int layers = (range.layer_to - range.layer_from) + 1u;
+    const int frame = pixel_word_number(args, 0u, 0);
+    const int layer = pixel_word_number(args, 1u, (int)range.layer_from);
+    if (before->layers == 0u)
+    {
+        return studio_refused(studio, STUDIO_SAY_LAYER_NONE, EMBED_NULL);
+    }
+    if (!pixel_words_good(args) || (frame < 1) || (frame > ((int)before->frames + FRAMES_MORE)))
+    {
+        return studio_refused(studio, STUDIO_SAY_NUMBER, args->words[0]);
+    }
+    if ((layer < 0) || (((unsigned int)layer + layers) > before->layers))
+    {
+        return studio_refused(studio, STUDIO_SAY_LAYER_UNKNOWN, (args->count > 1u) ? args->words[1] : "");
+    }
+    const unsigned int first = (unsigned int)frame - 1u;
+    const unsigned int row = (unsigned int)layer;
+    for (unsigned int at = 0u; at < layers; at += 1u)
+    {
+        if (!cels_fit(before, range.layer_from + at, row + at))
+        {
+            return studio_refused(studio, STUDIO_SAY_CELS_UNFIT, EMBED_NULL);
+        }
+    }
+    PixelCel *const cels = (PixelCel *)pixel_work((unsigned long long)frames * layers * EMBED_SIZEOF(PixelCel));
+    PixelSprite *const sprite = (cels != EMBED_NULL) ? pixel_command_edit(args) : EMBED_NULL;
+    if ((sprite == EMBED_NULL) || (((first + frames) > sprite->frames) &&
+                                   !pixel_frames_opened(sprite, sprite->frames, first + frames - sprite->frames)))
+    {
+        pixel_cell_free(cels);
+        return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
+    }
+    // each cel leaves the table before the first one goes in, as the two places can lie over each other
+    for (unsigned int at = 0u; at < (frames * layers); at += 1u)
+    {
+        const unsigned int from_layer = range.layer_from + (at / frames);
+        const unsigned int from_frame = range.frame_from + (at % frames);
+        PixelCel cel = pixel_cel(sprite, from_layer, from_frame);
+        const int same = from_layer == (row + (at / frames));
+        const int linked = same && ((pixel_layer(sprite, from_layer).flags & PIXEL_CONTINUOUS) != 0u);
+        cel.image = (cel.image != EMBED_NULL) ? pixel_image_held(cel.image) : EMBED_NULL;
+        if (args->what == CARRY_MOVE)
+        {
+            cel_replaced(sprite, from_layer, from_frame, &(PixelCel){.opacity = 255u});
+            cel.link = same ? cel.link : 0u;
+        }
+        else if (linked && (cel.image != EMBED_NULL) && (cel.link == 0u))
+        {
+            sprite->links += 1u;
+            cel.link = sprite->links;
+            // the table keeps its own reference
+            pixel_cel_changed(sprite, from_layer, from_frame, &cel);
+        }
+        else
+        {
+            cel.link = linked ? cel.link : 0u;
+        }
+        cels[at] = cel;
+    }
+    for (unsigned int at = 0u; at < (frames * layers); at += 1u)
+    {
+        cel_replaced(sprite, row + (at / frames), first + (at % frames), &cels[at]);
+    }
+    pixel_cell_free(cels);
+    doc->layer = row;
+    doc->frame = first;
+    // the selection goes with its cels
+    if (doc->range.kind != STUDIO_RANGE_NONE)
+    {
+        doc->range = (StudioRange){STUDIO_RANGE_CELS, row, row + layers - 1u, first, first + frames - 1u};
+    }
+    return 1;
+}
+
+// the frames of the range once more, before the frame of the word
+static int frames_copied(const PixelCommandCfg *args)
+{
+    Studio *const studio = args->studio;
+    StudioDoc *const doc = studio_doc(studio);
+    const StudioRange range = studio_range(studio);
+    const unsigned int count = (range.frame_to - range.frame_from) + 1u;
+    const int to = pixel_word_number(args, 0u, 0);
+    if (!pixel_words_good(args) || (to < 1) || (to > ((int)studio_sprite(studio)->frames + 1)))
+    {
+        return studio_refused(studio, STUDIO_SAY_NUMBER, args->words[0]);
+    }
+    const unsigned int place = (unsigned int)to - 1u;
+    PixelSprite *const sprite = pixel_command_edit(args);
+    if ((sprite == EMBED_NULL) || !pixel_frames_opened(sprite, place, count))
+    {
+        return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
+    }
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        // the new frames move those after them
+        const unsigned int old = range.frame_from + at;
+        const unsigned int from = (old >= place) ? (old + count) : old;
+        pixel_duration_put(sprite, place + at, pixel_duration(sprite, from));
+        for (unsigned int layer = 0u; layer < sprite->layers; layer += 1u)
+        {
+            PixelCel cel = pixel_cel(sprite, layer, from);
+            const int linked = (pixel_layer(sprite, layer).flags & PIXEL_CONTINUOUS) != 0u;
+            if (cel.image == EMBED_NULL)
+            {
+                continue;
+            }
+            if (linked && (cel.link == 0u))
+            {
+                sprite->links += 1u;
+                cel.link = sprite->links;
+                pixel_cel_changed(sprite, layer, from, &cel);
+            }
+            cel.image = pixel_image_held(cel.image);
+            cel.link = linked ? cel.link : 0u;
+            pixel_cel_changed(sprite, layer, place + at, &cel);
+        }
+    }
+    doc->frame = place;
+    doc->range = (StudioRange){0};
+    return 1;
+}
+
 #define CEL_UNLINK 0u
 #define CEL_DELETE 1u
 #define CEL_OPACITY 2u
@@ -462,6 +615,9 @@ static const PixelCommand s_commands[] = {
     {"tag-properties", 2u, 0u, tag_changed, 0u},
     {"reverse-frames", 0u, 0u, reversed, 0u},
     {"move-frame", 1u, 0u, moved, 0u},
+    {"copy-frames", 1u, 0u, frames_copied, 0u},
+    {"move-cels", 1u, 0u, cels_carried, CARRY_MOVE},
+    {"copy-cels", 1u, 0u, cels_carried, CARRY_COPY},
 };
 
 const PixelCommandTable g_pixel_frame_commands = PIXEL_COMMANDS(s_commands);

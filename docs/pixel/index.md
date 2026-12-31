@@ -42,6 +42,10 @@ Each slider then sets one part of the selected colors: red, green, blue, hue, sa
 slider moves it by one. The shading ink and the sort commands take the selected colors too. `select-colors` and
 `palette-red` with the others do the same from the command line.
 
+A drag in the timeline selects frames, layers or cels. A drag from the border of the selection moves it, and with Alt or
+Ctrl at the release it copies. Cels can go past the last frame, and the studio then adds frames. `move-cels`,
+`copy-cels`, `copy-frames` and `copy-layer` do the same from the command line.
+
 F2 makes a tag with the name Loop over the selected frames, and the play then repeats them. A second F2 asks for the
 name, the direction and the repeat of the tag. With no selected frames, F2 removes the loop.
 
@@ -63,6 +67,7 @@ the menu, the keys and `--run`. Two more commands give the window its inputs.
 | `pixel-pointer to tool pencil` | moves the pointer to a tool or an option |
 | `pixel-pointer to item flip-horizontal` | moves it to the next menu or row on the way to a command |
 | `pixel-pointer to color 9` | moves it to a color of the palette by its place |
+| `pixel-pointer to cel 2,0` | moves it to the cel of frame 2 and layer 0. `cel-border` is its left border |
 | `pixel-pointer to pixel 4,7` | moves it to a pixel of the sprite. `--speed 0` moves it at once |
 | `pixel-pointer press`, `release`, `click` | presses and releases its button |
 | `pixel-input "key Ctrl+Z" "text 20 12"` | presses keys and types a text |

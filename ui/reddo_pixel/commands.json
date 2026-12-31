@@ -224,6 +224,7 @@
         { "label": "menu.layer.duplicate-layer", "command": "duplicate-layer" },
         { "label": "menu.layer.merge-down", "command": "merge-down" },
         { "label": "menu.layer.flatten", "command": "flatten" },
+        { "label": "menu.layer.copy-layer", "command": "copy-layer", "args": "<place>" },
         { "label": "menu.layer.move-layer", "command": "move-layer", "args": "<place>" },
         "-",
         { "label": "menu.layer.select-layer", "command": "select-layer", "args": "<name|place>" },
@@ -271,7 +272,10 @@
         { "label": "menu.frame.select-cels", "command": "select-cels", "args": "[from] [to] [layer] [layer]" },
         "-",
         { "label": "menu.frame.reverse-frames", "command": "reverse-frames", "keys": "Alt+I" },
-        { "label": "menu.frame.move-frame", "command": "move-frame", "args": "<frame>" }
+        { "label": "menu.frame.move-frame", "command": "move-frame", "args": "<frame>" },
+        { "label": "menu.frame.copy-frames", "command": "copy-frames", "args": "<frame>" },
+        { "label": "menu.frame.move-cels", "command": "move-cels", "args": "<frame> [layer]" },
+        { "label": "menu.frame.copy-cels", "command": "copy-cels", "args": "<frame> [layer]" }
       ]
     },
     {

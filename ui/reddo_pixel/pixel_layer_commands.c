@@ -51,6 +51,8 @@ static int layer_placed(Studio *studio, PixelSprite *sprite, unsigned int at, un
     }
     pixel_layer_put(sprite, at, &layer);
     doc->layer = at;
+    // the new layer moves those that the selection counts
+    doc->range = (StudioRange){0};
     return 1;
 }
 
@@ -341,35 +343,75 @@ static int tiled(const PixelCommandCfg *args)
                      : pixel_layer_untiled(sprite, layer));
 }
 
+// the selected layers, or the active one, with the groups among them whole: the first, and in `end` the one after them
+static unsigned int layers_ranged(const Studio *studio, unsigned int *end)
+{
+    const PixelSprite *const sprite = studio_sprite(studio);
+    const StudioDoc *const doc = studio_doc(studio);
+    const int ranged = doc->range.kind == STUDIO_RANGE_LAYERS;
+    const unsigned int from = ranged ? doc->range.layer_from : doc->layer;
+    const unsigned int last = ranged ? doc->range.layer_to : doc->layer;
+    unsigned int at = from;
+    while (at <= last)
+    {
+        at = pixel_layer_end(sprite, at);
+    }
+    *end = at;
+    return from;
+}
+
+// the level that a layer gets before the layer `place`
+static unsigned int layer_level(const PixelSprite *sprite, unsigned int place)
+{
+    return (place < sprite->layers) ? pixel_layer(sprite, place).level : 0u;
+}
+
+// The selected layers, or the active one, once more. With `what` 1 they go to the place of the first word, else over
+// themselves
 static int duplicated(const PixelCommandCfg *args)
 {
     Studio *const studio = args->studio;
     StudioDoc *const doc = studio_doc(studio);
-    PixelSprite *const sprite = pixel_command_edit(args);
-    if ((sprite == EMBED_NULL) || (sprite->layers == 0u))
+    const PixelSprite *const before = studio_sprite(studio);
+    if (before->layers == 0u)
     {
-        return 0;
+        return studio_refused(studio, STUDIO_SAY_LAYER_NONE, EMBED_NULL);
     }
-    const unsigned int from = doc->layer;
-    const unsigned int end = pixel_layer_end(sprite, from);
+    unsigned int end = 0u;
+    const unsigned int from = layers_ranged(studio, &end);
     const unsigned int count = end - from;
-    if (!pixel_layers_opened(sprite, end, count))
+    const int to = pixel_word_number(args, 0u, (int)end);
+    if (!pixel_words_good(args) || (to < 0) || ((unsigned int)to > before->layers))
+    {
+        return studio_refused(studio, STUDIO_SAY_LAYER_UNKNOWN, args->words[0]);
+    }
+    const unsigned int place = (unsigned int)to;
+    const unsigned int first = pixel_layer(before, from).level;
+    const unsigned int level = (args->what == 0u) ? first : layer_level(before, place);
+    PixelSprite *const sprite = pixel_command_edit(args);
+    if ((sprite == EMBED_NULL) || !pixel_layers_opened(sprite, place, count))
     {
         return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
     }
     for (unsigned int at = 0u; at < count; at += 1u)
     {
-        PixelLayer layer = pixel_layer(sprite, from + at);
+        // the new layers move those over them
+        const unsigned int old = from + at;
+        const unsigned int source = (old >= place) ? (old + count) : old;
+        PixelLayer layer = pixel_layer(sprite, source);
         layer.flags &= ~PIXEL_BACKGROUND;
-        pixel_layer_put(sprite, end + at, &layer);
+        // no layer of the range lies outside the first one by its level
+        layer.level = (layer.level > first) ? (level + (layer.level - first)) : level;
+        pixel_layer_put(sprite, place + at, &layer);
         for (unsigned int frame = 0u; frame < sprite->frames; frame += 1u)
         {
-            const PixelCel cel = pixel_cel(sprite, from + at, frame);
+            const PixelCel cel = pixel_cel(sprite, source, frame);
             (void)pixel_image_held(cel.image);
-            pixel_cel_changed(sprite, end + at, frame, &cel);
+            pixel_cel_changed(sprite, place + at, frame, &cel);
         }
     }
-    doc->layer = end;
+    doc->layer = place;
+    doc->range = (StudioRange){0};
     return 1;
 }
 
@@ -387,6 +429,7 @@ static int merged(const PixelCommandCfg *args)
     PixelSprite *const sprite = pixel_command_edit(args);
     const int done = (sprite != EMBED_NULL) && pixel_layer_merged(sprite, doc->layer);
     doc->layer -= done ? 1u : 0u;
+    doc->range = (StudioRange){0};
     return done;
 }
 
@@ -396,10 +439,12 @@ static int flattened(const PixelCommandCfg *args)
     char name[PIXEL_NAME];
     name_numbered(name, PIXEL_NAME, "studio.name.layer", 1u);
     studio_doc(args->studio)->layer = 0u;
+    studio_doc(args->studio)->range = (StudioRange){0};
     return (sprite != EMBED_NULL) && pixel_flattened(sprite, name);
 }
 
-// the active layer moved to the place of the first word, inside the group of the layer that was there
+// the selected layers, or the active one, moved to the place of the first word. They go inside the group of the layer
+// that was there
 static int moved(const PixelCommandCfg *args)
 {
     Studio *const studio = args->studio;
@@ -411,11 +456,34 @@ static int moved(const PixelCommandCfg *args)
         return studio_refused(studio, STUDIO_SAY_LAYER_UNKNOWN, args->words[0]);
     }
     const unsigned int place = (unsigned int)to;
-    const unsigned int level = (place < before->layers) ? pixel_layer(before, place).level : 0u;
-    const unsigned int count = pixel_layer_end(before, doc->layer) - doc->layer;
+    const unsigned int level = layer_level(before, place);
+    unsigned int end = 0u;
+    const unsigned int from = layers_ranged(studio, &end);
+    // a layer has no place inside itself
+    if ((place > from) && (place < end))
+    {
+        return studio_refused(studio, STUDIO_SAY_LAYER_UNKNOWN, args->words[0]);
+    }
     PixelSprite *const sprite = pixel_command_edit(args);
-    const int done = (sprite != EMBED_NULL) && pixel_layers_moved(sprite, doc->layer, place, level);
-    doc->layer = !done ? doc->layer : ((place > doc->layer) ? (place - count) : place);
+    // On the way up each layer goes from the place of the first one, and on the way down each from the next place
+    const int up = place > from;
+    unsigned int at = from;
+    unsigned int down = place;
+    int done = sprite != EMBED_NULL;
+    for (unsigned int gone = 0u; done && (gone < (end - from));)
+    {
+        const unsigned int count = pixel_layer_end(sprite, at) - at;
+        done = pixel_layers_moved(sprite, at, down, level);
+        at += up ? 0u : count;
+        down += up ? 0u : count;
+        gone += count;
+    }
+    doc->layer = !done ? doc->layer : (up ? (place - (end - from)) : place);
+    if (done && (doc->range.kind == STUDIO_RANGE_LAYERS))
+    {
+        doc->range.layer_from = doc->layer;
+        doc->range.layer_to = doc->layer + (end - from) - 1u;
+    }
     return done;
 }
 
@@ -446,6 +514,7 @@ static const PixelCommand s_commands[] = {
     {"convert-to-tilemap", 0u, 0u, tiled, 1u},
     {"convert-to-layer", 0u, 0u, tiled, 0u},
     {"duplicate-layer", 0u, 0u, duplicated, 0u},
+    {"copy-layer", 1u, 0u, duplicated, 1u},
     {"merge-down", 0u, 0u, merged, 0u},
     {"flatten", 0u, 0u, flattened, 0u},
     {"move-layer", 1u, 0u, moved, 0u},

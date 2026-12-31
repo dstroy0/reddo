@@ -159,6 +159,7 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Duplicate |  | `duplicate-layer` |
 | Merge Down |  | `merge-down` |
 | Flatten |  | `flatten` |
+| Copy Layer |  | `copy-layer <place>` |
 | Move Layer |  | `move-layer <place>` |
 | Go to Layer |  | `select-layer <name or place>` |
 | Go to Next Layer | `Up` | `next-layer` |
@@ -193,6 +194,9 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Select Cels |  | `select-cels [from] [to] [layer] [layer]` |
 | Reverse Frames | `Alt+I` | `reverse-frames` |
 | Move Frame |  | `move-frame <frame>` |
+| Copy Frames |  | `copy-frames <frame>` |
+| Move Cels |  | `move-cels <frame> [layer]` |
+| Copy Cels |  | `copy-cels <frame> [layer]` |
 
 ## Select
 

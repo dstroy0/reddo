@@ -277,6 +277,27 @@ def studio_checked(names, program):
         for at, (short, long) in enumerate(loops):
             checks.append(("the loop section, %d" % (at + 1), lambda short=short, long=long: sprites_alike(
                 program, frames + short, frames + long)))
+        mark, line, more = ["pencil", "use-tool 1 1 6 1"], ["use-tool 1 5 6 5"], ["new-empty-frame"]
+        first, second = ["layer-name A"] + mark, ["new-layer", "layer-name B"] + line
+        carried = [("cels move past the end", mark + ["move-cels 3"], more * 2 + mark),
+                   ("cels move over their own place", mark + ["new-frame"] + line + ["select-cels 1 2", "move-cels 2"],
+                    more + mark + ["new-frame"] + line),
+                   ("a copy of a cel is its duplicate", mark + ["copy-cels 2"], mark + ["duplicate-cel"]),
+                   ("a copy of a frame is a new frame", mark + ["copy-frames 2"], mark + ["new-frame"]),
+                   ("a copy of a frame goes before others", mark + ["new-frame"] + line + ["copy-frames 1"],
+                    mark + ["new-frame", "new-frame", "go-to-frame 1"] + line + ["go-to-frame 3"] + line),
+                   ("the selected layers move up",
+                    first + second + ["new-layer", "layer-name C", "select-layers 0 1", "move-layer 3"],
+                    ["layer-name C", "new-layer"] + first + second),
+                   ("the selected layers move down",
+                    ["layer-name C"] + ["new-layer"] + first + second + ["select-layers 1 2", "move-layer 0"],
+                    first + second + ["new-layer", "layer-name C"]),
+                   ("a new layer takes the place of the selection",
+                    first + second + ["select-layers 0", "new-layer", "move-layer 0"],
+                    first + second + ["go-to-frame 1", "select-layer 0", "new-layer", "move-layer 0"]),
+                   ("a copy of a layer is its duplicate", mark + ["copy-layer 1"], mark + ["duplicate-layer"])]
+        for name, short, long in carried:
+            checks.append((name, lambda short=short, long=long: sprites_alike(program, short, long)))
         checks.append(("a text of blanks is refused",
                        lambda: refused(program, "The text has no pixels", *sprite, "--run", "insert-text", "  ")))
         checks.append(("a font that is not there is refused",

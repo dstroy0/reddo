@@ -173,9 +173,23 @@ void pixel_prompt_run(const PixelPrompt *prompt)
 
 // ---- the inputs of the door ----
 
+// the two numbers of a place `x,y`
+static int place_read(const char *name, int *across, int *down)
+{
+    const embed_word length = pixel_length(name);
+    const embed_word comma = EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = name, .cap = length, .other = ",");
+    char first[LABEL_MAX_LEN];
+    VerbaLinea line = mmgr_line_over(first, EMBED_SIZEOF(first));
+    (void)mmgr_line_put_n(&line, name, comma);
+    (void)mmgr_line_finish(&line);
+    return (comma < length) && pointer_words_number(first, across) && pointer_words_number(name + comma + 1u, down);
+}
+
 // The middle of the control `name` of the type `type`. An `item` is the next control on the way to a row of the menus,
 // by the command of the row. A `tool` is a tool of the strip or an option of the row, by its command. A `pixel` is a
-// pixel of the sprite, by its place `x,y`, and a `color` is a color of the palette by its place. 1, or 0 where the
+// pixel of the sprite, by its place `x,y`, and a `color` is a color of the palette by its place. A `cel` is a
+// cel of the timeline, by its frame from 1 and its layer from 0, and a `cel-border` is
+// the left border of it. 1, or 0 where the
 // window has no such control
 static int control_found(PixelWindow *window, const PointerDrive *drive, int *to_x, int *to_y)
 {
@@ -213,21 +227,21 @@ static int control_found(PixelWindow *window, const PointerDrive *drive, int *to
         return pointer_words_number(drive->name, &at) && (at >= 0) &&
                pixel_color_point(window, (unsigned int)at, to_x, to_y);
     }
-    else if (pixel_name_is(drive->type, "pixel") && (studio_doc(window->studio) != EMBED_NULL))
+    else if ((pixel_name_is(drive->type, "pixel") || pixel_name_is(drive->type, "cel") ||
+              pixel_name_is(drive->type, "cel-border")) &&
+             (studio_doc(window->studio) != EMBED_NULL))
     {
-        const embed_word length = pixel_length(drive->name);
-        const embed_word comma =
-            EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = drive->name, .cap = length, .other = ",");
-        char first[LABEL_MAX_LEN];
         int across = 0;
         int down = 0;
-        VerbaLinea line = mmgr_line_over(first, EMBED_SIZEOF(first));
-        (void)mmgr_line_put_n(&line, drive->name, comma);
-        (void)mmgr_line_finish(&line);
-        if ((comma >= length) || !pointer_words_number(first, &across) ||
-            !pointer_words_number(drive->name + comma + 1u, &down))
+        if (!place_read(drive->name, &across, &down))
         {
             return 0;
+        }
+        if (!pixel_name_is(drive->type, "pixel"))
+        {
+            return (across > 0) && (down >= 0) &&
+                   pixel_cel_point(window, (unsigned int)across - 1u, (unsigned int)down,
+                                   pixel_name_is(drive->type, "cel-border"), to_x, to_y);
         }
         // the panes of the command before this one show in the next frame, and their place counts now
         (void)pixel_canvas_place(window);

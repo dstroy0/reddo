@@ -28,6 +28,7 @@
 #define ROW_HIGH 22
 #define NAMES_WIDE 220
 #define CEL_WIDE 22
+#define BORDER_WIDE 5
 #define PREVIEW_SIDE 180
 #define PROMPT_WIDE 560
 #define PROMPT_HIGH 104
@@ -100,6 +101,21 @@ static void number_commanded(const char *command, int number)
     (void)mmgr_line_finish(&line);
     const char *const words[1u] = {text};
     (void)pixel_window_command(command, words, 1u, 1);
+}
+
+// the command with one number or more
+static void numbers_commanded(const char *command, const unsigned int *numbers, unsigned int count)
+{
+    char text[4u][NUMBER_ROOM];
+    const char *words[4u];
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        VerbaLinea line = mmgr_line_over(text[at], NUMBER_ROOM);
+        mmgr_line_decimal(&line, numbers[at], 1u);
+        (void)mmgr_line_finish(&line);
+        words[at] = text[at];
+    }
+    (void)pixel_window_command(command, words, count, 0);
 }
 
 // the color as the words of the commands write it: red, green, blue and alpha
@@ -262,7 +278,7 @@ static void channels_drawn(PixelWindow *window, Rect rect)
     }
 }
 
-void pixel_panes_moved(PixelWindow *window, const Input *input)
+static void channel_moved(PixelWindow *window, const Input *input)
 {
     PixelColorHold *const hold = &window->color;
     const int most = (int)pixel_tone_most(hold->channel);
@@ -274,7 +290,7 @@ void pixel_panes_moved(PixelWindow *window, const Input *input)
     window->owed = 1;
 }
 
-void pixel_panes_released(PixelWindow *window)
+static void channel_released(PixelWindow *window)
 {
     window->held = PIXEL_HELD_NONE;
     number_commanded(s_channels[window->color.channel].command, (int)window->color.value);
@@ -396,15 +412,7 @@ static void colors_ranged(PixelWindow *window, unsigned int at, int pressed, uns
     {
         return;
     }
-    char one[NUMBER_ROOM];
-    char other[NUMBER_ROOM];
-    VerbaLinea line = mmgr_line_over(one, EMBED_SIZEOF(one));
-    mmgr_line_decimal(&line, first, 1u);
-    (void)mmgr_line_finish(&line);
-    line = mmgr_line_over(other, EMBED_SIZEOF(other));
-    mmgr_line_decimal(&line, last, 1u);
-    (void)mmgr_line_finish(&line);
-    (void)pixel_window_command("select-colors", (const char *const[]){one, other}, 2u, 0);
+    numbers_commanded("select-colors", (const unsigned int[]){first, last}, 2u);
 }
 
 static void color_pressed(PixelWindow *window, const PixelSpot *spot, const Input *input)
@@ -444,11 +452,69 @@ static void color_pressed(PixelWindow *window, const PixelSpot *spot, const Inpu
 
 // ---- the timeline ----
 
+// the number from `least` to `most` that is next to `value`
+static unsigned int kept_between(int value, unsigned int least, unsigned int most)
+{
+    return (value < (int)least) ? least : (((unsigned int)value > most) ? most : (unsigned int)value);
+}
+
+static unsigned int part_kind(unsigned int part)
+{
+    return (part == PIXEL_SPOT_FRAMES) ? STUDIO_RANGE_FRAMES
+                                       : ((part == PIXEL_SPOT_LAYERS) ? STUDIO_RANGE_LAYERS : STUDIO_RANGE_CELS);
+}
+
+// the selection of the kind that the part `part` has. With no selection it is the active frame, layer or cel alone
+static StudioRange part_range(const PixelWindow *window, unsigned int part)
+{
+    const StudioDoc *const doc = studio_doc(window->studio);
+    return (doc->range.kind == STUDIO_RANGE_NONE)
+               ? (StudioRange){part_kind(part), doc->layer, doc->layer, doc->frame, doc->frame}
+               : doc->range;
+}
+
+// The selection as the drag of the pointer shows it: the cels from the press to the pointer, or the selection moved
+// with the pointer. Without a drag it is the selection of the sprite
+static StudioRange timeline_range(const PixelWindow *window)
+{
+    const PixelTimelineHold *const hold = &window->timeline;
+    const PixelSprite *const sprite = studio_sprite(window->studio);
+    StudioRange range = studio_doc(window->studio)->range;
+    const int frames = (int)hold->to_frame - (int)hold->frame;
+    const int layers = (int)hold->to_layer - (int)hold->layer;
+    const unsigned int last = sprite->frames - 1u;
+    if ((window->held != PIXEL_HELD_TIMELINE) || ((frames == 0) && (layers == 0)))
+    {
+        return range;
+    }
+    if (hold->carries)
+    {
+        range = part_range(window, hold->part);
+        // the frames can go past the end, and the layers cannot
+        const unsigned int wide = range.frame_to - range.frame_from;
+        const unsigned int high = range.layer_to - range.layer_from;
+        const unsigned int end = (range.kind == STUDIO_RANGE_CELS) ? hold->to_frame + wide : last - wide;
+        range.frame_from = kept_between((int)range.frame_from + frames, 0u, end);
+        range.layer_from = kept_between((int)range.layer_from + layers, 0u, sprite->layers - 1u - high);
+        range.frame_to = range.frame_from + wide;
+        range.layer_to = range.layer_from + high;
+        return range;
+    }
+    range.kind = part_kind(hold->part);
+    const unsigned int frame = (hold->to_frame < last) ? hold->to_frame : last;
+    range.frame_from = (frame < hold->frame) ? frame : hold->frame;
+    range.frame_to = (frame < hold->frame) ? hold->frame : frame;
+    range.layer_from = (layers < 0) ? hold->to_layer : hold->layer;
+    range.layer_to = (layers < 0) ? hold->layer : hold->to_layer;
+    return range;
+}
+
 static void frames_drawn(PixelWindow *window, const PixelSprite *sprite, Rect row)
 {
     const StudioDoc *const doc = studio_doc(window->studio);
     const Palette *const palette = window->palette;
     const int wide = pixel_paged(window, CEL_WIDE);
+    const StudioRange range = timeline_range(window);
     for (unsigned int frame = window->frames_scroll; frame < sprite->frames; frame += 1u)
     {
         const Rect cell = {row.x + ((int)(frame - window->frames_scroll) * wide), row.y, wide, row.height};
@@ -461,7 +527,9 @@ static void frames_drawn(PixelWindow *window, const PixelSprite *sprite, Rect ro
         mmgr_line_decimal(&line, frame + 1u, 1u);
         (void)mmgr_line_finish(&line);
         const int on = frame == doc->frame;
-        pixel_box_filled(window, cell, row, on ? palette->signal : palette->surface);
+        const int ranged =
+            (range.kind == STUDIO_RANGE_FRAMES) && (frame >= range.frame_from) && (frame <= range.frame_to);
+        pixel_box_filled(window, cell, row, on ? palette->signal : (ranged ? palette->selection : palette->surface));
         const int room = wide - pixel_text_wide(window, text);
         pixel_text_drawn(window, (Rect){cell.x + (room / 2), cell.y, wide, cell.height}, text,
                          on ? palette->well : palette->text_3, row);
@@ -488,14 +556,15 @@ static unsigned int row_layer(const PixelWindow *window, const PixelSprite *spri
 static void layer_drawn(PixelWindow *window, const PixelSprite *sprite, unsigned int layer, Rect line)
 {
     const StudioDoc *const doc = studio_doc(window->studio);
+    const StudioRange range = timeline_range(window);
     const Palette *const palette = window->palette;
     const PixelLayer read = pixel_layer(sprite, layer);
     const int names = pixel_paged(window, NAMES_WIDE);
     const int icon = line.height;
     const int wide = pixel_paged(window, CEL_WIDE);
     const int on = layer == doc->layer;
-    const int inside = (layer >= doc->range.layer_from) && (layer <= doc->range.layer_to) &&
-                       (doc->range.kind != STUDIO_RANGE_NONE) && (doc->range.kind != STUDIO_RANGE_FRAMES);
+    const int inside = (layer >= range.layer_from) && (layer <= range.layer_to) && (range.kind != STUDIO_RANGE_NONE) &&
+                       (range.kind != STUDIO_RANGE_FRAMES);
     const Rect head = {line.x, line.y, names, line.height};
     pixel_box_filled(window, line, line, on ? palette->selection : (inside ? palette->hover : palette->surface));
     pixel_icon_drawn(window, (Rect){line.x, line.y, icon, icon},
@@ -520,8 +589,8 @@ static void layer_drawn(PixelWindow *window, const PixelSprite *sprite, unsigned
         }
         const PixelCel cel = pixel_cel(sprite, layer, frame);
         const int active = on && (frame == doc->frame);
-        const int ranged = (frame >= doc->range.frame_from) && (frame <= doc->range.frame_to) &&
-                           (doc->range.kind == STUDIO_RANGE_CELS) && inside;
+        const int ranged =
+            (frame >= range.frame_from) && (frame <= range.frame_to) && (range.kind == STUDIO_RANGE_CELS) && inside;
         if (active || ranged || (frame == doc->frame))
         {
             pixel_box_filled(window, cell, cels, (active || ranged) ? palette->signal : palette->hover);
@@ -598,27 +667,102 @@ static void timeline_drawn(PixelWindow *window, Rect pane)
     timeline_buttons_drawn(window, (Rect){pane.x, pane.y + 1, names, high});
 }
 
-static void timeline_pressed(PixelWindow *window, const PixelSpot *spot, const Input *input)
+int pixel_cel_point(const PixelWindow *window, unsigned int frame, unsigned int layer, int border, int *x, int *y)
 {
     const PixelSprite *const sprite = studio_sprite(window->studio);
+    const int wide = pixel_paged(window, CEL_WIDE);
     const int high = pixel_paged(window, ROW_HIGH);
-    const unsigned int column =
-        window->frames_scroll + (unsigned int)((input->x - spot->rect.x) / pixel_paged(window, CEL_WIDE));
-    const unsigned int layer = row_layer(window, sprite, (input->y - spot->rect.y) / high);
-    if (spot->part == PIXEL_SPOT_FRAMES)
+    for (unsigned int spot = 0u; (layer < sprite->layers) && (spot < window->spots); spot += 1u)
     {
-        if (column < sprite->frames)
+        const Rect rect = window->spot[spot].rect;
+        const int row = (int)(sprite->layers - 1u - layer) - (int)window->layers_scroll;
+        *x = rect.x + (((int)frame - (int)window->frames_scroll) * wide) +
+             (border ? (pixel_paged(window, BORDER_WIDE) / 2) : (wide / 2));
+        *y = rect.y + (row * high) + (high / 2);
+        if (window->spot[spot].part == PIXEL_SPOT_CELS)
         {
-            // a frame has its count from 1, and a sprite far fewer than an int holds
-            number_commanded("go-to-frame", (int)column + 1);
+            return (*x >= rect.x) && (*x < (rect.x + rect.width)) && (*y >= rect.y) && (*y < (rect.y + rect.height));
         }
-        return;
     }
-    if (layer == PIXEL_NONE)
+    return 0;
+}
+
+// the frame and the layer at the pointer. A frame past the end counts on, and a layer stays among those of the sprite
+static void timeline_place(const PixelWindow *window, Rect rect, const Input *input, unsigned int *frame,
+                           unsigned int *layer)
+{
+    const PixelSprite *const sprite = studio_sprite(window->studio);
+    const int column = (input->x < rect.x) ? 0 : ((input->x - rect.x) / pixel_paged(window, CEL_WIDE));
+    const int row = (input->y < rect.y) ? 0 : ((input->y - rect.y) / pixel_paged(window, ROW_HIGH));
+    const unsigned int down = window->layers_scroll + (unsigned int)row;
+    *frame = window->frames_scroll + (unsigned int)column;
+    *layer = (down < sprite->layers) ? (sprite->layers - 1u - down) : 0u;
+}
+
+// what a press selects, with no drag after it
+static void timeline_selected(PixelWindow *window)
+{
+    const PixelTimelineHold *const hold = &window->timeline;
+    if (hold->part != PIXEL_SPOT_FRAMES)
+    {
+        number_commanded("select-layer", (int)hold->layer);
+    }
+    if (hold->part != PIXEL_SPOT_LAYERS)
+    {
+        // a frame has its count from 1, and a sprite far fewer than an int holds
+        number_commanded("go-to-frame", (int)hold->frame + 1);
+    }
+}
+
+// whether the pointer is at the border of the selection, where a drag moves it. A drag from inside selects
+static int on_border(const PixelWindow *window, const PixelSpot *spot, const Input *input)
+{
+    const PixelSprite *const sprite = studio_sprite(window->studio);
+    const StudioRange range = part_range(window, spot->part);
+    const int wide = pixel_paged(window, CEL_WIDE);
+    const int high = pixel_paged(window, ROW_HIGH);
+    const int border = pixel_paged(window, BORDER_WIDE);
+    if (range.kind != part_kind(spot->part))
+    {
+        return 0;
+    }
+    Rect box = spot->rect;
+    if (range.kind != STUDIO_RANGE_LAYERS)
+    {
+        box.x += ((int)range.frame_from - (int)window->frames_scroll) * wide;
+        box.width = (int)(range.frame_to - range.frame_from + 1u) * wide;
+    }
+    if (range.kind != STUDIO_RANGE_FRAMES)
+    {
+        box.y += ((int)(sprite->layers - 1u - range.layer_to) - (int)window->layers_scroll) * high;
+        box.height = (int)(range.layer_to - range.layer_from + 1u) * high;
+    }
+    const int left = input->x - box.x;
+    const int up = input->y - box.y;
+    const int right = box.width - 1 - left;
+    const int down = box.height - 1 - up;
+    // the names of the layers are far wider than a row, and thus their border is that over and under them
+    const int sides = (range.kind != STUDIO_RANGE_LAYERS) && ((left < border) || (right < border));
+    const int ends = (range.kind != STUDIO_RANGE_FRAMES) && ((up < border) || (down < border));
+    return (left >= 0) && (right >= 0) && (up >= 0) && (down >= 0) && (sides || ends);
+}
+
+static void timeline_pressed(PixelWindow *window, const PixelSpot *spot, const Input *input)
+{
+    PixelTimelineHold *const hold = &window->timeline;
+    const PixelSprite *const sprite = studio_sprite(window->studio);
+    const int high = pixel_paged(window, ROW_HIGH);
+    unsigned int frame = 0u;
+    unsigned int layer = 0u;
+    timeline_place(window, spot->rect, input, &frame, &layer);
+    const int frames = spot->part == PIXEL_SPOT_FRAMES;
+    const int layers = spot->part == PIXEL_SPOT_LAYERS;
+    if ((!layers && (frame >= sprite->frames)) ||
+        (!frames && (row_layer(window, sprite, (input->y - spot->rect.y) / high) == PIXEL_NONE)))
     {
         return;
     }
-    if (spot->part == PIXEL_SPOT_LAYERS)
+    if (layers)
     {
         const int icon = (input->x - spot->rect.x) / high;
         if ((icon == 2) && (pixel_layer(sprite, layer).type == PIXEL_LAYER_GROUP) && (window->clicks > 1u))
@@ -626,19 +770,111 @@ static void timeline_pressed(PixelWindow *window, const PixelSpot *spot, const I
             number_commanded("toggle-group", (int)layer);
             return;
         }
-        number_commanded((icon == 0) ? "toggle-visibility" : ((icon == 1) ? "toggle-lock" : "select-layer"),
-                         (int)layer);
-        if ((icon > 1) && (window->clicks > 1u))
+        if (icon < 2)
         {
+            number_commanded((icon == 0) ? "toggle-visibility" : "toggle-lock", (int)layer);
+            return;
+        }
+        if (window->clicks > 1u)
+        {
+            number_commanded("select-layer", (int)layer);
             pixel_prompt_opened(window, "layer-name");
+            return;
+        }
+        // the names of the layers have no frames
+        frame = 0u;
+    }
+    layer = frames ? 0u : layer;
+    const int carries = on_border(window, spot, input);
+    *hold = (PixelTimelineHold){spot->part, spot->rect, layer, frame, layer, frame, carries};
+    window->held = PIXEL_HELD_TIMELINE;
+    if (!carries)
+    {
+        timeline_selected(window);
+    }
+}
+
+static void timeline_moved(PixelWindow *window, const Input *input)
+{
+    PixelTimelineHold *const hold = &window->timeline;
+    unsigned int frame = 0u;
+    unsigned int layer = 0u;
+    timeline_place(window, hold->rect, input, &frame, &layer);
+    hold->to_frame = (hold->part == PIXEL_SPOT_LAYERS) ? hold->frame : frame;
+    hold->to_layer = (hold->part == PIXEL_SPOT_FRAMES) ? hold->layer : layer;
+    window->owed = 1;
+}
+
+// The drag as one command: the new selection, or the old one moved. Alt or Control at the release copies in place of
+// the move, as in Aseprite
+static void timeline_released(PixelWindow *window, const Input *input)
+{
+    const PixelTimelineHold hold = window->timeline;
+    const StudioRange range = timeline_range(window);
+    const StudioRange before = part_range(window, hold.part);
+    const int copies = (input->mods & (MOD_ALT | MOD_CONTROL)) != 0u;
+    window->held = PIXEL_HELD_NONE;
+    if ((hold.to_frame == hold.frame) && (hold.to_layer == hold.layer))
+    {
+        if (hold.carries)
+        {
+            timeline_selected(window);
         }
         return;
     }
-    if (column < sprite->frames)
+    const unsigned int cels[4u] = {range.frame_from + 1u, range.frame_to + 1u, range.layer_from, range.layer_to};
+    if (!hold.carries)
     {
-        number_commanded("select-layer", (int)layer);
-        number_commanded("go-to-frame", (int)column + 1);
+        const int layers = range.kind == STUDIO_RANGE_LAYERS;
+        numbers_commanded(layers ? "select-layers"
+                                 : ((range.kind == STUDIO_RANGE_FRAMES) ? "select-frames" : "select-cels"),
+                          layers ? &cels[2] : cels, (range.kind == STUDIO_RANGE_CELS) ? 4u : 2u);
+        return;
     }
+    if (range.kind == STUDIO_RANGE_CELS)
+    {
+        numbers_commanded(copies ? "copy-cels" : "move-cels", (const unsigned int[]){cels[0], cels[2]}, 2u);
+        return;
+    }
+    // Frames and layers go beside the one at the pointer. That is before it on the way to the start, and after it on
+    // the way to the end
+    const PixelSprite *const sprite = studio_sprite(window->studio);
+    if (range.kind == STUDIO_RANGE_FRAMES)
+    {
+        const unsigned int to = (hold.to_frame < sprite->frames) ? hold.to_frame : (sprite->frames - 1u);
+        const unsigned int after = (to > before.frame_to) ? 1u : 0u;
+        if ((to < before.frame_from) || (after != 0u))
+        {
+            numbers_commanded(copies ? "copy-frames" : "move-frame",
+                              &(const unsigned int){to + 1u + (copies ? after : 0u)}, 1u);
+        }
+        return;
+    }
+    if ((hold.to_layer < before.layer_from) || (hold.to_layer > before.layer_to))
+    {
+        numbers_commanded(copies ? "copy-layer" : "move-layer",
+                          &(const unsigned int){hold.to_layer + ((hold.to_layer > before.layer_to) ? 1u : 0u)}, 1u);
+    }
+}
+
+void pixel_panes_moved(PixelWindow *window, const Input *input)
+{
+    if (window->held == PIXEL_HELD_CHANNEL)
+    {
+        channel_moved(window, input);
+        return;
+    }
+    timeline_moved(window, input);
+}
+
+void pixel_panes_released(PixelWindow *window, const Input *input)
+{
+    if (window->held == PIXEL_HELD_CHANNEL)
+    {
+        channel_released(window);
+        return;
+    }
+    timeline_released(window, input);
 }
 
 // ---- the preview ----
@@ -819,7 +1055,7 @@ void pixel_panes_pressed(PixelWindow *window, const PixelSpot *spot, const Input
         window->held = PIXEL_HELD_CHANNEL;
         window->color.channel = spot->at;
         window->color.track = spot->rect;
-        pixel_panes_moved(window, input);
+        channel_moved(window, input);
     }
     else if ((spot->part == PIXEL_SPOT_FRAMES) || (spot->part == PIXEL_SPOT_LAYERS) || (spot->part == PIXEL_SPOT_CELS))
     {

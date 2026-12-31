@@ -222,6 +222,7 @@ static const char *const s_says[STUDIO_SAYS] = {
     "studio.say.font-unread",
     "studio.say.text-empty",
     "studio.say.loop-set",
+    "studio.say.cels-unfit",
 };
 
 static const char *const s_edits[STUDIO_EDIT_TOOL] = {

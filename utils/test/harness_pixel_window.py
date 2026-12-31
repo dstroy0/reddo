@@ -81,6 +81,11 @@ STROKES = [
      ["key B", "drag 3,5 9,5", "key Alt+N", "run select-frames 2", "key F2", "key F2", "text run", "key Enter",
       "run delete-tag run", "key Alt+C"],
      [["pencil"], ["use-tool", "3", "5", "9", "5"]]),
+    ("a drag from the border of the selected cels moves them",
+     ["key B", "drag 2,2 9,2", "key Shift+N", "drag 2,6 9,6", "key Alt+B", "drag 3,9 9,9", "cels 1,0 1,1",
+      "carry 1,1 2,1", "key Home", "key Alt+C", "drag 1,12 5,12"],
+     [["pencil"], ["use-tool", "2", "2", "9", "2"], ["use-tool", "2", "6", "9", "6"],
+      ["use-tool", "1", "12", "5", "12"]]),
     ("a key makes a layer below",
      ["key B", "drag 2,2 9,2", "key Space+Shift+N", "key X", "drag 5,1 5,6"],
      [["pencil"], ["swap-colors"], ["use-tool", "5", "1", "5", "6"], ["new-layer"], ["swap-colors"],
@@ -123,7 +128,7 @@ class Window:
 
     def step(self, step):
         """One step of STROKES. A step is a tool of the strip, a row of a menu, a key or a text, or a drag over pixels. It
-        can also be a drag over the colors of the palette, or of a slider to a pixel."""
+        can also be a drag over the colors of the palette or over the timeline, or of a slider to a pixel."""
         kind, _, rest = step.partition(" ")
         if kind == "tool":
             self.run("pixel-pointer", "to", "tool", rest)
@@ -134,6 +139,12 @@ class Window:
             self.run("pixel-pointer", "press")
             for place in places[1:]:
                 self.run("pixel-pointer", "to", "color", place, "--speed", "0")
+            self.run("pixel-pointer", "release")
+        elif kind in ("cels", "carry"):
+            places = rest.split()
+            self.run("pixel-pointer", "to", "cel" if kind == "cels" else "cel-border", places[0])
+            self.run("pixel-pointer", "press")
+            self.run("pixel-pointer", "to", "cel", places[1], "--speed", "0")
             self.run("pixel-pointer", "release")
         elif kind == "slide":
             name, place = rest.split()

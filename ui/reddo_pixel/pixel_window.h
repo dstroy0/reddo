@@ -23,6 +23,7 @@
 #define PIXEL_HELD_COLOR 3u
 #define PIXEL_HELD_OTHER 4u
 #define PIXEL_HELD_CHANNEL 5u
+#define PIXEL_HELD_TIMELINE 6u
 
 // A part of the view that a press can hit. The draw puts each on a list, and the last one that holds the place is on
 // top. A spot with a command runs it. The other parts read the place in their rectangle
@@ -85,6 +86,20 @@ typedef struct
     Rect track;
 } PixelColorHold;
 
+// The press in the timeline: the part of the view with its rectangle, and the place of the press. `to_layer` and
+// `to_frame` are the place of the pointer now. `carries` is 1 where the press was at the border of the selection,
+// which then goes with the pointer. A drag from another place selects
+typedef struct
+{
+    unsigned int part;
+    Rect rect;
+    unsigned int layer;
+    unsigned int frame;
+    unsigned int to_layer;
+    unsigned int to_frame;
+    int carries;
+} PixelTimelineHold;
+
 // The state of the window. First the session, the system window with its raster and its frame, and the chrome. Then the
 // pointer that the window draws, and the picture of it that the surface has. Then the hold of the pointer, with the
 // place of the press and the scroll at it. Then the parts that the last frame put on the list, the prompt and the play.
@@ -131,6 +146,7 @@ typedef struct
     PixelPrompt prompt;
     PixelPlay play;
     PixelColorHold color;
+    PixelTimelineHold timeline;
     int text_taken;
     // 1 after a close that unsaved changes stopped, until the next input that is no close
     int leaving;
@@ -220,9 +236,11 @@ Rect pixel_panes_left(const PixelWindow *window, Rect whole);
 void pixel_preview_drawn(PixelWindow *window, Rect canvas);
 void pixel_panes_pressed(PixelWindow *window, const PixelSpot *spot, const Input *input);
 void pixel_panes_moved(PixelWindow *window, const Input *input);
-void pixel_panes_released(PixelWindow *window);
+void pixel_panes_released(PixelWindow *window, const Input *input);
 // the middle of the color `at` of the palette in the window: 1, or 0 where it does not show
 int pixel_color_point(const PixelWindow *window, unsigned int at, int *x, int *y);
+// the same for the cel of a frame and a layer, or with `border` 1 for its left border
+int pixel_cel_point(const PixelWindow *window, unsigned int frame, unsigned int layer, int border, int *x, int *y);
 int pixel_panes_wheeled(PixelWindow *window, const PixelSpot *spot, const Input *input);
 void pixel_prompt_drawn(PixelWindow *window, Rect whole);
 void pixel_prompt_opened(PixelWindow *window, const char *command);
