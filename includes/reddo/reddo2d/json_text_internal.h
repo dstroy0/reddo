@@ -1,6 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// json_text_internal.h: what the import, the export and the writer of JSON share (json_text.h).
+// json_text_internal.h: what the import, the export and the writer of JSON share (json_text.h). The sheets of the pixel
+// studio go out by the same tree (pixel_sheet_data.c).
 //
 // Both directions meet in one tree. The import reads the JSON into it, and the export builds it from the statements.
 // The writer then puts the tree out in the lines of the program that the ruleset names

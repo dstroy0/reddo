@@ -81,6 +81,9 @@ jobs:
       - name: The checks of the physics
         run: python utils/test/harness.py reddo2d physics
 
+      - name: The checks of the pixel studio
+        run: python utils/test/harness.py reddo2d pixel
+
       - name: The checks of the sound
         run: python utils/test/harness.py reddo2d audio
 

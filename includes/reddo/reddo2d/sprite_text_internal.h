@@ -1,7 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // sprite_text_internal.h: what the import and the export of a sprite text share. That is the form of the file, the
-// values of a record, and the finds in the ruleset (sprite_text_export.c)
+// values of a record, and the finds in the ruleset (sprite_text_export.c). The pixel studio writes its files of Aseprite
+// by them too (pixel_ase.c)
 #ifndef REDDO2D_SPRITE_TEXT_INTERNAL_H
 #define REDDO2D_SPRITE_TEXT_INTERNAL_H
 #include "cellularum_laboro/cellularum_laboro.h"

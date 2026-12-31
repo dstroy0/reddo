@@ -1,0 +1,3 @@
+.{title} { width: {size}px; height: {size}px; box-shadow:
+  {x}px {y}px #{hex},
+  0 0 transparent; }

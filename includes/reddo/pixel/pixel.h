@@ -1,0 +1,748 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// pixel.h: the sprite of the pixel studio, and each operation on it. No part of it opens a window. The studio of
+// ui/reddo_pixel, its command line and its check use the same calls.
+//
+// An image holds one word for each pixel. The word is a color 0xAARRGGBB with straight alpha. In a sprite of the mode
+// PIXEL_INDEXED it is a place in the palette, and in a tilemap it is a tile with its flips.
+//
+// An image that is in a cel never changes. An edit makes a new image and puts it into the cel. Thus the states of the
+// history share each image that did not change. A step of the history costs its tables and its new images
+#ifndef REDDO_PIXEL_H
+#define REDDO_PIXEL_H
+#include "embed_types.h"
+#include "graphics/raster/raster.h"
+#include "platform/platform.h"
+#include "platform/platform_pool.h"
+
+#include "../reddo2d/statement.h"
+#include "program/bundle/bundled_file.h"
+
+#define PIXEL_OWNER g_game_owner
+
+#define PIXEL_NAME 64u
+#define PIXEL_TEXT 128u
+#define PIXEL_SIDE 16384u
+#define PIXEL_COLORS 256u
+#define PIXEL_NONE 0xffffffffu
+
+// the modes of a sprite
+#define PIXEL_RGB 0u
+#define PIXEL_GRAY 1u
+#define PIXEL_INDEXED 2u
+
+// the types and the flags of a layer, with the numbers of a file of Aseprite
+#define PIXEL_LAYER_IMAGE 0u
+#define PIXEL_LAYER_GROUP 1u
+#define PIXEL_LAYER_TILEMAP 2u
+#define PIXEL_VISIBLE 1u
+#define PIXEL_EDITABLE 2u
+#define PIXEL_LOCK_MOVE 4u
+#define PIXEL_BACKGROUND 8u
+#define PIXEL_CONTINUOUS 16u
+#define PIXEL_COLLAPSED 32u
+#define PIXEL_REFERENCE 64u
+
+// the directions of a tag, with the numbers of a file of Aseprite
+#define PIXEL_FORWARD 0u
+#define PIXEL_REVERSE 1u
+#define PIXEL_PING_PONG 2u
+#define PIXEL_PING_PONG_REVERSE 3u
+
+#define PIXEL_SLICE_CENTER 1u
+#define PIXEL_SLICE_PIVOT 2u
+
+// a word of a tilemap: the tile, and the bits of its flips
+#define PIXEL_TILE_ID 0x1fffffffu
+#define PIXEL_TILE_X 0x80000000u
+#define PIXEL_TILE_Y 0x40000000u
+#define PIXEL_TILE_D 0x20000000u
+
+typedef struct
+{
+    unsigned int refs;
+    unsigned int width;
+    unsigned int height;
+    unsigned int spare;
+    embed_u32 pixels[];
+} PixelImage;
+
+// the color and the text that a reader gives a part of the sprite
+typedef struct
+{
+    Color color;
+    char text[PIXEL_TEXT];
+} PixelNote;
+
+// A layer. `level` counts the groups that hold it. The layers go from the lowest up, and a group goes before its layers
+typedef struct
+{
+    unsigned int type;
+    unsigned int flags;
+    unsigned int level;
+    unsigned int blend;
+    unsigned int opacity;
+    unsigned int tileset;
+    char name[PIXEL_NAME];
+    PixelNote note;
+} PixelLayer;
+
+// A cel, with no image where the layer is empty in the frame. Cels of one layer with the same `link` above 0 have
+// one image, and an edit of one changes each
+typedef struct
+{
+    PixelImage *image;
+    int x;
+    int y;
+    int z;
+    unsigned int opacity;
+    unsigned int link;
+    PixelNote note;
+} PixelCel;
+
+typedef struct
+{
+    unsigned int from;
+    unsigned int to;
+    unsigned int direction;
+    unsigned int repeat;
+    char name[PIXEL_NAME];
+    PixelNote note;
+} PixelTag;
+
+// A slice at the frame `frame` and after it, until a slice of the same group and a later frame. The slices of one
+// group are the keys of one slice of a file, and they stand side by side
+typedef struct
+{
+    unsigned int group;
+    unsigned int frame;
+    unsigned int flags;
+    Rect box;
+    Rect center;
+    int pivot_x;
+    int pivot_y;
+    char name[PIXEL_NAME];
+    PixelNote note;
+} PixelSlice;
+
+// a tileset: its tiles lie one under the other in its image, and the tile 0 is empty
+typedef struct
+{
+    PixelImage *image;
+    unsigned int width;
+    unsigned int height;
+    unsigned int count;
+    int base;
+    char name[PIXEL_NAME];
+} PixelTileset;
+
+// A sprite: one state of the history. `cels` has a place for each layer of each frame, and the place of a cel is
+// frame * layers + layer. `mask` is the selection, a word of 0 or 1 for each pixel of the sprite, EMBED_NULL for none
+typedef struct
+{
+    unsigned int width;
+    unsigned int height;
+    unsigned int mode;
+    unsigned int clear;
+    unsigned int ratio_x;
+    unsigned int ratio_y;
+    Rect grid;
+    unsigned int colors;
+    unsigned int layers;
+    unsigned int frames;
+    unsigned int tags;
+    unsigned int slices;
+    unsigned int groups;
+    unsigned int tilesets;
+    unsigned int links;
+    Color *palette;
+    PixelLayer *layer;
+    unsigned int *duration;
+    PixelCel *cel;
+    PixelTag *tag;
+    PixelSlice *slice;
+    PixelTileset *tileset;
+    PixelImage *mask;
+    PixelNote note;
+} PixelSprite;
+
+// ---- pixel_image.c ----
+
+// `bytes` bytes of the pool, all 0, or EMBED_NULL; and such a cell given back
+void *pixel_cell(unsigned long long bytes);
+void pixel_cell_free(void *cell);
+void pixel_copy(void *to, const void *from, unsigned long long bytes);
+// the text `from` cut to the room `room`, with its end
+void pixel_name_put(char *to, unsigned int room, const char *from);
+
+// an image of `width` by `height` with each word `word` and one reference, or EMBED_NULL
+PixelImage *pixel_image_made(unsigned int width, unsigned int height, embed_u32 word);
+PixelImage *pixel_image_held(PixelImage *image);
+void pixel_image_free(PixelImage *image);
+PixelImage *pixel_image_copied(const PixelImage *image);
+// the word at x, y, or `outside` past the image
+embed_u32 pixel_image_at(const PixelImage *image, int x, int y, embed_u32 outside);
+int pixel_image_equal(const PixelImage *one, const PixelImage *other);
+// the smallest rectangle with a word that is not `clear`
+Rect pixel_image_bounds(const PixelImage *image, embed_u32 clear);
+// the part `part` of the image, with `outside` where the part passes it
+PixelImage *pixel_image_part(const PixelImage *image, Rect part, embed_u32 outside);
+PixelImage *pixel_image_flipped(const PixelImage *image, int across, int down);
+// the image turned clockwise by `quarters` quarters of a turn
+PixelImage *pixel_image_turned(const PixelImage *image, unsigned int quarters);
+Rect pixel_rect_joined(Rect one, Rect other);
+Rect pixel_rect_met(Rect one, Rect other);
+
+// ---- pixel_word.c ----
+
+// the most bytes of a file that the studio reads or makes
+#define PIXEL_FILE_MOST (1ULL << 31u)
+
+// The 8 bytes at `at` as a little endian word, and such a word stored. A cell of the pool has 8 bytes past its size,
+// and thus a load at the last byte of a file stays inside
+embed_u64 pixel_load(const void *bytes, unsigned long long at);
+void pixel_store(void *bytes, unsigned long long at, embed_u64 word);
+// the number of `width` bytes at `at` of `length` bytes, 0 past their end; and a number of 4 bytes, the high one first
+embed_u64 pixel_number_at(const void *bytes, unsigned long long length, unsigned long long at, unsigned int width);
+embed_u32 pixel_turned_at(const void *bytes, unsigned long long at);
+void pixel_turned_store(void *bytes, unsigned long long at, embed_u32 number);
+unsigned long long pixel_length(const char *text);
+
+// Runs of pixels between a file and the words of an image, a machine word at a time. The bytes of the file are in a
+// cell. A lane is a place of 1 byte, and a gray is a value and an alpha. A color has a red, a green, a blue and an
+// alpha
+void pixel_lanes_widened(embed_u32 *to, const void *from, embed_word count);
+void pixel_lanes_narrowed(void *to, const embed_u32 *from, embed_word count);
+// places of `depth` bits, 1 to 8 of them; opaque colors of 3 bytes; and the words themselves, their low byte first
+void pixel_bits_widened(embed_u32 *to, const void *from, unsigned int depth, embed_word count);
+void pixel_rgb_widened(embed_u32 *to, const void *from, embed_word count);
+void pixel_words_narrowed(void *to, const embed_u32 *from, embed_word count);
+void pixel_grays_widened(embed_u32 *to, const void *from, embed_word count);
+void pixel_grays_narrowed(void *to, const embed_u32 *from, embed_word count);
+void pixel_colors_widened(embed_u32 *to, const void *from, embed_word count);
+void pixel_colors_narrowed(void *to, const embed_u32 *from, embed_word count);
+
+// The bytes of a file that grows, a text of the movable tier. The line of the text takes the texts and the numbers in
+// digits. A number of `width` bytes, 1 to 8, goes in as a little endian word, and another can go over it at the place
+// `at`. The end of the write gives the text back, and its answer is 1, or 0 where a byte did not go into the file
+#define PIXEL_ZEROS_MOST 128u
+void pixel_out_begun(PlatformText *out);
+int pixel_out_filed(PlatformText *out, const char *path);
+void pixel_number_put(PlatformText *out, embed_u64 number, unsigned int width);
+int pixel_number_set(PlatformText *out, unsigned long long at, embed_u64 number, unsigned int width);
+// `count` bytes of 0, PIXEL_ZEROS_MOST at the most
+void pixel_zeros_put(PlatformText *out, unsigned int count);
+
+// ---- pixel_rules.c ----
+
+// the tables of words of the ruleset of the studio, in the order of its file
+#define PIXEL_WORDS_END 0u
+#define PIXEL_WORDS_PATH 1u
+#define PIXEL_WORDS_DIRECTION 2u
+#define PIXEL_WORDS_BLEND 3u
+#define PIXEL_WORDS_PART 4u
+#define PIXEL_WORDS_GPL 5u
+#define PIXEL_WORDS_PAL 6u
+#define PIXEL_WORDS_MARK 7u
+#define PIXEL_WORDS_NAME 8u
+#define PIXEL_WORDS_SHEET 9u
+#define PIXEL_WORDS_TABLES 10u
+const StatementWords *pixel_words(unsigned int table);
+// the word of a code, EMBED_NULL for none; and the code of the `length` bytes at `text` in any case, PIXEL_NONE for
+// none
+const char *pixel_word(unsigned int table, unsigned int code);
+unsigned int pixel_word_code(unsigned int table, const char *text, unsigned long long length);
+// whether the bytes of a file begin with one of PIXEL_MARK_*
+#define PIXEL_MARK_GIF 0u
+#define PIXEL_MARK_BMP 1u
+#define PIXEL_MARK_QOI 2u
+int pixel_marked(const unsigned char *bytes, unsigned int mark);
+
+// the types of the files, by the end of the name
+#define PIXEL_TYPE_NONE 0u
+#define PIXEL_TYPE_ASEPRITE 1u
+#define PIXEL_TYPE_SPRITE 2u
+#define PIXEL_TYPE_PNG 3u
+#define PIXEL_TYPE_JPEG 4u
+#define PIXEL_TYPE_WEBP 5u
+#define PIXEL_TYPE_GIF 6u
+#define PIXEL_TYPE_APNG 7u
+#define PIXEL_TYPE_BMP 8u
+#define PIXEL_TYPE_TGA 9u
+#define PIXEL_TYPE_PCX 10u
+#define PIXEL_TYPE_QOI 11u
+#define PIXEL_TYPE_FLI 12u
+#define PIXEL_TYPE_ICO 13u
+#define PIXEL_TYPE_SVG 14u
+#define PIXEL_TYPE_CSS 15u
+#define PIXEL_TYPE_GPL 16u
+#define PIXEL_TYPE_PAL 17u
+#define PIXEL_TYPE_HEX 18u
+#define PIXEL_TYPE_ACT 19u
+unsigned int pixel_path_type(const char *path);
+// the name after the last folder, and the count of the bytes of the path before its end
+const char *pixel_path_name(const char *path);
+unsigned long long pixel_path_stem(const char *path);
+
+// The lines 0 to `lines` cut into bands of `least` lines or more, one band for each processor. The first runs on the
+// thread of the call, and the others are jobs of the workers of one ring. The call ends as the last band ends. A band
+// starts no bands of its own
+typedef void (*PixelBandRun)(void *context, unsigned int from, unsigned int to);
+void pixel_bands_run(PixelBandRun run, void *context, unsigned int lines, unsigned int least);
+
+// the four bytes of a color in the four lanes of 16 bits of a word, and back
+EMBED_INLINE embed_u64 pixel_color_lanes(Color color)
+{
+    const embed_u64 halves = ((embed_u64)color | ((embed_u64)color << 16u)) & 0x0000ffff0000ffffULL;
+    return (halves | (halves << 8u)) & 0x00ff00ff00ff00ffULL;
+}
+EMBED_INLINE Color pixel_lanes_color(embed_u64 lanes)
+{
+    const embed_u64 halves = (lanes | (lanes >> 8u)) & 0x0000ffff0000ffffULL;
+    // the cast keeps the low 32 bits, which have the four bytes
+    return (Color)(halves | (halves >> 16u));
+}
+
+// ---- pixel_sprite.c ----
+
+PixelSprite *pixel_sprite_made(unsigned int width, unsigned int height, unsigned int mode);
+PixelSprite *pixel_sprite_copied(const PixelSprite *sprite);
+void pixel_sprite_free(PixelSprite *sprite);
+// the bytes of the tables of a sprite, and of each image that `sprite` alone holds
+unsigned long long pixel_sprite_bytes(const PixelSprite *sprite);
+PixelCel *pixel_cel(const PixelSprite *sprite, unsigned int layer, unsigned int frame);
+// the image and the place of a cel and of each cel linked to it. The cel takes over the reference of `image`
+void pixel_cel_put(PixelSprite *sprite, unsigned int layer, unsigned int frame, PixelImage *image, int x, int y);
+// the word of a pixel with no color on `layer`
+embed_u32 pixel_clear_word(const PixelSprite *sprite);
+Color pixel_word_color(const PixelSprite *sprite, embed_u32 word);
+embed_u32 pixel_color_word(const PixelSprite *sprite, Color color);
+// the place in the palette that is nearest to `color`. The place of no color is an answer for a color with no alpha
+// alone
+unsigned int pixel_palette_nearest(const PixelSprite *sprite, Color color);
+// Records put into and taken out of the tables. The answer is 1, or 0 where the pool has no cell
+int pixel_layers_opened(PixelSprite *sprite, unsigned int at, unsigned int count);
+void pixel_layers_closed(PixelSprite *sprite, unsigned int at, unsigned int count);
+int pixel_frames_opened(PixelSprite *sprite, unsigned int at, unsigned int count);
+void pixel_frames_closed(PixelSprite *sprite, unsigned int at, unsigned int count);
+PixelTag *pixel_tag_added(PixelSprite *sprite, unsigned int at);
+void pixel_tag_removed(PixelSprite *sprite, unsigned int at);
+// The slice at `at` is new, in a group of its own
+PixelSlice *pixel_slice_added(PixelSprite *sprite, unsigned int at);
+void pixel_slice_removed(PixelSprite *sprite, unsigned int at);
+PixelTileset *pixel_tileset_added(PixelSprite *sprite);
+// the layer after the last one inside the group `layer`, and the group that holds `layer`, PIXEL_NONE for none
+unsigned int pixel_layer_end(const PixelSprite *sprite, unsigned int layer);
+unsigned int pixel_layer_parent(const PixelSprite *sprite, unsigned int layer);
+// whether the layer and each group over it have the flag `flag`
+int pixel_layer_has(const PixelSprite *sprite, unsigned int layer, unsigned int flag);
+// the layers from `from` moved before the layer `to`, with the level of the first changed to `level`
+int pixel_layers_moved(PixelSprite *sprite, unsigned int from, unsigned int to, unsigned int level);
+int pixel_frames_moved(PixelSprite *sprite, unsigned int from, unsigned int count, unsigned int to);
+
+// ---- pixel_render.c ----
+
+// the color `over` put on `under` by the blend mode `mode` (blend_mode.h) at the opacity `opacity` of 255
+Color pixel_over(Color under, Color over, unsigned int mode, unsigned int opacity);
+
+// A cel that shows other pixels than the sprite holds, as a stroke draws: `words` has the size of the sprite
+typedef struct
+{
+    unsigned int layer;
+    unsigned int frame;
+    const PixelImage *words;
+} PixelLive;
+
+// The part `part` of the frame drawn onto `out`, a raster with the size of the sprite. `live` can be EMBED_NULL. A
+// layer from `only` alone draws where it is not PIXEL_NONE
+void pixel_render(const PixelSprite *sprite, unsigned int frame, const PixelLive *live, unsigned int only, Raster *out,
+                  Rect part);
+// the cel of `layer` in `frame` as an image with the size of the sprite, each tile of a tilemap drawn
+PixelImage *pixel_cel_canvas(const PixelSprite *sprite, unsigned int layer, unsigned int frame);
+// the pixel x, y of a tile word of `tileset`
+embed_u32 pixel_tile_word(const PixelTileset *tileset, embed_u32 tile, int x, int y, embed_u32 clear);
+// the frame of the sprite as an image of colors
+PixelImage *pixel_flat(const PixelSprite *sprite, unsigned int frame);
+
+// ---- pixel_cover.c ----
+
+// The pixels that a tool touches: a count for each pixel of the sprite, and the box of those above 0. `paint` has the
+// word of each pixel for a brush with colors of its own, EMBED_NULL for a brush with none
+typedef struct
+{
+    unsigned int width;
+    unsigned int height;
+    embed_u32 *count;
+    embed_u32 *paint;
+    Rect box;
+} PixelCover;
+
+#define PIXEL_BRUSH_CIRCLE 0u
+#define PIXEL_BRUSH_SQUARE 1u
+#define PIXEL_BRUSH_LINE 2u
+#define PIXEL_BRUSH_IMAGE 3u
+#define PIXEL_BRUSH_MOST 128u
+
+#define PIXEL_SYMMETRY_X 1u
+#define PIXEL_SYMMETRY_Y 2u
+#define PIXEL_SYMMETRY_DOWN 4u
+#define PIXEL_SYMMETRY_UP 8u
+#define PIXEL_TILED_X 1u
+#define PIXEL_TILED_Y 2u
+
+// A brush. The words of an image brush are those of the sprite. `pattern` is 1 where the image stands still on the
+// sprite and the stroke shows it
+typedef struct
+{
+    unsigned int type;
+    unsigned int size;
+    int angle;
+    unsigned int pattern;
+    PixelImage *image;
+} PixelBrush;
+
+// How a stamp repeats: the axes of the symmetry, in halves of a pixel, and the sides that wrap
+typedef struct
+{
+    unsigned int symmetry;
+    int axis_x;
+    int axis_y;
+    unsigned int tiled;
+    embed_u32 clear;
+} PixelRepeat;
+
+int pixel_cover_begun(PixelCover *cover, unsigned int width, unsigned int height, int paint);
+void pixel_cover_free(PixelCover *cover);
+void pixel_cover_cleared(PixelCover *cover);
+void pixel_cover_dot(PixelCover *cover, const PixelRepeat *repeat, int x, int y);
+void pixel_cover_undot(PixelCover *cover, const PixelRepeat *repeat, int x, int y);
+void pixel_cover_stamp(PixelCover *cover, const PixelBrush *brush, const PixelRepeat *repeat, int x, int y);
+void pixel_cover_line(PixelCover *cover, const PixelBrush *brush, const PixelRepeat *repeat, const int *ends);
+void pixel_cover_rect(PixelCover *cover, const PixelBrush *brush, const PixelRepeat *repeat, Rect rect, int filled);
+void pixel_cover_ellipse(PixelCover *cover, const PixelBrush *brush, const PixelRepeat *repeat, Rect rect, int filled);
+// the cubic curve through `points`, four points of x and y
+void pixel_cover_curve(PixelCover *cover, const PixelBrush *brush, const PixelRepeat *repeat, const int *points);
+// the inside of the polygon of `count` points, by the even-odd rule, with its edge
+void pixel_cover_polygon(PixelCover *cover, const PixelRepeat *repeat, const int *points, unsigned int count);
+// The pixels of `image` that look like the one at x, y: those that touch it, or each one where `contiguous` is 0. A
+// `stop` that is not empty holds the fill inside a cell of the grid
+void pixel_cover_flood(PixelCover *cover, const PixelSprite *sprite, const PixelImage *image, int x, int y,
+                       unsigned int tolerance, unsigned int contiguous, unsigned int diagonal, Rect stop);
+
+// ---- pixel_ink.c ----
+
+#define PIXEL_INK_SIMPLE 0u
+#define PIXEL_INK_ALPHA 1u
+#define PIXEL_INK_COPY 2u
+#define PIXEL_INK_LOCK 3u
+#define PIXEL_INK_SHADE 4u
+#define PIXEL_INK_ERASE 5u
+#define PIXEL_INK_BLUR 6u
+#define PIXEL_INK_JUMBLE 7u
+#define PIXEL_INK_GRADIENT 8u
+
+#define PIXEL_GRADIENT_LINEAR 0u
+#define PIXEL_GRADIENT_RADIAL 1u
+
+#define PIXEL_DITHER_NONE 0u
+#define PIXEL_DITHER_BAYER2 1u
+#define PIXEL_DITHER_BAYER4 2u
+#define PIXEL_DITHER_BAYER8 3u
+#define PIXEL_DITHER_DIFFUSION 4u
+
+// What an ink does. `word` is the word that it draws and `back` the word that an erased pixel of a background takes. A
+// shade moves each color of `ramp` by `step` places
+typedef struct
+{
+    unsigned int ink;
+    embed_u32 word;
+    embed_u32 back;
+    unsigned int background;
+    unsigned int opacity;
+    int step;
+    const Color *ramp;
+    unsigned int ramp_count;
+    unsigned int gradient;
+    unsigned int dither;
+    int ends[4];
+    embed_u32 *seed;
+} PixelInk;
+
+// each pixel that `cover` holds and the selection of the sprite lets through, drawn from `from` into `to`
+void pixel_ink(const PixelSprite *sprite, const PixelCover *cover, const PixelInk *ink, const PixelImage *from,
+               PixelImage *to);
+embed_u32 pixel_random(embed_u32 *seed);
+// the threshold of the ordered dither at x, y, from 0 to below 1
+float pixel_dither_at(unsigned int dither, int x, int y);
+
+// ---- pixel_select.c ----
+
+#define PIXEL_SELECT_REPLACE 0u
+#define PIXEL_SELECT_ADD 1u
+#define PIXEL_SELECT_SUBTRACT 2u
+#define PIXEL_SELECT_MEET 3u
+
+int pixel_masked(const PixelSprite *sprite, int x, int y);
+// the selection changed by `cover` as `how` says
+void pixel_select_cover(PixelSprite *sprite, const PixelCover *cover, unsigned int how);
+void pixel_select_put(PixelSprite *sprite, PixelImage *mask);
+Rect pixel_select_box(const PixelSprite *sprite);
+void pixel_select_all(PixelSprite *sprite);
+void pixel_select_inverse(PixelSprite *sprite);
+// the selection grown by `by` pixels, made smaller where it is below 0; or its border alone
+void pixel_select_grown(PixelSprite *sprite, int by, int round);
+void pixel_select_border(PixelSprite *sprite, int by);
+void pixel_select_color(PixelSprite *sprite, unsigned int layer, unsigned int frame, Color color,
+                        unsigned int tolerance, unsigned int how);
+void pixel_select_moved(PixelSprite *sprite, int across, int down);
+
+// ---- pixel_turn.c ----
+
+#define PIXEL_NEAREST 0u
+#define PIXEL_BILINEAR 1u
+#define PIXEL_ROTSPRITE 2u
+
+// A turn of a picture: the box that it goes to, its angle in degrees, its slant and its pivot from 0 to 1 in the box
+typedef struct
+{
+    float x;
+    float y;
+    float width;
+    float height;
+    float angle;
+    float slant;
+    float pivot_x;
+    float pivot_y;
+    unsigned int flip_x;
+    unsigned int flip_y;
+    unsigned int method;
+} PixelTurn;
+
+PixelImage *pixel_scaled(const PixelSprite *sprite, const PixelImage *image, unsigned int width, unsigned int height,
+                         unsigned int method);
+// `image` with its mask turned and drawn over `to`, which has the size of the sprite. `mask_to` takes the turned mask
+// where it is not EMBED_NULL
+void pixel_turned(const PixelSprite *sprite, const PixelImage *image, const PixelImage *mask, const PixelTurn *turn,
+                  PixelImage *to, PixelImage *mask_to);
+
+// ---- pixel_filter.c ----
+
+// The filters. A filter reads `from` and writes `to`, both with the size of the sprite, inside the selection
+#define PIXEL_CHANNEL_RED 1u
+#define PIXEL_CHANNEL_GREEN 2u
+#define PIXEL_CHANNEL_BLUE 4u
+#define PIXEL_CHANNEL_ALPHA 8u
+
+typedef struct
+{
+    const PixelSprite *sprite;
+    const PixelImage *from;
+    PixelImage *to;
+    unsigned int channels;
+} PixelFilter;
+
+#define PIXEL_OUTLINE_INSIDE 0u
+#define PIXEL_OUTLINE_OUTSIDE 1u
+void pixel_filter_outline(const PixelFilter *filter, Color color, unsigned int place, unsigned int matrix);
+void pixel_filter_replaced(const PixelFilter *filter, Color from, Color to, unsigned int tolerance);
+void pixel_filter_inverted(const PixelFilter *filter);
+// `brightness` and `contrast` go from -100 to 100
+void pixel_filter_bright(const PixelFilter *filter, int brightness, int contrast);
+// `hue` in degrees, the others from -100 to 100. A `lightness` of HSL where `value` is 0, else a value of HSV
+void pixel_filter_hue(const PixelFilter *filter, int hue, int saturation, int lightness, int alpha, unsigned int value);
+// each channel put through the curve of `count` points of a value and its new value
+void pixel_filter_curve(const PixelFilter *filter, const int *points, unsigned int count);
+// the matrix of `side` by `side` weights, over the divisor and plus the bias. A `divisor` of 0 takes the sum
+void pixel_filter_matrix(const PixelFilter *filter, const int *weights, unsigned int side, int divisor, int bias);
+void pixel_filter_despeckled(const PixelFilter *filter, unsigned int width, unsigned int height);
+
+// ---- pixel_palette.c ----
+
+typedef struct
+{
+    float hue;
+    float saturation;
+    float value;
+} PixelHsv;
+PixelHsv pixel_hsv(Color color);
+Color pixel_hsv_color(PixelHsv hsv, unsigned int alpha);
+PixelHsv pixel_hsl(Color color);
+Color pixel_hsl_color(PixelHsv hsl, unsigned int alpha);
+Color pixel_mixed(Color one, Color other, float share);
+unsigned int pixel_light(Color color);
+
+#define PIXEL_SORT_HUE 0u
+#define PIXEL_SORT_SATURATION 1u
+#define PIXEL_SORT_BRIGHTNESS 2u
+#define PIXEL_SORT_LUMINANCE 3u
+#define PIXEL_SORT_RED 4u
+#define PIXEL_SORT_GREEN 5u
+#define PIXEL_SORT_BLUE 6u
+#define PIXEL_SORT_ALPHA 7u
+#define PIXEL_SORT_REVERSE 8u
+
+int pixel_palette_sized(PixelSprite *sprite, unsigned int colors);
+// The pixels of an indexed sprite after a palette whose colors moved: `places` has the new place of each old one
+void pixel_palette_mapped(PixelSprite *sprite, const unsigned int *places);
+void pixel_palette_sorted(PixelSprite *sprite, unsigned int from, unsigned int to, unsigned int by);
+void pixel_palette_ramp(PixelSprite *sprite, unsigned int from, unsigned int to, unsigned int hue);
+// the palette of `most` colors at the most that the frames of the sprite show
+int pixel_palette_found(PixelSprite *sprite, unsigned int most, unsigned int alpha);
+// the palettes of the studio: the files of the folder palettes in the order of their names, and two that it works out
+const BundledFile *bundled_palettes(void);
+unsigned int bundled_palettes_count(void);
+#define PIXEL_PRESET_DB32 5u
+#define PIXEL_PRESET_GRAY 13u
+#define PIXEL_PRESET_WEB 14u
+#define PIXEL_PRESETS 15u
+// the palette of the sprite made the preset `preset`, a place among them
+void pixel_preset(PixelSprite *sprite, unsigned int preset);
+// the bytes of a palette file read by the end of its name: gpl, pal, hex, act or a file that has a palette
+int pixel_palette_read(PixelSprite *sprite, const char *path);
+int pixel_palette_written(const PixelSprite *sprite, const char *path);
+// the sprite changed to the mode `mode`
+int pixel_mode_changed(PixelSprite *sprite, unsigned int mode, unsigned int dither, unsigned int most);
+
+// ---- pixel_tile.c ----
+
+#define PIXEL_TILE_MANUAL 0u
+#define PIXEL_TILE_AUTO 1u
+#define PIXEL_TILE_STACK 2u
+
+// `canvas`, the pixels of a tilemap with the size of the sprite, put back into the tiles of `layer`. Manual changes the
+// tiles that are there. Auto uses, changes, adds and removes tiles. Stack adds tiles alone
+int pixel_tiles_put(PixelSprite *sprite, unsigned int layer, unsigned int frame, const PixelImage *canvas,
+                    unsigned int how);
+// the layer made a tilemap of tiles of `width` by `height`, or an image
+int pixel_layer_tiled(PixelSprite *sprite, unsigned int layer, unsigned int width, unsigned int height);
+int pixel_layer_untiled(PixelSprite *sprite, unsigned int layer);
+// the tilemap of the cel over the whole sprite, one word for each tile
+PixelImage *pixel_tilemap(const PixelSprite *sprite, unsigned int layer, unsigned int frame);
+int pixel_tilemap_put(PixelSprite *sprite, unsigned int layer, unsigned int frame, const PixelImage *map);
+unsigned int pixel_tile_added(PixelTileset *tileset, const embed_u32 *words);
+// the tiles that no tilemap shows taken out
+void pixel_tileset_cleaned(PixelSprite *sprite, unsigned int tileset);
+
+// ---- pixel_ase.c ----
+
+// The bytes of a file of Aseprite as a sprite, or EMBED_NULL. The write puts a sprite onto `out` as such a file: 1, or
+// 0 where it does not fit
+PixelSprite *pixel_ase_read(const unsigned char *bytes, unsigned long long length);
+int pixel_ase_written(const PixelSprite *sprite, PlatformText *out);
+
+// ---- pixel_file.c ----
+
+// what an export writes: the frames `from` to `to`, the scale, and the layer alone or PIXEL_NONE
+typedef struct
+{
+    unsigned int from;
+    unsigned int to;
+    unsigned int scale;
+    unsigned int layer;
+    unsigned int forever;
+    unsigned int quality;
+} PixelExport;
+
+unsigned char *pixel_file_bytes(const char *path, unsigned long long *length);
+// the sprite of a file by the end of its name, or EMBED_NULL
+PixelSprite *pixel_file_read(const char *path);
+// The sprite written by the end of `path`. A `.aseprite`, a `.ase` and a `.sprite` hold the whole sprite. The answer is
+// 1, or 0 for a file that does not write or an end that no writer has
+int pixel_file_written(const PixelSprite *sprite, const char *path, const PixelExport *how);
+// 1 where the type `type` has a reader
+int pixel_type_reads(unsigned int type);
+int pixel_png_written(const char *path, const Raster *raster);
+PixelImage *pixel_image_sized(const PixelImage *image, unsigned int scale);
+// a sprite of `frames` frames with one empty layer, or EMBED_NULL
+PixelSprite *pixel_sprite_plain(unsigned int width, unsigned int height, unsigned int mode, unsigned int frames);
+PixelSprite *pixel_gif_read(const unsigned char *bytes, unsigned long long length);
+PixelSprite *pixel_fli_read(const unsigned char *bytes, unsigned long long length);
+int pixel_fli_written(const PixelSprite *sprite, const PixelExport *how, PlatformText *out);
+PixelSprite *pixel_simple_read(unsigned int type, const unsigned char *bytes, unsigned long long length);
+int pixel_simple_written(unsigned int type, const PixelImage *image, PlatformText *out);
+
+// ---- pixel_template.c ----
+
+// the words that a template has in braces, in the order of their table in the ruleset
+#define PIXEL_PART_TITLE 0u
+#define PIXEL_PART_LAYER 1u
+#define PIXEL_PART_TAG 2u
+#define PIXEL_PART_FRAME 3u
+#define PIXEL_PART_TAG_FRAME 4u
+#define PIXEL_PART_EXTENSION 5u
+#define PIXEL_PART_GROUP 6u
+#define PIXEL_PART_WIDTH 7u
+#define PIXEL_PART_HEIGHT 8u
+#define PIXEL_PART_X 9u
+#define PIXEL_PART_Y 10u
+#define PIXEL_PART_RUN 11u
+#define PIXEL_PART_SIZE 12u
+#define PIXEL_PART_COLOR 13u
+#define PIXEL_PART_HEX 14u
+#define PIXEL_PART_ALPHA 15u
+#define PIXEL_PARTS 16u
+// The kinds of the value of such a word. A share is a number to 255 as a number to 1. A number takes the digits after
+// its word as the number of the first one, and thus {frame001} counts from 001
+#define PIXEL_FILL_NONE 0u
+#define PIXEL_FILL_TEXT 1u
+#define PIXEL_FILL_NUMBER 2u
+#define PIXEL_FILL_COLOR 3u
+#define PIXEL_FILL_COLOR_ALPHA 4u
+#define PIXEL_FILL_SHARE 5u
+typedef struct
+{
+    unsigned int kind;
+    embed_u64 number;
+    const char *text;
+} PixelFillValue;
+typedef struct
+{
+    PixelFillValue value[PIXEL_PARTS];
+} PixelFill;
+// The `length` bytes of the template `text` onto `out` with the values of `fill`. Braces with another word stay
+void pixel_filled(VerbaLinea *out, const char *text, unsigned long long length, const PixelFill *fill);
+const BundledFile *bundled_pixel_parts(void);
+unsigned int bundled_pixel_parts_count(void);
+// the picture as SVG or CSS with `scale` for each side of a pixel: 1, or 0 where it does not fit
+int pixel_part_written(unsigned int type, const PixelImage *image, const char *title, unsigned int scale,
+                       PlatformText *out);
+
+// ---- pixel_sheet.c ----
+
+#define PIXEL_SHEET_ROWS 0u
+#define PIXEL_SHEET_COLUMNS 1u
+#define PIXEL_SHEET_PACKED 2u
+#define PIXEL_SHEET_STRIP 3u
+
+typedef struct
+{
+    const char *image;
+    const char *data;
+    const char *title;
+    unsigned int type;
+    unsigned int per;
+    unsigned int border;
+    unsigned int gap;
+    unsigned int inner;
+    unsigned int scale;
+    unsigned int trim;
+    unsigned int merge;
+    unsigned int split_layers;
+    unsigned int split_tags;
+    unsigned int array;
+    unsigned int extrude;
+    // the place of the tag whose frames go on the sheet, PIXEL_NONE for each frame
+    unsigned int tag;
+    // the template of the name of a frame, EMBED_NULL for that of Aseprite, and what else the JSON has
+    const char *format;
+    unsigned int list_layers;
+    unsigned int list_tags;
+    unsigned int list_slices;
+} PixelSheet;
+
+int pixel_sheet_written(const PixelSprite *sprite, const PixelSheet *sheet);
+// the frames of the sheet that `sprite` holds: cells of `cell`, with `gap` pixels between them
+PixelSprite *pixel_sheet_read(const PixelSprite *sprite, Rect cell, int gap_x, int gap_y, unsigned int columns,
+                              unsigned int partial);
+
+#endif

@@ -4,8 +4,8 @@
 // file is a record. A name and the pixels of an image stay in the bytes of the file, and a record holds their place and
 // their length. The bytes of the file thus last as long as the tables.
 //
-// One cell holds each table at its count, and it goes back at once. The sources of the import and its check alone
-// include this (aseprite.c, aseprite_draw.c)
+// One cell holds each table at its count, and it goes back at once. The sources of the import and its check
+// include this (aseprite.c, aseprite_draw.c), and so does the pixel studio (pixel_ase.c)
 #ifndef REDDO2D_ASEPRITE_INTERNAL_H
 #define REDDO2D_ASEPRITE_INTERNAL_H
 #include "aseprite.h"

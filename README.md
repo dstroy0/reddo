@@ -166,6 +166,7 @@ The folders under `deps/` are submodules:
 python utils/test/harness.py reddo2d check     # the engine
 python utils/test/harness.py reddo2d reddo     # the main program and its editor
 python utils/test/harness.py reddo2d physics   # the physics
+python utils/test/harness.py reddo2d pixel     # the sprites and the tools of the pixel studio
 python utils/test/harness.py reddo2d audio     # the sound
 python utils/test/harness.py reddo2d web       # the web player, which needs node
 ```

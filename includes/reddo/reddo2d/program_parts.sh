@@ -12,8 +12,10 @@ source "$TOP/deps/window/includes/window/window_sources.sh"
 source "$TOP/deps/export/includes/program/build_parts/lto_words.sh"
 source "$TOP/deps/export/includes/program/build_parts/compile_objects.sh"
 source "$TOP/includes/reddo/web/web_parts.sh"
-# the rulesets of reddo2d and the web player, which each program of reddo bundles
-LIBRARY_FILES=(--files rulesets .rrs "$TOP/includes/reddo/reddo2d/rulesets" --files web_parts .part "$WEB_PARTS")
+# the rulesets of reddo2d, the web player, and the palettes and the templates of the pixel studio, which each program of
+# reddo bundles
+LIBRARY_FILES=(--files rulesets .rrs "$TOP/includes/reddo/reddo2d/rulesets" --files web_parts .part "$WEB_PARTS"
+    --files palettes .hex "$TOP/includes/reddo/pixel/palettes" --files pixel_parts .part "$TOP/includes/reddo/pixel/parts")
 source "$TOP/includes/reddo/reddo2d/pool_words.sh"
 JOBS="${JOBS:-$(nproc 2> /dev/null || echo 4)}"
 
@@ -42,6 +44,7 @@ library_sources_found() {
     while IFS= read -r source; do
         LIBRARY_SOURCES+=("$source")
     done < <(find "$TOP/includes/reddo/physics" "$TOP/includes/reddo/audio" "$TOP/includes/reddo/reddo2d" \
+                  "$TOP/includes/reddo/pixel" \
                   -name '*.c' -not -name '*_audio.c' | sort)
 }
 
