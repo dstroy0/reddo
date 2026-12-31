@@ -13,12 +13,14 @@
 #include "statement.h"
 
 // The words of a map text that are no element. MAP_TEXT_BODY ends a statement with a body, and MAP_TEXT_END ends the
-// body. MAP_TEXT_LINE is a line of the text of an element. MAP_TEXT_ATLAS is the root of an atlas. MAP_TEXT_DOCTYPE is
+// body. MAP_TEXT_LINE is a line of the text of an element. MAP_TEXT_ATLAS is the root of an atlas, and
+// MAP_TEXT_FONT is that of a bitmap font. MAP_TEXT_DOCTYPE is
 // the line before the root of a file with a DOCTYPE, and MAP_TEXT_DOCTYPE_FILE is that line in the file
 #define MAP_TEXT_BODY ":"
 #define MAP_TEXT_END "end"
 #define MAP_TEXT_LINE "line"
 #define MAP_TEXT_ATLAS "atlas"
+#define MAP_TEXT_FONT "font"
 #define MAP_TEXT_DOCTYPE "doctype"
 #define MAP_TEXT_DOCTYPE_FILE "<!DOCTYPE map SYSTEM \"http://mapeditor.org/dtd/1.0/map.dtd\">"
 

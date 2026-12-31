@@ -166,9 +166,7 @@ static void notes_checked(void)
             same(s_notes, "2: an attribute that the import does not know: mood\n"
                           "3: an element that the import does not know: fog\n"),
         "a word that the ruleset does not have stays, with a note at its line");
-    check_that((imported(CHECK_HEAD "<map><layer></layer></map>\n") == REDDO2D_READ) &&
-                   same(s_notes, "0: an export of this text does not give each byte of the file again\n"),
-               "a file that closes an empty element with a tag of its own gives a note");
+    trip_checked(CHECK_HEAD "<map><layer></layer></map>\n", "an empty element with an end tag comes back with it");
 }
 
 // the bytes between the words of a file, which the statements after the root have

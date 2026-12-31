@@ -197,6 +197,8 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_FIELD_TILES 65u
 #define REDDO2D_FIELD_TILESET 66u
 #define REDDO2D_FIELD_PROPERTIES 67u
+// a text with a byte of 0 after it, as a bitmap font has it
+#define REDDO2D_FIELD_NAME0 68u
 
 // the tests of a flag, which are the kinds of its rule, in the order of their words
 #define REDDO2D_TEST_TRUE 0u

@@ -21,7 +21,8 @@ The first line writes `hero.textureatlas` beside the file, and `hero.atlas` for 
 one, as long as the text does not change.
 
 Many programs write files with the end `.json`. reddo looks in the file, and it takes one with the members `frames` and
-`meta` as an atlas. An XML atlas has the root `TextureAtlas`, and reddo refuses an XML file with another root. A
+`meta` as an atlas. An XML atlas has the root `TextureAtlas`, and an XML file with the root `font` is a
+[bitmap font](font_format.md). reddo refuses another root. A
 `.plist` atlas has the key `frames`.
 
 ## The atlas for a game

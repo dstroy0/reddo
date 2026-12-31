@@ -36,7 +36,7 @@ typedef struct
 
 unsigned int map_text_rules(unsigned int program, Reddo2dRules *rules, void **cell, const CellOwner *owner)
 {
-    static const char *const s_rulesets[] = {"tiled", "starling"};
+    static const char *const s_rulesets[] = {"tiled", "starling", "bmfont"};
     unsigned int line = 0u;
     if (program >= (EMBED_SIZEOF(s_rulesets) / EMBED_SIZEOF(s_rulesets[0])))
     {
@@ -91,7 +91,9 @@ unsigned int map_text_rooted(const Reddo2dRules *rules, StatementWord word, int 
         const embed_word length =
             EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = record->name, .cap = REDDO2D_RULE_BYTES);
         const StatementWord name = {record->name, (unsigned int)length};
-        root = statement_word_is(name, MAP_TEXT_ATLAS) ? REDDO2D_MAP_TEXT_ATLAS : map_text_root(name);
+        root = statement_word_is(name, MAP_TEXT_ATLAS)  ? REDDO2D_MAP_TEXT_ATLAS
+               : statement_word_is(name, MAP_TEXT_FONT) ? REDDO2D_MAP_TEXT_FONT
+                                                        : map_text_root(name);
     }
     return root;
 }

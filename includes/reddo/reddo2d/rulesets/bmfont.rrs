@@ -1,0 +1,131 @@
+rrs 1
+# The ruleset of the bitmap fonts of BMFont for the font text of reddo (font_format.md). Hiero, Glyph Designer
+# and the tools of many engines write the same three forms: a text, an XML file and a binary.
+#
+# The source is the document "Bitmap Font File Format" of AngelCode. The tags and the attributes of a text are the
+# elements and the attributes of an XML file, and thus one record is for both. A row of the kind `text` has quotes in a
+# text file, and a row of another kind has none.
+#
+# `record bytes at <record>` has the bytes of a record in a binary, in their order. A number is little endian, and
+# `more` is the count of the numbers of a list. `flag <key> <bits> true` after a field is a truth for a bit of it, and
+# the field then has the bits that no flag names. `name0` is a text with a byte of 0 after it.
+ruleset bmfont
+version 3
+
+# the root of an XML file and of a font text
+record font at font
+
+# how the program made the font. `chasrset` is the word of Glyph Designer for `charset`
+record info at info
+row face face text
+row size size number
+row bold bold number
+row italic italic number
+row charset charset text
+row chasrset chasrset text
+row unicode unicode number
+row stretchH stretchH number
+row smooth smooth number
+row aa aa number
+row padding padding number
+row spacing spacing number
+row outline outline number
+row res res number
+
+# what all characters have in common. The last three are of the text files of one tool
+record common at common
+row lineHeight lineHeight number
+row base base number
+row scaleW scaleW number
+row scaleH scaleH number
+row pages pages number
+row packed packed number
+row alphaChnl alphaChnl number
+row redChnl redChnl number
+row greenChnl greenChnl number
+row blueChnl blueChnl number
+row ascent ascent number
+row descent descent number
+row leading leading number
+
+record pages at pages
+row count count number
+
+record page at page
+row id id number
+row file file text
+
+record chars at chars
+row count count number
+
+# a character: its image on the page, and what the pen does with it
+record char at char
+row id id number
+row x x number
+row y y number
+row width width number
+row height height number
+row xoffset xoffset number
+row yoffset yoffset number
+row xadvance xadvance number
+row page page number
+row chnl chnl number
+row letter letter text
+
+record kernings at kernings
+row count count number
+
+record kerning at kerning
+row first first number
+row second second number
+row amount amount number
+
+# The blocks of a binary. The document counts the bits from the high one down
+record bytes at info
+field size int16
+field bits uint8
+flag smooth 128 true
+flag unicode 64 true
+flag italic 32 true
+flag bold 16 true
+flag fixedHeight 8 true
+field charset uint8
+field stretchH uint16
+field aa uint8
+field padding uint8 more 4
+field spacing uint8 more 2
+field outline uint8
+field face name0
+
+record bytes at common
+field lineHeight uint16
+field base uint16
+field scaleW uint16
+field scaleH uint16
+field pages uint16
+field channels uint8
+flag packed 1 true
+field alphaChnl uint8
+field redChnl uint8
+field greenChnl uint8
+field blueChnl uint8
+
+record bytes at page
+field file name0
+
+record bytes at char
+field id uint32
+field x uint16
+field y uint16
+field width uint16
+field height uint16
+field xoffset int16
+field yoffset int16
+field xadvance int16
+field page uint8
+field chnl uint8
+
+record bytes at kerning
+field first uint32
+field second uint32
+field amount int16

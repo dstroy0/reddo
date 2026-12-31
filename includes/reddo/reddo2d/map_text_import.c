@@ -282,6 +282,21 @@ static unsigned int import_text_put(const MapTextImport *import, unsigned int no
     return import_tiles_put(import, node, chunk ? above : parent, chunk ? parent : above, depth);
 }
 
+// Whether the element `node` has an end tag. An element with nothing in it can have one, and its statement then has an
+// empty body. The parse found the end of the tag, and it is after the last attribute
+static int import_tag_open(const MapTextImport *import, unsigned int node)
+{
+    const Reddo2dXmlNode *const element = &import->xml->nodes[node];
+    const int bare = element->attributes == 0u;
+    const Reddo2dXmlPiece last =
+        bare ? element->name : import->xml->attributes[element->first_attribute + element->attributes - 1u].value;
+    // the quote of a value comes before the end of the tag
+    const unsigned int from = last.at + last.length + (bare ? 0u : 1u);
+    const embed_word blanks = EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = import->xml->text + from,
+                                         .cap = import->xml->length - from, .other = " \t\r\n");
+    return ((from + blanks) < import->xml->length) && (import->xml->text[from + blanks] == '>');
+}
+
 // Each node of the file as its statement. The answer is REDDO2D_READ, or a refusal at `node` of the import
 static unsigned int import_nodes_put(MapTextImport *import)
 {
@@ -310,7 +325,7 @@ static unsigned int import_nodes_put(MapTextImport *import)
         }
         answer = import_element_put(import, node, nodes[node].depth);
         answer = (answer == REDDO2D_READ) ? import_packed_keyed(import, node) : answer;
-        const int body = nodes[node].end > (node + 1u);
+        const int body = (nodes[node].end > (node + 1u)) || import_tag_open(import, node);
         mmgr_line_put(import->out, body ? " " MAP_TEXT_BODY "\n" : "\n");
         open = body ? node : open;
     }

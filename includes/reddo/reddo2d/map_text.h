@@ -12,7 +12,7 @@
 // comments and the blanks that an export would not give are statements after the root (map_text_blank.c).
 //
 // The XML atlas of Starling goes the same way with a ruleset of its own, `starling`, and its text is an atlas text
-// (atlas_format.md).
+// (atlas_format.md). The XML file of a bitmap font does so with the ruleset `bmfont` (font_text.h).
 //
 // The data of a layer holds how the file packs it. The import takes the tiles out, and the export packs them again with
 // the choices of zlib (map_data.c)
@@ -28,12 +28,15 @@ typedef struct Reddo2dMapTextCfg Reddo2dMapTextCfg;
 // the program of the file, and thus its ruleset
 #define REDDO2D_MAP_TEXT_TILED 0u
 #define REDDO2D_MAP_TEXT_STARLING 1u
+#define REDDO2D_MAP_TEXT_BMFONT 2u
 
-// What the root of a text is: a map, a tileset or a template of Tiled, or an atlas. Each is a file of its own
+// What the root of a text is: a map, a tileset or a template of Tiled, an atlas, or a bitmap font. Each is a file of its
+// own
 #define REDDO2D_MAP_TEXT_MAP 0u
 #define REDDO2D_MAP_TEXT_TILESET 1u
 #define REDDO2D_MAP_TEXT_TEMPLATE 2u
 #define REDDO2D_MAP_TEXT_ATLAS 3u
+#define REDDO2D_MAP_TEXT_FONT 4u
 
 // The `length` bytes at `text`, a file of the program `program`, as a text onto `text_out`. A note goes onto
 // `notes_out` as `<line>: <text>`, one for each element and each attribute that the ruleset does not have. The text

@@ -16,11 +16,14 @@
 //   hero.armature <folder> dragonbones` writes the file. The import gives the skeletons too (reddo_import_armature.c).
 // - A `.json` of TexturePacker or of Aseprite with an atlas gives a `.textureatlas`, and `texturepacker` is the word of
 //   its export. The import also gives the `.atlas` that a game plays from (atlas_convert.h).
+// - A `.fnt` of BMFont gives a `.font`, and so does a `.xml` with a bitmap font in it. `bmfont` is the word of its
+//   export (font_text.h).
 //
 // An import goes through the record `<file>.import` beside its file (import_record.h). Thus a text that a person
 // changed stays, and the new one goes beside it. The record has the whole name of the file, as a map and a tileset can
 // have one name with two ends
 #include "../../includes/reddo/reddo2d/atlas_convert.h"
+#include "../../includes/reddo/reddo2d/font_text.h"
 #include "../../includes/reddo/reddo2d/image_file.h"
 #include "../../includes/reddo/reddo2d/import_record.h"
 #include "../../includes/reddo/reddo2d/json_text.h"
@@ -202,6 +205,19 @@ static unsigned int asset_starling_exported(AssetTrip *trip)
                       .line_out = &trip->line);
 }
 
+static unsigned int asset_font_imported(AssetTrip *trip)
+{
+    return EMBED_CALL(reddo2d_font_text.imported, Reddo2dFontTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .notes_out = trip->notes, .owner = g_reddo_owner,
+                      .line_out = &trip->line);
+}
+
+static unsigned int asset_font_exported(AssetTrip *trip)
+{
+    return EMBED_CALL(reddo2d_font_text.exported, Reddo2dFontTextCfg, .text = trip->bytes, .length = trip->length,
+                      .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
+}
+
 static const AssetProgram s_programs[] = {
     {"tiled", {".tmx", ".tsx", ".tx"}, {".map", ".tileset", ".template"}, asset_map_imported, asset_map_exported},
     {"aseprite", {".aseprite", ".ase"}, {".sprite", ".sprite"}, asset_sprite_imported, asset_sprite_exported},
@@ -242,7 +258,8 @@ static const AssetProgram s_programs[] = {
      {".asset", ".asset", ".asset", ".asset", ".asset", ".textureatlas", ".asset"},
      asset_cocos_imported,
      asset_cocos_exported,
-     reddo2d_atlas_plist_converted}};
+     reddo2d_atlas_plist_converted},
+    {"bmfont", {".fnt"}, {".font"}, asset_font_imported, asset_font_exported}};
 #define ASSET_PROGRAMS (EMBED_SIZEOF(s_programs) / EMBED_SIZEOF(s_programs[0]))
 
 // the program of the word `word` of an export, EMBED_NULL for none
@@ -285,6 +302,25 @@ static const AssetProgram *asset_json_program(const char *path, unsigned int *en
     return tiled ? asset_program_named("tiled_json") : (atlas ? asset_program_named("texturepacker") : EMBED_NULL);
 }
 
+// The program of the file at `path`, whose end is `.xml`. A file with the element `font` is a bitmap font, and each
+// other file is an atlas of Starling. `end` takes the place of the text of a font
+static const AssetProgram *asset_xml_program(const char *path, unsigned int *end)
+{
+    static const char s_font[] = "<font>";
+    char *bytes = EMBED_NULL;
+    unsigned long long size = 0ULL;
+    int font = 0;
+    if (reddo_asset_read(path, &bytes, &size) == REDDO2D_READ)
+    {
+        // the file is below REDDO2D_FILE_BYTES
+        font = EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = bytes, .cap = (embed_word)size, .other = s_font,
+                          .other_len = EMBED_SIZEOF(s_font) - 1u, .other_cap = EMBED_SIZEOF(s_font) - 1u) != 0;
+        g_platform_guard->buf_release(bytes, g_reddo_owner);
+    }
+    *end = font ? 0u : *end;
+    return asset_program_named(font ? "bmfont" : "starling");
+}
+
 // The program whose files have the end of the path `path`, with the place of that end into `end`. EMBED_NULL is none
 static const AssetProgram *asset_program_found(const char *path, unsigned int *end)
 {
@@ -300,6 +336,8 @@ static const AssetProgram *asset_program_found(const char *path, unsigned int *e
         found = is ? program : found;
         *end = is ? (at % ASSET_ENDS) : *end;
     }
+    // the ends `.json` and `.xml` are those of more than one program
+    found = reddo_path_ends(path, ".xml") ? asset_xml_program(path, end) : found;
     return ((found == EMBED_NULL) && reddo_path_ends(path, s_json)) ? asset_json_program(path, end) : found;
 }
 

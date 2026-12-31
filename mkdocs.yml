@@ -160,7 +160,8 @@ nav:
   - Reference:
       - The skeleton format: reference/skeleton_format.md
       - The map format: reference/map_format.md
-      - JSON atlases: reference/atlas_format.md
+      - Atlases of other programs: reference/atlas_format.md
+      - Bitmap fonts: reference/font_format.md
       - The sprite format: reference/sprite_format.md
       - GameMaker and LDtk files: reference/engine_format.md
       - DragonBones files: reference/dragonbones_format.md
