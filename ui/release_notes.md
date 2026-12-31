@@ -8,6 +8,10 @@ The first release of reddo. Each archive has three programs.
 - `reddo_player` plays a game in a window of its own.
 - `rpx` is the pixel studio. It draws sprites with layers, frames, palettes and tilemaps.
 
+reddo reads and writes the files of Spine, Tiled, LDtk, GameMaker, Godot, DragonBones and Aseprite. It also takes the
+atlases of the common packers and the fonts of BMFont. A GIF or an animated PNG becomes an animation of a game with one
+import. The manual is at <https://dstroy0.github.io/reddo/>.
+
 The archives are for Windows on x86-64, Linux on x86-64 and ARM64, and macOS on Apple silicon. On Linux the programs need
 no C library.
 

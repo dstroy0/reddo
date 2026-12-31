@@ -183,6 +183,7 @@ nav:
       - Hotkeys and commands: reference/hotkeys.md
       - Commands of the menu Skeleton: reference/hotkeys_skeleton.md
       - Commands of the pixel studio: reference/pixel_commands.md
+      - Commands of the menu Tool: reference/pixel_commands_tool.md
       - Commands with no hotkey: skeleton/commands.md
   - Licensing:
       - Licensing: licensing.md
