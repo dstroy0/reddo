@@ -8,41 +8,43 @@
 #include "memoria_operor/memoria_operor.h"
 
 static int cover_taken(PixelCover *cover, unsigned int width, unsigned int height, int paint,
-                       void *(*take)(unsigned long long))
+                       PixelImage *(*take)(unsigned int width, unsigned int height, embed_u32 word))
 {
-    const unsigned long long bytes = (unsigned long long)width * height * EMBED_SIZEOF(embed_u32);
     *cover = (PixelCover){.width = width, .height = height};
-    cover->count = (embed_u32 *)take(bytes);
-    cover->paint = paint ? (embed_u32 *)take(bytes) : EMBED_NULL;
+    cover->count = take(width, height, 0u);
+    cover->paint = paint ? take(width, height, 0u) : EMBED_NULL;
     return (cover->count != EMBED_NULL) && (!paint || (cover->paint != EMBED_NULL));
 }
 
 int pixel_cover_begun(PixelCover *cover, unsigned int width, unsigned int height, int paint)
 {
-    return cover_taken(cover, width, height, paint, pixel_cell);
+    return cover_taken(cover, width, height, paint, pixel_image_made);
 }
 
 int pixel_cover_work(PixelCover *cover, unsigned int width, unsigned int height, int paint)
 {
-    return cover_taken(cover, width, height, paint, pixel_work);
+    return cover_taken(cover, width, height, paint, pixel_image_work);
 }
 
 void pixel_cover_free(PixelCover *cover)
 {
-    pixel_cell_free(cover->count);
-    pixel_cell_free(cover->paint);
+    pixel_image_free(cover->count);
+    pixel_image_free(cover->paint);
     *cover = (PixelCover){0};
 }
 
 void pixel_cover_cleared(PixelCover *cover)
 {
-    for (int y = cover->box.y; y < (cover->box.y + cover->box.height); y += 1)
+    if (cover->count != EMBED_NULL)
     {
-        EMBED_CALL(memor.set, MemoriaCfg,
-                   .dst = cover->count + ((embed_word)y * cover->width) + (embed_word)cover->box.x, .val = 0u,
-                   .bytes = (embed_word)cover->box.width * EMBED_SIZEOF(embed_u32));
+        pixel_image_cleared(cover->count, 0u);
+    }
+    if (cover->paint != EMBED_NULL)
+    {
+        pixel_image_cleared(cover->paint, 0u);
     }
     cover->box = (Rect){0, 0, 0, 0};
+    cover->flooded = 0u;
 }
 
 static int wrapped(int value, int side)
@@ -62,13 +64,12 @@ static void dot_put(PixelCover *cover, const PixelRepeat *repeat, int x, int y, 
     {
         return;
     }
-    const embed_word at = ((embed_word)down * cover->width) + (embed_word)across;
-    embed_u32 *const count = &cover->count[at];
-    *count += (by > 0) ? 1u : 0u;
-    *count -= ((by < 0) && (*count > 0u)) ? 1u : 0u;
+    const embed_u32 count = pixel_image_at(cover->count, across, down, 0u);
+    const embed_u32 less = (count > 0u) ? (count - 1u) : 0u;
+    pixel_image_put(cover->count, across, down, (by > 0) ? (count + 1u) : less);
     if (cover->paint != EMBED_NULL)
     {
-        cover->paint[at] = word;
+        pixel_image_put(cover->paint, across, down, word);
     }
     cover->box = pixel_rect_joined(cover->box, (Rect){across, down, 1, 1});
 }
@@ -264,10 +265,36 @@ void pixel_cover_line(PixelCover *cover, const PixelBrush *brush, const PixelRep
     }
 }
 
+// the pixels `left` to `right` of the row y counted one time more, for a stroke with no mirrors
+static void span_counted(PixelCover *cover, int left, int right, int y)
+{
+    const Rect met =
+        pixel_rect_met((Rect){left, y, (right - left) + 1, 1}, (Rect){0, 0, (int)cover->width, (int)cover->height});
+    for (int x = met.x; x < (met.x + met.width);)
+    {
+        // the span is inside the cover, and thus no place is below 0
+        unsigned int run = 0u;
+        embed_u32 *const counts = pixel_image_own_words(cover->count, (unsigned int)x, (unsigned int)y, &run);
+        const unsigned int rest = (unsigned int)((met.x + met.width) - x);
+        run = (run < rest) ? run : rest;
+        for (unsigned int at = 0u; (counts != EMBED_NULL) && (at < run); at += 1u)
+        {
+            counts[at] += 1u;
+        }
+        x += (int)run;
+    }
+    cover->box = pixel_rect_joined(cover->box, met);
+}
+
 // the pixels of the row y from `left` to `right`, with the image of the brush as their pattern where it has one
 static void span_put(PixelCover *cover, const PixelBrush *brush, const PixelRepeat *repeat, int left, int right, int y)
 {
     const PixelImage *const image = (brush->type == PIXEL_BRUSH_IMAGE) ? brush->image : EMBED_NULL;
+    if ((image == EMBED_NULL) && (cover->paint == EMBED_NULL) && (repeat->symmetry == 0u) && (repeat->tiled == 0u))
+    {
+        span_counted(cover, left, right, y);
+        return;
+    }
     for (int x = left; x <= right; x += 1)
     {
         if (image == EMBED_NULL)
@@ -493,64 +520,202 @@ static int word_near(const PixelSprite *sprite, embed_u32 word, embed_u32 other,
     return 1;
 }
 
+// The places of a fill that it still has to walk from. The table grows as the front of the fill does
+typedef struct
+{
+    unsigned int *place;
+    embed_word count;
+    embed_word room;
+} FloodFront;
+
+static int front_put(FloodFront *front, unsigned int place)
+{
+    if (front->count == front->room)
+    {
+        const embed_word room = (front->room != 0u) ? (front->room * 2u) : 1024u;
+        unsigned int *const made = (unsigned int *)pixel_work(room * EMBED_SIZEOF(unsigned int));
+        if (made == EMBED_NULL)
+        {
+            return 0;
+        }
+        pixel_copy(made, front->place, front->count * EMBED_SIZEOF(unsigned int));
+        pixel_cell_free(front->place);
+        front->place = made;
+        front->room = room;
+    }
+    front->place[front->count] = place;
+    front->count += 1u;
+    return 1;
+}
+
+// the high bit of a place of the front says that the walk goes round the block of the place
+#define FLOOD_BLOCK 0x80000000u
+
+// a fill as it walks. `open` is 1 where it covers an empty block
+typedef struct
+{
+    PixelCover *cover;
+    const PixelSprite *sprite;
+    const PixelImage *image;
+    FloodFront front;
+    Rect room;
+    embed_u32 seed;
+    unsigned int tolerance;
+    int open;
+    PixelBlockFilled filled;
+} Flood;
+
+// The empty block of the image round x, y covered at once. 1, or 0 where the pixels go one by one
+static int flood_block(Flood *flood, int x, int y)
+{
+    PixelImage *const count = flood->cover->count;
+    Rect place;
+    Rect same;
+    if (!flood->open || (pixel_image_block_round(flood->image, x, y, &place) != EMBED_NULL) ||
+        (pixel_image_block_round(count, x, y, &same) != EMBED_NULL) || (count->empty != 0u) || (place.x != same.x) ||
+        (place.y != same.y) || (place.width != same.width) || (place.height != same.height))
+    {
+        return 0;
+    }
+    const Rect met = pixel_rect_met(place, flood->room);
+    if ((met.width != place.width) || (met.height != place.height))
+    {
+        return 0;
+    }
+    pixel_image_block_filled(count, place, 1u, &flood->filled);
+    flood->cover->flooded = 1u;
+    flood->cover->box = pixel_rect_joined(flood->cover->box, place);
+    return 1;
+}
+
+// the pixel x, y looked at from beside it. A pixel goes to the front as the walk marks it, and thus one time at the
+// most
+static void flood_reached(Flood *flood, int x, int y)
+{
+    const PixelRepeat plain = {0};
+    const Rect room = flood->room;
+    if ((x < room.x) || (y < room.y) || (x >= (room.x + room.width)) || (y >= (room.y + room.height)) ||
+        (pixel_image_at(flood->cover->count, x, y, 1u) != 0u) ||
+        !word_near(flood->sprite, pixel_image_at(flood->image, x, y, 0u), flood->seed, flood->tolerance))
+    {
+        return;
+    }
+    const unsigned int place = ((unsigned int)y * flood->image->width) + (unsigned int)x;
+    if (!front_put(&flood->front, place))
+    {
+        return;
+    }
+    if (flood_block(flood, x, y))
+    {
+        flood->front.place[flood->front.count - 1u] = place | FLOOD_BLOCK;
+        return;
+    }
+    pixel_cover_dot(flood->cover, &plain, x, y);
+}
+
+// the pixels round the block of x, y looked at, with those past its corners where the fill goes diagonal too
+static void flood_round(Flood *flood, int x, int y, int diagonal)
+{
+    Rect place;
+    (void)pixel_image_block_round(flood->image, x, y, &place);
+    const int right = place.x + place.width;
+    const int bottom = place.y + place.height;
+    const int past = diagonal ? 1 : 0;
+    for (int across = place.x - past; across < (right + past); across += 1)
+    {
+        flood_reached(flood, across, place.y - 1);
+        flood_reached(flood, across, bottom);
+    }
+    for (int down = place.y; down < bottom; down += 1)
+    {
+        flood_reached(flood, place.x - 1, down);
+        flood_reached(flood, right, down);
+    }
+}
+
+// the pixels of the image near the seed, with no way between them
+static void nears_counted(void *context, embed_u32 *words, const embed_u32 *others, unsigned int count)
+{
+    // Explicit cast reads the context as the fill that the call gave
+    const Flood *const flood = (const Flood *)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        words[at] += word_near(flood->sprite, others[at], flood->seed, flood->tolerance) ? 1u : 0u;
+    }
+}
+
+static void nears_put(Flood *flood)
+{
+    const PixelRepeat plain = {0};
+    const Rect room = flood->room;
+    if ((room.width == (int)flood->cover->width) && (room.height == (int)flood->cover->height))
+    {
+        pixel_image_joined(flood->cover->count, flood->image, nears_counted, flood);
+        flood->cover->flooded = 1u;
+        flood->cover->box = pixel_image_bounds(flood->cover->count, 0u);
+        return;
+    }
+    for (int y = room.y; y < (room.y + room.height); y += 1)
+    {
+        for (int x = room.x; x < (room.x + room.width); x += 1)
+        {
+            if (word_near(flood->sprite, pixel_image_at(flood->image, x, y, 0u), flood->seed, flood->tolerance))
+            {
+                pixel_cover_dot(flood->cover, &plain, x, y);
+            }
+        }
+    }
+}
+
 void pixel_cover_flood(PixelCover *cover, const PixelSprite *sprite, const PixelImage *image, int x, int y,
                        unsigned int tolerance, unsigned int contiguous, unsigned int diagonal, Rect stop)
 {
-    const PixelRepeat plain = {0};
     const Rect whole = {0, 0, (int)image->width, (int)image->height};
-    const Rect room = (stop.width > 0) ? pixel_rect_met(whole, stop) : whole;
+    Flood flood = {.cover = cover,
+                   .sprite = sprite,
+                   .image = image,
+                   .room = (stop.width > 0) ? pixel_rect_met(whole, stop) : whole,
+                   .tolerance = tolerance};
+    const Rect room = flood.room;
     if ((x < room.x) || (y < room.y) || (x >= (room.x + room.width)) || (y >= (room.y + room.height)))
     {
         return;
     }
-    const embed_u32 seed = pixel_image_at(image, x, y, 0u);
+    flood.seed = pixel_image_at(image, x, y, 0u);
+    flood.open = word_near(sprite, image->empty, flood.seed, tolerance);
     if (contiguous == 0u)
     {
-        for (int down = room.y; down < (room.y + room.height); down += 1)
-        {
-            for (int across = room.x; across < (room.x + room.width); across += 1)
-            {
-                if (word_near(sprite, pixel_image_at(image, across, down, 0u), seed, tolerance))
-                {
-                    pixel_cover_dot(cover, &plain, across, down);
-                }
-            }
-        }
-        return;
-    }
-    // A pixel goes on the stack as the walk marks it, and thus one time at the most
-    const embed_word count = (embed_word)room.width * (embed_word)room.height;
-    unsigned int *const stack = (unsigned int *)pixel_work(count * EMBED_SIZEOF(unsigned int));
-    if (stack == EMBED_NULL)
-    {
+        nears_put(&flood);
         return;
     }
     static const int s_steps[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
-    embed_word held = 1u;
-    stack[0] = ((unsigned int)y * image->width) + (unsigned int)x;
-    pixel_cover_dot(cover, &plain, x, y);
-    while (held > 0u)
+    const unsigned int steps = (diagonal != 0u) ? 8u : 4u;
+    if (pixel_image_at(cover->count, x, y, 0u) == 0u)
     {
-        held -= 1u;
-        const int at_x = (int)(stack[held] % image->width);
-        const int at_y = (int)(stack[held] / image->width);
-        for (unsigned int step = 0u; step < ((diagonal != 0u) ? 8u : 4u); step += 1u)
+        flood_reached(&flood, x, y);
+    }
+    else
+    {
+        // a second press on the pixel looks round it again
+        (void)front_put(&flood.front, ((unsigned int)y * image->width) + (unsigned int)x);
+        pixel_cover_dot(cover, &(PixelRepeat){0}, x, y);
+    }
+    // a cover with no cell for a block would never count the pixel
+    while ((flood.front.count > 0u) && (cover->count->failed == 0u))
+    {
+        flood.front.count -= 1u;
+        const unsigned int place = flood.front.place[flood.front.count];
+        const int at_x = (int)((place & ~FLOOD_BLOCK) % image->width);
+        const int at_y = (int)((place & ~FLOOD_BLOCK) / image->width);
+        if ((place & FLOOD_BLOCK) != 0u)
         {
-            const int to_x = at_x + s_steps[step][0];
-            const int to_y = at_y + s_steps[step][1];
-            if ((to_x < room.x) || (to_y < room.y) || (to_x >= (room.x + room.width)) ||
-                (to_y >= (room.y + room.height)))
-            {
-                continue;
-            }
-            const unsigned int to = ((unsigned int)to_y * image->width) + (unsigned int)to_x;
-            if ((cover->count[to] == 0u) && word_near(sprite, image->pixels[to], seed, tolerance))
-            {
-                pixel_cover_dot(cover, &plain, to_x, to_y);
-                stack[held] = to;
-                held += 1u;
-            }
+            flood_round(&flood, at_x, at_y, diagonal != 0u);
+            continue;
+        }
+        for (unsigned int step = 0u; step < steps; step += 1u)
+        {
+            flood_reached(&flood, at_x + s_steps[step][0], at_y + s_steps[step][1]);
         }
     }
-    pixel_cell_free(stack);
+    pixel_cell_free(flood.front.place);
 }

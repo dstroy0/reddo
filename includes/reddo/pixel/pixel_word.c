@@ -291,8 +291,11 @@ void pixel_bands_run(PixelBandRun run, void *context, unsigned int lines, unsign
     for (unsigned int at = 0u; at < count; at += 1u)
     {
         // the product of the lines and a place among the bands widens
-        const unsigned int from = (unsigned int)(((unsigned long long)lines * at) / count);
-        const unsigned int to = (unsigned int)(((unsigned long long)lines * (at + 1u)) / count);
+        const unsigned int start = (unsigned int)(((unsigned long long)lines * at) / count);
+        const unsigned int end = (unsigned int)(((unsigned long long)lines * (at + 1u)) / count);
+        // a band begins at a row of blocks, and thus two bands never write the same block
+        const unsigned int from = start & ~PIXEL_BLOCK_MASK;
+        const unsigned int to = ((at + 1u) < count) ? (end & ~PIXEL_BLOCK_MASK) : lines;
         bands[at] = (Band){run, context, from, to};
         ticket[at] = (at != 0u) ? job_workers_push(&s_band_workers, &bands[at]) : 0u;
     }

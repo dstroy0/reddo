@@ -60,7 +60,8 @@ static void file_checked(void)
         PixelImage *const shown = pixel_flat(sprite, frame);
         for (unsigned int at = 0u; at < PIXELS; at += 1u)
         {
-            same = same && (shown->pixels[at] == s_required[frame][at]);
+            same = same && (pixel_image_at(shown, (int)(at % shown->width), (int)(at / shown->width), 0u) ==
+                            s_required[frame][at]);
         }
         times = times && (sprite->duration[frame] == s_duration[frame]);
         pixel_image_free(shown);

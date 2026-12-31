@@ -37,14 +37,22 @@ static int walk_has(const MotionWalk *walk, unsigned long long count)
     return (walk->at + count) <= walk->length;
 }
 
-int pixel_frame_kept(PixelSprite *sprite, unsigned int frame, const PixelImage *shown)
+int pixel_frame_kept(PixelSprite *sprite, unsigned int frame, const PixelPlain *shown)
 {
-    const Rect box = pixel_image_bounds(shown, pixel_clear_word(sprite));
+    const embed_u32 clear = pixel_clear_word(sprite);
+    PixelImage *const image = pixel_plain_filed(shown, clear);
+    if (image == EMBED_NULL)
+    {
+        return 0;
+    }
+    const Rect box = pixel_image_bounds(image, clear);
     if (box.width == 0)
     {
+        pixel_image_free(image);
         return 1;
     }
-    PixelImage *const part = pixel_image_part(shown, box, 0u);
+    PixelImage *const part = pixel_image_part(image, box, clear);
+    pixel_image_free(image);
     if (part == EMBED_NULL)
     {
         return 0;
@@ -219,7 +227,7 @@ typedef struct
 } GifImage;
 
 // The image that is next in `walk` drawn over the picture `shown`. 1, or 0 with no cell
-static int gif_image_read(MotionWalk *walk, GifTable *table, const GifImage *image, PixelImage *shown)
+static int gif_image_read(MotionWalk *walk, GifTable *table, const GifImage *image, PixelPlain *shown)
 {
     const unsigned long long count = (unsigned long long)image->width * image->height;
     unsigned char *const places = (unsigned char *)pixel_work(count + GIF_CODES);
@@ -251,7 +259,7 @@ static int gif_image_read(MotionWalk *walk, GifTable *table, const GifImage *ima
 }
 
 // the box of the image made clear again
-static void gif_box_cleared(const GifImage *image, PixelImage *shown)
+static void gif_box_cleared(const GifImage *image, PixelPlain *shown)
 {
     for (unsigned int y = image->top; (y < (image->top + image->height)) && (y < shown->height); y += 1u)
     {
@@ -278,8 +286,8 @@ PixelSprite *pixel_gif_read(const unsigned char *bytes, unsigned long long lengt
     gif_colors_read(&walk, global, ((flags & GIF_LISTED) != 0u) ? (2u << (flags & 7u)) : 0u);
     const unsigned int frames = gif_frames(walk);
     PixelSprite *const sprite = (frames != 0u) ? pixel_sprite_plain(width, height, PIXEL_RGB, frames) : EMBED_NULL;
-    PixelImage *const shown = pixel_image_work(width, height, 0u);
-    PixelImage *const before = pixel_image_work(width, height, 0u);
+    PixelPlain *const shown = pixel_plain_work(width, height);
+    PixelPlain *const before = pixel_plain_work(width, height);
     GifTable *const table = (GifTable *)pixel_work(EMBED_SIZEOF(GifTable));
     int whole = (sprite != EMBED_NULL) && (shown != EMBED_NULL) && (before != EMBED_NULL) && (table != EMBED_NULL);
     const unsigned long long picture = (unsigned long long)width * height * EMBED_SIZEOF(embed_u32);
@@ -329,8 +337,8 @@ PixelSprite *pixel_gif_read(const unsigned char *bytes, unsigned long long lengt
         dispose = 0u;
         clear = PIXEL_COLORS;
     }
-    pixel_image_free(shown);
-    pixel_image_free(before);
+    pixel_cell_free(shown);
+    pixel_cell_free(before);
     pixel_cell_free(table);
     if (!whole)
     {
@@ -379,7 +387,7 @@ static void fli_colors(MotionWalk *walk, PixelSprite *sprite, int short_range)
 
 // A line of runs from x on. A count from 128 repeats `each` bytes, and a lower one gives that many. `turned` is 1 where
 // the counts have the other sense. The answer is the x after it
-static unsigned int fli_run(MotionWalk *walk, PixelImage *shown, unsigned int x, unsigned int y, unsigned int each,
+static unsigned int fli_run(MotionWalk *walk, PixelPlain *shown, unsigned int x, unsigned int y, unsigned int each,
                             int turned)
 {
     const unsigned int head = number_next(walk, 1u);
@@ -402,7 +410,7 @@ static unsigned int fli_run(MotionWalk *walk, PixelImage *shown, unsigned int x,
     return x + count;
 }
 
-static void fli_chunk(MotionWalk *walk, PixelSprite *sprite, PixelImage *shown, unsigned int type)
+static void fli_chunk(MotionWalk *walk, PixelSprite *sprite, PixelPlain *shown, unsigned int type)
 {
     if ((type == FLI_COLOR_256) || (type == FLI_COLOR_64))
     {
@@ -492,8 +500,8 @@ PixelSprite *pixel_fli_read(const unsigned char *bytes, unsigned long long lengt
     const unsigned int speed = number_next(&walk, 4u);
     const int known = ((magic == FLI_MARK) || (magic == FLC_MARK)) && (frames != 0u);
     PixelSprite *const sprite = known ? pixel_sprite_plain(width, height, PIXEL_RGB, frames) : EMBED_NULL;
-    PixelImage *const shown = pixel_image_work(width, height, 0u);
-    PixelImage *const colors = pixel_image_work(width, height, 0u);
+    PixelPlain *const shown = pixel_plain_work(width, height);
+    PixelPlain *const colors = pixel_plain_work(width, height);
     int whole = (sprite != EMBED_NULL) && (shown != EMBED_NULL) && (colors != EMBED_NULL);
     walk.at = FLI_HEAD;
     for (unsigned int frame = 0u; whole && (frame < frames) && (walk.at < walk.length);)
@@ -526,8 +534,8 @@ PixelSprite *pixel_fli_read(const unsigned char *bytes, unsigned long long lengt
         sprite->duration[frame] = (sprite->duration[frame] != 0u) ? sprite->duration[frame] : 14u;
         frame += 1u;
     }
-    pixel_image_free(shown);
-    pixel_image_free(colors);
+    pixel_cell_free(shown);
+    pixel_cell_free(colors);
     if (!whole)
     {
         pixel_sprite_free(sprite);
@@ -557,9 +565,7 @@ static void fli_row_put(PlatformText *out, const embed_u32 *row, unsigned int wi
 // The frame `frame` of the sprite in places of its palette, with its colors before the first. 1, or 0 with no cell
 static int fli_frame_put(PlatformText *out, const PixelSprite *indexed, const PixelExport *how, unsigned int frame)
 {
-    PixelImage *const flat = pixel_flat(indexed, frame);
-    PixelImage *const sized = (flat != EMBED_NULL) ? pixel_image_sized(flat, how->scale) : EMBED_NULL;
-    pixel_image_free(flat);
+    PixelPlain *const sized = pixel_frame_plain(indexed, PIXEL_NONE, frame, how->scale);
     if (sized == EMBED_NULL)
     {
         return 0;
@@ -594,7 +600,7 @@ static int fli_frame_put(PlatformText *out, const PixelSprite *indexed, const Pi
     {
         fli_row_put(out, sized->pixels + ((embed_word)y * sized->width), sized->width);
     }
-    pixel_image_free(sized);
+    pixel_cell_free(sized);
     return pixel_number_set(out, chunk, platform_text_size(out) - chunk, 4u) &&
            pixel_number_set(out, start, platform_text_size(out) - start, 4u);
 }

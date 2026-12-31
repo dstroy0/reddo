@@ -53,9 +53,11 @@ PixelSprite *pixel_sprite_plain(unsigned int width, unsigned int height, unsigne
     return sprite;
 }
 
-// the sprite of one image, which takes over its reference
-static PixelSprite *sprite_of(PixelImage *image)
+// the sprite of one plain image, which goes back
+static PixelSprite *sprite_of(PixelPlain *plain)
 {
+    PixelImage *const image = pixel_plain_filed(plain, 0u);
+    pixel_cell_free(plain);
     PixelSprite *const sprite =
         (image != EMBED_NULL) ? pixel_sprite_plain(image->width, image->height, PIXEL_RGB, 1u) : EMBED_NULL;
     if (sprite == EMBED_NULL)
@@ -106,7 +108,7 @@ typedef struct
 } Bitmap;
 
 // the rows of a bitmap of 8 bits in runs: a count and a place, or 0 and an order
-static void bitmap_runs_read(const SimpleFile *file, const Bitmap *map, const Color *colors, PixelImage *image)
+static void bitmap_runs_read(const SimpleFile *file, const Bitmap *map, const Color *colors, PixelPlain *image)
 {
     unsigned long long at = map->from;
     unsigned int x = 0u;
@@ -160,7 +162,7 @@ static void bitmap_runs_read(const SimpleFile *file, const Bitmap *map, const Co
 }
 
 // the rows of the image with a place of the colors, or a color, for each pixel. The answer is 1 where an alpha shows
-static int bitmap_rows_read(const SimpleFile *file, const Bitmap *map, const Color *colors, PixelImage *image)
+static int bitmap_rows_read(const SimpleFile *file, const Bitmap *map, const Color *colors, PixelPlain *image)
 {
     int shown = 0;
     for (unsigned int y = 0u; y < map->height; y += 1u)
@@ -194,7 +196,7 @@ static int bitmap_rows_read(const SimpleFile *file, const Bitmap *map, const Col
 }
 
 // the pixels of an ICO under its mask of one bit made clear
-static void bitmap_mask_read(const SimpleFile *file, const Bitmap *map, PixelImage *image)
+static void bitmap_mask_read(const SimpleFile *file, const Bitmap *map, PixelPlain *image)
 {
     const unsigned long long pitch = ((map->width + 31ULL) / 32ULL) * 4ULL;
     embed_u32 *const bits = (embed_u32 *)pixel_work((unsigned long long)map->width * EMBED_SIZEOF(embed_u32));
@@ -254,11 +256,11 @@ static int bitmap_head_read(const SimpleFile *file, unsigned long long at, unsig
     return 1;
 }
 
-static PixelImage *bitmap_read(const SimpleFile *file, unsigned long long at, unsigned long long data, int icon)
+static PixelPlain *bitmap_read(const SimpleFile *file, unsigned long long at, unsigned long long data, int icon)
 {
     Bitmap map;
-    PixelImage *const image =
-        bitmap_head_read(file, at, data, icon, &map) ? pixel_image_made(map.width, map.height, 0u) : EMBED_NULL;
+    PixelPlain *const image =
+        bitmap_head_read(file, at, data, icon, &map) ? pixel_plain_work(map.width, map.height) : EMBED_NULL;
     if (image == EMBED_NULL)
     {
         return EMBED_NULL;
@@ -288,7 +290,7 @@ static PixelImage *bitmap_read(const SimpleFile *file, unsigned long long at, un
 }
 
 // the largest image of an ICO, a bitmap or a PNG
-static PixelImage *icon_read(const SimpleFile *file)
+static PixelPlain *icon_read(const SimpleFile *file)
 {
     unsigned int best = 0u;
     unsigned long long at = 0ULL;
@@ -314,7 +316,7 @@ static PixelImage *icon_read(const SimpleFile *file)
     const int sized = (at + ICON_PNG_HEAD) <= file->length;
     const unsigned int width = sized ? pixel_turned_at(file->bytes, at + 16ULL) : 0u;
     const unsigned int height = sized ? pixel_turned_at(file->bytes, at + 20ULL) : 0u;
-    PixelImage *const image = pixel_image_made(width, height, 0u);
+    PixelPlain *const image = pixel_plain_work(width, height);
     if (image != EMBED_NULL)
     {
         Raster raster = {.width = width, .height = height, .pixels = image->pixels};
@@ -325,7 +327,7 @@ static PixelImage *icon_read(const SimpleFile *file)
             return image;
         }
     }
-    pixel_image_free(image);
+    pixel_cell_free(image);
     return EMBED_NULL;
 }
 
@@ -349,7 +351,7 @@ static Color targa_color(embed_u32 word, unsigned int bits)
     }
 }
 
-static PixelImage *targa_read(const SimpleFile *file)
+static PixelPlain *targa_read(const SimpleFile *file)
 {
     const unsigned int type = number_at(file, 2ULL, 1u);
     const unsigned int width = number_at(file, 12ULL, 2u);
@@ -362,7 +364,7 @@ static PixelImage *targa_read(const SimpleFile *file)
     const int mapped = kind == 1u;
     const int packed = (type & 8u) != 0u;
     const int known = (kind >= 1u) && (kind <= 3u) && (bits >= 8u) && (bits <= 32u) && (map_each <= 4u);
-    PixelImage *const image = known ? pixel_image_made(width, height, 0u) : EMBED_NULL;
+    PixelPlain *const image = known ? pixel_plain_work(width, height) : EMBED_NULL;
     if (image == EMBED_NULL)
     {
         return EMBED_NULL;
@@ -424,7 +426,7 @@ static void paint_runs_read(const SimpleFile *file, unsigned char *made, unsigne
     }
 }
 
-static PixelImage *paint_read(const SimpleFile *file)
+static PixelPlain *paint_read(const SimpleFile *file)
 {
     const unsigned int bits = number_at(file, 3ULL, 1u);
     const unsigned int planes = number_at(file, 65ULL, 1u);
@@ -433,7 +435,7 @@ static PixelImage *paint_read(const SimpleFile *file)
     const unsigned int pitch = number_at(file, 66ULL, 2u);
     const int known = (number_at(file, 0ULL, 1u) == 10u) && (planes >= 1u) && (planes <= 4u) &&
                       ((bits == 8u) || (bits == 1u)) && (((unsigned long long)pitch * (8u / bits)) >= width);
-    PixelImage *const image = known ? pixel_image_made(width, height, 0u) : EMBED_NULL;
+    PixelPlain *const image = known ? pixel_plain_work(width, height) : EMBED_NULL;
     const unsigned long long size = (unsigned long long)pitch * planes * height;
     // a run at the end of the rows can pass them by its count, and a plain word by its 8 bytes
     unsigned char *const made = (image != EMBED_NULL) ? (unsigned char *)pixel_work(size + PAINT_RUN_MOST) : EMBED_NULL;
@@ -443,7 +445,7 @@ static PixelImage *paint_read(const SimpleFile *file)
     if (lane == EMBED_NULL)
     {
         pixel_cell_free(made);
-        pixel_image_free(image);
+        pixel_cell_free(image);
         return EMBED_NULL;
     }
     paint_runs_read(file, made, size);
@@ -491,11 +493,11 @@ static unsigned int quite_place(Color color)
            QUITE_PLACES;
 }
 
-static PixelImage *quite_read(const SimpleFile *file)
+static PixelPlain *quite_read(const SimpleFile *file)
 {
-    PixelImage *const image =
+    PixelPlain *const image =
         (pixel_marked(file->bytes, PIXEL_MARK_QOI) && (file->length > QUITE_HEAD))
-            ? pixel_image_made(pixel_turned_at(file->bytes, 4ULL), pixel_turned_at(file->bytes, 8ULL), 0u)
+            ? pixel_plain_work(pixel_turned_at(file->bytes, 4ULL), pixel_turned_at(file->bytes, 8ULL))
             : EMBED_NULL;
     if (image == EMBED_NULL)
     {
@@ -578,7 +580,7 @@ PixelSprite *pixel_simple_read(unsigned int type, const unsigned char *bytes, un
 // ---- the write ----
 
 // The rows of the image as blue, green, red and alpha, from the foot up where `up` is 1. 1, or 0 with no cell
-static int rows_put(PlatformText *out, const PixelImage *image, int up)
+static int rows_put(PlatformText *out, const PixelPlain *image, int up)
 {
     const unsigned long long bytes = (unsigned long long)image->width * EMBED_SIZEOF(embed_u32);
     char *const row = (char *)pixel_work(bytes);
@@ -593,7 +595,7 @@ static int rows_put(PlatformText *out, const PixelImage *image, int up)
     return put;
 }
 
-static int bitmap_put(PlatformText *out, const PixelImage *image)
+static int bitmap_put(PlatformText *out, const PixelPlain *image)
 {
     const unsigned int bytes = image->width * image->height * 4u;
     // the header of the version 4, whose masks say that the pixels have an alpha
@@ -625,7 +627,7 @@ static int bitmap_put(PlatformText *out, const PixelImage *image)
     return rows_put(out, image, 1);
 }
 
-static int targa_put(PlatformText *out, const PixelImage *image)
+static int targa_put(PlatformText *out, const PixelPlain *image)
 {
     pixel_number_put(out, 0x00020000u, 8u);
     pixel_number_put(out, 0u, 4u);
@@ -656,7 +658,7 @@ static void paint_row_put(PlatformText *out, const embed_u32 *row, unsigned int 
     }
 }
 
-static int paint_put(PlatformText *out, const PixelImage *image)
+static int paint_put(PlatformText *out, const PixelPlain *image)
 {
     const unsigned int pitch = (image->width + 1u) & ~1u;
     pixel_number_put(out, 0x0801050au, 8u);
@@ -700,7 +702,7 @@ static embed_u64 quite_op(const Color *table, Color color, Color last, unsigned 
            ((embed_u64)BLUE_OF(color) << 24u) | ((embed_u64)ALPHA_OF(color) << 32u);
 }
 
-static int quite_put(PlatformText *out, const PixelImage *image)
+static int quite_put(PlatformText *out, const PixelPlain *image)
 {
     unsigned char sides[16] = {0u};
     mmgr_line_put(&out->line, pixel_word(PIXEL_WORDS_MARK, PIXEL_MARK_QOI));
@@ -735,7 +737,7 @@ static int quite_put(PlatformText *out, const PixelImage *image)
     return 1;
 }
 
-int pixel_simple_written(unsigned int type, const PixelImage *image, PlatformText *out)
+int pixel_simple_written(unsigned int type, const PixelPlain *image, PlatformText *out)
 {
     switch (type)
     {

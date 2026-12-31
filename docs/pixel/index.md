@@ -34,6 +34,11 @@ drag outside turns them. Enter puts them down, and Escape gives them up.
 
 A command that needs words opens a field for them. Its keys do the same: `C` asks for the size of the canvas.
 
+A canvas goes up to 16384 pixels on each side, and an empty canvas of that size costs no more than a small one. The
+studio keeps the pixels in blocks of 64 by 64, and a block with no pixel in it takes no memory. The history has only the
+blocks that an edit changed. An export and a save write each pixel of the picture, and thus a very large picture takes
+more time and memory there.
+
 The window has a [door](../window/door.md), and thus a program can drive it. A command of the door does the same thing as
 the menu, the keys and `--run`. Two more commands give the window its inputs.
 

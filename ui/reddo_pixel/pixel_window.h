@@ -165,6 +165,18 @@ void pixel_bar_drawn(PixelWindow *window);
 
 void pixel_view_drawn(PixelWindow *window);
 void pixel_view_ended(void);
+// A picture of the pixels `box` of the sprite in the state `state` of the view. A pixel of it is a square of the sprite
+// with `1 << level` pixels on a side
+typedef struct
+{
+    PixelPlain *shown;
+    Rect box;
+    unsigned int level;
+    unsigned int state;
+} ViewPicture;
+// The picture that has the pixels `part` of the sprite, drawn where none has them yet. It stays until the next call.
+// EMBED_NULL with no cell
+const ViewPicture *pixel_view_picture(const PixelWindow *window, Rect part, unsigned int level);
 const PixelSpot *pixel_view_spot(const PixelWindow *window, int x, int y);
 void pixel_spot_put(PixelWindow *window, const PixelSpot *spot);
 // the place of the canvas, and the pixel of the sprite at x, y of the window
@@ -186,7 +198,7 @@ void pixel_view_wheeled(PixelWindow *window, const Input *input);
 
 // the rectangle that the panes leave to the canvas, and the panes drawn
 Rect pixel_panes_drawn(PixelWindow *window, Rect whole);
-void pixel_preview_drawn(PixelWindow *window, const PixelImage *shown, Rect canvas);
+void pixel_preview_drawn(PixelWindow *window, Rect canvas);
 void pixel_panes_pressed(PixelWindow *window, const PixelSpot *spot, const Input *input);
 int pixel_panes_wheeled(PixelWindow *window, const PixelSpot *spot, const Input *input);
 void pixel_prompt_drawn(PixelWindow *window, Rect whole);

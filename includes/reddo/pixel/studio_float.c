@@ -31,13 +31,7 @@ static PixelImage *mask_cut(const PixelSprite *sprite, Rect box)
 
 static void mask_emptied(const Studio *studio, const PixelSprite *sprite, unsigned int layer, PixelImage *canvas)
 {
-    const embed_u32 empty = studio_empty_word(studio, sprite, layer);
-    const embed_word count = (embed_word)canvas->width * canvas->height;
-    for (embed_word at = 0u; at < count; at += 1u)
-    {
-        const int masked = (sprite->mask == EMBED_NULL) || (sprite->mask->pixels[at] != 0u);
-        canvas->pixels[at] = masked ? empty : canvas->pixels[at];
-    }
+    pixel_mask_put(sprite->mask, canvas, studio_empty_word(studio, sprite, layer));
 }
 
 void studio_float_drawn(Studio *studio)
@@ -48,13 +42,8 @@ void studio_float_drawn(Studio *studio)
     {
         return;
     }
-    const embed_word bytes = (embed_word)floating->base->width * floating->base->height * EMBED_SIZEOF(embed_u32);
-    pixel_copy(floating->live->pixels, floating->base->pixels, bytes);
-    const embed_word count = (embed_word)floating->mask_live->width * floating->mask_live->height;
-    for (embed_word at = 0u; at < count; at += 1u)
-    {
-        floating->mask_live->pixels[at] = 0u;
-    }
+    pixel_image_again(floating->live, floating->base, (Rect){0, 0, (int)sprite->width, (int)sprite->height});
+    pixel_image_cleared(floating->mask_live, 0u);
     pixel_turned(sprite, floating->image, floating->mask, &floating->turn, floating->live, floating->mask_live);
 }
 
@@ -87,13 +76,7 @@ static int float_begun(Studio *studio, Rect box)
 static PixelImage *canvas_kept(const Studio *studio)
 {
     const StudioDoc *const doc = studio_doc(studio);
-    const PixelSprite *const sprite = studio_sprite(studio);
-    PixelImage *const canvas = pixel_image_made(sprite->width, sprite->height, 0u);
-    if (canvas != EMBED_NULL)
-    {
-        pixel_cel_canvas_put(sprite, doc->layer, doc->frame, canvas);
-    }
-    return canvas;
+    return pixel_cel_canvas_kept(studio_sprite(studio), doc->layer, doc->frame);
 }
 
 int studio_lifted(Studio *studio, int copy)
@@ -255,10 +238,9 @@ int studio_copied(Studio *studio, int merged)
     {
         return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
     }
-    const embed_word count = (embed_word)canvas->width * canvas->height;
-    for (embed_word at = 0u; !merged && (at < count); at += 1u)
+    if (!merged)
     {
-        canvas->pixels[at] = pixel_word_color(sprite, canvas->pixels[at]);
+        pixel_words_colored(sprite, canvas);
     }
     const Rect box = (sprite->mask != EMBED_NULL) ? pixel_select_box(sprite) : pixel_image_bounds(canvas, 0u);
     if (box.width == 0)
@@ -299,11 +281,9 @@ int studio_pasted(Studio *studio, int x, int y, int placed)
     floating->base = canvas_kept(studio);
     floating->image = pixel_image_copied(clip->image);
     floating->mask = pixel_image_held(clip->mask);
-    const embed_word count =
-        (floating->image != EMBED_NULL) ? ((embed_word)clip->image->width * clip->image->height) : 0u;
-    for (embed_word at = 0u; at < count; at += 1u)
+    if (floating->image != EMBED_NULL)
     {
-        floating->image->pixels[at] = pixel_color_word(sprite, floating->image->pixels[at]);
+        pixel_colors_worded(sprite, floating->image);
     }
     floating->pasted = 1u;
     const Rect box = {placed ? x : clip->x, placed ? y : clip->y, (int)clip->image->width, (int)clip->image->height};

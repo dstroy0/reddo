@@ -87,10 +87,7 @@ void studio_ended(Studio *studio)
     }
     pixel_cell_free(studio->stroke.point);
     studio->stroke.point = EMBED_NULL;
-    pixel_image_free(studio->bench.base);
-    pixel_image_free(studio->bench.live);
-    pixel_cover_free(&studio->bench.cover);
-    studio->bench = (StudioBench){0};
+    (void)pixel_spares_released();
 }
 
 int studio_opened(Studio *studio, PixelSprite *sprite, const char *path, const char *name)
@@ -359,6 +356,7 @@ embed_u32 studio_empty_word(const Studio *studio, const PixelSprite *sprite, uns
 
 int studio_canvas_put(Studio *studio, PixelSprite *sprite, unsigned int layer, unsigned int frame, PixelImage *canvas)
 {
+    canvas = pixel_image_whole(canvas);
     if (canvas == EMBED_NULL)
     {
         return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
@@ -386,11 +384,10 @@ int studio_canvas_put(Studio *studio, PixelSprite *sprite, unsigned int layer, u
                                       (Rect){joined.x - cel->x, joined.y - cel->y, joined.width, joined.height}, clear);
             left = joined.x;
             top = joined.y;
-            for (int y = 0; (merged != EMBED_NULL) && (y < whole.height); y += 1)
+            if (merged != EMBED_NULL)
             {
-                pixel_copy(&merged->pixels[((embed_word)(y - top) * merged->width) + (embed_word)-left],
-                           &canvas->pixels[(embed_word)y * canvas->width],
-                           (embed_word)whole.width * EMBED_SIZEOF(embed_u32));
+                pixel_image_laid(merged, -left, -top, canvas);
+                merged = pixel_image_whole(merged);
             }
             pixel_image_free(canvas);
             if (merged == EMBED_NULL)

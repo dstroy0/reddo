@@ -4,9 +4,6 @@
 // keys that Aseprite gives. The import cuts a picture into frames again
 #include "pixel_sheet_internal.h"
 
-#include "codecs/zip/zip.h"
-#include "memoria_operor/memoria_operor.h"
-
 // the size of a part on the sheet, with the padding inside it
 static void part_size(const PixelSheet *sheet, const SheetPart *part, int *width, int *height)
 {
@@ -135,41 +132,30 @@ static int parts_packed(const PixelSheet *sheet, SheetPart *part, unsigned int c
     return 1;
 }
 
-// The picture of a part drawn into `canvas`, which has the size of the sprite. One canvas serves each part in its turn
-static void part_drawn(const PixelSprite *sprite, const SheetPart *part, PixelImage *canvas)
-{
-    EMBED_CALL(memor.set, MemoriaCfg, .dst = canvas->pixels, .val = 0u,
-               .bytes = (embed_word)canvas->width * canvas->height * EMBED_SIZEOF(embed_u32));
-    Raster out = {.width = canvas->width, .height = canvas->height, .pixels = canvas->pixels};
-    pixel_render(sprite, part->frame, EMBED_NULL, part->layer, &out,
-                 (Rect){0, 0, (int)canvas->width, (int)canvas->height});
-}
-
 // The first of the `count` parts with the pixels of `canvas`, or `count` where none has them. The checksum finds each
-// part that can have them, and that part drawn into `other` decides
+// part that can have them, and that part drawn again decides
 static unsigned int part_same(const PixelSprite *sprite, const SheetPart *part, unsigned int count, unsigned int check,
-                              const PixelImage *canvas, PixelImage *other)
+                              const PixelImage *canvas)
 {
-    for (unsigned int at = 0u; at < count; at += 1u)
+    unsigned int same = count;
+    for (unsigned int at = 0u; (same == count) && (at < count); at += 1u)
     {
         if ((part[at].same != at) || (part[at].check != check))
         {
             continue;
         }
-        part_drawn(sprite, &part[at], other);
-        if (pixel_image_equal(other, canvas))
-        {
-            return at;
-        }
+        PixelImage *const other = pixel_flat_layer(sprite, part[at].frame, part[at].layer);
+        same = pixel_image_equal(other, canvas) ? at : count;
+        pixel_image_free(other);
     }
-    return count;
+    return same;
 }
 
 // The parts drawn on the sheet, with the pixels at the sides of each repeated for `extrude` pixels
-static PixelImage *sheet_drawn(const PixelSprite *sprite, const PixelSheet *sheet, const SheetPart *part,
-                               unsigned int count, PixelImage *canvas, int width, int height)
+static PixelPlain *sheet_drawn(const PixelSprite *sprite, const PixelSheet *sheet, const SheetPart *part,
+                               unsigned int count, int width, int height)
 {
-    PixelImage *const made = pixel_image_work((unsigned int)width, (unsigned int)height, 0u);
+    PixelPlain *const made = pixel_plain_work((unsigned int)width, (unsigned int)height);
     const int out = (int)sheet->extrude;
     for (unsigned int at = 0u; (made != EMBED_NULL) && (at < count); at += 1u)
     {
@@ -177,7 +163,12 @@ static PixelImage *sheet_drawn(const PixelSprite *sprite, const PixelSheet *shee
         {
             continue;
         }
-        part_drawn(sprite, &part[at], canvas);
+        PixelImage *const canvas = pixel_flat_layer(sprite, part[at].frame, part[at].layer);
+        if (canvas == EMBED_NULL)
+        {
+            pixel_cell_free(made);
+            return EMBED_NULL;
+        }
         const Rect kept = part[at].kept;
         for (int y = -out; y < (kept.height + out); y += 1)
         {
@@ -191,19 +182,20 @@ static PixelImage *sheet_drawn(const PixelSprite *sprite, const PixelSheet *shee
                     pixel_image_at(canvas, kept.x + from_x, kept.y + from_y, 0u);
             }
         }
+        pixel_image_free(canvas);
     }
     return made;
 }
 
 // the sheet as a file of PNG at its scale: 1, or 0 where it did not go
 static int sheet_put(const PixelSprite *sprite, const PixelSheet *sheet, const SheetPart *part, unsigned int count,
-                     PixelImage *canvas, int width, int height)
+                     int width, int height)
 {
-    PixelImage *made = sheet_drawn(sprite, sheet, part, count, canvas, width, height);
+    PixelPlain *made = sheet_drawn(sprite, sheet, part, count, width, height);
     if ((made != EMBED_NULL) && (sheet->scale > 1u))
     {
-        PixelImage *const sized = pixel_image_sized(made, sheet->scale);
-        pixel_image_free(made);
+        PixelPlain *const sized = pixel_plain_sized(made, sheet->scale);
+        pixel_cell_free(made);
         made = sized;
     }
     if (made == EMBED_NULL)
@@ -212,7 +204,7 @@ static int sheet_put(const PixelSprite *sprite, const PixelSheet *sheet, const S
     }
     const Raster raster = {.width = made->width, .height = made->height, .pixels = made->pixels};
     const int written = pixel_png_written(sheet->image, &raster);
-    pixel_image_free(made);
+    pixel_cell_free(made);
     return written;
 }
 
@@ -230,9 +222,7 @@ int pixel_sheet_written(const PixelSprite *sprite, const PixelSheet *wanted)
     const unsigned int splits = (sheet.split_layers != 0u) ? sprite->layers : 1u;
     const unsigned int room = splits * (to - from + 1u);
     SheetPart *const part = (SheetPart *)pixel_work(room * EMBED_SIZEOF(SheetPart));
-    PixelImage *const canvas = pixel_image_work(sprite->width, sprite->height, 0u);
-    PixelImage *const other = (sheet.merge != 0u) ? pixel_image_work(sprite->width, sprite->height, 0u) : EMBED_NULL;
-    int whole = (part != EMBED_NULL) && (canvas != EMBED_NULL) && ((sheet.merge == 0u) || (other != EMBED_NULL));
+    int whole = part != EMBED_NULL;
     unsigned int count = 0u;
     for (unsigned int split = 0u; whole && (split < splits); split += 1u)
     {
@@ -242,27 +232,25 @@ int pixel_sheet_written(const PixelSprite *sprite, const PixelSheet *wanted)
         {
             continue;
         }
-        for (unsigned int frame = from; frame <= to; frame += 1u)
+        for (unsigned int frame = from; whole && (frame <= to); frame += 1u)
         {
             SheetPart *const put = &part[count];
             *put = (SheetPart){.frame = frame, .layer = layered ? split : PIXEL_NONE, .same = count};
             put->kept = (Rect){0, 0, (int)sprite->width, (int)sprite->height};
-            if ((sheet.trim != 0u) || (sheet.merge != 0u))
-            {
-                part_drawn(sprite, put, canvas);
-            }
-            if (sheet.trim != 0u)
+            const int reads = (sheet.trim != 0u) || (sheet.merge != 0u);
+            PixelImage *const canvas = reads ? pixel_flat_layer(sprite, frame, put->layer) : EMBED_NULL;
+            whole = !reads || (canvas != EMBED_NULL);
+            if (whole && (sheet.trim != 0u))
             {
                 const Rect box = pixel_image_bounds(canvas, 0u);
                 put->kept = (box.width != 0) ? box : (Rect){0, 0, 1, 1};
             }
-            if (sheet.merge != 0u)
+            if (whole && (sheet.merge != 0u))
             {
-                // Explicit cast keeps the 32 bits that the checksum has
-                put->check = (unsigned int)zip_crc32((const unsigned char *)canvas->pixels,
-                                                     (unsigned long long)canvas->width * canvas->height * 4ULL);
-                put->same = part_same(sprite, part, count, put->check, canvas, other);
+                put->check = pixel_image_check(canvas);
+                put->same = part_same(sprite, part, count, put->check, canvas);
             }
+            pixel_image_free(canvas);
             count += 1u;
         }
     }
@@ -276,11 +264,9 @@ int pixel_sheet_written(const PixelSprite *sprite, const PixelSheet *wanted)
     {
         parts_lined(&sheet, part, count, &width, &height);
     }
-    whole = whole && ((sheet.image == EMBED_NULL) || sheet_put(sprite, &sheet, part, count, canvas, width, height));
+    whole = whole && ((sheet.image == EMBED_NULL) || sheet_put(sprite, &sheet, part, count, width, height));
     whole =
         whole && ((sheet.data == EMBED_NULL) || pixel_sheet_data_written(sprite, &sheet, part, count, width, height));
-    pixel_image_free(other);
-    pixel_image_free(canvas);
     pixel_cell_free(part);
     return whole;
 }

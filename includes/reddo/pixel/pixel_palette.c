@@ -136,6 +136,17 @@ int pixel_palette_sized(PixelSprite *sprite, unsigned int colors)
     return 1;
 }
 
+// each place of the palette made the one that the table of the context gives it
+static void places_mapped(void *context, embed_u32 *words, unsigned int count)
+{
+    // Explicit cast reads the context as the table of the call
+    const unsigned int *const places = (const unsigned int *)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        words[at] = (words[at] < PIXEL_COLORS) ? places[words[at]] : 0u;
+    }
+}
+
 void pixel_palette_mapped(PixelSprite *sprite, const unsigned int *places)
 {
     if (sprite->mode != PIXEL_INDEXED)
@@ -153,11 +164,8 @@ void pixel_palette_mapped(PixelSprite *sprite, const unsigned int *places)
         {
             continue;
         }
-        const embed_word count = (embed_word)image->width * image->height;
-        for (embed_word pixel = 0u; pixel < count; pixel += 1u)
-        {
-            image->pixels[pixel] = (image->pixels[pixel] < PIXEL_COLORS) ? places[image->pixels[pixel]] : 0u;
-        }
+        // Explicit cast gives the table to the run, which only reads it
+        pixel_image_mapped(image, places_mapped, (void *)places);
         PixelImage *const old = *place;
         // the linked cels go on with one image
         for (unsigned long long other = at; !tiles && (other < cels); other += sprite->layers)
@@ -371,6 +379,23 @@ static unsigned int bins_cut(ColorBin *bins, unsigned int count, unsigned int mo
     return held;
 }
 
+// the bin of a color: the high four bits of its alpha and of each channel
+static unsigned int bin_of(Color color)
+{
+    return ((color >> 16u) & 0xf000u) | ((color >> 12u) & 0x0f00u) | ((color >> 8u) & 0x00f0u) |
+           ((color >> 4u) & 0x000fu);
+}
+
+static void color_counted(ColorBin *bin, Color color)
+{
+    for (unsigned int channel = 0u; channel < 3u; channel += 1u)
+    {
+        bin->sum[channel] += (color >> (16u - (8u * channel))) & 0xffu;
+    }
+    bin->sum[3] += ALPHA_OF(color);
+    bin->count += 1u;
+}
+
 int pixel_palette_found(PixelSprite *sprite, unsigned int most, unsigned int alpha)
 {
     ColorBin *const bins = (ColorBin *)pixel_work(PALETTE_BINS * EMBED_SIZEOF(ColorBin));
@@ -385,40 +410,38 @@ int pixel_palette_found(PixelSprite *sprite, unsigned int most, unsigned int alp
     for (unsigned int frame = 0u; frame < sprite->frames; frame += 1u)
     {
         PixelImage *const flat = pixel_flat(sprite, frame);
-        const embed_word count = (flat != EMBED_NULL) ? ((embed_word)flat->width * flat->height) : 0u;
         Color last = 0u;
-        for (embed_word at = 0u; at < count; at += 1u)
+        for (unsigned int y = 0u; (flat != EMBED_NULL) && (y < flat->height); y += 1u)
         {
-            const Color color = (alpha != 0u) ? flat->pixels[at] : (flat->pixels[at] | 0xff000000u);
-            if (ALPHA_OF(flat->pixels[at]) == 0u)
+            unsigned int run = 0u;
+            for (unsigned int x = 0u; x < flat->width; x += run)
             {
-                continue;
-            }
-            const unsigned int bin = ((color >> 16u) & 0xf000u) | ((color >> 12u) & 0x0f00u) |
-                                     ((color >> 8u) & 0x00f0u) | ((color >> 4u) & 0x000fu);
-            for (unsigned int channel = 0u; channel < 3u; channel += 1u)
-            {
-                bins[bin].sum[channel] += (color >> (16u - (8u * channel))) & 0xffu;
-            }
-            bins[bin].sum[3] += ALPHA_OF(color);
-            bins[bin].count += 1u;
-            if (!fits || (color == last))
-            {
-                continue;
-            }
-            last = color;
-            unsigned int found = 0u;
-            while ((found < exact) && (made[found] != color))
-            {
-                found += 1u;
-            }
-            if (found == exact)
-            {
-                fits = exact < (room - 1u);
-                if (fits)
+                // an empty run has no color
+                const embed_u32 *const words = pixel_image_words(flat, x, y, &run);
+                for (unsigned int at = 0u; (words != EMBED_NULL) && (at < run); at += 1u)
                 {
-                    made[exact] = color;
-                    exact += 1u;
+                    const Color color = (alpha != 0u) ? words[at] : (words[at] | 0xff000000u);
+                    if (ALPHA_OF(words[at]) == 0u)
+                    {
+                        continue;
+                    }
+                    color_counted(&bins[bin_of(color)], color);
+                    if (!fits || (color == last))
+                    {
+                        continue;
+                    }
+                    last = color;
+                    unsigned int found = 0u;
+                    while ((found < exact) && (made[found] != color))
+                    {
+                        found += 1u;
+                    }
+                    if (found == exact)
+                    {
+                        fits = exact < (room - 1u);
+                        made[exact] = fits ? color : made[exact];
+                        exact += fits ? 1u : 0u;
+                    }
                 }
             }
         }
@@ -568,7 +591,7 @@ int pixel_palette_read(PixelSprite *sprite, const char *path)
 
 static int palette_strip_written(const PixelSprite *sprite, const char *path)
 {
-    PixelImage *const strip = pixel_image_work(sprite->colors, 1u, 0u);
+    PixelPlain *const strip = pixel_plain_work(sprite->colors, 1u);
     if (strip == EMBED_NULL)
     {
         return 0;
@@ -576,7 +599,7 @@ static int palette_strip_written(const PixelSprite *sprite, const char *path)
     pixel_copy(strip->pixels, sprite->palette, sprite->colors * EMBED_SIZEOF(Color));
     const Raster raster = {.width = strip->width, .height = 1u, .pixels = strip->pixels};
     const int written = pixel_png_written(path, &raster);
-    pixel_image_free(strip);
+    pixel_cell_free(strip);
     return written;
 }
 
@@ -651,7 +674,8 @@ int pixel_palette_written(const PixelSprite *sprite, const char *path)
     return pixel_out_filed(&out, path);
 }
 
-// The colors of `image` changed into places of the palette, with the error of each pixel given to those after it
+// The colors of `image` changed into places of the palette, with the error of each pixel given to those after it. The
+// words of `to` are the clear one, and a pixel with no color stays so
 static void image_diffused(const PixelSprite *indexed, const PixelImage *colors, PixelImage *to)
 {
     const unsigned int width = colors->width;
@@ -670,11 +694,10 @@ static void image_diffused(const PixelSprite *indexed, const PixelImage *colors,
         }
         for (unsigned int x = 0u; x < width; x += 1u)
         {
-            const embed_word at = ((embed_word)y * width) + x;
-            const Color color = colors->pixels[at];
+            // a side of an image fits an int
+            const Color color = pixel_image_at(colors, (int)x, (int)y, 0u);
             if (ALPHA_OF(color) == 0u)
             {
-                to->pixels[at] = indexed->clear;
                 continue;
             }
             int part[3];
@@ -686,7 +709,7 @@ static void image_diffused(const PixelSprite *indexed, const PixelImage *colors,
             }
             const unsigned int found = pixel_palette_nearest(
                 indexed, FORMATS_RGB((unsigned int)part[0], (unsigned int)part[1], (unsigned int)part[2]));
-            to->pixels[at] = found;
+            pixel_image_put(to, (int)x, (int)y, found);
             for (unsigned int channel = 0u; channel < 3u; channel += 1u)
             {
                 // the shares of Floyd and Steinberg, in sixteenths
@@ -701,56 +724,90 @@ static void image_diffused(const PixelSprite *indexed, const PixelImage *colors,
     pixel_cell_free(errors);
 }
 
+// a change of colors into the words of a sprite, with the last color and its word
+typedef struct
+{
+    const PixelSprite *to;
+    Color last;
+    embed_u32 last_word;
+} WordChange;
+
+// a color as a word of the sprite. A run of one color looks for its place in the palette one time
+static embed_u32 color_worded(WordChange *change, Color color)
+{
+    if (color != change->last)
+    {
+        change->last = color;
+        change->last_word = pixel_color_word(change->to, color);
+    }
+    return change->last_word;
+}
+
+static void colors_changed(void *context, embed_u32 *words, unsigned int count)
+{
+    // Explicit cast reads the context as the change that the call gave
+    WordChange *const change = (WordChange *)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        words[at] = color_worded(change, words[at]);
+    }
+}
+
+// the color of the pixel x, y moved by the threshold of the matrix `dither`, by up to 32 of 255 to each side
+static Color color_dithered(Color color, unsigned int dither, int x, int y)
+{
+    const int by = (int)arith_round_whole_f32((pixel_dither_at(dither, x, y) - 0.5f) * 64.0f);
+    unsigned int part[3];
+    for (unsigned int channel = 0u; channel < 3u; channel += 1u)
+    {
+        const int whole = (int)((color >> (16u - (8u * channel))) & 0xffu) + by;
+        part[channel] = (whole < 0) ? 0u : ((whole > 255) ? 255u : (unsigned int)whole);
+    }
+    return RGBA(part[0], part[1], part[2], ALPHA_OF(color));
+}
+
 // `image`, whose words are of `from`, as an image of the words of `to`
 static PixelImage *image_converted(const PixelSprite *from, const PixelSprite *to, const PixelImage *image,
                                    unsigned int dither)
 {
-    PixelImage *const made = pixel_image_made(image->width, image->height, 0u);
+    PixelImage *const made = pixel_image_copied(image);
     if (made == EMBED_NULL)
     {
         return EMBED_NULL;
     }
-    const embed_word count = (embed_word)image->width * image->height;
-    for (embed_word at = 0u; at < count; at += 1u)
+    WordChange change = {to, 0u, pixel_color_word(to, 0u)};
+    pixel_words_colored(from, made);
+    const int places = (to->mode == PIXEL_INDEXED) && (dither != PIXEL_DITHER_NONE);
+    if (!places)
     {
-        made->pixels[at] = pixel_word_color(from, image->pixels[at]);
+        pixel_image_mapped(made, colors_changed, &change);
+        return pixel_image_whole(made);
     }
-    if ((to->mode == PIXEL_INDEXED) && (dither == PIXEL_DITHER_DIFFUSION))
+    // the word of a pixel comes from its place too, and thus the pixels go one by one
+    PixelImage *const spread = pixel_image_made(image->width, image->height, to->clear);
+    if ((spread != EMBED_NULL) && (dither == PIXEL_DITHER_DIFFUSION))
     {
-        PixelImage *const spread = pixel_image_made(image->width, image->height, to->clear);
-        if (spread != EMBED_NULL)
-        {
-            image_diffused(to, made, spread);
-            pixel_image_free(made);
-            return spread;
-        }
+        image_diffused(to, made, spread);
     }
-    Color last = 0u;
-    embed_u32 last_word = pixel_color_word(to, 0u);
-    for (embed_word at = 0u; at < count; at += 1u)
+    for (int y = 0; (spread != EMBED_NULL) && (dither != PIXEL_DITHER_DIFFUSION) && (y < (int)image->height); y += 1)
     {
-        Color color = made->pixels[at];
-        if ((to->mode == PIXEL_INDEXED) && (dither != PIXEL_DITHER_NONE) && (ALPHA_OF(color) != 0u))
+        for (int x = 0; x < (int)image->width; x += 1)
         {
-            // the threshold moves the color by up to 32 of 255 to each side
-            const int by = (int)arith_round_whole_f32(
-                (pixel_dither_at(dither, (int)(at % image->width), (int)(at / image->width)) - 0.5f) * 64.0f);
-            unsigned int part[3];
-            for (unsigned int channel = 0u; channel < 3u; channel += 1u)
+            const Color color = pixel_image_at(made, x, y, 0u);
+            if (ALPHA_OF(color) != 0u)
             {
-                const int whole = (int)((color >> (16u - (8u * channel))) & 0xffu) + by;
-                part[channel] = (whole < 0) ? 0u : ((whole > 255) ? 255u : (unsigned int)whole);
+                pixel_image_put(spread, x, y, color_worded(&change, color_dithered(color, dither, x, y)));
             }
-            color = RGBA(part[0], part[1], part[2], ALPHA_OF(color));
         }
-        if (color != last)
-        {
-            last = color;
-            last_word = pixel_color_word(to, color);
-        }
-        made->pixels[at] = last_word;
     }
-    return made;
+    const int whole = made->failed == 0u;
+    pixel_image_free(made);
+    if (!whole)
+    {
+        pixel_image_free(spread);
+        return EMBED_NULL;
+    }
+    return pixel_image_whole(spread);
 }
 
 int pixel_mode_changed(PixelSprite *sprite, unsigned int mode, unsigned int dither, unsigned int most)

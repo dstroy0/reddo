@@ -164,23 +164,87 @@ static embed_u32 word_inked(const PixelSprite *sprite, const PixelInk *ink, cons
     }
 }
 
+typedef struct
+{
+    const PixelSprite *sprite;
+    const PixelInk *ink;
+} InkJoin;
+
+static void words_inked(void *context, embed_u32 *words, const embed_u32 *others, unsigned int count)
+{
+    // Explicit cast reads the context as the join that the call gave
+    const InkJoin *const join = (const InkJoin *)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        words[at] = (others[at] != 0u)
+                        ? word_inked(join->sprite, join->ink, EMBED_NULL, words[at], join->ink->word, 0, 0)
+                        : words[at];
+    }
+}
+
+// A fill with an ink that looks at the pixel alone, a block at a time. `to` has the pixels under the fill. 1, or 0
+// where the pool has no cell for the cover inside the selection
+static int flood_inked(const PixelSprite *sprite, const PixelCover *cover, const PixelInk *ink, PixelImage *to)
+{
+    PixelImage *const count = pixel_image_work_copied(cover->count);
+    if (count == EMBED_NULL)
+    {
+        return 0;
+    }
+    pixel_unmasked_put(sprite->mask, count, 0u);
+    InkJoin join = {sprite, ink};
+    const int whole = count->failed == 0u;
+    if (whole)
+    {
+        pixel_image_joined(to, count, words_inked, &join);
+    }
+    pixel_image_free(count);
+    return whole;
+}
+
 void pixel_ink(const PixelSprite *sprite, const PixelCover *cover, const PixelInk *ink, const PixelImage *from,
                PixelImage *to)
 {
     const int painted = (cover->paint != EMBED_NULL) && (ink->ink <= PIXEL_INK_LOCK);
+    if ((cover->flooded != 0u) && !painted && (ink->ink <= PIXEL_INK_ERASE) && flood_inked(sprite, cover, ink, to))
+    {
+        return;
+    }
+    const int covered = cover->count->empty != 0u;
     for (int y = cover->box.y; y < (cover->box.y + cover->box.height); y += 1)
     {
-        const embed_word row = (embed_word)y * cover->width;
-        for (int x = cover->box.x; x < (cover->box.x + cover->box.width); x += 1)
+        for (int x = cover->box.x; x < (cover->box.x + cover->box.width);)
         {
             // the box is inside the cover, and thus no place is below 0
-            const embed_word at = row + (embed_word)x;
-            if ((cover->count[at] == 0u) || ((sprite->mask != EMBED_NULL) && (sprite->mask->pixels[at] == 0u)))
+            unsigned int run = 0u;
+            const embed_u32 *const counts = pixel_image_words(cover->count, (unsigned int)x, (unsigned int)y, &run);
+            const unsigned int rest = (unsigned int)((cover->box.x + cover->box.width) - x);
+            run = (run < rest) ? run : rest;
+            unsigned int first = 0u;
+            const int some = (counts != EMBED_NULL) || covered;
+            while (some && (first < run) &&
+                   (((counts != EMBED_NULL) && (counts[first] == 0u)) || !pixel_masked(sprite, x + (int)first, y)))
             {
-                continue;
+                first += 1u;
             }
-            const embed_u32 word = painted ? cover->paint[at] : ink->word;
-            to->pixels[at] = word_inked(sprite, ink, from, from->pixels[at], word, x, y);
+            // a block that the stroke misses stays shared
+            unsigned int room = 0u;
+            const int inked = some && (first < run);
+            embed_u32 *const put =
+                inked ? pixel_image_own_words(to, (unsigned int)x, (unsigned int)y, &room) : EMBED_NULL;
+            // the canvas can have other blocks than the cover
+            run = (inked && (room < run)) ? room : run;
+            for (unsigned int at = first; (put != EMBED_NULL) && (at < run); at += 1u)
+            {
+                const int across = x + (int)at;
+                if (((counts == EMBED_NULL) || (counts[at] != 0u)) &&
+                    ((sprite->mask == EMBED_NULL) || pixel_masked(sprite, across, y)))
+                {
+                    const embed_u32 word = painted ? pixel_image_at(cover->paint, across, y, 0u) : ink->word;
+                    put[at] = word_inked(sprite, ink, from, pixel_image_at(from, across, y, 0u), word, across, y);
+                }
+            }
+            x += (int)run;
         }
     }
 }

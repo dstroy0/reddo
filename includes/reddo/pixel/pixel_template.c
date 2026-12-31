@@ -95,7 +95,7 @@ static void part_put(VerbaLinea *out, const BundledFile *file, unsigned int line
     pixel_filled(out, text + read.at, read.next - read.at, fill);
 }
 
-int pixel_part_written(unsigned int type, const PixelImage *image, const char *title, unsigned int scale,
+int pixel_part_written(unsigned int type, const PixelPlain *image, const char *title, unsigned int scale,
                        PlatformText *out)
 {
     // the files of the folder in the order of their names

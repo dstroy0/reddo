@@ -77,12 +77,7 @@ static int cleared_canvas(const PixelCommandCfg *args, const PixelFilter *filter
 {
     const PixelSprite *const sprite = filter->sprite;
     const embed_u32 empty = studio_empty_word(args->studio, sprite, layer);
-    const embed_word count = (embed_word)filter->to->width * filter->to->height;
-    for (embed_word at = 0u; at < count; at += 1u)
-    {
-        const int masked = (sprite->mask == EMBED_NULL) || (sprite->mask->pixels[at] != 0u);
-        filter->to->pixels[at] = masked ? empty : filter->to->pixels[at];
-    }
+    pixel_mask_put(sprite->mask, filter->to, empty);
     return 1;
 }
 
@@ -130,10 +125,10 @@ static int range_pasted(const PixelCommandCfg *args)
             const Rect whole = {0, 0, (int)sprite->width, (int)sprite->height};
             PixelImage *const put =
                 (canvas != EMBED_NULL) ? pixel_image_part(canvas, whole, pixel_clear_word(from)) : EMBED_NULL;
-            const embed_word count = (put != EMBED_NULL) ? ((embed_word)put->width * put->height) : 0u;
-            for (embed_word pixel = 0u; pixel < count; pixel += 1u)
+            if (put != EMBED_NULL)
             {
-                put->pixels[pixel] = pixel_color_word(sprite, pixel_word_color(from, put->pixels[pixel]));
+                pixel_words_colored(from, put);
+                pixel_colors_worded(sprite, put);
             }
             pixel_image_free(canvas);
             pixel_cel(sprite, layer, first + frame)->link = 0u;
@@ -168,16 +163,16 @@ static int pasted_layer(const PixelCommandCfg *args)
     {
         return 0;
     }
-    PixelImage *const image = pixel_image_copied(studio->clip.image);
+    PixelImage *image = pixel_image_copied(studio->clip.image);
+    if (image != EMBED_NULL)
+    {
+        pixel_colors_worded(sprite, image);
+        pixel_unmasked_put(studio->clip.mask, image, pixel_clear_word(sprite));
+        image = pixel_image_whole(image);
+    }
     if (image == EMBED_NULL)
     {
         return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
-    }
-    const embed_word count = (embed_word)image->width * image->height;
-    for (embed_word at = 0u; at < count; at += 1u)
-    {
-        image->pixels[at] = (studio->clip.mask->pixels[at] != 0u) ? pixel_color_word(sprite, image->pixels[at])
-                                                                  : pixel_clear_word(sprite);
     }
     pixel_cel_put(sprite, doc->layer, doc->frame, image, studio->clip.x, studio->clip.y);
     return 1;
@@ -214,16 +209,35 @@ static int filled_canvas(const PixelCommandCfg *args, const PixelFilter *filter,
     const embed_u32 word = studio_word(sprite, layer, args->studio->fore);
     const int width = (int)filter->to->width;
     const int height = (int)filter->to->height;
-    for (int y = 0; y < height; y += 1)
+    if (args->what == 0u)
     {
-        for (int x = 0; x < width; x += 1)
+        pixel_mask_put(sprite->mask, filter->to, word);
+        return 1;
+    }
+    if (sprite->mask == EMBED_NULL)
+    {
+        pixel_image_filled(filter->to, (Rect){0, 0, width, 1}, word);
+        pixel_image_filled(filter->to, (Rect){0, height - 1, width, 1}, word);
+        pixel_image_filled(filter->to, (Rect){0, 0, 1, height}, word);
+        pixel_image_filled(filter->to, (Rect){width - 1, 0, 1, height}, word);
+        return 1;
+    }
+    const unsigned int blocks = pixel_image_blocks(sprite->mask);
+    for (unsigned int at = 0u; at < blocks; at += 1u)
+    {
+        Rect place;
+        (void)pixel_image_block(sprite->mask, at, &place);
+        const int foot = pixel_mask_edged(sprite->mask, place) ? (place.y + place.height) : place.y;
+        for (int y = place.y; y < foot; y += 1)
         {
-            const int inside = pixel_masked(sprite, x - 1, y) && pixel_masked(sprite, x + 1, y) &&
-                               pixel_masked(sprite, x, y - 1) && pixel_masked(sprite, x, y + 1);
-            const int edge = !inside || (x == 0) || (y == 0) || (x == (width - 1)) || (y == (height - 1));
-            if (pixel_masked(sprite, x, y) && ((args->what == 0u) || edge))
+            for (int x = place.x; x < (place.x + place.width); x += 1)
             {
-                filter->to->pixels[((embed_word)y * filter->to->width) + (embed_word)x] = word;
+                const int inside = pixel_masked(sprite, x - 1, y) && pixel_masked(sprite, x + 1, y) &&
+                                   pixel_masked(sprite, x, y - 1) && pixel_masked(sprite, x, y + 1);
+                if (pixel_masked(sprite, x, y) && !inside)
+                {
+                    pixel_image_put(filter->to, x, y, word);
+                }
             }
         }
     }
@@ -299,17 +313,13 @@ static int shifted_canvas(const PixelCommandCfg *args, const PixelFilter *filter
     (void)layer;
     const int width = (int)filter->to->width;
     const int height = (int)filter->to->height;
-    const int across = pixel_word_number(args, 0u, 0) % width;
-    const int down = pixel_word_number(args, 1u, 0) % height;
-    for (int y = 0; y < height; y += 1)
-    {
-        for (int x = 0; x < width; x += 1)
-        {
-            const embed_word to = ((embed_word)((y + down + height) % height) * filter->to->width) +
-                                  (embed_word)((x + across + width) % width);
-            filter->to->pixels[to] = filter->from->pixels[((embed_word)y * filter->to->width) + (embed_word)x];
-        }
-    }
+    const int across = ((pixel_word_number(args, 0u, 0) % width) + width) % width;
+    const int down = ((pixel_word_number(args, 1u, 0) % height) + height) % height;
+    // the four parts that the sides cut the picture into
+    pixel_image_laid(filter->to, across, down, filter->from);
+    pixel_image_laid(filter->to, across - width, down, filter->from);
+    pixel_image_laid(filter->to, across, down - height, filter->from);
+    pixel_image_laid(filter->to, across - width, down - height, filter->from);
     return 1;
 }
 

@@ -164,10 +164,10 @@ static void file_begun(ApngFile *file, const unsigned char *bytes, unsigned long
 }
 
 // the file of the frame ended and read into a new image
-static PixelImage *file_read(ApngFile *file, const ApngFrame *frame)
+static PixelPlain *file_read(ApngFile *file, const ApngFrame *frame)
 {
     chunk_put(file, CHUNK_IEND, file->cell, 0ULL);
-    PixelImage *const image = pixel_image_work(frame->width, frame->height, 0u);
+    PixelPlain *const image = pixel_plain_work(frame->width, frame->height);
     if (image == EMBED_NULL)
     {
         return EMBED_NULL;
@@ -177,14 +177,14 @@ static PixelImage *file_read(ApngFile *file, const ApngFrame *frame)
                    .capacity = (unsigned long long)image->width * image->height, .width_max = image->width,
                    .height_max = image->height, .owner = PIXEL_OWNER) != PNG_READ)
     {
-        pixel_image_free(image);
+        pixel_cell_free(image);
         return EMBED_NULL;
     }
     return image;
 }
 
 // the image of the frame put on the picture `shown`. A clear pixel has no color in a sprite
-static void frame_put(const ApngFrame *frame, const PixelImage *image, PixelImage *shown)
+static void frame_put(const ApngFrame *frame, const PixelPlain *image, PixelPlain *shown)
 {
     for (unsigned int y = 0u; y < frame->height; y += 1u)
     {
@@ -198,7 +198,7 @@ static void frame_put(const ApngFrame *frame, const PixelImage *image, PixelImag
     }
 }
 
-static void frame_cleared(const ApngFrame *frame, PixelImage *shown)
+static void frame_cleared(const ApngFrame *frame, PixelPlain *shown)
 {
     for (unsigned int y = 0u; y < frame->height; y += 1u)
     {
@@ -211,18 +211,18 @@ static void frame_cleared(const ApngFrame *frame, PixelImage *shown)
 }
 
 // the picture `shown` after the frame `at` goes into the sprite, and then what the frame leaves for the next one
-static int frame_ended(PixelSprite *sprite, unsigned int at, ApngFile *file, const ApngFrame *frame, PixelImage *shown,
-                       PixelImage *before)
+static int frame_ended(PixelSprite *sprite, unsigned int at, ApngFile *file, const ApngFrame *frame, PixelPlain *shown,
+                       PixelPlain *before)
 {
     const unsigned long long picture = (unsigned long long)shown->width * shown->height * EMBED_SIZEOF(Color);
-    PixelImage *const image = (file->data != 0ULL) ? file_read(file, frame) : EMBED_NULL;
+    PixelPlain *const image = (file->data != 0ULL) ? file_read(file, frame) : EMBED_NULL;
     if (image == EMBED_NULL)
     {
         return 0;
     }
     pixel_copy(before->pixels, shown->pixels, picture);
     frame_put(frame, image, shown);
-    pixel_image_free(image);
+    pixel_cell_free(image);
     sprite->duration[at] = frame->duration;
     const int whole = pixel_frame_kept(sprite, at, shown);
     // the first frame has no picture before it to go back to
@@ -237,7 +237,7 @@ static int frame_ended(PixelSprite *sprite, unsigned int at, ApngFile *file, con
     return whole;
 }
 
-static int frame_fits(const ApngFrame *frame, const PixelImage *shown)
+static int frame_fits(const ApngFrame *frame, const PixelPlain *shown)
 {
     return (frame->width != 0u) && (frame->height != 0u) && (frame->width <= shown->width) &&
            (frame->height <= shown->height) && (frame->left <= (shown->width - frame->width)) &&
@@ -246,7 +246,7 @@ static int frame_fits(const ApngFrame *frame, const PixelImage *shown)
 
 // each frame of the file into `sprite`
 static int frames_read(PixelSprite *sprite, const unsigned char *bytes, unsigned long long length, unsigned int frames,
-                       ApngFile *file, PixelImage *shown, PixelImage *before)
+                       ApngFile *file, PixelPlain *shown, PixelPlain *before)
 {
     ApngWalk walk = walk_begun(bytes, length);
     ApngFrame frame = {0};
@@ -295,14 +295,14 @@ PixelSprite *pixel_apng_read(const unsigned char *bytes, unsigned long long leng
     const unsigned int width = pixel_turned_at(bytes, walk.data);
     const unsigned int height = pixel_turned_at(bytes, walk.data + 4ULL);
     PixelSprite *const sprite = pixel_sprite_plain(width, height, PIXEL_RGB, frames);
-    PixelImage *const shown = (sprite != EMBED_NULL) ? pixel_image_work(width, height, 0u) : EMBED_NULL;
-    PixelImage *const before = (shown != EMBED_NULL) ? pixel_image_work(width, height, 0u) : EMBED_NULL;
+    PixelPlain *const shown = (sprite != EMBED_NULL) ? pixel_plain_work(width, height) : EMBED_NULL;
+    PixelPlain *const before = (shown != EMBED_NULL) ? pixel_plain_work(width, height) : EMBED_NULL;
     ApngFile file = {.cell = (unsigned char *)pixel_work(length + FRAME_MORE)};
     const int whole = (before != EMBED_NULL) && (file.cell != EMBED_NULL) &&
                       frames_read(sprite, bytes, length, frames, &file, shown, before);
     pixel_cell_free(file.cell);
-    pixel_image_free(before);
-    pixel_image_free(shown);
+    pixel_cell_free(before);
+    pixel_cell_free(shown);
     if (!whole)
     {
         pixel_sprite_free(sprite);

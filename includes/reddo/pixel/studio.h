@@ -218,15 +218,6 @@ typedef struct
     PixelCover cover;
 } StudioStroke;
 
-// The canvases and the cover that each stroke draws in. A stroke lasts from its press to its release, and thus they
-// stay from call to call. The next stroke of the same size takes the same cells
-typedef struct
-{
-    PixelImage *base;
-    PixelImage *live;
-    PixelCover cover;
-} StudioBench;
-
 // The pixels that float over the layer while the user moves, scales or turns them. `base` is the canvas without them.
 // `pasted` pixels leave the layer whole under them, and `copied` ones among them come from the layer itself
 typedef struct
@@ -301,7 +292,6 @@ typedef struct Studio
     unsigned int play_speed;
     PixelBrush slot[STUDIO_BRUSHES];
     StudioStroke stroke;
-    StudioBench bench;
     StudioFloat floating;
     StudioClip clip;
     embed_u32 seed;

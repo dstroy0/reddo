@@ -50,24 +50,25 @@ static PixelSprite *picture_read(const char *path)
         return EMBED_NULL;
     }
     PixelSprite *const sprite = pixel_sprite_made(width, height, PIXEL_RGB);
-    PixelImage *const image = (sprite != EMBED_NULL) ? pixel_image_made(width, height, 0u) : EMBED_NULL;
-    int whole = (image != EMBED_NULL) && pixel_frames_opened(sprite, 0u, 1u) && pixel_layers_opened(sprite, 0u, 1u);
+    PixelPlain *const plain = (sprite != EMBED_NULL) ? pixel_plain_work(width, height) : EMBED_NULL;
+    int whole = (plain != EMBED_NULL) && pixel_frames_opened(sprite, 0u, 1u) && pixel_layers_opened(sprite, 0u, 1u);
     if (whole)
     {
-        Raster raster = {.width = width, .height = height, .pixels = image->pixels};
+        Raster raster = {.width = width, .height = height, .pixels = plain->pixels};
         whole = EMBED_CALL(reddo2d_image_file.read, Reddo2dImageFileCfg, .path = path, .raster = &raster,
                            .owner = PIXEL_OWNER) == REDDO2D_READ;
     }
-    if (!whole)
-    {
-        pixel_image_free(image);
-        pixel_sprite_free(sprite);
-        return EMBED_NULL;
-    }
-    const embed_word count = (embed_word)width * height;
+    const embed_word count = whole ? ((embed_word)width * height) : 0u;
     for (embed_word at = 0u; at < count; at += 1u)
     {
-        image->pixels[at] = (ALPHA_OF(image->pixels[at]) != 0u) ? image->pixels[at] : 0u;
+        plain->pixels[at] = (ALPHA_OF(plain->pixels[at]) != 0u) ? plain->pixels[at] : 0u;
+    }
+    PixelImage *const image = whole ? pixel_plain_filed(plain, 0u) : EMBED_NULL;
+    pixel_cell_free(plain);
+    if (image == EMBED_NULL)
+    {
+        pixel_sprite_free(sprite);
+        return EMBED_NULL;
     }
     pixel_cel_put(sprite, 0u, 0u, image, 0, 0);
     return sprite;
@@ -138,9 +139,9 @@ PixelSprite *pixel_file_read(const char *path)
 
 // ---- the write ----
 
-PixelImage *pixel_image_sized(const PixelImage *image, unsigned int scale)
+PixelPlain *pixel_plain_sized(const PixelPlain *image, unsigned int scale)
 {
-    PixelImage *const made = pixel_image_work(image->width * scale, image->height * scale, 0u);
+    PixelPlain *const made = pixel_plain_work(image->width * scale, image->height * scale);
     for (unsigned int y = 0u; (made != EMBED_NULL) && (y < made->height); y += 1u)
     {
         for (unsigned int x = 0u; x < made->width; x += 1u)
@@ -152,35 +153,28 @@ PixelImage *pixel_image_sized(const PixelImage *image, unsigned int scale)
     return made;
 }
 
-// the frame `frame` as the export asks for it: of one layer or of each, at its scale
-static PixelImage *frame_made(const PixelSprite *sprite, const PixelExport *how, unsigned int frame)
+PixelPlain *pixel_frame_plain(const PixelSprite *sprite, unsigned int layer, unsigned int frame, unsigned int scale)
 {
-    PixelImage *flat = EMBED_NULL;
-    if (how->layer == PIXEL_NONE)
-    {
-        flat = pixel_flat(sprite, frame);
-    }
-    else
-    {
-        flat = pixel_image_work(sprite->width, sprite->height, 0u);
-        if (flat != EMBED_NULL)
-        {
-            Raster out = {.width = flat->width, .height = flat->height, .pixels = flat->pixels};
-            pixel_render(sprite, frame, EMBED_NULL, how->layer, &out,
-                         (Rect){0, 0, (int)sprite->width, (int)sprite->height});
-        }
-    }
-    if ((flat == EMBED_NULL) || (how->scale <= 1u))
-    {
-        return flat;
-    }
-    PixelImage *const made = pixel_image_sized(flat, how->scale);
+    PixelImage *const flat = pixel_flat_layer(sprite, frame, layer);
+    PixelPlain *const plain = (flat != EMBED_NULL) ? pixel_plain_of(flat) : EMBED_NULL;
     pixel_image_free(flat);
+    if ((plain == EMBED_NULL) || (scale <= 1u))
+    {
+        return plain;
+    }
+    PixelPlain *const made = pixel_plain_sized(plain, scale);
+    pixel_cell_free(plain);
     return made;
 }
 
+// the frame `frame` as the export asks for it: of one layer or of each, at its scale
+static PixelPlain *frame_made(const PixelSprite *sprite, const PixelExport *how, unsigned int frame)
+{
+    return pixel_frame_plain(sprite, how->layer, frame, how->scale);
+}
+
 // the colors of the image with their alpha in them, as the writers of GIF and JPEG take them
-static void image_multiplied(PixelImage *image)
+static void image_multiplied(PixelPlain *image)
 {
     const embed_word count = (embed_word)image->width * image->height;
     for (embed_word at = 0u; at < count; at += 1u)
@@ -236,7 +230,7 @@ static int gif_put(PlatformText *out, const PixelSprite *sprite, const PixelExpo
     unsigned long long time = 0ULL;
     for (unsigned int frame = how->from; whole && (frame <= how->to); frame += 1u)
     {
-        PixelImage *const image = frame_made(sprite, how, frame);
+        PixelPlain *const image = frame_made(sprite, how, frame);
         whole = image != EMBED_NULL;
         if (whole)
         {
@@ -252,7 +246,7 @@ static int gif_put(PlatformText *out, const PixelSprite *sprite, const PixelExpo
                                .room = room, .size_out = &size, .owner = PIXEL_OWNER) == GIF_WRITTEN;
             whole = whole && (mmgr_line_put_n(&out->line, (const char *)to, size) == size);
         }
-        pixel_image_free(image);
+        pixel_cell_free(image);
     }
     whole = whole && (EMBED_CALL(formats_gif.end, GifCfg, .out = to, .room = room, .size_out = &size) == GIF_WRITTEN);
     return made_put(out, to, whole, size);
@@ -271,7 +265,7 @@ static int webp_put(PlatformText *out, const PixelSprite *sprite, const PixelExp
     unsigned long long size = 0ULL;
     for (unsigned int frame = how->from; whole && (frame <= how->to); frame += 1u)
     {
-        PixelImage *const image = frame_made(sprite, how, frame);
+        PixelPlain *const image = frame_made(sprite, how, frame);
         whole = image != EMBED_NULL;
         if (whole)
         {
@@ -290,7 +284,7 @@ static int webp_put(PlatformText *out, const PixelSprite *sprite, const PixelExp
             whole = (moves ? formats_webp.frame(&args) : formats_webp.written(&args)) == WEBP_WRITTEN;
             whole = whole && (mmgr_line_put_n(&out->line, (const char *)to, size) == size);
         }
-        pixel_image_free(image);
+        pixel_cell_free(image);
     }
     pixel_cell_free(to);
     if (whole && moves)
@@ -309,7 +303,7 @@ static int webp_put(PlatformText *out, const PixelSprite *sprite, const PixelExp
 static int apng_frame_put(PlatformText *out, const PixelSprite *sprite, const PixelExport *how, unsigned int frame,
                           unsigned char *cell, unsigned long long room)
 {
-    PixelImage *const image = frame_made(sprite, how, frame);
+    PixelPlain *const image = frame_made(sprite, how, frame);
     if (image == EMBED_NULL)
     {
         return 0;
@@ -320,7 +314,7 @@ static int apng_frame_put(PlatformText *out, const PixelSprite *sprite, const Pi
     int whole =
         EMBED_CALL(formats_png_write.written, PngWriteCfg, .width = raster.width, .height = raster.height,
                    .raster = &raster, .out = png, .room = room - APNG_FRAME_BEFORE, .size_out = &bytes) == PNG_WRITTEN;
-    pixel_image_free(image);
+    pixel_cell_free(image);
     unsigned long long size = 0ULL;
     if (whole && (frame == how->from))
     {
@@ -359,7 +353,7 @@ static int apng_put(PlatformText *out, const PixelSprite *sprite, const PixelExp
 }
 
 // the picture that the writer of an icon asks for. The studio writes one file at a time, on one thread
-static const PixelImage *s_icon;
+static const PixelPlain *s_icon;
 
 // the picture in the middle of the square of an icon
 static int icon_drawn(unsigned int size, Color *pixels)
@@ -368,27 +362,30 @@ static int icon_drawn(unsigned int size, Color *pixels)
     const int top = ((int)size - (int)s_icon->height) / 2;
     for (unsigned int at = 0u; at < (size * size); at += 1u)
     {
-        pixels[at] = pixel_image_at(s_icon, (int)(at % size) - left, (int)(at / size) - top, 0u);
+        const int x = (int)(at % size) - left;
+        const int y = (int)(at / size) - top;
+        const int inside = (x >= 0) && (y >= 0) && (x < (int)s_icon->width) && (y < (int)s_icon->height);
+        pixels[at] = inside ? s_icon->pixels[((embed_word)y * s_icon->width) + (embed_word)x] : 0u;
     }
     return 1;
 }
 
-static int icon_put(PlatformText *out, const PixelImage *image)
+static int icon_put(PlatformText *out, const PixelPlain *image)
 {
     const unsigned int size = (image->width > image->height) ? image->width : image->height;
     const unsigned long long room = EMBED_CALL(formats_ico_write.bound, IcoWriteCfg, .sizes = &size, .count = 1u);
-    PixelImage *const pixels = (room != 0ULL) ? pixel_image_work(size, size, 0u) : EMBED_NULL;
+    PixelPlain *const pixels = (room != 0ULL) ? pixel_plain_work(size, size) : EMBED_NULL;
     unsigned char *const to = (pixels != EMBED_NULL) ? (unsigned char *)pixel_work(room) : EMBED_NULL;
     unsigned long long length = 0ULL;
     s_icon = image;
     const int whole = (to != EMBED_NULL) && (EMBED_CALL(formats_ico_write.written, IcoWriteCfg, .sizes = &size,
                                                         .count = 1u, .drawn = icon_drawn, .pixels = pixels->pixels,
                                                         .out = to, .room = room, .size_out = &length) == ICO_WRITTEN);
-    pixel_image_free(pixels);
+    pixel_cell_free(pixels);
     return made_put(out, to, whole, length);
 }
 
-static int jpeg_put(PlatformText *out, PixelImage *image, unsigned int quality)
+static int jpeg_put(PlatformText *out, PixelPlain *image, unsigned int quality)
 {
     const unsigned int best = ((quality != 0u) && (quality <= 100u)) ? quality : 95u;
     image_multiplied(image);
@@ -406,7 +403,7 @@ static int jpeg_put(PlatformText *out, PixelImage *image, unsigned int quality)
 
 // The picture as SVG or CSS, with the name of the file `path` as its title. The runs of one color of a picture at its
 // own size are whole at each scale, and thus the scale goes into their numbers
-static int part_file_put(PlatformText *out, unsigned int type, const PixelImage *image, unsigned int scale,
+static int part_file_put(PlatformText *out, unsigned int type, const PixelPlain *image, unsigned int scale,
                          const char *path)
 {
     char title[FILE_PATH];
@@ -420,7 +417,7 @@ static int part_file_put(PlatformText *out, unsigned int type, const PixelImage 
 }
 
 // One frame put in the format `type` for the file `path`: 1, or 0 where it does not go or the type has no writer
-static int still_put(PlatformText *out, unsigned int type, PixelImage *image, const PixelExport *how, const char *path)
+static int still_put(PlatformText *out, unsigned int type, PixelPlain *image, const PixelExport *how, const char *path)
 {
     if ((type == PIXEL_TYPE_SVG) || (type == PIXEL_TYPE_CSS))
     {
@@ -483,7 +480,7 @@ static int stills_written(const PixelSprite *sprite, unsigned int type, const ch
     int written = 1;
     for (unsigned int frame = how->from; written && (frame <= how->to); frame += 1u)
     {
-        PixelImage *const image = frame_made(sprite, &drawn, frame);
+        PixelPlain *const image = frame_made(sprite, &drawn, frame);
         char numbered[FILE_PATH];
         const char *place = path;
         if (how->to > how->from)
@@ -502,7 +499,7 @@ static int stills_written(const PixelSprite *sprite, unsigned int type, const ch
         {
             platform_text_ended(&out);
         }
-        pixel_image_free(image);
+        pixel_cell_free(image);
     }
     return written;
 }

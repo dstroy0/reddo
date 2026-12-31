@@ -40,15 +40,8 @@ PixelImage *pixel_tilemap(const PixelSprite *sprite, unsigned int layer, unsigne
     // a tilemap of the studio always lies on the grid of its tiles
     const int from_x = cel->x / (int)tileset->width;
     const int from_y = cel->y / (int)tileset->height;
-    for (int y = 0; y < (int)map->height; y += 1)
-    {
-        for (int x = 0; x < (int)map->width; x += 1)
-        {
-            map->pixels[((embed_word)y * map->width) + (embed_word)x] =
-                pixel_image_at(cel->image, x - from_x, y - from_y, 0u);
-        }
-    }
-    return map;
+    pixel_image_laid(map, from_x, from_y, cel->image);
+    return pixel_image_whole(map);
 }
 
 int pixel_tilemap_put(PixelSprite *sprite, unsigned int layer, unsigned int frame, const PixelImage *map)
@@ -72,21 +65,28 @@ int pixel_tilemap_put(PixelSprite *sprite, unsigned int layer, unsigned int fram
 unsigned int pixel_tile_added(PixelTileset *tileset, const embed_u32 *words)
 {
     const unsigned int count = tileset->count;
-    PixelImage *const made = pixel_image_made(tileset->width, (count + 1u) * tileset->height, 0u);
+    // the image of the tiles is as wide as a tile, and thus its sides fit an int
+    PixelImage *made =
+        pixel_image_part(tileset->image, (Rect){0, 0, (int)tileset->width, (int)((count + 1u) * tileset->height)},
+                         tileset->image->empty);
+    for (unsigned int y = 0u; (made != EMBED_NULL) && (y < tileset->height); y += 1u)
+    {
+        pixel_image_row_put(made, 0u, (count * tileset->height) + y, tileset->width,
+                            words + ((embed_word)y * tileset->width));
+    }
+    made = pixel_image_whole(made);
     if (made == EMBED_NULL)
     {
         return 0u;
     }
-    const embed_word tile = (embed_word)tileset->width * tileset->height;
-    pixel_copy(made->pixels, tileset->image->pixels, count * tile * EMBED_SIZEOF(embed_u32));
-    pixel_copy(made->pixels + (count * tile), words, tile * EMBED_SIZEOF(embed_u32));
     pixel_image_free(tileset->image);
     tileset->image = made;
     tileset->count = count + 1u;
     return count;
 }
 
-// how many places of the tilemaps of the sprite show each tile of `tileset`, into `uses`
+// How many places of the tilemaps of the sprite show each tile of `tileset`, into `uses`. An empty place shows no tile,
+// and the tile 0 thus has no use
 static void tiles_counted(const PixelSprite *sprite, unsigned int tileset, unsigned int *uses)
 {
     for (unsigned int layer = 0u; layer < sprite->layers; layer += 1u)
@@ -101,8 +101,10 @@ static void tiles_counted(const PixelSprite *sprite, unsigned int tileset, unsig
             const embed_word count = (image != EMBED_NULL) ? ((embed_word)image->width * image->height) : 0u;
             for (embed_word at = 0u; at < count; at += 1u)
             {
-                const unsigned int id = image->pixels[at] & PIXEL_TILE_ID;
-                if (id < sprite->tileset[tileset].count)
+                // a side of an image fits an int
+                const unsigned int id =
+                    pixel_image_at(image, (int)(at % image->width), (int)(at / image->width), 0u) & PIXEL_TILE_ID;
+                if ((id != 0u) && (id < sprite->tileset[tileset].count))
                 {
                     uses[id] += 1u;
                 }
@@ -111,15 +113,21 @@ static void tiles_counted(const PixelSprite *sprite, unsigned int tileset, unsig
     }
 }
 
+// the word of the pixel `at` of the tile `id`, counted row after row
+static embed_u32 tile_word(const PixelTileset *tileset, unsigned int id, embed_word at)
+{
+    return pixel_image_at(tileset->image, (int)(at % tileset->width),
+                          (int)((id * tileset->height) + (unsigned int)(at / tileset->width)), 0u);
+}
+
 // the tile that has the pixels `words`, PIXEL_NONE where none does
 static unsigned int tile_found(const PixelTileset *tileset, const embed_u32 *words)
 {
     const embed_word tile = (embed_word)tileset->width * tileset->height;
     for (unsigned int id = 1u; id < tileset->count; id += 1u)
     {
-        const embed_u32 *const other = tileset->image->pixels + (id * tile);
         embed_word at = 0u;
-        while ((at < tile) && (other[at] == words[at]))
+        while ((at < tile) && (tile_word(tileset, id, at) == words[at]))
         {
             at += 1u;
         }
@@ -140,7 +148,7 @@ static int tile_written(PixelTileset *tileset, embed_u32 word, const embed_u32 *
     }
     const unsigned int width = tileset->width;
     const unsigned int height = tileset->height;
-    embed_u32 *const to = tileset->image->pixels + ((embed_word)(word & PIXEL_TILE_ID) * width * height);
+    const unsigned int top = (word & PIXEL_TILE_ID) * height;
     for (unsigned int y = 0u; y < height; y += 1u)
     {
         for (unsigned int x = 0u; x < width; x += 1u)
@@ -155,11 +163,11 @@ static int tile_written(PixelTileset *tileset, embed_u32 word, const embed_u32 *
             }
             if ((across < width) && (down < height))
             {
-                to[(down * width) + across] = words[(y * width) + x];
+                pixel_image_put(tileset->image, (int)across, (int)(top + down), words[(y * width) + x]);
             }
         }
     }
-    return 1;
+    return tileset->image->failed == 0u;
 }
 
 int pixel_tiles_put(PixelSprite *sprite, unsigned int layer, unsigned int frame, const PixelImage *canvas,
@@ -184,17 +192,23 @@ int pixel_tiles_put(PixelSprite *sprite, unsigned int layer, unsigned int frame,
     {
         for (unsigned int column = 0u; whole && (column < map->width); column += 1u)
         {
-            embed_u32 *const word = &map->pixels[(row * map->width) + column];
+            const embed_u32 word = pixel_image_at(map, (int)column, (int)row, 0u);
+            const Rect box = {(int)(column * tileset->width), (int)(row * tileset->height), (int)tileset->width,
+                              (int)tileset->height};
+            // an empty place stays so under empty pixels
+            if (((word & PIXEL_TILE_ID) == 0u) && (canvas->empty == clear) && !pixel_image_occupied(canvas, box))
+            {
+                continue;
+            }
             int same = 1;
             int empty = 1;
             for (unsigned int at = 0u; at < tile; at += 1u)
             {
                 const int x = (int)(at % tileset->width);
                 const int y = (int)(at / tileset->width);
-                const embed_u32 held = pixel_tile_word(tileset, *word, x, y, clear);
+                const embed_u32 held = pixel_tile_word(tileset, word, x, y, clear);
                 // the part of a tile past the sprite keeps its pixels
-                words[at] =
-                    pixel_image_at(canvas, (int)(column * tileset->width) + x, (int)(row * tileset->height) + y, held);
+                words[at] = pixel_image_at(canvas, box.x + x, box.y + y, held);
                 same = same && (words[at] == held);
                 empty = empty && (words[at] == clear);
             }
@@ -202,26 +216,26 @@ int pixel_tiles_put(PixelSprite *sprite, unsigned int layer, unsigned int frame,
             {
                 continue;
             }
-            const unsigned int id = *word & PIXEL_TILE_ID;
+            const unsigned int id = word & PIXEL_TILE_ID;
             if (how == PIXEL_TILE_MANUAL)
             {
-                whole = (id == 0u) || tile_written(tileset, *word, words);
+                whole = (id == 0u) || tile_written(tileset, word, words);
                 continue;
             }
             const unsigned int found = empty ? 0u : tile_found(tileset, words);
             if ((found == PIXEL_NONE) && (how == PIXEL_TILE_AUTO) && (id != 0u) && (uses[id] == 1u))
             {
-                whole = tile_written(tileset, *word, words);
+                whole = tile_written(tileset, word, words);
                 continue;
             }
             const unsigned int next = (found != PIXEL_NONE) ? found : pixel_tile_added(tileset, words);
             whole = (next != 0u) || empty;
             uses[id] -= (uses[id] != 0u) ? 1u : 0u;
             uses[next] += 1u;
-            *word = next;
+            pixel_image_put(map, (int)column, (int)row, next);
         }
     }
-    whole = whole && pixel_tilemap_put(sprite, layer, frame, map);
+    whole = whole && (map->failed == 0u) && pixel_tilemap_put(sprite, layer, frame, map);
     if (whole && (how == PIXEL_TILE_AUTO))
     {
         pixel_tileset_cleaned(sprite, place);
@@ -230,6 +244,24 @@ int pixel_tiles_put(PixelSprite *sprite, unsigned int layer, unsigned int frame,
     pixel_cell_free(words);
     pixel_image_free(map);
     return whole;
+}
+
+// the new place of each tile of a tileset, 0 for a tile that goes away
+typedef struct
+{
+    const unsigned int *place;
+    unsigned int count;
+} TilePlaces;
+
+static void tiles_moved(void *context, embed_u32 *words, unsigned int count)
+{
+    // Explicit cast reads the context as the places that the call gave
+    const TilePlaces *const places = (const TilePlaces *)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        const unsigned int id = words[at] & PIXEL_TILE_ID;
+        words[at] = (words[at] & ~PIXEL_TILE_ID) | ((id < places->count) ? places->place[id] : 0u);
+    }
 }
 
 void pixel_tileset_cleaned(PixelSprite *sprite, unsigned int tileset)
@@ -246,25 +278,40 @@ void pixel_tileset_cleaned(PixelSprite *sprite, unsigned int tileset)
     {
         kept += (uses[id] != 0u) ? 1u : 0u;
     }
-    PixelImage *const made =
+    PixelImage *made =
         (kept != set->count) ? pixel_image_made(set->width, kept * set->height, pixel_clear_word(sprite)) : EMBED_NULL;
     if (made == EMBED_NULL)
     {
         pixel_cell_free(uses);
         return;
     }
-    const embed_word tile = (embed_word)set->width * set->height;
+    embed_u32 *const row = (embed_u32 *)pixel_work((unsigned long long)set->width * EMBED_SIZEOF(embed_u32));
     unsigned int next = 1u;
-    for (unsigned int id = 1u; id < set->count; id += 1u)
+    for (unsigned int id = 1u; (row != EMBED_NULL) && (id < set->count); id += 1u)
     {
         if (uses[id] != 0u)
         {
-            pixel_copy(made->pixels + (next * tile), set->image->pixels + (id * tile), tile * EMBED_SIZEOF(embed_u32));
+            for (unsigned int y = 0u; y < set->height; y += 1u)
+            {
+                pixel_image_row_read(set->image, 0u, (id * set->height) + y, set->width, row);
+                pixel_image_row_put(made, 0u, (next * set->height) + y, set->width, row);
+            }
             // from here on the table holds the new place of the tile
             uses[id] = next;
             next += 1u;
         }
     }
+    made = (row != EMBED_NULL) ? pixel_image_whole(made) : made;
+    if ((row == EMBED_NULL) || (made == EMBED_NULL))
+    {
+        // the tiles stay as they are, and those with no use cost their pixels
+        pixel_image_free((row == EMBED_NULL) ? made : EMBED_NULL);
+        pixel_cell_free(row);
+        pixel_cell_free(uses);
+        return;
+    }
+    pixel_cell_free(row);
+    TilePlaces places = {uses, set->count};
     const unsigned long long cels = (unsigned long long)sprite->layers * sprite->frames;
     for (unsigned long long at = 0ULL; at < cels; at += 1ULL)
     {
@@ -287,11 +334,9 @@ void pixel_tileset_cleaned(PixelSprite *sprite, unsigned int tileset)
             continue;
         }
         PixelImage *const map = pixel_image_copied(old);
-        const embed_word count = (map != EMBED_NULL) ? ((embed_word)map->width * map->height) : 0u;
-        for (embed_word pixel = 0u; pixel < count; pixel += 1u)
+        if (map != EMBED_NULL)
         {
-            const unsigned int id = map->pixels[pixel] & PIXEL_TILE_ID;
-            map->pixels[pixel] = (map->pixels[pixel] & ~PIXEL_TILE_ID) | ((id < set->count) ? uses[id] : 0u);
+            pixel_image_mapped(map, tiles_moved, &places);
         }
         for (unsigned long long other = at; (map != EMBED_NULL) && (other < cels); other += sprite->layers)
         {

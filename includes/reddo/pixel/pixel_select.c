@@ -45,6 +45,66 @@ static embed_u32 mask_joined(embed_u32 held, embed_u32 put, unsigned int how)
     }
 }
 
+// How the words of a selection meet those of a canvas or of another selection
+typedef struct
+{
+    const PixelSprite *sprite;
+    embed_u32 word;
+    embed_u32 keep;
+    unsigned int how;
+    Color color;
+    unsigned int tolerance;
+} MaskJoin;
+
+// the words made `word` where the selection does not have the word `keep`
+static void words_put(void *context, embed_u32 *words, const embed_u32 *others, unsigned int count)
+{
+    // Explicit cast reads the context as the join that the call gave, and so in each run below
+    const MaskJoin *const join = (const MaskJoin *)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        words[at] = (((others[at] != 0u) ? 1u : 0u) == join->keep) ? words[at] : join->word;
+    }
+}
+
+void pixel_mask_put(const PixelImage *mask, PixelImage *canvas, embed_u32 word)
+{
+    if (mask == EMBED_NULL)
+    {
+        pixel_image_cleared(canvas, word);
+        return;
+    }
+    MaskJoin join = {.word = word, .keep = 0u};
+    pixel_image_joined(canvas, mask, words_put, &join);
+}
+
+void pixel_unmasked_put(const PixelImage *mask, PixelImage *canvas, embed_u32 word)
+{
+    MaskJoin join = {.word = word, .keep = 1u};
+    if (mask != EMBED_NULL)
+    {
+        pixel_image_joined(canvas, mask, words_put, &join);
+    }
+}
+
+int pixel_mask_edged(const PixelImage *mask, Rect part)
+{
+    // an edge is between a pixel and the one beside it, and the selection ends at the sides of the image
+    const Rect wide = {part.x - 1, part.y - 1, part.width + 2, part.height + 2};
+    const int inside = (wide.x >= 0) && (wide.y >= 0) && ((wide.x + wide.width) <= (int)mask->width) &&
+                       ((wide.y + wide.height) <= (int)mask->height);
+    return pixel_image_occupied(mask, wide) || ((mask->empty != 0u) && !inside);
+}
+
+static void counts_joined(void *context, embed_u32 *words, const embed_u32 *others, unsigned int count)
+{
+    const MaskJoin *const join = (const MaskJoin *)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        words[at] = mask_joined(words[at], (others[at] != 0u) ? 1u : 0u, join->how);
+    }
+}
+
 void pixel_select_cover(PixelSprite *sprite, const PixelCover *cover, unsigned int how)
 {
     PixelImage *const mask = mask_copied(sprite);
@@ -52,11 +112,8 @@ void pixel_select_cover(PixelSprite *sprite, const PixelCover *cover, unsigned i
     {
         return;
     }
-    const embed_word count = (embed_word)mask->width * mask->height;
-    for (embed_word at = 0u; at < count; at += 1u)
-    {
-        mask->pixels[at] = mask_joined(mask->pixels[at], (cover->count[at] != 0u) ? 1u : 0u, how);
-    }
+    MaskJoin join = {.how = how};
+    pixel_image_joined(mask, cover->count, counts_joined, &join);
     pixel_select_put(sprite, mask);
 }
 
@@ -75,6 +132,15 @@ void pixel_select_all(PixelSprite *sprite)
     }
 }
 
+static void words_inverted(void *context, embed_u32 *words, unsigned int count)
+{
+    (void)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        words[at] ^= 1u;
+    }
+}
+
 void pixel_select_inverse(PixelSprite *sprite)
 {
     PixelImage *const mask = mask_copied(sprite);
@@ -82,11 +148,7 @@ void pixel_select_inverse(PixelSprite *sprite)
     {
         return;
     }
-    const embed_word count = (embed_word)mask->width * mask->height;
-    for (embed_word at = 0u; at < count; at += 1u)
-    {
-        mask->pixels[at] ^= 1u;
-    }
+    pixel_image_mapped(mask, words_inverted, EMBED_NULL);
     pixel_select_put(sprite, mask);
 }
 
@@ -116,19 +178,33 @@ void pixel_select_grown(PixelSprite *sprite, int by, int round)
         return;
     }
     const int reach = (by < 0) ? -by : by;
-    for (int y = 0; y < (int)mask->height; y += 1)
+    // no pixel farther than `by` from the selection changes
+    const Rect held_box = pixel_image_bounds(mask, 0u);
+    const Rect box = pixel_rect_met(
+        (Rect){held_box.x - reach, held_box.y - reach, held_box.width + (2 * reach), held_box.height + (2 * reach)},
+        (Rect){0, 0, (int)mask->width, (int)mask->height});
+    for (int y = box.y; y < (box.y + box.height); y += 1)
     {
-        for (int x = 0; x < (int)mask->width; x += 1)
+        for (int x = box.x; x < (box.x + box.width); x += 1)
         {
             const embed_u32 held = pixel_image_at(sprite->mask, x, y, 0u);
             const embed_u32 wanted = (by > 0) ? 1u : 0u;
             if ((held != wanted) && mask_near(sprite->mask, x, y, reach, round, wanted))
             {
-                mask->pixels[((embed_word)y * mask->width) + (embed_word)x] = wanted;
+                pixel_image_put(mask, x, y, wanted);
             }
         }
     }
     pixel_select_put(sprite, mask);
+}
+
+static void words_cut(void *context, embed_u32 *words, const embed_u32 *others, unsigned int count)
+{
+    (void)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        words[at] &= others[at] ^ 1u;
+    }
 }
 
 void pixel_select_border(PixelSprite *sprite, int by)
@@ -139,12 +215,28 @@ void pixel_select_border(PixelSprite *sprite, int by)
         return;
     }
     pixel_select_grown(sprite, -by, 0);
-    const embed_word count = (embed_word)whole->width * whole->height;
-    for (embed_word at = 0u; (sprite->mask != EMBED_NULL) && (at < count); at += 1u)
+    if (sprite->mask != EMBED_NULL)
     {
-        whole->pixels[at] &= sprite->mask->pixels[at] ^ 1u;
+        pixel_image_joined(whole, sprite->mask, words_cut, EMBED_NULL);
     }
     pixel_select_put(sprite, whole);
+}
+
+static void colors_joined(void *context, embed_u32 *words, const embed_u32 *others, unsigned int count)
+{
+    const MaskJoin *const join = (const MaskJoin *)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        const Color read = pixel_word_color(join->sprite, others[at]);
+        embed_u32 near = 1u;
+        for (unsigned int shift = 0u; shift < 32u; shift += 8u)
+        {
+            const unsigned int one = (read >> shift) & 0xffu;
+            const unsigned int two = (join->color >> shift) & 0xffu;
+            near = (((one > two) ? (one - two) : (two - one)) > join->tolerance) ? 0u : near;
+        }
+        words[at] = mask_joined(words[at], near, join->how);
+    }
 }
 
 void pixel_select_color(PixelSprite *sprite, unsigned int layer, unsigned int frame, Color color,
@@ -158,19 +250,8 @@ void pixel_select_color(PixelSprite *sprite, unsigned int layer, unsigned int fr
         pixel_image_free(mask);
         return;
     }
-    const embed_word count = (embed_word)mask->width * mask->height;
-    for (embed_word at = 0u; at < count; at += 1u)
-    {
-        const Color read = pixel_word_color(sprite, canvas->pixels[at]);
-        embed_u32 near = 1u;
-        for (unsigned int shift = 0u; shift < 32u; shift += 8u)
-        {
-            const unsigned int one = (read >> shift) & 0xffu;
-            const unsigned int two = (color >> shift) & 0xffu;
-            near = (((one > two) ? (one - two) : (two - one)) > tolerance) ? 0u : near;
-        }
-        mask->pixels[at] = mask_joined(mask->pixels[at], near, how);
-    }
+    MaskJoin join = {.sprite = sprite, .how = how, .color = color, .tolerance = tolerance};
+    pixel_image_joined(mask, canvas, colors_joined, &join);
     pixel_image_free(canvas);
     pixel_select_put(sprite, mask);
 }

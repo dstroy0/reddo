@@ -89,13 +89,8 @@ static int layer_via(const PixelCommandCfg *args)
         return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
     }
     const embed_u32 empty = studio_empty_word(studio, sprite, from);
-    const embed_word count = (embed_word)canvas->width * canvas->height;
-    for (embed_word at = 0u; at < count; at += 1u)
-    {
-        const int masked = (sprite->mask == EMBED_NULL) || (sprite->mask->pixels[at] != 0u);
-        rest->pixels[at] = masked ? empty : rest->pixels[at];
-        canvas->pixels[at] = masked ? canvas->pixels[at] : pixel_clear_word(sprite);
-    }
+    pixel_mask_put(sprite->mask, rest, empty);
+    pixel_unmasked_put(sprite->mask, canvas, pixel_clear_word(sprite));
     if (args->what == 0u)
     {
         pixel_image_free(rest);
@@ -225,6 +220,24 @@ static int deleted(const PixelCommandCfg *args)
     return 1;
 }
 
+// the color that goes under the pixels of a layer that becomes the background
+typedef struct
+{
+    const PixelSprite *sprite;
+    Color color;
+} BackgroundUnder;
+
+static void words_grounded(void *context, embed_u32 *words, unsigned int count)
+{
+    // Explicit cast reads the context as the color that the call gave
+    const BackgroundUnder *const under = (const BackgroundUnder *)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        const Color color = pixel_over(under->color, pixel_word_color(under->sprite, words[at]), 0u, 255u);
+        words[at] = pixel_color_word(under->sprite, color);
+    }
+}
+
 static int background_made(const PixelCommandCfg *args)
 {
     Studio *const studio = args->studio;
@@ -248,12 +261,10 @@ static int background_made(const PixelCommandCfg *args)
     for (unsigned int frame = 0u; done && (frame < sprite->frames); frame += 1u)
     {
         PixelImage *const canvas = pixel_cel_canvas(sprite, 0u, frame);
-        const embed_word count = (canvas != EMBED_NULL) ? ((embed_word)canvas->width * canvas->height) : 0u;
-        for (embed_word at = 0u; at < count; at += 1u)
+        if (canvas != EMBED_NULL)
         {
-            const Color color =
-                pixel_over(studio->back | 0xff000000u, pixel_word_color(sprite, canvas->pixels[at]), 0u, 255u);
-            canvas->pixels[at] = pixel_color_word(sprite, color);
+            BackgroundUnder under = {sprite, studio->back | 0xff000000u};
+            pixel_image_mapped(canvas, words_grounded, &under);
         }
         sprite->layer[0].flags |= PIXEL_BACKGROUND;
         done = pixel_canvas_filed(sprite, 0u, frame, canvas);

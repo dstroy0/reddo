@@ -65,6 +65,7 @@ static void sides_changed(PixelSprite *sprite, const PixelReshape *shape)
 
 int pixel_canvas_filed(PixelSprite *sprite, unsigned int layer, unsigned int frame, PixelImage *canvas)
 {
+    canvas = pixel_image_whole(canvas);
     if (canvas == EMBED_NULL)
     {
         return 0;
@@ -168,6 +169,30 @@ int pixel_reshaped(PixelSprite *sprite, const PixelReshape *shape)
 
 // ---- the layers merged ----
 
+typedef struct
+{
+    const PixelSprite *sprite;
+    unsigned int blend;
+    unsigned int opacity;
+} LayerOver;
+
+// the words of the upper layer put over those of the lower one
+static void layers_joined(void *context, embed_u32 *words, const embed_u32 *others, unsigned int count)
+{
+    // Explicit cast reads the context as the layers that the call gave
+    const LayerOver *const over = (const LayerOver *)context;
+    const embed_u32 clear = pixel_clear_word(over->sprite);
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        if (others[at] != clear)
+        {
+            words[at] = pixel_color_word(over->sprite, pixel_over(pixel_word_color(over->sprite, words[at]),
+                                                                  pixel_word_color(over->sprite, others[at]),
+                                                                  over->blend, over->opacity));
+        }
+    }
+}
+
 int pixel_layer_merged(PixelSprite *sprite, unsigned int layer)
 {
     const PixelLayer *const over = &sprite->layer[layer];
@@ -183,16 +208,10 @@ int pixel_layer_merged(PixelSprite *sprite, unsigned int layer)
         PixelImage *const above = pixel_cel_canvas(sprite, layer, frame);
         PixelImage *const below = pixel_cel_canvas(sprite, layer - 1u, frame);
         done = (above != EMBED_NULL) && (below != EMBED_NULL);
-        const embed_word count = done ? ((embed_word)below->width * below->height) : 0u;
-        const embed_u32 clear = pixel_clear_word(sprite);
-        for (embed_word at = 0u; at < count; at += 1u)
+        if (done)
         {
-            if (above->pixels[at] != clear)
-            {
-                below->pixels[at] = pixel_color_word(sprite, pixel_over(pixel_word_color(sprite, below->pixels[at]),
-                                                                        pixel_word_color(sprite, above->pixels[at]),
-                                                                        over->blend, opacity));
-            }
+            LayerOver put = {sprite, over->blend, opacity};
+            pixel_image_joined(below, above, layers_joined, &put);
         }
         pixel_image_free(above);
         // the frames that shared the lower picture can differ from here on
@@ -219,10 +238,9 @@ int pixel_flattened(PixelSprite *sprite, const char *name)
     for (unsigned int frame = 0u; done && (frame < sprite->frames); frame += 1u)
     {
         PixelImage *const canvas = pixel_flat(sprite, frame);
-        const embed_word count = (canvas != EMBED_NULL) ? ((embed_word)canvas->width * canvas->height) : 0u;
-        for (embed_word at = 0u; at < count; at += 1u)
+        if (canvas != EMBED_NULL)
         {
-            canvas->pixels[at] = pixel_color_word(sprite, canvas->pixels[at]);
+            pixel_colors_worded(sprite, canvas);
         }
         done = pixel_canvas_filed(sprite, layers, frame, canvas);
     }

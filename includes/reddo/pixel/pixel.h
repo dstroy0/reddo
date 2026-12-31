@@ -58,14 +58,55 @@
 #define PIXEL_TILE_Y 0x40000000u
 #define PIXEL_TILE_D 0x20000000u
 
+// The side of a block of an image, as that of a tile of the compositor
+#define PIXEL_BLOCK 64u
+#define PIXEL_BLOCK_SHIFT 6u
+#define PIXEL_BLOCK_MASK 63u
+
+// A block of the words of an image, row after row, and the count of the images that have it. `whole` is 1 for one of
+// PIXEL_BLOCK on each side, which waits for the next image as it goes back. `next` is the spare block after it
+typedef struct PixelBlock
+{
+    struct PixelBlock *next;
+    unsigned int refs;
+    unsigned int whole;
+    embed_u32 words[];
+} PixelBlock;
+
+// An image in blocks. A place with no block is empty, and each of its pixels has the word `empty`. Thus the size of an
+// image costs its table alone, and an empty block takes no cell. Equal blocks can be one block at many places.
+//
+// `columns` and `rows` count the blocks. `stride` and `tall` are the sides of a block, which are smaller than
+// PIXEL_BLOCK in a small image. `left` and `top` are the place of the first pixel in the first block. The words of a
+// block outside the image are empty.
+//
+// An image and its copy have the same blocks, and a write makes a block of its own first. A part cut out of an image
+// keeps the grid of the blocks, and so do the canvas and the cels cut out of it. A stroke thus copies the blocks that
+// it touches, and each state of the history has the others. `failed` is 1 after a write that found no cell, and
+// pixel_image_whole then refuses the image
 typedef struct
 {
     unsigned int refs;
     unsigned int width;
     unsigned int height;
-    unsigned int spare;
-    embed_u32 pixels[];
+    unsigned int columns;
+    unsigned int rows;
+    unsigned int stride;
+    unsigned int tall;
+    unsigned int left;
+    unsigned int top;
+    embed_u32 empty;
+    unsigned int failed;
+    PixelBlock *block[];
 } PixelImage;
+
+// The same words row after row with no blocks, as a codec and the window take them. It is work of one call
+typedef struct
+{
+    unsigned int width;
+    unsigned int height;
+    embed_u32 pixels[];
+} PixelPlain;
 
 // the color and the text that a reader gives a part of the sprite
 typedef struct
@@ -173,9 +214,19 @@ void *pixel_cell(unsigned long long bytes);
 // the same from the temporary tier, for work that goes back before its call returns
 void *pixel_work(unsigned long long bytes);
 void pixel_cell_free(void *cell);
+// the blocks that went back and wait for the next image given to the pool: 1, or 0 where none waits
+int pixel_spares_released(void);
 void pixel_copy(void *to, const void *from, unsigned long long bytes);
 // the text `from` cut to the room `room`, with its end
 void pixel_name_put(char *to, unsigned int room, const char *from);
+
+// A plain image of 0 words. pixel_plain_filed makes the image of its words, and pixel_plain_of goes the other way.
+// pixel_cell_free gives a plain image back
+PixelPlain *pixel_plain_work(unsigned int width, unsigned int height);
+// the same for a plain image that outlives its call
+PixelPlain *pixel_plain_kept(unsigned int width, unsigned int height);
+PixelImage *pixel_plain_filed(const PixelPlain *plain, embed_u32 empty);
+PixelPlain *pixel_plain_of(const PixelImage *image);
 
 // an image of `width` by `height` with each word `word` and one reference, or EMBED_NULL
 PixelImage *pixel_image_made(unsigned int width, unsigned int height, embed_u32 word);
@@ -183,11 +234,61 @@ PixelImage *pixel_image_made(unsigned int width, unsigned int height, embed_u32 
 PixelImage *pixel_image_work(unsigned int width, unsigned int height, embed_u32 word);
 PixelImage *pixel_image_held(PixelImage *image);
 void pixel_image_free(PixelImage *image);
+// each pixel of the image made empty with the word `word`
+void pixel_image_cleared(PixelImage *image, embed_u32 word);
+// The image, or EMBED_NULL after a write into it that found no cell. The image goes back then
+PixelImage *pixel_image_whole(PixelImage *image);
+// the bytes of its table and of the blocks that no other image has
+unsigned long long pixel_image_bytes(const PixelImage *image);
 PixelImage *pixel_image_copied(const PixelImage *image);
 PixelImage *pixel_image_work_copied(const PixelImage *image);
 // the word at x, y, or `outside` past the image
 embed_u32 pixel_image_at(const PixelImage *image, int x, int y, embed_u32 outside);
+// the word at x, y changed, where the place is inside the image
+void pixel_image_put(PixelImage *image, int x, int y, embed_u32 word);
+// The words from x, y to the end of their block or of the row, with how many. The answer is EMBED_NULL where they are
+// empty
+const embed_u32 *pixel_image_words(const PixelImage *image, unsigned int x, unsigned int y, unsigned int *count);
+// the same to write into, in a block that the image alone has, or EMBED_NULL with no cell
+embed_u32 *pixel_image_own_words(PixelImage *image, unsigned int x, unsigned int y, unsigned int *count);
+// `count` words of a row, which are inside the image, read from it and put into it
+void pixel_image_row_read(const PixelImage *image, unsigned int x, unsigned int y, unsigned int count, embed_u32 *to);
+void pixel_image_row_put(PixelImage *image, unsigned int x, unsigned int y, unsigned int count, const embed_u32 *from);
+// How many places for a block the image has. Then the words of one of them with its place in the image, in rows of
+// `stride` words, EMBED_NULL for an empty one
+unsigned int pixel_image_blocks(const PixelImage *image);
+const embed_u32 *pixel_image_block(const PixelImage *image, unsigned int at, Rect *place);
+// the same for the block that has the pixel x, y, which is inside the image
+const embed_u32 *pixel_image_block_round(const PixelImage *image, int x, int y, Rect *place);
+// whether the pixels from x, y to the end of their block are empty, and those up to `reach` pixels from them too. `run`
+// takes how many the row has there
+int pixel_image_empty_run(const PixelImage *image, int x, int y, int reach, int *run);
+// whether a block of the image meets the part `part`
+int pixel_image_occupied(const PixelImage *image, Rect part);
+// Each word of the image changed by `run`, which gets `count` words at a time. The new word of a pixel comes from its
+// old one alone, and thus the empty pixels change with one word
+typedef void (*PixelWordsRun)(void *context, embed_u32 *words, unsigned int count);
+void pixel_image_mapped(PixelImage *image, PixelWordsRun run, void *context);
+// The same with the words of a second image of the same size beside them
+typedef void (*PixelWordsJoin)(void *context, embed_u32 *words, const embed_u32 *others, unsigned int count);
+void pixel_image_joined(PixelImage *image, const PixelImage *other, PixelWordsJoin run, void *context);
+// the part `part` with each word `word`, and the image `from` put over `to` with its left top at x, y
+void pixel_image_filled(PixelImage *image, Rect part, embed_u32 word);
+// The place `place` of one block with each word `word`. `filled` begins as 0, and the blocks that one table filled are
+// one block. No other word goes into the image between them
+typedef struct
+{
+    int some;
+    int x;
+    int y;
+} PixelBlockFilled;
+void pixel_image_block_filled(PixelImage *image, Rect place, embed_u32 word, PixelBlockFilled *filled);
+void pixel_image_laid(PixelImage *to, int x, int y, const PixelImage *from);
+// the blocks of `to` that meet `part` made those of `from`, the image that it is a copy of
+void pixel_image_again(PixelImage *to, const PixelImage *from, Rect part);
 int pixel_image_equal(const PixelImage *one, const PixelImage *other);
+// a checksum of the pixels that are not empty, the same for two images that one call made with the same pixels
+unsigned int pixel_image_check(const PixelImage *image);
 // the smallest rectangle with a word that is not `clear`
 Rect pixel_image_bounds(const PixelImage *image, embed_u32 clear);
 // the part `part` of the image, with `outside` where the part passes it
@@ -362,31 +463,39 @@ typedef struct
     const PixelImage *words;
 } PixelLive;
 
-// The part `part` of the frame drawn onto `out`, a raster with the size of the sprite. `live` can be EMBED_NULL. A
-// layer from `only` alone draws where it is not PIXEL_NONE
+// The part `part` of the frame drawn onto `out`, a raster with the size of the part. `live` can be EMBED_NULL. A layer
+// from `only` alone draws where it is not PIXEL_NONE
 void pixel_render(const PixelSprite *sprite, unsigned int frame, const PixelLive *live, unsigned int only, Raster *out,
                   Rect part);
 // the cel of `layer` in `frame` as an image with the size of the sprite, each tile of a tilemap drawn.
-// The image is work of the call that takes it
+// The image is work of the call that takes it, and the other one stays
 PixelImage *pixel_cel_canvas(const PixelSprite *sprite, unsigned int layer, unsigned int frame);
-// the same drawn into `made`, which has the size of the sprite
-void pixel_cel_canvas_put(const PixelSprite *sprite, unsigned int layer, unsigned int frame, PixelImage *made);
+PixelImage *pixel_cel_canvas_kept(const PixelSprite *sprite, unsigned int layer, unsigned int frame);
 // the pixel x, y of a tile word of `tileset`
 embed_u32 pixel_tile_word(const PixelTileset *tileset, embed_u32 tile, int x, int y, embed_u32 clear);
 // the frame of the sprite as an image of colors, which is work of the call that takes it
 PixelImage *pixel_flat(const PixelSprite *sprite, unsigned int frame);
+// the same of the layer `layer` with its children alone, or of each layer with PIXEL_NONE
+PixelImage *pixel_flat_layer(const PixelSprite *sprite, unsigned int frame, unsigned int layer);
+// the colors of `image` made words of the sprite, and its words made colors
+void pixel_colors_worded(const PixelSprite *sprite, PixelImage *image);
+void pixel_words_colored(const PixelSprite *sprite, PixelImage *image);
+// 0 where no cel of the frame has a pixel in `part`, so that a draw passes it
+int pixel_frame_occupied(const PixelSprite *sprite, unsigned int frame, const PixelLive *live, Rect part);
 
 // ---- pixel_cover.c ----
 
 // The pixels that a tool touches: a count for each pixel of the sprite, and the box of those above 0. `paint` has the
-// word of each pixel for a brush with colors of its own, EMBED_NULL for a brush with none
+// word of each pixel for a brush with colors of its own, EMBED_NULL for a brush with none. `flooded` is 1 where a fill
+// covered whole blocks
 typedef struct
 {
     unsigned int width;
     unsigned int height;
-    embed_u32 *count;
-    embed_u32 *paint;
+    PixelImage *count;
+    PixelImage *paint;
     Rect box;
+    unsigned int flooded;
 } PixelCover;
 
 #define PIXEL_BRUSH_CIRCLE 0u
@@ -497,6 +606,12 @@ float pixel_dither_at(unsigned int dither, int x, int y);
 #define PIXEL_SELECT_MEET 3u
 
 int pixel_masked(const PixelSprite *sprite, int x, int y);
+// The pixels of `canvas` in the selection `mask` made `word`, and those outside it for the second call. EMBED_NULL
+// selects each pixel
+void pixel_mask_put(const PixelImage *mask, PixelImage *canvas, embed_u32 word);
+void pixel_unmasked_put(const PixelImage *mask, PixelImage *canvas, embed_u32 word);
+// 0 where no edge of the selection `mask` can go through the pixels `part`, so that a walk passes them
+int pixel_mask_edged(const PixelImage *mask, Rect part);
 // the selection changed by `cover` as `how` says
 void pixel_select_cover(PixelSprite *sprite, const PixelCover *cover, unsigned int how);
 void pixel_select_put(PixelSprite *sprite, PixelImage *mask);
@@ -695,11 +810,13 @@ int pixel_file_written(const PixelSprite *sprite, const char *path, const PixelE
 // 1 where the type `type` has a reader
 int pixel_type_reads(unsigned int type);
 int pixel_png_written(const char *path, const Raster *raster);
-PixelImage *pixel_image_sized(const PixelImage *image, unsigned int scale);
+PixelPlain *pixel_plain_sized(const PixelPlain *image, unsigned int scale);
+// The frame `frame` with each pixel `scale` on a side, of the layer `layer` or of each with PIXEL_NONE
+PixelPlain *pixel_frame_plain(const PixelSprite *sprite, unsigned int layer, unsigned int frame, unsigned int scale);
 // a sprite of `frames` frames with one empty layer, or EMBED_NULL
 PixelSprite *pixel_sprite_plain(unsigned int width, unsigned int height, unsigned int mode, unsigned int frames);
 // the picture `shown` put into the frame `frame` of `sprite`, cut to the pixels that it has
-int pixel_frame_kept(PixelSprite *sprite, unsigned int frame, const PixelImage *shown);
+int pixel_frame_kept(PixelSprite *sprite, unsigned int frame, const PixelPlain *shown);
 PixelSprite *pixel_gif_read(const unsigned char *bytes, unsigned long long length);
 PixelSprite *pixel_fli_read(const unsigned char *bytes, unsigned long long length);
 // ---- pixel_apng.c ----
@@ -707,7 +824,7 @@ PixelSprite *pixel_fli_read(const unsigned char *bytes, unsigned long long lengt
 PixelSprite *pixel_apng_read(const unsigned char *bytes, unsigned long long length);
 int pixel_fli_written(const PixelSprite *sprite, const PixelExport *how, PlatformText *out);
 PixelSprite *pixel_simple_read(unsigned int type, const unsigned char *bytes, unsigned long long length);
-int pixel_simple_written(unsigned int type, const PixelImage *image, PlatformText *out);
+int pixel_simple_written(unsigned int type, const PixelPlain *image, PlatformText *out);
 
 // ---- pixel_template.c ----
 
@@ -752,7 +869,7 @@ void pixel_filled(VerbaLinea *out, const char *text, unsigned long long length, 
 const BundledFile *bundled_pixel_parts(void);
 unsigned int bundled_pixel_parts_count(void);
 // the picture as SVG or CSS with `scale` for each side of a pixel: 1, or 0 where it does not fit
-int pixel_part_written(unsigned int type, const PixelImage *image, const char *title, unsigned int scale,
+int pixel_part_written(unsigned int type, const PixelPlain *image, const char *title, unsigned int scale,
                        PlatformText *out);
 
 // ---- pixel_sheet.c ----

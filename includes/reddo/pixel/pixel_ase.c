@@ -86,21 +86,24 @@ static unsigned char *data_read(const Aseprite *ase, unsigned int at, unsigned i
     return made;
 }
 
-static PixelImage *image_read(const Aseprite *ase, const AseCel *cel)
+// the image of a cel, with `empty` as the word of its empty pixels
+static PixelImage *image_read(const Aseprite *ase, const AseCel *cel, embed_u32 empty)
 {
     const unsigned int each = ase->depth / 8u;
     const unsigned long long count = (unsigned long long)cel->width * cel->height;
-    PixelImage *const image = pixel_image_made(cel->width, cel->height, 0u);
+    PixelPlain *const plain = pixel_plain_work(cel->width, cel->height);
     unsigned char *const bytes =
-        (image != EMBED_NULL) ? data_read(ase, cel->data_at, cel->data_size, count * each, cel->image == ASE_CEL_ZLIB)
+        (plain != EMBED_NULL) ? data_read(ase, cel->data_at, cel->data_size, count * each, cel->image == ASE_CEL_ZLIB)
                               : EMBED_NULL;
     if (bytes == EMBED_NULL)
     {
-        pixel_image_free(image);
+        pixel_cell_free(plain);
         return EMBED_NULL;
     }
-    pixels_read(image->pixels, bytes, ase->depth, count);
+    pixels_read(plain->pixels, bytes, ase->depth, count);
     pixel_cell_free(bytes);
+    PixelImage *const image = pixel_plain_filed(plain, empty);
+    pixel_cell_free(plain);
     return image;
 }
 
@@ -127,12 +130,14 @@ static PixelImage *map_read(const Aseprite *ase, const AseCel *cel)
     {
         // a tile has 32 bits at most, and the shift is 0, 16 or 24
         const embed_u32 tile = (embed_u32)pixel_load(bytes, at * each) & (0xffffffffu >> (32u - (8u * each)));
-        image->pixels[at] = (tile & id_mask & PIXEL_TILE_ID) | (((tile & x_mask) != 0u) ? PIXEL_TILE_X : 0u) |
-                            (((tile & y_mask) != 0u) ? PIXEL_TILE_Y : 0u) |
-                            (((tile & d_mask) != 0u) ? PIXEL_TILE_D : 0u);
+        // a side of a tilemap fits an int
+        const embed_u32 word = (tile & id_mask & PIXEL_TILE_ID) | (((tile & x_mask) != 0u) ? PIXEL_TILE_X : 0u) |
+                               (((tile & y_mask) != 0u) ? PIXEL_TILE_Y : 0u) |
+                               (((tile & d_mask) != 0u) ? PIXEL_TILE_D : 0u);
+        pixel_image_put(image, (int)(at % cel->width), (int)(at / cel->width), word);
     }
     pixel_cell_free(bytes);
-    return image;
+    return pixel_image_whole(image);
 }
 
 // the user data of the chunk at the byte `of`, the one `skip` after the first, into `note`
@@ -226,11 +231,20 @@ static int tilesets_read(PixelSprite *sprite, const Aseprite *ase)
         const unsigned int each = ase->depth / 8u;
         const unsigned long long count = (unsigned long long)to->image->width * to->image->height;
         unsigned char *const bytes = data_read(ase, from->data_at, from->data_size, count * each, 1);
-        if (bytes != EMBED_NULL)
+        PixelPlain *const plain =
+            (bytes != EMBED_NULL) ? pixel_plain_work(to->image->width, to->image->height) : EMBED_NULL;
+        if (plain != EMBED_NULL)
         {
-            pixels_read(to->image->pixels, bytes, ase->depth, count);
+            pixels_read(plain->pixels, bytes, ase->depth, count);
+            pixel_image_free(to->image);
+            to->image = pixel_plain_filed(plain, pixel_clear_word(sprite));
         }
+        pixel_cell_free(plain);
         pixel_cell_free(bytes);
+        if (to->image == EMBED_NULL)
+        {
+            return 0;
+        }
     }
     return 1;
 }
@@ -269,7 +283,8 @@ static int cels_read(PixelSprite *sprite, const Aseprite *ase)
         }
         if ((from->width != 0u) && (from->height != 0u))
         {
-            image = (from->image == ASE_CEL_TILEMAP) ? map_read(ase, from) : image_read(ase, from);
+            image = (from->image == ASE_CEL_TILEMAP) ? map_read(ase, from)
+                                                     : image_read(ase, from, pixel_clear_word(sprite));
         }
         const int map = from->image == ASE_CEL_TILEMAP;
         if ((image == EMBED_NULL) || (map != (sprite->layer[from->layer].type == PIXEL_LAYER_TILEMAP)))
@@ -544,24 +559,30 @@ static void image_put(AseWrite *write, const PixelImage *image, unsigned int mod
     const unsigned long long room = deflate_raw_bound(size) + 64ULL;
     unsigned char *const raw = (unsigned char *)pixel_work(size);
     unsigned char *const to = (unsigned char *)pixel_work(room);
+    embed_u32 *const row = (embed_u32 *)pixel_work((unsigned long long)image->width * EMBED_SIZEOF(embed_u32));
     long long made = ENGINE_BYTES_ERROR;
-    if ((raw != EMBED_NULL) && (to != EMBED_NULL))
+    if ((raw != EMBED_NULL) && (to != EMBED_NULL) && (row != EMBED_NULL))
     {
-        if (tiles)
+        for (unsigned int y = 0u; y < image->height; y += 1u)
         {
-            pixel_words_narrowed(raw, image->pixels, count);
-        }
-        else if (mode == PIXEL_RGB)
-        {
-            pixel_colors_narrowed(raw, image->pixels, count);
-        }
-        else if (mode == PIXEL_GRAY)
-        {
-            pixel_grays_narrowed(raw, image->pixels, count);
-        }
-        else
-        {
-            pixel_lanes_narrowed(raw, image->pixels, count);
+            pixel_image_row_read(image, 0u, y, image->width, row);
+            unsigned char *const line = raw + ((unsigned long long)y * image->width * each);
+            if (tiles)
+            {
+                pixel_words_narrowed(line, row, image->width);
+            }
+            else if (mode == PIXEL_RGB)
+            {
+                pixel_colors_narrowed(line, row, image->width);
+            }
+            else if (mode == PIXEL_GRAY)
+            {
+                pixel_grays_narrowed(line, row, image->width);
+            }
+            else
+            {
+                pixel_lanes_narrowed(line, row, image->width);
+            }
         }
         made = deflate_zlib_encode(&(DeflateZlibRequest){.in = raw,
                                                          .in_bytes = size,
@@ -572,6 +593,7 @@ static void image_put(AseWrite *write, const PixelImage *image, unsigned int mod
     write->failed = write->failed || (made < 0LL);
     // a count that is not an error is not negative
     (void)mmgr_line_put_n(&write->out->line, (const char *)to, (made < 0LL) ? 0u : (embed_word)made);
+    pixel_cell_free(row);
     pixel_cell_free(raw);
     pixel_cell_free(to);
 }

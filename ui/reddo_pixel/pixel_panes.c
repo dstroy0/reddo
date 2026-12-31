@@ -462,8 +462,9 @@ static void timeline_pressed(PixelWindow *window, const PixelSpot *spot, const I
 
 // ---- the preview ----
 
-void pixel_preview_drawn(PixelWindow *window, const PixelImage *shown, Rect canvas)
+void pixel_preview_drawn(PixelWindow *window, Rect canvas)
 {
+    const PixelSprite *const sprite = studio_sprite(window->studio);
     const int side = pixel_paged(window, PREVIEW_SIDE);
     const int pad = pixel_paged(window, PAD);
     const Rect box = {canvas.x + canvas.width - side - pad, canvas.y + pad, side, side};
@@ -473,14 +474,27 @@ void pixel_preview_drawn(PixelWindow *window, const PixelImage *shown, Rect canv
     }
     pixel_box_filled(window, box, canvas, window->palette->line);
     const int room = side - 2;
-    const unsigned int most = (shown->width > shown->height) ? shown->width : shown->height;
+    const unsigned int most = (sprite->width > sprite->height) ? sprite->width : sprite->height;
     // a sprite smaller than the box shows at whole pixels, and a larger one at the scale that fits it
     const int times = room / (int)most;
-    const int wide = (times > 0) ? ((int)shown->width * times)
-                                 : (int)(((unsigned long long)shown->width * (unsigned int)room) / most);
-    const int high = (times > 0) ? ((int)shown->height * times)
-                                 : (int)(((unsigned long long)shown->height * (unsigned int)room) / most);
-    const Raster source = {.width = shown->width, .height = shown->height, .pixels = ((PixelImage *)shown)->pixels};
+    const int wide = (times > 0) ? ((int)sprite->width * times)
+                                 : (int)(((unsigned long long)sprite->width * (unsigned int)room) / most);
+    const int high = (times > 0) ? ((int)sprite->height * times)
+                                 : (int)(((unsigned long long)sprite->height * (unsigned int)room) / most);
+    // the smallest picture that still has a pixel for each one of the box
+    unsigned int level = 0u;
+    while ((level < PIXEL_BLOCK_SHIFT) && ((most >> (level + 1u)) >= (unsigned int)room))
+    {
+        level += 1u;
+    }
+    const ViewPicture *const picture =
+        pixel_view_picture(window, (Rect){0, 0, (int)sprite->width, (int)sprite->height}, level);
+    if (picture == EMBED_NULL)
+    {
+        return;
+    }
+    PixelPlain *const shown = picture->shown;
+    const Raster source = {.width = shown->width, .height = shown->height, .pixels = shown->pixels};
     pixel_box_filled(window, (Rect){box.x + 1, box.y + 1, room, room}, canvas, window->palette->deep);
     (void)EMBED_CALL(raster_scale.stretched, RasterStretchedCfg, .target = window->raster, .source = &source,
                      .from_width = (embed_i32)(shown->width << 16u), .from_height = (embed_i32)(shown->height << 16u),

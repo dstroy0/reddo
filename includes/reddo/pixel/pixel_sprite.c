@@ -135,9 +135,7 @@ void pixel_sprite_free(PixelSprite *sprite)
 // the bytes of `image` where one reference holds it, else 0
 static unsigned long long image_bytes(const PixelImage *image)
 {
-    return ((image != EMBED_NULL) && (image->refs == 1u))
-               ? ((unsigned long long)image->width * image->height * EMBED_SIZEOF(embed_u32))
-               : 0ULL;
+    return ((image != EMBED_NULL) && (image->refs == 1u)) ? pixel_image_bytes(image) : 0ULL;
 }
 
 unsigned long long pixel_sprite_bytes(const PixelSprite *sprite)

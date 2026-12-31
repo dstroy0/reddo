@@ -32,6 +32,7 @@ static PixelImage *image_made(unsigned int seed, unsigned int colors, int clear)
 {
     PixelImage *const image = pixel_image_made(CHECK_WIDTH, CHECK_HEIGHT, 0u);
     embed_u32 state = 0x9e3779b9u + seed;
+    Color last = 0u;
     for (unsigned int at = 0u; at < (CHECK_WIDTH * CHECK_HEIGHT); at += 1u)
     {
         state ^= state << 13u;
@@ -40,7 +41,8 @@ static PixelImage *image_made(unsigned int seed, unsigned int colors, int clear)
         const embed_u32 place = ((state >> 8u) % colors) * 0x00452a13u;
         const int again = (at != 0u) && ((state & 3u) != 0u);
         const Color fresh = (clear && ((state & 0x70u) == 0u)) ? 0u : (0xff000000u | (place & 0x00ffffffu));
-        image->pixels[at] = again ? image->pixels[at - 1u] : fresh;
+        last = again ? last : fresh;
+        pixel_image_put(image, (int)(at % image->width), (int)(at / image->width), last);
     }
     return image;
 }
@@ -221,9 +223,9 @@ static void parts_checked(void)
     static char s_text[4096];
     PixelSprite *const sprite = pixel_sprite_plain(3u, 2u, PIXEL_RGB, 1u);
     PixelImage *const image = pixel_image_made(3u, 2u, 0u);
-    image->pixels[0] = 0xff102030u;
-    image->pixels[1] = 0xff102030u;
-    image->pixels[5] = 0x33ffffffu;
+    pixel_image_put(image, 0, 0, 0xff102030u);
+    pixel_image_put(image, 1, 0, 0xff102030u);
+    pixel_image_put(image, 2, 1, 0x33ffffffu);
     pixel_cel_put(sprite, 0u, 0u, image, 0, 0);
     const PixelExport how = {.scale = 4u, .layer = PIXEL_NONE};
     (void)pixel_file_written(sprite, path_of("dot.svg"), &how);

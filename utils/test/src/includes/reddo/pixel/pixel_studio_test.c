@@ -44,7 +44,7 @@ static const char *rows(void)
     {
         for (unsigned int x = 0u; x < flat->width; x += 1u)
         {
-            const Color color = flat->pixels[(y * flat->width) + x];
+            const Color color = pixel_image_at(flat, (int)x, (int)y, 0u);
             s_rows[at] = (color == 0u) ? '.' : ((color == RED) ? 'r' : ((color == BLUE) ? 'b' : '?'));
             at += 1u;
         }
@@ -71,8 +71,7 @@ static void mask_checked(const char *required, const char *what)
     {
         for (unsigned int x = 0u; x < sprite->width; x += 1u)
         {
-            s_rows[at] =
-                ((sprite->mask != EMBED_NULL) && (sprite->mask->pixels[(y * sprite->width) + x] != 0u)) ? '#' : '.';
+            s_rows[at] = ((sprite->mask != EMBED_NULL) && pixel_masked(sprite, (int)x, (int)y)) ? '#' : '.';
             at += 1u;
         }
         s_rows[at] = '\n';
@@ -234,7 +233,8 @@ static void modes_checked(void)
     check_that(pixel_mode_changed(sprite, PIXEL_INDEXED, PIXEL_DITHER_NONE, 32u),
                "a sprite changes to places of a palette");
     PixelImage *flat = pixel_flat(sprite, 0u);
-    check_that((sprite->mode == PIXEL_INDEXED) && (flat->pixels[1] == color) && (flat->pixels[0] == 0u),
+    check_that((sprite->mode == PIXEL_INDEXED) && (pixel_image_at(flat, 1, 0, 0u) == color) &&
+                   (pixel_image_at(flat, 0, 0, 0u) == 0u),
                "an indexed sprite shows the same colors");
     pixel_image_free(flat);
     unsigned int places[PIXEL_COLORS];
@@ -248,7 +248,7 @@ static void modes_checked(void)
     sprite->palette[9] = color;
     pixel_palette_mapped(sprite, places);
     flat = pixel_flat(sprite, 0u);
-    check_that((sprite->palette[9] == color) && (flat->pixels[1] == color),
+    check_that((sprite->palette[9] == color) && (pixel_image_at(flat, 1, 0, 0u) == color),
                "the pixels follow a color that moves in the palette");
     pixel_image_free(flat);
     check_that(pixel_mode_changed(sprite, PIXEL_RGB, PIXEL_DITHER_NONE, 0u) && (sprite->mode == PIXEL_RGB),
@@ -275,6 +275,83 @@ static void tiles_checked(void)
     sprite = studio_edit(&s_studio, STUDIO_EDIT_OPEN);
     check_that(pixel_layer_untiled(sprite, 0u), "a tilemap becomes a layer of pixels");
     rows_checked("r...r..b\n.r...r..\n..r...r.\nb..r...r\n", "the pixels stay");
+}
+
+// A tilemap of three tiles whose middle one goes away. Its place must stay empty between the other two
+static void empties_checked(void)
+{
+    begun(3u, 2u, STUDIO_PENCIL);
+    dragged(0u, 0, 0, 0, 0, 0u);
+    dragged(0u, 1, 1, 1, 1, 0u);
+    dragged(2u, 2, 0, 2, 0, 0u);
+    PixelSprite *const sprite = studio_edit(&s_studio, STUDIO_EDIT_OPEN);
+    check_that(pixel_layer_tiled(sprite, 0u, 1u, 2u), "a layer becomes a tilemap of three tiles");
+    rows_checked("r.b\n.r.\n", "the tilemap shows its three tiles");
+    studio_doc(&s_studio)->tile_how = PIXEL_TILE_AUTO;
+    s_studio.tool = STUDIO_ERASER;
+    dragged(0u, 1, 0, 1, 1, 0u);
+    rows_checked("r.b\n...\n", "the place of a tile that goes away is empty");
+}
+
+// the blocks that the cel of the sprite has
+static unsigned int blocks_counted(void)
+{
+    const PixelImage *const image = pixel_cel(studio_sprite(&s_studio), 0u, 0u)->image;
+    const unsigned int blocks = pixel_image_blocks(image);
+    unsigned int count = 0u;
+    for (unsigned int at = 0u; at < blocks; at += 1u)
+    {
+        count += (image->block[at] != EMBED_NULL) ? 1u : 0u;
+    }
+    return count;
+}
+
+// the word of the frame at x, y, without the other pixels of the frame
+static Color color_at(int x, int y)
+{
+    const PixelCel *const cel = pixel_cel(studio_sprite(&s_studio), 0u, 0u);
+    return pixel_image_at(cel->image, x - cel->x, y - cel->y, 0u);
+}
+
+// The largest canvas costs what is on it. Two strokes at its two ends have two blocks, and a fill of the rest has one
+static void huge_checked(void)
+{
+    const int end = (int)PIXEL_SIDE - 1;
+    begun(PIXEL_SIDE, PIXEL_SIDE, STUDIO_PENCIL);
+    dragged(0u, 0, 0, 9, 0, 0u);
+    dragged(0u, end, end, end - 9, end, 0u);
+    check_that(blocks_counted() == 2u, "two strokes on the largest canvas have two blocks");
+    check_that((color_at(9, 0) == RED) && (color_at(10, 0) == 0u) && (color_at(end, end) == RED),
+               "both strokes are where they went");
+    s_studio.tool = STUDIO_BUCKET;
+    dragged(2u, end / 2, end / 2, end / 2, end / 2, 0u);
+    check_that((color_at(10, 0) == BLUE) && (color_at(0, end) == BLUE) && (color_at(9, 0) == RED) &&
+                   (color_at(end, end) == RED),
+               "a fill goes round both strokes");
+    const PixelImage *const image = pixel_cel(studio_sprite(&s_studio), 0u, 0u)->image;
+    const unsigned int columns = image->columns;
+    check_that((image->block[1] != EMBED_NULL) && (image->block[1] == image->block[columns]),
+               "the filled blocks are one block");
+    check_that(studio_walked(&s_studio, -1) && (color_at(10, 0) == 0u) && (blocks_counted() == 2u),
+               "undo takes the fill away");
+}
+
+// a stroke makes the blocks that it touches, and the state before it has the others too
+static void blocks_checked(void)
+{
+    begun(PIXEL_BLOCK * 4u, PIXEL_BLOCK * 4u, STUDIO_RECTANGLE_FILLED);
+    dragged(0u, 3, 3, 250, 250, 0u);
+    PixelImage *const before = pixel_image_held(pixel_cel(studio_sprite(&s_studio), 0u, 0u)->image);
+    s_studio.tool = STUDIO_PENCIL;
+    dragged(2u, 70, 70, 80, 70, 0u);
+    const PixelImage *const after = pixel_cel(studio_sprite(&s_studio), 0u, 0u)->image;
+    unsigned int changed = 0u;
+    for (unsigned int at = 0u; at < pixel_image_blocks(after); at += 1u)
+    {
+        changed += (after->block[at] != before->block[at]) ? 1u : 0u;
+    }
+    check_that((pixel_image_blocks(after) == 16u) && (changed == 1u), "a stroke copies the block that it touches");
+    pixel_image_free(before);
 }
 
 static void frames_checked(void)
@@ -328,6 +405,9 @@ int program_main(int word_count, char **words)
     despeckle_checked();
     modes_checked();
     tiles_checked();
+    empties_checked();
+    huge_checked();
+    blocks_checked();
     frames_checked();
     studio_ended(&s_studio);
     return check_ended();

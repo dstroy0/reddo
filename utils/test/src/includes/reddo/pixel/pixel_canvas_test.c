@@ -24,9 +24,10 @@ static PixelSprite *sprite_made(void)
     }
     for (unsigned int at = 0u; at < (CHECK_WIDTH * CHECK_HEIGHT); at += 1u)
     {
-        ground->pixels[at] = ((at % 6u) == 5u) ? 0u : (0xff000000u | (at * 0x00050301u));
+        pixel_image_put(ground, (int)(at % CHECK_WIDTH), (int)(at / CHECK_WIDTH),
+                        ((at % 6u) == 5u) ? 0u : (0xff000000u | (at * 0x00050301u)));
     }
-    front->pixels[1] = 0x80ff0000u;
+    pixel_image_put(front, 1, 0, 0x80ff0000u);
     ground->refs += 1u;
     pixel_cel_put(sprite, 0u, 0u, ground, 0, 0);
     pixel_cel_put(sprite, 0u, 1u, ground, 0, 0);
@@ -37,8 +38,7 @@ static PixelSprite *sprite_made(void)
 // the pixel of `image` at the place, clear past its sides
 static Color pixel_of(const PixelImage *image, int x, int y)
 {
-    const int inside = (x >= 0) && (y >= 0) && (x < (int)image->width) && (y < (int)image->height);
-    return inside ? image->pixels[((unsigned int)y * image->width) + (unsigned int)x] : 0u;
+    return pixel_image_at(image, x, y, 0u);
 }
 
 // the pixel that the change `shape` must put at the place, from the picture before it
@@ -75,7 +75,8 @@ static void reshape_checked(const PixelReshape *shape, unsigned int width, unsig
         same = same && (after != EMBED_NULL) && (after->width == width) && (after->height == height);
         for (unsigned int at = 0u; same && (at < (width * height)); at += 1u)
         {
-            same = after->pixels[at] == required_at(before[frame], shape, (int)(at % width), (int)(at / width));
+            same = pixel_of(after, (int)(at % width), (int)(at / width)) ==
+                   required_at(before[frame], shape, (int)(at % width), (int)(at / width));
         }
         pixel_image_free(after);
         pixel_image_free(before[frame]);

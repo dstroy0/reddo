@@ -105,7 +105,7 @@ static embed_u32 cel_word(const CelDraw *draw, int x, int y, embed_u32 clear)
     const int down = y - draw->y;
     if (draw->tileset == EMBED_NULL)
     {
-        return draw->image->pixels[((embed_word)down * draw->image->width) + (embed_word)across];
+        return pixel_image_at(draw->image, across, down, clear);
     }
     const int width = (int)draw->tileset->width;
     const int height = (int)draw->tileset->height;
@@ -141,6 +141,20 @@ static int cel_read(const PixelSprite *sprite, unsigned int layer, unsigned int 
     return 1;
 }
 
+// The words of the cel at x, y in a run of `count` pixels, for a cel that is no tilemap. The answer is EMBED_NULL where
+// they are empty, and `empty` has their word
+static const embed_u32 *cel_run(const CelDraw *draw, int x, int y, int *count, embed_u32 *empty)
+{
+    unsigned int run = 0u;
+    // the place is inside the cel, and thus no side is below 0
+    const embed_u32 *const words =
+        pixel_image_words(draw->image, (unsigned int)(x - draw->x), (unsigned int)(y - draw->y), &run);
+    *empty = draw->image->empty;
+    *count = (int)run;
+    return words;
+}
+
+// The cel drawn on `out`, whose left top is that of `part`
 static void cel_drawn(const PixelSprite *sprite, unsigned int layer, unsigned int opacity, const CelDraw *draw,
                       const Raster *out, Rect part)
 {
@@ -149,24 +163,44 @@ static void cel_drawn(const PixelSprite *sprite, unsigned int layer, unsigned in
     const embed_u32 clear = pixel_clear_word(sprite);
     const int indexed = sprite->mode == PIXEL_INDEXED;
     const int background = (over->flags & PIXEL_BACKGROUND) != 0u;
+    const int right = met.x + met.width;
     for (int y = met.y; y < (met.y + met.height); y += 1)
     {
-        Color *const row = out->pixels + ((embed_word)y * out->width);
-        for (int x = met.x; x < (met.x + met.width); x += 1)
+        Color *const row = out->pixels + ((embed_word)(y - part.y) * out->width);
+        for (int x = met.x; x < right;)
         {
-            const embed_u32 word = cel_word(draw, x, y, clear);
-            Color color = word;
-            if (indexed)
+            int run = 1;
+            embed_u32 empty = 0u;
+            const embed_u32 *words = EMBED_NULL;
+            if (draw->tileset != EMBED_NULL)
             {
-                const int shows = (word < sprite->colors) && (background || (word != clear));
-                color = shows ? sprite->palette[word] : 0u;
+                empty = cel_word(draw, x, y, clear);
             }
-            if (ALPHA_OF(color) != 0u)
+            else
             {
-                row[x] = ((color >= 0xff000000u) && (opacity == 255u) && (over->blend == REDDO2D_BLEND_NORMAL))
-                             ? color
-                             : pixel_over(row[x], color, over->blend, opacity);
+                words = cel_run(draw, x, y, &run, &empty);
             }
+            const int end = (run < (right - x)) ? (x + run) : right;
+            const int nothing =
+                (words == EMBED_NULL) && (indexed ? (!background && (empty == clear)) : (empty < 0x01000000u));
+            for (int at = x; !nothing && (at < end); at += 1)
+            {
+                const embed_u32 word = (words != EMBED_NULL) ? words[at - x] : empty;
+                Color color = word;
+                if (indexed)
+                {
+                    const int shows = (word < sprite->colors) && (background || (word != clear));
+                    color = shows ? sprite->palette[word] : 0u;
+                }
+                if (ALPHA_OF(color) != 0u)
+                {
+                    Color *const under = &row[at - part.x];
+                    *under = ((color >= 0xff000000u) && (opacity == 255u) && (over->blend == REDDO2D_BLEND_NORMAL))
+                                 ? color
+                                 : pixel_over(*under, color, over->blend, opacity);
+                }
+            }
+            x = end;
         }
     }
 }
@@ -177,23 +211,20 @@ typedef struct
     unsigned int layer;
     unsigned int end;
     Raster under;
-    PixelImage *held;
+    PixelPlain *held;
 } GroupOpen;
 
 // the group `open` put on the raster under it, and its raster given back
-static void group_closed(const PixelSprite *sprite, GroupOpen *open, Rect part)
+static void group_closed(const PixelSprite *sprite, GroupOpen *open)
 {
     const PixelLayer *const group = &sprite->layer[open->layer];
-    for (int y = part.y; y < (part.y + part.height); y += 1)
+    const embed_word count = (embed_word)open->under.width * open->under.height;
+    for (embed_word at = 0u; at < count; at += 1u)
     {
-        const embed_word at = (embed_word)y * open->under.width;
-        for (int x = part.x; x < (part.x + part.width); x += 1)
-        {
-            Color *const under = &open->under.pixels[at + (embed_word)x];
-            *under = pixel_over(*under, open->held->pixels[at + (embed_word)x], group->blend, group->opacity);
-        }
+        Color *const under = &open->under.pixels[at];
+        *under = pixel_over(*under, open->held->pixels[at], group->blend, group->opacity);
     }
-    pixel_image_free(open->held);
+    pixel_cell_free(open->held);
 }
 
 // 1 where a cel of the frame has a z-index, which moves it past other layers
@@ -236,12 +267,8 @@ static void frame_order_made(const PixelSprite *sprite, unsigned int frame, unsi
 static void frame_drawn(const PixelSprite *sprite, unsigned int frame, const PixelLive *live, unsigned int only,
                         Raster *out, Rect part, int references)
 {
-    const Rect met = pixel_rect_met(part, (Rect){0, 0, (int)sprite->width, (int)sprite->height});
-    for (int y = met.y; y < (met.y + met.height); y += 1)
-    {
-        EMBED_CALL(memor.set, MemoriaCfg, .dst = out->pixels + ((embed_word)y * out->width) + (embed_word)met.x,
-                   .val = 0u, .bytes = (embed_word)met.width * EMBED_SIZEOF(Color));
-    }
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = out->pixels, .val = 0u,
+               .bytes = (embed_word)out->width * out->height * EMBED_SIZEOF(Color));
     GroupOpen open[RENDER_DEPTH];
     unsigned int depth = 0u;
     Raster target = *out;
@@ -261,7 +288,7 @@ static void frame_drawn(const PixelSprite *sprite, unsigned int frame, const Pix
         {
             depth -= 1u;
             target = open[depth].under;
-            group_closed(sprite, &open[depth], met);
+            group_closed(sprite, &open[depth]);
         }
         const PixelLayer *const read = &sprite->layer[layer];
         const int shown = (only == PIXEL_NONE) ? pixel_layer_has(sprite, layer, PIXEL_VISIBLE)
@@ -276,7 +303,7 @@ static void frame_drawn(const PixelSprite *sprite, unsigned int frame, const Pix
             // a z-index can move a cel out of its group, and the groups then have no raster of their own
             if (own && (order == EMBED_NULL) && (depth < RENDER_DEPTH))
             {
-                PixelImage *const held = pixel_image_work(out->width, out->height, 0u);
+                PixelPlain *const held = pixel_plain_work(out->width, out->height);
                 if (held != EMBED_NULL)
                 {
                     open[depth] = (GroupOpen){layer, pixel_layer_end(sprite, layer), target, held};
@@ -290,13 +317,13 @@ static void frame_drawn(const PixelSprite *sprite, unsigned int frame, const Pix
         if (cel_read(sprite, layer, frame, live, &draw))
         {
             const unsigned int cel_opacity = pixel_cel(sprite, layer, frame)->opacity;
-            cel_drawn(sprite, layer, byte_product(read->opacity, cel_opacity), &draw, &target, met);
+            cel_drawn(sprite, layer, byte_product(read->opacity, cel_opacity), &draw, &target, part);
         }
     }
     while (depth > 0u)
     {
         depth -= 1u;
-        group_closed(sprite, &open[depth], met);
+        group_closed(sprite, &open[depth]);
     }
     pixel_cell_free(order);
 }
@@ -307,40 +334,79 @@ void pixel_render(const PixelSprite *sprite, unsigned int frame, const PixelLive
     frame_drawn(sprite, frame, live, only, out, part, 1);
 }
 
-PixelImage *pixel_flat(const PixelSprite *sprite, unsigned int frame)
-{
-    PixelImage *const made = pixel_image_work(sprite->width, sprite->height, 0u);
-    if (made != EMBED_NULL)
-    {
-        Raster out = {.width = made->width, .height = made->height, .pixels = made->pixels};
-        frame_drawn(sprite, frame, EMBED_NULL, PIXEL_NONE, &out, (Rect){0, 0, (int)sprite->width, (int)sprite->height},
-                    0);
-    }
-    return made;
-}
-
-PixelImage *pixel_cel_canvas(const PixelSprite *sprite, unsigned int layer, unsigned int frame)
-{
-    PixelImage *const made = pixel_image_work(sprite->width, sprite->height, 0u);
-    if (made != EMBED_NULL)
-    {
-        pixel_cel_canvas_put(sprite, layer, frame, made);
-    }
-    return made;
-}
-
-void pixel_cel_canvas_put(const PixelSprite *sprite, unsigned int layer, unsigned int frame, PixelImage *made)
+int pixel_frame_occupied(const PixelSprite *sprite, unsigned int frame, const PixelLive *live, Rect part)
 {
     const embed_u32 clear = pixel_clear_word(sprite);
-    const embed_word count = (embed_word)made->width * made->height;
-    CelDraw draw;
-    for (embed_word at = 0u; at < count; at += 1u)
+    for (unsigned int layer = 0u; layer < sprite->layers; layer += 1u)
     {
-        made->pixels[at] = clear;
+        CelDraw draw;
+        if ((sprite->layer[layer].type == PIXEL_LAYER_GROUP) || !cel_read(sprite, layer, frame, live, &draw))
+        {
+            continue;
+        }
+        const Rect met = pixel_rect_met(part, (Rect){draw.x, draw.y, draw.width, draw.height});
+        // a tilemap has few words, and each part that it meets counts
+        const int whole = (draw.tileset != EMBED_NULL) || (draw.image->empty != clear);
+        if ((met.width != 0) &&
+            (whole || pixel_image_occupied(draw.image, (Rect){met.x - draw.x, met.y - draw.y, met.width, met.height})))
+        {
+            return 1;
+        }
     }
-    if (!cel_read(sprite, layer, frame, EMBED_NULL, &draw))
+    return 0;
+}
+
+PixelImage *pixel_flat(const PixelSprite *sprite, unsigned int frame)
+{
+    return pixel_flat_layer(sprite, frame, PIXEL_NONE);
+}
+
+PixelImage *pixel_flat_layer(const PixelSprite *sprite, unsigned int frame, unsigned int layer)
+{
+    PixelImage *const made = pixel_image_work(sprite->width, sprite->height, 0u);
+    PixelPlain *const drawn = pixel_plain_work(PIXEL_BLOCK, PIXEL_BLOCK);
+    const unsigned int blocks = ((made != EMBED_NULL) && (drawn != EMBED_NULL)) ? pixel_image_blocks(made) : 0u;
+    for (unsigned int at = 0u; at < blocks; at += 1u)
     {
-        return;
+        Rect place;
+        (void)pixel_image_block(made, at, &place);
+        if (!pixel_frame_occupied(sprite, frame, EMBED_NULL, place))
+        {
+            continue;
+        }
+        // the sides of a block are not below 0
+        Raster out = {
+            .width = (unsigned int)place.width, .height = (unsigned int)place.height, .pixels = drawn->pixels};
+        // a picture of the whole sprite leaves its reference layers out
+        frame_drawn(sprite, frame, EMBED_NULL, layer, &out, place, layer != PIXEL_NONE);
+        for (int y = 0; y < place.height; y += 1)
+        {
+            pixel_image_row_put(made, (unsigned int)place.x, (unsigned int)(place.y + y), out.width,
+                                out.pixels + ((embed_word)y * out.width));
+        }
+    }
+    const int whole = drawn != EMBED_NULL;
+    pixel_cell_free(drawn);
+    if (!whole)
+    {
+        pixel_image_free(made);
+        return EMBED_NULL;
+    }
+    return pixel_image_whole(made);
+}
+
+static PixelImage *canvas_made(const PixelSprite *sprite, unsigned int layer, unsigned int frame, PixelImage *made)
+{
+    const embed_u32 clear = pixel_clear_word(sprite);
+    CelDraw draw;
+    if ((made == EMBED_NULL) || !cel_read(sprite, layer, frame, EMBED_NULL, &draw))
+    {
+        return made;
+    }
+    if (draw.tileset == EMBED_NULL)
+    {
+        pixel_image_laid(made, draw.x, draw.y, draw.image);
+        return pixel_image_whole(made);
     }
     const Rect met = pixel_rect_met((Rect){draw.x, draw.y, draw.width, draw.height},
                                     (Rect){0, 0, (int)made->width, (int)made->height});
@@ -348,7 +414,49 @@ void pixel_cel_canvas_put(const PixelSprite *sprite, unsigned int layer, unsigne
     {
         for (int x = met.x; x < (met.x + met.width); x += 1)
         {
-            made->pixels[((embed_word)y * made->width) + (embed_word)x] = cel_word(&draw, x, y, clear);
+            pixel_image_put(made, x, y, cel_word(&draw, x, y, clear));
         }
     }
+    return pixel_image_whole(made);
+}
+
+PixelImage *pixel_cel_canvas(const PixelSprite *sprite, unsigned int layer, unsigned int frame)
+{
+    return canvas_made(sprite, layer, frame, pixel_image_work(sprite->width, sprite->height, pixel_clear_word(sprite)));
+}
+
+PixelImage *pixel_cel_canvas_kept(const PixelSprite *sprite, unsigned int layer, unsigned int frame)
+{
+    return canvas_made(sprite, layer, frame, pixel_image_made(sprite->width, sprite->height, pixel_clear_word(sprite)));
+}
+
+static void words_read(void *context, embed_u32 *words, unsigned int count)
+{
+    // Explicit cast reads the context as the sprite that the call gave
+    const PixelSprite *const sprite = (const PixelSprite *)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        words[at] = pixel_color_word(sprite, words[at]);
+    }
+}
+
+void pixel_colors_worded(const PixelSprite *sprite, PixelImage *image)
+{
+    // Explicit cast gives the sprite to the run, which only reads it
+    pixel_image_mapped(image, words_read, (void *)sprite);
+}
+
+static void colors_read(void *context, embed_u32 *words, unsigned int count)
+{
+    const PixelSprite *const sprite = (const PixelSprite *)context;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        words[at] = pixel_word_color(sprite, words[at]);
+    }
+}
+
+void pixel_words_colored(const PixelSprite *sprite, PixelImage *image)
+{
+    // Explicit cast gives the sprite to the run, which only reads it
+    pixel_image_mapped(image, colors_read, (void *)sprite);
 }
