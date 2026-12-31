@@ -492,6 +492,51 @@ static void backed_checked(embed_i32 place, int slides)
                                                         : "a fighter stays where it throws a body with no wall behind");
 }
 
+// Player 2 flies limp at the wall. It stays on the wall for a few steps, takes a pose there, and then drops limp
+static void slammed_checked(void)
+{
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    const unsigned int two = row_of("fighter.p2");
+    for (unsigned int step = 0u; step < 30u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    s_world.x[two] = REDDO2D_FIXED(240);
+    s_world.variable[DEMO_STATE][two] = REDDO2D_FIXED(4);
+    s_world.variable[DEMO_MOVE][two] = REDDO2D_FIXED(DEMO_STRUCK);
+    s_world.hspeed[two] = REDDO2D_FIXED(8);
+    s_world.vspeed[two] = -REDDO2D_FIXED(4);
+    s_world.alarm[2][two] = 120;
+    s_world.alarm[3][two] = 3;
+    unsigned int flown = 0u;
+    for (; (flown < 60u) && ((s_world.x[two] < REDDO2D_FIXED(270)) || (s_world.strength[two] == 0)); flown += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    check_that(flown < 60u, "a body that flies into a wall takes a pose on it");
+    const embed_i32 high = s_world.y[two];
+    embed_i32 least = high;
+    embed_i32 most = high;
+    unsigned int stayed = 0u;
+    for (; (stayed < 60u) && (s_world.strength[two] != 0); stayed += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+        least = (s_world.y[two] < least) ? s_world.y[two] : least;
+        most = (s_world.y[two] > most) ? s_world.y[two] : most;
+    }
+    check_that((stayed >= 5u) && (stayed <= 9u) && ((most - least) < REDDO2D_FIXED(8)),
+               "the body stays on the wall for a few steps");
+    for (unsigned int step = 0u; step < 40u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    check_that((s_world.strength[two] == 0) && (s_world.y[two] > (high + REDDO2D_FIXED(5))),
+               "the body then drops from the wall, limp");
+}
+
 // Player 2 stands on the floor, and a hit takes it at 40 pixels for each step to the left with a spin of a quarter
 // radian. It goes limp at that step. Its body keeps the speed in the steps after it, and it turns: its head and its
 // feet go at speeds that are far apart
@@ -538,6 +583,7 @@ int program_main(int word_count, char **words)
     lying_checked();
     stopped_checked();
     bent_checked();
+    slammed_checked();
     backed_checked(REDDO2D_FIXED(270), 1);
     backed_checked(REDDO2D_FIXED(160), 0);
     return check_ended();
