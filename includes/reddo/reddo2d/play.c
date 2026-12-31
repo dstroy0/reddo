@@ -8,6 +8,7 @@
 #include "game_files.h"
 #include "memoria_operor/memoria_operor.h"
 #include "play_internal.h"
+#include "scene_internal.h"
 #include "spine.h"
 #include "verba_scribo/verba_linea.h"
 
@@ -247,23 +248,17 @@ static int play_companion_plain(unsigned int kind, const Raster *raster)
                                           .bytes = (pixels - 1u) * EMBED_SIZEOF(Color)) == 0));
 }
 
-// Whether an atlas of the game of `play` before the atlas `file` names the same file. The scene has one image for each
-// page of the two, and that image is the page of the first (scene.c)
+// Whether an atlas of the game of `play` before the atlas `file` names the same file in the same skin. The scene has
+// one image for each page of the two, and that image is the page of the first (scene.c)
 static int play_atlas_shared(const Reddo2dPlay *play, unsigned int file)
 {
-    int shared = 0;
-    for (unsigned int at = 0u; !shared && (at < file); at += 1u)
-    {
-        shared = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = play->game.atlases[at].path,
-                            .other = play->game.atlases[file].path, .cap = REDDO2D_PATH_BYTES);
-    }
-    return shared;
+    return scene_atlas_first(&play->game, file) != file;
 }
 
 // The companion `kind` of the page `page` kept, `raster` in a cell of the persistent tier. It goes into the list of the
-// play, or into the table of the bake `context` where the bake has one. An atlas whose file an atlas before it names
-// has no companion in the list, and the cell goes back. The answer is REDDO2D_READ, or REDDO2D_TABLE_FULL, which gives
-// the cell back too
+// play, or into the table of the bake `context` where the bake has one. An atlas that shares its images with
+// one before it has no companion in the list, and the cell goes back. The answer is REDDO2D_READ, or
+// REDDO2D_TABLE_FULL, which gives the cell back too
 static unsigned int play_companion_kept(void *context, unsigned int kind, unsigned int page, Raster *raster)
 {
     PlayBake *const bake = (PlayBake *)context;
@@ -291,8 +286,8 @@ static unsigned int play_companion_kept(void *context, unsigned int kind, unsign
 // The copy of the companion `kind` of the page `page` of a bake, kept as above. Its cell is persistent, as the
 // compositor reads the pixels while the play lasts.
 //
-// A companion with nothing on it takes no cell and no place. The list also has no companion of an atlas whose file an
-// atlas before it names, as the scene reads those of the first
+// A companion with nothing on it takes no cell and no place. The list also has no companion of an atlas that
+// shares its images with one before it, as the scene reads those of the first
 static void play_companion_put(void *context, unsigned int kind, unsigned int page, const Raster *raster)
 {
     PlayBake *const bake = (PlayBake *)context;
@@ -450,6 +445,38 @@ static unsigned int play_spine_imported(Reddo2dPlay *play, const char *path, con
     return (cut == REDDO2D_READ) ? cut : play_refused(play, (refused[0u] != '\0') ? refused : path, line, cut);
 }
 
+void play_shared_released(Reddo2dPlay *play, const CellOwner *owner)
+{
+    g_platform_guard->buf_release(play->shared_cell, owner);
+    play->shared_cell = EMBED_NULL;
+}
+
+// whether the atlases `one` and `other` of the play name the same file
+static embed_bool play_file_same(const Reddo2dPlay *play, unsigned int one, unsigned int other)
+{
+    return (other < play->game.count.atlases) &&
+           EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = play->game.atlases[one].path,
+                      .other = play->game.atlases[other].path, .cap = REDDO2D_PATH_BYTES);
+}
+
+// The skeleton of the sheet kept past the end of the sheet, where the atlas after `file` names the same file in another
+// skin. A game with a skin for each fighter thus reads the file once. The cell goes back where no such atlas follows
+static void play_skeleton_shared(Reddo2dPlay *play, unsigned int file, const CellOwner *owner)
+{
+    if (!play_file_same(play, file, file + 1u))
+    {
+        play_shared_released(play, owner);
+        return;
+    }
+    if (play->shared_cell == EMBED_NULL)
+    {
+        play->shared = play->sheet.skeleton;
+        play->shared_cell = play->sheet.skeleton_cell;
+        play->sheet.skeleton_cell = EMBED_NULL;
+    }
+    play->shared_file = file;
+}
+
 unsigned int play_sheet_baked(Reddo2dPlay *play, unsigned int file, const char *path, unsigned int scale,
                               unsigned int live, Raster *pages, Raster *companions, const CellOwner *owner)
 {
@@ -467,9 +494,14 @@ unsigned int play_sheet_baked(Reddo2dPlay *play, unsigned int file, const char *
     {
         return (packed == REDDO2D_READ) ? packed : play_refused(play, path, 0u, packed);
     }
+    if ((play->shared_cell != EMBED_NULL) && !play_file_same(play, file, play->shared_file))
+    {
+        play_shared_released(play, owner);
+    }
+    const embed_bool shared = play->shared_cell != EMBED_NULL;
     char *read = EMBED_NULL;
     unsigned int length = 0u;
-    unsigned int answer = play_text_read(play, path, owner, &read, &length);
+    unsigned int answer = shared ? REDDO2D_READ : play_text_read(play, path, owner, &read, &length);
     if (answer != REDDO2D_READ)
     {
         return play_refused(play, path, 0u, answer);
@@ -481,7 +513,7 @@ unsigned int play_sheet_baked(Reddo2dPlay *play, unsigned int file, const char *
     // the place of an owner is a row of the list of owners, which an unsigned int holds
     platform_text_begun(&imported, PLAY_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
     const char *text = read;
-    if (of_spine)
+    if (of_spine && !shared)
     {
         answer = play_spine_imported(play, path, read, length, &imported, owner);
         g_platform_guard->buf_release(read, owner);
@@ -500,15 +532,20 @@ unsigned int play_sheet_baked(Reddo2dPlay *play, unsigned int file, const char *
     unsigned int line = 0u;
     unsigned int step = REDDO2D_SHEET_SKELETON;
     answer = EMBED_CALL(reddo2d_sheet.made, Reddo2dSheetCfg, .skin = skin, .text = text, .length = length,
-                        .folder = folder, .page_side = REDDO2D_BAKE_SIDE, .scale = scale, .live = live,
-                        .page_put = play_page_put, .companion_put = play_companion_put, .context = &bake,
-                        .sheet = &play->sheet, .owner = owner, .line_out = &line, .step_out = &step);
+                        .skeleton_read = shared ? &play->shared : EMBED_NULL, .folder = folder,
+                        .page_side = REDDO2D_BAKE_SIDE, .scale = scale, .live = live, .page_put = play_page_put,
+                        .companion_put = play_companion_put, .context = &bake, .sheet = &play->sheet, .owner = owner,
+                        .line_out = &line, .step_out = &step);
     g_platform_guard->buf_release(read, owner);
     platform_text_ended(&imported);
     if ((answer == REDDO2D_READ) && (bake.answer != REDDO2D_READ))
     {
         EMBED_CALL(reddo2d_sheet.ended, Reddo2dSheetCfg, .sheet = &play->sheet, .owner = owner);
         answer = bake.answer;
+    }
+    if (answer == REDDO2D_READ)
+    {
+        play_skeleton_shared(play, file, owner);
     }
     if ((answer == REDDO2D_READ) && packs)
     {
@@ -643,6 +680,7 @@ unsigned int reddo2d_play_made(const Reddo2dPlayCfg *args)
         play->atlas_list[file] = &play->atlases[file];
         play->atlases_read += 1u;
     }
+    play_shared_released(play, args->owner);
     for (unsigned int file = 0u; (answer == REDDO2D_READ) && (file < play->game.count.maps); file += 1u)
     {
         answer = play_map_read(play, file, args->owner);

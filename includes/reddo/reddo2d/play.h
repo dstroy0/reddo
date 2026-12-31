@@ -80,6 +80,9 @@ typedef struct
     unsigned int drawn_taken[REDDO2D_SCENE_IMAGES];
     unsigned int drawn_count;
     Reddo2dSheet sheet;
+    Reddo2dSkeleton shared;
+    void *shared_cell;
+    unsigned int shared_file;
     unsigned int atlases_read;
     unsigned int maps_read;
     AudioSound sounds[REDDO2D_SOUNDS];

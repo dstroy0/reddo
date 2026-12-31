@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // scene_internal.h: what the draw of a scene and its lights share. That is the place between two steps and the matrix
 // of an instance. Then it is the lamps and the casters of a draw, and the live limbs of an instance in their place. The
-// sources of the draw and of the casters alone include this (scene.c, scene_draw.c, scene_light.c, scene_live.c)
+// sources of the draw and of the casters include this (scene.c, scene_draw.c, scene_light.c, scene_live.c). The play
+// includes it for the images that two atlases share (play.c)
 #ifndef REDDO2D_SCENE_INTERNAL_H
 #define REDDO2D_SCENE_INTERNAL_H
 #include "scene.h"
@@ -193,5 +194,9 @@ int scene_line_cut(embed_i64 end[4], embed_i64 bound);
 // The place in the view in 16.16 of the point `point` of the rig of `instance`, across then down into `place`. It is
 // the point of its ragdoll where it has one, else the point of its pose (scene_live.c)
 void scene_live_point(const SceneView *view, const SceneLive *instance, unsigned int point, embed_i32 place[2]);
+
+// The first atlas of `game` with the path and the skin of the atlas `file`, which is `file` itself where none comes
+// before it. The two share the images of their pages, with the normal maps and the masks (scene.c)
+unsigned int scene_atlas_first(const Reddo2dGame *game, unsigned int file);
 
 #endif

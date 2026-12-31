@@ -40,6 +40,9 @@ unsigned int play_refused(Reddo2dPlay *play, const char *path, unsigned int line
 // Other answers put a refusal into the play at the file, the skeleton or its art (play.c)
 unsigned int play_sheet_baked(Reddo2dPlay *play, unsigned int file, const char *path, unsigned int scale,
                               unsigned int live, Raster *pages, Raster *companions, const CellOwner *owner);
+// The cell of the skeleton that the play keeps for the atlases that share its file given back, where it has one
+// (play.c)
+void play_shared_released(Reddo2dPlay *play, const CellOwner *owner);
 // The turned regions of the image `image` of `play` put upright into rows below its pixels. `base` is the image itself,
 // or the page whose normal map or mask it is. Each frame of the page takes its new place, and the frames of a companion
 // stay. An image with no turned region stays as it is.

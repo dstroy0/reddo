@@ -296,6 +296,55 @@ static unsigned int scaled_to(unsigned int scale)
     return EMBED_CALL(reddo2d_play.scaled, Reddo2dPlayCfg, .play = &s_play, .scale = scale, .owner = g_view_owner);
 }
 
+// A skeleton with a square in each of two skins, and a third skin whose square has a side below 0
+static const char s_suit_skeleton[] = "skeleton suit\nx -8\ny -8\nsize 16 16\nfps 1\nbone root\n"
+                                      "slot root.body attachment square\nskin default\nend\n"
+                                      "skin red\nattachment root.body.square region\n"
+                                      "rect -4 -4 8 8 color ff0000ff\nend\nend\n"
+                                      "skin gray\nattachment root.body.square region\n"
+                                      "rect -4 -4 8 8 color 808080ff\nend\nend\n"
+                                      "skin torn\nattachment root.body.square region\n"
+                                      "rect -4 -4 -8 8 color ff0000ff\nend\nend\n"
+                                      "animation still\ntime 0\nroot.translate(px 0 0)\nend\n";
+
+// whether the drawn frame of each atlas of the suits has the color of its skin, the first and the last one red
+static int suits_shown(void)
+{
+    const Color colors[4] = {CHECK_RED, CHECK_GRAY, CHECK_RED, CHECK_RED};
+    int shown = s_play.scene.frames_count == 4u;
+    for (unsigned int at = 0u; shown && (at < 4u); at += 1u)
+    {
+        const Reddo2dSceneFrame *const frame = &s_play.scene.drawn_frames[at];
+        shown = frame_texel(&s_play.drawn[frame->image], frame) == colors[at];
+    }
+    return shown && (s_play.shared_cell == EMBED_NULL);
+}
+
+// The atlases of one skeleton in more skins than one. Two of them are neighbors, which read the file once. Another
+// skeleton stands between them and the last one. A skin that no atlas names refuses nothing, and it refuses its own
+static void skins_shared_checked(void)
+{
+    text_written("suit.skeleton", s_suit_skeleton);
+    text_written("dot.skeleton", s_skeleton);
+    text_written("game.game", "game play\nview 32 24\natlas one suit.skeleton skin red\n"
+                              "atlas two suit.skeleton skin gray\natlas face face.skeleton\n"
+                              "atlas three suit.skeleton skin red\nobject ball sprite_index one.suit.still\n");
+    text_written("face.skeleton", "skeleton face\nx -8\ny -8\nsize 16 16\nfps 1\nbone root\n"
+                                  "slot root.body attachment square\nskin default\n"
+                                  "attachment root.body.square region\nrect -4 -4 8 8 color ff0000ff\nend\nend\n"
+                                  "animation still\ntime 0\nroot.translate(px 0 0)\nend\n");
+    check_that(play_of() == REDDO2D_READ,
+               "a game plays with a skeleton in two skins, past a skin that it does not name");
+    check_that(suits_shown(), "each atlas of one skeleton shows the color of its own skin");
+    check_that((scaled_to(2u) == REDDO2D_READ) && suits_shown(),
+               "at the scale 2 each atlas keeps the color of its skin");
+    EMBED_CALL(reddo2d_play.ended, Reddo2dPlayCfg, .play = &s_play, .owner = g_view_owner);
+    text_written("game.game", "game play\nview 32 24\natlas one suit.skeleton skin red\n"
+                              "atlas two suit.skeleton skin torn\nobject ball sprite_index one.suit.still\n");
+    check_that((play_of() != REDDO2D_READ) && refused_at("suit.skeleton") && (s_play.shared_cell == EMBED_NULL),
+               "a skin with a side below 0 stops the play where an atlas names it");
+}
+
 // The drawn companions of the skeleton of the image `face` at the scales 2 and 3, then at the scale 1 again. A bake at
 // a larger scale gives them, at the size of its page and with the normals of the art
 static void companions_scaled_checked(unsigned int page, unsigned int normals)
@@ -465,6 +514,42 @@ static void companions_shared_checked(void)
     }
     EMBED_CALL(reddo2d_play.ended, Reddo2dPlayCfg, .play = &s_play, .owner = g_view_owner);
     check_that(mmgr_owner_in_use(g_view_owner) == before, "each cell of the shared skeleton goes back");
+    char path[PATH_MAX_LEN];
+    path_of("faces/face_n.png", path);
+    (void)platform_file_removed(path);
+    path_of("faces/face_m.png", path);
+    (void)platform_file_removed(path);
+}
+
+// One skeleton of an image in two skins, whose image has a normal map and a mask. Each skin has a page of its own, and
+// each of the pages draws with both at each scale
+static void companions_skinned_checked(void)
+{
+    text_written("face.skeleton", "skeleton face\nx -4\ny -4\nsize 8 8\nfps 1\nimages faces\nbone root\n"
+                                  "slot root.body attachment face\nskin default\nend\n"
+                                  "skin one\nattachment root.body.face region\nend\n"
+                                  "skin two\nattachment root.body.face region\nend\n"
+                                  "animation still\ntime 0\nroot.translate(px 0 0)\nend\n");
+    text_written("game.game", "game play\nview 32 24\natlas one face.skeleton skin one\n"
+                              "atlas two face.skeleton skin two\nobject hero sprite_index one.face.still\n");
+    png_file_put("faces/face_n.png", 4u, 4u, CHECK_RIGHT);
+    png_file_put("faces/face_m.png", 4u, 4u, CHECK_MASK);
+    const embed_word before = mmgr_owner_in_use(g_view_owner);
+    const unsigned int made = play_of();
+    check_that((made == REDDO2D_READ) && (s_play.scene.bases == 2u) && (s_play.companions_count == 4u),
+               "each skin of a skeleton has its own page, with its normal map and its mask");
+    for (unsigned int at = 0u; (made == REDDO2D_READ) && (at < 4u); at += 1u)
+    {
+        const unsigned int answer = scaled_to(1u + (at / 2u));
+        const Reddo2dSceneFrame *const frame = &s_play.scene.drawn_frames[at % 2u];
+        const Raster *const normals = drawn_companion(REDDO2D_COMPANION_NORMALS, frame);
+        const Raster *const mask = drawn_companion(REDDO2D_COMPANION_MASK, frame);
+        check_that((answer == REDDO2D_READ) && (normals != EMBED_NULL) && (mask != EMBED_NULL) &&
+                       (frame_texel(normals, frame) == CHECK_RIGHT) && (frame_texel(mask, frame) == CHECK_MASK),
+                   "the page of each skin draws with its normal map and its mask at each scale");
+    }
+    EMBED_CALL(reddo2d_play.ended, Reddo2dPlayCfg, .play = &s_play, .owner = g_view_owner);
+    check_that(mmgr_owner_in_use(g_view_owner) == before, "each cell of the skeleton in two skins goes back");
     char path[PATH_MAX_LEN];
     path_of("faces/face_n.png", path);
     (void)platform_file_removed(path);
@@ -691,9 +776,9 @@ static unsigned int turned_shown(const Raster *raster, unsigned int scale, unsig
     return same;
 }
 
-// A turned region of an atlas draws upright, at each quarter and at each scale of the window. The normal map of the page
-// has the same places. The pixels of the page stay where they are, for a region that does not turn. A region past its
-// page stops the play at the line of the region. A turned region on an SVG stops it at the path of the SVG
+// A turned region of an atlas draws upright, at each quarter and at each scale of the window. The normal map of the
+// page has the same places. The pixels of the page stay where they are, for a region that does not turn. A region past
+// its page stops the play at the line of the region. A turned region on an SVG stops it at the path of the SVG
 static void turned_checked(void)
 {
     const embed_word before = mmgr_owner_in_use(g_view_owner);
@@ -826,6 +911,8 @@ int program_main(int word_count, char **words)
     companions_checked();
     companion_pages_checked();
     companions_shared_checked();
+    companions_skinned_checked();
+    skins_shared_checked();
     painted_checked();
     svg_outlined_checked();
     spine_checked();

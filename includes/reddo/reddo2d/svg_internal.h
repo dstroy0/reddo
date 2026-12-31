@@ -38,6 +38,11 @@ EMBED_INLINE int svg_same(const char *text, Reddo2dXmlPiece one, Reddo2dXmlPiece
 // whether the piece of `text` holds the bytes of the terminated `word`
 EMBED_INLINE int svg_is(const char *text, Reddo2dXmlPiece piece, const char *word)
 {
+    // most pieces differ from `word` in the first byte, and those need no call
+    if ((piece.length != 0u) && (text[piece.at] != word[0]))
+    {
+        return 0;
+    }
     return (EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = word, .cap = (embed_word)piece.length + 1u) ==
             piece.length) &&
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = text + piece.at, .other = word, .bytes = piece.length) == 0);
@@ -237,6 +242,11 @@ unsigned int svg_view_box_mapped(const char *text, Reddo2dXmlPiece aspect, float
 // word comes first, and 0 where they are the same. It is above 0 where the piece comes first
 EMBED_INLINE int svg_order(const char *word, const char *text, Reddo2dXmlPiece piece)
 {
+    // two first bytes that differ give the order with no call. The end of an empty `word` is below each byte
+    if ((piece.length != 0u) && (word[0] != text[piece.at]))
+    {
+        return ((unsigned char)word[0] < (unsigned char)text[piece.at]) ? -1 : 1;
+    }
     const unsigned int length =
         (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = word, .cap = REDDO2D_CHAIN_BYTES);
     const unsigned int shorter = (length < piece.length) ? length : piece.length;

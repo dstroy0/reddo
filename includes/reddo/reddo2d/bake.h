@@ -113,6 +113,9 @@ unsigned long long reddo2d_bake_bytes(const Reddo2dBakeCfg *args);
 // can be EMBED_NULL. Each page goes to `page_put` with `context`, and `atlas` takes the pages and a region for each
 // frame.
 //
+// The bake paints no shapes of a skin that it does not show, and those shapes refuse nothing. Where `images_out` asks
+// for the image of each attachment, it paints them all.
+//
 // Where `companion_put` is not EMBED_NULL, it takes the companions of each page with `context`. They are one page for
 // each kind that an image of the skeleton has in the art. A normal turns with its image on the page.
 //

@@ -107,6 +107,11 @@ unsigned int statement_words_split(const char *text, unsigned int length, Statem
 
 int statement_word_is(StatementWord word, const char *other)
 {
+    // most words of a text differ from `other` in the first byte, and those need no call
+    if ((word.length != 0u) && (word.text[0] != other[0]))
+    {
+        return 0;
+    }
     return (EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = other, .cap = (embed_word)word.length + 1u) ==
             word.length) &&
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = word.text, .other = other, .bytes = word.length) == 0);

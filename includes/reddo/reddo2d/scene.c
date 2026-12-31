@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // scene.c: the make of a scene. Each run of regions of one name in an atlas is a sprite, and the make counts the runs
 // first. The sprites then sort by name once. Each use of an image is a record with its path. The records sort by path
-// once, and each run of one path is one image of the compositor
+// once, and each run of one path in one skin is one image of the compositor
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "map.h"
 #include "map_grid.h"
@@ -33,7 +33,8 @@ static int scene_sprite_order(const void *left, const void *right)
                            .bytes = REDDO2D_CHAIN_BYTES);
 }
 
-// the order of two uses of an image: by their paths, then by what they are, their file and their part
+// the order of two uses of an image: by their paths, then by their skins, then by what they are, their file and their
+// part
 static int scene_image_order(const void *left, const void *right)
 {
     const Reddo2dSceneImage *const one = (const Reddo2dSceneImage *)left;
@@ -43,7 +44,8 @@ static int scene_image_order(const void *left, const void *right)
         (int)EMBED_CALL(memor.cmp, MemoriaCfg, .src = one->path, .other = other->path, .bytes = REDDO2D_MAP_PATH_BYTES);
     const embed_u64 one_key = ((embed_u64)one->kind << 48u) | ((embed_u64)one->file << 24u) | one->part;
     const embed_u64 other_key = ((embed_u64)other->kind << 48u) | ((embed_u64)other->file << 24u) | other->part;
-    return (path != 0) ? path : ((one_key > other_key) - (one_key < other_key));
+    const int skinned = (one->skinned > other->skinned) - (one->skinned < other->skinned);
+    return (path != 0) ? path : ((skinned != 0) ? skinned : ((one_key > other_key) - (one_key < other_key)));
 }
 
 // the folder of the file at `path` put on `line`, with its last separator, and nothing where it names no folder
@@ -265,6 +267,20 @@ static unsigned int scene_use_put(Reddo2dSceneImage *uses, unsigned int *count, 
     return scene_path_made(use->path, file_path, inner, name);
 }
 
+unsigned int scene_atlas_first(const Reddo2dGame *game, unsigned int file)
+{
+    const Reddo2dGameFile *const own = &game->atlases[file];
+    unsigned int first = 0u;
+    while ((first < file) && !(EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = game->atlases[first].path,
+                                          .other = own->path, .cap = REDDO2D_PATH_BYTES) &&
+                               EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = game->atlases[first].skin,
+                                          .other = own->skin, .cap = EMBED_SIZEOF(own->skin))))
+    {
+        first += 1u;
+    }
+    return first;
+}
+
 // The uses of the maps of `game` put into `uses` from `*count` on. The answer is REDDO2D_READ, or a refusal with the
 // line of its map in `line_out`
 static unsigned int scene_map_uses_put(const Reddo2dSceneCfg *args, Reddo2dSceneImage *uses, unsigned int *count)
@@ -378,8 +394,8 @@ static unsigned int scene_companions_made(Reddo2dScene *scene, const Reddo2dScen
     return REDDO2D_READ;
 }
 
-// The images of `game` into `scene`, each path once, with the handle of each use. Then the normal map and the mask of
-// each. The answer is REDDO2D_READ, or a refusal with the line of its atlas or map in `line_out`
+// The images of `game` into `scene`, each path once in each of its skins, with the handle of each use. Then the normal
+// map and the mask of each. The answer is REDDO2D_READ, or a refusal with the line of its atlas or map in `line_out`
 static unsigned int scene_images_made(Reddo2dScene *scene, const Reddo2dSceneCfg *args)
 {
     const Reddo2dGame *const game = args->game_read;
@@ -401,6 +417,8 @@ static unsigned int scene_images_made(Reddo2dScene *scene, const Reddo2dSceneCfg
         {
             const unsigned int place[3] = {REDDO2D_SCENE_PAGE, file, page};
             answer = scene_use_put(uses, &put, place, game->atlases[file].path, EMBED_NULL, atlas->pages[page].name);
+            const int skinned = game->atlases[file].skin[0] != '\0';
+            uses[put - 1u].skinned = skinned ? (scene_atlas_first(game, file) + 1u) : 0u;
         }
         *args->line_out = (answer == REDDO2D_READ) ? 0u : game->atlases[file].line;
     }
@@ -412,8 +430,9 @@ static unsigned int scene_images_made(Reddo2dScene *scene, const Reddo2dSceneCfg
     scene->images_count = 0u;
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < put); at += 1u)
     {
-        const int same = (at > 0u) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = uses[at].path,
-                                                  .other = uses[at - 1u].path, .bytes = REDDO2D_MAP_PATH_BYTES) == 0);
+        const int same = (at > 0u) && (uses[at].skinned == uses[at - 1u].skinned) &&
+                         (EMBED_CALL(memor.cmp, MemoriaCfg, .src = uses[at].path, .other = uses[at - 1u].path,
+                                     .bytes = REDDO2D_MAP_PATH_BYTES) == 0);
         if (!same && (scene->images_count == REDDO2D_SCENE_BASES))
         {
             answer = REDDO2D_TABLE_FULL;

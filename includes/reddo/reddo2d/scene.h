@@ -109,12 +109,14 @@ typedef struct
 
 // An image of a scene. It holds what it is, then the atlas or the map of the game of its first use. Then it holds the
 // page, the tileset or the layer of that use. A normal map or a mask holds the handle of its image there instead.
+// `skinned` is 0 for a page of no skin, and it differs between two skins of one skeleton, whose pages have one path.
 // Last, it holds the path of its file from the folder of the game
 typedef struct
 {
     unsigned int kind;
     unsigned int file;
     unsigned int part;
+    unsigned int skinned;
     char path[REDDO2D_MAP_PATH_BYTES];
 } Reddo2dSceneImage;
 

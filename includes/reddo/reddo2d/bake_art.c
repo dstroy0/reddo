@@ -191,16 +191,43 @@ static void art_missing(const Bake *bake, VerbaLinea *line, const Reddo2dAttachm
     }
 }
 
+// The skin `default` of the skeleton, whose attachments show in each skin. REDDO2D_NONE where it has none
+static unsigned int art_skin_plain(const Bake *bake)
+{
+    const unsigned int place = EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = bake->skeleton,
+                                          .name = "default", .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_SKIN));
+    const int found = (place != REDDO2D_NONE) && (REDDO2D_SKELETON_KIND(place) == REDDO2D_SKELETON_SKIN);
+    return found ? REDDO2D_SKELETON_INDEX(place) : REDDO2D_NONE;
+}
+
+// Whether the document of the shapes holds the region `at`. A bake of the animations shows its own skins and the skin
+// `plain` alone. The shapes of the others would take most of its time. A bake of poses can
+// show each skin, and so can the images of a call
+static int art_region_held(const Bake *bake, unsigned int at, unsigned int plain)
+{
+    const Reddo2dBakeCfg *const args = bake->args;
+    const unsigned int kind = bake->regions[at].kind;
+    const unsigned int skin = bake_attachment_of(bake, at)->skin;
+    int shown = (args->pose_bake != EMBED_NULL) || (args->images_out != EMBED_NULL) || (skin == REDDO2D_NONE) ||
+                (skin == plain);
+    for (unsigned int one = 0u; !shown && (one < bake->setup.skins_count); one += 1u)
+    {
+        shown = bake->setup.skins[one] == skin;
+    }
+    return shown && ((kind == BAKE_SHAPES) || (kind == BAKE_PART));
+}
+
 // The text of the document of the shapes and the parts put on `line`. Each region of either kind is a group whose id
 // is `a` and its place. The groups go in the order of the regions, as the document keeps them
 static void art_text_put(const Bake *bake, VerbaLinea *line)
 {
     const Reddo2dSkeleton *const skeleton = bake->skeleton;
+    const unsigned int plain = art_skin_plain(bake);
     mmgr_line_put(line, "<svg xmlns=\"http://www.w3.org/2000/svg\">");
     for (unsigned int at = 0u; at < bake->records; at += 1u)
     {
         const BakeRegion *const region = &bake->regions[at];
-        if ((region->kind != BAKE_SHAPES) && (region->kind != BAKE_PART))
+        if (!art_region_held(bake, at, plain))
         {
             continue;
         }
@@ -510,6 +537,7 @@ static void art_shapes_placed(Bake *bake)
 {
     const Reddo2dBakeCfg *const args = bake->args;
     const Reddo2dSvgDocument *const document = &bake->shapes.document;
+    const unsigned int plain = art_skin_plain(bake);
     unsigned int group = 0u;
     for (unsigned int at = 0u; at < bake->records; at += 1u)
     {
@@ -518,12 +546,14 @@ static void art_shapes_placed(Bake *bake)
         {
             continue;
         }
-        const Reddo2dSvgGroup *const record = &document->groups[group];
-        group += 1u;
+        // the live limbs take the place of each region, thus a region that the document leaves out has its place too
+        const int held = art_region_held(bake, at, plain);
+        const Reddo2dSvgGroup *const record = held ? &document->groups[group] : EMBED_NULL;
+        group += held ? 1u : 0u;
         const double *const value = bake_attachment_of(bake, at)->value;
-        region->document = document;
-        region->first_shape = record->first_shape;
-        region->shapes = record->shapes;
+        region->document = held ? document : EMBED_NULL;
+        region->first_shape = held ? record->first_shape : 0u;
+        region->shapes = held ? record->shapes : 0u;
         // the keys of an attachment are far inside the range of a float
         region->local = bake_placed((float)value[REDDO2D_ATTACHMENT_X], (float)value[REDDO2D_ATTACHMENT_Y],
                                     (float)value[REDDO2D_ATTACHMENT_ROTATION], (float)value[REDDO2D_ATTACHMENT_SCALE_X],
@@ -532,7 +562,10 @@ static void art_shapes_placed(Bake *bake)
         if (region->kind == BAKE_PART)
         {
             const Raster *const image = args->rasters[args->parts_read[region->source].file];
-            bake->images[record->first_shape] = image;
+            if (held)
+            {
+                bake->images[record->first_shape] = image;
+            }
             region->image = (Raster){.width = image->width, .height = image->height};
             bake_image_size(bake_attachment_of(bake, at), image, region->reach);
             region->reach[0] *= 0.5f;

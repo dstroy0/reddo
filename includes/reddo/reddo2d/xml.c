@@ -355,6 +355,11 @@ unsigned int reddo2d_xml_read(const Reddo2dXmlCfg *args)
 int reddo2d_xml_is(const Reddo2dXmlCfg *args)
 {
     const Reddo2dXmlPiece piece = args->piece;
+    // most names of a file differ from `name` in the first byte, and those need no call
+    if ((piece.length != 0u) && (args->xml_read->text[piece.at] != args->name[0]))
+    {
+        return 0;
+    }
     return (EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = args->name, .cap = (embed_word)piece.length + 1u) ==
             piece.length) &&
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = args->xml_read->text + piece.at, .other = args->name,

@@ -206,6 +206,7 @@ unsigned int reddo2d_play_scaled(const Reddo2dPlayCfg *args)
         }
         first += play->atlases[file].regions_count;
     }
+    play_shared_released(play, args->owner);
     if (answer != REDDO2D_READ)
     {
         scale_released(play, args->owner);
