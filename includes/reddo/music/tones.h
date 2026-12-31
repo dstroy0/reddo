@@ -29,11 +29,15 @@
 #define TONES_SOUND 5u
 
 // The loops of a zone. A one shot plays to its end after the key goes up. A loop goes on for the whole note, or as long
-// as the key is down
+// as the key is down. A zone that names no loop has that of its recording, and it is TONE_LOOP_OWN up to the read of
+// the recording
 #define TONE_LOOP_NONE 0u
 #define TONE_LOOP_SHOT 1u
 #define TONE_LOOP_ON 2u
 #define TONE_LOOP_KEY 3u
+#define TONE_LOOP_OWN 4u
+// a place of a loop that comes from the recording, up to its read
+#define TONE_FRAME_OWN 0xffffffffu
 
 // A zone: its recording, its keys, its velocities and the key of its pitch. `turns` zones with the same keys play one
 // after the other, and `turn` counts from 1. The tune is in cents, the volume in 1/100 dB, and the pan from -100 to
@@ -66,7 +70,8 @@ typedef struct
 } ToneZone;
 
 // A recording: the place and the length of its folder and of its name in the text of its file. Then its samples, which
-// are there once `tried` is 1 and `answer` is TONES_READ. The samples of all channels lie side by side, in 24 bits
+// are there once `tried` is 1 and `answer` is TONES_READ. The samples of all channels lie side by side, in 24 bits. The
+// first and the last frame of its own loop are both 0 where it has none
 typedef struct
 {
     embed_u32 folder;
@@ -77,6 +82,8 @@ typedef struct
     embed_u32 count;
     embed_u32 channels;
     embed_u32 rate;
+    embed_u32 loop_start;
+    embed_u32 loop_end;
     embed_u32 tried;
     embed_u32 answer;
 } ToneSample;

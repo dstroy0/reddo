@@ -66,7 +66,7 @@ static void zones_checked(void)
                    (second->cutoff == 2500u) && (second->tune == 107),
                "a region goes on over the lines after its head");
     const ToneZone *const third = zone_of(0u, 2u);
-    check_that((third->velocity_low == 0u) && (third->velocity_high == 127u) && (third->loop == TONE_LOOP_NONE) &&
+    check_that((third->velocity_low == 0u) && (third->velocity_high == 127u) && (third->loop == TONE_LOOP_OWN) &&
                    (third->pan == -100) && (third->volume == 150) && (third->release == 500u),
                "a new group begins at the values of the file, and a word with no meaning here passes");
     check_that((tones_zone(&s_set, 0u, 127u, 64u, 0u) == EMBED_NULL) &&
@@ -182,7 +182,7 @@ static void recordings_checked(void)
         s_sound[(at * 2u) + 1u] = (short)(12000 - (embed_i32)at * 37);
     }
     flac_file("right.flac", s_sound, RECORDING_FRAMES);
-    wave_file("right.wav", s_sound, RECORDING_FRAMES);
+    wave_file("right.wav", s_sound, RECORDING_FRAMES, 0u, 0u);
     text_file("wrong.flac", "this is no recording");
     text_file("sounds.sfz", "<region> key=1 sample=right.flac\n<region> key=2 sample=wrong.flac\n"
                             "<region> key=3 sample=none.flac\n<region> key=4 sample=right.wav\n");
@@ -215,6 +215,32 @@ static void recordings_checked(void)
     tones_ended(&s_set);
 }
 
+// the zone `at` of the set as the read of its recording leaves it, whether its loop has these values
+static int loop_is(embed_u32 at, embed_u8 loop, embed_u32 start, embed_u32 end)
+{
+    const ToneZone *const zone = zone_of(0u, at);
+    return (tones_sample(&s_set, 0u, zone) != EMBED_NULL) && (zone->loop == loop) && (zone->loop_start == start) &&
+           (zone->loop_end == end);
+}
+
+static void loops_checked(void)
+{
+    wave_file("round.wav", s_sound, RECORDING_FRAMES, 100u, 499u);
+    wave_file("plain.wav", s_sound, RECORDING_FRAMES, 0u, 0u);
+    text_file("round.sfz", "<region> key=1 sample=round.wav\n<region> key=2 sample=round.wav loop_mode=no_loop\n"
+                           "<region> key=3 sample=round.wav loop_mode=loop_sustain loop_start=0\n"
+                           "<region> key=4 sample=round.wav loop_end=300\n<region> key=5 sample=plain.wav\n"
+                           "<region> key=6 sample=plain.wav loop_mode=loop_continuous loop_start=5 loop_end=9\n");
+    text_file("round.txt", "sounds 1\ntone 1 0 round.sfz\n");
+    const int read = set_read("round.txt") == TONES_READ;
+    check_that(read && loop_is(0u, TONE_LOOP_ON, 100u, 499u) && loop_is(4u, TONE_LOOP_NONE, 0u, 0u),
+               "a zone that names no loop has that of its recording");
+    check_that(read && (zone_of(0u, 1u)->loop == TONE_LOOP_NONE) && loop_is(2u, TONE_LOOP_KEY, 0u, 499u) &&
+                   loop_is(3u, TONE_LOOP_ON, 100u, 300u) && loop_is(5u, TONE_LOOP_ON, 5u, 9u),
+               "each word of a loop goes ahead of the recording");
+    tones_ended(&s_set);
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -226,5 +252,6 @@ int program_main(int word_count, char **words)
     programs_checked();
     refusals_checked();
     recordings_checked();
+    loops_checked();
     return check_ended();
 }

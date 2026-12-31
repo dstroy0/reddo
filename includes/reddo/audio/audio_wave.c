@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // audio_wave.c: the read of a WAV file, and of the samples that a decoder gives (audio.h). A WAV file is a chunk of
 // RIFF of the form WAVE. Its chunks follow, each an id of 4 bytes and a count of 4 bytes, then its bytes and a pad byte
-// where the count is odd. The walk jumps from chunk to chunk. The chunk `fmt ` gives the format, and the chunk `data`
-// gives the frames. The walk passes over each other chunk.
+// where the count is odd. The walk jumps from chunk to chunk.
+//
+// The chunk `fmt ` gives the format, the chunk `smpl` gives a loop, and the chunk `data` gives the frames. The walk
+// passes over each other chunk.
 //
 // A frame of 8 bits holds samples without a sign, from 0 to 255 with the middle at 128. A frame of 16 bits or more
 // holds samples with a sign, low byte first. Each frame of a sound of a game is a step between two frames of the file,
@@ -20,6 +22,14 @@
 #define WAVE_FLOAT 3u
 #define WAVE_EXTENSIBLE 0xfffeu
 #define WAVE_SUB_FORMAT 24u
+// The chunk `smpl`: the place of the count of its loops, and that of its first loop. In a loop, its kind, its first
+// frame and its last one have these places, and a loop that goes forward has the kind 0
+#define WAVE_LOOPS 28u
+#define WAVE_LOOP 36u
+#define WAVE_LOOP_KIND 4u
+#define WAVE_LOOP_START 8u
+#define WAVE_LOOP_END 12u
+#define WAVE_LOOP_BYTES 24u
 
 // the least and the most frames of each second that a WAV file can have
 #define WAVE_RATE_LEAST 8000u
@@ -29,8 +39,9 @@
 #define WAVE_WHOLE_BITS 32u
 
 // A WAV file as its chunks give it: its format, its channels, its frames of each second, its bits of each sample. Then
-// the bytes of each frame, the place of its frames in the text, their bytes, and the count of its frames. Last, 1 where
-// the walk found the chunk `fmt ` whole, and 1 where it found the chunk `data`
+// the bytes of each frame, the place of its frames in the text, their bytes, and the count of its frames. The first and
+// the last frame of its loop come next. Last, 1 where the walk found the chunk `fmt ` whole, and 1 where it found the
+// chunk `data`
 typedef struct
 {
     unsigned int format;
@@ -41,6 +52,8 @@ typedef struct
     unsigned int data;
     unsigned int data_bytes;
     unsigned int frames;
+    unsigned int loop_start;
+    unsigned int loop_end;
     int formatted;
     int found;
 } AudioWave;
@@ -83,6 +96,16 @@ static void wave_format_read(AudioWave *wave, const unsigned char *body, unsigne
     }
 }
 
+// The first loop of the chunk `smpl` whose `bytes` bytes are at `body`, into `wave`. A loop that goes back has no
+// player here, and the recording has none then
+static void wave_loop_read(AudioWave *wave, const unsigned char *body, unsigned int bytes)
+{
+    const int there = (bytes >= WAVE_LOOP + WAVE_LOOP_BYTES) && (wave_u32(body + WAVE_LOOPS) != 0u) &&
+                      (wave_u32(body + WAVE_LOOP + WAVE_LOOP_KIND) == 0u);
+    wave->loop_start = there ? wave_u32(body + WAVE_LOOP + WAVE_LOOP_START) : 0u;
+    wave->loop_end = there ? wave_u32(body + WAVE_LOOP + WAVE_LOOP_END) : 0u;
+}
+
 // The WAV file of the `length` bytes at `text` walked into `wave`, with samples of up to `deepest` bits. Samples
 // of 32 bits can be floats. The answer is AUDIO_READ, or AUDIO_FORMAT where the read does not take its format. It is
 // AUDIO_NOT_WAVE where the text is not RIFF of the form WAVE with both chunks
@@ -107,6 +130,11 @@ static unsigned int wave_walked(const unsigned char *text, unsigned int length, 
             // the chunk lies inside the text, whose length is an unsigned int
             wave_format_read(wave, text + body, (unsigned int)bytes);
         }
+        if (inside && wave_is(head, "smpl"))
+        {
+            // the chunk lies inside the text, whose length is an unsigned int
+            wave_loop_read(wave, text + body, (unsigned int)bytes);
+        }
         if (inside && wave_is(head, "data"))
         {
             // the chunk lies inside the text, whose length is an unsigned int
@@ -129,6 +157,10 @@ static unsigned int wave_walked(const unsigned char *text, unsigned int length, 
         return AUDIO_FORMAT;
     }
     wave->frames = wave->data_bytes / wave->align;
+    // a loop past the end of the recording is damage of that chunk alone, and the sound plays with no loop
+    const int loops = (wave->loop_start < wave->loop_end) && (wave->loop_end < wave->frames);
+    wave->loop_start = loops ? wave->loop_start : 0u;
+    wave->loop_end = loops ? wave->loop_end : 0u;
     return AUDIO_READ;
 }
 
@@ -219,7 +251,11 @@ unsigned int audio_wave_told(const AudioCfg *args)
 {
     AudioWave wave;
     const unsigned int answer = wave_walked(args->text, args->length, WAVE_WHOLE_BITS, &wave);
-    *args->told = (AudioTold){.rate = wave.rate, .channels = wave.channels, .count = wave.frames};
+    *args->told = (AudioTold){.rate = wave.rate,
+                              .channels = wave.channels,
+                              .count = wave.frames,
+                              .loop_start = wave.loop_start,
+                              .loop_end = wave.loop_end};
     return answer;
 }
 

@@ -71,12 +71,15 @@ typedef struct
     unsigned int channels;
 } AudioPcm;
 
-// What a WAV file says of its recording: its rate in a second, its channels, and the count of its frames
+// What a WAV file says of its recording: its rate in a second, its channels, and the count of its frames. Then come the
+// first and the last frame of its loop, both 0 for a file with none
 typedef struct
 {
     unsigned int rate;
     unsigned int channels;
     unsigned int count;
+    unsigned int loop_start;
+    unsigned int loop_end;
 } AudioTold;
 
 // An order to play the sound `sound` at the gain `gain`, in 1/32768. The balance takes strength from one channel, from

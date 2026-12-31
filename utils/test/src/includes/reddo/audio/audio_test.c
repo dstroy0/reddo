@@ -184,6 +184,47 @@ static void recordings_checked(void)
                "a recording of floats of 64 bits refuses");
 }
 
+// What a WAV file of 8 frames says of its loop. Its chunk `smpl` has `loops` loops, and the first one has the kind
+// `kind`. That loop goes from the frame `start` to the frame `end`
+static AudioTold loop_told(unsigned int loops, unsigned int kind, unsigned int start, unsigned int end)
+{
+    static const unsigned char s_frames[8] = {0};
+    WaveText text;
+    AudioTold told = {0};
+    wave_begun(&text, 1u, 1u, 44100u, 8u, 0);
+    wave_id(&text, "smpl");
+    wave_number(&text, 36u + (loops * 24u), 4u);
+    const unsigned int body = text.at;
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = &text.bytes[body], .val = 0, .bytes = 36u + (loops * 24u));
+    text.at = body + 28u;
+    wave_number(&text, loops, 4u);
+    if (loops != 0u)
+    {
+        text.at = body + 40u;
+        wave_number(&text, kind, 4u);
+        wave_number(&text, start, 4u);
+        wave_number(&text, end, 4u);
+    }
+    text.at = body + 36u + (loops * 24u);
+    wave_ended(&text, s_frames, 8u);
+    check_that(EMBED_CALL(audio.wave_told, AudioCfg, .text = text.bytes, .length = text.at, .told = &told) ==
+                       AUDIO_READ &&
+                   (told.count == 8u),
+               "a recording with a chunk of loops reads");
+    return told;
+}
+
+static void loops_checked(void)
+{
+    const AudioTold one = loop_told(1u, 0u, 2u, 7u);
+    const AudioTold two = loop_told(2u, 0u, 0u, 5u);
+    check_that((one.loop_start == 2u) && (one.loop_end == 7u) && (two.loop_start == 0u) && (two.loop_end == 5u),
+               "a recording gives its first loop, up to its last frame");
+    check_that((loop_told(0u, 0u, 0u, 0u).loop_end == 0u) && (loop_told(1u, 1u, 2u, 7u).loop_end == 0u) &&
+                   (loop_told(1u, 0u, 2u, 8u).loop_end == 0u) && (loop_told(1u, 0u, 5u, 5u).loop_end == 0u),
+               "a loop that goes back, that has one frame or that goes past the end is no loop");
+}
+
 // a sound of `count` frames, each sample `sample`
 static void sound_filled(embed_i16 *frames, unsigned int count, embed_i16 sample)
 {
@@ -404,6 +445,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     waves_checked();
     recordings_checked();
+    loops_checked();
     mixes_checked();
     states_checked();
     lanes_checked();

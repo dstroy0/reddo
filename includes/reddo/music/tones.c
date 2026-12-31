@@ -418,7 +418,9 @@ static int sfz_lines_read(ToneFile *file, embed_u32 *line)
     const ToneZone start = {.key_high = 127u,
                             .velocity_high = 127u,
                             .root = 60u,
-                            .loop = TONE_LOOP_NONE,
+                            .loop = TONE_LOOP_OWN,
+                            .loop_start = TONE_FRAME_OWN,
+                            .loop_end = TONE_FRAME_OWN,
                             .turns = 1u,
                             .turn = 1u,
                             .sustain = 1000u};
@@ -704,8 +706,8 @@ const ToneZone *tones_zone(ToneSet *set, embed_u32 file, embed_u32 key, embed_u3
 }
 
 // The sound of the `length` bytes at `text`, a WAV file or a FLAC file, into `sound`. The answer is 0 for a file that
-// is no recording. A WAV file has a depth of 0 there, as its samples come in 24 bits
-static int sound_told(const embed_u8 *text, embed_u64 length, FlacSound *sound)
+// is no recording. A WAV file has a depth of 0 there, as its samples come in 24 bits. Its loop goes into `sample`
+static int sound_told(const embed_u8 *text, embed_u64 length, FlacSound *sound, ToneSample *sample)
 {
     AudioTold told = {0};
     const embed_u32 answer = flac_counted(text, length, sound);
@@ -716,6 +718,8 @@ static int sound_told(const embed_u8 *text, embed_u64 length, FlacSound *sound)
         return answer == FLAC_READ;
     }
     *sound = (FlacSound){.rate = told.rate, .channels = told.channels, .depth = 0u, .count = told.count};
+    sample->loop_start = told.loop_start;
+    sample->loop_end = told.loop_end;
     return 1;
 }
 
@@ -755,7 +759,7 @@ static embed_u32 sample_read(const ToneFile *file, ToneSample *sample)
     }
     embed_u32 answer = text_read(path, SOUND_MOST, 1, &text, &length);
     FlacSound sound = {0};
-    if ((answer == TONES_READ) && !sound_told((const embed_u8 *)text, length, &sound))
+    if ((answer == TONES_READ) && !sound_told((const embed_u8 *)text, length, &sound, sample))
     {
         answer = TONES_SOUND;
     }
@@ -780,12 +784,31 @@ static embed_u32 sample_read(const ToneFile *file, ToneSample *sample)
     return answer;
 }
 
+// The loop of the recording `sample` of `file` into its zones, for each value that a zone does not give
+static void loops_given(const ToneFile *file, embed_u32 sample)
+{
+    const ToneSample *const from = &file->samples[sample];
+    const embed_u8 loop = (from->loop_end != 0u) ? TONE_LOOP_ON : TONE_LOOP_NONE;
+    for (embed_u32 at = 0u; at < file->zones_count; at += 1u)
+    {
+        ToneZone *const zone = &file->zones[at];
+        if (zone->sample != sample)
+        {
+            continue;
+        }
+        zone->loop = (zone->loop == TONE_LOOP_OWN) ? loop : zone->loop;
+        zone->loop_start = (zone->loop_start == TONE_FRAME_OWN) ? from->loop_start : zone->loop_start;
+        zone->loop_end = (zone->loop_end == TONE_FRAME_OWN) ? from->loop_end : zone->loop_end;
+    }
+}
+
 const ToneSample *tones_sample(ToneSet *set, embed_u32 file, const ToneZone *zone)
 {
     ToneSample *const sample = &set->files[file]->samples[zone->sample];
     if (sample->tried == 0u)
     {
         sample->answer = sample_read(set->files[file], sample);
+        loops_given(set->files[file], zone->sample);
         sample->tried = 1u;
     }
     return (sample->answer == TONES_READ) ? sample : EMBED_NULL;

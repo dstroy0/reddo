@@ -55,3 +55,6 @@ files of up to 24 bits or WAV files of up to 32 bits, floats too, with one or tw
 The heads are `<control>`, `<global>`, `<master>`, `<group>` and `<region>`. Another word has no effect. Names of keys
 and `#include` do not read. One note plays one zone, or two that
 have its key and its velocity. Each of them takes one of the 24 partials.
+
+A WAV file can have a loop in its `smpl` chunk. A zone with no `loop_mode` plays the first loop of its file for the whole
+note, and a file with no loop plays to its end. `loop_start` and `loop_end` go ahead of the places in the file.

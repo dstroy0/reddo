@@ -69,16 +69,22 @@ static void flac_file(const char *name, const short *samples, embed_u32 count)
     bytes_file(name, s_flac_file, at);
 }
 
-// `count` frames of two channels at `samples` into the WAV file `name`
-static void wave_file(const char *name, const short *samples, embed_u32 count)
+// `count` frames of two channels at `samples` into the WAV file `name`, with a loop from the frame `start` to the frame
+// `end`, or none where `end` is 0
+static void wave_file(const char *name, const short *samples, embed_u32 count, embed_u32 start, embed_u32 end)
 {
     const embed_u32 bytes = count * 4u;
+    // the mark smpl and the bytes of its chunk, then the count of its loops, and the first and the last frame of its
+    // loop
+    const embed_u32 loop[17] = {[0] = 0x6c706d73u, [1] = 60u, [9] = 1u, [13] = start, [14] = end};
+    const embed_u32 looped = (end != 0u) ? (embed_u32)EMBED_SIZEOF(loop) : 0u;
     // the marks RIFF, WAVE, `fmt ` and data, and between them the numbers of the format. Each number is low byte first
-    const embed_u32 head[11] = {0x46464952u,     bytes + 36u,          0x45564157u, 0x20746d66u, 16u,  0x00020001u,
+    const embed_u32 head[11] = {0x46464952u,     bytes + 36u + looped, 0x45564157u, 0x20746d66u, 16u,  0x00020001u,
                                 SOUND_FILE_RATE, SOUND_FILE_RATE * 4u, 0x00100004u, 0x61746164u, bytes};
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_flac_file, .src = head, .bytes = EMBED_SIZEOF(head));
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_flac_file + EMBED_SIZEOF(head), .src = samples, .bytes = bytes);
-    bytes_file(name, s_flac_file, EMBED_SIZEOF(head) + bytes);
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_flac_file + EMBED_SIZEOF(head) + bytes, .src = loop, .bytes = looped);
+    bytes_file(name, s_flac_file, EMBED_SIZEOF(head) + bytes + looped);
 }
 
 #endif
