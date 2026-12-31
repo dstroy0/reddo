@@ -34,6 +34,7 @@ STANDS = (
     ("bat.bat.fly", "robot.robot.idle"),
     ("bat.bat.boss", "robot.robot.wave"),
     ("raze.raze.idle", "robot.robot.idle"),
+    ("raze.raze.fall", "robot.robot.idle"),
     ("props.crate", "robot.robot.idle"),
     ("props.brazier", "coin.coin.spin"),
     ("props.glow", "coin.coin.spin"),

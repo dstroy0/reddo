@@ -78,6 +78,8 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
   becomes a new room of GameMaker or a new project of LDtk.
 - **DragonBones.** Skeletons with their animations and their images become
   [skeletons of reddo](docs/reference/dragonbones_format.md). The files go back bit for bit.
+- **Atlases.** JSON atlases of TexturePacker, and sprite sheets of Aseprite, go into
+  [a text](docs/reference/atlas_format.md), and back bit for bit.
 - **Images.** PNG, JPEG and WebP files, in the skeletons, the games and the web player.
 - **Export.** Spine JSON and binary, and PNG, JPEG, WebP and PSD images. Moving images are GIF, APNG and WebP, and videos
   are AVI, MOV and WebM with an alpha and sound. AV1 gives the smallest files, in a WebM or an MP4, and

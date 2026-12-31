@@ -119,6 +119,9 @@ int json_word_is(StatementWord word, const char *other);
 void json_string_put(VerbaLinea *out, StatementWord text, int entities);
 // whether the text has the members of each object in the order of the file
 int json_ordered(const Reddo2dRules *rules);
+// Whether the member `rule` of the ruleset can be an object whose members are its items, each with its name. The
+// atlases have such objects
+int json_named(const Reddo2dRules *rules, const Reddo2dRule *rule);
 // The count of the numbers of `text`, and the next of them from the place `at` on. The place after it goes into `at`,
 // and a length of 0 is the end
 unsigned int json_numbers_counted(StatementWord text);
@@ -144,6 +147,8 @@ void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out
 
 // the tree `tree` in the lines of Tiled, with the same `limit`, for a ruleset with `print braces`
 void json_brace_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
+// the tree `tree` in the lines of an atlas, with the same `limit`, for a ruleset with `print sheet`
+void json_sheet_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
 
 // The statements for the blanks of the file `file` that are not those of `made`, the same JSON as its ruleset has it,
 // onto `out` (json_text_blank.c). 1, or 0 for two files with other words

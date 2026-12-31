@@ -5,7 +5,8 @@
 // - `reddo import level.tmx` writes the map text `level.map` beside its file (map_text.h). A TSX gives a `.tileset`,
 // and
 //   a TX gives a `.template`. `reddo export level.map <folder> tiled` writes the file of Tiled into the folder.
-// - A TMJ, a TSJ and a TJ of Tiled give the same texts, and so does a `.json` with a map in it. `tiled_json` is the word
+// - A TMJ, a TSJ and a TJ of Tiled give the same texts, and so does a `.json` with a map in it. `tiled_json` is the
+// word
 //   of their export. The other words take such a text as the map text of its file (map_convert_tiled.c).
 // - `reddo import hero.aseprite` writes the sprite text `hero.sprite` (sprite_text.h), and `reddo export hero.sprite
 //   <folder> aseprite` writes the file of Aseprite.
@@ -151,6 +152,18 @@ static unsigned int asset_tiled_json_exported(AssetTrip *trip)
     return reddo2d_json_text.exported(&json);
 }
 
+static unsigned int asset_texturepacker_imported(AssetTrip *trip)
+{
+    const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_TEXTUREPACKER);
+    return reddo2d_json_text.imported(&json);
+}
+
+static unsigned int asset_texturepacker_exported(AssetTrip *trip)
+{
+    const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_TEXTUREPACKER);
+    return reddo2d_json_text.exported(&json);
+}
+
 static const AssetProgram s_programs[] = {
     {"tiled", {".tmx", ".tsx", ".tx"}, {".map", ".tileset", ".template"}, asset_map_imported, asset_map_exported},
     {"aseprite", {".aseprite", ".ase"}, {".sprite", ".sprite"}, asset_sprite_imported, asset_sprite_exported},
@@ -173,7 +186,12 @@ static const AssetProgram s_programs[] = {
      {".tmj", ".tsj", EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, ".tj"},
      {".map", ".tileset", ".asset", ".asset", ".asset", ".asset", ".template"},
      asset_tiled_json_imported,
-     asset_tiled_json_exported}};
+     asset_tiled_json_exported},
+    {"texturepacker",
+     {EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, ".json"},
+     {".asset", ".asset", ".asset", ".asset", ".asset", ".textureatlas", ".asset"},
+     asset_texturepacker_imported,
+     asset_texturepacker_exported}};
 #define ASSET_PROGRAMS (EMBED_SIZEOF(s_programs) / EMBED_SIZEOF(s_programs[0]))
 
 // the program of the word `word` of an export, EMBED_NULL for none
@@ -189,19 +207,19 @@ static const AssetProgram *asset_program_named(const char *word)
     return found;
 }
 
-// The place of the end of the file at `path` among those of a JSON file of Tiled, by what is in the file. ASSET_ENDS is
-// for a file that is none of Tiled, as many programs have the end `.json`
-static unsigned int asset_tiled_end(const char *path)
+// The program of the file at `path`, whose end is `.json`, by what is in the file. Many programs have that end, and
+// EMBED_NULL is for a file of none here. `end` takes the place of its end among those of the program
+static const AssetProgram *asset_json_program(const char *path, unsigned int *end)
 {
-    static const char *const s_marks[] = {"\"tilewidth\"", "\"layers\"", "\"skeleton\""};
-    int has[3] = {0};
+    static const char *const s_marks[] = {"\"tilewidth\"", "\"layers\"", "\"skeleton\"", "\"frames\"", "\"meta\""};
+    int has[EMBED_SIZEOF(s_marks) / EMBED_SIZEOF(s_marks[0])] = {0};
     char *bytes = EMBED_NULL;
     unsigned long long size = 0ULL;
     if (reddo_asset_read(path, &bytes, &size) != REDDO2D_READ)
     {
-        return ASSET_ENDS;
+        return EMBED_NULL;
     }
-    for (unsigned int at = 0u; at < 3u; at += 1u)
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_marks) / EMBED_SIZEOF(s_marks[0])); at += 1u)
     {
         const embed_word length =
             EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = s_marks[at], .cap = REDDO2D_CHAIN_BYTES);
@@ -210,28 +228,28 @@ static unsigned int asset_tiled_end(const char *path)
                              .other_len = length, .other_cap = length) != 0;
     }
     g_platform_guard->buf_release(bytes, g_reddo_owner);
-    return (!has[0] || has[2]) ? ASSET_ENDS : (has[1] ? 0u : 1u);
+    const int tiled = has[0] && !has[2];
+    const int atlas = !has[0] && !has[2] && has[3] && has[4];
+    *end = tiled ? (has[1] ? REDDO2D_JSON_MAP : REDDO2D_JSON_TILESET) : (atlas ? REDDO2D_JSON_ATLAS : *end);
+    return tiled ? asset_program_named("tiled_json") : (atlas ? asset_program_named("texturepacker") : EMBED_NULL);
 }
 
 // The program whose files have the end of the path `path`, with the place of that end into `end`. EMBED_NULL is none
 static const AssetProgram *asset_program_found(const char *path, unsigned int *end)
 {
+    static const char s_json[] = ".json";
     const AssetProgram *found = EMBED_NULL;
     for (unsigned int at = 0u; at < (ASSET_PROGRAMS * ASSET_ENDS); at += 1u)
     {
         const AssetProgram *const program = &s_programs[at / ASSET_ENDS];
         const char *const own = program->ends[at % ASSET_ENDS];
-        const int is = (own != EMBED_NULL) && reddo_path_ends(path, own);
+        // the end `.json` alone does not tell the program
+        const int is = (own != EMBED_NULL) && reddo_path_ends(path, own) &&
+                       !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = own, .other = s_json, .cap = PATH_MAX_LEN);
         found = is ? program : found;
         *end = is ? (at % ASSET_ENDS) : *end;
     }
-    if ((found == EMBED_NULL) && reddo_path_ends(path, ".json"))
-    {
-        const unsigned int own = asset_tiled_end(path);
-        found = (own != ASSET_ENDS) ? asset_program_named("tiled_json") : EMBED_NULL;
-        *end = (own != ASSET_ENDS) ? own : *end;
-    }
-    return found;
+    return ((found == EMBED_NULL) && reddo_path_ends(path, s_json)) ? asset_json_program(path, end) : found;
 }
 
 int reddo_asset_is(const char *path)

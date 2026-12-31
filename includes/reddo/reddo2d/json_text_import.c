@@ -180,21 +180,9 @@ static void import_line_begun(const JsonImport *import, unsigned int depth)
     }
 }
 
-// The string `text` as a word. It goes in quotes where it would read as another thing. In quotes, each quote is an
-// entity. With `slashed` a slash loses the backslash that Tiled puts before it
-static void import_string_put(VerbaLinea *out, StatementWord text, int slashed)
+// The string `text` in quotes onto `out`, with the entities and the slashes of the call below
+static void import_quoted_put(VerbaLinea *out, StatementWord text, int slashed)
 {
-    const char first = (text.length != 0u) ? text.text[0] : '\0';
-    const int bare = (text.length != 0u) &&
-                     (EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text.text, .cap = text.length,
-                                 .other = " \t,()[]{}\":;&\\") == text.length) &&
-                     !((first >= '0') && (first <= '9')) && (first != '-') && !json_word_is(text, "true") &&
-                     !json_word_is(text, "false") && !json_word_is(text, "null");
-    if (bare)
-    {
-        (void)mmgr_line_put_n(out, text.text, text.length);
-        return;
-    }
     unsigned int at = 0u;
     mmgr_line_ch(out, '"');
     while (at < text.length)
@@ -214,6 +202,24 @@ static void import_string_put(VerbaLinea *out, StatementWord text, int slashed)
         at += escape ? 2u : ((at < text.length) ? 1u : 0u);
     }
     mmgr_line_ch(out, '"');
+}
+
+// The string `text` as a word. It goes in quotes where it would read as another thing. In quotes, each quote is an
+// entity. With `slashed` a slash loses the backslash that Tiled puts before it
+static void import_string_put(VerbaLinea *out, StatementWord text, int slashed)
+{
+    const char first = (text.length != 0u) ? text.text[0] : '\0';
+    const int bare = (text.length != 0u) &&
+                     (EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text.text, .cap = text.length,
+                                 .other = " \t,()[]{}\":;&\\") == text.length) &&
+                     !((first >= '0') && (first <= '9')) && (first != '-') && !json_word_is(text, "true") &&
+                     !json_word_is(text, "false") && !json_word_is(text, "null");
+    if (bare)
+    {
+        (void)mmgr_line_put_n(out, text.text, text.length);
+        return;
+    }
+    import_quoted_put(out, text, slashed);
 }
 
 static void import_word_put(VerbaLinea *out, StatementWord text)
@@ -381,6 +387,7 @@ static int import_default_is(const JsonImport *import, const Reddo2dRule *rule, 
 
 static void import_plain_put(const JsonImport *import, unsigned int at, StatementWord name, unsigned int depth);
 static void import_ruled_put(const JsonImport *import, unsigned int at, unsigned int depth);
+static void import_ordered_put(const JsonImport *import, unsigned int at, unsigned int depth);
 
 // Whether the object at `at` goes into the text by its record
 static int import_ruled(const JsonImport *import, unsigned int at)
@@ -517,12 +524,37 @@ static int import_bodied(const JsonImport *import, unsigned int at)
     return bodied;
 }
 
+// Whether the member at `child` is an object with named items, each of which fits its record
+static int import_items_named(const JsonImport *import, unsigned int child)
+{
+    const JsonNode *const nodes = import->tree->nodes;
+    int named = !import->plain && json_named(import->rules, nodes[child].rule) && (nodes[child].kind == JSON_OBJECT) &&
+                (nodes[child].count != 0u);
+    for (unsigned int item = child + 1u; named && (item < nodes[child].next); item = nodes[item].next)
+    {
+        named = nodes[item].fits != 0u;
+    }
+    return named;
+}
+
 // The member at `child`, which needs a body, as its statements at the depth `depth`
 static void import_child_put(const JsonImport *import, unsigned int child, unsigned int depth)
 {
     const JsonNode *const nodes = import->tree->nodes;
     const Reddo2dRule *const rule = nodes[child].rule;
-    if (import_items_ruled(import, child))
+    if (import_items_named(import, child))
+    {
+        // the name of the item goes after that of its record
+        for (unsigned int item = child + 1u; item < nodes[child].next; item = nodes[item].next)
+        {
+            import_line_begun(import, depth);
+            mmgr_line_put(import->out, nodes[item].record->name);
+            mmgr_line_ch(import->out, ' ');
+            import_quoted_put(import->out, nodes[item].key, 0);
+            import_ordered_put(import, item, depth);
+        }
+    }
+    else if (import_items_ruled(import, child))
     {
         for (unsigned int item = child + 1u; item < nodes[child].next; item = nodes[item].next)
         {

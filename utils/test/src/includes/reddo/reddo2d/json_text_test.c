@@ -281,6 +281,105 @@ static void ldtk_checked(void)
                "a file with no blank comes back, with its quotes");
 }
 
+// The file `file` of an atlas comes in with no note, its text has the words `words`, and it goes out as the same file
+static void atlas_checked(const char *file, const char *words, const char *what)
+{
+    const unsigned int in = imported(REDDO2D_JSON_TEXTUREPACKER, file);
+    const int read = (in == REDDO2D_READ) && (s_notes[0] == '\0') && (s_root == REDDO2D_JSON_ATLAS);
+    const int worded = read && holds(s_text, words);
+    const int out = worded && (exported(REDDO2D_JSON_TEXTUREPACKER, s_text) == REDDO2D_READ) && same(s_file, file);
+    check_that(out, (out || !worded) ? what : s_file);
+}
+
+static const char s_packer[] = "{\"frames\": {\n"
+                               "\n"
+                               "\"a b\":\n"
+                               "{\n"
+                               "\t\"frame\": {\"x\":2,\"y\":3,\"w\":32,\"h\":26},\n"
+                               "\t\"rotated\": false,\n"
+                               "\t\"pivot\": {\"x\":0.5,\"y\":0.5}\n"
+                               "},\n"
+                               "\"say \\\"b\\\"\":\n"
+                               "{\n"
+                               "\t\"frame\": {\"x\":36,\"y\":3,\"w\":8,\"h\":9},\n"
+                               "\t\"rotated\": true,\n"
+                               "\t\"vertices\": [[0,1],[2,3]]\n"
+                               "}},\n"
+                               "\"meta\": {\n"
+                               "\t\"app\": \"https://www.codeandweb.com/texturepacker\",\n"
+                               "\t\"size\": {\"w\":64,\"h\":32},\n"
+                               "\t\"scale\": \"1\"\n"
+                               "}\n"
+                               "}\n";
+static const char s_flash[] = "{\"frames\": [\n"
+                              "\n"
+                              "{\n"
+                              "\t\"filename\": \"a0000\",\n"
+                              "\t\"frame\": {\"x\":0,\"y\":0,\"w\":4,\"h\":4}\n"
+                              "}\n"
+                              ",{\n"
+                              "\t\"filename\": \"a0001\",\n"
+                              "\t\"frame\": {\"x\":4,\"y\":0,\"w\":4,\"h\":4}\n"
+                              "}],\n"
+                              "\"meta\": {\n"
+                              "\t\"app\": \"Adobe Flash CS6\"\n"
+                              "}\n"
+                              "}\n";
+static const char s_aseprite[] = "{ \"frames\": [\n"
+                                 "   {\n"
+                                 "    \"filename\": \"0\",\n"
+                                 "    \"frame\": { \"x\": 0, \"y\": 0, \"w\": 32, \"h\": 26 },\n"
+                                 "    \"duration\": 100\n"
+                                 "   }\n"
+                                 " ],\n"
+                                 " \"meta\": {\n"
+                                 "  \"app\": \"https://www.aseprite.org/\",\n"
+                                 "  \"size\": { \"w\": 32, \"h\": 26 },\n"
+                                 "  \"frameTags\": [\n"
+                                 "  ],\n"
+                                 "  \"slices\": [\n"
+                                 "   { \"name\": \"hit\", \"keys\": [{ \"frame\": 0, \"bounds\": {\"x\": 1, \"y\": 2, "
+                                 "\"w\": 3, \"h\": 4 }, \"pivot\": {\"x\": 1, \"y\": 1 } }] }\n"
+                                 "  ]\n"
+                                 " }\n"
+                                 "}\n";
+static const char s_script[] = "{\n"
+                               "\t\"textures\": [\n"
+                               "\t\t{\n"
+                               "\t\t\t\"image\": \"a.png\",\n"
+                               "\t\t\t\"scale\": 1,\n"
+                               "\t\t\t\"frames\": [\n"
+                               "\t\t\t\t{\n"
+                               "\t\t\t\t\t\"filename\": \"a\",\n"
+                               "\t\t\t\t\t\"frame\": {\n"
+                               "\t\t\t\t\t\t\"x\": 1,\n"
+                               "\t\t\t\t\t\t\"y\": 2\n"
+                               "\t\t\t\t\t}\n"
+                               "\t\t\t\t}\n"
+                               "\t\t\t]\n"
+                               "\t\t}\n"
+                               "\t],\n"
+                               "\t\"meta\": {\n"
+                               "\t\t\"version\": \"3.0\"\n"
+                               "\t}\n"
+                               "}\n";
+
+// the atlases of TexturePacker, of Adobe Flash and of Aseprite, and the refusals of a sprite with no name
+static void atlases_checked(void)
+{
+    atlas_checked(s_packer, "  sprite \"say &quot;b&quot;\" frame.x 36 frame.y 3",
+                  "a hash of TexturePacker comes back");
+    atlas_checked(s_flash, "  sprite filename a0001 frame.x 4", "an array of Adobe Flash comes back");
+    atlas_checked(s_aseprite, "slicekey frame 0 bounds.x 1", "a sheet of Aseprite comes back with its slices");
+    atlas_checked(s_script, "  texture image a.png scale 1 :\n", "an atlas with a list of its textures comes back");
+    atlas_checked("{\"frames\":{},\"meta\":{}}", "frames", "an atlas with no sprite and no blank comes back");
+    check_that((exported(REDDO2D_JSON_TEXTUREPACKER,
+                         "format texturepacker\natlas :\n  sprite \"a\" frame.x 1\n  sprite frame.x 2\nend\n") ==
+                REDDO2D_WORD_COUNT) &&
+                   (s_line == 4u),
+               "each sprite of a hash has its name");
+}
+
 // a key that no member has, and a body with no end, in a text with the order of the file
 static void order_refused(void)
 {
@@ -329,6 +428,7 @@ int program_main(int word_count, char **words)
     versions_checked();
     ldtk_checked();
     dragonbones_checked();
+    atlases_checked();
     order_refused();
     refusals_checked();
     return check_ended();

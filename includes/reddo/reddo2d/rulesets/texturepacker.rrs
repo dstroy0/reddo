@@ -1,0 +1,148 @@
+rrs 1
+# The ruleset of the JSON atlases for the texts of reddo (json_text.h). TexturePacker writes them with its data formats
+# `JSON (Hash)`, `JSON (Array)` and `Phaser 3`, and Aseprite writes the first two for a sprite sheet.
+#
+# The members are those that TexturePacker gives to its exporters, with those that the exporter of Aseprite writes. The
+# text has them in the order of the file, and it leaves none out. The items of a hash have their names before their keys.
+ruleset texturepacker
+version 3.0
+print sheet 1 order 1
+
+record atlas at root in meta
+member frames list in sprite
+member textures list in texture
+member animations object
+member meta object in meta
+
+record texture
+member image value
+member format value
+member size flat in texture.size
+member scale value
+member normalMap value
+member frames list in sprite
+
+record texture.size
+member w value key size.w
+member h value key size.h
+
+record sprite
+member filename value
+member frame flat in sprite.frame
+member rotated value
+member trimmed value
+member spriteSourceSize flat in sprite.spriteSourceSize
+member sourceSize flat in sprite.sourceSize
+member pivot flat in sprite.pivot
+member anchor flat in sprite.anchor
+member _pivot flat in sprite._pivot
+member scale9Borders flat in sprite.scale9Borders
+member duration value
+member vertices list
+member verticesUV list
+member triangles list
+
+record sprite.frame
+member x value key frame.x
+member y value key frame.y
+member w value key frame.w
+member h value key frame.h
+
+record sprite.spriteSourceSize
+member x value key spriteSourceSize.x
+member y value key spriteSourceSize.y
+member w value key spriteSourceSize.w
+member h value key spriteSourceSize.h
+
+record sprite.sourceSize
+member w value key sourceSize.w
+member h value key sourceSize.h
+
+record sprite.pivot
+member x value key pivot.x
+member y value key pivot.y
+
+record sprite.anchor
+member x value key anchor.x
+member y value key anchor.y
+
+record sprite._pivot
+member x value key _pivot.x
+member y value key _pivot.y
+
+record sprite.scale9Borders
+member x value key scale9Borders.x
+member y value key scale9Borders.y
+member w value key scale9Borders.w
+member h value key scale9Borders.h
+
+record meta
+member app value
+member version value
+member image value
+member format value
+member size flat in meta.size
+member scale value
+member normalMap value
+member related_multi_packs list
+member smartupdate value
+member frameTags list in tag
+member layers list in layer
+member slices list in slice
+
+record meta.size
+member w value key size.w
+member h value key size.h
+
+record tag
+member name value
+member from value
+member to value
+member direction value
+member repeat value
+member color value
+member data value
+
+record layer
+member name value
+member group value
+member opacity value
+member blendMode value
+member color value
+member data value
+member cels list in cel
+
+record cel
+member frame value
+member opacity value
+member zIndex value
+member color value
+member data value
+
+record slice
+member name value
+member color value
+member data value
+member keys list in slicekey
+
+record slicekey
+member frame value
+member bounds flat in slicekey.bounds
+member center flat in slicekey.center
+member pivot flat in slicekey.pivot
+
+record slicekey.bounds
+member x value key bounds.x
+member y value key bounds.y
+member w value key bounds.w
+member h value key bounds.h
+
+record slicekey.center
+member x value key center.x
+member y value key center.y
+member w value key center.w
+member h value key center.h
+
+record slicekey.pivot
+member x value key pivot.x
+member y value key pivot.y

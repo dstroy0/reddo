@@ -290,6 +290,12 @@ static unsigned int tree_fits(const JsonTree *tree, const Reddo2dRules *rules, u
     return (fits && (child == object->next)) ? 1u : 0u;
 }
 
+int json_named(const Reddo2dRules *rules, const Reddo2dRule *rule)
+{
+    return (rules->print[REDDO2D_PRINT_SHEET] != 0.0) && (rule != EMBED_NULL) && (rule->kind == REDDO2D_JSON_LIST) &&
+           (rule->other[0] != '\0');
+}
+
 void json_tree_ruled(JsonTree *tree, const Reddo2dRules *rules)
 {
     JsonNode *const nodes = tree->nodes;
@@ -300,8 +306,16 @@ void json_tree_ruled(JsonTree *tree, const Reddo2dRules *rules)
     nodes[0].rule = EMBED_NULL;
     for (unsigned int at = 0u; at < tree->count; at += 1u)
     {
+        nodes[at].fits = 0u;
+    }
+    for (unsigned int at = 0u; at < tree->count; at += 1u)
+    {
         const int object = nodes[at].kind == JSON_OBJECT;
-        nodes[at].record = object ? tree_record(tree, rules, at, nodes[at].rule) : EMBED_NULL;
+        // An object with named items has no record, and each of its members is such an item. Its `fits` tells that
+        // here, until the walk below works out what fits
+        const int named =
+            object && json_named(rules, nodes[at].rule) && (nodes[at].fits == 0u) && (nodes[at].key.length != 0u);
+        nodes[at].record = (object && !named) ? tree_record(tree, rules, at, nodes[at].rule) : EMBED_NULL;
         if (!object && (nodes[at].kind != JSON_LIST))
         {
             continue;
@@ -309,7 +323,9 @@ void json_tree_ruled(JsonTree *tree, const Reddo2dRules *rules)
         for (unsigned int child = at + 1u; child < nodes[at].next; child = nodes[child].next)
         {
             // an item of a list has the member of its list
-            nodes[child].rule = object ? json_member(rules, nodes[at].record, nodes[child].key) : nodes[at].rule;
+            nodes[child].rule =
+                (object && !named) ? json_member(rules, nodes[at].record, nodes[child].key) : nodes[at].rule;
+            nodes[child].fits = named ? 1u : 0u;
         }
     }
     // a child comes after its object, and thus the last object goes first
@@ -777,6 +793,10 @@ void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out
     if (form->rules->print[REDDO2D_PRINT_BRACES] != 0.0)
     {
         json_brace_put(form, tree, out, limit);
+    }
+    else if (form->rules->print[REDDO2D_PRINT_SHEET] != 0.0)
+    {
+        json_sheet_put(form, tree, out, limit);
     }
     else
     {

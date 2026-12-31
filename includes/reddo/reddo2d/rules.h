@@ -28,7 +28,7 @@
 // - `typed <member>` for the member that names the type of an object. `at` of a record is then that type, and its
 //   `in <member>` is the list that it goes into.
 // - `print` with `indent`, `tabs`, `gap`, `last`, `depth`, `items`, `numbers`, `empties`, `fit`, `wide`, `order` and
-//   `braces`, each with a number.
+//   `braces` and `sheet`, each with a number.
 // - `member <member> <kind>` with `key <key>`, `in <record>`, `default <value>`, `same <member>`, `columns <member>`,
 //   `path <template>`, `given true`, `print <layout>` and `other <layout>`. The members are in the order of the file.
 //   One with `given true` can be away. `other` is its layout in a variant of the file that has the bit `bit <number>`.
@@ -102,8 +102,8 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 // Then come the numbers in a row, and 1 for empty brackets on three lines. Then comes the size of an object that goes
 // on one line, as LDtk works it out. Then come the bytes from where a line of numbers ends, 0 for a count of them.
 //
-// Then comes 1 for a text with the members of each object in the order of the file. Last is 1 for the lines of Tiled
-// (json_text_brace.c)
+// Then comes 1 for a text with the members of each object in the order of the file. Then comes 1 for the lines of Tiled
+// (json_text_brace.c). Last is 1 for the lines of an atlas (json_text_sheet.c)
 #define REDDO2D_PRINT_INDENT 0u
 #define REDDO2D_PRINT_TABS 1u
 #define REDDO2D_PRINT_GAP 2u
@@ -116,7 +116,8 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_PRINT_WIDE 9u
 #define REDDO2D_PRINT_ORDER 10u
 #define REDDO2D_PRINT_BRACES 11u
-#define REDDO2D_PRINT_VALUES 12u
+#define REDDO2D_PRINT_SHEET 12u
+#define REDDO2D_PRINT_VALUES 13u
 // The variant of a file with no blank and no line end. Each variant below it is a set of bits, and the `bit` of a
 // member tells which one gives its second layout
 #define REDDO2D_PRINT_SMALL 8u

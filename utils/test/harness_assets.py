@@ -28,6 +28,7 @@ PROGRAMS = {
     "ldtk": {".ldtk": ".map", ".ldtkl": ".level"},
     "dragonbones": {"_ske.json": ".armature", "_tex.json": ".textureatlas"},
     "tiled_json": {".tmj": ".map", ".tsj": ".tileset", ".tj": ".template", ".json": ""},
+    "texturepacker": {".json": ".textureatlas"},
 }
 
 
@@ -46,6 +47,9 @@ def version_of(data, program):
     if program == "dragonbones":
         found = re.search(rb"\"version\": ?\"([^\"]+)\"", data)
         return found.group(1).decode() if found else "atlas"
+    if program == "texturepacker":
+        found = re.search(rb"\"app\": ?\"([^\"]+)\"", data)
+        return found.group(1).decode() if found else "none"
     if program == "tiled_json":
         found = re.search(rb"\"tiledversion\": ?\"([^\"]+)\"", data)
         return found.group(1).decode() if found else "none"
@@ -61,6 +65,8 @@ def is_file(data, program):
         return data[4:6] == b"\xe0\xa5"
     if program == "tiled_json":
         return b'"tilewidth"' in data and b'"skeleton"' not in data
+    if program == "texturepacker":
+        return b'"frames"' in data and b'"meta"' in data and b'"tilewidth"' not in data and b'"skeleton"' not in data
     if program in ("gamemaker", "ldtk", "dragonbones"):
         return data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"{")
     return data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<?xml")
