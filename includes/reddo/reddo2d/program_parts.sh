@@ -61,7 +61,7 @@ reddo_target() {
             HOST="$(uname -m)-apple-darwin"; SUFFIX=""
             window_body_of "$HOST"
             BODY_SOURCES=("${WINDOW_BODY[@]}" "$audio/macos_audio.c")
-            LIBRARIES=(-lpthread -lm "${WINDOW_LIBRARIES[@]}" -framework CoreServices -framework Security
+            LIBRARIES=("${WINDOW_LIBRARIES[@]}" -framework CoreServices -framework Security
                        -framework AudioToolbox -framework CoreAudio) ;;
         *)
             HOST="$(uname -m)-unknown-linux-gnu"; SUFFIX=""
@@ -74,7 +74,7 @@ reddo_target() {
     esac
     TARGET="${1:-$HOST}"
     OUT="$TOP/build/cli/$TARGET"
-    # A program of Linux links no C library, and thus no math call sets errno. Its window speaks X11 first, as a
+    # A program of Linux links no C library, and thus no math call sets errno. Its window speaks X11 first. A
     # compositor of Wayland puts its own cursor over the window in a drag, and the pointer of reddo has to stay
     case "$TARGET" in *linux*) target_words=(-fno-math-errno -DLINUX_SYSTEM_X11_FIRST=1) ;; *) ;; esac
     vector_words_of "$TARGET"

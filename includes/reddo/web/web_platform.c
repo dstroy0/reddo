@@ -144,7 +144,7 @@ int platform_file_read(const char *path, void *out, unsigned long long capacity,
     {
         return 0;
     }
-    __builtin_memcpy(out, file->bytes, file->size);
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = out, .src = file->bytes, .bytes = file->size);
     *bytes = file->size;
     return 1;
 }
