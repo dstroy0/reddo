@@ -58,3 +58,4 @@ have its key and its velocity. Each of them takes one of the 24 partials.
 
 A WAV file can have a loop in its `smpl` chunk. A zone with no `loop_mode` plays the first loop of its file for the whole
 note, and a file with no loop plays to its end. `loop_start` and `loop_end` go ahead of the places in the file.
+A chunk after the samples that runs past the end of the file has no effect, and the recording plays.

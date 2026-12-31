@@ -108,7 +108,8 @@ static void wave_loop_read(AudioWave *wave, const unsigned char *body, unsigned 
 
 // The WAV file of the `length` bytes at `text` walked into `wave`, with samples of up to `deepest` bits. Samples
 // of 32 bits can be floats. The answer is AUDIO_READ, or AUDIO_FORMAT where the read does not take its format. It is
-// AUDIO_NOT_WAVE where the text is not RIFF of the form WAVE with both chunks
+// AUDIO_NOT_WAVE where the text is not RIFF of the form WAVE with both chunks. Some writers leave out the pad after
+// samples of an odd count, and their next chunk is out of place. The walk ends at it, and the samples ahead of it count
 static unsigned int wave_walked(const unsigned char *text, unsigned int length, unsigned int deepest, AudioWave *wave)
 {
     EMBED_CALL(memor.set, MemoriaCfg, .dst = wave, .val = 0, .bytes = EMBED_SIZEOF(*wave));
@@ -144,7 +145,7 @@ static unsigned int wave_walked(const unsigned char *text, unsigned int length, 
         }
         at = body + bytes + (bytes & 1ULL);
     }
-    if (!inside || !wave->formatted || !wave->found)
+    if (!wave->formatted || !wave->found)
     {
         return AUDIO_NOT_WAVE;
     }

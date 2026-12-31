@@ -135,6 +135,13 @@ static void waves_checked(void)
     wave_ended(&text, s_whole, EMBED_SIZEOF(s_whole));
     text.at -= 4u;
     check_that(wave_taken(&text, frames, &count) == AUDIO_NOT_WAVE, "a chunk past the end of the file refuses");
+    wave_begun(&text, 1u, 1u, AUDIO_RATE, 8u, 0);
+    wave_ended(&text, s_half, EMBED_SIZEOF(s_half));
+    wave_id(&text, "INFO");
+    wave_number(&text, 5u, 4u);
+    wave_number(&text, 0x01020304u, 4u);
+    check_that((wave_taken(&text, frames, &count) == AUDIO_READ) && (count == 3u) && (frames[4] == 32512),
+               "a file with no pad after its samples of an odd count reads, though its next chunk is out of place");
 }
 
 // A WAV file of `bits` bits in one channel with the `bytes` bytes at `data` read as a recording into `wide`. The answer
