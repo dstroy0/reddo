@@ -105,6 +105,8 @@
     {
       "title": "menu.sprite",
       "items": [
+        { "label": "menu.sprite.sprite-properties", "command": "sprite-properties", "args": "<pixel-width> <pixel-height> [transparent-color]", "keys": "Ctrl+P" },
+        { "label": "menu.sprite.transparent-color", "command": "transparent-color", "args": "<color>" },
         { "label": "menu.sprite.color-mode", "items": [
             { "label": "menu.sprite.color-mode.color-mode-rgb", "command": "color-mode-rgb" },
             { "label": "menu.sprite.color-mode.color-mode-grayscale", "command": "color-mode-grayscale" },

@@ -230,6 +230,27 @@ def sprites_alike(program, first, other):
     return "" if kept[0] == kept[1] else "the sprites differ"
 
 
+def properties_kept(program):
+    """The sides of a pixel and the transparent color through a file of Aseprite and one of the studio."""
+    drawn = ["new-sprite 8 8", "color-mode-indexed", "palette-pico-8", "pencil", "foreground-color 29adff",
+             "use-tool 5 1 5 3", "foreground-color ff004d", "use-tool 1 1 3 3", "sprite-properties 2 1 8"]
+    paths = [os.path.join(WORK, "wide" + end) for end in (".aseprite", ".rpx")]
+    words = [word for line in drawn for word in ["--run"] + line.split()]
+    said = studio(program, *words, "--run", "save-copy-as", paths[0]) or studio(
+        program, paths[0], "--run", "save-copy-as", paths[1])
+    if said:
+        return said
+    with open(paths[1], encoding="utf-8") as handle:
+        first = handle.readline()
+    if " transparent 8 " not in first or " pixelWidth 2 pixelHeight 1 " not in first:
+        return "the file has " + first.strip()
+    out = os.path.join(WORK, "wide.png")
+    said = studio(program, paths[1], "--run", "save-copy-as", out)
+    # the place 0 of the palette shows between the strokes, and the place 8 does not
+    shown = [] if said else [picture(out)[2][at][3] for at in (0, 9, 10, 13)]
+    return said or ("" if shown == [0, 0, 255, 255] else "the pixels have the alphas %s" % shown)
+
+
 def brush_kept(program, mode):
     """A brush of an indexed sprite saved, and drawn by a later run on a sprite of `mode`, against its pixels."""
     drawn = ["new-sprite 8 8", "color-mode-indexed", "pencil", "foreground-color d95763", "use-tool 1 1 3 1",
@@ -301,6 +322,9 @@ def studio_checked(names, program):
         checks += [("a saved brush draws %s" % name, lambda mode=mode: brush_kept(program, mode))
                    for name, mode in (("in colors", ""), ("in grays", "color-mode-grayscale"),
                                       ("with a palette", "color-mode-indexed"))]
+        checks.append(("a file keeps the sides of a pixel and the transparent color", lambda: properties_kept(program)))
+        checks.append(("a sprite in colors has no transparent color", lambda: "" if studio(
+            program, "--run", "new-sprite", "8", "8", "--run", "transparent-color", "0") else "it took one"))
         checks.append(("a saved brush keeps its options", lambda: options_kept(program)))
         checks.append(("a macro with the line ends of Windows plays", lambda: lines_of_windows(program)))
         drawn = ["foreground-color d95763", "pencil", "use-tool 1 1 5 1"]

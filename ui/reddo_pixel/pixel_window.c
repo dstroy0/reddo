@@ -68,18 +68,38 @@ void pixel_window_told(PixelWindow *window)
     window->said_failed = window->studio->failed != 0u;
 }
 
+// the properties that the sprite has now as the text of the prompt, for the reader to change
+static void properties_put(PixelWindow *window, const PixelSprite *sprite)
+{
+    VerbaLinea line = mmgr_line_over(window->prompt.text, EMBED_SIZEOF(window->prompt.text));
+    mmgr_line_decimal(&line, sprite->ratio_x, 1u);
+    mmgr_line_ch(&line, ' ');
+    mmgr_line_decimal(&line, sprite->ratio_y, 1u);
+    if (sprite->mode == PIXEL_INDEXED)
+    {
+        mmgr_line_ch(&line, ' ');
+        mmgr_line_decimal(&line, sprite->clear, 1u);
+    }
+    (void)mmgr_line_finish(&line);
+    window->prompt.length = pixel_length(window->prompt.text);
+}
+
 int pixel_window_command(const char *name, const char *const *words, unsigned int count, int asking)
 {
     PixelWindow *const window = &s_window;
     const PixelCommand *const command = pixel_command_at(pixel_command_place(name));
     window->owed = 1;
     window->stale = 1;
+    Studio *const studio = window->studio;
     if (asking && (command != EMBED_NULL) && (count < command->least))
     {
         pixel_prompt_opened(window, name);
+        if (pixel_name_is(name, "sprite-properties") && (studio_doc(studio) != EMBED_NULL))
+        {
+            properties_put(window, studio_sprite(studio));
+        }
         return 1;
     }
-    Studio *const studio = window->studio;
     window->leaving = pixel_name_is(name, "exit") && window->leaving;
     const int ran = pixel_command_run(
         &(PixelCommandCfg){.studio = studio, .name = name, .words = words, .count = count, .asking = asking});

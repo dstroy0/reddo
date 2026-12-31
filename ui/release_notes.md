@@ -17,5 +17,5 @@ no C library.
 
 The programs have no signature of Microsoft or Apple. Windows and macOS can warn at the first start.
 
-The pixel studio does not have each part of Aseprite yet. It has no windows for the properties of a sprite, the
-preferences and the keyboard shortcuts.
+The pixel studio does not have each part of Aseprite yet. It has no windows for the preferences and
+the keyboard shortcuts.

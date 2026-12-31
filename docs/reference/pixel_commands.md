@@ -74,6 +74,8 @@ for the command line and for a macro, and its arguments. An argument in square b
 
 | Command | Keys | Name |
 |---|---|---|
+| Properties | `Ctrl+P` | `sprite-properties <pixel-width> <pixel-height> [transparent-color]` |
+| Transparent Color |  | `transparent-color <color>` |
 | Color Mode > RGB Color |  | `color-mode-rgb` |
 | Color Mode > Grayscale |  | `color-mode-grayscale` |
 | Color Mode > Indexed |  | `color-mode-indexed [colors]` |

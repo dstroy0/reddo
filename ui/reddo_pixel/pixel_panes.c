@@ -5,6 +5,7 @@
 // command of the catalog with its words, and thus a macro and the door do the same
 #include "pixel_window.h"
 
+#include "base/arith/arith.h"
 #include "program/command_line/commands.h"
 #include "text/messages/messages.h"
 #include "window/faces.h"
@@ -435,6 +436,14 @@ static void color_pressed(PixelWindow *window, const PixelSpot *spot, const Inpu
     const unsigned int at = (unsigned int)(((down / side) * columns) + column);
     if ((sprite == EMBED_NULL) || (column >= columns) || (at >= sprite->colors))
     {
+        return;
+    }
+    if (window->button == BUTTON_MIDDLE)
+    {
+        if (pressed)
+        {
+            number_commanded("transparent-color", (int)at);
+        }
         return;
     }
     if (window->clicks > 1u)
@@ -893,11 +902,12 @@ void pixel_preview_drawn(PixelWindow *window, Rect canvas)
     const int room = side - 2;
     const unsigned int most = (sprite->width > sprite->height) ? sprite->width : sprite->height;
     // a sprite smaller than the box shows at whole pixels, and a larger one at the scale that fits it
-    const int times = room / (int)most;
-    const int wide = (times > 0) ? ((int)sprite->width * times)
-                                 : (int)(((unsigned long long)sprite->width * (unsigned int)room) / most);
-    const int high = (times > 0) ? ((int)sprite->height * times)
-                                 : (int)(((unsigned long long)sprite->height * (unsigned int)room) / most);
+    const double across = (double)sprite->width * (double)pixel_ratio_wide(sprite);
+    const double down = (double)sprite->height * (double)pixel_ratio_high(sprite);
+    const double fits = (double)room / ((across > down) ? across : down);
+    const double times = (fits >= 1.0) ? arith_floor(fits) : fits;
+    const int wide = (int)(across * times);
+    const int high = (int)(down * times);
     // the smallest picture that still has a pixel for each one of the box
     unsigned int level = 0u;
     while ((level < PIXEL_BLOCK_SHIFT) && ((most >> (level + 1u)) >= (unsigned int)room))

@@ -225,6 +225,7 @@ static const char *const s_says[STUDIO_SAYS] = {
     "studio.say.cels-unfit",
     "studio.say.brush-saved",
     "studio.say.brush-empty",
+    "studio.say.clear-none",
 };
 
 static const char *const s_edits[STUDIO_EDIT_TOOL] = {

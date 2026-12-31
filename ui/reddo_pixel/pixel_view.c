@@ -71,6 +71,29 @@ typedef struct
 
 static PixelView s_view;
 
+// ---- the pixels that are not square ----
+
+float pixel_ratio_wide(const PixelSprite *sprite)
+{
+    return (sprite->ratio_x > sprite->ratio_y) ? ((float)sprite->ratio_x / (float)sprite->ratio_y) : 1.0f;
+}
+
+float pixel_ratio_high(const PixelSprite *sprite)
+{
+    return (sprite->ratio_y > sprite->ratio_x) ? ((float)sprite->ratio_y / (float)sprite->ratio_x) : 1.0f;
+}
+
+// the width and the height of a pixel of the sprite in the window
+static float zoom_x(const StudioDoc *doc)
+{
+    return doc->zoom * pixel_ratio_wide(doc->state[doc->at].sprite);
+}
+
+static float zoom_y(const StudioDoc *doc)
+{
+    return doc->zoom * pixel_ratio_high(doc->state[doc->at].sprite);
+}
+
 // the left and the top of the sprite in the window
 static void origin_read(const StudioDoc *doc, int *x, int *y)
 {
@@ -90,8 +113,8 @@ void pixel_canvas_pixel(const PixelWindow *window, int x, int y, int *across, in
         return;
     }
     origin_read(doc, &left, &top);
-    *across = (int)arith_floor_f32((float)(x - left) / doc->zoom);
-    *down = (int)arith_floor_f32((float)(y - top) / doc->zoom);
+    *across = (int)arith_floor_f32((float)(x - left) / zoom_x(doc));
+    *down = (int)arith_floor_f32((float)(y - top) / zoom_y(doc));
 }
 
 void pixel_canvas_point(const PixelWindow *window, int across, int down, int *x, int *y)
@@ -104,8 +127,8 @@ void pixel_canvas_point(const PixelWindow *window, int across, int down, int *x,
         return;
     }
     origin_read(doc, &left, &top);
-    *x = left + (int)arith_floor_f32(((float)across + 0.5f) * doc->zoom);
-    *y = top + (int)arith_floor_f32(((float)down + 0.5f) * doc->zoom);
+    *x = left + (int)arith_floor_f32(((float)across + 0.5f) * zoom_x(doc));
+    *y = top + (int)arith_floor_f32(((float)down + 0.5f) * zoom_y(doc));
 }
 
 // ---- the zoom and the scroll ----
@@ -116,8 +139,8 @@ void pixel_canvas_centered(PixelWindow *window)
     const PixelSprite *const sprite = studio_sprite(window->studio);
     if (doc != EMBED_NULL)
     {
-        doc->scroll_x = ((float)s_view.canvas.width - ((float)sprite->width * doc->zoom)) * 0.5f;
-        doc->scroll_y = ((float)s_view.canvas.height - ((float)sprite->height * doc->zoom)) * 0.5f;
+        doc->scroll_x = ((float)s_view.canvas.width - ((float)sprite->width * zoom_x(doc))) * 0.5f;
+        doc->scroll_y = ((float)s_view.canvas.height - ((float)sprite->height * zoom_y(doc))) * 0.5f;
     }
 }
 
@@ -129,9 +152,11 @@ void pixel_canvas_fitted(PixelWindow *window)
     {
         return;
     }
+    const float wide = (float)sprite->width * pixel_ratio_wide(sprite);
+    const float high = (float)sprite->height * pixel_ratio_high(sprite);
     unsigned int at = 0u;
-    while (((at + 1u) < ZOOMS) && (((float)sprite->width * s_zooms[at + 1u]) <= (float)s_view.canvas.width) &&
-           (((float)sprite->height * s_zooms[at + 1u]) <= (float)s_view.canvas.height))
+    while (((at + 1u) < ZOOMS) && ((wide * s_zooms[at + 1u]) <= (float)s_view.canvas.width) &&
+           ((high * s_zooms[at + 1u]) <= (float)s_view.canvas.height))
     {
         at += 1u;
     }
@@ -417,7 +442,12 @@ void pixel_view_ended(void)
 // the place in the window of the left edge of the pixel `across`, and of the top edge of the pixel `down`
 static int edge_x(const StudioDoc *doc, int left, float across)
 {
-    return left + (int)arith_floor_f32(across * doc->zoom);
+    return left + (int)arith_floor_f32(across * zoom_x(doc));
+}
+
+static int edge_y(const StudioDoc *doc, int top, float down)
+{
+    return top + (int)arith_floor_f32(down * zoom_y(doc));
 }
 
 // a dashed line of two colors along the edge, which shows on each ground
@@ -444,10 +474,10 @@ static void part_edges_drawn(PixelWindow *window, const PixelImage *mask, Rect p
             const int before = pixel_image_at(mask, x - 1, y, 0u) != 0u;
             const int over = pixel_image_at(mask, x, y - 1, 0u) != 0u;
             const int from_x = edge_x(doc, left, (float)x);
-            const int from_y = edge_x(doc, top, (float)y);
+            const int from_y = edge_y(doc, top, (float)y);
             if (on != before)
             {
-                ant_drawn(window, (Rect){from_x, from_y, 1, edge_x(doc, top, (float)y + 1.0f) - from_y});
+                ant_drawn(window, (Rect){from_x, from_y, 1, edge_y(doc, top, (float)y + 1.0f) - from_y});
             }
             if (on != over)
             {
@@ -483,8 +513,8 @@ static void grid_drawn(PixelWindow *window, Rect seen, Rect grid, Rect place, Co
     int left = 0;
     int top = 0;
     origin_read(doc, &left, &top);
-    if ((grid.width <= 0) || (grid.height <= 0) || (((float)grid.width * doc->zoom) < PIXELS_ZOOM) ||
-        (((float)grid.height * doc->zoom) < PIXELS_ZOOM))
+    if ((grid.width <= 0) || (grid.height <= 0) || (((float)grid.width * zoom_x(doc)) < PIXELS_ZOOM) ||
+        (((float)grid.height * zoom_y(doc)) < PIXELS_ZOOM))
     {
         return;
     }
@@ -496,7 +526,7 @@ static void grid_drawn(PixelWindow *window, Rect seen, Rect grid, Rect place, Co
     }
     for (int y = first_y; y <= (seen.y + seen.height); y += grid.height)
     {
-        pixel_box_filled(window, (Rect){place.x, edge_x(doc, top, (float)y), place.width, 1}, place, color);
+        pixel_box_filled(window, (Rect){place.x, edge_y(doc, top, (float)y), place.width, 1}, place, color);
     }
 }
 
@@ -515,9 +545,9 @@ static Rect box_placed(const StudioDoc *doc, Rect box)
     int top = 0;
     origin_read(doc, &left, &top);
     const int x = edge_x(doc, left, (float)box.x);
-    const int y = edge_x(doc, top, (float)box.y);
+    const int y = edge_y(doc, top, (float)box.y);
     return (Rect){x, y, edge_x(doc, left, (float)(box.x + box.width)) - x,
-                  edge_x(doc, top, (float)(box.y + box.height)) - y};
+                  edge_y(doc, top, (float)(box.y + box.height)) - y};
 }
 
 // the place in the window of the point of the floating box at the shares `across` and `down` of its sides
@@ -533,8 +563,8 @@ static void float_point(const StudioDoc *doc, const PixelTurn *turn, float acros
     const double off_y = (double)((down - turn->pivot_y) * turn->height);
     const double at_x = (double)(turn->x + (turn->pivot_x * turn->width)) + (off_x * cosine) - (off_y * sine);
     const double at_y = (double)(turn->y + (turn->pivot_y * turn->height)) + (off_x * sine) + (off_y * cosine);
-    *x = left + (int)arith_floor(at_x * (double)doc->zoom);
-    *y = top + (int)arith_floor(at_y * (double)doc->zoom);
+    *x = left + (int)arith_floor(at_x * (double)zoom_x(doc));
+    *y = top + (int)arith_floor(at_y * (double)zoom_y(doc));
 }
 
 #define HANDLES 8u
@@ -618,7 +648,7 @@ static void axes_drawn(PixelWindow *window, Rect place)
     }
     if ((doc->symmetry & PIXEL_SYMMETRY_Y) != 0u)
     {
-        const int y = edge_x(doc, top, (float)doc->axis_y * 0.5f);
+        const int y = edge_y(doc, top, (float)doc->axis_y * 0.5f);
         pixel_box_filled(window, (Rect){place.x, y, place.width, 1}, s_view.canvas, AXIS_COLOR);
     }
 }
@@ -687,23 +717,25 @@ static Rect canvas_stretched(PixelWindow *window, int left, int top)
 {
     const StudioDoc *const doc = studio_doc(window->studio);
     const PixelSprite *const sprite = studio_sprite(window->studio);
-    const Rect whole = {left, top, edge_x(doc, 0, (float)sprite->width), edge_x(doc, 0, (float)sprite->height)};
+    const Rect whole = {left, top, edge_x(doc, 0, (float)sprite->width), edge_y(doc, 0, (float)sprite->height)};
     const Rect place = pixel_rect_met(whole, s_view.canvas);
     if ((place.width <= 0) || (place.height <= 0))
     {
         return (Rect){0, 0, 0, 0};
     }
-    // the smallest picture that still has a pixel for each one of the window
+    const double wide = (double)zoom_x(doc);
+    const double high = (double)zoom_y(doc);
+    // the smallest picture that still has a pixel for each one of the window, along the longer side of a pixel
+    const float zoom = (float)((wide > high) ? wide : high);
     unsigned int level = 0u;
-    while ((level < PIXEL_BLOCK_SHIFT) && ((doc->zoom * (float)(2u << level)) <= 1.0f))
+    while ((level < PIXEL_BLOCK_SHIFT) && ((zoom * (float)(2u << level)) <= 1.0f))
     {
         level += 1u;
     }
     // the pixels in sight, and one more on each side, which a stretch between two pixels reads
-    const int from_x = (int)((double)(place.x - left) / (double)doc->zoom) - 1;
-    const int from_y = (int)((double)(place.y - top) / (double)doc->zoom) - 1;
-    const Rect sight = {from_x, from_y, (int)((double)place.width / (double)doc->zoom) + 4,
-                        (int)((double)place.height / (double)doc->zoom) + 4};
+    const int from_x = (int)((double)(place.x - left) / wide) - 1;
+    const int from_y = (int)((double)(place.y - top) / high) - 1;
+    const Rect sight = {from_x, from_y, (int)((double)place.width / wide) + 4, (int)((double)place.height / high) + 4};
     const ViewPicture *const picture =
         pixel_view_picture(window, pixel_rect_met(sight, (Rect){0, 0, (int)sprite->width, (int)sprite->height}), level);
     if (picture == EMBED_NULL)
@@ -712,14 +744,15 @@ static Rect canvas_stretched(PixelWindow *window, int left, int top)
     }
     // a place of the picture in 16.16 is its place in the window over the zoom, from the left top of the picture on
     const double each = 65536.0 / (double)(1u << level);
-    const double step = each / (double)doc->zoom;
+    const double step_x = each / wide;
+    const double step_y = each / high;
     PixelPlain *const shown = picture->shown;
     const Raster source = {.width = shown->width, .height = shown->height, .pixels = shown->pixels};
     (void)EMBED_CALL(raster_scale.stretched, RasterStretchedCfg, .target = window->raster, .source = &source,
-                     .from_x = (embed_i32)(((double)(place.x - left) * step) - ((double)picture->box.x * each)),
-                     .from_y = (embed_i32)(((double)(place.y - top) * step) - ((double)picture->box.y * each)),
-                     .from_width = (embed_i32)((double)place.width * step),
-                     .from_height = (embed_i32)((double)place.height * step), .place = place);
+                     .from_x = (embed_i32)(((double)(place.x - left) * step_x) - ((double)picture->box.x * each)),
+                     .from_y = (embed_i32)(((double)(place.y - top) * step_y) - ((double)picture->box.y * each)),
+                     .from_width = (embed_i32)((double)place.width * step_x),
+                     .from_height = (embed_i32)((double)place.height * step_y), .place = place);
     return place;
 }
 
@@ -732,7 +765,7 @@ static void canvas_drawn(PixelWindow *window, const PixelSprite *sprite)
     int top = 0;
     origin_read(doc, &left, &top);
     const int wide = edge_x(doc, 0, (float)sprite->width);
-    const int high = edge_x(doc, 0, (float)sprite->height);
+    const int high = edge_y(doc, 0, (float)sprite->height);
     const int turns_x = ((doc->tiled & PIXEL_TILED_X) != 0u) ? 1 : 0;
     const int turns_y = ((doc->tiled & PIXEL_TILED_Y) != 0u) ? 1 : 0;
     for (int down = -turns_y; down <= turns_y; down += 1)
@@ -851,7 +884,8 @@ static void float_pressed(const PixelWindow *window, int x, int y)
     float_point(doc, turn, turn->pivot_x, turn->pivot_y, &middle_x, &middle_y);
     const Rect box = box_placed(doc, (Rect){(int)turn->x, (int)turn->y, (int)turn->width, (int)turn->height});
     const int inside = EMBED_CALL(glass_raster_rect.rect_holds, RasterRectCfg, .rect = box, .x = x, .y = y);
-    s_view.angle_from = arith_atan2((double)(y - middle_y), (double)(x - middle_x));
+    s_view.angle_from =
+        arith_atan2((double)(y - middle_y) / (double)zoom_y(doc), (double)(x - middle_x) / (double)zoom_x(doc));
     s_view.float_held = inside ? FLOAT_MOVE : FLOAT_TURN;
 }
 
@@ -861,14 +895,15 @@ static void float_moved(PixelWindow *window, const Input *input)
     const StudioDoc *const doc = studio_doc(studio);
     PixelTurn turn = s_view.turn;
     // whole pixels alone, and thus the floating pixels keep their shape
-    const float across = arith_floor_f32(((float)(input->x - window->held_x) / doc->zoom) + 0.5f);
-    const float down = arith_floor_f32(((float)(input->y - window->held_y) / doc->zoom) + 0.5f);
+    const float across = arith_floor_f32(((float)(input->x - window->held_x) / zoom_x(doc)) + 0.5f);
+    const float down = arith_floor_f32(((float)(input->y - window->held_y) / zoom_y(doc)) + 0.5f);
     if (s_view.float_held == FLOAT_TURN)
     {
         int middle_x = 0;
         int middle_y = 0;
         float_point(doc, &turn, turn.pivot_x, turn.pivot_y, &middle_x, &middle_y);
-        const double angle = arith_atan2((double)(input->y - middle_y), (double)(input->x - middle_x));
+        const double angle = arith_atan2((double)(input->y - middle_y) / (double)zoom_y(doc),
+                                         (double)(input->x - middle_x) / (double)zoom_x(doc));
         turn.angle += (float)(((angle - s_view.angle_from) * 180.0) / ARITH_PI);
         // whole degrees, as `transform` takes them, and steps of 15 with Shift
         const float step = ((input->mods & MOD_SHIFT) != 0u) ? 15.0f : 1.0f;

@@ -8,6 +8,10 @@
 // the sides of a new sprite, and the quality of a file that loses some of the picture
 #define NEW_SIDE 32
 #define QUALITY_BEST 100u
+// the most of a side of a pixel, which a file of Aseprite keeps in a byte
+#define RATIO_MOST 255
+#define PROPERTY_ALL 0u
+#define PROPERTY_CLEAR 1u
 // the character before the end of a name
 #define PATH_POINT '.'
 
@@ -269,6 +273,44 @@ static int trimmed(const PixelCommandCfg *args)
                             : studio_refused(args->studio, STUDIO_SAY_CEL_EMPTY, EMBED_NULL);
 }
 
+// The width and the height of a pixel, and the place in the palette that is transparent. The pixels keep their places
+// in the palette, and thus another place alone shows and hides them
+static int propertied(const PixelCommandCfg *args)
+{
+    Studio *const studio = args->studio;
+    const PixelSprite *const before = studio_sprite(studio);
+    const unsigned int first = (args->what == PROPERTY_ALL) ? 2u : 0u;
+    const int wide = (first != 0u) ? pixel_word_number(args, 0u, 1) : (int)before->ratio_x;
+    const int high = (first != 0u) ? pixel_word_number(args, 1u, 1) : (int)before->ratio_y;
+    const int clear = pixel_word_number(args, first, (int)before->clear);
+    if (!pixel_words_good(args))
+    {
+        return 0;
+    }
+    if ((wide < 1) || (wide > RATIO_MOST) || (high < 1) || (high > RATIO_MOST))
+    {
+        return studio_refused(studio, STUDIO_SAY_NUMBER, args->words[((wide < 1) || (wide > RATIO_MOST)) ? 0u : 1u]);
+    }
+    if ((args->count > first) && (before->mode != PIXEL_INDEXED))
+    {
+        return studio_refused(studio, STUDIO_SAY_CLEAR_NONE, EMBED_NULL);
+    }
+    if ((args->count > first) && ((clear < 0) || (clear >= (int)before->colors)))
+    {
+        return studio_refused(studio, STUDIO_SAY_NUMBER, args->words[first]);
+    }
+    PixelSprite *const sprite = pixel_command_edit(args);
+    if (sprite == EMBED_NULL)
+    {
+        return 0;
+    }
+    // the bounds above leave no number below 0
+    sprite->ratio_x = (unsigned int)wide;
+    sprite->ratio_y = (unsigned int)high;
+    sprite->clear = (unsigned int)clear;
+    return 1;
+}
+
 static const PixelCommand s_commands[] = {
     {"new-sprite", 0u, PIXEL_COMMAND_FREE, made, 0u},
     {"open", 1u, PIXEL_COMMAND_FREE, opened, 0u},
@@ -297,6 +339,8 @@ static const PixelCommand s_commands[] = {
     {"canvas-flip-vertical", 0u, 0u, turned, PIXEL_RESHAPE_FLIP_Y},
     {"crop", 0u, 0u, cropped, 0u},
     {"trim", 0u, 0u, trimmed, 0u},
+    {"sprite-properties", 2u, 0u, propertied, PROPERTY_ALL},
+    {"transparent-color", 1u, 0u, propertied, PROPERTY_CLEAR},
 };
 
 const PixelCommandTable g_pixel_file_commands = PIXEL_COMMANDS(s_commands);

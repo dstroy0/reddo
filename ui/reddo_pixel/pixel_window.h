@@ -222,6 +222,9 @@ void pixel_canvas_centered(PixelWindow *window);
 // the zoom `zoom` with the pixel at x, y of the window at its place
 void pixel_canvas_zoomed(PixelWindow *window, float zoom, int x, int y);
 float pixel_zoom_stepped(float zoom, int by);
+// the width and the height of a pixel of the sprite over its shorter side, which is 1
+float pixel_ratio_wide(const PixelSprite *sprite);
+float pixel_ratio_high(const PixelSprite *sprite);
 void pixel_view_pressed(PixelWindow *window, const Input *input);
 void pixel_view_moved(PixelWindow *window, const Input *input);
 void pixel_view_released(PixelWindow *window, const Input *input);

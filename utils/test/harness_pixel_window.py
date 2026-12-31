@@ -73,6 +73,15 @@ STROKES = [
      ["key B", "key =", "key =", "key Alt+4", "key -", "key -", "drag 2,2 5,2", "key Alt+4", "drag 2,9 8,9",
       "key -", "key -"],
      [["pencil"], ["use-tool", "2", "2", "5", "2"], ["brush-size", "3"], ["use-tool", "2", "9", "8", "9"]]),
+    ("the pointer finds its pixels where a pixel is wide",
+     ["key B", "key Ctrl+P", "key Backspace", "key Backspace", "key Backspace", "text 2 1", "key Enter",
+      "drag 2,2 12,2", "drag 3,5 3,13"],
+     [["pencil"], ["sprite-properties", "2", "1"], ["use-tool", "2", "2", "12", "2"],
+      ["use-tool", "3", "5", "3", "13"]]),
+    ("the middle button over the palette gives the transparent color",
+     ["run color-mode-indexed", "run palette-pico-8", "key B", "drag 2,2 5,2", "middle 8", "drag 1,9 8,9"],
+     [["color-mode-indexed"], ["palette-pico-8"], ["pencil"], ["use-tool", "2", "2", "5", "2"],
+      ["transparent-color", "8"], ["use-tool", "1", "9", "8", "9"]]),
     ("the text tool puts a typed text at the press",
      ["key T", "drag 2,3", "text Hi z", "key Enter", "drag 4,6 5,8", "key Enter"],
      [["insert-text", "Hi z", "3", "5"]]),
@@ -137,6 +146,9 @@ class Window:
         if kind == "tool":
             self.run("pixel-pointer", "to", "tool", rest)
             self.run("pixel-pointer", "click")
+        elif kind == "middle":
+            self.run("pixel-pointer", "to", "color", rest)
+            self.run("pixel-pointer", "click", "middle")
         elif kind == "colors":
             places = rest.split()
             self.run("pixel-pointer", "to", "color", places[0])
