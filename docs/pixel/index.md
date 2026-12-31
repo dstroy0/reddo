@@ -42,6 +42,9 @@ Each slider then sets one part of the selected colors: red, green, blue, hue, sa
 slider moves it by one. The shading ink and the sort commands take the selected colors too. `select-colors` and
 `palette-red` with the others do the same from the command line.
 
+F2 makes a tag with the name Loop over the selected frames, and the play then repeats them. A second F2 asks for the
+name, the direction and the repeat of the tag. With no selected frames, F2 removes the loop.
+
 F8 shows the picture alone, as large as the window lets it, and F8 or Escape goes back. Ctrl+F hides the panes, and the
 tools go on working.
 

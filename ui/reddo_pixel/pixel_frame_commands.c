@@ -4,6 +4,8 @@
 // in the words of a command, as the timeline shows them
 #include "pixel_command.h"
 
+#include "text/messages/messages.h"
+
 #include "cellularum_laboro/cellularum_laboro.h"
 
 // the most milliseconds of a frame in a file of Aseprite
@@ -286,16 +288,101 @@ static int tag_made(const PixelCommandCfg *args)
     return (sprite != EMBED_NULL) && pixel_tag_added(sprite, sprite->tags, &tag);
 }
 
-static int tag_deleted(const PixelCommandCfg *args)
+// the place of the tag `name`, or the count of the tags for none
+static unsigned int tag_named(const PixelSprite *sprite, const char *name)
 {
-    const PixelSprite *const before = studio_sprite(args->studio);
-    unsigned int tag = (args->count == 0u) ? studio_tag_at(before, studio_doc(args->studio)->frame) : 0u;
-    while ((args->count != 0u) && (tag < before->tags) &&
-           !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = pixel_tag(before, tag).name, .other = args->words[0],
-                       .cap = PIXEL_NAME))
+    unsigned int tag = 0u;
+    while ((tag < sprite->tags) && !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = pixel_tag(sprite, tag).name,
+                                               .other = name, .cap = PIXEL_NAME))
     {
         tag += 1u;
     }
+    return tag;
+}
+
+// The frames of the selection, or from the first word to the second, as the tag with the name of a loop. Without a
+// selection it removes such a tag. Where the tag has these frames already, the window asks for its properties
+static int loop_set(const PixelCommandCfg *args)
+{
+    const PixelSprite *const before = studio_sprite(args->studio);
+    const char *const name = command_line_message(PIXEL_LOOP_NAME);
+    const StudioRange range = studio_range(args->studio);
+    const unsigned int from = word_frame(args, 0u, range.frame_from);
+    const unsigned int to = word_frame(args, 1u, (args->count == 1u) ? from : range.frame_to);
+    const unsigned int at = tag_named(before, name);
+    const int off = (at < before->tags) && (args->count == 0u) && (range.kind == STUDIO_RANGE_NONE);
+    if (!pixel_words_good(args) || (to < from))
+    {
+        return studio_refused(args->studio, STUDIO_SAY_WORDS, args->name);
+    }
+    PixelTag tag = {.direction = PIXEL_FORWARD, .note = {.color = args->studio->fore}};
+    pixel_name_put(tag.name, PIXEL_NAME, name);
+    if (at < before->tags)
+    {
+        tag = pixel_tag(before, at);
+        if (!off && (tag.from == from) && (tag.to == to))
+        {
+            return studio_refused(args->studio, STUDIO_SAY_LOOP_SET, EMBED_NULL);
+        }
+    }
+    tag.from = from;
+    tag.to = to;
+    PixelSprite *const sprite = pixel_command_edit(args);
+    if (sprite == EMBED_NULL)
+    {
+        return 0;
+    }
+    if (off)
+    {
+        pixel_tag_removed(sprite, at);
+        return 1;
+    }
+    if (at < sprite->tags)
+    {
+        pixel_tag_put(sprite, at, &tag);
+        return 1;
+    }
+    return pixel_tag_added(sprite, sprite->tags, &tag);
+}
+
+// the name, the way and the repeat of a tag. Those with no word stay
+static int tag_changed(const PixelCommandCfg *args)
+{
+    const PixelSprite *const before = studio_sprite(args->studio);
+    const unsigned int at = tag_named(before, args->words[0]);
+    if (at >= before->tags)
+    {
+        return studio_refused(args->studio, STUDIO_SAY_TAG_UNKNOWN, args->words[0]);
+    }
+    PixelTag tag = pixel_tag(before, at);
+    if (args->count > 1u)
+    {
+        pixel_name_put(tag.name, PIXEL_NAME, args->words[1]);
+    }
+    if (args->count > 2u)
+    {
+        tag.direction = pixel_word_code(PIXEL_WORDS_DIRECTION, args->words[2], pixel_length(args->words[2]));
+    }
+    const int repeat = pixel_word_number(args, 3u, (int)tag.repeat);
+    if (!pixel_words_good(args) || (tag.direction == PIXEL_NONE) || (repeat < 0))
+    {
+        return studio_refused(args->studio, STUDIO_SAY_WORDS, args->name);
+    }
+    tag.repeat = (unsigned int)repeat;
+    PixelSprite *const sprite = pixel_command_edit(args);
+    if (sprite == EMBED_NULL)
+    {
+        return 0;
+    }
+    pixel_tag_put(sprite, at, &tag);
+    return 1;
+}
+
+static int tag_deleted(const PixelCommandCfg *args)
+{
+    const PixelSprite *const before = studio_sprite(args->studio);
+    const unsigned int tag = (args->count == 0u) ? studio_tag_at(before, studio_doc(args->studio)->frame)
+                                                 : tag_named(before, args->words[0]);
     if (tag >= before->tags)
     {
         return studio_refused(args->studio, STUDIO_SAY_TAG_UNKNOWN, (args->count != 0u) ? args->words[0] : "");
@@ -371,6 +458,8 @@ static const PixelCommand s_commands[] = {
     {"frame-duration", 1u, 0u, timed, 0u},
     {"new-tag", 1u, 0u, tag_made, 0u},
     {"delete-tag", 0u, 0u, tag_deleted, 0u},
+    {"set-loop-section", 0u, 0u, loop_set, 0u},
+    {"tag-properties", 2u, 0u, tag_changed, 0u},
     {"reverse-frames", 0u, 0u, reversed, 0u},
     {"move-frame", 1u, 0u, moved, 0u},
 };

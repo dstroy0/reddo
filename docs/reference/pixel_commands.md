@@ -134,7 +134,7 @@ for the command line and for a macro, and its arguments. An argument in square b
 
 | Command | Keys | Name |
 |---|---|---|
-| Properties > Name | `F2` | `layer-name <name>` |
+| Properties > Name | `Shift+P` | `layer-name <name>` |
 | Properties > Opacity |  | `layer-opacity <opacity>` |
 | Properties > Opacity 25% | `Shift+1` | `layer-opacity-25` |
 | Properties > Opacity 50% | `Shift+2` | `layer-opacity-50` |
@@ -181,6 +181,8 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Clear Cel |  | `delete-cel` |
 | Delete Frame | `Alt+C` | `delete-frame` |
 | Tags > New Tag |  | `new-tag <name> [from] [to] [direction] [repeat]` |
+| Tags > Set Loop Section | `F2` | `set-loop-section [from] [to]` |
+| Tags > Tag Properties |  | `tag-properties <tag> <name> [direction] [repeat]` |
 | Tags > Delete Tag |  | `delete-tag [name]` |
 | Jump To > First Frame | `Home` | `first-frame` |
 | Jump To > Previous Frame | `Left` or `,` | `previous-frame` |

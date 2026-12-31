@@ -89,6 +89,17 @@ int pixel_window_command(const char *name, const char *const *words, unsigned in
         pixel_prompt_opened(window, "save-as");
         return 1;
     }
+    // the second press of the key of a loop asks for the name that the tag gets
+    if (asking && !ran && (studio->said == STUDIO_SAY_LOOP_SET))
+    {
+        pixel_prompt_opened(window, "tag-properties");
+        VerbaLinea line = mmgr_line_over(window->prompt.text, EMBED_SIZEOF(window->prompt.text));
+        mmgr_line_put(&line, command_line_message(PIXEL_LOOP_NAME));
+        mmgr_line_put(&line, " ");
+        (void)mmgr_line_finish(&line);
+        window->prompt.length = pixel_length(window->prompt.text);
+        return 1;
+    }
     pixel_window_told(window);
     return ran;
 }

@@ -189,7 +189,7 @@
       "title": "menu.layer",
       "items": [
         { "label": "menu.layer.properties", "items": [
-            { "label": "menu.layer.properties.layer-name", "command": "layer-name", "args": "<name>", "keys": "F2" },
+            { "label": "menu.layer.properties.layer-name", "command": "layer-name", "args": "<name>", "keys": "Shift+P" },
             { "label": "menu.layer.properties.layer-opacity", "command": "layer-opacity", "args": "<opacity>" },
             { "label": "menu.layer.properties.layer-opacity-25", "command": "layer-opacity-25", "keys": "Shift+1" },
             { "label": "menu.layer.properties.layer-opacity-50", "command": "layer-opacity-50", "keys": "Shift+2" },
@@ -253,6 +253,8 @@
         "-",
         { "label": "menu.frame.tags", "items": [
             { "label": "menu.frame.tags.new-tag", "command": "new-tag", "args": "<name> [from] [to] [direction] [repeat]" },
+            { "label": "menu.frame.tags.set-loop-section", "command": "set-loop-section", "args": "[from] [to]", "keys": "F2" },
+            { "label": "menu.frame.tags.tag-properties", "command": "tag-properties", "args": "<tag> <name> [direction] [repeat]" },
             { "label": "menu.frame.tags.delete-tag", "command": "delete-tag", "args": "[name]" }
           ]
         },

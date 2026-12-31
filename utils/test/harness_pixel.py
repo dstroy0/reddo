@@ -207,7 +207,7 @@ def texted(program):
     return refusal or ("" if colors == {(0x20, 0x60, 0xc0, 0xff)} else "the text has the colors %s" % sorted(colors))
 
 
-def palette_alike(program, first, other):
+def sprites_alike(program, first, other):
     """The files of the sprites that two lists of commands give. The palette with its alpha is in them."""
     kept = []
     for at, lines in enumerate((first, other)):
@@ -218,7 +218,7 @@ def palette_alike(program, first, other):
             return said
         with open(path, encoding="utf-8") as handle:
             kept.append(handle.read())
-    return "" if kept[0] == kept[1] else "the palettes differ"
+    return "" if kept[0] == kept[1] else "the sprites differ"
 
 
 def grid_moved(program):
@@ -268,8 +268,15 @@ def studio_checked(names, program):
                   [tones + ["select-colors 3", "palette-alpha 0"], tones + ["palette-color 3 33669900"]],
                   [tones + ["palette-value 20 3 3"], tones + ["palette-color 3 112233"]]]
         for at, (short, long) in enumerate(colors):
-            checks.append(("a part of the selected colors, %d" % (at + 1), lambda short=short, long=long: palette_alike(
+            checks.append(("a part of the selected colors, %d" % (at + 1), lambda short=short, long=long: sprites_alike(
                 program, short, long)))
+        frames = ["new-frame", "new-frame", "new-frame"]
+        loops = [["set-loop-section 2 3"], ["new-tag Loop 2 3"]], [
+            ["select-frames 2 3", "set-loop-section", "tag-properties Loop walk reverse 4"], ["new-tag walk 2 3 reverse 4"]], [
+            ["go-to-frame 2", "set-loop-section", "set-loop-section"], []]
+        for at, (short, long) in enumerate(loops):
+            checks.append(("the loop section, %d" % (at + 1), lambda short=short, long=long: sprites_alike(
+                program, frames + short, frames + long)))
         checks.append(("a text of blanks is refused",
                        lambda: refused(program, "The text has no pixels", *sprite, "--run", "insert-text", "  ")))
         checks.append(("a font that is not there is refused",

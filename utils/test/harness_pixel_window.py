@@ -77,6 +77,10 @@ STROKES = [
       "drag 1,5 12,5", "key F4"],
      [["select-colors", "5", "7"], ["palette-green", "255"], ["foreground-color", "d9ff66"], ["pencil"],
       ["use-tool", "1", "1", "12", "1"], ["foreground-color", "eeff9a"], ["use-tool", "1", "5", "12", "5"]]),
+    ("the second F2 names the tag of the loop section",
+     ["key B", "drag 3,5 9,5", "key Alt+N", "run select-frames 2", "key F2", "key F2", "text run", "key Enter",
+      "run delete-tag run", "key Alt+C"],
+     [["pencil"], ["use-tool", "3", "5", "9", "5"]]),
     ("a key makes a layer below",
      ["key B", "drag 2,2 9,2", "key Space+Shift+N", "key X", "drag 5,1 5,6"],
      [["pencil"], ["swap-colors"], ["use-tool", "5", "1", "5", "6"], ["new-layer"], ["swap-colors"],
@@ -149,6 +153,8 @@ class Window:
                 done, _ = self.door.run("pixel-pointer", ["to", "item", rest])
                 if done:
                     self.run("pixel-pointer", "click")
+        elif kind == "run":
+            self.run(*rest.split())
         else:
             self.run("pixel-input", step)
 
