@@ -38,9 +38,10 @@ while (ROOT != os.path.dirname(ROOT)) and not os.path.isfile(os.path.join(ROOT, 
 TREES = ("includes", "ui")
 READ = os.path.join(ROOT, "utils", "maint", "source", "bounds_read.tsv")
 DATABASE = os.path.join(ROOT, "build", "bounds", "compile_commands.json")
-START = re.compile(r"memor\.cpy\(\s*&\(MemoriaCfg\)\s*\{")
+# a call has its record as &(MemoriaCfg){...}, or through EMBED_CALL as the words after MemoriaCfg
+START = re.compile(r"memor\.cpy(?:\(\s*&\(MemoriaCfg\)\s*\{|\s*,\s*MemoriaCfg\s*,)")
 FIELD = re.compile(r"\.(dst|src|bytes)\s*=\s*")
-UNBOUNDED = re.compile(r"cellul\.len\(\s*&\(CatenaFinitaCfg\)\s*\{[^{}]*\.cap\s*=\s*POOL_BYTES")
+UNBOUNDED = re.compile(r"cellul\.len(?:\(\s*&\(CatenaFinitaCfg\)\s*\{|\s*,\s*CatenaFinitaCfg\s*,)[^{};]*\.cap\s*=\s*POOL_BYTES")
 HEAD = re.compile(r"^(?:static |EMBED_INLINE )?(?:const )?[A-Za-z_][\w ]*?\**\s*\**(\w+)"
                   r"\((?:const )?[\w ]+\*?\s*\w*\)\s*$", re.M)
 CEILING = re.compile(r"^# unread ceiling: (\d+)$")
@@ -52,12 +53,12 @@ def squash(text):
 
 
 def balanced(text, at):
-    """the text from `at`, just past an opening brace, to the brace that closes it"""
+    """the text from `at`, just past the opening of a record, to the bracket that closes it"""
     depth = 1
     for end in range(at, len(text)):
-        if text[end] == "{":
+        if text[end] in "({[":
             depth += 1
-        elif text[end] == "}":
+        elif text[end] in ")}]":
             depth -= 1
             if depth == 0:
                 return text[at:end]
@@ -114,7 +115,7 @@ def candidates():
             for name in sorted(names):
                 if not name.endswith(".c"):
                     continue
-                path = os.path.relpath(os.path.join(folder, name), ROOT)
+                path = os.path.relpath(os.path.join(folder, name), ROOT).replace(os.sep, "/")
                 text = open(os.path.join(ROOT, path), encoding="utf-8", errors="replace").read()
                 seen = {}
                 for match in START.finditer(text):
@@ -165,8 +166,8 @@ def database():
     for entry in json.load(open(DATABASE, encoding="utf-8")):
         words = entry.get("arguments") or entry["command"].split()
         path = os.path.normpath(os.path.join(entry["directory"], entry["file"]))
-        flags[os.path.relpath(path, ROOT)] = [word for word in words[1:] if not word.endswith((".c", ".o"))
-                                              and word not in ("-c", "-o")]
+        flags[os.path.relpath(path, ROOT).replace(os.sep, "/")] = [
+            word for word in words[1:] if not word.endswith((".c", ".o")) and word not in ("-c", "-o")]
     return flags
 
 
