@@ -323,7 +323,11 @@ unsigned int play_images_read(Reddo2dPlay *play, const CellOwner *owner)
         const Reddo2dSceneImage *const named = &play->scene.images[image];
         const int baked = image_baked(play, image);
         play->images[image] = baked ? play->pages[named->file][named->part] : play->images[image];
-        const unsigned int answer = baked ? REDDO2D_READ : image_read(play, image, owner);
+        const unsigned int read = baked ? REDDO2D_READ : image_read(play, image, owner);
+        const unsigned int base = image_companion(play, image) ? named->part : image;
+        const unsigned int svg = image_is_svg(play->scene.images[base].path) ? 1u : 0u;
+        const unsigned int answer =
+            (read == REDDO2D_READ) ? play_image_uprighted(play, image, base, svg, owner) : read;
         if (answer != REDDO2D_READ)
         {
             return answer;

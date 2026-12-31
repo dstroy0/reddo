@@ -1093,9 +1093,9 @@ static void refusals_checked(void)
 {
     unsigned int line = 0u;
     EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_map, .owner = g_view_owner);
-    check_that((atlas_of("a.png\nsize: 8, 8\nturned\n  bounds: 0, 0, 4, 4\n  rotate: 90\n") == REDDO2D_READ) &&
+    check_that((atlas_of("a.png\nsize: 8, 8\nturned\n  bounds: 0, 0, 4, 4\n  rotate: 45\n") == REDDO2D_READ) &&
                    (map_of(s_map_text) == REDDO2D_READ) && (scene_of(&line) == REDDO2D_RANGE) && (line == 3u),
-               "a turned region does not draw, at the line of its atlas");
+               "a region that turns by no whole quarter does not draw, at the line of its atlas");
     EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_map, .owner = g_view_owner);
     check_that(
         (atlas_of(s_atlas_text) == REDDO2D_READ) &&

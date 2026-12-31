@@ -1,18 +1,11 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // atlas_unpack.c: the read of the atlas, and the write of each of its images. One page is in the pool at once, and its
-// images go out before the next page comes in.
-//
-// The turn of a region is against the clock. The pixel at `i` across and `j` down of an image of `width` by `height`
-// lies on its page at one of these places:
-// - with no turn: `i` across and `j` down.
-// - at 90: `j` across and `width - 1 - i` down.
-// - at 180: `width - 1 - i` across and `height - 1 - j` down.
-// - at 270: `height - 1 - j` across and `i` down
+// images go out before the next page comes in. A turned region reads through its walk (atlas_turn.h)
 #include "atlas_unpack.h"
 #include "art.h"
 #include "atlas.h"
-#include "base/arith/arith.h"
+#include "atlas_turn.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "export_internal.h"
 #include "graphics/raster/raster_straight.h"
@@ -79,33 +72,14 @@ static int unpack_name_inside(const char *name)
     return inside;
 }
 
-// The place on the page of the pixel `across`, `down` of the region, turned by `quarters` quarters against the clock
-static embed_word unpack_place(const Reddo2dAtlasRegion *region, unsigned int quarters, unsigned int across,
-                               unsigned int down, unsigned int stride)
-{
-    const unsigned int right = region->width - 1u - across;
-    const unsigned int foot = region->height - 1u - down;
-    const unsigned int x[4] = {across, down, right, foot};
-    const unsigned int y[4] = {down, right, foot, across};
-    // a place is inside the page, as the caller checks, and its product fits a size
-    return ((embed_word)(region->y + y[quarters]) * stride) + region->x + x[quarters];
-}
-
 // The pixels of `region` put on the image `raster`, whose first pixel is `edge` pixels inside. The colors are straight
 // where `straight` is 1. 1, or 0 for a region past its page or past its image, or with a wrong turn
 static int unpack_pixels_put(const AtlasUnpack *unpack, const Reddo2dAtlasRegion *region, unsigned int straight,
                              unsigned int edge, const Raster *raster)
 {
-    // a turn is from 0 to below 360 degrees
-    const float turns = region->rotate / 90.0f;
-    const unsigned int quarters = (unsigned int)arith_floor_f32(turns);
-    const int turned = (quarters % 2u) != 0u;
-    const unsigned long long wide = turned ? region->height : region->width;
-    const unsigned long long tall = turned ? region->width : region->height;
+    const AtlasTurn turn = atlas_turn_of(region, unpack->page.width, unpack->page.height);
     const long long top = (long long)region->original_height - region->offset_y - region->height;
-    const int inside = (turns == (float)quarters) && (quarters < 4u) && ((region->x + wide) <= unpack->page.width) &&
-                       ((region->y + tall) <= unpack->page.height) && (region->offset_x >= 0) && (top >= 0) &&
-                       (region->offset_y >= 0) &&
+    const int inside = (turn.inside != 0u) && (region->offset_x >= 0) && (top >= 0) && (region->offset_y >= 0) &&
                        (((unsigned long long)region->offset_x + region->width) <= region->original_width);
     if (!inside)
     {
@@ -115,9 +89,11 @@ static int unpack_pixels_put(const AtlasUnpack *unpack, const Reddo2dAtlasRegion
     {
         // the offsets are not below 0, as the check above gives, and the box is inside the image
         Color *const row = raster->pixels + (((embed_word)top + edge + line) * raster->width) + edge + region->offset_x;
+        // a side of a page is far below 2 to the power 31, and thus each step of the walk fits the word
+        const Color *const source = unpack->page.pixels + turn.first + ((embed_i64)line * turn.down);
         for (unsigned int at = 0u; at < region->width; at += 1u)
         {
-            const Color color = unpack->page.pixels[unpack_place(region, quarters, at, line, unpack->page.width)];
+            const Color color = source[(embed_i64)at * turn.across];
             row[at] = (straight != 0u) ? raster_straight(color) : color;
         }
     }

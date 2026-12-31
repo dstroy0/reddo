@@ -40,6 +40,14 @@ unsigned int play_refused(Reddo2dPlay *play, const char *path, unsigned int line
 // Other answers put a refusal into the play at the file, the skeleton or its art (play.c)
 unsigned int play_sheet_baked(Reddo2dPlay *play, unsigned int file, const char *path, unsigned int scale,
                               unsigned int live, Raster *pages, Raster *companions, const CellOwner *owner);
+// The turned regions of the image `image` of `play` put upright into rows below its pixels. `base` is the image itself,
+// or the page whose normal map or mask it is. Each frame of the page takes its new place, and the frames of a companion
+// stay. An image with no turned region stays as it is.
+//
+// `svg` is 1 where the file of the page is an SVG. The answer is REDDO2D_READ, or a refusal put into the play. It is
+// REDDO2D_RANGE for a region past its page or with a turn that is no whole quarter, and for one on an SVG (play_turn.c)
+unsigned int play_image_uprighted(Reddo2dPlay *play, unsigned int image, unsigned int base, unsigned int svg,
+                                  const CellOwner *owner);
 // Each PNG image of the scene of `play` read, its colors multiplied by their alpha. An SVG image waits for
 // play_images_drawn. The answer is REDDO2D_READ, or a refusal put into the play (play_image.c)
 unsigned int play_images_read(Reddo2dPlay *play, const CellOwner *owner);

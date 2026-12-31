@@ -8,6 +8,8 @@
 // The normal map and the mask of the image of a skeleton come with its bake, at the handles of its page. At a
 // larger scale they come with the bake at that scale, and a page past those of the scale 1 names its own.
 //
+// A turned region of an atlas draws upright, and so does its normal map.
+//
 // A tileset with an SVG image paints it once at each scale. A sprite caster on an SVG page traces that page painted at
 // the scale 1. The JSON or the binary of a skeleton of Spine imports, its atlas cuts into its art, then it bakes. Last,
 // a file that is not there and a line that does not read each stop the play at the path and the line. A sound reads
@@ -129,13 +131,9 @@ static void text_written(const char *relative, const char *text)
     (void)platform_file_written(path, text, length_of(text));
 }
 
-// a PNG of `width` by `height` in `color` written to the file `relative` of the folder of the check
-static void png_file_put(const char *relative, unsigned int width, unsigned int height, Color color)
+// the `width` by `height` pixels of the check written as a PNG to the file `relative` of the folder of the check
+static void pixels_file_put(const char *relative, unsigned int width, unsigned int height)
 {
-    for (unsigned int at = 0u; at < width * height; at += 1u)
-    {
-        s_pixels[at] = color;
-    }
     const Raster raster = {width, height, s_pixels, EMBED_NULL, 0ULL, 0ULL, {0, 0, 0, 0}};
     unsigned long long size = 0ULL;
     (void)EMBED_CALL(reddo2d_png_written, Reddo2dPngCfg, .width = width, .height = height, .raster = &raster,
@@ -143,6 +141,16 @@ static void png_file_put(const char *relative, unsigned int width, unsigned int 
     char path[PATH_MAX_LEN];
     path_of(relative, path);
     (void)platform_file_written(path, s_png, size);
+}
+
+// a PNG of `width` by `height` in `color` written to the file `relative` of the folder of the check
+static void png_file_put(const char *relative, unsigned int width, unsigned int height, Color color)
+{
+    for (unsigned int at = 0u; at < width * height; at += 1u)
+    {
+        s_pixels[at] = color;
+    }
+    pixels_file_put(relative, width, height);
 }
 
 // the play of the game of the check made: the answer
@@ -626,6 +634,103 @@ static void spine_binary_checked(void)
                "a binary of Spine that ends too early stops the play at its path");
 }
 
+// The page of the turned regions, 8 by 4. An image of 3 by 2 lies on it three times: turned by 270 at 1, 0, by 90 at
+// 3, 0, and by 180 at 5, 0. A region with no turn has the row below, and a region of no pixels turns too
+static const char s_turned_atlas[] = "t.png\nsize: 8, 4\n"
+                                     "none\n  bounds: 0, 0, 0, 0\n  rotate: 90\n"
+                                     "row\n  bounds: 0, 3, 8, 1\n"
+                                     "turn\n  bounds: 1, 0, 3, 2\n  rotate: 270\n  index: 0\n"
+                                     "turn\n  bounds: 3, 0, 3, 2\n  rotate: 90\n  index: 1\n"
+                                     "turn\n  bounds: 5, 0, 3, 2\n  rotate: 180\n  index: 2\n";
+
+// the color of the pixel `across`, `down` of the image of 3 by 2 at the turn `turn`, with the blue `blue`
+static Color turned_color(unsigned int turn, unsigned int across, unsigned int down, unsigned int blue)
+{
+    return 0xff000000u | ((0x10u + (0x20u * turn)) << 16u) | ((1u + across + (3u * down)) << 8u) | blue;
+}
+
+// the page of the turned regions written to `relative`, with the blue `blue` in each of its images
+static void turned_page_put(const char *relative, unsigned int blue)
+{
+    for (unsigned int at = 0u; at < 32u; at += 1u)
+    {
+        s_pixels[at] = 0xff000000u | at;
+    }
+    for (unsigned int down = 0u; down < 2u; down += 1u)
+    {
+        for (unsigned int across = 0u; across < 3u; across += 1u)
+        {
+            s_pixels[(across * 8u) + 1u + (1u - down)] = turned_color(0u, across, down, blue);
+            s_pixels[((2u - across) * 8u) + 3u + down] = turned_color(1u, across, down, blue);
+            s_pixels[((1u - down) * 8u) + 5u + (2u - across)] = turned_color(2u, across, down, blue);
+        }
+    }
+    pixels_file_put(relative, 8u, 4u);
+}
+
+// The count of the pixels of `raster` that the three drawn frames of the turned regions show upright. The drawn set is
+// at the whole scale `scale`, and the images have the blue `blue`
+static unsigned int turned_shown(const Raster *raster, unsigned int scale, unsigned int blue)
+{
+    unsigned int same = 0u;
+    for (unsigned int turn = 0u; turn < 3u; turn += 1u)
+    {
+        const Reddo2dSceneFrame *const frame = &s_play.scene.drawn_frames[2u + turn];
+        const int whole = (frame->width == (3u * scale)) && (frame->height == (2u * scale)) &&
+                          ((frame->source_x + frame->width) <= raster->width) &&
+                          ((frame->source_y + frame->height) <= raster->height);
+        for (unsigned int at = 0u; whole && (at < (6u * scale * scale)); at += 1u)
+        {
+            const unsigned int across = at % (3u * scale);
+            const unsigned int down = at / (3u * scale);
+            const Color color =
+                raster->pixels[((embed_word)(frame->source_y + down) * raster->width) + frame->source_x + across];
+            same += (color == turned_color(turn, across / scale, down / scale, blue)) ? 1u : 0u;
+        }
+    }
+    return same;
+}
+
+// A turned region of an atlas draws upright, at each quarter and at each scale of the window. The normal map of the page
+// has the same places. The pixels of the page stay where they are, for a region that does not turn. A region past its
+// page stops the play at the line of the region. A turned region on an SVG stops it at the path of the SVG
+static void turned_checked(void)
+{
+    const embed_word before = mmgr_owner_in_use(g_view_owner);
+    text_written("game.game", "game play\nview 32 24\natlas t t.atlas\nobject hero sprite_index t.turn\n");
+    text_written("t.atlas", s_turned_atlas);
+    turned_page_put("t.png", 0u);
+    turned_page_put("t_n.png", 9u);
+    check_that(play_of() == REDDO2D_READ, "an atlas with turned regions plays");
+    const unsigned int page = image_of("t.png");
+    const Raster *const drawn = &s_play.drawn[(page != REDDO2D_NONE) ? page : 0u];
+    check_that((page != REDDO2D_NONE) && (turned_shown(drawn, 1u, 0u) == 18u),
+               "a region turned by 270, by 90 and by 180 each draws upright");
+    const Reddo2dSceneFrame *const row = &s_play.scene.drawn_frames[1];
+    check_that((row->source_x == 0u) && (row->source_y == 3u) && (row->width == 8u) &&
+                   (drawn->pixels[((embed_word)3u * drawn->width) + 7u] == 0xff00001fu),
+               "a region with no turn keeps its place on the page");
+    const Raster *const normals = drawn_companion(REDDO2D_COMPANION_NORMALS, &s_play.scene.drawn_frames[2]);
+    check_that((normals != EMBED_NULL) && (normals->width == drawn->width) && (normals->height == drawn->height) &&
+                   (turned_shown(normals, 1u, 9u) == 18u),
+               "the normal map of the page has the turned regions at the same places");
+    check_that((scaled_to(3u) == REDDO2D_READ) && (turned_shown(drawn, 3u, 0u) == 162u),
+               "at the scale 3 the turned regions draw upright");
+    EMBED_CALL(reddo2d_play.ended, Reddo2dPlayCfg, .play = &s_play, .owner = g_view_owner);
+    check_that(mmgr_owner_in_use(g_view_owner) == before, "each cell of a page with turned regions goes back");
+    png_file_put("t_n.png", 2u, 2u, CHECK_FLAT);
+    check_that((play_of() == REDDO2D_RANGE) && refused_at("t_n.png"),
+               "a normal map of another size than its page stops the play at its path");
+    text_written("t.atlas", "t.png\nsize: 8, 4\nwide\n  bounds: 7, 0, 3, 2\n  rotate: 90\n");
+    check_that((play_of() == REDDO2D_RANGE) && refused_at("t.atlas") && (s_play.line == 3u),
+               "a turned region past its page stops the play at its line");
+    text_written("t.atlas", "t.svg\nsize: 8, 4\nwide\n  bounds: 0, 0, 3, 2\n  rotate: 90\n");
+    text_written("t.svg", "<svg width=\"8\" height=\"4\"><rect width=\"8\" height=\"4\" fill=\"#f00\"/></svg>");
+    check_that((play_of() == REDDO2D_RANGE) && refused_at("t.svg"),
+               "a turned region on an SVG stops the play at the path of the SVG");
+    check_that(mmgr_owner_in_use(g_view_owner) == before, "each refusal gives back its cells");
+}
+
 static void refusals_checked(void)
 {
     text_written("game.game", "game play\nview 32 24\natlas a gone.atlas\n");
@@ -726,6 +831,7 @@ int program_main(int word_count, char **words)
     spine_checked();
     spine_beside_checked();
     spine_binary_checked();
+    turned_checked();
     refusals_checked();
     sounds_checked();
     lossy_page_checked();

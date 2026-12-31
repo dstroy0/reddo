@@ -105,12 +105,13 @@ void reddo2d_scene_framed(const Reddo2dSceneCfg *args)
 }
 
 // The frame of `region` put at the end of the frames of `scene`, its page the image `image`. A new sprite takes the
-// box of the frame and its time into `made`. The answer is REDDO2D_READ, REDDO2D_RANGE for a turned region, or
-// REDDO2D_TABLE_FULL
+// box of the frame and its time into `made`. The play puts a turned region upright, and gives the frame its place then
+// (play_turn.c). The answer is REDDO2D_READ, REDDO2D_RANGE for a turn that is no whole quarter, or REDDO2D_TABLE_FULL
 static unsigned int scene_frame_put(Reddo2dScene *scene, const Reddo2dAtlasRegion *region, unsigned int image,
                                     unsigned int speed, SceneSprite *made)
 {
-    if (region->rotate != 0.0f)
+    // the read keeps a turn from 0 to below 360 degrees, and so the cast gives the quarters 0 to 3
+    if (region->rotate != (90.0f * (float)(unsigned int)(region->rotate / 90.0f)))
     {
         return REDDO2D_RANGE;
     }

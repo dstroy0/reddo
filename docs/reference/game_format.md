@@ -208,7 +208,11 @@ index. The bake of a skeleton names each region `<skeleton>.<animation>`. Thus a
 
 The origin of a frame is the pivot of its region. A region with no pivot has its origin at the top left of its
 frame before the trim. The `duration` of the first region gives the time of each frame, and a sprite with none
-moves a frame each step. A region that turns does not draw, and the game stops at its start.
+moves a frame each step.
+
+A packer can turn a region to save room on its page, with `rotate: true` or `rotate` and 90, 180 or 270 degrees. The
+game draws such a region upright, and its normal map and its mask too. A turn by other degrees stops the game at its
+start, and so does a turned region on a page that is an SVG.
 
 ## Tilemaps
 
