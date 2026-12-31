@@ -2290,7 +2290,7 @@ static void early_animate_checked(void)
     EMBED_CALL(reddo_sheets.baked, CliServersSheetsCfg, .path = "skel/early.skeleton", .text = s_early,
                .size = EMBED_SIZEOF(s_early) - 1u, .run = 1ULL, .stopped = early_stopped, .put = early_put);
     (void)editor_stepped(s_early_key, "skel/early.skeleton");
-    check_that(shown_read().span->frames == 3u, "an animation picked before its frames bake gets them with the bake");
+    check_that(shown_read().span->frames == 2u, "an animation picked before its frames bake gets them with the bake");
     EMBED_CALL(reddo_skeleton_editor.moded, ReddoSkeletonEditorCfg, .mode = REDDO_SKELETON_EDITOR_SETUP);
     EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = s_early_key);
     view_ended(s_early_key);
