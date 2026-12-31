@@ -34,6 +34,7 @@ difference passes, whatever its size. A part that reddo does not know stays in t
 | Defold, 22 ends | the specification of the protobuf text format, and the `.proto` files and the build code of Defold | proved, 1809 of 1809 | its atlases and tile sources, with their animations |
 | RPG Maker MV and MZ, `.json` | the public files of its editor | proved, 203 of 203 | nothing yet |
 | RPG Maker XP, VX and VX Ace, in the Marshal format of Ruby | the document of the format and `marshal.c` of Ruby | proved, 188 of 188 | nothing yet |
+| RPG Maker 2000 and 2003, `.lmu`, `.ldb` and `.lmt` | the tables and the code of liblcf | proved, 169 of 169 | nothing yet |
 | GIF | the GIF89a specification | only in. 72 of 75 files of a public test suite have each pixel | its frames |
 | Animated PNG | the PNG standard, third edition | only in. 35 of 35 files of the web platform tests have each pixel | its frames |
 | GameMaker, `.yy` | the public files of GameMaker, checked with its ResourceTool | proved on the three sets that the [ledger](ledger.md) counts | the rooms as maps |
@@ -46,4 +47,6 @@ difference passes, whatever its size. A part that reddo does not know stays in t
 | Godot | the binary files `.scn` and `.res`, `project.godot`, and a comment inside a value | a refusal |
 | Defold | the flip of an animation, in the atlas of a game | a note. The text keeps it |
 | Defold | a collection or a tile map as a map that a game plays | the text alone |
+| RPG Maker 2000 and 2003 | the encoding of the texts, which a file does not tell | each byte past the plain letters stays as its hex |
+| RPG Maker 2000 and 2003 | the saved games, `.lsd` | a refusal |
 | Phaser 4 | an image on no page, in the atlas of a game | a refusal with its line |

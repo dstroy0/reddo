@@ -36,6 +36,7 @@
 #include "../../includes/reddo/reddo2d/image_file.h"
 #include "../../includes/reddo/reddo2d/import_record.h"
 #include "../../includes/reddo/reddo2d/json_text.h"
+#include "../../includes/reddo/reddo2d/lcf_text.h"
 #include "../../includes/reddo/reddo2d/line_text.h"
 #include "../../includes/reddo/reddo2d/map_convert.h"
 #include "../../includes/reddo/reddo2d/map_json.h"
@@ -231,11 +232,19 @@ static unsigned int asset_font_exported(AssetTrip *trip)
                       .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
 }
 
-// the ends of the files of RPG Maker with JSON, which come before those with the Marshal format of Ruby
+// The ends of the files of RPG Maker with JSON. Those with the Marshal format of Ruby come after them, and then those
+// of RPG Maker 2000
 #define ASSET_RPGMAKER_JSON 7u
+#define ASSET_RPGMAKER_RUBY 10u
 
 static unsigned int asset_rpgmaker_imported(AssetTrip *trip)
 {
+    if (trip->root >= ASSET_RPGMAKER_RUBY)
+    {
+        return EMBED_CALL(reddo2d_lcf_text.imported, Reddo2dLcfTextCfg, .text = trip->bytes, .length = trip->length,
+                          .text_out = trip->text, .notes_out = trip->notes, .owner = g_reddo_owner,
+                          .line_out = &trip->line);
+    }
     if (trip->root >= ASSET_RPGMAKER_JSON)
     {
         return EMBED_CALL(reddo2d_ruby_text.imported, Reddo2dRubyTextCfg, .text = trip->bytes, .length = trip->length,
@@ -252,6 +261,12 @@ static unsigned int asset_text_end(const AssetTrip *trip, const char *word);
 static unsigned int asset_rpgmaker_exported(AssetTrip *trip)
 {
     const unsigned int end = asset_text_end(trip, "rpgmaker");
+    if ((end >= ASSET_RPGMAKER_RUBY) && (end < ASSET_ENDS))
+    {
+        trip->root = end;
+        return EMBED_CALL(reddo2d_lcf_text.exported, Reddo2dLcfTextCfg, .text = trip->bytes, .length = trip->length,
+                          .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
+    }
     if ((end >= ASSET_RPGMAKER_JSON) && (end < ASSET_ENDS))
     {
         trip->root = end;
@@ -347,9 +362,10 @@ static const AssetProgram s_programs[] = {
      asset_phaser_exported,
      reddo2d_atlas_pct_converted},
     {"rpgmaker",
-     {".json", EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, ".json", ".rxdata", ".rvdata", ".rvdata2"},
+     {".json", EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, ".json", ".rxdata", ".rvdata", ".rvdata2",
+      ".lmu", ".ldb", ".lmt"},
      {".map", ".asset", ".asset", ".asset", ".asset", ".asset", ".asset", ".rxdata.ruby", ".rvdata.ruby",
-      ".rvdata2.ruby"},
+      ".rvdata2.ruby", ".lmu.lcf", ".ldb.lcf", ".lmt.lcf"},
      asset_rpgmaker_imported,
      asset_rpgmaker_exported},
     {"bmfont", {".fnt"}, {".font"}, asset_font_imported, asset_font_exported},

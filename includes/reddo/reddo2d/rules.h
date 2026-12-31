@@ -199,6 +199,15 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_FIELD_PROPERTIES 67u
 // a text with a byte of 0 after it, as a bitmap font has it
 #define REDDO2D_FIELD_NAME0 68u
+// the forms of the fields of a file of RPG Maker 2000, as its ruleset gives them
+#define REDDO2D_FIELD_VARINT 69u
+#define REDDO2D_FIELD_VARINTS 70u
+#define REDDO2D_FIELD_CHARS 71u
+#define REDDO2D_FIELD_UINT8S 72u
+#define REDDO2D_FIELD_INT16S 73u
+#define REDDO2D_FIELD_UINT32S 74u
+#define REDDO2D_FIELD_COMMANDS 75u
+#define REDDO2D_FIELD_MOVES 76u
 
 // the tests of a flag, which are the kinds of its rule, in the order of their words
 #define REDDO2D_TEST_TRUE 0u

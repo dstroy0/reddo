@@ -19,7 +19,7 @@
 | F9 | `project.godot` and values with a comment inside them | open |
 | F10 | DDS and TGA images as the pages of a bitmap font | open |
 | F11 | a tile map and a collection of Defold as a map that a game plays | open |
-| F12 | RPG Maker 2000 and 2003, whose files are binary, as texts and back | open |
+| F12 | the texts of RPG Maker 2000 and 2003 as readable characters, for a named encoding | open |
 | F14 | a map of RPG Maker as a map that a game plays | open |
 | F13 | the scripts of Ren'Py as texts and back | open |
 

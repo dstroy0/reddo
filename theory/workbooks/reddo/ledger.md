@@ -39,6 +39,7 @@ and a file with the same bytes as one before it goes one time.
 | Defold | 1809 of 1809 | proved |
 | RPG Maker MV and MZ | 203 of 203 | proved. No text has a statement `blank` |
 | RPG Maker XP and VX Ace | 188 of 188 | proved. Each of the 2385 packed scripts has its lines, copies included, and no setting of zlib is unknown. No public file of VX was there |
+| RPG Maker 2000 and 2003 | 169 of 169 | proved. Most of them are the test games of EasyRPG |
 | GameMaker, the public projects | 6698 of 6698 | proved |
 | GameMaker, its samples | 591 of 591 | proved |
 | GameMaker, its tests | 313 of 313 | proved |

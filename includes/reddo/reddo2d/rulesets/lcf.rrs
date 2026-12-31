@@ -1,0 +1,915 @@
+rrs 1
+# The ruleset of the files of RPG Maker 2000 and 2003 for the text of reddo (rpgmaker_lcf.md). The source is liblcf of
+# EasyRPG, whose tables have the name, the number and the type of each part of a file. A member with `easyrpg_` or
+# `maniac_` before its name is one that those two programs add.
+#
+# `record <name> at <word>` is what a file with that first word has. The other records are parts of those. A file with
+# the type `open` has no number 0 at its end, and one with the type `sequence` has its fields with no numbers.
+#
+# `field <name> <form> when <number>` is a part of a file with that number. These are the forms:
+# - `varint` is a number, and `truth` is one that is 0 or 1. `chars` is a text.
+# - `uint8s`, `int16s` and `uint32s` are lists of numbers, and `varints` is one with its count before it. `with` is the
+#   member with the count of the numbers in a row, and `default` of that member is its value where the file has none.
+# - `record` is one record of `in`, and `records` is a count and as many of them, each with its number.
+# - `commands` and `moves` are the commands of an event and of a route.
+# - `size` is the count of the bytes of the member `with`, which comes after it. It is there where that count is not 0,
+#   and with `more 1` it is always there.
+#
+# `code <word> <number>` in the record MoveCommand tells what comes after the number of a move. `number` is one number,
+# `graphic` is a text and a number, and `sound` is a text and three numbers.
+ruleset lcf
+version 1
+
+record Learning
+field level varint when 1
+field skill_id varint when 2
+
+record Actor
+field name chars when 1
+field title chars when 2
+field character_name chars when 3
+field character_index varint when 4
+field transparent truth when 5
+field initial_level varint when 7
+field final_level varint when 8
+field critical_hit truth when 9
+field critical_hit_chance varint when 10
+field face_name chars when 15
+field face_index varint when 16
+field two_weapon truth when 21
+field lock_equipment truth when 22
+field auto_battle truth when 23
+field super_guard truth when 24
+field parameters int16s when 31
+field exp_base varint when 41
+field exp_inflation varint when 42
+field exp_correction varint when 43
+field initial_equipment int16s when 51
+field unarmed_animation varint when 56
+field class_id varint when 57
+field battle_x varint when 59
+field battle_y varint when 60
+field battler_animation varint when 62
+field skills records when 63 in Learning
+field rename_skill truth when 66
+field skill_name chars when 67
+field state_ranks_size size when 71 with state_ranks
+field state_ranks uint8s when 72
+field attribute_ranks_size size when 73 with attribute_ranks
+field attribute_ranks uint8s when 74
+field battle_commands uint32s when 80
+field easyrpg_actorai varint when 201
+field easyrpg_prevent_critical truth when 202
+field easyrpg_raise_evasion truth when 203
+field easyrpg_immune_to_attribute_downshifts truth when 204
+field easyrpg_ignore_evasion truth when 205
+field easyrpg_unarmed_hit varint when 206
+field easyrpg_unarmed_state_set_size size when 207 with easyrpg_unarmed_state_set
+field easyrpg_unarmed_state_set uint8s when 208
+field easyrpg_unarmed_state_chance varint when 209
+field easyrpg_unarmed_attribute_set_size size when 210 with easyrpg_unarmed_attribute_set
+field easyrpg_unarmed_attribute_set uint8s when 211
+field easyrpg_dual_attack truth when 212
+field easyrpg_attack_all truth when 213
+
+record Sound
+field name chars when 1
+field volume varint when 3
+field tempo varint when 4
+field balance varint when 5
+
+record AnimationTiming
+field frame varint when 1
+field se record when 2 in Sound
+field flash_scope varint when 3
+field flash_red varint when 4
+field flash_green varint when 5
+field flash_blue varint when 6
+field flash_power varint when 7
+field screen_shake varint when 8
+
+record AnimationCellData
+field valid varint when 1
+field cell_id varint when 2
+field x varint when 3
+field y varint when 4
+field zoom varint when 5
+field tone_red varint when 6
+field tone_green varint when 7
+field tone_blue varint when 8
+field tone_gray varint when 9
+field transparency varint when 10
+
+record AnimationFrame
+field cells records when 1 in AnimationCellData
+
+record Animation
+field name chars when 1
+field animation_name chars when 2
+field large truth when 3
+field timings records when 6 in AnimationTiming
+field scope varint when 9
+field position varint when 10
+field frames records when 12 in AnimationFrame
+
+record Attribute
+field name chars when 1
+field type varint when 2
+field a_rate varint when 11
+field b_rate varint when 12
+field c_rate varint when 13
+field d_rate varint when 14
+field e_rate varint when 15
+
+record BattleCommand
+field name chars when 1
+field type varint when 2
+
+record BattleCommands
+field placement varint when 2
+field death_handler_unused truth when 4
+field row varint when 6
+field battle_type varint when 7
+field unused_display_normal_parameters truth when 9
+field commands records when 10 in BattleCommand
+field death_handler truth when 15
+field death_event varint when 16
+field window_size varint when 20
+field transparency varint when 24
+field death_teleport truth when 25
+field death_teleport_id varint when 26
+field death_teleport_x varint when 27
+field death_teleport_y varint when 28
+field death_teleport_face varint when 29
+field easyrpg_default_atb_mode varint when 200
+field easyrpg_enable_battle_row_command truth when 201
+field easyrpg_sequential_order truth when 202
+field easyrpg_disable_row_feature truth when 203
+field easyrpg_fixed_actor_facing_direction varint when 204
+field easyrpg_fixed_enemy_facing_direction varint when 205
+
+record BattlerAnimation
+field name chars when 1
+field speed varint when 2
+field poses records when 10 in BattlerAnimationPose
+field weapons records when 11 in BattlerAnimationWeapon
+
+record BattlerAnimationItemSkill
+field unknown02 varint when 2
+field type varint when 3
+field weapon_animation_id varint when 4
+field movement varint when 5
+field after_image varint when 6
+field attacks varint when 7
+field ranged truth when 8
+field ranged_animation_id varint when 9
+field ranged_speed varint when 12
+field battle_animation_id varint when 13
+field pose varint when 14
+
+record BattlerAnimationPose
+field name chars when 1
+field battler_name chars when 2
+field battler_index varint when 3
+field animation_type varint when 4
+field battle_animation_id varint when 5
+
+record BattlerAnimationWeapon
+field name chars when 1
+field weapon_name chars when 2
+field weapon_index varint when 3
+
+record Chipset
+field name chars when 1
+field chipset_name chars when 2
+field terrain_data int16s when 3
+field passable_data_lower uint8s when 4
+field passable_data_upper uint8s when 5
+field animation_type varint when 11
+field animation_speed varint when 12
+
+record Class
+field name chars when 1
+field two_weapon truth when 21
+field lock_equipment truth when 22
+field auto_battle truth when 23
+field super_guard truth when 24
+field parameters int16s when 31
+field exp_base varint when 41
+field exp_inflation varint when 42
+field exp_correction varint when 43
+field battler_animation varint when 62
+field skills records when 63 in Learning
+field state_ranks_size size when 71 with state_ranks
+field state_ranks uint8s when 72
+field attribute_ranks_size size when 73 with attribute_ranks
+field attribute_ranks uint8s when 74
+field battle_commands uint32s when 80
+
+record CommonEvent
+field name chars when 1
+field trigger varint when 11
+field switch_flag truth when 12
+field switch_id varint when 13
+field event_commands_size size when 21 with event_commands more 1
+field event_commands commands when 22
+
+record Skill
+field name chars when 1
+field description chars when 2
+field using_message1 chars when 3
+field using_message2 chars when 4
+field failure_message varint when 7
+field type varint when 8
+field sp_type varint when 9
+field sp_percent varint when 10
+field sp_cost varint when 11
+field scope varint when 12
+field switch_id varint when 13
+field animation_id varint when 14
+field sound_effect record when 16 in Sound
+field occasion_field truth when 18
+field occasion_battle truth when 19
+field reverse_state_effect truth when 20
+field physical_rate varint when 21
+field magical_rate varint when 22
+field variance varint when 23
+field power varint when 24
+field hit varint when 25
+field affect_hp truth when 31
+field affect_sp truth when 32
+field affect_attack truth when 33
+field affect_defense truth when 34
+field affect_spirit truth when 35
+field affect_agility truth when 36
+field absorb_damage truth when 37
+field ignore_defense truth when 38
+field state_effects_size size when 41 with state_effects
+field state_effects uint8s when 42
+field attribute_effects_size size when 43 with attribute_effects
+field attribute_effects uint8s when 44
+field affect_attr_defence truth when 45
+field battler_animation varint when 49
+field battler_animation_data records when 50 in BattlerAnimationItemSkill
+field easyrpg_battle2k3_message chars when 201
+field easyrpg_ignore_reflect truth when 202
+field easyrpg_state_hit varint when 203
+field easyrpg_attribute_hit varint when 204
+field easyrpg_ignore_restrict_skill truth when 205
+field easyrpg_ignore_restrict_magic truth when 206
+field easyrpg_enable_stat_absorbing truth when 207
+field easyrpg_affected_by_evade_all_physical_attacks truth when 208
+field easyrpg_critical_hit_chance varint when 209
+field easyrpg_affected_by_row_modifiers truth when 210
+field easyrpg_hp_type varint when 211
+field easyrpg_hp_percent varint when 212
+field easyrpg_hp_cost varint when 213
+
+record Item
+field name chars when 1
+field description chars when 2
+field type varint when 3
+field price varint when 5
+field uses varint when 6
+field atk_points1 varint when 11
+field def_points1 varint when 12
+field spi_points1 varint when 13
+field agi_points1 varint when 14
+field two_handed truth when 15
+field sp_cost varint when 16
+field hit varint when 17
+field critical_hit varint when 18
+field animation_id varint when 20
+field preemptive truth when 21
+field dual_attack truth when 22
+field attack_all truth when 23
+field ignore_evasion truth when 24
+field prevent_critical truth when 25
+field raise_evasion truth when 26
+field half_sp_cost truth when 27
+field no_terrain_damage truth when 28
+field cursed truth when 29
+field entire_party truth when 31
+field recover_hp_rate varint when 32
+field recover_hp varint when 33
+field recover_sp_rate varint when 34
+field recover_sp varint when 35
+field occasion_field1 truth when 37
+field ko_only truth when 38
+field max_hp_points varint when 41
+field max_sp_points varint when 42
+field atk_points2 varint when 43
+field def_points2 varint when 44
+field spi_points2 varint when 45
+field agi_points2 varint when 46
+field using_message varint when 51
+field skill_id varint when 53
+field switch_id varint when 55
+field occasion_field2 truth when 57
+field occasion_battle truth when 58
+field actor_set_size size when 61 with actor_set
+field actor_set uint8s when 62
+field state_set_size size when 63 with state_set
+field state_set uint8s when 64
+field attribute_set_size size when 65 with attribute_set
+field attribute_set uint8s when 66
+field state_chance varint when 67
+field reverse_state_effect truth when 68
+field weapon_animation varint when 69
+field animation_data records when 70 in BattlerAnimationItemSkill
+field use_skill truth when 71
+field class_set_size size when 72 with class_set
+field class_set uint8s when 73
+field ranged_trajectory varint when 75
+field ranged_target varint when 76
+field easyrpg_using_message chars when 201
+field easyrpg_max_count varint when 202
+
+record EnemyAction
+field kind varint when 1
+field basic varint when 2
+field skill_id varint when 3
+field enemy_id varint when 4
+field condition_type varint when 5
+field condition_param1 varint when 6
+field condition_param2 varint when 7
+field switch_id varint when 8
+field switch_on truth when 9
+field switch_on_id varint when 10
+field switch_off truth when 11
+field switch_off_id varint when 12
+field rating varint when 13
+
+record Enemy
+field name chars when 1
+field battler_name chars when 2
+field battler_hue varint when 3
+field max_hp varint when 4
+field max_sp varint when 5
+field attack varint when 6
+field defense varint when 7
+field spirit varint when 8
+field agility varint when 9
+field transparent truth when 10
+field exp varint when 11
+field gold varint when 12
+field drop_id varint when 13
+field drop_prob varint when 14
+field maniac_unarmed_animation varint when 15
+field critical_hit truth when 21
+field critical_hit_chance varint when 22
+field miss truth when 26
+field levitate truth when 28
+field state_ranks_size size when 31 with state_ranks
+field state_ranks uint8s when 32
+field attribute_ranks_size size when 33 with attribute_ranks
+field attribute_ranks uint8s when 34
+field actions records when 42 in EnemyAction
+field easyrpg_enemyai varint when 201
+field easyrpg_prevent_critical truth when 202
+field easyrpg_raise_evasion truth when 203
+field easyrpg_immune_to_attribute_downshifts truth when 204
+field easyrpg_ignore_evasion truth when 205
+field easyrpg_hit varint when 206
+field easyrpg_state_set_size size when 207 with easyrpg_state_set
+field easyrpg_state_set uint8s when 208
+field easyrpg_state_chance varint when 209
+field easyrpg_attribute_set_size size when 210 with easyrpg_attribute_set
+field easyrpg_attribute_set uint8s when 211
+field easyrpg_super_guard truth when 212
+field easyrpg_attack_all truth when 213
+
+record TroopMember
+field enemy_id varint when 1
+field x varint when 2
+field y varint when 3
+field invisible truth when 4
+
+record TroopPageCondition
+field flags uint8s when 1
+field switch_a_id varint when 2
+field switch_b_id varint when 3
+field variable_id varint when 4
+field variable_value varint when 5
+field turn_a varint when 6
+field turn_b varint when 7
+field fatigue_min varint when 8
+field fatigue_max varint when 9
+field enemy_id varint when 10
+field enemy_hp_min varint when 11
+field enemy_hp_max varint when 12
+field actor_id varint when 13
+field actor_hp_min varint when 14
+field actor_hp_max varint when 15
+field turn_enemy_id varint when 16
+field turn_enemy_a varint when 17
+field turn_enemy_b varint when 18
+field turn_actor_id varint when 19
+field turn_actor_a varint when 20
+field turn_actor_b varint when 21
+field command_actor_id varint when 22
+field command_id varint when 23
+
+record TroopPage
+field condition record when 2 in TroopPageCondition
+field event_commands_size size when 11 with event_commands more 1
+field event_commands commands when 12
+
+record Troop
+field name chars when 1
+field members records when 2 in TroopMember
+field auto_alignment truth when 3
+field terrain_set_size size when 4 with terrain_set
+field terrain_set uint8s when 5
+field appear_randomly truth when 6
+field pages records when 11 in TroopPage
+
+record Terrain
+field name chars when 1
+field damage varint when 2
+field encounter_rate varint when 3
+field background_name chars when 4
+field boat_pass truth when 5
+field ship_pass truth when 6
+field airship_pass truth when 7
+field airship_land truth when 9
+field bush_depth varint when 11
+field footstep record when 15 in Sound
+field on_damage_se truth when 16
+field background_type varint when 17
+field background_a_name chars when 21
+field background_a_scrollh truth when 22
+field background_a_scrollv truth when 23
+field background_a_scrollh_speed varint when 24
+field background_a_scrollv_speed varint when 25
+field background_b truth when 30
+field background_b_name chars when 31
+field background_b_scrollh truth when 32
+field background_b_scrollv truth when 33
+field background_b_scrollh_speed varint when 34
+field background_b_scrollv_speed varint when 35
+field special_flags uint8s when 40
+field special_back_party varint when 41
+field special_back_enemies varint when 42
+field special_lateral_party varint when 43
+field special_lateral_enemies varint when 44
+field grid_location varint when 45
+field grid_top_y varint when 46
+field grid_elongation varint when 47
+field grid_inclination varint when 48
+field easyrpg_damage_in_percent truth when 200
+field easyrpg_damage_can_kill truth when 201
+
+record State
+field name chars when 1
+field type varint when 2
+field color varint when 3
+field priority varint when 4
+field restriction varint when 5
+field a_rate varint when 11
+field b_rate varint when 12
+field c_rate varint when 13
+field d_rate varint when 14
+field e_rate varint when 15
+field hold_turn varint when 21
+field auto_release_prob varint when 22
+field release_by_damage varint when 23
+field affect_type varint when 30
+field affect_attack truth when 31
+field affect_defense truth when 32
+field affect_spirit truth when 33
+field affect_agility truth when 34
+field reduce_hit_ratio varint when 35
+field avoid_attacks truth when 36
+field reflect_magic truth when 37
+field cursed truth when 38
+field battler_animation_id varint when 39
+field restrict_skill truth when 41
+field restrict_skill_level varint when 42
+field restrict_magic truth when 43
+field restrict_magic_level varint when 44
+field hp_change_type varint when 45
+field sp_change_type varint when 46
+field message_actor chars when 51
+field message_enemy chars when 52
+field message_already chars when 53
+field message_affected chars when 54
+field message_recovery chars when 55
+field hp_change_max varint when 61
+field hp_change_val varint when 62
+field hp_change_map_steps varint when 63
+field hp_change_map_val varint when 64
+field sp_change_max varint when 65
+field sp_change_val varint when 66
+field sp_change_map_steps varint when 67
+field sp_change_map_val varint when 68
+field easyrpg_immune_states_size size when 200 with easyrpg_immune_states
+field easyrpg_immune_states uint8s when 201
+
+record Terms
+field encounter chars when 1
+field special_combat chars when 2
+field escape_success chars when 3
+field escape_failure chars when 4
+field victory chars when 5
+field defeat chars when 6
+field exp_received chars when 7
+field gold_recieved_a chars when 8
+field gold_recieved_b chars when 9
+field item_recieved chars when 10
+field attacking chars when 11
+field enemy_critical chars when 12
+field actor_critical chars when 13
+field defending chars when 14
+field observing chars when 15
+field focus chars when 16
+field autodestruction chars when 17
+field enemy_escape chars when 18
+field enemy_transform chars when 19
+field enemy_damaged chars when 20
+field enemy_undamaged chars when 21
+field actor_damaged chars when 22
+field actor_undamaged chars when 23
+field skill_failure_a chars when 24
+field skill_failure_b chars when 25
+field skill_failure_c chars when 26
+field dodge chars when 27
+field use_item chars when 28
+field hp_recovery chars when 29
+field parameter_increase chars when 30
+field parameter_decrease chars when 31
+field enemy_hp_absorbed chars when 32
+field actor_hp_absorbed chars when 33
+field resistance_increase chars when 34
+field resistance_decrease chars when 35
+field level_up chars when 36
+field skill_learned chars when 37
+field battle_start chars when 38
+field miss chars when 39
+field shop_greeting1 chars when 41
+field shop_regreeting1 chars when 42
+field shop_buy1 chars when 43
+field shop_sell1 chars when 44
+field shop_leave1 chars when 45
+field shop_buy_select1 chars when 46
+field shop_buy_number1 chars when 47
+field shop_purchased1 chars when 48
+field shop_sell_select1 chars when 49
+field shop_sell_number1 chars when 50
+field shop_sold1 chars when 51
+field shop_greeting2 chars when 54
+field shop_regreeting2 chars when 55
+field shop_buy2 chars when 56
+field shop_sell2 chars when 57
+field shop_leave2 chars when 58
+field shop_buy_select2 chars when 59
+field shop_buy_number2 chars when 60
+field shop_purchased2 chars when 61
+field shop_sell_select2 chars when 62
+field shop_sell_number2 chars when 63
+field shop_sold2 chars when 64
+field shop_greeting3 chars when 67
+field shop_regreeting3 chars when 68
+field shop_buy3 chars when 69
+field shop_sell3 chars when 70
+field shop_leave3 chars when 71
+field shop_buy_select3 chars when 72
+field shop_buy_number3 chars when 73
+field shop_purchased3 chars when 74
+field shop_sell_select3 chars when 75
+field shop_sell_number3 chars when 76
+field shop_sold3 chars when 77
+field inn_a_greeting_1 chars when 80
+field inn_a_greeting_2 chars when 81
+field inn_a_greeting_3 chars when 82
+field inn_a_accept chars when 83
+field inn_a_cancel chars when 84
+field inn_b_greeting_1 chars when 85
+field inn_b_greeting_2 chars when 86
+field inn_b_greeting_3 chars when 87
+field inn_b_accept chars when 88
+field inn_b_cancel chars when 89
+field possessed_items chars when 92
+field equipped_items chars when 93
+field gold chars when 95
+field battle_fight chars when 101
+field battle_auto chars when 102
+field battle_escape chars when 103
+field command_attack chars when 104
+field command_defend chars when 105
+field command_item chars when 106
+field command_skill chars when 107
+field menu_equipment chars when 108
+field menu_save chars when 110
+field menu_quit chars when 112
+field new_game chars when 114
+field load_game chars when 115
+field exit_game chars when 117
+field status chars when 118
+field row chars when 119
+field order chars when 120
+field wait_on chars when 121
+field wait_off chars when 122
+field level chars when 123
+field health_points chars when 124
+field spirit_points chars when 125
+field normal_status chars when 126
+field exp_short chars when 127
+field lvl_short chars when 128
+field hp_short chars when 129
+field sp_short chars when 130
+field sp_cost chars when 131
+field attack chars when 132
+field defense chars when 133
+field spirit chars when 134
+field agility chars when 135
+field weapon chars when 136
+field shield chars when 137
+field armor chars when 138
+field helmet chars when 139
+field accessory chars when 140
+field save_game_message chars when 146
+field load_game_message chars when 147
+field file chars when 148
+field exit_game_message chars when 151
+field yes chars when 152
+field no chars when 153
+field maniac_item_received_a chars when 161
+field maniac_level_up_a chars when 162
+field maniac_level_up_b chars when 163
+field maniac_level_up_c chars when 164
+field maniac_exp_received_a chars when 165
+field maniac_skill_learned_a chars when 166
+field easyrpg_item_number_separator chars when 200
+field easyrpg_skill_cost_separator chars when 201
+field easyrpg_equipment_arrow chars when 202
+field easyrpg_status_scene_name chars when 203
+field easyrpg_status_scene_class chars when 204
+field easyrpg_status_scene_title chars when 205
+field easyrpg_status_scene_condition chars when 206
+field easyrpg_status_scene_front chars when 207
+field easyrpg_status_scene_back chars when 208
+field easyrpg_order_scene_confirm chars when 209
+field easyrpg_order_scene_redo chars when 210
+field easyrpg_battle2k3_double_attack chars when 211
+field easyrpg_battle2k3_defend chars when 212
+field easyrpg_battle2k3_observe chars when 213
+field easyrpg_battle2k3_charge chars when 214
+field easyrpg_battle2k3_selfdestruct chars when 215
+field easyrpg_battle2k3_escape chars when 216
+field easyrpg_battle2k3_special_combat_back chars when 217
+field easyrpg_battle2k3_skill chars when 218
+field easyrpg_battle2k3_item chars when 219
+
+record Music
+field name chars when 1
+field fadein varint when 2
+field volume varint when 3
+field tempo varint when 4
+field balance varint when 5
+
+record TestBattler
+field actor_id varint when 1
+field level varint when 2
+field weapon_id varint when 11
+field shield_id varint when 12
+field armor_id varint when 13
+field helmet_id varint when 14
+field accessory_id varint when 15
+
+record System
+field ldb_id varint when 10
+field boat_name chars when 11
+field ship_name chars when 12
+field airship_name chars when 13
+field boat_index varint when 14
+field ship_index varint when 15
+field airship_index varint when 16
+field title_name chars when 17
+field gameover_name chars when 18
+field system_name chars when 19
+field system2_name chars when 20
+field party_size size when 21 with party
+field party int16s when 22
+field menu_commands_size size when 26 with menu_commands
+field menu_commands int16s when 27
+field title_music record when 31 in Music
+field battle_music record when 32 in Music
+field battle_end_music record when 33 in Music
+field inn_music record when 34 in Music
+field boat_music record when 35 in Music
+field ship_music record when 36 in Music
+field airship_music record when 37 in Music
+field gameover_music record when 38 in Music
+field cursor_se record when 41 in Sound
+field decision_se record when 42 in Sound
+field cancel_se record when 43 in Sound
+field buzzer_se record when 44 in Sound
+field battle_se record when 45 in Sound
+field escape_se record when 46 in Sound
+field enemy_attack_se record when 47 in Sound
+field enemy_damaged_se record when 48 in Sound
+field actor_damaged_se record when 49 in Sound
+field dodge_se record when 50 in Sound
+field enemy_death_se record when 51 in Sound
+field item_se record when 52 in Sound
+field transition_out varint when 61
+field transition_in varint when 62
+field battle_start_fadeout varint when 63
+field battle_start_fadein varint when 64
+field battle_end_fadeout varint when 65
+field battle_end_fadein varint when 66
+field message_stretch varint when 71
+field font_id varint when 72
+field selected_condition varint when 81
+field selected_hero varint when 82
+field battletest_background chars when 84
+field battletest_data records when 85 in TestBattler
+field save_count varint when 91
+field battletest_terrain varint when 94
+field battletest_formation varint when 95
+field battletest_condition varint when 96
+field equipment_setting varint when 97
+field battletest_alt_terrain varint when 98
+field show_frame truth when 99
+field frame_name chars when 100
+field invert_animations truth when 101
+field show_title truth when 111
+field easyrpg_alternative_exp varint when 200
+field easyrpg_battle_options int16s when 201
+field easyrpg_max_actor_hp varint when 202
+field easyrpg_max_enemy_hp varint when 203
+field easyrpg_max_damage varint when 204
+field easyrpg_max_exp varint when 205
+field easyrpg_max_level varint when 206
+field easyrpg_max_savefiles varint when 207
+field easyrpg_max_item_count varint when 208
+field easyrpg_variable_min_value varint when 209
+field easyrpg_variable_max_value varint when 210
+field easyrpg_max_actor_sp varint when 211
+field easyrpg_max_enemy_sp varint when 212
+field easyrpg_max_stat_base_value varint when 213
+field easyrpg_max_stat_battle_value varint when 214
+field easyrpg_use_rpg2k_battle_system truth when 215
+field easyrpg_battle_use_rpg2ke_strings truth when 216
+field easyrpg_use_rpg2k_battle_commands truth when 217
+field easyrpg_default_actorai varint when 218
+field easyrpg_default_enemyai varint when 219
+
+record Switch
+field name chars when 1
+
+record Variable
+field name chars when 1
+
+record Database at LcfDataBase type open
+field actors records when 11 in Actor
+field skills records when 12 in Skill
+field items records when 13 in Item
+field enemies records when 14 in Enemy
+field troops records when 15 in Troop
+field terrains records when 16 in Terrain
+field attributes records when 17 in Attribute
+field states records when 18 in State
+field animations records when 19 in Animation
+field chipsets records when 20 in Chipset
+field terms record when 21 in Terms
+field system record when 22 in System
+field switches records when 23 in Switch
+field variables records when 24 in Variable
+field commonevents records when 25 in CommonEvent
+field version varint when 26
+field commoneventD2 uint8s when 27
+field commoneventD3 uint8s when 28
+field battlecommands record when 29 in BattleCommands
+field classes records when 30 in Class
+field classD1 uint8s when 31
+field battleranimations records when 32 in BattlerAnimation
+field maniac_string_variables records when 33 in StringVariable
+
+record EventPageCondition
+field flags uint8s when 1
+field switch_a_id varint when 2
+field switch_b_id varint when 3
+field variable_id varint when 4
+field variable_value varint when 5
+field item_id varint when 6
+field actor_id varint when 7
+field timer_sec varint when 8
+field timer2_sec varint when 9
+field compare_operator varint when 10
+
+record MoveRoute
+field move_commands_size size when 11 with move_commands
+field move_commands moves when 12
+field repeat truth when 21
+field skippable truth when 22
+
+record EventPage
+field condition record when 2 in EventPageCondition
+field character_name chars when 21
+field character_index varint when 22
+field character_direction varint when 23
+field character_pattern varint when 24
+field translucent truth when 25
+field move_type varint when 31
+field move_frequency varint when 32
+field trigger varint when 33
+field layer varint when 34
+field overlap_forbidden truth when 35
+field animation_type varint when 36
+field move_speed varint when 37
+field move_route record when 41 in MoveRoute
+field event_commands_size size when 51 with event_commands more 1
+field event_commands commands when 52
+
+record Event
+field name chars when 1
+field x varint when 2
+field y varint when 3
+field pages records when 5 in EventPage
+
+record Map at LcfMapUnit
+field chipset_id varint when 1
+field width varint when 2 default 20
+field height varint when 3
+field scroll_type varint when 11
+field parallax_flag truth when 31
+field parallax_name chars when 32
+field parallax_loop_x truth when 33
+field parallax_loop_y truth when 34
+field parallax_auto_loop_x truth when 35
+field parallax_sx varint when 36
+field parallax_auto_loop_y truth when 37
+field parallax_sy varint when 38
+field generator_flag truth when 40
+field generator_mode varint when 41
+field top_level truth when 42
+field generator_tiles varint when 48
+field generator_width varint when 49
+field generator_height varint when 50
+field generator_surround truth when 51
+field generator_upper_wall truth when 52
+field generator_floor_b truth when 53
+field generator_floor_c truth when 54
+field generator_extra_b truth when 55
+field generator_extra_c truth when 56
+field generator_x uint32s when 60
+field generator_y uint32s when 61
+field generator_tile_ids int16s when 62
+field lower_layer int16s when 71 with width
+field upper_layer int16s when 72 with width
+field events records when 81 in Event
+field save_count_2k3e varint when 90
+field save_count varint when 91
+
+record Encounter
+field troop_id varint when 1
+
+record MapInfo
+field name chars when 1
+field parent_map varint when 2
+field indentation varint when 3
+field type varint when 4
+field scrollbar_x varint when 5
+field scrollbar_y varint when 6
+field expanded_node truth when 7
+field music_type varint when 11
+field music record when 12 in Music
+field background_type varint when 21
+field background_name chars when 22
+field teleport varint when 31
+field escape varint when 32
+field save varint when 33
+field encounters records when 41 in Encounter
+field encounter_steps varint when 44
+field area_rect uint32s when 51
+
+record Start
+field party_map_id varint when 1
+field party_x varint when 2
+field party_y varint when 3
+field boat_map_id varint when 11
+field boat_x varint when 12
+field boat_y varint when 13
+field ship_map_id varint when 21
+field ship_x varint when 22
+field ship_y varint when 23
+field airship_map_id varint when 31
+field airship_x varint when 32
+field airship_y varint when 33
+
+record TreeMap at LcfMapTree type sequence
+field maps records in MapInfo
+field tree_order varints
+field active_node varint
+field start record in Start
+
+record StringVariable
+field name chars when 1
+
+record MoveCommand
+code number 32
+code number 33
+code graphic 34
+code sound 35
