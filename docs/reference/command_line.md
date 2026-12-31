@@ -28,6 +28,8 @@
 | `reddo export <armature> <folder> dragonbones` | the file of DragonBones of such a text |
 | `reddo import <atlas json>` | [the atlas for a game and a text](atlas_format.md) beside a JSON atlas of TexturePacker or of Aseprite |
 | `reddo export <textureatlas> <folder> texturepacker` | the JSON atlas of such a text |
+| `reddo import <atlas xml>` | [the atlas for a game and a text](atlas_format.md) beside an XML atlas of Starling or of Sparrow |
+| `reddo export <textureatlas> <folder> starling` | the XML atlas of such a text |
 | `reddo import <file> --merge <skeleton>` | the animations of the file, put into that skeleton |
 
 The word for the window takes two options of Spine, before the file or after it:

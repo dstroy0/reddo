@@ -1,10 +1,12 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// atlas_convert.h: a JSON atlas of TexturePacker or of Aseprite as an atlas that a game plays from (atlas.h).
+// atlas_convert.h: a JSON atlas of TexturePacker or of Aseprite as an atlas that a game plays from (atlas.h). An XML
+// atlas of Starling goes through the same steps (atlas_convert_xml.c).
 //
 // Each image becomes a region. The end of an image file goes from its name, and so `walk_01.png` is `walk_01`. A number
 // after the last `_` of a name is the index of a frame, as libGDX reads it, and thus `walk_01` is the frame 1 of
-// `walk`. An image with a time has its number after a blank too, as Aseprite names its frames.
+// `walk`. An image with a time has its number after a blank too, as Aseprite names its frames. Adobe Animate puts four
+// digits at the end of a name, and thus `walk0001` is the frame 1 of `walk` too.
 //
 // Each tag of Aseprite becomes an animation of its name, with the frames in the direction of the tag. The time of a
 // frame is its `duration`. A `pivot` or an `anchor` becomes the origin of the region.
@@ -18,8 +20,8 @@
 
 typedef struct Reddo2dAtlasConvertCfg Reddo2dAtlasConvertCfg;
 
-// The `length` bytes at `text`, the text of a JSON atlas (json_text.h), as the text of an atlas onto `text_out`. `image`
-// is the name of the page for an atlas that names none.
+// The `length` bytes at `text`, the text of a JSON atlas (json_text.h), as the text of an atlas onto `text_out`.
+// `image` is the name of the page for an atlas that names none.
 //
 // Two images can come to one name and one index. The images of that atlas then keep their whole names, with no index.
 // Where a tag still has the name of an image, the atlas has the images alone.
@@ -30,6 +32,9 @@ typedef struct Reddo2dAtlasConvertCfg Reddo2dAtlasConvertCfg;
 // `line_out`. It is REDDO2D_TWICE for two images of one whole name, and REDDO2D_UNKNOWN for a name with a colon, which
 // an atlas cannot hold
 unsigned int reddo2d_atlas_converted(const Reddo2dAtlasConvertCfg *args);
+// The same for the text of an XML atlas of Starling (map_text.h). It is REDDO2D_TEXT_LONG too, for a name past its
+// bound or with an entity that names no code point
+unsigned int reddo2d_atlas_xml_converted(const Reddo2dAtlasConvertCfg *args);
 
 struct Reddo2dAtlasConvertCfg
 {

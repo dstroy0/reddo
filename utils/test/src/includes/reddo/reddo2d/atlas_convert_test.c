@@ -1,10 +1,11 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// atlas_convert_test.c: the check of a JSON atlas as an atlas that a game plays from. The check compares each byte of the
-// atlas with the bytes that it must have. It has names with an index, a turned image, a trimmed one, and an origin. Then
-// come the tags of Aseprite in each direction, two pages, and names that come to one region
+// atlas_convert_test.c: the check of a JSON atlas as an atlas that a game plays from. The check compares each byte of
+// the atlas with the bytes that it must have. It has names with an index, a turned image, a trimmed one, and an origin.
+// Then come the tags of Aseprite in each direction, two pages, and names that come to one region. Last is an XML atlas
 #include "../../../../../../includes/reddo/reddo2d/atlas_convert.h"
 #include "../../../../../../includes/reddo/reddo2d/json_text.h"
+#include "../../../../../../includes/reddo/reddo2d/map_text.h"
 #include "../../../check/check.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "platform/platform.h"
@@ -30,7 +31,7 @@ static void text_kept(PlatformText *text, char *out)
     platform_text_ended(text);
 }
 
-// the JSON atlas `file` as an atlas into s_atlas: the answer
+// the atlas `file` as an atlas of a game into s_atlas: the answer. A file that begins with `<` is an XML atlas
 static unsigned int converted(const char *file)
 {
     PlatformText text;
@@ -40,16 +41,26 @@ static unsigned int converted(const char *file)
     platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
     platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
     platform_text_begun(&atlas, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const int marked = file[0] == '<';
     unsigned int answer =
-        EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = file, .length = length_of(file),
-                   .program = REDDO2D_JSON_TEXTUREPACKER, .text_out = &text, .notes_out = &notes, .owner = g_view_owner,
-                   .root_out = &root, .line_out = &s_line);
+        marked ? EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = file, .length = length_of(file),
+                            .program = REDDO2D_MAP_TEXT_STARLING, .text_out = &text, .notes_out = &notes,
+                            .owner = g_view_owner, .line_out = &s_line)
+               : EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = file, .length = length_of(file),
+                            .program = REDDO2D_JSON_TEXTUREPACKER, .text_out = &text, .notes_out = &notes,
+                            .owner = g_view_owner, .root_out = &root, .line_out = &s_line);
     platform_text_ended(&notes);
     text_kept(&text, s_text);
-    answer = (answer == REDDO2D_READ) ? EMBED_CALL(reddo2d_atlas_converted, Reddo2dAtlasConvertCfg, .text = s_text,
-                                                   .length = length_of(s_text), .image = "own.png", .text_out = &atlas,
-                                                   .owner = g_view_owner, .line_out = &s_line)
-                                      : answer;
+    const Reddo2dAtlasConvertCfg cfg = {.text = s_text,
+                                        .length = length_of(s_text),
+                                        .image = "own.png",
+                                        .text_out = &atlas,
+                                        .owner = g_view_owner,
+                                        .line_out = &s_line};
+    if (answer == REDDO2D_READ)
+    {
+        answer = marked ? reddo2d_atlas_xml_converted(&cfg) : reddo2d_atlas_converted(&cfg);
+    }
     text_kept(&atlas, s_atlas);
     return answer;
 }
@@ -133,6 +144,30 @@ static void tags_checked(void)
                   "a tag with `pingpong_reverse` starts at its last frame");
 }
 
+// the XML atlases of Starling: a turned image, cut edges, the digits of Adobe Animate, and a pivot
+static void starling_checked(void)
+{
+    atlas_checked(
+        "<TextureAtlas imagePath=\"sea.png\" width=\"64\" height=\"32\">\n"
+        "<SubTexture name=\"crab10000\" x=\"1\" y=\"2\" width=\"20\" height=\"10\" frameX=\"-4\" frameY=\"-5\" "
+        "frameWidth=\"30\" frameHeight=\"40\" rotated=\"true\" pivotX=\"15\" pivotY=\"40\"/>\n"
+        "<SubTexture name=\"crab10001\" x=\"30\" y=\"2\" width=\"10\" height=\"20\" frameX=\"-0\" frameY=\"0\" "
+        "frameWidth=\"0\" frameHeight=\"0\"/>\n"
+        "<SubTexture name=\"salt &amp; sand_2.png\" x=\"50\" y=\"2\" width=\"8\" height=\"9\"/>\n</TextureAtlas>\n",
+        "sea.png\nsize: 64, 32\n"
+        "crab1\n  index: 0000\n  bounds: 1, 2, 10, 20\n  offsets: 4, 15, 30, 40\n  rotate: 270\n"
+        "  pivot: 11, 35\n"
+        "crab1\n  index: 0001\n  bounds: 30, 2, 10, 20\n  pivot: 15, 40\n"
+        "salt & sand\n  index: 2\n  bounds: 50, 2, 8, 9\n",
+        "an XML atlas gives its upright sizes, its frames, and the pivot of an animation to each image of it");
+    atlas_checked("<TextureAtlas><SubTexture name=\"a\" x=\"1\" y=\"2\" width=\"3\" height=\"4\"/></TextureAtlas>",
+                  "own.png\nsize: 0, 0\na\n  bounds: 1, 2, 3, 4\n",
+                  "an XML atlas that names no image takes the name of the caller");
+    check_that((converted("<TextureAtlas>\n<SubTexture name=\"a\" x=\"wide\"/>\n</TextureAtlas>") != REDDO2D_READ) &&
+                   (s_line == 2u),
+               "a number that does not read is a refusal at its line");
+}
+
 // names that come to one region twice, and a text that is no atlas
 static void twice_checked(void)
 {
@@ -162,6 +197,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     packer_checked();
     tags_checked();
+    starling_checked();
     twice_checked();
     return check_ended();
 }

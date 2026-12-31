@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // xml.h: the read of an XML file, for SVG art and for the maps of Tiled. The read keeps the text of the file where it
 // is, and its tables hold the places of each piece in it. It reads elements with their attributes, elements that close
-// themselves, runs of text, and CDATA. It passes over comments, the declaration, a DOCTYPE, and runs of text that hold
-// only blanks.
+// themselves, runs of text, and CDATA. It passes over comments, the declaration, a DOCTYPE, the mark of UTF-8, and runs
+// of text that hold only blanks.
 //
 // A read is two passes. The first counts the most nodes and attributes that the text can hold. The caller then takes
 // each table once at its count, and the second pass fills it. A text keeps its entities. A call gives a piece of it

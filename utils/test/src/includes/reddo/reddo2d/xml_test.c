@@ -130,6 +130,9 @@ static void refusals_checked(void)
                    (read_of("<a b='c/>", &line) == REDDO2D_MARKUP) && (read_of("< a/>", &line) == REDDO2D_MARKUP) &&
                    (read_of("</a>", &line) == REDDO2D_MARKUP),
                "an attribute with no quote, no = or no close, a tag with no name, and a lone end tag are refusals");
+    check_that((read_of("\xef\xbb\xbf<a/>", &line) == REDDO2D_READ) && (s_xml.nodes_count == 1u) &&
+                   piece_is(s_nodes[0].name, "a"),
+               "the mark of UTF-8 before the root is no text");
     check_that(read_of("<a>&bogus;</a>", &line) == REDDO2D_READ, "the read keeps entities as they are");
     char value[64];
     check_that(EMBED_CALL(reddo2d_xml.unescaped, Reddo2dXmlCfg, .xml_read = &s_xml, .piece = s_nodes[1].text,

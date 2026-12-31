@@ -1,7 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// map_text_export.c: a map text as a file of Tiled. Each statement goes out as an element, in the lines of the writer
-// of Tiled. A line has a blank for each depth, and an element with no body closes itself.
+// map_text_export.c: a map text as a file of its program. Each statement goes out as an element, in the lines of the
+// writer of Tiled. A line has a blank for each depth, and an element with no body closes itself.
 //
 // The rows of tiles from the first one to the `end` of their body are one text of numbers. CSV goes out line by line. A
 // packed form reads the numbers as the gids of the layer, and packs them (map_data.c)
@@ -15,8 +15,8 @@
 // of the text, with their count in `depth`. `text` is 1 where the last thing of the open body is a text, whose end tag
 // then follows with no line end.
 //
-// Then come the size of the last layer or chunk, and the form of the last data with the system of its gzip. Last is the
-// level of the packed tiles
+// Then come the size of the last layer or chunk, and the form of the last data with the system of its gzip. `level` is
+// the level of the packed tiles. `blanks` is the place of the statements after the root, 0 for none
 typedef struct
 {
     const Reddo2dRules *rules;
@@ -31,13 +31,19 @@ typedef struct
     unsigned int compression;
     unsigned int system;
     unsigned int level;
+    unsigned int blanks;
 } MapTextExport;
 
-unsigned int map_text_rules(Reddo2dRules *rules, void **cell, const CellOwner *owner)
+unsigned int map_text_rules(unsigned int program, Reddo2dRules *rules, void **cell, const CellOwner *owner)
 {
+    static const char *const s_rulesets[] = {"tiled", "starling"};
     unsigned int line = 0u;
-    return EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = "tiled", .rules = rules, .owner = owner,
-                      .cell_out = cell, .line_out = &line);
+    if (program >= (EMBED_SIZEOF(s_rulesets) / EMBED_SIZEOF(s_rulesets[0])))
+    {
+        return REDDO2D_UNKNOWN;
+    }
+    return EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = s_rulesets[program], .rules = rules,
+                      .owner = owner, .cell_out = cell, .line_out = &line);
 }
 
 const Reddo2dRuleRecord *map_text_record(const Reddo2dRules *rules, StatementWord word, int element)
@@ -73,6 +79,21 @@ unsigned int map_text_root(StatementWord word)
     static const StatementWords s_words = {s_roots, (unsigned int)(EMBED_SIZEOF(s_roots) / EMBED_SIZEOF(s_roots[0]))};
     unsigned int code = 0u;
     return (statement_code(word, &s_words, &code) == REDDO2D_READ) ? code : REDDO2D_NONE;
+}
+
+unsigned int map_text_rooted(const Reddo2dRules *rules, StatementWord word, int element)
+{
+    const Reddo2dRuleRecord *const record = map_text_record(rules, word, element);
+    unsigned int root = REDDO2D_NONE;
+    if (record != EMBED_NULL)
+    {
+        // the name of a record is a text of the ruleset with a 0 at its end
+        const embed_word length =
+            EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = record->name, .cap = REDDO2D_RULE_BYTES);
+        const StatementWord name = {record->name, (unsigned int)length};
+        root = statement_word_is(name, MAP_TEXT_ATLAS) ? REDDO2D_MAP_TEXT_ATLAS : map_text_root(name);
+    }
+    return root;
 }
 
 // the blanks of the depth `depth` onto the file
@@ -351,10 +372,18 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
             mmgr_line_put(export->out, MAP_TEXT_DOCTYPE_FILE "\n");
             continue;
         }
+        if ((export->depth == 0u) && (root != REDDO2D_NONE) &&
+            (statement_word_is(words[0], MAP_TEXT_BLANK) || statement_word_is(words[0], MAP_TEXT_INDENT)))
+        {
+            // the statements from here on give the bytes between the words of the file
+            export->blanks = line.at;
+            at = args->length;
+            continue;
+        }
         if (export->depth == 0u)
         {
             // a text has one root, and it is the first statement
-            const unsigned int found = map_text_root(words[0]);
+            const unsigned int found = map_text_rooted(export->rules, words[0], 0);
             answer = ((root != REDDO2D_NONE) || (found == REDDO2D_NONE)) ? REDDO2D_NO_HEAD : REDDO2D_READ;
             root = found;
         }
@@ -373,13 +402,39 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
     return (root == REDDO2D_NONE) ? REDDO2D_NO_HEAD : ((export->depth != 0u) ? REDDO2D_MARKUP : REDDO2D_READ);
 }
 
+// The file on the text of `args` from the byte `from` on, with the bytes that the statements at `blanks` give. The
+// answer is REDDO2D_READ, or REDDO2D_NO_CELL
+static unsigned int export_blanks_put(const Reddo2dMapTextCfg *args, unsigned long long from, unsigned int blanks)
+{
+    PlatformText laid;
+    const char *const made = platform_text_bytes(args->text_out);
+    if (made == EMBED_NULL)
+    {
+        return REDDO2D_NO_CELL;
+    }
+    platform_text_begun(&laid, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    // the file is below REDDO2D_FILE_BYTES, its bound
+    map_blanks_put((StatementWord){args->text + blanks, args->length - blanks},
+                   (StatementWord){made + from, (unsigned int)(platform_text_size(args->text_out) - from)}, &laid.line);
+    const char *const bytes = platform_text_bytes(&laid);
+    if (bytes != EMBED_NULL)
+    {
+        platform_text_cut(args->text_out, from);
+        // the text is below REDDO2D_FILE_BYTES, which a size holds
+        (void)mmgr_line_put_n(&args->text_out->line, bytes, (embed_word)platform_text_size(&laid));
+    }
+    platform_text_ended(&laid);
+    return (bytes != EMBED_NULL) ? REDDO2D_READ : REDDO2D_NO_CELL;
+}
+
 unsigned int map_text_export(const Reddo2dMapTextCfg *args)
 {
+    const unsigned long long from = platform_text_size(args->text_out);
     Reddo2dRules rules;
     void *cell = EMBED_NULL;
     unsigned int refused_at = 0u;
     *args->line_out = 0u;
-    unsigned int answer = map_text_rules(&rules, &cell, args->owner);
+    unsigned int answer = map_text_rules(args->program, &rules, &cell, args->owner);
     if (answer == REDDO2D_READ)
     {
         MapTextExport export;
@@ -390,6 +445,8 @@ unsigned int map_text_export(const Reddo2dMapTextCfg *args)
         export.level = MAP_PACKED_LEVEL;
         mmgr_line_put(export.out, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         answer = export_text_put(&export, args, &refused_at);
+        answer =
+            ((answer == REDDO2D_READ) && (export.blanks != 0u)) ? export_blanks_put(args, from, export.blanks) : answer;
         answer = ((answer == REDDO2D_READ) && !mmgr_line_ok(export.out)) ? REDDO2D_TOO_LARGE : answer;
     }
     if (answer != REDDO2D_READ)

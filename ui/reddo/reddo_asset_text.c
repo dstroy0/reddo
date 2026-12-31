@@ -167,6 +167,22 @@ static unsigned int asset_texturepacker_exported(AssetTrip *trip)
     return reddo2d_json_text.exported(&json);
 }
 
+static unsigned int asset_starling_imported(AssetTrip *trip)
+{
+    trip->root = REDDO2D_JSON_ATLAS;
+    return EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = trip->bytes, .length = trip->length,
+                      .program = REDDO2D_MAP_TEXT_STARLING, .text_out = trip->text, .notes_out = trip->notes,
+                      .owner = g_reddo_owner, .line_out = &trip->line);
+}
+
+static unsigned int asset_starling_exported(AssetTrip *trip)
+{
+    trip->root = REDDO2D_JSON_ATLAS;
+    return EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = trip->bytes, .length = trip->length,
+                      .program = REDDO2D_MAP_TEXT_STARLING, .text_out = trip->text, .owner = g_reddo_owner,
+                      .line_out = &trip->line);
+}
+
 static const AssetProgram s_programs[] = {
     {"tiled", {".tmx", ".tsx", ".tx"}, {".map", ".tileset", ".template"}, asset_map_imported, asset_map_exported},
     {"aseprite", {".aseprite", ".ase"}, {".sprite", ".sprite"}, asset_sprite_imported, asset_sprite_exported},
@@ -194,7 +210,12 @@ static const AssetProgram s_programs[] = {
      {EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, ".json"},
      {".asset", ".asset", ".asset", ".asset", ".asset", ".textureatlas", ".asset"},
      asset_texturepacker_imported,
-     asset_texturepacker_exported}};
+     asset_texturepacker_exported},
+    {"starling",
+     {EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, ".xml"},
+     {".asset", ".asset", ".asset", ".asset", ".asset", ".textureatlas", ".asset"},
+     asset_starling_imported,
+     asset_starling_exported}};
 #define ASSET_PROGRAMS (EMBED_SIZEOF(s_programs) / EMBED_SIZEOF(s_programs[0]))
 
 // the program of the word `word` of an export, EMBED_NULL for none
@@ -423,9 +444,9 @@ static unsigned int asset_text_recorded(const AssetProgram *program, unsigned in
     return (answer == REDDO2D_READ) ? ended : answer;
 }
 
-// The atlas of a game from the text `text` of the JSON atlas at `path` onto `atlas`, which stays empty for another
-// text. 1, or 0 with the refusal said
-static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *atlas)
+// The atlas of a game from the text `text` of the atlas at `path` onto `atlas`, which stays empty for another text.
+// `marked` is 1 for an XML atlas and 0 for a JSON one. 1, or 0 with the refusal said
+static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *atlas, int marked)
 {
     char folder[PATH_MAX_LEN];
     char name[REDDO2D_CHAIN_BYTES];
@@ -435,11 +456,17 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
     // an atlas that names no image has the PNG of its own name
     const int named = reddo_asset_path_cut(path, folder, name) && asset_name_ended(name, EMBED_NULL, ".png", image);
     // the text is below REDDO2D_FILE_BYTES, its bound
-    const unsigned int answer = ((bytes == EMBED_NULL) || !named)
-                                    ? ((bytes == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG)
-                                    : EMBED_CALL(reddo2d_atlas_converted, Reddo2dAtlasConvertCfg, .text = bytes,
-                                                 .length = (unsigned int)platform_text_size(text), .image = image,
-                                                 .text_out = atlas, .owner = g_reddo_owner, .line_out = &line);
+    const Reddo2dAtlasConvertCfg cfg = {.text = bytes,
+                                        .length = (unsigned int)platform_text_size(text),
+                                        .image = image,
+                                        .text_out = atlas,
+                                        .owner = g_reddo_owner,
+                                        .line_out = &line};
+    unsigned int answer = (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : (named ? REDDO2D_READ : REDDO2D_TEXT_LONG);
+    if (answer == REDDO2D_READ)
+    {
+        answer = marked ? reddo2d_atlas_xml_converted(&cfg) : reddo2d_atlas_converted(&cfg);
+    }
     if (answer != REDDO2D_READ)
     {
         platform_text_reset(atlas);
@@ -469,10 +496,11 @@ int reddo_asset_imported(const char *path)
     AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes, .root = end};
     answer = program->imported(&trip);
     reddo_asset_notes_said(path, &notes);
+    const int marked = program->imported == asset_starling_imported;
     if ((answer == REDDO2D_READ) && (trip.root == REDDO2D_JSON_ATLAS) &&
-        (program->imported == asset_texturepacker_imported))
+        (marked || (program->imported == asset_texturepacker_imported)))
     {
-        skinned = asset_atlas_made(path, &text, &atlas);
+        skinned = asset_atlas_made(path, &text, &atlas, marked);
     }
     answer = (answer == REDDO2D_READ)
                  ? asset_text_recorded(program, trip.root,

@@ -8,7 +8,11 @@
 // attribute (rules.h). A text keeps the keys in the order of the file, and each value as the file has it. Thus the
 // export of a text that no edit changed gives each byte of the file again.
 //
-// A file with the line ends of Windows gives a text with them, and it comes back with them (map_text_ends.c).
+// A file with the line ends of Windows gives a text with them, and it comes back with them (map_text_ends.c). The
+// comments and the blanks that an export would not give are statements after the root (map_text_blank.c).
+//
+// The XML atlas of Starling goes the same way with a ruleset of its own, `starling`, and its text is an atlas text
+// (atlas_format.md).
 //
 // The data of a layer holds how the file packs it. The import takes the tiles out, and the export packs them again with
 // the choices of zlib (map_data.c)
@@ -21,23 +25,28 @@
 
 typedef struct Reddo2dMapTextCfg Reddo2dMapTextCfg;
 
-// What the root of a map text is: a map, a tileset or a template of Tiled. Each is a file of its own
+// the program of the file, and thus its ruleset
+#define REDDO2D_MAP_TEXT_TILED 0u
+#define REDDO2D_MAP_TEXT_STARLING 1u
+
+// What the root of a text is: a map, a tileset or a template of Tiled, or an atlas. Each is a file of its own
 #define REDDO2D_MAP_TEXT_MAP 0u
 #define REDDO2D_MAP_TEXT_TILESET 1u
 #define REDDO2D_MAP_TEXT_TEMPLATE 2u
+#define REDDO2D_MAP_TEXT_ATLAS 3u
 
-// The `length` bytes at `text`, a TMX, a TSX or a TX file, as a map text onto `text_out`. A note goes onto `notes_out`
-// as `<line>: <text>`, one for each element and each attribute that the ruleset does not have. The text keeps them. One
-// more goes there with the line 0 where an export of the text would not give each byte of the file.
+// The `length` bytes at `text`, a file of the program `program`, as a text onto `text_out`. A note goes onto
+// `notes_out` as `<line>: <text>`, one for each element and each attribute that the ruleset does not have. The text
+// keeps them. One more goes there with the line 0 where an export of the text would not give each byte of the file.
 //
 // The answer is REDDO2D_READ, or one of these refusals, whose line goes into `line_out`:
-// - a refusal of the parse of the file (xml.h), or REDDO2D_UNKNOWN for a root that Tiled does not write
+// - a refusal of the parse of the file (xml.h), or REDDO2D_UNKNOWN for a root that the program does not write
 // - REDDO2D_UNKNOWN for data in a form that Tiled does not write, and for a value with a double quote in it
 // - REDDO2D_NUMBER or REDDO2D_RANGE for data that does not read, or that has another count of tiles
 // - REDDO2D_NO_CELL
 unsigned int reddo2d_map_text_imported(const Reddo2dMapTextCfg *args);
-// The `length` bytes at `text`, a map text, as the file of Tiled onto `text_out`, with its root into `root_out`. The
-// answer is REDDO2D_READ, or one of these refusals, whose line goes into `line_out`:
+// The `length` bytes at `text`, such a text, as the file of `program` onto `text_out`, with its root into `root_out`.
+// The answer is REDDO2D_READ, or one of these refusals, whose line goes into `line_out`:
 // - REDDO2D_NO_HEAD for a text with no root, or with a second one
 // - REDDO2D_WORD_COUNT for a key with no value, or a line of `line` with no text
 // - REDDO2D_UNKNOWN for a row of tiles or a `line` outside of a body, or an `end` with no body
@@ -50,6 +59,7 @@ struct Reddo2dMapTextCfg
 {
     const char *text;
     unsigned int length;
+    unsigned int program;
     PlatformText *text_out;
     PlatformText *notes_out;
     const CellOwner *owner;

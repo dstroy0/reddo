@@ -123,7 +123,10 @@ reddo export level.map out tiled
 
 The import writes `level.map` beside the file. The export writes `out/level.tmx`. The keys keep the order of the file and
 the values keep their digits. Thus a map that you do not change comes back as the same file, bit for bit. An import tells
-you where a file would not, as with a comment in it.
+you where a file would not.
+
+The comments of a file, and blanks that Tiled would not write, are the lines `indent` and `blank` after the `end` of the
+map. [The text of an XML atlas](atlas_format.md#the-text-of-an-xml-atlas) tells how they work.
 
 A file with the line ends of Windows gives a text with them, and it comes back with them.
 

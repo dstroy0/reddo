@@ -316,6 +316,8 @@ unsigned int reddo2d_xml_read(const Reddo2dXmlCfg *args)
     xml->attributes_count = 0u;
     XmlCtx read = {.text = args->text, .length = args->length, .xml = xml, .parent = REDDO2D_NONE};
     unsigned int answer = REDDO2D_READ;
+    // a file can begin with the mark of UTF-8, which is no text of it
+    read.at = xml_begins(&read, 0u, "\xef\xbb\xbf", 3u) ? 3u : 0u;
     while ((answer == REDDO2D_READ) && (read.at < read.length))
     {
         const unsigned int open = xml_found(&read, read.at, "<", 1u);

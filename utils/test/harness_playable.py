@@ -1,10 +1,10 @@
 # reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-"""The harness's JSON atlases as atlases that a game plays from.
+"""The harness's JSON and XML atlases as atlases that a game plays from.
 
-    reddo2d playable <folder>    each JSON atlas below the folder imported, and its `.atlas` compared with the file
+    reddo2d playable <folder>    each JSON and XML atlas below the folder imported, and its `.atlas` compared with the file
 
-The check reads the JSON and the `.atlas` in Python. Each image of the file must have a region with its box, its offsets, its turn, its
+The check reads the file and the `.atlas` in Python. Each image of the file must have a region with its box, its offsets, its turn, its
 origin and its time. Each frame of a tag must have one too. The atlas must have no other region"""
 import concurrent.futures
 import json
@@ -12,10 +12,45 @@ import os
 import re
 import shutil
 import subprocess
+import xml.etree.ElementTree
 
 import harness_spine
 
 WORK = "_playable"
+
+
+def of_starling(data):
+    """The root of an XML atlas with the members of a JSON atlas. The declaration goes, as a file can name an encoding that it does not have."""
+    text = re.sub(r"^\s*<\?xml[^>]*\?>", "", data.decode("utf-8-sig"))
+    atlas = xml.etree.ElementTree.fromstring(text)
+    images, last = [], ("", 0.0, 0.0)
+    for each in atlas.findall("SubTexture"):
+        numbers = {key: float(each.get(key, 0)) for key in ("x", "y", "width", "height", "frameX", "frameY", "frameWidth", "frameHeight", "pivotX", "pivotY")}
+        turned = each.get("rotated") == "true"
+        wide, tall = (numbers["height"], numbers["width"]) if turned else (numbers["width"], numbers["height"])
+        image = {"filename": each.get("name"), "frame": {"x": numbers["x"], "y": numbers["y"], "w": wide, "h": tall}, "rotated": turned}
+        if numbers["frameWidth"] > 0 and numbers["frameHeight"] > 0:
+            image["spriteSourceSize"] = {"x": -numbers["frameX"], "y": -numbers["frameY"]}
+            image["sourceSize"] = {"w": numbers["frameWidth"], "h": numbers["frameHeight"]}
+        pivot = (numbers["pivotX"], numbers["pivotY"])
+        stem = each.get("name").rstrip("0123456789")
+        if any(pivot):
+            last = (stem if stem != each.get("name") else "",) + pivot
+        elif last[0] and each.get("name").startswith(last[0]):
+            pivot = last[1:]
+        if any(pivot):
+            source = image.get("sourceSize", image["frame"])
+            image["pivot"] = {"x": pivot[0] / source["w"], "y": pivot[1] / source["h"]}
+        images.append(image)
+    size = {"w": int(atlas.get("width", 0)), "h": int(atlas.get("height", 0))}
+    return {"frames": images, "meta": {"image": atlas.get("imagePath", "s.png"), "size": size}}
+
+
+def root_of(path):
+    """The root of an atlas file, a JSON one or an XML one."""
+    with open(path, "rb") as handle:
+        data = handle.read()
+    return of_starling(data) if path.lower().endswith(".xml") else json.loads(data.decode("utf-8-sig"))
 
 
 def pages_of(root):
@@ -114,20 +149,19 @@ def played(job):
     name = os.path.relpath(source, folder).replace("\\", "/")
     try:
         os.makedirs(work)
-        copy = os.path.join(work, "s.json")
+        copy = os.path.join(work, "s" + os.path.splitext(source)[1].lower())
         shutil.copyfile(source, copy)
         done = subprocess.run([reddo, "import", copy], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace",
                               timeout=harness_spine.SECONDS)
         if done.returncode != 0:
             raise ValueError((done.stdout + done.stderr).strip()[-300:].replace("\n", " | "))
-        with open(source, encoding="utf-8-sig") as handle:
-            root = json.load(handle)
+        root = root_of(source)
         pages, regions = atlas_of(os.path.join(work, "s.atlas"))
         fault = fault_of(root, pages, regions)
         if not fault:
             shutil.rmtree(work, ignore_errors=True)
         return name, fault, (len(regions), sum(each["rotate"] != 0 for each in regions), sum(each["index"] >= 0 for each in regions))
-    except (ValueError, TypeError, KeyError, OSError, IndexError, AttributeError, subprocess.SubprocessError) as fault:
+    except (ValueError, TypeError, KeyError, OSError, IndexError, AttributeError, xml.etree.ElementTree.ParseError, subprocess.SubprocessError) as fault:
         return name, "%s: %s" % (type(fault).__name__, fault), (0, 0, 0)
 
 
@@ -135,6 +169,8 @@ def is_atlas(path):
     """Whether a file is an atlas: the images of its first page have boxes."""
     with open(path, "rb") as handle:
         data = handle.read()
+    if path.lower().endswith(".xml"):
+        return b"<TextureAtlas" in data
     if b'"frames"' not in data or b'"meta"' not in data:
         return False
     try:
@@ -146,7 +182,7 @@ def is_atlas(path):
 
 
 def cmd_playable(args):
-    """Each JSON atlas under the folder as an atlas that a game plays from."""
+    """Each JSON and XML atlas under the folder as an atlas that a game plays from."""
     reddo = harness_spine.program()
     if not reddo:
         print("playable: no reddo is built")
@@ -159,7 +195,7 @@ def cmd_playable(args):
         folders[:] = sorted(each for each in folders if each != ".git" and not each.startswith("_"))
         for name in sorted(names):
             path = os.path.join(base, name)
-            if not name.lower().endswith(".json") or args.only not in name:
+            if not name.lower().endswith((".json", ".xml")) or args.only not in name:
                 continue
             if is_atlas(path):
                 jobs.append((reddo, folder, path, os.path.join(work, "%04d" % len(jobs))))

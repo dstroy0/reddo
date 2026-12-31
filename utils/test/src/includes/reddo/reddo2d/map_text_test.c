@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // map_text_test.c: the check of the map text. A file of Tiled goes into the text and comes back with each byte. It has
 // groups, properties, texts and shapes, and its tiles are in each form. A word that the ruleset does not have stays,
-// with a note. A comment does not stay, and a note tells it.
+// with a note. A comment stays, also where a person changes the text.
 //
 // A game reads the text as it reads the file. Last are the refusals of the text, each with its line
 #include "../../../../../../includes/reddo/reddo2d/map.h"
@@ -17,6 +17,8 @@ static char s_text[CHECK_TEXT];
 static char s_back[CHECK_TEXT];
 static char s_notes[CHECK_TEXT];
 static unsigned int s_line;
+// the program of the files of the check
+static unsigned int s_program;
 static unsigned int s_root;
 
 #define CHECK_HEAD "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -93,9 +95,9 @@ static unsigned int imported(const char *file)
     PlatformText notes;
     platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
     platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    const unsigned int answer =
-        EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = file, .length = length_of(file),
-                   .text_out = &text, .notes_out = &notes, .owner = g_view_owner, .line_out = &s_line);
+    const unsigned int answer = EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = file,
+                                           .length = length_of(file), .program = s_program, .text_out = &text,
+                                           .notes_out = &notes, .owner = g_view_owner, .line_out = &s_line);
     text_kept(&notes, s_notes);
     text_kept(&text, s_text);
     return answer;
@@ -106,9 +108,9 @@ static unsigned int exported(const char *from)
 {
     PlatformText text;
     platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    const unsigned int answer =
-        EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = from, .length = length_of(from),
-                   .text_out = &text, .owner = g_view_owner, .root_out = &s_root, .line_out = &s_line);
+    const unsigned int answer = EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = from,
+                                           .length = length_of(from), .program = s_program, .text_out = &text,
+                                           .owner = g_view_owner, .root_out = &s_root, .line_out = &s_line);
     text_kept(&text, s_back);
     return answer;
 }
@@ -164,9 +166,48 @@ static void notes_checked(void)
             same(s_notes, "2: an attribute that the import does not know: mood\n"
                           "3: an element that the import does not know: fog\n"),
         "a word that the ruleset does not have stays, with a note at its line");
-    check_that((imported(CHECK_HEAD "<map version=\"1.10\">\n <!-- a comment -->\n</map>\n") == REDDO2D_READ) &&
+    check_that((imported(CHECK_HEAD "<map><layer></layer></map>\n") == REDDO2D_READ) &&
                    same(s_notes, "0: an export of this text does not give each byte of the file again\n"),
-               "a file with a comment gives a note, as the comment does not come back");
+               "a file that closes an empty element with a tag of its own gives a note");
+}
+
+// the bytes between the words of a file, which the statements after the root have
+static void blanks_checked(void)
+{
+    trip_checked(CHECK_HEAD "<map version=\"1.10\">\n <!-- a \"red\"\\\n map -->\n <group id=\"1\"/>\n</map>\n",
+                 "a comment comes back");
+    check_that(text_has("end\nblank 5 \"\\n <!-- a \\qred\\q\\\\\\n map -->\\n \"\n"),
+               "the text has it in one line, with its place");
+    trip_checked(
+        "\xef\xbb\xbf<!-- one -->\n<!DOCTYPE map [ <!ENTITY e \"x>y\"> ]>\n<map version='1.10'\n  class = \"a'b\" >"
+        "<group/></map>",
+        "a file by hand comes back, with its quotes, its blanks and its DOCTYPE");
+    trip_checked("<map>\r\n\t<group/>\n</map>\r\n", "a file with both kinds of line ends comes back");
+    trip_checked("<map>\n<group/>\n<group/>\n</map>\n", "a file with no blanks at its lines comes back");
+    check_that(text_has("indent \"\"\nblank 0 \"\"\n"), "and its text has one statement for them");
+    // a layer before the comment moves the places of the words after it
+    const char *const moved = "map :\n  group id 1\n  group id 2\nend\nindent \"\\t\"\nblank 0 \"\"\nblank 4 "
+                              "\"\\n<!-- here -->\\n\"\nblank 6 \"'\"\nblank 7 \"\"\nblank 90 \"<!-- last -->\"\n";
+    check_that((exported(moved) == REDDO2D_READ) &&
+                   same(s_back, "<map>\n\t<group id=\"1\"/>\n<!-- here -->\n<group id=\"2\"/>\n</map><!-- last -->"),
+               "after a change, a comment goes between two tags, and a part that does not fit goes");
+}
+
+// the XML atlases of Starling, whose ruleset is another one
+static void atlases_checked(void)
+{
+    s_program = REDDO2D_MAP_TEXT_STARLING;
+    trip_checked(
+        "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\n<TextureAtlas imagePath=\"sea.png\">\n\t<!-- made -->\n"
+        "\t<SubTexture name=\"a &amp; b0000\"\tx=\"6\" y=\"2\" width=\"64\" height=\"32\" frameX=\"-0\"/>\n"
+        "\t<SubTexture name=\"c\" x=\"0\" y=\"0\" width=\"1\" height=\"1\" rotated=\"true\"/>\n</TextureAtlas>",
+        "an XML atlas comes back, with its tabs and its comment");
+    check_that((s_root == REDDO2D_MAP_TEXT_ATLAS) &&
+                   text_has("atlas image sea.png :\n  sprite name \"a &amp; b0000\" x 6 "),
+               "its text is that of an atlas");
+    check_that(imported(CHECK_HEAD "<map/>\n") == REDDO2D_UNKNOWN, "a map is no atlas");
+    s_program = REDDO2D_MAP_TEXT_TILED;
+    check_that(imported(CHECK_HEAD "<TextureAtlas/>\n") == REDDO2D_UNKNOWN, "an atlas is no map");
 }
 
 // a map text read by the reader of a game, beside its file
@@ -227,6 +268,8 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     trips_checked();
     notes_checked();
+    blanks_checked();
+    atlases_checked();
     game_checked();
     refusals_checked();
     return check_ended();

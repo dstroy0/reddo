@@ -20,6 +20,9 @@
 // the digits of an index at most, whose number is inside 32 bits
 #define CONVERT_DIGITS 9u
 
+// the digits that Adobe Animate puts at the end of the name of each frame
+#define CONVERT_ANIMATE 4u
+
 // A name of a region: its text, and the digits of its index, none for a region that is no frame
 typedef struct
 {
@@ -82,6 +85,17 @@ static ConvertName convert_parted(StatementWord stem, embed_u8 mark)
     return number ? (ConvertName){{stem.text, front}, {last + 1u, digits}} : whole;
 }
 
+// The name `stem` parted before its last four digits, as Adobe Animate names its frames. The digits before those are a
+// part of the name
+static ConvertName convert_animated(StatementWord stem)
+{
+    const unsigned int front = (stem.length > CONVERT_ANIMATE) ? (stem.length - CONVERT_ANIMATE) : 0u;
+    const int number = (front != 0u) && (EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = stem.text + front,
+                                                    .cap = CONVERT_ANIMATE, .other = "0123456789") == CONVERT_ANIMATE);
+    return number ? (ConvertName){{stem.text, front}, {stem.text + front, CONVERT_ANIMATE}}
+                  : (ConvertName){stem, {"", 0u}};
+}
+
 // the name of the region of the image `item` in the way `way`
 static ConvertName convert_named(const JsonTree *tree, unsigned int item, unsigned int way)
 {
@@ -93,7 +107,8 @@ static ConvertName convert_named(const JsonTree *tree, unsigned int item, unsign
     }
     const ConvertName parted = convert_parted(whole.text, '_');
     const int timed = json_child(tree, item, "duration") != REDDO2D_NONE;
-    return ((parted.index.length == 0u) && timed) ? convert_parted(whole.text, ' ') : parted;
+    const ConvertName named = ((parted.index.length == 0u) && timed) ? convert_parted(whole.text, ' ') : parted;
+    return (named.index.length == 0u) ? convert_animated(whole.text) : named;
 }
 
 // a line of the numbers `one` and `other` under the key `key`

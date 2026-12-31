@@ -1,0 +1,32 @@
+rrs 1
+# The ruleset of the XML atlases for the atlas text of reddo (atlas_format.md). Sparrow and Starling read them, and so
+# does HaxeFlixel. TexturePacker, Adobe Animate and ShoeBox write them.
+#
+# The statements are those of tiled.rrs. The source is the class `TextureAtlas` of Starling, which reads each attribute
+# of an image. The size and the paddings of the atlas are those that the files of the packers have.
+ruleset starling
+version 2
+
+# the atlas, the root of the file
+record atlas at TextureAtlas
+row imagePath image text
+row width width number
+row height height number
+row spritePadding spritePadding number
+row borderPadding borderPadding number
+
+# An image. Its place and its size are those on the page, also where the packer turned it. The frame is that of the
+# upright image, and its place counts from the corner of the image on the page
+record sprite at SubTexture
+row name name text
+row x x number default 0
+row y y number default 0
+row width width number default 0
+row height height number default 0
+row frameX frameX number default 0
+row frameY frameY number default 0
+row frameWidth frameWidth number default 0
+row frameHeight frameHeight number default 0
+row pivotX pivotX number default 0
+row pivotY pivotY number default 0
+row rotated rotated truth default false
