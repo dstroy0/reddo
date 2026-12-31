@@ -2260,6 +2260,42 @@ static void sharp_checked(Raster *raster, Work *work, const WindowFrame *frame, 
     EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = key);
 }
 
+// the key of the view that early_put steps
+static const char *s_early_key;
+
+// the stop of a bake that never stops
+static int early_stopped(unsigned long long run)
+{
+    (void)run;
+    return 0;
+}
+
+// The call after the put of the setup pose. The view takes that sheet, and a person presses Animate before the bake has
+// the frames of an animation
+static void early_put(void)
+{
+    (void)editor_stepped(s_early_key, "skel/early.skeleton");
+    EMBED_CALL(reddo_skeleton_editor.moded, ReddoSkeletonEditorCfg, .mode = REDDO_SKELETON_EDITOR_ANIMATE);
+    check_that(shown_read().span->frames == 0u, "the sheet of the setup pose has no frame of an animation");
+}
+
+static void early_animate_checked(void)
+{
+    static const char s_early[] = "skeleton early\nx -8\ny -8\nsize 16 16\nfps 2\nbone root\nanimation wave\n"
+                                  "time 0\nroot.rotate(deg 0)\ntime 1\nroot.rotate(deg 90)\nend\n";
+    file_written("skel/early.skeleton", s_early);
+    char key_text[NAME_MAX_LEN];
+    s_early_key = view_opened("skel/early.skeleton", key_text);
+    (void)EMBED_CALL(reddo_skeleton_editor.opened, ReddoSkeletonEditorCfg, .key = s_early_key);
+    EMBED_CALL(reddo_sheets.baked, CliServersSheetsCfg, .path = "skel/early.skeleton", .text = s_early,
+               .size = EMBED_SIZEOF(s_early) - 1u, .run = 1ULL, .stopped = early_stopped, .put = early_put);
+    (void)editor_stepped(s_early_key, "skel/early.skeleton");
+    check_that(shown_read().span->frames == 3u, "an animation picked before its frames bake gets them with the bake");
+    EMBED_CALL(reddo_skeleton_editor.moded, ReddoSkeletonEditorCfg, .mode = REDDO_SKELETON_EDITOR_SETUP);
+    EMBED_CALL(reddo_skeleton_editor.closed, ReddoSkeletonEditorCfg, .key = s_early_key);
+    view_ended(s_early_key);
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -2287,5 +2323,6 @@ int program_main(int word_count, char **words)
     camera_checked(&room.raster, &room.work, &room.frame, room.palette);
     reset_checked(&room.work, &room.frame);
     sharp_checked(&room.raster, &room.work, &room.frame, room.palette);
+    early_animate_checked();
     return room_ended(&room);
 }

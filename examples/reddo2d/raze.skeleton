@@ -12,12 +12,12 @@ bone raze.hip.body.chest y -8 rotation 4
 bone raze.hip.body.chest.neck y -9
 bone raze.hip.body.chest.neck.head y -1
 bone raze.hip.body.chest.neck.scarf x -4 y 1
-bone raze.hip.body.chest.neck.scarf.long rotation 40
-bone raze.hip.body.chest.neck.scarf.long.end y 4 rotation -3
-bone raze.hip.body.chest.neck.scarf.long.end.end y 4 rotation -3
-bone raze.hip.body.chest.neck.scarf.long.end.end.end y 4 rotation -3
-bone raze.hip.body.chest.neck.scarf.short rotation 46
-bone raze.hip.body.chest.neck.scarf.short.end y 4 rotation -3
+bone raze.hip.body.chest.neck.scarf.long rotation 130 length 4
+bone raze.hip.body.chest.neck.scarf.long.end x 4 rotation -3 length 4
+bone raze.hip.body.chest.neck.scarf.long.end.end x 4 rotation -3 length 4
+bone raze.hip.body.chest.neck.scarf.long.end.end.end x 4 rotation -3 length 4
+bone raze.hip.body.chest.neck.scarf.short rotation 136 length 4
+bone raze.hip.body.chest.neck.scarf.short.end x 4 rotation -3 length 4
 bone raze.hip.body.chest.neck.arm.back rotation -15
 bone raze.hip.body.chest.neck.arm.back.fore y 10 rotation -115
 bone raze.hip.body.chest.neck.arm.front rotation -40
@@ -834,90 +834,90 @@ line -2.4 3.04 2.4 3.44 color a0d35fff stroke 1.04
 line -2.08 0.8 1.92 0.96 color c3db97ff stroke 0.56
 end
 attachment raze.hip.body.chest.neck.scarf.long.ink.ink region
-line -0.85 0 -0.85 4 color 17161aff stroke 3.3
-line 0.85 0 0.85 4 color 17161aff stroke 3.3
+line 0 0.85 4 0.85 color 17161aff stroke 3.3
+line 0 -0.85 4 -0.85 color 17161aff stroke 3.3
 end
 attachment raze.hip.body.chest.neck.scarf.long.art.cloth region
-line -0.85 0 -0.85 4 color a0d35fff stroke 2.3
-line 0.85 0 0.85 4 color a0d35fff stroke 2.3
-line 1.44 0 1.44 4 color 4f8438ff stroke 1.2
-line -0.48 0 -0.48 4 color 4f8438ff stroke 0.7
-line -1.32 0 -1.32 4 color c3db97ff stroke 0.75
+line 0 0.85 4 0.85 color a0d35fff stroke 2.3
+line 0 -0.85 4 -0.85 color a0d35fff stroke 2.3
+line 0 -1.44 4 -1.44 color 4f8438ff stroke 1.2
+line 0 0.48 4 0.48 color 4f8438ff stroke 0.7
+line 0 1.32 4 1.32 color c3db97ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.ink.ink region
-line -1.03 0 -1.03 4 color 17161aff stroke 3.65
-line 1.03 0 1.03 4 color 17161aff stroke 3.65
+line 0 1.03 4 1.03 color 17161aff stroke 3.65
+line 0 -1.03 4 -1.03 color 17161aff stroke 3.65
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.art.cloth region
-line -1.03 0 -1.03 4 color a0d35fff stroke 2.65
-line 1.03 0 1.03 4 color a0d35fff stroke 2.65
-line 1.69 0 1.69 4 color 4f8438ff stroke 1.41
-line -0.56 0 -0.56 4 color 4f8438ff stroke 0.7
-line -1.55 0 -1.55 4 color c3db97ff stroke 0.75
+line 0 1.03 4 1.03 color a0d35fff stroke 2.65
+line 0 -1.03 4 -1.03 color a0d35fff stroke 2.65
+line 0 -1.69 4 -1.69 color 4f8438ff stroke 1.41
+line 0 0.56 4 0.56 color 4f8438ff stroke 0.7
+line 0 1.55 4 1.55 color c3db97ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.ink.ink region
-line -1.18 0 -1.18 4 color 17161aff stroke 3.95
-line 1.18 0 1.18 4 color 17161aff stroke 3.95
+line 0 1.18 4 1.18 color 17161aff stroke 3.95
+line 0 -1.18 4 -1.18 color 17161aff stroke 3.95
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.art.cloth region
-line -1.18 0 -1.18 4 color a0d35fff stroke 2.95
-line 1.18 0 1.18 4 color a0d35fff stroke 2.95
-line 1.91 0 1.91 4 color 4f8438ff stroke 1.59
-line -0.64 0 -0.64 4 color 4f8438ff stroke 0.7
-line -1.75 0 -1.75 4 color c3db97ff stroke 0.75
+line 0 1.18 4 1.18 color a0d35fff stroke 2.95
+line 0 -1.18 4 -1.18 color a0d35fff stroke 2.95
+line 0 -1.91 4 -1.91 color 4f8438ff stroke 1.59
+line 0 0.64 4 0.64 color 4f8438ff stroke 0.7
+line 0 1.75 4 1.75 color c3db97ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.end.ink.ink region
-line -1.3 0 -1.3 4 color 17161aff stroke 4.2
-line 1.3 0 1.3 4 color 17161aff stroke 4.2
-line -2.2 4 -2.2 5.9 color 17161aff stroke 1.4
-line -1.1 4 -1.1 5.9 color 17161aff stroke 1.4
-line 0 4 0 7 color 17161aff stroke 1.4
-line 1.1 4 1.1 5.9 color 17161aff stroke 1.4
-line 2.2 4 2.2 5.9 color 17161aff stroke 1.4
+line 0 1.3 4 1.3 color 17161aff stroke 4.2
+line 0 -1.3 4 -1.3 color 17161aff stroke 4.2
+line 4 2.2 5.9 2.2 color 17161aff stroke 1.4
+line 4 1.1 5.9 1.1 color 17161aff stroke 1.4
+line 4 0 7 0 color 17161aff stroke 1.4
+line 4 -1.1 5.9 -1.1 color 17161aff stroke 1.4
+line 4 -2.2 5.9 -2.2 color 17161aff stroke 1.4
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.end.art.cloth region
-line -1.3 0 -1.3 4 color a0d35fff stroke 3.2
-line 1.3 0 1.3 4 color a0d35fff stroke 3.2
-line 2.09 0 2.09 4 color 4f8438ff stroke 1.74
-line -0.7 0 -0.7 4 color 4f8438ff stroke 0.7
-line -1.91 0 -1.91 4 color c3db97ff stroke 0.75
-line -2.32 1.6 2.32 1.6 color dbdbdbff stroke 1.1
-line -2.2 4 -2.2 5.9 color a0d35fff stroke 1
-line -1.1 4 -1.1 5.9 color a0d35fff stroke 1
-line 0 4 0 7 color a0d35fff stroke 1
-line 1.1 4 1.1 5.9 color a0d35fff stroke 1
-line 2.2 4 2.2 5.9 color a0d35fff stroke 1
+line 0 1.3 4 1.3 color a0d35fff stroke 3.2
+line 0 -1.3 4 -1.3 color a0d35fff stroke 3.2
+line 0 -2.09 4 -2.09 color 4f8438ff stroke 1.74
+line 0 0.7 4 0.7 color 4f8438ff stroke 0.7
+line 0 1.91 4 1.91 color c3db97ff stroke 0.75
+line 1.6 2.32 1.6 -2.32 color dbdbdbff stroke 1.1
+line 4 2.2 5.9 2.2 color a0d35fff stroke 1
+line 4 1.1 5.9 1.1 color a0d35fff stroke 1
+line 4 0 7 0 color a0d35fff stroke 1
+line 4 -1.1 5.9 -1.1 color a0d35fff stroke 1
+line 4 -2.2 5.9 -2.2 color a0d35fff stroke 1
 end
 attachment raze.hip.body.chest.neck.scarf.short.ink.ink region
-line -0.8 0 -0.8 4 color 17161aff stroke 3.2
-line 0.8 0 0.8 4 color 17161aff stroke 3.2
+line 0 0.8 4 0.8 color 17161aff stroke 3.2
+line 0 -0.8 4 -0.8 color 17161aff stroke 3.2
 end
 attachment raze.hip.body.chest.neck.scarf.short.art.cloth region
-line -0.8 0 -0.8 4 color 4f8438ff stroke 2.2
-line 0.8 0 0.8 4 color 4f8438ff stroke 2.2
-line 1.37 0 1.37 4 color 365d26ff stroke 1.14
-line -0.46 0 -0.46 4 color 365d26ff stroke 0.7
+line 0 0.8 4 0.8 color 4f8438ff stroke 2.2
+line 0 -0.8 4 -0.8 color 4f8438ff stroke 2.2
+line 0 -1.37 4 -1.37 color 365d26ff stroke 1.14
+line 0 0.46 4 0.46 color 365d26ff stroke 0.7
 end
 attachment raze.hip.body.chest.neck.scarf.short.end.ink.ink region
-line -1.05 0 -1.05 4 color 17161aff stroke 3.7
-line 1.05 0 1.05 4 color 17161aff stroke 3.7
-line -1.7 4 -1.7 5.9 color 17161aff stroke 1.4
-line -0.85 4 -0.85 5.9 color 17161aff stroke 1.4
-line 0 4 0 7 color 17161aff stroke 1.4
-line 0.85 4 0.85 5.9 color 17161aff stroke 1.4
-line 1.7 4 1.7 5.9 color 17161aff stroke 1.4
+line 0 1.05 4 1.05 color 17161aff stroke 3.7
+line 0 -1.05 4 -1.05 color 17161aff stroke 3.7
+line 4 1.7 5.9 1.7 color 17161aff stroke 1.4
+line 4 0.85 5.9 0.85 color 17161aff stroke 1.4
+line 4 0 7 0 color 17161aff stroke 1.4
+line 4 -0.85 5.9 -0.85 color 17161aff stroke 1.4
+line 4 -1.7 5.9 -1.7 color 17161aff stroke 1.4
 end
 attachment raze.hip.body.chest.neck.scarf.short.end.art.cloth region
-line -1.05 0 -1.05 4 color 4f8438ff stroke 2.7
-line 1.05 0 1.05 4 color 4f8438ff stroke 2.7
-line 1.73 0 1.73 4 color 365d26ff stroke 1.44
-line -0.58 0 -0.58 4 color 365d26ff stroke 0.7
-line -1.92 1.6 1.92 1.6 color c3db97ff stroke 1.1
-line -1.7 4 -1.7 5.9 color 4f8438ff stroke 1
-line -0.85 4 -0.85 5.9 color 4f8438ff stroke 1
-line 0 4 0 7 color 4f8438ff stroke 1
-line 0.85 4 0.85 5.9 color 4f8438ff stroke 1
-line 1.7 4 1.7 5.9 color 4f8438ff stroke 1
+line 0 1.05 4 1.05 color 4f8438ff stroke 2.7
+line 0 -1.05 4 -1.05 color 4f8438ff stroke 2.7
+line 0 -1.73 4 -1.73 color 365d26ff stroke 1.44
+line 0 0.58 4 0.58 color 365d26ff stroke 0.7
+line 1.6 1.92 1.6 -1.92 color c3db97ff stroke 1.1
+line 4 1.7 5.9 1.7 color 4f8438ff stroke 1
+line 4 0.85 5.9 0.85 color 4f8438ff stroke 1
+line 4 0 7 0 color 4f8438ff stroke 1
+line 4 -0.85 5.9 -0.85 color 4f8438ff stroke 1
+line 4 -1.7 5.9 -1.7 color 4f8438ff stroke 1
 end
 attachment raze.hip.body.chest.neck.head.hair.bald region
 dot 0.76 -5.24 color dbc7b5ff stroke 0.68
@@ -1853,56 +1853,56 @@ line -2.4 3.04 2.4 3.44 color db9062ff stroke 1.04
 line -2.08 0.8 1.92 0.96 color dbb899ff stroke 0.56
 end
 attachment raze.hip.body.chest.neck.scarf.long.art.cloth region
-line -0.85 0 -0.85 4 color db9062ff stroke 2.3
-line 0.85 0 0.85 4 color db9062ff stroke 2.3
-line 1.44 0 1.44 4 color 9e573fff stroke 1.2
-line -0.48 0 -0.48 4 color 9e573fff stroke 0.7
-line -1.32 0 -1.32 4 color dbb899ff stroke 0.75
+line 0 0.85 4 0.85 color db9062ff stroke 2.3
+line 0 -0.85 4 -0.85 color db9062ff stroke 2.3
+line 0 -1.44 4 -1.44 color 9e573fff stroke 1.2
+line 0 0.48 4 0.48 color 9e573fff stroke 0.7
+line 0 1.32 4 1.32 color dbb899ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.art.cloth region
-line -1.03 0 -1.03 4 color db9062ff stroke 2.65
-line 1.03 0 1.03 4 color db9062ff stroke 2.65
-line 1.69 0 1.69 4 color 9e573fff stroke 1.41
-line -0.56 0 -0.56 4 color 9e573fff stroke 0.7
-line -1.55 0 -1.55 4 color dbb899ff stroke 0.75
+line 0 1.03 4 1.03 color db9062ff stroke 2.65
+line 0 -1.03 4 -1.03 color db9062ff stroke 2.65
+line 0 -1.69 4 -1.69 color 9e573fff stroke 1.41
+line 0 0.56 4 0.56 color 9e573fff stroke 0.7
+line 0 1.55 4 1.55 color dbb899ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.art.cloth region
-line -1.18 0 -1.18 4 color db9062ff stroke 2.95
-line 1.18 0 1.18 4 color db9062ff stroke 2.95
-line 1.91 0 1.91 4 color 9e573fff stroke 1.59
-line -0.64 0 -0.64 4 color 9e573fff stroke 0.7
-line -1.75 0 -1.75 4 color dbb899ff stroke 0.75
+line 0 1.18 4 1.18 color db9062ff stroke 2.95
+line 0 -1.18 4 -1.18 color db9062ff stroke 2.95
+line 0 -1.91 4 -1.91 color 9e573fff stroke 1.59
+line 0 0.64 4 0.64 color 9e573fff stroke 0.7
+line 0 1.75 4 1.75 color dbb899ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.end.art.cloth region
-line -1.3 0 -1.3 4 color db9062ff stroke 3.2
-line 1.3 0 1.3 4 color db9062ff stroke 3.2
-line 2.09 0 2.09 4 color 9e573fff stroke 1.74
-line -0.7 0 -0.7 4 color 9e573fff stroke 0.7
-line -1.91 0 -1.91 4 color dbb899ff stroke 0.75
-line -2.32 1.6 2.32 1.6 color dbdbdbff stroke 1.1
-line -2.2 4 -2.2 5.9 color db9062ff stroke 1
-line -1.1 4 -1.1 5.9 color db9062ff stroke 1
-line 0 4 0 7 color db9062ff stroke 1
-line 1.1 4 1.1 5.9 color db9062ff stroke 1
-line 2.2 4 2.2 5.9 color db9062ff stroke 1
+line 0 1.3 4 1.3 color db9062ff stroke 3.2
+line 0 -1.3 4 -1.3 color db9062ff stroke 3.2
+line 0 -2.09 4 -2.09 color 9e573fff stroke 1.74
+line 0 0.7 4 0.7 color 9e573fff stroke 0.7
+line 0 1.91 4 1.91 color dbb899ff stroke 0.75
+line 1.6 2.32 1.6 -2.32 color dbdbdbff stroke 1.1
+line 4 2.2 5.9 2.2 color db9062ff stroke 1
+line 4 1.1 5.9 1.1 color db9062ff stroke 1
+line 4 0 7 0 color db9062ff stroke 1
+line 4 -1.1 5.9 -1.1 color db9062ff stroke 1
+line 4 -2.2 5.9 -2.2 color db9062ff stroke 1
 end
 attachment raze.hip.body.chest.neck.scarf.short.art.cloth region
-line -0.8 0 -0.8 4 color 9e573fff stroke 2.2
-line 0.8 0 0.8 4 color 9e573fff stroke 2.2
-line 1.37 0 1.37 4 color 693828ff stroke 1.14
-line -0.46 0 -0.46 4 color 693828ff stroke 0.7
+line 0 0.8 4 0.8 color 9e573fff stroke 2.2
+line 0 -0.8 4 -0.8 color 9e573fff stroke 2.2
+line 0 -1.37 4 -1.37 color 693828ff stroke 1.14
+line 0 0.46 4 0.46 color 693828ff stroke 0.7
 end
 attachment raze.hip.body.chest.neck.scarf.short.end.art.cloth region
-line -1.05 0 -1.05 4 color 9e573fff stroke 2.7
-line 1.05 0 1.05 4 color 9e573fff stroke 2.7
-line 1.73 0 1.73 4 color 693828ff stroke 1.44
-line -0.58 0 -0.58 4 color 693828ff stroke 0.7
-line -1.92 1.6 1.92 1.6 color dbb899ff stroke 1.1
-line -1.7 4 -1.7 5.9 color 9e573fff stroke 1
-line -0.85 4 -0.85 5.9 color 9e573fff stroke 1
-line 0 4 0 7 color 9e573fff stroke 1
-line 0.85 4 0.85 5.9 color 9e573fff stroke 1
-line 1.7 4 1.7 5.9 color 9e573fff stroke 1
+line 0 1.05 4 1.05 color 9e573fff stroke 2.7
+line 0 -1.05 4 -1.05 color 9e573fff stroke 2.7
+line 0 -1.73 4 -1.73 color 693828ff stroke 1.44
+line 0 0.58 4 0.58 color 693828ff stroke 0.7
+line 1.6 1.92 1.6 -1.92 color dbb899ff stroke 1.1
+line 4 1.7 5.9 1.7 color 9e573fff stroke 1
+line 4 0.85 5.9 0.85 color 9e573fff stroke 1
+line 4 0 7 0 color 9e573fff stroke 1
+line 4 -0.85 5.9 -0.85 color 9e573fff stroke 1
+line 4 -1.7 5.9 -1.7 color 9e573fff stroke 1
 end
 attachment raze.hip.body.chest.neck.head.hair.hair region
 line 4.71 -9.27 2.58 -10.64 color 17161aff stroke 3.86
@@ -2821,56 +2821,56 @@ line -2.4 3.04 2.4 3.44 color ce676dff stroke 1.04
 line -2.08 0.8 1.92 0.96 color dba2a2ff stroke 0.56
 end
 attachment raze.hip.body.chest.neck.scarf.long.art.cloth region
-line -0.85 0 -0.85 4 color ce676dff stroke 2.3
-line 0.85 0 0.85 4 color ce676dff stroke 2.3
-line 1.44 0 1.44 4 color 8a3c45ff stroke 1.2
-line -0.48 0 -0.48 4 color 8a3c45ff stroke 0.7
-line -1.32 0 -1.32 4 color dba2a2ff stroke 0.75
+line 0 0.85 4 0.85 color ce676dff stroke 2.3
+line 0 -0.85 4 -0.85 color ce676dff stroke 2.3
+line 0 -1.44 4 -1.44 color 8a3c45ff stroke 1.2
+line 0 0.48 4 0.48 color 8a3c45ff stroke 0.7
+line 0 1.32 4 1.32 color dba2a2ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.art.cloth region
-line -1.03 0 -1.03 4 color ce676dff stroke 2.65
-line 1.03 0 1.03 4 color ce676dff stroke 2.65
-line 1.69 0 1.69 4 color 8a3c45ff stroke 1.41
-line -0.56 0 -0.56 4 color 8a3c45ff stroke 0.7
-line -1.55 0 -1.55 4 color dba2a2ff stroke 0.75
+line 0 1.03 4 1.03 color ce676dff stroke 2.65
+line 0 -1.03 4 -1.03 color ce676dff stroke 2.65
+line 0 -1.69 4 -1.69 color 8a3c45ff stroke 1.41
+line 0 0.56 4 0.56 color 8a3c45ff stroke 0.7
+line 0 1.55 4 1.55 color dba2a2ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.art.cloth region
-line -1.18 0 -1.18 4 color ce676dff stroke 2.95
-line 1.18 0 1.18 4 color ce676dff stroke 2.95
-line 1.91 0 1.91 4 color 8a3c45ff stroke 1.59
-line -0.64 0 -0.64 4 color 8a3c45ff stroke 0.7
-line -1.75 0 -1.75 4 color dba2a2ff stroke 0.75
+line 0 1.18 4 1.18 color ce676dff stroke 2.95
+line 0 -1.18 4 -1.18 color ce676dff stroke 2.95
+line 0 -1.91 4 -1.91 color 8a3c45ff stroke 1.59
+line 0 0.64 4 0.64 color 8a3c45ff stroke 0.7
+line 0 1.75 4 1.75 color dba2a2ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.end.art.cloth region
-line -1.3 0 -1.3 4 color ce676dff stroke 3.2
-line 1.3 0 1.3 4 color ce676dff stroke 3.2
-line 2.09 0 2.09 4 color 8a3c45ff stroke 1.74
-line -0.7 0 -0.7 4 color 8a3c45ff stroke 0.7
-line -1.91 0 -1.91 4 color dba2a2ff stroke 0.75
-line -2.32 1.6 2.32 1.6 color dbdbdbff stroke 1.1
-line -2.2 4 -2.2 5.9 color ce676dff stroke 1
-line -1.1 4 -1.1 5.9 color ce676dff stroke 1
-line 0 4 0 7 color ce676dff stroke 1
-line 1.1 4 1.1 5.9 color ce676dff stroke 1
-line 2.2 4 2.2 5.9 color ce676dff stroke 1
+line 0 1.3 4 1.3 color ce676dff stroke 3.2
+line 0 -1.3 4 -1.3 color ce676dff stroke 3.2
+line 0 -2.09 4 -2.09 color 8a3c45ff stroke 1.74
+line 0 0.7 4 0.7 color 8a3c45ff stroke 0.7
+line 0 1.91 4 1.91 color dba2a2ff stroke 0.75
+line 1.6 2.32 1.6 -2.32 color dbdbdbff stroke 1.1
+line 4 2.2 5.9 2.2 color ce676dff stroke 1
+line 4 1.1 5.9 1.1 color ce676dff stroke 1
+line 4 0 7 0 color ce676dff stroke 1
+line 4 -1.1 5.9 -1.1 color ce676dff stroke 1
+line 4 -2.2 5.9 -2.2 color ce676dff stroke 1
 end
 attachment raze.hip.body.chest.neck.scarf.short.art.cloth region
-line -0.8 0 -0.8 4 color 8a3c45ff stroke 2.2
-line 0.8 0 0.8 4 color 8a3c45ff stroke 2.2
-line 1.37 0 1.37 4 color 5b262dff stroke 1.14
-line -0.46 0 -0.46 4 color 5b262dff stroke 0.7
+line 0 0.8 4 0.8 color 8a3c45ff stroke 2.2
+line 0 -0.8 4 -0.8 color 8a3c45ff stroke 2.2
+line 0 -1.37 4 -1.37 color 5b262dff stroke 1.14
+line 0 0.46 4 0.46 color 5b262dff stroke 0.7
 end
 attachment raze.hip.body.chest.neck.scarf.short.end.art.cloth region
-line -1.05 0 -1.05 4 color 8a3c45ff stroke 2.7
-line 1.05 0 1.05 4 color 8a3c45ff stroke 2.7
-line 1.73 0 1.73 4 color 5b262dff stroke 1.44
-line -0.58 0 -0.58 4 color 5b262dff stroke 0.7
-line -1.92 1.6 1.92 1.6 color dba2a2ff stroke 1.1
-line -1.7 4 -1.7 5.9 color 8a3c45ff stroke 1
-line -0.85 4 -0.85 5.9 color 8a3c45ff stroke 1
-line 0 4 0 7 color 8a3c45ff stroke 1
-line 0.85 4 0.85 5.9 color 8a3c45ff stroke 1
-line 1.7 4 1.7 5.9 color 8a3c45ff stroke 1
+line 0 1.05 4 1.05 color 8a3c45ff stroke 2.7
+line 0 -1.05 4 -1.05 color 8a3c45ff stroke 2.7
+line 0 -1.73 4 -1.73 color 5b262dff stroke 1.44
+line 0 0.58 4 0.58 color 5b262dff stroke 0.7
+line 1.6 1.92 1.6 -1.92 color dba2a2ff stroke 1.1
+line 4 1.7 5.9 1.7 color 8a3c45ff stroke 1
+line 4 0.85 5.9 0.85 color 8a3c45ff stroke 1
+line 4 0 7 0 color 8a3c45ff stroke 1
+line 4 -0.85 5.9 -0.85 color 8a3c45ff stroke 1
+line 4 -1.7 5.9 -1.7 color 8a3c45ff stroke 1
 end
 attachment raze.hip.body.chest.neck.head.hair.hair region
 line 4.71 -9.27 2.58 -10.64 color 17161aff stroke 3.86
@@ -3848,56 +3848,56 @@ line -2.4 3.04 2.4 3.44 color ac4853ff stroke 1.04
 line -2.08 0.8 1.92 0.96 color db8787ff stroke 0.56
 end
 attachment raze.hip.body.chest.neck.scarf.long.art.cloth region
-line -0.85 0 -0.85 4 color ac4853ff stroke 2.3
-line 0.85 0 0.85 4 color ac4853ff stroke 2.3
-line 1.44 0 1.44 4 color 692931ff stroke 1.2
-line -0.48 0 -0.48 4 color 692931ff stroke 0.7
-line -1.32 0 -1.32 4 color db8787ff stroke 0.75
+line 0 0.85 4 0.85 color ac4853ff stroke 2.3
+line 0 -0.85 4 -0.85 color ac4853ff stroke 2.3
+line 0 -1.44 4 -1.44 color 692931ff stroke 1.2
+line 0 0.48 4 0.48 color 692931ff stroke 0.7
+line 0 1.32 4 1.32 color db8787ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.art.cloth region
-line -1.03 0 -1.03 4 color ac4853ff stroke 2.65
-line 1.03 0 1.03 4 color ac4853ff stroke 2.65
-line 1.69 0 1.69 4 color 692931ff stroke 1.41
-line -0.56 0 -0.56 4 color 692931ff stroke 0.7
-line -1.55 0 -1.55 4 color db8787ff stroke 0.75
+line 0 1.03 4 1.03 color ac4853ff stroke 2.65
+line 0 -1.03 4 -1.03 color ac4853ff stroke 2.65
+line 0 -1.69 4 -1.69 color 692931ff stroke 1.41
+line 0 0.56 4 0.56 color 692931ff stroke 0.7
+line 0 1.55 4 1.55 color db8787ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.art.cloth region
-line -1.18 0 -1.18 4 color ac4853ff stroke 2.95
-line 1.18 0 1.18 4 color ac4853ff stroke 2.95
-line 1.91 0 1.91 4 color 692931ff stroke 1.59
-line -0.64 0 -0.64 4 color 692931ff stroke 0.7
-line -1.75 0 -1.75 4 color db8787ff stroke 0.75
+line 0 1.18 4 1.18 color ac4853ff stroke 2.95
+line 0 -1.18 4 -1.18 color ac4853ff stroke 2.95
+line 0 -1.91 4 -1.91 color 692931ff stroke 1.59
+line 0 0.64 4 0.64 color 692931ff stroke 0.7
+line 0 1.75 4 1.75 color db8787ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.end.art.cloth region
-line -1.3 0 -1.3 4 color ac4853ff stroke 3.2
-line 1.3 0 1.3 4 color ac4853ff stroke 3.2
-line 2.09 0 2.09 4 color 692931ff stroke 1.74
-line -0.7 0 -0.7 4 color 692931ff stroke 0.7
-line -1.91 0 -1.91 4 color db8787ff stroke 0.75
-line -2.32 1.6 2.32 1.6 color dbdbdbff stroke 1.1
-line -2.2 4 -2.2 5.9 color ac4853ff stroke 1
-line -1.1 4 -1.1 5.9 color ac4853ff stroke 1
-line 0 4 0 7 color ac4853ff stroke 1
-line 1.1 4 1.1 5.9 color ac4853ff stroke 1
-line 2.2 4 2.2 5.9 color ac4853ff stroke 1
+line 0 1.3 4 1.3 color ac4853ff stroke 3.2
+line 0 -1.3 4 -1.3 color ac4853ff stroke 3.2
+line 0 -2.09 4 -2.09 color 692931ff stroke 1.74
+line 0 0.7 4 0.7 color 692931ff stroke 0.7
+line 0 1.91 4 1.91 color db8787ff stroke 0.75
+line 1.6 2.32 1.6 -2.32 color dbdbdbff stroke 1.1
+line 4 2.2 5.9 2.2 color ac4853ff stroke 1
+line 4 1.1 5.9 1.1 color ac4853ff stroke 1
+line 4 0 7 0 color ac4853ff stroke 1
+line 4 -1.1 5.9 -1.1 color ac4853ff stroke 1
+line 4 -2.2 5.9 -2.2 color ac4853ff stroke 1
 end
 attachment raze.hip.body.chest.neck.scarf.short.art.cloth region
-line -0.8 0 -0.8 4 color 692931ff stroke 2.2
-line 0.8 0 0.8 4 color 692931ff stroke 2.2
-line 1.37 0 1.37 4 color 40191fff stroke 1.14
-line -0.46 0 -0.46 4 color 40191fff stroke 0.7
+line 0 0.8 4 0.8 color 692931ff stroke 2.2
+line 0 -0.8 4 -0.8 color 692931ff stroke 2.2
+line 0 -1.37 4 -1.37 color 40191fff stroke 1.14
+line 0 0.46 4 0.46 color 40191fff stroke 0.7
 end
 attachment raze.hip.body.chest.neck.scarf.short.end.art.cloth region
-line -1.05 0 -1.05 4 color 692931ff stroke 2.7
-line 1.05 0 1.05 4 color 692931ff stroke 2.7
-line 1.73 0 1.73 4 color 40191fff stroke 1.44
-line -0.58 0 -0.58 4 color 40191fff stroke 0.7
-line -1.92 1.6 1.92 1.6 color db8787ff stroke 1.1
-line -1.7 4 -1.7 5.9 color 692931ff stroke 1
-line -0.85 4 -0.85 5.9 color 692931ff stroke 1
-line 0 4 0 7 color 692931ff stroke 1
-line 0.85 4 0.85 5.9 color 692931ff stroke 1
-line 1.7 4 1.7 5.9 color 692931ff stroke 1
+line 0 1.05 4 1.05 color 692931ff stroke 2.7
+line 0 -1.05 4 -1.05 color 692931ff stroke 2.7
+line 0 -1.73 4 -1.73 color 40191fff stroke 1.44
+line 0 0.58 4 0.58 color 40191fff stroke 0.7
+line 1.6 1.92 1.6 -1.92 color db8787ff stroke 1.1
+line 4 1.7 5.9 1.7 color 692931ff stroke 1
+line 4 0.85 5.9 0.85 color 692931ff stroke 1
+line 4 0 7 0 color 692931ff stroke 1
+line 4 -0.85 5.9 -0.85 color 692931ff stroke 1
+line 4 -1.7 5.9 -1.7 color 692931ff stroke 1
 end
 attachment raze.hip.body.chest.neck.head.hair.hair region
 line 4.71 -9.27 2.58 -10.64 color 17161aff stroke 3.86
@@ -4870,56 +4870,56 @@ line -2.4 3.04 2.4 3.44 color a27fdbff stroke 1.04
 line -2.08 0.8 1.92 0.96 color c1aedbff stroke 0.56
 end
 attachment raze.hip.body.chest.neck.scarf.long.art.cloth region
-line -0.85 0 -0.85 4 color 232332ff stroke 2.3
-line 0.85 0 0.85 4 color 232332ff stroke 2.3
-line 1.44 0 1.44 4 color 0e0e15ff stroke 1.2
-line -0.48 0 -0.48 4 color 0e0e15ff stroke 0.7
-line -1.32 0 -1.32 4 color 686390ff stroke 0.75
+line 0 0.85 4 0.85 color 232332ff stroke 2.3
+line 0 -0.85 4 -0.85 color 232332ff stroke 2.3
+line 0 -1.44 4 -1.44 color 0e0e15ff stroke 1.2
+line 0 0.48 4 0.48 color 0e0e15ff stroke 0.7
+line 0 1.32 4 1.32 color 686390ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.art.cloth region
-line -1.03 0 -1.03 4 color 232332ff stroke 2.65
-line 1.03 0 1.03 4 color 232332ff stroke 2.65
-line 1.69 0 1.69 4 color 0e0e15ff stroke 1.41
-line -0.56 0 -0.56 4 color 0e0e15ff stroke 0.7
-line -1.55 0 -1.55 4 color 686390ff stroke 0.75
+line 0 1.03 4 1.03 color 232332ff stroke 2.65
+line 0 -1.03 4 -1.03 color 232332ff stroke 2.65
+line 0 -1.69 4 -1.69 color 0e0e15ff stroke 1.41
+line 0 0.56 4 0.56 color 0e0e15ff stroke 0.7
+line 0 1.55 4 1.55 color 686390ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.art.cloth region
-line -1.18 0 -1.18 4 color 232332ff stroke 2.95
-line 1.18 0 1.18 4 color 232332ff stroke 2.95
-line 1.91 0 1.91 4 color 0e0e15ff stroke 1.59
-line -0.64 0 -0.64 4 color 0e0e15ff stroke 0.7
-line -1.75 0 -1.75 4 color 686390ff stroke 0.75
+line 0 1.18 4 1.18 color 232332ff stroke 2.95
+line 0 -1.18 4 -1.18 color 232332ff stroke 2.95
+line 0 -1.91 4 -1.91 color 0e0e15ff stroke 1.59
+line 0 0.64 4 0.64 color 0e0e15ff stroke 0.7
+line 0 1.75 4 1.75 color 686390ff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.end.art.cloth region
-line -1.3 0 -1.3 4 color 232332ff stroke 3.2
-line 1.3 0 1.3 4 color 232332ff stroke 3.2
-line 2.09 0 2.09 4 color 0e0e15ff stroke 1.74
-line -0.7 0 -0.7 4 color 0e0e15ff stroke 0.7
-line -1.91 0 -1.91 4 color 686390ff stroke 0.75
-line -2.32 1.6 2.32 1.6 color 232332ff stroke 1.1
-line -2.2 4 -2.2 5.9 color 232332ff stroke 1
-line -1.1 4 -1.1 5.9 color 232332ff stroke 1
-line 0 4 0 7 color 232332ff stroke 1
-line 1.1 4 1.1 5.9 color 232332ff stroke 1
-line 2.2 4 2.2 5.9 color 232332ff stroke 1
+line 0 1.3 4 1.3 color 232332ff stroke 3.2
+line 0 -1.3 4 -1.3 color 232332ff stroke 3.2
+line 0 -2.09 4 -2.09 color 0e0e15ff stroke 1.74
+line 0 0.7 4 0.7 color 0e0e15ff stroke 0.7
+line 0 1.91 4 1.91 color 686390ff stroke 0.75
+line 1.6 2.32 1.6 -2.32 color 232332ff stroke 1.1
+line 4 2.2 5.9 2.2 color 232332ff stroke 1
+line 4 1.1 5.9 1.1 color 232332ff stroke 1
+line 4 0 7 0 color 232332ff stroke 1
+line 4 -1.1 5.9 -1.1 color 232332ff stroke 1
+line 4 -2.2 5.9 -2.2 color 232332ff stroke 1
 end
 attachment raze.hip.body.chest.neck.scarf.short.art.cloth region
-line -0.8 0 -0.8 4 color 0e0e15ff stroke 2.2
-line 0.8 0 0.8 4 color 0e0e15ff stroke 2.2
-line 1.37 0 1.37 4 color 0e0e15ff stroke 1.14
-line -0.46 0 -0.46 4 color 0e0e15ff stroke 0.7
+line 0 0.8 4 0.8 color 0e0e15ff stroke 2.2
+line 0 -0.8 4 -0.8 color 0e0e15ff stroke 2.2
+line 0 -1.37 4 -1.37 color 0e0e15ff stroke 1.14
+line 0 0.46 4 0.46 color 0e0e15ff stroke 0.7
 end
 attachment raze.hip.body.chest.neck.scarf.short.end.art.cloth region
-line -1.05 0 -1.05 4 color 0e0e15ff stroke 2.7
-line 1.05 0 1.05 4 color 0e0e15ff stroke 2.7
-line 1.73 0 1.73 4 color 0e0e15ff stroke 1.44
-line -0.58 0 -0.58 4 color 0e0e15ff stroke 0.7
-line -1.92 1.6 1.92 1.6 color 686390ff stroke 1.1
-line -1.7 4 -1.7 5.9 color 0e0e15ff stroke 1
-line -0.85 4 -0.85 5.9 color 0e0e15ff stroke 1
-line 0 4 0 7 color 0e0e15ff stroke 1
-line 0.85 4 0.85 5.9 color 0e0e15ff stroke 1
-line 1.7 4 1.7 5.9 color 0e0e15ff stroke 1
+line 0 1.05 4 1.05 color 0e0e15ff stroke 2.7
+line 0 -1.05 4 -1.05 color 0e0e15ff stroke 2.7
+line 0 -1.73 4 -1.73 color 0e0e15ff stroke 1.44
+line 0 0.58 4 0.58 color 0e0e15ff stroke 0.7
+line 1.6 1.92 1.6 -1.92 color 686390ff stroke 1.1
+line 4 1.7 5.9 1.7 color 0e0e15ff stroke 1
+line 4 0.85 5.9 0.85 color 0e0e15ff stroke 1
+line 4 0 7 0 color 0e0e15ff stroke 1
+line 4 -0.85 5.9 -0.85 color 0e0e15ff stroke 1
+line 4 -1.7 5.9 -1.7 color 0e0e15ff stroke 1
 end
 attachment raze.hip.body.chest.neck.head.hair.hair region
 line -4.26 -5.32 -5.32 -0.76 color 17161aff stroke 5.2
@@ -5788,56 +5788,56 @@ line -2.4 3.04 2.4 3.44 color d2cdb9ff stroke 1.04
 line -2.08 0.8 1.92 0.96 color dbdbdbff stroke 0.56
 end
 attachment raze.hip.body.chest.neck.scarf.long.art.cloth region
-line -0.85 0 -0.85 4 color d2cdb9ff stroke 2.3
-line 0.85 0 0.85 4 color d2cdb9ff stroke 2.3
-line 1.44 0 1.44 4 color 90876cff stroke 1.2
-line -0.48 0 -0.48 4 color 90876cff stroke 0.7
-line -1.32 0 -1.32 4 color dbdbdbff stroke 0.75
+line 0 0.85 4 0.85 color d2cdb9ff stroke 2.3
+line 0 -0.85 4 -0.85 color d2cdb9ff stroke 2.3
+line 0 -1.44 4 -1.44 color 90876cff stroke 1.2
+line 0 0.48 4 0.48 color 90876cff stroke 0.7
+line 0 1.32 4 1.32 color dbdbdbff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.art.cloth region
-line -1.03 0 -1.03 4 color d2cdb9ff stroke 2.65
-line 1.03 0 1.03 4 color d2cdb9ff stroke 2.65
-line 1.69 0 1.69 4 color 90876cff stroke 1.41
-line -0.56 0 -0.56 4 color 90876cff stroke 0.7
-line -1.55 0 -1.55 4 color dbdbdbff stroke 0.75
+line 0 1.03 4 1.03 color d2cdb9ff stroke 2.65
+line 0 -1.03 4 -1.03 color d2cdb9ff stroke 2.65
+line 0 -1.69 4 -1.69 color 90876cff stroke 1.41
+line 0 0.56 4 0.56 color 90876cff stroke 0.7
+line 0 1.55 4 1.55 color dbdbdbff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.art.cloth region
-line -1.18 0 -1.18 4 color d2cdb9ff stroke 2.95
-line 1.18 0 1.18 4 color d2cdb9ff stroke 2.95
-line 1.91 0 1.91 4 color 90876cff stroke 1.59
-line -0.64 0 -0.64 4 color 90876cff stroke 0.7
-line -1.75 0 -1.75 4 color dbdbdbff stroke 0.75
+line 0 1.18 4 1.18 color d2cdb9ff stroke 2.95
+line 0 -1.18 4 -1.18 color d2cdb9ff stroke 2.95
+line 0 -1.91 4 -1.91 color 90876cff stroke 1.59
+line 0 0.64 4 0.64 color 90876cff stroke 0.7
+line 0 1.75 4 1.75 color dbdbdbff stroke 0.75
 end
 attachment raze.hip.body.chest.neck.scarf.long.end.end.end.art.cloth region
-line -1.3 0 -1.3 4 color d2cdb9ff stroke 3.2
-line 1.3 0 1.3 4 color d2cdb9ff stroke 3.2
-line 2.09 0 2.09 4 color 90876cff stroke 1.74
-line -0.7 0 -0.7 4 color 90876cff stroke 0.7
-line -1.91 0 -1.91 4 color dbdbdbff stroke 0.75
-line -2.32 1.6 2.32 1.6 color dbdbdbff stroke 1.1
-line -2.2 4 -2.2 5.9 color d2cdb9ff stroke 1
-line -1.1 4 -1.1 5.9 color d2cdb9ff stroke 1
-line 0 4 0 7 color d2cdb9ff stroke 1
-line 1.1 4 1.1 5.9 color d2cdb9ff stroke 1
-line 2.2 4 2.2 5.9 color d2cdb9ff stroke 1
+line 0 1.3 4 1.3 color d2cdb9ff stroke 3.2
+line 0 -1.3 4 -1.3 color d2cdb9ff stroke 3.2
+line 0 -2.09 4 -2.09 color 90876cff stroke 1.74
+line 0 0.7 4 0.7 color 90876cff stroke 0.7
+line 0 1.91 4 1.91 color dbdbdbff stroke 0.75
+line 1.6 2.32 1.6 -2.32 color dbdbdbff stroke 1.1
+line 4 2.2 5.9 2.2 color d2cdb9ff stroke 1
+line 4 1.1 5.9 1.1 color d2cdb9ff stroke 1
+line 4 0 7 0 color d2cdb9ff stroke 1
+line 4 -1.1 5.9 -1.1 color d2cdb9ff stroke 1
+line 4 -2.2 5.9 -2.2 color d2cdb9ff stroke 1
 end
 attachment raze.hip.body.chest.neck.scarf.short.art.cloth region
-line -0.8 0 -0.8 4 color 90876cff stroke 2.2
-line 0.8 0 0.8 4 color 90876cff stroke 2.2
-line 1.37 0 1.37 4 color 69614aff stroke 1.14
-line -0.46 0 -0.46 4 color 69614aff stroke 0.7
+line 0 0.8 4 0.8 color 90876cff stroke 2.2
+line 0 -0.8 4 -0.8 color 90876cff stroke 2.2
+line 0 -1.37 4 -1.37 color 69614aff stroke 1.14
+line 0 0.46 4 0.46 color 69614aff stroke 0.7
 end
 attachment raze.hip.body.chest.neck.scarf.short.end.art.cloth region
-line -1.05 0 -1.05 4 color 90876cff stroke 2.7
-line 1.05 0 1.05 4 color 90876cff stroke 2.7
-line 1.73 0 1.73 4 color 69614aff stroke 1.44
-line -0.58 0 -0.58 4 color 69614aff stroke 0.7
-line -1.92 1.6 1.92 1.6 color dbdbdbff stroke 1.1
-line -1.7 4 -1.7 5.9 color 90876cff stroke 1
-line -0.85 4 -0.85 5.9 color 90876cff stroke 1
-line 0 4 0 7 color 90876cff stroke 1
-line 0.85 4 0.85 5.9 color 90876cff stroke 1
-line 1.7 4 1.7 5.9 color 90876cff stroke 1
+line 0 1.05 4 1.05 color 90876cff stroke 2.7
+line 0 -1.05 4 -1.05 color 90876cff stroke 2.7
+line 0 -1.73 4 -1.73 color 69614aff stroke 1.44
+line 0 0.58 4 0.58 color 69614aff stroke 0.7
+line 1.6 1.92 1.6 -1.92 color dbdbdbff stroke 1.1
+line 4 1.7 5.9 1.7 color 90876cff stroke 1
+line 4 0.85 5.9 0.85 color 90876cff stroke 1
+line 4 0 7 0 color 90876cff stroke 1
+line 4 -0.85 5.9 -0.85 color 90876cff stroke 1
+line 4 -1.7 5.9 -1.7 color 90876cff stroke 1
 end
 attachment raze.hip.body.chest.neck.head.hair.hair region
 line 4.71 -9.27 2.58 -10.64 color 17161aff stroke 3.86

@@ -42,8 +42,9 @@ void skeleton_move_span_found(const SkeletonMoveCfg *args)
     {
         return;
     }
-    // a text that the bake refuses keeps the active animation for the next text that bakes
-    if ((args->owns->play->span.frames == 0u) || (editor->head.refusal_length != 0u))
+    // A text that the bake refuses keeps the active animation for the next text that bakes. An animation picked on the
+    // sheet of the setup pose alone has its name and no frame yet, and the whole sheet brings them
+    if ((args->owns->play->span.name[0] == '\0') || (editor->head.refusal_length != 0u))
     {
         return;
     }
