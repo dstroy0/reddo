@@ -32,8 +32,20 @@ unsigned int bake_scale(const Reddo2dBakeCfg *args)
 // the width or the height of a frame: the size of the skeleton times the scale, rounded up
 static unsigned int bake_frame_side(double size, unsigned int scale)
 {
-    // a size that passes the check of the bake is inside a page
-    return (unsigned int)arith_ceil_f32((float)(size * (double)scale));
+    // the check of the bake refuses a side past BAKE_SIDE_MOST, and thus a side past it can stop at the next number
+    const double sized = arith_min(size * (double)scale, (double)BAKE_SIDE_MOST + 1.0);
+    return (sized > 0.0) ? (unsigned int)arith_ceil_f32((float)sized) : 0u;
+}
+
+unsigned int bake_page_side(unsigned int side, unsigned int length)
+{
+    unsigned int grown = side;
+    // each side stays below 2 to the power 17, and so no product of the loop wraps
+    while ((grown != 0u) && (grown < (length + REDDO2D_BAKE_PADDING)) && (grown < BAKE_SIDE_MOST))
+    {
+        grown *= 2u;
+    }
+    return (grown < BAKE_SIDE_MOST) ? grown : BAKE_SIDE_MOST;
 }
 
 // the frames of the animation `at`: one for each step of the fps through its duration, and one at least
@@ -124,11 +136,13 @@ static void bake_measured(const Reddo2dBakeCfg *args, BakeMeasure *measure)
         measure->cell += parts[at];
     }
     measure->text = bake_art_bytes(skeleton);
-    const unsigned long long side = measure->side;
+    // a frame with no trim makes the largest pages
+    const unsigned long long page_width = bake_page_side(measure->side, measure->width);
+    const unsigned long long page_height = bake_page_side(measure->side, measure->height);
     measure->whole = measure->cell + measure->text;
     measure->whole += (2ULL * bake_part_bytes(measure->frames, EMBED_SIZEOF(BakeOrder))) +
-                      (3ULL * SKYLINE_SLOTS(side) * EMBED_SIZEOF(embed_u16) * REDDO2D_PAGES);
-    measure->whole += side * side * EMBED_SIZEOF(Color);
+                      (3ULL * SKYLINE_SLOTS(page_width) * EMBED_SIZEOF(embed_u16) * REDDO2D_PAGES);
+    measure->whole += page_width * page_height * EMBED_SIZEOF(Color);
     if (args->art_read != EMBED_NULL)
     {
         // the size of the art is a whole number above 0 after the ceiling, and an unsigned long long holds it
@@ -146,15 +160,17 @@ unsigned long long reddo2d_bake_bytes(const Reddo2dBakeCfg *args)
     return measure.whole;
 }
 
-// Whether the frames of the skeleton at `scale` fit a page of `side`: a size above 0, and a page at most 65535 on a
-// side
-static int bake_sized(const Reddo2dSkeleton *skeleton, unsigned int side, unsigned int scale)
+// The frames of the skeleton of the measure `measure` against the bounds of a bake. The answer is REDDO2D_READ,
+// REDDO2D_RANGE for a skeleton with no size or no fps and for a page past BAKE_SIDE_MOST, or REDDO2D_FRAME_LARGE
+static unsigned int bake_sized(const Reddo2dSkeleton *skeleton, const BakeMeasure *measure)
 {
-    const double width = skeleton->width * (double)scale;
-    const double height = skeleton->height * (double)scale;
-    const int wide = (width > 0.0) && ((width + REDDO2D_BAKE_PADDING) <= (double)side);
-    const int tall = (height > 0.0) && ((height + REDDO2D_BAKE_PADDING) <= (double)side);
-    return wide && tall && (skeleton->fps > 0.0) && (side <= 65535u);
+    const int some = (skeleton->width > 0.0) && (skeleton->height > 0.0) && (skeleton->fps > 0.0) &&
+                     (measure->side <= BAKE_SIDE_MOST);
+    const unsigned int most = BAKE_SIDE_MOST - REDDO2D_BAKE_PADDING;
+    // the width of a frame widens, and its product with the height cannot wrap
+    const int fits = (measure->width <= most) && (measure->height <= most) &&
+                     (((unsigned long long)measure->width * measure->height) <= BAKE_FRAME_PIXELS);
+    return some ? (fits ? REDDO2D_READ : REDDO2D_FRAME_LARGE) : REDDO2D_RANGE;
 }
 
 // the scale and the move of `view` put on `bake`
@@ -385,9 +401,10 @@ unsigned int reddo2d_bake_baked(const Reddo2dBakeCfg *args)
     *args->refused_out = 0u;
     BakeMeasure measure;
     bake_measured(args, &measure);
-    if (!bake_sized(skeleton, measure.side, bake_scale(args)))
+    const unsigned int sized = bake_sized(skeleton, &measure);
+    if (sized != REDDO2D_READ)
     {
-        return REDDO2D_RANGE;
+        return sized;
     }
     if (measure.frames > args->atlas->regions_room)
     {
@@ -468,12 +485,13 @@ unsigned int reddo2d_bake_pose_begun(const Reddo2dBakeCfg *args)
     BakeMeasure measure;
     bake_measured(args, &measure);
     const Reddo2dBakeView *const view = args->view_read;
-    const int sized = (view != EMBED_NULL) ? ((view->width != 0u) && (view->width <= 65535u) && (view->height != 0u) &&
-                                              (view->height <= 65535u) && (view->scale > 0.0f))
-                                           : bake_sized(skeleton, measure.side, bake_scale(args));
-    if (!sized)
+    const int viewed = (view != EMBED_NULL) && (view->width != 0u) && (view->width <= BAKE_SIDE_MOST) &&
+                       (view->height != 0u) && (view->height <= BAKE_SIDE_MOST) && (view->scale > 0.0f);
+    const unsigned int sized =
+        (view != EMBED_NULL) ? (viewed ? REDDO2D_READ : REDDO2D_RANGE) : bake_sized(skeleton, &measure);
+    if (sized != REDDO2D_READ)
     {
-        return REDDO2D_RANGE;
+        return sized;
     }
     unsigned char *const cell = bake_cell_taken(args, (embed_word)measure.cell);
     if (cell == EMBED_NULL)

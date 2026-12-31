@@ -29,9 +29,10 @@ static const char *const s_reasons[] = {
     "this program has no web player, as its build had no WebAssembly",
     ("a region draws shapes and has no image, and an export of data makes the image with Pack alone: `json+pack` or "
      "`binary+pack`"),
+    "a frame of the skeleton is too large, past 65535 pixels on a side or past 67108864 pixels in all",
 };
 
-_Static_assert((EMBED_SIZEOF(s_reasons) / EMBED_SIZEOF(s_reasons[0])) == (REDDO2D_NO_IMAGE + 1u),
+_Static_assert((EMBED_SIZEOF(s_reasons) / EMBED_SIZEOF(s_reasons[0])) == (REDDO2D_FRAME_LARGE + 1u),
                "each answer of reddo2d.h must have its reason");
 
 // The reason of each answer of the read of a game, as the answers table of game_format.md gives it. EMBED_NULL is an
@@ -59,9 +60,10 @@ static const char *const s_game_reasons[] = {
     EMBED_NULL,
     EMBED_NULL,
     EMBED_NULL,
+    EMBED_NULL,
 };
 
-_Static_assert((EMBED_SIZEOF(s_game_reasons) / EMBED_SIZEOF(s_game_reasons[0])) == (REDDO2D_NO_IMAGE + 1u),
+_Static_assert((EMBED_SIZEOF(s_game_reasons) / EMBED_SIZEOF(s_game_reasons[0])) == (REDDO2D_FRAME_LARGE + 1u),
                "each answer of reddo2d.h must have its place in the reasons of a game");
 
 const char *reddo2d_answer_reason(const Reddo2dAnswerCfg *args)

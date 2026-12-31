@@ -390,6 +390,40 @@ static void square_checked(void)
     s_scale = 0u;
 }
 
+// A bar of 200 by 4 on a page of 64 on a side, whose frame is larger than that page. The page doubles its side until
+// the bar fits. The frame of a skeleton can also be too large for a bake
+static void large_checked(void)
+{
+    static const char s_large[] = "skeleton bar\n"
+                                  "x -150\n"
+                                  "y -150\n"
+                                  "size 300 300\n"
+                                  "fps 1\n"
+                                  "bone root\n"
+                                  "slot root.body attachment bar\n"
+                                  "skin default\n"
+                                  "attachment root.body.bar region\n"
+                                  "rect -100 -2 200 4 color ff0000ff\n"
+                                  "end\n"
+                                  "end\n"
+                                  "animation still\n"
+                                  "end\n";
+    unsigned int refused = 0u;
+    check_that((read_of(s_large) == REDDO2D_READ) && (baked(0ULL, &refused) == REDDO2D_READ) &&
+                   (s_atlas.regions_count == 1u) && (s_atlas.pages_count == 1u),
+               "a skeleton whose frame is larger than a page bakes");
+    check_that((s_regions[0].width == 200u) && (s_regions[0].height == 4u) && (s_regions[0].original_width == 300u) &&
+                   (pixel_of(0u, 199u, 3u) == 0xffff0000u),
+               "the page grows until its largest frame fits");
+    s_skeleton.width = 273927.84;
+    check_that(baked(0ULL, &refused) == REDDO2D_FRAME_LARGE, "a frame past the most pixels of a side is a refusal");
+    s_skeleton.width = 65000.0;
+    s_skeleton.height = 2000.0;
+    check_that(baked(0ULL, &refused) == REDDO2D_FRAME_LARGE, "a frame past the most pixels in all is a refusal");
+    s_skeleton.width = 0.0;
+    check_that(baked(0ULL, &refused) == REDDO2D_RANGE, "a skeleton with no size is a refusal of its number");
+}
+
 // A root between two pixels keeps its fraction in the pivot, and the atlas of the bake reads back the same
 static void between_checked(void)
 {
@@ -548,6 +582,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     square_checked();
     between_checked();
+    large_checked();
     clip_checked();
     deformed_checked();
     stepped_checked();

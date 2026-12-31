@@ -53,6 +53,13 @@
 // the whole scale of a bake: its `scale`, 1 where it is 0
 unsigned int bake_scale(const Reddo2dBakeCfg *args);
 
+// The most pixels of a side of a frame, and of a frame. The skyline of a page counts a side in 16 bits
+#define BAKE_SIDE_MOST 65535u
+#define BAKE_FRAME_PIXELS (1ULL << 26u)
+// The width or the height of the pages of a bake of `side` pixels a page, for a largest frame of `length` that way. It is
+// `side`, or `side` doubled until the frame fits with its padding, BAKE_SIDE_MOST at most
+unsigned int bake_page_side(unsigned int side, unsigned int length);
+
 // The measure of a bake, which the bake takes once. It holds the side of a page, the size of a frame, the frames, and
 // the points of the largest clip. Then it holds the most vertices of an attachment that the bake
 // places, and the triangles of all the meshes. A bit for each kind of companion that the art gives follows, then the

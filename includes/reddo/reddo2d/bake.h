@@ -123,12 +123,16 @@ unsigned long long reddo2d_bake_bytes(const Reddo2dBakeCfg *args);
 // their texels by their shares of the color. The tint of a `slot` changes no companion. A skeleton that plays live and
 // a pose bake give none.
 //
+// A page is `page_side` pixels on a side at most, REDDO2D_BAKE_SIDE where it is 0. The width and the height of the pages
+// each double until the largest trim of a frame fits. Thus a frame larger than a page makes the pages larger.
+//
 // A frame draws at the whole scale `scale`, 1 where it is 0: each unit of the skeleton is that many pixels across and
 // down. The places, the boxes and the pivots of the regions are in those pixels.
 // The cells come from `owner` on the temporary tier and the movable tier, and each goes back before the bake returns.
 //
 // A `budget` of 0 sets no bound. The answer is REDDO2D_READ, or one of these refusals:
-// - REDDO2D_RANGE for a skeleton with no size or no fps, or a size past a page.
+// - REDDO2D_RANGE for a skeleton with no size or no fps.
+// - REDDO2D_FRAME_LARGE for a frame past 65535 pixels on a side, or past 67108864 pixels.
 // - REDDO2D_BUDGET where the bytes of the bake pass `budget`.
 // - REDDO2D_NAME_UNKNOWN for a region whose image no group and no part has, at the line in `refused_out`.
 // - REDDO2D_TABLE_FULL for frames past the room of the regions of the atlas. It is also for pages past the room of the

@@ -620,4 +620,5 @@ weight.
 | `REDDO2D_UNWRITTEN` | a file does not write |
 | `REDDO2D_UNREAD` | a file does not read |
 | `REDDO2D_WEB_MISSING` | an export of HTML from a program whose build had no WebAssembly |
+| `REDDO2D_FRAME_LARGE` | a frame of the skeleton passes 65,535 pixels on a side, or 67,108,864 pixels in all |
 | `REDDO2D_NO_IMAGE` | a region draws shapes and has no image, and an export of data makes the image with Pack alone |

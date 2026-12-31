@@ -61,15 +61,15 @@ static int pack_same(const BakeOrder *one, const BakeOrder *other)
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = one->digest, .other = other->digest, .bytes = BLAKE3_BYTES) == 0);
 }
 
-// The cell of the pack for the frames of the bake on pages of `side`, laid out, with the order of each frame. The
-// answer is REDDO2D_READ or REDDO2D_NO_CELL
-static unsigned int pack_taken(Pack *pack, const Bake *bake, unsigned int side)
+// The cell of the pack for the frames of the bake on pages of `page_width` by `page_height`, laid out, with the order
+// of each frame. The answer is REDDO2D_READ or REDDO2D_NO_CELL
+static unsigned int pack_taken(Pack *pack, const Bake *bake, unsigned int page_width, unsigned int page_height)
 {
     // The count of the frames widens before the product. The orders and the skylines of REDDO2D_PAGES pages of a side
     // of 65535 at most fit a size
     const unsigned long long orders =
         (((unsigned long long)bake->frames_count * EMBED_SIZEOF(BakeOrder)) + 7ULL) & ~7ULL;
-    const unsigned long long slots = SKYLINE_SLOTS(side) * EMBED_SIZEOF(embed_u16);
+    const unsigned long long slots = SKYLINE_SLOTS(page_width) * EMBED_SIZEOF(embed_u16);
     pack->cell = g_platform_guard->temporary_buf_alloc((embed_word)((2ULL * orders) + (3ULL * slots * REDDO2D_PAGES)),
                                                        bake->args->owner);
     if (pack->cell == EMBED_NULL)
@@ -86,8 +86,8 @@ static unsigned int pack_taken(Pack *pack, const Bake *bake, unsigned int side)
         skyline->segment_x = (embed_u16 *)(void *)place;
         skyline->segment_y = (embed_u16 *)(void *)(place + slots);
         skyline->segment_width = (embed_u16 *)(void *)(place + (2ULL * slots));
-        skyline->page_width = side;
-        skyline->page_height = side;
+        skyline->page_width = page_width;
+        skyline->page_height = page_height;
         place += 3ULL * slots;
     }
     pack->pages = 0u;
@@ -314,7 +314,15 @@ static unsigned int pack_atlas_made(Bake *bake, const Pack *pack)
 unsigned int bake_packed(Bake *bake)
 {
     Pack pack;
-    unsigned int answer = pack_taken(&pack, bake, bake->measure->side);
+    unsigned int width = 0u;
+    unsigned int height = 0u;
+    for (unsigned int at = 0u; at < bake->frames_count; at += 1u)
+    {
+        width = (bake->frames[at].width > width) ? bake->frames[at].width : width;
+        height = (bake->frames[at].height > height) ? bake->frames[at].height : height;
+    }
+    unsigned int answer = pack_taken(&pack, bake, bake_page_side(bake->measure->side, width),
+                                     bake_page_side(bake->measure->side, height));
     if (answer != REDDO2D_READ)
     {
         return answer;
