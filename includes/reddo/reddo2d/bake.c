@@ -37,7 +37,8 @@ static unsigned int bake_frame_side(double size, unsigned int scale)
     return (sized > 0.0) ? (unsigned int)arith_ceil_f32((float)sized) : 0u;
 }
 
-unsigned int bake_page_side(unsigned int side, unsigned int length)
+// `side` doubled until `length` pixels fit with their padding, BAKE_SIDE_MOST at most
+static unsigned int bake_page_side(unsigned int side, unsigned int length)
 {
     unsigned int grown = side;
     // each side stays below 2 to the power 17, and so no product of the loop wraps
@@ -46,6 +47,17 @@ unsigned int bake_page_side(unsigned int side, unsigned int length)
         grown *= 2u;
     }
     return (grown < BAKE_SIDE_MOST) ? grown : BAKE_SIDE_MOST;
+}
+
+void bake_page_sized(unsigned int side, unsigned int width, unsigned int height, unsigned int *page)
+{
+    page[0] = bake_page_side(side, width);
+    page[1] = bake_page_side(side, height);
+    // each side is below 2 to the power 16, and widens before the product
+    while ((page[0] != page[1]) && ((2ULL * page[0] * page[1]) <= BAKE_PAGE_PIXELS))
+    {
+        page[(page[0] < page[1]) ? 0u : 1u] *= 2u;
+    }
 }
 
 // the frames of the animation `at`: one for each step of the fps through its duration, and one at least
@@ -137,8 +149,10 @@ static void bake_measured(const Reddo2dBakeCfg *args, BakeMeasure *measure)
     }
     measure->text = bake_art_bytes(skeleton);
     // a frame with no trim makes the largest pages
-    const unsigned long long page_width = bake_page_side(measure->side, measure->width);
-    const unsigned long long page_height = bake_page_side(measure->side, measure->height);
+    unsigned int page[2];
+    bake_page_sized(measure->side, measure->width, measure->height, page);
+    const unsigned long long page_width = page[0];
+    const unsigned long long page_height = page[1];
     measure->whole = measure->cell + measure->text;
     measure->whole += (2ULL * bake_part_bytes(measure->frames, EMBED_SIZEOF(BakeOrder))) +
                       (3ULL * SKYLINE_SLOTS(page_width) * EMBED_SIZEOF(embed_u16) * REDDO2D_PAGES);

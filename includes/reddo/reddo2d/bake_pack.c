@@ -327,8 +327,9 @@ unsigned int bake_packed(Bake *bake)
         width = (bake->frames[at].width > width) ? bake->frames[at].width : width;
         height = (bake->frames[at].height > height) ? bake->frames[at].height : height;
     }
-    unsigned int answer = pack_taken(&pack, bake, bake_page_side(bake->measure->side, width),
-                                     bake_page_side(bake->measure->side, height));
+    unsigned int page_size[2];
+    bake_page_sized(bake->measure->side, width, height, page_size);
+    unsigned int answer = pack_taken(&pack, bake, page_size[0], page_size[1]);
     if (answer != REDDO2D_READ)
     {
         return answer;
