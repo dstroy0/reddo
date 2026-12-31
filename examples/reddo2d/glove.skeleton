@@ -7,6 +7,7 @@ size 800 400
 fps 60
 bone glove
 slot glove.box
+slot glove.shade
 slot glove.rays
 slot glove.art
 slot glove.mitt
@@ -19,6 +20,10 @@ vertices -9 -20 9 -20 9 0 -9 0
 end
 attachment glove.box.area boundingbox
 vertices -25 -25 25 -25 25 25 -25 25
+end
+attachment glove.shade.shade region
+line -9 0 9 0 color 0c040a70 stroke 5
+line -5 0 5 0 color 0c040a60 stroke 3
 end
 attachment glove.art.glove region
 line -4 -1.6 4 -1.6 color 0b0b10ff stroke 6
@@ -483,6 +488,10 @@ time 0.45
 glove.rays.attachment(rays1)
 time 0.6
 glove.rays.attachment(rays1)
+end
+animation shade
+time 0
+glove.shade.attachment(shade)
 end
 animation area
 time 0

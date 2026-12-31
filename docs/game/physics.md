@@ -17,6 +17,9 @@ key.B.pressed ball.vspeed.set(-6)
 `pushbox 24` gives an instance a box, 24 pixels wide. Two instances whose boxes meet push each other apart. This keeps two
 fighters from the same place, and it makes no collision event.
 
+On a floor that goes into the scene, give each instance a `z` and a `thickness`. Two instances then push and collide only
+where they are near in `z`. Thus a player can walk round a table, and a blow can go past the other fighter.
+
 ## Root motion
 
 With `root_motion true`, the animation moves the instance. The feet then stay on the ground in a walk. The point attachments

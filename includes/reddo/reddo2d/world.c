@@ -77,6 +77,17 @@ static void world_turn_columns(Reddo2dWorld *world, embed_u32 **columns)
     columns[2] = (embed_u32 *)world->turn_sine;
 }
 
+// The tables of the place in depth of each row. The digest has them only where an instance of the game can have such a
+// place, and thus each other game keeps its digest
+#define WORLD_DEEP_COLUMNS 3u
+static void world_deep_columns(Reddo2dWorld *world, embed_u32 **columns)
+{
+    // explicit casts read the rows as words, as world_columns reads them
+    columns[0] = (embed_u32 *)world->z;
+    columns[1] = (embed_u32 *)world->zprevious;
+    columns[2] = (embed_u32 *)world->zpassed;
+}
+
 // the place of the sprite of the terminated `name` among the sprites, REDDO2D_NONE where none has it
 static unsigned int world_sprite_found(const Reddo2dWorld *world, const char *name)
 {
@@ -208,6 +219,13 @@ static void world_objects_worked(Reddo2dWorld *world)
     }
 }
 
+void world_deep_put(Reddo2dWorld *world, unsigned int row, embed_i32 z)
+{
+    world->z[row] = z;
+    world->zprevious[row] = z;
+    world->zpassed[row] = z;
+}
+
 unsigned int world_made(Reddo2dWorld *world, unsigned int object, embed_i32 x, embed_i32 y)
 {
     if (world->count == REDDO2D_INSTANCES)
@@ -251,6 +269,7 @@ unsigned int world_made(Reddo2dWorld *world, unsigned int object, embed_i32 x, e
     world_tree_made(world, row);
     world->image_alpha[row] = kept->value[REDDO2D_OBJECT_IMAGE_ALPHA];
     world->depth[row] = kept->value[REDDO2D_OBJECT_DEPTH];
+    world_deep_put(world, row, kept->value[REDDO2D_OBJECT_Z]);
     world->strength[row] = kept->value[REDDO2D_OBJECT_STRENGTH];
     world->damping[row] = kept->value[REDDO2D_OBJECT_DAMPING];
     world->tone[row] = kept->value[REDDO2D_OBJECT_TONE];
@@ -345,6 +364,12 @@ void world_compacted(Reddo2dWorld *world)
     {
         (void)world_column_kept(turned[column], flags, world->count);
     }
+    embed_u32 *deep[WORLD_DEEP_COLUMNS];
+    world_deep_columns(world, deep);
+    for (unsigned int column = 0u; column < WORLD_DEEP_COLUMNS; column += 1u)
+    {
+        (void)world_column_kept(deep[column], flags, world->count);
+    }
     world_tree_compacted(world);
     // the placements are of an editor alone, and thus the digest and world_columns do not have them
     (void)world_column_kept((embed_u32 *)world->placement, flags, world->count);
@@ -421,6 +446,12 @@ void reddo2d_world_put(const Reddo2dWorldCfg *args)
     const int turned =
         (args->variable == REDDO2D_VARIABLE_IMAGE_ANGLE) || (args->variable == REDDO2D_VARIABLE_LOCAL_ANGLE);
     world->turns |= turned ? 1u : 0u;
+    if (args->variable == REDDO2D_VARIABLE_Z)
+    {
+        // a place that the caller sets has no way from the place before it
+        world->deep = 1u;
+        world->zprevious[row] = world->z[row];
+    }
     const int moved = (world->x[row] != x) || (world->y[row] != y);
     if (moved || (args->variable == REDDO2D_VARIABLE_X) || (args->variable == REDDO2D_VARIABLE_Y))
     {
@@ -474,10 +505,12 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
     world->ragdolls_down = 0u;
     world_objects_worked(world);
     world->turns = 0u;
+    world->deep = 0u;
     world->nested = 0u;
     for (unsigned int object = 0u; object < game->count.objects; object += 1u)
     {
         world->turns |= (game->objects[object].value[REDDO2D_OBJECT_IMAGE_ANGLE] != 0) ? 1u : 0u;
+        world->deep |= (game->objects[object].value[REDDO2D_OBJECT_Z] != 0) ? 1u : 0u;
     }
     for (unsigned int at = 0u; at < game->count.placements; at += 1u)
     {
@@ -491,6 +524,7 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
             (action->variable == REDDO2D_VARIABLE_IMAGE_ANGLE) || (action->variable == REDDO2D_VARIABLE_LOCAL_ANGLE);
         const int made = (action->verb == REDDO2D_VERB_INSTANCE_CREATE) && (action->place == REDDO2D_PLACE_CHILD);
         world->turns |= turned ? 1u : 0u;
+        world->deep |= (action->variable == REDDO2D_VARIABLE_Z) ? 1u : 0u;
         world->nested |= (made || (action->verb == REDDO2D_VERB_PARENT_SET)) ? 1u : 0u;
         const int sprite =
             (action->variable == REDDO2D_VARIABLE_SPRITE_INDEX) || (action->variable == REDDO2D_VARIABLE_MASK_INDEX);
@@ -604,6 +638,12 @@ void reddo2d_world_digest(const Reddo2dWorldCfg *args)
         blake3_taken(&hash, turned[column], (unsigned long long)world->count * EMBED_SIZEOF(embed_u32));
     }
     world_tree_digest(world, &hash);
+    embed_u32 *deep[WORLD_DEEP_COLUMNS];
+    world_deep_columns(world, deep);
+    for (unsigned int column = 0u; (world->deep != 0u) && (column < WORLD_DEEP_COLUMNS); column += 1u)
+    {
+        blake3_taken(&hash, deep[column], (unsigned long long)world->count * EMBED_SIZEOF(embed_u32));
+    }
     // the size of the view is a state of the world where a rule changes it. Each other game keeps its digest
     const embed_i32 size[2] = {world->view_width, world->view_height};
     blake3_taken(&hash, size, (world->game->view_sized != 0u) ? EMBED_SIZEOF(size) : 0u);

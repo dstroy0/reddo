@@ -117,8 +117,10 @@ void game_zoom_box(const GameZoomCfg *args)
     EMBED_CALL(reddo2d_world.boxed, Reddo2dWorldCfg, .world_read = world, .row = row, .x = world->x[row],
                .y = world->y[row], .box_out = &mask);
     const int masked = (mask.right > mask.left) && (mask.bottom > mask.top);
+    // the picture draws higher by the place in depth
+    const long long down = (long long)world->y[row] - world->z[row];
     args->box_out[0] = masked ? (long long)mask.left : ((long long)world->x[row] - ZOOM_POINT);
-    args->box_out[1] = masked ? (long long)mask.top : ((long long)world->y[row] - ZOOM_POINT);
+    args->box_out[1] = masked ? ((long long)mask.top - world->z[row]) : (down - ZOOM_POINT);
     args->box_out[2] = masked ? (long long)mask.right : ((long long)world->x[row] + ZOOM_POINT);
-    args->box_out[3] = masked ? (long long)mask.bottom : ((long long)world->y[row] + ZOOM_POINT);
+    args->box_out[3] = masked ? ((long long)mask.bottom - world->z[row]) : (down + ZOOM_POINT);
 }

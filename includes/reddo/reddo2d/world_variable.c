@@ -137,6 +137,8 @@ embed_i32 world_variable(const Reddo2dWorld *world, unsigned int row, unsigned i
         return world->image_alpha[row];
     case REDDO2D_VARIABLE_DEPTH:
         return world->depth[row];
+    case REDDO2D_VARIABLE_Z:
+        return world->z[row];
     case REDDO2D_VARIABLE_VISIBLE:
         return ((world->flags[row] & REDDO2D_VISIBLE) != 0u) ? REDDO2D_FIXED(1) : 0;
     case REDDO2D_VARIABLE_ACTIVE:
@@ -255,6 +257,9 @@ void world_variable_put(Reddo2dWorld *world, unsigned int row, unsigned int vari
         break;
     case REDDO2D_VARIABLE_DEPTH:
         world->depth[row] = value;
+        break;
+    case REDDO2D_VARIABLE_Z:
+        world->z[row] = value;
         break;
     case REDDO2D_VARIABLE_VISIBLE:
         world->flags[row] = (world->flags[row] & ~REDDO2D_VISIBLE) | ((value != 0) ? REDDO2D_VISIBLE : 0u);

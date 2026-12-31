@@ -62,6 +62,10 @@ mechanics, and high-skill arcade combat.
     the hands faster than a heavy one
   - Weapons: A bat, a katana and a hammer. A jab or a heavy swings the weapon in the hands. A bar shows its health,
     which each swing that lands wears down. A worn weapon breaks in the hands
+  - The depth of the scene: The floor goes 26 pixels into the scene. Player 1 walks in with Z and out with X, and player
+    2 has Page Up and Page Down. A pad has the two sticks, pressed: the left goes in and the right goes out. A blow, a
+    grab and a push reach only a thing at nearly the same place. Thus a fighter can step past a blow or a ray, or walk
+    round the table
   - The power glove: The one power item. It falls into the yard 9 seconds into a round, and the fighter that touches it
     wears it for 15 seconds. The fist goes up and the glove pulls the fighter into the air. The picture then goes out
     from the fist, as that of an old CRT does. White balls fly out and blow up all over the yard. Each blow of a fighter
@@ -137,7 +141,8 @@ fighter in the stance, and a card shows the name and the story. The two players 
   suit of one color and a scarf of a color far from it. The scarf is a flat strip of cloth with folds and a fringe.
 - Faces: Anime faces that change with each move: a glare, a shout, a smirk, a shock, a pain. A fighter that stands goes
   into a rage with steam from its ears. It then taunts with a troll face, with shades, and with a scream over two low
-  fists. A guard has a poker face.
+  fists. The scream then embarrasses it: blue lines of shadow come down over a blank stare, and its lips hang. A guard
+  has a poker face.
 - Motion: A joint keeps its speed through a key. The hands follow the arms, and the arms follow the chest. The head
   turns against the lean of the body, and thus the eyes stay on the other fighter.
 - Charge: An aura of flames grows around the fighter in its own colors, and at the whole charge its hair shines. Kuro

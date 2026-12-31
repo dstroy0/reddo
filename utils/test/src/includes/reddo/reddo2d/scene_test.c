@@ -363,6 +363,45 @@ static void snapped_checked(void)
     s_game.grid_snapping = REDDO2D_SNAPPING_NONE;
 }
 
+// The row `row` at the depth `depth` of the draw, and `z` into the scene after a step from `before`
+static void deep_placed(unsigned int row, embed_i32 depth, embed_i32 before, embed_i32 z)
+{
+    s_world.depth[row] = depth;
+    s_world.zprevious[row] = before;
+    s_world.z[row] = z;
+}
+
+// An instance that stands farther into the scene draws higher by its place in depth. It draws before the nearer ones of
+// its own depth of the draw. A greater depth of the draw still draws first
+static void deepened_checked(void)
+{
+    const unsigned int hero = row_of("hero");
+    const unsigned int coin = row_of("coin");
+    const CompositorLayer *const layer = &s_compositor.surface[0].layer[REDDO2D_LAYER_INSTANCES];
+    const embed_i32 depth = s_world.depth[coin];
+    snap_placed(hero, REDDO2D_FIXED(12), 0);
+    (void)drawn(REDDO2D_FIXED(1));
+    const embed_i32 stood = layer->shown[1].y;
+    deep_placed(hero, 0, REDDO2D_FIXED(2), REDDO2D_FIXED(4));
+    (void)drawn(REDDO2D_FIXED(1));
+    check_that(layer->shown[1].y == (stood - REDDO2D_FIXED(4)), "an instance farther into the scene draws higher");
+    (void)drawn(REDDO2D_FIXED(1) / 2);
+    check_that(layer->shown[1].y == (stood - REDDO2D_FIXED(3)),
+               "a draw between two steps puts an instance between its places in depth");
+    const embed_i32 place = layer->shown[1].x;
+    deep_placed(coin, 0, 0, 0);
+    (void)drawn(REDDO2D_FIXED(1));
+    const int behind = layer->shown[0].x == place;
+    deep_placed(coin, 0, REDDO2D_FIXED(5), REDDO2D_FIXED(5));
+    (void)drawn(REDDO2D_FIXED(1));
+    check_that(behind && (layer->shown[1].x == place), "of two instances of one depth, the farther one draws first");
+    deep_placed(hero, 0, REDDO2D_FIXED(20), REDDO2D_FIXED(20));
+    deep_placed(coin, depth, 0, 0);
+    (void)drawn(REDDO2D_FIXED(1));
+    check_that(layer->shown[1].x == place, "a greater depth draws first, whatever the places into the scene");
+    deep_placed(hero, 0, 0, 0);
+}
+
 // A game of three lights: the sun over all, a spot on the hero, and the coin as the sprite of a light. The box of the
 // mask of the hero is a caster, and the light of the coin draws first
 static const char s_lit_text[] = "game lit\n"
@@ -759,6 +798,12 @@ static void lights_checked(void)
                    (sky->shown_count != 0u) && (sky->shown[0].shadow == COMPOSITOR_SHADOW_TAKES),
                "a tile with the flag shadow is the renderer of a caster, and an image layer takes the shadow");
     const unsigned int hero = row_of("hero");
+    deep_placed(hero, s_world.depth[hero], REDDO2D_FIXED(3), REDDO2D_FIXED(3));
+    (void)drawn(REDDO2D_FIXED(1));
+    check_that(near(lamp[2].x, 14.0f) && near(lamp[2].y, 8.0f) && edge_is(0u, 11.0f, 5.0f, 11.0f, 9.0f) &&
+                   edge_is(4u, 0.0f, 16.0f, 0.0f, 24.0f),
+               "the light and the shadow of an instance go into the scene with it, and the ground stays");
+    deep_placed(hero, s_world.depth[hero], 0, 0);
     s_world.flags[hero] &= ~REDDO2D_VISIBLE;
     (void)drawn(REDDO2D_FIXED(1));
     check_that((edge[0].fills == 1u) && (edge[3].fills == 1u) && (layer->shown_count == 1u),
@@ -1151,6 +1196,7 @@ int program_main(int word_count, char **words)
     made_checked();
     drawn_checked();
     snapped_checked();
+    deepened_checked();
     lights_checked();
     outlines_checked();
     meshes_checked();

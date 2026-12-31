@@ -30,6 +30,9 @@
 ; The power glove falls into the yard some time into a round, and the fighter that touches it wears it for a time. It
 ; pulls the fighter into the air, the picture goes out from the fist, and white balls fly out and blow up. Each blow of the
 ; fighter is then harder.
+;
+; The floor goes into the scene. Z takes player 1 in and X takes it out, and player 2 has PageUp and PageDown. The left
+; stick of a pad, pressed, goes in, and the right stick goes out. A blow reaches a thing at nearly the same place alone.
 game stick_fighter
 view 320 180
 speed 60
@@ -58,9 +61,9 @@ sound jump sounds/jump.wav
 sound land sounds/land.wav
 sound knockout sounds/knockout.wav
 font latin.pen 12
-object fighter solid true gravity 0.4 sprite_index raze.raze.idle mask_index raze.raze.idle depth -2 pushbox 36 root_motion true ragdoll true strength 1 damping 1 falloff 0.85 density 0.5 static_friction 0.6 dynamic_friction 0.3 restitution 0.2 tone 0
+object fighter solid true gravity 0.4 sprite_index raze.raze.idle mask_index raze.raze.idle depth -2 pushbox 36 root_motion true ragdoll true strength 1 damping 1 falloff 0.85 density 0.5 static_friction 0.6 dynamic_friction 0.3 restitution 0.2 tone 0 z 12 thickness 18
 object fighter.p1
-object fighter.p2 depth -1
+object fighter.p2 
 object fighter.p1.kuro
 object fighter.p1.sol skin sol
 object fighter.p1.blu skin blu
@@ -83,7 +86,7 @@ variable fighter stun 0
 variable fighter side 0
 variable fighter.p1 side 1
 variable fighter.p2 side 2
-object hit depth -5 image_alpha 0.9
+object hit depth -5 image_alpha 0.9 thickness 14
 variable hit throw 0
 variable hit active 4
 variable hit rush 0
@@ -97,7 +100,7 @@ variable hit.p1.drop active 10
 object hit.p1.zap sprite_index fx.fx.dash image_alpha 0
 variable hit.p1.zap word 16
 variable hit.p1.zap active 3
-object hit.p1.nova sprite_index gear.glove.area image_alpha 0
+object hit.p1.nova sprite_index gear.glove.area image_alpha 0 thickness 0
 variable hit.p1.nova word 17
 variable hit.p1.nova active 4
 object hit.p1.jab sprite_index fx.fx.jab
@@ -154,7 +157,7 @@ variable hit.p2.drop active 10
 object hit.p2.zap sprite_index fx.fx.dash image_alpha 0
 variable hit.p2.zap word 16
 variable hit.p2.zap active 3
-object hit.p2.nova sprite_index gear.glove.area image_alpha 0
+object hit.p2.nova sprite_index gear.glove.area image_alpha 0 thickness 0
 variable hit.p2.nova word 17
 variable hit.p2.nova active 4
 object hit.p2.jab sprite_index fx.fx.jab
@@ -252,13 +255,13 @@ object slice sprite_index ki.ki.slice depth -6
 object slice.p1
 object slice.p2
 object blip sprite_index ki.ki.blip depth -9
-object sun sprite_index ki.ki.sun mask_index fx.fx.dash depth -6
+object sun sprite_index ki.ki.sun mask_index fx.fx.dash depth -6 thickness 14
 object sun.p1
 object sun.p2
 object lunch sprite_index ki.ki.lunch depth -6
 object zap sprite_index ki.ki.zap depth -6
 object zip sprite_index ki.ki.zip depth -6
-object card visible false
+object card
 object card.p1
 object card.p2
 object card.p1.kuro
@@ -276,7 +279,7 @@ object card.p2.vert
 object blast sprite_index ki.ki.boom depth -7
 object blast.p1
 object blast.p2
-object thing solid true gravity 0.4 depth 0
+object thing solid true gravity 0.4 depth -2 thickness 14
 variable thing held 0
 variable thing hp 0
 variable thing safe 0
@@ -285,28 +288,28 @@ variable thing mat 0
 variable thing accel 0
 variable thing push 0
 variable thing hurt 0
-object thing.crate sprite_index yard.yard.crate pushbox 22
+object thing.crate sprite_index yard.yard.crate pushbox 22 z 20
 variable thing.crate hp 2
 variable thing.crate accel 0.9
 variable thing.crate hurt -12
-object thing.table sprite_index yard.yard.table pushbox 36
+object thing.table sprite_index yard.yard.table pushbox 36 z 20
 variable thing.table hp 2
 variable thing.table accel 0.75
 variable thing.table hurt -14
-object thing.chair sprite_index yard.yard.chair pushbox 14
+object thing.chair sprite_index yard.yard.chair pushbox 14 z 20
 variable thing.chair hp 1
 variable thing.chair accel 1.3
 variable thing.chair hurt -9
-object thing.barrel sprite_index yard.yard.barrel pushbox 18
+object thing.barrel sprite_index yard.yard.barrel pushbox 18 z 5
 variable thing.barrel hp 2
 variable thing.barrel accel 0.85
 variable thing.barrel hurt -13
-object thing.vase sprite_index yard.yard.vase pushbox 12
+object thing.vase sprite_index yard.yard.vase pushbox 12 z 5
 variable thing.vase hp 1
 variable thing.vase accel 1.9
 variable thing.vase hurt -7
 variable thing.vase mat 1
-object thing.bat sprite_index yard.yard.bat
+object thing.bat sprite_index yard.yard.bat z 5
 variable thing.bat arm 1
 variable thing.bat hp 100
 variable thing.bat accel 1.6
@@ -324,10 +327,10 @@ variable thing.hammer hp 100
 variable thing.hammer accel 0.95
 variable thing.hammer hurt -18
 variable thing.hammer mat 5
-object thing.katana.hung gravity 0
-object thing.hammer.hung gravity 0
-object rack sprite_index yard.yard.rack depth 2
-object wall sprite_index yard.yard.wall0 pushbox 4 depth 1
+object thing.katana.hung gravity 0 z 28 thickness 22
+object thing.hammer.hung gravity 0 z 28 thickness 22
+object rack sprite_index yard.yard.rack depth 2 z 28
+object wall sprite_index yard.yard.wall0 pushbox 4 depth -2 z 12
 variable wall hp 4
 variable wall safe 0
 variable wall home 0
@@ -351,7 +354,7 @@ object grip.p2
 object hilt visible false
 object hilt.p1
 object hilt.p2
-object glove solid true gravity 0.12 sprite_index gear.glove.glove depth -3
+object glove solid true gravity 0.12 sprite_index gear.glove.glove depth -3 z 12
 object mitt sprite_index gear.glove.mitt depth -4
 object gauntlet visible false
 object gauntlet.p1
@@ -385,6 +388,7 @@ object nova.p2.i
 object nova.p2.j
 object nova.p2.k
 object nova.p2.l
+object shade sprite_index gear.glove.shade depth -1
 object sign visible false
 variable sign life 2
 object sign.toss
@@ -403,7 +407,7 @@ object sign.swing
 variable sign.swing life 5
 object sign.swing.p1
 object sign.swing.p2
-object sign.reach sprite_index yard.yard.reach
+object sign.reach sprite_index yard.yard.reach thickness 14
 variable sign.reach life 3
 object sign.reach.p1
 object sign.reach.p2
@@ -418,7 +422,7 @@ object ghost.blu skin blu
 object ghost.rot skin rot
 object ghost.rai skin rai
 object ghost.vert skin vert
-object referee visible false
+object referee
 variable referee wins1 0
 variable referee wins2 0
 variable referee winner 0
@@ -546,6 +550,8 @@ step.thing self.held.equal(9) instance.create(word.smash relative px 0 -10)
 step.thing self.held.equal(9) audio_play_sound(impact)
 step.thing self.held.equal(9) self.destroy
 collision.thing.sign.reach.p1 self.held.equal(0) grip.p1.number.equal(0) self.held.set(11)
+collision.thing.sign.reach.p1 self.held.equal(11) self.z.set(fighter.p1.z)
+collision.thing.sign.reach.p1 self.held.equal(11) self.z.add(1)
 collision.thing.sign.reach.p1 self.held.equal(11) self.parent.set(fighter.p1 local)
 collision.thing.sign.reach.p1 self.held.equal(11) self.hspeed.set(0)
 collision.thing.sign.reach.p1 self.held.equal(11) self.vspeed.set(0)
@@ -576,6 +582,8 @@ collision.thing.fighter.p1 self.held.equal(8) self.arm.equal(0) hit.p2.toss.numb
 collision.thing.fighter.p1 other.strength.equal(0) self.held.equal(0) self.arm.equal(0) other.hspeed.above(3) self.hp.add(-9)
 collision.thing.fighter.p1 other.strength.equal(0) self.held.equal(0) self.arm.equal(0) other.hspeed.below(-3) self.hp.add(-9)
 collision.thing.sign.reach.p2 self.held.equal(0) grip.p2.number.equal(0) self.held.set(12)
+collision.thing.sign.reach.p2 self.held.equal(12) self.z.set(fighter.p2.z)
+collision.thing.sign.reach.p2 self.held.equal(12) self.z.add(1)
 collision.thing.sign.reach.p2 self.held.equal(12) self.parent.set(fighter.p2 local)
 collision.thing.sign.reach.p2 self.held.equal(12) self.hspeed.set(0)
 collision.thing.sign.reach.p2 self.held.equal(12) self.vspeed.set(0)
@@ -695,6 +703,8 @@ collision.glove.fighter.p1 other.state.below(3) fighter.p1.move.set(61)
 collision.glove.fighter.p1 other.state.below(3) instance.create(gauntlet.p1 px 0 0)
 collision.glove.fighter.p1 other.state.below(3) instance.create(sign.drop.p1 px 0 0)
 collision.glove.fighter.p1 other.state.below(3) self.destroy
+create.fighter instance.create(shade child px 0 0)
+step.shade self.y.set(px 158)
 step.fighter self.side.equal(1) gauntlet.p1.number.above(0) instance.create(mitt bone raze.target.arm.front)
 create.nova.p2.a self.hspeed.set(4.6)
 create.nova.p2.a self.vspeed.set(1.4)
@@ -1004,11 +1014,13 @@ step.fighter self.move.equal(85) self.image_alpha.set(0)
 step.fighter self.move.equal(85) self.hspeed.set(0)
 step.fighter self.move.equal(85) self.state.set(7)
 step.fighter self.move.equal(85) self.move.set(95)
+step.fighter self.move.equal(95) self.image_index.above(8) self.side.equal(1) self.z.set(fighter.p2.z)
 step.fighter self.move.equal(95) self.image_index.above(8) self.side.equal(1) self.x.set(fighter.p2.x)
 step.fighter self.move.equal(95) self.image_index.above(8) self.side.equal(1) self.y.set(fighter.p2.y)
 step.fighter self.move.equal(95) self.image_index.above(8) self.side.equal(1) self.vspeed.set(0)
 step.fighter self.move.equal(95) self.image_index.above(8) self.side.equal(1) self.image_xscale.set(fighter.p2.image_xscale)
 step.fighter self.move.equal(95) self.image_index.above(8) self.side.equal(1) self.move.set(97)
+step.fighter self.move.equal(95) self.image_index.above(8) self.side.equal(2) self.z.set(fighter.p1.z)
 step.fighter self.move.equal(95) self.image_index.above(8) self.side.equal(2) self.x.set(fighter.p1.x)
 step.fighter self.move.equal(95) self.image_index.above(8) self.side.equal(2) self.y.set(fighter.p1.y)
 step.fighter self.move.equal(95) self.image_index.above(8) self.side.equal(2) self.vspeed.set(0)
@@ -1752,6 +1764,7 @@ alarm.1.referee self.wins1.below(2) self.wins2.below(2) instance.create(thing.va
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) self.ko.set(0)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p1.x.set(px 96)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p1.y.set(px 158)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p1.z.set(px 12)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p1.hspeed.set(0)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p1.vspeed.set(0)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p1.health.set(100)
@@ -1765,6 +1778,7 @@ alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p1.strength.set(
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p1.damping.set(1)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p2.x.set(px 224)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p2.y.set(px 158)
+alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p2.z.set(px 12)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p2.hspeed.set(0)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p2.vspeed.set(0)
 alarm.1.referee self.wins1.below(2) self.wins2.below(2) fighter.p2.health.set(100)
@@ -1789,6 +1803,30 @@ pad.start.pressed self.winner.above(0) referee.wins2.set(0)
 pad.start.pressed self.winner.above(0) referee.alarm.1.set(1)
 pad.start.pressed self.winner.above(0) referee.winner.set(0)
 key.Escape.pressed game.end
+key.Z.down self.state.equal(0) hold.p1.left.number.equal(0) hold.p1.right.number.equal(0) fighter.p1.image_speed.set(1)
+key.Z.down self.state.equal(0) hold.p1.left.number.equal(0) hold.p1.right.number.equal(0) fighter.p1.sprite_index.set(raze.raze.stride)
+key.Z.down self.state.equal(0) self.z.below(26) fighter.p1.z.add(px 1)
+key.Z.down self.state.equal(2) self.z.below(26) fighter.p1.z.add(px 1)
+key.Z.released self.state.equal(0) fighter.p1.image_speed.set(1)
+key.Z.released self.state.equal(0) fighter.p1.sprite_index.set(raze.raze.idle)
+pad.0.leftstick.down self.state.equal(0) hold.p1.left.number.equal(0) hold.p1.right.number.equal(0) fighter.p1.image_speed.set(1)
+pad.0.leftstick.down self.state.equal(0) hold.p1.left.number.equal(0) hold.p1.right.number.equal(0) fighter.p1.sprite_index.set(raze.raze.stride)
+pad.0.leftstick.down self.state.equal(0) self.z.below(26) fighter.p1.z.add(px 1)
+pad.0.leftstick.down self.state.equal(2) self.z.below(26) fighter.p1.z.add(px 1)
+pad.0.leftstick.released self.state.equal(0) fighter.p1.image_speed.set(1)
+pad.0.leftstick.released self.state.equal(0) fighter.p1.sprite_index.set(raze.raze.idle)
+key.X.down self.state.equal(0) hold.p1.left.number.equal(0) hold.p1.right.number.equal(0) fighter.p1.image_speed.set(1)
+key.X.down self.state.equal(0) hold.p1.left.number.equal(0) hold.p1.right.number.equal(0) fighter.p1.sprite_index.set(raze.raze.stride)
+key.X.down self.state.equal(0) self.z.above(0) fighter.p1.z.add(px -1)
+key.X.down self.state.equal(2) self.z.above(0) fighter.p1.z.add(px -1)
+key.X.released self.state.equal(0) fighter.p1.image_speed.set(1)
+key.X.released self.state.equal(0) fighter.p1.sprite_index.set(raze.raze.idle)
+pad.0.rightstick.down self.state.equal(0) hold.p1.left.number.equal(0) hold.p1.right.number.equal(0) fighter.p1.image_speed.set(1)
+pad.0.rightstick.down self.state.equal(0) hold.p1.left.number.equal(0) hold.p1.right.number.equal(0) fighter.p1.sprite_index.set(raze.raze.stride)
+pad.0.rightstick.down self.state.equal(0) self.z.above(0) fighter.p1.z.add(px -1)
+pad.0.rightstick.down self.state.equal(2) self.z.above(0) fighter.p1.z.add(px -1)
+pad.0.rightstick.released self.state.equal(0) fighter.p1.image_speed.set(1)
+pad.0.rightstick.released self.state.equal(0) fighter.p1.sprite_index.set(raze.raze.idle)
 key.A.down self.state.equal(0) fighter.p1.image_speed.set(fighter.p1.image_xscale)
 key.A.down self.state.equal(0) fighter.p1.image_speed.multiply(-1)
 key.A.down self.state.equal(0) fighter.p1.sprite_index.set(raze.raze.walk)
@@ -1917,6 +1955,30 @@ pad.0.righttrigger.pressed self.state.equal(1) fighter.p1.move.set(51)
 pad.0.lefttrigger.pressed self.state.below(2) fighter.p1.move.set(30)
 pad.0.lefttrigger.released self.move.equal(31) fighter.p1.move.set(34)
 pad.0.lefttrigger.released self.move.equal(30) fighter.p1.move.set(33)
+key.PageUp.down self.state.equal(0) hold.p2.left.number.equal(0) hold.p2.right.number.equal(0) fighter.p2.image_speed.set(1)
+key.PageUp.down self.state.equal(0) hold.p2.left.number.equal(0) hold.p2.right.number.equal(0) fighter.p2.sprite_index.set(raze.raze.stride)
+key.PageUp.down self.state.equal(0) self.z.below(26) fighter.p2.z.add(px 1)
+key.PageUp.down self.state.equal(2) self.z.below(26) fighter.p2.z.add(px 1)
+key.PageUp.released self.state.equal(0) fighter.p2.image_speed.set(1)
+key.PageUp.released self.state.equal(0) fighter.p2.sprite_index.set(raze.raze.idle)
+pad.1.leftstick.down self.state.equal(0) hold.p2.left.number.equal(0) hold.p2.right.number.equal(0) fighter.p2.image_speed.set(1)
+pad.1.leftstick.down self.state.equal(0) hold.p2.left.number.equal(0) hold.p2.right.number.equal(0) fighter.p2.sprite_index.set(raze.raze.stride)
+pad.1.leftstick.down self.state.equal(0) self.z.below(26) fighter.p2.z.add(px 1)
+pad.1.leftstick.down self.state.equal(2) self.z.below(26) fighter.p2.z.add(px 1)
+pad.1.leftstick.released self.state.equal(0) fighter.p2.image_speed.set(1)
+pad.1.leftstick.released self.state.equal(0) fighter.p2.sprite_index.set(raze.raze.idle)
+key.PageDown.down self.state.equal(0) hold.p2.left.number.equal(0) hold.p2.right.number.equal(0) fighter.p2.image_speed.set(1)
+key.PageDown.down self.state.equal(0) hold.p2.left.number.equal(0) hold.p2.right.number.equal(0) fighter.p2.sprite_index.set(raze.raze.stride)
+key.PageDown.down self.state.equal(0) self.z.above(0) fighter.p2.z.add(px -1)
+key.PageDown.down self.state.equal(2) self.z.above(0) fighter.p2.z.add(px -1)
+key.PageDown.released self.state.equal(0) fighter.p2.image_speed.set(1)
+key.PageDown.released self.state.equal(0) fighter.p2.sprite_index.set(raze.raze.idle)
+pad.1.rightstick.down self.state.equal(0) hold.p2.left.number.equal(0) hold.p2.right.number.equal(0) fighter.p2.image_speed.set(1)
+pad.1.rightstick.down self.state.equal(0) hold.p2.left.number.equal(0) hold.p2.right.number.equal(0) fighter.p2.sprite_index.set(raze.raze.stride)
+pad.1.rightstick.down self.state.equal(0) self.z.above(0) fighter.p2.z.add(px -1)
+pad.1.rightstick.down self.state.equal(2) self.z.above(0) fighter.p2.z.add(px -1)
+pad.1.rightstick.released self.state.equal(0) fighter.p2.image_speed.set(1)
+pad.1.rightstick.released self.state.equal(0) fighter.p2.sprite_index.set(raze.raze.idle)
 key.Left.down self.state.equal(0) fighter.p2.image_speed.set(fighter.p2.image_xscale)
 key.Left.down self.state.equal(0) fighter.p2.image_speed.multiply(-1)
 key.Left.down self.state.equal(0) fighter.p2.sprite_index.set(raze.raze.walk)
@@ -2059,51 +2121,51 @@ draw_gui.referee self.winner.above(0) draw_text(self.winner px 160 60)
 
 draw_gui.card.p1.kuro draw_text(KURO px 10 30)
 draw_gui.card.p1.kuro draw_text(HIS px 10 41)
-draw_gui.card.p1.kuro draw_text(VILLAGE px 42 41)
-draw_gui.card.p1.kuro draw_text(BURNED px 106 41)
+draw_gui.card.p1.kuro draw_text(VILLAGE px 34 41)
+draw_gui.card.p1.kuro draw_text(BURNED px 82 41)
 draw_gui.card.p1.sol draw_text(SOL px 10 30)
 draw_gui.card.p1.sol draw_text(HIS px 10 41)
-draw_gui.card.p1.sol draw_text(MASTER px 42 41)
-draw_gui.card.p1.sol draw_text(FELL px 98 41)
+draw_gui.card.p1.sol draw_text(MASTER px 34 41)
+draw_gui.card.p1.sol draw_text(FELL px 76 41)
 draw_gui.card.p1.blu draw_text(BLU px 10 30)
 draw_gui.card.p1.blu draw_text(A px 10 41)
-draw_gui.card.p1.blu draw_text(NORMAL px 26 41)
-draw_gui.card.p1.blu draw_text(CHILDHOOD px 82 41)
+draw_gui.card.p1.blu draw_text(NORMAL px 22 41)
+draw_gui.card.p1.blu draw_text(CHILDHOOD px 64 41)
 draw_gui.card.p1.rot draw_text(ROT px 10 30)
 draw_gui.card.p1.rot draw_text(DO px 10 41)
-draw_gui.card.p1.rot draw_text(NOT px 34 41)
-draw_gui.card.p1.rot draw_text(ASK px 66 41)
+draw_gui.card.p1.rot draw_text(NOT px 28 41)
+draw_gui.card.p1.rot draw_text(ASK px 52 41)
 draw_gui.card.p1.rai draw_text(RAI px 10 30)
 draw_gui.card.p1.rai draw_text(BORN px 10 41)
-draw_gui.card.p1.rai draw_text(IN px 50 41)
-draw_gui.card.p1.rai draw_text(A px 74 41)
-draw_gui.card.p1.rai draw_text(STORM px 90 41)
+draw_gui.card.p1.rai draw_text(IN px 40 41)
+draw_gui.card.p1.rai draw_text(A px 58 41)
+draw_gui.card.p1.rai draw_text(STORM px 70 41)
 draw_gui.card.p1.vert draw_text(VERT px 10 30)
 draw_gui.card.p1.vert draw_text(IS px 10 41)
-draw_gui.card.p1.vert draw_text(BEHIND px 34 41)
-draw_gui.card.p1.vert draw_text(YOU px 90 41)
-draw_gui.card.p2.kuro draw_text(KURO px 278 54)
-draw_gui.card.p2.kuro draw_text(HIS px 166 65)
-draw_gui.card.p2.kuro draw_text(VILLAGE px 198 65)
-draw_gui.card.p2.kuro draw_text(BURNED px 262 65)
-draw_gui.card.p2.sol draw_text(SOL px 286 54)
-draw_gui.card.p2.sol draw_text(HIS px 190 65)
-draw_gui.card.p2.sol draw_text(MASTER px 222 65)
-draw_gui.card.p2.sol draw_text(FELL px 278 65)
-draw_gui.card.p2.blu draw_text(BLU px 286 54)
-draw_gui.card.p2.blu draw_text(A px 166 65)
-draw_gui.card.p2.blu draw_text(NORMAL px 182 65)
-draw_gui.card.p2.blu draw_text(CHILDHOOD px 238 65)
-draw_gui.card.p2.rot draw_text(ROT px 286 54)
-draw_gui.card.p2.rot draw_text(DO px 230 65)
-draw_gui.card.p2.rot draw_text(NOT px 254 65)
-draw_gui.card.p2.rot draw_text(ASK px 286 65)
-draw_gui.card.p2.rai draw_text(RAI px 286 54)
-draw_gui.card.p2.rai draw_text(BORN px 190 65)
-draw_gui.card.p2.rai draw_text(IN px 230 65)
-draw_gui.card.p2.rai draw_text(A px 254 65)
-draw_gui.card.p2.rai draw_text(STORM px 270 65)
-draw_gui.card.p2.vert draw_text(VERT px 278 54)
-draw_gui.card.p2.vert draw_text(IS px 206 65)
-draw_gui.card.p2.vert draw_text(BEHIND px 230 65)
-draw_gui.card.p2.vert draw_text(YOU px 286 65)
+draw_gui.card.p1.vert draw_text(BEHIND px 28 41)
+draw_gui.card.p1.vert draw_text(YOU px 70 41)
+draw_gui.card.p2.kuro draw_text(KURO px 286 30)
+draw_gui.card.p2.kuro draw_text(HIS px 202 41)
+draw_gui.card.p2.kuro draw_text(VILLAGE px 226 41)
+draw_gui.card.p2.kuro draw_text(BURNED px 274 41)
+draw_gui.card.p2.sol draw_text(SOL px 292 30)
+draw_gui.card.p2.sol draw_text(HIS px 220 41)
+draw_gui.card.p2.sol draw_text(MASTER px 244 41)
+draw_gui.card.p2.sol draw_text(FELL px 286 41)
+draw_gui.card.p2.blu draw_text(BLU px 292 30)
+draw_gui.card.p2.blu draw_text(A px 202 41)
+draw_gui.card.p2.blu draw_text(NORMAL px 214 41)
+draw_gui.card.p2.blu draw_text(CHILDHOOD px 256 41)
+draw_gui.card.p2.rot draw_text(ROT px 292 30)
+draw_gui.card.p2.rot draw_text(DO px 250 41)
+draw_gui.card.p2.rot draw_text(NOT px 268 41)
+draw_gui.card.p2.rot draw_text(ASK px 292 41)
+draw_gui.card.p2.rai draw_text(RAI px 292 30)
+draw_gui.card.p2.rai draw_text(BORN px 220 41)
+draw_gui.card.p2.rai draw_text(IN px 250 41)
+draw_gui.card.p2.rai draw_text(A px 268 41)
+draw_gui.card.p2.rai draw_text(STORM px 280 41)
+draw_gui.card.p2.vert draw_text(VERT px 286 30)
+draw_gui.card.p2.vert draw_text(IS px 232 41)
+draw_gui.card.p2.vert draw_text(BEHIND px 250 41)
+draw_gui.card.p2.vert draw_text(YOU px 292 41)

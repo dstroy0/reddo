@@ -33,6 +33,23 @@ EMBED_INLINE embed_i32 scene_seen(embed_i64 place, embed_i64 view)
     return (embed_i32)((raised > SCENE_FAR) ? SCENE_FAR : raised);
 }
 
+// The top `view_y` of a view as the row `row` of `world` sees it, the share `alpha` of the way between the two steps.
+// An instance that stands farther into the scene draws higher, and thus its view lies lower by its place in depth
+EMBED_INLINE embed_i32 scene_sunk(const Reddo2dWorld *world, unsigned int row, embed_i32 view_y, embed_i32 alpha)
+{
+    return scene_seen(view_y, -(embed_i64)scene_between(world->zprevious[row], world->z[row], alpha));
+}
+
+// The row of a key of the draw order. The depth of the draw takes the high word of a key. The whole pixels of the place
+// into the scene take the high half of the low word, and the row takes the low half
+#define SCENE_KEY_ROW 0xffffu
+_Static_assert(REDDO2D_INSTANCES <= (SCENE_KEY_ROW + 1u), "a row must fit its part of a key of the draw order");
+EMBED_INLINE unsigned int scene_key_row(embed_u64 key)
+{
+    // the mask keeps the bits of an unsigned int alone
+    return (unsigned int)(key & SCENE_KEY_ROW);
+}
+
 // The matrix of the row `row` of `world`: a place of the instance goes to the room by its scale and then by its turn.
 // The way of a pixel across is in 0 and 2, and the way of a pixel down is in 1 and 3
 EMBED_INLINE void scene_matrix(const Reddo2dWorld *world, unsigned int row, float matrix[4])

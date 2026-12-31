@@ -527,8 +527,9 @@ static int draw_key_order(const void *left, const void *right)
     return (one > other) - (one < other);
 }
 
-// The order of the draw of the instances of the world: a key for each row, the deepest first, then the row. The keys
-// sort only where a key comes before the key of the row before it
+// The order of the draw of the instances of the world: a key for each row, the deepest first. Of one depth, the row
+// farther into the scene comes first by whole pixels, then the row. The keys sort only where a key comes before the key
+// of the row before it
 static void draw_ordered(SceneDraw *draw)
 {
     const Reddo2dWorld *const world = draw->world;
@@ -538,7 +539,9 @@ static void draw_ordered(SceneDraw *draw)
     {
         // the bits of a depth, its sign turned, so that the order of the words is the order of the depths
         const embed_u32 depth = (embed_u32)world->depth[row] ^ 0x80000000u;
-        order[row] = ((embed_u64)(~depth) << 32u) | row;
+        // the whole pixels of a place in 16.16 take 16 bits, and scene_key_row reads the row back
+        const embed_u32 place = (~(((embed_u32)world->z[row] ^ 0x80000000u) >> 16u)) & 0xffffu;
+        order[row] = ((embed_u64)(~depth) << 32u) | ((embed_u64)place << 16u) | row;
         descents += ((row > 0u) && (order[row] < order[row - 1u])) ? 1u : 0u;
     }
     if (descents != 0u)
@@ -617,8 +620,10 @@ static void draw_capsule(void *context, const SceneCapsule *capsule)
 static void draw_live(SceneDraw *draw, unsigned int row, unsigned int sprite, unsigned int drawn, embed_i32 x,
                       embed_i32 y, embed_u32 light, DrawRole role)
 {
-    const SceneView view = {draw->scene,  draw->world, draw->compositor, draw->surface, draw->view_x,
-                            draw->view_y, draw->alpha, draw->scale,      EMBED_NULL,    EMBED_NULL};
+    const SceneView view = {draw->scene,   draw->world,  draw->compositor,
+                            draw->surface, draw->view_x, scene_sunk(draw->world, row, draw->view_y, draw->alpha),
+                            draw->alpha,   draw->scale,  EMBED_NULL,
+                            EMBED_NULL};
     SceneLive instance = scene_live_made(&view, row, sprite, x, y);
     // the joints of a skin are those of the same skeleton, at the same frames
     instance.live = draw->scene->live[drawn];
@@ -636,7 +641,9 @@ static void draw_instance(SceneDraw *draw, unsigned int row, unsigned int own, u
     const embed_i32 blend = object->value[REDDO2D_OBJECT_IMAGE_BLEND];
     const DrawRole role = draw_role(object);
     const embed_i64 place_x = scene_between(world->xprevious[row], world->x[row], draw->alpha);
-    const embed_i64 place_y = scene_between(world->yprevious[row], world->y[row], draw->alpha);
+    // an instance that stands farther into the scene draws higher
+    const embed_i64 place_y = (embed_i64)scene_between(world->yprevious[row], world->y[row], draw->alpha) -
+                              scene_between(world->zprevious[row], world->z[row], draw->alpha);
     const embed_i32 x = scene_seen(draw_snapped(world->game, place_x), draw->view_x);
     const embed_i32 y = scene_seen(draw_snapped(world->game, place_y), draw->view_y);
     if (scene->live[sprite] != EMBED_NULL)
@@ -686,8 +693,7 @@ static void draw_instances(SceneDraw *draw)
     draw_ordered(draw);
     for (unsigned int at = 0u; at < world->count; at += 1u)
     {
-        // the low word of a key is its row
-        const unsigned int row = (unsigned int)(scene->order[at] & 0xffffffffu);
+        const unsigned int row = scene_key_row(scene->order[at]);
         const unsigned int own = world->sprite[row];
         const embed_u32 flags = world->flags[row];
         if (!REDDO2D_ACTIVE(flags) || ((flags & REDDO2D_VISIBLE) == 0u) || (own == REDDO2D_NONE) ||

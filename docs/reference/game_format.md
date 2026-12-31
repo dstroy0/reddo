@@ -363,6 +363,8 @@ value of its parent, and of the default where it has no parent.
 | `mask_index` | a sprite, whose first frame gives the box of a collision | the sprite |
 | `skin` | an atlas of the same skeleton in another skin, which the instance draws in place of its own (Skins) | none |
 | `depth` | the order of the draw: a greater depth draws first | 0 |
+| `z` | the place into the scene, in pixels (Depth of the scene) | 0 |
+| `thickness` | the pixels about `z` inside which two instances meet (Depth of the scene) | 0, all of them |
 | `visible` | a truth | `true` |
 | `active_self` | a truth: an instance comes active | `true` |
 | `solid` | a truth: the solid tiles of the room stop the instance | `false` |
@@ -419,6 +421,25 @@ The rules give each fighter the sprites of `raze`, and `fighter.p2` draws each o
 draw alone. The masks, the ragdoll, the root motion and the shadows stay those of the sprite. A sprite of another atlas
 draws as it is. The two atlases need the same sprites with the same frames, and else the answer is
 `REDDO2D_NAME_UNKNOWN`.
+
+### Depth of the scene
+
+A room can have a floor that goes into the scene. `z` is the place of an instance on it: 0 is at the front, and a greater
+`z` is farther from the eye. An instance draws higher by its `z`, and so do its light and its shadow. Of two instances of
+one `depth`, the one farther away draws first. The motion, the gravity and the solid tiles do not use `z`.
+
+`thickness` says how near two instances must be in `z` to push each other or to have a collision. The way between them
+must be less than half of the sum of the two. An instance with no `thickness` meets each other one at any `z`.
+
+A child adds the `z` of its object to that of its parent, and it then goes with its parent. Another instance that comes
+from `self` takes the `z` of `self`. In the editor, the boxes and the bones go over the picture. The Move tool stays at
+`x` and `y`.
+
+```text
+object fighter sprite_index raze.idle z 12 thickness 18
+key.Z.down fighter.z.add(px 1)
+key.X.down fighter.z.add(px -1)
+```
 
 A pushbox goes across by its width, and down from the top to the bottom of the mask. Last in each step, after the
 motion, the solid tiles and the ragdolls, two instances whose pushboxes overlap move apart across. Each moves by half
@@ -861,8 +882,8 @@ An action or a condition is a chain: who it moves, a dot, the verb, and the valu
 The variables that the world keeps are `x`, `y`, `hspeed`, `vspeed`, `speed`, `direction`, `gravity`,
 `gravity_direction`, `friction`, `image_index`, `image_speed`, `image_xscale`, `image_yscale`, `image_alpha`, `depth`,
 `visible`, `sprite_index`, `mask_index`, `strength`, `damping`, `phy_mass`, `phy_rotation`, `phy_angular_velocity`,
-`image_angle`, `local_x`, `local_y`, `local_xscale`, `local_yscale`, `local_angle`, `active_self` and `tone`. `sprite_index` and `mask_index`
-take a sprite, and they take `set` alone. A `strength`, a `damping` or a `tone`
+`image_angle`, `local_x`, `local_y`, `local_xscale`, `local_yscale`, `local_angle`, `active_self`, `tone`
+and `z`. `sprite_index` and `mask_index` take a sprite, and they take `set` alone. A `strength`, a `damping` or a `tone`
 stays from 0 to 1. A place or a speed can have `px` before it, and a turn can have `deg` or `rad` before it.
 
 A scale and an `image_angle` keep the value that a rule writes. An `add` that takes an `image_angle` past 32767 or below

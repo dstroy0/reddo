@@ -55,9 +55,9 @@ static const DigestKey s_lights[] = {{20u, "A", 1u}, {40u, "A", 0u}, {50u, "D", 
 
 static const DigestPlay s_plays[] = {
     {"demo", "../../examples/reddo2d/demo.game", s_demo, EMBED_SIZEOF(s_demo) / EMBED_SIZEOF(s_demo[0]), 640u, 2u,
-     6201065048361302879ULL},
+     3765402978903371307ULL},
     {"lights", "../../examples/reddo2d/lights.game", s_lights, EMBED_SIZEOF(s_lights) / EMBED_SIZEOF(s_lights[0]), 400u,
-     1u, 465271965586753145ULL},
+     1u, 8481033332315073692ULL},
 };
 
 // `hash` with the digest of the world of the runner after its step

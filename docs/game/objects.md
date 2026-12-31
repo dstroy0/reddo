@@ -40,6 +40,7 @@ runs those lines alone. A collision with `enemy` also finds each `enemy.boss`.
 - `image_yscale` and `image_xscale` make it larger or smaller, and `image_angle` turns it, in degrees.
 - `image_blend` gives it a tint, and `image_alpha` makes it clear.
 - `depth` gives the order: a greater depth draws first, and thus lies behind.
+- `z` is the place on a floor that goes into the scene. A greater `z` is farther away, and it draws higher.
 - `mask_index` is another sprite for the collisions. A `boundingbox` in the skeleton gives the box.
 
 ## Variables

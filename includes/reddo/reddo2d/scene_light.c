@@ -465,7 +465,11 @@ static void light_instances(LightGather *gather)
         {
             continue;
         }
+        SceneView sunk = *view;
+        sunk.view_y = scene_sunk(world, row, view->view_y, view->alpha);
+        gather->view = &sunk;
         LightPlace place = light_placed(gather, row, 1.0f);
+        gather->view = view;
         const float x = light_float(object->value[REDDO2D_OBJECT_LIGHT_X]);
         const float y = light_float(object->value[REDDO2D_OBJECT_LIGHT_Y]);
         place.x += ((place.matrix[0] * x) + (place.matrix[1] * y)) * gather->scale;
@@ -960,7 +964,8 @@ static void light_caster(LightGather *gather, unsigned int row, const Reddo2dObj
 // Each caster takes its trim edge in the pixels of the window and its composite group
 static void light_casters(LightGather *gather)
 {
-    const Reddo2dWorld *const world = gather->view->world;
+    const SceneView *const view = gather->view;
+    const Reddo2dWorld *const world = view->world;
     for (unsigned int row = 0u; row < world->count; row += 1u)
     {
         const Reddo2dObject *const object = &world->game->objects[world->object[row]];
@@ -973,9 +978,14 @@ static void light_casters(LightGather *gather)
             light_float(object->value[REDDO2D_OBJECT_TRIM_EDGE]) * gather->scale,
             light_code(object->value[REDDO2D_OBJECT_COMPOSITE])};
         if (light_active(world, row) && ((caster.cast != 0u) || (caster.fills != 0u)) &&
-            !scene_instance_hidden(gather->view->hidden, world, row, REDDO2D_HIDES_SPRITE))
+            !scene_instance_hidden(view->hidden, world, row, REDDO2D_HIDES_SPRITE))
         {
+            // the shadow of a caster comes from the place where the caster draws
+            SceneView sunk = *view;
+            sunk.view_y = scene_sunk(world, row, view->view_y, view->alpha);
+            gather->view = &sunk;
             light_caster(gather, row, object, &caster);
+            gather->view = view;
         }
     }
 }

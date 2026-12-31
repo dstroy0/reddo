@@ -14,7 +14,10 @@
 //
 // The root motion of a sprite moves an instance across. It moves between the frames and past the end of the loop, and
 // a scale of -1 turns the move round. The world keeps the sounds that each step plays. Last, a make comes at the end of
-// a limb, or at the contact of a collision
+// a limb, or at the contact of a collision.
+//
+// A place in depth keeps two instances apart, and a child goes into the scene with its parent. A game with no such
+// place keeps the digest that it had
 #include "../../../../../../includes/reddo/reddo2d/world.h"
 #include "../../../check/check.h"
 #include "platform/platform.h"
@@ -28,6 +31,7 @@ static double s_cell_pushes[CHECK_CELL_DOUBLES];
 static double s_cell_roots[CHECK_CELL_DOUBLES];
 static double s_cell_sounds[CHECK_CELL_DOUBLES];
 static double s_cell_places[CHECK_CELL_DOUBLES];
+static double s_cell_deep[CHECK_CELL_DOUBLES];
 static Reddo2dGame s_game;
 static Reddo2dGame s_game_walls;
 static Reddo2dGame s_game_grown;
@@ -35,9 +39,10 @@ static Reddo2dGame s_game_pushes;
 static Reddo2dGame s_game_roots;
 static Reddo2dGame s_game_sounds;
 static Reddo2dGame s_game_places;
+static Reddo2dGame s_game_deep;
 
 // The worlds of the check: the world of the hero, its twin, and another with other keys. The worlds of the walls, the
-// grown grammar, the pushes, the root motion, the sounds and the places follow
+// grown grammar, the pushes, the root motion, the sounds, the places and the depth follow
 static Reddo2dWorld s_world;
 static Reddo2dWorld s_twin;
 static Reddo2dWorld s_other;
@@ -47,6 +52,7 @@ static Reddo2dWorld s_pushes;
 static Reddo2dWorld s_roots;
 static Reddo2dWorld s_sounds;
 static Reddo2dWorld s_places;
+static Reddo2dWorld s_deep;
 
 // the game of the hero
 static const char s_text[] = "game check\n"
@@ -103,6 +109,30 @@ static const char s_pushes_text[] = "game pushes\n"
                                     "instance walker 20 20\n"
                                     "instance stander 40 20\n"
                                     "instance ghost 60 20\n";
+
+// The game of the depth: a walker walks right, and it goes 1 pixel into the scene in each step where Right is down. A
+// stander is in its way, 10 pixels into the scene. A post with no thickness is past the stander. The walker makes a
+// flash at itself, and it has a hat, which is its child
+static const char s_deep_text[] = "game deep\n"
+                                  "atlas a a.atlas\n"
+                                  "object walker sprite_index a.rock pushbox 8 hspeed 2 thickness 6\n"
+                                  "object stander sprite_index a.rock pushbox 8 z 10 thickness 6\n"
+                                  "object post sprite_index a.rock z 30\n"
+                                  "object hat z 2\n"
+                                  "object flash\n"
+                                  "variable walker met 0\n"
+                                  "variable walker posts 0\n"
+                                  "instance walker 20 20\n"
+                                  "instance stander 40 20\n"
+                                  "instance post 60 20\n"
+                                  "create.walker instance.create(hat child px 0 -4)\n"
+                                  "key.Right.down walker.z.add(px 1)\n"
+                                  "key.Left.pressed walker.x.set(20)\n"
+                                  "key.Left.pressed walker.z.set(8)\n"
+                                  "key.Up.pressed instance.create(flash px 0 0)\n"
+                                  "alarm.0.walker instance.create(flash relative px 0 0)\n"
+                                  "collision.walker.stander self.met.add(1)\n"
+                                  "collision.walker.post self.posts.add(1)\n";
 
 // The game of the root motion: a strider and a mirror walk by their root motion, one to each side. A slider plays the
 // same walk with no root motion, and it stays. A press of Right changes the sprite of the slider
@@ -457,6 +487,60 @@ static void places_checked(void)
                "a bone in an event with no instance stops the read");
 }
 
+// `steps` steps of the world of the depth, with the key `name` down where `down` is 1
+static void deep_stepped(const char *name, unsigned int steps, unsigned int down)
+{
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_deep, .name = name, .down = down);
+    for (unsigned int at = 0u; at < steps; at += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_deep);
+    }
+}
+
+static void deep_checked(void)
+{
+    check_that(read_of(s_deep_text, &s_game_deep, s_cell_deep, EMBED_SIZEOF(s_cell_deep)) == REDDO2D_READ,
+               "the game of the depth reads");
+    check_that(EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &s_deep, .game = &s_game_deep,
+                          .sprites = s_sprites, .sprites_count = 2u, .room_width = 400u,
+                          .room_height = 80u) == REDDO2D_READ,
+               "the world of the depth begins");
+    const unsigned int walker = row_of(&s_deep, "walker");
+    const unsigned int stander = row_of(&s_deep, "stander");
+    const unsigned int hat = row_of(&s_deep, "hat");
+    check_that((s_deep.z[walker] == 0) && (s_deep.z[stander] == REDDO2D_FIXED(10)) &&
+                   (s_deep.z[hat] == REDDO2D_FIXED(2)),
+               "an instance comes at the z of its object, and a child adds the z of its parent");
+    deep_stepped("Right", 20u, 0u);
+    check_that((s_deep.x[walker] == REDDO2D_FIXED(60)) && (s_deep.x[stander] == REDDO2D_FIXED(40)) &&
+                   (s_deep.variable[0][walker] == 0),
+               "an instance walks past another that stands farther into the scene, with no push and no collision");
+    check_that(s_deep.variable[1][walker] > 0, "an instance with no thickness meets each other at any depth");
+    deep_stepped("Left", 1u, 1u);
+    deep_stepped("Left", 9u, 0u);
+    check_that((s_deep.x[stander] > REDDO2D_FIXED(40)) && (s_deep.variable[0][walker] > 0),
+               "two instances nearer in depth than half of their thicknesses push and collide");
+    deep_stepped("Right", 3u, 1u);
+    check_that((s_deep.z[walker] == REDDO2D_FIXED(11)) && (s_deep.zprevious[walker] == REDDO2D_FIXED(10)) &&
+                   (s_deep.z[hat] == REDDO2D_FIXED(13)) && (s_deep.zprevious[hat] == REDDO2D_FIXED(12)),
+               "a rule moves an instance in depth, and its child goes with it");
+    EMBED_CALL(reddo2d_world.put, Reddo2dWorldCfg, .world = &s_deep, .row = walker, .variable = REDDO2D_VARIABLE_ALARM,
+               .value = REDDO2D_FIXED(1));
+    deep_stepped("Right", 1u, 0u);
+    const unsigned int flash = row_of(&s_deep, "flash");
+    check_that((flash != REDDO2D_NONE) && (s_deep.z[flash] == s_deep.z[walker]) &&
+                   (s_deep.zprevious[flash] == s_deep.z[flash]),
+               "a make relative to self comes as far into the scene as self");
+    EMBED_CALL(reddo2d_world.put, Reddo2dWorldCfg, .world = &s_deep, .row = walker, .variable = REDDO2D_VARIABLE_Z,
+               .value = REDDO2D_FIXED(3));
+    check_that((s_deep.zprevious[walker] == REDDO2D_FIXED(3)) && (s_deep.z[hat] == REDDO2D_FIXED(5)),
+               "a caller that puts an instance in depth leaves no way between, and the child follows");
+    check_that((s_deep.deep == 1u) && (s_pushes.deep == 0u), "a game with no place in depth keeps its digest");
+    check_that(read_of("game deep\nobject a thickness -1\n", &s_game_deep, s_cell_deep, EMBED_SIZEOF(s_cell_deep)) ==
+                   REDDO2D_RANGE,
+               "a thickness below 0 stops the read");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -471,5 +555,6 @@ int program_main(int word_count, char **words)
     roots_checked();
     sounds_checked();
     places_checked();
+    deep_checked();
     return check_ended();
 }

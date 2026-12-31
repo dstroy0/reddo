@@ -5,7 +5,7 @@
 // differ from the last frame, it gives the box of both frames, and the caller marks that box dirty. The show draws the
 // laid bars and texts over the window after the view scales into it, inside the dirty box alone. The bake of the
 // glyphs is in scene_text.c
-#include "scene.h"
+#include "scene_internal.h"
 
 // the farthest place of a text in the window, in pixels, which keeps each place inside 16.16
 #define REDDO_REACH 16384
@@ -251,8 +251,7 @@ unsigned int reddo2d_scene_laid(const Reddo2dSceneCfg *args)
     reddo_texts(&lay, scene->reddo_first, scene->reddo_end, REDDO2D_NONE);
     for (unsigned int at = 0u; at < world->count; at += 1u)
     {
-        // the low word of a key is its row
-        const unsigned int row = (unsigned int)(scene->order[at] & 0xffffffffu);
+        const unsigned int row = scene_key_row(scene->order[at]);
         const embed_u32 flags = world->flags[row];
         if (REDDO2D_ACTIVE(flags) && ((flags & REDDO2D_VISIBLE) != 0u))
         {

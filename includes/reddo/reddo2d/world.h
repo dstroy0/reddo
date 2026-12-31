@@ -172,6 +172,10 @@ typedef struct
     embed_i32 turn_sine[REDDO2D_INSTANCES];
     embed_i32 image_alpha[REDDO2D_INSTANCES];
     embed_i32 depth[REDDO2D_INSTANCES];
+    embed_i32 z[REDDO2D_INSTANCES];
+    embed_i32 zprevious[REDDO2D_INSTANCES];
+    embed_i32 zpassed[REDDO2D_INSTANCES];
+    unsigned int deep;
     embed_i32 strength[REDDO2D_INSTANCES];
     embed_i32 damping[REDDO2D_INSTANCES];
     embed_i32 tone[REDDO2D_INSTANCES];

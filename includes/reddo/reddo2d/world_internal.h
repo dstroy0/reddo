@@ -83,6 +83,8 @@ unsigned int world_column_kept(embed_u32 *rows, const embed_u32 *flags, unsigned
 // The row of a new instance of `object` at `x` and `y`, with the values of its object, and no event. The answer is
 // REDDO2D_NONE where the table is full (world.c)
 unsigned int world_made(Reddo2dWorld *world, unsigned int object, embed_i32 x, embed_i32 y);
+// The row `row` put at the place `z` into the scene, with no way from the place before it (world.c)
+void world_deep_put(Reddo2dWorld *world, unsigned int row, embed_i32 z);
 // The create event of the new row `row`. The event of a row that is not active waits until it is active (world_tree.c)
 void world_created_run(Reddo2dWorld *world, unsigned int row);
 // The `active_self` of the row `row` itself written, 1 or 0. Then the row and each row below it follow, as

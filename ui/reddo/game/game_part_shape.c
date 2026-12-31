@@ -208,8 +208,11 @@ static void body_ragdoll_kept(const GamePart *part, Reddo2dWorld *world, unsigne
                .spans_out = spans);
     GameBody bones[GAME_BODY_RAGDOLL_MOST];
     const unsigned int count = game_body_ragdoll(world, row, share, spans, bones);
+    const embed_i32 lift = game_body_between(world->zprevious[row], world->z[row], share);
     for (unsigned int bone = 0u; bone < count; bone += 1u)
     {
+        bones[bone].y0 -= lift;
+        bones[bone].y1 -= lift;
         body_kept(part, &bones[bone]);
     }
 }
@@ -241,7 +244,9 @@ void game_body_read(const GamePart *part, const GameBodyCfg *args)
                    .y = game_body_between(world->yprevious[row], world->y[row], share), .box_out = &box);
         if ((box.right > box.left) && (box.bottom > box.top))
         {
-            body_kept(part, &(GameBody){box.left, box.top, box.right, box.bottom, REDDO_GAME_EDITOR_BOX,
+            // the box goes over the picture, which draws higher by the place in depth
+            const embed_i32 lift = game_body_between(world->zprevious[row], world->z[row], share);
+            body_kept(part, &(GameBody){box.left, box.top - lift, box.right, box.bottom - lift, REDDO_GAME_EDITOR_BOX,
                                         world->placement[row]});
         }
         body_ragdoll_kept(part, world, row, share);

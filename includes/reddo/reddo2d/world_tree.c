@@ -159,6 +159,10 @@ static void tree_row_followed(Reddo2dWorld *world, unsigned int row, unsigned in
         const Reddo2dTransform local = tree_local(world, row);
         tree_put(world->local, row, &local);
     }
+    // a parent that goes into the scene takes its child by the same way
+    const embed_i64 sunk = (embed_i64)world->z[up] - (embed_i64)world->zpassed[up];
+    world->z[row] = world_kept((embed_i64)world->z[row] + sunk);
+    world->zprevious[row] = (jumps != 0u) ? world->z[row] : world->zprevious[row];
     if (tree_still(world, up))
     {
         return;
@@ -214,6 +218,8 @@ void world_tree_followed(Reddo2dWorld *world, unsigned int jumps)
             }
         }
     }
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = world->zpassed, .src = world->z,
+               .bytes = world->count * EMBED_SIZEOF(embed_i32));
     embed_i32 *columns[REDDO2D_TRANSFORM_VALUES];
     tree_columns(world, columns);
     for (unsigned int value = 0u; value < REDDO2D_TRANSFORM_VALUES; value += 1u)
@@ -239,7 +245,7 @@ static int tree_settled(const Reddo2dWorld *world, unsigned int row)
     int still = 1;
     for (unsigned int above = row; above != REDDO2D_NONE; above = world->parent[above])
     {
-        still = still && tree_still(world, above);
+        still = still && tree_still(world, above) && (world->z[above] == world->zpassed[above]);
     }
     return still;
 }

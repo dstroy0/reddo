@@ -243,6 +243,10 @@ static void rule_created(Reddo2dWorld *world, const Reddo2dAction *action, unsig
     {
         return;
     }
+    // a child adds the place of its object to that of `self`, and another instance that comes from `self` takes its
+    // place
+    const embed_i64 inside = (from_self && !child) ? 0 : (embed_i64)world->z[row];
+    world_deep_put(world, row, world_kept(inside + (from_self ? world->z[self] : 0)));
     if (child)
     {
         world_tree_placed(world, row, self, 0u);

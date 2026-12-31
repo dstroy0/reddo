@@ -7,4 +7,35 @@
   </pattern>
  </defs>
  <rect x="0" y="0" width="320" height="192" fill="url(#checker)"/>
+ <rect x="0" y="0" width="320" height="80" fill="#2b2036"/>
+ <rect x="0" y="78" width="320" height="2" fill="#4a2c42"/>
+ <g id="floor">
+  <rect x="0" y="130" width="320" height="30" fill="#5a3850"/>
+  <rect x="0" y="130" width="320" height="4" fill="#4a2c42"/>
+  <path d="M-80 160L-12.8 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M-56 160L4.5 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M-32 160L21.8 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M-8 160L39.0 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M16 160L56.3 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M40 160L73.6 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M64 160L90.9 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M88 160L108.2 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M112 160L125.4 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M136 160L142.7 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M160 160L160.0 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M184 160L177.3 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M208 160L194.6 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M232 160L211.8 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M256 160L229.1 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M280 160L246.4 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M304 160L263.7 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M328 160L281.0 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M352 160L298.2 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M376 160L315.5 130" stroke="#33202c" stroke-width="1"/>
+  <path d="M400 160L332.8 130" stroke="#33202c" stroke-width="1"/>
+  <rect x="0" y="135" width="320" height="0.8" fill="#33202c"/>
+  <rect x="0" y="141.5" width="320" height="0.8" fill="#33202c"/>
+  <rect x="0" y="149.5" width="320" height="0.8" fill="#33202c"/>
+  <rect x="0" y="128" width="320" height="2" fill="#6a3a52"/>
+ </g>
 </svg>

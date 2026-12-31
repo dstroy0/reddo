@@ -81,7 +81,8 @@ static const char *const s_kept[] = {"x",
                                      "local_yscale",
                                      "local_angle",
                                      "active_self",
-                                     "tone"};
+                                     "tone",
+                                     "z"};
 static const StatementWords s_kept_words = {s_kept, (unsigned int)(EMBED_SIZEOF(s_kept) / EMBED_SIZEOF(s_kept[0]))};
 _Static_assert((EMBED_SIZEOF(s_kept) / EMBED_SIZEOF(s_kept[0])) <= REDDO2D_VARIABLE_ALARM,
                "the codes of the variables that the world keeps must stay below the codes of the alarms");
@@ -294,7 +295,7 @@ static unsigned int game_variable_units(unsigned int variable)
 {
     const int place = (variable <= REDDO2D_VARIABLE_SPEED) || (variable == REDDO2D_VARIABLE_GRAVITY) ||
                       (variable == REDDO2D_VARIABLE_FRICTION) || (variable == REDDO2D_VARIABLE_LOCAL_X) ||
-                      (variable == REDDO2D_VARIABLE_LOCAL_Y);
+                      (variable == REDDO2D_VARIABLE_LOCAL_Y) || (variable == REDDO2D_VARIABLE_Z);
     const int turn = (variable == REDDO2D_VARIABLE_DIRECTION) || (variable == REDDO2D_VARIABLE_GRAVITY_DIRECTION) ||
                      (variable == REDDO2D_VARIABLE_IMAGE_ANGLE) || (variable == REDDO2D_VARIABLE_LOCAL_ANGLE);
     const int time = (variable >= REDDO2D_VARIABLE_ALARM) && (variable < REDDO2D_VARIABLE_OWN);

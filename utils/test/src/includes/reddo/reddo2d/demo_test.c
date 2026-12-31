@@ -1095,6 +1095,78 @@ static void leapt_checked(void)
                "a kick in a dash leaps, throws the other fighter away and bounces off it");
 }
 
+// A text of an instance draws where the instance is visible. Thus each object with a text of its own is visible
+static void texts_checked(void)
+{
+    const Reddo2dGame *const game = &s_play.game;
+    unsigned int texts = 0u;
+    unsigned int hidden = 0u;
+    if (world_begun() == REDDO2D_READ)
+    {
+        for (unsigned int rule = 0u; rule < game->count.rules; rule += 1u)
+        {
+            const Reddo2dRule *const drawn = &game->rules[rule];
+            if ((drawn->event == REDDO2D_EVENT_DRAW_GUI) && (drawn->object != REDDO2D_NONE))
+            {
+                texts += 1u;
+                hidden += (game->objects[drawn->object].value[REDDO2D_OBJECT_VISIBLE] == 0) ? 1u : 0u;
+            }
+        }
+    }
+    check_that((texts > 0u) && (hidden == 0u),
+               "each object with a text of its own is visible, and thus the text draws");
+}
+
+// Player 1 walks into the scene and out of it, inside the floor. A blow of player 1 reaches player 2 where both stand
+// at one place in depth, and it goes past where they do not. A fighter walks past the table behind it
+static void deep_checked(void)
+{
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    steps_taken(20u);
+    const unsigned int one = row_of("fighter.p1");
+    const unsigned int two = row_of("fighter.p2");
+    const embed_i32 middle = s_world.z[one];
+    const embed_i32 stood = s_world.x[one];
+    key_kept("Z", 40u);
+    steps_taken(2u);
+    check_that((s_world.z[one] == REDDO2D_FIXED(26)) && (s_world.variable[DEMO_STATE][one] == 0) &&
+                   ((s_world.x[one] - stood) < REDDO2D_FIXED(3)) && ((stood - s_world.x[one]) < REDDO2D_FIXED(3)),
+               "a fighter walks into the scene as far as the wall, and it does not go across");
+    s_world.x[two] = s_world.x[one] + REDDO2D_FIXED(30);
+    const embed_i32 whole = s_world.variable[DEMO_HEALTH][two];
+    s_world.z[two] = REDDO2D_FIXED(4);
+    key_kept("F", 1u);
+    steps_taken(39u);
+    const int missed = s_world.variable[DEMO_HEALTH][row_of("fighter.p2")] == whole;
+    s_world.z[row_of("fighter.p2")] = REDDO2D_FIXED(20);
+    s_world.x[row_of("fighter.p2")] = s_world.x[row_of("fighter.p1")] + REDDO2D_FIXED(30);
+    key_kept("F", 1u);
+    steps_taken(39u);
+    check_that(missed && (s_world.variable[DEMO_HEALTH][row_of("fighter.p2")] < whole),
+               "a blow goes past a fighter that stands at another place in depth, and it reaches one that stands near");
+    key_kept("X", 60u);
+    steps_taken(2u);
+    check_that((middle == REDDO2D_FIXED(12)) && (s_world.z[row_of("fighter.p1")] == 0),
+               "a fighter walks out of the scene as far as the edge of the floor");
+    // the table comes with the yard alone
+    if (yard_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    steps_taken(20u);
+    s_world.z[row_of("fighter.p1")] = 0;
+    s_world.x[row_of("fighter.p2")] = REDDO2D_FIXED(270);
+    s_world.x[row_of("fighter.p1")] = REDDO2D_FIXED(124);
+    const embed_i32 table = s_world.x[row_of("thing.table")];
+    key_kept("D", 110u);
+    check_that((s_world.x[row_of("fighter.p1")] > (table + REDDO2D_FIXED(20))) &&
+                   (s_world.x[row_of("thing.table")] == table),
+               "a fighter at the front of the floor walks past the table, which stands behind it");
+}
+
 // The power glove falls into the yard, and player 1 wears it. The glove pulls the fighter off the floor, and the
 // picture goes out from the fist. The white balls then harm player 2, and a blow of player 1 is harder
 static void gloved_checked(void)
@@ -1183,6 +1255,8 @@ int program_main(int word_count, char **words)
     powers_checked();
     leapt_checked();
     gloved_checked();
+    deep_checked();
+    texts_checked();
     thrown_checked();
     armed_checked();
     walls_checked();

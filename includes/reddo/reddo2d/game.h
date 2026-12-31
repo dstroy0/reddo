@@ -93,7 +93,10 @@ typedef struct Reddo2dGameCfg Reddo2dGameCfg;
 #define REDDO2D_OBJECT_ACTIVE 33u
 // the least strength of each joint of a ragdoll below the joints on its root, which a limp ragdoll keeps
 #define REDDO2D_OBJECT_TONE 34u
-#define REDDO2D_OBJECT_VALUES 35u
+// the place into the scene in pixels, then the thickness about it inside which two instances meet, 0 for all of it
+#define REDDO2D_OBJECT_Z 35u
+#define REDDO2D_OBJECT_THICKNESS 36u
+#define REDDO2D_OBJECT_VALUES 37u
 // the words of the bits that say which values the line of an object gives
 #define REDDO2D_GIVEN_WORDS ((REDDO2D_OBJECT_VALUES + 31u) / 32u)
 
@@ -257,9 +260,11 @@ static const char *const reddo2d_room_layers[REDDO2D_ROOM_LAYERS] = {"far", "nea
 #define REDDO2D_VARIABLE_ACTIVE 30u
 // the tone of the ragdoll, the least strength of the joints below those on its root
 #define REDDO2D_VARIABLE_TONE 31u
+// the place into the scene, a greater one farther from the eye
+#define REDDO2D_VARIABLE_Z 32u
 // the codes below the alarms that no variable has are free for a variable that the world keeps
-#define REDDO2D_VARIABLE_ALARM 32u
-#define REDDO2D_VARIABLE_OWN 40u
+#define REDDO2D_VARIABLE_ALARM 33u
+#define REDDO2D_VARIABLE_OWN 41u
 #define REDDO2D_ALARMS 8u
 _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN,
                "the variables of an object must come after the alarms");

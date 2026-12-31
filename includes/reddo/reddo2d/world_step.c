@@ -117,6 +117,17 @@ static void step_alarms(Reddo2dWorld *world, unsigned int count)
 // the overlap of two pushboxes in 16.16 that stays, so that two rows at rest against each other do not push each step
 #define STEP_PUSH_REST 2
 
+// Whether the two rows meet in depth: their places into the scene are nearer than half of their two thicknesses. A row
+// whose object has no thickness meets a row at any place
+static int step_meets(const Reddo2dWorld *world, unsigned int one, unsigned int other)
+{
+    const embed_i64 first = world->game->objects[world->object[one]].value[REDDO2D_OBJECT_THICKNESS];
+    const embed_i64 second = world->game->objects[world->object[other]].value[REDDO2D_OBJECT_THICKNESS];
+    const embed_i64 way = (embed_i64)world->z[one] - (embed_i64)world->z[other];
+    const embed_i64 apart = (way < 0) ? -way : way;
+    return (first == 0) || (second == 0) || ((2 * apart) < (first + second));
+}
+
 // The pushbox of the row: its width across, centered on its place, and the top and the bottom of its mask down. A row
 // with no pushbox or no mask has a box of no size
 static PhysicsBox step_pushbox(const Reddo2dWorld *world, unsigned int row)
@@ -167,6 +178,10 @@ static void step_pushes(Reddo2dWorld *world, unsigned int count)
         const unsigned int other = world->pairs[at].other;
         // two rows of one tree move as one, and no push parts them
         if ((world->nested != 0u) && (world_tree_top(world, one) == world_tree_top(world, other)))
+        {
+            continue;
+        }
+        if (!step_meets(world, one, other))
         {
             continue;
         }
@@ -286,11 +301,13 @@ static void step_collisions(Reddo2dWorld *world, unsigned int count)
     {
         const unsigned int one = world->pairs[at].one;
         const unsigned int other = world->pairs[at].other;
-        if (step_active(world, one) && step_active(world, other))
+        // the rules of the first row can move a row in depth, and the pair keeps the answer that it had before them
+        const int meets = step_meets(world, one, other);
+        if (meets && step_active(world, one) && step_active(world, other))
         {
             world_collision_run(world, one, other);
         }
-        if (step_active(world, one) && step_active(world, other))
+        if (meets && step_active(world, one) && step_active(world, other))
         {
             world_collision_run(world, other, one);
         }
@@ -499,6 +516,8 @@ unsigned int reddo2d_world_stepped(const Reddo2dWorldCfg *args)
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = world->xprevious, .src = world->x,
                .bytes = count * EMBED_SIZEOF(embed_i32));
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = world->yprevious, .src = world->y,
+               .bytes = count * EMBED_SIZEOF(embed_i32));
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = world->zprevious, .src = world->z,
                .bytes = count * EMBED_SIZEOF(embed_i32));
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = world->sprite_previous, .src = world->sprite,
                .bytes = count * EMBED_SIZEOF(unsigned int));
