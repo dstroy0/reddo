@@ -1,0 +1,10 @@
+rrs 1
+# The ruleset of the music studio. It has the words of the files that the studio reads and writes (music_rules.c). A text
+# for a person is a message of the program.
+ruleset music
+version 1
+
+# the types of the chunks of a MIDI file
+record words at midi
+code MThd 0
+code MTrk 1

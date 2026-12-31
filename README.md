@@ -201,6 +201,7 @@ python utils/test/harness.py reddo2d pixel     # the sprites and the tools of th
 python utils/test/harness.py reddo2d studio    # the pixel studio, whose macros draw the art of the demo
 python utils/test/harness.py reddo2d studio window   # its window, driven on the display
 python utils/test/harness.py reddo2d audio     # the sound
+python utils/test/harness.py reddo2d music     # the music studio
 python utils/test/harness.py reddo2d web       # the web player, which needs node
 ```
 
