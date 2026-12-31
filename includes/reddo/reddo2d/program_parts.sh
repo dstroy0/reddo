@@ -56,7 +56,7 @@ reddo_target() {
             HOST="x86_64-pc-windows-msvc"; SUFFIX=".exe"
             window_body_of "$HOST"
             BODY_SOURCES=("${WINDOW_BODY[@]}" "$audio/windows_audio.c")
-            LIBRARIES=(-lws2_32 -lsynchronization -lsecur32 -lcrypt32 -lshell32 -ladvapi32 -luser32 -lole32 -luuid "${WINDOW_LIBRARIES[@]}") ;;
+            LIBRARIES=(-lkernel32 -lws2_32 -lsynchronization -lsecur32 -lcrypt32 -lshell32 -ladvapi32 -luser32 -lole32 -luuid "${WINDOW_LIBRARIES[@]}") ;;
         Darwin)
             HOST="$(uname -m)-apple-darwin"; SUFFIX=""
             window_body_of "$HOST"
@@ -89,7 +89,8 @@ reddo_target() {
 }
 
 # The library of includes with MMgr for the target, and the bundler of what the code of includes reads from a program.
-# Then comes the web player, which the bundler puts into a program
+# Then comes the web player, which the bundler puts into a program. A program of Windows links no C runtime: ENTRY_WORDS
+# hold its entry and the calls of memory that the compiler emits. The checks link the C runtime and take no ENTRY_WORDS
 reddo_library() {
     library_sources_found
     compile_objects "$OUT/library/objects" "${LIBRARY_SOURCES[@]}" || return 1
@@ -99,6 +100,13 @@ reddo_library() {
     # a program of reddo builds on the machine that runs it, and so its bundler runs here
     BUNDLER="$OUT/library/$(bin_named library_bundle)$SUFFIX"
     ENTRY_WORDS=()
+    case "$TARGET" in
+        *windows*)
+            windows_runtime_built "$OUT/library" ||
+                { echo "  build failed: the entry of Windows did not compile"; return 1; }
+            ENTRY_WORDS=(-nostdlib -Xlinker -NODEFAULTLIB "${WINDOWS_RUNTIME_OBJECTS[@]}") ;;
+        *) ;;
+    esac
     bundler_linked "$BUNDLER" "$OUT/library/library.a" "$EXPORT_TOP/includes/program/bundle/library_bundle.c" ||
         { echo "  build failed: the bundler of reddo did not link"; return 1; }
     web_parts_built
@@ -138,7 +146,8 @@ reddo_linked() {
         *) ;;
     esac
     listed_into "$OUT/$name.objects" "${OBJECTS[@]}"
-    ( cd "$TOP" && "$CC" "--target=$TARGET" -g ${link[@]+"${link[@]}"} -o "${OUT#"$TOP/"}/$name$SUFFIX" \
+    ( cd "$TOP" && "$CC" "--target=$TARGET" -g ${link[@]+"${link[@]}"} \
+        ${ENTRY_WORDS[@]+"${ENTRY_WORDS[@]}"} -o "${OUT#"$TOP/"}/$name$SUFFIX" \
         "@${OUT#"$TOP/"}/$name.objects" "${OUT#"$TOP/"}/library/library.a" "${libraries[@]}" ) || return 1
     echo "$OUT/$name$SUFFIX"
 }
