@@ -36,7 +36,7 @@
 | `reddo export <textureatlas> <folder> phaser` | the `.pct` atlas of such a text |
 | `reddo import <fnt>` | [a text](font_format.md) beside each bitmap font of BMFont, also beside one with the end `.xml` |
 | `reddo export <font> <folder> bmfont` | the `.fnt` file of such a text |
-| `reddo import <tscn>` | [a text](godot_format.md) beside each scene of Godot, and beside each resource, a `.tres` file. Animations also give the atlas for a game |
+| `reddo import <tscn>` | [a text](godot_format.md) beside each scene of Godot, and beside each resource, a `.tres` file. Animations also give the atlas for a game, and tiles give a map with its image |
 | `reddo export <scene> <folder> godot` | the `.tscn` or the `.tres` file of such a text |
 | `reddo import <defold atlas>` | [a text](defold_format.md) beside an `.atlas`, a `.collection` or another file of the editor of Defold. An atlas and a tile source also give the atlas for a game, and a tile map gives its map |
 | `reddo export <text> <folder> defold` | the file of Defold of such a text |

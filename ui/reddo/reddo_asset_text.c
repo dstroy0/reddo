@@ -700,18 +700,12 @@ static int asset_defold_map(const char *path)
     return reddo_path_ends(path, ".tilemap") || reddo_path_ends(path, ".tilegrid");
 }
 
-// the end of the file for a game that an import of `program` writes from the file at `path`
-static const char *asset_game_end(const AssetProgram *program, const char *path)
-{
-    const int mapped = asset_defold_map(path) || (program->imported == asset_rpgmaker_imported);
-    return mapped ? ".game.map" : ((program->imported == asset_defold_imported) ? ".game.atlas" : ".atlas");
-}
-
-// The folder of a text that an import reads the other files from. `page` is the image of a map as a PNG file, in a cell
-// that the import gives back
+// The folder of a text that an import reads the other files from. `map` is the text of a map for a game, empty for
+// none. `page` is the image of that map as a PNG file, in a cell that the import gives back
 typedef struct
 {
     char path[PATH_MAX_LEN];
+    PlatformText map;
     unsigned char *page;
     unsigned long long page_size;
 } AssetFolder;
@@ -721,26 +715,30 @@ typedef struct
 // as a `.atlas`, through the same record. The answer is REDDO2D_READ, or a refusal
 static unsigned int asset_text_recorded(const AssetProgram *program, unsigned int end, const char *own,
                                         const char *path, const char *bytes, unsigned long long size,
-                                        PlatformText *text, PlatformText *atlas, const AssetFolder *made_for)
+                                        PlatformText *text, PlatformText *atlas, AssetFolder *made_for)
 {
     char folder[PATH_MAX_LEN];
     char name[REDDO2D_CHAIN_BYTES];
-    char file[PATH_MAX_LEN];
     char record_path[PATH_MAX_LEN];
-    char put[REDDO2D_ART_PATH];
-    char beside[PATH_MAX_LEN];
-    char beside_put[REDDO2D_ART_PATH];
-    char page[PATH_MAX_LEN];
-    char page_put[REDDO2D_ART_PATH];
     Reddo2dImportRecord record;
-    const char *const made = platform_text_bytes(text);
-    const char *const played = (platform_text_size(atlas) != 0ULL) ? platform_text_bytes(atlas) : EMBED_NULL;
-    if ((made == EMBED_NULL) || !reddo_asset_path_cut(path, folder, name) ||
-        !asset_name_ended(name, own, program->texts[end], file) ||
-        !asset_name_ended(name, own, asset_game_end(program, path), beside) ||
-        !asset_name_ended(name, own, ".game.png", page))
+    const char *const game_end = (program->imported == asset_defold_imported) ? ".game.atlas" : ".atlas";
+    const int mapped = platform_text_size(&made_for->map) != 0ULL;
+    const int played = platform_text_size(atlas) != 0ULL;
+    // the text, then the atlas and the map for a game, and the image of the map
+    const struct
     {
-        return (made == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
+        const char *end;
+        const void *bytes;
+        unsigned long long size;
+    } files[] = {
+        {program->texts[end], platform_text_bytes(text), platform_text_size(text)},
+        {game_end, played ? platform_text_bytes(atlas) : EMBED_NULL, platform_text_size(atlas)},
+        {".game.map", mapped ? platform_text_bytes(&made_for->map) : EMBED_NULL, platform_text_size(&made_for->map)},
+        {".game.png", mapped ? made_for->page : EMBED_NULL, made_for->page_size}};
+    char puts[EMBED_SIZEOF(files) / EMBED_SIZEOF(files[0])][REDDO2D_ART_PATH];
+    if ((files[0].bytes == EMBED_NULL) || !reddo_asset_path_cut(path, folder, name))
+    {
+        return (files[0].bytes == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
     }
     VerbaLinea line = mmgr_line_over(record_path, EMBED_SIZEOF(record_path));
     mmgr_line_put(&line, path);
@@ -750,38 +748,30 @@ static unsigned int asset_text_recorded(const AssetProgram *program, unsigned in
         EMBED_CALL(reddo2d_import_record.begun, Reddo2dImportRecordCfg, .record = &record, .folder = folder,
                    .name = name, .kind = program->word, .source = name, .bytes = bytes, .size = size,
                    .owner = g_reddo_owner, .text_place = platform_owner_place(g_reddo_owner));
-    if (answer == REDDO2D_READ)
+    answer = ((answer == REDDO2D_READ) && !fits) ? REDDO2D_TEXT_LONG : answer;
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < (EMBED_SIZEOF(files) / EMBED_SIZEOF(files[0])));
+         at += 1u)
     {
-        answer =
-            fits ? EMBED_CALL(reddo2d_import_record.put, Reddo2dImportRecordCfg, .record = &record, .bytes = made,
-                              .size = platform_text_size(text), .path = file, .owner = g_reddo_owner, .path_out = put)
-                 : REDDO2D_TEXT_LONG;
-    }
-    if ((answer == REDDO2D_READ) && (played != EMBED_NULL))
-    {
-        answer = EMBED_CALL(reddo2d_import_record.put, Reddo2dImportRecordCfg, .record = &record, .bytes = played,
-                            .size = platform_text_size(atlas), .path = beside, .owner = g_reddo_owner,
-                            .path_out = beside_put);
-    }
-    if ((answer == REDDO2D_READ) && (made_for->page != EMBED_NULL))
-    {
-        answer =
-            EMBED_CALL(reddo2d_import_record.put, Reddo2dImportRecordCfg, .record = &record, .bytes = made_for->page,
-                       .size = made_for->page_size, .path = page, .owner = g_reddo_owner, .path_out = page_put);
+        char file[PATH_MAX_LEN];
+        puts[at][0] = '\0';
+        if (files[at].bytes != EMBED_NULL)
+        {
+            answer = asset_name_ended(name, own, files[at].end, file)
+                         ? EMBED_CALL(reddo2d_import_record.put, Reddo2dImportRecordCfg, .record = &record,
+                                      .bytes = files[at].bytes, .size = files[at].size, .path = file,
+                                      .owner = g_reddo_owner, .path_out = puts[at])
+                         : REDDO2D_TEXT_LONG;
+        }
     }
     const unsigned int ended =
         EMBED_CALL(reddo2d_import_record.ended, Reddo2dImportRecordCfg, .record = &record,
                    .path = (answer == REDDO2D_READ) ? record_path : EMBED_NULL, .owner = g_reddo_owner);
-    if ((answer == REDDO2D_READ) && (ended == REDDO2D_READ))
+    const int whole = (answer == REDDO2D_READ) && (ended == REDDO2D_READ);
+    for (unsigned int at = 0u; whole && (at < (EMBED_SIZEOF(files) / EMBED_SIZEOF(files[0]))); at += 1u)
     {
-        reddo_asset_written(put);
-        if (played != EMBED_NULL)
+        if (puts[at][0] != '\0')
         {
-            reddo_asset_written(beside_put);
-        }
-        if (made_for->page != EMBED_NULL)
-        {
-            reddo_asset_written(page_put);
+            reddo_asset_written(puts[at]);
         }
     }
     return (answer == REDDO2D_READ) ? ended : answer;
@@ -904,8 +894,8 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
     char name[REDDO2D_CHAIN_BYTES];
     char image[PATH_MAX_LEN];
     unsigned int line = 0u;
-    const int maker = converted == reddo2d_map_rpgmaker_converted;
-    const int mapped = maker || asset_defold_map(path);
+    const int mapped = atlas == &folder->map;
+    const int maker = mapped && (converted != reddo2d_map_defold_converted);
     const char *const bytes = platform_text_bytes(text);
     // an atlas that names no image has the PNG of its own name
     const int named = reddo_asset_path_cut(path, folder->path, name) &&
@@ -926,7 +916,7 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
     unsigned int answer = (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : (named ? REDDO2D_READ : REDDO2D_TEXT_LONG);
     if (answer == REDDO2D_READ)
     {
-        answer = (mapped && !maker) ? reddo2d_map_defold_converted(&cfg) : converted(&cfg);
+        answer = converted(&cfg);
     }
     if (answer != REDDO2D_READ)
     {
@@ -938,6 +928,13 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
                       mapped
                           ? "0: a tileset of the map or its image is not in the project, and the import writes no map\n"
                           : "0: an image of the animations is not in the project, and the import writes no atlas\n");
+        answer = REDDO2D_READ;
+    }
+    const int bound = (answer == REDDO2D_TOO_LARGE) || (answer == REDDO2D_TABLE_FULL) || (answer == REDDO2D_RANGE);
+    if (mapped && bound)
+    {
+        // the text of the file is whole, and a map that a game cannot hold is no refusal of it
+        mmgr_line_put(&notes->line, "0: the map passes a bound of a map for a game, and the import writes no map\n");
         answer = REDDO2D_READ;
     }
     return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
@@ -962,6 +959,7 @@ int reddo_asset_imported(const char *path)
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&atlas, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    platform_text_begun(&folder.map, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
     AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes, .root = end};
     answer = program->imported(&trip);
@@ -970,7 +968,18 @@ int reddo_asset_imported(const char *path)
                        ((program->imported == asset_rpgmaker_imported) && (trip.root == REDDO2D_JSON_MAP));
     if ((answer == REDDO2D_READ) && played && (program->converted != EMBED_NULL))
     {
-        skinned = asset_atlas_made(path, &text, &atlas, &notes, program->converted, &folder);
+        // a file of maps gives its map alone, and a scene of Godot gives both
+        const int godot = program->imported == asset_godot_imported;
+        const int mapped = asset_defold_map(path) || (program->imported == asset_rpgmaker_imported);
+        skinned = mapped || asset_atlas_made(path, &text, &atlas, &notes, program->converted, &folder);
+        if (skinned && (mapped || godot))
+        {
+            skinned = asset_atlas_made(path, &text, &folder.map, &notes,
+                                       godot                    ? reddo2d_map_godot_converted
+                                       : asset_defold_map(path) ? reddo2d_map_defold_converted
+                                                                : program->converted,
+                                       &folder);
+        }
     }
     reddo_asset_notes_said(path, &notes);
     answer = (answer == REDDO2D_READ)
@@ -993,6 +1002,7 @@ int reddo_asset_imported(const char *path)
     {
         g_platform_guard->buf_release(folder.page, g_reddo_owner);
     }
+    platform_text_ended(&folder.map);
     platform_text_ended(&atlas);
     platform_text_ended(&notes);
     platform_text_ended(&text);

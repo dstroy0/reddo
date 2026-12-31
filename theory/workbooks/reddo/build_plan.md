@@ -14,7 +14,7 @@
 | F4 | a `.skeleton` out as a file of DragonBones | open |
 | F5 | `.world` files of Tiled | open |
 | F6 | `animations` of a `.plist` atlas of Cocos2d as animations of the `.atlas` | open |
-| F7 | a tile map of Godot as a map that a game plays | open |
+| F7 | the layers of Godot with a second grid, and those whose tile set is in the scene that a scene inherits | open |
 | F8 | the frames of a sprite of Godot with `hframes` and `vframes`, in the `.atlas` | open |
 | F9 | `project.godot` and values with a comment inside them | open |
 | F10 | DDS and TGA images as the pages of a bitmap font | open |

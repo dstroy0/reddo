@@ -13,7 +13,8 @@ text. A `.tres` gives a text with the end `.resource`. The new file has each byt
 changed the text. A change of the text changes only its own place in the file.
 
 The text is for a look at the file, for a compare of two versions, and for a change by hand or by a program. A game of
-reddo does not play a scene of Godot. It plays the [animations of its sprites](#the-animations-for-a-game).
+reddo does not play a scene of Godot. It plays the [animations of its sprites](#the-animations-for-a-game) and its
+[tile maps](#the-map-for-a-game).
 
 ## The statements
 
@@ -132,6 +133,54 @@ object hero sprite_index player.walk
 - The images stay where they are in the project. The import looks for `project.godot` in the folder of the file and in the
   folders above it. Where an image is not there, the import says so and writes no `.atlas`.
 - `loop` stays in the text. In a game, the event `animation_end` tells what comes after an animation.
+
+## The map for a game
+
+A scene of Godot 3 or 4 with tiles also gives a map. The import writes two files for it beside the text:
+
+- `level.game.map`, [a map text](map_format.md) with the words of Tiled.
+- `level.game.png`, the image of its tiles.
+
+```text
+map level level.game.map
+```
+
+The import finds the tile sets and their images in the project, the first folder upward with a `project.godot`. A tile of
+Godot can have any size, with an offset, turns and a color of its own. The new image has each tile as the layer shows it,
+and only the tiles of the map.
+
+- Each `TileMapLayer` is a layer, and so is each layer of a `TileMap`. The layers go by their `z_index`, and then in the
+  order of the scene.
+- A layer keeps its place, its `modulate` and whether it shows. The nodes that hold it count too, and so does a `scale`.
+- A square grid is orthogonal in the map. A grid of diamonds is isometric, and one of hexagons or with a half offset is
+  hexagonal. Each layout of Godot 4 works.
+- An animated tile keeps its pictures and their times.
+- The map begins at the cell at the top left of all its layers. A place in the game is thus another one than in Godot.
+
+These are the flags of a tile:
+
+| Flag | The tile |
+|---|---|
+| the name of a custom data layer | has `true` there |
+| `collision` | has a shape of a physics layer |
+| `one_way` | has a shape that stops from one side |
+| `solid` | has a shape that fills its cell, in a square grid. It stops an instance |
+
+A tile with a smaller shape stops nothing by itself, as a solid tile of reddo is a whole cell. A game asks for the flag, as
+in `tile.player.collision`.
+
+### What stays out of the map
+
+The import says so for each of these layers, and its text stays whole:
+
+- A layer with another grid than the first one.
+- A layer with a turn, a skew or a mirror.
+- A layer whose tile set is in the scene that this one inherits.
+- A layer of a scene of Godot 2, and one of Godot 3 with `compatibility_mode` or the mode `Custom`.
+
+The order of the draw by `y_sort_enabled` and the `z_index` of a single tile do not come into the map. The lines of a grid
+of hexagons are three quarters of a cell apart. Where that is no whole number of pixels, the map rounds it down, and the
+import says so.
 
 ## The blanks of a file
 

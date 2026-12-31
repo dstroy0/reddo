@@ -46,6 +46,7 @@ import harness_convert  # noqa: E402
 import harness_level  # noqa: E402
 import harness_merge  # noqa: E402
 import harness_rooms  # noqa: E402
+import harness_godot  # noqa: E402
 import harness_playable  # noqa: E402
 import harness_frames  # noqa: E402
 import harness_turned  # noqa: E402
@@ -630,6 +631,12 @@ def register(sub):
     p.add_argument("--only", default="", help="a part of the names of the files")
     p.add_argument("--most", type=int, default=20, help="the faults to say at most")
     p.set_defaults(fn=harness_playable.cmd_playable)
+    p = reddo2d.add_parser("godot_maps", help="each scene of Godot with tiles under a folder as a map that a game plays, tile by tile")
+    p.add_argument("folder")
+    p.add_argument("--only", default="", help="a part of the paths of the files")
+    p.add_argument("--most", type=int, default=20, help="the faults to say at most")
+    p.add_argument("--notes", action="store_true", help="print each note of the imports")
+    p.set_defaults(fn=harness_godot.cmd_godot_maps)
     p = reddo2d.add_parser("frames", help="each GIF and each animated PNG under a folder as an atlas that a game plays from, pixel by pixel")
     p.add_argument("folder")
     p.add_argument("--only", default="", help="a part of the names of the files")

@@ -68,6 +68,7 @@ compares each region: its box, its offsets, its turn, its origin, its index and 
 | Defold, atlases and tile sources in a project with their images | 134 of 134 | 2098 |
 | Defold, tile maps in a project with their image | 5 of 5 | 2959 cells, each with the corners of its tile |
 | RPG Maker MV and MZ, maps in a project with their images | 93 of 93 | the picture, the passage and the events of each cell, with the shapes of the script of the project |
+| Godot 3 and 4, scenes with tiles in a project | 41 of 41 | 23608 cells and 449 tiles, each at its place with its pixels. 12 of the scenes have no map, as they have no cell or their layers stay out |
 | Ren'Py, scripts with images that are there | 5 of 5 | 39. None of them has an animation, which the test program covers |
 
 ### The frames of moving images

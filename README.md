@@ -102,7 +102,8 @@ A `.skeleton` file opens in **reddo2d**, the editor of skeletons, which works as
 - **Bitmap fonts.** The `.fnt` fonts of BMFont, as text, XML and binary, go into
   [a text](docs/reference/font_format.md), and back bit for bit. A game draws its texts with them, in their colors.
 - **Godot.** Scenes (`.tscn`) and resources (`.tres`) of Godot 2, 3 and 4 go into
-  [a text](docs/reference/godot_format.md), and back bit for bit. A game plays the animations of their sprites.
+  [a text](docs/reference/godot_format.md), and back bit for bit. A game plays the animations of their sprites
+  and the tile maps of Godot 3 and 4.
 - **Defold.** Atlases, tile sources, collections, game objects and GUIs go into
   [a text](docs/reference/defold_format.md), and back bit for bit. The data of a component, a text inside a string in
   Defold, has lines of its own there. A game plays the atlases, the tile sources and the tile maps.

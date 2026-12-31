@@ -76,6 +76,15 @@ unsigned int reddo2d_map_defold_converted(const Reddo2dAtlasConvertCfg *args);
 // - REDDO2D_TOO_LARGE for a map past the bounds of map.h, or for an image past those of png_write.h
 unsigned int reddo2d_map_rpgmaker_converted(const Reddo2dAtlasConvertCfg *args);
 
+// The tile maps in the text of a scene of Godot 3 or 4 (godot_text.h) as a map text that a game reads. `file` loads the
+// tile sets of the project, and `pixels` and `page_put` go as above. The layers share the grid of the first one. A
+// layer that the map cannot hold stays out with a note. A scene with no tile leaves `text_out` empty. These are the
+// other answers:
+// - REDDO2D_NO_IMAGE for an image that is not there
+// - REDDO2D_TOO_LARGE for a map past the bounds of map.h, or for an image past those of png_write.h
+// - REDDO2D_TABLE_FULL past the bounds of map_convert_godot_internal.h, and REDDO2D_TEXT_LONG for a path past them
+unsigned int reddo2d_map_godot_converted(const Reddo2dAtlasConvertCfg *args);
+
 struct Reddo2dAtlasConvertCfg
 {
     const char *text;
