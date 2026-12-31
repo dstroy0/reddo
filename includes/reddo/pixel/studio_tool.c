@@ -72,6 +72,7 @@ static Rect grid_cell(const PixelSprite *sprite, int x, int y)
 static void stroke_free(Studio *studio)
 {
     StudioStroke *const stroke = &studio->stroke;
+    pixel_image_free(stroke->picture);
     pixel_image_free(stroke->base);
     pixel_image_free(stroke->live);
     pixel_image_free(stroke->map);
@@ -324,13 +325,21 @@ static void perfect_dot(StudioStroke *stroke, const PixelBrush *brush, const Pix
     stroke->count += 1u;
 }
 
+// the brush of the tool that draws, with its pixels in the words of the sprite
+static PixelBrush stroke_brush(const Studio *studio)
+{
+    PixelBrush brush = studio->option[studio->stroke.tool].brush;
+    brush.image = studio->stroke.picture;
+    return brush;
+}
+
 static void freehand_line(Studio *studio, int x, int y)
 {
     StudioStroke *const stroke = &studio->stroke;
     const StudioOptions *const option = &studio->option[stroke->tool];
     const PixelSprite *const sprite = studio_sprite(studio);
     PixelRepeat repeat = repeat_of(studio, sprite);
-    PixelBrush brush = option->brush;
+    PixelBrush brush = stroke_brush(studio);
     if (stroke->tiles != 0u)
     {
         repeat = (PixelRepeat){0};
@@ -372,12 +381,13 @@ static void spray_put(Studio *studio, int x, int y)
     StudioStroke *const stroke = &studio->stroke;
     const StudioOptions *const option = &studio->option[stroke->tool];
     const PixelRepeat repeat = repeat_of(studio, studio_sprite(studio));
+    const PixelBrush brush = stroke_brush(studio);
     const float radius = (float)option->spray_width / 2.0f;
     for (unsigned int put = 0u; put < option->spray_speed; put += 1u)
     {
         const float turn = (float)(pixel_random(&studio->seed) % 36000u) * (3.14159265f / 18000.0f);
         const float far = arith_root_f32((float)(pixel_random(&studio->seed) % 10000u) / 10000.0f) * radius;
-        pixel_cover_stamp(&stroke->cover, &option->brush, &repeat,
+        pixel_cover_stamp(&stroke->cover, &brush, &repeat,
                           x + (int)arith_floor((double)(far * arith_cos_f32(turn)) + 0.5),
                           y + (int)arith_floor((double)(far * arith_sin_f32(turn)) + 0.5));
     }
@@ -463,7 +473,7 @@ static Rect ends_rect(const Studio *studio, unsigned int mods)
 static void outline_put(Studio *studio, const PixelCover *filled, const PixelRepeat *repeat)
 {
     StudioStroke *const stroke = &studio->stroke;
-    const PixelBrush *const brush = &studio->option[stroke->tool].brush;
+    const PixelBrush brush = stroke_brush(studio);
     const Rect box = filled->box;
     for (int y = box.y; y < (box.y + box.height); y += 1)
     {
@@ -476,7 +486,7 @@ static void outline_put(Studio *studio, const PixelCover *filled, const PixelRep
                              (pixel_image_at(count, x, y - 1, 0u) == 0u) || (pixel_image_at(count, x, y + 1, 0u) == 0u);
             if (side && (pixel_image_at(count, x, y, 0u) != 0u))
             {
-                pixel_cover_stamp(&stroke->cover, brush, repeat, x, y);
+                pixel_cover_stamp(&stroke->cover, &brush, repeat, x, y);
             }
         }
     }
@@ -534,7 +544,8 @@ static void box_put(Studio *studio, const PixelRepeat *repeat, unsigned int mods
     const int round = !ellipse && (option->radius != 0u);
     if (!turned && !round)
     {
-        const PixelBrush *const brush = filled ? &dot : &option->brush;
+        const PixelBrush own = stroke_brush(studio);
+        const PixelBrush *const brush = filled ? &dot : &own;
         if (ellipse)
         {
             pixel_cover_ellipse(&stroke->cover, brush, repeat, rect, filled);
@@ -617,7 +628,8 @@ static void shape_put(Studio *studio, unsigned int mods)
 {
     StudioStroke *const stroke = &studio->stroke;
     const PixelSprite *const sprite = studio_sprite(studio);
-    const PixelBrush *brush = &studio->option[stroke->tool].brush;
+    const PixelBrush own = stroke_brush(studio);
+    const PixelBrush *brush = &own;
     PixelRepeat repeat = repeat_of(studio, sprite);
     static const PixelBrush s_dot = {.type = PIXEL_BRUSH_CIRCLE, .size = 1u};
     if (studio_tool_selects(stroke->tool) || (stroke->tiles != 0u))
@@ -867,6 +879,12 @@ static int stroke_ready(Studio *studio)
     unsigned int height = sprite->height;
     if (!studio_tool_selects(stroke->tool))
     {
+        const PixelBrush *const brush = &studio->option[stroke->tool].brush;
+        stroke->picture = pixel_brush_picture(brush, sprite);
+        if ((stroke->picture == EMBED_NULL) && (brush->image != EMBED_NULL))
+        {
+            return 0;
+        }
         stroke->base = pixel_cel_canvas_kept(sprite, doc->layer, doc->frame);
         stroke->live = (stroke->base != EMBED_NULL) ? pixel_image_copied(stroke->base) : EMBED_NULL;
         if (stroke->live == EMBED_NULL)
@@ -1224,13 +1242,15 @@ void studio_stroke_ended(Studio *studio)
 int studio_brush_cover(const Studio *studio, PixelCover *cover, int x, int y)
 {
     const PixelSprite *const sprite = studio_sprite(studio);
-    const PixelBrush *const brush = &studio->option[studio->tool].brush;
+    PixelBrush brush = studio->option[studio->tool].brush;
     if ((sprite == EMBED_NULL) ||
-        !pixel_cover_work(cover, sprite->width, sprite->height, brush->type == PIXEL_BRUSH_IMAGE))
+        !pixel_cover_work(cover, sprite->width, sprite->height, brush.type == PIXEL_BRUSH_IMAGE))
     {
         return 0;
     }
     const PixelRepeat repeat = repeat_of(studio, sprite);
-    pixel_cover_stamp(cover, brush, &repeat, x, y);
+    brush.image = pixel_brush_picture(&brush, sprite);
+    pixel_cover_stamp(cover, &brush, &repeat, x, y);
+    pixel_image_free(brush.image);
     return 1;
 }

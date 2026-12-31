@@ -91,12 +91,11 @@ void studio_ended(Studio *studio)
     studio_clip_free(&studio->clip);
     for (unsigned int at = 0u; at < STUDIO_BRUSHES; at += 1u)
     {
-        pixel_image_free(studio->slot[at].image);
+        pixel_brush_free(&studio->slot[at].brush);
     }
     for (unsigned int at = 0u; at < STUDIO_TOOLS; at += 1u)
     {
-        pixel_image_free(studio->option[at].brush.image);
-        studio->option[at].brush.image = EMBED_NULL;
+        pixel_brush_free(&studio->option[at].brush);
     }
     pixel_cell_free(studio->stroke.point);
     studio->stroke.point = EMBED_NULL;

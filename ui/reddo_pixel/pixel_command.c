@@ -13,7 +13,7 @@
 static const PixelCommandTable *const s_tables[] = {
     &g_pixel_file_commands,   &g_pixel_edit_commands,   &g_pixel_layer_commands, &g_pixel_frame_commands,
     &g_pixel_select_commands, &g_pixel_color_commands,  &g_pixel_tool_commands,  &g_pixel_view_commands,
-    &g_pixel_macro_commands,  &g_pixel_window_commands,
+    &g_pixel_macro_commands,  &g_pixel_window_commands, &g_pixel_brush_commands,
 };
 
 const PixelCommand *pixel_command_at(unsigned int place)
@@ -223,6 +223,8 @@ static const char *const s_says[STUDIO_SAYS] = {
     "studio.say.text-empty",
     "studio.say.loop-set",
     "studio.say.cels-unfit",
+    "studio.say.brush-saved",
+    "studio.say.brush-empty",
 };
 
 static const char *const s_edits[STUDIO_EDIT_TOOL] = {

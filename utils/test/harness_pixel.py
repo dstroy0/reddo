@@ -13,6 +13,7 @@ reads that file with its own reader and compares each pixel with the pictures of
 - a macro that the studio recorded gives the picture of its commands again"""
 import os
 import struct
+import shutil
 import subprocess
 import zlib
 
@@ -21,6 +22,8 @@ import harness_cli
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PIXELS = os.path.join(ROOT, "examples", "reddo2d", "pixels")
 WORK = os.path.join(ROOT, "build", "harness", "pixel")
+# the settings of the checks, away from those of the person who runs them
+HOME = os.path.join(WORK, "home")
 # the pictures of the frames that each macro draws
 TABLE = {
     "head": ["kuro/head"],
@@ -103,9 +106,15 @@ def apart(path, names):
     return "" if from_x == width else "the row has more frames than %s" % " ".join(names)
 
 
+def home_emptied():
+    """The settings of the checks taken away, as a saved brush of an earlier run changes what a key does."""
+    shutil.rmtree(HOME, ignore_errors=True)
+
+
 def studio(program, *words):
     """The studio run with `words` at the top of the repository: the refusal, or an empty text."""
-    ran = subprocess.run([program, *words], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    ran = subprocess.run([program, *words], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=60,
+                         env=dict(os.environ, REDDO_HOME=HOME))
     return "" if ran.returncode == 0 else (ran.stderr or "exit %d" % ran.returncode).strip()
 
 
@@ -221,6 +230,26 @@ def sprites_alike(program, first, other):
     return "" if kept[0] == kept[1] else "the sprites differ"
 
 
+def brush_kept(program, mode):
+    """A brush of an indexed sprite saved, and drawn by a later run on a sprite of `mode`, against its pixels."""
+    drawn = ["new-sprite 8 8", "color-mode-indexed", "pencil", "foreground-color d95763", "use-tool 1 1 3 1",
+             "foreground-color 5fcde4", "use-tool 1 2 3 2"]
+    words = [word for line in drawn + ["new-brush", "save-brush 3"] for word in ["--run"] + line.split()]
+    after = ["new-sprite 8 8"] + ([mode] if mode else [])
+    return studio(program, *words) or drawn_alike(
+        program, after + ["custom-brush-3", "use-tool 2 2 2 2"], drawn + ["color-mode-rgb"] + ([mode] if mode else []))
+
+
+def options_kept(program):
+    """The size, the angle, the opacity and the colors of a saved brush in a later run. A deleted one is not there."""
+    given = ["pencil", "brush-line", "brush-size 5", "brush-angle -30", "tool-opacity 128", "foreground-color 2060c0"]
+    begun, stroke = ["new-sprite 16 16"], ["use-tool 4 8 11 8"]
+    words = [word for line in given + ["save-brush 10"] for word in ["--run"] + line.split()]
+    said = (studio(program, *words) or drawn_alike(program, begun + ["custom-brush-10"] + stroke, begun + given + stroke) or
+            studio(program, "--run", "delete-brush", "10"))
+    return said or ("" if studio(program, "--run", "delete-brush", "10") else "the deleted brush is still there")
+
+
 def lines_of_windows(program):
     """A macro with the line ends of Windows, whose keys and commands work as those of a plain one."""
     path = os.path.join(WORK, "windows.macro")
@@ -245,6 +274,7 @@ def studio_checked(names, program):
         print("no macro of the table is named %s. It has %s" % (" ".join(unknown), " ".join(sorted(TABLE))), flush=True)
         return 2
     os.makedirs(WORK, exist_ok=True)
+    home_emptied()
     for name in os.listdir(WORK):
         if os.path.isfile(os.path.join(WORK, name)):
             os.remove(os.path.join(WORK, name))
@@ -268,6 +298,10 @@ def studio_checked(names, program):
                                        ("an image", (os.path.join("examples", "reddo2d", "pixels", "kuro", "troll.png"),)))]
         sprite = ("--run", "new-sprite", "8", "8")
         checks.append(("a text has whole pixels of its color", lambda: texted(program)))
+        checks += [("a saved brush draws %s" % name, lambda mode=mode: brush_kept(program, mode))
+                   for name, mode in (("in colors", ""), ("in grays", "color-mode-grayscale"),
+                                      ("with a palette", "color-mode-indexed"))]
+        checks.append(("a saved brush keeps its options", lambda: options_kept(program)))
         checks.append(("a macro with the line ends of Windows plays", lambda: lines_of_windows(program)))
         drawn = ["foreground-color d95763", "pencil", "use-tool 1 1 5 1"]
         checks.append(("a new sprite with a palette takes the colors of it", lambda: drawn_alike(

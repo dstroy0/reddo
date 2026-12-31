@@ -255,6 +255,18 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Brush > Square |  | `brush-square` |
 | Brush > Line |  | `brush-line` |
 | Brush > Pattern Aligned to Source |  | `brush-pattern` |
+| Brush > Custom Brushes > Custom Brush 1 | `Alt+1` | `custom-brush-1` |
+| Brush > Custom Brushes > Custom Brush 2 | `Alt+2` | `custom-brush-2` |
+| Brush > Custom Brushes > Custom Brush 3 | `Alt+3` | `custom-brush-3` |
+| Brush > Custom Brushes > Custom Brush 4 | `Alt+4` | `custom-brush-4` |
+| Brush > Custom Brushes > Custom Brush 5 | `Alt+5` | `custom-brush-5` |
+| Brush > Custom Brushes > Custom Brush 6 | `Alt+6` | `custom-brush-6` |
+| Brush > Custom Brushes > Custom Brush 7 | `Alt+7` | `custom-brush-7` |
+| Brush > Custom Brushes > Custom Brush 8 | `Alt+8` | `custom-brush-8` |
+| Brush > Custom Brushes > Custom Brush 9 | `Alt+9` | `custom-brush-9` |
+| Brush > Custom Brushes > Custom Brush 10 | `Alt+0` | `custom-brush-10` |
+| Brush > Custom Brushes > Save Brush |  | `save-brush <slot>` |
+| Brush > Custom Brushes > Delete Brush |  | `delete-brush <slot>` |
 | Ink > Simple Ink |  | `ink-simple` |
 | Ink > Alpha Compositing |  | `ink-alpha-compositing` |
 | Ink > Copy Color+Alpha |  | `ink-copy-color-alpha` |

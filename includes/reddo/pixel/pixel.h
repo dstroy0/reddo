@@ -533,7 +533,8 @@ typedef struct
 #define PIXEL_TILED_X 1u
 #define PIXEL_TILED_Y 2u
 
-// A brush. The words of an image brush are those of the sprite. `pattern` is 1 where the image stands still on the
+// A brush. `image` has the words of the sprite that it came from, and `mode` is the color mode of that sprite. `colors`
+// has the same pixels as colors, for a sprite of another mode. `pattern` is 1 where the image stands still on the
 // sprite and the stroke shows it
 typedef struct
 {
@@ -541,7 +542,9 @@ typedef struct
     unsigned int size;
     int angle;
     unsigned int pattern;
+    unsigned int mode;
     PixelImage *image;
+    PixelImage *colors;
 } PixelBrush;
 
 // How a stamp repeats: the axes of the symmetry, in halves of a pixel, and the sides that wrap
@@ -562,6 +565,12 @@ void pixel_cover_cleared(PixelCover *cover);
 void pixel_cover_dot(PixelCover *cover, const PixelRepeat *repeat, int x, int y);
 void pixel_cover_undot(PixelCover *cover, const PixelRepeat *repeat, int x, int y);
 void pixel_cover_stamp(PixelCover *cover, const PixelBrush *brush, const PixelRepeat *repeat, int x, int y);
+// The brush of the pixels `image`, which has the words of `sprite`. It takes the image over, and the answer is 0 where
+// a cell fails
+int pixel_brush_imaged(PixelBrush *brush, const PixelSprite *sprite, PixelImage *image);
+// the pixels of the brush in the words of `sprite`, which the caller frees, or EMBED_NULL
+PixelImage *pixel_brush_picture(const PixelBrush *brush, const PixelSprite *sprite);
+void pixel_brush_free(PixelBrush *brush);
 void pixel_cover_line(PixelCover *cover, const PixelBrush *brush, const PixelRepeat *repeat, const int *ends);
 void pixel_cover_rect(PixelCover *cover, const PixelBrush *brush, const PixelRepeat *repeat, Rect rect, int filled);
 void pixel_cover_ellipse(PixelCover *cover, const PixelBrush *brush, const PixelRepeat *repeat, Rect rect, int filled);

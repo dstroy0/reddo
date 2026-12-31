@@ -37,6 +37,11 @@ The text tool asks for a text where you press, and the text then floats as a pas
 size, its font and its style. A text has whole pixels alone, and Antialias gives it soft edges. `insert-text` does the
 same from the command line, and `text-font` takes a `.ttf` file.
 
+Ctrl+B makes a brush of the selected pixels. Alt+1 to Alt+9 and Alt+0 are ten places for brushes. The first press saves
+the brush there, and each later press takes it back. A place keeps the shape, the size and the angle of the brush, its
+pixels, both colors, the ink and the opacity. The brushes stay when the studio closes. `save-brush 3` puts another brush
+in the third place, and `delete-brush 3` empties it.
+
 F4 opens the palette editor in place of the spectrum. A press on a color selects it, and a drag or Shift selects more.
 Each slider then sets one part of the selected colors: red, green, blue, hue, saturation, value or alpha. The wheel over a
 slider moves it by one. The shading ink and the sort commands take the selected colors too. `select-colors` and

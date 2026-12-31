@@ -222,10 +222,8 @@ static int brush_made(const PixelCommandCfg *args)
     }
     // a brush of pixels draws with the pencil
     studio->tool = STUDIO_PENCIL;
-    PixelBrush *const brush = &studio->option[STUDIO_PENCIL].brush;
-    pixel_image_free(brush->image);
-    *brush = (PixelBrush){.type = PIXEL_BRUSH_IMAGE, .size = 1u, .image = image};
-    return 1;
+    return pixel_brush_imaged(&studio->option[STUDIO_PENCIL].brush, sprite, image) ||
+           studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
 }
 
 // ---- the symmetry, the tiles and the grid ----
@@ -272,6 +270,18 @@ static int tile_chosen(const PixelCommandCfg *args)
 #define FACE_DIAGONAL 2u
 #define FACE_ROTATE 3u
 
+// the image with its pixels at the places that the command FACE_* `face` gives them, or EMBED_NULL
+static PixelImage *image_faced(PixelImage *image, unsigned int face)
+{
+    const int crosses = (face == FACE_DIAGONAL) || (face == FACE_ROTATE);
+    PixelImage *const turned = crosses ? pixel_image_turned(image, 1u) : pixel_image_held(image);
+    PixelImage *const made = ((turned != EMBED_NULL) && (face != FACE_ROTATE))
+                                 ? pixel_image_flipped(turned, face != FACE_Y, face == FACE_Y)
+                                 : pixel_image_held(turned);
+    pixel_image_free(turned);
+    return made;
+}
+
 // the tile that the tools put, or the picture of the brush where they put pixels, flipped or turned by a quarter
 static int faced(const PixelCommandCfg *args)
 {
@@ -294,17 +304,16 @@ static int faced(const PixelCommandCfg *args)
     {
         return studio_refused(studio, STUDIO_SAY_BRUSH_NONE, EMBED_NULL);
     }
-    PixelImage *const turned = crosses ? pixel_image_turned(brush->image, 1u) : pixel_image_held(brush->image);
-    PixelImage *const made = ((turned != EMBED_NULL) && (args->what != FACE_ROTATE))
-                                 ? pixel_image_flipped(turned, args->what != FACE_Y, args->what == FACE_Y)
-                                 : pixel_image_held(turned);
-    pixel_image_free(turned);
-    if (made == EMBED_NULL)
+    PixelBrush made = *brush;
+    made.image = image_faced(brush->image, args->what);
+    made.colors = image_faced(brush->colors, args->what);
+    if ((made.image == EMBED_NULL) || (made.colors == EMBED_NULL))
     {
+        pixel_brush_free(&made);
         return studio_refused(studio, STUDIO_SAY_MEMORY, EMBED_NULL);
     }
-    pixel_image_free(brush->image);
-    brush->image = made;
+    pixel_brush_free(brush);
+    *brush = made;
     return 1;
 }
 

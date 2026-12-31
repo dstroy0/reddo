@@ -69,6 +69,10 @@ STROKES = [
     ("the pointer draws in the advanced mode and after the full preview",
      ["key B", "key Ctrl+F", "drag 2,2 5,2", "key Ctrl+F", "key F8", "key Escape", "drag 1,9 8,9"],
      [["pencil"], ["use-tool", "2", "2", "5", "2"], ["use-tool", "1", "9", "8", "9"]]),
+    ("the first Alt+4 saves the brush, and the second one takes it back",
+     ["key B", "key =", "key =", "key Alt+4", "key -", "key -", "drag 2,2 5,2", "key Alt+4", "drag 2,9 8,9",
+      "key -", "key -"],
+     [["pencil"], ["use-tool", "2", "2", "5", "2"], ["brush-size", "3"], ["use-tool", "2", "9", "8", "9"]]),
     ("the text tool puts a typed text at the press",
      ["key T", "drag 2,3", "text Hi z", "key Enter", "drag 4,6 5,8", "key Enter"],
      [["insert-text", "Hi z", "3", "5"]]),
@@ -109,7 +113,7 @@ class Window:
 
     def __init__(self, program):
         self.process = subprocess.Popen([program, "--window"], cwd=ROOT, stdout=subprocess.DEVNULL,
-                                        stderr=subprocess.PIPE)
+                                        stderr=subprocess.PIPE, env=dict(os.environ, REDDO_HOME=harness_pixel.HOME))
         module, ends = door_module(), time.monotonic() + OPEN_SECONDS
         found = []
         while not found and self.process.poll() is None and time.monotonic() < ends:
@@ -227,6 +231,7 @@ def window_checked(program):
         print("no display here, and thus no check of the window", flush=True)
         return 0
     os.makedirs(WORK, exist_ok=True)
+    harness_pixel.home_emptied()
     window = Window(program)
     checks = [("the macro %s draws its pictures in the window" % name, lambda name=name: played(window, name))
               for name in sorted(harness_pixel.TABLE)]

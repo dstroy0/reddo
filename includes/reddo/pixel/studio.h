@@ -62,7 +62,9 @@
 #define STUDIO_SAY_TEXT_EMPTY 41u
 #define STUDIO_SAY_LOOP_SET 42u
 #define STUDIO_SAY_CELS_UNFIT 43u
-#define STUDIO_SAYS 44u
+#define STUDIO_SAY_BRUSH_SAVED 44u
+#define STUDIO_SAY_BRUSH_EMPTY 45u
+#define STUDIO_SAYS 46u
 #define STUDIO_EDIT_OPEN 0u
 #define STUDIO_EDIT_PASTE 1u
 #define STUDIO_EDIT_TRANSFORM 2u
@@ -202,6 +204,18 @@ typedef struct
     unsigned int sample_all;
 } StudioOptions;
 
+// a saved brush: the brush, and the colors and the options that come back with it. An empty slot has a `used` of 0
+typedef struct
+{
+    PixelBrush brush;
+    Color fore;
+    Color back;
+    unsigned int ink;
+    unsigned int opacity;
+    unsigned int pixel_perfect;
+    unsigned int used;
+} StudioBrush;
+
 // the keys that change a stroke while it runs
 #define STUDIO_MOD_ALT 1u
 #define STUDIO_MOD_CONTROL 2u
@@ -232,6 +246,7 @@ typedef struct
     int last_x;
     int last_y;
     int *point;
+    PixelImage *picture;
     PixelImage *base;
     PixelImage *live;
     PixelImage *map;
@@ -314,7 +329,7 @@ typedef struct Studio
     unsigned int onion_tint;
     unsigned int play_all;
     unsigned int play_speed;
-    PixelBrush slot[STUDIO_BRUSHES];
+    StudioBrush slot[STUDIO_BRUSHES];
     StudioStroke stroke;
     StudioFloat floating;
     StudioClip clip;

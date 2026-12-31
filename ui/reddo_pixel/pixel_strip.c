@@ -118,17 +118,7 @@ unsigned int pixel_strip_place(const char *name)
 
 // ---- the options ----
 
-#define TOOL_BIT(tool_) (1u << (tool_))
-#define TOOLS_SELECT                                                                                                   \
-    (TOOL_BIT(STUDIO_MARQUEE) | TOOL_BIT(STUDIO_MARQUEE_ELLIPSE) | TOOL_BIT(STUDIO_LASSO) |                            \
-     TOOL_BIT(STUDIO_LASSO_POLYGON) | TOOL_BIT(STUDIO_WAND))
-#define TOOLS_FREE (TOOL_BIT(STUDIO_PENCIL) | TOOL_BIT(STUDIO_ERASER))
-#define TOOLS_SHAPE                                                                                                    \
-    (TOOL_BIT(STUDIO_LINE) | TOOL_BIT(STUDIO_CURVE) | TOOL_BIT(STUDIO_RECTANGLE) | TOOL_BIT(STUDIO_ELLIPSE) |          \
-     TOOL_BIT(STUDIO_CONTOUR) | TOOL_BIT(STUDIO_POLYGON))
-#define TOOLS_BRUSH                                                                                                    \
-    (TOOLS_FREE | TOOLS_SHAPE | TOOL_BIT(STUDIO_BLUR) | TOOL_BIT(STUDIO_JUMBLE) | TOOL_BIT(STUDIO_SPRAY))
-#define TOOLS_FILL (TOOL_BIT(STUDIO_WAND) | TOOL_BIT(STUDIO_BUCKET))
+#define TOOLS_FILL (PIXEL_TOOL_BIT(STUDIO_WAND) | PIXEL_TOOL_BIT(STUDIO_BUCKET))
 
 // an option of the row: its command, and the tools that it is for
 typedef struct
@@ -138,41 +128,41 @@ typedef struct
 } StripOption;
 
 static const StripOption s_options[] = {
-    {"selection-replace", TOOLS_SELECT},
-    {"selection-add", TOOLS_SELECT},
-    {"selection-subtract", TOOLS_SELECT},
-    {"selection-intersect", TOOLS_SELECT},
-    {"brush-size", TOOLS_BRUSH},
-    {"brush-circle", TOOLS_BRUSH},
-    {"brush-square", TOOLS_BRUSH},
-    {"brush-line", TOOLS_BRUSH},
-    {"brush-angle", TOOLS_BRUSH},
-    {"spray-width", TOOL_BIT(STUDIO_SPRAY)},
-    {"spray-speed", TOOL_BIT(STUDIO_SPRAY)},
-    {"corner-radius", TOOL_BIT(STUDIO_RECTANGLE) | TOOL_BIT(STUDIO_RECTANGLE_FILLED)},
-    {"gradient-linear", TOOL_BIT(STUDIO_GRADIENT)},
-    {"gradient-radial", TOOL_BIT(STUDIO_GRADIENT)},
-    {"dither-none", TOOL_BIT(STUDIO_GRADIENT)},
-    {"dither-bayer-2", TOOL_BIT(STUDIO_GRADIENT)},
-    {"dither-bayer-4", TOOL_BIT(STUDIO_GRADIENT)},
-    {"dither-bayer-8", TOOL_BIT(STUDIO_GRADIENT)},
-    {"tool-opacity", TOOLS_BRUSH | TOOL_BIT(STUDIO_BUCKET) | TOOL_BIT(STUDIO_GRADIENT) |
-                         TOOL_BIT(STUDIO_RECTANGLE_FILLED) | TOOL_BIT(STUDIO_ELLIPSE_FILLED)},
+    {"selection-replace", PIXEL_TOOLS_SELECT},
+    {"selection-add", PIXEL_TOOLS_SELECT},
+    {"selection-subtract", PIXEL_TOOLS_SELECT},
+    {"selection-intersect", PIXEL_TOOLS_SELECT},
+    {"brush-size", PIXEL_TOOLS_BRUSH},
+    {"brush-circle", PIXEL_TOOLS_BRUSH},
+    {"brush-square", PIXEL_TOOLS_BRUSH},
+    {"brush-line", PIXEL_TOOLS_BRUSH},
+    {"brush-angle", PIXEL_TOOLS_BRUSH},
+    {"spray-width", PIXEL_TOOL_BIT(STUDIO_SPRAY)},
+    {"spray-speed", PIXEL_TOOL_BIT(STUDIO_SPRAY)},
+    {"corner-radius", PIXEL_TOOL_BIT(STUDIO_RECTANGLE) | PIXEL_TOOL_BIT(STUDIO_RECTANGLE_FILLED)},
+    {"gradient-linear", PIXEL_TOOL_BIT(STUDIO_GRADIENT)},
+    {"gradient-radial", PIXEL_TOOL_BIT(STUDIO_GRADIENT)},
+    {"dither-none", PIXEL_TOOL_BIT(STUDIO_GRADIENT)},
+    {"dither-bayer-2", PIXEL_TOOL_BIT(STUDIO_GRADIENT)},
+    {"dither-bayer-4", PIXEL_TOOL_BIT(STUDIO_GRADIENT)},
+    {"dither-bayer-8", PIXEL_TOOL_BIT(STUDIO_GRADIENT)},
+    {"tool-opacity", PIXEL_TOOLS_BRUSH | PIXEL_TOOL_BIT(STUDIO_BUCKET) | PIXEL_TOOL_BIT(STUDIO_GRADIENT) |
+                         PIXEL_TOOL_BIT(STUDIO_RECTANGLE_FILLED) | PIXEL_TOOL_BIT(STUDIO_ELLIPSE_FILLED)},
     {"tool-tolerance", TOOLS_FILL},
     {"toggle-contiguous", TOOLS_FILL},
     {"toggle-diagonal", TOOLS_FILL},
     {"toggle-refer-all-layers", TOOLS_FILL},
-    {"toggle-stop-at-grid", TOOL_BIT(STUDIO_BUCKET)},
-    {"toggle-pixel-perfect", TOOLS_FREE | TOOL_BIT(STUDIO_CONTOUR)},
-    {"stabilizer", TOOLS_FREE},
-    {"toggle-sample-all-layers", TOOL_BIT(STUDIO_EYEDROPPER)},
-    {"text-size", TOOL_BIT(STUDIO_TEXT)},
-    {"text-sans", TOOL_BIT(STUDIO_TEXT)},
-    {"text-monospace", TOOL_BIT(STUDIO_TEXT)},
-    {"text-font", TOOL_BIT(STUDIO_TEXT)},
-    {"toggle-text-bold", TOOL_BIT(STUDIO_TEXT)},
-    {"toggle-text-italic", TOOL_BIT(STUDIO_TEXT)},
-    {"toggle-text-smooth", TOOL_BIT(STUDIO_TEXT)},
+    {"toggle-stop-at-grid", PIXEL_TOOL_BIT(STUDIO_BUCKET)},
+    {"toggle-pixel-perfect", PIXEL_TOOLS_FREE | PIXEL_TOOL_BIT(STUDIO_CONTOUR)},
+    {"stabilizer", PIXEL_TOOLS_FREE},
+    {"toggle-sample-all-layers", PIXEL_TOOL_BIT(STUDIO_EYEDROPPER)},
+    {"text-size", PIXEL_TOOL_BIT(STUDIO_TEXT)},
+    {"text-sans", PIXEL_TOOL_BIT(STUDIO_TEXT)},
+    {"text-monospace", PIXEL_TOOL_BIT(STUDIO_TEXT)},
+    {"text-font", PIXEL_TOOL_BIT(STUDIO_TEXT)},
+    {"toggle-text-bold", PIXEL_TOOL_BIT(STUDIO_TEXT)},
+    {"toggle-text-italic", PIXEL_TOOL_BIT(STUDIO_TEXT)},
+    {"toggle-text-smooth", PIXEL_TOOL_BIT(STUDIO_TEXT)},
 };
 
 void pixel_bar_drawn(PixelWindow *window)
@@ -185,7 +175,7 @@ void pixel_bar_drawn(PixelWindow *window)
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_options) / EMBED_SIZEOF(s_options[0])); at += 1u)
     {
         CommandLineItem item;
-        if (((s_options[at].tools & TOOL_BIT(window->studio->tool)) == 0u) ||
+        if (((s_options[at].tools & PIXEL_TOOL_BIT(window->studio->tool)) == 0u) ||
             !menus_named(&(MenusCfg){.name = s_options[at].command, .item = &item}))
         {
             continue;

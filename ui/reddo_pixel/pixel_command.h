@@ -25,6 +25,19 @@ typedef struct PixelCommandCfg PixelCommandCfg;
 #define PIXEL_COMMAND_SELECTED 8u
 #define PIXEL_COMMAND_TEXT 16u
 
+// a tool as a bit, and the tools of a kind: those that select, those that draw free, and those that have a brush
+#define PIXEL_TOOL_BIT(tool_) (1u << (tool_))
+#define PIXEL_TOOLS_SELECT                                                                                             \
+    (PIXEL_TOOL_BIT(STUDIO_MARQUEE) | PIXEL_TOOL_BIT(STUDIO_MARQUEE_ELLIPSE) | PIXEL_TOOL_BIT(STUDIO_LASSO) |          \
+     PIXEL_TOOL_BIT(STUDIO_LASSO_POLYGON) | PIXEL_TOOL_BIT(STUDIO_WAND))
+#define PIXEL_TOOLS_FREE (PIXEL_TOOL_BIT(STUDIO_PENCIL) | PIXEL_TOOL_BIT(STUDIO_ERASER))
+#define PIXEL_TOOLS_SHAPE                                                                                              \
+    (PIXEL_TOOL_BIT(STUDIO_LINE) | PIXEL_TOOL_BIT(STUDIO_CURVE) | PIXEL_TOOL_BIT(STUDIO_RECTANGLE) |                   \
+     PIXEL_TOOL_BIT(STUDIO_ELLIPSE) | PIXEL_TOOL_BIT(STUDIO_CONTOUR) | PIXEL_TOOL_BIT(STUDIO_POLYGON))
+#define PIXEL_TOOLS_BRUSH                                                                                              \
+    (PIXEL_TOOLS_FREE | PIXEL_TOOLS_SHAPE | PIXEL_TOOL_BIT(STUDIO_BLUR) | PIXEL_TOOL_BIT(STUDIO_JUMBLE) |              \
+     PIXEL_TOOL_BIT(STUDIO_SPRAY))
+
 // a side of a cell of the grid of a sprite that has none
 #define GRID_SIDE 16
 
@@ -65,6 +78,7 @@ extern const PixelCommandTable g_pixel_frame_commands;
 extern const PixelCommandTable g_pixel_select_commands;
 extern const PixelCommandTable g_pixel_color_commands;
 extern const PixelCommandTable g_pixel_tool_commands;
+extern const PixelCommandTable g_pixel_brush_commands;
 extern const PixelCommandTable g_pixel_view_commands;
 extern const PixelCommandTable g_pixel_macro_commands;
 extern const PixelCommandTable g_pixel_window_commands;

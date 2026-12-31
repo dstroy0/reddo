@@ -184,6 +184,43 @@ static void stamp_image(PixelCover *cover, const PixelBrush *brush, const PixelR
     }
 }
 
+int pixel_brush_imaged(PixelBrush *brush, const PixelSprite *sprite, PixelImage *image)
+{
+    PixelImage *const colors = (image != EMBED_NULL) ? pixel_image_copied(image) : EMBED_NULL;
+    if (colors == EMBED_NULL)
+    {
+        pixel_image_free(image);
+        return 0;
+    }
+    pixel_words_colored(sprite, colors);
+    pixel_brush_free(brush);
+    *brush =
+        (PixelBrush){.type = PIXEL_BRUSH_IMAGE, .size = 1u, .mode = sprite->mode, .image = image, .colors = colors};
+    return 1;
+}
+
+PixelImage *pixel_brush_picture(const PixelBrush *brush, const PixelSprite *sprite)
+{
+    if ((brush->image == EMBED_NULL) || (brush->mode == sprite->mode))
+    {
+        return pixel_image_held(brush->image);
+    }
+    PixelImage *const picture = pixel_image_copied(brush->colors);
+    if (picture != EMBED_NULL)
+    {
+        pixel_colors_worded(sprite, picture);
+    }
+    return picture;
+}
+
+void pixel_brush_free(PixelBrush *brush)
+{
+    pixel_image_free(brush->image);
+    pixel_image_free(brush->colors);
+    brush->image = EMBED_NULL;
+    brush->colors = EMBED_NULL;
+}
+
 void pixel_cover_stamp(PixelCover *cover, const PixelBrush *brush, const PixelRepeat *repeat, int x, int y)
 {
     if ((brush->type == PIXEL_BRUSH_IMAGE) && (brush->image != EMBED_NULL))
