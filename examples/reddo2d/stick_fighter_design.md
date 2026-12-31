@@ -49,12 +49,14 @@ mechanics, and high-skill arcade combat.
     a spin kick. With the stick back, they are an elbow, an overhead with the two fists and an axe kick. With the stick
     down, they are a low punch, the uppercut and a sweep. In the air, they are a flying punch, a flying spin kick and
     the dive kick
+  - The kick of two feet comes out of a dash: a spring, a leap and a tuck. Then the two feet go ahead with the body flat
+    in the air. The speed of the leap is the push of the blow, and the fighter bounces off
   - Heights: A crouch makes the fighter low. A high blow, such as the hook or the backfist, goes over it. A low punch, a
     sweep, an overhead and an axe kick still meet it
   - Roll: A dodge with the stick ahead or down. No blow meets a fighter that rolls. A punch in the roll comes as a
     rising punch at its end, and a kick comes as a slide
-  - `Charge`: A hold of 1.5 seconds makes the charge whole. The release then shoots a ray from the eyes. The ray cuts
-    the floor and harms no one, and then the cut blows up from its near end to its far end. A blow ends the charge
+  - `Charge`: A hold of 1.5 seconds makes the charge whole. The release then gives the power of the fighter (4.2). A
+    blow ends the charge
   - `Grab`: Close-range throw (beats Guard). A grab also lifts the furniture and the weapons, from the floor or off the
     wall, and the next grab throws them. The arms push a thing for 6 steps with one force. Thus a light thing leaves
     the hands faster than a heavy one
@@ -108,6 +110,20 @@ A balanced all-rounder with rushdown tools. Its design teaches the core space be
 - Special (`Forward + Special`): High-speed dash strike that leaves a multi-frame afterimage trail.
 - Grab: Collar throw with a step forward and a hard knockdown.
 
+### 4.2 The Six Fighters
+
+The fighters share the moves of Raze, and each has colors, hair, a face and a power of its own. A key changes the
+fighter in the stance, and a card shows the name and the story. The two players never have the same fighter.
+
+| Fighter | Hair | Story | Power |
+|---|---|---|---|
+| Kuro | black spikes | his village burned | a ray from the eyes cuts the floor, and then the cut blows up |
+| Sol | blond spikes | his master fell | a sun grows over the hands, and the throw blows it up on the other fighter |
+| Blu | blue spikes | a normal childhood | a packed lunch that heals 30 |
+| Rot | ginger | do not ask | the floor blows up at the two sides, away from the fighter |
+| Rai | long and black | born in a storm | lightning from the hands, and half a charge gives a short one |
+| Vert | green spikes | is behind you | a blink to the back of the other fighter, and a backfist |
+
 ## 5. Visual & Audio Design
 
 ### 5.1 Visual Style & Render Pipeline
@@ -120,8 +136,8 @@ A balanced all-rounder with rushdown tools. Its design teaches the core space be
   fists. A guard has a poker face.
 - Motion: A joint keeps its speed through a key. The hands follow the arms, and the arms follow the chest. The head
   turns against the lean of the body, and thus the eyes stay on the other fighter.
-- Charge: An aura of flames grows around the fighter, and at the whole charge its hair stands up in gold. The fighter
-  puts on its shades as the floor blows up.
+- Charge: An aura of flames grows around the fighter in its own colors, and at the whole charge its hair shines. Kuro
+  puts on shades as the floor blows up.
 - Words: Each blow gives a burst with its word, such as `POW!`, as a comic does. A wall gives `SPLAT!`, and a guard
   gives `CLANG!`. The burst comes and goes in hard steps, with no fade.
 - SIMD/SWAR Blits: Aligned atlas sheets hold the sprite frames and limb segments. Host-width SIMD/SWAR primitives blit

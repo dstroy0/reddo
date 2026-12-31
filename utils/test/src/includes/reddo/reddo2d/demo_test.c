@@ -102,7 +102,7 @@ static unsigned int row_of(const char *object)
         REDDO2D_GAME_INDEX(EMBED_CALL(reddo2d_game.found, Reddo2dGameCfg, .game_read = &s_play.game, .name = object));
     for (unsigned int row = 0u; row < s_world.count; row += 1u)
     {
-        if (s_world.object[row] == index)
+        if (((s_world.kin[s_world.object[row]][index / 32u] >> (index % 32u)) & 1u) != 0u)
         {
             return row;
         }
@@ -141,6 +141,8 @@ static unsigned int world_begun(void)
     {
         cleared("thing");
         cleared("wall");
+        // the names of the fighters go away in the round, and the rows after them then move up
+        cleared("card");
     }
     return begun;
 }
@@ -974,6 +976,125 @@ static void moves_checked(void)
     check_that((high == 0) && (low > 0), "a hook goes over a fighter that crouches, and a sweep takes it down");
 }
 
+// The key `name` down for `steps` steps
+static void key_kept(const char *name, unsigned int steps)
+{
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = name, .down = 1u);
+    steps_taken(steps);
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = name, .down = 0u);
+}
+
+// The power of a fighter: its object, and the times that player 1 changes to get it. Last are the health of the two
+// fighters before the power. A fighter that player 2 has does not come to player 1
+typedef struct
+{
+    const char *name;
+    unsigned int changes;
+    int own;
+    int other;
+} DemoPower;
+static const DemoPower s_powers[] = {
+    {"fighter.p1.kuro", 0u, 50, 90}, {"fighter.p1.sol", 1u, 50, 90},  {"fighter.p1.blu", 2u, 50, 90},
+    {"fighter.p1.rai", 3u, 50, 90},  {"fighter.p1.vert", 4u, 50, 90}, {"fighter.p1.kuro", 5u, 50, 90},
+};
+
+// Whether player 1 gets the fighter of `power` with its health kept, and the whole charge then does what it does. The
+// lunch of one fighter heals it, and each other power harms player 2
+static unsigned int power_played(const DemoPower *power)
+{
+    if (world_begun() != REDDO2D_READ)
+    {
+        return 0u;
+    }
+    steps_taken(20u);
+    s_world.variable[DEMO_HEALTH][row_of("fighter.p1")] = REDDO2D_FIXED(power->own);
+    s_world.variable[DEMO_HEALTH][row_of("fighter.p2")] = REDDO2D_FIXED(power->other);
+    const embed_i32 place = s_world.x[row_of("fighter.p1")];
+    for (unsigned int change = 0u; change < power->changes; change += 1u)
+    {
+        key_struck("C");
+        steps_taken(12u);
+        cleared("card");
+    }
+    const unsigned int came = row_of(power->name);
+    if ((came == REDDO2D_NONE) || (came != row_of("fighter.p1")) || (s_world.x[came] != place) ||
+        (s_world.variable[DEMO_HEALTH][came] != REDDO2D_FIXED(power->own)))
+    {
+        return 0u;
+    }
+    key_kept("V", 110u);
+    unsigned int behind = 0u;
+    for (unsigned int step = 0u; step < 130u; step += 1u)
+    {
+        steps_taken(1u);
+        behind |= (s_world.x[row_of("fighter.p1")] > s_world.x[row_of("fighter.p2")]) ? 1u : 0u;
+    }
+    const embed_i32 own = s_world.variable[DEMO_HEALTH][row_of("fighter.p1")];
+    const embed_i32 other = s_world.variable[DEMO_HEALTH][row_of("fighter.p2")];
+    const unsigned int heals = (power->changes == 2u) ? 1u : 0u;
+    const unsigned int blinks = (power->changes == 4u) ? 1u : 0u;
+    const embed_i32 least = REDDO2D_FIXED(power->own + ((heals != 0u) ? 30 : 0));
+    const unsigned int harmed = (other < REDDO2D_FIXED(power->other)) ? 1u : 0u;
+    return ((own == least) && (harmed != heals) && (behind == blinks)) ? 1u : 0u;
+}
+
+// Each fighter has a power of its own at the whole charge. The eruption is that of player 2 at the start
+static void powers_checked(void)
+{
+    static const char *const s_said[] = {
+        "the ray of the eyes harms the other fighter",
+        "a change gives the next fighter at the same place, and its sun harms the other one",
+        "the lunch heals the fighter that eats it, and harms no one",
+        "the fighter of player 2 does not come to player 1, and the lightning harms it",
+        "the blink ends at the back of the other fighter with a blow",
+        "the changes come back to the first fighter",
+    };
+    for (unsigned int at = 0u; at < (unsigned int)(EMBED_SIZEOF(s_powers) / EMBED_SIZEOF(s_powers[0])); at += 1u)
+    {
+        check_that(power_played(&s_powers[at]) != 0u, s_said[at]);
+    }
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    steps_taken(20u);
+    key_kept("M", 110u);
+    steps_taken(60u);
+    check_that((s_world.variable[DEMO_HEALTH][row_of("fighter.p1")] < REDDO2D_FIXED(100)) &&
+                   (s_world.variable[DEMO_HEALTH][row_of("fighter.p2")] == REDDO2D_FIXED(100)),
+               "the eruption harms the other fighter alone");
+}
+
+// A kick in a dash is a leap with the two feet ahead. The blow throws player 2 away, and player 1 bounces off it
+static void leapt_checked(void)
+{
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    steps_taken(20u);
+    s_world.x[row_of("fighter.p2")] = s_world.x[row_of("fighter.p1")] + REDDO2D_FIXED(80);
+    const embed_i32 health = s_world.variable[DEMO_HEALTH][row_of("fighter.p2")];
+    const embed_i32 place = s_world.x[row_of("fighter.p2")];
+    const embed_i32 floor = s_world.y[row_of("fighter.p1")];
+    key_struck("R");
+    steps_taken(6u);
+    key_struck("H");
+    embed_i32 top = floor;
+    unsigned int back = 0u;
+    for (unsigned int step = 0u; step < 60u; step += 1u)
+    {
+        steps_taken(1u);
+        const unsigned int one = row_of("fighter.p1");
+        top = (s_world.y[one] < top) ? s_world.y[one] : top;
+        back |= (s_world.hspeed[one] < 0) ? 1u : 0u;
+    }
+    const unsigned int two = row_of("fighter.p2");
+    check_that(((floor - top) > REDDO2D_FIXED(10)) && (s_world.variable[DEMO_HEALTH][two] < health) &&
+                   ((s_world.x[two] - place) > REDDO2D_FIXED(20)) && (back != 0u),
+               "a kick in a dash leaps, throws the other fighter away and bounces off it");
+}
+
 // A fighter that rolls goes ahead, and no blow meets it. A punch or a kick in the roll comes as the roll ends
 static void rolled_checked(void)
 {
@@ -1011,6 +1132,8 @@ int program_main(int word_count, char **words)
     rounds_checked();
     moves_checked();
     rolled_checked();
+    powers_checked();
+    leapt_checked();
     thrown_checked();
     armed_checked();
     walls_checked();

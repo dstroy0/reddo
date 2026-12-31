@@ -54,7 +54,7 @@ typedef struct
 // The regions of an atlas at most. The pages at most are those that a bake packs, and those of an atlas that a scene
 // takes. The read of an atlas takes each page of its text
 #define REDDO2D_PAGES 512u
-#define REDDO2D_REGIONS 16384u
+#define REDDO2D_REGIONS 32768u
 
 // The records of a game at most: its objects, its events, its instances at once, its maps, and its sounds. Then the
 // sounds that one step plays at most
