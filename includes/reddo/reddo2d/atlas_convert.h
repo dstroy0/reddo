@@ -17,6 +17,7 @@
 // TexturePacker turns an image with the clock, and `rotate` counts against it. Thus a turned image has `rotate: 270`
 #ifndef REDDO2D_ATLAS_CONVERT_H
 #define REDDO2D_ATLAS_CONVERT_H
+#include "graphics/raster/raster.h"
 #include "locus_carcerum/locus_carcerum.h"
 #include "platform/platform.h"
 #include "reddo2d.h"
@@ -64,6 +65,17 @@ unsigned int reddo2d_atlas_renpy_converted(const Reddo2dAtlasConvertCfg *args);
 // - REDDO2D_TOO_LARGE for more than 2^24 cells
 unsigned int reddo2d_map_defold_converted(const Reddo2dAtlasConvertCfg *args);
 
+// The text of a map of RPG Maker MV or MZ (json_text.h) as a map text that a game reads. The image of its tiles comes
+// with it.
+//
+// `file` loads `Tilesets.json` and `System.json` from the folder of the map. `pixels` loads the images of its tileset,
+// and `page_put` takes the image of the map, which the text names `image`. A map with no tile leaves `text_out` empty.
+// These are the other answers:
+// - REDDO2D_NO_IMAGE for a tileset or an image that is not there
+// - REDDO2D_RANGE for a tile whose side is not from 4 to 256 in steps of 4
+// - REDDO2D_TOO_LARGE for a map past the bounds of map.h, or for an image past those of png_write.h
+unsigned int reddo2d_map_rpgmaker_converted(const Reddo2dAtlasConvertCfg *args);
+
 struct Reddo2dAtlasConvertCfg
 {
     const char *text;
@@ -74,6 +86,11 @@ struct Reddo2dAtlasConvertCfg
     int (*sized)(void *context, const char *path, unsigned int *up, unsigned int *width, unsigned int *height);
     // The file at `path` of the project, whose bytes go into a cell of the temporary tier of `owner`. 1, or 0 for none
     int (*file)(void *context, const char *path, char **bytes, embed_word *size);
+    // The image at `path` of the project, with its size. Its pixels go into a cell of the temporary tier of `owner`,
+    // with straight colors. 1, or 0 for none
+    int (*pixels)(void *context, const char *path, Raster *raster);
+    // the image that the conversion made. The answer is REDDO2D_READ, or a refusal
+    unsigned int (*page_put)(void *context, const Raster *page);
     void *context;
     PlatformText *text_out;
     // the notes for what an atlas does not hold, EMBED_NULL for none

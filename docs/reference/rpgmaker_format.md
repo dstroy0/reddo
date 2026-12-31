@@ -18,8 +18,7 @@ one tile as a change of all of them. In the text, each row of tiles has its line
 The files of older versions are binary. There is a page for [XP, VX and VX Ace](rpgmaker_ruby.md), and one for
 [RPG Maker 2000 and 2003](rpgmaker_lcf.md).
 
-A game of reddo does not play a map of RPG Maker. The text is for a look at the file, for a compare of two versions, and
-for a change by hand or by a program.
+A game does not play the text. It plays the [map for a game](#the-map-for-a-game), which the import writes beside it.
 
 ## A map
 
@@ -58,6 +57,61 @@ end
   are four layers of tiles, then the shadows, then the regions. Each layer has `height` rows.
 - `event` is an event, and `item null` is a number that no event has. `page` is a page of an event.
 - `command` is a command of a page. `code` tells what it does, and `indent` is its depth.
+
+## The map for a game
+
+An import of a map in its project also writes two files for a game:
+
+- `Map001.game.map`, [a map text](map_format.md) with the words of Tiled.
+- `Map001.game.png`, the image of its tiles.
+
+```text
+map harbor Map001.game.map
+```
+
+The import takes the tileset from `Tilesets.json` beside the map, and its images from `img/tilesets`. RPG Maker makes an
+autotile from four quarters of its image. The new image has each of these tiles whole, and only the tiles of the map. The
+side of a tile is `tileSize` of `System.json`, else 48 pixels.
+
+The layers have these names, and a layer with nothing in it stays out:
+
+| Layer | What it has |
+|---|---|
+| `layer 1` to `layer 4` | the tiles that go under the characters |
+| `shadow` | the shadows, between the second layer and the third one |
+| `table edge` | the edge of a table that goes down into the next cell |
+| `events` | an object for each event, with its name and its place |
+| `over 1` to `over 4` | the tiles with a star, which go over the characters |
+| `passage` | the passage of each cell. This layer does not show |
+| `region` | the region of each cell. This layer does not show |
+
+Water moves as it does in RPG Maker, with half a second for each picture.
+
+An event has no type, and thus it puts no instance into the game. Give it the type of an object to do so. The pages and
+the commands of an event stay in the text alone.
+
+### The flags of a cell
+
+The tiles of a cell give one passage together, and the layer `passage` has it as flags. A game asks for them, as in
+`tile.player.ladder`:
+
+| Flag | The cell |
+|---|---|
+| `solid` | has no open side, and it stops an instance |
+| `no_down`, `no_left`, `no_right`, `no_up` | has that side closed, and another one is open |
+| `ladder`, `bush`, `counter`, `damage` | has a tile with that mark |
+| `terrain_1` to `terrain_15` | has that terrain tag |
+| `region_1` to `region_255` | has that region |
+
+Only `solid` stops an instance by itself. A map can have 32 flags. Where its regions go past that, the import leaves them
+out of the map for a game, and it says so.
+
+### What stays out
+
+- The import writes no map for a game where the tileset or one of its images is not in the project. It says so.
+- An image that RPG Maker encrypted does not read.
+- The parallax picture, the music and the encounters stay in the text alone.
+- The maps of XP, VX and VX Ace, and those of 2000 and 2003, have a text alone.
 
 ## Another file
 

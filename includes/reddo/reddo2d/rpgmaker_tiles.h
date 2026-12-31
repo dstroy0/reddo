@@ -1,0 +1,48 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// rpgmaker_tiles.h: the tiles of RPG Maker MV and MZ. The number of a tile tells which parts of the images of its
+// tileset make its picture (rpgmaker_tiles.c). The source is `Tilemap` of rmmz_core.js.
+//
+// A tileset has nine images: A1 to A5, and B to E. A tile of A5 and of B to E is one part of its image. A tile of A1 to
+// A4 is an autotile, and four quarters of its block in the image make it. An autotile has 48 numbers, one for each way
+// that its neighbors can stand
+#ifndef REDDO2D_RPGMAKER_TILES_H
+#define REDDO2D_RPGMAKER_TILES_H
+
+// the numbers of the tiles, the images of a tileset, and the parts of a tile at most
+#define RPGMAKER_TILES 8192u
+#define RPGMAKER_IMAGES 9u
+#define RPGMAKER_PARTS 8u
+// the images with autotiles, by their place in a tileset
+#define RPGMAKER_IMAGE_A1 0u
+#define RPGMAKER_IMAGE_A2 1u
+#define RPGMAKER_IMAGE_A3 2u
+#define RPGMAKER_IMAGE_A4 3u
+#define RPGMAKER_IMAGE_A5 4u
+
+// A part of an image and its place in the tile, each in quarters of the side of a tile
+typedef struct
+{
+    unsigned int from_x;
+    unsigned int from_y;
+    unsigned int width;
+    unsigned int height;
+    unsigned int x;
+    unsigned int y;
+} RpgmakerPart;
+
+// The image of the tile `tile`, or RPGMAKER_IMAGES for a tile that does not draw. Those are the number 0, a number past
+// the last tile, and a shape that its autotile does not have
+unsigned int rpgmaker_tile_image(unsigned int tile);
+// the pictures of the tile: three for water that moves, else one
+unsigned int rpgmaker_tile_pictures(unsigned int tile);
+// The steps of the animation of the tile. Water shows its pictures 0, 1, 2 and 1, and a waterfall 0, 1 and 2. Another
+// tile has one step
+unsigned int rpgmaker_tile_steps(unsigned int tile);
+// The parts of the picture `picture` of the tile into `parts`, each one over those before it. A tile of A2 with `table`
+// draws its legs under its front. The answer is their count
+unsigned int rpgmaker_tile_parts(unsigned int tile, unsigned int picture, int table, RpgmakerPart *parts);
+// the parts of the edge that the table `tile` draws into the cell below it, and their count
+unsigned int rpgmaker_edge_parts(unsigned int tile, RpgmakerPart *parts);
+
+#endif

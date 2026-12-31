@@ -95,9 +95,7 @@ static unsigned int frames_put(FramesImport *import, unsigned int page, const vo
     return answer;
 }
 
-// The page `raster` as a PNG file into a cell, which goes into `bytes` for the caller to give back, with its size into
-// `size`. The answer is REDDO2D_READ, or a refusal
-static unsigned int frames_png(const Raster *raster, unsigned char **bytes, unsigned long long *size)
+unsigned int reddo_png_made(const Raster *raster, unsigned char **bytes, unsigned long long *size)
 {
     const unsigned long long room =
         EMBED_CALL(reddo2d_png.bound, Reddo2dPngCfg, .width = raster->width, .height = raster->height);
@@ -125,7 +123,7 @@ static unsigned int frames_page_put(void *context, unsigned int page, unsigned i
     }
     unsigned char *bytes = EMBED_NULL;
     unsigned long long size = 0ULL;
-    unsigned int answer = frames_png(raster, &bytes, &size);
+    unsigned int answer = reddo_png_made(raster, &bytes, &size);
     answer = (answer == REDDO2D_READ) ? frames_put(import, page, bytes, size, name) : answer;
     if (bytes != EMBED_NULL)
     {

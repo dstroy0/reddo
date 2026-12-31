@@ -326,6 +326,9 @@ int reddo_armature_imported(const ReddoArmatureCfg *args);
 int reddo_frames_is(const char *path);
 // The atlas for a game from the file at `path` beside it, with its pages. 1, or 0 with the refusal said
 int reddo_frames_imported(const char *path);
+// The page `raster` as a PNG file into a cell, which goes into `bytes` for the caller to give back, with its size into
+// `size`. The answer is REDDO2D_READ, or a refusal
+unsigned int reddo_png_made(const Raster *raster, unsigned char **bytes, unsigned long long *size);
 // The text at `path` exported as a file of the program `word` into the folder `folder`. 1, or 0 with the refusal said
 int reddo_asset_exported(const char *path, const char *folder, const char *word);
 // The levels of the `length` bytes at `bytes`, each as a file of Tiled in the folder `folder`. The bytes are the text

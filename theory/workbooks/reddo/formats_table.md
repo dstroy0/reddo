@@ -32,7 +32,7 @@ difference passes, whatever its size. A part that reddo does not know stays in t
 | BMFont, text, XML and binary | the document of AngelCode | 490 of 494. The four refusals are damaged files | the font of its texts |
 | Godot 2 to 4, `.tscn` and `.tres` | the code of its writer and its document | proved, 1555 of 1555 | the animations of its sprites |
 | Defold, 22 ends | the specification of the protobuf text format, and the `.proto` files and the build code of Defold | proved, 1809 of 1809 | its atlases and tile sources, with their animations, and its tile maps |
-| RPG Maker MV and MZ, `.json` | the public files of its editor | proved, 203 of 203 | nothing yet |
+| RPG Maker MV and MZ, `.json` | the public files of its editor | proved, 203 of 203 | its maps, with their tiles, their water and their passages |
 | RPG Maker XP, VX and VX Ace, in the Marshal format of Ruby | the document of the format and `marshal.c` of Ruby | proved, 188 of 188 | nothing yet |
 | RPG Maker 2000 and 2003, `.lmu`, `.ldb` and `.lmt` | the tables and the code of liblcf | proved, 169 of 169 | nothing yet |
 | Ren'Py, `.rpy` and `.rpym` | `lexer.py` and `atl.py` of Ren'Py | proved, 916 of 916 | the images of a script, and its animations of files and pauses |
