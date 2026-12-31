@@ -326,6 +326,41 @@ static void limp_checked(void)
                "a fighter that goes limp in its walk goes on at the speed of its walk");
 }
 
+// Player 2 stands on the floor, and a hit takes it at 40 pixels for each step to the left with a spin of a quarter
+// radian. It goes limp at that step. Its body keeps the speed in the steps after it, and it turns: its head and its
+// feet go at speeds that are far apart
+static void struck_checked(void)
+{
+    if (world_begun() != REDDO2D_READ)
+    {
+        return;
+    }
+    const unsigned int two = row_of("fighter.p2");
+    for (unsigned int step = 0u; step < 30u; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    const int stood = (s_world.flags[two] & REDDO2D_LANDED) != 0u;
+    s_world.strength[two] = 0;
+    s_world.hspeed[two] = -REDDO2D_FIXED(40);
+    s_world.vspeed[two] = -REDDO2D_FIXED(4);
+    s_world.phy_angular_velocity[two] = REDDO2D_FIXED(1) / 4;
+    (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    check_that(stood && (body_speed(two) < -REDDO2D_FIXED(30)),
+               "a fighter that a hit throws at 40 pixels for each step keeps its speed");
+    const PhysicsRagdoll *const ragdoll = &s_world.ragdolls[s_world.ragdoll[two]];
+    embed_i32 low = REDDO2D_FIXED(1000);
+    embed_i32 high = -REDDO2D_FIXED(1000);
+    for (unsigned int at = 0u; at < ragdoll->count; at += 1u)
+    {
+        const embed_i32 speed = ragdoll->x[at] - ragdoll->x_previous[at];
+        low = (speed < low) ? speed : low;
+        high = (speed > high) ? speed : high;
+    }
+    check_that((high - low) > REDDO2D_FIXED(6), "a hit turns a fighter that stands on the floor");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -333,5 +368,6 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     rounds_checked();
     limp_checked();
+    struck_checked();
     return check_ended();
 }

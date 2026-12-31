@@ -63,6 +63,7 @@ static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, Ra
     embed_i32 strength[PHYSICS_POINTS];
     embed_i32 weight[PHYSICS_POINTS];
     ragdoll_weighted(ragdoll, count, weight);
+    const embed_i32 tone = (args->tone > PHYSICS_TONE) ? args->tone : PHYSICS_TONE;
     for (unsigned int at = 0u; at < count; at += 1u)
     {
         const unsigned int parent = ragdoll->parent[at];
@@ -71,7 +72,7 @@ static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, Ra
         const int whole = !above || (ragdoll->upright[at] != 0u);
         const int based = jointed && (ragdoll->base[at] < PHYSICS_POINTS);
         strength[at] = whole ? args->stiffness : ragdoll_share(strength[jointed ? parent : at], args->falloff);
-        const embed_i32 least = based ? PHYSICS_TONE : 0;
+        const embed_i32 least = based ? tone : 0;
         const embed_i32 drive = (strength[at] > least) ? strength[at] : least;
         // a root keeps its place in a joint, and is heavy by the stiffness in a link
         const embed_i32 share = ragdoll->parent_share[at];

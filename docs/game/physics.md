@@ -36,11 +36,22 @@ step.fighter self.health.below(1) self.strength.set(0)
 
 - `strength` is how firmly the body holds its pose, from 0 to 1. At 0 the body falls limp.
 - `damping` 1 stops each limb at its pose. A lower one lets it swing.
+- `tone` is how much the limbs of a limp body spring toward the animation. With a low `damping` they whip and rebound.
 - `density` gives the mass. The same hit moves a heavy body less.
 - `falloff` says how loose the hands and the feet are.
 
 A ragdoll needs a skeleton that plays live: its regions draw with lines, curves and dots alone. A game has 16 ragdolls at
 most. The Scene draws the bones and the limits of the joints with the gizmos Bones and Joint Limits.
+
+A blow that throws a fighter makes it limp and loose at once. The animation then gives the shape of the flight:
+
+```text
+object fighter sprite_index raze.raze.idle ragdoll true tone 0.06 restitution 0.45 dynamic_friction 0.15
+collision.fighter.hammer self.strength.set(0)
+collision.fighter.hammer self.damping.set(0.15)
+collision.fighter.hammer self.sprite_index.set(raze.raze.fall)
+collision.fighter.hammer physics_apply_impulse(px 520 -160)
+```
 
 `examples/reddo2d/demo.game` is a whole fight game with ragdolls. [The game format](../reference/game_format.md#objects)
 gives the model of the body and each key.

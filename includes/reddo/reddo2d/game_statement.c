@@ -103,6 +103,7 @@ static const StatementKey s_object_keys[] = {
     {"dynamic_friction", REDDO2D_OBJECT_DYNAMIC_FRICTION, STATEMENT_NUMBER, 0u},
     {"restitution", REDDO2D_OBJECT_RESTITUTION, STATEMENT_NUMBER, 0u},
     {"slack", REDDO2D_OBJECT_SLACK, STATEMENT_NUMBER, 0u},
+    {"tone", REDDO2D_OBJECT_TONE, STATEMENT_NUMBER, 0u},
     {"material", REDDO2D_OBJECT_MATERIAL, STATEMENT_WORD, 2u},
     {"image_blend", REDDO2D_OBJECT_IMAGE_BLEND, STATEMENT_DARK, 0u},
 };
@@ -120,7 +121,7 @@ const StatementKey *game_object_keys(unsigned int *count)
 //
 // The density is half a mass for each square pixel, as GameMaker gives a fixture. A contact holds by a static friction
 // of 0.8, rubs by a dynamic friction of 0.5, and gives back a tenth of its speed. A joint bends 0.26 radians past its
-// frames. Its light is at its place, and it has no shadow caster.
+// frames, and a limp one keeps 1/64 of the strength. Its light is at its place, and it has no shadow caster.
 //
 // A caster casts its shadow and cuts at an alpha of 0.1, as a Shadow Caster 2D of Unity does. It has no trim edge and
 // no composite group. The sprite is lit, the tint is white, and the sprite has no turn. An instance comes active
@@ -157,7 +158,8 @@ static const embed_i32 s_object_defaults[REDDO2D_OBJECT_VALUES] = {0,
                                                                    REDDO2D_FIXED(REDDO2D_MATERIAL_LIT),
                                                                    0x00ffffff,
                                                                    0,
-                                                                   REDDO2D_FIXED(1)};
+                                                                   REDDO2D_FIXED(1),
+                                                                   REDDO2D_FIXED(1) / 64};
 
 unsigned int game_whole(StatementWord word, double low, double high, unsigned int *value)
 {
@@ -223,9 +225,9 @@ static unsigned int game_font_read(const GameRead *read, const StatementWord *wo
 }
 
 // The values of the keys that an object gives, as the read of the keys put them in `number`, put in 16.16. A scale and
-// a turn are each number of 16.16. An opacity, a strength, a damping, a falloff, an alpha cutoff, a friction and a
-// restitution are from 0 to 1. A pushbox is not below 0. A density is from 0 to REDDO2D_DENSITY_MOST, and a slack from
-// 0 to pi. The answer is REDDO2D_READ, or REDDO2D_RANGE
+// a turn are each number of 16.16. An opacity, a strength, a damping, a falloff, a tone, an alpha cutoff, a friction
+// and a restitution are from 0 to 1. A pushbox is not below 0. A density is from 0 to REDDO2D_DENSITY_MOST, and a slack
+// from 0 to pi. The answer is REDDO2D_READ, or REDDO2D_RANGE
 static unsigned int game_object_values(Reddo2dObject *object, const double *number)
 {
     unsigned int answer = REDDO2D_READ;
@@ -253,7 +255,8 @@ static unsigned int game_object_values(Reddo2dObject *object, const double *numb
         contacts = contacts && (number[at] >= 0.0) && (number[at] <= 1.0);
     }
     const double slack = number[REDDO2D_OBJECT_SLACK];
-    const int bends = (slack >= 0.0) && (slack <= 3.14159265358979);
+    const double tone = number[REDDO2D_OBJECT_TONE];
+    const int bends = (slack >= 0.0) && (slack <= 3.14159265358979) && (tone >= 0.0) && (tone <= 1.0);
     const double group = number[REDDO2D_OBJECT_COMPOSITE];
     // a group from 0 to REDDO2D_COMPOSITE_MOST holds in an embed_i32, and the cast drops no part of a whole number
     const int groups =
@@ -291,9 +294,9 @@ static unsigned int game_object_read(const GameRead *read, const StatementWord *
     {
         return REDDO2D_UNKNOWN;
     }
-    double number[REDDO2D_OBJECT_VALUES] = {0.0, 1.0, 0.0, 1.0,  1.0, 1.0, 1.0, 0.0,        0.0, 0.0, 270.0, 0.0,
-                                            0.0, 0.0, 0.0, 0.25, 1.0, 0.5, 0.5, 0.8,        0.5, 0.1, 0.26,  0.0,
-                                            0.0, 0.0, 1.0, 0.1,  0.0, 0.0, 0.0, 16777215.0, 0.0, 1.0};
+    double number[REDDO2D_OBJECT_VALUES] = {0.0, 1.0, 0.0, 1.0,  1.0, 1.0, 1.0, 0.0,        0.0, 0.0, 270.0,   0.0,
+                                            0.0, 0.0, 0.0, 0.25, 1.0, 0.5, 0.5, 0.8,        0.5, 0.1, 0.26,    0.0,
+                                            0.0, 0.0, 1.0, 0.1,  0.0, 0.0, 0.0, 16777215.0, 0.0, 1.0, 0.015625};
     unsigned int text[10] = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
     StatementRecord record = statement_record(STATEMENT_KEYS(s_object_keys), number, object->given);
     record.text = text;

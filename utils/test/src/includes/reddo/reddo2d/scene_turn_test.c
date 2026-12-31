@@ -583,6 +583,13 @@ static void ragdoll_checked(void)
     s_scene.live[sprite] = &s_limbs;
     check_that((drawn(REDDO2D_FIXED(1)) == 0u) && capsule_is(10, 10, 8, 14, 1),
                "the capsule of a body turns onto the bone of the ragdoll");
+    // the bone of the ragdoll is twice as long as that of the pose, as a pose between two others has short bones
+    ragdoll->y[1] = REDDO2D_FIXED(18);
+    ragdoll->y_previous[1] = ragdoll->y[1];
+    check_that((drawn(REDDO2D_FIXED(1)) == 0u) && capsule_is(10, 10, 6, 18, 1),
+               "the capsule of a body has the length of the bone of the ragdoll");
+    ragdoll->y[1] = REDDO2D_FIXED(14);
+    ragdoll->y_previous[1] = ragdoll->y[1];
     s_world.image_xscale[hero] = REDDO2D_FIXED(2);
     s_world.turn_cosine[hero] = 0;
     s_world.turn_sine[hero] = REDDO2D_FIXED(1);

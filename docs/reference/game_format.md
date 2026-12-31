@@ -380,6 +380,7 @@ value of its parent, and of the default where it has no parent.
 | `dynamic_friction` | the part of the press of a contact that a sliding point loses from its speed, from 0 to 1 | 0.5 |
 | `restitution` | the part of the speed of a point into a contact that comes back, from 0 to 1 | 0.1 |
 | `slack` | the radians that a joint of the ragdoll bends past the range of the frames of its skeleton, from 0 to pi | 0.26 |
+| `tone` | the least strength of the joints of the ragdoll below those on its root, which a limp body keeps, from 0 to 1. A value below 1/64 is 1/64 | 0.015625 |
 | `light` | a light that follows the instance (Lights) | none |
 | `light_x`, `light_y` | the place of the light from the place of the instance, in pixels | 0 |
 | `shadow_caster` | the source of the shape that blocks the light: `none`, `shape_editor`, `sprite_renderer`, `collider_2d` or `sprite_skin` (Lights) | `none` |
@@ -465,8 +466,11 @@ At a strength of 0 the ragdoll falls limp, as a fighter falls when a hit lands o
 speed and the spin of the instance, and the limbs keep their own motion. The body then flies with the whole gravity, and
 no drive pulls the root. The joints of a limp body give it no speed and no spin.
 
-A joint below the joints on the root keeps 1/64 of the strength, less than the weight of a limb. Thus the body folds
-where it lands, inside its limits. While it is limp, the instance moves across under the root. At the step its strength
+A joint below the joints on the root keeps the `tone`. At 1/64 it is less than the weight of a limb. Thus the body folds
+where it lands, inside its limits. A higher `tone` springs the limbs toward the pose of the sprite, and a low `damping`
+lets them swing past it. Thus a body can fold about a hit and open again in the air.
+
+While the body is limp, the instance moves across under the root. At the step its strength
 comes back, the instance moves across to the root, and the pose rises from there.
 
 The live limbs draw from the points of the ragdoll, each bone turned from the pose to its bone in the ragdoll. A game

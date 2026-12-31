@@ -59,6 +59,12 @@ mechanics, and high-skill arcade combat.
   - Light attacks: Low impulse, fast recovery.
   - Heavy attacks: High horizontal knockback or vertical launch.
   - Specials: Wall-bounce, ground-bounce, or multi-hit carry.
+- Throws of the Body: The hits have the look of the Flash fight films such as Xiao Xiao 3.
+  - A jab bends the fighter, which stays on its feet.
+  - Each heavier hit makes the body limp and throws it across the stage. It folds about the hit, opens in the air, slams
+    into the wall, comes back and slides on the floor.
+  - A hit away from the center of the body turns it. A low kick thus puts the fighter on its head.
+  - The hit that ends a round throws the body harder than the same hit before it.
 - Combo & Juggle System:
   - Chains of normals (`Light → Light → Heavy → Special`).
   - Jump-cancels on launchers (`Crouch Heavy → Jump → Air Chain`).

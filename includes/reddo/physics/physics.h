@@ -358,7 +358,8 @@ unsigned int physics_tiles_moved(const PhysicsCfg *args);
 // no spin. A root is heavy by the stiffness. A joint with no base turns its point alone, against the world.
 //
 // A joint on a root has the stiffness `stiffness`, and so does an upright point. Each other joint has the share
-// `falloff` of the stiffness of the joint above it. A joint with a base has at least PHYSICS_TONE.
+// `falloff` of the stiffness of the joint above it. A joint with a base has at least the larger of `tone` and
+// PHYSICS_TONE. Thus the limbs of a limp ragdoll spring to its pose where `tone` is high and `damping_ratio` is low.
 //
 // A stiffness holds a share of the gravity of its point, its stiffness over `stiffness`. Thus the drives hold the body
 // up, and a ragdoll with no stiffness takes the whole gravity.
@@ -451,6 +452,7 @@ struct PhysicsCfg
     embed_i32 stiffness;
     embed_i32 falloff;
     embed_i32 damping_ratio;
+    embed_i32 tone;
     embed_i32 pull_x;
     embed_i32 pull_y;
     embed_i32 static_friction;

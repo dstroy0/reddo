@@ -133,7 +133,9 @@ static void live_pose_point(const SceneView *view, const SceneLive *instance, un
 }
 
 // The body of a joint in a ragdoll. It holds the place of the origin of its bone and of its end in the view in 16.16.
-// It also holds the turn from the bone of the pose to the bone of the ragdoll. `held` is 0 where the joint has no body
+// It also holds the turn from the bone of the pose to the bone of the ragdoll, times the share of their lengths. A pose
+// between two others has shorter bones, and the bones of a ragdoll keep their length. `held` is 0 where the joint has
+// no body
 typedef struct
 {
     embed_i32 x;
@@ -171,15 +173,16 @@ static LiveBody live_body(const SceneView *view, const SceneLive *instance, unsi
     const float aimed_y = (float)(pose_tip[1] - pose_origin[1]);
     const float held_x = (float)(tip_x - x);
     const float held_y = (float)(tip_y - y);
-    const float lengths =
-        arith_root_f32(((aimed_x * aimed_x) + (aimed_y * aimed_y)) * ((held_x * held_x) + (held_y * held_y)));
-    const int turns = ends && (lengths > 0.0f);
+    // Each share goes over the square of the length in the pose. Thus the turn also takes the bone of the pose to the
+    // length of the bone of the ragdoll. A pose with no length gives no turn
+    const float square = (aimed_x * aimed_x) + (aimed_y * aimed_y);
+    const int turns = ends && (square > 0.0f);
     return (LiveBody){x,
                       y,
                       tip_x,
                       tip_y,
-                      turns ? (((aimed_x * held_x) + (aimed_y * held_y)) / lengths) : 1.0f,
-                      turns ? (((aimed_x * held_y) - (aimed_y * held_x)) / lengths) : 0.0f,
+                      turns ? (((aimed_x * held_x) + (aimed_y * held_y)) / square) : 1.0f,
+                      turns ? (((aimed_x * held_y) - (aimed_y * held_x)) / square) : 0.0f,
                       1};
 }
 

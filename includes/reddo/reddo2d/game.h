@@ -91,7 +91,9 @@ typedef struct Reddo2dGameCfg Reddo2dGameCfg;
 #define REDDO2D_OBJECT_IMAGE_ANGLE 32u
 // whether an instance of the object comes active
 #define REDDO2D_OBJECT_ACTIVE 33u
-#define REDDO2D_OBJECT_VALUES 34u
+// the least strength of each joint of a ragdoll below the joints on its root, which a limp ragdoll keeps
+#define REDDO2D_OBJECT_TONE 34u
+#define REDDO2D_OBJECT_VALUES 35u
 // the words of the bits that say which values the line of an object gives
 #define REDDO2D_GIVEN_WORDS ((REDDO2D_OBJECT_VALUES + 31u) / 32u)
 

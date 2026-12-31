@@ -17,7 +17,7 @@
 // the whole share of the way between two frames, in 16.16
 #define RAGDOLL_WHOLE 65536
 
-// a jump of the pose in one step past which the ragdoll starts again at its pose
+// a jump of the pose in one step past the speed of its row, past which the ragdoll starts again at its pose
 #define RAGDOLL_JUMP REDDO2D_FIXED(32)
 
 // the place the share `share` of the way from `before` to `after`, all in 16.16
@@ -82,6 +82,13 @@ static RagdollPose ragdoll_pose(const Reddo2dWorld *world, unsigned int sprite, 
 static embed_i32 ragdoll_value(const embed_i32 *values, embed_word width, const RagdollPose *pose, embed_word at)
 {
     return ragdoll_between(values[(pose->from * width) + at], values[(pose->to * width) + at], pose->share);
+}
+
+// 1 where the jump `jump` of a pose on one axis is more than RAGDOLL_JUMP past the speed `speed` of its row
+static int ragdoll_jumped(embed_i32 jump, embed_i32 speed)
+{
+    const embed_i64 most = (embed_i64)RAGDOLL_JUMP + ((speed < 0) ? -(embed_i64)speed : (embed_i64)speed);
+    return ((embed_i64)jump > most) || ((embed_i64)jump < -most);
 }
 
 // The targets of the points of `ragdoll` at the pose of the row `row`, whose sprite plays `live`. The targets before
@@ -166,9 +173,12 @@ static PhysicsBodies ragdoll_body(Reddo2dWorld *world, unsigned int row)
 
 // The mass of the ragdoll `at` of the row `row` at its pose, kept as the inverses of the row. The spin keeps its
 // angular momentum as the inertia changes. A row on the floor has no spin, and a row that stands also springs its angle
-// back by its strength. Then the targets turn by the angle about the center
+// back by its strength. Then the targets turn by the angle about the center.
+//
+// A row that goes limp at this step, where `fell` is 1, keeps its spin on the floor too. The hit that threw it came
+// after the row landed, and its body takes that spin with it
 static void ragdoll_weighed(Reddo2dWorld *world, unsigned int row, unsigned int at, PhysicsRagdoll *ragdoll,
-                            int standing)
+                            int standing, int fell)
 {
     PhysicsMass mass = {0};
     EMBED_CALL(physics_body.massed, PhysicsCfg, .ragdoll = ragdoll, .posed = 1, .mass_out = &mass);
@@ -183,7 +193,7 @@ static void ragdoll_weighed(Reddo2dWorld *world, unsigned int row, unsigned int 
     // an angle of 31 bits times a share inside 1 fits 48 bits, and the angle after is below the angle before
     world->phy_rotation[row] = (embed_i32)(((embed_i64)world->phy_rotation[row] * kept) / REDDO2D_FIXED(1));
     world->phy_angular_velocity[row] =
-        ((world->flags[row] & REDDO2D_LANDED) != 0u) ? 0 : world->phy_angular_velocity[row];
+        (((world->flags[row] & REDDO2D_LANDED) != 0u) && !fell) ? 0 : world->phy_angular_velocity[row];
     EMBED_CALL(physics_body.turned, PhysicsCfg, .ragdoll = ragdoll, .angle = world->phy_rotation[row],
                .center_x = mass.x, .center_y = mass.y);
 }
@@ -357,8 +367,9 @@ void world_ragdolls_stepped(Reddo2dWorld *world, unsigned int count)
         ragdoll_posed(world, row, live, ragdoll);
         const embed_i32 jump_x = ragdoll->target_x[0] - ragdoll->target_x_previous[0];
         const embed_i32 jump_y = ragdoll->target_y[0] - ragdoll->target_y_previous[0];
-        const int jumped =
-            (jump_x > RAGDOLL_JUMP) || (jump_x < -RAGDOLL_JUMP) || (jump_y > RAGDOLL_JUMP) || (jump_y < -RAGDOLL_JUMP);
+        // a fast row moves its pose far in one step, and that is no jump. A speed is below 2^31, and the sum fits 64
+        // bits
+        const int jumped = ragdoll_jumped(jump_x, world->hspeed[row]) || ragdoll_jumped(jump_y, world->vspeed[row]);
         if ((world->ragdoll_live[at] != live) || jumped)
         {
             ragdoll_started(ragdoll, live, &world->game->objects[world->object[row]]);
@@ -371,15 +382,15 @@ void world_ragdolls_stepped(Reddo2dWorld *world, unsigned int count)
         ragdoll_risen(world, row, ragdoll, !limp && ((world->ragdolls_limp & bit) != 0u));
         world->ragdolls_limp = limp ? (world->ragdolls_limp | bit) : (world->ragdolls_limp & ~bit);
         const int standing = !limp && ((world->flags[row] & REDDO2D_LANDED) != 0u);
-        ragdoll_weighed(world, row, at, ragdoll, standing);
+        ragdoll_weighed(world, row, at, ragdoll, standing, fell);
         ragdoll_thrown(world, row, ragdoll, fell);
         world_ragdoll_reached(world, row, at, live, ragdoll, limp);
         const embed_i32 *const values = world->game->objects[world->object[row]].value;
         const int mirrored = (world->image_xscale[row] < 0) != (world->image_yscale[row] < 0);
         EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = ragdoll, .stiffness = world->strength[row],
                    .falloff = values[REDDO2D_OBJECT_FALLOFF], .damping_ratio = world->damping[row],
-                   .pull_x = world->gravity_x[row], .pull_y = world->gravity_y[row],
-                   .static_friction = values[REDDO2D_OBJECT_STATIC_FRICTION],
+                   .tone = values[REDDO2D_OBJECT_TONE], .pull_x = world->gravity_x[row],
+                   .pull_y = world->gravity_y[row], .static_friction = values[REDDO2D_OBJECT_STATIC_FRICTION],
                    .dynamic_friction = values[REDDO2D_OBJECT_DYNAMIC_FRICTION],
                    .restitution = values[REDDO2D_OBJECT_RESTITUTION], .mirrored = mirrored, .tiles = world->tiles,
                    .floor = world->room_height);
