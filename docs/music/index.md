@@ -53,4 +53,5 @@ files of up to 24 bits or WAV files of up to 32 bits, floats too, with one or tw
 | `cutoff` | a low-pass filter, in Hz |
 
 The heads are `<control>`, `<global>`, `<master>`, `<group>` and `<region>`. Another word has no effect. Names of keys
-and `#include` do not read. One note plays one zone.
+and `#include` do not read. One note plays one zone, or two that
+have its key and its velocity. Each of them takes one of the 24 partials.

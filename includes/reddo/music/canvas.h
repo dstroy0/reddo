@@ -142,7 +142,8 @@
 // and so is the fine tune. The coarse tune is semitones above 0x40. The bank waits for the next program change.
 //
 // `parameter` is the number that a data entry sets, with 14 bits. The bit above them is 1 for an NRPN and 0 for an RPN.
-// It is CANVAS_NONE where there is no number
+// It is CANVAS_NONE where there is no number. `partials` is 2 where the next note needs two partials, which the sound
+// of the module sets
 typedef struct
 {
     embed_u32 bend;
@@ -162,6 +163,7 @@ typedef struct
     embed_u8 portamento_time;
     embed_u8 free_one;
     embed_u8 free_two;
+    embed_u8 partials;
     embed_u8 key_pressure[CANVAS_KEYS];
 } CanvasPart;
 

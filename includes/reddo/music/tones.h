@@ -116,8 +116,12 @@ void tones_ended(ToneSet *set);
 // that the set does not have takes the variation 0, and then the nearest program below it or else the first one. The
 // answer is the place of the file, or TONE_NONE for a set with no file of that type
 embed_u32 tones_found(const ToneSet *set, embed_u32 drums, embed_u32 program, embed_u32 variation);
-// The zone of the file `file` for a note of `key` at `velocity`, or EMBED_NULL. A file with turns gives the next one
-const ToneZone *tones_zone(ToneSet *set, embed_u32 file, embed_u32 key, embed_u32 velocity);
+// The recordings that the next note of `key` at `velocity` plays at once from the file `file`, 1 or 2. A third zone
+// does not play, as a tone of the module has two partials at most
+embed_u32 tones_layers(const ToneSet *set, embed_u32 file, embed_u32 key, embed_u32 velocity);
+// The zone of the file `file` for a note of `key` at `velocity`, or EMBED_NULL. The layer 0 goes first, and a file with
+// turns gives its next zone. The layer 1 is the second zone of the same note
+const ToneZone *tones_zone(ToneSet *set, embed_u32 file, embed_u32 key, embed_u32 velocity, embed_u32 layer);
 // The recording of the zone `zone` of the file `file`, or EMBED_NULL where it does not read
 const ToneSample *tones_sample(ToneSet *set, embed_u32 file, const ToneZone *zone);
 // The path of the recording `sample` of the file `file` into `out` of TONE_PATH_BYTES bytes. The answer is 0 for a path

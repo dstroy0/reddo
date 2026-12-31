@@ -198,9 +198,11 @@ static void sounds_made(void)
     flac_file("rise.flac", s_rise, FLAT_FRAMES);
     text_file("fades.sfz", "<region> sample=rise.flac pitch_keycenter=60 loop_mode=loop_continuous loop_start=100 "
                            "loop_end=199 loop_crossfade=0.001\n");
+    text_file("pair.sfz", "<global> pitch_keycenter=60 loop_mode=loop_continuous loop_start=100 loop_end=1299\n"
+                          "<region> sample=tone.flac pan=-100\n<region> sample=tone.flac tune=1200 pan=100\n");
     text_file("absent.sfz", "<region> sample=none.flac\n");
     text_file("set.txt", "sounds 1\ntone 1 0 plain.sfz\ntone 2 0 loop.sfz\ntone 3 0 shot.sfz\ntone 4 0 flat.sfz\n"
-                         "tone 5 0 absent.sfz\ntone 6 0 falls.sfz\ntone 7 0 fades.sfz\n");
+                         "tone 5 0 absent.sfz\ntone 6 0 falls.sfz\ntone 7 0 fades.sfz\ntone 8 0 pair.sfz\n");
     char path[PATH_MAX_LEN];
     embed_u32 line = 0u;
     check_that(tones_read(&s_set, file_path("set.txt", path), s_refused, &line) == TONES_READ, "the set reads");
@@ -327,16 +329,22 @@ static void loops_checked(void)
     check_that(right, "a one shot plays to its end after the key goes up");
 }
 
-// the waves of the right side in `count` frames of the module
-static embed_u32 waves_played(embed_u32 count)
+// the waves of the side `side` in the `count` frames of s_out
+static embed_u32 waves_counted(embed_u32 count, embed_u32 side)
 {
-    synth_played(&s_synth, s_out, count);
     embed_u32 waves = 0u;
     for (embed_u32 at = 1u; at < count; at += 1u)
     {
-        waves += ((s_out[(at * 2u) - 1u] < 0) && (s_out[(at * 2u) + 1u] >= 0)) ? 1u : 0u;
+        waves += ((s_out[((at - 1u) * 2u) + side] < 0) && (s_out[(at * 2u) + side] >= 0)) ? 1u : 0u;
     }
     return waves;
+}
+
+// the waves of the right side in the next `count` frames
+static embed_u32 waves_played(embed_u32 count)
+{
+    synth_played(&s_synth, s_out, count);
+    return waves_counted(count, 1u);
 }
 
 static void moves_checked(void)
@@ -441,6 +449,45 @@ static void controls_checked(void)
     }
     // 400 Hz over a cutoff of 200 Hz with the factor 1.12: 1 / sqrt(3^2 + 1.79^2) of the level
     check_that(near((double)right / middled(9000 * 256), 0.286, 0.01), "a cutoff goes a semitone down for each step");
+}
+
+static void pairs_checked(void)
+{
+    // the first zone is on the left side, and the second one is an octave up on the right side
+    begun(7u);
+    note(60u, 127u);
+    const CanvasPartial *const partial = s_synth.canvas.partial;
+    const int both = (partial[0].state == CANVAS_DOWN) && (partial[1].state == CANVAS_DOWN) &&
+                     (partial[2].state == CANVAS_FREE) && (partial[0].begun == partial[1].begun);
+    synth_played(&s_synth, s_out, 4800u);
+    const embed_u32 left = waves_counted(4800u, 0u);
+    const embed_u32 right = waves_counted(4800u, 1u);
+    synth_message(&s_synth, 0x80u, 60u, 0u);
+    synth_played(&s_synth, s_out, 9600u);
+    check_that(both && (left >= 49u) && (left <= 51u) && (right >= 79u) && (right <= 81u) && !synth_sounds(&s_synth),
+               "a note with two zones plays both of them on two partials");
+    // the glide of one octave is the same for both partials
+    begun(7u);
+    control(65u, 127u);
+    control(5u, 64u);
+    note(60u, 127u);
+    note(72u, 127u);
+    check_that((s_synth.voice[2].glide != 0) && (s_synth.voice[2].glide == s_synth.voice[3].glide),
+               "both partials of a note glide the same way");
+    // the 13th note takes the partials of the first one
+    begun(7u);
+    for (embed_u32 key = 40u; key < 53u; key += 1u)
+    {
+        note(key, 100u);
+    }
+    embed_u32 first = 0u;
+    embed_u32 last = 0u;
+    for (embed_u32 at = 0u; at < CANVAS_PARTIALS; at += 1u)
+    {
+        first += ((partial[at].state != CANVAS_FREE) && (partial[at].key == 40u)) ? 1u : 0u;
+        last += ((partial[at].state != CANVAS_FREE) && (partial[at].key == 52u)) ? 1u : 0u;
+    }
+    check_that((first == 0u) && (last == 2u), "12 notes of two partials play at once");
 }
 
 static void clicks_checked(void)
@@ -689,6 +736,7 @@ int program_main(int word_count, char **words)
     loops_checked();
     moves_checked();
     controls_checked();
+    pairs_checked();
     clicks_checked();
     lost_checked();
     effects_checked();

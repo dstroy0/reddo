@@ -665,21 +665,42 @@ embed_u32 tones_found(const ToneSet *set, embed_u32 drums, embed_u32 program, em
     return best;
 }
 
-const ToneZone *tones_zone(ToneSet *set, embed_u32 file, embed_u32 key, embed_u32 velocity)
+// the zone `layer` of those of `file` that a note of `key` at `velocity` plays in its turn `turn`, or EMBED_NULL
+static const ToneZone *layer_found(const ToneFile *file, embed_u32 key, embed_u32 velocity, embed_u32 turn,
+                                   embed_u32 layer)
 {
-    ToneFile *const from = set->files[file];
-    const embed_u32 turn = from->turn[key];
-    for (embed_u32 at = 0u; at < from->zones_count; at += 1u)
+    embed_u32 left = layer;
+    for (embed_u32 at = 0u; at < file->zones_count; at += 1u)
     {
-        const ToneZone *const zone = &from->zones[at];
-        if ((key >= zone->key_low) && (key <= zone->key_high) && (velocity >= zone->velocity_low) &&
-            (velocity <= zone->velocity_high) && ((turn % zone->turns) == (zone->turn - 1u)))
+        const ToneZone *const zone = &file->zones[at];
+        if ((key < zone->key_low) || (key > zone->key_high) || (velocity < zone->velocity_low) ||
+            (velocity > zone->velocity_high) || ((turn % zone->turns) != (zone->turn - 1u)))
         {
-            from->turn[key] = turn + 1u;
+            continue;
+        }
+        if (left == 0u)
+        {
             return zone;
         }
+        left -= 1u;
     }
     return EMBED_NULL;
+}
+
+embed_u32 tones_layers(const ToneSet *set, embed_u32 file, embed_u32 key, embed_u32 velocity)
+{
+    const ToneFile *const from = set->files[file];
+    return (layer_found(from, key, velocity, from->turn[key], 1u) != EMBED_NULL) ? 2u : 1u;
+}
+
+const ToneZone *tones_zone(ToneSet *set, embed_u32 file, embed_u32 key, embed_u32 velocity, embed_u32 layer)
+{
+    ToneFile *const from = set->files[file];
+    // the first layer takes the turn, and the second one has the same turn
+    const embed_u32 turn = from->turn[key] - ((layer != 0u) ? 1u : 0u);
+    const ToneZone *const zone = layer_found(from, key, velocity, turn, layer);
+    from->turn[key] += ((layer == 0u) && (zone != EMBED_NULL)) ? 1u : 0u;
+    return zone;
 }
 
 // The sound of the `length` bytes at `text`, a WAV file or a FLAC file, into `sound`. The answer is 0 for a file that

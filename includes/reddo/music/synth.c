@@ -70,16 +70,45 @@ void synth_begun(Synth *synth, ToneSet *set)
     }
 }
 
+// The partials that a note of `key` at `velocity` needs, for each part that can play it
+static void partials_told(Synth *synth, embed_u32 key, embed_u32 velocity)
+{
+    for (embed_u32 each = 0u; each < CANVAS_PARTS; each += 1u)
+    {
+        const embed_u8 *const page = synth->canvas.map[CANVAS_PAGE_PART + each];
+        const embed_u32 drums = (page[CANVAS_RHYTHM] != 0u) ? 1u : 0u;
+        const embed_u32 file = tones_found(synth->set, drums, page[CANVAS_PROGRAM], page[CANVAS_BANK]);
+        // the count is 1 or 2
+        synth->canvas.part[each].partials =
+            (embed_u8)((file != TONE_NONE) ? tones_layers(synth->set, file, key, velocity) : 1u);
+    }
+}
+
+// the first partial of the note of the partial `at`, which is `at` for a note with one
+static embed_u32 first_partial(const Synth *synth, embed_u32 at)
+{
+    embed_u32 first = at;
+    for (embed_u32 each = at; each != 0u; each -= 1u)
+    {
+        const CanvasPartial *const other = &synth->canvas.partial[each - 1u];
+        first =
+            ((other->state != CANVAS_FREE) && (other->begun == synth->canvas.partial[at].begun)) ? (each - 1u) : first;
+    }
+    return first;
+}
+
 // the note of the partial `at` into its voice. A note with no zone or no recording gives its partial back
 static void voice_begun(Synth *synth, embed_u32 at)
 {
     const CanvasPartial *const partial = &synth->canvas.partial[at];
     const embed_u8 *const page = synth->canvas.map[CANVAS_PAGE_PART + partial->part];
     const CanvasPart *const part = &synth->canvas.part[partial->part];
+    const embed_u32 first = first_partial(synth, at);
     const embed_u32 drums = (page[CANVAS_RHYTHM] != 0u) ? 1u : 0u;
     const embed_u32 file = tones_found(synth->set, drums, page[CANVAS_PROGRAM], page[CANVAS_BANK]);
     const ToneZone *const zone =
-        (file != TONE_NONE) ? tones_zone(synth->set, file, partial->key, partial->velocity) : EMBED_NULL;
+        (file != TONE_NONE) ? tones_zone(synth->set, file, partial->key, partial->velocity, (first != at) ? 1u : 0u)
+                            : EMBED_NULL;
     const ToneSample *const sample = (zone != EMBED_NULL) ? tones_sample(synth->set, file, zone) : EMBED_NULL;
     SynthVoice *const voice = &synth->voice[at];
     *voice = (SynthVoice){.begun = partial->begun};
@@ -110,7 +139,8 @@ static void voice_begun(Synth *synth, embed_u32 at)
     voice->drums = drums;
     voice->volume = zone->volume + synth->set->files[file]->volume;
     voice->cutoff = (zone->cutoff != 0u) ? synth_cutoff(zone->cutoff) : 0;
-    voice->glide = glides ? apart : 0;
+    // the second partial goes with the first one, which took the last key of the part
+    voice->glide = (first != at) ? synth->voice[first].glide : (glides ? apart : 0);
     // the chance has 7 bits
     voice->pan = (embed_i32)chance;
     synth->key[partial->part] = partial->key;
@@ -140,6 +170,10 @@ static void voices_followed(Synth *synth)
 
 void synth_message(Synth *synth, embed_u32 status, embed_u32 first, embed_u32 second)
 {
+    if (((status & 0xf0u) == 0x90u) && (second != 0u))
+    {
+        partials_told(synth, first, second);
+    }
     canvas_message(&synth->canvas, status, first, second);
     voices_followed(synth);
 }

@@ -69,8 +69,9 @@ static void zones_checked(void)
     check_that((third->velocity_low == 0u) && (third->velocity_high == 127u) && (third->loop == TONE_LOOP_NONE) &&
                    (third->pan == -100) && (third->volume == 150) && (third->release == 500u),
                "a new group begins at the values of the file, and a word with no meaning here passes");
-    check_that((tones_zone(&s_set, 0u, 127u, 64u) == EMBED_NULL) && (tones_zone(&s_set, 0u, 40u, 81u) == EMBED_NULL) &&
-                   (tones_zone(&s_set, 0u, 40u, 80u) == first) && (tones_zone(&s_set, 0u, 50u, 1u) == second),
+    check_that((tones_zone(&s_set, 0u, 127u, 64u, 0u) == EMBED_NULL) &&
+                   (tones_zone(&s_set, 0u, 40u, 81u, 0u) == EMBED_NULL) &&
+                   (tones_zone(&s_set, 0u, 40u, 80u, 0u) == first) && (tones_zone(&s_set, 0u, 50u, 1u, 0u) == second),
                "a note takes the zone of its key and its velocity, and a zone with the key -1 has no note");
     char wanted[PATH_MAX_LEN];
     char path[TONE_PATH_BYTES];
@@ -89,9 +90,24 @@ static void turns_checked(void)
     int right = set_read("turns.txt") == TONES_READ;
     for (embed_u32 at = 0u; right && (at < 7u); at += 1u)
     {
-        right = tones_zone(&s_set, 0u, 38u, 100u) == zone_of(0u, at % 3u);
+        right = tones_zone(&s_set, 0u, 38u, 100u, 0u) == zone_of(0u, at % 3u);
     }
     check_that(right, "the zones with turns play one after the other");
+    tones_ended(&s_set);
+    text_file("layers.sfz", "<global> sample=x.flac\n<region> hikey=60 seq_length=2 seq_position=1\n"
+                            "<region> hikey=60 seq_length=2 seq_position=2\n<region> lokey=50 lovel=64\n");
+    text_file("layers.txt", "sounds 1\ntone 1 0 layers.sfz\n");
+    right = set_read("layers.txt") == TONES_READ;
+    for (embed_u32 at = 0u; right && (at < 5u); at += 1u)
+    {
+        right = (tones_layers(&s_set, 0u, 55u, 64u) == 2u) &&
+                (tones_zone(&s_set, 0u, 55u, 64u, 0u) == zone_of(0u, at % 2u)) &&
+                (tones_zone(&s_set, 0u, 55u, 64u, 1u) == zone_of(0u, 2u));
+    }
+    check_that(right && (tones_layers(&s_set, 0u, 55u, 63u) == 1u) && (tones_layers(&s_set, 0u, 49u, 64u) == 1u) &&
+                   (tones_zone(&s_set, 0u, 70u, 64u, 0u) == zone_of(0u, 2u)) &&
+                   (tones_zone(&s_set, 0u, 70u, 64u, 1u) == EMBED_NULL),
+               "two zones of the same key play at once, and the turn goes on by one for both");
     tones_ended(&s_set);
 }
 

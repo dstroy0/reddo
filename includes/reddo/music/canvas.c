@@ -320,7 +320,7 @@ static void note_begun(Canvas *canvas, embed_u32 part, embed_u32 key, embed_u32 
     const embed_u8 *const page = page_of_part(canvas, part);
     if ((key >= page[CANVAS_KEY_LOW]) && (key <= page[CANVAS_KEY_HIGH]))
     {
-        canvas_note_on(canvas, part, key, velocity, 1u);
+        canvas_note_on(canvas, part, key, velocity, (canvas->part[part].partials == 2u) ? 2u : 1u);
     }
 }
 
