@@ -3,6 +3,7 @@
 // pixel_panes.c: the parts round the canvas. The names of the open sprites stand over it, the palette at its left and
 // the timeline under it. The preview floats in its corner, and the prompt stands over all of them. Each press runs a
 // command of the catalog with its words, and thus a macro and the door do the same
+#include "pixel_macro.h"
 #include "pixel_window.h"
 
 #include "base/arith/arith.h"
@@ -11,6 +12,7 @@
 #include "window/faces.h"
 #include "window/glyphs.h"
 #include "window/icons.h"
+#include "window/panel.h"
 
 // the sizes in the pixels of the page
 #define TEXT_SIZE 12
@@ -37,6 +39,8 @@
 #define SPECTRUM_ACROSS 36
 #define SPECTRUM_DOWN 20
 #define NUMBER_ROOM 16u
+#define TUTORIAL_WIDE 300
+#define TUTORIAL_BUTTON 110
 
 // ---- the draws ----
 
@@ -1023,6 +1027,54 @@ static int timeline_high(const PixelWindow *window)
     return ((window->studio->show & STUDIO_SHOW_TIMELINE) != 0u) ? pixel_paged(window, TIMELINE_HIGH) : 0;
 }
 
+static int tutorial_wide(const PixelWindow *window)
+{
+    return (pixel_macro_tutorial() != EMBED_NULL) ? pixel_paged(window, TUTORIAL_WIDE) : 0;
+}
+
+// The tutorial that is open: the number of its step, the note of it, and the buttons under the note. The notes come
+// from the macro, and the names of the buttons from the catalog
+static void tutorial_drawn(PixelWindow *window, Rect pane)
+{
+    static const char *const s_buttons[] = {"tutorial-next", "tutorial-end"};
+    const PixelTutorial *const tutorial = pixel_macro_tutorial();
+    if (tutorial == EMBED_NULL)
+    {
+        return;
+    }
+    const Palette *const palette = window->palette;
+    const int pad = pixel_paged(window, 12);
+    const int high = pixel_paged(window, ROW_HIGH);
+    char number[2u * NUMBER_ROOM];
+    VerbaLinea line = mmgr_line_over(number, EMBED_SIZEOF(number));
+    mmgr_line_decimal(&line, tutorial->step, 1u);
+    mmgr_line_ch(&line, '/');
+    mmgr_line_decimal(&line, tutorial->steps, 1u);
+    (void)mmgr_line_finish(&line);
+    const Rect inside = {pane.x + pad, pane.y + pad, pane.width - (2 * pad), pane.height - (2 * pad)};
+    pixel_text_drawn(window, (Rect){inside.x, inside.y, inside.width, high}, number, palette->signal, inside);
+    const Rect note = {inside.x, inside.y + high, inside.width, inside.height - (2 * high) - pad};
+    if (note.height > 0)
+    {
+        (void)EMBED_CALL(panel_raster.markdown, PanelRasterCfg, .raster = window->raster, .palette = palette,
+                         .scale = window->frame.scale, .text = tutorial->note, .length = tutorial->length, .x = note.x,
+                         .y = note.y, .pixel_width = note.width, .clip = note);
+    }
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_buttons) / EMBED_SIZEOF(s_buttons[0])); at += 1u)
+    {
+        CommandLineItem item;
+        const int wide = pixel_paged(window, TUTORIAL_BUTTON);
+        const Rect box = {inside.x + ((int)at * (wide + pad)), inside.y + inside.height - high, wide, high};
+        if (menus_named(&(MenusCfg){.name = s_buttons[at], .item = &item}))
+        {
+            pixel_box_filled(window, box, inside, palette->lifted);
+            const int left = box.x + ((wide - pixel_text_wide(window, item.label)) / 2);
+            pixel_text_drawn(window, (Rect){left, box.y, box.width, box.height}, item.label, palette->text, box);
+            pixel_spot_put(window, &(PixelSpot){.rect = box, .part = PIXEL_SPOT_COMMAND, .command = s_buttons[at]});
+        }
+    }
+}
+
 Rect pixel_panes_left(const PixelWindow *window, Rect whole)
 {
     if ((window->studio->show & (STUDIO_SHOW_ADVANCED | STUDIO_SHOW_FULL)) != 0u)
@@ -1032,8 +1084,9 @@ Rect pixel_panes_left(const PixelWindow *window, Rect whole)
     const int docs = pixel_paged(window, DOCS_HIGH);
     const int colors = pixel_paged(window, COLORS_WIDE);
     const int middle = whole.height - docs - timeline_high(window);
-    return ((middle > 0) && (whole.width > colors))
-               ? (Rect){whole.x + colors, whole.y + docs, whole.width - colors, middle}
+    const int sides = colors + tutorial_wide(window);
+    return ((middle > 0) && (whole.width > sides))
+               ? (Rect){whole.x + colors, whole.y + docs, whole.width - sides, middle}
                : (Rect){0, 0, 0, 0};
 }
 
@@ -1048,6 +1101,7 @@ void pixel_panes_drawn(PixelWindow *window, Rect whole)
     const int timeline = timeline_high(window);
     docs_drawn(window, (Rect){whole.x, whole.y, whole.width, left.y - whole.y});
     colors_drawn(window, (Rect){whole.x, left.y, left.x - whole.x, left.height});
+    tutorial_drawn(window, (Rect){left.x + left.width, left.y, tutorial_wide(window), left.height});
     if (timeline != 0)
     {
         timeline_drawn(window, (Rect){whole.x, left.y + left.height, whole.width, timeline});

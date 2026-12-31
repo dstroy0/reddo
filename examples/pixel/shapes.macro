@@ -1,24 +1,29 @@
 ; A face drawn with the shapes: the ellipse, the line and the filled rectangle, with the paint bucket for the eyes. One
 ; stroke goes wrong, and an undo takes it back. It is examples/reddo2d/pixels/kuro/derp.png, pixel for pixel
 new-sprite 11 11
+; The line tool `L` draws from the first place to the last one. These are the brows and the mouth
 foreground-color 17161a
 key L
 use-tool 1 0 2 0
 use-tool 8 0 9 0
 use-tool 2 8 7 8
+; `Shift+U` is the ellipse. The two places are the corners of the box round it
 key Shift+U
 use-tool 0 2 4 5
 use-tool 7 2 10 5
+; The paint bucket `G` fills the white of each eye up to its line
 foreground-color f0eee8
 key G
 use-tool 2 3
 use-tool 8 3
+; The pencil `B` sets the last dark pixels. The third stroke is wrong, and `Ctrl+Z` takes it back
 foreground-color 17161a
 key B
 use-tool 1 4
 use-tool 9 4
 use-tool 0 10 10 6
 key Ctrl+Z
+; The tongue is a filled rectangle
 foreground-color d07078
 filled-rectangle
 use-tool 6 9 7 10

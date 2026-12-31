@@ -138,6 +138,18 @@ sprite. The frames count from 1. The places of the layers count from 0, the laye
 `transform`. Then `macro-play` plays the record, and `macro-save` writes it to a file.
 `macro-retain` keeps it under a name, and `macro-keys` gives that name its keys.
 
+### Tutorials
+
+`tutorial <file>` opens a macro step by step, with a panel at the right of the canvas. **Edit > Macros > Open Tutorial**
+does the same. A step is the notes of the macro, the lines of `;`, with the commands after them.
+
+- The panel shows the number of the step, its notes and its commands.
+- The commands of a step run one after another, two each second.
+- **Next Step** goes on, and **End Tutorial** closes the panel. A press while a step runs ends its waits.
+
+A note is Markdown, and thus a name between backticks has the face and the color of code. Each macro of `examples/pixel` is a tutorial too.
+`macro-play` plays the same file with no panel and with no waits.
+
 ## Examples
 
 The folder `examples/pixel` has macros that draw the art of Stick Fighter again, pixel for pixel.

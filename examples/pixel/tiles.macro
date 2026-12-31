@@ -1,11 +1,14 @@
 ; A picture as a tilemap: the face of Kuro cut into tiles of 5 by 5, drawn on through the tiles, and made an image
 ; again. The mouth goes away and comes back. It is examples/reddo2d/pixels/kuro/troll.png, pixel for pixel
 open examples/reddo2d/pixels/kuro/troll.png
+; Each cell of the tilemap has the number of a tile. In the automatic mode a stroke changes the tiles or makes new ones
 convert-to-tilemap 5 5
 tileset-mode-auto
+; The copy keeps the face as it is. Then the eraser takes the mouth away
 copy
 eraser
 brush-size 5
 use-tool 2 10 16 10
+; The paste brings the mouth back, and the tilemap becomes an image
 paste
 convert-to-layer

@@ -396,6 +396,17 @@ static unsigned long long sooner(unsigned long long one, unsigned long long othe
     return ((other != 0ULL) && ((one == 0ULL) || (other < one))) ? other : one;
 }
 
+// the time of the next line of the macro that plays, or 0 with none. A step that hurries has no time to wait for
+static unsigned long long macro_due_ms(const PixelWindow *window, unsigned long long now_ms)
+{
+    if (!pixel_macro_plays())
+    {
+        return 0ULL;
+    }
+    const unsigned long long soon_ms = now_ms + MACRO_WAIT_MS;
+    return (window->macro_due_ms > soon_ms) ? window->macro_due_ms : soon_ms;
+}
+
 static void window_paced(const PixelWindow *window)
 {
     if (window->chrome.autohide_moving || window->chrome.buttons_moving)
@@ -411,7 +422,7 @@ static void window_paced(const PixelWindow *window)
     next_ms = sooner(next_ms, window_hands.due_ms());
     next_ms = sooner(next_ms, pixel_preferences_due(window));
     next_ms = sooner(next_ms, window->play.on ? window->play.due_ms : 0ULL);
-    next_ms = sooner(next_ms, pixel_macro_plays() ? (now_ms + MACRO_WAIT_MS) : 0ULL);
+    next_ms = sooner(next_ms, macro_due_ms(window, now_ms));
     for (unsigned int at = 0u; at < WINDOW_CHROME_WAKES; at += 1u)
     {
         next_ms = sooner(next_ms, deadlines[at]);
@@ -740,10 +751,12 @@ static void window_driven(PixelWindow *window, const Input *input)
 static void macro_stepped(PixelWindow *window)
 {
     PixelMacroLine line;
-    if (!pixel_macro_plays())
+    const unsigned long long now_ms = clock_milliseconds();
+    if (!pixel_macro_plays() || (now_ms < window->macro_due_ms))
     {
         return;
     }
+    window->macro_due_ms = now_ms + pixel_macro_pace_ms();
     if (!pixel_macro_next(window->studio, &line))
     {
         pixel_window_told(window);

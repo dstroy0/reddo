@@ -7,6 +7,7 @@
 // A macro that plays waits here, and pixel_macro_step takes its next line. The command line takes the lines one after
 // another. The window takes a line after the inputs of the one before it
 #include "pixel_macro.h"
+#include "pixel_window.h"
 
 #include "../../includes/reddo/reddo2d/statement.h"
 #include "base/system_calls/system_calls.h"
@@ -25,6 +26,10 @@
 // the points of one line of a stroke, two words each
 #define STROKE_POINTS 200u
 #define NUMBER_ROOM 12u
+// the time from one line of a tutorial to the next one, which a person can follow
+#define TUTORIAL_LINE_MS 500ULL
+// the bytes of a note after the text of a line: the line end, and the two fences
+#define NOTE_ENDS 16u
 #define TOOL_BIT(tool_) (1u << (tool_))
 // A stroke of these tools is the same in two lines, the second one from the last point of the first
 #define TOOLS_PARTED                                                                                                   \
@@ -37,7 +42,10 @@
 
 // The macro recorded last, or the one that plays. It has its text and the place of its next line. Then come the count
 // of the plays that remain, and the number of the line that ran. Then the points of the stroke under way with its
-// button, and the length of the text before it
+// button, and the length of the text before it.
+//
+// Last come the tutorial, the bytes of its note, and the place after the last line of its step. `hurried` is 1 where the
+// rest of the step plays with no wait
 typedef struct
 {
     char text[PIXEL_MACRO_BYTES];
@@ -54,9 +62,18 @@ typedef struct
     unsigned long long before;
     char number[2u * STROKE_POINTS][NUMBER_ROOM];
     const char *word[2u * STROKE_POINTS];
+    PixelTutorial tutorial;
+    char note[PIXEL_MACRO_BYTES];
+    unsigned long long end;
+    int hurried;
 } PixelMacroCtx;
 
 static PixelMacroCtx s_macro;
+
+// what a command of the play does: the whole macro, a step of a tutorial, or the end of the tutorial
+#define PLAYS_WHOLE 0u
+#define PLAYS_STEPS 1u
+#define PLAYS_NONE 2u
 
 int pixel_setting_read(const char *key, char *value, embed_word room)
 {
@@ -253,11 +270,71 @@ void pixel_macro_ended(void)
     pixel_cell_free(s_macro.play);
     s_macro.play = EMBED_NULL;
     s_macro.times = 0;
+    s_macro.tutorial = (PixelTutorial){0};
 }
 
 int pixel_macro_plays(void)
 {
-    return s_macro.times > 0;
+    return (s_macro.times > 0) && ((s_macro.tutorial.steps == 0u) || (s_macro.at < s_macro.end));
+}
+
+const PixelTutorial *pixel_macro_tutorial(void)
+{
+    return (s_macro.tutorial.steps != 0u) ? &s_macro.tutorial : EMBED_NULL;
+}
+
+unsigned long long pixel_macro_pace_ms(void)
+{
+    return ((s_macro.tutorial.steps != 0u) && !s_macro.hurried) ? TUTORIAL_LINE_MS : 0ULL;
+}
+
+// The step of the macro from the place `at` on: its comments, and then its commands up to the next comment. The answer
+// is the place after its last command, or the end of the macro for a step of comments alone. `note` gets the comments
+// as a paragraph and the commands as code, EMBED_NULL for the place alone
+static unsigned long long step_read(unsigned long long at, VerbaLinea *note)
+{
+    unsigned long long end = 0ULL;
+    unsigned long long next = at;
+    while (next < s_macro.size)
+    {
+        const StatementLine line =
+            statement_line((const char *)s_macro.play, (unsigned int)s_macro.size, (unsigned int)next);
+        const int comment = (line.length != 0u) && (line.text[0] == ';');
+        if (comment && (end != 0ULL))
+        {
+            break;
+        }
+        next = line.next;
+        if (line.length == 0u)
+        {
+            continue;
+        }
+        // a line that does not fit stays out of the note, and it plays all the same
+        if ((note != EMBED_NULL) && ((note->at + line.length + NOTE_ENDS) < EMBED_SIZEOF(s_macro.note)))
+        {
+            if (!comment && (end == 0ULL))
+            {
+                mmgr_line_put(note, "\n```\n");
+            }
+            // the semicolon and the blank after it are not a part of the text
+            const unsigned int before = comment ? (((line.length > 1u) && (line.text[1] == ' ')) ? 2u : 1u) : 0u;
+            (void)mmgr_line_put_n(note, line.text + before, line.length - before);
+            mmgr_line_ch(note, '\n');
+        }
+        end = comment ? end : next;
+    }
+    return (end != 0ULL) ? end : s_macro.size;
+}
+
+// the next step of the tutorial with its note
+static void step_begun(void)
+{
+    VerbaLinea note = mmgr_line_over(s_macro.note, EMBED_SIZEOF(s_macro.note));
+    s_macro.end = step_read(s_macro.at, &note);
+    s_macro.tutorial.note = s_macro.note;
+    s_macro.tutorial.length = mmgr_line_finish(&note);
+    s_macro.tutorial.step += 1u;
+    s_macro.hurried = 0;
 }
 
 unsigned int pixel_macro_line(void)
@@ -347,6 +424,15 @@ static int played(const PixelCommandCfg *args)
         const int counts = pointer_words_number(args->words[at], &times);
         name = counts ? name : args->words[at];
     }
+    // a tutorial that waits for its next step gives its place to another macro
+    if (!pixel_macro_plays() && !s_macro.records)
+    {
+        pixel_macro_ended();
+    }
+    if ((args->what == PLAYS_STEPS) && (pixel_window()->system == EMBED_NULL))
+    {
+        return studio_refused(studio, STUDIO_SAY_WINDOW_NONE, args->name);
+    }
     if (pixel_macro_plays() || s_macro.records)
     {
         return studio_refused(studio, STUDIO_SAY_MACRO_BUSY, EMBED_NULL);
@@ -392,6 +478,39 @@ static int played(const PixelCommandCfg *args)
     s_macro.at = 0ULL;
     s_macro.line = 0u;
     s_macro.times = times;
+    if (args->what == PLAYS_STEPS)
+    {
+        unsigned int steps = 0u;
+        for (unsigned long long at = 0ULL; at < size; at = step_read(at, EMBED_NULL))
+        {
+            steps += 1u;
+        }
+        s_macro.times = 1;
+        s_macro.tutorial.steps = steps;
+        step_begun();
+    }
+    return 1;
+}
+
+// The next step of the tutorial, or its end after the last one. A step that still plays runs its other lines at once
+static int stepped(const PixelCommandCfg *args)
+{
+    if (s_macro.tutorial.steps == 0u)
+    {
+        return studio_refused(args->studio, STUDIO_SAY_TUTORIAL_NONE, EMBED_NULL);
+    }
+    if (pixel_macro_plays() && (args->what == PLAYS_STEPS))
+    {
+        s_macro.hurried = 1;
+    }
+    else if ((args->what == PLAYS_STEPS) && (s_macro.tutorial.step < s_macro.tutorial.steps))
+    {
+        step_begun();
+    }
+    else
+    {
+        pixel_macro_ended();
+    }
     return 1;
 }
 
@@ -441,7 +560,10 @@ static int keyed(const PixelCommandCfg *args)
 
 static const PixelCommand s_commands[] = {
     {"macro-record", 0u, PASSES | PIXEL_COMMAND_KEEPS, recorded, 0u},
-    {"macro-play", 0u, PASSES, played, 0u},
+    {"macro-play", 0u, PASSES, played, PLAYS_WHOLE},
+    {"tutorial", 1u, PASSES | PIXEL_COMMAND_KEEPS, played, PLAYS_STEPS},
+    {"tutorial-next", 0u, PASSES | PIXEL_COMMAND_KEEPS, stepped, PLAYS_STEPS},
+    {"tutorial-end", 0u, PASSES | PIXEL_COMMAND_KEEPS, stepped, PLAYS_NONE},
     {"macro-save", 1u, PASSES | PIXEL_COMMAND_KEEPS, filed, 0u},
     {"macro-retain", 1u, PASSES | PIXEL_COMMAND_KEEPS, retained, 0u},
     {"macro-keys", 1u, PASSES | PIXEL_COMMAND_KEEPS, keyed, 0u},

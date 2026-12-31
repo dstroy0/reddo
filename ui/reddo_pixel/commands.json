@@ -97,7 +97,11 @@
             { "label": "menu.edit.macros.macro-save", "command": "macro-save", "args": "<file>" },
             { "label": "menu.edit.macros.macro-retain", "command": "macro-retain", "args": "<name>" },
             { "label": "menu.edit.macros.macro-keys", "command": "macro-keys", "args": "<macro> [keys]" },
-            { "label": "menu.edit.macros.macro-forget", "command": "macro-forget", "args": "<macro>" }
+            { "label": "menu.edit.macros.macro-forget", "command": "macro-forget", "args": "<macro>" },
+            "-",
+            { "label": "menu.edit.macros.tutorial", "command": "tutorial", "args": "<name|file>" },
+            { "label": "menu.edit.macros.tutorial-next", "command": "tutorial-next" },
+            { "label": "menu.edit.macros.tutorial-end", "command": "tutorial-end" }
           ]
         },
         "-",

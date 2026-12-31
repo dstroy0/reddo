@@ -1,6 +1,7 @@
 ; Two faces of the fighter Kuro as an animation of two frames, with a tag and a time for each frame. The frames are
 ; blink.png and joy.png of examples/reddo2d/pixels/kuro, pixel for pixel
 new-sprite 10 9
+; The first face blinks: the brows, the closed eyes and the mouth are lines
 foreground-color 17161a
 line
 use-tool 0 0 1 0
@@ -12,8 +13,10 @@ use-tool 4 8 6 8
 pencil
 use-tool 4 2
 use-tool 7 2
+; The blink shows for 120 ms. `Alt+B` makes a new frame with nothing in it
 frame-duration 120
 key Alt+B
+; The second face laughs. Its eyes are arcs
 use-tool 0 3 1 2 2 2 3 3
 use-tool 7 3 8 2 9 3
 line
@@ -21,11 +24,13 @@ use-tool 1 0 2 0
 use-tool 8 0 9 0
 use-tool 3 6 7 6
 use-tool 3 7 7 7
+; The teeth are white, and the tongue is red
 foreground-color f0eee8
 use-tool 3 7 6 7
 foreground-color 6e1c2c
 use-tool 4 8 5 8
 foreground-color 17161a
 use-tool 6 8 6 8
+; The laugh stays for 480 ms. The tag names both frames, and they play there and back
 frame-duration 480
 new-tag laugh 1 2 pingpong

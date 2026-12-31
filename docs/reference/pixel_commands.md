@@ -69,6 +69,9 @@ for the command line and for a macro, and its arguments. An argument in square b
 | Macros > Retain Last Macro |  | `macro-retain <name>` |
 | Macros > Macro Keys |  | `macro-keys <macro> [keys]` |
 | Macros > Forget Macro |  | `macro-forget <macro>` |
+| Macros > Open Tutorial |  | `tutorial <name or file>` |
+| Macros > Next Step |  | `tutorial-next` |
+| Macros > End Tutorial |  | `tutorial-end` |
 | Keyboard Shortcuts | `Ctrl+Alt+Shift+K` | `keyboard-shortcuts` |
 | Preferences | `Ctrl+K` | `preferences` |
 

@@ -154,6 +154,8 @@ typedef struct
     unsigned int frames_scroll;
     PixelPrompt prompt;
     PixelPlay play;
+    // the time of the next line of the macro that plays
+    unsigned long long macro_due_ms;
     PixelColorHold color;
     PixelTimelineHold timeline;
     int text_taken;

@@ -1,7 +1,9 @@
 ; The fist of the fighter Sol out of that of Kuro: each color of the glove and the skin replaced by another one. It is
 ; examples/reddo2d/pixels/sol/fist_front.png, pixel for pixel
 open examples/reddo2d/pixels/kuro/fist_front.png
+; The light of the glove and then its shade. `replace-color` takes the old color and the new one
 replace-color a0d35f db9062
 replace-color 83ad4d b37650
+; The light of the skin and then its shade
 replace-color e8c9a8 ecc8a0
 replace-color c99a7c cc9a72

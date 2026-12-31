@@ -222,6 +222,26 @@ def played(window, name):
     return harness_pixel.apart(out, harness_pixel.TABLE[name])
 
 
+def taught(window, name):
+    """The macro `name` step by step as a tutorial, and what its picture has apart from that of the repository. After the
+    last step the tutorial is over, and the window refuses a further step."""
+    with open(harness_pixel.macro_of(name), encoding="utf-8") as macro:
+        lines = [line for line in macro.read().split("\n") if line]
+    steps = sum(line[0] == ";" and (at == 0 or lines[at - 1][0] != ";") for at, line in enumerate(lines))
+    out = os.path.join(WORK, name + "_taught.png")
+    window.run("tutorial", harness_pixel.macro_of(name))
+    for _ in range(steps - 1):
+        window.run("tutorial-next")
+    window.run("export-sprite-sheet", out)
+    window.run("tutorial-next")
+    try:
+        window.run("tutorial-next")
+    except OSError:
+        window.run("close")
+        return harness_pixel.apart(out, harness_pixel.TABLE[name])
+    return "a tutorial that is over took a step"
+
+
 def same(first, other):
     """What differs between the two pictures, or an empty text."""
     one, two = harness_pixel.picture(first), harness_pixel.picture(other)
@@ -264,6 +284,7 @@ def window_checked(program):
     window = Window(program)
     checks = [("the macro %s draws its pictures in the window" % name, lambda name=name: played(window, name))
               for name in sorted(harness_pixel.TABLE)]
+    checks += [("a tutorial draws its picture step by step", lambda: taught(window, "fist"))]
     checks += [(row[0], lambda at=at: stroked(window, program, at)) for at, row in enumerate(STROKES)]
     failed = 0
     try:
