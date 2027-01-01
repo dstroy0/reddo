@@ -193,18 +193,12 @@ static int place_read(const char *name, int *across, int *down)
 // cel of the timeline, by its frame from 1 and its layer from 0, and a `cel-border` is
 // the left border of it. 1, or 0 where the
 // window has no such control
-static int control_found(PixelWindow *window, const PointerDrive *drive, int *to_x, int *to_y)
+static int control_found(void *context, const PointerDrive *drive, int *to_x, int *to_y)
 {
+    // Explicit cast reads the context as the window that pointer_driven gave
+    PixelWindow *const window = (PixelWindow *)context;
     Rect rect = {0, 0, 0, 0};
-    if (pixel_name_is(drive->type, "item"))
-    {
-        if (!EMBED_CALL(window_menubar_item.item_rect, WindowMenubarItemCfg, .menubar = &window->menubar,
-                        .command = drive->name, .scale = window->frame.scale, .rect_out = &rect))
-        {
-            return 0;
-        }
-    }
-    else if (pixel_name_is(drive->type, "tool"))
+    if (pixel_name_is(drive->type, "tool"))
     {
         unsigned int count = 0u;
         (void)pixel_strip_tools(&count);
@@ -262,20 +256,13 @@ static int control_found(PixelWindow *window, const PointerDrive *drive, int *to
 static int pointer_driven(const PixelCommandCfg *args)
 {
     PixelWindow *const window = window_read(args);
-    PointerDrive drive;
-    int to_x = 0;
-    int to_y = 0;
-    if ((window == EMBED_NULL) ||
-        !pointer_words_read(&(PointerWordsCfg){.drive = &drive, .words = args->words, .count = args->count}) ||
-        (drive.hand != EMBED_NULL) ||
-        ((drive.verb == POINTER_DRIVE_TO) && !control_found(window, &drive, &to_x, &to_y)))
-    {
-        return 0;
-    }
-    EMBED_CALL(window_hands.verb, WindowHandsCfg, .hand = 0u, .pointed = &drive);
-    return (drive.verb == POINTER_DRIVE_OFF) ||
-           EMBED_CALL(window_hands.drive, WindowHandsCfg, .hand = 0u, .pointed = &drive, .x = window->pointer.x,
-                      .y = window->pointer.y, .to_x = to_x, .to_y = to_y);
+    return (window != EMBED_NULL) && reddo_drive_pointer(&(ReddoDrivePointerCfg){.words = args->words,
+                                                                                 .count = args->count,
+                                                                                 .pointer = &window->pointer,
+                                                                                 .menubar = &window->menubar,
+                                                                                 .scale = window->frame.scale,
+                                                                                 .found = control_found,
+                                                                                 .context = window});
 }
 
 static int input_driven(const PixelCommandCfg *args)

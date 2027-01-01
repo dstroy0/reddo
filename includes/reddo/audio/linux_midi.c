@@ -253,11 +253,6 @@ int midi_device_opened(MidiDevice *device)
     return whole;
 }
 
-static int text_same(const char *text, const char *other)
-{
-    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = text, .other = other, .cap = MIDI_PORT_BYTES) != 0;
-}
-
 // midi_device_joined, for the port at `place` alone where it is not EMBED_NULL
 static int ports_joined(MidiDevice *device, const char *id, int gives, const SequencerPlace *place)
 {
@@ -272,7 +267,7 @@ static int ports_joined(MidiDevice *device, const char *id, int gives, const Seq
                           ((walk.port.place.client != place->client) || (walk.port.place.port != place->port));
         const int able = !other && (gives ? walk_gives(&walk) : walk_takes(&walk));
         if ((walk.port.place.client == device->client) || !able ||
-            (!each && !text_same(own, id) && !text_same(walk.port.name, id)))
+            (!each && !midi_text_same(own, id) && !midi_text_same(walk.port.name, id)))
         {
             continue;
         }

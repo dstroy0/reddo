@@ -53,6 +53,45 @@ int reddo_drive_lines(const char *const *words, unsigned int count)
     return 1;
 }
 
+// the next control on the way to the row of the menus that runs the command `drive->name`, by its middle
+static int drive_item(const ReddoDrivePointerCfg *args, const PointerDrive *drive, int *to_x, int *to_y)
+{
+    Rect row = {0};
+    if (!EMBED_CALL(window_menubar_item.item_rect, WindowMenubarItemCfg, .menubar = args->menubar,
+                    .command = drive->name, .scale = args->scale, .rect_out = &row))
+    {
+        return 0;
+    }
+    *to_x = row.x + (row.width / 2);
+    *to_y = row.y + (row.height / 2);
+    return 1;
+}
+
+int reddo_drive_pointer(const ReddoDrivePointerCfg *args)
+{
+    PointerDrive drive;
+    int to_x = 0;
+    int to_y = 0;
+    if (!pointer_words_read(&(PointerWordsCfg){.drive = &drive, .words = args->words, .count = args->count}) ||
+        (drive.hand != EMBED_NULL))
+    {
+        return 0;
+    }
+    if (drive.verb == POINTER_DRIVE_TO)
+    {
+        const int item =
+            EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = drive.type, .other = "item", .cap = LABEL_MAX_LEN) != 0;
+        if (!(item ? drive_item(args, &drive, &to_x, &to_y) : args->found(args->context, &drive, &to_x, &to_y)))
+        {
+            return 0;
+        }
+    }
+    EMBED_CALL(window_hands.verb, WindowHandsCfg, .hand = 0u, .pointed = &drive);
+    return (drive.verb == POINTER_DRIVE_OFF) ||
+           EMBED_CALL(window_hands.drive, WindowHandsCfg, .hand = 0u, .pointed = &drive, .x = args->pointer->x,
+                      .y = args->pointer->y, .to_x = to_x, .to_y = to_y);
+}
+
 int reddo_drive_waits(void)
 {
     return (s_drive.driven < window_hands.state()->driven_count) || (s_drive.at < s_drive.size);

@@ -66,11 +66,6 @@ static struct
     embed_atomic_word device[MACOS_DEVICES];
 } s_midi;
 
-static int text_same(const char *text, const char *other)
-{
-    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = text, .other = other, .cap = MIDI_PORT_BYTES) != 0;
-}
-
 static void news_heard(const MIDINotification *message, void *context)
 {
     (void)message;
@@ -301,8 +296,7 @@ static int sources_joined(MidiDevice *device, const char *id, int every)
     {
         MidiPort port;
         const MIDIEndpointRef endpoint = MIDIGetSource(at);
-        if ((endpoint != midi->gives) && port_read(endpoint, 1, &port) &&
-            (each || text_same(port.id, id) || text_same(port.name, id)))
+        if ((endpoint != midi->gives) && port_read(endpoint, 1, &port) && (each || midi_port_is(&port, id)))
         {
             joined = (source_place(midi, endpoint) != MIDI_STREAMS) || source_joined(midi, endpoint) || joined;
         }
@@ -328,8 +322,7 @@ int midi_device_joined(MidiDevice *device, const char *id, int gives)
     {
         MidiPort port;
         const MIDIEndpointRef endpoint = MIDIGetDestination(at);
-        if ((endpoint != midi->takes) && port_read(endpoint, 0, &port) &&
-            (each || text_same(port.id, id) || text_same(port.name, id)))
+        if ((endpoint != midi->takes) && port_read(endpoint, 0, &port) && (each || midi_port_is(&port, id)))
         {
             midi->output[midi->outputs] = endpoint;
             midi->outputs += 1u;

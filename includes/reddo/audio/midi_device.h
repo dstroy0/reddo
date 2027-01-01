@@ -7,6 +7,7 @@
 // those of CoreMIDI (macos_midi.c). Another system has no body, and it has no port there (midi_device.c)
 #ifndef MIDI_DEVICE_H
 #define MIDI_DEVICE_H
+#include "cellularum_laboro/cellularum_laboro.h"
 #include "embed_types.h"
 
 // the ports of a list at most, and the bytes of the id and of the name of a port, their ends among them
@@ -26,6 +27,18 @@ typedef struct
     embed_u32 gives;
     embed_u32 takes;
 } MidiPort;
+
+// whether two ids or two names of ports are the same
+EMBED_INLINE int midi_text_same(const char *text, const char *other)
+{
+    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = text, .other = other, .cap = MIDI_PORT_BYTES) != 0;
+}
+
+// whether `port` has the id `id`, or the name `id`
+EMBED_INLINE int midi_port_is(const MidiPort *port, const char *id)
+{
+    return midi_text_same(port->id, id) || midi_text_same(port->name, id);
+}
 
 // A message: that of a channel, with its status and its two bytes, or an exclusive one with the status f0. `bytes` has
 // the `length` bytes of an exclusive message after the f0, up to its f7, and they stay there until the next take

@@ -20,22 +20,11 @@ static int drive_same(const char *one, const char *other)
 }
 
 // The middle of the control `name` of the type `type` into `to_x` and `to_y`. A `tool` is a button of the toolbar or a
-// tool of the strip, by its command. An `item` is the next control on the way to a row of the menus, by the command of
-// the row (menubar.h). 1, or 0 where reddo has no such control
-static int drive_control(Reddo *reddo, const PointerDrive *drive, int *to_x, int *to_y)
+// tool of the strip, by its command. 1, or 0 where reddo has no such control
+static int drive_control(void *context, const PointerDrive *drive, int *to_x, int *to_y)
 {
-    if (drive_same(drive->type, "item"))
-    {
-        Rect row = {0};
-        if (!EMBED_CALL(window_menubar_item.item_rect, WindowMenubarItemCfg, .menubar = &reddo->menubar,
-                        .command = drive->name, .scale = reddo->frame.scale, .rect_out = &row))
-        {
-            return 0;
-        }
-        *to_x = row.x + (row.width / 2);
-        *to_y = row.y + (row.height / 2);
-        return 1;
-    }
+    // Explicit cast reads the context as the state that reddo_drive_run gave
+    Reddo *const reddo = (Reddo *)context;
     if (!drive_same(drive->type, "tool"))
     {
         return 0;
@@ -56,29 +45,18 @@ static int drive_control(Reddo *reddo, const PointerDrive *drive, int *to_x, int
     return 1;
 }
 
-// the command of the pointer with its words: 1, or 0 for a refusal
-static int drive_pointer(const ReddoCfg *args)
-{
-    PointerDrive drive;
-    int to_x = 0;
-    int to_y = 0;
-    if (!pointer_words_read(&(PointerWordsCfg){.drive = &drive, .words = args->words, .count = args->count}) ||
-        (drive.hand != EMBED_NULL) ||
-        ((drive.verb == POINTER_DRIVE_TO) && !drive_control(args->reddo, &drive, &to_x, &to_y)))
-    {
-        return 0;
-    }
-    EMBED_CALL(window_hands.verb, WindowHandsCfg, .hand = 0u, .pointed = &drive);
-    return (drive.verb == POINTER_DRIVE_OFF) ||
-           EMBED_CALL(window_hands.drive, WindowHandsCfg, .hand = 0u, .pointed = &drive, .x = args->reddo->pointer.x,
-                      .y = args->reddo->pointer.y, .to_x = to_x, .to_y = to_y);
-}
-
 int reddo_drive_run(const ReddoCfg *args)
 {
     if (drive_same(args->text, REDDO_COMMAND_POINTER))
     {
-        return drive_pointer(args);
+        Reddo *const reddo = args->reddo;
+        return reddo_drive_pointer(&(ReddoDrivePointerCfg){.words = args->words,
+                                                           .count = args->count,
+                                                           .pointer = &reddo->pointer,
+                                                           .menubar = &reddo->menubar,
+                                                           .scale = reddo->frame.scale,
+                                                           .found = drive_control,
+                                                           .context = reddo});
     }
     return drive_same(args->text, REDDO_COMMAND_INPUT) ? reddo_drive_lines(args->words, args->count) : REACH_NONE;
 }

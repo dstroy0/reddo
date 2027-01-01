@@ -8,10 +8,10 @@
 // Each system has a body of its own. Windows has WASAPI (windows_audio.c), and macOS has CoreAudio (macos_audio.c).
 // Linux has its sound server or the PCM devices of ALSA (linux_audio.c).
 //
-// The open on Windows and on Linux starts a thread of
-// the device, and that thread opens the output. The open on macOS starts an output unit, and CoreAudio calls the unit
-// on a thread of its own. A system with no body takes the defaults of audio_device.c, and these open no device. A game
-// with no device plays with no sound
+// The open on Windows and on Linux pushes the device as a job to a worker (base/job_ring/job_workers.h), and the
+// worker opens the output. The worker is the thread of the device until the close. The open on macOS starts an output
+// unit, and CoreAudio calls the unit on a thread of its own. A system with no body takes the defaults of
+// audio_device.c, and these open no device. A game with no device plays with no sound
 #ifndef AUDIO_DEVICE_H
 #define AUDIO_DEVICE_H
 #include "audio.h"
@@ -35,6 +35,9 @@ typedef void (*AudioSource)(void *context, void *out, unsigned int count, unsign
 #define AUDIO_OUTPUTS 16u
 #define AUDIO_OUTPUT_BYTES 128u
 
+// the devices that play at one time at most, where a worker plays each
+#define AUDIO_DEVICES 4u
+
 // An output of the system: the id that the system knows it by, and the name that it shows
 typedef struct
 {
@@ -42,9 +45,9 @@ typedef struct
     char name[AUDIO_OUTPUT_BYTES];
 } AudioOutput;
 
-// The device: the mixer that it plays, or a source with its context, which goes ahead of the mixer. Then the thread of
-// the device, and the word that stops the thread. `output` is the output unit of macOS from the open to the close, and
-// EMBED_NULL on the other systems.
+// The device: the mixer that it plays, or a source with its context, which goes ahead of the mixer. `run` is the
+// work of the body, `place` and `ticket` are its worker and its job there, and `stopped` is the word that ends it.
+// `output` is the output unit of macOS from the open to the close, and EMBED_NULL on the other systems.
 //
 // `open` is 1 from an open that
 // succeeds to the close. `playing` is 1 while the output of the system plays. `given` counts the frames that the device
@@ -59,7 +62,9 @@ typedef struct
     AudioMixer *mixer;
     AudioSource source;
     void *context;
-    PlatformWorker worker;
+    void (*run)(void *device);
+    embed_u32 place;
+    embed_u32 ticket;
     embed_atomic_u32 stopped;
     embed_atomic_u32 playing;
     embed_atomic_u32 given;
@@ -119,6 +124,12 @@ EMBED_INLINE void audio_device_named(const AudioDeviceCfg *args)
                          .cap = AUDIO_OUTPUT_BYTES);
     }
 }
+
+// The open of a body that plays on a worker: the worker runs `run` with the device until the close. AUDIO_DEVICES of
+// them play at one time. The answer is that of audio_device_opened (audio_device.c)
+unsigned int audio_device_pushed(const AudioDeviceCfg *args, void (*run)(void *device));
+// the close of that body, which waits for the end of `run` (audio_device.c)
+void audio_device_waited(const AudioDeviceCfg *args);
 
 // the next `count` frames of what `device` plays into `out`
 EMBED_INLINE void audio_device_mixed(const AudioDevice *device, void *out, unsigned int count)

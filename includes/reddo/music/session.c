@@ -5,12 +5,14 @@
 // A setting of the mixer goes to the play as a turn, and the output stays open
 #include "session.h"
 
+#include "base/job_ring/job_ring.h"
+#include "base/job_ring/job_workers.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 #include "render.h"
 
-// the rest of the thread that feeds the ring, a small part of the ring, and the time that an output has to start
+// the rest of the job that feeds the ring, a small part of the ring, and the time that an output has to start
 #define FEED_MS 10u
 #define START_NS 5000000000ULL
 // the shortest cycle, 100 ms
@@ -22,15 +24,22 @@
 // the frames after the last one of the song, with which the sound of that one is over on the output
 #define AFTER_FRAMES (SYNTH_RATE / 10u)
 
-static void ring_fed(void *context)
+// the places of the ring of the feeder, as a power of two
+#define FEED_JOBS_SHIFT 1u
+
+static int ring_fed(void *job)
 {
-    MusicSession *const session = (MusicSession *)context;
+    MusicSession *const session = (MusicSession *)job;
     while (EMBED_ATOMIC_LOAD(&session->stops) == 0u)
     {
         play_filled(&session->play);
         platform_paused(FEED_MS);
     }
+    return 1;
 }
+
+static EmbedTicketRingSlot s_feed_jobs[1u << FEED_JOBS_SHIFT];
+static JobWorkers s_feeders = JOB_WORKERS_INIT(ring_fed, s_feed_jobs, FEED_JOBS_SHIFT);
 
 // a cell of the pool given back, where there is one
 static void cell_given(void *cell)
@@ -160,7 +169,7 @@ static void sound_closed(MusicSession *session)
     if (session->feeds != 0u)
     {
         (void)EMBED_ATOMIC_EXCHANGE_32(&session->stops, 1u);
-        platform_worker_joined(&session->feeder);
+        job_workers_waited(&s_feeders, session->feeder);
         session->feeds = 0u;
     }
     // the turns that the play did not take yet
@@ -214,8 +223,11 @@ static embed_u32 sound_opened(MusicSession *session)
         project_arrived(project);
         play_filled(&session->play);
         (void)EMBED_ATOMIC_EXCHANGE_32(&session->stops, 0u);
-        session->feeds =
-            ((project->live == 0u) && platform_worker_started(&session->feeder, ring_fed, session)) ? 1u : 0u;
+        session->feeds = ((project->live == 0u) && (job_workers_started(&s_feeders, 1u) != 0u)) ? 1u : 0u;
+        if (session->feeds != 0u)
+        {
+            session->feeder = job_workers_push(&s_feeders, session);
+        }
         const int fed = (project->live != 0u) || (session->feeds != 0u);
         const unsigned int opened =
             EMBED_CALL(audio_device.opened, AudioDeviceCfg, .device = &session->device, .source = play_given,

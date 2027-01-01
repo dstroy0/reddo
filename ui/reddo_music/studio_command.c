@@ -88,8 +88,7 @@ static int refused(const char *id, const char *text)
     return 0;
 }
 
-// the answer `answer` of the session, with its refusal on the status bar
-int studio_answered(embed_u32 answer)
+const char *studio_refusal(embed_u32 answer)
 {
     static const char *const s_refusals[RENDER_ANSWERS] = {
         "",
@@ -107,6 +106,12 @@ int studio_answered(embed_u32 answer)
         "music.render.no-midi",
         "music.render.no-port",
     };
+    return s_refusals[answer];
+}
+
+// the answer `answer` of the session, with its refusal on the status bar
+int studio_answered(embed_u32 answer)
+{
     if (answer == PROJECT_READ)
     {
         return 1;
@@ -121,7 +126,7 @@ int studio_answered(embed_u32 answer)
         mmgr_line_decimal(&line, project->line, 1u);
     }
     (void)mmgr_line_finish(&line);
-    return refused(s_refusals[answer], text);
+    return refused(studio_refusal(answer), text);
 }
 
 // the number of the word `at` times `scale`, from `low` to `high`
@@ -943,9 +948,9 @@ static int macro_ran(const CommandRun *run)
 
 // ---- the door ----
 
-// The middle of a control. An `item` of the menus and a `tool` of the strip or of a toolbar go by their command.
-// A part goes by its kind and its number
-static int control_found(const PointerDrive *drive, int *to_x, int *to_y)
+// The middle of a control. A tool of the `strip` and a `tool` of a toolbar go by their command. A part goes by its kind
+// and its number
+static int control_found(void *context, const PointerDrive *drive, int *to_x, int *to_y)
 {
     static const struct
     {
@@ -953,19 +958,12 @@ static int control_found(const PointerDrive *drive, int *to_x, int *to_y)
         unsigned int kind;
     } s_kinds[] = {{"track", SPOT_TRACK}, {"mute", SPOT_MUTE}, {"solo", SPOT_SOLO},
                    {"fader", SPOT_FADER}, {"pan", SPOT_PAN},   {"key", SPOT_KEY}};
-    StudioWindow *const window = studio_window();
+    // Explicit cast reads the context as the window that pointer_driven gave
+    const StudioWindow *const window = (const StudioWindow *)context;
     Rect rect = {0, 0, 0, 0};
     int over_x = 0;
     int over_y = 0;
-    if (name_is(drive->type, "item"))
-    {
-        if (!EMBED_CALL(window_menubar_item.item_rect, WindowMenubarItemCfg, .menubar = &window->menubar,
-                        .command = drive->name, .scale = window->frame.scale, .rect_out = &rect))
-        {
-            return 0;
-        }
-    }
-    else if (name_is(drive->type, "step"))
+    if (name_is(drive->type, "step"))
     {
         // the key and the step as one number, KEY * STEP_KEY + STEP
         int number = 0;
@@ -1042,19 +1040,14 @@ static int control_found(const PointerDrive *drive, int *to_x, int *to_y)
 
 static int pointer_driven(const CommandRun *run)
 {
-    const StudioWindow *const window = studio_window();
-    PointerDrive drive;
-    int to_x = 0;
-    int to_y = 0;
-    if (!pointer_words_read(&(PointerWordsCfg){.drive = &drive, .words = run->words, .count = run->count}) ||
-        (drive.hand != EMBED_NULL) || ((drive.verb == POINTER_DRIVE_TO) && !control_found(&drive, &to_x, &to_y)))
-    {
-        return 0;
-    }
-    EMBED_CALL(window_hands.verb, WindowHandsCfg, .hand = 0u, .pointed = &drive);
-    return (drive.verb == POINTER_DRIVE_OFF) ||
-           EMBED_CALL(window_hands.drive, WindowHandsCfg, .hand = 0u, .pointed = &drive, .x = window->pointer.x,
-                      .y = window->pointer.y, .to_x = to_x, .to_y = to_y);
+    StudioWindow *const window = studio_window();
+    return reddo_drive_pointer(&(ReddoDrivePointerCfg){.words = run->words,
+                                                       .count = run->count,
+                                                       .pointer = &window->pointer,
+                                                       .menubar = &window->menubar,
+                                                       .scale = window->frame.scale,
+                                                       .found = control_found,
+                                                       .context = window});
 }
 
 static int input_driven(const CommandRun *run)

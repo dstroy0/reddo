@@ -6,6 +6,8 @@
 // is a message that breaks off. Two ports speak at one time. A flood and a port that goes away leave no key down
 #include "../../../../../../includes/reddo/audio/midi_stream.h"
 #include "../../../check/check.h"
+#include "base/job_ring/job_ring.h"
+#include "base/job_ring/job_workers.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 
@@ -194,16 +196,20 @@ static void leaves_checked(void)
 #define FLOOD_NOTES 200000u
 static embed_atomic_u32 s_flood_ends;
 
-static void flood_run(void *context)
+static int flood_run(void *job)
 {
-    (void)context;
+    (void)job;
     while (EMBED_ATOMIC_LOAD(&s_flood_ends) == 0u)
     {
         PUT(0, 0x90u, 40u, 9u);
         PUT(0, 0xf0u, 1u, 2u, 3u, 0xf7u);
         PUT(0, 0x90u, 40u, 0u);
     }
+    return 1;
 }
+
+static EmbedTicketRingSlot s_floods_jobs[2];
+static JobWorkers s_floods = JOB_WORKERS_INIT(flood_run, s_floods_jobs, 1u);
 
 static void floods_checked(void)
 {
@@ -245,8 +251,10 @@ static void floods_checked(void)
 
     // another thread gives the bytes, as the system does, and much faster than a cable
     begun();
-    static PlatformWorker s_worker;
-    right = platform_worker_started(&s_worker, flood_run, EMBED_NULL);
+    right = job_workers_started(&s_floods, 1u) != 0u;
+    // the job reads the word that ends it, and nothing of its caller
+    const embed_u32 ticket = right ? job_workers_push(&s_floods, &s_flood_ends) : 0u;
+    const int floods = right;
     int down = 0;
     embed_u32 notes = 0u;
     // the last pass comes after the end of the thread, and it has the rest of its bytes
@@ -270,11 +278,14 @@ static void floods_checked(void)
         if ((over != 0u) || (notes >= FLOOD_NOTES))
         {
             over += 1u;
-            platform_worker_joined(&s_worker);
+            job_workers_waited(&s_floods, ticket);
         }
     }
     EMBED_ATOMIC_STORE(&s_flood_ends, 1u);
-    platform_worker_joined(&s_worker);
+    if (floods)
+    {
+        job_workers_waited(&s_floods, ticket);
+    }
     check_that(right && !down && (notes >= FLOOD_NOTES), "no message of another thread breaks, and no key stays down");
 }
 

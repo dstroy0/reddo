@@ -16,6 +16,7 @@
 #include "../../includes/reddo/reddo2d/game_internal.h"
 #include "../../includes/reddo/reddo2d/game_pack.h"
 #include "../../includes/reddo/reddo2d/play_internal.h"
+#include "../../includes/reddo/window/pace.h"
 #include "base/arith/arith.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/query_calls.h"
@@ -285,13 +286,12 @@ static void game_run(GameCompositor *game)
         (game->replay_mode != GAME_REPLAY_PLAY) && (game->packed == 0u) &&
         (play_beside(folder, game->runner.play.game_path, ".") == REDDO2D_READ) &&
         EMBED_CALL(folder_watch_internal.start, FolderWatchCtx, .folder = folder, .changed = game_files_changed);
-    const int paced = platform_worker_started(&game->pacer, game_paced, game);
-    EMBED_CALL(system_table.run, SystemCfg, .system = game->system);
-    (void)EMBED_ATOMIC_EXCHANGE_32(&game->stopped, 1u);
-    if (paced)
+    if (reddo_pacer_begun(game->system))
     {
-        platform_worker_joined(&game->pacer);
+        reddo_pace_given(REDDO_PACER_REFRESH);
     }
+    EMBED_CALL(system_table.run, SystemCfg, .system = game->system);
+    reddo_pacer_ended();
     if (watched)
     {
         folder_watch_stop();

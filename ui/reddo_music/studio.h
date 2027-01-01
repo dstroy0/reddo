@@ -334,6 +334,9 @@ int studio_command_ran(const char *name, const char *const *words, unsigned int 
 // whether the command `name` has no use now, and whether the state that it changes is on
 int studio_command_off(const char *name);
 int studio_command_lit(const char *name);
+// the message of the answer `answer` of a render or of the session, a RENDER_* or a PROJECT_*. Empty for a run with
+// no refusal
+const char *studio_refusal(embed_u32 answer);
 // the answer of a PROJECT_*, 1 for PROJECT_READ, or 0 with its message on the status bar
 int studio_answered(embed_u32 answer);
 // 1 where the studio can close its project. Changes that no file has stop the first try
@@ -494,8 +497,8 @@ void studio_said(const char *id, const char *text, int failed);
 // The studio as a view in the work of the library (studio_work.c). The first two are the start of the studio before
 // the window opens, 0 with no layout, and its end.
 //
-// Then comes the table of the view. studio_stepped takes the song and its macro on to `now_ms`, and it answers with the
-// time of the next step, or 0. Then the shape of the pointer at x, y. Last, a key of the computer that goes down or up,
+// Then comes the table of the view. studio_stepped takes the song and its macro on to `now_ms`. Its answer is the time
+// of the next step, or 0. Then the shape of the pointer at x, y. Last, a key of the computer that goes down or up,
 // and INPUT_BLUR
 int studio_view_begun(void);
 void studio_view_ended(void);

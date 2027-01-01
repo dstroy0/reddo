@@ -5,6 +5,7 @@
 #include "../../../../../ui/reddo/reddo.h"
 #include "../../../../../ui/reddo/reddo_started.h"
 #include "../../check/check.h"
+#include "base/system_calls/query_calls.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 
 // the bytes of the usage at most
@@ -37,7 +38,10 @@ int program_main(int word_count, char **words)
     (void)words;
     (void)pool_made(POOL_BYTES);
     s_line = mmgr_line_over(s_said, EMBED_SIZEOF(s_said));
+    // the list of the words goes to the terminal, and the line of a file goes through the call above
+    EMBED_CALL(query_errors_internal.terminal_sink, QueryErrorsCtx, .sink = &s_line);
     reddo_usage_said();
+    EMBED_CALL(query_errors_internal.terminal_sink, QueryErrorsCtx, .sink = EMBED_NULL);
     check_that(mmgr_line_finish(&s_line) != 0u, "the usage is whole");
     check_that(said_has("reddo <skeleton|game> [--animate-mode] [--no-save-prompt]\n"), "the usage starts with the line of a file");
     check_that(said_has("reddo bake <skeleton|game> <folder>\n    ") && said_has("\nreddo export ") &&

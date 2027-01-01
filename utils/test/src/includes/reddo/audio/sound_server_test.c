@@ -10,6 +10,8 @@
 
 #if defined(__linux__)
 #include "../../../../../../includes/reddo/audio/linux_sound_server.h"
+#include "base/job_ring/job_ring.h"
+#include "base/job_ring/job_workers.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/posix/posix_kernel.h"
@@ -289,9 +291,9 @@ static void damage_served(int socket)
     (void)packet_taken(socket, &s_packet);
 }
 
-static void server_run(void *context)
+static int server_run(void *job)
 {
-    (void)context;
+    (void)job;
     static void (*const s_served[])(int socket) = {stream_served, list_served, damage_served};
     for (int at = 0; at < 4; at += 1)
     {
@@ -303,7 +305,11 @@ static void server_run(void *context)
         }
         (void)kernel_close(socket);
     }
+    return 1;
 }
+
+static EmbedTicketRingSlot s_servers_jobs[2];
+static JobWorkers s_servers = JOB_WORKERS_INIT(server_run, s_servers_jobs, 1u);
 
 // the socket of the server in the folder `folder`, which is that of the session too
 static int listened(const char *folder)
@@ -336,14 +342,14 @@ static void server_checked(void)
                "no server gives a refusal and an empty list");
     char folder[PATH_MAX_LEN];
     check_folder("sound_server", folder);
-    PlatformWorker worker;
     int right = (kernel_setenv("XDG_RUNTIME_DIR", folder) == 0) && listened(folder) &&
-                (platform_worker_started(&worker, server_run, EMBED_NULL) != 0);
+                (job_workers_started(&s_servers, 1u) != 0u);
     check_that(right, "the server of the check listens");
     if (!right)
     {
         return;
     }
+    const embed_u32 ticket = job_workers_push(&s_servers, &s_seen);
     right = sound_server_opened(&server, "gone", BUFFER_FRAMES, AUDIO_WIDE_BITS, &stopped);
     check_that(right && s_seen.login && s_seen.name, "the login has the version and the name of the program");
     check_that(s_seen.refused && s_seen.stream && (server.channel == CHANNEL) && (server.wanted == 800u),
@@ -363,7 +369,7 @@ static void server_checked(void)
     check_that(sound_server_listed(s_outputs) == 1u, "an item that does not fit ends the list");
     check_that(!sound_server_opened(&server, "", BUFFER_FRAMES, AUDIO_BITS, &stopped) && (server.socket < 0),
                "a server that goes away gives a refusal");
-    platform_worker_joined(&worker);
+    job_workers_waited(&s_servers, ticket);
     // the socket still takes a client, and no thread answers it
     (void)EMBED_ATOMIC_EXCHANGE_32(&stopped, 1u);
     check_that(!sound_server_opened(&server, "", BUFFER_FRAMES, AUDIO_BITS, &stopped),

@@ -238,8 +238,8 @@ static int frame_headed(FlacLine *line, const FlacSound *sound, FlacHead *head)
     head->channels = (head->pair < PAIR_LEFT_SIDE) ? (head->pair + 1u) : 2u;
     head->depth = (depth == 0u) ? sound->depth : s_depths[depth];
     return synced && (size != 0u) && (rate != 15u) && (head->pair <= PAIR_MIDDLE_SIDE) && (spare == 0u) &&
-           (ones != 1u) && (ones < 8u) && (head->count <= FRAME_SAMPLES) && (head->channels == sound->channels) &&
-           (head->depth == sound->depth);
+           (ones != 1u) && (ones < 8u) && (head->count <= FRAME_SAMPLES) && (head->channels <= FLAC_READ_CHANNELS) &&
+           (head->channels == sound->channels) && (head->depth == sound->depth);
 }
 
 // The rest of each sample of `lane` from `order` up to `count`. A partition has codes of Rice, or plain numbers. The

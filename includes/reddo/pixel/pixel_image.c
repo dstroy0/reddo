@@ -1128,14 +1128,6 @@ Rect pixel_rect_joined(Rect one, Rect other)
 
 Rect pixel_rect_met(Rect one, Rect other)
 {
-    const int left = (one.x > other.x) ? one.x : other.x;
-    const int top = (one.y > other.y) ? one.y : other.y;
-    const int one_right = one.x + one.width;
-    const int other_right = other.x + other.width;
-    const int one_bottom = one.y + one.height;
-    const int other_bottom = other.y + other.height;
-    const int right = (one_right < other_right) ? one_right : other_right;
-    const int bottom = (one_bottom < other_bottom) ? one_bottom : other_bottom;
-    const int empty = (right <= left) || (bottom <= top);
-    return empty ? (Rect){0, 0, 0, 0} : (Rect){left, top, right - left, bottom - top};
+    const Rect met = EMBED_CALL(raster_one.rect_intersect, RasterOneCfg, .one = one, .other = other);
+    return ((met.width <= 0) || (met.height <= 0)) ? (Rect){0, 0, 0, 0} : met;
 }

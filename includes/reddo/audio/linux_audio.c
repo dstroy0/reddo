@@ -317,14 +317,7 @@ static void linux_audio_run(void *context)
 
 unsigned int audio_device_opened(const AudioDeviceCfg *args)
 {
-    AudioDevice *const device = args->device;
-    audio_device_named(args);
-    device->output = EMBED_NULL;
-    (void)EMBED_ATOMIC_EXCHANGE_32(&device->stopped, 0u);
-    (void)EMBED_ATOMIC_EXCHANGE_32(&device->given, 0u);
-    (void)EMBED_ATOMIC_EXCHANGE_32(&device->playing, 0u);
-    device->open = platform_worker_started(&device->worker, linux_audio_run, device) ? 1u : 0u;
-    return (device->open != 0u) ? AUDIO_READ : AUDIO_NO_DEVICE;
+    return audio_device_pushed(args, linux_audio_run);
 }
 
 // The outputs of the card `card` after the first `count` of `outputs`. The control `control` of the card tells them.
@@ -427,13 +420,6 @@ unsigned int audio_device_raised(void)
 
 void audio_device_closed(const AudioDeviceCfg *args)
 {
-    AudioDevice *const device = args->device;
-    if (device->open == 0u)
-    {
-        return;
-    }
-    (void)EMBED_ATOMIC_EXCHANGE_32(&device->stopped, 1u);
-    platform_worker_joined(&device->worker);
-    device->open = 0u;
+    audio_device_waited(args);
 }
 #endif

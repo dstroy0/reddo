@@ -60,32 +60,10 @@ void reddo_usage_said(void)
     reddo_message_said("reddo.usage");
     char reason[ERR_MSG_MAX_LEN];
     VerbaLinea why = mmgr_line_over(reason, EMBED_SIZEOF(reason));
-    const unsigned int list = EMBED_CALL(command_line_commands.read, CommandsCfg, .err_msg = &why) ? line_list() : 0u;
-    const unsigned int count = (list != 0u) ? EMBED_CALL(command_line_rows_count, MenusCfg, .list = list) : 0u;
-    CommandLineItem *const rows =
-        (count != 0u) ? EMBED_CALL(command_line_items_alloc, MenusCfg, .count = count) : EMBED_NULL;
-    if (rows == EMBED_NULL)
+    if (EMBED_CALL(command_line_commands.read, CommandsCfg, .err_msg = &why))
     {
-        return;
+        (void)command_line_usage_written("reddo ");
     }
-    const unsigned int read =
-        EMBED_CALL(command_line_menu_rows, MenusCfg, .list = list, .items = rows, .capacity = count);
-    for (unsigned int at = 0u; at < read; at += 1u)
-    {
-        // a row has a word, its arguments and its label, each below LABEL_MAX_LEN bytes
-        char text[4u * LABEL_MAX_LEN];
-        VerbaLinea said = mmgr_line_over(text, EMBED_SIZEOF(text));
-        mmgr_line_put(&said, "reddo ");
-        mmgr_line_put(&said, rows[at].command);
-        mmgr_line_ch(&said, ' ');
-        mmgr_line_put(&said, rows[at].args);
-        mmgr_line_put(&said, "\n    ");
-        mmgr_line_put(&said, rows[at].label);
-        mmgr_line_ch(&said, '\n');
-        (void)mmgr_line_finish(&said);
-        EMBED_CALL(reddo_said, ReddoCfg, .text = text);
-    }
-    EMBED_CALL(items_release, MenusCfg, .items = rows);
 }
 
 int reddo_command_named(const ReddoReadCfg *args)

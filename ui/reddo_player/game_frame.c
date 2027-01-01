@@ -14,11 +14,9 @@
 // inputs up to that step. Thus each step is the step of the play, bit for bit
 #include "game_compositor.h"
 
+#include "../../includes/reddo/window/pace.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
-
-// the pause of the pacer where the system has no refresh to wait for
-#define GAME_PAUSE_MS 16ULL
 
 // the most time that one wake steps toward the step of a drag, so that the window answers in a long play
 #define GAME_SEEK_NS 12000000ULL
@@ -326,7 +324,8 @@ static void game_shown(GameCompositor *game)
 static void game_woken(void *context)
 {
     GameCompositor *const game = (GameCompositor *)context;
-    (void)EMBED_ATOMIC_EXCHANGE_32(&game->woken, 0u);
+    // the wait goes out ahead of the work, and a refresh during the work then wakes the window right after it
+    reddo_pace_given(REDDO_PACER_REFRESH);
     if ((game->ended == 0u) && (EMBED_ATOMIC_EXCHANGE_32(&game->changed, 0u) != 0u))
     {
         game_restarted(game);
@@ -398,20 +397,4 @@ static const SystemEvents s_events = {
 const SystemEvents *game_events(void)
 {
     return &s_events;
-}
-
-void game_paced(void *context)
-{
-    GameCompositor *const game = (GameCompositor *)context;
-    while (EMBED_ATOMIC_LOAD(&game->stopped) == 0u)
-    {
-        if (system_refresh_wait() == 0)
-        {
-            platform_paused(GAME_PAUSE_MS);
-        }
-        if (EMBED_ATOMIC_EXCHANGE_32(&game->woken, 1u) == 0u)
-        {
-            EMBED_CALL(system_table.wake, SystemCfg, .system = game->system);
-        }
-    }
 }

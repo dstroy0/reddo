@@ -9,6 +9,8 @@
 //
 // Frames that come too late are silent, and the play counts them and loses none. A sound past the top stays at the top
 #include "../../../../../../includes/reddo/music/play.h"
+#include "base/job_ring/job_ring.h"
+#include "base/job_ring/job_workers.h"
 #include "memoria_operor/memoria_operor.h"
 #include "song_files.h"
 
@@ -157,9 +159,9 @@ static void tops_checked(void)
 }
 
 // the frames of the play taken on another thread, as the output of a system does
-static void frames_taken(void *context)
+static int frames_taken(void *job)
 {
-    embed_u64 *const done = (embed_u64 *)context;
+    embed_u64 *const done = (embed_u64 *)job;
     while ((EMBED_ATOMIC_LOAD(&s_play.after) == 0u) && (*done < MOST_FRAMES))
     {
         const embed_u64 gaps = s_play.gaps;
@@ -167,14 +169,18 @@ static void frames_taken(void *context)
         // a gap is no frame of the project, and the next call goes over it
         *done += 480u - (s_play.gaps - gaps);
     }
+    return 1;
 }
+
+static EmbedTicketRingSlot s_takers_jobs[2];
+static JobWorkers s_takers = JOB_WORKERS_INIT(frames_taken, s_takers_jobs, 1u);
 
 static void threads_checked(void)
 {
     int right = begun("project 1\naudio 1 noise.wav 0.2\nreverb 2 plate\nsend 1 2 -6\n");
     embed_u64 done = 0ULL;
-    PlatformWorker worker;
-    right = right && (platform_worker_started(&worker, frames_taken, &done) != 0);
+    right = right && (job_workers_started(&s_takers, 1u) != 0u);
+    const embed_u32 ticket = right ? job_workers_push(&s_takers, &done) : 0u;
     while (right && (EMBED_ATOMIC_LOAD(&s_play.ended) == 0u))
     {
         play_filled(&s_play);
@@ -182,7 +188,7 @@ static void threads_checked(void)
     }
     if (right)
     {
-        platform_worker_joined(&worker);
+        job_workers_waited(&s_takers, ticket);
     }
     check_that(right && ((done - EMBED_ATOMIC_LOAD(&s_play.after)) == s_play.made) && near(s_out, 0ULL, s_play.made),
                "a thread takes the frames of a play while another one makes them");
@@ -226,11 +232,14 @@ static void live_checked(void)
 static MusicRender s_sent;
 static embed_u32 s_answer;
 
-static void song_run(void *context)
+static int song_run(void *job)
 {
-    (void)context;
-    s_answer = music_sent(&s_sent);
+    s_answer = music_sent((MusicRender *)job);
+    return 1;
 }
+
+static EmbedTicketRingSlot s_senders_jobs[2];
+static JobWorkers s_senders = JOB_WORKERS_INIT(song_run, s_senders_jobs, 1u);
 
 static void sent_checked(void)
 {
@@ -242,8 +251,9 @@ static void sent_checked(void)
     char path[PATH_MAX_LEN];
     song_file("sent.mid", s_song, EMBED_SIZEOF(s_song));
     s_sent = (MusicRender){.song = file_path("sent.mid", path), .port = s_keys.hears};
-    PlatformWorker worker;
-    int right = platform_worker_started(&worker, song_run, EMBED_NULL) != 0;
+    const int sends = job_workers_started(&s_senders, 1u) != 0u;
+    const embed_u32 ticket = sends ? job_workers_push(&s_senders, &s_sent) : 0u;
+    int right = sends;
     embed_u32 count = 0u;
     embed_u32 ends = 0u;
     embed_u64 first = 0ULL;
@@ -267,7 +277,10 @@ static void sent_checked(void)
         }
         platform_paused(1u);
     }
-    platform_worker_joined(&worker);
+    if (sends)
+    {
+        job_workers_waited(&s_senders, ticket);
+    }
     check_that(right && (s_answer == PROJECT_READ) && (count == 5u) && (ends == 32u),
                "a song goes to a MIDI port in its order, and each channel gets its keys up at the end");
     // the clock of a busy system can be late, and no message is early

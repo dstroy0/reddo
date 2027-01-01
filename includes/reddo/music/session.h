@@ -14,9 +14,10 @@
 // `place` is the frame of the song where the output opened, and `rolls` is 1 while the song goes on. `keyed` is the
 // channel that takes the keys, or MIX_MASTER.
 //
-// `feeder` is the thread that plays a project with no keys ahead, and `stops` ends it. `sounds` is 1 while the output
-// is open. `begun` is the clock at its open. `owed` has a bit for each setting of a channel that the play had no room
-// for, and the next look at the session gives it.
+// `feeder` is the ticket of the job that plays a project with no keys ahead, `feeds` is 1 while that job runs, and
+// `stops` ends it. One session of a program sounds at a time. `sounds` is 1 while the output is open. `begun` is the
+// clock at its open. `owed` has a bit for each setting of a channel that the play had no room for, and the next look at
+// the session gives it.
 //
 // `log` has each key of the session from the log's begin on (key_log_begun), which the caller does and ends. `records`
 // is 1 while the keys go into `take`, a range of the log. `late` is the range of the last keys that came with no
@@ -47,7 +48,7 @@ typedef struct
     embed_u64 place;
     embed_u32 rolls;
     embed_u32 keyed;
-    PlatformWorker feeder;
+    embed_u32 feeder;
     embed_atomic_u32 stops;
     embed_u32 feeds;
     embed_u32 sounds;

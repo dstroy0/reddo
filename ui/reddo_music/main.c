@@ -85,29 +85,7 @@ static void message_said(const char *id, const char *text, embed_u32 number, int
 static void usage_said(void)
 {
     message_said("music.usage", EMBED_NULL, 0u, 0);
-    const unsigned int list = line_list();
-    const unsigned int count = (list != 0u) ? EMBED_CALL(command_line_rows_count, MenusCfg, .list = list) : 0u;
-    CommandLineItem *const rows =
-        (count != 0u) ? EMBED_CALL(command_line_items_alloc, MenusCfg, .count = count) : EMBED_NULL;
-    if (rows == EMBED_NULL)
-    {
-        return;
-    }
-    const unsigned int read =
-        EMBED_CALL(command_line_menu_rows, MenusCfg, .list = list, .items = rows, .capacity = count);
-    for (unsigned int at = 0u; at < read; at += 1u)
-    {
-        // a row has a word, its arguments and its label, each below LABEL_MAX_LEN bytes
-        char text[4u * LABEL_MAX_LEN];
-        VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-        mmgr_line_put(&line, rows[at].command);
-        mmgr_line_ch(&line, ' ');
-        mmgr_line_put(&line, rows[at].args);
-        mmgr_line_put(&line, "\n    ");
-        mmgr_line_put(&line, rows[at].label);
-        line_said(&line, text, 0);
-    }
-    EMBED_CALL(items_release, MenusCfg, .items = rows);
+    (void)command_line_usage_written("");
 }
 
 // each program and each drum set that the song needed and the sounds do not have, with its number in the manual
@@ -171,22 +149,6 @@ static void done_said(void)
 // the answer `answer` of the run in s_render, with what it says
 static int answer_said(embed_u32 answer)
 {
-    static const char *const s_refusals[RENDER_ANSWERS] = {
-        "",
-        "music.render.unread",
-        "music.render.line",
-        "music.render.no-cell",
-        "music.render.song",
-        "music.render.sounds",
-        "music.render.recording",
-        "music.render.rate",
-        "music.render.circle",
-        "music.render.unwritten",
-        "music.render.no-output",
-        "music.render.output-lost",
-        "music.render.no-midi",
-        "music.render.no-port",
-    };
     if (answer == PROJECT_READ)
     {
         absent_said();
@@ -210,7 +172,7 @@ static int answer_said(embed_u32 answer)
     const int output = answer > RENDER_UNWRITTEN;
     const char *const own = (answer == RENDER_NO_PORT) ? s_render.port : EMBED_NULL;
     const char *const path = (answer == RENDER_UNWRITTEN) ? s_render.out : s_render.refused;
-    message_said(s_refusals[answer], output ? own : path, (answer < RENDER_UNWRITTEN) ? s_render.line : 0u, 1);
+    message_said(studio_refusal(answer), output ? own : path, (answer < RENDER_UNWRITTEN) ? s_render.line : 0u, 1);
     return 0;
 }
 

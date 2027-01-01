@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // game_compositor.h: the game compositor, the program that runs a .game in a window of its own. The play makes the
-// game ready once. Then the world runs on the thread of the window. A pacer thread waits for each refresh of the
-// display and wakes the window. Each wake steps the world on the fixed step of the game and draws the scene. It
+// game ready once. Then the world runs on the thread of the window. The pacer of window/pace.h waits for each refresh
+// of the display and wakes the window. Each wake steps the world on the fixed step of the game and draws the scene. It
 // composes the scene into the raster of the view, copies that raster into the frame, and presents the frame.
 //
 // The raster of the view is the view of the game times the largest whole scale that the window holds. Its sprites and
@@ -35,11 +35,8 @@
 
 // A game in its window. It holds the path of its .game, the runner of the game, and the replay with what the game does
 // with it. Then it holds the frame with the most pixels that its cell holds. The largest monitor and the steps of each
-// second that `--speed` gives come next, 0 for the speed of the game. Then it holds the window, the pacer thread and
-// the word that stops the pacer. It also holds the end of the game with the step whose digest differs.
-//
-// The pacer sets `woken` at a wake, and the window clears it as it takes the wake. While it is 1, the pacer sends no
-// other wake. Thus the queue of the window holds one wake at most, and a slow frame keeps no input back.
+// second that `--speed` gives come next, 0 for the speed of the game. Then it holds the window, and the end
+// of the game with the step whose digest differs.
 //
 // The watch sets `changed` at a save, and `refused` is 1 while the files of the game refuse. `whole` is 1 where the
 // next wake draws the whole frame: at the start of a run, and after the window changes its size. `marked` is 1 after
@@ -63,9 +60,6 @@ typedef struct
     unsigned int monitor_height;
     unsigned int speed;
     System *system;
-    PlatformWorker pacer;
-    embed_atomic_u32 stopped;
-    embed_atomic_u32 woken;
     unsigned int ended;
     unsigned int differs;
     unsigned long long differs_step;
@@ -89,8 +83,6 @@ const SystemEvents *game_events(void);
 void game_icon_given(const GameCompositor *game);
 // the input `input` given to the world of `game`, as a key or a pad (game_frame.c)
 void game_input_applied(void *context, const Input *input);
-// the pacer of `game`, which wakes the window at each refresh of the display until the game stops (game_frame.c)
-void game_paced(void *context);
 // The cells of the play of `game` given back, then the play made again from its files and the world begun again, as
 // a new run. The call says a refusal, and the refusal sets `refused` (main.c)
 void game_restarted(GameCompositor *game);

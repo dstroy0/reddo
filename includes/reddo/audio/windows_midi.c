@@ -57,11 +57,6 @@ typedef struct
     embed_u8 sent[MIDI_EXCLUSIVE_BYTES];
 } WindowsMidi;
 
-static int text_same(const char *text, const char *other)
-{
-    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = text, .other = other, .cap = MIDI_PORT_BYTES) != 0;
-}
-
 // The port `at` of the list that gives messages, or of the other one, into `port`. Its id has the number of the list
 // and its own. The answer is 0 where the port went away or has no whole name
 static int port_read(UINT at, int gives, MidiPort *port)
@@ -200,7 +195,7 @@ static embed_u32 inputs_named(const WindowsMidi *midi, const char *name)
     embed_u32 count = 0u;
     for (embed_u32 at = 0u; at < MIDI_STREAMS; at += 1u)
     {
-        count += ((midi->input[at].open != 0u) && text_same(midi->input[at].name, name)) ? 1u : 0u;
+        count += ((midi->input[at].open != 0u) && midi_text_same(midi->input[at].name, name)) ? 1u : 0u;
     }
     return count;
 }
@@ -213,7 +208,7 @@ static embed_u32 inputs_listed(const char *name)
     for (UINT at = 0u; at < most; at += 1u)
     {
         MidiPort port;
-        count += (port_read(at, 1, &port) && text_same(port.name, name)) ? 1u : 0u;
+        count += (port_read(at, 1, &port) && midi_text_same(port.name, name)) ? 1u : 0u;
     }
     return count;
 }
@@ -230,7 +225,7 @@ static int inputs_joined(MidiDevice *device, const char *id)
     for (UINT at = 0u; (each || !joined) && (at < most); at += 1u)
     {
         MidiPort port;
-        if (!port_read(at, 1, &port) || (!each && !text_same(port.id, id) && !text_same(port.name, id)))
+        if (!port_read(at, 1, &port) || (!each && !midi_port_is(&port, id)))
         {
             continue;
         }
@@ -270,7 +265,7 @@ int midi_device_joined(MidiDevice *device, const char *id, int gives)
     for (UINT at = 0u; (each || !joined) && (at < most) && (midi->outputs < MIDI_STREAMS); at += 1u)
     {
         MidiPort port;
-        if (port_read(at, 0, &port) && (each || text_same(port.id, id) || text_same(port.name, id)) &&
+        if (port_read(at, 0, &port) && (each || midi_port_is(&port, id)) &&
             (midiOutOpen(&midi->output[midi->outputs], at, 0u, 0u, CALLBACK_NULL) == MMSYSERR_NOERROR))
         {
             midi->outputs += 1u;
@@ -292,7 +287,7 @@ int midi_device_followed(MidiDevice *device, const char *id)
     for (UINT at = 0u; at < most; at += 1u)
     {
         MidiPort port;
-        if (port_read(at, 1, &port) && text_same(port.id, id))
+        if (port_read(at, 1, &port) && midi_text_same(port.id, id))
         {
             (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = device->wanted, .src = port.name,
                              .cap = MIDI_PORT_BYTES);
@@ -334,7 +329,7 @@ void midi_device_watched(MidiDevice *device)
             (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = name, .src = input->name, .cap = MIDI_PORT_BYTES);
             for (embed_u32 each = at; each < MIDI_STREAMS; each += 1u)
             {
-                if ((midi->input[each].open != 0u) && text_same(midi->input[each].name, name))
+                if ((midi->input[each].open != 0u) && midi_text_same(midi->input[each].name, name))
                 {
                     input_closed(midi, each);
                 }

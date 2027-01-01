@@ -111,29 +111,7 @@ static int macro_lines_run(void)
 static void usage_said(void)
 {
     message_said("studio.usage");
-    const unsigned int list = line_list();
-    const unsigned int count = (list != 0u) ? EMBED_CALL(command_line_rows_count, MenusCfg, .list = list) : 0u;
-    CommandLineItem *const rows =
-        (count != 0u) ? EMBED_CALL(command_line_items_alloc, MenusCfg, .count = count) : EMBED_NULL;
-    if (rows == EMBED_NULL)
-    {
-        return;
-    }
-    const unsigned int read =
-        EMBED_CALL(command_line_menu_rows, MenusCfg, .list = list, .items = rows, .capacity = count);
-    for (unsigned int at = 0u; at < read; at += 1u)
-    {
-        // a row has a word, its arguments and its label, each below LABEL_MAX_LEN bytes
-        char text[4u * LABEL_MAX_LEN];
-        VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-        mmgr_line_put(&line, rows[at].command);
-        mmgr_line_ch(&line, ' ');
-        mmgr_line_put(&line, rows[at].args);
-        mmgr_line_put(&line, "\n    ");
-        mmgr_line_put(&line, rows[at].label);
-        line_said(&line, text, 0);
-    }
-    EMBED_CALL(items_release, MenusCfg, .items = rows);
+    (void)command_line_usage_written("");
 }
 
 // The words of the command line in their order. A macro comes after `--macro`. A command comes after `--run`, with the
