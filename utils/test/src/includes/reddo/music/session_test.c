@@ -38,12 +38,12 @@ static void files_made(void)
     song_file("song.mid", s_song, EMBED_SIZEOF(s_song));
 }
 
-// the session with the project `text`, which goes into the file project.txt
+// the session with the project `text`, which goes into the file project.rson
 static int opened(const char *text)
 {
     char path[PATH_MAX_LEN];
-    text_file("project.txt", text);
-    return session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ;
+    text_file("project.rson", text);
+    return session_read(&s_session, file_path("project.rson", path)) == PROJECT_READ;
 }
 
 // the project from `frame` on into `out`

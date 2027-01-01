@@ -24,13 +24,13 @@ static embed_u32 random_next(void)
     return s_random >> 8u;
 }
 
-// the project of `text`, which goes into the file project.txt
+// the project of `text`, which goes into the file project.rson
 static embed_u32 project_text(const char *text)
 {
     char path[PATH_MAX_LEN];
     project_ended(&s_project);
-    text_file("project.txt", text);
-    return project_read(&s_project, file_path("project.txt", path));
+    text_file("project.rson", text);
+    return project_read(&s_project, file_path("project.rson", path));
 }
 
 // the first frames of `s_project` into `out`, in calls of `most` frames at most
@@ -157,7 +157,7 @@ static void plays_checked(void)
     // the render is the same again, and its file has those samples
     static MusicRender s_render;
     char path[2][PATH_MAX_LEN];
-    s_render = (MusicRender){.project = file_path("project.txt", path[0]), .out = file_path("project.wav", path[1])};
+    s_render = (MusicRender){.project = file_path("project.rson", path[0]), .out = file_path("project.wav", path[1])};
     const embed_u32 answer = music_rendered(&s_render);
     const embed_u64 size = wave_read("project.wav");
     right = (answer == PROJECT_READ) && (size == (44ULL + (s_render.frames * 6ULL))) && (s_render.peak < 0x800000u) &&
@@ -283,7 +283,7 @@ static void refusals_checked(void)
         mmgr_line_put(&line, "project 1\n# a comment\nsounds 1 set.txt\naudio 1 noise.wav\n\n");
         mmgr_line_put(&line, s_lines[at]);
         (void)mmgr_line_finish(&line);
-        if (!refused(text, PROJECT_LINE, "project.txt", 6u))
+        if (!refused(text, PROJECT_LINE, "project.rson", 6u))
         {
             check_that(0, s_lines[at]);
             right = 0;
@@ -303,9 +303,9 @@ static void refusals_checked(void)
                    refused("project 1\nsounds 1 bad.txt\n", PROJECT_SOUNDS, "bad.txt", 2u) &&
                    refused("project 1\nsounds 1 set.txt\ninstrument 1 set.txt 1\n", PROJECT_SONG, "set.txt", 0u),
                "a file that does not read has a refusal with its path");
-    check_that(refused("project 1\ngroup 1\ngroup 2\nout 1 2\nsend 2 1 -6\n", PROJECT_CIRCLE, "project.txt", 0u) &&
-                   refused("noise\n", PROJECT_LINE, "project.txt", 1u) &&
-                   refused("project 1\ngroup 1\ngroup 2\nkey 1 2 0\n", PROJECT_LINE, "project.txt", 4u),
+    check_that(refused("project 1\ngroup 1\ngroup 2\nout 1 2\nsend 2 1 -6\n", PROJECT_CIRCLE, "project.rson", 0u) &&
+                   refused("noise\n", PROJECT_LINE, "project.rson", 1u) &&
+                   refused("project 1\ngroup 1\ngroup 2\nkey 1 2 0\n", PROJECT_LINE, "project.rson", 4u),
                "a circle has a refusal, and so have a text that is no project and a key to a group");
 }
 

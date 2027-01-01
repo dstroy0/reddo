@@ -204,13 +204,13 @@ static void files_made(void)
     // the program 1 on the channel 4, and an end after 400 ms. A tick is 50 frames
     static const embed_u8 s_song[] = {0u, 0xc3u, 0u, 0x83u, 0x00u, 0xffu, 0x2fu, 0u};
     song_file("song.mid", s_song, EMBED_SIZEOF(s_song));
-    text_file("project.txt", "project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1 4\n");
+    text_file("project.rson", "project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1 4\n");
 }
 
 static int project_opened(void)
 {
     char path[PATH_MAX_LEN];
-    return session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ;
+    return session_read(&s_session, file_path("project.rson", path)) == PROJECT_READ;
 }
 
 // The project of the session on a live play with a keyboard that sends on the channel 1. The keys go at whole ticks

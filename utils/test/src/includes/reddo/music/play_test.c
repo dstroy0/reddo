@@ -49,12 +49,12 @@ static void files_made(void)
 static int begun(const char *text)
 {
     char path[PATH_MAX_LEN];
-    text_file("project.txt", text);
+    text_file("project.rson", text);
     int whole = 1;
     for (int each = 0; whole && (each < 2); each += 1)
     {
         project_ended(&s_project);
-        whole = project_read(&s_project, file_path("project.txt", path)) == PROJECT_READ;
+        whole = project_read(&s_project, file_path("project.rson", path)) == PROJECT_READ;
         whole = whole && ((each != 0) || ((project_started(&s_project) == PROJECT_READ) &&
                                           (project_played(&s_project, s_sound, MOST_FRAMES) == PROJECT_READ)));
     }

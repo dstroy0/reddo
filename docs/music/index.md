@@ -1,15 +1,15 @@
-# The music studio
+# reddo sonus
 
-`rpro` plays a MIDI file into a WAV file. Its sound module takes the messages of a Roland SC-55: 16 parts, 24 partials,
+reddo sonus is the music studio, and its program is `rson`. It plays a MIDI file into a WAV file. Its sound module takes the messages of a Roland SC-55: 16 parts, 24 partials,
 two drum maps, a reverb and a chorus. The sounds come from recordings that you give it.
 
 ```sh
 ui/reddo_music/build.sh
-rpro --run render song.mid sounds.txt song.wav
+rson --run render song.mid sounds.txt song.wav
 ```
 
-`rpro --run mix` renders a project, which has more than one track, and `rpro --run play` plays it on your speakers. See
-[A project](#a-project). `rpro --run live` plays the sounds from a keyboard. See [MIDI ports](#midi-ports).
+`rson --run mix` renders a project, which has more than one track, and `rson --run play` plays it on your speakers. See
+[A project](#a-project). `rson --run live` plays the sounds from a keyboard. See [MIDI ports](#midi-ports).
 
 The module takes the controller 84 too, which gives the next note the key that it glides from. Where that key sounds, its
 voice goes on and moves to the new key.
@@ -19,7 +19,7 @@ song that is too loud for 24 bits comes down as a whole. After the last note, th
 
 ## The window
 
-`rpro --window project.txt` opens a project in a window, and `rpro --window` opens a window with no project.
+`rson --window project.rson` opens a project in a window, and `rson --window` opens a window with no project.
 
 ![The music studio with its tracks, its mixer and the keyboard in front](../images/music_studio.png)
 
@@ -131,12 +131,12 @@ and it records no sound from a microphone. The turns of the mixer last until you
 
 ## A project
 
-A project is a text with the channels of a mixer. A channel plays a MIDI file, a recording or an effect, or it is a group
+A project is a `.rson` file, a text with the channels of a mixer. A channel plays a MIDI file, a recording or an effect, or it is a group
 for other channels.
 
 ```sh
-rpro --run play project.txt
-rpro --run mix project.txt song.wav
+rson --run play project.rson
+rson --run mix project.rson song.wav
 ```
 
 `play` uses the default output of the system. On Linux it has the same samples as the file of `mix`, in 24 bits. Windows,
@@ -144,9 +144,9 @@ macOS and an output of 16 bits get them in 16 bits with dither. The silence at t
 quarter of a second longer.
 
 A file that is too loud comes down as a whole, but a play can not know its loudest sample. Such samples stay at the top,
-and `rpro` prints their count. Pull the master down then, as in `level 0 -3`.
+and `rson` prints their count. Pull the master down then, as in `level 0 -3`.
 
-A project that is too much work for the processors makes gaps. `rpro` prints the count of the late frames, and the time
+A project that is too much work for the processors makes gaps. `rson` prints the count of the late frames, and the time
 that the sound took in percent of its length. A song at 20 percent leaves room for four more like it. The percent of the
 slowest part can be far above that, as the frames ahead of it cover a short delay.
 
@@ -209,10 +209,10 @@ bytes on each system, for each count of processors.
 ## MIDI ports
 
 ```sh
-rpro --run ports
-rpro --run live sounds.txt
-rpro --run live sounds.txt "My Keyboard"
-rpro --run send song.mid "My Sound Module"
+rson --run ports
+rson --run live sounds.txt
+rson --run live sounds.txt "My Keyboard"
+rson --run send song.mid "My Sound Module"
 ```
 
 `ports` lists the MIDI ports of the system, each with its number and its name. A command takes the one or the other.
@@ -224,7 +224,7 @@ Ctrl-C ends it.
 A keyboard that you plug in later joins by itself. One that you pull out leaves no key down. A bad cable can not cut the
 notes of another keyboard, as each one lifts its own keys alone.
 
-At a program change, `rpro` loads each recording of the new program, up to 768 MB in all. In a larger set, the other ones
+At a program change, `rson` loads each recording of the new program, up to 768 MB in all. In a larger set, the other ones
 load at their first note, and that note can come late.
 
 `play` takes a port too, for a project with `live` lines. The songs of the project and your keys then sound together, up
@@ -233,26 +233,26 @@ to Ctrl-C. A file of `mix` has no sound of a `live` line.
 `send` gives a MIDI file to a sound module at a port, at the times of the song. At the end and at Ctrl-C, each channel
 gets its pedal and its keys up.
 
-On Linux another program can join the port of `rpro` too, such as `aconnect` and `aplaymidi`. On macOS `rpro` has a source
+On Linux another program can join the port of `rson` too, such as `aconnect` and `aplaymidi`. On macOS `rson` has a source
 and a destination for other programs. A program of Windows has no port of its own. On these two systems, a keyboard with
 both ways has one line for each way in the list.
 
 ## Sound priority
 
-Another program can take the processors while `rpro` plays, and the sound then has holes. At the end, a play says how
-many times the output ran out of sound. A setting puts `rpro` ahead of the other programs:
+Another program can take the processors while `rson` plays, and the sound then has holes. At the end, a play says how
+many times the output ran out of sound. A setting puts `rson` ahead of the other programs:
 
 ```text
-rpro --run sound-priority on
-rpro --run sound-priority off
-rpro --run sound-priority
+rson --run sound-priority on
+rson --run sound-priority off
+rson --run sound-priority
 ```
 
-The last line shows the setting. It is off at first. `rpro` keeps it in `state.json`, in the folder of the settings of
+The last line shows the setting. It is off at first. `rson` keeps it in `state.json`, in the folder of the settings of
 `reddo`.
 
-**Know what it costs.** While `rpro` plays, the other programs wait for it. A program that records, streams or shows a
-video has a buffer of its own, and that buffer can run empty. The recording then misses a part. `rpro` says so when you
+**Know what it costs.** While `rson` plays, the other programs wait for it. A program that records, streams or shows a
+video has a buffer of its own, and that buffer can run empty. The recording then misses a part. `rson` says so when you
 turn the setting on, and at the start of each play. Leave the setting off while you record your screen.
 
 The setting is for `play`, `live` and `send`. A `render` or a `mix` takes each processor that it gets, and it always
@@ -265,7 +265,7 @@ group can raise a program. This line adds you, and it counts from your next logi
 sudo usermod -aG pipewire "$USER"
 ```
 
-Where the system refuses, `rpro` says so and plays at the normal level. On macOS it always plays at the normal level.
+Where the system refuses, `rson` says so and plays at the normal level. On macOS it always plays at the normal level.
 There, the system itself puts the thread of the output ahead.
 
 ## The sounds
@@ -290,7 +290,7 @@ drums 1 kit.sfz
 A path starts at the folder of the set. A name with a blank has double quotes.
 
 A song can need a program that the set does not have. The nearest program below it then plays, or else the first one
-above it. `rpro` prints the number of each such program.
+above it. `rson` prints the number of each such program.
 
 ## The SFZ files
 

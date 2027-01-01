@@ -69,7 +69,7 @@
     "music.help.ports": "Lists the MIDI ports of the system",
     "music.help.render": "Plays a MIDI file with the sounds of a sound set into a WAV file",
     "music.help.send": "Plays a MIDI file on the sound module at a MIDI port",
-    "music.help.sound-priority": "Puts rpro ahead of other programs while it plays, or shows the setting",
+    "music.help.sound-priority": "Puts rson ahead of other programs while it plays, or shows the setting",
     "music.help.window": "Opens the window, with a project in it where the line names one",
     "music.key.0": "C",
     "music.key.1": "C#",
@@ -155,11 +155,11 @@
     "music.port.none": "The system has no MIDI port.",
     "music.port.takes": "takes",
     "music.priority.off": "Sound priority is off.",
-    "music.priority.offer": "Where other programs are busy, the setting sound-priority can help. It puts rpro ahead of them.",
+    "music.priority.offer": "Where other programs are busy, the setting sound-priority can help. It puts rson ahead of them.",
     "music.priority.on": "Sound priority is on.",
-    "music.priority.refused": "Sound priority is on, but the system does not let rpro go ahead of other programs. See the manual.",
+    "music.priority.refused": "Sound priority is on, but the system does not let rson go ahead of other programs. See the manual.",
     "music.priority.renders": "Sound priority is on, but not for a line that also renders.",
-    "music.priority.warning": "While rpro plays, it goes ahead of other programs. A recorder, a stream or a video can run out of data.",
+    "music.priority.warning": "While rson plays, it goes ahead of other programs. A recorder, a stream or a video can run out of data.",
     "music.render.absent-drums": "The sounds have no such drum set, and another one plays:",
     "music.render.absent-tone": "The sounds have no such program, and another one plays:",
     "music.render.circle": "The channels of this project go round in a circle:",
@@ -215,7 +215,7 @@
     "music.track.reverb": "Reverb",
     "music.unit.part": "1/",
     "music.unit.percent": " %",
-    "music.usage": "rpro --run <command> ...",
-    "music.window.name": "rpro"
+    "music.usage": "rson --run <command> ...",
+    "music.window.name": "reddo sonus"
   }
 }

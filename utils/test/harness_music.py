@@ -58,9 +58,9 @@ def songs_written():
         track += b"\x83\x60" + bytes((0x80, 60 + (at % 12), 0)) + bytes((0, 0x81, 60 + (at % 12), 0))
     track += b"\x00\xff\x2f\x00"
     put("song.mid", b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(track)) + track)
-    put("project.txt", b"project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1 1\ninstrument 2 song.mid 1 2\n"
+    put("project.rson", b"project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1 1\ninstrument 2 song.mid 1 2\n"
         b"audio 3 saw.wav 1\ngroup 4\nout 1 4\nlevel 2 -3\nlevel 0 -144\n")
-    return os.path.join(WORK, "project.txt")
+    return os.path.join(WORK, "project.rson")
 
 
 def layout_read(name):

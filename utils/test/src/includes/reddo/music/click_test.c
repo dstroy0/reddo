@@ -127,22 +127,22 @@ static void counts_checked(void)
     static const embed_u8 s_song[] = {0u,   0xffu, 0x51u, 3u,  0x0fu, 0x42u, 0x40u, 0u,    0x90u, 60u,
                                       100u, 96u,   0x80u, 60u, 0u,    0u,    0xffu, 0x2fu, 0u};
     song_file("song.mid", s_song, EMBED_SIZEOF(s_song));
-    text_file("project.txt", "project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1\n");
+    text_file("project.rson", "project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1\n");
     char path[PATH_MAX_LEN];
-    int right = session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ;
+    int right = session_read(&s_session, file_path("project.rson", path)) == PROJECT_READ;
     check_that(right && (s_session.tempos == 1u) && (s_session.tempo[0].micros == 1000000u),
                "a session has the tempo of its song");
     const embed_u32 lead = 4u * SYNTH_RATE;
     right = right && played(s_plain, 0u, 9600u, 0u) &&
-            (session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ) &&
+            (session_read(&s_session, file_path("project.rson", path)) == PROJECT_READ) &&
             played(s_out, 1u, lead + 9600u, 0u);
     // the last click of the count is over long before the song
     check_that(right && (mix_peak(s_plain, 19200ULL) != 0u) && same(s_out + (lead * 2u), s_plain, 9600u) &&
                    (mix_peak(s_out + ((lead - 9600u) * 2u), 19200ULL) == 0u),
                "the song starts at the frame after the count, with the samples that it has with no count");
-    right = right && (session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ) &&
+    right = right && (session_read(&s_session, file_path("project.rson", path)) == PROJECT_READ) &&
             played(s_plain, 1u, 4800u, 0u) &&
-            (session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ) && played(s_out, 1u, 4800u, 1u);
+            (session_read(&s_session, file_path("project.rson", path)) == PROJECT_READ) && played(s_out, 1u, 4800u, 1u);
     check_that(right && !same(s_out, s_plain, 4800u), "a key sounds while the metronome counts");
 }
 
@@ -181,7 +181,7 @@ static void late_checked(void)
 static void record_checked(void)
 {
     char path[PATH_MAX_LEN];
-    int right = (session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ) &&
+    int right = (session_read(&s_session, file_path("project.rson", path)) == PROJECT_READ) &&
                 (session_located(&s_session, 4800ULL) == PROJECT_READ) &&
                 (session_keyed(&s_session, 1u) == PROJECT_READ);
     right = right && key_log_begun(&s_session.log, file_path("click.log", path));
