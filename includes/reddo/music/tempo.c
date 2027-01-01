@@ -7,6 +7,13 @@
 
 #define MICROS 1000000ULL
 
+embed_u64 cycle_frame(const MusicCycle *cycle, embed_u64 frame)
+{
+    return ((cycle->to == 0ULL) || (frame < cycle->to))
+               ? frame
+               : (cycle->from + ((frame - cycle->to) % (cycle->to - cycle->from)));
+}
+
 const MusicTempo *tempo_at(const MusicTempo *tempo, embed_u32 count, embed_u64 frame)
 {
     embed_u32 place = 0u;

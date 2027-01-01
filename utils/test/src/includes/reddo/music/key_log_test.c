@@ -118,6 +118,42 @@ static void punched_checked(void)
     key_log_ended(&s_log);
 }
 
+// A record over a cycle from 1000 to 1500 that starts at 800. The places of the log go on over the two turns
+static void passes_checked(void)
+{
+    static const MusicCycle s_cycle = {1000ULL, 1500ULL};
+    static const TakeKey s_played[] = {{.frame = 900u, .status = 0x90u, .first = 50u, .second = 90u},
+                                       {.frame = 950u, .status = 0x80u, .first = 50u},
+                                       {.frame = 1500u, .status = 0x90u, .first = 52u, .second = 91u},
+                                       {.frame = 1700u, .status = 0x80u, .first = 52u},
+                                       {.frame = 2100u, .status = 0x90u, .first = 54u, .second = 92u},
+                                       {.frame = 2150u, .status = 0x80u, .first = 54u}};
+    static const embed_u64 s_places[3] = {900ULL, 1000ULL, 1100ULL};
+    const KeyRange range = {.to = 6u, .end = 2200ULL};
+    char path[PATH_MAX_LEN];
+    KeyRange part = {0};
+    int right = key_log_begun(&s_log, file_path("passes.log", path));
+    for (embed_u32 at = 0u; right && (at < 6u); at += 1u)
+    {
+        right = key_log_put(&s_log, &s_played[at]);
+    }
+    for (embed_u32 pass = 0u; right && (pass < 3u); pass += 1u)
+    {
+        MusicTake take = {0};
+        TakeKey key = {0};
+        right = key_range_passed(&range, &s_cycle, pass, &part) && (key_log_read(&s_log, &part, &take) == TAKE_READ) &&
+                (take.key.count == 2ULL) && platform_array_read(&take.key, 0ULL, &key) &&
+                (key.first == (50u + (2u * pass))) && (key.frame == s_places[pass]);
+        take_ended(&take);
+    }
+    check_that(right && ((part.end - part.back) == 1200ULL) && !key_range_passed(&range, &s_cycle, 3ULL, &part),
+               "each pass of a cycle has its own keys, at their places in the song");
+    check_that(key_range_passed(&range, &(MusicCycle){0}, 0ULL, &part) && (part.end == range.end) &&
+                   !key_range_passed(&range, &(MusicCycle){0}, 1ULL, &part),
+               "a song with no cycle has one pass");
+    key_log_ended(&s_log);
+}
+
 static void refused_checked(void)
 {
     char path[PATH_MAX_LEN];
@@ -140,6 +176,7 @@ int program_main(int word_count, char **words)
     ranges_checked();
     early_checked();
     punched_checked();
+    passes_checked();
     refused_checked();
     return check_ended();
 }

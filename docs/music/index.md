@@ -86,6 +86,14 @@ Press I for Punch In and O for Punch Out, then put the cursor a little before th
 and the keys between the locators alone go into the track. In REAPER, Record mode: time selection auto punch in the
 Options menu does both.
 
+### Go around a part of the song
+
+Press the divide key of the number pad for Cycle, or R with the layout of REAPER. The song then goes around between the
+two locators with no gap. A record goes on over the passes, and the keys of each pass join those of the one before it.
+One Undo takes all of them back.
+
+A song that starts after the right locator plays on to its end. A cycle has 100 ms at the least.
+
 ### Keys without a record
 
 You played something good, and no record went on. Choose MIDI Retrospective Recording in the Transport menu, or press

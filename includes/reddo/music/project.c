@@ -501,6 +501,17 @@ void project_rested(MusicProject *project, embed_u32 rests)
     }
 }
 
+void project_cycled(MusicProject *project, const MusicCycle *cycle)
+{
+    for (embed_u32 at = 1u; at < project->mix.channels; at += 1u)
+    {
+        if (project->track[at] != EMBED_NULL)
+        {
+            project->track[at]->cycle = *cycle;
+        }
+    }
+}
+
 void project_keyed(MusicProject *project, embed_u32 channel)
 {
     project->live = 0u;

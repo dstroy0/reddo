@@ -188,6 +188,7 @@ static void studio_emptied(void)
     s_studio.end = 0ULL;
     s_studio.locator[STUDIO_LEFT] = 0ULL;
     s_studio.locator[STUDIO_RIGHT] = 0ULL;
+    s_studio.session.cycle = (MusicCycle){0};
 }
 
 int studio_opened(const char *path)
@@ -501,7 +502,14 @@ static int locator_set(const CommandRun *run)
         return 0;
     }
     s_studio.locator[run->what] = place;
-    return 1;
+    return studio_cycled(&s_studio);
+}
+
+static int cycled(const CommandRun *run)
+{
+    (void)run;
+    s_studio.cycles = !s_studio.cycles;
+    return studio_cycled(&s_studio);
 }
 
 static int locator_gone(const CommandRun *run)
@@ -932,6 +940,7 @@ static void decimal_put(VerbaLinea *line, int number)
 //   - the notes of its track, the changes that Undo and Redo have, and whether a change has no file.
 //   - whether the keys go into a take, the two switches of the metronome, and the frames that it counts first.
 //   - the frames of the two locators, and whether a record goes in and out at them.
+//   - whether the song goes around between them.
 static int told(const CommandRun *run)
 {
     (void)run;
@@ -974,7 +983,8 @@ static int told(const CommandRun *run)
                          (int)s_studio.locator[STUDIO_LEFT],
                          (int)s_studio.locator[STUDIO_RIGHT],
                          s_studio.punches[STUDIO_LEFT],
-                         s_studio.punches[STUDIO_RIGHT]};
+                         s_studio.punches[STUDIO_RIGHT],
+                         s_studio.cycles};
     VerbaLinea line = mmgr_line_over(s_studio.state, EMBED_SIZEOF(s_studio.state));
     for (unsigned int each = 0u; each < (EMBED_SIZEOF(state) / EMBED_SIZEOF(state[0])); each += 1u)
     {
@@ -1015,6 +1025,7 @@ static const StudioCommand s_commands[] = {
     {"go-to-right-locator", 0u, 1, locator_gone, STUDIO_RIGHT},
     {"set-left-locator", 0u, 1, locator_set, STUDIO_LEFT},
     {"set-right-locator", 0u, 1, locator_set, STUDIO_RIGHT},
+    {"cycle", 0u, 1, cycled, 0u},
     {"punch-in", 0u, 0, punched, STUDIO_LEFT},
     {"punch-out", 0u, 0, punched, STUDIO_RIGHT},
     {"auto-punch", 0u, 0, punched, STUDIO_LOCATORS},
@@ -1104,7 +1115,7 @@ int studio_command_lit(const char *name)
     }
     return ((command->run == laid) && (s_studio.which == command->what)) ||
            ((command->run == played) && (command->what == PLAY_STARTS) && (s_studio.session.rolls != 0u)) ||
-           ((command->run == recorded) && s_studio.recording) ||
+           ((command->run == recorded) && s_studio.recording) || ((command->run == cycled) && s_studio.cycles) ||
            ((command->run == punched) && ((command->what == STUDIO_RIGHT) || s_studio.punches[STUDIO_LEFT]) &&
             ((command->what == STUDIO_LEFT) || s_studio.punches[STUDIO_RIGHT])) ||
            ((command->run == clicked) &&

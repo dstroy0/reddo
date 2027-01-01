@@ -169,6 +169,35 @@ static void plays_checked(void)
     check_that(right, "the play and the render of a project are the same samples");
 }
 
+// A recording that goes around has each frame at its place of the song, with none left out at a turn. A song of notes
+// that goes around plays the same for calls of each length, and its later turns sound
+static void cycles_checked(void)
+{
+    static const MusicCycle s_sounds = {1000ULL, 5001ULL};
+    static const MusicCycle s_notes = {500ULL, 9011ULL};
+    int right = project_text("project 1\naudio 1 noise.wav\n") == PROJECT_READ;
+    project_cycled(&s_project, &s_sounds);
+    right = right && played(s_out, 777u);
+    for (embed_u32 at = 0u; right && (at < (PLAY_FRAMES * 2u)); at += 1u)
+    {
+        const embed_u64 from = cycle_frame(&s_sounds, at / 2u);
+        right = s_out[at] == ((embed_i32)s_sound[(from * 2ULL) + (at & 1u)] * 256);
+    }
+    check_that(right, "a recording goes around in its cycle bit for bit");
+    static const char s_text[] = "project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1\n";
+    right = project_text(s_text) == PROJECT_READ;
+    project_cycled(&s_project, &s_notes);
+    right = right && played(s_again, 0u) && (project_text(s_text) == PROJECT_READ);
+    project_cycled(&s_project, &s_notes);
+    right = right && played(s_out, 900u) && same();
+    embed_i32 loud = 0;
+    for (embed_u32 at = (PLAY_FRAMES - 8511u) * 2u; at < (PLAY_FRAMES * 2u); at += 1u)
+    {
+        loud |= s_out[at];
+    }
+    check_that(right && (loud != 0), "a song of notes goes around the same for calls of each length");
+}
+
 // A live instrument takes the messages of a song at its start, and it gives the samples of that song
 static void live_checked(void)
 {
@@ -319,6 +348,7 @@ int program_main(int word_count, char **words)
     routes_checked();
     effects_checked();
     plays_checked();
+    cycles_checked();
     instruments_checked();
     live_checked();
     compressor_checked();

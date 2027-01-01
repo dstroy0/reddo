@@ -23,6 +23,10 @@
 // record, for a person who wants them after all. They are from one open output, whose number is `late_open`. `opens`
 // counts the outputs.
 //
+// `cycle` is the part of the song that goes around, as a person wants it. `turns` is that of the output that is open,
+// and `late_turns` and `take_turns` are those of the two ranges. The places of the log go on over the turns. `heard` is
+// such a place too, where the last output closed.
+//
 // `punch_in` and `punch_out` are the frames of the song where the next take begins and ends. A `punch_out` of 0 is
 // none. `take_most` is the last frame that the take can have.
 //
@@ -63,6 +67,11 @@ typedef struct
     KeyRange late;
     embed_u32 opens;
     embed_u32 late_open;
+    MusicCycle cycle;
+    MusicCycle turns;
+    MusicCycle late_turns;
+    MusicCycle take_turns;
+    embed_u64 heard;
     embed_u64 punch_in;
     embed_u64 punch_out;
     embed_u64 take_most;
@@ -92,6 +101,9 @@ void session_counted(MusicSession *session, embed_u32 bars);
 // next one. A stop of the song, another place and another channel of the keys end it too. The answer is 0 where the
 // song does not go on, no channel takes keys or the log takes no more
 int session_recorded(MusicSession *session, embed_u32 records);
+// The song goes around in `cycle` from now on while it plays, or through to its end for one of zeros. A cycle below 100
+// ms is none, and a song that starts after its end plays on. The answer is a PROJECT_*
+embed_u32 session_cycled(MusicSession *session, const MusicCycle *cycle);
 // The frames where the next takes begin and end while the song goes on through them. 0 for `from` is a take from its
 // start on, and 0 for `to` is one up to its stop. A take that starts after `to` has no end there
 void session_punched(MusicSession *session, embed_u64 from, embed_u64 to);

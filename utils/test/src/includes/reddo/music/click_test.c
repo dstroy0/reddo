@@ -104,6 +104,30 @@ static int played(embed_i32 *out, embed_u32 bars, embed_u32 count, embed_u32 str
     return right;
 }
 
+// the clicks of a cycle of three beats, from the second one on, which starts at the third
+static void turns_checked(void)
+{
+    static const MusicCycle s_cycle = {QUICK, QUICK * 4ULL};
+    embed_u32 at[MOST];
+    embed_u32 strong[MOST];
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = s_out, .val = 0, .bytes = EMBED_SIZEOF(s_out));
+    click_begun(&s_click, s_tempo, 2u, QUICK * 2ULL, 0u);
+    s_click.sounds = 1u;
+    click_cycled(&s_click, &s_cycle);
+    for (embed_u32 made = 0u; made < OUT_FRAMES; made += 127u)
+    {
+        const embed_u32 left = OUT_FRAMES - made;
+        click_played(&s_click, s_out + (made * 2u), made, (left < 127u) ? left : 127u);
+    }
+    int right = clicks_found(OUT_FRAMES, at, strong) == (OUT_FRAMES / QUICK);
+    for (embed_u32 each = 0u; right && (each < (OUT_FRAMES / QUICK)); each += 1u)
+    {
+        // the first beat of the bar is outside the cycle
+        right = (at[each] == (each * QUICK)) && (strong[each] == 0u);
+    }
+    check_that(right, "the metronome goes around with the song");
+}
+
 static int same(const embed_i32 *one, const embed_i32 *other, embed_u32 count)
 {
     return EMBED_CALL(memor.cmp, MemoriaCfg, .src = one, .other = other,
@@ -238,6 +262,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     check_folder("click", s_folder);
     beats_checked();
+    turns_checked();
     counts_checked();
     record_checked();
     session_ended(&s_session);

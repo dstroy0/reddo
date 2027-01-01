@@ -13,6 +13,7 @@
 #include "midi.h"
 #include "mix.h"
 #include "synth.h"
+#include "tempo.h"
 
 // The answers of the read of a project and of its tracks, which go on from those of a file (music_files.h). A song that
 // is no whole MIDI file, a sound set that does not read, and a recording that does not read. Then a recording at
@@ -45,6 +46,8 @@
 // instrument that takes the messages of a MIDI port. Such an instrument can have a song too.
 //
 // `rests` is 1 for a track whose song stays at its place. The sounds that began still go on, and new keys sound.
+// `cycle` is the part of the song that goes around, and the track turns at its end by itself. An instrument lifts the
+// keys of its song there, and the sounds fade on.
 // `sounding` has a bit for each key that the song has down in the module, two words for each channel of MIDI
 //
 // An audio track has its recording, which starts at the frame `start`. An effect has a module, whose voices do not
@@ -62,6 +65,7 @@ typedef struct
     embed_u32 other_port;
     embed_u32 live;
     embed_u32 rests;
+    MusicCycle cycle;
     embed_u64 sounding[TRACK_MIDI_CHANNELS][2];
     embed_u32 macro;
     embed_i32 piece[SYNTH_BLOCK * SYNTH_SIDES];

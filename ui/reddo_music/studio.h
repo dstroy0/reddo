@@ -236,7 +236,7 @@ typedef struct
 //
 // `recording` is 1 while the keys go into a take for the track of `record_channel`. `locator` has the frames of the
 // left and of the right locator. `punches` is 1 for each of the two where a record goes in or out. It
-// counts while the right one is after the left one.
+// counts while the right one is after the left one. `cycles` is 1 where the song goes around between the two.
 //
 // `warned` is 1 after a close that changes with no file stopped. The next close goes on.
 //
@@ -273,6 +273,7 @@ typedef struct
     embed_u32 record_channel;
     embed_u64 locator[STUDIO_LOCATORS];
     int punches[STUDIO_LOCATORS];
+    int cycles;
     unsigned int held;
     unsigned int held_at;
     int held_x;
@@ -361,6 +362,8 @@ void studio_shadows_begun(Studio *at);
 // The record of keys (studio_record.c), on or off. At its end the notes go into the song of the track. The second one
 // looks for a take that the session ended
 int studio_recorded(Studio *at);
+// the cycle of the session, as the locators and the switch have it. Each change of them comes before this call
+int studio_cycled(Studio *at);
 // the keys that came with no record (session_remembered) into the song of the selected track
 int studio_remembered(Studio *at);
 int studio_record_watched(Studio *at);

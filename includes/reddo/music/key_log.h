@@ -6,6 +6,7 @@
 #ifndef REDDO_KEY_LOG_H
 #define REDDO_KEY_LOG_H
 #include "take.h"
+#include "tempo.h"
 #include "text/file_paging/file_paging.h"
 
 // the messages that wait for one write
@@ -24,13 +25,14 @@ typedef struct
 
 // The messages from the number `from` to before the number `to`, as they sound from the frame `start` of the song to
 // the frame `end`. One before `start` counts as early (TakeKey), and one after `end` does not count. Those that are
-// still down end there
+// still down end there. Then `back` frames come off each place, as for a pass of a song that goes around
 typedef struct
 {
     embed_u64 from;
     embed_u64 to;
     embed_u64 start;
     embed_u64 end;
+    embed_u64 back;
 } KeyRange;
 
 // the log with no message yet, whose file goes to `path`. The first write makes the file. The answer is 0 where the
@@ -42,6 +44,9 @@ embed_u64 key_log_count(const KeyLog *log);
 int key_log_put(KeyLog *log, const TakeKey *key);
 // the messages that wait, into the file. The answer is 0 where the log takes no more
 int key_log_settled(KeyLog *log);
+// The pass `pass` of `range`, from 0 on, in a song that goes around in `cycle`, into `out`. The places of the log go on
+// over the turns. The answer is 0 past the last pass
+int key_range_passed(const KeyRange *range, const MusicCycle *cycle, embed_u64 pass, KeyRange *out);
 // The messages of `range` after those of `take` (take_heard). The answer is a TAKE_*
 unsigned int key_log_read(KeyLog *log, const KeyRange *range, MusicTake *take);
 // the log given back, and its file removed

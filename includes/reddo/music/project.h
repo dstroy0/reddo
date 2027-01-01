@@ -54,6 +54,9 @@ embed_u32 project_started(MusicProject *project);
 embed_u32 project_located(MusicProject *project, embed_u64 frame);
 // The song of `project` stays at its place, where `rests` is 1, or goes on. Keys still sound
 void project_rested(MusicProject *project, embed_u32 rests);
+// Each track goes around in `cycle` from now on, or through the whole song for one of zeros. The place of the project
+// is before its end
+void project_cycled(MusicProject *project, const MusicCycle *cycle);
 // The instrument on the channel `channel` takes the messages of a MIDI port, next to the live instruments of the
 // project. It takes those of each channel of MIDI as its own, as a keyboard has one channel for each instrument.
 // MIX_MASTER is for none

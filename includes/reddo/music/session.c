@@ -13,6 +13,8 @@
 // the rest of the thread that feeds the ring, a small part of the ring, and the time that an output has to start
 #define FEED_MS 10u
 #define START_NS 5000000000ULL
+// the shortest cycle, 100 ms
+#define CYCLE_LEAST (SYNTH_RATE / 10u)
 // the frames of the pause that ends the keys with no record, 30 seconds as in Cubase
 #define LATE_PAUSE (30ULL * SYNTH_RATE)
 // the frames of the buffer of the output under the keys, 10 ms
@@ -94,6 +96,7 @@ static void late_begun(MusicSession *session, embed_u64 frame)
         session->late.from = key_log_count(&session->log);
     }
     session->late_open = session->opens;
+    session->late_turns = session->turns;
     session->late.end = frame;
 }
 
@@ -130,7 +133,7 @@ static void take_over(MusicSession *session)
 {
     if (session->records != 0u)
     {
-        take_closed(session, session_place(session));
+        take_closed(session, (session->sounds != 0u) ? heard_to(session) : session->heard);
     }
 }
 
@@ -152,6 +155,7 @@ static void sound_closed(MusicSession *session)
         return;
     }
     const embed_u64 place = session_place(session);
+    const embed_u64 heard = heard_to(session);
     EMBED_CALL(audio_device.closed, AudioDeviceCfg, .device = &session->device);
     if (session->feeds != 0u)
     {
@@ -172,6 +176,8 @@ static void sound_closed(MusicSession *session)
     keys_taken(session);
     late_ended(session);
     play_ended(&session->play);
+    session->heard = heard;
+    session->turns = (MusicCycle){0};
     session->lead = 0ULL;
     session->place = place;
     session->sounds = 0u;
@@ -198,10 +204,13 @@ static embed_u32 sound_opened(MusicSession *session)
     {
         click_begun(&session->play.click, session->tempo, session->tempos, session->place, bars);
         session->play.click.sounds = session->clicks;
+        session->turns = (session->place < session->cycle.to) ? session->cycle : (MusicCycle){0};
+        click_cycled(&session->play.click, &session->turns);
         session->lead = session->play.click.lead;
     }
     if (answer == PROJECT_READ)
     {
+        project_cycled(project, &session->turns);
         project_arrived(project);
         play_filled(&session->play);
         (void)EMBED_ATOMIC_EXCHANGE_32(&session->stops, 0u);
@@ -322,10 +331,24 @@ int session_recorded(MusicSession *session, embed_u32 records)
     if ((records != 0u) && can)
     {
         session->take = (KeyRange){.from = key_log_count(&session->log), .start = session->punch_in};
-        session->take_most = (session->punch_out > session_place(session)) ? session->punch_out : ~0ULL;
+        session->take_most = (session->punch_out > heard_to(session)) ? session->punch_out : ~0ULL;
+        session->take_turns = session->turns;
     }
     session->records = ((records != 0u) && can) ? 1u : 0u;
     return can || (records == 0u);
+}
+
+embed_u32 session_cycled(MusicSession *session, const MusicCycle *cycle)
+{
+    const int goes = cycle->to >= (cycle->from + CYCLE_LEAST);
+    const MusicCycle next = goes ? *cycle : (MusicCycle){0};
+    if ((next.from == session->cycle.from) && (next.to == session->cycle.to))
+    {
+        return PROJECT_READ;
+    }
+    session->cycle = next;
+    // the tracks have the cycle of a play from its start on
+    return (session->rolls != 0u) ? session_located(session, session_place(session)) : PROJECT_READ;
 }
 
 void session_punched(MusicSession *session, embed_u64 from, embed_u64 to)
@@ -529,9 +552,8 @@ int session_struck(MusicSession *session, embed_u32 status, embed_u32 first, emb
 
 embed_u64 session_place(const MusicSession *session)
 {
-    const embed_u64 given =
-        ((session->sounds != 0u) && (session->rolls != 0u)) ? EMBED_ATOMIC_LOAD(&session->device.given) : 0u;
-    return session->place + ((given > session->lead) ? (given - session->lead) : 0ULL);
+    return ((session->sounds != 0u) && (session->rolls != 0u)) ? cycle_frame(&session->turns, heard_to(session))
+                                                               : session->place;
 }
 
 embed_u32 session_watched(MusicSession *session)
@@ -542,7 +564,7 @@ embed_u32 session_watched(MusicSession *session)
     }
     songs_settled(session, 0);
     keys_taken(session);
-    if ((session->records != 0u) && (session_place(session) >= session->take_most))
+    if ((session->records != 0u) && (heard_to(session) >= session->take_most))
     {
         take_over(session);
     }

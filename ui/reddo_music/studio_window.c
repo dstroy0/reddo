@@ -246,6 +246,7 @@ static void pressed(ReddoShell *shell, Studio *at, const Input *input)
         {
             at->locator[((input->mods & MOD_CONTROL) != 0u) ? STUDIO_LEFT : STUDIO_RIGHT] =
                 at->from + ((embed_u64)(input->x - spot.rect.x) * at->zoom);
+            (void)studio_cycled(at);
             shell->owed = 1;
             return;
         }

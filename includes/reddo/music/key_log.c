@@ -61,7 +61,25 @@ static int key_ranged(const KeyRange *range, MusicTake *take, TakeKey key)
         key.early = 1u;
         key.frame = range->start;
     }
+    key.frame -= range->back;
     return take_heard(take, &key);
+}
+
+int key_range_passed(const KeyRange *range, const MusicCycle *cycle, embed_u64 pass, KeyRange *out)
+{
+    *out = *range;
+    if (cycle->to == 0ULL)
+    {
+        return pass == 0ULL;
+    }
+    const embed_u64 length = cycle->to - cycle->from;
+    const embed_u64 from = (pass == 0ULL) ? 0ULL : (cycle->to + ((pass - 1ULL) * length));
+    const embed_u64 to = cycle->to + (pass * length);
+    out->start = (range->start > from) ? range->start : from;
+    // a key at the turn is the first one of the next pass alone
+    out->end = (range->end < to) ? range->end : (to - 1ULL);
+    out->back = pass * length;
+    return (pass == 0ULL) || (from < range->end);
 }
 
 unsigned int key_log_read(KeyLog *log, const KeyRange *range, MusicTake *take)

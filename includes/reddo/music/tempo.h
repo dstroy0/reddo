@@ -19,6 +19,15 @@ typedef struct
     embed_u32 micros;
 } MusicTempo;
 
+// A part of a song that goes around: from the frame `from` to before the frame `to`. One of zeros is none
+typedef struct
+{
+    embed_u64 from;
+    embed_u64 to;
+} MusicCycle;
+
+// the frame of the song where a play is that came to `frame` with no turn of `cycle`
+embed_u64 cycle_frame(const MusicCycle *cycle, embed_u64 frame);
 // The tempos of `song`, whose times are in frames, into `tempo`, TEMPOS_MOST at most. The first one is from the frame 0
 // on, and it is there for no song too. The answer is their count
 embed_u32 tempos_read(const MidiSong *song, MusicTempo *tempo);

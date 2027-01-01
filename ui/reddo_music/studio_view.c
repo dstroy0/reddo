@@ -319,7 +319,7 @@ static void ruler_drawn(Studio *at)
     {
         const int left = frame_pixel(at, at->locator[STUDIO_LEFT]);
         reddo_shell_box((Rect){left, ruler.y, frame_pixel(at, at->locator[STUDIO_RIGHT]) - left, ruler.height}, ruler,
-                        palette->selection);
+                        at->cycles ? palette->signal : palette->selection);
     }
     const embed_u64 end = at->from + ((embed_u64)events.width * at->zoom);
     const embed_u64 bar = (embed_u64)BAR_QUARTERS * STUDIO_QUARTER;

@@ -28,6 +28,16 @@ static embed_u64 due_at(const MusicClick *click, embed_u64 next)
     return frame - (before * click->micros * SYNTH_RATE / MICROS);
 }
 
+// the first beat from the place of the click on
+static void first_found(MusicClick *click)
+{
+    click->first = tempo_quarters(click->tempo, click->tempos, click->place) / TEMPO_QUARTER;
+    while (tempo_frame(click->tempo, click->tempos, click->first * TEMPO_QUARTER) < click->place)
+    {
+        click->first += 1ULL;
+    }
+}
+
 void click_begun(MusicClick *click, const MusicTempo *tempo, embed_u32 tempos, embed_u64 place, embed_u32 bars)
 {
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = click->tempo, .src = tempo, .bytes = tempos * EMBED_SIZEOF(MusicTempo));
@@ -36,20 +46,39 @@ void click_begun(MusicClick *click, const MusicTempo *tempo, embed_u32 tempos, e
     click->micros = tempo_at(tempo, tempos, place)->micros;
     click->beats = bars * TEMPO_BAR;
     click->lead = (embed_u64)click->beats * click->micros * SYNTH_RATE / MICROS;
-    click->first = tempo_quarters(tempo, tempos, place) / TEMPO_QUARTER;
-    while (tempo_frame(tempo, tempos, click->first * TEMPO_QUARTER) < place)
-    {
-        click->first += 1ULL;
-    }
+    first_found(click);
     click->next = 0ULL;
     click->due = due_at(click, 0ULL);
     click->age = CLICK_FRAMES;
+    click->turn = 0ULL;
+}
+
+void click_cycled(MusicClick *click, const MusicCycle *cycle)
+{
+    click->cycle = *cycle;
+    click->turn = (cycle->to != 0ULL) ? (click->lead + (cycle->to - click->place)) : 0ULL;
+}
+
+// the song at the start of its cycle again, at the frame `turn` of the play
+static void click_turned(MusicClick *click)
+{
+    click->place = click->cycle.from;
+    click->lead = click->turn;
+    click->beats = 0u;
+    click->next = 0ULL;
+    first_found(click);
+    click->due = due_at(click, 0ULL);
+    click->turn += click->cycle.to - click->cycle.from;
 }
 
 void click_played(MusicClick *click, embed_i32 *out, embed_u64 made, embed_u32 count)
 {
     for (embed_u32 at = 0u; (click->tempos != 0u) && (at < count); at += 1u)
     {
+        if ((click->turn != 0ULL) && ((made + at) == click->turn))
+        {
+            click_turned(click);
+        }
         if ((made + at) == click->due)
         {
             if ((click->next < click->beats) || (click->sounds != 0u))

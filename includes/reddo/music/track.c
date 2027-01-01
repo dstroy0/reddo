@@ -10,12 +10,16 @@
 #include "platform/platform.h"
 
 // the bytes of a MIDI file at most
+// the controllers of the two pedals that hold keys
+#define PEDAL_SUSTAIN 64u
+#define PEDAL_SOSTENUTO 66u
 #define SONG_MOST (256ULL << 20u)
 #define FINER (1LL << MIX_FINER_BITS)
 // the message of a program change and those of a note, with no channel
 #define MIDI_PROGRAM 0xc0u
 #define MIDI_NOTE_OFF 0x80u
 #define MIDI_NOTE_ON 0x90u
+#define MIDI_CONTROL 0xb0u
 
 // a module for `track`, new and with the sounds of `set`
 static embed_u32 module_made(MusicTrack *track, ToneSet *set)
@@ -302,6 +306,41 @@ void track_located(MusicTrack *track, embed_u64 frame)
     track_keyed(track, track->live);
 }
 
+// The song of `track` from the start of its cycle again. Its keys and its pedals go up. Each controller gets the value
+// that the song has there
+static void track_turned(MusicTrack *track)
+{
+    const MidiSong *const song = &track->song;
+    for (embed_u32 channel = 0u; channel < TRACK_MIDI_CHANNELS; channel += 1u)
+    {
+        for (embed_u32 word = 0u; word < 2u; word += 1u)
+        {
+            for (embed_u64 keys = track->sounding[channel][word]; keys != 0ULL; keys &= keys - 1ULL)
+            {
+                key_lifted(track, channel, (word * 64u) + (embed_u32)EMBED_CALL(clz.trail, ClzCfg, .val = keys));
+            }
+        }
+        if ((track->channel == TRACK_EACH_CHANNEL) || (track->channel == channel))
+        {
+            synth_message(track->synth, MIDI_CONTROL | channel, PEDAL_SUSTAIN, 0u);
+            synth_message(track->synth, MIDI_CONTROL | channel, PEDAL_SOSTENUTO, 0u);
+        }
+    }
+    track->at = track->cycle.from;
+    track->event = 0u;
+    while ((track->event < song->count) && (song->events[track->event].time < track->at))
+    {
+        const MidiEvent *const event = &song->events[track->event];
+        const embed_u32 kind = event->status & 0xf0u;
+        // a reset of the module would cut the sounds that fade
+        if ((kind != MIDI_NOTE_OFF) && (kind != MIDI_NOTE_ON) && (event->status != MIDI_EXCLUSIVE))
+        {
+            event_put(track, event);
+        }
+        track->event += 1u;
+    }
+}
+
 // The next block of the module of `track`. It stops at the next event and at the end of the song, and thus each block
 // has the place that the song gives it
 static void piece_made(MusicTrack *track)
@@ -313,6 +352,10 @@ static void piece_made(MusicTrack *track)
         track->piece_count = SYNTH_BLOCK;
         synth_played(track->synth, track->piece, SYNTH_BLOCK);
         return;
+    }
+    if ((track->cycle.to != 0ULL) && (track->at == track->cycle.to))
+    {
+        track_turned(track);
     }
     while ((track->event < song->count) && (song->events[track->event].time <= track->at))
     {
@@ -328,6 +371,11 @@ static void piece_made(MusicTrack *track)
     if (track->at < song->end)
     {
         const embed_u64 left = song->end - track->at;
+        run = (left < run) ? left : run;
+    }
+    if (track->at < track->cycle.to)
+    {
+        const embed_u64 left = track->cycle.to - track->at;
         run = (left < run) ? left : run;
     }
     track->piece_from = 0u;
@@ -365,18 +413,26 @@ static int audio_played(MusicTrack *track, embed_i64 *const side[SYNTH_SIDES], e
     }
     const ToneSample *const sample = &track->sample;
     const embed_u64 end = track_end(track);
-    const embed_u64 stop = ((track->at + count) < end) ? (track->at + count) : end;
     embed_i32 loud = 0;
-    for (embed_u64 at = (track->at > track->start) ? track->at : track->start; at < stop; at += 1ULL)
+    for (embed_u32 done = 0u; done < count;)
     {
-        const embed_i32 *const frame = &sample->frames[(at - track->start) * sample->channels];
-        // a recording of one channel goes to both sides
-        const embed_i32 right = frame[sample->channels - 1u];
-        side[0][at - track->at] += frame[0] * FINER;
-        side[1][at - track->at] += right * FINER;
-        loud |= frame[0] | right;
+        track->at = ((track->cycle.to != 0ULL) && (track->at == track->cycle.to)) ? track->cycle.from : track->at;
+        const embed_u64 left = (track->at < track->cycle.to) ? (track->cycle.to - track->at) : count;
+        // the run is at most `count`
+        const embed_u32 run = (left < (count - done)) ? (embed_u32)left : (count - done);
+        const embed_u64 stop = ((track->at + run) < end) ? (track->at + run) : end;
+        for (embed_u64 at = (track->at > track->start) ? track->at : track->start; at < stop; at += 1ULL)
+        {
+            const embed_i32 *const frame = &sample->frames[(at - track->start) * sample->channels];
+            // a recording of one channel goes to both sides
+            const embed_i32 right = frame[sample->channels - 1u];
+            side[0][done + (at - track->at)] += frame[0] * FINER;
+            side[1][done + (at - track->at)] += right * FINER;
+            loud |= frame[0] | right;
+        }
+        track->at += run;
+        done += run;
     }
-    track->at += count;
     return loud != 0;
 }
 

@@ -192,7 +192,9 @@ void play_filled(MusicPlay *play)
             click_played(&play->click, frames, play->made - play->frames, play->frames);
             EMBED_CALL(anularis.seg_publish, AnularisCfg, .ring = &play->ring);
             play->quiet = (silent && (play->made > end)) ? (play->quiet + play->frames) : 0ULL;
-            last = (play->quiet >= PROJECT_QUIET_FRAMES) || (play->made >= (end + PROJECT_TAIL_FRAMES));
+            // a song that goes around has no end
+            last = (play->click.turn == 0ULL) &&
+                   ((play->quiet >= PROJECT_QUIET_FRAMES) || (play->made >= (end + PROJECT_TAIL_FRAMES)));
         }
         if (last)
         {

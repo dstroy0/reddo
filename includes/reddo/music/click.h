@@ -13,6 +13,8 @@
 // beat from `place` on is `first`. `beats` is the count of the beats before that one, whole bars of them, and each has
 // `micros` microseconds.
 //
+// `cycle` is the part of the song that goes around, and `turn` is the frame of the play where it starts again, or 0.
+//
 // `next` is the number of the next click of the play, and `due` is its frame there. `age` counts the frames of the
 // click that sounds, and `level` is its loudness there. `strong` is 1 for the first beat of a bar
 typedef struct
@@ -25,6 +27,8 @@ typedef struct
     embed_u64 first;
     embed_u32 beats;
     embed_u32 micros;
+    MusicCycle cycle;
+    embed_u64 turn;
     embed_u64 next;
     embed_u64 due;
     embed_u32 age;
@@ -35,6 +39,8 @@ typedef struct
 // `click` for a play from the frame `place` of a song on, with `bars` bars before it. The song has the `tempos` tempos
 // at `tempo`
 void click_begun(MusicClick *click, const MusicTempo *tempo, embed_u32 tempos, embed_u64 place, embed_u32 bars);
+// the click goes around in `cycle`, whose end is after the place of the play. It comes after click_begun
+void click_cycled(MusicClick *click, const MusicCycle *cycle);
 // the click into the `count` frames at `out`, which come after the first `made` ones of the play
 void click_played(MusicClick *click, embed_i32 *out, embed_u64 made, embed_u32 count);
 
