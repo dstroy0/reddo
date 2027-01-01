@@ -113,6 +113,8 @@ embed_u32 mix_ready(Mix *mix);
 // The next `count` frames of the master into `out`, the left and then the right sample of each, as synth_played gives
 // them. The answer is MIX_READY, or MIX_NO_CELL where the temporary tier has no cell for the work of the call
 embed_u32 mix_played(Mix *mix, embed_i32 *out, embed_u32 count);
+// the largest of the `count` samples at `samples`, with no sign
+embed_u32 mix_peak(const embed_i32 *samples, embed_u64 count);
 // the lines of `mix` back to the pool
 void mix_ended(Mix *mix);
 

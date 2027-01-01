@@ -9,12 +9,8 @@
 #include "endian/endian.h"
 #include "memoria_operor/memoria_operor.h"
 #include "music_rules.h"
+#include "play.h"
 
-// the most frames after the last event, and those of one step of the wait for silence
-#define TAIL_FRAMES (12u * SYNTH_RATE)
-#define QUIET_FRAMES (SYNTH_RATE / 4u)
-// the largest sample of a silent step, near -96 dB
-#define QUIET_PEAK 128u
 // the top of a sample of 24 bits, and the largest one of a song that came down, 0.3 dB below it
 #define SAMPLE_TOP 0x7fffffu
 #define SAMPLE_DOWN 8103830u
@@ -26,20 +22,6 @@
 #define WAVE_MOST 0xffffff00ULL
 // the frames of one write
 #define WRITE_FRAMES 4096u
-
-// the largest of the `count` samples at `samples`, with no sign
-static embed_u32 peak_of(const embed_i32 *samples, embed_u64 count)
-{
-    embed_u32 peak = 0u;
-    for (embed_u64 at = 0ULL; at < count; at += 1ULL)
-    {
-        const embed_i32 value = samples[at];
-        // no sample is the least number of 32 bits, as the sum of all voices is far below it
-        const embed_u32 size = (embed_u32)((value < 0) ? -value : value);
-        peak = (size > peak) ? size : peak;
-    }
-    return peak;
-}
 
 // the number `value` of `width` bytes, low byte first, at `at` of `out`
 static void number_put(embed_u8 *out, embed_u32 at, embed_u64 value, mmgr_endian_width width)
@@ -129,26 +111,20 @@ static embed_u32 run_played(MusicProject *project, embed_i32 *frames, embed_u64 
 // the sound of `project` into `frames`, without the frames that its late work holds it back
 static embed_u32 sound_played(MusicRender *render, MusicProject *project, embed_i32 *frames)
 {
-    embed_u32 answer = PROJECT_READ;
-    for (embed_u32 late = 0u; (answer == PROJECT_READ) && (late < project->mix.late);)
-    {
-        const embed_u32 left = project->mix.late - late;
-        const embed_u32 run = (left < QUIET_FRAMES) ? left : QUIET_FRAMES;
-        // the first frames of the song go over these
-        answer = run_played(project, frames, 0ULL, run);
-        late += run;
-    }
+    embed_u32 answer = project_started(project);
     embed_u64 done = project_end(project);
     answer = (answer == PROJECT_READ) ? run_played(project, frames, 0ULL, done) : answer;
     int quiet = 0;
-    for (embed_u32 tail = 0u; (answer == PROJECT_READ) && !quiet && (tail < TAIL_FRAMES); tail += QUIET_FRAMES)
+    for (embed_u32 tail = 0u; (answer == PROJECT_READ) && !quiet && (tail < PROJECT_TAIL_FRAMES);
+         tail += PROJECT_QUIET_FRAMES)
     {
-        answer = run_played(project, frames, done, QUIET_FRAMES);
-        quiet = peak_of(frames + (done * SYNTH_SIDES), (embed_u64)QUIET_FRAMES * SYNTH_SIDES) < QUIET_PEAK;
-        done += QUIET_FRAMES;
+        answer = run_played(project, frames, done, PROJECT_QUIET_FRAMES);
+        quiet =
+            mix_peak(frames + (done * SYNTH_SIDES), (embed_u64)PROJECT_QUIET_FRAMES * SYNTH_SIDES) < PROJECT_QUIET_PEAK;
+        done += PROJECT_QUIET_FRAMES;
     }
     render->frames = done;
-    render->peak = peak_of(frames, done * SYNTH_SIDES);
+    render->peak = mix_peak(frames, done * SYNTH_SIDES);
     return answer;
 }
 
@@ -179,10 +155,15 @@ static embed_u32 modules_told(MusicRender *render, const MusicProject *project)
     return PROJECT_READ;
 }
 
-// the sound of `project`, which read, into the file of `render`
+// the sound of `project`, which read, into the file of `render`, or on the output of the system for no file
 static embed_u32 project_rendered(MusicRender *render, MusicProject *project)
 {
-    const embed_u64 most = project_end(project) + TAIL_FRAMES + QUIET_FRAMES;
+    if (render->out == EMBED_NULL)
+    {
+        const embed_u32 played = music_played(render, project);
+        return (played == PROJECT_READ) ? modules_told(render, project) : played;
+    }
+    const embed_u64 most = project_end(project) + PROJECT_TAIL_FRAMES + PROJECT_QUIET_FRAMES;
     embed_i32 *const frames =
         (embed_i32 *)g_platform_guard->persistent_buf_alloc(most * SYNTH_SIDES * EMBED_SIZEOF(embed_i32), g_game_owner);
     if (frames == EMBED_NULL)

@@ -468,6 +468,19 @@ embed_u32 mix_played(Mix *mix, embed_i32 *out, embed_u32 count)
     return whole ? MIX_READY : MIX_NO_CELL;
 }
 
+embed_u32 mix_peak(const embed_i32 *samples, embed_u64 count)
+{
+    embed_u32 peak = 0u;
+    for (embed_u64 at = 0ULL; at < count; at += 1ULL)
+    {
+        const embed_i32 value = samples[at];
+        // no sample is the least number of 32 bits, as the sum of all voices is far below it
+        const embed_u32 size = (embed_u32)((value < 0) ? -value : value);
+        peak = (size > peak) ? size : peak;
+    }
+    return peak;
+}
+
 void mix_ended(Mix *mix)
 {
     if (mix->lines != EMBED_NULL)

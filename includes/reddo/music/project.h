@@ -13,6 +13,12 @@
 // the sound sets of a project at most
 #define PROJECT_SETS 16u
 
+// After its last track a project goes on until PROJECT_QUIET_FRAMES frames are silent, and PROJECT_TAIL_FRAMES frames
+// at most. A silent frame stays below PROJECT_QUIET_PEAK, near -96 dB
+#define PROJECT_TAIL_FRAMES (12u * SYNTH_RATE)
+#define PROJECT_QUIET_FRAMES (SYNTH_RATE / 4u)
+#define PROJECT_QUIET_PEAK 128u
+
 // A project: its mix, and the track of each channel. `kind` is TRACK_NONE for a channel that it does not have, and
 // `out` is the feed of the output of a channel. Then come the sound sets.
 //
@@ -33,6 +39,8 @@ typedef struct
 embed_u32 project_read(MusicProject *project, const char *path);
 // the project with one instrument alone, for the song at `song` and the sound set at `sounds`
 embed_u32 project_plain(MusicProject *project, const char *song, const char *sounds);
+// The start of `project`: the frames by which its late work holds it back go away. The answer is that of project_played
+embed_u32 project_started(MusicProject *project);
 // The next `count` frames of `project` into `out`, as mix_played gives them. The answer is PROJECT_READ or
 // PROJECT_NO_CELL
 embed_u32 project_played(MusicProject *project, embed_i32 *out, embed_u32 count);

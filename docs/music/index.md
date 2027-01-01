@@ -8,7 +8,8 @@ ui/reddo_music/build.sh
 rpro --run render song.mid sounds.txt song.wav
 ```
 
-`rpro --run mix` plays a project, which has more than one track. See [A project](#a-project).
+`rpro --run mix` renders a project, which has more than one track, and `rpro --run play` plays it on your speakers. See
+[A project](#a-project).
 
 The module takes the controller 84 too, which gives the next note the key that it glides from. Where that key sounds, its
 voice goes on and moves to the new key.
@@ -22,8 +23,18 @@ A project is a text with the channels of a mixer. A channel plays a MIDI file, a
 for other channels.
 
 ```sh
+rpro --run play project.txt
 rpro --run mix project.txt song.wav
 ```
+
+`play` uses the default output of the system. It has the same samples as the file of `mix`, in 16 bits with dither. A
+file that is too loud comes down as a whole, but a play can not know its loudest sample. Such samples stay at the top,
+and `rpro` prints their count. Pull the master down then, as in `level 0 -3`.
+
+A project that is too much work for the processors makes gaps. `rpro` prints the count of the late frames.
+
+On Linux the sound goes to the sound server of the desktop, which is PipeWire or PulseAudio. With no server it goes to
+the first device of ALSA that takes 16 bits at 48000 Hz.
 
 ```
 project 1

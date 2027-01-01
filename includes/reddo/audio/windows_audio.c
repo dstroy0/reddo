@@ -116,7 +116,7 @@ static void windows_audio_played(AudioDevice *device, WindowsAudio *output)
         if (going)
         {
             // the buffer of the output holds `room` frames of two samples of 16 bits, as the format gives
-            EMBED_CALL(audio.mixed, AudioCfg, .mixer = device->mixer, .out = (embed_i16 *)(void *)out, .count = room);
+            audio_device_mixed(device, (embed_i16 *)(void *)out, room);
             going = SUCCEEDED(IAudioRenderClient_ReleaseBuffer(output->render, room, 0u));
             (void)EMBED_ATOMIC_ADD_32(&device->given, going ? room : 0u);
         }
@@ -174,7 +174,6 @@ static void windows_audio_run(void *context)
 unsigned int audio_device_opened(const AudioDeviceCfg *args)
 {
     AudioDevice *const device = args->device;
-    device->mixer = args->mixer;
     audio_device_named(args);
     device->output = EMBED_NULL;
     (void)EMBED_ATOMIC_EXCHANGE_32(&device->stopped, 0u);

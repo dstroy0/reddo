@@ -371,6 +371,26 @@ embed_u32 project_played(MusicProject *project, embed_i32 *out, embed_u32 count)
     return (mix_played(&project->mix, out, count) == MIX_READY) ? PROJECT_READ : PROJECT_NO_CELL;
 }
 
+embed_u32 project_started(MusicProject *project)
+{
+    embed_i32 *const away = (embed_i32 *)g_platform_guard->temporary_buf_alloc(
+        MIX_BLOCK * MIX_SIDES * EMBED_SIZEOF(embed_i32), g_game_owner);
+    if (away == EMBED_NULL)
+    {
+        return PROJECT_NO_CELL;
+    }
+    embed_u32 answer = PROJECT_READ;
+    for (embed_u32 late = 0u; (answer == PROJECT_READ) && (late < project->mix.late);)
+    {
+        const embed_u32 left = project->mix.late - late;
+        const embed_u32 run = (left < MIX_BLOCK) ? left : MIX_BLOCK;
+        answer = project_played(project, away, run);
+        late += run;
+    }
+    g_platform_guard->buf_release(away, g_game_owner);
+    return answer;
+}
+
 embed_u64 project_end(const MusicProject *project)
 {
     embed_u64 end = 0ULL;

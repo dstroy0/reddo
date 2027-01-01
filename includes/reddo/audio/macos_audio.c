@@ -89,8 +89,7 @@ static OSStatus macos_audio_rendered(void *context, AudioUnitRenderActionFlags *
     AudioDevice *const device = (AudioDevice *)context;
     const UInt32 room = buffers->mBuffers[0].mDataByteSize / MACOS_AUDIO_FRAME_BYTES;
     const UInt32 count = (frames < room) ? frames : room;
-    EMBED_CALL(audio.mixed, AudioCfg, .mixer = device->mixer, .out = (embed_i16 *)buffers->mBuffers[0].mData,
-               .count = count);
+    audio_device_mixed(device, (embed_i16 *)buffers->mBuffers[0].mData, count);
     (void)EMBED_ATOMIC_ADD_32(&device->given, count);
     return noErr;
 }
@@ -106,7 +105,6 @@ static void macos_audio_ended(AudioComponentInstance unit)
 unsigned int audio_device_opened(const AudioDeviceCfg *args)
 {
     AudioDevice *const device = args->device;
-    device->mixer = args->mixer;
     audio_device_named(args);
     // the unit of one output is another kind of unit than that of the default one
     const AudioObjectID own = macos_audio_found(device->id);

@@ -9,6 +9,11 @@
       "label": "music.help.mix",
       "command": "--run mix",
       "args": "<project> <wave>"
+    },
+    {
+      "label": "music.help.play",
+      "command": "--run play",
+      "args": "<project>"
     }
   ],
   "menus": []

@@ -1,15 +1,18 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// linux_audio.c: the device of Linux (audio_device.h). It plays on the PCM devices of ALSA in the kernel, with no
-// library. The thread of the device opens the output of the id of the device, which is its path. With no id it
-// opens the first device for output, /dev/snd/pcmC0D0p, then the next card where one refuses. Its parameters ask for
-// PCM of 16 bits in two channels at AUDIO_RATE, interleaved, with a buffer of 50 ms at most. The kernel picks the rest
+// linux_audio.c: the device of Linux (audio_device.h). A desktop has a sound server, which holds the outputs, and the
+// device plays through it (linux_sound_server.c). With no server, it plays on the PCM devices of ALSA in the kernel,
+// with no library. The id of an output is its name in the server, or the path of a device of the kernel.
 //
-// The thread mixes LINUX_AUDIO_PERIOD frames at a time and writes them. Each write waits for room. A write that comes
-// after the buffer ran out prepares the device again and goes on. An output that another program holds, as a sound
-// server can, refuses the open, and the game goes on with no sound
+// With no id, the kernel gives the first device for output, /dev/snd/pcmC0D0p, or that of the next card where one
+// refuses. The parameters ask for PCM of 16 bits in two channels at AUDIO_RATE, interleaved, with a buffer of 50 ms at
+// most. The kernel picks the rest.
+//
+// The thread makes LINUX_AUDIO_PERIOD frames at a time and writes them. Each write waits for room. A write that comes
+// after the buffer ran out prepares the device again and goes on. Where no output opens, the game goes on with no sound
 #if defined(__linux__)
 #include "audio_device.h"
+#include "linux_sound_server.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/posix/posix_kernel.h"
 
@@ -18,6 +21,8 @@
 #define LINUX_AUDIO_CARDS 8u
 #define LINUX_AUDIO_PERIOD 480u
 #define LINUX_AUDIO_BUFFER_MOST_US 50000u
+// the frames of the buffer in a server, which are of the same time
+#define LINUX_AUDIO_BUFFER_FRAMES ((LINUX_AUDIO_BUFFER_MOST_US / 1000u) * (AUDIO_RATE / 1000u))
 
 // The path of the output of card 0, and the place of the digit of its card
 #define LINUX_AUDIO_PATH "/dev/snd/pcmC0D0p"
@@ -181,15 +186,10 @@ static int linux_audio_prepared(const char *path)
     return -1;
 }
 
-// The output of the id `id`, or the first output of the cards that takes the parameters, opened and prepared. The
-// answer is its descriptor, or -1 where no card takes them
-static int linux_audio_opened(const char *id)
+// The first output of the cards that takes the parameters, opened and prepared. The answer is its descriptor, or -1
+// where no card takes them
+static int linux_audio_opened(void)
 {
-    const int own = (id[0] != '\0') ? linux_audio_prepared(id) : -1;
-    if (own >= 0)
-    {
-        return own;
-    }
     char path[] = LINUX_AUDIO_PATH;
     for (unsigned int card = 0u; card < LINUX_AUDIO_CARDS; card += 1u)
     {
@@ -229,11 +229,46 @@ static long linux_audio_written(int descriptor, const embed_i16 *frames, unsigne
     return (long)done;
 }
 
-// the thread of the device: the output opened, then fed from the mixer. The word or a write that fails stops it
+// The frames that the stream `server` asks for, period after period, up to the word of `device` or the end of the
+// stream
+static void linux_audio_served(AudioDevice *device, SoundServer *server)
+{
+    embed_i16 frames[LINUX_AUDIO_PERIOD * AUDIO_CHANNELS];
+    const embed_u32 frame = AUDIO_CHANNELS * EMBED_SIZEOF(embed_i16);
+    (void)EMBED_ATOMIC_EXCHANGE_32(&device->playing, 1u);
+    int going = 1;
+    while (going && (EMBED_ATOMIC_LOAD(&device->stopped) == 0u))
+    {
+        const embed_u32 wanted = server->wanted / frame;
+        const embed_u32 count = (wanted < LINUX_AUDIO_PERIOD) ? wanted : LINUX_AUDIO_PERIOD;
+        if (count == 0u)
+        {
+            going = sound_server_waited(server);
+            continue;
+        }
+        audio_device_mixed(device, frames, count);
+        going = sound_server_written(server, frames, count * frame);
+        (void)EMBED_ATOMIC_ADD_32(&device->given, going ? count : 0u);
+    }
+    (void)EMBED_ATOMIC_EXCHANGE_32(&device->playing, 0u);
+    sound_server_closed(server);
+}
+
+// The thread of the device: the output opened, then fed from the mixer or the source. The word or a write that fails
+// stops it. An id that is a path is a device of the kernel, and each other one is an output of the server
 static void linux_audio_run(void *context)
 {
     AudioDevice *const device = (AudioDevice *)context;
-    const int descriptor = linux_audio_opened(device->id);
+    const int path = device->id[0] == '/';
+    int descriptor = path ? linux_audio_prepared(device->id) : -1;
+    SoundServer server;
+    if ((descriptor < 0) &&
+        sound_server_opened(&server, path ? "" : device->id, LINUX_AUDIO_BUFFER_FRAMES, &device->stopped))
+    {
+        linux_audio_served(device, &server);
+        return;
+    }
+    descriptor = (descriptor < 0) ? linux_audio_opened() : descriptor;
     if (descriptor < 0)
     {
         return;
@@ -243,7 +278,7 @@ static void linux_audio_run(void *context)
     long written = 0;
     while ((written >= 0) && (EMBED_ATOMIC_LOAD(&device->stopped) == 0u))
     {
-        EMBED_CALL(audio.mixed, AudioCfg, .mixer = device->mixer, .out = frames, .count = LINUX_AUDIO_PERIOD);
+        audio_device_mixed(device, frames, LINUX_AUDIO_PERIOD);
         written = linux_audio_written(descriptor, frames, LINUX_AUDIO_PERIOD);
         // the frames of one write are LINUX_AUDIO_PERIOD at most
         (void)EMBED_ATOMIC_ADD_32(&device->given, (written > 0) ? (unsigned int)written : 0u);
@@ -255,7 +290,6 @@ static void linux_audio_run(void *context)
 unsigned int audio_device_opened(const AudioDeviceCfg *args)
 {
     AudioDevice *const device = args->device;
-    device->mixer = args->mixer;
     audio_device_named(args);
     device->output = EMBED_NULL;
     (void)EMBED_ATOMIC_EXCHANGE_32(&device->stopped, 0u);
@@ -306,8 +340,13 @@ static unsigned int linux_audio_card_listed(int control, unsigned int card, Audi
 
 unsigned int audio_device_listed(const AudioDeviceCfg *args)
 {
+    // the outputs of a server are those of the kernel too, and a program plays through the server
+    unsigned int count = sound_server_listed(args->outputs_out);
+    if (count != 0u)
+    {
+        return count;
+    }
     char path[] = LINUX_AUDIO_CONTROL;
-    unsigned int count = 0u;
     for (unsigned int card = 0u; card < LINUX_AUDIO_CARDS; card += 1u)
     {
         // a card below LINUX_AUDIO_CARDS is one decimal digit
