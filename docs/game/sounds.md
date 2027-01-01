@@ -41,7 +41,7 @@ Many loud sounds at once go past the loudest level, and they crackle there. Give
 own line, and each play of it goes by that:
 
 ```text
-sound hit sounds/hit.wav volume 0.4
+sound hit sounds/hit.wav volume 0.33
 ```
 
 ## Change the music

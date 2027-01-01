@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // game_volume_test.c: the check that the sounds of an example game stay inside the 16 bits of the mix. The game plays
 // by itself for a minute with no window and no device, and the check takes the frames of its mixer. The mixer plays all
-// sounds at a quarter of their strength. Thus a sum past 16 bits shows as a sample past a quarter of the range
+// sounds at a quarter of their strength. Thus a sum past 16 bits shows as a sample past a quarter of the range.
+//
+// On a real clock, two steps are not always the same time apart. Thus the check mixes the same sounds again and again,
+// each time with other times between the steps
 #include "../../../../../../includes/reddo/reddo2d/answer.h"
 #include "../../../../../../includes/reddo/reddo2d/runner.h"
 #include "../../../check/check.h"
@@ -14,9 +17,23 @@
 #define VOLUME_MOST (32767 / VOLUME_PART)
 // the frames of a step of the slowest game of the check, which has 30 steps in a second
 #define VOLUME_FRAMES (AUDIO_RATE / 30u)
+// the sounds of a play at most, and the times that the check mixes them again
+#define VOLUME_SOUNDS 1024u
+#define VOLUME_TIMES 64u
+
+// A sound of the play: its step and its place among the sounds, with its gain and its pitch in the mixer
+typedef struct
+{
+    unsigned int step;
+    unsigned int sound;
+    embed_i32 gain;
+    unsigned int pitch;
+} VolumeSound;
 
 static Reddo2dRunner s_runner;
-static embed_i16 s_frames[VOLUME_FRAMES * AUDIO_CHANNELS];
+// a step can take up to two steps of time
+static embed_i16 s_frames[2u * VOLUME_FRAMES * AUDIO_CHANNELS];
+static VolumeSound s_sounds[VOLUME_SOUNDS];
 
 // What a play gave: its sounds, the frames with a sample past the top, and the largest sample
 typedef struct
@@ -61,6 +78,52 @@ static void play_said(const char *name, const VolumePlay *play)
     (void)platform_line_out_put(text, (unsigned long long)length);
 }
 
+// The sounds of the last step of the runner kept after the `count` ones before them. The answer is the new count
+static unsigned int sounds_kept(unsigned int step, unsigned int count)
+{
+    for (unsigned int at = 0u; (at < s_runner.world.sounds_played) && (count < VOLUME_SOUNDS); at += 1u)
+    {
+        const Reddo2dSoundOrder *const order = &s_runner.world.sound_played[at];
+        const embed_i64 volume = (embed_i64)order->volume * s_runner.play.game.sounds[order->sound].volume;
+        // two numbers from 0 to 1 in 16.16 leave a gain of 32768 at most, and a pitch is above 0
+        s_sounds[count] =
+            (VolumeSound){step, order->sound, (embed_i32)(volume / REDDO2D_FIXED(1) / 2), (unsigned int)order->pitch};
+        count += (order->kind == REDDO2D_AUDIO_PLAY) ? 1u : 0u;
+    }
+    return count;
+}
+
+// the mixer of the runner begun with the sounds of its game, at a part of their strength
+static void mixer_begun(void)
+{
+    EMBED_CALL(audio.mixer_begun, AudioCfg, .mixer = &s_runner.mixer, .sounds = s_runner.play.sounds,
+               .sounds_count = s_runner.play.sounds_read);
+    EMBED_CALL(audio.stated, AudioCfg, .mixer = &s_runner.mixer, .state = AUDIO_SOUNDING);
+    EMBED_CALL(audio.loudness, AudioCfg, .mixer = &s_runner.mixer, .gain = AUDIO_GAIN_ONE / VOLUME_PART);
+}
+
+// The `count` sounds of the play mixed again, with each step up to one step late by chance. `chance` is the state of it
+static void sounds_mixed(VolumePlay *play, unsigned int count, unsigned int frames, embed_u32 *chance)
+{
+    unsigned int next = 0u;
+    unsigned int late = 0u;
+    mixer_begun();
+    for (unsigned int step = 0u; step < ((AUDIO_RATE / frames) * VOLUME_SECONDS); step += 1u)
+    {
+        for (; (next < count) && (s_sounds[next].step == step); next += 1u)
+        {
+            (void)EMBED_CALL(audio.played, AudioCfg, .mixer = &s_runner.mixer, .sound = s_sounds[next].sound,
+                             .gain = s_sounds[next].gain, .pitch = s_sounds[next].pitch);
+        }
+        *chance ^= *chance << 13u;
+        *chance ^= *chance >> 17u;
+        *chance ^= *chance << 5u;
+        const unsigned int later = (*chance >> 8u) % frames;
+        step_mixed(play, (frames + later) - late);
+        late = later;
+    }
+}
+
 static void game_checked(const char *name, const char *path)
 {
     const char *refused = "";
@@ -75,10 +138,7 @@ static void game_checked(const char *name, const char *path)
         return;
     }
     EMBED_CALL(reddo2d_runner.held, Reddo2dRunnerCfg, .runner = &s_runner);
-    EMBED_CALL(audio.mixer_begun, AudioCfg, .mixer = &s_runner.mixer, .sounds = s_runner.play.sounds,
-               .sounds_count = s_runner.play.sounds_read);
-    EMBED_CALL(audio.stated, AudioCfg, .mixer = &s_runner.mixer, .state = AUDIO_SOUNDING);
-    EMBED_CALL(audio.loudness, AudioCfg, .mixer = &s_runner.mixer, .gain = AUDIO_GAIN_ONE / VOLUME_PART);
+    mixer_begun();
     // the runner gives its sounds to the mixer where a device is open, and the check is that device
     s_runner.device.open = 1u;
     VolumePlay play = {0u, 0u, 0};
@@ -87,12 +147,21 @@ static void game_checked(const char *name, const char *path)
     for (unsigned int step = 0u; (frames <= VOLUME_FRAMES) && (step < (VOLUME_SECONDS * speed)); step += 1u)
     {
         (void)EMBED_CALL(reddo2d_runner.stepped, Reddo2dRunnerCfg, .runner = &s_runner);
-        play.sounds += s_runner.world.sounds_played;
+        play.sounds = sounds_kept(step, play.sounds);
         step_mixed(&play, frames);
     }
     play_said(name, &play);
     check_that(play.sounds != 0u, "the game plays sounds by itself");
     check_that(play.past == 0u, "no sum of its sounds goes past the top of 16 bits");
+    VolumePlay again = {play.sounds, 0u, 0};
+    embed_u32 chance = 2463534242u;
+    for (unsigned int time = 0u; (play.sounds < VOLUME_SOUNDS) && (time < VOLUME_TIMES); time += 1u)
+    {
+        sounds_mixed(&again, play.sounds, frames, &chance);
+    }
+    play_said("  at 64 other times", &again);
+    check_that((play.sounds < VOLUME_SOUNDS) && (again.past == 0u),
+               "and none does where the steps come at other times");
     s_runner.device.open = 0u;
     EMBED_CALL(reddo2d_runner.ended, Reddo2dRunnerCfg, .runner = &s_runner);
 }

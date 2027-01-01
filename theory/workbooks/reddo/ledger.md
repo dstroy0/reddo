@@ -116,12 +116,20 @@ where hits come together. The next table has the fix.
 ### The volume of the examples
 
 `game_volume_test` plays each game by itself for a minute, with no key and no device. It mixes the sounds at a quarter of their
-strength and counts the frames whose sum goes past 16 bits.
+strength and counts the frames whose sum goes past 16 bits. Then it mixes the same sounds 64 more times, with each step up to one
+step late by chance, as a real clock has them.
 
-| Game | With each sound at its full volume | With a volume in the line of each sound | Settles |
-|---|---|---|---|
-| `demo.game`, 103 sounds | 3316 frames past the top, a peak of 238 % | 0 frames, a peak of 95 %, at `volume 0.4` | measured for this minute. A fight with more hits at once can go higher |
-| `duel.game`, 17 sounds | 5 frames, a peak of 109 % | 0 frames, a peak of 87 %, at `volume 0.8` | measured for this minute |
+| Game | Volume in the line of each sound | Steps at even times | Steps at 64 other times | Settles |
+|---|---|---|---|---|
+| `demo.game`, 103 sounds | 1 | 3316 frames past the top, a peak of 238 % | not measured | measured, too loud |
+| | 0.4 | 0 frames, a peak of 95 % | 69 frames, a peak of 116 % | refuted. Two recordings on a Raspberry Pi had 36 samples at the top and none |
+| | 0.33 | 0 frames | 0 frames, a peak of 96 % | measured |
+| `duel.game`, 17 sounds | 1 | 5 frames, a peak of 109 % | not measured | measured, too loud |
+| | 0.8 | 0 frames, a peak of 87 % | 6 frames, a peak of 108 % | refuted |
+| | 0.7 | 0 frames | 0 frames, a peak of 94 % | measured |
+
+One run with even steps is not enough to choose a volume. The sum of two sounds depends on the moment that each one starts. A fight
+with more hits at once than this minute has can still go higher.
 
 ### The events of RPG Maker
 

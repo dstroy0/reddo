@@ -295,12 +295,12 @@ variable chip.sparks.12 wet 1
 instance director 0 0
 ; ---- the end of the objects of the intro
 map stage stage.tmx
-sound impact sounds/impact.wav volume 0.4
-sound block sounds/block.wav volume 0.4
-sound swing sounds/swing.wav volume 0.4
-sound jump sounds/jump.wav volume 0.4
-sound land sounds/land.wav volume 0.4
-sound knockout sounds/knockout.wav volume 0.4
+sound impact sounds/impact.wav volume 0.33
+sound block sounds/block.wav volume 0.33
+sound swing sounds/swing.wav volume 0.33
+sound jump sounds/jump.wav volume 0.33
+sound land sounds/land.wav volume 0.33
+sound knockout sounds/knockout.wav volume 0.33
 font latin.pen 12
 object fighter solid true gravity 0.4 sprite_index raze.raze.idle mask_index raze.raze.idle depth -2 pushbox 36 root_motion true ragdoll true strength 1 damping 1 falloff 0.85 density 0.5 static_friction 0.6 dynamic_friction 0.3 restitution 0.2 tone 0 z 12 thickness 18
 object fighter.p1
