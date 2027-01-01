@@ -14,8 +14,15 @@
 #include "audio_device.h"
 #include "linux_sound_server.h"
 #include "memoria_operor/memoria_operor.h"
+#include "platform/posix/linux/linux_kernel.h"
 #include "platform/posix/posix_kernel.h"
+#include "text/text.h"
 
+// the policy of the kernel whose threads take turns at one level, and the level of a program that goes ahead
+#define LINUX_AUDIO_TURNS 2L
+#define LINUX_AUDIO_LEVEL 10
+// the folder with an entry for each thread of this program, named by its id
+#define LINUX_AUDIO_THREADS "/proc/self/task"
 // The cards that the open tries, and the frames of one write, 10 ms. Then the longest buffer of the output, in
 // microseconds
 #define LINUX_AUDIO_CARDS 8u
@@ -377,6 +384,42 @@ unsigned int audio_device_listed(const AudioDeviceCfg *args)
         }
     }
     return count;
+}
+
+// A nice value is a share of the processors, and a busy program still keeps a thread of ours from its turn. A
+// real-time thread goes ahead of each thread with a nice value. Threads of one level take turns, and thus no thread
+// that waits on a ring keeps the one that it waits for from its turn. The level is a low one, as PipeWire asks for 88,
+// and a sound server has to go ahead of its clients
+static int linux_audio_raised(long thread)
+{
+    const int level = LINUX_AUDIO_LEVEL;
+    // Explicit cast gives the kernel the address of its parameters
+    return linux_call3(LINUX_CALL_SCHED_SETSCHEDULER, thread, LINUX_AUDIO_TURNS, (long)&level) == 0L;
+}
+
+// the thread of the entry `name` raised. One that ended since has no level to raise
+static void linux_audio_thread(void *context, const char *name, int folder)
+{
+    (void)context;
+    (void)folder;
+    unsigned long long end = 0ULL;
+    const unsigned long long thread =
+        EMBED_CALL(text_at_size.number, TextAtSizeCfg, .text = name, .at = 0ULL,
+
+                   .size = cellul.len(&(CatenaFinitaCfg){.src = name, .cap = NAME_MAX_LEN}), .end = &end);
+    if (end != 0ULL)
+    {
+        // an id of a thread is an int in the kernel
+        (void)linux_audio_raised((long)thread);
+    }
+}
+
+unsigned int audio_device_raised(void)
+{
+    // The thread that calls goes first. Where the system refuses it, each thread stays at the normal level. The thread
+    // that sorts the pool is there before the first line of a program
+    return (linux_audio_raised(0L) && platform_folder_listed(LINUX_AUDIO_THREADS, linux_audio_thread, EMBED_NULL)) ? 1u
+                                                                                                                   : 0u;
 }
 
 void audio_device_closed(const AudioDeviceCfg *args)

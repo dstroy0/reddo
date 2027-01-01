@@ -124,6 +124,37 @@ gets its pedal and its keys up.
 Another program can join the port of `rpro` too, such as `aconnect` and `aplaymidi` on Linux. The ports work on Linux up
 to now. On Windows and macOS the list is empty.
 
+## Sound priority
+
+Another program can take the processors while `rpro` plays, and the sound then has holes. At the end, a play says how
+many times the output ran out of sound. A setting puts `rpro` ahead of the other programs:
+
+```text
+rpro --run sound-priority on
+rpro --run sound-priority off
+rpro --run sound-priority
+```
+
+The last line shows the setting. It is off at first. `rpro` keeps it in `state.json`, in the folder of the settings of
+`reddo`.
+
+**Know what it costs.** While `rpro` plays, the other programs wait for it. A program that records, streams or shows a
+video has a buffer of its own, and that buffer can run empty. The recording then misses a part. `rpro` says so when you
+turn the setting on, and at the start of each play. Leave the setting off while you record your screen.
+
+The setting is for `play`, `live` and `send`. A `render` or a `mix` takes each processor that it gets, and it always
+stays at the normal level. A line with one of these and a play stays there too.
+
+On Linux, the system has to let your user do this. Many systems have the group `pipewire` for it, and a user of that
+group can raise a program. This line adds you, and it counts from your next login:
+
+```text
+sudo usermod -aG pipewire "$USER"
+```
+
+Where the system refuses, `rpro` says so and plays at the normal level. On macOS it always plays at the normal level.
+There, the system itself puts the thread of the output ahead.
+
 ## The sounds
 
 A sound set is a text. It names an SFZ file for each program and for each drum set.

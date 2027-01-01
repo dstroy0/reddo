@@ -29,6 +29,11 @@
       "label": "music.help.ports",
       "command": "--run ports",
       "args": ""
+    },
+    {
+      "label": "music.help.sound-priority",
+      "command": "--run sound-priority",
+      "args": "[on|off]"
     }
   ],
   "menus": []

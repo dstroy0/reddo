@@ -240,6 +240,13 @@ unsigned int audio_device_listed(const AudioDeviceCfg *args)
     return count;
 }
 
+unsigned int audio_device_raised(void)
+{
+    // the class above the normal one, which takes no right
+    platform_process_priority(PLATFORM_PRIORITY_RUN);
+    return 1u;
+}
+
 void audio_device_closed(const AudioDeviceCfg *args)
 {
     AudioDevice *const device = args->device;

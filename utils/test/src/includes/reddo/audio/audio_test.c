@@ -571,6 +571,63 @@ static void device_checked(void)
     check_that(plays, "an open by an id plays on that output, and on the default one for an id that is gone");
 }
 
+#if defined(__linux__)
+// the fields between the name of a thread and its policy in its line (proc_pid_stat), 3 to 40
+#define STAT_FIELDS 38u
+
+// the threads seen, and those that take turns at a real-time level
+static embed_u32 s_threads[2];
+
+static void thread_seen(void *context, const char *name, int folder)
+{
+    (void)context;
+    (void)folder;
+    char path[PATH_MAX_LEN];
+    char text[1024];
+    unsigned long long size = 0ULL;
+    VerbaLinea line = mmgr_line_over(path, EMBED_SIZEOF(path));
+    mmgr_line_put(&line, "/proc/self/task/");
+    mmgr_line_put(&line, name);
+    mmgr_line_put(&line, "/stat");
+    (void)mmgr_line_finish(&line);
+    if (!platform_file_read(path, text, EMBED_SIZEOF(text) - 1u, &size))
+    {
+        return;
+    }
+    unsigned long long at = 0ULL;
+    while ((at < size) && (text[at] != ')'))
+    {
+        at += 1ULL;
+    }
+    at += 1ULL;
+    for (embed_u32 field = 0u; (field < STAT_FIELDS) && (at < size); field += 1u)
+    {
+        at += 1ULL;
+        while ((at < size) && (text[at] != ' '))
+        {
+            at += 1ULL;
+        }
+    }
+    s_threads[0] += 1u;
+    // the policy of turns is 2
+    s_threads[1] += ((at + 1ULL) < size) && (text[at + 1ULL] == '2') ? 1u : 0u;
+}
+
+// A system gives the right or refuses it, and both are right here. A program with threads at two levels is not
+static void raise_checked(void)
+{
+    const unsigned int raised = audio_device.raised();
+    (void)platform_folder_listed("/proc/self/task", thread_seen, EMBED_NULL);
+    check_that((s_threads[0] > 1u) && (s_threads[1] == ((raised != 0u) ? s_threads[0] : 0u)),
+               (raised != 0u) ? "a raise takes each thread of the program"
+                              : "a refused raise leaves each thread alone");
+}
+#else
+static void raise_checked(void)
+{
+}
+#endif
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -585,5 +642,6 @@ int program_main(int word_count, char **words)
     holds_checked();
     lanes_checked();
     device_checked();
+    raise_checked();
     return check_ended();
 }

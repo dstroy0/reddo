@@ -3,7 +3,9 @@
 // main.c: the entry of the music studio, its pool, and the words of its command line. A command comes after `--run`, as
 // in the pixel studio. `render` plays a MIDI file into a WAV file, and `mix` plays a project into
 // one. `play` plays a project on the output of the system, and `live` plays a sound set from a
-// keyboard. `send` gives a MIDI file to a sound module, and `ports` lists the MIDI ports
+// keyboard. `send` gives a MIDI file to a sound module, and `ports` lists the MIDI ports.
+// `sound-priority` is a setting, which puts the studio ahead of the other programs while it plays
+#include "../../includes/reddo/audio/audio_device.h"
 #include "../../includes/reddo/music/render.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/query_calls.h"
@@ -11,6 +13,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "clz/clz.h"
 #include "program/command_line/commands.h"
+#include "program/command_line/saved_setting.h"
 #include "text/messages/messages.h"
 
 // the pool of the studio. The frames of a song are there whole, and the system gives a page only where the studio
@@ -23,9 +26,12 @@
 #define RUN_LIVE 3u
 #define RUN_SEND 4u
 #define RUN_PORTS 5u
-#define RUNS 6u
+#define RUN_PRIORITY 6u
+#define RUNS 7u
 #define RUN_WORDS 3u
 #define SECOND_FRAMES 48000ULL
+// the setting of the command `sound-priority`
+#define PRIORITY_KEY "sound-priority"
 
 unsigned long long program_pool_bytes(int count, char **words)
 {
@@ -35,6 +41,8 @@ unsigned long long program_pool_bytes(int count, char **words)
 }
 
 static MusicRender s_render;
+// 1 while the studio is ahead of the other programs
+static embed_u32 s_raised;
 static MidiPort s_ports[MIDI_PORTS];
 
 static int word_is(const char *word, const char *other)
@@ -184,6 +192,10 @@ static int answer_said(embed_u32 answer)
         }
         count_said("music.render.gaps", s_render.gaps);
         count_said("music.render.empty", s_render.empty);
+        if ((s_render.empty != 0u) && (s_raised == 0u))
+        {
+            message_said("music.priority.offer", EMBED_NULL, 0u, 0);
+        }
         count_said("music.render.clipped", s_render.clipped);
         count_said("music.render.load", s_render.load);
         count_said("music.render.load-most", s_render.load_most);
@@ -222,10 +234,38 @@ static void ports_said(void)
     }
 }
 
+// The setting `sound-priority` saved as `word`, on or off, and then what it is. The answer is 0 for another word
+static int priority_ran(const char *word)
+{
+    const int on = (word != EMBED_NULL) && word_is(word, "on");
+    if ((word != EMBED_NULL) && !on && !word_is(word, "off"))
+    {
+        usage_said();
+        return 0;
+    }
+    if (word != EMBED_NULL)
+    {
+        EMBED_CALL(saved_setting.save, SavedSettingCfg, .key = PRIORITY_KEY, .value = on ? "true" : EMBED_NULL);
+    }
+    const int saved = EMBED_CALL(saved_setting.on, SavedSettingCfg, .key = PRIORITY_KEY);
+    message_said(saved ? "music.priority.on" : "music.priority.off", EMBED_NULL, 0u, 0);
+    if (saved)
+    {
+        message_said("music.priority.warning", EMBED_NULL, 0u, 0);
+    }
+    return (word == EMBED_NULL) || (saved == on);
+}
+
 static void stop_heard(int number)
 {
     (void)number;
     music_stopped();
+}
+
+// whether the command `run` plays at the times of its song
+static int run_plays(embed_u32 run)
+{
+    return (run >= RUN_PLAY) && (run <= RUN_SEND);
 }
 
 // the command `run` with its words at `args`, where one that is not there is EMBED_NULL
@@ -237,6 +277,8 @@ static int command_run(embed_u32 run, char *const args[RUN_WORDS])
     case RUN_PORTS:
         ports_said();
         return 1;
+    case RUN_PRIORITY:
+        return priority_ran(args[0]);
     case RUN_RENDER:
         s_render = (MusicRender){.song = args[0], .sounds = args[1], .out = args[2]};
         break;
@@ -253,7 +295,7 @@ static int command_run(embed_u32 run, char *const args[RUN_WORDS])
         s_render = (MusicRender){.song = args[0], .port = args[1]};
         break;
     }
-    if (run >= RUN_PLAY)
+    if (run_plays(run))
     {
         // a play that stops by Ctrl-C ends as one that played to its end, and the module at a port gets its keys up
         (void)platform_signal_handled(PLATFORM_SIGNAL_INTERRUPT, stop_heard);
@@ -271,8 +313,8 @@ static int command_read(int word_count, char **words, int at, embed_u32 *run, ch
         const char *word;
         embed_u32 least;
         embed_u32 most;
-    } s_runs[RUNS] = {{"render", 3u, 3u}, {"mix", 2u, 2u},  {"play", 1u, 2u},
-                      {"live", 1u, 2u},   {"send", 2u, 2u}, {"ports", 0u, 0u}};
+    } s_runs[RUNS] = {{"render", 3u, 3u}, {"mix", 2u, 2u},   {"play", 1u, 2u},      {"live", 1u, 2u},
+                      {"send", 2u, 2u},   {"ports", 0u, 0u}, {PRIORITY_KEY, 0u, 1u}};
     if (((at + 1) >= word_count) || !word_is(words[at], "--run"))
     {
         return 0;
@@ -298,6 +340,31 @@ static int command_read(int word_count, char **words, int at, embed_u32 *run, ch
     return (count >= s_runs[*run].least) ? (2 + (int)count) : 0;
 }
 
+// The studio put ahead of the other programs, where its setting asks for it and a command of the line plays. A render
+// takes each processor that it gets, and ahead of the others it would stop them. Thus a line that renders too stays at
+// the normal level. The workers of the rings live up to the end of the program. Thus the whole line has one level, from
+// before its first command
+static void priority_taken(int word_count, char **words)
+{
+    int plays = 0;
+    int renders = 0;
+    embed_u32 run = 0u;
+    char *args[RUN_WORDS];
+    int taken = 0;
+    for (int at = 1; (at < word_count) && ((taken = command_read(word_count, words, at, &run, args)) != 0); at += taken)
+    {
+        plays |= run_plays(run);
+        renders |= (run == RUN_RENDER) || (run == RUN_MIX);
+    }
+    if (!plays || !EMBED_CALL(saved_setting.on, SavedSettingCfg, .key = PRIORITY_KEY))
+    {
+        return;
+    }
+    s_raised = renders ? 0u : audio_device.raised();
+    const char *const refused = renders ? "music.priority.renders" : "music.priority.refused";
+    message_said((s_raised != 0u) ? "music.priority.warning" : refused, EMBED_NULL, 0u, 0);
+}
+
 int program_main(int word_count, char **words)
 {
     (void)pool_made(POOL_BYTES);
@@ -308,6 +375,7 @@ int program_main(int word_count, char **words)
         line_said(&why, reason, 1);
         return 1;
     }
+    priority_taken(word_count, words);
     int at = 1;
     int done = word_count > 1;
     while (done && (at < word_count))

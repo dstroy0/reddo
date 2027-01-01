@@ -85,6 +85,12 @@ void audio_device_closed(const AudioDeviceCfg *args);
 // The outputs of the system, AUDIO_OUTPUTS at most, into `outputs_out`. The answer is their count, and 0 for a system
 // with no body
 unsigned int audio_device_listed(const AudioDeviceCfg *args);
+// This program put ahead of the other programs of the system. The answer is 1, or 0 where the system does not let it.
+//
+// All threads of the program have one level then, as the job rings need it. On Linux the call raises each thread that
+// is there, and a later one takes the level of the thread that starts it. Thus no other thread starts one during the
+// call
+unsigned int audio_device_raised(void);
 
 struct AudioDeviceCfg
 {
@@ -130,12 +136,14 @@ typedef struct
     unsigned int (*opened)(const AudioDeviceCfg *args);
     void (*closed)(const AudioDeviceCfg *args);
     unsigned int (*listed)(const AudioDeviceCfg *args);
+    unsigned int (*raised)(void);
 } AudioDeviceNs;
-EMBED_TABLE_LAYOUT(AudioDeviceNs, opened, closed, listed);
+EMBED_TABLE_LAYOUT(AudioDeviceNs, opened, closed, listed, raised);
 EMBED_TABLE_STORAGE AudioDeviceNs audio_device EMBED_UNUSED = {
     .opened = audio_device_opened,
     .closed = audio_device_closed,
     .listed = audio_device_listed,
+    .raised = audio_device_raised,
 };
 
 #endif
