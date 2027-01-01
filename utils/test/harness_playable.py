@@ -22,6 +22,7 @@ import subprocess
 import xml.etree.ElementTree
 
 import harness_defold
+import harness_godot
 import harness_renpy
 import harness_rpgmaker
 import harness_rpgmaker_lcf
@@ -261,6 +262,10 @@ def of_godot(source, project):
                          "sourceSize": {"w": w + more, "h": h + taller}, "duration": int(time + 0.5) - before}
                 page = pages.setdefault(key.removesuffix(".0"), {"image": up + files[key], "size": {"w": size[0], "h": size[1]}, "frames": []})
                 page["frames"].append(image)
+    for image, size, frames in harness_godot.sheets_of(sections, files, cuts, lambda path: image_size(os.path.join(project, path))):
+        key = next(key for key, path in files.items() if path == image)
+        page = pages.setdefault(key.removesuffix(".0"), {"image": up + image, "size": {"w": size[0], "h": size[1]}, "frames": []})
+        page["frames"] += frames
     return {"textures": [pages[key] for key in sorted(pages, key=str.encode)]}
 
 
@@ -421,7 +426,10 @@ def is_atlas(path):
         if path.endswith(part.ENDS):
             return part.is_atlas(path, data)
     if path.endswith((".tscn", ".tres")):
-        return b'type="SpriteFrames"' in data and re.search(rb'"frames": \[ ?[^\] ]', data) is not None
+        # a file with no project has no place for its images
+        if not harness_godot.project_of(path):
+            return False
+        return b'type="SpriteFrames"' in data and re.search(rb'"frames": \[ ?[^\] ]', data) is not None or harness_godot.has_sheet(path, data)
     if path.lower().endswith(".xml"):
         return b"<TextureAtlas" in data
     if path.lower().endswith(".plist"):

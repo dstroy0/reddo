@@ -11,57 +11,11 @@
 // The times of an animation are whole milliseconds. The end of each frame rounds once from the start of the animation,
 // and the sum of the times is that of the animation. A text with more than one `SpriteFrames` has the name
 // of a node before the name of each animation
-#include "atlas_convert_internal.h"
+#include "atlas_convert_godot_internal.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "godot_text_internal.h"
 
-// the bytes of a name or a path at most, its end among them
-#define SHEET_NAME 1024u
 #define SHEET_PROJECT "res://"
-
-// The numbers of a region, in the order of Godot
-#define SHEET_X 0u
-#define SHEET_Y 1u
-#define SHEET_WIDTH 2u
-#define SHEET_HEIGHT 3u
-#define SHEET_NUMBERS 4u
-
-// A texture: its `id`, and 1 in `cut` for a region of a file. A file has its `path` and its size. A region has the `id`
-// of its file in `path`. `used` is 1 for a file that a frame has, and `up` counts the folders from it to the project
-typedef struct
-{
-    StatementWord id;
-    unsigned int cut;
-    unsigned int used;
-    unsigned int up;
-    unsigned int line;
-    StatementWord path;
-    double region[SHEET_NUMBERS];
-    double margin[SHEET_NUMBERS];
-} SheetTexture;
-
-// a `SpriteFrames`: its `id`, the place of its first statement, and the line before that
-typedef struct
-{
-    StatementWord id;
-    unsigned int at;
-    unsigned int line;
-} SheetFrames;
-
-// The atlas on its way: the two tables with their counts, and the page that goes out. The page is REDDO2D_NONE for the
-// look at which files the frames have
-typedef struct
-{
-    const Reddo2dAtlasConvertCfg *args;
-    SheetTexture *textures;
-    unsigned int textures_count;
-    SheetFrames *sheets;
-    unsigned int sheets_count;
-    unsigned int page;
-    unsigned int line;
-    unsigned int answer;
-    VerbaLinea *out;
-} SheetAtlas;
 
 int atlas_walk_next(AtlasWalk *walk)
 {
@@ -85,8 +39,7 @@ int atlas_walk_next(AtlasWalk *walk)
     return walk->count != 0u;
 }
 
-// the value of the key `key` in the head of the section of the walk, a string, empty for none
-static StatementWord sheet_key(const AtlasWalk *walk, const char *key)
+StatementWord sheet_key(const AtlasWalk *walk, const char *key)
 {
     StatementWord value = {"", 0u};
     for (unsigned int at = 1u; (at + 1u) < walk->count; at += 1u)
@@ -97,9 +50,8 @@ static StatementWord sheet_key(const AtlasWalk *walk, const char *key)
     return value;
 }
 
-// `number` in whole pixels, with `more` added before the part below 1 goes. Godot takes a size with no such part. A
-// place takes the nearest pixel, as an atlas has whole pixels
-static double sheet_pixel(double number, double more)
+// Godot takes a size with no part below 1. A place takes the nearest pixel, as an atlas has whole pixels
+double sheet_pixel(double number, double more)
 {
     const double moved = number + more;
     const int fits = (moved > -2147483648.0) && (moved < 2147483647.0);
@@ -107,8 +59,7 @@ static double sheet_pixel(double number, double more)
     return (whole > moved) ? (whole - 1.0) : whole;
 }
 
-// the numbers of the `Rect2` of the walk into `numbers`, in whole pixels
-static void sheet_rect(const AtlasWalk *walk, double *numbers)
+void sheet_rect(const AtlasWalk *walk, double *numbers)
 {
     for (unsigned int at = 0u; (at < SHEET_NUMBERS) && ((at + 2u) < walk->count); at += 1u)
     {
@@ -133,8 +84,7 @@ static int sheet_order(const void *one, const void *other)
     return (order != 0) ? order : length;
 }
 
-// the texture of the `id`, a region with `cut`, by a binary search, EMBED_NULL for none
-static SheetTexture *sheet_found(const SheetAtlas *atlas, StatementWord id, unsigned int cut)
+SheetTexture *sheet_found(const SheetAtlas *atlas, StatementWord id, unsigned int cut)
 {
     const SheetTexture wanted = {.id = id, .cut = cut};
     unsigned int low = 0u;
@@ -240,17 +190,6 @@ static StatementWord sheet_node(const SheetAtlas *atlas, StatementWord id)
     return found;
 }
 
-// An animation: the name of its node, empty where the text has one `SpriteFrames` alone, its own name, and its speed.
-// `time` is the time of its frames so far in milliseconds, and `index` counts them
-typedef struct
-{
-    StatementWord node;
-    StatementWord name;
-    double speed;
-    double time;
-    unsigned int index;
-} SheetAnimation;
-
 // `time` as whole milliseconds
 static double sheet_whole(double time)
 {
@@ -258,9 +197,7 @@ static double sheet_whole(double time)
     return ((time >= 0.0) && (time < 4e9)) ? (double)(unsigned int)(time + 0.5) : 0.0;
 }
 
-// The frame with the texture `texture`, which shows for `duration` frames of `animation`. A frame with no image takes
-// its time and gives no region
-static void sheet_frame_put(SheetAtlas *atlas, SheetAnimation *animation, const SheetTexture *texture, double duration)
+void sheet_frame_put(SheetAtlas *atlas, SheetAnimation *animation, const SheetTexture *texture, double duration)
 {
     const double before = sheet_whole(animation->time);
     animation->time += (animation->speed > 0.0) ? ((1000.0 * duration) / animation->speed) : 0.0;
@@ -303,6 +240,9 @@ static void sheet_frame_put(SheetAtlas *atlas, SheetAnimation *animation, const 
                               .top = texture->margin[SHEET_Y],
                               .wide = width + texture->margin[SHEET_WIDTH],
                               .tall = height + texture->margin[SHEET_HEIGHT],
+                              .pivot_x = texture->pivot[0],
+                              .pivot_y = texture->pivot[1],
+                              .pivoted = texture->pivoted,
                               .time = sheet_whole(animation->time) - before};
     const unsigned int answer = (length != 0u) ? atlas_image_put(atlas->out, &image) : REDDO2D_TEXT_LONG;
     atlas->answer = (atlas->answer == REDDO2D_READ) ? answer : atlas->answer;
@@ -380,6 +320,7 @@ static void sheet_frames_put(SheetAtlas *atlas)
             }
         }
     }
+    sheet_sprites_put(atlas);
 }
 
 // The sizes of the files that the frames have, from the caller. The answer is REDDO2D_READ, or REDDO2D_NO_IMAGE for a
@@ -443,21 +384,24 @@ unsigned int reddo2d_atlas_godot_converted(const Reddo2dAtlasConvertCfg *args)
     SheetAtlas atlas = {.args = args, .page = REDDO2D_NONE};
     *args->line_out = 0u;
     sheet_tables(&atlas);
-    if (atlas.sheets_count == 0u)
-    {
-        return REDDO2D_READ;
-    }
-    // the text has a line for each record, and its bound keeps the bytes of both tables inside a size
+    // the text has a line for each record, and its bound keeps the bytes of the tables inside a size
     const embed_word textures = (embed_word)atlas.textures_count * EMBED_SIZEOF(SheetTexture);
+    const embed_word sheets = (embed_word)atlas.sheets_count * EMBED_SIZEOF(SheetFrames);
+    const embed_word tracks = (embed_word)SHEET_TRACKS * EMBED_SIZEOF(SheetTrack);
     unsigned char *const cell = (unsigned char *)g_platform_guard->temporary_buf_alloc(
-        textures + ((embed_word)atlas.sheets_count * EMBED_SIZEOF(SheetFrames)), args->owner);
+        textures + sheets + tracks + ((embed_word)SHEET_SPRITES * EMBED_SIZEOF(SheetSprite)), args->owner);
     if (cell == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
     }
-    // both records begin with a pointer, and so the second table follows the first one in line
+    // the size of each record is a multiple of 8, and so each table follows the one before it in line
+    _Static_assert(((EMBED_SIZEOF(SheetTexture) % 8u) == 0u) && ((EMBED_SIZEOF(SheetFrames) % 8u) == 0u) &&
+                       ((EMBED_SIZEOF(SheetTrack) % 8u) == 0u),
+                   "a table of the animations of Godot ends out of line");
     atlas.textures = (SheetTexture *)(void *)cell;
     atlas.sheets = (SheetFrames *)(void *)(cell + textures);
+    atlas.tracks = (SheetTrack *)(void *)(cell + textures + sheets);
+    atlas.sprites = (SheetSprite *)(void *)(cell + textures + sheets + tracks);
     sheet_tables(&atlas);
     unsigned int used = 0u;
     // two textures of one id are no file of Godot
@@ -465,6 +409,7 @@ unsigned int reddo2d_atlas_godot_converted(const Reddo2dAtlasConvertCfg *args)
                                             sheet_order, args->owner) == REDDO2D_NONE)
                               ? REDDO2D_NO_CELL
                               : REDDO2D_READ;
+    answer = (answer == REDDO2D_READ) ? sheet_sprites_read(&atlas) : answer;
     if (answer == REDDO2D_READ)
     {
         sheet_frames_put(&atlas);

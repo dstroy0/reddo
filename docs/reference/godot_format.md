@@ -134,6 +134,27 @@ object hero sprite_index player.walk
   folders above it. Where an image is not there, the import says so and writes no `.atlas`.
 - `loop` stays in the text. In a game, the event `animation_end` tells what comes after an animation.
 
+### A sprite with a grid of frames
+
+A `Sprite2D` or a `Sprite` with `hframes` or `vframes` has its frames in one image. Each frame goes into the `.atlas` as a
+region with the name of the node. The origin is that of the sprite, with its `offset` and `centered`. A `region_rect` and an
+`AtlasTexture` work too.
+
+An `AnimationPlayer` gives the frames their times. Each of its animations with a track on the `frame` of such a sprite is an
+animation of the atlas. The name of the sprite goes before its name:
+
+```text
+object coin sprite_index coin.Sprite2D/spin
+```
+
+- The time of a frame is how long the track shows it, in whole milliseconds.
+- A track that goes from one frame number to another shows each frame between the two, as in Godot.
+- An animation of a library has the name of the library too, as in `Hero/extra/run`.
+- A second sprite with the same name has its path in place of the name, as in `Arm/Sprite2D`.
+
+The other tracks of an animation stay in the text alone, and so do `flip_h` and `flip_v`. A track with a curve between two
+frames stays out of the atlas, and the import says so.
+
 ## The map for a game
 
 A scene of Godot 3 or 4 with tiles also gives a map. The import writes two files for it beside the text:

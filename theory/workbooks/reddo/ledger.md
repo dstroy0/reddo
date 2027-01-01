@@ -64,7 +64,7 @@ compares each region: its box, its offsets, its turn, its origin, its index and 
 |---|---|---|
 | Starling | 65 of 65 | 4107 |
 | Phaser 4 | 4 of 4 | 181 |
-| Godot, scenes and resources with animations in a project | 24 of 24 | 729 |
+| Godot, scenes and resources with animations or grids of frames in a project | 62 of 62 | 1592 |
 | Defold, atlases and tile sources in a project with their images | 134 of 134 | 2098 |
 | Defold, tile maps in a project with their image | 5 of 5 | 2959 cells, each with the corners of its tile |
 | RPG Maker MV and MZ, maps in a project with their images | 93 of 93 | the picture, the passage and the events of each cell, with the shapes of the script of the project |

@@ -25,6 +25,7 @@ import harness_spine
 
 WORK = "_godot_maps"
 CELLS = re.compile(rb"^(?:tile_data|tile_map_data|layer_\d+/tile_data) = ", re.M)
+LABEL = re.compile(rb'(?ms)^(?:bbcode_)?text = .*?(?=^[\w/]+ = |^\[)')
 TURNS = (0x1000, 0x2000, 0x4000)
 
 
@@ -81,6 +82,110 @@ def middle(form, x, y):
         place = [[y / 2, x * 2 + y], [y + x / 2, x], [(y - x) / 2, x + y], [(y + x) / 2, x - y]][layout - 2]
     place[1] *= {1: 0.5, 2: 1.0, 3: 0.75}[shape]
     return (place[0] + 0.5, place[1] + 0.5) if axis == 0 else (place[1] + 0.5, place[0] + 0.5)
+
+
+def has_sheet(path, data):
+    """Whether a scene has a sprite with a grid of frames, whose image is in the project."""
+    if not re.search(rb"^[hv]frames = ", data, re.M):
+        return False
+    project, sections = project_of(path), harness_playable.godot_sections(LABEL.sub(b"", data))
+    files = {name_of(head["id"]): head["path"][6:] for name, head, _ in sections if name == "ext_resource"}
+    images = [files.get(name_of(body["texture"][1][0]), "") for name, _, body in sections
+              if name == "node" and ("hframes" in body or "vframes" in body) and isinstance(body.get("texture"), tuple) and body["texture"][0] == "ExtResource"]
+    return bool(project and images) and all(os.path.isfile(os.path.join(project, image)) and image.endswith((".png", ".webp")) for image in images)
+
+
+def joined(start, path):
+    """The path of a node from another one, where the root of the scene is a point."""
+    parts = [each for each in start.split("/") if each != "."]
+    for each in path.split("/"):
+        if each == "..":
+            if not parts:
+                return None
+            parts.pop()
+        elif each not in (".", ""):
+            parts.append(each)
+    return "/".join(parts) or "."
+
+
+def frames_of(animation, number, old):
+    """The frames of a track, each with its time in milliseconds, by the rules of `_interpolate` and of the cast to a whole number."""
+    keys = animation["tracks/%d/keys" % number]
+    times, values = keys["times"][1], keys["values"]
+    length, loops = animation.get("length", 1.0), animation.get("loop") == "true" or animation.get("loop_mode") == 1.0
+    holds = keys.get("update") == 1.0 or animation.get("tracks/%d/interp" % number) == 0.0 or len(times) == 1
+    if not times or len(times) != len(values) or not holds and any(each != 1 for each in keys["transitions"][1]):
+        return []
+    found = []
+    for at in range(max(1, int(length * 1000 + 0.5))):
+        time = (at + 0.5) / 1000
+        past = [(start, value) for start, value in zip(times, values) if start <= time]
+        later = [(start, value) for start, value in zip(times, values) if start > time]
+        one = past[-1] if past else (times[-1] - length, values[-1]) if loops else (times[0], values[0])
+        other = later[0] if later else (times[0] + length, values[0]) if loops else one
+        value = one[1]
+        if not holds and other[0] > one[0]:
+            value += (other[1] - one[1]) * (time - one[0]) / (other[0] - one[0])
+            value = int(value) if old else int(value + 0.5)
+        if found and found[-1][0] == value:
+            found[-1][1] += 1
+        else:
+            found.append([value, 1])
+    return found
+
+
+def sheets_of(sections, files, cuts, size_of):
+    """The sprites with a grid of frames, and their animations: the image, its size, and its regions as images of a JSON atlas."""
+    old, sprites, pages = sections[0][1].get("format") in (1.0, 2.0), {}, {}
+    subs = {name_of(head["id"]): body for name, head, body in sections if name == "sub_resource"}
+    nodes = [("." if "parent" not in head else joined(head["parent"], head["name"]), head, body) for name, head, body in sections if name == "node"]
+    for path, head, body in nodes:
+        across, down, texture = int(body.get("hframes", 1)), int(body.get("vframes", 1)), body.get("texture")
+        if across * down < 2 or not isinstance(texture, tuple) or texture[0] not in ("ExtResource", "SubResource"):
+            continue
+        key, base = str(texture[1][0]), None
+        if texture[0] == "SubResource":
+            if key not in cuts:
+                continue
+            base, key = pair(cuts[key]["region"], None), str(cuts[key]["atlas"][1][0])
+        if key not in files:
+            continue
+        size = size_of(files[key])
+        x, y, wide, tall = base or (0, 0) + tuple(size)
+        if "true" in (body.get("region_enabled"), body.get("region")):
+            own = pair(body.get("region_rect"), (0.0,) * 4)
+            x, y, wide, tall = (base[0] if base else 0) + own[0], (base[1] if base else 0) + own[1], own[2], own[3]
+        offset, half = pair(body.get("offset"), (0.0, 0.0)), 0.0 if body.get("centered") == "false" else 0.5
+        name = head["name"] if all(head["name"] != each[0] for each in sprites.values()) else path
+        frames = []
+        for at in range(across * down):
+            box = {"x": int(x + at % across * wide / across + 0.5), "y": int(y + at // across * tall / down + 0.5), "w": int(wide / across), "h": int(tall / down)}
+            origin = {"x": (wide / across * half - offset[0]) / box["w"], "y": (tall / down * half - offset[1]) / box["h"]}
+            frames.append({"frame": box, "pivot": origin})
+        sprites[path] = (name, frames)
+        page = pages.setdefault(files[key], (size, []))[1]
+        page += [dict(frame, filename="%s_%02d.png" % (name, at)) for at, frame in enumerate(frames)]
+        sprites[path] += (page,)
+    for path, head, body in nodes:
+        if head.get("type") != "AnimationPlayer":
+            continue
+        root = joined(path, pair(body.get("root_node"), ("..",))[0])
+        players = [(name[6:], value) for name, value in body.items() if name.startswith("anims/")]
+        libraries = [(name[10:], value) for name, value in body.items() if name.startswith("libraries/")] + list(body.get("libraries", {}).items())
+        for name, value in libraries:
+            library = subs.get(name_of(value[1][0]), {}) if value[0] == "SubResource" else {}
+            inner = list(library.get("_data", {}).items()) + [(key[6:], each) for key, each in library.items() if key.startswith("_data/")]
+            players += [((name + "/" if name else "") + key, each) for key, each in inner]
+        for name, value in players:
+            animation = subs.get(name_of(value[1][0]), {}) if value[0] == "SubResource" else {}
+            for key, track in animation.items():
+                if not re.match(r"tracks/\d+/path$", key) or not track[1][0].endswith(":frame") or track[1][0].count(":") != 1:
+                    continue
+                sprite = sprites.get(root and joined(root, track[1][0][:-6]))
+                shown = [each for each in frames_of(animation, int(key.split("/")[1]), old)] if sprite else []
+                for at, (frame, time) in enumerate(shown):
+                    sprite[2].append(dict(sprite[1][int(frame)], filename="%s/%s_%02d.png" % (sprite[0], name, at), duration=time))
+    return [(image, size, frames) for image, (size, frames) in pages.items()]
 
 
 class Tiles:
@@ -191,7 +296,7 @@ def layers_of(source, project):
     """The layers of a scene in the order of the draw: the name, the place and the scale, the tile set and the cells."""
     with open(source, "rb") as handle:
         # the text of a label can hold a quote of its own, and no label has a tile
-        sections = harness_playable.godot_sections(re.sub(rb'(?ms)^(?:bbcode_)?text = .*?(?=^[\w/]+ = |^\[)', b"", handle.read()))
+        sections = harness_playable.godot_sections(LABEL.sub(b"", handle.read()))
     old = sections[0][1].get("format") == 2.0
     nodes, found, sets = {}, [], {}
     for name, head, body in sections:

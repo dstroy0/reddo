@@ -972,6 +972,15 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
                           : "0: an image of the animations is not in the project, and the import writes no atlas\n");
         answer = REDDO2D_READ;
     }
+    const int named_out = (answer == REDDO2D_TWICE) || (answer == REDDO2D_TEXT_LONG) || (answer == REDDO2D_TABLE_FULL);
+    if (!mapped && named_out && (converted == reddo2d_atlas_godot_converted))
+    {
+        // the text of the scene is whole, and an atlas that cannot hold its animations is no refusal of it
+        mmgr_line_put(
+            &notes->line,
+            "0: an atlas cannot hold the names or the count of the animations, and the import writes no atlas\n");
+        answer = REDDO2D_READ;
+    }
     const int bound = (answer == REDDO2D_TOO_LARGE) || (answer == REDDO2D_TABLE_FULL) || (answer == REDDO2D_RANGE);
     if (mapped && bound)
     {
