@@ -21,12 +21,18 @@ for name in "$@"; do
         "$RPX" --macro "$OUT/${name}_character.macro" --run save-copy-as "$OUT/${name}_character.png" 2 & jobs+=($!)
     fi
     python -B "$TOOL/${name}_animation.py" "$OUT/$name.macro"
-    python -B "$TOOL/art_files.py" "$OUT/$name.macro" "$OUT/${name}_sheet.png" 8 & jobs+=($!)
-    # the knight is large, and his pictures have their own size
+    # the knight is large. His pictures have their own size, and each of his moves has a sheet of its own
     scale=2 ground=cdc7c0
-    if [ "$name" = void_knight ]; then scale=1 ground=8f8c94; fi
+    if [ "$name" = void_knight ]; then
+        scale=1 ground=8f8c94
+    else
+        python -B "$TOOL/art_files.py" "$OUT/$name.macro" "$OUT/${name}_sheet.png" 8 & jobs+=($!)
+    fi
     while read -r _ move from to; do
         python -B "$TOOL/art_files.py" "$OUT/$name.macro" "$OUT/${name}_$move.gif" "$scale" "$ground" "$from" "$to" < /dev/null & jobs+=($!)
+        if [ "$name" = void_knight ]; then
+            python -B "$TOOL/art_files.py" "$OUT/$name.macro" "$OUT/${name}_${move}_sheet.png" 6 "$from" "$to" < /dev/null & jobs+=($!)
+        fi
     done < <(grep '^new-tag' "$OUT/$name.macro" | tr -d '\r')
     for job in "${jobs[@]}"; do wait "$job"; done
 done

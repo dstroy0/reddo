@@ -62,15 +62,25 @@ def gif(macro, out, scale, background, first=1, last=None):
     studio("--macro", played, "--run", "save-copy-as", os.path.abspath(out), str(scale))
 
 
-def sheet(macro, out, columns):
-    """All the frames in one picture, and their data in a JSON file beside it."""
+def sheet(macro, out, columns, first=1, last=None):
+    """All the frames in one picture, or those from `first` to `last`, and their data in a JSON file beside it."""
     data = os.path.splitext(os.path.abspath(out))[0] + ".json"
+    if last:
+        with open(macro, encoding="utf-8") as file:
+            lines = drawn_alone(file.read().splitlines(), first, last)
+        count = frames_of(lines)
+        lines = [line for line in lines if not line.startswith("new-tag")]
+        lines += ["go-to-frame %d" % count] + ["delete-frame"] * (count - last) + ["go-to-frame 1"] + ["delete-frame"] * (first - 1)
+        os.makedirs(WORK, exist_ok=True)
+        macro = os.path.join(WORK, os.path.basename(out) + ".macro")
+        with open(macro, "w", encoding="utf-8", newline="\n") as file:
+            file.write("\n".join(lines) + "\n")
     studio("--macro", os.path.abspath(macro), "--run", "export-sprite-sheet", os.path.abspath(out), data, str(columns))
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4:
-        sheet(sys.argv[1], sys.argv[2], int(sys.argv[3]))
+    if len(sys.argv) in (4, 6):
+        sheet(sys.argv[1], sys.argv[2], *[int(word) for word in sys.argv[3:]])
     elif len(sys.argv) in (5, 7):
         gif(sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], *[int(word) for word in sys.argv[5:]])
     else:
