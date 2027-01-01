@@ -456,7 +456,13 @@ void project_message(MusicProject *project, const MidiMessage *message)
         MusicTrack *const track = project->track[at];
         if ((track != EMBED_NULL) && (track->live != 0u))
         {
-            track_message(track, message);
+            MidiMessage own = *message;
+            if ((at == project->keyed) && (track->channel != TRACK_EACH_CHANNEL) && (own.status < MIDI_EXCLUSIVE))
+            {
+                // a channel of MIDI is below 16
+                own.status = (embed_u8)((own.status & 0xf0u) | track->channel);
+            }
+            track_message(track, &own);
         }
     }
 }
@@ -498,6 +504,7 @@ void project_rested(MusicProject *project, embed_u32 rests)
 void project_keyed(MusicProject *project, embed_u32 channel)
 {
     project->live = 0u;
+    project->keyed = channel;
     for (embed_u32 at = 1u; at < project->mix.channels; at += 1u)
     {
         if (project->kind[at] == TRACK_INSTRUMENT)

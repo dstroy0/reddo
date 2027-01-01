@@ -224,6 +224,8 @@ typedef struct
 // the tracks above the first one on show. `follows` is 1 for a view that follows the song. `fits` is 1 where the next
 // draw shows the whole song. `channel` is the channel chosen, and `strips` the first strip of the mixer on show.
 //
+// `recording` is 1 while the keys go into a take for the track of `record_channel`.
+//
 // `warned` is 1 after a close that changes with no file stopped. The next close goes on.
 //
 // Then the drag of the pointer: the kind of the spot, its channel, where it began, and its place in the song. `cursor`
@@ -256,6 +258,8 @@ typedef struct
     StudioSteps steps;
     StudioHistory history;
     int warned;
+    int recording;
+    embed_u32 record_channel;
     unsigned int held;
     unsigned int held_at;
     int held_x;
@@ -337,6 +341,11 @@ int studio_song_stepped(Studio *at, int back);
 int studio_songs_saved(Studio *at);
 int studio_unsaved(const Studio *at);
 void studio_history_ended(Studio *at);
+
+// The record of keys (studio_record.c), on or off. At its end the notes go into the song of the track. The second one
+// looks for a take that the session ended
+int studio_recorded(Studio *at);
+int studio_record_watched(Studio *at);
 
 // The step sequencer with its draw, its pointer and its wheel (studio_steps.c).
 //

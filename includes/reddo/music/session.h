@@ -17,6 +17,9 @@
 // is open. `begun` is the clock at its open. `owed` has a bit for each setting of a channel that the play had no room
 // for, and the next look at the session gives it.
 //
+// `records` is 1 while the keys go into `take`, and `take_end` is the frame of the song where the last
+// take ended.
+//
 // `song` is the song of each instrument as the last call gave it, for the thread of the session. The play can have an
 // older one for a moment. `given` is the first song that the play did not give back yet
 typedef struct
@@ -38,6 +41,9 @@ typedef struct
     embed_u32 owed[MIX_CHANNELS];
     MidiSong song[MIX_CHANNELS];
     TrackSong *given;
+    embed_u32 records;
+    embed_u64 take_end;
+    MusicTake take;
 } MusicSession;
 
 // The project at `path` into `session`, in place of the one before, at its start. The answer is a PROJECT_*, with the
@@ -55,6 +61,10 @@ embed_u32 session_keyed(MusicSession *session, embed_u32 channel);
 // file. The session copies them, and the file on the disk stays. A song that goes on has them after the frames that are
 // ahead in the ring, and its sound goes on (track_song_put). A refusal leaves each song as it was
 embed_u32 session_song_given(MusicSession *session, embed_u32 channel, const void *bytes, embed_u32 length);
+// The keys into a take from now on, where `records` is 1. 0 ends that, and the keys that came stay in `take` up to the
+// next one. A stop of the song, another place and another channel of the keys end it too. The answer is 0 where the
+// song does not go on or no channel takes keys
+int session_recorded(MusicSession *session, embed_u32 records);
 // the setting `what` of the channel `channel`, a PLAY_TURN_* but the key, at `value`
 void session_turned(MusicSession *session, embed_u32 what, embed_u32 channel, embed_i32 value);
 // A message of a key, with its status and its two data bytes, to the channel of the keys. The answer is 0 where no

@@ -1,0 +1,78 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// studio_record.c: the keys of a MIDI keyboard, of the floating one and of the door as notes of the selected track
+// (studio.h). The notes join those that are there, as one change that Undo takes back.
+//
+// The session ends a take by itself at a stop, at another place and at another track. Thus the studio looks for that
+// end
+#include "studio.h"
+
+#include "platform/platform_pool.h"
+
+// the take of the session into the file of its track
+static int take_written(Studio *at)
+{
+    MusicSession *const session = &at->session;
+    const embed_u32 channel = at->record_channel;
+    if (session->take.count == 0u)
+    {
+        reddo_shell_said("music.say.no-take", EMBED_NULL, 0);
+        return 1;
+    }
+    const embed_u32 own = session->project.track[channel]->channel;
+    TakeSong sung;
+    const unsigned int answer = take_sung(&session->take, &session->song[channel], SYNTH_RATE, session->take_end,
+                                          (own == TRACK_EACH_CHANNEL) ? 0u : own, &sung);
+    if (answer != TAKE_READ)
+    {
+        return studio_answered((answer == TAKE_NO_CELL) ? PROJECT_NO_CELL : PROJECT_SONG);
+    }
+    const int written = (sung.notes == 0u) || studio_song_changed(at, channel, sung.bytes, sung.length, 0);
+    g_platform_guard->buf_release(sung.bytes, g_game_owner);
+    if (written)
+    {
+        char count[STUDIO_NAME];
+        VerbaLinea line = mmgr_line_over(count, EMBED_SIZEOF(count));
+        mmgr_line_decimal(&line, sung.notes, 1u);
+        (void)mmgr_line_finish(&line);
+        reddo_shell_said("music.say.recorded", count, 0);
+    }
+    return written;
+}
+
+int studio_record_watched(Studio *at)
+{
+    if (!at->recording || (at->session.records != 0u))
+    {
+        return 1;
+    }
+    at->recording = 0;
+    reddo_shell()->owed = 1;
+    const int written = take_written(at);
+    // the keys go away with the take, and while the song goes on they stay
+    studio_keys_given(at);
+    return written;
+}
+
+int studio_recorded(Studio *at)
+{
+    MusicSession *const session = &at->session;
+    if (at->recording)
+    {
+        (void)session_recorded(session, 0u);
+        return studio_record_watched(at);
+    }
+    const unsigned int track = studio_track_of(at, at->channel);
+    if ((track == STUDIO_NONE) || (at->track[track].kind != TRACK_INSTRUMENT) ||
+        (session->song[at->channel].bytes == EMBED_NULL))
+    {
+        reddo_shell_said("music.say.no-steps", EMBED_NULL, 1);
+        return 0;
+    }
+    at->recording = 1;
+    at->record_channel = at->channel;
+    studio_keys_given(at);
+    const embed_u32 rolled = session_rolled(session, 1u);
+    at->recording = (rolled == PROJECT_READ) && session_recorded(session, 1u);
+    return at->recording || studio_answered((rolled != PROJECT_READ) ? rolled : RENDER_NO_OUTPUT);
+}

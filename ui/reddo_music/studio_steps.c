@@ -168,7 +168,7 @@ static int notes_known(Studio *at, const MusicTrack *track)
 }
 
 // the note of `key` at the step `column`, or EMBED_NULL
-static const MidiNote *note_at(const Studio *at, const MusicTrack *track, embed_u32 key, embed_u32 column)
+static const MidiNote *note_at(const Studio *at, embed_u32 key, embed_u32 column)
 {
     for (embed_u32 each = 0u; each < at->steps.count; each += 1u)
     {
@@ -231,7 +231,7 @@ static int step_put(Studio *at, const MusicTrack *track, embed_u32 key, embed_u3
 }
 
 // the note `note` of the table with another velocity
-static int note_leveled(Studio *at, const MusicTrack *track, const MidiNote *note, embed_u32 velocity)
+static int note_leveled(Studio *at, const MidiNote *note, embed_u32 velocity)
 {
     const MidiNote old = *note;
     MidiNote next = old;
@@ -251,14 +251,14 @@ int studio_step_turned(Studio *at, embed_u32 key, embed_u32 column, embed_u32 ve
     {
         return studio_answered(PROJECT_NO_CELL);
     }
-    const MidiNote *const note = note_at(at, track, key, column);
+    const MidiNote *const note = note_at(at, key, column);
     if (note == EMBED_NULL)
     {
         return step_put(at, track, key, column, (velocity != 0u) ? velocity : at->piano.velocity, 0);
     }
     if (velocity != 0u)
     {
-        return note_leveled(at, track, note, velocity);
+        return note_leveled(at, note, velocity);
     }
     const MidiNote old = *note;
     return song_edited(at, &old, EMBED_NULL, 0);
@@ -444,7 +444,7 @@ static void beats_drawn(const Studio *at, Rect beats)
 }
 
 // Each note from its tick to its end, as high as its velocity. The one under a drag has the velocity of the drag
-static void notes_drawn(const Studio *at, const MusicTrack *track)
+static void notes_drawn(const Studio *at)
 {
     const Palette *const palette = reddo_shell()->palette;
     const StudioSteps *const steps = &at->steps;
@@ -522,7 +522,7 @@ void studio_steps_drawn(Studio *at, Rect room)
     reddo_shell_box(cells, cells, palette->line);
     rows_drawn(at, (Rect){room.x, cells.y, wide, cells.height}, drums);
     beats_drawn(at, (Rect){cells.x, room.y + head, cells.width, beats});
-    notes_drawn(at, track);
+    notes_drawn(at);
     studio_spot_put(&at->spots, (Rect){room.x, cells.y, room.width, cells.height}, SPOT_STEPS, 0u, EMBED_NULL);
 }
 
@@ -586,7 +586,7 @@ void studio_steps_pressed(Studio *at, const Input *input)
         steps->held_key = STUDIO_NONE;
         return;
     }
-    const MidiNote *const note = note_at(at, track, steps->held_key, steps->held_column);
+    const MidiNote *const note = note_at(at, steps->held_key, steps->held_column);
     steps->paints = note == EMBED_NULL;
     steps->drags = 0;
     steps->level = (note != EMBED_NULL) ? note->velocity : at->piano.velocity;
@@ -615,7 +615,7 @@ void studio_steps_moved(Studio *at, const Input *input)
     }
     // a drag over empty steps of the same key fills them, as one change
     if (step_pointed(at, input, &key, &column) && (key == steps->held_key) && (column != steps->held_column) &&
-        notes_known(at, track) && (note_at(at, track, key, column) == EMBED_NULL))
+        notes_known(at, track) && (note_at(at, key, column) == EMBED_NULL))
     {
         steps->held_column = column;
         (void)step_put(at, track, key, column, steps->level, 1);
@@ -635,14 +635,14 @@ void studio_steps_released(Studio *at)
     {
         return;
     }
-    const MidiNote *const note = note_at(at, track, steps->held_key, steps->held_column);
+    const MidiNote *const note = note_at(at, steps->held_key, steps->held_column);
     if (note == EMBED_NULL)
     {
         return;
     }
     if (steps->drags)
     {
-        (void)((steps->level != note->velocity) && note_leveled(at, track, note, steps->level));
+        (void)((steps->level != note->velocity) && note_leveled(at, note, steps->level));
         return;
     }
     const MidiNote old = *note;

@@ -238,6 +238,8 @@ void studio_picked(void)
 
 int studio_leaves(void)
 {
+    // the notes of a take go into the song first
+    (void)(s_studio.recording && studio_recorded(&s_studio));
     if (!studio_unsaved(&s_studio) || s_studio.warned)
     {
         return 1;
@@ -310,7 +312,15 @@ static int played(const CommandRun *run)
     {
         (void)session_located(session, 0ULL);
     }
-    return studio_answered(session_rolled(session, rolls));
+    const embed_u32 answer = session_rolled(session, rolls);
+    studio_keys_given(&s_studio);
+    return studio_answered(answer);
+}
+
+static int recorded(const CommandRun *run)
+{
+    (void)run;
+    return studio_recorded(&s_studio);
 }
 
 static int gone(const CommandRun *run)
@@ -465,7 +475,10 @@ static int zoomed(const CommandRun *run)
 
 void studio_keys_given(Studio *at)
 {
-    const embed_u32 wanted = (at->piano.shown || at->steps.shown) ? at->channel : MIX_MASTER;
+    // a song that goes on keeps its keys, as their end would leave a gap in the sound
+    const int stays = (at->session.rolls != 0u) && (at->session.keyed == at->channel);
+    const int wants = at->piano.shown || at->steps.shown || at->recording || stays;
+    const embed_u32 wanted = wants ? at->channel : MIX_MASTER;
     if (wanted != at->session.keyed)
     {
         // the keys go up on the instrument before
@@ -749,6 +762,7 @@ static void decimal_put(VerbaLinea *line, int number)
 //   - the counts of the tracks and of the notes struck, and whether the view follows the song.
 //   - whether the sequencer shows, its first bar, its steps of a quarter note, its length and its swing.
 //   - the notes of its track, the changes that Undo and Redo have, and whether a change has no file.
+//   - whether the keys go into a take.
 static int told(const CommandRun *run)
 {
     (void)run;
@@ -783,7 +797,8 @@ static int told(const CommandRun *run)
                          (track != STUDIO_NONE) ? (int)s_studio.track[track].count : 0,
                          (int)s_studio.history.done,
                          (int)(s_studio.history.count - s_studio.history.done),
-                         studio_unsaved(&s_studio)};
+                         studio_unsaved(&s_studio),
+                         s_studio.recording};
     VerbaLinea line = mmgr_line_over(s_studio.state, EMBED_SIZEOF(s_studio.state));
     for (unsigned int each = 0u; each < (EMBED_SIZEOF(state) / EMBED_SIZEOF(state[0])); each += 1u)
     {
@@ -858,6 +873,7 @@ static const StudioCommand s_commands[] = {
     {"step-swing", 1u, 0, step_set, (2u * STEP_WAYS) + STEP_TO},
     {"step-swing-down", 0u, 0, step_set, (2u * STEP_WAYS) + STEP_DOWN},
     {"step-swing-up", 0u, 0, step_set, (2u * STEP_WAYS) + STEP_UP},
+    {"record", 0u, 1, recorded, 0u},
     {"undo", 0u, 1, undone, 1u},
     {"redo", 0u, 1, undone, 0u},
     {"save", 0u, 1, saved, 0u},
@@ -899,6 +915,7 @@ int studio_command_lit(const char *name)
     }
     return ((command->run == laid) && (s_studio.which == command->what)) ||
            ((command->run == played) && (command->what == PLAY_STARTS) && (s_studio.session.rolls != 0u)) ||
+           ((command->run == recorded) && s_studio.recording) ||
            ((command->run == switched) && (((command->what == PLAY_TURN_MUTE) ? own->muted : own->soloed) != 0u));
 }
 
@@ -918,5 +935,8 @@ int studio_command_ran(const char *name, const char *const *words, unsigned int 
         return refused(asking ? "music.say.asks" : "music.say.words", name);
     }
     const CommandRun run = {.words = words, .count = count, .what = command->what, .asking = asking};
-    return command->run(&run);
+    const int done = command->run(&run);
+    // a command can end a take, as a stop does
+    (void)studio_record_watched(&s_studio);
+    return done;
 }

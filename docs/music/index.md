@@ -43,7 +43,10 @@ opens with the last one. The layouts of Cubase and Nuendo are the same for now.
 | Play and stop | Space | Space |
 | Play from the place | Enter | |
 | Play and pause | | Enter |
-| Go to the start | | W |
+| Stop | 0 on the number pad | |
+| Record | * on the number pad | Ctrl+R |
+| Go to the start | . on the number pad | W |
+| Back and forward | - and + | Ctrl+Left, Ctrl+Right |
 | Mute, solo | M, S | |
 | The track before and after | Up, Down | Ctrl+Alt+Up, Ctrl+Alt+Down |
 | Zoom in and out | H, G | =, - |
@@ -57,7 +60,20 @@ opens with the last one. The layouts of Cubase and Nuendo are the same for now.
 The keyboard is a small window in front of the studio. Drag its head to move it, off the studio too. It plays the
 instrument of the selected track, while the song plays or stands still. Press its keys with the mouse, or use the keys
 of the computer that it shows. The two arrows in its head go to another octave. A MIDI keyboard plays the same
-instrument while this window is open.
+instrument while this window is open, on each MIDI channel.
+
+### Record a keyboard
+
+1. Select an instrument track.
+2. Press the button with the round mark on the transport. The song starts at its place.
+3. Play. The notes come from a MIDI keyboard or from the small one.
+4. Press the button again, and the song goes on. Or press Stop.
+
+The notes join those of the track, and Undo takes all of them back at once. They play back at the times that you heard.
+Another place in the song and another track end the record too. Save writes the notes into the MIDI file.
+
+The record takes the notes of the keys alone for now. It does not take the pedal, the pitch wheel or the other
+controllers, and there is no metronome yet.
 
 ### The step sequencer
 
@@ -86,7 +102,7 @@ tracks can play one file, and both get the change. The song goes on while you ch
 second time they go on.
 
 A MIDI file of format 2 and a file that counts in frames of a film have no grid. The window does not save the project,
-and it does not record. The turns of the mixer last until you open another project.
+and it records no sound from a microphone. The turns of the mixer last until you open another project.
 
 ## A project
 

@@ -32,7 +32,7 @@ LOST_SECONDS = 20
 # the numbers of the answer of `state`, in its order
 STATE = ("layout", "channel", "rolls", "place", "first", "zoom", "mixer", "transport", "keyboard", "tall", "level", "pan",
          "muted", "soloed", "keyed", "down", "tracks", "struck", "follows", "steps", "bar", "step", "length",
-         "swing", "notes", "undo", "redo", "unsaved")
+         "swing", "notes", "undo", "redo", "unsaved", "records")
 SECOND = 48000
 
 
@@ -179,7 +179,9 @@ class Studio:
     def closed(self):
         if self.process.poll() is None:
             try:
-                self.door.run("exit", [])
+                # a check that failed can leave a change with no file, and the first exit asks for that one
+                if not self.door.run("exit", [])[0]:
+                    self.door.run("exit", [])
                 self.process.wait(timeout=5)
             except (AttributeError, IndexError, OSError, subprocess.TimeoutExpired):
                 self.process.kill()
@@ -277,13 +279,13 @@ def lost_checked(program, project):
 def keys_checked(studio, name):
     """Each key of the layout does its command. The command itself runs in another pass from the same state, and the two
     states must be the same. A key that changes nothing is none of the layout's. Undo, Redo and Save need a change, and the
-    check of the sequencer has their keys."""
+    check of the sequencer has their keys. The check of a record has the keys of Record and Stop."""
     bad = []
     for menu in layout_read(name)["menus"]:
         for row in rows_of(menu["items"]):
             command = row.get("command")
             if command in (None, "open", "close", "exit", "play", "play-stop", "play-pause", "undo", "redo",
-                           "save"):
+                           "save", "record", "stop"):
                 continue
             for key in (row.get("keys"), row.get("also")):
                 if not key:
@@ -501,6 +503,68 @@ def stepped(studio, name):
     return "" if (state["steps"], state["mixer"]) == (0, 1) else "the mixer does not take its place back"
 
 
+def recorded(studio, name):
+    """Two keys go into the song while it plays, and it goes on after the record. The next record ends with the song."""
+    begun(studio, name)
+    layout = layout_read(name)
+    keys = {row["command"]: row.get("keys") for menu in layout["menus"] for row in rows_of(menu["items"]) if "command" in row}
+    studio.run("locate", "0.5")
+    first = studio.state()
+    if harness_cli.host_target()[0].endswith("linux-gnu"):
+        import harness_x11
+        window = harness_x11.windows_of(studio.process.pid)[0]
+        # the keys of the number pad have the keysyms of no Num Lock first
+        pads = {"Numpad0": 0xff9e, "NumpadMultiply": 0xffaa}
+
+        def key(command):
+            named = keys[command]
+            if named in pads:
+                table = harness_x11._keyboard()[1]
+                harness_x11._pressed(window, [], harness_x11._keycode(table, pads[named])[0], 0)
+            else:
+                harness_x11.keys_sent(window, [named])
+    else:
+        def key(command):
+            studio.key(keys[command])
+    key("record")
+    state = studio.until("records", 1)
+    if (state["rolls"], state["keyed"]) != (1, 2):
+        return "a record leaves the song at %d and the keys at %d" % (state["rolls"], state["keyed"])
+    for note in ("72", "74"):
+        studio.run("key-down", note)
+        time.sleep(0.1)
+        studio.run("key-up", note)
+    time.sleep(0.1)
+    key("record")
+    state = studio.until("records", 0)
+    if (state["rolls"], state["notes"], state["undo"]) != (1, first["notes"] + 2, first["undo"] + 1):
+        return "a record of 2 notes gives %d of them and %d changes" % (state["notes"] - first["notes"], state["undo"])
+    studio.click("tool", "record")
+    studio.until("records", 1)
+    studio.run("key-down", "76")
+    time.sleep(0.1)
+    if keys.get("stop"):
+        key("stop")
+    else:
+        studio.click("tool", "stop")
+    state = studio.until("records", 0)
+    # the track lets its keys go with the stop
+    if (state["rolls"], state["down"], state["notes"]) != (0, 0, first["notes"] + 3):
+        return "a stop with a key down gives %d notes, and %d keys stay" % (state["notes"] - first["notes"], state["down"])
+    studio.run("save")
+    notes = [note for note in notes_of(os.path.join(WORK, "song.mid")) if note[1] > 71]
+    # the two notes start after the place of the record, at 480 ticks for half of a second
+    times = sorted(note[3] for note in notes)
+    if [note[:2] for note in notes] != [(1, 72), (1, 74), (1, 76)] or times[0] < 480 or times[1] - times[0] < 80:
+        return "the file has the notes %s" % notes
+    if any(not 60 <= note[4] <= 300 for note in notes):
+        return "a key of 0.1 s has %s ticks" % [note[4] for note in notes]
+    while studio.state()["undo"] > first["undo"]:
+        studio.run("undo")
+    studio.run("save")
+    return "" if studio.state()["notes"] == first["notes"] else "Undo leaves the notes of the record"
+
+
 def menued(studio, name):
     """A row of a menu in a menu, or of a menu, by the pointer: the track heights and the mixer."""
     begun(studio, name)
@@ -563,7 +627,7 @@ def window_checked(program, names):
                     ("each key does its command", keys_checked), ("Space plays and stops", played),
                     ("the menus do their commands", menued), ("the buttons do their commands", buttoned),
                     ("the mixer follows the pointer", mixed), ("the keyboard plays", pianoed),
-                    ("the step sequencer writes notes", stepped))]
+                    ("the step sequencer writes notes", stepped), ("a record writes the keys", recorded))]
                 failed, count = failed + checks_ran(checks), count + len(checks)
             checks = [("the layout stays in the settings", lambda: kept((names or LAYOUTS)[-1]))]
             failed, count = failed + checks_ran(checks), count + 1

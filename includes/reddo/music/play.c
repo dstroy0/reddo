@@ -45,7 +45,9 @@ embed_u32 play_begun(MusicPlay *play, MusicProject *project, MidiDevice *midi)
                    .capacity = segments * play->frames * PLAY_FRAME_BYTES, .segment_count = segments);
     const embed_bool turns = EMBED_CALL(anularis.init, AnularisCfg, .ring = &play->turns, .buf = (embed_u8 *)play->turn,
                                         .capacity = EMBED_SIZEOF(play->turn), .segment_count = PLAY_TURNS);
-    play->answer = (ready && turns) ? project_started(project) : PROJECT_NO_CELL;
+    const embed_bool keys = EMBED_CALL(anularis.init, AnularisCfg, .ring = &play->keys, .buf = (embed_u8 *)play->key,
+                                       .capacity = EMBED_SIZEOF(play->key), .segment_count = PLAY_KEYS);
+    play->answer = (ready && turns && keys) ? project_started(project) : PROJECT_NO_CELL;
     return play->answer;
 }
 
@@ -59,6 +61,31 @@ int play_turned(MusicPlay *play, const PlayTurn *turn)
     play->turn[place] = *turn;
     EMBED_CALL(anularis.seg_publish, AnularisCfg, .ring = &play->turns);
     return 1;
+}
+
+int play_heard(MusicPlay *play, TakeKey *key_out)
+{
+    embed_word place = 0u;
+    if (!EMBED_CALL(anularis.seg_front, AnularisCfg, .ring = &play->keys, .out_index = &place))
+    {
+        return 0;
+    }
+    *key_out = play->key[place];
+    EMBED_CALL(anularis.seg_release, AnularisCfg, .ring = &play->keys);
+    return 1;
+}
+
+// the message of a key that goes into the project now, for the thread that looks at them
+static void key_kept(MusicPlay *play, embed_u8 status, embed_u8 first, embed_u8 second)
+{
+    embed_word place = 0u;
+    if (!EMBED_CALL(anularis.seg_next, AnularisCfg, .ring = &play->keys, .out_index = &place))
+    {
+        (void)EMBED_ATOMIC_ADD_32(&play->missed, 1u);
+        return;
+    }
+    play->key[place] = (TakeKey){.frame = play->made, .status = status, .first = first, .second = second};
+    EMBED_CALL(anularis.seg_publish, AnularisCfg, .ring = &play->keys);
 }
 
 void play_turn_put(MusicProject *project, const PlayTurn *turn)
@@ -101,13 +128,23 @@ static void messages_taken(MusicPlay *play)
     embed_word place = 0u;
     while (EMBED_CALL(anularis.seg_front, AnularisCfg, .ring = &play->turns, .out_index = &place))
     {
-        play_turn_put(play->project, &play->turn[place]);
+        const PlayTurn *const turn = &play->turn[place];
+        play_turn_put(play->project, turn);
+        if (turn->what == PLAY_TURN_KEY)
+        {
+            // a status and a data byte are below 256
+            key_kept(play, (embed_u8)turn->channel, (embed_u8)turn->value, (embed_u8)turn->second);
+        }
         EMBED_CALL(anularis.seg_release, AnularisCfg, .ring = &play->turns);
     }
     MidiMessage message;
     while ((play->midi != EMBED_NULL) && midi_device_taken(play->midi, &message))
     {
         project_message(play->project, &message);
+        if ((play->project->keyed != MIX_MASTER) && (message.status < MIDI_EXCLUSIVE))
+        {
+            key_kept(play, message.status, message.first, message.second);
+        }
     }
 }
 

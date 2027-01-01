@@ -12,6 +12,7 @@
 #include "memoria_anularis/memoria_anularis.h"
 #include "reddo/audio/audio_device.h"
 #include "render.h"
+#include "take.h"
 
 // The frames of a segment of the ring, and its segments, which are 170 ms of sound
 #define PLAY_FRAMES MIX_BLOCK
@@ -28,6 +29,9 @@
 #define PLAY_TURN_SOLO 3u
 #define PLAY_TURN_KEY 4u
 #define PLAY_TURN_SONG 5u
+
+// the keys that wait for the thread that looks at them, at most
+#define PLAY_KEYS 1024u
 
 // A turn: what it changes, the channel of the mix, and the new value as MixChannel has it. A key has the status of its
 // message in `channel`, and then its two data bytes. A song has `song`, which the play marks as taken. The ring has
@@ -50,12 +54,17 @@ typedef struct
 // noise of its last bit. `after` counts the frames that it gave after the last one. `gaps` counts the frames that came
 // too late, and `clipped` the samples past the top of the output.
 //
-// `turns` has the turns that one thread gives while the play goes on. The thread that plays the project takes them
+// `turns` has the turns that one thread gives while the play goes on. The thread that plays the project takes them.
+// `keys` has the messages of the keys that the play took, each with the frame of `made` where its sound begins. The
+// thread that gives the turns takes them (play_heard). `missed` counts those that found no room
 typedef struct
 {
     mmgr_ring ring;
     mmgr_ring turns;
     _Alignas(64) PlayTurn turn[PLAY_TURNS];
+    mmgr_ring keys;
+    _Alignas(64) TakeKey key[PLAY_KEYS];
+    embed_atomic_u32 missed;
     MusicProject *project;
     MidiDevice *midi;
     embed_u8 *cells;
@@ -77,6 +86,8 @@ typedef struct
 embed_u32 play_begun(MusicPlay *play, MusicProject *project, MidiDevice *midi);
 // `turn` given to the play, for its next frames. The answer is 0 where PLAY_TURNS of them wait already
 int play_turned(MusicPlay *play, const PlayTurn *turn);
+// the next key that the play took into `key_out`, or 0 for none
+int play_heard(MusicPlay *play, TakeKey *key_out);
 // the turn `turn` into `project`, with no play that goes on
 void play_turn_put(MusicProject *project, const PlayTurn *turn);
 // Each free segment of the ring filled with the next frames of the project. Nothing goes in after its end, and a

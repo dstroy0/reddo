@@ -34,6 +34,7 @@ typedef struct
     char refused[MUSIC_PATH_BYTES];
     embed_u32 line;
     embed_u32 live;
+    embed_u32 keyed;
 } MusicProject;
 
 // The project at `path` into `project`, which can play then. The answer is a PROJECT_*, and the caller ends the project
@@ -54,7 +55,8 @@ embed_u32 project_located(MusicProject *project, embed_u64 frame);
 // The song of `project` stays at its place, where `rests` is 1, or goes on. Keys still sound
 void project_rested(MusicProject *project, embed_u32 rests);
 // The instrument on the channel `channel` takes the messages of a MIDI port, next to the live instruments of the
-// project. MIX_MASTER is for none
+// project. It takes those of each channel of MIDI as its own, as a keyboard has one channel for each instrument.
+// MIX_MASTER is for none
 void project_keyed(MusicProject *project, embed_u32 channel);
 // The next `count` frames of `project` into `out`, as mix_played gives them. The answer is PROJECT_READ or
 // PROJECT_NO_CELL

@@ -61,6 +61,30 @@ static void songs_settled(MusicSession *session, int closed)
     }
 }
 
+// The keys that the play took into the take, or away where the session records none. A take that finds no room ends
+static void keys_taken(MusicSession *session)
+{
+    TakeKey key;
+    while (play_heard(&session->play, &key))
+    {
+        key.frame += session->place;
+        if ((session->records != 0u) && !take_put(&session->take, &key))
+        {
+            session->records = 0u;
+        }
+    }
+}
+
+// a take ended at the place of the song, after the keys of the play are in it
+static void take_over(MusicSession *session)
+{
+    if (session->records != 0u)
+    {
+        session->records = 0u;
+        session->take_end = session_place(session);
+    }
+}
+
 // the output closed, with the place of the song that it came to
 static void sound_closed(MusicSession *session)
 {
@@ -86,6 +110,7 @@ static void sound_closed(MusicSession *session)
         channel->soloed = session->channel[at].soloed;
     }
     songs_settled(session, 1);
+    keys_taken(session);
     play_ended(&session->play);
     session->place = place;
     session->sounds = 0u;
@@ -125,6 +150,7 @@ static embed_u32 sound_opened(MusicSession *session)
     {
         session->rolls = 0u;
         sound_closed(session);
+        take_over(session);
         play_ended(&session->play);
     }
     return answer;
@@ -155,6 +181,8 @@ static void project_closed(MusicSession *session)
 {
     session->rolls = 0u;
     sound_closed(session);
+    session->records = 0u;
+    take_ended(&session->take);
     session->keyed = MIX_MASTER;
     if (session->read != 0u)
     {
@@ -176,8 +204,28 @@ embed_u32 session_rolled(MusicSession *session, embed_u32 rolls)
         return PROJECT_READ;
     }
     sound_closed(session);
+    if (rolls == 0u)
+    {
+        take_over(session);
+    }
     session->rolls = rolls;
     return sound_opened(session);
+}
+
+int session_recorded(MusicSession *session, embed_u32 records)
+{
+    const int can = (session->sounds != 0u) && (session->rolls != 0u) && (session->keyed != MIX_MASTER);
+    if (session->sounds != 0u)
+    {
+        keys_taken(session);
+    }
+    if ((records != 0u) && can)
+    {
+        take_ended(&session->take);
+    }
+    take_over(session);
+    session->records = ((records != 0u) && can) ? 1u : 0u;
+    return can || (records == 0u);
 }
 
 embed_u32 session_located(MusicSession *session, embed_u64 frame)
@@ -185,6 +233,7 @@ embed_u32 session_located(MusicSession *session, embed_u64 frame)
     if (session->rolls != 0u)
     {
         sound_closed(session);
+        take_over(session);
         session->place = frame;
         return sound_opened(session);
     }
@@ -203,6 +252,7 @@ embed_u32 session_keyed(MusicSession *session, embed_u32 channel)
         return PROJECT_READ;
     }
     sound_closed(session);
+    take_over(session);
     session->keyed = keyed;
     if ((keyed == MIX_MASTER) && (session->midi.open != 0u))
     {
@@ -371,6 +421,7 @@ embed_u32 session_watched(MusicSession *session)
         return PROJECT_READ;
     }
     songs_settled(session, 0);
+    keys_taken(session);
     if (session->midi.open != 0u)
     {
         midi_device_watched(&session->midi);
@@ -396,6 +447,7 @@ embed_u32 session_watched(MusicSession *session)
     session->rolls = 0u;
     session->keyed = silent ? MIX_MASTER : session->keyed;
     sound_closed(session);
+    take_over(session);
     return answer;
 }
 

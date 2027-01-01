@@ -97,6 +97,7 @@ static unsigned long long stepped(ReddoShell *shell, unsigned long long now_ms)
         at->state[0] = '\0';
     }
     studio_picked();
+    (void)studio_record_watched(at);
     if (at->wanted < STUDIO_LAYOUTS)
     {
         const unsigned int which = at->wanted;
