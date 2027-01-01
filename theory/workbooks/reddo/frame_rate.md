@@ -39,6 +39,20 @@ The intro has 42.7 frames in a second, and 9 in its slowest second.
 
 The display shows 144 frames in a second, and the intro cannot show more.
 
+## The cycles of all threads
+
+The display holds the frames at 144 in a second, and thus the frame rate no longer shows a gain. The check counts the
+cycles of all threads of the player in place of it, over 900 steps of the intro. The seconds of the processors change
+with their clock from run to run, by 20 % and more. The cycles of three runs lie within 7 % of each other. The numbers
+are in thousand million cycles.
+
+| Experiment | Before | After | Answer |
+|---|---|---|---|
+| Four pixels of a capsule take their shares at once. The sum of the four shares says whether they are whole | 122 to 131 seconds in 30 seconds of play | 122 to 123 seconds | kept, as no share takes a branch. The gain lies near the spread of the seconds |
+| The blend of two deep pixels takes a sum that holds at its most, in place of a sum, a compare and an or | | | refuted. The compiler makes one `paddusw` from each of the two forms |
+| Each row of a capsule goes straight into the deep tile, four pixels at a time from a column that is a multiple of four. No row has a core, a copy or a rest | 200 to 201 | 180 to 193 | kept. The pixels are those of the scalar row and the scalar blend |
+| A pool tile of a kept layer says whether its pixels are all clear or all opaque. A clear one takes no blend, and an opaque one at the bottom takes no clear tile and no blend | 184 to 192 | 178 to 182 | kept. The pixels are those of the commands of the layer |
+
 ## The start of a game
 
 The time is from the start of the player to the end of a play of two steps, in seconds.

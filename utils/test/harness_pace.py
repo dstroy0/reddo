@@ -56,6 +56,25 @@ def said(columns, rate):
     return worst
 
 
+def worked(process):
+    """The seconds and the cycles of the processors that an ended process took, or None where the system tells none here.
+
+    The cycles do not change with the clock of the processor, and thus two runs of the same work have near the same."""
+    if os.name != "nt":
+        return None
+    import ctypes
+
+    handle = ctypes.c_void_p(int(process._handle))
+    times = [ctypes.c_uint64() for _ in range(4)]
+    cycles = ctypes.c_uint64()
+    kernel = ctypes.windll.kernel32
+    if not kernel.GetProcessTimes(handle, *[ctypes.byref(each) for each in times]):
+        return None
+    if not kernel.QueryProcessCycleTime(handle, ctypes.byref(cycles)):
+        return None
+    return (times[2].value + times[3].value) / 1e7, cycles.value
+
+
 def cmd_pace(a):
     """A game played in its window from a replay with no key, and the times of its frames."""
     import harness_reddo2d
@@ -79,7 +98,10 @@ def cmd_pace(a):
                                stdin=subprocess.DEVNULL)
     try:
         harness_window.window_placed(process.pid, a.display, titled=False)
-        if a.sample:
+        if a.callers:
+            for name, count in harness_sample.callers(process.pid, a.sample or 10, a.callers).most_common(12):
+                print("%7d %s" % (count, name), flush=True)
+        elif a.sample:
             harness_sample.said(*harness_sample.sampled(process.pid, a.sample, a.threads))
         process.wait(timeout=a.steps / 20 + 60)
     finally:
@@ -90,7 +112,10 @@ def cmd_pace(a):
     if not os.path.exists(times):
         print("pace: the player ended with %s and no times" % process.returncode, flush=True)
         return 1
-    return 0 if said(table_read(times), a.rate) >= LEAST - 1 else 1
+    worst, spent = said(table_read(times), a.rate), worked(process)
+    if spent is not None:
+        print("%.1f seconds and %.1f thousand million cycles of processor time" % (spent[0], spent[1] / 1e9), flush=True)
+    return 0 if worst >= LEAST - 1 else 1
 
 
 def add(reddo2d):
@@ -102,6 +127,7 @@ def add(reddo2d):
     p.add_argument("--steps", type=int, default=1800, help="the steps of the play")
     p.add_argument("--rate", type=float, default=60.0, help="the refresh of the display in a second")
     p.add_argument("--sample", type=float, default=0.0, help="the seconds to sample the functions of the busiest thread")
+    p.add_argument("--callers", help="the samples of each function that calls this one")
     p.add_argument("--threads", action="store_true", help="the sample adds each thread up, and not the busiest one alone")
     p.add_argument("--display", default="\\\\.\\DISPLAY3", help="the display's device name")
     p.set_defaults(fn=cmd_pace)
