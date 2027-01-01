@@ -61,10 +61,11 @@ instrument while this window is open.
 
 ### The step sequencer
 
-![The step sequencer with the notes of a track](../images/music_steps.png)
+![The step sequencer with the notes of a drum track](../images/music_steps.png)
 
 Select an instrument track and press the button with the grid on the strip. Each row is a key, and each column is a
-step. The height of a note shows its velocity.
+step. The height of a note shows its velocity. A track on the MIDI channel 10 has the names of the drums in General
+MIDI.
 
 | To do this | Do this |
 |---|---|
@@ -80,8 +81,8 @@ later. At 100 percent, that is a third of a step. A note from a keyboard can be 
 own place.
 
 The notes are those of the MIDI file of the track. Save writes them into that file, and each other byte of it stays. Two
-tracks can play one file, and both get the change. The song goes on while you change it, with a short gap in the sound
-at each change. Undo takes back up to 64 changes. Close, Open and Quit stop once where a change has no file, and the
+tracks can play one file, and both get the change. The song goes on while you change it, and you hear a change after
+0.2 s at most. Undo takes back up to 64 changes. Close, Open and Quit stop once where a change has no file, and the
 second time they go on.
 
 A MIDI file of format 2 and a file that counts in frames of a film have no grid. The window does not save the project,

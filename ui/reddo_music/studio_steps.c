@@ -17,6 +17,11 @@
 #define BEAT_TALL 15
 #define ROW_TALL 17
 #define KEYS_WIDE 46
+#define DRUMS_WIDE 118
+// the channel of MIDI with the drums, which is 10 as people count, and the keys that have the name of a drum
+#define DRUM_CHANNEL 9u
+#define DRUM_FIRST 27u
+#define DRUMS 61u
 #define BUTTON_SIDE 20
 #define VALUE_WIDE 50
 #define PAD 6
@@ -58,8 +63,9 @@ static const MusicTrack *track_shown(const Studio *at)
         return EMBED_NULL;
     }
     const MusicTrack *const track = project->track[at->channel];
-    const int counts = (track->text != EMBED_NULL) && ((track->song.division & 0x8000u) == 0u);
-    return (counts && (track->song.format < 2u)) ? track : EMBED_NULL;
+    const MidiSong *const song = &at->session.song[at->channel];
+    const int counts = (song->bytes != EMBED_NULL) && ((song->division & 0x8000u) == 0u);
+    return (counts && (song->format < 2u)) ? track : EMBED_NULL;
 }
 
 static embed_u32 channel_shown(const MusicTrack *track)
@@ -68,18 +74,18 @@ static embed_u32 channel_shown(const MusicTrack *track)
 }
 
 // the first tick of the step `column` of the song
-static embed_u64 step_tick(const Studio *at, const MusicTrack *track, embed_u32 column)
+static embed_u64 step_tick(const Studio *at, embed_u32 column)
 {
-    const embed_u64 division = track->song.division;
+    const embed_u64 division = at->session.song[at->channel].division;
     const embed_u64 late =
         ((column & 1u) != 0u) ? (division * at->steps.swing / ((embed_u64)at->steps.size * SWING_PART)) : 0ULL;
     return ((embed_u64)column * division / at->steps.size) + late;
 }
 
 // the step of the song that is the nearest to `tick`
-static embed_u32 step_of(const Studio *at, const MusicTrack *track, embed_u64 tick)
+static embed_u32 step_of(const Studio *at, embed_u64 tick)
 {
-    const embed_u64 division = track->song.division;
+    const embed_u64 division = at->session.song[at->channel].division;
     // a tick of a song has 36 bits, and a song of 2^32 steps does not fit a file
     return (embed_u32)(((tick * at->steps.size) + (division / 2ULL)) / division);
 }
@@ -142,7 +148,7 @@ static int notes_known(Studio *at, const MusicTrack *track)
     // another instrument has its own range of keys
     steps->fits = steps->fits || (steps->channel != at->channel);
     studio_steps_ended(at);
-    MidiSong song = track->song;
+    MidiSong song = at->session.song[at->channel];
     const embed_word events = ((embed_word)song.count + 1u) * EMBED_SIZEOF(MidiEvent);
     song.events = (MidiEvent *)g_platform_guard->temporary_buf_alloc(events, g_game_owner);
     steps->notes = (MidiNote *)g_platform_guard->persistent_buf_alloc(
@@ -167,7 +173,7 @@ static const MidiNote *note_at(const Studio *at, const MusicTrack *track, embed_
     for (embed_u32 each = 0u; each < at->steps.count; each += 1u)
     {
         const MidiNote *const note = &at->steps.notes[each];
-        if ((note->key == key) && (step_of(at, track, note->tick) == column))
+        if ((note->key == key) && (step_of(at, note->tick) == column))
         {
             return note;
         }
@@ -177,15 +183,15 @@ static const MidiNote *note_at(const Studio *at, const MusicTrack *track, embed_
 
 // The song of `track` without `cut` and with `put`, where they are not EMBED_NULL, as one change. `joins` is 1 for a
 // change that goes back with the one before
-static int song_edited(Studio *at, const MusicTrack *track, const MidiNote *cut, const MidiNote *put, int joins)
+static int song_edited(Studio *at, const MidiNote *cut, const MidiNote *put, int joins)
 {
-    const embed_u32 room = track->song.length + MIDI_EDIT_ROOM;
+    const embed_u32 room = at->session.song[at->channel].length + MIDI_EDIT_ROOM;
     embed_u8 *const bytes = (embed_u8 *)g_platform_guard->temporary_buf_alloc((embed_word)room * 2u, g_game_owner);
     if (bytes == EMBED_NULL)
     {
         return studio_answered(PROJECT_NO_CELL);
     }
-    MidiSong next = track->song;
+    MidiSong next = at->session.song[at->channel];
     unsigned int answer = MIDI_READ;
     if (cut != EMBED_NULL)
     {
@@ -207,8 +213,9 @@ static int song_edited(Studio *at, const MusicTrack *track, const MidiNote *cut,
 // a note of `key` at the step `column`. It ends before the next note of that key
 static int step_put(Studio *at, const MusicTrack *track, embed_u32 key, embed_u32 column, embed_u32 velocity, int joins)
 {
-    const embed_u64 tick = step_tick(at, track, column);
-    embed_u64 ticks = (embed_u64)track->song.division * at->steps.length / ((embed_u64)at->steps.size * PERCENT);
+    const embed_u64 tick = step_tick(at, column);
+    embed_u64 ticks =
+        (embed_u64)at->session.song[at->channel].division * at->steps.length / ((embed_u64)at->steps.size * PERCENT);
     for (embed_u32 each = 0u; each < at->steps.count; each += 1u)
     {
         const MidiNote *const note = &at->steps.notes[each];
@@ -220,7 +227,7 @@ static int step_put(Studio *at, const MusicTrack *track, embed_u32 key, embed_u3
                            .velocity = velocity,
                            .tick = tick,
                            .ticks = (ticks != 0ULL) ? ticks : 1ULL};
-    return song_edited(at, track, EMBED_NULL, &note, joins);
+    return song_edited(at, EMBED_NULL, &note, joins);
 }
 
 // the note `note` of the table with another velocity
@@ -229,7 +236,7 @@ static int note_leveled(Studio *at, const MusicTrack *track, const MidiNote *not
     const MidiNote old = *note;
     MidiNote next = old;
     next.velocity = velocity;
-    return song_edited(at, track, &old, &next, 0);
+    return song_edited(at, &old, &next, 0);
 }
 
 int studio_step_turned(Studio *at, embed_u32 key, embed_u32 column, embed_u32 velocity)
@@ -254,7 +261,7 @@ int studio_step_turned(Studio *at, embed_u32 key, embed_u32 column, embed_u32 ve
         return note_leveled(at, track, note, velocity);
     }
     const MidiNote old = *note;
-    return song_edited(at, track, &old, EMBED_NULL, 0);
+    return song_edited(at, &old, EMBED_NULL, 0);
 }
 
 // ---- the view ----
@@ -275,7 +282,7 @@ int studio_step_rect(const Studio *at, embed_u32 key, embed_u32 column, Rect *re
     const int tall = reddo_shell_paged(ROW_TALL);
     if (names)
     {
-        const int wide = reddo_shell_paged(KEYS_WIDE);
+        const int wide = steps->names;
         *rect_out = (Rect){steps->cells.x - wide, steps->cells.y + (row * tall), wide, tall};
         return 1;
     }
@@ -342,12 +349,42 @@ static int key_black(embed_u32 key)
     return ((BLACKS >> (key % OCTAVE)) & 1u) != 0u;
 }
 
-// the names of the keys at the left, and the empty steps of each row
-static void rows_drawn(const Studio *at, Rect keys)
+// The name of `key` into `out` of STUDIO_NAME bytes. A drum has its name from General MIDI
+static void key_named(const Studio *at, embed_u32 key, int drums, char *out)
 {
+    static const char *const s_drums[DRUMS] = {
+        "music.drum.27", "music.drum.28", "music.drum.29", "music.drum.30", "music.drum.31", "music.drum.32",
+        "music.drum.33", "music.drum.34", "music.drum.35", "music.drum.36", "music.drum.37", "music.drum.38",
+        "music.drum.39", "music.drum.40", "music.drum.41", "music.drum.42", "music.drum.43", "music.drum.44",
+        "music.drum.45", "music.drum.46", "music.drum.47", "music.drum.48", "music.drum.49", "music.drum.50",
+        "music.drum.51", "music.drum.52", "music.drum.53", "music.drum.54", "music.drum.55", "music.drum.56",
+        "music.drum.57", "music.drum.58", "music.drum.59", "music.drum.60", "music.drum.61", "music.drum.62",
+        "music.drum.63", "music.drum.64", "music.drum.65", "music.drum.66", "music.drum.67", "music.drum.68",
+        "music.drum.69", "music.drum.70", "music.drum.71", "music.drum.72", "music.drum.73", "music.drum.74",
+        "music.drum.75", "music.drum.76", "music.drum.77", "music.drum.78", "music.drum.79", "music.drum.80",
+        "music.drum.81", "music.drum.82", "music.drum.83", "music.drum.84", "music.drum.85", "music.drum.86",
+        "music.drum.87"};
     static const char *const s_names[OCTAVE] = {"music.key.0", "music.key.1", "music.key.2",  "music.key.3",
                                                 "music.key.4", "music.key.5", "music.key.6",  "music.key.7",
                                                 "music.key.8", "music.key.9", "music.key.10", "music.key.11"};
+    VerbaLinea text = mmgr_line_over(out, STUDIO_NAME);
+    if (drums && (key >= DRUM_FIRST) && ((key - DRUM_FIRST) < DRUMS))
+    {
+        mmgr_line_put(&text, command_line_message(s_drums[key - DRUM_FIRST]));
+    }
+    else
+    {
+        const int octave = (int)(key / OCTAVE) - at->layout.octave;
+        mmgr_line_put(&text, command_line_message(s_names[key % OCTAVE]));
+        mmgr_line_put(&text, (octave < 0) ? "-" : "");
+        mmgr_line_decimal(&text, (unsigned int)((octave < 0) ? -octave : octave), 1u);
+    }
+    (void)mmgr_line_finish(&text);
+}
+
+// The names of the keys at the left, and the empty steps of each row
+static void rows_drawn(const Studio *at, Rect keys, int drums)
+{
     const Palette *const palette = reddo_shell()->palette;
     const StudioSteps *const steps = &at->steps;
     const embed_u32 first = steps->bar * BAR_QUARTERS * steps->size;
@@ -361,12 +398,7 @@ static void rows_drawn(const Studio *at, Rect keys)
         reddo_shell_box((Rect){line.x, line.y, line.width - 1, line.height - 1}, keys,
                         black ? palette->deep : palette->surface);
         char name[STUDIO_NAME];
-        VerbaLinea text = mmgr_line_over(name, EMBED_SIZEOF(name));
-        mmgr_line_put(&text, command_line_message(s_names[key % OCTAVE]));
-        const int octave = (int)(key / OCTAVE) - at->layout.octave;
-        mmgr_line_put(&text, (octave < 0) ? "-" : "");
-        mmgr_line_decimal(&text, (unsigned int)((octave < 0) ? -octave : octave), 1u);
-        (void)mmgr_line_finish(&text);
+        key_named(at, key, drums, name);
         line.x += reddo_shell_paged(PAD);
         reddo_shell_text(line, TEXT_SMALL, name, ((key % OCTAVE) == 0u) ? palette->text : palette->text_2, keys);
         for (embed_u32 column = first; column < (first + steps->columns); column += 1u)
@@ -417,7 +449,7 @@ static void notes_drawn(const Studio *at, const MusicTrack *track)
     const Palette *const palette = reddo_shell()->palette;
     const StudioSteps *const steps = &at->steps;
     const Color color = studio_track_color(studio_track_of(at, at->channel));
-    const embed_u64 division = track->song.division;
+    const embed_u64 division = at->session.song[at->channel].division;
     const embed_u64 from = (embed_u64)steps->bar * BAR_QUARTERS * division;
     const embed_u64 wide = (embed_u64)steps->columns * division / steps->size;
     const int tall = reddo_shell_paged(ROW_TALL);
@@ -437,7 +469,7 @@ static void notes_drawn(const Studio *at, const MusicTrack *track)
         const Rect box = {steps->cells.x + x, steps->cells.y + (row * tall), ((right - x) > 4) ? (right - x - 1) : 3,
                           tall - 1};
         const int held = (at->held == SPOT_STEPS) && !steps->paints && (note->key == steps->held_key) &&
-                         (step_of(at, track, note->tick) == steps->held_column);
+                         (step_of(at, note->tick) == steps->held_column);
         const embed_u32 velocity = held ? steps->level : note->velocity;
         // the velocity is VELOCITY_MOST at most
         const int high = ((box.height - 2) * (int)velocity / (int)VELOCITY_MOST) + 2;
@@ -453,7 +485,8 @@ void studio_steps_drawn(Studio *at, Rect room)
     const MusicTrack *const track = track_shown(at);
     const int head = reddo_shell_paged(HEAD_TALL);
     const int beats = reddo_shell_paged(BEAT_TALL);
-    const int wide = reddo_shell_paged(KEYS_WIDE);
+    const int drums = (track != EMBED_NULL) && (track->channel == DRUM_CHANNEL);
+    const int wide = reddo_shell_paged(drums ? DRUMS_WIDE : KEYS_WIDE);
     reddo_shell_box(room, room, palette->side_background);
     steps->rows = 0;
     if (room.height <= (head + beats))
@@ -471,6 +504,7 @@ void studio_steps_drawn(Studio *at, Rect room)
     head_drawn(at, (Rect){room.x, room.y, room.width, head});
     const Rect cells = {room.x + wide, room.y + head + beats, room.width - wide, room.height - head - beats};
     steps->cells = cells;
+    steps->names = wide;
     steps->columns = bars_shown(at, cells.width) * BAR_QUARTERS * steps->size;
     const int rows = cells.height / reddo_shell_paged(ROW_TALL);
     steps->rows = (rows < (int)STUDIO_KEYS) ? rows : (int)STUDIO_KEYS;
@@ -486,7 +520,7 @@ void studio_steps_drawn(Studio *at, Rect room)
     steps->top = (steps->top >= (int)STUDIO_KEYS) ? ((int)STUDIO_KEYS - 1) : steps->top;
     steps->top = (steps->top < (steps->rows - 1)) ? (steps->rows - 1) : steps->top;
     reddo_shell_box(cells, cells, palette->line);
-    rows_drawn(at, (Rect){room.x, cells.y, wide, cells.height});
+    rows_drawn(at, (Rect){room.x, cells.y, wide, cells.height}, drums);
     beats_drawn(at, (Rect){cells.x, room.y + head, cells.width, beats});
     notes_drawn(at, track);
     studio_spot_put(&at->spots, (Rect){room.x, cells.y, room.width, cells.height}, SPOT_STEPS, 0u, EMBED_NULL);
@@ -612,7 +646,7 @@ void studio_steps_released(Studio *at)
         return;
     }
     const MidiNote old = *note;
-    (void)song_edited(at, track, &old, EMBED_NULL, 0);
+    (void)song_edited(at, &old, EMBED_NULL, 0);
 }
 
 void studio_steps_wheeled(Studio *at, const Input *input)

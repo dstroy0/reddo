@@ -37,13 +37,15 @@
 #define TRACK_GROUP 5u
 #define TRACK_COMPRESSOR 6u
 #define TRACK_EACH_CHANNEL 0xffffffffu
+#define TRACK_MIDI_CHANNELS 16u
 
 // A track, and the next frame `at` that it plays. An instrument has its song with the bytes and the path of its file,
 // the next event, and its module. `piece` has the last block of the module, whose frames from `piece_from` up to
 // `piece_count` did not play yet. `other_port` counts the events of a port past the first. `live` is 1 for an
 // instrument that takes the messages of a MIDI port. Such an instrument can have a song too.
 //
-// `rests` is 1 for a track whose song stays at its place. The sounds that began still go on, and new keys sound
+// `rests` is 1 for a track whose song stays at its place. The sounds that began still go on, and new keys sound.
+// `sounding` has a bit for each key that the song has down in the module, two words for each channel of MIDI
 //
 // An audio track has its recording, which starts at the frame `start`. An effect has a module, whose voices do not
 // play, and `macro` is its setting. A compressor has its settings and its gain
@@ -60,6 +62,7 @@ typedef struct
     embed_u32 other_port;
     embed_u32 live;
     embed_u32 rests;
+    embed_u64 sounding[TRACK_MIDI_CHANNELS][2];
     embed_u32 macro;
     embed_i32 piece[SYNTH_BLOCK * SYNTH_SIDES];
     embed_u32 piece_from;
@@ -69,9 +72,24 @@ typedef struct
     Compressor compressor;
 } MusicTrack;
 
+// A song that waits for the play of a track, with the bytes of its file. `channel` is the channel of the mix, and
+// `after` the one that came after it. `taken` is 1 once the track has it, and the cells here are the old ones then
+typedef struct TrackSong
+{
+    MidiSong song;
+    void *text;
+    embed_u32 channel;
+    embed_atomic_u32 taken;
+    struct TrackSong *after;
+} TrackSong;
+
 // The song in the `length` bytes at `bytes`, with its times in frames. Its events take a persistent cell, which the
 // caller gives back. The answer is PROJECT_READ, PROJECT_SONG or PROJECT_NO_CELL, and a refusal leaves no cell
 embed_u32 track_song_read(MidiSong *song, const void *bytes, embed_u32 length);
+// The song of `next` into `track` in place of its own, which goes into `next`, between two calls of track_played. It
+// goes on at the same frame. A key that is down goes up now where the new song does not lift it. The module keeps its
+// sounds and its controllers, and thus the two songs should differ in their notes alone
+void track_song_put(MusicTrack *track, TrackSong *next);
 // the song at `path` into `track`, with its times in frames and with no module. The answer is a PROJECT_*
 embed_u32 track_song(MusicTrack *track, const char *path);
 // The track of the song at `path` with the sounds of `set`. `channel` is the channel of MIDI that it takes, from 0, or

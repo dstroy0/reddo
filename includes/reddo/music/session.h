@@ -15,7 +15,10 @@
 //
 // `feeder` is the thread that plays a project with no keys ahead, and `stops` ends it. `sounds` is 1 while the output
 // is open. `begun` is the clock at its open. `owed` has a bit for each setting of a channel that the play had no room
-// for, and the next look at the session gives it
+// for, and the next look at the session gives it.
+//
+// `song` is the song of each instrument as the last call gave it, for the thread of the session. The play can have an
+// older one for a moment. `given` is the first song that the play did not give back yet
 typedef struct
 {
     MusicProject project;
@@ -33,6 +36,8 @@ typedef struct
     embed_u32 sounds;
     embed_u64 begun;
     embed_u32 owed[MIX_CHANNELS];
+    MidiSong song[MIX_CHANNELS];
+    TrackSong *given;
 } MusicSession;
 
 // The project at `path` into `session`, in place of the one before, at its start. The answer is a PROJECT_*, with the
@@ -47,14 +52,16 @@ embed_u32 session_located(MusicSession *session, embed_u64 frame);
 // The instrument on `channel` takes keys from now on, those of each MIDI keyboard too. MIX_MASTER is for none
 embed_u32 session_keyed(MusicSession *session, embed_u32 channel);
 // The `length` bytes at `bytes` as the MIDI file of the instrument on `channel`, and of each one that plays the same
-// file. The session copies them, and the file on the disk stays. A song that goes on takes them at its place, with a
-// short gap. A refusal leaves each song as it was
+// file. The session copies them, and the file on the disk stays. A song that goes on has them after the frames that are
+// ahead in the ring, and its sound goes on (track_song_put). A refusal leaves each song as it was
 embed_u32 session_song_given(MusicSession *session, embed_u32 channel, const void *bytes, embed_u32 length);
 // the setting `what` of the channel `channel`, a PLAY_TURN_* but the key, at `value`
 void session_turned(MusicSession *session, embed_u32 what, embed_u32 channel, embed_i32 value);
 // A message of a key, with its status and its two data bytes, to the channel of the keys. The answer is 0 where no
 // channel takes keys
 int session_struck(MusicSession *session, embed_u32 status, embed_u32 first, embed_u32 second);
+// the frame after the last one of each track (project_end)
+embed_u64 session_end(const MusicSession *session);
 // The frame of the song that the output plays now
 embed_u64 session_place(const MusicSession *session);
 // A look at the session, each few milliseconds while it sounds. It stops a song that came to its end, and the answer is

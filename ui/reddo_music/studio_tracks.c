@@ -85,7 +85,7 @@ static void tempos_read(Studio *at)
     {
         return;
     }
-    const MidiSong *const song = &at->session.project.track[at->track[track].channel]->song;
+    const MidiSong *const song = &at->session.song[at->track[track].channel];
     for (embed_u32 each = 0u; each < song->count; each += 1u)
     {
         const MidiEvent *const event = &song->events[each];
@@ -114,10 +114,10 @@ static int note_is(const MusicTrack *track, const MidiEvent *event)
     return own && (event->port == 0u) && ((kind == NOTE_ON) || (kind == NOTE_OFF));
 }
 
-// The notes of the instrument `track` into `out`. Two notes of one key that overlap end in the order of their starts
-static int notes_read(const MusicTrack *track, StudioTrack *out)
+// The notes of the instrument `track` in `song` into `out`. Two notes of one key that overlap end in the order of their
+// starts
+static int notes_read(const MusicTrack *track, const MidiSong *song, StudioTrack *out)
 {
-    const MidiSong *const song = &track->song;
     embed_u32 count = 0u;
     for (embed_u32 each = 0u; each < song->count; each += 1u)
     {
@@ -243,10 +243,10 @@ int studio_notes_read(Studio *at, embed_u32 channel)
         {
             cell_released(own->notes);
             *own = (StudioTrack){.channel = own->channel, .kind = own->kind, .edited = own->edited};
-            whole = notes_read(at->session.project.track[own->channel], own);
+            whole = notes_read(at->session.project.track[own->channel], &at->session.song[own->channel], own);
         }
     }
-    at->end = project_end(&at->session.project);
+    at->end = session_end(&at->session);
     return whole;
 }
 
@@ -265,10 +265,10 @@ int studio_tracks_read(Studio *at)
         *out = (StudioTrack){.channel = channel, .kind = project->kind[channel]};
         at->tracks += 1u;
         const MusicTrack *const track = project->track[channel];
-        whole = (out->kind == TRACK_INSTRUMENT) ? notes_read(track, out)
+        whole = (out->kind == TRACK_INSTRUMENT) ? notes_read(track, &at->session.song[channel], out)
                                                 : ((out->kind != TRACK_AUDIO) || louds_read(track, out));
     }
-    at->end = project_end(project);
+    at->end = session_end(&at->session);
     tempos_read(at);
     return whole;
 }

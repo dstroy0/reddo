@@ -170,7 +170,8 @@ typedef struct
 //   - `top` is the highest key on show, `rows` the count of the keys and `columns` that of the steps. `fits` is 1 where
 //     the next draw puts the keys of the track in the middle.
 //   - `notes` are those of the file of the track, in ticks, and `known` is 1 while they are those of `channel`.
-//   - `column` is the step that plays, and `cells` the place of the steps in the last draw.
+//   - `column` is the step that plays, and `cells` the place of the steps in the last draw. `names` is the width of
+//     the names at their left.
 //
 // `struck` is the key that sounds under the pointer, or STUDIO_NONE. Then the drag: its key, its step, and the velocity
 // now and at its start. `paints` is 1 for one that puts notes, and `drags` is 1 once it changed the velocity
@@ -191,6 +192,7 @@ typedef struct
     int known;
     embed_u32 column;
     Rect cells;
+    int names;
     embed_u32 struck;
     embed_u32 held_key;
     embed_u32 held_column;

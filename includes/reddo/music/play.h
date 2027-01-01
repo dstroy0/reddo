@@ -19,23 +19,26 @@
 // the frames between two looks at the messages of a live instrument, which are near 3 ms
 #define PLAY_LIVE_FRAMES 128u
 
-// The turns that wait for a play at most. Then what a turn changes: a level, a pan, a mute or a solo of a channel, or a
-// key of the live instruments
+// The turns that wait for a play at most. Then what a turn changes: a level, a pan, a mute or a solo of a channel. The
+// last two are a key of the live instruments and the song of an instrument
 #define PLAY_TURNS 256u
 #define PLAY_TURN_LEVEL 0u
 #define PLAY_TURN_PAN 1u
 #define PLAY_TURN_MUTE 2u
 #define PLAY_TURN_SOLO 3u
 #define PLAY_TURN_KEY 4u
+#define PLAY_TURN_SONG 5u
 
 // A turn: what it changes, the channel of the mix, and the new value as MixChannel has it. A key has the status of its
-// message in `channel`, and then its two data bytes
+// message in `channel`, and then its two data bytes. A song has `song`, which the play marks as taken. The ring has
+// segments of a power of two
 typedef struct
 {
-    embed_u32 what;
+    _Alignas(32) embed_u32 what;
     embed_u32 channel;
     embed_i32 value;
     embed_i32 second;
+    TrackSong *song;
 } PlayTurn;
 
 // A play, with `frames` frames in a segment. `midi` is the device that gives the messages, or EMBED_NULL. The thread

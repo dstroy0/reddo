@@ -71,6 +71,12 @@ void play_turn_put(MusicProject *project, const PlayTurn *turn)
         project_message(project, &message);
         return;
     }
+    if (turn->what == PLAY_TURN_SONG)
+    {
+        track_song_put(project->track[turn->channel], turn->song);
+        (void)EMBED_ATOMIC_EXCHANGE_32(&turn->song->taken, 1u);
+        return;
+    }
     MixChannel *const channel = &project->mix.channel[turn->channel];
     switch (turn->what)
     {
@@ -119,7 +125,6 @@ static int project_taken(MusicPlay *play, embed_i32 *frames, embed_u32 count)
 
 void play_filled(MusicPlay *play)
 {
-    const embed_u64 end = project_end(play->project);
     embed_word segment = 0u;
     while ((play->project->live == 0u) && (EMBED_ATOMIC_LOAD(&play->ended) == 0u) &&
            EMBED_CALL(anularis.seg_next, AnularisCfg, .ring = &play->ring, .out_index = &segment))
@@ -128,6 +133,8 @@ void play_filled(MusicPlay *play)
         embed_i32 *const frames =
             (embed_i32 *)(void *)EMBED_CALL(anularis.seg_at, AnularisCfg, .ring = &play->ring, .index = segment);
         messages_taken(play);
+        // a turn can bring another song, with another end
+        const embed_u64 end = project_end(play->project);
         int last = !project_taken(play, frames, play->frames);
         if (!last)
         {

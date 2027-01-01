@@ -35,7 +35,7 @@ void studio_history_ended(Studio *at)
 // room
 static StudioPast version_now(const Studio *at, embed_u32 channel)
 {
-    const MidiSong *const song = &at->session.project.track[channel]->song;
+    const MidiSong *const song = &at->session.song[channel];
     void *const bytes = g_platform_guard->persistent_buf_alloc((embed_word)song->length + 1u, g_game_owner);
     if (bytes != EMBED_NULL)
     {
@@ -48,11 +48,10 @@ static StudioPast version_now(const Studio *at, embed_u32 channel)
 // refusal of the play alone, and the song is there then
 static int version_given(Studio *at, embed_u32 channel, const void *bytes, embed_u32 length)
 {
-    const MusicTrack *const track = at->session.project.track[channel];
-    const void *const old = track->text;
+    const void *const old = at->session.song[channel].bytes;
     const embed_u32 answer = session_song_given(&at->session, channel, bytes, length);
     (void)studio_answered(answer);
-    if (track->text == old)
+    if (at->session.song[channel].bytes == old)
     {
         return 0;
     }
@@ -145,13 +144,15 @@ int studio_songs_saved(Studio *at)
         {
             continue;
         }
-        const MusicTrack *const track = at->session.project.track[at->track[each].channel];
-        if (!platform_file_written(track->path, track->song.bytes, track->song.length))
+        const embed_u32 channel = at->track[each].channel;
+        const MidiSong *const song = &at->session.song[channel];
+        const char *const path = at->session.project.track[channel]->path;
+        if (!platform_file_written(path, song->bytes, song->length))
         {
-            reddo_shell_said("music.say.not-saved", track->path, 1);
+            reddo_shell_said("music.say.not-saved", path, 1);
             return 0;
         }
-        studio_notes_marked(at, at->track[each].channel, 0);
+        studio_notes_marked(at, channel, 0);
     }
     reddo_shell_said("music.say.saved", at->path, 0);
     return 1;

@@ -133,6 +133,65 @@ static void turns_checked(void)
     play_ended(&s_play);
 }
 
+// the song of the session with its own bytes and `note`, where it is not EMBED_NULL, or without its key at `cut`
+static int song_changed(TrackSong *next, const MidiNote *note, embed_u64 cut)
+{
+    static embed_u8 s_bytes[4096];
+    const MidiSong *const song = &s_session.song[1];
+    embed_u32 size = 0u;
+    const unsigned int edited = (note != EMBED_NULL)
+                                    ? midi_note_put(song, note, s_bytes, EMBED_SIZEOF(s_bytes), &size)
+                                    : midi_note_cut(song, 0u, 64u, cut, s_bytes, EMBED_SIZEOF(s_bytes), &size);
+    *next = (TrackSong){.channel = 1u};
+    next->text = g_platform_guard->persistent_buf_alloc(size + 1u, g_game_owner);
+    if ((edited != MIDI_READ) || (next->text == EMBED_NULL))
+    {
+        return 0;
+    }
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = next->text, .src = s_bytes, .bytes = size);
+    return track_song_read(&next->song, next->text, size) == PROJECT_READ;
+}
+
+// the cells of `next`, which has the older song after a change
+static void song_freed(const TrackSong *next)
+{
+    g_platform_guard->buf_release(next->song.events, g_game_owner);
+    g_platform_guard->buf_release(next->text, g_game_owner);
+}
+
+// A song that changes while it plays. The note comes at the tick 120, and that is the frame 6000
+static void swapped_checked(void)
+{
+    static const char s_project[] = "project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1\n";
+    const MidiNote note = {.channel = 0u, .key = 67u, .velocity = 110u, .tick = 120u, .ticks = 30u};
+    MusicProject *const project = &s_session.project;
+    TrackSong next;
+    int right = opened(s_project) && song_changed(&next, &note, 0ULL);
+    if (!right)
+    {
+        check_that(0, "a song takes a change");
+        return;
+    }
+    track_song_put(project->track[1], &next);
+    song_freed(&next);
+    right = played(s_whole, 0ULL, PART_FRAMES);
+    right = opened(s_project) && right && song_changed(&next, &note, 0ULL) && played(s_part, 0ULL, 5500u);
+    track_song_put(project->track[1], &next);
+    song_freed(&next);
+    right = right && (project_played(project, s_part + (5500u * 2u), PART_FRAMES - 5500u) == PROJECT_READ);
+    check_that(right && same(s_part, s_whole, PART_FRAMES),
+               "a song that changes while it plays has the samples of the changed file");
+    // the second note is down from the frame 4800 to the frame 7200
+    right = opened(s_project) && song_changed(&next, EMBED_NULL, 96ULL) && played(s_part, 0ULL, 5500u);
+    const embed_u64 *const sounding = project->track[1]->sounding[0];
+    const int down = (sounding[0] == 0ULL) && (sounding[1] == 1ULL);
+    track_song_put(project->track[1], &next);
+    song_freed(&next);
+    check_that(right && down && (sounding[0] == 0ULL) && (sounding[1] == 0ULL),
+               "a note that goes away while it sounds lifts its key");
+    session_ended(&s_session);
+}
+
 // the session watched for `turns` times 10 ms. The answer is its last one
 static embed_u32 watched(embed_u32 turns)
 {
@@ -205,6 +264,25 @@ static void session_checked(void)
                "a session takes keys while its song stands still");
     right = (session_rolled(&s_session, 1u) == PROJECT_READ);
     check_that(right && passed(1000ULL), "a song plays under its keys");
+    // the same bytes again and again, as a person changes one note after the other
+    static embed_u8 s_same[4096];
+    const embed_u32 length = s_session.song[1].length;
+    const embed_u64 open = s_session.begun;
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_same, .src = s_session.song[1].bytes, .bytes = length);
+    for (embed_u32 at = 0u; at < 20u; at += 1u)
+    {
+        right = right && (session_song_given(&s_session, 1u, s_same, length) == PROJECT_READ);
+    }
+    (void)watched(6u);
+    check_that(right && (s_session.begun == open) && (s_session.sounds == 1u) && (s_session.given == EMBED_NULL),
+               "the output stays open while its song changes, and the play gives each old song back");
+    for (embed_u32 at = 0u; at < (PLAY_TURNS * 2u); at += 1u)
+    {
+        right = right && (session_song_given(&s_session, 1u, s_same, length) == PROJECT_READ);
+    }
+    (void)watched(6u);
+    check_that(right && (s_session.sounds == 1u) && (s_session.given == EMBED_NULL),
+               "a session takes more songs at once than its play has room for");
     right = (session_keyed(&s_session, MIX_MASTER) == PROJECT_READ) && (s_session.rolls == 1u);
     for (embed_u32 at = 0u; (at < 20u) && (s_session.rolls != 0u); at += 1u)
     {
@@ -237,6 +315,7 @@ int program_main(int word_count, char **words)
     located_checked();
     rests_checked();
     turns_checked();
+    swapped_checked();
     session_checked();
     session_ended(&s_session);
     return check_ended();

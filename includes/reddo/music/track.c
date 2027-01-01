@@ -5,6 +5,7 @@
 #include "track.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "clz/clz.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 
@@ -143,6 +144,19 @@ embed_u32 track_effect(MusicTrack *track, embed_u32 kind, embed_u32 macro)
     return made;
 }
 
+// whether `event` is for the channel that `track` takes
+static int event_own(const MusicTrack *track, const MidiEvent *event)
+{
+    return (track->channel == TRACK_EACH_CHANNEL) || ((event->status & 0x0fu) == track->channel);
+}
+
+// the key `key` of the channel `channel` of MIDI up in the module of `track`
+static void key_lifted(MusicTrack *track, embed_u32 channel, embed_u32 key)
+{
+    track->sounding[channel][key >> 6u] &= ~(1ULL << (key & 63u));
+    synth_message(track->synth, MIDI_NOTE_OFF | channel, key, 0u);
+}
+
 // The event `event` of `track` into its module. The module has one port, and it takes the events of the first
 static void event_put(MusicTrack *track, const MidiEvent *event)
 {
@@ -160,10 +174,82 @@ static void event_put(MusicTrack *track, const MidiEvent *event)
         (void)synth_exclusive(track->synth, track->song.bytes + event->at, event->length);
         return;
     }
-    if ((track->channel == TRACK_EACH_CHANNEL) || ((event->status & 0x0fu) == track->channel))
+    if (event_own(track, event))
     {
+        const embed_u32 kind = event->status & 0xf0u;
+        embed_u64 *const keys = &track->sounding[event->status & 0x0fu][event->first >> 6u];
+        const embed_u64 bit = 1ULL << (event->first & 63u);
+        if ((kind == MIDI_NOTE_ON) || (kind == MIDI_NOTE_OFF))
+        {
+            *keys = ((kind == MIDI_NOTE_ON) && (event->second != 0u)) ? (*keys | bit) : (*keys & ~bit);
+        }
         synth_message(track->synth, event->status, event->first, event->second);
     }
+}
+
+// The keys of `track` that its song does not lift next, up now. `open` has the keys whose next event did not come yet,
+// and `left` counts its words with such a key
+static void keys_lifted(MusicTrack *track)
+{
+    const MidiSong *const song = &track->song;
+    embed_u64 open[TRACK_MIDI_CHANNELS][2];
+    embed_u32 left = 0u;
+    for (embed_u32 word = 0u; word < (TRACK_MIDI_CHANNELS * 2u); word += 1u)
+    {
+        open[word / 2u][word & 1u] = track->sounding[word / 2u][word & 1u];
+        left += (open[word / 2u][word & 1u] != 0ULL) ? 1u : 0u;
+    }
+    for (embed_u32 at = track->event; (left != 0u) && (at < song->count); at += 1u)
+    {
+        const MidiEvent *const event = &song->events[at];
+        const embed_u32 kind = event->status & 0xf0u;
+        if (((kind != MIDI_NOTE_ON) && (kind != MIDI_NOTE_OFF)) || (event->port != 0u) || !event_own(track, event))
+        {
+            continue;
+        }
+        embed_u64 *const keys = &open[event->status & 0x0fu][event->first >> 6u];
+        const embed_u64 bit = 1ULL << (event->first & 63u);
+        if ((*keys & bit) == 0ULL)
+        {
+            continue;
+        }
+        *keys &= ~bit;
+        left -= (*keys == 0ULL) ? 1u : 0u;
+        // a key that goes down again first has no end in this song
+        if ((kind == MIDI_NOTE_ON) && (event->second != 0u))
+        {
+            key_lifted(track, event->status & 0x0fu, event->first);
+        }
+    }
+    for (embed_u32 word = 0u; word < (TRACK_MIDI_CHANNELS * 2u); word += 1u)
+    {
+        for (embed_u64 keys = open[word / 2u][word & 1u]; keys != 0ULL; keys &= keys - 1ULL)
+        {
+            key_lifted(track, word / 2u, ((word & 1u) * 64u) + (embed_u32)EMBED_CALL(clz.trail, ClzCfg, .val = keys));
+        }
+    }
+}
+
+void track_song_put(MusicTrack *track, TrackSong *next)
+{
+    const MidiSong song = track->song;
+    void *const text = track->text;
+    track->song = next->song;
+    track->text = next->text;
+    next->song = song;
+    next->text = text;
+    // the first event that the module did not get, as the events are in the order of their times
+    embed_u32 least = 0u;
+    embed_u32 most = track->song.count;
+    while (least < most)
+    {
+        const embed_u32 middle = least + ((most - least) / 2u);
+        const int before = track->song.events[middle].time < track->at;
+        least = before ? (middle + 1u) : least;
+        most = before ? most : middle;
+    }
+    track->event = least;
+    keys_lifted(track);
 }
 
 void track_keyed(MusicTrack *track, embed_u32 live)
@@ -183,6 +269,7 @@ void track_located(MusicTrack *track, embed_u64 frame)
     track->other_port = 0u;
     track->piece_from = 0u;
     track->piece_count = 0u;
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = track->sounding, .val = 0, .bytes = EMBED_SIZEOF(track->sounding));
     if (track->kind == TRACK_COMPRESSOR)
     {
         const Compressor old = track->compressor;
