@@ -26,7 +26,26 @@ _Static_assert(REDDO2D_CONSTRAINT_VALUES <= 32u, "the values of a record must fi
 #define SKELETON_WORDS_SEQUENCE 9u
 #define SKELETON_WORDS_PROPERTY 10u
 #define SKELETON_WORDS_SCALE 11u
-#define SKELETON_WORDS_TABLES 12u
+#define SKELETON_WORDS_UNIT 12u
+#define SKELETON_WORDS_TIMELINE 13u
+#define SKELETON_WORDS_RECORD 14u
+#define SKELETON_WORDS_LINE 15u
+#define SKELETON_WORDS_ORDER 16u
+#define SKELETON_WORDS_WORD 17u
+#define SKELETON_WORDS_TABLES 18u
+
+// the words of SKELETON_WORDS_RECORD after the one of SKELETON_RULES_ATTACHMENT
+#define SKELETON_RECORD_PSD 13u
+#define SKELETON_RECORD_TIMELINES 14u
+#define SKELETON_RECORD_UNITS 15u
+
+// the words of SKELETON_WORDS_LINE
+#define SKELETON_LINE_VERTICES 0u
+#define SKELETON_LINE_TIME 1u
+#define SKELETON_LINE_ORDER 2u
+#define SKELETON_LINE_DRAWORDER 3u
+#define SKELETON_LINE_EVENT 4u
+
 // the numbers of a map of a transform constraint
 #define SKELETON_MAP_NUMBERS 4u
 
@@ -65,6 +84,47 @@ const SkeletonRules *skeleton_rules(unsigned int record);
 #define SKELETON_RULED(record_) skeleton_rules(record_)->keys, skeleton_rules(record_)->count
 // the tables of words of the skeleton (skeleton_rules.c)
 const StatementWords *skeleton_words(void);
+
+// A timeline of the ruleset: its word in a file and its key in the program. Then the kind of the record that owns it,
+// and the kinds of a constraint as bits. Then its unit, a REDDO2D_UNIT_*, the count of its curves and the count of its
+// values. Each value has its name, its type, a STATEMENT_*, the table of its words, and its place among the values of
+// its constraint
+typedef struct
+{
+    const char *word;
+    const char *key;
+    unsigned int kind;
+    unsigned int constraints;
+    unsigned int unit;
+    unsigned int curves;
+    unsigned int values;
+    const char *name[REDDO2D_KEY_VALUES];
+    unsigned char type[REDDO2D_KEY_VALUES];
+    unsigned char table[REDDO2D_KEY_VALUES];
+    unsigned char place[REDDO2D_KEY_VALUES];
+} SkeletonTimeline;
+// The timelines of `rules` laid in their tables, which the read of the ruleset does once. The answer is 1, or 0 for a
+// ruleset whose timelines are not whole (skeleton_timelines.c)
+int skeleton_timelines_laid(const Reddo2dRules *rules);
+// The keys of the record `record`, a SKELETON_RULES_*, while the read of the ruleset goes on (skeleton_rules.c)
+const StatementKey *skeleton_record_laid(unsigned int record, unsigned int *count);
+// The timeline `timeline`. Then the same timeline of the constraints of the kind `kind`, which have mixes of their own
+// (skeleton_timelines.c)
+const SkeletonTimeline *skeleton_timeline_ruled(unsigned int timeline);
+const SkeletonTimeline *skeleton_constraint_timeline(unsigned int kind, unsigned int timeline);
+// the verbs of the timelines for the read of a chain, in their order, with their count (skeleton_timelines.c)
+const Reddo2dVerbRow *skeleton_verbs(unsigned int *count);
+// the values of a timeline of an attachment that have a word before them (rulesets/skeleton.rrs)
+#define SKELETON_ATTACHED_SKIN 1u
+#define SKELETON_ATTACHED_OFFSET 2u
+// the word of the timeline `timeline` onto `out`, with its bracket and its unit after it (skeleton_timelines.c)
+void skeleton_timeline_put(VerbaLinea *out, unsigned int timeline);
+
+// The word `word` of SKELETON_WORDS_WORD, which are the words of a statement that are no key and no value of a table
+// (skeleton_rules.c)
+#define SKELETON_WORD_CURVE 0u
+#define SKELETON_WORD_DEFAULT 1u
+const char *skeleton_word(unsigned int word);
 
 // The state of the read across the lines. It holds the skeleton, the walk, and the line. Then it holds the block that
 // is open, and the records that the open block puts things into. Then come the time and the curve of the keys. Last is
@@ -220,8 +280,6 @@ unsigned int skeleton_put_skinned(const Reddo2dSkeletonCfg *args, Reddo2dSkeleto
 // table that is in order stays as it is. The answer is REDDO2D_READ. Else the skeleton is not whole, and only a read of
 // the text makes it so (skeleton.c)
 unsigned int skeleton_places_sorted(Reddo2dSkeleton *skeleton, const CellOwner *owner);
-// whether the rows of the timelines are in the order of their verbs: 1, or 0
-int skeleton_timelines_sorted(void);
 // The names of the first walk found in the text `text`: the parents of the bones, and the bones of the `slot` records.
 // Then the links, the targets, and the `slot` of each attachment. Then each value left out takes its value. The answer
 // is REDDO2D_READ, or a refusal at the line in `line_out` (skeleton_resolve.c)

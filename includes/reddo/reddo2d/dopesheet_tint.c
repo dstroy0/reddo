@@ -20,14 +20,6 @@
 _Static_assert((REDDO2D_TIMELINE_RGBA2 - REDDO2D_TIMELINE_RGBA) == (REDDO2D_TIMELINE_RGB2 - REDDO2D_TIMELINE_RGB),
                "dopesheet_tint.c: the timelines with a dark color stand as far from those with none");
 
-// The words of a key of the timeline `timeline` after the name of its `slot`, and the count of its light curves
-static const char *tint_verb(unsigned int timeline)
-{
-    const int whole = (timeline == REDDO2D_TIMELINE_RGBA) || (timeline == REDDO2D_TIMELINE_RGBA2);
-    const int dark = (timeline == REDDO2D_TIMELINE_RGBA2) || (timeline == REDDO2D_TIMELINE_RGB2);
-    return whole ? (dark ? ".rgba2" : ".rgba") : (dark ? ".rgb2" : ".rgb");
-}
-
 // The place from `from` on of the next key of the `slot` of `args` on the timeline `timeline`, the count of the keys
 // for none. The keys of one timeline of a `slot` go by their time, and so by their line
 static unsigned int tint_key_next(const Reddo2dDopesheetCfg *args, unsigned int timeline, unsigned int from)
@@ -81,17 +73,15 @@ static void tint_curve_put(const char *rest, unsigned int length, unsigned int l
 // brackets
 static int tint_key_put(const Reddo2dKey *key, StatementLine line, int tint, VerbaLinea *out)
 {
-    const char *const verb = tint_verb(key->timeline);
-    const unsigned long long verb_length =
-        EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = verb, .cap = REDDO2D_CHAIN_BYTES);
+    SkeletonKeyLine own;
+    const int named = (skeleton_key_line(line.text, line.length, &own) == REDDO2D_READ) && (own.name[0] != '\0');
     const char *const open = skeleton_key_bracket(line);
     // the brackets of a color hold no name
     const char *const close = (open != EMBED_NULL)
                                   ? EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = open,
                                                .cap = (embed_word)((line.text + line.length) - open), .byte = ')')
                                   : EMBED_NULL;
-    if ((open == EMBED_NULL) || (close == EMBED_NULL) || (close < open) ||
-        ((unsigned long long)(open - line.text) <= verb_length))
+    if (!named || (open == EMBED_NULL) || (close == EMBED_NULL) || (close < open))
     {
         return 0;
     }
@@ -106,9 +96,9 @@ static int tint_key_put(const Reddo2dKey *key, StatementLine line, int tint, Ver
     {
         return 0;
     }
-    (void)mmgr_line_put_n(out, line.text, (embed_word)(open - line.text) - (embed_word)verb_length);
-    mmgr_line_put(out, tint_verb(turned));
-    mmgr_line_ch(out, '(');
+    // the word of the timeline lies inside the line, after the name and its dot
+    (void)mmgr_line_put_n(out, line.text, (embed_word)(own.verb - line.text));
+    skeleton_timeline_put(out, turned);
     (void)mmgr_line_put_n(out, values[0].text, values[0].length);
     mmgr_line_put(out, tint ? " " TINT_BLACK ")" : ")");
     const unsigned int rest = (unsigned int)(close - line.text) + 1u;

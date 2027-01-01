@@ -25,27 +25,11 @@ _Static_assert((CONSTRAINT_GROUPS + ((REDDO2D_CONSTRAINTS + 1u) * CONSTRAINT_TIM
                    (REDDO2D_KEY_GROUPS + (REDDO2D_BONES * REDDO2D_TOOLS) + 8192u),
                "dopesheet_constraint.c: the groups of the constraints stay under the groups of a paste");
 
-// the words of a key of each timeline after the name of its constraint
-static const char *const s_constraint_verbs[CONSTRAINT_TIMELINES] = {
-    ".mix(",  ".position(", ".spacing(", ".inertia(", ".strength(", ".damping(",
-    ".mass(", ".wind(",     ".gravity(", ".reset(",   ".time("};
-// The values of a mix of each kind of constraint, and those of them with a curve. The bend, the compress and the
-// stretch of an `ik` are truths, which go in steps
-static const unsigned int s_mix_values[REDDO2D_CONSTRAINT_KINDS] = {5u, 6u, 3u, 1u, 1u};
-static const unsigned int s_mix_curves[REDDO2D_CONSTRAINT_KINDS] = {2u, 6u, 3u, 1u, 1u};
-_Static_assert((REDDO2D_CONSTRAINT_IK == 0u) && (REDDO2D_CONSTRAINT_TRANSFORM == 1u) &&
-                   (REDDO2D_CONSTRAINT_PATH == 2u) && (REDDO2D_CONSTRAINT_PHYSICS == 3u) &&
-                   (REDDO2D_CONSTRAINT_SLIDER == 4u),
-               "dopesheet_constraint.c: the counts go by the kinds of a constraint");
-
 // whether the constraint of the kind `kind` has the timeline `timeline`
 static int constraint_timed(unsigned int kind, unsigned int timeline)
 {
-    const int placed = (timeline == REDDO2D_TIMELINE_POSITION) || (timeline == REDDO2D_TIMELINE_SPACING);
-    const int sprung = (timeline >= REDDO2D_TIMELINE_INERTIA) && (timeline <= REDDO2D_TIMELINE_RESET);
-    return (timeline == REDDO2D_TIMELINE_MIX) || (placed && (kind == REDDO2D_CONSTRAINT_PATH)) ||
-           (sprung && (kind == REDDO2D_CONSTRAINT_PHYSICS)) ||
-           ((timeline == REDDO2D_TIMELINE_TIME) && (kind == REDDO2D_CONSTRAINT_SLIDER));
+    return (timeline < REDDO2D_TIMELINE_EVENT) &&
+           ((skeleton_timeline_ruled(timeline)->constraints & (1u << kind)) != 0u);
 }
 
 // The kind of the constraint of the put. A put with no constraint is of all the physics constraints
@@ -53,14 +37,6 @@ static unsigned int constraint_kind(const Reddo2dDopesheetCfg *args)
 {
     return (args->constraint == REDDO2D_NONE) ? REDDO2D_CONSTRAINT_PHYSICS
                                               : args->skeleton_read->constraints[args->constraint].kind;
-}
-
-// the count of the values of the key of the put
-static unsigned int constraint_values(const Reddo2dDopesheetCfg *args)
-{
-    const unsigned int kind = constraint_kind(args);
-    const unsigned int alone = (args->timeline == REDDO2D_TIMELINE_RESET) ? 0u : 1u;
-    return (args->timeline == REDDO2D_TIMELINE_MIX) ? s_mix_values[kind] : alone;
 }
 
 // the target of the key of the put, which all the constraints with a global value share
@@ -83,9 +59,8 @@ static int dopesheet_constraint_hit(const Reddo2dDopesheetCfg *args, const Reddo
 // the statement of the key of the constraint of the put
 static int dopesheet_constraint_put(const Reddo2dDopesheetCfg *args, VerbaLinea *out, unsigned int *lines)
 {
-    const unsigned int kind = constraint_kind(args);
-    const unsigned int count = constraint_values(args);
-    const char *const verb = s_constraint_verbs[args->timeline - REDDO2D_TIMELINE_MIX];
+    const SkeletonTimeline *const timeline = skeleton_constraint_timeline(constraint_kind(args), args->timeline);
+    const unsigned int count = timeline->values;
     const int every = REDDO2D_SKELETON_KIND(constraint_target(args)) == REDDO2D_SKELETON_EVERY;
     if (every)
     {
@@ -96,11 +71,12 @@ static int dopesheet_constraint_put(const Reddo2dDopesheetCfg *args, VerbaLinea 
     else
     {
         skeleton_constraint_put(out, args->skeleton_read, args->constraint);
+        mmgr_line_ch(out, '.');
     }
-    mmgr_line_put(out, every ? (verb + 1) : verb);
+    skeleton_timeline_put(out, args->timeline);
     for (unsigned int at = 0u; at < count; at += 1u)
     {
-        const int truth = (kind == REDDO2D_CONSTRAINT_IK) && (at >= s_mix_curves[REDDO2D_CONSTRAINT_IK]);
+        const int truth = timeline->type[at] == STATEMENT_TRUTH;
         mmgr_line_put(out, (at != 0u) ? " " : "");
         if (truth)
         {
@@ -148,9 +124,7 @@ int reddo2d_dopesheet_constrained(const Reddo2dDopesheetCfg *args)
         const unsigned int place = animation->first_key + key - 1u;
         entry->group = dopesheet_constraint_hit(args, &skeleton->keys[place]) ? place : entry->group;
     }
-    const unsigned int kind = constraint_kind(args);
-    const int mixed = args->timeline == REDDO2D_TIMELINE_MIX;
-    entry->curves = mixed ? s_mix_curves[kind] : constraint_values(args);
+    entry->curves = skeleton_constraint_timeline(constraint_kind(args), args->timeline)->curves;
     for (unsigned int curve = 0u; curve < entry->curves; curve += 1u)
     {
         // the curves of a key are in float, as the read of the text gives them

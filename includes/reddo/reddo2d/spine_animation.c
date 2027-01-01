@@ -13,6 +13,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "draw_order.h"
 #include "memoria_operor/memoria_operor.h"
+#include "skeleton_internal.h"
 #include "spine_internal.h"
 
 // The degrees of a round, and the most rounds between two keys. Last is the part of a round that the runtimes of Spine
@@ -156,7 +157,7 @@ static SpineKey spine_timeline_found(const SpineImport *import, unsigned int rec
         key.rule = open ? at : key.rule;
         for (unsigned int timeline = 0u; open && (timeline < REDDO2D_TIMELINES); timeline += 1u)
         {
-            const char *const verb = EMBED_CALL(reddo2d_skeleton.timeline, Reddo2dSkeletonCfg, .timeline = timeline);
+            const char *const verb = skeleton_timeline_ruled(timeline)->key;
             key.timeline = spine_same(verb, rule->key) ? timeline : key.timeline;
         }
     }

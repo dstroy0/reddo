@@ -14,8 +14,6 @@
 // the degrees of one radian
 #define DOPESHEET_DEGREES (180.0 / 3.14159265358979323846)
 
-// the units that the brackets of a key can begin with, as the chain reads them (chain.c)
-static const char *const s_dopesheet_units[6] = {"deg", "rad", "px", "s", "ms", "percent"};
 // the digits of a channel of a color
 static const char s_dopesheet_hex[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
                                          '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
@@ -41,14 +39,11 @@ static void dopesheet_channel_put(VerbaLinea *out, StatementWord word, unsigned 
     (void)mmgr_line_put_n(out, word.text + place + 2u, word.length - place - 2u);
 }
 
-// the place of the unit that the word `word` names, from 1, and 0 where it names none
+// the unit that the word `word` names, a REDDO2D_UNIT_*, and REDDO2D_UNIT_NONE where it names none
 static unsigned int dopesheet_unit(StatementWord word)
 {
-    unsigned int unit = 0u;
-    for (unsigned int at = 0u; at < 6u; at += 1u)
-    {
-        unit = statement_word_is(word, s_dopesheet_units[at]) ? (at + 1u) : unit;
-    }
+    unsigned int unit = REDDO2D_UNIT_NONE;
+    (void)statement_code(word, &skeleton_words()[SKELETON_WORDS_UNIT], &unit);
     return unit;
 }
 
@@ -76,8 +71,7 @@ static int dopesheet_brackets_read(const char *open, const char *close, const Re
         return 0;
     }
     const unsigned int unit = (brackets->count != 0u) ? dopesheet_unit(brackets->words[0]) : 0u;
-    brackets->skip = (unit != 0u) ? 1u : 0u;
-    // the units of the table stand in the order of their codes, from 1
+    brackets->skip = (unit != REDDO2D_UNIT_NONE) ? 1u : 0u;
     brackets->radians = unit == REDDO2D_UNIT_RAD;
     const unsigned int light = dopesheet_light(entry->timeline);
     const int dark = value >= light;

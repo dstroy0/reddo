@@ -10,23 +10,6 @@
 #include "platform/platform_pool.h"
 #include "skeleton_internal.h"
 
-// a record of the ruleset by its name and its type, EMBED_NULL for each type
-typedef struct
-{
-    const char *name;
-    const char *type;
-} RuledRecord;
-
-// the records, in the order of the codes SKELETON_RULES_*
-static const RuledRecord s_named[SKELETON_RULES] = {
-    {"bone", EMBED_NULL},         {"slot", EMBED_NULL},       {"ik", EMBED_NULL},
-    {"transform", EMBED_NULL},    {"path", EMBED_NULL},       {"physics", EMBED_NULL},
-    {"slider", EMBED_NULL},       {"event", EMBED_NULL},      {"keyed", EMBED_NULL},
-    {"skin", EMBED_NULL},         {"tag", EMBED_NULL},        {"paint", EMBED_NULL},
-    {"attachment", ""},           {"attachment", "region"},   {"attachment", "boundingbox"},
-    {"attachment", "point"},      {"attachment", "clipping"}, {"attachment", "mesh"},
-    {"attachment", "linkedmesh"}, {"attachment", "path"},     {"psd", EMBED_NULL}};
-
 // the ruleset, and where each record has its keys and its defaults in it
 static Reddo2dRules s_rules;
 static SkeletonRules s_ruled[SKELETON_RULES];
@@ -39,6 +22,25 @@ static const StatementWords s_no_words[SKELETON_WORDS_TABLES];
 static JobRing s_jobs = JOB_RING_INIT(s_jobs);
 // 1 once the program has the ruleset
 static embed_atomic_word s_filled;
+
+// The place of the record `record`, a SKELETON_RULES_*, in the ruleset, REDDO2D_NONE for none. Its name is a word of
+// the ruleset, and each type of attachment has the word of that type
+static unsigned int ruled_found(unsigned int record)
+{
+    const StatementWords *const names = &s_rules.words[SKELETON_WORDS_RECORD];
+    const StatementWords *const types = &s_rules.words[SKELETON_WORDS_TYPE];
+    const int typed = (record >= SKELETON_RULES_REGION) && (record < SKELETON_RULES_PSD);
+    const unsigned int type = typed ? (record - SKELETON_RULES_REGION) : 0u;
+    unsigned int name = typed ? SKELETON_RULES_ATTACHMENT : record;
+    name = (record == SKELETON_RULES_PSD) ? SKELETON_RECORD_PSD : name;
+    if ((name >= names->count) || (type >= types->count))
+    {
+        return REDDO2D_NONE;
+    }
+    const char *const whole = (record == SKELETON_RULES_ATTACHMENT) ? "" : EMBED_NULL;
+    return EMBED_CALL(reddo2d_rules.record, Reddo2dRulesCfg, .rules_read = &s_rules, .name = names->words[name],
+                      .type = typed ? types->words[type] : whole);
+}
 
 // the ruleset read into its cell, and each record found there, once for the program
 static void ruled_filled(void *context)
@@ -59,8 +61,7 @@ static void ruled_filled(void *context)
     }
     for (unsigned int at = 0u; whole && (at < SKELETON_RULES); at += 1u)
     {
-        const unsigned int found = EMBED_CALL(reddo2d_rules.record, Reddo2dRulesCfg, .rules_read = &s_rules,
-                                              .name = s_named[at].name, .type = s_named[at].type);
+        const unsigned int found = ruled_found(at);
         whole = found != REDDO2D_NONE;
         if (whole)
         {
@@ -71,6 +72,7 @@ static void ruled_filled(void *context)
                                           .taken = &s_rules.taken[(embed_word)found * REDDO2D_RULE_VALUES]};
         }
     }
+    whole = whole && skeleton_timelines_laid(&s_rules);
     if (whole)
     {
         EMBED_CALL(embed_atomic_word_table.store, EmbedAtomicWordStoreCfg, .word = &s_filled, .value = 1u);
@@ -103,9 +105,21 @@ const SkeletonRules *skeleton_rules(unsigned int record)
     return &s_ruled[record];
 }
 
+const StatementKey *skeleton_record_laid(unsigned int record, unsigned int *count)
+{
+    *count = s_ruled[record].count;
+    return s_ruled[record].keys;
+}
+
 const StatementWords *skeleton_words(void)
 {
     return skeleton_rules_ready() ? s_rules.words : s_no_words;
+}
+
+const char *skeleton_word(unsigned int word)
+{
+    const StatementWords *const words = &skeleton_words()[SKELETON_WORDS_WORD];
+    return (word < words->count) ? words->words[word] : "";
 }
 
 const StatementKey *skeleton_record_keys(unsigned int kind, unsigned int constraint, unsigned int *count)

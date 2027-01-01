@@ -356,7 +356,7 @@ row color color color default 000000ff
 row stroke stroke number default 0
 
 # The timelines of each kind of record. The key of a row is the place of its value in the brackets of a key. A mix that a
-# key leaves out takes the value of its constraint
+# key leaves out takes the value of its constraint. A row of a constraint has the name of that value
 record timelines at bone
 timeline rotate rotate curves 1
 row value 0 number
@@ -432,9 +432,9 @@ row mixShearY 5 number
 
 record timelines at path
 timeline position position curves 1
-row value 0 number
+row position 0 number
 timeline spacing spacing curves 1
-row value 0 number
+row spacing 0 number
 timeline mix mix curves 3
 row mixRotate 0 number
 row mixX 1 number
@@ -442,34 +442,34 @@ row mixY 2 number
 
 record timelines at physics
 timeline inertia inertia curves 1
-row value 0 number
+row inertia 0 number
 timeline strength strength curves 1
-row value 0 number
+row strength 0 number
 timeline damping damping curves 1
-row value 0 number
+row damping 0 number
 timeline mass mass curves 1
-row value 0 number
+row mass 0 number
 timeline wind wind curves 1
-row value 0 number
+row wind 0 number
 timeline gravity gravity curves 1
-row value 0 number
+row gravity 0 number
 timeline mix mix curves 1
-row value 0 number
+row mix 0 number
 timeline reset reset curves 0
 
 record timelines at slider
 timeline time time curves 1
-row value 0 number
+row time 0 number
 timeline mix mix curves 1
-row value 0 number
+row mix 0 number
 
 # The word that goes before the values of a timeline in its brackets, by its place in `record words at unit`. A timeline
 # with no line here has none
 record units at bone
 code rotate 1
-code translate 0
-code translatex 0
-code translatey 0
+code translate 3
+code translatex 3
+code translatey 3
 code shear 1
 code shearx 1
 code sheary 1
@@ -553,6 +553,95 @@ code none 0
 code uniform 1
 code volume 2
 
+# The units, and `none` for a key with no unit
 record words at unit
-code px 0
+code none 0
 code deg 1
+code rad 2
+code px 3
+code s 4
+code ms 5
+code percent 6
+
+# The number of the key of each timeline. The second word of a line `timeline` is that key, and the first is the word in
+# a file
+record words at timeline
+code rotate 0
+code translate 1
+code translatex 2
+code translatey 3
+code scale 4
+code scalex 5
+code scaley 6
+code shear 7
+code shearx 8
+code sheary 9
+code inherit 10
+code attachment 11
+code rgba 12
+code rgb 13
+code alpha 14
+code rgba2 15
+code rgb2 16
+code draworder 17
+code mix 18
+code position 19
+code spacing 20
+code inertia 21
+code strength 22
+code damping 23
+code mass 24
+code wind 25
+code gravity 26
+code reset 27
+code time 28
+code deform 29
+code sequence 30
+code event 31
+code folder 32
+
+# The records above, by their numbers in the code. Each type of attachment is a record too, in the order of `type`
+record words at record
+code bone 0
+code slot 1
+code ik 2
+code transform 3
+code path 4
+code physics 5
+code slider 6
+code event 7
+code keyed 8
+code skin 9
+code tag 10
+code paint 11
+code attachment 12
+code psd 13
+code timelines 14
+code units 15
+
+# The first words of the lines of an animation that are no key of a timeline
+record words at animation_line
+code vertices 0
+code time 1
+code order 2
+code draworder 3
+code event 4
+
+# What a line `order` can put in order
+record words at order
+code bone 0
+code slot 1
+code ik 2
+code transform 3
+code path 4
+code physics 5
+code slider 6
+code attachment 7
+code deform 8
+code timeline 9
+
+# The words of a statement that are no key and no value of a table: the word before a curve, and the skin of a key that
+# names none
+record words at word
+code curve 0
+code default 1

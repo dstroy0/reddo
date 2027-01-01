@@ -6,6 +6,7 @@
 //
 // A channel of a color takes two hex digits, as the text of a skeleton has it. An alpha alone is a number from 0 to 1
 #include "dopesheet_internal.h"
+#include "skeleton_internal.h"
 
 // the timelines of a color, from `rgba` on
 #define COLOR_TIMELINES 5u
@@ -15,8 +16,6 @@ _Static_assert((REDDO2D_TIMELINE_RGB == (REDDO2D_TIMELINE_RGBA + 1u)) &&
                    (REDDO2D_TIMELINE_RGB2 == (REDDO2D_TIMELINE_RGBA + 4u)),
                "dopesheet_color.c: the timelines of a color stand in one run");
 
-// the words of a key of each timeline after the name of its `slot`
-static const char *const s_color_verbs[COLOR_TIMELINES] = {".rgba(", ".rgb(", ".alpha(", ".rgba2(", ".rgb2("};
 // The curves of a key of each timeline. Then the channel of each curve among red, green, blue, alpha, and the red, the
 // green and the blue of the dark color. Then the count of the curves of the light color
 static const unsigned int s_color_curves[COLOR_TIMELINES] = {4u, 3u, 1u, 7u, 6u};
@@ -41,7 +40,8 @@ int dopesheet_color_statement(const Reddo2dDopesheetCfg *args, unsigned int time
 {
     const unsigned int own = timeline - REDDO2D_TIMELINE_RGBA;
     statement_name_put(out, args->skeleton_read->slots[args->slot].name);
-    mmgr_line_put(out, s_color_verbs[own]);
+    mmgr_line_ch(out, '.');
+    skeleton_timeline_put(out, timeline);
     if (timeline == REDDO2D_TIMELINE_ALPHA)
     {
         values[0] = (values[0] < 0.0f) ? 0.0f : ((values[0] > 1.0f) ? 1.0f : values[0]);

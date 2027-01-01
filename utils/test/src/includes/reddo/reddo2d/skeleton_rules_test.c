@@ -214,6 +214,69 @@ static const char *const s_sequence[] = {"hold",        "once",        "loop",  
                                          "onceReverse", "loopReverse", "pingpongReverse"};
 static const char *const s_property[] = {"rotate", "x", "y", "scaleX", "scaleY", "shearY"};
 static const char *const s_scale[] = {"none", "uniform", "volume"};
+static const char *const s_unit[] = {"none", "deg", "rad", "px", "s", "ms", "percent"};
+static const char *const s_timeline[] = {
+    "rotate", "translate", "translatex", "translatey", "scale",    "scalex",  "scaley", "shear", "shearx",
+    "sheary", "inherit",   "attachment", "rgba",       "rgb",      "alpha",   "rgba2",  "rgb2",  "draworder",
+    "mix",    "position",  "spacing",    "inertia",    "strength", "damping", "mass",   "wind",  "gravity",
+    "reset",  "time",      "deform",     "sequence",   "event",    "folder"};
+static const char *const s_record[] = {"bone",       "slot",  "ik",        "transform", "path", "physics",
+                                       "slider",     "event", "keyed",     "skin",      "tag",  "paint",
+                                       "attachment", "psd",   "timelines", "units"};
+static const char *const s_line[] = {"vertices", "time", "order", "draworder", "event"};
+static const char *const s_order[] = {"bone",    "slot",   "ik",         "transform", "path",
+                                      "physics", "slider", "attachment", "deform",    "timeline"};
+static const char *const s_word[] = {"curve", "default"};
+
+// What each timeline is: the kind of its owner, the constraints with it as bits, its unit, its values and its curves.
+// The mixes have one of each here, and s_mixes has those of each kind of constraint
+typedef struct
+{
+    unsigned int kind;
+    unsigned int constraints;
+    unsigned int unit;
+    unsigned int values;
+    unsigned int curves;
+} CheckTimeline;
+static const CheckTimeline s_timelines[REDDO2D_TIMELINE_EVENT] = {
+    {REDDO2D_SKELETON_BONE, 0u, REDDO2D_UNIT_DEG, 1u, 1u},
+    {REDDO2D_SKELETON_BONE, 0u, REDDO2D_UNIT_PX, 2u, 2u},
+    {REDDO2D_SKELETON_BONE, 0u, REDDO2D_UNIT_PX, 1u, 1u},
+    {REDDO2D_SKELETON_BONE, 0u, REDDO2D_UNIT_PX, 1u, 1u},
+    {REDDO2D_SKELETON_BONE, 0u, REDDO2D_UNIT_NONE, 2u, 2u},
+    {REDDO2D_SKELETON_BONE, 0u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_BONE, 0u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_BONE, 0u, REDDO2D_UNIT_DEG, 2u, 2u},
+    {REDDO2D_SKELETON_BONE, 0u, REDDO2D_UNIT_DEG, 1u, 1u},
+    {REDDO2D_SKELETON_BONE, 0u, REDDO2D_UNIT_DEG, 1u, 1u},
+    {REDDO2D_SKELETON_BONE, 0u, REDDO2D_UNIT_NONE, 1u, 0u},
+    {REDDO2D_SKELETON_SLOT, 0u, REDDO2D_UNIT_NONE, 1u, 0u},
+    {REDDO2D_SKELETON_SLOT, 0u, REDDO2D_UNIT_NONE, 1u, 4u},
+    {REDDO2D_SKELETON_SLOT, 0u, REDDO2D_UNIT_NONE, 1u, 3u},
+    {REDDO2D_SKELETON_SLOT, 0u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_SLOT, 0u, REDDO2D_UNIT_NONE, 2u, 7u},
+    {REDDO2D_SKELETON_SLOT, 0u, REDDO2D_UNIT_NONE, 2u, 6u},
+    {REDDO2D_SKELETON_SLOT, 0u, REDDO2D_UNIT_NONE, 1u, 0u},
+    {REDDO2D_SKELETON_CONSTRAINT, 31u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_CONSTRAINT, 4u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_CONSTRAINT, 4u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_CONSTRAINT, 8u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_CONSTRAINT, 8u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_CONSTRAINT, 8u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_CONSTRAINT, 8u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_CONSTRAINT, 8u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_CONSTRAINT, 8u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_CONSTRAINT, 8u, REDDO2D_UNIT_NONE, 0u, 0u},
+    {REDDO2D_SKELETON_CONSTRAINT, 16u, REDDO2D_UNIT_NONE, 1u, 1u},
+    {REDDO2D_SKELETON_SLOT, 0u, REDDO2D_UNIT_NONE, 3u, 1u},
+    {REDDO2D_SKELETON_SLOT, 0u, REDDO2D_UNIT_NONE, 5u, 0u},
+};
+// the values, the curves and the place of the first value of the mixes of each kind of constraint
+static const unsigned int s_mixes[REDDO2D_CONSTRAINT_KINDS][3] = {{5u, 2u, REDDO2D_IK_MIX},
+                                                                  {6u, 6u, REDDO2D_TRANSFORM_MIX_ROTATE},
+                                                                  {3u, 3u, REDDO2D_PATH_MIX_ROTATE},
+                                                                  {1u, 1u, REDDO2D_PHYSICS_MIX},
+                                                                  {1u, 1u, REDDO2D_SLIDER_MIX}};
 
 // the values of a record that gives none, by their places
 static const double s_bone_defaults[REDDO2D_BONE_VALUES] = {0.0, 0.0, 0.0,         1.0, 1.0, 0.0, 0.0, 0.0,
@@ -274,7 +337,9 @@ static void words_checked(void)
     static const StatementWords s_expected[SKELETON_WORDS_TABLES] = {
         CHECK_WORDS(s_inherit), CHECK_WORDS(s_blend),    CHECK_WORDS(s_position), CHECK_WORDS(s_spacing),
         CHECK_WORDS(s_rotate),  CHECK_WORDS(s_type),     CHECK_WORDS(s_shape),    CHECK_WORDS(s_direction),
-        CHECK_WORDS(s_curve),   CHECK_WORDS(s_sequence), CHECK_WORDS(s_property), CHECK_WORDS(s_scale)};
+        CHECK_WORDS(s_curve),   CHECK_WORDS(s_sequence), CHECK_WORDS(s_property), CHECK_WORDS(s_scale),
+        CHECK_WORDS(s_unit),    CHECK_WORDS(s_timeline), CHECK_WORDS(s_record),   CHECK_WORDS(s_line),
+        CHECK_WORDS(s_order),   CHECK_WORDS(s_word)};
     for (unsigned int table = 0u; table < SKELETON_WORDS_TABLES; table += 1u)
     {
         const StatementWords *const words = &skeleton_words()[table];
@@ -371,6 +436,112 @@ static void timelines_checked(void)
         known = known && found;
     }
     check_that(known, "each timeline of the read has its rows");
+    int fits = 1;
+    for (unsigned int timeline = 0u; timeline < REDDO2D_TIMELINE_EVENT; timeline += 1u)
+    {
+        const CheckTimeline *const own = &s_timelines[timeline];
+        const SkeletonTimeline *const ruled = skeleton_timeline_ruled(timeline);
+        const int mixed = timeline == REDDO2D_TIMELINE_MIX;
+        fits = fits && (ruled->kind == own->kind) && (ruled->constraints == own->constraints) &&
+               (ruled->unit == own->unit) && same(ruled->word, s_timeline[timeline]) &&
+               (mixed || ((ruled->values == own->values) && (ruled->curves == own->curves)));
+    }
+    check_that(fits, "the owner, the unit, the values and the curves of each timeline");
+    fits = 1;
+    for (unsigned int kind = 0u; kind < REDDO2D_CONSTRAINT_KINDS; kind += 1u)
+    {
+        const SkeletonTimeline *const mixes = skeleton_constraint_timeline(kind, REDDO2D_TIMELINE_MIX);
+        fits = fits && (mixes->values == s_mixes[kind][0]) && (mixes->curves == s_mixes[kind][1]);
+        for (unsigned int at = 0u; at < mixes->values; at += 1u)
+        {
+            const int truth = (kind == REDDO2D_CONSTRAINT_IK) && (at >= 2u);
+            fits = fits && (mixes->place[at] == (s_mixes[kind][2] + at)) &&
+                   (mixes->type[at] == (truth ? STATEMENT_TRUTH : STATEMENT_NUMBER));
+        }
+    }
+    check_that(fits, "the mixes of each kind of constraint");
+}
+
+// the skeleton `text` of `length` bytes read: its answer, with the count of its keys that turn a bone in `turns`
+static unsigned int turned(const char *text, unsigned int length, unsigned int *turns)
+{
+    static double s_cell[8192];
+    Reddo2dSkeletonCounts counts;
+    Reddo2dSkeleton skeleton;
+    unsigned int line = 0u;
+    *turns = 0u;
+    unsigned int answer =
+        EMBED_CALL(reddo2d_skeleton.counted, Reddo2dSkeletonCfg, .text = text, .length = length, .counts_out = &counts);
+    if ((answer != REDDO2D_READ) ||
+        (EMBED_CALL(reddo2d_skeleton.bytes, Reddo2dSkeletonCfg, .counts = &counts) > EMBED_SIZEOF(s_cell)))
+    {
+        return REDDO2D_NO_CELL;
+    }
+    EMBED_CALL(reddo2d_skeleton.laid, Reddo2dSkeletonCfg, .counts = &counts, .cell = s_cell, .skeleton = &skeleton);
+    answer = EMBED_CALL(reddo2d_skeleton.read, Reddo2dSkeletonCfg, .text = text, .length = length,
+                        .skeleton = &skeleton, .owner = g_view_owner, .line_out = &line);
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < skeleton.count.keys); at += 1u)
+    {
+        *turns += (skeleton.keys[at].timeline == REDDO2D_TIMELINE_ROTATE) && (skeleton.keys[at].value[0] == 10.0);
+    }
+    return answer;
+}
+
+// A word that only the ruleset changes: a file with it reads, a write has it, and no code changes for it
+static void word_changed(void)
+{
+    static const char s_added[] = "timeline spin ";
+    static const char s_place[] = "timeline rotate ";
+    static const char s_file[] = "skeleton a\nbone b\nanimation m\ntime 0\nb.spin(deg 10)\nend\n";
+    static char s_text[65536];
+    unsigned int turns = 0u;
+    check_that(turned(s_file, (unsigned int)(EMBED_SIZEOF(s_file) - 1u), &turns) != REDDO2D_READ,
+               "a word that the ruleset does not have is refused");
+    const BundledFile *found = EMBED_NULL;
+    for (unsigned int at = 0u; at < bundled_rulesets_count(); at += 1u)
+    {
+        found = same(bundled_rulesets()[at].name, "skeleton") ? &bundled_rulesets()[at] : found;
+    }
+    const char *const text = (found != EMBED_NULL) ? (const char *)found->text : "";
+    const embed_word size = (found != EMBED_NULL) ? (embed_word)found->size : 0u;
+    const char *const place = EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = text, .cap = size, .other = s_place,
+                                         .other_len = EMBED_SIZEOF(s_place) - 1u);
+    check_that(place != EMBED_NULL, "the ruleset has the turn of a bone");
+    if ((place == EMBED_NULL) || ((size + EMBED_SIZEOF(s_added)) > EMBED_SIZEOF(s_text)))
+    {
+        return;
+    }
+    VerbaLinea line = mmgr_line_over(s_text, EMBED_SIZEOF(s_text));
+    (void)mmgr_line_put_n(&line, text, (embed_word)(place - text));
+    mmgr_line_put(&line, s_added);
+    const char *const rest = place + (EMBED_SIZEOF(s_place) - 1u);
+    (void)mmgr_line_put_n(&line, rest, (embed_word)((text + size) - rest));
+    // the text of the check has less than 65536 bytes
+    const unsigned int length = (unsigned int)line.at;
+    static Reddo2dRules s_more;
+    unsigned int answer =
+        EMBED_CALL(reddo2d_rules.counted, Reddo2dRulesCfg, .text = s_text, .length = length, .rules = &s_more);
+    const embed_word bytes = (embed_word)EMBED_CALL(reddo2d_rules.bytes, Reddo2dRulesCfg, .rules_read = &s_more);
+    void *const cell =
+        (answer == REDDO2D_READ) ? g_platform_guard->persistent_buf_alloc(bytes, g_view_owner) : EMBED_NULL;
+    check_that(cell != EMBED_NULL, "the changed ruleset has its cell");
+    if (cell == EMBED_NULL)
+    {
+        return;
+    }
+    unsigned int refused = 0u;
+    EMBED_CALL(reddo2d_rules.laid, Reddo2dRulesCfg, .rules = &s_more, .cell = cell);
+    answer = EMBED_CALL(reddo2d_rules.read, Reddo2dRulesCfg, .text = s_text, .length = length, .rules = &s_more,
+                        .line_out = &refused);
+    check_that((answer == REDDO2D_READ) && skeleton_timelines_laid(&s_more), "the changed ruleset is whole");
+    check_that(turned(s_file, (unsigned int)(EMBED_SIZEOF(s_file) - 1u), &turns) == REDDO2D_READ,
+               "a file with the word of the ruleset reads");
+    check_that(turns == 1u, "the new word turns the bone as the old one does");
+    char put[64] = {0};
+    VerbaLinea out = mmgr_line_over(put, EMBED_SIZEOF(put));
+    skeleton_timeline_put(&out, REDDO2D_TIMELINE_ROTATE);
+    (void)mmgr_line_finish(&out);
+    check_that(same(put, "spin(deg "), "a write has the new word");
 }
 
 int program_main(int word_count, char **words)
@@ -414,6 +585,7 @@ int program_main(int word_count, char **words)
     words_checked();
     records_checked();
     timelines_checked();
+    word_changed();
     g_platform_guard->buf_release(cell, g_view_owner);
     return check_ended();
 }

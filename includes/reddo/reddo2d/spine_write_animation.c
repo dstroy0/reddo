@@ -12,6 +12,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "draw_order.h"
 #include "memoria_operor/memoria_operor.h"
+#include "skeleton_internal.h"
 #include "spine_write_internal.h"
 
 // The groups of the keys of an animation, in the order that the write gives them
@@ -501,7 +502,7 @@ static unsigned int spine_timeline_found(SpineWrite *write, unsigned int group, 
     {
         return REDDO2D_NONE;
     }
-    const char *const verb = EMBED_CALL(reddo2d_skeleton.timeline, Reddo2dSkeletonCfg, .timeline = key->timeline);
+    const char *const verb = skeleton_timeline_ruled(key->timeline)->key;
     const unsigned int timeline = EMBED_CALL(reddo2d_rules.timeline, Reddo2dRulesCfg, .rules_read = write->rules,
                                              .record = record, .key = verb, .count_out = count);
     if (timeline == REDDO2D_NONE)
@@ -821,7 +822,7 @@ static unsigned int spine_timeline_place(const SpineWrite *write, unsigned int g
     unsigned int rows = 0u;
     const unsigned int record = EMBED_CALL(reddo2d_rules.record, Reddo2dRulesCfg, .rules_read = write->rules,
                                            .name = "timelines", .at = EMBED_NULL, .type = s_groups[group]);
-    const char *const verb = EMBED_CALL(reddo2d_skeleton.timeline, Reddo2dSkeletonCfg, .timeline = timeline);
+    const char *const verb = skeleton_timeline_ruled(timeline)->key;
     return (record == REDDO2D_NONE) ? REDDO2D_NONE
                                     : EMBED_CALL(reddo2d_rules.timeline, Reddo2dRulesCfg, .rules_read = write->rules,
                                                  .record = record, .key = verb, .count_out = &rows);

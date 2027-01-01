@@ -7,22 +7,20 @@
 #include "memoria_operor/memoria_operor.h"
 #include "skeleton_internal.h"
 
-// the kinds of a constraint, in the order of their codes
-static const char *const s_kinds[REDDO2D_CONSTRAINT_KINDS] = {"ik", "transform", "path", "physics", "slider"};
-
 const char *skeleton_constraint_word(unsigned int kind)
 {
-    return s_kinds[kind];
+    // the constraints come one after the other, in the order of their kinds
+    const StatementWords *const names = &skeleton_words()[SKELETON_WORDS_RECORD];
+    return ((SKELETON_RULES_IK + kind) < names->count) ? names->words[SKELETON_RULES_IK + kind] : "";
 }
 
 unsigned int skeleton_constraint_kind(StatementWord word)
 {
-    unsigned int found = REDDO2D_NONE;
-    for (unsigned int kind = 0u; kind < REDDO2D_CONSTRAINT_KINDS; kind += 1u)
-    {
-        found = statement_word_is(word, s_kinds[kind]) ? kind : found;
-    }
-    return found;
+    unsigned int record = 0u;
+    const int named = statement_code(word, &skeleton_words()[SKELETON_WORDS_RECORD], &record) == REDDO2D_READ;
+    const int constrained =
+        named && (record >= SKELETON_RULES_IK) && (record < (SKELETON_RULES_IK + REDDO2D_CONSTRAINT_KINDS));
+    return constrained ? (record - SKELETON_RULES_IK) : REDDO2D_NONE;
 }
 
 unsigned int skeleton_scope(const Reddo2dSkeleton *skeleton, unsigned int place)
@@ -108,7 +106,7 @@ void skeleton_constraint_put(VerbaLinea *out, const Reddo2dSkeleton *skeleton, u
 {
     const Reddo2dConstraint *const own = &skeleton->constraints[constraint];
     const int shared = skeleton_constraint_shared(skeleton, constraint);
-    mmgr_line_put(out, shared ? s_kinds[own->kind] : "");
+    mmgr_line_put(out, shared ? skeleton_constraint_word(own->kind) : "");
     mmgr_line_put(out, shared ? " " : "");
     statement_name_put(out, own->name);
 }

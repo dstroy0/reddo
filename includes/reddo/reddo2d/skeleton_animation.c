@@ -10,117 +10,6 @@
 #include "memoria_operor/memoria_operor.h"
 #include "skeleton_internal.h"
 
-// The rows of the timelines, in the order of their verbs' bytes, which the check of the rows holds
-#define SKELETON_TIMELINES 31u
-static const Reddo2dVerbRow s_timelines[SKELETON_TIMELINES] = {{"alpha", REDDO2D_TIMELINE_ALPHA},
-                                                               {"attachment", REDDO2D_TIMELINE_ATTACHMENT},
-                                                               {"damping", REDDO2D_TIMELINE_DAMPING},
-                                                               {"deform", REDDO2D_TIMELINE_DEFORM},
-                                                               {"draworder", REDDO2D_TIMELINE_DRAWORDER},
-                                                               {"gravity", REDDO2D_TIMELINE_GRAVITY},
-                                                               {"inertia", REDDO2D_TIMELINE_INERTIA},
-                                                               {"inherit", REDDO2D_TIMELINE_INHERIT},
-                                                               {"mass", REDDO2D_TIMELINE_MASS},
-                                                               {"mix", REDDO2D_TIMELINE_MIX},
-                                                               {"position", REDDO2D_TIMELINE_POSITION},
-                                                               {"reset", REDDO2D_TIMELINE_RESET},
-                                                               {"rgb", REDDO2D_TIMELINE_RGB},
-                                                               {"rgb2", REDDO2D_TIMELINE_RGB2},
-                                                               {"rgba", REDDO2D_TIMELINE_RGBA},
-                                                               {"rgba2", REDDO2D_TIMELINE_RGBA2},
-                                                               {"rotate", REDDO2D_TIMELINE_ROTATE},
-                                                               {"scale", REDDO2D_TIMELINE_SCALE},
-                                                               {"scalex", REDDO2D_TIMELINE_SCALE_X},
-                                                               {"scaley", REDDO2D_TIMELINE_SCALE_Y},
-                                                               {"sequence", REDDO2D_TIMELINE_SEQUENCE},
-                                                               {"shear", REDDO2D_TIMELINE_SHEAR},
-                                                               {"shearx", REDDO2D_TIMELINE_SHEAR_X},
-                                                               {"sheary", REDDO2D_TIMELINE_SHEAR_Y},
-                                                               {"spacing", REDDO2D_TIMELINE_SPACING},
-                                                               {"strength", REDDO2D_TIMELINE_STRENGTH},
-                                                               {"time", REDDO2D_TIMELINE_TIME},
-                                                               {"translate", REDDO2D_TIMELINE_TRANSLATE},
-                                                               {"translatex", REDDO2D_TIMELINE_TRANSLATE_X},
-                                                               {"translatey", REDDO2D_TIMELINE_TRANSLATE_Y},
-                                                               {"wind", REDDO2D_TIMELINE_WIND}};
-
-// How a timeline reads its words. It reads one turn, two numbers, one number, a word of `inherit`, or a name or none.
-// Or it reads a color, a dark color, a color and a dark color, or two dark colors. Then come a place in the draw
-// order, the mixes of a constraint, and no word. Last are a mesh and its offset, and an attachment with the mode, the
-// image and the seconds of its sequence
-#define SKELETON_TURN 0u
-#define SKELETON_TWO 1u
-#define SKELETON_ONE 2u
-#define SKELETON_INHERIT 3u
-#define SKELETON_ATTACH 4u
-#define SKELETON_RGBA 5u
-#define SKELETON_RGB 6u
-#define SKELETON_RGBA2 7u
-#define SKELETON_RGB2 8u
-#define SKELETON_ORDER 9u
-#define SKELETON_MIXES 10u
-#define SKELETON_NOTHING 11u
-#define SKELETON_DEFORM 12u
-#define SKELETON_SEQUENCE 13u
-
-// The rule of a timeline: the kind of the name that it takes, and the kinds of a constraint as bits. Then the read of
-// its words, and the unit that its words can begin with
-typedef struct
-{
-    unsigned char kind;
-    unsigned char constraints;
-    unsigned char read;
-    unsigned char unit;
-} SkeletonTimeline;
-
-#define SKELETON_IK_BIT (1u << REDDO2D_CONSTRAINT_IK)
-#define SKELETON_TRANSFORM_BIT (1u << REDDO2D_CONSTRAINT_TRANSFORM)
-#define SKELETON_PATH_BIT (1u << REDDO2D_CONSTRAINT_PATH)
-#define SKELETON_PHYSICS_BIT (1u << REDDO2D_CONSTRAINT_PHYSICS)
-#define SKELETON_SLIDER_BIT (1u << REDDO2D_CONSTRAINT_SLIDER)
-
-// the rules of the timelines, in the order of their codes
-static const SkeletonTimeline s_rules[REDDO2D_TIMELINE_EVENT] = {
-    {REDDO2D_SKELETON_BONE, 0u, SKELETON_TURN, REDDO2D_UNIT_DEG},
-    {REDDO2D_SKELETON_BONE, 0u, SKELETON_TWO, REDDO2D_UNIT_PX},
-    {REDDO2D_SKELETON_BONE, 0u, SKELETON_ONE, REDDO2D_UNIT_PX},
-    {REDDO2D_SKELETON_BONE, 0u, SKELETON_ONE, REDDO2D_UNIT_PX},
-    {REDDO2D_SKELETON_BONE, 0u, SKELETON_TWO, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_BONE, 0u, SKELETON_ONE, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_BONE, 0u, SKELETON_ONE, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_BONE, 0u, SKELETON_TWO, REDDO2D_UNIT_DEG},
-    {REDDO2D_SKELETON_BONE, 0u, SKELETON_ONE, REDDO2D_UNIT_DEG},
-    {REDDO2D_SKELETON_BONE, 0u, SKELETON_ONE, REDDO2D_UNIT_DEG},
-    {REDDO2D_SKELETON_BONE, 0u, SKELETON_INHERIT, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_SLOT, 0u, SKELETON_ATTACH, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_SLOT, 0u, SKELETON_RGBA, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_SLOT, 0u, SKELETON_RGB, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_SLOT, 0u, SKELETON_ONE, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_SLOT, 0u, SKELETON_RGBA2, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_SLOT, 0u, SKELETON_RGB2, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_SLOT, 0u, SKELETON_ORDER, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_CONSTRAINT,
-     SKELETON_IK_BIT | SKELETON_TRANSFORM_BIT | SKELETON_PATH_BIT | SKELETON_PHYSICS_BIT | SKELETON_SLIDER_BIT,
-     SKELETON_MIXES, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_CONSTRAINT, SKELETON_PATH_BIT, SKELETON_ONE, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_CONSTRAINT, SKELETON_PATH_BIT, SKELETON_ONE, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_CONSTRAINT, SKELETON_PHYSICS_BIT, SKELETON_ONE, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_CONSTRAINT, SKELETON_PHYSICS_BIT, SKELETON_ONE, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_CONSTRAINT, SKELETON_PHYSICS_BIT, SKELETON_ONE, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_CONSTRAINT, SKELETON_PHYSICS_BIT, SKELETON_ONE, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_CONSTRAINT, SKELETON_PHYSICS_BIT, SKELETON_ONE, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_CONSTRAINT, SKELETON_PHYSICS_BIT, SKELETON_ONE, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_CONSTRAINT, SKELETON_PHYSICS_BIT, SKELETON_NOTHING, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_CONSTRAINT, SKELETON_SLIDER_BIT, SKELETON_ONE, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_SLOT, 0u, SKELETON_DEFORM, REDDO2D_UNIT_NONE},
-    {REDDO2D_SKELETON_SLOT, 0u, SKELETON_SEQUENCE, REDDO2D_UNIT_NONE}};
-
-// The mixes of each kind of constraint: the place of the first in the row of the constraint, and their count. A key of
-// a mix gives them in that order, and a mix that it leaves out takes the value of the constraint
-static const unsigned int s_mix_first[REDDO2D_CONSTRAINT_KINDS] = {
-    REDDO2D_IK_MIX, REDDO2D_TRANSFORM_MIX_ROTATE, REDDO2D_PATH_MIX_ROTATE, REDDO2D_PHYSICS_MIX, REDDO2D_SLIDER_MIX};
-static const unsigned int s_mix_count[REDDO2D_CONSTRAINT_KINDS] = {5u, 6u, 3u, 1u, 1u};
-
 // a word of the arguments of a chain as a word of a statement
 static StatementWord skeleton_argument(const Reddo2dChain *chain, unsigned int at)
 {
@@ -163,7 +52,9 @@ static unsigned int skeleton_time_read(SkeletonRead *read, const StatementWord *
     }
     unsigned int answer = statement_number(words[1], &time);
     answer =
-        ((answer == REDDO2D_READ) && (count > 2u) && !statement_word_is(words[2], "curve")) ? REDDO2D_UNKNOWN : answer;
+        ((answer == REDDO2D_READ) && (count > 2u) && !statement_word_is(words[2], skeleton_word(SKELETON_WORD_CURVE)))
+            ? REDDO2D_UNKNOWN
+            : answer;
     answer = ((answer == REDDO2D_READ) && (count > 2u))
                  ? statement_code(words[3], &skeleton_words()[SKELETON_WORDS_CURVE], &curve)
                  : answer;
@@ -282,8 +173,8 @@ static unsigned int skeleton_mixes_read(const Reddo2dSkeleton *skeleton, const R
     const Reddo2dConstraint *const constraint =
         every ? EMBED_NULL : &skeleton->constraints[REDDO2D_SKELETON_INDEX(place)];
     const unsigned int kind = every ? REDDO2D_CONSTRAINT_PHYSICS : constraint->kind;
-    const unsigned int first = s_mix_first[kind];
-    const unsigned int count = s_mix_count[kind];
+    const SkeletonTimeline *const mixes = skeleton_constraint_timeline(kind, REDDO2D_TIMELINE_MIX);
+    const unsigned int count = mixes->values;
     if ((chain->arguments == 0u) || (chain->arguments > count))
     {
         return REDDO2D_WORD_COUNT;
@@ -291,9 +182,8 @@ static unsigned int skeleton_mixes_read(const Reddo2dSkeleton *skeleton, const R
     for (unsigned int at = 0u; at < count; at += 1u)
     {
         // a physics constraint has one mix, and the check above holds its word
-        values[at] = every ? 0.0 : constraint->value[first + at];
-        // the bend, the compress and the stretch of an ik are truths
-        const int truth = (kind == REDDO2D_CONSTRAINT_IK) && (at >= 2u);
+        values[at] = every ? 0.0 : constraint->value[mixes->place[at]];
+        const int truth = mixes->type[at] == STATEMENT_TRUTH;
         const StatementWord word = skeleton_argument(chain, at);
         const unsigned int answer = (at >= chain->arguments) ? REDDO2D_READ
                                     : truth                  ? statement_truth(word, &values[at])
@@ -312,10 +202,11 @@ static unsigned int skeleton_key_attached(const SkeletonRead *read, const Reddo2
                                           unsigned int *at_out)
 {
     const unsigned int answer = statement_name_set(key->name, skeleton_argument(chain, 0u));
-    const int skinned = (chain->arguments > 2u) && statement_word_is(skeleton_argument(chain, 1u), "skin");
-    const unsigned int found =
-        EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = read->skeleton,
-                   .name = skinned ? chain->argument[2] : "default", .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_SKIN));
+    const char *const skin = skeleton_timeline_ruled(key->timeline)->name[SKELETON_ATTACHED_SKIN];
+    const int skinned = (chain->arguments > 2u) && statement_word_is(skeleton_argument(chain, 1u), skin);
+    const unsigned int found = EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = read->skeleton,
+                                          .name = skinned ? chain->argument[2] : skeleton_word(SKELETON_WORD_DEFAULT),
+                                          .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_SKIN));
     *at_out = skinned ? 3u : 1u;
     if ((found == REDDO2D_NONE) || (REDDO2D_SKELETON_KIND(found) != REDDO2D_SKELETON_SKIN))
     {
@@ -377,7 +268,8 @@ static unsigned int skeleton_deform_read(const SkeletonRead *read, const Reddo2d
     unsigned int answer = skeleton_key_attached(read, chain, key, &at);
     if ((answer == REDDO2D_READ) && (chain->arguments > at))
     {
-        answer = statement_word_is(skeleton_argument(chain, at), "offset")
+        const char *const word = skeleton_timeline_ruled(key->timeline)->name[SKELETON_ATTACHED_OFFSET];
+        answer = statement_word_is(skeleton_argument(chain, at), word)
                      ? statement_number(skeleton_argument(chain, at + 1u), &key->value[REDDO2D_DEFORM_OFFSET])
                      : REDDO2D_UNKNOWN;
     }
@@ -392,71 +284,73 @@ static unsigned int skeleton_deform_read(const SkeletonRead *read, const Reddo2d
     return answer;
 }
 
+// The word `word` read as the value `at` of the timeline `rule` into `value`. The answer is REDDO2D_READ, or a refusal
+static unsigned int skeleton_value_read(const SkeletonTimeline *rule, unsigned int at, StatementWord word,
+                                        double *value)
+{
+    unsigned int code = 0u;
+    unsigned int answer = REDDO2D_READ;
+    switch (rule->type[at])
+    {
+    case STATEMENT_TRUTH:
+        return statement_truth(word, value);
+    case STATEMENT_COLOR:
+        return statement_color(word, 8u, value);
+    case STATEMENT_DARK:
+        return statement_color(word, 6u, value);
+    case STATEMENT_WORD:
+        answer = statement_code(word, &skeleton_words()[rule->table[at]], &code);
+        *value = (double)code;
+        return answer;
+    default:
+        return statement_number(word, value);
+    }
+}
+
 // The words of a chain read by the rule of its timeline into the key. The answer is REDDO2D_READ, or a refusal
 static unsigned int skeleton_values_read(const SkeletonRead *read, const Reddo2dChain *chain, Reddo2dKey *key)
 {
-    const SkeletonTimeline *const rule = &s_rules[key->timeline];
-    static const unsigned int counts[] = {1u, 2u, 1u, 1u, 0u, 1u, 1u, 2u, 2u, 1u, 0u, 0u, 0u, 0u};
+    const SkeletonTimeline *const rule = skeleton_timeline_ruled(key->timeline);
+    const int turn = key->timeline == REDDO2D_TIMELINE_ROTATE;
     // a chain gives no unit, the unit of its timeline, or radians for a turn
-    const int unit_fits = (chain->unit == REDDO2D_UNIT_NONE) ||
-                          ((rule->unit != REDDO2D_UNIT_NONE) && (chain->unit == rule->unit)) ||
-                          ((rule->read == SKELETON_TURN) && (chain->unit == REDDO2D_UNIT_RAD));
+    const int unit_fits = (chain->unit == REDDO2D_UNIT_NONE) || (chain->unit == rule->unit) ||
+                          (turn && (chain->unit == REDDO2D_UNIT_RAD));
     if (!unit_fits)
     {
         return REDDO2D_UNKNOWN;
     }
-    if (rule->read == SKELETON_DEFORM)
+    if (key->timeline == REDDO2D_TIMELINE_DEFORM)
     {
         return skeleton_deform_read(read, chain, key);
     }
-    if (rule->read == SKELETON_SEQUENCE)
+    if (key->timeline == REDDO2D_TIMELINE_SEQUENCE)
     {
         return skeleton_sequence_key(read, chain, key);
     }
-    if ((rule->read == SKELETON_MIXES) || (rule->read == SKELETON_ATTACH))
+    if (key->timeline == REDDO2D_TIMELINE_MIX)
     {
-        if (rule->read == SKELETON_MIXES)
-        {
-            // the words of a chain are far below the bits of an unsigned int
-            key->given = (1u << chain->arguments) - 1u;
-            return skeleton_mixes_read(read->skeleton, chain, key->target, key->value);
-        }
+        // the words of a chain are far below the bits of an unsigned int
+        key->given = (1u << chain->arguments) - 1u;
+        return skeleton_mixes_read(read->skeleton, chain, key->target, key->value);
+    }
+    if ((rule->values == 1u) && (rule->type[0] == STATEMENT_NAME))
+    {
+        // a key with no name takes the attachment away
         return (chain->arguments > 1u)    ? REDDO2D_WORD_COUNT
                : (chain->arguments == 0u) ? REDDO2D_READ
                                           : statement_name_set(key->name, skeleton_argument(chain, 0u));
     }
     // a turn can have the angle that a file of an older version gives it
-    const int filed = (rule->read == SKELETON_TURN) && (chain->arguments == 2u);
-    if ((chain->arguments != counts[rule->read]) && !filed)
+    const int filed = turn && (chain->arguments == (rule->values + 1u));
+    if ((chain->arguments != rule->values) && !filed)
     {
         return REDDO2D_WORD_COUNT;
     }
     unsigned int answer = REDDO2D_READ;
-    unsigned int code = 0u;
-    switch (rule->read)
-    {
-    case SKELETON_INHERIT:
-        answer = statement_code(skeleton_argument(chain, 0u), &skeleton_words()[SKELETON_WORDS_INHERIT], &code);
-        key->value[0] = (double)code;
-        return answer;
-    case SKELETON_RGBA:
-    case SKELETON_RGBA2:
-        answer = statement_color(skeleton_argument(chain, 0u), 8u, &key->value[0]);
-        return ((answer == REDDO2D_READ) && (rule->read == SKELETON_RGBA2))
-                   ? statement_color(skeleton_argument(chain, 1u), 6u, &key->value[1])
-                   : answer;
-    case SKELETON_RGB:
-    case SKELETON_RGB2:
-        answer = statement_color(skeleton_argument(chain, 0u), 6u, &key->value[0]);
-        return ((answer == REDDO2D_READ) && (rule->read == SKELETON_RGB2))
-                   ? statement_color(skeleton_argument(chain, 1u), 6u, &key->value[1])
-                   : answer;
-    default:
-        break;
-    }
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < chain->arguments); at += 1u)
     {
-        answer = statement_number(skeleton_argument(chain, at), &key->value[at]);
+        // the angle of an older file has the type of the turn before it
+        answer = skeleton_value_read(rule, filed ? 0u : at, skeleton_argument(chain, at), &key->value[at]);
     }
     if (answer != REDDO2D_READ)
     {
@@ -467,7 +361,8 @@ static unsigned int skeleton_values_read(const SkeletonRead *read, const Reddo2d
         (chain->unit == REDDO2D_UNIT_RAD) ? (key->value[0] * (180.0 / 3.14159265358979323846)) : key->value[0];
     const int alpha = key->timeline == REDDO2D_TIMELINE_ALPHA;
     key->given = filed ? (1u << REDDO2D_TURN_FILE) : key->given;
-    const int whole = (rule->read != SKELETON_ORDER) || (key->value[0] == (double)(long long)key->value[0]);
+    const int whole =
+        (key->timeline != REDDO2D_TIMELINE_DRAWORDER) || (key->value[0] == (double)(long long)key->value[0]);
     return (!whole || (alpha && ((key->value[0] < 0.0) || (key->value[0] > 1.0)))) ? REDDO2D_RANGE : REDDO2D_READ;
 }
 
@@ -478,10 +373,10 @@ static unsigned int skeleton_values_read(const SkeletonRead *read, const Reddo2d
 static unsigned int skeleton_key_named(const Reddo2dSkeleton *skeleton, const SkeletonKeyLine *line,
                                        unsigned int timeline, unsigned int *place_out)
 {
-    const SkeletonTimeline *const rule = &s_rules[timeline];
+    const SkeletonTimeline *const rule = skeleton_timeline_ruled(timeline);
     const int constrained = rule->kind == REDDO2D_SKELETON_CONSTRAINT;
     const int every = constrained && (line->kind == REDDO2D_CONSTRAINT_PHYSICS) && (line->name[0] == '\0') &&
-                      ((rule->constraints & SKELETON_PHYSICS_BIT) != 0u);
+                      ((rule->constraints & REDDO2D_SCOPE_BIT(REDDO2D_CONSTRAINT_PHYSICS)) != 0u);
     if (every)
     {
         *place_out = REDDO2D_SKELETON_GLOBAL(timeline);
@@ -525,9 +420,10 @@ unsigned int skeleton_key_target(const Reddo2dSkeleton *skeleton, const Skeleton
     const unsigned int length = (open != EMBED_NULL) ? (unsigned int)(open - line->verb) : line->rest;
     Reddo2dChain chain;
     unsigned int place = REDDO2D_NONE;
-    const int read =
-        EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = line->verb, .length = length, .verbs = s_timelines,
-                   .verbs_count = SKELETON_TIMELINES, .chain_out = &chain) == REDDO2D_READ;
+    unsigned int verbs_count = 0u;
+    const Reddo2dVerbRow *const verbs = skeleton_verbs(&verbs_count);
+    const int read = EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = line->verb, .length = length,
+                                .verbs = verbs, .verbs_count = verbs_count, .chain_out = &chain) == REDDO2D_READ;
     return (read && (skeleton_key_named(skeleton, line, chain.verb, &place) == REDDO2D_READ)) ? place : REDDO2D_NONE;
 }
 
@@ -552,9 +448,11 @@ static unsigned int skeleton_chain_key(SkeletonRead *read, const StatementWord *
         tail = (words[at - 1u].text >= end) ? (at - 1u) : tail;
     }
     Reddo2dChain chain;
+    unsigned int verbs_count = 0u;
+    const Reddo2dVerbRow *const verbs = skeleton_verbs(&verbs_count);
     // the end of the brackets lies inside the line
     answer = EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = own.verb, .length = (unsigned int)(end - own.verb),
-                        .verbs = s_timelines, .verbs_count = SKELETON_TIMELINES, .chain_out = &chain);
+                        .verbs = verbs, .verbs_count = verbs_count, .chain_out = &chain);
     answer = (answer == REDDO2D_READ) ? skeleton_key_named(skeleton, &own, chain.verb, &chain.name) : answer;
     if (answer != REDDO2D_READ)
     {
@@ -609,13 +507,9 @@ static unsigned int skeleton_offsets_read(SkeletonRead *read, const StatementWor
 static unsigned int skeleton_order_read(SkeletonRead *read, const StatementWord *words, unsigned int count,
                                         const char *line, unsigned int length)
 {
-    static const char *const s_kinds[] = {"bone",    "slot",   "ik",         "transform", "path",
-                                          "physics", "slider", "attachment", "deform",    "timeline"};
-    int known = 0;
-    for (unsigned int at = 0u; (count > 2u) && (at < (EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0]))); at += 1u)
-    {
-        known = known || statement_word_is(words[1], s_kinds[at]);
-    }
+    unsigned int kind = 0u;
+    const int known =
+        (count > 2u) && (statement_code(words[1], &skeleton_words()[SKELETON_WORDS_ORDER], &kind) == REDDO2D_READ);
     if (!known)
     {
         return (count > 2u) ? REDDO2D_UNKNOWN : REDDO2D_WORD_COUNT;
@@ -637,16 +531,18 @@ static unsigned int skeleton_order_read(SkeletonRead *read, const StatementWord 
 unsigned int skeleton_animation_read(SkeletonRead *read, const StatementWord *words, unsigned int count,
                                      const char *line, unsigned int length)
 {
-    if (statement_word_is(words[0], "vertices"))
+    unsigned int first = REDDO2D_NONE;
+    const int named = statement_code(words[0], &skeleton_words()[SKELETON_WORDS_LINE], &first) == REDDO2D_READ;
+    if (named && (first == SKELETON_LINE_VERTICES))
     {
         return skeleton_offsets_read(read, words, count);
     }
     read->deform = REDDO2D_NONE;
-    if (statement_word_is(words[0], "time"))
+    if (named && (first == SKELETON_LINE_TIME))
     {
         return skeleton_time_read(read, words, count);
     }
-    if (statement_word_is(words[0], "order"))
+    if (named && (first == SKELETON_LINE_ORDER))
     {
         return skeleton_order_read(read, words, count, line, length);
     }
@@ -654,12 +550,12 @@ unsigned int skeleton_animation_read(SkeletonRead *read, const StatementWord *wo
     {
         return REDDO2D_NO_HEAD;
     }
-    if (statement_word_is(words[0], "draworder"))
+    if (named && (first == SKELETON_LINE_DRAWORDER))
     {
         return skeleton_folder_key(read, words, count);
     }
-    return statement_word_is(words[0], "event") ? skeleton_event_key(read, words, count)
-                                                : skeleton_chain_key(read, words, count, line, length);
+    return (named && (first == SKELETON_LINE_EVENT)) ? skeleton_event_key(read, words, count)
+                                                     : skeleton_chain_key(read, words, count, line, length);
 }
 
 void skeleton_keys_filled(Reddo2dSkeleton *skeleton, unsigned int place)
@@ -667,9 +563,9 @@ void skeleton_keys_filled(Reddo2dSkeleton *skeleton, unsigned int place)
     const unsigned int index = REDDO2D_SKELETON_INDEX(place);
     const int event = REDDO2D_SKELETON_KIND(place) == REDDO2D_SKELETON_EVENT;
     const unsigned int kind = event ? 0u : skeleton->constraints[index].kind;
-    const double *const from =
-        event ? skeleton->events[index].value : &skeleton->constraints[index].value[s_mix_first[kind]];
-    const unsigned int count = event ? REDDO2D_EVENT_VALUES : s_mix_count[kind];
+    const double *const from = event ? skeleton->events[index].value : skeleton->constraints[index].value;
+    const SkeletonTimeline *const mixes = skeleton_constraint_timeline(kind, REDDO2D_TIMELINE_MIX);
+    const unsigned int count = event ? REDDO2D_EVENT_VALUES : mixes->values;
     const unsigned int timeline = event ? REDDO2D_TIMELINE_EVENT : REDDO2D_TIMELINE_MIX;
     for (unsigned int at = 0u; at < skeleton->count.keys; at += 1u)
     {
@@ -677,23 +573,8 @@ void skeleton_keys_filled(Reddo2dSkeleton *skeleton, unsigned int place)
         const int own = (key->target == place) && (key->timeline == timeline);
         for (unsigned int value = 0u; own && (value < count); value += 1u)
         {
-            key->value[value] = ((key->given & (1u << value)) != 0u) ? key->value[value] : from[value];
+            const unsigned int place = event ? value : mixes->place[value];
+            key->value[value] = ((key->given & (1u << value)) != 0u) ? key->value[value] : from[place];
         }
     }
-}
-
-int skeleton_timelines_sorted(void)
-{
-    return EMBED_CALL(reddo2d_chain.verbs_sorted, Reddo2dChainCfg, .verbs = s_timelines,
-                      .verbs_count = SKELETON_TIMELINES);
-}
-
-const char *reddo2d_skeleton_timeline(const Reddo2dSkeletonCfg *args)
-{
-    const char *word = (args->timeline == REDDO2D_TIMELINE_FOLDER) ? "folder" : "event";
-    for (unsigned int at = 0u; at < SKELETON_TIMELINES; at += 1u)
-    {
-        word = (s_timelines[at].code == args->timeline) ? s_timelines[at].verb : word;
-    }
-    return word;
 }

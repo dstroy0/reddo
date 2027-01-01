@@ -44,6 +44,17 @@ belong to the word. In the brackets of a chain, a comma splits words too, and a 
 A number is decimal, with `-` before it where it is below 0, and with `.` before its fraction. A truth is `true` or
 `false`. A color is 8 hex digits, `rrggbbaa`, and a dark color is 6 hex digits, `rrggbb`, as Spine writes them.
 
+The words of the file come from its ruleset, `includes/reddo/reddo2d/rulesets/skeleton.rrs`. A line of the ruleset gives
+a word of the file, its key in the program, its type and its default. The program works with the keys, and a change of a
+word needs no change of the program. This line says that `rotate` in a file turns a bone:
+
+```text
+timeline rotate rotate curves 1
+row value 0 number
+```
+
+The first `rotate` is the word of the file, and the second is the key.
+
 ## Places and turns
 
 A place is in pixels, with x to the right and y down, as the pixels of the bake go. A turn is in degrees, and a turn

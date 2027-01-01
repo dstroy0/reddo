@@ -14,17 +14,11 @@
 #include "dopesheet_internal.h"
 
 #include "memoria_operor/memoria_operor.h"
+#include "skeleton_internal.h"
 #include "statement.h"
 
 // the least scale of a setup pose that a key divides by
 #define DOPESHEET_SMALL 0.0001
-
-// the words of a key of each tool and axis after the name of its bone, up to its first value
-static const char *const s_dopesheet_verbs[REDDO2D_TOOLS][3] = {
-    {".rotate(deg ", ".rotate(deg ", ".rotate(deg "},
-    {".translate(px ", ".translatex(px ", ".translatey(px "},
-    {".scale(", ".scalex(", ".scaley("},
-    {".shear(deg ", ".shearx(deg ", ".sheary(deg "}};
 
 unsigned int reddo2d_dopesheet_tool(const Reddo2dDopesheetCfg *args)
 {
@@ -78,7 +72,8 @@ int dopesheet_bone_statement(const Reddo2dDopesheetCfg *args, const double *numb
 {
     const unsigned int tool = args->tool;
     statement_name_put(out, args->skeleton_read->bones[args->bone].name);
-    mmgr_line_put(out, s_dopesheet_verbs[tool][args->axis]);
+    mmgr_line_ch(out, '.');
+    skeleton_timeline_put(out, dopesheet_bone_timeline(tool, args->axis));
     statement_value_put(out, numbers[(args->axis == 2u) ? 1u : 0u]);
     if ((tool != REDDO2D_TOOL_ROTATE) && (args->axis == 0u))
     {

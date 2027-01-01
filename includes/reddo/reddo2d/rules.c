@@ -694,8 +694,8 @@ static unsigned int rules_words_found(const Reddo2dRules *rules, const char *key
     return found;
 }
 
-// The type and the table of words of the row `rule`. A word with no table is a name
-static void rules_typed(const Reddo2dRules *rules, Reddo2dRule *rule)
+// The type and the table of words of the row `rule`, whose table has the name `key`. A word with no table is a name
+static void rules_typed(const Reddo2dRules *rules, Reddo2dRule *rule, const char *key)
 {
     static const unsigned char s_types[] = {STATEMENT_NUMBER, STATEMENT_TRUTH, STATEMENT_WORD, STATEMENT_TEXT,
                                             STATEMENT_COLOR,  STATEMENT_DARK,  STATEMENT_NAME, STATEMENT_NAME,
@@ -712,7 +712,7 @@ static void rules_typed(const Reddo2dRules *rules, Reddo2dRule *rule)
         return;
     }
     const int word = rule->kind == REDDO2D_RULE_WORD;
-    const unsigned int table = word ? rules_words_found(rules, rule->key) : 0u;
+    const unsigned int table = word ? rules_words_found(rules, key) : 0u;
     const int named = table == REDDO2D_NONE;
     rule->type = named ? STATEMENT_NAME : s_types[rule->kind];
     rule->table = named ? 0u : table;
@@ -776,7 +776,7 @@ static unsigned int rules_keys_put(Reddo2dRules *rules, unsigned int at)
         {
             continue;
         }
-        rules_typed(rules, rule);
+        rules_typed(rules, rule, rule->key);
         const int valued = rule->type <= STATEMENT_WORD;
         const int text = rule->type == STATEMENT_TEXT;
         const Reddo2dRule *const same = (valued && (whole != EMBED_NULL))
@@ -805,6 +805,17 @@ static unsigned int rules_keys_put(Reddo2dRules *rules, unsigned int at)
         rules->keys[rules->keys_count] = key;
         rules->keys[rules->keys_count + 1u] = (StatementKey){rule->other, key.place, key.type, key.words};
         rules->keys_count += (rule->other[0] != '\0') ? 2u : 1u;
+    }
+    // the key of a row of a timeline is a place, and its member has the name of the table
+    embed_bool timed = EMBED_FALSE;
+    for (unsigned int each = record->first_rule; each < end; each += 1u)
+    {
+        Reddo2dRule *const rule = &rules->rules[each];
+        timed = timed || (rule->statement == REDDO2D_RULE_TIMELINE);
+        if (timed && (rule->statement == REDDO2D_RULE_ROW))
+        {
+            rules_typed(rules, rule, rule->member);
+        }
     }
     record->values = values;
     record->keys = rules->keys_count - record->first_key;
