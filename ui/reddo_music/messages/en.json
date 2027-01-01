@@ -1,16 +1,20 @@
 {
   "locale": "en",
   "messages": {
+    "music.help.mix": "Plays a project with its tracks, groups, sends and effects into a WAV file",
     "music.help.render": "Plays a MIDI file with the sounds of a sound set into a WAV file",
     "music.render.absent-drums": "The sounds have no such drum set, and another one plays:",
     "music.render.absent-tone": "The sounds have no such program, and another one plays:",
+    "music.render.circle": "The channels of this project go round in a circle:",
+    "music.render.line": "This line of the project is no statement:",
     "music.render.no-cell": "The memory for the song is not there:",
     "music.render.other-port": "The song has events for a second port, and the module has one. Those events do not play.",
+    "music.render.rate": "This recording does not have 48000 Hz:",
     "music.render.recording": "This recording does not read:",
     "music.render.song": "This is no MIDI file, or it has damage:",
-    "music.render.song-unread": "This file does not read:",
     "music.render.sounds": "This sound file does not read:",
+    "music.render.unread": "This file does not read:",
     "music.render.unwritten": "This file does not write:",
-    "music.usage": "rpro --run render <song> <sounds> <wave>"
+    "music.usage": "rpro --run <command> ..."
   }
 }

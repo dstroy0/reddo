@@ -1,0 +1,72 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// track.h: what a channel of a project plays, as the work of a channel of the mixer (mix.h). An instrument plays a MIDI
+// file through a module of its own (synth.h). An audio track plays a recording from a frame of the song on. An effect
+// is the reverb or the chorus of a module, and it gives its own sound alone.
+//
+// Each of them gives the same samples for calls of each length. The module looks at its controllers between two of its
+// blocks. Thus an instrument makes whole blocks ahead and keeps the rest for the next call (track.c)
+#ifndef REDDO_TRACK_H
+#define REDDO_TRACK_H
+#include "midi.h"
+#include "synth.h"
+
+// The answers of the read of a project and of its tracks, which go on from those of a file (music_files.h). A song that
+// is no whole MIDI file, a sound set that does not read, and a recording that does not read. Then a recording at
+// another rate than that of the song, and feeds that close a circle
+#define PROJECT_READ MUSIC_FILE_READ
+#define PROJECT_UNREAD MUSIC_FILE_UNREAD
+#define PROJECT_LINE MUSIC_FILE_LINE
+#define PROJECT_NO_CELL MUSIC_FILE_NO_CELL
+#define PROJECT_SONG 4u
+#define PROJECT_SOUNDS 5u
+#define PROJECT_RECORDING 6u
+#define PROJECT_RATE 7u
+#define PROJECT_CIRCLE 8u
+#define PROJECT_ANSWERS 9u
+
+// the kinds of a track, and the channel of an instrument that takes each channel of its song
+#define TRACK_NONE 0u
+#define TRACK_INSTRUMENT 1u
+#define TRACK_AUDIO 2u
+#define TRACK_REVERB 3u
+#define TRACK_CHORUS 4u
+#define TRACK_GROUP 5u
+#define TRACK_EACH_CHANNEL 0xffffffffu
+
+// A track, and the next frame `at` that it plays. An instrument has its song with the text of it, the next event, and
+// its module. `piece` has the last block of the module, whose frames from `piece_from` up to `piece_count` did not play
+// yet. `other_port` counts the events of a port past the first. An audio track has its recording, which starts at the
+// frame `start`. An effect has a module, whose voices do not play
+typedef struct
+{
+    embed_u32 kind;
+    embed_u32 channel;
+    embed_u64 at;
+    MidiSong song;
+    void *text;
+    Synth *synth;
+    embed_u32 event;
+    embed_u32 other_port;
+    embed_i32 piece[SYNTH_BLOCK * SYNTH_SIDES];
+    embed_u32 piece_from;
+    embed_u32 piece_count;
+    ToneSample sample;
+    embed_u64 start;
+} MusicTrack;
+
+// The track of the song at `path` with the sounds of `set`. `channel` is the channel of MIDI that it takes, from 0, or
+// TRACK_EACH_CHANNEL. The answer is a PROJECT_*, and the caller ends the track after a refusal too
+embed_u32 track_instrument(MusicTrack *track, const char *path, ToneSet *set, embed_u32 channel);
+// the track of the recording at `path` from the frame `start` on
+embed_u32 track_audio(MusicTrack *track, const char *path, embed_u64 start);
+// the effect `kind`, TRACK_REVERB or TRACK_CHORUS, with the setting `macro` of the manual, from 0 to 7
+embed_u32 track_effect(MusicTrack *track, embed_u32 kind, embed_u32 macro);
+// the work of the track `context`, as a MixWork
+int track_played(void *context, embed_i64 *const side[SYNTH_SIDES], embed_u32 count, int sounds);
+// the frame of the song after the last one of `track`, with no sound that goes on after its last event
+embed_u64 track_end(const MusicTrack *track);
+// the cells of `track` given back
+void track_ended(MusicTrack *track);
+
+#endif

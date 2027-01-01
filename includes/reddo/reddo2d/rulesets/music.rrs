@@ -77,3 +77,43 @@ code RIFF 0
 code WAVE 1
 code "fmt " 2
 code data 3
+
+# the statements of a project, the mark of a send from before the fader, and the mark of a comment (project.c)
+record words at project
+code project 0
+code sounds 1
+code instrument 2
+code audio 3
+code reverb 4
+code chorus 5
+code group 6
+code level 7
+code pan 8
+code mute 9
+code solo 10
+code phase 11
+code out 12
+code send 13
+code pre 14
+code # 15
+
+# the settings of the reverb and of the chorus of the module, in the order of its manual
+record words at reverb
+code room1 0
+code room2 1
+code room3 2
+code hall1 3
+code hall2 4
+code plate 5
+code delay 6
+code panning-delay 7
+
+record words at chorus
+code chorus1 0
+code chorus2 1
+code chorus3 2
+code chorus4 3
+code feedback-chorus 4
+code flanger 5
+code short-delay 6
+code short-delay-feedback 7

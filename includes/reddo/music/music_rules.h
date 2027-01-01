@@ -16,7 +16,10 @@
 #define MUSIC_WORDS_SFZ 5u
 #define MUSIC_WORDS_SFZ_LOOP 6u
 #define MUSIC_WORDS_WAVE 7u
-#define MUSIC_WORDS_TABLES 8u
+#define MUSIC_WORDS_PROJECT 8u
+#define MUSIC_WORDS_REVERB 9u
+#define MUSIC_WORDS_CHORUS 10u
+#define MUSIC_WORDS_TABLES 11u
 
 // the words of the table MUSIC_WORDS_MIDI
 #define MUSIC_MIDI_HEAD 0u

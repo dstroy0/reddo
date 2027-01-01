@@ -12,21 +12,22 @@
 #ifndef REDDO_TONES_H
 #define REDDO_TONES_H
 #include "embed_types.h"
+#include "music_files.h"
 #include "platform/platform_pool.h"
 
 #define TONE_KEYS 128u
 #define TONE_FILES 256u
-#define TONE_PATH_BYTES 1024u
+#define TONE_PATH_BYTES MUSIC_PATH_BYTES
 #define TONE_NONE 0xffffffffu
 
 // The answers of a read. A text that is not there, one with a line that is no statement of it, and a pool with no cell.
 // Then a set of more than TONE_FILES files, and a recording that is no whole FLAC file or WAV file
-#define TONES_READ 0u
-#define TONES_UNREAD 1u
-#define TONES_LINE 2u
-#define TONES_NO_CELL 3u
-#define TONES_FULL 4u
-#define TONES_SOUND 5u
+#define TONES_READ MUSIC_FILE_READ
+#define TONES_UNREAD MUSIC_FILE_UNREAD
+#define TONES_LINE MUSIC_FILE_LINE
+#define TONES_NO_CELL MUSIC_FILE_NO_CELL
+#define TONES_FULL MUSIC_FILE_ANSWERS
+#define TONES_SOUND (MUSIC_FILE_ANSWERS + 1u)
 
 // The loops of a zone. A one shot plays to its end after the key goes up. A loop goes on for the whole note, or as long
 // as the key is down. A zone that names no loop has that of its recording, and it is TONE_LOOP_OWN up to the read of
@@ -129,6 +130,9 @@ embed_u32 tones_layers(const ToneSet *set, embed_u32 file, embed_u32 key, embed_
 // turns gives its next zone. The layer 1 is the second zone of the same note. The layer 0 counts the note in `turn`
 const ToneZone *tones_zone(const ToneSet *set, embed_u32 file, embed_u32 key, embed_u32 velocity, embed_u32 layer,
                            embed_u32 *turn);
+// The recording at `path` into `sample`, whose frames take a persistent cell that the caller gives back. The answer is
+// a TONES_*
+embed_u32 tones_recording(const char *path, ToneSample *sample);
 // The recording of the zone `zone` of the file `file`, or EMBED_NULL where it does not read. More than one thread can
 // ask for it, and one of them reads it while the others wait
 const ToneSample *tones_sample(ToneSet *set, embed_u32 file, const ToneZone *zone);

@@ -17,8 +17,7 @@
 #include "memoria_operor/memoria_operor.h"
 #include "music_rules.h"
 
-// the version of a set, and the words of its lines
-#define SET_VERSION 1.0
+// the words of the lines of a set
 #define SET_HEAD 0u
 #define SET_TONE 1u
 #define SET_DRUMS 2u
@@ -62,10 +61,7 @@
 #define SFZ_TURN 23u
 #define SFZ_CROSSFADE 24u
 
-// the bits after the point of a number of statement_fixed, and the half of its one
-#define FIXED_BITS 16u
-#define FIXED_HALF 32768
-// the bytes of a text of a set at most
+// the bytes of an SFZ file and of a recording at most
 #define TEXT_MOST (16ULL << 20u)
 #define SOUND_MOST (512ULL << 20u)
 
@@ -99,6 +95,16 @@ typedef struct
     embed_u32 sample;
 } SampleAsked;
 
+// the read of a set: its path, and the place of a refusal in an SFZ file of it. `inside` is 1 where that file refused
+typedef struct
+{
+    ToneSet *set;
+    const char *path;
+    char *refused;
+    embed_u32 line;
+    int inside;
+} SetRead;
+
 static JobRing s_jobs = JOB_RING_INIT(s_jobs);
 
 static const char *word_of(embed_u32 table, embed_u32 code)
@@ -106,78 +112,10 @@ static const char *word_of(embed_u32 table, embed_u32 code)
     return music_words(table)->words[code];
 }
 
-// The bytes of the file at `path` into a cell of the persistent tier with `more` bytes after them. The answer is a
-// TONES_* of the read
-static embed_u32 text_read(const char *path, embed_u64 most, int temporary, void **cell, embed_u64 *length)
-{
-    unsigned long long size = 0ULL;
-    unsigned long long got = 0ULL;
-    if (!EMBED_CALL(reddo2d_game_files.size, Reddo2dGameFilesCfg, .path = path, .bytes_out = &size) || (size > most))
-    {
-        return TONES_UNREAD;
-    }
-    *cell = temporary ? g_platform_guard->temporary_buf_alloc(size + 1ULL, g_game_owner)
-                      : g_platform_guard->persistent_buf_alloc(size + 1ULL, g_game_owner);
-    if (*cell == EMBED_NULL)
-    {
-        return TONES_NO_CELL;
-    }
-    *length = size;
-    const int whole = EMBED_CALL(reddo2d_game_files.read, Reddo2dGameFilesCfg, .path = path, .out = *cell,
-                                 .capacity = size, .bytes_out = &got) &&
-                      (got == size);
-    return whole ? TONES_READ : TONES_UNREAD;
-}
-
-// `length` bytes of the path `path` up to its last folder, the mark after it among them
-static embed_u32 folder_length(const char *path)
-{
-    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = path, .cap = TONE_PATH_BYTES);
-    const embed_word name = EMBED_CALL(cellul.span_not_last, CatenaFinitaCfg, .src = path, .cap = length,
-                                       .other = word_of(MUSIC_WORDS_PATH, 0u));
-    // a path is below TONE_PATH_BYTES
-    return (embed_u32)(length - name);
-}
-
-// The folder of `base` and then the names `one` and `two` into `out`. Each mark of a folder in both
-// names becomes that of all systems. `base` is a path of this system, where the other mark can be a letter of a name.
-// The answer is 0 for a path that is too long
-static int path_joined(char *out, const char *base, StatementWord one, StatementWord two)
-{
-    char text[TONE_PATH_BYTES];
-    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    const embed_u32 folder = folder_length(base);
-    int whole = mmgr_line_put_n(&line, base, folder) == folder;
-    whole = whole && (mmgr_line_put_n(&line, one.text, one.length) == one.length);
-    whole = whole && (mmgr_line_put_n(&line, two.text, two.length) == two.length);
-    const embed_word length = mmgr_line_finish(&line);
-    const char other = word_of(MUSIC_WORDS_PATH, 1u)[0];
-    char *at = text + ((folder < length) ? folder : length);
-    while (at != EMBED_NULL)
-    {
-        // the place is inside `text`, which this function owns
-        at = (char *)EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = at, .cap = length - (embed_word)(at - text),
-                                .byte = (embed_u8)other);
-        if (at != EMBED_NULL)
-        {
-            *at = word_of(MUSIC_WORDS_PATH, 0u)[0];
-        }
-    }
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = out, .src = text, .bytes = length + 1u);
-    return whole;
-}
-
 int tones_path(const ToneFile *file, const ToneSample *sample, char *out)
 {
-    return path_joined(out, file->path, (StatementWord){file->text + sample->folder, sample->folder_length},
-                       (StatementWord){file->text + sample->name, sample->name_length});
-}
-
-// `fixed`, a number of statement_fixed, times `scale`, as the nearest whole number
-static embed_i32 fixed_scaled(embed_i32 fixed, embed_i32 scale)
-{
-    // the scale is 1000 at most, and a number of a zone is far below the edge
-    return (embed_i32)((((embed_i64)fixed * scale) + FIXED_HALF) >> FIXED_BITS);
+    return music_path_joined(out, file->path, (StatementWord){file->text + sample->folder, sample->folder_length},
+                             (StatementWord){file->text + sample->name, sample->name_length});
 }
 
 // a number that is not below 0 and not past `most`
@@ -203,10 +141,10 @@ static int frame_put(StatementWord word, embed_u32 *out)
 // The number `fixed` as the value of the word `code` in `zone`
 static void number_put(ToneZone *zone, embed_u32 code, embed_i32 fixed)
 {
-    const embed_i32 whole = fixed_scaled(fixed, 1);
+    const embed_i32 whole = music_fixed_scaled(fixed, 1);
     // each value goes through a bound that its place fits
     const embed_u8 key = (embed_u8)bounded(whole, 127u);
-    const embed_u32 time = bounded(fixed_scaled(fixed, 1000), 0x7fffffffu);
+    const embed_u32 time = bounded(music_fixed_scaled(fixed, 1000), 0x7fffffffu);
     switch (code)
     {
     case SFZ_KEY:
@@ -232,7 +170,7 @@ static void number_put(ToneZone *zone, embed_u32 code, embed_i32 fixed)
         zone->velocity_high = key;
         return;
     case SFZ_VOLUME:
-        zone->volume = fixed_scaled(fixed, 100);
+        zone->volume = music_fixed_scaled(fixed, 100);
         return;
     case SFZ_PAN:
         zone->pan = (whole > 100) ? 100 : ((whole < -100) ? -100 : whole);
@@ -251,7 +189,7 @@ static void number_put(ToneZone *zone, embed_u32 code, embed_i32 fixed)
         return;
     case SFZ_SUSTAIN:
         // the sustain is in percent
-        zone->sustain = bounded(fixed_scaled(fixed, 10), 1000u);
+        zone->sustain = bounded(music_fixed_scaled(fixed, 10), 1000u);
         return;
     case SFZ_RELEASE:
         zone->release = time;
@@ -321,7 +259,7 @@ static int value_put(SfzRead *read)
     }
     if (code == SFZ_TRANSPOSE)
     {
-        head->transpose = fixed_scaled(fixed, 1);
+        head->transpose = music_fixed_scaled(fixed, 1);
         return 1;
     }
     number_put(&head->zone, code, fixed);
@@ -492,7 +430,7 @@ static embed_u32 sfz_read(ToneFile *file, embed_u32 *line)
 {
     void *text = EMBED_NULL;
     embed_u64 length = 0ULL;
-    embed_u32 answer = text_read(file->path, TEXT_MOST, 1, &text, &length);
+    embed_u32 answer = music_file_read(file->path, TEXT_MOST, 1, &text, &length);
     if (answer == TONES_READ)
     {
         // a file with no region takes a cell too
@@ -521,24 +459,11 @@ static embed_u32 sfz_read(ToneFile *file, embed_u32 *line)
     return answer;
 }
 
-// a number of a set from `low` up to `high` into `value`
-static int set_number(StatementWord word, embed_i32 low, embed_i32 high, embed_i32 scale, embed_i32 *value)
+// a line of a set with `count` words into a new file of the set, whose SFZ file reads too
+static embed_u32 set_line_read(void *context, const StatementWord *words, embed_u32 count)
 {
-    double number = 0.0;
-    embed_i32 fixed = 0;
-    if ((statement_number(word, &number) != REDDO2D_READ) || (statement_fixed(number, &fixed) != REDDO2D_READ))
-    {
-        return 0;
-    }
-    *value = fixed_scaled(fixed, scale);
-    return (*value >= low) && (*value <= high);
-}
-
-// A line of a set with `count` words into a new file of the set, whose SFZ file reads too. `refused` and `line` get
-// the place of a refusal in that file
-static embed_u32 set_line_read(ToneSet *set, const char *path, const StatementWord *words, embed_u32 count,
-                               char *refused, embed_u32 *line)
-{
+    SetRead *const read = (SetRead *)context;
+    ToneSet *const set = read->set;
     unsigned int code = 0u;
     embed_i32 program = 0;
     embed_i32 variation = 0;
@@ -551,9 +476,9 @@ static embed_u32 set_line_read(ToneSet *set, const char *path, const StatementWo
     // a tone has its variation before its path, and a drum set has none
     const embed_u32 name = (code == SET_TONE) ? 3u : 2u;
     const int whole = ((count == (name + 1u)) || (count == (name + 2u))) &&
-                      set_number(words[1], 1, (embed_i32)SET_PROGRAMS, 1, &program) &&
-                      ((code == SET_DRUMS) || set_number(words[2], 0, 127, 1, &variation)) &&
-                      ((count == (name + 1u)) || set_number(words[name + 1u], -9600, 9600, 100, &volume));
+                      music_number(words[1], 1, (embed_i32)SET_PROGRAMS, 1, &program) &&
+                      ((code == SET_DRUMS) || music_number(words[2], 0, 127, 1, &variation)) &&
+                      ((count == (name + 1u)) || music_number(words[name + 1u], -9600, 9600, 100, &volume));
     if (!whole)
     {
         return TONES_LINE;
@@ -574,16 +499,15 @@ static embed_u32 set_line_read(ToneSet *set, const char *path, const StatementWo
                        .volume = volume};
     set->files[set->count] = file;
     set->count += 1u;
-    if (!path_joined(file->path, path, words[name], (StatementWord){words[name].text, 0u}))
+    if (!music_path_joined(file->path, read->path, words[name], (StatementWord){words[name].text, 0u}))
     {
         return TONES_LINE;
     }
-    embed_u32 inside = 0u;
-    const embed_u32 answer = sfz_read(file, &inside);
+    const embed_u32 answer = sfz_read(file, &read->line);
     if (answer != TONES_READ)
     {
-        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = refused, .src = file->path, .bytes = TONE_PATH_BYTES);
-        *line = inside;
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = read->refused, .src = file->path, .bytes = TONE_PATH_BYTES);
+        read->inside = 1;
     }
     return answer;
 }
@@ -591,45 +515,16 @@ static embed_u32 set_line_read(ToneSet *set, const char *path, const StatementWo
 embed_u32 tones_read(ToneSet *set, const char *path, char *refused, embed_u32 *line)
 {
     *set = (ToneSet){0};
-    *line = 0u;
     EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = refused, .src = path, .cap = TONE_PATH_BYTES);
-    void *cell = EMBED_NULL;
-    embed_u64 length = 0ULL;
-    embed_u32 answer = text_read(path, TEXT_MOST, 1, &cell, &length);
-    const char *const text = (const char *)cell;
-    int headed = 0;
-    embed_u32 at = 0u;
-    embed_u32 number = 0u;
-    while ((answer == TONES_READ) && (at < length))
-    {
-        number += 1u;
-        // the length is below TEXT_MOST
-        const StatementLine each = statement_line(text, (embed_u32)length, at);
-        at = each.next;
-        StatementWord words[REDDO2D_WORDS];
-        unsigned int count = 0u;
-        *line = number;
-        const int split = statement_words_split(each.text, each.length, words, &count) == REDDO2D_READ;
-        const int note = split && ((count == 0u) || (words[0].text[0] == word_of(MUSIC_WORDS_SOUNDS, SET_NOTE)[0]));
-        if (note)
-        {
-            continue;
-        }
-        double version = 0.0;
-        if (split && !headed)
-        {
-            headed = (count == 2u) && statement_word_is(words[0], word_of(MUSIC_WORDS_SOUNDS, SET_HEAD)) &&
-                     (statement_number(words[1], &version) == REDDO2D_READ) && (version == SET_VERSION);
-            answer = headed ? TONES_READ : TONES_LINE;
-            continue;
-        }
-        answer = split ? set_line_read(set, path, words, count, refused, line) : TONES_LINE;
-    }
-    answer = ((answer == TONES_READ) && !headed) ? TONES_LINE : answer;
-    if (cell != EMBED_NULL)
-    {
-        g_platform_guard->buf_release(cell, g_game_owner);
-    }
+    SetRead read = {.set = set, .path = path, .refused = refused};
+    MusicText text = {.path = path,
+                      .table = MUSIC_WORDS_SOUNDS,
+                      .head = SET_HEAD,
+                      .note = SET_NOTE,
+                      .each = set_line_read,
+                      .context = &read};
+    const embed_u32 answer = music_text_read(&text);
+    *line = read.inside ? read.line : text.line;
     return answer;
 }
 
@@ -757,17 +652,11 @@ static int sound_made(const embed_u8 *text, embed_u64 length, const FlacSound *s
     return whole;
 }
 
-// the recording `sample` of `file` read from its FLAC file or its WAV file, with its samples in 24 bits
-static embed_u32 sample_read(const ToneFile *file, ToneSample *sample)
+embed_u32 tones_recording(const char *path, ToneSample *sample)
 {
-    char path[TONE_PATH_BYTES];
     void *text = EMBED_NULL;
     embed_u64 length = 0ULL;
-    if (!tones_path(file, sample, path))
-    {
-        return TONES_UNREAD;
-    }
-    embed_u32 answer = text_read(path, SOUND_MOST, 1, &text, &length);
+    embed_u32 answer = music_file_read(path, SOUND_MOST, 1, &text, &length);
     FlacSound sound = {0};
     if ((answer == TONES_READ) && !sound_told((const embed_u8 *)text, length, &sound, sample))
     {
@@ -792,6 +681,13 @@ static embed_u32 sample_read(const ToneFile *file, ToneSample *sample)
         g_platform_guard->buf_release(text, g_game_owner);
     }
     return answer;
+}
+
+// the recording `sample` of `file` read from its FLAC file or its WAV file, with its samples in 24 bits
+static embed_u32 sample_read(const ToneFile *file, ToneSample *sample)
+{
+    char path[TONE_PATH_BYTES];
+    return tones_path(file, sample, path) ? tones_recording(path, sample) : TONES_UNREAD;
 }
 
 // The loop of the recording `sample` of `file` into its zones, for each value that a zone does not give

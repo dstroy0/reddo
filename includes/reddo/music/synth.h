@@ -21,6 +21,8 @@
 #define SYNTH_ONE_BITS 24u
 // the cents of a pitch and of a level have 8 bits after the point. A level of 6.02 dB is 1200 cents, as an octave is
 #define SYNTH_CENT 256
+// the cents of 1/100 dB of a level with 8 bits after the point, in 1/1000. A dB is 1200 / 6.0206 cents
+#define SYNTH_CENTIBEL_CENTS 510250
 
 // The buses of a block: the output and what goes to the two effects. A sample of 24 bits has room for the sum of all
 #define SYNTH_BUS_OUT 0u

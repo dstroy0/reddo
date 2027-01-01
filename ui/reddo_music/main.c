@@ -1,7 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // main.c: the entry of the music studio, its pool, and the words of its command line. A command comes after `--run`, as
-// in the pixel studio. The studio has the command `render`, which plays a MIDI file into a WAV file
+// in the pixel studio. `render` plays a MIDI file into a WAV file, and `mix` plays a project
 #include "../../includes/reddo/music/render.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/query_calls.h"
@@ -14,8 +14,9 @@
 // the pool of the studio. The frames of a song are there whole, and the system gives a page only where the studio
 // writes it
 #define MUSIC_POOL_BYTES (3ULL << 30u)
-// the words of a render: the song, the sound set and the WAV file
+// the words of a render: the song, the sound set and the WAV file. Those of a mix: the project and the WAV file
 #define RENDER_WORDS 3
+#define MIX_WORDS 2
 #define SECOND_FRAMES 48000ULL
 
 unsigned long long program_pool_bytes(int count, char **words)
@@ -126,21 +127,23 @@ static void done_said(void)
     line_said(&line, text, 0);
 }
 
-// the command `render` with its three words
-static int render_run(char **words)
+// the render in s_render, with what it says
+static int render_run(void)
 {
     static const char *const s_refusals[] = {
         "",
-        "music.render.song-unread",
+        "music.render.unread",
+        "music.render.line",
+        "music.render.no-cell",
         "music.render.song",
         "music.render.sounds",
         "music.render.recording",
-        "music.render.no-cell",
+        "music.render.rate",
+        "music.render.circle",
         "music.render.unwritten",
     };
-    s_render = (MusicRender){.song = words[0], .sounds = words[1], .out = words[2]};
     const embed_u32 answer = music_rendered(&s_render);
-    if (answer == RENDER_DONE)
+    if (answer == PROJECT_READ)
     {
         absent_said();
         if (s_render.other_port != 0u)
@@ -150,9 +153,8 @@ static int render_run(char **words)
         done_said();
         return 1;
     }
-    const int inside = (answer == RENDER_SOUNDS) || (answer == RENDER_RECORDING);
-    const char *const path = inside ? s_render.refused : ((answer == RENDER_UNWRITTEN) ? s_render.out : s_render.song);
-    message_said(s_refusals[answer], path, inside ? s_render.line : 0u, 1);
+    const int out = answer == RENDER_UNWRITTEN;
+    message_said(s_refusals[answer], out ? s_render.out : s_render.refused, out ? 0u : s_render.line, 1);
     return 0;
 }
 
@@ -170,15 +172,21 @@ int program_main(int word_count, char **words)
     int done = word_count > 1;
     while (done && (at < word_count))
     {
-        done =
-            ((at + 1 + RENDER_WORDS) < word_count) && word_is(words[at], "--run") && word_is(words[at + 1], "render");
+        // the words after `--run` and the command
+        const int left = word_count - (at + 2);
+        const int runs = (left > 0) && word_is(words[at], "--run");
+        char **const args = words + at + 2;
+        const int song = runs && (left >= RENDER_WORDS) && word_is(words[at + 1], "render");
+        done = song || (runs && (left >= MIX_WORDS) && word_is(words[at + 1], "mix"));
         if (done)
         {
-            if (!render_run(words + at + 2))
+            s_render = song ? (MusicRender){.song = args[0], .sounds = args[1], .out = args[2]}
+                            : (MusicRender){.project = args[0], .out = args[1]};
+            if (!render_run())
             {
                 return 1;
             }
-            at += 2 + RENDER_WORDS;
+            at += 2 + (song ? RENDER_WORDS : MIX_WORDS);
         }
     }
     if (!done)

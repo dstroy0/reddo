@@ -4,6 +4,11 @@
       "label": "music.help.render",
       "command": "--run render",
       "args": "<song> <sounds> <wave>"
+    },
+    {
+      "label": "music.help.mix",
+      "command": "--run mix",
+      "args": "<project> <wave>"
     }
   ],
   "menus": []

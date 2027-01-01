@@ -8,9 +8,8 @@
 #include "../../../../../../includes/reddo/music/render.h"
 #include "../../../../../../includes/reddo/music/synth_tables.h"
 #include "../../../../../../includes/reddo/music/voice_tables.h"
-#include "../../../../../../includes/reddo/reddo2d/game_files.h"
 #include "memoria_operor/memoria_operor.h"
-#include "sound_files.h"
+#include "song_files.h"
 
 #define PI 3.14159265358979323846
 #define SOUND_FRAMES 3000u
@@ -18,7 +17,6 @@
 #define LOOP_START 100u
 #define LOOP_END 1299u
 #define PLAY_FRAMES 96000u
-#define WAVE_BYTES (4u << 20u)
 
 static Synth s_synth;
 static ToneSet s_set;
@@ -26,7 +24,6 @@ static char s_refused[TONE_PATH_BYTES];
 static short s_sound[SOUND_FRAMES * 2u];
 static embed_i32 s_out[PLAY_FRAMES * 2u];
 static embed_i32 s_again[PLAY_FRAMES * 2u];
-static embed_u8 s_wave[WAVE_BYTES];
 static MusicRender s_render;
 
 // the sine of `angle` and 2 to the power `power`, from their series
@@ -681,20 +678,6 @@ static void effects_checked(void)
     check_that(other > SOUND_FRAMES, "the chorus puts its sound beside that of the voice");
 }
 
-// The bytes of a song: one track of 960 ticks in a second with the events at `events`
-static void song_file(const char *name, const embed_u8 *events, embed_u32 size)
-{
-    static const embed_u8 s_head[] = {0x4du, 0x54u, 0x68u, 0x64u, 0u,    0u,    0u,    6u, 0u, 0u, 0u,
-                                      1u,    0x01u, 0xe0u, 0x4du, 0x54u, 0x72u, 0x6bu, 0u, 0u, 0u, 0u};
-    embed_u8 song[1024];
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = song, .src = s_head, .bytes = EMBED_SIZEOF(s_head));
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = song + EMBED_SIZEOF(s_head), .src = events, .bytes = size);
-    // the size is below 1024
-    song[20] = (embed_u8)(size >> 8u);
-    song[21] = (embed_u8)size;
-    bytes_file(name, song, EMBED_SIZEOF(s_head) + size);
-}
-
 static embed_u32 rendered(const char *song, const char *sounds, const char *out)
 {
     static char s_path[3][PATH_MAX_LEN];
@@ -703,30 +686,12 @@ static embed_u32 rendered(const char *song, const char *sounds, const char *out)
     return music_rendered(&s_render);
 }
 
-// the bytes of the WAV file `name` at s_wave
-static embed_u64 wave_read(const char *name)
-{
-    char path[PATH_MAX_LEN];
-    unsigned long long size = 0ULL;
-    (void)EMBED_CALL(reddo2d_game_files.read, Reddo2dGameFilesCfg, .path = file_path(name, path), .out = s_wave,
-                     .capacity = WAVE_BYTES, .bytes_out = &size);
-    return size;
-}
-
-// the sample `at` of the WAV file at s_wave
-static embed_i32 wave_sample(embed_u64 at)
-{
-    const embed_u8 *const from = s_wave + 44u + (at * 3u);
-    const embed_i32 low = (embed_i32)from[0] | ((embed_i32)from[1] << 8) | ((embed_i32)from[2] << 16);
-    return (low >= 0x800000) ? (low - 0x1000000) : low;
-}
-
 static void render_checked(void)
 {
     static const embed_u8 s_song[] = {0u,  0xb0u, 7u,  127u, 0u,    91u,   0u,  0u, 0xffu, 0x21u, 1u,    0u,
                                       10u, 0x90u, 60u, 127u, 0x81u, 0x40u, 60u, 0u, 0u,    0xffu, 0x2fu, 0u};
     song_file("one.mid", s_song, EMBED_SIZEOF(s_song));
-    check_that(rendered("one.mid", "set.txt", "one.wav") == RENDER_DONE, "a song goes into a WAV file");
+    check_that(rendered("one.mid", "set.txt", "one.wav") == PROJECT_READ, "a song goes into a WAV file");
     const embed_u64 size = wave_read("one.wav");
     static const embed_u8 s_head[] = {0x57u, 0x41u, 0x56u, 0x45u, 0x66u, 0x6du, 0x74u, 0x20u, 16u,   0u,   0u,
                                       0u,    1u,    0u,    2u,    0u,    0x80u, 0xbbu, 0u,    0u,    0u,   0x65u,
@@ -763,7 +728,7 @@ static void loud_checked(void)
     const embed_u32 answer = rendered("loud.mid", "set.txt", "loud.wav");
     const embed_u64 values = (wave_read("loud.wav") - 44ULL) / 3ULL;
     embed_i32 most = 0;
-    for (embed_u64 at = 0ULL; (answer == RENDER_DONE) && (at < values); at += 1ULL)
+    for (embed_u64 at = 0ULL; (answer == PROJECT_READ) && (at < values); at += 1ULL)
     {
         const embed_i32 value = wave_sample(at);
         most = (value > most) ? value : ((-value > most) ? -value : most);
@@ -778,13 +743,13 @@ static void render_refused(void)
     song_file("absent.mid", s_absent, EMBED_SIZEOF(s_absent));
     text_file("no.mid", "this is no song");
     text_file("no.txt", "sounds 1\ntone 1 0 plain.sfz\nnoise\n");
-    check_that((rendered("none.mid", "set.txt", "x.wav") == RENDER_SONG_UNREAD) &&
-                   (rendered("no.mid", "set.txt", "x.wav") == RENDER_SONG) &&
-                   (rendered("one.mid", "no.txt", "x.wav") == RENDER_SOUNDS) && (s_render.line == 3u) &&
+    check_that((rendered("none.mid", "set.txt", "x.wav") == PROJECT_UNREAD) &&
+                   (rendered("no.mid", "set.txt", "x.wav") == PROJECT_SONG) &&
+                   (rendered("one.mid", "no.txt", "x.wav") == PROJECT_SOUNDS) && (s_render.line == 3u) &&
                    (rendered("one.mid", "set.txt", "no folder/x.wav") == RENDER_UNWRITTEN),
                "a render that does not go on says where it stopped");
     char path[PATH_MAX_LEN];
-    check_that((rendered("absent.mid", "set.txt", "x.wav") == RENDER_RECORDING) &&
+    check_that((rendered("absent.mid", "set.txt", "x.wav") == PROJECT_RECORDING) &&
                    (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_render.refused,
                                .other = file_path("none.flac", path), .cap = TONE_PATH_BYTES) != 0),
                "a recording that does not read gives its path");

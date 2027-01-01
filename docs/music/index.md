@@ -8,11 +8,59 @@ ui/reddo_music/build.sh
 rpro --run render song.mid sounds.txt song.wav
 ```
 
+`rpro --run mix` plays a project, which has more than one track. See [A project](#a-project).
+
 The module takes the controller 84 too, which gives the next note the key that it glides from. Where that key sounds, its
 voice goes on and moves to the new key.
 
 The WAV file has 24 bits at 48000 Hz in stereo. The same song and the same sounds give the same bytes on each system. A
 song that is too loud for 24 bits comes down as a whole. After the last note, the file goes on until the sound is over.
+
+## A project
+
+A project is a text with the channels of a mixer. A channel plays a MIDI file, a recording or an effect, or it is a group
+for other channels.
+
+```sh
+rpro --run mix project.txt song.wav
+```
+
+```
+project 1
+sounds 1 sounds.txt
+# the channel 1 plays the MIDI channel 1 of a song, and the channel 2 its drums
+instrument 1 song.mid 1 1
+instrument 2 song.mid 1 10
+audio 3 voice.wav 12.5
+group 10
+reverb 20 hall2
+out 1 10
+out 2 10
+level 10 -3
+pan 1 -20
+send 3 20 -9
+```
+
+| Line | What it does |
+|---|---|
+| `project 1` | the first line, with the version of the text |
+| `sounds NUMBER FILE` | a sound set, from 1 to 16. Instruments share it by its number |
+| `instrument CHANNEL SONG SOUNDS [MIDI-CHANNEL]` | a MIDI file with a sound module of its own, for one MIDI channel or for all |
+| `audio CHANNEL FILE [SECONDS]` | a FLAC file or a WAV file of 48000 Hz, and where it starts |
+| `group CHANNEL` | a channel that plays what comes in |
+| `reverb CHANNEL TYPE` | `room1`, `room2`, `room3`, `hall1`, `hall2`, `plate`, `delay` or `panning-delay` |
+| `chorus CHANNEL TYPE` | `chorus1` to `chorus4`, `feedback-chorus`, `flanger`, `short-delay` or `short-delay-feedback` |
+| `out CHANNEL CHANNEL` | where a channel goes. Without this line, it goes to the master |
+| `send CHANNEL CHANNEL dB [pre]` | a send after the fader, or before it with `pre` |
+| `level CHANNEL dB` | the fader, from -144 to 12 |
+| `pan CHANNEL PAN` | from -100, the left side, to 100 |
+| `mute CHANNEL`, `solo CHANNEL`, `phase CHANNEL` | the channel off, alone, or with its sign turned |
+
+The channels have the numbers 1 to 255, and the channel 0 is the master. A line that sets a channel can come before the
+line that makes it. A `sounds` line comes before its instruments. The channels can not go round in a circle.
+
+The mixer works in whole numbers, and the channels of a project share the processors. The same project gives the same
+bytes on each system, for each count of processors.
 
 ## The sounds
 

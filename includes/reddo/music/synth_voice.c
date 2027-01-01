@@ -11,8 +11,6 @@
 #include "control_tables.h"
 #include "voice_tables.h"
 
-// the cents of 1/100 dB of a level with 8 bits after the point, in 1/1000. A dB is 1200 / 6.0206 cents
-#define CENTIBEL_CENTS 510250
 // The cents that an envelope falls in its whole time, near 96 dB. The release of a zone is the time of 72 dB, and thus
 // its whole time is 4 / 3 of that
 #define FALL_WHOLE (19200LL * SYNTH_CENT)
@@ -220,7 +218,7 @@ static embed_i64 level_of(const Synth *synth, const SynthVoice *voice, const Voi
         level = level * drum_setting(synth, voice, CANVAS_DRUM_LEVEL) / 127;
     }
     level = ((level * level) >> SYNTH_ONE_BITS) * steps / LEVEL_STEPS;
-    level = (level * synth_ratio((embed_i64)voice->volume * CENTIBEL_CENTS / 1000)) >> SYNTH_ONE_BITS;
+    level = (level * synth_ratio((embed_i64)voice->volume * SYNTH_CENTIBEL_CENTS / 1000)) >> SYNTH_ONE_BITS;
     // a wave of the level goes down from the level and back
     const embed_i64 down = (route->wave_level * (32768 - wave)) >> 16;
     const embed_i64 routes = route->level - down;

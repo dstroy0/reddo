@@ -1,0 +1,233 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// track.c: the tracks of a project (track.h). The samples of the mixer have MIX_FINER_BITS more than those of the
+// module and of a recording. The work of each track goes between the two
+#include "track.h"
+
+#include "memoria_operor/memoria_operor.h"
+#include "mix.h"
+
+// the bytes of a MIDI file at most
+#define SONG_MOST (256ULL << 20u)
+#define FINER (1LL << MIX_FINER_BITS)
+
+// a module for `track`, new and with the sounds of `set`
+static embed_u32 module_made(MusicTrack *track, ToneSet *set)
+{
+    track->synth = (Synth *)g_platform_guard->persistent_buf_alloc(EMBED_SIZEOF(Synth), g_game_owner);
+    if (track->synth == EMBED_NULL)
+    {
+        return PROJECT_NO_CELL;
+    }
+    synth_begun(track->synth, set);
+    return PROJECT_READ;
+}
+
+embed_u32 track_instrument(MusicTrack *track, const char *path, ToneSet *set, embed_u32 channel)
+{
+    *track = (MusicTrack){.kind = TRACK_INSTRUMENT, .channel = channel};
+    embed_u64 size = 0ULL;
+    const embed_u32 read = music_file_read(path, SONG_MOST, 0, &track->text, &size);
+    if (read != MUSIC_FILE_READ)
+    {
+        return read;
+    }
+    MidiSong *const song = &track->song;
+    // the size is below SONG_MOST
+    *song = (MidiSong){.bytes = (const embed_u8 *)track->text, .length = (embed_u32)size};
+    if (midi_counted(song) != MIDI_READ)
+    {
+        return PROJECT_SONG;
+    }
+    // a song with no event takes a cell of one
+    song->events = (MidiEvent *)g_platform_guard->persistent_buf_alloc(
+        ((embed_u64)song->count + 1ULL) * EMBED_SIZEOF(MidiEvent), g_game_owner);
+    if (song->events == EMBED_NULL)
+    {
+        return PROJECT_NO_CELL;
+    }
+    if (midi_read(song) != MIDI_READ)
+    {
+        return PROJECT_SONG;
+    }
+    midi_timed(song, SYNTH_RATE);
+    return module_made(track, set);
+}
+
+embed_u32 track_audio(MusicTrack *track, const char *path, embed_u64 start)
+{
+    *track = (MusicTrack){.kind = TRACK_AUDIO, .start = start};
+    const embed_u32 read = tones_recording(path, &track->sample);
+    if (read != TONES_READ)
+    {
+        return ((read == TONES_UNREAD) || (read == TONES_NO_CELL)) ? read : PROJECT_RECORDING;
+    }
+    return (track->sample.rate == SYNTH_RATE) ? PROJECT_READ : PROJECT_RATE;
+}
+
+embed_u32 track_effect(MusicTrack *track, embed_u32 kind, embed_u32 macro)
+{
+    *track = (MusicTrack){.kind = kind};
+    const embed_u32 made = module_made(track, EMBED_NULL);
+    if (made == PROJECT_READ)
+    {
+        (void)canvas_put(&track->synth->canvas, CANVAS_PAGE_PATCH,
+                         (kind == TRACK_REVERB) ? CANVAS_REVERB_MACRO : CANVAS_CHORUS_MACRO, macro);
+    }
+    return made;
+}
+
+// The event `event` of `track` into its module. The module has one port, and it takes the events of the first
+static void event_put(MusicTrack *track, const MidiEvent *event)
+{
+    if ((event->status == MIDI_TEMPO) || (event->status == MIDI_ESCAPE))
+    {
+        return;
+    }
+    if (event->port != 0u)
+    {
+        track->other_port += 1u;
+        return;
+    }
+    if (event->status == MIDI_EXCLUSIVE)
+    {
+        (void)synth_exclusive(track->synth, track->song.bytes + event->at, event->length);
+        return;
+    }
+    if ((track->channel == TRACK_EACH_CHANNEL) || ((event->status & 0x0fu) == track->channel))
+    {
+        synth_message(track->synth, event->status, event->first, event->second);
+    }
+}
+
+// The next block of the module of `track`. It stops at the next event and at the end of the song, and thus each block
+// has the place that the song gives it
+static void piece_made(MusicTrack *track)
+{
+    const MidiSong *const song = &track->song;
+    while ((track->event < song->count) && (song->events[track->event].time <= track->at))
+    {
+        event_put(track, &song->events[track->event]);
+        track->event += 1u;
+    }
+    embed_u64 run = SYNTH_BLOCK;
+    if (track->event < song->count)
+    {
+        const embed_u64 next = song->events[track->event].time - track->at;
+        run = (next < run) ? next : run;
+    }
+    if (track->at < song->end)
+    {
+        const embed_u64 left = song->end - track->at;
+        run = (left < run) ? left : run;
+    }
+    track->piece_from = 0u;
+    // the run is at most SYNTH_BLOCK
+    track->piece_count = (embed_u32)run;
+    synth_played(track->synth, track->piece, track->piece_count);
+    track->at += run;
+}
+
+// the blocks of the module onto the two sides. The answer is 0 for a silent module
+static int instrument_played(MusicTrack *track, embed_i64 *const side[SYNTH_SIDES], embed_u32 count)
+{
+    embed_i32 loud = 0;
+    for (embed_u32 at = 0u; at < count; at += 1u)
+    {
+        if (track->piece_from == track->piece_count)
+        {
+            piece_made(track);
+        }
+        const embed_i32 *const frame = &track->piece[(embed_u64)track->piece_from * SYNTH_SIDES];
+        side[0][at] += frame[0] * FINER;
+        side[1][at] += frame[1] * FINER;
+        loud |= frame[0] | frame[1];
+        track->piece_from += 1u;
+    }
+    return loud != 0;
+}
+
+// the frames of the recording that are in the next `count` ones, onto the two sides
+static int audio_played(MusicTrack *track, embed_i64 *const side[SYNTH_SIDES], embed_u32 count)
+{
+    const ToneSample *const sample = &track->sample;
+    const embed_u64 end = track_end(track);
+    const embed_u64 stop = ((track->at + count) < end) ? (track->at + count) : end;
+    embed_i32 loud = 0;
+    for (embed_u64 at = (track->at > track->start) ? track->at : track->start; at < stop; at += 1ULL)
+    {
+        const embed_i32 *const frame = &sample->frames[(at - track->start) * sample->channels];
+        // a recording of one channel goes to both sides
+        const embed_i32 right = frame[sample->channels - 1u];
+        side[0][at - track->at] += frame[0] * FINER;
+        side[1][at - track->at] += right * FINER;
+        loud |= frame[0] | right;
+    }
+    track->at += count;
+    return loud != 0;
+}
+
+// The sound of the effect in place of what came in. It goes through the bus of the effect in the module
+static int effect_played(MusicTrack *track, embed_i64 *const side[SYNTH_SIDES], embed_u32 count)
+{
+    Synth *const synth = track->synth;
+    embed_i64(*const in)[SYNTH_BLOCK] = synth->bus[(track->kind == TRACK_REVERB) ? SYNTH_BUS_REVERB : SYNTH_BUS_CHORUS];
+    embed_i64 loud = 0;
+    for (embed_u32 done = 0u; done < count; done += SYNTH_BLOCK)
+    {
+        const embed_u32 run = ((count - done) < SYNTH_BLOCK) ? (count - done) : SYNTH_BLOCK;
+        EMBED_CALL(memor.set, MemoriaCfg, .dst = synth->bus, .val = 0, .bytes = EMBED_SIZEOF(synth->bus));
+        for (embed_u32 at = 0u; at < run; at += 1u)
+        {
+            in[0][at] = (side[0][done + at] + (FINER / 2)) >> MIX_FINER_BITS;
+            in[1][at] = (side[1][done + at] + (FINER / 2)) >> MIX_FINER_BITS;
+        }
+        synth_effects_played(synth, run);
+        for (embed_u32 at = 0u; at < run; at += 1u)
+        {
+            side[0][done + at] = synth->bus[SYNTH_BUS_OUT][0][at] * FINER;
+            side[1][done + at] = synth->bus[SYNTH_BUS_OUT][1][at] * FINER;
+            loud |= side[0][done + at] | side[1][done + at];
+        }
+    }
+    return loud != 0;
+}
+
+int track_played(void *context, embed_i64 *const side[SYNTH_SIDES], embed_u32 count, int sounds)
+{
+    MusicTrack *const track = (MusicTrack *)context;
+    switch (track->kind)
+    {
+    case TRACK_INSTRUMENT:
+        return instrument_played(track, side, count) || sounds;
+    case TRACK_AUDIO:
+        return audio_played(track, side, count) || sounds;
+    case TRACK_REVERB:
+    case TRACK_CHORUS:
+        return effect_played(track, side, count);
+    default:
+        return sounds;
+    }
+}
+
+embed_u64 track_end(const MusicTrack *track)
+{
+    return (track->kind == TRACK_AUDIO) ? (track->start + track->sample.count) : track->song.end;
+}
+
+static void released(void *cell)
+{
+    if (cell != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(cell, g_game_owner);
+    }
+}
+
+void track_ended(MusicTrack *track)
+{
+    released(track->sample.frames);
+    released(track->synth);
+    released(track->song.events);
+    released(track->text);
+    *track = (MusicTrack){0};
+}
