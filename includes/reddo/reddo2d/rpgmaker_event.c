@@ -20,6 +20,10 @@
 #define EVENT_ROUTE 205
 #define EVENT_SCRIPT 355
 #define EVENT_SCRIPT_LINE 655
+#define EVENT_PLUGIN_TEXT 356
+#define EVENT_PLUGIN 357
+// the question of a branch that is a script
+#define EVENT_ASKS_SCRIPT 12
 // the movement of a page that has a route of its own
 #define EVENT_WALK_ROUTE 3
 
@@ -178,6 +182,59 @@ static int script_put(RpgEvents *events, unsigned int command, unsigned int end)
     return whole;
 }
 
+// Whether the text `word` is whole parts of the records `name`, which then go out
+static int whole_put(RpgEvents *events, const char *name, StatementWord word)
+{
+    return (word.length != 0u) && rpg_matched_put(events, name, word, 0) && rpg_matched_put(events, name, word, 1);
+}
+
+// The command of a plugin, by its record. One with no record gives a note with its name. `named` is 1 for a command of
+// MZ, whose file, name and arguments are parameters of their own
+static void plugin_put(RpgEvents *events, int named)
+{
+    char text[REDDO2D_CHAIN_BYTES];
+    const StatementWord first = rpg_value(events, events->params, (StatementWord){"0", 1u});
+    const StatementWord second = rpg_value(events, events->params, (StatementWord){"1", 1u});
+    StatementWord word = first;
+    if (named)
+    {
+        // the script takes the name of the file behind its folders
+        const char *const slash =
+            EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = first.text, .cap = first.length, .byte = '/');
+        const unsigned int front = (slash != EMBED_NULL) ? (unsigned int)((slash + 1) - first.text) : 0u;
+        VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+        (void)mmgr_line_put_n(&line, first.text + front, first.length - front);
+        mmgr_line_ch(&line, ' ');
+        (void)mmgr_line_put_n(&line, second.text, second.length);
+        // the line is below REDDO2D_CHAIN_BYTES
+        word = (StatementWord){text, (unsigned int)mmgr_line_finish(&line)};
+    }
+    const unsigned int params = events->params;
+    unsigned int arguments = REDDO2D_NONE;
+    if (named && (params != REDDO2D_NONE) && (events->tree->nodes[params].kind == JSON_LIST))
+    {
+        // the arguments are the last of the four parameters
+        for (unsigned int node = params + 1u; node < events->tree->nodes[params].next;
+             node = events->tree->nodes[node].next)
+        {
+            arguments = (events->tree->nodes[node].kind == JSON_OBJECT) ? node : arguments;
+        }
+    }
+    events->params = named ? arguments : params;
+    const int applied = whole_put(events, "plugin", word);
+    events->params = params;
+    if (!applied)
+    {
+        char note[REDDO2D_CHAIN_BYTES + 16u];
+        VerbaLinea line = mmgr_line_over(note, EMBED_SIZEOF(note));
+        mmgr_line_put(&line, "plugin ");
+        // a text past the bound goes without its end, as a note tells only which command it is
+        const unsigned int most = (word.length < (REDDO2D_CHAIN_BYTES - 1u)) ? word.length : (REDDO2D_CHAIN_BYTES - 1u);
+        (void)mmgr_line_put_n(&line, word.text, most);
+        rpg_event_noted(events, (StatementWord){note, (unsigned int)mmgr_line_finish(&line)});
+    }
+}
+
 // the menu of the command at the node `command` open, with the choice that a cancel takes
 static void menu_opened(RpgEvents *events, unsigned int command)
 {
@@ -220,7 +277,9 @@ static void scene_put(RpgEvents *events, unsigned int list)
             break;
         case EVENT_BRANCH: {
             const int kind = rpg_value_whole(events, events->params, "0", -1);
-            applied = (kind >= 0) && rpg_number_put(events, "branch", (unsigned int)kind);
+            applied = (kind == EVENT_ASKS_SCRIPT) &&
+                      whole_put(events, "ask", rpg_value(events, events->params, (StatementWord){"1", 1u}));
+            applied = applied || ((kind >= 0) && rpg_number_put(events, "branch", (unsigned int)kind));
             break;
         }
         case EVENT_MESSAGE:
@@ -229,6 +288,10 @@ static void scene_put(RpgEvents *events, unsigned int list)
             break;
         case EVENT_SCRIPT:
             applied = script_put(events, command, end) || rpg_number_put(events, "command", events->command);
+            break;
+        case EVENT_PLUGIN_TEXT:
+        case EVENT_PLUGIN:
+            plugin_put(events, code == EVENT_PLUGIN);
             break;
         case EVENT_MENU:
             menu_opened(events, command);

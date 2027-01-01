@@ -141,3 +141,18 @@ A count over 114 files of public projects of MV and MZ found 778 pages and 5072 
 | Action Button among the triggers | 486 of 778 | it comes first in the work |
 | commands of a script or a plugin | 11 and 112, with 50 lines that go on | open. The script reference has the meaning of each call, and rules can thus give each one its action |
 | conditions on a self switch, among all conditions | 108 of 193 | a variable of an instance must outlast its room |
+
+### The events as a game
+
+`harness.py reddo2d events <folder>` puts each map of MV and MZ with its common events through the ruleset. The lines must be
+a game that reads. The run does not play them.
+
+| State of the ruleset | Maps that read | Lines | Notes |
+|---|---|---|---|
+| blocks from `begin` to `end` | 95 of 96 | 25620 | 745 |
+| a menu takes its cancel as the script does | 96 of 96 | 25619 | 745 |
+| the marks of a text and the calls of a script by regular expressions | 96 of 96 | 25642 | 745 |
+| the colors of a text, and the calls of the script reference | 96 of 96 | 25864 | 518 |
+
+Each note is a thing that the import loses. Of the 518, the commands of plugins are 214, the image from a tile 73, the items 51,
+the gold 37, the armors 24 and the word of the money 20.

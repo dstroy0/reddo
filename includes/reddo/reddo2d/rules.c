@@ -575,9 +575,10 @@ static unsigned int rules_record_read(Reddo2dRules *rules, const char *text, con
     record->line = line;
     unsigned int answer = statement_keys_read(text, EMBED_NULL, words + 2u, count - 2u, &keys);
     answer = (answer == REDDO2D_READ) ? rules_word_set(record->name, words[1]) : answer;
-    answer = (answer == REDDO2D_READ)
-                 ? rules_word_set(record->at, (StatementWord){.text = text + texts[0], .length = texts[1]})
-                 : answer;
+    record->pattern = (StatementWord){.text = text + texts[0], .length = texts[1]};
+    // a place of 0 is no text, and thus a byte comes before each text
+    const int longer = (texts[0] != 0u) && (texts[1] >= REDDO2D_RULE_BYTES) && (record->pattern.text[-1] == '"');
+    answer = ((answer == REDDO2D_READ) && !longer) ? rules_word_set(record->at, record->pattern) : answer;
     answer = (answer == REDDO2D_READ)
                  ? rules_word_set(record->type, (StatementWord){.text = text + texts[2], .length = texts[3]})
                  : answer;

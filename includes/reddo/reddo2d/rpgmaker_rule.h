@@ -32,9 +32,9 @@ typedef struct
     int branched;
 } RpgMenu;
 
-// The place of the walk. `params` is the node that a path begins at, REDDO2D_NONE for none, and `group` has the
-// number of a mark of a text in its place. `who` is the object of the event, `actor` that of a step, and `scene` the
-// cutscene.
+// The place of the walk. `params` is the node that a path begins at, REDDO2D_NONE for none. `grouped` is 1 in a record
+// with a pattern, and `group` then has the number of a mark of a text in its place. `who` is the object of the event,
+// `actor` that of a step, and `scene` the cutscene.
 //
 // `first_line` and `lines` are the texts of a message. `number` is that of an `each`. `later` takes the cutscenes that
 // come after the one that the walk writes
@@ -46,6 +46,7 @@ typedef struct
     VerbaLinea *out;
     PlatformText later;
     unsigned int params;
+    int grouped;
     StatementWord group[RPG_GROUPS];
     RpgPattern *patterns;
     unsigned int patterns_count;
@@ -72,8 +73,8 @@ int rpg_record_put(RpgEvents *events, const char *name, const char *at);
 int rpg_number_put(RpgEvents *events, const char *name, unsigned int at);
 // a note of the thing `thing` at the command of the walk
 void rpg_event_noted(RpgEvents *events, StatementWord thing);
-// The patterns of the ruleset read, those of the records `text` and `script`. The answer is REDDO2D_READ, or a refusal
-// that leaves no cell. The end gives the cell back
+// The patterns of the ruleset read, those of the records `text`, `script`, `ask` and `plugin`. The answer is
+// REDDO2D_READ, or a refusal that leaves no cell. The end gives the cell back
 unsigned int rpg_patterns_begun(RpgEvents *events);
 void rpg_patterns_ended(RpgEvents *events);
 // Whether each part of the text `word` has a pattern among the records `name`. With `put`, the lines of each record go

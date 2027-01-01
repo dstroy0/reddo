@@ -226,13 +226,20 @@ static void asset_put(VerbaLinea *out, unsigned int kind, StatementWord word)
 
 // ---- the texts ----
 
+// the records that have a regular expression in the place of a code
+static int is_pattern(const Reddo2dRuleRecord *record)
+{
+    return rules_named(record, "text") || rules_named(record, "script") || rules_named(record, "ask") ||
+           rules_named(record, "plugin");
+}
+
 unsigned int rpg_patterns_begun(RpgEvents *events)
 {
     const Reddo2dRules *const rules = events->rules;
     unsigned int count = 0u;
     for (unsigned int at = 0u; at < rules->records_count; at += 1u)
     {
-        count += (rules_named(&rules->records[at], "text") || rules_named(&rules->records[at], "script")) ? 1u : 0u;
+        count += is_pattern(&rules->records[at]) ? 1u : 0u;
     }
     events->patterns_count = 0u;
     // the count of the records is that of the lines of a ruleset at most
@@ -245,19 +252,30 @@ unsigned int rpg_patterns_begun(RpgEvents *events)
     for (unsigned int at = 0u; at < rules->records_count; at += 1u)
     {
         const Reddo2dRuleRecord *const record = &rules->records[at];
-        if (!rules_named(record, "text") && !rules_named(record, "script"))
+        if (!is_pattern(record))
         {
             continue;
         }
         char why[RULE_VALUE_BYTES];
         VerbaLinea err_msg = mmgr_line_over(why, EMBED_SIZEOF(why));
         RpgPattern *const pattern = &events->patterns[events->patterns_count];
+        // the source with its end, which the text of the ruleset does not have
+        char *const source =
+            (char *)g_platform_guard->temporary_buf_alloc((embed_word)record->pattern.length + 1u, events->args->owner);
+        if (source == EMBED_NULL)
+        {
+            rpg_patterns_ended(events);
+            return REDDO2D_NO_CELL;
+        }
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = source, .src = record->pattern.text, .bytes = record->pattern.length);
+        source[record->pattern.length] = '\0';
         pattern->record = at;
         EMBED_CALL(regexp_capacity.capacity, RegexpWorkStateCfg, .regexp_out = &pattern->regexp,
                    .work_state = &pattern->work_state);
-        if (!EMBED_CALL(regexp_source.read, RegexpSourceCfg, .regexp_out = &pattern->regexp, .source = record->at,
-                        .flags = "", .err_msg = &err_msg) ||
-            (pattern->regexp.groups >= RPG_GROUPS))
+        const int read = EMBED_CALL(regexp_source.read, RegexpSourceCfg, .regexp_out = &pattern->regexp,
+                                    .source = source, .flags = "", .err_msg = &err_msg);
+        g_platform_guard->buf_release(source, events->args->owner);
+        if (!read || (pattern->regexp.groups >= RPG_GROUPS))
         {
             *events->args->line_out = record->line;
             rpg_patterns_ended(events);
@@ -310,10 +328,10 @@ static void pattern_put(RpgEvents *events, const RpgPattern *pattern, StatementW
             set ? (StatementWord){word.text + found[at].from, (unsigned int)(found[at].to - found[at].from)}
                 : (StatementWord){"", 0u};
     }
-    const unsigned int params = events->params;
-    events->params = REDDO2D_NONE;
+    const int grouped = events->grouped;
+    events->grouped = 1;
     record_put(events, &events->rules->records[pattern->record], inlined, out);
-    events->params = params;
+    events->grouped = grouped;
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = events->group, .src = kept, .bytes = EMBED_SIZEOF(kept));
 }
 
@@ -434,11 +452,25 @@ static const char *table_word(const RpgEvents *events, const char *table, int nu
     return EMBED_NULL;
 }
 
+// The next number of the list `word` from `byte` on, an empty word for none. A list of a file has blanks between its
+// numbers, and one of a script has commas too
+static StatementWord list_next(StatementWord word, unsigned int *byte)
+{
+    // the spans lie inside the word
+    *byte += (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = word.text + *byte,
+                                      .cap = word.length - *byte, .other = " ,");
+    const unsigned int length = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = word.text + *byte,
+                                                         .cap = word.length - *byte, .other = " ,");
+    const StatementWord number = {word.text + *byte, length};
+    *byte += length;
+    return number;
+}
+
 // each number of the list `word`, with a blank between two of them, or the four of them as the digits of a color
 static void list_put(StatementWord word, int color, VerbaLinea *out)
 {
     unsigned int byte = 0u;
-    StatementWord number = json_number_next(word, &byte);
+    StatementWord number = list_next(word, &byte);
     for (unsigned int at = 0u; number.length != 0u; at += 1u)
     {
         if (color)
@@ -455,7 +487,7 @@ static void list_put(StatementWord word, int color, VerbaLinea *out)
             mmgr_line_put(out, (at == 0u) ? "" : " ");
             statement_value_put(out, number_of(number));
         }
-        number = json_number_next(word, &byte);
+        number = list_next(word, &byte);
     }
 }
 
@@ -660,7 +692,7 @@ static StatementWord row_value(const RpgEvents *events, const Reddo2dRule *row)
         row->fallback_word,
         (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = row->fallback_word, .cap = REDDO2D_RULE_BYTES)};
     // a row of a pattern has the number of a group
-    const int group = (events->params == REDDO2D_NONE) ? whole_of(path, -1) : -1;
+    const int group = events->grouped ? whole_of(path, -1) : -1;
     const int grouped = (group >= 0) && (group < (int)RPG_GROUPS);
     const StatementWord value = grouped ? events->group[group] : rpg_value(events, events->params, path);
     return ((value.length == 0u) && (row->defaulted != 0u)) ? fallback : value;

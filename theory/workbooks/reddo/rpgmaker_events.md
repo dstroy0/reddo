@@ -6,8 +6,8 @@ C7 of the [build plan](build_plan.md) end when no line here is `open`.
 **Scope:** The events of MV and MZ. Those of XP, VX and VX Ace have most of the same codes, and 2000 and 2003 have codes of
 their own.
 
-**Statuses:** those of the [README](README.md). `built` tells that a `.game` has the action. It does not tell that the
-import writes it: that is C6, and it is `open` for each line.
+**Statuses:** those of the [README](README.md). `built` tells that a `.game` has the action and that
+the ruleset writes it. No line goes back into its command yet. That is C6, and it is `open` for each line.
 
 ## Sources
 
@@ -60,12 +60,12 @@ The count is that of the public files. A command with no count is in none of the
 
 | Command | Code | Count | In a `.game` | Status |
 |---|---|---|---|---|
-| Show Text | 101, 401 | 461, 944 | `text`, with a name and a face | built |
+| Show Text | 101, 401 | 461, 944 | `text`, with a name and a face. Its marks have [a table of their own](#the-marks-of-a-text) | built |
 | Show Choices | 102, 402, 403, 404 | 38, 82, 0, 38 | `menu` | built |
 | Input Number | 103 | 0 | `input_number` | built |
 | Select Item | 104 | 0 | the items, C7 | open |
 | Show Scrolling Text | 105, 405 | 3, 65 | a text that moves up the screen | open |
-| Conditional Branch | 111, 411, 412 | 104, 11, 104 | `if` and `else`. The 104 test a switch 81 times, a variable 9, the side of a character 8 times, the gold 1, an item 3, a script 1, and a self switch 1 | open for the gold, the items and the script |
+| Conditional Branch | 111, 411, 412 | 104, 11, 104 | `if` and `else`. The 104 test a switch 81 times, a variable 9, the side of a character 8 times, the gold 1, an item 3, a script 1, and a self switch 1 | built for a switch, a variable, a self switch and a side. Open for the gold and the items. A script goes by its rules |
 | Loop, Break Loop | 112, 113, 413 | 2, 2, 2 | `while` and `break` | built |
 | Exit Event Processing | 115 | 0 | `exit` | built |
 | Common Event | 117 | 0 | `cutscene.call` | built |
@@ -107,7 +107,7 @@ The count is that of the public files. A command with no count is in none of the
 | Play, Fadeout, Save, Resume BGM | 241 to 244 | 7, 11, 0, 0 | `music.play`, `stop`, `keep` and `resume` | built |
 | Play, Fadeout BGS | 245, 246 | 0, 0 | `ambience.play` and `stop` | built |
 | Play ME | 249 | 1 | `jingle.play` | built |
-| Play SE, Stop SE | 250, 251 | 223, 0 | `audio_play_sound`. Nothing stops a sound that plays | open for Stop SE |
+| Play SE, Stop SE | 250, 251 | 223, 0 | `audio_play_sound` and `sounds.stop` | built |
 | Play Movie | 261 | 0 | a video in a game | open |
 
 ### The map, the party, battles and the system
@@ -142,6 +142,21 @@ The count is that of the public files. A command with no count is in none of the
 | a sound | 44 | 1 | `audio_play_sound` | built |
 | a script | 45 | 1 | [the rules for a script](#scripts-and-plugins) | open |
 
+## The marks of a text
+
+The count is that of the maps and the common events.
+
+| Mark | Count | In a `.game` | Status |
+|---|---|---|---|
+| `\V[n]` | 1 | `[global.v<n>]` | built |
+| `\C[#rrggbb]`, of a plugin | 112 | `{color=#rrggbb}` | built |
+| `\C[0]` | 115 | `{/color}` | built |
+| `\C[n]` and `\C` with no number | 14 | a color by its number, from the image of the window | open |
+| `\.`, the one with a bar, `\!`, `\>`, `\<`, `\^` | 5 each of `\>` and `\<` | `{w=0.25}`, `{w=1}`, `{w}`, `{cps=0}`, `{/cps}`, `{nw}` | built |
+| `\G` | 20 | the word of the money | open |
+| `\N[n]`, `\P[n]` | 1, 0 | the name of an actor and of a member, C7 | open |
+| `\I[n]`, `\{`, `\}`, `\$`, `\FS[n]`, `\PX[n]`, `\PY[n]` | 0 | an icon, the size of the letters, the window of the gold, and a place | open |
+
 ## The ruleset of the events
 
 `rpgmaker_event.rrs` gives each command its lines of a `.game`. A command is a `record`, and each `row` names one of its
@@ -155,12 +170,19 @@ A game with no map has cells of 16 pixels. A check that plays an event with no m
 
 | Check | Result |
 | --- | --- |
-| `rpgmaker_event_test` | 30 checks, 0 failed |
+| `rpgmaker_event_test` | 35 checks, 0 failed |
 | `rules_test` | 46 checks, 0 failed |
-| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 25642 lines and 745 notes |
+| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 25864 lines and 518 notes |
 
-That command reads each map with the common events of its project. It does not play them. The notes are the things with no
-line yet. These have the highest counts: the color of a text (241), plugin commands (210), and an image from a tile (73).
+That command reads each map with the common events of its project. It does not play them. A note is a thing that the
+import loses, and thus each note is open work. The import is whole when it gives no note.
+
+Each command must be an action that a game runs, with all of its parameters. The rules must read the lines back into the
+same command, byte for byte. The rules go one way now, and that is open work too.
+
+The command of a plugin in MV is one text, with a blank between the command and its arguments. In MZ it has the name of the
+plugin, the name of the command, and its arguments by name. The file of the plugin has its
+code, and the public projects do not have those files.
 
 The function `setupChoices` of the script gives three rules for a menu:
 
@@ -175,9 +197,11 @@ its lines. `deps/export/includes/text/regexp` does the match.
 A script goes out only where each of its lines is whole parts. A line of it can stand in an `if` of the script. Thus a part
 alone can do another thing than the script. The 11 scripts of the public maps each have a line with no pattern.
 
-The color of a text has a number, or a code as `#FFDD00` in the public maps. Two parts are open. The project import does not
-call the events yet. The import has the whole file in memory, and a file past 1 MiB must go through the pages of
-`deps/export/includes/text/file_paging`.
+A mark of a text can have two forms that do the same, as `\c[0]` and `\C[0]`. The way back needs the form of the file, and
+thus the line of the game must have it. That is open.
+
+Two more parts are open. The project import does not call the events yet. The import has the whole file in memory, and a file
+past 1 MiB must go through the pages of `deps/export/includes/text/file_paging`.
 
 ## Scripts and plugins
 
@@ -186,10 +210,10 @@ can give each call its action of a `.game`, as the rulesets of the formats give 
 
 | Part | What it does | Where its truth comes from | Status |
 |---|---|---|---|
-| the reader of a script | takes the text apart into statements, calls and values | ECMA-262 | open |
-| the rules of the calls | give each call and each value its action, as `$gameVariables.setValue(3, 5)` gives `global.v3.set(5)` | the 523 rows of the script reference | open |
-| the rules of the commands | give each event code its actions, with its parameters in their places | the 118 rows of the event codes | open |
-| a command of a plugin | its code is a script in the folder `js/plugins` of the project, and goes through the same reader and the same rules | the plugin specifications, and the script that registers it | open |
+| the reader of a script | finds the calls and the values by regular expressions of the ruleset | the script reference | built for a script of calls alone. Open for its own variables, its `if`, and its sums |
+| the rules of the calls | give each call and each value its action, as `$gameVariables.setValue(3, 5)` gives `global.v3.set(5)` | the 523 rows of the script reference, with what each call does in the script of MZ | 37 records for a script and 8 for a question. The rest is open |
+| the rules of the commands | give each event code its actions, with its parameters in their places | the 118 rows of the event codes | built for the lines above that are `built` |
+| a command of a plugin | its code is a script in the folder `js/plugins` of the project, and goes through the same reader and the same rules | the plugin specifications, and the script that registers it | the two forms of the command are read. Open for what it does |
 
 The public projects have 11 scripts, one condition and one step of a route with a script. They read and set variables, play music
 by name, ask for the place of the player and move it, and keep objects of their own. Two projects call commands of plugins,

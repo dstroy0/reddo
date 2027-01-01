@@ -8,7 +8,8 @@
 // its range. Last, a thing with no line gives a note.
 //
 // With words, the check reads files of a project: `<common events> <map>...`, where `-` is no file of common events.
-// Each map goes with those common events through the ruleset, and its lines must be a game that reads
+// Each map goes with those common events through the ruleset, and its lines must be a game that reads. With `=` in the
+// place of the common events, the check prints the lines too
 #include "../../../../../../includes/reddo/reddo2d/json_text.h"
 #include "../../../../../../includes/reddo/reddo2d/rpgmaker_event.h"
 #include "../../../../../../includes/reddo/reddo2d/world.h"
@@ -255,6 +256,10 @@ static void texts_checked(void)
                    lines_have("cancel\ngoto m1_e1_p1_c"),
                "a choice has its branches, and a cancel goes to the one that the command names");
     check_that(notes_have("color_of_a_text"), "a color of a text has a note");
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("101", "\"\",0,0,2,\"\"")
+                                    CHECK_COMMAND("401", "\"\\\\C[#7799CC]a\\\\C[0]b\""))) &&
+                   lines_have("text \"{color=#7799CC}a{/color}b\""),
+               "a color of a text is the color of a game, and the color 0 ends it");
     check_that(plays(CHECK_DONE(CHECK_COMMAND("102", "[\"Yes\",\"No\"],2") CHECK_COMMAND("402", "0,\"Yes\"")
                                     CHECK_COMMAND("402", "1,\"No\"") CHECK_COMMAND("404", ""))),
                "a menu whose cancel is past its last choice is a game");
@@ -324,6 +329,33 @@ static void scripts_checked(void)
                "a text has each of its marks by its pattern, and one with no pattern has a note");
 }
 
+static void calls_checked(void)
+{
+    check_that(
+        plays(CHECK_DONE(
+            CHECK_COMMAND("355", "\"$gameMap.event(1).setDirection(4); $gamePlayer.setOpacity(51);\"")
+                CHECK_COMMAND("655", "\"$gamePlayer.locate(2, 3); $gameScreen.startTint([-68, 0,0,68], 60)\"")
+                    CHECK_COMMAND("655", "\"$gameScreen.changeWeather('rain', 5, 60);\""))) &&
+            lines_have("m1.e1.facing.set(left)\nplayer.image_alpha.set(0.2)\nplayer.x.set(96)\nplayer.y.set(144)\n"
+                       "screen.tint(-68 0 0 68 60)\nscreen.weather(rain 5 60)\n") &&
+            (s_used.errs == 0u),
+        "the calls of the script reference are lines of a game, for the player and for an event");
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("111", "12,\"$gameVariables.value(3) >= -2\"") CHECK_COMMAND("412", "")
+                                    CHECK_COMMAND("111", "12,\"!$gameSwitches.value(2)\"") CHECK_COMMAND("412", ""))) &&
+                   lines_have("if global.v3.at_least(-2)\nend\nif global.s2.equal(false)\nend\n") &&
+                   (s_used.errs == 0u),
+               "a question of a script is a condition");
+    check_that(
+        plays(CHECK_DONE(CHECK_COMMAND("111", "12,\"$gameVariables.value(3) >= 2 && x\"") CHECK_COMMAND("412", ""))) &&
+            lines_have("if global.never.equal(true)\nend\n") && (s_used.errs == 1u),
+        "a question that goes on past its pattern has a note");
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("356", "\"delete_event 3\"") CHECK_COMMAND(
+                   "357", "\"Third/SRPG_core_MZ\",\"StartEnd\",\"Start\",{\"key\":\"start\"}"))) &&
+                   notes_have("plugin delete_event 3\n") && notes_have("plugin SRPG_core_MZ StartEnd\n") &&
+                   (s_used.errs == 2u),
+               "a command of a plugin with no record has a note with its name, in the form of MV and of MZ");
+}
+
 static void notes_checked(void)
 {
     check_that(plays(CHECK_DONE(CHECK_COMMAND("355", "\"$gameVariables.setValue(1, 2)\"") CHECK_COMMAND("655", "\"x\"")
@@ -378,7 +410,7 @@ static void file_checked(const char *commons, const char *path)
         "global busy 0\nglobal never 0\nglobal before 0\nglobal operand 0\n"
         "object player solid true persistent true\nobject nobody\n"};
     const unsigned int map = map_number(path);
-    const int given = commons[0] != '-';
+    const int given = (commons[0] != '-') && (commons[0] != '=');
     Reddo2dGameCounts counts;
     text_begun(&s_lines);
     text_begun(&s_notes);
@@ -444,6 +476,10 @@ static void file_checked(const char *commons, const char *path)
         refusal_said();
     }
     (void)platform_line_out_put(bytes_of(&s_notes), length_of(bytes_of(&s_notes)));
+    if (commons[0] == '=')
+    {
+        (void)platform_line_out_put(bytes_of(&s_lines), length_of(bytes_of(&s_lines)));
+    }
     check_that(answer == REDDO2D_READ, path);
 }
 
@@ -468,6 +504,7 @@ int program_main(int word_count, char **words)
     screens_checked();
     routes_checked();
     scripts_checked();
+    calls_checked();
     notes_checked();
     platform_text_ended(&s_text);
     platform_text_ended(&s_lines);

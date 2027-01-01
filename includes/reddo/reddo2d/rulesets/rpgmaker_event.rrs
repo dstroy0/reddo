@@ -444,6 +444,16 @@ record text at "\\\\\^"
 begin
     {nw}
 end
+record text at "\\\\[Cc]\[(#[0-9A-Fa-f]{6})\]"
+row 1 shade text
+begin
+    {color=shade}
+end
+# the color 0 is that of a text with no mark
+record text at "\\\\[Cc]\[0\]"
+begin
+    {/color}
+end
 record text at "\\\\[Cc](?:\[[^\]]*\])?(?![A-Za-z])"
 err color_of_a_text
 record text at "\\\\[Nn]\[\d+\]"
@@ -507,6 +517,240 @@ row 1 steps number
 begin
     wait(steps)
 end
+# These calls do in the script of MZ what the lines do. A call that moves a character does not wait for the step, and a
+# `.game` does. Thus it has no record. A group that is away is the player
+record script at "\$gameVariables.setValue\((\d+), *\$gameVariables.value\((\d+)\)\)"
+row 1 counted variable
+row 2 other_one variable
+begin
+    global.counted.set(global.other_one)
+end
+record script at "\$gameSystem.saveBgm\(\)"
+begin
+    music.keep
+end
+record script at "\$gameSystem.replayBgm\(\)"
+begin
+    music.resume
+end
+record script at "\$gameScreen.startFadeOut\((\d+)\)"
+row 1 steps number
+begin
+    screen.fade_out(steps)
+end
+record script at "\$gameScreen.startFadeIn\((\d+)\)"
+row 1 steps number
+begin
+    screen.fade_in(steps)
+end
+record script at "\$gameScreen.startTint\(\[([-\d, ]+)\], *(\d+)\)"
+row 1 tone numbers
+row 2 steps number
+begin
+    screen.tint(tone steps)
+end
+record script at "\$gameScreen.startFlash\(\[([-\d, ]+)\], *(\d+)\)"
+row 1 tone rgba
+row 2 steps number
+begin
+    screen.flash(tone steps)
+end
+record script at "\$gameScreen.startShake\((\d+), *(\d+), *(\d+)\)"
+row 1 power number
+row 2 pace number
+row 3 steps number
+begin
+    screen.shake(power pace steps)
+end
+record script at "\$gameScreen.changeWeather\('none', *\d+, *(\d+)\)"
+row 1 steps number
+begin
+    screen.weather(none steps)
+end
+record script at "\$gameScreen.changeWeather\('(\w+)', *(\d+), *(\d+)\)"
+row 1 sky text
+row 2 power number
+row 3 steps number
+begin
+    screen.weather(sky power steps)
+end
+record script at "\$gameScreen.erasePicture\((\d+)\)"
+row 1 slot number
+begin
+    picture.slot.erase
+end
+record script at "\$gameScreen.rotatePicture\((\d+), *(-?\d+)\)"
+row 1 slot number
+row 2 spin turn
+begin
+    picture.slot.turn(spin)
+end
+record script at "\$gameScreen.tintPicture\((\d+), *\[([-\d, ]+)\], *(\d+)\)"
+row 1 slot number
+row 2 tone numbers
+row 3 steps number
+begin
+    picture.slot.tint(tone steps)
+end
+record script at "\$gameMap.eraseEvent\((\d+)\)"
+row 1 whom object
+begin
+    whom.destroy
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).setDirection\(([2468])\)"
+row 1 whom object default -1
+row 2 side word
+begin
+    whom.facing.set(side)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).setMoveSpeed\((\d)\)"
+row 1 whom object default -1
+row 2 pace speed
+begin
+    whom.move_speed.set(pace)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).setOpacity\((\d+)\)"
+row 1 whom object default -1
+row 2 opacity alpha
+begin
+    whom.image_alpha.set(opacity)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).setTransparent\(true\)"
+row 1 whom object default -1
+begin
+    whom.visible.set(false)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).setTransparent\(false\)"
+row 1 whom object default -1
+begin
+    whom.visible.set(true)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).setThrough\(true\)"
+row 1 whom object default -1
+begin
+    whom.solid.set(false)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).setThrough\(false\)"
+row 1 whom object default -1
+begin
+    whom.solid.set(true)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).setWalkAnime\((\w+)\)"
+row 1 whom object default -1
+row 2 walks text
+begin
+    whom.walk_animation.set(walks)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).setStepAnime\((\w+)\)"
+row 1 whom object default -1
+row 2 steps text
+begin
+    whom.step_animation.set(steps)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).setDirectionFix\((\w+)\)"
+row 1 whom object default -1
+row 2 fixed text
+begin
+    whom.direction_fix.set(fixed)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).locate\((\d+), *(\d+)\)"
+row 1 whom object default -1
+row 2 to_x cells
+row 3 to_y cells
+begin
+    whom.x.set(to_x)
+    whom.y.set(to_y)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).turnRight90\(\)"
+row 1 whom object default -1
+begin
+    whom.turn(right_90)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).turnLeft90\(\)"
+row 1 whom object default -1
+begin
+    whom.turn(left_90)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).turn180\(\)"
+row 1 whom object default -1
+begin
+    whom.turn(backward)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).turnRightOrLeft90\(\)"
+row 1 whom object default -1
+begin
+    whom.turn(either_90)
+end
+record script at "(?:\$gamePlayer|\$gameMap.event\((\d+)\)).turnRandom\(\)"
+row 1 whom object default -1
+begin
+    whom.turn(random)
+end
+record script at "\$gameMap.event\((\d+)\).turnTowardPlayer\(\)"
+row 1 whom object
+begin
+    whom.turn(toward player)
+end
+record script at "\$gameMap.event\((\d+)\).turnAwayFromPlayer\(\)"
+row 1 whom object
+begin
+    whom.turn(away player)
+end
+
+# What a script asks in a Conditional Branch. The expression must be the whole question
+record ask at "\$gameSwitches.value\((\d+)\)$"
+row 1 asked switch
+begin
+    if global.asked.equal(true)
+end
+record ask at "!\$gameSwitches.value\((\d+)\)$"
+row 1 asked switch
+begin
+    if global.asked.equal(false)
+end
+record ask at "\$gameVariables.value\((\d+)\) *===? *(-?\d+)$"
+row 1 asked variable
+row 2 amount number
+begin
+    if global.asked.equal(amount)
+end
+record ask at "\$gameVariables.value\((\d+)\) *!==? *(-?\d+)$"
+row 1 asked variable
+row 2 amount number
+begin
+    if global.asked.not_equal(amount)
+end
+record ask at "\$gameVariables.value\((\d+)\) *>= *(-?\d+)$"
+row 1 asked variable
+row 2 amount number
+begin
+    if global.asked.at_least(amount)
+end
+record ask at "\$gameVariables.value\((\d+)\) *<= *(-?\d+)$"
+row 1 asked variable
+row 2 amount number
+begin
+    if global.asked.at_most(amount)
+end
+record ask at "\$gameVariables.value\((\d+)\) *> *(-?\d+)$"
+row 1 asked variable
+row 2 amount number
+begin
+    if global.asked.above(amount)
+end
+record ask at "\$gameVariables.value\((\d+)\) *< *(-?\d+)$"
+row 1 asked variable
+row 2 amount number
+begin
+    if global.asked.below(amount)
+end
+
+# A command of a plugin. In MV it is one text, the command and its arguments with a blank between them. A row has the
+# number of a group. In MZ the text is the file of the plugin, a blank, and the command, and a row has the name of an
+# argument.
+#
+# What a command does is in the file of its plugin. A record `plugin` gives that plugin its lines here. A command with
+# no record has a note with its name
 
 # ---- the commands ----
 
@@ -1212,10 +1456,6 @@ record command at 355
 err script
 record command at 655
 nop script
-record command at 356
-err plugin
-record command at 357
-err plugin
 record command at 657
 nop plugin
 

@@ -17,7 +17,7 @@ import harness_spine
 PROGRAM = os.path.join("build", "reddo2d_test", "rpgmaker_event_test.exe" if os.name == "nt" else "rpgmaker_event_test")
 MAP = re.compile(r"Map\d{3}\.json$")
 COUNTS = re.compile(r"^file (\w+) (\d+) at (\d+) lines (\d+) notes (\d+)$", re.M)
-NOTE = re.compile(r"code (\d+) has no line in a game yet: (\S+)$", re.M)
+NOTE = re.compile(r"code (\d+) has no line in a game yet: (.+)$", re.M)
 
 
 def converted(job):

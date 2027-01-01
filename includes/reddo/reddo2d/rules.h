@@ -335,9 +335,13 @@ typedef struct
 
 // A record: its name, the member of the file that holds it, the word of its type, and the second name of that member.
 // Each is empty for none. Then the place of its first rule, the count of its rules, and its line. Last are the place of
-// its first key, the count of its keys, and the count of its values
+// its first key, the count of its keys, and the count of its values.
+//
+// `pattern` is the whole text of `at`, in the text of the ruleset. `at` is empty for a text in quotes past
+// REDDO2D_RULE_BYTES, as a regular expression can be
 typedef struct
 {
+    StatementWord pattern;
     char name[REDDO2D_RULE_BYTES];
     char at[REDDO2D_RULE_BYTES];
     char type[REDDO2D_RULE_BYTES];
