@@ -66,6 +66,28 @@ Where your person is wider than the frame, use the color at the edge of the fram
 
 The ghosts of `hasted` are copies of the figure, and they are only in the whole sheet.
 
+### A fighter and the person whom he hits
+
+Each picture of `magic_casts` has four sheets of its own. Draw them in this order:
+
+| Sheet | What it has |
+|---|---|
+| `<name>_fighter.png` | the wizard or the warrior |
+| `<name>_target.png` | the stick figure in white, with his shadow |
+| `<name>_color.png` | the color of the body of the target |
+| `<name>_magic.png` | the missile, the slash, the blow and the stars |
+
+Put your own fighter in the place of the first, and your own person in the place of the second. The color goes only where that person has
+pixels, as above.
+
+| Fighter | Size of a frame | Feet of the target | Height of the target | Where the picture of the fighter begins |
+|---|---|---|---|---|
+| a wizard | 620 by 304 | 112, 292 | 193 | 364 |
+| a warrior | his own width and 430 more, by his own height | 194, and the ground of the warrior | 193 | 430 |
+| `void_knight` | 1720 by 704 | 330, 658 | 306 | 620 |
+
+The ground of a warrior is 16 pixels above the end of his picture.
+
 ## The game
 
 ```sh

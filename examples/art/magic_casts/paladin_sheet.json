@@ -618,6 +618,8 @@
    { "name": "pauldron", "opacity": 255, "blendMode": "normal" },
    { "name": "pauldron 2", "opacity": 255, "blendMode": "normal" },
    { "name": "pauldron 3", "opacity": 255, "blendMode": "normal" },
+   { "name": "left hand: thumb", "opacity": 255, "blendMode": "normal" },
+   { "name": "left hand: fingers", "opacity": 255, "blendMode": "normal" },
    { "name": "shadow of the target", "opacity": 255, "blendMode": "normal" },
    { "name": "target", "opacity": 255, "blendMode": "normal" },
    { "name": "stars", "opacity": 255, "blendMode": "normal" },
@@ -632,9 +634,7 @@
    { "name": "missile: burst", "opacity": 255, "blendMode": "normal" },
    { "name": "missile: ring", "opacity": 255, "blendMode": "normal" },
    { "name": "missile: pieces", "opacity": 255, "blendMode": "normal" },
-   { "name": "missile: flash", "opacity": 255, "blendMode": "normal" },
-   { "name": "left hand: thumb", "opacity": 255, "blendMode": "normal" },
-   { "name": "left hand: fingers", "opacity": 255, "blendMode": "normal" }
+   { "name": "missile: flash", "opacity": 255, "blendMode": "normal" }
   ],
   "slices": [
   ]

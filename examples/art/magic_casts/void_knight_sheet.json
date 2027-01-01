@@ -483,7 +483,7 @@
  "meta": {
   "app": "https://github.com/dstroy0/reddo",
   "version": "1",
-  "image": "void_knight_sheet.png",
+  "image": "void_knight_sheet.png_half_1.png",
   "format": "RGBA8888",
   "size": { "w": 10320, "h": 7040 },
   "scale": "1",
@@ -541,15 +541,6 @@
    { "name": "pauldron", "opacity": 255, "blendMode": "normal" },
    { "name": "pauldron 2", "opacity": 255, "blendMode": "normal" },
    { "name": "pauldron 3", "opacity": 255, "blendMode": "normal" },
-   { "name": "shadow of the target", "opacity": 255, "blendMode": "normal" },
-   { "name": "target", "opacity": 255, "blendMode": "normal" },
-   { "name": "stars", "opacity": 255, "blendMode": "normal" },
-   { "name": "light of the sweep", "opacity": 255, "blendMode": "normal" },
-   { "name": "what the blade leaves", "opacity": 255, "blendMode": "normal" },
-   { "name": "glow of the blade", "opacity": 255, "blendMode": "normal" },
-   { "name": "blade of the void", "opacity": 255, "blendMode": "normal" },
-   { "name": "hole", "opacity": 255, "blendMode": "normal" },
-   { "name": "pieces", "opacity": 255, "blendMode": "normal" },
    { "name": "near hand: thumb", "opacity": 255, "blendMode": "normal" },
    { "name": "near hand: fingers", "opacity": 255, "blendMode": "normal" },
    { "name": "near: light of the blade", "opacity": 255, "blendMode": "addition" },
@@ -559,7 +550,16 @@
    { "name": "near: pommel", "opacity": 255, "blendMode": "normal" },
    { "name": "near: guard", "opacity": 255, "blendMode": "normal" },
    { "name": "near: eye of the void", "opacity": 255, "blendMode": "normal" },
-   { "name": "near: sword hand", "opacity": 255, "blendMode": "normal" }
+   { "name": "near: sword hand", "opacity": 255, "blendMode": "normal" },
+   { "name": "shadow of the target", "opacity": 255, "blendMode": "normal" },
+   { "name": "target", "opacity": 255, "blendMode": "normal" },
+   { "name": "stars", "opacity": 255, "blendMode": "normal" },
+   { "name": "light of the sweep", "opacity": 255, "blendMode": "normal" },
+   { "name": "what the blade leaves", "opacity": 255, "blendMode": "normal" },
+   { "name": "glow of the blade", "opacity": 255, "blendMode": "normal" },
+   { "name": "blade of the void", "opacity": 255, "blendMode": "normal" },
+   { "name": "hole", "opacity": 255, "blendMode": "normal" },
+   { "name": "pieces", "opacity": 255, "blendMode": "normal" }
   ],
   "slices": [
   ]

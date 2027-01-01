@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-# Write the macro, the GIF and the sheet of each fighter with magic: magic_casts.sh [folder] [name...]. The wizards are in
+# Write the macro, the GIF and the sheets of each fighter with magic: magic_casts.sh [folder] [name...]. The wizards are in
 # magic_casts.py, the warriors in magic_warriors.py, and the knight of the void in magic_knight.py. The folder is examples/art/magic_casts where the caller names none, and the names
 # are all of them.
 set -eu
@@ -23,6 +23,7 @@ one() {
         python -B "$TOOL/art_files.py" "$OUT/$1.macro" "$OUT/$1.gif" 1 8f8c94 < /dev/null & gif=$!
         python -B "$TOOL/art_files.py" "$OUT/$1.macro" "$OUT/$1_sheet.png" 6 < /dev/null
         wait "$gif"
+        python -B "$TOOL/art_files.py" parts "$OUT/$1.macro" "$OUT/$1" 6 < /dev/null
         return
     fi
     local from=magic_casts.py
@@ -30,6 +31,7 @@ one() {
     python -B "$TOOL/$from" "$1" "$OUT/$1.macro"
     python -B "$TOOL/art_files.py" "$OUT/$1.macro" "$OUT/$1.gif" 2 2a2d36 < /dev/null
     python -B "$TOOL/art_files.py" "$OUT/$1.macro" "$OUT/$1_sheet.png" 9 < /dev/null
+    python -B "$TOOL/art_files.py" parts "$OUT/$1.macro" "$OUT/$1" 9 < /dev/null
 }
 
 bad=0

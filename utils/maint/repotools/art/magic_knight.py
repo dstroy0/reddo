@@ -12,10 +12,10 @@ import random
 import sys
 
 import void_knight_animation as knight
-from avatar import mixed
+from avatar import INK, mixed
 from macro_layers import ellipse, frames_of, painted, ribbon, written
 from magic_attack import DARK
-from magic_casts import circling, composed, thrown
+from magic_casts import circling, composed, targets, thrown, worn_after
 from magic_parts import EDGE, drawn, layer, part, ring, smooth, spark
 
 FROM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "examples", "art", "warriors", "void_knight.macro")
@@ -132,8 +132,9 @@ def burst(now):
 
 
 def effects(now):
-    x, lines, dizzy = thrown(now, now - GOES - FLIES, TARGET, GROUND, SIZE, THROWN, "a070f0")
-    out = layer("shadow of the target", painted("5a5862", ellipse(x, GROUND + 2, 50, 8, 28)), 190) + layer("target", lines, outline=EDGE)
+    hit, tint = now - GOES - FLIES, "a070f0"
+    (x, lines, dizzy), white = (thrown(now, hit, TARGET, GROUND, SIZE, THROWN, each) for each in (tint, INK))
+    out = layer("shadow of the target", painted("5a5862", ellipse(x, GROUND + 2, 50, 8, 28)), 190) + targets(white[1], lines, tint, worn_after(hit, 900, 1500), (WIDE, HIGH))
     stars = circling(now, dizzy, SIZE)
     left, glow, blade = wave(now)
     hole, pieces = burst(now)

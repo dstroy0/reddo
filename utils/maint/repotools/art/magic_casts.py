@@ -9,7 +9,7 @@ import math
 import os
 import sys
 
-from avatar import INK, Avatar, mixed
+from avatar import INK, Avatar, body_color, mixed
 from macro_layers import ellipse, frames_of, moved, painted, shift, written
 from magic_attack import DARK, MISSILES, missile
 from magic_elements import SAND
@@ -47,6 +47,21 @@ def schedule():
     return out
 
 
+def targets(white, colored, tint, worn, size):
+    """The layers of the target: the white figure, the figure in the color of the magic, and the color alone for any person.
+
+    `worn` is how much of the color is on him, from 0 to 1.
+    """
+    wide, high = size
+    out = layer("target", white, outline=EDGE) + layer("target in color", colored if worn > 0.01 else [], outline=EDGE if worn > 0.01 else None)
+    return out + body_color(0.62 * worn, (mixed(INK, tint, worn), [(-2, -2), (wide + 2, -2), (wide + 2, high + 2), (-2, high + 2)]))
+
+
+def worn_after(hit, first, last):
+    """How much of the color of the magic is on the figure at a time from the blow."""
+    return 0.85 * (1 - smooth(part(hit, first, last))) if hit > 0 else 0.0
+
+
 def struck(now, tones, home=TARGET, ground=GROUND, tied=0.0):
     """The stick figure at a time in milliseconds from the hit. He sees it come, it throws him back, and he walks to his place again.
 
@@ -71,7 +86,7 @@ def struck(now, tones, home=TARGET, ground=GROUND, tied=0.0):
     eyes, mouth = ("pain", "open") if now < 300 else ("dizzy", "open") if now < 1000 else ("open", "flat")
     who = Avatar(home - gone, ground - hop, size, arms=arms, feet=feet, lean=-0.34 * back + 0.10 * math.sin(now / 130) * limp * (now > 300), tilt=0.12 * math.sin(now / 130 + 1) * limp,
                  sink=8 * limp * smooth(part(now, 200, 420)), look=1.6 if now > 1000 else 0.0, eyes=eyes, mouth=mouth, thick=2.9)
-    return who, mixed(INK, tones[2], 0.85 * (1 - smooth(part(now, 500, 1300))))
+    return who, mixed(INK, tones[2], worn_after(now, 500, 1300))
 
 
 def thrown(now, hit, home, ground, size, far, tint):
@@ -80,7 +95,7 @@ def thrown(now, hit, home, ground, size, far, tint):
     `hit` is the time from the blow. It gives his place, his lines, and the place of the stars over his head.
     """
     breath, words = math.sin(now / 260), dict(size=size, thick=4.4 * size / 2.3)
-    tone = mixed(INK, tint, 0.85 * (1 - smooth(part(hit, 900, 1500))) * (hit > 0))
+    tone = mixed(INK, tint, worn_after(hit, 900, 1500))
     if hit < 0:
         comes = smooth(part(hit, -640, -330))
         up = (26 + 34 * comes, 14 + 146 * comes)
@@ -129,7 +144,7 @@ def effects(now, look):
     """The layers of the figure and of the missile, at a time in milliseconds from the start of the missile."""
     hit = now - HITS * LASTS
     who, tone = struck(hit, look["tones"])
-    out = layer("shadow of the target", painted("191a24", ellipse(who.x, GROUND + 1, 30, 5, 24)), 150) + layer("target", who.lines(tone), outline=EDGE)
+    out = layer("shadow of the target", painted("191a24", ellipse(who.x, GROUND + 1, 30, 5, 24)), 150) + targets(who.lines(), who.lines(tone), look["tones"][2], worn_after(hit, 500, 1300), (WIDE, HIGH))
     t = now / LASTS
     lines = missile(t, round(now / 45), **look) if 0 < t < 1 else []
     names = [each[6:] for each in missile(0.5, 0, **look) if each.startswith("layer ")]
@@ -168,6 +183,8 @@ def composed(title, size, left, frames, times, effects):
             for part_name, lines in frames[number - 1]:
                 if part_name:
                     out += ['select-layer "%s"' % part_name] + moved([each for each in lines if not each.startswith(("frame-duration", "new-tag"))], shift(left, 0))
+        # a new layer goes above the layer of the last stroke, and the effects are above all layers of the fighter
+        out += [] if made else ['select-layer "%s"' % order[-1]]
         for each in drawn:
             if each.startswith("layer "):
                 out.append(("select-layer " if made else "new-layer ") + '"%s"' % each[6:])
@@ -176,7 +193,8 @@ def composed(title, size, left, frames, times, effects):
             else:
                 out.append(each)
         made = True
-    return out
+    # the color with no shape is for other persons, and the picture of the stick figure does not show it
+    return out + ['select-layer "body color"', "toggle-visibility"]
 
 
 def macro(name):

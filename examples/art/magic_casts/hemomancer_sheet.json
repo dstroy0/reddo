@@ -648,6 +648,8 @@
    { "name": "front head of the staff", "opacity": 255, "blendMode": "normal" },
    { "name": "front drips", "opacity": 255, "blendMode": "normal" },
    { "name": "front flare", "opacity": 255, "blendMode": "normal" },
+   { "name": "front burst", "opacity": 255, "blendMode": "normal" },
+   { "name": "front ring", "opacity": 255, "blendMode": "normal" },
    { "name": "shadow of the target", "opacity": 255, "blendMode": "normal" },
    { "name": "target", "opacity": 255, "blendMode": "normal" },
    { "name": "missile: trail", "opacity": 255, "blendMode": "normal" },
@@ -658,9 +660,7 @@
    { "name": "missile: burst", "opacity": 255, "blendMode": "normal" },
    { "name": "missile: ring", "opacity": 255, "blendMode": "normal" },
    { "name": "missile: pieces", "opacity": 255, "blendMode": "normal" },
-   { "name": "missile: flash", "opacity": 255, "blendMode": "normal" },
-   { "name": "front burst", "opacity": 255, "blendMode": "normal" },
-   { "name": "front ring", "opacity": 255, "blendMode": "normal" }
+   { "name": "missile: flash", "opacity": 255, "blendMode": "normal" }
   ],
   "slices": [
   ]

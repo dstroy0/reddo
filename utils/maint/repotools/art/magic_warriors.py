@@ -11,9 +11,10 @@ import os
 import random
 import sys
 
+from avatar import INK
 from macro_layers import ellipse, frames_of, moved, painted, ribbon, written
 from magic_attack import missile
-from magic_casts import circling, composed, struck, thrown
+from magic_casts import circling, composed, struck, targets, thrown, worn_after
 from magic_elements import FIRE, HOLY, ICE, STORM
 from magic_parts import EDGE, layer, part, ring, smooth, spark
 
@@ -181,12 +182,14 @@ def macro(name):
     def effects(now):
         hit, tones, over_head, cord = now - goes - FLIES, look["tones"], None, []
         if who.get("heavy"):
-            x, lines, over_head = thrown(now, hit, HOME, ground, SIZE, 98, tones[2])
+            (x, lines, over_head), (_, white, _) = (thrown(now, hit, HOME, ground, SIZE, 98, each) for each in (tones[2], INK))
+            worn = worn_after(hit, 900, 1500)
         else:
             figure, tone = struck(hit, tones, HOME, ground, (1 - part(hit, 1000, 1180)) * (hit > 0) if who.get("ties") else 0.0)
+            white, worn = figure.lines(), worn_after(hit, 500, 1300)
             x, lines, cord = figure.x, figure.lines(tone), cords(hit, figure, ground) if who.get("ties") else []
         stars = circling(now, over_head, SIZE)
-        out = layer("shadow of the target", painted("191a24", ellipse(x, ground + 1, 30, 5, 24)), 150) + layer("target", lines, outline=EDGE) + layer("stars", stars, outline=EDGE if stars else None)
+        out = layer("shadow of the target", painted("191a24", ellipse(x, ground + 1, 30, 5, 24)), 150) + targets(white, lines, tones[2], worn, (LEFT + wide, high)) + layer("stars", stars, outline=EDGE if stars else None)
         if who.get("ties"):
             out += layer("cord round the target", cord)
         if swing:
