@@ -36,8 +36,8 @@ static int made(const PixelCommandCfg *args)
     const int width = pixel_word_number(args, 0u, NEW_SIDE);
     const int height = pixel_word_number(args, 1u, width);
     const int frames = pixel_word_number(args, 2u, 1);
-    if (!pixel_words_good(args) || (width < 1) || (height < 1) || (frames < 1) || (width > (int)PIXEL_SIDE) ||
-        (height > (int)PIXEL_SIDE))
+    if (!pixel_words_good(args) || (width < 1) || (height < 1) || (frames < 1) ||
+        !pixel_sides_good((unsigned int)width, (unsigned int)height))
     {
         return studio_refused(args->studio, STUDIO_SAY_WORDS, args->name);
     }

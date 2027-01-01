@@ -23,7 +23,7 @@ static unsigned int atlas_frame_drawn(void *context, unsigned int at, Raster *ra
     // Explicit cast reads the context as the atlas that the pack got
     const PixelAtlas *const made = (const PixelAtlas *)context;
     const PixelSprite *const sprite = made->args->sprite;
-    // the sides of a sprite are PIXEL_SIDE at most
+    // the sides of a sprite are PIXEL_SIDE at most, and an int holds them
     pixel_render(sprite, at, EMBED_NULL, PIXEL_NONE, raster, (Rect){0, 0, (int)sprite->width, (int)sprite->height});
     return REDDO2D_READ;
 }

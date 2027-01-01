@@ -878,7 +878,7 @@ static int asset_project_pixels(void *context, const char *path, Raster *raster)
         asset_project_path(((const AssetFolder *)context)->path, path, &up, whole) &&
         (EMBED_CALL(reddo2d_image_file.sized, Reddo2dImageFileCfg, .path = whole, .width_out = &raster->width,
                     .height_out = &raster->height, .owner = g_reddo_owner) == REDDO2D_READ);
-    // a side of an image is REDDO2D_PNG_SIDE at most, and its bytes fit a size
+    // a side of an image is PNG_SIDE_MAX at most, and its bytes fit a size
     raster->pixels = found ? (Color *)g_platform_guard->temporary_buf_alloc(
                                  (embed_word)raster->width * raster->height * EMBED_SIZEOF(Color), g_reddo_owner)
                            : EMBED_NULL;

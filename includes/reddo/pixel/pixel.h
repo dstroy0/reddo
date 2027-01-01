@@ -22,7 +22,11 @@
 
 #define PIXEL_NAME 64u
 #define PIXEL_TEXT 128u
-#define PIXEL_SIDE 16384u
+// The most pixels of a side of a sprite. A file of Aseprite, of TGA, of PCX or of FLC has two bytes for a side, and they
+// hold no more. Then the most pixels of a frame, and the rows of the tallest image, one with many tiles
+#define PIXEL_SIDE 65535u
+#define PIXEL_PIXELS 268435456ULL
+#define PIXEL_TALL 1048576u
 #define PIXEL_COLORS 256u
 #define PIXEL_NONE 0xffffffffu
 
@@ -418,6 +422,8 @@ EMBED_INLINE Color pixel_lanes_color(embed_u64 lanes)
 
 // ---- pixel_sprite.c ----
 
+// 1 where a sprite can have these sides: from 1 to PIXEL_SIDE each, and PIXEL_PIXELS in a frame at the most
+int pixel_sides_good(unsigned int width, unsigned int height);
 PixelSprite *pixel_sprite_made(unsigned int width, unsigned int height, unsigned int mode);
 PixelSprite *pixel_sprite_copied(const PixelSprite *sprite);
 void pixel_sprite_free(PixelSprite *sprite);

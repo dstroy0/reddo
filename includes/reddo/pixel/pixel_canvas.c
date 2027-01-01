@@ -102,7 +102,7 @@ int pixel_reshaped(PixelSprite *sprite, const PixelReshape *shape)
 {
     PixelSprite sides = *sprite;
     sides_changed(&sides, shape);
-    if ((sides.width == 0u) || (sides.height == 0u) || (sides.width > PIXEL_SIDE) || (sides.height > PIXEL_SIDE))
+    if (!pixel_sides_good(sides.width, sides.height))
     {
         return 0;
     }

@@ -314,19 +314,20 @@ static Color color_at(int x, int y)
 }
 
 // The largest canvas costs what is on it. Two strokes at its two ends have two blocks, and a fill of the rest has one
-static void huge_checked(void)
+static void huge_checked(unsigned int width, unsigned int height)
 {
-    const int end = (int)PIXEL_SIDE - 1;
-    begun(PIXEL_SIDE, PIXEL_SIDE, STUDIO_PENCIL);
+    const int end = (int)width - 1;
+    const int foot = (int)height - 1;
+    begun(width, height, STUDIO_PENCIL);
     dragged(0u, 0, 0, 9, 0, 0u);
-    dragged(0u, end, end, end - 9, end, 0u);
+    dragged(0u, end, foot, end - 9, foot, 0u);
     check_that(blocks_counted() == 2u, "two strokes on the largest canvas have two blocks");
-    check_that((color_at(9, 0) == RED) && (color_at(10, 0) == 0u) && (color_at(end, end) == RED),
+    check_that((color_at(9, 0) == RED) && (color_at(10, 0) == 0u) && (color_at(end, foot) == RED),
                "both strokes are where they went");
     s_studio.tool = STUDIO_BUCKET;
-    dragged(2u, end / 2, end / 2, end / 2, end / 2, 0u);
-    check_that((color_at(10, 0) == BLUE) && (color_at(0, end) == BLUE) && (color_at(9, 0) == RED) &&
-                   (color_at(end, end) == RED),
+    dragged(2u, end / 2, foot / 2, end / 2, foot / 2, 0u);
+    check_that((color_at(10, 0) == BLUE) && (color_at(0, foot) == BLUE) && (color_at(9, 0) == RED) &&
+                   (color_at(end, foot) == RED),
                "a fill goes round both strokes");
     const PixelImage *const image = pixel_cel(studio_sprite(&s_studio), 0u, 0u).image;
     const unsigned int columns = image->columns;
@@ -407,7 +408,9 @@ int program_main(int word_count, char **words)
     modes_checked();
     tiles_checked();
     empties_checked();
-    huge_checked();
+    huge_checked(16384u, 16384u);
+    // the blocks of a fill are one block where the sides are whole blocks
+    huge_checked(PIXEL_SIDE - (PIXEL_SIDE % PIXEL_BLOCK), 4096u);
     blocks_checked();
     frames_checked();
     studio_ended(&s_studio);

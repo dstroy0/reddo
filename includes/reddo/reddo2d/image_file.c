@@ -176,8 +176,9 @@ unsigned int reddo2d_image_file_sized(const Reddo2dImageFileCfg *args)
         *args->width_out = image_number(head + IMAGE_WIDTH);
         *args->height_out = image_number(head + IMAGE_HEIGHT);
     }
-    const int sides = (*args->width_out != 0u) && (*args->height_out != 0u) && (*args->width_out <= REDDO2D_PNG_SIDE) &&
-                      (*args->height_out <= REDDO2D_PNG_SIDE);
+    const int sides = (*args->width_out != 0u) && (*args->height_out != 0u) && (*args->width_out <= PNG_SIDE_MAX) &&
+                      (*args->height_out <= PNG_SIDE_MAX) &&
+                      (((unsigned long long)*args->width_out * *args->height_out) <= PNG_WRITE_PIXELS);
     return sides ? REDDO2D_READ : REDDO2D_RANGE;
 }
 
@@ -197,7 +198,7 @@ unsigned int reddo2d_image_file_read(const Reddo2dImageFileCfg *args)
     }
     Raster *const raster = args->raster;
     Raster whole = *raster;
-    // a side is REDDO2D_PNG_SIDE at most, and the product is far inside 64 bits
+    // the product of two sides is far inside 64 bits
     const unsigned long long room = (unsigned long long)raster->width * raster->height;
     const unsigned int read =
         (end->kind == IMAGE_WEBP) ? EMBED_CALL(formats_webp.read, WebpCfg, .file = cell, .file_bytes = size,

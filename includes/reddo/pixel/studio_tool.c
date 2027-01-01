@@ -1172,7 +1172,8 @@ void studio_moved(Studio *studio, int x, int y, unsigned int mods)
         int down = stroke->point[3] - stroke->point[1];
         if ((mods & STUDIO_MOD_SHIFT) != 0u)
         {
-            const int wide = (across * across) >= (down * down);
+            // a product of two sides does not fit an int
+            const int wide = ((embed_i64)across * across) >= ((embed_i64)down * down);
             across = wide ? across : 0;
             down = wide ? 0 : down;
         }

@@ -272,7 +272,7 @@ static unsigned int unpack_page(AtlasUnpack *unpack, unsigned int at)
     {
         return unpack_refused(args, path, answer);
     }
-    // a side of a page is REDDO2D_PNG_SIDE at most, and its bytes fit a size
+    // a side of a page is PNG_SIDE_MAX at most, and its bytes fit a size
     unpack->page.pixels = g_platform_guard->temporary_buf_alloc(
         (embed_word)unpack->page.width * unpack->page.height * EMBED_SIZEOF(Color), args->owner);
     if (unpack->page.pixels == EMBED_NULL)

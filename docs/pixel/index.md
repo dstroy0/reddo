@@ -64,7 +64,8 @@ tools go on working.
 
 A command that needs words opens a field for them. Its keys do the same: `C` asks for the size of the canvas.
 
-A canvas goes up to 16384 pixels on each side, and an empty canvas of that size costs no more than a small one. The
+A canvas goes up to 65535 pixels on a side and up to 268,435,456 pixels in a frame, which is 16384 by 16384. An empty
+canvas of that size costs no more than a small one. The
 studio keeps the pixels in blocks of 64 by 64, and a block with no pixel in it takes no memory. The history has only the
 blocks that an edit changed. An export and a save write each pixel of the picture, and thus a very large picture takes
 more time and memory there.

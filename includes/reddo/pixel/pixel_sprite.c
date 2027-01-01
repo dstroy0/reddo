@@ -170,9 +170,15 @@ static void table_closed(PlatformArray *table, unsigned long long at, unsigned l
     (void)platform_array_counted(table, table->count - count);
 }
 
+int pixel_sides_good(unsigned int width, unsigned int height)
+{
+    return (width != 0u) && (height != 0u) && (width <= PIXEL_SIDE) && (height <= PIXEL_SIDE) &&
+           (((unsigned long long)width * height) <= PIXEL_PIXELS);
+}
+
 PixelSprite *pixel_sprite_made(unsigned int width, unsigned int height, unsigned int mode)
 {
-    if ((width == 0u) || (height == 0u) || (width > PIXEL_SIDE) || (height > PIXEL_SIDE))
+    if (!pixel_sides_good(width, height))
     {
         return EMBED_NULL;
     }

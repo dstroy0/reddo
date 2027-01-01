@@ -409,7 +409,7 @@ void pixel_cover_ellipse(PixelCover *cover, const PixelBrush *brush, const Pixel
         pixel_cover_rect(cover, brush, repeat, rect, filled);
         return;
     }
-    // The walk of Zingl over the ellipse in a rectangle. The terms are products of three sides of 16384 at the most,
+    // The walk of Zingl over the ellipse in a rectangle. The terms are products of three sides of 65535 at the most,
     // which 64 bits hold
     const long long a = rect.width - 1;
     const long long b = rect.height - 1;

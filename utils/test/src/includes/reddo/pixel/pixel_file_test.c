@@ -332,6 +332,35 @@ static void merge_checked(void)
     pixel_sprite_free(sprite);
 }
 
+// A frame of the longest side goes through the formats that hold it. A longer side, and a frame of too many pixels, make
+// no sprite. A format whose field does not hold a side refuses the file
+static void sides_checked(void)
+{
+    static const char *const s_long[] = {"long.aseprite", "long.rpx", "long.png", "long.tga", "long.qoi"};
+    PixelSprite *const sprite = pixel_sprite_plain(PIXEL_SIDE, 2u, PIXEL_RGB, 1u);
+    PixelImage *const image = pixel_image_made(PIXEL_SIDE, 2u, 0u);
+    pixel_image_put(image, 0, 0, 0xff112233u);
+    pixel_image_put(image, (int)PIXEL_SIDE - 1, 1, 0xff445566u);
+    pixel_cel_put(sprite, 0u, 0u, image, 0, 0);
+    const PixelExport how = {.scale = 1u, .layer = PIXEL_NONE};
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_long) / EMBED_SIZEOF(s_long[0])); at += 1u)
+    {
+        PixelSprite *const read =
+            pixel_file_written(sprite, path_of(s_long[at]), &how) ? pixel_file_read(path_of(s_long[at])) : EMBED_NULL;
+        check_that(frames_equal(sprite, read), s_long[at]);
+        pixel_sprite_free(read);
+    }
+    const PixelExport twice = {.scale = 2u, .layer = PIXEL_NONE};
+    check_that(!pixel_file_written(sprite, path_of("long.pcx"), &how), "a PCX has no pitch of 65536");
+    check_that(!pixel_file_written(sprite, path_of("twice.tga"), &twice), "a TGA has no side of 131070");
+    pixel_sprite_free(sprite);
+    check_that(pixel_sides_good(PIXEL_SIDE, 4096u) && pixel_sides_good(16384u, 16384u), "a frame of the most pixels");
+    check_that(!pixel_sides_good(PIXEL_SIDE + 1u, 1u) && !pixel_sides_good(1u, PIXEL_SIDE + 1u) &&
+                   !pixel_sides_good(16385u, 16384u) && !pixel_sides_good(0u, 1u),
+               "a side or a frame past the most");
+    check_that(pixel_sprite_made(40000u, 40000u, PIXEL_RGB) == EMBED_NULL, "no sprite of too many pixels");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -341,6 +370,7 @@ int program_main(int word_count, char **words)
     rules_checked();
     palettes_checked();
     formats_checked();
+    sides_checked();
     whole_checked("whole.aseprite");
     whole_checked("whole.sprite");
     whole_checked("whole.rpx");

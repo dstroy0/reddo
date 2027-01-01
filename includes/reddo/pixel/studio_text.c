@@ -136,7 +136,8 @@ static int character_drawn(TextPage *page, unsigned int code)
     page->pen += page->smooth ? step : arith_floor_f32(step + 0.5f);
     FontMask mask;
     EMBED_CALL(font_contours.rasterize, FontContoursCfg, .contours = page->contours, .mask_bits = &mask);
-    if ((mask.width == 0ULL) || (mask.width > PIXEL_SIDE) || (mask.height > PIXEL_SIDE))
+    if ((mask.width == 0ULL) || (mask.width > PIXEL_SIDE) || (mask.height > PIXEL_SIDE) ||
+        ((mask.width * mask.height) > PIXEL_PIXELS))
     {
         return mask.width == 0ULL;
     }
@@ -205,8 +206,8 @@ int studio_text_put(Studio *studio, const char *text, int x, int y)
     }
     const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = STUDIO_VALUE);
     const int measured = text_walked(&page, text, length);
-    const int fits = measured && page.whole && ((page.right - page.left) <= (int)PIXEL_SIDE) &&
-                     ((page.bottom - page.top) <= (int)PIXEL_SIDE);
+    const int fits = measured && page.whole && (page.right > page.left) && (page.bottom > page.top) &&
+                     pixel_sides_good((unsigned int)(page.right - page.left), (unsigned int)(page.bottom - page.top));
     if (!fits)
     {
         page_closed(&page);

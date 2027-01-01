@@ -21,7 +21,7 @@ int reddo2d_image_file_shadowed(const Reddo2dImageFileCfg *args);
 // The size of the image at `path` in pixels, into `width_out` and `height_out`. The answer is REDDO2D_READ, or:
 // - REDDO2D_NAME_UNKNOWN for a file that does not open.
 // - REDDO2D_UNREAD for a file that is of none of the three kinds.
-// - REDDO2D_RANGE for a side of 0 or past REDDO2D_PNG_SIDE, and REDDO2D_NO_CELL
+// - REDDO2D_RANGE for a side of 0 or past PNG_SIDE_MAX, or an image past PNG_WRITE_PIXELS, and REDDO2D_NO_CELL
 unsigned int reddo2d_image_file_sized(const Reddo2dImageFileCfg *args);
 // The image at `path` read over the whole of `raster`, which has the size of the image. The colors are straight, or
 // carry their alpha where `premultiplied` is 1. The cell of the file comes from `owner` on the temporary tier, and goes

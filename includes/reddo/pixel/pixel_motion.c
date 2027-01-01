@@ -608,6 +608,10 @@ static int fli_frame_put(PlatformText *out, const PixelSprite *indexed, const Pi
 
 int pixel_fli_written(const PixelSprite *sprite, const PixelExport *how, PlatformText *out)
 {
+    if (((sprite->width * how->scale) > PIXEL_SIDE) || ((sprite->height * how->scale) > PIXEL_SIDE))
+    {
+        return 0;
+    }
     // a file has places of a palette, and thus a copy of the sprite goes to that mode
     PixelSprite *const indexed = pixel_sprite_copied(sprite);
     int whole = (indexed != EMBED_NULL) && pixel_mode_changed(indexed, PIXEL_INDEXED, PIXEL_DITHER_NONE, PIXEL_COLORS);

@@ -222,7 +222,7 @@ static void folder_image_named(const FolderWalk *walk, const Reddo2dPackSettings
 static unsigned int folder_file_read(const char *path, unsigned int width, unsigned int height,
                                      unsigned int premultiplied, const CellOwner *owner, Raster *raster)
 {
-    // a side of an image is REDDO2D_PNG_SIDE at most, and its bytes fit a size
+    // a side of an image is PNG_SIDE_MAX at most, and its bytes fit a size
     *raster = (Raster){.width = width, .height = height};
     raster->pixels = g_platform_guard->temporary_buf_alloc((embed_word)width * height * EMBED_SIZEOF(Color), owner);
     if (raster->pixels == EMBED_NULL)

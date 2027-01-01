@@ -233,8 +233,7 @@ static int bitmap_head_read(const SimpleFile *file, unsigned long long at, unsig
     const int packs = (map->packed == BITMAP_PLAIN) || masked || ((map->packed == BITMAP_RUNS) && (map->depth == 8u));
     const int depths = (map->depth == 1u) || (map->depth == 4u) || (map->depth == 8u) || (map->depth == 16u) ||
                        (map->depth == 24u) || (map->depth == 32u);
-    if ((head < 40u) || !packs || !depths || (map->width == 0u) || (map->width > PIXEL_SIDE) || (map->height == 0u) ||
-        (map->height > PIXEL_SIDE))
+    if ((head < 40u) || !packs || !depths || !pixel_sides_good(map->width, map->height))
     {
         return 0;
     }
@@ -597,6 +596,11 @@ static int rows_put(PlatformText *out, const PixelPlain *image, int up)
 
 static int bitmap_put(PlatformText *out, const PixelPlain *image)
 {
+    // the head has the bytes of the file in 32 bits, and an export at a large scale can go past them
+    if (((unsigned long long)image->width * image->height) > PIXEL_PIXELS)
+    {
+        return 0;
+    }
     const unsigned int bytes = image->width * image->height * 4u;
     // the header of the version 4, whose masks say that the pixels have an alpha
     mmgr_line_put(&out->line, pixel_word(PIXEL_WORDS_MARK, PIXEL_MARK_BMP));
@@ -629,6 +633,10 @@ static int bitmap_put(PlatformText *out, const PixelPlain *image)
 
 static int targa_put(PlatformText *out, const PixelPlain *image)
 {
+    if ((image->width > PIXEL_SIDE) || (image->height > PIXEL_SIDE))
+    {
+        return 0;
+    }
     pixel_number_put(out, 0x00020000u, 8u);
     pixel_number_put(out, 0u, 4u);
     pixel_number_put(out, image->width, 2u);
@@ -661,6 +669,11 @@ static void paint_row_put(PlatformText *out, const embed_u32 *row, unsigned int 
 static int paint_put(PlatformText *out, const PixelPlain *image)
 {
     const unsigned int pitch = (image->width + 1u) & ~1u;
+    // the pitch is an even number, and its two bytes hold no 65536
+    if ((pitch > PIXEL_SIDE) || (image->height > PIXEL_SIDE))
+    {
+        return 0;
+    }
     pixel_number_put(out, 0x0801050au, 8u);
     pixel_number_put(out, image->width - 1u, 2u);
     pixel_number_put(out, image->height - 1u, 2u);

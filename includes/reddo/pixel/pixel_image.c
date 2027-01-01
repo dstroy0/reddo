@@ -152,7 +152,7 @@ void pixel_name_put(char *to, unsigned int room, const char *from)
 
 static PixelPlain *plain_made(unsigned int width, unsigned int height, void *(*taken)(unsigned long long bytes))
 {
-    if ((width == 0u) || (height == 0u) || (width > PIXEL_SIDE) || (height > (PIXEL_SIDE * 64u)))
+    if ((width == 0u) || (height == 0u) || (width > PIXEL_SIDE) || (height > PIXEL_TALL))
     {
         return EMBED_NULL;
     }
@@ -292,7 +292,7 @@ static int grid_whole(const PixelImage *image)
 static PixelImage *image_taken(unsigned int width, unsigned int height, embed_u32 word, unsigned int work,
                                const BlockGrid *grid)
 {
-    if ((width == 0u) || (height == 0u) || (width > PIXEL_SIDE) || (height > (PIXEL_SIDE * 64u)))
+    if ((width == 0u) || (height == 0u) || (width > PIXEL_SIDE) || (height > PIXEL_TALL))
     {
         return EMBED_NULL;
     }
