@@ -789,7 +789,7 @@ static int edit_time_at(EditWalk *walk, unsigned int line, EditTime *time)
     while (walk->whole && !found && (at > walk->animation->line))
     {
         const StatementLine read = edit_line_read(walk, at);
-        found = statement_begins(read, "time");
+        found = skeleton_begins(read, SKELETON_RULES_TIME);
         if (found)
         {
             walk->whole = walk->whole && edit_time_read(read, time);
@@ -803,7 +803,7 @@ static int edit_time_at(EditWalk *walk, unsigned int line, EditTime *time)
     }
     time->end = line + ((line == time->line) ? 1u : 0u);
     while (walk->whole && (time->end < walk->animation->end_line) &&
-           !statement_begins(edit_line_read(walk, time->end), "time"))
+           !skeleton_begins(edit_line_read(walk, time->end), SKELETON_RULES_TIME))
     {
         time->end += 1u;
     }
@@ -879,7 +879,8 @@ static unsigned int edit_home_split(EditWalk *walk, EditHome *home, const EditAt
     {
         const int ends = line == home->time.end;
         const StatementLine read = ends ? (StatementLine){.text = "", .length = 0u} : edit_line_read(walk, line);
-        const int under = (read.length == 0u) || (read.text[0] == ';') || statement_begins(read, "vertices");
+        const int under =
+            (read.length == 0u) || (read.text[0] == ';') || (skeleton_line_list(read) == SKELETON_LIST_VERTICES);
         if ((ends || !under) && (statement != 0u))
         {
             const unsigned int size = (unsigned int)platform_text_size(&walk->taken);
@@ -1139,7 +1140,7 @@ static void edit_time_put(EditWalk *walk, const EditHome *home, const EditAt *go
         StatementWord words[REDDO2D_WORDS] = {{EMBED_NULL, 0u}};
         unsigned int count_read = 0u;
         (void)statement_words_split(read.text, read.length, words, &count_read);
-        mmgr_line_put(&walk->put.line, "time ");
+        skeleton_statement_put(&walk->put.line, SKELETON_RULES_TIME);
         (void)mmgr_line_put_n(&walk->put.line, words[1].text, words[1].length);
         dopesheet_time_curve_put(&walk->put.line, &leader->entry);
         edit_run_put(walk, time->line, 1u, from, (unsigned int)platform_text_size(&walk->taken) - from, 1u, begun);

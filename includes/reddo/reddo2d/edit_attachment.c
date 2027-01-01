@@ -17,9 +17,9 @@
 // for a type that New does not make
 static const char *new_stem(unsigned int type)
 {
-    static const char *const s_stems[REDDO2D_ATTACHMENT_PLACEHOLDER] = {EMBED_NULL, "boundingbox", "point", "clipping",
-                                                                        EMBED_NULL, EMBED_NULL,    "path"};
-    return (type < REDDO2D_ATTACHMENT_PLACEHOLDER) ? s_stems[type] : EMBED_NULL;
+    const int made = (type == REDDO2D_ATTACHMENT_BOUNDINGBOX) || (type == REDDO2D_ATTACHMENT_POINT) ||
+                     (type == REDDO2D_ATTACHMENT_CLIPPING) || (type == REDDO2D_ATTACHMENT_PATH);
+    return made ? skeleton_code_word(SKELETON_WORDS_TYPE, type) : EMBED_NULL;
 }
 
 void edit_part_found(const Reddo2dEditCfg *args, EditPart *part, int takes)
@@ -77,8 +77,9 @@ unsigned int edit_slot_line(const Reddo2dSkeleton *skeleton)
 
 unsigned int edit_default_line(const Reddo2dSkeleton *skeleton, int *held)
 {
-    const unsigned int plain = EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = skeleton,
-                                          .name = "default", .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_SKIN));
+    const unsigned int plain =
+        EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = skeleton,
+                   .name = skeleton_word(SKELETON_WORD_DEFAULT), .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_SKIN));
     *held = (plain != REDDO2D_NONE) && (REDDO2D_SKELETON_KIND(plain) == REDDO2D_SKELETON_SKIN);
     if (*held)
     {
@@ -117,9 +118,9 @@ static int box_slot_put(const Reddo2dEditCfg *args, const EditPart *part, const 
     {
         return edit_slot_shown_put(args, part, name);
     }
-    mmgr_line_put(args->out, "slot ");
+    skeleton_statement_put(args->out, SKELETON_RULES_SLOT);
     statement_name_put(args->out, chain);
-    mmgr_line_put(args->out, " attachment ");
+    skeleton_key_word_put(args->out, SKELETON_RULES_SLOT, STATEMENT_NAME, 0u);
     statement_name_put(args->out, name);
     mmgr_line_ch(args->out, '\n');
     return 1;
@@ -149,23 +150,26 @@ static void new_link_put(const Reddo2dEditCfg *args, const Reddo2dAttachment *so
 {
     VerbaLinea *const out = args->out;
     const char *const skin = args->skeleton_read->skins[source->skin].name;
-    mmgr_line_put(out, "linkedmesh parent ");
+    mmgr_line_put(out, skeleton_code_word(SKELETON_WORDS_TYPE, REDDO2D_ATTACHMENT_LINKEDMESH));
+    skeleton_key_word_put(out, SKELETON_RULES_LINKED, STATEMENT_TEXT, REDDO2D_LINKED_PARENT);
     statement_name_put(out, source->name);
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = skin, .other = "default", .cap = REDDO2D_CHAIN_BYTES) ==
-        EMBED_FALSE)
+    if (!skeleton_default_skin(skin))
     {
-        mmgr_line_put(out, " skin ");
+        skeleton_key_word_put(out, SKELETON_RULES_LINKED, STATEMENT_TEXT, REDDO2D_LINKED_SKIN);
         statement_name_put(out, skin);
     }
-    mmgr_line_put(out, " path ");
+    skeleton_key_word_put(out, SKELETON_RULES_LINKED, STATEMENT_NAME, 0u);
     statement_name_put(out, source->path);
-    static const char *const s_sides[2] = {" width", " height"};
+    _Static_assert(REDDO2D_ATTACHMENT_HEIGHT == (REDDO2D_ATTACHMENT_WIDTH + 1u),
+                   "edit_attachment.c: the height stands after the width");
     const double sides[2] = {source->value[REDDO2D_ATTACHMENT_WIDTH], source->value[REDDO2D_ATTACHMENT_HEIGHT]};
     for (unsigned int side = 0u; side < 2u; side += 1u)
     {
         if (sides[side] != 0.0)
         {
-            mmgr_line_put(out, s_sides[side]);
+            mmgr_line_ch(out, ' ');
+            mmgr_line_put(out,
+                          skeleton_key_word(SKELETON_RULES_LINKED, STATEMENT_NUMBER, REDDO2D_ATTACHMENT_WIDTH + side));
             // a side of an image is far inside the range of a float
             edit_number_put(out, (float)sides[side], EDIT_PLACE);
         }
@@ -186,8 +190,11 @@ static unsigned int new_link_line(const Reddo2dEditCfg *args, const Reddo2dAttac
 static void box_attachment_put(const Reddo2dEditCfg *args, const char *chain, int held)
 {
     VerbaLinea *const out = args->out;
-    mmgr_line_put(out, held ? "" : "skin default\n");
-    mmgr_line_put(out, "attachment ");
+    if (!held)
+    {
+        skeleton_default_skin_put(out);
+    }
+    skeleton_statement_put(out, SKELETON_RULES_ATTACHMENT);
     statement_name_put(out, chain);
     mmgr_line_ch(out, ' ');
     const Reddo2dAttachment *const source = new_source(args);
@@ -200,7 +207,10 @@ static void box_attachment_put(const Reddo2dEditCfg *args, const char *chain, in
         mmgr_line_put(out, new_stem(args->options));
     }
     mmgr_line_ch(out, '\n');
-    mmgr_line_put(out, held ? "" : "end\n");
+    if (!held)
+    {
+        skeleton_end_put(out);
+    }
 }
 
 // The chain of the `slot` into `chain`, and the name of the attachment in it into `name`. The chain of the attachment
@@ -265,7 +275,7 @@ int reddo2d_edit_bone_slot_made(const Reddo2dEditCfg *args)
     edit_part_found(args, &slot, 0);
     const EditPart *const parts[2] = {&slot, &slot};
     edit_part_led(args, parts, 0u);
-    mmgr_line_put(args->out, "slot ");
+    skeleton_statement_put(args->out, SKELETON_RULES_SLOT);
     statement_name_put(args->out, chain);
     mmgr_line_ch(args->out, '\n');
     edit_parts_ended(args, parts);

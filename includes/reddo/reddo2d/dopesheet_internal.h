@@ -6,6 +6,7 @@
 #ifndef REDDO2D_DOPESHEET_INTERNAL_H
 #define REDDO2D_DOPESHEET_INTERNAL_H
 #include "dopesheet.h"
+#include "skeleton_word.h"
 #include "statement.h"
 
 // the number `number` onto `out` at REDDO2D_DOPESHEET_TICKS places after the point, with no sign of a rounded 0

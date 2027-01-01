@@ -16,8 +16,8 @@
 #include "memoria_operor/memoria_operor.h"
 
 // the stems of the names of a new skin and a new skin placeholder
-#define SKIN_STEM "skin"
-#define PLACEHOLDER_STEM "placeholder"
+#define SKIN_STEM skeleton_statement_word(SKELETON_RULES_SKIN)
+#define PLACEHOLDER_STEM skeleton_statement_word(SKELETON_RULES_PLACEHOLDER)
 
 // The first line of a statement in `records` past the line `after` and before the line `before`, else `before`. Each
 // record is `size` bytes, and its line is at `line_at` bytes from its start
@@ -96,9 +96,10 @@ int reddo2d_edit_skin_made(const Reddo2dEditCfg *args)
     {
         return 0;
     }
-    mmgr_line_put(args->out, "skin ");
+    skeleton_statement_put(args->out, SKELETON_RULES_SKIN);
     statement_name_put(args->out, name);
-    mmgr_line_put(args->out, "\nend\n");
+    mmgr_line_ch(args->out, '\n');
+    skeleton_end_put(args->out);
     *args->lines_out = edit_skin_line(skeleton);
     return mmgr_line_ok(args->out) ? 1 : 0;
 }
@@ -142,11 +143,11 @@ unsigned int edit_attachment_end(const Reddo2dEditCfg *args, unsigned int at, un
     {
         const StatementLine line = statement_line(args->text, args->length, next);
         const int said = (line.length != 0u) && (line.text[0] != ';');
-        const int ends = said && statement_begins(line, "end");
+        const int ends = said && skeleton_begins(line, SKELETON_RULES_END);
         next = edit_text_next(args, &line);
         passed += 1u;
         // an `end` or an attachment before each other statement is past an attachment with no body
-        open = !ends && (body || !(said && statement_begins(line, "attachment")));
+        open = !ends && (body || !(said && skeleton_begins(line, SKELETON_RULES_ATTACHMENT)));
         end = (ends && body) ? next : end;
         *lines = (ends && body) ? passed : *lines;
         body = body || said;
@@ -182,9 +183,8 @@ void edit_key_words_put(VerbaLinea *out, const Reddo2dKey *key)
     }
     else if (key->value[REDDO2D_DEFORM_OFFSET] != 0.0)
     {
-        mmgr_line_put(out, " offset ");
         // the read takes a whole offset under REDDO2D_FILE_BYTES alone
-        mmgr_line_decimal(out, (unsigned int)key->value[REDDO2D_DEFORM_OFFSET], 1u);
+        skeleton_attached_offset_put(out, (unsigned int)key->value[REDDO2D_DEFORM_OFFSET]);
     }
 }
 
@@ -227,7 +227,7 @@ int reddo2d_edit_placeholder_made(const Reddo2dEditCfg *args)
     mmgr_line_ch(&joined, '.');
     mmgr_line_put(&joined, name);
     (void)mmgr_line_finish(&joined);
-    mmgr_line_put(args->out, "placeholder ");
+    skeleton_statement_put(args->out, SKELETON_RULES_PLACEHOLDER);
     statement_name_put(args->out, whole);
     mmgr_line_ch(args->out, '\n');
     *args->lines_out = slot->line + 1u;

@@ -35,14 +35,10 @@ static int dopesheet_sequence_put(const Reddo2dDopesheetCfg *args, VerbaLinea *o
     const Reddo2dAttachment *const attachment = &skeleton->attachments[args->attachment];
     const double *const amounts = args->amounts_read;
     statement_name_put(out, skeleton->slots[attachment->slot].name);
-    mmgr_line_put(out, ".sequence(");
+    mmgr_line_ch(out, '.');
+    skeleton_timeline_put(out, REDDO2D_TIMELINE_SEQUENCE);
     statement_name_put(out, attachment->name);
-    const char *const skin = skeleton->skins[attachment->skin].name;
-    if (!EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = skin, .other = "default", .cap = REDDO2D_CHAIN_BYTES))
-    {
-        mmgr_line_put(out, " skin ");
-        statement_name_put(out, skin);
-    }
+    skeleton_attached_skin_put(out, skeleton->skins[attachment->skin].name);
     mmgr_line_ch(out, ' ');
     // the put holds the mode as a place in the table of its words, and the index as a whole number
     mmgr_line_put(out, skeleton_words()[SKELETON_WORDS_SEQUENCE].words[(unsigned int)amounts[REDDO2D_SEQUENCE_MODE]]);

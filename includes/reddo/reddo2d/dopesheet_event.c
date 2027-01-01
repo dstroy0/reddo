@@ -26,21 +26,22 @@ static int dopesheet_event_put(const Reddo2dDopesheetCfg *args, VerbaLinea *out,
 {
     const Reddo2dEvent *const event = &args->skeleton_read->events[args->event];
     const double *const amounts = args->amounts_read;
-    mmgr_line_put(out, "event ");
+    skeleton_statement_put(out, SKELETON_RULES_KEYED);
     statement_name_put(out, event->name);
-    mmgr_line_put(out, " int ");
+    skeleton_key_word_put(out, SKELETON_RULES_KEYED, STATEMENT_NUMBER, REDDO2D_EVENT_INT);
     statement_value_put(out, amounts[REDDO2D_EVENT_INT]);
-    mmgr_line_put(out, " float ");
+    skeleton_key_word_put(out, SKELETON_RULES_KEYED, STATEMENT_NUMBER, REDDO2D_EVENT_FLOAT);
     statement_value_put(out, amounts[REDDO2D_EVENT_FLOAT]);
-    mmgr_line_put(out, " string \"");
+    skeleton_key_word_put(out, SKELETON_RULES_KEYED, STATEMENT_TEXT, REDDO2D_EVENT_STRING);
+    mmgr_line_ch(out, '"');
     (void)mmgr_line_put_n(out, args->string_read, args->string_length);
     mmgr_line_ch(out, '"');
     // the second of the two numbers of a text is its length
     if (event->text[(2u * REDDO2D_EVENT_AUDIO) + 1u] != 0u)
     {
-        mmgr_line_put(out, " volume ");
+        skeleton_key_word_put(out, SKELETON_RULES_KEYED, STATEMENT_NUMBER, REDDO2D_EVENT_VOLUME);
         statement_value_put(out, amounts[REDDO2D_EVENT_VOLUME]);
-        mmgr_line_put(out, " balance ");
+        skeleton_key_word_put(out, SKELETON_RULES_KEYED, STATEMENT_NUMBER, REDDO2D_EVENT_BALANCE);
         statement_value_put(out, amounts[REDDO2D_EVENT_BALANCE]);
     }
     mmgr_line_ch(out, '\n');

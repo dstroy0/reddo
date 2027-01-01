@@ -50,7 +50,20 @@ static void mesh_corners_block(const Reddo2dEditCfg *args, const void *context, 
     const Reddo2dAttachment *const region = &args->skeleton_read->attachments[args->attachment];
     VerbaLinea *const out = args->out;
     edit_mesh_statement_put(args, at, size);
-    mmgr_line_put(out, " hull 4\nuvs 0 0 1 0 1 1 0 1\ntriangles 0 1 2 0 2 3\nvertices");
+    skeleton_key_word_put(out, SKELETON_RULES_REGION + REDDO2D_ATTACHMENT_MESH, STATEMENT_NUMBER,
+                          REDDO2D_ATTACHMENT_HULL);
+    static const struct
+    {
+        const char *before;
+        unsigned int list;
+    } s_lists[] = {{"4\n", SKELETON_LIST_UVS},
+                   {" 0 0 1 0 1 1 0 1\n", SKELETON_LIST_TRIANGLES},
+                   {" 0 1 2 0 2 3\n", SKELETON_LIST_VERTICES}};
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_lists) / EMBED_SIZEOF(s_lists[0])); at += 1u)
+    {
+        mmgr_line_put(out, s_lists[at].before);
+        mmgr_line_put(out, skeleton_list_word(REDDO2D_ATTACHMENT_MESH, s_lists[at].list));
+    }
     const double *const value = region->value;
     const double turn = value[REDDO2D_ATTACHMENT_ROTATION] * (ARITH_PI / 180.0);
     const double cosine = arith_cos(turn);
@@ -65,7 +78,8 @@ static void mesh_corners_block(const Reddo2dEditCfg *args, const void *context, 
         edit_number_put(out, (float)(value[REDDO2D_ATTACHMENT_X] + (cosine * across) - (sine * down)), EDIT_PLACE);
         edit_number_put(out, (float)(value[REDDO2D_ATTACHMENT_Y] + (sine * across) + (cosine * down)), EDIT_PLACE);
     }
-    mmgr_line_put(out, "\nend\n");
+    mmgr_line_ch(out, '\n');
+    skeleton_end_put(out);
 }
 
 int reddo2d_edit_mesh_made(const Reddo2dEditCfg *args)

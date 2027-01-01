@@ -853,10 +853,7 @@ unsigned int reddo2d_skeleton_put(const Reddo2dSkeletonCfg *args)
         return answer;
     }
     const unsigned int skin = skeleton_put_skin_found(args->skeleton, args->line, args->lines_count);
-    static const char s_placeholder[] = "placeholder ";
-    const int placed = ((args->length >= EMBED_SIZEOF(s_placeholder)) &&
-                        (EMBED_CALL(memor.cmp, MemoriaCfg, .src = args->text, .other = s_placeholder,
-                                    .bytes = EMBED_SIZEOF(s_placeholder) - 1u) == 0)) ||
+    const int placed = skeleton_begins(statement_line(args->text, args->length, 0u), SKELETON_RULES_PLACEHOLDER) ||
                        skeleton_placeholder_at(args->skeleton, args->line, args->lines_count);
     if ((skin != REDDO2D_NONE) || placed)
     {

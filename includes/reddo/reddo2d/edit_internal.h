@@ -8,6 +8,7 @@
 #define REDDO2D_EDIT_INTERNAL_H
 #include "edit.h"
 #include "pose_internal.h"
+#include "skeleton_word.h"
 #include "statement.h"
 
 // the byte after the line `line` of the text of `args`, the end of the text for an open last line

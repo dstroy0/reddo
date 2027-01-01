@@ -253,7 +253,7 @@ static const char *const s_record[] = {
 static const char *const s_list[] = {"uvs", "triangles", "edges", "lengths", "bind", "vertices"};
 static const char *const s_order[] = {"bone",    "slot",   "ik",         "transform", "path",
                                       "physics", "slider", "attachment", "deform",    "timeline"};
-static const char *const s_word[] = {"curve", "default"};
+static const char *const s_word[] = {"curve", "default", "share", "automatic", "separate", "root"};
 
 // What each timeline is: the kind of its owner, the constraints with it as bits, its unit, its values and its curves.
 // The mixes have one of each here, and s_mixes has those of each kind of constraint

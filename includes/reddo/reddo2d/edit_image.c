@@ -128,18 +128,17 @@ static int image_placed(const Reddo2dEditCfg *args, float place[2])
 // The transform of a new region onto `out`: that of the region `source`, or the place `place` where it is EMBED_NULL
 static void image_transform_put(VerbaLinea *out, const Reddo2dAttachment *source, const float place[2])
 {
-    static const char *const s_keys[5] = {" x", " y", " rotation", " scaleX", " scaleY"};
+    const double *const defaults = skeleton_rules(SKELETON_RULES_REGION)->defaults;
     _Static_assert((REDDO2D_ATTACHMENT_X == 0u) && (REDDO2D_ATTACHMENT_SCALE_Y == 4u),
                    "edit_image.c: the keys of a transform stand in the order of the values of an attachment");
     for (unsigned int key = 0u; key < 5u; key += 1u)
     {
-        const double plain = (key >= REDDO2D_ATTACHMENT_SCALE_X) ? 1.0 : 0.0;
+        const double plain = defaults[key];
         const double put = (key <= REDDO2D_ATTACHMENT_Y) ? (double)edit_rounded(place[key], EDIT_DRAG) : plain;
         const double value = (source != EMBED_NULL) ? source->value[key] : put;
         if (value != plain)
         {
-            mmgr_line_put(out, s_keys[key]);
-            mmgr_line_ch(out, ' ');
+            skeleton_key_word_put(out, SKELETON_RULES_REGION, STATEMENT_NUMBER, key);
             statement_value_put(out, value);
         }
     }
@@ -154,9 +153,9 @@ static int image_slots_put(const Reddo2dEditCfg *args, const EditPart *part, con
     }
     for (unsigned int at = 0u; at < args->count; at += 1u)
     {
-        mmgr_line_put(args->out, "slot ");
+        skeleton_statement_put(args->out, SKELETON_RULES_SLOT);
         statement_name_put(args->out, images[at].slot);
-        mmgr_line_put(args->out, " attachment ");
+        skeleton_key_word_put(args->out, SKELETON_RULES_SLOT, STATEMENT_NAME, 0u);
         statement_name_put(args->out, images[at].name);
         mmgr_line_ch(args->out, '\n');
     }
@@ -172,22 +171,29 @@ static void image_regions_put(const Reddo2dEditCfg *args, const EditImage *image
     // an attachment with vertices has no transform
     const Reddo2dAttachment *const source =
         ((target != EMBED_NULL) && (target->type == REDDO2D_ATTACHMENT_REGION)) ? target : EMBED_NULL;
-    mmgr_line_put(args->out, held ? "" : "skin default\n");
+    if (!held)
+    {
+        skeleton_default_skin_put(args->out);
+    }
     for (unsigned int at = 0u; at < args->count; at += 1u)
     {
-        mmgr_line_put(args->out, "attachment ");
+        skeleton_statement_put(args->out, SKELETON_RULES_ATTACHMENT);
         statement_name_put(args->out, images[at].chain);
-        mmgr_line_put(args->out, " region");
+        mmgr_line_ch(args->out, ' ');
+        mmgr_line_put(args->out, skeleton_code_word(SKELETON_WORDS_TYPE, REDDO2D_ATTACHMENT_REGION));
         if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = images[at].name, .other = args->words_read[at],
                        .cap = REDDO2D_CHAIN_BYTES) == EMBED_FALSE)
         {
-            mmgr_line_put(args->out, " path ");
+            skeleton_key_word_put(args->out, SKELETON_RULES_REGION, STATEMENT_NAME, 0u);
             statement_name_put(args->out, args->words_read[at]);
         }
         image_transform_put(args->out, source, place);
         mmgr_line_ch(args->out, '\n');
     }
-    mmgr_line_put(args->out, held ? "" : "end\n");
+    if (!held)
+    {
+        skeleton_end_put(args->out);
+    }
 }
 
 // the change with the names `images`: 1, or 0

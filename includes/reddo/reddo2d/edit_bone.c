@@ -18,8 +18,8 @@
 // the least determinant and the least length of an axis that a division takes
 #define BONE_SMALL 0.0001f
 // the names of a new bone: under a parent, and the first bone of a skeleton
-#define BONE_STEM "bone"
-#define BONE_ROOT "root"
+#define BONE_STEM skeleton_statement_word(SKELETON_RULES_BONE)
+#define BONE_ROOT skeleton_word(SKELETON_WORD_ROOT)
 // the codes of `inherit`, and the sets of its three checks
 #define EDIT_INHERITS 5u
 #define EDIT_CHECK_SETS 8u
@@ -46,7 +46,8 @@ static int bone_named(const Reddo2dSkeleton *skeleton, unsigned int parent, char
     VerbaLinea line = mmgr_line_over(stem, EMBED_SIZEOF(stem));
     const int first = parent == REDDO2D_NONE;
     mmgr_line_put(&line, first ? BONE_ROOT : skeleton->bones[parent].name);
-    mmgr_line_put(&line, first ? "" : "." BONE_STEM);
+    mmgr_line_put(&line, first ? "" : ".");
+    mmgr_line_put(&line, first ? "" : BONE_STEM);
     return (mmgr_line_ok(&line) != EMBED_FALSE) && edit_name_free(skeleton, stem, 1u, name);
 }
 
@@ -81,11 +82,11 @@ int reddo2d_edit_bone_made(const Reddo2dEditCfg *args)
         // a statement after an open last line begins a line of its own
         mmgr_line_ch(args->out, '\n');
     }
-    mmgr_line_put(args->out, "bone ");
+    skeleton_statement_put(args->out, SKELETON_RULES_BONE);
     statement_name_put(args->out, name);
-    mmgr_line_put(args->out, " x ");
+    skeleton_key_word_put(args->out, SKELETON_RULES_BONE, STATEMENT_NUMBER, REDDO2D_BONE_X);
     statement_value_put(args->out, (double)edit_rounded(x, EDIT_DRAG));
-    mmgr_line_put(args->out, " y ");
+    skeleton_key_word_put(args->out, SKELETON_RULES_BONE, STATEMENT_NUMBER, REDDO2D_BONE_Y);
     statement_value_put(args->out, (double)edit_rounded(y, EDIT_DRAG));
     mmgr_line_ch(args->out, '\n');
     args->places_out[0] = ends ? 0u : walk.line;

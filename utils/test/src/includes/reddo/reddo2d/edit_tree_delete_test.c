@@ -267,6 +267,16 @@ static void kept_checked(void)
     s_current = REDDO2D_NONE;
 }
 
+// A list of a skin that loses its last name goes with its key, and the key `export` after it stays
+static void listed_checked(void)
+{
+    const int ready = begun("skeleton t\nbone root\nbone root.goal x 5\nbone root.export x 7\n"
+                            "skin default\nend\nskin red bones root.goal export false\nend\n");
+    const unsigned int goal = named("root.goal");
+    check_that(ready && deleted(&goal, 1u, 0u) && said("skin red export false\n"),
+               "a skin keeps its key after a list that goes");
+}
+
 static void others_checked(void)
 {
     (void)begun(s_whole);
@@ -365,6 +375,7 @@ int program_main(int word_count, char **words)
     slot_checked();
     attachment_checked();
     kept_checked();
+    listed_checked();
     others_checked();
     slid_checked();
     long_checked();

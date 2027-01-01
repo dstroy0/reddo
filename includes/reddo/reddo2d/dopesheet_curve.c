@@ -20,9 +20,6 @@
 // the least part of a deform that a step can have as its whole
 #define CURVE_LEAST 0.000001
 
-// the words of the curves, in the order of their codes
-static const char *const s_curve_words[] = {"linear", "stepped", "bezier"};
-
 void dopesheet_curve_taken(const Reddo2dSkeleton *skeleton, const Reddo2dKey *key, const Reddo2dKey *next,
                            Reddo2dDopesheetEntry *entry)
 {
@@ -270,8 +267,7 @@ void dopesheet_curve_put(VerbaLinea *out, StatementLine statement, const Reddo2d
     const unsigned int own = (entry->own <= REDDO2D_CURVE_BEZIER) ? entry->own : REDDO2D_CURVE_LINEAR;
     if (entry->owned != 0u)
     {
-        mmgr_line_put(out, " curve ");
-        mmgr_line_put(out, s_curve_words[own]);
+        skeleton_curve_put(out, own);
     }
     const int bezier = (entry->owned != 0u) && (own == REDDO2D_CURVE_BEZIER);
     for (unsigned int curve = 0u; bezier && (curve < entry->curves); curve += 1u)
@@ -286,11 +282,13 @@ void dopesheet_curve_put(VerbaLinea *out, StatementLine statement, const Reddo2d
     }
     if (entry->automatic != 0u)
     {
-        mmgr_line_put(out, " automatic");
+        mmgr_line_ch(out, ' ');
+        mmgr_line_put(out, skeleton_word(SKELETON_WORD_AUTOMATIC));
     }
     if (entry->separate != 0u)
     {
-        mmgr_line_put(out, " separate");
+        mmgr_line_ch(out, ' ');
+        mmgr_line_put(out, skeleton_word(SKELETON_WORD_SEPARATE));
     }
     mmgr_line_ch(out, '\n');
 }

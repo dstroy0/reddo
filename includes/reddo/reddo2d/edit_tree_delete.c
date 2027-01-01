@@ -130,7 +130,7 @@ static int tree_nodes_marked(TreeDelete *tree)
             0u,           count->bones,      count->slots,       count->constraints, count->events,
             count->skins, count->animations, count->attachments, count->attachments};
         fits = (kind <= REDDO2D_NODE_PLACEHOLDER) && (at < counts[kind]) &&
-               ((kind != REDDO2D_SKELETON_SKIN) || !tree_name_same(skeleton->skins[at].name, "default"));
+               ((kind != REDDO2D_SKELETON_SKIN) || !skeleton_default_skin(skeleton->skins[at].name));
         if (!fits)
         {
             return 0;
@@ -178,7 +178,7 @@ static int tree_constraint_lost(const TreeDelete *tree, const Reddo2dConstraint 
 // The state of the attachment `one`, which goes by itself, with its skin or with its source mesh
 static unsigned char tree_attachment_state(const Reddo2dSkeleton *skeleton, const Reddo2dAttachment *one)
 {
-    const int skinned = (one->skin != REDDO2D_NONE) && !tree_name_same(skeleton->skins[one->skin].name, "default");
+    const int skinned = (one->skin != REDDO2D_NONE) && !skeleton_default_skin(skeleton->skins[one->skin].name);
     return skinned ? TREE_LEAVES : TREE_LOST;
 }
 
@@ -323,7 +323,9 @@ static void tree_things_changed(TreeDelete *tree)
         }
         else if ((slot->attachment[0] != '\0') && tree_name_lost(tree, at, slot->attachment))
         {
-            tree_change_put(tree, (TreeChange){.line = slot->line, .kind = TREE_PAIR, .pair = "attachment"});
+            tree_change_put(tree, (TreeChange){.line = slot->line,
+                                               .kind = TREE_PAIR,
+                                               .pair = skeleton_key_word(SKELETON_RULES_SLOT, STATEMENT_NAME, 0u)});
         }
     }
     for (unsigned int at = 0u; at < skeleton->count.constraints; at += 1u)
@@ -397,7 +399,11 @@ static void tree_attachments_changed(TreeDelete *tree)
         else if ((one->type == REDDO2D_ATTACHMENT_CLIPPING) && (one->end_slot != REDDO2D_NONE) &&
                  (tree->gone.slot[one->end_slot] != 0u))
         {
-            tree_change_put(tree, (TreeChange){.line = one->line, .kind = TREE_PAIR, .pair = "end"});
+            tree_change_put(tree,
+                            (TreeChange){.line = one->line,
+                                         .kind = TREE_PAIR,
+                                         .pair = skeleton_key_word(SKELETON_RULES_REGION + REDDO2D_ATTACHMENT_CLIPPING,
+                                                                   STATEMENT_NAME, 0u)});
         }
     }
 }
@@ -504,7 +510,10 @@ static void tree_animations_changed(TreeDelete *tree)
         }
         if (animation->start > last)
         {
-            tree_change_put(tree, (TreeChange){.line = animation->line, .kind = TREE_PAIR, .pair = "start"});
+            tree_change_put(tree, (TreeChange){.line = animation->line,
+                                               .kind = TREE_PAIR,
+                                               .pair = skeleton_key_word(SKELETON_RULES_ANIMATION, STATEMENT_NUMBER,
+                                                                         SKELETON_SEQUENCE_START)});
         }
     }
     if (tree->args->gone_out != EMBED_NULL)
@@ -650,20 +659,20 @@ static int tree_word_lost(const TreeDelete *tree, StatementWord word, unsigned i
 // The words of a skin that stay, a 1 for each. A key with no name left goes
 static void tree_skin_kept(const TreeDelete *tree, const StatementWord *words, unsigned int count, unsigned char *kept)
 {
-    static const char *const s_keys[] = {"bones", "ik", "transform", "path", "physics", "slider"};
     unsigned int key = 0u;
+    unsigned int list = SKELETON_SKIN_VALUE;
     for (unsigned int at = 2u; at < count; at += 1u)
     {
-        int keys = 0;
-        for (unsigned int each = 0u; each < (unsigned int)(EMBED_SIZEOF(s_keys) / EMBED_SIZEOF(s_keys[0])); each += 1u)
-        {
-            keys = keys || statement_word_is(words[at], s_keys[each]);
-        }
+        const unsigned int own = skeleton_skin_key(words[at]);
+        const int keys = own != REDDO2D_NONE;
         key = keys ? at : key;
-        const unsigned int kind = (key != 0u) ? skeleton_constraint_kind(words[key]) : REDDO2D_NONE;
-        const unsigned int scope = (kind != REDDO2D_NONE) ? REDDO2D_SCOPE_CONSTRAINT(kind) : REDDO2D_SCOPE_CHAIN;
-        kept[at] = (!keys && !tree_word_lost(tree, words[at], REDDO2D_SCOPE_BIT(scope))) ? 1u : 0u;
-        // a name that stays keeps its key, and the key stands after the name of the skin
+        list = keys ? own : list;
+        const unsigned int scope =
+            (list == SKELETON_SKIN_BONES) ? REDDO2D_SCOPE_CHAIN : REDDO2D_SCOPE_CONSTRAINT(list - 1u);
+        const int listed = list != SKELETON_SKIN_VALUE;
+        const int lost = listed && (keys || tree_word_lost(tree, words[at], REDDO2D_SCOPE_BIT(scope)));
+        kept[at] = lost ? 0u : 1u;
+        // a name that stays keeps the key of its list, and the key stands after the name of the skin
         kept[key] |= kept[at];
     }
 }
@@ -672,10 +681,11 @@ static void tree_skin_kept(const TreeDelete *tree, const StatementWord *words, u
 static void tree_constraint_kept(const TreeDelete *tree, unsigned int place, const StatementWord *words,
                                  unsigned int count, unsigned char *kept)
 {
-    const unsigned int links = tree->args->skeleton_read->constraints[place].links;
+    const Reddo2dConstraint *const constraint = &tree->args->skeleton_read->constraints[place];
+    const unsigned int links = constraint->links;
     unsigned int list = 2u;
     // a constraint with a list of bones has the key of the list
-    while ((list < count) && !statement_word_is(words[list], "bones") && !statement_word_is(words[list], "bone"))
+    while ((list < count) && !skeleton_key_is(words[list], SKELETON_RULES_IK + constraint->kind, STATEMENT_LIST, 0u))
     {
         list += 2u;
     }
@@ -709,7 +719,8 @@ static void tree_words_put(TreeDelete *tree, const TreeChange *change, Statement
     else
     {
         // the keys of a `slot` go by twos from the third word, those of a clip from the fourth
-        const unsigned int first = statement_word_is(words[0], "attachment") ? 3u : 2u;
+        const unsigned int first =
+            statement_word_is(words[0], skeleton_statement_word(SKELETON_RULES_ATTACHMENT)) ? 3u : 2u;
         for (unsigned int at = first; (at + 1u) < count; at += 2u)
         {
             const int goes = statement_word_is(words[at], change->pair);
@@ -748,7 +759,7 @@ static void tree_placeholders_put(const TreeDelete *tree, unsigned int skin)
             mmgr_line_ch(&made, '.');
             mmgr_line_put(&made, one->name);
             (void)mmgr_line_finish(&made);
-            mmgr_line_put(tree->args->out, "placeholder ");
+            skeleton_statement_put(tree->args->out, SKELETON_RULES_PLACEHOLDER);
             statement_name_put(tree->args->out, chain);
             mmgr_line_ch(tree->args->out, '\n');
         }
@@ -768,9 +779,9 @@ static unsigned int tree_skin_end(const TreeDelete *tree, unsigned int at, unsig
         line = statement_line(args->text, args->length, next);
         unsigned int passed = 1u;
         // an attachment goes to its own `end`, and the next `end` is that of the skin
-        ended = statement_begins(line, "end");
-        next = statement_begins(line, "attachment") ? edit_attachment_end(&tree->edit, next, &passed)
-                                                    : edit_text_next(&tree->edit, &line);
+        ended = skeleton_begins(line, SKELETON_RULES_END);
+        next = skeleton_begins(line, SKELETON_RULES_ATTACHMENT) ? edit_attachment_end(&tree->edit, next, &passed)
+                                                                : edit_text_next(&tree->edit, &line);
         *lines += passed;
     }
     return next;
@@ -916,7 +927,7 @@ static int tree_time_emptied(const TreeDelete *tree, StatementLine statement, un
     {
         const StatementLine one = statement_line(args->text, args->length, at);
         const int said = (one.length != 0u) && (one.text[0] != ';');
-        if (said && (statement_begins(one, "time") || statement_begins(one, "end")))
+        if (said && (skeleton_begins(one, SKELETON_RULES_TIME) || skeleton_begins(one, SKELETON_RULES_END)))
         {
             return lost;
         }
@@ -958,7 +969,7 @@ static void tree_walked(TreeDelete *tree, TreeSpan span, unsigned int *change)
         }
         const StatementLine line = statement_line(args->text, args->length, at);
         const unsigned int next = edit_text_next(&tree->edit, &line);
-        if (statement_begins(line, "time") && tree_time_emptied(tree, line, number, *change))
+        if (skeleton_begins(line, SKELETON_RULES_TIME) && tree_time_emptied(tree, line, number, *change))
         {
             tree_opened(tree, at, number, next, number + 1u);
         }

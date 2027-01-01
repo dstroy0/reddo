@@ -117,13 +117,31 @@ int statement_word_is(StatementWord word, const char *other)
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = word.text, .other = other, .bytes = word.length) == 0);
 }
 
-int statement_begins(StatementLine line, const char *word)
+StatementWord statement_line_word(StatementLine line)
 {
     // the first word is no longer than the line
-    const StatementWord first = {.text = line.text,
-                                 .length = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = line.text,
-                                                                    .cap = line.length, .other = s_blanks)};
-    return statement_word_is(first, word);
+    return (StatementWord){.text = line.text,
+                           .length = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = line.text,
+                                                              .cap = line.length, .other = s_blanks)};
+}
+
+StatementWord statement_word_of(const char *text)
+{
+    // a word is below REDDO2D_STATEMENT bytes
+    return (StatementWord){
+        .text = text,
+        .length = (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = REDDO2D_STATEMENT)};
+}
+
+const char *statement_truth_word(int truth)
+{
+    static const char *const s_truths[2] = {"false", "true"};
+    return s_truths[(truth != 0) ? 1 : 0];
+}
+
+int statement_begins(StatementLine line, const char *word)
+{
+    return statement_word_is(statement_line_word(line), word);
 }
 
 void statement_name_put(VerbaLinea *out, const char *name)
@@ -173,8 +191,8 @@ unsigned int statement_number(StatementWord word, double *value)
 
 unsigned int statement_truth(StatementWord word, double *value)
 {
-    const int truth = statement_word_is(word, "true");
-    if (!truth && !statement_word_is(word, "false"))
+    const int truth = statement_word_is(word, statement_truth_word(1));
+    if (!truth && !statement_word_is(word, statement_truth_word(0)))
     {
         return REDDO2D_NUMBER;
     }

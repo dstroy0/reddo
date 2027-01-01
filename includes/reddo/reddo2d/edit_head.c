@@ -23,7 +23,7 @@ int reddo2d_edit_head_put(const Reddo2dEditCfg *args)
             own = number;
             statement = line;
         }
-        if ((named == 0u) && statement_begins(line, "skeleton"))
+        if ((named == 0u) && skeleton_begins(line, SKELETON_RULES_HEAD))
         {
             named = number;
             head = line;

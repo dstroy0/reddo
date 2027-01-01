@@ -56,8 +56,8 @@ unsigned int skeleton_front(const Reddo2dSkeleton *skeleton, const char *name, u
 
 // The links from `first`, `count` of them, each a place of a word in the text, found as the places of the things that
 // they name. A thing must be of a kind of the bits of `kinds`. A link of a skin has the row of its key in its top bits.
-// A key other than `bones` is the kind of a constraint. The answer is REDDO2D_READ, REDDO2D_TEXT_LONG, or
-// REDDO2D_NAME_UNKNOWN
+// The first list has the bones, and each list after it has a kind of constraint. The answer is REDDO2D_READ,
+// REDDO2D_TEXT_LONG, or REDDO2D_NAME_UNKNOWN
 static unsigned int skeleton_links_found(Reddo2dSkeleton *skeleton, const char *text, unsigned int first,
                                          unsigned int count, unsigned int kinds)
 {
@@ -65,12 +65,10 @@ static unsigned int skeleton_links_found(Reddo2dSkeleton *skeleton, const char *
     {
         const unsigned int row = skeleton->links[at] >> STATEMENT_LINK_BITS;
         const char *const word = text + (skeleton->links[at] & STATEMENT_LINK_PLACE);
-        const char *const key = (row != 0u) ? skeleton_rules(SKELETON_RULES_SKIN)->keys[row].word : "";
-        // the word of a key is below REDDO2D_CHAIN_BYTES bytes
-        const unsigned int key_bytes =
-            (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = key, .cap = REDDO2D_CHAIN_BYTES);
-        const unsigned int kind = skeleton_constraint_kind((StatementWord){.text = key, .length = key_bytes});
-        const unsigned int scope = (kind != REDDO2D_NONE) ? REDDO2D_SCOPE_CONSTRAINT(kind) : REDDO2D_SCOPE_CHAIN;
+        // the links of a constraint have no row, and they name bones
+        const unsigned int list = (row != 0u) ? skeleton_skin_list(row) : SKELETON_SKIN_BONES;
+        const unsigned int scope =
+            (list == SKELETON_SKIN_BONES) ? REDDO2D_SCOPE_CHAIN : REDDO2D_SCOPE_CONSTRAINT(list - 1u);
         // A word of a list is never the first of the text. One in quotes starts after its quote and ends at the next
         const char *const ends = (word[-1] == '"') ? "\"" : s_blanks;
         // a word lies in its line, which is below REDDO2D_STATEMENT bytes
@@ -469,9 +467,9 @@ unsigned int skeleton_linked_resolved(Reddo2dSkeleton *skeleton, const char *tex
         answer = (answer == REDDO2D_READ)
                      ? skeleton_text_named(text, &attachment->text[2u * REDDO2D_LINKED_SLOT], "", slot)
                      : answer;
-        answer = (answer == REDDO2D_READ)
-                     ? skeleton_text_named(text, &attachment->text[2u * REDDO2D_LINKED_SKIN], "default", skin)
-                     : answer;
+        answer = (answer == REDDO2D_READ) ? skeleton_text_named(text, &attachment->text[2u * REDDO2D_LINKED_SKIN],
+                                                                skeleton_word(SKELETON_WORD_DEFAULT), skin)
+                                          : answer;
         if (answer != REDDO2D_READ)
         {
             return answer;

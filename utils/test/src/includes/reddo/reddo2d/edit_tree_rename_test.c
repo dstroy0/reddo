@@ -256,6 +256,17 @@ static void attachment_checked(void)
                "two placeholders of one slot do not take one name");
 }
 
+// The key `export` of a skin and its value are no names, also where a bone has the same word for its name
+static void listed_checked(void)
+{
+    check_that(begun("skeleton t\nbone export\nbone false x 1\nskin red bones export false\nend\n") == 0,
+               "a list of a skin has a name");
+    check_that(begun("skeleton t\nbone root\nbone false x 1\nskin red bones root export false\nend\n") &&
+                   renamed_one(named("false"), "other", 0u) && said("bone other x 1\n") &&
+                   said("skin red bones root export false\n"),
+               "the value of a key of a skin keeps its word");
+}
+
 // Rename of a bone with its `slot` and its attachment of the same name
 static void same_checked(void)
 {
@@ -397,6 +408,7 @@ int program_main(int word_count, char **words)
     chain_checked();
     places_changed();
     attachment_checked();
+    listed_checked();
     same_checked();
     others_checked();
     shared_checked();

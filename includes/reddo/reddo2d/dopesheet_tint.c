@@ -42,7 +42,7 @@ static void tint_curve_put(const char *rest, unsigned int length, unsigned int l
     StatementWord words[REDDO2D_WORDS];
     unsigned int count = 0u;
     const int read = statement_words_split(rest, length, words, &count) == REDDO2D_READ;
-    const int bezier = read && (count > 1u) && statement_word_is(words[1], "bezier");
+    const int bezier = read && (count > 1u) && statement_word_is(words[1], skeleton_curve_word(REDDO2D_CURVE_BEZIER));
     const unsigned int first = 2u;
     const unsigned int light = first + (lights * TINT_NUMBERS);
     const unsigned int dark = light + (tint ? 0u : (TINT_CHANNELS * TINT_NUMBERS));
@@ -155,8 +155,8 @@ int reddo2d_dopesheet_tinted(const Reddo2dDopesheetCfg *args)
         if (number == slot_line)
         {
             put = EMBED_CALL(reddo2d_edit.keyed, Reddo2dEditCfg, .text = line.text, .length = line.length,
-                             .key_word = "dark", .value_word = (args->tint != 0u) ? TINT_BLACK : EMBED_NULL,
-                             .out = args->out);
+                             .key_word = skeleton_key_word(SKELETON_RULES_SLOT, STATEMENT_NUMBER, REDDO2D_SLOT_DARK),
+                             .value_word = (args->tint != 0u) ? TINT_BLACK : EMBED_NULL, .out = args->out);
             mmgr_line_ch(args->out, '\n');
         }
         else if (keyed)

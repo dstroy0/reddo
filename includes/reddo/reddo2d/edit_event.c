@@ -11,32 +11,34 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 
 // the stem of the name of a new event
-#define EVENT_STEM "event"
+#define EVENT_STEM skeleton_statement_word(SKELETON_RULES_EVENT)
 
 int reddo2d_edit_event_made(const Reddo2dEditCfg *args)
 {
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
     char name[REDDO2D_CHAIN_BYTES];
-    char stem[REDDO2D_CHAIN_BYTES] = EVENT_STEM;
     const char *const audio = args->value_word;
+    char stem[REDDO2D_CHAIN_BYTES];
+    embed_word bytes = REDDO2D_CHAIN_BYTES;
     if (audio != EMBED_NULL)
     {
         // the end of a file begins at its last dot
         const char *const dot =
             EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = audio, .cap = REDDO2D_CHAIN_BYTES, .byte = '.');
         // the dot lies inside the name, and so its place is positive
-        const embed_word bytes = (dot != EMBED_NULL) ? ((embed_word)(dot - audio) + 1u) : REDDO2D_CHAIN_BYTES;
-        EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = stem, .src = audio, .cap = bytes);
+        bytes = (dot != EMBED_NULL) ? ((embed_word)(dot - audio) + 1u) : bytes;
     }
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = stem, .src = (audio != EMBED_NULL) ? audio : EVENT_STEM,
+               .cap = bytes);
     if (!edit_name_free(skeleton, stem, 1u, name))
     {
         return 0;
     }
-    mmgr_line_put(args->out, "event ");
+    skeleton_statement_put(args->out, SKELETON_RULES_EVENT);
     statement_name_put(args->out, name);
     if (audio != EMBED_NULL)
     {
-        mmgr_line_put(args->out, " audio ");
+        skeleton_key_word_put(args->out, SKELETON_RULES_EVENT, STATEMENT_TEXT, REDDO2D_EVENT_AUDIO);
         statement_name_put(args->out, audio);
     }
     mmgr_line_ch(args->out, '\n');

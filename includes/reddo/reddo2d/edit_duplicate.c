@@ -69,13 +69,8 @@ static int duplicate_links(const Reddo2dEditCfg *args, const Reddo2dAttachment *
 // 1 where `word` is a key of a mesh that a linked mesh does not take, else 0
 static int duplicate_mesh_key(StatementWord word)
 {
-    static const char *const s_keys[] = {"hull", "rotation", "scaleX", "scaleY", "wireframe"};
-    int own = 0;
-    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_keys) / EMBED_SIZEOF(s_keys[0])); at += 1u)
-    {
-        own = own || statement_word_is(word, s_keys[at]);
-    }
-    return own;
+    const StatementRecord keys = statement_record(SKELETON_RULED(SKELETON_RULES_LINKED), EMBED_NULL, EMBED_NULL);
+    return statement_key_found(&keys, word) == EMBED_NULL;
 }
 
 // 1 where the attachment `at` of the source goes into the skin `into`. A new skin, REDDO2D_NONE, takes each of them
@@ -231,20 +226,27 @@ static int duplicate_attachment_put(const DuplicateWalk *walk, const StatementLi
     mmgr_line_ch(out, ' ');
     if (links)
     {
-        mmgr_line_put(out, "linkedmesh parent ");
+        mmgr_line_put(out, skeleton_code_word(SKELETON_WORDS_TYPE, REDDO2D_ATTACHMENT_LINKEDMESH));
+        skeleton_key_word_put(out, SKELETON_RULES_LINKED, STATEMENT_TEXT, REDDO2D_LINKED_PARENT);
         statement_name_put(out, attachment->name);
-        mmgr_line_put(out, " skin ");
+        skeleton_key_word_put(out, SKELETON_RULES_LINKED, STATEMENT_TEXT, REDDO2D_LINKED_SKIN);
         statement_name_put(out, skeleton->skins[args->skin].name);
-        mmgr_line_put(out, ((args->options & REDDO2D_DUPLICATE_INHERIT) != 0u) ? "" : " timelines false");
+        if ((args->options & REDDO2D_DUPLICATE_INHERIT) == 0u)
+        {
+            skeleton_key_word_put(out, SKELETON_RULES_LINKED, STATEMENT_NUMBER, REDDO2D_ATTACHMENT_TIMELINES);
+            mmgr_line_put(out, statement_truth_word(0));
+        }
     }
     else
     {
         (void)mmgr_line_put_n(out, words[2].text, words[2].length);
     }
+    const unsigned int record = SKELETON_RULES_REGION + attachment->type;
     // a linked mesh does not take each key of a mesh, and a new image takes the place of the image of the source
     for (unsigned int at = 3u; (at + 1u) < count; at += 2u)
     {
-        if ((links && duplicate_mesh_key(words[at])) || (renames && statement_word_is(words[at], "path")))
+        if ((links && duplicate_mesh_key(words[at])) ||
+            (renames && skeleton_key_is(words[at], record, STATEMENT_NAME, 0u)))
         {
             continue;
         }
@@ -254,7 +256,7 @@ static int duplicate_attachment_put(const DuplicateWalk *walk, const StatementLi
     }
     if (renames)
     {
-        mmgr_line_put(out, " path ");
+        skeleton_key_word_put(out, record, STATEMENT_NAME, 0u);
         statement_name_put(out, path);
     }
     mmgr_line_ch(out, '\n');
@@ -281,14 +283,14 @@ static int duplicate_block_put(DuplicateWalk *walk, unsigned int at, unsigned in
         // the read took each statement of the text, and so its words split
         (void)statement_words_split(line.text, line.length, words, &count);
         const int said = (count != 0u) && (words[0].text[0] != ';');
-        const int ends = said && statement_word_is(words[0], "end");
+        const int ends = said && statement_word_is(words[0], skeleton_statement_word(SKELETON_RULES_END));
         const DuplicateLine *const held = duplicate_line_found(walk, line_at);
         int whole = !skips;
         if ((line_at == number) && (walk->into == REDDO2D_NONE))
         {
             const char *const end = line.text + line.length;
             const char *const past = statement_word_end(end, words[1]);
-            mmgr_line_put(args->out, "skin ");
+            skeleton_statement_put(args->out, SKELETON_RULES_SKIN);
             statement_name_put(args->out, walk->name);
             (void)mmgr_line_put_n(args->out, past, (embed_word)(end - past));
             mmgr_line_ch(args->out, '\n');
@@ -341,7 +343,7 @@ unsigned int edit_key_end(const Reddo2dEditCfg *args, unsigned int at, unsigned 
     {
         const StatementLine line = statement_line(args->text, args->length, next);
         const int blank = (line.length == 0u) || (line.text[0] == ';');
-        const int vertices = !blank && statement_begins(line, "vertices");
+        const int vertices = !blank && (skeleton_line_list(line) == SKELETON_LIST_VERTICES);
         next = edit_text_next(args, &line);
         passed += 1u;
         open = blank || vertices;
@@ -375,8 +377,7 @@ static void duplicate_key_put(DuplicateWalk *walk, const Reddo2dKey *key, unsign
         const char *const from = args->text + statement.at;
         (void)mmgr_line_put_n(out, from, (embed_word)(open - from) + 1u);
         statement_name_put(out, key->name);
-        mmgr_line_put(out, " skin ");
-        statement_name_put(out, walk->name);
+        skeleton_attached_skin_named(out, walk->name);
         edit_key_words_put(out, key);
         (void)mmgr_line_put_n(out, close, (embed_word)((statement.text + statement.length) - close));
         mmgr_line_ch(out, '\n');
@@ -385,7 +386,7 @@ static void duplicate_key_put(DuplicateWalk *walk, const Reddo2dKey *key, unsign
     for (unsigned int at = first; at < end;)
     {
         const StatementLine line = statement_line(args->text, args->length, at);
-        if (statement_begins(line, "vertices"))
+        if (skeleton_line_list(line) == SKELETON_LIST_VERTICES)
         {
             edit_text_put(args, at, edit_text_next(args, &line));
             walk->added += 1u;

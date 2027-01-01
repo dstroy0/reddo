@@ -12,11 +12,7 @@
 
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
-#include "statement.h"
-
-// the keys of a skin, each the key of a list
-#define KEYED_SKIN_KEYS 6u
-static const char *const s_skin_keys[KEYED_SKIN_KEYS] = {"bones", "ik", "transform", "path", "physics", "slider"};
+#include "skeleton_word.h"
 
 // The statement of the `count` words at `words` onto `out`, with `value_word` for the key `key_word` from the word
 // `first` on. A key can stand at each `step` words from there. A `value_word` of EMBED_NULL takes the key and its value
@@ -62,7 +58,7 @@ int reddo2d_edit_attachment_keyed(const Reddo2dEditCfg *args)
     StatementWord words[REDDO2D_WORDS];
     unsigned int count = 0u;
     if ((statement_words_split(args->text, args->length, words, &count) != REDDO2D_READ) || (count < 3u) ||
-        !statement_word_is(words[0], "attachment"))
+        !statement_word_is(words[0], skeleton_statement_word(SKELETON_RULES_ATTACHMENT)))
     {
         return 0;
     }
@@ -86,32 +82,22 @@ int edit_bone_keyed(const Reddo2dEditCfg *args)
     StatementWord words[REDDO2D_WORDS];
     unsigned int count = 0u;
     if ((statement_words_split(args->text, args->length, words, &count) != REDDO2D_READ) || (count < 2u) ||
-        !statement_word_is(words[0], "bone"))
+        !statement_word_is(words[0], skeleton_statement_word(SKELETON_RULES_BONE)))
     {
         return 0;
     }
-    // each key of a bone has one word as its value. Thus the step passes over the values
-    int older = 0;
-    for (unsigned int at = 2u; (at + 1u) < count; at += 2u)
-    {
-        older = older || statement_word_is(words[at], "transform");
-    }
     Reddo2dEditCfg own = *args;
-    const int inherits =
-        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->key_word, .other = "inherit", .cap = REDDO2D_CHAIN_BYTES);
-    own.key_word = (older && inherits) ? "transform" : args->key_word;
-    return keyed_put(&own, words, count, 2u, 2u);
-}
-
-// 1 where `word` is a key of a skin, else 0
-static int keyed_skin_key(StatementWord word)
-{
-    int key = 0;
-    for (unsigned int at = 0u; at < KEYED_SKIN_KEYS; at += 1u)
+    const StatementRecord keys = statement_record(SKELETON_RULED(SKELETON_RULES_BONE), EMBED_NULL, EMBED_NULL);
+    const StatementKey *const asked = statement_key_found(&keys, statement_word_of(args->key_word));
+    // Each key of a bone has one word as its value. Thus the step passes over the values. A key can have a second word,
+    // and a statement with that one keeps it
+    for (unsigned int at = 2u; (asked != EMBED_NULL) && ((at + 1u) < count); at += 2u)
     {
-        key = key || statement_word_is(word, s_skin_keys[at]);
+        const StatementKey *const key = statement_key_found(&keys, words[at]);
+        const int same = (key != EMBED_NULL) && (key->type == asked->type) && (key->place == asked->place);
+        own.key_word = same ? key->word : own.key_word;
     }
-    return key;
+    return keyed_put(&own, words, count, 2u, 2u);
 }
 
 // The list of the key `key_word` in the `count` words of a skin at `words`. Its key goes into `key_out` and the word
@@ -125,8 +111,9 @@ static int keyed_list_found(const Reddo2dEditCfg *args, const StatementWord *wor
         key = statement_word_is(words[at], args->key_word) ? at : key;
     }
     unsigned int end = (key < count) ? (key + 1u) : count;
-    // `export` has a truth after it, and it ends a list too
-    while ((end < count) && !keyed_skin_key(words[end]) && !statement_word_is(words[end], "export"))
+    // each key of a skin ends the list before it
+    const StatementRecord keys = statement_record(SKELETON_RULED(SKELETON_RULES_SKIN), EMBED_NULL, EMBED_NULL);
+    while ((end < count) && (statement_key_found(&keys, words[end]) == EMBED_NULL))
     {
         end += 1u;
     }
@@ -151,12 +138,11 @@ static unsigned int keyed_name_found(const Reddo2dEditCfg *args, const Statement
 // skin statement or `key_word` is no key of a skin
 static int keyed_skin_split(const Reddo2dEditCfg *args, StatementWord *words, unsigned int *count)
 {
-    // a key of a skin is under REDDO2D_CHAIN_BYTES, and so is its length
-    const StatementWord key = {
-        args->key_word,
-        (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = args->key_word, .cap = REDDO2D_CHAIN_BYTES)};
+    const StatementRecord keys = statement_record(SKELETON_RULED(SKELETON_RULES_SKIN), EMBED_NULL, EMBED_NULL);
+    const StatementKey *const key = statement_key_found(&keys, statement_word_of(args->key_word));
     return (statement_words_split(args->text, args->length, words, count) == REDDO2D_READ) && (*count >= 2u) &&
-           statement_word_is(words[0], "skin") && keyed_skin_key(key);
+           statement_word_is(words[0], skeleton_statement_word(SKELETON_RULES_SKIN)) && (key != EMBED_NULL) &&
+           (key->type == STATEMENT_LIST);
 }
 
 int reddo2d_edit_skin_linked(const Reddo2dEditCfg *args)

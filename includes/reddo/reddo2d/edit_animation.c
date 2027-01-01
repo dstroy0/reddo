@@ -5,7 +5,7 @@
 #include "edit_internal.h"
 
 // the stem of the name of a new animation
-#define ANIMATION_STEM "animation"
+#define ANIMATION_STEM skeleton_statement_word(SKELETON_RULES_ANIMATION)
 
 int reddo2d_edit_animation_made(const Reddo2dEditCfg *args)
 {
@@ -14,9 +14,10 @@ int reddo2d_edit_animation_made(const Reddo2dEditCfg *args)
     {
         return 0;
     }
-    mmgr_line_put(args->out, "animation ");
+    skeleton_statement_put(args->out, SKELETON_RULES_ANIMATION);
     statement_name_put(args->out, name);
-    mmgr_line_put(args->out, "\nend\n");
+    mmgr_line_ch(args->out, '\n');
+    skeleton_end_put(args->out);
     *args->lines_out = 0u;
     return mmgr_line_ok(args->out) ? 1 : 0;
 }

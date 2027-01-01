@@ -61,7 +61,7 @@ static unsigned int keys_time_found(const Reddo2dSkeletonCfg *args, unsigned int
         for (unsigned int line = from; (line < to) && (at < length) && (last || (found == 0u)); line += 1u)
         {
             const StatementLine read = statement_line(bytes, length, at);
-            found = statement_begins(read, "time") ? line : found;
+            found = skeleton_begins(read, SKELETON_RULES_TIME) ? line : found;
             at = read.next;
         }
     }

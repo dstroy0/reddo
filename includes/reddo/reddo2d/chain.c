@@ -22,16 +22,14 @@ static const char s_not_link[] = " \t\r()";
 static const char s_number[] = "+-.0123456789";
 static const char s_digits[] = "0123456789";
 
-// the words of the units, in the order of their codes. The code 0 has no word
-#define CHAIN_UNITS 7u
-static const char *const s_units[CHAIN_UNITS] = {"", "deg", "rad", "px", "s", "ms", "percent"};
-
 typedef struct
 {
     const Reddo2dNameKey *names;
     unsigned int names_count;
     const Reddo2dVerbRow *verbs;
     unsigned int verbs_count;
+    const char *const *units;
+    unsigned int units_count;
     const char *text;
     unsigned int length;
     char *dst;
@@ -239,9 +237,10 @@ EMBED_INLINE unsigned int chain_arguments_read(const ChainCtx *args)
     }
     // a word in quotes is no unit
     const int unquoted = (chain->arguments != 0u) && ((chain->quoted & 1u) == 0u);
-    for (unsigned int unit = 1u; unquoted && (unit < CHAIN_UNITS); unit += 1u)
+    // the unit REDDO2D_UNIT_NONE has no word in a chain
+    for (unsigned int unit = REDDO2D_UNIT_NONE + 1u; unquoted && (unit < args->units_count); unit += 1u)
     {
-        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = chain->argument[0], .other = s_units[unit],
+        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = chain->argument[0], .other = args->units[unit],
                        .cap = PLATFORM_TEXT_TO_TERMINATOR))
         {
             chain->unit = unit;
@@ -320,7 +319,8 @@ unsigned int reddo2d_chain_read(const Reddo2dChainCfg *args)
     if ((answer == REDDO2D_READ) && (links != args->length))
     {
         answer = EMBED_CALL(chain_arguments_read, ChainCtx, .text = args->text + links + 1u,
-                            .length = args->length - links - 2u, .chain = chain);
+                            .length = args->length - links - 2u, .units = args->units, .units_count = args->units_count,
+                            .chain = chain);
     }
     if (answer != REDDO2D_READ)
     {

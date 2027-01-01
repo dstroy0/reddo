@@ -21,7 +21,7 @@ static int offers_imaged(const Reddo2dAttachment *one)
 // 1 where the attachment `one` is in the skin `default`
 int tree_names_plain(const Reddo2dSkeleton *skeleton, const Reddo2dAttachment *one)
 {
-    return (one->skin != REDDO2D_NONE) && tree_names_same(skeleton->skins[one->skin].name, "default");
+    return (one->skin != REDDO2D_NONE) && skeleton_default_skin(skeleton->skins[one->skin].name);
 }
 
 int tree_names_imaged(const Reddo2dAttachment *one)
@@ -179,7 +179,7 @@ static unsigned int offers_deleted(const Reddo2dSkeleton *skeleton, unsigned int
 // it and is not `default`
 static unsigned int offers_current(const Reddo2dSkeleton *skeleton, unsigned int attachment, unsigned int skin)
 {
-    const int skinned = (skin < skeleton->count.skins) && !tree_names_same(skeleton->skins[skin].name, "default");
+    const int skinned = (skin < skeleton->count.skins) && !skeleton_default_skin(skeleton->skins[skin].name);
     const Reddo2dAttachment *const one = &skeleton->attachments[attachment];
     const int current =
         skinned && (EMBED_CALL(reddo2d_skeleton.attachment, Reddo2dSkeletonCfg, .skeleton_read = skeleton,

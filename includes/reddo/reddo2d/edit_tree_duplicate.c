@@ -357,7 +357,7 @@ static int copy_nodes_named(TreeCopies *copies)
         const unsigned int at = REDDO2D_SKELETON_INDEX(args->nodes_read[node]);
         const unsigned int kind = REDDO2D_SKELETON_KIND(args->nodes_read[node]);
         char *const made = args->names_out[node];
-        const char *chain = "";
+        const char *chain = EMBED_NULL;
         made[0] = '\0';
         switch (kind)
         {
@@ -654,7 +654,7 @@ static void copy_walked(TreeCopies *copies, unsigned int at, unsigned int to, un
                 copy_order_put(copies, order);
             }
         }
-        else if (said && animated && statement_begins(line, "draworder"))
+        else if (said && animated && statement_begins(line, skeleton_timeline_ruled(REDDO2D_TIMELINE_DRAWORDER)->word))
         {
             copy_folder_put(copies, line, number);
         }
@@ -663,16 +663,16 @@ static void copy_walked(TreeCopies *copies, unsigned int at, unsigned int to, un
             copy_statement_put(copies, line, animated, &at, &number);
             continue;
         }
-        else if (said && !animated && (names->line.count != 0u) && statement_begins(line, "skin"))
+        else if (said && !animated && (names->line.count != 0u) && skeleton_begins(line, SKELETON_RULES_SKIN))
         {
             copy_skin_put(copies, line, number);
         }
-        if (said && !animated && statement_begins(line, "animation"))
+        if (said && !animated && skeleton_begins(line, SKELETON_RULES_ANIMATION))
         {
             animated = 1;
             block = (CopyBlock){.at = (names->line.count != 0u) ? at : REDDO2D_NONE, .number = number};
         }
-        else if (said && animated && statement_begins(line, "end"))
+        else if (said && animated && skeleton_begins(line, SKELETON_RULES_END))
         {
             animated = 0;
             if (block.at != REDDO2D_NONE)

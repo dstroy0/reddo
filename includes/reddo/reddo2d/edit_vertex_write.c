@@ -35,7 +35,8 @@ static void edit_binds_put(const Reddo2dEditCfg *args, const char *blank, unsign
     {
         mmgr_line_ch(out, '\n');
         (void)mmgr_line_put_n(out, blank, indent);
-        mmgr_line_put(out, "bind ");
+        mmgr_line_put(out, skeleton_list_word(set->type, SKELETON_LIST_BIND));
+        mmgr_line_ch(out, ' ');
         statement_name_put(out, args->skeleton_read->bones[set->bind_bone[at]].name);
         for (unsigned int number = 0u; number < REDDO2D_BIND_NUMBERS; number += 1u)
         {
@@ -62,7 +63,7 @@ void edit_vertices_put(const Reddo2dEditCfg *args, const char *blank, unsigned i
         {
             mmgr_line_ch(out, '\n');
             (void)mmgr_line_put_n(out, blank, indent);
-            mmgr_line_put(out, "vertices");
+            mmgr_line_put(out, skeleton_list_word(set->type, SKELETON_LIST_VERTICES));
         }
         if (set->weighted == 0u)
         {
@@ -103,7 +104,7 @@ static void edit_write_lengths(const Reddo2dEditCfg *args, const char *blank, un
     VerbaLinea *const out = args->out;
     mmgr_line_ch(out, '\n');
     (void)mmgr_line_put_n(out, blank, indent);
-    mmgr_line_put(out, "lengths");
+    mmgr_line_put(out, skeleton_list_word(set->type, SKELETON_LIST_LENGTHS));
     for (unsigned int knot = 0u; knot < knots; knot += 1u)
     {
         edit_number_put(out, lengths[knot], EDIT_PLACE);
@@ -119,17 +120,7 @@ static unsigned int edit_write_stop(const Reddo2dEditCfg *args, unsigned int at)
     return (stop != EMBED_NULL) ? (unsigned int)(stop - args->text) : args->length;
 }
 
-// the first word of the line `line` matches `word`
-static int edit_write_begins(StatementLine line, const char *word)
-{
-    StatementWord words[REDDO2D_WORDS];
-    unsigned int count = 0u;
-    return (line.length != 0u) && (statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ) &&
-           (count != 0u) && statement_word_is(words[0], word);
-}
-
-// 1 where the attachment whose statement ends before the byte `at` has a body: `vertices`, `bind`, `lengths`, or a list
-// of a mesh
+// 1 where the attachment whose statement ends before the byte `at` has a body, which begins with a list
 static int edit_write_bodied(const Reddo2dEditCfg *args, unsigned int at)
 {
     StatementLine line = {.length = 0u};
@@ -138,9 +129,7 @@ static int edit_write_bodied(const Reddo2dEditCfg *args, unsigned int at)
     {
         line = statement_line(args->text, args->length, next);
     }
-    return edit_write_begins(line, "vertices") || edit_write_begins(line, "bind") ||
-           edit_write_begins(line, "lengths") || edit_write_begins(line, "uvs") ||
-           edit_write_begins(line, "triangles") || edit_write_begins(line, "edges");
+    return skeleton_line_list(line) != REDDO2D_NONE;
 }
 
 int reddo2d_edit_vertices_written(const Reddo2dEditCfg *args)
@@ -177,7 +166,7 @@ int reddo2d_edit_vertices_written(const Reddo2dEditCfg *args)
         edit_write_lengths(args, text + at, indent);
         mmgr_line_ch(out, '\n');
         (void)mmgr_line_put_n(out, text + at, indent);
-        mmgr_line_put(out, "end");
+        mmgr_line_put(out, skeleton_statement_word(SKELETON_RULES_END));
         *args->lines_out = 1u;
         return mmgr_line_ok(out) ? 1 : 0;
     }
@@ -188,8 +177,9 @@ int reddo2d_edit_vertices_written(const Reddo2dEditCfg *args)
     while (at < length)
     {
         const StatementLine line = statement_line(text, length, at);
-        const int vertices = edit_write_begins(line, "vertices");
-        const int ended = edit_write_begins(line, "end");
+        const unsigned int list = skeleton_line_list(line);
+        const int vertices = list == SKELETON_LIST_VERTICES;
+        const int ended = skeleton_begins(line, SKELETON_RULES_END);
         // the blanks before the words of a line lie inside the line, below REDDO2D_STATEMENT
         const unsigned int indent = (line.length != 0u) ? (unsigned int)(line.text - (text + at)) : 0u;
         if ((vertices || ended) && !written)
@@ -198,13 +188,13 @@ int reddo2d_edit_vertices_written(const Reddo2dEditCfg *args)
             edit_write_lengths(args, text + at, indent);
             written = 1;
         }
-        const int triangles = (args->mesh_read != EMBED_NULL) && edit_write_begins(line, "triangles");
+        const int triangles = (args->mesh_read != EMBED_NULL) && (list == SKELETON_LIST_TRIANGLES);
         if (triangles && !triangled)
         {
             edit_mesh_triangles_put(out, args->mesh_read);
             triangled = 1;
         }
-        if (!vertices && !triangles && !edit_write_begins(line, "lengths") && !edit_write_begins(line, "bind"))
+        if (!vertices && !triangles && (list != SKELETON_LIST_LENGTHS) && (list != SKELETON_LIST_BIND))
         {
             mmgr_line_ch(out, '\n');
             (void)mmgr_line_put_n(out, text + at, edit_write_stop(args, at) - at);

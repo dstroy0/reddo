@@ -59,7 +59,6 @@ typedef struct
 // for a key of another timeline
 static int dopesheet_paste_attached(const char *text, const Reddo2dDopesheetEntry *entry, DopesheetPasteAttached *held)
 {
-    static const char s_default[] = "default";
     if (!REDDO2D_TIMELINE_ATTACHED(entry->timeline))
     {
         return 0;
@@ -78,9 +77,11 @@ static int dopesheet_paste_attached(const char *text, const Reddo2dDopesheetEntr
     {
         return 0;
     }
-    const int skinned = (count > 2u) && statement_word_is(words[1], "skin");
+    const int skinned =
+        (count > 2u) &&
+        statement_word_is(words[1], skeleton_timeline_ruled(entry->timeline)->name[SKELETON_ATTACHED_SKIN]);
     held->name = words[0];
-    held->skin = skinned ? words[2] : (StatementWord){.text = s_default, .length = EMBED_SIZEOF(s_default) - 1u};
+    held->skin = skinned ? words[2] : statement_word_of(skeleton_word(SKELETON_WORD_DEFAULT));
     // the three places lie inside the text of the keys, which is far below an unsigned int
     held->from = (unsigned int)(open + 1 - text);
     held->end = (unsigned int)(statement_word_end(close, skinned ? words[2] : words[0]) - text);
@@ -276,12 +277,7 @@ static void dopesheet_paste_put(const Reddo2dDopesheetCfg *args, const char *rec
         const char *const skin = args->skeleton_read->skins[target->skin].name;
         (void)mmgr_line_put_n(out, args->text + start, (embed_word)held->from - start);
         statement_name_put(out, target->name);
-        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = skin, .other = "default", .cap = REDDO2D_CHAIN_BYTES) ==
-            EMBED_FALSE)
-        {
-            mmgr_line_put(out, " skin ");
-            statement_name_put(out, skin);
-        }
+        skeleton_attached_skin_put(out, skin);
     }
     const unsigned int from = (target != EMBED_NULL) ? held->end : start;
     (void)mmgr_line_put_n(out, args->text + from, (embed_word)end - from);

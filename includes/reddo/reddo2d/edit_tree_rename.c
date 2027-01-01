@@ -108,7 +108,7 @@ static int rename_node_named(TreeNames *names, const char **links, unsigned int 
         return tree_names_imaged(&skeleton->attachments[at]) && rename_path_legal(name);
     }
     if (!rename_legal(name) || ((kind <= REDDO2D_SKELETON_CONSTRAINT) && rename_timeline(name)) ||
-        ((kind == REDDO2D_SKELETON_SKIN) && tree_names_same(skeleton->skins[at].name, "default")))
+        ((kind == REDDO2D_SKELETON_SKIN) && skeleton_default_skin(skeleton->skins[at].name)))
     {
         return 0;
     }

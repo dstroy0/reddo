@@ -64,7 +64,7 @@ static int dopesheet_time_line(StatementLine line)
     StatementWord words[REDDO2D_WORDS];
     unsigned int count = 0u;
     return (statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ) && (count > 0u) &&
-           statement_word_is(words[0], "time");
+           statement_word_is(words[0], skeleton_statement_word(SKELETON_RULES_TIME));
 }
 
 // A key of a take: the line of its statement from 1, and its place in the keys of the skeleton. Then come the place of
@@ -249,7 +249,7 @@ void dopesheet_number_put(VerbaLinea *out, double number)
 
 void dopesheet_time_put(VerbaLinea *out, long long tick, const Reddo2dDopesheetEntry *entry)
 {
-    mmgr_line_put(out, "time ");
+    skeleton_statement_put(out, SKELETON_RULES_TIME);
     // a kept time is far inside the places of a double
     dopesheet_number_put(out, (double)tick / REDDO2D_DOPESHEET_TICKS);
     dopesheet_time_curve_put(out, entry);
@@ -259,11 +259,11 @@ void dopesheet_time_curve_put(VerbaLinea *out, const Reddo2dDopesheetEntry *entr
 {
     if (entry->curve == REDDO2D_CURVE_STEPPED)
     {
-        mmgr_line_put(out, " curve stepped");
+        skeleton_curve_put(out, entry->curve);
     }
     if (entry->curve == REDDO2D_CURVE_BEZIER)
     {
-        mmgr_line_put(out, " curve bezier");
+        skeleton_curve_put(out, entry->curve);
         for (unsigned int at = 0u; at < 4u; at += 1u)
         {
             mmgr_line_ch(out, ' ');

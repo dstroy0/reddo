@@ -161,7 +161,7 @@ static int dopesheet_vertices_line(StatementLine line)
     StatementWord words[REDDO2D_WORDS];
     unsigned int count = 0u;
     return (statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ) && (count > 0u) &&
-           statement_word_is(words[0], "vertices");
+           (skeleton_list(REDDO2D_NONE, words[0]) == SKELETON_LIST_VERTICES);
 }
 
 Reddo2dDopesheetEntry *dopesheet_key_placed(const Reddo2dDopesheetCfg *args, DopesheetKeyHit hit,

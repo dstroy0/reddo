@@ -10,6 +10,7 @@
 #include "tree.h"
 
 #include "constraint_order.h"
+#include "skeleton_word.h"
 #include "tree_folder.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
@@ -538,8 +539,9 @@ unsigned int reddo2d_tree_rows(const Reddo2dTreeCfg *args)
     walk.room = args->room;
     walk.count = 0u;
     walk.deepest = args->deepest;
-    const unsigned int plain = EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = skeleton,
-                                          .name = "default", .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_SKIN));
+    const unsigned int plain =
+        EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = skeleton,
+                   .name = skeleton_word(SKELETON_WORD_DEFAULT), .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_SKIN));
     const int skin = (plain != REDDO2D_NONE) && (REDDO2D_SKELETON_KIND(plain) == REDDO2D_SKELETON_SKIN);
     walk.plain = skin ? REDDO2D_SKELETON_INDEX(plain) : REDDO2D_NONE;
     walk.active =

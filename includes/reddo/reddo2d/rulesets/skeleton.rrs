@@ -176,6 +176,7 @@ row volume volume number
 row balance balance number
 row string string text
 
+# the first list has the names of bones, and each list after it those of a kind of constraint, in the order of the records
 record skin at skin
 row export export truth default true
 row bones bones bones
@@ -671,8 +672,12 @@ code attachment 7
 code deform 8
 code timeline 9
 
-# The words of a statement that are no key and no value of a table: the word before a curve, and the skin of a key that
-# names none
+# The words of a statement that are no key and no value of a table. They are the word before a curve, the skin of a key
+# that names none, the word before the share of a curve, the two states of its handles, and the name of a first bone
 record words at word
 code curve 0
 code default 1
+code share 2
+code automatic 3
+code separate 4
+code root 5

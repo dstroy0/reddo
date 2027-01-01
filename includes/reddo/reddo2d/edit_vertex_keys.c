@@ -154,24 +154,18 @@ unsigned int edit_key_carried(const Reddo2dEditCfg *args, const EditKeysRun *run
     }
     (void)mmgr_line_put_n(out, front, (embed_word)(open - front) + 1u);
     statement_name_put(out, key->name);
-    const char *const skin = args->skeleton_read->skins[key->skin].name;
-    // a key with no skin is a key of the skin `default`
-    if (!EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = skin, .other = "default", .cap = REDDO2D_CHAIN_BYTES))
-    {
-        mmgr_line_put(out, " skin ");
-        statement_name_put(out, skin);
-    }
+    skeleton_attached_skin_put(out, args->skeleton_read->skins[key->skin].name);
     if ((start < end) && (start != 0u))
     {
-        mmgr_line_put(out, " offset ");
-        mmgr_line_decimal(out, start, 1u);
+        skeleton_attached_offset_put(out, start);
     }
     (void)mmgr_line_put_n(out, close, (embed_word)((line.text + line.length) - close));
     for (unsigned int number = start; number < end; number += 1u)
     {
         if (((number - start) % CARRY_LINE_OFFSETS) == 0u)
         {
-            mmgr_line_put(out, "\nvertices");
+            mmgr_line_ch(out, '\n');
+            mmgr_line_put(out, skeleton_list_word(REDDO2D_ATTACHMENT_MESH, SKELETON_LIST_VERTICES));
         }
         edit_number_put(out, made[number], EDIT_PLACE);
     }

@@ -10,7 +10,7 @@
 //
 // The first word in the brackets can be a unit.
 //
-// Each grammar gives its own table of names and its own table of verbs, and the two grammars share no row (chain.c)
+// Each grammar gives its own tables of names, of verbs and of units, and the two grammars share no row (chain.c)
 #ifndef REDDO2D_CHAIN_H
 #define REDDO2D_CHAIN_H
 #include "embed_dispatch_layout.h"
@@ -65,6 +65,7 @@ typedef struct
 // - REDDO2D_WORD_COUNT for more than REDDO2D_ARGUMENTS words, or brackets that do not close at the end.
 // - REDDO2D_UNKNOWN for an empty link, or a verb that no row holds.
 //
+// `units` has the word of each unit at the place of its REDDO2D_UNIT_*, `units_count` of them.
 // A refusal leaves the chain empty
 unsigned int reddo2d_chain_read(const Reddo2dChainCfg *args);
 // The place of the thing that `name` names among the keys of the scope `scope`, REDDO2D_NONE where none. Then the place
@@ -88,6 +89,8 @@ struct Reddo2dChainCfg
     unsigned int names_count;
     const Reddo2dVerbRow *verbs;
     unsigned int verbs_count;
+    const char *const *units;
+    unsigned int units_count;
     Reddo2dChain *chain_out;
     const Reddo2dChain *chain_read;
     const char *name;

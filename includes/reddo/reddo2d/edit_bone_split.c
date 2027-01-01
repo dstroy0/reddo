@@ -208,25 +208,30 @@ void reddo2d_edit_bone_split_shares(const Reddo2dEditCfg *args)
     }
 }
 
+// the values of a bone that each new one takes, and those that one takes that does not nest, as bits
+#define SPLIT_BIT(value_) (1u << (value_))
+#define SPLIT_LOOK                                                                                                     \
+    (SPLIT_BIT(REDDO2D_BONE_COLOR) | SPLIT_BIT(REDDO2D_BONE_VISIBLE) | SPLIT_BIT(REDDO2D_BONE_NAME) |                  \
+     SPLIT_BIT(REDDO2D_BONE_SELECT) | SPLIT_BIT(REDDO2D_BONE_ICON_SIZE) | SPLIT_BIT(REDDO2D_BONE_ICON_ROTATION))
+#define SPLIT_TURN                                                                                                     \
+    (SPLIT_BIT(REDDO2D_BONE_ROTATION) | SPLIT_BIT(REDDO2D_BONE_SCALE_X) | SPLIT_BIT(REDDO2D_BONE_SCALE_Y) |            \
+     SPLIT_BIT(REDDO2D_BONE_SHEAR_X) | SPLIT_BIT(REDDO2D_BONE_SHEAR_Y) | SPLIT_BIT(REDDO2D_BONE_INHERIT))
+
 // The keys of the statement `line` that a new bone takes, onto `out`. Each new bone takes the color, the icon and the
 // checks, and one that does not nest takes the turn too
 static void split_keys_put(StatementLine line, int nests, VerbaLinea *out)
 {
-    static const char *const s_keys[] = {"color",  "icon",   "iconSize", "iconRotation", "visible",
-                                         "name",   "select", "rotation", "scaleX",       "scaleY",
-                                         "shearX", "shearY", "inherit",  "transform"};
-    const unsigned int kinds = nests ? 7u : (unsigned int)(EMBED_SIZEOF(s_keys) / EMBED_SIZEOF(s_keys[0]));
+    const StatementRecord keys = statement_record(SKELETON_RULED(SKELETON_RULES_BONE), EMBED_NULL, EMBED_NULL);
+    const unsigned int values = SPLIT_LOOK | (nests ? 0u : SPLIT_TURN);
     StatementWord words[REDDO2D_WORDS];
     unsigned int count = 0u;
     const int reads = statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ;
     for (unsigned int at = 2u; reads && ((at + 1u) < count); at += 2u)
     {
-        int takes = 0;
-        for (unsigned int kind = 0u; !takes && (kind < kinds); kind += 1u)
-        {
-            takes = statement_word_is(words[at], s_keys[kind]);
-        }
-        if (takes)
+        const StatementKey *const key = statement_key_found(&keys, words[at]);
+        // of the keys of a bone, the icon alone has a name for its value
+        const int icon = (key != EMBED_NULL) && (key->type == STATEMENT_NAME);
+        if (icon || ((key != EMBED_NULL) && (((values >> key->place) & 1u) != 0u)))
         {
             // a quoted value takes its quotes with it
             const char *const from = statement_word_from(line.text, words[at + 1u]);
@@ -276,18 +281,18 @@ static int split_bone_put(const BoneSplit *split, EditWalk *walk, unsigned int b
         // the blanks before the statement go before each new one
         const char *const front = args->text + line.at;
         (void)mmgr_line_put_n(args->out, front, (embed_word)(line.text - front));
-        mmgr_line_put(args->out, "bone ");
+        skeleton_statement_put(args->out, SKELETON_RULES_BONE);
         statement_name_put(args->out, split->names[*name]);
         const float before = ends[piece] - ends[piece - 1u];
         const float x = nests ? before : (posed->local.x + (across * ends[piece]));
-        mmgr_line_put(args->out, " x ");
+        skeleton_key_word_put(args->out, SKELETON_RULES_BONE, STATEMENT_NUMBER, REDDO2D_BONE_X);
         statement_value_put(args->out, (double)edit_rounded(x, EDIT_DRAG));
         if (!nests)
         {
-            mmgr_line_put(args->out, " y ");
+            skeleton_key_word_put(args->out, SKELETON_RULES_BONE, STATEMENT_NUMBER, REDDO2D_BONE_Y);
             statement_value_put(args->out, (double)edit_rounded(posed->local.y + (down * ends[piece]), EDIT_DRAG));
         }
-        mmgr_line_put(args->out, " length ");
+        skeleton_key_word_put(args->out, SKELETON_RULES_BONE, STATEMENT_NUMBER, REDDO2D_BONE_LENGTH);
         statement_value_put(args->out, (double)edit_rounded(ends[piece + 1u] - ends[piece], EDIT_DRAG));
         split_keys_put(line, nests, args->out);
         mmgr_line_ch(args->out, '\n');

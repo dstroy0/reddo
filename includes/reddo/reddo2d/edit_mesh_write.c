@@ -4,21 +4,19 @@
 // (edit_vertex_keys.c)
 #include "edit_mesh_internal.h"
 
-static const char *const s_transform[EDIT_MESH_VALUES] = {"x", "y", "rotation", "scaleX", "scaleY"};
-
 // the numbers on one line of a list, and the round of a UV
 #define MESH_LINE_NUMBERS 12u
 #define MESH_UV 100000.0
 
-// the keys that a write of the statement leaves out: the transform, `hull`, `wireframe`, and `width` with `height`
-#define MESH_CUT_TRANSFORM 1u
-#define MESH_CUT_HULL 2u
-#define MESH_CUT_WIRE 4u
-#define MESH_CUT_SIZE 8u
+// The values that a write of the statement leaves out, as the bits of their places. They are the transform, the hull,
+// and the width with the height
+#define MESH_CUT_TRANSFORM ((1u << EDIT_MESH_VALUES) - 1u)
+#define MESH_CUT_HULL (1u << REDDO2D_ATTACHMENT_HULL)
+#define MESH_CUT_SIZE ((1u << REDDO2D_ATTACHMENT_WIDTH) | (1u << REDDO2D_ATTACHMENT_HEIGHT))
 
 // The statement at the byte `at` onto `out` with the type `type`, without the keys of `cut`. 1, or 0 where the words
 // are no statement of an attachment
-static int mesh_words_put(const Reddo2dEditCfg *args, unsigned int at, const char *type, unsigned int cut)
+static int mesh_words_put(const Reddo2dEditCfg *args, unsigned int at, unsigned int type, unsigned int cut)
 {
     VerbaLinea *const out = args->out;
     const StatementLine line = statement_line(args->text, args->length, at);
@@ -30,22 +28,19 @@ static int mesh_words_put(const Reddo2dEditCfg *args, unsigned int at, const cha
     {
         return 0;
     }
-    // a statement that changes its type leaves out what a region and a mesh do not share
-    const unsigned int cuts = cut | (statement_word_is(words[2], type) ? 0u : (MESH_CUT_TRANSFORM | MESH_CUT_WIRE));
+    // a statement that changes its type leaves out its transform, and each key that the new type does not have
+    const char *const named = skeleton_code_word(SKELETON_WORDS_TYPE, type);
+    const unsigned int cuts = cut | (statement_word_is(words[2], named) ? 0u : MESH_CUT_TRANSFORM);
+    const StatementRecord keys = statement_record(SKELETON_RULED(SKELETON_RULES_REGION + type), EMBED_NULL, EMBED_NULL);
     (void)mmgr_line_put_n(out, front, (embed_word)(statement_word_end(end, words[1]) - front));
     mmgr_line_ch(out, ' ');
-    mmgr_line_put(out, type);
+    mmgr_line_put(out, named);
     for (unsigned int word = 3u; (word + 1u) < count; word += 2u)
     {
-        unsigned int own = statement_word_is(words[word], "hull") ? MESH_CUT_HULL : 0u;
-        own |= statement_word_is(words[word], "wireframe") ? MESH_CUT_WIRE : 0u;
-        own |= statement_word_is(words[word], "width") ? MESH_CUT_SIZE : 0u;
-        own |= statement_word_is(words[word], "height") ? MESH_CUT_SIZE : 0u;
-        for (unsigned int key = 0u; key < EDIT_MESH_VALUES; key += 1u)
-        {
-            own |= statement_word_is(words[word], s_transform[key]) ? MESH_CUT_TRANSFORM : 0u;
-        }
-        if ((own & cuts) == 0u)
+        const StatementKey *const key = statement_key_found(&keys, words[word]);
+        const unsigned int place = skeleton_value_place(words[word], SKELETON_RULES_REGION + type);
+        const int goes = (key == EMBED_NULL) || ((place != REDDO2D_NONE) && (((cuts >> place) & 1u) != 0u));
+        if (!goes)
         {
             mmgr_line_ch(out, ' ');
             (void)mmgr_line_put_n(out, words[word].text,
@@ -53,6 +48,13 @@ static int mesh_words_put(const Reddo2dEditCfg *args, unsigned int at, const cha
         }
     }
     return 1;
+}
+
+// the word of the value `place` of an attachment onto `out`, with a blank before it
+static void mesh_key_put(VerbaLinea *out, unsigned int place)
+{
+    mmgr_line_ch(out, ' ');
+    mmgr_line_put(out, skeleton_key_word(SKELETON_RULES_ATTACHMENT, STATEMENT_NUMBER, place));
 }
 
 // 1 where the statement of the attachment gives the width and the height `size`, as a write rounds them
@@ -73,13 +75,13 @@ void edit_mesh_statement_put(const Reddo2dEditCfg *args, unsigned int at, const 
 {
     const int given = mesh_size_given(args, size);
     // the read took each statement of the text, and so its words split
-    (void)mesh_words_put(args, at, "mesh", MESH_CUT_HULL | (given ? 0u : MESH_CUT_SIZE));
+    (void)mesh_words_put(args, at, REDDO2D_ATTACHMENT_MESH, MESH_CUT_HULL | (given ? 0u : MESH_CUT_SIZE));
     if (!given)
     {
         // the size of an image is far inside the range of a float
-        mmgr_line_put(args->out, " width");
+        mesh_key_put(args->out, REDDO2D_ATTACHMENT_WIDTH);
         edit_number_put(args->out, (float)size[0], EDIT_PLACE);
-        mmgr_line_put(args->out, " height");
+        mesh_key_put(args->out, REDDO2D_ATTACHMENT_HEIGHT);
         edit_number_put(args->out, (float)size[1], EDIT_PLACE);
     }
 }
@@ -97,15 +99,14 @@ unsigned int edit_mesh_line_at(const Reddo2dEditCfg *args, unsigned int number)
 // The transform `value` onto `out`, from its value `first` on. A value that is the default of its key stays out
 static void mesh_transform_put(const Reddo2dEditCfg *args, const double *value, unsigned int first)
 {
-    static const double s_defaults[EDIT_MESH_VALUES] = {0.0, 0.0, 0.0, 1.0, 1.0};
+    const double *const defaults = skeleton_rules(SKELETON_RULES_ATTACHMENT)->defaults;
     static const double s_rounds[EDIT_MESH_VALUES] = {EDIT_PLACE, EDIT_PLACE, EDIT_PLACE, EDIT_WEIGHT, EDIT_WEIGHT};
     for (unsigned int key = first; key < EDIT_MESH_VALUES; key += 1u)
     {
-        const double off = (value[key] - s_defaults[key]) * s_rounds[key];
+        const double off = (value[key] - defaults[key]) * s_rounds[key];
         if ((off >= 0.5) || (off <= -0.5))
         {
-            mmgr_line_ch(args->out, ' ');
-            mmgr_line_put(args->out, s_transform[key]);
+            mesh_key_put(args->out, key);
             // the transform of a region is far inside the range of a float
             edit_number_put(args->out, (float)value[key], s_rounds[key]);
         }
@@ -117,7 +118,7 @@ int reddo2d_edit_mesh_transformed(const Reddo2dEditCfg *args)
     const float *const own = args->transform_read;
     // a float widens to a double with no loss
     const double value[EDIT_MESH_VALUES] = {0.0, 0.0, (double)own[0], (double)own[1], (double)own[2]};
-    if (!mesh_words_put(args, 0u, "mesh", MESH_CUT_TRANSFORM))
+    if (!mesh_words_put(args, 0u, REDDO2D_ATTACHMENT_MESH, MESH_CUT_TRANSFORM))
     {
         return 0;
     }
@@ -133,7 +134,7 @@ static void mesh_region_put(const Reddo2dEditCfg *args, unsigned int at, const d
     const double image[2] = {(double)args->image_width, (double)args->image_height};
     const unsigned int cut = MESH_CUT_HULL | (mesh_size_given(args, image) ? MESH_CUT_SIZE : 0u);
     // the read took each statement of the text, and so its words split
-    (void)mesh_words_put(args, at, "region", cut);
+    (void)mesh_words_put(args, at, REDDO2D_ATTACHMENT_REGION, cut);
     mesh_transform_put(args, value, 0u);
     mmgr_line_ch(args->out, '\n');
 }
@@ -161,7 +162,8 @@ static void mesh_places_put(VerbaLinea *out, const char *word, const unsigned in
 
 void edit_mesh_triangles_put(VerbaLinea *out, const Reddo2dEditMesh *mesh)
 {
-    mesh_places_put(out, "triangles", mesh->triangle, 3u * mesh->triangles);
+    mesh_places_put(out, skeleton_list_word(REDDO2D_ATTACHMENT_MESH, SKELETON_LIST_TRIANGLES), mesh->triangle,
+                    3u * mesh->triangles);
 }
 
 // the statement and the body of the mesh `mesh_read` onto `out`, for the statement at the byte `at`
@@ -172,19 +174,22 @@ static void mesh_block_put(const Reddo2dEditCfg *args, unsigned int at)
     // a float widens to a double with no loss
     const double size[2] = {(double)mesh->width, (double)mesh->height};
     edit_mesh_statement_put(args, at, size);
-    mmgr_line_put(out, " hull ");
+    mesh_key_put(out, REDDO2D_ATTACHMENT_HULL);
+    mmgr_line_ch(out, ' ');
     mmgr_line_decimal(out, mesh->hull, 1u);
     for (unsigned int number = 0u; number < (2u * mesh->set.vertices); number += 1u)
     {
-        mesh_word_put(out, "uvs", number);
+        mesh_word_put(out, skeleton_list_word(REDDO2D_ATTACHMENT_MESH, SKELETON_LIST_UVS), number);
         edit_number_put(out, mesh->uv[number], MESH_UV);
     }
     edit_mesh_triangles_put(out, mesh);
-    mesh_places_put(out, "edges", mesh->edge, 2u * mesh->edges);
+    mesh_places_put(out, skeleton_list_word(REDDO2D_ATTACHMENT_MESH, SKELETON_LIST_EDGES), mesh->edge,
+                    2u * mesh->edges);
     Reddo2dEditCfg vertices = *args;
     vertices.vertices_read = &mesh->set;
     edit_vertices_put(&vertices, "", 0u);
-    mmgr_line_put(out, "\nend\n");
+    mmgr_line_ch(out, '\n');
+    skeleton_end_put(out);
 }
 
 // the mesh, or the region of the transform at `context` where it is not EMBED_NULL, onto `out` for the statement at the

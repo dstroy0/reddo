@@ -152,9 +152,12 @@ int reddo2d_edit_bone_named(const Reddo2dEditCfg *args)
     Reddo2dSkeletonPiece piece = {.line = line, .out = 1u, .from = statement_put_bytes(args->out)};
     (void)mmgr_line_put_n(args->out, spans.text + span.at, span.end - span.at);
     g_platform_guard->buf_release(spans.text, args->owner);
-    mmgr_line_put(args->out, "bone ");
+    skeleton_statement_put(args->out, SKELETON_RULES_BONE);
     statement_name_put(args->out, args->name_read);
-    mmgr_line_put(args->out, " x 0 y 0\n");
+    skeleton_key_word_put(args->out, SKELETON_RULES_BONE, STATEMENT_NUMBER, REDDO2D_BONE_X);
+    mmgr_line_ch(args->out, '0');
+    skeleton_key_word_put(args->out, SKELETON_RULES_BONE, STATEMENT_NUMBER, REDDO2D_BONE_Y);
+    mmgr_line_put(args->out, "0\n");
     piece.bytes = statement_put_bytes(args->out) - piece.from;
     *args->lines_out = line + 1u;
     args->places_out[0] = line;

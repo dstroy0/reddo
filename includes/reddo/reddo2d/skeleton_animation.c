@@ -422,8 +422,10 @@ unsigned int skeleton_key_target(const Reddo2dSkeleton *skeleton, const Skeleton
     unsigned int place = REDDO2D_NONE;
     unsigned int verbs_count = 0u;
     const Reddo2dVerbRow *const verbs = skeleton_verbs(&verbs_count);
+    const StatementWords *const units = &skeleton_words()[SKELETON_WORDS_UNIT];
     const int read = EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = line->verb, .length = length,
-                                .verbs = verbs, .verbs_count = verbs_count, .chain_out = &chain) == REDDO2D_READ;
+                                .verbs = verbs, .verbs_count = verbs_count, .units = units->words,
+                                .units_count = units->count, .chain_out = &chain) == REDDO2D_READ;
     return (read && (skeleton_key_named(skeleton, line, chain.verb, &place) == REDDO2D_READ)) ? place : REDDO2D_NONE;
 }
 
@@ -450,9 +452,11 @@ static unsigned int skeleton_chain_key(SkeletonRead *read, const StatementWord *
     Reddo2dChain chain;
     unsigned int verbs_count = 0u;
     const Reddo2dVerbRow *const verbs = skeleton_verbs(&verbs_count);
+    const StatementWords *const units = &skeleton_words()[SKELETON_WORDS_UNIT];
     // the end of the brackets lies inside the line
     answer = EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = own.verb, .length = (unsigned int)(end - own.verb),
-                        .verbs = verbs, .verbs_count = verbs_count, .chain_out = &chain);
+                        .verbs = verbs, .verbs_count = verbs_count, .units = units->words, .units_count = units->count,
+                        .chain_out = &chain);
     answer = (answer == REDDO2D_READ) ? skeleton_key_named(skeleton, &own, chain.verb, &chain.name) : answer;
     if (answer != REDDO2D_READ)
     {

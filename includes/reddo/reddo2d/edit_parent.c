@@ -161,8 +161,8 @@ static int parent_places_found(ParentWalk *walk)
         else if ((number > skin) && (walk->skin_end == 0u))
         {
             // the walk jumps over each attachment of the skin, and so the first `end` past them ends the skin
-            next = statement_begins(line, "attachment") ? edit_attachment_end(args, at, &lines) : next;
-            walk->skin_end = statement_begins(line, "end") ? number : 0u;
+            next = skeleton_begins(line, SKELETON_RULES_ATTACHMENT) ? edit_attachment_end(args, at, &lines) : next;
+            walk->skin_end = skeleton_begins(line, SKELETON_RULES_END) ? number : 0u;
         }
         at = next;
         number += lines;
@@ -205,15 +205,10 @@ static void parent_opened(ParentWalk *walk, unsigned int at, unsigned int line, 
 static void parent_transform_put(const Reddo2dEditCfg *args, const StatementLine *line, const StatementWord *words,
                                  unsigned int count, int transform)
 {
-    static const char *const s_transform[5] = {"x", "y", "rotation", "scaleX", "scaleY"};
     const char *const end = line->text + line->length;
     for (unsigned int at = 3u; (at + 1u) < count; at += 2u)
     {
-        int held = 0;
-        for (unsigned int key = 0u; !held && (key < 5u); key += 1u)
-        {
-            held = statement_word_is(words[at], s_transform[key]);
-        }
+        const int held = skeleton_value_place(words[at], SKELETON_RULES_REGION) <= REDDO2D_ATTACHMENT_SCALE_Y;
         if (held == transform)
         {
             mmgr_line_ch(args->out, ' ');
@@ -265,17 +260,18 @@ static int parent_block_put(const ParentWalk *walk)
     {
         return 0;
     }
+    const unsigned int record = SKELETON_RULES_REGION + source->type;
     int pathed = 0;
     for (unsigned int at = 3u; (at + 1u) < count; at += 2u)
     {
-        pathed = pathed || statement_word_is(words[at], "path");
+        pathed = pathed || skeleton_key_is(words[at], record, STATEMENT_NAME, 0u);
     }
     // a region of shapes has no image
     const int imaged = ((source->type == REDDO2D_ATTACHMENT_REGION) && (source->shapes == 0u)) ||
                        (source->type == REDDO2D_ATTACHMENT_MESH) || (source->type == REDDO2D_ATTACHMENT_LINKEDMESH);
     const char *const front = args->text + line.at;
     (void)mmgr_line_put_n(args->out, front, (embed_word)(line.text - front));
-    mmgr_line_put(args->out, "attachment ");
+    skeleton_statement_put(args->out, SKELETON_RULES_ATTACHMENT);
     statement_name_put(args->out, chain);
     mmgr_line_ch(args->out, ' ');
     const int transforms = ((args->options & REDDO2D_PARENT_TRANSFORM) != 0u) && (walk->old != REDDO2D_NONE) &&
@@ -291,7 +287,7 @@ static int parent_block_put(const ParentWalk *walk)
     }
     if (imaged && !pathed && !parent_same(source->path, args->value_word))
     {
-        mmgr_line_put(args->out, " path ");
+        skeleton_key_word_put(args->out, record, STATEMENT_NAME, 0u);
         statement_name_put(args->out, source->path);
     }
     // a linked mesh that leaves the `slot` of its mesh names it
@@ -299,7 +295,7 @@ static int parent_block_put(const ParentWalk *walk)
                       (source->text[(2u * REDDO2D_LINKED_SLOT) + 1u] == 0u) && (source->slot != args->slot);
     if (apart)
     {
-        mmgr_line_put(args->out, " slot ");
+        skeleton_key_word_put(args->out, SKELETON_RULES_LINKED, STATEMENT_TEXT, REDDO2D_LINKED_SLOT);
         statement_name_put(args->out, skeleton->slots[source->slot].name);
     }
     mmgr_line_ch(args->out, '\n');
@@ -354,14 +350,17 @@ static void parent_keys_put(const ParentWalk *walk, const StatementLine *line, u
 // parent. It names the `slot` of the parent where that is another one, or where it named one before
 static void parent_linked_put(const ParentWalk *walk, const StatementLine *line, unsigned int at)
 {
-    static const char *const s_keys[PARENT_KEYS] = {"parent", "skin", "slot"};
+    const char *const keys[PARENT_KEYS] = {
+        skeleton_key_word(SKELETON_RULES_LINKED, STATEMENT_TEXT, REDDO2D_LINKED_PARENT),
+        skeleton_key_word(SKELETON_RULES_LINKED, STATEMENT_TEXT, REDDO2D_LINKED_SKIN),
+        skeleton_key_word(SKELETON_RULES_LINKED, STATEMENT_TEXT, REDDO2D_LINKED_SLOT)};
     const Reddo2dEditCfg *const args = walk->args;
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
     const Reddo2dAttachment *const linked = &skeleton->attachments[at];
     const int apart = (linked->slot != args->slot) || (linked->text[(2u * REDDO2D_LINKED_SLOT) + 1u] != 0u);
     const char *const names[PARENT_KEYS] = {args->value_word, skeleton->skins[args->skin].name,
                                             apart ? skeleton->slots[args->slot].name : EMBED_NULL};
-    parent_keys_put(walk, line, 3u, s_keys, names, PARENT_KEYS);
+    parent_keys_put(walk, line, 3u, keys, names, PARENT_KEYS);
 }
 
 // The statement `line` of the key of `change` with the new name of its attachment in its brackets. A deform key and
@@ -393,8 +392,7 @@ static int parent_key_put(const ParentWalk *walk, const StatementLine *line, con
     statement_name_put(out, args->value_word);
     if (attached)
     {
-        mmgr_line_put(out, " skin ");
-        statement_name_put(out, skeleton->skins[args->skin].name);
+        skeleton_attached_skin_named(out, skeleton->skins[args->skin].name);
     }
     if (attached)
     {

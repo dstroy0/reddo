@@ -16,6 +16,8 @@
 // the seconds that a key can be off its frame, as a text can round a time to a thousandth
 #define RATE_NEAR 0.0006
 // the words before the first handle of a bezier: `curve` and `bezier`
+// the record of a slider in the ruleset
+#define RATE_SLIDER (SKELETON_RULES_IK + REDDO2D_CONSTRAINT_SLIDER)
 #define RATE_HANDLES 2u
 
 // the fps of the text and the new one, and the line that takes the text
@@ -87,8 +89,8 @@ static const char *rate_key_put(const DopesheetRate *rate, const SkeletonKeyLine
         return from;
     }
     // The value of a key of `time` is a time of the animation that its slider applies. Thus it changes with the fps too
-    const int slides =
-        statement_word_is((StatementWord){.text = own->verb, .length = (unsigned int)(open - own->verb)}, "time");
+    const StatementWord verb = {.text = own->verb, .length = (unsigned int)(open - own->verb)};
+    const int slides = statement_word_is(verb, skeleton_timeline_ruled(REDDO2D_TIMELINE_TIME)->word);
     const char *at = from;
     // the values lie between the brackets of one statement, far inside an unsigned int
     const unsigned int inside = (unsigned int)(close - open) - 1u;
@@ -100,8 +102,8 @@ static const char *rate_key_put(const DopesheetRate *rate, const SkeletonKeyLine
     // each number is a time for a slider. The curve lies inside the statement, far inside an unsigned int
     const unsigned int rest = (unsigned int)(end - close) - 1u;
     const int curved = (statement_words_split(close + 1, rest, words, &count) == REDDO2D_READ) &&
-                       (count > RATE_HANDLES) && statement_word_is(words[0], "curve") &&
-                       statement_word_is(words[1], "bezier");
+                       (count > RATE_HANDLES) && statement_word_is(words[0], skeleton_word(SKELETON_WORD_CURVE)) &&
+                       statement_word_is(words[1], skeleton_curve_word(REDDO2D_CURVE_BEZIER));
     // a word after the handles is no number, and it stays
     for (unsigned int word = RATE_HANDLES; curved && (word < count); word += slides ? 1u : 2u)
     {
@@ -122,10 +124,11 @@ static const char *rate_slider_put(const DopesheetRate *rate, const StatementWor
     // the keys and their values come in pairs after the word of the kind and the name
     for (unsigned int word = 2u; (word + 1u) < count; word += 2u)
     {
-        const int scales = statement_word_is(words[word], "scale");
-        const int times = statement_word_is(words[word], "time") || statement_word_is(words[word], "to") ||
-                          statement_word_is(words[word], "max");
-        boned = boned || statement_word_is(words[word], "bone");
+        const int scales = skeleton_key_is(words[word], RATE_SLIDER, STATEMENT_NUMBER, REDDO2D_SLIDER_SCALE);
+        const int times = skeleton_key_is(words[word], RATE_SLIDER, STATEMENT_NUMBER, REDDO2D_SLIDER_TIME) ||
+                          skeleton_key_is(words[word], RATE_SLIDER, STATEMENT_NUMBER, REDDO2D_SLIDER_TO) ||
+                          skeleton_key_is(words[word], RATE_SLIDER, STATEMENT_NUMBER, REDDO2D_SLIDER_MAX);
+        boned = boned || skeleton_key_is(words[word], RATE_SLIDER, STATEMENT_LIST, 0u);
         scaled = scaled || scales;
         at = (scales || times) ? rate_word_put(rate, at, words[word + 1u], times) : at;
     }
@@ -134,7 +137,7 @@ static const char *rate_slider_put(const DopesheetRate *rate, const StatementWor
         // a slider with no `scale` has 1 second for each unit, and the new fps gives it another one
         const char *const past = statement_word_end(end, words[count - 1u]);
         (void)mmgr_line_put_n(rate->out, at, (embed_word)(past - at));
-        mmgr_line_put(rate->out, " scale ");
+        skeleton_key_word_put(rate->out, RATE_SLIDER, STATEMENT_NUMBER, REDDO2D_SLIDER_SCALE);
         dopesheet_number_put(rate->out, rate_time(rate, 1.0, 0));
         at = past;
     }
@@ -156,9 +159,9 @@ static const char *rate_line_put(const DopesheetRate *rate, StatementLine line, 
     }
     StatementWord words[REDDO2D_WORDS];
     unsigned int count = 0u;
-    const int timed = statement_begins(line, "time");
-    const int animates = statement_begins(line, "animation");
-    const int slides = statement_begins(line, "slider");
+    const int timed = skeleton_begins(line, SKELETON_RULES_TIME);
+    const int animates = skeleton_begins(line, SKELETON_RULES_ANIMATION);
+    const int slides = skeleton_begins(line, RATE_SLIDER);
     if ((!timed && !animates && !slides) ||
         (statement_words_split(line.text, line.length, words, &count) != REDDO2D_READ))
     {
@@ -170,12 +173,21 @@ static const char *rate_line_put(const DopesheetRate *rate, StatementLine line, 
     }
     // the name of an animation can be `start`, and the keys come after it
     unsigned int word = animates ? 2u : 1u;
-    while (animates && (word < count) && !statement_word_is(words[word], "start"))
+    while (animates && (word < count) &&
+           !skeleton_key_is(words[word], SKELETON_RULES_ANIMATION, STATEMENT_NUMBER, SKELETON_SEQUENCE_START))
     {
         word += 1u;
     }
     word += animates ? 1u : 0u;
     return (word < count) ? rate_word_put(rate, from, words[word], 1) : from;
+}
+
+// the line of the head with the fps `fps` onto `out`
+static void rate_fps_put(VerbaLinea *out, double fps)
+{
+    mmgr_line_put(out, skeleton_key_word(SKELETON_RULES_HEAD, STATEMENT_NUMBER, SKELETON_HEAD_FPS));
+    mmgr_line_ch(out, ' ');
+    dopesheet_number_put(out, fps);
 }
 
 int reddo2d_dopesheet_rated(const Reddo2dDopesheetCfg *args)
@@ -186,6 +198,7 @@ int reddo2d_dopesheet_rated(const Reddo2dDopesheetCfg *args)
         return 0;
     }
     const DopesheetRate rate = {.from = skeleton->fps, .to = args->fps, .out = args->out};
+    const char *const fps = skeleton_key_word(SKELETON_RULES_HEAD, STATEMENT_NUMBER, SKELETON_HEAD_FPS);
     // the statement of the fps, and that of the name, which a new statement of the fps follows
     unsigned int own = 0u;
     unsigned int named = 0u;
@@ -194,8 +207,8 @@ int reddo2d_dopesheet_rated(const Reddo2dDopesheetCfg *args)
     {
         const StatementLine line = statement_line(args->text, args->length, at);
         lines += 1u;
-        own = ((own == 0u) && statement_begins(line, "fps")) ? lines : own;
-        named = ((named == 0u) && statement_begins(line, "skeleton")) ? lines : named;
+        own = ((own == 0u) && statement_begins(line, fps)) ? lines : own;
+        named = ((named == 0u) && skeleton_begins(line, SKELETON_RULES_HEAD)) ? lines : named;
         at = line.next;
     }
     unsigned int number = 0u;
@@ -207,8 +220,7 @@ int reddo2d_dopesheet_rated(const Reddo2dDopesheetCfg *args)
         if (number == own)
         {
             (void)mmgr_line_put_n(args->out, from, (embed_word)(line.text - from));
-            mmgr_line_put(args->out, "fps ");
-            dopesheet_number_put(args->out, args->fps);
+            rate_fps_put(args->out, args->fps);
             from = line.text + line.length;
         }
         else
@@ -219,8 +231,7 @@ int reddo2d_dopesheet_rated(const Reddo2dDopesheetCfg *args)
         (void)mmgr_line_put_n(args->out, from, (embed_word)((args->text + line.next) - from));
         if ((own == 0u) && (number == named))
         {
-            mmgr_line_put(args->out, "fps ");
-            dopesheet_number_put(args->out, args->fps);
+            rate_fps_put(args->out, args->fps);
             mmgr_line_ch(args->out, '\n');
         }
         at = line.next;

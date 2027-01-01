@@ -11,9 +11,18 @@
 
 // the keys of a sequence in a statement, with the path of its images first
 #define SEQUENCE_WORDS 5u
-static const char *const s_sequence_words[SEQUENCE_WORDS] = {"path", "count", "start", "digits", "setup"};
+_Static_assert(REDDO2D_ATTACHMENT_SEQUENCE_SETUP == (REDDO2D_ATTACHMENT_SEQUENCE_COUNT + 3u),
+               "edit_sequence.c: the values of a sequence stand in a row");
 // the bytes that the five keys and their values add to a statement at most, with a path in quotes
 #define SEQUENCE_ADDS ((2u * REDDO2D_CHAIN_BYTES) + 128u)
+
+// the word of the key `word` of a sequence
+static const char *sequence_word(unsigned int word)
+{
+    return (word == 0u) ? skeleton_key_word(SKELETON_RULES_REGION, STATEMENT_NAME, 0u)
+                        : skeleton_key_word(SKELETON_RULES_REGION, STATEMENT_NUMBER,
+                                            REDDO2D_ATTACHMENT_SEQUENCE_COUNT + word - 1u);
+}
 
 static int sequence_line_order(const void *left, const void *right)
 {
@@ -86,7 +95,7 @@ static int sequence_statement_put(const Reddo2dEditCfg *args, const StatementLin
         (void)mmgr_line_finish(&made);
         VerbaLinea out = mmgr_line_over(cell + ((word % 2u) * room), room);
         fits = EMBED_CALL(reddo2d_edit.attachment_keyed, Reddo2dEditCfg, .text = text, .length = length,
-                          .key_word = s_sequence_words[word], .value_word = given ? value : EMBED_NULL, .out = &out);
+                          .key_word = sequence_word(word), .value_word = given ? value : EMBED_NULL, .out = &out);
         text = cell + ((word % 2u) * room);
         // a statement is a line of the text, and its length fits an unsigned int
         length = (unsigned int)out.at;

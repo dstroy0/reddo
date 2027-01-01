@@ -19,7 +19,8 @@ static int dopesheet_inherit_hit(const Reddo2dDopesheetCfg *args, const Reddo2dK
 static int dopesheet_inherit_put(const Reddo2dDopesheetCfg *args, VerbaLinea *out, unsigned int *lines)
 {
     statement_name_put(out, args->skeleton_read->bones[args->bone].name);
-    mmgr_line_put(out, ".inherit(");
+    mmgr_line_ch(out, '.');
+    skeleton_timeline_put(out, REDDO2D_TIMELINE_INHERIT);
     mmgr_line_put(out, skeleton_words()[SKELETON_WORDS_INHERIT].words[args->inherit]);
     mmgr_line_put(out, ")\n");
     *lines = 1u;

@@ -65,7 +65,7 @@ static int dopesheet_constraint_put(const Reddo2dDopesheetCfg *args, VerbaLinea 
     if (every)
     {
         // a key of each global constraint has the kind and no name, and thus no dot
-        mmgr_line_put(out, skeleton_constraint_word(REDDO2D_CONSTRAINT_PHYSICS));
+        mmgr_line_put(out, skeleton_statement_word(SKELETON_RULES_IK + REDDO2D_CONSTRAINT_PHYSICS));
         mmgr_line_ch(out, ' ');
     }
     else
@@ -80,7 +80,7 @@ static int dopesheet_constraint_put(const Reddo2dDopesheetCfg *args, VerbaLinea 
         mmgr_line_put(out, (at != 0u) ? " " : "");
         if (truth)
         {
-            mmgr_line_put(out, (args->amounts_read[at] != 0.0) ? "true" : "false");
+            mmgr_line_put(out, statement_truth_word(args->amounts_read[at] != 0.0));
         }
         else if (args->timeline == REDDO2D_TIMELINE_TIME)
         {

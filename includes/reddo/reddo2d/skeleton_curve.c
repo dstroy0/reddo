@@ -146,13 +146,14 @@ unsigned int skeleton_curve_read(const SkeletonRead *read, Reddo2dKey *key, cons
         return REDDO2D_WORD_COUNT;
     }
     unsigned int at = 0u;
-    const unsigned int answer =
-        statement_word_is(words[0], "curve") ? skeleton_own_read(words, count, curves, &at, key) : REDDO2D_READ;
+    const unsigned int answer = statement_word_is(words[0], skeleton_word(SKELETON_WORD_CURVE))
+                                    ? skeleton_own_read(words, count, curves, &at, key)
+                                    : REDDO2D_READ;
     if (answer != REDDO2D_READ)
     {
         return answer;
     }
-    if ((at < count) && statement_word_is(words[at], "share"))
+    if ((at < count) && statement_word_is(words[at], skeleton_word(SKELETON_WORD_SHARE)))
     {
         key->shared = 1u;
         for (unsigned int part = 0u; part < 4u; part += 1u)
@@ -169,11 +170,10 @@ unsigned int skeleton_curve_read(const SkeletonRead *read, Reddo2dKey *key, cons
         at += 5u;
     }
     // the states of the handles of the key, as Spine names them, each once and in this order
-    static const char *const s_states[2] = {"automatic", "separate"};
     unsigned int *const states[2] = {&key->automatic, &key->separate};
     for (unsigned int state = 0u; (state < 2u) && (at < count); state += 1u)
     {
-        const int named = statement_word_is(words[at], s_states[state]);
+        const int named = statement_word_is(words[at], skeleton_word(SKELETON_WORD_AUTOMATIC + state));
         *states[state] = (unsigned int)named;
         at += (unsigned int)named;
     }

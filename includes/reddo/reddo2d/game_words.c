@@ -211,6 +211,7 @@ static const unsigned int s_counts[GAME_WORDS] = {
     [GAME_WORDS_DIALOG_KEY] = REDDO2D_DIALOG_KEYS,
     [GAME_WORDS_FACING] = REDDO2D_FACINGS,
     [GAME_WORDS_TILE_FLAG] = REDDO2D_FACINGS + 1u,
+    [GAME_WORDS_UNIT] = REDDO2D_UNIT_PERCENT + 1u,
 };
 
 // What the ruleset gives the read: the keys of each statement and the rows of the verbs. The keys of a dialog have the

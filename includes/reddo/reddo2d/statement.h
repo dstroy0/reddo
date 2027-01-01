@@ -98,6 +98,10 @@ unsigned int statement_sorted(void *records, unsigned int count, unsigned long l
 unsigned int statement_words_split(const char *text, unsigned int length, StatementWord *words, unsigned int *count);
 // whether the word is the terminated `other`
 int statement_word_is(StatementWord word, const char *other);
+// the first word of the line `line`, the terminated `text` as a word, and the word of the truth `truth`
+StatementWord statement_line_word(StatementLine line);
+StatementWord statement_word_of(const char *text);
+const char *statement_truth_word(int truth);
 // whether the first word of the line `line` is the terminated `word`
 int statement_begins(StatementLine line, const char *word);
 // The bytes that `out` took from its first write on. A line of a text that grows passes its bytes on, and its `at` then

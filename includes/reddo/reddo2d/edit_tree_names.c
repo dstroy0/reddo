@@ -256,27 +256,30 @@ static void names_attachment_put(TreeNames *names, StatementLine line, unsigned 
     const Reddo2dAttachment *const one = &skeleton->attachments[at];
     const int drawn = ((one->type == REDDO2D_ATTACHMENT_REGION) && (one->shapes == 0u)) ||
                       (one->type == REDDO2D_ATTACHMENT_MESH) || (one->type == REDDO2D_ATTACHMENT_LINKEDMESH);
-    const int keeps = names->keeps || !tree_names_same(skeleton->skins[one->skin].name, "default");
+    const int keeps = names->keeps || !skeleton_default_skin(skeleton->skins[one->skin].name);
     const int renamed = names->attachment[at] != EMBED_NULL;
+    const unsigned int record = SKELETON_RULES_REGION + one->type;
+    const int clips = one->type == REDDO2D_ATTACHMENT_CLIPPING;
     int pathed = 0;
     // each key of an attachment has one value
     for (unsigned int key = 3u; (key + 1u) < count; key += 2u)
     {
-        // the last `slot` of a clip, or the `slot` of the parent of a linked mesh
-        if (statement_word_is(words[key], "end") || statement_word_is(words[key], "slot"))
+        // the name of a clip is its last `slot`, and that of each other attachment is its image
+        const int named = skeleton_key_is(words[key], record, STATEMENT_NAME, 0u);
+        if ((named && clips) || skeleton_key_is(words[key], record, STATEMENT_TEXT, REDDO2D_LINKED_SLOT))
         {
             (void)names_word_named(names, line, words[key + 1u], 1u << REDDO2D_SKELETON_SLOT);
         }
-        else if (statement_word_is(words[key], "parent"))
+        else if (skeleton_key_is(words[key], record, STATEMENT_TEXT, REDDO2D_LINKED_PARENT))
         {
             names_word_put(names, line, words[key + 1u],
                            (one->parent != REDDO2D_NONE) ? names->attachment[one->parent] : EMBED_NULL);
         }
-        else if (statement_word_is(words[key], "skin"))
+        else if (skeleton_key_is(words[key], record, STATEMENT_TEXT, REDDO2D_LINKED_SKIN))
         {
             (void)names_word_named(names, line, words[key + 1u], 1u << REDDO2D_SKELETON_SKIN);
         }
-        else if (statement_word_is(words[key], "path"))
+        else if (named)
         {
             pathed = 1;
             const char *const end = line.text + line.length;
@@ -291,7 +294,7 @@ static void names_attachment_put(TreeNames *names, StatementLine line, unsigned 
     if (!pathed && (added != EMBED_NULL))
     {
         VerbaLinea made = mmgr_line_over(names->line.path, EMBED_SIZEOF(names->line.path));
-        mmgr_line_put(&made, " path ");
+        skeleton_key_word_put(&made, record, STATEMENT_NAME, 0u);
         statement_name_put(&made, added);
         names->fits = (mmgr_line_finish(&made) != EMBED_FALSE) && names->fits;
         names_part_put(names, line.text + line.length, line.text + line.length, names->line.path, TREE_PART_TEXT);
@@ -309,13 +312,16 @@ static void names_constraint_put(TreeNames *names, StatementLine line, const Sta
     }
     names->line.own = (names->line.count != 0u) ? REDDO2D_SKELETON_CONSTRAINT : 0u;
     names->line.place = REDDO2D_SKELETON_INDEX(place);
-    const unsigned int links = names->args->skeleton_read->constraints[REDDO2D_SKELETON_INDEX(place)].links;
+    const Reddo2dConstraint *const constraint = &names->args->skeleton_read->constraints[REDDO2D_SKELETON_INDEX(place)];
+    const unsigned int links = constraint->links;
+    const unsigned int record = SKELETON_RULES_IK + constraint->kind;
     for (unsigned int at = 2u; at < count;)
     {
-        const int listed = statement_word_is(words[at], "bones") || statement_word_is(words[at], "bone");
+        const int listed = skeleton_key_is(words[at], record, STATEMENT_LIST, 0u);
         const unsigned int values = listed ? links : 1u;
-        const int animated = statement_word_is(words[at], "animation");
-        const int naming = listed || animated || statement_word_is(words[at], "target");
+        const int target = skeleton_key_is(words[at], record, STATEMENT_NAME, 0u);
+        const int animated = target && (constraint->kind == REDDO2D_CONSTRAINT_SLIDER);
+        const int naming = listed || target;
         for (unsigned int value = 1u; naming && (value <= values) && ((at + value) < count); value += 1u)
         {
             (void)names_word_named(
@@ -330,21 +336,18 @@ static void names_constraint_put(TreeNames *names, StatementLine line, const Sta
 // the changes of the names in the lists of a skin
 static void names_skin_put(TreeNames *names, StatementLine line, const StatementWord *words, unsigned int count)
 {
-    static const char *const s_keys[] = {"bones", "ik", "transform", "path", "physics", "slider"};
     (void)names_word_named(names, line, words[1], 1u << REDDO2D_SKELETON_SKIN);
-    unsigned int kind = REDDO2D_NONE;
+    unsigned int list = SKELETON_SKIN_VALUE;
     for (unsigned int at = 2u; at < count; at += 1u)
     {
-        int key = 0;
-        for (unsigned int each = 0u; each < (unsigned int)(EMBED_SIZEOF(s_keys) / EMBED_SIZEOF(s_keys[0])); each += 1u)
+        const unsigned int own = skeleton_skin_key(words[at]);
+        list = (own != REDDO2D_NONE) ? own : list;
+        if ((own == REDDO2D_NONE) && (list != SKELETON_SKIN_VALUE))
         {
-            key = key || statement_word_is(words[at], s_keys[each]);
-        }
-        kind = key ? skeleton_constraint_kind(words[at]) : kind;
-        if (!key)
-        {
-            const unsigned int named = (kind != REDDO2D_NONE) ? REDDO2D_SKELETON_CONSTRAINT : REDDO2D_SKELETON_BONE;
-            (void)names_word_kinded(names, line, words[at], REDDO2D_SCOPE_BIT(named), kind);
+            const int bones = list == SKELETON_SKIN_BONES;
+            (void)names_word_kinded(names, line, words[at],
+                                    REDDO2D_SCOPE_BIT(bones ? REDDO2D_SKELETON_BONE : REDDO2D_SKELETON_CONSTRAINT),
+                                    bones ? REDDO2D_NONE : (list - 1u));
         }
     }
 }
@@ -367,7 +370,8 @@ static void names_key_put(TreeNames *names, StatementLine line)
     if ((front != EMBED_NULL) || shared)
     {
         VerbaLinea made = mmgr_line_over(names->line.path, EMBED_SIZEOF(names->line.path));
-        mmgr_line_put(&made, shared ? skeleton_constraint_word(skeleton->constraints[index].kind) : "");
+        mmgr_line_put(&made,
+                      shared ? skeleton_statement_word(SKELETON_RULES_IK + skeleton->constraints[index].kind) : "");
         mmgr_line_put(&made, shared ? " " : "");
         statement_name_put(&made, (front != EMBED_NULL) ? front : own.name);
         names->fits = (mmgr_line_finish(&made) != EMBED_FALSE) && names->fits;
@@ -378,8 +382,10 @@ static void names_key_put(TreeNames *names, StatementLine line)
     // the bracket lies inside the line, which is under REDDO2D_STATEMENT bytes
     const StatementWord verb = {.text = own.verb,
                                 .length = (open != EMBED_NULL) ? (unsigned int)(open - own.verb) : 0u};
-    const int shows = statement_word_is(verb, "attachment");
-    if (!shows && !statement_word_is(verb, "deform") && !statement_word_is(verb, "sequence"))
+    const int shows = statement_word_is(verb, skeleton_timeline_ruled(REDDO2D_TIMELINE_ATTACHMENT)->word);
+    const SkeletonTimeline *const deform = skeleton_timeline_ruled(REDDO2D_TIMELINE_DEFORM);
+    if (!shows && !statement_word_is(verb, deform->word) &&
+        !statement_word_is(verb, skeleton_timeline_ruled(REDDO2D_TIMELINE_SEQUENCE)->word))
     {
         return;
     }
@@ -398,9 +404,11 @@ static void names_key_put(TreeNames *names, StatementLine line)
         return;
     }
     const unsigned int slot = index;
-    const int skinned = (count > 2u) && statement_word_is(words[1], "skin");
+    const int skinned = (count > 2u) && statement_word_is(words[1], deform->name[SKELETON_ATTACHED_SKIN]);
     char attachment[REDDO2D_CHAIN_BYTES];
-    char skin[REDDO2D_CHAIN_BYTES] = "default";
+    char skin[REDDO2D_CHAIN_BYTES];
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = skin, .src = skeleton_word(SKELETON_WORD_DEFAULT),
+               .cap = EMBED_SIZEOF(skin));
     if (shows || (statement_name_set(attachment, words[0]) != REDDO2D_READ) ||
         (skinned && (statement_name_set(skin, words[2]) != REDDO2D_READ)))
     {
@@ -426,28 +434,28 @@ static void names_statement_put(TreeNames *names, StatementLine line, unsigned i
 {
     static const struct
     {
-        const char *word;
+        unsigned int record;
         unsigned int kinds;
-    } s_named[] = {{"bone", 1u << REDDO2D_SKELETON_BONE},
-                   {"bind", 1u << REDDO2D_SKELETON_BONE},
-                   {"slot", 1u << REDDO2D_SKELETON_SLOT},
-                   {"event", 1u << REDDO2D_SKELETON_EVENT},
-                   {"animation", 1u << REDDO2D_SKELETON_ANIMATION}};
+    } s_named[] = {{SKELETON_RULES_BONE, 1u << REDDO2D_SKELETON_BONE},
+                   {SKELETON_RULES_SLOT, 1u << REDDO2D_SKELETON_SLOT},
+                   {SKELETON_RULES_EVENT, 1u << REDDO2D_SKELETON_EVENT},
+                   {SKELETON_RULES_ANIMATION, 1u << REDDO2D_SKELETON_ANIMATION}};
     StatementWord words[REDDO2D_WORDS];
     unsigned int count = 0u;
     if ((statement_words_split(line.text, line.length, words, &count) != REDDO2D_READ) || (count < 2u))
     {
         return;
     }
-    unsigned int place = REDDO2D_NONE;
+    const unsigned int statement = skeleton_statement(words[0]);
+    const unsigned int list = skeleton_list(REDDO2D_NONE, words[0]);
+    const int binds = list == SKELETON_LIST_BIND;
+    unsigned int place = binds ? names_word_named(names, line, words[1], 1u << REDDO2D_SKELETON_BONE) : REDDO2D_NONE;
     for (unsigned int at = 0u; at < (unsigned int)(EMBED_SIZEOF(s_named) / EMBED_SIZEOF(s_named[0])); at += 1u)
     {
-        place = statement_word_is(words[0], s_named[at].word)
-                    ? names_word_named(names, line, words[1], s_named[at].kinds)
-                    : place;
+        place = (statement == s_named[at].record) ? names_word_named(names, line, words[1], s_named[at].kinds) : place;
     }
     // a `bind` is a line of an attachment, and it copies with that
-    const int owns = (names->line.count != 0u) && !statement_word_is(words[0], "bind");
+    const int owns = (names->line.count != 0u) && !binds;
     names->line.own = owns ? REDDO2D_SKELETON_KIND(place) : 0u;
     names->line.place = owns ? REDDO2D_SKELETON_INDEX(place) : 0u;
     if ((place != REDDO2D_NONE) && (REDDO2D_SKELETON_KIND(place) == REDDO2D_SKELETON_SLOT))
@@ -455,25 +463,25 @@ static void names_statement_put(TreeNames *names, StatementLine line, unsigned i
         // each key of a `slot` has one value
         for (unsigned int key = 2u; (key + 1u) < count; key += 2u)
         {
-            if (statement_word_is(words[key], "attachment"))
+            if (skeleton_key_is(words[key], SKELETON_RULES_SLOT, STATEMENT_NAME, 0u))
             {
                 names_word_attached(names, line, words[key + 1u], REDDO2D_SKELETON_INDEX(place));
             }
         }
     }
-    else if (statement_word_is(words[0], "attachment"))
+    else if (statement == SKELETON_RULES_ATTACHMENT)
     {
         names_attachment_put(names, line, number, words, count);
     }
-    else if (statement_word_is(words[0], "placeholder"))
+    else if (statement == SKELETON_RULES_PLACEHOLDER)
     {
         (void)names_word_chained(names, line, words[1], number);
     }
-    else if (statement_word_is(words[0], "skin"))
+    else if (statement == SKELETON_RULES_SKIN)
     {
         names_skin_put(names, line, words, count);
     }
-    else if (statement_word_is(words[0], "vertices"))
+    else if (list == SKELETON_LIST_VERTICES)
     {
         // a number is no bone, and each other word is a bone of the weights
         for (unsigned int at = 1u; at < count; at += 1u)
@@ -485,9 +493,8 @@ static void names_statement_put(TreeNames *names, StatementLine line, unsigned i
             }
         }
     }
-    else if (statement_word_is(words[0], "ik") || statement_word_is(words[0], "transform") ||
-             statement_word_is(words[0], "path") || statement_word_is(words[0], "physics") ||
-             statement_word_is(words[0], "slider"))
+    // a record before the first constraint wraps past the last one
+    else if ((statement - SKELETON_RULES_IK) < REDDO2D_CONSTRAINT_KINDS)
     {
         names_constraint_put(names, line, words, count);
     }
@@ -496,8 +503,8 @@ static void names_statement_put(TreeNames *names, StatementLine line, unsigned i
 // the changes of a line of an animation: an event, a key of a folder of the draw order, or a key with a chain
 static void names_animated_put(TreeNames *names, StatementLine line)
 {
-    const int foldered = statement_begins(line, "draworder");
-    if (!foldered && !statement_begins(line, "event"))
+    const int foldered = statement_begins(line, skeleton_timeline_ruled(REDDO2D_TIMELINE_DRAWORDER)->word);
+    if (!foldered && !skeleton_begins(line, SKELETON_RULES_KEYED))
     {
         names_key_put(names, line);
         return;
@@ -823,7 +830,9 @@ static void names_walked(void *context, TreeSpan span, int animated)
                 tree_names_line_put(names, line);
             }
         }
-        inside = said ? ((inside && !statement_begins(line, "end")) || statement_begins(line, "animation")) : inside;
+        inside = said ? ((inside && !skeleton_begins(line, SKELETON_RULES_END)) ||
+                         skeleton_begins(line, SKELETON_RULES_ANIMATION))
+                      : inside;
         at = next;
         number += 1u;
     }

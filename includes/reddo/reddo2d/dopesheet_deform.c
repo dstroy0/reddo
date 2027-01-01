@@ -64,7 +64,9 @@ static void dopesheet_deform_visited(const Reddo2dDopesheetCfg *args, const floa
     const int begins = (place == walk->first) || ((place % DOPESHEET_DEFORM_LINE) == 0u);
     if (begins)
     {
-        mmgr_line_put(walk->out, (place == walk->first) ? "vertices " : "\nvertices ");
+        mmgr_line_put(walk->out, (place == walk->first) ? "" : "\n");
+        mmgr_line_put(walk->out, skeleton_list_word(REDDO2D_ATTACHMENT_MESH, SKELETON_LIST_VERTICES));
+        mmgr_line_ch(walk->out, ' ');
         walk->lines += 1u;
     }
     else
@@ -123,18 +125,13 @@ static int dopesheet_deform_put(const Reddo2dDopesheetCfg *args, VerbaLinea *out
     DopesheetDeformWalk walk = {REDDO2D_NONE, REDDO2D_NONE, EMBED_NULL, 0u};
     dopesheet_deform_walked(args, &walk);
     statement_name_put(out, skeleton->slots[args->slot].name);
-    mmgr_line_put(out, ".deform(");
+    mmgr_line_ch(out, '.');
+    skeleton_timeline_put(out, REDDO2D_TIMELINE_DEFORM);
     statement_name_put(out, skeleton->attachments[args->attachment].name);
-    const char *const skin = skeleton->skins[skeleton->attachments[args->attachment].skin].name;
-    if (!EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = skin, .other = "default", .cap = REDDO2D_CHAIN_BYTES))
-    {
-        mmgr_line_put(out, " skin ");
-        statement_name_put(out, skin);
-    }
+    skeleton_attached_skin_put(out, skeleton->skins[skeleton->attachments[args->attachment].skin].name);
     if ((walk.first != REDDO2D_NONE) && (walk.first != 0u))
     {
-        mmgr_line_put(out, " offset ");
-        mmgr_line_decimal(out, walk.first, 1u);
+        skeleton_attached_offset_put(out, walk.first);
     }
     mmgr_line_put(out, ")\n");
     walk.out = out;

@@ -50,6 +50,10 @@ static const char *chain_built(const char *front, unsigned int links, const char
     return s_built;
 }
 
+// the words of the units, in the order of REDDO2D_UNIT_*
+#define CHECK_UNITS (REDDO2D_UNIT_PERCENT + 1u)
+static const char *const s_units[CHECK_UNITS] = {"none", "deg", "rad", "px", "s", "ms", "percent"};
+
 // the chain `text` read against the names and the rows of the check, into `chain`: the answer of the read
 static unsigned int chain_of(const char *text, Reddo2dChain *chain)
 {
@@ -57,7 +61,8 @@ static unsigned int chain_of(const char *text, Reddo2dChain *chain)
     const unsigned int length =
         (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = REDDO2D_STATEMENT);
     return EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = text, .length = length, .names = s_names,
-                      .names_count = CHECK_NAMES, .verbs = s_verbs, .verbs_count = CHECK_VERBS, .chain_out = chain);
+                      .names_count = CHECK_NAMES, .verbs = s_verbs, .verbs_count = CHECK_VERBS, .units = s_units,
+                      .units_count = CHECK_UNITS, .chain_out = chain);
 }
 
 // whether the star of `chain` is `text`

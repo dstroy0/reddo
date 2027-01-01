@@ -12,6 +12,7 @@
 #include "base/arith/arith.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
+#include "skeleton_word.h"
 #include "verba_scribo/verba_linea.h"
 
 // The bytes of the text of the document at most. They hold its two tags, a group of each region, and the element of
@@ -194,8 +195,9 @@ static void art_missing(const Bake *bake, VerbaLinea *line, const Reddo2dAttachm
 // The skin `default` of the skeleton, whose attachments show in each skin. REDDO2D_NONE where it has none
 static unsigned int art_skin_plain(const Bake *bake)
 {
-    const unsigned int place = EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = bake->skeleton,
-                                          .name = "default", .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_SKIN));
+    const unsigned int place =
+        EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = bake->skeleton,
+                   .name = skeleton_word(SKELETON_WORD_DEFAULT), .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_SKIN));
     const int found = (place != REDDO2D_NONE) && (REDDO2D_SKELETON_KIND(place) == REDDO2D_SKELETON_SKIN);
     return found ? REDDO2D_SKELETON_INDEX(place) : REDDO2D_NONE;
 }

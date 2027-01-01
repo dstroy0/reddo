@@ -581,3 +581,14 @@ code no_left 1
 code no_right 2
 code no_up 3
 code counter 4
+
+# The units of the first word in the brackets of a verb, in the order of REDDO2D_UNIT_*. A chain with no unit has none of
+# these words, and the word at 0 is the name of that
+record words at unit
+code none 0
+code deg 1
+code rad 2
+code px 3
+code s 4
+code ms 5
+code percent 6

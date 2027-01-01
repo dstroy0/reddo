@@ -468,9 +468,11 @@ static unsigned int game_target_read(Reddo2dRule *rule, unsigned int name, int c
 // and a verb of the game wins there. The answer is REDDO2D_READ, or a refusal of the first read
 static unsigned int game_chain_read(const Reddo2dGame *game, StatementWord text, Reddo2dChain *chain)
 {
-    unsigned int answer = EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = text.text, .length = text.length,
-                                     .names = game->names, .names_count = game->count.names, .verbs = game_verbs(),
-                                     .verbs_count = GAME_VERBS, .chain_out = chain);
+    const StatementWords *const units = game_words(GAME_WORDS_UNIT);
+    unsigned int answer =
+        EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = text.text, .length = text.length, .names = game->names,
+                   .names_count = game->count.names, .verbs = game_verbs(), .verbs_count = GAME_VERBS,
+                   .units = units->words, .units_count = units->count, .chain_out = chain);
     // a reference of `global` alone can have more than one link before its verb
     const int links = (answer == REDDO2D_READ) &&
                       EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = chain->star, .cap = REDDO2D_CHAIN_BYTES,
@@ -484,7 +486,8 @@ static unsigned int game_chain_read(const Reddo2dGame *game, StatementWord text,
     }
     const unsigned int alone =
         EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = text.text, .length = text.length, .names = game->names,
-                   .names_count = 0u, .verbs = game_verbs(), .verbs_count = GAME_VERBS, .chain_out = chain);
+                   .names_count = 0u, .verbs = game_verbs(), .verbs_count = GAME_VERBS, .units = units->words,
+                   .units_count = units->count, .chain_out = chain);
     return ((alone == REDDO2D_READ) && REDDO2D_VERB_OF_GAME(chain->verb)) ? alone : answer;
 }
 

@@ -16,9 +16,13 @@
 // the degrees of a step of Rotate with Shift
 #define EDIT_ROTATION_STEP 15.0f
 
-// the words of the keys that a tool changes, in the order of the values of a bone (skeleton.h)
-static const char *const s_edit_keys[EDIT_KEYS] = {"x",      "y",      "rotation", "scaleX",
-                                                   "scaleY", "shearX", "shearY",   "length"};
+// the keys that a tool changes of a region, which are the first ones of a bone
+#define EDIT_REGION_KEYS (REDDO2D_ATTACHMENT_SCALE_Y + 1u)
+_Static_assert((REDDO2D_BONE_X == REDDO2D_ATTACHMENT_X) && (REDDO2D_BONE_Y == REDDO2D_ATTACHMENT_Y) &&
+                   (REDDO2D_BONE_ROTATION == REDDO2D_ATTACHMENT_ROTATION) &&
+                   (REDDO2D_BONE_SCALE_X == REDDO2D_ATTACHMENT_SCALE_X) &&
+                   (REDDO2D_BONE_SCALE_Y == REDDO2D_ATTACHMENT_SCALE_Y),
+               "edit.c: the transform of a region stands in the order of the one of a bone");
 
 // a matrix of the drag as the pose holds one
 static PoseMatrix edit_matrix(Reddo2dEditMatrix matrix)
@@ -321,15 +325,11 @@ unsigned int reddo2d_edit_values_put(const Reddo2dEditCfg *args)
                       .changed = changed, .values_out = args->values_out);
 }
 
-// The key of the word `word` among the keys that a tool changes, EDIT_KEYS where it is none of them
-static unsigned int edit_key_of(StatementWord word)
+// The key of the word `word` among the first `keys` values of the record `record`, EDIT_KEYS where it is none of them
+static unsigned int edit_key_of(StatementWord word, unsigned int record, unsigned int keys)
 {
-    unsigned int found = EDIT_KEYS;
-    for (unsigned int at = 0u; at < EDIT_KEYS; at += 1u)
-    {
-        found = statement_word_is(word, s_edit_keys[at]) ? at : found;
-    }
-    return found;
+    const unsigned int place = skeleton_value_place(word, record);
+    return (place < keys) ? place : EDIT_KEYS;
 }
 
 // the value of the key `key` onto `out`
@@ -348,19 +348,22 @@ int reddo2d_edit_written(const Reddo2dEditCfg *args)
     {
         return 0;
     }
-    const int region =
-        (count > 2u) && statement_word_is(words[0], "attachment") && statement_word_is(words[2], "region");
-    if (!region && !statement_word_is(words[0], "bone"))
+    const int region = (count > 2u) &&
+                       statement_word_is(words[0], skeleton_statement_word(SKELETON_RULES_ATTACHMENT)) &&
+                       statement_word_is(words[2], skeleton_code_word(SKELETON_WORDS_TYPE, REDDO2D_ATTACHMENT_REGION));
+    if (!region && !statement_word_is(words[0], skeleton_statement_word(SKELETON_RULES_BONE)))
     {
         return 0;
     }
-    unsigned int left = args->changed & (REDDO2D_EDIT_BIT(EDIT_KEYS) - 1u);
+    const unsigned int record = region ? SKELETON_RULES_REGION : SKELETON_RULES_BONE;
+    const unsigned int keys = region ? EDIT_REGION_KEYS : EDIT_KEYS;
+    unsigned int left = args->changed & (REDDO2D_EDIT_BIT(keys) - 1u);
     const char *put = args->text;
     const char *const end = args->text + args->length;
     // the keys follow the name of a bone, or the type of a region
     for (unsigned int at = region ? 3u : 2u; (at + 1u) < count; at += 2u)
     {
-        const unsigned int key = edit_key_of(words[at]);
+        const unsigned int key = edit_key_of(words[at], record, keys);
         if ((key == EDIT_KEYS) || ((left & REDDO2D_EDIT_BIT(key)) == 0u))
         {
             continue;
@@ -381,9 +384,7 @@ int reddo2d_edit_written(const Reddo2dEditCfg *args)
     {
         if ((left & REDDO2D_EDIT_BIT(key)) != 0u)
         {
-            mmgr_line_ch(args->out, ' ');
-            mmgr_line_put(args->out, s_edit_keys[key]);
-            mmgr_line_ch(args->out, ' ');
+            skeleton_key_word_put(args->out, record, STATEMENT_NUMBER, key);
             edit_key_put(args->out, args->values_read, key);
         }
     }

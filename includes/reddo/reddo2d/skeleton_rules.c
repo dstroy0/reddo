@@ -7,7 +7,6 @@
 // The rules last as long as the program and do not grow. Thus their cell is on the persistent tier. The first call
 // reads them in a job of their ring, and each later call reads the mark that the job left
 #include "base/job_ring/job_ring.h"
-#include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
 #include "skeleton_internal.h"
@@ -54,11 +53,7 @@ static void ruled_lists_put(const Reddo2dRuleRecord *record, SkeletonRules *rule
         const Reddo2dRule *const rule = &s_rules.rules[at];
         for (unsigned int key = 0u; (rule->statement == REDDO2D_RULE_LIST) && (key < SKELETON_LISTS); key += 1u)
         {
-            const embed_word length =
-                EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = rule->key, .cap = REDDO2D_RULE_BYTES);
-            // the length of a word of a ruleset is below REDDO2D_RULE_BYTES
-            const StatementWord own = {.text = rule->key, .length = (unsigned int)length};
-            const int same = (key < lists->count) && statement_word_is(own, lists->words[key]);
+            const int same = (key < lists->count) && statement_word_is(statement_word_of(rule->key), lists->words[key]);
             ruled->list[key] = same ? rule->member : ruled->list[key];
         }
     }

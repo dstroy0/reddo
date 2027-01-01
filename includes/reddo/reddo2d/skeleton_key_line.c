@@ -7,17 +7,12 @@
 #include "memoria_operor/memoria_operor.h"
 #include "skeleton_internal.h"
 
-const char *skeleton_constraint_word(unsigned int kind)
-{
-    // the constraints come one after the other, in the order of their kinds
-    return skeleton_rules(SKELETON_RULES_IK + kind)->word;
-}
-
 unsigned int skeleton_constraint_kind(StatementWord word)
 {
+    // the constraints come one after the other, in the order of their kinds
     for (unsigned int kind = 0u; kind < REDDO2D_CONSTRAINT_KINDS; kind += 1u)
     {
-        if (statement_word_is(word, skeleton_constraint_word(kind)))
+        if (statement_word_is(word, skeleton_statement_word(SKELETON_RULES_IK + kind)))
         {
             return kind;
         }
@@ -108,7 +103,7 @@ void skeleton_constraint_put(VerbaLinea *out, const Reddo2dSkeleton *skeleton, u
 {
     const Reddo2dConstraint *const own = &skeleton->constraints[constraint];
     const int shared = skeleton_constraint_shared(skeleton, constraint);
-    mmgr_line_put(out, shared ? skeleton_constraint_word(own->kind) : "");
+    mmgr_line_put(out, shared ? skeleton_statement_word(SKELETON_RULES_IK + own->kind) : "");
     mmgr_line_put(out, shared ? " " : "");
     statement_name_put(out, own->name);
 }

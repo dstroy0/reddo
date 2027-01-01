@@ -53,7 +53,8 @@
 #define GAME_WORDS_DIALOG_KEY 41u
 #define GAME_WORDS_FACING 42u
 #define GAME_WORDS_TILE_FLAG 43u
-#define GAME_WORDS 44u
+#define GAME_WORDS_UNIT 44u
+#define GAME_WORDS 45u
 
 // the words of the table GAME_WORDS_OPTION
 #define GAME_OPTION_VOLUME 0u
