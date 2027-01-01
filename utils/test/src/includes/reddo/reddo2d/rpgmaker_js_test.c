@@ -151,20 +151,53 @@ static void codes_checked(void)
                "a longer line has the blanks at other places, and never one inside a number");
 }
 
+// whether the script `script` gives the lines `lines` and the `.supp` `supp`, and comes back from both byte for byte
+static int parts(const char *script, const char *lines, const char *supp)
+{
+    return trips(script, lines, 0u) && same(bytes_of(&s_supp), supp);
+}
+
+static void statements_checked(void)
+{
+    check_that(parts("var varId = 3;\n$gameSwitches.setValue(1, true);\nvar current = $gameVariables.value(varId);\n"
+                     "$gameVariables.setValue(varId, current | (1 << 2));",
+                     "global.s1.set(true)\n",
+                     "statement 1 \"var varId = 3;\"\nstatement 3 \"var current = $gameVariables.value(varId);\"\n"
+                     "statement 4 \"$gameVariables.setValue(varId, current | (1 << 2));\"\n"),
+               "a statement that is no call is in the `.supp` with its line, and a call beside it is an action");
+    check_that(parts("// a note, isn't it\nthis.wait(5);", "wait(5)\n", "statement 1 \"// a note, isn't it\"\n"),
+               "a comment is in the `.supp`");
+    check_that(parts("if (a) {\n  this.wait(5);\n} else {\n  b();\n}\nthis.wait(6);", "wait(6)\n",
+                     "statement 1 \"if (a) {\"\nstatement 2 \"  this.wait(5);\"\nstatement 3 \"} else {\"\n"
+                     "statement 4 \"  b();\"\nstatement 5 \"}\"\n"),
+               "a call inside of a block stays with its block");
+    check_that(parts("if (a)\n  this.wait(5);\nelse\n  this.wait(7);\nthis.wait(6);", "wait(6)\n",
+                     "statement 1 \"if (a)\"\nstatement 2 \"  this.wait(5);\"\nstatement 3 \"else\"\n"
+                     "statement 4 \"  this.wait(7);\"\n"),
+               "a call on the line after an `if` with no braces stays with it");
+    check_that(
+        parts("if (a) return;\nthis.wait(6);", "", "statement 1 \"if (a) return;\"\nstatement 2 \"this.wait(6);\"\n"),
+        "a call after a statement that can end the script is no action");
+    check_that(parts("$gameVariables.setValue(01, 2);\nthis.wait(5);", "wait(5)\n",
+                     "statement 1 \"$gameVariables.setValue(01, 2);\"\n") ||
+                   parts("$gameVariables.setValue(01, 2);\nthis.wait(5);", "",
+                         "statement 1 \"$gameVariables.setValue(01, 2);\"\nstatement 2 \"this.wait(5);\"\n"),
+               "a number with a form of its own comes back as it is");
+    check_that(trips("\n\nthis.wait(5)\n\n  x = `a\nb`;\t\n", "wait(5)\n", 0u),
+               "empty lines are a part of the format, and a text over two lines is one statement");
+    check_that(parts("x = &quot;a; b&quot;;", "", "statement 1 \"x = &quot;a; b&quot;;\"\n"),
+               "a quote inside of a statement is an entity");
+    check_that(parts("this.wait(1);\ny();\nthis.wait(2);\nz();", "wait(1)\nwait(2)\n",
+                     "statement 2 \"y();\"\nstatement 4 \"z();\"\n"),
+               "the statements and the calls keep their order");
+    check_that((there("$gameSwitches.value(2) && a", 1u) == REDDO2D_READ) && same(bytes_of(&s_lines), "") &&
+                   back("", bytes_of(&s_supp), 1u, "$gameSwitches.value(2) && a"),
+               "a question that the ruleset does not have is in the `.supp`");
+}
+
 static void refusals_checked(void)
 {
-    static const char *const s_others[] = {"$gameVariables.setValue(1, 2); any.thing(3)",
-                                           "if (a) { $gameVariables.setValue(1, 2) }",
-                                           "$gameVariables.setValue(01, 2)",
-                                           "$gameScreen.changeWeather('none', 5, 60)",
-                                           "// a comment",
-                                           "$gameVariables.setValue(1, 2"};
-    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_others) / EMBED_SIZEOF(s_others[0])); at += 1u)
-    {
-        check_that((there(s_others[at], 0u) == REDDO2D_UNKNOWN) && same(bytes_of(&s_lines), ""), s_others[at]);
-    }
-    check_that(there("$gameSwitches.value(2) && $gameSwitches.value(3)", 1u) == REDDO2D_UNKNOWN,
-               "a question with more than one call has no line yet");
+    check_that(there("x = \"a\"", 0u) == REDDO2D_UNKNOWN, "a quote that is no entity is a refusal");
     check_that(!back("door.open\n", EMBED_NULL, 0u, ""), "a line that no call gives does not go back");
     check_that(!back("wait(5)\n", "blank 9 space 1\nblank 4 space 1\n", 0u, ""), "codes that go back are a refusal");
     check_that(!back("wait(5)\n", "blank 1 comma 1\n", 0u, ""), "a code of another token is a refusal");
@@ -178,6 +211,7 @@ int program_main(int word_count, char **words)
     const embed_word before = mmgr_owner_in_use(g_view_owner);
     calls_checked();
     codes_checked();
+    statements_checked();
     refusals_checked();
     platform_text_ended(&s_lines);
     platform_text_ended(&s_supp);

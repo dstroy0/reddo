@@ -352,9 +352,12 @@ static void calls_checked(void)
                    (s_used.errs == 0u),
                "a question of a script is a condition");
     check_that(
-        plays(CHECK_DONE(CHECK_COMMAND("111", "12,\"$gameVariables.value(3) >= 2 && x\"") CHECK_COMMAND("412", ""))) &&
-            lines_have("if global.never.equal(true)\nend\n") && (s_used.errs == 1u),
-        "a question that goes on past its pattern has a note");
+        plays(CHECK_DONE(CHECK_COMMAND("111", "12,\"$gameVariables.value(3) > 2 || x\"") CHECK_COMMAND("412", ""))) &&
+            lines_have("if global.never.equal(true)\nend\n") && (s_used.errs == 0u) &&
+            (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = bytes_of(&s_supp),
+                        .other = "script m1_e1_p1 1\nstatement 1 \"$gameVariables.value(3) > 2 || x\"\n",
+                        .cap = 1u << 16u) != 0),
+        "a question with no record is in the `.supp`, and its branch goes to its `else`");
     check_that(plays(CHECK_DONE(CHECK_COMMAND("356", "\"add_event 9  6\"") CHECK_COMMAND(
                    "357", "\"Third/SRPG_core_MZ\",\"StartEnd\",\"Start it\",{\"key\":\"start\",\"at\":\"2\"}"))) &&
                    lines_have("plugin \"add_event\" \"9\" \"\" \"6\"\n") &&
@@ -366,12 +369,14 @@ static void calls_checked(void)
 
 static void notes_checked(void)
 {
-    check_that(plays(CHECK_DONE(CHECK_COMMAND("355", "\"$gameVariables.setValue(1, 2)\"") CHECK_COMMAND("655", "\"x\"")
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("355", "\"any.thing(1)\"") CHECK_COMMAND("655", "\"x\"")
                                     CHECK_COMMAND("301", "0,1,false,false") CHECK_COMMAND("999", "1"))),
                "a map with a script is a game");
-    check_that(!lines_have("global.v1.set"), "a script with a line of no pattern has no line");
-    check_that(notes_have("event 1 page 1 code 355 has no line in a game yet: script") && notes_have("battle") &&
-                   notes_have("code 999 has no line in a game yet: no_rule") && (s_used.errs == 3u),
+    check_that(EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = bytes_of(&s_supp),
+                          .other = "script m1_e1_p1 1\nstatement 1 \"any.thing(1)\"\nstatement 2 \"x\"\n",
+                          .cap = 1u << 16u) != 0,
+               "a script with no call of the ruleset is in the `.supp`, under its place");
+    check_that(notes_have("battle") && notes_have("code 999 has no line in a game yet: no_rule") && (s_used.errs == 2u),
                "each thing with no line has a note with its place");
 }
 

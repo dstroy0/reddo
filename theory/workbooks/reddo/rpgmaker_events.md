@@ -171,9 +171,9 @@ A game with no map has cells of 16 pixels. A check that plays an event with no m
 | Check | Result |
 | --- | --- |
 | `rpgmaker_event_test` | 35 checks, 0 failed |
-| `rpgmaker_js_test` | 64 checks, 0 failed |
+| `rpgmaker_js_test` | 68 checks, 0 failed |
 | `rules_test` | 46 checks, 0 failed |
-| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 26078 lines and 308 notes |
+| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 26078 lines and 295 notes |
 
 That command reads each map with the common events of its project. It does not play them. A note is a thing that the
 import loses, and thus each note is open work. The import is whole when it gives no note.
@@ -198,17 +198,32 @@ number of a group. The first record that matches gives its lines. `deps/export/i
 ## The JavaScript
 
 `rpgmaker_plugin_js.rrs` has each call of a script in the format of the script of MZ, with its lines of a `.game`. A name of a
-row stands for a value on both sides, and thus one record goes both ways. A script gives its lines only where the way back
-gives the same script. Each other script stays a note.
+row stands for a value on both sides, and thus one record goes both ways.
 
 The format has one blank after a comma and at each side of an operator. A call ends with a semicolon, and the next call is on
 a line of its own. An author can write another format. Each place that is not in the format is a code of a `.supp` file: its
 place, its token and the length of its run.
 
-A `.supp` has nothing but that. A comment is a part of the script, and it must go into the `.game`. That is open.
+A statement with no record goes into the `.supp` too, as `statement <line> "<text>"`. The line is that of the format. The
+`.game` has the actions alone. A call inside of an `if` stays with its block, as the game must not run it alone. So does a
+call after a `return`.
 
-Each of the 45 calls of `rpgmaker_js_test` comes back byte for byte. The 11 scripts of the public maps each have a part with no
-record. Those parts are variables of their own, an `if`, sums, comments, and calls of a plugin.
+Each script comes back byte for byte from its lines and its `.supp`, and the import checks that for each one. The 11 scripts
+of the public maps are statements alone. The statements do not run in a game.
+
+The script reference has 523 calls and values. A record of the ruleset is there for 31 of them:
+
+| Class | Rows | With a record |
+|---|---|---|
+| `Game_Switches`, `Game_Variables` | 4 | 4 |
+| `Game_Screen`, `Game_Picture` | 41 | 9 |
+| `Game_CharacterBase`, `Game_Character`, `Game_Event`, `Game_Player`, `Game_Follower`, `Game_Vehicle` | 114 | 16 |
+| `Game_System`, `Game_Temp`, `Game_Timer`, `Game_Message`, `Game_SelfSwitches` | 83 | 2 |
+| `Game_Map` | 58 | 0 |
+| `Game_Party`, `Game_Actor`, `Game_BattlerBase`, `Game_Battler`, `Game_Unit` | 203 | 0 |
+| `Game_Enemy`, `Game_Troop` | 20 | 0 |
+
+The last two lines need the party, the items and the battles of C7.
 
 ## What is open in the ruleset
 
@@ -225,8 +240,8 @@ can give each call its action of a `.game`, as the rulesets of the formats give 
 
 | Part | What it does | Where its truth comes from | Status |
 |---|---|---|---|
-| the reader of a script | finds the calls and the values of a script by the records of `rpgmaker_plugin_js.rrs` | the script reference | built for a script of calls alone. Open for its own variables, its `if`, its sums and its comments |
-| the rules of the calls | give each call its action, as `$gameVariables.setValue(3, 5)` gives `global.v3.set(5)`, and the action its call | the 523 rows of the script reference, with what each call does in the script of MZ | 37 calls and 8 questions, both ways. The rest is open |
+| the reader of a script | finds the calls of a script by the records of `rpgmaker_plugin_js.rrs`, and each other statement | the script reference | built, both ways |
+| the rules of the calls | give each call its action, as `$gameVariables.setValue(3, 5)` gives `global.v3.set(5)`, and the action its call | the 523 rows of the script reference, with what each call does in the script of MZ | 31 rows, both ways, with 37 records for a script and 8 for a question. The rest is open |
 | the rules of the commands | give each event code its actions, with its parameters in their places | the 118 rows of the event codes | built for the lines above that are `built` |
 | a command of a plugin | a step `plugin` of a cutscene, with each of its parts | the plugin specifications, and the codes 356 and 357 of the script reference | built. Open for the code 657, the lines of the arguments that the editor shows |
 | `rpgmaker_plugin_js.rrs` | the head of a plugin with its parameters, the tags of a note, and the commands as JavaScript, both ways | the plugin specifications | open |

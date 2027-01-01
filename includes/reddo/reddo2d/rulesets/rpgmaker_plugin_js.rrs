@@ -18,6 +18,8 @@ rrs 1
 # - `word` is a number in a script, and its word in the record `words` at the key of the row in a game.
 # - `number` and `text` are the same on both sides.
 #
+# A statement with no record goes into the `.supp` as `statement <line> "<text>"`, for each of its lines. It goes back as it is.
+#
 # `record ask` is the question of a Conditional Branch that is a script. The call must be the whole question.
 #
 # The calls are those of the script reference of MZ. Each does in the script of MZ what its lines do in a game. A call that

@@ -23,7 +23,8 @@
 #define EVENT_SCRIPT_LINE 655
 #define EVENT_PLUGIN_TEXT 356
 #define EVENT_PLUGIN 357
-// the question of a branch that is a script
+// the step of a route that is a script, and the question of a branch that is one
+#define EVENT_STEP_SCRIPT 45
 #define EVENT_ASKS_SCRIPT 12
 // the movement of a page that has a route of its own
 #define EVENT_WALK_ROUTE 3
@@ -65,12 +66,60 @@ static void unruled_noted(RpgEvents *events)
     rpg_event_noted(events, (StatementWord){said, (unsigned int)EMBED_SIZEOF(said) - 1u});
 }
 
+// The script `script` as the lines of a game, by its own ruleset (rpgmaker_js.c). What the lines do not have goes into
+// the
+// `.supp` of the map, under a line with the place of the script. That is the cutscene, the place of the command in its
+// list, and the place of the step in a route. `step` is 0 for no route.
+//
+// A script of a route is one of its character, and it goes into the `.supp` whole. The answer is 1, or 0 for a script
+// or a question that has no lines
+static int js_put(RpgEvents *events, StatementWord script, unsigned int asks, unsigned int step)
+{
+    PlatformText supp;
+    PlatformText lines;
+    platform_text_begun(&supp, REDDO2D_FILE_BYTES, platform_owner_place(events->args->owner), PLATFORM_TIER_MOVABLE);
+    platform_text_begun(&lines, REDDO2D_FILE_BYTES, platform_owner_place(events->args->owner), PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_rpgmaker_js.there, Reddo2dRpgmakerJsCfg, .text = script.text, .length = script.length,
+                   .asks = asks, .quoted = (step != 0u) ? 1u : 0u, .map = events->args->map, .side = events->args->side,
+                   .text_out = &lines, .supp_out = &supp, .used = events->args->used, .owner = events->args->owner);
+    const char *const made = (answer == REDDO2D_READ) ? platform_text_bytes(&lines) : EMBED_NULL;
+    if (made != EMBED_NULL)
+    {
+        (void)mmgr_line_put_n(events->out, made, platform_text_size(&lines));
+    }
+    const char *const codes = (answer == REDDO2D_READ) ? platform_text_bytes(&supp) : EMBED_NULL;
+    if ((codes != EMBED_NULL) && (platform_text_size(&supp) != 0u) && (events->args->supp_out != EMBED_NULL))
+    {
+        VerbaLinea *const out = &events->args->supp_out->line;
+        mmgr_line_put(out, "script ");
+        mmgr_line_put(out, events->scene);
+        mmgr_line_ch(out, ' ');
+        mmgr_line_decimal(out, events->order, 1u);
+        if (step != 0u)
+        {
+            mmgr_line_ch(out, ' ');
+            mmgr_line_decimal(out, step, 1u);
+        }
+        mmgr_line_ch(out, '\n');
+        (void)mmgr_line_put_n(out, codes, platform_text_size(&supp));
+    }
+    platform_text_ended(&supp);
+    // a part that the ruleset does not have leaves the script to the rules of the events
+    events->answer = ((answer != REDDO2D_READ) && (answer != REDDO2D_UNKNOWN)) ? answer : events->answer;
+    // a question with no line of its own goes to the rule of its branch
+    const int asked = (asks != 0u) && ((made == EMBED_NULL) || (platform_text_size(&lines) == 0u));
+    platform_text_ended(&lines);
+    return (answer == REDDO2D_READ) && !asked;
+}
+
 // The steps of the route at the node `route`, for the character in `actor`. With `paced` each step has the pause of the
 // page after it
 static void route_put(RpgEvents *events, unsigned int route, int paced, unsigned int page)
 {
     const unsigned int list = rpg_node(events, route, "list");
     const int skips = events->skips;
+    unsigned int place = 0u;
     const unsigned int params = events->params;
     events->skips = member_true(events, route, "skippable");
     const unsigned int end = (list != REDDO2D_NONE) ? events->tree->nodes[list].next : 0u;
@@ -79,6 +128,11 @@ static void route_put(RpgEvents *events, unsigned int route, int paced, unsigned
     {
         const int code = rpg_value_whole(events, step, "code", 0);
         events->params = rpg_node(events, step, "parameters");
+        place += 1u;
+        if (code == EVENT_STEP_SCRIPT)
+        {
+            (void)js_put(events, rpg_value(events, events->params, (StatementWord){"0", 1u}), 0u, place);
+        }
         // a code below 0 is no code of a step
         if ((code < 0) || !rpg_number_put(events, "step", (unsigned int)code))
         {
@@ -163,42 +217,6 @@ static void message_read(RpgEvents *events, unsigned int command, unsigned int e
     }
 }
 
-// The script `script` as the lines of a game, by its own ruleset (rpgmaker_js.c). The format of the author goes into
-// the
-// `.supp` of the map, under a line with the place of the script. The answer is 1, or 0 for a script that has no lines
-static int js_put(RpgEvents *events, StatementWord script, unsigned int asks)
-{
-    PlatformText supp;
-    PlatformText lines;
-    platform_text_begun(&supp, REDDO2D_FILE_BYTES, platform_owner_place(events->args->owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&lines, REDDO2D_FILE_BYTES, platform_owner_place(events->args->owner), PLATFORM_TIER_MOVABLE);
-    const unsigned int answer =
-        EMBED_CALL(reddo2d_rpgmaker_js.there, Reddo2dRpgmakerJsCfg, .text = script.text, .length = script.length,
-                   .asks = asks, .map = events->args->map, .side = events->args->side, .text_out = &lines,
-                   .supp_out = &supp, .used = events->args->used, .owner = events->args->owner);
-    const char *const made = (answer == REDDO2D_READ) ? platform_text_bytes(&lines) : EMBED_NULL;
-    if (made != EMBED_NULL)
-    {
-        (void)mmgr_line_put_n(events->out, made, platform_text_size(&lines));
-    }
-    const char *const codes = (answer == REDDO2D_READ) ? platform_text_bytes(&supp) : EMBED_NULL;
-    if ((codes != EMBED_NULL) && (platform_text_size(&supp) != 0u) && (events->args->supp_out != EMBED_NULL))
-    {
-        VerbaLinea *const out = &events->args->supp_out->line;
-        mmgr_line_put(out, "script ");
-        mmgr_line_put(out, events->scene);
-        mmgr_line_ch(out, ' ');
-        mmgr_line_decimal(out, events->order, 1u);
-        mmgr_line_ch(out, '\n');
-        (void)mmgr_line_put_n(out, codes, platform_text_size(&supp));
-    }
-    platform_text_ended(&lines);
-    platform_text_ended(&supp);
-    // a part that the ruleset does not have leaves the script to the rules of the events
-    events->answer = ((answer != REDDO2D_READ) && (answer != REDDO2D_UNKNOWN)) ? answer : events->answer;
-    return answer == REDDO2D_READ;
-}
-
 // The script of the command at the node `command`, with the lines in the commands after it, up to the node `end`. The
 // script of MZ joins them with a line end, and they are one text here too. The answer is 1, or 0 for no lines
 static int script_put(RpgEvents *events, unsigned int command, unsigned int end)
@@ -216,7 +234,7 @@ static int script_put(RpgEvents *events, unsigned int command, unsigned int end)
     const char *const text = platform_text_bytes(&whole);
     // the script is below REDDO2D_FILE_BYTES
     const int put =
-        (text != EMBED_NULL) && js_put(events, (StatementWord){text, (unsigned int)platform_text_size(&whole)}, 0u);
+        (text != EMBED_NULL) && js_put(events, (StatementWord){text, (unsigned int)platform_text_size(&whole)}, 0u, 0u);
     platform_text_ended(&whole);
     return put;
 }
@@ -310,7 +328,7 @@ static void scene_put(RpgEvents *events, unsigned int list)
         case EVENT_BRANCH: {
             const int kind = rpg_value_whole(events, events->params, "0", -1);
             applied = (kind == EVENT_ASKS_SCRIPT) &&
-                      js_put(events, rpg_value(events, events->params, (StatementWord){"1", 1u}), 1u);
+                      js_put(events, rpg_value(events, events->params, (StatementWord){"1", 1u}), 1u, 0u);
             applied = applied || ((kind >= 0) && rpg_number_put(events, "branch", (unsigned int)kind));
             break;
         }

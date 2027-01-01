@@ -19,6 +19,8 @@
 // the two forms of a character in a script, and the front of an event
 #define JS_PLAYER "$gamePlayer"
 #define JS_EVENT "$gameMap.event("
+// the word of a statement in a `.supp`
+#define JS_STATEMENT "statement"
 // a quote of a text of reddo
 #define JS_QUOTE "&quot;"
 
@@ -274,6 +276,10 @@ static unsigned int codes_back(const JsScript *formed, const char *supp, unsigne
             {
                 const StatementLine line = statement_line(supp, length, at);
                 at = line.next;
+                if (statement_begins(line, JS_STATEMENT))
+                {
+                    continue;
+                }
                 const unsigned int answer = (line.length != 0u) ? code_read(line, &code) : REDDO2D_READ;
                 if ((answer != REDDO2D_READ) || ((line.length != 0u) && (code.at < place)))
                 {
@@ -571,14 +577,53 @@ static unsigned int block_matched(const RpgEvents *events, const Reddo2dRuleReco
     return next;
 }
 
-// The lines of a game as a script in the format of MZ onto `out`: REDDO2D_READ, or REDDO2D_UNKNOWN for a line that no
-// record gives
-static unsigned int lines_back(const RpgEvents *events, const char *name, int asks, const char *text,
-                               unsigned int length, VerbaLinea *out)
+// The next statement of the `.supp` at `supp` from `at` on: its text, and the number of its line in the format into
+// `number`. The place after it goes into `next`. EMBED_NULL for no more
+static StatementWord statement_next(const char *supp, unsigned int length, unsigned int at, unsigned int *number,
+                                    unsigned int *next)
 {
-    unsigned int at = 0u;
-    while (at < length)
+    StatementWord words[REDDO2D_WORDS];
+    unsigned int count = 0u;
+    while ((supp != EMBED_NULL) && (at < length))
     {
+        const StatementLine line = statement_line(supp, length, at);
+        at = line.next;
+        if (statement_begins(line, JS_STATEMENT) &&
+            (statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ) && (count == 3u))
+        {
+            const double place = number_of(words[1]);
+            // the comparisons come first, and thus the cast holds the number
+            *number = ((place >= 1.0) && (place <= (double)REDDO2D_FILE_BYTES)) ? (unsigned int)place : 1u;
+            *next = at;
+            return words[2];
+        }
+    }
+    return (StatementWord){EMBED_NULL, 0u};
+}
+
+// The lines of a game and the statements of the `.supp` at `supp` as a script in the format of MZ onto `out`. A
+// statement goes at its line, and the calls of the game fill the others in their order. The answer is REDDO2D_READ, or
+// REDDO2D_UNKNOWN for a line that no record gives
+static unsigned int lines_back(const RpgEvents *events, const char *name, int asks, StatementWord game,
+                               const char *supp, unsigned int supp_length, VerbaLinea *out)
+{
+    const char *const text = game.text;
+    const unsigned int length = game.length;
+    unsigned int at = 0u;
+    unsigned int line = 1u;
+    unsigned int number = 0u;
+    unsigned int supp_at = 0u;
+    StatementWord said = statement_next(supp, supp_length, 0u, &number, &supp_at);
+    while ((at < length) || (said.text != EMBED_NULL))
+    {
+        mmgr_line_put(out, (line != 1u) ? "\n" : "");
+        line += 1u;
+        if ((said.text != EMBED_NULL) && ((number < line) || (at >= length)))
+        {
+            (void)mmgr_line_put_n(out, said.text, said.length);
+            said = statement_next(supp, supp_length, supp_at, &number, &supp_at);
+            continue;
+        }
         JsValues values;
         const Reddo2dRuleRecord *found = EMBED_NULL;
         unsigned int next = at;
@@ -593,7 +638,6 @@ static unsigned int lines_back(const RpgEvents *events, const char *name, int as
         {
             return REDDO2D_UNKNOWN;
         }
-        mmgr_line_put(out, (at != 0u) ? "\n" : "");
         StatementWord form = found->pattern;
         while (form.length != 0u)
         {
@@ -650,9 +694,157 @@ static unsigned int script_there(RpgEvents *events, const char *name, int whole,
             events->group[each] = values.given[each] ? word_of(values.text[each]) : (StatementWord){"", 0u};
         }
         rpg_rule_put(events, found, out);
+        // a call is one line in the format
+        events->lines += 1u;
         at += length;
     }
     return mmgr_line_ok(out) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
+}
+
+// What the walk over the lines of a script knows. That is the count of the open brackets, the quote that is open, and 1
+// inside of a comment of more lines. Then comes the last byte that is no blank and no comment
+typedef struct
+{
+    unsigned int depth;
+    char quote;
+    int comment;
+    char last;
+} JsWalk;
+
+// the line `line` of a script taken by the walk `walk`
+static void line_walked(JsWalk *walk, StatementWord line)
+{
+    unsigned int at = 0u;
+    while (at < line.length)
+    {
+        const StatementWord rest = past(line, at);
+        const unsigned int entity = begins(rest, JS_QUOTE);
+        const char byte = (entity != 0u) ? '"' : line.text[at];
+        const int blank = (byte == ' ') || (byte == '\t') || (byte == '\r');
+        unsigned int bytes = (entity != 0u) ? entity : 1u;
+        if (walk->comment)
+        {
+            walk->comment = begins(rest, "*/") == 0u;
+            bytes = walk->comment ? bytes : 2u;
+        }
+        else if (walk->quote != '\0')
+        {
+            walk->quote = (byte == walk->quote) ? '\0' : walk->quote;
+            bytes = (byte == '\\') ? 2u : bytes;
+        }
+        else if (begins(rest, "//") != 0u)
+        {
+            return;
+        }
+        else if (begins(rest, "/*") != 0u)
+        {
+            walk->comment = 1;
+            bytes = 2u;
+        }
+        else
+        {
+            const int opens = (byte == '(') || (byte == '[') || (byte == '{');
+            const int closes = (byte == ')') || (byte == ']') || (byte == '}');
+            walk->depth += opens ? 1u : 0u;
+            walk->depth -= (closes && (walk->depth != 0u)) ? 1u : 0u;
+            walk->quote = ((byte == '"') || (byte == '\'') || (byte == '`')) ? byte : '\0';
+            walk->last = blank ? walk->last : byte;
+        }
+        at += bytes;
+    }
+}
+
+// The lines of `part` of a script as statements of a `.supp` onto `supp`, each with the number of its line in the
+// format
+static void part_quoted(RpgEvents *events, StatementWord part, VerbaLinea *supp)
+{
+    StatementWord rest = part;
+    for (;;)
+    {
+        // the span lies inside the part
+        const unsigned int length = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = rest.text,
+                                                             .cap = rest.length, .other = "\n");
+        events->lines += 1u;
+        mmgr_line_put(supp, JS_STATEMENT " ");
+        mmgr_line_decimal(supp, events->lines, 1u);
+        mmgr_line_put(supp, " \"");
+        (void)mmgr_line_put_n(supp, rest.text, length);
+        mmgr_line_put(supp, "\"\n");
+        if (length == rest.length)
+        {
+            return;
+        }
+        rest = past(rest, length + 1u);
+    }
+}
+
+// whether `part` has the word `word`, a few bytes of the code
+static int part_has(StatementWord part, const char *word)
+{
+    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = word, .cap = JS_VALUE_BYTES);
+    return EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = part.text, .cap = part.length, .other = word,
+                      .other_len = length, .other_cap = length + 1u) != 0;
+}
+
+// The calls of `part` as lines of a game onto `out`: 1, or 0 with nothing on `out` for a part with more than calls
+static int part_called(RpgEvents *events, StatementWord part, VerbaLinea *out)
+{
+    JsScript script;
+    PlatformText lines;
+    if (!script_collapsed(part, events->args->owner, &script))
+    {
+        events->answer = REDDO2D_NO_CELL;
+        return 0;
+    }
+    platform_text_begun(&lines, REDDO2D_FILE_BYTES, platform_owner_place(events->args->owner), PLATFORM_TIER_MOVABLE);
+    const unsigned int before = events->lines;
+    const int called = script_there(events, "script", 0, &script, &lines.line) == REDDO2D_READ;
+    events->lines = called ? events->lines : before;
+    const char *const bytes = (called && (script.length != 0u)) ? platform_text_bytes(&lines) : EMBED_NULL;
+    if (bytes != EMBED_NULL)
+    {
+        (void)mmgr_line_put_n(out, bytes, platform_text_size(&lines));
+    }
+    platform_text_ended(&lines);
+    g_platform_guard->buf_release(script.codes, events->args->owner);
+    return called;
+}
+
+// The script `script` as lines of a game onto `out`. Each call that stands for itself is an action, and each other
+// statement goes onto `supp`. A call inside of a block stays with its block, as the game must not run it alone. So does
+// each call after a statement that can end the script
+static void script_parted(RpgEvents *events, StatementWord script, VerbaLinea *out, VerbaLinea *supp)
+{
+    StatementWord rest = script;
+    int ends = 0;
+    while (rest.length != 0u)
+    {
+        JsWalk walk = {0u, '\0', 0, '\0'};
+        unsigned int length = 0u;
+        int called = 0;
+        int done = 0;
+        while (!done && !called)
+        {
+            const StatementWord next = past(rest, length);
+            const unsigned int line = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = next.text,
+                                                               .cap = next.length, .other = "\n");
+            line_walked(&walk, (StatementWord){next.text, line});
+            length += line;
+            const int open = (walk.depth != 0u) || (walk.quote != '\0') || walk.comment;
+            called = !ends && !open && part_called(events, (StatementWord){rest.text, length}, out);
+            // a statement goes on after a line with no end of its own, as an `if` with its call on the next line
+            const int whole = !open && ((walk.last == ';') || (walk.last == '}') || (walk.last == '\0'));
+            done = whole || (length == rest.length);
+            length += (!done && !called) ? 1u : 0u;
+        }
+        const StatementWord part = {rest.text, length};
+        if (!called)
+        {
+            part_quoted(events, part, supp);
+            ends = ends || part_has(part, "return") || part_has(part, "throw");
+        }
+        rest = past(rest, length + 1u);
+    }
 }
 
 // The ruleset into `rules`, and the place of a walk over it into `events`. The answer is REDDO2D_READ, or a refusal
@@ -675,7 +867,7 @@ static unsigned int js_begun(const Reddo2dRpgmakerJsCfg *args, Reddo2dRpgmakerEv
     return answer;
 }
 
-unsigned int reddo2d_rpgmaker_js_there(const Reddo2dRpgmakerJsCfg *args)
+static unsigned int js_there(const Reddo2dRpgmakerJsCfg *args)
 {
     Reddo2dRpgmakerEventCfg place;
     Reddo2dRules rules;
@@ -686,21 +878,43 @@ unsigned int reddo2d_rpgmaker_js_there(const Reddo2dRpgmakerJsCfg *args)
     {
         return answer;
     }
-    const char *const name = (args->asks != 0u) ? "ask" : "script";
+    const int asks = args->asks != 0u;
+    const char *const name = asks ? "ask" : "script";
+    const StatementWord given = {args->text, args->length};
     JsScript script;
     PlatformText lines;
+    PlatformText said;
     PlatformText again;
-    answer = script_collapsed((StatementWord){args->text, args->length}, args->owner, &script) ? REDDO2D_READ
-                                                                                               : REDDO2D_NO_CELL;
+    answer = script_collapsed(given, args->owner, &script) ? REDDO2D_READ : REDDO2D_NO_CELL;
     platform_text_begun(&lines, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    platform_text_begun(&said, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&again, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-    answer = (answer == REDDO2D_READ) ? script_there(&events, name, args->asks != 0u, &script, &lines.line) : answer;
+    // a statement of a `.supp` has no quote inside it, and a text of reddo has an entity for each
+    const int plain =
+        EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = args->text, .cap = args->length, .byte = '"') == EMBED_NULL;
+    if (answer == REDDO2D_READ)
+    {
+        if (args->quoted != 0u)
+        {
+            part_quoted(&events, given, &said.line);
+        }
+        else if (asks)
+        {
+            answer = script_there(&events, name, 1, &script, &lines.line);
+        }
+        else
+        {
+            script_parted(&events, given, &lines.line, &said.line);
+        }
+        answer = plain ? answer : REDDO2D_UNKNOWN;
+    }
     const char *const made = (answer == REDDO2D_READ) ? platform_text_bytes(&lines) : EMBED_NULL;
-    // the lines are below REDDO2D_FILE_BYTES
-    const unsigned int length = (made != EMBED_NULL) ? (unsigned int)platform_text_size(&lines) : 0u;
-    answer = ((answer == REDDO2D_READ) && (made != EMBED_NULL))
-                 ? lines_back(&events, name, args->asks != 0u, made, length, &again.line)
-                 : answer;
+    const char *const quotes = (answer == REDDO2D_READ) ? platform_text_bytes(&said) : EMBED_NULL;
+    // each text is below REDDO2D_FILE_BYTES
+    const StatementWord game = {(made != EMBED_NULL) ? made : "",
+                                (made != EMBED_NULL) ? (unsigned int)platform_text_size(&lines) : 0u};
+    const unsigned int quoted = (quotes != EMBED_NULL) ? (unsigned int)platform_text_size(&said) : 0u;
+    answer = (answer == REDDO2D_READ) ? lines_back(&events, name, asks, game, quotes, quoted, &again.line) : answer;
     const char *const back = (answer == REDDO2D_READ) ? platform_text_bytes(&again) : EMBED_NULL;
     JsScript formed = {EMBED_NULL, 0u, EMBED_NULL, 0u};
     // the script is below REDDO2D_FILE_BYTES
@@ -716,15 +930,30 @@ unsigned int reddo2d_rpgmaker_js_there(const Reddo2dRpgmakerJsCfg *args)
     answer = (answer == REDDO2D_READ) ? events.answer : answer;
     if (answer == REDDO2D_READ)
     {
-        (void)mmgr_line_put_n(&args->text_out->line, (made != EMBED_NULL) ? made : "", length);
+        (void)mmgr_line_put_n(&args->text_out->line, game.text, game.length);
+        (void)mmgr_line_put_n(&args->supp_out->line, (quotes != EMBED_NULL) ? quotes : "", quoted);
         codes_put(&script, &formed, &args->supp_out->line);
     }
     g_platform_guard->buf_release(formed.codes, args->owner);
     platform_text_ended(&again);
+    platform_text_ended(&said);
     platform_text_ended(&lines);
     g_platform_guard->buf_release(script.codes, args->owner);
     g_platform_guard->buf_release(cell, args->owner);
     return answer;
+}
+
+unsigned int reddo2d_rpgmaker_js_there(const Reddo2dRpgmakerJsCfg *args)
+{
+    const unsigned int answer = js_there(args);
+    if ((answer != REDDO2D_UNKNOWN) || (args->quoted != 0u))
+    {
+        return answer;
+    }
+    // a value with a form of its own, as `05`, and a question with no record come back from a statement alone
+    Reddo2dRpgmakerJsCfg whole = *args;
+    whole.quoted = 1u;
+    return js_there(&whole);
 }
 
 unsigned int reddo2d_rpgmaker_js_back(const Reddo2dRpgmakerJsCfg *args)
@@ -740,8 +969,8 @@ unsigned int reddo2d_rpgmaker_js_back(const Reddo2dRpgmakerJsCfg *args)
     }
     PlatformText plain;
     platform_text_begun(&plain, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-    answer = lines_back(&events, (args->asks != 0u) ? "ask" : "script", args->asks != 0u, args->text, args->length,
-                        &plain.line);
+    answer = lines_back(&events, (args->asks != 0u) ? "ask" : "script", args->asks != 0u,
+                        (StatementWord){args->text, args->length}, args->supp, args->supp_length, &plain.line);
     const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&plain) : EMBED_NULL;
     // the script is below REDDO2D_FILE_BYTES
     const StatementWord script = {(bytes != EMBED_NULL) ? bytes : "",

@@ -1294,8 +1294,8 @@ err condition_on_a_button
 begin
     if global.never.equal(true)
 end
+# a question of a script with no record is in the `.supp`, and its branch goes to its `else`
 record branch at 12
-err script
 begin
     if global.never.equal(true)
 end
@@ -1500,4 +1500,4 @@ begin file some
     audio_play_sound(file volume pitch pan)
 end
 record step at 45
-err script
+nop script
