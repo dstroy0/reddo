@@ -12,8 +12,8 @@ places and the time of each frame. This page counts the frames from 0.
 
 ### A person in the magic
 
-These are the sheets in `magic_states`, `magic_auras` and `magic_travel`, and those of each curse, lotus and blink in `magic` and
-`magic_elements`. Draw them in this order:
+These are the sheets in `magic_states`, `magic_auras`, `magic_travel`, `magic_zones` and `magic_explosions`, and those of each curse,
+lotus and blink in `magic` and `magic_elements`. Draw them in this order:
 
 | Sheet | What it has |
 |---|---|
@@ -42,6 +42,8 @@ A place is from the left and from the top of a frame, in pixels.
 | `magic_states`, `magic_auras` | 128 by 176 | 64, 160 | 114 |
 | a rift of `magic_travel` | 400 by 200 | 44, 178 and then 356, 178 | 133 |
 | a dash of `magic_travel` | 400 by 180 | 58, 158 and then 340, 158 | 126 |
+| `magic_zones` | 224 by 188 | 112, 156 | 114 |
+| `magic_explosions` | 372 by 240 | 134, 208 | 133 |
 | a curse | 240 by 240 | 120, 202 | 119 |
 | a lotus | 240 by 240 | 120, 198 | 132 |
 | a blink | 240 by 240 | 50, 200 and then 190, 200 | 132 |
@@ -172,6 +174,35 @@ In a rift and in a dash, your game moves your person. The place is that of the m
 
 The copies of the figure in a dash are only in the whole sheet, as in `hasted`. Draw your own person again at the places of the last
 frames, weaker each time.
+
+## An explosion
+
+The explosion is at 238, 208. It throws the figure to the left, as in "It throws him" above: 88 pixels back and 46 pixels up. Start the
+movement of your person at this time:
+
+| Effect | Frame | Time |
+|---|---|---|
+| `void_explosion` | 16 | 680 ms. From frame 10, it pulls him 26 pixels to the right first |
+| the other explosions | 10 | 420 ms |
+
+The stars come 560 ms after that time. Stop the sheet in front of your person before then to leave them out.
+
+## Ground that does something
+
+The zones are loops, and your person can stand at each place in them. In three of them your person is under the surface in part:
+
+| Zone | How much lower your person stands |
+|---|---|
+| `swamp_zone` | 17 pixels |
+| `void_zone` | 10 to 16 pixels |
+| `sand_zone` | 40 to 49 pixels |
+
+Draw only the part of your person that is above 161, from the top of the frame.
+
+## The mark of a blow
+
+The pictures of `magic_hits` have no person, and thus each has one sheet, `<name>_sheet.png`. A frame is 160 by 160. Put its middle, which
+is 80, 80, at the place of the hit.
 
 ## Effects that go with a pose
 

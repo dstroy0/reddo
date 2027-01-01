@@ -4,14 +4,16 @@
 
 The names are those of EFFECTS below, and those of magic_elements.py, which are the same kinds in other elements. Each is a kind of its own: one falls, one is a wall, one holds, one is the weather.
 
-magic_status.py has the states of a person, magic_attack.py has the blows and the missiles, and magic_travel.py has the auras,
-the rifts and the dashes.
+The states of a person are in magic_status.py, and the blows and the missiles are in magic_attack.py.
+
+The auras, the rifts and the dashes are in magic_travel.py. The marks of blows, the explosions and the zones are in magic_impact.py.
 """
 
 import sys
 
 import magic_attack as attack
 import magic_hold as hold
+import magic_impact as impact
 import magic_more as more
 import magic_status as status
 import magic_strike as strike
@@ -19,6 +21,7 @@ import magic_travel as travel
 from macro_layers import written
 from magic_attack import MISSILES, SLASHES
 from magic_elements import ELEMENTS
+from magic_impact import BLOWS, EXPLOSIONS, ZONES
 from magic_parts import SIDE
 from magic_status import STATES
 from magic_travel import AURAS, DASHES, RIFTS
@@ -48,6 +51,12 @@ def found(name):
         return travel.rifts, 72, 45, (travel.RIFT_WIDE, travel.RIFT_HIGH), False, RIFTS[name]
     if name in DASHES:
         return travel.dash, 56, 36, (travel.DASH_WIDE, travel.DASH_HIGH), False, DASHES[name]
+    if name in BLOWS:
+        return impact.blow, 14, 36, (impact.BLOW, impact.BLOW), False, BLOWS[name]
+    if name in EXPLOSIONS:
+        return impact.explosion, 70, 45, (impact.BLAST_WIDE, impact.BLAST_HIGH), False, EXPLOSIONS[name]
+    if name in ZONES:
+        return impact.zone, 32, 70, (impact.ZONE_WIDE, impact.ZONE_HIGH), True, ZONES[name]
     kind, different = ELEMENTS.get(name, (name, {}))
     return (*EFFECTS[kind], (SIDE, SIDE), False, different)
 
@@ -71,7 +80,7 @@ def macro(name):
 
 
 if __name__ == "__main__":
-    ALL = {**EFFECTS, **ELEMENTS, **STATES, **SLASHES, **MISSILES, **AURAS, **RIFTS, **DASHES}
+    ALL = {**EFFECTS, **ELEMENTS, **STATES, **SLASHES, **MISSILES, **AURAS, **RIFTS, **DASHES, **BLOWS, **EXPLOSIONS, **ZONES}
     if len(sys.argv) != 3 or sys.argv[1] not in ALL:
         sys.exit(__doc__ + "\n" + " ".join(ALL))
     written(sys.argv[2], macro(sys.argv[1]))
