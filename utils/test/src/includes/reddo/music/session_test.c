@@ -3,6 +3,7 @@
 // session_test.c: the check of a project that starts at any place, rests there and takes keys (session.h). A project
 // from a place on gives the samples that the whole one has there. The checks with an output run where the system has
 // one, and their sound is at -144 dB
+#include "../../../../../../includes/reddo/music/midi_edit.h"
 #include "../../../../../../includes/reddo/music/render.h"
 #include "../../../../../../includes/reddo/music/session.h"
 #include "memoria_operor/memoria_operor.h"
@@ -154,6 +155,25 @@ static int passed(embed_u64 frame)
     return session_place(&s_session) > frame;
 }
 
+// a note put into the song of the session, which stands still
+static void songs_checked(void)
+{
+    static embed_u8 s_bytes[4096];
+    const MusicTrack *const track = s_session.project.track[1];
+    const embed_u32 count = track->song.count;
+    const MidiNote note = {.channel = 0u, .key = 61u, .velocity = 90u, .tick = 1u, .ticks = 5u};
+    embed_u32 size = 0u;
+    int right = (midi_note_put(&track->song, &note, s_bytes, EMBED_SIZEOF(s_bytes), &size) == MIDI_READ) &&
+                (session_song_given(&s_session, 1u, s_bytes, size) == PROJECT_READ);
+    check_that(right && (track->song.count == (count + 2u)) && (track->song.length == size) &&
+                   (track->song.bytes != s_bytes) && (s_session.sounds == 0u),
+               "a session takes a new song for a channel, and it has its own bytes of it");
+    right = (session_song_given(&s_session, 1u, s_bytes, 9u) == PROJECT_SONG) &&
+            (session_song_given(&s_session, 2u, s_bytes, size) == PROJECT_SONG) &&
+            (session_song_given(&s_session, 99u, s_bytes, size) == PROJECT_SONG);
+    check_that(right && (track->song.count == (count + 2u)), "a song that does not read leaves the old one");
+}
+
 static void session_checked(void)
 {
     if (!opened("project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1\naudio 2 noise.wav 0.3\nlevel 0 -144\n"))
@@ -192,6 +212,7 @@ static void session_checked(void)
     }
     check_that(right && (s_session.rolls == 0u) && !session_struck(&s_session, 0x90u, 60u, 100u),
                "a song goes on without the keys, and the session stops at its end");
+    songs_checked();
     // a stop can come while the output still opens
     const unsigned long long begun = platform_clock_ns();
     right = session_located(&s_session, 0ULL) == PROJECT_READ;

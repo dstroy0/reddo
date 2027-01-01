@@ -31,7 +31,8 @@ OPEN_SECONDS = 20
 LOST_SECONDS = 20
 # the numbers of the answer of `state`, in its order
 STATE = ("layout", "channel", "rolls", "place", "first", "zoom", "mixer", "transport", "keyboard", "tall", "level", "pan",
-         "muted", "soloed", "keyed", "down", "tracks", "struck", "follows")
+         "muted", "soloed", "keyed", "down", "tracks", "struck", "follows", "steps", "bar", "step", "length",
+         "swing", "notes", "undo", "redo", "unsaved")
 SECOND = 48000
 
 
@@ -275,12 +276,14 @@ def lost_checked(program, project):
 
 def keys_checked(studio, name):
     """Each key of the layout does its command. The command itself runs in another pass from the same state, and the two
-    states must be the same. A key that changes nothing is none of the layout's."""
+    states must be the same. A key that changes nothing is none of the layout's. Undo, Redo and Save need a change, and the
+    check of the sequencer has their keys."""
     bad = []
     for menu in layout_read(name)["menus"]:
         for row in rows_of(menu["items"]):
             command = row.get("command")
-            if command in (None, "open", "close", "exit", "play", "play-stop", "play-pause"):
+            if command in (None, "open", "close", "exit", "play", "play-stop", "play-pause", "undo", "redo",
+                           "save"):
                 continue
             for key in (row.get("keys"), row.get("also")):
                 if not key:
@@ -389,6 +392,115 @@ def pianoed(studio, name):
     return "" if studio.state()["keyboard"] == 0 else "the keyboard does not close"
 
 
+def notes_of(path):
+    """Each note of the MIDI file of these checks, as its channel, key, velocity, tick and length."""
+    with open(path, "rb") as song:
+        data = song.read()
+    at, tick, status, open_notes, notes = 22, 0, 0, {}, []
+    while at < len(data):
+        part, more = 0, True
+        while more:
+            part, more, at = part * 128 + (data[at] & 127), data[at] > 127, at + 1
+        tick += part
+        if data[at] == 0xff:
+            at += 3 + data[at + 2]
+            continue
+        if data[at] > 127:
+            status, at = data[at], at + 1
+        key, velocity, at = data[at], data[at + 1], at + 2
+        where = (status & 15, key)
+        if where in open_notes:
+            first = open_notes.pop(where)
+            notes.append(where + (first[1], first[0], tick - first[0]))
+        if status >> 4 == 9 and velocity:
+            open_notes[where] = (tick, velocity)
+    return sorted(notes)
+
+
+def stepped(studio, name):
+    """The step sequencer by the pointer: a note put, painted, leveled and taken out, then Undo, Redo and Save."""
+    begun(studio, name)
+    path = os.path.join(WORK, "song.mid")
+    with open(path, "rb") as song:
+        bytes_first = song.read()
+    first = notes_of(path)
+    studio.click("strip", "show-sequencer")
+    state = studio.until("steps", 1)
+    if state["mixer"] or state["notes"] != 16:
+        return "the mixer is %d, and the track has %d notes" % (state["mixer"], state["notes"])
+
+    def place(step, key=66):
+        return "step", str(key * 100000 + step)
+
+    struck = studio.state()["struck"]
+    studio.click("row", "66")
+    if (studio.state()["struck"], studio.state()["down"]) != (struck + 1, 0):
+        return "the name of a key strikes %d keys" % (studio.state()["struck"] - struck)
+    studio.click(*place(1))
+    if studio.state()["notes"] != 17:
+        return "a press on an empty step gives %d notes" % studio.state()["notes"]
+    studio.click(*place(1))
+    if studio.state()["notes"] != 16:
+        return "a press on a note leaves %d notes" % studio.state()["notes"]
+    studio.run("music-pointer", "to", *place(2), "--speed", "0")
+    studio.run("music-pointer", "press")
+    for step in (3, 4, 5):
+        studio.run("music-pointer", "to", *place(step), "--speed", "0")
+    studio.run("music-pointer", "release")
+    state = studio.state()
+    if (state["notes"], state["undo"]) != (20, 3):
+        return "a drag over 4 steps gives %d notes and %d changes" % (state["notes"], state["undo"])
+    studio.item(name, "undo")
+    if (studio.state()["notes"], studio.state()["redo"]) != (16, 1):
+        return "Undo leaves %d notes" % studio.state()["notes"]
+    studio.item(name, "redo")
+    studio.run("step-swing", "60")
+    studio.run("step-length", "50")
+    studio.run("step", "70", "7", "33")
+    studio.run("step", "66", "3", "44")
+    studio.item(name, "save")
+    if studio.state()["unsaved"]:
+        return "a change stays with no file after the save"
+    # a step has 120 ticks. The swing of 60 percent puts the odd ones 24 later
+    put = [(1, 66, velocity, tick, 108) for velocity, tick in ((100, 240), (44, 360), (100, 480), (100, 600))]
+    found = notes_of(path)
+    wanted = sorted(first + put + [(1, 70, 33, 864, 60)])
+    if found != wanted:
+        return "the file has %s in place of %s" % (sorted(set(found) - set(wanted)), sorted(set(wanted) - set(found)))
+    studio.key("Ctrl+Z")
+    if studio.state()["redo"] != 1:
+        return "the key of Undo takes no change back"
+    studio.key("Ctrl+Shift+Z")
+    if (studio.state()["undo"], studio.state()["redo"]) != (5, 0):
+        return "the key of Redo leaves %d changes" % studio.state()["undo"]
+    if harness_cli.host_target()[0].endswith("linux-gnu"):
+        import harness_x11
+        # the close box of the desktop stops too, and each change after it makes the next close ask again
+        harness_x11._closed(harness_x11.windows_of(studio.process.pid)[0])
+        time.sleep(0.3)
+        if studio.process.poll() is not None:
+            return "the close box loses the changes with no question"
+    for _ in range(studio.state()["undo"]):
+        studio.key("Ctrl+Z")
+    done, _ = studio.door.run("close", [])
+    if done or studio.state()["tracks"] == 0:
+        return "a close loses the changes with no question"
+    studio.key("Ctrl+S")
+    studio.until("unsaved", 0)
+    with open(path, "rb") as song:
+        if song.read() != bytes_first:
+            return "Undo and Save do not give the first file"
+    studio.run("step-swing", "0")
+    studio.run("step-length", "90")
+    studio.click("tool", "next-bar")
+    if studio.state()["bar"] != 1:
+        return "the button of the next bar gives the bar %d" % studio.state()["bar"]
+    studio.run("previous-bar")
+    studio.click("strip", "show-mixer")
+    state = studio.state()
+    return "" if (state["steps"], state["mixer"]) == (0, 1) else "the mixer does not take its place back"
+
+
 def menued(studio, name):
     """A row of a menu in a menu, or of a menu, by the pointer: the track heights and the mixer."""
     begun(studio, name)
@@ -450,7 +562,8 @@ def window_checked(program, names):
                 checks = [("%s: %s" % (name, what), lambda check=check, name=name: check(studio, name)) for what, check in (
                     ("each key does its command", keys_checked), ("Space plays and stops", played),
                     ("the menus do their commands", menued), ("the buttons do their commands", buttoned),
-                    ("the mixer follows the pointer", mixed), ("the keyboard plays", pianoed))]
+                    ("the mixer follows the pointer", mixed), ("the keyboard plays", pianoed),
+                    ("the step sequencer writes notes", stepped))]
                 failed, count = failed + checks_ran(checks), count + len(checks)
             checks = [("the layout stays in the settings", lambda: kept((names or LAYOUTS)[-1]))]
             failed, count = failed + checks_ran(checks), count + 1

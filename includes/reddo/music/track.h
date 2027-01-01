@@ -38,10 +38,10 @@
 #define TRACK_COMPRESSOR 6u
 #define TRACK_EACH_CHANNEL 0xffffffffu
 
-// A track, and the next frame `at` that it plays. An instrument has its song with the text of it, the next event, and
-// its module. `piece` has the last block of the module, whose frames from `piece_from` up to `piece_count` did not play
-// yet. `other_port` counts the events of a port past the first. `live` is 1 for an instrument that takes the messages
-// of a MIDI port. Such an instrument can have a song too.
+// A track, and the next frame `at` that it plays. An instrument has its song with the bytes and the path of its file,
+// the next event, and its module. `piece` has the last block of the module, whose frames from `piece_from` up to
+// `piece_count` did not play yet. `other_port` counts the events of a port past the first. `live` is 1 for an
+// instrument that takes the messages of a MIDI port. Such an instrument can have a song too.
 //
 // `rests` is 1 for a track whose song stays at its place. The sounds that began still go on, and new keys sound
 //
@@ -54,6 +54,7 @@ typedef struct
     embed_u64 at;
     MidiSong song;
     void *text;
+    char path[MUSIC_PATH_BYTES];
     Synth *synth;
     embed_u32 event;
     embed_u32 other_port;
@@ -68,6 +69,9 @@ typedef struct
     Compressor compressor;
 } MusicTrack;
 
+// The song in the `length` bytes at `bytes`, with its times in frames. Its events take a persistent cell, which the
+// caller gives back. The answer is PROJECT_READ, PROJECT_SONG or PROJECT_NO_CELL, and a refusal leaves no cell
+embed_u32 track_song_read(MidiSong *song, const void *bytes, embed_u32 length);
 // the song at `path` into `track`, with its times in frames and with no module. The answer is a PROJECT_*
 embed_u32 track_song(MusicTrack *track, const char *path);
 // The track of the song at `path` with the sounds of `set`. `channel` is the channel of MIDI that it takes, from 0, or

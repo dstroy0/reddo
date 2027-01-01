@@ -29,7 +29,8 @@ typedef struct ReddoShell ReddoShell;
 //
 // `title` is the text of the bar. `drawn` draws the room and the row under the titles. `stepped` runs before each
 // frame, and it answers with the time of its next step in milliseconds, or 0. `input` gets what the shell does not
-// take. `before` gets a key ahead of the menus, and its answer is 1 where it takes it
+// take. `before` gets a key ahead of the menus, and its answer is 1 where it takes it. `leaves` answers a
+// close by the system, 0 where the window stays
 typedef struct
 {
     const char *name;
@@ -47,6 +48,7 @@ typedef struct
     unsigned long long (*stepped)(ReddoShell *shell, unsigned long long now_ms);
     void (*input)(ReddoShell *shell, const Input *input);
     int (*before)(ReddoShell *shell, const Input *input);
+    int (*leaves)(void);
 } ReddoShellHooks;
 
 // The window. First the hooks, the system window with its raster and its frame, and the chrome. Then the pointer that

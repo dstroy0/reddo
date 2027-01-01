@@ -783,7 +783,11 @@ static void event_sized(const EachWidthHeightScaleCfg *args)
 static void event_closing(void *context)
 {
     (void)context;
-    reddo_shell_closed();
+    if ((s_shell.hooks->leaves == EMBED_NULL) || s_shell.hooks->leaves())
+    {
+        reddo_shell_closed();
+    }
+    s_shell.owed = 1;
 }
 
 static unsigned int event_hit(const EachInputCfg *args)

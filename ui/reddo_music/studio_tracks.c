@@ -4,6 +4,7 @@
 // recording, and the tempos for the bars of the ruler. It makes them once for each project, and a draw reads them alone
 #include "studio.h"
 
+#include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
 
@@ -212,6 +213,41 @@ void studio_tracks_ended(Studio *at)
         cell_released(at->track[each].loud);
     }
     at->tracks = 0u;
+}
+
+void studio_notes_marked(Studio *at, embed_u32 channel, int edited)
+{
+    const MusicProject *const project = &at->session.project;
+    const char *const path = project->track[channel]->path;
+    for (unsigned int each = 0u; each < at->tracks; each += 1u)
+    {
+        StudioTrack *const own = &at->track[each];
+        if ((own->kind == TRACK_INSTRUMENT) &&
+            (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = path, .other = project->track[own->channel]->path,
+                        .cap = MUSIC_PATH_BYTES) != 0))
+        {
+            own->edited = edited;
+        }
+    }
+}
+
+int studio_notes_read(Studio *at, embed_u32 channel)
+{
+    int whole = 1;
+    studio_notes_marked(at, channel, 1);
+    // a track with a change from before gets its notes again too, and they are the same
+    for (unsigned int each = 0u; whole && (each < at->tracks); each += 1u)
+    {
+        StudioTrack *const own = &at->track[each];
+        if (own->edited != 0)
+        {
+            cell_released(own->notes);
+            *own = (StudioTrack){.channel = own->channel, .kind = own->kind, .edited = own->edited};
+            whole = notes_read(at->session.project.track[own->channel], own);
+        }
+    }
+    at->end = project_end(&at->session.project);
+    return whole;
 }
 
 int studio_tracks_read(Studio *at)

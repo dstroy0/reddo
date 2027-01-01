@@ -39,6 +39,7 @@
       "items": [
         { "label": "music.menu.open", "command": "open", "args": "<project>", "keys": "Ctrl+O" },
         { "label": "music.menu.close", "command": "close", "keys": "Ctrl+W" },
+        { "label": "music.menu.save", "command": "save", "keys": "Ctrl+S" },
         "-",
         { "label": "music.menu.quit", "command": "exit", "keys": "Ctrl+Q" }
       ]
@@ -46,6 +47,9 @@
     {
       "title": "menu.edit",
       "items": [
+        { "label": "music.menu.undo", "command": "undo", "keys": "Ctrl+Z" },
+        { "label": "music.menu.redo", "command": "redo", "keys": "Ctrl+Shift+Z" },
+        "-",
         { "label": "music.menu.mute", "command": "mute", "args": "[channel]", "keys": "M", "checks": true },
         { "label": "music.menu.solo", "command": "solo", "args": "[channel]", "keys": "S", "checks": true },
         "-",
@@ -87,6 +91,7 @@
       "title": "music.menu.studio",
       "items": [
         { "label": "music.menu.console", "command": "show-mixer", "keys": "F3", "also": "Alt+F3", "checks": true },
+        { "label": "music.menu.sequencer", "command": "show-sequencer", "checks": true },
         { "label": "music.menu.screen-keyboard", "command": "show-keyboard", "keys": "Alt+K", "checks": true }
       ]
     },

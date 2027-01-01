@@ -18,6 +18,9 @@
 #define MIXER_TALL 250
 #define MIXER_LEAST 130
 #define MIXER_MOST 900
+// the steps of a quarter note in the sequencer, and the percent of a step that a note lasts
+#define STEP_SIZE 4u
+#define STEP_LENGTH 90u
 // the first octave and the velocity of the keyboard
 #define PIANO_OCTAVE 4
 #define PIANO_VELOCITY 100u
@@ -25,12 +28,13 @@
 #define WHEEL_STRIPS 2
 #define WHEEL_PART 8
 
-#define TOOLS 6u
+#define TOOLS 7u
 static const Tool s_tools[TOOLS] = {
     {"music.cubase", "tool_slice", "music.layout.cubase", "layout-cubase", TOOL_TOP, 0, 0},
     {"music.nuendo", "stage", "music.layout.nuendo", "layout-nuendo", TOOL_TOP, 0, 0},
     {"music.reaper", "pipeline", "music.layout.reaper", "layout-reaper", TOOL_TOP, 0, 0},
     {"music.mixer", "slider", "music.part.mixer", "show-mixer", TOOL_FOOTER, 0, 0},
+    {"music.sequencer", "grid", "music.part.sequencer", "show-sequencer", TOOL_FOOTER, 0, 0},
     {"music.keyboard", "runs", "music.part.keyboard", "show-keyboard", TOOL_FOOTER, 0, 0},
     {"music.transport", "play", "music.part.transport", "show-transport", TOOL_FOOTER, 0, 0},
 };
@@ -130,8 +134,8 @@ static unsigned long long stepped(ReddoShell *shell, unsigned long long now_ms)
     const int line = events.x + (int)((place - ((place > at->from) ? at->from : place)) / at->zoom);
     // the line and the time of the transport, which has tenths of a second
     const embed_u32 tenth = (embed_u32)(place * 10ULL / SYNTH_RATE);
-    shell->owed = (session->rolls != rolled) || ((rolled != 0u) && ((line != at->cursor) || (tenth != at->tenths))) ||
-                  shell->owed;
+    shell->owed = studio_steps_played(at) || (session->rolls != rolled) ||
+                  ((rolled != 0u) && ((line != at->cursor) || (tenth != at->tenths))) || shell->owed;
     at->tenths = tenth;
     return (session->sounds != 0u) ? (now_ms + FRAME_MS) : 0ULL;
 }
@@ -170,6 +174,9 @@ static void held_moved(Studio *at, const Input *input)
         at->mixer_tall = (tall < MIXER_LEAST) ? MIXER_LEAST : ((tall > MIXER_MOST) ? MIXER_MOST : tall);
         break;
     }
+    case SPOT_STEPS:
+        studio_steps_moved(at, input);
+        break;
     default:
         break;
     }
@@ -233,6 +240,9 @@ static void pressed(ReddoShell *shell, Studio *at, const Input *input)
     case SPOT_SPLIT:
         at->held_from = at->mixer_tall;
         break;
+    case SPOT_STEPS:
+        studio_steps_pressed(at, input);
+        break;
     default:
         break;
     }
@@ -247,6 +257,10 @@ static void released(ReddoShell *shell, Studio *at)
     {
         (void)session_located(&at->session, at->held_place);
     }
+    if (at->held == SPOT_STEPS)
+    {
+        studio_steps_released(at);
+    }
     at->held = STUDIO_NONE;
     shell->holds = 0;
     shell->owed = 1;
@@ -259,6 +273,11 @@ static void wheeled(Studio *at, const Input *input)
     const Rect events = at->places.events;
     if (reddo_shell_holds(at->places.mixer, input->x, input->y))
     {
+        if (at->steps.shown)
+        {
+            studio_steps_wheeled(at, input);
+            return;
+        }
         const int strips = (int)at->strips + (input->rows * WHEEL_STRIPS);
         at->strips = (strips > 0) ? (unsigned int)strips : 0u;
         return;
@@ -371,6 +390,7 @@ static const ReddoShellHooks s_hooks = {
     .stepped = stepped,
     .input = input_given,
     .before = key_kept,
+    .leaves = studio_leaves,
 };
 
 // the layout of the settings, or the first one
@@ -393,6 +413,7 @@ int studio_window_ran(void)
     at->follows = 1;
     at->zoom = (at->zoom != 0ULL) ? at->zoom : SYNTH_RATE / 100ULL;
     at->held = STUDIO_NONE;
+    at->steps = (StudioSteps){.struck = STUDIO_NONE, .size = STEP_SIZE, .length = STEP_LENGTH, .fits = 1};
     at->piano = (StudioPiano){.octave = PIANO_OCTAVE, .velocity = PIANO_VELOCITY, .pointed = STUDIO_NONE};
     if (at->tempos == 0u)
     {
@@ -402,5 +423,7 @@ int studio_window_ran(void)
     const int ran = laid(at, layout_saved()) && reddo_shell_ran(&s_hooks);
     session_ended(&at->session);
     studio_tracks_ended(at);
+    studio_steps_ended(at);
+    studio_history_ended(at);
     return ran;
 }

@@ -4,6 +4,7 @@
 // module and of a recording. The work of each track goes between the two
 #include "track.h"
 
+#include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 
@@ -28,17 +29,9 @@ static embed_u32 module_made(MusicTrack *track, ToneSet *set)
     return PROJECT_READ;
 }
 
-embed_u32 track_song(MusicTrack *track, const char *path)
+embed_u32 track_song_read(MidiSong *song, const void *bytes, embed_u32 length)
 {
-    embed_u64 size = 0ULL;
-    const embed_u32 read = music_file_read(path, SONG_MOST, 0, &track->text, &size);
-    if (read != MUSIC_FILE_READ)
-    {
-        return read;
-    }
-    MidiSong *const song = &track->song;
-    // the size is below SONG_MOST
-    *song = (MidiSong){.bytes = (const embed_u8 *)track->text, .length = (embed_u32)size};
+    *song = (MidiSong){.bytes = (const embed_u8 *)bytes, .length = length};
     if (midi_counted(song) != MIDI_READ)
     {
         return PROJECT_SONG;
@@ -50,12 +43,23 @@ embed_u32 track_song(MusicTrack *track, const char *path)
     {
         return PROJECT_NO_CELL;
     }
-    if (midi_read(song) != MIDI_READ)
-    {
-        return PROJECT_SONG;
-    }
+    // the count went over the same bytes, and thus the read has the same answer
+    (void)midi_read(song);
     midi_timed(song, SYNTH_RATE);
     return PROJECT_READ;
+}
+
+embed_u32 track_song(MusicTrack *track, const char *path)
+{
+    embed_u64 size = 0ULL;
+    const embed_u32 read = music_file_read(path, SONG_MOST, 0, &track->text, &size);
+    if (read != MUSIC_FILE_READ)
+    {
+        return read;
+    }
+    (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = track->path, .src = path, .cap = MUSIC_PATH_BYTES);
+    // the size is below SONG_MOST
+    return track_song_read(&track->song, track->text, (embed_u32)size);
 }
 
 embed_u32 track_instrument(MusicTrack *track, const char *path, ToneSet *set, embed_u32 channel)

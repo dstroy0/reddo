@@ -26,10 +26,11 @@ song that is too loud for 24 bits comes down as a whole. After the last note, th
 | Part | What it does |
 |---|---|
 | The menus | each command with its keys |
-| The strip at the left | the layouts at the top. At the bottom, the mixer, the keyboard and the transport, which each show and hide |
+| The strip at the left | the layouts at the top. At the bottom, the mixer, the step sequencer, the keyboard and the transport, which each show and hide |
 | The tracks | a click selects a track. M mutes it, and S plays it alone |
 | The events | the notes of each instrument and the loudness of each recording. A click on the ruler goes there |
 | The mixer | a fader and a pan for each channel, and the master at the right |
+| The step sequencer | the notes of the selected track as a grid of keys and steps. It has the place of the mixer |
 | The transport | the start, the stop and the play, with the place in bars and in seconds |
 
 The first three buttons of the strip are the layouts of Cubase, Nuendo and REAPER. A layout has the menus, the keys and
@@ -49,6 +50,8 @@ opens with the last one. The layouts of Cubase and Nuendo are the same for now.
 | Zoom to the whole song | Shift+F | Ctrl+PageDown |
 | The height of the tracks | Ctrl+Down, Ctrl+Up | PageUp, PageDown |
 | The mixer | F3 | Ctrl+M |
+| Save | Ctrl+S | Ctrl+S |
+| Undo and redo | Ctrl+Z, Ctrl+Shift+Z | Ctrl+Z, Ctrl+Shift+Z |
 | The keyboard | Alt+K | Alt+B |
 
 The keyboard is a small window in front of the studio. Drag its head to move it, off the studio too. It plays the
@@ -56,8 +59,33 @@ instrument of the selected track, while the song plays or stands still. Press it
 of the computer that it shows. The two arrows in its head go to another octave. A MIDI keyboard plays the same
 instrument while this window is open.
 
-The window does not change a project yet, and it does not record. The turns of the mixer last until you open another
-project.
+### The step sequencer
+
+![The step sequencer with the notes of a track](../images/music_steps.png)
+
+Select an instrument track and press the button with the grid on the strip. Each row is a key, and each column is a
+step. The height of a note shows its velocity.
+
+| To do this | Do this |
+|---|---|
+| Put a note | press an empty step. Drag along the row to put more |
+| Take a note out | press it |
+| Change its velocity | press it and drag up or down |
+| Hear a key | press its name at the left |
+| See other keys | turn the wheel |
+| See other bars | turn the wheel with Shift, or use the arrows of Bar |
+
+The arrows at the top set the size of a step, the length of a new note and the swing. The swing makes each second step
+later. At 100 percent, that is a third of a step. A note from a keyboard can be between two steps, and it shows at its
+own place.
+
+The notes are those of the MIDI file of the track. Save writes them into that file, and each other byte of it stays. Two
+tracks can play one file, and both get the change. The song goes on while you change it, with a short gap in the sound
+at each change. Undo takes back up to 64 changes. Close, Open and Quit stop once where a change has no file, and the
+second time they go on.
+
+A MIDI file of format 2 and a file that counts in frames of a film have no grid. The window does not save the project,
+and it does not record. The turns of the mixer last until you open another project.
 
 ## A project
 

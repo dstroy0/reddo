@@ -11,6 +11,7 @@
 // the command line all run a command by its name
 #ifndef REDDO_STUDIO_H
 #define REDDO_STUDIO_H
+#include "../../includes/reddo/music/midi_edit.h"
 #include "../../includes/reddo/music/session.h"
 #include "../../includes/reddo/window/shell.h"
 #include "program/command_line/commands.h"
@@ -78,7 +79,8 @@ typedef struct
 #define STUDIO_LOUD_FRAMES 256u
 
 // A track of the view: its channel in the mix, and its notes with the lowest and the highest key. An audio track has
-// its loudness in place of them, as the top 8 bits of its largest sample
+// its loudness in place of them, as the top 8 bits of its largest sample. `edited` is 1 where its MIDI file on the disk
+// is an older version
 typedef struct
 {
     embed_u32 channel;
@@ -91,6 +93,7 @@ typedef struct
     embed_u32 louds;
     embed_u64 from;
     embed_u64 to;
+    int edited;
 } StudioTrack;
 
 // A tempo from a frame on: the quarter notes before that frame in 1/STUDIO_QUARTER, and the microseconds of one
@@ -114,6 +117,7 @@ typedef struct
 #define SPOT_EVENTS 7u
 #define SPOT_SPLIT 8u
 #define SPOT_KEY 9u
+#define SPOT_STEPS 10u
 #define STUDIO_SPOTS 2048u
 
 // A place: its rectangle, what it does, and the channel, the key or the button that it is for
@@ -160,11 +164,65 @@ typedef struct
     StudioSpots spots;
 } StudioPiano;
 
+// The step sequencer, in the place of the mixer where it shows:
+//   - `size` is the steps of a quarter note, and `bar` the first bar on show, from 0.
+//   - `length` is the length of a new note and `swing` that of the swing, both in percent.
+//   - `top` is the highest key on show, `rows` the count of the keys and `columns` that of the steps. `fits` is 1 where
+//     the next draw puts the keys of the track in the middle.
+//   - `notes` are those of the file of the track, in ticks, and `known` is 1 while they are those of `channel`.
+//   - `column` is the step that plays, and `cells` the place of the steps in the last draw.
+//
+// `struck` is the key that sounds under the pointer, or STUDIO_NONE. Then the drag: its key, its step, and the velocity
+// now and at its start. `paints` is 1 for one that puts notes, and `drags` is 1 once it changed the velocity
+typedef struct
+{
+    int shown;
+    embed_u32 size;
+    embed_u32 bar;
+    embed_u32 length;
+    embed_u32 swing;
+    int top;
+    int rows;
+    int fits;
+    embed_u32 columns;
+    MidiNote *notes;
+    embed_u32 count;
+    embed_u32 channel;
+    int known;
+    embed_u32 column;
+    Rect cells;
+    embed_u32 struck;
+    embed_u32 held_key;
+    embed_u32 held_column;
+    embed_u32 level;
+    embed_u32 level_from;
+    int paints;
+    int drags;
+} StudioSteps;
+
+// A version of the MIDI file that `channel` plays, which Undo or Redo gives back. The history has the changes in their
+// order, and the first `done` of them are in the songs now
+#define STUDIO_PASTS 64u
+typedef struct
+{
+    embed_u32 channel;
+    embed_u32 length;
+    void *bytes;
+} StudioPast;
+typedef struct
+{
+    StudioPast past[STUDIO_PASTS];
+    unsigned int count;
+    unsigned int done;
+} StudioHistory;
+
 // The studio: its session, the path of the project, and the view of its tracks.
 //
 // `zoom` is the frames of the song in a pixel, and `from` the frame at the left of the events. `down` is the pixels of
 // the tracks above the first one on show. `follows` is 1 for a view that follows the song. `fits` is 1 where the next
 // draw shows the whole song. `channel` is the channel chosen, and `strips` the first strip of the mixer on show.
+//
+// `warned` is 1 after a close that changes with no file stopped. The next close goes on.
 //
 // Then the drag of the pointer: the kind of the spot, its channel, where it began, and its place in the song. `cursor`
 // is the pixel of the line of the song in the last draw. `state` is the answer of the command of that name, until the
@@ -193,6 +251,9 @@ typedef struct
     int mixer_tall;
     int transport_shown;
     StudioPiano piano;
+    StudioSteps steps;
+    StudioHistory history;
+    int warned;
     unsigned int held;
     unsigned int held_at;
     int held_x;
@@ -219,6 +280,10 @@ const char *studio_layout_name(unsigned int which);
 // is 0 where the pool has no room
 int studio_tracks_read(Studio *at);
 void studio_tracks_ended(Studio *at);
+// The notes of each track with the MIDI file of `channel`, read again after a change of it. Then `edited` of these
+// tracks set to `edited`
+int studio_notes_read(Studio *at, embed_u32 channel);
+void studio_notes_marked(Studio *at, embed_u32 channel, int edited);
 // the quarter notes up to `frame` in 1/STUDIO_QUARTER, and the way back
 embed_u64 studio_quarters(const Studio *at, embed_u64 frame);
 embed_u64 studio_frame(const Studio *at, embed_u64 quarters);
@@ -235,6 +300,10 @@ int studio_command_ran(const char *name, const char *const *words, unsigned int 
 // whether the command `name` has no use now, and whether the state that it changes is on
 int studio_command_off(const char *name);
 int studio_command_lit(const char *name);
+// the answer of a PROJECT_*, 1 for PROJECT_READ, or 0 with its message on the status bar
+int studio_answered(embed_u32 answer);
+// 1 where the studio can close its project. Changes that no file has stop the first try
+int studio_leaves(void);
 // each project path of the command line, before the window opens
 int studio_opened(const char *path);
 // the file of the picker of the system opened, where a person chose one
@@ -253,6 +322,36 @@ const StudioSpot *studio_spot_at(const StudioSpots *spots, int x, int y);
 void studio_spot_put(StudioSpots *spots, Rect rect, unsigned int kind, unsigned int which, const char *command);
 // the 1/100 dB of a fader `rect` at the height `y`
 int studio_fader_read(const Studio *at, Rect rect, int y);
+
+// a button with its icon and its place, and the color of the track `track` of the view
+void studio_button_drawn(Studio *at, Rect rect, const StudioButton *button);
+Color studio_track_color(unsigned int track);
+
+// The changes of the MIDI files (studio_song.c). The first gives the file of `channel` a new version and puts the old
+// one into the history. `joins` is 1 for a change that goes back with the one before. The second is Undo, or Redo with
+// `back` 0. The others write each changed file, say whether there is one, and give the history back
+int studio_song_changed(Studio *at, embed_u32 channel, const void *bytes, embed_u32 length, int joins);
+int studio_song_stepped(Studio *at, int back);
+int studio_songs_saved(Studio *at);
+int studio_unsaved(const Studio *at);
+void studio_history_ended(Studio *at);
+
+// The step sequencer with its draw, its pointer and its wheel (studio_steps.c).
+//
+// studio_steps_played takes the place of the
+// song, and it is 1 where another step plays now
+void studio_steps_drawn(Studio *at, Rect room);
+void studio_steps_pressed(Studio *at, const Input *input);
+void studio_steps_moved(Studio *at, const Input *input);
+void studio_steps_released(Studio *at);
+void studio_steps_wheeled(Studio *at, const Input *input);
+int studio_steps_played(Studio *at);
+void studio_steps_ended(Studio *at);
+// The note of `key` at the step `column` of the song, from 0. An empty step gets a note, and a note goes away where
+// `velocity` is 0. Where it is not, it is the velocity of the note
+int studio_step_turned(Studio *at, embed_u32 key, embed_u32 column, embed_u32 velocity);
+// The place of that step in the last draw, 0 where it does not show. STUDIO_NONE for the step gives the name of the key
+int studio_step_rect(const Studio *at, embed_u32 key, embed_u32 column, Rect *rect_out);
 
 // The keyboard shown or not, as `piano.shown` says. Then each key up that the keys of the computer hold, and with
 // `pointed` 1 the one that the pointer holds too (studio_piano.c)

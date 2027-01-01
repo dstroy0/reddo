@@ -39,14 +39,23 @@
       "items": [
         { "label": "music.menu.open-project", "command": "open", "args": "<project>", "keys": "Ctrl+O" },
         { "label": "music.menu.close-project", "command": "close", "keys": "Ctrl+F4" },
+        { "label": "music.menu.save", "command": "save", "keys": "Ctrl+S" },
         "-",
         { "label": "music.menu.quit", "command": "exit", "keys": "Ctrl+Q" }
+      ]
+    },
+    {
+      "title": "menu.edit",
+      "items": [
+        { "label": "music.menu.undo", "command": "undo", "keys": "Ctrl+Z" },
+        { "label": "music.menu.redo", "command": "redo", "keys": "Ctrl+Shift+Z" }
       ]
     },
     {
       "title": "menu.view",
       "items": [
         { "label": "music.menu.mixer", "command": "show-mixer", "keys": "Ctrl+M", "checks": true },
+        { "label": "music.menu.sequencer", "command": "show-sequencer", "checks": true },
         { "label": "music.menu.transport", "command": "show-transport", "keys": "Ctrl+Alt+T", "checks": true },
         { "label": "music.menu.virtual-keyboard", "command": "show-keyboard", "keys": "Alt+B", "checks": true },
         "-",

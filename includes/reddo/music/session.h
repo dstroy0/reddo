@@ -46,6 +46,10 @@ embed_u32 session_rolled(MusicSession *session, embed_u32 rolls);
 embed_u32 session_located(MusicSession *session, embed_u64 frame);
 // The instrument on `channel` takes keys from now on, those of each MIDI keyboard too. MIX_MASTER is for none
 embed_u32 session_keyed(MusicSession *session, embed_u32 channel);
+// The `length` bytes at `bytes` as the MIDI file of the instrument on `channel`, and of each one that plays the same
+// file. The session copies them, and the file on the disk stays. A song that goes on takes them at its place, with a
+// short gap. A refusal leaves each song as it was
+embed_u32 session_song_given(MusicSession *session, embed_u32 channel, const void *bytes, embed_u32 length);
 // the setting `what` of the channel `channel`, a PLAY_TURN_* but the key, at `value`
 void session_turned(MusicSession *session, embed_u32 what, embed_u32 channel, embed_i32 value);
 // A message of a key, with its status and its two data bytes, to the channel of the keys. The answer is 0 where no

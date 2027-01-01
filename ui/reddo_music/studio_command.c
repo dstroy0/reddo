@@ -36,6 +36,15 @@
 #define SHOW_TRANSPORT 1u
 #define SHOW_PIANO 2u
 #define SHOW_FOLLOW 3u
+#define SHOW_STEPS 4u
+// what a command of a step setting does, and the count of these ways
+#define STEP_TO 0u
+#define STEP_DOWN 1u
+#define STEP_UP 2u
+#define STEP_WAYS 3u
+// the last step of a song, and the part of a key in the number of a step at the door
+#define STEP_LAST 99999
+#define STEP_KEY 100000u
 
 // a step of Rewind and of Fast Forward in quarter notes, and the steps of a fader and of the heights of the tracks
 #define GO_QUARTERS 4u
@@ -78,7 +87,7 @@ static int refused(const char *id, const char *text)
 }
 
 // the answer `answer` of the session, with its refusal on the status bar
-static int answered(embed_u32 answer)
+int studio_answered(embed_u32 answer)
 {
     static const char *const s_refusals[RENDER_ANSWERS] = {
         "",
@@ -150,6 +159,10 @@ static void studio_emptied(void)
     // the instrument is still there, and it gets the end of each note
     studio_keys_up(&s_studio, 1);
     studio_tracks_ended(&s_studio);
+    studio_steps_ended(&s_studio);
+    studio_history_ended(&s_studio);
+    s_studio.steps.bar = 0u;
+    s_studio.steps.fits = 1;
     s_studio.path[0] = '\0';
     s_studio.channel = MIX_MASTER;
     s_studio.from = 0ULL;
@@ -163,7 +176,7 @@ int studio_opened(const char *path)
     char own[PATH_MAX_LEN];
     (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = own, .src = path, .cap = PATH_MAX_LEN);
     studio_emptied();
-    if (!answered(session_read(&s_studio.session, own)))
+    if (!studio_answered(session_read(&s_studio.session, own)))
     {
         return 0;
     }
@@ -171,7 +184,7 @@ int studio_opened(const char *path)
     {
         session_ended(&s_studio.session);
         studio_emptied();
-        return answered(PROJECT_NO_CELL);
+        return studio_answered(PROJECT_NO_CELL);
     }
     (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_studio.path, .src = own, .cap = PATH_MAX_LEN);
     s_studio.channel = (s_studio.tracks != 0u) ? s_studio.track[0].channel : MIX_MASTER;
@@ -223,8 +236,22 @@ void studio_picked(void)
     }
 }
 
+int studio_leaves(void)
+{
+    if (!studio_unsaved(&s_studio) || s_studio.warned)
+    {
+        return 1;
+    }
+    s_studio.warned = 1;
+    return refused("music.say.unsaved", EMBED_NULL);
+}
+
 static int opened(const CommandRun *run)
 {
+    if (!studio_leaves())
+    {
+        return 0;
+    }
     if (run->count != 0u)
     {
         return studio_opened(run->words[0]);
@@ -239,7 +266,7 @@ static int opened(const CommandRun *run)
     }
     if (job_workers_started(&s_pick_workers, 1u) == 0u)
     {
-        return answered(PROJECT_NO_CELL);
+        return studio_answered(PROJECT_NO_CELL);
     }
     (void)EMBED_ATOMIC_EXCHANGE_32(&s_pick.state, PICK_WAITS);
     (void)job_workers_push(&s_pick_workers, &s_pick);
@@ -249,6 +276,10 @@ static int opened(const CommandRun *run)
 static int closed(const CommandRun *run)
 {
     (void)run;
+    if (!studio_leaves())
+    {
+        return 0;
+    }
     session_ended(&s_studio.session);
     studio_emptied();
     return 1;
@@ -257,6 +288,10 @@ static int closed(const CommandRun *run)
 static int left(const CommandRun *run)
 {
     (void)run;
+    if (!studio_leaves())
+    {
+        return 0;
+    }
     reddo_shell_closed();
     return 1;
 }
@@ -275,7 +310,7 @@ static int played(const CommandRun *run)
     {
         (void)session_located(session, 0ULL);
     }
-    return answered(session_rolled(session, rolls));
+    return studio_answered(session_rolled(session, rolls));
 }
 
 static int gone(const CommandRun *run)
@@ -297,7 +332,7 @@ static int gone(const CommandRun *run)
         place = studio_frame(&s_studio, now + step);
     }
     s_studio.from = (run->what == GO_START) ? 0ULL : s_studio.from;
-    return answered(session_located(session, place));
+    return studio_answered(session_located(session, place));
 }
 
 // the place in seconds
@@ -306,7 +341,7 @@ static int located(const CommandRun *run)
     int hundredths = 0;
     // a day in 1/100 s is inside 32 bits
     return number_read(run, 0u, 0, 8640000, 100, &hundredths) &&
-           answered(session_located(&s_studio.session, (embed_u64)hundredths * SYNTH_RATE / 100ULL));
+           studio_answered(session_located(&s_studio.session, (embed_u64)hundredths * SYNTH_RATE / 100ULL));
 }
 
 // ---- the mixer ----
@@ -430,20 +465,25 @@ static int zoomed(const CommandRun *run)
 
 void studio_keys_given(Studio *at)
 {
-    const embed_u32 wanted = at->piano.shown ? at->channel : MIX_MASTER;
+    const embed_u32 wanted = (at->piano.shown || at->steps.shown) ? at->channel : MIX_MASTER;
     if (wanted != at->session.keyed)
     {
         // the keys go up on the instrument before
         studio_keys_up(at, 1);
-        (void)answered(session_keyed(&at->session, wanted));
+        (void)studio_answered(session_keyed(&at->session, wanted));
     }
     reddo_float_owed();
 }
 
 static int shown(const CommandRun *run)
 {
-    int *const parts[] = {&s_studio.mixer_shown, &s_studio.transport_shown, &s_studio.piano.shown, &s_studio.follows};
+    int *const parts[] = {&s_studio.mixer_shown, &s_studio.transport_shown, &s_studio.piano.shown, &s_studio.follows,
+                          &s_studio.steps.shown};
     *parts[run->what] = !*parts[run->what];
+    // the mixer and the sequencer have one place
+    s_studio.steps.shown = s_studio.steps.shown && !((run->what == SHOW_MIXER) && s_studio.mixer_shown);
+    s_studio.mixer_shown = s_studio.mixer_shown && !((run->what == SHOW_STEPS) && s_studio.steps.shown);
+    studio_keys_given(&s_studio);
     if (run->what == SHOW_PIANO)
     {
         studio_piano_shown(&s_studio);
@@ -497,6 +537,80 @@ static int velocitied(const CommandRun *run)
     return 1;
 }
 
+// ---- the steps and the songs ----
+
+// the step `STEP` of the song with the key `KEY`, from 0, and the velocity of its note
+static int step_turned(const CommandRun *run)
+{
+    int key = 0;
+    int column = 0;
+    int velocity = 0;
+    if (!number_read(run, 0u, 0, (int)STUDIO_KEYS - 1, 1, &key) || !number_read(run, 1u, 0, STEP_LAST, 1, &column) ||
+        ((run->count > 2u) && !number_read(run, 2u, 1, 127, 1, &velocity)))
+    {
+        return 0;
+    }
+    // the numbers are at 0 or above
+    return studio_step_turned(&s_studio, (embed_u32)key, (embed_u32)column, (embed_u32)velocity);
+}
+
+static int barred(const CommandRun *run)
+{
+    embed_u32 *const bar = &s_studio.steps.bar;
+    *bar = (run->what != 0u) ? (*bar + 1u) : ((*bar != 0u) ? (*bar - 1u) : 0u);
+    return 1;
+}
+
+// A setting of the steps with the word of the command, or the next one down or up
+static int step_set(const CommandRun *run)
+{
+    static const struct
+    {
+        int least;
+        int most;
+        int by;
+    } s_ranges[] = {{1, 8, 0}, {10, 1600, 10}, {0, 100, 5}};
+    embed_u32 *const settings[] = {&s_studio.steps.size, &s_studio.steps.length, &s_studio.steps.swing};
+    const unsigned int which = run->what / STEP_WAYS;
+    const unsigned int way = run->what % STEP_WAYS;
+    embed_u32 *const setting = settings[which];
+    const int least = s_ranges[which].least;
+    const int most = s_ranges[which].most;
+    // the settings are small numbers
+    const int old = (int)*setting;
+    int next = old;
+    if (way == STEP_TO)
+    {
+        if (!number_read(run, 0u, least, most, 1, &next))
+        {
+            return 0;
+        }
+    }
+    else if (s_ranges[which].by == 0)
+    {
+        next = (way == STEP_UP) ? (old * 2) : (old / 2);
+    }
+    else
+    {
+        next = (way == STEP_UP) ? (old + s_ranges[which].by) : (old - s_ranges[which].by);
+    }
+    next = (next < least) ? least : ((next > most) ? most : next);
+    // the steps of a quarter note are a power of two
+    *setting = (embed_u32)(((s_ranges[which].by == 0) && ((next & (next - 1)) != 0)) ? old : next);
+    return 1;
+}
+
+static int undone(const CommandRun *run)
+{
+    return studio_song_stepped(&s_studio, run->what != 0u);
+}
+
+static int saved(const CommandRun *run)
+{
+    (void)run;
+    return studio_songs_saved(&s_studio);
+}
+
 // ---- the door ----
 
 // The middle of a control. An `item` of the menus and a `tool` of the strip or of a toolbar go by their command.
@@ -517,6 +631,25 @@ static int control_found(const PointerDrive *drive, int *to_x, int *to_y)
     {
         if (!EMBED_CALL(window_menubar_item.item_rect, WindowMenubarItemCfg, .menubar = &shell->menubar,
                         .command = drive->name, .scale = shell->frame.scale, .rect_out = &rect))
+        {
+            return 0;
+        }
+    }
+    else if (name_is(drive->type, "step"))
+    {
+        // the key and the step as one number, KEY * STEP_KEY + STEP
+        int number = 0;
+        if (!pointer_words_number(drive->name, &number) || (number < 0) ||
+            !studio_step_rect(&s_studio, (embed_u32)number / STEP_KEY, (embed_u32)number % STEP_KEY, &rect))
+        {
+            return 0;
+        }
+    }
+    else if (name_is(drive->type, "row"))
+    {
+        int key = 0;
+        if (!pointer_words_number(drive->name, &key) || (key < 0) ||
+            !studio_step_rect(&s_studio, (embed_u32)key, STUDIO_NONE, &rect))
         {
             return 0;
         }
@@ -614,11 +747,14 @@ static void decimal_put(VerbaLinea *line, int number)
 //   - the level, the pan, the mute and the solo of the channel.
 //   - the channel of the keys, and the count of the keys that are down.
 //   - the counts of the tracks and of the notes struck, and whether the view follows the song.
+//   - whether the sequencer shows, its first bar, its steps of a quarter note, its length and its swing.
+//   - the notes of its track, the changes that Undo and Redo have, and whether a change has no file.
 static int told(const CommandRun *run)
 {
     (void)run;
     const MusicSession *const session = &s_studio.session;
     const MixChannel *const own = &session->channel[s_studio.channel];
+    const unsigned int track = studio_track_of(&s_studio, s_studio.channel);
     // the place of a song of some hours is inside 31 bits
     const int state[] = {(int)s_studio.which,
                          (int)s_studio.channel,
@@ -638,7 +774,16 @@ static int told(const CommandRun *run)
                          (int)s_studio.piano.sounding,
                          (int)s_studio.tracks,
                          (int)s_studio.piano.struck,
-                         s_studio.follows};
+                         s_studio.follows,
+                         s_studio.steps.shown,
+                         (int)s_studio.steps.bar,
+                         (int)s_studio.steps.size,
+                         (int)s_studio.steps.length,
+                         (int)s_studio.steps.swing,
+                         (track != STUDIO_NONE) ? (int)s_studio.track[track].count : 0,
+                         (int)s_studio.history.done,
+                         (int)(s_studio.history.count - s_studio.history.done),
+                         studio_unsaved(&s_studio)};
     VerbaLinea line = mmgr_line_over(s_studio.state, EMBED_SIZEOF(s_studio.state));
     for (unsigned int each = 0u; each < (EMBED_SIZEOF(state) / EMBED_SIZEOF(state[0])); each += 1u)
     {
@@ -690,6 +835,7 @@ static const StudioCommand s_commands[] = {
     {"zoom-out-tracks", 0u, 1, zoomed, ZOOM_LOW},
     {"show-mixer", 0u, 0, shown, SHOW_MIXER},
     {"show-transport", 0u, 0, shown, SHOW_TRANSPORT},
+    {"show-sequencer", 0u, 0, shown, SHOW_STEPS},
     {"show-keyboard", 0u, 0, shown, SHOW_PIANO},
     {"auto-scroll", 0u, 0, shown, SHOW_FOLLOW},
     {"layout-cubase", 0u, 0, laid, STUDIO_CUBASE},
@@ -700,6 +846,21 @@ static const StudioCommand s_commands[] = {
     {"octave-down", 0u, 0, octaved, 0u},
     {"octave-up", 0u, 0, octaved, 1u},
     {"velocity", 1u, 0, velocitied, 0u},
+    {"step", 2u, 1, step_turned, 0u},
+    {"previous-bar", 0u, 1, barred, 0u},
+    {"next-bar", 0u, 1, barred, 1u},
+    {"step-size", 1u, 0, step_set, STEP_TO},
+    {"step-size-down", 0u, 0, step_set, STEP_DOWN},
+    {"step-size-up", 0u, 0, step_set, STEP_UP},
+    {"step-length", 1u, 0, step_set, STEP_WAYS + STEP_TO},
+    {"step-length-down", 0u, 0, step_set, STEP_WAYS + STEP_DOWN},
+    {"step-length-up", 0u, 0, step_set, STEP_WAYS + STEP_UP},
+    {"step-swing", 1u, 0, step_set, (2u * STEP_WAYS) + STEP_TO},
+    {"step-swing-down", 0u, 0, step_set, (2u * STEP_WAYS) + STEP_DOWN},
+    {"step-swing-up", 0u, 0, step_set, (2u * STEP_WAYS) + STEP_UP},
+    {"undo", 0u, 1, undone, 1u},
+    {"redo", 0u, 1, undone, 0u},
+    {"save", 0u, 1, saved, 0u},
     {"state", 0u, 0, told, 0u},
     {"music-pointer", 1u, 0, pointer_driven, 0u},
     {"music-input", 1u, 0, input_driven, 0u},
@@ -732,7 +893,8 @@ int studio_command_lit(const char *name)
     const MixChannel *const own = &s_studio.session.channel[s_studio.channel];
     if (command->run == shown)
     {
-        const int parts[] = {s_studio.mixer_shown, s_studio.transport_shown, s_studio.piano.shown, s_studio.follows};
+        const int parts[] = {s_studio.mixer_shown, s_studio.transport_shown, s_studio.piano.shown, s_studio.follows,
+                             s_studio.steps.shown};
         return parts[command->what];
     }
     return ((command->run == laid) && (s_studio.which == command->what)) ||

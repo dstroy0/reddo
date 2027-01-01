@@ -5,6 +5,7 @@
 // A setting of the mixer goes to the play as a turn, and the output stays open
 #include "session.h"
 
+#include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 #include "render.h"
@@ -174,6 +175,92 @@ embed_u32 session_keyed(MusicSession *session, embed_u32 channel)
         (void)midi_device_followed(&session->midi, "");
     }
     return sound_opened(session);
+}
+
+// a song that waits to take the place of the one on its channel
+typedef struct
+{
+    MidiSong song;
+    void *text;
+} SongNext;
+
+// a cell of the pool given back, where there is one
+static void cell_given(void *cell)
+{
+    if (cell != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(cell, g_game_owner);
+    }
+}
+
+// whether `channel` plays the MIDI file at `path`
+static int plays_file(const MusicProject *project, embed_u32 channel, const char *path)
+{
+    return (project->kind[channel] == TRACK_INSTRUMENT) && (project->track[channel]->text != EMBED_NULL) &&
+           (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = project->track[channel]->path, .other = path,
+                       .cap = MUSIC_PATH_BYTES) != 0);
+}
+
+// each song of the file at `path` read from the bytes into its place of `next`
+static embed_u32 songs_read(const MusicProject *project, const char *path, const void *bytes, embed_u32 length,
+                            SongNext *next)
+{
+    embed_u32 answer = PROJECT_READ;
+    for (embed_u32 at = 0u; (answer == PROJECT_READ) && (at < project->mix.channels); at += 1u)
+    {
+        if (!plays_file(project, at, path))
+        {
+            continue;
+        }
+        next[at].text = g_platform_guard->persistent_buf_alloc((embed_word)length + 1u, g_game_owner);
+        if (next[at].text == EMBED_NULL)
+        {
+            return PROJECT_NO_CELL;
+        }
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = next[at].text, .src = bytes, .bytes = length);
+        answer = track_song_read(&next[at].song, next[at].text, length);
+    }
+    return answer;
+}
+
+embed_u32 session_song_given(MusicSession *session, embed_u32 channel, const void *bytes, embed_u32 length)
+{
+    MusicProject *const project = &session->project;
+    if ((session->read == 0u) || (channel >= project->mix.channels) || (project->kind[channel] != TRACK_INSTRUMENT) ||
+        (project->track[channel]->text == EMBED_NULL))
+    {
+        return PROJECT_SONG;
+    }
+    SongNext *const next = (SongNext *)g_platform_guard->temporary_buf_alloc(
+        (embed_word)project->mix.channels * EMBED_SIZEOF(SongNext), g_game_owner);
+    if (next == EMBED_NULL)
+    {
+        return PROJECT_NO_CELL;
+    }
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = next, .val = 0,
+               .bytes = (embed_word)project->mix.channels * EMBED_SIZEOF(SongNext));
+    embed_u32 answer = songs_read(project, project->track[channel]->path, bytes, length, next);
+    const int whole = answer == PROJECT_READ;
+    const embed_u32 sounds = session->sounds;
+    if (whole)
+    {
+        sound_closed(session);
+    }
+    for (embed_u32 at = 0u; at < project->mix.channels; at += 1u)
+    {
+        MusicTrack *const track = project->track[at];
+        if (whole && (next[at].text != EMBED_NULL))
+        {
+            const SongNext old = {.song = track->song, .text = track->text};
+            track->song = next[at].song;
+            track->text = next[at].text;
+            next[at] = old;
+        }
+        cell_given(next[at].song.events);
+        cell_given(next[at].text);
+    }
+    g_platform_guard->buf_release(next, g_game_owner);
+    return (whole && (sounds != 0u)) ? sound_opened(session) : answer;
 }
 
 // the setting `what` of `channel`, as the session has it, to the play. A full play leaves it owed

@@ -57,7 +57,7 @@ const StudioSpot *studio_spot_at(const StudioSpots *spots, int x, int y)
 }
 
 // the color of a track, by its place in the list
-static Color track_color(unsigned int track)
+Color studio_track_color(unsigned int track)
 {
     static const Color s_colors[] = {FORMATS_RGB(0x5bu, 0x9bu, 0xd5u), FORMATS_RGB(0x6fu, 0xc2u, 0x8bu),
                                      FORMATS_RGB(0xe0u, 0xa4u, 0x58u), FORMATS_RGB(0xd9u, 0x6fu, 0x8eu),
@@ -104,7 +104,7 @@ static void level_put(VerbaLinea *line, int hundredths)
 
 // ---- the buttons ----
 
-static void button_drawn(Studio *at, Rect rect, const StudioButton *button)
+void studio_button_drawn(Studio *at, Rect rect, const StudioButton *button)
 {
     const Palette *const palette = reddo_shell()->palette;
     const int lit = studio_command_lit(button->command);
@@ -146,7 +146,7 @@ static void toolbar_drawn(Studio *at, Rect rect)
         // an empty command is a space between two groups
         if (at->layout.tool[each].command[0] != '\0')
         {
-            button_drawn(at, (Rect){x, y, side, side}, &at->layout.tool[each]);
+            studio_button_drawn(at, (Rect){x, y, side, side}, &at->layout.tool[each]);
             x += side + (pad / 2);
         }
         else
@@ -168,7 +168,7 @@ static void head_drawn(Studio *at, unsigned int track, Rect row)
     const int line = reddo_shell_paged((int)TEXT + PAD);
     const int lit = own->channel == at->channel;
     reddo_shell_box(row, clip, lit ? palette->selection : palette->surface);
-    reddo_shell_box((Rect){row.x, row.y, reddo_shell_paged(4), row.height}, clip, track_color(track));
+    reddo_shell_box((Rect){row.x, row.y, reddo_shell_paged(4), row.height}, clip, studio_track_color(track));
     reddo_shell_box((Rect){row.x, (row.y + row.height) - 1, row.width, 1}, clip, palette->line);
     studio_spot_put(&at->spots, reddo_shell_met(row, clip), SPOT_TRACK, own->channel, EMBED_NULL);
     char name[LABEL_MAX_LEN];
@@ -272,7 +272,7 @@ static void row_drawn(Studio *at, unsigned int track, Rect row)
     const Rect part = {left, row.y + 1, right - left, row.height - 3};
     const Rect seen = reddo_shell_met(part, clip);
     const int muted = at->session.channel[own->channel].muted != 0u;
-    const Color color = muted ? palette->text_3 : track_color(track);
+    const Color color = muted ? palette->text_3 : studio_track_color(track);
     if ((seen.width <= 0) || (seen.height <= 0))
     {
         return;
@@ -474,7 +474,7 @@ static void strip_drawn(Studio *at, embed_u32 channel, Rect strip)
     (void)mmgr_line_finish(&number);
     reddo_shell_text((Rect){inside.x, foot, inside.width, line}, TEXT_SMALL, text, palette->text, clip);
     reddo_shell_box((Rect){strip.x, foot + line, strip.width - 1, strip.height}, clip,
-                    (track != STUDIO_NONE) ? track_color(track) : palette->text_3);
+                    (track != STUDIO_NONE) ? studio_track_color(track) : palette->text_3);
     reddo_shell_text((Rect){inside.x, foot + line, inside.width, line}, TEXT_SMALL, channel_name(at, channel, text),
                      palette->deep, clip);
 }
@@ -521,7 +521,7 @@ static void transport_drawn(Studio *at)
     x = (x < (bar.x + pad)) ? (bar.x + pad) : x;
     for (unsigned int each = 0u; each < at->layout.transports; each += 1u)
     {
-        button_drawn(at, (Rect){x, bar.y + ((bar.height - side) / 2), side, side}, &at->layout.transport[each]);
+        studio_button_drawn(at, (Rect){x, bar.y + ((bar.height - side) / 2), side, side}, &at->layout.transport[each]);
         x += side + (pad / 2);
     }
     const embed_u64 place = session_place(&at->session);
@@ -553,7 +553,8 @@ static void places_laid(Studio *at, const ReddoShell *shell, Rect room)
     const int ruler = reddo_shell_paged(RULER_TALL);
     const int split = reddo_shell_paged(4);
     const int most = room.height - transport - ruler - split - reddo_shell_paged(EVENTS_LEAST);
-    int mixer = at->mixer_shown ? reddo_shell_paged(at->mixer_tall) : 0;
+    // the sequencer has the place of the mixer
+    int mixer = (at->mixer_shown || at->steps.shown) ? reddo_shell_paged(at->mixer_tall) : 0;
     mixer = (mixer > most) ? ((most > 0) ? most : 0) : mixer;
     const int under = (mixer > 0) ? split : 0;
     const int foot = room.y + room.height;
@@ -614,7 +615,14 @@ void studio_drawn(ReddoShell *shell)
                          shell->palette->text_2, room);
     }
     toolbar_drawn(at, at->places.toolbar);
-    mixer_drawn(at);
+    if (at->steps.shown)
+    {
+        studio_steps_drawn(at, at->places.mixer);
+    }
+    else
+    {
+        mixer_drawn(at);
+    }
     if (at->transport_shown)
     {
         transport_drawn(at);
