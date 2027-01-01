@@ -393,9 +393,39 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_SCREEN_FLASH 2u
 #define REDDO2D_SCREEN_SHAKE 3u
 #define REDDO2D_SCREEN_TINT 4u
-#define REDDO2D_SCREENS 5u
+#define REDDO2D_SCREEN_WEATHER 5u
+#define REDDO2D_SCREENS 6u
+// The kinds of the weather of a screen. An action of it has its kind and its power from 0 to 9 in the box
+#define REDDO2D_WEATHER_NONE 0u
+#define REDDO2D_WEATHER_RAIN 1u
+#define REDDO2D_WEATHER_STORM 2u
+#define REDDO2D_WEATHER_SNOW 3u
 // the brightness of a screen with no fade, and the most of a part of a color
 #define REDDO2D_SCREEN_FULL 255
+// A change of a picture over the room, whose kind is the place of the action. Its object is the place of the picture,
+// from 0. The first values are a place, a scale, an opacity, the degrees of a turn in each step, or a code. The box has
+// the parts of a tint in 16.16. `steps` and `ease` say how the picture goes there
+#define REDDO2D_VERB_PICTURE 31u
+#define REDDO2D_PICTURE_BLEND 0u
+#define REDDO2D_PICTURE_ERASE 1u
+#define REDDO2D_PICTURE_FADE 2u
+#define REDDO2D_PICTURE_MOVE 3u
+#define REDDO2D_PICTURE_ORIGIN 4u
+#define REDDO2D_PICTURE_SCALE 5u
+#define REDDO2D_PICTURE_SHOW 6u
+#define REDDO2D_PICTURE_TINT 7u
+#define REDDO2D_PICTURE_TURN 8u
+#define REDDO2D_PICTURE_KINDS 9u
+// the most pictures of a game
+#define REDDO2D_PICTURES 1000u
+// the eases of a change, and the origins of a picture: the top left of its pixels, their middle, and that of its sprite
+#define REDDO2D_EASE_LINEAR 0u
+#define REDDO2D_EASE_IN 1u
+#define REDDO2D_EASE_OUT 2u
+#define REDDO2D_EASE_IN_OUT 3u
+#define REDDO2D_ORIGIN_TOP_LEFT 0u
+#define REDDO2D_ORIGIN_CENTER 1u
+#define REDDO2D_ORIGIN_SPRITE 2u
 #define REDDO2D_VERB_OF_WALK(verb_) (((verb_) >= REDDO2D_VERB_MOVE) && ((verb_) <= REDDO2D_VERB_JUMP))
 
 // The directions of a walker. The first four are its sides too. The next four go across a corner. Then come those
@@ -735,6 +765,8 @@ typedef struct
     unsigned int place;
     embed_i32 box[4];
     embed_i64 wide;
+    embed_i32 steps;
+    unsigned int ease;
 } Reddo2dAction;
 
 // A rule: one line of an event. It holds the event and its object, REDDO2D_NONE for an event of the game. Then come
@@ -793,11 +825,10 @@ typedef struct
 // filter of its camera, each a code of REDDO2D_CROP_*, REDDO2D_SNAPPING_* or REDDO2D_FILTER_*. Then it holds the place
 // of each head statement, at its REDDO2D_HEAD_* code.
 //
-// `view_sized` is 1 where a rule changes the size of the view, and `screened` where one changes the whole screen. The
-// names are in the order of their bytes, and so are
-// the global variables. The rules go
-// by their event, their object, their other object, their detail, their state and their key. Inside that, they keep the
-// order of the file
+// `view_sized` is 1 where a rule changes the size of the view, and `screened` where one changes the whole screen or a
+// picture over it. The names are in the order of their bytes, and so are the global variables. The rules go by their
+// event, their object, their other object, their detail, their state and their key. Inside that, they keep the order of
+// the file
 typedef struct
 {
     char name[REDDO2D_CHAIN_BYTES];

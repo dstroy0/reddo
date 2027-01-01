@@ -473,6 +473,8 @@ void reddo2d_runner_rewound(const Reddo2dRunnerCfg *args)
                      .sprites = play->scene.sprites, .sprites_count = play->scene.sprites_count,
                      .maps = (play->game.count.maps != 0u) ? play->map_list : EMBED_NULL);
     runner->pads = (Reddo2dPads){0};
+    // the next draw makes the whole picture, as the world has no change to tell
+    runner->view_width = 0;
     runner->clock.remaining = 0.0F;
     runner->steps = 0u;
 }
@@ -704,8 +706,14 @@ void reddo2d_runner_drawn(const Reddo2dRunnerCfg *args)
     const int looked =
         EMBED_CALL(memor.cmp, MemoriaCfg, .src = &look, .other = &runner->look, .bytes = EMBED_SIZEOF(look)) != 0;
     runner->look = look;
-    const int whole = (args->whole != 0u) || resized || baked || looked || (zoom.width != runner->view_width) ||
-                      (zoom.height != runner->view_height);
+    // the drops of a weather move in each step, and a picture changes the pixels under it
+    const unsigned int weathered = (runner->world.screen.weather != REDDO2D_WEATHER_NONE) ? 1u : 0u;
+    const int covered =
+        ((weathered | runner->weathered) != 0u) || (runner->world.pictures_changed != runner->pictures_drawn);
+    runner->weathered = weathered;
+    runner->pictures_drawn = runner->world.pictures_changed;
+    const int whole = (args->whole != 0u) || resized || baked || looked || covered ||
+                      (zoom.width != runner->view_width) || (zoom.height != runner->view_height);
     runner->view_width = zoom.width;
     runner->view_height = zoom.height;
     const Reddo2dWorld *const world = &runner->world;
@@ -740,10 +748,7 @@ void reddo2d_runner_drawn(const Reddo2dRunnerCfg *args)
         const int cut = (runner->view.width < zoom.across.pixels) || (runner->view.height < zoom.down.pixels);
         const int written = (texts.width > 0) && (texts.height > 0);
         *args->made_out = runner_pictured(runner, &zoom, *args->made_out, whole || (cut && written));
-        if (!runner_look_plain(&look))
-        {
-            runner_look_put(&runner->picture, *args->made_out, &look);
-        }
+        runner_screen_put(runner, *args->made_out);
     }
     if (profiled)
     {

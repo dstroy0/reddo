@@ -524,6 +524,7 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
     world->nested = 0u;
     world->walks = 0u;
     world_screen_begun(&world->screen);
+    world_pictures_begun(world);
     world->random = 2463534242u;
     for (unsigned int side = 0u; side < REDDO2D_FACINGS; side += 1u)
     {
@@ -552,7 +553,8 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
         world->nested |= (made || (action->verb == REDDO2D_VERB_PARENT_SET)) ? 1u : 0u;
         const int sprite =
             (action->variable == REDDO2D_VARIABLE_SPRITE_INDEX) || (action->variable == REDDO2D_VARIABLE_MASK_INDEX);
-        world->rule_sprite[rule] = sprite ? world_sprite_found(world, action->name) : REDDO2D_NONE;
+        const int shows = (action->verb == REDDO2D_VERB_PICTURE) && (action->place == REDDO2D_PICTURE_SHOW);
+        world->rule_sprite[rule] = (sprite || shows) ? world_sprite_found(world, action->name) : REDDO2D_NONE;
     }
     // a parent can turn its children
     world->turns |= world->nested;
@@ -678,6 +680,7 @@ void reddo2d_world_digest(const Reddo2dWorldCfg *args)
     }
     blake3_taken(&hash, &world->random, (world->walks != 0u) ? EMBED_SIZEOF(world->random) : 0u);
     blake3_taken(&hash, &world->screen, (world->game->screened != 0u) ? EMBED_SIZEOF(world->screen) : 0u);
+    blake3_taken(&hash, world->picture, (unsigned long long)world->pictures * EMBED_SIZEOF(world->picture[0]));
     // a game with no cutscene and one with no global variable give no byte here
     blake3_taken(&hash, world->cutscene, (unsigned long long)world->cutscenes * EMBED_SIZEOF(world->cutscene[0]));
     blake3_taken(&hash, &world->dialog, (world->cutscenes != 0u) ? EMBED_SIZEOF(world->dialog) : 0u);

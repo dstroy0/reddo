@@ -23,22 +23,55 @@
 // the pixels of one vector
 #define SCREEN_PIXELS 8
 
-Reddo2dLook runner_look(const Reddo2dScreen *screen)
+// the gray of the dark that a weather lays over the room, and its alpha for each part of its power
+#define SCREEN_DIM 80
+#define SCREEN_DIM_POWER 6
+
+Reddo2dLook runner_look_under(const Reddo2dScreen *screen)
 {
     Reddo2dLook look = {{0, 0, 0}, 0, 0, {0, 0, 0}};
     const embed_i64 full = REDDO2D_FIXED(REDDO2D_SCREEN_FULL);
-    // the product of two parts of 255 in 16.16, as one of the parts of a share
-    const embed_i64 share = full * REDDO2D_SCREEN_FULL * SCREEN_SHARE;
+    const int weathered = screen->weather != REDDO2D_WEATHER_NONE;
+    // a power is 9 at most, and thus the alpha is 54
+    const embed_i32 alpha = weathered ? ((screen->weather_power * SCREEN_DIM_POWER) >> REDDO2D_FIXED_SHIFT) : 0;
+    const embed_i32 dark = (alpha * SCREEN_SHARE) / REDDO2D_SCREEN_FULL;
     // a share is from 0 to SCREEN_SHARE
     look.keep = (embed_i32)(((full - screen->tone[3]) * SCREEN_SHARE) / full);
+    look.scale = SCREEN_SHARE - dark;
+    for (unsigned int part = 0u; part < 3u; part += 1u)
+    {
+        look.add[part] = statement_fixed_whole(screen->tone[part]);
+        look.put[part] = SCREEN_DIM * dark;
+    }
+    return look;
+}
+
+Reddo2dLook runner_look_over(const Reddo2dScreen *screen)
+{
+    Reddo2dLook look = {{0, 0, 0}, SCREEN_SHARE, 0, {0, 0, 0}};
+    const embed_i64 full = REDDO2D_FIXED(REDDO2D_SCREEN_FULL);
+    // the product of two parts of 255 in 16.16, as one of the parts of a share
+    const embed_i64 share = full * REDDO2D_SCREEN_FULL * SCREEN_SHARE;
     look.scale = (embed_i32)(((full - screen->flash) * screen->brightness) / share);
     for (unsigned int part = 0u; part < 3u; part += 1u)
     {
         const embed_i64 color = (screen->flash_color >> (16u - (8u * part))) & 0xffu;
-        look.add[part] = statement_fixed_whole(screen->tone[part]);
         // a channel is 255 at most, in the parts of a share
         look.put[part] = (embed_i32)((color * screen->flash * screen->brightness) / share);
     }
+    return look;
+}
+
+Reddo2dLook runner_look(const Reddo2dScreen *screen)
+{
+    Reddo2dLook look = runner_look_under(screen);
+    const Reddo2dLook over = runner_look_over(screen);
+    for (unsigned int part = 0u; part < 3u; part += 1u)
+    {
+        // the product of a channel in 256 parts and a share is below 2 to the power of 24
+        look.put[part] = ((look.put[part] * over.scale) / SCREEN_SHARE) + over.put[part];
+    }
+    look.scale = (look.scale * over.scale) / SCREEN_SHARE;
     return look;
 }
 
@@ -176,4 +209,30 @@ void runner_look_put(Raster *raster, CompositorRect box, const Reddo2dLook *look
             pixels[at] = screen_pixel(look, pixels[at]);
         }
     }
+}
+
+// the look `look` on the box `box` of `raster`, where it changes a pixel
+static void screen_look_laid(Raster *raster, CompositorRect box, const Reddo2dLook *look)
+{
+    if (!runner_look_plain(look))
+    {
+        runner_look_put(raster, box, look);
+    }
+}
+
+void runner_screen_put(Reddo2dRunner *runner, CompositorRect box)
+{
+    const Reddo2dWorld *const world = &runner->world;
+    if ((world->pictures == 0u) && (world->screen.weather == REDDO2D_WEATHER_NONE))
+    {
+        // with nothing between the two looks, each pixel goes once
+        screen_look_laid(&runner->picture, box, &runner->look);
+        return;
+    }
+    const Reddo2dLook under = runner_look_under(&world->screen);
+    const Reddo2dLook over = runner_look_over(&world->screen);
+    screen_look_laid(&runner->picture, box, &under);
+    runner_weather_put(runner, box);
+    runner_pictures_put(runner, box);
+    screen_look_laid(&runner->picture, box, &over);
 }

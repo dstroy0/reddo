@@ -30,7 +30,7 @@ and each condition of a rule works in a cutscene, and there is one code for both
 
 | Item | What it is | Status |
 |---|---|---|
-| C4 | pictures over the room, with their moves, turns and tints, the weather, and the look of the window of a dialog | open |
+| C4 | the look of the window of a dialog, with an image of its own and with faces. Then the fog and the sandstorm of RPG Maker 2003 | open |
 | C5 | music and the sounds of a place, with their fades | open |
 | C6 | the events of RPG Maker as cutscenes, with their pages and what starts them | open |
 | C7 | the party, the items, the shops, the battles and the menus that commands open | open |

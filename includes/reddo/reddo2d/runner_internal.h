@@ -43,8 +43,18 @@ void runner_texts_baked(Reddo2dRunner *runner);
 // the drawn view of `runner` at the size of the draw `zoom`, or at the part of it that its cells hold. 1 for a new
 // size, else 0
 int runner_view_resized(Reddo2dRunner *runner, const RunZoom *zoom);
-// the look of the screen `screen` of a world
+// The look of the screen `screen` of a world under its weather and its pictures, and that over them. The first has the
+// tint and the dark of the weather, and the second has the flash and the fade. Last is the look of the two as one
+Reddo2dLook runner_look_under(const Reddo2dScreen *screen);
+Reddo2dLook runner_look_over(const Reddo2dScreen *screen);
 Reddo2dLook runner_look(const Reddo2dScreen *screen);
+// the weather of the world of `runner` on the box `box` of its picture (runner_weather.c)
+void runner_weather_put(Reddo2dRunner *runner, CompositorRect box);
+// the pictures of the world of `runner` on the box `clip` of its picture (runner_picture.c)
+void runner_pictures_put(Reddo2dRunner *runner, CompositorRect clip);
+// The screen of the world of `runner` on the box `box` of its picture, which has the room alone. That is the tint, the
+// weather, the pictures, the flash and the fade
+void runner_screen_put(Reddo2dRunner *runner, CompositorRect box);
 // whether `look` leaves each pixel as it is
 int runner_look_plain(const Reddo2dLook *look);
 // the look `look` put on each pixel of the box `box` of `raster`, which lies inside it

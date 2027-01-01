@@ -1,7 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// world_screen.c: the fade, the tint, the flash and the shake of the whole screen. Each change goes from its value to
-// its end in equal parts over its steps. The screen stays as it is when the game goes to another room
+// world_screen.c: the fade, the tint, the flash, the shake and the weather of the whole screen. Each change goes from
+// its value to its end in equal parts over its steps. The screen stays as it is when the game goes to another room
 #include "world_internal.h"
 
 // the value `value` one step nearer to `end`, with `left` steps to go, this one among them
@@ -36,6 +36,13 @@ void world_screen_put(Reddo2dScreen *screen, const Reddo2dAction *action)
         screen->flash_color = color >> 8u;
         screen->flash = (steps == 0) ? 0 : REDDO2D_FIXED((embed_i32)(color & 0xffu));
         screen->flash_left = steps;
+        break;
+    case REDDO2D_SCREEN_WEATHER:
+        // a weather that goes away keeps its kind until its power is 0
+        screen->weather = ((action->box[0] != 0) || (steps == 0)) ? (unsigned int)action->box[0] : screen->weather;
+        screen->weather_end = REDDO2D_FIXED(action->box[1]);
+        screen->weather_left = steps;
+        screen->weather_power = (steps == 0) ? screen->weather_end : screen->weather_power;
         break;
     case REDDO2D_SCREEN_SHAKE:
         screen->shake_power = action->box[0];
@@ -83,4 +90,8 @@ void world_screen_stepped(Reddo2dScreen *screen)
     screen->flash = screen_nearer(screen->flash, 0, screen->flash_left);
     screen->flash_left -= (screen->flash_left > 0) ? 1 : 0;
     screen_shaken(screen);
+    screen->weather_power = screen_nearer(screen->weather_power, screen->weather_end, screen->weather_left);
+    screen->weather_left -= (screen->weather_left > 0) ? 1 : 0;
+    const int clear = (screen->weather_left == 0) && (screen->weather_end == 0);
+    screen->weather = clear ? REDDO2D_WEATHER_NONE : screen->weather;
 }

@@ -110,6 +110,13 @@ int world_rule_walks(const Reddo2dWorld *world, unsigned int rule, unsigned int 
 void world_screen_begun(Reddo2dScreen *screen);
 // the change of the action `action` begun on `screen` (world_screen.c)
 void world_screen_put(Reddo2dScreen *screen, const Reddo2dAction *action);
+// no picture over the room of `world` (world_picture.c)
+void world_pictures_begun(Reddo2dWorld *world);
+// The action of a picture of the rule `rule` done. `place` is the place that it names, across and down
+// (world_picture.c)
+void world_picture_put(Reddo2dWorld *world, unsigned int rule, const embed_i32 *place);
+// each change of the pictures taken on by one step (world_picture.c)
+void world_pictures_stepped(Reddo2dWorld *world);
 // each change of `screen` taken on by one step (world_screen.c)
 void world_screen_stepped(Reddo2dScreen *screen);
 // The walk of the new row `row`, which has no side and no order (world_walk.c)

@@ -131,7 +131,12 @@ end
 ```
 
 `screen.tint(-68 -68 0 68 60)` makes it night, `screen.flash` is a thunderbolt, and `screen.shake` is an
-earthquake. [The screen of a game](../reference/game_screen.md) has their values.
+earthquake. `screen.weather(rain 5)` lets it rain. [The screen of a game](../reference/game_screen.md) has their values.
+
+## Show a picture
+
+`picture.1.show(art.castle 0 0)` puts a sprite over the whole room, and `picture.1.erase` takes it away. It can move, turn,
+fade and change its colors: [Pictures over the room](../reference/game_pictures.md).
 
 ## Move a character
 

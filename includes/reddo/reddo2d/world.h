@@ -138,7 +138,8 @@ typedef struct
 // with no alpha, its alpha from 0 to 255 in 16.16, and its steps left.
 //
 // Last is the shake. That is the pixels that the picture goes to the right, in 16.16, now and a step before. Its power,
-// its speed and its steps left follow, and 1 or -1 for the way that it swings
+// its speed and its steps left follow, and 1 or -1 for the way that it swings. The weather comes after it: its kind,
+// its power from 0 to 9 in 16.16, the end that the power goes to, and the steps left
 typedef struct
 {
     embed_i32 brightness;
@@ -156,7 +157,41 @@ typedef struct
     embed_i32 shake_speed;
     embed_i32 shake_left;
     embed_i32 shake_way;
+    unsigned int weather;
+    embed_i32 weather_power;
+    embed_i32 weather_end;
+    embed_i32 weather_left;
 } Reddo2dScreen;
+
+// The parts of a picture that change by themselves: its place, its scale, its opacity and its tint. Then come the
+// places of their values. Those are the place and the scale across and down, the opacity, and the four parts of the
+// tint
+#define REDDO2D_PICTURE_PARTS 4u
+#define REDDO2D_PICTURE_X 0u
+#define REDDO2D_PICTURE_Y 1u
+#define REDDO2D_PICTURE_XSCALE 2u
+#define REDDO2D_PICTURE_YSCALE 3u
+#define REDDO2D_PICTURE_ALPHA 4u
+#define REDDO2D_PICTURE_TONE 5u
+#define REDDO2D_PICTURE_VALUES 9u
+
+// A picture over the room: the place of its sprite, REDDO2D_NONE for none, its blend and its origin. Then come its
+// values, each in 16.16, with their starts and their ends. Each part has its steps, the steps that it took, and its
+// ease. Last are its angle in degrees, and the degrees that each step adds to it
+typedef struct
+{
+    unsigned int sprite;
+    unsigned int blend;
+    unsigned int origin;
+    embed_i32 value[REDDO2D_PICTURE_VALUES];
+    embed_i32 start[REDDO2D_PICTURE_VALUES];
+    embed_i32 end[REDDO2D_PICTURE_VALUES];
+    embed_i32 steps[REDDO2D_PICTURE_PARTS];
+    embed_i32 done[REDDO2D_PICTURE_PARTS];
+    unsigned int ease[REDDO2D_PICTURE_PARTS];
+    embed_i32 angle;
+    embed_i32 turn;
+} Reddo2dPicture;
 
 // The keys that a dialog takes
 #define REDDO2D_DIALOG_KEYS 7u
@@ -234,9 +269,11 @@ typedef struct
 //
 // Then the view, with its place and its size before the step, the room and the step. The sounds that the step plays
 // come next, in their order, REDDO2D_SOUNDS_PLAYED at most. Last are the keys, and what the world works out once from
-// its game. That is the objects that each object descends from, and the rules of each kind of each object. `walks` is 1
-// where an instance of the game can walk from cell to cell, and the digest then holds the walks. `turns` is 1
-// where the game can turn an instance, and the digest then holds the turns.
+// its game. That is the objects that each object descends from, and the rules of each kind of each object.
+//
+// `pictures` is the count of the pictures up to the last one that showed, and `pictures_changed` counts their changes.
+// `walks` is 1 where an instance of the game can walk from cell to cell, and the digest then holds the walks. `turns`
+// is 1 where the game can turn an instance, and the digest then holds the turns.
 //
 // Then come the parents of the instances. `nested` is 1 where the game can give an instance a parent. The pass over
 // the parents then runs, and the digest holds these tables. `parent` is the row of the parent, REDDO2D_NONE for none,
@@ -317,6 +354,9 @@ typedef struct
     unsigned int walks;
     embed_u32 random;
     Reddo2dScreen screen;
+    Reddo2dPicture picture[REDDO2D_PICTURES];
+    unsigned int pictures;
+    embed_u32 pictures_changed;
     Reddo2dCutsceneRun cutscene[REDDO2D_CUTSCENE_RUNS];
     unsigned int cutscenes;
     Reddo2dDialog dialog;

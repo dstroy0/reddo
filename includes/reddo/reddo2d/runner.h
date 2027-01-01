@@ -131,7 +131,8 @@ typedef struct
 //
 // `view_width`, `view_height` is the size of the view of the world in the last draw, in 16.16, 0 before the first one.
 // `texts_open` is 1 where the texts wait for a cell of the pool, and the next draw bakes them. `look` is the look of
-// the screen in the last draw.
+// the screen in the last draw. `weathered` is 1 where that draw had weather, and `pictures_drawn` is the count of the
+// changes of its pictures.
 //
 // Then it holds the clock of the steps, its last read, and the steps since the start. Then it holds the mixer of the
 // sounds of the play, the device that plays it, and the owner of the cells of the runner.
@@ -157,6 +158,8 @@ typedef struct
     embed_i32 view_height;
     unsigned int texts_open;
     Reddo2dLook look;
+    unsigned int weathered;
+    embed_u32 pictures_drawn;
     PhysicsClock clock;
     unsigned long long clock_ns;
     unsigned long long steps;

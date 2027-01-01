@@ -266,6 +266,8 @@ unsigned int game_world_read(const Reddo2dGame *game, const Reddo2dRule *rule, c
                                     : (action->verb == REDDO2D_VERB_AUDIO_PLAY_SOUND) ? REDDO2D_GAME_SOUND
                                                                                       : REDDO2D_GAME_OBJECT);
         return (action->object != REDDO2D_NONE) ? REDDO2D_READ : REDDO2D_NAME_UNKNOWN;
+    case REDDO2D_VERB_PICTURE:
+        return game_picture_read(game, rule, chain, action);
     case REDDO2D_VERB_SCREEN:
         return game_screen_read(game, chain, action);
     case REDDO2D_VERB_INPUT_NUMBER:

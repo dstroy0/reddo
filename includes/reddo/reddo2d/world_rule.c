@@ -124,9 +124,10 @@ static void rule_global_put(Reddo2dWorld *world, const Reddo2dAction *action, em
                                                       : number;
 }
 
-// The impulse of the action `action` on `self`, at the place of `other`. Each value comes from its source, and a
-// source with no instance gives no impulse
-static void rule_impulse_put(Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other)
+// The two values of the action `action` from their sources for the rows `self` and `other`, into `value`. The answer is
+// 1, or 0 for a source with no instance
+static int rule_pair(const Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other,
+                     embed_i32 *value)
 {
     embed_i64 across = 0;
     embed_i64 down = 0;
@@ -135,9 +136,21 @@ static void rule_impulse_put(Reddo2dWorld *world, const Reddo2dAction *action, u
                                   .source_object = action->second_object,
                                   .source_variable = action->second_variable,
                                   .value = {action->value[1], 0}};
-    if (world_sourced(world, action, self, other, &across) && world_sourced(world, &second, self, other, &down))
+    const int there =
+        world_sourced(world, action, self, other, &across) && world_sourced(world, &second, self, other, &down);
+    value[0] = world_kept(across);
+    value[1] = world_kept(down);
+    return there;
+}
+
+// The impulse of the action `action` on `self`, at the place of `other`. Each value comes from its source, and a
+// source with no instance gives no impulse
+static void rule_impulse_put(Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other)
+{
+    embed_i32 value[2];
+    if (rule_pair(world, action, self, other, value))
     {
-        world_ragdoll_pushed(world, self, other, world_kept(across), world_kept(down));
+        world_ragdoll_pushed(world, self, other, value[0], value[1]);
     }
 }
 
@@ -387,6 +400,14 @@ static void rule_world_put(Reddo2dWorld *world, unsigned int rule, unsigned int 
             world->sounds_played += 1u;
         }
         break;
+    case REDDO2D_VERB_PICTURE: {
+        embed_i32 place[2];
+        if (rule_pair(world, action, self, other, place))
+        {
+            world_picture_put(world, rule, place);
+        }
+        break;
+    }
     case REDDO2D_VERB_SCREEN:
         world_screen_put(&world->screen, action);
         break;

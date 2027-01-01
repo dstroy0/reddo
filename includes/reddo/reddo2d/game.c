@@ -334,7 +334,7 @@ static unsigned int game_rules_read(Reddo2dGame *game, const char *text, unsigne
         const unsigned int verb = rule->action.verb;
         const int sizes = (verb == REDDO2D_VERB_VIEW_SIZE_SET) || (verb == REDDO2D_VERB_VIEW_SIZE_ADD);
         game->view_sized = sizes ? 1u : game->view_sized;
-        game->screened = (verb == REDDO2D_VERB_SCREEN) ? 1u : game->screened;
+        game->screened = ((verb == REDDO2D_VERB_SCREEN) || (verb == REDDO2D_VERB_PICTURE)) ? 1u : game->screened;
     }
     *line_out = 0u;
     if (statement_sorted(game->rules, game->count.rules, EMBED_SIZEOF(Reddo2dRule), game_rule_order, owner) ==
