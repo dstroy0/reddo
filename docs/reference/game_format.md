@@ -287,7 +287,29 @@ from 8000 to 192000 frames a second. The first bytes of the file say its format,
 reads each sound once as it starts. It takes the frames to 48000 a second in two channels, and one channel goes to
 both. A sound plays for 10 minutes at most.
 
-`audio_play_sound` plays the sound once, in a voice of its own, and 32 voices play at once. Where all of them play,
+A file can give a loop. It is the first forward loop of the chunk `smpl` of a WAV file. In an OGG file, it is the
+comments `LOOPSTART` and `LOOPLENGTH`, in frames of the file. A loop that does not fit the sound counts as none.
+
+| Action | Meaning |
+|---|---|
+| `audio_play_sound(<sound> [<volume> [<pitch> [<balance>]]])` | the sound plays once |
+| `music.play(<sound> [<volume> [<pitch> [<balance> [<time>]]]])` | the music plays round its loop, and comes in that time |
+| `music.volume(<volume> [<time>])` | the music goes to the volume, with its balance in the middle |
+| `music.stop([<time>])` | the music goes away |
+| `music.keep`, `music.resume([<time>])` | the place of the music stays in mind, and the music goes on from there |
+| `ambience.play`, `ambience.volume`, `ambience.stop` | the same as the music, beside it |
+| `jingle.play`, `jingle.volume`, `jingle.stop` | a sound that plays once, while the music waits |
+| `sounds.stop([<time>])` | each sound of `audio_play_sound` goes away |
+
+A volume goes from 0 to 1, a pitch from 0.0625 to 16, and a balance from -1 to 1. A value that a line leaves out is a full
+volume, the pitch 1 and the balance 0. A time is a count of steps, and `s` or `ms` before the first value makes it seconds
+or milliseconds.
+
+The music, the ambience and the jingle play one sound at a time each. A play of the music or of the ambience that plays
+already goes on, and it takes the new volume, pitch and balance. After a jingle the music comes back in half a second. They
+play on when the game goes to another room.
+
+`audio_play_sound` plays the sound in a voice of its own, and 32 voices play at once. Where all of them play,
 the sound takes the voice that is furthest into its sound. The sounds of a step play after the step, in their order.
 A step plays 16 sounds at most, and a sound after them does not play.
 

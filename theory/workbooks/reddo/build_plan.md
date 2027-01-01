@@ -19,7 +19,7 @@
 | F10 | DDS and TGA images as the pages of a bitmap font | open |
 | F11 | a collection of Defold as a room that a game plays | open |
 | F12 | the texts of RPG Maker 2000 and 2003 as readable characters, for a named encoding | open |
-| F19 | the commands of the events of RPG Maker in a game, as cutscenes that each game can have. Its open parts are C4 to C7 | open |
+| F19 | the commands of the events of RPG Maker in a game, as cutscenes that each game can have. Its open parts are C4, C6 and C7 | open |
 | F20 | the names of the images of the RTP of RPG Maker 2000 and 2003 in the other languages of the package | open |
 
 ## Cutscenes
@@ -30,7 +30,6 @@ and each condition of a rule works in a cutscene, and there is one code for both
 | Item | What it is | Status |
 |---|---|---|
 | C4 | the fog and the sandstorm of RPG Maker 2003, and a tint of the windows of a dialog that an action changes | open |
-| C5 | music and the sounds of a place, with their fades | open |
 | C6 | the events of RPG Maker as cutscenes, with their pages and what starts them | open |
 | C7 | the party, the items, the shops, the battles and the menus that commands open | open |
 

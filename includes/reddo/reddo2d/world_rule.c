@@ -392,11 +392,20 @@ static void rule_world_put(Reddo2dWorld *world, unsigned int rule, unsigned int 
     case REDDO2D_VERB_ROOM_GOTO:
         world->room_next = (world->maps != EMBED_NULL) ? action->object : REDDO2D_NONE;
         break;
+    case REDDO2D_VERB_AUDIO:
     case REDDO2D_VERB_AUDIO_PLAY_SOUND:
         // a sound past the most of one step does not play, as the sound does not move the world
         if (world->sounds_played < REDDO2D_SOUNDS_PLAYED)
         {
-            world->sound_played[world->sounds_played] = REDDO2D_GAME_INDEX(action->object);
+            const int once = action->verb == REDDO2D_VERB_AUDIO_PLAY_SOUND;
+            world->sound_played[world->sounds_played] =
+                (Reddo2dSoundOrder){.kind = once ? REDDO2D_AUDIO_PLAY : action->place,
+                                    .deck = once ? REDDO2D_DECK_NONE : action->second_object,
+                                    .sound = REDDO2D_GAME_INDEX(action->object),
+                                    .volume = action->box[REDDO2D_AUDIO_VALUE_VOLUME],
+                                    .pitch = action->box[REDDO2D_AUDIO_VALUE_PITCH],
+                                    .balance = action->box[REDDO2D_AUDIO_VALUE_BALANCE],
+                                    .steps = action->steps};
             world->sounds_played += 1u;
         }
         break;

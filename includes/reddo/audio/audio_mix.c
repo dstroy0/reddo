@@ -8,6 +8,10 @@
 // bits. The adds go in any order and give the same bits, as each add is whole. Thus a voice that ends takes the place
 // of the last voice.
 //
+// A voice at its own pitch adds the frames of its sound as they lie. Another one goes between two frames of its sound
+// for each frame of the output, and its frames go into a buffer first. A fade moves the gain once for each
+// AUDIO_FADE_STEP frames.
+//
 // The lanes add AUDIO_LANES samples at a time, and the samples past the last whole step go one at a
 // time
 #include "audio.h"
@@ -79,22 +83,82 @@ void audio_loudness(const AudioCfg *args)
     EMBED_ATOMIC_STORE(&args->mixer->loudness, (unsigned int)((low > AUDIO_GAIN_ONE) ? AUDIO_GAIN_ONE : low));
 }
 
-unsigned int audio_played(const AudioCfg *args)
+// The bits of a gain of a voice below 1/32768. Thus a slow fade moves in each of its steps
+#define MIX_GAIN_BITS 8
+
+// The order `order` put in the ring of `mixer`. The answer is AUDIO_READ, or AUDIO_FULL
+static unsigned int mix_ordered(AudioMixer *mixer, const AudioOrder *order)
 {
-    AudioMixer *const mixer = args->mixer;
     embed_word at = 0u;
     if (!anularis.seg_next(&(AnularisCfg){.ring = &mixer->orders, .out_index = &at}))
     {
         return AUDIO_FULL;
     }
-    const AudioOrder order = {.sound = args->sound, .gain = args->gain, .balance = args->balance};
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = anularis.seg_at(&(AnularisCfg){.ring = &mixer->orders, .index = at}),
-               .src = &order, .bytes = EMBED_SIZEOF(order));
+               .src = order, .bytes = EMBED_SIZEOF(*order));
     anularis.seg_publish(&(AnularisCfg){.ring = &mixer->orders});
     return AUDIO_READ;
 }
 
-// The voice that the next order takes: the next free voice, else the voice furthest into its sound
+unsigned int audio_played(const AudioCfg *args)
+{
+    const AudioOrder order = {.kind = AUDIO_ORDER_PLAY,
+                              .sound = args->sound,
+                              .gain = args->gain,
+                              .balance = args->balance,
+                              .deck = args->deck,
+                              .looped = args->looped,
+                              .pitch = args->pitch,
+                              .fade = args->fade,
+                              .start = args->start,
+                              .holds = args->holds,
+                              .stays = args->stays};
+    return mix_ordered(args->mixer, &order);
+}
+
+unsigned int audio_changed(const AudioCfg *args)
+{
+    const AudioOrder order = {.kind = AUDIO_ORDER_CHANGE,
+                              .gain = args->gain,
+                              .balance = args->balance,
+                              .deck = args->deck,
+                              .fade = args->fade,
+                              .stops = args->stops};
+    return mix_ordered(args->mixer, &order);
+}
+
+unsigned int audio_kept(const AudioCfg *args)
+{
+    const AudioOrder order = {.kind = AUDIO_ORDER_KEEP, .deck = args->deck};
+    return mix_ordered(args->mixer, &order);
+}
+
+unsigned int audio_resumed(const AudioCfg *args)
+{
+    const AudioOrder order = {.kind = AUDIO_ORDER_RESUME, .deck = args->deck, .fade = args->fade};
+    return mix_ordered(args->mixer, &order);
+}
+
+// the voice `voice` given back, as the last voice takes its place
+static void mix_voice_given(AudioMixer *mixer, unsigned int voice)
+{
+    mixer->voices -= 1u;
+    mixer->voice[voice] = mixer->voice[mixer->voices];
+}
+
+// The place of the voice that plays on the deck `deck`, AUDIO_VOICES for none
+static unsigned int mix_deck_found(const AudioMixer *mixer, unsigned int deck)
+{
+    unsigned int found = AUDIO_VOICES;
+    for (unsigned int voice = 0u; voice < mixer->voices; voice += 1u)
+    {
+        found = (mixer->voice[voice].deck == deck) ? voice : found;
+    }
+    return found;
+}
+
+// The voice that a new sound takes: the next free one, else the one with no deck that is furthest into its sound. Where
+// each voice has a deck, the first one goes
 static unsigned int mix_voice_taken(AudioMixer *mixer)
 {
     if (mixer->voices < AUDIO_VOICES)
@@ -102,12 +166,14 @@ static unsigned int mix_voice_taken(AudioMixer *mixer)
         mixer->voices += 1u;
         return mixer->voices - 1u;
     }
-    unsigned int furthest = 0u;
-    for (unsigned int voice = 1u; voice < AUDIO_VOICES; voice += 1u)
+    unsigned int furthest = AUDIO_VOICES;
+    for (unsigned int voice = 0u; voice < AUDIO_VOICES; voice += 1u)
     {
-        furthest = (mixer->voice_at[voice] > mixer->voice_at[furthest]) ? voice : furthest;
+        const int first = furthest == AUDIO_VOICES;
+        const int further = first || (mixer->voice[voice].at > mixer->voice[furthest].at);
+        furthest = ((mixer->voice[voice].deck == 0u) && further) ? voice : furthest;
     }
-    return furthest;
+    return (furthest < AUDIO_VOICES) ? furthest : 0u;
 }
 
 // the number `value` clamped from `least` to AUDIO_GAIN_ONE
@@ -117,9 +183,114 @@ static embed_i32 mix_bounded(embed_i32 value, embed_i32 least)
     return (low > AUDIO_GAIN_ONE) ? AUDIO_GAIN_ONE : low;
 }
 
-// Each order in the ring taken and released. An order of a sound that the mixer has, with frames, starts a voice at
-// the first frame of the sound. The mix clamps its gain from 0 to AUDIO_GAIN_ONE, and each product stays in 32 bits.
-// A balance to one side takes its share from the gain of the other side
+// The goal of each channel of `voice` from the gain and the balance of an order, each clamped to its range. A balance
+// to one side takes its share from the gain of the other side. With no `fade` the voice is there at once
+static void mix_goal_set(AudioVoice *voice, embed_i32 gain, embed_i32 balance, unsigned int fade)
+{
+    const embed_i32 kept = mix_bounded(gain, 0);
+    const embed_i32 side = mix_bounded(balance, -AUDIO_GAIN_ONE);
+    // a gain of 16 bits with its MIX_GAIN_BITS has 24 bits
+    voice->goal[0] = ((kept * (AUDIO_GAIN_ONE - ((side > 0) ? side : 0))) >> 15) * (1 << MIX_GAIN_BITS);
+    voice->goal[1] = ((kept * (AUDIO_GAIN_ONE + ((side < 0) ? side : 0))) >> 15) * (1 << MIX_GAIN_BITS);
+    voice->left = fade;
+    voice->gain[0] = (fade == 0u) ? voice->goal[0] : voice->gain[0];
+    voice->gain[1] = (fade == 0u) ? voice->goal[1] : voice->gain[1];
+}
+
+// the voice `made` put on `mixer`. One on a deck ends the voice that plays there
+static void mix_voice_begun(AudioMixer *mixer, const AudioVoice *made)
+{
+    const unsigned int old = (made->deck != 0u) ? mix_deck_found(mixer, made->deck) : AUDIO_VOICES;
+    const unsigned int voice = (old < AUDIO_VOICES) ? old : mix_voice_taken(mixer);
+    mixer->voice[voice] = *made;
+}
+
+// the order `order` of a play. A sound that the mixer does not have, or that has no frame, plays nothing
+static void mix_play_taken(AudioMixer *mixer, const AudioOrder *order)
+{
+    if ((order->sound >= mixer->sounds_count) || (mixer->sounds[order->sound].count == 0u) ||
+        (order->deck > AUDIO_DECKS))
+    {
+        return;
+    }
+    const unsigned int asked = (order->pitch == 0u) ? AUDIO_PITCH_ONE : order->pitch;
+    const unsigned int raised = (asked < AUDIO_PITCH_LEAST) ? AUDIO_PITCH_LEAST : asked;
+    AudioVoice made = {.sound = order->sound,
+                       .at = order->start,
+                       .pitch = (raised > AUDIO_PITCH_MOST) ? AUDIO_PITCH_MOST : raised,
+                       .deck = order->deck,
+                       .looped = order->looped,
+                       .holds = order->holds};
+    const unsigned int old = (order->deck != 0u) ? mix_deck_found(mixer, order->deck) : AUDIO_VOICES;
+    AudioVoice *const held = &mixer->voice[(old < AUDIO_VOICES) ? old : 0u];
+    if ((order->stays != 0u) && (old < AUDIO_VOICES) && (held->sound == order->sound) && (held->stops == 0u))
+    {
+        held->pitch = made.pitch;
+        mix_goal_set(held, order->gain, order->balance, order->fade);
+        return;
+    }
+    mix_goal_set(&made, order->gain, order->balance, order->fade);
+    mix_voice_begun(mixer, &made);
+}
+
+// The order `order` of a change on each voice of its deck. A voice that stops with no fade ends here
+static void mix_change_taken(AudioMixer *mixer, const AudioOrder *order)
+{
+    unsigned int voice = 0u;
+    while (voice < mixer->voices)
+    {
+        AudioVoice *const held = &mixer->voice[voice];
+        const int named = held->deck == order->deck;
+        const int ends = named && (order->stops != 0u) && (order->fade == 0u);
+        if (named)
+        {
+            held->stops = order->stops;
+            mix_goal_set(held, order->gain, order->balance, order->fade);
+        }
+        if (ends)
+        {
+            mix_voice_given(mixer, voice);
+        }
+        voice += ends ? 0u : 1u;
+    }
+}
+
+// The order `order` that keeps the voice of a deck, or that plays the kept one again. A kept voice has the goal of its
+// fade as its gain
+static void mix_deck_taken(AudioMixer *mixer, const AudioOrder *order)
+{
+    const unsigned int deck = order->deck;
+    if ((deck == 0u) || (deck > AUDIO_DECKS))
+    {
+        return;
+    }
+    const unsigned int bit = 1u << (deck - 1u);
+    const unsigned int voice = mix_deck_found(mixer, deck);
+    if (order->kind == AUDIO_ORDER_KEEP)
+    {
+        mixer->kept_bits |= (voice < AUDIO_VOICES) ? bit : 0u;
+        mixer->kept[deck] = (voice < AUDIO_VOICES) ? mixer->voice[voice] : mixer->kept[deck];
+        return;
+    }
+    const AudioVoice *const held = &mixer->voice[(voice < AUDIO_VOICES) ? voice : 0u];
+    const int there = (voice < AUDIO_VOICES) && (held->sound == mixer->kept[deck].sound) && (held->stops == 0u);
+    // a deck that still plays the kept sound goes on with it
+    if (((mixer->kept_bits & bit) == 0u) || there)
+    {
+        return;
+    }
+    AudioVoice made = mixer->kept[deck];
+    made.stops = 0u;
+    made.waited = 0u;
+    made.left = order->fade;
+    for (unsigned int channel = 0u; channel < AUDIO_CHANNELS; channel += 1u)
+    {
+        made.gain[channel] = (order->fade == 0u) ? made.goal[channel] : 0;
+    }
+    mix_voice_begun(mixer, &made);
+}
+
+// each order in the ring taken and released
 static void mix_orders_taken(AudioMixer *mixer)
 {
     embed_word at = 0u;
@@ -130,15 +301,17 @@ static void mix_orders_taken(AudioMixer *mixer)
                    .src = anularis.seg_at(&(AnularisCfg){.ring = &mixer->orders, .index = at}),
                    .bytes = EMBED_SIZEOF(order));
         anularis.seg_release(&(AnularisCfg){.ring = &mixer->orders});
-        if ((order.sound < mixer->sounds_count) && (mixer->sounds[order.sound].count != 0u))
+        switch (order.kind)
         {
-            const unsigned int voice = mix_voice_taken(mixer);
-            mixer->voice_sound[voice] = order.sound;
-            mixer->voice_at[voice] = 0u;
-            const embed_i32 gain = mix_bounded(order.gain, 0);
-            const embed_i32 balance = mix_bounded(order.balance, -AUDIO_GAIN_ONE);
-            mixer->voice_gain[voice][0] = (gain * (AUDIO_GAIN_ONE - ((balance > 0) ? balance : 0))) >> 15;
-            mixer->voice_gain[voice][1] = (gain * (AUDIO_GAIN_ONE + ((balance < 0) ? balance : 0))) >> 15;
+        case AUDIO_ORDER_PLAY:
+            mix_play_taken(mixer, &order);
+            break;
+        case AUDIO_ORDER_CHANGE:
+            mix_change_taken(mixer, &order);
+            break;
+        default:
+            mix_deck_taken(mixer, &order);
+            break;
         }
     }
 }
@@ -200,8 +373,138 @@ static void mix_clamped(embed_i16 *out, const embed_i32 *sum, unsigned int count
     }
 }
 
+// The part of `sound` that a voice plays, from `start` up to `end`. A voice that loops has the loop of the sound, or
+// all of it where the loop has no frame inside the sound
+typedef struct
+{
+    unsigned int start;
+    unsigned int end;
+} MixSpan;
+
+static MixSpan mix_spanned(const AudioSound *sound, unsigned int looped)
+{
+    const int inside = (sound->loop_end <= sound->count) && (sound->loop_start < sound->loop_end);
+    const MixSpan loop = {sound->loop_start, sound->loop_end};
+    const MixSpan whole = {0u, sound->count};
+    return ((looped != 0u) && inside) ? loop : whole;
+}
+
+// The next `frames` frames of `voice` at most, as they play. `from` takes their place. They lie in the sound itself, or
+// in the buffer of `mixer` for a voice at another pitch. The voice goes on past them, and one that loops goes round.
+// The answer is their count, 0 for a voice at its end
+static unsigned int mix_frames_taken(AudioMixer *mixer, AudioVoice *voice, unsigned int frames, const embed_i16 **from)
+{
+    const AudioSound *const sound = &mixer->sounds[voice->sound];
+    const MixSpan span = mix_spanned(sound, voice->looped);
+    const unsigned int length = span.end - span.start;
+    if (voice->at >= span.end)
+    {
+        if (voice->looped == 0u)
+        {
+            return 0u;
+        }
+        voice->at = span.start + ((voice->at - span.end) % length);
+    }
+    if ((voice->pitch == AUDIO_PITCH_ONE) && (voice->part == 0u))
+    {
+        const unsigned int left = span.end - voice->at;
+        const unsigned int taken = (left < frames) ? left : frames;
+        *from = &sound->frames[(embed_word)voice->at * AUDIO_CHANNELS];
+        voice->at += taken;
+        return taken;
+    }
+    unsigned int made = 0u;
+    for (; (made < frames) && (voice->at < span.end); made += 1u)
+    {
+        const unsigned int after = voice->at + 1u;
+        // the frame after the last one is the first one of the loop, or the last one again
+        const unsigned int next = (after < span.end) ? after : ((voice->looped != 0u) ? span.start : voice->at);
+        for (unsigned int channel = 0u; channel < AUDIO_CHANNELS; channel += 1u)
+        {
+            const embed_i32 one = sound->frames[((embed_word)voice->at * AUDIO_CHANNELS) + channel];
+            const embed_i32 other = sound->frames[((embed_word)next * AUDIO_CHANNELS) + channel];
+            // half of the part has 15 bits, and a place between two samples of 16 bits is one too
+            const embed_i32 part = (embed_i32)(voice->part >> 1u);
+            mixer->pitched[(made * AUDIO_CHANNELS) + channel] = (embed_i16)(one + (((other - one) * part) >> 15));
+        }
+        const unsigned int moved = voice->part + voice->pitch;
+        voice->at += moved >> 16u;
+        voice->part = moved & 0xffffu;
+        const int round = (voice->looped != 0u) && (voice->at >= span.end);
+        voice->at = round ? (span.start + ((voice->at - span.end) % length)) : voice->at;
+    }
+    *from = mixer->pitched;
+    return made;
+}
+
+// the gain of each channel of `voice` taken `frames` frames on toward its goal
+static void mix_faded(AudioVoice *voice, unsigned int frames)
+{
+    for (unsigned int channel = 0u; channel < AUDIO_CHANNELS; channel += 1u)
+    {
+        const embed_i64 way = (embed_i64)voice->goal[channel] - voice->gain[channel];
+        // the frames are at most those left, and a place between two gains holds in 32 bits
+        voice->gain[channel] += (embed_i32)((way * frames) / voice->left);
+    }
+    voice->left -= frames;
+}
+
+// The voice `voice` added into the first `frames` frames of the sum, with the gain `loudness` of all voices. The answer
+// is 1 where it ends
+static int mix_voice_added(AudioMixer *mixer, AudioVoice *voice, unsigned int frames, embed_i32 loudness, int lanes)
+{
+    unsigned int done = 0u;
+    while (done < frames)
+    {
+        const unsigned int rest = frames - done;
+        const unsigned int step = (voice->left < AUDIO_FADE_STEP) ? voice->left : AUDIO_FADE_STEP;
+        const unsigned int asked = ((voice->left != 0u) && (step < rest)) ? step : rest;
+        const embed_i16 *from = EMBED_NULL;
+        const unsigned int taken = mix_frames_taken(mixer, voice, asked, &from);
+        if (taken == 0u)
+        {
+            return 1;
+        }
+        // each gain is AUDIO_GAIN_ONE at most, and the product stays in 32 bits
+        const embed_i32 gain[AUDIO_CHANNELS] = {((voice->gain[0] >> MIX_GAIN_BITS) * loudness) >> 15,
+                                                ((voice->gain[1] >> MIX_GAIN_BITS) * loudness) >> 15};
+        mix_added(&mixer->sum[done * AUDIO_CHANNELS], from, taken * AUDIO_CHANNELS, gain, lanes);
+        done += taken;
+        if (voice->left != 0u)
+        {
+            mix_faded(voice, (taken < voice->left) ? taken : voice->left);
+            if ((voice->left == 0u) && (voice->stops != 0u))
+            {
+                return 1;
+            }
+        }
+    }
+    // a sound that loops has no end
+    return (voice->looped == 0u) && (voice->at >= mixer->sounds[voice->sound].count);
+}
+
+// Whether the voice `voice` waits, as another voice holds its deck. A voice that waited and can go on fades in again
+static int mix_waits(const AudioMixer *mixer, AudioVoice *voice)
+{
+    int held = 0;
+    for (unsigned int other = 0u; (voice->deck != 0u) && (other < mixer->voices); other += 1u)
+    {
+        held = held || (mixer->voice[other].holds == voice->deck);
+    }
+    if (!held && (voice->waited != 0u))
+    {
+        // a voice on its way to its end goes on with that fade
+        const int back = voice->stops == 0u;
+        voice->gain[0] = back ? 0 : voice->gain[0];
+        voice->gain[1] = back ? 0 : voice->gain[1];
+        voice->left = back ? AUDIO_FADE_BACK : voice->left;
+    }
+    voice->waited = held ? 1u : 0u;
+    return held;
+}
+
 // One pass of the mix of `mixer` into the `frames` frames at `out`, AUDIO_BLOCK at most. The gain of each voice takes
-// the gain `loudness` of all voices. A voice at the end of its sound takes the place of the last voice
+// the gain `loudness` of all voices. A voice at its end gives its place to the last voice
 static void mix_pass(AudioMixer *mixer, embed_i16 *out, unsigned int frames, embed_i32 loudness, int lanes)
 {
     const unsigned int samples = frames * AUDIO_CHANNELS;
@@ -209,22 +512,12 @@ static void mix_pass(AudioMixer *mixer, embed_i16 *out, unsigned int frames, emb
     unsigned int voice = 0u;
     while (voice < mixer->voices)
     {
-        const AudioSound *const sound = &mixer->sounds[mixer->voice_sound[voice]];
-        const unsigned int left = sound->count - mixer->voice_at[voice];
-        const unsigned int taken = (left < frames) ? left : frames;
-        // each gain is AUDIO_GAIN_ONE at most, and the product stays in 32 bits
-        const embed_i32 gain[AUDIO_CHANNELS] = {(mixer->voice_gain[voice][0] * loudness) >> 15,
-                                                (mixer->voice_gain[voice][1] * loudness) >> 15};
-        mix_added(mixer->sum, &sound->frames[mixer->voice_at[voice] * AUDIO_CHANNELS], taken * AUDIO_CHANNELS, gain,
-                  lanes);
-        mixer->voice_at[voice] += taken;
-        const int ended = mixer->voice_at[voice] == sound->count;
-        const unsigned int last = mixer->voices - 1u;
-        mixer->voice_sound[voice] = ended ? mixer->voice_sound[last] : mixer->voice_sound[voice];
-        mixer->voice_at[voice] = ended ? mixer->voice_at[last] : mixer->voice_at[voice];
-        mixer->voice_gain[voice][0] = mixer->voice_gain[ended ? last : voice][0];
-        mixer->voice_gain[voice][1] = mixer->voice_gain[ended ? last : voice][1];
-        mixer->voices -= ended ? 1u : 0u;
+        AudioVoice *const held = &mixer->voice[voice];
+        const int ended = !mix_waits(mixer, held) && mix_voice_added(mixer, held, frames, loudness, lanes);
+        if (ended)
+        {
+            mix_voice_given(mixer, voice);
+        }
         voice += ended ? 0u : 1u;
     }
     mix_clamped(out, mixer->sum, samples, lanes);

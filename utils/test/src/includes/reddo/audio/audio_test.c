@@ -287,7 +287,7 @@ static void mixes_checked(void)
     unsigned int fresh = 0u;
     for (unsigned int voice = 0u; voice < s_mixer.voices; voice += 1u)
     {
-        fresh += (s_mixer.voice_sound[voice] == 2u) ? 1u : 0u;
+        fresh += (s_mixer.voice[voice].sound == 2u) ? 1u : 0u;
     }
     check_that(fresh == 1u, "where all voices play, an order takes a voice");
 }
@@ -315,23 +315,136 @@ static void states_checked(void)
     EMBED_CALL(audio.mixer_begun, AudioCfg, .mixer = &s_mixer, .sounds = sounds, .sounds_count = 1u);
     (void)EMBED_CALL(audio.played, AudioCfg, .mixer = &s_mixer, .sound = 0u, .gain = AUDIO_GAIN_ONE);
     EMBED_CALL(audio.mixed, AudioCfg, .mixer = &s_mixer, .out = s_out, .count = 2u);
-    check_that(samples_are(s_out, 4u, 1000) && (s_mixer.voice_at[0] == 2u), "a mixer begins with its sound on");
+    check_that(samples_are(s_out, 4u, 1000) && (s_mixer.voice[0].at == 2u), "a mixer begins with its sound on");
     EMBED_CALL(audio.loudness, AudioCfg, .mixer = &s_mixer, .gain = AUDIO_GAIN_ONE / 4);
     EMBED_CALL(audio.mixed, AudioCfg, .mixer = &s_mixer, .out = s_out, .count = 0u);
     EMBED_CALL(audio.stated, AudioCfg, .mixer = &s_mixer, .state = AUDIO_MUTED);
     EMBED_CALL(audio.mixed, AudioCfg, .mixer = &s_mixer, .out = s_out, .count = 2u);
-    check_that(samples_are(s_out, 4u, 0) && (s_mixer.voice_at[0] == 4u),
+    check_that(samples_are(s_out, 4u, 0) && (s_mixer.voice[0].at == 4u),
                "a muted mixer gives silence, and its voice goes on");
     EMBED_CALL(audio.stated, AudioCfg, .mixer = &s_mixer, .state = AUDIO_PAUSED);
     (void)EMBED_CALL(audio.played, AudioCfg, .mixer = &s_mixer, .sound = 0u, .gain = AUDIO_GAIN_ONE);
     sound_filled(s_out, 2u, 77);
     EMBED_CALL(audio.mixed, AudioCfg, .mixer = &s_mixer, .out = s_out, .count = 2u);
-    check_that(samples_are(s_out, 4u, 0) && (s_mixer.voice_at[0] == 4u) && (s_mixer.voices == 1u),
+    check_that(samples_are(s_out, 4u, 0) && (s_mixer.voice[0].at == 4u) && (s_mixer.voices == 1u),
                "a paused mixer gives silence, its voice stays, and its order waits");
     EMBED_CALL(audio.stated, AudioCfg, .mixer = &s_mixer, .state = AUDIO_SOUNDING);
     EMBED_CALL(audio.mixed, AudioCfg, .mixer = &s_mixer, .out = s_out, .count = 2u);
-    check_that(samples_are(s_out, 4u, 500) && (s_mixer.voice_at[0] == 6u) && (s_mixer.voices == 2u),
+    check_that(samples_are(s_out, 4u, 500) && (s_mixer.voice[0].at == 6u) && (s_mixer.voices == 2u),
                "after the pause the voice goes on, the order starts its own, and both have the gain of all voices");
+}
+
+// the `count` frames of `mixer` mixed into `out`
+static void mixed_into(AudioMixer *mixer, embed_i16 *out, unsigned int count)
+{
+    EMBED_CALL(audio.mixed, AudioCfg, .mixer = mixer, .out = out, .count = count);
+}
+
+// The sound 0 has the 8 frames 0, 1000 to 7000, and its loop goes from the frame 2 to the frame 5. The sound 1 has one
+// level of 1000 over 4000 frames
+static void decks_checked(void)
+{
+    static embed_i16 s_ramp[16];
+    static embed_i16 s_level[8000];
+    static embed_i16 s_out[8000];
+    static AudioMixer s_mixer;
+    for (unsigned int at = 0u; at < 16u; at += 1u)
+    {
+        // a frame of the ramp is 7000 at most
+        s_ramp[at] = (embed_i16)((at / 2u) * 1000u);
+    }
+    sound_filled(s_level, 4000u, 1000);
+    const AudioSound sounds[2] = {{s_ramp, 8u, 2u, 6u}, {s_level, 4000u, 0u, 0u}};
+    AudioCfg cfg = {.mixer = &s_mixer, .sounds = sounds, .sounds_count = 2u, .gain = AUDIO_GAIN_ONE};
+    audio.mixer_begun(&cfg);
+    cfg.looped = 1u;
+    cfg.deck = 1u;
+    (void)audio.played(&cfg);
+    mixed_into(&s_mixer, s_out, 12u);
+    check_that((s_out[2] == 1000) && (s_out[10] == 5000) && (s_out[12] == 2000) && (s_out[18] == 5000) &&
+                   (s_out[20] == 2000) && (s_mixer.voices == 1u),
+               "a sound plays its start once and then goes round its loop");
+    cfg.start = 9u;
+    (void)audio.played(&cfg);
+    mixed_into(&s_mixer, s_out, 2u);
+    check_that((s_out[0] == 5000) && (s_out[2] == 2000) && (s_mixer.voices == 1u),
+               "a new sound takes the place of the old one on its deck, and a start past the loop lies inside it");
+    audio.mixer_begun(&cfg);
+    cfg = (AudioCfg){.mixer = &s_mixer, .gain = AUDIO_GAIN_ONE, .pitch = AUDIO_PITCH_ONE / 2u};
+    (void)audio.played(&cfg);
+    mixed_into(&s_mixer, s_out, 20u);
+    check_that((s_out[2] == 500) && (s_out[4] == 1000) && (s_out[28] == 7000) && (s_out[30] == 7000) &&
+                   (s_out[32] == 0) && (s_mixer.voices == 0u),
+               "half of the pitch goes between the frames, and the sound takes two times as long");
+    cfg.pitch = AUDIO_PITCH_ONE * 2u;
+    (void)audio.played(&cfg);
+    mixed_into(&s_mixer, s_out, 6u);
+    check_that((s_out[2] == 2000) && (s_out[6] == 6000) && (s_out[8] == 0),
+               "two times the pitch takes each other frame");
+    cfg = (AudioCfg){.mixer = &s_mixer, .sound = 1u, .gain = AUDIO_GAIN_ONE, .deck = 2u, .looped = 1u, .fade = 3200u};
+    (void)audio.played(&cfg);
+    mixed_into(&s_mixer, s_out, 3300u);
+    check_that((s_out[0] == 0) && (s_out[3200] >= 495) && (s_out[3200] <= 500) && (s_out[6400] == 1000),
+               "a fade brings a sound from silence to its gain");
+    cfg = (AudioCfg){.mixer = &s_mixer, .deck = 2u, .fade = 1600u, .stops = 1u};
+    (void)audio.changed(&cfg);
+    mixed_into(&s_mixer, s_out, 1700u);
+    check_that((s_out[0] == 1000) && (s_out[1600] >= 495) && (s_out[1600] <= 505) && (s_out[3200] == 0) &&
+                   (s_mixer.voices == 0u),
+               "and another one takes it away and ends its voice");
+}
+
+// The orders of two decks: a voice that holds the other deck, and a deck that keeps its place
+static void holds_checked(void)
+{
+    static embed_i16 s_ramp[20000];
+    static embed_i16 s_short[20];
+    static embed_i16 s_out[2000];
+    static AudioMixer s_mixer;
+    for (unsigned int at = 0u; at < 20000u; at += 1u)
+    {
+        // a frame of the ramp is its own place, 9999 at most
+        s_ramp[at] = (embed_i16)(at / 2u);
+    }
+    sound_filled(s_short, 10u, 100);
+    const AudioSound sounds[2] = {{s_ramp, 10000u, 0u, 0u}, {s_short, 10u, 0u, 0u}};
+    AudioCfg cfg = {.mixer = &s_mixer, .sounds = sounds, .sounds_count = 2u};
+    audio.mixer_begun(&cfg);
+    cfg = (AudioCfg){.mixer = &s_mixer, .gain = AUDIO_GAIN_ONE, .deck = 1u, .looped = 1u};
+    (void)audio.played(&cfg);
+    mixed_into(&s_mixer, s_out, 100u);
+    const AudioCfg over = {.mixer = &s_mixer, .sound = 1u, .gain = AUDIO_GAIN_ONE, .holds = 1u};
+    (void)audio.played(&over);
+    mixed_into(&s_mixer, s_out, 10u);
+    check_that(samples_are(s_out, 20u, 100) && (s_mixer.voice[0].at == 100u) && (s_mixer.voices == 1u),
+               "a deck waits while the voice that holds it plays");
+    mixed_into(&s_mixer, s_out, 64u);
+    check_that((s_out[0] == 0) && (s_mixer.voice[0].at == 164u) && (s_mixer.voice[0].left == (AUDIO_FADE_BACK - 64u)),
+               "then it goes on from its place with a fade");
+    (void)audio.kept(&cfg);
+    cfg.stops = 1u;
+    cfg.gain = 0;
+    (void)audio.changed(&cfg);
+    mixed_into(&s_mixer, s_out, 4u);
+    check_that(samples_are(s_out, 8u, 0) && (s_mixer.voices == 0u), "a stop with no fade ends the voice at once");
+    (void)audio.resumed(&cfg);
+    mixed_into(&s_mixer, s_out, 4u);
+    check_that((s_out[0] == 164) && (s_out[6] == 167) && (s_mixer.voices == 1u),
+               "a deck plays again from the place that it kept");
+    const AudioCfg none = {.mixer = &s_mixer, .deck = 5u};
+    (void)audio.resumed(&none);
+    (void)EMBED_CALL(audio.played, AudioCfg, .mixer = &s_mixer, .sound = 1u, .gain = AUDIO_GAIN_ONE);
+    (void)EMBED_CALL(audio.changed, AudioCfg, .mixer = &s_mixer, .stops = 1u);
+    mixed_into(&s_mixer, s_out, 1u);
+    check_that((s_mixer.voices == 1u) && (s_mixer.voice[0].deck == 1u),
+               "the deck 0 stops each voice with no deck, and a deck that kept nothing plays nothing");
+    for (unsigned int order = 0u; order < (2u * AUDIO_VOICES); order += 1u)
+    {
+        (void)EMBED_CALL(audio.played, AudioCfg, .mixer = &s_mixer, .sound = 1u, .gain = AUDIO_GAIN_ONE);
+        mixed_into(&s_mixer, s_out, 0u);
+    }
+    check_that((s_mixer.voices == AUDIO_VOICES) && (s_mixer.voice[0].deck == 1u),
+               "where all voices play, an order takes none that has a deck");
 }
 
 // the next number of a generator of the same numbers on each run
@@ -374,9 +487,22 @@ static void lanes_checked(void)
             // the balance goes to both sides of 0
             const embed_i32 balance =
                 (embed_i32)(mix_next(&seed) % ((2u * (unsigned int)AUDIO_GAIN_ONE) + 1u)) - AUDIO_GAIN_ONE;
-            (void)EMBED_CALL(audio.played, AudioCfg, .mixer = &s_one, .sound = sound, .gain = gain, .balance = balance);
-            (void)EMBED_CALL(audio.played, AudioCfg, .mixer = &s_other, .sound = sound, .gain = gain,
-                             .balance = balance);
+            // some plays have a deck, a loop, a pitch and a fade, and some orders change a deck
+            const unsigned int deck = mix_next(&seed) % 4u;
+            AudioCfg cfg = {.mixer = &s_one,
+                            .sound = sound,
+                            .gain = gain,
+                            .balance = balance,
+                            .deck = deck,
+                            .looped = (deck == 1u) ? 1u : 0u,
+                            .pitch = (deck > 1u) ? (30000u + (mix_next(&seed) % 90000u)) : 0u,
+                            .fade = (deck != 0u) ? (mix_next(&seed) % 3000u) : 0u,
+                            .holds = (deck == 3u) ? 1u : 0u};
+            const int changes = (mix_next(&seed) % 5u) == 0u;
+            cfg.stops = changes ? (mix_next(&seed) & 1u) : 0u;
+            (void)(changes ? audio.changed(&cfg) : audio.played(&cfg));
+            cfg.mixer = &s_other;
+            (void)(changes ? audio.changed(&cfg) : audio.played(&cfg));
         }
         const unsigned int count = 1u + (mix_next(&seed) % (AUDIO_BLOCK * 3u));
         EMBED_CALL(audio.mixed, AudioCfg, .mixer = &s_one, .out = s_lanes, .count = count);
@@ -455,6 +581,8 @@ int program_main(int word_count, char **words)
     loops_checked();
     mixes_checked();
     states_checked();
+    decks_checked();
+    holds_checked();
     lanes_checked();
     device_checked();
     return check_ended();

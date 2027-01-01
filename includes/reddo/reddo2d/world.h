@@ -163,6 +163,19 @@ typedef struct
     embed_i32 weather_left;
 } Reddo2dScreen;
 
+// A sound that a step of the world starts or changes: its kind, a code of REDDO2D_AUDIO_*, its deck, and the sound of a
+// play. Then its volume, its pitch and its balance, in 16.16, and the steps of its fade
+typedef struct
+{
+    unsigned int kind;
+    unsigned int deck;
+    unsigned int sound;
+    embed_i32 volume;
+    embed_i32 pitch;
+    embed_i32 balance;
+    embed_i32 steps;
+} Reddo2dSoundOrder;
+
 // The parts of a picture that change by themselves: its place, its scale, its opacity and its tint. Then come the
 // places of their values. Those are the place and the scale across and down, the opacity, and the four parts of the
 // tint
@@ -383,7 +396,7 @@ typedef struct
     unsigned int ended;
     unsigned long long step;
     unsigned int sounds_played;
-    unsigned int sound_played[REDDO2D_SOUNDS_PLAYED];
+    Reddo2dSoundOrder sound_played[REDDO2D_SOUNDS_PLAYED];
     unsigned int keys;
     char key[REDDO2D_KEYS][REDDO2D_CHAIN_BYTES];
     embed_u64 key_down;

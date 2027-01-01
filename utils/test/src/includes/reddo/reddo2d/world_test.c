@@ -434,7 +434,8 @@ static void sounds_checked(void)
                    (s_sounds.sounds_played == 0u),
                "the world begins with no sound");
     stepped(&s_sounds, 1u, 1u);
-    check_that((s_sounds.sounds_played == 2u) && (s_sounds.sound_played[0] == 1u) && (s_sounds.sound_played[1] == 0u),
+    check_that((s_sounds.sounds_played == 2u) && (s_sounds.sound_played[0].sound == 1u) &&
+                   (s_sounds.sound_played[1].sound == 0u),
                "a step keeps the sounds that it plays, in their order");
     stepped(&s_sounds, 1u, 1u);
     check_that(s_sounds.sounds_played == 0u, "the next step starts with no sound");
@@ -442,7 +443,7 @@ static void sounds_checked(void)
                        s_cell_sounds, EMBED_SIZEOF(s_cell_sounds)) == REDDO2D_NAME_UNKNOWN,
                "a sound that the game does not name stops the read");
     check_that(read_of("game sounds\nview 32 24\nsound hit hit.wav\nstep audio_play_sound(hit hit)\n", &s_game_sounds,
-                       s_cell_sounds, EMBED_SIZEOF(s_cell_sounds)) == REDDO2D_WORD_COUNT,
+                       s_cell_sounds, EMBED_SIZEOF(s_cell_sounds)) == REDDO2D_NUMBER,
                "an action with two sounds stops the read");
 }
 

@@ -2,13 +2,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // sound_file.c: the first bytes of a file say its format. A WAV file goes to the read of audio.h. An MP3 file and an
 // OGG file go through their decoder first, whose samples lie in a cell of the temporary tier. Each read counts the
-// frames before one cell at that count takes them, and the cell of the file goes back
+// frames before one cell at that count takes them, and the cell of the file goes back.
+//
+// The loop of a sound comes from the chunk `smpl` of a WAV file. In an OGG file, it comes from the comments LOOPSTART
+// and LOOPLENGTH, which RPG Maker reads too
 #include "sound_file.h"
 #include "game_files.h"
+#include "statement.h"
 
+#include "cellularum_laboro/cellularum_laboro.h"
 #include "formats/mp3/mp3.h"
 #include "formats/ogg/ogg.h"
 #include "memoria_operor/memoria_operor.h"
+
+// the first bytes of an OGG file that can hold its comments, and the digits of a number there
+#define SOUND_COMMENT_BYTES 65536u
+#define SOUND_DIGITS 10u
 
 // The read of audio.h gives AUDIO_TOO_LARGE for a sound past AUDIO_FRAMES_MOST. Each other refusal is a file that the
 // read does not take
@@ -124,6 +133,90 @@ static unsigned int sound_read(const Reddo2dSoundFileCfg *args, const unsigned c
     return sound_coded_read(args, text, length, is_ogg);
 }
 
+// The first place of the `wide` bytes at `name` in the `most` bytes at `bytes`, EMBED_NULL where they are not there.
+// The bytes of a file can have a 0 before the name. Thus the search goes from each first byte of the name to the next
+// one
+static const char *sound_name_found(const char *bytes, embed_word most, const char *name, embed_word wide)
+{
+    embed_word at = 0u;
+    while ((at + wide) <= most)
+    {
+        // the first byte of a name is a letter, or a byte below 128
+        const char *const first = EMBED_CALL(memor.chr, MemoriaCfg, .src = bytes + at, .val = (unsigned char)name[0],
+                                             .bytes = ((most - at) - wide) + 1u);
+        if (first == EMBED_NULL)
+        {
+            return EMBED_NULL;
+        }
+        if (EMBED_CALL(memor.cmp, MemoriaCfg, .src = first, .other = name, .bytes = wide) == 0)
+        {
+            return first;
+        }
+        at = (embed_word)(first - bytes) + 1u;
+    }
+    return EMBED_NULL;
+}
+
+// The whole number after the words `name` in the first bytes of the OGG file at `text`, or REDDO2D_NONE where they do
+// not hold it
+static unsigned int sound_comment(const unsigned char *text, unsigned int length, const char *name)
+{
+    const char *const bytes = (const char *)text;
+    const unsigned int most = (length < SOUND_COMMENT_BYTES) ? length : SOUND_COMMENT_BYTES;
+    const embed_word wide = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = 32u);
+    const char *const found = sound_name_found(bytes, most, name, wide);
+    if (found == EMBED_NULL)
+    {
+        return REDDO2D_NONE;
+    }
+    const char *const digits = found + wide;
+    const embed_word left = most - (embed_word)(digits - bytes);
+    const embed_word count = EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = digits,
+                                        .cap = (left < SOUND_DIGITS) ? left : SOUND_DIGITS, .other = "0123456789");
+    double number = 0.0;
+    // the digits are SOUND_DIGITS at most
+    const StatementWord word = {digits, (unsigned int)count};
+    const int read = (count != 0u) && (statement_number(word, &number) == REDDO2D_READ) && (number < 4294967295.0);
+    return read ? (unsigned int)number : REDDO2D_NONE;
+}
+
+// The loop of the file of the `length` bytes at `text` put into the sound of the call, at the rate of its frames. A
+// loop that does not fit the sound leaves it with none
+static void sound_loop_found(const Reddo2dSoundFileCfg *args, const unsigned char *text, unsigned int length)
+{
+    AudioSound *const sound = args->sound_out;
+    embed_u64 start = 0ULL;
+    embed_u64 end = 0ULL;
+    unsigned int rate = 0u;
+    if ((length >= 4u) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = text, .other = "RIFF", .bytes = 4u) == 0))
+    {
+        AudioTold told = {0};
+        (void)EMBED_CALL(audio.wave_told, AudioCfg, .text = text, .length = length, .told = &told);
+        start = told.loop_start;
+        // the end of a loop of a WAV file is its last frame
+        end = (told.loop_end != 0u) ? ((embed_u64)told.loop_end + 1u) : 0u;
+        rate = told.rate;
+    }
+    else if ((length >= 44u) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = text, .other = "OggS", .bytes = 4u) == 0))
+    {
+        const unsigned int from = sound_comment(text, length, "LOOPSTART=");
+        const unsigned int frames = sound_comment(text, length, "LOOPLENGTH=");
+        const int there = (from != REDDO2D_NONE) && (frames != REDDO2D_NONE);
+        start = there ? from : 0u;
+        end = there ? ((embed_u64)from + frames) : 0u;
+        // the first packet of a Vorbis file begins at the byte 28, and its rate has 4 bytes from its byte 12 on
+        rate = (unsigned int)text[40] | ((unsigned int)text[41] << 8u) | ((unsigned int)text[42] << 16u) |
+               ((unsigned int)text[43] << 24u);
+    }
+    const unsigned int own = (args->rate != 0u) ? args->rate : AUDIO_RATE;
+    const embed_u64 first = (rate != 0u) ? ((start * own) / rate) : 0u;
+    const embed_u64 past = (rate != 0u) ? ((end * own) / rate) : 0u;
+    const int fits = (first < past) && (past <= sound->count);
+    // a loop inside the sound holds in 32 bits
+    sound->loop_start = fits ? (unsigned int)first : 0u;
+    sound->loop_end = fits ? (unsigned int)past : 0u;
+}
+
 unsigned int reddo2d_sound_file_read(const Reddo2dSoundFileCfg *args)
 {
     *args->sound_out = (AudioSound){0};
@@ -151,6 +244,10 @@ unsigned int reddo2d_sound_file_read(const Reddo2dSoundFileCfg *args)
                                  (got == size))
                                     ? sound_read(args, text, (unsigned int)size)
                                     : REDDO2D_UNREAD;
+    if (answer == REDDO2D_READ)
+    {
+        sound_loop_found(args, text, (unsigned int)size);
+    }
     g_platform_guard->buf_release(text, args->owner);
     return answer;
 }

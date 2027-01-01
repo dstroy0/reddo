@@ -438,6 +438,25 @@ typedef struct
 #define REDDO2D_WEATHER_SNOW 3u
 // the brightness of a screen with no fade, and the most of a part of a color
 #define REDDO2D_SCREEN_FULL 255
+// An action of a deck of the mixer, or of the sounds with no deck, whose kind is its place. `second_object` is the
+// deck. The object is the sound of a play, and `steps` is the time of its fade. The box of a play has the volume, the
+// pitch and the balance, in 16.16. An `audio_play_sound` has them too
+#define REDDO2D_VERB_AUDIO 32u
+#define REDDO2D_AUDIO_KEEP 0u
+#define REDDO2D_AUDIO_PLAY 1u
+#define REDDO2D_AUDIO_RESUME 2u
+#define REDDO2D_AUDIO_STOP 3u
+#define REDDO2D_AUDIO_VOLUME 4u
+#define REDDO2D_AUDIO_KINDS 5u
+#define REDDO2D_AUDIO_VALUE_VOLUME 0u
+#define REDDO2D_AUDIO_VALUE_PITCH 1u
+#define REDDO2D_AUDIO_VALUE_BALANCE 2u
+// the decks of a game: no deck, the music, the ambience and the jingle
+#define REDDO2D_DECK_NONE 0u
+#define REDDO2D_DECK_MUSIC 1u
+#define REDDO2D_DECK_AMBIENCE 2u
+#define REDDO2D_DECK_JINGLE 3u
+#define REDDO2D_DECKS 4u
 // A change of a picture over the room, whose kind is the place of the action. Its object is the place of the picture,
 // from 0. The first values are a place, a scale, an opacity, the degrees of a turn in each step, or a code. The box has
 // the parts of a tint in 16.16. `steps` and `ease` say how the picture goes there

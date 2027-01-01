@@ -659,7 +659,16 @@ void reddo2d_world_digest(const Reddo2dWorldCfg *args)
     blake3_taken(&hash, &world->ragdolls_down, EMBED_SIZEOF(world->ragdolls_down));
     blake3_taken(&hash, world->plant_place, EMBED_SIZEOF(world->plant_place));
     blake3_taken(&hash, world->reaches_planted, EMBED_SIZEOF(world->reaches_planted));
-    blake3_taken(&hash, world->sound_played, (unsigned long long)world->sounds_played * EMBED_SIZEOF(unsigned int));
+    for (unsigned int at = 0u; at < world->sounds_played; at += 1u)
+    {
+        // a sound that plays once as its file has it gives its place alone, and another one gives each of its values
+        const Reddo2dSoundOrder *const order = &world->sound_played[at];
+        const int plain = (order->kind == REDDO2D_AUDIO_PLAY) && (order->deck == REDDO2D_DECK_NONE) &&
+                          (order->volume == REDDO2D_FIXED(1)) && (order->pitch == REDDO2D_FIXED(1)) &&
+                          (order->balance == 0);
+        blake3_taken(&hash, &order->sound, EMBED_SIZEOF(order->sound));
+        blake3_taken(&hash, order, plain ? 0u : EMBED_SIZEOF(*order));
+    }
     blake3_taken(&hash, &world->step, EMBED_SIZEOF(world->step));
     embed_u32 *turned[WORLD_TURN_COLUMNS];
     world_turn_columns(world, turned);

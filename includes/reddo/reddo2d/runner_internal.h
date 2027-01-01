@@ -52,6 +52,11 @@ Reddo2dLook runner_look(const Reddo2dScreen *screen);
 void runner_weather_put(Reddo2dRunner *runner, CompositorRect box);
 // the pictures of the world of `runner` on the box `clip` of its picture (runner_picture.c)
 void runner_pictures_put(Reddo2dRunner *runner, CompositorRect clip);
+// The sounds that the last step of the world of `runner` started or changed, put into its mixer. With `quiet` at 1,
+// only those of the decks go there (runner_sound.c)
+void runner_sounds_put(Reddo2dRunner *runner, int quiet);
+// each voice of the mixer of `runner` stopped, as its world begins again (runner_sound.c)
+void runner_sounds_stopped(Reddo2dRunner *runner);
 // The screen of the world of `runner` on the box `box` of its picture, which has the room alone. That is the tint, the
 // weather, the pictures, the flash and the fade
 void runner_screen_put(Reddo2dRunner *runner, CompositorRect box);

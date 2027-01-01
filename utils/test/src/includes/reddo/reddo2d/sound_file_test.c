@@ -156,6 +156,52 @@ static void files_checked(void)
     }
 }
 
+// The comments of each OGG file of the samples take the place of a loop from the frame 9 on over 90 frames. The two
+// comments have as many bytes as the ones that the file came with
+static void loops_checked(void)
+{
+    static const char s_head[] = "\003vorbis";
+    static const char s_comments[] = "\000\000\000\000\002\000\000\000\013\000\000\000LOOPSTART=9"
+                                     "\015\000\000\000LOOPLENGTH=90";
+    char path[PATH_MAX_LEN];
+    int fits = 1;
+    unsigned int files = 0u;
+    for (unsigned int own = 0u; own < 4u; own += 1u)
+    {
+        const CheckSound *const sound = &s_sounds[own];
+        const unsigned int length = file_made(sound);
+        // the packet of the comments begins in the first bytes of the file, and no other place there has its first 7
+        // bytes
+        unsigned char *found = EMBED_NULL;
+        for (unsigned int at = 0u; (found == EMBED_NULL) && (at < 200u) && ((at + 47u) <= length); at += 1u)
+        {
+            const int there = EMBED_CALL(memor.cmp, MemoriaCfg, .src = s_file + at, .other = s_head, .bytes = 7u) == 0;
+            found = there ? (s_file + at) : found;
+        }
+        if (found == EMBED_NULL)
+        {
+            continue;
+        }
+        files += 1u;
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = found + 7u, .src = s_comments, .bytes = EMBED_SIZEOF(s_comments) - 1u);
+        path_of("loop", path);
+        (void)platform_file_written(path, s_file, length);
+        AudioSound out = {0};
+        void *cell = EMBED_NULL;
+        const unsigned int answer = EMBED_CALL(reddo2d_sound_file.read, Reddo2dSoundFileCfg, .path = path,
+                                               .sound_out = &out, .cell_out = &cell, .owner = g_view_owner);
+        // the rates of the samples are far below the range of the product
+        const unsigned int start = (9u * AUDIO_RATE) / sound->rate;
+        const unsigned int end = (99u * AUDIO_RATE) / sound->rate;
+        fits = fits && (answer == REDDO2D_READ) && (out.loop_start == start) && (out.loop_end == end);
+        if (cell != EMBED_NULL)
+        {
+            g_platform_guard->buf_release(cell, g_view_owner);
+        }
+    }
+    check_that(fits && (files == 2u), "the comments of an OGG file give its loop at the rate of the mixer");
+}
+
 static void refusals_checked(void)
 {
     char path[PATH_MAX_LEN];
@@ -196,6 +242,7 @@ int program_main(int word_count, char **words)
     check_folder("sound_file", s_root);
     decoders_checked();
     files_checked();
+    loops_checked();
     refusals_checked();
     return check_ended();
 }

@@ -123,7 +123,8 @@ These actions name no instance.
 | `room.goto(<map>)` | the game goes to the room of the map |
 | `screen.fade_out`, `screen.fade_in`, `screen.tint`, `screen.flash`, `screen.shake`, `screen.weather` | changes of [the whole screen](game_screen.md) |
 | `picture.<n>.show`, and `.move`, `.scale`, `.fade`, `.tint`, `.turn`, `.origin`, `.blend`, `.erase` | a [picture over the room](game_pictures.md) |
-| `audio_play_sound(<sound>)` | the sound plays once from its start |
+| `audio_play_sound(<sound> [<volume> [<pitch> [<balance>]]])` | the sound plays once from its start |
+| `music.play(<sound>)`, `ambience.play(<sound>)`, `jingle.play(<sound>)`, and `.volume`, `.stop`, `.keep`, `.resume` | the [music and the sounds of a place](game_format.md#sounds) |
 | `cutscene.start(<cutscene>)` | the [cutscene](game_cutscenes.md) starts, with `self` as its `self` |
 | `cutscene.stop(<cutscene>)` | each run of the cutscene ends |
 | `wait`, `cutscene.call`, `input_number` | actions of [a cutscene](game_cutscenes.md) alone |

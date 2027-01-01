@@ -472,6 +472,7 @@ void reddo2d_runner_rewound(const Reddo2dRunnerCfg *args)
     (void)EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &runner->world, .game = &play->game,
                      .sprites = play->scene.sprites, .sprites_count = play->scene.sprites_count,
                      .maps = (play->game.count.maps != 0u) ? play->map_list : EMBED_NULL);
+    runner_sounds_stopped(runner);
     runner->pads = (Reddo2dPads){0};
     // the next draw makes the whole picture, as the world has no change to tell
     runner->view_width = 0;
@@ -530,14 +531,7 @@ unsigned int reddo2d_runner_stepped(const Reddo2dRunnerCfg *args)
         runner->profile->ns[REDDO2D_PROFILE_FRAME] += took;
     }
     EMBED_CALL(reddo2d_pad.ticked, Reddo2dPadCfg, .pads = &runner->pads);
-    // a full ring drops a sound, and the step goes on
-    const int sounds = (runner->device.open != 0u) && (runner->quiet == 0u);
-    const unsigned int count = sounds ? runner->world.sounds_played : 0u;
-    for (unsigned int at = 0u; at < count; at += 1u)
-    {
-        (void)EMBED_CALL(audio.played, AudioCfg, .mixer = &runner->mixer, .sound = runner->world.sound_played[at],
-                         .gain = AUDIO_GAIN_ONE);
-    }
+    runner_sounds_put(runner, runner->quiet != 0u);
     runner->steps += 1u;
     return ended;
 }

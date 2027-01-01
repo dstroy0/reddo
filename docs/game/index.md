@@ -17,7 +17,7 @@ sounds, and a font. No program code is necessary.
 | The portraits and the titles | `picture.1.show` | [pictures](../reference/game_pictures.md) |
 | The characters on a grid | `move`, `turn`, `jump` | [walks from cell to cell](walks.md) |
 | The light | `light`, `blend_style` | [lights](lights.md) |
-| The sounds | `sound` | [sounds](sounds.md) |
+| The sounds and the music | `sound`, `music.play` | [sounds and music](sounds.md) |
 | The texts | `font`, `draw_gui` | [texts and bars](texts.md) |
 | The bodies | `ragdoll`, `strength`, `density` | [physics and ragdolls](physics.md) |
 

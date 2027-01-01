@@ -256,16 +256,16 @@ unsigned int game_world_read(const Reddo2dGame *game, const Reddo2dRule *rule, c
         break;
     case REDDO2D_VERB_VIEW_FOLLOW:
     case REDDO2D_VERB_ROOM_GOTO:
-    case REDDO2D_VERB_AUDIO_PLAY_SOUND:
         if (count != 1u)
         {
             return REDDO2D_WORD_COUNT;
         }
         action->object = game_named(game, chain->argument[0],
-                                    (action->verb == REDDO2D_VERB_ROOM_GOTO)          ? REDDO2D_GAME_MAP
-                                    : (action->verb == REDDO2D_VERB_AUDIO_PLAY_SOUND) ? REDDO2D_GAME_SOUND
-                                                                                      : REDDO2D_GAME_OBJECT);
+                                    (action->verb == REDDO2D_VERB_ROOM_GOTO) ? REDDO2D_GAME_MAP : REDDO2D_GAME_OBJECT);
         return (action->object != REDDO2D_NONE) ? REDDO2D_READ : REDDO2D_NAME_UNKNOWN;
+    case REDDO2D_VERB_AUDIO_PLAY_SOUND:
+    case REDDO2D_VERB_AUDIO:
+        return game_sound_read(game, chain, action);
     case REDDO2D_VERB_PICTURE:
         return game_picture_read(game, rule, chain, action);
     case REDDO2D_VERB_SCREEN:

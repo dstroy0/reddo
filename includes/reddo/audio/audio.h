@@ -12,6 +12,9 @@
 // The mix adds AUDIO_LANES samples at a time where the compiler has vectors, and its scalar form gives the same bits
 // (audio_wave.c, audio_mix.c). The device of each system is a body of its own (audio_device.h).
 //
+// A voice can play on a deck, as the music of a game does. A deck plays one sound at a time, and a new one takes the
+// place of the old one. Later orders name the deck to fade its voice, to stop it, or to keep its place.
+//
 // The mixer has a state, one word that the thread of the game writes and the thread of the device reads. It puts the
 // sounds on, mutes them, or pauses them
 #ifndef AUDIO_H
@@ -34,6 +37,16 @@ typedef struct AudioCfg AudioCfg;
 #define AUDIO_BLOCK 512u
 #define AUDIO_LANES 8u
 
+// The decks of a mixer, from 1 to AUDIO_DECKS. The deck 0 is no deck. Then the pitch of a sound at its own speed, in
+// 16.16, with the least and the most one. Then the frames that a fade goes at one gain, and those of the fade that
+// brings back a deck after it waited
+#define AUDIO_DECKS 16u
+#define AUDIO_PITCH_ONE 65536u
+#define AUDIO_PITCH_LEAST 4096u
+#define AUDIO_PITCH_MOST 1048576u
+#define AUDIO_FADE_STEP 32u
+#define AUDIO_FADE_BACK (AUDIO_RATE / 2u)
+
 // The gain of a voice at full strength, in 1/32768. Then the most frames of a sound, ten minutes
 #define AUDIO_GAIN_ONE 32768
 #define AUDIO_FRAMES_MOST (AUDIO_RATE * 600u)
@@ -54,11 +67,14 @@ typedef struct AudioCfg AudioCfg;
 #define AUDIO_MUTED 1u
 #define AUDIO_PAUSED 2u
 
-// A sound: its frames, each a sample of the left and then of the right, and the count of its frames
+// A sound: its frames, each a sample of the left and then of the right, and the count of its frames. Then the first
+// frame of its loop, and the frame after the last one. A `loop_end` of 0 loops the whole sound
 typedef struct
 {
     const embed_i16 *frames;
     unsigned int count;
+    unsigned int loop_start;
+    unsigned int loop_end;
 } AudioSound;
 
 // The samples that a decoder gives: 16 bits each, the channels of a frame side by side. Then the count of the frames,
@@ -82,30 +98,72 @@ typedef struct
     unsigned int loop_end;
 } AudioTold;
 
-// An order to play the sound `sound` at the gain `gain`, in 1/32768. The balance takes strength from one channel, from
-// -AUDIO_GAIN_ONE for the left channel alone to AUDIO_GAIN_ONE for the right one alone. `filled` is 0, and it makes the
+// The kinds of an order. It plays a sound, or it brings the voice of a deck to another gain. It keeps the place of the
+// voice of a deck, or it plays a deck again from the place that it kept
+#define AUDIO_ORDER_PLAY 0u
+#define AUDIO_ORDER_CHANGE 1u
+#define AUDIO_ORDER_KEEP 2u
+#define AUDIO_ORDER_RESUME 3u
+
+// An order of the kind `kind`. The gain is in 1/32768. The balance takes strength from one channel, from
+// -AUDIO_GAIN_ONE for the left channel alone to AUDIO_GAIN_ONE for the right one alone. `fade` is the count of frames
+// that the gain takes to its goal.
+//
+// A play begins at the frame `start`, at the pitch `pitch`, and it loops where `looped` is 1. While it plays, the voice
+// of the deck `holds` waits. Where `stays` is 1, a sound that its deck plays already goes on, and it takes the gain and
+// the pitch of the order. A change ends its voice at its goal where `stops` is 1. `filled` is 0, and it makes the
 // bytes of an order a power of two, as the ring takes them
 typedef struct
 {
+    unsigned int kind;
     unsigned int sound;
     embed_i32 gain;
     embed_i32 balance;
-    unsigned int filled;
+    unsigned int deck;
+    unsigned int looped;
+    unsigned int pitch;
+    unsigned int fade;
+    unsigned int start;
+    unsigned int holds;
+    unsigned int stops;
+    unsigned int stays;
+    unsigned int filled[4];
 } AudioOrder;
 
-// The mixer: the sounds that its voices play. Then each voice with its sound, its next frame and the gain of each of
-// its channels, and the count of the voices that play. The sum of one pass comes next, then the ring of the orders and
-// its bytes. Then comes the state, an AUDIO_SOUNDING, AUDIO_MUTED or AUDIO_PAUSED. Last is the gain of all voices, in
-// 1/32768
+// A voice: its sound, its next frame, and the part of a frame past it, in 1/65536. Then come its pitch and its deck,
+// and whether it loops, ends at the goal of its fade, and waits now. `holds` is the deck that waits for it, 0 for none.
+// Last are the gain of each of its channels, the goal of each, and the frames left to them. A gain has
+// 1/32768 in steps of 1/256
+typedef struct
+{
+    unsigned int sound;
+    unsigned int at;
+    unsigned int part;
+    unsigned int pitch;
+    unsigned int deck;
+    unsigned int looped;
+    unsigned int stops;
+    unsigned int waited;
+    unsigned int holds;
+    unsigned int left;
+    embed_i32 gain[AUDIO_CHANNELS];
+    embed_i32 goal[AUDIO_CHANNELS];
+} AudioVoice;
+
+// The mixer: the sounds that its voices play, each voice, and the count of the voices that play. Then the voice that
+// each deck kept, and a bit for each deck that kept one. The sum of one pass comes next, with the frames of a voice at
+// another pitch. Then the ring of the orders and its bytes, and the state, an AUDIO_SOUNDING, AUDIO_MUTED or
+// AUDIO_PAUSED. Last is the gain of all voices, in 1/32768
 typedef struct
 {
     const AudioSound *sounds;
     unsigned int sounds_count;
-    unsigned int voice_sound[AUDIO_VOICES];
-    unsigned int voice_at[AUDIO_VOICES];
-    embed_i32 voice_gain[AUDIO_VOICES][AUDIO_CHANNELS];
+    AudioVoice voice[AUDIO_VOICES];
     unsigned int voices;
+    AudioVoice kept[AUDIO_DECKS + 1u];
+    unsigned int kept_bits;
     embed_i32 sum[AUDIO_BLOCK * AUDIO_CHANNELS];
+    embed_i16 pitched[AUDIO_BLOCK * AUDIO_CHANNELS];
     mmgr_ring orders;
     EMBED_ALIGN(8) unsigned char order_bytes[AUDIO_ORDERS * EMBED_SIZEOF(AudioOrder)];
     embed_atomic_u32 state;
@@ -140,11 +198,27 @@ void audio_stated(const AudioCfg *args);
 void audio_loudness(const AudioCfg *args);
 // An order to play the sound `sound` of `mixer` at the gain `gain` and the balance `balance`, put in the ring. A
 // balance of 0 plays both channels at the gain. Only the thread of the game calls this. The answer is AUDIO_READ, or
-// AUDIO_FULL where the ring has no room
+// AUDIO_FULL where the ring has no room.
+//
+// The other fields of a play can stay 0. On the deck `deck`, the sound takes the place of the voice of that deck. With
+// `looped` at 1, it goes round its loop until an order stops it.
+//
+// `pitch` is its speed in 16.16, and 0 is its own one.
+// `fade` is the count of frames that bring it from silence to its gain. It begins at the frame `start`. While it plays,
+// the voice of the deck `holds` waits, and that voice then fades in again. With `stays` at 1, a sound that the deck
+// plays already goes on from its place, and it takes the gain, the balance and the pitch alone
 unsigned int audio_played(const AudioCfg *args);
+// An order that brings the voice of the deck `deck` to the gain `gain` and the balance `balance` in `fade` frames. With
+// `stops` at 1, the voice ends there. The deck 0 means each voice with no deck. The thread and the answer are those of
+// audio_played
+unsigned int audio_changed(const AudioCfg *args);
+// An order that keeps the sound of the deck `deck` with its place, its gain and its pitch. A deck with no voice keeps
+// nothing. Then an order that plays what the deck kept again from that place, with a fade of `fade` frames
+unsigned int audio_kept(const AudioCfg *args);
+unsigned int audio_resumed(const AudioCfg *args);
 // The `count` frames at `out` mixed from each voice of `mixer`, after the orders in the ring start their voices. Only
 // the thread of the device calls this. A sound that ends gives back its voice. Where all voices play, an order takes
-// the voice furthest into its sound
+// the voice with no deck that is furthest into its sound
 void audio_mixed(const AudioCfg *args);
 // audio_mixed one sample at a time, the reference that the lanes match
 void audio_mixed_scalar(const AudioCfg *args);
@@ -169,6 +243,14 @@ struct AudioCfg
     unsigned int state;
     AudioTold *told;
     embed_i32 *wide;
+    unsigned int deck;
+    unsigned int looped;
+    unsigned int pitch;
+    unsigned int fade;
+    unsigned int start;
+    unsigned int holds;
+    unsigned int stops;
+    unsigned int stays;
 };
 
 typedef struct
@@ -185,9 +267,12 @@ typedef struct
     void (*loudness)(const AudioCfg *args);
     unsigned int (*wave_told)(const AudioCfg *args);
     unsigned int (*wave_samples)(const AudioCfg *args);
+    unsigned int (*changed)(const AudioCfg *args);
+    unsigned int (*kept)(const AudioCfg *args);
+    unsigned int (*resumed)(const AudioCfg *args);
 } AudioNs;
 EMBED_TABLE_LAYOUT(AudioNs, wave_counted, wave_read, pcm_counted, pcm_read, mixer_begun, played, mixed, mixed_scalar,
-                   stated, loudness, wave_told, wave_samples);
+                   stated, loudness, wave_told, wave_samples, changed, kept, resumed);
 EMBED_TABLE_STORAGE AudioNs audio EMBED_UNUSED = {
     .wave_counted = audio_wave_counted,
     .wave_read = audio_wave_read,
@@ -201,6 +286,9 @@ EMBED_TABLE_STORAGE AudioNs audio EMBED_UNUSED = {
     .loudness = audio_loudness,
     .wave_told = audio_wave_told,
     .wave_samples = audio_wave_samples,
+    .changed = audio_changed,
+    .kept = audio_kept,
+    .resumed = audio_resumed,
 };
 
 #endif

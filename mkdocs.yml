@@ -124,7 +124,7 @@ nav:
       - Maps: game/maps.md
       - The camera: game/camera.md
       - Lights: game/lights.md
-      - Sounds: game/sounds.md
+      - Sounds and music: game/sounds.md
       - Texts and bars: game/texts.md
       - Physics and ragdolls: game/physics.md
       - The player: game/player.md

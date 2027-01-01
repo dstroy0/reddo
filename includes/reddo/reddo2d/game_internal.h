@@ -200,6 +200,9 @@ int game_verbs_sorted(void);
 StatementWord game_word(const char *text);
 // the place of the thing of the kind `kind` that the terminated `name` names, REDDO2D_NONE where none (game_rule.c)
 unsigned int game_named(const Reddo2dGame *game, const char *name, unsigned int kind);
+// The values of an action of a sound from `chain` into `action`, whose kind and whose deck the read of the verb set.
+// The answer is REDDO2D_READ, or a refusal (game_sound.c)
+unsigned int game_sound_read(const Reddo2dGame *game, const Reddo2dChain *chain, Reddo2dAction *action);
 // The values of an action of a picture of the rule `rule` from `chain` into `action`, whose kind is its place. The
 // answer is REDDO2D_READ, or a refusal (game_picture.c)
 unsigned int game_picture_read(const Reddo2dGame *game, const Reddo2dRule *rule, const Reddo2dChain *chain,
