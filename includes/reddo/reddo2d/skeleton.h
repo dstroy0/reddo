@@ -712,7 +712,8 @@ typedef struct
 } Reddo2dSkeleton;
 
 // The room of each table of the `length` bytes at `text` into `counts_out`. The answer is REDDO2D_READ,
-// REDDO2D_NOT_TEXT for a text with a 0 byte, or REDDO2D_TOO_LARGE for a text or a count past its bound
+// REDDO2D_NOT_TEXT for a text with a 0 byte, or REDDO2D_TOO_LARGE for a text or a count past its bound. It is
+// REDDO2D_NO_CELL for a program with no ruleset of the skeleton
 unsigned int reddo2d_skeleton_counted(const Reddo2dSkeletonCfg *args);
 // The bytes of a cell that holds each table of `counts`, each at the alignment of a double
 unsigned long long reddo2d_skeleton_bytes(const Reddo2dSkeletonCfg *args);

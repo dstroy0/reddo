@@ -29,22 +29,47 @@ _Static_assert(REDDO2D_CONSTRAINT_VALUES <= 32u, "the values of a record must fi
 #define SKELETON_WORDS_UNIT 12u
 #define SKELETON_WORDS_TIMELINE 13u
 #define SKELETON_WORDS_RECORD 14u
-#define SKELETON_WORDS_LINE 15u
+#define SKELETON_WORDS_LIST 15u
 #define SKELETON_WORDS_ORDER 16u
 #define SKELETON_WORDS_WORD 17u
 #define SKELETON_WORDS_TABLES 18u
 
 // the words of SKELETON_WORDS_RECORD after the one of SKELETON_RULES_ATTACHMENT
 #define SKELETON_RECORD_PSD 13u
-#define SKELETON_RECORD_TIMELINES 14u
-#define SKELETON_RECORD_UNITS 15u
+#define SKELETON_RECORD_TIMELINES 23u
+#define SKELETON_RECORD_UNITS 24u
 
-// the words of SKELETON_WORDS_LINE
-#define SKELETON_LINE_VERTICES 0u
-#define SKELETON_LINE_TIME 1u
-#define SKELETON_LINE_ORDER 2u
-#define SKELETON_LINE_DRAWORDER 3u
-#define SKELETON_LINE_EVENT 4u
+// the keys of SKELETON_WORDS_LIST
+#define SKELETON_LIST_UVS 0u
+#define SKELETON_LIST_TRIANGLES 1u
+#define SKELETON_LIST_EDGES 2u
+#define SKELETON_LIST_LENGTHS 3u
+#define SKELETON_LIST_BIND 4u
+#define SKELETON_LIST_VERTICES 5u
+#define SKELETON_LISTS 6u
+
+// the places of the numbers of the head, of its truths after them, and of its texts
+#define SKELETON_HEAD_X 0u
+#define SKELETON_HEAD_Y 1u
+#define SKELETON_HEAD_FPS 2u
+#define SKELETON_HEAD_REFERENCE_SCALE 3u
+#define SKELETON_HEAD_IMAGES_ENABLED 4u
+#define SKELETON_HEAD_AUDIO_ENABLED 5u
+#define SKELETON_HEAD_BLEND_AMOUNTS 6u
+#define SKELETON_HEAD_VALUES 7u
+#define SKELETON_HEAD_IMAGES 0u
+#define SKELETON_HEAD_AUDIO 1u
+#define SKELETON_HEAD_HASH 2u
+#define SKELETON_HEAD_SPINE 3u
+#define SKELETON_HEAD_TEXTS 4u
+
+// the places of the two counts of a layout, and of the values of an animation
+#define SKELETON_LAYOUT_COLUMNS 0u
+#define SKELETON_LAYOUTS 2u
+#define SKELETON_SEQUENCE_START 0u
+#define SKELETON_SEQUENCE_LAYERED 1u
+#define SKELETON_SEQUENCE_EXPORT 2u
+#define SKELETON_SEQUENCE_VALUES 3u
 
 // the numbers of a map of a transform constraint
 #define SKELETON_MAP_NUMBERS 4u
@@ -63,19 +88,36 @@ _Static_assert(REDDO2D_CONSTRAINT_VALUES <= 32u, "the values of a record must fi
 #define SKELETON_RULES_ATTACHMENT 12u
 #define SKELETON_RULES_REGION 13u
 #define SKELETON_RULES_PSD 20u
-#define SKELETON_RULES 21u
+#define SKELETON_RULES_HEAD 21u
+#define SKELETON_RULES_SIZE 22u
+#define SKELETON_RULES_LAYOUT 23u
+#define SKELETON_RULES_ANIMATION 24u
+#define SKELETON_RULES_PLACEHOLDER 25u
+#define SKELETON_RULES_STRINGS 26u
+#define SKELETON_RULES_END 27u
+#define SKELETON_RULES_TIME 28u
+#define SKELETON_RULES_ORDER 29u
+#define SKELETON_RULES 30u
 _Static_assert(REDDO2D_CONSTRAINT_VALUES <= REDDO2D_RULE_VALUES, "the values of a record must fit those of a ruleset");
 
 // The rules of a record, in the tables of the ruleset (rules.h). First are its keys with their count, and then the
-// default of each of its values. Last is the place of the value that each one takes where the text leaves it out
+// default of each of its values. Then comes the place of the value that each one takes where the text leaves it out.
+//
+// `word` is the first word of the line of the record. `list` has the first word of each of its lists, in the order of
+// the SKELETON_LIST_*, EMBED_NULL for one that it does not have
 typedef struct
 {
     const StatementKey *keys;
     unsigned int count;
     const double *defaults;
     const unsigned char *taken;
+    const char *word;
+    const char *list[SKELETON_LISTS];
 } SkeletonRules;
 
+// The ruleset `rules` laid as the one of a skeleton, which the first read of the program does once. The tables of
+// `rules` last as long as the program. The answer is 1, or 0 for a ruleset that is not whole (skeleton_rules.c)
+int skeleton_rules_laid(const Reddo2dRules *rules);
 // whether the program has the ruleset of a skeleton: 1, or 0 (skeleton_rules.c)
 int skeleton_rules_ready(void);
 // the rules of the record `record`, a SKELETON_RULES_* (skeleton_rules.c)
@@ -84,6 +126,11 @@ const SkeletonRules *skeleton_rules(unsigned int record);
 #define SKELETON_RULED(record_) skeleton_rules(record_)->keys, skeleton_rules(record_)->count
 // the tables of words of the skeleton (skeleton_rules.c)
 const StatementWords *skeleton_words(void);
+// The first record whose line begins with the word `word`, a SKELETON_RULES_*, REDDO2D_NONE for none (skeleton_rules.c)
+unsigned int skeleton_statement(StatementWord word);
+// The list that a line with the first word `word` has in an attachment of the type `type`, a SKELETON_LIST_*. A type of
+// REDDO2D_NONE is each type. The answer is REDDO2D_NONE for no list (skeleton_rules.c)
+unsigned int skeleton_list(unsigned int type, StatementWord word);
 
 // A timeline of the ruleset: its word in a file and its key in the program. Then the kind of the record that owns it,
 // and the kinds of a constraint as bits. Then its unit, a REDDO2D_UNIT_*, the count of its curves and the count of its

@@ -221,8 +221,7 @@ unsigned int statement_name_set(char *name, StatementWord word)
     return REDDO2D_READ;
 }
 
-// the row of the key of the word among the keys of the record, EMBED_NULL where none has it
-static const StatementKey *statement_key_found(const StatementRecord *record, StatementWord word)
+const StatementKey *statement_key_found(const StatementRecord *record, StatementWord word)
 {
     for (unsigned int at = 0u; at < record->keys_count; at += 1u)
     {

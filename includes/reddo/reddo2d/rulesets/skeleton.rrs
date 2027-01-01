@@ -7,14 +7,15 @@ rrs 1
 # `attachment` with no type. A row of the kind word with no record of codes is a name.
 #
 # `record words at <key>` gives the codes of the words of the key `<key>`.
+#
+# The word after `at` is the first word of the line of a record in the file. The rows of `head` have a line each, with
+# their word and their value. A `list` is a line of numbers in the body of an attachment.
 ruleset skeleton
 version 1
 
 record head at skeleton
 row x x number default 0
 row y y number default 0
-row width width number default 0
-row height height number default 0
 row fps fps number default 30
 row referenceScale referenceScale number default 100
 row imagesEnabled imagesEnabled truth default true
@@ -24,6 +25,21 @@ row images images text
 row audio audio text
 row hash hash text
 row spine spine text
+
+# the numbers of the size are the words after its name, and the key of each is its place
+record size at size
+row width 0 number
+row height 1 number
+
+record layout at layout
+row columns columns number
+row members members number
+
+record strings at strings
+
+record placeholder at placeholder
+
+record end at end
 
 record bone at bone
 row x x number default 0
@@ -173,6 +189,11 @@ record animation at animation
 row start start number default 0
 row layered layered truth default false
 row export export truth default true
+
+record time at time
+row seconds 0 number
+
+record order at order
 
 record tag at tag
 row from from number
@@ -616,16 +637,26 @@ code tag 10
 code paint 11
 code attachment 12
 code psd 13
-code timelines 14
-code units 15
+code head 14
+code size 15
+code layout 16
+code animation 17
+code placeholder 18
+code strings 19
+code end 20
+code time 21
+code order 22
+code timelines 23
+code units 24
 
-# The first words of the lines of an animation that are no key of a timeline
-record words at animation_line
-code vertices 0
-code time 1
-code order 2
-code draworder 3
-code event 4
+# The number of the key of each list
+record words at list
+code uvs 0
+code triangles 1
+code edges 2
+code lengths 3
+code bind 4
+code vertices 5
 
 # What a line `order` can put in order
 record words at order

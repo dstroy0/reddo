@@ -129,6 +129,32 @@ static const StatementKey s_event_keys[] = {
     {"int", REDDO2D_EVENT_INT, STATEMENT_NUMBER, 0u},       {"float", REDDO2D_EVENT_FLOAT, STATEMENT_NUMBER, 0u},
     {"volume", REDDO2D_EVENT_VOLUME, STATEMENT_NUMBER, 0u}, {"balance", REDDO2D_EVENT_BALANCE, STATEMENT_NUMBER, 0u},
     {"string", REDDO2D_EVENT_STRING, STATEMENT_TEXT, 0u},   {"audio", REDDO2D_EVENT_AUDIO, STATEMENT_TEXT, 0u}};
+static const StatementKey s_head_keys[] = {{"x", SKELETON_HEAD_X, STATEMENT_NUMBER, 0u},
+                                           {"y", SKELETON_HEAD_Y, STATEMENT_NUMBER, 0u},
+                                           {"fps", SKELETON_HEAD_FPS, STATEMENT_NUMBER, 0u},
+                                           {"referenceScale", SKELETON_HEAD_REFERENCE_SCALE, STATEMENT_NUMBER, 0u},
+                                           {"imagesEnabled", SKELETON_HEAD_IMAGES_ENABLED, STATEMENT_TRUTH, 0u},
+                                           {"audioEnabled", SKELETON_HEAD_AUDIO_ENABLED, STATEMENT_TRUTH, 0u},
+                                           {"blendAmounts", SKELETON_HEAD_BLEND_AMOUNTS, STATEMENT_TRUTH, 0u},
+                                           {"images", SKELETON_HEAD_IMAGES, STATEMENT_TEXT, 0u},
+                                           {"audio", SKELETON_HEAD_AUDIO, STATEMENT_TEXT, 0u},
+                                           {"hash", SKELETON_HEAD_HASH, STATEMENT_TEXT, 0u},
+                                           {"spine", SKELETON_HEAD_SPINE, STATEMENT_TEXT, 0u}};
+static const StatementKey s_layout_keys[] = {{"columns", SKELETON_LAYOUT_COLUMNS, STATEMENT_NUMBER, 0u},
+                                             {"members", 1u, STATEMENT_NUMBER, 0u}};
+static const StatementKey s_animation_keys[] = {{"start", SKELETON_SEQUENCE_START, STATEMENT_NUMBER, 0u},
+                                                {"layered", SKELETON_SEQUENCE_LAYERED, STATEMENT_TRUTH, 0u},
+                                                {"export", SKELETON_SEQUENCE_EXPORT, STATEMENT_TRUTH, 0u}};
+static const double s_head_defaults[SKELETON_HEAD_VALUES] = {0.0, 0.0, 30.0, 100.0, 1.0, 0.0, 1.0};
+static const double s_animation_defaults[SKELETON_SEQUENCE_VALUES] = {0.0, 0.0, 1.0};
+// the first word of the line of each record
+static const char *const s_statements[SKELETON_RULES] = {
+    "bone",       "slot",        "ik",         "transform",  "path",       "physics",    "slider",     "event",
+    "event",      "skin",        "tag",        "shape",      "attachment", "attachment", "attachment", "attachment",
+    "attachment", "attachment",  "attachment", "attachment", "psd",        "skeleton",   "size",       "layout",
+    "animation",  "placeholder", "strings",    "end",        "time",       "order"};
+// the lists of each type of an attachment, as bits of the SKELETON_LIST_*
+static const unsigned int s_lists[REDDO2D_ATTACHMENT_PLACEHOLDER] = {0u, 0x30u, 0u, 0x30u, 0x37u, 0u, 0x38u};
 static const StatementKey s_tag_keys[] = {{"from", 0u, STATEMENT_NUMBER, 0u},
                                           {"to", 1u, STATEMENT_NUMBER, 0u},
                                           {"direction", 2u, STATEMENT_WORD, SKELETON_WORDS_DIRECTION}};
@@ -220,10 +246,11 @@ static const char *const s_timeline[] = {
     "sheary", "inherit",   "attachment", "rgba",       "rgb",      "alpha",   "rgba2",  "rgb2",  "draworder",
     "mix",    "position",  "spacing",    "inertia",    "strength", "damping", "mass",   "wind",  "gravity",
     "reset",  "time",      "deform",     "sequence",   "event",    "folder"};
-static const char *const s_record[] = {"bone",       "slot",  "ik",        "transform", "path", "physics",
-                                       "slider",     "event", "keyed",     "skin",      "tag",  "paint",
-                                       "attachment", "psd",   "timelines", "units"};
-static const char *const s_line[] = {"vertices", "time", "order", "draworder", "event"};
+static const char *const s_record[] = {
+    "bone",        "slot",    "ik",    "transform",  "path",  "physics",   "slider", "event",  "keyed",
+    "skin",        "tag",     "paint", "attachment", "psd",   "head",      "size",   "layout", "animation",
+    "placeholder", "strings", "end",   "time",       "order", "timelines", "units"};
+static const char *const s_list[] = {"uvs", "triangles", "edges", "lengths", "bind", "vertices"};
 static const char *const s_order[] = {"bone",    "slot",   "ik",         "transform", "path",
                                       "physics", "slider", "attachment", "deform",    "timeline"};
 static const char *const s_word[] = {"curve", "default"};
@@ -338,7 +365,7 @@ static void words_checked(void)
         CHECK_WORDS(s_inherit), CHECK_WORDS(s_blend),    CHECK_WORDS(s_position), CHECK_WORDS(s_spacing),
         CHECK_WORDS(s_rotate),  CHECK_WORDS(s_type),     CHECK_WORDS(s_shape),    CHECK_WORDS(s_direction),
         CHECK_WORDS(s_curve),   CHECK_WORDS(s_sequence), CHECK_WORDS(s_property), CHECK_WORDS(s_scale),
-        CHECK_WORDS(s_unit),    CHECK_WORDS(s_timeline), CHECK_WORDS(s_record),   CHECK_WORDS(s_line),
+        CHECK_WORDS(s_unit),    CHECK_WORDS(s_timeline), CHECK_WORDS(s_record),   CHECK_WORDS(s_list),
         CHECK_WORDS(s_order),   CHECK_WORDS(s_word)};
     for (unsigned int table = 0u; table < SKELETON_WORDS_TABLES; table += 1u)
     {
@@ -361,6 +388,35 @@ static void defaults_checked(const double *value, const double *expected, unsign
         fits = fits && (value[at] == expected[at]);
     }
     check_that(fits, what);
+}
+
+// the first word of the line of each record, and the lists of each type of an attachment
+static void statements_checked(void)
+{
+    int fits = 1;
+    for (unsigned int at = 0u; at < SKELETON_RULES; at += 1u)
+    {
+        fits = fits && same(skeleton_rules(at)->word, s_statements[at]);
+    }
+    check_that(fits, "the word of each statement");
+    fits = 1;
+    for (unsigned int type = 0u; type < REDDO2D_ATTACHMENT_PLACEHOLDER; type += 1u)
+    {
+        for (unsigned int list = 0u; list < SKELETON_LISTS; list += 1u)
+        {
+            const char *const word = skeleton_rules(SKELETON_RULES_REGION + type)->list[list];
+            const int has = ((s_lists[type] >> list) & 1u) != 0u;
+            fits = fits && ((word != EMBED_NULL) == has) && (!has || same(word, s_list[list]));
+        }
+    }
+    check_that(fits, "the lists of each type of an attachment");
+    keys_checked(SKELETON_RULES_HEAD, STATEMENT_KEYS(s_head_keys), "the keys of the head");
+    keys_checked(SKELETON_RULES_LAYOUT, STATEMENT_KEYS(s_layout_keys), "the keys of a layout");
+    keys_checked(SKELETON_RULES_ANIMATION, STATEMENT_KEYS(s_animation_keys), "the keys of an animation");
+    defaults_checked(skeleton_rules(SKELETON_RULES_HEAD)->defaults, s_head_defaults, SKELETON_HEAD_VALUES,
+                     "the defaults of the head");
+    defaults_checked(skeleton_rules(SKELETON_RULES_ANIMATION)->defaults, s_animation_defaults, SKELETON_SEQUENCE_VALUES,
+                     "the defaults of an animation");
 }
 
 // a skeleton whose records give no value, read by the read of today
@@ -487,35 +543,63 @@ static unsigned int turned(const char *text, unsigned int length, unsigned int *
     return answer;
 }
 
-// A word that only the ruleset changes: a file with it reads, a write has it, and no code changes for it
-static void word_changed(void)
+// the lines of the ruleset that the check changes, and what it puts there
+typedef struct
 {
-    static const char s_added[] = "timeline spin ";
-    static const char s_place[] = "timeline rotate ";
-    static const char s_file[] = "skeleton a\nbone b\nanimation m\ntime 0\nb.spin(deg 10)\nend\n";
-    static char s_text[65536];
-    unsigned int turns = 0u;
-    check_that(turned(s_file, (unsigned int)(EMBED_SIZEOF(s_file) - 1u), &turns) != REDDO2D_READ,
-               "a word that the ruleset does not have is refused");
+    const char *from;
+    const char *to;
+} CheckChange;
+static const CheckChange s_changes[] = {{"row fps fps ", "row rate fps "},
+                                        {"record end at end\n", "record end at close\n"},
+                                        {"record bone at bone\n", "record bone at joint\n"},
+                                        {"record animation at animation\n", "record animation at clip\n"},
+                                        {"record time at time\n", "record time at when\n"},
+                                        {"list vertices vertices\n", "list corners vertices\n"},
+                                        {"timeline rotate ", "timeline spin "}};
+
+// the ruleset of a skeleton with each change of the check, in the order of the file, onto `line`: 1, or 0
+static int changed_put(VerbaLinea *line)
+{
     const BundledFile *found = EMBED_NULL;
     for (unsigned int at = 0u; at < bundled_rulesets_count(); at += 1u)
     {
         found = same(bundled_rulesets()[at].name, "skeleton") ? &bundled_rulesets()[at] : found;
     }
-    const char *const text = (found != EMBED_NULL) ? (const char *)found->text : "";
-    const embed_word size = (found != EMBED_NULL) ? (embed_word)found->size : 0u;
-    const char *const place = EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = text, .cap = size, .other = s_place,
-                                         .other_len = EMBED_SIZEOF(s_place) - 1u);
-    check_that(place != EMBED_NULL, "the ruleset has the turn of a bone");
-    if ((place == EMBED_NULL) || ((size + EMBED_SIZEOF(s_added)) > EMBED_SIZEOF(s_text)))
+    const char *text = (found != EMBED_NULL) ? (const char *)found->text : "";
+    embed_word size = (found != EMBED_NULL) ? (embed_word)found->size : 0u;
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_changes) / EMBED_SIZEOF(s_changes[0])); at += 1u)
     {
+        const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = s_changes[at].from, .cap = 64u);
+        const char *const place = EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = text, .cap = size,
+                                             .other = s_changes[at].from, .other_len = length);
+        check_that(place != EMBED_NULL, s_changes[at].from);
+        if (place == EMBED_NULL)
+        {
+            return 0;
+        }
+        (void)mmgr_line_put_n(line, text, (embed_word)(place - text));
+        mmgr_line_put(line, s_changes[at].to);
+        size -= (embed_word)(place - text) + length;
+        text = place + length;
+    }
+    return mmgr_line_put_n(line, text, size) != 0u;
+}
+
+// Words that only the ruleset changes: a file with them reads, a write has them, and no code changes for them
+static void words_changed(void)
+{
+    static const char s_file[] = "skeleton a\nrate 12\njoint b\nslot b.s\nskin default\nattachment b.s.h boundingbox\n"
+                                 "corners 0 0 8 0 8 8\nclose\nclose\nclip m\nwhen 0\nb.spin(deg 10)\nclose\n";
+    static char s_text[65536];
+    unsigned int turns = 0u;
+    check_that(turned(s_file, (unsigned int)(EMBED_SIZEOF(s_file) - 1u), &turns) != REDDO2D_READ,
+               "words that the ruleset does not have are refused");
+    VerbaLinea line = mmgr_line_over(s_text, EMBED_SIZEOF(s_text));
+    if (!changed_put(&line))
+    {
+        check_that(0, "the ruleset takes each change");
         return;
     }
-    VerbaLinea line = mmgr_line_over(s_text, EMBED_SIZEOF(s_text));
-    (void)mmgr_line_put_n(&line, text, (embed_word)(place - text));
-    mmgr_line_put(&line, s_added);
-    const char *const rest = place + (EMBED_SIZEOF(s_place) - 1u);
-    (void)mmgr_line_put_n(&line, rest, (embed_word)((text + size) - rest));
     // the text of the check has less than 65536 bytes
     const unsigned int length = (unsigned int)line.at;
     static Reddo2dRules s_more;
@@ -533,7 +617,7 @@ static void word_changed(void)
     EMBED_CALL(reddo2d_rules.laid, Reddo2dRulesCfg, .rules = &s_more, .cell = cell);
     answer = EMBED_CALL(reddo2d_rules.read, Reddo2dRulesCfg, .text = s_text, .length = length, .rules = &s_more,
                         .line_out = &refused);
-    check_that((answer == REDDO2D_READ) && skeleton_timelines_laid(&s_more), "the changed ruleset is whole");
+    check_that((answer == REDDO2D_READ) && skeleton_rules_laid(&s_more), "the changed ruleset is whole");
     check_that(turned(s_file, (unsigned int)(EMBED_SIZEOF(s_file) - 1u), &turns) == REDDO2D_READ,
                "a file with the word of the ruleset reads");
     check_that(turns == 1u, "the new word turns the bone as the old one does");
@@ -583,9 +667,10 @@ int program_main(int word_count, char **words)
                  "the keys of a linked mesh, its parent and its skin at their own places");
     keys_checked(SKELETON_RULES_REGION + REDDO2D_ATTACHMENT_PATH, CHECK_KEYS(s_route_keys), "the keys of a path");
     words_checked();
+    statements_checked();
     records_checked();
     timelines_checked();
-    word_changed();
+    words_changed();
     g_platform_guard->buf_release(cell, g_view_owner);
     return check_ended();
 }

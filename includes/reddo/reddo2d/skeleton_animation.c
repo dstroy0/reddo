@@ -531,18 +531,17 @@ static unsigned int skeleton_order_read(SkeletonRead *read, const StatementWord 
 unsigned int skeleton_animation_read(SkeletonRead *read, const StatementWord *words, unsigned int count,
                                      const char *line, unsigned int length)
 {
-    unsigned int first = REDDO2D_NONE;
-    const int named = statement_code(words[0], &skeleton_words()[SKELETON_WORDS_LINE], &first) == REDDO2D_READ;
-    if (named && (first == SKELETON_LINE_VERTICES))
+    // the offsets of a deform key have the line of the vertices of an attachment
+    if (skeleton_list(REDDO2D_NONE, words[0]) == SKELETON_LIST_VERTICES)
     {
         return skeleton_offsets_read(read, words, count);
     }
     read->deform = REDDO2D_NONE;
-    if (named && (first == SKELETON_LINE_TIME))
+    if (statement_word_is(words[0], skeleton_rules(SKELETON_RULES_TIME)->word))
     {
         return skeleton_time_read(read, words, count);
     }
-    if (named && (first == SKELETON_LINE_ORDER))
+    if (statement_word_is(words[0], skeleton_rules(SKELETON_RULES_ORDER)->word))
     {
         return skeleton_order_read(read, words, count, line, length);
     }
@@ -550,12 +549,13 @@ unsigned int skeleton_animation_read(SkeletonRead *read, const StatementWord *wo
     {
         return REDDO2D_NO_HEAD;
     }
-    if (named && (first == SKELETON_LINE_DRAWORDER))
+    if (statement_word_is(words[0], skeleton_timeline_ruled(REDDO2D_TIMELINE_DRAWORDER)->word))
     {
         return skeleton_folder_key(read, words, count);
     }
-    return (named && (first == SKELETON_LINE_EVENT)) ? skeleton_event_key(read, words, count)
-                                                     : skeleton_chain_key(read, words, count, line, length);
+    return statement_word_is(words[0], skeleton_rules(SKELETON_RULES_KEYED)->word)
+               ? skeleton_event_key(read, words, count)
+               : skeleton_chain_key(read, words, count, line, length);
 }
 
 void skeleton_keys_filled(Reddo2dSkeleton *skeleton, unsigned int place)

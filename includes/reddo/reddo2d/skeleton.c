@@ -13,9 +13,6 @@
 #include "platform/platform_pool.h"
 #include "skeleton_internal.h"
 
-// the words of the shapes that the count counts, without `path`, which the count counts twice
-static const char *const s_shapes[] = {"line", "quad", "cubic", "dot", "rect", "circle", "ellipse"};
-
 // the room of a table at its count, at most its bound
 static unsigned int skeleton_room(unsigned int count, unsigned int bound)
 {
@@ -27,48 +24,48 @@ static void skeleton_line_counted(const char *line, const StatementWord *words, 
                                   Reddo2dSkeletonCounts *counts)
 {
     const StatementWord first = words[0];
-    const int path = statement_word_is(first, "path");
-    const int linked = path || statement_word_is(first, "ik") || statement_word_is(first, "transform") ||
-                       statement_word_is(first, "physics") || statement_word_is(first, "slider");
-    // the texts of a record lie in its line, after its first word
-    const int texted = path || statement_word_is(first, "event") || statement_word_is(first, "attachment");
     const StatementWord last = words[count - 1u];
+    const unsigned int statement = skeleton_statement(first);
+    const int path = statement == (SKELETON_RULES_IK + REDDO2D_CONSTRAINT_PATH);
+    // a place below the first constraint wraps past the last one
+    const int linked = (statement - SKELETON_RULES_IK) < REDDO2D_CONSTRAINT_KINDS;
+    const int event = statement == SKELETON_RULES_EVENT;
+    const int attached = statement == SKELETON_RULES_ATTACHMENT;
+    // the texts of a record lie in its line, after its first word
+    const int texted = path || event || attached;
     // the line is below REDDO2D_FILE_BYTES, which an unsigned int holds
     counts->strings += texted ? (unsigned int)((last.text + last.length) - first.text) : 0u;
     // a line of `order` goes there whole, with the end of its line and a quote
-    counts->strings += (statement_word_is(first, "order") || statement_word_is(first, "strings"))
+    counts->strings += ((statement == SKELETON_RULES_ORDER) || (statement == SKELETON_RULES_STRINGS))
                            ? (unsigned int)((last.text + last.length) - line) + 2u
                            : 0u;
-    counts->bones += statement_word_is(first, "bone") ? 1u : 0u;
-    counts->slots += statement_word_is(first, "slot") ? 1u : 0u;
-    counts->skins += statement_word_is(first, "skin") ? 1u : 0u;
+    counts->bones += (statement == SKELETON_RULES_BONE) ? 1u : 0u;
+    counts->slots += (statement == SKELETON_RULES_SLOT) ? 1u : 0u;
+    counts->skins += (statement == SKELETON_RULES_SKIN) ? 1u : 0u;
     counts->constraints += linked ? 1u : 0u;
     // a line of `vertices` names the bones of its weights, and a line of `bind` names one bone, as links
-    const int vertices = statement_word_is(first, "vertices") || statement_word_is(first, "bind");
-    const int listed = vertices || statement_word_is(first, "uvs") || statement_word_is(first, "triangles") ||
-                       statement_word_is(first, "lengths") || statement_word_is(first, "edges");
-    counts->links += (linked || vertices || statement_word_is(first, "skin")) ? count : 0u;
+    const unsigned int list = skeleton_list(REDDO2D_NONE, first);
+    const int vertices = (list == SKELETON_LIST_VERTICES) || (list == SKELETON_LIST_BIND);
+    counts->links += (linked || vertices || (statement == SKELETON_RULES_SKIN)) ? count : 0u;
     // a skin placeholder is an attachment with no skin
-    counts->attachments +=
-        (statement_word_is(first, "attachment") || statement_word_is(first, "placeholder")) ? 1u : 0u;
-    counts->numbers += listed ? count : 0u;
-    counts->events += statement_word_is(first, "event") ? 1u : 0u;
-    counts->animations += statement_word_is(first, "animation") ? 1u : 0u;
-    counts->tags += statement_word_is(first, "tag") ? 1u : 0u;
-    counts->psds += statement_word_is(first, "psd") ? 1u : 0u;
+    counts->attachments += (attached || (statement == SKELETON_RULES_PLACEHOLDER)) ? 1u : 0u;
+    counts->numbers += (list != REDDO2D_NONE) ? count : 0u;
+    counts->events += event ? 1u : 0u;
+    counts->animations += (statement == SKELETON_RULES_ANIMATION) ? 1u : 0u;
+    counts->tags += (statement == SKELETON_RULES_TAG) ? 1u : 0u;
+    counts->psds += (statement == SKELETON_RULES_PSD) ? 1u : 0u;
     // A key is an event of an animation, a folder of the draw order, or a chain, which holds a dot. A chain can begin
     // with a name in quotes, or with the kind of its constraint
     const int quoted = first.text != line;
     const int chained =
         quoted || linked ||
         EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = first.text, .cap = first.length, .byte = '.') != EMBED_NULL;
-    const int foldered = statement_word_is(first, "draworder");
-    counts->keys += (statement_word_is(first, "event") || foldered || chained) ? 1u : 0u;
-    counts->shapes += path ? 1u : 0u;
-    for (unsigned int at = 0u; at < (unsigned int)(EMBED_SIZEOF(s_shapes) / EMBED_SIZEOF(s_shapes[0])); at += 1u)
-    {
-        counts->shapes += statement_word_is(first, s_shapes[at]) ? 1u : 0u;
-    }
+    const int keyed = statement_word_is(first, skeleton_rules(SKELETON_RULES_KEYED)->word);
+    const int foldered = statement_word_is(first, skeleton_timeline_ruled(REDDO2D_TIMELINE_DRAWORDER)->word);
+    counts->keys += (keyed || foldered || chained) ? 1u : 0u;
+    unsigned int shape = 0u;
+    counts->shapes +=
+        (statement_code(first, &skeleton_words()[SKELETON_WORDS_SHAPE], &shape) == REDDO2D_READ) ? 1u : 0u;
 }
 
 unsigned int reddo2d_skeleton_counted(const Reddo2dSkeletonCfg *args)
@@ -80,6 +77,10 @@ unsigned int reddo2d_skeleton_counted(const Reddo2dSkeletonCfg *args)
     if (EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = args->text, .cap = args->length) != args->length)
     {
         return REDDO2D_NOT_TEXT;
+    }
+    if (!skeleton_rules_ready())
+    {
+        return REDDO2D_NO_CELL;
     }
     Reddo2dSkeletonCounts counts;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &counts, .val = 0, .bytes = EMBED_SIZEOF(counts));
@@ -536,15 +537,16 @@ unsigned int reddo2d_skeleton_read(const Reddo2dSkeletonCfg *args)
     skeleton->table_length = 0u;
     skeleton->layout_columns = 0u;
     skeleton->layout_members = 0u;
-    skeleton->x = 0.0;
-    skeleton->y = 0.0;
     skeleton->width = 0.0;
     skeleton->height = 0.0;
-    skeleton->fps = 30.0;
-    skeleton->reference_scale = 100.0;
-    skeleton->images_enabled = 1u;
-    skeleton->audio_enabled = 0u;
-    skeleton->blend_amounts = 1u;
+    const double *const head = skeleton_rules(SKELETON_RULES_HEAD)->defaults;
+    skeleton->x = head[SKELETON_HEAD_X];
+    skeleton->y = head[SKELETON_HEAD_Y];
+    skeleton->fps = head[SKELETON_HEAD_FPS];
+    skeleton->reference_scale = head[SKELETON_HEAD_REFERENCE_SCALE];
+    skeleton->images_enabled = (head[SKELETON_HEAD_IMAGES_ENABLED] != 0.0) ? 1u : 0u;
+    skeleton->audio_enabled = (head[SKELETON_HEAD_AUDIO_ENABLED] != 0.0) ? 1u : 0u;
+    skeleton->blend_amounts = (head[SKELETON_HEAD_BLEND_AMOUNTS] != 0.0) ? 1u : 0u;
     SkeletonRead read = {.skeleton = skeleton, .text = args->text, .walk = 1u, .block = SKELETON_TOP};
     unsigned int line = 0u;
     unsigned int answer = skeleton_rules_ready() ? REDDO2D_READ : REDDO2D_NO_CELL;

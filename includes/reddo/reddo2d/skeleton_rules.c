@@ -7,6 +7,8 @@
 // The rules last as long as the program and do not grow. Thus their cell is on the persistent tier. The first call
 // reads them in a job of their ring, and each later call reads the mark that the job left
 #include "base/job_ring/job_ring.h"
+#include "cellularum_laboro/cellularum_laboro.h"
+#include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
 #include "skeleton_internal.h"
 
@@ -32,7 +34,8 @@ static unsigned int ruled_found(unsigned int record)
     const int typed = (record >= SKELETON_RULES_REGION) && (record < SKELETON_RULES_PSD);
     const unsigned int type = typed ? (record - SKELETON_RULES_REGION) : 0u;
     unsigned int name = typed ? SKELETON_RULES_ATTACHMENT : record;
-    name = (record == SKELETON_RULES_PSD) ? SKELETON_RECORD_PSD : name;
+    // the records from the one of a PSD file on have their names in the same order
+    name = (record >= SKELETON_RULES_PSD) ? (SKELETON_RECORD_PSD + (record - SKELETON_RULES_PSD)) : name;
     if ((name >= names->count) || (type >= types->count))
     {
         return REDDO2D_NONE;
@@ -42,19 +45,29 @@ static unsigned int ruled_found(unsigned int record)
                       .type = typed ? types->words[type] : whole);
 }
 
-// the ruleset read into its cell, and each record found there, once for the program
-static void ruled_filled(void *context)
+// the first word of each list of the record `record` into `ruled`, at the number of its key
+static void ruled_lists_put(const Reddo2dRuleRecord *record, SkeletonRules *ruled)
 {
-    (void)context;
-    if (EMBED_CALL(embed_atomic_word_table.load, EmbedAtomicWordLoadCfg, .word = &s_filled) != 0u)
+    const StatementWords *const lists = &s_rules.words[SKELETON_WORDS_LIST];
+    for (unsigned int at = record->first_rule; at < (record->first_rule + record->rules); at += 1u)
     {
-        return;
+        const Reddo2dRule *const rule = &s_rules.rules[at];
+        for (unsigned int key = 0u; (rule->statement == REDDO2D_RULE_LIST) && (key < SKELETON_LISTS); key += 1u)
+        {
+            const embed_word length =
+                EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = rule->key, .cap = REDDO2D_RULE_BYTES);
+            // the length of a word of a ruleset is below REDDO2D_RULE_BYTES
+            const StatementWord own = {.text = rule->key, .length = (unsigned int)length};
+            const int same = (key < lists->count) && statement_word_is(own, lists->words[key]);
+            ruled->list[key] = same ? rule->member : ruled->list[key];
+        }
     }
-    void *cell = EMBED_NULL;
-    unsigned int line = 0u;
-    int whole = EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = "skeleton", .rules = &s_rules,
-                           .owner = g_program_owner, .cell_out = &cell, .line_out = &line, .kept = 1) == REDDO2D_READ;
-    whole = whole && (s_rules.words_count >= SKELETON_WORDS_TABLES);
+}
+
+int skeleton_rules_laid(const Reddo2dRules *rules)
+{
+    s_rules = *rules;
+    int whole = s_rules.words_count >= SKELETON_WORDS_TABLES;
     for (unsigned int at = 0u; whole && (at < SKELETON_WORDS_TABLES); at += 1u)
     {
         whole = s_rules.words[at].count != 0u;
@@ -69,19 +82,39 @@ static void ruled_filled(void *context)
             s_ruled[at] = (SkeletonRules){.keys = &s_rules.keys[record->first_key],
                                           .count = record->keys,
                                           .defaults = &s_rules.defaults[(embed_word)found * REDDO2D_RULE_VALUES],
-                                          .taken = &s_rules.taken[(embed_word)found * REDDO2D_RULE_VALUES]};
+                                          .taken = &s_rules.taken[(embed_word)found * REDDO2D_RULE_VALUES],
+                                          .word = record->at};
+            ruled_lists_put(record, &s_ruled[at]);
         }
     }
     whole = whole && skeleton_timelines_laid(&s_rules);
-    if (whole)
+    // with no whole ruleset no record has a key
+    for (unsigned int at = 0u; !whole && (at < SKELETON_RULES); at += 1u)
+    {
+        s_ruled[at] = (SkeletonRules){.defaults = s_no_defaults, .taken = s_no_taken, .word = ""};
+    }
+    return whole;
+}
+
+// the ruleset read into its cell and laid, once for the program
+static void ruled_filled(void *context)
+{
+    (void)context;
+    if (EMBED_CALL(embed_atomic_word_table.load, EmbedAtomicWordLoadCfg, .word = &s_filled) != 0u)
+    {
+        return;
+    }
+    Reddo2dRules rules;
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = &rules, .val = 0, .bytes = EMBED_SIZEOF(rules));
+    void *cell = EMBED_NULL;
+    unsigned int line = 0u;
+    (void)EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = "skeleton", .rules = &rules,
+                     .owner = g_program_owner, .cell_out = &cell, .line_out = &line, .kept = 1);
+    // a ruleset that does not read has no words, and the lay refuses it
+    if (skeleton_rules_laid(&rules))
     {
         EMBED_CALL(embed_atomic_word_table.store, EmbedAtomicWordStoreCfg, .word = &s_filled, .value = 1u);
         return;
-    }
-    // with no whole ruleset no record has a key
-    for (unsigned int at = 0u; at < SKELETON_RULES; at += 1u)
-    {
-        s_ruled[at] = (SkeletonRules){.defaults = s_no_defaults, .taken = s_no_taken};
     }
     if (cell != EMBED_NULL)
     {
@@ -114,6 +147,37 @@ const StatementKey *skeleton_record_laid(unsigned int record, unsigned int *coun
 const StatementWords *skeleton_words(void)
 {
     return skeleton_rules_ready() ? s_rules.words : s_no_words;
+}
+
+unsigned int skeleton_statement(StatementWord word)
+{
+    unsigned int at = 0u;
+    while (skeleton_rules_ready() && (at < SKELETON_RULES) && !statement_word_is(word, s_ruled[at].word))
+    {
+        at += 1u;
+    }
+    return ((at < SKELETON_RULES) && skeleton_rules_ready()) ? at : REDDO2D_NONE;
+}
+
+unsigned int skeleton_list(unsigned int type, StatementWord word)
+{
+    const int every = type == REDDO2D_NONE;
+    const unsigned int first = every ? SKELETON_RULES_REGION : (SKELETON_RULES_REGION + type);
+    const unsigned int end = every ? SKELETON_RULES_PSD : (first + 1u);
+    // with no ruleset the records have no list
+    (void)skeleton_rules_ready();
+    for (unsigned int at = first; at < end; at += 1u)
+    {
+        const SkeletonRules *const ruled = &s_ruled[at];
+        for (unsigned int list = 0u; list < SKELETON_LISTS; list += 1u)
+        {
+            if ((ruled->list[list] != EMBED_NULL) && statement_word_is(word, ruled->list[list]))
+            {
+                return list;
+            }
+        }
+    }
+    return REDDO2D_NONE;
 }
 
 const char *skeleton_word(unsigned int word)

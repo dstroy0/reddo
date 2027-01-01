@@ -256,36 +256,28 @@ static unsigned int skeleton_bind_read(SkeletonRead *read, const StatementWord *
     return ((scale > SKELETON_BIND_LEAST) || (scale < -SKELETON_BIND_LEAST)) ? REDDO2D_READ : REDDO2D_RANGE;
 }
 
-// A statement of the body of an attachment with vertices. A mesh takes `uvs`, `triangles` and `edges`. A path takes
-// `lengths`. Each takes `bind`, and `vertices` with weights or without. Each line of `vertices` has weights where its
-// third word is no number, and all the lines of one attachment agree. The answer is REDDO2D_READ, REDDO2D_NONE for a
-// statement that is no part of the body, or a refusal
+// A statement of the body of an attachment with vertices, which takes the lists that the ruleset gives its type. The
+// vertices have weights or none. Each line of `vertices` has weights where its third word is no number, and all the
+// lines of one attachment agree. The answer is REDDO2D_READ, REDDO2D_NONE for a statement that is no part of the body,
+// or a refusal
 static unsigned int skeleton_mesh_read(SkeletonRead *read, const StatementWord *words, unsigned int count)
 {
     Reddo2dAttachment *const attachment = &read->skeleton->attachments[read->attachment];
-    const int mesh = attachment->type == REDDO2D_ATTACHMENT_MESH;
-    if (mesh && statement_word_is(words[0], "uvs"))
+    switch (skeleton_list(attachment->type, words[0]))
     {
+    case SKELETON_LIST_UVS:
         return skeleton_run_put(read, words, count, &attachment->first_uv, &attachment->uvs);
-    }
-    if (mesh && statement_word_is(words[0], "triangles"))
-    {
+    case SKELETON_LIST_TRIANGLES:
         return skeleton_run_put(read, words, count, &attachment->first_triangle, &attachment->triangles);
-    }
-    if (mesh && statement_word_is(words[0], "edges"))
-    {
+    case SKELETON_LIST_EDGES:
         return skeleton_run_put(read, words, count, &attachment->first_edge, &attachment->edges);
-    }
-    if ((attachment->type == REDDO2D_ATTACHMENT_PATH) && statement_word_is(words[0], "lengths"))
-    {
+    case SKELETON_LIST_LENGTHS:
         return skeleton_run_put(read, words, count, &attachment->first_length, &attachment->lengths);
-    }
-    if (statement_word_is(words[0], "bind"))
-    {
+    case SKELETON_LIST_BIND:
         return skeleton_bind_read(read, words, count);
-    }
-    if (!statement_word_is(words[0], "vertices"))
-    {
+    case SKELETON_LIST_VERTICES:
+        break;
+    default:
         return REDDO2D_NONE;
     }
     double probe = 0.0;

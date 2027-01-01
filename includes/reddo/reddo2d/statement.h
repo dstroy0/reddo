@@ -124,6 +124,8 @@ EMBED_INLINE embed_i32 statement_fixed_whole(embed_i32 fixed)
 unsigned int statement_truth(StatementWord word, double *value);
 unsigned int statement_color(StatementWord word, unsigned int digits, double *value);
 unsigned int statement_code(StatementWord word, const StatementWords *table, unsigned int *code);
+// the row of the key of the word among the keys of the record, EMBED_NULL where none has it
+const StatementKey *statement_key_found(const StatementRecord *record, StatementWord word);
 // The word into `name` of REDDO2D_CHAIN_BYTES, 0 after its end: REDDO2D_READ, or REDDO2D_TEXT_LONG
 unsigned int statement_name_set(char *name, StatementWord word);
 // The `count` words at `words` read as keys and values into `record`, with each key at most once. `text` is the text
