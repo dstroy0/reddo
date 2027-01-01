@@ -205,6 +205,7 @@
    { "name": "Layer 1", "opacity": 255, "blendMode": "normal" },
    { "name": "pool", "opacity": 255, "blendMode": "normal" },
    { "name": "figure", "opacity": 255, "blendMode": "normal" },
+   { "name": "cuts", "opacity": 255, "blendMode": "normal" },
    { "name": "drops", "opacity": 255, "blendMode": "normal" },
    { "name": "splashes", "opacity": 255, "blendMode": "normal" }
   ],
