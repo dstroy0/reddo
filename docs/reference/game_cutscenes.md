@@ -189,7 +189,7 @@ key.Right.down open_door.number.equal(0) hero.x.add(2)
 - A run ends with its `self`. It stays where it is while its `self` is not active.
 - A run with no `self` goes on in the next room, after `room.goto`. The room changes at the end of the step of the game.
   Thus put a `wait(1)` after it, before you name an instance of the new room.
-- A `while` with no wait takes 10000 steps in one step of the game at most, and it goes on in the next one. Thus the game
+- A `while` with no wait takes 100000 steps in one step of the game at most, and it goes on in the next one. Thus the game
   does not stop.
 - 64 cutscenes run at once. A start past that does nothing. A cutscene can call through 99 others.
 

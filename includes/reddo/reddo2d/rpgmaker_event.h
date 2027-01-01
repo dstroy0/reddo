@@ -37,8 +37,12 @@ typedef struct Reddo2dRpgmakerEventCfg Reddo2dRpgmakerEventCfg;
 #define REDDO2D_RPGMAKER_TILES 7u
 // one past the greatest number of an actor or of a class
 #define REDDO2D_RPGMAKER_ACTORS 1000u
-// the kinds of a thing that the party has a count of
-#define REDDO2D_RPGMAKER_THINGS 3u
+// the places where an actor wears a thing, for a project whose count the caller does not give
+#define REDDO2D_RPGMAKER_SLOTS 5u
+// the files of the things of a project: the items, the weapons, the armors and the states
+#define REDDO2D_RPGMAKER_FILES 4u
+// the end of the name of the count that the party has of a thing, as `items[7].held`
+#define REDDO2D_RPGMAKER_HELD "].held"
 
 // an asset that a line names: its kind, and its name as the project has it
 typedef struct
@@ -47,9 +51,10 @@ typedef struct
     char name[REDDO2D_CHAIN_BYTES];
 } Reddo2dRpgmakerAsset;
 
-// What the lines of a project name. `things` has a bit for each item, each weapon and each armor. `gold`, `timer` and
-// `party` are 1 where a line has them. It has a bit for each switch and each variable, and one for each self switch of
-// the events of the map.
+// What the lines of a project name. `files` has a bit for each of reddo2d_rpgmaker_files that a
+// line asks for. `heads` has a bit for each group of keys that has its array, and `keys` the next place in each group.
+// `gold`, `timer` and `party` are 1 where a line has them. It has a bit for each switch and each variable, and one for
+// each self switch of the events of the map.
 //
 // `actors` is 1 where a line changes or asks for an actor. `classes` is one past the greatest
 // number of a class of the project. `marks` are the lines that the ruleset gave, and `errs` the things that it has no
@@ -59,7 +64,9 @@ typedef struct
     embed_u32 switches[REDDO2D_RPGMAKER_WORDS(REDDO2D_RPGMAKER_NUMBERS)];
     embed_u32 variables[REDDO2D_RPGMAKER_WORDS(REDDO2D_RPGMAKER_NUMBERS)];
     embed_u32 selves[REDDO2D_RPGMAKER_WORDS(REDDO2D_RPGMAKER_EVENTS * REDDO2D_RPGMAKER_SELVES)];
-    embed_u32 things[REDDO2D_RPGMAKER_THINGS][REDDO2D_RPGMAKER_WORDS(REDDO2D_RPGMAKER_NUMBERS)];
+    unsigned int files;
+    unsigned int heads;
+    unsigned int keys[REDDO2D_RPGMAKER_FILES];
     unsigned int gold;
     unsigned int timer;
     unsigned int party;
@@ -84,6 +91,15 @@ unsigned int reddo2d_rpgmaker_commons_converted(const Reddo2dRpgmakerEventCfg *a
 // first call gives `used->classes` to the second (rpgmaker_actor.c)
 unsigned int reddo2d_rpgmaker_classes_converted(const Reddo2dRpgmakerEventCfg *args);
 unsigned int reddo2d_rpgmaker_actors_converted(const Reddo2dRpgmakerEventCfg *args);
+// The things of one file of a project, `name`, from its text. It is one of reddo2d_rpgmaker_files, as `weapons` from
+// `Weapons.json`. A game needs each file whose bit is in `used->files`. That is so after the calls of the events, of
+// the classes and of the actors (rpgmaker_actor.c)
+unsigned int reddo2d_rpgmaker_things_converted(const Reddo2dRpgmakerEventCfg *args);
+// the names of those files, in the order of their bits (rpgmaker_rule.c)
+extern const char *const reddo2d_rpgmaker_files[REDDO2D_RPGMAKER_FILES];
+// `slots` is the count of the places where an actor wears a thing, or 0 where the caller does not know it. A project
+// has one less than its `equipTypes`.
+//
 // `currency` is the word of the money of the project, its `currencyUnit`, or EMBED_NULL for one that the caller does
 // not know. `party` is the numbers of the actors of the party at the start, its `partyMembers`, with a blank between
 // two of them.
@@ -100,6 +116,8 @@ struct Reddo2dRpgmakerEventCfg
     unsigned int side;
     const char *currency;
     const char *party;
+    const char *name;
+    unsigned int slots;
     PlatformText *text_out;
     PlatformText *notes_out;
     PlatformText *supp_out;
@@ -114,14 +132,16 @@ typedef struct
     unsigned int (*commons)(const Reddo2dRpgmakerEventCfg *args);
     unsigned int (*classes)(const Reddo2dRpgmakerEventCfg *args);
     unsigned int (*actors)(const Reddo2dRpgmakerEventCfg *args);
+    unsigned int (*things)(const Reddo2dRpgmakerEventCfg *args);
     void (*globals_put)(const Reddo2dRpgmakerEventCfg *args);
 } Reddo2dRpgmakerEventNs;
-EMBED_TABLE_LAYOUT(Reddo2dRpgmakerEventNs, converted, commons, classes, actors, globals_put);
+EMBED_TABLE_LAYOUT(Reddo2dRpgmakerEventNs, converted, commons, classes, actors, things, globals_put);
 EMBED_TABLE_STORAGE Reddo2dRpgmakerEventNs reddo2d_rpgmaker_event EMBED_UNUSED = {
     .converted = reddo2d_rpgmaker_events_converted,
     .commons = reddo2d_rpgmaker_commons_converted,
     .classes = reddo2d_rpgmaker_classes_converted,
     .actors = reddo2d_rpgmaker_actors_converted,
+    .things = reddo2d_rpgmaker_things_converted,
     .globals_put = reddo2d_rpgmaker_globals_put,
 };
 

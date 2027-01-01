@@ -377,9 +377,11 @@ static unsigned int line_value(unsigned int kind, StatementWord rest)
     case REDDO2D_RULE_ITEM:
     case REDDO2D_RULE_WEAPON:
     case REDDO2D_RULE_ARMOR: {
-        const unsigned int front = begins(rest, rpg_things[kind - REDDO2D_RULE_ITEM]);
-        const unsigned int digits = (front != 0u) ? span_of(past(rest, front), JS_DIGITS) : 0u;
-        return (digits != 0u) ? (front + digits) : 0u;
+        const unsigned int name = begins(rest, reddo2d_rpgmaker_files[kind - REDDO2D_RULE_ITEM]);
+        const unsigned int front = (name != 0u) ? (name + begins(past(rest, name), "[")) : 0u;
+        const unsigned int digits = (front > name) ? span_of(past(rest, front), JS_DIGITS) : 0u;
+        const unsigned int held = (digits != 0u) ? begins(past(rest, front + digits), REDDO2D_RPGMAKER_HELD) : 0u;
+        return (held != 0u) ? (front + digits + held) : 0u;
     }
     case REDDO2D_RULE_SWITCH:
     case REDDO2D_RULE_VARIABLE: {
@@ -443,8 +445,10 @@ static int value_back(const RpgEvents *events, const Reddo2dRule *row, Statement
     case REDDO2D_RULE_ITEM:
     case REDDO2D_RULE_WEAPON:
     case REDDO2D_RULE_ARMOR: {
-        const StatementWord digits = past(word, begins(word, rpg_things[row->kind - REDDO2D_RULE_ITEM]));
-        (void)mmgr_line_put_n(out, digits.text, digits.length);
+        // the word has the name of the file, a bracket, and then the number
+        const StatementWord digits =
+            past(word, begins(word, reddo2d_rpgmaker_files[row->kind - REDDO2D_RULE_ITEM]) + 1u);
+        (void)mmgr_line_put_n(out, digits.text, span_of(digits, JS_DIGITS));
         return 1;
     }
     case REDDO2D_RULE_CELLS:

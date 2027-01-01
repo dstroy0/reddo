@@ -206,7 +206,7 @@ static void flow_checked(void)
                "a game with a while that does not end begins");
     stepped(&s_world, 2u);
     check_that((s_world.cutscenes == 1u) && (reddo2d_number_fixed(s_world.global[0]) > 0) &&
-                   (reddo2d_number_fixed(s_world.global[0]) < (20000LL * 65536LL)),
+                   (reddo2d_number_fixed(s_world.global[0]) < (200000LL * 65536LL)),
                "a while with no wait does not stop the game");
 }
 

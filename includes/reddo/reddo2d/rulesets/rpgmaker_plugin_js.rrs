@@ -12,7 +12,7 @@ rrs 1
 # The kind of a row says how the value stands on each side:
 # - `switch` and `variable` are a number in a script, and `s<n>` and `v<n>` in a game.
 # - `object` is `$gamePlayer` or `$gameMap.event(<n>)`, and it is `player` or `m<map>.e<n>` in a game.
-# - `item`, `weapon` and `armor` are a number in a script, and `item<n>`, `weapon<n>` and `armor<n>` in a game.
+# - `item`, `weapon` and `armor` are a number in a script, and `items[<n>].held`, `weapons[<n>].held` and `armors[<n>].held` in a game.
 # - `cells` is a count of cells, and it is pixels in a game. `alpha` is a part of 255, `speed` a speed, and `turn` the speed
 #   of a rotation.
 # - `numbers` is four numbers, with a comma and a blank in a script and blanks in a game. `rgba` is four numbers, and one color in a game.

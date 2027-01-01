@@ -87,9 +87,28 @@ static unsigned int lines_of(const char *json)
 // the skill 8 at the level 1 and the skill 9 at the level 3. The class 2 has 100 at each level
 static const char *s_classes;
 static const char *s_actors;
+// The files of the things of the check, in the order of their bits. The weapon 2 gives 50 points, and the weapon 3
+// gives 20 and a rate of 1.1. The weapon 4 keeps the state 5 away and gives the skill 30. The armor 7 goes on the
+// second place. The state 6 is a restriction, and it takes the state 8 away
+static const char *const s_things[REDDO2D_RPGMAKER_FILES] = {
+    "[\nnull,\nnull,\n{\"id\":7,\"name\":\"Herb\",\"price\":20,\"effects\":[{\"code\":11,\"dataId\":0,"
+    "\"value1\":0.5,\"value2\":10}]}\n]",
+    "[\nnull,\n{\"id\":2,\"name\":\"Sword\",\"etypeId\":1,\"wtypeId\":1,\"params\":[50,0,10,0,0,0,0,0],\"traits\":[]},"
+    "\n"
+    "{\"id\":3,\"name\":\"Axe\",\"etypeId\":1,\"wtypeId\":1,\"params\":[20,0,0,0,0,0,0,0],\"traits\":[{\"code\":21,"
+    "\"dataId\":0,\"value\":1.1}]},\n{\"id\":4,\"name\":\"Ward\",\"etypeId\":1,\"wtypeId\":1,"
+    "\"params\":[0,0,0,0,0,0,0,0],\"traits\":[{\"code\":14,\"dataId\":5,\"value\":1},{\"code\":43,\"dataId\":30,"
+    "\"value\":1}]}\n]",
+    "[\nnull,\n{\"id\":7,\"name\":\"Shield\",\"etypeId\":2,\"atypeId\":1,\"params\":[0,0,0,5,0,0,0,0],\"traits\":[]}"
+    "\n]",
+    "[\nnull,\n{\"id\":1,\"name\":\"Down\",\"restriction\":4,\"traits\":[]},\n{\"id\":5,\"name\":\"Poison\","
+    "\"restriction\":0,\"traits\":[]},\n{\"id\":6,\"name\":\"Sleep\",\"restriction\":4,\"traits\":[]},\n"
+    "{\"id\":7,\"name\":\"Blind\",\"restriction\":0,\"traits\":[]},\n{\"id\":8,\"name\":\"Guard\",\"restriction\":0,"
+    "\"removeByRestriction\":true,\"traits\":[{\"code\":21,\"dataId\":0,\"value\":2}]}\n]"};
 
 // the JSON `json` as the arrays of a game onto s_whole, by `call`: the answer
-static unsigned int array_lines(const char *json, unsigned int (*call)(const Reddo2dRpgmakerEventCfg *args))
+static unsigned int array_lines(const char *json, unsigned int (*call)(const Reddo2dRpgmakerEventCfg *args),
+                                const char *name)
 {
     unsigned int root = 0u;
     text_begun(&s_text);
@@ -100,8 +119,8 @@ static unsigned int array_lines(const char *json, unsigned int (*call)(const Red
     const char *const text = bytes_of(&s_text);
     return (answer == REDDO2D_READ)
                ? EMBED_CALL(call, Reddo2dRpgmakerEventCfg, .text = text, .length = length_of(text), .map = 1u,
-                            .side = CHECK_SIDE, .text_out = &s_whole, .notes_out = &s_notes, .used = &s_used,
-                            .owner = g_view_owner, .line_out = &s_line)
+                            .side = CHECK_SIDE, .name = name, .text_out = &s_whole, .notes_out = &s_notes,
+                            .used = &s_used, .owner = g_view_owner, .line_out = &s_line)
                : answer;
 }
 
@@ -119,10 +138,19 @@ static unsigned int game_of(void)
     mmgr_line_put(&s_whole.line, head);
     EMBED_CALL(reddo2d_rpgmaker_event.globals_put, Reddo2dRpgmakerEventCfg, .map = 1u, .party = "1 2", .used = &s_used,
                .text_out = &s_whole);
-    if ((s_used.actors != 0u) && ((array_lines(s_classes, reddo2d_rpgmaker_event.classes) != REDDO2D_READ) ||
-                                  (array_lines(s_actors, reddo2d_rpgmaker_event.actors) != REDDO2D_READ)))
+    if ((s_used.actors != 0u) &&
+        ((array_lines(s_classes, reddo2d_rpgmaker_event.classes, EMBED_NULL) != REDDO2D_READ) ||
+         (array_lines(s_actors, reddo2d_rpgmaker_event.actors, EMBED_NULL) != REDDO2D_READ)))
     {
         return REDDO2D_NO_CELL;
+    }
+    for (unsigned int file = 0u; file < REDDO2D_RPGMAKER_FILES; file += 1u)
+    {
+        if ((((s_used.files >> file) & 1u) != 0u) &&
+            (array_lines(s_things[file], reddo2d_rpgmaker_event.things, reddo2d_rpgmaker_files[file]) != REDDO2D_READ))
+        {
+            return REDDO2D_NO_CELL;
+        }
     }
     mmgr_line_put(&s_whole.line, bytes_of(&s_lines));
     mmgr_line_put(&s_whole.line, "instance player 0 0\ninstance m1.e1 16 0\nkey.Z.pressed player.interact\n"
@@ -409,9 +437,8 @@ static void party_checked(void)
     stepped(4u);
     check_that((global_of("gold") == 150) && (global_of("v1") == 150),
                "the gold goes up and down, and a variable takes it");
-    check_that((global_of("item7") == 150) && (global_of("v2") == 150), "a count of a thing has no highest number");
-    check_that((global_of("weapon2") == 0) && (global_of("v3") == 1),
-               "a count does not go below 0, and a branch asks for both");
+    check_that((global_of("v2") == 150), "a count of a thing has no highest number");
+    check_that((global_of("v3") == 1), "a count does not go below 0, and a branch asks for both");
     check_that(s_used.errs == 0u, "the gold and the things lose nothing");
 }
 
@@ -455,7 +482,9 @@ static void actors_made(void)
     {
         mmgr_line_put(&line, ",\n{\"id\":");
         mmgr_line_decimal(&line, number, 1u);
-        mmgr_line_put(&line, ",\"expParams\":[30,20,30,30],\"traits\":[],\"learnings\":");
+        mmgr_line_put(&line, ",\"expParams\":[30,20,30,30],\"traits\":[{\"code\":51,\"dataId\":1,\"value\":1}");
+        mmgr_line_put(&line, (number == 2u) ? ",{\"code\":52,\"dataId\":1,\"value\":1}" : "");
+        mmgr_line_put(&line, "],\"learnings\":");
         mmgr_line_put(&line, (number == 1u) ? "[{\"level\":1,\"note\":\"\",\"skillId\":8},"
                                               "{\"level\":3,\"note\":\"\",\"skillId\":9}]"
                                             : "[]");
@@ -474,7 +503,7 @@ static void actors_made(void)
     s_actors = "[\nnull,\n{\"id\":1,\"classId\":1,\"equips\":[0,0,0,0,0],\"traits\":[],\"initialLevel\":1,"
                "\"maxLevel\":99,\"name\":\"\"},\n{\"id\":2,\"classId\":1,\"equips\":[0,0,0,0,0],\"traits\":[],"
                "\"initialLevel\":3,\"maxLevel\":5,\"name\":\"\"},\nnull,\n{\"id\":4,\"classId\":2,"
-               "\"equips\":[0,0,0,0,0],\"traits\":[],\"initialLevel\":1,\"maxLevel\":99,\"name\":\"\"}\n]";
+               "\"equips\":[3,7,0,0,0],\"traits\":[],\"initialLevel\":1,\"maxLevel\":99,\"name\":\"\"}\n]";
 }
 
 // The commands `list_`, and then the variable `to_` with the value `part_` of the actor `actor_`
@@ -511,7 +540,7 @@ static void actors_checked(void)
                                     CHECK_ACTOR("2", "2", "2") CHECK_ACTOR("3", "4", "2")
                                         CHECK_COMMAND("311", "0,1,1,0,9999,false") CHECK_ACTOR("4", "1", "2")
                                             CHECK_COMMAND("311", "0,2,0,0,9999,false") CHECK_ACTOR("5", "2", "2"))) &&
-                   (global_of("v1") == 350) && (global_of("v2") == 450) && (global_of("v3") == 100) &&
+                   (global_of("v1") == 350) && (global_of("v2") == 450) && (global_of("v3") == 132) &&
                    (global_of("v4") == 1) && (global_of("v5") == 550),
                "a change of the points goes to the party or to one actor, and it stays from 1 to the most");
     check_that(
@@ -562,6 +591,55 @@ static void actors_checked(void)
         "an actor takes a name, a branch asks for it, and a message shows it");
     check_that((s_used.errs == 1u) && notes_have("escape_in_a_text"),
                "an escape with no letter is a note, and the actors lose nothing else");
+}
+
+// the variable `to_` with the count that the party has of the thing `thing_` of the file `file_`, 1 for the weapons
+#define CHECK_COUNT(to_, file_, thing_) CHECK_COMMAND("122", to_ "," to_ ",0,3," file_ "," thing_ ",0")
+
+static void gear_checked(void)
+{
+    check_that(
+        acted(CHECK_DONE(CHECK_ACTOR("1", "4", "4") CHECK_ACTOR("2", "4", "7") CHECK_HAS("3", "4", "4", "3")
+                             CHECK_HAS("4", "4", "5", "7") CHECK_HAS("5", "4", "4", "2") CHECK_COMMAND("319", "4,1,0")
+                                 CHECK_ACTOR("6", "4", "2") CHECK_COUNT("7", "1", "3"))) &&
+            (global_of("v1") == 132) && (global_of("v2") == 15) && (global_of("v3") == 1) && (global_of("v4") == 1) &&
+            (global_of("v5") == 0) && (global_of("v6") == 100) && (global_of("v7") == 1),
+        "an actor starts with its gear, whose parameters add and whose rate multiplies, and takes it off");
+    check_that(acted(CHECK_DONE(
+                   CHECK_COMMAND("319", "1,1,2") CHECK_ACTOR("1", "1", "4") CHECK_COMMAND("127", "2,0,0,1,false")
+                       CHECK_COMMAND("319", "1,1,2") CHECK_ACTOR("2", "1", "4") CHECK_COUNT("3", "1", "2")
+                           CHECK_COMMAND("127", "3,0,0,1,false") CHECK_COMMAND("319", "1,1,3")
+                               CHECK_ACTOR("4", "1", "4") CHECK_COUNT("5", "1", "2") CHECK_COUNT("6", "1", "3"))) &&
+                   (global_of("v1") == 450) && (global_of("v2") == 500) && (global_of("v3") == 0) &&
+                   (global_of("v4") == 517) && (global_of("v5") == 1) && (global_of("v6") == 0),
+               "an actor puts on what the party has, and the party gets the other one back");
+    check_that(acted(CHECK_DONE(CHECK_COMMAND("128", "7,0,0,1,false") CHECK_COMMAND("319", "1,2,7") CHECK_HAS(
+                   "1", "1", "5", "7") CHECK_COUNT("2", "2", "7") CHECK_COMMAND("321", "4,1,false")
+                                    CHECK_HAS("3", "4", "5", "7") CHECK_COUNT("4", "2", "7"))) &&
+                   (global_of("v1") == 0) && (global_of("v2") == 1) && (global_of("v3") == 0) && (global_of("v4") == 2),
+               "gear that a class cannot wear goes back to the party, at once and after a change of the class");
+    check_that(
+        acted(CHECK_DONE(
+            CHECK_COMMAND("127", "2,0,0,1,false") CHECK_COMMAND("319", "1,1,2") CHECK_COMMAND("111", "9,2,false")
+                CHECK_COMMAND("122", "1,1,0,0,1") CHECK_COMMAND("412", "") CHECK_COMMAND("111", "9,2,true")
+                    CHECK_COMMAND("122", "2,2,0,0,1") CHECK_COMMAND("412", "") CHECK_COMMAND("127", "2,1,0,1,true")
+                        CHECK_HAS("3", "1", "4", "2") CHECK_ACTOR("4", "1", "4"))) &&
+            (global_of("v1") == 0) && (global_of("v2") == 1) && (global_of("v3") == 0) && (global_of("v4") == 450),
+        "a branch can ask for the gear too, and a loss can take it from who wears it");
+    check_that(acted(CHECK_DONE(CHECK_COMMAND("127", "4,0,0,1,false") CHECK_COMMAND("319", "1,1,4")
+                                    CHECK_COMMAND("313", "0,1,0,5") CHECK_COMMAND("313", "0,2,0,5")
+                                        CHECK_HAS("1", "1", "6", "5") CHECK_HAS("2", "2", "6", "5")
+                                            CHECK_HAS("3", "1", "3", "30") CHECK_HAS("4", "2", "3", "30"))) &&
+                   (global_of("v1") == 0) && (global_of("v2") == 1) && (global_of("v3") == 1) && (global_of("v4") == 0),
+               "a trait of the gear keeps a state away, and another one gives a skill");
+    check_that(
+        acted(CHECK_DONE(CHECK_COMMAND("313", "0,1,0,8") CHECK_ACTOR("1", "1", "4") CHECK_COMMAND("313", "0,1,0,6")
+                             CHECK_HAS("2", "1", "6", "8") CHECK_HAS("3", "1", "6", "6") CHECK_ACTOR("4", "1", "4")
+                                 CHECK_COMMAND("313", "0,1,0,8") CHECK_HAS("5", "1", "6", "8"))) &&
+            (global_of("v1") == 900) && (global_of("v2") == 0) && (global_of("v3") == 1) && (global_of("v4") == 450) &&
+            (global_of("v5") == 0),
+        "a state has its rate, goes with a restriction, and does not come while there is one");
+    check_that(s_used.errs == 0u, "the gear loses nothing");
 }
 
 static void timer_checked(void)
@@ -618,6 +696,9 @@ static const char *s_currency;
 // the files of the classes and of the actors, which come after `classes=` and `actors=` as words of the check
 static const char *s_classes_path;
 static const char *s_actors_path;
+// the files of the things in the order of their bits, and the count of the places where an actor wears a thing
+static const char *s_things_path[REDDO2D_RPGMAKER_FILES];
+static const char *s_slots;
 // the actors of the party at the start, which come after `party=` as a word of the check
 static const char *s_party;
 // the bytes of a file of a project at most
@@ -699,14 +780,30 @@ static void file_checked(const char *commons, const char *path)
     const char *const paths[2] = {s_classes_path, s_actors_path};
     unsigned int (*const calls[2])(const Reddo2dRpgmakerEventCfg *args) = {reddo2d_rpgmaker_event.classes,
                                                                            reddo2d_rpgmaker_event.actors};
+    // the count of the places is a few digits
+    const unsigned int slots = (s_slots != EMBED_NULL) ? (unsigned int)(s_slots[0] - '0') : 0u;
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (s_used.actors != 0u) && (at < 2u); at += 1u)
     {
         answer = (paths[at] != EMBED_NULL) ? file_read(paths[at]) : REDDO2D_NO_CELL;
-        answer = (answer == REDDO2D_READ) ? EMBED_CALL(calls[at], Reddo2dRpgmakerEventCfg, .text = bytes_of(&s_text),
-                                                       .length = length_of(bytes_of(&s_text)), .map = map,
-                                                       .side = CHECK_SIDE, .text_out = &s_whole, .notes_out = &s_notes,
-                                                       .used = &s_used, .owner = g_view_owner, .line_out = &s_line)
-                                          : answer;
+        answer = (answer == REDDO2D_READ)
+                     ? EMBED_CALL(calls[at], Reddo2dRpgmakerEventCfg, .text = bytes_of(&s_text),
+                                  .length = length_of(bytes_of(&s_text)), .map = map, .side = CHECK_SIDE,
+                                  .slots = slots, .text_out = &s_whole, .notes_out = &s_notes, .used = &s_used,
+                                  .owner = g_view_owner, .line_out = &s_line)
+                     : answer;
+    }
+    for (unsigned int file = 0u; (answer == REDDO2D_READ) && (file < REDDO2D_RPGMAKER_FILES); file += 1u)
+    {
+        if (((s_used.files >> file) & 1u) != 0u)
+        {
+            answer = (s_things_path[file] != EMBED_NULL) ? file_read(s_things_path[file]) : REDDO2D_NO_CELL;
+            answer = (answer == REDDO2D_READ)
+                         ? EMBED_CALL(reddo2d_rpgmaker_event.things, Reddo2dRpgmakerEventCfg, .text = bytes_of(&s_text),
+                                      .length = length_of(bytes_of(&s_text)), .map = map,
+                                      .name = reddo2d_rpgmaker_files[file], .text_out = &s_whole, .notes_out = &s_notes,
+                                      .used = &s_used, .owner = g_view_owner, .line_out = &s_line)
+                         : answer;
+        }
     }
     mmgr_line_put(&s_whole.line, bytes_of(&s_lines));
     const char *const text = bytes_of(&s_whole);
@@ -758,9 +855,10 @@ int program_main(int word_count, char **words)
         {
             const char *front;
             const char **value;
-        } given[] = {{"currency=", &s_currency},
-                     {"party=", &s_party},
-                     {"classes=", &s_classes_path},
+        } given[] = {{"currency=", &s_currency},     {"party=", &s_party},
+                     {"items=", &s_things_path[0]},  {"weapons=", &s_things_path[1]},
+                     {"armors=", &s_things_path[2]}, {"states=", &s_things_path[3]},
+                     {"slots=", &s_slots},           {"classes=", &s_classes_path},
                      {"actors=", &s_actors_path}};
         for (int at = 2; at < word_count; at += 1)
         {
@@ -797,6 +895,7 @@ int program_main(int word_count, char **words)
     party_checked();
     members_checked();
     actors_checked();
+    gear_checked();
     timer_checked();
     tiles_checked();
     notes_checked();

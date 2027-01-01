@@ -61,13 +61,16 @@ def cmd_events(args):
         commons = os.path.join(base, "CommonEvents.json") if "CommonEvents.json" in names else "-"
         currency = ""
         party = ""
+        slots = []
         if "System.json" in names:
             with open(os.path.join(base, "System.json"), encoding="utf-8-sig") as handle:
                 system = json.load(handle)
             currency = system.get("currencyUnit", "")
             party = " ".join(str(actor) for actor in system.get("partyMembers", []))
-        given = ["currency=" + currency, "party=" + party]
-        for word, file in (("classes=", "Classes.json"), ("actors=", "Actors.json")):
+            slots = ["slots=%d" % (len(system["equipTypes"]) - 1)] if "equipTypes" in system else []
+        given = ["currency=" + currency, "party=" + party] + slots
+        for word, file in (("classes=", "Classes.json"), ("actors=", "Actors.json"), ("items=", "Items.json"), ("weapons=", "Weapons.json"),
+                           ("armors=", "Armors.json"), ("states=", "States.json")):
             given += [word + os.path.join(base, file)] if file in names else []
         for name in sorted(names):
             path = os.path.join(base, name)
@@ -117,7 +120,8 @@ def cmd_levels(args):
     path = os.path.abspath(os.path.join("build", "rpgmaker_levels.json"))
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(classes, handle)
-    said = subprocess.run([program, "=", "classes=" + path, "actors=" + os.path.join(os.path.dirname(found), "Actors.json"), found],
+    said = subprocess.run([program, "=", "classes=" + path, "actors=" + os.path.join(os.path.dirname(found), "Actors.json")] +
+                          [name.lower() + "=" + os.path.join(os.path.dirname(found), name + ".json") for name in ("Items", "Weapons", "Armors", "States")] + [found],
                           capture_output=True, stdin=subprocess.DEVNULL, timeout=120).stdout.decode("utf-8", "replace")
     os.remove(path)
     given = {int(place): int(value) for place, value in LEVEL.findall(said.replace("\r", ""))}

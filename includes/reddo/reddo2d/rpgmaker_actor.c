@@ -1,21 +1,21 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// rpgmaker_actor.c: the actors and the classes of a project as the arrays of a game. Each actor is a struct, and each
-// level of a class is one too. The ruleset has the lines of an actor, and the cutscenes that change one. This file
-// works out what is a table in the project: the levels of a class with their experience, and what a class learns
+// rpgmaker_actor.c: the database of a project as the arrays of a game. Each record of a file is a struct, and the
+// ruleset has its line. This file works out what is no member of a record. That is the experience of each level of a
+// class, and the places of the traits, the effects and the lessons. These three are groups of keys with their values
 #include "base/arith/arith.h"
-#include "number.h"
 #include "rpgmaker_event.h"
 #include "rpgmaker_rule.h"
 
 // the levels of a class at most, with the level 0, which has no parameters
 #define ACTOR_LEVELS 100u
-#define ACTOR_PARAMS 8u
 // the numbers of the curve of the experience
 #define ACTOR_CURVE 4u
+// the places where an actor wears a thing are at this many times its number, plus the place
+#define ACTOR_GEAR 100u
 
-// the names of the parameters in a game, in the order of the project
-static const char *const s_params[ACTOR_PARAMS] = {"mhp", "mmp", "atk", "def", "mat", "mdf", "agi", "luk"};
+// the members of a record that are a group, in the order of RPG_TRAITS, RPG_EFFECTS and RPG_LESSONS
+static const char *const s_groups[RPG_RANGES] = {"traits", "effects", "learnings"};
 
 // the number of the word `word`, or 0 for none
 static double word_number(StatementWord word)
@@ -57,24 +57,15 @@ static double level_experience(const double *curve, double level)
     return arith_floor(whole + 0.5);
 }
 
-// a name and a whole number, with a blank before each
-static void pair_put(VerbaLinea *out, const char *name, double number)
-{
-    mmgr_line_ch(out, ' ');
-    mmgr_line_put(out, name);
-    mmgr_line_ch(out, ' ');
-    reddo2d_number_put(out, reddo2d_number_of(number));
-}
-
 // the levels of the class `number` at the node `node`
 static void levels_put(RpgEvents *events, unsigned int node, unsigned int number)
 {
-    double params[ACTOR_PARAMS][ACTOR_LEVELS];
+    double params[RPG_PARAMS][ACTOR_LEVELS];
     double curve[ACTOR_CURVE];
     const unsigned int lists = rpg_node(events, node, "params");
     const unsigned int end = (lists != REDDO2D_NONE) ? events->tree->nodes[lists].next : 0u;
     unsigned int list = lists + 1u;
-    for (unsigned int param = 0u; param < ACTOR_PARAMS; param += 1u)
+    for (unsigned int param = 0u; param < RPG_PARAMS; param += 1u)
     {
         const int there = (lists != REDDO2D_NONE) && (list < end);
         list_numbers(events, there ? list : REDDO2D_NONE, params[param], ACTOR_LEVELS);
@@ -83,57 +74,45 @@ static void levels_put(RpgEvents *events, unsigned int node, unsigned int number
     list_numbers(events, rpg_node(events, node, "expParams"), curve, ACTOR_CURVE);
     for (unsigned int level = 1u; level < ACTOR_LEVELS; level += 1u)
     {
-        mmgr_line_put(events->out, "struct class_levels ");
-        mmgr_line_decimal(events->out, (number * ACTOR_LEVELS) + level, 1u);
-        for (unsigned int param = 0u; param < ACTOR_PARAMS; param += 1u)
+        for (unsigned int param = 0u; param < RPG_PARAMS; param += 1u)
         {
-            pair_put(events->out, s_params[param], params[param][level]);
+            events->level[param] = params[param][level];
         }
-        pair_put(events->out, "exp", level_experience(curve, (double)level));
-        mmgr_line_ch(events->out, '\n');
+        events->place = (number * ACTOR_LEVELS) + level;
+        events->experience = level_experience(curve, (double)level);
+        (void)rpg_record_put(events, "level", EMBED_NULL);
     }
 }
 
-// The skills that the class `number` at the node `node` learns, from the place `first` among those of each class. The
-// answer is the place after them
-static unsigned int lessons_put(RpgEvents *events, unsigned int node, unsigned int number, unsigned int first)
+// the array of the group `group`, which comes once in a game
+static void head_put(RpgEvents *events, unsigned int group)
 {
-    const unsigned int list = rpg_node(events, node, "learnings");
-    const unsigned int end = (list != REDDO2D_NONE) ? events->tree->nodes[list].next : 0u;
-    unsigned int place = first;
-    for (unsigned int lesson = (list != REDDO2D_NONE) ? (list + 1u) : end; lesson < end;
-         lesson = events->tree->nodes[lesson].next)
+    Reddo2dRpgmakerUsed *const used = events->args->used;
+    if (((used->heads >> group) & 1u) == 0u)
     {
-        mmgr_line_put(events->out, "struct lessons ");
-        mmgr_line_decimal(events->out, place, 1u);
-        pair_put(events->out, "level", (double)rpg_value_whole(events, lesson, "level", 0));
-        pair_put(events->out, "skill", (double)rpg_value_whole(events, lesson, "skillId", 0));
-        mmgr_line_ch(events->out, '\n');
-        place += 1u;
+        used->heads |= 1u << group;
+        (void)rpg_record_put(events, "head", s_groups[group]);
     }
-    mmgr_line_put(events->out, "struct classes ");
-    mmgr_line_decimal(events->out, number, 1u);
-    pair_put(events->out, "first", (double)first);
-    pair_put(events->out, "past", (double)place);
-    mmgr_line_ch(events->out, '\n');
-    return place;
 }
 
-// a note for each trait of the actor or the class at the node `node`, by the record of its code
-static void traits_noted(RpgEvents *events, unsigned int node)
+// The keys of the group `group` of the record at the node `node`, each after the last one of the game. `name` and `at`
+// are the record of the ruleset for one of them. Their places go into the ranges of the walk
+static void group_put(RpgEvents *events, unsigned int node, unsigned int group, const char *name, const char *at)
 {
-    const unsigned int list = rpg_node(events, node, "traits");
-    const unsigned int end = (list != REDDO2D_NONE) ? events->tree->nodes[list].next : 0u;
-    for (unsigned int trait = (list != REDDO2D_NONE) ? (list + 1u) : end; trait < end;
-         trait = events->tree->nodes[trait].next)
+    Reddo2dRpgmakerUsed *const used = events->args->used;
+    const unsigned int list = rpg_node(events, node, s_groups[group]);
+    const int listed = (list != REDDO2D_NONE) && (events->tree->nodes[list].kind == JSON_LIST);
+    const unsigned int end = listed ? events->tree->nodes[list].next : 0u;
+    events->first[group] = used->keys[group];
+    for (unsigned int each = listed ? (list + 1u) : end; each < end; each = events->tree->nodes[each].next)
     {
-        const int code = rpg_value_whole(events, trait, "code", 0);
-        events->params = trait;
-        if ((code < 0) || !rpg_number_put(events, "trait", (unsigned int)code))
-        {
-            (void)rpg_record_put(events, "note", "no_rule");
-        }
+        events->params = each;
+        events->place = used->keys[group];
+        (void)rpg_record_put(events, name, at);
+        used->keys[group] += 1u;
     }
+    events->past[group] = used->keys[group];
+    events->params = node;
 }
 
 // The next record of the list of a file after the node `node`, where 0 is the list itself. A number with no record is a
@@ -153,11 +132,11 @@ static unsigned int record_next(const RpgEvents *events, unsigned int node)
     return (next < tree->nodes[0].next) ? next : REDDO2D_NONE;
 }
 
-// The number of the record at the node `node`, or 0 for one out of its bounds, which is a refusal
-static unsigned int record_number(RpgEvents *events, unsigned int node)
+// the number of the record at the node `node` below `most`, or 0 for one out of its bounds, which is a refusal
+static unsigned int record_number(RpgEvents *events, unsigned int node, unsigned int most)
 {
     const int number = rpg_value_whole(events, node, "id", 0);
-    const int fits = (number > 0) && (number < (int)REDDO2D_RPGMAKER_ACTORS);
+    const int fits = (number > 0) && (number < (int)most);
     events->answer = fits ? events->answer : REDDO2D_TABLE_FULL;
     return fits ? (unsigned int)number : 0u;
 }
@@ -171,22 +150,44 @@ unsigned int reddo2d_rpgmaker_classes_converted(const Reddo2dRpgmakerEventCfg *a
     {
         return answer;
     }
-    unsigned int lessons = 0u;
     args->used->classes = 1u;
     (void)rpg_record_put(&events, "classes", EMBED_NULL);
+    head_put(&events, RPG_TRAITS);
     for (unsigned int node = record_next(&events, 0u); (node != REDDO2D_NONE) && (events.answer == REDDO2D_READ);
          node = record_next(&events, node))
     {
-        const unsigned int number = record_number(&events, node);
+        const unsigned int number = record_number(&events, node, REDDO2D_RPGMAKER_ACTORS);
         if (number != 0u)
         {
             args->used->classes = (number >= args->used->classes) ? (number + 1u) : args->used->classes;
             levels_put(&events, node, number);
-            lessons = lessons_put(&events, node, number, lessons);
-            traits_noted(&events, node);
+            group_put(&events, node, RPG_LESSONS, "lesson", EMBED_NULL);
+            group_put(&events, node, RPG_TRAITS, "key", s_groups[RPG_TRAITS]);
+            (void)rpg_record_put(&events, "class", EMBED_NULL);
         }
     }
     return rpg_events_ended(&events, &walk);
+}
+
+// the experience of the actor `number` at the node `node` in each class, and what it wears at the start
+static void actor_places_put(RpgEvents *events, unsigned int node, unsigned int number)
+{
+    const Reddo2dRpgmakerEventCfg *const args = events->args;
+    const unsigned int slots = (args->slots != 0u) ? args->slots : REDDO2D_RPGMAKER_SLOTS;
+    for (unsigned int kind = 1u; kind < args->used->classes; kind += 1u)
+    {
+        events->place = (number * args->used->classes) + kind;
+        (void)rpg_record_put(events, "actor_exp", EMBED_NULL);
+    }
+    double worn[ACTOR_GEAR];
+    list_numbers(events, rpg_node(events, node, "equips"), worn, ACTOR_GEAR);
+    for (unsigned int slot = 1u; (slot <= slots) && (slot < ACTOR_GEAR); slot += 1u)
+    {
+        events->place = (number * ACTOR_GEAR) + slot;
+        // the number of a thing is far below the bound of an int
+        events->gear = (int)worn[slot - 1u];
+        (void)rpg_record_put(events, "actor_gear", EMBED_NULL);
+    }
 }
 
 unsigned int reddo2d_rpgmaker_actors_converted(const Reddo2dRpgmakerEventCfg *args)
@@ -202,24 +203,43 @@ unsigned int reddo2d_rpgmaker_actors_converted(const Reddo2dRpgmakerEventCfg *ar
     for (unsigned int node = record_next(&events, 0u); (node != REDDO2D_NONE) && (events.answer == REDDO2D_READ);
          node = record_next(&events, node))
     {
-        const unsigned int number = record_number(&events, node);
-        events.params = node;
+        const unsigned int number = record_number(&events, node, REDDO2D_RPGMAKER_ACTORS);
         if (number != 0u)
         {
+            group_put(&events, node, RPG_TRAITS, "key", s_groups[RPG_TRAITS]);
             (void)rpg_record_put(&events, "actor", EMBED_NULL);
-            for (unsigned int kind = 1u; kind < args->used->classes; kind += 1u)
-            {
-                // an actor has the experience of each class apart
-                mmgr_line_put(events.out, "struct actor_exps ");
-                mmgr_line_decimal(events.out, ((unsigned long long)number * args->used->classes) + kind, 1u);
-                mmgr_line_ch(events.out, '\n');
-            }
-            traits_noted(&events, node);
+            actor_places_put(&events, node, number);
         }
     }
     // the cutscenes that change an actor are the parts of the ruleset from 1 on
     for (unsigned int part = 1u; rpg_number_put(&events, "part", part); part += 1u)
     {
+    }
+    return rpg_events_ended(&events, &walk);
+}
+
+unsigned int reddo2d_rpgmaker_things_converted(const Reddo2dRpgmakerEventCfg *args)
+{
+    RpgEvents events;
+    RpgWalk walk;
+    const unsigned int answer = rpg_events_begun(args, &events, &walk);
+    if (answer != REDDO2D_READ)
+    {
+        return answer;
+    }
+    (void)rpg_record_put(&events, "things", args->name);
+    head_put(&events, RPG_TRAITS);
+    head_put(&events, RPG_EFFECTS);
+    for (unsigned int node = record_next(&events, 0u); (node != REDDO2D_NONE) && (events.answer == REDDO2D_READ);
+         node = record_next(&events, node))
+    {
+        if (record_number(&events, node, REDDO2D_RPGMAKER_NUMBERS) != 0u)
+        {
+            // a record has the groups of its file, and no key of the other one
+            group_put(&events, node, RPG_TRAITS, "key", s_groups[RPG_TRAITS]);
+            group_put(&events, node, RPG_EFFECTS, "key", s_groups[RPG_EFFECTS]);
+            (void)rpg_record_put(&events, "thing", args->name);
+        }
     }
     return rpg_events_ended(&events, &walk);
 }

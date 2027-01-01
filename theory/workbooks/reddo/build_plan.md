@@ -31,7 +31,7 @@ and each condition of a rule works in a cutscene, and there is one code for both
 |---|---|---|
 | C4 | the fog and the sandstorm of RPG Maker 2003, and a tint of the windows of a dialog that an action changes | open |
 | C6 | the events of RPG Maker as cutscenes, with their pages and what starts them. [Its table](rpgmaker_events.md) has each command, and [its rules](rpgmaker_events.md#scripts-and-plugins) go to the scripts and the plugins too. Each command must be an action that the game runs, and the lines must go back into the same command byte for byte. The rules go one way today. `rpgmaker_plugin_js.rrs` gets the JavaScript of the scripts and the plugins, both ways | open |
-| C7 | the equipment, the traits and the names of the actors, the shops, the battles and the menus that commands open | open |
+| C7 | the traits that a battle needs, the skills, the shops, the battles and the menus that commands open | open |
 
 ## Spine
 

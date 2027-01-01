@@ -19,7 +19,7 @@ rrs 1
 # - `numbers` is each number of a list, and `rgba` is four numbers as one color. `turn` is the speed of a rotation.
 # - `quote` is a text with its marks, and `label` is the name of a label. `map` and `common` are a map and a common event.
 # - `words` is a text as words in quotes, and `pairs` is the name and the value of each argument of a plugin.
-# - `item`, `weapon` and `armor` are a global variable with the count of that thing. `seconds` is a time in steps.
+# - `item`, `weapon` and `armor` are the count of that thing that the party has, as `items[7].held`. `seconds` is a time in steps.
 # - `tile` is an image from a tile of the tileset of the map.
 # - `plain` is a text with no marks, as a name. `before` is a number less 1, as an array begins at 0.
 # - `bgm`, `bgs`, `me` and `se` are a sound, and `chars`, `faces` and `pictures` are an image. `from` is then the row
@@ -936,6 +936,7 @@ begin way 1
     end
 end
 record command at 127
+row 0 thing_number number
 row 0 thing weapon
 row 1 way number
 row 2 source number
@@ -960,14 +961,23 @@ end
 begin way 1
     global.operand.multiply(-1)
     global.thing.add(global.operand)
+end
+begin way 1 equips true
+    if global.thing.below(0)
+    global.rest.set(global.thing)
+    global.rest.multiply(-1)
+    global.gear_new.set(thing_number)
+    global.gear_kind.set(1)
+    cutscene.call(actors_discard)
+    end
+end
+begin way 1
     if global.thing.below(0)
     global.thing.set(0)
     end
 end
-begin way 1 equips true
-    err equipment_that_goes_too
-end
 record command at 128
+row 0 thing_number number
 row 0 thing armor
 row 1 way number
 row 2 source number
@@ -992,12 +1002,20 @@ end
 begin way 1
     global.operand.multiply(-1)
     global.thing.add(global.operand)
+end
+begin way 1 equips true
+    if global.thing.below(0)
+    global.rest.set(global.thing)
+    global.rest.multiply(-1)
+    global.gear_new.set(thing_number)
+    global.gear_kind.set(0)
+    cutscene.call(actors_discard)
+    end
+end
+begin way 1
     if global.thing.below(0)
     global.thing.set(0)
     end
-end
-begin way 1 equips true
-    err equipment_that_goes_too
 end
 # The party is an array with the numbers of its actors, and it has each of them once
 record command at 129
@@ -1612,7 +1630,16 @@ begin
     cutscene.call(actors_each)
 end
 record command at 319
-err equipment_of_an_actor
+row 0 member number
+row 1 slot_number number
+row 2 gear_number number
+begin
+    global.who.set(member)
+    global.which.set(slot_number)
+    global.gear_new.set(gear_number)
+    global.task.set(14)
+    cutscene.call(actors_each)
+end
 record command at 320
 row 0 member number
 row 1 called plain
@@ -1639,7 +1666,20 @@ begin
     cutscene.call(actors_each)
 end
 record command at 322
-err images_of_an_actor
+row 0 member number
+row 1 character_name plain
+row 2 character_number number default 0
+row 3 face_name plain
+row 4 face_number number default 0
+row 5 battler_name plain
+begin
+    global.actors[member].character.set(character_name)
+    global.actors[member].character_index.set(character_number)
+    global.actors[member].face.set(face_name)
+    global.actors[member].face_index.set(face_number)
+    global.actors[member].battler.set(battler_name)
+    err image_of_the_player
+end
 record command at 323
 err image_of_a_vehicle
 record command at 324
@@ -1768,18 +1808,26 @@ begin part 2
     if global.actors[member].class.equal(sought)
 end
 begin part 3
-    global.key.set(member)
-    global.key.multiply(10000)
-    global.key.add(sought)
-    if global.actor_skills.contains(global.key)
+    global.one.set(member)
+    global.which.set(sought)
+    cutscene.call(actor_knows)
+    if global.found.equal(1)
 end
 begin part 4
-    if global.never.equal(true)
-    err condition_on_a_weapon_of_an_actor
+    global.one.set(member)
+    global.gear_new.set(sought)
+    global.gear_kind.set(1)
+    global.found.set(0)
+    cutscene.call(actor_wears)
+    if global.found.equal(1)
 end
 begin part 5
-    if global.never.equal(true)
-    err condition_on_an_armor_of_an_actor
+    global.one.set(member)
+    global.gear_new.set(sought)
+    global.gear_kind.set(0)
+    global.found.set(0)
+    cutscene.call(actor_wears)
+    if global.found.equal(1)
 end
 begin part 6
     global.key.set(member)
@@ -1816,22 +1864,40 @@ begin
     if global.thing.above(0)
 end
 record branch at 9
+row 1 thing_number number
 row 1 thing weapon
 row 2 equips text
-begin
+begin equips true
+    global.found.set(0)
+    global.thing.above(0) global.found.set(1)
+    global.gear_new.set(thing_number)
+    global.gear_kind.set(1)
+    cutscene.call(actors_wear)
+    if global.found.equal(1)
+end
+begin equips false
     if global.thing.above(0)
 end
-begin equips true
-    err equipment_of_the_party
+begin equips none
+    if global.thing.above(0)
 end
 record branch at 10
+row 1 thing_number number
 row 1 thing armor
 row 2 equips text
-begin
+begin equips true
+    global.found.set(0)
+    global.thing.above(0) global.found.set(1)
+    global.gear_new.set(thing_number)
+    global.gear_kind.set(0)
+    cutscene.call(actors_wear)
+    if global.found.equal(1)
+end
+begin equips false
     if global.thing.above(0)
 end
-begin equips true
-    err equipment_of_the_party
+begin equips none
+    if global.thing.above(0)
 end
 record branch at 11
 err condition_on_a_button
@@ -2046,21 +2112,184 @@ end
 record step at 45
 nop script
 
+# ---- the things of the database ----
+# Each file is a pointer array, and each record of it is a struct at its number. Each member is a property. `held` is the
+# count that the party has. The traits and the effects are groups of keys with their values, and a struct has those from
+# `traits_first` up to `traits_past`
+record head at traits
+begin
+    array traits struct code data value
+end
+record head at effects
+begin
+    array effects struct code data value value_2
+end
+record key at traits
+row code code_of number default 0
+row dataId data_of number default 0
+row value value_of number default 0
+begin
+    struct traits key_place code code_of data data_of value value_of
+end
+record key at effects
+row code code_of number default 0
+row dataId data_of number default 0
+row value1 value_of number default 0
+row value2 second_of number default 0
+begin
+    struct effects key_place code code_of data data_of value value_of value_2 second_of
+end
+
+record things at items
+begin
+    array items struct name note icon description price kind consumable occasion scope speed success repeats tp_gain hit_type animation damage element formula variance critical effects_first effects_past held
+end
+record thing at items
+row id number_one number
+row name name_of plain
+row note note_of plain
+row iconIndex icon_of number default 0
+row description description_of plain
+row price price_of number default 0
+row itypeId kind_of number default 0
+row consumable consumable_of number default 0
+row occasion occasion_of number default 0
+row scope scope_of number default 0
+row speed speed_of number default 0
+row successRate success_of number default 0
+row repeats repeats_of number default 0
+row tpGain tp_gain_of number default 0
+row hitType hit_type_of number default 0
+row animationId animation_of number default 0
+row damage.type damage_of number default 0
+row damage.elementId element_of number default 0
+row damage.formula formula_of plain
+row damage.variance variance_of number default 0
+row damage.critical critical_of number default 0
+begin
+    struct items number_one name name_of note note_of icon icon_of description description_of price price_of kind kind_of consumable consumable_of occasion occasion_of scope scope_of speed speed_of success success_of repeats repeats_of tp_gain tp_gain_of hit_type hit_type_of animation animation_of damage damage_of element element_of formula formula_of variance variance_of critical critical_of effects_first effects_from effects_past effects_to
+end
+
+record things at weapons
+begin
+    array weapons struct name note icon description price kind slot animation mhp mmp atk def mat mdf agi luk traits_first traits_past held
+end
+record thing at weapons
+row id number_one number
+row name name_of plain
+row note note_of plain
+row iconIndex icon_of number default 0
+row description description_of plain
+row price price_of number default 0
+row wtypeId kind_of number default 0
+row etypeId slot_of number default 0
+row animationId animation_of number default 0
+row params.0 mhp_of number default 0
+row params.1 mmp_of number default 0
+row params.2 atk_of number default 0
+row params.3 def_of number default 0
+row params.4 mat_of number default 0
+row params.5 mdf_of number default 0
+row params.6 agi_of number default 0
+row params.7 luk_of number default 0
+begin
+    struct weapons number_one name name_of note note_of icon icon_of description description_of price price_of kind kind_of slot slot_of animation animation_of mhp mhp_of mmp mmp_of atk atk_of def def_of mat mat_of mdf mdf_of agi agi_of luk luk_of traits_first traits_from traits_past traits_to
+end
+
+record things at armors
+begin
+    array armors struct name note icon description price kind slot mhp mmp atk def mat mdf agi luk traits_first traits_past held
+end
+record thing at armors
+row id number_one number
+row name name_of plain
+row note note_of plain
+row iconIndex icon_of number default 0
+row description description_of plain
+row price price_of number default 0
+row atypeId kind_of number default 0
+row etypeId slot_of number default 0
+row params.0 mhp_of number default 0
+row params.1 mmp_of number default 0
+row params.2 atk_of number default 0
+row params.3 def_of number default 0
+row params.4 mat_of number default 0
+row params.5 mdf_of number default 0
+row params.6 agi_of number default 0
+row params.7 luk_of number default 0
+begin
+    struct armors number_one name name_of note note_of icon icon_of description description_of price price_of kind kind_of slot slot_of mhp mhp_of mmp mmp_of atk atk_of def def_of mat mat_of mdf mdf_of agi agi_of luk luk_of traits_first traits_from traits_past traits_to
+end
+
+record things at states
+begin
+    array states struct name note icon restriction priority motion overlay removal least_turns most_turns after_battle by_restriction by_damage damage_chance by_steps steps by_release message_type message_1 message_2 message_3 message_4 traits_first traits_past known
+end
+record thing at states
+row id number_one number
+row name name_of plain
+row note note_of plain
+row iconIndex icon_of number default 0
+row restriction restriction_of number default 0
+row priority priority_of number default 0
+row motion motion_of number default 0
+row overlay overlay_of number default 0
+row autoRemovalTiming removal_of number default 0
+row minTurns least_turns_of number default 0
+row maxTurns most_turns_of number default 0
+row removeAtBattleEnd after_battle_of number default 0
+row removeByRestriction by_restriction_of number default 0
+row removeByDamage by_damage_of number default 0
+row chanceByDamage damage_chance_of number default 0
+row removeByWalking by_steps_of number default 0
+row stepsToRemove steps_of number default 0
+row releaseByDamage by_release_of number default 0
+row messageType message_type_of number default 0
+row message1 message_1_of plain
+row message2 message_2_of plain
+row message3 message_3_of plain
+row message4 message_4_of plain
+begin
+    struct states number_one name name_of note note_of icon icon_of restriction restriction_of priority priority_of motion motion_of overlay overlay_of removal removal_of least_turns least_turns_of most_turns most_turns_of after_battle after_battle_of by_restriction by_restriction_of by_damage by_damage_of damage_chance damage_chance_of by_steps by_steps_of steps steps_of by_release by_release_of message_type message_type_of message_1 message_1_of message_2 message_2_of message_3 message_3_of message_4 message_4_of traits_first traits_from traits_past traits_to known 1
+end
+
 # ---- the actors ----
 # A class has a struct for each level, at 100 times its number plus the level. Its lessons are those from `first` up to
 # `past`. An actor has its experience in each class apart
 record classes
 begin
     array class_levels struct mhp mmp atk def mat mdf agi luk exp
-    array classes struct first past
-    array lessons struct level skill
+    array classes struct name note first past traits_first traits_past
+    array lessons struct level skill note
+end
+record level
+begin
+    struct class_levels key_place mhp level_0 mmp level_1 atk level_2 def level_3 mat level_4 mdf level_5 agi level_6 luk level_7 exp level_exp
+end
+record lesson
+row level level_of number default 0
+row skillId skill_of number default 0
+row note note_of plain
+begin
+    struct lessons key_place level level_of skill skill_of note note_of
+end
+record class
+row id number_one number
+row name name_of plain
+row note note_of plain
+begin
+    struct classes number_one name name_of note note_of first lessons_from past lessons_to traits_first traits_from traits_past traits_to
 end
 
 # `actor_starts` has what the project gives an actor. A state is in `actor_states` at 1000 times the actor plus the
-# state, and a skill is in `actor_skills` at 10000 times the actor plus the skill
+# state, and a skill is in `actor_skills` at 10000 times the actor plus the skill. What an actor wears is in
+# `actor_equips` at 100 times the actor plus the place, where `weapon` is 1 for a weapon and 0 for an armor.
+#
+# `marks` has the traits of the last actor that a cutscene went over, at 100000 times the code plus the data
 record actors
 begin
     global exp_classes class_count
+    global equip_slots slot_count
     global who 0
     global task 0
     global amount 0
@@ -2075,45 +2304,57 @@ begin
     global goal 0
     global spot 0
     global owner 0
-    array actors struct name nickname profile level class hp mp tp mhp mmp atk def mat mdf agi luk plus_mhp plus_mmp plus_atk plus_def plus_mat plus_mdf plus_agi plus_luk
-    array actor_starts struct level most_level class
+    global found 0
+    global rest 0
+    global gear 0
+    global gear_new 0
+    global gear_kind 0
+    global gear_type 0
+    global part 0
+    global piece 0
+    global mark 0
+    global from 0
+    global past 0
+    global changed 0
+    global forced 0
+    global fits 0
+    global was 0
+    array actors struct name nickname profile face face_index character character_index battler level class hp mp tp mhp mmp atk def mat mdf agi luk plus_mhp plus_mmp plus_atk plus_def plus_mat plus_mdf plus_agi plus_luk
+    array actor_starts struct level most_level class note traits_first traits_past
     array actor_exps struct exp
+    array actor_equips struct thing weapon first
     array actor_states
     array actor_skills
+    array marks
+    array rates 1 1 1 1 1 1 1 1
     create cutscene.start(actors_start)
 end
 
 record actor
 row id number_one number
-row initialLevel level_one number
-row maxLevel level_most number
-row classId class_one number
-row equips.0 weapon_one number
-row equips.1 armor_one number
-row equips.2 armor_two number
-row equips.3 armor_three number
-row equips.4 armor_four number
+row initialLevel level_one number default 1
+row maxLevel level_most number default 99
+row classId class_one number default 1
 row name called plain
 row nickname called_too plain
 row profile told plain
+row note noted plain
+row faceName face_name plain
+row faceIndex face_number number default 0
+row characterName character_name plain
+row characterIndex character_number number default 0
+row battlerName battler_name plain
 begin
-    struct actors number_one name called nickname called_too profile told
-    struct actor_starts number_one level level_one most_level level_most class class_one
+    struct actors number_one name called nickname called_too profile told face face_name face_index face_number character character_name character_index character_number battler battler_name
+    struct actor_starts number_one level level_one most_level level_most class class_one note noted traits_first traits_from traits_past traits_to
 end
-begin weapon_one some
-    err weapon_one_at_the_start
+record actor_exp
+begin
+    struct actor_exps key_place
 end
-begin armor_one some
-    err armor_one_at_the_start
-end
-begin armor_two some
-    err armor_two_at_the_start
-end
-begin armor_three some
-    err armor_three_at_the_start
-end
-begin armor_four some
-    err armor_four_at_the_start
+record actor_gear
+begin
+    struct actor_equips key_place first gear_first
 end
 
 record part at 1
@@ -2131,9 +2372,6 @@ begin
         cutscene.call(actors_one)
       end
     end
-end
-record part at 2
-begin
     cutscene actors_one
       if global.actor_starts[global.one].most_level.above(0)
         global.task.equal(1) cutscene.call(actor_hp)
@@ -2146,6 +2384,7 @@ begin
         global.task.equal(11) cutscene.call(actor_forget)
         global.task.equal(12) cutscene.call(actor_start)
         global.task.equal(13) cutscene.call(actor_class)
+        global.task.equal(14) cutscene.call(actor_equip)
         global.task.equal(2) global.actors[global.one].mp.add(global.amount)
         global.task.equal(3) global.actors[global.one].tp.add(global.amount)
         if global.task.equal(9)
@@ -2162,10 +2401,13 @@ begin
       end
     end
 end
-record part at 3
+record part at 2
 begin
     cutscene actor_hp
-      if global.actors[global.one].hp.above(0)
+      global.key.set(global.one)
+      global.key.multiply(1000)
+      global.key.add(1)
+      if global.actor_states.not_contains(global.key)
         global.goal.set(global.actors[global.one].hp)
         global.goal.add(global.amount)
         global.lethal.equal(0) global.goal.below(1) global.goal.set(1)
@@ -2173,36 +2415,215 @@ begin
       end
     end
 end
+record part at 3
+begin
+    cutscene actor_traits
+      global.marks.clear
+      global.rates[0].set(1)
+      global.rates[1].set(1)
+      global.rates[2].set(1)
+      global.rates[3].set(1)
+      global.rates[4].set(1)
+      global.rates[5].set(1)
+      global.rates[6].set(1)
+      global.rates[7].set(1)
+      global.mark.set(0)
+      while global.mark.below(global.actor_states.length)
+        global.owner.set(global.actor_states[global.mark])
+        global.owner.divide(1000)
+        global.owner.floor
+        if global.owner.equal(global.one)
+          global.owner.multiply(-1000)
+          global.owner.add(global.actor_states[global.mark])
+          global.from.set(global.states[global.owner].traits_first)
+          global.past.set(global.states[global.owner].traits_past)
+          cutscene.call(actor_traits_taken)
+        end
+        global.mark.add(1)
+      end
+      global.from.set(global.actor_starts[global.one].traits_first)
+      global.past.set(global.actor_starts[global.one].traits_past)
+      cutscene.call(actor_traits_taken)
+      global.from.set(global.classes[global.actors[global.one].class].traits_first)
+      global.past.set(global.classes[global.actors[global.one].class].traits_past)
+      cutscene.call(actor_traits_taken)
+      global.part.set(1)
+      while global.part.at_most(global.equip_slots)
+        global.gear.set(global.one)
+        global.gear.multiply(100)
+        global.gear.add(global.part)
+        if global.actor_equips[global.gear].thing.above(0)
+          if global.actor_equips[global.gear].weapon.equal(1)
+            global.from.set(global.weapons[global.actor_equips[global.gear].thing].traits_first)
+            global.past.set(global.weapons[global.actor_equips[global.gear].thing].traits_past)
+          else
+            global.from.set(global.armors[global.actor_equips[global.gear].thing].traits_first)
+            global.past.set(global.armors[global.actor_equips[global.gear].thing].traits_past)
+          end
+          cutscene.call(actor_traits_taken)
+        end
+        global.part.add(1)
+      end
+    end
+    cutscene actor_traits_taken
+      while global.from.below(global.past)
+        global.key.set(global.traits[global.from].code)
+        global.key.multiply(100000)
+        global.key.add(global.traits[global.from].data)
+        global.marks.push(global.key)
+        global.traits[global.from].code.equal(21) global.rates[global.traits[global.from].data].multiply(global.traits[global.from].value)
+        global.from.add(1)
+      end
+      global.from.set(0)
+      global.past.set(0)
+    end
+end
 record part at 4
 begin
-    cutscene actor_refresh
+    cutscene actor_release
+      global.changed.set(1)
+      while global.changed.equal(1)
+        global.changed.set(0)
+        global.piece.set(1)
+        while global.piece.at_most(global.equip_slots)
+          global.gear.set(global.one)
+          global.gear.multiply(100)
+          global.gear.add(global.piece)
+          if global.actor_equips[global.gear].thing.above(0)
+            cutscene.call(actor_gear_type)
+            global.fits.set(0)
+            cutscene.call(actor_gear_fits)
+            if global.fits.equal(0)
+              global.forced.equal(0) global.actor_equips[global.gear].weapon.equal(1) global.weapons[global.actor_equips[global.gear].thing].held.add(1)
+              global.forced.equal(0) global.actor_equips[global.gear].weapon.equal(0) global.armors[global.actor_equips[global.gear].thing].held.add(1)
+              global.actor_equips[global.gear].thing.set(0)
+              global.changed.set(1)
+              cutscene.call(actor_traits)
+            end
+          end
+          global.piece.add(1)
+        end
+      end
+    end
+    cutscene actor_gear_type
+      global.gear_type.set(global.piece)
+      global.piece.equal(2) global.marks.contains(5500001) global.gear_type.set(1)
+    end
+    cutscene actor_gear_fits
+          if global.actor_equips[global.gear].weapon.equal(1)
+            global.key.set(5100000)
+            global.key.add(global.weapons[global.actor_equips[global.gear].thing].kind)
+            global.marks.contains(global.key) global.weapons[global.actor_equips[global.gear].thing].slot.equal(global.gear_type) global.fits.set(1)
+            global.key.set(5400000)
+            global.key.add(global.weapons[global.actor_equips[global.gear].thing].slot)
+          else
+            global.key.set(5200000)
+            global.key.add(global.armors[global.actor_equips[global.gear].thing].kind)
+            global.marks.contains(global.key) global.armors[global.actor_equips[global.gear].thing].slot.equal(global.gear_type) global.fits.set(1)
+            global.key.set(5400000)
+            global.key.add(global.armors[global.actor_equips[global.gear].thing].slot)
+          end
+          global.marks.contains(global.key) global.fits.set(0)
+    end
+end
+record part at 5
+begin
+    cutscene actor_stats
       global.at.set(global.actors[global.one].class)
       global.at.multiply(100)
       global.at.add(global.actors[global.one].level)
       global.actors[global.one].mhp.set(global.class_levels[global.at].mhp)
       global.actors[global.one].mhp.add(global.actors[global.one].plus_mhp)
-      global.actors[global.one].mhp.below(1) global.actors[global.one].mhp.set(1)
       global.actors[global.one].mmp.set(global.class_levels[global.at].mmp)
       global.actors[global.one].mmp.add(global.actors[global.one].plus_mmp)
-      global.actors[global.one].mmp.below(0) global.actors[global.one].mmp.set(0)
       global.actors[global.one].atk.set(global.class_levels[global.at].atk)
       global.actors[global.one].atk.add(global.actors[global.one].plus_atk)
-      global.actors[global.one].atk.below(0) global.actors[global.one].atk.set(0)
       global.actors[global.one].def.set(global.class_levels[global.at].def)
       global.actors[global.one].def.add(global.actors[global.one].plus_def)
-      global.actors[global.one].def.below(0) global.actors[global.one].def.set(0)
       global.actors[global.one].mat.set(global.class_levels[global.at].mat)
       global.actors[global.one].mat.add(global.actors[global.one].plus_mat)
-      global.actors[global.one].mat.below(0) global.actors[global.one].mat.set(0)
       global.actors[global.one].mdf.set(global.class_levels[global.at].mdf)
       global.actors[global.one].mdf.add(global.actors[global.one].plus_mdf)
-      global.actors[global.one].mdf.below(0) global.actors[global.one].mdf.set(0)
       global.actors[global.one].agi.set(global.class_levels[global.at].agi)
       global.actors[global.one].agi.add(global.actors[global.one].plus_agi)
-      global.actors[global.one].agi.below(0) global.actors[global.one].agi.set(0)
       global.actors[global.one].luk.set(global.class_levels[global.at].luk)
       global.actors[global.one].luk.add(global.actors[global.one].plus_luk)
+      global.part.set(1)
+      while global.part.at_most(global.equip_slots)
+        global.gear.set(global.one)
+        global.gear.multiply(100)
+        global.gear.add(global.part)
+        if global.actor_equips[global.gear].thing.above(0) global.actor_equips[global.gear].weapon.equal(1)
+          global.actors[global.one].mhp.add(global.weapons[global.actor_equips[global.gear].thing].mhp)
+          global.actors[global.one].mmp.add(global.weapons[global.actor_equips[global.gear].thing].mmp)
+          global.actors[global.one].atk.add(global.weapons[global.actor_equips[global.gear].thing].atk)
+          global.actors[global.one].def.add(global.weapons[global.actor_equips[global.gear].thing].def)
+          global.actors[global.one].mat.add(global.weapons[global.actor_equips[global.gear].thing].mat)
+          global.actors[global.one].mdf.add(global.weapons[global.actor_equips[global.gear].thing].mdf)
+          global.actors[global.one].agi.add(global.weapons[global.actor_equips[global.gear].thing].agi)
+          global.actors[global.one].luk.add(global.weapons[global.actor_equips[global.gear].thing].luk)
+        end
+        if global.actor_equips[global.gear].thing.above(0) global.actor_equips[global.gear].weapon.equal(0)
+          global.actors[global.one].mhp.add(global.armors[global.actor_equips[global.gear].thing].mhp)
+          global.actors[global.one].mmp.add(global.armors[global.actor_equips[global.gear].thing].mmp)
+          global.actors[global.one].atk.add(global.armors[global.actor_equips[global.gear].thing].atk)
+          global.actors[global.one].def.add(global.armors[global.actor_equips[global.gear].thing].def)
+          global.actors[global.one].mat.add(global.armors[global.actor_equips[global.gear].thing].mat)
+          global.actors[global.one].mdf.add(global.armors[global.actor_equips[global.gear].thing].mdf)
+          global.actors[global.one].agi.add(global.armors[global.actor_equips[global.gear].thing].agi)
+          global.actors[global.one].luk.add(global.armors[global.actor_equips[global.gear].thing].luk)
+        end
+        global.part.add(1)
+      end
+      global.actors[global.one].mhp.below(0) global.actors[global.one].mhp.set(0)
+      global.actors[global.one].mhp.multiply(global.rates[0])
+      global.actors[global.one].mhp.below(1) global.actors[global.one].mhp.set(1)
+      global.actors[global.one].mhp.add(0.5)
+      global.actors[global.one].mhp.floor
+      global.actors[global.one].mmp.below(0) global.actors[global.one].mmp.set(0)
+      global.actors[global.one].mmp.multiply(global.rates[1])
+      global.actors[global.one].mmp.below(0) global.actors[global.one].mmp.set(0)
+      global.actors[global.one].mmp.add(0.5)
+      global.actors[global.one].mmp.floor
+      global.actors[global.one].atk.below(0) global.actors[global.one].atk.set(0)
+      global.actors[global.one].atk.multiply(global.rates[2])
+      global.actors[global.one].atk.below(0) global.actors[global.one].atk.set(0)
+      global.actors[global.one].atk.add(0.5)
+      global.actors[global.one].atk.floor
+      global.actors[global.one].def.below(0) global.actors[global.one].def.set(0)
+      global.actors[global.one].def.multiply(global.rates[3])
+      global.actors[global.one].def.below(0) global.actors[global.one].def.set(0)
+      global.actors[global.one].def.add(0.5)
+      global.actors[global.one].def.floor
+      global.actors[global.one].mat.below(0) global.actors[global.one].mat.set(0)
+      global.actors[global.one].mat.multiply(global.rates[4])
+      global.actors[global.one].mat.below(0) global.actors[global.one].mat.set(0)
+      global.actors[global.one].mat.add(0.5)
+      global.actors[global.one].mat.floor
+      global.actors[global.one].mdf.below(0) global.actors[global.one].mdf.set(0)
+      global.actors[global.one].mdf.multiply(global.rates[5])
+      global.actors[global.one].mdf.below(0) global.actors[global.one].mdf.set(0)
+      global.actors[global.one].mdf.add(0.5)
+      global.actors[global.one].mdf.floor
+      global.actors[global.one].agi.below(0) global.actors[global.one].agi.set(0)
+      global.actors[global.one].agi.multiply(global.rates[6])
+      global.actors[global.one].agi.below(0) global.actors[global.one].agi.set(0)
+      global.actors[global.one].agi.add(0.5)
+      global.actors[global.one].agi.floor
       global.actors[global.one].luk.below(0) global.actors[global.one].luk.set(0)
+      global.actors[global.one].luk.multiply(global.rates[7])
+      global.actors[global.one].luk.below(0) global.actors[global.one].luk.set(0)
+      global.actors[global.one].luk.add(0.5)
+      global.actors[global.one].luk.floor
+    end
+end
+record part at 6
+begin
+    cutscene actor_refresh
+      cutscene.call(actor_traits)
+      cutscene.call(actor_release)
+      cutscene.call(actor_resists)
+      cutscene.call(actor_stats)
       global.actors[global.one].hp.above(global.actors[global.one].mhp) global.actors[global.one].hp.set(global.actors[global.one].mhp)
       global.actors[global.one].hp.below(0) global.actors[global.one].hp.set(0)
       global.actors[global.one].mp.above(global.actors[global.one].mmp) global.actors[global.one].mp.set(global.actors[global.one].mmp)
@@ -2213,16 +2634,48 @@ begin
       global.key.multiply(1000)
       global.key.add(1)
       if global.actors[global.one].hp.equal(0)
-        if global.actor_states.not_contains(global.key)
+        if global.actor_states.not_contains(global.key) global.marks.not_contains(1400001)
           cutscene.call(actor_states_clear)
+          global.key.set(global.one)
+          global.key.multiply(1000)
+          global.key.add(1)
           global.actor_states.push(global.key)
+          cutscene.call(actor_traits)
+          cutscene.call(actor_stats)
         end
       else
-        global.actor_states.remove(global.key)
+        if global.actor_states.contains(global.key)
+          global.actor_states.remove(global.key)
+          cutscene.call(actor_traits)
+          cutscene.call(actor_stats)
+        end
       end
     end
+    cutscene actor_resists
+      global.changed.set(0)
+      global.mark.set(0)
+      while global.mark.below(global.actor_states.length)
+        global.owner.set(global.actor_states[global.mark])
+        global.owner.divide(1000)
+        global.owner.floor
+        global.fits.set(0)
+        if global.owner.equal(global.one)
+          global.owner.multiply(-1000)
+          global.owner.add(global.actor_states[global.mark])
+          global.owner.add(1400000)
+          global.marks.contains(global.owner) global.fits.set(1)
+        end
+        if global.fits.equal(1)
+          global.actor_states.remove(global.actor_states[global.mark])
+          global.changed.set(1)
+        else
+          global.mark.add(1)
+        end
+      end
+      global.changed.equal(1) cutscene.call(actor_traits)
+    end
 end
-record part at 5
+record part at 7
 begin
     cutscene actor_states_clear
       global.spot.set(0)
@@ -2238,7 +2691,7 @@ begin
       end
     end
 end
-record part at 6
+record part at 8
 begin
     cutscene actor_skills_clear
       global.spot.set(0)
@@ -2254,17 +2707,66 @@ begin
       end
     end
 end
-record part at 7
+record part at 9
 begin
     cutscene actor_state_add
-      if global.actors[global.one].hp.above(0)
+      global.key.set(global.one)
+      global.key.multiply(1000)
+      global.key.add(1)
+      if global.actor_states.not_contains(global.key) global.states[global.which].known.equal(1)
+        cutscene.call(actor_traits)
+        cutscene.call(actor_restricted)
+        global.was.set(global.found)
+        global.fits.set(1)
+        global.states[global.which].by_restriction.equal(true) global.was.equal(1) global.fits.set(0)
+        global.key.set(1400000)
+        global.key.add(global.which)
+        global.marks.contains(global.key) global.fits.set(0)
         global.key.set(global.one)
         global.key.multiply(1000)
         global.key.add(global.which)
-        if global.which.equal(1)
-          global.actors[global.one].hp.set(0)
+        if global.fits.equal(1) global.actor_states.not_contains(global.key)
+          if global.which.equal(1)
+            global.actors[global.one].hp.set(0)
+            cutscene.call(actor_states_clear)
+          end
+          global.actor_states.push(global.key)
+          cutscene.call(actor_restricted)
+          global.was.equal(0) global.found.equal(1) cutscene.call(actor_restricts)
+        end
+      end
+    end
+    cutscene actor_restricted
+      global.found.set(0)
+      global.mark.set(0)
+      while global.mark.below(global.actor_states.length)
+        global.owner.set(global.actor_states[global.mark])
+        global.owner.divide(1000)
+        global.owner.floor
+        if global.owner.equal(global.one)
+          global.owner.multiply(-1000)
+          global.owner.add(global.actor_states[global.mark])
+          global.states[global.owner].restriction.above(0) global.found.set(1)
+        end
+        global.mark.add(1)
+      end
+    end
+    cutscene actor_restricts
+      global.mark.set(0)
+      while global.mark.below(global.actor_states.length)
+        global.owner.set(global.actor_states[global.mark])
+        global.owner.divide(1000)
+        global.owner.floor
+        global.fits.set(0)
+        if global.owner.equal(global.one)
+          global.owner.multiply(-1000)
+          global.owner.add(global.actor_states[global.mark])
+          global.states[global.owner].by_restriction.equal(true) global.fits.set(1)
+        end
+        if global.fits.equal(1)
+          global.actor_states.remove(global.actor_states[global.mark])
         else
-          global.actor_states.not_contains(global.key) global.actor_states.push(global.key)
+          global.mark.add(1)
         end
       end
     end
@@ -2273,17 +2775,89 @@ begin
       global.key.multiply(1000)
       global.key.add(global.which)
       if global.actor_states.contains(global.key)
-        global.which.equal(1) global.actors[global.one].hp.set(1)
+        global.which.equal(1) global.actors[global.one].hp.equal(0) global.actors[global.one].hp.set(1)
         global.actor_states.remove(global.key)
       end
     end
     cutscene actor_recover
       cutscene.call(actor_states_clear)
+      cutscene.call(actor_traits)
+      cutscene.call(actor_stats)
       global.actors[global.one].hp.set(global.actors[global.one].mhp)
       global.actors[global.one].mp.set(global.actors[global.one].mmp)
     end
 end
-record part at 8
+record part at 10
+begin
+    cutscene actor_equip
+      cutscene.call(actor_traits)
+      global.piece.set(global.which)
+      global.gear.set(global.one)
+      global.gear.multiply(100)
+      global.gear.add(global.piece)
+      cutscene.call(actor_gear_type)
+      global.gear_kind.set(0)
+      global.gear_type.equal(1) global.gear_kind.set(1)
+      global.fits.set(0)
+      global.gear_kind.equal(1) global.weapons[global.gear_new].slot.above(0) global.fits.set(1)
+      global.gear_kind.equal(0) global.armors[global.gear_new].slot.above(0) global.fits.set(1)
+      global.fits.equal(0) global.gear_new.set(0)
+      global.fits.set(1)
+      global.gear_kind.equal(1) global.weapons[global.gear_new].held.below(1) global.fits.set(0)
+      global.gear_kind.equal(0) global.armors[global.gear_new].held.below(1) global.fits.set(0)
+      if global.fits.equal(1)
+        global.actor_equips[global.gear].thing.above(0) global.actor_equips[global.gear].weapon.equal(1) global.weapons[global.actor_equips[global.gear].thing].held.add(1)
+        global.actor_equips[global.gear].thing.above(0) global.actor_equips[global.gear].weapon.equal(0) global.armors[global.actor_equips[global.gear].thing].held.add(1)
+        global.gear_kind.equal(1) global.weapons[global.gear_new].held.add(-1)
+        global.gear_kind.equal(0) global.armors[global.gear_new].held.add(-1)
+        global.gear_new.above(0) global.gear_kind.equal(1) global.weapons[global.gear_new].slot.not_equal(global.gear_type) global.fits.set(0)
+        global.gear_new.above(0) global.gear_kind.equal(0) global.armors[global.gear_new].slot.not_equal(global.gear_type) global.fits.set(0)
+        if global.fits.equal(1)
+          global.actor_equips[global.gear].thing.set(global.gear_new)
+          global.actor_equips[global.gear].weapon.set(global.gear_kind)
+        end
+      end
+    end
+    cutscene actor_wears
+      global.piece.set(1)
+      while global.piece.at_most(global.equip_slots)
+        global.gear.set(global.one)
+        global.gear.multiply(100)
+        global.gear.add(global.piece)
+        global.gear_new.above(0) global.actor_equips[global.gear].thing.equal(global.gear_new) global.actor_equips[global.gear].weapon.equal(global.gear_kind) global.found.set(1)
+        global.piece.add(1)
+      end
+    end
+    cutscene actors_wear
+      global.each.set(0)
+      while global.each.below(global.party.length)
+        global.one.set(global.party[global.each])
+        cutscene.call(actor_wears)
+        global.each.add(1)
+      end
+    end
+    cutscene actors_discard
+      global.each.set(0)
+      while global.each.below(global.party.length)
+        global.one.set(global.party[global.each])
+        global.piece.set(1)
+        while global.piece.at_most(global.equip_slots)
+          global.gear.set(global.one)
+          global.gear.multiply(100)
+          global.gear.add(global.piece)
+          if global.actor_equips[global.gear].thing.equal(global.gear_new) global.actor_equips[global.gear].weapon.equal(global.gear_kind) global.rest.above(0)
+            global.actor_equips[global.gear].thing.set(0)
+            global.rest.add(-1)
+          end
+          global.piece.add(1)
+        end
+        cutscene.call(actor_traits)
+        cutscene.call(actor_stats)
+        global.each.add(1)
+      end
+    end
+end
+record part at 11
 begin
     cutscene actor_slot
       global.slot.set(global.one)
@@ -2338,7 +2912,7 @@ begin
       cutscene.call(actor_exp_set)
     end
 end
-record part at 9
+record part at 12
 begin
     cutscene actor_learn
       global.key.set(global.one)
@@ -2362,8 +2936,19 @@ begin
         global.spot.add(1)
       end
     end
+    cutscene actor_knows
+      cutscene.call(actor_traits)
+      global.found.set(0)
+      global.key.set(global.one)
+      global.key.multiply(10000)
+      global.key.add(global.which)
+      global.actor_skills.contains(global.key) global.found.set(1)
+      global.key.set(4300000)
+      global.key.add(global.which)
+      global.marks.contains(global.key) global.found.set(1)
+    end
 end
-record part at 10
+record part at 13
 begin
     cutscene actor_start
       cutscene.call(actor_skills_clear)
@@ -2387,8 +2972,34 @@ begin
       end
       cutscene.call(actor_slot)
       global.actor_exps[global.slot].exp.set(global.class_levels[global.at].exp)
-      cutscene.call(actor_refresh)
+      cutscene.call(actor_gear_first)
       cutscene.call(actor_recover)
+    end
+    cutscene actor_gear_first
+      global.piece.set(1)
+      while global.piece.at_most(global.equip_slots)
+        global.gear.set(global.one)
+        global.gear.multiply(100)
+        global.gear.add(global.piece)
+        global.actor_equips[global.gear].thing.set(0)
+        global.piece.add(1)
+      end
+      cutscene.call(actor_traits)
+      global.piece.set(1)
+      while global.piece.at_most(global.equip_slots)
+        global.gear.set(global.one)
+        global.gear.multiply(100)
+        global.gear.add(global.piece)
+        cutscene.call(actor_gear_type)
+        global.actor_equips[global.gear].thing.set(global.actor_equips[global.gear].first)
+        global.actor_equips[global.gear].weapon.set(0)
+        global.gear_type.equal(1) global.actor_equips[global.gear].weapon.set(1)
+        global.piece.add(1)
+      end
+      cutscene.call(actor_traits)
+      global.forced.set(1)
+      cutscene.call(actor_release)
+      global.forced.set(0)
     end
     cutscene actors_start
       global.one.set(1)
@@ -2398,58 +3009,6 @@ begin
       end
     end
 end
-
-# ---- the traits of an actor and of a class ----
-record trait at 14
-err state_that_an_actor_resists
-record trait at 21
-err rate_of_a_parameter
-record trait at 43
-err skill_of_a_trait
-record trait at 44
-err skill_that_a_trait_seals
-record trait at 11
-err rate_of_an_element
-record trait at 12
-err rate_of_a_debuff
-record trait at 13
-err rate_of_a_state
-record trait at 22
-err rate_of_a_hit
-record trait at 23
-err rate_of_a_recovery
-record trait at 31
-err element_of_an_attack
-record trait at 32
-err state_of_an_attack
-record trait at 33
-err speed_of_an_attack
-record trait at 34
-err times_of_an_attack
-record trait at 35
-err skill_of_an_attack
-record trait at 41
-err kind_of_skill
-record trait at 42
-err kind_of_skill_that_a_trait_seals
-record trait at 51
-err kind_of_weapon
-record trait at 52
-err kind_of_armor
-record trait at 53
-err equipment_that_a_trait_locks
-record trait at 54
-err equipment_that_a_trait_seals
-record trait at 55
-err two_weapons
-record trait at 61
-err times_of_an_action
-record trait at 62
-err flag_of_a_battle
-record trait at 63
-err effect_of_a_collapse
-record trait at 64
-err ability_of_a_party
 
 # ---- the notes of the walk itself ----
 record note at no_rule

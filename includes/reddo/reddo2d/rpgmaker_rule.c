@@ -6,6 +6,7 @@
 //
 // The code holds no command of RPG Maker. It holds the ways that a value goes out, as the number of a switch or the
 // pixels of a cell
+#include "number.h"
 #include "rpgmaker_rule.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
@@ -24,7 +25,10 @@
 static const char *const s_assets[] = {"bgm", "bgs", "me", "se", "chars", "faces", "pictures", "tiles"};
 
 // the fronts of the names of the things that the party has, in the order of their kinds
-const char *const rpg_things[REDDO2D_RPGMAKER_THINGS] = {"item", "weapon", "armor"};
+const char *const reddo2d_rpgmaker_files[REDDO2D_RPGMAKER_FILES] = {"items", "weapons", "armors", "states"};
+
+// the digits that a double holds of any decimal number
+#define RULE_DIGITS 15u
 
 static int record_put(RpgEvents *events, const Reddo2dRuleRecord *record, int inlined, VerbaLinea *out);
 
@@ -638,9 +642,11 @@ static void value_put(RpgEvents *events, const Reddo2dRule *row, StatementWord w
     case REDDO2D_RULE_ITEM:
     case REDDO2D_RULE_WEAPON:
     case REDDO2D_RULE_ARMOR:
-        marked(events, events->args->used->things[row->kind - REDDO2D_RULE_ITEM], whole, REDDO2D_RPGMAKER_NUMBERS);
-        mmgr_line_put(out, rpg_things[row->kind - REDDO2D_RULE_ITEM]);
+        events->args->used->files |= 1u << (row->kind - REDDO2D_RULE_ITEM);
+        mmgr_line_put(out, reddo2d_rpgmaker_files[row->kind - REDDO2D_RULE_ITEM]);
+        mmgr_line_ch(out, '[');
         mmgr_line_decimal_signed(out, whole);
+        mmgr_line_put(out, REDDO2D_RPGMAKER_HELD);
         break;
     case REDDO2D_RULE_SECONDS:
         // the script of MZ counts a second as 60 steps
@@ -733,6 +739,30 @@ static void lines_put(RpgEvents *events, VerbaLinea *out)
     }
 }
 
+// the number `number` onto `out` with the fewest digits that give the same double back
+static void exact_put(VerbaLinea *out, double number)
+{
+    const Reddo2dNumber kept = reddo2d_number_of(number);
+    if (kept.kind == REDDO2D_NUMBER_WHOLE)
+    {
+        mmgr_line_decimal_signed(out, kept.whole);
+        return;
+    }
+    char digits[RULE_VALUE_BYTES];
+    double read = 0.0;
+    unsigned int length = 0u;
+    for (unsigned int count = RULE_DIGITS; (count <= (RULE_DIGITS + 2u)) && ((length == 0u) || (read != number));
+         count += 1u)
+    {
+        VerbaLinea line = mmgr_line_over(digits, EMBED_SIZEOF(digits));
+        mmgr_line_general(&line, number, count, 0u, EMBED_FALSE);
+        // the digits are a few bytes
+        length = (unsigned int)mmgr_line_finish(&line);
+        (void)statement_number((StatementWord){digits, length}, &read);
+    }
+    (void)mmgr_line_put_n(out, digits, length);
+}
+
 // The name `word` that has no row onto `out`: 1, or 0 for another word
 static int named_put(const RpgEvents *events, StatementWord word, VerbaLinea *out)
 {
@@ -746,7 +776,7 @@ static int named_put(const RpgEvents *events, StatementWord word, VerbaLinea *ou
         const char *text;
         const char *behind;
         int numbered;
-        int number;
+        double number;
     } names[] = {{"actor", events->actor, "", 0, 0},
                  {"scene", events->scene, "", 0, 0},
                  {"scene_run", events->scene, "_run", 0, 0},
@@ -758,6 +788,24 @@ static int named_put(const RpgEvents *events, StatementWord word, VerbaLinea *ou
                  {"cell_size", "", "", 1, (int)events->args->side},
                  {"map_number", "", "", 1, (int)events->args->map},
                  {"class_count", "", "", 1, (int)events->args->used->classes},
+                 {"slot_count", "", "", 1, (events->args->slots != 0u) ? events->args->slots : REDDO2D_RPGMAKER_SLOTS},
+                 {"key_place", "", "", 1, events->place},
+                 {"gear_first", "", "", 1, events->gear},
+                 {"traits_from", "", "", 1, events->first[RPG_TRAITS]},
+                 {"traits_to", "", "", 1, events->past[RPG_TRAITS]},
+                 {"effects_from", "", "", 1, events->first[RPG_EFFECTS]},
+                 {"effects_to", "", "", 1, events->past[RPG_EFFECTS]},
+                 {"lessons_from", "", "", 1, events->first[RPG_LESSONS]},
+                 {"lessons_to", "", "", 1, events->past[RPG_LESSONS]},
+                 {"level_exp", "", "", 1, events->experience},
+                 {"level_0", "", "", 1, events->level[0]},
+                 {"level_1", "", "", 1, events->level[1]},
+                 {"level_2", "", "", 1, events->level[2]},
+                 {"level_3", "", "", 1, events->level[3]},
+                 {"level_4", "", "", 1, events->level[4]},
+                 {"level_5", "", "", 1, events->level[5]},
+                 {"level_6", "", "", 1, events->level[6]},
+                 {"level_7", "", "", 1, events->level[7]},
                  {"currency", (events->args->currency != EMBED_NULL) ? events->args->currency : "", "", 0, 0},
                  {"menu_cancel", "", "", 1, cancels ? menu->cancel : -1},
                  {"menu_cancels", cancels ? "true" : "false", "", 0, 0},
@@ -772,7 +820,7 @@ static int named_put(const RpgEvents *events, StatementWord word, VerbaLinea *ou
             mmgr_line_put(out, names[at].behind);
             if (names[at].numbered)
             {
-                mmgr_line_decimal_signed(out, names[at].number);
+                exact_put(out, names[at].number);
             }
             return 1;
         }
@@ -830,6 +878,10 @@ static void line_put(RpgEvents *events, const Reddo2dRuleRecord *record, Stateme
         events->args->used->gold |= statement_word_is(word, "gold") ? 1u : 0u;
         events->args->used->timer |= statement_word_is(word, "timer") ? 1u : 0u;
         events->args->used->party |= statement_word_is(word, "party") ? 1u : 0u;
+        for (unsigned int file = 0u; file < REDDO2D_RPGMAKER_FILES; file += 1u)
+        {
+            events->args->used->files |= statement_word_is(word, reddo2d_rpgmaker_files[file]) ? (1u << file) : 0u;
+        }
         // the arrays and the cutscenes of the actors have names that begin so. `actor` alone is the object of an event
         static const char actors[] = "actor";
         events->args->used->actors |= ((length >= EMBED_SIZEOF(actors)) &&
@@ -1078,10 +1130,6 @@ void reddo2d_rpgmaker_globals_put(const Reddo2dRpgmakerEventCfg *args)
     const Reddo2dRpgmakerUsed *const used = args->used;
     bits_put(out, "s", used->switches, REDDO2D_RPGMAKER_NUMBERS);
     bits_put(out, "v", used->variables, REDDO2D_RPGMAKER_NUMBERS);
-    for (unsigned int kind = 0u; kind < REDDO2D_RPGMAKER_THINGS; kind += 1u)
-    {
-        bits_put(out, rpg_things[kind], used->things[kind], REDDO2D_RPGMAKER_NUMBERS);
-    }
     mmgr_line_put(out, (used->gold != 0u) ? "global gold 0\n" : "");
     // the cutscenes of the actors go over the party
     if ((used->party | used->actors) != 0u)

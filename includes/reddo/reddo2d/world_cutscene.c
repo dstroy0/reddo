@@ -14,7 +14,7 @@
 
 // The steps of a cutscene that one run takes in one step of the world at most. A `while` with no wait then goes on in
 // the next step of the world, and the game does not stop
-#define CUTSCENE_BUDGET 10000u
+#define CUTSCENE_BUDGET 100000u
 
 // the row of the instance with the serial `serial`, REDDO2D_NONE where it went. The serials of the rows go up
 static unsigned int cutscene_row(const Reddo2dWorld *world, unsigned int serial)

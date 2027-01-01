@@ -115,11 +115,11 @@ static const struct
      "global.gold.set(0)\nend\n",
      0u},
     {"$gameParty.gainItem($dataItems[7], 2)",
-     "global.item7.add(2)\nif global.item7.below(0)\nglobal.item7.set(0)\nend\n", 0u},
+     "global.items[7].held.add(2)\nif global.items[7].held.below(0)\nglobal.items[7].held.set(0)\nend\n", 0u},
     {"$gameParty.loseItem($dataArmors[7],2)",
-     "global.operand.set(2)\nglobal.operand.multiply(-1)\nglobal.armor7.add(global.operand)\nif "
-     "global.armor7.below(0)\n"
-     "global.armor7.set(0)\nend\n",
+     "global.operand.set(2)\nglobal.operand.multiply(-1)\nglobal.armors[7].held.add(global.operand)\nif "
+     "global.armors[7].held.below(0)\n"
+     "global.armors[7].held.set(0)\nend\n",
      0u},
     {"$gameParty.addActor(4)", "if global.party.not_contains(4)\nglobal.party.push(4)\nend\n", 0u},
     {"$gameParty.removeActor(4)", "global.party.remove(4)\n", 0u},
@@ -128,7 +128,7 @@ static const struct
     {"$gameTimer.stop()", "global.timer_runs.set(0)\n", 0u},
     {"$gameTimer.isWorking()", "if global.timer_runs.equal(1)\n", 1u},
     {"$gameParty.gold() >= 50", "if global.gold.at_least(50)\n", 1u},
-    {"$gameParty.hasItem($dataWeapons[3])", "if global.weapon3.above(0)\n", 1u},
+    {"$gameParty.hasItem($dataWeapons[3])", "if global.weapons[3].held.above(0)\n", 1u},
     {"$gameSwitches.value(2)", "if global.s2.equal(true)\n", 1u},
     {"! $gameSwitches.value(2)", "if global.s2.equal(false)\n", 1u},
     {"$gameVariables.value(3) === 4", "if global.v3.equal(4)\n", 1u},

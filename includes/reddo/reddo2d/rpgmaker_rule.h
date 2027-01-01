@@ -12,6 +12,13 @@
 #define RPG_MENUS 16u
 #define RPG_NAME_BYTES 64u
 
+// the parameters of a level, and the groups of keys that a struct points into: traits, effects and lessons
+#define RPG_PARAMS 8u
+#define RPG_TRAITS 0u
+#define RPG_EFFECTS 1u
+#define RPG_LESSONS 2u
+#define RPG_RANGES 3u
+
 // The groups of a pattern at most, the whole match among them
 #define RPG_GROUPS 10u
 
@@ -38,6 +45,10 @@ typedef struct
 //
 // `order` is the place of the command in its list, from 1. `tileset` is the number of the tileset of the map.
 //
+// `place` is the index of the struct that a record of the database writes. `level` and `experience` are those of a
+// level of a class, and `gear` is what an actor wears at the start. `first` and `past` are the keys of the struct in
+// each group.
+//
 // `first_line` and `lines` are the texts of a message. `number` is that of an `each`. `later` takes the cutscenes that
 // come after the one that the walk writes
 typedef struct
@@ -55,6 +66,12 @@ typedef struct
     unsigned int event;
     unsigned int page;
     unsigned int tileset;
+    unsigned int place;
+    double level[RPG_PARAMS];
+    double experience;
+    unsigned int first[RPG_RANGES];
+    unsigned int past[RPG_RANGES];
+    int gear;
     unsigned int command;
     unsigned int order;
     unsigned int number;
@@ -89,8 +106,6 @@ unsigned int rpg_events_ended(RpgEvents *events, RpgWalk *walk);
 int rpg_record_put(RpgEvents *events, const char *name, const char *at);
 // the same for a record at the number `at`
 int rpg_number_put(RpgEvents *events, const char *name, unsigned int at);
-// the fronts of the names of an item, a weapon and an armor in a game (rpgmaker_rule.c)
-extern const char *const rpg_things[REDDO2D_RPGMAKER_THINGS];
 // the row of `record` with the key `word`, EMBED_NULL for none
 const Reddo2dRule *rpg_row_found(const RpgEvents *events, const Reddo2dRuleRecord *record, StatementWord word);
 // the word of the number `number` in the record `words` at `table`, EMBED_NULL for none
