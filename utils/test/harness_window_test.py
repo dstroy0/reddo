@@ -32,7 +32,8 @@ ends each window through its close, and not through a signal. A build with count
 its exit (window_coverage.sh).
 
 The run fails where a window ends or stops its answers. It also fails where no state has a handler for a command, or
-where the mouse does not get to a row. It fails too where no press in Preferences writes a setting. The report goes to
+where the mouse does not get to a row. It fails too where no press in Preferences writes a setting. The menu of the keys
+must have only names that the views read as keys. The report goes to
 build/window_test/report.md, with a picture of each fault. With --shots it has a picture after each command."""
 
 import argparse
@@ -55,6 +56,10 @@ import harness_window  # noqa: E402
 
 ROOT = harness_window.ROOT
 CATALOG = os.path.join(ROOT, "ui", "reddo", "commands.json")
+# the keys that the views read on their own. The catalog has them in this menu, where a person changes them, and no
+# command has their names
+KEYS = os.path.join(ROOT, "includes", "reddo", "window", "key.c")
+KEYS_MENU = "menu.keys"
 OUT = os.path.join(ROOT, "build", "window_test")
 WAYS = ("door", "mouse", "keys", "places", "input", "preferences")
 # the pixels of the output of labwc in memory
@@ -139,7 +144,7 @@ def catalog_rows():
         menus = json.load(kept)["menus"]
     rows, seen = [], set()
 
-    def walked(items, presses, on_bar):
+    def walked(items, presses, on_bar, key):
         for item in items:
             if isinstance(item, str):
                 # a line between two groups of rows
@@ -149,13 +154,21 @@ def catalog_rows():
                 seen.add(command)
                 rows.append({"command": command, "args": item.get("args", ""), "keys": item.get("keys", ""),
                              "setting": bool(item.get("setting") or item.get("items")),
-                             "option": bool(item.get("setting")),
+                             "option": bool(item.get("setting")), "key": key,
                              "presses": presses if on_bar and not item.get("hidden") else 0})
-            walked(item.get("items", []), presses + 1, on_bar)
+            walked(item.get("items", []), presses + 1, on_bar, key)
 
     for menu in menus:
-        walked(menu["items"], 2, not menu.get("popup"))
+        walked(menu["items"], 2, not menu.get("popup"), menu["title"] == KEYS_MENU)
     return rows
+
+
+def keys_apart(rows):
+    """The names in the menu of the keys that no view reads as a key, sorted. The door does not get the names of that menu,
+    and thus a command must not be among them."""
+    with open(KEYS, encoding="utf-8") as kept:
+        named = set(re.findall(r'^\s*\[REDDO_KEY_\w+\] = "([^"]+)"', kept.read(), re.MULTILINE))
+    return sorted({row["command"] for row in rows if row["key"]} - named)
 
 
 def words_of(args):
@@ -480,8 +493,8 @@ class Sweep:
     def door(self):
         # a command that starts a window goes last, as the sweep then starts again
         for row in sorted(self.rows, key=lambda one: one["command"] in OPENS):
-            # the door takes no setting, as Preferences has them
-            if row["command"] in BLOCKED or row["setting"]:
+            # the door takes no setting, as Preferences has them. It takes no key of a view, which the way `keys` presses
+            if row["command"] in BLOCKED or row["setting"] or row["key"]:
                 continue
             for words in words_of(row["args"]):
                 self.act("door " + " ".join([row["command"]] + words),
@@ -625,6 +638,9 @@ def cmd_test(a):
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(OUT)
     rows = catalog_rows()
+    apart = keys_apart(rows)
+    for name in apart:
+        print("  FAULT %s is in %s of the catalog, and no view reads it as a key" % (name, KEYS_MENU))
     if a.here or os.name == "nt":
         areas = harness_window.screen().displays()
         harness_window.cursor_aside(areas[harness_window.display_numbered(1)])
@@ -645,7 +661,7 @@ def cmd_test(a):
         print("  FAULT no state has a handler for %s" % command)
     print("window test: %d acts, %d faults, %d commands with no handler; %s" %
           (sum(sweep.acts for sweep in sweeps), len(faults), len(nowhere), report_written(sweeps, nowhere)))
-    return 1 if faults or nowhere else 0
+    return 1 if faults or nowhere or apart else 0
 
 
 def preferences_swept(process_id):
