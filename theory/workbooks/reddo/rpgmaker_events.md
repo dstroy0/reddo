@@ -14,6 +14,9 @@ import writes it: that is C6, and it is `open` for each line.
 | Source | What it settles |
 |---|---|
 | the official manual of MZ, its pages Map Event Settings, Event Commands and those of each group | what a command does for the person who uses it |
+| the script reference of MZ by the maker of RPG Maker, version 1.0.0, a table of five parts | each of the 118 codes of an event with each of its parameters. Also 523 calls and values of the game data that a script uses, each with what it means, and the members of the database |
+| the plugin specifications of MV, a page of the manual | how a plugin names its parameters and takes its commands |
+| ECMA-262, the standard of JavaScript, the edition of 2025 | the words, the operators and the statements of a script |
 | `rmmz_objects.js`, the script that each game of MZ carries | the order, the numbers and the steps that the manual leaves out |
 | 114 files of public projects of MV and MZ, with 778 pages and 5072 commands | how often a game uses each one |
 
@@ -119,8 +122,8 @@ The count is that of the public files. A command with no count is in none of the
 | HP, MP, TP, State, Recover All, EXP, Level, Parameter, Skill, Equipment, Name, Class, Images, Nickname, Profile | 311 to 326 | 3 of MP, 1 of Recover All, 0 of the others | C7 | open |
 | the commands of an enemy and of a battle | 331 to 342 | 0 | C7 | open |
 | Open Menu, Open Save, Game Over, Return to Title | 351 to 354 | 1 of Game Over, 0 of the others | C7 | open |
-| Script | 355, 655 | 11, 46 | the code of a script does not run in reddo. The import must tell of each one, with its text | open |
-| Plugin Command | 356, 357, 657 | 108, 4, 4 | the same | open |
+| Script | 355, 655 | 11, 46 | [the rules for a script](#scripts-and-plugins) | open |
+| Plugin Command | 356, 357, 657 | 108, 4, 4 | [the rules for a plugin](#scripts-and-plugins) | open |
 
 ## The steps of a route
 
@@ -137,7 +140,25 @@ The count is that of the public files. A command with no count is in none of the
 | transparent on and off | 39, 40 | 11, 10 | `visible` | built |
 | image, opacity, blend | 41 to 43 | 0 | `sprite_index`, `image_alpha`, and no blend of an instance | open for the blend |
 | a sound | 44 | 1 | `audio_play_sound` | built |
-| a script | 45 | 1 | as the command Script | open |
+| a script | 45 | 1 | [the rules for a script](#scripts-and-plugins) | open |
+
+## Scripts and plugins
+
+A script of an event is a short text of JavaScript. It works on the game data that the script reference names. Thus a ruleset
+can give each call its action of a `.game`, as the rulesets of the formats give each member its word.
+
+| Part | What it does | Where its truth comes from | Status |
+|---|---|---|---|
+| the reader of a script | takes the text apart into statements, calls and values | ECMA-262 | open |
+| the rules of the calls | give each call and each value its action, as `$gameVariables.setValue(3, 5)` gives `global.v3.set(5)` | the 523 rows of the script reference | open |
+| the rules of the commands | give each event code its actions, with its parameters in their places | the 118 rows of the event codes | open |
+| a command of a plugin | its code is a script in the folder `js/plugins` of the project, and goes through the same reader and the same rules | the plugin specifications, and the script that registers it | open |
+
+The public projects have 11 scripts, one condition and one step of a route with a script. They read and set variables, play music
+by name, ask for the place of the player and move it, and keep objects of their own. Two projects call commands of plugins,
+and neither has the files of its plugins among the public ones.
+
+A call with no rule stops nothing. The import tells its file, its event and its text, and the event goes on without it.
 
 ## The numbers of the script
 

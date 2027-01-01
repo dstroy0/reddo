@@ -131,5 +131,5 @@ A count over 114 files of public projects of MV and MZ found 778 pages and 5072 
 | What | Result | Settles |
 |---|---|---|
 | Action Button among the triggers | 486 of 778 | it comes first in the work |
-| commands of a script or a plugin | 11 and 112, with 50 lines that go on | open: reddo does not run them, and the import must tell of each |
+| commands of a script or a plugin | 11 and 112, with 50 lines that go on | open. The script reference has the meaning of each call, and rules can thus give each one its action |
 | conditions on a self switch, among all conditions | 108 of 193 | a variable of an instance must outlast its room |
