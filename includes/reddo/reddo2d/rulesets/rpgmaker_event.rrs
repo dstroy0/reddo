@@ -409,58 +409,104 @@ begin
     end
 end
 
-# The marks of a text
-record mark at V
-row 0 counted variable
+# The parts of a text. `at` is a regular expression, and a row has the number of one of its groups. The first record
+# that matches gives the part, and each other character goes as it is. A backslash of a text is two in its file
+record text at "\\\\\\\\"
+begin
+    \
+end
+record text at "\\\\[Vv]\[(\d+)\]"
+row 1 counted variable
 begin
     [global.counted]
 end
-record mark at .
+record text at "\\\\\."
 begin
     {w=0.25}
 end
-record mark at |
+record text at "\\\\\|"
 begin
     {w=1}
 end
-record mark at !
+record text at "\\\\!"
 begin
     {w}
 end
-record mark at >
+record text at "\\\\>"
 begin
     {cps=0}
 end
-record mark at <
+record text at "\\\\<"
 begin
     {/cps}
 end
-record mark at ^
+record text at "\\\\\^"
 begin
     {nw}
 end
-record mark at C
+record text at "\\\\[Cc](?:\[[^\]]*\])?(?![A-Za-z])"
 err color_of_a_text
-record mark at N
+record text at "\\\\[Nn]\[\d+\]"
 err name_of_an_actor_in_a_text
-record mark at P
+record text at "\\\\[Pp]\[\d+\]"
 err name_of_a_member_in_a_text
-record mark at G
+record text at "\\\\[Gg](?![A-Za-z])"
 err currency_in_a_text
-record mark at I
+record text at "\\\\[Ii]\[\d+\]"
 err icon_in_a_text
-record mark at {
+record text at "\\\\\{"
 err larger_text
-record mark at }
+record text at "\\\\\}"
 err smaller_text
-record mark at $
+record text at "\\\\\$"
 err window_of_the_gold
-record mark at FS
+record text at "\\\\[Ff][Ss]\[\d+\]"
 err size_of_a_text
-record mark at PX
+record text at "\\\\[Pp][XxYy]\[\d+\]"
 err place_in_a_text
-record mark at PY
-err place_in_a_text
+record text at "\\\\(?:[A-Za-z]+(?:\[[^\]]*\])?|.)"
+err mark_of_a_text
+record text at "\\/"
+begin
+    /
+end
+# a line end and a tab are a blank. No group has the number 9, and thus the row has its default
+record text at "\\(?:u[0-9A-Fa-f]{4}|.)"
+row 9 blank text default " "
+begin
+    blank
+end
+record text at "\["
+begin
+    [[
+end
+record text at "\{"
+begin
+    {{
+end
+
+# The parts of a script. Each line must be whole parts, or the script stays a note
+record script at "\s+|;"
+nop blank
+record script at "//.*"
+nop comment
+record script at "\$gameVariables\.setValue\((\d+), *(-?\d+)\)"
+row 1 counted variable
+row 2 amount number
+begin
+    global.counted.set(amount)
+end
+record script at "\$gameSwitches\.setValue\((\d+), *(true|false)\)"
+row 1 asked switch
+row 2 turned text
+begin
+    global.asked.set(turned)
+end
+record script at "this\.wait\((\d+)\)"
+row 1 steps number
+begin
+    wait(steps)
+end
 
 # ---- the commands ----
 

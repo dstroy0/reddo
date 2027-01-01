@@ -10,14 +10,12 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 
-// the bytes of a value of a `begin` at most, and those of a mark of a text
+// the bytes of a value of a `begin` at most
 #define RULE_VALUE_BYTES 512u
-#define RULE_MARK_BYTES 8u
 // the letters and the digits, which a name keeps as they are
 #define RULE_NAME_BYTES "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 // the bytes of a name of a row in a line
 #define RULE_KEY_BYTES RULE_NAME_BYTES "_"
-#define RULE_LETTERS "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 // the parts of a cell that the script counts a speed in, and the steps of a frequency less than 5
 #define RULE_SPEED_PARTS 256.0
 #define RULE_PAUSE_STEPS 30
@@ -25,7 +23,14 @@
 // the words of the assets and the folders of their files, in the order of REDDO2D_RPGMAKER_BGM and on
 static const char *const s_assets[] = {"bgm", "bgs", "me", "se", "chars", "faces", "pictures"};
 
-static void line_put(RpgEvents *events, const Reddo2dRuleRecord *record, StatementWord body, VerbaLinea *out);
+static int record_put(RpgEvents *events, const Reddo2dRuleRecord *record, int inlined, VerbaLinea *out);
+
+// whether the record `record` has the name `name`
+static int rules_named(const Reddo2dRuleRecord *record, const char *name)
+{
+    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = record->name, .other = name, .cap = REDDO2D_RULE_BYTES) ? 1
+                                                                                                                 : 0;
+}
 
 // ---- the values ----
 
@@ -221,107 +226,163 @@ static void asset_put(VerbaLinea *out, unsigned int kind, StatementWord word)
 
 // ---- the texts ----
 
-// The record `name` at `at` into the line `out`, with no line of its own. The answer is 1, or 0 for no such record
-static int inline_put(RpgEvents *events, const char *name, const char *at, VerbaLinea *out)
+unsigned int rpg_patterns_begun(RpgEvents *events)
 {
-    const unsigned int found =
-        EMBED_CALL(reddo2d_rules.record, Reddo2dRulesCfg, .rules_read = events->rules, .name = name, .at = at);
-    if (found == REDDO2D_NONE)
+    const Reddo2dRules *const rules = events->rules;
+    unsigned int count = 0u;
+    for (unsigned int at = 0u; at < rules->records_count; at += 1u)
     {
-        return 0;
+        count += (rules_named(&rules->records[at], "text") || rules_named(&rules->records[at], "script")) ? 1u : 0u;
     }
-    const Reddo2dRuleRecord *const record = &events->rules->records[found];
-    for (unsigned int each = record->first_rule; each < (record->first_rule + record->rules); each += 1u)
+    events->patterns_count = 0u;
+    // the count of the records is that of the lines of a ruleset at most
+    events->patterns = (RpgPattern *)g_platform_guard->temporary_buf_alloc(
+        ((embed_word)count + 1u) * EMBED_SIZEOF(RpgPattern), events->args->owner);
+    if (events->patterns == EMBED_NULL)
     {
-        const Reddo2dRule *const rule = &events->rules->rules[each];
-        if (rule->statement == REDDO2D_RULE_LINE)
-        {
-            line_put(events, record, rule->body, out);
-        }
-        else if (rule->statement == REDDO2D_RULE_ERR)
-        {
-            noted(events, rule->key);
-        }
+        return REDDO2D_NO_CELL;
     }
-    return 1;
+    for (unsigned int at = 0u; at < rules->records_count; at += 1u)
+    {
+        const Reddo2dRuleRecord *const record = &rules->records[at];
+        if (!rules_named(record, "text") && !rules_named(record, "script"))
+        {
+            continue;
+        }
+        char why[RULE_VALUE_BYTES];
+        VerbaLinea err_msg = mmgr_line_over(why, EMBED_SIZEOF(why));
+        RpgPattern *const pattern = &events->patterns[events->patterns_count];
+        pattern->record = at;
+        EMBED_CALL(regexp_capacity.capacity, RegexpWorkStateCfg, .regexp_out = &pattern->regexp,
+                   .work_state = &pattern->work_state);
+        if (!EMBED_CALL(regexp_source.read, RegexpSourceCfg, .regexp_out = &pattern->regexp, .source = record->at,
+                        .flags = "", .err_msg = &err_msg) ||
+            (pattern->regexp.groups >= RPG_GROUPS))
+        {
+            *events->args->line_out = record->line;
+            rpg_patterns_ended(events);
+            return REDDO2D_UNKNOWN;
+        }
+        events->patterns_count += 1u;
+    }
+    return REDDO2D_READ;
 }
 
-// The mark of a text at the front of `rest`, behind its two backslashes, onto `out`. The answer is its bytes
-static unsigned int mark_put(RpgEvents *events, StatementWord rest, VerbaLinea *out)
+void rpg_patterns_ended(RpgEvents *events)
 {
-    char mark[RULE_MARK_BYTES] = {0};
-    // the span lies inside the word
-    const unsigned int letters = (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = rest.text,
-                                                          .cap = rest.length, .other = RULE_LETTERS);
-    const unsigned int length = (letters != 0u) ? letters : ((rest.length != 0u) ? 1u : 0u);
-    for (unsigned int at = 0u; (at < length) && (length < RULE_MARK_BYTES); at += 1u)
+    g_platform_guard->buf_release(events->patterns, events->args->owner);
+    events->patterns = EMBED_NULL;
+    events->patterns_count = 0u;
+}
+
+// The first pattern of the records `name` that matches the `length` characters at `characters` from `at`, with the
+// spans of its groups in `found`. EMBED_NULL for none, and a match of no character is none
+static const RpgPattern *pattern_found(const RpgEvents *events, const char *name, const unsigned int *characters,
+                                       unsigned int length, unsigned int at, RegexpSpan *found)
+{
+    for (unsigned int each = 0u; each < events->patterns_count; each += 1u)
     {
-        // a mark takes small letters as large ones
-        const int small = (rest.text[at] >= 'a') && (rest.text[at] <= 'z');
-        mark[at] = small ? (char)(rest.text[at] - 'a' + 'A') : rest.text[at];
+        const RpgPattern *const pattern = &events->patterns[each];
+        if (rules_named(&events->rules->records[pattern->record], name) &&
+            EMBED_CALL(regexp_first_set.allows, RegexpCfg, .first = &pattern->regexp.first,
+                       .character = characters[at]) &&
+            EMBED_CALL(regexp_text_u_32s.match_into, RegexpTextU32sCfg, .regexp = &pattern->regexp,
+                       .text_u32s = characters, .length = length, .at = at, .groups = found) &&
+            (found[0].to > found[0].from))
+        {
+            return pattern;
+        }
     }
-    unsigned int taken = length;
-    const StatementWord behind = after(rest, length);
-    StatementWord argument = {"", 0u};
-    if ((letters != 0u) && (behind.length != 0u) && (behind.text[0] == '['))
+    return EMBED_NULL;
+}
+
+// the lines of the record of `pattern` onto `out`, for the match in `word` whose groups have the spans `found`
+static void pattern_put(RpgEvents *events, const RpgPattern *pattern, StatementWord word, const RegexpSpan *found,
+                        int inlined, VerbaLinea *out)
+{
+    StatementWord kept[RPG_GROUPS];
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = kept, .src = events->group, .bytes = EMBED_SIZEOF(kept));
+    for (unsigned int at = 0u; at < RPG_GROUPS; at += 1u)
     {
-        const StatementWord inside = after(behind, 1u);
-        argument = (StatementWord){inside.text, until(inside, "]")};
-        taken += argument.length + 2u;
+        const int set = (at <= pattern->regexp.groups) && found[at].set;
+        // a span lies inside the word, whose length is an unsigned int
+        events->group[at] =
+            set ? (StatementWord){word.text + found[at].from, (unsigned int)(found[at].to - found[at].from)}
+                : (StatementWord){"", 0u};
     }
-    const StatementWord kept = events->argument;
     const unsigned int params = events->params;
-    events->argument = argument;
     events->params = REDDO2D_NONE;
-    if ((mark[0] == '\0') || !inline_put(events, "mark", mark, out))
-    {
-        noted(events, "mark_of_a_text");
-    }
-    events->argument = kept;
+    record_put(events, &events->rules->records[pattern->record], inlined, out);
     events->params = params;
-    return taken;
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = events->group, .src = kept, .bytes = EMBED_SIZEOF(kept));
 }
 
-// The text `word` in quotes, with its marks as those of a `.game`. The quotes inside it are entities already
-static void quoted_put(RpgEvents *events, StatementWord word, VerbaLinea *out)
+// The characters of the text `word`, one for each byte. Thus a span of a match is a span of the bytes. The caller gives
+// the cell back, and it is EMBED_NULL with a refusal where the pool has no room
+static unsigned int *characters_of(RpgEvents *events, StatementWord word)
 {
-    StatementWord rest = word;
-    mmgr_line_ch(out, '"');
-    while (rest.length != 0u)
+    unsigned int *const characters = (unsigned int *)g_platform_guard->temporary_buf_alloc(
+        ((embed_word)word.length + 1u) * EMBED_SIZEOF(unsigned int), events->args->owner);
+    if (characters == EMBED_NULL)
     {
-        const unsigned int plain = until(rest, "\\[{");
-        (void)mmgr_line_put_n(out, rest.text, plain);
-        rest = after(rest, plain);
-        if (rest.length == 0u)
+        events->answer = REDDO2D_NO_CELL;
+        return EMBED_NULL;
+    }
+    for (unsigned int at = 0u; at < word.length; at += 1u)
+    {
+        // the value of a byte, without a sign
+        characters[at] = (unsigned int)(unsigned char)word.text[at];
+    }
+    characters[word.length] = 0u;
+    return characters;
+}
+
+int rpg_matched_put(RpgEvents *events, const char *name, StatementWord word, int put)
+{
+    unsigned int *const characters = characters_of(events, word);
+    RegexpSpan found[REGEXP_GROUPS + 1u];
+    unsigned int at = 0u;
+    while ((characters != EMBED_NULL) && (at < word.length))
+    {
+        const RpgPattern *const pattern = pattern_found(events, name, characters, word.length, at, found);
+        if (pattern == EMBED_NULL)
         {
             break;
         }
-        if (rest.text[0] != '\\')
+        if (put)
         {
-            // a bracket of a text goes twice
-            mmgr_line_ch(out, rest.text[0]);
-            mmgr_line_ch(out, rest.text[0]);
-            rest = after(rest, 1u);
+            pattern_put(events, pattern, word, found, 0, events->out);
+        }
+        // the end of a match lies inside the word
+        at = (unsigned int)found[0].to;
+    }
+    g_platform_guard->buf_release(characters, events->args->owner);
+    return at == word.length;
+}
+
+// The text `word` in quotes. A part of it with a pattern of a record `text` goes as the lines of that record, and each
+// other part as it is. The quotes inside it are entities already
+static void quoted_put(RpgEvents *events, StatementWord word, VerbaLinea *out)
+{
+    unsigned int *const characters = characters_of(events, word);
+    RegexpSpan found[REGEXP_GROUPS + 1u];
+    unsigned int at = 0u;
+    mmgr_line_ch(out, '"');
+    while ((characters != EMBED_NULL) && (at < word.length))
+    {
+        const RpgPattern *const pattern = pattern_found(events, "text", characters, word.length, at, found);
+        if (pattern == EMBED_NULL)
+        {
+            mmgr_line_ch(out, word.text[at]);
+            at += 1u;
             continue;
         }
-        const char next = (rest.length > 1u) ? rest.text[1] : '\0';
-        rest = after(rest, 2u);
-        if (next != '\\')
-        {
-            // an escape of JSON for the end of a line is a blank here
-            mmgr_line_ch(out, (next == '/') ? '/' : ' ');
-            rest = after(rest, (next == 'u') ? 4u : 0u);
-            continue;
-        }
-        if ((rest.length > 1u) && (rest.text[0] == '\\') && (rest.text[1] == '\\'))
-        {
-            mmgr_line_ch(out, '\\');
-            rest = after(rest, 2u);
-            continue;
-        }
-        rest = after(rest, mark_put(events, rest, out));
+        pattern_put(events, pattern, word, found, 1, out);
+        // the end of a match lies inside the word
+        at = (unsigned int)found[0].to;
     }
     mmgr_line_ch(out, '"');
+    g_platform_guard->buf_release(characters, events->args->owner);
 }
 
 // ---- the kinds ----
@@ -598,8 +659,10 @@ static StatementWord row_value(const RpgEvents *events, const Reddo2dRule *row)
     const StatementWord fallback = {
         row->fallback_word,
         (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = row->fallback_word, .cap = REDDO2D_RULE_BYTES)};
-    const int argued = (events->params == REDDO2D_NONE) && statement_word_is(path, "0");
-    const StatementWord value = argued ? events->argument : rpg_value(events, events->params, path);
+    // a row of a pattern has the number of a group
+    const int group = (events->params == REDDO2D_NONE) ? whole_of(path, -1) : -1;
+    const int grouped = (group >= 0) && (group < (int)RPG_GROUPS);
+    const StatementWord value = grouped ? events->group[group] : rpg_value(events, events->params, path);
     return ((value.length == 0u) && (row->defaulted != 0u)) ? fallback : value;
 }
 
@@ -747,15 +810,10 @@ static int range_begun(RpgEvents *events, const Reddo2dRule *row)
     return whole_of(rpg_value(events, events->params, (StatementWord){path, length}), -1);
 }
 
-int rpg_record_put(RpgEvents *events, const char *name, const char *at)
+// The lines of the record `record` onto `out`, with no line end where they are a part of a text. The answer is 1, or 0
+// where nothing of it applies
+static int record_put(RpgEvents *events, const Reddo2dRuleRecord *record, int inlined, VerbaLinea *out)
 {
-    const unsigned int found = EMBED_CALL(reddo2d_rules.record, Reddo2dRulesCfg, .rules_read = events->rules,
-                                          .name = name, .at = (at != EMBED_NULL) ? at : "");
-    if (found == REDDO2D_NONE)
-    {
-        return 0;
-    }
-    const Reddo2dRuleRecord *const record = &events->rules->records[found];
     int holds = 1;
     int applied = 0;
     unsigned int begins = REDDO2D_NONE;
@@ -789,8 +847,8 @@ int rpg_record_put(RpgEvents *events, const char *name, const char *at)
         case REDDO2D_RULE_LINE:
             if (holds)
             {
-                line_put(events, record, rule->body, events->out);
-                mmgr_line_ch(events->out, '\n');
+                line_put(events, record, rule->body, out);
+                mmgr_line_put(out, inlined ? "" : "\n");
                 events->args->used->marks += 1u;
             }
             break;
@@ -809,6 +867,13 @@ int rpg_record_put(RpgEvents *events, const char *name, const char *at)
         }
     }
     return applied;
+}
+
+int rpg_record_put(RpgEvents *events, const char *name, const char *at)
+{
+    const unsigned int found = EMBED_CALL(reddo2d_rules.record, Reddo2dRulesCfg, .rules_read = events->rules,
+                                          .name = name, .at = (at != EMBED_NULL) ? at : "");
+    return (found != REDDO2D_NONE) && record_put(events, &events->rules->records[found], 0, events->out);
 }
 
 int rpg_number_put(RpgEvents *events, const char *name, unsigned int at)

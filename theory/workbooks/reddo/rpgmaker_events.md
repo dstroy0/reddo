@@ -155,9 +155,9 @@ A game with no map has cells of 16 pixels. A check that plays an event with no m
 
 | Check | Result |
 | --- | --- |
-| `rpgmaker_event_test` | 27 checks, 0 failed |
+| `rpgmaker_event_test` | 30 checks, 0 failed |
 | `rules_test` | 46 checks, 0 failed |
-| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 25619 lines and 745 notes |
+| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 25642 lines and 745 notes |
 
 That command reads each map with the common events of its project. It does not play them. The notes are the things with no
 line yet. These have the highest counts: the color of a text (241), plugin commands (210), and an image from a tile (73).
@@ -168,8 +168,16 @@ The function `setupChoices` of the script gives three rules for a menu:
 - A menu can close with a cancel when it has no commands for it.
 - A menu with no place goes to the right.
 
-Two parts are open. The project import does not call the events yet. The read of the marks in a text, as of `\V[7]`, is code
-of its own, and `deps/export` has regular expressions.
+A text and a script go through regular expressions of the ruleset. `record text at "<expression>"` is a part of a text, and
+`record script at "<expression>"` is a part of a script. A row has the number of a group. The first record that matches gives
+its lines. `deps/export/includes/text/regexp` does the match.
+
+A script goes out only where each of its lines is whole parts. A line of it can stand in an `if` of the script. Thus a part
+alone can do another thing than the script. The 11 scripts of the public maps each have a line with no pattern.
+
+The color of a text has a number, or a code as `#FFDD00` in the public maps. Two parts are open. The project import does not
+call the events yet. The import has the whole file in memory, and a file past 1 MiB must go through the pages of
+`deps/export/includes/text/file_paging`.
 
 ## Scripts and plugins
 

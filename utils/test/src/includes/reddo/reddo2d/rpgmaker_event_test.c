@@ -311,11 +311,25 @@ static void routes_checked(void)
                "a route with no wait runs beside its event");
 }
 
+static void scripts_checked(void)
+{
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("355", "\"// two numbers\"")
+                                    CHECK_COMMAND("655", "\"$gameVariables.setValue(1, -2);\"")
+                                        CHECK_COMMAND("655", "\"$gameSwitches.setValue(4,true); this.wait(20);\""))) &&
+                   lines_have("global.v1.set(-2)\nglobal.s4.set(true)\nwait(20)\nend\n") && (s_used.errs == 0u),
+               "a script whose lines all have a pattern is lines of a game");
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("101", "\"\",0,0,2,\"\"")
+                                    CHECK_COMMAND("401", "\"a\\\\\\\\b {c} \\\\v[3]\\\\!\\\\QQ[1]\""))) &&
+                   lines_have("text \"a\\b {{c} [global.v3]{w}\"") && notes_have("mark_of_a_text"),
+               "a text has each of its marks by its pattern, and one with no pattern has a note");
+}
+
 static void notes_checked(void)
 {
     check_that(plays(CHECK_DONE(CHECK_COMMAND("355", "\"$gameVariables.setValue(1, 2)\"") CHECK_COMMAND("655", "\"x\"")
                                     CHECK_COMMAND("301", "0,1,false,false") CHECK_COMMAND("999", "1"))),
                "a map with a script is a game");
+    check_that(!lines_have("global.v1.set"), "a script with a line of no pattern has no line");
     check_that(notes_have("event 1 page 1 code 355 has no line in a game yet: script") && notes_have("battle") &&
                    notes_have("code 999 has no line in a game yet: no_rule") && (s_used.errs == 3u),
                "each thing with no line has a note with its place");
@@ -453,6 +467,7 @@ int program_main(int word_count, char **words)
     texts_checked();
     screens_checked();
     routes_checked();
+    scripts_checked();
     notes_checked();
     platform_text_ended(&s_text);
     platform_text_ended(&s_lines);

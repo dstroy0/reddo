@@ -18,6 +18,8 @@
 #define EVENT_MENU_END 404
 #define EVENT_BRANCH 111
 #define EVENT_ROUTE 205
+#define EVENT_SCRIPT 355
+#define EVENT_SCRIPT_LINE 655
 // the movement of a page that has a route of its own
 #define EVENT_WALK_ROUTE 3
 
@@ -156,6 +158,26 @@ static void message_read(RpgEvents *events, unsigned int command, unsigned int e
     }
 }
 
+// The script of the command at the node `command`, with the lines in the commands after it, up to the node `end`. It
+// goes out where each line has its patterns. A line alone can stand in an `if` of the script, and thus no part goes
+// alone. The answer is 1, or 0 for a script that stays one
+static int script_put(RpgEvents *events, unsigned int command, unsigned int end)
+{
+    int whole = 1;
+    for (int put = 0; whole && (put < 2); put += 1)
+    {
+        unsigned int next = command;
+        do
+        {
+            const unsigned int params = rpg_node(events, next, "parameters");
+            whole =
+                whole && rpg_matched_put(events, "script", rpg_value(events, params, (StatementWord){"0", 1u}), put);
+            next = events->tree->nodes[next].next;
+        } while (whole && (next < end) && (rpg_value_whole(events, next, "code", 0) == EVENT_SCRIPT_LINE));
+    }
+    return whole;
+}
+
 // the menu of the command at the node `command` open, with the choice that a cancel takes
 static void menu_opened(RpgEvents *events, unsigned int command)
 {
@@ -204,6 +226,9 @@ static void scene_put(RpgEvents *events, unsigned int list)
         case EVENT_MESSAGE:
             message_read(events, command, end);
             applied = rpg_number_put(events, "command", events->command);
+            break;
+        case EVENT_SCRIPT:
+            applied = script_put(events, command, end) || rpg_number_put(events, "command", events->command);
             break;
         case EVENT_MENU:
             menu_opened(events, command);
@@ -348,6 +373,13 @@ static unsigned int events_begun(const Reddo2dRpgmakerEventCfg *args, RpgEvents 
     events->out = &args->text_out->line;
     events->params = REDDO2D_NONE;
     events->answer = REDDO2D_READ;
+    answer = rpg_patterns_begun(events);
+    if (answer != REDDO2D_READ)
+    {
+        json_text_built_ended(built, args->owner);
+        g_platform_guard->buf_release(*cell, args->owner);
+        return answer;
+    }
     platform_text_begun(&events->later, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
     return REDDO2D_READ;
 }
@@ -362,6 +394,7 @@ static unsigned int events_ended(RpgEvents *events, void *cell, JsonBuilt *built
         (void)mmgr_line_put_n(events->out, bytes, platform_text_size(&events->later));
     }
     platform_text_ended(&events->later);
+    rpg_patterns_ended(events);
     json_text_built_ended(built, owner);
     g_platform_guard->buf_release(cell, owner);
     return ((events->answer == REDDO2D_READ) && !mmgr_line_ok(events->out)) ? REDDO2D_TOO_LARGE : events->answer;

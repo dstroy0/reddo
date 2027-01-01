@@ -6,10 +6,22 @@
 #define REDDO2D_RPGMAKER_RULE_H
 #include "json_text_internal.h"
 #include "rpgmaker_event.h"
+#include "text/regexp/regexp.h"
 
 // the menus inside each other at most, and the bytes of the name of an object or of a cutscene, its end among them
 #define RPG_MENUS 16u
 #define RPG_NAME_BYTES 64u
+
+// The groups of a pattern at most, the whole match among them
+#define RPG_GROUPS 10u
+
+// A pattern of the ruleset, ready to match: its record, and the work state that holds its parts
+typedef struct
+{
+    Regexp regexp;
+    unsigned int record;
+    RegexpWorkState work_state;
+} RpgPattern;
 
 // An open menu: its number, and the choice that a cancel takes. That is -1 for a menu with no cancel, and -2 for one
 // whose cancel takes no choice. `branched` is 1 where the menu has commands for its cancel
@@ -20,7 +32,7 @@ typedef struct
     int branched;
 } RpgMenu;
 
-// The place of the walk. `params` is the node that a path begins at, REDDO2D_NONE for none, and `argument` is the
+// The place of the walk. `params` is the node that a path begins at, REDDO2D_NONE for none, and `group` has the
 // number of a mark of a text in its place. `who` is the object of the event, `actor` that of a step, and `scene` the
 // cutscene.
 //
@@ -34,7 +46,9 @@ typedef struct
     VerbaLinea *out;
     PlatformText later;
     unsigned int params;
-    StatementWord argument;
+    StatementWord group[RPG_GROUPS];
+    RpgPattern *patterns;
+    unsigned int patterns_count;
     unsigned int event;
     unsigned int page;
     unsigned int command;
@@ -58,6 +72,13 @@ int rpg_record_put(RpgEvents *events, const char *name, const char *at);
 int rpg_number_put(RpgEvents *events, const char *name, unsigned int at);
 // a note of the thing `thing` at the command of the walk
 void rpg_event_noted(RpgEvents *events, StatementWord thing);
+// The patterns of the ruleset read, those of the records `text` and `script`. The answer is REDDO2D_READ, or a refusal
+// that leaves no cell. The end gives the cell back
+unsigned int rpg_patterns_begun(RpgEvents *events);
+void rpg_patterns_ended(RpgEvents *events);
+// Whether each part of the text `word` has a pattern among the records `name`. With `put`, the lines of each record go
+// out too
+int rpg_matched_put(RpgEvents *events, const char *name, StatementWord word, int put);
 // The value at the path `path` from the node `at`, as `1.list` has it. An empty word is no value
 StatementWord rpg_value(const RpgEvents *events, unsigned int at, StatementWord path);
 // the same as a whole number, or `other` for no number
