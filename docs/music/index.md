@@ -76,6 +76,16 @@ Another place in the song and another track end the record too. Save writes the 
 The record takes the keys, the pedals, the pitch wheel and the other controllers. It also takes the pressure and a
 change of the program. A pedal that is down at the end goes up there, and the pitch wheel goes to its middle.
 
+### Keys without a record
+
+You played something good, and no record went on. Choose MIDI Retrospective Recording in the Transport menu, or press
+Shift and the multiply key of the number pad. With the layout of REAPER, the Actions menu has the command. The keys go
+into the selected track, and Undo takes them back.
+
+The program writes each key of the session to a file, and the file goes away at the end. The command takes the keys
+since the song last started, stopped or moved. While the song stands still, a pause of 30 seconds begins anew. The
+keys then start at the place of the song.
+
 ### The metronome
 
 The metronome clicks on each quarter note of the song, and the first one of a bar is higher and louder. Its button is on

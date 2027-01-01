@@ -108,6 +108,7 @@
       "title": "music.menu.actions",
       "items": [
         { "label": "music.menu.record", "command": "record", "keys": "Ctrl+R", "checks": true },
+        { "label": "music.menu.retroactive", "command": "retrospective-record" },
         { "label": "music.menu.play-stop", "command": "play-stop", "keys": "Space" },
         { "label": "music.menu.play-pause", "command": "play-pause", "keys": "Enter", "also": "Ctrl+Space" }
       ]

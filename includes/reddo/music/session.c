@@ -12,9 +12,9 @@
 
 // the rest of the thread that feeds the ring, a small part of the ring, and the time that an output has to start
 #define FEED_MS 10u
-#define NOTE_OFF 0x80u
-#define NOTE_ON 0x90u
 #define START_NS 5000000000ULL
+// the frames of the pause that ends the keys with no record, 30 seconds as in Cubase
+#define LATE_PAUSE (30ULL * SYNTH_RATE)
 // the frames of the buffer of the output under the keys, 10 ms
 #define KEYED_FRAMES (SYNTH_RATE / 100u)
 // the frames after the last one of the song, with which the sound of that one is over on the output
@@ -63,30 +63,59 @@ static void songs_settled(MusicSession *session, int closed)
     }
 }
 
-// The keys that the play took into the take, or away where the session records none. A take that finds no room ends
+// The frame of the song up to which the output that is open now played. The keys of a song that stands still have their
+// distances, and thus it goes on there too
+static embed_u64 heard_to(const MusicSession *session)
+{
+    const embed_u64 given = EMBED_ATOMIC_LOAD(&session->device.given);
+    return session->place + ((given > session->lead) ? (given - session->lead) : 0ULL);
+}
+
+// a take ended at the frame `end`. A later key with no record is none of those before it
+static void take_closed(MusicSession *session, embed_u64 end)
+{
+    session->records = 0u;
+    session->take.to = key_log_count(&session->log);
+    session->take.end = end;
+    session->late_open = 0u;
+}
+
+// the range of the keys with no record, ready for one at `frame`. Another output begins it anew, and so does a pause
+// while the song stands still
+static void late_begun(MusicSession *session, embed_u64 frame)
+{
+    const int pause = (session->rolls == 0u) && (frame > (session->late.end + LATE_PAUSE));
+    if ((session->late_open != session->opens) || pause)
+    {
+        session->late.from = key_log_count(&session->log);
+    }
+    session->late_open = session->opens;
+    session->late.end = frame;
+}
+
+// The keys that the play took into the log. A take ends where the log takes no more
 static void keys_taken(MusicSession *session)
 {
     TakeKey key;
     while (play_heard(&session->play, &key))
     {
         const int early = key.frame < session->lead;
+        key.early = early ? 1u : 0u;
         key.frame = session->place + (early ? 0ULL : (key.frame - session->lead));
-        const embed_u32 kind = key.status & 0xf0u;
-        const int keyed = (kind == NOTE_ON) || (kind == NOTE_OFF);
-        const int down = (kind == NOTE_ON) && (key.second != 0u);
-        if (early && !down && (session->records != 0u))
+        const int late = session->records == 0u;
+        if (late)
         {
-            // A key that came and went before the song is no note of it. A control has its last value alone there
-            take_lifted(&session->take, keyed ? NOTE_ON : kind, key.first);
+            late_begun(session, key.frame);
         }
-        if (early && keyed && !down)
+        if (!key_log_put(&session->log, &key) && !late)
         {
-            continue;
+            take_closed(session, key.frame);
         }
-        if ((session->records != 0u) && !take_put(&session->take, &key))
-        {
-            session->records = 0u;
-        }
+        session->late.to = late ? key_log_count(&session->log) : session->late.to;
+    }
+    if (!key_log_settled(&session->log) && (session->records != 0u))
+    {
+        take_closed(session, heard_to(session));
     }
 }
 
@@ -95,8 +124,16 @@ static void take_over(MusicSession *session)
 {
     if (session->records != 0u)
     {
-        session->records = 0u;
-        session->take_end = session_place(session);
+        take_closed(session, session_place(session));
+    }
+}
+
+// the end of the keys with no record, where the output that is open now has them
+static void late_ended(MusicSession *session)
+{
+    if ((session->records == 0u) && (session->late_open == session->opens))
+    {
+        session->late.end = heard_to(session);
     }
 }
 
@@ -126,6 +163,7 @@ static void sound_closed(MusicSession *session)
     }
     songs_settled(session, 1);
     keys_taken(session);
+    late_ended(session);
     play_ended(&session->play);
     session->lead = 0ULL;
     session->place = place;
@@ -167,6 +205,7 @@ static embed_u32 sound_opened(MusicSession *session)
             EMBED_CALL(audio_device.opened, AudioDeviceCfg, .device = &session->device, .source = play_given,
                        .context = &session->play, .frames = (project->live != 0u) ? KEYED_FRAMES : 0u);
         session->sounds = 1u;
+        session->opens += 1u;
         session->begun = platform_clock_ns();
         answer = (fed && (opened == AUDIO_READ)) ? PROJECT_READ : RENDER_NO_OUTPUT;
     }
@@ -218,7 +257,9 @@ static void project_closed(MusicSession *session)
     session->rolls = 0u;
     sound_closed(session);
     session->records = 0u;
-    take_ended(&session->take);
+    session->take = (KeyRange){0};
+    session->late = (KeyRange){0};
+    session->late_open = 0u;
     session->keyed = MIX_MASTER;
     if (session->read != 0u)
     {
@@ -264,18 +305,31 @@ void session_counted(MusicSession *session, embed_u32 bars)
 
 int session_recorded(MusicSession *session, embed_u32 records)
 {
-    const int can = (session->sounds != 0u) && (session->rolls != 0u) && (session->keyed != MIX_MASTER);
+    const int can = (session->sounds != 0u) && (session->rolls != 0u) && (session->keyed != MIX_MASTER) &&
+                    (session->log.open != 0u);
     if (session->sounds != 0u)
     {
         keys_taken(session);
     }
+    take_over(session);
     if ((records != 0u) && can)
     {
-        take_ended(&session->take);
+        session->take = (KeyRange){.from = key_log_count(&session->log)};
     }
-    take_over(session);
     session->records = ((records != 0u) && can) ? 1u : 0u;
     return can || (records == 0u);
+}
+
+int session_remembered(MusicSession *session)
+{
+    if (session->sounds != 0u)
+    {
+        keys_taken(session);
+        late_ended(session);
+    }
+    // no output has the number 0, and thus the next key begins anew
+    session->late_open = 0u;
+    return session->late.to > session->late.from;
 }
 
 embed_u32 session_located(MusicSession *session, embed_u64 frame)

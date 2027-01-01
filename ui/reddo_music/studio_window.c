@@ -421,10 +421,12 @@ int studio_window_ran(void)
     at->session.tempos = (at->session.tempos != 0u) ? at->session.tempos : tempos_read(EMBED_NULL, at->session.tempo);
     session_clicked(&at->session, EMBED_CALL(saved_setting.on, SavedSettingCfg, .key = STUDIO_CLICKS_KEY) ? 1u : 0u);
     at->counts = EMBED_CALL(saved_setting.on, SavedSettingCfg, .key = STUDIO_COUNTS_KEY) != 0;
+    studio_shadows_begun(at);
     const int ran = laid(at, layout_saved()) && reddo_shell_ran(&s_hooks);
     session_ended(&at->session);
     studio_tracks_ended(at);
     studio_steps_ended(at);
     studio_history_ended(at);
+    key_log_ended(&at->session.log);
     return ran;
 }

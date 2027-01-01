@@ -195,20 +195,30 @@ typedef struct
     int drags;
 } StudioSteps;
 
-// A version of the MIDI file that `channel` plays, which Undo or Redo gives back. The history has the changes in their
-// order, and the first `done` of them are in the songs now
+// A version of a MIDI file, `length` bytes from the byte `at` of the shadow. `known` is 1 where it is there
+typedef struct
+{
+    unsigned long long at;
+    embed_u32 length;
+    int known;
+} StudioVersion;
+
+// A change of the MIDI file that `channel` plays, with the file before it and after it. An Undo writes the second one,
+// as the song has it up to then. The history has the changes in their order, and the first `done` of them are in the
+// songs now. The versions are in `shadow`, and thus a long history takes no room of the pool
 #define STUDIO_PASTS 64u
 typedef struct
 {
     embed_u32 channel;
-    embed_u32 length;
-    void *bytes;
+    StudioVersion before;
+    StudioVersion after;
 } StudioPast;
 typedef struct
 {
     StudioPast past[STUDIO_PASTS];
     unsigned int count;
     unsigned int done;
+    FilePaged shadow;
 } StudioHistory;
 
 // The studio: its session, the path of the project, and the view of its tracks.
@@ -335,10 +345,15 @@ int studio_song_stepped(Studio *at, int back);
 int studio_songs_saved(Studio *at);
 int studio_unsaved(const Studio *at);
 void studio_history_ended(Studio *at);
+// the shadows of the history and of the keys, with their names (file_paging.h). The studio goes on with no shadow, and
+// then refuses a change and a record
+void studio_shadows_begun(Studio *at);
 
 // The record of keys (studio_record.c), on or off. At its end the notes go into the song of the track. The second one
 // looks for a take that the session ended
 int studio_recorded(Studio *at);
+// the keys that came with no record (session_remembered) into the song of the selected track
+int studio_remembered(Studio *at);
 int studio_record_watched(Studio *at);
 
 // the settings of the metronome, which each window keeps for the next one

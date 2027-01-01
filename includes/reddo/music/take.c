@@ -67,7 +67,7 @@ int take_put(MusicTake *take, const TakeKey *key)
     if (take->key.element == 0ULL)
     {
         platform_array_begun(&take->key, EMBED_SIZEOF(TakeKey), platform_owner_place(g_game_owner),
-                             PLATFORM_TIER_MOVABLE);
+                             PLATFORM_TIER_TEMPORARY);
     }
     return platform_array_appended(&take->key, key);
 }
@@ -92,6 +92,23 @@ void take_lifted(MusicTake *take, embed_u32 kind, embed_u32 first)
         (void)platform_array_written(&take->key, at - 1ULL, &key);
     }
     (void)platform_array_counted(&take->key, take->key.count - 1ULL);
+}
+
+int take_heard(MusicTake *take, const TakeKey *key)
+{
+    const embed_u32 kind = key->status & 0xf0u;
+    const int keyed = (kind == NOTE_ON) || (kind == NOTE_OFF);
+    const int down = (kind == NOTE_ON) && (key->second != 0u);
+    if ((key->early != 0u) && !down)
+    {
+        // a key that came and went before the song is no note of it
+        take_lifted(take, keyed ? NOTE_ON : kind, key->first);
+        if (keyed)
+        {
+            return 1;
+        }
+    }
+    return take_put(take, key);
 }
 
 void take_ended(MusicTake *take)

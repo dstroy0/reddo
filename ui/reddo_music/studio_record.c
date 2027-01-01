@@ -12,20 +12,23 @@
 // the bars of the metronome before a record
 #define COUNT_BARS 2u
 
-// the take of the session into the file of its track
-static int take_written(Studio *at)
+// the keys of `range` into the file of the track on `channel`
+static int take_written(Studio *at, const KeyRange *range, embed_u32 channel)
 {
     MusicSession *const session = &at->session;
-    const embed_u32 channel = at->record_channel;
-    if (session->take.key.count == 0ULL)
-    {
-        reddo_shell_said("music.say.no-take", EMBED_NULL, 0);
-        return 1;
-    }
+    MusicTake take = {0};
     const embed_u32 own = session->project.track[channel]->channel;
     TakeSong sung;
-    const unsigned int answer = take_sung(&session->take, &session->song[channel], SYNTH_RATE, session->take_end,
-                                          (own == TRACK_EACH_CHANNEL) ? 0u : own, &sung);
+    unsigned int answer = key_log_read(&session->log, range, &take);
+    answer = (answer == TAKE_READ) ? take_sung(&take, &session->song[channel], SYNTH_RATE, range->end,
+                                               (own == TRACK_EACH_CHANNEL) ? 0u : own, &sung)
+                                   : answer;
+    take_ended(&take);
+    if (answer == TAKE_UNREAD)
+    {
+        reddo_shell_said("music.say.no-shadow", EMBED_NULL, 1);
+        return 0;
+    }
     if (answer != TAKE_READ)
     {
         return studio_answered((answer == TAKE_NO_CELL) ? PROJECT_NO_CELL : PROJECT_SONG);
@@ -43,6 +46,33 @@ static int take_written(Studio *at)
     return written;
 }
 
+// whether the selected track has a song that takes keys, or the word that it has none
+static int track_takes(const Studio *at)
+{
+    const unsigned int track = studio_track_of(at, at->channel);
+    const int takes = (track != STUDIO_NONE) && (at->track[track].kind == TRACK_INSTRUMENT) &&
+                      (at->session.song[at->channel].bytes != EMBED_NULL);
+    if (!takes)
+    {
+        reddo_shell_said("music.say.no-steps", EMBED_NULL, 1);
+    }
+    return takes;
+}
+
+int studio_remembered(Studio *at)
+{
+    if (!track_takes(at))
+    {
+        return 0;
+    }
+    if (!session_remembered(&at->session))
+    {
+        reddo_shell_said("music.say.no-late", EMBED_NULL, 0);
+        return 1;
+    }
+    return take_written(at, &at->session.late, at->channel);
+}
+
 int studio_record_watched(Studio *at)
 {
     if (!at->recording || (at->session.records != 0u))
@@ -51,7 +81,13 @@ int studio_record_watched(Studio *at)
     }
     at->recording = 0;
     reddo_shell()->owed = 1;
-    const int written = take_written(at);
+    const KeyRange *const take = &at->session.take;
+    const int empty = take->to == take->from;
+    if (empty)
+    {
+        reddo_shell_said("music.say.no-take", EMBED_NULL, 0);
+    }
+    const int written = empty || take_written(at, take, at->record_channel);
     // the keys go away with the take, and while the song goes on they stay
     studio_keys_given(at);
     return written;
@@ -65,11 +101,13 @@ int studio_recorded(Studio *at)
         (void)session_recorded(session, 0u);
         return studio_record_watched(at);
     }
-    const unsigned int track = studio_track_of(at, at->channel);
-    if ((track == STUDIO_NONE) || (at->track[track].kind != TRACK_INSTRUMENT) ||
-        (session->song[at->channel].bytes == EMBED_NULL))
+    if (!track_takes(at))
     {
-        reddo_shell_said("music.say.no-steps", EMBED_NULL, 1);
+        return 0;
+    }
+    if (session->log.open == 0u)
+    {
+        reddo_shell_said("music.say.no-shadow", EMBED_NULL, 1);
         return 0;
     }
     at->recording = 1;

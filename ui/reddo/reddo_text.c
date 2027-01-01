@@ -25,7 +25,7 @@
 // the texts that are open at once at most: the file of reddo, and the maps that the game editor writes
 #define TEXTS_MOST 32u
 // the folder of the shadows in the folder of reddo
-#define TEXT_SHADOWS "/texts"
+#define TEXT_SHADOWS "texts"
 // the bytes of the end of a name beside a file: the number of the process and a word
 #define TEXT_ENDING 48u
 // a column past the end of each line
@@ -112,48 +112,11 @@ static void text_path_reason_put(VerbaLinea *err_msg, const char *message, const
                                            .count = 1u});
 }
 
-// a shadow of the folder of the shadows, whose name starts with the number of its process. It goes where that process
-// runs no more
-static void text_shadow_left(void *context, const char *name, int is_folder)
-{
-    const char *const folder = (const char *)context;
-    const unsigned long long length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = NAME_MAX_LEN);
-    const unsigned long long number = EMBED_CALL(text_at_size.number, TextAtSizeCfg, .text = name, .size = length);
-    // the number of a process fits an unsigned int on each system
-    if (is_folder || EMBED_CALL(pid_internal.process_running, PidCtx, .pid = (unsigned int)number))
-    {
-        return;
-    }
-    char path[PATH_MAX_LEN];
-    VerbaLinea line = mmgr_line_over(path, EMBED_SIZEOF(path));
-    mmgr_line_put(&line, folder);
-    mmgr_line_ch(&line, '/');
-    mmgr_line_put(&line, name);
-    if (mmgr_line_finish(&line) != 0ULL)
-    {
-        (void)platform_file_removed(path);
-    }
-}
-
 // The path of the shadow of `file` into `shadow`, PATH_MAX_LEN bytes. The first call makes the
 // ends of the names of this process. It also takes out each shadow whose process runs no more. 1, or 0 where the folder
 // of orior is not there
 static int text_shadow_named(const TextFile *file, char *shadow)
 {
-    char folder[PATH_MAX_LEN];
-    char home[PATH_MAX_LEN];
-    if (!EMBED_CALL(folder_internal.home_folder, FolderCtx, .folder_out = home))
-    {
-        return 0;
-    }
-    VerbaLinea line = mmgr_line_over(folder, EMBED_SIZEOF(folder));
-    mmgr_line_put(&line, home);
-    mmgr_line_put(&line, TEXT_SHADOWS);
-    if ((mmgr_line_finish(&line) == 0ULL) || !platform_folders_made(folder, 0700u))
-    {
-        return 0;
-    }
-    const unsigned long long process = platform_process_id();
     if (s_before[0] == '\0')
     {
         const char *const words[] = {REDDO_TEXT_BESIDE "before", REDDO_TEXT_BESIDE "saving"};
@@ -162,20 +125,15 @@ static int text_shadow_named(const TextFile *file, char *shadow)
         {
             VerbaLinea end = mmgr_line_over(ends[at], TEXT_ENDING);
             mmgr_line_ch(&end, '.');
-            mmgr_line_decimal(&end, process, 1u);
+            mmgr_line_decimal(&end, platform_process_id(), 1u);
             mmgr_line_put(&end, words[at]);
             (void)mmgr_line_finish(&end);
         }
-        (void)platform_folder_listed(folder, text_shadow_left, folder);
+        EMBED_CALL(file_paging_shadows_swept, FilePagingNameCfg, .name = TEXT_SHADOWS);
     }
-    line = mmgr_line_over(shadow, PATH_MAX_LEN);
-    mmgr_line_put(&line, folder);
-    mmgr_line_ch(&line, '/');
-    mmgr_line_decimal(&line, process, 1u);
-    mmgr_line_ch(&line, '-');
     // the place of a text is below TEXTS_MOST
-    mmgr_line_decimal(&line, (unsigned long long)(file - s_texts), 1u);
-    return mmgr_line_finish(&line) != 0ULL;
+    return EMBED_CALL(file_paging_shadow_named, FilePagingNameCfg, .name = TEXT_SHADOWS,
+                      .number = (unsigned long long)(file - s_texts), .path = shadow);
 }
 
 // The text `file` read from its file at `path`, with no edit and no step of undo. The answer is that of the pages

@@ -84,6 +84,7 @@
         { "label": "music.menu.start", "command": "play", "keys": "Enter" },
         { "label": "music.menu.stop", "command": "stop", "keys": "Numpad0" },
         { "label": "music.menu.record", "command": "record", "keys": "NumpadMultiply", "checks": true },
+        { "label": "music.menu.retrospective", "command": "retrospective-record", "keys": "Shift+NumpadMultiply" },
         "-",
         { "label": "music.menu.to-start", "command": "go-to-start", "keys": "NumpadDecimal" },
         { "label": "music.menu.to-end", "command": "go-to-end" },

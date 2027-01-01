@@ -8,23 +8,27 @@
 #include "midi.h"
 #include "platform/platform.h"
 
-// The answers: the song is there, the pool has no room, or the song takes no note. The last is for a file of format 2
-// and for one that counts in frames of a film
+// The answers: the song is there, the pool has no room, or the song takes no note. That one is for a file of format 2
+// and for one that counts in frames of a film. The last is for a log that does not read (key_log.h)
 #define TAKE_READ 0u
 #define TAKE_NO_CELL 1u
 #define TAKE_NO_NOTES 2u
+#define TAKE_UNREAD 3u
 
-// A message of a keyboard: its frame, its status and its two data bytes
+// A message of a keyboard: its frame, its status and its two data bytes. `early` is 1 for one that came while the
+// metronome counted before the song. `rest` is 0
 typedef struct
 {
     embed_u64 frame;
     embed_u8 status;
     embed_u8 first;
     embed_u8 second;
+    embed_u8 early;
+    embed_u8 rest[4];
 } TakeKey;
 
-// The messages of a take in the order of their frames, each a TakeKey. They grow while the person plays, and thus they
-// are on the movable tier. A take of zeros is an empty one
+// The messages of a take in the order of their frames, each a TakeKey. The keys stay in their log (key_log.h), and a
+// take has them while a call makes a song of them. Thus it is on the temporary tier. A take of zeros is an empty one
 typedef struct
 {
     PlatformArray key;
@@ -42,6 +46,9 @@ typedef struct
 
 // `key` after the other messages of `take`. The answer is 0 where the pool has no room
 int take_put(MusicTake *take, const TakeKey *key);
+// The same for a message as it was heard. Of those that came early, a key that is still down at the start goes in, and
+// each control with its last value alone
+int take_heard(MusicTake *take, const TakeKey *key);
 // The file of `song` with the messages of `take` on the channel `channel` of MIDI. The times of `song` are in frames at
 // `rate`, as midi_timed gives them. A key that is still down ends at the frame `end`. A pedal that is down, a wheel out
 // of its middle and a pressure go to their rest there

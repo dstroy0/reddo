@@ -7,6 +7,7 @@
 // once. The output is open only while something can sound, and thus a session that stands still costs no time
 #ifndef REDDO_SESSION_H
 #define REDDO_SESSION_H
+#include "key_log.h"
 #include "play.h"
 
 // A session. `read` is 1 while it has a project, and `channel` has the settings of its mixer as the last call set them.
@@ -17,8 +18,10 @@
 // is open. `begun` is the clock at its open. `owed` has a bit for each setting of a channel that the play had no room
 // for, and the next look at the session gives it.
 //
-// `records` is 1 while the keys go into `take`, and `take_end` is the frame of the song where the last
-// take ended.
+// `log` has each key of the session from the log's begin on (key_log_begun), which the caller does and ends. `records`
+// is 1 while the keys go into `take`, a range of the log. `late` is the range of the last keys that came with no
+// record, for a person who wants them after all. They are from one open output, whose number is `late_open`. `opens`
+// counts the outputs.
 //
 // `tempo` has the `tempos` tempos of the first instrument. `clicks` is 1 while the metronome clicks in the song, and
 // `click_owed` is 1 where the play had no room for that. `bars` is the count of the bars before the next start, and
@@ -52,8 +55,11 @@ typedef struct
     embed_u32 bars;
     embed_u64 lead;
     embed_u32 records;
-    embed_u64 take_end;
-    MusicTake take;
+    KeyLog log;
+    KeyRange take;
+    KeyRange late;
+    embed_u32 opens;
+    embed_u32 late_open;
 } MusicSession;
 
 // The project at `path` into `session`, in place of the one before, at its start. The answer is a PROJECT_*, with the
@@ -78,8 +84,12 @@ void session_clicked(MusicSession *session, embed_u32 clicks);
 void session_counted(MusicSession *session, embed_u32 bars);
 // The keys into a take from now on, where `records` is 1. 0 ends that, and the keys that came stay in `take` up to the
 // next one. A stop of the song, another place and another channel of the keys end it too. The answer is 0 where the
-// song does not go on or no channel takes keys
+// song does not go on, no channel takes keys or the log takes no more
 int session_recorded(MusicSession *session, embed_u32 records);
+// Whether `late` has keys, which then end now. They are those since the song last started, stopped or moved, or since
+// the last record. A pause of 30 seconds in a song that stands still begins anew, and so does the first key after this
+// call
+int session_remembered(MusicSession *session);
 // the setting `what` of the channel `channel`, a PLAY_TURN_* but the key, at `value`
 void session_turned(MusicSession *session, embed_u32 what, embed_u32 channel, embed_i32 value);
 // A message of a key, with its status and its two data bytes, to the channel of the keys. The answer is 0 where no

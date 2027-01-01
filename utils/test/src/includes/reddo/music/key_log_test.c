@@ -1,0 +1,114 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// key_log_test.c: the check of the log of the keys (key_log.h). Each message reads back from its file by its number,
+// over the ends of the writes and of the reads. A log whose file takes no write closes, and its end removes the file
+#include "../../../../../../includes/reddo/music/key_log.h"
+#include "platform/platform.h"
+#include "song_files.h"
+
+// more than one read of the log, and no whole number of them
+#define KEYS 1000u
+
+static KeyLog s_log;
+
+static TakeKey key_made(embed_u32 at)
+{
+    // a data byte is below 128
+    return (TakeKey){.frame = at * 7ULL,
+                     .status = ((at % 2u) == 0u) ? 0x90u : 0x80u,
+                     .first = (embed_u8)(at % 127u),
+                     .second = (embed_u8)((at % 100u) + 1u)};
+}
+
+// whether the log gives the messages from `from` to before `to`, as they went in
+static int range_reads(embed_u32 from, embed_u32 to)
+{
+    MusicTake take = {0};
+    TakeKey key = {0};
+    int right = (key_log_read(&s_log, &(KeyRange){.from = from, .to = to}, &take) == TAKE_READ) &&
+                (take.key.count == (to - from));
+    for (embed_u32 at = from; right && (at < to); at += 1u)
+    {
+        const TakeKey wanted = key_made(at);
+        right = platform_array_read(&take.key, at - from, &key) && (key.frame == wanted.frame) &&
+                (key.status == wanted.status) && (key.first == wanted.first) && (key.second == wanted.second);
+    }
+    take_ended(&take);
+    return right;
+}
+
+static void ranges_checked(void)
+{
+    char path[PATH_MAX_LEN];
+    unsigned long long bytes = 0ULL;
+    int right = key_log_begun(&s_log, file_path("keys.log", path));
+    for (embed_u32 at = 0u; right && (at < KEYS); at += 1u)
+    {
+        const TakeKey key = key_made(at);
+        right = key_log_put(&s_log, &key) && (((at % 90u) != 0u) || key_log_settled(&s_log));
+    }
+    check_that(right && (key_log_count(&s_log) == KEYS) && range_reads(0u, KEYS) && range_reads(63u, 65u) &&
+                   range_reads(1u, 129u) && range_reads(999u, KEYS) && range_reads(5u, 5u),
+               "each range of the keys reads back from the file as it went in");
+    MusicTake take = {0};
+    right =
+        (key_log_read(&s_log, &(KeyRange){.from = 990u, .to = 5000u}, &take) == TAKE_READ) && (take.key.count == 10ULL);
+    take_ended(&take);
+    check_that(right, "a range past the last key ends with that key");
+    right = platform_file_size(path, &bytes) && (bytes == (KEYS * 16ULL));
+    key_log_ended(&s_log);
+    check_that(right && !platform_file_size(path, &bytes), "the file has 16 bytes for a key, and it goes with the log");
+}
+
+// the keys of a count before the song: a pair that is over, two values of a pedal, and a key that stays down
+static void early_checked(void)
+{
+    static const TakeKey s_early[] = {{.status = 0x90u, .first = 50u, .second = 90u, .early = 1u},
+                                      {.status = 0x80u, .first = 50u, .early = 1u},
+                                      {.status = 0xb0u, .first = 64u, .second = 90u, .early = 1u},
+                                      {.status = 0xb0u, .first = 64u, .second = 127u, .early = 1u},
+                                      {.status = 0x90u, .first = 52u, .second = 91u, .early = 1u},
+                                      {.frame = 480u, .status = 0x80u, .first = 52u}};
+    char path[PATH_MAX_LEN];
+    MusicTake take = {0};
+    TakeKey pedal = {0};
+    TakeKey down = {0};
+    TakeKey up = {0};
+    int right = key_log_begun(&s_log, file_path("early.log", path));
+    for (embed_u32 at = 0u; right && (at < 6u); at += 1u)
+    {
+        right = key_log_put(&s_log, &s_early[at]);
+    }
+    right = right && (key_log_read(&s_log, &(KeyRange){.to = 6u}, &take) == TAKE_READ) && (take.key.count == 3ULL) &&
+            platform_array_read(&take.key, 0ULL, &pedal) && platform_array_read(&take.key, 1ULL, &down) &&
+            platform_array_read(&take.key, 2ULL, &up);
+    check_that(right && (pedal.second == 127u) && (down.first == 52u) && (up.status == 0x80u) && (up.frame == 480ULL),
+               "the log keeps each key of the count, and a take has those that are still down at its start");
+    take_ended(&take);
+    key_log_ended(&s_log);
+}
+
+static void refused_checked(void)
+{
+    char path[PATH_MAX_LEN];
+    const TakeKey key = key_made(0u);
+    // a folder that is not there takes no file
+    int right = key_log_begun(&s_log, file_path("no_folder/keys.log", path)) && key_log_put(&s_log, &key);
+    check_that(right && !key_log_settled(&s_log) && !key_log_put(&s_log, &key) && (key_log_count(&s_log) == 0ULL) &&
+                   range_reads(0u, 0u),
+               "a log whose file takes no write closes, and it counts no key that the file has not");
+    key_log_ended(&s_log);
+    check_that(!key_log_put(&s_log, &key), "a log that did not begin takes no key");
+}
+
+int program_main(int word_count, char **words)
+{
+    (void)word_count;
+    (void)words;
+    (void)pool_made(POOL_BYTES);
+    check_folder("key_log", s_folder);
+    ranges_checked();
+    early_checked();
+    refused_checked();
+    return check_ended();
+}

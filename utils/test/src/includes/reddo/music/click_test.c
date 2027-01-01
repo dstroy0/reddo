@@ -146,6 +146,37 @@ static void counts_checked(void)
     check_that(right && !same(s_out, s_plain, 4800u), "a key sounds while the metronome counts");
 }
 
+// the count of the keys with no record, as a person gets them
+static embed_u64 late_count(void)
+{
+    return session_remembered(&s_session) ? (s_session.late.to - s_session.late.from) : 0ULL;
+}
+
+// keys with no record after a take, on the song that stands still
+static void late_checked(void)
+{
+    const embed_u64 none = late_count();
+    int right = session_struck(&s_session, 0x90u, 60u, 90u);
+    platform_paused(50u);
+    right = right && session_struck(&s_session, 0x80u, 60u, 0u);
+    platform_paused(50u);
+    const embed_u64 two = late_count();
+    const KeyRange range = s_session.late;
+    const embed_u64 again = late_count();
+    MusicTake take = {0};
+    TakeKey down = {0};
+    TakeKey up = {0};
+    right = right && (key_log_read(&s_session.log, &range, &take) == TAKE_READ) &&
+            platform_array_read(&take.key, 0ULL, &down) && platform_array_read(&take.key, 1ULL, &up);
+    check_that(right && (none == 0ULL) && (two == 2ULL) && (again == 2ULL) && (down.first == 60u) &&
+                   (down.frame < up.frame) && (up.frame <= range.end),
+               "the keys with no record are there after they sound, and none of the take before them");
+    take_ended(&take);
+    right = session_struck(&s_session, 0x90u, 62u, 90u);
+    platform_paused(50u);
+    check_that(right && (late_count() == 1ULL), "the first key after that begins anew");
+}
+
 // a record of the session with a bar of count and two keys in it, on the output of the system where there is one
 static void record_checked(void)
 {
@@ -153,6 +184,7 @@ static void record_checked(void)
     int right = (session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ) &&
                 (session_located(&s_session, 4800ULL) == PROJECT_READ) &&
                 (session_keyed(&s_session, 1u) == PROJECT_READ);
+    right = right && key_log_begun(&s_session.log, file_path("click.log", path));
     session_counted(&s_session, 1u);
     right = right && (session_rolled(&s_session, 1u) == PROJECT_READ) && session_recorded(&s_session, 1u);
     for (embed_u32 at = 0u; at < 20u; at += 1u)
@@ -163,6 +195,7 @@ static void record_checked(void)
     if (EMBED_ATOMIC_LOAD(&s_session.device.playing) == 0u)
     {
         session_ended(&s_session);
+        key_log_ended(&s_session.log);
         return;
     }
     // a key that comes and goes in the count, and one that stays down over its end
@@ -178,7 +211,9 @@ static void record_checked(void)
     right = right && session_struck(&s_session, 0x80u, 52u, 0u);
     platform_paused(30u);
     right = right && (session_rolled(&s_session, 0u) == PROJECT_READ);
-    const PlatformArray *const take = &s_session.take.key;
+    MusicTake heard = {0};
+    const PlatformArray *const take = &heard.key;
+    right = right && (key_log_read(&s_session.log, &s_session.take, &heard) == TAKE_READ);
     TakeKey pedal = {0};
     TakeKey down = {0};
     TakeKey up = {0};
@@ -187,10 +222,13 @@ static void record_checked(void)
     check_that(right && waits && (take->count == 3ULL) && (pedal.first == 64u) && (pedal.second == 127u) &&
                    (pedal.frame == 4800ULL) && (down.first == 52u) && (down.frame == 4800ULL) &&
                    (up.frame >= 9600ULL) && (up.frame < 24000ULL) && (s_session.lead == 0ULL) &&
-                   (s_session.take_end >= 9600ULL),
+                   (s_session.take.end >= 9600ULL),
                "a key and a pedal that stay down over the end of the count are there from the start on, and an earlier "
                "key is not");
+    take_ended(&heard);
+    late_checked();
     session_ended(&s_session);
+    key_log_ended(&s_session.log);
 }
 
 int program_main(int word_count, char **words)

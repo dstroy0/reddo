@@ -327,6 +327,12 @@ static int recorded(const CommandRun *run)
     return studio_recorded(&s_studio);
 }
 
+static int remembered(const CommandRun *run)
+{
+    (void)run;
+    return studio_remembered(&s_studio);
+}
+
 // the metronome in the song, or its bars before a record, on or off and saved
 static int clicked(const CommandRun *run)
 {
@@ -899,6 +905,7 @@ static const StudioCommand s_commands[] = {
     {"step-swing-down", 0u, 0, step_set, (2u * STEP_WAYS) + STEP_DOWN},
     {"step-swing-up", 0u, 0, step_set, (2u * STEP_WAYS) + STEP_UP},
     {"record", 0u, 1, recorded, 0u},
+    {"retrospective-record", 0u, 1, remembered, 0u},
     {"metronome", 0u, 0, clicked, CLICK_SONG},
     {"count-in", 0u, 0, clicked, CLICK_COUNT},
     {"undo", 0u, 1, undone, 1u},

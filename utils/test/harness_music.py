@@ -280,13 +280,13 @@ def lost_checked(program, project):
 def keys_checked(studio, name):
     """Each key of the layout does its command. The command itself runs in another pass from the same state, and the two
     states must be the same. A key that changes nothing is none of the layout's. Undo, Redo and Save need a change, and the
-    check of the sequencer has their keys. The check of a record has the keys of Record and Stop."""
+    check of the sequencer has their keys. The checks of a record have the keys of Record, Stop and the keys without one."""
     bad = []
     for menu in layout_read(name)["menus"]:
         for row in rows_of(menu["items"]):
             command = row.get("command")
             if command in (None, "open", "close", "exit", "play", "play-stop", "play-pause", "undo", "redo",
-                           "save", "record", "stop"):
+                           "save", "record", "retrospective-record", "stop"):
                 continue
             for key in (row.get("keys"), row.get("also")):
                 if not key:
@@ -567,6 +567,35 @@ def recorded(studio, name):
     return "" if studio.state()["notes"] == first["notes"] else "Undo leaves the notes of the record"
 
 
+def remembered(studio, name):
+    """Two keys with no record go into the song after they sound. Undo takes them back, and Redo gives them again."""
+    begun(studio, name)
+    studio.run("show-keyboard")
+    studio.until("keyboard", 1)
+    first = studio.state()
+    for note in ("79", "81"):
+        studio.run("key-down", note)
+        time.sleep(0.1)
+        studio.run("key-up", note)
+    time.sleep(0.1)
+    own = [row.get("keys") for menu in layout_read(name)["menus"] for row in rows_of(menu["items"])
+           if row.get("command") == "retrospective-record"][0]
+    if own:
+        studio.key(own)
+    else:
+        studio.run("retrospective-record")
+    state = studio.state()
+    if (state["rolls"], state["notes"], state["undo"]) != (0, first["notes"] + 2, first["undo"] + 1):
+        return "2 keys with no record give %d notes and %d changes" % (state["notes"] - first["notes"], state["undo"])
+    seen = []
+    for command in ("undo", "redo", "undo", "redo", "undo"):
+        studio.run(command)
+        seen.append(studio.state()["notes"] - first["notes"])
+    studio.run("show-keyboard")
+    studio.until("keyboard", 0)
+    return "" if seen == [0, 2, 0, 2, 0] else "Undo and Redo give %s notes" % seen
+
+
 def counted(studio, name):
     """The metronome goes on and off. With its count, a record starts after two bars, and its place stands up to then."""
     begun(studio, name)
@@ -678,6 +707,7 @@ def window_checked(program, names):
                     ("the menus do their commands", menued), ("the buttons do their commands", buttoned),
                     ("the mixer follows the pointer", mixed), ("the keyboard plays", pianoed),
                     ("the step sequencer writes notes", stepped), ("a record writes the keys", recorded),
+                    ("keys with no record go into the song later", remembered),
                     ("the metronome counts before a record", counted))]
                 failed, count = failed + checks_ran(checks), count + len(checks)
             checks = [("the layout stays in the settings", lambda: kept((names or LAYOUTS)[-1]))]
