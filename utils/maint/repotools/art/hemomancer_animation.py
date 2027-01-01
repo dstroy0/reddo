@@ -19,7 +19,7 @@ from blood_burst import burst
 from hemomancer_portrait import BLOOD_IN, ROOT, STAFF_IN
 from macro_layers import drop, ellipse, frames_of, line, moved, painted, recolored, ribbon, shift, written
 
-ANIMATIONS = os.path.join(ROOT, "examples", "art", "wizard_animations")
+SOURCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wizard_sources")
 TURN = 2 * math.pi
 IDLE, CAST_END = 12, 32
 STRIKE = 24
@@ -191,8 +191,8 @@ def view(frame, which):
     return {name[len(which) + 1:]: lines for name, lines in frame if name.startswith(which + " ")}
 
 
-OLD = frames_of(os.path.join(ANIMATIONS, "5_necromancer.macro"))
-CLOAKS = frames_of(os.path.join(ANIMATIONS, "2_pyromancer.macro"))
+OLD = frames_of(os.path.join(SOURCES, "5_necromancer_moves.macro"))
+CLOAKS = frames_of(os.path.join(SOURCES, "2_pyromancer_moves.macro"))
 FIRST, SIDE_FIRST = view(OLD[0], "front"), view(OLD[CAST_END], "side")
 
 

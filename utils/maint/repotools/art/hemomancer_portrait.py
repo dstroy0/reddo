@@ -15,7 +15,7 @@ import hemomancer_parts as parts
 from macro_layers import (color, curve, ellipse, layer, layers_of, line, moved, painted, recolored, shift, stroke, written)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
-WIZARDS = os.path.join(ROOT, "examples", "art", "wizards")
+SOURCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wizard_sources")
 
 GROUND = 214
 # the staff and the blood of wizard 5 come nearer to the body, to the hands of the shorter arms
@@ -85,8 +85,8 @@ def hall():
     return lines
 
 
-WIZARD = layers_of(os.path.join(WIZARDS, "5_necromancer.macro"))
-CLOAK = dict(layers_of(os.path.join(WIZARDS, "2_pyromancer.macro")))["cloak"]
+WIZARD = layers_of(os.path.join(SOURCES, "5_necromancer_portrait.macro"))
+CLOAK = dict(layers_of(os.path.join(SOURCES, "2_pyromancer_portrait.macro")))["cloak"]
 
 
 def body_layer(name):

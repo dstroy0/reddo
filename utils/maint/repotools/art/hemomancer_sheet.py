@@ -16,8 +16,9 @@ from hemomancer_portrait import ROOT, staff_shaft
 from macro_layers import layers_of, moved, painted, recolored, shift, written
 
 SHEETS = os.path.join(ROOT, "examples", "art", "character_sheets")
-OLD = layers_of(os.path.join(SHEETS, "5_necromancer_sheet.macro"))
-CLOAKS = dict(layers_of(os.path.join(SHEETS, "2_pyromancer_sheet.macro")))
+SOURCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wizard_sources")
+OLD = layers_of(os.path.join(SOURCES, "5_necromancer_sheet.macro"))
+CLOAKS = dict(layers_of(os.path.join(SOURCES, "2_pyromancer_sheet.macro")))
 INK = "08060f"
 COLORS = dict(parts.NEW_COLORS, **{
     "c6c5b6": "cdc7c0", "706f6b": "6d6663", "a09f95": "a39c96", "919087": "97908b",
