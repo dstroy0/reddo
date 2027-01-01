@@ -6,14 +6,6 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "game_internal.h"
 
-// the words of the directions, in the order of REDDO2D_WAY_*
-static const char *const s_ways[] = {"down",    "left",     "right",   "up",       "down_left", "down_right",
-                                     "up_left", "up_right", "forward", "backward", "random",    "toward",
-                                     "away",    "right_90", "left_90", "either_90"};
-static const StatementWords s_way_words = {s_ways, (unsigned int)(EMBED_SIZEOF(s_ways) / EMBED_SIZEOF(s_ways[0]))};
-_Static_assert((EMBED_SIZEOF(s_ways) / EMBED_SIZEOF(s_ways[0])) == (REDDO2D_WAY_EITHER_90 + 1u),
-               "each direction must have its word");
-
 // the cells of one order, and those of a jump on each axis, at most
 #define WALK_CELLS 32767.0
 #define WALK_JUMP 100.0
@@ -21,7 +13,7 @@ _Static_assert((EMBED_SIZEOF(s_ways) / EMBED_SIZEOF(s_ways[0])) == (REDDO2D_WAY_
 unsigned int game_facing_read(StatementWord word, double *number)
 {
     unsigned int code = 0u;
-    const unsigned int answer = statement_code(word, &s_way_words, &code);
+    const unsigned int answer = statement_code(word, game_words(GAME_WORDS_WAY), &code);
     *number = (double)code;
     return ((answer == REDDO2D_READ) && (code < REDDO2D_FACINGS)) ? REDDO2D_READ : REDDO2D_UNKNOWN;
 }
@@ -58,8 +50,9 @@ unsigned int game_walk_read(const Reddo2dGame *game, const Reddo2dChain *chain, 
         return walk_jump_read(chain, action);
     }
     unsigned int way = 0u;
-    unsigned int answer = (chain->arguments != 0u) ? statement_code(game_word(chain->argument[0]), &s_way_words, &way)
-                                                   : REDDO2D_WORD_COUNT;
+    unsigned int answer = (chain->arguments != 0u)
+                              ? statement_code(game_word(chain->argument[0]), game_words(GAME_WORDS_WAY), &way)
+                              : REDDO2D_WORD_COUNT;
     const int moves = action->verb == REDDO2D_VERB_MOVE;
     const int aimed = (way == REDDO2D_WAY_TOWARD) || (way == REDDO2D_WAY_AWAY);
     // a move has no quarter of a turn, and a turn goes to one of the four sides
@@ -80,7 +73,8 @@ unsigned int game_walk_read(const Reddo2dGame *game, const Reddo2dChain *chain, 
     action->box[1] = 1;
     action->box[2] = 0;
     const unsigned int last = chain->arguments;
-    const int skips = moves && (last > at) && statement_word_is(game_word(chain->argument[last - 1u]), "skip");
+    const int skips = moves && (last > at) &&
+                      game_word_is(game_word(chain->argument[last - 1u]), GAME_WORDS_OPTION, GAME_OPTION_SKIP);
     const unsigned int end = skips ? (last - 1u) : last;
     action->box[2] = skips ? 1 : 0;
     if ((answer == REDDO2D_READ) && moves && (end > at))

@@ -9,9 +9,6 @@
 #include "game_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
-// the front of a value that names a global variable
-static const char s_global_front[] = "global.";
-
 unsigned int game_global_read(GameRead *read, const StatementWord *words, unsigned int count)
 {
     Reddo2dGame *const game = read->game;
@@ -76,13 +73,15 @@ unsigned int game_global_found(const Reddo2dGame *game, const char *name)
 
 unsigned int game_global_sourced(const Reddo2dGame *game, const char *word, Reddo2dAction *action)
 {
-    if (!EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = word, .cap = REDDO2D_CHAIN_BYTES, .other = s_global_front))
+    // the front of a value that names a global variable
+    const char *const front = game_word_at(GAME_WORDS_FRONT, GAME_TARGETS - 1u);
+    if (!EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = word, .cap = REDDO2D_CHAIN_BYTES, .other = front))
     {
         return REDDO2D_NONE;
     }
     action->source_variable = 0u;
-    return game_reference_read(game, game_word(word + EMBED_SIZEOF(s_global_front) - 1u), &action->source,
-                               &action->source_object, action->source_element);
+    return game_reference_read(game, game_word(word + game_word(front).length), &action->source, &action->source_object,
+                               action->source_element);
 }
 
 unsigned int game_global_action_read(const Reddo2dGame *game, const Reddo2dRule *rule, const Reddo2dChain *chain,

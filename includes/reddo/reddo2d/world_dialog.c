@@ -19,10 +19,7 @@
 #define DIALOG_LEFT 16u
 #define DIALOG_RIGHT 32u
 
-// The keys of the dialog in the order of their bytes, and the press that each gives. Each name has the bytes of a key
-// of a rule, as the merge of the keys compares whole names
-const char g_dialog_keys[REDDO2D_DIALOG_KEYS][REDDO2D_CHAIN_BYTES] = {"Down",  "Enter", "Escape", "Left",
-                                                                      "Right", "Space", "Up"};
+// the press that each key of the dialog gives, in the order of the keys (game_dialog_key)
 static const embed_u32 s_key_press[REDDO2D_DIALOG_KEYS] = {DIALOG_DOWN,  DIALOG_CONFIRM, DIALOG_CANCEL, DIALOG_LEFT,
                                                            DIALOG_RIGHT, DIALOG_CONFIRM, DIALOG_UP};
 

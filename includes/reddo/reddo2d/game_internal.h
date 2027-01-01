@@ -6,6 +6,7 @@
 #ifndef REDDO2D_GAME_INTERNAL_H
 #define REDDO2D_GAME_INTERNAL_H
 #include "game.h"
+#include "game_words.h"
 #include "statement.h"
 
 // whether the line of `object` gives the value `value`
@@ -58,17 +59,17 @@ typedef struct
 #define GAME_STATEMENT_STRUCT 24u
 #define GAME_STATEMENTS 25u
 
-// the words of the statements, in the order of their codes (game_statement.c)
+// the words of the statements, in the order of their codes (game_words.c)
 const StatementWords *game_statements(void);
-// the words of the sources of the shape of a caster, in the order of REDDO2D_CASTER_* (game_statement.c)
+// the words of the sources of the shape of a caster, in the order of REDDO2D_CASTER_* (game_words.c)
 const StatementWords *game_casters(void);
-// The keys of an object (game_statement.c), of an instance (game_instance.c), of a light (game_light.c) and of a
-// tilemap (game_tilemap.c), each with their count into `count`
+// the keys of an object, of an instance, of a light and of a tilemap, each with their count into `count`
+// (game_words.c)
 const StatementKey *game_object_keys(unsigned int *count);
 const StatementKey *game_instance_keys(unsigned int *count);
 const StatementKey *game_light_keys(unsigned int *count);
 const StatementKey *game_tilemap_keys(unsigned int *count);
-// the keys of the look of the dialogs, and their count into `count` (game_dialog_look.c)
+// the keys of the look of the dialogs, and their count into `count` (game_words.c)
 const StatementKey *game_dialog_look_keys(unsigned int *count);
 // the look of the dialogs of a game with no line for it (game_dialog_look.c)
 void game_dialog_look_begun(Reddo2dGame *game);
@@ -227,8 +228,8 @@ unsigned int game_rule_read(const Reddo2dGame *game, const char *text, unsigned 
                             Reddo2dRule *rule);
 // The code of the variable that the world keeps and whose name is the word, REDDO2D_NONE where none (game_rule.c)
 unsigned int game_variable_kept(StatementWord word);
-// whether the rows of the verbs are in the order of their bytes: 1, or 0 (game_rule.c)
-int game_verbs_sorted(void);
+// the code of the verb at `at` of the words of the verbs (game_rule.c)
+unsigned int game_verb_code(unsigned int at);
 // the terminated text as a word (game_rule.c)
 StatementWord game_word(const char *text);
 // the place of the thing of the kind `kind` that the terminated `name` names, REDDO2D_NONE where none (game_rule.c)

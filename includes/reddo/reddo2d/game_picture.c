@@ -11,14 +11,6 @@
 #define PICTURE_STEPS 32767.0
 #define PICTURE_TONE 255.0
 
-// the words of the eases, of the origins and of the blends, each in the order of its codes
-static const char *const s_eases[] = {"linear", "ease_in", "ease_out", "ease_in_out"};
-static const StatementWords s_ease_words = {s_eases, 4u};
-static const char *const s_origins[] = {"top_left", "center", "sprite"};
-static const StatementWords s_origin_words = {s_origins, 3u};
-static const char *const s_blends[] = {"normal", "additive", "multiply", "screen"};
-static const StatementWords s_blend_words = {s_blends, 4u};
-
 // The word `at` of `chain` as a number from `low` to `high` in 16.16 into `out`. The answer is REDDO2D_READ, or a
 // refusal
 static unsigned int picture_number(const Reddo2dChain *chain, unsigned int at, double low, double high, embed_i32 *out)
@@ -61,8 +53,8 @@ static unsigned int picture_change(const Reddo2dGame *game, const Reddo2dChain *
 {
     const unsigned int count = chain->arguments;
     unsigned int answer = REDDO2D_READ;
-    const int eased = (count > at) && (statement_code(game_word(chain->argument[count - 1u]), &s_ease_words,
-                                                      &action->ease) == REDDO2D_READ);
+    const int eased = (count > at) && (statement_code(game_word(chain->argument[count - 1u]),
+                                                      game_words(GAME_WORDS_EASE), &action->ease) == REDDO2D_READ);
     const unsigned int end = eased ? (count - 1u) : count;
     const int clocked = (chain->unit == REDDO2D_UNIT_S) || (chain->unit == REDDO2D_UNIT_MS);
     action->steps = 0;
@@ -112,8 +104,9 @@ static unsigned int picture_values(const Reddo2dGame *game, const Reddo2dRule *r
         return answer;
     case REDDO2D_PICTURE_BLEND:
     case REDDO2D_PICTURE_ORIGIN:
-        answer = statement_code(game_word(chain->argument[0]),
-                                (kind == REDDO2D_PICTURE_BLEND) ? &s_blend_words : &s_origin_words, &code);
+        answer =
+            statement_code(game_word(chain->argument[0]),
+                           game_words((kind == REDDO2D_PICTURE_BLEND) ? GAME_WORDS_BLEND : GAME_WORDS_ORIGIN), &code);
         // a code is below 4
         action->value[0] = (embed_i32)code;
         return answer;

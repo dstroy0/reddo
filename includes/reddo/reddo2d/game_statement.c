@@ -10,125 +10,6 @@
 #include "graphics/font/font_program.h"
 #include "memoria_operor/memoria_operor.h"
 
-// the words of the statements, in the order of their codes
-static const char *const s_statements[GAME_STATEMENTS] = {"game",
-                                                          "view",
-                                                          "speed",
-                                                          "atlas",
-                                                          "map",
-                                                          "object",
-                                                          "variable",
-                                                          "instance",
-                                                          "font",
-                                                          "sound",
-                                                          "light",
-                                                          "light_point",
-                                                          "blend_style",
-                                                          "caster_point",
-                                                          "hdr_emulation_scale",
-                                                          "light_render_scale",
-                                                          "tilemap",
-                                                          "crop_frame",
-                                                          "grid_snapping",
-                                                          "filter_mode",
-                                                          "global",
-                                                          "cutscene",
-                                                          "dialog",
-                                                          "array",
-                                                          "struct"};
-static const StatementWords s_statement_words = {s_statements, GAME_STATEMENTS};
-
-const StatementWords *game_statements(void)
-{
-    return &s_statement_words;
-}
-
-// the words that the name of an object must not begin with
-static const char *const s_kept[] = {"self", "other", "instance",  "view",   "room",
-                                     "game", "layer", "draw_text", "global", "cutscene"};
-static const StatementWords s_kept_words = {s_kept, (unsigned int)(EMBED_SIZEOF(s_kept) / EMBED_SIZEOF(s_kept[0]))};
-
-// The tables of words of the keys of an object. First come the sources of the shape of a caster, in the order of
-// REDDO2D_CASTER_*. Then come the casting options, in the order of REDDO2D_CASTING_*, and the materials, in the order
-// of REDDO2D_MATERIAL_*
-static const char *const s_casters[] = {"none", "shape_editor", "sprite_renderer", "collider_2d", "sprite_skin"};
-static const char *const s_castings[] = {"self_shadow", "cast_shadow", "cast_and_self_shadow", "none"};
-static const char *const s_materials[] = {"lit", "unlit"};
-static const StatementWords s_object_tables[3] = {
-    {s_casters, (unsigned int)(EMBED_SIZEOF(s_casters) / EMBED_SIZEOF(s_casters[0]))},
-    {s_castings, (unsigned int)(EMBED_SIZEOF(s_castings) / EMBED_SIZEOF(s_castings[0]))},
-    {s_materials, (unsigned int)(EMBED_SIZEOF(s_materials) / EMBED_SIZEOF(s_materials[0]))}};
-
-const StatementWords *game_casters(void)
-{
-    return &s_object_tables[0];
-}
-
-// The words of the statements of the camera. First come the crops, in the order of REDDO2D_CROP_*. Then come the snaps,
-// in the order of REDDO2D_SNAPPING_*, and the filters, in the order of REDDO2D_FILTER_*
-static const char *const s_crops[] = {"none", "pillarbox", "letterbox", "windowbox", "stretch_fill"};
-static const char *const s_snappings[] = {"none", "pixel_snapping", "upscale_render_texture"};
-static const char *const s_filters[] = {"retro_aa", "point"};
-static const StatementWords s_camera_words[3] = {
-    {s_crops, (unsigned int)(EMBED_SIZEOF(s_crops) / EMBED_SIZEOF(s_crops[0]))},
-    {s_snappings, (unsigned int)(EMBED_SIZEOF(s_snappings) / EMBED_SIZEOF(s_snappings[0]))},
-    {s_filters, (unsigned int)(EMBED_SIZEOF(s_filters) / EMBED_SIZEOF(s_filters[0]))}};
-
-// The keys of an object. The sprite, the mask, the light, the caster layers, the rendering layers and the skin are
-// texts. Each other key is a value of REDDO2D_OBJECT_*
-static const StatementKey s_object_keys[] = {
-    {"sprite_index", 0u, STATEMENT_TEXT, 0u},
-    {"mask_index", 1u, STATEMENT_TEXT, 0u},
-    {"light", 2u, STATEMENT_TEXT, 0u},
-    {"caster_layers", 3u, STATEMENT_TEXT, 0u},
-    {"rendering_layers", 4u, STATEMENT_TEXT, 0u},
-    {"skin", 5u, STATEMENT_TEXT, 0u},
-    {"light_x", REDDO2D_OBJECT_LIGHT_X, STATEMENT_NUMBER, 0u},
-    {"light_y", REDDO2D_OBJECT_LIGHT_Y, STATEMENT_NUMBER, 0u},
-    {"shadow_caster", REDDO2D_OBJECT_SHADOW_CASTER, STATEMENT_WORD, 0u},
-    {"casting_option", REDDO2D_OBJECT_CASTING_OPTION, STATEMENT_WORD, 1u},
-    {"alpha_cutoff", REDDO2D_OBJECT_ALPHA_CUTOFF, STATEMENT_NUMBER, 0u},
-    {"trim_edge", REDDO2D_OBJECT_TRIM_EDGE, STATEMENT_NUMBER, 0u},
-    {"composite", REDDO2D_OBJECT_COMPOSITE, STATEMENT_NUMBER, 0u},
-    {"depth", REDDO2D_OBJECT_DEPTH, STATEMENT_NUMBER, 0u},
-    {"visible", REDDO2D_OBJECT_VISIBLE, STATEMENT_TRUTH, 0u},
-    {"active_self", REDDO2D_OBJECT_ACTIVE, STATEMENT_TRUTH, 0u},
-    {"solid", REDDO2D_OBJECT_SOLID, STATEMENT_TRUTH, 0u},
-    {"persistent", REDDO2D_OBJECT_PERSISTENT, STATEMENT_TRUTH, 0u},
-    {"image_speed", REDDO2D_OBJECT_IMAGE_SPEED, STATEMENT_NUMBER, 0u},
-    {"image_xscale", REDDO2D_OBJECT_IMAGE_XSCALE, STATEMENT_NUMBER, 0u},
-    {"image_yscale", REDDO2D_OBJECT_IMAGE_YSCALE, STATEMENT_NUMBER, 0u},
-    {"image_angle", REDDO2D_OBJECT_IMAGE_ANGLE, STATEMENT_NUMBER, 0u},
-    {"image_alpha", REDDO2D_OBJECT_IMAGE_ALPHA, STATEMENT_NUMBER, 0u},
-    {"hspeed", REDDO2D_OBJECT_HSPEED, STATEMENT_NUMBER, 0u},
-    {"vspeed", REDDO2D_OBJECT_VSPEED, STATEMENT_NUMBER, 0u},
-    {"gravity", REDDO2D_OBJECT_GRAVITY, STATEMENT_NUMBER, 0u},
-    {"gravity_direction", REDDO2D_OBJECT_GRAVITY_DIRECTION, STATEMENT_NUMBER, 0u},
-    {"friction", REDDO2D_OBJECT_FRICTION, STATEMENT_NUMBER, 0u},
-    {"pushbox", REDDO2D_OBJECT_PUSHBOX, STATEMENT_NUMBER, 0u},
-    {"root_motion", REDDO2D_OBJECT_ROOT_MOTION, STATEMENT_TRUTH, 0u},
-    {"ragdoll", REDDO2D_OBJECT_RAGDOLL, STATEMENT_TRUTH, 0u},
-    {"strength", REDDO2D_OBJECT_STRENGTH, STATEMENT_NUMBER, 0u},
-    {"damping", REDDO2D_OBJECT_DAMPING, STATEMENT_NUMBER, 0u},
-    {"falloff", REDDO2D_OBJECT_FALLOFF, STATEMENT_NUMBER, 0u},
-    {"density", REDDO2D_OBJECT_DENSITY, STATEMENT_NUMBER, 0u},
-    {"static_friction", REDDO2D_OBJECT_STATIC_FRICTION, STATEMENT_NUMBER, 0u},
-    {"dynamic_friction", REDDO2D_OBJECT_DYNAMIC_FRICTION, STATEMENT_NUMBER, 0u},
-    {"restitution", REDDO2D_OBJECT_RESTITUTION, STATEMENT_NUMBER, 0u},
-    {"slack", REDDO2D_OBJECT_SLACK, STATEMENT_NUMBER, 0u},
-    {"tone", REDDO2D_OBJECT_TONE, STATEMENT_NUMBER, 0u},
-    {"z", REDDO2D_OBJECT_Z, STATEMENT_NUMBER, 0u},
-    {"thickness", REDDO2D_OBJECT_THICKNESS, STATEMENT_NUMBER, 0u},
-    {"material", REDDO2D_OBJECT_MATERIAL, STATEMENT_WORD, 2u},
-    {"image_blend", REDDO2D_OBJECT_IMAGE_BLEND, STATEMENT_DARK, 0u},
-};
-
-const StatementKey *game_object_keys(unsigned int *count)
-{
-    *count = (unsigned int)(EMBED_SIZEOF(s_object_keys) / EMBED_SIZEOF(s_object_keys[0]));
-    return s_object_keys;
-}
-
 // The values of an object with no parent, in 16.16: visible, an image speed of 1, a scale of 1, full opacity, and a
 // gravity that goes down. An object has no pushbox, and its root motion and its ragdoll are off. The drives of a
 // ragdoll close a quarter of their gap in each step and have the critical damping. Each joint keeps half of the
@@ -227,7 +108,7 @@ static unsigned int game_file_read(const GameRead *read, const StatementWord *wo
 static unsigned int game_sound_file_read(const GameRead *read, const StatementWord *words, unsigned int count)
 {
     Reddo2dGame *const game = read->game;
-    const int valued = (count == 5u) && statement_word_is(words[3], "volume");
+    const int valued = (count == 5u) && game_word_is(words[3], GAME_WORDS_OPTION, GAME_OPTION_VOLUME);
     const unsigned int place = game->count.sounds;
     const unsigned int answer =
         game_file_read(read, words, valued ? 3u : count, game->sounds, &game->count.sounds, game->room.sounds);
@@ -249,9 +130,7 @@ static unsigned int game_sound_file_read(const GameRead *read, const StatementWo
 static unsigned int game_atlas_read(const GameRead *read, const StatementWord *words, unsigned int count)
 {
     Reddo2dGame *const game = read->game;
-    const embed_bool skinned =
-        (count == 5u) && (words[3].length == 4u) &&
-        (EMBED_CALL(memor.cmp, MemoriaCfg, .src = words[3].text, .other = "skin", .bytes = 4u) == 0);
+    const embed_bool skinned = (count == 5u) && game_word_is(words[3], GAME_WORDS_OPTION, GAME_OPTION_SKIN);
     const unsigned int place = game->count.atlases;
     const unsigned int answer =
         game_file_read(read, words, skinned ? 3u : count, game->atlases, &game->count.atlases, game->room.atlases);
@@ -346,7 +225,7 @@ static unsigned int game_object_read(const GameRead *read, const StatementWord *
     const StatementWord first = {words[1].text,
                                  (dot != EMBED_NULL) ? (unsigned int)(dot - words[1].text) : words[1].length};
     unsigned int kept = 0u;
-    if (statement_code(first, &s_kept_words, &kept) == REDDO2D_READ)
+    if (statement_code(first, game_words(GAME_WORDS_KEPT), &kept) == REDDO2D_READ)
     {
         return REDDO2D_UNKNOWN;
     }
@@ -354,9 +233,11 @@ static unsigned int game_object_read(const GameRead *read, const StatementWord *
         0.0, 1.0, 0.0, 1.0,  1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 270.0, 0.0, 0.0,        0.0, 0.0, 0.25,     1.0, 0.5, 0.5,
         0.8, 0.5, 0.1, 0.26, 0.0, 0.0, 0.0, 1.0, 0.1, 0.0, 0.0,   0.0, 16777215.0, 0.0, 1.0, 0.015625, 0.0, 0.0, 0.0};
     unsigned int text[12] = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
-    StatementRecord record = statement_record(STATEMENT_KEYS(s_object_keys), number, object->given);
+    unsigned int keys_count = 0u;
+    const StatementKey *const keys = game_object_keys(&keys_count);
+    StatementRecord record = statement_record(keys, keys_count, number, object->given);
     record.text = text;
-    answer = statement_keys_read(read->text, s_object_tables, words + 2u, count - 2u, &record);
+    answer = statement_keys_read(read->text, game_words(0u), words + 2u, count - 2u, &record);
     char *const names[3] = {object->sprite, object->mask, object->light};
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < 3u); at += 1u)
     {
@@ -469,7 +350,7 @@ unsigned int game_statement_read(GameRead *read, const StatementWord *words, uns
 {
     Reddo2dGame *const game = read->game;
     unsigned int statement = 0u;
-    (void)statement_code(words[0], &s_statement_words, &statement);
+    (void)statement_code(words[0], game_statements(), &statement);
     if (statement == GAME_STATEMENT_GAME)
     {
         if (read->headed)
@@ -533,11 +414,14 @@ unsigned int game_statement_read(GameRead *read, const StatementWord *words, uns
         return game_head_kept(read, REDDO2D_HEAD_LIGHT_SCALE, at,
                               game_scale_read(words, count, 0.0625, 1.0, &game->light_scale));
     case GAME_STATEMENT_CROP:
-        return game_word_read(read, REDDO2D_HEAD_CROP, at, words, count, &s_camera_words[0], &game->crop_frame);
+        return game_word_read(read, REDDO2D_HEAD_CROP, at, words, count, game_words(GAME_WORDS_CROP),
+                              &game->crop_frame);
     case GAME_STATEMENT_SNAPPING:
-        return game_word_read(read, REDDO2D_HEAD_SNAPPING, at, words, count, &s_camera_words[1], &game->grid_snapping);
+        return game_word_read(read, REDDO2D_HEAD_SNAPPING, at, words, count, game_words(GAME_WORDS_SNAPPING),
+                              &game->grid_snapping);
     case GAME_STATEMENT_FILTER:
-        return game_word_read(read, REDDO2D_HEAD_FILTER, at, words, count, &s_camera_words[2], &game->filter_mode);
+        return game_word_read(read, REDDO2D_HEAD_FILTER, at, words, count, game_words(GAME_WORDS_FILTER),
+                              &game->filter_mode);
     default:
         return game_variable_read(read, words, count, at);
     }

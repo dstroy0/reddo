@@ -26,136 +26,84 @@ static const char s_links_end[] = " \t\r(";
 // the verbs of the decks, REDDO2D_AUDIO_KINDS for each deck in the order of REDDO2D_DECK_*
 #define GAME_VERB_AUDIO 96u
 
-// The rows of the verbs, in the order of their bytes, which the check of the rows holds
-#define GAME_VERBS 73u
-static const Reddo2dVerbRow s_verbs[GAME_VERBS] = {
-    {"*.above", REDDO2D_VERB_ABOVE},
-    {"*.add", REDDO2D_VERB_ADD},
-    {"*.at_least", REDDO2D_VERB_AT_LEAST},
-    {"*.at_most", REDDO2D_VERB_AT_MOST},
-    {"*.below", REDDO2D_VERB_BELOW},
-    {"*.clear", REDDO2D_VERB_CLEAR},
-    {"*.contains", REDDO2D_VERB_CONTAINS},
-    {"*.divide", REDDO2D_VERB_DIVIDE},
-    {"*.equal", REDDO2D_VERB_EQUAL},
-    {"*.floor", REDDO2D_VERB_FLOOR},
-    {"*.modulo", REDDO2D_VERB_MODULO},
-    {"*.multiply", REDDO2D_VERB_MULTIPLY},
-    {"*.not_contains", REDDO2D_VERB_NOT_CONTAINS},
-    {"*.not_equal", REDDO2D_VERB_NOT_EQUAL},
-    {"*.push", REDDO2D_VERB_PUSH},
-    {"*.random", REDDO2D_VERB_RANDOM},
-    {"*.remove", REDDO2D_VERB_REMOVE},
-    {"*.set", REDDO2D_VERB_SET},
-    {"alarm.*.set", GAME_VERB_ALARM},
-    {"ambience.play", GAME_VERB_AUDIO + (REDDO2D_DECK_AMBIENCE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_PLAY},
-    {"ambience.stop", GAME_VERB_AUDIO + (REDDO2D_DECK_AMBIENCE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_STOP},
-    {"ambience.volume", GAME_VERB_AUDIO + (REDDO2D_DECK_AMBIENCE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_VOLUME},
-    {"audio_play_sound", REDDO2D_VERB_AUDIO_PLAY_SOUND},
-    {"cutscene.call", REDDO2D_VERB_CUTSCENE_CALL},
-    {"cutscene.start", REDDO2D_VERB_CUTSCENE_START},
-    {"cutscene.stop", REDDO2D_VERB_CUTSCENE_STOP},
-    {"destroy", REDDO2D_VERB_DESTROY},
-    {"draw_healthbar", REDDO2D_VERB_DRAW_HEALTHBAR},
-    {"draw_text", REDDO2D_VERB_DRAW_TEXT},
-    {"game.end", REDDO2D_VERB_GAME_END},
-    {"input_number", REDDO2D_VERB_INPUT_NUMBER},
-    {"instance.create", REDDO2D_VERB_INSTANCE_CREATE},
-    {"interact", REDDO2D_VERB_INTERACT},
-    {"jingle.play", GAME_VERB_AUDIO + (REDDO2D_DECK_JINGLE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_PLAY},
-    {"jingle.stop", GAME_VERB_AUDIO + (REDDO2D_DECK_JINGLE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_STOP},
-    {"jingle.volume", GAME_VERB_AUDIO + (REDDO2D_DECK_JINGLE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_VOLUME},
-    {"jump", REDDO2D_VERB_JUMP},
-    {"layer.*.hspeed.add", GAME_VERB_LAYER},
-    {"layer.*.hspeed.set", GAME_VERB_LAYER + 1u},
-    {"layer.*.vspeed.add", GAME_VERB_LAYER + 2u},
-    {"layer.*.vspeed.set", GAME_VERB_LAYER + 3u},
-    {"move", REDDO2D_VERB_MOVE},
-    {"music.keep", GAME_VERB_AUDIO + (REDDO2D_DECK_MUSIC * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_KEEP},
-    {"music.play", GAME_VERB_AUDIO + (REDDO2D_DECK_MUSIC * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_PLAY},
-    {"music.resume", GAME_VERB_AUDIO + (REDDO2D_DECK_MUSIC * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_RESUME},
-    {"music.stop", GAME_VERB_AUDIO + (REDDO2D_DECK_MUSIC * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_STOP},
-    {"music.volume", GAME_VERB_AUDIO + (REDDO2D_DECK_MUSIC * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_VOLUME},
-    {"parent.set", REDDO2D_VERB_PARENT_SET},
-    {"physics_apply_impulse", REDDO2D_VERB_PHYSICS_APPLY_IMPULSE},
-    {"picture.*.blend", GAME_VERB_PICTURE + REDDO2D_PICTURE_BLEND},
-    {"picture.*.erase", GAME_VERB_PICTURE + REDDO2D_PICTURE_ERASE},
-    {"picture.*.fade", GAME_VERB_PICTURE + REDDO2D_PICTURE_FADE},
-    {"picture.*.move", GAME_VERB_PICTURE + REDDO2D_PICTURE_MOVE},
-    {"picture.*.origin", GAME_VERB_PICTURE + REDDO2D_PICTURE_ORIGIN},
-    {"picture.*.scale", GAME_VERB_PICTURE + REDDO2D_PICTURE_SCALE},
-    {"picture.*.show", GAME_VERB_PICTURE + REDDO2D_PICTURE_SHOW},
-    {"picture.*.tint", GAME_VERB_PICTURE + REDDO2D_PICTURE_TINT},
-    {"picture.*.turn", GAME_VERB_PICTURE + REDDO2D_PICTURE_TURN},
-    {"room.goto", REDDO2D_VERB_ROOM_GOTO},
-    {"screen.fade_in", GAME_VERB_SCREEN + REDDO2D_SCREEN_FADE_IN},
-    {"screen.fade_out", GAME_VERB_SCREEN + REDDO2D_SCREEN_FADE_OUT},
-    {"screen.flash", GAME_VERB_SCREEN + REDDO2D_SCREEN_FLASH},
-    {"screen.shake", GAME_VERB_SCREEN + REDDO2D_SCREEN_SHAKE},
-    {"screen.tint", GAME_VERB_SCREEN + REDDO2D_SCREEN_TINT},
-    {"screen.weather", GAME_VERB_SCREEN + REDDO2D_SCREEN_WEATHER},
-    {"skeleton_bone_state_set", REDDO2D_VERB_SKELETON_BONE_STATE_SET},
-    {"sounds.stop", GAME_VERB_AUDIO + (REDDO2D_DECK_NONE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_STOP},
-    {"turn", REDDO2D_VERB_TURN},
-    {"view.follow", REDDO2D_VERB_VIEW_FOLLOW},
-    {"view.set", REDDO2D_VERB_VIEW_SET},
-    {"view.size.add", REDDO2D_VERB_VIEW_SIZE_ADD},
-    {"view.size.set", REDDO2D_VERB_VIEW_SIZE_SET},
-    {"wait", REDDO2D_VERB_WAIT}};
-
-// The variables that the world keeps, each in the order of its code
-static const char *const s_kept[] = {"x",
-                                     "y",
-                                     "hspeed",
-                                     "vspeed",
-                                     "speed",
-                                     "direction",
-                                     "gravity",
-                                     "gravity_direction",
-                                     "friction",
-                                     "image_index",
-                                     "image_speed",
-                                     "image_xscale",
-                                     "image_yscale",
-                                     "image_alpha",
-                                     "depth",
-                                     "visible",
-                                     "sprite_index",
-                                     "mask_index",
-                                     "number",
-                                     "strength",
-                                     "damping",
-                                     "phy_mass",
-                                     "phy_rotation",
-                                     "phy_angular_velocity",
-                                     "image_angle",
-                                     "local_x",
-                                     "local_y",
-                                     "local_xscale",
-                                     "local_yscale",
-                                     "local_angle",
-                                     "active_self",
-                                     "tone",
-                                     "z",
-                                     "facing",
-                                     "move_speed",
-                                     "moving",
-                                     "direction_fix",
-                                     "walk_animation",
-                                     "step_animation",
-                                     "solid"};
-static const StatementWords s_kept_words = {s_kept, (unsigned int)(EMBED_SIZEOF(s_kept) / EMBED_SIZEOF(s_kept[0]))};
-_Static_assert((EMBED_SIZEOF(s_kept) / EMBED_SIZEOF(s_kept[0])) <= REDDO2D_VARIABLE_ALARM,
+// the codes of the verbs, in the order of the verbs of the ruleset (rulesets/game.rrs)
+static const unsigned int s_verb_codes[GAME_VERBS] = {
+    REDDO2D_VERB_ABOVE,
+    REDDO2D_VERB_ADD,
+    REDDO2D_VERB_AT_LEAST,
+    REDDO2D_VERB_AT_MOST,
+    REDDO2D_VERB_BELOW,
+    REDDO2D_VERB_CLEAR,
+    REDDO2D_VERB_CONTAINS,
+    REDDO2D_VERB_DIVIDE,
+    REDDO2D_VERB_EQUAL,
+    REDDO2D_VERB_FLOOR,
+    REDDO2D_VERB_MODULO,
+    REDDO2D_VERB_MULTIPLY,
+    REDDO2D_VERB_NOT_CONTAINS,
+    REDDO2D_VERB_NOT_EQUAL,
+    REDDO2D_VERB_PUSH,
+    REDDO2D_VERB_RANDOM,
+    REDDO2D_VERB_REMOVE,
+    REDDO2D_VERB_SET,
+    GAME_VERB_ALARM,
+    GAME_VERB_AUDIO + (REDDO2D_DECK_AMBIENCE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_PLAY,
+    GAME_VERB_AUDIO + (REDDO2D_DECK_AMBIENCE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_STOP,
+    GAME_VERB_AUDIO + (REDDO2D_DECK_AMBIENCE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_VOLUME,
+    REDDO2D_VERB_AUDIO_PLAY_SOUND,
+    REDDO2D_VERB_CUTSCENE_CALL,
+    REDDO2D_VERB_CUTSCENE_START,
+    REDDO2D_VERB_CUTSCENE_STOP,
+    REDDO2D_VERB_DESTROY,
+    REDDO2D_VERB_DRAW_HEALTHBAR,
+    REDDO2D_VERB_DRAW_TEXT,
+    REDDO2D_VERB_GAME_END,
+    REDDO2D_VERB_INPUT_NUMBER,
+    REDDO2D_VERB_INSTANCE_CREATE,
+    REDDO2D_VERB_INTERACT,
+    GAME_VERB_AUDIO + (REDDO2D_DECK_JINGLE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_PLAY,
+    GAME_VERB_AUDIO + (REDDO2D_DECK_JINGLE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_STOP,
+    GAME_VERB_AUDIO + (REDDO2D_DECK_JINGLE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_VOLUME,
+    REDDO2D_VERB_JUMP,
+    GAME_VERB_LAYER,
+    GAME_VERB_LAYER + 1u,
+    GAME_VERB_LAYER + 2u,
+    GAME_VERB_LAYER + 3u,
+    REDDO2D_VERB_MOVE,
+    GAME_VERB_AUDIO + (REDDO2D_DECK_MUSIC * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_KEEP,
+    GAME_VERB_AUDIO + (REDDO2D_DECK_MUSIC * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_PLAY,
+    GAME_VERB_AUDIO + (REDDO2D_DECK_MUSIC * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_RESUME,
+    GAME_VERB_AUDIO + (REDDO2D_DECK_MUSIC * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_STOP,
+    GAME_VERB_AUDIO + (REDDO2D_DECK_MUSIC * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_VOLUME,
+    REDDO2D_VERB_PARENT_SET,
+    REDDO2D_VERB_PHYSICS_APPLY_IMPULSE,
+    GAME_VERB_PICTURE + REDDO2D_PICTURE_BLEND,
+    GAME_VERB_PICTURE + REDDO2D_PICTURE_ERASE,
+    GAME_VERB_PICTURE + REDDO2D_PICTURE_FADE,
+    GAME_VERB_PICTURE + REDDO2D_PICTURE_MOVE,
+    GAME_VERB_PICTURE + REDDO2D_PICTURE_ORIGIN,
+    GAME_VERB_PICTURE + REDDO2D_PICTURE_SCALE,
+    GAME_VERB_PICTURE + REDDO2D_PICTURE_SHOW,
+    GAME_VERB_PICTURE + REDDO2D_PICTURE_TINT,
+    GAME_VERB_PICTURE + REDDO2D_PICTURE_TURN,
+    REDDO2D_VERB_ROOM_GOTO,
+    GAME_VERB_SCREEN + REDDO2D_SCREEN_FADE_IN,
+    GAME_VERB_SCREEN + REDDO2D_SCREEN_FADE_OUT,
+    GAME_VERB_SCREEN + REDDO2D_SCREEN_FLASH,
+    GAME_VERB_SCREEN + REDDO2D_SCREEN_SHAKE,
+    GAME_VERB_SCREEN + REDDO2D_SCREEN_TINT,
+    GAME_VERB_SCREEN + REDDO2D_SCREEN_WEATHER,
+    REDDO2D_VERB_SKELETON_BONE_STATE_SET,
+    GAME_VERB_AUDIO + (REDDO2D_DECK_NONE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_STOP,
+    REDDO2D_VERB_TURN,
+    REDDO2D_VERB_VIEW_FOLLOW,
+    REDDO2D_VERB_VIEW_SET,
+    REDDO2D_VERB_VIEW_SIZE_ADD,
+    REDDO2D_VERB_VIEW_SIZE_SET,
+    REDDO2D_VERB_WAIT,
+};
+_Static_assert((REDDO2D_VARIABLE_SOLID + 1u) <= REDDO2D_VARIABLE_ALARM,
                "the codes of the variables that the world keeps must stay below the codes of the alarms");
-
-// the events, each in the order of its code, and the states of a key or a button
-static const char *const s_events[] = {"create", "destroy",  "step",          "alarm",        "collision",
-                                       "key",    "pad",      "animation_end", "outside_room", "outside_view",
-                                       "tile",   "draw_gui", "bump",          "arrive",       "interact"};
-static const StatementWords s_event_words = {s_events,
-                                             (unsigned int)(EMBED_SIZEOF(s_events) / EMBED_SIZEOF(s_events[0]))};
-static const char *const s_states[] = {"pressed", "released", "down"};
-static const StatementWords s_state_words = {s_states, 3u};
 
 // The units that a variable takes: none, a place in pixels, a turn, or a time
 #define GAME_UNITS_NONE 0u
@@ -166,12 +114,12 @@ static const StatementWords s_state_words = {s_states, 3u};
 unsigned int game_variable_kept(StatementWord word)
 {
     unsigned int code = REDDO2D_NONE;
-    return (statement_code(word, &s_kept_words, &code) == REDDO2D_READ) ? code : REDDO2D_NONE;
+    return (statement_code(word, game_words(GAME_WORDS_VARIABLE), &code) == REDDO2D_READ) ? code : REDDO2D_NONE;
 }
 
-int game_verbs_sorted(void)
+unsigned int game_verb_code(unsigned int at)
 {
-    return EMBED_CALL(reddo2d_chain.verbs_sorted, Reddo2dChainCfg, .verbs = s_verbs, .verbs_count = GAME_VERBS);
+    return s_verb_codes[at];
 }
 
 // the terminated text as a word
@@ -252,8 +200,8 @@ static unsigned int game_pressed_read(Reddo2dRule *rule, const char *text)
     }
     // the dot lies inside the rest
     const unsigned int name = (unsigned int)(dot - rest);
-    if (statement_code((StatementWord){dot + 1, whole.length - name - 1u}, &s_state_words, &rule->state) !=
-        REDDO2D_READ)
+    if (statement_code((StatementWord){dot + 1, whole.length - name - 1u}, game_words(GAME_WORDS_STATE),
+                       &rule->state) != REDDO2D_READ)
     {
         return REDDO2D_UNKNOWN;
     }
@@ -322,7 +270,7 @@ static unsigned int game_event_read(const Reddo2dGame *game, Reddo2dRule *rule, 
     const char *const dot = EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = event, .cap = chain.length, .byte = '.');
     // the dot, where found, lies inside the event
     const unsigned int word = (dot != EMBED_NULL) ? (unsigned int)(dot - event) : chain.length;
-    if (statement_code((StatementWord){event, word}, &s_event_words, &rule->event) != REDDO2D_READ)
+    if (statement_code((StatementWord){event, word}, game_words(GAME_WORDS_EVENT), &rule->event) != REDDO2D_READ)
     {
         return REDDO2D_UNKNOWN;
     }
@@ -520,9 +468,9 @@ static unsigned int game_target_read(Reddo2dRule *rule, unsigned int name, int c
 // and a verb of the game wins there. The answer is REDDO2D_READ, or a refusal of the first read
 static unsigned int game_chain_read(const Reddo2dGame *game, StatementWord text, Reddo2dChain *chain)
 {
-    unsigned int answer =
-        EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = text.text, .length = text.length, .names = game->names,
-                   .names_count = game->count.names, .verbs = s_verbs, .verbs_count = GAME_VERBS, .chain_out = chain);
+    unsigned int answer = EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = text.text, .length = text.length,
+                                     .names = game->names, .names_count = game->count.names, .verbs = game_verbs(),
+                                     .verbs_count = GAME_VERBS, .chain_out = chain);
     // a reference of `global` alone can have more than one link before its verb
     const int links = (answer == REDDO2D_READ) &&
                       EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = chain->star, .cap = REDDO2D_CHAIN_BYTES,
@@ -536,7 +484,7 @@ static unsigned int game_chain_read(const Reddo2dGame *game, StatementWord text,
     }
     const unsigned int alone =
         EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = text.text, .length = text.length, .names = game->names,
-                   .names_count = 0u, .verbs = s_verbs, .verbs_count = GAME_VERBS, .chain_out = chain);
+                   .names_count = 0u, .verbs = game_verbs(), .verbs_count = GAME_VERBS, .chain_out = chain);
     return ((alone == REDDO2D_READ) && REDDO2D_VERB_OF_GAME(chain->verb)) ? alone : answer;
 }
 

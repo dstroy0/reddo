@@ -1,0 +1,583 @@
+rrs 1
+# The words of a `.game` file (game_format.md). The read of the game, its world and the editor take their words from
+# here. Each `record words at <table>` has the words of one table, and the number of a word is its place there.
+#
+# The code has the numbers alone (game_words.h). Thus the order of the tables and of the words in them is that of the
+# codes there.
+ruleset game
+version 1
+
+# The statements, in the order of GAME_STATEMENT_*
+record words at statement
+code game 0
+code view 1
+code speed 2
+code atlas 3
+code map 4
+code object 5
+code variable 6
+code instance 7
+code font 8
+code sound 9
+code light 10
+code light_point 11
+code blend_style 12
+code caster_point 13
+code hdr_emulation_scale 14
+code light_render_scale 15
+code tilemap 16
+code crop_frame 17
+code grid_snapping 18
+code filter_mode 19
+code global 20
+code cutscene 21
+code dialog 22
+code array 23
+code struct 24
+
+# The words that the name of an object must not begin with
+record words at kept
+code self 0
+code other 1
+code instance 2
+code view 3
+code room 4
+code game 5
+code layer 6
+code draw_text 7
+code global 8
+code cutscene 9
+
+# The keys of an object
+record words at object
+code sprite_index 0
+code mask_index 1
+code light 2
+code caster_layers 3
+code rendering_layers 4
+code skin 5
+code light_x 6
+code light_y 7
+code shadow_caster 8
+code casting_option 9
+code alpha_cutoff 10
+code trim_edge 11
+code composite 12
+code depth 13
+code visible 14
+code active_self 15
+code solid 16
+code persistent 17
+code image_speed 18
+code image_xscale 19
+code image_yscale 20
+code image_angle 21
+code image_alpha 22
+code hspeed 23
+code vspeed 24
+code gravity 25
+code gravity_direction 26
+code friction 27
+code pushbox 28
+code root_motion 29
+code ragdoll 30
+code strength 31
+code damping 32
+code falloff 33
+code density 34
+code static_friction 35
+code dynamic_friction 36
+code restitution 37
+code slack 38
+code tone 39
+code z 40
+code thickness 41
+code material 42
+code image_blend 43
+
+# The keys of an instance
+record words at instance
+code depth 0
+code visible 1
+code image_speed 2
+code image_xscale 3
+code image_yscale 4
+code image_angle 5
+code image_alpha 6
+code active_self 7
+code name 8
+code parent 9
+
+# The keys of a light
+record words at light
+code color 0
+code alpha 1
+code intensity 2
+code layers 3
+code rendering_layers 4
+code blend_style 5
+code order 6
+code overlap 7
+code inner_radius 8
+code outer_radius 9
+code inner_angle 10
+code outer_angle 11
+code direction 12
+code falloff 13
+code falloff_strength 14
+code sprite 15
+code cookie 16
+code shadows 17
+code shadow_strength 18
+code shadow_softness 19
+code shadow_falloff 20
+code shadow_color 21
+code shadow_length 22
+code shadow_angle 23
+code shadow_side_softness 24
+code shadow_back_softness 25
+code shadow_alpha 26
+code volume 27
+code volume_shadow 28
+code volume_color 29
+code normals 30
+code normal_distance 31
+
+# The keys of a tilemap
+record words at tilemap
+code animation_frame_rate 0
+code tile_anchor_x 1
+code tile_anchor_y 2
+code sort_order 3
+code material 4
+code rendering_layers 5
+code detect_chunk_culling_bounds 6
+code chunk_culling_bounds_x 7
+code chunk_culling_bounds_y 8
+code mode 9
+code sort_offset_y 10
+
+# The keys of the look of the dialogs
+record words at dialog
+code back 0
+code tile 1
+code frame 2
+code cursor 3
+code pause 4
+code ground_color 5
+code edge_color 6
+code dim_color 7
+code cursor_color 8
+code text_color 9
+code lines 10
+code margin 11
+code padding 12
+code frame_border 13
+code cursor_border 14
+code back_margin 15
+code back_alpha 16
+
+# The keys of a blend style after its mode
+record words at blend_style
+code mask 0
+code inverted 1
+
+# The names of the words that a statement has by their place
+record words at place
+code name 0
+code width 1
+code height 2
+code speed 3
+code path 4
+code object 5
+code value 6
+code x 7
+code y 8
+code size 9
+code kind 10
+code light 11
+code index 12
+code mode 13
+code scale 14
+code map 15
+code layer 16
+
+# The sources of the shape of a caster, in the order of REDDO2D_CASTER_*
+record words at shadow_caster
+code none 0
+code shape_editor 1
+code sprite_renderer 2
+code collider_2d 3
+code sprite_skin 4
+
+# The casting options, in the order of REDDO2D_CASTING_*
+record words at casting_option
+code self_shadow 0
+code cast_shadow 1
+code cast_and_self_shadow 2
+code none 3
+
+# The materials, in the order of REDDO2D_MATERIAL_*
+record words at material
+code lit 0
+code unlit 1
+
+# The crops, in the order of REDDO2D_CROP_*
+record words at crop_frame
+code none 0
+code pillarbox 1
+code letterbox 2
+code windowbox 3
+code stretch_fill 4
+
+# The snaps of the grid, in the order of REDDO2D_SNAPPING_*
+record words at grid_snapping
+code none 0
+code pixel_snapping 1
+code upscale_render_texture 2
+
+# The filters, in the order of REDDO2D_FILTER_*
+record words at filter_mode
+code retro_aa 0
+code point 1
+
+# The kinds of a light, in the order of REDDO2D_LIGHT_*
+record words at light_kind
+code global 0
+code spot 1
+code freeform 2
+code sprite 3
+code mesh 4
+
+# The layers of the room, from the far one to the front
+record words at layer
+code far 0
+code near 1
+code instances 2
+code front 3
+
+# How a light joins the lights before it, in the order of REDDO2D_OVERLAP_*
+record words at overlap
+code additive 0
+code alpha_blend 1
+
+# The normal modes, in the order of REDDO2D_NORMALS_*
+record words at normals
+code disabled 0
+code fast 1
+code accurate 2
+
+# The modes of a blend style, in the order of their factors (game_light.c)
+record words at style_mode
+code multiply 0
+code additive 1
+code subtractive 2
+
+# The channels of a mask, from REDDO2D_CHANNEL_RED on
+record words at channel
+code r 0
+code g 1
+code b 2
+code a 3
+
+# The orders of the tiles, in the order of REDDO2D_SORT_*
+record words at sort_order
+code bottom_left 0
+code bottom_right 1
+code top_left 2
+code top_right 3
+
+# The bounds of a chunk, in the order of REDDO2D_CHUNK_CULLING_*
+record words at chunk_bounds
+code auto 0
+code manual 1
+
+# The modes of a tilemap, a chunk and an individual one
+record words at tilemap_mode
+code chunk 0
+code individual 1
+
+# The verbs, in the order of their bytes. A `*` stands for the links of a name
+record words at verb
+code *.above 0
+code *.add 1
+code *.at_least 2
+code *.at_most 3
+code *.below 4
+code *.clear 5
+code *.contains 6
+code *.divide 7
+code *.equal 8
+code *.floor 9
+code *.modulo 10
+code *.multiply 11
+code *.not_contains 12
+code *.not_equal 13
+code *.push 14
+code *.random 15
+code *.remove 16
+code *.set 17
+code alarm.*.set 18
+code ambience.play 19
+code ambience.stop 20
+code ambience.volume 21
+code audio_play_sound 22
+code cutscene.call 23
+code cutscene.start 24
+code cutscene.stop 25
+code destroy 26
+code draw_healthbar 27
+code draw_text 28
+code game.end 29
+code input_number 30
+code instance.create 31
+code interact 32
+code jingle.play 33
+code jingle.stop 34
+code jingle.volume 35
+code jump 36
+code layer.*.hspeed.add 37
+code layer.*.hspeed.set 38
+code layer.*.vspeed.add 39
+code layer.*.vspeed.set 40
+code move 41
+code music.keep 42
+code music.play 43
+code music.resume 44
+code music.stop 45
+code music.volume 46
+code parent.set 47
+code physics_apply_impulse 48
+code picture.*.blend 49
+code picture.*.erase 50
+code picture.*.fade 51
+code picture.*.move 52
+code picture.*.origin 53
+code picture.*.scale 54
+code picture.*.show 55
+code picture.*.tint 56
+code picture.*.turn 57
+code room.goto 58
+code screen.fade_in 59
+code screen.fade_out 60
+code screen.flash 61
+code screen.shake 62
+code screen.tint 63
+code screen.weather 64
+code skeleton_bone_state_set 65
+code sounds.stop 66
+code turn 67
+code view.follow 68
+code view.set 69
+code view.size.add 70
+code view.size.set 71
+code wait 72
+
+# The variables that the world keeps, in the order of REDDO2D_VARIABLE_*
+record words at variable
+code x 0
+code y 1
+code hspeed 2
+code vspeed 3
+code speed 4
+code direction 5
+code gravity 6
+code gravity_direction 7
+code friction 8
+code image_index 9
+code image_speed 10
+code image_xscale 11
+code image_yscale 12
+code image_alpha 13
+code depth 14
+code visible 15
+code sprite_index 16
+code mask_index 17
+code number 18
+code strength 19
+code damping 20
+code phy_mass 21
+code phy_rotation 22
+code phy_angular_velocity 23
+code image_angle 24
+code local_x 25
+code local_y 26
+code local_xscale 27
+code local_yscale 28
+code local_angle 29
+code active_self 30
+code tone 31
+code z 32
+code facing 33
+code move_speed 34
+code moving 35
+code direction_fix 36
+code walk_animation 37
+code step_animation 38
+code solid 39
+
+# The events, in the order of REDDO2D_EVENT_*
+record words at event
+code create 0
+code destroy 1
+code step 2
+code alarm 3
+code collision 4
+code key 5
+code pad 6
+code animation_end 7
+code outside_room 8
+code outside_view 9
+code tile 10
+code draw_gui 11
+code bump 12
+code arrive 13
+code interact 14
+
+# The states of a key or a button
+record words at state
+code pressed 0
+code released 1
+code down 2
+
+# The eases, in the order of REDDO2D_EASE_*
+record words at ease
+code linear 0
+code ease_in 1
+code ease_out 2
+code ease_in_out 3
+
+# The origins of a picture, in the order of REDDO2D_ORIGIN_*
+record words at origin
+code top_left 0
+code center 1
+code sprite 2
+
+# The blends of a picture, in the order of their codes
+record words at blend
+code normal 0
+code additive 1
+code multiply 2
+code screen 3
+
+# The kinds of weather, in the order of REDDO2D_WEATHER_*
+record words at weather
+code none 0
+code rain 1
+code storm 2
+code snow 3
+
+# The directions, in the order of REDDO2D_WAY_*
+record words at way
+code down 0
+code left 1
+code right 2
+code up 3
+code down_left 4
+code down_right 5
+code up_left 6
+code up_right 7
+code forward 8
+code backward 9
+code random 10
+code toward 11
+code away 12
+code right_90 13
+code left_90 14
+code either_90 15
+
+# The flow of a cutscene, in the order of REDDO2D_FLOW_* from REDDO2D_FLOW_IF on
+record words at flow
+code if 0
+code else 1
+code while 2
+code end 3
+code break 4
+code label 5
+code goto 6
+code exit 7
+code text 8
+code menu 9
+code choice 10
+code cancel 11
+code plugin 12
+
+# The places of the window of a text, in the order of REDDO2D_DIALOG_BOTTOM and those after it
+record words at window_place
+code bottom 0
+code middle 1
+code top 2
+
+# The sides of the window of a menu, in the same order
+record words at window_side
+code right 0
+code middle 1
+code left 2
+
+# The backgrounds of a window, in the order of REDDO2D_DIALOG_WINDOW and those after it
+record words at window_back
+code window 0
+code dim 1
+code none 2
+
+# The targets that a chain names: the instance of the rule, the other one of a pair, and the game
+record words at target
+code self 0
+code other 1
+code global 2
+
+# The fronts of a value that names a variable of a target, in the order of the targets
+record words at front
+code self. 0
+code other. 1
+code global. 2
+
+# The end of the count of an array
+record words at end
+code .length 0
+
+# The words that stand alone in a statement or in the brackets of a verb. Last is the front of the name of a cutscene
+# that answers the command of a plugin
+record words at option
+code volume 0
+code px 1
+code relative 2
+code child 3
+code bone 4
+code contact 5
+code local 6
+code none 7
+code skip 8
+code name 9
+code face 10
+code position 11
+code background 12
+code of 13
+code title 14
+code skin 15
+code plugin. 16
+
+# The keys of the keyboard that a dialog takes, in the order of their bytes
+record words at dialog_key
+code Down 0
+code Enter 1
+code Escape 2
+code Left 3
+code Right 4
+code Space 5
+code Up 6
+
+# The ends of the names of the sprites of a walker, in the order of its sides
+record words at facing
+code .down 0
+code .left 1
+code .right 2
+code .up 3
+
+# The flags of a tile: a closed side in the order of the sides, and a counter
+record words at tile_flag
+code no_down 0
+code no_left 1
+code no_right 2
+code no_up 3
+code counter 4

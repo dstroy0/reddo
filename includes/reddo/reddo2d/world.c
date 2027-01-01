@@ -8,6 +8,7 @@
 // A row that goes stays in the tables until the end of the step. Then one pass over each table moves each row that
 // stays down over the rows that went, with no branch
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "game_words.h"
 #include "memoria_operor/memoria_operor.h"
 #include "world_internal.h"
 
@@ -159,7 +160,7 @@ static unsigned int world_keys_merged(Reddo2dWorld *world)
         {
             const int open = at[state] < end[state];
             const char *const key =
-                !open ? EMBED_NULL : ((state == 3u) ? g_dialog_keys[at[state]] : game->rules[at[state]].key);
+                !open ? EMBED_NULL : ((state == 3u) ? game_dialog_key(at[state]) : game->rules[at[state]].key);
             const int smaller =
                 open && ((name == EMBED_NULL) || (EMBED_CALL(memor.cmp, MemoriaCfg, .src = key, .other = name,
                                                              .bytes = REDDO2D_CHAIN_BYTES) < 0));
@@ -581,7 +582,7 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
     }
     for (unsigned int key = 0u; key < REDDO2D_DIALOG_KEYS; key += 1u)
     {
-        world->dialog_key[key] = world_key_found(world, g_dialog_keys[key]);
+        world->dialog_key[key] = world_key_found(world, game_dialog_key(key));
     }
     for (unsigned int rule = 0u; rule < game->count.rules; rule += 1u)
     {

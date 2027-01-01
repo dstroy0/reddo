@@ -11,13 +11,6 @@
 #include "game_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
-// the words of the flow, in the order of REDDO2D_FLOW_* from REDDO2D_FLOW_IF on
-static const char *const s_flows[] = {"if",   "else", "while", "end",    "break",  "label", "goto",
-                                      "exit", "text", "menu",  "choice", "cancel", "plugin"};
-static const StatementWords s_flow_words = {s_flows, (unsigned int)(EMBED_SIZEOF(s_flows) / EMBED_SIZEOF(s_flows[0]))};
-_Static_assert((EMBED_SIZEOF(s_flows) / EMBED_SIZEOF(s_flows[0])) == REDDO2D_FLOW_PLUGIN,
-               "each code of the flow after the action must have its word");
-
 unsigned int game_cutscene_read(GameRead *read, const StatementWord *words, unsigned int count)
 {
     Reddo2dGame *const game = read->game;
@@ -188,8 +181,9 @@ unsigned int game_step_read(GameRead *read, const StatementWord *words, unsigned
     Reddo2dGame *const game = read->game;
     Reddo2dCutscene *const cutscene = &game->cutscenes[read->cutscene];
     unsigned int code = 0u;
-    const unsigned int flow =
-        (statement_code(words[0], &s_flow_words, &code) == REDDO2D_READ) ? (code + 1u) : REDDO2D_FLOW_ACTION;
+    const unsigned int flow = (statement_code(words[0], game_words(GAME_WORDS_FLOW), &code) == REDDO2D_READ)
+                                  ? (code + 1u)
+                                  : REDDO2D_FLOW_ACTION;
     const int named = (flow == REDDO2D_FLOW_LABEL) || (flow == REDDO2D_FLOW_GOTO);
     const int asks = (flow == REDDO2D_FLOW_IF) || (flow == REDDO2D_FLOW_WHILE);
     const int talks = flow >= REDDO2D_FLOW_TEXT;
@@ -228,7 +222,7 @@ static unsigned int cutscene_answers(const Reddo2dGame *game, const Reddo2dRule 
 {
     char name[REDDO2D_CHAIN_BYTES] = {0};
     VerbaLinea line = mmgr_line_over(name, EMBED_SIZEOF(name));
-    mmgr_line_put(&line, "plugin.");
+    mmgr_line_put(&line, game_word_at(GAME_WORDS_OPTION, GAME_OPTION_PLUGIN));
     (void)mmgr_line_put_n(&line, step->action.name,
                           EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = step->action.name,
                                      .cap = REDDO2D_CHAIN_BYTES, .other = "\n"));
@@ -286,7 +280,8 @@ unsigned int game_cutscene_action_read(const Reddo2dGame *game, const Reddo2dRul
     // a start can give the cutscene to the other instance of its event
     const unsigned int words = chain->arguments;
     const int given = (words == 2u) && (action->verb == REDDO2D_VERB_CUTSCENE_START) &&
-                      REDDO2D_EVENT_OF_PAIR(rule->event) && statement_word_is(game_word(chain->argument[1]), "other");
+                      REDDO2D_EVENT_OF_PAIR(rule->event) &&
+                      game_word_is(game_word(chain->argument[1]), GAME_WORDS_TARGET, REDDO2D_TARGET_OTHER);
     action->second_object = given ? rule->other : REDDO2D_NONE;
     if (((words != 1u) && !given) || (chain->unit != REDDO2D_UNIT_NONE))
     {

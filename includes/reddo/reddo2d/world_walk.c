@@ -13,6 +13,7 @@
 // A walker meets the instances of a cell after the walks of a step. It meets them where they stand in its closed way,
 // and where it ends a cell of its walk. The order to interact makes it meet them too.
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "game_words.h"
 #include "memoria_operor/memoria_operor.h"
 #include "world_internal.h"
 
@@ -24,10 +25,8 @@
 #define WALK_JUMP_CELL 48
 
 // the way across and down of each direction, in the order of REDDO2D_WAY_DOWN to REDDO2D_WAY_UP_RIGHT
-static const embed_i32 s_ways[8][2] = {{0, 1}, {-1, 0}, {1, 0}, {0, -1}, {-1, 1}, {1, 1}, {-1, -1}, {1, -1}};
-
-// the ends of the names of the sprites of a walker, in the order of its side
-static const char *const s_facings[REDDO2D_FACINGS] = {".down", ".left", ".right", ".up"};
+#define WALK_WAYS 8u
+static const embed_i32 s_ways[WALK_WAYS][2] = {{0, 1}, {-1, 0}, {1, 0}, {0, -1}, {-1, 1}, {1, 1}, {-1, -1}, {1, -1}};
 
 // the marks of the meetings of a walker, below those of the side of a closed way
 #define WALK_MEETS_INTERACT 1u
@@ -165,7 +164,8 @@ unsigned int world_walk_sprite(const Reddo2dWorld *world, unsigned int row, unsi
     int turns = 0;
     for (unsigned int at = 0u; (dot != EMBED_NULL) && (at < REDDO2D_FACINGS); at += 1u)
     {
-        turns = turns || EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = dot, .other = s_facings[at], .cap = 8u);
+        turns = turns || EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = dot,
+                                    .other = game_word_at(GAME_WORDS_FACING, at), .cap = 8u);
     }
     if (!turns)
     {
@@ -175,7 +175,7 @@ unsigned int world_walk_sprite(const Reddo2dWorld *world, unsigned int row, unsi
     VerbaLinea line = mmgr_line_over(turned, EMBED_SIZEOF(turned));
     (void)mmgr_line_put_n(&line, name, (embed_word)(dot - name));
     // a side is from 0 to 3 here
-    mmgr_line_put(&line, s_facings[(unsigned int)facing]);
+    mmgr_line_put(&line, game_word_at(GAME_WORDS_FACING, (unsigned int)facing));
     const unsigned int found = (mmgr_line_finish(&line) != 0u) ? world_sprite_found(world, turned) : REDDO2D_NONE;
     return (found != REDDO2D_NONE) ? found : sprite;
 }
@@ -363,6 +363,10 @@ void world_walk_ordered(Reddo2dWorld *world, unsigned int row, const Reddo2dActi
 // keeps its side
 static void walk_cornered(Reddo2dWorld *world, unsigned int row, unsigned int way)
 {
+    if (way >= WALK_WAYS)
+    {
+        return;
+    }
     const unsigned int across = (s_ways[way][0] < 0) ? REDDO2D_WAY_LEFT : REDDO2D_WAY_RIGHT;
     const unsigned int down = (s_ways[way][1] < 0) ? REDDO2D_WAY_UP : REDDO2D_WAY_DOWN;
     const unsigned int facing = walk_facing(world, row);
@@ -474,7 +478,8 @@ void world_walks_stepped(Reddo2dWorld *world, unsigned int count)
             world->x[row] = walk_nearer(world->x[row], WALK(world, REDDO2D_WALK_TO_X, row), speed);
             world->y[row] = walk_nearer(world->y[row], WALK(world, REDDO2D_WALK_TO_Y, row), speed);
         }
-        if (WALK(world, REDDO2D_WALK_MOVING, row) == REDDO2D_WALK_JUMPS)
+        // a jump with no step left has no share of the way
+        if ((WALK(world, REDDO2D_WALK_MOVING, row) == REDDO2D_WALK_JUMPS) && (WALK(world, REDDO2D_WALK_COUNT, row) > 0))
         {
             walk_flown(world, row, cell);
         }
@@ -578,10 +583,11 @@ int world_walk_still(const Reddo2dWorld *world, unsigned int row)
 
 void world_walk_flags(Reddo2dWorld *world, const Reddo2dMap *map)
 {
-    static const char *const sides[REDDO2D_FACINGS] = {"no_down", "no_left", "no_right", "no_up"};
     for (unsigned int side = 0u; side < REDDO2D_FACINGS; side += 1u)
     {
-        world->walk_flag[side] = EMBED_CALL(reddo2d_map.flag, Reddo2dMapCfg, .map_read = map, .name = sides[side]);
+        world->walk_flag[side] = EMBED_CALL(reddo2d_map.flag, Reddo2dMapCfg, .map_read = map,
+                                            .name = game_word_at(GAME_WORDS_TILE_FLAG, side));
     }
-    world->walk_counter = EMBED_CALL(reddo2d_map.flag, Reddo2dMapCfg, .map_read = map, .name = "counter");
+    world->walk_counter = EMBED_CALL(reddo2d_map.flag, Reddo2dMapCfg, .map_read = map,
+                                     .name = game_word_at(GAME_WORDS_TILE_FLAG, REDDO2D_FACINGS));
 }

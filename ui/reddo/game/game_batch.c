@@ -3,6 +3,7 @@
 // game_batch.c: the calls of game_batch.h
 #include "game_batch.h"
 #include "../../../includes/reddo/reddo2d/game.h"
+#include "../../../includes/reddo/reddo2d/game_words.h"
 #include "../../../includes/reddo/reddo2d/runner.h"
 #include "base/system_calls/command_line_base.h"
 #include "text/messages/messages.h"
@@ -60,7 +61,7 @@ unsigned int game_batch_value(embed_u32 layers, unsigned int batch, char *value)
         if (((layers >> layer) & 1u) != 0u)
         {
             mmgr_line_ch(&line, ' ');
-            mmgr_line_put(&line, reddo2d_room_layers[layer]);
+            mmgr_line_put(&line, game_word_at(GAME_WORDS_LAYER, layer));
         }
     }
     // a value is shorter than REDDO_GAME_EDITOR_VALUE_BYTES, which an unsigned int holds
@@ -73,7 +74,7 @@ unsigned int game_batch_lamp_value(const Reddo2dLight *light, const GameBatchRow
     command_line_message_put(&(MessageCfg){.id = "reddo.batch-lamp",
                                            .out = &line,
                                            .names = (const char *const[]){"kind"},
-                                           .values = &reddo2d_light_kinds[light->kind],
+                                           .values = &game_words(GAME_WORDS_LIGHT_KIND)->words[light->kind],
                                            .count = 1u,
                                            .number_names = (const char *const[]){"tiles", "edges"},
                                            .numbers = (const unsigned long long[]){row->tiles, row->edges},

@@ -229,7 +229,7 @@ void game_create_global(GameCreateEntry *entry, const EachTextLengthCfg *args)
     mmgr_line_ch(&line, ' ');
     mmgr_line_put(&line, name);
     mmgr_line_ch(&line, ' ');
-    mmgr_line_put(&line, reddo2d_light_kinds[REDDO2D_LIGHT_GLOBAL]);
+    mmgr_line_put(&line, game_word_at(GAME_WORDS_LIGHT_KIND, REDDO2D_LIGHT_GLOBAL));
     if (style != 0u)
     {
         unsigned int count = 0u;
@@ -297,7 +297,7 @@ void game_create_light(GameCreateEntry *entry, const EachTextLengthCfg *args, co
     mmgr_line_ch(&line, ' ');
     mmgr_line_put(&line, light);
     mmgr_line_ch(&line, ' ');
-    mmgr_line_put(&line, reddo2d_light_kinds[s_create_commands[entry->command].kind]);
+    mmgr_line_put(&line, game_word_at(GAME_WORDS_LIGHT_KIND, s_create_commands[entry->command].kind));
     mmgr_line_ch(&line, '\n');
     game_create_ended(entry, &line);
 }
@@ -404,7 +404,7 @@ static void create_instance(GameCreateEntry *entry, const EachTextLengthCfg *arg
         mmgr_line_ch(&line, ' ');
         mmgr_line_put(&line, light);
         mmgr_line_ch(&line, ' ');
-        mmgr_line_put(&line, reddo2d_light_kinds[row->kind]);
+        mmgr_line_put(&line, game_word_at(GAME_WORDS_LIGHT_KIND, row->kind));
     }
     if (entry->command == GAME_CREATE_SPRITE)
     {

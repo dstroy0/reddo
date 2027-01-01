@@ -9,70 +9,9 @@
 #include "game_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
-static const StatementWords s_kind_words = {reddo2d_light_kinds, REDDO2D_LIGHT_KINDS};
-
-static const StatementWords s_layer_words = {reddo2d_room_layers, REDDO2D_ROOM_LAYERS};
-
-// the tables of words of the keys of a light: the overlaps, then the normal modes
-static const char *const s_overlaps[] = {"additive", "alpha_blend"};
-static const char *const s_normals[] = {"disabled", "fast", "accurate"};
-static const StatementWords s_light_tables[2] = {
-    {s_overlaps, (unsigned int)(EMBED_SIZEOF(s_overlaps) / EMBED_SIZEOF(s_overlaps[0]))},
-    {s_normals, (unsigned int)(EMBED_SIZEOF(s_normals) / EMBED_SIZEOF(s_normals[0]))}};
-
-// the modes of a blend style, and the channels of its mask after the first, which is none
-static const char *const s_modes[] = {"multiply", "additive", "subtractive"};
-static const StatementWords s_mode_words = {s_modes, (unsigned int)(EMBED_SIZEOF(s_modes) / EMBED_SIZEOF(s_modes[0]))};
-static const char *const s_channels[] = {"r", "g", "b", "a"};
-static const StatementWords s_channel_words = {s_channels,
-                                               (unsigned int)(EMBED_SIZEOF(s_channels) / EMBED_SIZEOF(s_channels[0]))};
-
 // The factor that multiplies the color and the factor that adds to it, for each mode, in 16.16. Unity gives these
 // factors to its blend modes
 static const embed_i32 s_mode_factors[3][2] = {{REDDO2D_FIXED(1), 0}, {0, REDDO2D_FIXED(1)}, {0, -REDDO2D_FIXED(1)}};
-
-// The keys of a light. The layers, the sprite, the cookie and the rendering layers are texts, and each other key is a
-// value of REDDO2D_LIGHT_*. A key of a number takes a number or the name of a variable
-static const StatementKey s_light_keys[] = {
-    {"color", REDDO2D_LIGHT_COLOR, STATEMENT_DARK, 0u},
-    {"alpha", REDDO2D_LIGHT_ALPHA, STATEMENT_BOUND, 0u},
-    {"intensity", REDDO2D_LIGHT_INTENSITY, STATEMENT_BOUND, 0u},
-    {"layers", 0u, STATEMENT_TEXT, 0u},
-    {"rendering_layers", 3u, STATEMENT_TEXT, 0u},
-    {"blend_style", REDDO2D_LIGHT_BLEND_STYLE, STATEMENT_BOUND, 0u},
-    {"order", REDDO2D_LIGHT_ORDER, STATEMENT_BOUND, 0u},
-    {"overlap", REDDO2D_LIGHT_OVERLAP, STATEMENT_WORD, 0u},
-    {"inner_radius", REDDO2D_LIGHT_INNER_RADIUS, STATEMENT_BOUND, 0u},
-    {"outer_radius", REDDO2D_LIGHT_OUTER_RADIUS, STATEMENT_BOUND, 0u},
-    {"inner_angle", REDDO2D_LIGHT_INNER_ANGLE, STATEMENT_BOUND, 0u},
-    {"outer_angle", REDDO2D_LIGHT_OUTER_ANGLE, STATEMENT_BOUND, 0u},
-    {"direction", REDDO2D_LIGHT_DIRECTION, STATEMENT_BOUND, 0u},
-    {"falloff", REDDO2D_LIGHT_FALLOFF, STATEMENT_BOUND, 0u},
-    {"falloff_strength", REDDO2D_LIGHT_FALLOFF_STRENGTH, STATEMENT_BOUND, 0u},
-    {"sprite", 1u, STATEMENT_TEXT, 0u},
-    {"cookie", 2u, STATEMENT_TEXT, 0u},
-    {"shadows", REDDO2D_LIGHT_SHADOWS, STATEMENT_TRUTH, 0u},
-    {"shadow_strength", REDDO2D_LIGHT_SHADOW_STRENGTH, STATEMENT_BOUND, 0u},
-    {"shadow_softness", REDDO2D_LIGHT_SHADOW_SOFTNESS, STATEMENT_BOUND, 0u},
-    {"shadow_falloff", REDDO2D_LIGHT_SHADOW_FALLOFF, STATEMENT_BOUND, 0u},
-    {"shadow_color", REDDO2D_LIGHT_SHADOW_COLOR, STATEMENT_DARK, 0u},
-    {"shadow_length", REDDO2D_LIGHT_SHADOW_LENGTH, STATEMENT_BOUND, 0u},
-    {"shadow_angle", REDDO2D_LIGHT_SHADOW_ANGLE, STATEMENT_BOUND, 0u},
-    {"shadow_side_softness", REDDO2D_LIGHT_SHADOW_SIDE_SOFTNESS, STATEMENT_BOUND, 0u},
-    {"shadow_back_softness", REDDO2D_LIGHT_SHADOW_BACK_SOFTNESS, STATEMENT_BOUND, 0u},
-    {"shadow_alpha", REDDO2D_LIGHT_SHADOW_ALPHA, STATEMENT_BOUND, 0u},
-    {"volume", REDDO2D_LIGHT_VOLUME, STATEMENT_BOUND, 0u},
-    {"volume_shadow", REDDO2D_LIGHT_VOLUME_SHADOW, STATEMENT_BOUND, 0u},
-    {"volume_color", REDDO2D_LIGHT_VOLUME_COLOR, STATEMENT_DARK, 0u},
-    {"normals", REDDO2D_LIGHT_NORMALS, STATEMENT_WORD, 1u},
-    {"normal_distance", REDDO2D_LIGHT_NORMAL_DISTANCE, STATEMENT_BOUND, 0u},
-};
-
-const StatementKey *game_light_keys(unsigned int *count)
-{
-    *count = (unsigned int)(EMBED_SIZEOF(s_light_keys) / EMBED_SIZEOF(s_light_keys[0]));
-    return s_light_keys;
-}
 
 // The values of a light that its line leaves out. They are those of a new light of Unity, at 100 pixels to a unit:
 // - white at full alpha and an intensity of 1, in the first blend style and order 0, and the lights add.
@@ -105,7 +44,7 @@ unsigned int game_layers_read(StatementWord word, unsigned int *layers)
         // the comma, where found, lies inside the word
         const unsigned int end = (comma != EMBED_NULL) ? (unsigned int)(comma - word.text) : word.length;
         unsigned int layer = 0u;
-        answer = statement_code((StatementWord){word.text + at, end - at}, &s_layer_words, &layer);
+        answer = statement_code((StatementWord){word.text + at, end - at}, game_words(GAME_WORDS_LAYER), &layer);
         const unsigned int bit = 1u << layer;
         answer = ((answer == REDDO2D_READ) && ((*layers & bit) != 0u)) ? REDDO2D_TWICE : answer;
         *layers |= bit;
@@ -247,16 +186,19 @@ unsigned int game_light_read(GameRead *read, const StatementWord *words, unsigne
     Reddo2dLight *const light = &game->lights[game->count.lights];
     EMBED_CALL(memor.set, MemoriaCfg, .dst = light, .val = 0, .bytes = EMBED_SIZEOF(*light));
     unsigned int answer = statement_name_set(light->name, words[1]);
-    answer = (answer == REDDO2D_READ) ? statement_code(words[2], &s_kind_words, &light->kind) : answer;
+    answer =
+        (answer == REDDO2D_READ) ? statement_code(words[2], game_words(GAME_WORDS_LIGHT_KIND), &light->kind) : answer;
     double number[REDDO2D_LIGHT_VALUES];
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = number, .src = s_light_defaults, .bytes = EMBED_SIZEOF(number));
     unsigned int given = 0u;
     unsigned int text[8] = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
     unsigned int bound[2u * REDDO2D_LIGHT_VALUES] = {0u};
-    StatementRecord record = statement_record(STATEMENT_KEYS(s_light_keys), number, &given);
+    unsigned int keys_count = 0u;
+    const StatementKey *const keys = game_light_keys(&keys_count);
+    StatementRecord record = statement_record(keys, keys_count, number, &given);
     record.text = text;
     record.bound = bound;
-    answer = (answer == REDDO2D_READ) ? statement_keys_read(read->text, s_light_tables, words + 3u, count - 3u, &record)
+    answer = (answer == REDDO2D_READ) ? statement_keys_read(read->text, game_words(0u), words + 3u, count - 3u, &record)
                                       : answer;
     light->layers = REDDO2D_LAYERS_ALL;
     answer = ((answer == REDDO2D_READ) && (text[1] != 0u))
@@ -315,7 +257,7 @@ unsigned int game_style_read(GameRead *read, const StatementWord *words, unsigne
     unsigned int index = 0u;
     unsigned int mode = 0u;
     unsigned int answer = game_whole(words[1], 0.0, (double)(REDDO2D_STYLES - 1u), &index);
-    answer = (answer == REDDO2D_READ) ? statement_code(words[2], &s_mode_words, &mode) : answer;
+    answer = (answer == REDDO2D_READ) ? statement_code(words[2], game_words(GAME_WORDS_STYLE_MODE), &mode) : answer;
     if (answer != REDDO2D_READ)
     {
         return answer;
@@ -329,15 +271,15 @@ unsigned int game_style_read(GameRead *read, const StatementWord *words, unsigne
                           .channel = REDDO2D_CHANNEL_NONE,
                           .inverted = 0u};
     unsigned int next = 3u;
-    if (((next + 1u) < count) && statement_word_is(words[next], "mask"))
+    if (((next + 1u) < count) && game_word_is(words[next], GAME_WORDS_STYLE, GAME_STYLE_MASK))
     {
         unsigned int channel = 0u;
-        answer = statement_code(words[next + 1u], &s_channel_words, &channel);
+        answer = statement_code(words[next + 1u], game_words(GAME_WORDS_CHANNEL), &channel);
         style.channel = channel + 1u;
         next += 2u;
     }
     if ((answer == REDDO2D_READ) && (next < count) && (style.channel != REDDO2D_CHANNEL_NONE) &&
-        statement_word_is(words[next], "inverted"))
+        game_word_is(words[next], GAME_WORDS_STYLE, GAME_STYLE_INVERTED))
     {
         style.inverted = 1u;
         next += 1u;

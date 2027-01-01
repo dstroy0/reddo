@@ -37,6 +37,9 @@ A line splits into words as a line of a skeleton does ([the skeleton format](ske
 first word begins with `;`, hold no statement. A number is decimal, with `-` before it where it is below 0, and with `.`
 before its fraction. A truth is `true` or `false`.
 
+The words themselves are in a vocabulary file, `includes/reddo/reddo2d/rulesets/game.rrs`. The program has the number of
+each word, and the vocabulary gives the word for it.
+
 ## Places, speeds and turns
 
 A place is in pixels, with x to the right and y down. A speed is in pixels for each step. A turn is in degrees, and a

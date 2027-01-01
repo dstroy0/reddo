@@ -37,7 +37,7 @@ static unsigned int world_places_read(const Reddo2dChain *chain, unsigned int pl
     {
         return (chain->unit != REDDO2D_UNIT_NONE) ? REDDO2D_UNKNOWN : REDDO2D_WORD_COUNT;
     }
-    if ((count == places + 2u) && !statement_word_is(game_word(chain->argument[1]), "px"))
+    if ((count == places + 2u) && !game_word_is(game_word(chain->argument[1]), GAME_WORDS_OPTION, GAME_OPTION_PX))
     {
         return REDDO2D_UNKNOWN;
     }
@@ -98,15 +98,16 @@ static unsigned int world_place_read(const Reddo2dRule *rule, const Reddo2dChain
     {
         return REDDO2D_WORD_COUNT;
     }
-    const int relative = statement_word_is(game_word(chain->argument[1]), "relative");
-    const int child = statement_word_is(game_word(chain->argument[1]), "child");
+    const int relative = game_word_is(game_word(chain->argument[1]), GAME_WORDS_OPTION, GAME_OPTION_RELATIVE);
+    const int child = game_word_is(game_word(chain->argument[1]), GAME_WORDS_OPTION, GAME_OPTION_CHILD);
     action->place = relative ? REDDO2D_PLACE_RELATIVE : (child ? REDDO2D_PLACE_CHILD : REDDO2D_PLACE_ROOM);
     // the words between the object and the place are `relative` or `child`, then `px`, each where the line gives it
     const unsigned int from_self = (relative || child) ? 1u : 0u;
     const unsigned int between = count - 3u;
     const unsigned int px = 1u + from_self;
-    const int fits = (between == from_self) ||
-                     ((between == (from_self + 1u)) && statement_word_is(game_word(chain->argument[px]), "px"));
+    const int fits =
+        (between == from_self) || ((between == (from_self + 1u)) &&
+                                   game_word_is(game_word(chain->argument[px]), GAME_WORDS_OPTION, GAME_OPTION_PX));
     const int self = (rule->object != REDDO2D_NONE) || (rule->subject != REDDO2D_NONE);
     return (!fits || ((from_self != 0u) && !self)) ? REDDO2D_UNKNOWN : REDDO2D_READ;
 }
@@ -119,8 +120,9 @@ static unsigned int world_create_read(const Reddo2dGame *game, const Reddo2dRule
 {
     action->object = game_named(game, chain->argument[0], REDDO2D_GAME_OBJECT);
     const unsigned int count = chain->arguments;
-    const int bone = (count == 3u) && statement_word_is(game_word(chain->argument[1]), "bone");
-    const int contact = (count == 2u) && statement_word_is(game_word(chain->argument[1]), "contact");
+    const int bone = (count == 3u) && game_word_is(game_word(chain->argument[1]), GAME_WORDS_OPTION, GAME_OPTION_BONE);
+    const int contact =
+        (count == 2u) && game_word_is(game_word(chain->argument[1]), GAME_WORDS_OPTION, GAME_OPTION_CONTACT);
     const int self = (rule->object != REDDO2D_NONE) || (rule->subject != REDDO2D_NONE);
     unsigned int answer = REDDO2D_READ;
     if (bone || contact)
@@ -202,7 +204,8 @@ unsigned int game_parent_read(const Reddo2dGame *game, const Reddo2dRule *rule, 
     {
         return REDDO2D_WORD_COUNT;
     }
-    const int local = (count == 2u) && statement_word_is(game_word(chain->argument[1]), "local");
+    const int local =
+        (count == 2u) && game_word_is(game_word(chain->argument[1]), GAME_WORDS_OPTION, GAME_OPTION_LOCAL);
     if ((chain->unit != REDDO2D_UNIT_NONE) || ((count == 2u) && !local))
     {
         return REDDO2D_UNKNOWN;
@@ -210,12 +213,12 @@ unsigned int game_parent_read(const Reddo2dGame *game, const Reddo2dRule *rule, 
     action->place = local ? REDDO2D_PLACE_CHILD : REDDO2D_PLACE_ROOM;
     action->source = REDDO2D_SOURCE_NUMBER;
     const StatementWord who = game_word(chain->argument[0]);
-    if (statement_word_is(who, "none"))
+    if (game_word_is(who, GAME_WORDS_OPTION, GAME_OPTION_NONE))
     {
         return REDDO2D_READ;
     }
-    const int self = statement_word_is(who, "self");
-    const int other = statement_word_is(who, "other");
+    const int self = game_word_is(who, GAME_WORDS_TARGET, REDDO2D_TARGET_SELF);
+    const int other = game_word_is(who, GAME_WORDS_TARGET, REDDO2D_TARGET_OTHER);
     const unsigned int whose = (rule->object != REDDO2D_NONE) ? rule->object : rule->subject;
     action->source = self ? REDDO2D_SOURCE_SELF : (other ? REDDO2D_SOURCE_OTHER : REDDO2D_SOURCE_OBJECT);
     action->source_object =
@@ -304,10 +307,6 @@ unsigned int game_world_read(const Reddo2dGame *game, const Reddo2dRule *rule, c
     return answer;
 }
 
-// the fronts of a value that names a variable of `self` or of `other`
-static const char s_self_front[] = "self.";
-static const char s_other_front[] = "other.";
-
 unsigned int game_source_read(const Reddo2dGame *game, const Reddo2dRule *rule, const char *word, Reddo2dAction *action)
 {
     const unsigned int global = game_global_sourced(game, word, action);
@@ -315,10 +314,13 @@ unsigned int game_source_read(const Reddo2dGame *game, const Reddo2dRule *rule, 
     {
         return global;
     }
+    // the fronts of a value that names a variable of `self` or of `other`
+    const char *const self_front = game_word_at(GAME_WORDS_FRONT, REDDO2D_TARGET_SELF);
+    const char *const other_front = game_word_at(GAME_WORDS_FRONT, REDDO2D_TARGET_OTHER);
     const int self =
-        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = word, .cap = REDDO2D_CHAIN_BYTES, .other = s_self_front);
+        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = word, .cap = REDDO2D_CHAIN_BYTES, .other = self_front);
     const int other =
-        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = word, .cap = REDDO2D_CHAIN_BYTES, .other = s_other_front);
+        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = word, .cap = REDDO2D_CHAIN_BYTES, .other = other_front);
     const unsigned int place = EMBED_CALL(reddo2d_chain.parent, Reddo2dChainCfg, .names = game->names,
                                           .names_count = game->count.names, .name = word);
     const unsigned int object = (place != REDDO2D_NONE) && (REDDO2D_GAME_KIND(place) == REDDO2D_GAME_OBJECT)
@@ -341,7 +343,7 @@ unsigned int game_source_read(const Reddo2dGame *game, const Reddo2dRule *rule, 
     }
     // the name of the variable goes into a name of its own, whole, as the search compares whole names
     const embed_word skip =
-        self ? (EMBED_SIZEOF(s_self_front) - 1u) : (other ? (EMBED_SIZEOF(s_other_front) - 1u) : (front + 1u));
+        self ? game_word(self_front).length : (other ? game_word(other_front).length : (front + 1u));
     char star[REDDO2D_CHAIN_BYTES] = {0};
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = star, .src = word + skip, .bytes = REDDO2D_CHAIN_BYTES - skip);
     const unsigned int answer = game_variable_found(game, action->source_object, star, &action->source_variable);

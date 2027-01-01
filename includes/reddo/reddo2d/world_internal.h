@@ -187,7 +187,6 @@ unsigned int world_cutscene_number(const Reddo2dWorld *world, unsigned int cutsc
 // the dialog taken on by one step, and then each run of a cutscene, to its next wait or to its end (world_cutscene.c)
 void world_cutscenes_run(Reddo2dWorld *world, const Reddo2dPads *pads);
 // the names of the keys that a dialog takes, in the order of their bytes (world_dialog.c)
-extern const char g_dialog_keys[REDDO2D_DIALOG_KEYS][REDDO2D_CHAIN_BYTES];
 // whether a cutscene of `game` can open a dialog (world_dialog.c)
 int world_dialog_has(const Reddo2dGame *game);
 // The dialog of the step `rule` opened: 1, or 0 where another dialog is open. `kept` is 1 for a step that goes into the

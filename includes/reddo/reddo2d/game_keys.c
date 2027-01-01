@@ -10,31 +10,60 @@
 
 _Static_assert(REDDO2D_GAME_KEYS >= STATEMENT_KEYS_MOST + 3u, "a statement holds three words by place and a table");
 
+// The names of the words that a statement holds by their place, by their place in the table GAME_WORDS_PLACE
+#define PLACE_NAME 0u
+#define PLACE_WIDTH 1u
+#define PLACE_HEIGHT 2u
+#define PLACE_SPEED 3u
+#define PLACE_PATH 4u
+#define PLACE_OBJECT 5u
+#define PLACE_VALUE 6u
+#define PLACE_X 7u
+#define PLACE_Y 8u
+#define PLACE_SIZE 9u
+#define PLACE_KIND 10u
+#define PLACE_LIGHT 11u
+#define PLACE_INDEX 12u
+#define PLACE_MODE 13u
+#define PLACE_SCALE 14u
+#define PLACE_MAP 15u
+#define PLACE_LAYER 16u
+
 // The names of the words that each statement holds by their place, in the order of the codes of the statements. Then
 // the count of those words, and the place of the first word of its keys, 0 for a statement with no keys
+#define GAME_PLACED 3u
 typedef struct
 {
-    const char *names[3];
+    unsigned int names[GAME_PLACED];
     unsigned int count;
     unsigned int keys_first;
 } GameKeysShape;
 
 static const GameKeysShape s_shapes[GAME_STATEMENTS] = {
-    {{"name", EMBED_NULL, EMBED_NULL}, 1u, 0u},    {{"width", "height", EMBED_NULL}, 2u, 0u},
-    {{"speed", EMBED_NULL, EMBED_NULL}, 1u, 0u},   {{"name", "path", EMBED_NULL}, 2u, 0u},
-    {{"name", "path", EMBED_NULL}, 2u, 0u},        {{"name", EMBED_NULL, EMBED_NULL}, 1u, 2u},
-    {{"object", "name", "value"}, 3u, 0u},         {{"object", "x", "y"}, 3u, 4u},
-    {{"path", "size", EMBED_NULL}, 2u, 0u},        {{"name", "path", EMBED_NULL}, 2u, 0u},
-    {{"name", "kind", EMBED_NULL}, 2u, 3u},        {{"light", "x", "y"}, 3u, 0u},
-    {{"index", "mode", EMBED_NULL}, 2u, 3u},       {{"object", "x", "y"}, 3u, 0u},
-    {{"scale", EMBED_NULL, EMBED_NULL}, 1u, 0u},   {{"scale", EMBED_NULL, EMBED_NULL}, 1u, 0u},
-    {{"map", "layer", EMBED_NULL}, 2u, 3u},        {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},
-    {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},    {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},
-    {{"name", "value", EMBED_NULL}, 2u, 0u},       {{"name", "object", EMBED_NULL}, 2u, 0u},
-    {{EMBED_NULL, EMBED_NULL, EMBED_NULL}, 0u, 1u}};
-
-// the keys of a blend style after its mode: a mask of one word, and a word alone
-static const StatementKey s_style_keys[] = {{"mask", 0u, STATEMENT_WORD, 0u}, {"inverted", 0u, STATEMENT_TRUTH, 0u}};
+    {{PLACE_NAME}, 1u, 0u},
+    {{PLACE_WIDTH, PLACE_HEIGHT}, 2u, 0u},
+    {{PLACE_SPEED}, 1u, 0u},
+    {{PLACE_NAME, PLACE_PATH}, 2u, 0u},
+    {{PLACE_NAME, PLACE_PATH}, 2u, 0u},
+    {{PLACE_NAME}, 1u, 2u},
+    {{PLACE_OBJECT, PLACE_NAME, PLACE_VALUE}, 3u, 0u},
+    {{PLACE_OBJECT, PLACE_X, PLACE_Y}, 3u, 4u},
+    {{PLACE_PATH, PLACE_SIZE}, 2u, 0u},
+    {{PLACE_NAME, PLACE_PATH}, 2u, 0u},
+    {{PLACE_NAME, PLACE_KIND}, 2u, 3u},
+    {{PLACE_LIGHT, PLACE_X, PLACE_Y}, 3u, 0u},
+    {{PLACE_INDEX, PLACE_MODE}, 2u, 3u},
+    {{PLACE_OBJECT, PLACE_X, PLACE_Y}, 3u, 0u},
+    {{PLACE_SCALE}, 1u, 0u},
+    {{PLACE_SCALE}, 1u, 0u},
+    {{PLACE_MAP, PLACE_LAYER}, 2u, 3u},
+    {{PLACE_MODE}, 1u, 0u},
+    {{PLACE_MODE}, 1u, 0u},
+    {{PLACE_MODE}, 1u, 0u},
+    {{PLACE_NAME, PLACE_VALUE}, 2u, 0u},
+    {{PLACE_NAME, PLACE_OBJECT}, 2u, 0u},
+    {{0u}, 0u, 1u},
+};
 
 // the place of the word `word` in the text `text`, which holds it
 static unsigned int keys_place(const char *text, StatementWord word)
@@ -120,10 +149,10 @@ unsigned int reddo2d_game_keys(const Reddo2dGameCfg *args)
     }
     const GameKeysShape *const shape = &s_shapes[statement];
     Reddo2dGameKey *const rows = args->keys_out;
-    for (unsigned int at = 0u; at < shape->count; at += 1u)
+    for (unsigned int at = 0u; (at < shape->count) && (at < GAME_PLACED); at += 1u)
     {
         const unsigned int given = (at + 1u) < count;
-        rows[at] = (Reddo2dGameKey){.key = shape->names[at],
+        rows[at] = (Reddo2dGameKey){.key = game_word_at(GAME_WORDS_PLACE, shape->names[at]),
                                     .at = given ? keys_place(args->text, words[at + 1u]) : REDDO2D_NONE,
                                     .length = given ? words[at + 1u].length : 0u,
                                     .from = REDDO2D_NONE,
@@ -154,8 +183,7 @@ unsigned int reddo2d_game_keys(const Reddo2dGameCfg *args)
     }
     if (statement == GAME_STATEMENT_BLEND_STYLE)
     {
-        keys = s_style_keys;
-        keys_count = (unsigned int)(EMBED_SIZEOF(s_style_keys) / EMBED_SIZEOF(s_style_keys[0]));
+        keys = game_keys(GAME_WORDS_STYLE, &keys_count);
         alone = STATEMENT_TRUTH;
     }
     keys_laid(rows + shape->count, keys, keys_count, alone);

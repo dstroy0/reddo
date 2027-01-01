@@ -14,9 +14,6 @@
 
 // the bytes that no name of an array, of a property or of a global variable has
 static const char s_not_name[] = ".[]";
-// the front of a reference inside the brackets of an index, and the end of the count of an array
-static const char s_global_front[] = "global.";
-static const char s_length_end[] = ".length";
 static const char s_digits[] = "0123456789";
 // the digits of an index at most, which 32 bits hold
 #define ARRAY_DIGITS 9u
@@ -93,7 +90,7 @@ unsigned int game_array_read(GameRead *read, const StatementWord *words, unsigne
     *array = (Reddo2dArray){.line = read->line};
     game->count.arrays += 1u;
     unsigned int answer = game_plain_name_set(array->name, words[1]);
-    if ((count > 2u) && statement_word_is(words[2], "struct"))
+    if ((count > 2u) && game_word_is(words[2], GAME_WORDS_STATEMENT, GAME_STATEMENT_STRUCT))
     {
         return (answer == REDDO2D_READ) ? array_properties_read(game, array, words + 3u, count - 3u) : answer;
     }
@@ -274,8 +271,8 @@ static StatementWord part(StatementWord word, unsigned int from, unsigned int to
 // the count of an array
 static unsigned int plain_read(const Reddo2dGame *game, StatementWord word, unsigned int *source, unsigned int *place)
 {
-    const unsigned int end = EMBED_SIZEOF(s_length_end) - 1u;
-    if ((word.length > end) && statement_word_is(part(word, word.length - end, word.length), s_length_end))
+    const unsigned int end = game_word(game_word_at(GAME_WORDS_END, 0u)).length;
+    if ((word.length > end) && game_word_is(part(word, word.length - end, word.length), GAME_WORDS_END, 0u))
     {
         *source = REDDO2D_SOURCE_LENGTH;
         *place = game_array_found(game, part(word, 0u, word.length - end));
@@ -345,8 +342,9 @@ unsigned int game_reference_read(const Reddo2dGame *game, StatementWord word, un
             one->source = REDDO2D_SOURCE_NUMBER;
             return game_whole(inside, 0.0, 999999999.0, &one->index);
         }
-        const unsigned int front = EMBED_SIZEOF(s_global_front) - 1u;
-        if ((inside.length <= front) || !statement_word_is(part(inside, 0u, front), s_global_front))
+        // the front of a reference inside the brackets of an index
+        const unsigned int front = game_word(game_word_at(GAME_WORDS_FRONT, GAME_TARGETS - 1u)).length;
+        if ((inside.length <= front) || !game_word_is(part(inside, 0u, front), GAME_WORDS_FRONT, GAME_TARGETS - 1u))
         {
             return REDDO2D_UNKNOWN;
         }

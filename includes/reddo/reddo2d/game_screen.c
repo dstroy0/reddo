@@ -14,10 +14,6 @@
 #define SCREEN_SHAKE 9.0
 #define SCREEN_STEPS 32767.0
 
-// the words of the weather, in the order of REDDO2D_WEATHER_*
-static const char *const s_weathers[] = {"none", "rain", "storm", "snow"};
-static const StatementWords s_weather_words = {s_weathers, 4u};
-
 // The time in the value `at` of `chain` into `action`, as whole steps of the game. The answer is REDDO2D_READ, or a
 // refusal
 static unsigned int screen_time_read(const Reddo2dGame *game, const Reddo2dChain *chain, unsigned int at,
@@ -67,7 +63,8 @@ unsigned int game_screen_read(const Reddo2dGame *game, const Reddo2dChain *chain
     const unsigned int kind = action->place;
     const int weathers = kind == REDDO2D_SCREEN_WEATHER;
     // a weather of the kind `none` has no power
-    const int clears = weathers && (chain->arguments != 0u) && statement_word_is(game_word(chain->argument[0]), "none");
+    const int clears = weathers && (chain->arguments != 0u) &&
+                       game_word_is(game_word(chain->argument[0]), GAME_WORDS_WEATHER, REDDO2D_WEATHER_NONE);
     const unsigned int values = clears ? 1u : before[kind];
     const int fades = (kind == REDDO2D_SCREEN_FADE_IN) || (kind == REDDO2D_SCREEN_FADE_OUT);
     const int timed = chain->arguments == (values + 1u);
@@ -93,7 +90,7 @@ unsigned int game_screen_read(const Reddo2dGame *game, const Reddo2dChain *chain
     {
         unsigned int code = 0u;
         unsigned int power = 0u;
-        answer = statement_code(game_word(chain->argument[0]), &s_weather_words, &code);
+        answer = statement_code(game_word(chain->argument[0]), game_words(GAME_WORDS_WEATHER), &code);
         answer = ((answer == REDDO2D_READ) && !clears)
                      ? game_whole(game_word(chain->argument[1]), 1.0, SCREEN_SHAKE, &power)
                      : answer;

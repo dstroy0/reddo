@@ -12,16 +12,6 @@
 #include "memoria_operor/memoria_operor.h"
 #include "text_mark.h"
 
-// The words of the places of a text and of a menu, in the order of REDDO2D_DIALOG_BOTTOM and those after it. Then the
-// words of the backgrounds, in the order of REDDO2D_DIALOG_WINDOW
-static const char *const s_places[] = {"bottom", "middle", "top"};
-static const char *const s_sides[] = {"right", "middle", "left"};
-static const char *const s_backgrounds[] = {"window", "dim", "none"};
-#define DIALOG_WORDS(table) ((unsigned int)(EMBED_SIZEOF(table) / EMBED_SIZEOF((table)[0])))
-static const StatementWords s_place_words = {s_places, DIALOG_WORDS(s_places)};
-static const StatementWords s_side_words = {s_sides, DIALOG_WORDS(s_sides)};
-static const StatementWords s_background_words = {s_backgrounds, DIALOG_WORDS(s_backgrounds)};
-
 // whether a word stands in quotes, as the byte before it tells
 static int dialog_quoted(StatementWord word)
 {
@@ -37,14 +27,16 @@ static unsigned int dialog_keys_read(const StatementWord *words, unsigned int co
     for (unsigned int key = at; (answer == REDDO2D_READ) && (key < count); key += 2u)
     {
         unsigned int code = 0u;
-        const int named = statement_word_is(words[key], "name") && (rule->flow == REDDO2D_FLOW_TEXT);
-        const int faced = statement_word_is(words[key], "face") && (rule->flow == REDDO2D_FLOW_TEXT);
-        const int placed = statement_word_is(words[key], "position");
-        const int backed = statement_word_is(words[key], "background");
+        const int named =
+            game_word_is(words[key], GAME_WORDS_OPTION, GAME_OPTION_NAME) && (rule->flow == REDDO2D_FLOW_TEXT);
+        const int faced =
+            game_word_is(words[key], GAME_WORDS_OPTION, GAME_OPTION_FACE) && (rule->flow == REDDO2D_FLOW_TEXT);
+        const int placed = game_word_is(words[key], GAME_WORDS_OPTION, GAME_OPTION_POSITION);
+        const int backed = game_word_is(words[key], GAME_WORDS_OPTION, GAME_OPTION_BACKGROUND);
         answer = named    ? statement_name_set(rule->key, words[key + 1u])
                  : faced  ? statement_name_set(rule->condition[0].name, words[key + 1u])
                  : placed ? statement_code(words[key + 1u], places, &code)
-                 : backed ? statement_code(words[key + 1u], &s_background_words, &code)
+                 : backed ? statement_code(words[key + 1u], game_words(GAME_WORDS_WINDOW_BACK), &code)
                           : REDDO2D_UNKNOWN;
         // a code of a table is a small whole number
         rule->action.box[0] = placed ? (embed_i32)code : rule->action.box[0];
@@ -60,9 +52,9 @@ static unsigned int plugin_keys_read(const StatementWord *words, unsigned int co
     unsigned int answer = ((count - at) % 2u == 0u) ? REDDO2D_READ : REDDO2D_WORD_COUNT;
     for (unsigned int key = at; (answer == REDDO2D_READ) && (key < count); key += 2u)
     {
-        const int of = statement_word_is(words[key], "of");
+        const int of = game_word_is(words[key], GAME_WORDS_OPTION, GAME_OPTION_OF);
         char *const out = of ? rule->key : rule->condition[0].name;
-        answer = (!of && !statement_word_is(words[key], "title"))
+        answer = (!of && !game_word_is(words[key], GAME_WORDS_OPTION, GAME_OPTION_TITLE))
                      ? REDDO2D_UNKNOWN
                      : ((out[0] != '\0') ? REDDO2D_TWICE : statement_name_set(out, words[key + 1u]));
     }
@@ -91,9 +83,11 @@ unsigned int game_dialog_read(const StatementWord *words, unsigned int count, Re
     switch (rule->flow)
     {
     case REDDO2D_FLOW_TEXT:
-        return (lines != 0u) ? dialog_keys_read(words, count, at, &s_place_words, rule) : REDDO2D_WORD_COUNT;
+        return (lines != 0u) ? dialog_keys_read(words, count, at, game_words(GAME_WORDS_WINDOW_PLACE), rule)
+                             : REDDO2D_WORD_COUNT;
     case REDDO2D_FLOW_MENU:
-        return (lines == 0u) ? dialog_keys_read(words, count, at, &s_side_words, rule) : REDDO2D_UNKNOWN;
+        return (lines == 0u) ? dialog_keys_read(words, count, at, game_words(GAME_WORDS_WINDOW_SIDE), rule)
+                             : REDDO2D_UNKNOWN;
     case REDDO2D_FLOW_PLUGIN:
         return ((lines != 0u) && (words[1].length != 0u)) ? plugin_keys_read(words, count, at, rule)
                                                           : REDDO2D_WORD_COUNT;

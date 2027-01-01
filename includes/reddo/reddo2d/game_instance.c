@@ -10,30 +10,7 @@
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
 
-// The keys of an instance, each a value of REDDO2D_PLACEMENT_*, then its name and its parent. Then the value of the
-// object that each of the values takes the place of
-#define INSTANCE_TEXT_NAME 0u
-#define INSTANCE_TEXT_PARENT 1u
-static const StatementKey s_instance_keys[] = {
-    {"depth", REDDO2D_PLACEMENT_DEPTH, STATEMENT_NUMBER, 0u},
-    {"visible", REDDO2D_PLACEMENT_VISIBLE, STATEMENT_TRUTH, 0u},
-    {"image_speed", REDDO2D_PLACEMENT_IMAGE_SPEED, STATEMENT_NUMBER, 0u},
-    {"image_xscale", REDDO2D_PLACEMENT_IMAGE_XSCALE, STATEMENT_NUMBER, 0u},
-    {"image_yscale", REDDO2D_PLACEMENT_IMAGE_YSCALE, STATEMENT_NUMBER, 0u},
-    {"image_angle", REDDO2D_PLACEMENT_IMAGE_ANGLE, STATEMENT_NUMBER, 0u},
-    {"image_alpha", REDDO2D_PLACEMENT_IMAGE_ALPHA, STATEMENT_NUMBER, 0u},
-    {"active_self", REDDO2D_PLACEMENT_ACTIVE, STATEMENT_TRUTH, 0u},
-    {"name", INSTANCE_TEXT_NAME, STATEMENT_TEXT, 0u},
-    {"parent", INSTANCE_TEXT_PARENT, STATEMENT_TEXT, 0u},
-};
-
-const StatementKey *game_instance_keys(unsigned int *count)
-{
-    *count = (unsigned int)(EMBED_SIZEOF(s_instance_keys) / EMBED_SIZEOF(s_instance_keys[0]));
-    return s_instance_keys;
-}
-_Static_assert((EMBED_SIZEOF(s_instance_keys) / EMBED_SIZEOF(s_instance_keys[0])) == REDDO2D_PLACEMENT_KEYS,
-               "an instance has a row for each of its keys");
+// the object that each value of an instance takes the place of, in the order of REDDO2D_PLACEMENT_*
 static const unsigned int s_placement_objects[REDDO2D_PLACEMENT_VALUES] = {
     REDDO2D_OBJECT_DEPTH,        REDDO2D_OBJECT_VISIBLE,     REDDO2D_OBJECT_IMAGE_SPEED, REDDO2D_OBJECT_IMAGE_XSCALE,
     REDDO2D_OBJECT_IMAGE_YSCALE, REDDO2D_OBJECT_IMAGE_ANGLE, REDDO2D_OBJECT_IMAGE_ALPHA, REDDO2D_OBJECT_ACTIVE};
@@ -63,7 +40,9 @@ unsigned int game_instance_read(GameRead *read, const StatementWord *words, unsi
     placement->at = at;
     double number[REDDO2D_PLACEMENT_VALUES] = {0.0};
     unsigned int text[4] = {0u, 0u, 0u, 0u};
-    StatementRecord record = statement_record(STATEMENT_KEYS(s_instance_keys), number, &placement->given);
+    unsigned int keys_count = 0u;
+    const StatementKey *const keys = game_instance_keys(&keys_count);
+    StatementRecord record = statement_record(keys, keys_count, number, &placement->given);
     record.text = text;
     answer = statement_fixed(place[0], &placement->x);
     answer = (answer == REDDO2D_READ) ? statement_fixed(place[1], &placement->y) : answer;

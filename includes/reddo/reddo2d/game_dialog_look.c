@@ -11,26 +11,6 @@
 #define LOOK_SIZE(size_) (REDDO2D_DIALOG_COLORS + (size_))
 #define LOOK_VALUES (REDDO2D_DIALOG_COLORS + REDDO2D_DIALOG_SIZES)
 
-static const StatementKey s_look_keys[] = {
-    {"back", REDDO2D_DIALOG_BACK, STATEMENT_TEXT, 0u},
-    {"tile", REDDO2D_DIALOG_TILE, STATEMENT_TEXT, 0u},
-    {"frame", REDDO2D_DIALOG_FRAME, STATEMENT_TEXT, 0u},
-    {"cursor", REDDO2D_DIALOG_CURSOR, STATEMENT_TEXT, 0u},
-    {"pause", REDDO2D_DIALOG_PAUSE, STATEMENT_TEXT, 0u},
-    {"ground_color", REDDO2D_DIALOG_COLOR_GROUND, STATEMENT_COLOR, 0u},
-    {"edge_color", REDDO2D_DIALOG_COLOR_EDGE, STATEMENT_COLOR, 0u},
-    {"dim_color", REDDO2D_DIALOG_COLOR_DIM, STATEMENT_COLOR, 0u},
-    {"cursor_color", REDDO2D_DIALOG_COLOR_CURSOR, STATEMENT_COLOR, 0u},
-    {"text_color", REDDO2D_DIALOG_COLOR_TEXT, STATEMENT_COLOR, 0u},
-    {"lines", LOOK_SIZE(REDDO2D_DIALOG_SIZE_LINES), STATEMENT_NUMBER, 0u},
-    {"margin", LOOK_SIZE(REDDO2D_DIALOG_SIZE_MARGIN), STATEMENT_NUMBER, 0u},
-    {"padding", LOOK_SIZE(REDDO2D_DIALOG_SIZE_PADDING), STATEMENT_NUMBER, 0u},
-    {"frame_border", LOOK_SIZE(REDDO2D_DIALOG_SIZE_FRAME), STATEMENT_NUMBER, 0u},
-    {"cursor_border", LOOK_SIZE(REDDO2D_DIALOG_SIZE_CURSOR), STATEMENT_NUMBER, 0u},
-    {"back_margin", LOOK_SIZE(REDDO2D_DIALOG_SIZE_BACK), STATEMENT_NUMBER, 0u},
-    {"back_alpha", LOOK_SIZE(REDDO2D_DIALOG_SIZE_ALPHA), STATEMENT_NUMBER, 0u},
-};
-
 // the colors as rrggbbaa, and then the sizes
 static const double s_look_defaults[LOOK_VALUES] = {(double)0x101a30e0u,
                                                     (double)0xd8e0f0ffu,
@@ -47,12 +27,6 @@ static const double s_look_defaults[LOOK_VALUES] = {(double)0x101a30e0u,
 
 // the most of each size, in the order of REDDO2D_DIALOG_SIZE_*
 static const double s_look_most[REDDO2D_DIALOG_SIZES] = {32.0, 256.0, 256.0, 256.0, 256.0, 256.0, 255.0};
-
-const StatementKey *game_dialog_look_keys(unsigned int *count)
-{
-    *count = (unsigned int)(EMBED_SIZEOF(s_look_keys) / EMBED_SIZEOF(s_look_keys[0]));
-    return s_look_keys;
-}
 
 // the values at `number` put into `look`. The answer is REDDO2D_READ, or REDDO2D_RANGE for a size past its range
 static unsigned int look_put(Reddo2dDialogLook *look, const double *number)
@@ -96,7 +70,9 @@ unsigned int game_dialog_look_read(GameRead *read, const StatementWord *words, u
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = number, .src = s_look_defaults, .bytes = EMBED_SIZEOF(number));
     unsigned int text[REDDO2D_DIALOG_SPRITES * 2u] = {0u};
     unsigned int given = 0u;
-    StatementRecord record = statement_record(STATEMENT_KEYS(s_look_keys), number, &given);
+    unsigned int keys_count = 0u;
+    const StatementKey *const keys = game_dialog_look_keys(&keys_count);
+    StatementRecord record = statement_record(keys, keys_count, number, &given);
     record.text = text;
     unsigned int answer = statement_keys_read(read->text, EMBED_NULL, words + 1u, count - 1u, &record);
     for (unsigned int sprite = 0u; (answer == REDDO2D_READ) && (sprite < REDDO2D_DIALOG_SPRITES); sprite += 1u)

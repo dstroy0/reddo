@@ -12,11 +12,6 @@
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
 
-// The names of the targets, which the table of names holds beside the objects, the atlases, the maps, the sounds and
-// the lights
-#define GAME_TARGETS 3u
-static const char *const s_targets[GAME_TARGETS] = {"self", "other", "global"};
-
 // The blend styles of a game whose lines give none, those of a new 2D renderer of Unity. They are multiply, additive,
 // and each of the two with the red mask
 static const Reddo2dStyle s_styles[REDDO2D_STYLES] = {
@@ -79,7 +74,7 @@ unsigned int reddo2d_game_counted(const Reddo2dGameCfg *args)
             counts[code] += 1u;
             // the words of an array are its elements or its properties, and those of a struct are its numbers
             const int listed = (code == GAME_STATEMENT_ARRAY) && (count > 2u);
-            const int named = listed && statement_word_is(words[2], "struct");
+            const int named = listed && game_word_is(words[2], GAME_WORDS_STATEMENT, GAME_STATEMENT_STRUCT);
             room.elements += (listed && !named) ? (count - 2u) : 0u;
             room.properties += named ? (count - 3u) : 0u;
             // a text stands between two quotes, and its 0 takes the place of one
@@ -291,7 +286,7 @@ static const char *game_place_name(const Reddo2dGame *game, unsigned int place, 
         return game->cutscenes[index].name;
     default:
         *line = 0u;
-        return s_targets[index];
+        return game_word_at(GAME_WORDS_TARGET, index);
     }
 }
 
@@ -426,7 +421,7 @@ unsigned int reddo2d_game_read(const Reddo2dGameCfg *args)
     game->screened = 0u;
     game_dialog_look_begun(game);
     GameRead read = {.game = game, .text = args->text, .cutscene = REDDO2D_NONE};
-    unsigned int answer = game_verbs_sorted() ? REDDO2D_READ : REDDO2D_UNKNOWN;
+    unsigned int answer = game_words_ready() ? REDDO2D_READ : REDDO2D_UNKNOWN;
     answer = (answer == REDDO2D_READ) ? game_walked(&read, args->length) : answer;
     unsigned int line = read.line;
     if ((answer == REDDO2D_READ) && !read.headed)
