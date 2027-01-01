@@ -1,39 +1,227 @@
 rrs 1
 # The words of a `.game` file (game_format.md). The read of the game, its world and the editor take their words from
-# here. Each `record words at <table>` has the words of one table, and the number of a word is its place there.
+# here. Each `record words at <table>` has the words of one table, and the number of a word is its place there. Each
+# other record is a statement: its keys, their kinds, their defaults and their limits. A row with `placed true` is a
+# word that the statement has by its place, with no key.
 #
 # The code has the numbers alone (game_words.h). Thus the order of the tables and of the words in them is that of the
 # codes there.
 ruleset game
 version 1
 
-# The statements, in the order of GAME_STATEMENT_*
-record words at statement
-code game 0
-code view 1
-code speed 2
-code atlas 3
-code map 4
-code object 5
-code variable 6
-code instance 7
-code font 8
-code sound 9
-code light 10
-code light_point 11
-code blend_style 12
-code caster_point 13
-code hdr_emulation_scale 14
-code light_render_scale 15
-code tilemap 16
-code crop_frame 17
-code grid_snapping 18
-code filter_mode 19
-code global 20
-code cutscene 21
-code dialog 22
-code array 23
-code struct 24
+# The statements, in the order of GAME_STATEMENT_*. The values of a statement have the order of its numbers in the code
+record game at game
+row name name text placed true
+
+record view at view
+row width width number least 1 most 4096 whole true placed true
+row height height number least 1 most 4096 whole true placed true
+
+record speed at speed
+row speed speed number least 1 most 240 whole true placed true
+
+record atlas at atlas
+row name name text placed true
+row path path text placed true
+
+record map at map
+row name name text placed true
+row path path text placed true
+
+# The keys of an object and its values with no parent. The sprite is visible, lit, white and at full size, and the
+# gravity goes down. Each contact holds by a static friction of 0.8 and rubs by a dynamic friction of 0.5
+record object at object
+row name name text placed true
+row sprite_index sprite_index text
+row mask_index mask_index text
+row light light text
+row caster_layers caster_layers text
+row rendering_layers rendering_layers text
+row skin skin text
+row light_x light_x number default 0
+row light_y light_y number default 0
+row shadow_caster shadow_caster word default none
+row casting_option casting_option word default cast_shadow
+row alpha_cutoff alpha_cutoff number default 0.1 least 0 most 1
+row trim_edge trim_edge number default 0 least 0
+row composite composite number default 0 least 0 most 32767 whole true
+row depth depth number default 0
+row visible visible truth default true
+row active_self active_self truth default true
+row solid solid truth default false
+row persistent persistent truth default false
+row image_speed image_speed number default 1
+row image_xscale image_xscale number default 1
+row image_yscale image_yscale number default 1
+row image_angle image_angle number default 0
+row image_alpha image_alpha number default 1 least 0 most 1
+row hspeed hspeed number default 0
+row vspeed vspeed number default 0
+row gravity gravity number default 0
+row gravity_direction gravity_direction number default 270
+row friction friction number default 0
+row pushbox pushbox number default 0 least 0
+row root_motion root_motion truth default false
+row ragdoll ragdoll truth default false
+row strength strength number default 0.25 least 0 most 1
+row damping damping number default 1 least 0 most 1
+row falloff falloff number default 0.5 least 0 most 1
+row density density number default 0.5 least 0 most 16
+row static_friction static_friction number default 0.8 least 0 most 1
+row dynamic_friction dynamic_friction number default 0.5 least 0 most 1
+row restitution restitution number default 0.1 least 0 most 1
+row slack slack number default 0.26 least 0 most 3.14159265358979
+row tone tone number default 0.015625 least 0 most 1
+row z z number default 0
+row thickness thickness number default 0 least 0
+row material material word default lit
+row image_blend image_blend dark default ffffff
+
+record variable at variable
+row object object text placed true
+row name name text placed true
+row value value text placed true
+
+# The keys of an instance. A key that the line leaves out takes the value of the object
+record instance at instance
+row object object text placed true
+row x x number placed true
+row y y number placed true
+row depth depth number
+row visible visible truth
+row image_speed image_speed number
+row image_xscale image_xscale number
+row image_yscale image_yscale number
+row image_angle image_angle number
+row image_alpha image_alpha number least 0 most 1
+row active_self active_self truth
+row name name text
+row parent parent text
+
+record font at font
+row path path text placed true
+row size size number least 4 most 256 whole true placed true
+
+record sound at sound
+row name name text placed true
+row path path text placed true
+
+# The keys of a light, with the values of a new light of Unity at 100 pixels to a unit
+record light at light
+row name name text placed true
+row kind light_kind word placed true
+row color color dark default ffffff
+row alpha alpha bound default 1 least 0 most 1
+row intensity intensity bound default 1 least 0
+row layers layers text
+row rendering_layers rendering_layers text
+row blend_style blend_style bound default 0 least 0 most 3 whole true
+row order order bound default 0 least -32768 most 32767 whole true
+row overlap overlap word default additive
+row inner_radius inner_radius bound default 0 least 0
+row outer_radius outer_radius bound default 100 least 0
+row inner_angle inner_angle bound default 360 least 0 most 360
+row outer_angle outer_angle bound default 360 least 0 most 360
+row direction direction bound default 90
+row falloff falloff bound default 50 least 0
+row falloff_strength falloff_strength bound default 0.5 least 0 most 1
+row sprite sprite text
+row cookie cookie text
+row shadows shadows truth default true
+row shadow_strength shadow_strength bound default 0.75 least 0 most 1
+row shadow_softness shadow_softness bound default 0.3 least 0 most 1
+row shadow_falloff shadow_falloff bound default 0.5 least 0 most 1
+row shadow_color shadow_color dark default 000000
+row shadow_length shadow_length bound default 0 least 0
+row shadow_angle shadow_angle bound default 0
+row shadow_side_softness shadow_side_softness bound default 1 least 0 most 1
+row shadow_back_softness shadow_back_softness bound default 0 least 0 most 1
+row shadow_alpha shadow_alpha bound default 1 least 0 most 1
+row volume volume bound default 0 least 0 most 1
+row volume_shadow volume_shadow bound default 0 least 0 most 1
+row volume_color volume_color dark default ffffff
+row normals normals word default disabled
+row normal_distance normal_distance bound default 300 least 0
+
+record light_point at light_point
+row light light text placed true
+row x x number placed true
+row y y number placed true
+
+# The keys of a blend style after its mode. `inverted` is a word alone
+record blend_style at blend_style
+row index index number least 0 most 3 whole true placed true
+row mode style_mode word placed true
+row mask channel word
+row inverted inverted truth
+
+record caster_point at caster_point
+row object object text placed true
+row x x number placed true
+row y y number placed true
+
+record hdr_emulation_scale at hdr_emulation_scale
+row scale scale number least 1 most 32767 placed true
+
+record light_render_scale at light_render_scale
+row scale scale number least 0.0625 most 1 placed true
+
+# The keys of a tilemap
+record tilemap at tilemap
+row map map text placed true
+row layer layer text placed true
+row animation_frame_rate animation_frame_rate number default 1 least 0
+row tile_anchor_x tile_anchor_x number default 0.5
+row tile_anchor_y tile_anchor_y number default 0.5
+row sort_order sort_order word default top_left
+row material material word default lit
+row rendering_layers rendering_layers text
+row detect_chunk_culling_bounds chunk_bounds word default auto
+row chunk_culling_bounds_x chunk_culling_bounds_x number default 0 least 0
+row chunk_culling_bounds_y chunk_culling_bounds_y number default 0 least 0
+row mode tilemap_mode word default chunk
+row sort_offset_y sort_offset_y number default 0
+
+record crop_frame at crop_frame
+row mode crop_frame word placed true
+
+record grid_snapping at grid_snapping
+row mode grid_snapping word placed true
+
+record filter_mode at filter_mode
+row mode filter_mode word placed true
+
+record global at global
+row name name text placed true
+row value value text placed true
+
+record cutscene at cutscene
+row name name text placed true
+row object object text placed true
+
+# The keys of the look of the dialogs
+record dialog at dialog
+row back back text
+row tile tile text
+row frame frame text
+row cursor cursor text
+row pause pause text
+row ground_color ground_color color default 101a30e0
+row edge_color edge_color color default d8e0f0ff
+row dim_color dim_color color default 000000a0
+row cursor_color cursor_color color default ffffff50
+row text_color text_color color default ffffffff
+row lines lines number default 4 least 1 most 32
+row margin margin number default 6 least 0 most 256
+row padding padding number default 7 least 0 most 256
+row frame_border frame_border number default 8 least 0 most 256
+row cursor_border cursor_border number default 4 least 0 most 256
+row back_margin back_margin number default 0 least 0 most 256
+row back_alpha back_alpha number default 255 least 0 most 255
+
+record array at array
+
+record struct at struct
 
 # The words that the name of an object must not begin with
 record words at kept
@@ -47,160 +235,6 @@ code layer 6
 code draw_text 7
 code global 8
 code cutscene 9
-
-# The keys of an object
-record words at object
-code sprite_index 0
-code mask_index 1
-code light 2
-code caster_layers 3
-code rendering_layers 4
-code skin 5
-code light_x 6
-code light_y 7
-code shadow_caster 8
-code casting_option 9
-code alpha_cutoff 10
-code trim_edge 11
-code composite 12
-code depth 13
-code visible 14
-code active_self 15
-code solid 16
-code persistent 17
-code image_speed 18
-code image_xscale 19
-code image_yscale 20
-code image_angle 21
-code image_alpha 22
-code hspeed 23
-code vspeed 24
-code gravity 25
-code gravity_direction 26
-code friction 27
-code pushbox 28
-code root_motion 29
-code ragdoll 30
-code strength 31
-code damping 32
-code falloff 33
-code density 34
-code static_friction 35
-code dynamic_friction 36
-code restitution 37
-code slack 38
-code tone 39
-code z 40
-code thickness 41
-code material 42
-code image_blend 43
-
-# The keys of an instance
-record words at instance
-code depth 0
-code visible 1
-code image_speed 2
-code image_xscale 3
-code image_yscale 4
-code image_angle 5
-code image_alpha 6
-code active_self 7
-code name 8
-code parent 9
-
-# The keys of a light
-record words at light
-code color 0
-code alpha 1
-code intensity 2
-code layers 3
-code rendering_layers 4
-code blend_style 5
-code order 6
-code overlap 7
-code inner_radius 8
-code outer_radius 9
-code inner_angle 10
-code outer_angle 11
-code direction 12
-code falloff 13
-code falloff_strength 14
-code sprite 15
-code cookie 16
-code shadows 17
-code shadow_strength 18
-code shadow_softness 19
-code shadow_falloff 20
-code shadow_color 21
-code shadow_length 22
-code shadow_angle 23
-code shadow_side_softness 24
-code shadow_back_softness 25
-code shadow_alpha 26
-code volume 27
-code volume_shadow 28
-code volume_color 29
-code normals 30
-code normal_distance 31
-
-# The keys of a tilemap
-record words at tilemap
-code animation_frame_rate 0
-code tile_anchor_x 1
-code tile_anchor_y 2
-code sort_order 3
-code material 4
-code rendering_layers 5
-code detect_chunk_culling_bounds 6
-code chunk_culling_bounds_x 7
-code chunk_culling_bounds_y 8
-code mode 9
-code sort_offset_y 10
-
-# The keys of the look of the dialogs
-record words at dialog
-code back 0
-code tile 1
-code frame 2
-code cursor 3
-code pause 4
-code ground_color 5
-code edge_color 6
-code dim_color 7
-code cursor_color 8
-code text_color 9
-code lines 10
-code margin 11
-code padding 12
-code frame_border 13
-code cursor_border 14
-code back_margin 15
-code back_alpha 16
-
-# The keys of a blend style after its mode
-record words at blend_style
-code mask 0
-code inverted 1
-
-# The names of the words that a statement has by their place
-record words at place
-code name 0
-code width 1
-code height 2
-code speed 3
-code path 4
-code object 5
-code value 6
-code x 7
-code y 8
-code size 9
-code kind 10
-code light 11
-code index 12
-code mode 13
-code scale 14
-code map 15
-code layer 16
 
 # The sources of the shape of a caster, in the order of REDDO2D_CASTER_*
 record words at shadow_caster

@@ -10,61 +10,6 @@
 
 _Static_assert(REDDO2D_GAME_KEYS >= STATEMENT_KEYS_MOST + 3u, "a statement holds three words by place and a table");
 
-// The names of the words that a statement holds by their place, by their place in the table GAME_WORDS_PLACE
-#define PLACE_NAME 0u
-#define PLACE_WIDTH 1u
-#define PLACE_HEIGHT 2u
-#define PLACE_SPEED 3u
-#define PLACE_PATH 4u
-#define PLACE_OBJECT 5u
-#define PLACE_VALUE 6u
-#define PLACE_X 7u
-#define PLACE_Y 8u
-#define PLACE_SIZE 9u
-#define PLACE_KIND 10u
-#define PLACE_LIGHT 11u
-#define PLACE_INDEX 12u
-#define PLACE_MODE 13u
-#define PLACE_SCALE 14u
-#define PLACE_MAP 15u
-#define PLACE_LAYER 16u
-
-// The names of the words that each statement holds by their place, in the order of the codes of the statements. Then
-// the count of those words, and the place of the first word of its keys, 0 for a statement with no keys
-#define GAME_PLACED 3u
-typedef struct
-{
-    unsigned int names[GAME_PLACED];
-    unsigned int count;
-    unsigned int keys_first;
-} GameKeysShape;
-
-static const GameKeysShape s_shapes[GAME_STATEMENTS] = {
-    {{PLACE_NAME}, 1u, 0u},
-    {{PLACE_WIDTH, PLACE_HEIGHT}, 2u, 0u},
-    {{PLACE_SPEED}, 1u, 0u},
-    {{PLACE_NAME, PLACE_PATH}, 2u, 0u},
-    {{PLACE_NAME, PLACE_PATH}, 2u, 0u},
-    {{PLACE_NAME}, 1u, 2u},
-    {{PLACE_OBJECT, PLACE_NAME, PLACE_VALUE}, 3u, 0u},
-    {{PLACE_OBJECT, PLACE_X, PLACE_Y}, 3u, 4u},
-    {{PLACE_PATH, PLACE_SIZE}, 2u, 0u},
-    {{PLACE_NAME, PLACE_PATH}, 2u, 0u},
-    {{PLACE_NAME, PLACE_KIND}, 2u, 3u},
-    {{PLACE_LIGHT, PLACE_X, PLACE_Y}, 3u, 0u},
-    {{PLACE_INDEX, PLACE_MODE}, 2u, 3u},
-    {{PLACE_OBJECT, PLACE_X, PLACE_Y}, 3u, 0u},
-    {{PLACE_SCALE}, 1u, 0u},
-    {{PLACE_SCALE}, 1u, 0u},
-    {{PLACE_MAP, PLACE_LAYER}, 2u, 3u},
-    {{PLACE_MODE}, 1u, 0u},
-    {{PLACE_MODE}, 1u, 0u},
-    {{PLACE_MODE}, 1u, 0u},
-    {{PLACE_NAME, PLACE_VALUE}, 2u, 0u},
-    {{PLACE_NAME, PLACE_OBJECT}, 2u, 0u},
-    {{0u}, 0u, 1u},
-};
-
 // the place of the word `word` in the text `text`, which holds it
 static unsigned int keys_place(const char *text, StatementWord word)
 {
@@ -147,50 +92,27 @@ unsigned int reddo2d_game_keys(const Reddo2dGameCfg *args)
     {
         return REDDO2D_UNKNOWN;
     }
-    const GameKeysShape *const shape = &s_shapes[statement];
+    const RulesRecord *const ruled = game_record(statement);
     Reddo2dGameKey *const rows = args->keys_out;
-    for (unsigned int at = 0u; (at < shape->count) && (at < GAME_PLACED); at += 1u)
+    for (unsigned int at = 0u; at < ruled->placed_count; at += 1u)
     {
         const unsigned int given = (at + 1u) < count;
-        rows[at] = (Reddo2dGameKey){.key = game_word_at(GAME_WORDS_PLACE, shape->names[at]),
+        rows[at] = (Reddo2dGameKey){.key = ruled->placed[at],
                                     .at = given ? keys_place(args->text, words[at + 1u]) : REDDO2D_NONE,
                                     .length = given ? words[at + 1u].length : 0u,
                                     .from = REDDO2D_NONE,
                                     .keyed = 0u};
     }
-    const StatementKey *keys = EMBED_NULL;
-    unsigned int keys_count = 0u;
-    unsigned int alone = STATEMENT_KEYS_MOST;
-    if (statement == GAME_STATEMENT_OBJECT)
+    // a blend style has a word alone, which is a truth there
+    const unsigned int alone = (statement == GAME_STATEMENT_BLEND_STYLE) ? STATEMENT_TRUTH : STATEMENT_KEYS_MOST;
+    const unsigned int keys_count = ruled->count;
+    // the keys come after the words by place
+    const unsigned int first = ruled->placed_count + 1u;
+    keys_laid(rows + ruled->placed_count, ruled->keys, keys_count, alone);
+    *args->keys_count_out = ruled->placed_count + keys_count;
+    if ((keys_count == 0u) || (count <= first))
     {
-        keys = game_object_keys(&keys_count);
+        return ((keys_count == 0u) && (count > first)) ? REDDO2D_WORD_COUNT : REDDO2D_READ;
     }
-    if (statement == GAME_STATEMENT_INSTANCE)
-    {
-        keys = game_instance_keys(&keys_count);
-    }
-    if (statement == GAME_STATEMENT_LIGHT)
-    {
-        keys = game_light_keys(&keys_count);
-    }
-    if (statement == GAME_STATEMENT_TILEMAP)
-    {
-        keys = game_tilemap_keys(&keys_count);
-    }
-    if (statement == GAME_STATEMENT_DIALOG)
-    {
-        keys = game_dialog_look_keys(&keys_count);
-    }
-    if (statement == GAME_STATEMENT_BLEND_STYLE)
-    {
-        keys = game_keys(GAME_WORDS_STYLE, &keys_count);
-        alone = STATEMENT_TRUTH;
-    }
-    keys_laid(rows + shape->count, keys, keys_count, alone);
-    *args->keys_count_out = shape->count + keys_count;
-    if ((keys_count == 0u) || (count <= shape->keys_first))
-    {
-        return ((keys_count == 0u) && (count > (shape->count + 1u))) ? REDDO2D_WORD_COUNT : REDDO2D_READ;
-    }
-    return keys_walk(args->text, words, count, shape->keys_first, rows + shape->count, keys_count);
+    return keys_walk(args->text, words, count, first, rows + ruled->placed_count, keys_count);
 }

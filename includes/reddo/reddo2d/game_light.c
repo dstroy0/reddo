@@ -13,19 +13,6 @@
 // factors to its blend modes
 static const embed_i32 s_mode_factors[3][2] = {{REDDO2D_FIXED(1), 0}, {0, REDDO2D_FIXED(1)}, {0, -REDDO2D_FIXED(1)}};
 
-// The values of a light that its line leaves out. They are those of a new light of Unity, at 100 pixels to a unit:
-// - white at full alpha and an intensity of 1, in the first blend style and order 0, and the lights add.
-// - an outer radius of 100 and an inner radius of 0, all round, with its middle up, a band of 50, and a falloff
-//   strength of half.
-// - shadows on, at a strength of 0.75, a softness of 0.3, and a falloff of half.
-// - no light in empty space, no normal map, and a light 300 pixels over the plane.
-// - shadows to the end of the light, away from it, with the whole softness at the sides, none at the back, and the
-//   whole strength.
-// - black in the shadow. The light in empty space takes the color of the light where its line names no volume color
-static const double s_light_defaults[REDDO2D_LIGHT_VALUES] = {
-    1.0, 1.0, 0.0, 0.0, 0.0,   0.0, 100.0, 360.0, 360.0, 90.0, 50.0, 0.5,        1.0, 0.75,      0.3,
-    0.5, 0.0, 0.0, 0.0, 300.0, 0.0, 0.0,   0.0,   1.0,   0.0,  1.0,  16777215.0, 0.0, 16777215.0};
-
 // The shape of a freeform light with no points. It is a square 100 pixels on a side about the place of the light, as
 // the shape of a new freeform light of Unity is
 static const embed_i32 s_square[REDDO2D_LIGHT_SQUARE][2] = {{REDDO2D_FIXED(-50), REDDO2D_FIXED(-50)},
@@ -77,17 +64,14 @@ unsigned int game_rendering_read(StatementWord word, unsigned int *rendering)
     return ((answer == REDDO2D_READ) && (word.text[word.length - 1u] == ',')) ? REDDO2D_UNKNOWN : answer;
 }
 
-// whether `number` is whole and from -32768 to 32767. The range test comes first and keeps the cast inside its range
-static int light_whole(double number)
+// whether the value `at` of a light is a color, which keeps its bits
+static int light_colored(unsigned int at)
 {
-    return (number >= -32768.0) && (number <= 32767.0) && (number == (double)(embed_i32)number);
+    return (at == REDDO2D_LIGHT_COLOR) || (at == REDDO2D_LIGHT_SHADOW_COLOR) || (at == REDDO2D_LIGHT_VOLUME_COLOR);
 }
 
-// The values of a light, as the read of its keys put them in `number`, put in 16.16. An alpha, a falloff strength, the
-// strength, the softness and the falloff of a shadow, and the shares of a volume are from 0 to 1. The side softness,
-// the back softness and the alpha of a shadow are from 0 to 1 too. An intensity, a band, a height and the length of a
-// shadow are not below 0. The inner radius is from 0 to the outer, and the inner angle from 0 to the outer, at
-// most 360. A blend style is a whole number below REDDO2D_STYLES, and an order is whole.
+// The values of a light, as the read of its keys put them in `number`, put in 16.16. The ruleset has the limits of each
+// value. The inner radius is no more than the outer, and the inner angle no more than the outer.
 //
 // The bits `given` name the keys that the line gives. A volume color that the line does not give is the color. A
 // shadow angle that the line gives sets the truth REDDO2D_LIGHT_SHADOW_AIMED. The answer is REDDO2D_READ, or
@@ -95,38 +79,23 @@ static int light_whole(double number)
 static unsigned int light_values(Reddo2dLight *light, const double *number, unsigned int given)
 {
     unsigned int answer = REDDO2D_READ;
-    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < REDDO2D_LIGHT_COLOR); at += 1u)
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < REDDO2D_LIGHT_VALUES); at += 1u)
     {
+        if (light_colored(at))
+        {
+            // a color of 6 hex digits is below 2 to the power 24
+            light->value[at] = (embed_i32)number[at];
+            continue;
+        }
         answer = statement_fixed(number[at], &light->value[at]);
     }
-    // a color of 6 hex digits is below 2 to the power 24, and it keeps its bits
-    light->value[REDDO2D_LIGHT_COLOR] = (embed_i32)number[REDDO2D_LIGHT_COLOR];
-    light->value[REDDO2D_LIGHT_SHADOW_COLOR] = (embed_i32)number[REDDO2D_LIGHT_SHADOW_COLOR];
     const int volume_given = (given & (1u << REDDO2D_LIGHT_VOLUME_COLOR)) != 0u;
     light->value[REDDO2D_LIGHT_VOLUME_COLOR] =
-        (embed_i32)number[volume_given ? REDDO2D_LIGHT_VOLUME_COLOR : REDDO2D_LIGHT_COLOR];
+        light->value[volume_given ? REDDO2D_LIGHT_VOLUME_COLOR : REDDO2D_LIGHT_COLOR];
     const int aimed = (given & (1u << REDDO2D_LIGHT_SHADOW_ANGLE)) != 0u;
     light->value[REDDO2D_LIGHT_SHADOW_AIMED] = aimed ? REDDO2D_FIXED(1) : 0;
-    const unsigned int shares[10] = {
-        REDDO2D_LIGHT_ALPHA,           REDDO2D_LIGHT_FALLOFF_STRENGTH,     REDDO2D_LIGHT_SHADOW_STRENGTH,
-        REDDO2D_LIGHT_SHADOW_SOFTNESS, REDDO2D_LIGHT_SHADOW_FALLOFF,       REDDO2D_LIGHT_VOLUME,
-        REDDO2D_LIGHT_VOLUME_SHADOW,   REDDO2D_LIGHT_SHADOW_SIDE_SOFTNESS, REDDO2D_LIGHT_SHADOW_BACK_SOFTNESS,
-        REDDO2D_LIGHT_SHADOW_ALPHA};
-    int fits = number[REDDO2D_LIGHT_SHADOW_LENGTH] >= 0.0;
-    for (unsigned int at = 0u; at < 10u; at += 1u)
-    {
-        fits = fits && (number[shares[at]] >= 0.0) && (number[shares[at]] <= 1.0);
-    }
-    const double inner_radius = number[REDDO2D_LIGHT_INNER_RADIUS];
-    const double inner_angle = number[REDDO2D_LIGHT_INNER_ANGLE];
-    const double style = number[REDDO2D_LIGHT_BLEND_STYLE];
-    fits = fits && (number[REDDO2D_LIGHT_INTENSITY] >= 0.0) && (number[REDDO2D_LIGHT_FALLOFF] >= 0.0) &&
-           (number[REDDO2D_LIGHT_NORMAL_DISTANCE] >= 0.0);
-    fits = fits && (inner_radius >= 0.0) && (inner_radius <= number[REDDO2D_LIGHT_OUTER_RADIUS]);
-    fits = fits && (inner_angle >= 0.0) && (inner_angle <= number[REDDO2D_LIGHT_OUTER_ANGLE]) &&
-           (number[REDDO2D_LIGHT_OUTER_ANGLE] <= 360.0);
-    fits = fits && light_whole(style) && (style >= 0.0) && (style < (double)REDDO2D_STYLES) &&
-           light_whole(number[REDDO2D_LIGHT_ORDER]);
+    const int fits = (number[REDDO2D_LIGHT_INNER_RADIUS] <= number[REDDO2D_LIGHT_OUTER_RADIUS]) &&
+                     (number[REDDO2D_LIGHT_INNER_ANGLE] <= number[REDDO2D_LIGHT_OUTER_ANGLE]);
     return ((answer == REDDO2D_READ) && !fits) ? REDDO2D_RANGE : answer;
 }
 
@@ -188,31 +157,37 @@ unsigned int game_light_read(GameRead *read, const StatementWord *words, unsigne
     unsigned int answer = statement_name_set(light->name, words[1]);
     answer =
         (answer == REDDO2D_READ) ? statement_code(words[2], game_words(GAME_WORDS_LIGHT_KIND), &light->kind) : answer;
+    const RulesRecord *const ruled = game_record(GAME_STATEMENT_LIGHT);
     double number[REDDO2D_LIGHT_VALUES];
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = number, .src = s_light_defaults, .bytes = EMBED_SIZEOF(number));
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = number, .src = ruled->defaults, .bytes = EMBED_SIZEOF(number));
     unsigned int given = 0u;
-    unsigned int text[8] = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
+    unsigned int text[2u * GAME_LIGHT_TEXTS] = {0u};
     unsigned int bound[2u * REDDO2D_LIGHT_VALUES] = {0u};
-    unsigned int keys_count = 0u;
-    const StatementKey *const keys = game_light_keys(&keys_count);
-    StatementRecord record = statement_record(keys, keys_count, number, &given);
+    StatementRecord record = statement_record(ruled->keys, ruled->count, number, &given);
     record.text = text;
     record.bound = bound;
+    record.limits = ruled->limits;
     answer = (answer == REDDO2D_READ) ? statement_keys_read(read->text, game_words(0u), words + 3u, count - 3u, &record)
                                       : answer;
     light->layers = REDDO2D_LAYERS_ALL;
-    answer = ((answer == REDDO2D_READ) && (text[1] != 0u))
-                 ? game_layers_read((StatementWord){read->text + text[0], text[1]}, &light->layers)
+    answer = ((answer == REDDO2D_READ) && (text[(2u * GAME_LIGHT_LAYERS) + 1u] != 0u))
+                 ? game_layers_read(
+                       (StatementWord){read->text + text[2u * GAME_LIGHT_LAYERS], text[(2u * GAME_LIGHT_LAYERS) + 1u]},
+                       &light->layers)
                  : answer;
-    answer = ((answer == REDDO2D_READ) && (text[3] != 0u))
-                 ? statement_name_set(light->sprite, (StatementWord){read->text + text[2], text[3]})
+    answer = ((answer == REDDO2D_READ) && (text[(2u * GAME_LIGHT_SPRITE) + 1u] != 0u))
+                 ? statement_name_set(light->sprite, (StatementWord){read->text + text[2u * GAME_LIGHT_SPRITE],
+                                                                     text[(2u * GAME_LIGHT_SPRITE) + 1u]})
                  : answer;
-    answer = ((answer == REDDO2D_READ) && (text[5] != 0u))
-                 ? statement_name_set(light->cookie, (StatementWord){read->text + text[4], text[5]})
+    answer = ((answer == REDDO2D_READ) && (text[(2u * GAME_LIGHT_COOKIE) + 1u] != 0u))
+                 ? statement_name_set(light->cookie, (StatementWord){read->text + text[2u * GAME_LIGHT_COOKIE],
+                                                                     text[(2u * GAME_LIGHT_COOKIE) + 1u]})
                  : answer;
     light->rendering = REDDO2D_RENDERING_DEFAULT;
-    answer = ((answer == REDDO2D_READ) && (text[7] != 0u))
-                 ? game_rendering_read((StatementWord){read->text + text[6], text[7]}, &light->rendering)
+    answer = ((answer == REDDO2D_READ) && (text[(2u * GAME_LIGHT_RENDERING) + 1u] != 0u))
+                 ? game_rendering_read((StatementWord){read->text + text[2u * GAME_LIGHT_RENDERING],
+                                                       text[(2u * GAME_LIGHT_RENDERING) + 1u]},
+                                       &light->rendering)
                  : answer;
     answer = (answer == REDDO2D_READ) ? light_values(light, number, given) : answer;
     answer = (answer == REDDO2D_READ) ? light_bound_read(read->text, light, bound) : answer;
@@ -256,7 +231,7 @@ unsigned int game_style_read(GameRead *read, const StatementWord *words, unsigne
     }
     unsigned int index = 0u;
     unsigned int mode = 0u;
-    unsigned int answer = game_whole(words[1], 0.0, (double)(REDDO2D_STYLES - 1u), &index);
+    unsigned int answer = game_placed_whole(GAME_STATEMENT_BLEND_STYLE, 0u, words[1], &index);
     answer = (answer == REDDO2D_READ) ? statement_code(words[2], game_words(GAME_WORDS_STYLE_MODE), &mode) : answer;
     if (answer != REDDO2D_READ)
     {
@@ -270,8 +245,9 @@ unsigned int game_style_read(GameRead *read, const StatementWord *words, unsigne
                           .additive = s_mode_factors[mode][1],
                           .channel = REDDO2D_CHANNEL_NONE,
                           .inverted = 0u};
+    const StatementKey *const keys = game_record(GAME_STATEMENT_BLEND_STYLE)->keys;
     unsigned int next = 3u;
-    if (((next + 1u) < count) && game_word_is(words[next], GAME_WORDS_STYLE, GAME_STYLE_MASK))
+    if (((next + 1u) < count) && statement_word_is(words[next], keys[GAME_STYLE_MASK].word))
     {
         unsigned int channel = 0u;
         answer = statement_code(words[next + 1u], game_words(GAME_WORDS_CHANNEL), &channel);
@@ -279,7 +255,7 @@ unsigned int game_style_read(GameRead *read, const StatementWord *words, unsigne
         next += 2u;
     }
     if ((answer == REDDO2D_READ) && (next < count) && (style.channel != REDDO2D_CHANNEL_NONE) &&
-        game_word_is(words[next], GAME_WORDS_STYLE, GAME_STYLE_INVERTED))
+        statement_word_is(words[next], keys[GAME_STYLE_INVERTED].word))
     {
         style.inverted = 1u;
         next += 1u;

@@ -7,20 +7,6 @@
 #include "game_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
-// The values of a tilemap that its line leaves out. The animations play at the rate of the map file, and each tile
-// stands at the middle of its cell. The order is that of a layer of Tiled, the material is lit, and the scene finds the
-// bounds
-static const double s_tilemap_defaults[REDDO2D_TILEMAP_VALUES] = {1.0,
-                                                                  0.5,
-                                                                  0.5,
-                                                                  (double)REDDO2D_SORT_TOP_LEFT,
-                                                                  (double)REDDO2D_MATERIAL_LIT,
-                                                                  (double)REDDO2D_CHUNK_CULLING_AUTO,
-                                                                  0.0,
-                                                                  0.0,
-                                                                  (double)REDDO2D_TILEMAP_CHUNK,
-                                                                  0.0};
-
 unsigned int game_tilemap_read(GameRead *read, const StatementWord *words, unsigned int count, unsigned int at)
 {
     Reddo2dGame *const game = read->game;
@@ -35,23 +21,19 @@ unsigned int game_tilemap_read(GameRead *read, const StatementWord *words, unsig
     Reddo2dTilemap *const tilemap = &game->tilemaps[game->count.tilemaps];
     EMBED_CALL(memor.set, MemoriaCfg, .dst = tilemap, .val = 0, .bytes = EMBED_SIZEOF(*tilemap));
     unsigned int answer = statement_name_set(tilemap->layer, words[2]);
+    const RulesRecord *const ruled = game_record(GAME_STATEMENT_TILEMAP);
     double number[REDDO2D_TILEMAP_VALUES];
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = number, .src = s_tilemap_defaults, .bytes = EMBED_SIZEOF(number));
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = number, .src = ruled->defaults, .bytes = EMBED_SIZEOF(number));
     unsigned int text[2] = {0u, 0u};
-    unsigned int keys_count = 0u;
-    const StatementKey *const keys = game_tilemap_keys(&keys_count);
-    StatementRecord record = statement_record(keys, keys_count, number, &tilemap->given);
+    StatementRecord record = statement_record(ruled->keys, ruled->count, number, &tilemap->given);
     record.text = text;
+    record.limits = ruled->limits;
     answer = (answer == REDDO2D_READ) ? statement_keys_read(read->text, game_words(0u), words + 3u, count - 3u, &record)
                                       : answer;
     tilemap->rendering = REDDO2D_RENDERING_DEFAULT;
     answer = ((answer == REDDO2D_READ) && (text[1] != 0u))
                  ? game_rendering_read((StatementWord){read->text + text[0], text[1]}, &tilemap->rendering)
                  : answer;
-    const int below = (number[REDDO2D_TILEMAP_ANIMATION_FRAME_RATE] < 0.0) ||
-                      (number[REDDO2D_TILEMAP_CHUNK_CULLING_BOUNDS_X] < 0.0) ||
-                      (number[REDDO2D_TILEMAP_CHUNK_CULLING_BOUNDS_Y] < 0.0);
-    answer = ((answer == REDDO2D_READ) && below) ? REDDO2D_RANGE : answer;
     for (unsigned int value = 0u; (answer == REDDO2D_READ) && (value < REDDO2D_TILEMAP_VALUES); value += 1u)
     {
         answer = statement_fixed(number[value], &tilemap->value[value]);

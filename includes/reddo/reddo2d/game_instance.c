@@ -40,10 +40,10 @@ unsigned int game_instance_read(GameRead *read, const StatementWord *words, unsi
     placement->at = at;
     double number[REDDO2D_PLACEMENT_VALUES] = {0.0};
     unsigned int text[4] = {0u, 0u, 0u, 0u};
-    unsigned int keys_count = 0u;
-    const StatementKey *const keys = game_instance_keys(&keys_count);
-    StatementRecord record = statement_record(keys, keys_count, number, &placement->given);
+    const RulesRecord *const ruled = game_record(GAME_STATEMENT_INSTANCE);
+    StatementRecord record = statement_record(ruled->keys, ruled->count, number, &placement->given);
     record.text = text;
+    record.limits = ruled->limits;
     answer = statement_fixed(place[0], &placement->x);
     answer = (answer == REDDO2D_READ) ? statement_fixed(place[1], &placement->y) : answer;
     // no key of an instance takes a word of a table
@@ -63,8 +63,6 @@ unsigned int game_instance_read(GameRead *read, const StatementWord *words, unsi
     placement->given |= (name[0] != 0u) ? (1u << REDDO2D_PLACEMENT_NAME) : 0u;
     placement->given |= (parent != 0u) ? (1u << REDDO2D_PLACEMENT_PARENT) : 0u;
     placement->parent = (parent != 0u) ? parent : REDDO2D_NONE;
-    const double alpha = number[REDDO2D_PLACEMENT_IMAGE_ALPHA];
-    answer = ((answer == REDDO2D_READ) && ((alpha < 0.0) || (alpha > 1.0))) ? REDDO2D_RANGE : answer;
     game->count.placements += (answer == REDDO2D_READ) ? 1u : 0u;
     return answer;
 }

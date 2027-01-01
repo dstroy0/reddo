@@ -7,9 +7,28 @@
 #define REDDO2D_RULES_WORDS_H
 #include "statement.h"
 
+// the words that a statement has by their place at most
+#define RULES_PLACED_MOST 4u
+
+// A statement of a ruleset: the first word of its line, and its keys with their count. Then the default and the limits
+// of each value by its place. Last are the names and the limits of the words that it has by their place
+typedef struct
+{
+    const char *word;
+    const StatementKey *keys;
+    unsigned int count;
+    const double *defaults;
+    const StatementLimit *limits;
+    const char *placed[RULES_PLACED_MOST];
+    StatementLimit placed_limits[RULES_PLACED_MOST];
+    unsigned int placed_count;
+} RulesRecord;
+
 // The `tables` tables of words of the ruleset `name`, in the order of the file. The table at each place must have the
-// count of words at that place of `counts`. They last as long as the program. The answer is EMBED_NULL where the
-// ruleset does not read, or where a count differs (rules_words.c)
-const StatementWords *rules_words_read(const char *name, const unsigned int *counts, unsigned int tables);
+// count of words at that place of `counts`. Each record that is no table of words goes into `records`, which takes
+// `records_count` of them. All of it lasts as long as the program. The answer is EMBED_NULL where the ruleset does not
+// read, or where a count differs (rules_words.c)
+const StatementWords *rules_words_read(const char *name, const unsigned int *counts, unsigned int tables,
+                                       RulesRecord *records, unsigned int records_count);
 
 #endif

@@ -19,7 +19,7 @@
 
 // the bytes of a ruleset of the check, and of the cell of its tables
 #define CHECK_TEXT_BYTES 32768u
-#define CHECK_CELL_BYTES 524288u
+#define CHECK_CELL_BYTES 1048576u
 
 static char s_text[CHECK_TEXT_BYTES];
 static double s_cell[CHECK_CELL_BYTES / EMBED_SIZEOF(double)];

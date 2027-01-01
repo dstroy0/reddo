@@ -59,6 +59,14 @@ typedef struct
 #define GAME_STATEMENT_STRUCT 24u
 #define GAME_STATEMENTS 25u
 
+// the texts of the line of an object and of a light, in the order of their rows in the ruleset
+#define GAME_OBJECT_TEXTS 6u
+#define GAME_LIGHT_LAYERS 0u
+#define GAME_LIGHT_RENDERING 1u
+#define GAME_LIGHT_SPRITE 2u
+#define GAME_LIGHT_COOKIE 3u
+#define GAME_LIGHT_TEXTS 4u
+
 // the words of the statements, in the order of their codes (game_words.c)
 const StatementWords *game_statements(void);
 // the words of the sources of the shape of a caster, in the order of REDDO2D_CASTER_* (game_words.c)
@@ -215,6 +223,8 @@ unsigned int game_line_named(const Reddo2dGame *game, const char *text, unsigned
 // The word read as a whole number from `low` to `high` into `value`. The answer is REDDO2D_READ, REDDO2D_NUMBER, or
 // REDDO2D_RANGE (game_statement.c)
 unsigned int game_whole(StatementWord word, double low, double high, unsigned int *value);
+// the same for the word by place `place` of the statement `statement`, whose limits the ruleset has (game_statement.c)
+unsigned int game_placed_whole(unsigned int statement, unsigned int place, StatementWord word, unsigned int *value);
 // The object of each variable, each instance and each caster point found, and the map of each tilemap. Then come the
 // parent of each object, and the values, the caster layers and the points that each object takes from its parent. Then
 // come the variables of each object, those of its parents first. Last comes the check of the casters. The answer is

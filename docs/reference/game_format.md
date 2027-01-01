@@ -37,8 +37,15 @@ A line splits into words as a line of a skeleton does ([the skeleton format](ske
 first word begins with `;`, hold no statement. A number is decimal, with `-` before it where it is below 0, and with `.`
 before its fraction. A truth is `true` or `false`.
 
-The words themselves are in a vocabulary file, `includes/reddo/reddo2d/rulesets/game.rrs`. The program has the number of
-each word, and the vocabulary gives the word for it.
+The language is in a ruleset, `includes/reddo/reddo2d/rulesets/game.rrs`. Each statement has a `record` there, with a
+`row` for each key:
+
+- The row has the word of the key and the kind of its value.
+- `default` is the value that a line with no such key has.
+- `least`, `most` and `whole true` are the limits of a number. The read refuses a number past them.
+- `placed true` is for a word that the statement has by its place, as the width and the height of `view`.
+
+The program has only the numbers of the words. To change a word, a default or a limit, change the ruleset.
 
 ## Places, speeds and turns
 

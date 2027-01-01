@@ -34,55 +34,55 @@ typedef struct Reddo2dGameCfg Reddo2dGameCfg;
 #define REDDO2D_GAME_INDEX(place_) ((place_) & 0xffffffu)
 
 // The values of an object, each in 16.16. A truth is 0 or REDDO2D_FIXED(1)
-#define REDDO2D_OBJECT_DEPTH 0u
-#define REDDO2D_OBJECT_VISIBLE 1u
-#define REDDO2D_OBJECT_SOLID 2u
-#define REDDO2D_OBJECT_IMAGE_SPEED 3u
-#define REDDO2D_OBJECT_IMAGE_XSCALE 4u
-#define REDDO2D_OBJECT_IMAGE_YSCALE 5u
-#define REDDO2D_OBJECT_IMAGE_ALPHA 6u
-#define REDDO2D_OBJECT_HSPEED 7u
-#define REDDO2D_OBJECT_VSPEED 8u
-#define REDDO2D_OBJECT_GRAVITY 9u
-#define REDDO2D_OBJECT_GRAVITY_DIRECTION 10u
-#define REDDO2D_OBJECT_FRICTION 11u
+#define REDDO2D_OBJECT_DEPTH 7u
+#define REDDO2D_OBJECT_VISIBLE 8u
+#define REDDO2D_OBJECT_SOLID 10u
+#define REDDO2D_OBJECT_IMAGE_SPEED 12u
+#define REDDO2D_OBJECT_IMAGE_XSCALE 13u
+#define REDDO2D_OBJECT_IMAGE_YSCALE 14u
+#define REDDO2D_OBJECT_IMAGE_ALPHA 16u
+#define REDDO2D_OBJECT_HSPEED 17u
+#define REDDO2D_OBJECT_VSPEED 18u
+#define REDDO2D_OBJECT_GRAVITY 19u
+#define REDDO2D_OBJECT_GRAVITY_DIRECTION 20u
+#define REDDO2D_OBJECT_FRICTION 21u
 // the width of the box that pushes other instances away, centered on the place of the instance, 0 for none
-#define REDDO2D_OBJECT_PUSHBOX 12u
+#define REDDO2D_OBJECT_PUSHBOX 22u
 // a truth: the root motion of the frames of the sprite moves the instance across, as it moves in Spine
-#define REDDO2D_OBJECT_ROOT_MOTION 13u
+#define REDDO2D_OBJECT_ROOT_MOTION 23u
 // A truth: the live limbs of the sprite are an active ragdoll. Then comes the strength of its drives, the share of the
 // gap that a drive closes in one step. Then comes their damping, a share of the critical damping. The physics
 // constraint of Spine has these names. Last comes the share of the strength that each joint keeps from the joint above
 // it
-#define REDDO2D_OBJECT_RAGDOLL 14u
-#define REDDO2D_OBJECT_STRENGTH 15u
-#define REDDO2D_OBJECT_DAMPING 16u
-#define REDDO2D_OBJECT_FALLOFF 17u
+#define REDDO2D_OBJECT_RAGDOLL 24u
+#define REDDO2D_OBJECT_STRENGTH 25u
+#define REDDO2D_OBJECT_DAMPING 26u
+#define REDDO2D_OBJECT_FALLOFF 27u
 // the mass of each square pixel of the body, as the density of a fixture of GameMaker gives it. A ragdoll takes the
 // mass of each bone from it by the length of the bone
-#define REDDO2D_OBJECT_DENSITY 18u
+#define REDDO2D_OBJECT_DENSITY 28u
 // the most density of an object, which keeps the mass of a bone of 1024 pixels inside 16.16
 #define REDDO2D_DENSITY_MOST 16
 // The contacts of a ragdoll with the tiles and the floor. The static friction and the dynamic friction are each a
 // share of the depth of a contact. The restitution is the share of a speed into a contact that comes back. Last comes
 // the slack, the radians that a joint bends past the range of the frames of its skeleton
-#define REDDO2D_OBJECT_STATIC_FRICTION 19u
-#define REDDO2D_OBJECT_DYNAMIC_FRICTION 20u
-#define REDDO2D_OBJECT_RESTITUTION 21u
-#define REDDO2D_OBJECT_SLACK 22u
+#define REDDO2D_OBJECT_STATIC_FRICTION 29u
+#define REDDO2D_OBJECT_DYNAMIC_FRICTION 30u
+#define REDDO2D_OBJECT_RESTITUTION 31u
+#define REDDO2D_OBJECT_SLACK 32u
 // The place of the light of the object from the place of an instance, across and down. Then the source of the shape
 // that casts a shadow, a code of REDDO2D_CASTER_*. Then the casting option, a code of REDDO2D_CASTING_*. Last comes the
 // alpha cutoff, from 0 to 1. A pixel of the sprite of the caster below it does not keep the shadow off
-#define REDDO2D_OBJECT_LIGHT_X 23u
-#define REDDO2D_OBJECT_LIGHT_Y 24u
-#define REDDO2D_OBJECT_SHADOW_CASTER 25u
-#define REDDO2D_OBJECT_CASTING_OPTION 26u
-#define REDDO2D_OBJECT_ALPHA_CUTOFF 27u
+#define REDDO2D_OBJECT_LIGHT_X 0u
+#define REDDO2D_OBJECT_LIGHT_Y 1u
+#define REDDO2D_OBJECT_SHADOW_CASTER 2u
+#define REDDO2D_OBJECT_CASTING_OPTION 3u
+#define REDDO2D_OBJECT_ALPHA_CUTOFF 4u
 // The trim edge of a caster, the pixels that its shape goes in before it casts, as Unity's Trim Edge does. Then its
 // composite group, a whole number. The casters of one group above 0 cast the outline of their union, as the casters
 // under a Composite Shadow Caster 2D of Unity do. A group of 0 is no group
-#define REDDO2D_OBJECT_TRIM_EDGE 28u
-#define REDDO2D_OBJECT_COMPOSITE 29u
+#define REDDO2D_OBJECT_TRIM_EDGE 5u
+#define REDDO2D_OBJECT_COMPOSITE 6u
 // the rows of the light, the shadow caster and the composite group in the table of keys of an object
 #define REDDO2D_OBJECT_KEY_LIGHT 2u
 #define REDDO2D_OBJECT_KEY_SHADOW_CASTER 8u
@@ -91,19 +91,19 @@ typedef struct Reddo2dGameCfg Reddo2dGameCfg;
 #define REDDO2D_COMPOSITE_MOST 32767
 // The material of the sprite, a code of REDDO2D_MATERIAL_*. Then the tint of the sprite: the bits 0x00rrggbb of a
 // color, outside the 16.16 of the other values. The tint is not in 16.16, and the read of the values leaves it out
-#define REDDO2D_OBJECT_MATERIAL 30u
-#define REDDO2D_OBJECT_IMAGE_BLEND 31u
+#define REDDO2D_OBJECT_MATERIAL 36u
+#define REDDO2D_OBJECT_IMAGE_BLEND 37u
 // the turn of the sprite in degrees, as GameMaker turns: 90 is up
-#define REDDO2D_OBJECT_IMAGE_ANGLE 32u
+#define REDDO2D_OBJECT_IMAGE_ANGLE 15u
 // whether an instance of the object comes active
-#define REDDO2D_OBJECT_ACTIVE 33u
+#define REDDO2D_OBJECT_ACTIVE 9u
 // the least strength of each joint of a ragdoll below the joints on its root, which a limp ragdoll keeps
-#define REDDO2D_OBJECT_TONE 34u
+#define REDDO2D_OBJECT_TONE 33u
 // the place into the scene in pixels, then the thickness about it inside which two instances meet, 0 for all of it
-#define REDDO2D_OBJECT_Z 35u
-#define REDDO2D_OBJECT_THICKNESS 36u
+#define REDDO2D_OBJECT_Z 34u
+#define REDDO2D_OBJECT_THICKNESS 35u
 // whether an instance goes along to the next room
-#define REDDO2D_OBJECT_PERSISTENT 37u
+#define REDDO2D_OBJECT_PERSISTENT 11u
 #define REDDO2D_OBJECT_VALUES 38u
 // the words of the bits that say which values the line of an object gives
 #define REDDO2D_GIVEN_WORDS ((REDDO2D_OBJECT_VALUES + 31u) / 32u)
@@ -172,35 +172,35 @@ typedef struct Reddo2dGameCfg Reddo2dGameCfg;
 // - the alpha of a shadow, a share of its strength.
 // Last are its color, the color of the light in its shadow, and the color of its light in empty space. Each is the bits
 // 0x00rrggbb outside the 16.16 of the other values
-#define REDDO2D_LIGHT_ALPHA 0u
-#define REDDO2D_LIGHT_INTENSITY 1u
-#define REDDO2D_LIGHT_BLEND_STYLE 2u
-#define REDDO2D_LIGHT_ORDER 3u
-#define REDDO2D_LIGHT_OVERLAP 4u
-#define REDDO2D_LIGHT_INNER_RADIUS 5u
-#define REDDO2D_LIGHT_OUTER_RADIUS 6u
-#define REDDO2D_LIGHT_INNER_ANGLE 7u
-#define REDDO2D_LIGHT_OUTER_ANGLE 8u
-#define REDDO2D_LIGHT_DIRECTION 9u
-#define REDDO2D_LIGHT_FALLOFF 10u
-#define REDDO2D_LIGHT_FALLOFF_STRENGTH 11u
-#define REDDO2D_LIGHT_SHADOWS 12u
-#define REDDO2D_LIGHT_SHADOW_STRENGTH 13u
-#define REDDO2D_LIGHT_SHADOW_SOFTNESS 14u
-#define REDDO2D_LIGHT_SHADOW_FALLOFF 15u
-#define REDDO2D_LIGHT_VOLUME 16u
-#define REDDO2D_LIGHT_VOLUME_SHADOW 17u
-#define REDDO2D_LIGHT_NORMALS 18u
-#define REDDO2D_LIGHT_NORMAL_DISTANCE 19u
-#define REDDO2D_LIGHT_SHADOW_LENGTH 20u
-#define REDDO2D_LIGHT_SHADOW_ANGLE 21u
-#define REDDO2D_LIGHT_SHADOW_AIMED 22u
-#define REDDO2D_LIGHT_SHADOW_SIDE_SOFTNESS 23u
-#define REDDO2D_LIGHT_SHADOW_BACK_SOFTNESS 24u
-#define REDDO2D_LIGHT_SHADOW_ALPHA 25u
-#define REDDO2D_LIGHT_COLOR 26u
-#define REDDO2D_LIGHT_SHADOW_COLOR 27u
-#define REDDO2D_LIGHT_VOLUME_COLOR 28u
+#define REDDO2D_LIGHT_ALPHA 1u
+#define REDDO2D_LIGHT_INTENSITY 2u
+#define REDDO2D_LIGHT_BLEND_STYLE 3u
+#define REDDO2D_LIGHT_ORDER 4u
+#define REDDO2D_LIGHT_OVERLAP 5u
+#define REDDO2D_LIGHT_INNER_RADIUS 6u
+#define REDDO2D_LIGHT_OUTER_RADIUS 7u
+#define REDDO2D_LIGHT_INNER_ANGLE 8u
+#define REDDO2D_LIGHT_OUTER_ANGLE 9u
+#define REDDO2D_LIGHT_DIRECTION 10u
+#define REDDO2D_LIGHT_FALLOFF 11u
+#define REDDO2D_LIGHT_FALLOFF_STRENGTH 12u
+#define REDDO2D_LIGHT_SHADOWS 13u
+#define REDDO2D_LIGHT_SHADOW_STRENGTH 14u
+#define REDDO2D_LIGHT_SHADOW_SOFTNESS 15u
+#define REDDO2D_LIGHT_SHADOW_FALLOFF 16u
+#define REDDO2D_LIGHT_VOLUME 23u
+#define REDDO2D_LIGHT_VOLUME_SHADOW 24u
+#define REDDO2D_LIGHT_NORMALS 26u
+#define REDDO2D_LIGHT_NORMAL_DISTANCE 27u
+#define REDDO2D_LIGHT_SHADOW_LENGTH 18u
+#define REDDO2D_LIGHT_SHADOW_ANGLE 19u
+#define REDDO2D_LIGHT_SHADOW_AIMED 28u
+#define REDDO2D_LIGHT_SHADOW_SIDE_SOFTNESS 20u
+#define REDDO2D_LIGHT_SHADOW_BACK_SOFTNESS 21u
+#define REDDO2D_LIGHT_SHADOW_ALPHA 22u
+#define REDDO2D_LIGHT_COLOR 0u
+#define REDDO2D_LIGHT_SHADOW_COLOR 17u
+#define REDDO2D_LIGHT_VOLUME_COLOR 25u
 #define REDDO2D_LIGHT_VALUES 29u
 
 // the number keys of a light at most that name a variable of the object that carries the light

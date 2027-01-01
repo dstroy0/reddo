@@ -75,7 +75,8 @@ static const StatementWords s_negate_words[] = {RULES_TABLE(s_negates)};
 #define RULES_LEAST 16u
 #define RULES_MOST 17u
 #define RULES_WHOLE 18u
-#define RULES_VALUES 19u
+#define RULES_PLACED 19u
+#define RULES_VALUES 20u
 // a row with no `least` or no `most` has this far limit there
 #define RULES_FAR 1.0e300
 #define RULES_DEFAULT 0u
@@ -96,7 +97,8 @@ static const StatementKey s_row_keys[] = {{"negate", RULES_NEGATE, STATEMENT_WOR
                                           {"away", RULES_AWAY, STATEMENT_NUMBER, 0u},
                                           {"least", RULES_LEAST, STATEMENT_NUMBER, 0u},
                                           {"most", RULES_MOST, STATEMENT_NUMBER, 0u},
-                                          {"whole", RULES_WHOLE, STATEMENT_TRUTH, 0u}};
+                                          {"whole", RULES_WHOLE, STATEMENT_TRUTH, 0u},
+                                          {"placed", RULES_PLACED, STATEMENT_TRUTH, 0u}};
 static const StatementKey s_list_keys[] = {{"negate", RULES_NEGATE, STATEMENT_WORD, 0u},
                                            {"scale", RULES_SCALE, STATEMENT_NUMBER, 0u},
                                            {"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u},
@@ -517,6 +519,7 @@ static unsigned int rules_rule_read(Reddo2dRules *rules, const char *text, unsig
     }
     rule.scale = value[RULES_SCALE];
     rule.away = value[RULES_AWAY];
+    rule.placed = (value[RULES_PLACED] != 0.0) ? 1u : 0u;
     rule.limit = (StatementLimit){value[RULES_LEAST], value[RULES_MOST], (value[RULES_WHOLE] != 0.0) ? 1u : 0u};
     rule.mapped = (value[RULES_MAPPED] != 0.0) ? 1u : 0u;
     unsigned int build = 0u;
@@ -801,7 +804,7 @@ static unsigned int rules_keys_put(Reddo2dRules *rules, unsigned int at)
          (each < end) && (rules->rules[each].statement != REDDO2D_RULE_TIMELINE); each += 1u)
     {
         Reddo2dRule *const rule = &rules->rules[each];
-        if (rule->statement != REDDO2D_RULE_ROW)
+        if ((rule->statement != REDDO2D_RULE_ROW) || (rule->placed != 0u))
         {
             continue;
         }

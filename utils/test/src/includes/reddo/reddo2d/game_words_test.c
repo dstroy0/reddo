@@ -80,7 +80,7 @@ static const StatementKey s_light_keys[] = {
     {"alpha", REDDO2D_LIGHT_ALPHA, STATEMENT_BOUND, 0u},
     {"intensity", REDDO2D_LIGHT_INTENSITY, STATEMENT_BOUND, 0u},
     {"layers", 0u, STATEMENT_TEXT, 0u},
-    {"rendering_layers", 3u, STATEMENT_TEXT, 0u},
+    {"rendering_layers", 1u, STATEMENT_TEXT, 0u},
     {"blend_style", REDDO2D_LIGHT_BLEND_STYLE, STATEMENT_BOUND, 0u},
     {"order", REDDO2D_LIGHT_ORDER, STATEMENT_BOUND, 0u},
     {"overlap", REDDO2D_LIGHT_OVERLAP, STATEMENT_WORD, GAME_WORDS_OVERLAP},
@@ -91,8 +91,8 @@ static const StatementKey s_light_keys[] = {
     {"direction", REDDO2D_LIGHT_DIRECTION, STATEMENT_BOUND, 0u},
     {"falloff", REDDO2D_LIGHT_FALLOFF, STATEMENT_BOUND, 0u},
     {"falloff_strength", REDDO2D_LIGHT_FALLOFF_STRENGTH, STATEMENT_BOUND, 0u},
-    {"sprite", 1u, STATEMENT_TEXT, 0u},
-    {"cookie", 2u, STATEMENT_TEXT, 0u},
+    {"sprite", 2u, STATEMENT_TEXT, 0u},
+    {"cookie", 3u, STATEMENT_TEXT, 0u},
     {"shadows", REDDO2D_LIGHT_SHADOWS, STATEMENT_TRUTH, 0u},
     {"shadow_strength", REDDO2D_LIGHT_SHADOW_STRENGTH, STATEMENT_BOUND, 0u},
     {"shadow_softness", REDDO2D_LIGHT_SHADOW_SOFTNESS, STATEMENT_BOUND, 0u},
@@ -217,11 +217,11 @@ static const Reddo2dVerbRow s_verbs[] = {
     {"view.size.set", REDDO2D_VERB_VIEW_SIZE_SET},
     {"wait", REDDO2D_VERB_WAIT}};
 
-// whether the table `table` has the `count` keys at `keys`, each with its place, its type and its words
-static int keys_hold(unsigned int table, const StatementKey *keys, unsigned int count)
+// whether the statement `statement` has the `count` keys at `keys`, each with its place, its type and its words
+static int keys_hold(unsigned int statement, const StatementKey *keys, unsigned int count)
 {
     unsigned int found = 0u;
-    const StatementKey *const read = game_keys(table, &found);
+    const StatementKey *const read = game_keys(statement, &found);
     int holds = found == count;
     for (unsigned int at = 0u; holds && (at < count); at += 1u)
     {
@@ -230,8 +230,8 @@ static int keys_hold(unsigned int table, const StatementKey *keys, unsigned int 
     }
     return holds;
 }
-#define HOLDS(table_, keys_)                                                                                           \
-    keys_hold((table_), (keys_), (unsigned int)(EMBED_SIZEOF(keys_) / EMBED_SIZEOF((keys_)[0])))
+#define HOLDS(statement_, keys_)                                                                                       \
+    keys_hold((statement_), (keys_), (unsigned int)(EMBED_SIZEOF(keys_) / EMBED_SIZEOF((keys_)[0])))
 
 int program_main(int word_count, char **words)
 {
@@ -250,11 +250,39 @@ int program_main(int word_count, char **words)
         }
     }
     check_that(own, "each word of a table reads back as its own number");
-    check_that(HOLDS(GAME_WORDS_OBJECT, s_object_keys), "the keys of an object have their places and types");
-    check_that(HOLDS(GAME_WORDS_INSTANCE, s_instance_keys), "the keys of an instance have their places and types");
-    check_that(HOLDS(GAME_WORDS_LIGHT, s_light_keys), "the keys of a light have their places and types");
-    check_that(HOLDS(GAME_WORDS_TILEMAP, s_tilemap_keys), "the keys of a tilemap have their places and types");
-    check_that(HOLDS(GAME_WORDS_DIALOG, s_dialog_keys), "the keys of a dialog have their places and types");
+    check_that(HOLDS(GAME_STATEMENT_OBJECT, s_object_keys), "the keys of an object have their places and types");
+    check_that(HOLDS(GAME_STATEMENT_INSTANCE, s_instance_keys), "the keys of an instance have their places and types");
+    check_that(HOLDS(GAME_STATEMENT_LIGHT, s_light_keys), "the keys of a light have their places and types");
+    check_that(HOLDS(GAME_STATEMENT_TILEMAP, s_tilemap_keys), "the keys of a tilemap have their places and types");
+    check_that(HOLDS(GAME_STATEMENT_DIALOG, s_dialog_keys), "the keys of a dialog have their places and types");
+    const RulesRecord *const object = game_record(GAME_STATEMENT_OBJECT);
+    check_that((object->defaults[REDDO2D_OBJECT_GRAVITY_DIRECTION] == 270.0) &&
+                   (object->defaults[REDDO2D_OBJECT_STATIC_FRICTION] == 0.8) &&
+                   (object->defaults[REDDO2D_OBJECT_CASTING_OPTION] == (double)REDDO2D_CASTING_CAST) &&
+                   (object->defaults[REDDO2D_OBJECT_IMAGE_BLEND] == 16777215.0),
+               "the defaults of an object are at the places of their values");
+    check_that((object->limits[REDDO2D_OBJECT_DENSITY].most == (double)REDDO2D_DENSITY_MOST) &&
+                   (object->limits[REDDO2D_OBJECT_COMPOSITE].most == (double)REDDO2D_COMPOSITE_MOST) &&
+                   (object->limits[REDDO2D_OBJECT_COMPOSITE].whole == 1u),
+               "the limits of an object are those that the code has room for");
+    const RulesRecord *const light = game_record(GAME_STATEMENT_LIGHT);
+    check_that((light->defaults[REDDO2D_LIGHT_OUTER_RADIUS] == 100.0) &&
+                   (light->defaults[REDDO2D_LIGHT_NORMAL_DISTANCE] == 300.0) &&
+                   (light->limits[REDDO2D_LIGHT_BLEND_STYLE].most == (double)(REDDO2D_STYLES - 1u)),
+               "a light has the values of a new light of Unity");
+    check_that((light->limits[REDDO2D_LIGHT_OUTER_RADIUS].least == 0.0) &&
+                   (light->limits[REDDO2D_LIGHT_OUTER_ANGLE].least == 0.0) &&
+                   (light->limits[REDDO2D_LIGHT_INNER_ANGLE].most == 360.0) &&
+                   (light->limits[REDDO2D_LIGHT_ORDER].whole == 1u),
+               "the limits of a light are those that its draw keeps a variable to");
+    const RulesRecord *const tilemap = game_record(GAME_STATEMENT_TILEMAP);
+    check_that(tilemap->defaults[REDDO2D_TILEMAP_SORT_ORDER] == (double)REDDO2D_SORT_TOP_LEFT,
+               "a tilemap draws from its top left");
+    const RulesRecord *const view = game_record(GAME_STATEMENT_VIEW);
+    check_that((view->count == 0u) && (view->placed_count == 2u) &&
+                   statement_word_is(game_word(view->placed[1]), "height") &&
+                   (view->placed_limits[1].most == (double)REDDO2D_VIEW_MOST),
+               "a view has its width and its height by their place, and no key");
     const Reddo2dVerbRow *const verbs = game_verbs();
     int coded = (EMBED_SIZEOF(s_verbs) / EMBED_SIZEOF(s_verbs[0])) == GAME_VERBS;
     for (unsigned int at = 0u; coded && (at < GAME_VERBS); at += 1u)

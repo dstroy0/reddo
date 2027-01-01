@@ -489,7 +489,8 @@ static void lights_checked(void)
                    (wall->value[REDDO2D_OBJECT_SHADOW_CASTER] == REDDO2D_FIXED(REDDO2D_CASTER_SPRITE_RENDERER)),
                "an object with no light has none");
     check_that((wall->value[REDDO2D_OBJECT_CASTING_OPTION] == REDDO2D_FIXED(REDDO2D_CASTING_CAST)) &&
-                   (wall->value[REDDO2D_OBJECT_ALPHA_CUTOFF] == (REDDO2D_FIXED(1) / 10)) &&
+                   // a default goes to the nearest 16.16, as the same number in a file does
+                   (wall->value[REDDO2D_OBJECT_ALPHA_CUTOFF] == ((REDDO2D_FIXED(1) + 5) / 10)) &&
                    (wall->caster_layers == 0xFu) && (wall->caster_points == 0u) &&
                    (wall->value[REDDO2D_OBJECT_TRIM_EDGE] == 0) && (wall->value[REDDO2D_OBJECT_COMPOSITE] == 0),
                "a caster that gives no options casts, cuts at an alpha of 0.1 and shadows each layer, as Unity's do");

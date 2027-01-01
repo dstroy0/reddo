@@ -15,6 +15,7 @@
 //   `or <member>`, `always true` and `given true`.
 // - A row of the kind `number` or `bound` takes `least <number>`, `most <number>` and `whole true`, the limits of its
 //   value in a text. A `bound` is a number, or the name of a variable that has it.
+// - A row with `placed true` is a word that a statement has by its place, with no key before it.
 // - `list <member> <key>` with `negate odd` and `scale <number>`.
 // - A row, a list and a field take `nonessential true` for a value that only the editor of the other program reads.
 // - A row with `always true` takes `until <build>`, where only a build below that one has the row each time.
@@ -313,6 +314,8 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 // `limit` has the `least`, the `most` and the `whole` of the number of a row. With no limit, a row takes each
 // number.
 //
+// `placed` is 1 for a word by its place, which is no key and has no value among those of the record.
+//
 // `type` is the STATEMENT_* of the value of a row, and `table` is the table of its words. `place` is the place of
 // that value among the values or the texts of its record
 typedef struct
@@ -335,6 +338,7 @@ typedef struct
     unsigned int type;
     unsigned int table;
     unsigned int place;
+    unsigned int placed;
     double fallback;
     double away;
     double scale;

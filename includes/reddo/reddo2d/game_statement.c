@@ -7,59 +7,7 @@
 #include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "game_internal.h"
-#include "graphics/font/font_program.h"
 #include "memoria_operor/memoria_operor.h"
-
-// The values of an object with no parent, in 16.16: visible, an image speed of 1, a scale of 1, full opacity, and a
-// gravity that goes down. An object has no pushbox, and its root motion and its ragdoll are off. The drives of a
-// ragdoll close a quarter of their gap in each step and have the critical damping. Each joint keeps half of the
-// strength of the joint above it.
-//
-// The density is half a mass for each square pixel, as GameMaker gives a fixture. A contact holds by a static friction
-// of 0.8, rubs by a dynamic friction of 0.5, and gives back a tenth of its speed. A joint bends 0.26 radians past its
-// frames, and a limp one keeps 1/64 of the strength. Its light is at its place, and it has no shadow caster.
-//
-// A caster casts its shadow and cuts at an alpha of 0.1, as a Shadow Caster 2D of Unity does. It has no trim edge and
-// no composite group. The sprite is lit, the tint is white, and the sprite has no turn. An instance comes active,
-// at the front of the scene, and it meets each other at any place in depth. It goes with its room
-static const embed_i32 s_object_defaults[REDDO2D_OBJECT_VALUES] = {0,
-                                                                   REDDO2D_FIXED(1),
-                                                                   0,
-                                                                   REDDO2D_FIXED(1),
-                                                                   REDDO2D_FIXED(1),
-                                                                   REDDO2D_FIXED(1),
-                                                                   REDDO2D_FIXED(1),
-                                                                   0,
-                                                                   0,
-                                                                   0,
-                                                                   REDDO2D_FIXED(270),
-                                                                   0,
-                                                                   0,
-                                                                   0,
-                                                                   0,
-                                                                   REDDO2D_FIXED(1) / 4,
-                                                                   REDDO2D_FIXED(1),
-                                                                   REDDO2D_FIXED(1) / 2,
-                                                                   REDDO2D_FIXED(1) / 2,
-                                                                   (REDDO2D_FIXED(1) * 4) / 5,
-                                                                   REDDO2D_FIXED(1) / 2,
-                                                                   REDDO2D_FIXED(1) / 10,
-                                                                   (REDDO2D_FIXED(1) * 26) / 100,
-                                                                   0,
-                                                                   0,
-                                                                   0,
-                                                                   REDDO2D_FIXED(REDDO2D_CASTING_CAST),
-                                                                   REDDO2D_FIXED(1) / 10,
-                                                                   0,
-                                                                   0,
-                                                                   REDDO2D_FIXED(REDDO2D_MATERIAL_LIT),
-                                                                   0x00ffffff,
-                                                                   0,
-                                                                   REDDO2D_FIXED(1),
-                                                                   REDDO2D_FIXED(1) / 64,
-                                                                   0,
-                                                                   0,
-                                                                   0};
 
 unsigned int game_whole(StatementWord word, double low, double high, unsigned int *value)
 {
@@ -76,6 +24,12 @@ unsigned int game_whole(StatementWord word, double low, double high, unsigned in
     // a whole number from `low` to `high` lies inside 32 bits
     *value = (unsigned int)number;
     return REDDO2D_READ;
+}
+
+unsigned int game_placed_whole(unsigned int statement, unsigned int place, StatementWord word, unsigned int *value)
+{
+    const StatementLimit *const limit = &game_record(statement)->placed_limits[place];
+    return game_whole(word, limit->least, limit->most, value);
 }
 
 // An atlas or a map: its name and its path into the next record of `files`. The answer is REDDO2D_READ, or a refusal
@@ -156,49 +110,20 @@ static unsigned int game_font_read(const GameRead *read, const StatementWord *wo
     }
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = game->font, .src = words[1].text, .bytes = words[1].length);
     game->font_line = read->line;
-    return game_whole(words[2], (double)FONT_PROGRAM_PIXELS_MIN, (double)FONT_PROGRAM_PIXELS_MAX, &game->font_size);
+    return game_placed_whole(GAME_STATEMENT_FONT, 1u, words[2], &game->font_size);
 }
 
-// The values of the keys that an object gives, as the read of the keys put them in `number`, put in 16.16. A scale and
-// a turn are each number of 16.16. An opacity, a strength, a damping, a falloff, a tone, an alpha cutoff, a friction
-// and a restitution are from 0 to 1. A pushbox and a thickness are not below 0. A density is from 0 to
-// REDDO2D_DENSITY_MOST, and a slack from 0 to pi. The answer is REDDO2D_READ, or REDDO2D_RANGE
-static unsigned int game_object_values(Reddo2dObject *object, const double *number)
+// The `number` of each value of an object put into `value`, in 16.16. The tint keeps its bits, as a color of 6 hex
+// digits is below 2 to the power 24. The answer is REDDO2D_READ, or REDDO2D_RANGE for a number past 16.16
+static unsigned int game_object_values(const double *number, embed_i32 *value)
 {
     unsigned int answer = REDDO2D_READ;
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < REDDO2D_OBJECT_VALUES); at += 1u)
     {
-        const int fixed = game_given(object, at) && (at != REDDO2D_OBJECT_IMAGE_BLEND);
-        answer = fixed ? statement_fixed(number[at], &object->value[at]) : REDDO2D_READ;
+        answer = (at != REDDO2D_OBJECT_IMAGE_BLEND) ? statement_fixed(number[at], &value[at]) : REDDO2D_READ;
     }
-    // a color of 6 hex digits is below 2 to the power 24, and it keeps its bits
-    object->value[REDDO2D_OBJECT_IMAGE_BLEND] =
-        game_given(object, REDDO2D_OBJECT_IMAGE_BLEND) ? (embed_i32)number[REDDO2D_OBJECT_IMAGE_BLEND] : 0;
-    const double alpha = number[REDDO2D_OBJECT_IMAGE_ALPHA];
-    const int pushes = (number[REDDO2D_OBJECT_PUSHBOX] >= 0.0) && (number[REDDO2D_OBJECT_THICKNESS] >= 0.0);
-    const double strength = number[REDDO2D_OBJECT_STRENGTH];
-    const double damping = number[REDDO2D_OBJECT_DAMPING];
-    const double falloff = number[REDDO2D_OBJECT_FALLOFF];
-    const double density = number[REDDO2D_OBJECT_DENSITY];
-    const double cutoff = number[REDDO2D_OBJECT_ALPHA_CUTOFF];
-    const int shares = (alpha >= 0.0) && (alpha <= 1.0) && (strength >= 0.0) && (strength <= 1.0) && (damping >= 0.0) &&
-                       (damping <= 1.0) && (falloff >= 0.0) && (falloff <= 1.0) && (cutoff >= 0.0) && (cutoff <= 1.0);
-    const int weighs = (density >= 0.0) && (density <= (double)REDDO2D_DENSITY_MOST);
-    int contacts = 1;
-    for (unsigned int at = REDDO2D_OBJECT_STATIC_FRICTION; at <= REDDO2D_OBJECT_RESTITUTION; at += 1u)
-    {
-        contacts = contacts && (number[at] >= 0.0) && (number[at] <= 1.0);
-    }
-    const double slack = number[REDDO2D_OBJECT_SLACK];
-    const double tone = number[REDDO2D_OBJECT_TONE];
-    const int bends = (slack >= 0.0) && (slack <= 3.14159265358979) && (tone >= 0.0) && (tone <= 1.0);
-    const double group = number[REDDO2D_OBJECT_COMPOSITE];
-    // a group from 0 to REDDO2D_COMPOSITE_MOST holds in an embed_i32, and the cast drops no part of a whole number
-    const int groups =
-        (group >= 0.0) && (group <= (double)REDDO2D_COMPOSITE_MOST) && ((double)(embed_i32)group == group);
-    const int trims = number[REDDO2D_OBJECT_TRIM_EDGE] >= 0.0;
-    const int fits = pushes && shares && weighs && contacts && bends && groups && trims;
-    return ((answer == REDDO2D_READ) && !fits) ? REDDO2D_RANGE : answer;
+    value[REDDO2D_OBJECT_IMAGE_BLEND] = (embed_i32)number[REDDO2D_OBJECT_IMAGE_BLEND];
+    return answer;
 }
 
 // An object: its chain and its keys, and `at`, the place of its line in the text. The answer is REDDO2D_READ, or a
@@ -229,14 +154,13 @@ static unsigned int game_object_read(const GameRead *read, const StatementWord *
     {
         return REDDO2D_UNKNOWN;
     }
-    double number[REDDO2D_OBJECT_VALUES] = {
-        0.0, 1.0, 0.0, 1.0,  1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 270.0, 0.0, 0.0,        0.0, 0.0, 0.25,     1.0, 0.5, 0.5,
-        0.8, 0.5, 0.1, 0.26, 0.0, 0.0, 0.0, 1.0, 0.1, 0.0, 0.0,   0.0, 16777215.0, 0.0, 1.0, 0.015625, 0.0, 0.0, 0.0};
-    unsigned int text[12] = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
-    unsigned int keys_count = 0u;
-    const StatementKey *const keys = game_object_keys(&keys_count);
-    StatementRecord record = statement_record(keys, keys_count, number, object->given);
+    const RulesRecord *const ruled = game_record(GAME_STATEMENT_OBJECT);
+    double number[REDDO2D_OBJECT_VALUES];
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = number, .src = ruled->defaults, .bytes = EMBED_SIZEOF(number));
+    unsigned int text[2u * GAME_OBJECT_TEXTS] = {0u};
+    StatementRecord record = statement_record(ruled->keys, ruled->count, number, object->given);
     record.text = text;
+    record.limits = ruled->limits;
     answer = statement_keys_read(read->text, game_words(0u), words + 2u, count - 2u, &record);
     char *const names[3] = {object->sprite, object->mask, object->light};
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < 3u); at += 1u)
@@ -255,7 +179,7 @@ static unsigned int game_object_read(const GameRead *read, const StatementWord *
     answer = ((answer == REDDO2D_READ) && (text[11] != 0u))
                  ? statement_name_set(object->skin, (StatementWord){read->text + text[10], text[11]})
                  : answer;
-    answer = (answer == REDDO2D_READ) ? game_object_values(object, number) : answer;
+    answer = (answer == REDDO2D_READ) ? game_object_values(number, object->value) : answer;
     object->lamp = REDDO2D_NONE;
     object->parent = REDDO2D_NONE;
     object->line = read->line;
@@ -298,10 +222,10 @@ static unsigned int game_variable_read(const GameRead *read, const StatementWord
     return answer;
 }
 
-// The number of a head statement of one number, from `low` to `high`, into `value` in 16.16. A value that is not 0
-// comes from a line before it. The answer is REDDO2D_READ, REDDO2D_WORD_COUNT, REDDO2D_NUMBER, REDDO2D_RANGE or
-// REDDO2D_TWICE
-static unsigned int game_scale_read(const StatementWord *words, unsigned int count, double low, double high,
+// The number of the head statement `statement` of one number into `value` in 16.16. The ruleset has its limits. A value
+// that is not 0 comes from a line before it. The answer is REDDO2D_READ, REDDO2D_WORD_COUNT, REDDO2D_NUMBER,
+// REDDO2D_RANGE or REDDO2D_TWICE
+static unsigned int game_scale_read(const StatementWord *words, unsigned int count, unsigned int statement,
                                     embed_i32 *value)
 {
     if (count != 2u)
@@ -312,9 +236,10 @@ static unsigned int game_scale_read(const StatementWord *words, unsigned int cou
     {
         return REDDO2D_TWICE;
     }
+    const StatementLimit *const limit = game_record(statement)->placed_limits;
     double number = 0.0;
     unsigned int answer = statement_number(words[1], &number);
-    answer = ((answer == REDDO2D_READ) && ((number < low) || (number > high))) ? REDDO2D_RANGE : answer;
+    answer = ((answer == REDDO2D_READ) && ((number < limit->least) || (number > limit->most))) ? REDDO2D_RANGE : answer;
     return (answer == REDDO2D_READ) ? statement_fixed(number, value) : answer;
 }
 
@@ -368,13 +293,13 @@ unsigned int game_statement_read(GameRead *read, const StatementWord *words, uns
     switch (statement)
     {
     case GAME_STATEMENT_VIEW: {
-        unsigned int answer = (count == 3u) ? game_whole(words[1], 1.0, (double)REDDO2D_VIEW_MOST, &game->view_width)
+        unsigned int answer = (count == 3u) ? game_placed_whole(GAME_STATEMENT_VIEW, 0u, words[1], &game->view_width)
                                             : REDDO2D_WORD_COUNT;
-        return (answer == REDDO2D_READ) ? game_whole(words[2], 1.0, (double)REDDO2D_VIEW_MOST, &game->view_height)
+        return (answer == REDDO2D_READ) ? game_placed_whole(GAME_STATEMENT_VIEW, 1u, words[2], &game->view_height)
                                         : answer;
     }
     case GAME_STATEMENT_SPEED:
-        return (count == 2u) ? game_whole(words[1], 1.0, 240.0, &game->speed) : REDDO2D_WORD_COUNT;
+        return (count == 2u) ? game_placed_whole(GAME_STATEMENT_SPEED, 0u, words[1], &game->speed) : REDDO2D_WORD_COUNT;
     case GAME_STATEMENT_ATLAS:
         return game_atlas_read(read, words, count);
     case GAME_STATEMENT_MAP:
@@ -408,11 +333,10 @@ unsigned int game_statement_read(GameRead *read, const StatementWord *words, uns
     case GAME_STATEMENT_DIALOG:
         return game_dialog_look_read(read, words, count);
     case GAME_STATEMENT_HDR_SCALE:
-        return game_head_kept(read, REDDO2D_HEAD_HDR, at,
-                              game_scale_read(words, count, 1.0, 32767.0, &game->hdr_scale));
+        return game_head_kept(read, REDDO2D_HEAD_HDR, at, game_scale_read(words, count, statement, &game->hdr_scale));
     case GAME_STATEMENT_LIGHT_SCALE:
         return game_head_kept(read, REDDO2D_HEAD_LIGHT_SCALE, at,
-                              game_scale_read(words, count, 0.0625, 1.0, &game->light_scale));
+                              game_scale_read(words, count, statement, &game->light_scale));
     case GAME_STATEMENT_CROP:
         return game_word_read(read, REDDO2D_HEAD_CROP, at, words, count, game_words(GAME_WORDS_CROP),
                               &game->crop_frame);
@@ -484,7 +408,10 @@ static unsigned int game_object_parented(Reddo2dGame *game, unsigned int at)
         return REDDO2D_NAME_UNKNOWN;
     }
     object->parent = parented ? REDDO2D_GAME_INDEX(place) : REDDO2D_NONE;
-    const embed_i32 *const from = parented ? game->objects[object->parent].value : s_object_defaults;
+    embed_i32 plain[REDDO2D_OBJECT_VALUES];
+    // each default of the ruleset is inside 16.16
+    (void)game_object_values(game_record(GAME_STATEMENT_OBJECT)->defaults, plain);
+    const embed_i32 *const from = parented ? game->objects[object->parent].value : plain;
     for (unsigned int value = 0u; value < REDDO2D_OBJECT_VALUES; value += 1u)
     {
         object->value[value] = game_given(object, value) ? object->value[value] : from[value];

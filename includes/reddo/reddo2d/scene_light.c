@@ -17,6 +17,7 @@
 // composite group cast the outline of their union. A tile with the flag `shadow` gives each side of its cell that no
 // other such tile covers. The grid of the map gives those sides (map_grid.h)
 #include "base/arith/arith.h"
+#include "game_internal.h"
 #include "map_grid.h"
 #include "memoria_operor/memoria_operor.h"
 #include "scene_internal.h"
@@ -276,20 +277,15 @@ static void light_cookie_put(const LightGather *gather, unsigned int index, embe
     box[3] = lamp->top + lamp->high;
 }
 
-// The least and the most of each value of a light in 16.16, as the read of a light holds them. A value that names a
-// variable keeps to them in the draw. The inner radius and the inner angle also keep to their outer values
-static const embed_i32 s_value_range[REDDO2D_LIGHT_VALUES][2] = {
-    {0, REDDO2D_FIXED(1)},     {0, LIGHT_MOST},           {0, REDDO2D_FIXED(REDDO2D_STYLES - 1u)},
-    {LIGHT_LEAST, LIGHT_MOST}, {LIGHT_LEAST, LIGHT_MOST}, {0, LIGHT_MOST},
-    {0, LIGHT_MOST},           {0, REDDO2D_FIXED(360)},   {0, REDDO2D_FIXED(360)},
-    {LIGHT_LEAST, LIGHT_MOST}, {0, LIGHT_MOST},           {0, REDDO2D_FIXED(1)},
-    {LIGHT_LEAST, LIGHT_MOST}, {0, REDDO2D_FIXED(1)},     {0, REDDO2D_FIXED(1)},
-    {0, REDDO2D_FIXED(1)},     {0, REDDO2D_FIXED(1)},     {0, REDDO2D_FIXED(1)},
-    {LIGHT_LEAST, LIGHT_MOST}, {0, LIGHT_MOST},           {0, LIGHT_MOST},
-    {LIGHT_LEAST, LIGHT_MOST}, {LIGHT_LEAST, LIGHT_MOST}, {0, REDDO2D_FIXED(1)},
-    {0, REDDO2D_FIXED(1)},     {0, REDDO2D_FIXED(1)},     {LIGHT_LEAST, LIGHT_MOST},
-    {LIGHT_LEAST, LIGHT_MOST}, {LIGHT_LEAST, LIGHT_MOST},
-};
+// The limit `number` of the ruleset in 16.16. A limit past the range of 16.16 is the end of that range
+static embed_i32 light_limit(double number)
+{
+    if (number <= -32768.0)
+    {
+        return LIGHT_LEAST;
+    }
+    return (number >= 32768.0) ? LIGHT_MOST : (embed_i32)(number * 65536.0);
+}
 
 // the value `value` kept from `least` to `most`
 static embed_i32 light_kept(embed_i32 value, embed_i32 least, embed_i32 most)
@@ -298,8 +294,9 @@ static embed_i32 light_kept(embed_i32 value, embed_i32 least, embed_i32 most)
 }
 
 // The values of the light of the object of the row `row` into `value`. Each key that names a variable takes that
-// variable of the row, kept to the range of the key. A blend style and an order take the whole part. The answer is
-// `value`, or the values of the light where no key names a variable
+// variable of the row, kept to the limits of the key in the ruleset. A whole number takes the whole part. The inner
+// radius and the inner angle also keep to their outer values. The answer is `value`, or the values of the light where
+// no key names a variable
 static const embed_i32 *light_bound(const Reddo2dWorld *world, unsigned int row, const Reddo2dObject *object,
                                     embed_i32 value[REDDO2D_LIGHT_VALUES])
 {
@@ -309,15 +306,15 @@ static const embed_i32 *light_bound(const Reddo2dWorld *world, unsigned int row,
         return light->value;
     }
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = value, .src = light->value, .bytes = EMBED_SIZEOF(light->value));
+    const StatementLimit *const limits = game_record(GAME_STATEMENT_LIGHT)->limits;
     for (unsigned int bind = 0u; bind < light->binds; bind += 1u)
     {
         const unsigned int key = light->bound_key[bind];
         const embed_i32 read = EMBED_CALL(reddo2d_world.value, Reddo2dWorldCfg, .world_read = world, .row = row,
                                           .variable = object->light_variable[bind]);
-        const int whole = (key == REDDO2D_LIGHT_BLEND_STYLE) || (key == REDDO2D_LIGHT_ORDER);
         // the mask takes the fraction off, toward the least, as a floor does
-        const embed_i32 taken = whole ? (embed_i32)((embed_u32)read & ~(embed_u32)0xffffu) : read;
-        value[key] = light_kept(taken, s_value_range[key][0], s_value_range[key][1]);
+        const embed_i32 taken = (limits[key].whole != 0u) ? (embed_i32)((embed_u32)read & ~(embed_u32)0xffffu) : read;
+        value[key] = light_kept(taken, light_limit(limits[key].least), light_limit(limits[key].most));
     }
     value[REDDO2D_LIGHT_INNER_RADIUS] =
         light_kept(value[REDDO2D_LIGHT_INNER_RADIUS], 0, value[REDDO2D_LIGHT_OUTER_RADIUS]);

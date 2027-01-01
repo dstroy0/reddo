@@ -6,55 +6,51 @@
 #ifndef REDDO2D_GAME_WORDS_H
 #define REDDO2D_GAME_WORDS_H
 #include "chain.h"
+#include "rules_words.h"
 #include "statement.h"
 
 // The tables of words, in the order of the ruleset, whose notes tell the order of the words of each
-#define GAME_WORDS_STATEMENT 0u
-#define GAME_WORDS_KEPT 1u
-#define GAME_WORDS_OBJECT 2u
-#define GAME_WORDS_INSTANCE 3u
-#define GAME_WORDS_LIGHT 4u
-#define GAME_WORDS_TILEMAP 5u
-#define GAME_WORDS_DIALOG 6u
-#define GAME_WORDS_STYLE 7u
-#define GAME_WORDS_PLACE 8u
-#define GAME_WORDS_CASTER 9u
-#define GAME_WORDS_CASTING 10u
-#define GAME_WORDS_MATERIAL 11u
-#define GAME_WORDS_CROP 12u
-#define GAME_WORDS_SNAPPING 13u
-#define GAME_WORDS_FILTER 14u
-#define GAME_WORDS_LIGHT_KIND 15u
-#define GAME_WORDS_LAYER 16u
-#define GAME_WORDS_OVERLAP 17u
-#define GAME_WORDS_NORMALS 18u
-#define GAME_WORDS_STYLE_MODE 19u
-#define GAME_WORDS_CHANNEL 20u
-#define GAME_WORDS_SORT_ORDER 21u
-#define GAME_WORDS_CHUNK_BOUNDS 22u
-#define GAME_WORDS_TILEMAP_MODE 23u
-#define GAME_WORDS_VERB 24u
-#define GAME_WORDS_VARIABLE 25u
-#define GAME_WORDS_EVENT 26u
-#define GAME_WORDS_STATE 27u
-#define GAME_WORDS_EASE 28u
-#define GAME_WORDS_ORIGIN 29u
-#define GAME_WORDS_BLEND 30u
-#define GAME_WORDS_WEATHER 31u
-#define GAME_WORDS_WAY 32u
-#define GAME_WORDS_FLOW 33u
-#define GAME_WORDS_WINDOW_PLACE 34u
-#define GAME_WORDS_WINDOW_SIDE 35u
-#define GAME_WORDS_WINDOW_BACK 36u
-#define GAME_WORDS_TARGET 37u
-#define GAME_WORDS_FRONT 38u
-#define GAME_WORDS_END 39u
-#define GAME_WORDS_OPTION 40u
-#define GAME_WORDS_DIALOG_KEY 41u
-#define GAME_WORDS_FACING 42u
-#define GAME_WORDS_TILE_FLAG 43u
-#define GAME_WORDS_UNIT 44u
-#define GAME_WORDS 45u
+#define GAME_WORDS_KEPT 0u
+#define GAME_WORDS_CASTER 1u
+#define GAME_WORDS_CASTING 2u
+#define GAME_WORDS_MATERIAL 3u
+#define GAME_WORDS_CROP 4u
+#define GAME_WORDS_SNAPPING 5u
+#define GAME_WORDS_FILTER 6u
+#define GAME_WORDS_LIGHT_KIND 7u
+#define GAME_WORDS_LAYER 8u
+#define GAME_WORDS_OVERLAP 9u
+#define GAME_WORDS_NORMALS 10u
+#define GAME_WORDS_STYLE_MODE 11u
+#define GAME_WORDS_CHANNEL 12u
+#define GAME_WORDS_SORT_ORDER 13u
+#define GAME_WORDS_CHUNK_BOUNDS 14u
+#define GAME_WORDS_TILEMAP_MODE 15u
+#define GAME_WORDS_VERB 16u
+#define GAME_WORDS_VARIABLE 17u
+#define GAME_WORDS_EVENT 18u
+#define GAME_WORDS_STATE 19u
+#define GAME_WORDS_EASE 20u
+#define GAME_WORDS_ORIGIN 21u
+#define GAME_WORDS_BLEND 22u
+#define GAME_WORDS_WEATHER 23u
+#define GAME_WORDS_WAY 24u
+#define GAME_WORDS_FLOW 25u
+#define GAME_WORDS_WINDOW_PLACE 26u
+#define GAME_WORDS_WINDOW_SIDE 27u
+#define GAME_WORDS_WINDOW_BACK 28u
+#define GAME_WORDS_TARGET 29u
+#define GAME_WORDS_FRONT 30u
+#define GAME_WORDS_END 31u
+#define GAME_WORDS_OPTION 32u
+#define GAME_WORDS_DIALOG_KEY 33u
+#define GAME_WORDS_FACING 34u
+#define GAME_WORDS_TILE_FLAG 35u
+#define GAME_WORDS_UNIT 36u
+#define GAME_WORDS_TABLES 37u
+// the first word of each statement, which its record has
+#define GAME_WORDS_STATEMENT 37u
+#define GAME_WORDS 38u
 
 // the words of the table GAME_WORDS_OPTION
 #define GAME_OPTION_VOLUME 0u
@@ -76,7 +72,7 @@
 #define GAME_OPTION_PLUGIN 16u
 #define GAME_OPTIONS 17u
 
-// the keys of a blend style after its mode, by their place in the table GAME_WORDS_STYLE
+// the keys of a blend style after its mode, by their place among its keys
 #define GAME_STYLE_MASK 0u
 #define GAME_STYLE_INVERTED 1u
 
@@ -98,9 +94,10 @@ const StatementWords *game_words(unsigned int table);
 const char *game_word_at(unsigned int table, unsigned int code);
 // whether `word` is the word at `code` of the table `table`
 int game_word_is(StatementWord word, unsigned int table, unsigned int code);
-// The keys of a statement, with their count into `count`. `table` is the table of their words, from GAME_WORDS_OBJECT
-// to GAME_WORDS_STYLE. The table of a key of a word is a GAME_WORDS_*
-const StatementKey *game_keys(unsigned int table, unsigned int *count);
+// the statement `statement`, a GAME_STATEMENT_*, as the ruleset has it. With no ruleset it has no key
+const RulesRecord *game_record(unsigned int statement);
+// The keys of the statement `statement`, with their count into `count`. The table of a key of a word is a GAME_WORDS_*
+const StatementKey *game_keys(unsigned int statement, unsigned int *count);
 // the rows of the verbs, GAME_VERBS of them in the order of their bytes
 const Reddo2dVerbRow *game_verbs(void);
 // the name of the key `key` of a dialog, which fills the bytes of the key of a rule
