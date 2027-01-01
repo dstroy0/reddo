@@ -33,6 +33,10 @@
 //   `path <template>`, `given true`, `print <layout>` and `other <layout>`. The members are in the order of the file.
 //   One with `given true` can be away. `other` is its layout in a variant of the file that has the bit `bit <number>`.
 //
+// A ruleset for the commands of another program has blocks of lines (rpgmaker_rule.c). `begin` opens a block, and `end`
+// closes it. Each line of a block has blanks before it, and it is a line of a `.game`. Its names of a row take the
+// value of that row. `begin <key> <value>...` is a block for a command whose rows have those values.
+//
 // A format with a binary has its bytes in records of the name `bytes`, and `at` is then the name of the record whose
 // bytes they are. The statements of such a record are these, and the ruleset of Spine 4.3 gives what each word means:
 // - `field <member> <form>` with `when <bits>`, `with <member>`, `in <record>`, `default <value>`, `first false`,
@@ -68,6 +72,9 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_RULE_FLAG 9u
 #define REDDO2D_RULE_CODE 10u
 #define REDDO2D_RULE_MEMBER 13u
+#define REDDO2D_RULE_BEGIN 14u
+#define REDDO2D_RULE_END 15u
+#define REDDO2D_RULE_LINE 16u
 
 // The kinds of a member of a JSON file, in the order of their words. A value goes on the line of its object. An object
 // and a list have a body, and the members of a flat object go with those of the object that holds it. Rows are numbers,
@@ -238,6 +245,25 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_RULE_BONES 8u
 #define REDDO2D_RULE_NAMES 9u
 #define REDDO2D_RULE_ANIMATION 10u
+// The kinds of a value of a command, in the order of their words. The head of rpgmaker_event.rrs tells what each gives
+#define REDDO2D_RULE_SWITCH 11u
+#define REDDO2D_RULE_VARIABLE 12u
+#define REDDO2D_RULE_SELF 13u
+#define REDDO2D_RULE_OBJECT 14u
+#define REDDO2D_RULE_CELLS 15u
+#define REDDO2D_RULE_PERCENT 16u
+#define REDDO2D_RULE_ALPHA 17u
+#define REDDO2D_RULE_SPEED 18u
+#define REDDO2D_RULE_PAUSE 19u
+#define REDDO2D_RULE_TURN 20u
+#define REDDO2D_RULE_NUMBERS 21u
+#define REDDO2D_RULE_RGBA 22u
+#define REDDO2D_RULE_QUOTE 23u
+#define REDDO2D_RULE_LABEL 24u
+#define REDDO2D_RULE_MAP 25u
+#define REDDO2D_RULE_COMMON 26u
+#define REDDO2D_RULE_BGM 27u
+#define REDDO2D_RULE_PICTURES 33u
 
 // What changes its sign: nothing, the value of a row, or the numbers at the odd places of a list
 #define REDDO2D_RULE_KEPT 0u
@@ -267,6 +293,9 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 //
 // A member of a JSON file has its layouts in `first` and `apart`. `from` is its `same`, `columns` or `path`, and
 // `mapped` is 1 for `same`. `other` is its `in`, and `until` is 1 for a default in quotes.
+//
+// `body` is a line of a block, or the names and the values of a `begin`. It lies in the text of the ruleset, and the
+// caller keeps that text as long as the rules.
 //
 // `type` is the STATEMENT_* of the value of a row, and `table` is the table of its words. `place` is the place of
 // that value among the values or the texts of its record
@@ -301,6 +330,7 @@ typedef struct
     char fallback_word[REDDO2D_RULE_BYTES];
     char from[REDDO2D_RULE_BYTES];
     char other[REDDO2D_RULE_BYTES];
+    StatementWord body;
 } Reddo2dRule;
 
 // A record: its name, the member of the file that holds it, the word of its type, and the second name of that member.
@@ -326,7 +356,7 @@ typedef struct
 // A ruleset as the read gives it: its name, its version, and its two tables, each with its count and its room.
 // `layout_columns` and `layout_members` are the counts of its `layout`, 0 for none. `before_name` is the
 // ruleset of the builds below `before`, empty for none. `uncounted` is 1 for `handles none`. `typed` and `print` are
-// those of a JSON file.
+// those of a JSON file. `open` is the line of the `begin` that the read is inside of, 0 for none.
 //
 // Then comes what a read of statements takes from the rows of each record (statement.h). `keys` has a key for each row
 // before the first timeline of its record, and one more for the second name of its member. `defaults` has
@@ -345,6 +375,7 @@ typedef struct
     unsigned int layout_columns;
     unsigned int layout_members;
     unsigned int uncounted;
+    unsigned int open;
     char typed[REDDO2D_RULE_BYTES];
     double print[REDDO2D_PRINT_VALUES];
     unsigned int before;
@@ -381,6 +412,7 @@ void reddo2d_rules_laid(const Reddo2dRulesCfg *args);
 // - REDDO2D_NO_HEAD for a first line that is not `rrs 1`, a file with no name or no version, and a rule before the
 //   first record.
 // - REDDO2D_UNKNOWN for a statement, a kind or a key that this file does not give.
+// - REDDO2D_BLOCK for an `end` with no `begin`, and for a `begin` whose `end` does not come.
 // - REDDO2D_WORD_COUNT for a statement with too few words, and REDDO2D_NUMBER for a value that does not read.
 // - REDDO2D_TEXT_LONG for a word past REDDO2D_RULE_BYTES.
 // - REDDO2D_TWICE for a second rule of one key, or of one member with no key, in one record or one timeline.

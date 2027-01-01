@@ -1,0 +1,415 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// rpgmaker_event.c: the walk over the events of a map. It goes through the pages of each event and their commands. For
+// each of them it puts out the record of the ruleset (rpgmaker_rule.c).
+//
+// The walk itself knows three commands, as they take more than their own parameters. A message has its texts in the
+// commands after it. A choice has its branches there. A route has its steps in a list, and it can run beside its event
+#include "rpgmaker_event.h"
+#include "cellularum_laboro/cellularum_laboro.h"
+#include "memoria_operor/memoria_operor.h"
+#include "rpgmaker_rule.h"
+
+// the codes of those commands, and of the ones that go with them
+#define EVENT_MESSAGE 101
+#define EVENT_MESSAGE_LINE 401
+#define EVENT_MENU 102
+#define EVENT_MENU_END 404
+#define EVENT_BRANCH 111
+#define EVENT_ROUTE 205
+// the movement of a page that has a route of its own
+#define EVENT_WALK_ROUTE 3
+
+// the text of `name` made of `front` and the numbers of the walk, as `m1_e3_p2`
+static void scene_named(RpgEvents *events)
+{
+    VerbaLinea line = mmgr_line_over(events->scene, EMBED_SIZEOF(events->scene));
+    mmgr_line_ch(&line, 'm');
+    mmgr_line_decimal(&line, events->args->map, 1u);
+    mmgr_line_put(&line, "_e");
+    mmgr_line_decimal(&line, events->event, 1u);
+    mmgr_line_put(&line, "_p");
+    mmgr_line_decimal(&line, events->page, 1u);
+    (void)mmgr_line_finish(&line);
+}
+
+static void who_named(RpgEvents *events)
+{
+    VerbaLinea line = mmgr_line_over(events->who, EMBED_SIZEOF(events->who));
+    mmgr_line_ch(&line, 'm');
+    mmgr_line_decimal(&line, events->args->map, 1u);
+    mmgr_line_put(&line, ".e");
+    mmgr_line_decimal(&line, events->event, 1u);
+    (void)mmgr_line_finish(&line);
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = events->actor, .src = events->who, .bytes = EMBED_SIZEOF(events->who));
+}
+
+// whether the value at the member `member` of the node `at` is `true`
+static int member_true(const RpgEvents *events, unsigned int at, const char *member)
+{
+    const unsigned int node = rpg_node(events, at, member);
+    return (node != REDDO2D_NONE) && statement_word_is(events->tree->nodes[node].text, "true");
+}
+
+static void unruled_noted(RpgEvents *events)
+{
+    static const char said[] = "no_rule_of_the_ruleset";
+    rpg_event_noted(events, (StatementWord){said, (unsigned int)EMBED_SIZEOF(said) - 1u});
+}
+
+// The steps of the route at the node `route`, for the character in `actor`. With `paced` each step has the pause of the
+// page after it
+static void route_put(RpgEvents *events, unsigned int route, int paced, unsigned int page)
+{
+    const unsigned int list = rpg_node(events, route, "list");
+    const int skips = events->skips;
+    const unsigned int params = events->params;
+    events->skips = member_true(events, route, "skippable");
+    const unsigned int end = (list != REDDO2D_NONE) ? events->tree->nodes[list].next : 0u;
+    for (unsigned int step = (list != REDDO2D_NONE) ? (list + 1u) : end; step < end;
+         step = events->tree->nodes[step].next)
+    {
+        const int code = rpg_value_whole(events, step, "code", 0);
+        events->params = rpg_node(events, step, "parameters");
+        // a code below 0 is no code of a step
+        if ((code < 0) || !rpg_number_put(events, "step", (unsigned int)code))
+        {
+            unruled_noted(events);
+        }
+        events->params = page;
+        if (paced && (code != 0))
+        {
+            (void)rpg_record_put(events, "walk_step", EMBED_NULL);
+        }
+    }
+    events->skips = skips;
+    events->params = params;
+}
+
+// The command of a route: its steps at their place, or as a cutscene of their own where nothing waits for them
+static void route_ordered(RpgEvents *events)
+{
+    const unsigned int route = events->tree->nodes[events->params].kind == JSON_LIST
+                                   ? events->tree->nodes[events->params + 1u].next
+                                   : REDDO2D_NONE;
+    const int character = rpg_value_whole(events, events->params, "0", 0);
+    if ((route == REDDO2D_NONE) || (route >= events->tree->nodes[events->params].next))
+    {
+        unruled_noted(events);
+        return;
+    }
+    const int waits = member_true(events, route, "wait");
+    const int again = member_true(events, route, "repeat");
+    VerbaLinea *const out = events->out;
+    VerbaLinea line = mmgr_line_over(events->actor, EMBED_SIZEOF(events->actor));
+    if (character < 0)
+    {
+        mmgr_line_put(&line, "player");
+    }
+    else if ((character == 0) || (events->event == 0u))
+    {
+        mmgr_line_put(&line, events->who);
+    }
+    else
+    {
+        mmgr_line_ch(&line, 'm');
+        mmgr_line_decimal(&line, events->args->map, 1u);
+        mmgr_line_put(&line, ".e");
+        mmgr_line_decimal_signed(&line, character);
+    }
+    (void)mmgr_line_finish(&line);
+    if (!waits)
+    {
+        events->routes += 1u;
+        VerbaLinea *const both[2] = {out, &events->later.line};
+        static const char *const fronts[2] = {"cutscene.start(", "cutscene "};
+        static const char *const ends[2] = {")\n", "\n"};
+        for (unsigned int at = 0u; at < 2u; at += 1u)
+        {
+            mmgr_line_put(both[at], fronts[at]);
+            mmgr_line_put(both[at], events->scene);
+            mmgr_line_put(both[at], "_r");
+            mmgr_line_decimal(both[at], events->routes, 1u);
+            mmgr_line_put(both[at], ends[at]);
+        }
+        events->out = &events->later.line;
+    }
+    mmgr_line_put(events->out, again ? "while\n" : "");
+    route_put(events, route, 0, events->params);
+    mmgr_line_put(events->out, again ? "end\n" : "");
+    mmgr_line_put(events->out, waits ? "" : "end\n");
+    events->out = out;
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = events->actor, .src = events->who, .bytes = EMBED_SIZEOF(events->who));
+}
+
+// the texts that the commands after the message at the node `command` have, up to the node `end`
+static void message_read(RpgEvents *events, unsigned int command, unsigned int end)
+{
+    events->first_line = events->tree->nodes[command].next;
+    events->lines = 0u;
+    for (unsigned int next = events->first_line;
+         (next < end) && (rpg_value_whole(events, next, "code", 0) == EVENT_MESSAGE_LINE);
+         next = events->tree->nodes[next].next)
+    {
+        events->lines += 1u;
+    }
+}
+
+// the menu of the command at the node `command` open, with the choice that a cancel takes
+static void menu_opened(RpgEvents *events, unsigned int command)
+{
+    if (events->menus_open == RPG_MENUS)
+    {
+        events->answer = REDDO2D_TABLE_FULL;
+        return;
+    }
+    // a command that leaves the number out has no cancel
+    const int cancel = rpg_value_whole(events, events->params, "1", -1);
+    events->menus[events->menus_open] = (RpgMenu){command, cancel, 1};
+    events->menus_open += 1u;
+}
+
+// the cutscene with the commands of the list at the node `list`
+static void scene_put(RpgEvents *events, unsigned int list)
+{
+    const unsigned int end = events->tree->nodes[list].next;
+    events->menus_open = 0u;
+    events->routes = 0u;
+    mmgr_line_put(events->out, "cutscene ");
+    mmgr_line_put(events->out, events->scene);
+    mmgr_line_ch(events->out, '\n');
+    for (unsigned int command = list + 1u; command < end; command = events->tree->nodes[command].next)
+    {
+        const int code = rpg_value_whole(events, command, "code", 0);
+        events->params = rpg_node(events, command, "parameters");
+        // a code below 0 is no code of a command
+        events->command = (code > 0) ? (unsigned int)code : 0u;
+        int applied = 1;
+        switch (code)
+        {
+        case EVENT_ROUTE:
+            route_ordered(events);
+            break;
+        case EVENT_BRANCH: {
+            const int kind = rpg_value_whole(events, events->params, "0", -1);
+            applied = (kind >= 0) && rpg_number_put(events, "branch", (unsigned int)kind);
+            break;
+        }
+        case EVENT_MESSAGE:
+            message_read(events, command, end);
+            applied = rpg_number_put(events, "command", events->command);
+            break;
+        case EVENT_MENU:
+            menu_opened(events, command);
+            applied = rpg_number_put(events, "command", events->command);
+            break;
+        default:
+            applied = rpg_number_put(events, "command", events->command);
+            break;
+        }
+        if (!applied)
+        {
+            unruled_noted(events);
+        }
+        events->menus_open -= ((code == EVENT_MENU_END) && (events->menus_open != 0u)) ? 1u : 0u;
+    }
+    mmgr_line_put(events->out, "end\n");
+    events->command = 0u;
+}
+
+// whether the list at the node `list` has a command before its end
+static int list_acts(const RpgEvents *events, unsigned int list)
+{
+    return (list != REDDO2D_NONE) && (events->tree->nodes[list].kind == JSON_LIST) &&
+           (events->tree->nodes[list].count > 1u);
+}
+
+// what the page at the node `page` does: its start, its commands, and its movement
+static void page_put(RpgEvents *events, unsigned int page)
+{
+    const unsigned int list = rpg_node(events, page, "list");
+    events->params = page;
+    scene_named(events);
+    if (list_acts(events, list))
+    {
+        const int trigger = rpg_value_whole(events, page, "trigger", 0);
+        // a trigger below 0 is no trigger
+        const unsigned int kept = (trigger > 0) ? (unsigned int)trigger : 0u;
+        if (!rpg_number_put(events, "trigger", kept) || !rpg_number_put(events, "run", kept))
+        {
+            unruled_noted(events);
+        }
+        scene_put(events, list);
+        events->params = page;
+    }
+    const int walk = rpg_value_whole(events, page, "moveType", 0);
+    const unsigned int route = rpg_node(events, page, "moveRoute");
+    const int routed = walk == EVENT_WALK_ROUTE;
+    if ((walk < 0) || !rpg_number_put(events, "walk", (unsigned int)walk))
+    {
+        unruled_noted(events);
+    }
+    if (routed && (route != REDDO2D_NONE))
+    {
+        static const char own[] = "self";
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = events->actor, .src = own, .bytes = EMBED_SIZEOF(own));
+        route_put(events, route, 1, page);
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = events->actor, .src = events->who, .bytes = EMBED_SIZEOF(events->who));
+        (void)rpg_record_put(events, "walk_end", EMBED_NULL);
+    }
+}
+
+// the event at the node `event`, with each of its pages
+static void event_put(RpgEvents *events, unsigned int event)
+{
+    const unsigned int pages = rpg_node(events, event, "pages");
+    const int number = rpg_value_whole(events, event, "id", 0);
+    if ((number <= 0) || ((unsigned int)number >= REDDO2D_RPGMAKER_EVENTS) || (pages == REDDO2D_NONE))
+    {
+        events->answer = REDDO2D_TABLE_FULL;
+        return;
+    }
+    const unsigned int end = events->tree->nodes[pages].next;
+    events->event = (unsigned int)number;
+    events->page = 0u;
+    who_named(events);
+    (void)rpg_record_put(events, "event", EMBED_NULL);
+    // the rules that choose the page come first, then those that show it, and then what each page does
+    for (unsigned int pass = 0u; pass < 3u; pass += 1u)
+    {
+        static const char *const records[2] = {"condition", "page"};
+        events->page = 0u;
+        for (unsigned int page = pages + 1u; page < end; page = events->tree->nodes[page].next)
+        {
+            events->page += 1u;
+            events->params = page;
+            if (pass < 2u)
+            {
+                (void)rpg_record_put(events, records[pass], EMBED_NULL);
+            }
+            else
+            {
+                page_put(events, page);
+            }
+        }
+        if (pass == 0u)
+        {
+            (void)rpg_record_put(events, "hidden", EMBED_NULL);
+        }
+        if (pass == 1u)
+        {
+            (void)rpg_record_put(events, "shown", EMBED_NULL);
+        }
+    }
+}
+
+// The text of `args` as its tree, and the ruleset, into `events`. The answer is REDDO2D_READ, or a refusal that leaves
+// no cell
+static unsigned int events_begun(const Reddo2dRpgmakerEventCfg *args, RpgEvents *events, Reddo2dRules *rules,
+                                 void **cell, JsonBuilt *built)
+{
+    unsigned int root = 0u;
+    *args->line_out = 0u;
+    unsigned int answer = EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = "rpgmaker_event", .rules = rules,
+                                     .owner = args->owner, .cell_out = cell, .line_out = args->line_out);
+    if (answer != REDDO2D_READ)
+    {
+        return answer;
+    }
+    answer = json_text_built(&(Reddo2dJsonTextCfg){.text = args->text,
+                                                   .length = args->length,
+                                                   .program = REDDO2D_JSON_RPGMAKER,
+                                                   .owner = args->owner,
+                                                   .root_out = &root,
+                                                   .line_out = args->line_out},
+                             built);
+    if (answer != REDDO2D_READ)
+    {
+        g_platform_guard->buf_release(*cell, args->owner);
+        return answer;
+    }
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = events, .val = 0, .bytes = EMBED_SIZEOF(*events));
+    events->args = args;
+    events->rules = rules;
+    events->tree = &built->tree;
+    events->out = &args->text_out->line;
+    events->params = REDDO2D_NONE;
+    events->answer = REDDO2D_READ;
+    platform_text_begun(&events->later, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    return REDDO2D_READ;
+}
+
+// the cutscenes of the routes that run beside their events after the rest, and the cells given back: the answer
+static unsigned int events_ended(RpgEvents *events, void *cell, JsonBuilt *built)
+{
+    const CellOwner *const owner = events->args->owner;
+    const char *const bytes = platform_text_bytes(&events->later);
+    if (bytes != EMBED_NULL)
+    {
+        (void)mmgr_line_put_n(events->out, bytes, platform_text_size(&events->later));
+    }
+    platform_text_ended(&events->later);
+    json_text_built_ended(built, owner);
+    g_platform_guard->buf_release(cell, owner);
+    return ((events->answer == REDDO2D_READ) && !mmgr_line_ok(events->out)) ? REDDO2D_TOO_LARGE : events->answer;
+}
+
+unsigned int reddo2d_rpgmaker_events_converted(const Reddo2dRpgmakerEventCfg *args)
+{
+    RpgEvents events;
+    Reddo2dRules rules;
+    JsonBuilt built;
+    void *cell = EMBED_NULL;
+    const unsigned int answer = events_begun(args, &events, &rules, &cell, &built);
+    if (answer != REDDO2D_READ)
+    {
+        return answer;
+    }
+    (void)rpg_record_put(&events, "map", EMBED_NULL);
+    const unsigned int list = rpg_node(&events, 0u, "events");
+    const unsigned int end = (list != REDDO2D_NONE) ? built.tree.nodes[list].next : 0u;
+    for (unsigned int event = (list != REDDO2D_NONE) ? (list + 1u) : end;
+         (event < end) && (events.answer == REDDO2D_READ); event = built.tree.nodes[event].next)
+    {
+        // a number that no event has is a `null`
+        if (built.tree.nodes[event].kind == JSON_OBJECT)
+        {
+            event_put(&events, event);
+        }
+    }
+    return events_ended(&events, cell, &built);
+}
+
+unsigned int reddo2d_rpgmaker_commons_converted(const Reddo2dRpgmakerEventCfg *args)
+{
+    RpgEvents events;
+    Reddo2dRules rules;
+    JsonBuilt built;
+    void *cell = EMBED_NULL;
+    const unsigned int answer = events_begun(args, &events, &rules, &cell, &built);
+    if (answer != REDDO2D_READ)
+    {
+        return answer;
+    }
+    static const char nobody[] = "nobody";
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = events.who, .src = nobody, .bytes = EMBED_SIZEOF(nobody));
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = events.actor, .src = nobody, .bytes = EMBED_SIZEOF(nobody));
+    const int listed = (built.tree.count != 0u) && (built.tree.nodes[0].kind == JSON_LIST);
+    for (unsigned int event = 1u; listed && (event < built.tree.nodes[0].next) && (events.answer == REDDO2D_READ);
+         event = built.tree.nodes[event].next)
+    {
+        const unsigned int commands = rpg_node(&events, event, "list");
+        const int number = rpg_value_whole(&events, event, "id", 0);
+        if ((commands != REDDO2D_NONE) && (number > 0))
+        {
+            VerbaLinea line = mmgr_line_over(events.scene, EMBED_SIZEOF(events.scene));
+            mmgr_line_put(&line, "common");
+            mmgr_line_decimal_signed(&line, number);
+            (void)mmgr_line_finish(&line);
+            // the number of a common event goes into its notes as a page
+            events.page = (unsigned int)number;
+            scene_put(&events, commands);
+        }
+    }
+    return events_ended(&events, cell, &built);
+}

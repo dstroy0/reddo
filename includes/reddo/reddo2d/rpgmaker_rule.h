@@ -1,0 +1,67 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// rpgmaker_rule.h: one record of the ruleset of the events put out as lines (rpgmaker_rule.c). The walk over the pages
+// and their commands says where a record applies (rpgmaker_event.c)
+#ifndef REDDO2D_RPGMAKER_RULE_H
+#define REDDO2D_RPGMAKER_RULE_H
+#include "json_text_internal.h"
+#include "rpgmaker_event.h"
+
+// the menus inside each other at most, and the bytes of the name of an object or of a cutscene, its end among them
+#define RPG_MENUS 16u
+#define RPG_NAME_BYTES 64u
+
+// An open menu: its number, and the choice that a cancel takes, with 1 in `given` where the command has one
+typedef struct
+{
+    unsigned int number;
+    int cancel;
+    int given;
+} RpgMenu;
+
+// The place of the walk. `params` is the node that a path begins at, REDDO2D_NONE for none, and `argument` is the
+// number of a mark of a text in its place. `who` is the object of the event, `actor` that of a step, and `scene` the
+// cutscene.
+//
+// `first_line` and `lines` are the texts of a message. `number` is that of an `each`. `later` takes the cutscenes that
+// come after the one that the walk writes
+typedef struct
+{
+    const Reddo2dRpgmakerEventCfg *args;
+    const Reddo2dRules *rules;
+    const JsonTree *tree;
+    VerbaLinea *out;
+    PlatformText later;
+    unsigned int params;
+    StatementWord argument;
+    unsigned int event;
+    unsigned int page;
+    unsigned int command;
+    unsigned int number;
+    unsigned int first_line;
+    unsigned int lines;
+    unsigned int routes;
+    int skips;
+    char who[RPG_NAME_BYTES];
+    char actor[RPG_NAME_BYTES];
+    char scene[RPG_NAME_BYTES];
+    RpgMenu menus[RPG_MENUS];
+    unsigned int menus_open;
+    unsigned int answer;
+} RpgEvents;
+
+// The record `name` at the word `at` put out, or the one with no `at` for EMBED_NULL. The answer is 1, or 0 where the
+// ruleset has no such record, or no line, no `nop` and no `err` of it applies
+int rpg_record_put(RpgEvents *events, const char *name, const char *at);
+// the same for a record at the number `at`
+int rpg_number_put(RpgEvents *events, const char *name, unsigned int at);
+// a note of the thing `thing` at the command of the walk
+void rpg_event_noted(RpgEvents *events, StatementWord thing);
+// The value at the path `path` from the node `at`, as `1.list` has it. An empty word is no value
+StatementWord rpg_value(const RpgEvents *events, unsigned int at, StatementWord path);
+// the same as a whole number, or `other` for no number
+int rpg_value_whole(const RpgEvents *events, unsigned int at, const char *path, int other);
+// the node at the member `member` of the node `at`, REDDO2D_NONE for none
+unsigned int rpg_node(const RpgEvents *events, unsigned int at, const char *member);
+
+#endif

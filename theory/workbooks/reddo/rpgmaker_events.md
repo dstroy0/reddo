@@ -142,6 +142,25 @@ The count is that of the public files. A command with no count is in none of the
 | a sound | 44 | 1 | `audio_play_sound` | built |
 | a script | 45 | 1 | [the rules for a script](#scripts-and-plugins) | open |
 
+## The ruleset of the events
+
+`rpgmaker_event.rrs` gives each command its lines of a `.game`. A command is a `record`, and each `row` names one of its
+parameters. The lines between `begin` and `end` go out with the values in the place of those names. A `begin` with a name
+and a value is a block for the commands that have that value.
+
+A name of a row takes the place of each same word in a line, a verb too. The row `blend` changed the verb `blend`, and the
+row `random` changed the verb `random`. Thus a name of a row must not be a word of the `.game` that the lines use.
+
+A game with no map has cells of 16 pixels. A check that plays an event with no map puts it 16 pixels from the player.
+
+| Check | Result |
+| --- | --- |
+| `rpgmaker_event_test` | 23 checks, 0 failed |
+| `rules_test` | 46 checks, 0 failed |
+
+Three parts are open. The project import does not call the events yet. No whole map of a public project went through this
+form yet. The read of the marks in a text, as of `\V[7]`, is code of its own, and `deps/export` has regular expressions.
+
 ## Scripts and plugins
 
 A script of an event is a short text of JavaScript. It works on the game data that the script reference names. Thus a ruleset

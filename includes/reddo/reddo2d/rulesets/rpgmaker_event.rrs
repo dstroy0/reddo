@@ -1,0 +1,1450 @@
+rrs 1
+# The ruleset of the events of RPG Maker MV and MZ as lines of a `.game` (rpgmaker_event.h). The codes and the parameters
+# of a command are those of the event codes in the script reference of MZ. The numbers that it leaves out are those of
+# the script of MZ.
+#
+# `record command at 230` is the command with the code 230. `row 0 steps number` gives its first parameter the name
+# `steps`. In a record of a page, a row names a member of the page. The lines from `begin` to `end` are the lines of the
+# `.game`, and each name of a row in them takes the value of that row.
+#
+# `begin <key> <value>...` is a block for a command that has those values. `some` is a value that is not empty and not 0,
+# and `none` is an empty one. A row with `until <parameter>` is each number up to the one in that parameter, and a block
+# with its name comes once for each of them.
+#
+# The kind of a row says how its value goes out:
+# - `switch` and `variable` are a global variable, and `self` is that of a self switch.
+# - `object` is a character: -1 is the player, and 0 is the event itself.
+# - `cells` is a count of cells in pixels, `percent` a part of 100, and `alpha` a part of 255.
+# - `speed` and `pause` are a speed and a frequency.
+# - `numbers` is each number of a list, and `rgba` is four numbers as one color. `turn` is the speed of a rotation.
+# - `quote` is a text with its marks, and `label` is the name of a label. `map` and `common` are a map and a common event.
+# - `bgm`, `bgs`, `me` and `se` are a sound, and `chars`, `faces` and `pictures` are an image. `from` is then the row
+#   with the place of the image in its file.
+# - `word` is a word of the record `words` at the key of the row.
+#
+# These names have no row. `actor` is the object that acts, and `map_object` is that of the map. `scene` is the cutscene
+# of a page, `scene_run` and `scene_walk` are the two beside it, and `scene_menu` is a label for a menu. `page_number` is
+# the page, and `cell_size` is the side of a cell. `lines` are the texts of a message, and `speaks` is true where it has
+# one. `menu_cancel` is the choice that a cancel takes, and `menu_cancels` is true where there is one. `skips` is `skip`
+# in a route that goes on past a wall.
+#
+# An `err` tells a thing that a `.game` does not have yet, and the import gives a note for it. A `nop` needs no line.
+ruleset rpgmaker_event
+version 1
+
+record words at turned_on
+code true 0
+code false 1
+record words at turned_off
+code false 0
+code true 1
+record words at side
+code down 2
+code left 4
+code right 6
+code up 8
+record words at compare
+code equal 0
+code at_least 1
+code at_most 2
+code above 3
+code below 4
+code not_equal 5
+record words at text_place
+code top 0
+code middle 1
+code bottom 2
+record words at text_back
+code window 0
+code dim 1
+code none 2
+record words at menu_place
+code left 0
+code middle 1
+code right 2
+record words at corner
+code top_left 0
+code center 1
+record words at mixed
+code normal 0
+code additive 1
+code multiply 2
+code screen 3
+record words at ease
+code linear 0
+code ease_in 1
+code ease_out 2
+code ease_in_out 3
+# a random operand has a new number for each variable
+record words at drawn
+code false 0
+code false 1
+code true 2
+code false 3
+code false 4
+
+# An event is an object. Its own variables are those of the object of its map
+record map
+begin
+    object map_object visible false
+    variable map_object page 0
+    variable map_object fits 0
+    variable map_object shown -1
+    variable map_object locked 0
+    variable map_object dice 0
+    variable map_object across 0
+    variable map_object down 0
+end
+
+record event
+begin
+    object actor
+    step.actor self.page.set(0)
+end
+
+# the last page whose conditions hold counts
+record condition
+row conditions.switch1Id one switch
+row conditions.switch1Valid has_one text
+row conditions.switch2Id two switch
+row conditions.switch2Valid has_two text
+row conditions.variableId counted variable
+row conditions.variableValue least number
+row conditions.variableValid has_counted text
+row conditions.selfSwitchCh own self
+row conditions.selfSwitchValid has_own text
+row conditions.itemValid has_item text
+row conditions.actorValid has_actor text
+begin
+    step.actor self.fits.set(1)
+end
+begin has_one true
+    step.actor global.one.equal(false) self.fits.set(0)
+end
+begin has_two true
+    step.actor global.two.equal(false) self.fits.set(0)
+end
+begin has_counted true
+    step.actor global.counted.below(least) self.fits.set(0)
+end
+begin has_own true
+    step.actor global.own.equal(false) self.fits.set(0)
+end
+begin has_item true
+    step.actor self.fits.set(0)
+    err condition_on_an_item
+end
+begin has_actor true
+    step.actor self.fits.set(0)
+    err condition_on_an_actor
+end
+begin
+    step.actor self.fits.equal(1) self.page.set(page_number)
+end
+
+record hidden
+begin
+    step.actor self.page.equal(0) self.visible.set(false)
+    step.actor self.page.equal(0) self.solid.set(false)
+end
+
+record page
+row image.tileId tile number
+row image.characterIndex place number
+row image.characterName character chars from image.characterIndex
+row image.direction side word
+row directionFix fixed text
+row walkAnime walks text
+row stepAnime steps text
+row moveSpeed pace speed
+row through passes text
+row priorityType priority number
+begin tile 0 character none
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.visible.set(false)
+end
+begin character some
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.visible.set(true)
+end
+begin
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.direction_fix.set(false)
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.facing.set(side)
+end
+begin character some
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.sprite_index.set(character.down)
+end
+begin tile some
+    err image_from_a_tile
+end
+begin
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.direction_fix.set(fixed)
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.walk_animation.set(walks)
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.step_animation.set(steps)
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.move_speed.set(pace)
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.solid.set(false)
+end
+begin priority 1 passes false
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.solid.set(true)
+end
+begin priority 0
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.depth.set(10)
+end
+begin priority 1
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.depth.set(0)
+end
+begin priority 2
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.depth.set(-10)
+end
+
+record shown
+begin
+    step.actor self.shown.set(self.page)
+end
+
+# What starts a page. The button looks at the cell of the player for an event below or above it, and at the cell in front
+# for one of its own priority
+record trigger at 0
+row priorityType priority number
+begin priority 1
+    interact.player.actor other.page.equal(page_number) global.busy.equal(0) cutscene.start(scene_run)
+    interact.player.actor other.page.equal(page_number) global.busy.set(1)
+end
+begin priority 0
+    interact.player.actor other.page.equal(page_number) other.x.equal(self.x) other.y.equal(self.y) global.busy.equal(0) cutscene.start(scene_run)
+    interact.player.actor other.page.equal(page_number) other.x.equal(self.x) other.y.equal(self.y) global.busy.set(1)
+end
+begin priority 2
+    interact.player.actor other.page.equal(page_number) other.x.equal(self.x) other.y.equal(self.y) global.busy.equal(0) cutscene.start(scene_run)
+    interact.player.actor other.page.equal(page_number) other.x.equal(self.x) other.y.equal(self.y) global.busy.set(1)
+end
+
+record trigger at 1
+row priorityType priority number
+begin priority 1
+    interact.player.actor other.page.equal(page_number) global.busy.equal(0) cutscene.start(scene_run)
+    interact.player.actor other.page.equal(page_number) global.busy.set(1)
+    bump.player.actor other.page.equal(page_number) global.busy.equal(0) cutscene.start(scene_run)
+    bump.player.actor other.page.equal(page_number) global.busy.set(1)
+end
+begin priority 0
+    arrive.player.actor other.page.equal(page_number) global.busy.equal(0) cutscene.start(scene_run)
+    arrive.player.actor other.page.equal(page_number) global.busy.set(1)
+end
+begin priority 2
+    arrive.player.actor other.page.equal(page_number) global.busy.equal(0) cutscene.start(scene_run)
+    arrive.player.actor other.page.equal(page_number) global.busy.set(1)
+end
+
+record trigger at 2
+row priorityType priority number
+begin priority 1
+    interact.player.actor other.page.equal(page_number) global.busy.equal(0) cutscene.start(scene_run)
+    interact.player.actor other.page.equal(page_number) global.busy.set(1)
+    bump.player.actor other.page.equal(page_number) global.busy.equal(0) cutscene.start(scene_run)
+    bump.player.actor other.page.equal(page_number) global.busy.set(1)
+    bump.actor.player self.page.equal(page_number) global.busy.equal(0) cutscene.start(scene_run)
+    bump.actor.player self.page.equal(page_number) global.busy.set(1)
+end
+begin priority 0
+    arrive.player.actor other.page.equal(page_number) global.busy.equal(0) cutscene.start(scene_run)
+    arrive.player.actor other.page.equal(page_number) global.busy.set(1)
+end
+begin priority 2
+    arrive.player.actor other.page.equal(page_number) global.busy.equal(0) cutscene.start(scene_run)
+    arrive.player.actor other.page.equal(page_number) global.busy.set(1)
+end
+
+record trigger at 3
+begin
+    step.actor self.page.equal(page_number) global.busy.equal(0) cutscene.start(scene_run)
+    step.actor self.page.equal(page_number) global.busy.set(1)
+end
+
+record trigger at 4
+begin
+    step.actor self.page.equal(page_number) cutscene.start(scene)
+end
+
+# One event runs at a time. It turns to the player, and it turns back at its end
+record run at 0
+begin
+    cutscene scene_run
+    global.before.set(actor.facing)
+    actor.locked.set(1)
+    actor.turn(toward player)
+    cutscene.call(scene)
+    actor.facing.set(global.before)
+    actor.locked.set(0)
+    global.busy.set(0)
+    end
+end
+
+record run at 1
+begin
+    cutscene scene_run
+    global.before.set(actor.facing)
+    actor.locked.set(1)
+    actor.turn(toward player)
+    cutscene.call(scene)
+    actor.facing.set(global.before)
+    actor.locked.set(0)
+    global.busy.set(0)
+    end
+end
+
+record run at 2
+begin
+    cutscene scene_run
+    global.before.set(actor.facing)
+    actor.locked.set(1)
+    actor.turn(toward player)
+    cutscene.call(scene)
+    actor.facing.set(global.before)
+    actor.locked.set(0)
+    global.busy.set(0)
+    end
+end
+
+record run at 3
+begin
+    cutscene scene_run
+    cutscene.call(scene)
+    global.busy.set(0)
+    end
+end
+
+record run at 4
+nop run
+
+# The movement of a page by itself: Fixed, Random, Approach and Custom. The chances are those of the script
+record walk at 0
+nop walk
+
+record walk at 1
+row moveFrequency rest pause
+begin
+    step.actor self.page.equal(page_number) cutscene.start(scene_walk)
+    cutscene scene_walk actor
+    while self.page.equal(page_number)
+    if self.locked.equal(0)
+    self.dice.random(0 5)
+    if self.dice.at_most(1)
+    self.move(random skip)
+    else
+    if self.dice.at_most(4)
+    self.move(forward skip)
+    end
+    end
+    end
+    wait(rest)
+    end
+    end
+end
+
+record walk at 2
+row moveFrequency rest pause
+row away far cells default 20
+begin
+    step.actor self.page.equal(page_number) cutscene.start(scene_walk)
+    cutscene scene_walk actor
+    while self.page.equal(page_number)
+    if self.locked.equal(0)
+    self.across.set(self.x)
+    self.across.multiply(-1)
+    self.across.add(player.x)
+    if self.across.below(0)
+    self.across.multiply(-1)
+    end
+    self.down.set(self.y)
+    self.down.multiply(-1)
+    self.down.add(player.y)
+    if self.down.below(0)
+    self.down.multiply(-1)
+    end
+    self.across.add(self.down)
+    self.dice.random(0 5)
+    if self.across.at_least(far)
+    self.dice.set(4)
+    end
+    if self.dice.at_most(3)
+    self.move(toward player skip)
+    else
+    if self.dice.equal(4)
+    self.move(random skip)
+    else
+    self.move(forward skip)
+    end
+    end
+    end
+    wait(rest)
+    end
+    end
+end
+
+# the steps of the route come between the two
+record walk at 3
+begin
+    step.actor self.page.equal(page_number) cutscene.start(scene_walk)
+    cutscene scene_walk actor
+    while self.page.equal(page_number)
+end
+
+record walk_step
+row moveFrequency rest pause
+begin
+    wait(rest)
+    while self.locked.equal(1)
+    wait(1)
+    end
+end
+
+record walk_end
+row moveRoute.repeat again text
+begin again false
+    while self.page.equal(page_number)
+    wait(1)
+    end
+end
+begin
+    end
+    end
+end
+
+# The marks of a text
+record mark at V
+row 0 counted variable
+begin
+    [global.counted]
+end
+record mark at .
+begin
+    {w=0.25}
+end
+record mark at |
+begin
+    {w=1}
+end
+record mark at !
+begin
+    {w}
+end
+record mark at >
+begin
+    {cps=0}
+end
+record mark at <
+begin
+    {/cps}
+end
+record mark at ^
+begin
+    {nw}
+end
+record mark at C
+err color_of_a_text
+record mark at N
+err name_of_an_actor_in_a_text
+record mark at P
+err name_of_a_member_in_a_text
+record mark at G
+err currency_in_a_text
+record mark at I
+err icon_in_a_text
+record mark at {
+err larger_text
+record mark at }
+err smaller_text
+record mark at $
+err window_of_the_gold
+record mark at FS
+err size_of_a_text
+record mark at PX
+err place_in_a_text
+record mark at PY
+err place_in_a_text
+
+# ---- the commands ----
+
+record command at 0
+nop end
+
+record command at 101
+row 1 place number
+row 0 portrait faces from 1
+row 2 text_back word
+row 3 text_place word
+row 4 speaker quote
+begin speaks true speaker some portrait some
+    text lines name speaker position text_place background text_back face portrait
+end
+begin speaks true speaker some portrait none
+    text lines name speaker position text_place background text_back
+end
+begin speaks true speaker none portrait some
+    text lines position text_place background text_back face portrait
+end
+begin speaks true speaker none portrait none
+    text lines position text_place background text_back
+end
+begin speaks false
+    nop text
+end
+
+record command at 401
+nop text
+
+record command at 102
+row 3 menu_place word
+row 4 backdrop number
+begin
+    menu position menu_place
+end
+begin backdrop some
+    err background_of_a_menu
+end
+
+record command at 402
+row 0 chosen number
+row 1 caption quote
+begin
+    choice caption
+end
+begin chosen menu_cancel
+    label scene_menu
+end
+
+record command at 403
+begin
+    cancel
+end
+
+record command at 404
+begin menu_cancels true
+    cancel
+    goto scene_menu
+end
+begin
+    end
+end
+
+record command at 103
+row 0 counted variable
+row 1 digits number
+begin
+    input_number(global.counted digits)
+end
+
+record command at 104
+err choice_of_an_item
+
+record command at 105
+err text_that_moves_up
+record command at 405
+nop text
+
+record command at 108
+nop comment
+record command at 408
+nop comment
+
+record command at 411
+begin
+    else
+end
+record command at 412
+begin
+    end
+end
+
+record command at 112
+begin
+    while
+end
+record command at 413
+begin
+    end
+end
+record command at 113
+begin
+    break
+end
+record command at 115
+begin
+    exit
+end
+record command at 117
+row 0 called common
+begin
+    cutscene.call(called)
+end
+record command at 118
+row 0 spot label
+begin
+    label spot
+end
+record command at 119
+row 0 spot label
+begin
+    goto spot
+end
+
+record command at 121
+row 0 each_one switch until 1
+row 2 turned_on word
+begin
+    global.each_one.set(turned_on)
+end
+
+# The operand goes through one variable. One with no value yet is 0, as in the script
+record command at 122
+row 0 each_one variable until 1
+row 2 way number
+row 3 source number
+row 3 drawn word
+row 4 constant number
+row 4 other_one variable
+row 4 low number
+row 5 high number
+row 4 data number
+row 5 whom object
+row 6 part number
+begin source 0
+    global.operand.set(constant)
+end
+begin source 1
+    global.operand.set(global.other_one)
+end
+begin source 3
+    global.operand.set(0)
+end
+begin source 3 data 5 part 0
+    global.operand.set(whom.x)
+    global.operand.divide(cell_size)
+    global.operand.floor
+end
+begin source 3 data 5 part 1
+    global.operand.set(whom.y)
+    global.operand.divide(cell_size)
+    global.operand.floor
+end
+begin source 3 data 5 part 2
+    err side_of_a_character
+end
+begin source 3 data 5 part 3
+    err place_on_the_screen_across
+end
+begin source 3 data 5 part 4
+    err place_on_the_screen_down
+end
+begin source 3 data 0
+    err count_of_an_item
+end
+begin source 3 data 1
+    err count_of_a_weapon
+end
+begin source 3 data 2
+    err count_of_an_armor
+end
+begin source 3 data 3
+    err value_of_an_actor
+end
+begin source 3 data 4
+    err value_of_an_enemy
+end
+begin source 3 data 6
+    err member_of_the_party
+end
+begin source 3 data 7
+    err value_of_the_game
+end
+begin source 3 data 8
+    err last_action
+end
+begin source 4
+    global.operand.set(0)
+    err script
+end
+begin way 2 drawn false
+    global.operand.multiply(-1)
+end
+begin way 0 drawn false
+    global.each_one.set(global.operand)
+end
+begin way 1 drawn false
+    global.each_one.add(global.operand)
+end
+begin way 2 drawn false
+    global.each_one.add(global.operand)
+end
+begin way 3 drawn false
+    global.each_one.multiply(global.operand)
+end
+begin way 4 drawn false
+    global.each_one.divide(global.operand)
+    global.each_one.floor
+end
+begin way 5 drawn false
+    global.each_one.modulo(global.operand)
+end
+begin way 0 drawn true
+    global.each_one.random(low high)
+end
+begin way 1 drawn true
+    global.operand.random(low high)
+    global.each_one.add(global.operand)
+end
+begin way 2 drawn true
+    global.operand.random(low high)
+    global.operand.multiply(-1)
+    global.each_one.add(global.operand)
+end
+begin way 3 drawn true
+    global.operand.random(low high)
+    global.each_one.multiply(global.operand)
+end
+begin way 4 drawn true
+    global.operand.random(low high)
+    global.each_one.divide(global.operand)
+    global.each_one.floor
+end
+begin way 5 drawn true
+    global.operand.random(low high)
+    global.each_one.modulo(global.operand)
+end
+
+record command at 123
+row 0 own self
+row 1 turned_on word
+begin
+    global.own.set(turned_on)
+end
+
+record command at 124
+err timer
+
+record command at 125
+err gold
+record command at 126
+err items
+record command at 127
+err weapons
+record command at 128
+err armors
+record command at 129
+err party
+record command at 132
+err music_of_a_battle
+record command at 133
+err jingle_of_a_victory
+record command at 134
+err access_to_the_save
+record command at 135
+err access_to_the_menu
+record command at 136
+err encounters
+record command at 137
+err access_to_the_formation
+record command at 138
+err color_of_the_windows
+record command at 139
+err jingle_of_a_defeat
+record command at 140
+err music_of_a_vehicle
+
+record command at 201
+row 0 given_by number
+row 1 to_map map
+row 2 to_x cells
+row 3 to_y cells
+row 2 held_x variable
+row 3 held_y variable
+row 4 side word
+row 4 turns number
+row 5 fade number
+begin fade 0
+    screen.fade_out(24)
+    wait(24)
+end
+begin fade 1
+    err white_fade
+    screen.fade_out(24)
+    wait(24)
+end
+begin given_by 0
+    player.x.set(to_x)
+    player.y.set(to_y)
+end
+begin given_by 1
+    player.x.set(global.held_x)
+    player.x.multiply(cell_size)
+    player.y.set(global.held_y)
+    player.y.multiply(cell_size)
+    err map_from_a_variable
+end
+begin turns some
+    player.facing.set(side)
+end
+begin given_by 0
+    room.goto(to_map)
+    wait(1)
+end
+begin fade 0
+    screen.fade_in(24)
+    wait(24)
+end
+begin fade 1
+    screen.fade_in(24)
+    wait(24)
+end
+
+record command at 202
+err vehicles
+record command at 203
+row 0 whom object
+row 1 given_by number
+row 2 to_x cells
+row 3 to_y cells
+row 2 held_x variable
+row 3 held_y variable
+row 4 side word
+row 4 turns number
+begin given_by 0
+    whom.x.set(to_x)
+    whom.y.set(to_y)
+end
+begin given_by 1
+    whom.x.set(global.held_x)
+    whom.x.multiply(cell_size)
+    whom.y.set(global.held_y)
+    whom.y.multiply(cell_size)
+end
+begin given_by 2
+    err exchange_of_two_events
+end
+begin turns some
+    whom.facing.set(side)
+end
+record command at 204
+err scroll_of_the_map
+record command at 505
+nop route
+record command at 206
+err vehicles
+record command at 211
+row 0 turned_off word
+begin
+    player.visible.set(turned_off)
+end
+record command at 212
+err animation_over_a_character
+record command at 213
+err balloon_over_a_character
+record command at 214
+begin
+    actor.destroy
+end
+record command at 216
+err followers
+record command at 217
+err followers
+
+record command at 221
+begin
+    screen.fade_out(24)
+    wait(24)
+end
+record command at 222
+begin
+    screen.fade_in(24)
+    wait(24)
+end
+record command at 223
+row 0 tone numbers
+row 1 steps number
+row 2 waits text
+begin
+    screen.tint(tone steps)
+end
+begin waits true
+    wait(steps)
+end
+record command at 224
+row 0 tone rgba
+row 1 steps number
+row 2 waits text
+begin
+    screen.flash(tone steps)
+end
+begin waits true
+    wait(steps)
+end
+record command at 225
+row 0 power number
+row 1 pace number
+row 2 steps number
+row 3 waits text
+begin
+    screen.shake(power pace steps)
+end
+begin waits true
+    wait(steps)
+end
+record command at 230
+row 0 steps number
+begin
+    wait(steps)
+end
+
+record command at 231
+row 0 slot number
+row 1 file pictures
+row 2 corner word
+row 3 given_by number
+row 4 to_x number
+row 5 to_y number
+row 4 held_x variable
+row 5 held_y variable
+row 6 wide percent
+row 7 high percent
+row 8 opacity alpha
+row 9 mixed word
+begin file none
+    picture.slot.erase
+end
+begin file some given_by 0
+    picture.slot.show(file to_x to_y)
+end
+begin file some given_by 1
+    picture.slot.show(file global.held_x global.held_y)
+end
+begin file some corner center
+    picture.slot.origin(center)
+end
+begin file some
+    picture.slot.scale(wide high)
+    picture.slot.fade(opacity)
+    picture.slot.blend(mixed)
+end
+record command at 232
+row 0 slot number
+row 2 corner word
+row 3 given_by number
+row 4 to_x number
+row 5 to_y number
+row 4 held_x variable
+row 5 held_y variable
+row 6 wide percent
+row 7 high percent
+row 8 opacity alpha
+row 9 mixed word
+row 10 steps number
+row 11 waits text
+row 12 ease word default 0
+begin given_by 0
+    picture.slot.move(to_x to_y steps ease)
+end
+begin given_by 1
+    picture.slot.move(global.held_x global.held_y steps ease)
+end
+begin
+    picture.slot.origin(corner)
+    picture.slot.scale(wide high steps ease)
+    picture.slot.fade(opacity steps ease)
+    picture.slot.blend(mixed)
+end
+begin waits true
+    wait(steps)
+end
+record command at 233
+row 0 slot number
+row 1 spin turn
+begin
+    picture.slot.turn(spin)
+end
+record command at 234
+row 0 slot number
+row 1 tone numbers
+row 2 steps number
+row 3 waits text
+begin
+    picture.slot.tint(tone steps)
+end
+begin waits true
+    wait(steps)
+end
+record command at 235
+row 0 slot number
+begin
+    picture.slot.erase
+end
+record command at 236
+row 0 sky text
+row 1 power number
+row 2 steps number
+row 3 waits text
+begin sky none
+    screen.weather(none steps)
+end
+begin sky some
+    screen.weather(sky power steps)
+end
+begin waits true
+    wait(steps)
+end
+
+record command at 241
+row 0.name file bgm
+row 0.volume volume percent
+row 0.pitch pitch percent
+row 0.pan pan percent
+begin file none
+    music.stop
+end
+begin file some
+    music.play(file volume pitch pan)
+end
+record command at 242
+row 0 seconds number
+begin
+    music.stop(s seconds)
+end
+record command at 243
+begin
+    music.keep
+end
+record command at 244
+begin
+    music.resume
+end
+record command at 245
+row 0.name file bgs
+row 0.volume volume percent
+row 0.pitch pitch percent
+row 0.pan pan percent
+begin file none
+    ambience.stop
+end
+begin file some
+    ambience.play(file volume pitch pan)
+end
+record command at 246
+row 0 seconds number
+begin
+    ambience.stop(s seconds)
+end
+record command at 249
+row 0.name file me
+row 0.volume volume percent
+row 0.pitch pitch percent
+row 0.pan pan percent
+begin file none
+    nop jingle
+end
+begin file some
+    jingle.play(file volume pitch pan)
+end
+record command at 250
+row 0.name file se
+row 0.volume volume percent
+row 0.pitch pitch percent
+row 0.pan pan percent
+begin file none
+    nop sound
+end
+begin file some
+    audio_play_sound(file volume pitch pan)
+end
+record command at 251
+begin
+    sounds.stop
+end
+record command at 261
+err movie
+
+record command at 281
+err name_of_the_map
+record command at 282
+err another_tileset
+record command at 283
+err background_of_a_battle
+record command at 284
+err parallax
+record command at 285
+err data_of_a_cell
+
+# A battle counts as won, until a `.game` has battles
+record command at 301
+err battle
+record command at 601
+begin
+    if global.never.equal(false)
+end
+record command at 602
+begin
+    end
+    if global.never.equal(true)
+end
+record command at 603
+begin
+    end
+    if global.never.equal(true)
+end
+record command at 604
+begin
+    end
+end
+record command at 302
+err shop
+record command at 605
+nop shop
+record command at 303
+err name_input
+
+record command at 311
+err health_of_an_actor
+record command at 312
+err magic_of_an_actor
+record command at 313
+err state_of_an_actor
+record command at 314
+err recovery_of_an_actor
+record command at 315
+err experience_of_an_actor
+record command at 316
+err level_of_an_actor
+record command at 317
+err parameter_of_an_actor
+record command at 318
+err skill_of_an_actor
+record command at 319
+err equipment_of_an_actor
+record command at 320
+err name_of_an_actor
+record command at 321
+err class_of_an_actor
+record command at 322
+err images_of_an_actor
+record command at 323
+err image_of_a_vehicle
+record command at 324
+err nickname_of_an_actor
+record command at 325
+err profile_of_an_actor
+record command at 326
+err tactical_points_of_an_actor
+record command at 331
+err enemy
+record command at 332
+err enemy
+record command at 342
+err enemy
+record command at 333
+err enemy
+record command at 334
+err enemy
+record command at 335
+err enemy
+record command at 336
+err enemy
+record command at 337
+err enemy
+record command at 339
+err enemy
+record command at 340
+err enemy
+record command at 351
+err menu_screen
+record command at 352
+err save_screen
+record command at 353
+err game_over
+record command at 354
+err title_screen
+record command at 355
+err script
+record command at 655
+nop script
+record command at 356
+err plugin
+record command at 357
+err plugin
+record command at 657
+nop plugin
+
+# What Conditional Branch asks for. One with no answer yet goes to its `else`
+record branch at 0
+row 1 asked switch
+row 2 turned_on word
+begin
+    if global.asked.equal(turned_on)
+end
+record branch at 1
+row 1 asked variable
+row 2 given_by number
+row 3 amount number
+row 3 other_one variable
+row 4 compare word
+begin given_by 0
+    if global.asked.compare(amount)
+end
+begin given_by 1
+    if global.asked.compare(global.other_one)
+end
+record branch at 2
+row 1 own self
+row 2 turned_on word
+begin
+    if global.own.equal(turned_on)
+end
+record branch at 3
+err timer
+begin
+    if global.never.equal(true)
+end
+record branch at 4
+err condition_on_an_actor
+begin
+    if global.never.equal(true)
+end
+record branch at 5
+err condition_on_an_enemy
+begin
+    if global.never.equal(true)
+end
+record branch at 6
+row 1 whom object
+row 2 side word
+begin
+    if whom.facing.equal(side)
+end
+record branch at 7
+err gold
+begin
+    if global.never.equal(true)
+end
+record branch at 8
+err condition_on_an_item
+begin
+    if global.never.equal(true)
+end
+record branch at 9
+err condition_on_an_item
+begin
+    if global.never.equal(true)
+end
+record branch at 10
+err condition_on_an_item
+begin
+    if global.never.equal(true)
+end
+record branch at 11
+err condition_on_a_button
+begin
+    if global.never.equal(true)
+end
+record branch at 12
+err script
+begin
+    if global.never.equal(true)
+end
+record branch at 13
+err vehicles
+begin
+    if global.never.equal(true)
+end
+
+# The steps of a route. The script gives the code of each one
+record step at 0
+nop end
+record step at 1
+begin
+    actor.move(down skips)
+end
+record step at 2
+begin
+    actor.move(left skips)
+end
+record step at 3
+begin
+    actor.move(right skips)
+end
+record step at 4
+begin
+    actor.move(up skips)
+end
+record step at 5
+begin
+    actor.move(down_left skips)
+end
+record step at 6
+begin
+    actor.move(down_right skips)
+end
+record step at 7
+begin
+    actor.move(up_left skips)
+end
+record step at 8
+begin
+    actor.move(up_right skips)
+end
+record step at 9
+begin
+    actor.move(random skips)
+end
+record step at 10
+begin
+    actor.move(toward player skips)
+end
+record step at 11
+begin
+    actor.move(away player skips)
+end
+record step at 12
+begin
+    actor.move(forward skips)
+end
+record step at 13
+begin
+    actor.move(backward skips)
+end
+record step at 14
+row 0 over_x number
+row 1 over_y number
+begin
+    actor.jump(over_x over_y)
+end
+record step at 15
+row 0 steps number
+begin
+    wait(steps)
+end
+record step at 16
+begin
+    actor.turn(down)
+end
+record step at 17
+begin
+    actor.turn(left)
+end
+record step at 18
+begin
+    actor.turn(right)
+end
+record step at 19
+begin
+    actor.turn(up)
+end
+record step at 20
+begin
+    actor.turn(right_90)
+end
+record step at 21
+begin
+    actor.turn(left_90)
+end
+record step at 22
+begin
+    actor.turn(backward)
+end
+record step at 23
+begin
+    actor.turn(either_90)
+end
+record step at 24
+begin
+    actor.turn(random)
+end
+record step at 25
+begin
+    actor.turn(toward player)
+end
+record step at 26
+begin
+    actor.turn(away player)
+end
+record step at 27
+row 0 one switch
+begin
+    global.one.set(true)
+end
+record step at 28
+row 0 one switch
+begin
+    global.one.set(false)
+end
+record step at 29
+row 0 pace speed
+begin
+    actor.move_speed.set(pace)
+end
+record step at 30
+err frequency_in_a_route
+record step at 31
+begin
+    actor.walk_animation.set(true)
+end
+record step at 32
+begin
+    actor.walk_animation.set(false)
+end
+record step at 33
+begin
+    actor.step_animation.set(true)
+end
+record step at 34
+begin
+    actor.step_animation.set(false)
+end
+record step at 35
+begin
+    actor.direction_fix.set(true)
+end
+record step at 36
+begin
+    actor.direction_fix.set(false)
+end
+record step at 37
+begin
+    actor.solid.set(false)
+end
+record step at 38
+begin
+    actor.solid.set(true)
+end
+record step at 39
+begin
+    actor.visible.set(false)
+end
+record step at 40
+begin
+    actor.visible.set(true)
+end
+record step at 41
+row 1 place number
+row 0 character chars from 1
+begin character none
+    actor.visible.set(false)
+end
+begin character some
+    actor.sprite_index.set(character.down)
+end
+record step at 42
+row 0 opacity alpha
+begin
+    actor.image_alpha.set(opacity)
+end
+record step at 43
+err blend_of_a_character
+record step at 44
+row 0.name file se
+row 0.volume volume percent
+row 0.pitch pitch percent
+row 0.pan pan percent
+begin file none
+    nop sound
+end
+begin file some
+    audio_play_sound(file volume pitch pan)
+end
+record step at 45
+err script

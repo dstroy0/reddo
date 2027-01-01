@@ -9,13 +9,16 @@
 #include "statement.h"
 
 // the words of the statements of a rule, and of the kinds of a row, each in the order of its codes (rules.h)
-static const char *const s_statements[] = {"row",   "list",  "timeline", "nop",  "err",  "skip", "refuse",
-                                           "curve", "field", "flag",     "code", "keys", "hold", "member"};
+static const char *const s_statements[] = {"row",   "list", "timeline", "nop",  "err",  "skip",   "refuse", "curve",
+                                           "field", "flag", "code",     "keys", "hold", "member", "begin",  "end"};
 // the words of the kinds and of the layouts of a member of a JSON file, each in the order of its codes
 static const char *const s_members[] = {"value", "object", "flat", "list", "rows", "packed", "reference", "folder"};
 static const char *const s_layouts[] = {"none", "line", "lines", "column", "rows", "blank", "wide", "real"};
-static const char *const s_kinds[] = {"number", "truth", "word",  "text",  "color",    "dark",
-                                      "bone",   "slot",  "bones", "names", "animation"};
+static const char *const s_kinds[] = {"number",  "truth", "word",    "text",      "color",  "dark",     "bone",
+                                      "slot",    "bones", "names",   "animation", "switch", "variable", "self",
+                                      "object",  "cells", "percent", "alpha",     "speed",  "pause",    "turn",
+                                      "numbers", "rgba",  "quote",   "label",     "map",    "common",   "bgm",
+                                      "bgs",     "me",    "se",      "chars",     "faces",  "pictures"};
 // the words of the forms of a field and of the tests of a flag, each in the order of its codes
 static const char *const s_fields[] = {
     "text",      "string",    "ref",          "count",    "signed",     "byte",   "truth",   "long",    "float",
@@ -155,7 +158,9 @@ static const RulesForm s_forms[] = {{4u, STATEMENT_KEYS(s_row_keys)},
                                     {3u, EMBED_NULL, 0u},
                                     {3u, EMBED_NULL, 0u},
                                     {2u, EMBED_NULL, 0u},
-                                    {3u, STATEMENT_KEYS(s_member_keys)}};
+                                    {3u, STATEMENT_KEYS(s_member_keys)},
+                                    {1u, EMBED_NULL, 0u},
+                                    {1u, EMBED_NULL, 0u}};
 
 // the bytes of a table of `count` records of `size` bytes, aligned to 8
 static unsigned long long rules_table_bytes(unsigned long long count, unsigned long long size)
@@ -198,6 +203,8 @@ unsigned int reddo2d_rules_counted(const Reddo2dRulesCfg *args)
     {
         const StatementLine line = statement_line(args->text, args->length, at);
         rules->records_room += statement_begins(line, "record") ? 1u : 0u;
+        // a line with blanks before it can be one of a block
+        rules->rules_room += (line.text != (args->text + line.at)) ? 1u : 0u;
         for (unsigned int statement = 0u; statement < s_statement_words.count; statement += 1u)
         {
             rules->rules_room += statement_begins(line, s_statements[statement]) ? 1u : 0u;
@@ -307,6 +314,17 @@ static void rules_rule_put(Reddo2dRules *rules, const Reddo2dRule *rule)
     rules->rules[rules->rules_count] = *rule;
     rules->rules_count += 1u;
     rules->records[rules->records_count - 1u].rules += 1u;
+}
+
+// the rule `statement` with the text `body` of the line `line` at the end of the table, which has room for it
+static void rules_body_put(Reddo2dRules *rules, unsigned int statement, StatementWord body, unsigned int line)
+{
+    Reddo2dRule rule;
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = &rule, .val = 0, .bytes = EMBED_SIZEOF(rule));
+    rule.statement = statement;
+    rule.line = line;
+    rule.body = body;
+    rules_rule_put(rules, &rule);
 }
 
 // The bits `value` of a field or a flag, or the number of a code or a type, into `bits`. The answer is REDDO2D_READ, or
@@ -442,6 +460,22 @@ static unsigned int rules_rule_read(Reddo2dRules *rules, const char *text, unsig
     if (statement == REDDO2D_RULE_MEMBER)
     {
         return rules_member_read(rules, text, words, count, line);
+    }
+    if ((statement == REDDO2D_RULE_BEGIN) || (statement == REDDO2D_RULE_END))
+    {
+        const int begins = statement == REDDO2D_RULE_BEGIN;
+        // a `begin` has a value for each of its names, and an `end` has no other word
+        if (begins ? ((count % 2u) == 0u) : (count != 1u))
+        {
+            return REDDO2D_WORD_COUNT;
+        }
+        // the words lie in one line of the text, which an unsigned int holds
+        const StatementWord pairs = {
+            words[(count > 1u) ? 1u : 0u].text,
+            (count > 1u) ? (unsigned int)((words[count - 1u].text + words[count - 1u].length) - words[1].text) : 0u};
+        rules_body_put(rules, statement, pairs, line);
+        rules->open = begins ? line : 0u;
+        return REDDO2D_READ;
     }
     double value[RULES_VALUES] = {[RULES_SCALE] = 1.0, [RULES_FIRST] = 1.0, [RULES_PART] = 1.0};
     unsigned int given = 0u;
@@ -667,6 +701,15 @@ static void rules_typed(const Reddo2dRules *rules, Reddo2dRule *rule)
                                             STATEMENT_LIST,   STATEMENT_LIST,  STATEMENT_NAME};
     _Static_assert((EMBED_SIZEOF(s_types) / EMBED_SIZEOF(s_types[0])) == (REDDO2D_RULE_ANIMATION + 1u),
                    "rules.c: each kind of a row must have its type");
+    _Static_assert((EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0])) == (REDDO2D_RULE_PICTURES + 1u),
+                   "rules.c: each kind of a row must have its word");
+    if (rule->kind > REDDO2D_RULE_ANIMATION)
+    {
+        // a value of a command goes into a line as text, and the record has no place for it
+        rule->type = STATEMENT_NAME;
+        rule->table = 0u;
+        return;
+    }
     const int word = rule->kind == REDDO2D_RULE_WORD;
     const unsigned int table = word ? rules_words_found(rules, rule->key) : 0u;
     const int named = table == REDDO2D_NONE;
@@ -772,6 +815,7 @@ unsigned int reddo2d_rules_read(const Reddo2dRulesCfg *args)
     Reddo2dRules *const rules = args->rules;
     rules->records_count = 0u;
     rules->rules_count = 0u;
+    rules->open = 0u;
     rules->name[0] = '\0';
     rules->version[0] = '\0';
     StatementWord words[REDDO2D_WORDS];
@@ -793,6 +837,24 @@ unsigned int reddo2d_rules_read(const Reddo2dRulesCfg *args)
         {
             continue;
         }
+        // a line of a block has blanks before it, and thus the `end` of a game is not the one of the block
+        const int inside = read.text != (args->text + read.at);
+        const int noted = statement_begins(read, "nop") || statement_begins(read, "err");
+        if ((rules->open != 0u) && inside && !noted)
+        {
+            answer = (rules->rules_count < rules->rules_room) ? REDDO2D_READ : REDDO2D_TABLE_FULL;
+            if (answer == REDDO2D_READ)
+            {
+                rules_body_put(rules, REDDO2D_RULE_LINE, (StatementWord){read.text, read.length}, line);
+            }
+            continue;
+        }
+        const int closes = !inside && statement_begins(read, "end");
+        if ((rules->open != 0u) ? (!inside && !closes) : closes)
+        {
+            answer = REDDO2D_BLOCK;
+            continue;
+        }
         unsigned int count = 0u;
         answer = statement_words_split(read.text, read.length, words, &count);
         answer = (answer == REDDO2D_READ) ? rules_statement_read(rules, args->text, words, count, line) : answer;
@@ -800,6 +862,11 @@ unsigned int reddo2d_rules_read(const Reddo2dRulesCfg *args)
     // a file with no record gives no name of its own to a refusal, and thus the end checks the head too
     const int headed = (rules->name[0] != '\0') && (rules->version[0] != '\0');
     answer = ((answer == REDDO2D_READ) && !headed) ? REDDO2D_NO_HEAD : answer;
+    if ((answer == REDDO2D_READ) && (rules->open != 0u))
+    {
+        answer = REDDO2D_BLOCK;
+        line = rules->open;
+    }
     rules->keys_count = 0u;
     if (answer == REDDO2D_READ)
     {

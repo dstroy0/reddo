@@ -1,0 +1,324 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// rpgmaker_event_test.c: the check of the events of RPG Maker as lines of a game. Each map of the check is a JSON file
+// as RPG Maker writes one. Its text of reddo goes through the ruleset of the events, and the lines are a game that
+// reads.
+//
+// Some of the games then play. The button starts an event, a switch changes its page, and a random number stays inside
+// its range. Last, a thing with no line gives a note
+#include "../../../../../../includes/reddo/reddo2d/json_text.h"
+#include "../../../../../../includes/reddo/reddo2d/rpgmaker_event.h"
+#include "../../../../../../includes/reddo/reddo2d/world.h"
+#include "../../../check/check.h"
+#include "platform/platform.h"
+
+#define CHECK_SIDE 48u
+
+static double s_cell[1u << 19u];
+static Reddo2dGame s_game;
+static Reddo2dWorld s_world;
+static Reddo2dRpgmakerUsed s_used;
+static PlatformText s_text;
+static PlatformText s_lines;
+static PlatformText s_notes;
+static PlatformText s_whole;
+static unsigned int s_line;
+
+static unsigned int length_of(const char *text)
+{
+    // a text of the check is a few kilobytes
+    return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 1u << 24u);
+}
+
+static const char *bytes_of(PlatformText *text)
+{
+    const char *const bytes = platform_text_bytes(text);
+    return (bytes != EMBED_NULL) ? bytes : "";
+}
+
+static void text_begun(PlatformText *text)
+{
+    platform_text_ended(text);
+    platform_text_begun(text, REDDO2D_FILE_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+}
+
+// whether the lines of the events have `part`
+static int lines_have(const char *part)
+{
+    return EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = bytes_of(&s_lines), .cap = 1u << 24u, .other = part,
+                      .other_len = length_of(part), .other_cap = length_of(part) + 1u) != 0;
+}
+
+static int notes_have(const char *part)
+{
+    return EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = bytes_of(&s_notes), .cap = 1u << 24u, .other = part,
+                      .other_len = length_of(part), .other_cap = length_of(part) + 1u) != 0;
+}
+
+// The JSON `json` of the map 1 as lines into s_lines, with its notes: the answer
+static unsigned int lines_of(const char *json)
+{
+    unsigned int root = 0u;
+    text_begun(&s_text);
+    text_begun(&s_lines);
+    text_begun(&s_notes);
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = &s_used, .val = 0, .bytes = EMBED_SIZEOF(s_used));
+    unsigned int answer = EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = json,
+                                     .length = length_of(json), .program = REDDO2D_JSON_RPGMAKER, .text_out = &s_text,
+                                     .owner = g_view_owner, .root_out = &root, .line_out = &s_line);
+    const char *const text = bytes_of(&s_text);
+    answer = (answer == REDDO2D_READ)
+                 ? EMBED_CALL(reddo2d_rpgmaker_event.converted, Reddo2dRpgmakerEventCfg, .text = text,
+                              .length = length_of(text), .map = 1u, .side = CHECK_SIDE, .text_out = &s_lines,
+                              .notes_out = &s_notes, .used = &s_used, .owner = g_view_owner, .line_out = &s_line)
+                 : answer;
+    (void)platform_text_bytes(&s_lines);
+    return answer;
+}
+
+// The lines of the events as a whole game into s_game: the answer. A game with no map has cells of 16 pixels, and thus
+// the event stands in the cell next to the player
+static unsigned int game_of(void)
+{
+    static const char head[] =
+        "game rpg\nview 816 624\nspeed 60\nfont a.pen 16\natlas chars chars.atlas\n"
+        "atlas faces faces.atlas\natlas pictures pictures.atlas\nmap map1 a.map\nmap map2 b.map\n"
+        "global busy 0\nglobal never 0\nglobal before 0\nglobal operand 0\n"
+        "object player solid true persistent true\nobject nobody\n";
+    Reddo2dGameCounts counts;
+    text_begun(&s_whole);
+    mmgr_line_put(&s_whole.line, head);
+    EMBED_CALL(reddo2d_rpgmaker_event.globals_put, Reddo2dRpgmakerEventCfg, .map = 1u, .used = &s_used,
+               .text_out = &s_whole);
+    mmgr_line_put(&s_whole.line, bytes_of(&s_lines));
+    mmgr_line_put(&s_whole.line, "instance player 0 0\ninstance m1.e1 16 0\nkey.Z.pressed player.interact\n"
+                                 "key.Right.down global.busy.equal(0) player.move(right)\n");
+    const char *const text = bytes_of(&s_whole);
+    if ((EMBED_CALL(reddo2d_game.counted, Reddo2dGameCfg, .text = text, .length = length_of(text),
+                    .counts_out = &counts) != REDDO2D_READ) ||
+        (EMBED_CALL(reddo2d_game.bytes, Reddo2dGameCfg, .counts = &counts) > EMBED_SIZEOF(s_cell)))
+    {
+        return REDDO2D_NO_CELL;
+    }
+    EMBED_CALL(reddo2d_game.laid, Reddo2dGameCfg, .counts = &counts, .cell = s_cell, .game = &s_game);
+    return EMBED_CALL(reddo2d_game.read, Reddo2dGameCfg, .text = text, .length = length_of(text), .game = &s_game,
+                      .owner = g_view_owner, .line_out = &s_line);
+}
+
+// the line of a refusal of the game said, for the reader of the check
+static void refusal_said(void)
+{
+    const char *at = bytes_of(&s_whole);
+    for (unsigned int line = 1u; line < s_line; line += 1u)
+    {
+        const char *const end = EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = at, .cap = 1u << 24u, .byte = '\n');
+        at = (end != EMBED_NULL) ? (end + 1) : at;
+    }
+    (void)platform_line_out_put("    ", 4ULL);
+    (void)platform_line_out_put(at,
+                                EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = at, .cap = 400u, .other = "\n"));
+    (void)platform_line_out_put("\n", 1ULL);
+}
+
+// whether the JSON `json` gives a game that reads and begins
+static int plays(const char *json)
+{
+    const int read = (lines_of(json) == REDDO2D_READ) && (game_of() == REDDO2D_READ);
+    if (!read)
+    {
+        refusal_said();
+    }
+    return read &&
+           (EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &s_world, .game = &s_game) == REDDO2D_READ);
+}
+
+static void stepped(unsigned int steps)
+{
+    for (unsigned int at = 0u; at < steps; at += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+}
+
+static void pressed(const char *key)
+{
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = key, .down = 1u);
+    stepped(1u);
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = key, .down = 0u);
+}
+
+// the value of the global variable `name` as a whole number
+static int global_of(const char *name)
+{
+    for (unsigned int at = 0u; at < s_game.count.globals; at += 1u)
+    {
+        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_game.globals[at].name, .other = name,
+                       .cap = REDDO2D_CHAIN_BYTES))
+        {
+            // a value of the check is a small number
+            return (int)(s_world.global[at] / 65536);
+        }
+    }
+    return -1;
+}
+
+// a map with one event, whose pages are `PAGES`
+#define CHECK_MAP(pages_)                                                                                              \
+    "{\n\"autoplayBgm\":false,\"displayName\":\"\",\"height\":2,\"note\":\"\",\"scrollType\":0,\"tilesetId\":1,"       \
+    "\"width\":4,\n\"data\":[0,0,0,0,0,0,0,0],\n\"events\":[\nnull,\n{\"id\":1,\"name\":\"EV001\",\"note\":\"\","      \
+    "\"pages\":[" pages_ "],\"x\":1,\"y\":0}\n]\n}"
+#define CHECK_CONDITIONS(more_)                                                                                        \
+    "{\"actorId\":1,\"actorValid\":false,\"itemId\":1,\"itemValid\":false,\"selfSwitchCh\":\"A\","                     \
+    "\"selfSwitchValid\":false,\"switch1Id\":1,\"switch1Valid\":false,\"switch2Id\":1,\"switch2Valid\":false,"         \
+    "\"variableId\":1,\"variableValid\":false,\"variableValue\":0" more_ "}"
+// a page that the button starts, with the commands `list_`
+#define CHECK_PAGE(conditions_, list_, trigger_)                                                                       \
+    "{\"conditions\":" conditions_ ",\"directionFix\":false,\"image\":{\"tileId\":0,\"characterName\":\"\","           \
+    "\"direction\":2,\"pattern\":1,\"characterIndex\":0},\"list\":[" list_                                             \
+    "{\"code\":0,\"indent\":0,\"parameters\":[]}],\"moveFrequency\":3,\"moveRoute\":{\"list\":[{\"code\":0,"           \
+    "\"parameters\":[]}],\"repeat\":true,\"skippable\":false,\"wait\":false},\"moveSpeed\":3,\"moveType\":0,"          \
+    "\"priorityType\":1,\"stepAnime\":false,\"through\":false,\"trigger\":" trigger_ ",\"walkAnime\":true}"
+#define CHECK_COMMAND(code_, parameters_) "{\"code\":" code_ ",\"indent\":0,\"parameters\":[" parameters_ "]},"
+#define CHECK_DONE(list_) CHECK_MAP(CHECK_PAGE(CHECK_CONDITIONS(""), list_, "0"))
+
+static void flow_checked(void)
+{
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("121", "3,5,0") CHECK_COMMAND("122", "7,7,0,0,12") CHECK_COMMAND(
+                   "122", "7,7,2,0,-3") CHECK_COMMAND("122", "8,8,0,1,7") CHECK_COMMAND("122", "8,8,4,0,4"))),
+               "a map with switches and variables is a game");
+    pressed("Right");
+    stepped(40u);
+    pressed("Z");
+    stepped(4u);
+    check_that((global_of("s3") == 1) && (global_of("s4") == 1) && (global_of("s5") == 1),
+               "Control Switches turns on each switch of its range");
+    check_that((global_of("v7") == 15) && (global_of("v8") == 3),
+               "Control Variables takes a number away, and a division goes down to a whole number");
+    check_that(global_of("busy") == 0, "the event ends, and the next one can start");
+    check_that(plays(CHECK_DONE(
+                   CHECK_COMMAND("122", "1,1,0,0,5") CHECK_COMMAND("111", "1,1,0,5,1") CHECK_COMMAND("122", "2,2,0,0,1")
+                       CHECK_COMMAND("411", "") CHECK_COMMAND("122", "2,2,0,0,2") CHECK_COMMAND("412", "")
+                           CHECK_COMMAND("112", "") CHECK_COMMAND("122", "3,3,1,0,1") CHECK_COMMAND("111", "1,3,0,4,0")
+                               CHECK_COMMAND("113", "") CHECK_COMMAND("412", "") CHECK_COMMAND("413", "")
+                                   CHECK_COMMAND("115", "") CHECK_COMMAND("122", "2,2,0,0,9"))),
+               "a map with a branch and a loop is a game");
+    pressed("Right");
+    stepped(40u);
+    pressed("Z");
+    stepped(4u);
+    check_that((global_of("v2") == 1) && (global_of("v3") == 4),
+               "a branch takes its side, a loop breaks, and nothing runs after the end of the event");
+}
+
+static void pages_checked(void)
+{
+    check_that(plays(CHECK_MAP(CHECK_PAGE(
+                   CHECK_CONDITIONS(""), CHECK_COMMAND("123", "\"A\",0"),
+                   "0") ","
+                        "{\"conditions\":{\"actorId\":1,\"actorValid\":false,\"itemId\":1,\"itemValid\":false,"
+                        "\"selfSwitchCh\":\"A\",\"selfSwitchValid\":true,\"switch1Id\":1,\"switch1Valid\":false,"
+                        "\"switch2Id\":1,\"switch2Valid\":false,\"variableId\":1,\"variableValid\":false,"
+                        "\"variableValue\":0},\"directionFix\":false,\"image\":{\"tileId\":0,\"characterName\":"
+                        "\"!Chest\",\"direction\":8,\"pattern\":1,\"characterIndex\":3},\"list\":["
+                        "{\"code\":0,\"indent\":0,\"parameters\":[]}],\"moveFrequency\":3,\"moveRoute\":{"
+                        "\"list\":[{\"code\":0,\"parameters\":[]}],\"repeat\":true,\"skippable\":false,"
+                        "\"wait\":false},\"moveSpeed\":3,\"moveType\":0,\"priorityType\":0,\"stepAnime\":false,"
+                        "\"through\":false,\"trigger\":0,\"walkAnime\":true}")),
+               "an event with two pages is a game");
+    check_that(lines_have("self.sprite_index.set(chars._21Chest_3.down)"), "a page shows its character");
+    stepped(2u);
+    const int solid = (s_world.flags[1] & REDDO2D_SOLID) != 0u;
+    pressed("Right");
+    stepped(40u);
+    pressed("Z");
+    stepped(4u);
+    check_that(solid && (global_of("m1_e1_A") == 1) && ((s_world.flags[1] & REDDO2D_SOLID) == 0u) &&
+                   (s_world.walk[REDDO2D_WALK_FACING][1] == REDDO2D_WAY_UP),
+               "a self switch changes the page, and the event takes what the new page has");
+}
+
+static void texts_checked(void)
+{
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("101", "\"Actor1\",2,1,0,\"Reid\"") CHECK_COMMAND(
+                   "401", "\"Say \\\"hi\\\" [now]\"") CHECK_COMMAND("401", "\"You have \\\\V[7].\\\\.\\\\C[2]\"")
+                                    CHECK_COMMAND("102", "[\"Yes\",\"No\"],1,0,2,0") CHECK_COMMAND("402", "0,\"Yes\"")
+                                        CHECK_COMMAND("121", "1,1,0") CHECK_COMMAND("402", "1,\"No\"")
+                                            CHECK_COMMAND("121", "2,2,0") CHECK_COMMAND("404", ""))),
+               "a message with a choice is a game");
+    check_that(lines_have("text \"Say &quot;hi&quot; [[now]\" \"You have [global.v7].{w=0.25}\" name \"Reid\" position "
+                          "top background dim face faces.Actor1_2"),
+               "a message has its lines, its marks, its name, its place and its face");
+    check_that(lines_have("menu position right") && lines_have("choice \"Yes\"") &&
+                   lines_have("cancel\ngoto m1_e1_p1_c"),
+               "a choice has its branches, and a cancel goes to the one that the command names");
+    check_that(notes_have("color_of_a_text"), "a color of a text has a note");
+}
+
+static void screens_checked(void)
+{
+    check_that(plays(CHECK_DONE(
+                   CHECK_COMMAND("223", "[-68,-68,0,68],60,true") CHECK_COMMAND("224", "[255,255,255,170],8,false")
+                       CHECK_COMMAND("225", "5,5,60,false") CHECK_COMMAND("236", "\"rain\",5,60,false") CHECK_COMMAND(
+                           "236", "\"none\",5,60,false") CHECK_COMMAND("231", "1,\"Castle\",1,0,408,312,50,100,255,1")
+                           CHECK_COMMAND("232", "1,\"\",1,0,0,0,100,100,0,0,30,true,2") CHECK_COMMAND("235", "1")
+                               CHECK_COMMAND("241", "{\"name\":\"Theme 1\",\"volume\":90,\"pitch\":150,\"pan\":-50}")
+                                   CHECK_COMMAND("242", "3") CHECK_COMMAND(
+                                       "250", "{\"name\":\"Bell3\",\"volume\":45,\"pitch\":100,\"pan\":0}")
+                                       CHECK_COMMAND("201", "0,2,5,6,8,0"))),
+               "a map with the screen, a picture, sounds and a transfer is a game");
+    check_that(lines_have("screen.tint(-68 -68 0 68 60)\nwait(60)") && lines_have("screen.flash(ffffffaa 8)") &&
+                   lines_have("screen.weather(rain 5 60)") && lines_have("screen.weather(none 60)"),
+               "the screen has the numbers of the commands");
+    check_that(lines_have("picture.1.show(pictures.Castle 408 312)\npicture.1.origin(center)\npicture.1.scale(0.5 1)\n"
+                          "picture.1.fade(1)\npicture.1.blend(additive)") &&
+                   lines_have("picture.1.move(0 0 30 ease_out)"),
+               "a picture has its place, its scale and its blend");
+    check_that(lines_have("music.play(bgm_Theme_201 0.9 1.5 -0.5)") && lines_have("music.stop(s 3)") &&
+                   lines_have("audio_play_sound(se_Bell3 0.45 1 0)"),
+               "a sound has its volume, its pitch and its side");
+    check_that(lines_have("player.x.set(240)\nplayer.y.set(288)\nplayer.facing.set(up)\nroom.goto(map2)"),
+               "a transfer puts the player at its cell of the other map");
+}
+
+static void routes_checked(void)
+{
+    check_that(plays(CHECK_DONE(CHECK_COMMAND(
+                   "205", "-1,{\"list\":[{\"code\":4},{\"code\":14,\"parameters\":[1,0]},{\"code\":15,"
+                          "\"parameters\":[30]},{\"code\":29,\"parameters\":[5]},{\"code\":0}],"
+                          "\"repeat\":false,\"skippable\":true,\"wait\":true}") CHECK_COMMAND("505", "{\"code\":4}")
+                                    CHECK_COMMAND("205", "0,{\"list\":[{\"code\":1},{\"code\":0}],\"repeat\":false,"
+                                                         "\"skippable\":false,\"wait\":false}"))),
+               "a map with two routes is a game");
+    check_that(lines_have("player.move(up skip)\nplayer.jump(1 0)\nwait(30)\nplayer.move_speed.set(6)"),
+               "a route of the player has its steps at their place");
+    check_that(lines_have("cutscene.start(m1_e1_p1_r1)") && lines_have("cutscene m1_e1_p1_r1\nm1.e1.move(down)\nend"),
+               "a route with no wait runs beside its event");
+}
+
+static void notes_checked(void)
+{
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("355", "\"$gameVariables.setValue(1, 2)\"") CHECK_COMMAND("655", "\"x\"")
+                                    CHECK_COMMAND("301", "0,1,false,false") CHECK_COMMAND("999", "1"))),
+               "a map with a script is a game");
+    check_that(notes_have("event 1 page 1 code 355 has no line in a game yet: script") && notes_have("battle") &&
+                   notes_have("code 999 has no line in a game yet: no_rule") && (s_used.errs == 3u),
+               "each thing with no line has a note with its place");
+}
+
+int program_main(int word_count, char **words)
+{
+    (void)word_count;
+    (void)words;
+    (void)pool_made(POOL_BYTES);
+    flow_checked();
+    pages_checked();
+    texts_checked();
+    screens_checked();
+    routes_checked();
+    notes_checked();
+    platform_text_ended(&s_text);
+    platform_text_ended(&s_lines);
+    platform_text_ended(&s_notes);
+    platform_text_ended(&s_whole);
+    return check_ended();
+}

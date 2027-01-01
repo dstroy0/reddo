@@ -1,0 +1,875 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// rpgmaker_rule.c: a record of the ruleset of the events put out as lines. The lines from a `begin` to its `end` go out
+// with the values of the command in the place of the names of its rows. The head of rpgmaker_event.rrs tells each name
+// and each kind.
+//
+// The code holds no command of RPG Maker. It holds the ways that a value goes out, as the number of a switch or the
+// pixels of a cell
+#include "rpgmaker_rule.h"
+#include "cellularum_laboro/cellularum_laboro.h"
+#include "memoria_operor/memoria_operor.h"
+
+// the bytes of a value of a `begin` at most, and those of a mark of a text
+#define RULE_VALUE_BYTES 512u
+#define RULE_MARK_BYTES 8u
+// the letters and the digits, which a name keeps as they are
+#define RULE_NAME_BYTES "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+// the bytes of a name of a row in a line
+#define RULE_KEY_BYTES RULE_NAME_BYTES "_"
+#define RULE_LETTERS "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+// the parts of a cell that the script counts a speed in, and the steps of a frequency less than 5
+#define RULE_SPEED_PARTS 256.0
+#define RULE_PAUSE_STEPS 30
+
+// the words of the assets and the folders of their files, in the order of REDDO2D_RPGMAKER_BGM and on
+static const char *const s_assets[] = {"bgm", "bgs", "me", "se", "chars", "faces", "pictures"};
+
+static void line_put(RpgEvents *events, const Reddo2dRuleRecord *record, StatementWord body, VerbaLinea *out);
+
+// ---- the values ----
+
+// the bytes of `word` up to the first byte of `marks`, or all of them
+static unsigned int until(StatementWord word, const char *marks)
+{
+    // a span lies inside the word, whose length is an unsigned int
+    return (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = word.text, .cap = word.length,
+                                    .other = marks);
+}
+
+// `word` without its first `count` bytes
+static StatementWord after(StatementWord word, unsigned int count)
+{
+    const unsigned int cut = (count < word.length) ? count : word.length;
+    return (StatementWord){word.text + cut, word.length - cut};
+}
+
+static int whole_of(StatementWord word, int other)
+{
+    double number = 0.0;
+    const int is = (word.length != 0u) && (statement_number(word, &number) == REDDO2D_READ);
+    // the comparisons come first, and thus the cast holds its number
+    return (is && (number >= -2147483647.0) && (number <= 2147483647.0)) ? (int)number : other;
+}
+
+static double number_of(StatementWord word)
+{
+    double number = 0.0;
+    return ((word.length != 0u) && (statement_number(word, &number) == REDDO2D_READ)) ? number : 0.0;
+}
+
+unsigned int rpg_node(const RpgEvents *events, unsigned int at, const char *member)
+{
+    return ((at != REDDO2D_NONE) && (events->tree->nodes[at].kind == JSON_OBJECT))
+               ? json_child(events->tree, at, member)
+               : REDDO2D_NONE;
+}
+
+StatementWord rpg_value(const RpgEvents *events, unsigned int at, StatementWord path)
+{
+    const StatementWord none = {"", 0u};
+    StatementWord rest = path;
+    unsigned int node = at;
+    while (rest.length != 0u)
+    {
+        const unsigned int length = until(rest, ".");
+        const StatementWord part = {rest.text, length};
+        rest = after(rest, length + 1u);
+        if (node == REDDO2D_NONE)
+        {
+            return none;
+        }
+        const JsonNode *const held = &events->tree->nodes[node];
+        if (held->kind == JSON_OBJECT)
+        {
+            char member[REDDO2D_RULE_BYTES];
+            VerbaLinea line = mmgr_line_over(member, EMBED_SIZEOF(member));
+            (void)mmgr_line_put_n(&line, part.text, part.length);
+            node = (mmgr_line_finish(&line) != 0u) ? json_child(events->tree, node, member) : REDDO2D_NONE;
+            continue;
+        }
+        const int place = whole_of(part, -1);
+        if (held->kind == JSON_NUMBERS)
+        {
+            unsigned int byte = 0u;
+            StatementWord number = json_number_next(held->text, &byte);
+            for (int passed = 0; (passed < place) && (number.length != 0u); passed += 1)
+            {
+                number = json_number_next(held->text, &byte);
+            }
+            return (place >= 0) ? number : none;
+        }
+        unsigned int child = node + 1u;
+        for (int passed = 0; (held->kind == JSON_LIST) && (passed < place) && (child < held->next); passed += 1)
+        {
+            child = events->tree->nodes[child].next;
+        }
+        node = ((held->kind == JSON_LIST) && (place >= 0) && (child < held->next)) ? child : REDDO2D_NONE;
+    }
+    if (node == REDDO2D_NONE)
+    {
+        return none;
+    }
+    const JsonNode *const found = &events->tree->nodes[node];
+    const int empty = (found->kind == JSON_VALUE) && statement_word_is(found->text, "null");
+    return ((found->kind <= JSON_NUMBERS) && !empty) ? found->text : none;
+}
+
+int rpg_value_whole(const RpgEvents *events, unsigned int at, const char *path, int other)
+{
+    // a path of the code is a few bytes
+    const StatementWord word = {
+        path, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = path, .cap = REDDO2D_RULE_BYTES)};
+    return whole_of(rpg_value(events, at, word), other);
+}
+
+// ---- the notes and the names ----
+
+void rpg_event_noted(RpgEvents *events, StatementWord thing)
+{
+    events->args->used->errs += 1u;
+    if (events->args->notes_out == EMBED_NULL)
+    {
+        return;
+    }
+    VerbaLinea *const line = &events->args->notes_out->line;
+    mmgr_line_put(line, "0: map ");
+    mmgr_line_decimal(line, events->args->map, 1u);
+    mmgr_line_put(line, " event ");
+    mmgr_line_decimal(line, events->event, 1u);
+    mmgr_line_put(line, " page ");
+    mmgr_line_decimal(line, events->page, 1u);
+    mmgr_line_put(line, " code ");
+    mmgr_line_decimal(line, events->command, 1u);
+    mmgr_line_put(line, " has no line in a game yet: ");
+    (void)mmgr_line_put_n(line, thing.text, thing.length);
+    mmgr_line_ch(line, '\n');
+}
+
+static void noted(RpgEvents *events, const char *thing)
+{
+    // a word of the code is a few bytes
+    rpg_event_noted(events, (StatementWord){thing, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = thing,
+                                                                            .cap = REDDO2D_RULE_BYTES)});
+}
+
+// The bit `number` of the table `words` of `count` bits set. A number past the table is a refusal
+static void marked(RpgEvents *events, embed_u32 *words, int number, unsigned int count)
+{
+    // the comparison comes first, and thus the number is no negative one
+    if ((number < 0) || ((unsigned int)number >= count))
+    {
+        events->answer = REDDO2D_TABLE_FULL;
+        return;
+    }
+    words[(unsigned int)number / 32u] |= 1u << ((unsigned int)number % 32u);
+}
+
+// The name `word` as a part of a name of a `.game`. Each byte that is no letter and no digit goes as `_` and two hex
+// digits. Thus two names never become one
+static void name_put(VerbaLinea *out, StatementWord word)
+{
+    static const char digits[] = "0123456789abcdef";
+    StatementWord rest = word;
+    while (rest.length != 0u)
+    {
+        // the span lies inside the word
+        const unsigned int plain = (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = rest.text,
+                                                            .cap = rest.length, .other = RULE_NAME_BYTES);
+        (void)mmgr_line_put_n(out, rest.text, plain);
+        rest = after(rest, plain);
+        if (rest.length != 0u)
+        {
+            // the value of a byte, without a sign
+            const unsigned int byte = (unsigned int)(unsigned char)rest.text[0];
+            mmgr_line_ch(out, '_');
+            mmgr_line_ch(out, digits[byte >> 4u]);
+            mmgr_line_ch(out, digits[byte & 15u]);
+            rest = after(rest, 1u);
+        }
+    }
+}
+
+// the asset `word` of the kind `kind` kept among those that the lines name
+static void asset_kept(RpgEvents *events, unsigned int kind, StatementWord word)
+{
+    Reddo2dRpgmakerUsed *const used = events->args->used;
+    for (unsigned int at = 0u; at < used->assets_count; at += 1u)
+    {
+        if ((used->assets[at].kind == kind) && statement_word_is(word, used->assets[at].name))
+        {
+            return;
+        }
+    }
+    if ((used->assets_count == REDDO2D_RPGMAKER_ASSETS) ||
+        (statement_name_set(used->assets[used->assets_count].name, word) != REDDO2D_READ))
+    {
+        events->answer = (used->assets_count == REDDO2D_RPGMAKER_ASSETS) ? REDDO2D_TABLE_FULL : REDDO2D_TEXT_LONG;
+        return;
+    }
+    used->assets[used->assets_count].kind = kind;
+    used->assets_count += 1u;
+}
+
+// the name of the asset `word` of the kind `kind`: a sound `bgm_Theme1`, or a region `chars.Actor1`
+static void asset_put(VerbaLinea *out, unsigned int kind, StatementWord word)
+{
+    mmgr_line_put(out, s_assets[kind]);
+    mmgr_line_ch(out, (kind <= REDDO2D_RPGMAKER_SE) ? '_' : '.');
+    name_put(out, word);
+}
+
+// ---- the texts ----
+
+// The record `name` at `at` into the line `out`, with no line of its own. The answer is 1, or 0 for no such record
+static int inline_put(RpgEvents *events, const char *name, const char *at, VerbaLinea *out)
+{
+    const unsigned int found =
+        EMBED_CALL(reddo2d_rules.record, Reddo2dRulesCfg, .rules_read = events->rules, .name = name, .at = at);
+    if (found == REDDO2D_NONE)
+    {
+        return 0;
+    }
+    const Reddo2dRuleRecord *const record = &events->rules->records[found];
+    for (unsigned int each = record->first_rule; each < (record->first_rule + record->rules); each += 1u)
+    {
+        const Reddo2dRule *const rule = &events->rules->rules[each];
+        if (rule->statement == REDDO2D_RULE_LINE)
+        {
+            line_put(events, record, rule->body, out);
+        }
+        else if (rule->statement == REDDO2D_RULE_ERR)
+        {
+            noted(events, rule->key);
+        }
+    }
+    return 1;
+}
+
+// The mark of a text at the front of `rest`, behind its two backslashes, onto `out`. The answer is its bytes
+static unsigned int mark_put(RpgEvents *events, StatementWord rest, VerbaLinea *out)
+{
+    char mark[RULE_MARK_BYTES] = {0};
+    // the span lies inside the word
+    const unsigned int letters = (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = rest.text,
+                                                          .cap = rest.length, .other = RULE_LETTERS);
+    const unsigned int length = (letters != 0u) ? letters : ((rest.length != 0u) ? 1u : 0u);
+    for (unsigned int at = 0u; (at < length) && (length < RULE_MARK_BYTES); at += 1u)
+    {
+        // a mark takes small letters as large ones
+        const int small = (rest.text[at] >= 'a') && (rest.text[at] <= 'z');
+        mark[at] = small ? (char)(rest.text[at] - 'a' + 'A') : rest.text[at];
+    }
+    unsigned int taken = length;
+    const StatementWord behind = after(rest, length);
+    StatementWord argument = {"", 0u};
+    if ((letters != 0u) && (behind.length != 0u) && (behind.text[0] == '['))
+    {
+        const StatementWord inside = after(behind, 1u);
+        argument = (StatementWord){inside.text, until(inside, "]")};
+        taken += argument.length + 2u;
+    }
+    const StatementWord kept = events->argument;
+    const unsigned int params = events->params;
+    events->argument = argument;
+    events->params = REDDO2D_NONE;
+    if ((mark[0] == '\0') || !inline_put(events, "mark", mark, out))
+    {
+        noted(events, "mark_of_a_text");
+    }
+    events->argument = kept;
+    events->params = params;
+    return taken;
+}
+
+// The text `word` in quotes, with its marks as those of a `.game`. The quotes inside it are entities already
+static void quoted_put(RpgEvents *events, StatementWord word, VerbaLinea *out)
+{
+    StatementWord rest = word;
+    mmgr_line_ch(out, '"');
+    while (rest.length != 0u)
+    {
+        const unsigned int plain = until(rest, "\\[{");
+        (void)mmgr_line_put_n(out, rest.text, plain);
+        rest = after(rest, plain);
+        if (rest.length == 0u)
+        {
+            break;
+        }
+        if (rest.text[0] != '\\')
+        {
+            // a bracket of a text goes twice
+            mmgr_line_ch(out, rest.text[0]);
+            mmgr_line_ch(out, rest.text[0]);
+            rest = after(rest, 1u);
+            continue;
+        }
+        const char next = (rest.length > 1u) ? rest.text[1] : '\0';
+        rest = after(rest, 2u);
+        if (next != '\\')
+        {
+            // an escape of JSON for the end of a line is a blank here
+            mmgr_line_ch(out, (next == '/') ? '/' : ' ');
+            rest = after(rest, (next == 'u') ? 4u : 0u);
+            continue;
+        }
+        if ((rest.length > 1u) && (rest.text[0] == '\\') && (rest.text[1] == '\\'))
+        {
+            mmgr_line_ch(out, '\\');
+            rest = after(rest, 2u);
+            continue;
+        }
+        rest = after(rest, mark_put(events, rest, out));
+    }
+    mmgr_line_ch(out, '"');
+}
+
+// ---- the kinds ----
+
+// the number of the event `number` as its object, or the player for one below 0
+static void character_put(RpgEvents *events, int number, VerbaLinea *out)
+{
+    if (number < 0)
+    {
+        mmgr_line_put(out, "player");
+        return;
+    }
+    if ((number == 0) || (events->event == 0u))
+    {
+        // a common event has no event of its own, and another map has other events
+        mmgr_line_put(out, events->who);
+        if (events->event == 0u)
+        {
+            noted(events, "character_of_a_common_event");
+        }
+        return;
+    }
+    mmgr_line_ch(out, 'm');
+    mmgr_line_decimal(out, events->args->map, 1u);
+    mmgr_line_put(out, ".e");
+    mmgr_line_decimal_signed(out, number);
+}
+
+// The word of the number `number` in the record `words` at `table`, EMBED_NULL for none. The codes can have gaps, and
+// thus the table of words of a row does not hold them
+static const char *table_word(const RpgEvents *events, const char *table, int number)
+{
+    const unsigned int found =
+        EMBED_CALL(reddo2d_rules.record, Reddo2dRulesCfg, .rules_read = events->rules, .name = "words", .at = table);
+    if (found == REDDO2D_NONE)
+    {
+        return EMBED_NULL;
+    }
+    const Reddo2dRuleRecord *const record = &events->rules->records[found];
+    for (unsigned int each = record->first_rule; each < (record->first_rule + record->rules); each += 1u)
+    {
+        const Reddo2dRule *const code = &events->rules->rules[each];
+        // the number of a code is one byte
+        if ((code->statement == REDDO2D_RULE_CODE) && ((int)code->bits == number))
+        {
+            return code->member;
+        }
+    }
+    return EMBED_NULL;
+}
+
+// each number of the list `word`, with a blank between two of them, or the four of them as the digits of a color
+static void list_put(StatementWord word, int color, VerbaLinea *out)
+{
+    unsigned int byte = 0u;
+    StatementWord number = json_number_next(word, &byte);
+    for (unsigned int at = 0u; number.length != 0u; at += 1u)
+    {
+        if (color)
+        {
+            static const char digits[] = "0123456789abcdef";
+            const int part = whole_of(number, 0);
+            // the bounds come first, and thus the part is a byte
+            const unsigned int kept = (unsigned int)((part < 0) ? 0 : ((part > 255) ? 255 : part));
+            mmgr_line_ch(out, digits[kept >> 4u]);
+            mmgr_line_ch(out, digits[kept & 15u]);
+        }
+        else
+        {
+            mmgr_line_put(out, (at == 0u) ? "" : " ");
+            statement_value_put(out, number_of(number));
+        }
+        number = json_number_next(word, &byte);
+    }
+}
+
+// the self switch `word` of the event, which a common event does not have
+static void self_put(RpgEvents *events, StatementWord word, VerbaLinea *out)
+{
+    const int letter = (word.length == 1u) ? (word.text[0] - 'A') : -1;
+    if ((events->event == 0u) || (letter < 0) || (letter >= (int)REDDO2D_RPGMAKER_SELVES))
+    {
+        noted(events, "self_switch");
+        mmgr_line_put(out, "never");
+        return;
+    }
+    // the letter is 0 to 3 here
+    marked(events, events->args->used->selves, (int)((events->event * REDDO2D_RPGMAKER_SELVES) + (unsigned int)letter),
+           REDDO2D_RPGMAKER_EVENTS * REDDO2D_RPGMAKER_SELVES);
+
+    mmgr_line_ch(out, 'm');
+    mmgr_line_decimal(out, events->args->map, 1u);
+    mmgr_line_put(out, "_e");
+    mmgr_line_decimal(out, events->event, 1u);
+    mmgr_line_ch(out, '_');
+    mmgr_line_ch(out, word.text[0]);
+}
+
+// The asset `word` of the row `row` onto `out`. An image that has more than one in its file has its place after it
+static void asset_row_put(RpgEvents *events, const Reddo2dRule *row, StatementWord word, VerbaLinea *out)
+{
+    const unsigned int kind = row->kind - REDDO2D_RULE_BGM;
+    asset_kept(events, kind, word);
+    asset_put(out, kind, word);
+    if (row->from[0] != '\0')
+    {
+        mmgr_line_ch(out, '_');
+        mmgr_line_decimal_signed(out, rpg_value_whole(events, events->params, row->from, 0));
+    }
+}
+
+// The value `word` by the kind of the row `row` onto `out`
+static void value_put(RpgEvents *events, const Reddo2dRule *row, StatementWord word, VerbaLinea *out)
+{
+    const double number = number_of(word);
+    const double side = (double)events->args->side;
+    const int whole = whole_of(word, 0);
+    switch (row->kind)
+    {
+    case REDDO2D_RULE_WORD: {
+        const char *const said = table_word(events, row->key, whole);
+        if (said == EMBED_NULL)
+        {
+            noted(events, "number_with_no_word");
+        }
+        mmgr_line_put(out, (said != EMBED_NULL) ? said : "0");
+        break;
+    }
+    case REDDO2D_RULE_SWITCH:
+        marked(events, events->args->used->switches, whole, REDDO2D_RPGMAKER_NUMBERS);
+        mmgr_line_ch(out, 's');
+        mmgr_line_decimal_signed(out, whole);
+        break;
+    case REDDO2D_RULE_VARIABLE:
+        marked(events, events->args->used->variables, whole, REDDO2D_RPGMAKER_NUMBERS);
+        mmgr_line_ch(out, 'v');
+        mmgr_line_decimal_signed(out, whole);
+        break;
+    case REDDO2D_RULE_SELF:
+        self_put(events, word, out);
+        break;
+    case REDDO2D_RULE_OBJECT:
+        character_put(events, whole, out);
+        break;
+    case REDDO2D_RULE_CELLS:
+        statement_value_put(out, number * side);
+        break;
+    case REDDO2D_RULE_PERCENT:
+        statement_value_put(out, number / 100.0);
+        break;
+    case REDDO2D_RULE_ALPHA:
+        statement_value_put(out, number / 255.0);
+        break;
+    case REDDO2D_RULE_TURN:
+        // the script adds half of the speed in each step, and it turns with the clock
+        statement_value_put(out, -number / 2.0);
+        break;
+    case REDDO2D_RULE_SPEED: {
+        // the script goes 2 to the power of the speed in 256 parts of a cell for each step. The bounds come first, and
+        // thus the shift is no negative one
+        const unsigned int kept = (unsigned int)((whole < 0) ? 0 : ((whole > 8) ? 8 : whole));
+        statement_value_put(out, ((double)(1u << kept) * side) / RULE_SPEED_PARTS);
+        break;
+    }
+    case REDDO2D_RULE_PAUSE: {
+        const int steps = RULE_PAUSE_STEPS * (5 - whole);
+        mmgr_line_decimal_signed(out, (steps > 0) ? steps : 1);
+        break;
+    }
+    case REDDO2D_RULE_NUMBERS:
+    case REDDO2D_RULE_RGBA:
+        list_put(word, row->kind == REDDO2D_RULE_RGBA, out);
+        break;
+    case REDDO2D_RULE_QUOTE:
+        quoted_put(events, word, out);
+        break;
+    case REDDO2D_RULE_LABEL:
+        mmgr_line_put(out, "l_");
+        name_put(out, word);
+        break;
+    case REDDO2D_RULE_MAP:
+    case REDDO2D_RULE_COMMON:
+        mmgr_line_put(out, (row->kind == REDDO2D_RULE_MAP) ? "map" : "common");
+        mmgr_line_decimal_signed(out, whole);
+        break;
+    default:
+        if (row->kind >= REDDO2D_RULE_BGM)
+        {
+            asset_row_put(events, row, word, out);
+            break;
+        }
+        (void)mmgr_line_put_n(out, word.text, word.length);
+        break;
+    }
+}
+
+// the texts of a message, each in quotes
+static void lines_put(RpgEvents *events, VerbaLinea *out)
+{
+    unsigned int node = events->first_line;
+    for (unsigned int at = 0u; at < events->lines; at += 1u)
+    {
+        const unsigned int params = rpg_node(events, node, "parameters");
+        mmgr_line_put(out, (at == 0u) ? "" : " ");
+        quoted_put(events, rpg_value(events, params, (StatementWord){"0", 1u}), out);
+        node = events->tree->nodes[node].next;
+    }
+}
+
+// The name `word` that has no row onto `out`: 1, or 0 for another word
+static int named_put(const RpgEvents *events, StatementWord word, VerbaLinea *out)
+{
+    const RpgMenu *const menu = (events->menus_open != 0u) ? &events->menus[events->menus_open - 1u] : EMBED_NULL;
+    const int cancels = (menu != EMBED_NULL) && (menu->cancel >= 0);
+    // a name goes out as its text, and then its number where it has one
+    const struct
+    {
+        const char *name;
+        const char *text;
+        const char *behind;
+        int numbered;
+        int number;
+    } names[] = {{"actor", events->actor, "", 0, 0},
+                 {"scene", events->scene, "", 0, 0},
+                 {"scene_run", events->scene, "_run", 0, 0},
+                 {"scene_walk", events->scene, "_walk", 0, 0},
+                 // the number of a menu is a place in a list, and each other number has a bound far below an int
+                 {"scene_menu", events->scene, "_c", 1, (menu != EMBED_NULL) ? (int)menu->number : 0},
+                 {"map_object", "", "m", 1, (int)events->args->map},
+                 {"page_number", "", "", 1, (int)events->page},
+                 {"cell_size", "", "", 1, (int)events->args->side},
+                 {"menu_cancel", "", "", 1, cancels ? menu->cancel : -1},
+                 {"menu_cancels", cancels ? "true" : "false", "", 0, 0},
+                 {"speaks", (events->lines != 0u) ? "true" : "false", "", 0, 0},
+                 {"skips", events->skips ? "skip" : "", "", 0, 0}};
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(names) / EMBED_SIZEOF(names[0])); at += 1u)
+    {
+        if (statement_word_is(word, names[at].name))
+        {
+            mmgr_line_put(out, names[at].text);
+            mmgr_line_put(out, names[at].behind);
+            if (names[at].numbered)
+            {
+                mmgr_line_decimal_signed(out, names[at].number);
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// the row of `record` with the key `word`, EMBED_NULL for none
+static const Reddo2dRule *row_found(const RpgEvents *events, const Reddo2dRuleRecord *record, StatementWord word)
+{
+    for (unsigned int each = record->first_rule; each < (record->first_rule + record->rules); each += 1u)
+    {
+        const Reddo2dRule *const rule = &events->rules->rules[each];
+        if ((rule->statement == REDDO2D_RULE_ROW) && statement_word_is(word, rule->key))
+        {
+            return rule;
+        }
+    }
+    return EMBED_NULL;
+}
+
+// The value of the command at the row `row`, or the default of the row for none
+static StatementWord row_value(const RpgEvents *events, const Reddo2dRule *row)
+{
+    // a word of a rule is below REDDO2D_RULE_BYTES
+    const StatementWord path = {row->member, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = row->member,
+                                                                      .cap = REDDO2D_RULE_BYTES)};
+    const StatementWord fallback = {
+        row->fallback_word,
+        (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = row->fallback_word, .cap = REDDO2D_RULE_BYTES)};
+    const int argued = (events->params == REDDO2D_NONE) && statement_word_is(path, "0");
+    const StatementWord value = argued ? events->argument : rpg_value(events, events->params, path);
+    return ((value.length == 0u) && (row->defaulted != 0u)) ? fallback : value;
+}
+
+// The line `body` of a block of `record` onto `out`, with a value in the place of each name
+static void line_put(RpgEvents *events, const Reddo2dRuleRecord *record, StatementWord body, VerbaLinea *out)
+{
+    StatementWord rest = body;
+    while (rest.length != 0u)
+    {
+        const unsigned int apart = until(rest, RULE_KEY_BYTES);
+        const StatementWord behind = after(rest, apart);
+        // the span lies inside the line
+        const unsigned int length = (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = behind.text,
+                                                             .cap = behind.length, .other = RULE_KEY_BYTES);
+        const StatementWord word = {behind.text, length};
+        // a name with no text takes the blank before it away
+        const int gone = !events->skips && statement_word_is(word, "skips") && (apart != 0u);
+        (void)mmgr_line_put_n(out, rest.text, apart - (gone ? 1u : 0u));
+        rest = after(behind, length);
+        const Reddo2dRule *const row = row_found(events, record, word);
+        if ((row != EMBED_NULL) && (row->until != 0u))
+        {
+            char number[16];
+            VerbaLinea line = mmgr_line_over(number, EMBED_SIZEOF(number));
+            mmgr_line_decimal(&line, events->number, 1u);
+            // the digits are a few bytes
+            const unsigned int digits = (unsigned int)mmgr_line_finish(&line);
+            value_put(events, row, (StatementWord){number, digits}, out);
+        }
+        else if (row != EMBED_NULL)
+        {
+            value_put(events, row, row_value(events, row), out);
+        }
+        else if (statement_word_is(word, "lines"))
+        {
+            lines_put(events, out);
+        }
+        else if (!named_put(events, word, out))
+        {
+            (void)mmgr_line_put_n(out, word.text, word.length);
+        }
+    }
+}
+
+// ---- the records ----
+
+// The word `word` of a `begin` as a value onto `out`: that of a row, that of a name with no row, or the word itself
+static void asked_put(const RpgEvents *events, const Reddo2dRuleRecord *record, StatementWord word, VerbaLinea *out)
+{
+    const Reddo2dRule *const row = row_found(events, record, word);
+    if (row != EMBED_NULL)
+    {
+        const StatementWord value = row_value(events, row);
+        const char *const said =
+            (row->kind == REDDO2D_RULE_WORD) ? table_word(events, row->key, whole_of(value, 0)) : EMBED_NULL;
+        if (said != EMBED_NULL)
+        {
+            mmgr_line_put(out, said);
+            return;
+        }
+        (void)mmgr_line_put_n(out, value.text, value.length);
+        return;
+    }
+    if (!named_put(events, word, out))
+    {
+        (void)mmgr_line_put_n(out, word.text, word.length);
+    }
+}
+
+// Whether the words `asked` and `wanted` have the same value. `none` is an empty value, and `some` is one
+// that is not empty and not 0
+static int value_is(const RpgEvents *events, const Reddo2dRuleRecord *record, StatementWord asked, StatementWord wanted)
+{
+    char value[RULE_VALUE_BYTES];
+    char other[RULE_VALUE_BYTES];
+    VerbaLinea line = mmgr_line_over(value, EMBED_SIZEOF(value));
+    asked_put(events, record, asked, &line);
+    const int whole = mmgr_line_ok(&line);
+    // a value past the bound is a long text, which is some value and no number
+    const unsigned int length = whole ? (unsigned int)mmgr_line_finish(&line) : 0u;
+    const StatementWord held = {value, length};
+    const int empty = whole && ((length == 0u) || statement_word_is(held, "none"));
+    if (statement_word_is(wanted, "none"))
+    {
+        return empty;
+    }
+    if (statement_word_is(wanted, "some"))
+    {
+        return !empty && !(whole && statement_word_is(held, "0"));
+    }
+    VerbaLinea second = mmgr_line_over(other, EMBED_SIZEOF(other));
+    asked_put(events, record, wanted, &second);
+    return whole && (mmgr_line_finish(&second) != 0u) && statement_word_is(held, other);
+}
+
+// whether the command has each value of the `begin` with the text `body`
+static int begin_holds(const RpgEvents *events, const Reddo2dRuleRecord *record, StatementWord body)
+{
+    StatementWord words[REDDO2D_WORDS];
+    unsigned int count = 0u;
+    // the read of the ruleset split the same words, and each name has its value
+    int holds = (body.length == 0u) || (statement_words_split(body.text, body.length, words, &count) == REDDO2D_READ);
+    for (unsigned int at = 0u; holds && ((at + 1u) < count); at += 2u)
+    {
+        holds = value_is(events, record, words[at], words[at + 1u]);
+    }
+    return holds;
+}
+
+// The row with an `until` whose name is in a line of the block after the rule `begin`, EMBED_NULL for none
+static const Reddo2dRule *range_found(const RpgEvents *events, const Reddo2dRuleRecord *record, unsigned int begin)
+{
+    const Reddo2dRule *const rules = events->rules->rules;
+    for (unsigned int each = begin + 1u; rules[each].statement != REDDO2D_RULE_END; each += 1u)
+    {
+        StatementWord rest = rules[each].body;
+        while (rest.length != 0u)
+        {
+            rest = after(rest, until(rest, RULE_KEY_BYTES));
+            // the span lies inside the line
+            const unsigned int length = (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = rest.text,
+                                                                 .cap = rest.length, .other = RULE_KEY_BYTES);
+            const Reddo2dRule *const row = row_found(events, record, (StatementWord){rest.text, length});
+            if ((row != EMBED_NULL) && (row->until != 0u))
+            {
+                return row;
+            }
+            rest = after(rest, length);
+        }
+    }
+    return EMBED_NULL;
+}
+
+// The last number of the row `row` with an `until`, and its first one into the walk
+static int range_begun(RpgEvents *events, const Reddo2dRule *row)
+{
+    char path[16];
+    VerbaLinea line = mmgr_line_over(path, EMBED_SIZEOF(path));
+    mmgr_line_decimal(&line, row->until, 1u);
+    // the digits are a few bytes
+    const unsigned int length = (unsigned int)mmgr_line_finish(&line);
+    const int first = whole_of(row_value(events, row), 0);
+    // a first number below 0 is no number of a switch
+    events->number = (first > 0) ? (unsigned int)first : 0u;
+    return whole_of(rpg_value(events, events->params, (StatementWord){path, length}), -1);
+}
+
+int rpg_record_put(RpgEvents *events, const char *name, const char *at)
+{
+    const unsigned int found = EMBED_CALL(reddo2d_rules.record, Reddo2dRulesCfg, .rules_read = events->rules,
+                                          .name = name, .at = (at != EMBED_NULL) ? at : "");
+    if (found == REDDO2D_NONE)
+    {
+        return 0;
+    }
+    const Reddo2dRuleRecord *const record = &events->rules->records[found];
+    int holds = 1;
+    int applied = 0;
+    unsigned int begins = REDDO2D_NONE;
+    int last = 0;
+    for (unsigned int each = record->first_rule; each < (record->first_rule + record->rules); each += 1u)
+    {
+        const Reddo2dRule *const rule = &events->rules->rules[each];
+        switch (rule->statement)
+        {
+        case REDDO2D_RULE_BEGIN: {
+            holds = begin_holds(events, record, rule->body);
+            const Reddo2dRule *const row = holds ? range_found(events, record, each) : EMBED_NULL;
+            begins = (row != EMBED_NULL) ? each : REDDO2D_NONE;
+            last = (row != EMBED_NULL) ? range_begun(events, row) : 0;
+            // a range that ends before it begins has no number
+            applied = holds ? 1 : applied;
+            holds = holds && ((row == EMBED_NULL) || ((int)events->number <= last));
+            break;
+        }
+        case REDDO2D_RULE_END:
+            // the block comes again for the next number, which is no more than the last one
+            if (holds && (begins != REDDO2D_NONE) && ((int)events->number < last))
+            {
+                events->number += 1u;
+                each = begins;
+                break;
+            }
+            begins = REDDO2D_NONE;
+            holds = 1;
+            break;
+        case REDDO2D_RULE_LINE:
+            if (holds)
+            {
+                line_put(events, record, rule->body, events->out);
+                mmgr_line_ch(events->out, '\n');
+                events->args->used->marks += 1u;
+            }
+            break;
+        case REDDO2D_RULE_ERR:
+            if (holds)
+            {
+                noted(events, rule->key);
+                applied = 1;
+            }
+            break;
+        case REDDO2D_RULE_NOP:
+            applied = holds ? 1 : applied;
+            break;
+        default:
+            break;
+        }
+    }
+    return applied;
+}
+
+int rpg_number_put(RpgEvents *events, const char *name, unsigned int at)
+{
+    char word[16];
+    VerbaLinea line = mmgr_line_over(word, EMBED_SIZEOF(word));
+    mmgr_line_decimal(&line, at, 1u);
+    return (mmgr_line_finish(&line) != 0u) && rpg_record_put(events, name, word);
+}
+
+// ---- the lines of the names ----
+
+// a line `global <name><number> 0` for each bit of `words`, `count` of them
+static void bits_put(VerbaLinea *out, const char *name, const embed_u32 *words, unsigned int count)
+{
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        if (((words[at / 32u] >> (at % 32u)) & 1u) != 0u)
+        {
+            mmgr_line_put(out, "global ");
+            mmgr_line_put(out, name);
+            mmgr_line_decimal(out, at, 1u);
+            mmgr_line_put(out, " 0\n");
+        }
+    }
+}
+
+void reddo2d_rpgmaker_globals_put(const Reddo2dRpgmakerEventCfg *args)
+{
+    VerbaLinea *const out = &args->text_out->line;
+    const Reddo2dRpgmakerUsed *const used = args->used;
+    bits_put(out, "s", used->switches, REDDO2D_RPGMAKER_NUMBERS);
+    bits_put(out, "v", used->variables, REDDO2D_RPGMAKER_NUMBERS);
+    for (unsigned int at = 0u; at < (REDDO2D_RPGMAKER_EVENTS * REDDO2D_RPGMAKER_SELVES); at += 1u)
+    {
+        if (((used->selves[at / 32u] >> (at % 32u)) & 1u) != 0u)
+        {
+            mmgr_line_put(out, "global m");
+            mmgr_line_decimal(out, args->map, 1u);
+            mmgr_line_put(out, "_e");
+            mmgr_line_decimal(out, at / REDDO2D_RPGMAKER_SELVES, 1u);
+            mmgr_line_ch(out, '_');
+            // the rest is 0 to 3
+            mmgr_line_ch(out, (char)('A' + (int)(at % REDDO2D_RPGMAKER_SELVES)));
+            mmgr_line_put(out, " 0\n");
+        }
+    }
+    for (unsigned int at = 0u; at < used->assets_count; at += 1u)
+    {
+        const Reddo2dRpgmakerAsset *const asset = &used->assets[at];
+        if (asset->kind <= REDDO2D_RPGMAKER_SE)
+        {
+            // a name of an asset is below REDDO2D_CHAIN_BYTES
+            const StatementWord name = {
+                asset->name,
+                (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = asset->name, .cap = REDDO2D_CHAIN_BYTES)};
+            mmgr_line_put(out, "sound ");
+            asset_put(out, asset->kind, name);
+            mmgr_line_put(out, " \"audio/");
+            mmgr_line_put(out, s_assets[asset->kind]);
+            mmgr_line_ch(out, '/');
+            mmgr_line_put(out, asset->name);
+            mmgr_line_put(out, ".ogg\"\n");
+        }
+    }
+}
