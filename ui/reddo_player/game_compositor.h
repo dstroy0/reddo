@@ -33,6 +33,20 @@
 // the color of the bands round the scaled view
 #define GAME_CLEAR REDDO2D_RUNNER_CLEAR
 
+// The times of one frame, from the wake of the window. They hold the start of the wake on the clock of the platform,
+// its steps, and the box of the window that it changed. Then come the times of the runner, of the copy into the frame
+// with the texts, of the present, and of the whole wake
+typedef struct
+{
+    unsigned long long at;
+    unsigned long long steps;
+    Rect part;
+    Reddo2dProfile runner;
+    unsigned long long framed;
+    unsigned long long presented;
+    unsigned long long total;
+} GameTimes;
+
 // A game in its window. It holds the path of its .game, the runner of the game, and the replay with what the game does
 // with it. Then it holds the frame with the most pixels that its cell holds. The largest monitor and the steps of each
 // second that `--speed` gives come next, 0 for the speed of the game. Then it holds the window, and the end
@@ -46,7 +60,10 @@
 // `paused` is 1 while the steps wait, and `dragged` while the button is down. `sought` is the step that a paused play
 // goes to.
 //
-// `packed` is 1 for a game from a pack, whose files do not change
+// `packed` is 1 for a game from a pack, whose files do not change.
+//
+// `times_path` is the file that `--profile` names, empty for none. `times` has the records of the frames and their
+// count, and `timed` is the record of the wake that runs, EMBED_NULL for none
 typedef struct
 {
     const char *game_file;
@@ -72,6 +89,10 @@ typedef struct
     unsigned int paused;
     unsigned int dragged;
     unsigned long long sought;
+    char times_path[REDDO2D_MAP_PATH_BYTES];
+    GameTimes *times;
+    unsigned int times_count;
+    GameTimes *timed;
 } GameCompositor;
 
 // the events of the window of `game`, which game_frame.c answers
@@ -94,5 +115,13 @@ void game_window(const GameCompositor *game, unsigned int *width, unsigned int *
 // `scale` and the size of the window. The world goes on. The call says a refusal, and the refusal sets `refused`
 // (main.c)
 void game_rescaled(GameCompositor *game, unsigned int scale);
+// The cell of the times of the frames of `game` taken, where `--profile` names a file. The answer is 1, or 0 where the
+// pool has no cell (game_times.c)
+int game_times_begun(GameCompositor *game);
+// The record of the next frame of `game`, which its runner fills too, or EMBED_NULL where the game keeps no times
+GameTimes *game_times_next(GameCompositor *game);
+// The times of `game` written to their file, and their cell given back. The answer is 1, or 0 where the file does not
+// write
+int game_times_written(GameCompositor *game);
 
 #endif

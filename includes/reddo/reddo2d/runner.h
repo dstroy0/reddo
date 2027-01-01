@@ -61,6 +61,13 @@ typedef struct Reddo2dRunnerCfg Reddo2dRunnerCfg;
 #define REDDO2D_PROFILE_VOLUME 6u
 #define REDDO2D_PROFILE_TIMES 7u
 
+// The times of the parts of a draw after the gather. The texts of the game lay, and the compositor makes the dirty
+// tiles. Then the picture comes out of the view, with the look of the screen over it
+#define REDDO2D_PROFILE_TEXTS 0u
+#define REDDO2D_PROFILE_COMPOSE 1u
+#define REDDO2D_PROFILE_PICTURE 2u
+#define REDDO2D_PROFILE_DRAWS 3u
+
 // the counts of a profile: the lamps and the caster edges of the surface, and the commands of its layers
 #define REDDO2D_PROFILE_LAMPS 0u
 #define REDDO2D_PROFILE_EDGES 1u
@@ -79,11 +86,14 @@ typedef struct Reddo2dRunnerCfg Reddo2dRunnerCfg;
 #define REDDO2D_PROFILE_COUNTS 11u
 
 // The profile of a frame: its times in nanoseconds, and its counts. The steps of the world add to the times, and then
-// the draw adds to them and sets the counts. The caller sets the profile to 0 before the first step of a frame
+// the draw adds to them and sets the counts. `draw` has the times of the parts of the draw, and `tiles` is the count of
+// the tiles that the compositor made. The caller sets the profile to 0 before the first step of a frame
 typedef struct
 {
     unsigned long long ns[REDDO2D_PROFILE_TIMES];
     unsigned int count[REDDO2D_PROFILE_COUNTS];
+    unsigned long long draw[REDDO2D_PROFILE_DRAWS];
+    unsigned int tiles;
 } Reddo2dProfile;
 
 // The view of an editor in place of the view of the game. First its top left in 16.16 of the room, then the size of the

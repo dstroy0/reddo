@@ -259,6 +259,17 @@ static void limited_checked(void)
     EMBED_CALL(physics_ragdoll.limited, PhysicsCfg, .ragdoll = &s_ragdoll, .poses = poses, .count = 3u,
                .margin = PHYSICS_ONE * 4);
     check_that(s_ragdoll.limited == 0u, "a range and a margin past a whole turn give no limit");
+    PhysicsRange ranges[PHYSICS_POINTS];
+    EMBED_CALL(physics_ragdoll.ranged, PhysicsCfg, .ragdoll = &s_ragdoll, .poses = poses, .count = 3u,
+               .ranges_out = ranges);
+    EMBED_CALL(physics_ragdoll.limited, PhysicsCfg, .ragdoll = &s_ragdoll, .ranges = ranges,
+               .margin = PHYSICS_ONE / 20);
+    const embed_i32 shared[2] = {s_ragdoll.low[2], s_ragdoll.high[2]};
+    EMBED_CALL(physics_ragdoll.limited, PhysicsCfg, .ragdoll = &s_ragdoll, .poses = poses, .count = 3u,
+               .margin = PHYSICS_ONE / 20);
+    check_that((s_ragdoll.limited == (1u << 2u)) && (shared[0] == s_ragdoll.low[2]) &&
+                   (shared[1] == s_ragdoll.high[2]) && (ranges[1].counted == 0) && (ranges[3].counted == 0),
+               "the limits from the ranges of the joints are those from the poses");
 }
 
 static void ragdoll_checked(void)

@@ -215,7 +215,7 @@ CompositorLimitsCfg runner_limits(const Reddo2dRunner *runner, unsigned int widt
                                  .items_max = 1u,
                                  .lit = lit ? run_light_sets(&runner->play.game) : 0u,
                                  .light_tiles = lit ? light_tiles : 0u,
-                                 .workers = lit ? platform_processors() : 0u,
+                                 .workers = platform_processors(),
                                  .surfaces = 1u};
 }
 
@@ -732,10 +732,13 @@ void reddo2d_runner_drawn(const Reddo2dRunnerCfg *args)
     {
         runner_texts_damaged(runner, &zoom, texts, args->left, args->top);
     }
+    const unsigned long long laid = profiled ? platform_clock_ns() : 0ULL;
     runner->compositor.profile = profiled ? &lit : EMBED_NULL;
-    (void)EMBED_CALL(compositor_compositor.compose, CompositorComposeCfg, .compositor = &runner->compositor,
-                     .surface = 0u, .raster = &runner->view, .made_out = args->made_out);
+    const embed_u32 tiles =
+        EMBED_CALL(compositor_compositor.compose, CompositorComposeCfg, .compositor = &runner->compositor,
+                   .surface = 0u, .raster = &runner->view, .made_out = args->made_out);
     runner->compositor.profile = EMBED_NULL;
+    const unsigned long long composed = profiled ? platform_clock_ns() : 0ULL;
     if (runner->fit.pictured != 0u)
     {
         // The cells of the view can hold a part of the picture alone. No box of the view covers a text past that part,
@@ -747,6 +750,10 @@ void reddo2d_runner_drawn(const Reddo2dRunnerCfg *args)
     }
     if (profiled)
     {
+        runner->profile->draw[REDDO2D_PROFILE_TEXTS] += laid - gathered;
+        runner->profile->draw[REDDO2D_PROFILE_COMPOSE] += composed - laid;
+        runner->profile->draw[REDDO2D_PROFILE_PICTURE] += platform_clock_ns() - composed;
+        runner->profile->tiles += tiles;
         run_profiled(runner, from, gathered, &lit);
     }
 }

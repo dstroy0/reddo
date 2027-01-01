@@ -396,7 +396,7 @@ motion is smooth at any speed of the monitor. A scale and a turn show as they ar
 The player runs a game in a window of its own:
 
 ```text
-reddo_player <game> [--record <replay> | --replay <replay>] [--speed <steps>]
+reddo_player <game> [--record <replay> | --replay <replay>] [--speed <steps>] [--profile <file>]
 ```
 
 The window opens at the largest whole scale of the view that fits three quarters of the largest monitor. The game

@@ -298,11 +298,13 @@ static void game_shown(GameCompositor *game)
     {
         return;
     }
+    const unsigned long long drawn = (game->timed != EMBED_NULL) ? platform_clock_ns() : 0ULL;
     const Rect written = game_framed(game, clip, made, whole);
     if (whole && (game->held != 0u))
     {
         game_bar_drawn(game);
     }
+    const unsigned long long framed = (game->timed != EMBED_NULL) ? platform_clock_ns() : 0ULL;
     if (whole)
     {
         EMBED_CALL(system_raster.present, SystemRasterCfg, .system = game->system, .raster = frame);
@@ -311,6 +313,13 @@ static void game_shown(GameCompositor *game)
     {
         EMBED_CALL(system_raster.present_part, SystemRasterCfg, .system = game->system, .raster = frame,
                    .part = written);
+    }
+    if (game->timed != EMBED_NULL)
+    {
+        // the sides of a frame are far inside an int
+        game->timed->part = whole ? (Rect){0, 0, (int)frame->width, (int)frame->height} : written;
+        game->timed->framed = framed - drawn;
+        game->timed->presented = platform_clock_ns() - framed;
     }
     game->whole = 0u;
     if (game->marked == 0u)
@@ -334,6 +343,8 @@ static void game_woken(void *context)
     {
         return;
     }
+    const unsigned long long steps = game->runner.steps;
+    game->timed = game_times_next(game);
     const int draws = game_advanced(game);
     if (game->ended != 0u)
     {
@@ -343,6 +354,13 @@ static void game_woken(void *context)
     if (draws)
     {
         game_shown(game);
+    }
+    if (game->timed != EMBED_NULL)
+    {
+        game->timed->steps = game->runner.steps - steps;
+        game->timed->total = platform_clock_ns() - game->timed->at;
+        game->times_count += 1u;
+        game->timed = EMBED_NULL;
     }
 }
 

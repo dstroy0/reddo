@@ -1,10 +1,10 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // main.c: the entry of the game compositor. Its words are the path of a .game or of a pack, then `--record <file>` or
-// `--replay <file>`, and `--speed <steps>` for the steps of each second. It makes the play and begins the world, then
-// takes the cells of the view and its compositor. It takes the cell of the frame once, at the size of the largest
-// monitor. Then it opens the window at the largest whole scale of the view that fits three quarters of that monitor,
-// and runs it.
+// `--replay <file>`, and `--speed <steps>` for the steps of each second. `--profile <file>` writes the times of each
+// frame. It makes the play and begins the world, then takes the cells of the view and its compositor. It takes the cell
+// of the frame once, at the size of the largest monitor. Then it opens the window at the largest whole scale of the
+// view that fits three quarters of that monitor, and runs it.
 //
 // A save under the folder of the game gives back the cells of the play and takes them again. The frame and
 // the window stay. As the window closes, it writes the record and gives each cell back.
@@ -133,9 +133,18 @@ static int game_words_read(GameCompositor *game, int word_count, char **words, i
         const int record = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[at], .other = "--record", .cap = 16u);
         const int replay = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[at], .other = "--replay", .cap = 16u);
         const int speed = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[at], .other = "--speed", .cap = 16u);
+        const int profile = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[at], .other = "--profile", .cap = 16u);
         if (speed)
         {
             read = (at + 1 < word_count) && (game->speed == 0u) && game_speed_read(game, words[at + 1]);
+            continue;
+        }
+        if (profile)
+        {
+            read = (at + 1 < word_count) && (game->times_path[0] == '\0');
+            VerbaLinea times = mmgr_line_over(game->times_path, REDDO2D_MAP_PATH_BYTES);
+            mmgr_line_put(&times, read ? words[at + 1] : "");
+            read = read && (mmgr_line_finish(&times) > 0u);
             continue;
         }
         read = (record || replay) && (at + 1 < word_count) && (game->replay_mode == GAME_REPLAY_NONE);
@@ -398,10 +407,15 @@ static int game_played(GameCompositor *game)
     {
         exit = game_refused(game->runner.play.game_path, 0u, REDDO2D_NO_CELL);
     }
+    else if (!game_times_begun(game))
+    {
+        exit = game_refused(game->times_path, 0u, REDDO2D_NO_CELL);
+    }
     else if (game_window_opened(game))
     {
         game_run(game);
         exit = game_replay_ended(game);
+        exit = game_times_written(game) ? exit : game_refused(game->times_path, 0u, REDDO2D_UNWRITTEN);
     }
     if (game->frame.pixels != EMBED_NULL)
     {

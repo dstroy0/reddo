@@ -75,6 +75,8 @@ typedef struct
     unsigned int companions_count;
     Reddo2dLive lives[REDDO2D_MAPS];
     void *live_cells[REDDO2D_MAPS];
+    // the range of each joint of a skeleton over its frames, which the atlases of one skeleton share
+    PhysicsRange live_ranges[REDDO2D_MAPS][REDDO2D_LIVE_POINTS];
     Reddo2dMap maps[REDDO2D_MAPS];
     const Reddo2dAtlas *atlas_list[REDDO2D_MAPS];
     const Reddo2dMap *map_list[REDDO2D_MAPS];

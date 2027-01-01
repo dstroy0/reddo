@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // physics_ragdoll_limit.c: the limits of the joints of a ragdoll from a set of its poses. The angle of a joint in a
 // pose is the angle of its bone less the angle of its reference bone. The first pose that counts is the center, and
-// each angle goes inside half a turn of it. The least and the most of them, with the margin on each side, are the
-// limits. Then the ends of each bone at its limits give the range of each joint to an editor.
+// each angle goes inside half a turn of it. The least and the most of them are the range of the joint, and the range
+// with the margin on each side is its limits. Then the ends of each bone at its limits give the range of each joint to
+// an editor.
 //
 // The angle of a vector comes from CORDIC in 2.30, in whole numbers alone. Thus each target gives the same limits
 #include "physics_ragdoll_internal.h"
@@ -18,6 +19,13 @@ static const embed_i64 s_limit_arcs[LIMIT_TURNS] = {
     16384LL,     8192LL,      4096LL,      2048LL,      1024LL,     512LL,      256LL,      128LL,
     64LL,        32LL,        16LL,        8LL,         4LL,        2LL};
 
+// `value` divided by 2 to the power `shift`, toward 0 as a division goes. The shift of a value below 0 rounds down, and
+// the add before it brings that back
+static embed_i64 limit_part(embed_i64 value, unsigned int shift)
+{
+    return (value + ((value >> 63u) & ((1LL << shift) - 1LL))) >> shift;
+}
+
 // The angle of the vector `across`, `down` in radians in 16.16, from -pi up to pi. A vector to the left of x first
 // turns a quarter turn onto its right side. Then each step of CORDIC turns it toward x by a smaller arc. The parts must
 // stay inside 2 to the power 40
@@ -30,9 +38,8 @@ static embed_i64 limit_angle(embed_i64 across, embed_i64 down)
     embed_i64 angle = left ? (below ? -PHYSICS_HALF_PI_FINE : PHYSICS_HALF_PI_FINE) : 0;
     for (unsigned int turn = 0u; turn < LIMIT_TURNS; turn += 1u)
     {
-        const embed_i64 part = 1LL << turn;
-        const embed_i64 step_x = x / part;
-        const embed_i64 step_y = y / part;
+        const embed_i64 step_x = limit_part(x, turn);
+        const embed_i64 step_y = limit_part(y, turn);
         const int up = y > 0;
         x += up ? step_y : -step_y;
         y -= up ? step_x : -step_x;
@@ -64,6 +71,52 @@ static int limit_posed(const PhysicsRagdoll *ragdoll, const embed_i32 *pose, uns
     return some;
 }
 
+// whether the point `at` of `ragdoll` swings with no drive of the body
+static int limit_swings(const PhysicsRagdoll *ragdoll, unsigned int at)
+{
+    return ((ragdoll->loose >> at) & 1u) != 0u;
+}
+
+// The range of the joint of `at` over the `count` poses at `poses`. A loose point has its first angle alone, and the
+// joint of a loose point on the body has no range
+static PhysicsRange limit_ranged(const PhysicsRagdoll *ragdoll, unsigned int at, const embed_i32 *poses,
+                                 unsigned int count)
+{
+    const unsigned int parent = ragdoll->parent[at];
+    const int jointed = parent < at;
+    const int swings = limit_swings(ragdoll, at);
+    const int chained = swings && jointed && limit_swings(ragdoll, parent);
+    const int based = jointed && (ragdoll->base[at] < PHYSICS_POINTS) && (!swings || chained);
+    embed_i64 center = 0;
+    embed_i64 least = 0;
+    embed_i64 most = 0;
+    int counted = 0;
+    for (unsigned int pose = 0u; based && (pose < count); pose += 1u)
+    {
+        embed_i64 angle = 0;
+        const int some = limit_posed(ragdoll, &poses[pose * PHYSICS_POINTS * 2u], at, &angle);
+        center = (some && !counted) ? angle : center;
+        const embed_i64 apart = limit_wrapped(angle - center);
+        const int ranges = some && !swings;
+        least = (ranges && (apart < least)) ? apart : least;
+        most = (ranges && (apart > most)) ? apart : most;
+        counted = counted || some;
+    }
+    // a center inside pi and a range inside a whole turn fit 32 bits
+    return (PhysicsRange){(embed_i32)(center + least), (embed_i32)(center + most), counted ? 1 : 0};
+}
+
+void physics_ragdoll_ranged(const PhysicsCfg *args)
+{
+    const PhysicsRagdoll *const ragdoll = args->ragdoll;
+    const unsigned int count = (ragdoll->count < PHYSICS_POINTS) ? ragdoll->count : PHYSICS_POINTS;
+    for (unsigned int at = 0u; at < PHYSICS_POINTS; at += 1u)
+    {
+        args->ranges_out[at] =
+            (at < count) ? limit_ranged(ragdoll, at, args->poses, args->count) : (PhysicsRange){0, 0, 0};
+    }
+}
+
 void physics_ragdoll_limited(const PhysicsCfg *args)
 {
     PhysicsRagdoll *const ragdoll = args->ragdoll;
@@ -71,32 +124,15 @@ void physics_ragdoll_limited(const PhysicsCfg *args)
     embed_u32 limited = 0u;
     for (unsigned int at = 0u; at < count; at += 1u)
     {
-        const unsigned int parent = ragdoll->parent[at];
-        const int jointed = parent < at;
-        const int swings = ((ragdoll->loose >> at) & 1u) != 0u;
-        const int chained = swings && jointed && (((ragdoll->loose >> parent) & 1u) != 0u);
-        const int based = jointed && (ragdoll->base[at] < PHYSICS_POINTS) && (!swings || chained);
-        const embed_i64 margin = swings ? PHYSICS_LOOSE_BEND : args->margin;
-        embed_i64 center = 0;
-        embed_i64 least = 0;
-        embed_i64 most = 0;
-        int counted = 0;
-        for (unsigned int pose = 0u; based && (pose < args->count); pose += 1u)
-        {
-            embed_i64 angle = 0;
-            const int some = limit_posed(ragdoll, &args->poses[pose * PHYSICS_POINTS * 2u], at, &angle);
-            center = (some && !counted) ? angle : center;
-            const embed_i64 apart = limit_wrapped(angle - center);
-            const int ranges = some && !swings;
-            least = (ranges && (apart < least)) ? apart : least;
-            most = (ranges && (apart > most)) ? apart : most;
-            counted = counted || some;
-        }
-        const int narrow = ((most - least) + (2 * margin)) < (2LL * PHYSICS_PI);
-        const int limits = counted && narrow;
-        // a center inside pi and a range inside a whole turn fit 32 bits
-        ragdoll->low[at] = limits ? (embed_i32)((center + least) - margin) : 0;
-        ragdoll->high[at] = limits ? (embed_i32)((center + most) + margin) : 0;
+        const embed_i64 margin = limit_swings(ragdoll, at) ? PHYSICS_LOOSE_BEND : args->margin;
+        const PhysicsRange range =
+            (args->ranges != EMBED_NULL) ? args->ranges[at] : limit_ranged(ragdoll, at, args->poses, args->count);
+        const embed_i64 low = (embed_i64)range.least - margin;
+        const embed_i64 high = (embed_i64)range.most + margin;
+        const int limits = (range.counted != 0) && ((high - low) < (2LL * PHYSICS_PI));
+        // limits less than a whole turn apart fit 32 bits
+        ragdoll->low[at] = limits ? (embed_i32)low : 0;
+        ragdoll->high[at] = limits ? (embed_i32)high : 0;
         limited |= limits ? (1u << at) : 0u;
     }
     ragdoll->limited = limited;

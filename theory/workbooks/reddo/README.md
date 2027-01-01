@@ -26,6 +26,7 @@ idea that failed stays there, with the number that failed it.
 | File | What it holds |
 |---|---|
 | [formats_table.md](formats_table.md) | each format of another program: its source, its ruleset, how far the trip there and back holds, and what a game takes from it |
+| [frame_rate.md](frame_rate.md) | the time of each part of a frame, and each experiment on it with its numbers before and after |
 | [ledger.md](ledger.md) | each measurement in the order of the runs, with its samples and its result |
 | [rpgmaker_events.md](rpgmaker_events.md) | each command, trigger and setting of an event of RPG Maker, how often public games use it, and what a `.game` has for it |
 | [build_plan.md](build_plan.md) | what is open, in the order of the work |

@@ -158,7 +158,7 @@ static void ragdoll_started(PhysicsRagdoll *ragdoll, const Reddo2dLive *live, co
     }
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = ragdoll);
     EMBED_CALL(physics_ragdoll.limited, PhysicsCfg, .ragdoll = ragdoll, .poses = live->targets, .count = live->frames,
-               .margin = object->value[REDDO2D_OBJECT_SLACK]);
+               .ranges = live->ranges, .margin = object->value[REDDO2D_OBJECT_SLACK]);
 }
 
 // The body of includes/reddo/physics that holds the one row `row`

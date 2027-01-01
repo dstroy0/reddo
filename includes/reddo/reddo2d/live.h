@@ -18,6 +18,7 @@
 // `frame` of each region of the atlas is the place of its frame. Each value is in 16.16 (live.c, bake_live.c)
 #ifndef REDDO2D_LIVE_H
 #define REDDO2D_LIVE_H
+#include "../physics/physics.h"
 #include "embed_dispatch_layout.h"
 #include "png_art.h"
 #include "skeleton.h"
@@ -123,7 +124,10 @@ typedef struct
 //
 // Then come the rig of its ragdoll and the body of each `slot`. Each frame then holds the place of each point from
 // the root of the frame, across and down. It also holds the length of the link of each point to its parent. Each frame
-// holds REDDO2D_LIVE_POINTS of each, in 16.16
+// holds REDDO2D_LIVE_POINTS of each, in 16.16.
+//
+// `ranges` has the range of each joint of the ragdoll over the frames, which each play of the same skeleton shares. It
+// is EMBED_NULL where nobody worked them out, and a ragdoll then reads the frames
 typedef struct
 {
     Reddo2dLiveCapsule *capsules;
@@ -136,6 +140,7 @@ typedef struct
     Reddo2dLiveBody *bodies;
     embed_i32 *targets;
     embed_i32 *rests;
+    const PhysicsRange *ranges;
 } Reddo2dLive;
 
 // Whether `skeleton_read` plays live. Its capsules go into `capsules_out`, at most. The answer is 1 for a skeleton of
