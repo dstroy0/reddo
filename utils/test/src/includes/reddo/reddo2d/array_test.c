@@ -221,7 +221,7 @@ static void refusals_checked(void)
                "the verbs of an array are of an array of numbers alone");
 }
 
-int main(int word_count, char **words)
+int program_main(int word_count, char **words)
 {
     (void)word_count;
     (void)words;
