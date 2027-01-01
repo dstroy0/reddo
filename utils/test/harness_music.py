@@ -33,7 +33,8 @@ LOST_SECONDS = 20
 STATE = ("layout", "channel", "rolls", "place", "first", "zoom", "mixer", "transport", "keyboard", "tall", "level", "pan",
          "muted", "soloed", "keyed", "down", "tracks", "struck", "follows", "steps", "bar", "step", "length",
          "swing", "notes", "undo", "redo", "unsaved", "records", "clicks",
-         "counts", "lead", "left", "right", "goes_in", "goes_out", "cycles")
+         "counts", "lead", "left", "right", "goes_in", "goes_out", "cycles",
+         "macro")
 SECOND = 48000
 
 
@@ -166,9 +167,9 @@ class Studio:
         self.click("strip", "layout-" + name)
         self.until("layout", LAYOUTS.index(name))
 
-    def until(self, field, value):
+    def until(self, field, value, seconds=3):
         """The state once its `field` has the value, as the window changes some of them with its next frame."""
-        ends = time.monotonic() + 3
+        ends = time.monotonic() + seconds
         state = self.state()
         while state[field] != value and time.monotonic() < ends:
             time.sleep(0.02)
@@ -298,7 +299,8 @@ def keys_checked(studio, name):
                     way()
                     states.append(studio.state())
                     bad += ["%s does nothing" % key] if states[-1] == first else []
-                bad += ["%s is not %s" % (key, command)] if states[0] != states[1] else []
+                away = [part for part in STATE if states[0][part] != states[1][part]]
+                bad += ["%s is not %s (%s)" % (key, command, " ".join(away))] if away else []
     return ", ".join(bad)
 
 
@@ -659,6 +661,78 @@ def cycled(studio, name):
     return "" if studio.state()["notes"] == first["notes"] else "Undo leaves the notes of a pass"
 
 
+def macro_read(path):
+    """The lines of a macro as pairs of a time and a command."""
+    now, lines = 0, []
+    with open(path, encoding="utf-8") as text:
+        for line in text.read().splitlines():
+            if line.startswith("at "):
+                now = int(line[3:])
+            else:
+                lines.append((now, line))
+    return lines
+
+
+def replayed(studio, name):
+    """A session of commands, keys and the pointer, played again, gives the same studio and the same session."""
+    begun(studio, name)
+    project = os.path.join(WORK, "project.rson")
+    files = [os.path.join(WORK, "%s.%s.macro" % (name, part)) for part in ("first", "again")]
+    for _ in range(2):
+        # changes with no file stop the first open
+        try:
+            studio.run("open", project)
+            break
+        except OSError:
+            pass
+    studio.run("show-keyboard", "on")
+    studio.run("select-track", "2")
+    studio.click("mute", "1")
+    studio.run("level", "-7.25", "1")
+    studio.run("step", "40", "3", "90")
+    studio.run("locate-beat", "3")
+    studio.run("record")
+    for key in (84, 86, 88):
+        studio.run("key-down", str(key))
+        time.sleep(0.12)
+        studio.run("key-up", str(key))
+    studio.run("record")
+    studio.run("stop")
+    studio.run("undo")
+    studio.run("redo")
+    studio.run("set-left-locator", "2")
+    studio.run("show-keyboard", "off")
+    studio.run("save-session", files[0])
+    first = studio.state()
+    try:
+        studio.run("replay-session")
+        return "a replay takes the changes with no file away at once"
+    except OSError:
+        studio.run("replay-session")
+    studio.until("macro", 0, 15)
+    studio.run("save-session", files[1])
+    again = studio.state()
+    same = ("channel", "rolls", "place", "keyboard", "level", "pan", "muted", "soloed", "tracks", "notes", "undo",
+            "redo", "unsaved", "records", "left", "right", "goes_in", "goes_out", "cycles")
+    away = ["%s %d for %d" % (part, again[part], first[part]) for part in same if again[part] != first[part]]
+    if away or first["undo"] != 2 or first["place"] <= 4 * SECOND:
+        return "the replay leaves %s" % (", ".join(away) or "a session that did nothing")
+    lines = [macro_read(path) for path in files]
+    # the open of the replay writes its own state first, and the lines of the session come after it
+    lines[1] = lines[1][-len(lines[0]) + 1:]
+    lines[0] = lines[0][1:]
+    if [line for _, line in lines[0]] != [line for _, line in lines[1]]:
+        return "the session of the replay has other lines: %s" % files[1]
+    late = max(abs(one[0] - other[0]) for one, other in zip(*lines))
+    print("      %s: a line of the replay is %d ms away at the most" % (name, late))
+    for _ in range(2):
+        studio.run("undo")
+    # the next check finds the mixer of the project
+    studio.run("mute", "1", "off")
+    studio.run("level", "0", "1")
+    return "" if late <= 25 else "a line of the replay comes %d ms away" % late
+
+
 def timed(studio, name):
     """The door gives the song in beats and in the frames of a scene. The song of the checks has 120 beats a minute."""
     begun(studio, name)
@@ -791,6 +865,7 @@ def window_checked(program, names):
                     ("the door gives the beats as frames of a scene", timed),
                     ("a record goes in and out at the locators", punched),
                     ("the song goes around in a cycle", cycled),
+                    ("a session plays again", replayed),
                     ("the metronome counts before a record", counted))]
                 failed, count = failed + checks_ran(checks), count + len(checks)
             checks = [("the layout stays in the settings", lambda: kept((names or LAYOUTS)[-1]))]

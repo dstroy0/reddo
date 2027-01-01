@@ -88,7 +88,8 @@ static int laid(Studio *at, unsigned int which)
     return 1;
 }
 
-static unsigned long long stepped(ReddoShell *shell, unsigned long long now_ms)
+// the song and its view at the time `now_ms`, and the time of the next step, or 0
+static unsigned long long song_stepped(ReddoShell *shell, unsigned long long now_ms)
 {
     Studio *const at = studio();
     if (at->state[0] != '\0')
@@ -143,6 +144,13 @@ static unsigned long long stepped(ReddoShell *shell, unsigned long long now_ms)
     return (session->sounds != 0u) ? (now_ms + FRAME_MS) : 0ULL;
 }
 
+static unsigned long long stepped(ReddoShell *shell, unsigned long long now_ms)
+{
+    const unsigned long long next = studio_macro_stepped(studio(), now_ms);
+    const unsigned long long song = song_stepped(shell, now_ms);
+    return ((next == 0ULL) || ((song != 0ULL) && (song < next))) ? song : next;
+}
+
 // ---- the inputs ----
 
 // the value of the drag at the place of the pointer
@@ -156,12 +164,14 @@ static void held_moved(Studio *at, const Input *input)
     case SPOT_FADER:
         session_turned(session, PLAY_TURN_LEVEL, at->held_at,
                        studio_level(studio_fader_read(at, at->held_rect, input->y + at->held_from)));
+        studio_level_noted(at, at->held_at);
         break;
     case SPOT_PAN: {
         const int half = (at->held_rect.width > 1) ? (at->held_rect.width / 2) : 1;
         const int pan = ((input->x - at->held_rect.x - half) * MIX_PAN_RIGHT) / half;
         session_turned(session, PLAY_TURN_PAN, at->held_at,
                        (pan > MIX_PAN_RIGHT) ? MIX_PAN_RIGHT : ((pan < -MIX_PAN_RIGHT) ? -MIX_PAN_RIGHT : pan));
+        studio_pan_noted(at, at->held_at);
         break;
     }
     case SPOT_RULER:
@@ -192,6 +202,13 @@ static int resets(const ReddoShell *shell, const Input *input)
     return (shell->clicks > 1u) || ((input->mods & MOD_CONTROL) != 0u);
 }
 
+static void track_pressed(Studio *at, embed_u32 channel)
+{
+    at->channel = channel;
+    studio_keys_given(at);
+    studio_noted(at, "select-track", &(embed_i64){channel}, 1u);
+}
+
 static void pressed(ReddoShell *shell, Studio *at, const Input *input)
 {
     const StudioSpot *const found = studio_spot_at(&at->spots, input->x, input->y);
@@ -213,14 +230,14 @@ static void pressed(ReddoShell *shell, Studio *at, const Input *input)
         (void)studio_command_ran(spot.command, EMBED_NULL, 0u, 1);
         return;
     case SPOT_TRACK:
-        at->channel = spot.at;
-        studio_keys_given(at);
+        track_pressed(at, spot.at);
         return;
     case SPOT_MUTE:
     case SPOT_SOLO: {
         const int mute = spot.kind == SPOT_MUTE;
         const embed_u32 on = mute ? session->channel[spot.at].muted : session->channel[spot.at].soloed;
         session_turned(session, mute ? PLAY_TURN_MUTE : PLAY_TURN_SOLO, spot.at, (on != 0u) ? 0 : 1);
+        studio_switch_noted(at, mute ? "mute" : "solo", spot.at, on == 0u);
         return;
     }
     case SPOT_FADER:
@@ -228,6 +245,14 @@ static void pressed(ReddoShell *shell, Studio *at, const Input *input)
         if (resets(shell, input))
         {
             session_turned(session, (spot.kind == SPOT_FADER) ? PLAY_TURN_LEVEL : PLAY_TURN_PAN, spot.at, 0);
+            if (spot.kind == SPOT_FADER)
+            {
+                studio_level_noted(at, spot.at);
+            }
+            else
+            {
+                studio_pan_noted(at, spot.at);
+            }
             return;
         }
         break;
@@ -235,8 +260,7 @@ static void pressed(ReddoShell *shell, Studio *at, const Input *input)
         const int row = ((input->y - at->places.events.y) + at->down) / reddo_shell_paged(at->tall);
         if ((row >= 0) && ((unsigned int)row < at->tracks))
         {
-            at->channel = at->track[row].channel;
-            studio_keys_given(at);
+            track_pressed(at, at->track[row].channel);
         }
         break;
     }
@@ -244,8 +268,10 @@ static void pressed(ReddoShell *shell, Studio *at, const Input *input)
         // Ctrl and Alt with a click are the left and the right locator, as in Cubase
         if ((input->mods & (MOD_CONTROL | MOD_ALT)) != 0u)
         {
-            at->locator[((input->mods & MOD_CONTROL) != 0u) ? STUDIO_LEFT : STUDIO_RIGHT] =
-                at->from + ((embed_u64)(input->x - spot.rect.x) * at->zoom);
+            const int ends = (input->mods & MOD_CONTROL) == 0u;
+            const embed_u64 place = at->from + ((embed_u64)(input->x - spot.rect.x) * at->zoom);
+            at->locator[ends ? STUDIO_RIGHT : STUDIO_LEFT] = place;
+            studio_noted(at, ends ? "right-locator-frame" : "left-locator-frame", &(embed_i64){(embed_i64)place}, 1u);
             (void)studio_cycled(at);
             shell->owed = 1;
             return;
@@ -267,9 +293,10 @@ static void pressed(ReddoShell *shell, Studio *at, const Input *input)
 
 static void released(ReddoShell *shell, Studio *at)
 {
-    if (((at->held == SPOT_RULER) || (at->held == SPOT_EVENTS)) && (at->session.rolls != 0u))
+    if ((at->held == SPOT_RULER) || (at->held == SPOT_EVENTS))
     {
-        (void)session_located(&at->session, at->held_place);
+        (void)((at->session.rolls != 0u) && session_located(&at->session, at->held_place));
+        studio_place_noted(at);
     }
     if (at->held == SPOT_STEPS)
     {
@@ -433,11 +460,17 @@ int studio_window_ran(void)
     session_clicked(&at->session, EMBED_CALL(saved_setting.on, SavedSettingCfg, .key = STUDIO_CLICKS_KEY) ? 1u : 0u);
     at->counts = EMBED_CALL(saved_setting.on, SavedSettingCfg, .key = STUDIO_COUNTS_KEY) != 0;
     studio_shadows_begun(at);
+    if (at->session.read != 0u)
+    {
+        // a project of the command line opened before the shadows
+        studio_session_noted(at, 0);
+    }
     const int ran = laid(at, layout_saved()) && reddo_shell_ran(&s_hooks);
     session_ended(&at->session);
     studio_tracks_ended(at);
     studio_steps_ended(at);
     studio_history_ended(at);
+    studio_session_ended();
     key_log_ended(&at->session.log);
     return ran;
 }

@@ -11,10 +11,11 @@
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
 
-// the folder of the shadows, and the numbers of the two
+// the folder of the shadows, and their numbers
 #define SHADOWS "music"
 #define SHADOW_KEYS 0ULL
 #define SHADOW_SONGS 1ULL
+#define SHADOW_SESSION 2ULL
 
 void studio_shadows_begun(Studio *at)
 {
@@ -28,6 +29,11 @@ void studio_shadows_begun(Studio *at)
     {
         (void)EMBED_CALL(file_paging_open, FilePagingOpenCfg, .paged = &at->history.shadow, .path = "", .shadow = path,
                          .owner = g_game_owner);
+    }
+    if (EMBED_CALL(file_paging_shadow_named, FilePagingNameCfg, .name = SHADOWS, .number = SHADOW_SESSION,
+                   .path = path))
+    {
+        studio_session_begun(path);
     }
 }
 

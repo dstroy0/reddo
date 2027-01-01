@@ -42,6 +42,8 @@ int key_log_begun(KeyLog *log, const char *path);
 embed_u64 key_log_count(const KeyLog *log);
 // `key` after the other messages. The answer is 0 where the log takes none, as the file took no write
 int key_log_put(KeyLog *log, const TakeKey *key);
+// The message with the number `number` into `out`. The answer is 0 where the log has none
+int key_log_at(KeyLog *log, embed_u64 number, TakeKey *out);
 // the messages that wait, into the file. The answer is 0 where the log takes no more
 int key_log_settled(KeyLog *log);
 // The pass `pass` of `range`, from 0 on, in a song that goes around in `cycle`, into `out`. The places of the log go on

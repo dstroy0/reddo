@@ -147,6 +147,45 @@ second time they go on.
 A MIDI file of format 2 and a file that counts in frames of a film have no grid. The window does not save the project,
 and it records no sound from a microphone. The turns of the mixer last until you open another project.
 
+## Play a session again
+
+The program writes down what you do in a project: the commands, the keys and the moves of the faders, each with its time.
+They go into a file on the disk, and thus a long session takes no memory. The session starts where you opened the project
+or saved it last.
+
+| To do this | Do this |
+|---|---|
+| Play the session again | **Edit > Replay Session**. It opens the project again first |
+| Stop the play | **Edit > Stop Macro** |
+| Keep the session | **Edit > Save Session as Macro**. The file goes beside the project, with `.macro` after its name |
+
+A replay stops once where a change has no file, as Open does. The second time it goes on.
+
+A macro is a text with one command in each line. `macro-play <file>` plays one at the [door](../window/door.md), and you can
+write one by hand:
+
+```text
+; a record of two notes at the bar 3
+locate-beat 3
+record
+at 500
+midi 144 60 100
+at 900
+midi 128 60 0
+at 1500
+stop
+```
+
+| Line | What it does |
+|---|---|
+| `<command> [word]...` | runs a command of the door |
+| `at <milliseconds>` | lets the next lines wait for that time from the start |
+| `midi <status> <first> [second]` | gives the instrument a message of a MIDI keyboard |
+| `; <text>` | nothing. It is a note for a person |
+
+A recorded note can come some milliseconds away from its first place, as the output has blocks of 10 ms. The scrolls of
+the view are not in a session. A refusal of a command ends the macro.
+
 ## Time a scene to the music
 
 An open window takes its commands from another program too, through the same [door](../window/door.md) as reddo. A

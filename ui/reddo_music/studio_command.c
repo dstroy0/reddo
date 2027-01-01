@@ -142,6 +142,37 @@ static int number_read(const CommandRun *run, unsigned int at, int low, int high
     return 1;
 }
 
+int studio_whole_read(const char *word, embed_u64 most, embed_u64 *out)
+{
+    const StatementWord text = {
+        word, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = word, .cap = LABEL_MAX_LEN)};
+    double number = 0.0;
+    // a double has each whole number up to 2^53, and `most` is below that
+    if ((statement_number(text, &number) != REDDO2D_READ) || !(number >= 0.0) || (number > (double)most))
+    {
+        return 0;
+    }
+    *out = (embed_u64)number;
+    return (double)*out == number;
+}
+
+// the last frame that a command takes, a day
+#define FRAME_MOST (86400ULL * SYNTH_RATE)
+
+// the frame of the song that the first word names
+static int frame_read(const CommandRun *run, embed_u64 *out)
+{
+    return studio_whole_read(run->words[0], FRAME_MOST, out) || refused("music.say.number", run->words[0]);
+}
+
+// A switch after the command: what the word `at` says, on or off, or the other one of `now` where there is no such
+// word. The answer is 0 for another word
+static int switch_read(const CommandRun *run, unsigned int at, int now, int *out)
+{
+    *out = (at < run->count) ? name_is(run->words[at], "on") : !now;
+    return (at >= run->count) || *out || name_is(run->words[at], "off") || refused("music.say.switch", run->words[at]);
+}
+
 // the `count` numbers at `numbers` as the answer of a command at the door
 static int numbers_told(const embed_u64 *numbers, unsigned int count)
 {
@@ -210,6 +241,7 @@ int studio_opened(const char *path)
     s_studio.channel = (s_studio.tracks != 0u) ? s_studio.track[0].channel : MIX_MASTER;
     s_studio.fits = 1;
     studio_keys_given(&s_studio);
+    studio_session_noted(&s_studio, 0);
     reddo_shell_said("music.say.opened", own, 0);
     return 1;
 }
@@ -352,7 +384,11 @@ static int remembered(const CommandRun *run)
 // the metronome in the song, or its bars before a record, on or off and saved
 static int clicked(const CommandRun *run)
 {
-    const int on = (run->what == CLICK_SONG) ? (s_studio.session.clicks == 0u) : !s_studio.counts;
+    int on = 0;
+    if (!switch_read(run, 0u, (run->what == CLICK_SONG) ? (s_studio.session.clicks != 0u) : s_studio.counts, &on))
+    {
+        return 0;
+    }
     if (run->what == CLICK_SONG)
     {
         session_clicked(&s_studio.session, on ? 1u : 0u);
@@ -396,6 +432,12 @@ static int located(const CommandRun *run)
     // a day in 1/100 s is inside 32 bits
     return number_read(run, 0u, 0, 8640000, 100, &hundredths) &&
            studio_answered(session_located(&s_studio.session, (embed_u64)hundredths * SYNTH_RATE / 100ULL));
+}
+
+static int frame_located(const CommandRun *run)
+{
+    embed_u64 place = 0ULL;
+    return frame_read(run, &place) && studio_answered(session_located(&s_studio.session, place));
 }
 
 // ---- the time of a scene ----
@@ -507,9 +549,12 @@ static int locator_set(const CommandRun *run)
 
 static int cycled(const CommandRun *run)
 {
-    (void)run;
-    s_studio.cycles = !s_studio.cycles;
-    return studio_cycled(&s_studio);
+    return switch_read(run, 0u, s_studio.cycles, &s_studio.cycles) && studio_cycled(&s_studio);
+}
+
+static int locator_framed(const CommandRun *run)
+{
+    return frame_read(run, &s_studio.locator[run->what]) && studio_cycled(&s_studio);
 }
 
 static int locator_gone(const CommandRun *run)
@@ -521,8 +566,11 @@ static int locator_gone(const CommandRun *run)
 static int punched(const CommandRun *run)
 {
     const int both = run->what == STUDIO_LOCATORS;
-    const int on =
-        both ? !(s_studio.punches[STUDIO_LEFT] && s_studio.punches[STUDIO_RIGHT]) : !s_studio.punches[run->what];
+    int on = both ? (s_studio.punches[STUDIO_LEFT] && s_studio.punches[STUDIO_RIGHT]) : s_studio.punches[run->what];
+    if (!switch_read(run, 0u, on, &on))
+    {
+        return 0;
+    }
     for (unsigned int at = 0u; at < STUDIO_LOCATORS; at += 1u)
     {
         s_studio.punches[at] = (both || (at == run->what)) ? on : s_studio.punches[at];
@@ -569,8 +617,12 @@ static int switched(const CommandRun *run)
         return 0;
     }
     const MixChannel *const own = &s_studio.session.channel[channel];
-    const embed_u32 on = (run->what == PLAY_TURN_MUTE) ? own->muted : own->soloed;
-    session_turned(&s_studio.session, run->what, channel, (on != 0u) ? 0 : 1);
+    int on = 0;
+    if (!switch_read(run, 1u, ((run->what == PLAY_TURN_MUTE) ? own->muted : own->soloed) != 0u, &on))
+    {
+        return 0;
+    }
+    session_turned(&s_studio.session, run->what, channel, on);
     return 1;
 }
 
@@ -668,7 +720,10 @@ static int shown(const CommandRun *run)
 {
     int *const parts[] = {&s_studio.mixer_shown, &s_studio.transport_shown, &s_studio.piano.shown, &s_studio.follows,
                           &s_studio.steps.shown};
-    *parts[run->what] = !*parts[run->what];
+    if (!switch_read(run, 0u, *parts[run->what], parts[run->what]))
+    {
+        return 0;
+    }
     // the mixer and the sequencer have one place
     s_studio.steps.shown = s_studio.steps.shown && !((run->what == SHOW_MIXER) && s_studio.mixer_shown);
     s_studio.mixer_shown = s_studio.mixer_shown && !((run->what == SHOW_STEPS) && s_studio.steps.shown);
@@ -706,6 +761,22 @@ static int struck(const CommandRun *run)
     return 1;
 }
 
+// a message of a keyboard as its three bytes, as the macro of a session has it
+static int heard(const CommandRun *run)
+{
+    int status = 0;
+    int first = 0;
+    int second = 0;
+    if (!number_read(run, 0u, 128, 239, 1, &status) || !number_read(run, 1u, 0, 127, 1, &first) ||
+        ((run->count > 2u) && !number_read(run, 2u, 0, 127, 1, &second)))
+    {
+        return 0;
+    }
+    // the numbers are at 0 or above
+    return session_struck(&s_studio.session, (embed_u32)status, (embed_u32)first, (embed_u32)second) ||
+           refused("music.say.no-keys", EMBED_NULL);
+}
+
 static int octaved(const CommandRun *run)
 {
     const int next = s_studio.piano.octave + ((run->what != 0u) ? 1 : -1);
@@ -728,19 +799,22 @@ static int velocitied(const CommandRun *run)
 
 // ---- the steps and the songs ----
 
-// the step `STEP` of the song with the key `KEY`, from 0, and the velocity of its note
+// The step `STEP` of the song with the key `KEY`, from 0, and the velocity of its note. A last word of 1 makes it one
+// change with the step before it
 static int step_turned(const CommandRun *run)
 {
     int key = 0;
     int column = 0;
     int velocity = 0;
+    int joins = 0;
     if (!number_read(run, 0u, 0, (int)STUDIO_KEYS - 1, 1, &key) || !number_read(run, 1u, 0, STEP_LAST, 1, &column) ||
-        ((run->count > 2u) && !number_read(run, 2u, 1, 127, 1, &velocity)))
+        ((run->count > 2u) && !number_read(run, 2u, 1, 127, 1, &velocity)) ||
+        ((run->count > 3u) && !number_read(run, 3u, 0, 1, 1, &joins)))
     {
         return 0;
     }
     // the numbers are at 0 or above
-    return studio_step_turned(&s_studio, (embed_u32)key, (embed_u32)column, (embed_u32)velocity);
+    return studio_step_turned(&s_studio, (embed_u32)key, (embed_u32)column, (embed_u32)velocity, joins);
 }
 
 static int barred(const CommandRun *run)
@@ -797,7 +871,49 @@ static int undone(const CommandRun *run)
 static int saved(const CommandRun *run)
 {
     (void)run;
-    return studio_songs_saved(&s_studio);
+    if (!studio_songs_saved(&s_studio))
+    {
+        return 0;
+    }
+    // the files of the project are those of now, and thus an open gives this state from here on
+    studio_session_noted(&s_studio, 1);
+    return 1;
+}
+
+// ---- the macros ----
+
+#define MACRO_FILE 0u
+#define MACRO_SESSION 1u
+#define MACRO_STOPS 2u
+#define MACRO_SAVES 3u
+
+static int macro_ran(const CommandRun *run)
+{
+    if (run->what == MACRO_STOPS)
+    {
+        studio_macro_ended();
+        return 1;
+    }
+    if (run->what == MACRO_SAVES)
+    {
+        // with no name the macro goes beside the project
+        char path[PATH_MAX_LEN];
+        VerbaLinea line = mmgr_line_over(path, EMBED_SIZEOF(path));
+        mmgr_line_put(&line, (run->count != 0u) ? run->words[0] : s_studio.path);
+        mmgr_line_put(&line, (run->count != 0u) ? "" : ".macro");
+        return ((mmgr_line_finish(&line) != 0ULL) || refused("music.say.not-saved", EMBED_NULL)) &&
+               studio_session_saved(&s_studio, path);
+    }
+    if (studio_macro_plays())
+    {
+        return refused("music.say.macro-plays", EMBED_NULL);
+    }
+    if (run->what == MACRO_FILE)
+    {
+        return studio_macro_played(run->words[0]);
+    }
+    // the session opens its project again, and the changes with no file go
+    return studio_leaves() && studio_session_played(&s_studio);
 }
 
 // ---- the door ----
@@ -940,7 +1056,7 @@ static void decimal_put(VerbaLinea *line, int number)
 //   - the notes of its track, the changes that Undo and Redo have, and whether a change has no file.
 //   - whether the keys go into a take, the two switches of the metronome, and the frames that it counts first.
 //   - the frames of the two locators, and whether a record goes in and out at them.
-//   - whether the song goes around between them.
+//   - whether the song goes around between them, and whether a macro plays.
 static int told(const CommandRun *run)
 {
     (void)run;
@@ -984,7 +1100,8 @@ static int told(const CommandRun *run)
                          (int)s_studio.locator[STUDIO_RIGHT],
                          s_studio.punches[STUDIO_LEFT],
                          s_studio.punches[STUDIO_RIGHT],
-                         s_studio.cycles};
+                         s_studio.cycles,
+                         studio_macro_plays()};
     VerbaLinea line = mmgr_line_over(s_studio.state, EMBED_SIZEOF(s_studio.state));
     for (unsigned int each = 0u; each < (EMBED_SIZEOF(state) / EMBED_SIZEOF(state[0])); each += 1u)
     {
@@ -1021,6 +1138,9 @@ static const StudioCommand s_commands[] = {
     {"fast-forward", 0u, 1, gone, GO_ON},
     {"locate", 1u, 1, located, 0u},
     {"locate-beat", 1u, 1, beat_located, 0u},
+    {"locate-frame", 1u, 1, frame_located, 0u},
+    {"left-locator-frame", 1u, 1, locator_framed, STUDIO_LEFT},
+    {"right-locator-frame", 1u, 1, locator_framed, STUDIO_RIGHT},
     {"go-to-left-locator", 0u, 1, locator_gone, STUDIO_LEFT},
     {"go-to-right-locator", 0u, 1, locator_gone, STUDIO_RIGHT},
     {"set-left-locator", 0u, 1, locator_set, STUDIO_LEFT},
@@ -1055,6 +1175,7 @@ static const StudioCommand s_commands[] = {
     {"layout-reaper", 0u, 0, laid, STUDIO_REAPER},
     {"key-down", 1u, 1, struck, 1u},
     {"key-up", 1u, 1, struck, 0u},
+    {"midi", 2u, 1, heard, 0u},
     {"octave-down", 0u, 0, octaved, 0u},
     {"octave-up", 0u, 0, octaved, 1u},
     {"velocity", 1u, 0, velocitied, 0u},
@@ -1077,6 +1198,10 @@ static const StudioCommand s_commands[] = {
     {"undo", 0u, 1, undone, 1u},
     {"redo", 0u, 1, undone, 0u},
     {"save", 0u, 1, saved, 0u},
+    {"macro-play", 1u, 0, macro_ran, MACRO_FILE},
+    {"macro-stop", 0u, 0, macro_ran, MACRO_STOPS},
+    {"replay-session", 0u, 1, macro_ran, MACRO_SESSION},
+    {"save-session", 0u, 1, macro_ran, MACRO_SAVES},
     {"state", 0u, 0, told, 0u},
     {"music-pointer", 1u, 0, pointer_driven, 0u},
     {"music-input", 1u, 0, input_driven, 0u},
@@ -1123,6 +1248,38 @@ int studio_command_lit(const char *name)
            ((command->run == switched) && (((command->what == PLAY_TURN_MUTE) ? own->muted : own->soloed) != 0u));
 }
 
+// The lines of `command`, which ran from the time `ms` on, for the macro of the session. A command that goes to a place
+// gives the frame of it. One that only tells something, or that has lines of its own, gives none
+static void command_noted(const StudioCommand *command, const CommandRun *run, embed_u32 ms)
+{
+    Studio *const at = &s_studio;
+    const int quiet = (command->run == opened) || (command->run == saved) || (command->run == left) ||
+                      (command->run == struck) || (command->run == heard) || (command->run == macro_ran) ||
+                      (command->run == pointer_driven) || (command->run == input_driven);
+    if (quiet)
+    {
+        return;
+    }
+    if ((command->run == gone) || (command->run == located) || (command->run == beat_located) ||
+        (command->run == frame_located) || (command->run == locator_gone))
+    {
+        studio_place_noted(at);
+        return;
+    }
+    if (command->run == locator_set)
+    {
+        const embed_i64 place = (embed_i64)at->locator[command->what];
+        studio_noted(at, (command->what == STUDIO_LEFT) ? "left-locator-frame" : "right-locator-frame", &place, 1u);
+        return;
+    }
+    studio_command_noted(at, ms, command->name, run->words, run->count);
+    if ((command->run == played) && (at->session.rolls == 0u))
+    {
+        // a stop comes some milliseconds sooner or later in a play, and the song goes on from the same frame
+        studio_place_noted(at);
+    }
+}
+
 int studio_command_ran(const char *name, const char *const *words, unsigned int count, int asking)
 {
     const StudioCommand *const command = command_of(name);
@@ -1139,7 +1296,12 @@ int studio_command_ran(const char *name, const char *const *words, unsigned int 
         return refused(asking ? "music.say.asks" : "music.say.words", name);
     }
     const CommandRun run = {.words = words, .count = count, .what = command->what, .asking = asking};
+    const embed_u32 ms = take_clock_ms();
     const int done = command->run(&run);
+    if (done && (done != REACH_HOLD))
+    {
+        command_noted(command, &run, ms);
+    }
     // a command can end a take, as a stop does
     (void)studio_record_watched(&s_studio);
     return done;

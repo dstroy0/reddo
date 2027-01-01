@@ -62,6 +62,12 @@ typedef struct
     TakeDown down[KEYS];
 } TakeWork;
 
+embed_u32 take_clock_ms(void)
+{
+    // the times are differences, and thus 32 bits are enough
+    return (embed_u32)(platform_clock_ns() / 1000000ULL);
+}
+
 int take_put(MusicTake *take, const TakeKey *key)
 {
     if (take->key.element == 0ULL)

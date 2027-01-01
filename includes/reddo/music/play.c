@@ -81,7 +81,7 @@ int play_heard(MusicPlay *play, TakeKey *key_out)
 }
 
 // the message of a key that goes into the project now, for the thread that looks at them
-static void key_kept(MusicPlay *play, embed_u8 status, embed_u8 first, embed_u8 second)
+static void key_kept(MusicPlay *play, embed_u32 ms, embed_u8 status, embed_u8 first, embed_u8 second)
 {
     embed_word place = 0u;
     if (!EMBED_CALL(anularis.seg_next, AnularisCfg, .ring = &play->keys, .out_index = &place))
@@ -89,7 +89,7 @@ static void key_kept(MusicPlay *play, embed_u8 status, embed_u8 first, embed_u8 
         (void)EMBED_ATOMIC_ADD_32(&play->missed, 1u);
         return;
     }
-    play->key[place] = (TakeKey){.frame = play->made, .status = status, .first = first, .second = second};
+    play->key[place] = (TakeKey){.frame = play->made, .ms = ms, .status = status, .first = first, .second = second};
     EMBED_CALL(anularis.seg_publish, AnularisCfg, .ring = &play->keys);
 }
 
@@ -145,7 +145,7 @@ static void messages_taken(MusicPlay *play)
         if (turn->what == PLAY_TURN_KEY)
         {
             // a status and a data byte are below 256
-            key_kept(play, (embed_u8)turn->channel, (embed_u8)turn->value, (embed_u8)turn->second);
+            key_kept(play, turn->ms, (embed_u8)turn->channel, (embed_u8)turn->value, (embed_u8)turn->second);
         }
         EMBED_CALL(anularis.seg_release, AnularisCfg, .ring = &play->turns);
     }
@@ -155,7 +155,7 @@ static void messages_taken(MusicPlay *play)
         project_message(play->project, &message);
         if ((play->project->keyed != MIX_MASTER) && (message.status < MIDI_EXCLUSIVE))
         {
-            key_kept(play, message.status, message.first, message.second);
+            key_kept(play, take_clock_ms(), message.status, message.first, message.second);
         }
     }
 }

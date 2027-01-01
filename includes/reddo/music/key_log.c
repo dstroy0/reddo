@@ -23,6 +23,18 @@ embed_u64 key_log_count(const KeyLog *log)
     return log->written + log->staged;
 }
 
+int key_log_at(KeyLog *log, embed_u64 number, TakeKey *out)
+{
+    if (number >= log->written)
+    {
+        const embed_u64 at = number - log->written;
+        *out = (at < log->staged) ? log->stage[at] : (TakeKey){0};
+        return at < log->staged;
+    }
+    return EMBED_CALL(file_paging_shadow_read, FilePagingShadowCfg, .paged = &log->paged, .bytes = (char *)out,
+                      .size = EMBED_SIZEOF(TakeKey), .at = number * EMBED_SIZEOF(TakeKey)) == FILE_PAGE_DONE;
+}
+
 int key_log_settled(KeyLog *log)
 {
     unsigned long long at = 0ULL;

@@ -545,8 +545,11 @@ void session_turned(MusicSession *session, embed_u32 what, embed_u32 channel, em
 int session_struck(MusicSession *session, embed_u32 status, embed_u32 first, embed_u32 second)
 {
     // the bytes of a message are below 256
-    const PlayTurn turn = {
-        .what = PLAY_TURN_KEY, .channel = status, .value = (embed_i32)first, .second = (embed_i32)second};
+    const PlayTurn turn = {.what = PLAY_TURN_KEY,
+                           .channel = status,
+                           .value = (embed_i32)first,
+                           .second = (embed_i32)second,
+                           .ms = take_clock_ms()};
     return (session->keyed != MIX_MASTER) && (session->sounds != 0u) && play_turned(&session->play, &turn);
 }
 

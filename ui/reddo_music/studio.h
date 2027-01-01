@@ -385,7 +385,7 @@ int studio_steps_played(Studio *at);
 void studio_steps_ended(Studio *at);
 // The note of `key` at the step `column` of the song, from 0. An empty step gets a note, and a note goes away where
 // `velocity` is 0. Where it is not, it is the velocity of the note
-int studio_step_turned(Studio *at, embed_u32 key, embed_u32 column, embed_u32 velocity);
+int studio_step_turned(Studio *at, embed_u32 key, embed_u32 column, embed_u32 velocity, int joins);
 // The place of that step in the last draw, 0 where it does not show. STUDIO_NONE for the step gives the name of the key
 int studio_step_rect(const Studio *at, embed_u32 key, embed_u32 column, Rect *rect_out);
 
@@ -400,5 +400,30 @@ embed_u32 studio_piano_key(const Studio *at, const char *name);
 
 // The window of the studio open until it closes (studio_window.c). 1, or 0 with the reason on the errors
 int studio_window_ran(void);
+
+// The session as a macro, whose lines go into the shadow at `path` (studio_macro.c). It starts at the last open or save
+// of the project, which `studio_session_noted` tells of
+void studio_session_begun(const char *path);
+void studio_session_noted(Studio *at, int saved);
+void studio_session_ended(void);
+// The command of a person that began at the time `ms`. Then what the pointer did, as a command with numbers. The level,
+// the pan and a switch of a channel have calls of their own, and so has the place where the song goes on
+void studio_command_noted(Studio *at, embed_u32 ms, const char *command, const char *const *words, unsigned int count);
+void studio_noted(Studio *at, const char *command, const embed_i64 *numbers, unsigned int count);
+void studio_level_noted(Studio *at, embed_u32 channel);
+void studio_pan_noted(Studio *at, embed_u32 channel);
+void studio_switch_noted(Studio *at, const char *command, embed_u32 channel, int on);
+void studio_place_noted(Studio *at);
+// the session up to now into the file at `path`
+int studio_session_saved(Studio *at, const char *path);
+// A play of the session up to now, or of the macro at `path`. studio_macro_stepped runs the lines that are due. Its
+// answer is the time of the next one, or 0
+int studio_session_played(Studio *at);
+int studio_macro_played(const char *path);
+unsigned long long studio_macro_stepped(Studio *at, unsigned long long now_ms);
+int studio_macro_plays(void);
+void studio_macro_ended(void);
+// The whole number of `word` into `out`, up to `most`. The answer is 0 for another word
+int studio_whole_read(const char *word, embed_u64 most, embed_u64 *out);
 
 #endif

@@ -16,7 +16,7 @@
 #define TAKE_UNREAD 3u
 
 // A message of a keyboard: its frame, its status and its two data bytes. `early` is 1 for one that came while the
-// metronome counted before the song. `rest` is 0
+// metronome counted before the song. `ms` is its time on the clock of the program in milliseconds, of 32 bits
 typedef struct
 {
     embed_u64 frame;
@@ -24,7 +24,7 @@ typedef struct
     embed_u8 first;
     embed_u8 second;
     embed_u8 early;
-    embed_u8 rest[4];
+    embed_u32 ms;
 } TakeKey;
 
 // The messages of a take in the order of their frames, each a TakeKey. The keys stay in their log (key_log.h), and a
@@ -44,6 +44,8 @@ typedef struct
     embed_u32 messages;
 } TakeSong;
 
+// the time of a message that comes now (TakeKey)
+embed_u32 take_clock_ms(void);
 // `key` after the other messages of `take`. The answer is 0 where the pool has no room
 int take_put(MusicTake *take, const TakeKey *key);
 // The same for a message as it was heard. Of those that came early, a key that is still down at the start goes in, and

@@ -239,7 +239,7 @@ static int note_leveled(Studio *at, const MidiNote *note, embed_u32 velocity)
     return song_edited(at, &old, &next, 0);
 }
 
-int studio_step_turned(Studio *at, embed_u32 key, embed_u32 column, embed_u32 velocity)
+int studio_step_turned(Studio *at, embed_u32 key, embed_u32 column, embed_u32 velocity, int joins)
 {
     const MusicTrack *const track = track_shown(at);
     if (track == EMBED_NULL)
@@ -254,7 +254,7 @@ int studio_step_turned(Studio *at, embed_u32 key, embed_u32 column, embed_u32 ve
     const MidiNote *const note = note_at(at, key, column);
     if (note == EMBED_NULL)
     {
-        return step_put(at, track, key, column, (velocity != 0u) ? velocity : at->piano.velocity, 0);
+        return step_put(at, track, key, column, (velocity != 0u) ? velocity : at->piano.velocity, joins);
     }
     if (velocity != 0u)
     {
@@ -567,6 +567,13 @@ static int step_pointed(const Studio *at, const Input *input, embed_u32 *key_out
     return 1;
 }
 
+// a step that the pointer changed, as the line of the command that does the same
+static void step_noted(Studio *at, embed_u32 key, embed_u32 column, embed_u32 velocity, int joins)
+{
+    const embed_i64 numbers[] = {key, column, velocity, joins};
+    studio_noted(at, "step", numbers, (velocity != 0u) ? 4u : 2u);
+}
+
 // A press on a note waits for a drag, which changes its velocity. A press on an empty step puts a note
 void studio_steps_pressed(Studio *at, const Input *input)
 {
@@ -591,7 +598,10 @@ void studio_steps_pressed(Studio *at, const Input *input)
     steps->drags = 0;
     steps->level = (note != EMBED_NULL) ? note->velocity : at->piano.velocity;
     steps->level_from = steps->level;
-    (void)((note == EMBED_NULL) && step_put(at, track, steps->held_key, steps->held_column, steps->level, 0));
+    if ((note == EMBED_NULL) && step_put(at, track, steps->held_key, steps->held_column, steps->level, 0))
+    {
+        step_noted(at, steps->held_key, steps->held_column, steps->level, 0);
+    }
 }
 
 void studio_steps_moved(Studio *at, const Input *input)
@@ -618,7 +628,10 @@ void studio_steps_moved(Studio *at, const Input *input)
         notes_known(at, track) && (note_at(at, key, column) == EMBED_NULL))
     {
         steps->held_column = column;
-        (void)step_put(at, track, key, column, steps->level, 1);
+        if (step_put(at, track, key, column, steps->level, 1))
+        {
+            step_noted(at, key, column, steps->level, 1);
+        }
     }
 }
 
@@ -642,11 +655,17 @@ void studio_steps_released(Studio *at)
     }
     if (steps->drags)
     {
-        (void)((steps->level != note->velocity) && note_leveled(at, note, steps->level));
+        if ((steps->level != note->velocity) && note_leveled(at, note, steps->level))
+        {
+            step_noted(at, steps->held_key, steps->held_column, steps->level, 0);
+        }
         return;
     }
     const MidiNote old = *note;
-    (void)song_edited(at, &old, EMBED_NULL, 0);
+    if (song_edited(at, &old, EMBED_NULL, 0))
+    {
+        step_noted(at, steps->held_key, steps->held_column, 0u, 0);
+    }
 }
 
 void studio_steps_wheeled(Studio *at, const Input *input)

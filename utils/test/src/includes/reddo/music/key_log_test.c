@@ -50,6 +50,15 @@ static void ranges_checked(void)
     check_that(right && (key_log_count(&s_log) == KEYS) && range_reads(0u, KEYS) && range_reads(63u, 65u) &&
                    range_reads(1u, 129u) && range_reads(999u, KEYS) && range_reads(5u, 5u),
                "each range of the keys reads back from the file as it went in");
+    TakeKey one = {0};
+    right = !key_log_at(&s_log, KEYS, &one);
+    for (embed_u32 at = 0u; right && (at < KEYS); at += 1u)
+    {
+        const TakeKey wanted = key_made(at);
+        // some of them wait for the write still
+        right = key_log_at(&s_log, at, &one) && (one.frame == wanted.frame) && (one.first == wanted.first);
+    }
+    check_that(right, "each key reads back by its number, before its write too");
     MusicTake take = {0};
     right = (key_log_read(&s_log, &(KeyRange){.from = 990u, .to = 5000u, .end = ~0ULL}, &take) == TAKE_READ) &&
             (take.key.count == 10ULL);

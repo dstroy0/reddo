@@ -36,13 +36,15 @@
 #define PLAY_KEYS 1024u
 
 // A turn: what it changes, the channel of the mix, and the new value as MixChannel has it. A key has the status of its
-// message in `channel`, and then its two data bytes. A song has `song`, which the play marks as taken
+// message in `channel`, and then its two data bytes. `ms` is its time as in a TakeKey. A song has `song`, which the
+// play marks as taken
 typedef struct
 {
     embed_u32 what;
     embed_u32 channel;
     embed_i32 value;
     embed_i32 second;
+    embed_u32 ms;
     TrackSong *song;
 } PlayTurn;
 
