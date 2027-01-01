@@ -8,6 +8,9 @@ ui/reddo_music/build.sh
 rpro --run render song.mid sounds.txt song.wav
 ```
 
+The module takes the controller 84 too, which gives the next note the key that it glides from. Where that key sounds, its
+voice goes on and moves to the new key.
+
 The WAV file has 24 bits at 48000 Hz in stereo. The same song and the same sounds give the same bytes on each system. A
 song that is too loud for 24 bits comes down as a whole. After the last note, the file goes on until the sound is over.
 

@@ -124,8 +124,10 @@ static void voice_begun(Synth *synth, embed_u32 at)
         canvas_partial_ended(&synth->canvas, at);
         return;
     }
-    const embed_u32 before = synth->key[partial->part];
-    const int glides = (part->portamento >= 0x40u) && (before != CANVAS_NONE) && (drums == 0u);
+    // the key of the controller 84 goes ahead of the last key, and it needs no pedal
+    const int sent = partial->source != CANVAS_NONE;
+    const embed_u32 before = sent ? partial->source : synth->key[partial->part];
+    const int glides = (sent || (part->portamento >= 0x40u)) && (before != CANVAS_NONE) && (drums == 0u);
     // a key is below 128
     const embed_i32 apart = ((embed_i32)before - (embed_i32)partial->key) * 100 * SYNTH_CENT;
     // a number that looks like chance, for a drum or a part with a random pan
@@ -163,6 +165,13 @@ static void voices_followed(Synth *synth)
         if (plays && !own)
         {
             voice_begun(synth, at);
+        }
+        if (own && (voice->key != partial->key))
+        {
+            // the voice goes on, and its pitch has the way between the two keys to go. A key is below 128
+            voice->glide += ((embed_i32)voice->key - (embed_i32)partial->key) * 100 * SYNTH_CENT;
+            voice->key = partial->key;
+            synth->key[partial->part] = partial->key;
         }
         voice->released = (partial->state == CANVAS_RELEASED) ? 1u : 0u;
     }

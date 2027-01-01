@@ -21,6 +21,12 @@
 #define MS_FRAMES 48u
 // the least release, in ms, so that the end of a note makes no click
 #define RELEASE_LEAST 4u
+// The pitch offset: its middle, its most steps, and a step in 1/10000 Hz. From the pitch of the last number on, in Hz,
+// it is a part of the pitch
+#define OFFSET_MIDDLE 128
+#define OFFSET_MOST 120
+#define OFFSET_STEP 1073
+#define OFFSET_TOP 1560
 // the cents of a step of the cutoff, and the last cutoff of the table
 #define CUTOFF_STEP (100 * SYNTH_CENT)
 #define CUTOFF_LAST (12600 * SYNTH_CENT)
@@ -170,6 +176,28 @@ static embed_i64 pitch_of(const Synth *synth, const SynthVoice *voice, const Voi
     const embed_i64 come = (since < 0) ? 0 : ((since > VIBRATO_FADE) ? VIBRATO_FADE : since);
     const embed_i64 depth = route->wave_pitch + (own * come / VIBRATO_FADE);
     return cents + route->pitch + voice->glide + (depth * wave / 32768);
+}
+
+// The ratio `ratio` of `voice` with the pitch offset of its part, which is a count of hertz. A step is 0.1073 Hz by the
+// measure, and the offset stays between 120 steps down and up. From 1560 Hz on it is a part of the pitch. A drum counts
+// as the key 60 with the tune of the drum
+static embed_i64 offset_taken(const Synth *synth, const SynthVoice *voice, embed_i64 ratio)
+{
+    const embed_u8 *const page = part_page(synth, voice);
+    const embed_i64 value = ((embed_i64)page[CANVAS_PITCH_OFFSET] * 16) + page[CANVAS_PITCH_OFFSET_LOW] - OFFSET_MIDDLE;
+    const embed_i64 steps = (value < -OFFSET_MOST) ? -OFFSET_MOST : ((value > OFFSET_MOST) ? OFFSET_MOST : value);
+    if (steps == 0)
+    {
+        return ratio;
+    }
+    const embed_i64 root =
+        (voice->drums != 0u) ? -900 : ((((embed_i64)voice->zone->root - 69) * 100) - voice->zone->tune);
+    // the ratio that plays the recording at 440 Hz, which has the same hertz for each key
+    const embed_i64 even = synth_ratio(-root * SYNTH_CENT);
+    const embed_i64 high = ratio * 440 / OFFSET_TOP;
+    const embed_i64 moved = ratio + (steps * OFFSET_STEP * ((even > high) ? even : high) / (440LL * 10000LL));
+    // the lowest keys have fewer hertz than the offset takes away, and a recording does not go back
+    return (moved > (ratio >> 6u)) ? moved : (ratio >> 6u);
 }
 
 // The level of `voice` with no envelope and no pan, with SYNTH_ONE_BITS after the point
@@ -469,7 +497,7 @@ int synth_voice_played(Synth *synth, SynthVoice *voice, embed_u32 count, int fad
     // the wave goes round in 32 bits
     voice->wave += (embed_u32)((embed_u64)speed * WAVE_HERTZ / 100ULL) * count;
 
-    const embed_i64 ratio = synth_ratio(pitch_of(synth, voice, &route, wave));
+    const embed_i64 ratio = offset_taken(synth, voice, synth_ratio(pitch_of(synth, voice, &route, wave)));
     glide_stepped(synth, voice, count);
     // the rate of a recording is below 2^20, and the ratio is at most 2^38
     const embed_u64 rate = ((embed_u64)voice->sample->rate << 30u) / SYNTH_RATE;

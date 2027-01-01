@@ -220,6 +220,7 @@ void canvas_reset(Canvas *canvas)
         canvas->part[at].parameter = CANVAS_NONE;
         canvas->part[at].parameter_high = 0x7fu;
         canvas->part[at].parameter_low = 0x7fu;
+        canvas->part[at].source = CANVAS_NONE;
     }
 }
 
@@ -331,7 +332,12 @@ int canvas_exclusive(Canvas *canvas, const embed_u8 *bytes, embed_u32 length)
     // each byte of the data is a setting of its own, at the address after the one before
     for (embed_u32 at = 0u; at < count; at += 1u)
     {
-        taken = canvas_put(canvas, page, (address & 0x7fu) + at, data[at]) || taken;
+        const embed_u32 place = (address & 0x7fu) + at;
+        // the pitch offset has two bytes, and the module takes them in one message alone
+        const int apart = (page >= CANVAS_PAGE_PART) && (page < CANVAS_PAGE_ROUTE) &&
+                          (((place == CANVAS_PITCH_OFFSET) && ((at + 1u) == count)) ||
+                           ((place == CANVAS_PITCH_OFFSET_LOW) && (at == 0u)));
+        taken = (!apart && canvas_put(canvas, page, place, data[at])) || taken;
     }
     return taken;
 }

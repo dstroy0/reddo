@@ -437,6 +437,54 @@ static void controls_checked(void)
     const embed_u32 end = waves_played(4800u);
     check_that((middle >= 7u) && (middle <= 9u) && (end >= 159u) && (end <= 161u),
                "a glide goes at an even speed for its time");
+    // the same way from the key of the controller 84, with no pedal, and for one note alone
+    begun(1u);
+    control(5u, 64u);
+    control(84u, 60u);
+    note(84u, 127u);
+    synth_played(&s_synth, s_out, 31150u);
+    const embed_u32 halfway = waves_played(480u);
+    synth_played(&s_synth, s_out, 31200u);
+    const embed_u32 there = waves_played(4800u);
+    synth_message(&s_synth, 0xb0u, 120u, 0u);
+    synth_played(&s_synth, s_out, 9600u);
+    note(60u, 127u);
+    synth_played(&s_synth, s_out, 4800u);
+    const embed_u32 alone = waves_played(4800u);
+    check_that((halfway == middle) && (there == end) && (alone >= 39u) && (alone <= 41u),
+               "a note glides from the key of the controller 84, and the note after it does not");
+    // the voice of that key goes on with the new key, and the old key has no note any more
+    begun(1u);
+    note(60u, 127u);
+    synth_played(&s_synth, s_out, 4800u);
+    const embed_u64 notes = s_synth.canvas.notes;
+    control(84u, 60u);
+    note(72u, 50u);
+    synth_message(&s_synth, 0x80u, 60u, 0u);
+    synth_played(&s_synth, s_out, 4800u);
+    const embed_u32 moved = waves_played(4800u);
+    check_that((s_synth.canvas.notes == notes) && (s_synth.canvas.partial[0].state == CANVAS_DOWN) &&
+                   (s_synth.canvas.partial[0].key == 72u) && (s_synth.canvas.partial[0].velocity == 127u) &&
+                   (s_synth.canvas.partial[1].state == CANVAS_FREE) && (moved >= 79u) && (moved <= 81u),
+               "a note from a key that sounds moves the voice of that key");
+    synth_message(&s_synth, 0x80u, 72u, 0u);
+    check_that(s_synth.canvas.partial[0].state == CANVAS_RELEASED, "the new key ends that voice");
+    // The offset in hertz: 120 steps of 0.1073 Hz are 12.9 Hz at each key, and one byte of the two does nothing. The
+    // recording has 400 Hz at the key 60 and not 261.6 Hz, and thus the 12.9 Hz are 19.7 Hz of it
+    begun(1u);
+    static const embed_u8 s_up[11] = {0x41u, 0x10u, 0x42u, 0x12u, 0x40u, 0x11u, 0x17u, 0x0fu, 0x08u, 0x01u, 0xf7u};
+    static const embed_u8 s_half[10] = {0x41u, 0x10u, 0x42u, 0x12u, 0x40u, 0x11u, 0x17u, 0x08u, 0x10u, 0xf7u};
+    const int taken = synth_exclusive(&s_synth, s_up, EMBED_SIZEOF(s_up));
+    const int half = synth_exclusive(&s_synth, s_half, EMBED_SIZEOF(s_half));
+    note(60u, 127u);
+    synth_played(&s_synth, s_out, 48000u);
+    const embed_u32 low = waves_played(48000u);
+    note(72u, 127u);
+    synth_message(&s_synth, 0x80u, 60u, 0u);
+    synth_played(&s_synth, s_out, 48000u);
+    const embed_u32 high = waves_played(48000u);
+    check_that(taken && !half && (low >= 419u) && (low <= 421u) && (high >= 819u) && (high <= 821u),
+               "the pitch offset is the same count of hertz for each key");
     // the filter of a tone with none of its own takes the top away and leaves the low part
     begun(1u);
     tone_control(0x20u, 14u);

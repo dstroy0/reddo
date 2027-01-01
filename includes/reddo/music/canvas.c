@@ -28,6 +28,7 @@
 #define CONTROL_PORTAMENTO 65u
 #define CONTROL_SOSTENUTO 66u
 #define CONTROL_SOFT 67u
+#define CONTROL_SOURCE 84u
 #define CONTROL_REVERB 91u
 #define CONTROL_CHORUS 93u
 #define CONTROL_NRPN_LOW 98u
@@ -190,6 +191,7 @@ static void controllers_reset(Canvas *canvas, embed_u32 part)
     at->parameter = CANVAS_NONE;
     at->parameter_high = 0x7fu;
     at->parameter_low = 0x7fu;
+    at->source = CANVAS_NONE;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = at->key_pressure, .val = 0, .bytes = CANVAS_KEYS);
     canvas_pedals_changed(canvas, part);
 }
@@ -296,6 +298,9 @@ static void control_changed(Canvas *canvas, embed_u32 part, embed_u32 control, e
     case CONTROL_SOSTENUTO:
     case CONTROL_SOFT:
         pedal_moved(canvas, part, control, level);
+        return;
+    case CONTROL_SOURCE:
+        at->source = value;
         return;
     case CONTROL_REVERB:
         setting_moved(canvas, part, CANVAS_REVERB_SEND, CANVAS_TAKES_CONTROL, value);

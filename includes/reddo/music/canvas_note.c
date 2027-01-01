@@ -118,10 +118,42 @@ static void others_stopped(Canvas *canvas, embed_u32 part, embed_u32 key)
     }
 }
 
+// The voice of `part` that sounds for the key `source` goes on with the key `key`. The answer is 0 where no key that is
+// down or in a pedal has such a voice
+static int voice_moved(Canvas *canvas, embed_u32 part, embed_u32 source, embed_u32 key)
+{
+    embed_u64 note = 0ULL;
+    for (embed_u32 at = 0u; at < CANVAS_PARTIALS; at += 1u)
+    {
+        const CanvasPartial *const partial = &canvas->partial[at];
+        const int sounds = ((partial->state == CANVAS_DOWN) || (partial->state == CANVAS_PEDAL)) &&
+                           (partial->part == part) && (partial->key == source);
+        note = (sounds && (partial->begun > note)) ? partial->begun : note;
+    }
+    for (embed_u32 at = 0u; (note != 0ULL) && (at < CANVAS_PARTIALS); at += 1u)
+    {
+        CanvasPartial *const partial = &canvas->partial[at];
+        if ((partial->state != CANVAS_FREE) && (partial->begun == note))
+        {
+            // a key is below 128
+            partial->key = (embed_u8)key;
+            partial->state = CANVAS_DOWN;
+            partial->kept = 0u;
+        }
+    }
+    return note != 0ULL;
+}
+
 void canvas_note_on(Canvas *canvas, embed_u32 part, embed_u32 key, embed_u32 velocity, embed_u32 partials)
 {
     const embed_u8(*const drums)[CANVAS_KEYS] = drums_of(canvas, part);
     if ((drums != EMBED_NULL) && (drums[CANVAS_DRUM_TAKES_ON][key] == 0u))
+    {
+        return;
+    }
+    const embed_u32 source = canvas->part[part].source;
+    canvas->part[part].source = CANVAS_NONE;
+    if ((source != CANVAS_NONE) && (drums == EMBED_NULL) && voice_moved(canvas, part, source, key))
     {
         return;
     }
@@ -141,6 +173,7 @@ void canvas_note_on(Canvas *canvas, embed_u32 part, embed_u32 key, embed_u32 vel
                                                   .part = (embed_u8)part,
                                                   .key = (embed_u8)key,
                                                   .velocity = (embed_u8)velocity,
+                                                  .source = source,
                                                   .begun = canvas->notes};
             left -= 1u;
         }

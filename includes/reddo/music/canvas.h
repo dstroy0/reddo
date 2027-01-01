@@ -81,6 +81,7 @@
 #define CANVAS_RHYTHM 0x15u
 #define CANVAS_KEY_SHIFT 0x16u
 #define CANVAS_PITCH_OFFSET 0x17u
+#define CANVAS_PITCH_OFFSET_LOW 0x18u
 #define CANVAS_VOLUME 0x19u
 #define CANVAS_VELOCITY_DEPTH 0x1au
 #define CANVAS_VELOCITY_OFFSET 0x1bu
@@ -143,7 +144,7 @@
 //
 // `parameter` is the number that a data entry sets, with 14 bits. The bit above them is 1 for an NRPN and 0 for an RPN.
 // It is CANVAS_NONE where there is no number. `partials` is 2 where the next note needs two partials, which the sound
-// of the module sets
+// of the module sets. `source` is the key of the controller 84, which the next note comes from, or CANVAS_NONE
 typedef struct
 {
     embed_u32 bend;
@@ -151,6 +152,7 @@ typedef struct
     embed_u32 parameter;
     embed_u32 parameter_high;
     embed_u32 parameter_low;
+    embed_u32 source;
     embed_u8 coarse;
     embed_u8 bank;
     embed_u8 modulation;
@@ -168,7 +170,8 @@ typedef struct
 } CanvasPart;
 
 // A partial: its state, its part, its key and its velocity. `kept` is 1 where the sostenuto pedal took its key. `begun`
-// is the count of the notes before it, the same for the two partials of one note
+// is the count of the notes before it, the same for the two partials of one note. `source` is the key that its pitch
+// comes from, or CANVAS_NONE
 typedef struct
 {
     embed_u8 state;
@@ -176,6 +179,7 @@ typedef struct
     embed_u8 key;
     embed_u8 velocity;
     embed_u8 kept;
+    embed_u32 source;
     embed_u64 begun;
 } CanvasPartial;
 
@@ -204,7 +208,8 @@ int canvas_exclusive(Canvas *canvas, const embed_u8 *bytes, embed_u32 length);
 int canvas_put(Canvas *canvas, embed_u32 page, embed_u32 at, embed_u32 value);
 
 // A note of `part`. It takes `partials` partials, 1 or 2, which its tone needs. A velocity of 0 is no note here, as
-// canvas_message gives it to canvas_note_off
+// canvas_message gives it to canvas_note_off. After the controller 84, a voice can
+// sound for the key of that controller. It then goes on with the new key and its old velocity, and no new note begins
 void canvas_note_on(Canvas *canvas, embed_u32 part, embed_u32 key, embed_u32 velocity, embed_u32 partials);
 void canvas_note_off(Canvas *canvas, embed_u32 part, embed_u32 key);
 // each key of `part` up. A note that a pedal has plays on

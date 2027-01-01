@@ -174,7 +174,10 @@ static void controllers_checked(void)
                "modulation, portamento, expression, the soft pedal and the two free controllers");
     check_that((part->pressure == 16u) && (part->key_pressure[60] == 17u) && (part->bend == 0x1a12u),
                "the pressure of a channel and of a key, and the bend of 14 bits");
+    control(3u, 84u, 57u);
+    check_that(part->source == 57u, "the controller 84 has the key that the next note comes from");
     control(3u, 121u, 0u);
+    check_that(part->source == CANVAS_NONE, "the reset of the controllers takes that key away");
     check_that((part->modulation == 0u) && (part->expression == 127u) && (part->bend == 0x2000u) &&
                    (part->pressure == 0u) && (part->key_pressure[60] == 0u) && (part->portamento == 0u) &&
                    (part->soft == 0u) && (part_page(3u)[CANVAS_VOLUME] == 33u),
