@@ -19,8 +19,8 @@ TURN = 2 * math.pi
 
 
 def person(who, tone=INK, marks=()):
-    """The layer of the figure."""
-    return layer("figure", who.lines(tone, marks), outline=EDGE)
+    """The layer of the figure. A game puts its own person in the place of each layer whose name begins with "player"."""
+    return layer("player", who.lines(tone, marks), outline=EDGE)
 
 
 def cycle(t, number, speed=1, shift=0.381966):
@@ -255,7 +255,7 @@ def hasted(t, frame, tones=WIND):
 
     out = []
     for n in (3, 2, 1):
-        out += layer("ghost %d" % n, runner(t - 0.02 * n, X - 8 * n).lines(tones[1]), 95 - 24 * n)
+        out += layer("player ghost %d" % n, runner(t - 0.02 * n, X - 8 * n).lines(tones[1]), 95 - 24 * n)
     who, wings = runner(t, X + 2), []
     for leg in who.legs:
         flap = 0.25 * math.sin(TURN * 2 * t)
@@ -320,7 +320,7 @@ def silenced(t, frame, tones=("2c0a1c", "8c1c4c", "e04080", "ffa8c8", "ffffff"))
     over, mouth = who.on_head(0, -6.5)
     band = painted(tones[2], ribbon([(over - 8, mouth), (over + 8, mouth)], (2.4, 2.4))) + painted(tones[3], line([(over - 7, mouth - 1), (over + 5, mouth - 1)])) + painted(tones[1], *[ribbon([(over + k - 2, mouth - 2), (over + k + 2, mouth + 2)], (0.6, 0.6)) for k in (-5, 0, 5)])
     waves = [ring(X, FEET - 99, 13 + 15 * life, 9 + 11 * life, 1.1 * (1 - life) + 0.2, -0.5, 0.5, 10) for life in (cycle(t, n, 1, 0.5) for n in range(2))] + [ring(X, FEET - 99, 13 + 15 * life, 9 + 11 * life, 1.1 * (1 - life) + 0.2, math.pi - 0.5, math.pi + 0.5, 10) for life in (cycle(t, n, 1, 0.5) for n in range(2))]
-    return person(who, marks=band) + layer("waves", painted(tones[2], *waves), 190) + layer("mark", mark, outline=tones[0])
+    return person(who) + layer("band", band) + layer("waves", painted(tones[2], *waves), 190) + layer("mark", mark, outline=tones[0])
 
 
 def charmed(t, frame, tones=("5c0c34", "d02c70", "ff6ca0", "ffb8d4", "ffffff")):
@@ -369,7 +369,7 @@ def unseen(t, frame, tones=("10283c", "2c6c94", "70c4e0", "c8f4ff", "ffffff")):
         y = FEET - 12 - 20 * n
         waves.append(ribbon([(X - 21 + 7 * k, y + 2.0 * math.sin(TURN * 2 * t + k + 2 * n)) for k in range(7)], [0.2, 0.6, 0.8, 0.9, 0.8, 0.6, 0.2]))
     dots = [spark(X + 30 * math.sin(2.4 * n), FEET - 118 * ((n * 0.618) % 1), 2.4 * max(0.0, math.sin(TURN * (t + n / 9)))) for n in range(9)]
-    return layer("figure", shape, 125, outline=tones[2]) + layer("bends", painted(tones[3], *waves), 120) + layer("dots", painted(tones[3], *[d for d in dots if abs(d[0][0] - d[4][0]) > 0.8]))
+    return layer("player", shape, 125, outline=tones[2]) + layer("bends", painted(tones[3], *waves), 120) + layer("dots", painted(tones[3], *[d for d in dots if abs(d[0][0] - d[4][0]) > 0.8]))
 
 
 def marked(t, frame, tones=("2c0606", "a01818", "f04030", "ffa880", "ffffff")):

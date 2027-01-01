@@ -4,6 +4,7 @@
 
     art_files.py <macro> <out.gif> <scale> <background> [from] [to]
     art_files.py <macro> <out_sheet.png> <columns>
+    art_files.py parts <macro> <out> <columns>
 """
 
 import glob
@@ -78,8 +79,35 @@ def sheet(macro, out, columns, first=1, last=None):
     studio("--macro", os.path.abspath(macro), "--run", "export-sprite-sheet", os.path.abspath(out), data, str(columns))
 
 
+def parts(macro, out, columns):
+    """Three sheets: what is behind the layer "player", the player, and what is in front. One over the other, they are the whole sheet.
+
+    The layers whose name begins with "player " are only in the whole sheet. They are copies of him, and a game makes them from its own person.
+    """
+    with open(macro, encoding="utf-8") as file:
+        lines = file.read().splitlines()
+    os.makedirs(WORK, exist_ok=True)
+    for part in ("behind", "player", "front"):
+        kept, now, name = [], "behind", ""
+        for line in lines:
+            words = line.split(" ", 1)
+            if words[0] in ("new-empty-frame", "frame-duration", "new-sprite"):
+                now, name = "behind", ""
+            elif words[0] in ("new-layer", "select-layer"):
+                name = words[1].strip('"')
+                now = "player" if name == "player" else "front" if now in ("player", "front") else "behind"
+            if not name or now == part and not name.startswith("player "):
+                kept.append(line)
+        played = os.path.join(WORK, "%s_%s.macro" % (os.path.basename(out), part))
+        with open(played, "w", encoding="utf-8", newline="\n") as file:
+            file.write("\n".join(kept) + "\n")
+        studio("--macro", played, "--run", "export-sprite-sheet", os.path.abspath("%s_%s.png" % (out, part)), os.path.splitext(played)[0] + ".json", str(columns))
+
+
 if __name__ == "__main__":
-    if len(sys.argv) in (4, 6):
+    if len(sys.argv) == 5 and sys.argv[1] == "parts":
+        parts(sys.argv[2], sys.argv[3], int(sys.argv[4]))
+    elif len(sys.argv) in (4, 6):
         sheet(sys.argv[1], sys.argv[2], *[int(word) for word in sys.argv[3:]])
     elif len(sys.argv) in (5, 7):
         gif(sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], *[int(word) for word in sys.argv[5:]])

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 # Write each macro and each picture of the effects of magic.py: magic.sh [folder] [name...]. The kinds go into the folder, which is
 # examples/art/magic where the caller names none. Their elements go into the folder beside it, whose name ends in _elements. The states of a person go into _states, and the blows
-# and the missiles into _blows.
+# and the missiles into _blows. An effect with a person also has the sheets _behind, _player and _front.
 set -eu
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOP="$(cd "$HERE/../../../.." && pwd)"
@@ -26,6 +26,7 @@ one() {
     python -B "$TOOL/magic.py" "$1" "$to/$1.macro"
     python -B "$TOOL/art_files.py" "$to/$1.macro" "$to/$1.gif" "$scale" 14121f < /dev/null
     python -B "$TOOL/art_files.py" "$to/$1.macro" "$to/$1_sheet.png" 9 < /dev/null
+    if grep -q '^new-layer "player"$' "$to/$1.macro"; then python -B "$TOOL/art_files.py" parts "$to/$1.macro" "$to/$1" 9 < /dev/null; fi
 }
 
 bad=0

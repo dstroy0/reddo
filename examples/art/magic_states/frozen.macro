@@ -2,7 +2,7 @@
 new-sprite 128 176
 contour
 frame-duration 70
-new-layer "figure"
+new-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -151,7 +151,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -301,7 +301,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -450,7 +450,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -601,7 +601,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -752,7 +752,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -903,7 +903,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -1051,7 +1051,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -1202,7 +1202,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -1351,7 +1351,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -1500,7 +1500,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -1649,7 +1649,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -1795,7 +1795,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -1946,7 +1946,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -2097,7 +2097,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -2248,7 +2248,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -2397,7 +2397,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -2548,7 +2548,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -2697,7 +2697,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -2848,7 +2848,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -2999,7 +2999,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -3146,7 +3146,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -3293,7 +3293,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -3442,7 +3442,7 @@ tool-opacity 255
 ink-simple
 new-empty-frame
 frame-duration 70
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034

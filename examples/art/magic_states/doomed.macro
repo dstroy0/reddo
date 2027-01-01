@@ -44,7 +44,7 @@ use-tool 51 53 51 53 50 54 49 53 49 53 49 52 50 52 51 52
 use-tool 54 53 54 54 53 54 53 54 52 53 53 52 53 52 54 52
 tool-opacity 255
 ink-simple
-new-layer "figure"
+new-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -173,7 +173,7 @@ use-tool 60 52 59 53 58 53 57 53 57 52 57 51 58 51 59 51
 use-tool 62 52 62 53 61 53 61 53 60 52 61 52 61 52 62 52
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -307,7 +307,7 @@ use-tool 68 52 68 52 67 53 66 52 66 52 66 51 67 51 68 51
 use-tool 71 52 71 53 70 53 69 53 69 52 69 52 70 51 71 52
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -443,7 +443,7 @@ use-tool 77 52 77 53 76 53 75 53 75 52 75 51 76 51 77 51
 use-tool 80 52 80 53 79 53 78 53 78 52 78 52 79 52 80 52
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -579,7 +579,7 @@ use-tool 85 53 85 53 84 54 83 53 83 53 83 52 84 52 85 52
 use-tool 88 53 88 54 87 54 87 54 86 53 87 52 87 52 88 52
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -722,7 +722,7 @@ use-tool 93 53 92 54 91 54 90 54 90 53 90 53 91 52 92 53
 use-tool 96 54 95 55 94 55 94 55 93 54 94 53 94 53 95 53
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -856,7 +856,7 @@ use-tool 98 55 98 55 97 56 96 55 95 55 96 54 97 54 98 54
 use-tool 101 55 101 56 100 56 99 56 99 55 99 54 100 54 101 54
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -992,7 +992,7 @@ use-tool 102 56 101 57 100 57 99 57 99 56 99 55 100 55 101 55
 use-tool 105 57 104 57 104 57 103 57 102 57 103 56 104 56 104 56
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -1126,7 +1126,7 @@ use-tool 103 58 103 58 102 59 100 58 100 58 100 57 102 56 103 57
 use-tool 106 58 106 59 105 59 104 59 104 58 104 57 105 57 106 57
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -1255,7 +1255,7 @@ use-tool 60 86 59 87 58 87 57 87 57 86 57 85 58 85 59 85
 use-tool 62 86 62 87 61 87 61 87 60 86 61 86 61 86 62 86
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -1391,7 +1391,7 @@ use-tool 68 86 68 86 67 87 66 86 66 86 66 85 67 85 68 85
 use-tool 71 86 71 87 70 87 69 87 69 86 69 86 70 85 71 86
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -1525,7 +1525,7 @@ use-tool 77 86 77 87 76 87 75 87 75 86 75 85 76 85 77 85
 use-tool 80 86 80 87 79 87 78 87 78 86 78 86 79 86 80 86
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -1661,7 +1661,7 @@ use-tool 85 87 85 87 84 88 83 87 83 87 83 86 84 86 85 86
 use-tool 88 87 88 88 87 88 87 88 86 87 87 86 87 86 88 86
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -1804,7 +1804,7 @@ use-tool 93 87 92 88 91 88 90 88 90 87 90 87 91 86 92 87
 use-tool 96 88 95 89 94 89 94 89 93 88 94 87 94 87 95 87
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -1940,7 +1940,7 @@ use-tool 98 89 98 89 97 90 96 89 95 89 96 88 97 88 98 88
 use-tool 101 89 101 90 100 90 99 90 99 89 99 88 100 88 101 88
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -2074,7 +2074,7 @@ use-tool 102 90 101 91 100 91 99 91 99 90 99 89 100 89 101 89
 use-tool 105 91 104 91 104 91 103 91 102 91 103 90 104 90 104 90
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -2210,7 +2210,7 @@ use-tool 103 92 103 92 102 93 100 92 100 92 100 91 102 90 103 91
 use-tool 106 92 106 93 105 93 104 93 104 92 104 91 105 91 106 91
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -2337,7 +2337,7 @@ use-tool 60 120 59 121 58 121 57 121 57 120 57 119 58 119 59 119
 use-tool 62 120 62 121 61 121 61 121 60 120 61 120 61 120 62 120
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -2473,7 +2473,7 @@ use-tool 68 120 68 120 67 121 66 120 66 120 66 119 67 119 68 119
 use-tool 71 120 71 121 70 121 69 121 69 120 69 120 70 119 71 120
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -2609,7 +2609,7 @@ use-tool 77 120 77 121 76 121 75 121 75 120 75 119 76 119 77 119
 use-tool 80 120 80 121 79 121 78 121 78 120 78 120 79 120 80 120
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -2743,7 +2743,7 @@ use-tool 85 121 85 121 84 122 83 121 83 121 83 120 84 120 85 120
 use-tool 88 121 88 122 87 122 87 122 86 121 87 120 87 120 88 120
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -2884,7 +2884,7 @@ use-tool 36 56 36 57 35 57 34 57 33 56 34 55 35 55 36 55
 use-tool 39 57 39 57 38 57 37 57 37 57 37 56 38 56 39 56
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -3020,7 +3020,7 @@ use-tool 39 55 39 55 38 56 37 55 36 55 37 54 38 54 39 54
 use-tool 42 55 42 56 41 56 40 56 40 55 40 54 41 54 42 54
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f
@@ -3154,7 +3154,7 @@ use-tool 45 53 44 54 43 54 42 54 42 53 42 53 43 52 44 53
 use-tool 47 54 47 55 46 55 46 55 45 54 46 53 46 53 47 53
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 25222f

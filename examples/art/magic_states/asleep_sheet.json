@@ -205,7 +205,7 @@
    { "name": "Layer 1", "opacity": 255, "blendMode": "normal" },
    { "name": "moon", "opacity": 255, "blendMode": "normal" },
    { "name": "dots", "opacity": 255, "blendMode": "normal" },
-   { "name": "figure", "opacity": 255, "blendMode": "normal" },
+   { "name": "player", "opacity": 255, "blendMode": "normal" },
    { "name": "bubble", "opacity": 255, "blendMode": "normal" },
    { "name": "letters", "opacity": 255, "blendMode": "normal" }
   ],

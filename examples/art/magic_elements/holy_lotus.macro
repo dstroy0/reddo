@@ -5,7 +5,16 @@ frame-duration 60
 new-layer "rings"
 new-layer "far leaves"
 new-layer "light"
-new-layer "person"
+new-layer "player"
+new-layer "cuts"
+tool-opacity 1
+ink-alpha-compositing
+foreground-color c83040
+use-tool 118 116 125 119 130 124 123 122
+use-tool 116 141 121 137 128 135 123 140
+use-tool 107 160 115 160 121 164 114 164
+tool-opacity 255
+ink-simple
 new-layer "near leaves"
 new-layer "motes"
 new-layer "signs of life"
@@ -14,7 +23,7 @@ frame-duration 60
 select-layer "rings"
 select-layer "far leaves"
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -91,14 +100,19 @@ use-tool 136 130 135 131 134 132 133 132 132 131 131 130 132 129 133 128 134 128
 use-tool 138 151 138 152 137 153 135 153 134 152 134 151 134 149 135 149 137 149 138 149
 ink-lock-alpha
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 32
+select-layer "cuts"
+tool-opacity 32
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 116 125 119 130 124 123 122
 use-tool 116 141 121 136 128 134 123 139
 use-tool 108 160 115 160 121 164 114 164
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 32
 select-layer "near leaves"
 select-layer "motes"
 select-layer "signs of life"
@@ -135,7 +149,7 @@ use-tool 118 192 116 181
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -212,14 +226,19 @@ use-tool 136 129 135 131 134 131 133 131 132 131 131 129 132 128 133 127 134 127
 use-tool 139 150 138 151 137 152 136 152 135 151 134 150 135 149 136 148 137 148 138 149
 ink-lock-alpha
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 106
+select-layer "cuts"
+tool-opacity 106
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 116 125 118 130 124 123 121
 use-tool 116 141 121 136 128 134 123 139
 use-tool 108 160 115 160 121 164 114 163
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 106
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -292,7 +311,7 @@ use-tool 115 188 113 171
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -369,14 +388,19 @@ use-tool 136 129 135 130 134 131 133 131 132 130 131 129 132 128 133 127 134 127
 use-tool 139 150 138 151 137 152 136 152 135 151 135 150 135 149 136 148 137 148 138 149
 ink-lock-alpha
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 189
+select-layer "cuts"
+tool-opacity 188
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 116 125 118 130 123 123 121
 use-tool 116 141 121 136 128 134 123 139
 use-tool 108 159 115 160 121 164 114 163
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 189
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -489,7 +513,7 @@ use-tool 113 188 110 171
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -566,14 +590,19 @@ use-tool 136 129 135 130 134 131 133 131 132 130 131 129 132 128 133 127 134 127
 use-tool 139 150 139 151 137 152 136 152 135 151 135 150 135 149 136 148 137 148 139 149
 ink-lock-alpha
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 246
+select-layer "cuts"
+tool-opacity 246
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 115 125 118 130 123 123 121
 use-tool 116 141 121 136 128 134 123 139
 use-tool 108 159 115 160 121 163 114 163
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 246
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -740,7 +769,7 @@ use-tool 111 189 107 173
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -817,14 +846,19 @@ use-tool 136 129 135 130 134 131 133 131 132 130 131 129 132 128 133 127 134 127
 use-tool 139 150 139 151 138 152 136 152 135 151 135 150 135 149 136 148 138 148 139 149
 ink-lock-alpha
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 115 125 118 130 123 123 121
 use-tool 116 140 121 136 128 134 123 139
 use-tool 108 159 115 160 121 163 114 163
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -995,7 +1029,7 @@ use-tool 109 189 104 175
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -1072,14 +1106,19 @@ use-tool 136 129 135 130 134 131 133 131 132 130 131 129 132 128 133 127 134 127
 use-tool 139 150 139 151 137 152 136 152 135 151 135 150 135 149 136 148 137 148 139 149
 ink-lock-alpha
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 115 125 118 130 123 123 121
 use-tool 116 141 121 136 128 134 123 139
 use-tool 108 159 115 160 121 163 114 163
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -1307,7 +1346,7 @@ use-tool 107 190 100 177
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -1384,14 +1423,19 @@ use-tool 136 129 135 130 134 131 133 131 132 130 131 129 132 128 133 127 134 127
 use-tool 139 150 138 151 137 152 136 152 135 151 135 150 135 149 136 148 137 148 138 149
 ink-lock-alpha
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 115 125 118 130 123 123 121
 use-tool 116 141 121 136 128 134 123 139
 use-tool 108 159 115 160 121 164 114 163
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -1660,7 +1704,7 @@ use-tool 105 190 98 179
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -1737,14 +1781,19 @@ use-tool 136 129 135 131 134 131 133 131 132 131 131 129 132 128 133 127 134 127
 use-tool 139 150 138 151 137 152 136 152 135 151 134 150 135 149 136 148 137 148 138 149
 ink-lock-alpha
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 116 125 118 130 124 123 121
 use-tool 116 141 121 136 128 134 123 139
 use-tool 108 160 115 160 121 164 114 163
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -2014,7 +2063,7 @@ use-tool 103 191 95 181
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -2091,14 +2140,19 @@ use-tool 136 130 135 131 134 132 133 132 132 131 131 130 132 128 133 128 134 128
 use-tool 138 151 138 152 137 153 136 153 134 152 134 151 134 149 136 149 137 149 138 149
 ink-lock-alpha
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 116 125 119 130 124 123 122
 use-tool 116 141 121 136 128 134 123 139
 use-tool 108 160 115 160 121 164 114 164
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -2374,7 +2428,7 @@ use-tool 102 191 94 182
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -2451,14 +2505,19 @@ use-tool 136 130 135 131 134 132 133 132 132 131 131 130 132 129 133 128 134 128
 use-tool 138 151 138 152 136 153 135 153 134 152 134 151 134 150 135 149 136 149 138 150
 ink-lock-alpha
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 116 125 119 130 124 123 122
 use-tool 116 141 121 137 128 135 123 140
 use-tool 107 160 115 160 121 164 114 164
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -2742,7 +2801,7 @@ use-tool 98 200 116 173 124 173 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -2819,14 +2878,19 @@ use-tool 136 130 135 132 134 132 133 132 132 132 131 130 132 129 133 128 134 128
 use-tool 138 151 137 152 136 153 135 153 134 152 133 151 134 150 135 149 136 149 137 150
 ink-lock-alpha
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 117 125 119 130 124 123 122
 use-tool 116 142 121 137 128 135 123 140
 use-tool 107 160 115 161 121 164 114 164
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -3110,7 +3174,7 @@ use-tool 98 200 113 144 127 144 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -3187,14 +3251,19 @@ use-tool 136 131 135 132 134 133 133 133 132 132 131 131 132 129 133 129 134 129
 use-tool 137 152 137 153 136 154 135 154 133 153 133 152 133 150 135 150 136 150 137 150
 ink-lock-alpha
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 117 125 119 130 125 123 122
 use-tool 116 142 121 137 128 135 123 140
 use-tool 107 160 115 161 121 164 113 164
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -3479,7 +3548,7 @@ use-tool 98 200 108 110 132 110 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -3578,14 +3647,19 @@ use-tool 127 94 129 94 129 94 127 94
 use-tool 126 95 126 95 126 95 126 95
 use-tool 130 95 130 95 130 95 130 95
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 117 125 120 130 125 123 123
 use-tool 116 142 121 137 128 136 123 141
 use-tool 107 160 114 161 121 165 113 164
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -3869,7 +3943,7 @@ use-tool 98 200 104 74 136 74 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -3968,14 +4042,19 @@ use-tool 127 95 129 95 129 95 127 95
 use-tool 126 96 126 96 126 96 126 96
 use-tool 130 96 130 96 130 96 130 96
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 117 125 120 130 125 123 123
 use-tool 116 142 121 138 128 136 123 141
 use-tool 107 161 114 161 121 165 113 164
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -4260,7 +4339,7 @@ use-tool 98 200 99 40 141 40 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -4359,14 +4438,19 @@ use-tool 127 95 129 95 129 95 127 95
 use-tool 126 96 126 96 126 96 126 96
 use-tool 130 96 130 96 130 96 130 96
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 117 125 120 130 125 123 123
 use-tool 116 142 121 138 128 136 123 141
 use-tool 107 161 114 161 121 165 113 165
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -4650,7 +4734,7 @@ use-tool 98 200 96 11 144 11 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -4749,14 +4833,19 @@ use-tool 127 94 129 94 129 94 127 94
 use-tool 126 95 126 95 126 95 126 95
 use-tool 130 95 130 95 130 95 130 95
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 117 125 120 130 125 123 123
 use-tool 116 142 121 138 128 136 123 141
 use-tool 107 161 114 161 121 165 113 164
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -5043,7 +5132,7 @@ use-tool 98 200 93 -9 147 -9 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -5142,14 +5231,19 @@ use-tool 127 94 129 94 129 94 127 94
 use-tool 126 95 126 95 126 95 126 95
 use-tool 130 95 130 95 130 95 130 95
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 117 125 119 130 125 123 122
 use-tool 116 142 121 137 128 135 123 140
 use-tool 107 160 115 161 121 164 114 164
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -5435,7 +5529,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -5534,13 +5628,18 @@ use-tool 126 93 128 93 128 93 126 93
 use-tool 125 94 125 94 125 94 125 94
 use-tool 129 94 129 94 129 94 129 94
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 116 125 119 129 124 123 122
 use-tool 115 141 121 136 128 134 123 139
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -5825,7 +5924,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -5924,13 +6023,18 @@ use-tool 126 92 128 92 128 92 126 92
 use-tool 125 93 125 93 125 93 125 93
 use-tool 129 93 129 93 129 93 129 93
 ink-simple
+tool-opacity 255
+ink-simple
+outline 0c1a14
+cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
 foreground-color c83040
 use-tool 118 115 124 118 129 123 122 121
 use-tool 115 140 121 135 128 134 122 139
 tool-opacity 255
 ink-simple
-outline 0c1a14
-cel-opacity 255
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -6216,7 +6320,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -6315,12 +6419,17 @@ use-tool 125 90 127 90 127 90 125 90
 use-tool 124 91 124 91 124 91 124 91
 use-tool 128 91 128 91 128 91 128 91
 ink-simple
-foreground-color c83040
-use-tool 117 114 124 117 129 122 122 120
 tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
+foreground-color c83040
+use-tool 117 114 124 117 129 122 122 120
+tool-opacity 255
+ink-simple
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -6605,7 +6714,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -6704,12 +6813,17 @@ use-tool 124 89 126 89 126 89 124 89
 use-tool 123 90 123 90 123 90 123 90
 use-tool 127 90 127 90 127 90 127 90
 ink-simple
-foreground-color c83040
-use-tool 117 113 124 115 128 121 121 118
 tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
+tool-opacity 255
+ink-alpha-compositing
+foreground-color c83040
+use-tool 117 113 124 115 128 121 121 118
+tool-opacity 255
+ink-simple
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -6996,7 +7110,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -7099,6 +7213,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -7383,7 +7498,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -7478,6 +7593,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -7763,7 +7879,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -7858,6 +7974,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -8142,7 +8259,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -8237,6 +8354,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -8521,7 +8639,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -8616,6 +8734,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -8901,7 +9020,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -8996,6 +9115,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -9281,7 +9401,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -9376,6 +9496,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -9662,7 +9783,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -9757,6 +9878,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -10040,7 +10162,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -10135,6 +10257,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -10420,7 +10543,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -10515,6 +10638,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -10799,7 +10923,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -10894,6 +11018,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -11180,7 +11305,7 @@ use-tool 98 200 92 -16 148 -16 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -11275,6 +11400,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -11560,7 +11686,7 @@ use-tool 98 200 93 -10 147 -10 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -11655,6 +11781,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -11940,7 +12067,7 @@ use-tool 98 200 96 14 144 14 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -12035,6 +12162,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -12321,7 +12449,7 @@ use-tool 98 200 101 52 139 52 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -12416,6 +12544,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -12699,7 +12828,7 @@ use-tool 98 200 107 96 133 96 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -12786,6 +12915,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -13070,7 +13200,7 @@ use-tool 98 200 112 140 128 140 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -13157,6 +13287,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 255
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 255
 ink-alpha-compositing
@@ -13440,7 +13571,7 @@ use-tool 98 200 117 176 123 176 142 200
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -13527,6 +13658,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 253
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 253
 ink-alpha-compositing
@@ -13802,7 +13934,7 @@ use-tool 106 190 99 178
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -13889,6 +14021,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 227
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 226
 ink-alpha-compositing
@@ -14164,7 +14297,7 @@ use-tool 109 189 104 174
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -14251,6 +14384,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 178
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 177
 ink-alpha-compositing
@@ -14526,7 +14660,7 @@ use-tool 113 188 109 171
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -14613,6 +14747,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 118
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 118
 ink-alpha-compositing
@@ -14885,7 +15020,7 @@ use-tool 115 187 113 168
 tool-opacity 255
 ink-simple
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -14972,6 +15107,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 61
+select-layer "cuts"
 select-layer "near leaves"
 tool-opacity 60
 ink-alpha-compositing
@@ -15088,7 +15224,7 @@ frame-duration 60
 select-layer "rings"
 select-layer "far leaves"
 select-layer "light"
-select-layer "person"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 1f1f26
@@ -15175,6 +15311,7 @@ tool-opacity 255
 ink-simple
 outline 0c1a14
 cel-opacity 17
+select-layer "cuts"
 select-layer "near leaves"
 select-layer "motes"
 select-layer "signs of life"
@@ -15183,7 +15320,8 @@ frame-duration 60
 select-layer "rings"
 select-layer "far leaves"
 select-layer "light"
-select-layer "person"
+select-layer "player"
+select-layer "cuts"
 select-layer "near leaves"
 select-layer "motes"
 select-layer "signs of life"

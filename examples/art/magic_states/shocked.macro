@@ -10,7 +10,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-new-layer "figure"
+new-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -125,7 +125,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -240,7 +240,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 13162c
@@ -355,7 +355,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 13162c
@@ -470,7 +470,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -585,7 +585,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -700,7 +700,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 13162c
@@ -815,7 +815,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 13162c
@@ -930,7 +930,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -1045,7 +1045,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -1160,7 +1160,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 13162c
@@ -1275,7 +1275,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 13162c
@@ -1390,7 +1390,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -1505,7 +1505,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -1620,7 +1620,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 13162c
@@ -1735,7 +1735,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 13162c
@@ -1850,7 +1850,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -1965,7 +1965,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -2080,7 +2080,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 13162c
@@ -2195,7 +2195,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 13162c
@@ -2310,7 +2310,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -2425,7 +2425,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 303034
@@ -2540,7 +2540,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 13162c
@@ -2655,7 +2655,7 @@ use-tool 102 106 101 122 98 136 94 150 88 161 80 169 72 174 64 176 56 174 48 169
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 13162c

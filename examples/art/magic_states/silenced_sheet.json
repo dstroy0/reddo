@@ -203,7 +203,8 @@
   ],
   "layers": [
    { "name": "Layer 1", "opacity": 255, "blendMode": "normal" },
-   { "name": "figure", "opacity": 255, "blendMode": "normal" },
+   { "name": "player", "opacity": 255, "blendMode": "normal" },
+   { "name": "band", "opacity": 255, "blendMode": "normal" },
    { "name": "waves", "opacity": 255, "blendMode": "normal" },
    { "name": "mark", "opacity": 255, "blendMode": "normal" }
   ],

@@ -17,7 +17,7 @@ use-tool 21 60 33 62 37 61 37 60 33 60 21 60
 use-tool 30 78 48 80 52 78 52 77 48 77 30 78
 tool-opacity 255
 ink-simple
-new-layer "ghost 3"
+new-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -94,7 +94,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-new-layer "ghost 2"
+new-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -171,7 +171,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-new-layer "ghost 1"
+new-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -248,7 +248,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-new-layer "figure"
+new-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -367,7 +367,7 @@ use-tool 14 152 17 154 21 152 21 152 17 151 14 152
 use-tool 37 78 57 80 61 78 61 77 57 77 37 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -444,7 +444,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -521,7 +521,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -598,7 +598,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -718,7 +718,7 @@ use-tool 18 152 26 154 30 152 30 152 26 151 18 152
 use-tool 45 78 65 80 70 78 69 77 65 77 46 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -795,7 +795,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -872,7 +872,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -949,7 +949,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -1069,7 +1069,7 @@ use-tool 22 152 34 154 38 152 38 152 34 151 22 152
 use-tool 55 78 74 80 78 78 78 77 74 77 55 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -1146,7 +1146,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -1223,7 +1223,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -1300,7 +1300,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -1419,7 +1419,7 @@ use-tool 27 152 43 154 47 152 47 152 43 151 27 152
 use-tool 66 78 83 80 87 78 87 77 83 77 66 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -1496,7 +1496,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -1573,7 +1573,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -1650,7 +1650,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -1771,7 +1771,7 @@ use-tool 33 152 52 154 56 152 56 152 52 151 33 152
 use-tool 78 78 91 80 96 78 95 77 91 77 78 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -1848,7 +1848,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -1925,7 +1925,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -2002,7 +2002,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -2121,7 +2121,7 @@ use-tool 41 152 60 154 64 152 64 152 60 151 41 152
 use-tool 91 78 100 80 104 78 104 77 100 77 91 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -2198,7 +2198,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -2275,7 +2275,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -2352,7 +2352,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -2472,7 +2472,7 @@ use-tool 49 152 69 154 73 152 73 152 69 151 49 152
 use-tool 104 78 109 80 113 78 113 77 109 77 105 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -2549,7 +2549,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -2626,7 +2626,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -2703,7 +2703,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -2822,7 +2822,7 @@ use-tool 94 60 102 62 106 61 106 60 102 60 94 60
 use-tool 59 152 78 154 82 152 82 152 78 151 59 152
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -2899,7 +2899,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -2976,7 +2976,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -3053,7 +3053,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -3173,7 +3173,7 @@ use-tool 71 152 86 154 90 152 90 152 86 151 71 152
 use-tool 16 78 22 80 26 78 26 77 22 77 16 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -3250,7 +3250,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -3327,7 +3327,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -3404,7 +3404,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -3523,7 +3523,7 @@ use-tool 83 152 95 154 99 152 99 152 95 151 83 152
 use-tool 20 78 31 80 35 78 35 77 31 77 20 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -3600,7 +3600,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -3677,7 +3677,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -3754,7 +3754,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -3873,7 +3873,7 @@ use-tool 97 152 104 154 108 152 108 152 104 151 97 152
 use-tool 25 78 39 80 44 78 43 77 39 77 25 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -3950,7 +3950,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -4027,7 +4027,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -4104,7 +4104,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -4224,7 +4224,7 @@ use-tool 21 60 33 62 37 61 37 60 33 60 21 60
 use-tool 30 78 48 80 52 78 52 77 48 77 30 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -4301,7 +4301,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -4378,7 +4378,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -4455,7 +4455,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -4574,7 +4574,7 @@ use-tool 14 152 17 154 21 152 21 152 17 151 14 152
 use-tool 37 78 57 80 61 78 61 77 57 77 37 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -4651,7 +4651,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -4728,7 +4728,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -4805,7 +4805,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -4925,7 +4925,7 @@ use-tool 18 152 26 154 30 152 30 152 26 151 18 152
 use-tool 45 78 65 80 70 78 69 77 65 77 46 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -5002,7 +5002,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -5079,7 +5079,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -5156,7 +5156,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -5276,7 +5276,7 @@ use-tool 22 152 34 154 38 152 38 152 34 151 22 152
 use-tool 55 78 74 80 78 78 78 77 74 77 55 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -5353,7 +5353,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -5430,7 +5430,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -5507,7 +5507,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -5626,7 +5626,7 @@ use-tool 27 152 43 154 47 152 47 152 43 151 27 152
 use-tool 66 78 83 80 87 78 87 77 83 77 66 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -5703,7 +5703,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -5780,7 +5780,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -5857,7 +5857,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -5978,7 +5978,7 @@ use-tool 33 152 52 154 56 152 56 152 52 151 33 152
 use-tool 78 78 91 80 96 78 95 77 91 77 78 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -6055,7 +6055,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -6132,7 +6132,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -6209,7 +6209,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -6328,7 +6328,7 @@ use-tool 41 152 60 154 64 152 64 152 60 151 41 152
 use-tool 91 78 100 80 104 78 104 77 100 77 91 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -6405,7 +6405,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -6482,7 +6482,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -6559,7 +6559,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -6679,7 +6679,7 @@ use-tool 49 152 69 154 73 152 73 152 69 151 49 152
 use-tool 104 78 109 80 113 78 113 77 109 77 105 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -6756,7 +6756,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -6833,7 +6833,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -6910,7 +6910,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -7029,7 +7029,7 @@ use-tool 94 60 102 62 106 61 106 60 102 60 94 60
 use-tool 59 152 78 154 82 152 82 152 78 151 59 152
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -7106,7 +7106,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -7183,7 +7183,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -7260,7 +7260,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -7380,7 +7380,7 @@ use-tool 71 152 86 154 90 152 90 152 86 151 71 152
 use-tool 16 78 22 80 26 78 26 77 22 77 16 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -7457,7 +7457,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -7534,7 +7534,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -7611,7 +7611,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -7730,7 +7730,7 @@ use-tool 83 152 95 154 99 152 99 152 95 151 83 152
 use-tool 20 78 31 80 35 78 35 77 31 77 20 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -7807,7 +7807,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -7884,7 +7884,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -7961,7 +7961,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33
@@ -8080,7 +8080,7 @@ use-tool 97 152 104 154 108 152 108 152 104 151 97 152
 use-tool 25 78 39 80 44 78 43 77 39 77 25 78
 tool-opacity 255
 ink-simple
-select-layer "ghost 3"
+select-layer "player ghost 3"
 tool-opacity 23
 ink-alpha-compositing
 foreground-color 132026
@@ -8157,7 +8157,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 2"
+select-layer "player ghost 2"
 tool-opacity 47
 ink-alpha-compositing
 foreground-color 132026
@@ -8234,7 +8234,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "ghost 1"
+select-layer "player ghost 1"
 tool-opacity 71
 ink-alpha-compositing
 foreground-color 132026
@@ -8311,7 +8311,7 @@ ink-lock-alpha
 ink-simple
 tool-opacity 255
 ink-simple
-select-layer "figure"
+select-layer "player"
 tool-opacity 255
 ink-alpha-compositing
 foreground-color 2e2d33

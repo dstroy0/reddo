@@ -205,7 +205,7 @@
    { "name": "Layer 1", "opacity": 255, "blendMode": "normal" },
    { "name": "far trail", "opacity": 255, "blendMode": "normal" },
    { "name": "far stars", "opacity": 255, "blendMode": "normal" },
-   { "name": "figure", "opacity": 255, "blendMode": "normal" },
+   { "name": "player", "opacity": 255, "blendMode": "normal" },
    { "name": "swirl", "opacity": 255, "blendMode": "normal" },
    { "name": "near trail", "opacity": 255, "blendMode": "normal" },
    { "name": "near stars", "opacity": 255, "blendMode": "normal" }
