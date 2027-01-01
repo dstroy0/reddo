@@ -17,6 +17,7 @@ has those commands.
 | [`familiars`](familiars) | the familiar of each wizard, and its shot |
 | [`animals`](animals) | dogs, frogs, snakes, a fox and an owl |
 | [`plants`](plants) | twelve plants |
+| [`warriors`](warriors) | a duelist of Portugal with a rapier and a dirk: his sheet and his moves |
 | [`wizard_duel`](wizard_duel) | Wizard's Watch, a game with this art |
 
 ## The files to draw on
