@@ -207,10 +207,15 @@ static void live_checked(void)
     {
         const MidiMessage note = {.status = 0x90u, .first = 60u, .second = 100u};
         right = (each == 0u) || midi_device_given(&s_keys, &note);
-        play_given(&s_play, s_out, whole, AUDIO_BITS);
-        for (embed_u32 at = 0u; at < (whole * 2u); at += 1u)
+        // the server of a system can take a moment to give the message on
+        for (embed_u32 waited = 0u; right && (loud[each] == 0) && (waited < ((each == 0u) ? 1u : 1000u)); waited += 1u)
         {
-            loud[each] |= s_out[at];
+            platform_paused(waited != 0u ? 1u : 0u);
+            play_given(&s_play, s_out, whole, AUDIO_BITS);
+            for (embed_u32 at = 0u; at < (whole * 2u); at += 1u)
+            {
+                loud[each] |= s_out[at];
+            }
         }
     }
     check_that(right && (loud[0] == 0) && (loud[1] != 0) && (s_play.gaps == 0ULL) &&

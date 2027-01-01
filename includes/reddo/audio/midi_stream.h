@@ -38,7 +38,7 @@ typedef struct
 typedef struct
 {
     mmgr_ring ring;
-    _Alignas(8) MidiPiece pieces[MIDI_PIECES];
+    MidiPiece pieces[MIDI_PIECES];
     embed_atomic_u32 state;
     embed_atomic_u32 flooded;
     embed_u32 place;

@@ -12,11 +12,10 @@
 #define TAKE_NO_CELL 1u
 #define TAKE_NO_NOTES 2u
 
-// A message of a key: its frame, its status and its two data bytes. A ring has such messages, and its segments are of a
-// power of two
+// A message of a key: its frame, its status and its two data bytes
 typedef struct
 {
-    _Alignas(16) embed_u64 frame;
+    embed_u64 frame;
     embed_u8 status;
     embed_u8 first;
     embed_u8 second;

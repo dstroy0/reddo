@@ -46,7 +46,10 @@ typedef struct
     embed_u32 places;
     embed_u32 seen;
     embed_u64 looked;
-    _Alignas(8) embed_u8 packets[MIDI_EXCLUSIVE_BYTES + PACKET_ROOM];
+    union {
+        MIDIPacketList list;
+        embed_u8 bytes[MIDI_EXCLUSIVE_BYTES + PACKET_ROOM];
+    } packets;
     embed_u8 sent[MIDI_EXCLUSIVE_BYTES];
 } MacosMidi;
 
@@ -415,8 +418,7 @@ int midi_device_given(MidiDevice *device, const MidiMessage *message)
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = midi->sent + 1, .src = message->bytes, .bytes = message->length);
         count = message->length + 1u;
     }
-    // Explicit cast reads the cell as the list that CoreMIDI fills
-    MIDIPacketList *const list = (MIDIPacketList *)(void *)midi->packets;
+    MIDIPacketList *const list = &midi->packets.list;
     // the packets of a source have the time of now, as a time of 0 is no time there
     if (MIDIPacketListAdd(list, EMBED_SIZEOF(midi->packets), MIDIPacketListInit(list), mach_absolute_time(), count,
                           midi->sent) == EMBED_NULL)

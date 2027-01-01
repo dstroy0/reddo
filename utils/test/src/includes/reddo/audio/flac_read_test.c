@@ -51,8 +51,8 @@ static const embed_u8 s_three[] = {
 static const embed_i32 s_three_samples[] = {0,  79,  111, 78,  8,   -61, -90, -68, -13, 42, 67, 53,
                                             13, -27, -46, -38, -12, 14,  24,  19,  6,   -4, -5, 0};
 
-static _Alignas(8) embed_u8 s_cell[FLAC_READ_CELL];
-static _Alignas(16) embed_u8 s_write_cell[FLAC_CELL];
+static EMBED_ALIGN(MMGR_CARCER_ALIGN) embed_u8 s_cell[FLAC_READ_CELL];
+static EMBED_ALIGN(MMGR_ALIGN_BYTES) embed_u8 s_write_cell[FLAC_CELL];
 static embed_u8 s_file[FILE_BYTES];
 static embed_i32 s_read[(ROUND_SAMPLES + 1u) * 2u];
 static short s_sound[ROUND_SAMPLES * 2u];

@@ -11,6 +11,9 @@
 #define NOTE_ON 0x90u
 #define NOTE_OFF 0x80u
 #define KEYS 128u
+// a cell of the pool starts at a multiple of that, and a type with a larger one faults there on x86
+EMBED_STATIC_ASSERT(EMBED_ALIGNOF(TakeKey) <= MMGR_CARCER_ALIGN, "the keys of a take are in a cell of the pool");
+
 // the first room of a take
 #define TAKE_ROOM 256u
 // the microseconds of a quarter note before the first tempo of a song, and those of a second

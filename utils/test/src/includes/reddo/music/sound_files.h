@@ -14,7 +14,7 @@
 #define SOUND_FILE_RATE 48000u
 
 static char s_folder[PATH_MAX_LEN];
-static _Alignas(16) embed_u8 s_flac_cell[FLAC_CELL];
+static EMBED_ALIGN(MMGR_ALIGN_BYTES) embed_u8 s_flac_cell[FLAC_CELL];
 static embed_u8 s_flac_file[SOUND_FILE_BYTES];
 
 // the path of the file `name` of the folder into `out` of PATH_MAX_LEN bytes

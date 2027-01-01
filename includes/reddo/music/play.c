@@ -28,6 +28,9 @@
 // the frames past the last one after which that one is over on the output. They are twice the buffer of an output
 #define PLAY_AFTER_FRAMES (SYNTH_RATE / 10u)
 
+// a cell of the pool starts at a multiple of that, and a type with a larger one faults there on x86
+EMBED_STATIC_ASSERT(EMBED_ALIGNOF(MusicPlay) <= MMGR_CARCER_ALIGN, "a play is in a cell of the pool");
+
 embed_u32 play_begun(MusicPlay *play, MusicProject *project, MidiDevice *midi)
 {
     const int live = project->live != 0u;
@@ -44,9 +47,11 @@ embed_u32 play_begun(MusicPlay *play, MusicProject *project, MidiDevice *midi)
         EMBED_CALL(anularis.init, AnularisCfg, .ring = &play->ring, .buf = play->cells,
                    .capacity = segments * play->frames * PLAY_FRAME_BYTES, .segment_count = segments);
     const embed_bool turns = EMBED_CALL(anularis.init, AnularisCfg, .ring = &play->turns, .buf = (embed_u8 *)play->turn,
-                                        .capacity = EMBED_SIZEOF(play->turn), .segment_count = PLAY_TURNS);
+                                        .capacity = EMBED_SIZEOF(play->turn), .segment_count = PLAY_TURNS,
+                                        .segment_bytes = EMBED_SIZEOF(PlayTurn));
     const embed_bool keys = EMBED_CALL(anularis.init, AnularisCfg, .ring = &play->keys, .buf = (embed_u8 *)play->key,
-                                       .capacity = EMBED_SIZEOF(play->key), .segment_count = PLAY_KEYS);
+                                       .capacity = EMBED_SIZEOF(play->key), .segment_count = PLAY_KEYS,
+                                       .segment_bytes = EMBED_SIZEOF(TakeKey));
     play->answer = (ready && turns && keys) ? project_started(project) : PROJECT_NO_CELL;
     return play->answer;
 }

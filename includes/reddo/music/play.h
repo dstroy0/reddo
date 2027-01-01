@@ -36,11 +36,10 @@
 #define PLAY_KEYS 1024u
 
 // A turn: what it changes, the channel of the mix, and the new value as MixChannel has it. A key has the status of its
-// message in `channel`, and then its two data bytes. A song has `song`, which the play marks as taken. The ring has
-// segments of a power of two
+// message in `channel`, and then its two data bytes. A song has `song`, which the play marks as taken
 typedef struct
 {
-    _Alignas(32) embed_u32 what;
+    embed_u32 what;
     embed_u32 channel;
     embed_i32 value;
     embed_i32 second;
@@ -65,9 +64,9 @@ typedef struct
 {
     mmgr_ring ring;
     mmgr_ring turns;
-    _Alignas(64) PlayTurn turn[PLAY_TURNS];
+    PlayTurn turn[PLAY_TURNS];
     mmgr_ring keys;
-    _Alignas(64) TakeKey key[PLAY_KEYS];
+    TakeKey key[PLAY_KEYS];
     embed_atomic_u32 missed;
     MusicClick click;
     MusicProject *project;

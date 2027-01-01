@@ -84,7 +84,7 @@ typedef struct
     char wanted[MIDI_PORT_BYTES];
     MidiSource source[MIDI_PORTS];
     embed_u8 exclusive[MIDI_EXCLUSIVE_BYTES];
-    _Alignas(8) embed_u8 read[MIDI_READ_BYTES];
+    embed_u8 read[MIDI_READ_BYTES];
 } MidiDevice;
 
 // The ports of the system into `ports`, MIDI_PORTS at most, without those of this call. The answer is their count
