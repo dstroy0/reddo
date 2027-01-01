@@ -413,6 +413,8 @@
    { "name": "Layer 1", "opacity": 255, "blendMode": "normal" },
    { "name": "ring on the ground", "opacity": 255, "blendMode": "normal" },
    { "name": "player", "opacity": 255, "blendMode": "normal", "cels": [{ "frame": 1, "opacity": 68 }, { "frame": 2, "opacity": 193 }] },
+   { "name": "player in color", "opacity": 255, "blendMode": "normal" },
+   { "name": "body color", "opacity": 255, "blendMode": "normal", "cels": [{ "frame": 14, "opacity": 133 }, { "frame": 15, "opacity": 133 }, { "frame": 16, "opacity": 133 }, { "frame": 17, "opacity": 133 }, { "frame": 18, "opacity": 133 }, { "frame": 19, "opacity": 133 }, { "frame": 20, "opacity": 133 }, { "frame": 21, "opacity": 133 }, { "frame": 22, "opacity": 133 }, { "frame": 23, "opacity": 133 }, { "frame": 24, "opacity": 133 }, { "frame": 25, "opacity": 133 }, { "frame": 26, "opacity": 133 }, { "frame": 27, "opacity": 133 }, { "frame": 28, "opacity": 133 }, { "frame": 29, "opacity": 133 }, { "frame": 30, "opacity": 133 }, { "frame": 31, "opacity": 133 }, { "frame": 32, "opacity": 133 }, { "frame": 33, "opacity": 133 }, { "frame": 34, "opacity": 133 }, { "frame": 35, "opacity": 133 }, { "frame": 36, "opacity": 133 }, { "frame": 37, "opacity": 133 }, { "frame": 38, "opacity": 133 }] },
    { "name": "heart of the curse", "opacity": 255, "blendMode": "normal" },
    { "name": "dust of the person", "opacity": 255, "blendMode": "normal" },
    { "name": "halo of the skull", "opacity": 255, "blendMode": "addition" },

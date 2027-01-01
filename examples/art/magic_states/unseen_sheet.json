@@ -203,7 +203,9 @@
   ],
   "layers": [
    { "name": "Layer 1", "opacity": 255, "blendMode": "normal" },
-   { "name": "player", "opacity": 255, "blendMode": "normal" },
+   { "name": "player", "opacity": 255, "blendMode": "normal", "cels": [{ "frame": 0, "opacity": 46 }, { "frame": 1, "opacity": 46 }, { "frame": 2, "opacity": 46 }, { "frame": 3, "opacity": 46 }, { "frame": 4, "opacity": 46 }, { "frame": 5, "opacity": 46 }, { "frame": 6, "opacity": 46 }, { "frame": 7, "opacity": 46 }, { "frame": 8, "opacity": 46 }, { "frame": 9, "opacity": 46 }, { "frame": 10, "opacity": 46 }, { "frame": 11, "opacity": 46 }, { "frame": 12, "opacity": 46 }, { "frame": 13, "opacity": 46 }, { "frame": 14, "opacity": 46 }, { "frame": 15, "opacity": 46 }, { "frame": 16, "opacity": 46 }, { "frame": 17, "opacity": 46 }, { "frame": 18, "opacity": 46 }, { "frame": 19, "opacity": 46 }, { "frame": 20, "opacity": 46 }, { "frame": 21, "opacity": 46 }, { "frame": 22, "opacity": 46 }, { "frame": 23, "opacity": 46 }] },
+   { "name": "player in color", "opacity": 255, "blendMode": "normal" },
+   { "name": "body color", "opacity": 255, "blendMode": "normal", "cels": [{ "frame": 0, "opacity": 204 }, { "frame": 1, "opacity": 204 }, { "frame": 2, "opacity": 204 }, { "frame": 3, "opacity": 204 }, { "frame": 4, "opacity": 204 }, { "frame": 5, "opacity": 204 }, { "frame": 6, "opacity": 204 }, { "frame": 7, "opacity": 204 }, { "frame": 8, "opacity": 204 }, { "frame": 9, "opacity": 204 }, { "frame": 10, "opacity": 204 }, { "frame": 11, "opacity": 204 }, { "frame": 12, "opacity": 204 }, { "frame": 13, "opacity": 204 }, { "frame": 14, "opacity": 204 }, { "frame": 15, "opacity": 204 }, { "frame": 16, "opacity": 204 }, { "frame": 17, "opacity": 204 }, { "frame": 18, "opacity": 204 }, { "frame": 19, "opacity": 204 }, { "frame": 20, "opacity": 204 }, { "frame": 21, "opacity": 204 }, { "frame": 22, "opacity": 204 }, { "frame": 23, "opacity": 204 }] },
    { "name": "bends", "opacity": 255, "blendMode": "normal" },
    { "name": "dots", "opacity": 255, "blendMode": "normal" }
   ],

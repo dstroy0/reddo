@@ -10,9 +10,9 @@ import functools
 import math
 import random
 
-from avatar import INK, Avatar, mixed
+from avatar import INK, Avatar, body_color, mixed
 from macro_layers import both_sides, curve, ellipse, line, moved, painted, ribbon, shaded
-from magic_parts import EDGE, GROUND, MIDDLE, drawn, layer, part, puffs, put, ring, smooth, spark, sprung, stone, thrown
+from magic_parts import EDGE, GROUND, MIDDLE, SIDE, drawn, layer, part, puffs, put, ring, smooth, spark, sprung, stone, thrown
 
 WIND = ("2a3440", "56687a", "8ea4b6", "c6d6e2", "f6fbff")
 DUST = ("4a3c2c", "7c6850", "a8927a")
@@ -162,7 +162,7 @@ def curse(t, frame, tones=CURSE, flame=("7a2a94", "c45ae0", "ffd0ff")):
     bite = part(t, ends - 0.02, ends + 0.07)
     gone = part(t, ends + 0.03, 1.0)
     under = layer("ring on the ground", drawn((tones[2], [ring(x, feet, 62 * smooth(part(t, 0.10, 0.30)), 15 * smooth(part(t, 0.10, 0.30)), 1.6)]), (tones[3], [put([(-3, 0), (0, -1.5), (3, 0), (0, 1.5)], x + 53 * math.cos(a), feet + 12.5 * math.sin(a), 1.2) for a in (2 * math.pi * step / 12 - 1.5 * t for step in range(12))] if t > 0.26 else [])) if t > 0.12 else [], 230 * (1 - part(t, 0.88, 1.0)))
-    held, heart, full = [], [], mixed(tones[2], tones[3], 0.5)
+    held, colored, heart, field, full = [], [], [], [], mixed(tones[2], tones[3], 0.5)
     if gone <= 0:
         # his own size is that of the picture, and thus his face keeps its whole pixels
         who = cursed(x, feet, t, ends, 0.90)
@@ -170,7 +170,8 @@ def curse(t, frame, tones=CURSE, flame=("7a2a94", "c45ae0", "ffd0ff")):
         chest = who.at(0, 86)
         # the curse goes from the chest to all ends of his lines, with a bright edge
         far = 108 * spread
-        sick = painted(tones[4], ellipse(*chest, far + 4, far + 4, 40)) + painted(full, ellipse(*chest, far, far, 40)) if spread > 0.02 else []
+        field = [(tones[4], ellipse(*chest, far + 4, far + 4, 40)), (full, ellipse(*chest, far, far, 40))] if spread > 0.02 else []
+        sick = drawn(*((tone, [shape]) for tone, shape in field))
         head = math.hypot(chest[0] - who.on_head(0, 0)[0], chest[1] - who.on_head(0, 0)[1])
         if sick:
             shade = full if far > head else INK
@@ -179,10 +180,10 @@ def curse(t, frame, tones=CURSE, flame=("7a2a94", "c45ae0", "ffd0ff")):
             # the forearms keep their edges over the color
             for arm in who.arms:
                 sick += who.sticks(mixed(full, "0c0b10", 0.85), 1.0, arm[1:]) + who.sticks(full, 0.0, arm)
-        held = who.lines(INK, sick)
+        held, colored = who.lines(), who.lines(INK, sick) if sick else []
         if spread > 0.02:
             heart = painted(tones[4], spark(*chest, 3 + 5 * spread * (0.6 + 0.4 * math.sin(40 * t))))
-    figure = faded("player", held, smooth(t / 0.06), EDGE) + layer("heart of the curse", heart)
+    figure = faded("player", held, smooth(t / 0.06), EDGE) + faded("player in color", colored, 1.0, EDGE) + body_color(0.52, *field) + layer("heart of the curse", heart)
     grains = []
     if gone > 0:
         chance = random.Random(5)
@@ -365,21 +366,24 @@ def healing_lotus(t, frame, life=LIFE, petal=PETAL):
     out += layer("light", painted(life[2], [(x - 34, y), (x - 44 * beam, y - 216 * beam), (x + 44 * beam, y - 216 * beam), (x + 34, y)], [(x - 22, y), (x - 28 * beam, y - 216 * beam), (x + 28 * beam, y - 216 * beam), (x + 22, y)]) if beam > 0.05 else [], 40, True)
     # he is hurt and bent, and he comes up straight as the light goes up in him
     filled = y - 2 - 142 * smooth(part(t, 0.26, 0.66))
-    heals, rests = smooth(part(t, 0.34, 0.64)), smooth(part(t, 0.74, 0.88))
+    heals, rests = smooth(part(t, 0.34, 0.64)), smooth(part(t, 0.72, 0.85))
     there, breath = smooth(part(t, 0.0, 0.10)) * fade, math.sin(14 * t)
     arms = turned(turned(((42, -52), (27, 14 + 3 * breath)), ((50 + 2 * breath, 104 + 4 * breath),) * 2, heals), HANGS, rests)
     eyes, mouth = ("open", "smile") if rests > 0.5 else ("shut", "smile") if heals > 0.5 else ("pain", "frown")
     who = Avatar(x, y - 2, 1.0, arms=arms, lean=0.13 * (1 - heals), sink=(8 - breath) * (1 - heals), bow=0.7 * (1 - heals) - 0.4 * heals * (1 - rests), eyes=eyes, mouth=mouth, thick=2.1)
-    dull, whole = "8a90a2", mixed(life[3], INK, 0.8 * rests)
-    light = []
+    # he is white as he comes and as he goes, and he has a color only while all of him is there
+    worn = smooth(part(t, 0.10, 0.16)) * (1 - rests)
+    dull, whole = mixed(INK, "8a90a2", worn), mixed(life[3], INK, rests)
+    light, field = [], [(dull, [(-2, -2), (SIDE + 2, -2), (SIDE + 2, SIDE + 2), (-2, SIDE + 2)])]
     if filled < y - 4:
         for tone, edge in ((life[2], filled - 5), (life[4], filled), (whole, filled + 5)):
-            light += painted(tone, [(x - 60, y + 4), (x + 60, y + 4), (x + 60, edge), (x - 60, edge)])
+            field.append((tone, [(-2, SIDE + 2), (SIDE + 2, SIDE + 2), (SIDE + 2, edge), (-2, edge)]))
+        light = drawn(*((tone, [shape]) for tone, shape in field[1:]))
         face = whole if filled < who.on_head(0, 0)[1] else dull
         light += who.face(face, mixed(face, "0c0b10", 0.85))
     thigh = tuple((who.legs[0][0][k] + who.legs[0][1][k]) / 2 for k in (0, 1))
     cuts = [put([(-7, 0), (0, -1.7), (7, 0), (0, 1.9)], *place, 1, turn) for place, turn in ((who.at(0, 86), 0.6), (who.at(0, 68), -0.5), (thigh, 0.3)) if place[1] < filled]
-    out += faded("player", who.lines(dull, light), there, "0c1a14") + layer("cuts", painted("c83040", *cuts) if cuts else [], 255 * there)
+    out += faded("player", who.lines(), there, "0c1a14") + faded("player in color", who.lines(dull, light), float(worn > 0.01), "0c1a14") + body_color(0.55 * min(1.0, 1.6 * worn), *field) + layer("cuts", painted("c83040", *cuts) if cuts else [], 255 * there)
     out += layer("near leaves", sum((one for _, one in sorted(near, key=lambda each: each[0])), []), 255 * fade)
     crosses, motes = [], []
     for number in range(20):
@@ -588,7 +592,7 @@ def blink(t, frame, tones=JUMP):
         wide = 40 * smooth(part(t, opens, opens + 0.14)) * (1 - smooth(part(t, closes - 0.16, closes)))
         out += layer("%s ring" % name, drawn((tones[1], [ring(where, feet, wide, wide * 0.26, 1.8)]), (tones[2], [ring(where, feet, wide * 0.72, wide * 0.19, 0.9)])) if wide > 2 else [], 225)
     # he is at one of the two places alone, and thus one layer has him
-    player = []
+    player, field = [], []
     for where, first in ((here, True), (there, False)):
         on = smooth(part(t, 0.0, 0.05)) if first else 1 - smooth(part(t, 0.95, 1.0))
         begin = LEAVES if first else LEAVES + FLIES
@@ -615,9 +619,11 @@ def blink(t, frame, tones=JUMP):
 
             # the light comes up in him before he goes, and it goes down in him after he comes
             bright = smooth(part(t, 0.06, LEAVES + 0.06)) if first else 1 - smooth(part(t, LEAVES + FLIES + CLIMBS * 0.7, 0.82))
-            figure = cut(who.lines(mixed(INK, tones[2], bright)))
-        player = player or (faded("player", figure, on) if figure and on >= 0.01 else [])
-    out += player or layer("player", [])
+            figure = cut(who.lines())
+            if figure and on >= 0.01:
+                player = faded("player", figure, on) + faded("player in color", cut(who.lines(mixed(INK, tones[2], bright))), float(bright > 0.02))
+                field = body_color(0.9 * bright, (tones[2], [(-2, -2), (SIDE + 2, -2), (SIDE + 2, SIDE + 2), (-2, SIDE + 2)]))
+    out += (player or layer("player", []) + layer("player in color", [])) + (field or layer("body color", []))
     bits, places = {tone: [] for tone in (2, 3, 4)}, []
     middle = feet - 70
     for number, (begin, end, leaves, grain, rise) in enumerate(pieces(here, there, feet)):

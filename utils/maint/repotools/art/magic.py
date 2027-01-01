@@ -57,7 +57,8 @@ def macro(name):
                 each = ("select-layer " if frame else "new-layer ") + '"%s"' % each[6:]
             out.append(each)
         there = names
-    return out
+    # the color with no shape is for other persons, and the picture of the stick figure does not show it
+    return out + ['select-layer "body color"', "toggle-visibility"] if "body color" in there else out
 
 
 if __name__ == "__main__":

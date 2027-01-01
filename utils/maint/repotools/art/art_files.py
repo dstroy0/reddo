@@ -80,14 +80,15 @@ def sheet(macro, out, columns, first=1, last=None):
 
 
 def parts(macro, out, columns):
-    """Three sheets: what is behind the layer "player", the player, and what is in front. One over the other, they are the whole sheet.
+    """The sheets for a game with its own person: what is behind him, the player, the color of his body, and what is in front.
 
     The layers whose name begins with "player " are only in the whole sheet. They are copies of him, and a game makes them from its own person.
     """
     with open(macro, encoding="utf-8") as file:
         lines = file.read().splitlines()
     os.makedirs(WORK, exist_ok=True)
-    for part in ("behind", "player", "front"):
+    colored = 'new-layer "body color"' in lines
+    for part in ("behind", "player", *(("color",) if colored else ()), "front"):
         kept, now, name = [], "behind", ""
         for line in lines:
             words = line.split(" ", 1)
@@ -95,8 +96,8 @@ def parts(macro, out, columns):
                 now, name = "behind", ""
             elif words[0] in ("new-layer", "select-layer"):
                 name = words[1].strip('"')
-                now = "player" if name == "player" else "front" if now in ("player", "front") else "behind"
-            if not name or now == part and not name.startswith("player "):
+                now = "player" if name == "player" else "color" if name == "body color" else "behind" if now == "behind" else "front"
+            if words[0] != "toggle-visibility" and (not name or now == part and not name.startswith("player ")):
                 kept.append(line)
         played = os.path.join(WORK, "%s_%s.macro" % (os.path.basename(out), part))
         with open(played, "w", encoding="utf-8", newline="\n") as file:

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 # Write each macro and each picture of the effects of magic.py: magic.sh [folder] [name...]. The kinds go into the folder, which is
 # examples/art/magic where the caller names none. Their elements go into the folder beside it, whose name ends in _elements. The states of a person go into _states, and the blows
-# and the missiles into _blows. An effect with a person also has the sheets _behind, _player and _front.
+# and the missiles into _blows. An effect with a person also has the sheets _behind, _player, _color and _front.
 set -eu
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOP="$(cd "$HERE/../../../.." && pwd)"

@@ -9,6 +9,7 @@ Left is the left of the picture. An arm is as long as the trunk. The elbow of an
 import math
 
 from macro_layers import ellipse, painted, ribbon, shaded
+from magic_parts import layer
 
 HIPS, SHOULDERS, HEAD = 54, 98, 120
 UPPER, FORE, LEG = 23.0, 21.0, 25.7
@@ -18,6 +19,20 @@ INK = "eef0f6"
 def mixed(one, two, share):
     """A color between two others."""
     return "".join("%02x" % round(int(one[k:k + 2], 16) * (1 - share) + int(two[k:k + 2], 16) * share) for k in (0, 2, 4))
+
+
+def body_color(strength, *pairs):
+    """The layer "body color": pairs of a color and its shapes. A game puts it on its own person, and only where that person is.
+
+    The colors are those of the stick figure. The layer has them deeper, and thus INK below it comes to them at this strength.
+    """
+    if strength < 0.01 or not pairs:
+        return layer("body color", [])
+    out = []
+    for tone, *shapes in pairs:
+        deep = [(int(tone[k:k + 2], 16) - (1 - strength) * int(INK[k:k + 2], 16)) / strength for k in (0, 2, 4)]
+        out += painted("".join("%02x" % min(255, max(0, round(each))) for each in deep), *shapes)
+    return layer("body color", out) + ["cel-opacity %d" % round(255 * strength)]
 
 
 def bent(start, end, long, toward):

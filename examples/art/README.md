@@ -35,14 +35,19 @@ rpx --macro examples/art/beams/fireball_helix.macro --window
 
 ## Put your own person in the magic
 
-The stick figure of an effect is the layer `player` of its macro. Delete that layer, and the effect is there without him.
+The stick figure of an effect is the layer `player` of its macro. `player in color` is the same figure with the color of the effect on him.
+Delete the two layers, and the effect is there without him.
 
-Each effect with a person also has three sheets. Draw them in this order, with your own person in the place of the second:
+The color of the body is also a layer of its own, `body color`. It fills the frame, and it has no shape of a person. The macro hides it.
+Thus it goes on a person of any shape.
+
+Each effect with a person also has these sheets. Draw them in this order, with your own person in the place of the second:
 
 | Sheet | What it has |
 |---|---|
 | `<name>_behind.png` | what is behind the person |
-| `<name>_player.png` | the stick figure alone, which shows the pose |
+| `<name>_player.png` | the stick figure alone, in white, which shows the pose |
+| `<name>_color.png` | the color of the body, for the effects that have one |
 | `<name>_front.png` | what is in front of the person |
 
 The frames are at the same places in all of them, and `<name>_sheet.json` has those places and the time of each frame.
@@ -54,7 +59,10 @@ The frames are at the same places in all of them, and `<name>_sheet.json` has th
 | `healing_lotus` and its elements | 240 by 240 | 120, 198 | 132 |
 | `blink` and its elements | 240 by 240 | 50, 200 and then 190, 200 | 132 |
 
-A color on the figure himself, such as the green of the poison, is in the layer `player`. Give that color to your own person in the game.
+Draw the color only where your person has pixels. A game engine has a clip mask or a stencil for that, and a canvas has `source-atop`.
+The sheet has the strength of the color in its alpha, and thus the clothes of your person show through it.
+Where your person is wider than the frame, use the color at the edge of the frame.
+
 The ghosts of `hasted` are copies of the figure, and they are only in the whole sheet.
 
 ## The game

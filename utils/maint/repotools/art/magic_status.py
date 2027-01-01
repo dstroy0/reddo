@@ -9,7 +9,7 @@ each speed in it is a whole number. A game takes the layers without those of the
 import math
 import random
 
-from avatar import INK, Avatar
+from avatar import INK, Avatar, body_color
 from macro_layers import curve, ellipse, line, painted, ribbon, shaded
 from magic_parts import EDGE, drawn, layer, part, puffs, put, ring, smooth, spark
 
@@ -18,9 +18,17 @@ X, FEET = 64, 160
 TURN = 2 * math.pi
 
 
-def person(who, tone=INK, marks=()):
-    """The layer of the figure. A game puts its own person in the place of each layer whose name begins with "player"."""
-    return layer("player", who.lines(tone, marks), outline=EDGE)
+ALL_OF_IT = [(-2, -2), (WIDE + 2, -2), (WIDE + 2, HIGH + 2), (-2, HIGH + 2)]
+
+
+def person(who, tone=None, strength=0.5, marks=(), stains=()):
+    """The layers of the figure. A game puts its own person in the place of each layer whose name begins with "player".
+
+    A state with a color has three: the white figure, the figure in the color, and the color alone with no shape of a person.
+    `marks` are on the figure in the color, and `stains` are pairs of a color and its shapes that go on any person.
+    """
+    plain = layer("player", who.lines(), outline=EDGE)
+    return plain + layer("player in color", who.lines(tone, marks), outline=EDGE) + body_color(strength, (tone, ALL_OF_IT), *stains) if tone else plain
 
 
 def cycle(t, number, speed=1, shift=0.381966):
@@ -58,7 +66,7 @@ def burning(t, frame, tones=FIRE):
     embers = [spark(X + 26 * math.sin(2.4 * n) + 5 * math.sin(TURN * life + n), FEET - 20 - 128 * life, 2.3 * math.sin(math.pi * life) + 0.2) for n, life in ((n, cycle(t, n, 2)) for n in range(12))]
     glow = 1 + 0.06 * math.sin(TURN * 3 * t)
     return (layer("glow", painted(tones[2], ellipse(X, FEET - 56, 42 * glow, 74 * glow, 30), ellipse(X, FEET - 56, 32 * glow, 60 * glow, 30)), 34, True) + layer("far flames", back)
-            + person(who, "ffc890") + layer("near flames", front, 245) + layer("embers", painted(tones[3], *embers)))
+            + person(who, "ffc890", 0.45) + layer("near flames", front, 245) + layer("embers", painted(tones[3], *embers)))
 
 
 ICE = ("1c3c78", "3672b8", "6cb0e8", "aee0fa", "f4fdff")
@@ -76,7 +84,7 @@ def frozen(t, frame, tones=ICE):
     spikes = [put([(-4.5, 2), (0, -15 - 5 * (n % 3)), (4.5, 2)], X - 33 + 11 * n, FEET + 3, 1.0, -0.35 + 0.117 * n) for n in range(7)]
     cold = [(X - 34 + 11 * n + 3 * math.sin(TURN * t + n), FEET + 4 - 9 * cycle(t, n), 6.5 * math.sin(math.pi * cycle(t, n))) for n in range(7)]
     glints = [spark(X + a, FEET - b, 5.5 * max(0.0, math.sin(TURN * (t + n / 5))) ** 2) for n, (a, b) in enumerate(((-22, 96), (20, 110), (-10, 30), (24, 44), (2, 118)))]
-    return (person(who, "ffffff") + layer("ice", shaded(painted(tones[2], shape), inside), 150, outline=tones[0]) + layer("spikes", drawn((tones[3], spikes), (tones[4], [line([p[0], p[1]]) for p in spikes])), outline=tones[0])
+    return (person(who, "cfe8ff", 0.45) + layer("ice", shaded(painted(tones[2], shape), inside), 150, outline=tones[0]) + layer("spikes", drawn((tones[3], spikes), (tones[4], [line([p[0], p[1]]) for p in spikes])), outline=tones[0])
             + layer("cold air", puffs(cold, (tones[3], tones[4])), 120) + layer("glints", painted("ffffff", *[each for each in glints if abs(each[0][0] - each[4][0]) > 1.5])))
 
 
@@ -102,7 +110,7 @@ def poisoned(t, frame, tones=VENOM):
     falls = [(starts[n], cycle(t, n, 1, 0.27)) for n in range(4)]
     drips = [[(x, y - 4 - 5 * life), (x + 1.6, y), (x, y + 1.8), (x - 1.6, y)] for x, y, life in ((place[0], place[1] + (FEET - place[1]) * max(0.0, life - 0.35) ** 1.6 * 2, life) for place, life in falls)]
     cloud = [(X + 20 * math.cos(TURN * (t + n / 9)), FEET + 1 + 5 * math.sin(TURN * (t + n / 9)), 6.5 + 1.5 * math.sin(TURN * 2 * t + n)) for n in range(9)]
-    return layer("far bubbles", bubbles(far)) + layer("cloud", puffs(cloud, (tones[0], tones[1], tones[2])), 150) + person(who, "a8d060") + layer("drips", painted(tones[3], *drips)) + layer("near bubbles", bubbles(near))
+    return layer("far bubbles", bubbles(far)) + layer("cloud", puffs(cloud, (tones[0], tones[1], tones[2])), 150) + person(who, "a8d060", 0.42) + layer("drips", painted(tones[3], *drips)) + layer("near bubbles", bubbles(near))
 
 
 GOLD = ("7a5410", "d89a26", "ffd65c", "fff0ac", "ffffff")
@@ -198,7 +206,7 @@ def healed(t, frame, tones=GREEN):
             if len(piece) > 2:
                 parts[piece[0][2]].append(ribbon([(a, b) for a, b, _ in piece], [0.4 + 1.5 * math.sin(math.pi * (k + 0.5) / len(piece)) for k in range(len(piece))]))
             piece = [(x, y, depth > 0)] if depth is not None else []
-    return (layer("rings", painted(tones[2], *rings), 220) + layer("far band", painted(tones[1], *parts[False]) if parts[False] else [], 210) + layer("far signs", painted(tones[2], *far) if far else [], outline=tones[0] if far else None) + person(Avatar(X, FEET - 3 - 2 * math.sin(TURN * t), arms=((38 + 3 * math.sin(TURN * t), 92 + 5 * math.sin(TURN * t)), (38 + 3 * math.sin(TURN * t), 92 + 5 * math.sin(TURN * t))), feet=((-7, 1), (7, 1)), bow=-0.5, eyes="shut", mouth="smile"), "b8f4d0")
+    return (layer("rings", painted(tones[2], *rings), 220) + layer("far band", painted(tones[1], *parts[False]) if parts[False] else [], 210) + layer("far signs", painted(tones[2], *far) if far else [], outline=tones[0] if far else None) + person(Avatar(X, FEET - 3 - 2 * math.sin(TURN * t), arms=((38 + 3 * math.sin(TURN * t), 92 + 5 * math.sin(TURN * t)), (38 + 3 * math.sin(TURN * t), 92 + 5 * math.sin(TURN * t))), feet=((-7, 1), (7, 1)), bow=-0.5, eyes="shut", mouth="smile"), "b8f4d0", 0.35)
             + layer("near band", painted(tones[3], *parts[True]) if parts[True] else [], 230) + layer("near signs", painted(tones[4], *near) if near else [], outline=tones[1] if near else None))
 
 
@@ -226,13 +234,13 @@ def stronger(t, frame, tones=("4a1008", "c03a10", "f48428", "ffc850", "fff4c0"))
             jag = 1 + (0.10 if k % 2 else -0.05) + 0.05 * math.sin(TURN * 3 * t + 5 * k)
             edge.append((X + 35 * size * jag * math.cos(a), FEET - 54 + (68 * size * jag if math.sin(a) < 0 else 60 * size) * math.sin(a)))
         aura += painted(tone, edge)
-    return layer("aura", aura, 70 + 40 * beat) + far + person(Avatar(X, FEET, arms=((90 + 5 * beat, 186 + 6 * beat), (90 + 5 * beat, 186 + 6 * beat)), feet=((-14, 3), (14, 3)), sink=3 - beat, eyes="angry", mouth="grit"), "ffe0b0") + near + layer("ring", painted(tones[3], ring(X, FEET + 2, 30 + 3 * beat, 8 + beat, 1.4)), 220)
+    return layer("aura", aura, 70 + 40 * beat) + far + person(Avatar(X, FEET, arms=((90 + 5 * beat, 186 + 6 * beat), (90 + 5 * beat, 186 + 6 * beat)), feet=((-14, 3), (14, 3)), sink=3 - beat, eyes="angry", mouth="grit"), "ffe0b0", 0.35) + near + layer("ring", painted(tones[3], ring(X, FEET + 2, 30 + 3 * beat, 8 + beat, 1.4)), 220)
 
 
 def weaker(t, frame, tones=("14102a", "3c2c70", "6c58b0", "a898e0", "e0d8ff")):
     far, near = arrows(t, tones, False, "arrows")
     drag = [ribbon([(X - 22 + 11 * n, FEET - 92 + 14 * math.sin(2 * n)), (X - 23 + 11 * n, FEET - 50), (X - 24 + 11.5 * n, FEET - 4)], [0.4, 1.2 + 0.6 * math.sin(TURN * t + n), 0.4]) for n in range(5)]
-    return layer("dark", painted(tones[1], ellipse(X, FEET + 2, 32 + 2 * math.sin(TURN * t), 9, 28), ellipse(X, FEET + 2, 22, 6, 24)), 170) + far + person(Avatar(X, FEET + 1.5, arms=((24 + 3 * math.sin(TURN * t), 8 + 5 * math.sin(TURN * t)), (24 - 3 * math.sin(TURN * t), 8 - 5 * math.sin(TURN * t))), lean=0.05 * math.sin(TURN * t), sink=9 + math.sin(TURN * t), shrug=-4, head=(0, -4), bow=1.0, tilt=0.10 * math.sin(TURN * t), knees="in", eyes="sad", mouth="frown"), "9c90d8") + layer("weight", painted(tones[2], *drag), 110) + near
+    return layer("dark", painted(tones[1], ellipse(X, FEET + 2, 32 + 2 * math.sin(TURN * t), 9, 28), ellipse(X, FEET + 2, 22, 6, 24)), 170) + far + person(Avatar(X, FEET + 1.5, arms=((24 + 3 * math.sin(TURN * t), 8 + 5 * math.sin(TURN * t)), (24 - 3 * math.sin(TURN * t), 8 - 5 * math.sin(TURN * t))), lean=0.05 * math.sin(TURN * t), sink=9 + math.sin(TURN * t), shrug=-4, head=(0, -4), bow=1.0, tilt=0.10 * math.sin(TURN * t), knees="in", eyes="sad", mouth="frown"), "9c90d8", 0.45) + layer("weight", painted(tones[2], *drag), 110) + near
 
 
 WIND = ("1c4450", "3c94a4", "84dce0", "d4fbf4", "ffffff")
@@ -274,7 +282,7 @@ def slowed(t, frame, tones=("3a2c1a", "7a6038", "b89858", "e8d098", "fff6d8")):
     shell = painted(tones[2], put([(-10, 5), (9, 5), (13, 1), (12.5, -4), (10.5, -4), (10, 0), (7, 2), (-4, 2.5)], sx, sy, 1)) if face > 0 else painted(tones[2], put([(10, 5), (-9, 5), (-13, 1), (-12.5, -4), (-10.5, -4), (-10, 0), (-7, 2), (4, 2.5)], sx, sy, 1))
     shell += painted("8c4c2c", ellipse(sx - face, sy - 3, 7.5, 7, 16)) + painted("d08850", ribbon([(sx - face + (6 - 0.5 * k) * math.cos(0.62 * k), sy - 3 + (5.6 - 0.46 * k) * math.sin(0.62 * k)) for k in range(12)], [0.8] * 12))
     behind = math.sin(a) <= 0
-    return (layer("mud", drawn((tones[0], [mud]), (tones[1], [[(X + (x - X) * 0.84, FEET + 3 + (y - FEET - 3) * 0.78) for x, y in mud]]))) + layer("far snail", shell if behind else [], outline=EDGE if behind else None) + person(Avatar(X, FEET + 2, arms=((62 - 20 * math.sin(TURN * t), 88 - 30 * math.sin(TURN * t)), (62 + 20 * math.sin(TURN * t), 88 + 30 * math.sin(TURN * t))), feet=((-10, 3 + 5 * max(0.0, math.sin(TURN * t))), (10, 3 + 5 * max(0.0, -math.sin(TURN * t)))), lean=0.12 * math.sin(TURN * t), sink=5, bow=0.3, eyes="pain", mouth="grit"), "d8c8a8")
+    return (layer("mud", drawn((tones[0], [mud]), (tones[1], [[(X + (x - X) * 0.84, FEET + 3 + (y - FEET - 3) * 0.78) for x, y in mud]]))) + layer("far snail", shell if behind else [], outline=EDGE if behind else None) + person(Avatar(X, FEET + 2, arms=((62 - 20 * math.sin(TURN * t), 88 - 30 * math.sin(TURN * t)), (62 + 20 * math.sin(TURN * t), 88 + 30 * math.sin(TURN * t))), feet=((-10, 3 + 5 * max(0.0, math.sin(TURN * t))), (10, 3 + 5 * max(0.0, -math.sin(TURN * t)))), lean=0.12 * math.sin(TURN * t), sink=5, bow=0.3, eyes="pain", mouth="grit"), "d8c8a8", 0.45)
             + layer("pull", painted(tones[1], *pull)) + layer("bubbles", painted(tones[2], *[b for b in bubbles if b[0][0] - b[5][0] > 1]), 230) + layer("near snail", [] if behind else shell, outline=None if behind else EDGE))
 
 
@@ -294,7 +302,7 @@ def shocked(t, frame, tones=SPARK):
     on = frame % 4 < 2
     jerk = 1.3 if frame % 2 else -1.3
     who = Avatar(X + jerk, FEET, arms=((84 + 5 * jerk, 122 - 8 * jerk), (84 - 5 * jerk, 122 + 8 * jerk)), feet=((-16, 3), (16, 3)), sink=3, tilt=0.04 * jerk, eyes="wide", mouth="open", wild=True)
-    return layer("glow", painted(tones[1], ellipse(X, FEET - 54, 38, 70, 28)), 60 if on else 26, True) + person(who, tones[4] if on else tones[1]) + layer("bolts", drawn((tones[1], dark), (tones[4], bright)))
+    return layer("glow", painted(tones[1], ellipse(X, FEET - 54, 38, 70, 28)), 60 if on else 26, True) + person(who, tones[4] if on else tones[1], 0.55) + layer("bolts", drawn((tones[1], dark), (tones[4], bright)))
 
 
 def shielded(t, frame, tones=("10305c", "2c74c0", "68b4f0", "b8e4ff", "ffffff")):
@@ -337,7 +345,7 @@ def charmed(t, frame, tones=("5c0c34", "d02c70", "ff6ca0", "ffb8d4", "ffffff")):
     sway = math.sin(TURN * t)
     who = Avatar(X, FEET, arms=((46, -116), (46, -116)), lean=0.06 * sway, tilt=0.10 * sway, sink=2 + sway, knees="in", shrug=2, eyes="none", mouth="smile")
     eyes = [heart(*who.on_head(k, -0.5), 2.3 * beat) for k in (-4.7, 4.7)]
-    return layer("far hearts", painted(tones[1], *far) if far else [], outline=tones[0] if far else None) + person(who, "ffc4dc") + layer("eyes", painted(tones[2], *eyes)) + layer("big heart", drawn((tones[2], [heart(X, FEET - 138, 10.5 * beat)]), (tones[3], [heart(X - 3.4, FEET - 141, 3.4 * beat)])), outline=tones[0]) + layer("near hearts", painted(tones[3], *near) if near else [], outline=tones[1] if near else None)
+    return layer("far hearts", painted(tones[1], *far) if far else [], outline=tones[0] if far else None) + person(who, "ffc4dc", 0.4) + layer("eyes", painted(tones[2], *eyes)) + layer("big heart", drawn((tones[2], [heart(X, FEET - 138, 10.5 * beat)]), (tones[3], [heart(X - 3.4, FEET - 141, 3.4 * beat)])), outline=tones[0]) + layer("near hearts", painted(tones[3], *near) if near else [], outline=tones[1] if near else None)
 
 
 def petrified(t, frame, tones=("2c2a30", "5c5862", "8c8894", "c0bcc8", "e8e4f0")):
@@ -354,22 +362,36 @@ def petrified(t, frame, tones=("2c2a30", "5c5862", "8c8894", "c0bcc8", "e8e4f0")
     fall = [[(x - s, y), (x, y - s), (x + s, y + 0.3 * s), (x, y + s)] for x, y, s in ((X + 19 * math.sin(2.4 * n), FEET - 84 + 88 * cycle(t, n) ** 2, 1.9 * (1 - 0.5 * cycle(t, n))) for n in range(7))]
     dust = [(X + 24 * math.sin(2.4 * n), FEET + 2, 4.5 * math.sin(math.pi * cycle(t, n))) for n in range(7)]
     shine = spark(X - 15, FEET - 90, 5.0 * max(0.0, math.sin(TURN * t)) ** 3)
-    return person(who, tones[2], cracks + moss) + layer("pieces", painted(tones[3], *fall), outline=tones[0]) + layer("dust", puffs(dust, (tones[1], tones[2])), 130) + layer("glint", painted("ffffff", shine) if abs(shine[0][0] - shine[4][0]) > 1.5 else [])
+    # the stone for any person: cracks, light edges and moss over all of the picture
+    chance, breaks, lights, greens = random.Random(8), [], [], []
+    for n in range(26):
+        px, py, a = chance.uniform(0, WIDE), chance.uniform(0, HIGH), chance.uniform(0, TURN)
+        path = [(px, py)]
+        for _ in range(4):
+            a += chance.uniform(-0.9, 0.9)
+            path.append((path[-1][0] + 7 * math.cos(a), path[-1][1] + 7 * math.sin(a)))
+        breaks.append(ribbon(path, [0.8, 0.7, 0.6, 0.5, 0.3]))
+        lights.append(line([(a + 1, b + 1) for a, b in path]))
+        if n % 3 == 0:
+            greens.append(ellipse(px + 9, py + 5, 5.5, 3.4, 12))
+    return person(who, tones[2], 0.72, cracks + moss, ((tones[3], *lights), (tones[0], *breaks), ("5c7c3c", *greens))) + layer("pieces", painted(tones[3], *fall), outline=tones[0]) + layer("dust", puffs(dust, (tones[1], tones[2])), 130) + layer("glint", painted("ffffff", shine) if abs(shine[0][0] - shine[4][0]) > 1.5 else [])
 
 
 def unseen(t, frame, tones=("10283c", "2c6c94", "70c4e0", "c8f4ff", "ffffff")):
     """The person is clear as glass, and a line of light goes over the body."""
     high = FEET + 8 - 140 * ((t * 1.0) % 1.0)
-    lines = painted(tones[3], [(X - 40, high), (X + 40, high - 8), (X + 40, high - 2), (X - 40, high + 6)]) + painted(tones[2], [(X - 40, high + 9), (X + 40, high + 1), (X + 40, high + 3), (X - 40, high + 11)])
+    bands = ((tones[3], [(X - 70, high + 3), (X + 70, high - 11), (X + 70, high - 5), (X - 70, high + 9)]), (tones[2], [(X - 70, high + 12), (X + 70, high - 2), (X + 70, high), (X - 70, high + 14)]))
+    lines = drawn(*((tone, [shape]) for tone, shape in bands))
     step = math.sin(TURN * t)
     who = Avatar(X, FEET, arms=((46 + 6 * step, 72 + 8 * step), (88, -124)), feet=((-11, 3 + 7 * max(0.0, step)), (11, 3 + 7 * max(0.0, -step))), lean=0.07 * step, sink=9, look=1.5 * step)
-    shape = who.lines(tones[1], lines)
     waves = []
     for n in range(6):
         y = FEET - 12 - 20 * n
         waves.append(ribbon([(X - 21 + 7 * k, y + 2.0 * math.sin(TURN * 2 * t + k + 2 * n)) for k in range(7)], [0.2, 0.6, 0.8, 0.9, 0.8, 0.6, 0.2]))
     dots = [spark(X + 30 * math.sin(2.4 * n), FEET - 118 * ((n * 0.618) % 1), 2.4 * max(0.0, math.sin(TURN * (t + n / 9)))) for n in range(9)]
-    return layer("player", shape, 125, outline=tones[2]) + layer("bends", painted(tones[3], *waves), 120) + layer("dots", painted(tones[3], *[d for d in dots if abs(d[0][0] - d[4][0]) > 0.8]))
+    # a game makes its own person as faint as this one
+    clear = layer("player", who.lines(), outline=tones[2]) + ["cel-opacity 46"] + layer("player in color", who.lines(tones[1], lines), 125, outline=tones[2]) + body_color(0.8, (tones[1], ALL_OF_IT), *bands)
+    return clear + layer("bends", painted(tones[3], *waves), 120) + layer("dots", painted(tones[3], *[d for d in dots if abs(d[0][0] - d[4][0]) > 0.8]))
 
 
 def marked(t, frame, tones=("2c0606", "a01818", "f04030", "ffa880", "ffffff")):
@@ -395,7 +417,7 @@ def doomed(t, frame, tones=("0c0814", "2c1c48", "5c3c90", "a080e0", "e8dcff")):
         x, y = X + 34 * math.cos(a), FEET - 32 - 34 * n + 6 * math.sin(a)
         (near if math.sin(a) > 0 else far).extend(shade(x, y, 1.0 + 0.12 * math.sin(a), -1 if math.sin(a) > 0 else 1))
     smoke = [(X + 26 * math.sin(2.4 * n), FEET + 2 - 20 * cycle(t, n), 7 * math.sin(math.pi * cycle(t, n))) for n in range(9)]
-    return layer("smoke", puffs(smoke, (tones[0], tones[1])), 190) + layer("far shades", far, 210) + person(Avatar(X + (0.5 if frame % 2 else -0.5), FEET, arms=((114, -152), (114, -152)), sink=11 + math.sin(TURN * t), head=(0, -3), knees="in", bow=0.5, look=1.5 * math.sin(TURN * t), eyes="wide", mouth="frown"), "b0a4e0") + layer("near shades", near, 240)
+    return layer("smoke", puffs(smoke, (tones[0], tones[1])), 190) + layer("far shades", far, 210) + person(Avatar(X + (0.5 if frame % 2 else -0.5), FEET, arms=((114, -152), (114, -152)), sink=11 + math.sin(TURN * t), head=(0, -3), knees="in", bow=0.5, look=1.5 * math.sin(TURN * t), eyes="wide", mouth="frown"), "b0a4e0", 0.5) + layer("near shades", near, 240)
 
 
 STATES = {"burning": burning, "frozen": frozen, "poisoned": poisoned, "stunned": stunned, "asleep": asleep, "bleeding": bleeding, "healed": healed, "stronger": stronger, "weaker": weaker, "hasted": hasted, "slowed": slowed, "shocked": shocked,

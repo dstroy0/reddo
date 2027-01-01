@@ -207,6 +207,8 @@
    { "name": "far band", "opacity": 255, "blendMode": "normal" },
    { "name": "far signs", "opacity": 255, "blendMode": "normal" },
    { "name": "player", "opacity": 255, "blendMode": "normal" },
+   { "name": "player in color", "opacity": 255, "blendMode": "normal" },
+   { "name": "body color", "opacity": 255, "blendMode": "normal", "cels": [{ "frame": 0, "opacity": 89 }, { "frame": 1, "opacity": 89 }, { "frame": 2, "opacity": 89 }, { "frame": 3, "opacity": 89 }, { "frame": 4, "opacity": 89 }, { "frame": 5, "opacity": 89 }, { "frame": 6, "opacity": 89 }, { "frame": 7, "opacity": 89 }, { "frame": 8, "opacity": 89 }, { "frame": 9, "opacity": 89 }, { "frame": 10, "opacity": 89 }, { "frame": 11, "opacity": 89 }, { "frame": 12, "opacity": 89 }, { "frame": 13, "opacity": 89 }, { "frame": 14, "opacity": 89 }, { "frame": 15, "opacity": 89 }, { "frame": 16, "opacity": 89 }, { "frame": 17, "opacity": 89 }, { "frame": 18, "opacity": 89 }, { "frame": 19, "opacity": 89 }, { "frame": 20, "opacity": 89 }, { "frame": 21, "opacity": 89 }, { "frame": 22, "opacity": 89 }, { "frame": 23, "opacity": 89 }] },
    { "name": "near band", "opacity": 255, "blendMode": "normal" },
    { "name": "near signs", "opacity": 255, "blendMode": "normal" }
   ],
