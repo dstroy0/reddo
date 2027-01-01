@@ -167,6 +167,7 @@ static void record_checked(void)
     }
     // a key that comes and goes in the count, and one that stays down over its end
     right = right && session_struck(&s_session, 0x90u, 50u, 90u) && session_struck(&s_session, 0x80u, 50u, 0u) &&
+            session_struck(&s_session, 0xb0u, 64u, 90u) && session_struck(&s_session, 0xb0u, 64u, 127u) &&
             session_struck(&s_session, 0x90u, 52u, 91u);
     const int waits = (session_place(&s_session) == 4800ULL) && (s_session.lead == (4ULL * SYNTH_RATE));
     for (embed_u32 at = 0u; (at < 900u) && (session_place(&s_session) < 9600ULL); at += 1u)
@@ -177,12 +178,18 @@ static void record_checked(void)
     right = right && session_struck(&s_session, 0x80u, 52u, 0u);
     platform_paused(30u);
     right = right && (session_rolled(&s_session, 0u) == PROJECT_READ);
-    const MusicTake *const take = &s_session.take;
-    check_that(
-        right && waits && (take->count == 2u) && (take->key[0].first == 52u) && (take->key[0].frame == 4800ULL) &&
-            (take->key[1].frame >= 9600ULL) && (take->key[1].frame < 24000ULL) && (s_session.lead == 0ULL) &&
-            (s_session.take_end >= 9600ULL),
-        "a key that stays down over the end of the count is a note from the start on, and an earlier one is none");
+    const PlatformArray *const take = &s_session.take.key;
+    TakeKey pedal = {0};
+    TakeKey down = {0};
+    TakeKey up = {0};
+    right = right && platform_array_read(take, 0ULL, &pedal) && platform_array_read(take, 1ULL, &down) &&
+            platform_array_read(take, 2ULL, &up);
+    check_that(right && waits && (take->count == 3ULL) && (pedal.first == 64u) && (pedal.second == 127u) &&
+                   (pedal.frame == 4800ULL) && (down.first == 52u) && (down.frame == 4800ULL) &&
+                   (up.frame >= 9600ULL) && (up.frame < 24000ULL) && (s_session.lead == 0ULL) &&
+                   (s_session.take_end >= 9600ULL),
+               "a key and a pedal that stay down over the end of the count are there from the start on, and an earlier "
+               "key is not");
     session_ended(&s_session);
 }
 

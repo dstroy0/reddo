@@ -73,8 +73,8 @@ instrument while this window is open, on each MIDI channel.
 The notes join those of the track, and Undo takes all of them back at once. They play back at the times that you heard.
 Another place in the song and another track end the record too. Save writes the notes into the MIDI file.
 
-The record takes the notes of the keys alone for now. It does not take the pedal, the pitch wheel or the other
-controllers.
+The record takes the keys, the pedals, the pitch wheel and the other controllers. It also takes the pressure and a
+change of the program. A pedal that is down at the end goes up there, and the pitch wheel goes to its middle.
 
 ### The metronome
 

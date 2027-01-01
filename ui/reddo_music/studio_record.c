@@ -17,7 +17,7 @@ static int take_written(Studio *at)
 {
     MusicSession *const session = &at->session;
     const embed_u32 channel = at->record_channel;
-    if (session->take.count == 0u)
+    if (session->take.key.count == 0ULL)
     {
         reddo_shell_said("music.say.no-take", EMBED_NULL, 0);
         return 1;
@@ -30,7 +30,7 @@ static int take_written(Studio *at)
     {
         return studio_answered((answer == TAKE_NO_CELL) ? PROJECT_NO_CELL : PROJECT_SONG);
     }
-    const int written = (sung.notes == 0u) || studio_song_changed(at, channel, sung.bytes, sung.length, 0);
+    const int written = (sung.messages == 0u) || studio_song_changed(at, channel, sung.bytes, sung.length, 0);
     g_platform_guard->buf_release(sung.bytes, g_game_owner);
     if (written)
     {

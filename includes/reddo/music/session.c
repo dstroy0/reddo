@@ -12,6 +12,7 @@
 
 // the rest of the thread that feeds the ring, a small part of the ring, and the time that an output has to start
 #define FEED_MS 10u
+#define NOTE_OFF 0x80u
 #define NOTE_ON 0x90u
 #define START_NS 5000000000ULL
 // the frames of the buffer of the output under the keys, 10 ms
@@ -70,14 +71,16 @@ static void keys_taken(MusicSession *session)
     {
         const int early = key.frame < session->lead;
         key.frame = session->place + (early ? 0ULL : (key.frame - session->lead));
-        const int down = ((key.status & 0xf0u) == NOTE_ON) && (key.second != 0u);
-        if (early && !down)
+        const embed_u32 kind = key.status & 0xf0u;
+        const int keyed = (kind == NOTE_ON) || (kind == NOTE_OFF);
+        const int down = (kind == NOTE_ON) && (key.second != 0u);
+        if (early && !down && (session->records != 0u))
         {
-            // a key that came and went before the song is no note of it
-            if (session->records != 0u)
-            {
-                take_lifted(&session->take, key.first);
-            }
+            // A key that came and went before the song is no note of it. A control has its last value alone there
+            take_lifted(&session->take, keyed ? NOTE_ON : kind, key.first);
+        }
+        if (early && keyed && !down)
+        {
             continue;
         }
         if ((session->records != 0u) && !take_put(&session->take, &key))
@@ -423,7 +426,8 @@ static void turn_given(MusicSession *session, embed_u32 what, embed_u32 channel)
     const MixChannel *const own = &session->channel[channel];
     // the two switches are 0 or 1
     const embed_i32 value[] = {own->level, own->pan, (embed_i32)own->muted, (embed_i32)own->soloed};
-    const PlayTurn turn = {.what = what, .channel = channel, .value = value[what]};
+    const PlayTurn turn = {
+        .what = what, .channel = channel, .value = (what <= PLAY_TURN_SOLO) ? value[what] : value[PLAY_TURN_LEVEL]};
     const embed_u32 bit = 1u << what;
     session->owed[channel] &= ~bit;
     if (session->sounds == 0u)

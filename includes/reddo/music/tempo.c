@@ -5,8 +5,6 @@
 
 #include "synth.h"
 
-// the microseconds of a quarter note where a song gives none, which are 120 in a minute
-#define TEMPO_FIRST 500000u
 #define MICROS 1000000ULL
 
 const MusicTempo *tempo_at(const MusicTempo *tempo, embed_u32 count, embed_u64 frame)
@@ -40,7 +38,7 @@ embed_u64 tempo_frame(const MusicTempo *tempo, embed_u32 count, embed_u64 quarte
 embed_u32 tempos_read(const MidiSong *song, MusicTempo *tempo)
 {
     embed_u32 count = 1u;
-    tempo[0] = (MusicTempo){.micros = TEMPO_FIRST};
+    tempo[0] = (MusicTempo){.micros = MIDI_TEMPO_FIRST};
     for (embed_u32 each = 0u; (song != EMBED_NULL) && (each < song->count); each += 1u)
     {
         const MidiEvent *const event = &song->events[each];

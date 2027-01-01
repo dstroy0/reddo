@@ -132,7 +132,9 @@ static unsigned long long stepped(ReddoShell *shell, unsigned long long now_ms)
         at->from = (place > before) ? (place - before) : 0ULL;
         shell->owed = 1;
     }
-    const int line = events.x + (int)((place - ((place > at->from) ? at->from : place)) / at->zoom);
+    // a window that has not shown a song yet has no zoom
+    const embed_u64 zoom = (at->zoom != 0ULL) ? at->zoom : 1ULL;
+    const int line = events.x + (int)((place - ((place > at->from) ? at->from : place)) / zoom);
     // the line and the time of the transport, which has tenths of a second
     const embed_u32 tenth = (embed_u32)(place * 10ULL / SYNTH_RATE);
     shell->owed = studio_steps_played(at) || (session->rolls != rolled) ||

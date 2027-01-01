@@ -26,6 +26,8 @@
 #define MIDI_EXCLUSIVE 0xf0u
 #define MIDI_ESCAPE 0xf7u
 #define MIDI_TEMPO 0xffu
+// the microseconds of a quarter note before the first tempo of a song, 120 quarter notes in a minute
+#define MIDI_TEMPO_FIRST 500000u
 
 // An event:
 //   - its time, in ticks after midi_read and in frames after midi_timed.

@@ -22,18 +22,11 @@
 // the bytes of the event for the end of a track, with its delta time of 0
 #define END_BYTES 4u
 #define END_EVENT 0x00ff2f00u
-// the events that one edit puts or takes at most, which are those of a note
+// the events of a note, which are the most that one edit takes
 #define CHANGES 2u
-
-// A message that an edit puts, at its tick. `late` is 1 for one that comes after the other events of that tick
-typedef struct
-{
-    embed_u64 tick;
-    embed_u32 late;
-    embed_u8 status;
-    embed_u8 first;
-    embed_u8 second;
-} EditMessage;
+// the kinds of a message with one data byte, a program and the pressure of a channel
+#define ONE_DATA_FIRST 0xc0u
+#define ONE_DATA_LAST 0xdfu
 
 // An edit: the song, the chunk of its track, the messages to put, and the places of the events to take. Then the file
 // that it makes: its bytes, its room, and the bytes there. `copied` is the place of the song up to which it has them,
@@ -43,7 +36,7 @@ typedef struct
     const MidiSong *song;
     embed_u32 body;
     embed_u32 end;
-    EditMessage put[CHANGES];
+    const MidiPut *put;
     embed_u32 puts;
     embed_u32 cut[CHANGES];
     embed_u32 cuts;
@@ -117,11 +110,12 @@ static void messages_put(MidiEdit *edit, embed_u32 *next, const MidiTrack *track
     while ((*next < edit->puts) && (ended || (edit->put[*next].tick < track->time) ||
                                     ((edit->put[*next].tick == track->time) && (edit->put[*next].late == 0u))))
     {
-        const EditMessage *const message = &edit->put[*next];
+        const MidiPut *const message = &edit->put[*next];
+        const int one = (message->status >= ONE_DATA_FIRST) && (message->status <= ONE_DATA_LAST);
+        const embed_u32 head = ((embed_u32)message->status << 8u) | message->first;
         copied_to(edit, track->from);
         delta_put(edit, message->tick);
-        word_put(edit, ((embed_u32)message->status << 16u) | ((embed_u32)message->first << 8u) | message->second,
-                 MESSAGE_BYTES);
+        word_put(edit, one ? head : ((head << 8u) | message->second), one ? (MESSAGE_BYTES - 1u) : MESSAGE_BYTES);
         edit->loose = 1u;
         *next += 1u;
     }
@@ -203,19 +197,27 @@ static int chunk_found(const MidiSong *song, MidiEdit *edit, embed_u32 *at)
 unsigned int midi_note_put(const MidiSong *song, const MidiNote *note, embed_u8 *out, embed_u32 room,
                            embed_u32 *size_out)
 {
+    // the numbers of a message are below 128, and a channel below 16
+    const MidiPut put[CHANGES] = {{.tick = note->tick,
+                                   .late = 1u,
+                                   .status = (embed_u8)(NOTE_ON | note->channel),
+                                   .first = (embed_u8)note->key,
+                                   .second = (embed_u8)note->velocity},
+                                  {.tick = note->tick + note->ticks,
+                                   .status = (embed_u8)(NOTE_OFF | note->channel),
+                                   .first = (embed_u8)note->key}};
+    return midi_messages_put(song, put, CHANGES, out, room, size_out);
+}
+
+unsigned int midi_messages_put(const MidiSong *song, const MidiPut *put, embed_u32 puts, embed_u8 *out, embed_u32 room,
+                               embed_u32 *size_out)
+{
     if ((song->format > 1u) || (song->tracks == 0u))
     {
         return MIDI_FORMAT;
     }
-    MidiEdit edit = {.song = song, .out = out, .room = room, .puts = CHANGES};
-    // the numbers of a message are below 128, and a channel below 16
-    edit.put[0] = (EditMessage){.tick = note->tick,
-                                .late = 1u,
-                                .status = (embed_u8)(NOTE_ON | note->channel),
-                                .first = (embed_u8)note->key,
-                                .second = (embed_u8)note->velocity};
-    edit.put[1] = (EditMessage){
-        .tick = note->tick + note->ticks, .status = (embed_u8)(NOTE_OFF | note->channel), .first = (embed_u8)note->key};
+    const embed_u32 channel = (puts != 0u) ? (put[0].status & 0x0fu) : 0u;
+    MidiEdit edit = {.song = song, .out = out, .room = room, .put = put, .puts = puts};
     embed_u32 at = 0u;
     int found = 0;
     while (!found && chunk_found(song, &edit, &at))
@@ -226,7 +228,7 @@ unsigned int midi_note_put(const MidiSong *song, const MidiNote *note, embed_u8 
         int ended = 0;
         while (!found && !ended && (track.at < track.end) && (midi_stepped(&walked, &track, &ended) == MIDI_READ))
         {
-            found = (track.status < MIDI_EXCLUSIVE) && ((track.status & 0x0fu) == note->channel) && (track.port == 0u);
+            found = (track.status < MIDI_EXCLUSIVE) && ((track.status & 0x0fu) == channel) && (track.port == 0u);
         }
     }
     return (edit.body != 0u) ? song_edited(&edit, size_out) : MIDI_DAMAGED;

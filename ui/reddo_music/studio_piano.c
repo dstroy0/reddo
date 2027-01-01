@@ -93,7 +93,8 @@ static void key_drawn(Studio *at, unsigned int each, Rect body)
     {
         return;
     }
-    const int down = at->piano.down[note] != 0u;
+    // the note is one of the keys here, and the bound changes none of them
+    const int down = at->piano.down[note % STUDIO_KEYS] != 0u;
     reddo_shell_box(rect, body, down ? palette->signal : (black ? palette->deep : palette->top_menu_bright));
     studio_spot_put(&at->piano.spots, rect, SPOT_KEY, note, EMBED_NULL);
     const char *const name = (each < at->layout.play_keys) ? at->layout.plays[each] : "";

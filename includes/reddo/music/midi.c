@@ -23,8 +23,6 @@
 #define META_END 0x2fu
 #define META_TEMPO 0x51u
 #define META_TEMPO_BYTES 3u
-// the tempo of a song before its first tempo event, 120 quarter notes in a minute
-#define TEMPO_AT_START 500000u
 #define MICROSECONDS 1000000u
 
 // A number of the file with 7 bits in each byte, and the bytes that it takes, 0 for a number that has no end
@@ -305,7 +303,7 @@ void midi_timed(MidiSong *song, embed_u32 rate)
     const int drop = smpte && (shown == 29u);
     const embed_u64 second = !smpte ? ((embed_u64)song->division * MICROSECONDS)
                                     : ((embed_u64)(drop ? 30000u : shown) * (song->division & 0xffu));
-    embed_u64 tick_units = !smpte ? TEMPO_AT_START : (drop ? 1001u : 1u);
+    embed_u64 tick_units = !smpte ? MIDI_TEMPO_FIRST : (drop ? 1001u : 1u);
     embed_u64 units = 0ULL;
     embed_u64 last = 0ULL;
     for (embed_u32 at = 0u; at < song->count; at += 1u)

@@ -1,7 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// take.c: the keys that a person played, as notes of a song (take.h). A frame goes to the tick that is the nearest, and
-// the tempo there comes from the song. Each note goes into the file as midi_edit.h puts one
+// take.c: what a person played, as events of a song (take.h). A frame goes to the tick that is the nearest, and the
+// tempo there comes from the song. All messages go into the file with one edit of midi_edit.h
 #include "take.h"
 
 #include "memoria_operor/memoria_operor.h"
@@ -10,27 +10,41 @@
 
 #define NOTE_ON 0x90u
 #define NOTE_OFF 0x80u
+#define CONTROL 0xb0u
+#define PROGRAM 0xc0u
+#define PRESSURE 0xd0u
+#define WHEEL 0xe0u
 #define KEYS 128u
-// a cell of the pool starts at a multiple of that, and a type with a larger one faults there on x86
-EMBED_STATIC_ASSERT(EMBED_ALIGNOF(TakeKey) <= MMGR_CARCER_ALIGN, "the keys of a take are in a cell of the pool");
-
-// the first room of a take
-#define TAKE_ROOM 256u
-// the microseconds of a quarter note before the first tempo of a song, and those of a second
-#define TEMPO_AT_START 500000u
+// the controllers of the pedals that hold keys, and the middle of the wheel in its high byte
+#define SUSTAIN 64u
+#define SOSTENUTO 66u
+#define WHEEL_MIDDLE 64u
+// the microseconds of a second
 #define MICROSECONDS 1000000ULL
 
-// a key that is down, with its velocity from 1 on and its first tick
+// a key that is down, and the tick at which it went down
 typedef struct
 {
-    embed_u32 velocity;
+    embed_u32 down;
     embed_u64 tick;
 } TakeDown;
+
+// A control that sounds on after a take, as the message that puts it to its rest
+typedef struct
+{
+    embed_u8 status;
+    embed_u8 first;
+    embed_u8 second;
+} TakeRest;
+
+#define RESTS 4u
+static const TakeRest s_rest[RESTS] = {
+    {CONTROL, SUSTAIN, 0u}, {CONTROL, SOSTENUTO, 0u}, {WHEEL, 0u, WHEEL_MIDDLE}, {PRESSURE, 0u, 0u}};
 
 // The work of take_sung. `plain` is the song with its times in ticks. The tempo from the frame `frame` and the tick
 // `tick` on is `micros`, and `at` is the next event to look at.
 //
-// `song` is the file up to now, in the one or in the other half of `bytes`, each of `room` bytes
+// `put` has the `puts` messages for the file. `away` is 1 for each control of s_rest that is out of its rest
 typedef struct
 {
     const MidiSong *timed;
@@ -40,61 +54,49 @@ typedef struct
     embed_u32 micros;
     embed_u32 at;
     embed_u32 rate;
-    MidiSong song;
-    embed_u8 *bytes;
-    embed_u32 room;
-    embed_u32 half;
     embed_u32 channel;
+    MidiPut *put;
+    embed_u32 puts;
     embed_u32 notes;
+    embed_u32 away[RESTS];
     TakeDown down[KEYS];
 } TakeWork;
 
 int take_put(MusicTake *take, const TakeKey *key)
 {
-    if (take->count == take->room)
+    if (take->key.element == 0ULL)
     {
-        const embed_u32 room = (take->room != 0u) ? (take->room * 2u) : TAKE_ROOM;
-        TakeKey *const grown =
-            (TakeKey *)g_platform_guard->persistent_buf_alloc((embed_word)room * EMBED_SIZEOF(TakeKey), g_game_owner);
-        if (grown == EMBED_NULL)
-        {
-            return 0;
-        }
-        if (take->key != EMBED_NULL)
-        {
-            EMBED_CALL(memor.cpy, MemoriaCfg, .dst = grown, .src = take->key,
-                       .bytes = (embed_word)take->count * EMBED_SIZEOF(TakeKey));
-            g_platform_guard->buf_release(take->key, g_game_owner);
-        }
-        take->key = grown;
-        take->room = room;
+        platform_array_begun(&take->key, EMBED_SIZEOF(TakeKey), platform_owner_place(g_game_owner),
+                             PLATFORM_TIER_MOVABLE);
     }
-    take->key[take->count] = *key;
-    take->count += 1u;
-    return 1;
+    return platform_array_appended(&take->key, key);
 }
 
-void take_lifted(MusicTake *take, embed_u32 first)
+void take_lifted(MusicTake *take, embed_u32 kind, embed_u32 first)
 {
-    embed_u32 at = take->count;
-    while ((at != 0u) && ((take->key[at - 1u].first != first) || ((take->key[at - 1u].status & 0xf0u) != NOTE_ON)))
+    // a program, a pressure and a wheel have no number of their own
+    const int numbered = kind < PROGRAM;
+    TakeKey key;
+    unsigned long long at = take->key.count;
+    while ((at != 0ULL) && platform_array_read(&take->key, at - 1ULL, &key) &&
+           ((numbered && (key.first != first)) || ((key.status & 0xf0u) != kind)))
     {
-        at -= 1u;
+        at -= 1ULL;
     }
-    for (; (at != 0u) && (at < take->count); at += 1u)
+    if (at == 0ULL)
     {
-        take->key[at - 1u] = take->key[at];
+        return;
     }
-    take->count -= (at != 0u) ? 1u : 0u;
+    for (; platform_array_read(&take->key, at, &key); at += 1ULL)
+    {
+        (void)platform_array_written(&take->key, at - 1ULL, &key);
+    }
+    (void)platform_array_counted(&take->key, take->key.count - 1ULL);
 }
 
 void take_ended(MusicTake *take)
 {
-    if (take->key != EMBED_NULL)
-    {
-        g_platform_guard->buf_release(take->key, g_game_owner);
-    }
-    *take = (MusicTake){0};
+    platform_array_ended(&take->key);
 }
 
 // The tick that is the nearest to `frame`. The frames come in their order, and thus the walk over the tempos goes on
@@ -116,53 +118,107 @@ static embed_u64 tick_at(TakeWork *work, embed_u64 frame)
     return work->tick + (((micros * work->plain.division) + (work->micros / 2u)) / work->micros);
 }
 
-// the note of `key`, which is down, up to the tick `tick`
-static unsigned int note_sung(TakeWork *work, embed_u32 key, embed_u64 tick)
+// a message for the file at `tick`
+static void message_sung(TakeWork *work, embed_u64 tick, embed_u32 kind, embed_u32 first, embed_u32 second)
 {
-    TakeDown *const down = &work->down[key];
-    const MidiNote note = {.channel = work->channel,
-                           .key = key,
-                           .velocity = down->velocity,
-                           .tick = down->tick,
-                           .ticks = (tick > down->tick) ? (tick - down->tick) : 1ULL};
-    embed_u8 *const out = work->bytes + ((embed_word)work->half * work->room);
-    embed_u32 size = 0u;
-    down->velocity = 0u;
-    const unsigned int put = midi_note_put(&work->song, &note, out, work->room, &size);
-    work->song.bytes = out;
-    work->song.length = size;
-    work->half ^= 1u;
-    work->notes += 1u;
-    return put;
+    // a status is below 256 and a data byte below 128
+    work->put[work->puts] = (MidiPut){.tick = tick,
+                                      .late = (kind == NOTE_ON) ? 1u : 0u,
+                                      .status = (embed_u8)(kind | work->channel),
+                                      .first = (embed_u8)first,
+                                      .second = (embed_u8)second};
+    work->puts += 1u;
 }
 
-// the messages of `take` into the song of `work`, and the keys that are still down up to `end`
-static unsigned int keys_sung(TakeWork *work, const MusicTake *take, embed_u64 end)
+// the release of `key`, which is down, one tick after its start at the least
+static void key_released(TakeWork *work, embed_u32 key, embed_u64 tick)
 {
-    unsigned int put = MIDI_READ;
-    for (embed_u32 at = 0u; (put == MIDI_READ) && (at < take->count); at += 1u)
+    TakeDown *const own = &work->down[key];
+    message_sung(work, (tick > own->tick) ? tick : (own->tick + 1ULL), NOTE_OFF, key, 0u);
+    own->down = 0u;
+}
+
+// A key that goes down or up at `tick`. One that goes down twice ends its first note there. Two at
+// the same tick make a single note
+static void key_sung(TakeWork *work, const TakeKey *key, int down, embed_u64 tick)
+{
+    TakeDown *const own = &work->down[key->first % KEYS];
+    if ((own->down != 0u) && !(down && (own->tick == tick)))
     {
-        const TakeKey *const key = &take->key[at];
-        const embed_u32 kind = key->status & 0xf0u;
-        const int down = (kind == NOTE_ON) && (key->second != 0u);
-        if ((!down && (kind != NOTE_ON) && (kind != NOTE_OFF)) || (key->first >= KEYS))
+        key_released(work, key->first % KEYS, tick);
+    }
+    if (down && (own->down == 0u))
+    {
+        message_sung(work, tick, NOTE_ON, key->first, key->second);
+        *own = (TakeDown){.down = 1u, .tick = tick};
+        work->notes += 1u;
+    }
+}
+
+// a control at `tick`, with the note whether it is out of its rest
+static void control_sung(TakeWork *work, const TakeKey *key, embed_u32 kind, embed_u64 tick)
+{
+    message_sung(work, tick, kind, key->first, key->second);
+    for (embed_u32 at = 0u; at < RESTS; at += 1u)
+    {
+        const TakeRest *const rest = &s_rest[at];
+        if ((rest->status == kind) && ((kind != CONTROL) || (rest->first == key->first)))
         {
-            continue;
+            work->away[at] = ((key->first != rest->first) || (key->second != rest->second)) ? 1u : 0u;
         }
-        const embed_u64 tick = tick_at(work, key->frame);
-        // a key that goes down twice ends its first note there
-        put = (work->down[key->first].velocity != 0u) ? note_sung(work, key->first, tick) : put;
-        if (down)
+    }
+}
+
+// the order of two messages by their ticks. The sort keeps two of one tick in the order of the take
+static int put_order(const void *left, const void *right)
+{
+    const MidiPut *const one = left;
+    const MidiPut *const other = right;
+    return (one->tick < other->tick) ? -1 : (int)(one->tick > other->tick);
+}
+
+// the messages of `take` for the file, then the keys and the controls that are still down at `end`
+static void take_listed(TakeWork *work, const MusicTake *take, embed_u64 end, MidiPut *scratch)
+{
+    TakeKey key;
+    for (unsigned long long at = 0ULL; platform_array_read(&take->key, at, &key); at += 1ULL)
+    {
+        const embed_u32 kind = key.status & 0xf0u;
+        const embed_u64 tick = tick_at(work, key.frame);
+        if ((kind == NOTE_ON) || (kind == NOTE_OFF))
         {
-            work->down[key->first] = (TakeDown){.velocity = key->second, .tick = tick};
+            key_sung(work, &key, (kind == NOTE_ON) && (key.second != 0u), tick);
+        }
+        else if (kind < MIDI_EXCLUSIVE)
+        {
+            control_sung(work, &key, kind, tick);
         }
     }
     const embed_u64 last = tick_at(work, end);
-    for (embed_u32 key = 0u; (put == MIDI_READ) && (key < KEYS); key += 1u)
+    for (embed_u32 each = 0u; each < KEYS; each += 1u)
     {
-        put = (work->down[key].velocity != 0u) ? note_sung(work, key, last) : put;
+        if (work->down[each].down != 0u)
+        {
+            key_released(work, each, last);
+        }
     }
-    return put;
+    for (embed_u32 at = 0u; at < RESTS; at += 1u)
+    {
+        if (work->away[at] != 0u)
+        {
+            message_sung(work, last, s_rest[at].status, s_rest[at].first, s_rest[at].second);
+        }
+    }
+    (void)EMBED_CALL(memor.sort, MemoriaCfg, .dst = work->put, .scratch = scratch, .count = work->puts,
+                     .bytes = EMBED_SIZEOF(MidiPut), .order = put_order);
+}
+
+static void cell_released(void *cell)
+{
+    if (cell != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(cell, g_game_owner);
+    }
 }
 
 unsigned int take_sung(const MusicTake *take, const MidiSong *song, embed_u32 rate, embed_u64 end, embed_u32 channel,
@@ -173,37 +229,37 @@ unsigned int take_sung(const MusicTake *take, const MidiSong *song, embed_u32 ra
     {
         return TAKE_NO_NOTES;
     }
-    TakeWork work = {.timed = song,
-                     .plain = *song,
-                     .micros = TEMPO_AT_START,
-                     .rate = rate,
-                     .song = *song,
-                     .room = song->length + ((take->count + 1u) * MIDI_EDIT_ROOM),
-                     .channel = channel};
+    TakeWork work = {.timed = song, .plain = *song, .micros = MIDI_TEMPO_FIRST, .rate = rate, .channel = channel};
+    // a message gives two at the most, a release before a key that goes down twice, and each key and control one at the
+    // end
+    const embed_u32 most = ((embed_u32)take->key.count * 2u) + KEYS + RESTS;
+    const embed_u32 room = song->length + (most * MIDI_PUT_ROOM) + MIDI_EDIT_ROOM;
     work.plain.events = (MidiEvent *)g_platform_guard->temporary_buf_alloc(
         ((embed_word)song->count + 1u) * EMBED_SIZEOF(MidiEvent), g_game_owner);
-    work.bytes = (embed_u8 *)g_platform_guard->temporary_buf_alloc((embed_word)work.room * 2u, g_game_owner);
+    // the messages, and the scratch of their sort
+    work.put =
+        (MidiPut *)g_platform_guard->temporary_buf_alloc((embed_word)most * 2u * EMBED_SIZEOF(MidiPut), g_game_owner);
+    out->bytes = g_platform_guard->temporary_buf_alloc((embed_word)room, g_game_owner);
     unsigned int answer = TAKE_NO_CELL;
-    if ((work.plain.events != EMBED_NULL) && (work.bytes != EMBED_NULL))
+    if ((work.plain.events != EMBED_NULL) && (work.put != EMBED_NULL) && (out->bytes != EMBED_NULL))
     {
-        const int sung = (midi_read(&work.plain) == MIDI_READ) && (keys_sung(&work, take, end) == MIDI_READ);
-        out->bytes =
-            sung ? g_platform_guard->persistent_buf_alloc((embed_word)work.song.length + 1u, g_game_owner) : EMBED_NULL;
-        answer = !sung ? TAKE_NO_NOTES : ((out->bytes != EMBED_NULL) ? TAKE_READ : TAKE_NO_CELL);
+        answer = TAKE_NO_NOTES;
+        if (midi_read(&work.plain) == MIDI_READ)
+        {
+            take_listed(&work, take, end, work.put + most);
+            answer = (midi_messages_put(song, work.put, work.puts, out->bytes, room, &out->length) == MIDI_READ)
+                         ? TAKE_READ
+                         : TAKE_NO_NOTES;
+        }
     }
-    if (answer == TAKE_READ)
+    out->notes = work.notes;
+    out->messages = work.puts;
+    if (answer != TAKE_READ)
     {
-        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = out->bytes, .src = work.song.bytes, .bytes = work.song.length);
-        out->length = work.song.length;
-        out->notes = work.notes;
+        cell_released(out->bytes);
+        *out = (TakeSong){0};
     }
-    if (work.bytes != EMBED_NULL)
-    {
-        g_platform_guard->buf_release(work.bytes, g_game_owner);
-    }
-    if (work.plain.events != EMBED_NULL)
-    {
-        g_platform_guard->buf_release(work.plain.events, g_game_owner);
-    }
+    cell_released(work.put);
+    cell_released(work.plain.events);
     return answer;
 }

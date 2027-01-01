@@ -26,6 +26,17 @@ static const embed_u8 s_plain[] = {0u,    0xffu, 0x51u, 3u,    0x07u, 0xa1u, 0x2
 static const embed_u8 s_head[] = {0x4du, 0x54u, 0x68u, 0x64u, 0u,    0u,    0u,    6u, 0u, 0u, 0u,
                                   1u,    0x01u, 0xe0u, 0x4du, 0x54u, 0x72u, 0x6bu, 0u, 0u, 0u, EMBED_SIZEOF(s_plain)};
 
+static embed_u8 s_base[EMBED_SIZEOF(s_head) + EMBED_SIZEOF(s_plain)];
+
+// the song with its two tempos and no note into s_base, and its bytes
+static embed_u32 base_made(void)
+{
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_base, .src = s_head, .bytes = EMBED_SIZEOF(s_head));
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_base + EMBED_SIZEOF(s_head), .src = s_plain,
+               .bytes = EMBED_SIZEOF(s_plain));
+    return EMBED_SIZEOF(s_base);
+}
+
 // each note starts NOTE_STEP ticks after the one before it, and two of them sound at once
 static MidiNote note_of(embed_u32 at)
 {
@@ -45,12 +56,8 @@ static int song_timed(MidiSong *song, const void *bytes, embed_u32 length)
 static void tempos_checked(void)
 {
     static embed_u8 s_file[2][FILE_BYTES];
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_file[0], .src = s_head, .bytes = EMBED_SIZEOF(s_head));
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_file[0] + EMBED_SIZEOF(s_head), .src = s_plain,
-               .bytes = EMBED_SIZEOF(s_plain));
-    const embed_u32 first = EMBED_SIZEOF(s_head) + EMBED_SIZEOF(s_plain);
-    static embed_u8 s_base[EMBED_SIZEOF(s_head) + EMBED_SIZEOF(s_plain)];
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_base, .src = s_file[0], .bytes = first);
+    const embed_u32 first = base_made();
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_file[0], .src = s_base, .bytes = first);
     MidiSong song = {.bytes = s_file[0], .length = first};
     int right = midi_counted(&song) == MIDI_READ;
     for (embed_u32 at = 0u; right && (at < NOTES); at += 1u)
@@ -76,7 +83,7 @@ static void tempos_checked(void)
         right = (event->status >= MIDI_EXCLUSIVE) || take_put(&take, &key);
     }
     TakeSong sung = {0};
-    right = right && (take.count == (NOTES * 2u)) &&
+    right = right && (take.key.count == (NOTES * 2u)) &&
             (take_sung(&take, &base, SYNTH_RATE, whole.end, 3u, &sung) == TAKE_READ) && (sung.notes == NOTES);
     check_that(
         right && (sung.length == song.length) &&
@@ -113,6 +120,71 @@ static void tempos_checked(void)
                "a song that counts in frames of a film takes no keys");
     take_ended(&take);
     g_platform_guard->buf_release(whole.events, g_game_owner);
+    g_platform_guard->buf_release(base.events, g_game_owner);
+}
+
+// the message `status`, `first`, `second` at the frame `time` in the events of `song`, which have `count` of it
+static embed_u32 messages_found(const MidiSong *song, embed_u64 time, embed_u32 status, embed_u32 first,
+                                embed_u32 second)
+{
+    embed_u32 found = 0u;
+    for (embed_u32 at = 0u; at < song->count; at += 1u)
+    {
+        const MidiEvent *const event = &song->events[at];
+        found +=
+            ((event->time == time) && (event->status == status) && (event->first == first) && (event->second == second))
+                ? 1u
+                : 0u;
+    }
+    return found;
+}
+
+// The pedals, the wheel, the pressure and the program in a take. What is out of its rest at the end goes there
+static void controls_checked(void)
+{
+    static const TakeKey s_played[] = {{.frame = 0u, .status = 0xc2u, .first = 5u},
+                                       {.frame = 2400u, .status = 0xb2u, .first = 64u, .second = 127u},
+                                       {.frame = 4800u, .status = 0x92u, .first = 60u, .second = 90u},
+                                       {.frame = 7200u, .status = 0xe2u, .first = 1u, .second = 80u},
+                                       {.frame = 9600u, .status = 0xd2u, .first = 33u},
+                                       {.frame = 12000u, .status = 0x82u, .first = 60u},
+                                       {.frame = 14400u, .status = 0xd2u, .first = 0u},
+                                       {.frame = 14400u, .status = 0xb2u, .first = 1u, .second = 50u}};
+    MidiSong base;
+    MidiSong whole = {0};
+    MusicTake take = {0};
+    TakeSong sung = {0};
+    const embed_u32 first = base_made();
+    int right = song_timed(&base, s_base, first);
+    for (embed_u32 at = 0u; right && (at < 8u); at += 1u)
+    {
+        right = take_put(&take, &s_played[at]);
+    }
+    right = right && (take_sung(&take, &base, SYNTH_RATE, 24000ULL, 9u, &sung) == TAKE_READ) && (sung.notes == 1u) &&
+            (sung.messages == 10u) && song_timed(&whole, sung.bytes, sung.length);
+    check_that(right && (messages_found(&whole, 0ULL, 0xc9u, 5u, 0u) == 1u) &&
+                   (messages_found(&whole, 2400ULL, 0xb9u, 64u, 127u) == 1u) &&
+                   (messages_found(&whole, 7200ULL, 0xe9u, 1u, 80u) == 1u) &&
+                   (messages_found(&whole, 9600ULL, 0xd9u, 33u, 0u) == 1u) &&
+                   (messages_found(&whole, 14400ULL, 0xb9u, 1u, 50u) == 1u),
+               "a take has the program, the pedal, the wheel, the pressure and a controller at their frames");
+    check_that(
+        right && (messages_found(&whole, 24000ULL, 0xb9u, 64u, 0u) == 1u) &&
+            (messages_found(&whole, 24000ULL, 0xe9u, 0u, 64u) == 1u) &&
+            (messages_found(&whole, 24000ULL, 0xd9u, 0u, 0u) == 0u),
+        "a pedal that is down and a wheel out of its middle go to their rest at the end, and a pressure of 0 stays");
+    take_lifted(&take, 0xe0u, 0u);
+    take_lifted(&take, 0xb0u, 64u);
+    TakeKey key = {0};
+    right = right && (take.key.count == 6ULL) && platform_array_read(&take.key, 1ULL, &key) && (key.status == 0x92u) &&
+            platform_array_read(&take.key, 5ULL, &key) && (key.first == 1u);
+    check_that(right, "a wheel and a pedal come out of a take, and the other messages keep their order");
+    if (sung.bytes != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(sung.bytes, g_game_owner);
+        g_platform_guard->buf_release(whole.events, g_game_owner);
+    }
+    take_ended(&take);
     g_platform_guard->buf_release(base.events, g_game_owner);
 }
 
@@ -172,11 +244,11 @@ static int live_played(MusicTake *take)
     TakeKey key;
     while (play_heard(&s_play, &key))
     {
-        right = right && (key.frame == s_keys[take->count].frame) && take_put(take, &key);
+        right = right && (key.frame == s_keys[take->key.count].frame) && take_put(take, &key);
     }
     play_ended(&s_play);
     project_keyed(project, MIX_MASTER);
-    return right && (take->count == 4u);
+    return right && (take->key.count == 4u);
 }
 
 static void heard_checked(void)
@@ -213,6 +285,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     check_folder("take", s_folder);
     tempos_checked();
+    controls_checked();
     heard_checked();
     return check_ended();
 }
