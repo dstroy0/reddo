@@ -334,6 +334,7 @@ static unsigned int game_rules_read(Reddo2dGame *game, const char *text, unsigne
         const unsigned int verb = rule->action.verb;
         const int sizes = (verb == REDDO2D_VERB_VIEW_SIZE_SET) || (verb == REDDO2D_VERB_VIEW_SIZE_ADD);
         game->view_sized = sizes ? 1u : game->view_sized;
+        game->screened = (verb == REDDO2D_VERB_SCREEN) ? 1u : game->screened;
     }
     *line_out = 0u;
     if (statement_sorted(game->rules, game->count.rules, EMBED_SIZEOF(Reddo2dRule), game_rule_order, owner) ==
@@ -366,6 +367,7 @@ unsigned int reddo2d_game_read(const Reddo2dGameCfg *args)
     game->filter_mode = REDDO2D_FILTER_RETRO_AA;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = game->head, .val = 0, .bytes = EMBED_SIZEOF(game->head));
     game->view_sized = 0u;
+    game->screened = 0u;
     GameRead read = {.game = game, .text = args->text, .cutscene = REDDO2D_NONE};
     unsigned int answer = game_verbs_sorted() ? REDDO2D_READ : REDDO2D_UNKNOWN;
     answer = (answer == REDDO2D_READ) ? game_walked(&read, args->length) : answer;

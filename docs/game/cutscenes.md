@@ -118,6 +118,21 @@ collision.player.fire cutscene.start(hurt)
 A start does nothing where the same cutscene still runs for the same instance. Thus the fire starts `hurt` once, and not
 in each step that the player stands in it.
 
+## Fade, tint and shake the picture
+
+```text
+cutscene enter_house
+  screen.fade_out(s 0.5)
+  wait(s 0.5)
+  room.goto(house)
+  wait(1)
+  screen.fade_in(s 0.5)
+end
+```
+
+`screen.tint(-68 -68 0 68 60)` makes it night, `screen.flash` is a thunderbolt, and `screen.shake` is an
+earthquake. [The screen of a game](../reference/game_screen.md) has their values.
+
 ## Move a character
 
 `guard.move(left 3)` goes three cells of the map, and the cutscene waits for it. [Characters that walk from cell to

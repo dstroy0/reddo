@@ -113,13 +113,25 @@ typedef struct
     unsigned int pictured;
 } Reddo2dFit;
 
+// What the screen of a game does to each pixel of its picture. `add` has the parts of the tint, from -255 to 255.
+// `keep` is the share of the saturation that stays, in 256 parts. The flash and the fade
+// leave the share `scale` of a channel, and the flash adds `put` to it. Each of these is in 256 parts too
+typedef struct
+{
+    embed_i32 add[3];
+    embed_i32 keep;
+    embed_i32 scale;
+    embed_i32 put[3];
+} Reddo2dLook;
+
 // A runner. It holds the play, the world and the pads. It holds the compositor of the view with its block, and the
 // raster of the view at the scale that it draws at. Then come the picture, with no pixels where the view is the
 // picture, and `shown`, the one of the two that a window shows. Then come the fit of both, and the pixels that their
 // one cell holds. `scale` is the whole scale of the view in the window.
 //
 // `view_width`, `view_height` is the size of the view of the world in the last draw, in 16.16, 0 before the first one.
-// `texts_open` is 1 where the texts wait for a cell of the pool, and the next draw bakes them.
+// `texts_open` is 1 where the texts wait for a cell of the pool, and the next draw bakes them. `look` is the look of
+// the screen in the last draw.
 //
 // Then it holds the clock of the steps, its last read, and the steps since the start. Then it holds the mixer of the
 // sounds of the play, the device that plays it, and the owner of the cells of the runner.
@@ -144,6 +156,7 @@ typedef struct
     embed_i32 view_width;
     embed_i32 view_height;
     unsigned int texts_open;
+    Reddo2dLook look;
     PhysicsClock clock;
     unsigned long long clock_ns;
     unsigned long long steps;

@@ -13,6 +13,7 @@ sounds, and a font. No program code is necessary.
 | What happens | the lines of events | [events and actions](events.md) |
 | The rooms | `map`, `tilemap` | [maps](maps.md) |
 | The stories and the tutorials | `cutscene` | [cutscenes](cutscenes.md) |
+| The mood of the picture | `screen.tint`, `screen.fade_out` | [the screen](../reference/game_screen.md) |
 | The characters on a grid | `move`, `turn`, `jump` | [walks from cell to cell](walks.md) |
 | The light | `light`, `blend_style` | [lights](lights.md) |
 | The sounds | `sound` | [sounds](sounds.md) |

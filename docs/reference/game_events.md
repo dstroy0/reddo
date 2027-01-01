@@ -121,6 +121,7 @@ These actions name no instance.
 | `physics_apply_impulse(<value> <value>)` | the same, with each value a number or a variable |
 | `skeleton_bone_state_set(<bone> [relative] px <x> <y>)` | the limb of the `ik` whose target is the bone reaches the place for one step |
 | `room.goto(<map>)` | the game goes to the room of the map |
+| `screen.fade_out`, `screen.fade_in`, `screen.tint`, `screen.flash`, `screen.shake` | changes of [the whole screen](game_screen.md) |
 | `audio_play_sound(<sound>)` | the sound plays once from its start |
 | `cutscene.start(<cutscene>)` | the [cutscene](game_cutscenes.md) starts, with `self` as its `self` |
 | `cutscene.stop(<cutscene>)` | each run of the cutscene ends |

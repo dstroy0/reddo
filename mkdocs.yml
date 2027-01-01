@@ -186,6 +186,7 @@ nav:
       - Events and actions of a game: reference/game_events.md
       - Cutscenes of a game: reference/game_cutscenes.md
       - Walks from cell to cell: reference/game_walks.md
+      - The screen of a game: reference/game_screen.md
       - Lights of a game: reference/game_lights.md
       - Ragdolls of a game: reference/game_ragdolls.md
       - The command line: reference/command_line.md

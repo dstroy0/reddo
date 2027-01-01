@@ -384,6 +384,18 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_VERB_MOVE 27u
 #define REDDO2D_VERB_TURN 28u
 #define REDDO2D_VERB_JUMP 29u
+// A change of the whole screen, whose kind is the place of the action. Its first value is its steps, as a whole number.
+// The box has the red, the green, the blue and the gray of a tint, or the power and the speed of a shake. The color of
+// a flash is `wide`, with its alpha in the low byte
+#define REDDO2D_VERB_SCREEN 30u
+#define REDDO2D_SCREEN_FADE_IN 0u
+#define REDDO2D_SCREEN_FADE_OUT 1u
+#define REDDO2D_SCREEN_FLASH 2u
+#define REDDO2D_SCREEN_SHAKE 3u
+#define REDDO2D_SCREEN_TINT 4u
+#define REDDO2D_SCREENS 5u
+// the brightness of a screen with no fade, and the most of a part of a color
+#define REDDO2D_SCREEN_FULL 255
 #define REDDO2D_VERB_OF_WALK(verb_) (((verb_) >= REDDO2D_VERB_MOVE) && ((verb_) <= REDDO2D_VERB_JUMP))
 
 // The directions of a walker. The first four are its sides too. The next four go across a corner. Then come those
@@ -781,7 +793,8 @@ typedef struct
 // filter of its camera, each a code of REDDO2D_CROP_*, REDDO2D_SNAPPING_* or REDDO2D_FILTER_*. Then it holds the place
 // of each head statement, at its REDDO2D_HEAD_* code.
 //
-// `view_sized` is 1 where a rule changes the size of the view. The names are in the order of their bytes, and so are
+// `view_sized` is 1 where a rule changes the size of the view, and `screened` where one changes the whole screen. The
+// names are in the order of their bytes, and so are
 // the global variables. The rules go
 // by their event, their object, their other object, their detail, their state and their key. Inside that, they keep the
 // order of the file
@@ -803,6 +816,7 @@ typedef struct
     unsigned int filter_mode;
     Reddo2dHeadPlace head[REDDO2D_HEADS];
     unsigned int view_sized;
+    unsigned int screened;
     Reddo2dGameCounts room;
     Reddo2dGameCounts count;
     Reddo2dObject *objects;

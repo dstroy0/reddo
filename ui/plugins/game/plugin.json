@@ -32,7 +32,7 @@
           ["","keyword"]
         ],
         [
-          "(\\.)(above|add|below|equal|multiply|set|destroy|create|goto|follow|end|start|stop|call|move|turn|jump)(\\()",
+          "(\\.)(above|add|below|equal|multiply|set|destroy|create|goto|follow|end|start|stop|call|move|turn|jump|fade_out|fade_in|tint|flash|shake)(\\()",
           ["delimiter","keyword","delimiter.bracket.depth.open"]
         ],
         [
@@ -43,10 +43,10 @@
           "\\b(audio_play_sound|draw_healthbar|draw_text|input_number|wait|physics_apply_impulse|skeleton_bone_state_set)(\\()",
           ["keyword","delimiter.bracket.depth.open"]
         ],
-        ["\\b(?:self|other|instance|view|room|layer|global|cutscene)\\b","keyword"],
+        ["\\b(?:self|other|instance|view|room|layer|global|cutscene|screen)\\b","keyword"],
         ["\\b(?:pressed|released|down)\\b","keyword"],
         ["\\b(?:x|y|speed|direction|image_index|number|sprite_index|mask_index|depth|visible|solid|image_speed|image_xscale|image_yscale|image_angle|image_alpha|hspeed|vspeed|gravity_direction|gravity|friction|pushbox|root_motion|ragdoll|strength|damping|falloff|density|phy_mass|phy_rotation|phy_angular_velocity|image_blend|local_x|local_y|local_xscale|local_yscale|local_angle|active_self|parent|z|thickness|facing|move_speed|moving|direction_fix|walk_animation|step_animation)\\b","keyword"],
-        ["\\b(?:true|false|px|deg|s|relative|child|local|none|bone|contact|left|right|up|down_left|down_right|up_left|up_right|forward|backward|random|toward|away|right_90|left_90|either_90|skip)\\b","keyword"],
+        ["\\b(?:true|false|px|deg|s|ms|relative|child|local|none|bone|contact|left|right|up|down_left|down_right|up_left|up_right|forward|backward|random|toward|away|right_90|left_90|either_90|skip)\\b","keyword"],
         ["\"(?:[^\"\\\\]|\\\\.)*\"","string"],
         ["\\b[0-9a-fA-F]{8}\\b|\\b[0-9a-fA-F]{6}\\b","number"],
         ["-?\\d+(?:\\.\\d+)?\\b","number"],

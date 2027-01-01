@@ -133,6 +133,31 @@ typedef struct
 #define REDDO2D_WALK_GOES 1
 #define REDDO2D_WALK_JUMPS 2
 
+// The whole screen: its brightness from 0 to 255 in 16.16, the end that it goes to, and the steps left. Then come the
+// red, the green, the blue and the gray of its tint, with their ends and the steps left. Then come the color of a flash
+// with no alpha, its alpha from 0 to 255 in 16.16, and its steps left.
+//
+// Last is the shake. That is the pixels that the picture goes to the right, in 16.16, now and a step before. Its power,
+// its speed and its steps left follow, and 1 or -1 for the way that it swings
+typedef struct
+{
+    embed_i32 brightness;
+    embed_i32 brightness_end;
+    embed_i32 brightness_left;
+    embed_i32 tone[4];
+    embed_i32 tone_end[4];
+    embed_i32 tone_left;
+    embed_u32 flash_color;
+    embed_i32 flash;
+    embed_i32 flash_left;
+    embed_i32 shake;
+    embed_i32 shake_previous;
+    embed_i32 shake_power;
+    embed_i32 shake_speed;
+    embed_i32 shake_left;
+    embed_i32 shake_way;
+} Reddo2dScreen;
+
 // The keys that a dialog takes
 #define REDDO2D_DIALOG_KEYS 7u
 
@@ -291,6 +316,7 @@ typedef struct
     unsigned int walk_flag[REDDO2D_FACINGS];
     unsigned int walks;
     embed_u32 random;
+    Reddo2dScreen screen;
     Reddo2dCutsceneRun cutscene[REDDO2D_CUTSCENE_RUNS];
     unsigned int cutscenes;
     Reddo2dDialog dialog;

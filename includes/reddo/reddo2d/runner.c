@@ -8,6 +8,7 @@
 // The picture of an open crop or of an upscale is in the cell of the view. The draw stretches the changed box of the
 // view into it, where one pixel of the view is a square (raster_stretched.c).
 // A view of the world of another size goes into it the same way (runner_zoom.c)
+#include "memoria_operor/memoria_operor.h"
 #include "runner_internal.h"
 
 // the nanoseconds of a second
@@ -95,8 +96,8 @@ void reddo2d_runner_fitted(const Reddo2dRunnerCfg *args)
     // a window smaller than the view shows a picture of the view made smaller. A window with no size yet is not one
     const int small = ((args->window_width != 0u) && (args->window_width < across)) ||
                       ((args->window_height != 0u) && (args->window_height < down));
-    const int pictured =
-        upscaled || wide || tall || small || (crop == REDDO2D_CROP_STRETCH_FILL) || (game->view_sized != 0u);
+    const int pictured = upscaled || wide || tall || small || (crop == REDDO2D_CROP_STRETCH_FILL) ||
+                         (game->view_sized != 0u) || (game->screened != 0u);
     *args->fit_out = (Reddo2dFit){.drawn = upscaled ? 1u : zoom,
                                   .margin_x = margin_x,
                                   .margin_y = margin_y,
@@ -697,8 +698,13 @@ void reddo2d_runner_drawn(const Reddo2dRunnerCfg *args)
     const int baked = waited && (runner->texts_open == 0u);
     const RunZoom zoom = runner_zoomed(runner, alpha);
     const int resized = (runner->fit.pictured != 0u) && runner_view_resized(runner, &zoom);
-    // another size of the view moves each pixel of the picture, though the drawn view can keep its own size
-    const int whole = (args->whole != 0u) || resized || baked || (zoom.width != runner->view_width) ||
+    // another size of the view moves each pixel of the picture, though the drawn view can keep its own size.
+    // Another look of the screen changes each pixel too
+    const Reddo2dLook look = runner_look(&runner->world.screen);
+    const int looked =
+        EMBED_CALL(memor.cmp, MemoriaCfg, .src = &look, .other = &runner->look, .bytes = EMBED_SIZEOF(look)) != 0;
+    runner->look = look;
+    const int whole = (args->whole != 0u) || resized || baked || looked || (zoom.width != runner->view_width) ||
                       (zoom.height != runner->view_height);
     runner->view_width = zoom.width;
     runner->view_height = zoom.height;
@@ -734,6 +740,10 @@ void reddo2d_runner_drawn(const Reddo2dRunnerCfg *args)
         const int cut = (runner->view.width < zoom.across.pixels) || (runner->view.height < zoom.down.pixels);
         const int written = (texts.width > 0) && (texts.height > 0);
         *args->made_out = runner_pictured(runner, &zoom, *args->made_out, whole || (cut && written));
+        if (!runner_look_plain(&look))
+        {
+            runner_look_put(&runner->picture, *args->made_out, &look);
+        }
     }
     if (profiled)
     {

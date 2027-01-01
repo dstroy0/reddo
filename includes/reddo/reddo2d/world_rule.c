@@ -387,6 +387,9 @@ static void rule_world_put(Reddo2dWorld *world, unsigned int rule, unsigned int 
             world->sounds_played += 1u;
         }
         break;
+    case REDDO2D_VERB_SCREEN:
+        world_screen_put(&world->screen, action);
+        break;
     case REDDO2D_VERB_CUTSCENE_START:
         world_cutscene_started(world, action->object, self);
         break;

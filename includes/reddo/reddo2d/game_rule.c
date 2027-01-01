@@ -20,9 +20,11 @@ static const char s_links_end[] = " \t\r(";
 // read gives each as REDDO2D_VERB_LAYER_ADD or REDDO2D_VERB_LAYER_SET, with hspeed or vspeed for its variable
 #define GAME_VERB_LAYER 33u
 #define GAME_LAYER_VERBS 4u
+// the verbs of the whole screen, in the order of REDDO2D_SCREEN_*
+#define GAME_VERB_SCREEN 37u
 
 // The rows of the verbs, in the order of their bytes, which the check of the rows holds
-#define GAME_VERBS 33u
+#define GAME_VERBS 38u
 static const Reddo2dVerbRow s_verbs[GAME_VERBS] = {{"*.above", REDDO2D_VERB_ABOVE},
                                                    {"*.add", REDDO2D_VERB_ADD},
                                                    {"*.below", REDDO2D_VERB_BELOW},
@@ -49,6 +51,11 @@ static const Reddo2dVerbRow s_verbs[GAME_VERBS] = {{"*.above", REDDO2D_VERB_ABOV
                                                    {"parent.set", REDDO2D_VERB_PARENT_SET},
                                                    {"physics_apply_impulse", REDDO2D_VERB_PHYSICS_APPLY_IMPULSE},
                                                    {"room.goto", REDDO2D_VERB_ROOM_GOTO},
+                                                   {"screen.fade_in", GAME_VERB_SCREEN + REDDO2D_SCREEN_FADE_IN},
+                                                   {"screen.fade_out", GAME_VERB_SCREEN + REDDO2D_SCREEN_FADE_OUT},
+                                                   {"screen.flash", GAME_VERB_SCREEN + REDDO2D_SCREEN_FLASH},
+                                                   {"screen.shake", GAME_VERB_SCREEN + REDDO2D_SCREEN_SHAKE},
+                                                   {"screen.tint", GAME_VERB_SCREEN + REDDO2D_SCREEN_TINT},
                                                    {"skeleton_bone_state_set", REDDO2D_VERB_SKELETON_BONE_STATE_SET},
                                                    {"turn", REDDO2D_VERB_TURN},
                                                    {"view.follow", REDDO2D_VERB_VIEW_FOLLOW},
@@ -469,6 +476,10 @@ static unsigned int game_action_read(const Reddo2dGame *game, Reddo2dRule *rule,
     const unsigned int layer = chain.verb - GAME_VERB_LAYER;
     const unsigned int layer_verb = ((layer & 1u) != 0u) ? REDDO2D_VERB_LAYER_SET : REDDO2D_VERB_LAYER_ADD;
     action->verb = alarm ? REDDO2D_VERB_SET : ((layer < GAME_LAYER_VERBS) ? layer_verb : chain.verb);
+    // a verb below GAME_VERB_SCREEN wraps past the verbs of the screen
+    const unsigned int screen = chain.verb - GAME_VERB_SCREEN;
+    action->place = (screen < REDDO2D_SCREENS) ? screen : action->place;
+    action->verb = (screen < REDDO2D_SCREENS) ? REDDO2D_VERB_SCREEN : action->verb;
     action->variable = (layer < 2u) ? REDDO2D_VARIABLE_HSPEED : REDDO2D_VARIABLE_VSPEED;
     const int world = REDDO2D_VERB_OF_GAME(action->verb);
     const int asks = (action->verb >= REDDO2D_VERB_BELOW) && (action->verb <= REDDO2D_VERB_EQUAL);

@@ -1,7 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // runner_internal.h: what the sources of the runner share. That is the draw of a view whose size a rule changes, and
-// the cells and the surface of the view (runner.c, runner_zoom.c)
+// the cells and the surface of the view (runner.c, runner_zoom.c). Then comes the look of the screen (runner_screen.c)
 #ifndef REDDO2D_RUNNER_INTERNAL_H
 #define REDDO2D_RUNNER_INTERNAL_H
 #include "runner.h"
@@ -43,6 +43,12 @@ void runner_texts_baked(Reddo2dRunner *runner);
 // the drawn view of `runner` at the size of the draw `zoom`, or at the part of it that its cells hold. 1 for a new
 // size, else 0
 int runner_view_resized(Reddo2dRunner *runner, const RunZoom *zoom);
+// the look of the screen `screen` of a world
+Reddo2dLook runner_look(const Reddo2dScreen *screen);
+// whether `look` leaves each pixel as it is
+int runner_look_plain(const Reddo2dLook *look);
+// the look `look` put on each pixel of the box `box` of `raster`, which lies inside it
+void runner_look_put(Raster *raster, CompositorRect box, const Reddo2dLook *look);
 // The box `made` of the drawn view put into the picture of `runner`, or the whole picture where `whole` is 1. The
 // answer is the box in the picture
 CompositorRect runner_pictured(Reddo2dRunner *runner, const RunZoom *zoom, CompositorRect made, int whole);

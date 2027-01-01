@@ -106,6 +106,12 @@ unsigned int world_first(const Reddo2dWorld *world, unsigned int object);
 // Whether an instance that the action of the rule `rule` walks with the row `self` still follows an order
 // (world_rule.c)
 int world_rule_walks(const Reddo2dWorld *world, unsigned int rule, unsigned int self);
+// the screen as it is at the start of a game, with each change at its end (world_screen.c)
+void world_screen_begun(Reddo2dScreen *screen);
+// the change of the action `action` begun on `screen` (world_screen.c)
+void world_screen_put(Reddo2dScreen *screen, const Reddo2dAction *action);
+// each change of `screen` taken on by one step (world_screen.c)
+void world_screen_stepped(Reddo2dScreen *screen);
 // The walk of the new row `row`, which has no side and no order (world_walk.c)
 void world_walk_made(Reddo2dWorld *world, unsigned int row);
 // The sprite `sprite` for the side of the row `row`: that of the same name with the end of the side. A sprite with

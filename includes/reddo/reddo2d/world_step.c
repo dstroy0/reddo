@@ -555,6 +555,7 @@ unsigned int reddo2d_world_stepped(const Reddo2dWorldCfg *args)
         }
     }
     world_cutscenes_run(world, args->pads);
+    world_screen_stepped(&world->screen);
     world_walks_stepped(world, count);
     step_motion(world, count);
     step_layers(world);

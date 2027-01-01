@@ -816,7 +816,9 @@ unsigned int reddo2d_scene_drawn(const Reddo2dSceneCfg *args)
 {
     const Reddo2dWorld *const world = args->world_read;
     const embed_i32 alpha = draw_inside(args->alpha, 0, SCENE_WHOLE);
-    const embed_i64 own_x = scene_between(world->view_xprevious, world->view_x, alpha);
+    // a shake to the right is a view that goes to the left. The view of an editor has no shake
+    const embed_i64 shake = scene_between(world->screen.shake_previous, world->screen.shake, alpha);
+    const embed_i64 own_x = reddo2d_transform_kept(scene_between(world->view_xprevious, world->view_x, alpha) - shake);
     const embed_i64 own_y = scene_between(world->view_yprevious, world->view_y, alpha);
     // The view of the world snaps as its sprites do. It lies inside 32767 pixels, and thus the snap holds in 32 bits.
     // The view of an editor stays at its place

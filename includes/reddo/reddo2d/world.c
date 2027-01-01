@@ -523,6 +523,7 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
     world->deep = 0u;
     world->nested = 0u;
     world->walks = 0u;
+    world_screen_begun(&world->screen);
     world->random = 2463534242u;
     for (unsigned int side = 0u; side < REDDO2D_FACINGS; side += 1u)
     {
@@ -676,6 +677,7 @@ void reddo2d_world_digest(const Reddo2dWorldCfg *args)
         blake3_taken(&hash, world->walk[value], (unsigned long long)world->count * EMBED_SIZEOF(embed_i32));
     }
     blake3_taken(&hash, &world->random, (world->walks != 0u) ? EMBED_SIZEOF(world->random) : 0u);
+    blake3_taken(&hash, &world->screen, (world->game->screened != 0u) ? EMBED_SIZEOF(world->screen) : 0u);
     // a game with no cutscene and one with no global variable give no byte here
     blake3_taken(&hash, world->cutscene, (unsigned long long)world->cutscenes * EMBED_SIZEOF(world->cutscene[0]));
     blake3_taken(&hash, &world->dialog, (world->cutscenes != 0u) ? EMBED_SIZEOF(world->dialog) : 0u);
