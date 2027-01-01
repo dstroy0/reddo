@@ -23,6 +23,19 @@
 // the frames of one write
 #define WRITE_FRAMES 4096u
 
+// 1 after music_stopped
+static embed_atomic_u32 s_stopped;
+
+void music_stopped(void)
+{
+    (void)EMBED_ATOMIC_EXCHANGE_32(&s_stopped, 1u);
+}
+
+int music_stops(void)
+{
+    return EMBED_ATOMIC_LOAD(&s_stopped) != 0u;
+}
+
 // the number `value` of `width` bytes, low byte first, at `at` of `out`
 static void number_put(embed_u8 *out, embed_u32 at, embed_u64 value, mmgr_endian_width width)
 {
@@ -188,8 +201,16 @@ embed_u32 music_rendered(MusicRender *render)
     {
         return PROJECT_NO_CELL;
     }
-    embed_u32 answer = (render->project != EMBED_NULL) ? project_read(project, render->project)
-                                                       : project_plain(project, render->song, render->sounds);
+    embed_u32 answer = PROJECT_READ;
+    if (render->project != EMBED_NULL)
+    {
+        answer = project_read(project, render->project);
+    }
+    else
+    {
+        answer = (render->song != EMBED_NULL) ? project_plain(project, render->song, render->sounds)
+                                              : project_live(project, render->sounds);
+    }
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = render->refused, .src = project->refused, .bytes = MUSIC_PATH_BYTES);
     render->line = project->line;
     answer = (answer == PROJECT_READ) ? project_rendered(render, project) : answer;

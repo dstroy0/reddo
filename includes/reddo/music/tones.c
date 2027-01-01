@@ -13,6 +13,7 @@
 #include "../reddo2d/game_files.h"
 #include "../reddo2d/statement.h"
 #include "base/job_ring/job_ring.h"
+#include "base/job_ring/job_workers.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 #include "music_rules.h"
@@ -106,6 +107,14 @@ typedef struct
 } SetRead;
 
 static JobRing s_jobs = JOB_RING_INIT(s_jobs);
+
+// the worker that reads the files ahead, and the places of its ring as a shift, one for each file of a set
+#define AHEAD_SHIFT 8u
+
+static int ahead_job(void *job);
+
+static EmbedTicketRingSlot s_ahead_slots[1u << AHEAD_SHIFT];
+static JobWorkers s_ahead = JOB_WORKERS_INIT(ahead_job, s_ahead_slots, AHEAD_SHIFT);
 
 static const char *word_of(embed_u32 table, embed_u32 code)
 {
@@ -532,6 +541,11 @@ void tones_ended(ToneSet *set)
 {
     for (embed_u32 at = 0u; at < set->count; at += 1u)
     {
+        (void)EMBED_ATOMIC_EXCHANGE_32(&set->files[at]->left, 1u);
+    }
+    tones_arrived(set);
+    for (embed_u32 at = 0u; at < set->count; at += 1u)
+    {
         ToneFile *const file = set->files[at];
         for (embed_u32 sample = 0u; sample < file->samples_count; sample += 1u)
         {
@@ -735,4 +749,42 @@ const ToneSample *tones_sample(ToneSet *set, embed_u32 file, const ToneZone *zon
         job_ring_run(&s_jobs, sample_filled, &asked);
     }
     return (sample->answer == TONES_READ) ? sample : EMBED_NULL;
+}
+
+// the recordings of a ToneFile, one after the other
+static int ahead_job(void *job)
+{
+    ToneFile *const file = (ToneFile *)job;
+    for (embed_u32 at = 0u;
+         (at < file->samples_count) && (EMBED_ATOMIC_LOAD(&file->left) == 0u) && (*file->held < TONE_AHEAD_MOST);
+         at += 1u)
+    {
+        SampleAsked asked = {file, at};
+        job_ring_run(&s_jobs, sample_filled, &asked);
+        *file->held += (embed_u64)file->samples[at].count * file->samples[at].channels;
+    }
+    return 1;
+}
+
+void tones_ahead(ToneSet *set, embed_u32 file)
+{
+    ToneFile *const one = set->files[file];
+    if ((one->ahead == 0u) && (job_workers_started(&s_ahead, 1u) != 0u))
+    {
+        one->ahead = 1u;
+        // the one worker reads the files in turn, and thus it alone writes the count
+        one->held = &set->held;
+        one->ticket = job_workers_push(&s_ahead, one);
+    }
+}
+
+void tones_arrived(ToneSet *set)
+{
+    for (embed_u32 at = 0u; at < set->count; at += 1u)
+    {
+        if (set->files[at]->ahead != 0u)
+        {
+            job_workers_waited(&s_ahead, set->files[at]->ticket);
+        }
+    }
 }

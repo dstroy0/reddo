@@ -28,5 +28,7 @@ int sound_server_written(SoundServer *server, const void *frames, embed_u32 byte
 void sound_server_closed(SoundServer *server);
 // The outputs of the server into `outputs`, AUDIO_OUTPUTS at most. The answer is their count, 0 with no server
 unsigned int sound_server_listed(AudioOutput *outputs);
+// the name of this program into `out` of AUDIO_OUTPUT_BYTES bytes, as the kernel has it
+void sound_program_named(char *out);
 
 #endif

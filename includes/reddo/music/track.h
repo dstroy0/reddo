@@ -8,6 +8,7 @@
 // blocks. Thus an instrument makes whole blocks ahead and keeps the rest for the next call (track.c)
 #ifndef REDDO_TRACK_H
 #define REDDO_TRACK_H
+#include "../audio/midi_device.h"
 #include "midi.h"
 #include "synth.h"
 
@@ -36,8 +37,10 @@
 
 // A track, and the next frame `at` that it plays. An instrument has its song with the text of it, the next event, and
 // its module. `piece` has the last block of the module, whose frames from `piece_from` up to `piece_count` did not play
-// yet. `other_port` counts the events of a port past the first. An audio track has its recording, which starts at the
-// frame `start`. An effect has a module, whose voices do not play
+// yet. `other_port` counts the events of a port past the first. `live` is 1 for an instrument with no song, whose
+// messages come from a MIDI port.
+//
+// An audio track has its recording, which starts at the frame `start`. An effect has a module, whose voices do not play
 typedef struct
 {
     embed_u32 kind;
@@ -48,6 +51,7 @@ typedef struct
     Synth *synth;
     embed_u32 event;
     embed_u32 other_port;
+    embed_u32 live;
     embed_i32 piece[SYNTH_BLOCK * SYNTH_SIDES];
     embed_u32 piece_from;
     embed_u32 piece_count;
@@ -55,9 +59,16 @@ typedef struct
     embed_u64 start;
 } MusicTrack;
 
+// the song at `path` into `track`, with its times in frames and with no module. The answer is a PROJECT_*
+embed_u32 track_song(MusicTrack *track, const char *path);
 // The track of the song at `path` with the sounds of `set`. `channel` is the channel of MIDI that it takes, from 0, or
 // TRACK_EACH_CHANNEL. The answer is a PROJECT_*, and the caller ends the track after a refusal too
 embed_u32 track_instrument(MusicTrack *track, const char *path, ToneSet *set, embed_u32 channel);
+// An instrument with no song and with the sounds of `set`, for the messages of the channel `channel`
+embed_u32 track_live(MusicTrack *track, ToneSet *set, embed_u32 channel);
+// The message `message` of a MIDI port into the module of `track`, between two calls of track_played. A message that
+// names a program has its recordings read ahead
+void track_message(MusicTrack *track, const MidiMessage *message);
 // the track of the recording at `path` from the frame `start` on
 embed_u32 track_audio(MusicTrack *track, const char *path, embed_u64 start);
 // the effect `kind`, TRACK_REVERB or TRACK_CHORUS, with the setting `macro` of the manual, from 0 to 7

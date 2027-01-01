@@ -86,16 +86,17 @@ code instrument 2
 code audio 3
 code reverb 4
 code chorus 5
-code group 6
-code level 7
-code pan 8
-code mute 9
-code solo 10
-code phase 11
-code out 12
-code send 13
-code pre 14
-code # 15
+code live 6
+code group 7
+code level 8
+code pan 9
+code mute 10
+code solo 11
+code phase 12
+code out 13
+code send 14
+code pre 15
+code # 16
 
 # the settings of the reverb and of the chorus of the module, in the order of its manual
 record words at reverb

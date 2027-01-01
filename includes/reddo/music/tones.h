@@ -89,7 +89,9 @@ typedef struct
     embed_u32 answer;
 } ToneSample;
 
-// An SFZ file, whose zones, recordings and text are in one cell. Its path is in the set
+// An SFZ file, whose zones, recordings and text are in one cell. Its path is in the set. `ahead` is 1 for a file whose
+// recordings read ahead, as the job `ticket`, and `left` ends that job early. `held` is the count of the set, which
+// that job adds to
 typedef struct
 {
     void *cell;
@@ -103,14 +105,20 @@ typedef struct
     embed_u32 program;
     embed_u32 variation;
     embed_i32 volume;
+    embed_u32 ahead;
+    embed_u32 ticket;
+    embed_atomic_u32 left;
+    embed_u64 *held;
     char path[TONE_PATH_BYTES];
 } ToneFile;
 
-// a sound set, with one file for each of its lines
+// A sound set, with one file for each of its lines. `held` is the count of the samples that the reads ahead found or
+// read
 typedef struct
 {
     ToneFile *files[TONE_FILES];
     embed_u32 count;
+    embed_u64 held;
 } ToneSet;
 
 // The set at `path` into `set`, with its SFZ files. A refusal puts the path of the file into `refused`, which has
@@ -136,6 +144,14 @@ embed_u32 tones_recording(const char *path, ToneSample *sample);
 // The recording of the zone `zone` of the file `file`, or EMBED_NULL where it does not read. More than one thread can
 // ask for it, and one of them reads it while the others wait
 const ToneSample *tones_sample(ToneSet *set, embed_u32 file, const ToneZone *zone);
+// The recordings of the file `file` read ahead on a thread of their own, and the wait for all of these of `set`. A note
+// that comes before its recording reads it. One thread at a time asks.
+//
+// A large set does not fit the memory of a small system. Past TONE_AHEAD_MOST samples, the other recordings wait for
+// their notes
+#define TONE_AHEAD_MOST (192ULL << 20u)
+void tones_ahead(ToneSet *set, embed_u32 file);
+void tones_arrived(ToneSet *set);
 // The path of the recording `sample` of the file `file` into `out` of TONE_PATH_BYTES bytes. The answer is 0 for a path
 // that is too long
 int tones_path(const ToneFile *file, const ToneSample *sample, char *out);

@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // main.c: the entry of the music studio, its pool, and the words of its command line. A command comes after `--run`, as
 // in the pixel studio. `render` plays a MIDI file into a WAV file, and `mix` plays a project into
-// one. `play` plays a project on the output of the system
+// one. `play` plays a project on the output of the system, and `live` plays a sound set from a
+// keyboard. `send` gives a MIDI file to a sound module, and `ports` lists the MIDI ports
 #include "../../includes/reddo/music/render.h"
 #include "base/pool/pool.h"
 #include "base/system_calls/query_calls.h"
@@ -15,11 +16,15 @@
 // the pool of the studio. The frames of a song are there whole, and the system gives a page only where the studio
 // writes it
 #define MUSIC_POOL_BYTES (3ULL << 30u)
-// The words of a render: the song, the sound set and the WAV file. Those of a mix: the project and the WAV file. A play
-// has the project alone
-#define RENDER_WORDS 3
-#define MIX_WORDS 2
-#define PLAY_WORDS 1
+// The commands after `--run`, and the count of the words after the longest one
+#define RUN_RENDER 0u
+#define RUN_MIX 1u
+#define RUN_PLAY 2u
+#define RUN_LIVE 3u
+#define RUN_SEND 4u
+#define RUN_PORTS 5u
+#define RUNS 6u
+#define RUN_WORDS 3u
 #define SECOND_FRAMES 48000ULL
 
 unsigned long long program_pool_bytes(int count, char **words)
@@ -30,6 +35,7 @@ unsigned long long program_pool_bytes(int count, char **words)
 }
 
 static MusicRender s_render;
+static MidiPort s_ports[MIDI_PORTS];
 
 static int word_is(const char *word, const char *other)
 {
@@ -129,13 +135,19 @@ static void count_said(const char *id, embed_u64 count)
     }
 }
 
-// the file of the render, or the project of a play, with its length in minutes and seconds
+// the file of the render, or what played, with its length in minutes and seconds
 static void done_said(void)
 {
     char text[PATH_MAX_LEN + ERR_MSG_MAX_LEN];
     VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
     const embed_u64 seconds = s_render.frames / SECOND_FRAMES;
-    mmgr_line_put(&line, (s_render.out != EMBED_NULL) ? s_render.out : s_render.project);
+    const char *const text_of[] = {s_render.out, s_render.project, s_render.song, s_render.sounds};
+    embed_u32 first = 0u;
+    while (text_of[first] == EMBED_NULL)
+    {
+        first += 1u;
+    }
+    mmgr_line_put(&line, text_of[first]);
     mmgr_line_ch(&line, ' ');
     // the length of a render fits its cell, and thus its seconds are far inside 32 bits
     mmgr_line_decimal(&line, (unsigned int)(seconds / 60ULL), 1u);
@@ -144,10 +156,10 @@ static void done_said(void)
     line_said(&line, text, 0);
 }
 
-// the render in s_render, with what it says
-static int render_run(void)
+// the answer `answer` of the run in s_render, with what it says
+static int answer_said(embed_u32 answer)
 {
-    static const char *const s_refusals[] = {
+    static const char *const s_refusals[RENDER_ANSWERS] = {
         "",
         "music.render.unread",
         "music.render.line",
@@ -160,8 +172,9 @@ static int render_run(void)
         "music.render.unwritten",
         "music.render.no-output",
         "music.render.output-lost",
+        "music.render.no-midi",
+        "music.render.no-port",
     };
-    const embed_u32 answer = music_rendered(&s_render);
     if (answer == PROJECT_READ)
     {
         absent_said();
@@ -176,9 +189,110 @@ static int render_run(void)
     }
     // an output of the system has no path to say
     const int output = answer > RENDER_UNWRITTEN;
+    const char *const own = (answer == RENDER_NO_PORT) ? s_render.port : EMBED_NULL;
     const char *const path = (answer == RENDER_UNWRITTEN) ? s_render.out : s_render.refused;
-    message_said(s_refusals[answer], output ? EMBED_NULL : path, (answer < RENDER_UNWRITTEN) ? s_render.line : 0u, 1);
+    message_said(s_refusals[answer], output ? own : path, (answer < RENDER_UNWRITTEN) ? s_render.line : 0u, 1);
     return 0;
+}
+
+// a line for each MIDI port of the system, with its id, its name and the ways of its messages
+static void ports_said(void)
+{
+    const embed_u32 count = midi_device_listed(s_ports);
+    if (count == 0u)
+    {
+        message_said("music.port.none", EMBED_NULL, 0u, 0);
+    }
+    for (embed_u32 at = 0u; at < count; at += 1u)
+    {
+        const MidiPort *const port = &s_ports[at];
+        const char *const way = (port->gives != 0u) ? "music.port.gives" : "music.port.takes";
+        char text[(2u * MIDI_PORT_BYTES) + LABEL_MAX_LEN];
+        VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+        mmgr_line_put(&line, port->id);
+        mmgr_line_ch(&line, ' ');
+        mmgr_line_put(&line, port->name);
+        mmgr_line_put(&line, " (");
+        mmgr_line_put(&line, command_line_message(((port->gives & port->takes) != 0u) ? "music.port.both" : way));
+        mmgr_line_ch(&line, ')');
+        line_said(&line, text, 0);
+    }
+}
+
+static void stop_heard(int number)
+{
+    (void)number;
+    music_stopped();
+}
+
+// the command `run` with its words at `args`, where one that is not there is EMBED_NULL
+static int command_run(embed_u32 run, char *const args[RUN_WORDS])
+{
+    s_render = (MusicRender){0};
+    switch (run)
+    {
+    case RUN_PORTS:
+        ports_said();
+        return 1;
+    case RUN_RENDER:
+        s_render = (MusicRender){.song = args[0], .sounds = args[1], .out = args[2]};
+        break;
+    case RUN_MIX:
+        s_render = (MusicRender){.project = args[0], .out = args[1]};
+        break;
+    case RUN_PLAY:
+        s_render = (MusicRender){.project = args[0], .port = args[1]};
+        break;
+    case RUN_LIVE:
+        s_render = (MusicRender){.sounds = args[0], .port = args[1]};
+        break;
+    default:
+        s_render = (MusicRender){.song = args[0], .port = args[1]};
+        break;
+    }
+    if (run >= RUN_PLAY)
+    {
+        // a play that stops by Ctrl-C ends as one that played to its end, and the module at a port gets its keys up
+        (void)platform_signal_handled(PLATFORM_SIGNAL_INTERRUPT, stop_heard);
+        (void)platform_signal_handled(PLATFORM_SIGNAL_TERMINATE, stop_heard);
+    }
+    return answer_said((run == RUN_SEND) ? music_sent(&s_render) : music_rendered(&s_render));
+}
+
+// The command at the word `at`, which is a `--run`, into `run` and its words into `args`. The answer is the count of
+// the words up to the next command, or 0 where they are no command
+static int command_read(int word_count, char **words, int at, embed_u32 *run, char *args[RUN_WORDS])
+{
+    static const struct
+    {
+        const char *word;
+        embed_u32 least;
+        embed_u32 most;
+    } s_runs[RUNS] = {{"render", 3u, 3u}, {"mix", 2u, 2u},  {"play", 1u, 2u},
+                      {"live", 1u, 2u},   {"send", 2u, 2u}, {"ports", 0u, 0u}};
+    if (((at + 1) >= word_count) || !word_is(words[at], "--run"))
+    {
+        return 0;
+    }
+    *run = 0u;
+    while ((*run < RUNS) && !word_is(words[at + 1], s_runs[*run].word))
+    {
+        *run += 1u;
+    }
+    if (*run == RUNS)
+    {
+        return 0;
+    }
+    embed_u32 count = 0u;
+    for (embed_u32 each = 0u; each < RUN_WORDS; each += 1u)
+    {
+        const int next = at + 2 + (int)each;
+        const int own =
+            (count == each) && (count < s_runs[*run].most) && (next < word_count) && !word_is(words[next], "--run");
+        args[each] = own ? words[next] : EMBED_NULL;
+        count += own ? 1u : 0u;
+    }
+    return (count >= s_runs[*run].least) ? (2 + (int)count) : 0;
 }
 
 int program_main(int word_count, char **words)
@@ -195,23 +309,15 @@ int program_main(int word_count, char **words)
     int done = word_count > 1;
     while (done && (at < word_count))
     {
-        // the words after `--run` and the command
-        const int left = word_count - (at + 2);
-        const int runs = (left > 0) && word_is(words[at], "--run");
-        char **const args = words + at + 2;
-        const int song = runs && (left >= RENDER_WORDS) && word_is(words[at + 1], "render");
-        const int plays = runs && word_is(words[at + 1], "play");
-        done = song || plays || (runs && (left >= MIX_WORDS) && word_is(words[at + 1], "mix"));
-        if (done)
+        embed_u32 run = 0u;
+        char *args[RUN_WORDS];
+        const int taken = command_read(word_count, words, at, &run, args);
+        done = taken != 0;
+        if (done && !command_run(run, args))
         {
-            s_render = song ? (MusicRender){.song = args[0], .sounds = args[1], .out = args[2]}
-                            : (MusicRender){.project = args[0], .out = plays ? EMBED_NULL : args[1]};
-            if (!render_run())
-            {
-                return 1;
-            }
-            at += 2 + (song ? RENDER_WORDS : (plays ? PLAY_WORDS : MIX_WORDS));
+            return 1;
         }
+        at += taken;
     }
     if (!done)
     {

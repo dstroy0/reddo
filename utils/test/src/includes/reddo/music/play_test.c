@@ -3,10 +3,13 @@
 // play_test.c: the check of the play of a project, with the check in the place of the output. It takes the frames in
 // calls of many lengths, and they are those of the render in 16 bits. A thread can take them while another one plays.
 //
+// A live instrument plays the notes of a MIDI port, and a song goes out to a port with its messages in their order.
+// Both need a system with MIDI.
+//
 // Frames that come too late are silent, and the play counts them and loses none. A sound past the top stays at the top
 #include "../../../../../../includes/reddo/music/play.h"
 #include "memoria_operor/memoria_operor.h"
-#include "sound_files.h"
+#include "song_files.h"
 
 #define SOUND_FRAMES 6000u
 // more frames than the longest tail needs
@@ -37,6 +40,8 @@ static void files_made(void)
         s_noise[at] = (short)((int)(noise >> 18u) - 8192);
     }
     wave_file("noise.wav", s_noise, SOUND_FRAMES, 0u, 0u);
+    text_file("noise.sfz", "<region> sample=noise.wav pitch_keycenter=60\n");
+    text_file("set.txt", "sounds 1\ntone 1 0 noise.sfz\n");
 }
 
 // The play of the project `text`, and its first frames in s_sound, as the render gives them
@@ -53,7 +58,7 @@ static int begun(const char *text)
                                           (project_played(&s_project, s_sound, MOST_FRAMES) == PROJECT_READ)));
     }
     play_ended(&s_play);
-    return whole && (play_begun(&s_play, &s_project) == PROJECT_READ);
+    return whole && (play_begun(&s_play, &s_project, EMBED_NULL) == PROJECT_READ);
 }
 
 // the `count` frames at `out` against those of the render from the frame `from`. Each is at most 1.5 steps apart
@@ -157,6 +162,101 @@ static void threads_checked(void)
                "a thread takes the frames of a play while another one makes them");
 }
 
+// the id of the port of `device` into `out`
+static const char *port_of(const MidiDevice *device, char *out)
+{
+    VerbaLinea line = mmgr_line_over(out, MIDI_PORT_BYTES);
+    mmgr_line_decimal(&line, device->client, 1u);
+    mmgr_line_put(&line, ":0");
+    (void)mmgr_line_finish(&line);
+    return out;
+}
+
+static MidiDevice s_keys;
+static MidiDevice s_module;
+
+static void live_checked(void)
+{
+    char id[MIDI_PORT_BYTES];
+    char path[PATH_MAX_LEN];
+    play_ended(&s_play);
+    project_ended(&s_project);
+    int right = (project_live(&s_project, file_path("set.txt", path)) == PROJECT_READ) &&
+                midi_device_joined(&s_module, port_of(&s_keys, id), 1) &&
+                (play_begun(&s_play, &s_project, &s_module) == PROJECT_READ);
+    project_arrived(&s_project);
+    const embed_u32 whole = PLAY_LIVE_FRAMES * PLAY_LIVE_SEGMENTS;
+    embed_i32 loud[2] = {0, 0};
+    for (embed_u32 each = 0u; right && (each < 2u); each += 1u)
+    {
+        const MidiMessage note = {.status = 0x90u, .first = 60u, .second = 100u};
+        right = (each == 0u) || midi_device_given(&s_keys, &note);
+        play_filled(&s_play);
+        play_given(&s_play, s_out, whole);
+        for (embed_u32 at = 0u; at < (whole * 2u); at += 1u)
+        {
+            loud[each] |= s_out[at];
+        }
+    }
+    check_that(right && (loud[0] == 0) && (loud[1] != 0) && (s_play.gaps == 0ULL) &&
+                   (EMBED_ATOMIC_LOAD(&s_play.ended) == 0u),
+               "a key of a MIDI port sounds in the next frames of the play, which has no end");
+}
+
+static MusicRender s_sent;
+static embed_u32 s_answer;
+
+static void song_run(void *context)
+{
+    (void)context;
+    s_answer = music_sent(&s_sent);
+}
+
+static void sent_checked(void)
+{
+    // the notes are 48 ticks apart, which are 50 ms. An exclusive message and a tempo are between them
+    static const embed_u8 s_song[] = {0u,    0xc0u, 5u,    0u,    0x90u, 60u,   100u, 48u,   0xf0u, 5u,    0x41u, 0x10u,
+                                      0x42u, 0x12u, 0xf7u, 0u,    0xffu, 0x51u, 3u,   0x07u, 0xa1u, 0x20u, 0u,    0x90u,
+                                      64u,   90u,   48u,   0x80u, 60u,   0u,    0u,   0xffu, 0x2fu, 0u};
+    static const embed_u8 s_wanted[][2] = {{0xc0u, 5u}, {0x90u, 60u}, {0xf0u, 0u}, {0x90u, 64u}, {0x80u, 60u}};
+    char id[MIDI_PORT_BYTES];
+    char path[PATH_MAX_LEN];
+    song_file("sent.mid", s_song, EMBED_SIZEOF(s_song));
+    s_sent = (MusicRender){.song = file_path("sent.mid", path), .port = port_of(&s_keys, id)};
+    PlatformWorker worker;
+    int right = platform_worker_started(&worker, song_run, EMBED_NULL) != 0;
+    embed_u32 count = 0u;
+    embed_u32 ends = 0u;
+    embed_u64 first = 0ULL;
+    embed_u64 last = 0ULL;
+    for (embed_u32 waited = 0u; right && (waited < 1000u) && (ends < 32u); waited += 1u)
+    {
+        MidiMessage message;
+        while (midi_device_taken(&s_keys, &message))
+        {
+            if (count < 5u)
+            {
+                right = right && (message.status == s_wanted[count][0]) &&
+                        ((message.status == 0xf0u) ? ((message.length == 5u) && (message.bytes[4] == 0xf7u))
+                                                   : (message.first == s_wanted[count][1]));
+                first = (count == 1u) ? platform_clock_ns() : first;
+                last = platform_clock_ns();
+                count += 1u;
+                continue;
+            }
+            ends += ((message.status & 0xf0u) == 0xb0u) ? 1u : 0u;
+        }
+        platform_paused(1u);
+    }
+    platform_worker_joined(&worker);
+    check_that(right && (s_answer == PROJECT_READ) && (count == 5u) && (ends == 32u),
+               "a song goes to a MIDI port in its order, and each channel gets its keys up at the end");
+    // the clock of a busy system can be late, and no message is early
+    check_that((last - first) > 90000000ULL, "the messages of a song go out at their times");
+    s_sent.port = "no such port";
+    check_that(music_sent(&s_sent) == RENDER_NO_PORT, "a port that is not there is a refusal");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -168,6 +268,13 @@ int program_main(int word_count, char **words)
     gaps_checked();
     tops_checked();
     threads_checked();
+    if (midi_device_opened(&s_keys) && midi_device_opened(&s_module))
+    {
+        live_checked();
+        sent_checked();
+        midi_device_closed(&s_module);
+        midi_device_closed(&s_keys);
+    }
     play_ended(&s_play);
     project_ended(&s_project);
     return check_ended();

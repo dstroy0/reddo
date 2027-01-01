@@ -10,6 +10,8 @@
 // the bytes of a MIDI file at most
 #define SONG_MOST (256ULL << 20u)
 #define FINER (1LL << MIX_FINER_BITS)
+// the message of a program change, with no channel
+#define MIDI_PROGRAM 0xc0u
 
 // a module for `track`, new and with the sounds of `set`
 static embed_u32 module_made(MusicTrack *track, ToneSet *set)
@@ -23,9 +25,8 @@ static embed_u32 module_made(MusicTrack *track, ToneSet *set)
     return PROJECT_READ;
 }
 
-embed_u32 track_instrument(MusicTrack *track, const char *path, ToneSet *set, embed_u32 channel)
+embed_u32 track_song(MusicTrack *track, const char *path)
 {
-    *track = (MusicTrack){.kind = TRACK_INSTRUMENT, .channel = channel};
     embed_u64 size = 0ULL;
     const embed_u32 read = music_file_read(path, SONG_MOST, 0, &track->text, &size);
     if (read != MUSIC_FILE_READ)
@@ -51,7 +52,58 @@ embed_u32 track_instrument(MusicTrack *track, const char *path, ToneSet *set, em
         return PROJECT_SONG;
     }
     midi_timed(song, SYNTH_RATE);
-    return module_made(track, set);
+    return PROJECT_READ;
+}
+
+embed_u32 track_instrument(MusicTrack *track, const char *path, ToneSet *set, embed_u32 channel)
+{
+    *track = (MusicTrack){.kind = TRACK_INSTRUMENT, .channel = channel};
+    const embed_u32 read = track_song(track, path);
+    return (read == PROJECT_READ) ? module_made(track, set) : read;
+}
+
+// the recordings of the programs that the parts of `track` have now
+static void programs_ahead(MusicTrack *track)
+{
+    Synth *const synth = track->synth;
+    for (embed_u32 each = 0u; each < CANVAS_PARTS; each += 1u)
+    {
+        const embed_u8 *const page = synth->canvas.map[CANVAS_PAGE_PART + each];
+        const embed_u32 file =
+            tones_found(synth->set, (page[CANVAS_RHYTHM] != 0u) ? 1u : 0u, page[CANVAS_PROGRAM], page[CANVAS_BANK]);
+        if (file != TONE_NONE)
+        {
+            tones_ahead(synth->set, file);
+        }
+    }
+}
+
+embed_u32 track_live(MusicTrack *track, ToneSet *set, embed_u32 channel)
+{
+    *track = (MusicTrack){.kind = TRACK_INSTRUMENT, .channel = channel, .live = 1u};
+    const embed_u32 made = module_made(track, set);
+    if (made == PROJECT_READ)
+    {
+        programs_ahead(track);
+    }
+    return made;
+}
+
+void track_message(MusicTrack *track, const MidiMessage *message)
+{
+    const int exclusive = message->status == MIDI_EXCLUSIVE;
+    if (exclusive)
+    {
+        (void)synth_exclusive(track->synth, message->bytes, message->length);
+    }
+    else if ((track->channel == TRACK_EACH_CHANNEL) || ((message->status & 0x0fu) == track->channel))
+    {
+        synth_message(track->synth, message->status, message->first, message->second);
+    }
+    if (exclusive || ((message->status & 0xf0u) == MIDI_PROGRAM))
+    {
+        programs_ahead(track);
+    }
 }
 
 embed_u32 track_audio(MusicTrack *track, const char *path, embed_u64 start)

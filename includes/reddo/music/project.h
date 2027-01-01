@@ -22,7 +22,8 @@
 // A project: its mix, and the track of each channel. `kind` is TRACK_NONE for a channel that it does not have, and
 // `out` is the feed of the output of a channel. Then come the sound sets.
 //
-// A refusal has the path of its file and the line there, 0 for none
+// A refusal has the path of its file and the line there, 0 for none. `live` counts the instruments that a MIDI port
+// plays
 typedef struct
 {
     Mix mix;
@@ -32,6 +33,7 @@ typedef struct
     ToneSet *set[PROJECT_SETS];
     char refused[MUSIC_PATH_BYTES];
     embed_u32 line;
+    embed_u32 live;
 } MusicProject;
 
 // The project at `path` into `project`, which can play then. The answer is a PROJECT_*, and the caller ends the project
@@ -39,6 +41,12 @@ typedef struct
 embed_u32 project_read(MusicProject *project, const char *path);
 // the project with one instrument alone, for the song at `song` and the sound set at `sounds`
 embed_u32 project_plain(MusicProject *project, const char *song, const char *sounds);
+// the project with one instrument that a MIDI port plays, with the sound set at `sounds`
+embed_u32 project_live(MusicProject *project, const char *sounds);
+// the message `message` of a MIDI port into each live instrument, between two calls of project_played
+void project_message(MusicProject *project, const MidiMessage *message);
+// the wait for the recordings that the live instruments need now
+void project_arrived(MusicProject *project);
 // The start of `project`: the frames by which its late work holds it back go away. The answer is that of project_played
 embed_u32 project_started(MusicProject *project);
 // The next `count` frames of `project` into `out`, as mix_played gives them. The answer is PROJECT_READ or

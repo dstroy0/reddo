@@ -329,8 +329,7 @@ static int message_asked(const SoundServer *server, ServerText *text)
     return 0;
 }
 
-// the name of this program into `out` of AUDIO_OUTPUT_BYTES bytes, as the kernel has it
-static void program_named(char *out)
+void sound_program_named(char *out)
 {
     out[0] = '\0';
     const int file = kernel_open("/proc/self/comm", KERNEL_O_RDONLY | KERNEL_O_CLOEXEC, 0);
@@ -387,7 +386,7 @@ static int server_entered(const SoundServer *server, embed_u8 *bytes)
         return 0;
     }
     char name[AUDIO_OUTPUT_BYTES];
-    program_named(name);
+    sound_program_named(name);
     text = message_begun(bytes, SERVER_NAME);
     item_text(&text, name);
     return message_asked(server, &text);
@@ -397,7 +396,7 @@ static int server_entered(const SoundServer *server, embed_u8 *bytes)
 static int stream_made(SoundServer *server, embed_u8 *bytes, const char *id, embed_u32 frames)
 {
     char name[AUDIO_OUTPUT_BYTES];
-    program_named(name);
+    sound_program_named(name);
     ServerText text = message_begun(bytes, SERVER_STREAM);
     item_text(&text, name);
     byte_put(&text, ITEM_SAMPLES);

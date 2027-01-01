@@ -1,0 +1,456 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// linux_midi.c: the MIDI ports of Linux (midi_device.h), which are those of the sequencer of ALSA in the kernel. The
+// layouts and the numbers are those of asequencer.h of Linux, with no library.
+//
+// Each keyboard and each sound module is a client of the sequencer, and so is each program that opens it. A client has
+// ports, and the kernel joins two of them. An event has one size for all messages. An exclusive message has its bytes
+// after its event, and they fill whole events in a read.
+//
+// The kernel hands each event on at once, as no queue has it
+#if defined(__linux__)
+#include "cellularum_laboro/cellularum_laboro.h"
+#include "linux_sound_server.h"
+#include "memoria_operor/memoria_operor.h"
+#include "midi_device.h"
+#include "platform/posix/posix_kernel.h"
+
+#define SEQUENCER_PATH "/dev/snd/seq"
+#define SEQUENCER_NAME_BYTES 64u
+
+// the types of the events that are a message
+#define EVENT_NOTE_ON 6u
+#define EVENT_NOTE_OFF 7u
+#define EVENT_KEY_PRESSURE 8u
+#define EVENT_CONTROL 10u
+#define EVENT_PROGRAM 11u
+#define EVENT_PRESSURE 12u
+#define EVENT_BEND 13u
+#define EVENT_EXCLUSIVE 130u
+// the flag of an event with bytes after it, and the bits of the count of those bytes that are no flag
+#define EVENT_VARIABLE 4u
+#define EVENT_LENGTH 0x3fffffffu
+// the queue of an event that goes on at once, and the client that means each port that joined
+#define QUEUE_DIRECT 253u
+#define CLIENT_JOINED 254u
+// the client of the kernel itself, which has the clock and the news of the ports and no message
+#define CLIENT_SYSTEM 0
+
+// what a port lets another client do: take and give, and join for the one and for the other. The last one is a port of
+// both ways
+#define PORT_GIVES 0x01u
+#define PORT_TAKES 0x02u
+#define PORT_BOTH 0x10u
+#define PORT_JOIN_GIVES 0x20u
+#define PORT_JOIN_TAKES 0x40u
+// the types of the port of a program that plays MIDI
+#define PORT_MIDI 0x02u
+#define PORT_PROGRAM 0x100000u
+#define MIDI_CHANNELS 16
+
+// the middle of a bend, which the kernel has as 0
+#define BEND_MIDDLE 8192
+#define EXCLUSIVE_BEGINS 0xf0u
+#define EXCLUSIVE_ENDS 0xf7u
+
+typedef struct
+{
+    embed_u8 client;
+    embed_u8 port;
+} SequencerPlace;
+
+// An event. `data` is the channel, the key and the velocity of a note, each in a byte. For a controller, it is the
+// channel in a byte, and then the number and the value as words. For an exclusive message, it is the count of its bytes
+typedef struct
+{
+    embed_u8 type;
+    embed_u8 flags;
+    embed_u8 tag;
+    embed_u8 queue;
+    embed_u32 time[2];
+    SequencerPlace from;
+    SequencerPlace to;
+    union {
+        embed_u8 note[12];
+        embed_u32 word[3];
+    } data;
+} SequencerEvent;
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(SequencerEvent) == 28u, "the event of asequencer.h has 28 bytes");
+
+typedef struct
+{
+    int client;
+    int type;
+    char name[SEQUENCER_NAME_BYTES];
+    embed_u32 rest[29];
+} SequencerClient;
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(SequencerClient) == 188u, "the client of asequencer.h has 188 bytes");
+
+typedef struct
+{
+    SequencerPlace place;
+    char name[SEQUENCER_NAME_BYTES];
+    embed_u32 can;
+    embed_u32 type;
+    int channels;
+    int voices[2];
+    int used[2];
+    void *kernel;
+    embed_u32 flags;
+    embed_u8 rest[60];
+} SequencerPort;
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(SequencerPort) == 168u, "the port of asequencer.h has 168 bytes");
+
+typedef struct
+{
+    SequencerPlace from;
+    SequencerPlace to;
+    embed_u32 voices;
+    embed_u32 flags;
+    embed_u32 rest[17];
+} SequencerJoin;
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(SequencerJoin) == 80u, "the join of asequencer.h has 80 bytes");
+
+// what a client throws away: `mode` has the bit 0 for the events that wait for its read
+typedef struct
+{
+    embed_u32 mode;
+    embed_u32 rest[15];
+} SequencerRemove;
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(SequencerRemove) == 64u, "the removal of asequencer.h has 64 bytes");
+
+// The ioctls of the sequencer. Each has a direction, type 'S', a number and the bytes of its argument
+#define SEQUENCER_IOCTL(direction_, number_, type_)                                                                    \
+    (((unsigned long)(direction_) << 30u) | ((unsigned long)EMBED_SIZEOF(type_) << 16u) | (0x53ul << 8u) |             \
+     (unsigned long)(number_))
+#define SEQUENCER_CLIENT SEQUENCER_IOCTL(2u, 0x01u, int)
+#define SEQUENCER_CLIENT_READ SEQUENCER_IOCTL(3u, 0x10u, SequencerClient)
+#define SEQUENCER_CLIENT_SET SEQUENCER_IOCTL(1u, 0x11u, SequencerClient)
+#define SEQUENCER_PORT_MADE SEQUENCER_IOCTL(3u, 0x20u, SequencerPort)
+#define SEQUENCER_JOINED SEQUENCER_IOCTL(1u, 0x30u, SequencerJoin)
+#define SEQUENCER_REMOVED SEQUENCER_IOCTL(1u, 0x4eu, SequencerRemove)
+#define SEQUENCER_CLIENT_NEXT SEQUENCER_IOCTL(3u, 0x51u, SequencerClient)
+#define SEQUENCER_PORT_NEXT SEQUENCER_IOCTL(3u, 0x52u, SequencerPort)
+#define REMOVE_ARRIVED 1u
+
+// a walk over the ports of the system: the client and the port that it is at
+typedef struct
+{
+    int handle;
+    SequencerClient client;
+    SequencerPort port;
+    int inside;
+} PortWalk;
+
+static PortWalk walk_begun(int handle)
+{
+    return (PortWalk){.handle = handle, .client = {.client = -1}};
+}
+
+// The next port of `walk` that another client can join. The answer is 0 after the last one
+static int walk_next(PortWalk *walk)
+{
+    for (;;)
+    {
+        while (walk->inside && (kernel_ioctl(walk->handle, SEQUENCER_PORT_NEXT, &walk->port) >= 0))
+        {
+            if ((walk->port.can & (PORT_JOIN_GIVES | PORT_JOIN_TAKES)) != 0u)
+            {
+                return 1;
+            }
+        }
+        if (kernel_ioctl(walk->handle, SEQUENCER_CLIENT_NEXT, &walk->client) < 0)
+        {
+            return 0;
+        }
+        walk->inside = walk->client.client != CLIENT_SYSTEM;
+        // The number of a client is below 192. The walk of its ports starts at the one after 255, which wraps to 0
+        walk->port = (SequencerPort){.place = {(embed_u8)walk->client.client, 255u}};
+    }
+}
+
+static int walk_gives(const PortWalk *walk)
+{
+    const embed_u32 both = PORT_GIVES | PORT_JOIN_GIVES;
+    return (walk->port.can & both) == both;
+}
+
+static int walk_takes(const PortWalk *walk)
+{
+    const embed_u32 both = PORT_TAKES | PORT_JOIN_TAKES;
+    return (walk->port.can & both) == both;
+}
+
+// the id of the port of `walk` into `out`, its two numbers as aconnect of ALSA has them
+static void walk_id(const PortWalk *walk, char *out)
+{
+    VerbaLinea line = mmgr_line_over(out, MIDI_PORT_BYTES);
+    mmgr_line_decimal(&line, walk->port.place.client, 1u);
+    mmgr_line_ch(&line, ':');
+    mmgr_line_decimal(&line, walk->port.place.port, 1u);
+    (void)mmgr_line_finish(&line);
+}
+
+embed_u32 midi_device_listed(MidiPort *ports)
+{
+    const int handle = kernel_open(SEQUENCER_PATH, KERNEL_O_RDWR | KERNEL_O_CLOEXEC, 0);
+    if (handle < 0)
+    {
+        return 0u;
+    }
+    embed_u32 count = 0u;
+    PortWalk walk = walk_begun(handle);
+    // the client of this call has no port, and thus it is not in its own list
+    while ((count < MIDI_PORTS) && walk_next(&walk))
+    {
+        MidiPort *const port = &ports[count];
+        *port = (MidiPort){.gives = walk_gives(&walk) ? 1u : 0u, .takes = walk_takes(&walk) ? 1u : 0u};
+        walk_id(&walk, port->id);
+        // the name of the kernel has its end inside its bytes
+        (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = port->name, .src = walk.port.name,
+                         .cap = SEQUENCER_NAME_BYTES);
+        count += ((port->gives | port->takes) != 0u) ? 1u : 0u;
+    }
+    (void)kernel_close(handle);
+    return count;
+}
+
+int midi_device_opened(MidiDevice *device)
+{
+    *device = (MidiDevice){.handle = kernel_open(SEQUENCER_PATH, KERNEL_O_RDWR | KERNEL_O_CLOEXEC, 0)};
+    if (device->handle < 0)
+    {
+        return 0;
+    }
+    char name[AUDIO_OUTPUT_BYTES];
+    sound_program_named(name);
+    SequencerClient client = {0};
+    int whole = kernel_ioctl(device->handle, SEQUENCER_CLIENT, &client.client) >= 0;
+    whole = whole && (kernel_ioctl(device->handle, SEQUENCER_CLIENT_READ, &client) >= 0);
+    (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = client.name, .src = name, .cap = SEQUENCER_NAME_BYTES);
+    whole = whole && (kernel_ioctl(device->handle, SEQUENCER_CLIENT_SET, &client) >= 0);
+    // the port gets the number 0, as it is the first one of its client
+    SequencerPort port = {.place = {(embed_u8)client.client, 0u},
+                          .can = PORT_GIVES | PORT_TAKES | PORT_BOTH | PORT_JOIN_GIVES | PORT_JOIN_TAKES,
+                          .type = PORT_MIDI | PORT_PROGRAM,
+                          .channels = MIDI_CHANNELS};
+    (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = port.name, .src = name, .cap = SEQUENCER_NAME_BYTES);
+    whole = whole && (kernel_ioctl(device->handle, SEQUENCER_PORT_MADE, &port) >= 0);
+    // the number of a client is at 0 or above
+    device->client = (embed_u32)client.client;
+    device->open = 1u;
+    if (!whole)
+    {
+        midi_device_closed(device);
+    }
+    return whole;
+}
+
+static int text_same(const char *text, const char *other)
+{
+    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = text, .other = other, .cap = MIDI_PORT_BYTES) != 0;
+}
+
+int midi_device_joined(MidiDevice *device, const char *id, int gives)
+{
+    int joined = 0;
+    const int each = id[0] == '\0';
+    PortWalk walk = walk_begun(device->handle);
+    while ((each || !joined) && walk_next(&walk))
+    {
+        char own[MIDI_PORT_BYTES];
+        walk_id(&walk, own);
+        const int able = gives ? walk_gives(&walk) : walk_takes(&walk);
+        if ((walk.port.place.client == device->client) || !able ||
+            (!each && !text_same(own, id) && !text_same(walk.port.name, id)))
+        {
+            continue;
+        }
+        const SequencerPlace here = {(embed_u8)device->client, 0u};
+        SequencerJoin join = {.from = gives ? walk.port.place : here, .to = gives ? here : walk.port.place};
+        joined = (kernel_ioctl(device->handle, SEQUENCER_JOINED, &join) >= 0) || joined;
+    }
+    return joined;
+}
+
+// The events that wait, read into `device`. An event that does not fit there would stop each later one, and the kernel
+// throws it away with those that wait
+static int events_read(MidiDevice *device)
+{
+    KernelWait wait = {.fd = device->handle, .events = KERNEL_POLLIN};
+    if ((kernel_poll(&wait, 1u, 0) <= 0) || ((wait.revents & KERNEL_POLLIN) == 0))
+    {
+        return 0;
+    }
+    const kernel_ssize got = kernel_read(device->handle, device->read, MIDI_READ_BYTES);
+    device->at = 0u;
+    // a read is at most MIDI_READ_BYTES
+    device->count = (got > 0) ? (embed_u32)got : 0u;
+    if ((got < 0) && (kernel_error_last() == KERNEL_EAGAIN))
+    {
+        SequencerRemove remove = {.mode = REMOVE_ARRIVED};
+        (void)kernel_ioctl(device->handle, SEQUENCER_REMOVED, &remove);
+    }
+    return device->count != 0u;
+}
+
+// the `count` bytes at `bytes` of an exclusive message onto those before them. The answer is 1 where it has its end
+static int exclusive_put(MidiDevice *device, const embed_u8 *bytes, embed_u32 count)
+{
+    if (count == 0u)
+    {
+        return 0;
+    }
+    if (bytes[0] == EXCLUSIVE_BEGINS)
+    {
+        device->held = 0u;
+        device->lost = 0u;
+    }
+    device->lost = ((device->lost != 0u) || (count > (MIDI_EXCLUSIVE_BYTES - device->held))) ? 1u : 0u;
+    if (device->lost == 0u)
+    {
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = device->exclusive + device->held, .src = bytes, .bytes = count);
+        device->held += count;
+    }
+    return (device->lost == 0u) && (bytes[count - 1u] == EXCLUSIVE_ENDS) && (device->exclusive[0] == EXCLUSIVE_BEGINS);
+}
+
+// the low seven bits of `value`, as a byte of a message
+static embed_u8 seven(embed_u32 value)
+{
+    return (embed_u8)(value & 0x7fu);
+}
+
+// the message of a channel that `event` has, into `message`. The answer is 0 for an event of another type
+static int event_told(const SequencerEvent *event, MidiMessage *message)
+{
+    const embed_u8 *const note = event->data.note;
+    const embed_u8 channel = note[0] & 0x0fu;
+    const embed_u32 number = event->data.word[1];
+    const embed_u32 value = event->data.word[2];
+    // the bend of the kernel has a sign, and the sum has its middle at 8192
+    const embed_u32 bend = value + BEND_MIDDLE;
+    switch (event->type)
+    {
+    case EVENT_NOTE_ON:
+        *message = (MidiMessage){.status = 0x90u | channel, .first = seven(note[1]), .second = seven(note[2])};
+        return 1;
+    case EVENT_NOTE_OFF:
+        *message = (MidiMessage){.status = 0x80u | channel, .first = seven(note[1]), .second = seven(note[2])};
+        return 1;
+    case EVENT_KEY_PRESSURE:
+        *message = (MidiMessage){.status = 0xa0u | channel, .first = seven(note[1]), .second = seven(note[2])};
+        return 1;
+    case EVENT_CONTROL:
+        *message = (MidiMessage){.status = 0xb0u | channel, .first = seven(number), .second = seven(value)};
+        return 1;
+    case EVENT_PROGRAM:
+        *message = (MidiMessage){.status = 0xc0u | channel, .first = seven(value)};
+        return 1;
+    case EVENT_PRESSURE:
+        *message = (MidiMessage){.status = 0xd0u | channel, .first = seven(value)};
+        return 1;
+    case EVENT_BEND:
+        *message = (MidiMessage){.status = 0xe0u | channel, .first = seven(bend), .second = seven(bend >> 7u)};
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+int midi_device_taken(MidiDevice *device, MidiMessage *message)
+{
+    while ((device->open != 0u) && ((device->at < device->count) || events_read(device)))
+    {
+        // a read has whole events, and each of them starts at a multiple of 28 bytes
+        SequencerEvent event;
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = &event, .src = device->read + device->at,
+                   .bytes = EMBED_SIZEOF(event));
+        device->at += (embed_u32)EMBED_SIZEOF(event);
+        if ((event.flags & EVENT_VARIABLE) == 0u)
+        {
+            if (event_told(&event, message))
+            {
+                return 1;
+            }
+            continue;
+        }
+        const embed_u32 left = device->count - device->at;
+        const embed_u32 told = event.data.word[0] & EVENT_LENGTH;
+        const embed_u32 count = (told < left) ? told : left;
+        const embed_u8 *const bytes = device->read + device->at;
+        // the bytes fill whole events
+        const embed_u32 size = (embed_u32)EMBED_SIZEOF(event);
+        const embed_u32 filled = ((count + size - 1u) / size) * size;
+        device->at += (filled < left) ? filled : left;
+        if ((event.type == EVENT_EXCLUSIVE) && exclusive_put(device, bytes, count))
+        {
+            *message =
+                (MidiMessage){.status = EXCLUSIVE_BEGINS, .bytes = device->exclusive + 1, .length = device->held - 1u};
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// the event of the message of a channel `message`
+static SequencerEvent event_of(const MidiMessage *message)
+{
+    static const embed_u8 s_types[8] = {EVENT_NOTE_OFF, EVENT_NOTE_ON,  EVENT_KEY_PRESSURE, EVENT_CONTROL,
+                                        EVENT_PROGRAM,  EVENT_PRESSURE, EVENT_BEND,         0u};
+    SequencerEvent event = {
+        .type = s_types[(message->status >> 4u) & 7u], .queue = QUEUE_DIRECT, .to = {CLIENT_JOINED, 0u}};
+    event.data.note[0] = message->status & 0x0fu;
+    if (event.type <= EVENT_KEY_PRESSURE)
+    {
+        event.data.note[1] = message->first;
+        event.data.note[2] = message->second;
+        return event;
+    }
+    event.data.word[1] = (event.type == EVENT_CONTROL) ? message->first : 0u;
+    event.data.word[2] = (event.type == EVENT_CONTROL) ? message->second : message->first;
+    if (event.type == EVENT_BEND)
+    {
+        // a bend below its middle is below 0, as the kernel reads the word with a sign
+        event.data.word[2] = ((embed_u32)message->first | ((embed_u32)message->second << 7u)) - BEND_MIDDLE;
+    }
+    return event;
+}
+
+int midi_device_given(MidiDevice *device, const MidiMessage *message)
+{
+    if ((device->open == 0u) || (message->status < 0x80u) || (message->length >= MIDI_EXCLUSIVE_BYTES))
+    {
+        return 0;
+    }
+    if (message->status != EXCLUSIVE_BEGINS)
+    {
+        const SequencerEvent event = event_of(message);
+        return (event.type != 0u) &&
+               (kernel_write(device->handle, &event, EMBED_SIZEOF(event)) == (kernel_ssize)EMBED_SIZEOF(event));
+    }
+    // the event of an exclusive message, and its bytes right after it
+    embed_u8 bytes[EMBED_SIZEOF(SequencerEvent) + MIDI_EXCLUSIVE_BYTES];
+    SequencerEvent event = {.type = EVENT_EXCLUSIVE,
+                            .flags = EVENT_VARIABLE,
+                            .queue = QUEUE_DIRECT,
+                            .to = {CLIENT_JOINED, 0u},
+                            .data = {.word = {message->length + 1u}}};
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = bytes, .src = &event, .bytes = EMBED_SIZEOF(event));
+    bytes[EMBED_SIZEOF(event)] = EXCLUSIVE_BEGINS;
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = bytes + EMBED_SIZEOF(event) + 1u, .src = message->bytes,
+               .bytes = message->length);
+    const embed_word size = EMBED_SIZEOF(event) + 1u + message->length;
+    // the size is far below 2^31
+    return kernel_write(device->handle, bytes, size) == (kernel_ssize)size;
+}
+
+void midi_device_closed(MidiDevice *device)
+{
+    if (device->open != 0u)
+    {
+        (void)kernel_close(device->handle);
+        device->open = 0u;
+    }
+}
+#endif

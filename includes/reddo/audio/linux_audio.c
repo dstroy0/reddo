@@ -262,8 +262,8 @@ static void linux_audio_run(void *context)
     const int path = device->id[0] == '/';
     int descriptor = path ? linux_audio_prepared(device->id) : -1;
     SoundServer server;
-    if ((descriptor < 0) &&
-        sound_server_opened(&server, path ? "" : device->id, LINUX_AUDIO_BUFFER_FRAMES, &device->stopped))
+    const unsigned int room = (device->frames != 0u) ? device->frames : LINUX_AUDIO_BUFFER_FRAMES;
+    if ((descriptor < 0) && sound_server_opened(&server, path ? "" : device->id, room, &device->stopped))
     {
         linux_audio_served(device, &server);
         return;

@@ -13,7 +13,22 @@
     {
       "label": "music.help.play",
       "command": "--run play",
-      "args": "<project>"
+      "args": "<project> [port]"
+    },
+    {
+      "label": "music.help.live",
+      "command": "--run live",
+      "args": "<sounds> [port]"
+    },
+    {
+      "label": "music.help.send",
+      "command": "--run send",
+      "args": "<song> <port>"
+    },
+    {
+      "label": "music.help.ports",
+      "command": "--run ports",
+      "args": ""
     }
   ],
   "menus": []

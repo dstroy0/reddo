@@ -9,7 +9,7 @@ rpro --run render song.mid sounds.txt song.wav
 ```
 
 `rpro --run mix` renders a project, which has more than one track, and `rpro --run play` plays it on your speakers. See
-[A project](#a-project).
+[A project](#a-project). `rpro --run live` plays the sounds from a keyboard. See [MIDI ports](#midi-ports).
 
 The module takes the controller 84 too, which gives the next note the key that it glides from. Where that key sounds, its
 voice goes on and moves to the new key.
@@ -57,6 +57,7 @@ send 3 20 -9
 | `project 1` | the first line, with the version of the text |
 | `sounds NUMBER FILE` | a sound set, from 1 to 16. Instruments share it by its number |
 | `instrument CHANNEL SONG SOUNDS [MIDI-CHANNEL]` | a MIDI file with a sound module of its own, for one MIDI channel or for all |
+| `live CHANNEL SOUNDS [MIDI-CHANNEL]` | a sound module that a MIDI keyboard plays, for one MIDI channel or for all |
 | `audio CHANNEL FILE [SECONDS]` | a FLAC file or a WAV file of 48000 Hz, and where it starts |
 | `group CHANNEL` | a channel that plays what comes in |
 | `reverb CHANNEL TYPE` | `room1`, `room2`, `room3`, `hall1`, `hall2`, `plate`, `delay` or `panning-delay` |
@@ -72,6 +73,33 @@ line that makes it. A `sounds` line comes before its instruments. The channels c
 
 The mixer works in whole numbers, and the channels of a project share the processors. The same project gives the same
 bytes on each system, for each count of processors.
+
+## MIDI ports
+
+```sh
+rpro --run ports
+rpro --run live sounds.txt
+rpro --run live sounds.txt "My Keyboard"
+rpro --run send song.mid "My Sound Module"
+```
+
+`ports` lists the MIDI ports of the system, each with its number and its name. A command takes the one or the other.
+
+`live` is the sound module under your hands. It listens to each keyboard, or to the port that you name. A key sounds
+after about 20 milliseconds. The module takes 16 parts, a program change, the controllers and the exclusive messages.
+Ctrl-C ends it.
+
+At a program change, `rpro` loads each recording of the new program, up to 768 MB in all. In a larger set, the other ones
+load at their first note, and that note can come late.
+
+`play` takes a port too, for a project with `live` lines. The songs of the project and your keys then sound together, up
+to Ctrl-C. A file of `mix` has no sound of a `live` line.
+
+`send` gives a MIDI file to a sound module at a port, at the times of the song. At the end and at Ctrl-C, each channel
+gets its pedal and its keys up.
+
+Another program can join the port of `rpro` too, such as `aconnect` and `aplaymidi` on Linux. The ports work on Linux up
+to now. On Windows and macOS the list is empty.
 
 ## The sounds
 

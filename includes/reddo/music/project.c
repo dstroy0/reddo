@@ -16,16 +16,17 @@
 #define PROJECT_WORD_AUDIO 3u
 #define PROJECT_WORD_REVERB 4u
 #define PROJECT_WORD_CHORUS 5u
-#define PROJECT_WORD_GROUP 6u
-#define PROJECT_WORD_LEVEL 7u
-#define PROJECT_WORD_PAN 8u
-#define PROJECT_WORD_MUTE 9u
-#define PROJECT_WORD_SOLO 10u
-#define PROJECT_WORD_PHASE 11u
-#define PROJECT_WORD_OUT 12u
-#define PROJECT_WORD_SEND 13u
-#define PROJECT_WORD_PRE 14u
-#define PROJECT_WORD_NOTE 15u
+#define PROJECT_WORD_LIVE 6u
+#define PROJECT_WORD_GROUP 7u
+#define PROJECT_WORD_LEVEL 8u
+#define PROJECT_WORD_PAN 9u
+#define PROJECT_WORD_MUTE 10u
+#define PROJECT_WORD_SOLO 11u
+#define PROJECT_WORD_PHASE 12u
+#define PROJECT_WORD_OUT 13u
+#define PROJECT_WORD_SEND 14u
+#define PROJECT_WORD_PRE 15u
+#define PROJECT_WORD_NOTE 16u
 
 // the least and the most level, in 1/100 dB, and the last second that a recording can start at
 #define LEVEL_LEAST (-14400)
@@ -153,6 +154,24 @@ static embed_u32 instrument_read(ProjectRead *read, embed_u32 channel, const Sta
                                                     (count == 5u) ? ((embed_u32)from - 1u) : TRACK_EACH_CHANNEL);
 }
 
+// the line `live CHANNEL SOUNDS [MIDI CHANNEL]`, whose channel is free
+static embed_u32 live_read(ProjectRead *read, embed_u32 channel, const StatementWord *words, embed_u32 count)
+{
+    embed_i32 place = 0;
+    embed_i32 from = 0;
+    if (((count != 3u) && (count != 4u)) || !music_number(words[2], 1, (embed_i32)PROJECT_SETS, 1, &place) ||
+        (read->project->set[place - 1] == EMBED_NULL) || ((count == 4u) && !music_number(words[3], 1, 16, 1, &from)))
+    {
+        return PROJECT_LINE;
+    }
+    MusicTrack *const track = channel_made(read->project, channel, TRACK_INSTRUMENT);
+    read->project->live += 1u;
+    return (track == EMBED_NULL) ? PROJECT_NO_CELL
+                                 : track_live(track, read->project->set[place - 1],
+                                              // the channels of MIDI count from 1 in the text
+                                              (count == 4u) ? ((embed_u32)from - 1u) : TRACK_EACH_CHANNEL);
+}
+
 // the line `audio CHANNEL FILE [SECONDS]`, whose channel is free
 static embed_u32 audio_read(ProjectRead *read, embed_u32 channel, const StatementWord *words, embed_u32 count)
 {
@@ -200,6 +219,8 @@ static embed_u32 line_made(ProjectRead *read, embed_u32 code, const StatementWor
     {
     case PROJECT_WORD_INSTRUMENT:
         return instrument_read(read, channel, words, count);
+    case PROJECT_WORD_LIVE:
+        return live_read(read, channel, words, count);
     case PROJECT_WORD_AUDIO:
         return audio_read(read, channel, words, count);
     case PROJECT_WORD_REVERB:
@@ -369,6 +390,43 @@ embed_u32 project_plain(MusicProject *project, const char *song, const char *sou
 embed_u32 project_played(MusicProject *project, embed_i32 *out, embed_u32 count)
 {
     return (mix_played(&project->mix, out, count) == MIX_READY) ? PROJECT_READ : PROJECT_NO_CELL;
+}
+
+embed_u32 project_live(MusicProject *project, const char *sounds)
+{
+    project_begun(project);
+    MusicTrack *const track = channel_made(project, 1u, TRACK_INSTRUMENT);
+    if (track == EMBED_NULL)
+    {
+        return PROJECT_NO_CELL;
+    }
+    embed_u32 answer = set_made(project, 0u, sounds);
+    answer = (answer == PROJECT_READ) ? track_live(track, project->set[0], TRACK_EACH_CHANNEL) : answer;
+    project->live = 1u;
+    return (answer == PROJECT_READ) ? project_ready(project) : answer;
+}
+
+void project_message(MusicProject *project, const MidiMessage *message)
+{
+    for (embed_u32 at = 1u; at < project->mix.channels; at += 1u)
+    {
+        MusicTrack *const track = project->track[at];
+        if ((track != EMBED_NULL) && (track->live != 0u))
+        {
+            track_message(track, message);
+        }
+    }
+}
+
+void project_arrived(MusicProject *project)
+{
+    for (embed_u32 at = 0u; at < PROJECT_SETS; at += 1u)
+    {
+        if (project->set[at] != EMBED_NULL)
+        {
+            tones_arrived(project->set[at]);
+        }
+    }
 }
 
 embed_u32 project_started(MusicProject *project)

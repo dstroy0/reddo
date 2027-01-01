@@ -1,0 +1,70 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// midi_device.h: the MIDI ports of the system, such as those of a keyboard or of a sound module. A program takes the
+// messages of some ports and gives messages to others.
+//
+// Linux has the sequencer of its kernel (linux_midi.c). Another system has no body yet, and it has no port there
+// (midi_device.c)
+#ifndef MIDI_DEVICE_H
+#define MIDI_DEVICE_H
+#include "embed_types.h"
+
+// the ports of a list at most, and the bytes of the id and of the name of a port, their ends among them
+#define MIDI_PORTS 64u
+#define MIDI_PORT_BYTES 128u
+// The bytes of one read, and those of an exclusive message at most. A longer one does not arrive
+#define MIDI_READ_BYTES 8192u
+#define MIDI_EXCLUSIVE_BYTES 4096u
+
+// A port of the system: its id, and its name for a person. `gives` is 1 for a port with messages to take, and `takes`
+// is 1 for a port that messages go to
+typedef struct
+{
+    char id[MIDI_PORT_BYTES];
+    char name[MIDI_PORT_BYTES];
+    embed_u32 gives;
+    embed_u32 takes;
+} MidiPort;
+
+// A message: that of a channel, with its status and its two bytes, or an exclusive one with the status f0. `bytes` has
+// the `length` bytes of an exclusive message after the f0, up to its f7, and they stay there until the next take
+typedef struct
+{
+    embed_u8 status;
+    embed_u8 first;
+    embed_u8 second;
+    const embed_u8 *bytes;
+    embed_u32 length;
+} MidiMessage;
+
+// The program as a client of the system, all zeros before its open. `read` has the bytes of the last read, `count` of
+// them, and `at` is the next one. `exclusive` has the exclusive message that arrives, in pieces where it is long.
+// `held` is its bytes up to now, and `lost` is 1 for one that is too long
+typedef struct
+{
+    int handle;
+    embed_u32 open;
+    embed_u32 client;
+    embed_u32 at;
+    embed_u32 count;
+    embed_u32 held;
+    embed_u32 lost;
+    embed_u8 exclusive[MIDI_EXCLUSIVE_BYTES];
+    _Alignas(8) embed_u8 read[MIDI_READ_BYTES];
+} MidiDevice;
+
+// The ports of the system into `ports`, MIDI_PORTS at most, without those of this call. The answer is their count
+embed_u32 midi_device_listed(MidiPort *ports);
+// `device` opened as a client with one port, whose name is that of the program. Another program can join that port too.
+// The answer is 0 on a system with no MIDI
+int midi_device_opened(MidiDevice *device);
+// The port `id`, which is an id or a name, joined to `device`. `gives` is 1 to take the messages of the port, and 0 to
+// give it those of the device. With an empty id, each port that gives messages joins. The answer is 0 for no such port
+int midi_device_joined(MidiDevice *device, const char *id, int gives);
+// the next message that arrived into `message`, with no wait. The answer is 0 where none is there
+int midi_device_taken(MidiDevice *device, MidiMessage *message);
+// `message` to each port that takes from `device`. The answer is 0 where the system refuses it
+int midi_device_given(MidiDevice *device, const MidiMessage *message);
+void midi_device_closed(MidiDevice *device);
+
+#endif

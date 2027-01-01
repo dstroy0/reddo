@@ -14,10 +14,15 @@
 #define RENDER_UNWRITTEN PROJECT_ANSWERS
 #define RENDER_NO_OUTPUT (PROJECT_ANSWERS + 1u)
 #define RENDER_OUTPUT_LOST (PROJECT_ANSWERS + 2u)
+// the system has no MIDI, or it has no port of that name
+#define RENDER_NO_MIDI (PROJECT_ANSWERS + 3u)
+#define RENDER_NO_PORT (PROJECT_ANSWERS + 4u)
+#define RENDER_ANSWERS (PROJECT_ANSWERS + 5u)
 
-// A render: the path of the project, or EMBED_NULL with those of the song and of the sound set. Then the path of the
-// WAV file, or EMBED_NULL for a play on the output of the system. After it, the path and the line of the text that
-// refused, with the line 0 for none.
+// A render: the path of the project, or EMBED_NULL with those of the song and of the sound set. A sound set with no
+// song is an instrument that a MIDI port plays. `port` is the id or the name of that port, or EMBED_NULL. Then the path
+// of the WAV file, or EMBED_NULL for a play on the output of the system. After it, the path and the line of the text
+// that refused, with the line 0 for none.
 //
 // Then the frames of the file and the largest sample before the sound came down, where 2^23 is the top. `absent` is
 // that of all modules, and `other_port` counts the events of a port past the first.
@@ -28,6 +33,7 @@ typedef struct
     const char *project;
     const char *song;
     const char *sounds;
+    const char *port;
     const char *out;
     char refused[MUSIC_PATH_BYTES];
     embed_u32 line;
@@ -41,5 +47,11 @@ typedef struct
 
 // the sound of `render` into its WAV file or on the output. The answer is a PROJECT_* or a RENDER_*
 embed_u32 music_rendered(MusicRender *render);
+// The song of `render` to its MIDI port, at the times of the song. The answer is a PROJECT_* or a RENDER_*
+embed_u32 music_sent(MusicRender *render);
+// The end of a play, and of a song that goes to a port. The handler of a signal can make this call. music_stops is 1
+// from then on
+void music_stopped(void);
+int music_stops(void);
 
 #endif

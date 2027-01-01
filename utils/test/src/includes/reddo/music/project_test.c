@@ -169,6 +169,35 @@ static void plays_checked(void)
     check_that(right, "the play and the render of a project are the same samples");
 }
 
+// A live instrument takes the messages of a song at its start, and it gives the samples of that song
+static void live_checked(void)
+{
+    static const embed_u8 s_held[] = {0u,    0xc1u, 1u,  0u, 0x91u, 60u, 100u, 0u,    0xb1u, 10u,   20u,   0u,
+                                      0x91u, 67u,   90u, 0u, 0x92u, 50u, 90u,  0x9eu, 0u,    0xffu, 0x2fu, 0u};
+    static const embed_u8 s_messages[][3] = {
+        {0xc1u, 1u, 0u}, {0x91u, 60u, 100u}, {0xb1u, 10u, 20u}, {0x91u, 67u, 90u}, {0x92u, 50u, 90u}};
+    song_file("held.mid", s_held, EMBED_SIZEOF(s_held));
+    int right = (project_text("project 1\nsounds 1 set.txt\ninstrument 4 held.mid 1 2\n") == PROJECT_READ) &&
+                played(s_again, 0u);
+    right = right &&
+            (project_text("project 1\nsounds 1 set.txt\nlive 4 1 2\naudio 5 noise.wav\nmute 5\n") == PROJECT_READ) &&
+            (s_project.live == 1u);
+    project_arrived(&s_project);
+    for (embed_u32 at = 0u; at < (EMBED_SIZEOF(s_messages) / 3u); at += 1u)
+    {
+        const MidiMessage message = {
+            .status = s_messages[at][0], .first = s_messages[at][1], .second = s_messages[at][2]};
+        project_message(&s_project, &message);
+    }
+    right = right && played(s_out, 0u) && same();
+    embed_i32 loud = 0;
+    for (embed_u32 at = 0u; at < (PLAY_FRAMES * 2u); at += 1u)
+    {
+        loud |= s_out[at];
+    }
+    check_that(right && (loud != 0), "a live instrument gives the samples of a song with the same messages");
+}
+
 static void instruments_checked(void)
 {
     char path[2][PATH_MAX_LEN];
@@ -218,6 +247,10 @@ static void refusals_checked(void)
         "send 1 0 0 post\n",
         "instrument 2 song.mid 2\n",
         "instrument 2 song.mid 1 17\n",
+        "live 2\n",
+        "live 2 2\n",
+        "live 2 1 17\n",
+        "live 1 1\n",
         "mute\n",
         "noise 1\n",
         "project 1\n",
@@ -266,6 +299,7 @@ int program_main(int word_count, char **words)
     effects_checked();
     plays_checked();
     instruments_checked();
+    live_checked();
     refusals_checked();
     project_ended(&s_project);
     return check_ended();
