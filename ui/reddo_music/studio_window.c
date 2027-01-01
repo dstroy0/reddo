@@ -456,7 +456,11 @@ int studio_window_ran(void)
     at->held = STUDIO_NONE;
     at->steps = (StudioSteps){.struck = STUDIO_NONE, .size = STEP_SIZE, .length = STEP_LENGTH, .fits = 1};
     at->piano = (StudioPiano){.octave = PIANO_OCTAVE, .velocity = PIANO_VELOCITY, .pointed = STUDIO_NONE};
-    at->session.tempos = (at->session.tempos != 0u) ? at->session.tempos : tempos_read(EMBED_NULL, at->session.tempo);
+    if (at->session.time.tempos == 0u)
+    {
+        at->session.time.tempos = tempos_read(EMBED_NULL, at->session.time.tempo);
+        at->session.time.meters = meters_read(EMBED_NULL, at->session.time.meter);
+    }
     session_clicked(&at->session, EMBED_CALL(saved_setting.on, SavedSettingCfg, .key = STUDIO_CLICKS_KEY) ? 1u : 0u);
     at->counts = EMBED_CALL(saved_setting.on, SavedSettingCfg, .key = STUDIO_COUNTS_KEY) != 0;
     studio_shadows_begun(at);

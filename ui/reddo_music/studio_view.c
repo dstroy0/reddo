@@ -22,10 +22,10 @@
 #define MIXER_LEAST 150
 #define EVENTS_LEAST 90
 #define TIME_WIDE 130
+#define METER_WIDE 60
 // the least pixels between two lines of the ruler, and between two of its numbers
 #define LINE_LEAST 12
 #define NUMBER_LEAST 56
-#define BAR_QUARTERS 4u
 // a fader has 0 dB at 3/4 of its height, and its foot is silence
 #define FADER_ZERO 4
 #define FADER_LEAST (-6000)
@@ -295,16 +295,16 @@ static void row_drawn(Studio *at, unsigned int track, Rect row)
 
 // ---- the ruler ----
 
-static void place_put(VerbaLinea *line, embed_u64 quarters)
+static void place_put(const Studio *at, VerbaLinea *line, embed_u64 quarters)
 {
-    const embed_u64 whole = quarters / STUDIO_QUARTER;
+    const MusicPlace place = studio_place(at, quarters);
     // a song has far fewer bars than 32 bits count
-    mmgr_line_decimal(line, (unsigned int)(whole / BAR_QUARTERS) + 1u, 1u);
+    mmgr_line_decimal(line, (unsigned int)place.bar + 1u, 1u);
     mmgr_line_ch(line, '.');
-    mmgr_line_decimal(line, (unsigned int)(whole % BAR_QUARTERS) + 1u, 1u);
+    mmgr_line_decimal(line, place.beat + 1u, 1u);
     mmgr_line_ch(line, '.');
-    // the sixteenth in the quarter, and the ticks of 120 in it
-    mmgr_line_decimal(line, (unsigned int)((quarters % STUDIO_QUARTER) / (STUDIO_QUARTER / 4u)) + 1u, 1u);
+    // the sixteenth in the beat
+    mmgr_line_decimal(line, (place.part / (STUDIO_QUARTER / 4u)) + 1u, 1u);
 }
 
 // the lines of the bars over the events, and their numbers in the ruler. Far out, each line is 2, 4 or more bars
@@ -322,9 +322,9 @@ static void ruler_drawn(Studio *at)
                         at->cycles ? palette->signal : palette->selection);
     }
     const embed_u64 end = at->from + ((embed_u64)events.width * at->zoom);
-    const embed_u64 bar = (embed_u64)BAR_QUARTERS * STUDIO_QUARTER;
-    const embed_u64 first = studio_quarters(at, at->from) / bar;
-    const embed_u64 wide = (studio_frame(at, (first + 1ULL) * bar) - studio_frame(at, first * bar)) / at->zoom;
+    const embed_u64 first = studio_place(at, studio_quarters(at, at->from)).bar;
+    const embed_u64 wide =
+        (studio_frame(at, studio_bar(at, first + 1ULL)) - studio_frame(at, studio_bar(at, first))) / at->zoom;
     embed_u64 step = 1ULL;
     while (((wide * step) < (embed_u64)reddo_shell_paged(LINE_LEAST)) && (step < (1ULL << 20u)))
     {
@@ -337,7 +337,7 @@ static void ruler_drawn(Studio *at)
     }
     for (embed_u64 each = first - (first % step);; each += step)
     {
-        const embed_u64 frame = studio_frame(at, each * bar);
+        const embed_u64 frame = studio_frame(at, studio_bar(at, each));
         if (frame >= end)
         {
             break;
@@ -523,7 +523,8 @@ static void transport_drawn(Studio *at)
     reddo_shell_box(bar, bar, palette->surface);
     reddo_shell_box((Rect){bar.x, bar.y, bar.width, 1}, bar, palette->line);
     const int buttons = (int)at->layout.transports * (side + (pad / 2));
-    int x = bar.x + ((bar.width - buttons - (2 * wide)) / 2);
+    const int signed_wide = reddo_shell_paged(METER_WIDE);
+    int x = bar.x + ((bar.width - buttons - (2 * wide) - signed_wide) / 2);
     x = (x < (bar.x + pad)) ? (bar.x + pad) : x;
     for (unsigned int each = 0u; each < at->layout.transports; each += 1u)
     {
@@ -533,7 +534,8 @@ static void transport_drawn(Studio *at)
     const embed_u64 place = session_place(&at->session);
     char text[LABEL_MAX_LEN];
     VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    place_put(&line, (at->session.read != 0u) ? studio_quarters(at, place) : 0ULL);
+    const embed_u64 quarters = (at->session.read != 0u) ? studio_quarters(at, place) : 0ULL;
+    place_put(at, &line, quarters);
     (void)mmgr_line_finish(&line);
     reddo_shell_text((Rect){x + (2 * pad), bar.y, wide, bar.height}, TEXT_TIME, text, palette->text, bar);
     line = mmgr_line_over(text, EMBED_SIZEOF(text));
@@ -546,6 +548,15 @@ static void transport_drawn(Studio *at)
     mmgr_line_decimal(&line, (unsigned int)(tenths % 10ULL), 1u);
     (void)mmgr_line_finish(&line);
     reddo_shell_text((Rect){x + wide + (2 * pad), bar.y, wide, bar.height}, TEXT_TIME, text, palette->text_2, bar);
+    // the time signature at the place
+    const MusicMeter *const meter = studio_meter(at, quarters);
+    line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_decimal(&line, meter->beats, 1u);
+    mmgr_line_ch(&line, '/');
+    mmgr_line_decimal(&line, (4u * STUDIO_QUARTER) / meter->parts, 1u);
+    (void)mmgr_line_finish(&line);
+    reddo_shell_text((Rect){x + (2 * wide) + (2 * pad), bar.y, signed_wide, bar.height}, TEXT_TIME, text,
+                     palette->text_2, bar);
 }
 
 // ---- the whole ----

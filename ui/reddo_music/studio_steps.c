@@ -4,7 +4,8 @@
 // and a column for each step. It shows the notes of the instrument chosen, from its MIDI file. A press puts a
 // note there or takes it out.
 //
-// The steps count in the ticks of the file, and a bar has four quarter notes as in the ruler. A step with an odd number
+// The steps count in the ticks of the file, and the bars are those of the ruler. A bar of 7/8 can end inside of a long
+// step, and the next bar then begins at that step. A step with an odd number
 // comes later by the swing, at most by a third of a step. Thus each note goes to the column that is the nearest
 #include "studio.h"
 
@@ -30,7 +31,8 @@
 // the least pixels of a step, which give the count of the bars on show, and that count at most
 #define STEP_WIDE 26
 #define BARS_MOST 4u
-#define BAR_QUARTERS 4u
+// the quarter notes of a whole note, which the size of a step is a part of
+#define WHOLE_QUARTERS 4u
 #define OCTAVE 12u
 // a bit for each black key of an octave
 #define BLACKS 0x54au
@@ -41,10 +43,19 @@
 // the pixels of a drag that change the velocity of a note, and do not take it out
 #define DRAG_LEAST 3
 
-// the bars on show, and the steps of them
+// the step where the bar `bar` begins
+static embed_u32 bar_step(const Studio *at, embed_u64 bar)
+{
+    // a song has less than 2^32 steps
+    return (embed_u32)(studio_bar(at, bar) * at->steps.size / STUDIO_QUARTER);
+}
+
+// the bars on show, from the first one on
 static embed_u32 bars_shown(const Studio *at, int width)
 {
-    const int wide = reddo_shell_paged(STEP_WIDE) * (int)(BAR_QUARTERS * at->steps.size);
+    const embed_u32 steps = bar_step(at, at->steps.bar + 1ULL) - bar_step(at, at->steps.bar);
+    // a bar has 255 quarter notes of 8 steps at most
+    const int wide = reddo_shell_paged(STEP_WIDE) * (int)((steps != 0u) ? steps : 1u);
     embed_u32 bars = 1u;
     while ((bars < BARS_MOST) && ((wide * (int)(bars * 2u)) <= width))
     {
@@ -270,7 +281,7 @@ int studio_step_turned(Studio *at, embed_u32 key, embed_u32 column, embed_u32 ve
 int studio_step_rect(const Studio *at, embed_u32 key, embed_u32 column, Rect *rect_out)
 {
     const StudioSteps *const steps = &at->steps;
-    const embed_u32 first = steps->bar * BAR_QUARTERS * steps->size;
+    const embed_u32 first = bar_step(at, steps->bar);
     // a key and a row are small numbers
     const int row = steps->top - (int)key;
     const int names = column == STUDIO_NONE;
@@ -337,7 +348,7 @@ static void head_drawn(Studio *at, Rect head)
     x = dial_drawn(at, head, x, "music.steps.bar", value_put(value, EMBED_NULL, steps->bar + 1u, EMBED_NULL),
                    s_buttons[0]);
     x = dial_drawn(at, head, x, "music.steps.size",
-                   value_put(value, "music.unit.part", steps->size * BAR_QUARTERS, EMBED_NULL), s_buttons[1]);
+                   value_put(value, "music.unit.part", steps->size * WHOLE_QUARTERS, EMBED_NULL), s_buttons[1]);
     x = dial_drawn(at, head, x, "music.steps.length", value_put(value, EMBED_NULL, steps->length, "music.unit.percent"),
                    s_buttons[2]);
     (void)dial_drawn(at, head, x, "music.steps.swing", value_put(value, EMBED_NULL, steps->swing, "music.unit.percent"),
@@ -387,7 +398,7 @@ static void rows_drawn(const Studio *at, Rect keys, int drums)
 {
     const Palette *const palette = reddo_shell()->palette;
     const StudioSteps *const steps = &at->steps;
-    const embed_u32 first = steps->bar * BAR_QUARTERS * steps->size;
+    const embed_u32 first = bar_step(at, steps->bar);
     for (int row = 0; row < steps->rows; row += 1)
     {
         // the top is at the count of the rows or above
@@ -408,7 +419,7 @@ static void rows_drawn(const Studio *at, Rect keys, int drums)
             {
                 break;
             }
-            const int beat = ((column / steps->size) & 1u) != 0u;
+            const int beat = (studio_place(at, (embed_u64)column * STUDIO_QUARTER / steps->size).all & 1ULL) != 0ULL;
             const Color color = (column == steps->column)
                                     ? palette->side_menu_on
                                     : (black ? palette->deep : (beat ? palette->side_background : palette->surface));
@@ -422,10 +433,22 @@ static void beats_drawn(const Studio *at, Rect beats)
 {
     const Palette *const palette = reddo_shell()->palette;
     const StudioSteps *const steps = &at->steps;
-    const embed_u32 first = steps->bar * BAR_QUARTERS * steps->size;
-    for (embed_u32 column = first; column < (first + steps->columns); column += steps->size)
+    const embed_u32 first = bar_step(at, steps->bar);
+    embed_u64 beat = studio_place(at, studio_bar(at, steps->bar)).all;
+    embed_u32 drawn = STUDIO_NONE;
+    for (embed_u32 column = first; column < (first + steps->columns); beat += 1ULL)
     {
-        const embed_u32 beat = column / steps->size;
+        const embed_u64 quarters = meter_beat(at->session.time.meter, at->session.time.meters, beat);
+        const MusicPlace place = studio_place(at, quarters);
+        // a song has less than 2^32 steps
+        column = (embed_u32)(quarters * steps->size / STUDIO_QUARTER);
+        // A step longer than a beat has one number, and that is the bar where one begins in the step
+        const int bars = (place.beat != 0u) && (bar_step(at, place.bar + 1ULL) == column);
+        if (bars || (column == drawn) || (column >= (first + steps->columns)))
+        {
+            continue;
+        }
+        drawn = column;
         Rect cell;
         // the row at the top is on show where any row is
         if (!studio_step_rect(at, (embed_u32)steps->top, column, &cell))
@@ -434,12 +457,12 @@ static void beats_drawn(const Studio *at, Rect beats)
         }
         char name[STUDIO_NAME];
         VerbaLinea text = mmgr_line_over(name, EMBED_SIZEOF(name));
-        mmgr_line_decimal(&text, (beat / BAR_QUARTERS) + 1u, 1u);
+        mmgr_line_decimal(&text, (unsigned int)place.bar + 1u, 1u);
         mmgr_line_ch(&text, '.');
-        mmgr_line_decimal(&text, (beat % BAR_QUARTERS) + 1u, 1u);
+        mmgr_line_decimal(&text, place.beat + 1u, 1u);
         (void)mmgr_line_finish(&text);
         reddo_shell_text((Rect){cell.x + reddo_shell_paged(2), beats.y, cell.width * 4, beats.height}, TEXT_SMALL, name,
-                         ((beat % BAR_QUARTERS) == 0u) ? palette->text : palette->text_3, beats);
+                         (place.beat == 0u) ? palette->text : palette->text_3, beats);
     }
 }
 
@@ -450,7 +473,7 @@ static void notes_drawn(const Studio *at)
     const StudioSteps *const steps = &at->steps;
     const Color color = studio_track_color(studio_track_of(at, at->channel));
     const embed_u64 division = at->session.song[at->channel].division;
-    const embed_u64 from = (embed_u64)steps->bar * BAR_QUARTERS * division;
+    const embed_u64 from = (embed_u64)bar_step(at, steps->bar) * division / steps->size;
     const embed_u64 wide = (embed_u64)steps->columns * division / steps->size;
     const int tall = reddo_shell_paged(ROW_TALL);
     for (embed_u32 each = 0u; each < steps->count; each += 1u)
@@ -505,7 +528,8 @@ void studio_steps_drawn(Studio *at, Rect room)
     const Rect cells = {room.x + wide, room.y + head + beats, room.width - wide, room.height - head - beats};
     steps->cells = cells;
     steps->names = wide;
-    steps->columns = bars_shown(at, cells.width) * BAR_QUARTERS * steps->size;
+    steps->columns = bar_step(at, (embed_u64)steps->bar + bars_shown(at, cells.width)) - bar_step(at, steps->bar);
+    steps->columns = (steps->columns != 0u) ? steps->columns : 1u;
     const int rows = cells.height / reddo_shell_paged(ROW_TALL);
     steps->rows = (rows < (int)STUDIO_KEYS) ? rows : (int)STUDIO_KEYS;
     if (steps->fits)
@@ -537,10 +561,10 @@ int studio_steps_played(Studio *at)
     const embed_u64 quarters = studio_quarters(at, session_place(&at->session));
     // a song has less than 2^32 steps
     const embed_u32 column = (embed_u32)(quarters * steps->size / STUDIO_QUARTER);
-    const embed_u32 bar = column / (BAR_QUARTERS * steps->size);
+    const embed_u32 bar = (embed_u32)studio_place(at, quarters).bar;
     const embed_u32 before = steps->column;
     steps->column = column;
-    const embed_u32 first = steps->bar * BAR_QUARTERS * steps->size;
+    const embed_u32 first = bar_step(at, steps->bar);
     if (at->follows && (at->session.rolls != 0u) && (at->held != SPOT_STEPS) && (steps->columns != 0u) &&
         ((column < first) || (column >= (first + steps->columns))))
     {
@@ -562,7 +586,7 @@ static int step_pointed(const Studio *at, const Input *input, embed_u32 *key_out
     }
     // the place is inside the steps
     *key_out = (embed_u32)(steps->top - row);
-    *column_out = (steps->bar * BAR_QUARTERS * steps->size) +
+    *column_out = bar_step(at, steps->bar) +
                   ((embed_u32)(input->x - steps->cells.x) * steps->columns / (embed_u32)steps->cells.width);
     return 1;
 }

@@ -13,9 +13,10 @@ import time
 
 import reddo_door
 
-# the beats of a bar, and the most frames that one command goes forward
-BEATS = 4
+# the most frames that one command goes forward
 JUMP = 10
+# the milliseconds that the song goes before the scene
+EARLY = 500
 # the time that the song has to start, in seconds
 START_SECONDS = 5
 
@@ -42,8 +43,8 @@ def started(scene, song, bar, rate):
     frame = song.run("beats", bar, 1, rate)[0]
     # with a rate of 1000, the frame of a scene is a millisecond
     due = song.run("beats", bar, 1, 1000)[0]
-    # The output of the sound takes some time to open. Thus the song starts a beat early, and the scene waits for the
-    # bar. The bar 1 has no beat before it, and there the scene waits at a frame 0.2 s later
+    # The output of the sound takes some time to open. Thus the song starts early, and the scene waits for the bar. The
+    # bar 1 has no time before it, and there the scene waits at a frame 0.2 s later
     if bar == 1:
         frame += rate // 5
         due += (rate // 5) * 1000 // rate
@@ -52,10 +53,7 @@ def started(scene, song, bar, rate):
         scene.run("frames-forward")
     for _ in range(frame % JUMP):
         scene.run("next-frame")
-    if bar > 1:
-        song.run("locate-beat", bar - 1, BEATS)
-    else:
-        song.run("locate-beat", bar)
+    song.run("locate-frame", max(0, due - EARLY) if bar > 1 else 0, 1000)
     first = song.run("time", 1000)[-1]
     song.run("play")
     ends = time.monotonic() + START_SECONDS

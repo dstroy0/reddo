@@ -41,12 +41,27 @@ embed_i32 studio_level(int hundredths)
 
 embed_u64 studio_quarters(const Studio *at, embed_u64 frame)
 {
-    return tempo_quarters(at->session.tempo, at->session.tempos, frame);
+    return tempo_quarters(at->session.time.tempo, at->session.time.tempos, frame);
 }
 
 embed_u64 studio_frame(const Studio *at, embed_u64 quarters)
 {
-    return tempo_frame(at->session.tempo, at->session.tempos, quarters);
+    return tempo_frame(at->session.time.tempo, at->session.time.tempos, quarters);
+}
+
+MusicPlace studio_place(const Studio *at, embed_u64 quarters)
+{
+    return meter_place(at->session.time.meter, at->session.time.meters, quarters);
+}
+
+embed_u64 studio_bar(const Studio *at, embed_u64 bar)
+{
+    return meter_bar(at->session.time.meter, at->session.time.meters, bar);
+}
+
+const MusicMeter *studio_meter(const Studio *at, embed_u64 quarters)
+{
+    return meter_at(at->session.time.meter, at->session.time.meters, quarters);
 }
 
 static int note_is(const MusicTrack *track, const MidiEvent *event)

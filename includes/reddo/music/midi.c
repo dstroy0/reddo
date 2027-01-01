@@ -23,6 +23,8 @@
 #define META_END 0x2fu
 #define META_TEMPO 0x51u
 #define META_TEMPO_BYTES 3u
+#define META_METER 0x58u
+#define META_METER_BYTES 4u
 #define MICROSECONDS 1000000u
 
 // A number of the file with 7 bits in each byte, and the bytes that it takes, 0 for a number that has no end
@@ -106,6 +108,13 @@ static unsigned int long_event_read(MidiSong *song, MidiTrack *track, embed_u32 
     else if ((type == META_TEMPO) && (length.value >= META_TEMPO_BYTES))
     {
         event_put(song, (MidiEvent){.time = track->time, .status = MIDI_TEMPO, .at = (embed_u32)(word >> 40u)});
+    }
+    else if ((type == META_METER) && (length.value >= META_METER_BYTES))
+    {
+        event_put(song, (MidiEvent){.time = track->time,
+                                    .status = MIDI_METER,
+                                    .first = (embed_u8)(word >> 56u),
+                                    .second = (embed_u8)((word >> 48u) & 0xffu)});
     }
     else if ((type == META_PORT) && (length.value >= META_PORT_BYTES))
     {
@@ -322,10 +331,10 @@ void midi_timed(MidiSong *song, embed_u32 rate)
         last = event->time;
         event->time = frames_of(units, second, rate);
         // a division of SMPTE is a time of its own, and no tempo changes it
-        if ((event->status == MIDI_TEMPO) && !smpte)
+        if (((event->status == MIDI_TEMPO) || (event->status == MIDI_METER)) && !smpte)
         {
             event->length = quarters_of(song, last);
-            tick_units = event->at;
+            tick_units = (event->status == MIDI_TEMPO) ? event->at : tick_units;
         }
     }
     units += (song->end - last) * tick_units;

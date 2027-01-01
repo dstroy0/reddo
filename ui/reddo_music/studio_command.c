@@ -47,11 +47,10 @@
 #define STEP_LAST 99999
 #define STEP_KEY 100000u
 
-// a step of Rewind and of Fast Forward in quarter notes, and the steps of a fader and of the heights of the tracks
-#define GO_QUARTERS 4u
 // the two switches of the metronome
 #define CLICK_SONG 0u
 #define CLICK_COUNT 1u
+// the steps of a fader and of the heights of the tracks
 #define LEVEL_STEP 100
 #define TALL_STEP 8
 #define TALL_LEAST 20
@@ -406,8 +405,10 @@ static int clicked(const CommandRun *run)
 static int gone(const CommandRun *run)
 {
     MusicSession *const session = &s_studio.session;
-    const embed_u64 step = (embed_u64)GO_QUARTERS * STUDIO_QUARTER;
     const embed_u64 now = studio_quarters(&s_studio, session_place(session));
+    // the same place of the bar before and of the next one, or the end of a shorter one
+    const embed_u64 bar = studio_place(&s_studio, now).bar;
+    const embed_u64 into = now - studio_bar(&s_studio, bar);
     embed_u64 place = 0ULL;
     if (run->what == GO_END)
     {
@@ -415,11 +416,14 @@ static int gone(const CommandRun *run)
     }
     else if (run->what == GO_BACK)
     {
-        place = studio_frame(&s_studio, (now > step) ? (now - step) : 0ULL);
+        const embed_u64 back = (bar != 0ULL) ? (studio_bar(&s_studio, bar - 1ULL) + into) : 0ULL;
+        place = studio_frame(&s_studio, (back < (now - into)) ? back : (now - into));
     }
     else if (run->what == GO_ON)
     {
-        place = studio_frame(&s_studio, now + step);
+        const embed_u64 on = studio_bar(&s_studio, bar + 1ULL) + into;
+        const embed_u64 last = studio_bar(&s_studio, bar + 2ULL);
+        place = studio_frame(&s_studio, (on < last) ? on : last);
     }
     s_studio.from = (run->what == GO_START) ? 0ULL : s_studio.from;
     return studio_answered(session_located(session, place));
@@ -463,14 +467,15 @@ static embed_u64 scene_frame(embed_u64 frame, int rate)
     return ((frame * (embed_u64)rate) + (SYNTH_RATE / 2ULL)) / SYNTH_RATE;
 }
 
-// the quarter notes before the beat `beat` of the bar `bar`, both from 1 on
-static embed_u64 beat_quarters(int bar, int beat)
+// the frame of the song for the beat `beat` of the whole song, from 0 on
+static embed_u64 beat_frame(embed_u64 beat)
 {
-    return ((((embed_u64)bar - 1ULL) * TEMPO_BAR) + ((embed_u64)beat - 1ULL)) * TEMPO_QUARTER;
+    const MusicTime *const time = &s_studio.session.time;
+    return studio_frame(&s_studio, meter_beat(time->meter, time->meters, beat));
 }
 
-// The time of the song for a scene, as numbers. They are whether the song goes on, the bar, the beat and its parts of
-// TEMPO_QUARTER. Then come the microseconds of a beat, and the frame of the scene
+// The time of the song for a scene, as numbers. They are whether the song goes on, the bar, the beat and its parts, of
+// which a quarter note has TEMPO_QUARTER. Then come the microseconds of a beat, and the frame of the scene
 static int timed(const CommandRun *run)
 {
     const MusicSession *const session = &s_studio.session;
@@ -480,12 +485,14 @@ static int timed(const CommandRun *run)
         return 0;
     }
     const embed_u64 place = session_place(session);
-    const embed_u64 quarters = tempo_quarters(session->tempo, session->tempos, place);
+    const embed_u64 quarters = studio_quarters(&s_studio, place);
+    const MusicPlace at = studio_place(&s_studio, quarters);
+    const embed_u64 micros = tempo_at(session->time.tempo, session->time.tempos, place)->micros;
     const embed_u64 numbers[] = {session->rolls,
-                                 (quarters / (TEMPO_BAR * TEMPO_QUARTER)) + 1ULL,
-                                 ((quarters / TEMPO_QUARTER) % TEMPO_BAR) + 1ULL,
-                                 quarters % TEMPO_QUARTER,
-                                 tempo_at(session->tempo, session->tempos, place)->micros,
+                                 at.bar + 1ULL,
+                                 at.beat + 1ULL,
+                                 at.part,
+                                 micros * studio_meter(&s_studio, quarters)->parts / TEMPO_QUARTER,
                                  scene_frame(place, rate)};
     return numbers_told(numbers, EMBED_SIZEOF(numbers) / EMBED_SIZEOF(numbers[0]));
 }
@@ -502,13 +509,12 @@ static int beats_told(const CommandRun *run)
     {
         return 0;
     }
-    // the count is at 1 or above
+    // the count and the bar are at 1 or above
     const unsigned int beats = (unsigned int)count;
+    const embed_u64 first = studio_place(&s_studio, studio_bar(&s_studio, (embed_u64)bar - 1ULL)).all;
     for (unsigned int at = 0u; at < beats; at += 1u)
     {
-        numbers[at] = scene_frame(tempo_frame(s_studio.session.tempo, s_studio.session.tempos,
-                                              beat_quarters(bar, 1) + ((embed_u64)at * TEMPO_QUARTER)),
-                                  rate);
+        numbers[at] = scene_frame(beat_frame(first + at), rate);
     }
     return numbers_told(numbers, beats);
 }
@@ -518,13 +524,33 @@ static int beat_read(const CommandRun *run, embed_u64 *out)
 {
     int bar = 0;
     int beat = 1;
-    if (!number_read(run, 0u, 1, BARS_MOST, 1, &bar) ||
-        ((run->count > 1u) && !number_read(run, 1u, 1, (int)TEMPO_BAR, 1, &beat)))
+    if (!number_read(run, 0u, 1, BARS_MOST, 1, &bar))
     {
         return 0;
     }
-    *out = tempo_frame(s_studio.session.tempo, s_studio.session.tempos, beat_quarters(bar, beat));
+    // the bar is at 1 or above, and a bar has 255 beats at most
+    const embed_u64 quarters = studio_bar(&s_studio, (embed_u64)bar - 1ULL);
+    if ((run->count > 1u) && !number_read(run, 1u, 1, (int)studio_meter(&s_studio, quarters)->beats, 1, &beat))
+    {
+        return 0;
+    }
+    *out = beat_frame(studio_place(&s_studio, quarters).all + ((embed_u64)beat - 1ULL));
     return 1;
+}
+
+// the time signature of a bar, or of the place of the song, as its beats and the note of one
+static int meter_told(const CommandRun *run)
+{
+    int bar = 0;
+    if ((run->count != 0u) && !number_read(run, 0u, 1, BARS_MOST, 1, &bar))
+    {
+        return 0;
+    }
+    const embed_u64 quarters = (bar != 0) ? studio_bar(&s_studio, (embed_u64)bar - 1ULL)
+                                          : studio_quarters(&s_studio, session_place(&s_studio.session));
+    const MusicMeter *const meter = studio_meter(&s_studio, quarters);
+    const embed_u64 numbers[] = {meter->beats, (4u * TEMPO_QUARTER) / meter->parts};
+    return numbers_told(numbers, EMBED_SIZEOF(numbers) / EMBED_SIZEOF(numbers[0]));
 }
 
 static int beat_located(const CommandRun *run)
@@ -1150,6 +1176,7 @@ static const StudioCommand s_commands[] = {
     {"punch-out", 0u, 0, punched, STUDIO_RIGHT},
     {"auto-punch", 0u, 0, punched, STUDIO_LOCATORS},
     {"time", 0u, 1, timed, 0u},
+    {"time-signature", 0u, 1, meter_told, 0u},
     {"beats", 2u, 1, beats_told, 0u},
     {"select-track", 1u, 1, chosen, 0u},
     {"previous-track", 0u, 1, stepped, 0u},

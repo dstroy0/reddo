@@ -307,6 +307,10 @@ void studio_notes_marked(Studio *at, embed_u32 channel, int edited);
 // the quarter notes up to `frame` in 1/STUDIO_QUARTER, and the way back
 embed_u64 studio_quarters(const Studio *at, embed_u64 frame);
 embed_u64 studio_frame(const Studio *at, embed_u64 quarters);
+// the place of `quarters` in the bars, the quarter notes before the bar `bar` from 0 on, and the time signature there
+MusicPlace studio_place(const Studio *at, embed_u64 quarters);
+embed_u64 studio_bar(const Studio *at, embed_u64 bar);
+const MusicMeter *studio_meter(const Studio *at, embed_u64 quarters);
 // the track of the view with the channel `channel`, or STUDIO_NONE
 unsigned int studio_track_of(const Studio *at, embed_u32 channel);
 

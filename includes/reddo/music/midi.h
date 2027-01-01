@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // midi.h: the read of a Standard MIDI File, by the specification 1.1 of the file. The read gives the events of all
-// tracks as one list in the order of their time. It keeps the messages of the channels, the exclusive messages and the
-// tempo, and it passes over each other event.
+// tracks as one list in the order of their time. It keeps the messages of the channels, the exclusive messages, the
+// tempo and the time signature, and it passes over each other event.
 //
 // A caller counts the events first, gives a table of that size, and reads. The times are ticks then. midi_timed turns
 // them into the frames of a sample rate. It adds whole numbers from the start of the song, and thus a long song has no
@@ -22,11 +22,13 @@
 // the most ticks of a song, for which the sums of the times stay in 64 bits at each tempo
 #define MIDI_TICKS_MOST (1ULL << 36u)
 
-// the status of the events that are no message of a channel: the two exclusive ones and the tempo
+// the status of the events that are no message of a channel: the two exclusive ones, the tempo and the time
+// signature. The last one has a value that no event of a file can have
 #define MIDI_EXCLUSIVE 0xf0u
 #define MIDI_ESCAPE 0xf7u
 #define MIDI_TEMPO 0xffu
-// the parts of a quarter note in the place of a tempo
+#define MIDI_METER 0xf9u
+// the parts of a quarter note in the place of a tempo and of a time signature
 #define MIDI_QUARTER 960u
 // the microseconds of a quarter note before the first tempo of a song, 120 quarter notes in a minute
 #define MIDI_TEMPO_FIRST 500000u
@@ -38,6 +40,8 @@
 //   - the place and the count of the bytes of an exclusive message in the file, with no status and no length before
 //     them. For the tempo, the place is the microseconds of a quarter note. Its length is 0 after midi_read. After
 //     midi_timed it is the quarter notes before the tempo in 1/MIDI_QUARTER, from its ticks, 32 bits at most.
+//   - for a time signature, the same length. Its first data byte is the beats of a bar. The second one is the power of
+//     two of the note of a beat, 2 for a quarter note.
 //   - its place in the file, which keeps the order of the events at one time
 typedef struct
 {

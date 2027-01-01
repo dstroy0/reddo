@@ -106,7 +106,7 @@ keys then start at the place of the song.
 
 ### The metronome
 
-The metronome clicks on each quarter note of the song, and the first one of a bar is higher and louder. Its button is on
+The metronome clicks on each beat of the time signature, and the first one of a bar is higher and louder. Its button is on
 the transport, or on the toolbar with the layout of REAPER. It clicks while the song plays and while it records.
 
 The button next to it counts two bars before a record. The song waits at its place while the metronome counts, and then it
@@ -201,6 +201,7 @@ python examples/door/reddo_door.py 35372 locate-beat 5
 | `beats <bar> <count> [rate]` | gives the frame of the scene for each beat from a bar on, 16 beats at most |
 | `time [rate]` | gives the time of the song now, as six numbers |
 | `locate-beat <bar> [beat]` | puts the song at a beat |
+| `time-signature [bar]` | gives the beats of a bar and the note of a beat, as `6 8` |
 
 `scene_to_music.py` plays an animation of reddo and the song together, from a bar on. Its words are the numbers of the two
 windows, the bar and the rate. The skeleton must be in animate mode, and its first frame is the start of the song:
@@ -212,8 +213,11 @@ python examples/door/scene_to_music.py 35360 35372 5 30
 The rate is the count of the frames in a second of the scene. It is 30 where you name none, as on the timeline of a
 skeleton. A game goes by 60 steps in a second at the start.
 
-The numbers of `time` are 1 while the song plays, the bar, the beat and its parts of 960. The last two are the
-microseconds of a beat and the frame of the scene. A change of the tempo in the song counts in each of them.
+The numbers of `time` are 1 while the song plays, the bar, the beat and its parts. A quarter note has 960 parts. The last
+two are the microseconds of a beat and the frame of the scene.
+
+A change of the tempo or of the time signature in the song counts in each of them. They come from the first MIDI file of
+the project. A song with no time signature is in 4/4.
 
 ## A project
 

@@ -37,7 +37,7 @@ static int frame_waited(embed_u64 begun, embed_u64 frame)
 // the event `event` of `track` to `midi`, where it is a message. The answer is 0 where the system refuses it
 static int event_sent(MidiDevice *midi, MusicTrack *track, const MidiEvent *event)
 {
-    if ((event->status == MIDI_TEMPO) || (event->status == MIDI_ESCAPE))
+    if ((event->status == MIDI_TEMPO) || (event->status == MIDI_METER) || (event->status == MIDI_ESCAPE))
     {
         return 1;
     }

@@ -202,7 +202,7 @@ static embed_u32 sound_opened(MusicSession *session)
                  : answer;
     if ((answer == PROJECT_READ) && (session->rolls != 0u))
     {
-        click_begun(&session->play.click, session->tempo, session->tempos, session->place, bars);
+        click_begun(&session->play.click, &session->time, session->place, bars);
         session->play.click.sounds = session->clicks;
         session->turns = (session->place < session->cycle.to) ? session->cycle : (MusicCycle){0};
         click_cycled(&session->play.click, &session->turns);
@@ -235,15 +235,17 @@ static embed_u32 sound_opened(MusicSession *session)
     return answer;
 }
 
-// the tempos of the first instrument of the session
-static void tempos_taken(MusicSession *session)
+// the tempos and the time signatures of the first instrument of the session
+static void time_taken(MusicSession *session)
 {
     embed_u32 at = 1u;
     while ((at < MIX_CHANNELS) && (session->song[at].bytes == EMBED_NULL))
     {
         at += 1u;
     }
-    session->tempos = tempos_read((at < MIX_CHANNELS) ? &session->song[at] : EMBED_NULL, session->tempo);
+    const MidiSong *const song = (at < MIX_CHANNELS) ? &session->song[at] : EMBED_NULL;
+    session->time.tempos = tempos_read(song, session->time.tempo);
+    session->time.meters = meters_read(song, session->time.meter);
 }
 
 embed_u32 session_taken(MusicSession *session, embed_u32 answer)
@@ -259,7 +261,7 @@ embed_u32 session_taken(MusicSession *session, embed_u32 answer)
             session->song[at] = session->project.track[at]->song;
         }
     }
-    tempos_taken(session);
+    time_taken(session);
     if (answer != PROJECT_READ)
     {
         project_ended(&session->project);
@@ -483,7 +485,7 @@ embed_u32 session_song_given(MusicSession *session, embed_u32 channel, const voi
         const PlayTurn turn = {.what = PLAY_TURN_SONG, .channel = next->channel, .song = next};
         fits = fits && play_turned(&session->play, &turn);
     }
-    tempos_taken(session);
+    time_taken(session);
     if (fits)
     {
         return PROJECT_READ;

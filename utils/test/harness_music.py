@@ -59,6 +59,14 @@ def songs_written():
         track += b"\x83\x60" + bytes((0x80, 60 + (at % 12), 0)) + bytes((0, 0x81, 60 + (at % 12), 0))
     track += b"\x00\xff\x2f\x00"
     put("song.mid", b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(track)) + track)
+    # a bar of 3/4 and then bars of 6/8, with a note on each beat
+    track = b"\x00\xff\x51\x03\x07\xa1\x20\x00\xff\x58\x04\x03\x02\x18\x08"
+    for at in range(15):
+        track += b"\x00\xff\x58\x04\x06\x03\x18\x08" if at == 3 else b""
+        track += bytes((0, 0x90, 60, 100)) + (b"\x83\x60" if at < 3 else b"\x81\x70") + bytes((0x80, 60, 0))
+    track += b"\x00\xff\x2f\x00"
+    put("signed.mid", b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(track)) + track)
+    put("signed.rson", b"project 1\nsounds 1 set.txt\ninstrument 1 signed.mid 1\nlevel 0 -144\n")
     put("project.rson", b"project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1 1\ninstrument 2 song.mid 1 2\n"
         b"audio 3 saw.wav 1\ngroup 4\nout 1 4\nlevel 2 -3\nlevel 0 -144\n")
     return os.path.join(WORK, "project.rson")
@@ -537,6 +545,11 @@ def recorded(studio, name):
     state = studio.until("records", 1)
     if (state["rolls"], state["keyed"]) != (1, 2):
         return "a record leaves the song at %d and the keys at %d" % (state["rolls"], state["keyed"])
+    # a key before the output starts goes to the place of the record
+    for _ in range(100):
+        if studio.state()["place"] > first["place"]:
+            break
+        time.sleep(0.02)
     for note in ("72", "74"):
         studio.run("key-down", note)
         time.sleep(0.1)
@@ -673,18 +686,20 @@ def macro_read(path):
     return lines
 
 
+def project_opened(studio, name):
+    """The project `name` of these checks opened. Changes with no file stop the first open."""
+    path = os.path.join(WORK, name)
+    try:
+        studio.run("open", path)
+    except OSError:
+        studio.run("open", path)
+
+
 def replayed(studio, name):
     """A session of commands, keys and the pointer, played again, gives the same studio and the same session."""
     begun(studio, name)
-    project = os.path.join(WORK, "project.rson")
     files = [os.path.join(WORK, "%s.%s.macro" % (name, part)) for part in ("first", "again")]
-    for _ in range(2):
-        # changes with no file stop the first open
-        try:
-            studio.run("open", project)
-            break
-        except OSError:
-            pass
+    project_opened(studio, "project.rson")
     studio.run("show-keyboard", "on")
     studio.run("select-track", "2")
     studio.click("mute", "1")
@@ -748,6 +763,43 @@ def timed(studio, name):
     studio.run("stop")
     place = (((bar - 1) * 4) + (beat - 1) + (part / 960)) * 15
     return "" if rolls == 1 and frame > 90 and abs(place - frame) <= 1 else "a song that plays is at the frame %d" % frame
+
+
+def signed(studio, name):
+    """The bars follow the time signatures of a song, which has a bar of 3/4 and then bars of 6/8."""
+    begun(studio, name)
+    project_opened(studio, "signed.rson")
+    told = [studio.run("time-signature"), studio.run("time-signature", "2"), studio.run("beats", "1", "5", "1000"),
+            studio.run("beats", "3", "1", "1000")]
+    for bar, beat in (("2", "6"), ("3", "1")):
+        studio.run("locate-beat", bar, beat)
+        told.append(studio.run("time", "1000"))
+    for command in ("rewind", "rewind", "fast-forward"):
+        studio.run(command)
+        told.append(studio.run("time", "1000"))
+    wanted = ["3 4", "6 8", "0 500 1000 1500 1750", "3000", "0 2 6 0 250000 2750", "0 3 1 0 250000 3000",
+              "0 2 1 0 250000 1500", "0 1 1 0 500000 0", "0 2 1 0 250000 1500"]
+    if told != wanted:
+        return "the door gives the bars %s" % told
+    try:
+        studio.run("locate-beat", "1", "4")
+        return "a bar of 3/4 has a fourth beat"
+    except OSError:
+        pass
+    # the steps of the second bar begin at its first beat, and the key 62 has no note there
+    studio.run("select-track", "1")
+    studio.click("strip", "show-sequencer")
+    studio.until("steps", 1)
+    studio.run("next-bar")
+    studio.run("step-size", "4")
+    studio.click("step", str(62 * 100000 + 3 * 4))
+    studio.run("save")
+    notes = [note for note in notes_of(os.path.join(WORK, "signed.mid")) if note[1] == 62]
+    studio.run("undo")
+    studio.run("save")
+    studio.run("show-mixer")
+    project_opened(studio, "project.rson")
+    return "" if [note[3] for note in notes] == [1440] else "the first step of the bar 2 has the notes %s" % notes
 
 
 def counted(studio, name):
@@ -863,6 +915,7 @@ def window_checked(program, names):
                     ("the step sequencer writes notes", stepped), ("a record writes the keys", recorded),
                     ("keys with no record go into the song later", remembered),
                     ("the door gives the beats as frames of a scene", timed),
+                    ("the bars follow the time signatures", signed),
                     ("a record goes in and out at the locators", punched),
                     ("the song goes around in a cycle", cycled),
                     ("a session plays again", replayed),

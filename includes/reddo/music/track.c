@@ -164,7 +164,7 @@ static void key_lifted(MusicTrack *track, embed_u32 channel, embed_u32 key)
 // The event `event` of `track` into its module. The module has one port, and it takes the events of the first
 static void event_put(MusicTrack *track, const MidiEvent *event)
 {
-    if ((event->status == MIDI_TEMPO) || (event->status == MIDI_ESCAPE))
+    if ((event->status == MIDI_TEMPO) || (event->status == MIDI_METER) || (event->status == MIDI_ESCAPE))
     {
         return;
     }

@@ -30,9 +30,9 @@
 // `punch_in` and `punch_out` are the frames of the song where the next take begins and ends. A `punch_out` of 0 is
 // none. `take_most` is the last frame that the take can have.
 //
-// `tempo` has the `tempos` tempos of the first instrument. `clicks` is 1 while the metronome clicks in the song, and
-// `click_owed` is 1 where the play had no room for that. `bars` is the count of the bars before the next start, and
-// `lead` is the count of the frames of them in the play that sounds.
+// `time` has the tempos and the time signatures of the first instrument. `clicks` is 1 while the metronome clicks in
+// the song, and `click_owed` is 1 where the play had no room for that. `bars` is the count of the bars before the next
+// start, and `lead` is the count of the frames of them in the play that sounds.
 //
 // `song` is the song of each instrument as the last call gave it, for the thread of the session. The play can have an
 // older one for a moment. `given` is the first song that the play did not give back yet
@@ -55,8 +55,7 @@ typedef struct
     embed_u32 owed[MIX_CHANNELS];
     MidiSong song[MIX_CHANNELS];
     TrackSong *given;
-    MusicTempo tempo[TEMPOS_MOST];
-    embed_u32 tempos;
+    MusicTime time;
     embed_u32 clicks;
     embed_u32 click_owed;
     embed_u32 bars;

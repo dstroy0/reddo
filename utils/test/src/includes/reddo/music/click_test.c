@@ -19,7 +19,10 @@ static MusicClick s_click;
 static embed_i32 s_out[OUT_FRAMES * 2u];
 static embed_i32 s_plain[OUT_FRAMES * 2u];
 static MusicSession s_session;
-static const MusicTempo s_tempo[] = {{0ULL, 0ULL, 500000u}, {CHANGE, 5u * TEMPO_QUARTER, 800000u}};
+static const MusicTime s_time = {.tempo = {{0ULL, 0ULL, 500000u}, {CHANGE, 5u * TEMPO_QUARTER, 800000u}},
+                                 .tempos = 2u,
+                                 .meter = {{.beats = 4u, .parts = TEMPO_QUARTER}},
+                                 .meters = 1u};
 
 // The frames where a click begins among the `count` at s_out into `at`, and a 1 in `strong` for each loud one. A click
 // begins after a silent frame, and its second frame is its first one with a sound
@@ -43,10 +46,11 @@ static embed_u32 clicks_found(embed_u32 count, embed_u32 *at, embed_u32 *strong)
 }
 
 // the click from `place` on with `bars` bars before it, in calls of an odd length
-static embed_u32 clicked(embed_u64 place, embed_u32 bars, embed_u32 sounds, embed_u32 *at, embed_u32 *strong)
+static embed_u32 clicked(const MusicTime *time, embed_u64 place, embed_u32 bars, embed_u32 sounds, embed_u32 *at,
+                         embed_u32 *strong)
 {
     EMBED_CALL(memor.set, MemoriaCfg, .dst = s_out, .val = 0, .bytes = EMBED_SIZEOF(s_out));
-    click_begun(&s_click, s_tempo, 2u, place, bars);
+    click_begun(&s_click, time, place, bars);
     s_click.sounds = sounds;
     for (embed_u32 made = 0u; made < OUT_FRAMES; made += 127u)
     {
@@ -60,7 +64,7 @@ static void beats_checked(void)
 {
     embed_u32 at[MOST];
     embed_u32 strong[MOST];
-    embed_u32 count = clicked(0ULL, 0u, 1u, at, strong);
+    embed_u32 count = clicked(&s_time, 0ULL, 0u, 1u, at, strong);
     int right = count == 9u;
     for (embed_u32 each = 0u; right && (each < count); each += 1u)
     {
@@ -69,7 +73,7 @@ static void beats_checked(void)
     }
     check_that(right, "each click begins at its beat over a change of the tempo, and the first of a bar is loud");
     // from the middle of the third beat on, with a bar before it. The fourth beat is half of one after the start
-    count = clicked((QUICK * 2u) + (QUICK / 2u), 1u, 1u, at, strong);
+    count = clicked(&s_time, (QUICK * 2u) + (QUICK / 2u), 1u, 1u, at, strong);
     right = (count >= 6u) && (s_click.lead == (QUICK * 4ULL));
     for (embed_u32 each = 0u; right && (each < 6u); each += 1u)
     {
@@ -77,9 +81,38 @@ static void beats_checked(void)
         right = (at[each] == ((QUICK / 2u) + (each * QUICK))) && (strong[each] == ((each == 1u) || (each == 5u)));
     }
     check_that(right, "the bar before a start inside of a beat has the beats of the song");
-    count = clicked(0ULL, 2u, 0u, at, strong);
+    count = clicked(&s_time, 0ULL, 2u, 0u, at, strong);
     check_that((count == 8u) && (at[0] == 0u) && (at[7] == (QUICK * 7u)) && (strong[0] == 1u) && (strong[4] == 1u),
                "a metronome that is off in the song still counts the bars before it");
+}
+
+// one bar of 3/4 and then bars of 6/8, whose beats are eighth notes of 12000 frames
+static void meters_checked(void)
+{
+    static const MusicTime s_odd = {
+        .tempo = {{0ULL, 0ULL, 500000u}},
+        .tempos = 1u,
+        .meter = {{.beats = 3u, .parts = TEMPO_QUARTER}, {3u * TEMPO_QUARTER, 1ULL, 3ULL, 6u, TEMPO_QUARTER / 2u}},
+        .meters = 2u};
+    embed_u32 at[MOST];
+    embed_u32 strong[MOST];
+    embed_u32 count = clicked(&s_odd, 0ULL, 0u, 1u, at, strong);
+    int right = count == 17u - 1u;
+    for (embed_u32 each = 0u; right && (each < count); each += 1u)
+    {
+        const embed_u32 wanted = (each < 3u) ? (each * QUICK) : ((3u * QUICK) + ((each - 3u) * (QUICK / 2u)));
+        right = (at[each] == wanted) &&
+                (strong[each] == (((each == 0u) || (each == 3u) || (each == 9u) || (each == 15u)) ? 1u : 0u));
+    }
+    check_that(right, "the metronome clicks on the beats of each time signature, and the first of a bar is loud");
+    // from the third beat of the first bar of 6/8 on
+    count = clicked(&s_odd, (3u * QUICK) + QUICK, 1u, 1u, at, strong);
+    right = (count >= 12u) && (s_click.lead == (QUICK * 3ULL));
+    for (embed_u32 each = 0u; right && (each < 12u); each += 1u)
+    {
+        right = (at[each] == (each * (QUICK / 2u))) && (strong[each] == (((each == 4u) || (each == 10u)) ? 1u : 0u));
+    }
+    check_that(right, "the bar before a start has the beats of the time signature there");
 }
 
 // the frames of the session from its start on, with `bars` bars before it. Two keys go down in the count
@@ -91,7 +124,7 @@ static int played(embed_i32 *out, embed_u32 bars, embed_u32 count, embed_u32 str
     int right = project_located(project, 0ULL) == PROJECT_READ;
     project_rested(project, (bars != 0u) ? 1u : 0u);
     right = right && (play_begun(&s_play, project, EMBED_NULL) == PROJECT_READ);
-    click_begun(&s_play.click, s_session.tempo, s_session.tempos, 0ULL, bars);
+    click_begun(&s_play.click, &s_session.time, 0ULL, bars);
     project_arrived(project);
     const PlayTurn key = {.what = PLAY_TURN_KEY, .channel = 0x90u, .value = 72, .second = 100};
     right = right && ((struck == 0u) || play_turned(&s_play, &key));
@@ -111,7 +144,7 @@ static void turns_checked(void)
     embed_u32 at[MOST];
     embed_u32 strong[MOST];
     EMBED_CALL(memor.set, MemoriaCfg, .dst = s_out, .val = 0, .bytes = EMBED_SIZEOF(s_out));
-    click_begun(&s_click, s_tempo, 2u, QUICK * 2ULL, 0u);
+    click_begun(&s_click, &s_time, QUICK * 2ULL, 0u);
     s_click.sounds = 1u;
     click_cycled(&s_click, &s_cycle);
     for (embed_u32 made = 0u; made < OUT_FRAMES; made += 127u)
@@ -154,7 +187,7 @@ static void counts_checked(void)
     text_file("project.rson", "project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1\n");
     char path[PATH_MAX_LEN];
     int right = session_read(&s_session, file_path("project.rson", path)) == PROJECT_READ;
-    check_that(right && (s_session.tempos == 1u) && (s_session.tempo[0].micros == 1000000u),
+    check_that(right && (s_session.time.tempos == 1u) && (s_session.time.tempo[0].micros == 1000000u),
                "a session has the tempo of its song");
     const embed_u32 lead = 4u * SYNTH_RATE;
     right = right && played(s_plain, 0u, 9600u, 0u) &&
@@ -262,6 +295,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     check_folder("click", s_folder);
     beats_checked();
+    meters_checked();
     turns_checked();
     counts_checked();
     record_checked();
