@@ -65,7 +65,7 @@ reddo_target() {
             window_body_of "$HOST"
             BODY_SOURCES=("${WINDOW_BODY[@]}" "$audio/macos_audio.c")
             LIBRARIES=("${WINDOW_LIBRARIES[@]}" -framework CoreServices -framework Security
-                       -framework AudioToolbox -framework CoreAudio) ;;
+                       -framework AudioToolbox -framework CoreAudio -framework CoreMIDI) ;;
         *)
             HOST="$(uname -m)-unknown-linux-gnu"; SUFFIX=""
             if ldd --version 2>&1 | grep -qi musl; then

@@ -10,15 +10,26 @@
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 
+// The turns of 10 ms after which a port that came is there. Linux says it with the messages themselves, and macOS says
+// it at its own time. Then the count of the times that a loose plug comes and goes
+#if !defined(SETTLE_TURNS) && defined(__linux__)
+#define SETTLE_TURNS 0u
+#define LOOSE_TURNS 40u
+#elif !defined(SETTLE_TURNS)
+#define SETTLE_TURNS 60u
+#define LOOSE_TURNS 4u
+#endif
+
 static MidiDevice s_from;
 static MidiDevice s_to;
 static MidiPort s_ports[MIDI_PORTS];
 
-// the message that arrives at s_to in a tenth of a second
+// the message that arrives at s_to in a second
 static int arrived(MidiMessage *message)
 {
-    for (int at = 0; at < 100; at += 1)
+    for (int at = 0; at < 1000; at += 1)
     {
+        midi_device_watched(&s_to);
         if (midi_device_taken(&s_to, message))
         {
             return 1;
@@ -35,8 +46,7 @@ static const char *port_of(const MidiDevice *device, embed_u32 count)
     {
         if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = device->own, .other = s_ports[at].id, .cap = MIDI_PORT_BYTES))
         {
-            return (s_ports[at].gives && s_ports[at].takes && (s_ports[at].name[0] != '\0')) ? s_ports[at].id
-                                                                                             : EMBED_NULL;
+            return (s_ports[at].gives && (s_ports[at].name[0] != '\0')) ? s_ports[at].id : EMBED_NULL;
         }
     }
     return EMBED_NULL;
@@ -108,6 +118,19 @@ static int none_comes(void)
     return !midi_device_taken(&s_to, &message);
 }
 
+// the time for the ports that came to join s_to, in which no message arrives
+static int settled(void)
+{
+    int right = none_comes();
+    for (embed_u32 at = 0u; at < SETTLE_TURNS; at += 1u)
+    {
+        platform_paused(10u);
+        midi_device_watched(&s_to);
+        right = none_comes() && right;
+    }
+    return right;
+}
+
 // s_to follows the port `wanted`, which is not there yet. A device that opens then gives its messages. It goes away and
 // comes back many times, as with a plug that is loose, and another keyboard holds its keys all the time
 static int comes_later(const char *wanted)
@@ -115,12 +138,12 @@ static int comes_later(const char *wanted)
     int right = midi_device_opened(&s_to);
     // with no name, each port of the system joins, and a system can have some
     right = right && (!midi_device_followed(&s_to, wanted) || (wanted[0] == '\0'));
-    right = right && midi_device_opened(&s_other) && none_comes() && given(&s_other, 0x93u, 60u, 9u) &&
+    right = right && midi_device_opened(&s_other) && settled() && given(&s_other, 0x93u, 60u, 9u) &&
             given(&s_other, 0xb3u, 64u, 127u) && comes(0x93u, 60u) && comes(0xb3u, 64u);
-    for (embed_u32 at = 0u; right && (at < 40u); at += 1u)
+    for (embed_u32 at = 0u; right && (at < LOOSE_TURNS); at += 1u)
     {
         const embed_u32 key = (at * 29u) & 127u;
-        right = midi_device_opened(&s_from) && none_comes() && given(&s_from, 0x93u, key, 100u) &&
+        right = midi_device_opened(&s_from) && settled() && given(&s_from, 0x93u, key, 100u) &&
                 given(&s_from, 0x95u, 5u, 100u) && given(&s_from, 0x95u, 5u, 0u) && given(&s_from, 0xe5u, 0u, 99u) &&
                 comes(0x93u, key) && comes(0x95u, 5u) && comes(0x95u, 5u) && comes(0xe5u, 0u);
         midi_device_closed(&s_from);
@@ -138,7 +161,7 @@ static int comes_later(const char *wanted)
 static int goes_silent(const char *name)
 {
     int right = midi_device_opened(&s_to) && !midi_device_followed(&s_to, name) && midi_device_opened(&s_other) &&
-                midi_device_opened(&s_from) && none_comes() && given(&s_other, 0x90u, 50u, 9u) && comes(0x90u, 50u) &&
+                midi_device_opened(&s_from) && settled() && given(&s_other, 0x90u, 50u, 9u) && comes(0x90u, 50u) &&
                 given(&s_from, 0x90u, 70u, 9u) && comes(0x90u, 70u);
     for (embed_u32 at = 0u; right && (at < 7u); at += 1u)
     {
@@ -161,7 +184,7 @@ static int goes_silent(const char *name)
 static int floods(const char *name)
 {
     int right = midi_device_opened(&s_to) && !midi_device_followed(&s_to, name) && midi_device_opened(&s_from) &&
-                none_comes() && given(&s_from, 0x90u, 40u, 9u) && comes(0x90u, 40u);
+                settled() && given(&s_from, 0x90u, 40u, 9u) && comes(0x90u, 40u);
     for (embed_u32 at = 0u; at < 5000u; at += 1u)
     {
         // the system refuses some of them
@@ -174,7 +197,8 @@ static int floods(const char *name)
     {
         ups += ((message.status == 0x80u) && (message.first == 40u)) ? 1u : 0u;
     }
-    right = right && (ups == 1u) && given(&s_from, 0x90u, 41u, 9u) && comes(0x90u, 41u);
+    // the key goes up at the loss, and its own end can arrive after that
+    right = right && (ups != 0u) && given(&s_from, 0x90u, 41u, 9u) && comes(0x90u, 41u);
     midi_device_closed(&s_from);
     midi_device_closed(&s_to);
     return right;

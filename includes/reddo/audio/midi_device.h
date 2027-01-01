@@ -3,8 +3,8 @@
 // midi_device.h: the MIDI ports of the system, such as those of a keyboard or of a sound module. A program takes the
 // messages of some ports and gives messages to others.
 //
-// Linux has the sequencer of its kernel (linux_midi.c), and Windows has the ports of WinMM (windows_midi.c). Another
-// system has no body yet, and it has no port there (midi_device.c)
+// Linux has the sequencer of its kernel (linux_midi.c), Windows has the ports of WinMM (windows_midi.c), and macOS has
+// those of CoreMIDI (macos_midi.c). Another system has no body, and it has no port there (midi_device.c)
 #ifndef MIDI_DEVICE_H
 #define MIDI_DEVICE_H
 #include "embed_types.h"
@@ -61,7 +61,8 @@ typedef struct
 // message, `sources` of them, and `lifts` counts those that go away.
 //
 // `own` is the id of the port of the program, empty on a system where a program has none. `speaks` is the place of the
-// stream whose exclusive message arrives (midi_stream.h), or 0. `system` is the record of the body of Windows
+// stream whose exclusive message arrives (midi_stream.h), or 0. `system` is the record of the body of Windows and of
+// macOS
 typedef struct
 {
     void *system;
