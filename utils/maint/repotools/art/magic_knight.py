@@ -12,12 +12,11 @@ import random
 import sys
 
 import void_knight_animation as knight
-from avatar import INK, Avatar, mixed
-from macro_layers import ellipse, frames_of, moved, painted, ribbon, written
+from avatar import mixed
+from macro_layers import ellipse, frames_of, painted, ribbon, written
 from magic_attack import DARK
-from magic_casts import composed
+from magic_casts import circling, composed, thrown
 from magic_parts import EDGE, drawn, layer, part, ring, smooth, spark
-from magic_status import star_shape
 
 FROM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "examples", "art", "warriors", "void_knight.macro")
 WIDE, HIGH, LEFT, GROUND = 1720, 704, 620, 658
@@ -132,49 +131,10 @@ def burst(now):
     return out, far + painted(DARK[4], *bits) + (painted(DARK[4], spark(x, y, 190 * flash)) if flash > 0.05 else [])
 
 
-def target(now):
-    """The stick figure, whom the blade throws head over heels. He sits, he gets up, and he walks to his place again."""
-    hit = now - GOES - FLIES
-    breath, words = math.sin(now / 260), dict(size=SIZE, thick=4.4)
-    tone = mixed(INK, "a070f0", 0.85 * (1 - smooth(part(hit, 900, 1500))) * (hit > 0))
-    if hit < 0:
-        comes = smooth(part(hit, -640, -330))
-        up = (26 + 34 * comes, 14 + 146 * comes)
-        who = Avatar(TARGET, GROUND, arms=(up, up), lean=-0.10 * comes, sink=2 + breath + 5 * comes, look=1.6, eyes="wide" if comes > 0.1 else "open", mouth="open" if comes > 0.5 else "flat", **words)
-        return who.x, who.lines(tone), None
-    if hit < 560:
-        share = hit / 560
-        x, high, turn = TARGET - THROWN * (1 - (1 - share) ** 1.5), 105 * math.sin(math.pi * share), -2 * math.pi * smooth(share)
-        who = Avatar(x, GROUND - high, arms=((104, 128), (96, 110)), feet=((-15, 6), (13, 4)), sink=5, eyes="pain", mouth="open", **words)
-        cx, cy = x, GROUND - high - 62 * SIZE
-        rolled = moved(who.lines(tone), lambda px, py: (cx + (px - cx) * math.cos(turn) - (py - cy) * math.sin(turn), cy + (px - cx) * math.sin(turn) + (py - cy) * math.cos(turn)))
-        return x, rolled, None
-    gone = TARGET - THROWN
-    if hit < 1180:
-        lands = math.exp(-5 * part(hit, 560, 900)) * math.sin(22 * part(hit, 560, 900))
-        who = Avatar(gone, GROUND, arms=((40, 20), (40, 20)), sits=True, sink=42 + 3 * lands, tilt=0.16 * math.sin(now / 120), lean=0.05 * math.sin(now / 120 + 1), eyes="dizzy", mouth="open", **words)
-        return gone, who.lines(tone), who.on_head(0, 24)
-    if hit < 1400:
-        rises = smooth(part(hit, 1180, 1400))
-        who = Avatar(gone, GROUND, arms=((40 - 14 * rises, 20 - 6 * rises),) * 2, sink=36 * (1 - rises), lean=0.20 * math.sin(math.pi * rises), eyes="shut", mouth="flat", **words)
-        return gone, who.lines(tone), None
-    walks = part(hit, 1400, 2150)
-    if walks < 1:
-        x, step, strong = gone + THROWN * smooth(walks), 5 * math.pi * walks, math.sin(math.pi * walks) ** 0.5
-        feet = [(15 * strong * math.cos(each), 3 + 9 * strong * max(0.0, -math.sin(each))) for each in (step + math.pi, step)]
-        arms = [(26 * strong * math.cos(each), 14 + 30 * strong * math.cos(each)) for each in (step, step + math.pi)]
-        who = Avatar(x, GROUND, arms=arms, feet=feet, lean=0.08 * strong, sink=3, knees="right", look=2.0, eyes="angry", mouth="flat", **words)
-        return x, who.lines(tone), None
-    who = Avatar(TARGET, GROUND, sink=2 + breath, look=1.6, **words)
-    return TARGET, who.lines(tone), None
-
-
 def effects(now):
-    x, lines, dizzy = target(now)
+    x, lines, dizzy = thrown(now, now - GOES - FLIES, TARGET, GROUND, SIZE, THROWN, "a070f0")
     out = layer("shadow of the target", painted("5a5862", ellipse(x, GROUND + 2, 50, 8, 28)), 190) + layer("target", lines, outline=EDGE)
-    stars = []
-    if dizzy:
-        stars = painted("ffd65c", *[star_shape(dizzy[0] + 46 * math.cos(a), dizzy[1] + 12 * math.sin(a), 9 + 2 * math.sin(a), a) for a in (now / 150 + 2 * math.pi * k / 3 for k in range(3))])
+    stars = circling(now, dizzy, SIZE)
     left, glow, blade = wave(now)
     hole, pieces = burst(now)
     return (out + layer("stars", stars, outline=EDGE if stars else None) + layer("light of the sweep", light_of_sweep(now), 225) + layer("what the blade leaves", left, 190) + layer("glow of the blade", glow, 46)

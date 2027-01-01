@@ -95,6 +95,43 @@ def orb(x, y, size, tones, frame, turn):
     return out + painted(tones[3], *[ribbon([(x + size * 1.5 * math.cos(a + 0.16 * k), y + size * 0.62 * 1.5 * math.sin(a + 0.16 * k)) for k in range(7)], [0.2, 0.8, 1.1, 1.3, 1.1, 0.7, 0.2]) for a in (turn, turn + math.pi)])
 
 
+WEAPONS = ("arrow", "bola", "jaguar")
+
+
+def weapon(kind, x, y, size, tones, frame, long):
+    """A real weapon with magic on it: an arrow, a spear, a bola, or a dart with the head of a jaguar."""
+    turn = 0.9 * frame
+    wood, dark = "9c6c3c", "3a2416"
+    if kind == "bola":
+        out = painted(tones[2], *[ribbon([(x + 2.7 * size * math.cos(a - 0.16 * k), y + 2.7 * size * math.sin(a - 0.16 * k)) for k in range(9)], [2.0 * (1 - k / 9) + 0.2 for k in range(9)]) for a in (turn + 2.094 * n for n in range(3))])
+        for n in range(3):
+            a = turn + 2.094 * n
+            far = (x + 2.2 * size * math.cos(a), y + 2.2 * size * math.sin(a))
+            bend = (x + 1.2 * size * math.cos(a - 0.35), y + 1.2 * size * math.sin(a - 0.35))
+            out += painted("d8bc88", ribbon([(x, y), bend, far], [1.0, 1.0, 1.0])) + painted(dark, ellipse(*far, 0.62 * size, 0.62 * size, 14)) + painted("8c5830", ellipse(*far, 0.48 * size, 0.48 * size, 14)) + painted("d09860", ellipse(far[0] - 0.15 * size, far[1] - 0.18 * size, 0.16 * size, 0.16 * size, 8))
+        return out
+    thin = 1.5 if long > 8 else 1.0
+    out = []
+    if kind == "arrow":
+        for tone, large in ((tones[1], 1.25), (tones[2], 1.0), (tones[3], 0.62)):
+            lick = 0.25 * math.sin(2.3 * frame + large)
+            out += painted(tone, put([(-3.6 - lick, -0.2), (-2.2, -0.55 - lick), (-1.0, -0.95), (0.9, -0.8), (3.0, 0), (0.9, 0.8), (-1.0, 0.95), (-2.4, 0.5 + lick)], x, y, size * large))
+    out += painted(dark, ribbon([(x - long * size, y), (x + 0.9 * size, y)], (thin + 0.9, thin + 0.9))) + painted(wood, ribbon([(x - long * size, y), (x + 0.9 * size, y)], (thin, thin)))
+    # a long spear has no feathers
+    if long <= 8:
+        out += painted(tones[3], *[put([(0, 0), (-0.5, side * 0.65), (0.9, side * 0.65), (1.3, 0)], x - long * size, y, min(size, 9.5)) for side in (-1, 1)])
+    if kind == "arrow":
+        return out + painted(tones[1], put([(0.4, -0.58), (2.4, 0), (0.4, 0.58)], x, y, size)) + painted(tones[4], put([(0.6, -0.36), (2.1, 0), (0.6, 0.36)], x, y, size))
+    # the head of the jaguar has its mouth open, and it comes out of the light of the dart
+    wide = 0.14 * math.sin(1.4 * frame)
+    head = curve([(-2.0, 0.1), (-1.7, -0.9), (-1.35, -1.25), (-1.15, -1.75), (-0.75, -1.3), (-0.2, -1.25), (0.5, -0.95), (1.2, -0.8), (1.65, -0.5), (1.6, -0.1), (1.1, 0.0), (0.35, 0.15), (0.5, 0.6 + wide), (1.25, 0.72 + wide), (1.2, 1.05 + wide), (0.3, 1.25 + wide), (-0.8, 1.15), (-1.6, 0.8), (-2.0, 0.1)], 3)
+    out += painted(tones[1], put(head, x, y, size * 1.16)) + painted(tones[2], put(head, x, y, size))
+    out += painted(tones[3], put([(-0.3, -1.05), (0.6, -0.8), (1.4, -0.55), (1.3, -0.35), (0.3, -0.5)], x, y, size), put([(0.0, 0.85), (1.05, 0.85 + wide), (1.0, 0.98 + wide), (0.1, 1.05)], x, y, size))
+    out += painted(tones[0], *[put(ellipse(a, b, 0.17, 0.13, 8), x, y, size) for a, b in ((-1.3, -0.5), (-0.85, -0.85), (-0.9, -0.15), (-1.35, 0.15), (-0.5, 0.3), (-0.95, 0.6), (-0.35, 0.85))], put([(0.35, 0.15), (1.1, 0.02), (1.15, 0.72 + wide), (0.5, 0.6 + wide)], x, y, size), put([(1.42, -0.52), (1.68, -0.46), (1.6, -0.22)], x, y, size))
+    out += painted(tones[4], put([(0.95, 0.0), (1.2, -0.04), (1.1, 0.42)], x, y, size), put([(0.95, 0.72 + wide), (1.18, 0.72 + wide), (1.08, 0.34 + wide)], x, y, size), put([(0.5, 0.12), (0.68, 0.08), (0.6, 0.32)], x, y, size))
+    return out + painted(tones[4], put(ellipse(0.25, -0.62, 0.24, 0.17, 10), x, y, size)) + painted(tones[0], put(ellipse(0.32, -0.60, 0.07, 0.14, 6), x, y, size))
+
+
 def head_of(kind, x, y, size, tones, frame, t):
     turn = 0.5 * frame
     if kind == "orb":
@@ -128,11 +165,14 @@ def head_of(kind, x, y, size, tones, frame, t):
     return painted(tones[0], put(shape, x, y, size * 1.22, turn)) + painted(tones[1], put(shape, x, y, size * 1.05, turn)) + painted(tones[2], put(shape, x - size * 0.2, y - size * 0.25, size * 0.7, turn)) + painted(tones[3], line(put([(-0.7, -0.2), (0, 0.1), (0.3, 0.7)], x, y, size, turn)), line(put([(0, 0.1), (0.8, -0.3)], x, y, size, turn)))
 
 
-def missile(t, frame, tones=ARCANE, kind="orb", trail="puff"):
-    """It comes together at the left, goes to the right, and breaks at the end of its way."""
+def missile(t, frame, tones=ARCANE, kind="orb", trail="puff", end=226, big=1.0, shaft=5.5):
+    """It comes together at the left, goes to the right, and breaks at the end of its way.
+
+    `big` is the size of its head, and `shaft` is the length of the shaft of a weapon, in sizes of the head.
+    """
     made, hit = 0.20, 0.64
-    y, end = LOW / 2, 226
-    size = 9.5 * smooth(part(t, 0.0, made)) * (1 + 0.05 * math.sin(2.1 * frame))
+    y = LOW / 2
+    size = 9.5 * big * smooth(part(t, 0.0, made)) * (1 + 0.05 * math.sin(2.1 * frame))
     way = part(t, made, hit) ** 1.25
     x = 34 + (end - 34) * way
     flies = t < hit
@@ -165,7 +205,7 @@ def missile(t, frame, tones=ARCANE, kind="orb", trail="puff"):
         else:
             tail = painted(tones[2], *[ribbon([(x - 6 - 4 * abs(k), y + 3.2 * k), (x - 6 - 4 * abs(k) - long * (0.75 - 0.12 * abs(k)), y + 3.6 * k)], [1.3 - 0.2 * abs(k), 0.2]) for k in range(-3, 4)])
     out += layer("trail", tail, 225) + layer("glow", painted(tones[2], ellipse(x, y, size * 2.6, size * 2.4, 24), ellipse(x, y, size * 1.9, size * 1.8, 24)) if flies and size > 2 else [], 40, True)
-    out += layer("what comes together", painted(tones[3], *comes) if comes else []) + layer("head", head_of(kind, x, y, size, tones, frame, t) if flies and size > 1.5 else [])
+    out += layer("what comes together", painted(tones[3], *comes) if comes else []) + layer("head", (weapon(kind, x, y, size, tones, frame, shaft) if t >= made else []) if kind in WEAPONS and flies else head_of(kind, x, y, size, tones, frame, t) if flies and size > 1.5 else [])
     loose = []
     if flies and way > 0:
         for n in range(12):
@@ -178,7 +218,7 @@ def missile(t, frame, tones=ARCANE, kind="orb", trail="puff"):
     if not flies and age < 1:
         chance = random.Random(2)
         grow = 1 - (1 - age) ** 2.6
-        if kind in ("orb", "skull", "stone"):
+        if kind in ("orb", "skull", "stone", "jaguar"):
             burst = puffs([(end + 34 * grow * math.cos(a) * r, y + 34 * grow * math.sin(a) * r, (13 - 5 * r) * (1 - smooth((age - 0.3) / 0.7))) for a, r in ((chance.uniform(0, 6.3), chance.uniform(0.2, 1.0)) for _ in range(16))], tones if age < 0.3 else tones[:4] if age < 0.55 else tones[:3])
         else:
             burst = painted(tones[2], *[ribbon([(end + 8 * grow * math.cos(a), y + 8 * grow * math.sin(a)), (end + (16 + 32 * r) * grow * math.cos(a), y + (16 + 32 * r) * grow * math.sin(a))], (4.4 * (1 - age), 0.2)) for a, r in ((2 * math.pi * k / 13, 0.45 + 0.55 * (k % 2)) for k in range(13))]) + painted(tones[4], spark(end, y, 30 * (1 - age)))

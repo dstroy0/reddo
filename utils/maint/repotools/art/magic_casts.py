@@ -14,6 +14,7 @@ from macro_layers import ellipse, frames_of, moved, painted, shift, written
 from magic_attack import DARK, MISSILES, missile
 from magic_elements import SAND
 from magic_parts import EDGE, layer, part, smooth
+from magic_status import star_shape
 
 FROM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "examples", "art", "wizard_animations")
 WIDE, HIGH, LEFT, GROUND = 620, 304, 364, 292
@@ -46,13 +47,16 @@ def schedule():
     return out
 
 
-def struck(now, tones):
-    """The stick figure at a time in milliseconds from the hit. He sees it come, it throws him back, and he walks to his place again."""
+def struck(now, tones, home=TARGET, ground=GROUND, tied=0.0):
+    """The stick figure at a time in milliseconds from the hit. He sees it come, it throws him back, and he walks to his place again.
+
+    `tied` is how much of his arms a cord holds at his body.
+    """
     size, comes = 1.45, smooth(part(now, -780, -420))
     breath = math.sin(now / 260)
     if now < 0:
         up = comes
-        who = Avatar(TARGET, GROUND, size, arms=((26 + 34 * up, 14 + 146 * up), (26 + 34 * up, 14 + 146 * up)), lean=-0.10 * comes, sink=2 + breath + 5 * comes, look=1.6, eyes="wide" if comes > 0.1 else "open", mouth="open" if comes > 0.5 else "flat", thick=2.9)
+        who = Avatar(home, ground, size, arms=((26 + 34 * up, 14 + 146 * up), (26 + 34 * up, 14 + 146 * up)), lean=-0.10 * comes, sink=2 + breath + 5 * comes, look=1.6, eyes="wide" if comes > 0.1 else "open", mouth="open" if comes > 0.5 else "flat", thick=2.9)
         return who, INK
     flies, stays, walks = 1 - (1 - part(now, 0, 260)) ** 2, part(now, 260, 900), part(now, 1000, 1600)
     swings = math.exp(-3.4 * stays) * math.cos(9 * stays) * (1 - stays)
@@ -63,10 +67,56 @@ def struck(now, tones):
     feet = ((-9 - 8 * flies * limp, 3 + 9 * max(0.0, math.sin(step)) * (0 < walks < 1)), (9 + 8 * flies * limp, 3 + 9 * max(0.0, -math.sin(step)) * (0 < walks < 1)))
     back = flies * swings
     arms = ((26 + 50 * back + 8 * limp, 14 + 60 * back), (26 + 74 * back + 8 * limp, 14 + 92 * back))
+    arms = tuple((a + (9 - a) * tied, b + (-5 - b) * tied) for a, b in arms)
     eyes, mouth = ("pain", "open") if now < 300 else ("dizzy", "open") if now < 1000 else ("open", "flat")
-    who = Avatar(TARGET - gone, GROUND - hop, size, arms=arms, feet=feet, lean=-0.34 * back + 0.10 * math.sin(now / 130) * limp * (now > 300), tilt=0.12 * math.sin(now / 130 + 1) * limp,
+    who = Avatar(home - gone, ground - hop, size, arms=arms, feet=feet, lean=-0.34 * back + 0.10 * math.sin(now / 130) * limp * (now > 300), tilt=0.12 * math.sin(now / 130 + 1) * limp,
                  sink=8 * limp * smooth(part(now, 200, 420)), look=1.6 if now > 1000 else 0.0, eyes=eyes, mouth=mouth, thick=2.9)
     return who, mixed(INK, tones[2], 0.85 * (1 - smooth(part(now, 500, 1300))))
+
+
+def thrown(now, hit, home, ground, size, far, tint):
+    """The stick figure, whom a heavy blow throws head over heels. He sits, he gets up, and he walks to his place again.
+
+    `hit` is the time from the blow. It gives his place, his lines, and the place of the stars over his head.
+    """
+    breath, words = math.sin(now / 260), dict(size=size, thick=4.4 * size / 2.3)
+    tone = mixed(INK, tint, 0.85 * (1 - smooth(part(hit, 900, 1500))) * (hit > 0))
+    if hit < 0:
+        comes = smooth(part(hit, -640, -330))
+        up = (26 + 34 * comes, 14 + 146 * comes)
+        who = Avatar(home, ground, arms=(up, up), lean=-0.10 * comes, sink=2 + breath + 5 * comes, look=1.6, eyes="wide" if comes > 0.1 else "open", mouth="open" if comes > 0.5 else "flat", **words)
+        return who.x, who.lines(tone), None
+    if hit < 560:
+        share = hit / 560
+        x, high, turn = home - far * (1 - (1 - share) ** 1.5), 105 * size / 2.3 * math.sin(math.pi * share), -2 * math.pi * smooth(share)
+        who = Avatar(x, ground - high, arms=((104, 128), (96, 110)), feet=((-15, 6), (13, 4)), sink=5, eyes="pain", mouth="open", **words)
+        cx, cy = x, ground - high - 62 * size
+        rolled = moved(who.lines(tone), lambda px, py: (cx + (px - cx) * math.cos(turn) - (py - cy) * math.sin(turn), cy + (px - cx) * math.sin(turn) + (py - cy) * math.cos(turn)))
+        return x, rolled, None
+    gone = home - far
+    if hit < 1180:
+        lands = math.exp(-5 * part(hit, 560, 900)) * math.sin(22 * part(hit, 560, 900))
+        who = Avatar(gone, ground, arms=((40, 20), (40, 20)), sits=True, sink=42 + 3 * lands, tilt=0.16 * math.sin(now / 120), lean=0.05 * math.sin(now / 120 + 1), eyes="dizzy", mouth="open", **words)
+        return gone, who.lines(tone), who.on_head(0, 24)
+    if hit < 1400:
+        rises = smooth(part(hit, 1180, 1400))
+        who = Avatar(gone, ground, arms=((40 - 14 * rises, 20 - 6 * rises),) * 2, sink=36 * (1 - rises), lean=0.20 * math.sin(math.pi * rises), eyes="shut", mouth="flat", **words)
+        return gone, who.lines(tone), None
+    walks = part(hit, 1400, 2150)
+    if walks < 1:
+        x, step, strong = gone + far * smooth(walks), 5 * math.pi * walks, math.sin(math.pi * walks) ** 0.5
+        feet = [(15 * strong * math.cos(each), 3 + 9 * strong * max(0.0, -math.sin(each))) for each in (step + math.pi, step)]
+        arms = [(26 * strong * math.cos(each), 14 + 30 * strong * math.cos(each)) for each in (step, step + math.pi)]
+        who = Avatar(x, ground, arms=arms, feet=feet, lean=0.08 * strong, sink=3, knees="right", look=2.0, eyes="angry", mouth="flat", **words)
+        return x, who.lines(tone), None
+    who = Avatar(home, ground, sink=2 + breath, look=1.6, **words)
+    return home, who.lines(tone), None
+
+
+def circling(now, over, size):
+    """Three stars that go round a place."""
+    large = size / 2.3
+    return painted("ffd65c", *[star_shape(over[0] + 46 * large * math.cos(a), over[1] + 12 * large * math.sin(a), (9 + 2 * math.sin(a)) * max(0.6, large), a) for a in (now / 150 + 2 * math.pi * k / 3 for k in range(3))]) if over else []
 
 
 def over(px, py):
@@ -117,7 +167,7 @@ def composed(title, size, left, frames, times, effects):
         if not again:
             for part_name, lines in frames[number - 1]:
                 if part_name:
-                    out += ['select-layer "%s"' % part_name] + moved([each for each in lines if not each.startswith("frame-duration")], shift(left, 0))
+                    out += ['select-layer "%s"' % part_name] + moved([each for each in lines if not each.startswith(("frame-duration", "new-tag"))], shift(left, 0))
         for each in drawn:
             if each.startswith("layer "):
                 out.append(("select-layer " if made else "new-layer ") + '"%s"' % each[6:])
