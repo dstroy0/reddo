@@ -70,6 +70,20 @@ typedef struct
     unsigned int answer;
 } RpgEvents;
 
+// what the walk over one file holds: the ruleset with its cell, and the tree of the text
+typedef struct
+{
+    Reddo2dRules rules;
+    void *cell;
+    JsonBuilt built;
+} RpgWalk;
+
+// The text of `args` as its tree, and the ruleset, into `events` and `walk`. The answer is REDDO2D_READ, or a refusal
+// that leaves no cell (rpgmaker_event.c)
+unsigned int rpg_events_begun(const Reddo2dRpgmakerEventCfg *args, RpgEvents *events, RpgWalk *walk);
+// The cutscenes of the routes that run beside their events after the rest, and the cells given back: the answer
+// (rpgmaker_event.c)
+unsigned int rpg_events_ended(RpgEvents *events, RpgWalk *walk);
 // The record `name` at the word `at` put out, or the one with no `at` for EMBED_NULL. The answer is 1, or 0 where the
 // ruleset has no such record, or no line, no `nop` and no `err` of it applies
 int rpg_record_put(RpgEvents *events, const char *name, const char *at);

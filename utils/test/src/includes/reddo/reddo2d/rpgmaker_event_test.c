@@ -83,6 +83,28 @@ static unsigned int lines_of(const char *json)
     return answer;
 }
 
+// The classes and the actors of the check. The class 1 has 400 plus 50 times the level as its hit points, and it learns
+// the skill 8 at the level 1 and the skill 9 at the level 3. The class 2 has 100 at each level
+static const char *s_classes;
+static const char *s_actors;
+
+// the JSON `json` as the arrays of a game onto s_whole, by `call`: the answer
+static unsigned int array_lines(const char *json, unsigned int (*call)(const Reddo2dRpgmakerEventCfg *args))
+{
+    unsigned int root = 0u;
+    text_begun(&s_text);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = json, .length = length_of(json),
+                   .program = REDDO2D_JSON_RPGMAKER, .text_out = &s_text, .owner = g_view_owner, .root_out = &root,
+                   .line_out = &s_line);
+    const char *const text = bytes_of(&s_text);
+    return (answer == REDDO2D_READ)
+               ? EMBED_CALL(call, Reddo2dRpgmakerEventCfg, .text = text, .length = length_of(text), .map = 1u,
+                            .side = CHECK_SIDE, .text_out = &s_whole, .notes_out = &s_notes, .used = &s_used,
+                            .owner = g_view_owner, .line_out = &s_line)
+               : answer;
+}
+
 // The lines of the events as a whole game into s_game: the answer. A game with no map has cells of 16 pixels, and thus
 // the event stands in the cell next to the player
 static unsigned int game_of(void)
@@ -97,6 +119,11 @@ static unsigned int game_of(void)
     mmgr_line_put(&s_whole.line, head);
     EMBED_CALL(reddo2d_rpgmaker_event.globals_put, Reddo2dRpgmakerEventCfg, .map = 1u, .party = "1 2", .used = &s_used,
                .text_out = &s_whole);
+    if ((s_used.actors != 0u) && ((array_lines(s_classes, reddo2d_rpgmaker_event.classes) != REDDO2D_READ) ||
+                                  (array_lines(s_actors, reddo2d_rpgmaker_event.actors) != REDDO2D_READ)))
+    {
+        return REDDO2D_NO_CELL;
+    }
     mmgr_line_put(&s_whole.line, bytes_of(&s_lines));
     mmgr_line_put(&s_whole.line, "instance player 0 0\ninstance m1.e1 16 0\nkey.Z.pressed player.interact\n"
                                  "key.Right.down global.busy.equal(0) player.move(right)\n");
@@ -406,6 +433,129 @@ static void members_checked(void)
     check_that(s_used.errs == 0u, "the party loses nothing");
 }
 
+// the curve of a parameter with `least` at the level 0 and `step` more at each level, onto `line`
+static void curve_put(VerbaLinea *line, unsigned int least, unsigned int step)
+{
+    mmgr_line_ch(line, '[');
+    for (unsigned int level = 0u; level < 100u; level += 1u)
+    {
+        mmgr_line_put(line, (level != 0u) ? "," : "");
+        mmgr_line_decimal(line, least + (level * step), 1u);
+    }
+    mmgr_line_ch(line, ']');
+}
+
+// the texts of the classes and of the actors of the check
+static void actors_made(void)
+{
+    static char classes[16384];
+    VerbaLinea line = mmgr_line_over(classes, EMBED_SIZEOF(classes));
+    mmgr_line_put(&line, "[\nnull");
+    for (unsigned int number = 1u; number < 3u; number += 1u)
+    {
+        mmgr_line_put(&line, ",\n{\"id\":");
+        mmgr_line_decimal(&line, number, 1u);
+        mmgr_line_put(&line, ",\"expParams\":[30,20,30,30],\"traits\":[],\"learnings\":");
+        mmgr_line_put(&line, (number == 1u) ? "[{\"level\":1,\"note\":\"\",\"skillId\":8},"
+                                              "{\"level\":3,\"note\":\"\",\"skillId\":9}]"
+                                            : "[]");
+        mmgr_line_put(&line, ",\"name\":\"\",\"note\":\"\",\"params\":[");
+        for (unsigned int param = 0u; param < 8u; param += 1u)
+        {
+            mmgr_line_put(&line, (param != 0u) ? "," : "");
+            curve_put(&line, (param == 0u) ? ((number == 1u) ? 400u : 100u) : 10u,
+                      ((param == 0u) && (number == 1u)) ? 50u : 0u);
+        }
+        mmgr_line_put(&line, "]}");
+    }
+    mmgr_line_put(&line, "\n]");
+    (void)mmgr_line_finish(&line);
+    s_classes = classes;
+    s_actors = "[\nnull,\n{\"id\":1,\"classId\":1,\"equips\":[0,0,0,0,0],\"traits\":[],\"initialLevel\":1,"
+               "\"maxLevel\":99,\"name\":\"\"},\n{\"id\":2,\"classId\":1,\"equips\":[0,0,0,0,0],\"traits\":[],"
+               "\"initialLevel\":3,\"maxLevel\":5,\"name\":\"\"},\nnull,\n{\"id\":4,\"classId\":2,"
+               "\"equips\":[0,0,0,0,0],\"traits\":[],\"initialLevel\":1,\"maxLevel\":99,\"name\":\"\"}\n]";
+}
+
+// The commands `list_`, and then the variable `to_` with the value `part_` of the actor `actor_`
+#define CHECK_ACTOR(to_, actor_, part_) CHECK_COMMAND("122", to_ "," to_ ",0,3,3," actor_ "," part_)
+// the variable `to_` at 1 where the actor `actor_` has the thing `thing_` of the kind `kind_`, as a branch asks for it
+#define CHECK_HAS(to_, actor_, kind_, thing_)                                                                          \
+    CHECK_COMMAND("111", "4," actor_ "," kind_ "," thing_)                                                             \
+    CHECK_COMMAND("122", to_ "," to_ ",0,0,1") CHECK_COMMAND("412", "")
+
+// the commands of a page done by the player: 1, or 0 for a refusal
+static int acted(const char *json)
+{
+    if (!plays(json))
+    {
+        return 0;
+    }
+    pressed("Right");
+    stepped(40u);
+    pressed("Z");
+    stepped(4u);
+    return 1;
+}
+
+static void actors_checked(void)
+{
+    actors_made();
+    check_that(acted(CHECK_DONE(CHECK_ACTOR("1", "1", "2") CHECK_ACTOR("2", "2", "0") CHECK_ACTOR("3", "2", "4")
+                                    CHECK_ACTOR("4", "2", "1") CHECK_HAS("5", "2", "3", "9")
+                                        CHECK_HAS("6", "1", "3", "9") CHECK_HAS("7", "1", "2", "1"))) &&
+                   (global_of("v1") == 450) && (global_of("v2") == 3) && (global_of("v3") == 550) &&
+                   (global_of("v4") > 0) && (global_of("v5") == 1) && (global_of("v6") == 0) && (global_of("v7") == 1),
+               "each actor starts at its level, with its points, its experience, its skills and its class");
+    check_that(acted(CHECK_DONE(CHECK_COMMAND("311", "0,0,1,0,100,false") CHECK_ACTOR("1", "1", "2")
+                                    CHECK_ACTOR("2", "2", "2") CHECK_ACTOR("3", "4", "2")
+                                        CHECK_COMMAND("311", "0,1,1,0,9999,false") CHECK_ACTOR("4", "1", "2")
+                                            CHECK_COMMAND("311", "0,2,0,0,9999,false") CHECK_ACTOR("5", "2", "2"))) &&
+                   (global_of("v1") == 350) && (global_of("v2") == 450) && (global_of("v3") == 100) &&
+                   (global_of("v4") == 1) && (global_of("v5") == 550),
+               "a change of the points goes to the party or to one actor, and it stays from 1 to the most");
+    check_that(
+        acted(CHECK_DONE(
+            CHECK_COMMAND("313", "0,1,0,5") CHECK_HAS("1", "1", "6", "5") CHECK_COMMAND("311", "0,1,1,0,9999,true")
+                CHECK_ACTOR("2", "1", "2") CHECK_HAS("3", "1", "6", "1") CHECK_HAS("4", "1", "6", "5")
+                    CHECK_COMMAND("311", "0,1,0,0,50,true") CHECK_ACTOR("5", "1", "2") CHECK_COMMAND("314", "0,1")
+                        CHECK_ACTOR("6", "1", "2") CHECK_HAS("7", "1", "6", "1"))) &&
+            (global_of("v1") == 1) && (global_of("v2") == 0) && (global_of("v3") == 1) && (global_of("v4") == 0) &&
+            (global_of("v5") == 0) && (global_of("v6") == 450) && (global_of("v7") == 0),
+        "an actor with no points has the state 1 alone, takes no points, and a recovery brings it back");
+    check_that(acted(CHECK_DONE(CHECK_COMMAND("313", "0,1,0,1") CHECK_ACTOR("1", "1", "2") CHECK_COMMAND(
+                   "313", "0,1,1,1") CHECK_ACTOR("2", "1", "2") CHECK_COMMAND("313", "0,1,0,7")
+                                    CHECK_COMMAND("313", "0,2,0,7") CHECK_COMMAND("313", "0,1,1,7")
+                                        CHECK_HAS("3", "1", "6", "7") CHECK_HAS("4", "2", "6", "7"))) &&
+                   (global_of("v1") == 0) && (global_of("v2") == 1) && (global_of("v3") == 0) && (global_of("v4") == 1),
+               "the state 1 takes the points away, its end gives one back, and each actor has its own states");
+    check_that(
+        acted(CHECK_DONE(CHECK_COMMAND("316", "0,1,0,0,2,false") CHECK_ACTOR("1", "1", "0") CHECK_HAS(
+            "2", "1", "3", "9") CHECK_ACTOR("3", "1", "4") CHECK_COMMAND("316", "0,2,0,0,50,false")
+                             CHECK_ACTOR("4", "2", "0") CHECK_COMMAND("315", "0,2,1,0,99999999,false")
+                                 CHECK_ACTOR("5", "2", "0") CHECK_ACTOR("6", "2", "1") CHECK_ACTOR("7", "2", "2"))) &&
+            (global_of("v1") == 3) && (global_of("v2") == 1) && (global_of("v3") == 550) && (global_of("v4") == 5) &&
+            (global_of("v5") == 1) && (global_of("v6") == 0) && (global_of("v7") == 450),
+        "a level brings its skills and its points, stops at the most of the actor, and goes down with the experience");
+    check_that(acted(CHECK_DONE(CHECK_COMMAND("317", "0,1,0,0,0,25") CHECK_ACTOR("1", "1", "4")
+                                    CHECK_COMMAND("317", "0,1,2,1,0,99") CHECK_ACTOR("2", "1", "6")
+                                        CHECK_COMMAND("318", "0,1,0,20") CHECK_HAS("3", "1", "3", "20")
+                                            CHECK_COMMAND("318", "0,1,1,20") CHECK_HAS("4", "1", "3", "20")
+                                                CHECK_COMMAND("326", "0,1,0,0,300") CHECK_ACTOR("5", "1", "12")
+                                                    CHECK_COMMAND("312", "0,1,1,0,4") CHECK_ACTOR("6", "1", "3"))) &&
+                   (global_of("v1") == 475) && (global_of("v2") == 0) && (global_of("v3") == 1) &&
+                   (global_of("v4") == 0) && (global_of("v5") == 100) && (global_of("v6") == 6),
+               "a parameter, a skill, the magic points and the tactical points change, each inside its bounds");
+    check_that(acted(CHECK_DONE(CHECK_COMMAND("321", "2,2,false") CHECK_ACTOR("1", "2", "0") CHECK_ACTOR("2", "2", "2")
+                                    CHECK_COMMAND("321", "2,1,false") CHECK_ACTOR("3", "2", "0") CHECK_COMMAND(
+                                        "321", "2,2,true") CHECK_ACTOR("4", "2", "0") CHECK_COMMAND("129", "2,0,true")
+                                        CHECK_ACTOR("5", "2", "2") CHECK_HAS("6", "2", "2", "1"))) &&
+                   (global_of("v1") == 1) && (global_of("v2") == 100) && (global_of("v3") == 3) &&
+                   (global_of("v4") == 3) && (global_of("v5") == 550) && (global_of("v6") == 1),
+               "each class has its own experience, a change can keep it, and an actor can start again");
+    check_that(s_used.errs == 0u, "the actors lose nothing");
+}
+
 static void timer_checked(void)
 {
     check_that(plays(CHECK_DONE(CHECK_COMMAND("124", "0,1") CHECK_COMMAND("111", "3,1,0") CHECK_COMMAND(
@@ -457,6 +607,9 @@ static void notes_checked(void)
 
 // the word of the money of the project, which comes after `currency=` as a word of the check
 static const char *s_currency;
+// the files of the classes and of the actors, which come after `classes=` and `actors=` as words of the check
+static const char *s_classes_path;
+static const char *s_actors_path;
 // the actors of the party at the start, which come after `party=` as a word of the check
 static const char *s_party;
 // the bytes of a file of a project at most
@@ -535,10 +688,22 @@ static void file_checked(const char *commons, const char *path)
     mmgr_line_put(&s_whole.line, s_heads[1]);
     EMBED_CALL(reddo2d_rpgmaker_event.globals_put, Reddo2dRpgmakerEventCfg, .map = map, .party = s_party,
                .used = &s_used, .text_out = &s_whole);
+    const char *const paths[2] = {s_classes_path, s_actors_path};
+    unsigned int (*const calls[2])(const Reddo2dRpgmakerEventCfg *args) = {reddo2d_rpgmaker_event.classes,
+                                                                           reddo2d_rpgmaker_event.actors};
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (s_used.actors != 0u) && (at < 2u); at += 1u)
+    {
+        answer = (paths[at] != EMBED_NULL) ? file_read(paths[at]) : REDDO2D_NO_CELL;
+        answer = (answer == REDDO2D_READ) ? EMBED_CALL(calls[at], Reddo2dRpgmakerEventCfg, .text = bytes_of(&s_text),
+                                                       .length = length_of(bytes_of(&s_text)), .map = map,
+                                                       .side = CHECK_SIDE, .text_out = &s_whole, .notes_out = &s_notes,
+                                                       .used = &s_used, .owner = g_view_owner, .line_out = &s_line)
+                                          : answer;
+    }
     mmgr_line_put(&s_whole.line, bytes_of(&s_lines));
     const char *const text = bytes_of(&s_whole);
     unsigned long long bytes = 0ULL;
-    if (converted)
+    if (converted && (answer == REDDO2D_READ))
     {
         answer = EMBED_CALL(reddo2d_game.counted, Reddo2dGameCfg, .text = text, .length = length_of(text),
                             .counts_out = &counts);
@@ -570,7 +735,8 @@ static void file_checked(const char *commons, const char *path)
     (void)platform_line_out_put(bytes_of(&s_notes), length_of(bytes_of(&s_notes)));
     if (commons[0] == '=')
     {
-        (void)platform_line_out_put(bytes_of(&s_lines), length_of(bytes_of(&s_lines)));
+        // the whole game, with the arrays of its actors
+        (void)platform_line_out_put(bytes_of(&s_whole), length_of(bytes_of(&s_whole)));
     }
     check_that(answer == REDDO2D_READ, path);
 }
@@ -580,18 +746,28 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     if (word_count > 2)
     {
-        static const char said[] = "currency=";
-        static const char members[] = "party=";
+        static const struct
+        {
+            const char *front;
+            const char **value;
+        } given[] = {{"currency=", &s_currency},
+                     {"party=", &s_party},
+                     {"classes=", &s_classes_path},
+                     {"actors=", &s_actors_path}};
         for (int at = 2; at < word_count; at += 1)
         {
-            if (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = words[at], .cap = 4096u, .other = said))
+            int named = 0;
+            for (unsigned int each = 0u; each < (EMBED_SIZEOF(given) / EMBED_SIZEOF(given[0])); each += 1u)
             {
-                s_currency = words[at] + sizeof(said) - 1u;
-                continue;
+                if (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = words[at], .cap = 4096u,
+                               .other = given[each].front))
+                {
+                    *given[each].value = words[at] + length_of(given[each].front);
+                    named = 1;
+                }
             }
-            if (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = words[at], .cap = 4096u, .other = members))
+            if (named)
             {
-                s_party = words[at] + sizeof(members) - 1u;
                 continue;
             }
             file_checked(words[1], words[at]);
@@ -612,6 +788,7 @@ int program_main(int word_count, char **words)
     calls_checked();
     party_checked();
     members_checked();
+    actors_checked();
     timer_checked();
     tiles_checked();
     notes_checked();

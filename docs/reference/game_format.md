@@ -512,7 +512,7 @@ end
 ```
 
 A reference has 4 indexes inside each other at most. Where an index is past its array, the action does nothing and the
-condition fails. An array has no greatest count of its own. All the arrays of a game together have up to 131072 elements
+condition fails. An array has no greatest count of its own. All the arrays of a game together have up to 524288 elements
 and numbers of structs, and a `push` past that does nothing. A pointer array keeps its structs, and it takes no
 `push`, `remove` or `clear`.
 

@@ -35,6 +35,8 @@ typedef struct Reddo2dRpgmakerEventCfg Reddo2dRpgmakerEventCfg;
 #define REDDO2D_RPGMAKER_PICTURES 6u
 // an image from a tile, with the name `<tileset>_<tile>`
 #define REDDO2D_RPGMAKER_TILES 7u
+// one past the greatest number of an actor or of a class
+#define REDDO2D_RPGMAKER_ACTORS 1000u
 // the kinds of a thing that the party has a count of
 #define REDDO2D_RPGMAKER_THINGS 3u
 
@@ -47,7 +49,11 @@ typedef struct
 
 // What the lines of a project name. `things` has a bit for each item, each weapon and each armor. `gold`, `timer` and
 // `party` are 1 where a line has them. It has a bit for each switch and each variable, and one for each self switch of
-// the events of the map. `marks` are the lines that the ruleset gave, and `errs` the things that it has no line for
+// the events of the map.
+//
+// `actors` is 1 where a line changes or asks for an actor. `classes` is one past the greatest
+// number of a class of the project. `marks` are the lines that the ruleset gave, and `errs` the things that it has no
+// line for
 typedef struct
 {
     embed_u32 switches[REDDO2D_RPGMAKER_WORDS(REDDO2D_RPGMAKER_NUMBERS)];
@@ -57,6 +63,8 @@ typedef struct
     unsigned int gold;
     unsigned int timer;
     unsigned int party;
+    unsigned int actors;
+    unsigned int classes;
     Reddo2dRpgmakerAsset assets[REDDO2D_RPGMAKER_ASSETS];
     unsigned int assets_count;
     unsigned int marks;
@@ -71,6 +79,11 @@ typedef struct
 unsigned int reddo2d_rpgmaker_events_converted(const Reddo2dRpgmakerEventCfg *args);
 // The common events of a project in the same way, from the text of `CommonEvents.json`. Each is a cutscene `common1`
 unsigned int reddo2d_rpgmaker_commons_converted(const Reddo2dRpgmakerEventCfg *args);
+// The classes of a project from the text of `Classes.json`, and then its actors from that of `Actors.json`. They are
+// the arrays of the game, with the cutscenes that change an actor. A game needs them where `used->actors` is 1. The
+// first call gives `used->classes` to the second (rpgmaker_actor.c)
+unsigned int reddo2d_rpgmaker_classes_converted(const Reddo2dRpgmakerEventCfg *args);
+unsigned int reddo2d_rpgmaker_actors_converted(const Reddo2dRpgmakerEventCfg *args);
 // `currency` is the word of the money of the project, its `currencyUnit`, or EMBED_NULL for one that the caller does
 // not know. `party` is the numbers of the actors of the party at the start, its `partyMembers`, with a blank between
 // two of them.
@@ -99,12 +112,16 @@ typedef struct
 {
     unsigned int (*converted)(const Reddo2dRpgmakerEventCfg *args);
     unsigned int (*commons)(const Reddo2dRpgmakerEventCfg *args);
+    unsigned int (*classes)(const Reddo2dRpgmakerEventCfg *args);
+    unsigned int (*actors)(const Reddo2dRpgmakerEventCfg *args);
     void (*globals_put)(const Reddo2dRpgmakerEventCfg *args);
 } Reddo2dRpgmakerEventNs;
-EMBED_TABLE_LAYOUT(Reddo2dRpgmakerEventNs, converted, commons, globals_put);
+EMBED_TABLE_LAYOUT(Reddo2dRpgmakerEventNs, converted, commons, classes, actors, globals_put);
 EMBED_TABLE_STORAGE Reddo2dRpgmakerEventNs reddo2d_rpgmaker_event EMBED_UNUSED = {
     .converted = reddo2d_rpgmaker_events_converted,
     .commons = reddo2d_rpgmaker_commons_converted,
+    .classes = reddo2d_rpgmaker_classes_converted,
+    .actors = reddo2d_rpgmaker_actors_converted,
     .globals_put = reddo2d_rpgmaker_globals_put,
 };
 

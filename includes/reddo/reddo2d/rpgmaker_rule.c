@@ -724,6 +724,7 @@ static int named_put(const RpgEvents *events, StatementWord word, VerbaLinea *ou
                  {"page_number", "", "", 1, (int)events->page},
                  {"cell_size", "", "", 1, (int)events->args->side},
                  {"map_number", "", "", 1, (int)events->args->map},
+                 {"class_count", "", "", 1, (int)events->args->used->classes},
                  {"currency", (events->args->currency != EMBED_NULL) ? events->args->currency : "", "", 0, 0},
                  {"menu_cancel", "", "", 1, cancels ? menu->cancel : -1},
                  {"menu_cancels", cancels ? "true" : "false", "", 0, 0},
@@ -796,6 +797,12 @@ static void line_put(RpgEvents *events, const Reddo2dRuleRecord *record, Stateme
         events->args->used->gold |= statement_word_is(word, "gold") ? 1u : 0u;
         events->args->used->timer |= statement_word_is(word, "timer") ? 1u : 0u;
         events->args->used->party |= statement_word_is(word, "party") ? 1u : 0u;
+        // the arrays and the cutscenes of the actors have names that begin so. `actor` alone is the object of an event
+        static const char actors[] = "actor";
+        events->args->used->actors |= ((length >= EMBED_SIZEOF(actors)) &&
+                                       statement_word_is((StatementWord){word.text, EMBED_SIZEOF(actors) - 1u}, actors))
+                                          ? 1u
+                                          : 0u;
         const Reddo2dRule *const row = row_found(events, record, word);
         if ((row != EMBED_NULL) && (row->until != 0u))
         {
@@ -1041,7 +1048,8 @@ void reddo2d_rpgmaker_globals_put(const Reddo2dRpgmakerEventCfg *args)
         bits_put(out, rpg_things[kind], used->things[kind], REDDO2D_RPGMAKER_NUMBERS);
     }
     mmgr_line_put(out, (used->gold != 0u) ? "global gold 0\n" : "");
-    if (used->party != 0u)
+    // the cutscenes of the actors go over the party
+    if ((used->party | used->actors) != 0u)
     {
         mmgr_line_put(out, "array party ");
         mmgr_line_put(out, (args->party != EMBED_NULL) ? args->party : "");

@@ -27,7 +27,8 @@ rrs 1
 #
 # The gold and the things of the party have no highest count, and none goes below 0.
 #
-# These names have no row. `currency` is the word of the money, and `map_number` is the number of the map. `actor` is the object that acts, and `map_object` is that of the map. `scene` is the cutscene
+# These names have no row. `currency` is the word of the money, and `map_number` is the number of the map.
+# `class_count` is one past the greatest number of a class. `actor` is the object that acts, and `map_object` is that of the map. `scene` is the cutscene
 # of a page, `scene_run` and `scene_walk` are the two beside it, and `scene_menu` is a label for a menu. `page_number` is
 # the page, and `cell_size` is the side of a cell. `lines` are the texts of a message, and `speaks` is true where it has
 # one. `menu_cancel` is the choice that a cancel takes, and `menu_cancels` is true where there is one. `menu_leaves` is
@@ -678,6 +679,7 @@ row 5 thing_item item
 row 5 thing_weapon weapon
 row 5 thing_armor armor
 row 5 which number
+row 5 member number
 row 6 part number
 begin source 0
     global.operand.set(constant)
@@ -716,14 +718,53 @@ end
 begin source 3 data 2
     global.operand.set(global.thing_armor)
 end
-begin source 3 data 3
-    err value_of_an_actor
+begin source 3 data 3 part 0
+    global.operand.set(global.actors[member].level)
+end
+begin source 3 data 3 part 1
+    global.slot.set(member)
+    global.slot.multiply(global.exp_classes)
+    global.slot.add(global.actors[member].class)
+    global.operand.set(global.actor_exps[global.slot].exp)
+end
+begin source 3 data 3 part 2
+    global.operand.set(global.actors[member].hp)
+end
+begin source 3 data 3 part 3
+    global.operand.set(global.actors[member].mp)
+end
+begin source 3 data 3 part 4
+    global.operand.set(global.actors[member].mhp)
+end
+begin source 3 data 3 part 5
+    global.operand.set(global.actors[member].mmp)
+end
+begin source 3 data 3 part 6
+    global.operand.set(global.actors[member].atk)
+end
+begin source 3 data 3 part 7
+    global.operand.set(global.actors[member].def)
+end
+begin source 3 data 3 part 8
+    global.operand.set(global.actors[member].mat)
+end
+begin source 3 data 3 part 9
+    global.operand.set(global.actors[member].mdf)
+end
+begin source 3 data 3 part 10
+    global.operand.set(global.actors[member].agi)
+end
+begin source 3 data 3 part 11
+    global.operand.set(global.actors[member].luk)
+end
+begin source 3 data 3 part 12
+    global.operand.set(global.actors[member].tp)
 end
 begin source 3 data 4
     err value_of_an_enemy
 end
 begin source 3 data 6
-    err member_of_the_party
+    global.operand.set(global.party[member])
 end
 begin source 3 data 7 which 0
     global.operand.set(map_number)
@@ -956,16 +997,20 @@ record command at 129
 row 0 member number
 row 1 way number
 row 2 starts text
+begin way 0 starts true
+    global.who.set(member)
+    global.task.set(12)
+    cutscene.call(actors_each)
+end
+begin way 0 starts 1
+    global.who.set(member)
+    global.task.set(12)
+    cutscene.call(actors_each)
+end
 begin way 0
     if global.party.not_contains(member)
     global.party.push(member)
     end
-end
-begin way 0 starts 1
-    err start_of_an_actor
-end
-begin way 0 starts true
-    err start_of_an_actor_by_a_truth
 end
 begin way 1
     global.party.remove(member)
@@ -1338,28 +1383,250 @@ nop shop
 record command at 303
 err name_input
 
+# Who a command changes goes into `who`, where 0 is the whole party. How much goes into `amount`, and what goes into
+# `which`. Then `actors_each` does the `task` for each of them
 record command at 311
-err health_of_an_actor
+row 0 whose number
+row 1 member number
+row 1 chosen variable
+row 2 way number
+row 3 source number
+row 4 constant number
+row 4 other_one variable
+row 5 deadly text
+begin whose 0
+    global.who.set(member)
+end
+begin whose 1
+    global.who.set(global.chosen)
+end
+begin source 0
+    global.amount.set(constant)
+end
+begin source 1
+    global.amount.set(global.other_one)
+end
+begin way 1
+    global.amount.multiply(-1)
+end
+begin
+    global.lethal.set(0)
+end
+begin deadly true
+    global.lethal.set(1)
+end
+begin deadly 1
+    global.lethal.set(1)
+end
+begin
+    global.task.set(1)
+    cutscene.call(actors_each)
+end
 record command at 312
-err magic_of_an_actor
+row 0 whose number
+row 1 member number
+row 1 chosen variable
+row 2 way number
+row 3 source number
+row 4 constant number
+row 4 other_one variable
+begin whose 0
+    global.who.set(member)
+end
+begin whose 1
+    global.who.set(global.chosen)
+end
+begin source 0
+    global.amount.set(constant)
+end
+begin source 1
+    global.amount.set(global.other_one)
+end
+begin way 1
+    global.amount.multiply(-1)
+end
+begin
+    global.task.set(2)
+    cutscene.call(actors_each)
+end
 record command at 313
-err state_of_an_actor
+row 0 whose number
+row 1 member number
+row 1 chosen variable
+row 2 way number
+row 3 state_number number
+begin whose 0
+    global.who.set(member)
+end
+begin whose 1
+    global.who.set(global.chosen)
+end
+begin
+    global.which.set(state_number)
+end
+begin way 0
+    global.task.set(4)
+end
+begin way 1
+    global.task.set(5)
+end
+begin
+    cutscene.call(actors_each)
+end
 record command at 314
-err recovery_of_an_actor
+row 0 whose number
+row 1 member number
+row 1 chosen variable
+begin whose 0
+    global.who.set(member)
+end
+begin whose 1
+    global.who.set(global.chosen)
+end
+begin
+    global.task.set(6)
+    cutscene.call(actors_each)
+end
 record command at 315
-err experience_of_an_actor
+row 0 whose number
+row 1 member number
+row 1 chosen variable
+row 2 way number
+row 3 source number
+row 4 constant number
+row 4 other_one variable
+row 5 told text
+begin whose 0
+    global.who.set(member)
+end
+begin whose 1
+    global.who.set(global.chosen)
+end
+begin source 0
+    global.amount.set(constant)
+end
+begin source 1
+    global.amount.set(global.other_one)
+end
+begin way 1
+    global.amount.multiply(-1)
+end
+begin
+    global.task.set(7)
+    cutscene.call(actors_each)
+end
+begin told true
+    err text_of_a_new_level
+end
 record command at 316
-err level_of_an_actor
+row 0 whose number
+row 1 member number
+row 1 chosen variable
+row 2 way number
+row 3 source number
+row 4 constant number
+row 4 other_one variable
+row 5 told text
+begin whose 0
+    global.who.set(member)
+end
+begin whose 1
+    global.who.set(global.chosen)
+end
+begin source 0
+    global.amount.set(constant)
+end
+begin source 1
+    global.amount.set(global.other_one)
+end
+begin way 1
+    global.amount.multiply(-1)
+end
+begin
+    global.task.set(8)
+    cutscene.call(actors_each)
+end
+begin told true
+    err text_of_a_new_level
+end
 record command at 317
-err parameter_of_an_actor
+row 0 whose number
+row 1 member number
+row 1 chosen variable
+row 2 param number
+row 3 way number
+row 4 source number
+row 5 constant number
+row 5 other_one variable
+begin whose 0
+    global.who.set(member)
+end
+begin whose 1
+    global.who.set(global.chosen)
+end
+begin source 0
+    global.amount.set(constant)
+end
+begin source 1
+    global.amount.set(global.other_one)
+end
+begin way 1
+    global.amount.multiply(-1)
+end
+begin
+    global.which.set(param)
+end
+begin
+    global.task.set(9)
+    cutscene.call(actors_each)
+end
 record command at 318
-err skill_of_an_actor
+row 0 whose number
+row 1 member number
+row 1 chosen variable
+row 2 way number
+row 3 skill_number number
+begin whose 0
+    global.who.set(member)
+end
+begin whose 1
+    global.who.set(global.chosen)
+end
+begin
+    global.which.set(skill_number)
+end
+begin way 0
+    global.task.set(10)
+end
+begin way 1
+    global.task.set(11)
+end
+begin
+    cutscene.call(actors_each)
+end
 record command at 319
 err equipment_of_an_actor
 record command at 320
 err name_of_an_actor
 record command at 321
-err class_of_an_actor
+row 0 member number
+row 1 class_number number
+row 2 keeping text
+begin
+    global.who.set(member)
+    global.which.set(class_number)
+    global.keeps.set(0)
+end
+begin keeping true
+    global.keeps.set(1)
+end
+begin keeping 1
+    global.keeps.set(1)
+end
+begin
+    global.task.set(13)
+    cutscene.call(actors_each)
+end
 record command at 322
 err images_of_an_actor
 record command at 323
@@ -1369,7 +1636,32 @@ err nickname_of_an_actor
 record command at 325
 err profile_of_an_actor
 record command at 326
-err tactical_points_of_an_actor
+row 0 whose number
+row 1 member number
+row 1 chosen variable
+row 2 way number
+row 3 source number
+row 4 constant number
+row 4 other_one variable
+begin whose 0
+    global.who.set(member)
+end
+begin whose 1
+    global.who.set(global.chosen)
+end
+begin source 0
+    global.amount.set(constant)
+end
+begin source 1
+    global.amount.set(global.other_one)
+end
+begin way 1
+    global.amount.multiply(-1)
+end
+begin
+    global.task.set(3)
+    cutscene.call(actors_each)
+end
 record command at 331
 err enemy
 record command at 332
@@ -1445,6 +1737,7 @@ end
 record branch at 4
 row 1 member number
 row 2 part number
+row 3 sought number
 begin part 0
     if global.party.contains(member)
 end
@@ -1453,12 +1746,13 @@ begin part 1
     err condition_on_the_name_of_an_actor
 end
 begin part 2
-    if global.never.equal(true)
-    err condition_on_the_class_of_an_actor
+    if global.actors[member].class.equal(sought)
 end
 begin part 3
-    if global.never.equal(true)
-    err condition_on_a_skill_of_an_actor
+    global.key.set(member)
+    global.key.multiply(10000)
+    global.key.add(sought)
+    if global.actor_skills.contains(global.key)
 end
 begin part 4
     if global.never.equal(true)
@@ -1469,8 +1763,10 @@ begin part 5
     err condition_on_an_armor_of_an_actor
 end
 begin part 6
-    if global.never.equal(true)
-    err condition_on_a_state_of_an_actor
+    global.key.set(member)
+    global.key.multiply(1000)
+    global.key.add(sought)
+    if global.actor_states.contains(global.key)
 end
 record branch at 5
 err condition_on_an_enemy
@@ -1730,3 +2026,409 @@ begin file some
 end
 record step at 45
 nop script
+
+# ---- the actors ----
+# A class has a struct for each level, at 100 times its number plus the level. Its lessons are those from `first` up to
+# `past`. An actor has its experience in each class apart
+record classes
+begin
+    array class_levels struct mhp mmp atk def mat mdf agi luk exp
+    array classes struct first past
+    array lessons struct level skill
+end
+
+# `actor_starts` has what the project gives an actor. A state is in `actor_states` at 1000 times the actor plus the
+# state, and a skill is in `actor_skills` at 10000 times the actor plus the skill
+record actors
+begin
+    global exp_classes class_count
+    global who 0
+    global task 0
+    global amount 0
+    global which 0
+    global lethal 0
+    global keeps 0
+    global each 0
+    global one 0
+    global at 0
+    global key 0
+    global slot 0
+    global goal 0
+    global spot 0
+    global owner 0
+    array actors struct level class hp mp tp mhp mmp atk def mat mdf agi luk plus_mhp plus_mmp plus_atk plus_def plus_mat plus_mdf plus_agi plus_luk
+    array actor_starts struct level most_level class
+    array actor_exps struct exp
+    array actor_states
+    array actor_skills
+    create cutscene.start(actors_start)
+end
+
+record actor
+row id number_one number
+row initialLevel level_one number
+row maxLevel level_most number
+row classId class_one number
+row equips.0 weapon_one number
+row equips.1 armor_one number
+row equips.2 armor_two number
+row equips.3 armor_three number
+row equips.4 armor_four number
+row name called text
+begin
+    struct actors number_one
+    struct actor_starts number_one level level_one most_level level_most class class_one
+end
+begin weapon_one some
+    err weapon_one_at_the_start
+end
+begin armor_one some
+    err armor_one_at_the_start
+end
+begin armor_two some
+    err armor_two_at_the_start
+end
+begin armor_three some
+    err armor_three_at_the_start
+end
+begin armor_four some
+    err armor_four_at_the_start
+end
+begin called some
+    err name_of_an_actor
+end
+
+record part at 1
+begin
+    cutscene actors_each
+      if global.who.equal(0)
+        global.each.set(0)
+        while global.each.below(global.party.length)
+          global.one.set(global.party[global.each])
+          cutscene.call(actors_one)
+          global.each.add(1)
+        end
+      else
+        global.one.set(global.who)
+        cutscene.call(actors_one)
+      end
+    end
+end
+record part at 2
+begin
+    cutscene actors_one
+      if global.actor_starts[global.one].most_level.above(0)
+        global.task.equal(1) cutscene.call(actor_hp)
+        global.task.equal(4) cutscene.call(actor_state_add)
+        global.task.equal(5) cutscene.call(actor_state_remove)
+        global.task.equal(6) cutscene.call(actor_recover)
+        global.task.equal(7) cutscene.call(actor_exp)
+        global.task.equal(8) cutscene.call(actor_level)
+        global.task.equal(10) cutscene.call(actor_learn)
+        global.task.equal(11) cutscene.call(actor_forget)
+        global.task.equal(12) cutscene.call(actor_start)
+        global.task.equal(13) cutscene.call(actor_class)
+        global.task.equal(2) global.actors[global.one].mp.add(global.amount)
+        global.task.equal(3) global.actors[global.one].tp.add(global.amount)
+        if global.task.equal(9)
+          global.which.equal(0) global.actors[global.one].plus_mhp.add(global.amount)
+          global.which.equal(1) global.actors[global.one].plus_mmp.add(global.amount)
+          global.which.equal(2) global.actors[global.one].plus_atk.add(global.amount)
+          global.which.equal(3) global.actors[global.one].plus_def.add(global.amount)
+          global.which.equal(4) global.actors[global.one].plus_mat.add(global.amount)
+          global.which.equal(5) global.actors[global.one].plus_mdf.add(global.amount)
+          global.which.equal(6) global.actors[global.one].plus_agi.add(global.amount)
+          global.which.equal(7) global.actors[global.one].plus_luk.add(global.amount)
+        end
+        cutscene.call(actor_refresh)
+      end
+    end
+end
+record part at 3
+begin
+    cutscene actor_hp
+      if global.actors[global.one].hp.above(0)
+        global.goal.set(global.actors[global.one].hp)
+        global.goal.add(global.amount)
+        global.lethal.equal(0) global.goal.below(1) global.goal.set(1)
+        global.actors[global.one].hp.set(global.goal)
+      end
+    end
+end
+record part at 4
+begin
+    cutscene actor_refresh
+      global.at.set(global.actors[global.one].class)
+      global.at.multiply(100)
+      global.at.add(global.actors[global.one].level)
+      global.actors[global.one].mhp.set(global.class_levels[global.at].mhp)
+      global.actors[global.one].mhp.add(global.actors[global.one].plus_mhp)
+      global.actors[global.one].mhp.below(1) global.actors[global.one].mhp.set(1)
+      global.actors[global.one].mmp.set(global.class_levels[global.at].mmp)
+      global.actors[global.one].mmp.add(global.actors[global.one].plus_mmp)
+      global.actors[global.one].mmp.below(0) global.actors[global.one].mmp.set(0)
+      global.actors[global.one].atk.set(global.class_levels[global.at].atk)
+      global.actors[global.one].atk.add(global.actors[global.one].plus_atk)
+      global.actors[global.one].atk.below(0) global.actors[global.one].atk.set(0)
+      global.actors[global.one].def.set(global.class_levels[global.at].def)
+      global.actors[global.one].def.add(global.actors[global.one].plus_def)
+      global.actors[global.one].def.below(0) global.actors[global.one].def.set(0)
+      global.actors[global.one].mat.set(global.class_levels[global.at].mat)
+      global.actors[global.one].mat.add(global.actors[global.one].plus_mat)
+      global.actors[global.one].mat.below(0) global.actors[global.one].mat.set(0)
+      global.actors[global.one].mdf.set(global.class_levels[global.at].mdf)
+      global.actors[global.one].mdf.add(global.actors[global.one].plus_mdf)
+      global.actors[global.one].mdf.below(0) global.actors[global.one].mdf.set(0)
+      global.actors[global.one].agi.set(global.class_levels[global.at].agi)
+      global.actors[global.one].agi.add(global.actors[global.one].plus_agi)
+      global.actors[global.one].agi.below(0) global.actors[global.one].agi.set(0)
+      global.actors[global.one].luk.set(global.class_levels[global.at].luk)
+      global.actors[global.one].luk.add(global.actors[global.one].plus_luk)
+      global.actors[global.one].luk.below(0) global.actors[global.one].luk.set(0)
+      global.actors[global.one].hp.above(global.actors[global.one].mhp) global.actors[global.one].hp.set(global.actors[global.one].mhp)
+      global.actors[global.one].hp.below(0) global.actors[global.one].hp.set(0)
+      global.actors[global.one].mp.above(global.actors[global.one].mmp) global.actors[global.one].mp.set(global.actors[global.one].mmp)
+      global.actors[global.one].mp.below(0) global.actors[global.one].mp.set(0)
+      global.actors[global.one].tp.above(100) global.actors[global.one].tp.set(100)
+      global.actors[global.one].tp.below(0) global.actors[global.one].tp.set(0)
+      global.key.set(global.one)
+      global.key.multiply(1000)
+      global.key.add(1)
+      if global.actors[global.one].hp.equal(0)
+        if global.actor_states.not_contains(global.key)
+          cutscene.call(actor_states_clear)
+          global.actor_states.push(global.key)
+        end
+      else
+        global.actor_states.remove(global.key)
+      end
+    end
+end
+record part at 5
+begin
+    cutscene actor_states_clear
+      global.spot.set(0)
+      while global.spot.below(global.actor_states.length)
+        global.owner.set(global.actor_states[global.spot])
+        global.owner.divide(1000)
+        global.owner.floor
+        if global.owner.equal(global.one)
+          global.actor_states.remove(global.actor_states[global.spot])
+        else
+          global.spot.add(1)
+        end
+      end
+    end
+end
+record part at 6
+begin
+    cutscene actor_skills_clear
+      global.spot.set(0)
+      while global.spot.below(global.actor_skills.length)
+        global.owner.set(global.actor_skills[global.spot])
+        global.owner.divide(10000)
+        global.owner.floor
+        if global.owner.equal(global.one)
+          global.actor_skills.remove(global.actor_skills[global.spot])
+        else
+          global.spot.add(1)
+        end
+      end
+    end
+end
+record part at 7
+begin
+    cutscene actor_state_add
+      if global.actors[global.one].hp.above(0)
+        global.key.set(global.one)
+        global.key.multiply(1000)
+        global.key.add(global.which)
+        if global.which.equal(1)
+          global.actors[global.one].hp.set(0)
+        else
+          global.actor_states.not_contains(global.key) global.actor_states.push(global.key)
+        end
+      end
+    end
+    cutscene actor_state_remove
+      global.key.set(global.one)
+      global.key.multiply(1000)
+      global.key.add(global.which)
+      if global.actor_states.contains(global.key)
+        global.which.equal(1) global.actors[global.one].hp.set(1)
+        global.actor_states.remove(global.key)
+      end
+    end
+    cutscene actor_recover
+      cutscene.call(actor_states_clear)
+      global.actors[global.one].hp.set(global.actors[global.one].mhp)
+      global.actors[global.one].mp.set(global.actors[global.one].mmp)
+    end
+end
+record part at 8
+begin
+    cutscene actor_slot
+      global.slot.set(global.one)
+      global.slot.multiply(global.exp_classes)
+      global.slot.add(global.actors[global.one].class)
+      global.at.set(global.actors[global.one].class)
+      global.at.multiply(100)
+      global.at.add(global.actors[global.one].level)
+    end
+    cutscene actor_exp
+      cutscene.call(actor_slot)
+      global.goal.set(global.actor_exps[global.slot].exp)
+      global.goal.add(global.amount)
+      cutscene.call(actor_exp_set)
+    end
+    cutscene actor_level
+      cutscene.call(actor_slot)
+      global.goal.set(global.actors[global.one].level)
+      global.goal.add(global.amount)
+      global.goal.below(1) global.goal.set(1)
+      global.goal.above(global.actor_starts[global.one].most_level) global.goal.set(global.actor_starts[global.one].most_level)
+      global.at.add(global.goal)
+      global.goal.set(global.actors[global.one].level)
+      global.goal.multiply(-1)
+      global.at.add(global.goal)
+      global.goal.set(global.class_levels[global.at].exp)
+      cutscene.call(actor_exp_set)
+    end
+    cutscene actor_exp_set
+      cutscene.call(actor_slot)
+      global.goal.below(0) global.goal.set(0)
+      global.actor_exps[global.slot].exp.set(global.goal)
+      global.at.add(1)
+      while global.actors[global.one].level.below(global.actor_starts[global.one].most_level) global.goal.at_least(global.class_levels[global.at].exp)
+        global.actors[global.one].level.add(1)
+        cutscene.call(actor_lessons)
+        global.at.add(1)
+      end
+      global.at.add(-1)
+      while global.goal.below(global.class_levels[global.at].exp)
+        global.actors[global.one].level.add(-1)
+        global.at.add(-1)
+      end
+    end
+    cutscene actor_class
+      cutscene.call(actor_slot)
+      global.goal.set(global.actor_exps[global.slot].exp)
+      global.actors[global.one].class.set(global.which)
+      cutscene.call(actor_slot)
+      global.keeps.equal(0) global.goal.set(global.actor_exps[global.slot].exp)
+      global.actors[global.one].level.set(0)
+      cutscene.call(actor_exp_set)
+    end
+end
+record part at 9
+begin
+    cutscene actor_learn
+      global.key.set(global.one)
+      global.key.multiply(10000)
+      global.key.add(global.which)
+      global.actor_skills.not_contains(global.key) global.actor_skills.push(global.key)
+    end
+    cutscene actor_forget
+      global.key.set(global.one)
+      global.key.multiply(10000)
+      global.key.add(global.which)
+      global.actor_skills.remove(global.key)
+    end
+    cutscene actor_lessons
+      global.spot.set(global.classes[global.actors[global.one].class].first)
+      while global.spot.below(global.classes[global.actors[global.one].class].past)
+        if global.lessons[global.spot].level.equal(global.actors[global.one].level)
+          global.which.set(global.lessons[global.spot].skill)
+          cutscene.call(actor_learn)
+        end
+        global.spot.add(1)
+      end
+    end
+end
+record part at 10
+begin
+    cutscene actor_start
+      cutscene.call(actor_skills_clear)
+      global.actors[global.one].class.set(global.actor_starts[global.one].class)
+      global.actors[global.one].level.set(global.actor_starts[global.one].level)
+      global.actors[global.one].plus_mhp.set(0)
+      global.actors[global.one].plus_mmp.set(0)
+      global.actors[global.one].plus_atk.set(0)
+      global.actors[global.one].plus_def.set(0)
+      global.actors[global.one].plus_mat.set(0)
+      global.actors[global.one].plus_mdf.set(0)
+      global.actors[global.one].plus_agi.set(0)
+      global.actors[global.one].plus_luk.set(0)
+      global.spot.set(global.classes[global.actors[global.one].class].first)
+      while global.spot.below(global.classes[global.actors[global.one].class].past)
+        if global.lessons[global.spot].level.at_most(global.actors[global.one].level)
+          global.which.set(global.lessons[global.spot].skill)
+          cutscene.call(actor_learn)
+        end
+        global.spot.add(1)
+      end
+      cutscene.call(actor_slot)
+      global.actor_exps[global.slot].exp.set(global.class_levels[global.at].exp)
+      cutscene.call(actor_refresh)
+      cutscene.call(actor_recover)
+    end
+    cutscene actors_start
+      global.one.set(1)
+      while global.one.below(global.actors.length)
+        global.actor_starts[global.one].most_level.above(0) cutscene.call(actor_start)
+        global.one.add(1)
+      end
+    end
+end
+
+# ---- the traits of an actor and of a class ----
+record trait at 14
+err state_that_an_actor_resists
+record trait at 21
+err rate_of_a_parameter
+record trait at 43
+err skill_of_a_trait
+record trait at 44
+err skill_that_a_trait_seals
+record trait at 11
+err rate_of_an_element
+record trait at 12
+err rate_of_a_debuff
+record trait at 13
+err rate_of_a_state
+record trait at 22
+err rate_of_a_hit
+record trait at 23
+err rate_of_a_recovery
+record trait at 31
+err element_of_an_attack
+record trait at 32
+err state_of_an_attack
+record trait at 33
+err speed_of_an_attack
+record trait at 34
+err times_of_an_attack
+record trait at 35
+err skill_of_an_attack
+record trait at 41
+err kind_of_skill
+record trait at 42
+err kind_of_skill_that_a_trait_seals
+record trait at 51
+err kind_of_weapon
+record trait at 52
+err kind_of_armor
+record trait at 53
+err equipment_that_a_trait_locks
+record trait at 54
+err equipment_that_a_trait_seals
+record trait at 55
+err two_weapons
+record trait at 61
+err times_of_an_action
+record trait at 62
+err flag_of_a_battle
+record trait at 63
+err effect_of_a_collapse
+record trait at 64
+err ability_of_a_party

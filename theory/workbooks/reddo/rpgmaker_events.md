@@ -117,11 +117,12 @@ The count is that of the public files. A command with no count is in none of the
 |---|---|---|---|---|
 | Change Map Name Display, Tileset, Battle Background, Parallax, Get Location Info | 281 to 285 | 0 | the map of a room that changes | open |
 | Change Gold, Items, Weapons, Armors | 125 to 128 | 37, 51, 16, 24 | `global.gold`, `global.item<n>`, `global.weapon<n>` and `global.armor<n>` | built. Open for the equipment that goes with a weapon or an armor |
-| Change Party Member | 129 | 3 | `global.party`, an array with the numbers of the actors | built. Open for an actor that starts again |
+| Change Party Member | 129 | 0 | `global.party`, an array with the numbers of the actors. `actor_start` starts an actor again | built |
 | Battle BGM, Victory ME, Save, Menu, Encounter, Formation, Window Color, Defeat ME, Vehicle BGM | 132 to 140 | 2 of Menu, 0 of the others | C7, and C4 for the color of a window | open |
 | Battle Processing, If Win, If Escape, If Lose | 301, 601 to 604 | 5, 2, 1, 2, 2 | C7 | open |
 | Shop Processing, Name Input Processing | 302, 303 | 0, 2 | C7 | open |
-| HP, MP, TP, State, Recover All, EXP, Level, Parameter, Skill, Equipment, Name, Class, Images, Nickname, Profile | 311 to 326 | 3 of MP, 1 of Recover All, 0 of the others | C7 | open |
+| HP, MP, State, Recover All, EXP, Level, Parameter, Skill, Class, TP | 311 to 318, 321, 326 | 0 | `global.who`, `global.amount` and `global.which`, and then the `global.task` of `actors_each` | built. Open for the text of a new level |
+| Equipment, Name, Images, Nickname, Profile | 319, 320, 322, 324, 325 | 0 | C7 | open |
 | the commands of an enemy and of a battle | 331 to 342 | 0 | C7 | open |
 | Open Menu, Open Save, Game Over, Return to Title | 351 to 354 | 1 of Game Over, 0 of the others | C7 | open |
 | Script | 355, 655 | 11, 46 | [the rules for a script](#scripts-and-plugins) | open |
@@ -172,10 +173,10 @@ A game with no map has cells of 16 pixels. A check that plays an event with no m
 
 | Check | Result |
 | --- | --- |
-| `rpgmaker_event_test` | 49 checks, 0 failed |
+| `rpgmaker_event_test` | 57 checks, 0 failed |
 | `rpgmaker_js_test` | 80 checks, 0 failed |
 | `rules_test` | 46 checks, 0 failed |
-| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 26468 lines and 61 notes |
+| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 28193 lines and 54 notes |
 
 That command reads each map with the common events of its project. It does not play them. A note is a thing that the
 import loses, and thus each note is open work. The import is whole when it gives no note.
@@ -209,6 +210,21 @@ The decisions for C7:
 - A number is a union of 64 bits, as a number of RPG Maker has 64 bits. It holds a whole number or a double, and a second
   word says which. A whole number keeps each digit to 2^62. A fraction gives the same bits as the script of MZ, as 0.1
   plus 0.2 does. A global variable thus has no end of its range (`number.c`).
+
+The actors come from `Classes.json` and `Actors.json` (`rpgmaker_actor.c`):
+
+| Array | What it has |
+|---|---|
+| `actors` | the level, the class, the points, the eight parameters, and what an event adds to each parameter |
+| `actor_starts` | the level, the greatest level and the class of the project |
+| `class_levels` | the parameters and the experience of each level, at 100 times the class plus the level |
+| `classes`, `lessons` | what each class learns, and at which level |
+| `actor_exps` | the experience of an actor in each class |
+| `actor_states`, `actor_skills` | 1000 times the actor plus the state, and 10000 times the actor plus the skill |
+
+The cutscenes that change an actor are the records `part` of the ruleset. Each follows a function of `rmmz_objects.js`, as
+`changeHp`, `addState`, `refresh`, `changeExp`, `changeClass` and `setup`. The traits of the actors, the classes and the
+equipment change nothing yet. That is open. The harness counts them apart from the events.
 
 An event can have the image of a tile. It is the region `tiles.<tileset>_<tile>` of an atlas, which the import of a project
 must make. That is open, as it is for the characters.

@@ -454,15 +454,14 @@ static void event_put(RpgEvents *events, unsigned int event)
     }
 }
 
-// The text of `args` as its tree, and the ruleset, into `events`. The answer is REDDO2D_READ, or a refusal that leaves
-// no cell
-static unsigned int events_begun(const Reddo2dRpgmakerEventCfg *args, RpgEvents *events, Reddo2dRules *rules,
-                                 void **cell, JsonBuilt *built)
+unsigned int rpg_events_begun(const Reddo2dRpgmakerEventCfg *args, RpgEvents *events, RpgWalk *walk)
 {
+    walk->cell = EMBED_NULL;
     unsigned int root = 0u;
     *args->line_out = 0u;
-    unsigned int answer = EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = "rpgmaker_event", .rules = rules,
-                                     .owner = args->owner, .cell_out = cell, .line_out = args->line_out);
+    unsigned int answer =
+        EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = "rpgmaker_event", .rules = &walk->rules,
+                   .owner = args->owner, .cell_out = &walk->cell, .line_out = args->line_out);
     if (answer != REDDO2D_READ)
     {
         return answer;
@@ -473,32 +472,31 @@ static unsigned int events_begun(const Reddo2dRpgmakerEventCfg *args, RpgEvents 
                                                    .owner = args->owner,
                                                    .root_out = &root,
                                                    .line_out = args->line_out},
-                             built);
+                             &walk->built);
     if (answer != REDDO2D_READ)
     {
-        g_platform_guard->buf_release(*cell, args->owner);
+        g_platform_guard->buf_release(walk->cell, args->owner);
         return answer;
     }
     EMBED_CALL(memor.set, MemoriaCfg, .dst = events, .val = 0, .bytes = EMBED_SIZEOF(*events));
     events->args = args;
-    events->rules = rules;
-    events->tree = &built->tree;
+    events->rules = &walk->rules;
+    events->tree = &walk->built.tree;
     events->out = &args->text_out->line;
     events->params = REDDO2D_NONE;
     events->answer = REDDO2D_READ;
     answer = rpg_patterns_begun(events);
     if (answer != REDDO2D_READ)
     {
-        json_text_built_ended(built, args->owner);
-        g_platform_guard->buf_release(*cell, args->owner);
+        json_text_built_ended(&walk->built, args->owner);
+        g_platform_guard->buf_release(walk->cell, args->owner);
         return answer;
     }
     platform_text_begun(&events->later, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
     return REDDO2D_READ;
 }
 
-// the cutscenes of the routes that run beside their events after the rest, and the cells given back: the answer
-static unsigned int events_ended(RpgEvents *events, void *cell, JsonBuilt *built)
+unsigned int rpg_events_ended(RpgEvents *events, RpgWalk *walk)
 {
     const CellOwner *const owner = events->args->owner;
     const char *const bytes = platform_text_bytes(&events->later);
@@ -508,18 +506,16 @@ static unsigned int events_ended(RpgEvents *events, void *cell, JsonBuilt *built
     }
     platform_text_ended(&events->later);
     rpg_patterns_ended(events);
-    json_text_built_ended(built, owner);
-    g_platform_guard->buf_release(cell, owner);
+    json_text_built_ended(&walk->built, owner);
+    g_platform_guard->buf_release(walk->cell, owner);
     return ((events->answer == REDDO2D_READ) && !mmgr_line_ok(events->out)) ? REDDO2D_TOO_LARGE : events->answer;
 }
 
 unsigned int reddo2d_rpgmaker_events_converted(const Reddo2dRpgmakerEventCfg *args)
 {
     RpgEvents events;
-    Reddo2dRules rules;
-    JsonBuilt built;
-    void *cell = EMBED_NULL;
-    const unsigned int answer = events_begun(args, &events, &rules, &cell, &built);
+    RpgWalk walk;
+    const unsigned int answer = rpg_events_begun(args, &events, &walk);
     if (answer != REDDO2D_READ)
     {
         return answer;
@@ -528,26 +524,24 @@ unsigned int reddo2d_rpgmaker_events_converted(const Reddo2dRpgmakerEventCfg *ar
     events.tileset = (tileset > 0) ? (unsigned int)tileset : 0u;
     (void)rpg_record_put(&events, "map", EMBED_NULL);
     const unsigned int list = rpg_node(&events, 0u, "events");
-    const unsigned int end = (list != REDDO2D_NONE) ? built.tree.nodes[list].next : 0u;
+    const unsigned int end = (list != REDDO2D_NONE) ? walk.built.tree.nodes[list].next : 0u;
     for (unsigned int event = (list != REDDO2D_NONE) ? (list + 1u) : end;
-         (event < end) && (events.answer == REDDO2D_READ); event = built.tree.nodes[event].next)
+         (event < end) && (events.answer == REDDO2D_READ); event = walk.built.tree.nodes[event].next)
     {
         // a number that no event has is a `null`
-        if (built.tree.nodes[event].kind == JSON_OBJECT)
+        if (walk.built.tree.nodes[event].kind == JSON_OBJECT)
         {
             event_put(&events, event);
         }
     }
-    return events_ended(&events, cell, &built);
+    return rpg_events_ended(&events, &walk);
 }
 
 unsigned int reddo2d_rpgmaker_commons_converted(const Reddo2dRpgmakerEventCfg *args)
 {
     RpgEvents events;
-    Reddo2dRules rules;
-    JsonBuilt built;
-    void *cell = EMBED_NULL;
-    const unsigned int answer = events_begun(args, &events, &rules, &cell, &built);
+    RpgWalk walk;
+    const unsigned int answer = rpg_events_begun(args, &events, &walk);
     if (answer != REDDO2D_READ)
     {
         return answer;
@@ -555,9 +549,9 @@ unsigned int reddo2d_rpgmaker_commons_converted(const Reddo2dRpgmakerEventCfg *a
     static const char nobody[] = "nobody";
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = events.who, .src = nobody, .bytes = EMBED_SIZEOF(nobody));
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = events.actor, .src = nobody, .bytes = EMBED_SIZEOF(nobody));
-    const int listed = (built.tree.count != 0u) && (built.tree.nodes[0].kind == JSON_LIST);
-    for (unsigned int event = 1u; listed && (event < built.tree.nodes[0].next) && (events.answer == REDDO2D_READ);
-         event = built.tree.nodes[event].next)
+    const int listed = (walk.built.tree.count != 0u) && (walk.built.tree.nodes[0].kind == JSON_LIST);
+    for (unsigned int event = 1u; listed && (event < walk.built.tree.nodes[0].next) && (events.answer == REDDO2D_READ);
+         event = walk.built.tree.nodes[event].next)
     {
         const unsigned int commands = rpg_node(&events, event, "list");
         const int number = rpg_value_whole(&events, event, "id", 0);
@@ -572,5 +566,5 @@ unsigned int reddo2d_rpgmaker_commons_converted(const Reddo2dRpgmakerEventCfg *a
             scene_put(&events, commands);
         }
     }
-    return events_ended(&events, cell, &built);
+    return rpg_events_ended(&events, &walk);
 }
