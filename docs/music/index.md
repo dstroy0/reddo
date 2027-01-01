@@ -202,6 +202,13 @@ python examples/door/reddo_door.py 35372 locate-beat 5
 | `time [rate]` | gives the time of the song now, as six numbers |
 | `locate-beat <bar> [beat]` | puts the song at a beat |
 
+`scene_to_music.py` plays an animation of reddo and the song together, from a bar on. Its words are the numbers of the two
+windows, the bar and the rate. The skeleton must be in animate mode, and its first frame is the start of the song:
+
+```sh
+python examples/door/scene_to_music.py 35360 35372 5 30
+```
+
 The rate is the count of the frames in a second of the scene. It is 30 where you name none, as on the timeline of a
 skeleton. A game goes by 60 steps in a second at the start.
 

@@ -161,6 +161,7 @@ reddo works with no window too, for a build script:
 | [`examples/tutorial/space.game`](examples/tutorial/space.game) | a [whole game, step by step](docs/game/space_game.md): a score, lives, an end and a new start |
 | [`examples/tutorial/room.game`](examples/tutorial/room.game) | a room of Tiled with walls, lights and sounds |
 | [`examples/door/reddo_door.py`](examples/door/reddo_door.py) | a script that gives commands to an [open window](docs/window/door.md) |
+| [`examples/door/scene_to_music.py`](examples/door/scene_to_music.py) | a script that plays an animation and a [song](docs/music/index.md) together |
 | [`examples/reddo2d/demo.game`](examples/reddo2d/demo.game) | Stick Fighter, a fight game with ragdolls. [Its keys and its six fighters](docs/game/stick_fighter.md) |
 | [`examples/art`](examples/art) | wizards, familiars, beams, animals and plants drawn with the pixel studio, and [a game](examples/art/wizard_duel/duel.game) with them |
 
