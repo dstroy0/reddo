@@ -52,6 +52,10 @@ are in thousand million cycles.
 | The blend of two deep pixels takes a sum that holds at its most, in place of a sum, a compare and an or | | | refuted. The compiler makes one `paddusw` from each of the two forms |
 | Each row of a capsule goes straight into the deep tile, four pixels at a time from a column that is a multiple of four. No row has a core, a copy or a rest | 200 to 201 | 180 to 193 | kept. The pixels are those of the scalar row and the scalar blend |
 | A pool tile of a kept layer says whether its pixels are all clear or all opaque. A clear one takes no blend, and an opaque one at the bottom takes no clear tile and no blend | 184 to 192 | 178 to 182 | kept. The pixels are those of the commands of the layer |
+| The margin that sends a pixel of a capsule to the exact check comes from the length of its row, in place of 64 pixels. Each row of bytes is one part again, with no core | 170 to 191 | 179 to 191 | kept. The game shows no gain. The draw of 24 capsules alone takes 1 to 3 % fewer cycles, and the file has 66 fewer lines |
+
+A count of 12.9 million rows of capsules in the demo gives the reason. Of them, 85 % are 4 to 12 pixels wide. Of their
+parts of four pixels, 17 % are whole and 13 % are clear. Thus a short way for the whole part of a row gains nothing.
 
 ## The start of a game
 

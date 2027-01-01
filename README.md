@@ -50,8 +50,8 @@ of the regions of an atlas.
   and it plays a record again.
 - **The pixel studio** ([`ui/reddo_pixel/`](ui/reddo_pixel)), the program `rpx`, draws sprites with layers, frames,
   palettes and tilemaps. Its commands and keys have the names of Aseprite. It runs in a window, from the command line
-  and from macros. [The pixel studio](docs/pixel/index.md) shows how to use it, and [Magic in a game](docs/pixel/magic_in_a_game.md)
-  shows how to put your own person in the magic of its examples.
+  and from macros. [The pixel studio](docs/pixel/index.md) shows how to use it.
+  [Magic in a game](docs/pixel/magic_in_a_game.md) shows how to put your own person in the magic of its examples.
 - **reddo sonus** ([`ui/reddo_music/`](ui/reddo_music)), the music studio and the program `rson`, plays a MIDI file into a WAV file.
   Its window has the layouts and the keys of Cubase, Nuendo and REAPER, with a keyboard that floats.
   It mixes a project with instruments, recordings, groups, sends and effects too, into a file or on your speakers. A MIDI keyboard plays it. Its sound module takes the messages of a Roland SC-55, and its sounds are your own recordings.
