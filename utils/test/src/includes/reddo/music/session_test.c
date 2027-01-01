@@ -233,6 +233,42 @@ static void songs_checked(void)
     check_that(right && (track->song.count == (count + 2u)), "a song that does not read leaves the old one");
 }
 
+// The nanoseconds of `turns` starts of the song with a stop after each one, with no time of a pause in them. A stop
+// comes `least` ms after its start and up to 7 ms more. 0 where one did not go
+static embed_u64 stops_timed(embed_u32 turns, embed_u32 least)
+{
+    embed_u64 sum = 0ULL;
+    int right = 1;
+    for (embed_u32 at = 0u; at < turns; at += 1u)
+    {
+        const embed_u64 start = platform_clock_ns();
+        right = right && (session_rolled(&s_session, 1u) == PROJECT_READ);
+        sum += platform_clock_ns() - start;
+        platform_paused(least + (at % 8u));
+        const embed_u64 stop = platform_clock_ns();
+        right = right && (session_rolled(&s_session, 0u) == PROJECT_READ);
+        sum += platform_clock_ns() - stop;
+    }
+    return right ? sum : 0ULL;
+}
+
+// A stop can come while the output still opens. CoreAudio opens and closes an output inside the call. Thus the limit is
+// the time of the same starts and stops with an open output, and the 4 s past it are a wait
+static void stops_checked(void)
+{
+    char text[160];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    const int located = session_located(&s_session, 0ULL) == PROJECT_READ;
+    const embed_u64 settled = stops_timed(8u, 200u) * 5ULL;
+    const embed_u64 early = stops_timed(40u, 0u);
+    mmgr_line_put(&line, "a stop right after the start of a song takes no wait, ms of 40: ");
+    mmgr_line_decimal(&line, early / 1000000ULL, 1u);
+    mmgr_line_put(&line, ", with an open output: ");
+    mmgr_line_decimal(&line, settled / 1000000ULL, 1u);
+    (void)mmgr_line_finish(&line);
+    check_that(located && (settled != 0ULL) && (early != 0ULL) && (early < (settled + (4ULL * 1000000000ULL))), text);
+}
+
 static void session_checked(void)
 {
     if (!opened("project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1\naudio 2 noise.wav 0.3\nlevel 0 -144\n"))
@@ -291,17 +327,7 @@ static void session_checked(void)
     check_that(right && (s_session.rolls == 0u) && !session_struck(&s_session, 0x90u, 60u, 100u),
                "a song goes on without the keys, and the session stops at its end");
     songs_checked();
-    // a stop can come while the output still opens
-    const unsigned long long begun = platform_clock_ns();
-    right = session_located(&s_session, 0ULL) == PROJECT_READ;
-    for (embed_u32 at = 0u; at < 40u; at += 1u)
-    {
-        right = right && (session_rolled(&s_session, 1u) == PROJECT_READ);
-        platform_paused(at % 8u);
-        right = right && (session_rolled(&s_session, 0u) == PROJECT_READ);
-    }
-    check_that(right && ((platform_clock_ns() - begun) < (4ULL * 1000000000ULL)),
-               "a stop right after the start of a song takes no wait");
+    stops_checked();
     session_ended(&s_session);
 }
 
