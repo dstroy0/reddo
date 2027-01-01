@@ -1,7 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // play.c: the play of a project (play.h). The ring has the samples of the render, and thus a play and a render have the
-// same sound. The output has 16 bits, and each sample gets a noise below its last bit there. Without the noise, a quiet
+// same sound. An output of 16 bits gets each sample with a noise below its last bit there. Without the noise, a quiet
 // tail would turn into steps that a person hears
 #include "play.h"
 
@@ -13,6 +13,9 @@
 #define PLAY_FINER_BITS 8u
 #define PLAY_FINER_MASK 0xffu
 #define PLAY_TOP 32767
+// the largest sample of 24 bits, and the bits below it in a wide sample
+#define PLAY_WIDE_TOP 0x7fffff
+#define PLAY_WIDE_FINER 8
 // the noise never has the state 0, where it would stay
 #define PLAY_NOISE 0x2545f491u
 // the wait for a free segment, which is a small part of the ring, and the milliseconds that an output has to start
@@ -111,7 +114,15 @@ static embed_i16 sample_given(MusicPlay *play, embed_i32 value)
     return (embed_i16)(past ? ((near > 0) ? PLAY_TOP : (-PLAY_TOP - 1)) : near);
 }
 
-void play_given(void *context, embed_i16 *out, unsigned int count)
+// the sample `value` of 24 bits at the top of the 32 bits of the output, which loses nothing of it
+static embed_i32 wide_given(MusicPlay *play, embed_i32 value)
+{
+    const int past = (value > PLAY_WIDE_TOP) || (value < (-PLAY_WIDE_TOP - 1));
+    play->clipped += past ? 1ULL : 0ULL;
+    return (past ? ((value > 0) ? PLAY_WIDE_TOP : (-PLAY_WIDE_TOP - 1)) : value) * (1 << PLAY_WIDE_FINER);
+}
+
+void play_given(void *context, void *out, unsigned int count, unsigned int bits)
 {
     MusicPlay *const play = (MusicPlay *)context;
     for (unsigned int done = 0u; done < count;)
@@ -122,8 +133,8 @@ void play_given(void *context, embed_i16 *out, unsigned int count)
         if (!EMBED_CALL(anularis.seg_front, AnularisCfg, .ring = &play->ring, .out_index = &segment))
         {
             const unsigned int left = count - done;
-            EMBED_CALL(memor.set, MemoriaCfg, .dst = out + ((embed_u64)done * MIX_SIDES), .val = 0,
-                       .bytes = (embed_u64)left * MIX_SIDES * EMBED_SIZEOF(embed_i16));
+            const embed_u64 frame = (embed_u64)MIX_SIDES * bits / 8ULL;
+            EMBED_CALL(memor.set, MemoriaCfg, .dst = (embed_u8 *)out + (done * frame), .val = 0, .bytes = left * frame);
             play->gaps += ended ? 0u : left;
             (void)EMBED_ATOMIC_ADD_32(&play->after, ended ? left : 0u);
             return;
@@ -133,9 +144,15 @@ void play_given(void *context, embed_i16 *out, unsigned int count)
                                         ((embed_u64)play->taken * MIX_SIDES);
         const unsigned int held = play->frames - play->taken;
         const unsigned int run = ((count - done) < held) ? (count - done) : held;
-        for (unsigned int at = 0u; at < (run * MIX_SIDES); at += 1u)
+        embed_i32 *const wide = (embed_i32 *)out + ((embed_u64)done * MIX_SIDES);
+        for (unsigned int at = 0u; (bits == AUDIO_WIDE_BITS) && (at < (run * MIX_SIDES)); at += 1u)
         {
-            out[((embed_u64)done * MIX_SIDES) + at] = sample_given(play, frames[at]);
+            wide[at] = wide_given(play, frames[at]);
+        }
+        embed_i16 *const narrow = (embed_i16 *)out + ((embed_u64)done * MIX_SIDES);
+        for (unsigned int at = 0u; (bits != AUDIO_WIDE_BITS) && (at < (run * MIX_SIDES)); at += 1u)
+        {
+            narrow[at] = sample_given(play, frames[at]);
         }
         done += run;
         play->taken += run;

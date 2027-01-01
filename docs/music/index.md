@@ -27,14 +27,17 @@ rpro --run play project.txt
 rpro --run mix project.txt song.wav
 ```
 
-`play` uses the default output of the system. It has the same samples as the file of `mix`, in 16 bits with dither. A
-file that is too loud comes down as a whole, but a play can not know its loudest sample. Such samples stay at the top,
+`play` uses the default output of the system. On Linux it has the same samples as the file of `mix`, in 24 bits. Windows,
+macOS and an output of 16 bits get them in 16 bits with dither. The silence at the end of the file can be up to a
+quarter of a second longer.
+
+A file that is too loud comes down as a whole, but a play can not know its loudest sample. Such samples stay at the top,
 and `rpro` prints their count. Pull the master down then, as in `level 0 -3`.
 
 A project that is too much work for the processors makes gaps. `rpro` prints the count of the late frames.
 
 On Linux the sound goes to the sound server of the desktop, which is PipeWire or PulseAudio. With no server it goes to
-the first device of ALSA that takes 16 bits at 48000 Hz.
+the first device of ALSA that takes 32 or 16 bits at 48000 Hz.
 
 ```
 project 1

@@ -1,7 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // play_test.c: the check of the play of a project, with the check in the place of the output. It takes the frames in
-// calls of many lengths, and they are those of the render in 16 bits. A thread can take them while another one plays.
+// calls of many lengths, and they are those of the render in 16 bits. In 32 bits, they have each bit of it. A thread
+// can take them while another one plays.
 //
 // A live instrument plays the notes of a MIDI port, and a song goes out to a port with its messages in their order.
 // Both need a system with MIDI.
@@ -82,7 +83,7 @@ static void frames_checked(void)
     {
         play_filled(&s_play);
         const embed_u32 run = (random_next() % MOST_CALL) + 1u;
-        play_given(&s_play, s_out + (done * 2ULL), run);
+        play_given(&s_play, s_out + (done * 2ULL), run, AUDIO_BITS);
         done += run;
     }
     right = right && ((done - EMBED_ATOMIC_LOAD(&s_play.after)) == s_play.made);
@@ -92,13 +93,35 @@ static void frames_checked(void)
                "the frames of a play are those of the render in 16 bits");
 }
 
+static void wide_checked(void)
+{
+    static embed_i32 s_wide[SOUND_FRAMES * 2u];
+    embed_u64 past = 0ULL;
+    int right = begun("project 1\naudio 1 noise.wav\nlevel 1 12\nlevel 0 12\npan 1 77\n");
+    play_filled(&s_play);
+    play_given(&s_play, s_wide, 1000u, AUDIO_WIDE_BITS);
+    play_given(&s_play, s_wide + 2000u, SOUND_FRAMES - 1000u, AUDIO_WIDE_BITS);
+    embed_u64 inside = 0ULL;
+    for (embed_u32 at = 0u; at < (SOUND_FRAMES * 2u); at += 1u)
+    {
+        const int over = s_sound[at] > 0x7fffff;
+        const int under = s_sound[at] < -0x800000;
+        const embed_i32 held = over ? 0x7fffff : (under ? -0x800000 : s_sound[at]);
+        past += (over || under) ? 1ULL : 0ULL;
+        inside += ((held & 0xff) != 0) ? 1ULL : 0ULL;
+        right = right && (s_wide[at] == (held * 256));
+    }
+    check_that(right && (past > 1000ULL) && (inside > 1000ULL) && (s_play.clipped == past),
+               "the wide frames of a play have each bit of the render, and a sample past the top stays there");
+}
+
 static void gaps_checked(void)
 {
     int right = begun("project 1\naudio 1 noise.wav\n");
     play_filled(&s_play);
     const embed_u32 whole = PLAY_FRAMES * PLAY_SEGMENTS;
     // the ring gives its frames and then 100 silent ones, and the next call goes on after the last of its frames
-    play_given(&s_play, s_out, whole + 100u);
+    play_given(&s_play, s_out, whole + 100u, AUDIO_BITS);
     int silent = 1;
     for (embed_u32 at = whole * 2u; at < ((whole + 100u) * 2u); at += 1u)
     {
@@ -106,7 +129,7 @@ static void gaps_checked(void)
     }
     right = right && silent && (s_play.gaps == 100ULL) && near(s_out, 0ULL, whole);
     play_filled(&s_play);
-    play_given(&s_play, s_out, 700u);
+    play_given(&s_play, s_out, 700u, AUDIO_BITS);
     check_that(right && near(s_out, whole, 700u) && (s_play.gaps == 100ULL),
                "frames that come too late are silent and have a count, and no frame is lost");
 }
@@ -115,7 +138,7 @@ static void tops_checked(void)
 {
     const int right = begun("project 1\naudio 1 noise.wav\nlevel 1 12\nlevel 0 12\n");
     play_filled(&s_play);
-    play_given(&s_play, s_out, SOUND_FRAMES);
+    play_given(&s_play, s_out, SOUND_FRAMES, AUDIO_BITS);
     embed_u64 past = 0ULL;
     int held = 1;
     for (embed_u32 at = 0u; at < (SOUND_FRAMES * 2u); at += 1u)
@@ -137,7 +160,7 @@ static void frames_taken(void *context)
     while ((EMBED_ATOMIC_LOAD(&s_play.after) == 0u) && (*done < MOST_FRAMES))
     {
         const embed_u64 gaps = s_play.gaps;
-        play_given(&s_play, s_out + (*done * 2ULL), 480u);
+        play_given(&s_play, s_out + (*done * 2ULL), 480u, AUDIO_BITS);
         // a gap is no frame of the project, and the next call goes over it
         *done += 480u - (s_play.gaps - gaps);
     }
@@ -192,7 +215,7 @@ static void live_checked(void)
         const MidiMessage note = {.status = 0x90u, .first = 60u, .second = 100u};
         right = (each == 0u) || midi_device_given(&s_keys, &note);
         play_filled(&s_play);
-        play_given(&s_play, s_out, whole);
+        play_given(&s_play, s_out, whole, AUDIO_BITS);
         for (embed_u32 at = 0u; at < (whole * 2u); at += 1u)
         {
             loud[each] |= s_out[at];
@@ -265,6 +288,7 @@ int program_main(int word_count, char **words)
     check_folder("play", s_folder);
     files_made();
     frames_checked();
+    wide_checked();
     gaps_checked();
     tops_checked();
     threads_checked();

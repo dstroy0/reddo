@@ -53,12 +53,13 @@
 #define ITEM_YES '1'
 #define ITEM_NO '0'
 
-// samples of 16 bits with the low byte first, the places of the left and the right channel, and the whole level
+// samples of 16 bits and of 32 bits with the low byte first, the places of the left and the right channel, and the
+// whole level
 #define SERVER_S16_LE 3u
+#define SERVER_S32_LE 7u
 #define SERVER_LEFT 1u
 #define SERVER_RIGHT 2u
 #define SERVER_LEVEL 0x10000u
-#define SERVER_FRAME (AUDIO_CHANNELS * 2u)
 // the switches at the end of a new stream, which are all off
 #define SERVER_SWITCHES 7u
 // the items of an output in the list, and the places of its name and of the name that a person reads
@@ -393,14 +394,15 @@ static int server_entered(const SoundServer *server, embed_u8 *bytes)
 }
 
 // a stream on the output `id` of the server, whose name is that of this program
-static int stream_made(SoundServer *server, embed_u8 *bytes, const char *id, embed_u32 frames)
+static int stream_made(SoundServer *server, embed_u8 *bytes, const char *id, embed_u32 frames, embed_u32 bits)
 {
+    const embed_u32 buffer = frames * AUDIO_CHANNELS * bits / 8u;
     char name[AUDIO_OUTPUT_BYTES];
     sound_program_named(name);
     ServerText text = message_begun(bytes, SERVER_STREAM);
     item_text(&text, name);
     byte_put(&text, ITEM_SAMPLES);
-    byte_put(&text, SERVER_S16_LE);
+    byte_put(&text, (bits == AUDIO_WIDE_BITS) ? SERVER_S32_LE : SERVER_S16_LE);
     byte_put(&text, AUDIO_CHANNELS);
     wide_put(&text, AUDIO_RATE);
     byte_put(&text, ITEM_CHANNELS);
@@ -413,10 +415,10 @@ static int stream_made(SoundServer *server, embed_u8 *bytes, const char *id, emb
     // the most bytes of the buffer, which the server picks. The stream starts at once
     item_number(&text, SERVER_NONE);
     byte_put(&text, ITEM_NO);
-    item_number(&text, frames * SERVER_FRAME);
+    item_number(&text, buffer);
     // the server picks the bytes before the start. It asks for more at each fourth part of the buffer
     item_number(&text, SERVER_NONE);
-    item_number(&text, frames * SERVER_FRAME / 4u);
+    item_number(&text, buffer / 4u);
     item_number(&text, 0u);
     byte_put(&text, ITEM_LEVELS);
     byte_put(&text, AUDIO_CHANNELS);
@@ -436,7 +438,8 @@ static int stream_made(SoundServer *server, embed_u8 *bytes, const char *id, emb
     return text.whole;
 }
 
-int sound_server_opened(SoundServer *server, const char *id, embed_u32 frames, const embed_atomic_u32 *stopped)
+int sound_server_opened(SoundServer *server, const char *id, embed_u32 frames, embed_u32 bits,
+                        const embed_atomic_u32 *stopped)
 {
     *server = (SoundServer){.socket = -1, .stopped = stopped};
     embed_u8 *const bytes = (embed_u8 *)g_platform_guard->temporary_buf_alloc(SERVER_TEXT, g_game_owner);
@@ -444,9 +447,9 @@ int sound_server_opened(SoundServer *server, const char *id, embed_u32 frames, c
     {
         return 0;
     }
-    const int plays =
-        server_connected(server) && server_entered(server, bytes) &&
-        (stream_made(server, bytes, id, frames) || ((id[0] != '\0') && stream_made(server, bytes, "", frames)));
+    const int plays = server_connected(server) && server_entered(server, bytes) &&
+                      (stream_made(server, bytes, id, frames, bits) ||
+                       ((id[0] != '\0') && stream_made(server, bytes, "", frames, bits)));
     g_platform_guard->buf_release(bytes, g_game_owner);
     if (!plays)
     {

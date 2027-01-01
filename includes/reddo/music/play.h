@@ -49,8 +49,9 @@ embed_u32 play_begun(MusicPlay *play, MusicProject *project, MidiDevice *midi);
 // Each free segment of the ring filled with the next frames of the project. Nothing goes in after its end, and a
 // project with a live instrument has none
 void play_filled(MusicPlay *play);
-// The next `count` frames of the play at `context` into `out`, as an AudioSource. It takes no lock and no memory
-void play_given(void *context, embed_i16 *out, unsigned int count);
+// The next `count` frames of the play at `context` into `out`, as an AudioSource. Samples of 16 bits get dither, and
+// wide ones have all 24 bits of the mix. It takes no lock and no memory
+void play_given(void *context, void *out, unsigned int count, unsigned int bits);
 void play_ended(MusicPlay *play);
 
 // The sound of `project` on the output of `render`, up to its end or to music_stopped. The answer is a PROJECT_* or a

@@ -48,6 +48,7 @@
 // the interleaved access to read and to write, the format of 16 bits with the low byte first, and the plain subformat
 #define LINUX_AUDIO_INTERLEAVED 3u
 #define LINUX_AUDIO_S16_LE 2u
+#define LINUX_AUDIO_S32_LE 10u
 #define LINUX_AUDIO_SUBFORMAT_STANDARD 0u
 // the bit of an interval that holds it to whole numbers
 #define LINUX_AUDIO_INTEGER 4u
@@ -149,8 +150,8 @@ _Static_assert((EMBED_SIZEOF(long) != 8u) || (EMBED_OFFSETOF(LinuxAudioParams, f
 #define LINUX_AUDIO_NEXT_DEVICE LINUX_AUDIO_CONTROL_IOCTL(2u, 0x30u, EMBED_SIZEOF(int))
 #define LINUX_AUDIO_DEVICE_INFO LINUX_AUDIO_CONTROL_IOCTL(3u, 0x31u, EMBED_SIZEOF(LinuxAudioInfo))
 
-// The parameters `params` set to take any value, then kept to the format of the mixer and a short buffer
-static void linux_audio_asked(LinuxAudioParams *params)
+// The parameters `params` set to take any value, then kept to samples of `bits` bits and a short buffer
+static void linux_audio_asked(LinuxAudioParams *params, unsigned int bits)
 {
     *params = (LinuxAudioParams){0};
     EMBED_CALL(memor.set, MemoriaCfg, .dst = params->masks, .val = 0xffu, .bytes = EMBED_SIZEOF(params->masks));
@@ -159,7 +160,8 @@ static void linux_audio_asked(LinuxAudioParams *params)
         params->intervals[interval] = (LinuxAudioInterval){0u, 0xffffffffu, 0u};
     }
     params->masks[LINUX_AUDIO_ACCESS] = (LinuxAudioMask){{1u << LINUX_AUDIO_INTERLEAVED}};
-    params->masks[LINUX_AUDIO_FORMAT] = (LinuxAudioMask){{1u << LINUX_AUDIO_S16_LE}};
+    params->masks[LINUX_AUDIO_FORMAT] =
+        (LinuxAudioMask){{1u << ((bits == AUDIO_WIDE_BITS) ? LINUX_AUDIO_S32_LE : LINUX_AUDIO_S16_LE)}};
     params->masks[LINUX_AUDIO_SUBFORMAT] = (LinuxAudioMask){{1u << LINUX_AUDIO_SUBFORMAT_STANDARD}};
     params->intervals[LINUX_AUDIO_CHANNELS] = (LinuxAudioInterval){AUDIO_CHANNELS, AUDIO_CHANNELS, LINUX_AUDIO_INTEGER};
     params->intervals[LINUX_AUDIO_RATE] = (LinuxAudioInterval){AUDIO_RATE, AUDIO_RATE, LINUX_AUDIO_INTEGER};
@@ -167,8 +169,9 @@ static void linux_audio_asked(LinuxAudioParams *params)
     params->asked = 0xffffffffu;
 }
 
-// The output at `path` opened and prepared. The answer is its descriptor, or -1 where it refuses the parameters
-static int linux_audio_prepared(const char *path)
+// The output at `path` opened and prepared for samples of `bits` bits. One that refuses wide samples gets those of
+// AUDIO_BITS, and then `bits` has them. The answer is its descriptor, or -1 where it refuses the parameters
+static int linux_audio_prepared(const char *path, unsigned int *bits)
 {
     const int descriptor = kernel_open(path, KERNEL_O_RDWR | KERNEL_O_CLOEXEC, 0);
     if (descriptor < 0)
@@ -176,26 +179,35 @@ static int linux_audio_prepared(const char *path)
         return -1;
     }
     LinuxAudioParams params;
-    linux_audio_asked(&params);
-    if ((kernel_ioctl(descriptor, LINUX_AUDIO_HW_PARAMS, &params) == 0) &&
-        (kernel_ioctl(descriptor, LINUX_AUDIO_PREPARE, EMBED_NULL) == 0))
+    linux_audio_asked(&params, *bits);
+    int taken = kernel_ioctl(descriptor, LINUX_AUDIO_HW_PARAMS, &params) == 0;
+    unsigned int own = *bits;
+    if (!taken && (own != AUDIO_BITS))
     {
+        // the kernel narrows the parameters that it refuses, and thus the second try starts from new ones
+        own = AUDIO_BITS;
+        linux_audio_asked(&params, own);
+        taken = kernel_ioctl(descriptor, LINUX_AUDIO_HW_PARAMS, &params) == 0;
+    }
+    if (taken && (kernel_ioctl(descriptor, LINUX_AUDIO_PREPARE, EMBED_NULL) == 0))
+    {
+        *bits = own;
         return descriptor;
     }
     (void)kernel_close(descriptor);
     return -1;
 }
 
-// The first output of the cards that takes the parameters, opened and prepared. The answer is its descriptor, or -1
-// where no card takes them
-static int linux_audio_opened(void)
+// The first output of the cards that takes the parameters, opened and prepared as in linux_audio_prepared. The answer
+// is its descriptor, or -1 where no card takes them
+static int linux_audio_opened(unsigned int *bits)
 {
     char path[] = LINUX_AUDIO_PATH;
     for (unsigned int card = 0u; card < LINUX_AUDIO_CARDS; card += 1u)
     {
         // a card below LINUX_AUDIO_CARDS is one decimal digit
         path[LINUX_AUDIO_PATH_CARD] = (char)('0' + card);
-        const int descriptor = linux_audio_prepared(path);
+        const int descriptor = linux_audio_prepared(path, bits);
         if (descriptor >= 0)
         {
             return descriptor;
@@ -204,14 +216,15 @@ static int linux_audio_opened(void)
     return -1;
 }
 
-// The `count` frames at `frames` written to the output `descriptor`. Each write waits for room. A write after the
-// buffer ran out prepares the output again. The answer is the frames written, or -1 where the output fails
-static long linux_audio_written(int descriptor, const embed_i16 *frames, unsigned long count)
+// The `count` frames at `frames`, each of `frame` bytes, written to the output `descriptor`. Each write waits for room.
+// A write after the buffer ran out prepares the output again. The answer is the frames written, or -1 where the output
+// fails
+static long linux_audio_written(int descriptor, const embed_u8 *frames, unsigned long count, embed_u32 frame)
 {
     unsigned long done = 0u;
     while (done < count)
     {
-        LinuxAudioTransfer transfer = {0, frames + (done * AUDIO_CHANNELS), count - done};
+        LinuxAudioTransfer transfer = {0, frames + (done * frame), count - done};
         if (kernel_ioctl(descriptor, LINUX_AUDIO_WRITE, &transfer) == 0)
         {
             // the kernel writes no more frames than the count, which a period bounds
@@ -233,8 +246,9 @@ static long linux_audio_written(int descriptor, const embed_i16 *frames, unsigne
 // stream
 static void linux_audio_served(AudioDevice *device, SoundServer *server)
 {
-    embed_i16 frames[LINUX_AUDIO_PERIOD * AUDIO_CHANNELS];
-    const embed_u32 frame = AUDIO_CHANNELS * EMBED_SIZEOF(embed_i16);
+    // the widest samples, which are words
+    embed_u32 frames[LINUX_AUDIO_PERIOD * AUDIO_CHANNELS];
+    const embed_u32 frame = AUDIO_CHANNELS * device->bits / 8u;
     (void)EMBED_ATOMIC_EXCHANGE_32(&device->playing, 1u);
     int going = 1;
     while (going && (EMBED_ATOMIC_LOAD(&device->stopped) == 0u))
@@ -260,26 +274,28 @@ static void linux_audio_run(void *context)
 {
     AudioDevice *const device = (AudioDevice *)context;
     const int path = device->id[0] == '/';
-    int descriptor = path ? linux_audio_prepared(device->id) : -1;
+    device->bits = (device->source != EMBED_NULL) ? AUDIO_WIDE_BITS : AUDIO_BITS;
+    int descriptor = path ? linux_audio_prepared(device->id, &device->bits) : -1;
     SoundServer server;
     const unsigned int room = (device->frames != 0u) ? device->frames : LINUX_AUDIO_BUFFER_FRAMES;
-    if ((descriptor < 0) && sound_server_opened(&server, path ? "" : device->id, room, &device->stopped))
+    if ((descriptor < 0) && sound_server_opened(&server, path ? "" : device->id, room, device->bits, &device->stopped))
     {
         linux_audio_served(device, &server);
         return;
     }
-    descriptor = (descriptor < 0) ? linux_audio_opened() : descriptor;
+    descriptor = (descriptor < 0) ? linux_audio_opened(&device->bits) : descriptor;
     if (descriptor < 0)
     {
         return;
     }
-    embed_i16 frames[LINUX_AUDIO_PERIOD * AUDIO_CHANNELS];
+    embed_u32 frames[LINUX_AUDIO_PERIOD * AUDIO_CHANNELS];
+    const embed_u32 frame = AUDIO_CHANNELS * device->bits / 8u;
     (void)EMBED_ATOMIC_EXCHANGE_32(&device->playing, 1u);
     long written = 0;
     while ((written >= 0) && (EMBED_ATOMIC_LOAD(&device->stopped) == 0u))
     {
         audio_device_mixed(device, frames, LINUX_AUDIO_PERIOD);
-        written = linux_audio_written(descriptor, frames, LINUX_AUDIO_PERIOD);
+        written = linux_audio_written(descriptor, (const embed_u8 *)frames, LINUX_AUDIO_PERIOD, frame);
         // the frames of one write are LINUX_AUDIO_PERIOD at most
         (void)EMBED_ATOMIC_ADD_32(&device->given, (written > 0) ? (unsigned int)written : 0u);
     }

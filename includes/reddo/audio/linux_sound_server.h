@@ -17,10 +17,11 @@ typedef struct
     const embed_atomic_u32 *stopped;
 } SoundServer;
 
-// A stream of 16 bits in AUDIO_CHANNELS at AUDIO_RATE opened on the server, with a buffer of `frames` frames. It plays
-// on the output of the id `id`. An empty id is the default output, and so is one that the server does not have. The
-// answer is 0 where no server takes it
-int sound_server_opened(SoundServer *server, const char *id, embed_u32 frames, const embed_atomic_u32 *stopped);
+// A stream of `bits` bits in AUDIO_CHANNELS at AUDIO_RATE opened on the server, AUDIO_BITS or AUDIO_WIDE_BITS, with a
+// buffer of `frames` frames. It plays on the output of the id `id`. An empty id is the default output, and so is one
+// that the server does not have. The answer is 0 where no server takes it
+int sound_server_opened(SoundServer *server, const char *id, embed_u32 frames, embed_u32 bits,
+                        const embed_atomic_u32 *stopped);
 // The wait for the next message of the server, whose request goes onto `wanted`. The answer is 0 where the stream ended
 int sound_server_waited(SoundServer *server);
 // the `bytes` bytes of frames at `frames` to the server. The answer is 0 where it does not take them

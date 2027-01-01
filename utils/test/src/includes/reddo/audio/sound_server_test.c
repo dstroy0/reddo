@@ -159,7 +159,7 @@ static int entered(int socket)
 static Packet stream_of(const char *id)
 {
     Packet want = {.count = 0u, .channel = 0xffffffffu};
-    const embed_u8 samples[] = {'a', 3u, 2u, 0u, 0u, 0xbbu, 0x80u, 'm', 2u, 1u, 2u};
+    const embed_u8 samples[] = {'a', 7u, 2u, 0u, 0u, 0xbbu, 0x80u, 'm', 2u, 1u, 2u};
     put(&want, samples, EMBED_SIZEOF(samples));
     put_number(&want, 0xffffffffu);
     if (id[0] != '\0')
@@ -172,9 +172,9 @@ static Packet stream_of(const char *id)
     }
     put_number(&want, 0xffffffffu);
     put_byte(&want, '0');
-    put_number(&want, BUFFER_FRAMES * 4u);
+    put_number(&want, BUFFER_FRAMES * 8u);
     put_number(&want, 0xffffffffu);
-    put_number(&want, BUFFER_FRAMES);
+    put_number(&want, BUFFER_FRAMES * 2u);
     put_number(&want, 0u);
     const embed_u8 levels[] = {'v', 2u, 0u, 1u, 0u, 0u, 0u, 1u, 0u, 0u, '0', '0', '0', '0', '0', '0', '0'};
     put(&want, levels, EMBED_SIZEOF(levels));
@@ -331,7 +331,8 @@ static void server_checked(void)
     SoundServer server;
     embed_atomic_u32 stopped;
     (void)EMBED_ATOMIC_EXCHANGE_32(&stopped, 0u);
-    check_that(!sound_server_opened(&server, "", BUFFER_FRAMES, &stopped) && (sound_server_listed(s_outputs) == 0u),
+    check_that(!sound_server_opened(&server, "", BUFFER_FRAMES, AUDIO_BITS, &stopped) &&
+                   (sound_server_listed(s_outputs) == 0u),
                "no server gives a refusal and an empty list");
     char folder[PATH_MAX_LEN];
     check_folder("sound_server", folder);
@@ -343,7 +344,7 @@ static void server_checked(void)
     {
         return;
     }
-    right = sound_server_opened(&server, "gone", BUFFER_FRAMES, &stopped);
+    right = sound_server_opened(&server, "gone", BUFFER_FRAMES, AUDIO_WIDE_BITS, &stopped);
     check_that(right && s_seen.login && s_seen.name, "the login has the version and the name of the program");
     check_that(s_seen.refused && s_seen.stream && (server.channel == CHANNEL) && (server.wanted == 800u),
                "a stream on an output that is gone goes to the default one");
@@ -360,12 +361,13 @@ static void server_checked(void)
                    text_is(s_outputs[1].name, "The Right Card"),
                "the list has each output that has an id and a name");
     check_that(sound_server_listed(s_outputs) == 1u, "an item that does not fit ends the list");
-    check_that(!sound_server_opened(&server, "", BUFFER_FRAMES, &stopped) && (server.socket < 0),
+    check_that(!sound_server_opened(&server, "", BUFFER_FRAMES, AUDIO_BITS, &stopped) && (server.socket < 0),
                "a server that goes away gives a refusal");
     platform_worker_joined(&worker);
     // the socket still takes a client, and no thread answers it
     (void)EMBED_ATOMIC_EXCHANGE_32(&stopped, 1u);
-    check_that(!sound_server_opened(&server, "", BUFFER_FRAMES, &stopped), "the word ends a wait for an answer");
+    check_that(!sound_server_opened(&server, "", BUFFER_FRAMES, AUDIO_BITS, &stopped),
+               "the word ends a wait for an answer");
     (void)kernel_close(s_seen.listener);
 }
 #endif

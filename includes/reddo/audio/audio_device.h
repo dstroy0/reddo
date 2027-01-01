@@ -1,8 +1,9 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // audio_device.h: the device of the system that plays a mixer, or the frames of another source. The device opens the
-// output of the system at AUDIO_RATE in AUDIO_CHANNELS of 16 bits. Each time the output asks for frames, a thread of
-// the device makes them and gives them to it. The close stops that thread and waits for its end
+// output of the system at AUDIO_RATE in AUDIO_CHANNELS of 16 bits, or of 32 bits for a source on Linux. Each time the
+// output asks for frames, a thread of the device makes them and gives them to it. The close stops that thread and waits
+// for its end
 //
 // Each system has a body of its own. Windows has WASAPI (windows_audio.c), and macOS has CoreAudio (macos_audio.c).
 // Linux has its sound server or the PCM devices of ALSA (linux_audio.c).
@@ -20,9 +21,14 @@
 
 typedef struct AudioDeviceCfg AudioDeviceCfg;
 
-// A source of a device: `count` frames of AUDIO_CHANNELS into `out`. The thread of the device calls it, and thus it
-// does not wait and it asks for no memory
-typedef void (*AudioSource)(void *context, embed_i16 *out, unsigned int count);
+// The bits of a sample of the mixer, and those of a source whose output takes them. A wide sample has its full level at
+// the top of its 32 bits
+#define AUDIO_BITS 16u
+#define AUDIO_WIDE_BITS 32u
+
+// A source of a device: `count` frames of AUDIO_CHANNELS into `out`, with samples of `bits` bits, AUDIO_BITS or
+// AUDIO_WIDE_BITS. The thread of the device calls it, and thus it does not wait and it asks for no memory
+typedef void (*AudioSource)(void *context, void *out, unsigned int count, unsigned int bits);
 
 // The outputs of a list at most, and the bytes of the id and of the name of one, each with its terminator
 #define AUDIO_OUTPUTS 16u
@@ -44,7 +50,7 @@ typedef struct
 // gave to the output, and the count wraps at 32 bits. An open sets both to 0.
 //
 // `id` is the id of the output that the open names, empty for the default one. `frames` is the wish of the open for the
-// buffer of the output
+// buffer of the output. `bits` is the bits of a sample that the output takes
 typedef struct
 {
     AudioMixer *mixer;
@@ -57,6 +63,7 @@ typedef struct
     void *output;
     unsigned int open;
     unsigned int frames;
+    unsigned int bits;
     char id[AUDIO_OUTPUT_BYTES];
 } AudioDevice;
 
@@ -93,6 +100,7 @@ EMBED_INLINE void audio_device_named(const AudioDeviceCfg *args)
     args->device->source = args->source;
     args->device->context = args->context;
     args->device->frames = args->frames;
+    args->device->bits = AUDIO_BITS;
     args->device->id[0] = '\0';
     if (args->id != EMBED_NULL)
     {
@@ -102,14 +110,14 @@ EMBED_INLINE void audio_device_named(const AudioDeviceCfg *args)
 }
 
 // the next `count` frames of what `device` plays into `out`
-EMBED_INLINE void audio_device_mixed(const AudioDevice *device, embed_i16 *out, unsigned int count)
+EMBED_INLINE void audio_device_mixed(const AudioDevice *device, void *out, unsigned int count)
 {
     if (device->source != EMBED_NULL)
     {
-        device->source(device->context, out, count);
+        device->source(device->context, out, count, device->bits);
         return;
     }
-    EMBED_CALL(audio.mixed, AudioCfg, .mixer = device->mixer, .out = out, .count = count);
+    EMBED_CALL(audio.mixed, AudioCfg, .mixer = device->mixer, .out = (embed_i16 *)out, .count = count);
 }
 
 typedef struct
