@@ -64,11 +64,14 @@ text "Good evening." "You have [global.gold] gold." name "Innkeeper" position to
 |---|---|---|
 | `name` | who talks, in a small window on the edge of the text | no name |
 | `position` | the place of the window: `bottom`, `middle` or `top` | `bottom` |
+| `face` | a sprite at the left of the text | no face |
 | `background` | `window` for a window, `dim` for a dark band, `none` for the letters alone | `window` |
 
 The characters come one after another. A press shows the rest of them, and the next press goes on. A line that is wider
 than the window breaks at a blank. The window has room for 4 lines, and it grows with a longer text. The texts of a step
 have 511 bytes at most. They use the `font` of the game, and a game with no `font` line can show none.
+
+The line `dialog` gives the windows [another look](game_dialog_look.md).
 
 A text holds marks, which have the words of Ren'Py:
 

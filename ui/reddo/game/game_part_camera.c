@@ -254,7 +254,7 @@ int game_frame_drawn(const GamePart *part, const GameFrameCfg *args)
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = part->owns->frame->raster.pixels + at, .src = view->pixels + at,
                    .bytes = (unsigned long long)(unsigned int)made.width * EMBED_SIZEOF(Color));
     }
-    (void)EMBED_CALL(reddo2d_scene.shown, Reddo2dSceneCfg, .scene = &runner->play.scene,
+    (void)EMBED_CALL(reddo2d_scene.shown, Reddo2dSceneCfg, .scene = &runner->play.scene, .owner = runner->owner,
                      .compositor = &runner->compositor, .raster = &part->owns->frame->raster, .clip = made);
     game_frame_changed(part->owns->frame, made, shrink);
     if (shrink > 1u)

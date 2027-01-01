@@ -5,6 +5,7 @@
 // differ from the last frame, it gives the box of both frames, and the caller marks that box dirty. The show draws the
 // laid bars and texts over the window after the view scales into it, inside the dirty box alone. The bake of the
 // glyphs is in scene_text.c
+#include "scene_image.h"
 #include "scene_internal.h"
 
 // the farthest place of a text in the window, in pixels, which keeps each place inside 16.16
@@ -251,9 +252,18 @@ static CompositorRect reddo_box(const Reddo2dScene *scene, const Compositor *com
         const Reddo2dScenePane *const pane = &scene->laid_panes[at];
         box = reddo_joined(box, pane->box);
         // the bits of a place go into the fold as they are
-        const embed_u32 words[5] = {(embed_u32)pane->box.x, (embed_u32)pane->box.y, (embed_u32)pane->box.width,
-                                    (embed_u32)pane->box.height, pane->color};
-        for (unsigned int word = 0u; word < 5u; word += 1u)
+        const embed_u32 words[11] = {(embed_u32)pane->box.x,
+                                     (embed_u32)pane->box.y,
+                                     (embed_u32)pane->box.width,
+                                     (embed_u32)pane->box.height,
+                                     pane->color,
+                                     pane->sprite,
+                                     pane->frame,
+                                     (embed_u32)pane->part[0],
+                                     (embed_u32)pane->part[1],
+                                     (embed_u32)pane->part[2],
+                                     (embed_u32)pane->part[3]};
+        for (unsigned int word = 0u; word < 11u; word += 1u)
         {
             fold = (fold ^ words[word]) * 16777619u;
         }
@@ -332,6 +342,42 @@ static unsigned int reddo_runs_shown(const Reddo2dSceneCfg *args, unsigned int f
     return refused;
 }
 
+// The pane `pane` of a sprite put on the raster of `args`. A part that repeats begins at the top left of the box, and
+// the box cuts its last ones
+static void reddo_pane_shown(const Reddo2dSceneCfg *args, const Reddo2dScenePane *pane)
+{
+    const Reddo2dScene *const scene = args->scene;
+    const Reddo2dSceneFrame *const frame = &scene->drawn_frames[scene->first[pane->sprite] + pane->frame];
+    const unsigned int step = scene->image_step[frame->image];
+    // the pixels of the image in one pixel of the view, at least 1, as a step is 1 or the scale of the draw
+    const unsigned int texels = scene->drawn_scale / step;
+    // the parts of a pane lie inside its frame
+    SceneImage image = {.page = &args->compositor->image[frame->image],
+                        .source_x = frame->source_x + ((embed_u32)pane->part[0] * texels),
+                        .source_y = frame->source_y + ((embed_u32)pane->part[1] * texels),
+                        .width = (embed_u32)pane->part[2] * texels,
+                        .height = (embed_u32)pane->part[3] * texels,
+                        .light = (pane->color >> 24u) * 0x01010101u,
+                        .mode = COMPOSITOR_NORMAL,
+                        .linear = scene->image_filter[frame->image] == COMPOSITOR_FILTER_LINEAR};
+    // a whole scale of a window is far inside an int
+    const embed_i32 wide = (pane->tiled != 0u) ? (pane->part[2] * (embed_i32)scene->text_scale) : pane->box.width;
+    const embed_i32 high = (pane->tiled != 0u) ? (pane->part[3] * (embed_i32)scene->text_scale) : pane->box.height;
+    const CompositorRect clip = reddo_cut(pane->box, args->clip);
+    for (embed_i32 y = pane->box.y; (high > 0) && (wide > 0) && (y < (pane->box.y + pane->box.height)); y += high)
+    {
+        for (embed_i32 x = pane->box.x; x < (pane->box.x + pane->box.width); x += wide)
+        {
+            const double corner[8] = {x, y, x + wide, y, x + wide, y + high, x, y + high};
+            for (unsigned int at = 0u; at < 8u; at += 1u)
+            {
+                image.corner[at] = corner[at];
+            }
+            scene_image_put(&image, args->raster, clip, args->owner);
+        }
+    }
+}
+
 unsigned int reddo2d_scene_shown(const Reddo2dSceneCfg *args)
 {
     const Reddo2dScene *const scene = args->scene;
@@ -352,6 +398,11 @@ unsigned int reddo2d_scene_shown(const Reddo2dSceneCfg *args)
     refused += reddo_runs_shown(args, 0u, scene->laid_dialog);
     for (unsigned int at = 0u; at < scene->laid_panes_count; at += 1u)
     {
+        if (scene->laid_panes[at].sprite != REDDO2D_NONE)
+        {
+            reddo_pane_shown(args, &scene->laid_panes[at]);
+            continue;
+        }
         const CompositorRect cut = reddo_cut(scene->laid_panes[at].box, args->clip);
         EMBED_CALL(raster_fill, RasterRectColorCfg, .rect = {cut.x, cut.y, cut.width, cut.height},
                    .raster = args->raster, .color = scene->laid_panes[at].color);

@@ -32,7 +32,8 @@ static const char *const s_statements[GAME_STATEMENTS] = {"game",
                                                           "grid_snapping",
                                                           "filter_mode",
                                                           "global",
-                                                          "cutscene"};
+                                                          "cutscene",
+                                                          "dialog"};
 static const StatementWords s_statement_words = {s_statements, GAME_STATEMENTS};
 
 const StatementWords *game_statements(void)
@@ -487,6 +488,8 @@ unsigned int game_statement_read(GameRead *read, const StatementWord *words, uns
         return game_global_read(read, words, count);
     case GAME_STATEMENT_CUTSCENE:
         return game_cutscene_read(read, words, count);
+    case GAME_STATEMENT_DIALOG:
+        return game_dialog_look_read(read, words, count);
     case GAME_STATEMENT_HDR_SCALE:
         return game_head_kept(read, REDDO2D_HEAD_HDR, at,
                               game_scale_read(words, count, 1.0, 32767.0, &game->hdr_scale));

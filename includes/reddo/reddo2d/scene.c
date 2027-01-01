@@ -510,8 +510,7 @@ static void scene_layers_placed(Reddo2dScene *scene, const Reddo2dGame *game, co
     }
 }
 
-// the place of the sprite named `name` among the sprites of `scene`, REDDO2D_NONE where none has it
-static unsigned int scene_sprite_found(const Reddo2dScene *scene, const char *name)
+unsigned int scene_sprite_found(const Reddo2dScene *scene, const char *name)
 {
     unsigned int low = 0u;
     unsigned int high = (name[0] == '\0') ? 0u : scene->sprites_count;
@@ -694,6 +693,37 @@ static unsigned int scene_tilemaps_found(Reddo2dScene *scene, const Reddo2dScene
     return REDDO2D_READ;
 }
 
+// The sprites of the look of the dialogs of `game`, and a check of the face of each text. The answer is REDDO2D_READ,
+// or REDDO2D_NAME_UNKNOWN with the line of a sprite that the scene does not hold, or that has live limbs
+static unsigned int scene_dialogs_found(Reddo2dScene *scene, const Reddo2dSceneCfg *args)
+{
+    const Reddo2dGame *const game = args->game_read;
+    for (unsigned int at = 0u; at < REDDO2D_DIALOG_SPRITES; at += 1u)
+    {
+        const char *const name = game->dialog.sprite[at];
+        const unsigned int found = scene_sprite_found(scene, name);
+        scene->dialog_sprite[at] = found;
+        if ((name[0] != '\0') && ((found == REDDO2D_NONE) || (scene->live[found] != EMBED_NULL)))
+        {
+            *args->line_out = game->dialog.line;
+            return REDDO2D_NAME_UNKNOWN;
+        }
+    }
+    for (unsigned int rule = 0u; rule < game->count.rules; rule += 1u)
+    {
+        const Reddo2dRule *const held = &game->rules[rule];
+        const int faced = (held->event == REDDO2D_EVENT_CUTSCENE) && (held->flow == REDDO2D_FLOW_TEXT) &&
+                          (held->condition[0].name[0] != '\0');
+        const unsigned int found = faced ? scene_sprite_found(scene, held->condition[0].name) : REDDO2D_NONE;
+        if (faced && ((found == REDDO2D_NONE) || (scene->live[found] != EMBED_NULL)))
+        {
+            *args->line_out = held->line;
+            return REDDO2D_NAME_UNKNOWN;
+        }
+    }
+    return REDDO2D_READ;
+}
+
 unsigned int reddo2d_scene_made(const Reddo2dSceneCfg *args)
 {
     Reddo2dScene *const scene = args->scene;
@@ -707,6 +737,7 @@ unsigned int reddo2d_scene_made(const Reddo2dSceneCfg *args)
     answer = (answer == REDDO2D_READ) ? scene_lights_found(scene, args) : answer;
     answer = (answer == REDDO2D_READ) ? scene_casters_found(scene, args) : answer;
     answer = (answer == REDDO2D_READ) ? scene_tilemaps_found(scene, args) : answer;
+    answer = (answer == REDDO2D_READ) ? scene_dialogs_found(scene, args) : answer;
     if (answer != REDDO2D_READ)
     {
         scene->sprites_count = 0u;

@@ -72,7 +72,8 @@ The keys also reach the other rules of the game. Hold the player while the cutsc
 key.D.down inn.number.equal(0) player.x.add(2)
 ```
 
-[Texts](../reference/game_cutscenes.md#texts) has each place, each color and each mark.
+[Texts](../reference/game_cutscenes.md#texts) has each place, each color and each mark. `face` puts a portrait beside a
+text, and the line `dialog` gives the windows [frames and colors of your own](../reference/game_dialog_look.md).
 
 ## Give each instance its own
 

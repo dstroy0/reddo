@@ -20,17 +20,18 @@ typedef struct
 } GameKeysShape;
 
 static const GameKeysShape s_shapes[GAME_STATEMENTS] = {
-    {{"name", EMBED_NULL, EMBED_NULL}, 1u, 0u},  {{"width", "height", EMBED_NULL}, 2u, 0u},
-    {{"speed", EMBED_NULL, EMBED_NULL}, 1u, 0u}, {{"name", "path", EMBED_NULL}, 2u, 0u},
-    {{"name", "path", EMBED_NULL}, 2u, 0u},      {{"name", EMBED_NULL, EMBED_NULL}, 1u, 2u},
-    {{"object", "name", "value"}, 3u, 0u},       {{"object", "x", "y"}, 3u, 4u},
-    {{"path", "size", EMBED_NULL}, 2u, 0u},      {{"name", "path", EMBED_NULL}, 2u, 0u},
-    {{"name", "kind", EMBED_NULL}, 2u, 3u},      {{"light", "x", "y"}, 3u, 0u},
-    {{"index", "mode", EMBED_NULL}, 2u, 3u},     {{"object", "x", "y"}, 3u, 0u},
-    {{"scale", EMBED_NULL, EMBED_NULL}, 1u, 0u}, {{"scale", EMBED_NULL, EMBED_NULL}, 1u, 0u},
-    {{"map", "layer", EMBED_NULL}, 2u, 3u},      {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},
-    {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},  {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},
-    {{"name", "value", EMBED_NULL}, 2u, 0u},     {{"name", "object", EMBED_NULL}, 2u, 0u}};
+    {{"name", EMBED_NULL, EMBED_NULL}, 1u, 0u},    {{"width", "height", EMBED_NULL}, 2u, 0u},
+    {{"speed", EMBED_NULL, EMBED_NULL}, 1u, 0u},   {{"name", "path", EMBED_NULL}, 2u, 0u},
+    {{"name", "path", EMBED_NULL}, 2u, 0u},        {{"name", EMBED_NULL, EMBED_NULL}, 1u, 2u},
+    {{"object", "name", "value"}, 3u, 0u},         {{"object", "x", "y"}, 3u, 4u},
+    {{"path", "size", EMBED_NULL}, 2u, 0u},        {{"name", "path", EMBED_NULL}, 2u, 0u},
+    {{"name", "kind", EMBED_NULL}, 2u, 3u},        {{"light", "x", "y"}, 3u, 0u},
+    {{"index", "mode", EMBED_NULL}, 2u, 3u},       {{"object", "x", "y"}, 3u, 0u},
+    {{"scale", EMBED_NULL, EMBED_NULL}, 1u, 0u},   {{"scale", EMBED_NULL, EMBED_NULL}, 1u, 0u},
+    {{"map", "layer", EMBED_NULL}, 2u, 3u},        {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},
+    {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},    {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},
+    {{"name", "value", EMBED_NULL}, 2u, 0u},       {{"name", "object", EMBED_NULL}, 2u, 0u},
+    {{EMBED_NULL, EMBED_NULL, EMBED_NULL}, 0u, 1u}};
 
 // the keys of a blend style after its mode: a mask of one word, and a word alone
 static const StatementKey s_style_keys[] = {{"mask", 0u, STATEMENT_WORD, 0u}, {"inverted", 0u, STATEMENT_TRUTH, 0u}};
@@ -146,6 +147,10 @@ unsigned int reddo2d_game_keys(const Reddo2dGameCfg *args)
     if (statement == GAME_STATEMENT_TILEMAP)
     {
         keys = game_tilemap_keys(&keys_count);
+    }
+    if (statement == GAME_STATEMENT_DIALOG)
+    {
+        keys = game_dialog_look_keys(&keys_count);
     }
     if (statement == GAME_STATEMENT_BLEND_STYLE)
     {

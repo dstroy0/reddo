@@ -332,6 +332,42 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_DIALOG_WINDOW 0
 #define REDDO2D_DIALOG_DIM 1
 #define REDDO2D_DIALOG_NONE 2
+// The sprites of a window of a dialog. They are its ground that stretches, its ground that repeats, and its frame.
+// Then come the cursor of a choice, and the mark of a text that waits
+#define REDDO2D_DIALOG_BACK 0u
+#define REDDO2D_DIALOG_TILE 1u
+#define REDDO2D_DIALOG_FRAME 2u
+#define REDDO2D_DIALOG_CURSOR 3u
+#define REDDO2D_DIALOG_PAUSE 4u
+#define REDDO2D_DIALOG_SPRITES 5u
+// The colors of a dialog: the ground of a window, its edge, a dim ground, the cursor, and the text
+#define REDDO2D_DIALOG_COLOR_GROUND 0u
+#define REDDO2D_DIALOG_COLOR_EDGE 1u
+#define REDDO2D_DIALOG_COLOR_DIM 2u
+#define REDDO2D_DIALOG_COLOR_CURSOR 3u
+#define REDDO2D_DIALOG_COLOR_TEXT 4u
+#define REDDO2D_DIALOG_COLORS 5u
+// The sizes of a dialog, in pixels of the view but for two of them. The lines that a window of a text has at least come
+// first. Then come the room around a window and the room inside it, and the borders of the frame and of the cursor.
+// Last are the room between the edge and the ground, and the opacity of the sprites of the ground, from 0 to 255
+#define REDDO2D_DIALOG_SIZE_LINES 0u
+#define REDDO2D_DIALOG_SIZE_MARGIN 1u
+#define REDDO2D_DIALOG_SIZE_PADDING 2u
+#define REDDO2D_DIALOG_SIZE_FRAME 3u
+#define REDDO2D_DIALOG_SIZE_CURSOR 4u
+#define REDDO2D_DIALOG_SIZE_BACK 5u
+#define REDDO2D_DIALOG_SIZE_ALPHA 6u
+#define REDDO2D_DIALOG_SIZES 7u
+
+// The look of the dialogs of a game: the names of its sprites, empty where none, its colors as 0xaarrggbb, and its
+// sizes. Last is the line of its statement, 0 where the game has none
+typedef struct
+{
+    char sprite[REDDO2D_DIALOG_SPRITES][REDDO2D_CHAIN_BYTES];
+    embed_u32 color[REDDO2D_DIALOG_COLORS];
+    embed_i32 size[REDDO2D_DIALOG_SIZES];
+    unsigned int line;
+} Reddo2dDialogLook;
 
 // The state of a key or a button that an event of `key` or `pad` takes
 #define REDDO2D_PRESSED 0u
@@ -825,6 +861,8 @@ typedef struct
 // filter of its camera, each a code of REDDO2D_CROP_*, REDDO2D_SNAPPING_* or REDDO2D_FILTER_*. Then it holds the place
 // of each head statement, at its REDDO2D_HEAD_* code.
 //
+// The look of its dialogs follows.
+//
 // `view_sized` is 1 where a rule changes the size of the view, and `screened` where one changes the whole screen or a
 // picture over it. The names are in the order of their bytes, and so are the global variables. The rules go by their
 // event, their object, their other object, their detail, their state and their key. Inside that, they keep the order of
@@ -846,6 +884,7 @@ typedef struct
     unsigned int grid_snapping;
     unsigned int filter_mode;
     Reddo2dHeadPlace head[REDDO2D_HEADS];
+    Reddo2dDialogLook dialog;
     unsigned int view_sized;
     unsigned int screened;
     Reddo2dGameCounts room;

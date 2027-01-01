@@ -53,7 +53,8 @@ typedef struct
 #define GAME_STATEMENT_FILTER 19u
 #define GAME_STATEMENT_GLOBAL 20u
 #define GAME_STATEMENT_CUTSCENE 21u
-#define GAME_STATEMENTS 22u
+#define GAME_STATEMENT_DIALOG 22u
+#define GAME_STATEMENTS 23u
 
 // the words of the statements, in the order of their codes (game_statement.c)
 const StatementWords *game_statements(void);
@@ -63,6 +64,12 @@ const StatementKey *game_object_keys(unsigned int *count);
 const StatementKey *game_instance_keys(unsigned int *count);
 const StatementKey *game_light_keys(unsigned int *count);
 const StatementKey *game_tilemap_keys(unsigned int *count);
+// the keys of the look of the dialogs, and their count into `count` (game_dialog_look.c)
+const StatementKey *game_dialog_look_keys(unsigned int *count);
+// the look of the dialogs of a game with no line for it (game_dialog_look.c)
+void game_dialog_look_begun(Reddo2dGame *game);
+// The look of the dialogs from the words of its line. The answer is REDDO2D_READ, or a refusal (game_dialog_look.c)
+unsigned int game_dialog_look_read(GameRead *read, const StatementWord *words, unsigned int count);
 
 // The statement of the words of one line of the first walk, which begins at `at` in the text. The answer is
 // REDDO2D_READ, or a refusal of game_format.md (game_statement.c)

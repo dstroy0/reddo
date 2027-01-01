@@ -54,7 +54,7 @@ _Static_assert(((REDDO2D_SPRITES % 32u) == 0u) && ((REDDO2D_MAPS % 32u) == 0u),
 // the health bars that one frame draws at most
 #define REDDO2D_BARS 64u
 // the panes of a dialog that one frame draws at most
-#define REDDO2D_PANES 64u
+#define REDDO2D_PANES 128u
 #define REDDO2D_TEXT_FIGURES 12u
 #define REDDO2D_TEXT_FACE 0u
 #define REDDO2D_TEXT_COLOR 0xffffffffu
@@ -132,11 +132,17 @@ typedef struct
     embed_u32 color;
 } Reddo2dSceneBar;
 
-// a pane of a dialog that a frame draws, at the pixels of the window, with a color that has an alpha
+// A pane of a dialog that a frame draws, at the pixels of the window, with a color that has an alpha. Where `sprite` is
+// not REDDO2D_NONE, the pane shows the part `part` of its frame `frame`: a place and a size in the pixels of the view.
+// The part stretches over the box, or it repeats where `tiled` is 1. The color is then its opacity alone
 typedef struct
 {
     CompositorRect box;
     embed_u32 color;
+    unsigned int sprite;
+    unsigned int frame;
+    embed_i32 part[4];
+    unsigned int tiled;
 } Reddo2dScenePane;
 
 // The outline of one frame at one alpha cutoff: the first of its points among the outline points of the scene, and
@@ -287,6 +293,7 @@ typedef struct
     unsigned int laid_dialog;
     Reddo2dScenePane laid_panes[REDDO2D_PANES];
     unsigned int laid_panes_count;
+    unsigned int dialog_sprite[REDDO2D_DIALOG_SPRITES];
     Reddo2dSceneBar laid_bars[REDDO2D_BARS];
     unsigned int laid_bars_count;
     CompositorRect laid_box;

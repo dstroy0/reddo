@@ -5,7 +5,8 @@
 // the key of the rule. A `menu` opens a block whose branches are its choices, and `input_number` takes the digits of a
 // global variable.
 //
-// The box of the action holds the place of the window and its background, as codes of REDDO2D_DIALOG_*
+// The box of the action holds the place of the window and its background, as codes of REDDO2D_DIALOG_*. The first
+// condition of the rule has no test, and it holds the name of the sprite of the face
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "game_internal.h"
 #include "memoria_operor/memoria_operor.h"
@@ -37,9 +38,11 @@ static unsigned int dialog_keys_read(const StatementWord *words, unsigned int co
     {
         unsigned int code = 0u;
         const int named = statement_word_is(words[key], "name") && (rule->flow == REDDO2D_FLOW_TEXT);
+        const int faced = statement_word_is(words[key], "face") && (rule->flow == REDDO2D_FLOW_TEXT);
         const int placed = statement_word_is(words[key], "position");
         const int backed = statement_word_is(words[key], "background");
         answer = named    ? statement_name_set(rule->key, words[key + 1u])
+                 : faced  ? statement_name_set(rule->condition[0].name, words[key + 1u])
                  : placed ? statement_code(words[key + 1u], places, &code)
                  : backed ? statement_code(words[key + 1u], &s_background_words, &code)
                           : REDDO2D_UNKNOWN;

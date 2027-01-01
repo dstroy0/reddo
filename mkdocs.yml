@@ -188,6 +188,7 @@ nav:
       - Walks from cell to cell: reference/game_walks.md
       - The screen of a game: reference/game_screen.md
       - Pictures over the room: reference/game_pictures.md
+      - The look of the dialogs: reference/game_dialog_look.md
       - Lights of a game: reference/game_lights.md
       - Ragdolls of a game: reference/game_ragdolls.md
       - The command line: reference/command_line.md

@@ -228,7 +228,8 @@ static int game_fitted(const GameCompositor *game, unsigned int scale, unsigned 
 static void game_texts_shown(GameCompositor *game, Raster *raster, CompositorRect clip)
 {
     (void)EMBED_CALL(reddo2d_scene.shown, Reddo2dSceneCfg, .scene = &game->runner.play.scene,
-                     .compositor = &game->runner.compositor, .raster = raster, .clip = clip);
+                     .owner = game->runner.owner, .compositor = &game->runner.compositor, .raster = raster,
+                     .clip = clip);
 }
 
 // The box `made` of the picture of `game` put into the frame, with the texts over it. The picture stands at `clip` of
