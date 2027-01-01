@@ -176,27 +176,76 @@ def stream(t, frame, tones):
     return far, near + painted(tones[3], *drops) + painted(tones[4], *[ellipse(*[sum(p[k] for p in drop) / len(drop) - 0.7 for k in (0, 1)], 0.7, 0.7, 6) for drop in drops])
 
 
-def aura(t, frame, tones, kind, eyes="angry", mouth="flat", arms=((38, 26), (38, 26)), lifts=0.0, tone=None):
+def sizzle(t, frame, tones, rises=26.0, quick=(1, 2, 3), bends=3.0, zigzag=False):
+    """The power that burns off a body, as what is behind him and what is before him.
+
+    Thin flames leave the edge, and small lights are close together there and far apart near him. Each has a short life, and none of them
+    is a flat color. `rises` is how far a light goes up in its life, and `quick` has the lives of the lights in one loop.
+    """
+    wide, high, middle = 42.0, 63.0, FEET - 56
+    far, near = {tone: [] for tone in tones[1:]}, {tone: [] for tone in tones[1:]}
+    for number in range(54):
+        chance = random.Random(number * 53 + 9)
+        a, late, side = TURN * (number + chance.random()) / 54, chance.random(), chance.choice((-1, 1))
+        life = (quick[number % len(quick)] * t + late) % 1.0
+        long = chance.uniform(9, 24) * math.sin(math.pi * life) * (1.0 if math.sin(a) < 0 else 0.8)
+        if long < 3:
+            continue
+        # the foot of a flame goes up along the edge, and its point goes up and out
+        x, y = X + wide * math.cos(a) * (1 + 0.05 * math.sin(7 * a)), middle + high * math.sin(a) - 0.32 * rises * life
+        if y > FEET + 6:
+            continue
+        path = []
+        for step in range(6):
+            share = step / 5
+            sway = (chance.uniform(-1, 1) * bends * 1.6 if zigzag else bends * math.sin(4.5 * share + TURN * 2 * t + number)) * share * side
+            path.append((x + math.cos(a) * 7 * share + sway, y - long * share))
+        thick = 1.9 * math.sin(math.pi * life)
+        far[tones[2] if life < 0.6 else tones[1]].append(ribbon(path, [0.5 + thick * (1 - k / 5) for k in range(6)]))
+        if life < 0.55:
+            far[tones[3] if number % 3 else tones[4]].append(ribbon(path[:4], [0.3 + 0.45 * thick * (1 - k / 3) for k in range(4)]))
+    for number in range(560):
+        chance = random.Random(number * 101 + 3)
+        a, late, turns = chance.uniform(0, TURN), chance.random(), quick[number % len(quick)]
+        # most of the lights are at the edge
+        reach = min(1.26, max(0.34, chance.gauss(0.94, 0.15)))
+        life = (turns * t + late) % 1.0
+        flicker = random.Random(frame * 1009 + number).random()
+        if life > 0.72 or flicker < 0.24:
+            continue
+        x = X + wide * reach * math.cos(a) + 1.6 * math.sin(TURN * turns * t + number) + (2 * flicker - 1) * (1.6 if zigzag else 0.5)
+        y = middle + high * reach * math.sin(a) - rises * life
+        if y > FEET + 7 or y < 1:
+            continue
+        bright = math.sin(math.pi * life / 0.72)
+        tone = tones[4] if bright > 0.86 and flicker > 0.6 else tones[3] if bright > 0.55 else tones[2] if bright > 0.25 else tones[1]
+        size = 2 if bright > 0.7 and number % 4 == 0 else 1
+        x, y = round(x), round(y)
+        (near if number % 11 == 0 else far)[tone].append([(x, y), (x + size - 1, y), (x + size - 1, y + size - 1), (x, y + size - 1)])
+    return tuple(sum((painted(tone, *shapes) for tone, shapes in side.items() if shapes), []) for side in (far, near))
+
+
+def aura(t, frame, tones, kind, eyes="angry", mouth="flat", arms=((38, 26), (38, 26)), lifts=0.0, tone=None, burns=None):
     """A person with the power of an element round him."""
     breath = math.sin(TURN * t)
     who = Avatar(X, FEET - lifts * (1 + 0.35 * breath), arms=tuple((a + 2 * breath, b + 3 * breath) for a, b in arms), feet=((-12, 3), (12, 3)) if not lifts else ((-6, 1), (6, 1)), sink=2 + breath if not lifts else 0, shrug=breath, eyes=eyes, mouth=mouth)
     behind, before = circle(t, tones)
     far, near = kind(t, frame, tones)
-    glow = 1 + 0.05 * math.sin(TURN * 2 * t)
-    return (layer("glow", painted(tones[2], ellipse(X, FEET - 58, 46 * glow, 76 * glow, 30), ellipse(X, FEET - 58, 34 * glow, 62 * glow, 30)), 30, True) + layer("far half of the ring", behind, 225) + layer("far power", far, 240)
-            + person(who, tone, 0.35) + layer("near power", near, 245) + layer("near half of the ring", before, 225))
+    heat, sparks = sizzle(t, frame, tones, **(burns or {}))
+    return (layer("power that burns off", heat, 225) + layer("far half of the ring", behind, 225) + layer("far power", far, 240)
+            + person(who, tone, 0.35) + layer("near power", near, 245) + layer("near half of the ring", before, 225) + layer("lights before him", sparks, 235))
 
 
 UP = ((60, 104), (60, 104))
 AURAS = {
-    "fire_aura": dict(tones=("7a1808", "d0400c", "f88020", "ffc040", "fff2b0"), kind=flames, tone="ffd8a8"),
-    "ice_aura": dict(tones=ICE, kind=frost, eyes="open", tone="d4ecff"),
-    "storm_aura": dict(tones=STORM, kind=storm, mouth="grit", arms=((70, 118), (70, 118)), tone="dce4ff"),
-    "holy_aura": dict(tones=HOLY, kind=light, eyes="shut", mouth="smile", arms=((44, 84), (44, 84)), lifts=9.0, tone="fff4d0"),
-    "void_aura": dict(tones=DARK, kind=dark, arms=((52, 30), (52, 30)), lifts=6.0, tone="c8b4f4"),
-    "nature_aura": dict(tones=NATURE, kind=growth, eyes="shut", mouth="smile", arms=UP, tone="d8f4c0"),
-    "blood_aura": dict(tones=BLOOD, kind=gore, arms=((58, 148), (58, 148)), tone="ffc8c4"),
-    "water_aura": dict(tones=WATER, kind=stream, eyes="open", mouth="smile", arms=UP, tone="c8e8ff"),
+    "fire_aura": dict(tones=("7a1808", "d0400c", "f88020", "ffc040", "fff2b0"), kind=flames, tone="ffd8a8", burns=dict(rises=44.0, quick=(2, 3, 3))),
+    "ice_aura": dict(tones=ICE, kind=frost, eyes="open", tone="d4ecff", burns=dict(rises=9.0, quick=(1, 1, 2), bends=1.2)),
+    "storm_aura": dict(tones=STORM, kind=storm, mouth="grit", arms=((70, 118), (70, 118)), tone="dce4ff", burns=dict(rises=14.0, quick=(3, 4, 4), bends=4.0, zigzag=True)),
+    "holy_aura": dict(tones=HOLY, kind=light, eyes="shut", mouth="smile", arms=((44, 84), (44, 84)), lifts=9.0, tone="fff4d0", burns=dict(rises=30.0, quick=(1, 2, 2), bends=1.6)),
+    "void_aura": dict(tones=DARK, kind=dark, arms=((52, 30), (52, 30)), lifts=6.0, tone="c8b4f4", burns=dict(rises=30.0, quick=(1, 2, 2), bends=5.0)),
+    "nature_aura": dict(tones=NATURE, kind=growth, eyes="shut", mouth="smile", arms=UP, tone="d8f4c0", burns=dict(rises=22.0, quick=(1, 1, 2), bends=3.5)),
+    "blood_aura": dict(tones=BLOOD, kind=gore, arms=((58, 148), (58, 148)), tone="ffc8c4", burns=dict(rises=26.0, quick=(1, 2, 2), bends=4.0)),
+    "water_aura": dict(tones=WATER, kind=stream, eyes="open", mouth="smile", arms=UP, tone="c8e8ff", burns=dict(rises=16.0, quick=(1, 2, 2), bends=4.5)),
 }
 
 # ---- rifts ----
