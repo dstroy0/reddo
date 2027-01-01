@@ -47,6 +47,7 @@
 | `reddo import <rpy>` | [a text](renpy_format.md) beside a script of Ren'Py. Its images also give the atlas for a game |
 | `reddo export <text> <folder> renpy` | the script of Ren'Py of such a text |
 | `reddo import <gif>` | [an atlas for a game](../game/moving_images.md) and its image, also from an `.apng`, a FLIC film and a file of Aseprite |
+| `reddo import <map> --rtp <folder>` | the map of RPG Maker with the images of [a run-time package](rpgmaker_ruby.md#images-of-the-rtp) in that folder |
 | `reddo import <file> --merge <skeleton>` | the animations of the file, put into that skeleton |
 
 The word for the window takes two options of Spine, before the file or after it:

@@ -198,5 +198,9 @@ def played(reddo, source, work):
     stem = copy[:-len(".lmu")]
     fault = harness_rpgmaker.compared((shown, flags, [("keyed", image)] + [""] * 31, SIDE), form, stem + ".game.map", stem + ".game.png")
     if not fault[0]:
+        package = os.path.join(work, "package")
+        fault = (harness_rpgmaker.packaged(reddo, copy, os.path.join(work, "ChipSet"), os.path.join(package, "ChipSet"),
+                                           {"RPG2K_RTP_PATH": os.path.join(work, "nothing") + ";" + package}), fault[1])
+    if not fault[0]:
         shutil.rmtree(work, ignore_errors=True)
     return fault

@@ -306,7 +306,7 @@
     "reddo.file-not-written": "{path} does not write",
     "reddo.files-usage": "Usage: reddo new-project|open-project|save-as|package-project <file>",
     "reddo.import-merged": "{path}: {added} animations added, {replaced} replaced, {kept} kept",
-    "reddo.import-usage": "Usage: reddo import <json|skel|psd|tmx|tsx|tx|tmj|tsj|tj|aseprite|yy|ldtk|pattern|folder>... [--scale <number>] [--pad <pixels>] [--no-trim] [--hidden] [--delete], or reddo import <skeleton|json|skel|pattern|folder>... --merge <skeleton> [--animation <name>]... [--replace]",
+    "reddo.import-usage": "Usage: reddo import <json|skel|psd|tmx|tsx|tx|tmj|tsj|tj|aseprite|yy|ldtk|pattern|folder>... [--scale <number>] [--pad <pixels>] [--no-trim] [--hidden] [--delete], or reddo import <skeleton|json|skel|pattern|folder>... --merge <skeleton> [--animation <name>]... [--replace], or reddo import <map>... --rtp <folder>",
     "reddo.import-spine-usage": "Usage: reddo import-spine <json|skel>...",
     "reddo.import-spine-written": "Imported {file}",
     "reddo.lattice-no-place": "the lattice has no place",

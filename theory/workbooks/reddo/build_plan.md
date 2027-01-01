@@ -21,7 +21,7 @@
 | F11 | a collection of Defold as a room that a game plays | open |
 | F12 | the texts of RPG Maker 2000 and 2003 as readable characters, for a named encoding | open |
 | F19 | the commands of the events of RPG Maker in a game | open |
-| F20 | the images of the RTP of RPG Maker, from its folder on the computer | open |
+| F20 | the names of the images of the RTP of RPG Maker 2000 and 2003 in the other languages of the package | open |
 
 ## Spine
 

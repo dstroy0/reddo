@@ -2,7 +2,7 @@
   "line": [
     { "label": "reddo.help.bake", "command": "bake", "args": "<skeleton|game> <folder>" },
     { "label": "reddo.help.export", "command": "export", "args": "[<skeleton|folder of skeletons> <folder>] json[+pack]|binary[+pack]|html|<settings> [--clean] [--set <name>=<value>]" },
-    { "label": "reddo.help.import", "command": "import", "args": "<file|pattern|folder>... [--merge <skeleton> [--animation <name>]... [--replace]]" },
+    { "label": "reddo.help.import", "command": "import", "args": "<file|pattern|folder>... [--merge <skeleton> [--animation <name>]... [--replace]] [--rtp <folder>]" },
     { "label": "reddo.help.pack", "command": "pack", "args": "<images> <folder> <name|settings> [<name>] [--project <skeleton>] [--set <name>=<value>]" },
     { "label": "reddo.help.package", "command": "package", "args": "<game> <out> [--player <program>] [--scales <n>[,<n>]...]" },
     { "label": "reddo.help.unpack", "command": "unpack", "args": "<atlas> <folder> [<pages>] [--unpremultiply] [--project <skeleton>]" }

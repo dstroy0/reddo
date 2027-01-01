@@ -796,7 +796,7 @@ static unsigned int asset_text_recorded(const AssetProgram *program, unsigned in
 // The size of the image at `path` of a text in the folder `context`. It is `sized` of atlas_convert.h. A path that
 // begins with `res://` goes from the project of Godot, and one with `/` from that of Defold. The project is the first
 // folder upward with the file `project.godot` or `game.project`. With `upward://` it is the first folder upward with
-// the image
+// the image. An image of RPG Maker that the project does not have can be in a run-time package
 static int asset_project_path(const char *context, const char *path, unsigned int *up, char *whole)
 {
     static const struct
@@ -838,7 +838,9 @@ static int asset_project_path(const char *context, const char *path, unsigned in
             break;
         }
     }
-    return found;
+    const int maker =
+        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = path, .cap = PATH_MAX_LEN, .other = "../Graphics/") != 0;
+    return found || (maker && reddo_asset_package_found(context, path, "", whole));
 }
 
 // the size of the image at `path` of a text in the folder `context`. It is `sized` of atlas_convert.h
@@ -890,21 +892,26 @@ static int asset_project_pixels(void *context, const char *path, Raster *raster)
     return read;
 }
 
-// An image of RPG Maker 2000 or 2003 at `path`, which has no end. It is `keyed` of atlas_convert.h
+// An image of RPG Maker 2000 or 2003 at `path`, which has no end, of the project or else of a run-time package. It is
+// `keyed` of atlas_convert.h
 static int asset_project_keyed(void *context, const char *path, Raster *raster)
 {
     static const char *const s_kinds[] = {".png", ".xyz", ".bmp"};
+    const unsigned int kinds = (unsigned int)(EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0]));
+    // Explicit cast reads the context as the folder that the import gave
+    const char *const folder = ((const AssetFolder *)context)->path;
     int read = 0;
-    for (unsigned int at = 0u; !read && (at < (EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0]))); at += 1u)
+    for (unsigned int at = 0u; !read && (at < (2u * kinds)); at += 1u)
     {
+        const char *const kind = s_kinds[at % kinds];
         char whole[PATH_MAX_LEN];
         VerbaLinea line = mmgr_line_over(whole, EMBED_SIZEOF(whole));
-        // Explicit cast reads the context as the folder that the import gave
-        mmgr_line_put(&line, ((const AssetFolder *)context)->path);
+        mmgr_line_put(&line, folder);
         mmgr_line_ch(&line, '/');
         mmgr_line_put(&line, path);
-        mmgr_line_put(&line, s_kinds[at]);
-        read = (mmgr_line_finish(&line) != 0u) &&
+        mmgr_line_put(&line, kind);
+        const int own = mmgr_line_finish(&line) != 0u;
+        read = ((at < kinds) ? own : reddo_asset_package_found(folder, path, kind, whole)) &&
                (EMBED_CALL(reddo2d_image_keyed_read, Reddo2dImageKeyedCfg, .path = whole, .raster = raster,
                            .owner = g_reddo_owner) == REDDO2D_READ);
     }

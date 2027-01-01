@@ -328,5 +328,12 @@ def played(reddo, source, work):
     if xp and not fault[0]:
         fault = (priority_fault(source, stem + ".game.map"), fault[1])
     if not fault[0]:
+        with open(os.path.join(work, "Game.ini"), "w", encoding="ascii") as handle:
+            handle.write("[Game]\r\nLibrary=RGSS.dll\r\nRTP1=Pack One\r\nRTP2=\r\n")
+        engine = "RGSS" if xp else "RGSS2" if vx else "RGSS3"
+        package = os.path.join(work, "common", "Enterbrain", engine, "Pack One", "Graphics")
+        fault = (harness_rpgmaker.packaged(reddo, copy, os.path.join(work, "Graphics"), package,
+                                           {"CommonProgramFiles(x86)": os.path.join(work, "common")}), fault[1])
+    if not fault[0]:
         shutil.rmtree(work, ignore_errors=True)
     return fault

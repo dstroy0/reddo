@@ -96,8 +96,23 @@ These are other in XP:
   pixels high has a tile alone in each picture.
 - XP does not have shadows, regions, ladders or vehicles. It does not have floors that hurt.
 
-Many games take images from the RTP, a package of RPG Maker that is not in the project. The import then says that an image
-is not there, and it writes no map. Copy the images into the project first.
+### Images of the RTP
+
+Many games take images from the RTP. This is a package of images and sounds that comes with RPG Maker. A project can
+use its images with no copy of its own. The import looks for an image in the project first, then in these folders:
+
+1. the folder of `--rtp`, as in `reddo import Map001.rxdata --rtp D:/rtp/Standard`
+2. the folders of the variable `RPG_RTP_PATH` of the environment, with a semicolon between two
+3. the folder of each package that `Game.ini` of the project names with `RTP`, or with `RTP1` to `RTP3`
+
+The third one needs no word. The installer of XP puts its package `Standard` into the common files of Windows, as
+`Enterbrain/RGSS/Standard`. The variables `CommonProgramFiles(x86)` and `CommonProgramFiles` name those common files.
+The import looks for the name of the package there, in `Enterbrain/RGSS`, `Enterbrain/RGSS2` and `Enterbrain/RGSS3`.
+Where a package is in another folder, give it with `--rtp`.
+
+Where no folder has an image, the import says that it is not there, and it writes no map. The image of the map has the
+tiles of the package that the map uses. Thus the game needs the package no more. The license of the package tells where
+you can use its images.
 
 ## The scripts
 

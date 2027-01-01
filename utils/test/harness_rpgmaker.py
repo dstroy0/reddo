@@ -247,6 +247,33 @@ def fault_of(source, game, page):
     return compared(project, form, game, page)
 
 
+def packaged(reddo, copy, moved, package, environment):
+    """Whether an import with its images in a run-time package, and not in the project, gives the same map and the same image. The
+    answer is an empty text, or the fault. `moved` is the folder of the images in the project, `package` is where it goes, and
+    `environment` tells the import of it."""
+    stem = copy[:-len(os.path.splitext(copy)[1])]
+    files = [stem + end for end in (".game.map", ".game.png")]
+    first = []
+    for path in files:
+        with open(path, "rb") as handle:
+            first.append(handle.read())
+        os.remove(path)
+    os.makedirs(os.path.dirname(package), exist_ok=True)
+    os.rename(moved, package)
+    subprocess.run([reddo, "import", copy], stdin=subprocess.DEVNULL, capture_output=True, timeout=harness_spine.SECONDS)
+    if any(os.path.isfile(path) for path in files):
+        return "a map with no images gives a map"
+    subprocess.run([reddo, "import", copy], stdin=subprocess.DEVNULL, capture_output=True, timeout=harness_spine.SECONDS,
+                   env={**os.environ, **environment})
+    for path, wanted in zip(files, first):
+        if not os.path.isfile(path):
+            return "no %s with the images of a package" % os.path.basename(path)
+        with open(path, "rb") as handle:
+            if handle.read() != wanted:
+                return "another %s with the images of a package" % os.path.basename(path)
+    return ""
+
+
 def compared(project, form, game, page):
     """The first fault of the map `game` with the image `page` against the project, and the count of its cells and of its pictures."""
     level, flags, images, side = project

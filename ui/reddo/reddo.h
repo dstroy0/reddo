@@ -305,6 +305,13 @@ void reddo_asset_notes_said(const char *path, PlatformText *notes);
 // The path `path` cut into its folder, `.` for none, and the name of its file. The two texts have PATH_MAX_LEN and
 // REDDO2D_CHAIN_BYTES bytes. 1, or 0 for a path past its bound
 int reddo_asset_path_cut(const char *path, char *folder, char *name);
+// The folder `folder` as the first run-time package of RPG Maker of this run (reddo_asset_package.c). The caller keeps
+// its bytes
+void reddo_asset_package_set(const char *folder);
+// Whether a run-time package of RPG Maker has the file `path` with the end `end`, and its path into `whole`, which
+// holds PATH_MAX_LEN. The data of the project is in the folder `data`. A `path` that starts with `../` goes from the
+// project, and another one goes from that folder
+int reddo_asset_package_found(const char *data, const char *path, const char *end, char *whole);
 // the message that an import wrote the file `file`
 void reddo_asset_written(const char *file);
 

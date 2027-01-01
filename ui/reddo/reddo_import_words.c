@@ -9,6 +9,9 @@
 // then be a skeleton of reddo too. Each `--animation <name>` picks one animation, and with none each of them goes. An
 // animation whose name is there stays out, and `--replace` puts the new one in its place.
 //
+// `--rtp <folder>` gives a run-time package of RPG Maker, for the images that a project takes from it
+// (reddo_asset_package.c).
+//
 // The skeleton changes only where its new text reads. A file that does not go does not stop the next one
 #include "../../includes/reddo/reddo2d/answer.h"
 #include "../../includes/reddo/reddo2d/merge.h"
@@ -60,7 +63,16 @@ static int import_run_read(const ReddoWordsCfg *args, ReddoImportRun *run)
         const char *const value = ((at + 1) < args->count) ? args->words[at + 1] : EMBED_NULL;
         const int merges = import_word_is(word, "--merge");
         const int names = import_word_is(word, "--animation");
-        if (merges || names)
+        if (import_word_is(word, "--rtp"))
+        {
+            if (value == EMBED_NULL)
+            {
+                return 0;
+            }
+            reddo_asset_package_set(value);
+            at += 2;
+        }
+        else if (merges || names)
         {
             if ((value == EMBED_NULL) || (names && (run->names_count >= REDDO_IMPORT_NAMES)))
             {

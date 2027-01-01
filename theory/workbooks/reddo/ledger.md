@@ -70,7 +70,8 @@ compares each region: its box, its offsets, its turn, its origin, its index and 
 | RPG Maker MV and MZ, maps in a project with their images | 93 of 93 | the picture, the passage and the events of each cell, with the shapes of the script of the project |
 | RPG Maker XP and VX Ace, maps in a project with their images | 53 of 53 | 39 of XP and 14 of VX Ace, each cell as above, with the shapes of the sources of mkxp. Each tile of XP with a priority sorts at the row that mkxp gives it. The 48 shapes of a table and its edge are those of mkxp |
 | RPG Maker 2000 and 2003, maps in a project with their chipset | 160 of 160 | 157 of the test games of EasyRPG and 3 of a game, each cell as above, with the shapes of the source of EasyRPG |
-| RPG Maker VX, maps in a project with their images | 33 of 33 | one game, whose other 22 maps have no tile. Its shadows go by the rule of the manual of VX |
+| RPG Maker VX, maps in a project with their images | 33 of 33 | one game with 89 edges of tables, whose other 22 maps have no tile. Its shadows go by the rule of the manual of VX |
+| RPG Maker 2000 to VX Ace, the same maps with their images in a run-time package | 246 of 246 | each map and image is that of the project with its own images, byte for byte. The package is a copy of those images, as no RTP is in the public files |
 | Godot 3 and 4, scenes with tiles in a project | 41 of 41 | 23608 cells and 449 tiles, each at its place with its pixels. 12 of the scenes have no map, as they have no cell or their layers stay out |
 | Ren'Py, scripts with images that are there | 5 of 5 | 39. None of them has an animation, which the test program covers |
 

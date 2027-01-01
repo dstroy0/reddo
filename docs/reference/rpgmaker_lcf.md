@@ -89,8 +89,12 @@ same numbers is not.
   not go, and where an airship does not land.
 - An event can stand outside the map, and its place is then below 0.
 
-The import writes no map for a game where the database or the image is not in the project, and it says so. The images of
-the RTP are not in a project. Copy them into its folder `ChipSet` first.
+The import writes no map for a game where the database or the image is not in the project, and it says so. An
+image of the RTP can come from the folder of the package, with `--rtp <folder>` or with a variable of the environment.
+That is `RPG2K_RTP_PATH` for 2000, `RPG2K3_RTP_PATH` for 2003, or `RPG_RTP_PATH` for each version. The player of EasyRPG
+has the same variables. A semicolon stands between two folders.
+
+The package has other names for its images in some languages. The import looks for the name that the game has.
 
 ## The commands
 
