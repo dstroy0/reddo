@@ -93,3 +93,33 @@ them up to the 12 bits of the format.
 | What | Result | Settles |
 |---|---|---|
 | the turns and the angles from known points of the circle, in place of a sine and a root for each | 77 µs to 44 µs for a pose | measured, the code has it |
+
+### The music of a game
+
+`harness.py reddo2d sounds` writes a game of 60 s with one steady tone of 440 Hz and gives the time of each change. The
+player ran it on a Raspberry Pi with Linux. The output went through PipeWire into a record of 48000 samples in a second,
+with 32 bits for each. It is one run, and no person listened to it.
+
+| What | Result | Settles |
+|---|---|---|
+| the ends of the loop, one each 0.25 s, in five steady parts from 4 to 7 s long | the phase is 0.00000 turns off a straight line, and no sample leaves the sine by more than 0.0002 | measured, no jump |
+| four changes of the volume over 2 s, with a new gain each 32 samples | 0.00001 at most off a straight line, and the same 0.0002 from sample to sample | measured, no step shows in the wave |
+| the levels | 0.4000, 0.2000, 0.4000, and 0.4000 for the jingle, as the game asks | measured |
+| a jingle that pauses the music | no silence at its start. At its end 238 samples are below 0.0002, where the music fades in from nothing | measured, no hole |
+| a second sound at half its pitch | a steady sum of 0.554. A sample leaves the wave by 0.0007 at most, against 0.00002 elsewhere | measured. The cause is not known. It can be the straight line between two samples |
+| the time of each change | within 11 ms of the time that the harness gives | measured |
+| the work of the processor | 0.26 s in 60.5 s, which is 0.4 % of one core | measured. The mixer is not what loads the Pi in `demo.game`, which took 65 % |
+
+`demo.game` on the same Pi has 3130 samples past the top of 16 bits in one minute, 65 ms in all. Its volumes are too high
+where hits come together. Play has it as P2.
+
+### The events of RPG Maker
+
+A count over 114 files of public projects of MV and MZ found 778 pages and 5072 commands.
+[The table of the events](rpgmaker_events.md) has the count of each command.
+
+| What | Result | Settles |
+|---|---|---|
+| Action Button among the triggers | 486 of 778 | it comes first in the work |
+| commands of a script or a plugin | 11 and 112, with 50 lines that go on | open: reddo does not run them, and the import must tell of each |
+| conditions on a self switch, among all conditions | 108 of 193 | a variable of an instance must outlast its room |

@@ -30,7 +30,7 @@ and each condition of a rule works in a cutscene, and there is one code for both
 | Item | What it is | Status |
 |---|---|---|
 | C4 | the fog and the sandstorm of RPG Maker 2003, and a tint of the windows of a dialog that an action changes | open |
-| C6 | the events of RPG Maker as cutscenes, with their pages and what starts them | open |
+| C6 | the events of RPG Maker as cutscenes, with their pages and what starts them. [Its table](rpgmaker_events.md) has each command | open |
 | C7 | the party, the items, the shops, the battles and the menus that commands open | open |
 
 ## Spine
@@ -54,6 +54,7 @@ A change of V1 or V2 needs both times and the count of the pixels that differ. I
 | Item | What it is | Status |
 |---|---|---|
 | P1 | a game that starts a record of inputs by itself, for a tutorial or an intro. The player plays one from its command line today | open |
+| P2 | lower volumes in `demo.game`, with the count of the samples past the top before and after | open |
 
 ## The manual
 
