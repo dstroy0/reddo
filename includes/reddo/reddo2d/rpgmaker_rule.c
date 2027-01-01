@@ -229,8 +229,7 @@ static void asset_put(VerbaLinea *out, unsigned int kind, StatementWord word)
 // the records that have a regular expression in the place of a code
 static int is_pattern(const Reddo2dRuleRecord *record)
 {
-    return rules_named(record, "text") || rules_named(record, "script") || rules_named(record, "ask") ||
-           rules_named(record, "plugin");
+    return rules_named(record, "text") || rules_named(record, "plugin");
 }
 
 unsigned int rpg_patterns_begun(RpgEvents *events)
@@ -945,6 +944,21 @@ static int record_put(RpgEvents *events, const Reddo2dRuleRecord *record, int in
         }
     }
     return applied;
+}
+
+const Reddo2dRule *rpg_row_found(const RpgEvents *events, const Reddo2dRuleRecord *record, StatementWord word)
+{
+    return row_found(events, record, word);
+}
+
+const char *rpg_table_word(const RpgEvents *events, const char *table, int number)
+{
+    return table_word(events, table, number);
+}
+
+void rpg_rule_put(RpgEvents *events, const Reddo2dRuleRecord *record, VerbaLinea *out)
+{
+    (void)record_put(events, record, 0, out);
 }
 
 int rpg_record_put(RpgEvents *events, const char *name, const char *at)

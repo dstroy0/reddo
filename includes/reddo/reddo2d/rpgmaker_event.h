@@ -55,9 +55,10 @@ typedef struct
 } Reddo2dRpgmakerUsed;
 
 // The events of the map `map`, whose text of reddo is the `length` bytes at `text`, as lines onto `text_out`. `side` is
-// the side of a cell in pixels. Each thing with no line goes onto `notes_out`, and each name into `used`. The answer is
-// REDDO2D_READ, REDDO2D_NO_CELL, REDDO2D_TOO_LARGE, REDDO2D_TABLE_FULL past a bound above, or a refusal of the read of
-// the text at the line in `line_out`
+// the side of a cell in pixels. Each thing with no line goes onto `notes_out`, and each name into `used`. The format of
+// an author goes onto `supp_out`, where a script is not in the format of MZ. The answer is REDDO2D_READ,
+// REDDO2D_NO_CELL, REDDO2D_TOO_LARGE, REDDO2D_TABLE_FULL past a bound above, or a refusal of the read of the text at
+// the line in `line_out`
 unsigned int reddo2d_rpgmaker_events_converted(const Reddo2dRpgmakerEventCfg *args);
 // The common events of a project in the same way, from the text of `CommonEvents.json`. Each is a cutscene `common1`
 unsigned int reddo2d_rpgmaker_commons_converted(const Reddo2dRpgmakerEventCfg *args);
@@ -73,6 +74,7 @@ struct Reddo2dRpgmakerEventCfg
     unsigned int side;
     PlatformText *text_out;
     PlatformText *notes_out;
+    PlatformText *supp_out;
     Reddo2dRpgmakerUsed *used;
     const CellOwner *owner;
     unsigned int *line_out;

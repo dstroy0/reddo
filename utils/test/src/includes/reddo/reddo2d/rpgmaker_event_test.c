@@ -25,6 +25,7 @@ static Reddo2dRpgmakerUsed s_used;
 static PlatformText s_text;
 static PlatformText s_lines;
 static PlatformText s_notes;
+static PlatformText s_supp;
 static PlatformText s_whole;
 static unsigned int s_line;
 
@@ -66,6 +67,7 @@ static unsigned int lines_of(const char *json)
     text_begun(&s_text);
     text_begun(&s_lines);
     text_begun(&s_notes);
+    text_begun(&s_supp);
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &s_used, .val = 0, .bytes = EMBED_SIZEOF(s_used));
     unsigned int answer = EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = json,
                                      .length = length_of(json), .program = REDDO2D_JSON_RPGMAKER, .text_out = &s_text,
@@ -74,7 +76,8 @@ static unsigned int lines_of(const char *json)
     answer = (answer == REDDO2D_READ)
                  ? EMBED_CALL(reddo2d_rpgmaker_event.converted, Reddo2dRpgmakerEventCfg, .text = text,
                               .length = length_of(text), .map = 1u, .side = CHECK_SIDE, .text_out = &s_lines,
-                              .notes_out = &s_notes, .used = &s_used, .owner = g_view_owner, .line_out = &s_line)
+                              .notes_out = &s_notes, .supp_out = &s_supp, .used = &s_used, .owner = g_view_owner,
+                              .line_out = &s_line)
                  : answer;
     (void)platform_text_bytes(&s_lines);
     return answer;
@@ -318,11 +321,14 @@ static void routes_checked(void)
 
 static void scripts_checked(void)
 {
-    check_that(plays(CHECK_DONE(CHECK_COMMAND("355", "\"// two numbers\"")
-                                    CHECK_COMMAND("655", "\"$gameVariables.setValue(1, -2);\"")
-                                        CHECK_COMMAND("655", "\"$gameSwitches.setValue(4,true); this.wait(20);\""))) &&
-                   lines_have("global.v1.set(-2)\nglobal.s4.set(true)\nwait(20)\nend\n") && (s_used.errs == 0u),
-               "a script whose lines all have a pattern is lines of a game");
+    check_that(
+        plays(CHECK_DONE(CHECK_COMMAND("121", "1,1,0") CHECK_COMMAND("355", "\"$gameVariables.setValue(1, -2);\"")
+                             CHECK_COMMAND("655", "\"$gameSwitches.setValue(4,true); this.wait(20);\""))) &&
+            lines_have("global.v1.set(-2)\nglobal.s4.set(true)\nwait(20)\nend\n") && (s_used.errs == 0u) &&
+            (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = bytes_of(&s_supp),
+                        .other = "script m1_e1_p1 2\nblank 54 none 0\nblank 59 semicolon 1\nblank 59 space 1\n",
+                        .cap = 1u << 16u) != 0),
+        "a script is lines of a game, and the format of its author is in the `.supp`");
     check_that(plays(CHECK_DONE(CHECK_COMMAND("101", "\"\",0,0,2,\"\"")
                                     CHECK_COMMAND("401", "\"a\\\\\\\\b {c} \\\\v[3]\\\\!\\\\QQ[1]\""))) &&
                    lines_have("text \"a\\b {{c} [global.v3]{w}\"") && notes_have("mark_of_a_text"),
@@ -497,6 +503,7 @@ int program_main(int word_count, char **words)
         platform_text_ended(&s_text);
         platform_text_ended(&s_lines);
         platform_text_ended(&s_notes);
+        platform_text_ended(&s_supp);
         platform_text_ended(&s_whole);
         return check_ended();
     }
@@ -511,6 +518,7 @@ int program_main(int word_count, char **words)
     platform_text_ended(&s_text);
     platform_text_ended(&s_lines);
     platform_text_ended(&s_notes);
+    platform_text_ended(&s_supp);
     platform_text_ended(&s_whole);
     return check_ended();
 }

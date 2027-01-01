@@ -1,0 +1,292 @@
+rrs 1
+# The ruleset of the JavaScript of RPG Maker for the lines of a `.game` (rpgmaker_js.h). It goes both ways: a script gives
+# the lines, and the lines give the script.
+#
+# `record script at "<call>"` is a call in the format of the script of MZ. It has one blank after a comma and at each side
+# of an operator. A call ends with a semicolon, and the next call is on a line of its own. The lines from `begin` to `end`
+# are the lines of the `.game`. A name of a row stands for a value on both sides. The number of a row is its own among the
+# rows of its record.
+#
+# An author can write a call with other blanks. Those go into a `.supp` file, and a script in this format has none.
+#
+# The kind of a row says how the value stands on each side:
+# - `switch` and `variable` are a number in a script, and `s<n>` and `v<n>` in a game.
+# - `object` is `$gamePlayer` or `$gameMap.event(<n>)`, and it is `player` or `m<map>.e<n>` in a game.
+# - `cells` is a count of cells, and it is pixels in a game. `alpha` is a part of 255, `speed` a speed, and `turn` the speed
+#   of a rotation.
+# - `numbers` is four numbers, with a comma and a blank in a script and blanks in a game. `rgba` is four numbers, and one color in a game.
+# - `word` is a number in a script, and its word in the record `words` at the key of the row in a game.
+# - `number` and `text` are the same on both sides.
+#
+# `record ask` is the question of a Conditional Branch that is a script. The call must be the whole question.
+#
+# The calls are those of the script reference of MZ. Each does in the script of MZ what its lines do in a game. A call that
+# moves a character does not wait for the step, and a `.game` does. Thus it is not here.
+ruleset rpgmaker_plugin_js
+version 1
+
+record words at side
+code down 2
+code left 4
+code right 6
+code up 8
+
+# ---- the variables and the time ----
+record script at "$gameVariables.setValue(counted, $gameVariables.value(other_one))"
+row 1 counted variable
+row 2 other_one variable
+begin
+    global.counted.set(global.other_one)
+end
+record script at "$gameVariables.setValue(counted, amount)"
+row 1 counted variable
+row 2 amount number
+begin
+    global.counted.set(amount)
+end
+record script at "$gameSwitches.setValue(asked, true)"
+row 1 asked switch
+begin
+    global.asked.set(true)
+end
+record script at "$gameSwitches.setValue(asked, false)"
+row 1 asked switch
+begin
+    global.asked.set(false)
+end
+record script at "this.wait(steps)"
+row 1 steps number
+begin
+    wait(steps)
+end
+
+# ---- the sound ----
+record script at "$gameSystem.saveBgm()"
+begin
+    music.keep
+end
+record script at "$gameSystem.replayBgm()"
+begin
+    music.resume
+end
+
+# ---- the screen and its pictures ----
+record script at "$gameScreen.startFadeOut(steps)"
+row 1 steps number
+begin
+    screen.fade_out(steps)
+end
+record script at "$gameScreen.startFadeIn(steps)"
+row 1 steps number
+begin
+    screen.fade_in(steps)
+end
+record script at "$gameScreen.startTint([tone], steps)"
+row 1 tone numbers
+row 2 steps number
+begin
+    screen.tint(tone steps)
+end
+record script at "$gameScreen.startFlash([tone], steps)"
+row 1 tone rgba
+row 2 steps number
+begin
+    screen.flash(tone steps)
+end
+record script at "$gameScreen.startShake(power, pace, steps)"
+row 1 power number
+row 2 pace number
+row 3 steps number
+begin
+    screen.shake(power pace steps)
+end
+record script at "$gameScreen.changeWeather('none', 0, steps)"
+row 1 steps number
+begin
+    screen.weather(none steps)
+end
+record script at "$gameScreen.changeWeather('rain', power, steps)"
+row 1 power number
+row 2 steps number
+begin
+    screen.weather(rain power steps)
+end
+record script at "$gameScreen.changeWeather('storm', power, steps)"
+row 1 power number
+row 2 steps number
+begin
+    screen.weather(storm power steps)
+end
+record script at "$gameScreen.changeWeather('snow', power, steps)"
+row 1 power number
+row 2 steps number
+begin
+    screen.weather(snow power steps)
+end
+record script at "$gameScreen.erasePicture(slot)"
+row 1 slot number
+begin
+    picture.slot.erase
+end
+record script at "$gameScreen.rotatePicture(slot, spin)"
+row 1 slot number
+row 2 spin turn
+begin
+    picture.slot.turn(spin)
+end
+record script at "$gameScreen.tintPicture(slot, [tone], steps)"
+row 1 slot number
+row 2 tone numbers
+row 3 steps number
+begin
+    picture.slot.tint(tone steps)
+end
+
+# ---- the characters ----
+record script at "whom.setDirection(side)"
+row 1 whom object
+row 2 side word
+begin
+    whom.facing.set(side)
+end
+record script at "whom.setMoveSpeed(pace)"
+row 1 whom object
+row 2 pace speed
+begin
+    whom.move_speed.set(pace)
+end
+record script at "whom.setOpacity(opacity)"
+row 1 whom object
+row 2 opacity alpha
+begin
+    whom.image_alpha.set(opacity)
+end
+record script at "whom.setTransparent(true)"
+row 1 whom object
+begin
+    whom.visible.set(false)
+end
+record script at "whom.setTransparent(false)"
+row 1 whom object
+begin
+    whom.visible.set(true)
+end
+record script at "whom.setThrough(true)"
+row 1 whom object
+begin
+    whom.solid.set(false)
+end
+record script at "whom.setThrough(false)"
+row 1 whom object
+begin
+    whom.solid.set(true)
+end
+record script at "whom.setWalkAnime(walks)"
+row 1 whom object
+row 2 walks text
+begin
+    whom.walk_animation.set(walks)
+end
+record script at "whom.setStepAnime(steps)"
+row 1 whom object
+row 2 steps text
+begin
+    whom.step_animation.set(steps)
+end
+record script at "whom.setDirectionFix(fixed)"
+row 1 whom object
+row 2 fixed text
+begin
+    whom.direction_fix.set(fixed)
+end
+record script at "whom.locate(to_x, to_y)"
+row 1 whom object
+row 2 to_x cells
+row 3 to_y cells
+begin
+    whom.x.set(to_x)
+    whom.y.set(to_y)
+end
+record script at "whom.turnRight90()"
+row 1 whom object
+begin
+    whom.turn(right_90)
+end
+record script at "whom.turnLeft90()"
+row 1 whom object
+begin
+    whom.turn(left_90)
+end
+record script at "whom.turn180()"
+row 1 whom object
+begin
+    whom.turn(backward)
+end
+record script at "whom.turnRightOrLeft90()"
+row 1 whom object
+begin
+    whom.turn(either_90)
+end
+record script at "whom.turnRandom()"
+row 1 whom object
+begin
+    whom.turn(random)
+end
+record script at "whom.turnTowardPlayer()"
+row 1 whom object
+begin
+    whom.turn(toward player)
+end
+record script at "whom.turnAwayFromPlayer()"
+row 1 whom object
+begin
+    whom.turn(away player)
+end
+
+# ---- the questions ----
+record ask at "$gameSwitches.value(asked)"
+row 1 asked switch
+begin
+    if global.asked.equal(true)
+end
+record ask at "!$gameSwitches.value(asked)"
+row 1 asked switch
+begin
+    if global.asked.equal(false)
+end
+record ask at "$gameVariables.value(asked) === amount"
+row 1 asked variable
+row 2 amount number
+begin
+    if global.asked.equal(amount)
+end
+record ask at "$gameVariables.value(asked) !== amount"
+row 1 asked variable
+row 2 amount number
+begin
+    if global.asked.not_equal(amount)
+end
+record ask at "$gameVariables.value(asked) >= amount"
+row 1 asked variable
+row 2 amount number
+begin
+    if global.asked.at_least(amount)
+end
+record ask at "$gameVariables.value(asked) <= amount"
+row 1 asked variable
+row 2 amount number
+begin
+    if global.asked.at_most(amount)
+end
+record ask at "$gameVariables.value(asked) > amount"
+row 1 asked variable
+row 2 amount number
+begin
+    if global.asked.above(amount)
+end
+record ask at "$gameVariables.value(asked) < amount"
+row 1 asked variable
+row 2 amount number
+begin
+    if global.asked.below(amount)
+end

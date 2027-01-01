@@ -8,6 +8,7 @@
 #include "rpgmaker_event.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
+#include "rpgmaker_js.h"
 #include "rpgmaker_rule.h"
 
 // the codes of those commands, and of the ones that go with them
@@ -162,24 +163,62 @@ static void message_read(RpgEvents *events, unsigned int command, unsigned int e
     }
 }
 
-// The script of the command at the node `command`, with the lines in the commands after it, up to the node `end`. It
-// goes out where each line has its patterns. A line alone can stand in an `if` of the script, and thus no part goes
-// alone. The answer is 1, or 0 for a script that stays one
+// The script `script` as the lines of a game, by its own ruleset (rpgmaker_js.c). The format of the author goes into
+// the
+// `.supp` of the map, under a line with the place of the script. The answer is 1, or 0 for a script that has no lines
+static int js_put(RpgEvents *events, StatementWord script, unsigned int asks)
+{
+    PlatformText supp;
+    PlatformText lines;
+    platform_text_begun(&supp, REDDO2D_FILE_BYTES, platform_owner_place(events->args->owner), PLATFORM_TIER_MOVABLE);
+    platform_text_begun(&lines, REDDO2D_FILE_BYTES, platform_owner_place(events->args->owner), PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_rpgmaker_js.there, Reddo2dRpgmakerJsCfg, .text = script.text, .length = script.length,
+                   .asks = asks, .map = events->args->map, .side = events->args->side, .text_out = &lines,
+                   .supp_out = &supp, .used = events->args->used, .owner = events->args->owner);
+    const char *const made = (answer == REDDO2D_READ) ? platform_text_bytes(&lines) : EMBED_NULL;
+    if (made != EMBED_NULL)
+    {
+        (void)mmgr_line_put_n(events->out, made, platform_text_size(&lines));
+    }
+    const char *const codes = (answer == REDDO2D_READ) ? platform_text_bytes(&supp) : EMBED_NULL;
+    if ((codes != EMBED_NULL) && (platform_text_size(&supp) != 0u) && (events->args->supp_out != EMBED_NULL))
+    {
+        VerbaLinea *const out = &events->args->supp_out->line;
+        mmgr_line_put(out, "script ");
+        mmgr_line_put(out, events->scene);
+        mmgr_line_ch(out, ' ');
+        mmgr_line_decimal(out, events->order, 1u);
+        mmgr_line_ch(out, '\n');
+        (void)mmgr_line_put_n(out, codes, platform_text_size(&supp));
+    }
+    platform_text_ended(&lines);
+    platform_text_ended(&supp);
+    // a part that the ruleset does not have leaves the script to the rules of the events
+    events->answer = ((answer != REDDO2D_READ) && (answer != REDDO2D_UNKNOWN)) ? answer : events->answer;
+    return answer == REDDO2D_READ;
+}
+
+// The script of the command at the node `command`, with the lines in the commands after it, up to the node `end`. The
+// script of MZ joins them with a line end, and they are one text here too. The answer is 1, or 0 for no lines
 static int script_put(RpgEvents *events, unsigned int command, unsigned int end)
 {
-    int whole = 1;
-    for (int put = 0; whole && (put < 2); put += 1)
+    PlatformText whole;
+    platform_text_begun(&whole, REDDO2D_FILE_BYTES, platform_owner_place(events->args->owner), PLATFORM_TIER_MOVABLE);
+    unsigned int next = command;
+    do
     {
-        unsigned int next = command;
-        do
-        {
-            const unsigned int params = rpg_node(events, next, "parameters");
-            whole =
-                whole && rpg_matched_put(events, "script", rpg_value(events, params, (StatementWord){"0", 1u}), put);
-            next = events->tree->nodes[next].next;
-        } while (whole && (next < end) && (rpg_value_whole(events, next, "code", 0) == EVENT_SCRIPT_LINE));
-    }
-    return whole;
+        const StatementWord line = rpg_value(events, rpg_node(events, next, "parameters"), (StatementWord){"0", 1u});
+        mmgr_line_put(&whole.line, (next != command) ? "\n" : "");
+        (void)mmgr_line_put_n(&whole.line, line.text, line.length);
+        next = events->tree->nodes[next].next;
+    } while ((next < end) && (rpg_value_whole(events, next, "code", 0) == EVENT_SCRIPT_LINE));
+    const char *const text = platform_text_bytes(&whole);
+    // the script is below REDDO2D_FILE_BYTES
+    const int put =
+        (text != EMBED_NULL) && js_put(events, (StatementWord){text, (unsigned int)platform_text_size(&whole)}, 0u);
+    platform_text_ended(&whole);
+    return put;
 }
 
 // Whether the text `word` is whole parts of the records `name`, which then go out
@@ -250,6 +289,7 @@ static void scene_put(RpgEvents *events, unsigned int list)
 {
     const unsigned int end = events->tree->nodes[list].next;
     events->menus_open = 0u;
+    events->order = 0u;
     events->routes = 0u;
     mmgr_line_put(events->out, "cutscene ");
     mmgr_line_put(events->out, events->scene);
@@ -258,6 +298,7 @@ static void scene_put(RpgEvents *events, unsigned int list)
     {
         const int code = rpg_value_whole(events, command, "code", 0);
         events->params = rpg_node(events, command, "parameters");
+        events->order += 1u;
         // a code below 0 is no code of a command
         events->command = (code > 0) ? (unsigned int)code : 0u;
         int applied = 1;
@@ -269,7 +310,7 @@ static void scene_put(RpgEvents *events, unsigned int list)
         case EVENT_BRANCH: {
             const int kind = rpg_value_whole(events, events->params, "0", -1);
             applied = (kind == EVENT_ASKS_SCRIPT) &&
-                      whole_put(events, "ask", rpg_value(events, events->params, (StatementWord){"1", 1u}));
+                      js_put(events, rpg_value(events, events->params, (StatementWord){"1", 1u}), 1u);
             applied = applied || ((kind >= 0) && rpg_number_put(events, "branch", (unsigned int)kind));
             break;
         }
