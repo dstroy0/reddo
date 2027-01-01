@@ -249,6 +249,13 @@ typedef struct
 #define REDDO2D_RUN_WAITS 1u
 #define REDDO2D_RUN_KEEPS 2u
 
+// the elements of an array among the items of the world: the place of the first and their count
+typedef struct
+{
+    unsigned int first;
+    unsigned int count;
+} Reddo2dArrayRun;
+
 // A run of a cutscene. It holds the serial of the instance that is its `self`, REDDO2D_NONE for none. Then it holds the
 // steps of the world that it still waits, in 47.16, and what it has of the dialog. `walk` is the rule of a
 // walk that it waits for plus 1, 0 for none. Last are the places of the `depth`
@@ -364,6 +371,9 @@ typedef struct
     embed_i32 alarm[REDDO2D_ALARMS][REDDO2D_INSTANCES];
     embed_i32 variable[REDDO2D_VARIABLES][REDDO2D_INSTANCES];
     Reddo2dNumber global[REDDO2D_GLOBALS];
+    Reddo2dArrayRun array[REDDO2D_ARRAYS];
+    Reddo2dNumber item[REDDO2D_ITEMS];
+    unsigned int items;
     embed_i32 walk[REDDO2D_WALK_VALUES][REDDO2D_INSTANCES];
     unsigned int walk_flag[REDDO2D_FACINGS];
     // the flag of a counter, which an interaction goes over

@@ -203,7 +203,9 @@ The decisions for C7:
 
 - The gold and the things have no highest count. The script of MZ stops at 99999999 and at 99. Neither goes below 0 there, and
   neither does here.
-- The party is an array. Each group of things with properties, as the actors, is a pointer array.
+- The party is an array. Each group of things with properties, as the actors, is a pointer array. The world has one table
+  for the items of all arrays. The numbers of the structs are first in it and never move, and an array that grows moves the
+  elements of the arrays after it (`world_array.c`).
 - A number is a union of 64 bits, as a number of RPG Maker has 64 bits. It holds a whole number or a double, and a second
   word says which. A whole number keeps each digit to 2^62. A fraction gives the same bits as the script of MZ, as 0.1
   plus 0.2 does. A global variable thus has no end of its range (`number.c`).

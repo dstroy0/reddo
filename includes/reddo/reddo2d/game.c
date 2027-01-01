@@ -44,6 +44,7 @@ unsigned int reddo2d_game_counted(const Reddo2dGameCfg *args)
     }
     unsigned int counts[GAME_STATEMENTS + 1u];
     EMBED_CALL(memor.set, MemoriaCfg, .dst = counts, .val = 0, .bytes = EMBED_SIZEOF(counts));
+    Reddo2dGameCounts room = {0};
     for (unsigned int at = 0u; at < args->length;)
     {
         const StatementLine line = statement_line(args->text, args->length, at);
@@ -57,10 +58,15 @@ unsigned int reddo2d_game_counted(const Reddo2dGameCfg *args)
         {
             code = (statement_code(words[0], game_statements(), &code) == REDDO2D_READ) ? code : GAME_STATEMENTS;
             counts[code] += 1u;
+            // the words of an array are its elements or its properties, and those of a struct are its numbers
+            const int listed = (code == GAME_STATEMENT_ARRAY) && (count > 2u);
+            const int named = listed && statement_word_is(words[2], "struct");
+            room.elements += (listed && !named) ? (count - 2u) : 0u;
+            room.properties += named ? (count - 3u) : 0u;
+            room.fields += ((code == GAME_STATEMENT_STRUCT) && (count > 3u)) ? ((count - 3u) / 2u) : 0u;
         }
         at = line.next;
     }
-    Reddo2dGameCounts room;
     room.objects = game_room(counts[GAME_STATEMENT_OBJECT], REDDO2D_OBJECTS);
     room.variables = game_room(counts[GAME_STATEMENT_VARIABLE], REDDO2D_OBJECTS * REDDO2D_VARIABLES);
     room.placements = game_room(counts[GAME_STATEMENT_INSTANCE], REDDO2D_INSTANCES);
@@ -75,6 +81,8 @@ unsigned int reddo2d_game_counted(const Reddo2dGameCfg *args)
     room.tilemaps = counts[GAME_STATEMENT_TILEMAP];
     room.globals = game_room(counts[GAME_STATEMENT_GLOBAL], REDDO2D_GLOBALS);
     room.cutscenes = game_room(counts[GAME_STATEMENT_CUTSCENE], REDDO2D_CUTSCENES);
+    room.arrays = game_room(counts[GAME_STATEMENT_ARRAY], REDDO2D_ARRAYS);
+    room.structs = game_room(counts[GAME_STATEMENT_STRUCT], REDDO2D_ITEMS);
     room.names = room.objects + room.atlases + room.maps + room.sounds + room.lights + room.cutscenes + GAME_TARGETS;
     *args->counts_out = room;
     return REDDO2D_READ;
@@ -87,9 +95,14 @@ static unsigned long long game_table_bytes(unsigned int count, unsigned long lon
 }
 
 // the bytes of each table of `counts`, in the order that the lay gives them their places
-#define GAME_TABLES 14u
+#define GAME_TABLES 19u
 static void game_tables_measured(const Reddo2dGameCounts *counts, unsigned long long *bytes)
 {
+    bytes[18] = game_table_bytes(counts->fields, EMBED_SIZEOF(Reddo2dField));
+    bytes[17] = game_table_bytes(counts->properties, EMBED_SIZEOF(Reddo2dProperty));
+    bytes[16] = game_table_bytes(counts->elements, EMBED_SIZEOF(Reddo2dNumber));
+    bytes[15] = game_table_bytes(counts->structs, EMBED_SIZEOF(Reddo2dStruct));
+    bytes[14] = game_table_bytes(counts->arrays, EMBED_SIZEOF(Reddo2dArray));
     bytes[13] = game_table_bytes(counts->cutscenes, EMBED_SIZEOF(Reddo2dCutscene));
     bytes[12] = game_table_bytes(counts->globals, EMBED_SIZEOF(Reddo2dGlobal));
     bytes[11] = game_table_bytes(counts->tilemaps, EMBED_SIZEOF(Reddo2dTilemap));
@@ -144,6 +157,11 @@ void reddo2d_game_laid(const Reddo2dGameCfg *args)
     game->tilemaps = (Reddo2dTilemap *)tables[11];
     game->globals = (Reddo2dGlobal *)tables[12];
     game->cutscenes = (Reddo2dCutscene *)tables[13];
+    game->arrays = (Reddo2dArray *)tables[14];
+    game->structs = (Reddo2dStruct *)tables[15];
+    game->elements = (Reddo2dNumber *)tables[16];
+    game->properties = (Reddo2dProperty *)tables[17];
+    game->fields = (Reddo2dField *)tables[18];
     game->room = *args->counts;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &game->count, .val = 0, .bytes = EMBED_SIZEOF(game->count));
 }
@@ -380,6 +398,8 @@ unsigned int reddo2d_game_read(const Reddo2dGameCfg *args)
     }
     answer = (answer == REDDO2D_READ) ? game_names_sorted(game, args->owner, &line) : answer;
     answer = (answer == REDDO2D_READ) ? game_globals_sorted(game, args->owner, &line) : answer;
+    answer =
+        (answer == REDDO2D_READ) ? game_arrays_resolved(game, args->text, args->length, args->owner, &line) : answer;
     answer = (answer == REDDO2D_READ) ? game_cutscenes_resolved(game, &line) : answer;
     answer =
         (answer == REDDO2D_READ) ? game_objects_resolved(game, args->text, args->length, args->owner, &line) : answer;

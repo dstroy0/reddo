@@ -170,6 +170,8 @@ static unsigned int world_impulse_read(const Reddo2dGame *game, const Reddo2dRul
     action->second_source = second.source;
     action->second_object = second.source_object;
     action->second_variable = second.source_variable;
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = action->second_element, .src = second.source_element,
+               .bytes = EMBED_SIZEOF(action->second_element));
     const int sourced = (action->source != REDDO2D_SOURCE_NUMBER) || (second.source != REDDO2D_SOURCE_NUMBER);
     const unsigned int unit = chain->unit;
     unsigned int answer = (first_answer != REDDO2D_NONE) ? first_answer : REDDO2D_READ;

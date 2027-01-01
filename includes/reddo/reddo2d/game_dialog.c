@@ -127,7 +127,7 @@ unsigned int game_input_number_read(const Reddo2dGame *game, const Reddo2dRule *
         return REDDO2D_UNKNOWN;
     }
     const unsigned int sourced = game_global_sourced(game, chain->argument[0], action);
-    if (sourced != REDDO2D_READ)
+    if ((sourced != REDDO2D_READ) || (action->source != REDDO2D_SOURCE_GLOBAL))
     {
         return REDDO2D_NAME_UNKNOWN;
     }

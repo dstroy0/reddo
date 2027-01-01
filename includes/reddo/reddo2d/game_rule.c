@@ -27,20 +27,25 @@ static const char s_links_end[] = " \t\r(";
 #define GAME_VERB_AUDIO 96u
 
 // The rows of the verbs, in the order of their bytes, which the check of the rows holds
-#define GAME_VERBS 68u
+#define GAME_VERBS 73u
 static const Reddo2dVerbRow s_verbs[GAME_VERBS] = {
     {"*.above", REDDO2D_VERB_ABOVE},
     {"*.add", REDDO2D_VERB_ADD},
     {"*.at_least", REDDO2D_VERB_AT_LEAST},
     {"*.at_most", REDDO2D_VERB_AT_MOST},
     {"*.below", REDDO2D_VERB_BELOW},
+    {"*.clear", REDDO2D_VERB_CLEAR},
+    {"*.contains", REDDO2D_VERB_CONTAINS},
     {"*.divide", REDDO2D_VERB_DIVIDE},
     {"*.equal", REDDO2D_VERB_EQUAL},
     {"*.floor", REDDO2D_VERB_FLOOR},
     {"*.modulo", REDDO2D_VERB_MODULO},
     {"*.multiply", REDDO2D_VERB_MULTIPLY},
+    {"*.not_contains", REDDO2D_VERB_NOT_CONTAINS},
     {"*.not_equal", REDDO2D_VERB_NOT_EQUAL},
+    {"*.push", REDDO2D_VERB_PUSH},
     {"*.random", REDDO2D_VERB_RANDOM},
+    {"*.remove", REDDO2D_VERB_REMOVE},
     {"*.set", REDDO2D_VERB_SET},
     {"alarm.*.set", GAME_VERB_ALARM},
     {"ambience.play", GAME_VERB_AUDIO + (REDDO2D_DECK_AMBIENCE * REDDO2D_AUDIO_KINDS) + REDDO2D_AUDIO_PLAY},
@@ -509,9 +514,16 @@ static unsigned int game_target_read(Reddo2dRule *rule, unsigned int name, int c
 // and a verb of the game wins there. The answer is REDDO2D_READ, or a refusal of the first read
 static unsigned int game_chain_read(const Reddo2dGame *game, StatementWord text, Reddo2dChain *chain)
 {
-    const unsigned int answer =
+    unsigned int answer =
         EMBED_CALL(reddo2d_chain.read, Reddo2dChainCfg, .text = text.text, .length = text.length, .names = game->names,
                    .names_count = game->count.names, .verbs = s_verbs, .verbs_count = GAME_VERBS, .chain_out = chain);
+    // a reference of `global` alone can have more than one link before its verb
+    const int links = (answer == REDDO2D_READ) &&
+                      EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = chain->star, .cap = REDDO2D_CHAIN_BYTES,
+                                 .other = ".", .other_len = 1u, .other_cap = 2u);
+    const int global = (chain->name != REDDO2D_NONE) && (REDDO2D_GAME_KIND(chain->name) == REDDO2D_GAME_TARGET) &&
+                       (REDDO2D_GAME_INDEX(chain->name) > REDDO2D_TARGET_OTHER);
+    answer = (links && !global) ? REDDO2D_UNKNOWN : answer;
     if (answer != REDDO2D_UNKNOWN)
     {
         return answer;
@@ -561,7 +573,7 @@ static unsigned int game_action_read(const Reddo2dGame *game, Reddo2dRule *rule,
     const int drawn = (rule->event == REDDO2D_EVENT_DRAW_GUI) && !condition;
     const int draws = (action->verb == REDDO2D_VERB_DRAW_TEXT) || (action->verb == REDDO2D_VERB_DRAW_HEALTHBAR);
     if ((world != (action->target == REDDO2D_TARGET_GAME)) || (condition != asks) || (world && condition) ||
-        (drawn != draws))
+        (drawn != draws) || (REDDO2D_VERB_OF_ARRAY(action->verb) && (action->target != REDDO2D_TARGET_GLOBAL)))
     {
         return REDDO2D_UNKNOWN;
     }
@@ -590,7 +602,8 @@ static unsigned int game_action_read(const Reddo2dGame *game, Reddo2dRule *rule,
     if (action->target == REDDO2D_TARGET_GLOBAL)
     {
         const int writes = (action->verb <= REDDO2D_VERB_ADD) || (action->verb == REDDO2D_VERB_MULTIPLY) ||
-                           REDDO2D_VERB_ASKS(action->verb) || REDDO2D_VERB_WORKS(action->verb);
+                           REDDO2D_VERB_ASKS(action->verb) || REDDO2D_VERB_WORKS(action->verb) ||
+                           REDDO2D_VERB_OF_ARRAY(action->verb);
         return (writes && !alarm) ? game_global_action_read(game, rule, &chain, action) : REDDO2D_UNKNOWN;
     }
     if (action->verb == REDDO2D_VERB_DESTROY)

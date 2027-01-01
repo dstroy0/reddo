@@ -69,6 +69,10 @@ An action or a condition is a chain: who it moves, a dot, the verb, and the valu
 | `parent.set(<who> local)` | the instance gets a parent, and it keeps its values inside its parent |
 | `<variable>.below(<value>)`, `.above`, `.equal` | a condition: the variable is below, above or equal to the value |
 | `<variable>.at_least(<value>)`, `.at_most`, `.not_equal` | a condition: the variable is the value or above it, the value or below it, or another one |
+| `global.<array>.push(<value>)` | the value becomes the last element of the [array](game_format.md#arrays-and-structs) |
+| `global.<array>.remove(<value>)` | each element with that value goes, and those after it move up |
+| `global.<array>.clear` | each element goes |
+| `global.<array>.contains(<value>)`, `.not_contains` | a condition: the array has the value, or it does not |
 | `number.below(<value>)` and the other conditions | a condition of an object: the count of its active instances. For a [cutscene](game_cutscenes.md), the count of its runs |
 
 The variables that the world keeps are `x`, `y`, `hspeed`, `vspeed`, `speed`, `direction`, `gravity`,
@@ -106,6 +110,8 @@ A value can be a variable, in place of a number:
 | `other.<variable>` | the variable of the other instance of a collision |
 | `<object>.<variable>` | the variable of the first instance of the object, in the order of the instances |
 | `global.<name>` | the [global variable](game_format.md#global-variables) of the game |
+| `global.<array>[<index>]`, `global.<array>[<index>].<property>` | the element of the [array](game_format.md#arrays-and-structs), or the property of its struct |
+| `global.<array>.length` | the count of the elements of the array |
 
 A value from a variable has no unit before it, and it is the variable as the world keeps it. `number`, `sprite_index`
 and `mask_index` are no value. The value comes once as the line runs, before the action moves any instance. Where the

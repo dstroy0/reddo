@@ -22,7 +22,7 @@
       "root": [
         ["^\\s*;.*$","comment"],
         [
-          "^(\\s*)(game|atlas|map|sound|object|variable|instance|font|global|cutscene)(\\s+)([^\\s\"]+)",
+          "^(\\s*)(game|atlas|map|sound|object|variable|instance|font|global|cutscene|array|struct)(\\s+)([^\\s\"]+)",
           ["","keyword","","variable"]
         ],
         ["^\\s*(?:view|speed|dialog)\\b","keyword"],
@@ -32,11 +32,11 @@
           ["","keyword"]
         ],
         [
-          "(\\.)(above|add|at_least|at_most|below|divide|equal|floor|interact|modulo|multiply|not_equal|random|set|destroy|create|goto|follow|end|start|stop|call|move|turn|jump|fade_out|fade_in|tint|flash|shake|weather|show|scale|fade|origin|blend|play|volume|resume)(\\()",
+          "(\\.)(above|add|at_least|at_most|below|contains|divide|equal|floor|interact|modulo|multiply|not_contains|not_equal|push|random|remove|set|destroy|create|goto|follow|end|start|stop|call|move|turn|jump|fade_out|fade_in|tint|flash|shake|weather|show|scale|fade|origin|blend|play|volume|resume)(\\()",
           ["delimiter","keyword","delimiter.bracket.depth.open"]
         ],
         [
-          "(\\.)(destroy|end|erase|keep|resume|stop)\\b",
+          "(\\.)(clear|destroy|end|erase|floor|keep|length|resume|stop)\\b",
           ["delimiter","keyword"]
         ],
         [

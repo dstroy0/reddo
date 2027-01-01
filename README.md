@@ -37,7 +37,8 @@ of the regions of an atlas.
   format. [The skeleton](docs/reference/skeleton_format.md) gives each statement.
 - **The game.** A `.game` file holds the logic of one game: its objects, their variables and their
   events. Its words are the words of GameMaker, and its maps are the maps of Tiled
-  ([the game](docs/reference/game_format.md)). A cutscene is a list of steps with waits between them,
+  ([the game](docs/reference/game_format.md), with [arrays](docs/reference/game_format.md#arrays-and-structs) for a
+  party). A cutscene is a list of steps with waits between them,
   for [a story or a tutorial](docs/game/cutscenes.md). It talks with the player through texts, menus and numbers, and a replay throws [its dice](docs/game/events.md#recipes) again.
   It moves characters [from cell to cell](docs/game/walks.md), where they talk, open doors and
   [go to the next room](docs/reference/game_format.md#from-room-to-room), and it fades and tints [the screen](docs/reference/game_screen.md).

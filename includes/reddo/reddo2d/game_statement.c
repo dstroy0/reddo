@@ -33,7 +33,9 @@ static const char *const s_statements[GAME_STATEMENTS] = {"game",
                                                           "filter_mode",
                                                           "global",
                                                           "cutscene",
-                                                          "dialog"};
+                                                          "dialog",
+                                                          "array",
+                                                          "struct"};
 static const StatementWords s_statement_words = {s_statements, GAME_STATEMENTS};
 
 const StatementWords *game_statements(void)
@@ -511,6 +513,10 @@ unsigned int game_statement_read(GameRead *read, const StatementWord *words, uns
         return game_tilemap_read(read, words, count, at);
     case GAME_STATEMENT_GLOBAL:
         return game_global_read(read, words, count);
+    case GAME_STATEMENT_ARRAY:
+        return game_array_read(read, words, count);
+    case GAME_STATEMENT_STRUCT:
+        return game_struct_kept(read, count, at);
     case GAME_STATEMENT_CUTSCENE:
         return game_cutscene_read(read, words, count);
     case GAME_STATEMENT_DIALOG:

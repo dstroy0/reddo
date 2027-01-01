@@ -153,8 +153,9 @@ EMBED_INLINE unsigned int chain_star_found(const ChainStarCtx *args)
 }
 
 // The row of the verb of `length` bytes at `text`. The search takes the verb as it is first. Then it takes a `*` for
-// one link, from the last link to the first. Then it takes a `*` for the links from one link to the end. The answer is
-// the code of the row, REDDO2D_NONE where none
+// one link, from the last link to the first. Then it takes a `*` for the links from one link to the end. Last, it
+// takes a `*` for each link but the last one. The answer is the code of the row, REDDO2D_NONE
+// where none
 EMBED_INLINE unsigned int chain_verb_found(const ChainCtx *args)
 {
     Reddo2dVerbRow row;
@@ -188,6 +189,10 @@ EMBED_INLINE unsigned int chain_verb_found(const ChainCtx *args)
     for (unsigned int link = links - 1u; (code == REDDO2D_NONE) && (link > 0u); link -= 1u)
     {
         code = EMBED_CALL(chain_star_found, ChainStarCtx, .search = args, .from = start[link - 1u], .to = args->length);
+    }
+    if ((code == REDDO2D_NONE) && (links > 2u))
+    {
+        code = EMBED_CALL(chain_star_found, ChainStarCtx, .search = args, .from = 0u, .to = start[links - 1u] - 1u);
     }
     return code;
 }

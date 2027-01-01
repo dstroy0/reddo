@@ -23,18 +23,13 @@ unsigned int game_global_read(GameRead *read, const StatementWord *words, unsign
     {
         return REDDO2D_TABLE_FULL;
     }
-    double number = 0.0;
     Reddo2dGlobal *const global = &game->globals[game->count.globals];
-    unsigned int answer = statement_number(words[2], &number);
-    global->value = reddo2d_number_of(number);
-    answer = (answer == REDDO2D_READ) ? statement_name_set(global->name, words[1]) : answer;
+    unsigned int answer = game_number_read(words[2], &global->value);
     // the name is one link of a chain
-    const int dotted =
-        (answer == REDDO2D_READ) && EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = words[1].text,
-                                               .cap = words[1].length, .other = ".", .other_len = 1u, .other_cap = 2u);
+    answer = (answer == REDDO2D_READ) ? game_plain_name_set(global->name, words[1]) : answer;
     global->line = read->line;
     game->count.globals += (answer == REDDO2D_READ) ? 1u : 0u;
-    return dotted ? REDDO2D_UNKNOWN : answer;
+    return answer;
 }
 
 // the order of two global variables by the bytes of their names
@@ -85,24 +80,46 @@ unsigned int game_global_sourced(const Reddo2dGame *game, const char *word, Redd
     {
         return REDDO2D_NONE;
     }
-    // the name of the variable goes into a name of its own, whole, as the search compares whole names
-    const embed_word skip = EMBED_SIZEOF(s_global_front) - 1u;
-    char name[REDDO2D_CHAIN_BYTES] = {0};
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = name, .src = word + skip, .bytes = REDDO2D_CHAIN_BYTES - skip);
-    action->source = REDDO2D_SOURCE_GLOBAL;
-    action->source_object = game_global_found(game, name);
     action->source_variable = 0u;
-    return (action->source_object != REDDO2D_NONE) ? REDDO2D_READ : REDDO2D_NAME_UNKNOWN;
+    return game_reference_read(game, game_word(word + EMBED_SIZEOF(s_global_front) - 1u), &action->source,
+                               &action->source_object, action->source_element);
 }
 
 unsigned int game_global_action_read(const Reddo2dGame *game, const Reddo2dRule *rule, const Reddo2dChain *chain,
                                      Reddo2dAction *action)
 {
-    action->object = game_global_found(game, chain->star);
     action->variable = REDDO2D_NONE;
-    if (action->object == REDDO2D_NONE)
+    if (REDDO2D_VERB_OF_ARRAY(action->verb))
     {
-        return REDDO2D_NAME_UNKNOWN;
+        action->target = REDDO2D_TARGET_ARRAY;
+        action->object = game_array_found(game, game_word(chain->star));
+        // a pointer array keeps its structs
+        if ((action->object == REDDO2D_NONE) || (game->arrays[action->object].properties != 0u))
+        {
+            return (action->object == REDDO2D_NONE) ? REDDO2D_NAME_UNKNOWN : REDDO2D_UNKNOWN;
+        }
+        if (action->verb == REDDO2D_VERB_CLEAR)
+        {
+            return (chain->arguments == 0u) ? REDDO2D_READ : REDDO2D_WORD_COUNT;
+        }
+    }
+    else
+    {
+        unsigned int source = REDDO2D_SOURCE_GLOBAL;
+        const unsigned int named =
+            game_reference_read(game, game_word(chain->star), &source, &action->object, action->element);
+        if (named != REDDO2D_READ)
+        {
+            return named;
+        }
+        action->target = (source == REDDO2D_SOURCE_ELEMENT)  ? REDDO2D_TARGET_ELEMENT
+                         : (source == REDDO2D_SOURCE_LENGTH) ? REDDO2D_TARGET_LENGTH
+                                                             : REDDO2D_TARGET_GLOBAL;
+        // the count of an array is a condition alone
+        if ((action->target == REDDO2D_TARGET_LENGTH) && !REDDO2D_VERB_ASKS(action->verb))
+        {
+            return REDDO2D_UNKNOWN;
+        }
     }
     if ((action->verb == REDDO2D_VERB_RANDOM) || (action->verb == REDDO2D_VERB_FLOOR))
     {

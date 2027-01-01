@@ -151,6 +151,16 @@ void world_walk_flags(Reddo2dWorld *world, const Reddo2dMap *map);
 // the source names no instance (world_rule.c)
 int world_sourced(const Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other,
                   embed_i64 *value);
+// the arrays of the game of `world` at their elements of the start (world_array.c)
+void world_arrays_begun(Reddo2dWorld *world);
+// The place of the element `element` among the items of the world. REDDO2D_NONE is for an index past its array, and for
+// a pointer with no struct (world_array.c)
+unsigned int world_element_found(const Reddo2dWorld *world, const Reddo2dElement *element);
+// whether the array of the place `array` has the number `number` (world_array.c)
+int world_array_contains(const Reddo2dWorld *world, unsigned int array, Reddo2dNumber number);
+// The action `action` on its array, with the number `number`. A push past REDDO2D_ITEMS changes nothing, and `refused`
+// counts it (world_array.c)
+void world_array_put(Reddo2dWorld *world, const Reddo2dAction *action, Reddo2dNumber number);
 // The same as the number of a global variable, which has each of its digits (world_rule.c)
 int world_number(const Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other,
                  Reddo2dNumber *number);

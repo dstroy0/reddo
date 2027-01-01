@@ -79,10 +79,12 @@ int world_sourced(const Reddo2dWorld *world, const Reddo2dAction *action, unsign
                   embed_i64 *value)
 {
     const unsigned int source = action->source;
-    if (source == REDDO2D_SOURCE_GLOBAL)
+    if (REDDO2D_SOURCE_WIDE(source))
     {
-        *value = reddo2d_number_fixed(world->global[action->source_object]);
-        return 1;
+        Reddo2dNumber number = {0};
+        const int is = world_number(world, action, self, other, &number);
+        *value = reddo2d_number_fixed(number);
+        return is;
     }
     const unsigned int row = rule_source_row(world, source, action->source_object, self, other);
     *value = (row != REDDO2D_NONE) ? (embed_i64)world_variable(world, row, action->source_variable)
@@ -98,7 +100,18 @@ int world_number(const Reddo2dWorld *world, const Reddo2dAction *action, unsigne
         *number = world->global[action->source_object];
         return 1;
     }
-    if ((action->source == REDDO2D_SOURCE_NUMBER) && (action->target == REDDO2D_TARGET_GLOBAL))
+    if (action->source == REDDO2D_SOURCE_LENGTH)
+    {
+        *number = reddo2d_number_whole((embed_i64)world->array[action->source_object].count);
+        return 1;
+    }
+    if (action->source == REDDO2D_SOURCE_ELEMENT)
+    {
+        const unsigned int place = world_element_found(world, action->source_element);
+        *number = (place != REDDO2D_NONE) ? world->item[place] : reddo2d_number_whole(0);
+        return place != REDDO2D_NONE;
+    }
+    if ((action->source == REDDO2D_SOURCE_NUMBER) && REDDO2D_TARGET_WIDE(action->target))
     {
         *number = action->wide;
         return 1;
@@ -156,10 +169,22 @@ static embed_i64 rule_worked(Reddo2dWorld *world, const Reddo2dAction *action, e
     }
 }
 
-// the action `action` on its global variable, with the number `number` of its source
-static void rule_global_put(Reddo2dWorld *world, const Reddo2dAction *action, Reddo2dNumber number)
+// The action `action` on the number of 64 bits that it names, with the number `number` of its source. An element that
+// is not there takes nothing
+static void rule_wide_put(Reddo2dWorld *world, const Reddo2dAction *action, Reddo2dNumber number)
 {
-    Reddo2dNumber *const held = &world->global[action->object];
+    if (action->target == REDDO2D_TARGET_ARRAY)
+    {
+        world_array_put(world, action, number);
+        return;
+    }
+    const int element = action->target == REDDO2D_TARGET_ELEMENT;
+    const unsigned int place = element ? world_element_found(world, action->element) : action->object;
+    if (place == REDDO2D_NONE)
+    {
+        return;
+    }
+    Reddo2dNumber *const held = element ? &world->item[place] : &world->global[place];
     switch (action->verb)
     {
     case REDDO2D_VERB_ADD:
@@ -193,11 +218,13 @@ static int rule_pair(const Reddo2dWorld *world, const Reddo2dAction *action, uns
 {
     embed_i64 across = 0;
     embed_i64 down = 0;
-    const Reddo2dAction second = {.target = action->target,
-                                  .source = action->second_source,
-                                  .source_object = action->second_object,
-                                  .source_variable = action->second_variable,
-                                  .value = {action->value[1], 0}};
+    Reddo2dAction second = {.target = action->target,
+                            .source = action->second_source,
+                            .source_object = action->second_object,
+                            .source_variable = action->second_variable,
+                            .value = {action->value[1], 0}};
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = second.source_element, .src = action->second_element,
+               .bytes = EMBED_SIZEOF(second.source_element));
     const int there =
         world_sourced(world, action, self, other, &across) && world_sourced(world, &second, self, other, &down);
     value[0] = world_kept(across);
@@ -227,11 +254,41 @@ static int rule_ordered(unsigned int verb, int order)
                                               : (order == 0);
 }
 
+// Whether the condition `condition` of a number of 64 bits or of an array holds. An element that is not there holds
+// nothing
+static int rule_wide_holds(const Reddo2dWorld *world, const Reddo2dAction *condition, unsigned int self,
+                           unsigned int other)
+{
+    Reddo2dNumber sought = {0};
+    if (!world_number(world, condition, self, other, &sought))
+    {
+        return 0;
+    }
+    if (condition->target == REDDO2D_TARGET_ARRAY)
+    {
+        return world_array_contains(world, condition->object, sought) == (condition->verb == REDDO2D_VERB_CONTAINS);
+    }
+    const int element = condition->target == REDDO2D_TARGET_ELEMENT;
+    const unsigned int place = element ? world_element_found(world, condition->element) : condition->object;
+    if (place == REDDO2D_NONE)
+    {
+        return 0;
+    }
+    const Reddo2dNumber value = element ? world->item[place]
+                                : (condition->target == REDDO2D_TARGET_LENGTH)
+                                    ? reddo2d_number_whole((embed_i64)world->array[place].count)
+                                    : world->global[place];
+    return rule_ordered(condition->verb, reddo2d_number_compared(value, sought));
+}
+
 // whether the condition `condition` holds for the rows `self` and `other`. A source with no instance holds nothing
 static int rule_holds(const Reddo2dWorld *world, const Reddo2dAction *condition, unsigned int self, unsigned int other)
 {
     const unsigned int target = condition->target;
-    const int global = target == REDDO2D_TARGET_GLOBAL;
+    if (REDDO2D_TARGET_WIDE(target))
+    {
+        return rule_wide_holds(world, condition, self, other);
+    }
     const int cutscene = target == REDDO2D_TARGET_CUTSCENE;
     const int number = (target == REDDO2D_TARGET_OBJECT) && (condition->variable == REDDO2D_VARIABLE_NUMBER);
     // a step of a cutscene can ask for a variable of the first instance of an object
@@ -239,24 +296,21 @@ static int rule_holds(const Reddo2dWorld *world, const Reddo2dAction *condition,
     const unsigned int row = first                             ? world_first(world, condition->object)
                              : (target == REDDO2D_TARGET_SELF) ? self
                                                                : other;
-    if (!global && !cutscene && !number && (row == REDDO2D_NONE))
+    if (!cutscene && !number && (row == REDDO2D_NONE))
     {
         return 0;
     }
     // a count of instances is below REDDO2D_INSTANCES, and one of cutscenes is less. Both are far below 32768
-    const embed_i64 value = global ? 0
-                            : cutscene
+    const embed_i64 value = cutscene
                                 ? (embed_i64)REDDO2D_FIXED((embed_i32)world_cutscene_number(world, condition->object))
                             : number ? (embed_i64)REDDO2D_FIXED((embed_i32)world->number[condition->object])
                                      : (embed_i64)world_variable(world, row, condition->variable);
-    if (global || (condition->source == REDDO2D_SOURCE_GLOBAL))
+    if (REDDO2D_SOURCE_WIDE(condition->source))
     {
         // a global variable compares with each of its digits
-        Reddo2dNumber other_one = {0};
-        return world_number(world, condition, self, other, &other_one) &&
-               rule_ordered(condition->verb,
-                            reddo2d_number_compared(
-                                global ? world->global[condition->object] : reddo2d_number_of_fixed(value), other_one));
+        Reddo2dNumber wide = {0};
+        return world_number(world, condition, self, other, &wide) &&
+               rule_ordered(condition->verb, reddo2d_number_compared(reddo2d_number_of_fixed(value), wide));
     }
     embed_i64 sought = 0;
     return world_sourced(world, condition, self, other, &sought) &&
@@ -561,13 +615,13 @@ static int rule_run(Reddo2dWorld *world, unsigned int rule, unsigned int self, u
         rule_world_put(world, rule, self, other);
         return 1;
     }
-    if (target == REDDO2D_TARGET_GLOBAL)
+    if (REDDO2D_TARGET_WIDE(target))
     {
         Reddo2dNumber number = {0};
         const int there = world_number(world, &held->action, self, other, &number);
         if (there)
         {
-            rule_global_put(world, &held->action, number);
+            rule_wide_put(world, &held->action, number);
         }
         return there;
     }

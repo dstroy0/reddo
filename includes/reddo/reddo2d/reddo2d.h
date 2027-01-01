@@ -72,6 +72,12 @@ typedef struct
 #define REDDO2D_GLOBALS 16384u
 #define REDDO2D_CHANCE_MOST 2147483647.0
 
+// The arrays of a game at most. Then the items of them all at once, which are their elements and the numbers of their
+// structs. Then the indexes that one reference has inside each other
+#define REDDO2D_ARRAYS 4096u
+#define REDDO2D_ITEMS 131072u
+#define REDDO2D_ELEMENT_DEPTH 4u
+
 // The cutscenes of a game at most, the runs of them at once, and the calls inside one run with its first cutscene
 #define REDDO2D_CUTSCENES 4096u
 #define REDDO2D_CUTSCENE_RUNS 64u

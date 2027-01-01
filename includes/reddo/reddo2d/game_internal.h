@@ -54,7 +54,9 @@ typedef struct
 #define GAME_STATEMENT_GLOBAL 20u
 #define GAME_STATEMENT_CUTSCENE 21u
 #define GAME_STATEMENT_DIALOG 22u
-#define GAME_STATEMENTS 23u
+#define GAME_STATEMENT_ARRAY 23u
+#define GAME_STATEMENT_STRUCT 24u
+#define GAME_STATEMENTS 25u
 
 // the words of the statements, in the order of their codes (game_statement.c)
 const StatementWords *game_statements(void);
@@ -125,6 +127,28 @@ unsigned int game_tilemaps_resolved(Reddo2dGame *game, const char *text, unsigne
 // A global variable from the words of one line of the first walk. The answer is REDDO2D_READ, or a refusal of
 // game_format.md (game_global.c)
 unsigned int game_global_read(GameRead *read, const StatementWord *words, unsigned int count);
+// The word as a number or a truth into `number`. The answer is REDDO2D_READ, or REDDO2D_NUMBER (game_array.c)
+unsigned int game_number_read(StatementWord word, Reddo2dNumber *number);
+// The word into `name`, where it has no dot and no bracket. The answer is REDDO2D_READ, REDDO2D_UNKNOWN for one with
+// such a byte, or REDDO2D_TEXT_LONG (game_array.c)
+unsigned int game_plain_name_set(char *name, StatementWord word);
+// An array from the words of one line of the first walk, and the place of the line of a struct of `count` words at
+// `at`. The answer is REDDO2D_READ, or a refusal of game_format.md (game_array.c)
+unsigned int game_array_read(GameRead *read, const StatementWord *words, unsigned int count);
+unsigned int game_struct_kept(GameRead *read, unsigned int count, unsigned int at);
+// The arrays sorted by their names, and each struct read from its line of the `length` bytes at `text`. The answer is
+// REDDO2D_READ, or a refusal at `line_out` (game_array.c)
+unsigned int game_arrays_resolved(Reddo2dGame *game, const char *text, unsigned int length, const CellOwner *owner,
+                                  unsigned int *line_out);
+// the place of the array of the name `word`, REDDO2D_NONE where none (game_array.c)
+unsigned int game_array_found(const Reddo2dGame *game, StatementWord word);
+// the place of the property `word` among those of `array`, REDDO2D_NONE where none (game_array.c)
+unsigned int game_property_found(const Reddo2dGame *game, const Reddo2dArray *array, StatementWord word);
+// The reference `word`, which comes after `global.`. Its code of REDDO2D_SOURCE_* goes into `source`. The place of its
+// global variable or of its array goes into `place`, and an element goes into the REDDO2D_ELEMENT_DEPTH records at
+// `element`. The answer is REDDO2D_READ, or a refusal (game_array.c)
+unsigned int game_reference_read(const Reddo2dGame *game, StatementWord word, unsigned int *source, unsigned int *place,
+                                 Reddo2dElement *element);
 // The global variables sorted by their names, through a cell from `owner`. The answer is REDDO2D_READ, REDDO2D_TWICE
 // at the later line of two with one name in `line_out`, or REDDO2D_NO_CELL (game_global.c)
 unsigned int game_globals_sorted(Reddo2dGame *game, const CellOwner *owner, unsigned int *line_out);

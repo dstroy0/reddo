@@ -469,6 +469,53 @@ An action or a condition names the variable as `global.<name>`, and a value can 
 instance has a smaller range, from -32768 to 32767. Where it takes a global variable past that, it gets the nearest
 value of its range.
 
+### Arrays and structs
+
+`array <name> [<number>]...` gives the game an array with numbers, as the members of a party. The first element has the
+index 0:
+
+```text
+array party 1 2
+cutscene recruit
+  if global.party.not_contains(4)
+    global.party.push(4)
+  end
+end
+```
+
+`array <name> struct <property>...` gives a pointer array, whose elements are structs. Use it for things that have properties, as the
+actors of a game. `struct <array> <index> [<property> <number>]...` gives one of them. A property that the line leaves out
+is 0. An index with no struct has no properties, as the index 0 here:
+
+```text
+array actors struct hp mhp level
+struct actors 1 hp 450 mhp 450 level 1
+struct actors 2 hp 320 mhp 320 level 1
+global.actors[1].hp.add(-50)
+```
+
+An element is `global.<name>[<index>]`, and a property is `global.<name>[<index>].<property>`. Each takes the actions and
+the conditions of a global variable. `global.<name>.length` is the count of the elements, and it is a value or a condition.
+The index is a whole number, or it is another reference of `global`. Thus the line below takes 10 from the first member of
+the party, and the loop heals each member:
+
+```text
+global.actors[global.party[0]].hp.add(-10)
+
+cutscene inn
+  global.at.set(0)
+  while global.at.below(global.party.length)
+    global.actors[global.party[global.at]].hp.set(global.actors[global.party[global.at]].mhp)
+    global.at.add(1)
+  end
+end
+```
+
+A reference has 4 indexes inside each other at most. Where an index is past its array, the action does nothing and the
+condition fails. An array has no greatest count of its own. All the arrays of a game together have up to 131072 elements
+and numbers of structs, and a `push` past that does nothing. A pointer array keeps its structs, and it takes no
+`push`, `remove` or `clear`.
+
 ## Instances
 
 `instance <object> <x> <y>` and its keys put an instance of the object at the place when the game starts, in the room

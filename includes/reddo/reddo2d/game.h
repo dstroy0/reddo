@@ -507,9 +507,18 @@ typedef struct
 #define REDDO2D_VERB_MODULO 38u
 #define REDDO2D_VERB_RANDOM 39u
 #define REDDO2D_VERB_FLOOR 40u
+// The verbs of a number array. A push puts a number at its end, a remove takes out each element with a number, and a
+// clear takes out each of them. The last two are the conditions whether the array has a number
+#define REDDO2D_VERB_PUSH 41u
+#define REDDO2D_VERB_REMOVE 42u
+#define REDDO2D_VERB_CLEAR 43u
+#define REDDO2D_VERB_CONTAINS 44u
+#define REDDO2D_VERB_NOT_CONTAINS 45u
+#define REDDO2D_VERB_OF_ARRAY(verb_) (((verb_) >= REDDO2D_VERB_PUSH) && ((verb_) <= REDDO2D_VERB_NOT_CONTAINS))
 #define REDDO2D_VERB_ASKS(verb_)                                                                                       \
     ((((verb_) >= REDDO2D_VERB_BELOW) && ((verb_) <= REDDO2D_VERB_EQUAL)) ||                                           \
-     (((verb_) >= REDDO2D_VERB_AT_LEAST) && ((verb_) <= REDDO2D_VERB_NOT_EQUAL)))
+     (((verb_) >= REDDO2D_VERB_AT_LEAST) && ((verb_) <= REDDO2D_VERB_NOT_EQUAL)) ||                                    \
+     ((verb_) == REDDO2D_VERB_CONTAINS) || ((verb_) == REDDO2D_VERB_NOT_CONTAINS))
 // whether the verb `verb_` works out a new number from the one that is there
 #define REDDO2D_VERB_WORKS(verb_) (((verb_) >= REDDO2D_VERB_DIVIDE) && ((verb_) <= REDDO2D_VERB_FLOOR))
 #define REDDO2D_VERB_OF_WALK(verb_)                                                                                    \
@@ -537,7 +546,7 @@ typedef struct
 #define REDDO2D_VERB_OF_GAME(verb_)                                                                                    \
     (((verb_) >= REDDO2D_VERB_INSTANCE_CREATE) && ((verb_) != REDDO2D_VERB_MULTIPLY) &&                                \
      ((verb_) != REDDO2D_VERB_PARENT_SET) && !REDDO2D_VERB_OF_WALK(verb_) && !REDDO2D_VERB_ASKS(verb_) &&              \
-     !REDDO2D_VERB_WORKS(verb_))
+     !REDDO2D_VERB_WORKS(verb_) && !REDDO2D_VERB_OF_ARRAY(verb_))
 
 // Where the value of an action or a condition comes from. It is a number of its line, or a variable of `self` or of
 // `other`. It is also a variable of the first instance of an object, in the order of the rows of the world
@@ -547,6 +556,11 @@ typedef struct
 #define REDDO2D_SOURCE_OBJECT 3u
 // a global variable of the game
 #define REDDO2D_SOURCE_GLOBAL 4u
+// an element of an array or a property of a struct, and the count of the elements of an array
+#define REDDO2D_SOURCE_ELEMENT 5u
+#define REDDO2D_SOURCE_LENGTH 6u
+// whether the value of the source `source` is a number of 64 bits
+#define REDDO2D_SOURCE_WIDE(source_) ((source_) >= REDDO2D_SOURCE_GLOBAL)
 
 // Where an instance that an action makes comes. It comes at a place of the room, or at a place from `self`. It can also
 // come at the end of the limb of an `ik` of `self` that its target bone names. In a collision, it can come at the
@@ -567,6 +581,12 @@ typedef struct
 #define REDDO2D_TARGET_GLOBAL 4u
 // a cutscene, whose runs a condition counts
 #define REDDO2D_TARGET_CUTSCENE 5u
+// an element of an array or a property of a struct, an array, and the count of the elements of an array
+#define REDDO2D_TARGET_ELEMENT 6u
+#define REDDO2D_TARGET_ARRAY 7u
+#define REDDO2D_TARGET_LENGTH 8u
+// whether the target `target` has a number of 64 bits
+#define REDDO2D_TARGET_WIDE(target_) (((target_) == REDDO2D_TARGET_GLOBAL) || ((target_) >= REDDO2D_TARGET_ELEMENT))
 
 // An object: its chain, its sprite, its mask, its light and the atlas of its skin, empty where none. Then the place of
 // its light in the table of lights and the place of its parent, REDDO2D_NONE where none. Then its values, each its own
@@ -619,6 +639,55 @@ typedef struct
     Reddo2dNumber value;
     unsigned int line;
 } Reddo2dGlobal;
+
+// An array: its name, and its line. A pointer array has the names of the `properties` of its structs from `first` on,
+// and its count is one past its greatest index. A number array has its `count` elements from `first` on, and no
+// property
+typedef struct
+{
+    char name[REDDO2D_CHAIN_BYTES];
+    unsigned int first;
+    unsigned int count;
+    unsigned int properties;
+    unsigned int line;
+} Reddo2dArray;
+
+// the name of a property of the structs of an array
+typedef struct
+{
+    char name[REDDO2D_CHAIN_BYTES];
+} Reddo2dProperty;
+
+// A struct: its array and its index, and the `fields` numbers that its line gives from `first` on. Then its line and
+// the place of its line in the text
+typedef struct
+{
+    unsigned int array;
+    unsigned int index;
+    unsigned int first;
+    unsigned int fields;
+    unsigned int line;
+    unsigned int at;
+} Reddo2dStruct;
+
+// a number of a struct, and the place of its property among those of the array
+typedef struct
+{
+    unsigned int property;
+    Reddo2dNumber value;
+} Reddo2dField;
+
+// An element that a reference names. It holds the place of its array, and the place of the property of its struct,
+// REDDO2D_NONE for a number array. The code of REDDO2D_SOURCE_* in `source` says what `index` is. It is a number, or
+// the place of a global variable, or that of an array whose count is the index. REDDO2D_SOURCE_ELEMENT takes the
+// element after this one
+typedef struct
+{
+    unsigned int array;
+    unsigned int property;
+    unsigned int source;
+    unsigned int index;
+} Reddo2dElement;
 
 // A cutscene: its name, and the name of the object that is its `self`, empty for none. Then the place of that object,
 // REDDO2D_NONE for none. Its steps are the `steps` rules from `first` on, in the order of the file. Last is its line
@@ -829,7 +898,9 @@ typedef struct
 // place at a bone takes the bone as its name.
 //
 // An action or a condition of a global variable has its place among the sorted ones as its object. `wide` is then its
-// number. A source of a global variable has that place as its object too.
+// number. A source of a global variable has that place as its object too. `element` is the element that the action or
+// the condition names, and `source_element` and `second_element` are those of its two sources. An array and its count
+// have the place of the array as their object.
 //
 // A `parent.set` takes its parent from its source, and REDDO2D_SOURCE_NUMBER is no parent. Its place is
 // REDDO2D_PLACE_CHILD where the instance keeps its local values, else REDDO2D_PLACE_ROOM.
@@ -855,6 +926,9 @@ typedef struct
     unsigned int place;
     embed_i32 box[4];
     Reddo2dNumber wide;
+    Reddo2dElement element[REDDO2D_ELEMENT_DEPTH];
+    Reddo2dElement source_element[REDDO2D_ELEMENT_DEPTH];
+    Reddo2dElement second_element[REDDO2D_ELEMENT_DEPTH];
     embed_i32 steps;
     unsigned int ease;
 } Reddo2dAction;
@@ -906,6 +980,11 @@ typedef struct
     unsigned int tilemaps;
     unsigned int globals;
     unsigned int cutscenes;
+    unsigned int arrays;
+    unsigned int structs;
+    unsigned int elements;
+    unsigned int properties;
+    unsigned int fields;
 } Reddo2dGameCounts;
 
 // A game as the read gives it: its name and its head, then its tables, each with its count, at the room of `room`.
@@ -957,6 +1036,11 @@ typedef struct
     Reddo2dTilemap *tilemaps;
     Reddo2dGlobal *globals;
     Reddo2dCutscene *cutscenes;
+    Reddo2dArray *arrays;
+    Reddo2dStruct *structs;
+    Reddo2dNumber *elements;
+    Reddo2dProperty *properties;
+    Reddo2dField *fields;
 } Reddo2dGame;
 
 // A key of a statement of a game. `key` is the word of the key, or the name of a word that the statement holds by its
