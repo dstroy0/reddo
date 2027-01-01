@@ -130,7 +130,9 @@ nav:
       - The player: game/player.md
       - One file for a game: game/package.md
       - Version control: game/version_control.md
-  - The pixel studio: pixel/index.md
+  - The pixel studio:
+      - The studio: pixel/index.md
+      - Magic in a game: pixel/magic_in_a_game.md
   - reddo sonus: music/index.md
   - Skeletons:
       - The skeleton editor: skeleton/index.md

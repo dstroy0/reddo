@@ -36,57 +36,11 @@ rpx --macro examples/art/beams/fireball_helix.macro --window
 
 ## Put your own person in the magic
 
-The stick figure of an effect is the layer `player` of its macro. `player in color` is the same figure with the color of the effect on him.
-Delete the two layers, and the effect is there without him.
+Each effect has sheets with no stick figure, and the color of his body is in a sheet of its own.
+[Magic in a game](../../docs/pixel/magic_in_a_game.md) shows how to use them, and how your person moves when the magic hits.
 
-The color of the body is also a layer of its own, `body color`. It fills the frame, and it has no shape of a person. The macro hides it.
-Thus it goes on a person of any shape.
-
-Each effect with a person also has these sheets. Draw them in this order, with your own person in the place of the second:
-
-| Sheet | What it has |
-|---|---|
-| `<name>_behind.png` | what is behind the person |
-| `<name>_player.png` | the stick figure alone, in white, which shows the pose |
-| `<name>_color.png` | the color of the body, for the effects that have one |
-| `<name>_front.png` | what is in front of the person |
-
-The frames are at the same places in all of them, and `<name>_sheet.json` has those places and the time of each frame.
-
-| Effect | Size of a frame | Where the feet are | Height of the figure |
-|---|---|---|---|
-| `magic_states` | 128 by 176 | 64, 160 | 114 |
-| `curse` and its elements | 240 by 240 | 120, 202 | 119 |
-| `healing_lotus` and its elements | 240 by 240 | 120, 198 | 132 |
-| `blink` and its elements | 240 by 240 | 50, 200 and then 190, 200 | 132 |
-
-Draw the color only where your person has pixels. A game engine has a clip mask or a stencil for that, and a canvas has `source-atop`.
-The sheet has the strength of the color in its alpha, and thus the clothes of your person show through it.
-Where your person is wider than the frame, use the color at the edge of the frame.
-
-The ghosts of `hasted` are copies of the figure, and they are only in the whole sheet.
-
-### A fighter and the person whom he hits
-
-Each picture of `magic_casts` has four sheets of its own. Draw them in this order:
-
-| Sheet | What it has |
-|---|---|
-| `<name>_fighter.png` | the wizard or the warrior |
-| `<name>_target.png` | the stick figure in white, with his shadow |
-| `<name>_color.png` | the color of the body of the target |
-| `<name>_magic.png` | the missile, the slash, the blow and the stars |
-
-Put your own fighter in the place of the first, and your own person in the place of the second. The color goes only where that person has
-pixels, as above.
-
-| Fighter | Size of a frame | Feet of the target | Height of the target | Where the picture of the fighter begins |
-|---|---|---|---|---|
-| a wizard | 620 by 304 | 112, 292 | 193 | 364 |
-| a warrior | his own width and 430 more, by his own height | 194, and the ground of the warrior | 193 | 430 |
-| `void_knight` | 1720 by 704 | 330, 658 | 306 | 620 |
-
-The ground of a warrior is 16 pixels above the end of his picture.
+In a macro, the stick figure is the layer `player` or `target`. The layer with `in color` after that name is the same figure with the color
+on him. Delete the two layers, and the effect is there without him. The layer `body color` has the color alone, and the macro hides it.
 
 ## The game
 
