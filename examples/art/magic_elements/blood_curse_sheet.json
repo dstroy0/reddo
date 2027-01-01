@@ -412,7 +412,7 @@
   "layers": [
    { "name": "Layer 1", "opacity": 255, "blendMode": "normal" },
    { "name": "ring on the ground", "opacity": 255, "blendMode": "normal" },
-   { "name": "person", "opacity": 255, "blendMode": "normal" },
+   { "name": "person", "opacity": 255, "blendMode": "normal", "cels": [{ "frame": 1, "opacity": 68 }, { "frame": 2, "opacity": 193 }] },
    { "name": "dust of the person", "opacity": 255, "blendMode": "normal" },
    { "name": "halo of the skull", "opacity": 255, "blendMode": "addition" },
    { "name": "letters", "opacity": 255, "blendMode": "normal" },

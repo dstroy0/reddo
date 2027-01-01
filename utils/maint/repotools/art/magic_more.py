@@ -18,11 +18,36 @@ WIND = ("2a3440", "56687a", "8ea4b6", "c6d6e2", "f6fbff")
 DUST = ("4a3c2c", "7c6850", "a8927a")
 
 
-def person(x, y, size=1.0):
-    """The shape of a person who stands with the feet at (x, y): the body, and the head."""
-    half = curve([(4, -111), (6, -106), (18, -102), (23, -92), (24, -70), (21, -54), (16, -56), (15, -44), (13, 0), (4, 0), (2, -38), (0, -40)], 4)
-    body = half + [(-a, b) for a, b in reversed(half)]
-    return put(body, x, y, size), ellipse(x, y - 120 * size, 10.5 * size, 12.5 * size, 20)
+def turned(one, two, share):
+    """Angles of the arms between two poses."""
+    return tuple(tuple(a + (b - a) * share for a, b in zip(*pair)) for pair in zip(one, two))
+
+
+HANGS = ((26, 14), (26, 14))
+
+
+def on_lines(who, place):
+    """A place on the lines of the figure, or in his head."""
+    kind, number, share, aside = place
+    if kind == "head":
+        return who.on_head(number * 10.5 * math.sqrt(share), aside * 10.5 * math.sqrt(share))
+    path = [who.at(0, 54), who.arms[0][0], who.on_head(0, -10)] if kind == "trunk" else (who.arms if kind == "arm" else who.legs)[number]
+    share *= 2
+    one, two = path[int(share)], path[int(share) + 1]
+    return tuple(one[k] + (share % 1) * (two[k] - one[k]) + aside * who.thick for k in (0, 1))
+
+
+def faded(name, lines, there, outline=None):
+    """The layer of a figure that is there in part. The lines are solid, and all of them fade as one."""
+    if not lines or there < 0.01:
+        return layer(name, [])
+    return layer(name, lines, outline=outline) + ["cel-opacity %d" % round(255 * there)]
+
+
+def any_place(chance, number):
+    """A place for on_lines(): the head, the trunk, an arm and a leg in turns."""
+    kind, turn = ("head", "trunk", "arm", "leg")[number % 4], chance.uniform(0, 2 * math.pi)
+    return (kind, math.cos(turn), chance.random(), math.sin(turn)) if kind == "head" else (kind, number // 4 % 2, 0.999 * chance.random(), chance.uniform(-1, 1))
 
 
 def tornado(t, frame, wind=WIND, dust=DUST, bits="stone"):
@@ -120,43 +145,58 @@ def skull(x, y, size, tones, jaw=0.0, glow="ffffff"):
     return out + painted(tones[0], at((0, 3.5), (1.8, 7), (-1.8, 7)), *[line(at((a, 8.5), (a, 11))) for a in (-3.6, -1.2, 1.2, 3.6)])
 
 
+def cursed(x, feet, t, ends, size=1.0):
+    """He sees the mark, he holds his chest as the curse goes through him, and his hands go up at the end."""
+    holds, fears = smooth(part(t, 0.22, 0.34)), smooth(part(t, ends - 0.13, ends - 0.03))
+    pain = holds * (1 - fears)
+    shakes = (0.3 + pain + fears) * 0.7 * math.sin(150 * t) * (t > 0.24)
+    arms = turned(turned(HANGS, ((46, -95), (40, -72)), holds), ((110, 166), (110, 166)), fears)
+    eyes, mouth = ("wide", "open") if fears > 0.4 else ("pain", "grit") if pain > 0.4 else ("wide", "frown") if t > 0.10 else ("open", "flat")
+    return Avatar(x + shakes, feet, size, arms=arms, lean=0.13 * pain + 0.02 * math.sin(20 * t) * pain, sink=3 * holds + 7 * pain, bow=0.5 * pain - 0.5 * fears, eyes=eyes, mouth=mouth, thick=2.1)
+
+
 def curse(t, frame, tones=CURSE, flame=("7a2a94", "c45ae0", "ffd0ff")):
     """A mark goes on a person. Three small flames count the time, and with the last of them the skull bites and the person is dust."""
     x, feet, ends = MIDDLE, GROUND + 6, 0.76
     comes = smooth(part(t, 0.0, 0.10))
     bite = part(t, ends - 0.02, ends + 0.07)
     gone = part(t, ends + 0.03, 1.0)
-    body, head = person(x, feet)
-    out = layer("ring on the ground", drawn((tones[2], [ring(x, feet, 62 * smooth(part(t, 0.10, 0.30)), 15 * smooth(part(t, 0.10, 0.30)), 1.6)]), (tones[3], [put([(-3, 0), (0, -1.5), (3, 0), (0, 1.5)], x + 53 * math.cos(a), feet + 12.5 * math.sin(a), 1.2) for a in (2 * math.pi * step / 12 - 1.5 * t for step in range(12))] if t > 0.26 else [])) if t > 0.12 else [], 230 * (1 - part(t, 0.88, 1.0)))
-    held = []
+    under = layer("ring on the ground", drawn((tones[2], [ring(x, feet, 62 * smooth(part(t, 0.10, 0.30)), 15 * smooth(part(t, 0.10, 0.30)), 1.6)]), (tones[3], [put([(-3, 0), (0, -1.5), (3, 0), (0, 1.5)], x + 53 * math.cos(a), feet + 12.5 * math.sin(a), 1.2) for a in (2 * math.pi * step / 12 - 1.5 * t for step in range(12))] if t > 0.26 else [])) if t > 0.12 else [], 230 * (1 - part(t, 0.88, 1.0)))
+    held, full = [], mixed(tones[2], tones[3], 0.5)
     if gone <= 0:
-        held = painted("2a2c3e", body, head) + painted("3c4058", put(body, 0.06 * x, 0.06 * feet - 3, 0.94), ellipse(x - 1.5, feet - 121, 8, 10, 18))
-        # the dark goes from the chest to all ends of the body
-        spread = smooth(part(t, 0.22, ends - 0.04))
-        veins = []
-        for number in range(13):
-            chance, a = random.Random(number), 2 * math.pi * number / 13
-            reach = (58 if abs(math.sin(a)) > 0.5 else 28) * spread
-            path = [(x, feet - 84)]
-            for step in range(1, 7):
-                path.append((x + reach * step / 6 * math.cos(a) * 0.62 + chance.uniform(-3.5, 3.5), feet - 84 + reach * step / 6 * math.sin(a) * 1.35 + chance.uniform(-3, 3)))
-            veins.append(ribbon(path, [2.6 * spread, 2.1, 1.7, 1.3, 1.0, 0.7, 0.3]))
-        inside = painted(tones[1], ellipse(x, feet - 84, 3 + 15 * spread, 3 + 18 * spread, 18)) + painted(tones[3], *veins) + painted(tones[4], spark(x, feet - 84, 3 + 5 * spread * (0.6 + 0.4 * math.sin(40 * t)))) if spread > 0.02 else []
-        held = shaded(held, inside)
-    out += layer("person", held, 255 * smooth(t / 0.06), outline=EDGE if held else None)
+        # his own size is that of the picture, and thus his face keeps its whole pixels
+        who = cursed(x, feet, t, ends, 0.90)
+        spread = smooth(part(t, 0.24, ends - 0.06))
+        chest = who.at(0, 86)
+        # the curse goes from the chest to all ends of his lines, with a bright edge
+        far = 108 * spread
+        sick = painted(tones[4], ellipse(*chest, far + 4, far + 4, 40)) + painted(full, ellipse(*chest, far, far, 40)) if spread > 0.02 else []
+        head = math.hypot(chest[0] - who.on_head(0, 0)[0], chest[1] - who.on_head(0, 0)[1])
+        if sick:
+            shade = full if far > head else INK
+            sick += who.face(shade, mixed(shade, "0c0b10", 0.85))
+        if far > 46:
+            # the forearms keep their edges over the color
+            for arm in who.arms:
+                sick += who.sticks(mixed(full, "0c0b10", 0.85), 1.0, arm[1:]) + who.sticks(full, 0.0, arm)
+        held = who.lines(INK, sick)
+        if spread > 0.02:
+            held += painted(tones[4], spark(*chest, 3 + 5 * spread * (0.6 + 0.4 * math.sin(40 * t))))
+    figure = faded("person", held, smooth(t / 0.06), EDGE)
     grains = []
     if gone > 0:
         chance = random.Random(5)
-        for number in range(150):
-            high, aside = chance.random(), chance.uniform(-1, 1)
-            px, py = x + aside * (20 if high < 0.84 else 9), feet - 130 * high
+        last = cursed(x, feet, ends, ends)
+        for number in range(190):
+            px, py = on_lines(last, any_place(chance, number))
+            high = min(1.0, (feet - py) / 132)
             # it comes apart from the top, and the wind takes it to the right
             age = max(0.0, gone - 0.34 * (1 - high)) * 1.5
             px, py = px + 90 * age * age * chance.uniform(0.5, 1.3) + 4 * math.sin(9 * age + number), py - 22 * age * chance.random() + 26 * age * age
             size = chance.uniform(1.8, 4.2) * (1 - part(age, 0.35, 1.0))
             if size > 0.4:
                 grains.append((number % 4, put(((-1, 0.2), (0, -1), (1, -0.1), (0.2, 0.9)), px, py, size, number + 5 * age)))
-    out += layer("dust of the person", sum((painted(("2a2c3e", "3c4058", tones[1], tones[2])[tone], *[each for which, each in grains if which == tone]) for tone in range(4) if any(which == tone for which, _ in grains)), []))
+    out = layer("dust of the person", sum((painted((tones[1], tones[2], full, tones[3])[tone], *[each for which, each in grains if which == tone]) for tone in range(4) if any(which == tone for which, _ in grains)), []))
     place = feet - 158 + 3 * math.sin(7 * t) + (26 * math.sin(math.pi * min(1.0, bite * 1.2)) if bite > 0 else 0)
     size = 1.25 * sprung(part(t, 0.02, 0.16)) * (1 + 0.55 * math.sin(math.pi * bite)) * (1 - smooth(part(t, 0.88, 0.98)))
     mark = []
@@ -184,8 +224,12 @@ def curse(t, frame, tones=CURSE, flame=("7a2a94", "c45ae0", "ffd0ff")):
     flash = 1 - part(t, ends + 0.02, ends + 0.12)
     out += layer("flames that count", fires)
     out += layer("bite", drawn((tones[3], [ring(x, feet - 90, 88 * (1 - flash) + 8, 96 * (1 - flash) + 8, 3.5 * flash + 0.3)]), (tones[4], [spark(x, feet - 96, 46 * flash)])) if t > ends + 0.02 and flash > 0.03 else [], 235)
-    # all of it has room in the picture
-    return moved(out, lambda px, py: (x + (px - x) * 0.90, feet + (py - feet) * 0.90))
+
+    def smaller(px, py):
+        """All of it has room in the picture."""
+        return x + (px - x) * 0.90, feet + (py - feet) * 0.90
+
+    return moved(under, smaller) + figure + moved(out, smaller)
 
 
 CALL = ("1c0606", "5c0e10", "b01e18", "f05a20", "ffd070")
@@ -319,13 +363,24 @@ def healing_lotus(t, frame, life=LIFE, petal=PETAL):
     out += layer("far leaves", sum((one for _, one in sorted(far, key=lambda each: each[0])), []), 255 * fade)
     beam = smooth(part(t, 0.20, 0.40)) * (1 - smooth(part(t, 0.74, 0.90)))
     out += layer("light", painted(life[2], [(x - 34, y), (x - 44 * beam, y - 216 * beam), (x + 44 * beam, y - 216 * beam), (x + 34, y)], [(x - 22, y), (x - 28 * beam, y - 216 * beam), (x + 28 * beam, y - 216 * beam), (x + 22, y)]) if beam > 0.05 else [], 40, True)
-    body, head = person(x, y - 2, 1.0)
-    filled = y - 2 - 136 * smooth(part(t, 0.26, 0.66))
-    there = smooth(part(t, 0.0, 0.10)) * fade
-    figure = painted("2a3440", body, head)
-    marks = painted("a83240", ribbon([(x - 14, y - 92), (x - 3, y - 82)], (1.3, 0.5)), ribbon([(x + 6, y - 66), (x + 15, y - 74)], (1.3, 0.5)), ribbon([(x - 10, y - 44), (x - 6, y - 30)], (1.2, 0.5)))
-    light = painted(life[1], [(x - 40, y + 4), (x + 40, y + 4), (x + 40, filled), (x - 40, filled)]) + painted(life[2], [(x - 40, filled + 9), (x + 40, filled + 9), (x + 40, filled), (x - 40, filled)]) + painted(life[4], [(x - 40, filled + 3), (x + 40, filled + 3), (x + 40, filled), (x - 40, filled)]) if filled < y - 4 else []
-    out += layer("person", shaded(figure, marks + light) if there > 0.02 else [], 235 * there, outline="0c1a14" if there > 0.5 else None)
+    # he is hurt and bent, and he comes up straight as the light goes up in him
+    filled = y - 2 - 142 * smooth(part(t, 0.26, 0.66))
+    heals, rests = smooth(part(t, 0.34, 0.64)), smooth(part(t, 0.74, 0.88))
+    there, breath = smooth(part(t, 0.0, 0.10)) * fade, math.sin(14 * t)
+    arms = turned(turned(((42, -52), (27, 14 + 3 * breath)), ((50 + 2 * breath, 104 + 4 * breath),) * 2, heals), HANGS, rests)
+    eyes, mouth = ("open", "smile") if rests > 0.5 else ("shut", "smile") if heals > 0.5 else ("pain", "frown")
+    who = Avatar(x, y - 2, 1.0, arms=arms, lean=0.13 * (1 - heals), sink=(8 - breath) * (1 - heals), bow=0.7 * (1 - heals) - 0.4 * heals * (1 - rests), eyes=eyes, mouth=mouth, thick=2.1)
+    dull, whole = "8a90a2", mixed(life[3], INK, 0.8 * rests)
+    light = []
+    if filled < y - 4:
+        for tone, edge in ((life[2], filled - 5), (life[4], filled), (whole, filled + 5)):
+            light += painted(tone, [(x - 60, y + 4), (x + 60, y + 4), (x + 60, edge), (x - 60, edge)])
+        face = whole if filled < who.on_head(0, 0)[1] else dull
+        light += who.face(face, mixed(face, "0c0b10", 0.85))
+    thigh = tuple((who.legs[0][0][k] + who.legs[0][1][k]) / 2 for k in (0, 1))
+    cuts = [put([(-7, 0), (0, -1.7), (7, 0), (0, 1.9)], *place, 1, turn) for place, turn in ((who.at(0, 86), 0.6), (who.at(0, 68), -0.5), (thigh, 0.3)) if place[1] < filled]
+    figure = who.lines(dull, light) + (painted("c83040", *cuts) if cuts else [])
+    out += faded("person", figure, there, "0c1a14")
     out += layer("near leaves", sum((one for _, one in sorted(near, key=lambda each: each[0])), []), 255 * fade)
     crosses, motes = [], []
     for number in range(20):
@@ -496,25 +551,12 @@ def jumper(where, feet, t, first):
     return Avatar(where, feet, 1.0, arms=(arm, arm), lean=lean, sink=sink, eyes=eyes, mouth=mouth, thick=2.1)
 
 
-def on_lines(who, place):
-    """A place on the lines of the figure, or in his head."""
-    kind, number, share, aside = place
-    if kind == "head":
-        return who.on_head(number * 10.5 * math.sqrt(share), aside * 10.5 * math.sqrt(share))
-    path = [who.at(0, 54), who.arms[0][0], who.on_head(0, -10)] if kind == "trunk" else (who.arms if kind == "arm" else who.legs)[number]
-    share *= 2
-    one, two = path[int(share)], path[int(share) + 1]
-    return tuple(one[k] + (share % 1) * (two[k] - one[k]) + aside * who.thick for k in (0, 1))
-
-
 @functools.lru_cache(1)
 def pieces(here, there, feet, count=330):
     """The pieces of light: where each begins and ends, when it goes, its grain, and its height in the stream."""
     chance, out = random.Random(13), []
     for number in range(count):
-        kind = ("head", "trunk", "arm", "leg")[number % 4]
-        turn = chance.uniform(0, 2 * math.pi)
-        place = (kind, math.cos(turn), chance.random(), math.sin(turn)) if kind == "head" else (kind, number // 4 % 2, 0.999 * chance.random(), chance.uniform(-1, 1))
+        place = any_place(chance, number)
         leaves = LEAVES
         # the height of the place says when it goes, and the pose at that time says the height
         for _ in range(3):
@@ -573,7 +615,7 @@ def blink(t, frame, tones=JUMP):
             # the light comes up in him before he goes, and it goes down in him after he comes
             bright = smooth(part(t, 0.06, LEAVES + 0.06)) if first else 1 - smooth(part(t, LEAVES + FLIES + CLIMBS * 0.7, 0.82))
             figure = cut(who.lines(mixed(INK, tones[2], bright)))
-        out += layer("%s person" % name, figure, 255 * on)
+        out += faded("%s person" % name, figure, on)
     bits, places = {tone: [] for tone in (2, 3, 4)}, []
     middle = feet - 70
     for number, (begin, end, leaves, grain, rise) in enumerate(pieces(here, there, feet)):

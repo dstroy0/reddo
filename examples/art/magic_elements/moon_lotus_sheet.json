@@ -382,7 +382,7 @@
    { "name": "rings", "opacity": 255, "blendMode": "normal" },
    { "name": "far leaves", "opacity": 255, "blendMode": "normal" },
    { "name": "light", "opacity": 255, "blendMode": "addition" },
-   { "name": "person", "opacity": 255, "blendMode": "normal" },
+   { "name": "person", "opacity": 255, "blendMode": "normal", "cels": [{ "frame": 1, "opacity": 32 }, { "frame": 2, "opacity": 106 }, { "frame": 3, "opacity": 189 }, { "frame": 4, "opacity": 246 }, { "frame": 39, "opacity": 253 }, { "frame": 40, "opacity": 227 }, { "frame": 41, "opacity": 178 }, { "frame": 42, "opacity": 118 }, { "frame": 43, "opacity": 61 }, { "frame": 44, "opacity": 17 }] },
    { "name": "near leaves", "opacity": 255, "blendMode": "normal" },
    { "name": "motes", "opacity": 255, "blendMode": "normal" },
    { "name": "signs of life", "opacity": 255, "blendMode": "normal" }
