@@ -8,6 +8,7 @@
 #include "../../../includes/reddo/reddo2d/edit_tree.h"
 #include "../../../includes/reddo/reddo2d/image_file.h"
 #include "../../../includes/reddo/reddo2d/pose.h"
+#include "../../../includes/reddo/reddo2d/skeleton_word.h"
 #include "platform/platform.h"
 #include "skeleton_attachment_change.h"
 #include "skeleton_folder.h"
@@ -111,24 +112,29 @@ static unsigned int tree_kept_named(const Reddo2dSkeleton *skeleton, ReddoSkelet
     return count;
 }
 
+// the bytes of the block of a skin with no attachment, which is two short lines
+#define TREE_PLAIN_BYTES REDDO2D_CHAIN_BYTES
+
 // A skin `default` with no attachment onto the run of `kept`, before the first skin
 static void tree_plain_made(const Reddo2dSkeleton *skeleton, ReddoSkeletonTreeKept *kept)
 {
-    static const char s_plain[] = "skin default\nend\n";
-    kept->run.cell = g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(s_plain), kept->run.owner);
+    kept->run.cell = g_platform_guard->temporary_buf_alloc(TREE_PLAIN_BYTES, kept->run.owner);
     if (kept->run.cell == EMBED_NULL)
     {
         return;
     }
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = kept->run.cell, .src = s_plain, .bytes = EMBED_SIZEOF(s_plain));
+    VerbaLinea plain = mmgr_line_over(kept->run.cell, TREE_PLAIN_BYTES);
+    skeleton_default_skin_put(&plain);
+    skeleton_end_put(&plain);
+    const embed_word bytes = mmgr_line_finish(&plain);
     unsigned int line = REDDO2D_NONE;
     for (unsigned int at = 0u; at < skeleton->count.skins; at += 1u)
     {
         line = (skeleton->skins[at].line < line) ? skeleton->skins[at].line : line;
     }
     const unsigned int places[2] = {line, line};
-    EMBED_CALL(reddo_skeleton_run.made, ReddoSkeletonRunCfg, .run = &kept->run, .places_read = places,
-               .bytes = EMBED_SIZEOF(s_plain) - 1u, .line = line);
+    EMBED_CALL(reddo_skeleton_run.made, ReddoSkeletonRunCfg, .run = &kept->run, .places_read = places, .bytes = bytes,
+               .line = line);
     kept->skins = 1;
 }
 
@@ -139,8 +145,9 @@ void reddo_skeleton_tree_edit_kept(const Reddo2dSkeleton *skeleton, void *contex
                                          .name = kept->slot, .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_CHAIN));
     const unsigned int skin = EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = skeleton,
                                          .name = kept->skin, .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_SKIN));
-    const unsigned int plain = EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = skeleton,
-                                          .name = "default", .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_SKIN));
+    const unsigned int plain =
+        EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = skeleton,
+                   .name = skeleton_word(SKELETON_WORD_DEFAULT), .scopes = REDDO2D_SCOPE_BIT(REDDO2D_SCOPE_SKIN));
     const unsigned int at =
         ((slot != REDDO2D_NONE) && (skin != REDDO2D_NONE))
             ? EMBED_CALL(reddo2d_skeleton.attachment, Reddo2dSkeletonCfg, .skeleton_read = skeleton, .name = kept->name,

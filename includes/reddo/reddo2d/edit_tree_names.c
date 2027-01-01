@@ -383,7 +383,7 @@ static void names_key_put(TreeNames *names, StatementLine line)
     const StatementWord verb = {.text = own.verb,
                                 .length = (open != EMBED_NULL) ? (unsigned int)(open - own.verb) : 0u};
     const int shows = statement_word_is(verb, skeleton_timeline_ruled(REDDO2D_TIMELINE_ATTACHMENT)->word);
-    const SkeletonTimeline *const deform = skeleton_timeline_ruled(REDDO2D_TIMELINE_DEFORM);
+    const SkeletonTimelineRule *const deform = skeleton_timeline_ruled(REDDO2D_TIMELINE_DEFORM);
     if (!shows && !statement_word_is(verb, deform->word) &&
         !statement_word_is(verb, skeleton_timeline_ruled(REDDO2D_TIMELINE_SEQUENCE)->word))
     {

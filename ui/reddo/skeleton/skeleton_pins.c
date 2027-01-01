@@ -3,13 +3,14 @@
 // skeleton_pins.c: the pinned skins of the Skins view
 #include "skeleton_pins.h"
 
+#include "../../../includes/reddo/reddo2d/skeleton_word.h"
+
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 
 int reddo_skeleton_pins_dotted(const ReddoSkeletonTreeRow *row)
 {
-    return (row->kind == REDDO2D_TREE_SKIN) &&
-           !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = row->name, .other = "default", .cap = REDDO2D_CHAIN_BYTES);
+    return (row->kind == REDDO2D_TREE_SKIN) && !skeleton_default_skin(row->name);
 }
 
 unsigned int reddo_skeleton_pins_skin(const ReddoSkeletonPinsCfg *args)

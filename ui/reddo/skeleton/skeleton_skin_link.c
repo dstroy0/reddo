@@ -5,14 +5,10 @@
 
 #include "../../../includes/reddo/reddo2d/edit.h"
 #include "../../../includes/reddo/reddo2d/skeleton_line.h"
+#include "../../../includes/reddo/reddo2d/skeleton_word.h"
 #include "../../../includes/reddo/reddo2d/statement.h"
 #include "../../../includes/reddo/reddo2d/tree.h"
 #include "platform/platform.h"
-
-// the lists of a skin for each kind of a constraint, in the order of REDDO2D_CONSTRAINT_*
-static const char *const s_link_keys[] = {"ik", "transform", "path", "physics", "slider"};
-_Static_assert((EMBED_SIZEOF(s_link_keys) / EMBED_SIZEOF(s_link_keys[0])) == REDDO2D_CONSTRAINT_KINDS,
-               "s_link_keys must hold a list for each kind of a constraint");
 
 // The new statements of a press: the run that they go to, their text, and a piece for each of them with their count.
 // Last is the line of the last one, 0 for none
@@ -82,7 +78,11 @@ void reddo_skeleton_skin_link_made(const Reddo2dSkeleton *skeleton, void *contex
     const unsigned int line = bone ? skeleton->bones[read->place].line : skeleton->constraints[read->place].line;
     const int skinned = bone ? (skeleton->bones[read->place].value[REDDO2D_BONE_SKIN] != 0.0)
                              : (skeleton->constraints[read->place].value[REDDO2D_CONSTRAINT_SKIN] != 0.0);
-    const char *const list = bone ? "bones" : s_link_keys[skeleton->constraints[read->place].kind];
+    const unsigned int kind = bone ? 0u : skeleton->constraints[read->place].kind;
+    const char *const list = skeleton_skin_word(bone ? SKELETON_SKIN_BONES : (kind + 1u));
+    const char *const skinning =
+        bone ? skeleton_key_word(SKELETON_RULES_BONE, STATEMENT_NUMBER, REDDO2D_BONE_SKIN)
+             : skeleton_key_word(SKELETON_RULES_IK + kind, STATEMENT_NUMBER, REDDO2D_CONSTRAINT_SKIN);
     const unsigned long long skins =
         EMBED_CALL(reddo2d_skeleton_line.skins, Reddo2dSkeletonLineCfg, .skeleton_read = skeleton,
                    .kind = bone ? REDDO2D_SKELETON_BONE : REDDO2D_SKELETON_CONSTRAINT, .place = read->place);
@@ -104,7 +104,8 @@ void reddo_skeleton_skin_link_made(const Reddo2dSkeleton *skeleton, void *contex
     const int keys = read->adds ? !skinned : (skinned && ((skins & ~writes) == 0ULL));
     if (written && keys)
     {
-        (void)link_line_put(&lines, line, reddo2d_edit.keyed, "skin", read->adds ? "true" : EMBED_NULL);
+        (void)link_line_put(&lines, line, reddo2d_edit.keyed, skinning,
+                            read->adds ? statement_truth_word(1) : EMBED_NULL);
     }
     // the record can stand before the skins or after them, and the pieces go in the order of the text
     int made = written && (statement_sorted(lines.pieces, lines.count, EMBED_SIZEOF(Reddo2dSkeletonPiece), link_order,

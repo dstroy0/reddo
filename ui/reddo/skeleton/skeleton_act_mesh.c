@@ -531,8 +531,10 @@ void skeleton_act_new_put(const SkeletonActCfg *args)
                                    .attachment = args->at,
                                    .vertices_from_read = &args->state->new->made,
                                    .vertices_read = &args->state->new->made,
-                                   .key_word = path ? "closed" : EMBED_NULL,
-                                   .value_word = (args->state->new->made.closed != 0u) ? "true" : "false"};
+                                   .key_word = path ? skeleton_key_word(SKELETON_RULES_REGION + REDDO2D_ATTACHMENT_PATH,
+                                                                        STATEMENT_NUMBER, REDDO2D_ATTACHMENT_CLOSED)
+                                                    : EMBED_NULL,
+                                   .value_word = statement_truth_word(args->state->new->made.closed != 0u)};
     EMBED_CALL(reddo_skeleton_vertex_text.carried, ReddoSkeletonVertexTextCfg, .read_out = args->read_vertex_read,
                .values_read = &change);
 }

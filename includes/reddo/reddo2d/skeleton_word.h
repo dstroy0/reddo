@@ -31,8 +31,8 @@
 
 // the words of SKELETON_WORDS_RECORD after the one of SKELETON_RULES_ATTACHMENT
 #define SKELETON_RECORD_PSD 13u
-#define SKELETON_RECORD_TIMELINES 23u
-#define SKELETON_RECORD_UNITS 24u
+#define SKELETON_RECORD_TIMELINES 24u
+#define SKELETON_RECORD_UNITS 25u
 
 // the keys of SKELETON_WORDS_LIST
 #define SKELETON_LIST_UVS 0u
@@ -92,7 +92,8 @@
 #define SKELETON_RULES_END 27u
 #define SKELETON_RULES_TIME 28u
 #define SKELETON_RULES_ORDER 29u
-#define SKELETON_RULES 30u
+#define SKELETON_RULES_COLOR 30u
+#define SKELETON_RULES 31u
 
 // the record of a linked mesh
 #define SKELETON_RULES_LINKED (SKELETON_RULES_REGION + REDDO2D_ATTACHMENT_LINKEDMESH)
@@ -143,11 +144,11 @@ typedef struct
     unsigned char type[REDDO2D_KEY_VALUES];
     unsigned char table[REDDO2D_KEY_VALUES];
     unsigned char place[REDDO2D_KEY_VALUES];
-} SkeletonTimeline;
+} SkeletonTimelineRule;
 // The timeline `timeline`. Then the same timeline of the constraints of the kind `kind`, which have mixes of their own
 // (skeleton_timelines.c)
-const SkeletonTimeline *skeleton_timeline_ruled(unsigned int timeline);
-const SkeletonTimeline *skeleton_constraint_timeline(unsigned int kind, unsigned int timeline);
+const SkeletonTimelineRule *skeleton_timeline_ruled(unsigned int timeline);
+const SkeletonTimelineRule *skeleton_constraint_timeline(unsigned int kind, unsigned int timeline);
 // the verbs of the timelines for the read of a chain, in their order, with their count (skeleton_timelines.c)
 const Reddo2dVerbRow *skeleton_verbs(unsigned int *count);
 // the values of a timeline of an attachment that have a word before them (rulesets/skeleton.rrs)
@@ -195,6 +196,10 @@ void skeleton_key_word_put(VerbaLinea *out, unsigned int record, unsigned int ty
 unsigned int skeleton_value_place(StatementWord word, unsigned int record);
 unsigned int skeleton_skin_list(unsigned int row);
 unsigned int skeleton_skin_key(StatementWord word);
+// the word of the list `list` of a skin, SKELETON_SKIN_BONES or the kind of a constraint plus 1 (skeleton_word.c)
+const char *skeleton_skin_word(unsigned int list);
+// the color 0xaarrggbb of the name `word` into `color`: 1, or 0 for a name of no color (skeleton_word.c)
+int skeleton_color_named(StatementWord word, unsigned int *color);
 // The first word of the list `list`, a SKELETON_LIST_*, in an attachment of the type `type`. Then the list that the
 // line `line` has, REDDO2D_NONE for no list (skeleton_word.c)
 const char *skeleton_list_word(unsigned int type, unsigned int list);

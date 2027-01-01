@@ -7,6 +7,7 @@
 // A project opens in an reddo of its own. A file of the tree opens on the top of the tree. A file outside the tree
 // opens with its folder as the top
 #include "../../includes/reddo/reddo2d/answer.h"
+#include "../../includes/reddo/reddo2d/skeleton_word.h"
 #include "reddo_parts.h"
 #include "reddo_started.h"
 
@@ -86,6 +87,15 @@ static int files_free(const ReddoCfg *args, const char *full)
     return args->asking || !platform_file_size(full, &size) || files_refused(args->reddo, "files-write.already", full);
 }
 
+// a line of a new skeleton onto `out`, after the end of the line before it: the word `word` and `value`
+static void files_line_put(VerbaLinea *out, const char *word, const char *value)
+{
+    mmgr_line_put(out, (out->at != 0u) ? "\n" : "");
+    mmgr_line_put(out, word);
+    mmgr_line_ch(out, ' ');
+    mmgr_line_put(out, value);
+}
+
 // A new skeleton as Spine makes one, with the name `skeleton` and a root bone. Its frames a second are those of Default
 // timeline FPS
 static int files_made(const ReddoCfg *args)
@@ -97,10 +107,18 @@ static int files_made(const ReddoCfg *args)
     }
     char text[LABEL_MAX_LEN];
     VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    mmgr_line_put(&line, "skeleton skeleton\nx -256\ny -256\nsize 512 512\nfps ");
+    // the name of a new skeleton is the word of its first statement
+    files_line_put(&line, skeleton_statement_word(SKELETON_RULES_HEAD), skeleton_statement_word(SKELETON_RULES_HEAD));
+    files_line_put(&line, skeleton_key_word(SKELETON_RULES_HEAD, STATEMENT_NUMBER, SKELETON_HEAD_X), "-256");
+    files_line_put(&line, skeleton_key_word(SKELETON_RULES_HEAD, STATEMENT_NUMBER, SKELETON_HEAD_Y), "-256");
+    files_line_put(&line, skeleton_statement_word(SKELETON_RULES_SIZE), "512 512");
+    files_line_put(&line, skeleton_key_word(SKELETON_RULES_HEAD, STATEMENT_NUMBER, SKELETON_HEAD_FPS), "");
     mmgr_line_decimal(&line, EMBED_CALL(reddo_skeleton_size.value, ReddoSkeletonSizeCfg, .at = REDDO_SKELETON_SIZE_FPS),
                       1u);
-    mmgr_line_put(&line, "\nbone root\nskin default\nend\n");
+    files_line_put(&line, skeleton_statement_word(SKELETON_RULES_BONE), skeleton_word(SKELETON_WORD_ROOT));
+    mmgr_line_ch(&line, '\n');
+    skeleton_default_skin_put(&line);
+    skeleton_end_put(&line);
     const unsigned long long length = mmgr_line_finish(&line);
     return ((length != 0ULL) && platform_file_written(full, text, length))
                ? files_started(args->reddo, full)

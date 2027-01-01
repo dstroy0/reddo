@@ -6,6 +6,7 @@
 
 #include "../../../includes/reddo/reddo2d/edit_mesh.h"
 #include "../../../includes/reddo/reddo2d/skeleton_line.h"
+#include "../../../includes/reddo/reddo2d/skeleton_word.h"
 #include "platform/platform.h"
 #include "text/text.h"
 
@@ -177,8 +178,9 @@ int reddo_skeleton_vertex_text_stated(const ReddoSkeletonVertexTextCfg *args)
     const unsigned int turned = inherits ? REDDO2D_ATTACHMENT_TIMELINES : REDDO2D_ATTACHMENT_WIREFRAME;
     const int on = skeleton->attachments[at].value[turned] != 0.0;
     const Reddo2dEditCfg values = {.transform_read = s_still,
-                                   .key_word = inherits ? "timelines" : "wireframe",
-                                   .value_word = on ? "false" : "true"};
+                                   .key_word =
+                                       skeleton_key_word(SKELETON_RULES_REGION + type, STATEMENT_NUMBER, turned),
+                                   .value_word = statement_truth_word(!on)};
     // the line stops after it starts
     block.text = from;
     block.length = (embed_word)(stop - from);

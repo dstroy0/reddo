@@ -18,6 +18,7 @@
 #include "../../../includes/reddo/reddo2d/mesh_source.h"
 #include "../../../includes/reddo/reddo2d/skeleton.h"
 #include "../../../includes/reddo/reddo2d/skeleton_line.h"
+#include "../../../includes/reddo/reddo2d/skeleton_word.h"
 #include "../../../includes/reddo/reddo2d/statement.h"
 #include "../../../includes/reddo/reddo2d/tree_folder.h"
 #include "../../../includes/reddo/reddo2d/warning.h"

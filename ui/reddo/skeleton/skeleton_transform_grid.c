@@ -5,15 +5,13 @@
 // range of the bones divided by the scale is the width of the range of the target
 #include "skeleton_transform_grid.h"
 
-#include "../../../includes/reddo/reddo2d/statement.h"
+#include "../../../includes/reddo/reddo2d/skeleton_word.h"
 
 #include "verba_scribo/verba_linea.h"
 
 _Static_assert((REDDO2D_PROPERTY_ROTATE == 0u) && (REDDO2D_PROPERTY_SCALE_X == 3u) &&
                    (REDDO2D_PROPERTY_SHEAR_Y == 5u) && (REDDO2D_PROPERTIES == 6u),
                "skeleton_transform_grid.c: the tables go in the order of the properties");
-// the words of the properties in a statement
-static const char *const s_words[REDDO2D_PROPERTIES] = {"rotate", "x", "y", "scaleX", "scaleY", "shearY"};
 // the range of a property that a new wire gets
 static const float s_ranges[REDDO2D_PROPERTIES][2] = {{0.0f, 360.0f}, {0.0f, 100.0f}, {0.0f, 100.0f},
                                                       {0.0f, 1.0f},   {0.0f, 1.0f},   {0.0f, 360.0f}};
@@ -125,9 +123,9 @@ int reddo_skeleton_transform_grid_worded(const ReddoSkeletonTransformGridCfg *ar
                                (double)to[REDDO_SKELETON_GRID_TO_MAX],
                                (double)reddo_skeleton_transform_grid_scale(args)};
     VerbaLinea key = mmgr_line_over(args->key_out, REDDO_SKELETON_GRID_WORD);
-    mmgr_line_put(&key, s_words[args->from]);
+    mmgr_line_put(&key, skeleton_code_word(SKELETON_WORDS_PROPERTY, args->from));
     mmgr_line_ch(&key, '.');
-    mmgr_line_put(&key, s_words[args->to]);
+    mmgr_line_put(&key, skeleton_code_word(SKELETON_WORDS_PROPERTY, args->to));
     (void)mmgr_line_finish(&key);
     VerbaLinea word = mmgr_line_over(args->word_out, REDDO_SKELETON_GRID_WORD);
     for (unsigned int number = 0u; number < 4u; number += 1u)

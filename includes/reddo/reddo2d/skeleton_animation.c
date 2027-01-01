@@ -173,7 +173,7 @@ static unsigned int skeleton_mixes_read(const Reddo2dSkeleton *skeleton, const R
     const Reddo2dConstraint *const constraint =
         every ? EMBED_NULL : &skeleton->constraints[REDDO2D_SKELETON_INDEX(place)];
     const unsigned int kind = every ? REDDO2D_CONSTRAINT_PHYSICS : constraint->kind;
-    const SkeletonTimeline *const mixes = skeleton_constraint_timeline(kind, REDDO2D_TIMELINE_MIX);
+    const SkeletonTimelineRule *const mixes = skeleton_constraint_timeline(kind, REDDO2D_TIMELINE_MIX);
     const unsigned int count = mixes->values;
     if ((chain->arguments == 0u) || (chain->arguments > count))
     {
@@ -285,7 +285,7 @@ static unsigned int skeleton_deform_read(const SkeletonRead *read, const Reddo2d
 }
 
 // The word `word` read as the value `at` of the timeline `rule` into `value`. The answer is REDDO2D_READ, or a refusal
-static unsigned int skeleton_value_read(const SkeletonTimeline *rule, unsigned int at, StatementWord word,
+static unsigned int skeleton_value_read(const SkeletonTimelineRule *rule, unsigned int at, StatementWord word,
                                         double *value)
 {
     unsigned int code = 0u;
@@ -310,7 +310,7 @@ static unsigned int skeleton_value_read(const SkeletonTimeline *rule, unsigned i
 // The words of a chain read by the rule of its timeline into the key. The answer is REDDO2D_READ, or a refusal
 static unsigned int skeleton_values_read(const SkeletonRead *read, const Reddo2dChain *chain, Reddo2dKey *key)
 {
-    const SkeletonTimeline *const rule = skeleton_timeline_ruled(key->timeline);
+    const SkeletonTimelineRule *const rule = skeleton_timeline_ruled(key->timeline);
     const int turn = key->timeline == REDDO2D_TIMELINE_ROTATE;
     // a chain gives no unit, the unit of its timeline, or radians for a turn
     const int unit_fits = (chain->unit == REDDO2D_UNIT_NONE) || (chain->unit == rule->unit) ||
@@ -373,7 +373,7 @@ static unsigned int skeleton_values_read(const SkeletonRead *read, const Reddo2d
 static unsigned int skeleton_key_named(const Reddo2dSkeleton *skeleton, const SkeletonKeyLine *line,
                                        unsigned int timeline, unsigned int *place_out)
 {
-    const SkeletonTimeline *const rule = skeleton_timeline_ruled(timeline);
+    const SkeletonTimelineRule *const rule = skeleton_timeline_ruled(timeline);
     const int constrained = rule->kind == REDDO2D_SKELETON_CONSTRAINT;
     const int every = constrained && (line->kind == REDDO2D_CONSTRAINT_PHYSICS) && (line->name[0] == '\0') &&
                       ((rule->constraints & REDDO2D_SCOPE_BIT(REDDO2D_CONSTRAINT_PHYSICS)) != 0u);
@@ -568,7 +568,7 @@ void skeleton_keys_filled(Reddo2dSkeleton *skeleton, unsigned int place)
     const int event = REDDO2D_SKELETON_KIND(place) == REDDO2D_SKELETON_EVENT;
     const unsigned int kind = event ? 0u : skeleton->constraints[index].kind;
     const double *const from = event ? skeleton->events[index].value : skeleton->constraints[index].value;
-    const SkeletonTimeline *const mixes = skeleton_constraint_timeline(kind, REDDO2D_TIMELINE_MIX);
+    const SkeletonTimelineRule *const mixes = skeleton_constraint_timeline(kind, REDDO2D_TIMELINE_MIX);
     const unsigned int count = event ? REDDO2D_EVENT_VALUES : mixes->values;
     const unsigned int timeline = event ? REDDO2D_TIMELINE_EVENT : REDDO2D_TIMELINE_MIX;
     for (unsigned int at = 0u; at < skeleton->count.keys; at += 1u)

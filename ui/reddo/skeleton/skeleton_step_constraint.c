@@ -6,15 +6,18 @@
 int skeleton_step_constraint_written(const SkeletonStepCfg *args)
 {
     char word[REDDO_CONSTRAINT_WORD_BYTES];
-    const int held = EMBED_CALL(reddo_skeleton_constraint_rule.worded, ReddoSkeletonConstraintRuleCfg,
-                                .rule = args->rule, .value = args->value, .text_out = word);
-    return skeleton_step_line_word_put(&(SkeletonStepCfg){.state = args->state,
-                                                          .owns = args->owns,
-                                                          .key = args->state->editor->key,
-                                                          .line = args->state->constraint->read.line,
-                                                          .key_word = args->rule->word,
-                                                          .word = held ? word : EMBED_NULL,
-                                                          .drag = args->drag});
+    const int held =
+        EMBED_CALL(reddo_skeleton_constraint_rule.worded, ReddoSkeletonConstraintRuleCfg, .rule = args->rule,
+                   .kind = args->state->constraint->read.kind, .value = args->value, .text_out = word);
+    return skeleton_step_line_word_put(
+        &(SkeletonStepCfg){.state = args->state,
+                           .owns = args->owns,
+                           .key = args->state->editor->key,
+                           .line = args->state->constraint->read.line,
+                           .key_word = skeleton_key_word(SKELETON_RULES_IK + args->state->constraint->read.kind,
+                                                         STATEMENT_NUMBER, args->rule->value),
+                           .word = held ? word : EMBED_NULL,
+                           .drag = args->drag});
 }
 
 int skeleton_step_constraint_held_put(const SkeletonStepCfg *args)
@@ -53,13 +56,15 @@ int skeleton_step_constraint_positioned(const SkeletonStepCfg *args)
         VerbaLinea out = mmgr_line_over(word, EMBED_SIZEOF(word));
         statement_value_put(&out, args->value);
         (void)mmgr_line_finish(&out);
-        return skeleton_step_line_word_put(&(SkeletonStepCfg){.state = args->state,
-                                                              .owns = args->owns,
-                                                              .key = args->state->editor->key,
-                                                              .line = args->line,
-                                                              .key_word = "position",
-                                                              .word = word,
-                                                              .drag = args->drag});
+        return skeleton_step_line_word_put(
+            &(SkeletonStepCfg){.state = args->state,
+                               .owns = args->owns,
+                               .key = args->state->editor->key,
+                               .line = args->line,
+                               .key_word = skeleton_key_word(SKELETON_RULES_IK + REDDO2D_CONSTRAINT_PATH,
+                                                             STATEMENT_NUMBER, REDDO2D_PATH_POSITION),
+                               .word = word,
+                               .drag = args->drag});
     }
     if (!skeleton_read_inherit_animates(&(SkeletonReadCfg){.state = args->state}) ||
         (args->constraint >= REDDO2D_CONSTRAINTS))
@@ -284,8 +289,8 @@ int skeleton_step_constraint_pressed_called(const SkeletonStepCfg *args)
         return skeleton_step_constraint_match(&(SkeletonStepCfg){.state = args->state, .owns = args->owns});
     }
     if ((rule->type == REDDO_SKELETON_CONSTRAINT_WORDS) && (args->args->to < REDDO_SKELETON_CONSTRAINT_CHOICES) &&
-        (EMBED_CALL(reddo_skeleton_constraint_rule.words, ReddoSkeletonConstraintRuleCfg, .rule = rule,
-                    .text = 1)[args->args->to] != EMBED_NULL))
+        (EMBED_CALL(reddo_skeleton_constraint_rule.words, ReddoSkeletonConstraintRuleCfg,
+                    .rule = rule)[args->args->to] != EMBED_NULL))
     {
         // the words of the second row of a property come after those of the first
         const unsigned int first =
@@ -420,7 +425,7 @@ int skeleton_step_constraint_pasted_setup(const SkeletonStepCfg *args)
                                    .line = args->state->constraint->read.line,
                                    .key_word = EMBED_CALL(reddo_skeleton_constraint_rule.global_word,
                                                           ReddoSkeletonConstraintRuleCfg, .at = own),
-                                   .word = (on != 0.0) ? "true" : EMBED_NULL,
+                                   .word = (on != 0.0) ? statement_truth_word(1) : EMBED_NULL,
                                    .drag = now_written ? REDDO_TEXT_JOINED : REDDO_TEXT_BEGUN});
         }
     }
@@ -496,7 +501,7 @@ int skeleton_step_constraint_globaled_called(const SkeletonStepCfg *args)
         .key = args->state->editor->key,
         .line = args->owns->constraint->read.line,
         .key_word = EMBED_CALL(reddo_skeleton_constraint_rule.global_word, ReddoSkeletonConstraintRuleCfg, .at = own),
-        .word = on ? EMBED_NULL : "true",
+        .word = on ? EMBED_NULL : statement_truth_word(1),
         .drag = REDDO_TEXT_ALONE});
 }
 

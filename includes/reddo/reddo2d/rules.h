@@ -364,7 +364,7 @@ typedef struct
 } Reddo2dRuleRecord;
 
 // the values of a record at most, which have a default each
-#define REDDO2D_RULE_VALUES 32u
+#define REDDO2D_RULE_VALUES 64u
 
 // A ruleset as the read gives it: its name, its version, and its two tables, each with its count and its room.
 // `layout_columns` and `layout_members` are the counts of its `layout`, 0 for none. `before_name` is the

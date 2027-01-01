@@ -5,10 +5,13 @@
 
 int skeleton_act_files_path_put(const SkeletonActCfg *args)
 {
-    static const char *const s_words[REDDO2D_MEDIA_KINDS] = {"images", "audio"};
+    _Static_assert((SKELETON_HEAD_IMAGES == REDDO2D_MEDIA_IMAGES) && (SKELETON_HEAD_AUDIO == REDDO2D_MEDIA_AUDIO),
+                   "skeleton_act_tree.c: the texts of the head go in the order of the kinds of media");
     Position cursor = {0ULL, 0ULL};
     const int held = EMBED_CALL(reddo_text.cursor, ReddoTextCfg, .key = args->key, .cursor = &cursor);
-    ReddoSkeletonChangeHead change = {.key_word = s_words[args->kind % REDDO2D_MEDIA_KINDS], .word = args->path};
+    ReddoSkeletonChangeHead change = {
+        .key_word = skeleton_key_word(SKELETON_RULES_HEAD, STATEMENT_TEXT, args->kind % REDDO2D_MEDIA_KINDS),
+        .word = args->path};
     skeleton_text_used(&(SkeletonTextCfg){
         .key = args->key, .use = reddo_skeleton_change.head, .setup = 1, .context = &change, .run = &change.run});
     const unsigned int line =

@@ -245,7 +245,7 @@ void reddo2d_skeleton_rested(const Reddo2dSkeletonCfg *args)
         const int own = REDDO2D_SKELETON_KIND(key->target) == REDDO2D_SKELETON_CONSTRAINT;
         const double *const from = ((args->setup != 0) && own) ? skeleton->constraints[index].value
                                                                : skeleton_rules(SKELETON_RULES_IK + kind)->defaults;
-        const SkeletonTimeline *const ruled = skeleton_constraint_timeline(kind, timeline);
+        const SkeletonTimelineRule *const ruled = skeleton_constraint_timeline(kind, timeline);
         for (unsigned int curve = 0u; curve < ruled->curves; curve += 1u)
         {
             // a value of a constraint is far inside the range of a float

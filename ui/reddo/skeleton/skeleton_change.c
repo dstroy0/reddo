@@ -7,7 +7,7 @@
 #include "../../../includes/reddo/reddo2d/dopesheet.h"
 #include "../../../includes/reddo/reddo2d/edit_tree.h"
 #include "../../../includes/reddo/reddo2d/skeleton_line.h"
-#include "../../../includes/reddo/reddo2d/statement.h"
+#include "../../../includes/reddo/reddo2d/skeleton_word.h"
 #include "platform/platform.h"
 #include "skeleton_sorted.h"
 #include "text/text.h"
@@ -299,8 +299,9 @@ void reddo_skeleton_change_layered(const Reddo2dSkeleton *skeleton, void *contex
     const unsigned int lead = change_animation(skeleton, change->lead);
     if (lead != REDDO2D_NONE)
     {
-        change_noded(skeleton, change, change_animation_line, "layered",
-                     (skeleton->animations[lead].layered != 0u) ? EMBED_NULL : "true");
+        change_noded(skeleton, change, change_animation_line,
+                     skeleton_key_word(SKELETON_RULES_ANIMATION, STATEMENT_NUMBER, SKELETON_SEQUENCE_LAYERED),
+                     (skeleton->animations[lead].layered != 0u) ? EMBED_NULL : statement_truth_word(1));
     }
 }
 
@@ -329,6 +330,21 @@ static unsigned int change_export_read(const Reddo2dSkeleton *skeleton, unsigned
     return 0u;
 }
 
+// the key of the property `Export` in the statement of the node `node`, which change_export_read takes
+static const char *change_export_word(const Reddo2dSkeleton *skeleton, unsigned int node)
+{
+    const unsigned int kind = REDDO2D_SKELETON_KIND(node);
+    if (kind == REDDO2D_SKELETON_ANIMATION)
+    {
+        return skeleton_key_word(SKELETON_RULES_ANIMATION, STATEMENT_NUMBER, SKELETON_SEQUENCE_EXPORT);
+    }
+    // a skin has one value
+    return (kind == REDDO2D_SKELETON_SKIN)
+               ? skeleton_key_word(SKELETON_RULES_SKIN, STATEMENT_NUMBER, 0u)
+               : skeleton_key_word(SKELETON_RULES_REGION + skeleton->attachments[REDDO2D_SKELETON_INDEX(node)].type,
+                                   STATEMENT_NUMBER, REDDO2D_ATTACHMENT_EXPORT);
+}
+
 static unsigned int change_export_line(const Reddo2dSkeleton *skeleton, unsigned int node)
 {
     int exports = 0;
@@ -341,7 +357,8 @@ void reddo_skeleton_change_exported(const Reddo2dSkeleton *skeleton, void *conte
     int exports = 0;
     if (change_export_read(skeleton, change->lead, &exports) != 0u)
     {
-        change_noded(skeleton, change, change_export_line, "export", exports ? "false" : EMBED_NULL);
+        change_noded(skeleton, change, change_export_line, change_export_word(skeleton, change->lead),
+                     exports ? statement_truth_word(0) : EMBED_NULL);
     }
 }
 
@@ -506,7 +523,9 @@ void reddo_skeleton_change_word(const Reddo2dSkeleton *skeleton, void *context)
     (void)mmgr_line_finish(&named);
     const char *const shown = (change->attachment != REDDO2D_NONE) ? name : EMBED_NULL;
     const int keyed = change->key_word != EMBED_NULL;
-    change_lined(&change->run, &line, 1u, keyed ? change->key_word : "attachment", keyed ? change->word : shown, 0);
+    change_lined(&change->run, &line, 1u,
+                 keyed ? change->key_word : skeleton_key_word(SKELETON_RULES_SLOT, STATEMENT_NAME, 0u),
+                 keyed ? change->word : shown, 0);
 }
 
 // The statements of the picked records of `change` as one run, where the skeleton has `count` records. `keyed` writes

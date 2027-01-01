@@ -180,13 +180,14 @@ int skeleton_step_image_path_put(const SkeletonStepCfg *args)
     statement_name_put(&line, args->path);
     const int fits = mmgr_line_ok(&line);
     (void)mmgr_line_finish(&line);
-    return fits && skeleton_step_line_word_put(&(SkeletonStepCfg){.state = args->state,
-                                                                  .owns = args->owns,
-                                                                  .key = args->key,
-                                                                  .key_word = "path",
-                                                                  .word = own ? EMBED_NULL : word,
-                                                                  .line = picked->line,
-                                                                  .drag = REDDO_TEXT_ALONE});
+    return fits && skeleton_step_line_word_put(
+                       &(SkeletonStepCfg){.state = args->state,
+                                          .owns = args->owns,
+                                          .key = args->key,
+                                          .key_word = skeleton_key_word(SKELETON_RULES_REGION, STATEMENT_NAME, 0u),
+                                          .word = own ? EMBED_NULL : word,
+                                          .line = picked->line,
+                                          .drag = REDDO_TEXT_ALONE});
 }
 
 int skeleton_step_files_pictured_called(const SkeletonStepCfg *args)

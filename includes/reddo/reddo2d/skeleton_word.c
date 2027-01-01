@@ -91,6 +91,32 @@ unsigned int skeleton_skin_key(StatementWord word)
     return (key != EMBED_NULL) ? skeleton_skin_list((unsigned int)(key - keys.keys)) : REDDO2D_NONE;
 }
 
+const char *skeleton_skin_word(unsigned int list)
+{
+    const SkeletonRules *const ruled = skeleton_rules(SKELETON_RULES_SKIN);
+    for (unsigned int row = 0u; row < ruled->count; row += 1u)
+    {
+        if (skeleton_skin_list(row) == list)
+        {
+            return ruled->keys[row].word;
+        }
+    }
+    return "";
+}
+
+int skeleton_color_named(StatementWord word, unsigned int *color)
+{
+    const unsigned int place = skeleton_value_place(word, SKELETON_RULES_COLOR);
+    if (place == REDDO2D_NONE)
+    {
+        return 0;
+    }
+    // the ruleset has the color as its 8 digits, whose last two are the alpha, and they fit an unsigned int
+    const unsigned int digits = (unsigned int)skeleton_rules(SKELETON_RULES_COLOR)->defaults[place];
+    *color = (digits >> 8u) | (digits << 24u);
+    return 1;
+}
+
 const char *skeleton_list_word(unsigned int type, unsigned int list)
 {
     const char *const word = skeleton_rules(SKELETON_RULES_REGION + type)->list[list];

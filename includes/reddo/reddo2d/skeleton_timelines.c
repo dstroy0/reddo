@@ -17,8 +17,8 @@
 // their bytes
 typedef struct
 {
-    SkeletonTimeline timelines[REDDO2D_TIMELINES];
-    SkeletonTimeline mixes[REDDO2D_CONSTRAINT_KINDS];
+    SkeletonTimelineRule timelines[REDDO2D_TIMELINES];
+    SkeletonTimelineRule mixes[REDDO2D_CONSTRAINT_KINDS];
     Reddo2dVerbRow *verbs;
     unsigned int verbs_count;
 } SkeletonTimelinesCtx;
@@ -78,7 +78,7 @@ static unsigned int timeline_value_place(unsigned int kind, const Reddo2dRule *r
 }
 
 // the record of the timeline `code` of the owner `owner`. Each kind of constraint has mixes of its own
-static SkeletonTimeline *timeline_own(unsigned int owner, unsigned int code)
+static SkeletonTimelineRule *timeline_own(unsigned int owner, unsigned int code)
 {
     const int mixed = (code == REDDO2D_TIMELINE_MIX) && (owner >= SKELETON_RULES_IK);
     return mixed ? &s_lines.mixes[owner - SKELETON_RULES_IK] : &s_lines.timelines[code];
@@ -88,7 +88,7 @@ static SkeletonTimeline *timeline_own(unsigned int owner, unsigned int code)
 // timeline with too many values, or for a value that its constraint does not have
 static int timeline_value_put(const Reddo2dRule *rule, unsigned int owner, unsigned int code)
 {
-    SkeletonTimeline *const timeline = timeline_own(owner, code);
+    SkeletonTimelineRule *const timeline = timeline_own(owner, code);
     const int constrained = owner >= SKELETON_RULES_IK;
     const unsigned int place = constrained ? timeline_value_place(owner - SKELETON_RULES_IK, rule) : 0u;
     if ((timeline->values == REDDO2D_KEY_VALUES) || (place == REDDO2D_NONE))
@@ -113,7 +113,7 @@ static int timeline_begun(const Reddo2dRules *rules, const Reddo2dRule *rule, un
     {
         return 0;
     }
-    SkeletonTimeline *const timeline = &s_lines.timelines[*code];
+    SkeletonTimelineRule *const timeline = &s_lines.timelines[*code];
     const int constrained = owner >= SKELETON_RULES_IK;
     // a mix has a row in each kind of constraint, and a write has the word of the first one
     timeline->word = (timeline->kind == 0u) ? rule->member : timeline->word;
@@ -121,7 +121,7 @@ static int timeline_begun(const Reddo2dRules *rules, const Reddo2dRule *rule, un
                      : (owner == SKELETON_RULES_SLOT) ? REDDO2D_SKELETON_SLOT
                                                       : REDDO2D_SKELETON_BONE;
     timeline->constraints |= constrained ? (1u << (owner - SKELETON_RULES_IK)) : 0u;
-    SkeletonTimeline *const own = timeline_own(owner, *code);
+    SkeletonTimelineRule *const own = timeline_own(owner, *code);
     own->curves = rule->curves;
     own->values = 0u;
     return timeline_verb_put(rule->member, *code);
@@ -206,13 +206,13 @@ int skeleton_timelines_laid(const Reddo2dRules *rules)
     return whole;
 }
 
-const SkeletonTimeline *skeleton_timeline_ruled(unsigned int timeline)
+const SkeletonTimelineRule *skeleton_timeline_ruled(unsigned int timeline)
 {
     (void)skeleton_rules_ready();
     return &s_lines.timelines[timeline];
 }
 
-const SkeletonTimeline *skeleton_constraint_timeline(unsigned int kind, unsigned int timeline)
+const SkeletonTimelineRule *skeleton_constraint_timeline(unsigned int kind, unsigned int timeline)
 {
     (void)skeleton_rules_ready();
     return timeline_own(SKELETON_RULES_IK + kind, timeline);
@@ -227,7 +227,7 @@ const Reddo2dVerbRow *skeleton_verbs(unsigned int *count)
 
 void skeleton_timeline_put(VerbaLinea *out, unsigned int timeline)
 {
-    const SkeletonTimeline *const own = skeleton_timeline_ruled(timeline);
+    const SkeletonTimelineRule *const own = skeleton_timeline_ruled(timeline);
     mmgr_line_put(out, (own->word != EMBED_NULL) ? own->word : "");
     mmgr_line_ch(out, '(');
     if (own->unit != REDDO2D_UNIT_NONE)

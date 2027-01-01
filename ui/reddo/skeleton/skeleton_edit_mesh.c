@@ -3,9 +3,10 @@
 // skeleton_edit_mesh.c: the edits of the vertices, the meshes and their weights
 #include "skeleton_edit.h"
 
-// the keys of the statement of a path that Closed and Constant Speed turn, in the order of REDDO_SKELETON_SHAPE_*
-static const char *const s_shape_keys[REDDO_SKELETON_SHAPE_KEYS] = {"closed", "constantSpeed", "inverse", "convex"};
-
+// the values of a path and of a clip that a check turns, and the type of their attachment, in the order of
+// REDDO_SKELETON_SHAPE_*
+static const unsigned int s_shape_types[REDDO_SKELETON_SHAPE_KEYS] = {
+    REDDO2D_ATTACHMENT_PATH, REDDO2D_ATTACHMENT_PATH, REDDO2D_ATTACHMENT_CLIPPING, REDDO2D_ATTACHMENT_CLIPPING};
 static const unsigned int s_shape_values[REDDO_SKELETON_SHAPE_KEYS] = {
     REDDO2D_ATTACHMENT_CLOSED, REDDO2D_ATTACHMENT_CONSTANT_SPEED, REDDO2D_ATTACHMENT_INVERSE,
     REDDO2D_ATTACHMENT_CONVEX};
@@ -57,8 +58,9 @@ void skeleton_edit_vertices_keyed_put(const SkeletonEditCfg *args)
     {
         return;
     }
-    const Reddo2dEditCfg head = {.key_word = s_shape_keys[args->key_u32],
-                                 .value_word = (args->on != 0) ? "true" : "false"};
+    const Reddo2dEditCfg head = {.key_word = skeleton_key_word(SKELETON_RULES_REGION + s_shape_types[args->key_u32],
+                                                               STATEMENT_NUMBER, s_shape_values[args->key_u32]),
+                                 .value_word = statement_truth_word(args->on != 0)};
     if (!EMBED_CALL(reddo_skeleton_vertex_text.put, ReddoSkeletonVertexTextCfg, .read = args->read_read,
                     .skeleton_read = args->skeleton, .vertices_read = args->made_read, .line = args->line,
                     .head = reddo2d_edit.attachment_keyed, .values_read = &head, .write_out = args->owns->vertex_write))

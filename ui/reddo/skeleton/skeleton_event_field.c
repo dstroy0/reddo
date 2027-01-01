@@ -4,7 +4,7 @@
 #include "skeleton_event_field.h"
 
 #include "../../../includes/reddo/reddo2d/dopesheet.h"
-#include "../../../includes/reddo/reddo2d/statement.h"
+#include "../../../includes/reddo/reddo2d/skeleton_word.h"
 #include "base/arith/arith.h"
 #include "skeleton_number.h"
 
@@ -19,11 +19,6 @@ static const unsigned int s_event_amounts[REDDO_SKELETON_EVENT_FIELDS] = {
     [REDDO_SKELETON_EVENT_INTEGER] = REDDO2D_EVENT_INT,   [REDDO_SKELETON_EVENT_FLOAT] = REDDO2D_EVENT_FLOAT,
     [REDDO_SKELETON_EVENT_STRING] = REDDO2D_EVENT_VALUES, [REDDO_SKELETON_EVENT_AUDIO] = REDDO2D_EVENT_VALUES,
     [REDDO_SKELETON_EVENT_VOLUME] = REDDO2D_EVENT_VOLUME, [REDDO_SKELETON_EVENT_BALANCE] = REDDO2D_EVENT_BALANCE};
-// the key of each field in the statement of an event
-static const char *const s_event_words[REDDO_SKELETON_EVENT_FIELDS] = {
-    [REDDO_SKELETON_EVENT_INTEGER] = "int",   [REDDO_SKELETON_EVENT_FLOAT] = "float",
-    [REDDO_SKELETON_EVENT_STRING] = "string", [REDDO_SKELETON_EVENT_AUDIO] = "audio",
-    [REDDO_SKELETON_EVENT_VOLUME] = "volume", [REDDO_SKELETON_EVENT_BALANCE] = "balance"};
 // the least value, the greatest value, the default and a step of each number
 static const double s_event_bounds[REDDO2D_EVENT_VALUES][4] = {
     [REDDO2D_EVENT_INT] = {-EVENT_WHOLE, EVENT_WHOLE, 0.0, 1.0},
@@ -148,5 +143,8 @@ const char *reddo_skeleton_event_field_word(const ReddoSkeletonEventFieldCfg *ar
 
 const char *reddo_skeleton_event_field_key(const ReddoSkeletonEventFieldCfg *args)
 {
-    return s_event_words[args->field];
+    const unsigned int value = s_event_amounts[args->field];
+    const unsigned int text = (args->field == REDDO_SKELETON_EVENT_AUDIO) ? REDDO2D_EVENT_AUDIO : REDDO2D_EVENT_STRING;
+    return (value < REDDO2D_EVENT_VALUES) ? skeleton_key_word(SKELETON_RULES_EVENT, STATEMENT_NUMBER, value)
+                                          : skeleton_key_word(SKELETON_RULES_EVENT, STATEMENT_TEXT, text);
 }

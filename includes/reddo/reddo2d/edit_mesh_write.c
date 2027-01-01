@@ -50,11 +50,11 @@ static int mesh_words_put(const Reddo2dEditCfg *args, unsigned int at, unsigned 
     return 1;
 }
 
-// the word of the value `place` of an attachment onto `out`, with a blank before it
-static void mesh_key_put(VerbaLinea *out, unsigned int place)
+// the word of the value `place` of an attachment of the type `type` onto `out`, with a blank before it
+static void mesh_key_put(VerbaLinea *out, unsigned int type, unsigned int place)
 {
     mmgr_line_ch(out, ' ');
-    mmgr_line_put(out, skeleton_key_word(SKELETON_RULES_ATTACHMENT, STATEMENT_NUMBER, place));
+    mmgr_line_put(out, skeleton_key_word(SKELETON_RULES_REGION + type, STATEMENT_NUMBER, place));
 }
 
 // 1 where the statement of the attachment gives the width and the height `size`, as a write rounds them
@@ -79,9 +79,9 @@ void edit_mesh_statement_put(const Reddo2dEditCfg *args, unsigned int at, const 
     if (!given)
     {
         // the size of an image is far inside the range of a float
-        mesh_key_put(args->out, REDDO2D_ATTACHMENT_WIDTH);
+        mesh_key_put(args->out, REDDO2D_ATTACHMENT_MESH, REDDO2D_ATTACHMENT_WIDTH);
         edit_number_put(args->out, (float)size[0], EDIT_PLACE);
-        mesh_key_put(args->out, REDDO2D_ATTACHMENT_HEIGHT);
+        mesh_key_put(args->out, REDDO2D_ATTACHMENT_MESH, REDDO2D_ATTACHMENT_HEIGHT);
         edit_number_put(args->out, (float)size[1], EDIT_PLACE);
     }
 }
@@ -96,8 +96,9 @@ unsigned int edit_mesh_line_at(const Reddo2dEditCfg *args, unsigned int number)
     return at;
 }
 
-// The transform `value` onto `out`, from its value `first` on. A value that is the default of its key stays out
-static void mesh_transform_put(const Reddo2dEditCfg *args, const double *value, unsigned int first)
+// The transform `value` of an attachment of the type `type` onto `out`, from its value `first` on. A value that is the
+// default of its key stays out
+static void mesh_transform_put(const Reddo2dEditCfg *args, unsigned int type, const double *value, unsigned int first)
 {
     const double *const defaults = skeleton_rules(SKELETON_RULES_ATTACHMENT)->defaults;
     static const double s_rounds[EDIT_MESH_VALUES] = {EDIT_PLACE, EDIT_PLACE, EDIT_PLACE, EDIT_WEIGHT, EDIT_WEIGHT};
@@ -106,7 +107,7 @@ static void mesh_transform_put(const Reddo2dEditCfg *args, const double *value, 
         const double off = (value[key] - defaults[key]) * s_rounds[key];
         if ((off >= 0.5) || (off <= -0.5))
         {
-            mesh_key_put(args->out, key);
+            mesh_key_put(args->out, type, key);
             // the transform of a region is far inside the range of a float
             edit_number_put(args->out, (float)value[key], s_rounds[key]);
         }
@@ -122,7 +123,7 @@ int reddo2d_edit_mesh_transformed(const Reddo2dEditCfg *args)
     {
         return 0;
     }
-    mesh_transform_put(args, value, 2u);
+    mesh_transform_put(args, REDDO2D_ATTACHMENT_MESH, value, 2u);
     return mmgr_line_ok(args->out) ? 1 : 0;
 }
 
@@ -135,7 +136,7 @@ static void mesh_region_put(const Reddo2dEditCfg *args, unsigned int at, const d
     const unsigned int cut = MESH_CUT_HULL | (mesh_size_given(args, image) ? MESH_CUT_SIZE : 0u);
     // the read took each statement of the text, and so its words split
     (void)mesh_words_put(args, at, REDDO2D_ATTACHMENT_REGION, cut);
-    mesh_transform_put(args, value, 0u);
+    mesh_transform_put(args, REDDO2D_ATTACHMENT_REGION, value, 0u);
     mmgr_line_ch(args->out, '\n');
 }
 
@@ -174,7 +175,7 @@ static void mesh_block_put(const Reddo2dEditCfg *args, unsigned int at)
     // a float widens to a double with no loss
     const double size[2] = {(double)mesh->width, (double)mesh->height};
     edit_mesh_statement_put(args, at, size);
-    mesh_key_put(out, REDDO2D_ATTACHMENT_HULL);
+    mesh_key_put(out, REDDO2D_ATTACHMENT_MESH, REDDO2D_ATTACHMENT_HULL);
     mmgr_line_ch(out, ' ');
     mmgr_line_decimal(out, mesh->hull, 1u);
     for (unsigned int number = 0u; number < (2u * mesh->set.vertices); number += 1u)

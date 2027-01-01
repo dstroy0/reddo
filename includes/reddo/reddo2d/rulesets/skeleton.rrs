@@ -201,6 +201,43 @@ row from from number
 row to to number
 row direction direction word default forward
 
+# The colors of Spine that a tag in a name has by their words, as `[RED]`. No line of a file begins with one
+record color at color
+row BLACK BLACK color default 000000ff
+row BLUE BLUE color default 0000ffff
+row BROWN BROWN color default 8b4513ff
+row CHARTREUSE CHARTREUSE color default 7fff00ff
+row CLEAR CLEAR color default 00000000
+row CORAL CORAL color default ff7f50ff
+row CYAN CYAN color default 00ffffff
+row DARK_GRAY DARK_GRAY color default 3f3f3fff
+row FIREBRICK FIREBRICK color default b22222ff
+row FOREST FOREST color default 228b22ff
+row GOLD GOLD color default ffd700ff
+row GOLDENROD GOLDENROD color default daa520ff
+row GRAY GRAY color default 7f7f7fff
+row GREEN GREEN color default 00ff00ff
+row LIGHT_GRAY LIGHT_GRAY color default bfbfbfff
+row LIME LIME color default 32cd32ff
+row MAGENTA MAGENTA color default ff00ffff
+row MAROON MAROON color default b03060ff
+row NAVY NAVY color default 00007fff
+row OLIVE OLIVE color default 6b8e23ff
+row ORANGE ORANGE color default ffa500ff
+row PINK PINK color default ff69b4ff
+row PURPLE PURPLE color default a020f0ff
+row RED RED color default ff0000ff
+row ROYAL ROYAL color default 4169e1ff
+row SALMON SALMON color default fa8072ff
+row SCARLET SCARLET color default ff341cff
+row SKY SKY color default 87ceebff
+row SLATE SLATE color default 708090ff
+row TAN TAN color default d2b48cff
+row TEAL TEAL color default 007f7fff
+row VIOLET VIOLET color default ee82eeff
+row WHITE WHITE color default ffffffff
+row YELLOW YELLOW color default ffff00ff
+
 # a PSD file that the skeleton has images from, with the settings of its import
 record psd at psd
 row scale scale number default 1
@@ -647,8 +684,9 @@ code strings 19
 code end 20
 code time 21
 code order 22
-code timelines 23
-code units 24
+code color 23
+code timelines 24
+code units 25
 
 # The number of the key of each list
 record words at list

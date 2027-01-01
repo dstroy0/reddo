@@ -681,11 +681,12 @@ void reddo_skeleton_bone_color_opened(const ReddoSkeletonEditorCfg *args)
 int reddo_skeleton_bone_color_iconed(const ReddoSkeletonEditorCfg *args)
 {
     s_color.pane = REDDO_SKELETON_BONE_PANE_NONE;
-    return skeleton_step_bone_key_put(&(SkeletonStepCfg){.state = &s_state,
-                                                         .owns = &s_own,
-                                                         .key_word = "icon",
-                                                         .word = (args->name[0] != '\0') ? args->name : EMBED_NULL,
-                                                         .drag = REDDO_TEXT_ALONE});
+    return skeleton_step_bone_key_put(
+        &(SkeletonStepCfg){.state = &s_state,
+                           .owns = &s_own,
+                           .key_word = skeleton_key_word(SKELETON_RULES_BONE, STATEMENT_NAME, 0u),
+                           .word = (args->name[0] != '\0') ? args->name : EMBED_NULL,
+                           .drag = REDDO_TEXT_ALONE});
 }
 
 void reddo_skeleton_bone_color_pressed(const ReddoSkeletonEditorCfg *args)

@@ -81,20 +81,18 @@ typedef struct ReddoSkeletonConstraintRuleCfg ReddoSkeletonConstraintRuleCfg;
 #define REDDO_CONSTRAINT_WORD_BYTES 24u
 
 // A row: its label, its type, and the place of its value among those of the constraint. A name and a button have a code
-// there. Then come its key in the statement, and its scale from the text to the show. The bounds and a step follow, on
-// show, then its default in the text. Last come its timeline, REDDO2D_NONE for none, and the bits of what is special to
-// it
+// there. Then come its scale from the text to the show, its bounds and a step, on show. Last come its timeline,
+// REDDO2D_NONE for none, and the bits of what is special to it. The ruleset of the skeleton has its key in the
+// statement and its default (skeleton_word.h)
 typedef struct
 {
     const char *label;
     unsigned int type;
     unsigned int value;
-    const char *word;
     double scale;
     double least;
     double most;
     double step;
-    double rest;
     unsigned int timeline;
     unsigned int flags;
 } ReddoSkeletonConstraintRule;
@@ -183,12 +181,12 @@ double reddo_skeleton_constraint_rule_bounded(const ReddoSkeletonConstraintRuleC
 int reddo_skeleton_constraint_rule_locked(const ReddoSkeletonConstraintRuleCfg *args);
 // the state of the key button of `rule`, one of REDDO_SKELETON_EDITOR_KEY_*. `changed` has the timelines with a change
 unsigned int reddo_skeleton_constraint_rule_state(const ReddoSkeletonConstraintRuleCfg *args);
-// the words on show of the choice `rule`, or those of the text where `text` is 1
+// the words on show of the choice `rule`
 const char *const *reddo_skeleton_constraint_rule_words(const ReddoSkeletonConstraintRuleCfg *args);
 // 1 where `rule` has a value of the constraint
 int reddo_skeleton_constraint_rule_valued(const ReddoSkeletonConstraintRuleCfg *args);
-// The word of `value` in the statement into `text_out`, REDDO_CONSTRAINT_WORD_BYTES bytes. 0 where the statement leaves
-// the value out, as it is the default of `rule`
+// The word of `value` in the statement of a constraint of the kind `kind` into `text_out`, REDDO_CONSTRAINT_WORD_BYTES
+// bytes. 0 where the statement leaves the value out, as it is the default of `rule`
 int reddo_skeleton_constraint_rule_worded(const ReddoSkeletonConstraintRuleCfg *args);
 // The value of each rule of `rules_read` into `values_out`, with `value` at the rule `at` and, with `links` 1, at each
 // weight. The answer has a bit for each rule that the statement takes. A mix of y that the statement leaves out follows
@@ -231,7 +229,6 @@ struct ReddoSkeletonConstraintRuleCfg
     unsigned int at;
     int animates;
     int setup;
-    int text;
     int links;
     double value;
     const ReddoSkeletonConstraintRule **rules_out;

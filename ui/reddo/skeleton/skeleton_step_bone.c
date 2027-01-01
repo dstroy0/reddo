@@ -204,12 +204,14 @@ int skeleton_step_color_put(const SkeletonStepCfg *args)
     char digits[REDDO_SKELETON_FIELD_BYTES];
     EMBED_CALL(reddo_skeleton_color.digits, ReddoSkeletonColorCfg, .color = (args->color << 8u) | 0xffu,
                .count = COLOR_DIGITS_ALPHA, .text_out = digits);
-    // the gray of Spine is the default, and has no key
-    return skeleton_step_bone_key_put(&(SkeletonStepCfg){.state = args->state,
-                                                         .owns = args->owns,
-                                                         .key_word = "color",
-                                                         .word = (args->color == 0x989898u) ? EMBED_NULL : digits,
-                                                         .drag = args->drag});
+    // the default color has no key
+    const unsigned int plain = (unsigned int)skeleton_rules(SKELETON_RULES_BONE)->defaults[REDDO2D_BONE_COLOR];
+    return skeleton_step_bone_key_put(
+        &(SkeletonStepCfg){.state = args->state,
+                           .owns = args->owns,
+                           .key_word = skeleton_key_word(SKELETON_RULES_BONE, STATEMENT_NUMBER, REDDO2D_BONE_COLOR),
+                           .word = (((args->color << 8u) | 0xffu) == plain) ? EMBED_NULL : digits,
+                           .drag = args->drag});
 }
 
 int skeleton_step_bone_color_typed(const SkeletonStepCfg *args)
@@ -251,11 +253,13 @@ static int bone_icon_dragged(const SkeletonStepCfg *args)
     args->owns->color->given = now;
     char text[REDDO_SKELETON_FIELD_BYTES];
     EMBED_CALL(reddo_skeleton_number.put, ReddoSkeletonNumberCfg, .number = now, .places = 100.0, .text_out = text);
+    const unsigned int place = turns ? REDDO2D_BONE_ICON_ROTATION : REDDO2D_BONE_ICON_SIZE;
+    const int plain = (double)now == skeleton_rules(SKELETON_RULES_BONE)->defaults[place];
     const int changed = skeleton_step_bone_key_put(
         &(SkeletonStepCfg){.state = args->state,
                            .owns = args->owns,
-                           .key_word = turns ? "iconRotation" : "iconSize",
-                           .word = (now == (turns ? 0.0f : 1.0f)) ? EMBED_NULL : text,
+                           .key_word = skeleton_key_word(SKELETON_RULES_BONE, STATEMENT_NUMBER, place),
+                           .word = plain ? EMBED_NULL : text,
                            .drag = args->owns->color->written ? REDDO_TEXT_JOINED : REDDO_TEXT_BEGUN});
     args->owns->color->written = args->owns->color->written || changed;
     return changed;
@@ -325,16 +329,18 @@ int skeleton_step_bone_keys_turned_called(const SkeletonStepCfg *args)
     const int inherits = args->args->at < REDDO_SKELETON_BONE_CHECKS;
     if (!inherits)
     {
-        // Name is off and Select is on by default
-        const int name = args->args->at == REDDO_SKELETON_BONE_NAME;
-        const char *const word = name ? (on ? "true" : EMBED_NULL) : (on ? EMBED_NULL : "false");
-        return skeleton_step_bone_key_put(&(SkeletonStepCfg){.state = args->state,
-                                                             .owns = args->owns,
-                                                             .key_word = name ? "name" : "select",
-                                                             .word = word,
-                                                             .drag = REDDO_TEXT_ALONE});
+        const unsigned int place =
+            (args->args->at == REDDO_SKELETON_BONE_NAME) ? REDDO2D_BONE_NAME : REDDO2D_BONE_SELECT;
+        const int plain = on == (skeleton_rules(SKELETON_RULES_BONE)->defaults[place] != 0.0);
+        return skeleton_step_bone_key_put(
+            &(SkeletonStepCfg){.state = args->state,
+                               .owns = args->owns,
+                               .key_word = skeleton_key_word(SKELETON_RULES_BONE, STATEMENT_NUMBER, place),
+                               .word = plain ? EMBED_NULL : statement_truth_word(on),
+                               .drag = REDDO_TEXT_ALONE});
     }
-    ReddoSkeletonChangeKeys write = {.key_word = "inherit"};
+    ReddoSkeletonChangeKeys write = {
+        .key_word = skeleton_key_word(SKELETON_RULES_BONE, STATEMENT_NUMBER, REDDO2D_BONE_INHERIT)};
     skeleton_edit_bone_keys_picked(&(SkeletonEditCfg){
         .state = args->state, .owns = args->owns, .write_out = &write, .lead = lead, .inherits = inherits});
     const unsigned int check = s_checks[args->args->at];

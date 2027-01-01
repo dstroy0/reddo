@@ -1,41 +1,21 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeletonview_name.c: a name with the color tags of Spine. A tag stands in brackets inside the name, and the view
-// draws the text after it in its color. `[RED]` names a color of the table, in large letters. `[#RRGGBB]` and
+// draws the text after it in its color. `[RED]` names a color of the ruleset, in large letters. `[#RRGGBB]` and
 // `[#RRGGBBAA]` give a color as digits. `[]` goes back to the color before the last tag, and tags nest.
 //
 // `[[` shows one bracket. A bracket that begins no tag shows as it is, and so does its text. The tags are a part of the
 // name in the file, and only the view leaves them out
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/reddo2d/skeleton_word.h"
 #include "../../../includes/reddo/reddo2d/svg.h"
 #include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 
-// the bytes of the longest name of a color with its end, and the tags that nest at most
-#define NAME_COLOR_BYTES 12u
+// the tags that nest at most
 #define NAME_NEST 8u
-
-// a color of Spine, its name 0 after its end
-typedef struct
-{
-    char name[NAME_COLOR_BYTES];
-    Color color;
-} NameColor;
-
-// the colors in the order of their names
-static const NameColor s_name_colors[] = {
-    {"BLACK", 0xff000000u},     {"BLUE", 0xff0000ffu},   {"BROWN", 0xff8b4513u},      {"CHARTREUSE", 0xff7fff00u},
-    {"CLEAR", 0x00000000u},     {"CORAL", 0xffff7f50u},  {"CYAN", 0xff00ffffu},       {"DARK_GRAY", 0xff3f3f3fu},
-    {"FIREBRICK", 0xffb22222u}, {"FOREST", 0xff228b22u}, {"GOLD", 0xffffd700u},       {"GOLDENROD", 0xffdaa520u},
-    {"GRAY", 0xff7f7f7fu},      {"GREEN", 0xff00ff00u},  {"LIGHT_GRAY", 0xffbfbfbfu}, {"LIME", 0xff32cd32u},
-    {"MAGENTA", 0xffff00ffu},   {"MAROON", 0xffb03060u}, {"NAVY", 0xff00007fu},       {"OLIVE", 0xff6b8e23u},
-    {"ORANGE", 0xffffa500u},    {"PINK", 0xffff69b4u},   {"PURPLE", 0xffa020f0u},     {"RED", 0xffff0000u},
-    {"ROYAL", 0xff4169e1u},     {"SALMON", 0xfffa8072u}, {"SCARLET", 0xffff341cu},    {"SKY", 0xff87ceebu},
-    {"SLATE", 0xff708090u},     {"TAN", 0xffd2b48cu},    {"TEAL", 0xff007f7fu},       {"VIOLET", 0xffee82eeu},
-    {"WHITE", 0xffffffffu},     {"YELLOW", 0xffffff00u}};
-#define NAME_COLORS ((unsigned int)(EMBED_SIZEOF(s_name_colors) / EMBED_SIZEOF(s_name_colors[0])))
 
 // The color that the `length` bytes `tag` between two brackets name, into `color`. 1, or 0 for a tag that names none
 static int name_colored(const char *tag, unsigned int length, Color *color)
@@ -47,29 +27,10 @@ static int name_colored(const char *tag, unsigned int length, Color *color)
                                     .piece = {.at = 0u, .end_at = length, .length = length},
                                     .color_out = color) == REDDO2D_READ);
     }
-    if (length >= NAME_COLOR_BYTES)
-    {
-        return 0;
-    }
-    char key[NAME_COLOR_BYTES] = {0};
-    memor.cpy(&(MemoriaCfg){.dst = key, .src = tag, .bytes = length});
-    unsigned int low = 0u;
-    unsigned int high = NAME_COLORS;
-    while (low < high)
-    {
-        const unsigned int middle = low + ((high - low) / 2u);
-        // the order of two names is -1, 0 or 1, which an int holds
-        const int order = (int)EMBED_CALL(memor.cmp, MemoriaCfg, .src = s_name_colors[middle].name, .other = key,
-                                          .bytes = NAME_COLOR_BYTES);
-        if (order == 0)
-        {
-            *color = s_name_colors[middle].color;
-            return 1;
-        }
-        low = (order < 0) ? (middle + 1u) : low;
-        high = (order < 0) ? high : middle;
-    }
-    return 0;
+    unsigned int named = 0u;
+    const int found = skeleton_color_named((StatementWord){.text = tag, .length = length}, &named);
+    *color = found ? named : *color;
+    return found;
 }
 
 // the bytes `text` put after the parts of `runs` in `color`. No bytes put nothing

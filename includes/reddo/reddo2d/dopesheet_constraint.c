@@ -59,7 +59,7 @@ static int dopesheet_constraint_hit(const Reddo2dDopesheetCfg *args, const Reddo
 // the statement of the key of the constraint of the put
 static int dopesheet_constraint_put(const Reddo2dDopesheetCfg *args, VerbaLinea *out, unsigned int *lines)
 {
-    const SkeletonTimeline *const timeline = skeleton_constraint_timeline(constraint_kind(args), args->timeline);
+    const SkeletonTimelineRule *const timeline = skeleton_constraint_timeline(constraint_kind(args), args->timeline);
     const unsigned int count = timeline->values;
     const int every = REDDO2D_SKELETON_KIND(constraint_target(args)) == REDDO2D_SKELETON_EVERY;
     if (every)

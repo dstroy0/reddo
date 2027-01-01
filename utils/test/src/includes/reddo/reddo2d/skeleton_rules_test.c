@@ -152,7 +152,7 @@ static const char *const s_statements[SKELETON_RULES] = {
     "bone",       "slot",        "ik",         "transform",  "path",       "physics",    "slider",     "event",
     "event",      "skin",        "tag",        "shape",      "attachment", "attachment", "attachment", "attachment",
     "attachment", "attachment",  "attachment", "attachment", "psd",        "skeleton",   "size",       "layout",
-    "animation",  "placeholder", "strings",    "end",        "time",       "order"};
+    "animation",  "placeholder", "strings",    "end",        "time",       "order",      "color"};
 // the lists of each type of an attachment, as bits of the SKELETON_LIST_*
 static const unsigned int s_lists[REDDO2D_ATTACHMENT_PLACEHOLDER] = {0u, 0x30u, 0u, 0x30u, 0x37u, 0u, 0x38u};
 static const StatementKey s_tag_keys[] = {{"from", 0u, STATEMENT_NUMBER, 0u},
@@ -246,10 +246,10 @@ static const char *const s_timeline[] = {
     "sheary", "inherit",   "attachment", "rgba",       "rgb",      "alpha",   "rgba2",  "rgb2",  "draworder",
     "mix",    "position",  "spacing",    "inertia",    "strength", "damping", "mass",   "wind",  "gravity",
     "reset",  "time",      "deform",     "sequence",   "event",    "folder"};
-static const char *const s_record[] = {
-    "bone",        "slot",    "ik",    "transform",  "path",  "physics",   "slider", "event",  "keyed",
-    "skin",        "tag",     "paint", "attachment", "psd",   "head",      "size",   "layout", "animation",
-    "placeholder", "strings", "end",   "time",       "order", "timelines", "units"};
+static const char *const s_record[] = {"bone",  "slot",  "ik",     "transform", "path",        "physics",    "slider",
+                                       "event", "keyed", "skin",   "tag",       "paint",       "attachment", "psd",
+                                       "head",  "size",  "layout", "animation", "placeholder", "strings",    "end",
+                                       "time",  "order", "color",  "timelines", "units"};
 static const char *const s_list[] = {"uvs", "triangles", "edges", "lengths", "bind", "vertices"};
 static const char *const s_order[] = {"bone",    "slot",   "ik",         "transform", "path",
                                       "physics", "slider", "attachment", "deform",    "timeline"};
@@ -390,6 +390,31 @@ static void defaults_checked(const double *value, const double *expected, unsign
     check_that(fits, what);
 }
 
+// the skeleton `text` of `length` bytes read: its answer, with the count of its keys that turn a bone in `turns`
+static unsigned int turned(const char *text, unsigned int length, unsigned int *turns)
+{
+    static double s_cell[8192];
+    Reddo2dSkeletonCounts counts;
+    Reddo2dSkeleton skeleton;
+    unsigned int line = 0u;
+    *turns = 0u;
+    unsigned int answer =
+        EMBED_CALL(reddo2d_skeleton.counted, Reddo2dSkeletonCfg, .text = text, .length = length, .counts_out = &counts);
+    if ((answer != REDDO2D_READ) ||
+        (EMBED_CALL(reddo2d_skeleton.bytes, Reddo2dSkeletonCfg, .counts = &counts) > EMBED_SIZEOF(s_cell)))
+    {
+        return REDDO2D_NO_CELL;
+    }
+    EMBED_CALL(reddo2d_skeleton.laid, Reddo2dSkeletonCfg, .counts = &counts, .cell = s_cell, .skeleton = &skeleton);
+    answer = EMBED_CALL(reddo2d_skeleton.read, Reddo2dSkeletonCfg, .text = text, .length = length,
+                        .skeleton = &skeleton, .owner = g_view_owner, .line_out = &line);
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < skeleton.count.keys); at += 1u)
+    {
+        *turns += (skeleton.keys[at].timeline == REDDO2D_TIMELINE_ROTATE) && (skeleton.keys[at].value[0] == 10.0);
+    }
+    return answer;
+}
+
 // the first word of the line of each record, and the lists of each type of an attachment
 static void statements_checked(void)
 {
@@ -410,6 +435,15 @@ static void statements_checked(void)
         }
     }
     check_that(fits, "the lists of each type of an attachment");
+    unsigned int color = 0u;
+    check_that(skeleton_color_named((StatementWord){"CORAL]", 5u}, &color) && (color == 0xffff7f50u),
+               "a color has its name and its bits in the ruleset");
+    check_that(!skeleton_color_named((StatementWord){"coral", 5u}, &color) && (color == 0xffff7f50u),
+               "a name of no color leaves the color");
+    static const char s_line[] = "skeleton a\nbone b\ncolor RED 102030ff\n";
+    unsigned int turns = 0u;
+    check_that(turned(s_line, (unsigned int)(EMBED_SIZEOF(s_line) - 1u), &turns) == REDDO2D_UNKNOWN,
+               "a color is no statement of a skeleton");
     keys_checked(SKELETON_RULES_HEAD, STATEMENT_KEYS(s_head_keys), "the keys of the head");
     keys_checked(SKELETON_RULES_LAYOUT, STATEMENT_KEYS(s_layout_keys), "the keys of a layout");
     keys_checked(SKELETON_RULES_ANIMATION, STATEMENT_KEYS(s_animation_keys), "the keys of an animation");
@@ -496,7 +530,7 @@ static void timelines_checked(void)
     for (unsigned int timeline = 0u; timeline < REDDO2D_TIMELINE_EVENT; timeline += 1u)
     {
         const CheckTimeline *const own = &s_timelines[timeline];
-        const SkeletonTimeline *const ruled = skeleton_timeline_ruled(timeline);
+        const SkeletonTimelineRule *const ruled = skeleton_timeline_ruled(timeline);
         const int mixed = timeline == REDDO2D_TIMELINE_MIX;
         fits = fits && (ruled->kind == own->kind) && (ruled->constraints == own->constraints) &&
                (ruled->unit == own->unit) && same(ruled->word, s_timeline[timeline]) &&
@@ -506,7 +540,7 @@ static void timelines_checked(void)
     fits = 1;
     for (unsigned int kind = 0u; kind < REDDO2D_CONSTRAINT_KINDS; kind += 1u)
     {
-        const SkeletonTimeline *const mixes = skeleton_constraint_timeline(kind, REDDO2D_TIMELINE_MIX);
+        const SkeletonTimelineRule *const mixes = skeleton_constraint_timeline(kind, REDDO2D_TIMELINE_MIX);
         fits = fits && (mixes->values == s_mixes[kind][0]) && (mixes->curves == s_mixes[kind][1]);
         for (unsigned int at = 0u; at < mixes->values; at += 1u)
         {
@@ -516,31 +550,6 @@ static void timelines_checked(void)
         }
     }
     check_that(fits, "the mixes of each kind of constraint");
-}
-
-// the skeleton `text` of `length` bytes read: its answer, with the count of its keys that turn a bone in `turns`
-static unsigned int turned(const char *text, unsigned int length, unsigned int *turns)
-{
-    static double s_cell[8192];
-    Reddo2dSkeletonCounts counts;
-    Reddo2dSkeleton skeleton;
-    unsigned int line = 0u;
-    *turns = 0u;
-    unsigned int answer =
-        EMBED_CALL(reddo2d_skeleton.counted, Reddo2dSkeletonCfg, .text = text, .length = length, .counts_out = &counts);
-    if ((answer != REDDO2D_READ) ||
-        (EMBED_CALL(reddo2d_skeleton.bytes, Reddo2dSkeletonCfg, .counts = &counts) > EMBED_SIZEOF(s_cell)))
-    {
-        return REDDO2D_NO_CELL;
-    }
-    EMBED_CALL(reddo2d_skeleton.laid, Reddo2dSkeletonCfg, .counts = &counts, .cell = s_cell, .skeleton = &skeleton);
-    answer = EMBED_CALL(reddo2d_skeleton.read, Reddo2dSkeletonCfg, .text = text, .length = length,
-                        .skeleton = &skeleton, .owner = g_view_owner, .line_out = &line);
-    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < skeleton.count.keys); at += 1u)
-    {
-        *turns += (skeleton.keys[at].timeline == REDDO2D_TIMELINE_ROTATE) && (skeleton.keys[at].value[0] == 10.0);
-    }
-    return answer;
 }
 
 // the lines of the ruleset that the check changes, and what it puts there
@@ -554,6 +563,7 @@ static const CheckChange s_changes[] = {{"row fps fps ", "row rate fps "},
                                         {"record bone at bone\n", "record bone at joint\n"},
                                         {"record animation at animation\n", "record animation at clip\n"},
                                         {"record time at time\n", "record time at when\n"},
+                                        {"row RED RED color ", "row BLOOD BLOOD color "},
                                         {"list vertices vertices\n", "list corners vertices\n"},
                                         {"timeline rotate ", "timeline spin "}};
 
@@ -626,6 +636,10 @@ static void words_changed(void)
     skeleton_timeline_put(&out, REDDO2D_TIMELINE_ROTATE);
     (void)mmgr_line_finish(&out);
     check_that(same(put, "spin(deg "), "a write has the new word");
+    unsigned int color = 0u;
+    check_that(skeleton_color_named((StatementWord){"BLOOD", 5u}, &color) && (color == 0xffff0000u) &&
+                   !skeleton_color_named((StatementWord){"RED", 3u}, &color),
+               "a color takes its new name");
 }
 
 int program_main(int word_count, char **words)

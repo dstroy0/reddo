@@ -7,10 +7,9 @@
 
 #include "text/messages/messages.h"
 
-// the bones of a two-bone `ik`, and the two names of the key of their inherit in the grammar
+// the bones of a two-bone `ik`, and the code of the rotate mode of a chain with no scale
 #define PROBLEM_IK_BONES 2u
-#define PROBLEM_INHERIT_KEYS 2u
-static const char *const s_problem_inherit[PROBLEM_INHERIT_KEYS] = {"inherit", "transform"};
+#define PROBLEM_ROTATE_CHAIN 1u
 
 // A word of a statement that a fix writes: the change with its run, and the place of the constraint. Then comes the
 // bone of the constraint whose statement takes it, REDDO2D_NONE for the statement of the constraint
@@ -241,17 +240,22 @@ static int problem_fixed(const SkeletonStepCfg *args, const Reddo2dProblem *prob
     {
     case REDDO2D_PROBLEM_IK_INHERIT: {
         int written = 0;
-        for (unsigned int at = 0u; at < (PROBLEM_IK_BONES * PROBLEM_INHERIT_KEYS); at += 1u)
+        const SkeletonRules *const bone = skeleton_rules(SKELETON_RULES_BONE);
+        for (unsigned int at = 0u; at < (PROBLEM_IK_BONES * bone->count); at += 1u)
         {
-            // with no key, the inherit of a bone is normal
-            written |=
-                problem_worded(args, problem, at / PROBLEM_INHERIT_KEYS, s_problem_inherit[at % PROBLEM_INHERIT_KEYS],
-                               EMBED_NULL, written ? REDDO_TEXT_JOINED : drag);
+            // With no key, the inherit of a bone is normal. The key can have a second name, which is a row of its own
+            const StatementKey *const key = &bone->keys[at % bone->count];
+            const int inherits = (key->type == STATEMENT_WORD) && (key->place == REDDO2D_BONE_INHERIT);
+            written |= inherits && problem_worded(args, problem, at / bone->count, key->word, EMBED_NULL,
+                                                  written ? REDDO_TEXT_JOINED : drag);
         }
         return written;
     }
     case REDDO2D_PROBLEM_CHAIN_SCALE:
-        return problem_worded(args, problem, REDDO2D_NONE, "rotateMode", "chain", drag);
+        return problem_worded(
+            args, problem, REDDO2D_NONE,
+            skeleton_key_word(SKELETON_RULES_IK + REDDO2D_CONSTRAINT_PATH, STATEMENT_NUMBER, REDDO2D_PATH_ROTATE_MODE),
+            skeleton_code_word(SKELETON_WORDS_ROTATE, PROBLEM_ROTATE_CHAIN), drag);
     case REDDO2D_PROBLEM_INFLUENCES:
         return problem_influences_pruned(args, problem, drag);
     default:

@@ -3,6 +3,7 @@
 // skeleton_constraint_rule_test.c: the check of the rows of the properties of a constraint, and of the values of a
 // constraint for them, with no editor. The skeleton has a constraint of each kind and one animation
 #include "../../../../../includes/reddo/reddo2d/dopesheet.h"
+#include "../../../../../includes/reddo/reddo2d/skeleton_word.h"
 #include "../../../../../ui/reddo/reddo.h"
 #include "../../../../../ui/reddo/skeleton/skeleton_constraint_rule.h"
 #include "../../check/check.h"
@@ -98,9 +99,11 @@ static const ReddoSkeletonConstraintRule *rule_found(const ReddoSkeletonConstrai
                                           .read_from = read, .rules_out = s_rules);
     for (unsigned int at = 0u; at < count; at += 1u)
     {
-        const int own =
-            (s_rules[at]->word != EMBED_NULL) &&
-            EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_rules[at]->word, .other = word, .cap = REDDO2D_CHAIN_BYTES);
+        const int valued =
+            EMBED_CALL(reddo_skeleton_constraint_rule.valued, ReddoSkeletonConstraintRuleCfg, .rule = s_rules[at]);
+        const int own = valued && EMBED_CALL(cellul.eq, CatenaFinitaCfg, .other = word, .cap = REDDO2D_CHAIN_BYTES,
+                                             .src = skeleton_key_word(SKELETON_RULES_IK + read->kind, STATEMENT_NUMBER,
+                                                                      s_rules[at]->value));
         found = own ? s_rules[at] : found;
     }
     return found;
@@ -211,15 +214,15 @@ static void values_checked(void)
                                    .read_from = &ik, .value = 50.0);
     check_that((most == 1.0) && (half == 0.5), "a weight shows to 100, and the text has it to 1");
     const int puts = EMBED_CALL(reddo_skeleton_constraint_rule.worded, ReddoSkeletonConstraintRuleCfg, .rule = mix,
-                                .value = 0.5, .text_out = word);
+                                .kind = ik.kind, .value = 0.5, .text_out = word);
     check_that(puts && word_is(word, "0.5"), "a value has its word in the statement");
     check_that(!EMBED_CALL(reddo_skeleton_constraint_rule.worded, ReddoSkeletonConstraintRuleCfg, .rule = mix,
-                           .value = 1.0, .text_out = word),
+                           .kind = ik.kind, .value = 1.0, .text_out = word),
                "a value at its default has no word there");
     ReddoSkeletonConstraintRead path = constraint_at(CHECK_PATH, 0, 0u);
     const ReddoSkeletonConstraintRule *const mode = rule_found(&path, "spacingMode");
-    (void)EMBED_CALL(reddo_skeleton_constraint_rule.worded, ReddoSkeletonConstraintRuleCfg, .rule = mode, .value = 2.0,
-                     .text_out = word);
+    (void)EMBED_CALL(reddo_skeleton_constraint_rule.worded, ReddoSkeletonConstraintRuleCfg, .rule = mode,
+                     .kind = path.kind, .value = 2.0, .text_out = word);
     const char *const *const shown =
         EMBED_CALL(reddo_skeleton_constraint_rule.words, ReddoSkeletonConstraintRuleCfg, .rule = mode);
     check_that(word_is(word, "percent") && word_is(command_line_message(shown[2]), "Percent"),
@@ -314,14 +317,14 @@ static void slider_checked(void)
                "the end of the range gives the seconds of a unit, and a range with no width keeps them");
     char word[REDDO_CONSTRAINT_WORD_BYTES];
     (void)EMBED_CALL(reddo_skeleton_constraint_rule.worded, ReddoSkeletonConstraintRuleCfg,
-                     .rule = rule_found(&lean, "property"), .value = (double)REDDO2D_PROPERTY_SCALE_Y,
-                     .text_out = word);
+                     .rule = rule_found(&lean, "property"), .kind = lean.kind,
+                     .value = (double)REDDO2D_PROPERTY_SCALE_Y, .text_out = word);
     check_that(word_is(word, "scaleY"), "each row of the properties writes the word of any property");
     (void)EMBED_CALL(reddo_skeleton_constraint_rule.worded, ReddoSkeletonConstraintRuleCfg, .rule = time,
-                     .value = 4.0 / 30.0, .text_out = word);
+                     .kind = lean.kind, .value = 4.0 / 30.0, .text_out = word);
     check_that(word_is(word, "0.133333333"), "the seconds of a frame keep nine digits");
     (void)EMBED_CALL(reddo_skeleton_constraint_rule.worded, ReddoSkeletonConstraintRuleCfg, .rule = reach,
-                     .value = 1.0 / 360.0, .text_out = word);
+                     .kind = lean.kind, .value = 1.0 / 360.0, .text_out = word);
     check_that(word_is(word, "0.00277777778"), "the seconds of a unit keep nine digits");
     const unsigned int count = EMBED_CALL(reddo_skeleton_constraint_rule.ruled, ReddoSkeletonConstraintRuleCfg,
                                           .read_from = &lean, .rules_out = s_rules);

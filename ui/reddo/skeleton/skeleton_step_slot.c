@@ -793,12 +793,13 @@ int skeleton_step_slot_colored(const SkeletonStepCfg *args)
         char word[REDDO_SKELETON_FIELD_BYTES];
         EMBED_CALL(reddo_skeleton_color.digits, ReddoSkeletonColorCfg, .color = args->color, .count = COLOR_DIGITS,
                    .text_out = word);
-        return skeleton_step_slots_written(&(SkeletonStepCfg){.state = args->state,
-                                                              .owns = args->owns,
-                                                              .key_word = "dark",
-                                                              .word = word,
-                                                              .tinted = 1,
-                                                              .drag = args->drag});
+        return skeleton_step_slots_written(
+            &(SkeletonStepCfg){.state = args->state,
+                               .owns = args->owns,
+                               .key_word = skeleton_key_word(SKELETON_RULES_SLOT, STATEMENT_NUMBER, REDDO2D_SLOT_DARK),
+                               .word = word,
+                               .tinted = 1,
+                               .drag = args->drag});
     }
     // each selected `slot` keeps its own alpha where the color alone changes, and its own color with the alpha
     const unsigned int light = EMBED_CALL(reddo_skeleton_slot_color.parts, ReddoSkeletonSlotColorCfg,
@@ -952,12 +953,13 @@ static int tint_statements_put(const SkeletonStepCfg *args, unsigned int kind, R
     {
         EMBED_CALL(reddo_skeleton_color.digits, ReddoSkeletonColorCfg, .color = args->color | 0xffu,
                    .count = COLOR_DIGITS_ALPHA, .text_out = digits);
-        // the gray of Spine is the default, and has no key
+        // the default color has no key
+        const unsigned int plain = (unsigned int)skeleton_rules(SKELETON_RULES_BONE)->defaults[REDDO2D_BONE_COLOR];
         return skeleton_step_bone_key_put(
             &(SkeletonStepCfg){.state = args->state,
                                .owns = args->owns,
-                               .key_word = "color",
-                               .word = ((args->color >> 8u) == 0x989898u) ? EMBED_NULL : digits,
+                               .key_word = skeleton_key_word(SKELETON_RULES_BONE, STATEMENT_NUMBER, REDDO2D_BONE_COLOR),
+                               .word = ((args->color | 0xffu) == plain) ? EMBED_NULL : digits,
                                .drag = args->drag});
     }
     write->count = args->owns->slot->attachments;
@@ -988,8 +990,10 @@ int skeleton_step_tint_put(const SkeletonStepCfg *args)
 {
     const SkeletonEditor *const editor = args->state->editor;
     const int sets = editor->mode == REDDO_SKELETON_EDITOR_SETUP;
-    ReddoSkeletonChangeKeys write = {
-        .run = {.drag = args->drag}, .count = args->owns->slot->count, .key_word = "color"};
+    ReddoSkeletonChangeKeys write = {.run = {.drag = args->drag},
+                                     .count = args->owns->slot->count,
+                                     .key_word =
+                                         skeleton_key_word(SKELETON_RULES_SLOT, STATEMENT_NUMBER, REDDO2D_SLOT_COLOR)};
     unsigned int kind = REDDO2D_SKELETON_SLOT;
     if ((args->parts == 0u) || (!sets && !skeleton_read_inherit_animates(&(SkeletonReadCfg){.state = args->state})) ||
         (tint_target(args, &kind, write.picks) == REDDO2D_NONE))

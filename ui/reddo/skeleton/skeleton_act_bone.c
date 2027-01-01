@@ -92,7 +92,8 @@ int skeleton_act_bone_length_put(const SkeletonActCfg *args)
     {
         return 0;
     }
-    ReddoSkeletonChangeKeys write = {.key_word = "length"};
+    ReddoSkeletonChangeKeys write = {.key_word =
+                                         skeleton_key_word(SKELETON_RULES_BONE, STATEMENT_NUMBER, REDDO2D_BONE_LENGTH)};
     skeleton_edit_bone_keys_picked(
         &(SkeletonEditCfg){.state = args->state, .owns = args->owns, .write_out = &write, .lead = lead, .inherits = 0});
     for (unsigned int at = 0u; at < (*args->state->bone_keys_count); at += 1u)
