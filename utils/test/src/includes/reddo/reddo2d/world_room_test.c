@@ -6,7 +6,8 @@
 // the diamond or the hexagon of the cell.
 //
 // A move to the next room ends each instance with no destroy event, and the next room comes with its own objects. A
-// layer moves by its speed in each step, and a new room puts each layer back. Last, the begin refuses a map with an
+// layer moves by its speed in each step, and a new room puts each layer back. An instance of a persistent object goes
+// along with its children, its variables and its cutscene. Last, the begin refuses a map with an
 // object of no type that the game knows, and a map too large for a room
 #include "../../../../../../includes/reddo/reddo2d/world.h"
 #include "../../../check/check.h"
@@ -170,6 +171,86 @@ static unsigned int row_of(const char *object)
         }
     }
     return REDDO2D_NONE;
+}
+
+// a game whose hero goes along with its lamp, and whose box stays behind with the persistent key that it holds
+static const char s_along_text[] = "game along\n"
+                                   "view 64 48\n"
+                                   "atlas a a.atlas\n"
+                                   "map one one.tmx\n"
+                                   "map two two.tmx\n"
+                                   "global at 0\n"
+                                   "global made 0\n"
+                                   "object hero sprite_index a.hero\n"
+                                   "object coin sprite_index a.coin\n"
+                                   "object walker sprite_index a.hero persistent true\n"
+                                   "object lamp sprite_index a.coin\n"
+                                   "object box sprite_index a.coin\n"
+                                   "object box.key sprite_index a.coin persistent true\n"
+                                   "variable walker health 3\n"
+                                   "instance walker 16 16 name hero\n"
+                                   "instance lamp 4 0 parent hero\n"
+                                   "instance box 32 0 name box\n"
+                                   "instance box.key 2 3 parent box\n"
+                                   "create.walker global.made.add(1)\n"
+                                   "cutscene trip walker\n"
+                                   "  self.move(right)\n"
+                                   "  self.health.set(2)\n"
+                                   "  self.x.set(40)\n"
+                                   "  self.y.set(8)\n"
+                                   "  room.goto(two)\n"
+                                   "  wait(1)\n"
+                                   "  global.at.set(walker.x)\n"
+                                   "  self.move(left)\n"
+                                   "end\n"
+                                   "create.walker cutscene.start(trip)\n";
+
+static void along_checked(void)
+{
+    unsigned int line = 0u;
+    check_that((game_of(s_along_text) == REDDO2D_READ) && (map_of(&s_one, s_one_text) == REDDO2D_READ) &&
+                   (map_of(&s_two, s_two_text) == REDDO2D_READ) && (begun(&s_one, &s_two, &line) == REDDO2D_READ) &&
+                   (s_world.count == 6u),
+               "a game with a persistent object begins");
+    unsigned int steps = 0u;
+    while ((s_world.room == 0u) && (steps < 100u))
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+        steps += 1u;
+    }
+    const unsigned int walker = row_of("walker");
+    const unsigned int lamp = row_of("lamp");
+    const unsigned int key = row_of("box.key");
+    check_that((s_world.room == 1u) && (walker != REDDO2D_NONE) && (s_world.x[walker] == REDDO2D_FIXED(40)) &&
+                   (s_world.y[walker] == REDDO2D_FIXED(8)) && (s_world.variable[0][walker] == REDDO2D_FIXED(2)),
+               "a persistent instance comes to the next room with its place and its variables");
+    check_that((s_world.xprevious[walker] == s_world.x[walker]) && (s_world.yprevious[walker] == s_world.y[walker]),
+               "the draw shows no way from the one room to the other");
+    check_that((lamp != REDDO2D_NONE) && (s_world.parent[lamp] == walker) && (s_world.x[lamp] == REDDO2D_FIXED(44)) &&
+                   (s_world.y[lamp] == REDDO2D_FIXED(8)),
+               "its child comes with it");
+    check_that((row_of("box") == REDDO2D_NONE) && (key != REDDO2D_NONE) && (s_world.parent[key] == REDDO2D_NONE) &&
+                   (s_world.x[key] == REDDO2D_FIXED(34)) && (s_world.y[key] == REDDO2D_FIXED(3)),
+               "a persistent child leaves a parent that stays behind, and it keeps its place");
+    check_that((s_world.count == 4u) && (row_of("coin") == REDDO2D_NONE) && (row_of("hero") == 3u),
+               "each other instance stays, and the objects of the next room come after those that go along");
+    unsigned int counts = 0u;
+    for (unsigned int object = 0u; object < s_game.count.objects; object += 1u)
+    {
+        counts += s_world.number[object];
+    }
+    // the key counts for its own object and for its parent `box`
+    check_that(counts == 5u, "the count of each object is that of the instances in the room");
+    for (unsigned int at = 0u; at < 20u; at += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
+    }
+    check_that((s_world.global[0] == (embed_i64)40 * 65536) && (s_world.x[walker] == REDDO2D_FIXED(24)) &&
+                   (s_world.cutscenes == 0u),
+               "the cutscene of a persistent instance goes on in the next room, from the new place");
+    check_that(s_world.global[1] == 65536, "and the instance has no second create event");
+    EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_one, .owner = g_view_owner);
+    EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_two, .owner = g_view_owner);
 }
 
 static void rooms_checked(void)
@@ -457,6 +538,7 @@ int program_main(int word_count, char **words)
     (void)word_count;
     (void)words;
     (void)pool_made(POOL_BYTES);
+    along_checked();
     rooms_checked();
     flat_checked();
     solid_checked();

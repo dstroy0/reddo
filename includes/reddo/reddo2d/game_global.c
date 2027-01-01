@@ -116,6 +116,10 @@ unsigned int game_global_action_read(const Reddo2dGame *game, const Reddo2dRule 
     {
         return REDDO2D_NAME_UNKNOWN;
     }
+    if ((action->verb == REDDO2D_VERB_RANDOM) || (action->verb == REDDO2D_VERB_FLOOR))
+    {
+        return game_chance_read(chain, REDDO2D_GLOBAL_MOST, action);
+    }
     if ((chain->arguments != 1u) || (chain->unit != REDDO2D_UNIT_NONE))
     {
         return (chain->arguments != 1u) ? REDDO2D_WORD_COUNT : REDDO2D_UNKNOWN;

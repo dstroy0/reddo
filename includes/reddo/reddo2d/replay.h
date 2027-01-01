@@ -1,7 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// replay.h: the record of a play, and its play again. A record is a text of lines. Its head is `replay <game>`. Then
-// each input of a step comes before the step, and the digest of the world after it:
+// replay.h: the record of a play, and its play again. A record is a text of lines. Its head is `replay <game>`, with
+// `chance <number>` after it for a game with numbers of chance. Then each input of a step comes before the step, and
+// the digest of the world after it:
 //
 //     <step> key <name> pressed
 //     <step> key <name> released
@@ -48,12 +49,15 @@ typedef struct
     unsigned int at;
     unsigned long long last;
     unsigned int digests;
+    // the start of the numbers of chance, and 0 for a record with none
+    unsigned int chance;
 } Reddo2dReplay;
 
 // The call that takes each input of a step with `context`
 typedef void (*Reddo2dReplayInputPut)(void *context, const Input *input);
 
-// The record `replay` begun for the game `game_read`, its text from `owner` on the movable tier
+// The record `replay` begun for the game `game_read` with the start `chance` of its numbers of chance, its text from
+// `owner` on the movable tier
 void reddo2d_replay_begun(const Reddo2dReplayCfg *args);
 // The input `input` put into the record before the step `step`. A key goes where it is no repeat, and a pad goes. An
 // input of another type does not go
@@ -93,6 +97,7 @@ struct Reddo2dReplayCfg
     unsigned int *line_out;
     Reddo2dReplayInputPut input_put;
     void *context;
+    unsigned int chance;
 };
 
 typedef struct

@@ -310,11 +310,11 @@ static void step_collisions(Reddo2dWorld *world, unsigned int count)
         const int meets = step_meets(world, one, other);
         if (meets && step_active(world, one) && step_active(world, other))
         {
-            world_collision_run(world, one, other);
+            (void)world_pair_run(world, REDDO2D_EVENT_COLLISION, one, other);
         }
         if (meets && step_active(world, one) && step_active(world, other))
         {
-            world_collision_run(world, other, one);
+            (void)world_pair_run(world, REDDO2D_EVENT_COLLISION, other, one);
         }
     }
 }
@@ -558,6 +558,7 @@ unsigned int reddo2d_world_stepped(const Reddo2dWorldCfg *args)
     world_screen_stepped(&world->screen);
     world_pictures_stepped(world);
     world_walks_stepped(world, count);
+    world_walks_met(world, count);
     step_motion(world, count);
     step_layers(world);
     step_frames(world, count);

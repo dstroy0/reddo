@@ -9,6 +9,9 @@
 //
 // A walker looks to one side of its cell. A sprite whose name ends with `.down`, `.left`, `.right` or `.up` turns with
 // it. Its frames go on while it walks, and the first one shows while it stands.
+//
+// A walker meets the instances of a cell after the walks of a step. It meets them where they stand in its closed way,
+// and where it ends a cell of its walk. The order to interact makes it meet them too.
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 #include "world_internal.h"
@@ -25,6 +28,11 @@ static const embed_i32 s_ways[8][2] = {{0, 1}, {-1, 0}, {1, 0}, {0, -1}, {-1, 1}
 
 // the ends of the names of the sprites of a walker, in the order of its side
 static const char *const s_facings[REDDO2D_FACINGS] = {".down", ".left", ".right", ".up"};
+
+// the marks of the meetings of a walker, below those of the side of a closed way
+#define WALK_MEETS_INTERACT 1u
+#define WALK_MEETS_ARRIVE 2u
+#define WALK_MEETS_SIDE 2u
 
 // the value `value_` of the walk of the row `row_`
 #define WALK(world_, value_, row_) ((world_)->walk[(value_)][(row_)])
@@ -137,15 +145,11 @@ static int walk_open(const Reddo2dWorld *world, unsigned int row, const embed_i3
            (walk_passes(world, row, cell, from, across) && walk_passes(world, row, cell, beside, down));
 }
 
-// the next number of the world below `most`
+// the next number of chance below `most`, a small number
 static unsigned int walk_random(Reddo2dWorld *world, unsigned int most)
 {
-    embed_u32 next = world->random;
-    next ^= next << 13u;
-    next ^= next >> 17u;
-    next ^= next << 5u;
-    world->random = next;
-    return (next >> 8u) % most;
+    // the answer is below `most`, and thus it fits
+    return (unsigned int)world_random(world, most);
 }
 
 unsigned int world_walk_sprite(const Reddo2dWorld *world, unsigned int row, unsigned int sprite)
@@ -300,13 +304,27 @@ int world_walk_placed(const Reddo2dWorld *world, unsigned int row)
     return (WALK(world, REDDO2D_WALK_MOVING, row) != 0) || ((WALK(world, REDDO2D_WALK_FACING, row) >= 0) && there);
 }
 
+// whether the row `row` is between two cells, or in a jump
+static int walk_goes(const Reddo2dWorld *world, unsigned int row)
+{
+    return (WALK(world, REDDO2D_WALK_MOVING, row) != 0) &&
+           ((world->x[row] != WALK(world, REDDO2D_WALK_TO_X, row)) ||
+            (world->y[row] != WALK(world, REDDO2D_WALK_TO_Y, row)) || (WALK(world, REDDO2D_WALK_COUNT, row) != 0));
+}
+
 int world_walk_busy(const Reddo2dWorld *world, unsigned int row)
 {
-    const int goes =
-        (WALK(world, REDDO2D_WALK_MOVING, row) != 0) &&
-        ((world->x[row] != WALK(world, REDDO2D_WALK_TO_X, row)) ||
-         (world->y[row] != WALK(world, REDDO2D_WALK_TO_Y, row)) || (WALK(world, REDDO2D_WALK_COUNT, row) != 0));
-    return goes || (WALK(world, REDDO2D_WALK_LEFT, row) != 0);
+    return walk_goes(world, row) || (WALK(world, REDDO2D_WALK_LEFT, row) != 0);
+}
+
+void world_walk_put(Reddo2dWorld *world, unsigned int row)
+{
+    const int jumps = WALK(world, REDDO2D_WALK_COUNT, row) != 0;
+    world->z[row] = jumps ? WALK(world, REDDO2D_WALK_GROUND, row) : world->z[row];
+    WALK(world, REDDO2D_WALK_COUNT, row) = 0;
+    WALK(world, REDDO2D_WALK_MOVING, row) = 0;
+    WALK(world, REDDO2D_WALK_TO_X, row) = world->x[row];
+    WALK(world, REDDO2D_WALK_TO_Y, row) = world->y[row];
 }
 
 void world_walk_ordered(Reddo2dWorld *world, unsigned int row, const Reddo2dAction *action)
@@ -316,6 +334,12 @@ void world_walk_ordered(Reddo2dWorld *world, unsigned int row, const Reddo2dActi
     if (action->verb == REDDO2D_VERB_TURN)
     {
         walk_turned(world, row, way, action->second_object);
+        return;
+    }
+    if (action->verb == REDDO2D_VERB_INTERACT)
+    {
+        // the order waits for the end of the cell that the walker is on its way to
+        WALK(world, REDDO2D_WALK_MEETS, row) |= (embed_i32)WALK_MEETS_INTERACT;
         return;
     }
     if (world_walk_busy(world, row))
@@ -387,6 +411,9 @@ static unsigned int walk_begun(Reddo2dWorld *world, unsigned int row)
     }
     if (way == REDDO2D_NONE)
     {
+        // a way across a corner has no one cell in front of it. The mark of a side is 4 at most
+        const unsigned int side = (ways[0] < REDDO2D_FACINGS) ? (ways[0] + 1u) : 0u;
+        WALK(world, REDDO2D_WALK_MEETS, row) |= (embed_i32)(side << WALK_MEETS_SIDE);
         return WALK_CLOSED;
     }
     WALK(world, REDDO2D_WALK_MOVING, row) = REDDO2D_WALK_GOES;
@@ -451,6 +478,94 @@ void world_walks_stepped(Reddo2dWorld *world, unsigned int count)
         {
             walk_flown(world, row, cell);
         }
+        const int ends = (WALK(world, REDDO2D_WALK_MOVING, row) != 0) && !walk_goes(world, row);
+        WALK(world, REDDO2D_WALK_MEETS, row) |= ends ? (embed_i32)WALK_MEETS_ARRIVE : 0;
+    }
+}
+
+// The rules of the event `event` of the row `row` with each other instance in the cell `place`, or on its way to it.
+// The answer is whether the conditions of one rule hold
+static int walk_met(Reddo2dWorld *world, unsigned int event, unsigned int row, const embed_i32 *cell,
+                    const embed_i32 *place)
+{
+    const unsigned int count = world->count;
+    int held = 0;
+    for (unsigned int other = 0u; other < count; other += 1u)
+    {
+        embed_i32 its[2];
+        walk_place(world, other, cell, its);
+        const int there = (other != row) && (its[0] == place[0]) && (its[1] == place[1]);
+        // a rule can take either instance out of the world
+        if (there && REDDO2D_ACTIVE(world->flags[other]) && REDDO2D_ACTIVE(world->flags[row]))
+        {
+            held = world_pair_run(world, event, row, other) || held;
+        }
+    }
+    return held;
+}
+
+// whether the cell `place` of the map is a counter
+static int walk_counter(const Reddo2dWorld *world, const embed_i32 *place)
+{
+    const PhysicsTiles *const tiles = world->tiles;
+    const Reddo2dMap *const map =
+        ((world->maps != EMBED_NULL) && (world->room != REDDO2D_NONE)) ? world->maps[world->room] : EMBED_NULL;
+    if ((tiles == EMBED_NULL) || (map == EMBED_NULL) || (place[0] < 0) || (place[1] < 0) ||
+        (place[0] >= (embed_i32)tiles->columns) || (place[1] >= (embed_i32)tiles->rows))
+    {
+        return 0;
+    }
+    // the place is inside the map here
+    const unsigned int at = ((unsigned int)place[1] * tiles->columns) + (unsigned int)place[0];
+    return reddo2d_map_flagged(&map->bits[at * map->flag_words], world->walk_counter);
+}
+
+// The order of the row `row` to interact, in its cell `place`. The instances of its own cell come first. Those in front
+// of it come where no conditions hold for the first ones, and those behind a counter come last
+static void walk_used(Reddo2dWorld *world, unsigned int row, const embed_i32 *cell, const embed_i32 *place)
+{
+    const unsigned int facing = walk_facing(world, row);
+    embed_i32 front[2] = {place[0] + s_ways[facing][0], place[1] + s_ways[facing][1]};
+    int held = walk_met(world, REDDO2D_EVENT_INTERACT, row, cell, place);
+    held = held || walk_met(world, REDDO2D_EVENT_INTERACT, row, cell, front);
+    if (!held && walk_counter(world, front))
+    {
+        front[0] += s_ways[facing][0];
+        front[1] += s_ways[facing][1];
+        (void)walk_met(world, REDDO2D_EVENT_INTERACT, row, cell, front);
+    }
+}
+
+void world_walks_met(Reddo2dWorld *world, unsigned int count)
+{
+    embed_i32 cell[2];
+    walk_cell(world, cell);
+    for (unsigned int row = 0u; (world->walks != 0u) && (row < count); row += 1u)
+    {
+        // the marks are small whole numbers
+        const unsigned int meets = (unsigned int)WALK(world, REDDO2D_WALK_MEETS, row);
+        if ((meets == 0u) || !REDDO2D_ACTIVE(world->flags[row]))
+        {
+            continue;
+        }
+        const int waits = walk_goes(world, row);
+        WALK(world, REDDO2D_WALK_MEETS, row) = waits ? (embed_i32)(meets & WALK_MEETS_INTERACT) : 0;
+        embed_i32 place[2];
+        walk_place(world, row, cell, place);
+        const unsigned int side = meets >> WALK_MEETS_SIDE;
+        if (side != 0u)
+        {
+            const embed_i32 front[2] = {place[0] + s_ways[side - 1u][0], place[1] + s_ways[side - 1u][1]};
+            (void)walk_met(world, REDDO2D_EVENT_BUMP, row, cell, front);
+        }
+        if ((meets & WALK_MEETS_ARRIVE) != 0u)
+        {
+            (void)walk_met(world, REDDO2D_EVENT_ARRIVE, row, cell, place);
+        }
+        if (!waits && ((meets & WALK_MEETS_INTERACT) != 0u) && REDDO2D_ACTIVE(world->flags[row]))
+        {
+            walk_used(world, row, cell, place);
+        }
     }
 }
 
@@ -468,4 +583,5 @@ void world_walk_flags(Reddo2dWorld *world, const Reddo2dMap *map)
     {
         world->walk_flag[side] = EMBED_CALL(reddo2d_map.flag, Reddo2dMapCfg, .map_read = map, .name = sides[side]);
     }
+    world->walk_counter = EMBED_CALL(reddo2d_map.flag, Reddo2dMapCfg, .map_read = map, .name = "counter");
 }

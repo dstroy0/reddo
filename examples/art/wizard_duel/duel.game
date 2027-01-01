@@ -27,10 +27,10 @@ atlas void_shot void_shot.atlas
 atlas slime slime.atlas
 atlas slime_shot slime_shot.atlas
 font latin.pen 16
-sound shoot swing.wav
-sound crash impact.wav
-sound end knockout.wav
-sound hurt block.wav
+sound shoot swing.wav volume 0.8
+sound crash impact.wav volume 0.8
+sound end knockout.wav volume 0.8
+sound hurt block.wav volume 0.8
 
 object scenery sprite_index backdrop.backdrop depth 1000
 object mage sprite_index wizard.idle mask_index mask.wizard depth 10

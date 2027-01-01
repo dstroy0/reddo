@@ -28,11 +28,11 @@
         ["^\\s*(?:view|speed|dialog)\\b","keyword"],
         ["^\\s*(?:if|else|while|break|end|label|goto|exit|text|menu|choice|cancel)\\b","keyword"],
         [
-          "^(\\s*)(create|destroy|step|alarm|collision|key|pad|animation_end|outside_room|outside_view|tile|draw_gui)\\b",
+          "^(\\s*)(create|destroy|step|alarm|collision|key|pad|animation_end|outside_room|outside_view|tile|draw_gui|bump|arrive|interact)\\b",
           ["","keyword"]
         ],
         [
-          "(\\.)(above|add|below|equal|multiply|set|destroy|create|goto|follow|end|start|stop|call|move|turn|jump|fade_out|fade_in|tint|flash|shake|weather|show|scale|fade|origin|blend|play|volume|resume)(\\()",
+          "(\\.)(above|add|at_least|at_most|below|divide|equal|floor|interact|modulo|multiply|not_equal|random|set|destroy|create|goto|follow|end|start|stop|call|move|turn|jump|fade_out|fade_in|tint|flash|shake|weather|show|scale|fade|origin|blend|play|volume|resume)(\\()",
           ["delimiter","keyword","delimiter.bracket.depth.open"]
         ],
         [

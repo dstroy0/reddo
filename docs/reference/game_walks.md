@@ -1,6 +1,6 @@
 # Walks from cell to cell
 
-An instance can walk over a map one cell at a time, as the characters of an RPG do. Three actions of
+An instance can walk over a map one cell at a time, as the characters of an RPG do. Four actions of
 [a `.game` file](game_format.md) give it its orders. They work in a rule, and a [cutscene](game_cutscenes.md) waits for
 them.
 
@@ -20,8 +20,9 @@ key.Left.down hero.move(left)
 | `<who>.turn(<direction>)` | turns, and stays in its cell |
 | `<who>.turn(toward <object>)`, `turn(away <object>)` | turns to the object, or away from it |
 | `<who>.jump(<across> <down>)` | jumps over that many whole cells, each from -100 to 100. `jump(0 0)` jumps in its place |
+| `<who>.interact` | uses what is in its cell or in front of it: [the meetings](#the-meetings) |
 
-The `<who>` is `self`, `other` in a collision, or an object, as in [each action](game_events.md).
+The `<who>` is `self`, `other` in an event with two objects, or an object, as in [each action](game_events.md).
 
 | Direction | `move` | `turn` | Meaning |
 |---|---|---|---|
@@ -33,7 +34,7 @@ The `<who>` is `self`, `other` in a collision, or an object, as in [each action]
 | `right_90`, `left_90`, `either_90` | no | yes | a quarter to the right, to the left, or to one of the two by chance |
 
 A walker that still has an order takes no other `move` and no `jump`. Thus a key that stays down goes from cell to cell.
-It can turn at any time. Chance comes from the state of the game, and a replay has the same walks.
+It can turn at any time. Each play has other numbers of chance, and a replay keeps those of its record.
 
 ## The cells
 
@@ -60,6 +61,43 @@ ends where the two are in one cell, and where the object has no instance.
 
 The cells stop a walker, and its mask does not. Thus the head of a tall sprite can lie over a wall. The mask counts again
 when something else moves the instance, as its `hspeed` or an `x.add` does.
+
+## The meetings
+
+A walk brings a walker to other instances. Three events tell of that. In each of them `self` is the walker, and `other` is
+the instance that it meets:
+
+```text
+interact.hero.villager other.turn(toward hero)
+interact.hero.villager cutscene.start(greeting)
+bump.hero.door cutscene.start(door_opens)
+arrive.hero.stairs room.goto(cellar)
+```
+
+| Event | When it runs |
+|---|---|
+| `bump.<object>.<other>` | the way of the walker is closed, and the other is in the cell there. It runs in each step where the walker tries, and once for a `move` with `skip` |
+| `arrive.<object>.<other>` | the walker ends a cell of its walk, or its jump, in the cell of the other. A walker that stands does not arrive |
+| `interact.<object>.<other>` | the walker has the order `interact`, and the other is where the order looks |
+
+The order `interact` looks in three places, one after another. It ends at the first one where the conditions of a line
+hold:
+
+1. the cell of the walker;
+2. the cell in front of it, the way that it faces;
+3. one cell farther, where the cell in front has a tile with the flag `counter`.
+
+A walker between two cells keeps the order, and uses the next cell where it ends. A key gives the order:
+
+```text
+key.Z.pressed hero.interact
+```
+
+An instance counts as in the cell that it goes to. Its mask does not count, and `solid` does not either. Thus a door in a
+wall has a `bump`, and a mat on the ground has an `arrive`. A way across a corner has no `bump`. For two instances whose
+masks touch, use [`collision`](game_events.md#events).
+
+The meetings of a step come after its walks, in the order of the instances.
 
 ## The sprites
 
@@ -111,5 +149,8 @@ end
 ```
 
 A walker that already has an order ends it first. A way that stays closed holds the cutscene, and `skip` prevents that.
+
+A `set` of `x` or `y` puts a walker at that place, and the walker does not go back to the cell of its walk. Its order goes on
+from there.
 
 The walks go on after the cutscenes of a step, and before the instances move by their speeds.

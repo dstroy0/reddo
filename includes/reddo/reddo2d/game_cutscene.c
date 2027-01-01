@@ -265,9 +265,14 @@ static int cutscene_kin(const Reddo2dGame *game, unsigned int object, unsigned i
 unsigned int game_cutscene_action_read(const Reddo2dGame *game, const Reddo2dRule *rule, const Reddo2dChain *chain,
                                        Reddo2dAction *action)
 {
-    if ((chain->arguments != 1u) || (chain->unit != REDDO2D_UNIT_NONE))
+    // a start can give the cutscene to the other instance of its event
+    const unsigned int words = chain->arguments;
+    const int given = (words == 2u) && (action->verb == REDDO2D_VERB_CUTSCENE_START) &&
+                      REDDO2D_EVENT_OF_PAIR(rule->event) && statement_word_is(game_word(chain->argument[1]), "other");
+    action->second_object = given ? rule->other : REDDO2D_NONE;
+    if (((words != 1u) && !given) || (chain->unit != REDDO2D_UNIT_NONE))
     {
-        return (chain->arguments != 1u) ? REDDO2D_WORD_COUNT : REDDO2D_UNKNOWN;
+        return ((words == 1u) || (words == 2u)) ? REDDO2D_UNKNOWN : REDDO2D_WORD_COUNT;
     }
     if ((action->verb == REDDO2D_VERB_CUTSCENE_CALL) && (rule->event != REDDO2D_EVENT_CUTSCENE))
     {
@@ -279,7 +284,8 @@ unsigned int game_cutscene_action_read(const Reddo2dGame *game, const Reddo2dRul
         return REDDO2D_NAME_UNKNOWN;
     }
     const unsigned int owner = game->cutscenes[action->object].object;
-    const unsigned int self = (rule->object != REDDO2D_NONE) ? rule->object : rule->subject;
+    const unsigned int whose = (rule->object != REDDO2D_NONE) ? rule->object : rule->subject;
+    const unsigned int self = given ? rule->other : whose;
     // a stop needs no instance, as it ends each run of the cutscene
     const int fits =
         (owner == REDDO2D_NONE) || (action->verb == REDDO2D_VERB_CUTSCENE_STOP) || cutscene_kin(game, self, owner);

@@ -23,6 +23,9 @@ holds. The lines of one event run in the order of the file, as the actions of a 
 | `outside_room.<object>` | in each step where the mask of an instance is all outside the room |
 | `outside_view.<object>` | in each step where the mask of an instance is all outside the view |
 | `tile.<object>.<flag>` | in each step where the mask of an instance is over a tile of the room with the flag |
+| `bump.<object>.<other>` | when an instance of the other stands where a [walker](game_walks.md#the-meetings) wants to go, and the way is closed |
+| `arrive.<object>.<other>` | when a walker ends a cell of its walk in the cell of an instance of the other |
+| `interact.<object>.<other>` | when a walker has the order `interact`, with an instance of the other in its cell or in front of it |
 | `draw_gui` | once in each frame of the window, over the view |
 | `draw_gui.<object>` | in each frame, for each visible instance of the object |
 
@@ -54,13 +57,19 @@ An action or a condition is a chain: who it moves, a dot, the verb, and the valu
 | `<variable>.set(<value>)` | the variable takes the value |
 | `<variable>.add(<value>)` | the value adds to the variable |
 | `<variable>.multiply(<value>)` | the variable takes its product with the value, which has no unit |
+| `<variable>.divide(<value>)` | the variable divides by the value, and it keeps a fraction. A value of 0 changes nothing |
+| `<variable>.modulo(<value>)` | the variable takes the rest of that division, with its own sign. A value of 0 changes nothing |
+| `<variable>.floor` | the variable goes down to a whole number: 3.75 to 3, and -3.25 to -4 |
+| `<variable>.random(<low> <high>)` | the variable takes a whole number by chance, from `low` to `high`, with both of them. Each instance gets a number of its own |
 | `alarm.<n>.set(<steps>)` | the alarm counts down from the steps; `s` or `ms` before a time |
 | `destroy` | the instance goes |
 | `move(<direction> [<cells>])`, `turn(<direction>)`, `jump(<across> <down>)` | the instance [walks from cell to cell](game_walks.md) |
+| `interact` | the walker uses [what is in front of it](game_walks.md#the-meetings) |
 | `parent.set(<who>)` | the instance gets a parent, and it stays at its place in the room |
 | `parent.set(<who> local)` | the instance gets a parent, and it keeps its values inside its parent |
 | `<variable>.below(<value>)`, `.above`, `.equal` | a condition: the variable is below, above or equal to the value |
-| `number.below(<value>)`, `.above`, `.equal` | a condition of an object: the count of its active instances. For a [cutscene](game_cutscenes.md), the count of its runs |
+| `<variable>.at_least(<value>)`, `.at_most`, `.not_equal` | a condition: the variable is the value or above it, the value or below it, or another one |
+| `number.below(<value>)` and the other conditions | a condition of an object: the count of its active instances. For a [cutscene](game_cutscenes.md), the count of its runs |
 
 The variables that the world keeps are `x`, `y`, `hspeed`, `vspeed`, `speed`, `direction`, `gravity`,
 `gravity_direction`, `friction`, `image_index`, `image_speed`, `image_xscale`, `image_yscale`, `image_alpha`, `depth`,
@@ -69,6 +78,8 @@ The variables that the world keeps are `x`, `y`, `hspeed`, `vspeed`, `speed`, `d
 `solid`. A [walk from cell to cell](game_walks.md) has `facing`, `move_speed`, `moving`, `direction_fix`,
 `walk_animation` and `step_animation`. `sprite_index` and `mask_index` take a sprite, and they take `set` alone. A `strength`, a `damping` or a `tone`
 stays from 0 to 1. A place or a speed can have `px` before it, and a turn can have `deg` or `rad` before it.
+
+Each play has other numbers of chance. A [replay](game_format.md#the-run) keeps those of its record.
 
 A scale and an `image_angle` keep the value that a rule writes. An `add` that takes an `image_angle` past 32767 or below
 -32768 takes whole turns off, and thus the turn stays the same.
@@ -125,7 +136,7 @@ These actions name no instance.
 | `picture.<n>.show`, and `.move`, `.scale`, `.fade`, `.tint`, `.turn`, `.origin`, `.blend`, `.erase` | a [picture over the room](game_pictures.md) |
 | `audio_play_sound(<sound> [<volume> [<pitch> [<balance>]]])` | the sound plays once from its start |
 | `music.play(<sound>)`, `ambience.play(<sound>)`, `jingle.play(<sound>)`, and `.volume`, `.stop`, `.keep`, `.resume` | the [music and the sounds of a place](game_format.md#sounds) |
-| `cutscene.start(<cutscene>)` | the [cutscene](game_cutscenes.md) starts, with `self` as its `self` |
+| `cutscene.start(<cutscene> [other])` | the [cutscene](game_cutscenes.md) starts, with `self` as its `self`, or with `other` |
 | `cutscene.stop(<cutscene>)` | each run of the cutscene ends |
 | `wait`, `cutscene.call`, `input_number` | actions of [a cutscene](game_cutscenes.md) alone |
 | `game.end` | the game ends |

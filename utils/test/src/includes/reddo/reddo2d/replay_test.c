@@ -123,6 +123,31 @@ static void record_checked(void)
     EMBED_CALL(reddo2d_replay.ended, Reddo2dReplayCfg, .replay = &s_replay, .owner = g_view_owner);
 }
 
+static void chances_checked(void)
+{
+    unsigned int line = 0u;
+    char path[PATH_MAX_LEN];
+    path_of("chance.replay", path);
+    EMBED_CALL(reddo2d_replay.begun, Reddo2dReplayCfg, .replay = &s_replay, .game_read = &s_game, .owner = g_view_owner,
+               .chance = 4294967295u);
+    EMBED_CALL(reddo2d_replay.input_put, Reddo2dReplayCfg, .replay = &s_replay, .step = 0u,
+               .input = KEY_PRESSED_INPUT("Left", 0u, 0u));
+    check_that(
+        (EMBED_CALL(reddo2d_replay.written, Reddo2dReplayCfg, .replay = &s_replay, .path = path) == REDDO2D_READ) &&
+            (read_of("chance.replay", &line) == REDDO2D_READ) && (s_replay.chance == 4294967295u) &&
+            (s_replay.count == 1u),
+        "a record keeps the start of its numbers of chance");
+    EMBED_CALL(reddo2d_replay.ended, Reddo2dReplayCfg, .replay = &s_replay, .owner = g_view_owner);
+    check_that((text_read("plain.replay", "replay demo\n0 key Left pressed\n", &line) == REDDO2D_READ) &&
+                   (s_replay.chance == 0u),
+               "a record with no start reads too");
+    EMBED_CALL(reddo2d_replay.ended, Reddo2dReplayCfg, .replay = &s_replay, .owner = g_view_owner);
+    check_that((text_read("zero.replay", "replay demo chance 0\n", &line) == REDDO2D_NUMBER) &&
+                   (text_read("luck.replay", "replay demo luck 5\n", &line) == REDDO2D_NUMBER) &&
+                   (text_read("bare.replay", "replay demo chance\n", &line) == REDDO2D_NO_HEAD) && (line == 1u),
+               "a start that is no number above 0 is a refusal at the head");
+}
+
 static void refusals_checked(void)
 {
     unsigned int line = 0u;
@@ -156,6 +181,7 @@ int program_main(int word_count, char **words)
     (void)words;
     (void)pool_made(POOL_BYTES);
     record_checked();
+    chances_checked();
     refusals_checked();
     return check_ended();
 }

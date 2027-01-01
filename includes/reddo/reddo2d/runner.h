@@ -163,6 +163,11 @@ typedef struct
     PhysicsClock clock;
     unsigned long long clock_ns;
     unsigned long long steps;
+    // the start of the numbers of chance of the world
+    unsigned int chance;
+    // the volume of the sound that each deck plays, and of the one that it keeps, from their lines in the game
+    embed_i32 deck_volume[REDDO2D_DECKS];
+    embed_i32 kept_volume[REDDO2D_DECKS];
     unsigned int quiet;
     AudioMixer mixer;
     AudioDevice device;
@@ -281,6 +286,7 @@ struct Reddo2dRunnerCfg
     unsigned int *line_out;
     const Reddo2dRunnerSeen *seen;
     const Reddo2dSceneHidden *hidden;
+    unsigned int chance;
 };
 
 typedef struct

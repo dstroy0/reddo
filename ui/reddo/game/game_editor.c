@@ -285,6 +285,8 @@ static unsigned int editor_begun(const EachTextLengthCfg *args, const Reddo2dRun
                             .width = game_editor_inside(&s_part, s_editor.width),
                             .height = game_editor_inside(&s_part, s_editor.height), .width_max = ~0u, .height_max = ~0u,
                             .open_texts = game_texts_each, .path_out = refused, .line_out = line, .seen = seen,
+                            // each view of the game has numbers of chance of its own, and 0 is not one of them
+                            .chance = (unsigned int)(platform_clock_ns() & 0xffffffffULL) | 1u,
                             .scale = s_editor.lens.scale);
 }
 

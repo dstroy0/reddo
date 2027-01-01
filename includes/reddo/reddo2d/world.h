@@ -113,7 +113,8 @@ typedef struct
 // it.
 //
 // Then come whether it keeps its side, and whether the frames go on while it walks and while it stands. Last are the
-// steps left of a jump, the steps to its top, and the place into the scene that it began at
+// steps left of a jump, the steps to its top, and the place into the scene that it began at. The meetings of the walker
+// come after them, as marks: an order to interact, an arrival, and 1 more than the side of a closed way
 #define REDDO2D_WALK_FACING 0u
 #define REDDO2D_WALK_SPEED 1u
 #define REDDO2D_WALK_MOVING 2u
@@ -129,7 +130,8 @@ typedef struct
 #define REDDO2D_WALK_COUNT 12u
 #define REDDO2D_WALK_PEAK 13u
 #define REDDO2D_WALK_GROUND 14u
-#define REDDO2D_WALK_VALUES 15u
+#define REDDO2D_WALK_MEETS 15u
+#define REDDO2D_WALK_VALUES 16u
 #define REDDO2D_WALK_GOES 1
 #define REDDO2D_WALK_JUMPS 2
 
@@ -364,7 +366,11 @@ typedef struct
     embed_i64 global[REDDO2D_GLOBALS];
     embed_i32 walk[REDDO2D_WALK_VALUES][REDDO2D_INSTANCES];
     unsigned int walk_flag[REDDO2D_FACINGS];
+    // the flag of a counter, which an interaction goes over
+    unsigned int walk_counter;
     unsigned int walks;
+    // whether a rule takes a number of chance
+    unsigned int chances;
     embed_u32 random;
     Reddo2dScreen screen;
     Reddo2dPicture picture[REDDO2D_PICTURES];
@@ -496,6 +502,8 @@ struct Reddo2dWorldCfg
     embed_i32 value;
     embed_i64 *value_out;
     PhysicsBox *box_out;
+    // the start of the numbers of chance, and 0 takes the same one each time
+    unsigned int chance;
 };
 
 typedef struct

@@ -136,6 +136,7 @@ closes with the run.
 |---|---|---|
 | `wait(<value>)` | in a cutscene | holds this cutscene for the steps of the game; `s` or `ms` before a time |
 | `cutscene.start(<name>)` | in a rule or a cutscene | starts the cutscene beside what runs |
+| `cutscene.start(<name> other)` | in an event with two objects | starts it with the `other` of the event as its `self` |
 | `cutscene.call(<name>)` | in a cutscene | runs the other cutscene to its end, and then goes on |
 | `cutscene.stop(<name>)` | in a rule or a cutscene | ends each run that began with the cutscene |
 | `input_number(global.<name> <digits>)` | in a cutscene | asks the player for a number |

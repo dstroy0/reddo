@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // game_walk.c: the actions of an instance that walks from cell to cell. They are `move(<direction> [<object>] [<cells>]
-// [skip])`, `turn(<direction> [<object>])` and `jump(<across> <down>)`. The directions `toward` and `away` take the
-// object whose first instance they mean
+// [skip])`, `turn(<direction> [<object>])`, `jump(<across> <down>)` and `interact`. The directions `toward` and `away`
+// take the object whose first instance they mean
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "game_internal.h"
 
@@ -48,6 +48,10 @@ unsigned int game_walk_read(const Reddo2dGame *game, const Reddo2dChain *chain, 
     if (chain->unit != REDDO2D_UNIT_NONE)
     {
         return REDDO2D_UNKNOWN;
+    }
+    if (action->verb == REDDO2D_VERB_INTERACT)
+    {
+        return (chain->arguments == 0u) ? REDDO2D_READ : REDDO2D_WORD_COUNT;
     }
     if (action->verb == REDDO2D_VERB_JUMP)
     {

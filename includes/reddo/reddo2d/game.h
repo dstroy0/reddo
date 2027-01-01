@@ -97,7 +97,9 @@ typedef struct Reddo2dGameCfg Reddo2dGameCfg;
 // the place into the scene in pixels, then the thickness about it inside which two instances meet, 0 for all of it
 #define REDDO2D_OBJECT_Z 35u
 #define REDDO2D_OBJECT_THICKNESS 36u
-#define REDDO2D_OBJECT_VALUES 37u
+// whether an instance goes along to the next room
+#define REDDO2D_OBJECT_PERSISTENT 37u
+#define REDDO2D_OBJECT_VALUES 38u
 // the words of the bits that say which values the line of an object gives
 #define REDDO2D_GIVEN_WORDS ((REDDO2D_OBJECT_VALUES + 31u) / 32u)
 
@@ -300,8 +302,17 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_EVENT_TILE 10u
 // the draw over the game in each frame, which reads the world and changes nothing in it
 #define REDDO2D_EVENT_DRAW_GUI 11u
+// A walker and another instance that its walk brings it to. A bump has a closed way with the other in the cell there.
+// An arrival ends a cell of the walk in the cell of the other. An interaction is the order `interact` of the walker
+#define REDDO2D_EVENT_BUMP 12u
+#define REDDO2D_EVENT_ARRIVE 13u
+#define REDDO2D_EVENT_INTERACT 14u
 // a step of a cutscene, which a run of the cutscene takes
-#define REDDO2D_EVENT_CUTSCENE 12u
+#define REDDO2D_EVENT_CUTSCENE 15u
+// whether the rules of the event `event_` have a second instance, `other`
+#define REDDO2D_EVENT_OF_PAIR(event_)                                                                                  \
+    (((event_) == REDDO2D_EVENT_COLLISION) ||                                                                          \
+     (((event_) >= REDDO2D_EVENT_BUMP) && ((event_) <= REDDO2D_EVENT_INTERACT)))
 
 // What a step of a cutscene does: its action, or a word of the flow. An `if` and a `while` go on where their
 // conditions hold, and else at their jump. An `else`, an `end`, a `break` and a `goto` go on at their jump. A label
@@ -481,7 +492,24 @@ typedef struct
 #define REDDO2D_ORIGIN_TOP_LEFT 0u
 #define REDDO2D_ORIGIN_CENTER 1u
 #define REDDO2D_ORIGIN_SPRITE 2u
-#define REDDO2D_VERB_OF_WALK(verb_) (((verb_) >= REDDO2D_VERB_MOVE) && ((verb_) <= REDDO2D_VERB_JUMP))
+// the order of a walker to use what is in its cell or in front of it
+#define REDDO2D_VERB_INTERACT 33u
+// More conditions, and more ways to change a number. A random number is a whole one between the two numbers of the box,
+// both of them included
+#define REDDO2D_VERB_AT_LEAST 34u
+#define REDDO2D_VERB_AT_MOST 35u
+#define REDDO2D_VERB_NOT_EQUAL 36u
+#define REDDO2D_VERB_DIVIDE 37u
+#define REDDO2D_VERB_MODULO 38u
+#define REDDO2D_VERB_RANDOM 39u
+#define REDDO2D_VERB_FLOOR 40u
+#define REDDO2D_VERB_ASKS(verb_)                                                                                       \
+    ((((verb_) >= REDDO2D_VERB_BELOW) && ((verb_) <= REDDO2D_VERB_EQUAL)) ||                                           \
+     (((verb_) >= REDDO2D_VERB_AT_LEAST) && ((verb_) <= REDDO2D_VERB_NOT_EQUAL)))
+// whether the verb `verb_` works out a new number from the one that is there
+#define REDDO2D_VERB_WORKS(verb_) (((verb_) >= REDDO2D_VERB_DIVIDE) && ((verb_) <= REDDO2D_VERB_FLOOR))
+#define REDDO2D_VERB_OF_WALK(verb_)                                                                                    \
+    ((((verb_) >= REDDO2D_VERB_MOVE) && ((verb_) <= REDDO2D_VERB_JUMP)) || ((verb_) == REDDO2D_VERB_INTERACT))
 
 // The directions of a walker. The first four are its sides too. The next four go across a corner. Then come those
 // that depend on the walker, and last are the quarters of a turn
@@ -504,7 +532,8 @@ typedef struct
 // whether the verb `verb` is an action of the game, which names no instance
 #define REDDO2D_VERB_OF_GAME(verb_)                                                                                    \
     (((verb_) >= REDDO2D_VERB_INSTANCE_CREATE) && ((verb_) != REDDO2D_VERB_MULTIPLY) &&                                \
-     ((verb_) != REDDO2D_VERB_PARENT_SET) && !REDDO2D_VERB_OF_WALK(verb_))
+     ((verb_) != REDDO2D_VERB_PARENT_SET) && !REDDO2D_VERB_OF_WALK(verb_) && !REDDO2D_VERB_ASKS(verb_) &&              \
+     !REDDO2D_VERB_WORKS(verb_))
 
 // Where the value of an action or a condition comes from. It is a number of its line, or a variable of `self` or of
 // `other`. It is also a variable of the first instance of an object, in the order of the rows of the world
@@ -775,12 +804,14 @@ typedef struct
 } Reddo2dHeadPlace;
 
 // An atlas, a map or a sound: its name, its path from the folder of the game, and its line. An atlas that is a skeleton
-// can name the skin that it bakes in, and it is empty for the default skin
+// can name the skin that it bakes in, and it is empty for the default skin. A sound has the volume that each play of it
+// goes by, from 0 to 1 in 16.16
 typedef struct
 {
     char name[REDDO2D_CHAIN_BYTES];
     char path[REDDO2D_PATH_BYTES];
     char skin[REDDO2D_CHAIN_BYTES];
+    embed_i32 volume;
     unsigned int line;
 } Reddo2dGameFile;
 

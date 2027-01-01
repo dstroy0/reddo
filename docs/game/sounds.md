@@ -37,8 +37,12 @@ collision.player.bell audio_play_sound(take 1 1 -0.7)
 A volume goes from 0 to 1. A pitch of 2 is two times as fast and higher, and 0.5 is half as fast. A balance of -1 is the
 left side alone, and 1 is the right one.
 
-Many loud sounds at once go past the loudest level, and they crackle there. Give the sounds of a fight a volume of 0.7 or
-less.
+Many loud sounds at once go past the loudest level, and they crackle there. Give a sound that comes often a volume in its
+own line, and each play of it goes by that:
+
+```text
+sound hit sounds/hit.wav volume 0.4
+```
 
 ## Change the music
 

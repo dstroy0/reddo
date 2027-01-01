@@ -136,6 +136,12 @@ int world_walk_busy(const Reddo2dWorld *world, unsigned int row);
 void world_walk_ordered(Reddo2dWorld *world, unsigned int row, const Reddo2dAction *action);
 // the first `count` rows taken one step on along their orders (world_walk.c)
 void world_walks_stepped(Reddo2dWorld *world, unsigned int count);
+// The meetings of the first `count` rows that the walks of the step brought, with their rules (world_walk.c)
+void world_walks_met(Reddo2dWorld *world, unsigned int count);
+// The row `row` put down where it is, as a rule gave it a new place. Its walk begins its next cell there (world_walk.c)
+void world_walk_put(Reddo2dWorld *world, unsigned int row);
+// the next number of chance of the world, from 0 to below `most` (world_rule.c)
+embed_u64 world_random(Reddo2dWorld *world, embed_u64 most);
 // whether the frames of the row `row` stand still, as it is a walker that stands (world_walk.c)
 int world_walk_still(const Reddo2dWorld *world, unsigned int row);
 // the flags of `map` that close a side of a cell (world_walk.c)
@@ -174,8 +180,9 @@ void world_dialog_closed(Reddo2dWorld *world);
 unsigned int world_dialog_branch(const Reddo2dWorld *world, unsigned int rule);
 // the dialog taken on by one step with its keys and with `pads` (world_dialog.c)
 void world_dialog_run(Reddo2dWorld *world, const Reddo2dPads *pads);
-// The rules of a collision of the row `row` with the row `other`, with `row` as `self` (world_rule.c)
-void world_collision_run(Reddo2dWorld *world, unsigned int row, unsigned int other);
+// The rules of the event `event` of the row `row` with the row `other`, with `row` as `self`. The answer is whether the
+// conditions of one of them hold (world_rule.c)
+int world_pair_run(Reddo2dWorld *world, unsigned int event, unsigned int row, unsigned int other);
 // The rules of the event `event` of the game, with the pads `pads` for an event of a pad (world_rule.c)
 void world_game_run(Reddo2dWorld *world, unsigned int event, const Reddo2dPads *pads);
 // The tile rules of the object of the row `row` whose flags are among the words that it touches, with

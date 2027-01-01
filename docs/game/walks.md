@@ -48,6 +48,35 @@ A dog that runs after the hero has one line in its `while`:
 self.move(toward hero skip)
 ```
 
+## Talk, doors and stairs
+
+`interact` uses what is in front of the hero:
+
+```text
+key.Z.pressed greeting.number.equal(0) hero.interact
+interact.hero.villager cutscene.start(greeting other)
+
+cutscene greeting villager
+  self.turn(toward hero)
+  text "Good morning!" name "Villager"
+end
+```
+
+The villager turns to the hero, and the text comes. With `other`, the scene belongs to the villager, who is its `self`. The
+condition keeps the key from a second start while the text is there.
+
+Two more events need no key:
+
+```text
+bump.hero.door other.destroy
+arrive.hero.stairs room.goto(cellar)
+```
+
+The hero walks into the door, and it opens. The hero steps onto the stairs, and the next room comes. An object with
+`persistent true` [goes along to that room](../reference/game_format.md#from-room-to-room).
+
+Give the tiles of a shop counter the flag `counter`. The hero then talks over it to the person behind it.
+
 ## A scene with a route
 
 A cutscene waits for each walk. Thus the lines are the route:

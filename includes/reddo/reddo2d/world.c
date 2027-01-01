@@ -523,13 +523,16 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
     world->deep = 0u;
     world->nested = 0u;
     world->walks = 0u;
+    world->chances = 0u;
     world_screen_begun(&world->screen);
     world_pictures_begun(world);
-    world->random = 2463534242u;
+    // the product spreads two starts that are near each other, and only 0 gives 0
+    world->random = (args->chance != 0u) ? (args->chance * 2654435761u) : 2463534242u;
     for (unsigned int side = 0u; side < REDDO2D_FACINGS; side += 1u)
     {
         world->walk_flag[side] = REDDO2D_NONE;
     }
+    world->walk_counter = REDDO2D_NONE;
     for (unsigned int object = 0u; object < game->count.objects; object += 1u)
     {
         world->turns |= (game->objects[object].value[REDDO2D_OBJECT_IMAGE_ANGLE] != 0) ? 1u : 0u;
@@ -550,6 +553,7 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
         world->deep |= ((action->variable == REDDO2D_VARIABLE_Z) || (action->verb == REDDO2D_VERB_JUMP)) ? 1u : 0u;
         const int walks = REDDO2D_VERB_OF_WALK(action->verb) || REDDO2D_VARIABLE_OF_WALK(action->variable);
         world->walks |= walks ? 1u : 0u;
+        world->chances |= (action->verb == REDDO2D_VERB_RANDOM) ? 1u : 0u;
         world->nested |= (made || (action->verb == REDDO2D_VERB_PARENT_SET)) ? 1u : 0u;
         const int sprite =
             (action->variable == REDDO2D_VARIABLE_SPRITE_INDEX) || (action->variable == REDDO2D_VARIABLE_MASK_INDEX);
@@ -687,7 +691,7 @@ void reddo2d_world_digest(const Reddo2dWorldCfg *args)
     {
         blake3_taken(&hash, world->walk[value], (unsigned long long)world->count * EMBED_SIZEOF(embed_i32));
     }
-    blake3_taken(&hash, &world->random, (world->walks != 0u) ? EMBED_SIZEOF(world->random) : 0u);
+    blake3_taken(&hash, &world->random, ((world->walks | world->chances) != 0u) ? EMBED_SIZEOF(world->random) : 0u);
     blake3_taken(&hash, &world->screen, (world->game->screened != 0u) ? EMBED_SIZEOF(world->screen) : 0u);
     blake3_taken(&hash, world->picture, (unsigned long long)world->pictures * EMBED_SIZEOF(world->picture[0]));
     // a game with no cutscene and one with no global variable give no byte here

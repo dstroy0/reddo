@@ -19,6 +19,7 @@ the order of the file, and a later line sees what an earlier one changed.
 | a key | `key.<key>.pressed`, `.down` or `.released` |
 | a button of a pad | `pad.<button>.pressed`, or `pad.0.<button>.pressed` for the first pad |
 | two things that touch | `collision.<object>.<other>` |
+| a [walker](walks.md#talk-doors-and-stairs) that talks, walks into a thing or steps onto it | `interact.<object>.<other>`, `bump` or `arrive` |
 | the end of an animation | `animation_end.<object>` |
 | a thing out of the picture | `outside_view.<object>` |
 | a tile under a thing | `tile.<object>.<flag>` |
@@ -54,6 +55,13 @@ key.A.pressed player.image_xscale.set(-1)
 
 ```text
 key.W.pressed player.vspeed.equal(0) player.vspeed.set(-7)
+```
+
+**Throw dice.** Each press gives a number from 1 to 6, and a 5 or a 6 hits.
+
+```text
+key.Space.pressed global.dice.random(1 6)
+key.Space.pressed global.dice.at_least(5) global.hits.add(1)
 ```
 
 **Play an animation once, then go back.**

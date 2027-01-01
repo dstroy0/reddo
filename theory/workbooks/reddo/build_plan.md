@@ -54,7 +54,6 @@ A change of V1 or V2 needs both times and the count of the pixels that differ. I
 | Item | What it is | Status |
 |---|---|---|
 | P1 | a game that starts a record of inputs by itself, for a tutorial or an intro. The player plays one from its command line today | open |
-| P2 | lower volumes in `demo.game`, with the count of the samples past the top before and after | open |
 
 ## The manual
 

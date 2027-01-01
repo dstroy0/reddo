@@ -171,6 +171,9 @@ unsigned int game_walk_read(const Reddo2dGame *game, const Reddo2dChain *chain, 
 // The code of the side that the word names into `number`. The answer is REDDO2D_READ, or REDDO2D_UNKNOWN
 // (game_walk.c)
 unsigned int game_facing_read(StatementWord word, double *number);
+// The two whole numbers of a `random` into the box of `action`, each from -`most` to `most`. A `floor` has no number.
+// The answer is REDDO2D_READ, or a refusal (game_rule.c)
+unsigned int game_chance_read(const Reddo2dChain *chain, double most, Reddo2dAction *action);
 // Whether the name of a sprite begins with the name of an atlas: REDDO2D_READ, or REDDO2D_NAME_UNKNOWN. An empty name
 // names no sprite, and the answer is REDDO2D_READ (game_statement.c)
 unsigned int game_sprite_found(const Reddo2dGame *game, const char *sprite);

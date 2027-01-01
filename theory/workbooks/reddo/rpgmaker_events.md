@@ -30,9 +30,9 @@ The manual says what a trigger is. The script alone says these things:
 
 | Trigger | Pages | What a `.game` needs for it | Status |
 |---|---|---|---|
-| Action Button, 0 | 486 | an event for a walker that uses the thing in front of it | open |
-| Player Touch, 1 | 99 | an event for a closed way, and one for the end of a step | open |
-| Event Touch, 2 | 22 | the same two, from the side of the other walker | open |
+| Action Button, 0 | 486 | `interact.<object>.<other>`, with the order `interact` on a key. It looks at the three cells in the order of the script | built |
+| Player Touch, 1 | 99 | `bump.<object>.<other>` for a closed way, `arrive.<object>.<other>` for the end of a step, and `interact` | built |
+| Event Touch, 2 | 22 | `bump` from the side of the other walker, and the three above | built |
 | Autorun, 3 | 73 | `step.<object>` with `cutscene.start` | built |
 | Parallel, 4 | 98 | `step.<object>` with a cutscene of each instance | built |
 
@@ -40,9 +40,9 @@ The manual says what a trigger is. The script alone says these things:
 
 | Setting | Pages | In a `.game` | Status |
 |---|---|---|---|
-| condition on a self switch | 108 | a variable of the instance | built |
+| condition on a self switch | 108 | the global variable of that switch | built |
 | condition on a switch | 64, and 6 with a second one | a global variable | built |
-| condition on a variable | 12 | a global variable. A `.game` has `above` and `below`, and no word for "from this number up" | open |
+| condition on a variable | 12 | `at_least` of a global variable | built |
 | condition on an actor or an item | 3 | the party, C7 | open |
 | movement: Fixed, Random, Approach, Custom | 763, 5, 3, 7 | `move(random)`, `move(toward <object>)` and a cutscene with the route | built |
 | speed and frequency | each | `move_speed`, and `wait` between two walks | built |
@@ -74,15 +74,15 @@ The count is that of the public files. A command with no count is in none of the
 | Command | Code | Count | In a `.game` | Status |
 |---|---|---|---|---|
 | Control Switches | 121 | 75 | `set` of a global variable, for each one of a range | built |
-| Control Variables | 122 | 26 | `set` and `add` of a global variable. The 26 are 12 sets and 14 sums, 24 of a constant and 2 of a random number | open for divide, modulo and the random number |
-| Control Self Switch | 123 | 119 | `set` of a variable of the instance. It must outlast the room | open |
+| Control Variables | 122 | 26 | `set`, `add`, `multiply`, `divide`, `modulo`, `floor` and `random` of a global variable. The 26 are 12 sets and 14 sums, 24 of a constant and 2 of a random number | built for numbers, variables and characters. Open for the values of the party, the items and a script |
+| Control Self Switch | 123 | 119 | `set` of a global variable, one for each event and letter. Thus it outlasts the room | built |
 | Control Timer | 124 | 0 | a timer on the screen | open |
 
 ### Movement and characters
 
 | Command | Code | Count | In a `.game` | Status |
 |---|---|---|---|---|
-| Transfer Player | 201 | 159 | `room.goto`, with a place and a side for the player | open |
+| Transfer Player | 201 | 159 | a player with `persistent true`, a `set` of its `x` and `y`, a `turn`, and then `room.goto`. The fade is `screen.fade_out` and `screen.fade_in` | built |
 | Set Vehicle Location, Get on/off Vehicle | 202, 206 | 0, 0 | vehicles | open |
 | Set Event Location | 203 | 0 | `set` of `x` and `y` | built |
 | Scroll Map | 204 | 1 | a view that moves over a time | open |
@@ -138,3 +138,21 @@ The count is that of the public files. A command with no count is in none of the
 | image, opacity, blend | 41 to 43 | 0 | `sprite_index`, `image_alpha`, and no blend of an instance | open for the blend |
 | a sound | 44 | 1 | `audio_play_sound` | built |
 | a script | 45 | 1 | as the command Script | open |
+
+## The numbers of the script
+
+The manual gives these settings as words. The script of MZ gives their numbers, at 60 steps in a second:
+
+| What | Its number | In a `.game` |
+|---|---|---|
+| a speed from 1 to 6 | 2 to the power of the speed, over 256, in cells for each step. Thus the speed 4 takes 16 steps for a cell, and the speed 3 takes 32 | `move_speed`, in pixels for each step |
+| the dash of the player | one speed more | the same |
+| a frequency from 1 to 5 | 30 times (5 less the frequency) steps between two walks: 120, 90, 60, 30 and 0 | `wait` |
+| the movement Random | of six equal chances, two walk to a side by chance, three walk forward, and one does not walk | `random(0 5)` of a variable, with an `if` for each |
+| the movement Approach | with the player less than 20 cells away, four of six walk to the player, one walks by chance and one forward. Farther away it walks by chance | the same |
+| a frame of a walk | three times (9 less the speed) steps where the character stands, and two thirds of that while it walks | `image_speed` |
+| the frames of a walk | three pictures in the order 1, 2, 3, 2 | four frames of a sprite |
+| a character on the map | 6 pixels higher than its cell, and one whose file name begins with `!` is not | the origin of the sprite |
+
+Two rules go with each event of the first three triggers. It turns to the player as it starts, and it turns back as it ends.
+One event runs at a time, and the events of the trigger Parallel run beside it.

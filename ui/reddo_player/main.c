@@ -169,6 +169,13 @@ static unsigned int game_scale(const GameCompositor *game)
                       .height = height);
 }
 
+// the start of the numbers of chance of a new play, from the clock. It is odd, and thus it is never 0
+static unsigned int game_chance(void)
+{
+    // the low 32 bits of the clock change the most
+    return (unsigned int)(platform_clock_ns() & 0xffffffffULL) | 1u;
+}
+
 // The runner of `game` begun from its files, and the replay read or begun. The answer is REDDO2D_READ, or a refusal
 // with its file in `path_out` and its line in `line_out`, 0 for none. A refusal gives back each cell that the call took
 static unsigned int game_begun(GameCompositor *game, const char **path_out, unsigned int *line_out)
@@ -183,7 +190,7 @@ static unsigned int game_begun(GameCompositor *game, const char **path_out, unsi
         EMBED_CALL(reddo2d_runner.begun, Reddo2dRunnerCfg, .runner = &game->runner, .path = game->game_file,
                    .owner = g_game_owner, .width = width, .height = height, .window_width = window_width,
                    .window_height = window_height, .width_max = game->monitor_width, .height_max = game->monitor_height,
-                   .path_out = path_out, .line_out = line_out);
+                   .path_out = path_out, .line_out = line_out, .chance = game_chance());
     const Reddo2dGame *const read = &game->runner.play.game;
     if ((answer == REDDO2D_READ) && (game->replay_mode == GAME_REPLAY_PLAY))
     {
@@ -194,11 +201,20 @@ static unsigned int game_begun(GameCompositor *game, const char **path_out, unsi
         {
             EMBED_CALL(reddo2d_runner.ended, Reddo2dRunnerCfg, .runner = &game->runner);
         }
+        else
+        {
+            // the create events of the world can take a number of chance, and thus the world begins with that of the
+            // record
+            game->runner.chance = game->replay.chance;
+            EMBED_CALL(reddo2d_runner.rewound, Reddo2dRunnerCfg, .runner = &game->runner);
+        }
     }
     if ((answer == REDDO2D_READ) && (game->replay_mode == GAME_REPLAY_RECORD))
     {
+        // a record of a game with no number of chance does not tell of one
+        const Reddo2dWorld *const world = &game->runner.world;
         EMBED_CALL(reddo2d_replay.begun, Reddo2dReplayCfg, .replay = &game->replay, .game_read = read,
-                   .owner = g_game_owner);
+                   .owner = g_game_owner, .chance = ((world->walks | world->chances) != 0u) ? game->runner.chance : 0u);
     }
     game->whole = 1u;
     return answer;

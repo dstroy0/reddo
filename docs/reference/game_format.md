@@ -204,8 +204,28 @@ The instance comes at the top left of the object, and a tile object has its plac
 An isometric map gives the place of an object along the axes of its cells. The instance comes where Tiled shows that
 place. The place of a tile object is then the middle of its bottom.
 
-A move to another room ends each instance of the room with no destroy event. GameMaker ends the instances of a room
-that does not persist in the same way. Then the objects of the next room come with their create events.
+### From room to room
+
+`room.goto(<map>)` takes the game to another room at the end of the step. Each instance of the room ends with no destroy
+event, as GameMaker ends the instances of a room that does not persist. Then the objects of the next room come with their
+create events.
+
+An instance of an object with `persistent true` goes along, as in GameMaker. It keeps its place, its variables and its
+cutscenes, and it has no second create event. Its children go with it. A persistent child leaves a parent that stays behind.
+
+Give the instance its place in the next room, and then change the room:
+
+```text
+object hero persistent true solid true sprite_index hero.walk.down
+arrive.hero.stairs self.x.set(64)
+arrive.hero.stairs self.y.set(32)
+arrive.hero.stairs self.turn(down)
+arrive.hero.stairs room.goto(cellar)
+```
+
+Put such an instance into the first room alone. An object of it in the map of the next room makes a second one.
+
+### Sprites
 
 A sprite is `<atlas>.<region>`: the regions of that name in the atlas, a frame for each, in the order of their
 index. The bake of a skeleton names each region `<skeleton>.<animation>`. Thus a sprite of a skeleton is
@@ -289,6 +309,10 @@ both. A sound plays for 10 minutes at most.
 
 A file can give a loop. It is the first forward loop of the chunk `smpl` of a WAV file. In an OGG file, it is the
 comments `LOOPSTART` and `LOOPLENGTH`, in frames of the file. A loop that does not fit the sound counts as none.
+
+`sound <name> <file> volume <number>` gives the sound a volume of its own, from 0 to 1. Each volume of an action
+goes by it: a sound with `volume 0.5` that plays at 0.5 is at a quarter of its strength. Thus one number makes a loud
+file fit the others. A line with no `volume` has 1.
 
 | Action | Meaning |
 |---|---|
@@ -397,6 +421,9 @@ replay demo
 0 digest 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
 1 key Left released
 ```
+
+The head of a game with numbers of chance has their start too, as in `replay dice chance 812734519`. Thus the record
+throws the same dice again. Each new play has another start, and a record with none begins with that of reddo.
 
 A key is `pressed` or `released`. A pad input is `button`, `axis`, `joined` or `left`, with its pad, its control and
 its value. A `blur` is the loss of the focus of the window, and each key that is down lets go. A digest is 64 hex

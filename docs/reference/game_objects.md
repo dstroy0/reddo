@@ -17,6 +17,7 @@ value of its parent, and of the default where it has no parent.
 | `visible` | a truth | `true` |
 | `active_self` | a truth: an instance comes active | `true` |
 | `solid` | a truth: the solid tiles of the room stop the instance | `false` |
+| `persistent` | a truth: the instance goes along [to the next room](game_format.md#from-room-to-room) | `false` |
 | `image_speed` | the frames of the sprite that each step moves, times the speed of the sprite | 1 |
 | `image_xscale`, `image_yscale` | the scale of the sprite across and down, as GameMaker gives it: 1 is no scale, and a scale below 0 also mirrors the sprite | 1 |
 | `image_angle` | the turn of the sprite in degrees, as GameMaker turns: 90 is up | 0 |

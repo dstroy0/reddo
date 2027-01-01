@@ -149,12 +149,41 @@ void world_room_entered(Reddo2dWorld *world, unsigned int room)
     }
 }
 
+// the row at the top of those that go along to the next room with the row `row`, REDDO2D_NONE for a row that stays
+static unsigned int room_taken(const Reddo2dWorld *world, unsigned int row)
+{
+    unsigned int top = REDDO2D_NONE;
+    for (unsigned int up = row; up != REDDO2D_NONE; up = (world->nested != 0u) ? world->parent[up] : REDDO2D_NONE)
+    {
+        top = (world->game->objects[world->object[up]].value[REDDO2D_OBJECT_PERSISTENT] != 0) ? up : top;
+    }
+    return top;
+}
+
 void world_room_left(Reddo2dWorld *world)
 {
     for (unsigned int row = 0u; row < world->count; row += 1u)
     {
-        world->flags[row] &= ~REDDO2D_ALIVE;
+        // a row that goes along alone leaves its parent, and it stays at its place
+        if ((world->nested != 0u) && (world->parent[row] != REDDO2D_NONE) && (room_taken(world, row) == row))
+        {
+            world_tree_parented(world, row, REDDO2D_NONE, 0);
+        }
     }
     EMBED_CALL(memor.set, MemoriaCfg, .dst = world->number, .val = 0, .bytes = EMBED_SIZEOF(world->number));
+    for (unsigned int row = 0u; row < world->count; row += 1u)
+    {
+        const int goes = room_taken(world, row) != REDDO2D_NONE;
+        world->flags[row] &= goes ? ~0u : ~REDDO2D_ALIVE;
+        const int active = REDDO2D_ACTIVE(world->flags[row]);
+        for (unsigned int kind = world->object[row]; kind != REDDO2D_NONE; kind = world->game->objects[kind].parent)
+        {
+            world->number[kind] += active ? 1u : 0u;
+        }
+        // the draw shows no way between a place in the one room and a place in the other
+        world->xprevious[row] = world->x[row];
+        world->yprevious[row] = world->y[row];
+        world->zprevious[row] = world->z[row];
+    }
     world_compacted(world);
 }

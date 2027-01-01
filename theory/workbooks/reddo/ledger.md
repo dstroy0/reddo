@@ -110,8 +110,18 @@ with 32 bits for each. It is one run, and no person listened to it.
 | the time of each change | within 11 ms of the time that the harness gives | measured |
 | the work of the processor | 0.26 s in 60.5 s, which is 0.4 % of one core | measured. The mixer is not what loads the Pi in `demo.game`, which took 65 % |
 
-`demo.game` on the same Pi has 3130 samples past the top of 16 bits in one minute, 65 ms in all. Its volumes are too high
-where hits come together. Play has it as P2.
+`demo.game` on the same Pi has 3130 samples past the top of 16 bits in one minute, 65 ms in all. Its volumes were too high
+where hits come together. The next table has the fix.
+
+### The volume of the examples
+
+`game_volume_test` plays each game by itself for a minute, with no key and no device. It mixes the sounds at a quarter of their
+strength and counts the frames whose sum goes past 16 bits.
+
+| Game | With each sound at its full volume | With a volume in the line of each sound | Settles |
+|---|---|---|---|
+| `demo.game`, 103 sounds | 3316 frames past the top, a peak of 238 % | 0 frames, a peak of 95 %, at `volume 0.4` | measured for this minute. A fight with more hits at once can go higher |
+| `duel.game`, 17 sounds | 5 frames, a peak of 109 % | 0 frames, a peak of 87 %, at `volume 0.8` | measured for this minute |
 
 ### The events of RPG Maker
 

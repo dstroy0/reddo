@@ -5,12 +5,14 @@
 // instance stop it. A way across a corner is open where one of its two sides is.
 //
 // A walker turns with its way, and its sprite turns with it. Its frames go on while it walks, without a stop between
-// two cells. A jump goes over what is in its way. A cutscene waits for a walk, and a key gives one cell after another
+// two cells. A jump goes over what is in its way. A cutscene waits for a walk, and a key gives one cell after another.
+// A walker meets what closes its way, what is in the cell where it ends, and what it uses in front of it
 #include "../../../../../../includes/reddo/reddo2d/world.h"
 #include "../../../check/check.h"
 #include "platform/platform.h"
 
-// A map of 5 by 4 cells of 16 pixels. The tile 1 is solid, the tile 2 closes its right side, and the tile 3 its foot:
+// A map of 5 by 4 cells of 16 pixels. The tile 1 is solid, and the tile 3 closes its foot. The tile 2 closes its right
+// side, and it is a counter:
 //   . . . . .
 //   . # . 2 .
 //   . . # . .
@@ -20,7 +22,8 @@ static const char s_map_text[] =
     "<tileset firstgid=\"1\" name=\"t\" tilewidth=\"16\" tileheight=\"16\" tilecount=\"3\" columns=\"3\">"
     "<image source=\"t.png\" width=\"48\" height=\"16\"/>"
     "<tile id=\"0\"><properties><property name=\"solid\" type=\"bool\" value=\"true\"/></properties></tile>"
-    "<tile id=\"1\"><properties><property name=\"no_right\" type=\"bool\" value=\"true\"/></properties></tile>"
+    "<tile id=\"1\"><properties><property name=\"no_right\" type=\"bool\" value=\"true\"/>"
+    "<property name=\"counter\" type=\"bool\" value=\"true\"/></properties></tile>"
     "<tile id=\"2\"><properties><property name=\"no_down\" type=\"bool\" value=\"true\"/></properties></tile>"
     "</tileset><layer name=\"a\" width=\"5\" height=\"4\"><data encoding=\"csv\">"
     "0,0,0,0,0,0,1,0,2,0,0,0,1,0,0,0,3,0,0,0</data></layer></map>";
@@ -307,6 +310,132 @@ static void scenes_checked(void)
     check_that(is_at(0u, 32, 0), "and the walker ends at a cell after the key comes up");
 }
 
+// the front of each game where a hero meets a solid man or a mat on the ground, and counts the times
+#define MEET_HEAD CHECK_HEAD "object man solid true\nobject mat\nglobal met 0\n"
+
+// whether the hero met the others `count` times
+static int is_met(int count)
+{
+    return s_world.global[0] == ((embed_i64)count * 65536);
+}
+
+static void bumps_checked(void)
+{
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance man 16 0\ncreate.hero self.move(right skip)\n"
+                               "bump.hero.man global.met.add(1)\nbump.hero.man other.turn(toward hero)\n"
+                               "bump.man.hero global.met.add(100)\n"),
+               "a game with a bump begins");
+    stepped(1u);
+    check_that(is_met(1) && is_at(0u, 0, 0) && (s_world.walk[REDDO2D_WALK_FACING][1] == REDDO2D_WAY_LEFT),
+               "a walker bumps into the instance that closes its way, and that one is `other`");
+    stepped(20u);
+    check_that(is_met(1), "a walk with `skip` bumps once");
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance man 16 0\ncreate.hero self.move(right)\n"
+                               "bump.hero.man global.met.add(1)\n"),
+               "a game with a walker that waits begins");
+    stepped(3u);
+    check_that(is_met(3), "a walker that waits bumps in each step");
+    check_that(begun(MEET_HEAD "instance hero 0 16\ninstance mat 16 16\ncreate.hero self.move(right skip)\n"
+                               "bump.hero.mat global.met.add(1)\n"),
+               "a game with a mat in a wall begins");
+    stepped(20u);
+    check_that(is_met(1), "a walker bumps into an instance in a wall, as a door is one");
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance man 64 48\ncreate.hero self.move(up skip)\n"
+                               "bump.hero.man global.met.add(1)\n"),
+               "a game with a walker at the end of the map begins");
+    stepped(20u);
+    check_that(is_met(0), "the end of the map has no one to bump into");
+}
+
+static void arrivals_checked(void)
+{
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance mat 32 0\ncreate.hero self.move(right 3)\n"
+                               "arrive.hero.mat global.met.add(1)\narrive.mat.hero global.met.add(100)\n"),
+               "a game with an arrival begins");
+    stepped(31u);
+    check_that(is_met(0), "a walker on its way has not arrived");
+    stepped(1u);
+    check_that(is_met(1) && is_at(0u, 32, 0), "it arrives in the step that ends the cell");
+    stepped(40u);
+    check_that(is_met(1) && is_at(0u, 48, 0), "and it arrives once");
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance mat 0 0\narrive.hero.mat global.met.add(1)\n"
+                               "create.hero self.turn(left)\n"),
+               "a game with a walker that stands begins");
+    stepped(20u);
+    check_that(is_met(0), "a walker that stands does not arrive");
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance mat 32 0\ncreate.hero self.jump(2 0)\n"
+                               "arrive.hero.mat global.met.add(1)\n"),
+               "a game with a jump to a mat begins");
+    stepped(60u);
+    check_that(is_met(1) && is_at(0u, 32, 0), "a jump arrives too");
+}
+
+static void interactions_checked(void)
+{
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance man 16 0\nkey.A.pressed hero.interact\n"
+                               "key.B.pressed hero.turn(right)\ninteract.hero.man global.met.add(1)\n"),
+               "a game with an interaction begins");
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = "A", .down = 1u);
+    stepped(3u);
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = "A", .down = 0u);
+    check_that(is_met(0), "a walker does not use what is beside it");
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = "B", .down = 1u);
+    stepped(1u);
+    EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = "A", .down = 1u);
+    stepped(3u);
+    check_that(is_met(1), "it uses what is in front of it, once for each order");
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance man 32 0\ncreate.hero self.move(right)\n"
+                               "create.hero self.interact\ninteract.hero.man global.met.add(1)\n"),
+               "a game with an interaction on the way begins");
+    stepped(15u);
+    check_that(is_met(0), "the order waits while the walker is between two cells");
+    stepped(1u);
+    check_that(is_met(1), "and it counts where the walker ends its cell");
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance mat 0 0\ninstance man 0 16\ncreate.hero self.interact\n"
+                               "interact.hero.man global.met.add(10)\ninteract.hero.mat global.met.add(1)\n"),
+               "a game with a mat under the walker begins");
+    stepped(2u);
+    check_that(is_met(1), "the cell of the walker comes first, and then the order is done");
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance mat 0 0\ninstance man 0 16\ncreate.hero self.interact\n"
+                               "interact.hero.man global.met.add(10)\n"
+                               "interact.hero.mat other.visible.equal(false) global.met.add(1)\n"),
+               "a game with a mat whose condition does not hold begins");
+    stepped(2u);
+    check_that(is_met(10), "a cell where no condition holds lets the order go on to the next cell");
+    check_that(begun(MEET_HEAD "instance hero 48 0\ninstance man 48 32\ncreate.hero self.interact\n"
+                               "interact.hero.man global.met.add(1)\n"),
+               "a game with a counter begins");
+    stepped(2u);
+    check_that(is_met(1), "an order goes over a counter");
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance man 0 32\ncreate.hero self.interact\n"
+                               "interact.hero.man global.met.add(1)\n"),
+               "a game with no counter begins");
+    stepped(2u);
+    check_that(is_met(0), "and no farther than the next cell where there is none");
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance man 0 16\ncreate.hero self.interact\n"
+                               "interact.hero.man other.destroy\ninteract.hero.man global.met.add(1)\n"),
+               "a game that takes the other away begins");
+    stepped(3u);
+    check_that(is_met(1) && (s_world.count == 1u), "a meeting can take the other out of the game");
+    check_that(begun(MEET_HEAD "instance hero 0 0\ninstance man 0 16\ncreate.hero self.interact\n"
+                               "interact.hero.man cutscene.start(talk other)\n"
+                               "cutscene talk man\n  self.turn(toward hero)\n  global.met.add(1)\nend\n"),
+               "a game whose meeting gives a cutscene to the other begins");
+    stepped(3u);
+    check_that(is_met(1) && (s_world.walk[REDDO2D_WALK_FACING][1] == REDDO2D_WAY_UP) &&
+                   (s_world.walk[REDDO2D_WALK_FACING][0] == -1),
+               "the other is the `self` of that cutscene");
+    check_that((read_of(MEET_HEAD "step.hero cutscene.start(talk other)\ncutscene talk man\n  wait(1)\nend\n") ==
+                REDDO2D_UNKNOWN) &&
+                   (read_of(MEET_HEAD "bump.hero.man cutscene.start(talk)\ncutscene talk man\n  wait(1)\nend\n") ==
+                    REDDO2D_NAME_UNKNOWN),
+               "an event of one object has no other, and a cutscene of the other does not take the first one");
+    check_that((read_of(MEET_HEAD "step.hero self.interact(man)\n") == REDDO2D_WORD_COUNT) &&
+                   (read_of(MEET_HEAD "bump.hero global.met.add(1)\n") == REDDO2D_NAME_UNKNOWN) &&
+                   (read_of(MEET_HEAD "arrive.hero.door global.met.add(1)\n") == REDDO2D_NAME_UNKNOWN),
+               "an interaction has no argument, and a meeting needs its two objects");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -327,6 +456,9 @@ int program_main(int word_count, char **words)
     masks_checked();
     jumps_checked();
     scenes_checked();
+    bumps_checked();
+    arrivals_checked();
+    interactions_checked();
     EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_map, .owner = g_view_owner);
     return check_ended();
 }

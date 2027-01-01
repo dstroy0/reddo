@@ -87,6 +87,7 @@ static const StatementKey s_object_keys[] = {
     {"visible", REDDO2D_OBJECT_VISIBLE, STATEMENT_TRUTH, 0u},
     {"active_self", REDDO2D_OBJECT_ACTIVE, STATEMENT_TRUTH, 0u},
     {"solid", REDDO2D_OBJECT_SOLID, STATEMENT_TRUTH, 0u},
+    {"persistent", REDDO2D_OBJECT_PERSISTENT, STATEMENT_TRUTH, 0u},
     {"image_speed", REDDO2D_OBJECT_IMAGE_SPEED, STATEMENT_NUMBER, 0u},
     {"image_xscale", REDDO2D_OBJECT_IMAGE_XSCALE, STATEMENT_NUMBER, 0u},
     {"image_yscale", REDDO2D_OBJECT_IMAGE_YSCALE, STATEMENT_NUMBER, 0u},
@@ -132,7 +133,7 @@ const StatementKey *game_object_keys(unsigned int *count)
 //
 // A caster casts its shadow and cuts at an alpha of 0.1, as a Shadow Caster 2D of Unity does. It has no trim edge and
 // no composite group. The sprite is lit, the tint is white, and the sprite has no turn. An instance comes active,
-// at the front of the scene, and it meets each other at any place in depth
+// at the front of the scene, and it meets each other at any place in depth. It goes with its room
 static const embed_i32 s_object_defaults[REDDO2D_OBJECT_VALUES] = {0,
                                                                    REDDO2D_FIXED(1),
                                                                    0,
@@ -168,6 +169,7 @@ static const embed_i32 s_object_defaults[REDDO2D_OBJECT_VALUES] = {0,
                                                                    0,
                                                                    REDDO2D_FIXED(1),
                                                                    REDDO2D_FIXED(1) / 64,
+                                                                   0,
                                                                    0,
                                                                    0};
 
@@ -207,9 +209,32 @@ static unsigned int game_file_read(const GameRead *read, const StatementWord *wo
         return REDDO2D_TEXT_LONG;
     }
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = file->path, .src = words[2].text, .bytes = words[2].length);
+    file->volume = REDDO2D_FIXED(1);
     file->line = read->line;
     *files_count += 1u;
     return REDDO2D_READ;
+}
+
+// A sound: its name, its path, and `volume` with the volume that each play of it goes by. The answer is REDDO2D_READ,
+// or a refusal
+static unsigned int game_sound_file_read(const GameRead *read, const StatementWord *words, unsigned int count)
+{
+    Reddo2dGame *const game = read->game;
+    const int valued = (count == 5u) && statement_word_is(words[3], "volume");
+    const unsigned int place = game->count.sounds;
+    const unsigned int answer =
+        game_file_read(read, words, valued ? 3u : count, game->sounds, &game->count.sounds, game->room.sounds);
+    if ((answer != REDDO2D_READ) || !valued)
+    {
+        return answer;
+    }
+    double number = 0.0;
+    const unsigned int valid = statement_number(words[4], &number);
+    if (valid != REDDO2D_READ)
+    {
+        return valid;
+    }
+    return ((number >= 0.0) && (number <= 1.0)) ? statement_fixed(number, &game->sounds[place].volume) : REDDO2D_RANGE;
 }
 
 // An atlas: its name, its path, and `skin` with the skin that a skeleton bakes in. The answer is REDDO2D_READ, or a
@@ -320,7 +345,7 @@ static unsigned int game_object_read(const GameRead *read, const StatementWord *
     }
     double number[REDDO2D_OBJECT_VALUES] = {
         0.0, 1.0, 0.0, 1.0,  1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 270.0, 0.0, 0.0,        0.0, 0.0, 0.25,     1.0, 0.5, 0.5,
-        0.8, 0.5, 0.1, 0.26, 0.0, 0.0, 0.0, 1.0, 0.1, 0.0, 0.0,   0.0, 16777215.0, 0.0, 1.0, 0.015625, 0.0, 0.0};
+        0.8, 0.5, 0.1, 0.26, 0.0, 0.0, 0.0, 1.0, 0.1, 0.0, 0.0,   0.0, 16777215.0, 0.0, 1.0, 0.015625, 0.0, 0.0, 0.0};
     unsigned int text[12] = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
     StatementRecord record = statement_record(STATEMENT_KEYS(s_object_keys), number, object->given);
     record.text = text;
@@ -467,7 +492,7 @@ unsigned int game_statement_read(GameRead *read, const StatementWord *words, uns
     case GAME_STATEMENT_MAP:
         return game_file_read(read, words, count, game->maps, &game->count.maps, game->room.maps);
     case GAME_STATEMENT_SOUND:
-        return game_file_read(read, words, count, game->sounds, &game->count.sounds, game->room.sounds);
+        return game_sound_file_read(read, words, count);
     case GAME_STATEMENT_OBJECT:
         return game_object_read(read, words, count, at);
     case GAME_STATEMENT_INSTANCE:

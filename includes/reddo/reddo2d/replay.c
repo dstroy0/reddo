@@ -25,6 +25,11 @@ void reddo2d_replay_begun(const Reddo2dReplayCfg *args)
     platform_text_begun(&replay->text, REDDO2D_REPLAY_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
     mmgr_line_put(&replay->text.line, "replay ");
     mmgr_line_put(&replay->text.line, args->game_read->name);
+    if (args->chance != 0u)
+    {
+        mmgr_line_put(&replay->text.line, " chance ");
+        mmgr_line_decimal(&replay->text.line, args->chance, 1u);
+    }
     mmgr_line_ch(&replay->text.line, '\n');
 }
 
@@ -218,17 +223,27 @@ static unsigned int replay_lines_read(Reddo2dReplay *replay, const char *text, u
 }
 
 // The head of the record of `length` bytes at `text`: REDDO2D_READ where it names the game `game`, else
-// REDDO2D_NO_HEAD. The place after the head goes into `next`
-static unsigned int replay_head_read(const char *text, unsigned int length, const Reddo2dGame *game, unsigned int *next)
+// REDDO2D_NO_HEAD. The place after the head goes into `next`, and the start of the numbers of chance into `chance`
+static unsigned int replay_head_read(const char *text, unsigned int length, const Reddo2dGame *game, unsigned int *next,
+                                     unsigned int *chance)
 {
     const StatementLine head = statement_line(text, length, 0u);
     StatementWord words[REDDO2D_WORDS];
     unsigned int count = 0u;
     *next = head.next;
     const int read = statement_words_split(head.text, head.length, words, &count) == REDDO2D_READ;
-    return (read && (count == 2u) && statement_word_is(words[0], "replay") && statement_word_is(words[1], game->name))
-               ? REDDO2D_READ
-               : REDDO2D_NO_HEAD;
+    const int named = read && ((count == 2u) || (count == 4u)) && statement_word_is(words[0], "replay") &&
+                      statement_word_is(words[1], game->name);
+    if (!named || (count == 2u))
+    {
+        return named ? REDDO2D_READ : REDDO2D_NO_HEAD;
+    }
+    double number = 0.0;
+    const int starts = statement_word_is(words[2], "chance") && (statement_number(words[3], &number) == REDDO2D_READ) &&
+                       (number >= 1.0) && (number <= 4294967295.0);
+    // the range of an unsigned int holds the number
+    *chance = starts ? (unsigned int)number : 0u;
+    return starts ? REDDO2D_READ : REDDO2D_NUMBER;
 }
 
 unsigned int reddo2d_replay_read(const Reddo2dReplayCfg *args)
@@ -255,7 +270,7 @@ unsigned int reddo2d_replay_read(const Reddo2dReplayCfg *args)
     // a record is 256 MiB at most, which an unsigned int holds
     const unsigned int length = (unsigned int)size;
     unsigned int first = 0u;
-    unsigned int answer = replay_head_read(text, length, args->game_read, &first);
+    unsigned int answer = replay_head_read(text, length, args->game_read, &first, &replay->chance);
     *args->line_out = (answer == REDDO2D_READ) ? 0u : 1u;
     unsigned int lines = 0u;
     for (unsigned int at = first; (answer == REDDO2D_READ) && (at < length); lines += 1u)

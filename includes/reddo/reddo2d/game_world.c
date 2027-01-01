@@ -332,7 +332,7 @@ unsigned int game_source_read(const Reddo2dGame *game, const Reddo2dRule *rule, 
     const unsigned int whose = (rule->object != REDDO2D_NONE) ? rule->object : rule->subject;
     action->source = self ? REDDO2D_SOURCE_SELF : (other ? REDDO2D_SOURCE_OTHER : REDDO2D_SOURCE_OBJECT);
     action->source_object = self ? whose : (other ? rule->other : object);
-    const int lost = (action->source_object == REDDO2D_NONE) || (other && (rule->event != REDDO2D_EVENT_COLLISION));
+    const int lost = (action->source_object == REDDO2D_NONE) || (other && !REDDO2D_EVENT_OF_PAIR(rule->event));
     if (lost)
     {
         return REDDO2D_NAME_UNKNOWN;

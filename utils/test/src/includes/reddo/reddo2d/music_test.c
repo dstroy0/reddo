@@ -19,8 +19,10 @@ static embed_i16 s_song[MUSIC_FRAMES * AUDIO_CHANNELS];
 static embed_i16 s_tune[200u * AUDIO_CHANNELS];
 static embed_i16 s_out[MUSIC_FRAMES * AUDIO_CHANNELS];
 
-// the front of each game of the check, with the sound 0 for the music and the sound 1 for a jingle
-#define CHECK_HEAD "game g\nspeed 60\nsound song a.wav\nsound tune b.wav\nkey.A.pressed "
+// the front of each game of the check, with the sound 0 for the music and the sound 1 for a jingle. The sound 2 has
+// half of its strength
+#define CHECK_HEAD                                                                                                     \
+    "game g\nspeed 60\nsound song a.wav\nsound tune b.wav\nsound whisper a.wav volume 0.5\nkey.A.pressed "
 
 // the length of a terminated text of the check, a few thousand bytes at most
 static unsigned int length_of(const char *text)
@@ -100,8 +102,11 @@ static void orders_checked(void)
     {
         s_tune[at] = 100;
     }
-    const AudioSound sounds[2] = {{s_song, MUSIC_FRAMES, 0u, 0u}, {s_tune, 200u, 0u, 0u}};
-    EMBED_CALL(audio.mixer_begun, AudioCfg, .mixer = &s_runner.mixer, .sounds = sounds, .sounds_count = 2u);
+    static AudioSound sounds[3];
+    sounds[0] = (AudioSound){s_song, MUSIC_FRAMES, 0u, 0u};
+    sounds[1] = (AudioSound){s_tune, 200u, 0u, 0u};
+    sounds[2] = sounds[0];
+    EMBED_CALL(audio.mixer_begun, AudioCfg, .mixer = &s_runner.mixer, .sounds = sounds, .sounds_count = 3u);
     // the runner puts its orders where its device is open, and the check is the device
     s_runner.device.open = 1u;
     const Reddo2dSoundOrder *const order = ordered("music.play(s song 0.5 1 -1 0.5)");
@@ -146,6 +151,35 @@ static void orders_checked(void)
     runner_sounds_stopped(&s_runner);
     mixed(1u);
     check_that((s_runner.mixer.voices == 0u) && (s_out[0] == 0), "a game that begins again has no sound of before");
+}
+
+// the sound whose line has a volume, after orders_checked put its sounds into the mixer
+static void volumes_checked(void)
+{
+    (void)ordered("audio_play_sound(whisper)");
+    mixed(1u);
+    check_that(s_out[0] == 4000, "a sound plays at the volume of its line");
+    (void)ordered("sounds.stop");
+    (void)ordered("music.play(whisper 0.5)");
+    mixed(1u);
+    check_that(s_out[0] == 2000, "the volume of a play goes by the volume of the line");
+    (void)ordered("music.volume(1)");
+    mixed(1u);
+    check_that(s_out[0] == 4000, "a new volume of the music goes by it too");
+    (void)ordered("music.keep");
+    (void)ordered("music.play(song)");
+    mixed(1u);
+    const int other = s_out[0];
+    (void)ordered("music.resume");
+    (void)ordered("music.volume(0.5)");
+    mixed(1u);
+    check_that((other == 8000) && (s_out[0] == 2000), "and so does the music that a game kept and plays again");
+    runner_sounds_stopped(&s_runner);
+    check_that((read_of("game.end\nsound loud c.wav volume 1.5") == REDDO2D_RANGE) &&
+                   (read_of("game.end\nsound loud c.wav volume high") == REDDO2D_NUMBER) &&
+                   (read_of("game.end\nsound loud c.wav volume") == REDDO2D_WORD_COUNT) &&
+                   (read_of("game.end\nsound loud c.wav volume 0") == REDDO2D_READ),
+               "the volume of a line is a number from 0 to 1");
 }
 
 // the number `value` put at `bytes` in `count` bytes, its low byte first
@@ -206,6 +240,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     grammar_checked();
     orders_checked();
+    volumes_checked();
     loop_checked();
     return check_ended();
 }

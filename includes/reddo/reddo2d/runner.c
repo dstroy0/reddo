@@ -395,10 +395,11 @@ unsigned int reddo2d_runner_begun(const Reddo2dRunnerCfg *args)
         return answer;
     }
     *args->path_out = play->game_path;
-    answer =
-        EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &runner->world, .game = &play->game,
-                   .sprites = play->scene.sprites, .sprites_count = play->scene.sprites_count,
-                   .maps = (play->game.count.maps != 0u) ? play->map_list : EMBED_NULL, .line_out = args->line_out);
+    answer = EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &runner->world, .game = &play->game,
+                        .sprites = play->scene.sprites, .sprites_count = play->scene.sprites_count,
+                        .maps = (play->game.count.maps != 0u) ? play->map_list : EMBED_NULL, .line_out = args->line_out,
+                        .chance = args->chance);
+    runner->chance = args->chance;
     if (answer == REDDO2D_READ)
     {
         *args->line_out = 0u;
@@ -471,7 +472,7 @@ void reddo2d_runner_rewound(const Reddo2dRunnerCfg *args)
     // the begin of the runner took the same game, and thus this one has no refusal
     (void)EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &runner->world, .game = &play->game,
                      .sprites = play->scene.sprites, .sprites_count = play->scene.sprites_count,
-                     .maps = (play->game.count.maps != 0u) ? play->map_list : EMBED_NULL);
+                     .maps = (play->game.count.maps != 0u) ? play->map_list : EMBED_NULL, .chance = runner->chance);
     runner_sounds_stopped(runner);
     runner->pads = (Reddo2dPads){0};
     // the next draw makes the whole picture, as the world has no change to tell
