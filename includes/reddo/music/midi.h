@@ -26,6 +26,8 @@
 #define MIDI_EXCLUSIVE 0xf0u
 #define MIDI_ESCAPE 0xf7u
 #define MIDI_TEMPO 0xffu
+// the parts of a quarter note in the place of a tempo
+#define MIDI_QUARTER 960u
 // the microseconds of a quarter note before the first tempo of a song, 120 quarter notes in a minute
 #define MIDI_TEMPO_FIRST 500000u
 
@@ -34,7 +36,8 @@
 //   - its status, with the channel in the low 4 bits of a message of a channel, and its two data bytes.
 //   - the port of its track, 0 where the track names none.
 //   - the place and the count of the bytes of an exclusive message in the file, with no status and no length before
-//     them. For the tempo, the place is the microseconds of a quarter note.
+//     them. For the tempo, the place is the microseconds of a quarter note. Its length is 0 after midi_read. After
+//     midi_timed it is the quarter notes before the tempo in 1/MIDI_QUARTER, from its ticks, 32 bits at most.
 //   - its place in the file, which keeps the order of the events at one time
 typedef struct
 {

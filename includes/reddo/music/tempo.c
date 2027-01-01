@@ -24,11 +24,24 @@ const MusicTempo *tempo_at(const MusicTempo *tempo, embed_u32 count, embed_u64 f
     return &tempo[place];
 }
 
+// the frame of `quarters` in the tempo `own`
+static embed_u64 part_frame(const MusicTempo *own, embed_u64 quarters)
+{
+    return own->frame + ((quarters - own->quarters) * own->micros / TEMPO_QUARTER * SYNTH_RATE / MICROS);
+}
+
 embed_u64 tempo_quarters(const MusicTempo *tempo, embed_u32 count, embed_u64 frame)
 {
     const MusicTempo *const own = tempo_at(tempo, count, frame);
     // a song of a day has 2^32 frames, and the product stays inside 64 bits
-    return own->quarters + (((frame - own->frame) * MICROS / SYNTH_RATE) * TEMPO_QUARTER / (embed_u64)own->micros);
+    embed_u64 quarters =
+        own->quarters + (((frame - own->frame) * MICROS / SYNTH_RATE) * TEMPO_QUARTER / (embed_u64)own->micros);
+    // a part of a quarter note begins between two frames, and the frame before it has that part
+    while (part_frame(own, quarters + 1ULL) <= frame)
+    {
+        quarters += 1ULL;
+    }
+    return quarters;
 }
 
 embed_u64 tempo_frame(const MusicTempo *tempo, embed_u32 count, embed_u64 quarters)
@@ -38,8 +51,7 @@ embed_u64 tempo_frame(const MusicTempo *tempo, embed_u32 count, embed_u64 quarte
     {
         place += 1u;
     }
-    const MusicTempo *const own = &tempo[place];
-    return own->frame + ((quarters - own->quarters) * own->micros / TEMPO_QUARTER * SYNTH_RATE / MICROS);
+    return part_frame(&tempo[place], quarters);
 }
 
 embed_u32 tempos_read(const MidiSong *song, MusicTempo *tempo)
@@ -53,7 +65,9 @@ embed_u32 tempos_read(const MidiSong *song, MusicTempo *tempo)
         {
             continue;
         }
-        const embed_u64 quarters = tempo_quarters(tempo, count, event->time);
+        // a division of SMPTE has no ticks of a quarter note
+        const embed_u64 quarters =
+            ((song->division & 0x8000u) != 0u) ? tempo_quarters(tempo, count, event->time) : event->length;
         if (tempo[count - 1u].frame == event->time)
         {
             tempo[count - 1u].micros = event->at;

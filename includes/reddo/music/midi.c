@@ -294,6 +294,15 @@ static embed_u64 frames_of(embed_u64 units, embed_u64 second, embed_u32 rate)
     return ((units / second) * rate) + (((units % second) * rate) / second);
 }
 
+// The quarter notes up to `tick` in 1/MIDI_QUARTER. They come from the ticks, as a count of them from the frames loses
+// a part of one at each tempo
+static embed_u32 quarters_of(const MidiSong *song, embed_u64 tick)
+{
+    // a tick has 36 bits
+    const embed_u64 quarters = tick * MIDI_QUARTER / song->division;
+    return (quarters < 0xffffffffULL) ? (embed_u32)quarters : 0xffffffffu;
+}
+
 void midi_timed(MidiSong *song, embed_u32 rate)
 {
     const int smpte = (song->division & 0x8000u) != 0u;
@@ -313,7 +322,11 @@ void midi_timed(MidiSong *song, embed_u32 rate)
         last = event->time;
         event->time = frames_of(units, second, rate);
         // a division of SMPTE is a time of its own, and no tempo changes it
-        tick_units = ((event->status == MIDI_TEMPO) && !smpte) ? event->at : tick_units;
+        if ((event->status == MIDI_TEMPO) && !smpte)
+        {
+            event->length = quarters_of(song, last);
+            tick_units = event->at;
+        }
     }
     units += (song->end - last) * tick_units;
     song->end = frames_of(units, second, rate);

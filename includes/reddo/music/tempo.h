@@ -7,7 +7,7 @@
 #include "midi.h"
 
 // the parts of a quarter note, the quarter notes of a bar, and the tempos of a song at most
-#define TEMPO_QUARTER 960u
+#define TEMPO_QUARTER MIDI_QUARTER
 #define TEMPO_BAR 4u
 #define TEMPOS_MOST 1024u
 
@@ -33,7 +33,8 @@ embed_u64 cycle_frame(const MusicCycle *cycle, embed_u64 frame);
 embed_u32 tempos_read(const MidiSong *song, MusicTempo *tempo);
 // the tempo that goes on at `frame`, one of the `count` at `tempo`
 const MusicTempo *tempo_at(const MusicTempo *tempo, embed_u32 count, embed_u64 frame);
-// the quarter notes up to `frame` in 1/TEMPO_QUARTER, and the way back
+// The quarter notes up to `frame` in 1/TEMPO_QUARTER, and the way back to the frame before or at their time. The
+// quarter notes of the frame that tempo_frame gives for `quarters` are `quarters` again
 embed_u64 tempo_quarters(const MusicTempo *tempo, embed_u32 count, embed_u64 frame);
 embed_u64 tempo_frame(const MusicTempo *tempo, embed_u32 count, embed_u64 quarters);
 
