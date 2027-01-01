@@ -18,7 +18,8 @@
 // its own file are in the cell MAP_CELL_TILESET + n
 #define MAP_CELL_TABLES 0u
 #define MAP_CELL_FINISH 1u
-#define MAP_CELL_TILESET 2u
+#define MAP_CELL_NAMES 2u
+#define MAP_CELL_TILESET 3u
 
 // the bytes that open a JSON token, and the blanks before the first byte of a file
 static const char s_json_open[] = "{[,:";
@@ -379,13 +380,26 @@ static unsigned int map_name_bit(const Reddo2dMap *map, const char *name)
 }
 
 // The names of the flags of each tileset of `map`, sorted once in a cell of the temporary tier. Each name goes once
-// into the names of the map. The answer is REDDO2D_READ, REDDO2D_TABLE_FULL, or REDDO2D_NO_CELL
+// into the names of the map, which have a cell of their own. The answer is REDDO2D_READ, REDDO2D_TABLE_FULL, or
+// REDDO2D_NO_CELL
 static unsigned int map_names_sorted(Reddo2dMap *map, const CellOwner *owner)
 {
     unsigned int total = 0u;
     for (unsigned int at = 0u; at < map->tilesets_count; at += 1u)
     {
         total += map->tilesets[at].flags_count;
+    }
+    if (map->cells[MAP_CELL_NAMES] != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(map->cells[MAP_CELL_NAMES], owner);
+    }
+    const unsigned int most = (total < REDDO2D_MAP_FLAGS) ? total : REDDO2D_MAP_FLAGS;
+    map->names_count = 0u;
+    map->names =
+        (char (*)[REDDO2D_CHAIN_BYTES])map_cell(map, MAP_CELL_NAMES, map_table_bytes(most, REDDO2D_CHAIN_BYTES), owner);
+    if (map->names == EMBED_NULL)
+    {
+        return REDDO2D_NO_CELL;
     }
     char (*const names)[REDDO2D_CHAIN_BYTES] =
         g_platform_guard->temporary_buf_alloc(map_table_bytes(total, REDDO2D_CHAIN_BYTES) + 8ULL, owner);
@@ -410,7 +424,6 @@ static unsigned int map_names_sorted(Reddo2dMap *map, const CellOwner *owner)
     unsigned int answer = (statement_sorted(names, put, REDDO2D_CHAIN_BYTES, map_name_order, owner) == REDDO2D_NONE)
                               ? REDDO2D_NO_CELL
                               : REDDO2D_READ;
-    map->names_count = 0u;
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < put); at += 1u)
     {
         const int same =
@@ -423,23 +436,28 @@ static unsigned int map_names_sorted(Reddo2dMap *map, const CellOwner *owner)
             map->names_count += 1u;
         }
     }
+    map->flag_words = (map->names_count > 32u) ? ((map->names_count + 31u) / 32u) : 1u;
     g_platform_guard->buf_release(names, owner);
     return answer;
 }
 
-// The bits of each gid of `map`, from the flags of its tilesets
+// The words of each gid of `map`, from the flags of its tilesets
 static void map_gid_bits(Reddo2dMap *map)
 {
     EMBED_CALL(memor.set, MemoriaCfg, .dst = map->gid_bits, .val = 0,
-               .bytes = (embed_word)map->gid_end * EMBED_SIZEOF(embed_u32));
+               .bytes = (embed_word)map->gid_end * map->flag_words * EMBED_SIZEOF(embed_u32));
     for (unsigned int at = 0u; at < map->tilesets_count; at += 1u)
     {
         const Reddo2dMapTileset *const tileset = &map->tilesets[at];
         for (unsigned int flag = 0u; flag < tileset->flags_count; flag += 1u)
         {
             const Reddo2dMapFlag *const held = &tileset->flags[flag];
-            map->gid_bits[tileset->first_gid + held->tile] |=
-                (held->share == REDDO2D_MAP_NO_SHARE) ? (1u << map_name_bit(map, held->name)) : 0u;
+            if (held->share == REDDO2D_MAP_NO_SHARE)
+            {
+                // each name of a flag is among the names of the map
+                const unsigned int bit = map_name_bit(map, held->name);
+                map->gid_bits[((tileset->first_gid + held->tile) * map->flag_words) + (bit / 32u)] |= 1u << (bit % 32u);
+            }
         }
     }
 }
@@ -513,7 +531,7 @@ static void map_gid_animations(Reddo2dMap *map)
     }
 }
 
-// The bits of each place of `map` from the gids of each layer of tiles at it. Then the grid of its solid tiles, by
+// The words of each place of `map` from the gids of each layer of tiles at it. Then the grid of its solid tiles, by
 // rows and by columns. A gid of no tileset has no bits. The answer is REDDO2D_READ, or REDDO2D_UNKNOWN with the line of
 // a layer that has a solid tile in a map that is not orthogonal. The box of its cell is not the shape of the cell.
 //
@@ -521,30 +539,34 @@ static void map_gid_animations(Reddo2dMap *map)
 static unsigned int map_places(Reddo2dMap *map, unsigned int *line_out)
 {
     const unsigned int places = map->width * map->height;
-    const unsigned int bit = map_name_bit(map, s_solid);
-    const embed_u32 solid = (bit == REDDO2D_NONE) ? 0u : (1u << bit);
-    const embed_u32 refused = (map->orientation == REDDO2D_MAP_ORTHOGONAL) ? 0u : solid;
+    const unsigned int solid = map_name_bit(map, s_solid);
+    const unsigned int words = map->flag_words;
+    const int slanted = map->orientation != REDDO2D_MAP_ORTHOGONAL;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = map->bits, .val = 0,
-               .bytes = (embed_word)places * EMBED_SIZEOF(embed_u32));
+               .bytes = (embed_word)places * words * EMBED_SIZEOF(embed_u32));
     EMBED_CALL(memor.set, MemoriaCfg, .dst = map->solid, .val = 0, .bytes = places);
     map->flips = 0u;
     for (unsigned int at = 0u; at < map->layers_count; at += 1u)
     {
         const Reddo2dMapLayer *const layer = &map->layers[at];
-        embed_u32 bits = 0u;
+        int blocks = 0;
         for (unsigned int place = 0u; (layer->kind == REDDO2D_MAP_TILE_LAYER) && (place < places); place += 1u)
         {
             map->flips |= map->gids[layer->first + place] & ~REDDO2D_MAP_GID;
             const embed_u32 gid = map->gids[layer->first + place] & REDDO2D_MAP_GID;
-            const embed_u32 held = map->gid_bits[(gid < map->gid_end) ? gid : 0u];
-            map->bits[place] |= held;
+            const embed_u32 *const held = &map->gid_bits[((gid < map->gid_end) ? gid : 0u) * words];
+            for (unsigned int word = 0u; word < words; word += 1u)
+            {
+                map->bits[(place * words) + word] |= held[word];
+            }
+            const int stops = reddo2d_map_flagged(held, solid);
             const embed_u32 surface = map->gid_surface[(gid < map->gid_end) ? gid : 0u];
-            const int named = ((held & solid) != 0u) && ((surface != 0u) || (map->solid[place] == 0u));
+            const int named = stops && ((surface != 0u) || (map->solid[place] == 0u));
             // a surface is at most REDDO2D_MAP_SURFACES, and one more fits a byte
             map->solid[place] = named ? (unsigned char)(surface + 1u) : map->solid[place];
-            bits |= held;
+            blocks |= stops;
         }
-        if ((bits & refused) != 0u)
+        if (slanted && blocks)
         {
             *line_out = layer->line;
             return REDDO2D_UNKNOWN;
@@ -595,11 +617,14 @@ unsigned int reddo2d_map_finished(const Reddo2dMapCfg *args)
         g_platform_guard->buf_release(map->cells[MAP_CELL_FINISH], args->owner);
     }
     const unsigned long long places = (unsigned long long)map->width * map->height;
-    const unsigned long long bytes[4] = {map_table_bytes(end, EMBED_SIZEOF(embed_u32)),
-                                         map_table_bytes(places, EMBED_SIZEOF(embed_u32)), map_table_bytes(places, 1u),
+    // a map has 2^20 places at most, and its words are few
+    const unsigned long long wide = (unsigned long long)map->flag_words * EMBED_SIZEOF(embed_u32);
+    const unsigned long long bits = map_table_bytes(end, wide);
+    const unsigned long long bytes[4] = {map_table_bytes(end, EMBED_SIZEOF(embed_u32)), map_table_bytes(places, wide),
+                                         map_table_bytes(places, 1u),
                                          map_table_bytes(map_surfaces_most(map), EMBED_SIZEOF(PhysicsTileSurface))};
     // the three tables of the gids, then the bits of the places, the two grids of the solid tiles and the surfaces
-    const unsigned long long gids = 3ULL * bytes[0];
+    const unsigned long long gids = bits + (2ULL * bytes[0]);
     unsigned char *const cell =
         map_cell(map, MAP_CELL_FINISH, gids + bytes[1] + (2ULL * bytes[2]) + bytes[3], args->owner);
     if (cell == EMBED_NULL)
@@ -608,8 +633,8 @@ unsigned int reddo2d_map_finished(const Reddo2dMapCfg *args)
     }
     map->gid_end = end;
     map->gid_bits = (embed_u32 *)(void *)cell;
-    map->gid_animation = (embed_u32 *)(void *)(cell + bytes[0]);
-    map->gid_surface = (embed_u32 *)(void *)(cell + (2ULL * bytes[0]));
+    map->gid_animation = (embed_u32 *)(void *)(cell + bits);
+    map->gid_surface = (embed_u32 *)(void *)(cell + bits + bytes[0]);
     map->bits = (embed_u32 *)(void *)(cell + gids);
     map->solid = cell + gids + bytes[1];
     map->solid_down = cell + gids + bytes[1] + bytes[2];

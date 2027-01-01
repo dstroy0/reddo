@@ -29,8 +29,10 @@ typedef struct Reddo2dMapCfg Reddo2dMapCfg;
 #define REDDO2D_MAP_LAYERS 64u
 #define REDDO2D_MAP_TILESETS 32u
 #define REDDO2D_MAP_OBJECTS 4096u
-#define REDDO2D_MAP_FLAGS 32u
+#define REDDO2D_MAP_FLAGS 512u
 #define REDDO2D_MAP_PLACES (1u << 20u)
+// the most words of 32 bits that hold a bit for each flag of a map
+#define REDDO2D_MAP_FLAG_WORDS (REDDO2D_MAP_FLAGS / 32u)
 
 // the bytes of a path of a map, as the path of a file of a game
 #define REDDO2D_MAP_PATH_BYTES 256u
@@ -183,9 +185,9 @@ typedef struct
     unsigned int line;
 } Reddo2dMapObject;
 
-// the cells of a map: its tables, its finish, and the flags, the animations and the frames of each tileset of its own
-// file
-#define REDDO2D_MAP_CELLS (2u + REDDO2D_MAP_TILESETS)
+// The cells of a map: its tables, its finish and the names of its flags. Then come the flags, the animations and the
+// frames of each tileset of its own file
+#define REDDO2D_MAP_CELLS (3u + REDDO2D_MAP_TILESETS)
 
 // A map as the read gives it. It holds its size in tiles, and the width and the height of a tile in pixels, each
 // above 0.
@@ -199,9 +201,12 @@ typedef struct
 // of tiles, layer after layer. Last of them are the flags, the animations and the frames of the tilesets in the map
 // file.
 //
-// The finish gives the names of the flags in order, each a bit, and the bits of each gid. For each gid it also gives
-// the place of its animation in its tileset plus 1, 0 for none. Then it gives the bits of each place, the flips that
-// the gids of its layers hold, and the grid of the solid tiles. For each gid it gives the place of its surface in the
+// The finish gives the names of the flags in order, each a bit. `flag_words` is the count of the words of 32 bits that
+// hold them, 1 at least. Then it gives those words for each gid, and the place of the animation of the gid in its
+// tileset plus 1, 0 for none.
+//
+// The finish also gives the words of each place, the flips that the gids of its layers hold, and the grid of the solid
+// tiles. For each gid it gives the place of its surface in the
 // surfaces of the map plus 1, 0 for none. Last are the cells of the map and their tier
 typedef struct
 {
@@ -228,8 +233,9 @@ typedef struct
     unsigned int animations_count;
     Reddo2dMapFrame *frames;
     unsigned int frames_count;
-    char names[REDDO2D_MAP_FLAGS][REDDO2D_CHAIN_BYTES];
+    char (*names)[REDDO2D_CHAIN_BYTES];
     unsigned int names_count;
+    unsigned int flag_words;
     embed_u32 *gid_bits;
     embed_u32 *gid_animation;
     embed_u32 *gid_surface;
@@ -323,6 +329,13 @@ unsigned int reddo2d_map_tileset(const Reddo2dMapCfg *args);
 unsigned int reddo2d_map_keys(const Reddo2dMapCfg *args);
 // Each cell of `map` given back
 void reddo2d_map_ended(const Reddo2dMapCfg *args);
+
+// Whether the words `bits` of a gid or of a place of a map have the flag `flag`, a bit that reddo2d_map_flag gives. A
+// flag of REDDO2D_NONE is on no tile
+EMBED_INLINE int reddo2d_map_flagged(const embed_u32 *bits, unsigned int flag)
+{
+    return (flag != REDDO2D_NONE) && (((bits[flag / 32u] >> (flag % 32u)) & 1u) != 0u);
+}
 
 struct Reddo2dMapCfg
 {

@@ -657,9 +657,8 @@ static unsigned int scene_lights_found(Reddo2dScene *scene, const Reddo2dSceneCf
     }
     for (unsigned int file = 0u; file < game->count.maps; file += 1u)
     {
-        const unsigned int bit =
+        scene->shadow_flag[file] =
             EMBED_CALL(reddo2d_map.flag, Reddo2dMapCfg, .map_read = args->maps[file], .name = "shadow");
-        scene->shadow_bit[file] = (bit != REDDO2D_NONE) ? (1u << bit) : 0u;
     }
     return REDDO2D_READ;
 }

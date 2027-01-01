@@ -106,10 +106,10 @@ int program_main(int word_count, char **words)
                "a light gives its name and its kind, then each key of the table of a light");
     check_that((keys_read(6u) == REDDO2D_UNKNOWN) && (s_count == 0u), "a comment is not a statement, and has no keys");
     check_that(keys_read(7u) == REDDO2D_UNKNOWN, "a key that the table of an object does not hold is a refusal");
-    check_that((keys_read(8u) == REDDO2D_READ) && (s_count == 11u) && row_holds("map", "one", 0u) &&
+    check_that((keys_read(8u) == REDDO2D_READ) && (s_count == 13u) && row_holds("map", "one", 0u) &&
                    row_holds("layer", "back wall", 0u) && row_holds("tile_anchor_x", "0", 1u) &&
                    row_holds("rendering_layers", "2", 1u) && row_empty("sort_order") && row_empty("material"),
-               "a tilemap gives its map and its layer by their place, then the nine keys of its table");
+               "a tilemap gives its map and its layer by their place, then the eleven keys of its table");
     static const char *const s_modes[3] = {"letterbox", "pixel_snapping", "point"};
     for (unsigned int at = 0u; at < 3u; at += 1u)
     {

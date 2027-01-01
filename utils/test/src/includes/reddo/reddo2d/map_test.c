@@ -107,10 +107,10 @@ static const char s_tsj[] =
     "\"value\": true}],\n"
     "  \"animation\": [{\"tileid\": 0, \"duration\": 100}, {\"tileid\": 1, \"duration\": 50}]}]}\n";
 
-// the length of a terminated text of the check, a few thousand bytes at most
+// the length of a terminated text of the check, far below 2^17 bytes
 static unsigned int length_of(const char *text)
 {
-    return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 16384u);
+    return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 131072u);
 }
 
 // the text read into `map`, its line into `line`: the answer
@@ -208,6 +208,68 @@ static void tmx_checked(void)
                "a gid finds its tileset without its flips, and the gid 0 or a gid past each tileset finds none");
 }
 
+// the text of a map of CHECK_FLAGS tiles
+#define CHECK_FLAGS 513u
+static char s_flags_text[128u * (CHECK_FLAGS + 8u)];
+
+// A map with a cell for each of `count` tiles, whose tile n has the flag n + 1000. The last cell has the first tile
+// too. The answer is that of the finish
+static unsigned int flags_of(unsigned int count)
+{
+    VerbaLinea line = mmgr_line_over(s_flags_text, EMBED_SIZEOF(s_flags_text));
+    mmgr_line_put(&line, "<map width=\"");
+    mmgr_line_decimal(&line, count, 1u);
+    mmgr_line_put(&line, "\" height=\"1\" tilewidth=\"8\" tileheight=\"8\"><tileset firstgid=\"1\" name=\"t\" "
+                         "tilewidth=\"8\" tileheight=\"8\" tilecount=\"");
+    mmgr_line_decimal(&line, count, 1u);
+    mmgr_line_put(&line, "\" columns=\"1\"><image source=\"t.png\" width=\"8\" height=\"8\"/>");
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        mmgr_line_put(&line, "<tile id=\"");
+        mmgr_line_decimal(&line, at, 1u);
+        mmgr_line_put(&line, "\"><properties><property name=\"f");
+        mmgr_line_decimal(&line, at + 1000u, 1u);
+        mmgr_line_put(&line, "\" type=\"bool\" value=\"true\"/></properties></tile>");
+    }
+    mmgr_line_put(&line, "</tileset><layer name=\"a\" width=\"");
+    mmgr_line_decimal(&line, count, 1u);
+    mmgr_line_put(&line, "\" height=\"1\"><data encoding=\"csv\">");
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        mmgr_line_decimal(&line, at + 1u, 1u);
+        mmgr_line_put(&line, ((at + 1u) < count) ? "," : "</data></layer></map>");
+    }
+    unsigned int at_line = 0u;
+    const unsigned int read = (mmgr_line_finish(&line) != 0u) ? read_of(&s_map, s_flags_text, &at_line) : REDDO2D_RANGE;
+    return (read == REDDO2D_READ) ? EMBED_CALL(reddo2d_map.finished, Reddo2dMapCfg, .map = &s_map,
+                                               .owner = g_view_owner, .line_out = &at_line)
+                                  : read;
+}
+
+static void flags_checked(void)
+{
+    int alone = (flags_of(REDDO2D_MAP_FLAGS) == REDDO2D_READ) && (s_map.names_count == REDDO2D_MAP_FLAGS) &&
+                (s_map.flag_words == REDDO2D_MAP_FLAG_WORDS);
+    for (unsigned int place = 0u; alone && (place < REDDO2D_MAP_FLAGS); place += 1u)
+    {
+        for (unsigned int flag = 0u; alone && (flag < REDDO2D_MAP_FLAGS); flag += 1u)
+        {
+            const int is = flag == place;
+            alone = (reddo2d_map_flagged(&s_map.bits[place * s_map.flag_words], flag) == is) &&
+                    (reddo2d_map_flagged(&s_map.gid_bits[(place + 1u) * s_map.flag_words], flag) == is);
+        }
+    }
+    check_that(alone && !reddo2d_map_flagged(s_map.bits, REDDO2D_NONE),
+               "each place and each gid of a map with 512 flags has its own flag alone");
+    EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_map, .owner = g_view_owner);
+    check_that((flags_of(32u) == REDDO2D_READ) && (s_map.flag_words == 1u), "32 flags take one word");
+    EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_map, .owner = g_view_owner);
+    check_that((flags_of(33u) == REDDO2D_READ) && (s_map.flag_words == 2u), "and one more takes a second word");
+    EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_map, .owner = g_view_owner);
+    check_that(flags_of(CHECK_FLAGS) == REDDO2D_TABLE_FULL, "a map with 513 flags is a refusal");
+    EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_map, .owner = g_view_owner);
+}
+
 // whether the map `text` reads with a layer whose mode is `individual` and whose sort offset is `offset` pixels
 static int mode_is(const char *text, unsigned int individual, int offset)
 {
@@ -281,7 +343,8 @@ static void tmj_checked(void)
     check_that(layers && objects, "the layers and the objects of TMJ are those of TMX");
     check_that(same(twin->gids, s_map.gids, EMBED_SIZEOF(embed_u32) * 24u) &&
                    same(twin->bits, s_map.bits, EMBED_SIZEOF(embed_u32) * 12u) && same(twin->solid, s_map.solid, 12u) &&
-                   same(twin->names, s_map.names, EMBED_SIZEOF(twin->names)),
+                   (twin->names_count == s_map.names_count) &&
+                   same(twin->names, s_map.names, (embed_word)twin->names_count * REDDO2D_CHAIN_BYTES),
                "the gids, the bits and the solid tiles of TMJ are those of TMX");
     check_that(animations_read(twin), "an animated tile of TMJ and of TSJ has its frames, and its gid the animation");
     EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_twin, .owner = g_view_owner);
@@ -861,6 +924,7 @@ int program_main(int word_count, char **words)
     orientations_checked();
     orders_checked();
     modes_checked();
+    flags_checked();
     solids_checked();
     surfaces_checked();
     early_refused();

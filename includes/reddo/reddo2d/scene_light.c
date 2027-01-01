@@ -1131,54 +1131,54 @@ static unsigned int light_places(float last, float pitch, unsigned int count)
     return (place < 0.0f) ? 0u : ((place >= (float)count) ? count : ((unsigned int)place + 1u));
 }
 
-// The bits of the tiles at the place `place` of `map`, without those of the layers that `hidden` hides. The map has the
-// bits of all of its layers together, for a `hidden` that is EMBED_NULL
-static embed_u32 light_bits(const Reddo2dMap *map, const unsigned char *hidden, unsigned int place)
+// Whether a tile at the place `place` of `map` has the flag `flag`, without the layers that `hidden` hides. The map has
+// the flags of all of its layers together, for a `hidden` that is EMBED_NULL
+static int light_flagged(const Reddo2dMap *map, const unsigned char *hidden, unsigned int place, unsigned int flag)
 {
     if (hidden == EMBED_NULL)
     {
-        return map->bits[place];
+        return reddo2d_map_flagged(&map->bits[place * map->flag_words], flag);
     }
-    embed_u32 bits = 0u;
-    for (unsigned int at = 0u; at < map->layers_count; at += 1u)
+    int is = 0;
+    for (unsigned int at = 0u; !is && (at < map->layers_count); at += 1u)
     {
         const Reddo2dMapLayer *const layer = &map->layers[at];
         if ((layer->kind == REDDO2D_MAP_TILE_LAYER) && (hidden[at] == 0u))
         {
             const embed_u32 gid = map->gids[layer->first + place] & REDDO2D_MAP_GID;
-            bits |= map->gid_bits[(gid < map->gid_end) ? gid : 0u];
+            is = reddo2d_map_flagged(&map->gid_bits[((gid < map->gid_end) ? gid : 0u) * map->flag_words], flag);
         }
     }
-    return bits;
+    return is;
 }
 
-// Whether the cell `column`, `row` of `map` has the bits `bit`, 0 for a cell past the map. The layers that `hidden`
-// hides give no bit
+// Whether the cell `column`, `row` of `map` has the flag `flag`, 0 for a cell past the map. The layers that `hidden`
+// hides give no flag
 static int light_shadow(const Reddo2dMap *map, const unsigned char *hidden, embed_i32 column, embed_i32 row,
-                        embed_u32 bit)
+                        unsigned int flag)
 {
     // the columns and the rows of a map hold to 65535, which an int holds
     const int inside =
         (column >= 0) && (row >= 0) && (column < (embed_i32)map->width) && (row < (embed_i32)map->height);
-    return inside && ((light_bits(map, hidden, ((unsigned int)row * map->width) + (unsigned int)column) & bit) != 0u);
+    return inside && light_flagged(map, hidden, ((unsigned int)row * map->width) + (unsigned int)column, flag);
 }
 
 // the flags of the edges of a tile with the flag `shadow`: they cast onto each layer, and no self shadow or fill
 static const LightCaster s_tile_caster = {1u, 0u, 0u, REDDO2D_LAYERS_ALL, 0.0f, 0u};
 
-// Each side of the cell `column`, `row` of `map` with the cell past it not a shadow tile, which has the bits `bit`. The
-// room starts at the place `origin` of the window. A side has the outside of the cell at the right of its way, as the
-// sides of a box caster have. A layer that `hidden` hides has no shadow tile
+// Each side of the cell `column`, `row` of `map` with the cell past it not a shadow tile, which has the flag `flag`.
+// The room starts at the place `origin` of the window. A side has the outside of the cell at the right of its way, as
+// the sides of a box caster have. A layer that `hidden` hides has no shadow tile
 static void light_sides(LightGather *gather, const Reddo2dMap *map, const unsigned char *hidden,
                         const Reddo2dGridForm *form, unsigned int column, unsigned int row, const float origin[2],
-                        embed_u32 bit)
+                        unsigned int flag)
 {
     for (unsigned int at = 0u; at < REDDO2D_GRID_SIDES; at += 1u)
     {
         Reddo2dGridSide side;
         const int sided = EMBED_CALL(reddo2d_grid.sided, Reddo2dGridCfg, .map_read = map, .form_read = form,
                                      .column = column, .row = row, .side = at, .side_out = &side);
-        if (sided && !light_shadow(map, hidden, side.column, side.row, bit))
+        if (sided && !light_shadow(map, hidden, side.column, side.row, flag))
         {
             const float ends[4] = {
                 origin[0] + (light_float(side.x0) * gather->scale), origin[1] + (light_float(side.y0) * gather->scale),
@@ -1197,9 +1197,9 @@ static void light_tiles(LightGather *gather)
     const unsigned int room = world->room;
     const Reddo2dMap *const map =
         ((room != REDDO2D_NONE) && (world->maps != EMBED_NULL)) ? world->maps[room] : EMBED_NULL;
-    const embed_u32 bit = (map != EMBED_NULL) ? view->scene->shadow_bit[room] : 0u;
+    const unsigned int flag = (map != EMBED_NULL) ? view->scene->shadow_flag[room] : REDDO2D_NONE;
     const unsigned char *const hidden = scene_layers_hidden(view->hidden, room);
-    if ((bit == 0u) || (map->width == 0u) || (map->height == 0u))
+    if ((flag == REDDO2D_NONE) || (map->width == 0u) || (map->height == 0u))
     {
         return;
     }
@@ -1225,9 +1225,9 @@ static void light_tiles(LightGather *gather)
         {
             // a map has 2^20 cells at most, and the grid gives a place inside them
             const unsigned int place = (unsigned int)((int)row.first + ((int)cell * row.step));
-            if ((light_bits(map, hidden, place) & bit) != 0u)
+            if (light_flagged(map, hidden, place, flag))
             {
-                light_sides(gather, map, hidden, &form, place % map->width, place / map->width, origin, bit);
+                light_sides(gather, map, hidden, &form, place % map->width, place / map->width, origin, flag);
             }
         }
     }

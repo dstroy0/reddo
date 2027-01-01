@@ -425,10 +425,10 @@ static void draw_tile(SceneDraw *draw, const Reddo2dMap *map, unsigned int file,
     {
         return;
     }
-    const embed_u32 bits = map->gid_bits[(gid < map->gid_end) ? gid : 0u];
+    const embed_u32 *const bits = &map->gid_bits[((gid < map->gid_end) ? gid : 0u) * map->flag_words];
     DrawRole role = tiles->role;
-    role.shadow =
-        ((bits & draw->scene->shadow_bit[file]) != 0u) ? COMPOSITOR_SHADOW_UNSHADOWED : COMPOSITOR_SHADOW_TAKES;
+    role.shadow = reddo2d_map_flagged(bits, draw->scene->shadow_flag[file]) ? COMPOSITOR_SHADOW_UNSHADOWED
+                                                                            : COMPOSITOR_SHADOW_TAKES;
     const Reddo2dMapTileset *const tileset = &map->tilesets[at];
     // the finish gives each gid of a tileset its place in the table
     const embed_u32 animated = map->gid_animation[gid];

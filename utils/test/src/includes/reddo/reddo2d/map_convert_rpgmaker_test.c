@@ -250,6 +250,25 @@ static void ruby_checked(void)
                    has(s_made, "        property name region_2 type bool value true\n") &&
                    has(s_made, "    object id 4 name \"Door\" x 32 y 0 width 32 height 32\n"),
                "its fourth layer has the shadow and the region, and a name can have an encoding");
+    // a map of VX Ace with a cell for each of its 63 regions
+    static char text[2048];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, "format ruby 4.8 strings utf8\nvalue object RPG::Map tileset_id 1 width 63 height 1 :\n"
+                         "  data table Table 63 1 4 :\n");
+    for (unsigned int at = 0u; at < (63u * 4u); at += 1u)
+    {
+        const unsigned int region = (at < (63u * 3u)) ? 0u : (at - (63u * 3u) + 1u);
+        mmgr_line_put(&line, ((at % 63u) == 0u) ? "   " : "");
+        mmgr_line_ch(&line, ' ');
+        mmgr_line_decimal(&line, (at < 63u) ? 1u : (region * 256u), 1u);
+        mmgr_line_put(&line, ((at % 63u) == 62u) ? "\n" : "");
+    }
+    mmgr_line_put(&line, "  end\n  events hash :\n  end\nend\n");
+    check_that((mmgr_line_finish(&line) != 0u) && (ruby_converted(text) == REDDO2D_READ) &&
+                   has(s_made, "property name region_1 type bool value true\n") &&
+                   has(s_made, "property name region_32 type bool value true\n") &&
+                   has(s_made, "property name region_63 type bool value true\n") && has(s_made, "name \"region\""),
+               "a map keeps each of its regions past 32 of them");
     // the cells of XP: the sea, then a tile with a priority over an open one, then a closed one over that
     check_that((ruby_converted(
                     "format ruby 4.8 strings bare\nvalue object RPG::Map :\n  tileset_id 1\n"

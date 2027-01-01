@@ -105,8 +105,8 @@ The tiles of a cell give one passage together, and the layer `passage` has it as
 | `terrain_1` to `terrain_15` | has that terrain tag |
 | `region_1` to `region_255` | has that region |
 
-Only `solid` stops an instance by itself. A map can have 32 flags. Where its regions go past that, the import leaves them
-out of the map for a game, and it says so.
+Only `solid` stops an instance by itself. A map can have 512 flags, which is more than all the regions and the terrains
+of RPG Maker need.
 
 ### What stays out
 

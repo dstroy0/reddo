@@ -108,9 +108,9 @@ void world_kind_run(Reddo2dWorld *world, unsigned int row, unsigned int kind);
 void world_collision_run(Reddo2dWorld *world, unsigned int row, unsigned int other);
 // The rules of the event `event` of the game, with the pads `pads` for an event of a pad (world_rule.c)
 void world_game_run(Reddo2dWorld *world, unsigned int event, const Reddo2dPads *pads);
-// The tile rules of the object of the row `row` whose flags are among the bits `touched`, with `row` as `self`
-// (world_rule.c)
-void world_tile_run(Reddo2dWorld *world, unsigned int row, embed_u32 touched);
+// The tile rules of the object of the row `row` whose flags are among the words that it touches, with
+// `row` as `self` (world_rule.c)
+void world_tile_run(Reddo2dWorld *world, unsigned int row);
 // Whether each map of `game` fits a room, and each type of each object names an object. The answer is REDDO2D_READ or
 // one of two refusals. REDDO2D_NAME_UNKNOWN is for a type of no object, with the line of the object in `line_out`.
 // REDDO2D_RANGE is for a map too large, or for an object that stands past 16.16, with its line (world_room.c)

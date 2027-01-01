@@ -409,13 +409,12 @@ void world_kind_run(Reddo2dWorld *world, unsigned int row, unsigned int kind)
     }
 }
 
-void world_tile_run(Reddo2dWorld *world, unsigned int row, embed_u32 touched)
+void world_tile_run(Reddo2dWorld *world, unsigned int row)
 {
     const Reddo2dRun run = world->runs[world->object[row]][world_kind(REDDO2D_EVENT_TILE, 0u)];
     for (unsigned int rule = run.first; rule < run.end; rule += 1u)
     {
-        const unsigned int flag = world->rule_flag[rule];
-        if ((flag != REDDO2D_NONE) && (((touched >> flag) & 1u) != 0u))
+        if (reddo2d_map_flagged(world->touched[row], world->rule_flag[rule]))
         {
             rule_run(world, rule, row, REDDO2D_NONE);
         }

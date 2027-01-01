@@ -60,6 +60,7 @@ and the world keeps its fraction to 1/65536.
 | conditions of an event | 4 |
 | instances | 4096 |
 | atlases and maps | 64 |
+| names of flags in a map | 512 |
 | sounds | 64 |
 | sounds that one step plays | 16 |
 | lights | 64 |

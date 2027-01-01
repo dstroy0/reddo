@@ -714,7 +714,7 @@ static void lights_checked(void)
                    (map_of(s_lit_map_text) == REDDO2D_READ) && (scene_of(&line) == REDDO2D_READ),
                "the scene of a game with lights is made");
     check_that((s_scene.light_sprite[2] == 0u) && (s_scene.light_sprite[0] == REDDO2D_NONE) &&
-                   (s_scene.shadow_bit[0] == 1u),
+                   (s_scene.shadow_flag[0] == 0u),
                "a sprite light has the place of its sprite, and the flag shadow of the map has its bit");
     const CompositorLimitsCfg limits = {64u, 64u, 64u, 4u, 8u, 64u, 1u, 64u, 64u, 1u};
     check_that(EMBED_CALL(compositor_compositor.init, CompositorInitCfg, .compositor = &s_compositor, .limits = limits,

@@ -234,7 +234,7 @@ typedef struct
     unsigned int rule_key[REDDO2D_RULES];
     unsigned int rule_flag[REDDO2D_RULES];
     unsigned int rule_layer[REDDO2D_RULES];
-    embed_u32 touched[REDDO2D_INSTANCES];
+    embed_u32 touched[REDDO2D_INSTANCES][REDDO2D_MAP_FLAG_WORDS];
     PhysicsBox boxes[REDDO2D_INSTANCES];
     PhysicsBox boxes_spare[REDDO2D_INSTANCES];
     PhysicsPair pairs[REDDO2D_PAIRS];

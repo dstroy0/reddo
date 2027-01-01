@@ -348,11 +348,20 @@ static embed_i32 step_inside(embed_i64 value, embed_i32 high)
     return (value < 0) ? 0 : ((value > top) ? top : (embed_i32)value);
 }
 
-// The bits of the tiles of `map` whose cells the box `box` lies over, for a map that is not orthogonal. The box lies
-// over a part of the room
-static embed_u32 step_cells(const Reddo2dMap *map, const Reddo2dGridForm *form, const PhysicsBox *box)
+// the words of the flags of the place `place` of `map` onto those of `touched`
+static void step_touched(const Reddo2dMap *map, unsigned int place, embed_u32 *touched)
 {
-    embed_u32 touched = 0u;
+    const embed_u32 *const bits = &map->bits[place * map->flag_words];
+    for (unsigned int word = 0u; word < map->flag_words; word += 1u)
+    {
+        touched[word] |= bits[word];
+    }
+}
+
+// The flags of the tiles of `map` whose cells the box `box` lies over, onto `touched`, for a map that is not
+// orthogonal. The box lies over a part of the room
+static void step_cells(const Reddo2dMap *map, const Reddo2dGridForm *form, const PhysicsBox *box, embed_u32 *touched)
+{
     // the lines whose boxes the box reaches. The box can lie at the end of 32 bits, and thus the differences take 64
     const embed_i64 above = (embed_i64)box->top - form->cell_height;
     // the top of the box is above the end of the room, and thus an int holds its line
@@ -372,14 +381,16 @@ static embed_u32 step_cells(const Reddo2dMap *map, const Reddo2dGridForm *form, 
         {
             const int over = EMBED_CALL(reddo2d_grid.touched, Reddo2dGridCfg, .form_read = form,
                                         .x = row.x + (cell * form->cell_pitch), .y = row.y, .box = box);
-            // a place inside the map, which the grid gives
-            touched |= over ? map->bits[(unsigned int)((embed_i32)row.first + (cell * row.step))] : 0u;
+            if (over)
+            {
+                // a place inside the map, which the grid gives
+                step_touched(map, (unsigned int)((embed_i32)row.first + (cell * row.step)), touched);
+            }
         }
     }
-    return touched;
 }
 
-// The bits of the flags of the tiles under the box of each row. Then each row runs its tile rules whose flags are
+// The words of the flags of the tiles under the box of each row. Then each row runs its tile rules whose flags are
 // among them. A row with no mask, a mask of no area, or a room with no map touches no tile
 static void step_tiles(Reddo2dWorld *world, unsigned int count)
 {
@@ -406,22 +417,26 @@ static void step_tiles(Reddo2dWorld *world, unsigned int count)
         const int area = (box.right > box.left) && (box.bottom > box.top);
         const int over = (world->mask[row] != REDDO2D_NONE) && area && (box.right > 0) && (box.bottom > 0) &&
                          (box.left < world->room_width) && (box.top < world->room_height);
-        embed_u32 touched = (over && !square) ? step_cells(map, &form, &box) : 0u;
+        embed_u32 *const touched = world->touched[row];
+        EMBED_CALL(memor.set, MemoriaCfg, .dst = touched, .val = 0, .bytes = map->flag_words * EMBED_SIZEOF(embed_u32));
+        if (over && !square)
+        {
+            step_cells(map, &form, &box, touched);
+        }
         for (embed_i32 down = top; over && square && (down <= bottom); down += 1)
         {
             for (embed_i32 across = left; across <= right; across += 1)
             {
                 // a place inside the map, which the clamps keep
-                touched |= map->bits[((unsigned int)down * map->width) + (unsigned int)across];
+                step_touched(map, ((unsigned int)down * map->width) + (unsigned int)across, touched);
             }
         }
-        world->touched[row] = touched;
     }
     for (unsigned int row = 0u; row < count; row += 1u)
     {
-        if (step_active(world, row) && (world->touched[row] != 0u))
+        if (step_active(world, row))
         {
-            world_tile_run(world, row, world->touched[row]);
+            world_tile_run(world, row);
         }
     }
 }

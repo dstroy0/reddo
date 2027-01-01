@@ -226,7 +226,7 @@ typedef struct
     unsigned int companion[REDDO2D_COMPANIONS][REDDO2D_SCENE_IMAGES];
     unsigned int light_sprite[REDDO2D_LIGHTS];
     unsigned int light_cookie[REDDO2D_LIGHTS];
-    embed_u32 shadow_bit[REDDO2D_MAPS];
+    unsigned int shadow_flag[REDDO2D_MAPS];
     unsigned int caster_sprite[REDDO2D_OBJECTS];
     unsigned int caster_cutoff[REDDO2D_OBJECTS];
     embed_u32 cutoffs[REDDO2D_OBJECTS];
