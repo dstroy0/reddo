@@ -4,6 +4,7 @@
 #include "driven.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "memoria_operor/memoria_operor.h"
 #include "window/input_lines.h"
 #include "window/window_hands.h"
 
@@ -23,9 +24,27 @@ typedef struct
 
 static ReddoDrive s_drive;
 
+// The lines that wait go to the start of the queue, over those that the window took. An input can draw a frame, and the
+// frame can take a command with more lines. Thus the queue can stay in use and never come to its end
+static void drive_taken_freed(void)
+{
+    if (s_drive.at == 0ULL)
+    {
+        return;
+    }
+    const unsigned long long waits = s_drive.size - s_drive.at;
+    if (waits != 0ULL)
+    {
+        EMBED_CALL(memor.move_down, MemoriaCfg, .dst = s_drive.text, .src = &s_drive.text[s_drive.at], .bytes = waits);
+    }
+    s_drive.at = 0ULL;
+    s_drive.size = waits;
+}
+
 // the lines of the words put after those that wait: 1, or 0 where a word is no such line or they do not fit
 int reddo_drive_lines(const char *const *words, unsigned int count)
 {
+    drive_taken_freed();
     VerbaLinea put = mmgr_line_over(s_drive.text, EMBED_SIZEOF(s_drive.text));
     put.at = s_drive.size;
     for (unsigned int at = 0u; at < count; at += 1u)
