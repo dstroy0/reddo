@@ -25,9 +25,11 @@ WIDE, HIGH, GROUND, MIDDLE = 430, 256, 240, 270
 # `string` is 1 with the string on the nut. `crank` is the turn of the windlass, and `fly` the way of the bolt in the air. `hand` is
 # the right hand from its shoulder when it is free. `round` is the shield: 0 on his back, and 1 on the ground before him
 #
+# `grab` is the part of the way of the left hand from the stock to the strap of the shield
+#
 # `right` is "stock", "crank", "free", or "bolt" with a bolt in the fingers. `left` is "stock", "crank" or "shield". `bolt` is "on",
 # "off", or "air"
-GUARD = dict(BODY, drop=7.0, butt=(9.0, 33.0), tilt=-0.10, stand=0.0, back=27.0, front=54.0, string=1.0, crank=0.0, fly=0.0, hand=(12.0, 46.0), round=0.0, duck=0.0,
+GUARD = dict(BODY, drop=7.0, butt=(9.0, 33.0), tilt=-0.10, stand=0.0, back=27.0, front=54.0, string=1.0, crank=0.0, fly=0.0, hand=(12.0, 46.0), round=0.0, duck=0.0, grab=0.0,
              right="stock", left="stock", bolt="on")
 
 
@@ -41,7 +43,7 @@ SPENT = pose(string=0.0, bolt="off")
 # the crossbow stands before him, and his foot is in its stirrup
 PLANTED = pose(SPENT, drop=14, lean=17, tilt=-math.pi / 2, stand=1.0, back=10.0, front=24.0, lead=(-31, 0), rear=(32, 0), nod=0.12)
 WIND = pose(PLANTED, right="crank", left="crank", drop=15, lean=19)
-KNEEL = pose(drop=50, lean=16, butt=(8, 24), tilt=-1.02, left="shield", round=1.0, duck=14.0, lead=(-28, 0), rear=(44, 0))
+KNEEL = pose(grab=1.0, drop=50, lean=16, butt=(8, 24), tilt=-1.02, left="shield", round=1.0, duck=14.0, lead=(-28, 0), rear=(44, 0))
 
 
 def wound():
@@ -65,13 +67,13 @@ MOVES = (
                    (pose(bolt="off", right="bolt", hand=(-30, 24), nod=0.08), 4, 70, "soft"), (pose(right="free", hand=(-30, 25), nod=0.08), 1, 110, "soft"),
                    (GUARD, 3, 75, "soft"))),
     ("cover", steps(GUARD,
-                    (pose(left="shield", drop=9, tilt=-0.5), 2, 70, "soft"),
+                    (pose(left="shield", drop=9, tilt=-0.5, grab=1.0), 4, 70, "soft"),
                     (pose(KNEEL, drop=18, lean=4, tilt=-0.85, round=0.55, duck=0.0, lead=(-28, 0), rear=(36, 0)), 4, 62, "soft"),
                     (KNEEL, 4, 62, "fast"), (pose(KNEEL, drop=51), 2, 120, "soft"),
                     # something strikes the shield
                     (pose(KNEEL, body=-5, lean=11, duck=16.0), 1, 46, "fast"), (KNEEL, 3, 85, "soft"), (pose(KNEEL, body=-4, lean=12, duck=16.0), 1, 46, "fast"), (KNEEL, 4, 90, "soft"),
                     (pose(KNEEL, drop=18, lean=4, tilt=-0.85, round=0.55, duck=0.0, lead=(-28, 0), rear=(36, 0)), 4, 68, "soft"),
-                    (pose(left="shield", drop=9, tilt=-0.5), 4, 68, "soft"), (GUARD, 2, 75, "soft"))),
+                    (pose(left="shield", drop=9, tilt=-0.5, grab=1.0), 4, 68, "soft"), (pose(left="shield"), 5, 72, "soft"), (GUARD, 2, 75, "soft"))),
 )
 
 
@@ -160,8 +162,13 @@ def drawn(p, before):
     # the left hand is on the strap inside the shield
     hold = place[0] + 6 * p["round"], place[1] - 30 + 22 * p["round"]
     near = hold[0] + 5.5 - 8 * (1 - p["round"]), hold[1] + 3
+    if p["grab"] < 0.97:
+        # the hand is on its way, and it goes low before his body
+        stock = at(p["front"], -5)
+        stock = turning(tilt, *stock)(stock[0] + 3, stock[1] + 7.5)
+        near = tuple(a + (b - a) * p["grab"] + low * math.sin(math.pi * p["grab"]) for a, b, low in zip(stock, near, (0, 16)))
     elbow = body.free("left", body.near, near)
-    held = mail_arm("left arm", body.near, near, -1, elbow) + grip("left hand", near, hold, -math.pi / 2, False)
+    held = mail_arm("left arm", body.near, near, -1, elbow) + (grip("left hand", near, hold, -math.pi / 2, False) if p["grab"] >= 0.97 else hand("left hand", near, point(near, elbow)))
     # a shield that is not on his back has a layer of its own, above his arm or below it
     layer_name = "new-layer pavise over the arm" if wide > 0.35 else "new-layer pavise before him"
     front = [layer_name if line == "new-layer pavise" else line for line in cover] if p["round"] >= 0.3 else []

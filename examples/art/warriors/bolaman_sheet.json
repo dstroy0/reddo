@@ -718,6 +718,30 @@
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 300 },
     "sourceSize": { "w": 430, "h": 300 },
     "duration": 75
+   },
+   "Sprite-1 90.": {
+    "frame": { "x": 860, "y": 3300, "w": 430, "h": 300 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 300 },
+    "sourceSize": { "w": 430, "h": 300 },
+    "duration": 75
+   },
+   "Sprite-1 91.": {
+    "frame": { "x": 1290, "y": 3300, "w": 430, "h": 300 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 300 },
+    "sourceSize": { "w": 430, "h": 300 },
+    "duration": 75
+   },
+   "Sprite-1 92.": {
+    "frame": { "x": 1720, "y": 3300, "w": 430, "h": 300 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 300 },
+    "sourceSize": { "w": 430, "h": 300 },
+    "duration": 75
    }
  },
  "meta": {
@@ -731,7 +755,7 @@
    { "name": "guard", "from": 0, "to": 7, "direction": "forward", "color": "#a3242cff" },
    { "name": "walk", "from": 8, "to": 23, "direction": "forward", "color": "#a3242cff" },
    { "name": "throw", "from": 24, "to": 57, "direction": "forward", "color": "#a3242cff" },
-   { "name": "knife", "from": 58, "to": 89, "direction": "forward", "color": "#a3242cff" }
+   { "name": "knife", "from": 58, "to": 92, "direction": "forward", "color": "#a3242cff" }
   ],
   "layers": [
    { "name": "Layer 1", "opacity": 255, "blendMode": "normal" },

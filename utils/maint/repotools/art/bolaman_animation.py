@@ -79,7 +79,7 @@ MOVES = (
         (pose(FIGHT, body=25, drop=17, lean=12, hand=(-58, 6), edge=2.95, lead=(-58, 0), near=(-24, 26)), 1, 44, "fast"),
         (pose(FIGHT, body=26, drop=18, lean=13, hand=(-38, 36), edge=2.10, lead=(-58, 0), near=(-22, 28)), 2, 70, "soft"),
         (FIGHT, 4, 75, "soft"), (pose(FIGHT, hand=(18, 28), edge=3.9), 3, 70, "soft"),
-        (pose(EMPTY, hand=(15, 38), drop=10, lean=2), 1, 80, "soft"), (EMPTY, 3, 75, "soft")))),
+        (pose(EMPTY, hand=(15, 38), drop=10, lean=2), 1, 80, "soft"), (EMPTY, 6, 75, "soft")))),
 )
 
 

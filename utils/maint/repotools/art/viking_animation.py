@@ -72,6 +72,8 @@ def heavy(frames, hit=None, pull=False):
 
 HIGH_BACK = pose(body=-9, drop=9, lean=-9, **swung(40, -1.107, -0.42, 12), lead=(-22, 8))
 DOWN = pose(body=26, drop=29, lean=18, **swung(59, -3.70, -3.77), lead=(-64, 0), rear=(37, 0))
+# the moment at which the axe leaves his hands
+LET_GO = pose(body=3, drop=12, lean=3, foot=(-30, 40), angle=-2.0, near=14, far=40, left=(-36, 27), right=(-47, 4), state="fall")
 SHIELDED = pose(drop=11, state="sword", turn=1.0, left=(-47, 28), right=(13, 30), blade=0.35)
 
 MOVES = (
@@ -114,9 +116,14 @@ MOVES = (
         (pose(body=0, drop=13, lean=-1, foot=(-20, 16), angle=-1.9, near=14, far=40, lead=(-38, 5)), 2, 75, "soft"),
         (GUARD, 3, 75, "soft")), pull=True)),
     ("sword", steps(
-        pose(state="fall"),
-        (pose(body=2, drop=11, left=(-16, 42), right=(6, 40), state="fall", blade=-1.0), 1, 70, "soft"),
-        (pose(body=0, drop=12, left=(2, 36), right=(8, 42), state="fall", blade=-2.0), 2, 60, "soft"),
+        GUARD,
+        # he brings the axe down before him with his two hands, and then he lets it go
+        (pose(body=1, drop=11, lean=1, foot=(-26, 14), angle=-1.35, near=14, far=40, left=(-36, 27), right=(-47, 4)), 4, 75, "soft"),
+        (pose(LET_GO, state="axe"), 2, 75, "soft"),
+        (pose(LET_GO, left=(-33, 32), right=(-40, 16), blade=-0.24), 1, 60, "fast"),
+        (pose(LET_GO, left=(-26, 37), right=(-26, 30), blade=-0.96), 1, 60, "fast"),
+        (pose(LET_GO, left=(-16, 38), right=(-11, 41), blade=-2.0), 1, 60, "fast"),
+        (pose(body=1, drop=12, left=(-4, 37), right=(4, 44), state="fall", blade=-2.0), 2, 65, "soft"),
         # the shield comes round his left side
         (pose(body=-2, drop=11, left=(-10, 34), right=(2, 46), state="turn", turn=0.5), 2, 65, "soft"),
         (pose(body=0, drop=11, left=(-45, 28), right=(-6, 47), state="turn", turn=1.0), 2, 65, "soft"),
@@ -213,7 +220,9 @@ def drawn(p, before):
     out += arm("right arm", far_shoulder, far, way(far_shoulder, far), far_elbow or raised_elbow(far_shoulder, far, UPPER_ARM, FOREARM, way(far_shoulder, far)))
     if state == "sword":
         out += drawn_sword(sword_from, turned) + fair(grip("hand on the sword", far, sword_grip, turned, far_palm))
-    if state in ("fall", "turn"):
+    if state == "fall":
+        out += fair(hand("open right hand", far))
+    if state == "turn":
         out += fair(grip("hand on the sword", far, (far[0] - 3, far[1] + 6), math.pi / 2 - 0.55, True))
     out += farther(stepped("rear leg", hips.far, p["rear"])) + stepped("lead leg", hips.near, p["lead"])
     head_x, head_y = leaned(x, chin)
@@ -225,7 +234,7 @@ def drawn(p, before):
     elif state == "fall":
         # the axe goes down before him
         gone = -p["blade"] / 2
-        out += axe((MIDDLE - 60 + 26 * gone, GROUND - 107 + 103 * gone), -0.62 - 2.52 * gone, -1 if gone < 0.95 else 1)
+        out += axe((MIDDLE - 36 + 2 * gone, GROUND - SHOULDER_HIGH + 59 + (SHOULDER_HIGH - 63) * gone), -2.0 - (math.pi - 2.0) * gone, -1 if gone < 0.95 else 1)
     elif state in ("turn", "sword"):
         out += axe((MIDDLE - 34, GROUND - 4), -math.pi, 1)
     out += moved(head_side(head_x - 0.5, head_y), nodded(p["nod"], head_x, head_y))

@@ -69,7 +69,7 @@ def retreat():
         elif at == 8:
             new.update(string="on", draw=1.0, aim=0.10)
         else:
-            new.update(string="loose", hand=(18 + 2 * (at - 9), -10 + 7 * (at - 9)), fly=(50.0, 210.0, 520.0)[at - 9], shake=(2.2, -1.6, 0.8)[at - 9], aim=0.10)
+            new.update(string="loose", hand=((18, -10), (22, 6), (14, 22))[at - 9], fly=(50.0, 210.0, 520.0)[at - 9], shake=(2.2, -1.6, 0.8)[at - 9], aim=0.10, up=(1.0, 0.9, 0.72)[at - 9])
         frames.append((34 if at == 9 else time, new))
     return frames
 

@@ -78,9 +78,9 @@ class Stand:
         old = self.before.get(name)
         return old and (shoulder[0] + old[0], shoulder[1] + old[1])
 
-    def shaft(self, name, shoulder, place, thumb, right, low=12, easy=None):
+    def shaft(self, name, shoulder, place, thumb, right, low=12, easy=None, sides=(-1, 1)):
         """An arm with its hand on a shaft at `place`: the wrist, the elbow, and the side of the hand that we see."""
-        found = shaft_arm(shoulder, place, thumb, steady(easy or easy_elbow(shoulder, place), self.was(name, shoulder)), UPPER_ARM, FOREARM, right, low)
+        found = shaft_arm(shoulder, place, thumb, steady(easy or easy_elbow(shoulder, place), self.was(name, shoulder)), UPPER_ARM, FOREARM, right, low, sides=sides)
         self.keep(name, shoulder, found[1])
         return found[:3]
 

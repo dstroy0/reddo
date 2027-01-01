@@ -773,7 +773,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 62
+    "duration": 70
    },
    "Sprite-1 97.": {
     "frame": { "x": 430, "y": 3072, "w": 430, "h": 256 },
@@ -781,7 +781,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 62
+    "duration": 70
    },
    "Sprite-1 98.": {
     "frame": { "x": 860, "y": 3072, "w": 430, "h": 256 },
@@ -837,7 +837,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 120
+    "duration": 62
    },
    "Sprite-1 105.": {
     "frame": { "x": 430, "y": 3328, "w": 430, "h": 256 },
@@ -845,7 +845,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 120
+    "duration": 62
    },
    "Sprite-1 106.": {
     "frame": { "x": 860, "y": 3328, "w": 430, "h": 256 },
@@ -853,7 +853,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 46
+    "duration": 120
    },
    "Sprite-1 107.": {
     "frame": { "x": 1290, "y": 3328, "w": 430, "h": 256 },
@@ -861,7 +861,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 85
+    "duration": 120
    },
    "Sprite-1 108.": {
     "frame": { "x": 1720, "y": 3328, "w": 430, "h": 256 },
@@ -869,7 +869,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 85
+    "duration": 46
    },
    "Sprite-1 109.": {
     "frame": { "x": 2150, "y": 3328, "w": 430, "h": 256 },
@@ -885,7 +885,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 46
+    "duration": 85
    },
    "Sprite-1 111.": {
     "frame": { "x": 3010, "y": 3328, "w": 430, "h": 256 },
@@ -893,7 +893,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 90
+    "duration": 85
    },
    "Sprite-1 112.": {
     "frame": { "x": 0, "y": 3584, "w": 430, "h": 256 },
@@ -901,7 +901,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 90
+    "duration": 46
    },
    "Sprite-1 113.": {
     "frame": { "x": 430, "y": 3584, "w": 430, "h": 256 },
@@ -925,7 +925,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 68
+    "duration": 90
    },
    "Sprite-1 116.": {
     "frame": { "x": 1720, "y": 3584, "w": 430, "h": 256 },
@@ -933,7 +933,7 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 68
+    "duration": 90
    },
    "Sprite-1 117.": {
     "frame": { "x": 2150, "y": 3584, "w": 430, "h": 256 },
@@ -989,10 +989,66 @@
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
     "sourceSize": { "w": 430, "h": 256 },
-    "duration": 75
+    "duration": 68
    },
    "Sprite-1 124.": {
     "frame": { "x": 1720, "y": 3840, "w": 430, "h": 256 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
+    "sourceSize": { "w": 430, "h": 256 },
+    "duration": 68
+   },
+   "Sprite-1 125.": {
+    "frame": { "x": 2150, "y": 3840, "w": 430, "h": 256 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
+    "sourceSize": { "w": 430, "h": 256 },
+    "duration": 72
+   },
+   "Sprite-1 126.": {
+    "frame": { "x": 2580, "y": 3840, "w": 430, "h": 256 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
+    "sourceSize": { "w": 430, "h": 256 },
+    "duration": 72
+   },
+   "Sprite-1 127.": {
+    "frame": { "x": 3010, "y": 3840, "w": 430, "h": 256 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
+    "sourceSize": { "w": 430, "h": 256 },
+    "duration": 72
+   },
+   "Sprite-1 128.": {
+    "frame": { "x": 0, "y": 4096, "w": 430, "h": 256 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
+    "sourceSize": { "w": 430, "h": 256 },
+    "duration": 72
+   },
+   "Sprite-1 129.": {
+    "frame": { "x": 430, "y": 4096, "w": 430, "h": 256 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
+    "sourceSize": { "w": 430, "h": 256 },
+    "duration": 72
+   },
+   "Sprite-1 130.": {
+    "frame": { "x": 860, "y": 4096, "w": 430, "h": 256 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
+    "sourceSize": { "w": 430, "h": 256 },
+    "duration": 75
+   },
+   "Sprite-1 131.": {
+    "frame": { "x": 1290, "y": 4096, "w": 430, "h": 256 },
     "rotated": false,
     "trimmed": false,
     "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 256 },
@@ -1005,14 +1061,14 @@
   "version": "1",
   "image": "crossbowman_sheet.png",
   "format": "RGBA8888",
-  "size": { "w": 3440, "h": 4096 },
+  "size": { "w": 3440, "h": 4352 },
   "scale": "1",
   "frameTags": [
    { "name": "guard", "from": 0, "to": 7, "direction": "forward", "color": "#263c68ff" },
    { "name": "walk", "from": 8, "to": 23, "direction": "forward", "color": "#263c68ff" },
    { "name": "shoot", "from": 24, "to": 41, "direction": "forward", "color": "#263c68ff" },
    { "name": "wind", "from": 42, "to": 93, "direction": "forward", "color": "#263c68ff" },
-   { "name": "cover", "from": 94, "to": 124, "direction": "forward", "color": "#263c68ff" }
+   { "name": "cover", "from": 94, "to": 131, "direction": "forward", "color": "#263c68ff" }
   ],
   "layers": [
    { "name": "Layer 1", "opacity": 255, "blendMode": "normal" },

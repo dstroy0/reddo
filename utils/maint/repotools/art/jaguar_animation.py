@@ -24,8 +24,10 @@ WIDE, HIGH, GROUND, MIDDLE = 480, 336, 320, 310
 # In a throw, `line` turns the dart up from the line to the left. `flick` turns the atlatl from its place under the dart, and
 # `fly` is the way of the dart in the air. `whip` is the part of the throw in which the elbow goes before the hand, at `elbow`
 #
+# `palm` is above 0 where his palm must be to us
+#
 # `state` is "club", "throw" with a dart on the atlatl, or "thrown" with the atlatl alone
-GUARD = dict(BODY, drop=10.0, hold=(17.0, 2.0), angle=-1.05, away=1.0, near=(-29.0, 0.0), line=1.25, flick=0.0, fly=0.0, whip=0.0, elbow=(-20.0, -14.0), state="club")
+GUARD = dict(BODY, drop=10.0, hold=(17.0, 2.0), angle=-1.05, away=1.0, near=(-29.0, 0.0), line=1.25, flick=0.0, fly=0.0, whip=0.0, elbow=(-20.0, -14.0), palm=0.0, state="club")
 
 
 def pose(base=None, **changes):
@@ -39,7 +41,9 @@ def club_middle(where):
 
 
 def heavy(frames):
-    return flowing(recovered(driven(carried(frames, club_middle, "hold", 0.085, 0.9)), GUARD), GUARD, ("hold", "angle", "away", "near"))
+    frames = flowing(recovered(driven(carried(frames, club_middle, "hold", 0.085, 0.9)), GUARD), GUARD, ("hold", "angle", "away", "near"))
+    # the hand turns over on the club as the club goes up behind him
+    return frames[:-7] + [(time, dict(where, palm=1.0)) for time, where in frames[-7:]]
 
 
 # the place of the club in his sash, from his right shoulder
@@ -107,7 +111,7 @@ def drawn(p, before):
         easy = tuple(a + (body.far[at] + p["elbow"][at] - a) * p["whip"] for at, a in enumerate(easy))
         if p["whip"] > 0.05:
             body.before = {key: value for key, value in body.before.items() if key != "right"}
-    far, elbow, palm = body.shaft("right", body.far, hold, thumb, True, easy=easy)
+    far, elbow, palm = body.shaft("right", body.far, hold, thumb, True, easy=easy, sides=(-1,) if p["palm"] > 0.5 else (-1, 1))
     out += fur_arm("right arm", body.far, far, 1, elbow, seed=11) + skin(grip("right hand", far, hold, thumb, palm))
     if p["state"] != "club":
         out += body.upper(macuahuitl((body.x + 9, body.hip - 20), SASH["angle"]))

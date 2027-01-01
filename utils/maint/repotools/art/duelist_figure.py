@@ -91,7 +91,7 @@ def steady(place, before):
     return place if before is None else (0.45 * place[0] + 0.55 * before[0], 0.45 * place[1] + 0.55 * before[1])
 
 
-def shaft_arm(shoulder, middle, thumb, near_to, first, second, right, low=None, size=1.0):
+def shaft_arm(shoulder, middle, thumb, near_to, first, second, right, low=None, size=1.0, sides=(-1, 1)):
     """An arm whose hand is on a shaft: the wrist, the elbow, and the side of the hand that we see. The last number is
     how far the elbow is from a place that the two bones permit.
 
@@ -99,6 +99,9 @@ def shaft_arm(shoulder, middle, thumb, near_to, first, second, right, low=None, 
     near to `near_to` as the wrist permits. A bone that points to us or away from us looks shorter. `right` is the right
     hand. Its palm is to us where the thumb is clockwise from the hand, and for a left hand it is the opposite. `low` is
     the smallest angle, which a sword permits to be less, and `size` is that of the hand.
+
+    With one number in `sides` the hand
+    shows one side alone.
     """
     def tried(side, degrees, part):
         across, turned = thumb + side * math.radians(SHAFT_ANGLE), thumb + side * math.radians(degrees)
@@ -118,7 +121,7 @@ def shaft_arm(shoulder, middle, thumb, near_to, first, second, right, low=None, 
         return cost, side, degrees, part, wrist, elbow, (side < 0) == right, wrong
 
     low = low or SHAFT_LOW
-    best = min(tried(side, degrees, part / 10) for side in (-1, 1) for degrees in range(low, SHAFT_HIGH + 1, 5) for part in range(6, 11))
+    best = min(tried(side, degrees, part / 10) for side in sides for degrees in range(low, SHAFT_HIGH + 1, 5) for part in range(6, 11))
     # small steps round the best place, and thus the arm of the next frame does not jump
     for step in (2.0, 0.7, 0.25, 0.08):
         _, side, degrees, part = best[:4]

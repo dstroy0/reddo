@@ -100,14 +100,14 @@ MOVES = (
         (pose(angle=-0.64 + TURN), 4, 80, "soft")))),
     ("light", ended(steps(
         GUARD,
-        (pose(drop=12, foot=(-36, 14), angle=-1.35, near=14, far=42, light=1.2, at=-46.0), 2, 80, "soft"),
+        (pose(drop=12, foot=(-36, 14), angle=-1.35, near=14, far=42, light=1.2, at=-46.0), 4, 75, "soft"),
         # he holds the hammer up, and its light becomes larger
         (ALOFT, 3, 90, "soft"), (pose(ALOFT, drop=2, light=2.6), 3, 100, "soft"),
         # the foot of the hammer strikes the ground, and the light goes out from it
         (pose(PLANTED, burst=0.08, light=2.0), 2, 50, "fast"), (pose(PLANTED, drop=16, burst=0.95, light=1.2, swing=10), 6, 70, "soft"),
         (pose(PLANTED, drop=14, light=1.0), 1, 120, "soft"),
         (pose(drop=11, foot=(-40, 40), angle=-1.50, near=30, far=66), 2, 85, "soft"),
-        (GUARD, 3, 85, "soft")), "burst")),
+        (GUARD, 6, 80, "soft")), "burst")),
 )
 
 
