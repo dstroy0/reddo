@@ -5,7 +5,10 @@
 // reads.
 //
 // Some of the games then play. The button starts an event, a switch changes its page, and a random number stays inside
-// its range. Last, a thing with no line gives a note
+// its range. Last, a thing with no line gives a note.
+//
+// With words, the check reads files of a project: `<common events> <map>...`, where `-` is no file of common events.
+// Each map goes with those common events through the ruleset, and its lines must be a game that reads
 #include "../../../../../../includes/reddo/reddo2d/json_text.h"
 #include "../../../../../../includes/reddo/reddo2d/rpgmaker_event.h"
 #include "../../../../../../includes/reddo/reddo2d/world.h"
@@ -14,7 +17,7 @@
 
 #define CHECK_SIDE 48u
 
-static double s_cell[1u << 19u];
+static double s_cell[1u << 22u];
 static Reddo2dGame s_game;
 static Reddo2dWorld s_world;
 static Reddo2dRpgmakerUsed s_used;
@@ -252,6 +255,19 @@ static void texts_checked(void)
                    lines_have("cancel\ngoto m1_e1_p1_c"),
                "a choice has its branches, and a cancel goes to the one that the command names");
     check_that(notes_have("color_of_a_text"), "a color of a text has a note");
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("102", "[\"Yes\",\"No\"],2") CHECK_COMMAND("402", "0,\"Yes\"")
+                                    CHECK_COMMAND("402", "1,\"No\"") CHECK_COMMAND("404", ""))),
+               "a menu whose cancel is past its last choice is a game");
+    check_that(lines_have("menu position right\nchoice \"Yes\"\nchoice \"No\"\ncancel\nend\n"),
+               "such a cancel takes no choice, and a menu with no place goes to the right");
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("102", "[\"Yes\"],-2,0,1,0") CHECK_COMMAND("402", "0,\"Yes\"")
+                                    CHECK_COMMAND("403", "") CHECK_COMMAND("121", "1,1,0") CHECK_COMMAND("404", ""))) &&
+                   lines_have("choice \"Yes\"\ncancel\nglobal.s1.set(true)\nend\n"),
+               "a cancel with its own commands comes once");
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("102", "[\"Yes\"],-1,0,1,0") CHECK_COMMAND("402", "0,\"Yes\"")
+                                    CHECK_COMMAND("404", ""))) &&
+                   lines_have("choice \"Yes\"\nend\n"),
+               "a menu that takes no cancel has none");
 }
 
 static void screens_checked(void)
@@ -305,11 +321,133 @@ static void notes_checked(void)
                "each thing with no line has a note with its place");
 }
 
+// the bytes of a file of a project at most
+#define CHECK_FILE (1u << 24u)
+static char s_file[CHECK_FILE];
+
+// The file at `path` as its text of reddo into s_text: the answer
+static unsigned int file_read(const char *path)
+{
+    unsigned long long size = 0ULL;
+    unsigned int root = 0u;
+    text_begun(&s_text);
+    if (!platform_file_read(path, s_file, CHECK_FILE - 1u, &size))
+    {
+        return REDDO2D_TOO_LARGE;
+    }
+    // the size is below CHECK_FILE
+    return EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = s_file, .length = (unsigned int)size,
+                      .program = REDDO2D_JSON_RPGMAKER, .text_out = &s_text, .owner = g_view_owner, .root_out = &root,
+                      .line_out = &s_line);
+}
+
+// the number in the name of the map at `path`, as 12 of `Map012.json`
+static unsigned int map_number(const char *path)
+{
+    unsigned int number = 0u;
+    // a path of the check is below 4096 bytes
+    const unsigned int length = (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = path, .cap = 4096u);
+    for (unsigned int at = (length > 8u) ? (length - 8u) : length; at < (length - 5u); at += 1u)
+    {
+        // a byte of the name is a digit, and the value has no sign
+        number = (number * 10u) + (unsigned int)(path[at] - '0');
+    }
+    return number;
+}
+
+// The map at `path` with the common events at `commons` as a game that reads. The print has the counts, or the refusal
+static void file_checked(const char *commons, const char *path)
+{
+    static const char *const s_heads[] = {
+        "game rpg\nview 816 624\nspeed 60\nfont a.pen 16\natlas chars chars.atlas\natlas faces faces.atlas\n"
+        "atlas pictures pictures.atlas\n",
+        "global busy 0\nglobal never 0\nglobal before 0\nglobal operand 0\n"
+        "object player solid true persistent true\nobject nobody\n"};
+    const unsigned int map = map_number(path);
+    const int given = commons[0] != '-';
+    Reddo2dGameCounts counts;
+    text_begun(&s_lines);
+    text_begun(&s_notes);
+    text_begun(&s_whole);
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = &s_used, .val = 0, .bytes = EMBED_SIZEOF(s_used));
+    unsigned int answer = given ? file_read(commons) : REDDO2D_READ;
+    if (given && (answer == REDDO2D_READ))
+    {
+        answer =
+            EMBED_CALL(reddo2d_rpgmaker_event.commons, Reddo2dRpgmakerEventCfg, .text = bytes_of(&s_text),
+                       .length = length_of(bytes_of(&s_text)), .map = map, .side = CHECK_SIDE, .text_out = &s_lines,
+                       .notes_out = &s_notes, .used = &s_used, .owner = g_view_owner, .line_out = &s_line);
+    }
+    answer = (answer == REDDO2D_READ) ? file_read(path) : answer;
+    if (answer == REDDO2D_READ)
+    {
+        answer =
+            EMBED_CALL(reddo2d_rpgmaker_event.converted, Reddo2dRpgmakerEventCfg, .text = bytes_of(&s_text),
+                       .length = length_of(bytes_of(&s_text)), .map = map, .side = CHECK_SIDE, .text_out = &s_lines,
+                       .notes_out = &s_notes, .used = &s_used, .owner = g_view_owner, .line_out = &s_line);
+    }
+    const int converted = answer == REDDO2D_READ;
+    mmgr_line_put(&s_whole.line, s_heads[0]);
+    for (unsigned int at = 1u; at < REDDO2D_MAPS; at += 1u)
+    {
+        mmgr_line_put(&s_whole.line, "map map");
+        mmgr_line_decimal(&s_whole.line, at, 1u);
+        mmgr_line_put(&s_whole.line, " a.map\n");
+    }
+    mmgr_line_put(&s_whole.line, s_heads[1]);
+    EMBED_CALL(reddo2d_rpgmaker_event.globals_put, Reddo2dRpgmakerEventCfg, .map = map, .used = &s_used,
+               .text_out = &s_whole);
+    mmgr_line_put(&s_whole.line, bytes_of(&s_lines));
+    const char *const text = bytes_of(&s_whole);
+    unsigned long long bytes = 0ULL;
+    if (converted)
+    {
+        answer = EMBED_CALL(reddo2d_game.counted, Reddo2dGameCfg, .text = text, .length = length_of(text),
+                            .counts_out = &counts);
+        bytes = (answer == REDDO2D_READ) ? EMBED_CALL(reddo2d_game.bytes, Reddo2dGameCfg, .counts = &counts) : 0ULL;
+        answer = (bytes > EMBED_SIZEOF(s_cell)) ? REDDO2D_NO_CELL : answer;
+    }
+    if (converted && (answer == REDDO2D_READ))
+    {
+        EMBED_CALL(reddo2d_game.laid, Reddo2dGameCfg, .counts = &counts, .cell = s_cell, .game = &s_game);
+        answer = EMBED_CALL(reddo2d_game.read, Reddo2dGameCfg, .text = text, .length = length_of(text), .game = &s_game,
+                            .owner = g_view_owner, .line_out = &s_line);
+    }
+    char said[256];
+    VerbaLinea line = mmgr_line_over(said, EMBED_SIZEOF(said));
+    mmgr_line_put(&line, converted ? "file game " : "file ruleset ");
+    mmgr_line_decimal(&line, answer, 1u);
+    mmgr_line_put(&line, " at ");
+    mmgr_line_decimal(&line, (answer == REDDO2D_READ) ? 0u : s_line, 1u);
+    mmgr_line_put(&line, " lines ");
+    mmgr_line_decimal(&line, s_used.marks, 1u);
+    mmgr_line_put(&line, " notes ");
+    mmgr_line_decimal(&line, s_used.errs, 1u);
+    mmgr_line_ch(&line, '\n');
+    (void)platform_line_out_put(said, mmgr_line_finish(&line));
+    if (converted && (answer != REDDO2D_READ))
+    {
+        refusal_said();
+    }
+    (void)platform_line_out_put(bytes_of(&s_notes), length_of(bytes_of(&s_notes)));
+    check_that(answer == REDDO2D_READ, path);
+}
+
 int program_main(int word_count, char **words)
 {
-    (void)word_count;
-    (void)words;
     (void)pool_made(POOL_BYTES);
+    if (word_count > 2)
+    {
+        for (int at = 2; at < word_count; at += 1)
+        {
+            file_checked(words[1], words[at]);
+        }
+        platform_text_ended(&s_text);
+        platform_text_ended(&s_lines);
+        platform_text_ended(&s_notes);
+        platform_text_ended(&s_whole);
+        return check_ended();
+    }
     flow_checked();
     pages_checked();
     texts_checked();

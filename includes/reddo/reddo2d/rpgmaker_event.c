@@ -14,6 +14,7 @@
 #define EVENT_MESSAGE 101
 #define EVENT_MESSAGE_LINE 401
 #define EVENT_MENU 102
+#define EVENT_MENU_CANCEL 403
 #define EVENT_MENU_END 404
 #define EVENT_BRANCH 111
 #define EVENT_ROUTE 205
@@ -165,7 +166,12 @@ static void menu_opened(RpgEvents *events, unsigned int command)
     }
     // a command that leaves the number out has no cancel
     const int cancel = rpg_value_whole(events, events->params, "1", -1);
-    events->menus[events->menus_open] = (RpgMenu){command, cancel, 1};
+    const int listed = (events->params != REDDO2D_NONE) && (events->tree->nodes[events->params].kind == JSON_LIST) &&
+                       (events->tree->nodes[events->params].count != 0u);
+    // the texts of the choices are the first parameter, and their count is a count of a list in a file
+    const int choices = listed ? (int)events->tree->nodes[events->params + 1u].count : 0;
+    // the script takes a number past the last choice as a cancel that takes no choice
+    events->menus[events->menus_open] = (RpgMenu){command, (cancel < choices) ? cancel : -2, 0};
     events->menus_open += 1u;
 }
 
@@ -201,6 +207,13 @@ static void scene_put(RpgEvents *events, unsigned int list)
             break;
         case EVENT_MENU:
             menu_opened(events, command);
+            applied = rpg_number_put(events, "command", events->command);
+            break;
+        case EVENT_MENU_CANCEL:
+            if (events->menus_open != 0u)
+            {
+                events->menus[events->menus_open - 1u].branched = 1;
+            }
             applied = rpg_number_put(events, "command", events->command);
             break;
         default:

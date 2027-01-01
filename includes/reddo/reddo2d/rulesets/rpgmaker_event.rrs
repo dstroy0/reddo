@@ -25,8 +25,8 @@ rrs 1
 # These names have no row. `actor` is the object that acts, and `map_object` is that of the map. `scene` is the cutscene
 # of a page, `scene_run` and `scene_walk` are the two beside it, and `scene_menu` is a label for a menu. `page_number` is
 # the page, and `cell_size` is the side of a cell. `lines` are the texts of a message, and `speaks` is true where it has
-# one. `menu_cancel` is the choice that a cancel takes, and `menu_cancels` is true where there is one. `skips` is `skip`
-# in a route that goes on past a wall.
+# one. `menu_cancel` is the choice that a cancel takes, and `menu_cancels` is true where there is one. `menu_leaves` is
+# true where a cancel takes no choice and has no commands. `skips` is `skip` in a route that goes on past a wall.
 #
 # An `err` tells a thing that a `.game` does not have yet, and the import gives a note for it. A `nop` needs no line.
 ruleset rpgmaker_event
@@ -493,7 +493,7 @@ record command at 401
 nop text
 
 record command at 102
-row 3 menu_place word
+row 3 menu_place word default 2
 row 4 backdrop number
 begin
     menu position menu_place
@@ -521,6 +521,9 @@ record command at 404
 begin menu_cancels true
     cancel
     goto scene_menu
+end
+begin menu_leaves true
+    cancel
 end
 begin
     end

@@ -155,11 +155,21 @@ A game with no map has cells of 16 pixels. A check that plays an event with no m
 
 | Check | Result |
 | --- | --- |
-| `rpgmaker_event_test` | 23 checks, 0 failed |
+| `rpgmaker_event_test` | 27 checks, 0 failed |
 | `rules_test` | 46 checks, 0 failed |
+| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 25619 lines and 745 notes |
 
-Three parts are open. The project import does not call the events yet. No whole map of a public project went through this
-form yet. The read of the marks in a text, as of `\V[7]`, is code of its own, and `deps/export` has regular expressions.
+That command reads each map with the common events of its project. It does not play them. The notes are the things with no
+line yet. These have the highest counts: the color of a text (241), plugin commands (210), and an image from a tile (73).
+
+The function `setupChoices` of the script gives three rules for a menu:
+
+- A cancel number past the last choice is a cancel that takes no choice. `Map007` of the project crystal has one.
+- A menu can close with a cancel when it has no commands for it.
+- A menu with no place goes to the right.
+
+Two parts are open. The project import does not call the events yet. The read of the marks in a text, as of `\V[7]`, is code
+of its own, and `deps/export` has regular expressions.
 
 ## Scripts and plugins
 

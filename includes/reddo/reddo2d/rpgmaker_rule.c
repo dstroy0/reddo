@@ -536,6 +536,7 @@ static int named_put(const RpgEvents *events, StatementWord word, VerbaLinea *ou
 {
     const RpgMenu *const menu = (events->menus_open != 0u) ? &events->menus[events->menus_open - 1u] : EMBED_NULL;
     const int cancels = (menu != EMBED_NULL) && (menu->cancel >= 0);
+    const int leaves = (menu != EMBED_NULL) && (menu->cancel == -2) && !menu->branched;
     // a name goes out as its text, and then its number where it has one
     const struct
     {
@@ -555,6 +556,7 @@ static int named_put(const RpgEvents *events, StatementWord word, VerbaLinea *ou
                  {"cell_size", "", "", 1, (int)events->args->side},
                  {"menu_cancel", "", "", 1, cancels ? menu->cancel : -1},
                  {"menu_cancels", cancels ? "true" : "false", "", 0, 0},
+                 {"menu_leaves", leaves ? "true" : "false", "", 0, 0},
                  {"speaks", (events->lines != 0u) ? "true" : "false", "", 0, 0},
                  {"skips", events->skips ? "skip" : "", "", 0, 0}};
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(names) / EMBED_SIZEOF(names[0])); at += 1u)

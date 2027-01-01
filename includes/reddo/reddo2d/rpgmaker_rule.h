@@ -11,12 +11,13 @@
 #define RPG_MENUS 16u
 #define RPG_NAME_BYTES 64u
 
-// An open menu: its number, and the choice that a cancel takes, with 1 in `given` where the command has one
+// An open menu: its number, and the choice that a cancel takes. That is -1 for a menu with no cancel, and -2 for one
+// whose cancel takes no choice. `branched` is 1 where the menu has commands for its cancel
 typedef struct
 {
     unsigned int number;
     int cancel;
-    int given;
+    int branched;
 } RpgMenu;
 
 // The place of the walk. `params` is the node that a path begins at, REDDO2D_NONE for none, and `argument` is the
