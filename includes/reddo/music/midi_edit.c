@@ -22,13 +22,24 @@
 // the bytes of the event for the end of a track, with its delta time of 0
 #define END_BYTES 4u
 #define END_EVENT 0x00ff2f00u
+// the status, the type and the count of the data of a tempo, and the bytes of its data
+#define TEMPO_HEAD 0x00ff5103u
+#define TEMPO_BYTES 3u
+// the same of a time signature
+#define METER_HEAD 0x00ff5804u
+#define METER_BYTES 4u
+#define MARK_HEAD_BYTES 3u
+// the clocks of MIDI in a whole note, and the notes of 1/32 in a quarter note
+#define WHOLE_CLOCKS 96u
+#define QUARTER_PARTS 8u
 // the events of a note, which are the most that one edit takes
 #define CHANGES 2u
 // the kinds of a message with one data byte, a program and the pressure of a channel
 #define ONE_DATA_FIRST 0xc0u
 #define ONE_DATA_LAST 0xdfu
 
-// An edit: the song, the chunk of its track, the messages to put, and the places of the events to take. Then the file
+// An edit: the song, the chunk of its track, the messages to put, and the places of the events to take. `mark` is a
+// tempo or a time signature to put, or EMBED_NULL, and `place` is that of the event after it. Then the file
 // that it makes: its bytes, its room, and the bytes there. `copied` is the place of the song up to which it has them,
 // and `last` the tick of its last event. `loose` is 1 where the next event needs a new delta time
 typedef struct
@@ -40,6 +51,8 @@ typedef struct
     embed_u32 puts;
     embed_u32 cut[CHANGES];
     embed_u32 cuts;
+    const MidiEvent *mark;
+    embed_u32 place;
     embed_u8 *out;
     embed_u32 room;
     embed_u32 size;
@@ -121,6 +134,26 @@ static void messages_put(MidiEdit *edit, embed_u32 *next, const MidiTrack *track
     }
 }
 
+// the tempo or the time signature of `edit` put ahead of the event at its place
+static void mark_put(MidiEdit *edit, const MidiTrack *track)
+{
+    const MidiEvent *const mark = edit->mark;
+    if ((mark == EMBED_NULL) || (track->from != edit->place))
+    {
+        return;
+    }
+    const int tempo = mark->status == MIDI_TEMPO;
+    copied_to(edit, track->from);
+    delta_put(edit, mark->time);
+    word_put(edit, tempo ? TEMPO_HEAD : METER_HEAD, MARK_HEAD_BYTES);
+    word_put(edit,
+             tempo ? mark->at
+                   : (((embed_u32)mark->first << 24u) | ((embed_u32)mark->second << 16u) |
+                      ((WHOLE_CLOCKS >> mark->second) << 8u) | QUARTER_PARTS),
+             tempo ? TEMPO_BYTES : METER_BYTES);
+    edit->loose = 1u;
+}
+
 // the track of `edit` copied with its changes
 static void track_edited(MidiEdit *edit)
 {
@@ -133,6 +166,7 @@ static void track_edited(MidiEdit *edit)
     {
         edit->answer = midi_stepped(&walked, &track, &ended);
         messages_put(edit, &next, &track, ended);
+        mark_put(edit, &track);
         if (((edit->cuts > 0u) && (edit->cut[0] == track.from)) || ((edit->cuts > 1u) && (edit->cut[1] == track.from)))
         {
             copied_to(edit, track.from);
@@ -158,6 +192,7 @@ static void track_edited(MidiEdit *edit)
         // a track with no event for its end gets one after a note past its last event
         track.from = track.at;
         messages_put(edit, &next, &track, 1);
+        mark_put(edit, &track);
         word_put(edit, END_EVENT, END_BYTES);
     }
 }
@@ -265,4 +300,65 @@ unsigned int midi_note_cut(const MidiSong *song, embed_u32 channel, embed_u32 ke
         }
     }
     return (edit.cuts != 0u) ? song_edited(&edit, size_out) : MIDI_NO_NOTE;
+}
+
+embed_u64 midi_tick(const MidiSong *song, embed_u64 quarters)
+{
+    const embed_u64 parts = quarters * song->division;
+    const embed_u64 up = (parts + MIDI_QUARTER - 1ULL) / MIDI_QUARTER;
+    // the quarter notes of a tick have no fraction, and thus the tick that gave them can be the one after
+    return ((up * MIDI_QUARTER / song->division) == quarters) ? up : (parts / MIDI_QUARTER);
+}
+
+unsigned int midi_mark_put(const MidiSong *song, const MidiEvent *mark, embed_u8 *out, embed_u32 room,
+                           embed_u32 *size_out)
+{
+    if ((song->format > 1u) || ((song->division & 0x8000u) != 0u))
+    {
+        return MIDI_FORMAT;
+    }
+    MidiEdit edit = {.song = song, .out = out, .room = room, .mark = mark};
+    MidiEdit walk = edit;
+    embed_u32 at = 0u;
+    while (chunk_found(song, &walk, &at))
+    {
+        MidiEvent event;
+        MidiSong walked = *song;
+        walked.events = &event;
+        MidiTrack track = {.end = walk.end, .at = walk.body};
+        const int first = edit.body == 0u;
+        int placed = !first;
+        int ended = 0;
+        edit.body = first ? walk.body : edit.body;
+        edit.end = first ? walk.end : edit.end;
+        while (!ended && (track.at < track.end))
+        {
+            // the table has one place, for the event of this step
+            walked.count = 0u;
+            const unsigned int answer = midi_stepped(&walked, &track, &ended);
+            if (answer != MIDI_READ)
+            {
+                return answer;
+            }
+            // the name of a track and the other texts of a tick stay ahead of it
+            if (!placed &&
+                (ended || (track.time > mark->time) || ((track.time == mark->time) && (track.status != MIDI_TEMPO))))
+            {
+                edit.place = track.from;
+                placed = 1;
+            }
+            // of two at one tick, the last one of the file counts
+            if ((walked.count != 0u) && (event.status == mark->status) && (event.time == mark->time))
+            {
+                edit.body = walk.body;
+                edit.end = walk.end;
+                edit.place = track.from;
+                edit.cut[0] = track.from;
+                edit.cuts = 1u;
+                placed = 1;
+            }
+        }
+        edit.place = placed ? edit.place : track.at;
+    }
+    return (edit.body != 0u) ? song_edited(&edit, size_out) : MIDI_DAMAGED;
 }

@@ -38,6 +38,11 @@ STATE = ("layout", "channel", "rolls", "place", "first", "zoom", "mixer", "trans
 SECOND = 48000
 
 
+def read(path):
+    with open(path, "rb") as file:
+        return file.read()
+
+
 def songs_written():
     """The project of the checks: two instruments of one song, a recording, and a group, with a silent master."""
     os.makedirs(WORK, exist_ok=True)
@@ -58,6 +63,7 @@ def songs_written():
             track += bytes((0, status, 60 + (at % 12), 100))
         track += b"\x83\x60" + bytes((0x80, 60 + (at % 12), 0)) + bytes((0, 0x81, 60 + (at % 12), 0))
     track += b"\x00\xff\x2f\x00"
+    song = track
     put("song.mid", b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(track)) + track)
     # a bar of 3/4 and then bars of 6/8, with a note on each beat
     track = b"\x00\xff\x51\x03\x07\xa1\x20\x00\xff\x58\x04\x03\x02\x18\x08"
@@ -67,6 +73,12 @@ def songs_written():
     track += b"\x00\xff\x2f\x00"
     put("signed.mid", b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(track)) + track)
     put("signed.rson", b"project 1\nsounds 1 set.txt\ninstrument 1 signed.mid 1\nlevel 0 -144\n")
+    put("marks.mid", b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(song)) + song)
+    # the same quarter notes at 96 ticks, for a file with a time of its own
+    track = b"\x00\x90\x40\x64" + b"\x60\x40\x00\x00\x40\x64" * 15 + b"\x60\x40\x00\x00\xff\x2f\x00"
+    put("other.mid", b"MThd" + struct.pack(">IHHH", 6, 0, 1, 96) + b"MTrk" + struct.pack(">I", len(track)) + track)
+    put("marks.rson", b"project 1\nsounds 1 set.txt\ninstrument 1 marks.mid 1 1\ninstrument 2 other.mid 1\n"
+        b"instrument 3 marks.mid 1 2\nlevel 0 -144\n")
     put("project.rson", b"project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1 1\ninstrument 2 song.mid 1 2\n"
         b"audio 3 saw.wav 1\ngroup 4\nout 1 4\nlevel 2 -3\nlevel 0 -144\n")
     return os.path.join(WORK, "project.rson")
@@ -75,6 +87,54 @@ def songs_written():
 def layout_read(name):
     with open(os.path.join(STUDIO, "layouts", name + ".json"), encoding="utf-8") as text:
         return json.load(text)
+
+
+def commands_listed():
+    """Each command of the studio has its row in commands.json with a label, and no row names another command."""
+    with open(os.path.join(STUDIO, "commands.json"), encoding="utf-8") as text:
+        rows = json.load(text)["menus"][0]["items"]
+    with open(os.path.join(STUDIO, "studio_command.c"), encoding="utf-8") as code:
+        table = code.read().split("s_commands[] = {")[1].split("};")[0]
+    named = re.findall(r'^\s*\{"([^"]+)"', table, re.M)
+    with open(os.path.join(STUDIO, "messages", "en.json"), encoding="utf-8") as text:
+        said = json.load(text)["messages"]
+    if [row["command"] for row in rows] != named:
+        return "commands.json and the studio differ in %s" % sorted({row["command"] for row in rows} ^ set(named))
+    away = [row["command"] for row in rows if row["label"] not in said]
+    return "no label for %s" % away if away else ""
+
+
+def translated(program):
+    """A catalog beside the program gives each text in its language, and the words that a person types too."""
+    top = os.path.join(WORK, "translated")
+    shutil.rmtree(top, ignore_errors=True)
+    for folder in ("messages", "home"):
+        os.makedirs(os.path.join(top, folder))
+    copy = os.path.join(top, os.path.basename(program))
+    shutil.copy2(program, copy)
+    texts = {"music.usage": "rson --run <Befehl> ...", "music.command.set-tempo": "Tempo setzen",
+             "music.word.on": "an", "music.word.off": "aus", "music.priority.on": "Der Klang hat Vorrang.",
+             "music.render.unread": "{text} ist nicht lesbar."}
+    with open(os.path.join(top, "messages", "de.json"), "w", encoding="utf-8") as out:
+        json.dump({"locale": "de", "messages": texts}, out)
+    with open(os.path.join(top, "home", "settings.json"), "w", encoding="utf-8") as out:
+        json.dump({"language": "de"}, out)
+    # the settings count where the folder has its state too
+    with open(os.path.join(top, "home", "state.json"), "w", encoding="utf-8") as out:
+        json.dump({}, out)
+
+    def said(*words):
+        ran = subprocess.run([copy, *words], capture_output=True, text=True, encoding="utf-8", timeout=20,
+                             env=dict(os.environ, REDDO_HOME=os.path.join(top, "home")))
+        return ran.stdout + ran.stderr
+
+    usage = said("--help")
+    if texts["music.usage"] not in usage or "set-tempo <bar> <tempo>\n    Tempo setzen\n" not in usage:
+        return "the usage is %s" % usage[:200]
+    if texts["music.priority.on"] not in said("--run", "sound-priority", "an"):
+        return "the word for on does not turn the setting on"
+    unread = said("--run", "mix", "away.rson", "away.wav")
+    return "" if "away.rson ist nicht lesbar." in unread else "the refusal is %s" % unread
 
 
 def rows_of(rows):
@@ -411,8 +471,7 @@ def pianoed(studio, name):
 
 def notes_of(path):
     """Each note of the MIDI file of these checks, as its channel, key, velocity, tick and length."""
-    with open(path, "rb") as song:
-        data = song.read()
+    data = read(path)
     at, tick, status, open_notes, notes = 22, 0, 0, {}, []
     while at < len(data):
         part, more = 0, True
@@ -438,8 +497,7 @@ def stepped(studio, name):
     """The step sequencer by the pointer: a note put, painted, leveled and taken out, then Undo, Redo and Save."""
     begun(studio, name)
     path = os.path.join(WORK, "song.mid")
-    with open(path, "rb") as song:
-        bytes_first = song.read()
+    bytes_first = read(path)
     first = notes_of(path)
     studio.click("strip", "show-sequencer")
     state = studio.until("steps", 1)
@@ -504,9 +562,8 @@ def stepped(studio, name):
         return "a close loses the changes with no question"
     studio.key("Ctrl+S")
     studio.until("unsaved", 0)
-    with open(path, "rb") as song:
-        if song.read() != bytes_first:
-            return "Undo and Save do not give the first file"
+    if read(path) != bytes_first:
+        return "Undo and Save do not give the first file"
     studio.run("step-swing", "0")
     studio.run("step-length", "90")
     studio.click("tool", "next-bar")
@@ -802,6 +859,49 @@ def signed(studio, name):
     return "" if [note[3] for note in notes] == [1440] else "the first step of the bar 2 has the notes %s" % notes
 
 
+def marked(studio, name):
+    """A tempo and a time signature go into each MIDI file of a project, and one Undo takes each change back."""
+    begun(studio, name)
+    project_opened(studio, "marks.rson")
+    studio.run("select-track", "2")
+    files = [os.path.join(WORK, part) for part in ("marks.mid", "other.mid")]
+    old = [read(path) for path in files]
+    channel = studio.state()["channel"]
+    first = studio.run("beats", "1", "9", "1000")
+    studio.run("set-time-signature", "2", "3", "4")
+    studio.run("set-tempo", "2", "60")
+    told = [studio.run("time-signature", "1"), studio.run("time-signature", "2"),
+            studio.run("beats", "1", "9", "1000")]
+    wanted = ["4 4", "3 4", "0 500 1000 1500 2000 3000 4000 5000 6000"]
+    if first != "0 500 1000 1500 2000 2500 3000 3500 4000" or told != wanted:
+        return "the door gives the bars %s" % told
+    for words in (("set-tempo", "2", "3"), ("set-time-signature", "2", "3", "5"), ("set-tempo", "0", "60")):
+        try:
+            studio.run(*words)
+            return "the door takes %s" % " ".join(words)
+        except OSError:
+            pass
+    studio.run("save")
+    marks = (b"\xff\x51\x03\x0f\x42\x40", b"\xff\x58\x04\x03\x02\x18\x08")
+    for path in files:
+        if [read(path).count(mark) for mark in marks] != [1, 1]:
+            return "%s does not have the tempo and the time signature" % path
+    studio.run("undo")
+    slow = studio.run("beats", "1", "9", "1000")
+    studio.run("undo")
+    back = studio.run("time-signature", "2")
+    studio.run("redo")
+    again = studio.run("time-signature", "2")
+    studio.run("undo")
+    if (slow, back, again) != (first, "4 4", "3 4"):
+        return "Undo and Redo give %s" % [slow, back, again]
+    if studio.state()["channel"] != channel:
+        return "the change chooses another track"
+    studio.run("save")
+    project_opened(studio, "project.rson")
+    return "" if [read(path) for path in files] == old else "the files are not as before"
+
+
 def counted(studio, name):
     """The metronome goes on and off. With its count, a record starts after two bars, and its place stands up to then."""
     begun(studio, name)
@@ -899,6 +999,8 @@ def checks_ran(checks):
 def window_checked(program, names):
     """Each check gives a line, and the last line has the count of all. `names` are the layouts to open, or none for each"""
     checks = [("the layout %s names what the studio has" % name, lambda name=name: layout_whole(name)) for name in LAYOUTS]
+    checks.append(("each command has its row and its label", commands_listed))
+    checks.append(("a catalog of another language gives the texts and the words", lambda: translated(program)))
     failed, count = checks_ran(checks), len(checks)
     if os.name == "posix" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         print("no display here, and thus no check of the window", flush=True)
@@ -916,6 +1018,7 @@ def window_checked(program, names):
                     ("keys with no record go into the song later", remembered),
                     ("the door gives the beats as frames of a scene", timed),
                     ("the bars follow the time signatures", signed),
+                    ("a tempo and a time signature go into each file", marked),
                     ("a record goes in and out at the locators", punched),
                     ("the song goes around in a cycle", cycled),
                     ("a session plays again", replayed),

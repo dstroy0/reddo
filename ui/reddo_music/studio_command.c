@@ -172,8 +172,8 @@ static int frame_read(const CommandRun *run, embed_u64 *out)
 // word. The answer is 0 for another word
 static int switch_read(const CommandRun *run, unsigned int at, int now, int *out)
 {
-    *out = (at < run->count) ? name_is(run->words[at], "on") : !now;
-    return (at >= run->count) || *out || name_is(run->words[at], "off") || refused("music.say.switch", run->words[at]);
+    *out = (at < run->count) ? studio_switch_word(run->words[at]) : !now;
+    return (*out >= 0) || refused("music.say.switch", run->words[at]);
 }
 
 // the `count` numbers at `numbers` as the answer of a command at the door
@@ -182,7 +182,10 @@ static int numbers_told(const embed_u64 *numbers, unsigned int count)
     VerbaLinea line = mmgr_line_over(s_studio.state, EMBED_SIZEOF(s_studio.state));
     for (unsigned int each = 0u; each < count; each += 1u)
     {
-        mmgr_line_put(&line, (each != 0u) ? " " : "");
+        if (each != 0u)
+        {
+            mmgr_line_ch(&line, ' ');
+        }
         mmgr_line_decimal(&line, numbers[each], 1u);
     }
     (void)mmgr_line_finish(&line);
@@ -555,6 +558,55 @@ static int meter_told(const CommandRun *run)
     const MusicMeter *const meter = studio_meter(&s_studio, quarters);
     const embed_u64 numbers[] = {meter->beats, (4u * TEMPO_QUARTER) / meter->parts};
     return numbers_told(numbers, EMBED_SIZEOF(numbers) / EMBED_SIZEOF(numbers[0]));
+}
+
+// the tempos that the commands take, in 1/1000 of a quarter note in a minute, and the microseconds of a minute in the
+// same unit. The slowest one fits the 24 bits that a MIDI file has for it
+#define TEMPO_SCALE 1000
+#define TEMPO_LEAST (4 * TEMPO_SCALE)
+#define TEMPO_MOST (1000 * TEMPO_SCALE)
+#define TEMPO_MINUTE 60000000000ULL
+#define METER_BEATS_MOST 99
+#define METER_NOTE_MOST 64
+
+// the tempo of the second word from the bar of the first word on
+static int tempo_set(const CommandRun *run)
+{
+    int bar = 0;
+    int tempo = 0;
+    if (!number_read(run, 0u, 1, BARS_MOST, 1, &bar) ||
+        !number_read(run, 1u, TEMPO_LEAST, TEMPO_MOST, TEMPO_SCALE, &tempo))
+    {
+        return 0;
+    }
+    // the tempo is above 0, and the microseconds of a quarter note are below 2^24
+    const embed_u64 whole = (embed_u64)tempo;
+    const MidiEvent mark = {.status = MIDI_TEMPO, .at = (embed_u32)((TEMPO_MINUTE + (whole / 2ULL)) / whole)};
+    return studio_mark_put(&s_studio, (embed_u64)bar - 1ULL, &mark);
+}
+
+// the time signature of the second and the third word from the bar of the first word on
+static int meter_set(const CommandRun *run)
+{
+    int bar = 0;
+    int beats = 0;
+    int note = 0;
+    if (!number_read(run, 0u, 1, BARS_MOST, 1, &bar) || !number_read(run, 1u, 1, METER_BEATS_MOST, 1, &beats) ||
+        !number_read(run, 2u, 1, METER_NOTE_MOST, 1, &note))
+    {
+        return 0;
+    }
+    embed_u32 power = 0u;
+    while ((1 << power) < note)
+    {
+        power += 1u;
+    }
+    if ((1 << power) != note)
+    {
+        return refused("music.say.number", run->words[2]);
+    }
+    const MidiEvent mark = {.status = MIDI_METER, .first = (embed_u8)beats, .second = (embed_u8)power};
+    return studio_mark_put(&s_studio, (embed_u64)bar - 1ULL, &mark);
 }
 
 static int beat_located(const CommandRun *run)
@@ -1057,12 +1109,6 @@ static int input_driven(const CommandRun *run)
 
 // ---- what the studio is ----
 
-static void decimal_put(VerbaLinea *line, int number)
-{
-    mmgr_line_put(line, (number < 0) ? "-" : "");
-    mmgr_line_decimal(line, (unsigned int)((number < 0) ? -number : number), 1u);
-}
-
 // The state of the studio on the status bar, for a program at the door, as numbers in this order:
 //   - the layout and the channel.
 //   - whether the song goes on, and its place.
@@ -1123,8 +1169,11 @@ static int told(const CommandRun *run)
     VerbaLinea line = mmgr_line_over(s_studio.state, EMBED_SIZEOF(s_studio.state));
     for (unsigned int each = 0u; each < (EMBED_SIZEOF(state) / EMBED_SIZEOF(state[0])); each += 1u)
     {
-        mmgr_line_put(&line, (each != 0u) ? " " : "");
-        decimal_put(&line, state[each]);
+        if (each != 0u)
+        {
+            mmgr_line_ch(&line, ' ');
+        }
+        studio_number_put(&line, state[each]);
     }
     (void)mmgr_line_finish(&line);
     return REACH_HOLD;
@@ -1169,6 +1218,8 @@ static const StudioCommand s_commands[] = {
     {"auto-punch", 0u, 0, punched, STUDIO_LOCATORS},
     {"time", 0u, 1, timed, 0u},
     {"time-signature", 0u, 1, meter_told, 0u},
+    {"set-tempo", 2u, 1, tempo_set, 0u},
+    {"set-time-signature", 3u, 1, meter_set, 0u},
     {"beats", 2u, 1, beats_told, 0u},
     {"select-track", 1u, 1, chosen, 0u},
     {"previous-track", 0u, 1, stepped, 0u},
@@ -1312,7 +1363,10 @@ int studio_command_ran(const char *name, const char *const *words, unsigned int 
     }
     if (count < command->least)
     {
-        return refused(asking ? "music.say.asks" : "music.say.words", name);
+        CommandLineItem item;
+        // a person who chose the command in a menu knows its label there, and a program knows its name
+        const int listed = asking && menus_named(&(MenusCfg){.name = name, .item = &item});
+        return refused(asking ? "music.say.asks" : "music.say.words", listed ? item.label : name);
     }
     const CommandRun run = {.words = words, .count = count, .what = command->what, .asking = asking};
     const embed_u32 ms = take_clock_ms();

@@ -324,13 +324,22 @@ static int dial_drawn(Studio *at, Rect head, int x, const char *label, const cha
     return x + side + (3 * pad);
 }
 
-// `number` between the messages `before` and `after`, or EMBED_NULL for none, into `out` of STUDIO_NAME bytes
-static const char *value_put(char *out, const char *before, embed_u32 number, const char *after)
+// `number` in the message `id`, or alone where that is EMBED_NULL, into `out` of STUDIO_NAME bytes
+static const char *value_put(char *out, const char *id, embed_u32 number)
 {
     VerbaLinea line = mmgr_line_over(out, STUDIO_NAME);
-    mmgr_line_put(&line, (before != EMBED_NULL) ? command_line_message(before) : "");
-    mmgr_line_decimal(&line, number, 1u);
-    mmgr_line_put(&line, (after != EMBED_NULL) ? command_line_message(after) : "");
+    if (id == EMBED_NULL)
+    {
+        mmgr_line_decimal(&line, number, 1u);
+    }
+    else
+    {
+        command_line_message_put(&(MessageCfg){.id = id,
+                                               .out = &line,
+                                               .number_names = (const char *const[]){"number"},
+                                               .numbers = (const unsigned long long[]){number},
+                                               .number_count = 1u});
+    }
     (void)mmgr_line_finish(&line);
     return out;
 }
@@ -345,19 +354,38 @@ static void head_drawn(Studio *at, Rect head)
     char value[STUDIO_NAME];
     studio_box(head, head, studio_window()->palette->surface);
     int x = head.x + studio_paged(2 * PAD);
-    x = dial_drawn(at, head, x, "music.steps.bar", value_put(value, EMBED_NULL, steps->bar + 1u, EMBED_NULL),
-                   s_buttons[0]);
-    x = dial_drawn(at, head, x, "music.steps.size",
-                   value_put(value, "music.unit.part", steps->size * WHOLE_QUARTERS, EMBED_NULL), s_buttons[1]);
-    x = dial_drawn(at, head, x, "music.steps.length", value_put(value, EMBED_NULL, steps->length, "music.unit.percent"),
+    x = dial_drawn(at, head, x, "music.steps.bar", value_put(value, EMBED_NULL, steps->bar + 1u), s_buttons[0]);
+    x = dial_drawn(at, head, x, "music.steps.size", value_put(value, "music.unit.part", steps->size * WHOLE_QUARTERS),
+                   s_buttons[1]);
+    x = dial_drawn(at, head, x, "music.steps.length", value_put(value, "music.unit.percent", steps->length),
                    s_buttons[2]);
-    (void)dial_drawn(at, head, x, "music.steps.swing", value_put(value, EMBED_NULL, steps->swing, "music.unit.percent"),
+    (void)dial_drawn(at, head, x, "music.steps.swing", value_put(value, "music.unit.percent", steps->swing),
                      s_buttons[3]);
 }
 
 static int key_black(embed_u32 key)
 {
     return ((BLACKS >> (key % OCTAVE)) & 1u) != 0u;
+}
+
+void studio_key_named(const Studio *at, embed_u32 key, char *out)
+{
+    static const char *const s_names[OCTAVE] = {"music.key.0", "music.key.1", "music.key.2",  "music.key.3",
+                                                "music.key.4", "music.key.5", "music.key.6",  "music.key.7",
+                                                "music.key.8", "music.key.9", "music.key.10", "music.key.11"};
+    char octave[STUDIO_NAME];
+    VerbaLinea number = mmgr_line_over(octave, EMBED_SIZEOF(octave));
+    // the key 60 is C3 in Cubase and C4 in REAPER, and the number of the layout has the place of its octave
+    studio_number_put(&number, (embed_i64)(key / OCTAVE) - at->layout.octave);
+    (void)mmgr_line_finish(&number);
+    VerbaLinea text = mmgr_line_over(out, STUDIO_NAME);
+    command_line_message_put(
+        &(MessageCfg){.id = "music.key.octave",
+                      .out = &text,
+                      .names = (const char *const[]){"key", "octave"},
+                      .values = (const char *const[]){command_line_message(s_names[key % OCTAVE]), octave},
+                      .count = 2u});
+    (void)mmgr_line_finish(&text);
 }
 
 // The name of `key` into `out` of STUDIO_NAME bytes. A drum has its name from General MIDI
@@ -375,22 +403,14 @@ static void key_named(const Studio *at, embed_u32 key, int drums, char *out)
         "music.drum.75", "music.drum.76", "music.drum.77", "music.drum.78", "music.drum.79", "music.drum.80",
         "music.drum.81", "music.drum.82", "music.drum.83", "music.drum.84", "music.drum.85", "music.drum.86",
         "music.drum.87"};
-    static const char *const s_names[OCTAVE] = {"music.key.0", "music.key.1", "music.key.2",  "music.key.3",
-                                                "music.key.4", "music.key.5", "music.key.6",  "music.key.7",
-                                                "music.key.8", "music.key.9", "music.key.10", "music.key.11"};
-    VerbaLinea text = mmgr_line_over(out, STUDIO_NAME);
     if (drums && (key >= DRUM_FIRST) && ((key - DRUM_FIRST) < DRUMS))
     {
+        VerbaLinea text = mmgr_line_over(out, STUDIO_NAME);
         mmgr_line_put(&text, command_line_message(s_drums[key - DRUM_FIRST]));
+        (void)mmgr_line_finish(&text);
+        return;
     }
-    else
-    {
-        const int octave = (int)(key / OCTAVE) - at->layout.octave;
-        mmgr_line_put(&text, command_line_message(s_names[key % OCTAVE]));
-        mmgr_line_put(&text, (octave < 0) ? "-" : "");
-        mmgr_line_decimal(&text, (unsigned int)((octave < 0) ? -octave : octave), 1u);
-    }
-    (void)mmgr_line_finish(&text);
+    studio_key_named(at, key, out);
 }
 
 // The names of the keys at the left, and the empty steps of each row

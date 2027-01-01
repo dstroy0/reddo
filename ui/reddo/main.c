@@ -5,6 +5,7 @@
 // word runs the program (reddo.c). An export, a pack and an unpack
 // take the arguments of the variable REDDO_ARGS too (reddo_shared.c)
 #include "console.h"
+#include "program/command_line/saved_setting.h"
 #include "reddo.h"
 #include "reddo_settings.h"
 #include "reddo_shared.h"
@@ -73,6 +74,10 @@ static int main_shared(const ReddoWordsCfg *args, int (*run)(const ReddoWordsCfg
 int program_main(int word_count, char **words)
 {
     (void)pool_made(POOL_BYTES);
+    char reason[ERR_MSG_MAX_LEN];
+    VerbaLinea why = mmgr_line_over(reason, EMBED_SIZEOF(reason));
+    // each part that reads the commands says why they do not read
+    (void)saved_setting_language(&(SavedSettingCfg){.err_msg = &why});
     const ReddoWordsCfg given = {word_count, words};
     // a word of the command line can come before the question for help
     for (int at = 1; (at < word_count) && (at < 3); at += 1)

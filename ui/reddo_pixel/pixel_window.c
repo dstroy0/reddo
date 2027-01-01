@@ -252,15 +252,32 @@ static void chrome_ticked(PixelWindow *window)
     window->owed = EMBED_CALL(tip_time.tick, TipCfg, .time_ms = now_ms) || window->owed;
 }
 
+void pixel_doc_named(const StudioDoc *doc, VerbaLinea *line)
+{
+    if (!studio_changed(doc))
+    {
+        mmgr_line_put(line, doc->name);
+        return;
+    }
+    command_line_message_put(&(MessageCfg){.id = "studio.name-changed",
+                                           .out = line,
+                                           .names = (const char *const[]){"name"},
+                                           .values = (const char *const[]){doc->name},
+                                           .count = 1u});
+}
+
 // the title of the bar: the name of the sprite, with a mark where its file does not have the last change
 static const char *window_titled(PixelWindow *window)
 {
     const StudioDoc *const doc = studio_doc(window->studio);
     VerbaLinea line = mmgr_line_over(window->title, EMBED_SIZEOF(window->title));
-    mmgr_line_put(&line, (doc != EMBED_NULL) ? doc->name : command_line_message("studio.name"));
-    if ((doc != EMBED_NULL) && studio_changed(doc))
+    if (doc != EMBED_NULL)
     {
-        mmgr_line_put(&line, " *");
+        pixel_doc_named(doc, &line);
+    }
+    else
+    {
+        mmgr_line_put(&line, command_line_message("studio.name"));
     }
     (void)mmgr_line_finish(&line);
     return window->title;
@@ -271,6 +288,16 @@ static const char *window_titled(PixelWindow *window)
 #define ITEM_FRAME 2u
 #define ITEM_ZOOM 3u
 #define ITEMS 4u
+
+// the message `id` with the numbers `one` and `other` under the names `names`
+static void pair_put(VerbaLinea *line, const char *id, const char *const *names, unsigned int one, unsigned int other)
+{
+    command_line_message_put(&(MessageCfg){.id = id,
+                                           .out = line,
+                                           .number_names = names,
+                                           .numbers = (const unsigned long long[]){one, other},
+                                           .number_count = 2u});
+}
 
 static void item_text(const WindowStatusbarCfg *args)
 {
@@ -286,27 +313,27 @@ static void item_text(const WindowStatusbarCfg *args)
         const int inside = (x >= 0) && (y >= 0) && (x < (int)sprite->width) && (y < (int)sprite->height);
         if (args->item == ITEM_SIZE)
         {
-            mmgr_line_decimal(&line, sprite->width, 1u);
-            mmgr_line_put(&line, " x ");
-            mmgr_line_decimal(&line, sprite->height, 1u);
+            pair_put(&line, "studio.item.size", (const char *const[]){"width", "height"}, sprite->width,
+                     sprite->height);
         }
         else if ((args->item == ITEM_PLACE) && inside)
         {
-            mmgr_line_decimal(&line, (unsigned int)x, 1u);
-            mmgr_line_put(&line, ", ");
-            mmgr_line_decimal(&line, (unsigned int)y, 1u);
+            pair_put(&line, "studio.item.place", (const char *const[]){"x", "y"}, (unsigned int)x, (unsigned int)y);
         }
         else if (args->item == ITEM_FRAME)
         {
-            mmgr_line_decimal(&line, doc->frame + 1u, 1u);
-            mmgr_line_ch(&line, '/');
-            mmgr_line_decimal(&line, sprite->frames, 1u);
+            pair_put(&line, "studio.item.frame", (const char *const[]){"frame", "frames"}, doc->frame + 1u,
+                     sprite->frames);
         }
         else if (args->item == ITEM_ZOOM)
         {
             // a zoom is over 0 and far below the range of an int
-            mmgr_line_decimal(&line, (unsigned int)((doc->zoom * 100.0f) + 0.5f), 1u);
-            mmgr_line_ch(&line, '%');
+            const unsigned long long percent = (unsigned long long)((doc->zoom * 100.0f) + 0.5f);
+            command_line_message_put(&(MessageCfg){.id = "studio.item.zoom",
+                                                   .out = &line,
+                                                   .number_names = (const char *const[]){"percent"},
+                                                   .numbers = &percent,
+                                                   .number_count = 1u});
         }
     }
     (void)mmgr_line_finish(&line);

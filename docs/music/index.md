@@ -141,7 +141,7 @@ own place.
 
 The notes are those of the MIDI file of the track. Save writes them into that file, and each other byte of it stays. Two
 tracks can play one file, and both get the change. The song goes on while you change it, and you hear a change after
-0.2 s at most. Undo takes back up to 64 changes. Close, Open and Quit stop once where a change has no file, and the
+0.2 s at most. Undo takes back up to 256 changes. Close, Open and Quit stop once where a change has no file, and the
 second time they go on.
 
 A MIDI file of format 2 and a file that counts in frames of a film have no grid. The window does not save the project,
@@ -183,6 +183,9 @@ stop
 | `midi <status> <first> [second]` | gives the instrument a message of a MIDI keyboard |
 | `; <text>` | nothing. It is a note for a person |
 
+`rson --help` lists the commands. A switch such as `mute 2 1` takes `1` or `0`, or the words for on and off in the
+language of the program. A saved session has the numbers, and thus it plays in each language.
+
 A recorded note can come some milliseconds away from its first place, as the output has blocks of 10 ms. The scrolls of
 the view are not in a session. A refusal of a command ends the macro.
 
@@ -202,6 +205,8 @@ python examples/door/reddo_door.py 35372 locate-beat 5
 | `time [rate]` | gives the time of the song now, as six numbers |
 | `locate-beat <bar> [beat]` | puts the song at a beat |
 | `time-signature [bar]` | gives the beats of a bar and the note of a beat, as `6 8` |
+| `set-tempo <bar> <tempo>` | sets the quarter notes of a minute from a bar on, 4 to 1000 |
+| `set-time-signature <bar> <beats> <note>` | sets the time signature from a bar on, as `5 6 8` |
 
 `scene_to_music.py` plays an animation of reddo and the song together, from a bar on. Its words are the numbers of the two
 windows, the bar and the rate. The skeleton must be in animate mode, and its first frame is the start of the song:
@@ -218,6 +223,9 @@ two are the microseconds of a beat and the frame of the scene.
 
 A change of the tempo or of the time signature in the song counts in each of them. They come from the first MIDI file of
 the project. A song with no time signature is in 4/4.
+
+`set-tempo` and `set-time-signature` change each MIDI file of the project, and one Undo takes the change back. Save
+writes the files. A later tempo or time signature stays at its note. The locators and the recordings keep their time.
 
 ## A project
 

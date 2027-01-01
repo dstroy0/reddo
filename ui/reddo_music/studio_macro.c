@@ -120,8 +120,8 @@ static void numbers_noted(embed_u32 ms, const char *command, const embed_i64 *nu
     mmgr_line_put(&line, command);
     for (unsigned int at = 0u; at < count; at += 1u)
     {
-        mmgr_line_put(&line, (numbers[at] < 0) ? " -" : " ");
-        mmgr_line_decimal(&line, (embed_u64)((numbers[at] < 0) ? -numbers[at] : numbers[at]), 1u);
+        mmgr_line_ch(&line, ' ');
+        studio_number_put(&line, numbers[at]);
     }
     line_ended(&line);
 }
@@ -168,7 +168,8 @@ void studio_place_noted(Studio *at)
     s_macro.staged = (s_macro.placed != 0u) ? (s_macro.placed - 1u) : s_macro.staged;
     VerbaLinea line = line_begun(take_clock_ms());
     const embed_u32 start = s_macro.staged + (embed_u32)line.at;
-    mmgr_line_put(&line, "locate-frame ");
+    mmgr_line_put(&line, "locate-frame");
+    mmgr_line_ch(&line, ' ');
     mmgr_line_decimal(&line, at->session.place, 1u);
     line_ended(&line);
     s_macro.placed = start + 1u;
@@ -181,7 +182,11 @@ static void fixed_noted(embed_u32 ms, const char *command, int number, unsigned 
     const unsigned int part = (digits == 2u) ? 100u : 10u;
     VerbaLinea line = line_begun(ms);
     mmgr_line_put(&line, command);
-    mmgr_line_put(&line, (number < 0) ? " -" : " ");
+    mmgr_line_ch(&line, ' ');
+    if (number < 0)
+    {
+        mmgr_line_ch(&line, '-');
+    }
     mmgr_line_decimal(&line, size / part, 1u);
     mmgr_line_ch(&line, '.');
     mmgr_line_decimal(&line, size % part, digits);
@@ -196,7 +201,9 @@ static void channel_switched(embed_u32 ms, const char *command, embed_u32 channe
     mmgr_line_put(&line, command);
     mmgr_line_ch(&line, ' ');
     mmgr_line_decimal(&line, channel, 1u);
-    mmgr_line_put(&line, on ? " on" : " off");
+    mmgr_line_ch(&line, ' ');
+    // a macro has 1 and 0, which each language of the program reads
+    mmgr_line_ch(&line, on ? '1' : '0');
     line_ended(&line);
 }
 
@@ -239,8 +246,7 @@ void studio_switch_noted(Studio *at, const char *command, embed_u32 channel, int
 // the switch of the command `command`, on or off
 static void switch_noted(const char *command, int on)
 {
-    const char *const word = on ? "on" : "off";
-    words_noted(s_macro.started, command, &word, 1u);
+    numbers_noted(s_macro.started, command, &(embed_i64){on ? 1 : 0}, 1u);
 }
 
 static void number_noted(const char *command, embed_i64 number)

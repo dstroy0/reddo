@@ -176,18 +176,22 @@ void pixel_macro_point(Studio *studio, unsigned int button, int across, int down
         s_macro.before = s_macro.length;
         s_macro.button = button;
     }
-    else if ((at == STROKE_POINTS) && ((tool & TOOLS_TRACED) != 0u))
+    else if ((at >= STROKE_POINTS) && ((tool & TOOLS_TRACED) != 0u))
     {
         s_macro.records = 0;
         s_macro.points = 0u;
         (void)studio_refused(studio, STUDIO_SAY_MACRO_FULL, EMBED_NULL);
         return;
     }
-    else if ((at == STROKE_POINTS) && ((tool & TOOLS_PARTED) != 0u))
+    else if (at >= STROKE_POINTS)
     {
-        points_recorded(studio);
-        s_macro.point[0] = s_macro.point[(2u * at) - 2u];
-        s_macro.point[1] = s_macro.point[(2u * at) - 1u];
+        // a tool of two points has only its first one and this one
+        if ((tool & TOOLS_PARTED) != 0u)
+        {
+            points_recorded(studio);
+            s_macro.point[0] = s_macro.point[(2u * STROKE_POINTS) - 2u];
+            s_macro.point[1] = s_macro.point[(2u * STROKE_POINTS) - 1u];
+        }
         at = 1u;
     }
     else if ((at > 1u) && ((tool & (TOOLS_PARTED | TOOLS_TRACED)) == 0u))

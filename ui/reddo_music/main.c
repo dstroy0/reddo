@@ -62,30 +62,38 @@ static void line_said(VerbaLinea *line, const char *text, int error)
     EMBED_CALL(query_errors_internal.terminal_write, QueryErrorsCtx, .errors = error, .text = text, .length = length);
 }
 
-// the message `id`, and after it `text` and the line `number`, where they are there
+// the message `id` with `text` and the line `number` in it, where they are there
 static void message_said(const char *id, const char *text, embed_u32 number, int error)
 {
-    char said[PATH_MAX_LEN + ERR_MSG_MAX_LEN];
-    VerbaLinea line = mmgr_line_over(said, EMBED_SIZEOF(said));
-    mmgr_line_put(&line, command_line_message(id));
+    char place[PATH_MAX_LEN + LABEL_MAX_LEN];
+    VerbaLinea put = mmgr_line_over(place, EMBED_SIZEOF(place));
     if (text != EMBED_NULL)
     {
-        mmgr_line_ch(&line, ' ');
-        mmgr_line_put(&line, text);
+        mmgr_line_put(&put, text);
     }
     if (number != 0u)
     {
-        mmgr_line_ch(&line, ':');
-        mmgr_line_decimal(&line, number, 1u);
+        mmgr_line_ch(&put, ':');
+        mmgr_line_decimal(&put, number, 1u);
     }
+    (void)mmgr_line_finish(&put);
+    char said[PATH_MAX_LEN + ERR_MSG_MAX_LEN];
+    VerbaLinea line = mmgr_line_over(said, EMBED_SIZEOF(said));
+    command_line_message_put(&(MessageCfg){.id = id,
+                                           .out = &line,
+                                           .names = (const char *const[]){"text"},
+                                           .values = (const char *const[]){place},
+                                           .count = 1u});
     line_said(&line, said, error);
 }
 
-// the usage: the words, and then each command of the catalog of the command line
+// the usage: the words, then each command of the command line, and then each one of the window
 static void usage_said(void)
 {
     message_said("music.usage", EMBED_NULL, 0u, 0);
-    (void)command_line_usage_written("");
+    (void)command_line_usage_written(line_list());
+    message_said("music.help.commands", EMBED_NULL, 0u, 0);
+    (void)command_line_usage_written(command_line_menu_list(&(MenusCfg){.menu = 0u}));
 }
 
 // each program and each drum set that the song needed and the sounds do not have, with its number in the manual
@@ -190,12 +198,12 @@ static void ports_said(void)
         const char *const way = (port->gives != 0u) ? "music.port.gives" : "music.port.takes";
         char text[(2u * MIDI_PORT_BYTES) + LABEL_MAX_LEN];
         VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-        mmgr_line_put(&line, port->id);
-        mmgr_line_ch(&line, ' ');
-        mmgr_line_put(&line, port->name);
-        mmgr_line_put(&line, " (");
-        mmgr_line_put(&line, command_line_message(((port->gives & port->takes) != 0u) ? "music.port.both" : way));
-        mmgr_line_ch(&line, ')');
+        const char *const ways = command_line_message(((port->gives & port->takes) != 0u) ? "music.port.both" : way);
+        command_line_message_put(&(MessageCfg){.id = "music.port.line",
+                                               .out = &line,
+                                               .names = (const char *const[]){"id", "name", "way"},
+                                               .values = (const char *const[]){port->id, port->name, ways},
+                                               .count = 3u});
         line_said(&line, text, 0);
     }
 }
@@ -203,8 +211,8 @@ static void ports_said(void)
 // The setting `sound-priority` saved as `word`, on or off, and then what it is. The answer is 0 for another word
 static int priority_ran(const char *word)
 {
-    const int on = (word != EMBED_NULL) && word_is(word, "on");
-    if ((word != EMBED_NULL) && !on && !word_is(word, "off"))
+    const int on = (word != EMBED_NULL) ? studio_switch_word(word) : 0;
+    if (on < 0)
     {
         usage_said();
         return 0;
@@ -351,7 +359,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     char reason[ERR_MSG_MAX_LEN];
     VerbaLinea why = mmgr_line_over(reason, EMBED_SIZEOF(reason));
-    if (!EMBED_CALL(command_line_commands.read, CommandsCfg, .err_msg = &why))
+    if (!saved_setting_language(&(SavedSettingCfg){.err_msg = &why}))
     {
         line_said(&why, reason, 1);
         return 1;

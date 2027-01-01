@@ -134,6 +134,77 @@ static void places_checked(void)
                "a text after a cut keeps its bytes, and the next note gets the status back");
 }
 
+// the song of the check with `mark` at its tick, written into `out` and read again
+static int marked(MidiSong *song, const MidiEvent *mark, embed_u8 *out)
+{
+    embed_u32 size = 0u;
+    return (midi_mark_put(song, mark, out, FILE_BYTES, &size) == MIDI_READ) &&
+           (song_read(song, out, size) == MIDI_READ);
+}
+
+static void marks_checked(void)
+{
+    MidiSong song;
+    (void)song_read(&song, (const embed_u8 *)s_song, SONG_BYTES);
+    // the tempo of the song is there, and only its three bytes change
+    const MidiEvent faster = {.status = MIDI_TEMPO, .at = 400000u};
+    int right = marked(&song, &faster, s_file[0]);
+    check_that(right && (song.length == SONG_BYTES) && (song.count == 6u) &&
+                   event_is(&song, 0u, 0u, MIDI_TEMPO, 0u, 0u) && (song.events[0].at == 400000u) &&
+                   (EMBED_CALL(memor.cmp, MemoriaCfg, .src = s_file[0] + SECOND_TRACK, .other = s_song + SECOND_TRACK,
+                               .bytes = SONG_BYTES - SECOND_TRACK) == 0),
+               "a tempo takes the place of the one at its tick");
+    const MidiEvent meter = {.status = MIDI_METER, .first = 6u, .second = 3u};
+    right = marked(&song, &meter, s_file[1]);
+    // the name of the track is first in the file, and the time signature is after it
+    check_that(
+        right && (song.length == (SONG_BYTES + 8u)) && (song.count == 7u) &&
+            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = s_file[1] + 22u, .other = s_song + 22u, .bytes = 8u) == 0) &&
+            event_is(&song, 1u, 0u, MIDI_METER, 6u, 3u),
+        "a time signature goes after the name of the first track");
+    // the first track is over at the tick 0, and its end goes on to the mark
+    const MidiEvent late = {.time = 300u, .status = MIDI_TEMPO, .at = 600000u};
+    right = marked(&song, &late, s_file[0]);
+    check_that(right && (song.count == 8u) && (song.end == 300u) && event_is(&song, 7u, 300u, MIDI_TEMPO, 0u, 0u) &&
+                   (song.events[7].at == 600000u),
+               "a tempo past the end of its track makes the track longer");
+
+    // one track with notes: the mark goes ahead of the notes of its tick, and the running status comes back
+    static const char s_one[] = "MThd\0\0\0\6\0\0\0\1\0\x60"
+                                "MTrk\0\0\0\x0d"
+                                "\0\x91\x3c\x64"
+                                "\x60\x3c\0"
+                                "\0\x40\x50"
+                                "\x60\x40\0";
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_file[0], .src = s_one, .bytes = EMBED_SIZEOF(s_one) - 1u);
+    right = song_read(&song, s_file[0], EMBED_SIZEOF(s_one) - 1u) == MIDI_READ;
+    const MidiEvent middle = {.time = 96u, .status = MIDI_METER, .first = 3u, .second = 2u};
+    right = right && marked(&song, &middle, s_file[1]);
+    check_that(right && (song.count == 5u) && event_is(&song, 1u, 96u, MIDI_METER, 3u, 2u) &&
+                   event_is(&song, 2u, 96u, 0x91u, 60u, 0u) && event_is(&song, 3u, 96u, 0x91u, 64u, 80u) &&
+                   event_is(&song, 4u, 192u, 0x91u, 64u, 0u),
+               "a time signature goes ahead of the notes of its tick, with no end of the track too");
+
+    // each tick of a song gives its quarter notes, and they give the tick again
+    embed_u32 wrong = 0u;
+    for (embed_u32 division = 1u; division < 2000u; division += 7u)
+    {
+        song.division = division;
+        for (embed_u64 tick = 0ULL; tick < 500ULL; tick += 1ULL)
+        {
+            wrong += (midi_tick(&song, tick * MIDI_QUARTER / division) == tick) || (division > MIDI_QUARTER) ? 0u : 1u;
+            // a place between two ticks goes to the one before it
+            const embed_u64 back = midi_tick(&song, tick) * MIDI_QUARTER;
+            wrong += (back <= ((tick + 1ULL) * division)) ? 0u : 1u;
+        }
+    }
+    check_that(wrong == 0u, "the quarter notes of a tick give that tick");
+    embed_u32 size = 0u;
+    song.division = 0xe728u;
+    check_that(midi_mark_put(&song, &middle, s_file[0], FILE_BYTES, &size) == MIDI_FORMAT,
+               "a song with the time of SMPTE takes no tempo");
+}
+
 static void refusals_checked(void)
 {
     static const char s_open[] = "MThd\0\0\0\6\0\0\0\1\0\x60"
@@ -285,6 +356,7 @@ int program_main(int word_count, char **words)
     (void)words;
     note_checked();
     places_checked();
+    marks_checked();
     refusals_checked();
     random_checked();
     return check_ended();

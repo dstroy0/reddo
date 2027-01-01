@@ -153,11 +153,7 @@ static void docs_drawn(PixelWindow *window, Rect row)
     {
         char text[PIXEL_TEXT + 4u];
         VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-        mmgr_line_put(&line, studio->doc[at]->name);
-        if (studio_changed(studio->doc[at]))
-        {
-            mmgr_line_put(&line, " *");
-        }
+        pixel_doc_named(studio->doc[at], &line);
         (void)mmgr_line_finish(&line);
         const int on = at == studio->active;
         const Rect tab = {x, row.y, pixel_text_wide(window, text) + (2 * pad), row.height};

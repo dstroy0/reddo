@@ -8,6 +8,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "pixel_macro.h"
 #include "pixel_window.h"
+#include "program/command_line/saved_setting.h"
 #include "text/messages/messages.h"
 
 // The pool of the studio, the regions of the temporary tier among them. The history of a sprite has up to 512 MiB of
@@ -47,17 +48,24 @@ static void message_said(const char *id)
 // what the session said last: a refusal with the macro `macro` and the line of it, where one played
 static void studio_told(const char *macro)
 {
-    char text[PATH_MAX_LEN + ERR_MSG_MAX_LEN];
+    char text[(2u * PATH_MAX_LEN) + ERR_MSG_MAX_LEN];
     VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    if (macro != EMBED_NULL)
+    char own[PATH_MAX_LEN + ERR_MSG_MAX_LEN];
+    VerbaLinea put = mmgr_line_over(own, EMBED_SIZEOF(own));
+    if (pixel_said_put(&s_studio, (macro != EMBED_NULL) ? &put : &line))
     {
-        mmgr_line_put(&line, macro);
-        mmgr_line_ch(&line, ':');
-        mmgr_line_decimal(&line, pixel_macro_line(), 1u);
-        mmgr_line_put(&line, ": ");
-    }
-    if (pixel_said_put(&s_studio, &line))
-    {
+        if (macro != EMBED_NULL)
+        {
+            (void)mmgr_line_finish(&put);
+            command_line_message_put(&(MessageCfg){.id = "studio.macro-line",
+                                                   .out = &line,
+                                                   .names = (const char *const[]){"macro", "text"},
+                                                   .values = (const char *const[]){macro, own},
+                                                   .count = 2u,
+                                                   .number_names = (const char *const[]){"line"},
+                                                   .numbers = (const unsigned long long[]){pixel_macro_line()},
+                                                   .number_count = 1u});
+        }
         line_said(&line, text, s_studio.failed != 0u);
     }
 }
@@ -111,7 +119,7 @@ static int macro_lines_run(void)
 static void usage_said(void)
 {
     message_said("studio.usage");
-    (void)command_line_usage_written("");
+    (void)command_line_usage_written(line_list());
 }
 
 // The words of the command line in their order. A macro comes after `--macro`. A command comes after `--run`, with the
@@ -175,7 +183,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     char reason[ERR_MSG_MAX_LEN];
     VerbaLinea why = mmgr_line_over(reason, EMBED_SIZEOF(reason));
-    if (!EMBED_CALL(command_line_commands.read, CommandsCfg, .err_msg = &why))
+    if (!saved_setting_language(&(SavedSettingCfg){.err_msg = &why}))
     {
         line_said(&why, reason, 1);
         return 1;

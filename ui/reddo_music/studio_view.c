@@ -101,10 +101,13 @@ static void level_put(VerbaLinea *line, int hundredths)
     const int size = (hundredths < 0) ? -hundredths : hundredths;
     if (hundredths <= FADER_SILENT)
     {
-        mmgr_line_put(line, "-\xe2\x88\x9e");
+        mmgr_line_put(line, command_line_message("music.unit.silent"));
         return;
     }
-    mmgr_line_put(line, (hundredths < 0) ? "-" : "");
+    if (hundredths < 0)
+    {
+        mmgr_line_ch(line, '-');
+    }
     mmgr_line_decimal(line, (unsigned int)size / 100u, 1u);
     mmgr_line_ch(line, '.');
     mmgr_line_decimal(line, ((unsigned int)size / 10u) % 10u, 1u);
@@ -196,10 +199,17 @@ static void head_drawn(Studio *at, unsigned int track, Rect row)
     {
         return;
     }
+    char number[LABEL_MAX_LEN];
+    VerbaLinea put = mmgr_line_over(number, EMBED_SIZEOF(number));
+    level_put(&put, studio_level_read(at->session.channel[own->channel].level));
+    (void)mmgr_line_finish(&put);
     char level[LABEL_MAX_LEN];
     VerbaLinea text = mmgr_line_over(level, EMBED_SIZEOF(level));
-    level_put(&text, studio_level_read(at->session.channel[own->channel].level));
-    mmgr_line_put(&text, " dB");
+    command_line_message_put(&(MessageCfg){.id = "music.unit.level",
+                                           .out = &text,
+                                           .names = (const char *const[]){"level"},
+                                           .values = (const char *const[]){number},
+                                           .count = 1u});
     (void)mmgr_line_finish(&text);
     studio_text((Rect){x, row.y + line, row.width - (2 * pad), line}, TEXT_SMALL, level, palette->text_2, clip);
 }

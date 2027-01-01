@@ -288,6 +288,10 @@ unsigned long long pixel_preferences_due(const PixelWindow *window);
 void pixel_box_filled(PixelWindow *window, Rect rect, Rect clip, Color color);
 void pixel_text_drawn(PixelWindow *window, Rect line, const char *text, Color color, Rect clip);
 int pixel_text_wide(const PixelWindow *window, const char *text);
+// the name of `doc` on `line`, with its mark where the file does not have the last change (pixel_window.c)
+void pixel_doc_named(const StudioDoc *doc, VerbaLinea *line);
+// the number `number` as the text `word` of LABEL_MAX_LEN bytes (pixel_window_commands.c)
+void pixel_number_worded(char *word, int number);
 void pixel_icon_drawn(PixelWindow *window, Rect rect, const char *icon, Color color, Rect clip);
 
 #endif

@@ -62,7 +62,7 @@ void reddo_usage_said(void)
     VerbaLinea why = mmgr_line_over(reason, EMBED_SIZEOF(reason));
     if (EMBED_CALL(command_line_commands.read, CommandsCfg, .err_msg = &why))
     {
-        (void)command_line_usage_written("reddo ");
+        (void)command_line_usage_written(line_list());
     }
 }
 

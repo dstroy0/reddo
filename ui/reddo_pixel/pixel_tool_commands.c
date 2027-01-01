@@ -29,7 +29,7 @@ static int used(const PixelCommandCfg *args)
     {
         point[at] = pixel_word_number(args, at, 0);
     }
-    if (!pixel_words_good(args) || ((args->count % 2u) != 0u) || (count > USE_MOST))
+    if (!pixel_words_good(args) || ((args->count % 2u) != 0u) || (count == 0u) || (count > USE_MOST))
     {
         return studio_refused(studio, STUDIO_SAY_WORDS, args->name);
     }

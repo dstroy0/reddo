@@ -215,11 +215,17 @@ typedef struct
 
 // A change of the MIDI file that `channel` plays, with the file before it and after it. An Undo writes the second one,
 // as the song has it up to then. The history has the changes in their order, and the first `done` of them are in the
-// songs now. The versions are in `shadow`, and thus a long history takes no room of the pool
-#define STUDIO_PASTS 64u
+// songs now. The versions are in `shadow`, and thus a long history takes no room of the pool.
+//
+// A tempo or a time signature changes each file of the project. `marks` is 1 for such a change, and its Undo
+// leaves the choice of the track as it is. `joins` is 1 where it goes back with the one before. The history has room
+// for a change of the file of each channel
+#define STUDIO_PASTS MIX_CHANNELS
 typedef struct
 {
     embed_u32 channel;
+    int marks;
+    int joins;
     StudioVersion before;
     StudioVersion after;
 } StudioPast;
@@ -370,6 +376,9 @@ Color studio_track_color(unsigned int track);
 // one into the history. `joins` is 1 for a change that goes back with the one before. The second is Undo, or Redo with
 // `back` 0. The others write each changed file, say whether there is one, and give the history back
 int studio_song_changed(Studio *at, embed_u32 channel, const void *bytes, embed_u32 length, int joins);
+// The tempo or the time signature `mark` at the bar `bar` from 0 on, in each MIDI file of the project, as one change.
+// The call gives the time of `mark`, and its other parts are those of midi_mark_put
+int studio_mark_put(Studio *at, embed_u64 bar, const MidiEvent *mark);
 int studio_song_stepped(Studio *at, int back);
 int studio_songs_saved(Studio *at);
 int studio_unsaved(const Studio *at);
@@ -390,6 +399,10 @@ int studio_record_watched(Studio *at);
 // the settings of the metronome, which each window keeps for the next one
 #define STUDIO_CLICKS_KEY "music-metronome"
 #define STUDIO_COUNTS_KEY "music-count-in"
+
+// the name of the key `key` with its octave, as the layout counts them, into `out` of STUDIO_NAME bytes
+// (studio_steps.c)
+void studio_key_named(const Studio *at, embed_u32 key, char *out);
 
 // The step sequencer with its draw, its pointer and its wheel (studio_steps.c).
 //
@@ -493,6 +506,11 @@ void studio_input(const Input *input);
 void studio_pointer_sent(void);
 // the message `id` on the status bar, with `text` after it or EMBED_NULL. `failed` is 1 for a refusal
 void studio_said(const char *id, const char *text, int failed);
+// the number `number` with its sign on `line` (studio_draw.c)
+void studio_number_put(VerbaLinea *line, embed_i64 number);
+// whether `word` turns a switch on, 1, or off, 0. It is 1 or 0, or the word for on or off in the language of the
+// program. The answer is -1 for another word (studio_draw.c)
+int studio_switch_word(const char *word);
 
 // The studio as a view in the work of the library (studio_work.c). The first two are the start of the studio before
 // the window opens, 0 with no layout, and its end.

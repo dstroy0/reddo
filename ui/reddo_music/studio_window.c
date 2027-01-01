@@ -49,12 +49,11 @@ StudioWindow *studio_window(void)
 void studio_said(const char *id, const char *text, int failed)
 {
     VerbaLinea line = mmgr_line_over(s_window.said, EMBED_SIZEOF(s_window.said));
-    mmgr_line_put(&line, command_line_message(id));
-    if (text != EMBED_NULL)
-    {
-        mmgr_line_ch(&line, ' ');
-        mmgr_line_put(&line, text);
-    }
+    command_line_message_put(&(MessageCfg){.id = id,
+                                           .out = &line,
+                                           .names = (const char *const[]){"text"},
+                                           .values = (const char *const[]){(text != EMBED_NULL) ? text : ""},
+                                           .count = 1u});
     (void)mmgr_line_finish(&line);
     s_window.said_failed = failed;
     s_window.owed = 1;
@@ -190,12 +189,19 @@ static const char *title_read(void)
     static char s_title[PATH_MAX_LEN + LABEL_MAX_LEN];
     const Studio *const at = studio();
     VerbaLinea line = mmgr_line_over(s_title, EMBED_SIZEOF(s_title));
-    if (at->path[0] != '\0')
+    const char *const name = command_line_message("music.window.name");
+    if (at->path[0] == '\0')
     {
-        mmgr_line_put(&line, at->path);
-        mmgr_line_put(&line, " - ");
+        mmgr_line_put(&line, name);
     }
-    mmgr_line_put(&line, command_line_message("music.window.name"));
+    else
+    {
+        command_line_message_put(&(MessageCfg){.id = "music.window.title",
+                                               .out = &line,
+                                               .names = (const char *const[]){"path", "name"},
+                                               .values = (const char *const[]){at->path, name},
+                                               .count = 2u});
+    }
     (void)mmgr_line_finish(&line);
     return s_title;
 }

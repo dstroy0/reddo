@@ -152,14 +152,8 @@ static void piano_drawn(Studio *at, Rect whole)
     head_button(at, (Rect){button, top, side, side}, "close", "show-keyboard");
     button -= (2 * side);
     head_button(at, (Rect){button, top, side, side}, "next", "octave-up");
-    char text[LABEL_MAX_LEN];
-    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    mmgr_line_ch(&line, 'C');
-    // the key 60 is C3 in Cubase and C4 in REAPER, and the number of the layout has the place of its octave
-    mmgr_line_put(&line, (piano->octave < at->layout.octave) ? "-" : "");
-    const int octave = piano->octave - at->layout.octave;
-    mmgr_line_decimal(&line, (unsigned int)((octave < 0) ? -octave : octave), 1u);
-    (void)mmgr_line_finish(&line);
+    char text[STUDIO_NAME];
+    studio_key_named(at, (embed_u32)piano->octave * OCTAVE, text);
     const int name = studio_paged(NAME_WIDE) / 2;
     button -= name;
     studio_text((Rect){button + (pad / 2), 0, name, head}, TEXT, text, palette->text, whole);
@@ -362,7 +356,7 @@ static void piano_opened(void)
     if (s_float.system == EMBED_NULL)
     {
         piano_closing(EMBED_NULL);
-        studio_said("music.piano.title", reason, 1);
+        studio_said("music.piano.failed", reason, 1);
         return;
     }
     s_float.placed = 1;

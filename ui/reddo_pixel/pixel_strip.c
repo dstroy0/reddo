@@ -5,6 +5,8 @@
 // goes to the next
 #include "pixel_window.h"
 
+#include "text/messages/messages.h"
+
 #include "program/command_line/commands.h"
 #include "window/side_menu.h"
 
@@ -184,11 +186,19 @@ void pixel_bar_drawn(PixelWindow *window)
         VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
         int value = 0;
         const int number = pixel_option_number(window->studio, s_options[at].command, &value);
-        mmgr_line_put(&line, item.label);
         if (number)
         {
-            mmgr_line_put(&line, (value < 0) ? "  -" : "  ");
-            mmgr_line_decimal(&line, (unsigned int)((value < 0) ? -value : value), 1u);
+            char word[LABEL_MAX_LEN];
+            pixel_number_worded(word, value);
+            command_line_message_put(&(MessageCfg){.id = "studio.option",
+                                                   .out = &line,
+                                                   .names = (const char *const[]){"label", "value"},
+                                                   .values = (const char *const[]){item.label, word},
+                                                   .count = 2u});
+        }
+        else
+        {
+            mmgr_line_put(&line, item.label);
         }
         (void)mmgr_line_finish(&line);
         const Rect box = {x, row.y + ((row.height - high) / 2), pixel_text_wide(window, text) + (2 * pad), high};

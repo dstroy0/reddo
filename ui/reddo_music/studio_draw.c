@@ -5,6 +5,7 @@
 #include "studio.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "text/messages/messages.h"
 #include "window/glyphs.h"
 #include "window/icons.h"
 
@@ -73,6 +74,31 @@ void studio_text(Rect line, unsigned int size, const char *text, Color color, Re
                      .y = EMBED_CALL(glyphs_face.baseline, GlyphsFaceCfg, .face = FACE_HEAD, .size = pixels,
                                      .top = line.y, .pixel_height = line.height),
                      .text = text, .length = text_length(text), .color = color, .clip = met);
+}
+
+void studio_number_put(VerbaLinea *line, embed_i64 number)
+{
+    if (number < 0)
+    {
+        mmgr_line_ch(line, '-');
+    }
+    mmgr_line_decimal(line, (embed_u64)((number < 0) ? -number : number), 1u);
+}
+
+static int word_is(const char *word, const char *other)
+{
+    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = word, .other = other, .cap = LABEL_MAX_LEN) != 0;
+}
+
+int studio_switch_word(const char *word)
+{
+    const int digit = ((word[0] == '0') || (word[0] == '1')) && (word[1] == '\0');
+    if (digit)
+    {
+        return word[0] == '1';
+    }
+    const int on = word_is(word, command_line_message("music.word.on"));
+    return (on || word_is(word, command_line_message("music.word.off"))) ? on : -1;
 }
 
 void studio_icon(Rect rect, const char *icon, Color color, Rect clip)
