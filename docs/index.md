@@ -14,6 +14,8 @@ hide:
 
 </div>
 
+<script src="javascript/reddo.js"></script>
+
 reddo makes and plays 2D games. It has an engine of sprites, skeletons, physics and sound, an editor in a window of its
 own, and a player.
 

@@ -1,366 +1,98 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 //
-// The name on the first page pours together as a liquid does. One filter does it. Noise that moves pushes the name apart,
-// and a hard edge cuts a soft copy of it. The pieces then read as drops that run together, and the copy gives way to the
-// name. At the end of the run the filter comes off, and the name is as the page draws it.
+// The name on the first page, and the lattice behind it. The first page has this script directly after the name, and thus
+// it runs before the browser paints them. The theme runs it again each time a link opens that page, and the block keeps
+// its names out of the window.
 //
-// The line beside the name waits as a pile of its characters. A beam leaves the name before the name is whole, and it
-// runs through the line. Each character leaves the pile for its place as the beam gets there. At the end the line is
-// plain text again.
-//
-// The beam starts before the pour ends. The time between them is random on each load, from REDDO_OVERLAP_MIN_MS to
-// REDDO_OVERLAP_MAX_MS.
-//
-// Where the reader asks for reduced motion, or this file does not run, the page shows both as plain text.
+// The name pours together as a liquid does. Noise pushes it apart, and a hard edge cuts a soft copy of it. The pieces
+// read as drops that run together. At the end the filter comes off, and the name is as the page draws it. Where the
+// reader asks for reduced motion, or where this file does not run, the name is plain from the start.
+{
+  const POUR_MS = 800;
+  const STEP = 22;
+  const SEED = 1729;
+  // Signal green, link blue and violet, in the order a point meets them as it moves off its place.
+  const STOPS = [
+    [111, 220, 180],
+    [138, 184, 255],
+    [180, 156, 255],
+  ];
 
-const REDDO_FLUID_MS = 2600;
-const REDDO_OVERLAP_MIN_MS = 450;
-const REDDO_OVERLAP_MAX_MS = 950;
-const REDDO_BEAM_MS = 650;
-const REDDO_PART_MS = 520;
-const REDDO_SVG = "http://www.w3.org/2000/svg";
-
-function reddoFluidFilter() {
-  const found = document.getElementById("reddo-fluid");
-  if (found) {
-    return found.reddoParts;
-  }
-  const make = (name, attrs, parent) => {
-    const node = document.createElementNS(REDDO_SVG, name);
-    for (const [key, value] of Object.entries(attrs)) {
-      node.setAttribute(key, value);
-    }
-    parent.appendChild(node);
-    return node;
-  };
-  const svg = make("svg", { width: "0", height: "0", "aria-hidden": "true", focusable: "false" }, document.body);
-  svg.style.position = "absolute";
-  const filter = make(
-    "filter",
-    {
-      id: "reddo-fluid",
-      x: "-30%",
-      y: "-80%",
-      width: "160%",
-      height: "260%",
-      "color-interpolation-filters": "sRGB",
-    },
-    svg,
-  );
-  const parts = {
-    noise: make(
-      "feTurbulence",
-      { type: "fractalNoise", baseFrequency: "0.02 0.05", numOctaves: "2", result: "noise" },
-      filter,
-    ),
-    warp: make(
-      "feDisplacementMap",
-      {
-        in: "SourceGraphic",
-        in2: "noise",
-        scale: "0",
-        xChannelSelector: "R",
-        yChannelSelector: "G",
-        result: "warp",
-      },
-      filter,
-    ),
-    blur: make("feGaussianBlur", { in: "warp", stdDeviation: "0", result: "blur" }, filter),
-    cut: make(
-      "feColorMatrix",
-      {
-        in: "blur",
-        type: "matrix",
-        values: "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8",
-        result: "drops",
-      },
-      filter,
-    ),
-    mix: make(
-      "feComposite",
-      { in: "drops", in2: "SourceGraphic", operator: "arithmetic", k1: "0", k2: "1", k3: "0", k4: "0" },
-      filter,
-    ),
-  };
-  filter.reddoParts = parts;
-  return parts;
-}
-
-function reddoPour(name, done) {
-  const parts = reddoFluidFilter();
-  parts.noise.setAttribute("seed", String(Math.floor(Math.random() * 1000)));
-  name.style.filter = "url(#reddo-fluid)";
-  name.style.opacity = "0";
-  const overlap = REDDO_OVERLAP_MIN_MS + Math.random() * (REDDO_OVERLAP_MAX_MS - REDDO_OVERLAP_MIN_MS);
-  const handoff = REDDO_FLUID_MS - overlap;
-  let passed = false;
-  let start = null;
-  const frame = (now) => {
-    if (start === null) {
-      start = now;
-    }
-    if (!passed && now - start >= handoff) {
-      passed = true;
-      done();
-    }
-    const t = Math.min((now - start) / REDDO_FLUID_MS, 1);
-    const left = Math.pow(1 - t, 2);
-    const drops = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
-    parts.noise.setAttribute(
-      "baseFrequency",
-      `${(0.006 + 0.02 * left).toFixed(4)} ${(0.015 + 0.05 * left).toFixed(4)}`,
-    );
-    parts.warp.setAttribute("scale", (110 * left).toFixed(2));
-    parts.blur.setAttribute("stdDeviation", (9 * left).toFixed(2));
-    parts.mix.setAttribute("k2", drops.toFixed(3));
-    parts.mix.setAttribute("k3", (1 - drops).toFixed(3));
-    name.style.opacity = Math.min(t / 0.15, 1).toFixed(3);
-    if (t < 1) {
-      requestAnimationFrame(frame);
-    } else {
-      name.style.filter = "";
-      name.style.opacity = "";
-    }
-  };
-  requestAnimationFrame(frame);
-}
-
-// Split the line into one box for each character. Pile the characters in rows that narrow toward the top, each at a
-// random turn. The characters of a word stay together in one run. Thus the line wraps between words, as the plain text
-// does. The place of a character is where its box sits, and the pile is an offset from it.
-function reddoPile(line) {
-  const text = line.textContent;
-  line.setAttribute("aria-label", text);
-  line.textContent = "";
-  const characters = [];
-  let word = null;
-  for (const ch of text) {
-    if (ch === " ") {
-      line.appendChild(document.createTextNode(" "));
-      word = null;
-      continue;
-    }
-    if (!word) {
-      word = document.createElement("span");
-      word.className = "reddo-word";
-      word.setAttribute("aria-hidden", "true");
-      line.appendChild(word);
-    }
-    const box = document.createElement("span");
-    box.className = "reddo-part";
-    box.textContent = ch;
-    word.appendChild(box);
-    characters.push(box);
-  }
-  const em = parseFloat(getComputedStyle(line).fontSize);
-  const lineBox = line.getBoundingClientRect();
-  const heapX = lineBox.left + lineBox.width * 0.5;
-  const order = characters
-    .map((box, i) => [Math.random(), i])
-    .sort((a, b) => a[0] - b[0])
-    .map(([, i]) => i);
-  let row = 0;
-  let width = Math.max(4, Math.ceil(characters.length * 0.4));
-  let seat = 0;
-  for (const i of order) {
-    if (seat === width) {
-      row += 1;
-      seat = 0;
-      width = Math.max(1, width - 3);
-    }
-    const box = characters[i];
-    const home = box.getBoundingClientRect();
-    box.reddoHomeX = home.left + home.width / 2;
-    const x = heapX + (seat - (width - 1) / 2) * em * 0.42 + (Math.random() - 0.5) * em * 0.2;
-    const y = lineBox.top + lineBox.height * 0.5 - row * em * 0.48;
-    const dx = x - (home.left + home.width / 2);
-    const dy = y - (home.top + home.height / 2);
-    const turn = (Math.random() - 0.5) * 140;
-    box.reddoHeap = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${turn.toFixed(0)}deg)`;
-    box.style.transform = box.reddoHeap;
-    box.style.opacity = "0.55";
-    seat += 1;
-  }
-  return { line, text, characters };
-}
-
-// The beam starts at the right edge of the name. Where the line wraps under the name, it starts at the start of the line.
-// It runs at one speed to the end of the line. A character leaves the pile as the head of the beam crosses the middle of
-// its place.
-function reddoAssemble(name, pile) {
-  const { line, text, characters } = pile;
-  const title = line.parentElement;
-  const titleBox = title.getBoundingClientRect();
-  const nameBox = name.getBoundingClientRect();
-  const lineBox = line.getBoundingClientRect();
-  const wrapped = lineBox.top >= nameBox.bottom - 2;
-  const from = wrapped ? lineBox.left : nameBox.right;
-  const to = lineBox.right + 24;
-  const beam = document.createElement("div");
-  beam.className = "reddo-beam";
-  beam.style.left = `${(from - titleBox.left).toFixed(1)}px`;
-  beam.style.top = `${(lineBox.top + lineBox.height * 0.55 - titleBox.top).toFixed(1)}px`;
-  beam.style.width = `${(to - from).toFixed(1)}px`;
-  title.appendChild(beam);
-  beam.animate(
-    [
-      { transform: "scaleX(0)", opacity: 1 },
-      { transform: "scaleX(1)", opacity: 1, offset: 0.75 },
-      { transform: "scaleX(1)", opacity: 0 },
-    ],
-    { duration: REDDO_BEAM_MS / 0.75, easing: "linear", fill: "forwards" },
-  );
-  const ink = getComputedStyle(line).color;
-  let last = 0;
-  for (const box of characters) {
-    const across = (box.reddoHomeX - from) / (to - from);
-    const delay = Math.max(0, Math.min(1, across)) * REDDO_BEAM_MS;
-    last = Math.max(last, delay);
-    box.animate(
-      [
-        { transform: box.reddoHeap, opacity: 0.55, color: ink, textShadow: "0 0 0 rgba(111, 220, 180, 0)" },
-        { color: "#6fdcb4", textShadow: "0 0 0.6em rgba(111, 220, 180, 0.8)", opacity: 1, offset: 0.2 },
-        {
-          transform: "translate(0, 0) rotate(0deg)",
-          opacity: 1,
-          color: ink,
-          textShadow: "0 0 0 rgba(111, 220, 180, 0)",
-        },
-      ],
-      { duration: REDDO_PART_MS, delay, easing: "cubic-bezier(0.2, 1.3, 0.4, 1)", fill: "both" },
-    );
-  }
-  window.setTimeout(
-    () => {
-      line.textContent = text;
-      line.removeAttribute("aria-label");
-      beam.remove();
-    },
-    Math.max(last + REDDO_PART_MS, REDDO_BEAM_MS / 0.75) + 50,
-  );
-}
-
-// The lattice behind the name is a square grid of points, each off its place by an amount. The amount is zero at the left
-// and grows toward the right. A point in its place has the color of the signal, and one off it goes through blue to
-// violet. The draw has a seed, and thus every load draws the same lattice.
-const REDDO_LATTICE_STEP = 22;
-const REDDO_LATTICE_SEED = 1729;
-
-// Signal green, link blue and violet, in the order a point meets them as it moves off its place.
-const REDDO_LATTICE_STOPS = [
-  [111, 220, 180],
-  [138, 184, 255],
-  [180, 156, 255],
-];
-
-function reddoShade(loose) {
-  const along = loose * (REDDO_LATTICE_STOPS.length - 1);
-  const low = Math.min(Math.floor(along), REDDO_LATTICE_STOPS.length - 2);
-  const part = along - low;
-  return REDDO_LATTICE_STOPS[low].map((from, at) =>
-    Math.round(from + (REDDO_LATTICE_STOPS[low + 1][at] - from) * part),
-  );
-}
-
-function reddoRandom(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let mixed = state;
-    mixed = Math.imul(mixed ^ (mixed >>> 15), mixed | 1);
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function reddoLattice(hero) {
-  let canvas = hero.querySelector(":scope > .reddo-lattice");
-  if (!canvas) {
-    canvas = document.createElement("canvas");
-    canvas.className = "reddo-lattice";
-    canvas.setAttribute("aria-hidden", "true");
-    hero.prepend(canvas);
-  }
-  const box = hero.getBoundingClientRect();
-  const scale = window.devicePixelRatio || 1;
-  canvas.width = Math.round(box.width * scale);
-  canvas.height = Math.round(box.height * scale);
-  const pen = canvas.getContext("2d");
-  pen.setTransform(scale, 0, 0, scale, 0, 0);
-  pen.clearRect(0, 0, box.width, box.height);
-  const draw = reddoRandom(REDDO_LATTICE_SEED);
-  const step = REDDO_LATTICE_STEP;
-  for (let y = step / 2; y < box.height; y += step) {
-    for (let x = step / 2; x < box.width; x += step) {
-      const across = x / box.width;
-      const loose = Math.max(0, Math.min(1, (across - 0.3) / 0.7));
-      const shift = loose * loose * step * 2.4;
-      const turn = draw() * Math.PI * 2;
-      const reach = draw();
-      const px = x + Math.cos(turn) * shift * reach;
-      const py = y + Math.sin(turn) * shift * reach;
-      const retained = 1 - loose;
-      const [red, green, blue] = reddoShade(loose);
-      const alpha = 0.36 + 0.16 * retained;
-      pen.fillStyle = `rgba(${red}, ${green}, ${blue}, ${alpha.toFixed(3)})`;
-      pen.beginPath();
-      pen.arc(px, py, 1.3 + 0.4 * retained, 0, Math.PI * 2);
-      pen.fill();
-    }
-  }
-}
-
-// The pile starts from the place of each character. Thus it waits for the face of the line, for REDDO_FONT_WAIT_MS at
-// most. A face that comes later moves the characters, and the line is right again once it is plain text.
-const REDDO_FONT_WAIT_MS = 700;
-
-function reddoFontsReady(node) {
-  const style = getComputedStyle(node);
-  const wanted = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  const loaded = document.fonts ? document.fonts.load(wanted).catch(() => null) : Promise.resolve();
-  const waited = new Promise((resolve) => window.setTimeout(resolve, REDDO_FONT_WAIT_MS));
-  return Promise.race([loaded, waited]);
-}
-
-let reddoLatticeWait = 0;
-window.addEventListener("resize", () => {
-  window.clearTimeout(reddoLatticeWait);
-  reddoLatticeWait = window.setTimeout(() => {
-    const hero = document.querySelector(".reddo-hero");
-    if (hero) {
-      reddoLattice(hero);
-    }
-  }, 150);
-});
-
-document$.subscribe(() => {
   const hero = document.querySelector(".reddo-hero");
-  if (hero) {
-    reddoLattice(hero);
-  }
-  const name = document.querySelector(".reddo-title h1");
-  if (!name) {
-    return;
-  }
-  const line = document.querySelector(".reddo-title .reddo-lede");
-  const release = () => {
-    name.style.animation = "none";
-    if (line) {
-      line.style.animation = "none";
+  const name = hero.querySelector("h1");
+
+  // A square grid of points, each off its place by an amount that is zero at the left and grows toward the right. The
+  // draw has a seed, and thus every load draws the same lattice.
+  const canvas = document.createElement("canvas");
+  canvas.className = "reddo-lattice";
+  canvas.setAttribute("aria-hidden", "true");
+  hero.prepend(canvas);
+  const lattice = () => {
+    const { clientWidth: wide, clientHeight: high } = hero;
+    const scale = window.devicePixelRatio || 1;
+    canvas.width = Math.round(wide * scale);
+    canvas.height = Math.round(high * scale);
+    const pen = canvas.getContext("2d");
+    pen.scale(scale, scale);
+    let state = SEED;
+    const draw = () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+      mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    };
+    for (let y = STEP / 2; y < high; y += STEP) {
+      for (let x = STEP / 2; x < wide; x += STEP) {
+        const loose = Math.max(0, (x / wide - 0.3) / 0.7);
+        const low = loose < 0.5 ? 0 : 1;
+        const color = STOPS[low].map((from, at) => Math.round(from + (STOPS[low + 1][at] - from) * (loose * 2 - low)));
+        const turn = draw() * Math.PI * 2;
+        const off = loose * loose * STEP * 2.4 * draw();
+        pen.fillStyle = `rgba(${color}, ${0.52 - 0.16 * loose})`;
+        pen.beginPath();
+        pen.arc(x + Math.cos(turn) * off, y + Math.sin(turn) * off, 1.7 - 0.4 * loose, 0, Math.PI * 2);
+        pen.fill();
+      }
     }
   };
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    release();
-    return;
-  }
-  reddoFontsReady(line || name).then(() => {
-    const pile = line ? reddoPile(line) : null;
-    reddoPour(name, () => {
-      if (pile) {
-        reddoAssemble(name, pile);
+  // The observer calls one time before the first paint, and then each time the size changes.
+  new ResizeObserver(lattice).observe(hero);
+
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    hero.insertAdjacentHTML(
+      "beforeend",
+      `<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <filter id="reddo-fluid" x="-20%" y="-50%" width="140%" height="200%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" numOctaves="2" seed="${Math.floor(Math.random() * 1000)}" result="noise"/>
+          <feDisplacementMap in="SourceGraphic" in2="noise" xChannelSelector="R" yChannelSelector="G"/>
+          <feGaussianBlur/>
+          <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/>
+          <feComposite in2="SourceGraphic" operator="arithmetic"/>
+        </filter>
+      </svg>`,
+    );
+    const svg = hero.lastElementChild;
+    const [noise, warp, blur, , mix] = svg.firstElementChild.children;
+    let start;
+    const frame = (now) => {
+      start ??= now;
+      const t = (now - start) / POUR_MS;
+      if (t >= 1) {
+        name.style.filter = "";
+        svg.remove();
+        return;
       }
-    });
-    release();
-  });
-});
+      const left = (1 - t) ** 2;
+      const drops = Math.min(1, (1 - t) / 0.3);
+      noise.setAttribute("baseFrequency", `${0.006 + 0.02 * left} ${0.015 + 0.05 * left}`);
+      warp.setAttribute("scale", 60 * left);
+      blur.setAttribute("stdDeviation", 5 * left);
+      mix.setAttribute("k2", drops);
+      mix.setAttribute("k3", 1 - drops);
+      name.style.filter = "url(#reddo-fluid)";
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+}

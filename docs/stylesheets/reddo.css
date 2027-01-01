@@ -374,7 +374,7 @@
   pointer-events: none;
 }
 
-/* The hero reads centered: the name and the lede on one line, the text and the buttons under them. */
+/* The hero reads centered: the name, with the text and the buttons under it. */
 .md-typeset .reddo-hero {
   text-align: center;
 }
@@ -389,69 +389,8 @@
   margin: 0 0 1.1rem;
 }
 
-/* While the line beside the name comes together, each character is a box of its own. The beam is a
- * thin rule, and its head is the brightest part. reddo.js adds both, and takes both away at the
- * end. */
-.reddo-word {
-  white-space: nowrap;
-}
-
-/* The name and the line stay hidden from the first paint until reddo.js takes them. Thus the page
- * never shows them plain and then hides them. Where the script does not run, they appear after a
- * short time. */
-@keyframes reddo-hold {
-  from {
-    visibility: hidden;
-  }
-
-  to {
-    visibility: visible;
-  }
-}
-
-.md-typeset .reddo-title h1,
-.md-typeset .reddo-title .reddo-lede {
-  animation: reddo-hold 0s linear 1.6s both;
-}
-
-/* A character in a box of its own has no ligatures and no space of its pairs. The whole line does without them,
- * and thus each character lands where the plain text puts it. */
-.md-typeset .reddo-title .reddo-lede {
-  font-kerning: none;
-  font-variant-ligatures: none;
-  font-feature-settings: "kern" 0, "liga" 0, "clig" 0, "calt" 0;
-}
-
-.reddo-part {
-  display: inline-block;
-  will-change: transform;
-}
-
-.reddo-beam {
-  position: absolute;
-  height: 2px;
-  margin-top: -1px;
-  border-radius: 1px;
-  transform-origin: left center;
-  transform: scaleX(0);
-  background: linear-gradient(90deg, rgba(111, 220, 180, 0), #6fdcb4 70%, #ffffff);
-  box-shadow: 0 0 10px 1px rgba(111, 220, 180, 0.7);
-  pointer-events: none;
-}
-
-.md-typeset .reddo-hero .reddo-title h1,
-.md-typeset .reddo-hero .reddo-title .reddo-lede {
+.md-typeset .reddo-hero .reddo-title h1 {
   margin: 0;
-}
-
-.md-typeset .reddo-title .reddo-lede::before {
-  content: "";
-  display: inline-block;
-  width: 2px;
-  height: 1.1em;
-  margin-right: 1.1rem;
-  vertical-align: -0.18em;
-  background-color: var(--reddo-signal);
 }
 
 .md-typeset .reddo-hero h1 {
@@ -471,17 +410,7 @@
   display: none;
 }
 
-.md-typeset .reddo-lede {
-  max-width: 36rem;
-  font-family: var(--reddo-head-font);
-  font-size: 1.2rem;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: -0.005em;
-  color: #e8e6f7;
-}
-
-.md-typeset .reddo-hero p:not(.reddo-lede) {
+.md-typeset .reddo-hero p {
   max-width: 34rem;
   margin: 0 auto 1.6rem;
   font-size: 0.9rem;
@@ -656,10 +585,6 @@
     font-size: 3rem;
   }
 
-  .md-typeset .reddo-title .reddo-lede::before {
-    display: none;
-  }
-
   .reddo-stats {
     grid-template-columns: repeat(2, 1fr);
     column-gap: 1rem;
@@ -667,11 +592,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .md-typeset .reddo-title h1,
-  .md-typeset .reddo-title .reddo-lede {
-    animation: none;
-  }
-
   .md-typeset a,
   .md-typeset .reddo-hero .md-button,
   .md-typeset .grid.cards > ul > li {
