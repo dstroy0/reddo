@@ -55,7 +55,7 @@ static embed_u32 bars_shown(const Studio *at, int width)
 {
     const embed_u32 steps = bar_step(at, at->steps.bar + 1ULL) - bar_step(at, at->steps.bar);
     // a bar has 255 quarter notes of 8 steps at most
-    const int wide = reddo_shell_paged(STEP_WIDE) * (int)((steps != 0u) ? steps : 1u);
+    const int wide = studio_paged(STEP_WIDE) * (int)((steps != 0u) ? steps : 1u);
     embed_u32 bars = 1u;
     while ((bars < BARS_MOST) && ((wide * (int)(bars * 2u)) <= width))
     {
@@ -255,7 +255,7 @@ int studio_step_turned(Studio *at, embed_u32 key, embed_u32 column, embed_u32 ve
     const MusicTrack *const track = track_shown(at);
     if (track == EMBED_NULL)
     {
-        reddo_shell_said("music.say.no-steps", EMBED_NULL, 1);
+        studio_said("music.say.no-steps", EMBED_NULL, 1);
         return 0;
     }
     if (!notes_known(at, track))
@@ -290,7 +290,7 @@ int studio_step_rect(const Studio *at, embed_u32 key, embed_u32 column, Rect *re
     {
         return 0;
     }
-    const int tall = reddo_shell_paged(ROW_TALL);
+    const int tall = studio_paged(ROW_TALL);
     if (names)
     {
         const int wide = steps->names;
@@ -306,19 +306,19 @@ int studio_step_rect(const Studio *at, embed_u32 key, embed_u32 column, Rect *re
 // a label, a value between two buttons, and the left of what comes after them
 static int dial_drawn(Studio *at, Rect head, int x, const char *label, const char *value, const StudioButton *buttons)
 {
-    const Palette *const palette = reddo_shell()->palette;
-    const int pad = reddo_shell_paged(PAD);
-    const int side = reddo_shell_paged(BUTTON_SIDE);
-    const int wide = reddo_shell_paged(VALUE_WIDE);
+    const Palette *const palette = studio_window()->palette;
+    const int pad = studio_paged(PAD);
+    const int side = studio_paged(BUTTON_SIDE);
+    const int wide = studio_paged(VALUE_WIDE);
     const int top = head.y + ((head.height - side) / 2);
     const char *const text = command_line_message(label);
-    const int said = reddo_shell_text_wide(TEXT, text);
-    reddo_shell_text((Rect){x, head.y, said, head.height}, TEXT, text, palette->text_2, head);
+    const int said = studio_text_wide(TEXT, text);
+    studio_text((Rect){x, head.y, said, head.height}, TEXT, text, palette->text_2, head);
     x += said + pad;
     studio_button_drawn(at, (Rect){x, top, side, side}, &buttons[0]);
     x += side;
-    const int number = reddo_shell_text_wide(TEXT, value);
-    reddo_shell_text((Rect){x + ((wide - number) / 2), head.y, number, head.height}, TEXT, value, palette->text, head);
+    const int number = studio_text_wide(TEXT, value);
+    studio_text((Rect){x + ((wide - number) / 2), head.y, number, head.height}, TEXT, value, palette->text, head);
     x += wide;
     studio_button_drawn(at, (Rect){x, top, side, side}, &buttons[1]);
     return x + side + (3 * pad);
@@ -343,8 +343,8 @@ static void head_drawn(Studio *at, Rect head)
                                                 {{"step-swing-down", "previous"}, {"step-swing-up", "next"}}};
     const StudioSteps *const steps = &at->steps;
     char value[STUDIO_NAME];
-    reddo_shell_box(head, head, reddo_shell()->palette->surface);
-    int x = head.x + reddo_shell_paged(2 * PAD);
+    studio_box(head, head, studio_window()->palette->surface);
+    int x = head.x + studio_paged(2 * PAD);
     x = dial_drawn(at, head, x, "music.steps.bar", value_put(value, EMBED_NULL, steps->bar + 1u, EMBED_NULL),
                    s_buttons[0]);
     x = dial_drawn(at, head, x, "music.steps.size",
@@ -396,7 +396,7 @@ static void key_named(const Studio *at, embed_u32 key, int drums, char *out)
 // The names of the keys at the left, and the empty steps of each row
 static void rows_drawn(const Studio *at, Rect keys, int drums)
 {
-    const Palette *const palette = reddo_shell()->palette;
+    const Palette *const palette = studio_window()->palette;
     const StudioSteps *const steps = &at->steps;
     const embed_u32 first = bar_step(at, steps->bar);
     for (int row = 0; row < steps->rows; row += 1)
@@ -404,14 +404,13 @@ static void rows_drawn(const Studio *at, Rect keys, int drums)
         // the top is at the count of the rows or above
         const embed_u32 key = (embed_u32)(steps->top - row);
         const int black = key_black(key);
-        Rect line = {keys.x, steps->cells.y + (row * reddo_shell_paged(ROW_TALL)), keys.width,
-                     reddo_shell_paged(ROW_TALL)};
-        reddo_shell_box((Rect){line.x, line.y, line.width - 1, line.height - 1}, keys,
-                        black ? palette->deep : palette->surface);
+        Rect line = {keys.x, steps->cells.y + (row * studio_paged(ROW_TALL)), keys.width, studio_paged(ROW_TALL)};
+        studio_box((Rect){line.x, line.y, line.width - 1, line.height - 1}, keys,
+                   black ? palette->deep : palette->surface);
         char name[STUDIO_NAME];
         key_named(at, key, drums, name);
-        line.x += reddo_shell_paged(PAD);
-        reddo_shell_text(line, TEXT_SMALL, name, ((key % OCTAVE) == 0u) ? palette->text : palette->text_2, keys);
+        line.x += studio_paged(PAD);
+        studio_text(line, TEXT_SMALL, name, ((key % OCTAVE) == 0u) ? palette->text : palette->text_2, keys);
         for (embed_u32 column = first; column < (first + steps->columns); column += 1u)
         {
             Rect cell;
@@ -423,7 +422,7 @@ static void rows_drawn(const Studio *at, Rect keys, int drums)
             const Color color = (column == steps->column)
                                     ? palette->side_menu_on
                                     : (black ? palette->deep : (beat ? palette->side_background : palette->surface));
-            reddo_shell_box((Rect){cell.x, cell.y, cell.width - 1, cell.height - 1}, steps->cells, color);
+            studio_box((Rect){cell.x, cell.y, cell.width - 1, cell.height - 1}, steps->cells, color);
         }
     }
 }
@@ -431,7 +430,7 @@ static void rows_drawn(const Studio *at, Rect keys, int drums)
 // the number of each bar and the line of each beat, over the steps
 static void beats_drawn(const Studio *at, Rect beats)
 {
-    const Palette *const palette = reddo_shell()->palette;
+    const Palette *const palette = studio_window()->palette;
     const StudioSteps *const steps = &at->steps;
     const embed_u32 first = bar_step(at, steps->bar);
     embed_u64 beat = studio_place(at, studio_bar(at, steps->bar)).all;
@@ -461,21 +460,21 @@ static void beats_drawn(const Studio *at, Rect beats)
         mmgr_line_ch(&text, '.');
         mmgr_line_decimal(&text, place.beat + 1u, 1u);
         (void)mmgr_line_finish(&text);
-        reddo_shell_text((Rect){cell.x + reddo_shell_paged(2), beats.y, cell.width * 4, beats.height}, TEXT_SMALL, name,
-                         (place.beat == 0u) ? palette->text : palette->text_3, beats);
+        studio_text((Rect){cell.x + studio_paged(2), beats.y, cell.width * 4, beats.height}, TEXT_SMALL, name,
+                    (place.beat == 0u) ? palette->text : palette->text_3, beats);
     }
 }
 
 // Each note from its tick to its end, as high as its velocity. The one under a drag has the velocity of the drag
 static void notes_drawn(const Studio *at)
 {
-    const Palette *const palette = reddo_shell()->palette;
+    const Palette *const palette = studio_window()->palette;
     const StudioSteps *const steps = &at->steps;
     const Color color = studio_track_color(studio_track_of(at, at->channel));
     const embed_u64 division = at->session.song[at->channel].division;
     const embed_u64 from = (embed_u64)bar_step(at, steps->bar) * division / steps->size;
     const embed_u64 wide = (embed_u64)steps->columns * division / steps->size;
-    const int tall = reddo_shell_paged(ROW_TALL);
+    const int tall = studio_paged(ROW_TALL);
     for (embed_u32 each = 0u; each < steps->count; each += 1u)
     {
         const MidiNote *const note = &steps->notes[each];
@@ -496,21 +495,21 @@ static void notes_drawn(const Studio *at)
         const embed_u32 velocity = held ? steps->level : note->velocity;
         // the velocity is VELOCITY_MOST at most
         const int high = ((box.height - 2) * (int)velocity / (int)VELOCITY_MOST) + 2;
-        reddo_shell_box(box, steps->cells, palette->text_3);
-        reddo_shell_box((Rect){box.x, box.y + (box.height - high), box.width, high}, steps->cells, color);
+        studio_box(box, steps->cells, palette->text_3);
+        studio_box((Rect){box.x, box.y + (box.height - high), box.width, high}, steps->cells, color);
     }
 }
 
 void studio_steps_drawn(Studio *at, Rect room)
 {
     StudioSteps *const steps = &at->steps;
-    const Palette *const palette = reddo_shell()->palette;
+    const Palette *const palette = studio_window()->palette;
     const MusicTrack *const track = track_shown(at);
-    const int head = reddo_shell_paged(HEAD_TALL);
-    const int beats = reddo_shell_paged(BEAT_TALL);
+    const int head = studio_paged(HEAD_TALL);
+    const int beats = studio_paged(BEAT_TALL);
     const int drums = (track != EMBED_NULL) && (track->channel == DRUM_CHANNEL);
-    const int wide = reddo_shell_paged(drums ? DRUMS_WIDE : KEYS_WIDE);
-    reddo_shell_box(room, room, palette->side_background);
+    const int wide = studio_paged(drums ? DRUMS_WIDE : KEYS_WIDE);
+    studio_box(room, room, palette->side_background);
     steps->rows = 0;
     if (room.height <= (head + beats))
     {
@@ -519,9 +518,9 @@ void studio_steps_drawn(Studio *at, Rect room)
     if ((track == EMBED_NULL) || !notes_known(at, track))
     {
         const char *const says = command_line_message("music.say.no-steps");
-        const int text = reddo_shell_text_wide(TEXT, says);
-        reddo_shell_text((Rect){room.x + ((room.width - text) / 2), room.y, text, room.height}, TEXT, says,
-                         palette->text_2, room);
+        const int text = studio_text_wide(TEXT, says);
+        studio_text((Rect){room.x + ((room.width - text) / 2), room.y, text, room.height}, TEXT, says, palette->text_2,
+                    room);
         return;
     }
     head_drawn(at, (Rect){room.x, room.y, room.width, head});
@@ -530,7 +529,7 @@ void studio_steps_drawn(Studio *at, Rect room)
     steps->names = wide;
     steps->columns = bar_step(at, (embed_u64)steps->bar + bars_shown(at, cells.width)) - bar_step(at, steps->bar);
     steps->columns = (steps->columns != 0u) ? steps->columns : 1u;
-    const int rows = cells.height / reddo_shell_paged(ROW_TALL);
+    const int rows = cells.height / studio_paged(ROW_TALL);
     steps->rows = (rows < (int)STUDIO_KEYS) ? rows : (int)STUDIO_KEYS;
     if (steps->fits)
     {
@@ -543,7 +542,7 @@ void studio_steps_drawn(Studio *at, Rect room)
     }
     steps->top = (steps->top >= (int)STUDIO_KEYS) ? ((int)STUDIO_KEYS - 1) : steps->top;
     steps->top = (steps->top < (steps->rows - 1)) ? (steps->rows - 1) : steps->top;
-    reddo_shell_box(cells, cells, palette->line);
+    studio_box(cells, cells, palette->line);
     rows_drawn(at, (Rect){room.x, cells.y, wide, cells.height}, drums);
     beats_drawn(at, (Rect){cells.x, room.y + head, cells.width, beats});
     notes_drawn(at);
@@ -576,11 +575,11 @@ int studio_steps_played(Studio *at)
 // ---- the pointer ----
 
 // the key and the step under the pointer, 0 for a place with none
-static int step_pointed(const Studio *at, const Input *input, embed_u32 *key_out, embed_u32 *column_out)
+static int step_pointed(const Studio *at, const WorkCfg *input, embed_u32 *key_out, embed_u32 *column_out)
 {
     const StudioSteps *const steps = &at->steps;
-    const int row = (input->y - steps->cells.y) / reddo_shell_paged(ROW_TALL);
-    if (!reddo_shell_holds(steps->cells, input->x, input->y) || (row >= steps->rows))
+    const int row = (input->y - steps->cells.y) / studio_paged(ROW_TALL);
+    if (!studio_holds(steps->cells, input->x, input->y) || (row >= steps->rows))
     {
         return 0;
     }
@@ -599,12 +598,12 @@ static void step_noted(Studio *at, embed_u32 key, embed_u32 column, embed_u32 ve
 }
 
 // A press on a note waits for a drag, which changes its velocity. A press on an empty step puts a note
-void studio_steps_pressed(Studio *at, const Input *input)
+void studio_steps_pressed(Studio *at, const WorkCfg *input)
 {
     StudioSteps *const steps = &at->steps;
     const MusicTrack *const track = track_shown(at);
     steps->struck = STUDIO_NONE;
-    const int row = (input->y - steps->cells.y) / reddo_shell_paged(ROW_TALL);
+    const int row = (input->y - steps->cells.y) / studio_paged(ROW_TALL);
     if ((track != EMBED_NULL) && (input->x < steps->cells.x) && (row < steps->rows))
     {
         // the name of a key sounds while the button is down
@@ -628,7 +627,7 @@ void studio_steps_pressed(Studio *at, const Input *input)
     }
 }
 
-void studio_steps_moved(Studio *at, const Input *input)
+void studio_steps_moved(Studio *at, const WorkCfg *input)
 {
     StudioSteps *const steps = &at->steps;
     const MusicTrack *const track = track_shown(at);
@@ -641,7 +640,7 @@ void studio_steps_moved(Studio *at, const Input *input)
     if (!steps->paints)
     {
         const int up = at->held_y - input->y;
-        steps->drags = steps->drags || (up >= reddo_shell_paged(DRAG_LEAST)) || (-up >= reddo_shell_paged(DRAG_LEAST));
+        steps->drags = steps->drags || (up >= studio_paged(DRAG_LEAST)) || (-up >= studio_paged(DRAG_LEAST));
         // a velocity is a small number
         const int level = (int)steps->level_from + (steps->drags ? up : 0);
         steps->level = (level < 1) ? 1u : ((level > (int)VELOCITY_MOST) ? VELOCITY_MOST : (embed_u32)level);
@@ -692,7 +691,7 @@ void studio_steps_released(Studio *at)
     }
 }
 
-void studio_steps_wheeled(Studio *at, const Input *input)
+void studio_steps_wheeled(Studio *at, const WorkCfg *input)
 {
     const int notches = (input->rows < 0) ? -1 : 1;
     if ((input->mods & MOD_SHIFT) != 0u)

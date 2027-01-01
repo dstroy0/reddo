@@ -63,7 +63,7 @@ static int version_kept(Studio *at, embed_u32 channel, StudioVersion *version)
                    .text = (const char *)song->bytes, .size = song->length, .at_out = &version->at) == FILE_PAGE_DONE;
     if (!version->known)
     {
-        reddo_shell_said("music.say.no-shadow", EMBED_NULL, 1);
+        studio_said("music.say.no-shadow", EMBED_NULL, 1);
     }
     return version->known;
 }
@@ -126,7 +126,7 @@ static int version_back(Studio *at, embed_u32 channel, const StudioVersion *vers
                                 .bytes = bytes, .size = version->length, .at = version->at) == FILE_PAGE_DONE;
     if (!read)
     {
-        reddo_shell_said("music.say.no-shadow", EMBED_NULL, 1);
+        studio_said("music.say.no-shadow", EMBED_NULL, 1);
     }
     const int given = read && version_given(at, channel, bytes, version->length);
     g_platform_guard->buf_release(bytes, g_game_owner);
@@ -138,7 +138,7 @@ int studio_song_stepped(Studio *at, int back)
     StudioHistory *const history = &at->history;
     if (back ? (history->done == 0u) : (history->done == history->count))
     {
-        reddo_shell_said(back ? "music.say.no-undo" : "music.say.no-redo", EMBED_NULL, 1);
+        studio_said(back ? "music.say.no-undo" : "music.say.no-redo", EMBED_NULL, 1);
         return 0;
     }
     StudioPast *const past = &history->past[back ? (history->done - 1u) : history->done];
@@ -176,11 +176,11 @@ int studio_songs_saved(Studio *at)
         const char *const path = at->session.project.track[channel]->path;
         if (!platform_file_written(path, song->bytes, song->length))
         {
-            reddo_shell_said("music.say.not-saved", path, 1);
+            studio_said("music.say.not-saved", path, 1);
             return 0;
         }
         studio_notes_marked(at, channel, 0);
     }
-    reddo_shell_said("music.say.saved", at->path, 0);
+    studio_said("music.say.saved", at->path, 0);
     return 1;
 }

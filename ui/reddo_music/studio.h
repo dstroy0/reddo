@@ -13,8 +13,18 @@
 #define REDDO_STUDIO_H
 #include "../../includes/reddo/music/midi_edit.h"
 #include "../../includes/reddo/music/session.h"
-#include "../../includes/reddo/window/shell.h"
+#include "../../includes/reddo/window/sent.h"
+#include "embed_atomic.h"
 #include "program/command_line/commands.h"
+#include "window/chrome.h"
+#include "window/frame.h"
+#include "window/input_event.h"
+#include "window/menubar.h"
+#include "window/palette.h"
+#include "window/pointer.h"
+#include "window/side_menu.h"
+#include "window/system.h"
+#include "window/work.h"
 
 // the layouts, in the order of their buttons on the strip
 #define STUDIO_CUBASE 0u
@@ -337,8 +347,10 @@ void studio_keys_given(Studio *at);
 // the zoom `zoom` around the pixel `x` of the events
 void studio_zoomed(Studio *at, embed_u64 zoom, int x);
 
-// The parts drawn, and their spots put (studio_view.c)
-void studio_drawn(ReddoShell *shell);
+// The parts drawn in the rectangle of the work, and their spots put (studio_view.c)
+void studio_drawn(const WorkCfg *args);
+// the place among the spots of the one at x, y, or WORK_NOTHING
+unsigned int studio_spot_index(int x, int y);
 // the whole song in the width of the events
 void studio_fitted(Studio *at);
 // the last spot put at the place, or EMBED_NULL
@@ -381,10 +393,10 @@ int studio_record_watched(Studio *at);
 // studio_steps_played takes the place of the
 // song, and it is 1 where another step plays now
 void studio_steps_drawn(Studio *at, Rect room);
-void studio_steps_pressed(Studio *at, const Input *input);
-void studio_steps_moved(Studio *at, const Input *input);
+void studio_steps_pressed(Studio *at, const WorkCfg *input);
+void studio_steps_moved(Studio *at, const WorkCfg *input);
 void studio_steps_released(Studio *at);
-void studio_steps_wheeled(Studio *at, const Input *input);
+void studio_steps_wheeled(Studio *at, const WorkCfg *input);
 int studio_steps_played(Studio *at);
 void studio_steps_ended(Studio *at);
 // The note of `key` at the step `column` of the song, from 0. An empty step gets a note, and a note goes away where
@@ -402,8 +414,123 @@ void studio_struck(Studio *at, embed_u32 key, int down);
 // the note of the key of the computer `name`, or STUDIO_NONE
 embed_u32 studio_piano_key(const Studio *at, const char *name);
 
-// The window of the studio open until it closes (studio_window.c). 1, or 0 with the reason on the errors
+// The window of the keyboard, which the events of the window of the studio open, draw and close (studio_piano.c).
+//
+// The first is a frame owed and the second the frame. The third closes it, and answers with 0 inside an event of it.
+// The next gives the pointer over it with its system, or EMBED_NULL. Then an input of the door, 1 where the keyboard
+// took it. Last, the top left corner from that of the studio: 1, or 0 with no window
+void studio_piano_owed(void);
+void studio_piano_framed(void);
+int studio_piano_ended(void);
+Pointer *studio_piano_pointed(const System **system_out);
+int studio_piano_driven(const Input *input);
+int studio_piano_place(int *x_out, int *y_out);
+
+// ---- the window ----
+
+// the border of a window that has the focus, on a system where the program draws it, as that of reddo
+#define STUDIO_BORDER_ACTIVE FORMATS_RGB(0x6bu, 0x69u, 0xd6u)
+
+// the tools of the strip: a button for each layout, and then one for each part (studio_work.c)
+#define STUDIO_TOOLS 7u
+extern const Tool g_studio_tools[STUDIO_TOOLS];
+
+// The window by the parts of the window library. First the system window with its raster and its frame, and the chrome.
+// Then the view that is open in the work, and the pointer with the picture of it that the surface has.
+//
+// `owed` is 1 where the window owes a frame, and `closes` is 1 where its next frame closes it. `clicks` counts the
+// presses in a row. `step_due_ms` is the time of the next step of the song, or 0. `said` is the line of the status bar,
+// and `said_failed` is 1 for a refusal. `ended` stops the wakes of other threads
+typedef struct
+{
+    unsigned int monitor_width;
+    unsigned int monitor_height;
+    System *system;
+    Raster *raster;
+    WindowFrame frame;
+    PaletteOwn palette_own;
+    const Palette *palette;
+    WindowChrome chrome;
+    SidePanes panes;
+    WindowMenubar menubar;
+    Work work;
+    ReddoKept kept;
+    Pointer pointer;
+    const Pointer *pointer_sent;
+    unsigned int shape_sent;
+    unsigned int bakes_sent;
+    int scale_sent;
+    int shown_sent;
+    int owed;
+    int closes;
+    unsigned int clicks;
+    unsigned int clicked_button;
+    int clicked_x;
+    int clicked_y;
+    unsigned long long click_deadline_ms;
+    unsigned long long step_due_ms;
+    char said[ERR_MSG_MAX_LEN];
+    int said_failed;
+    int door;
+    embed_atomic_word ended;
+} StudioWindow;
+
+// The window of the program. Its `system` is EMBED_NULL while none is open (studio_window.c)
+StudioWindow *studio_window(void);
+// the window open until it closes: 1, or 0 with the reason on the errors
 int studio_window_ran(void);
+// the window closed after the frame
+void studio_window_closed(void);
+// The parts laid out again after a change of the catalog. `row` is 1 for a toolbar under the titles
+void studio_remade(int row);
+// a wake of the window, from a thread of the studio too
+void studio_woken(void);
+// an input as the system gives it, and the picture of the pointer sent
+void studio_input(const Input *input);
+void studio_pointer_sent(void);
+// the message `id` on the status bar, with `text` after it or EMBED_NULL. `failed` is 1 for a refusal
+void studio_said(const char *id, const char *text, int failed);
+
+// The studio as a view in the work of the library (studio_work.c). The first two are the start of the studio before
+// the window opens, 0 with no layout, and its end.
+//
+// Then comes the table of the view. studio_stepped takes the song and its macro on to `now_ms`, and it answers with the
+// time of the next step, or 0. Then the shape of the pointer at x, y. Last, a key of the computer that goes down or up,
+// and INPUT_BLUR
+int studio_view_begun(void);
+void studio_view_ended(void);
+const WorkTable *studio_work_table(void);
+unsigned long long studio_stepped(unsigned long long now_ms);
+unsigned int studio_shape(int x, int y);
+void studio_key_held(const Input *input);
+
+// The menu bar (studio_menus.c). The first three are its start, its titles after a layout of the bar, and each menu
+// closed. Then the frame, the rectangles of the titles and of the open menus with their count, and whether the pointer
+// is on one of them.
+//
+// Then the inputs, 1 where the menus take one. With no menu open, a key runs the command that has it
+void studio_menus_begun(void);
+void studio_menus_laid(void);
+void studio_menus_shut(void);
+void studio_menus_ticked(void);
+unsigned int studio_menus_clients(Rect *rects_out);
+int studio_menus_holds(const Input *input);
+int studio_menus_pressed(const Input *input);
+int studio_menus_wheeled(const Input *input);
+int studio_menus_keyed(const char *name);
+void studio_menus_moved(const Input *input);
+
+// `pixels` of the page at the scale of the window, whether a place is in `rect`, and the part that two rectangles
+// share. Its sides are 0 or less where they share none (studio_draw.c)
+int studio_paged(int pixels);
+int studio_holds(Rect rect, int x, int y);
+Rect studio_met(Rect one, Rect other);
+// the draws of the parts, each inside `clip`. The size of a text is in pixels of the page
+void studio_box(Rect rect, Rect clip, Color color);
+void studio_round(Rect rect, int radius, Color color);
+void studio_text(Rect line, unsigned int size, const char *text, Color color, Rect clip);
+int studio_text_wide(unsigned int size, const char *text);
+void studio_icon(Rect rect, const char *icon, Color color, Rect clip);
 
 // The session as a macro, whose lines go into the shadow at `path` (studio_macro.c). It starts at the last open or save
 // of the project, which `studio_session_noted` tells of

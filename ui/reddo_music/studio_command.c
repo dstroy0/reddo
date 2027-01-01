@@ -8,7 +8,6 @@
 #include "../../includes/reddo/music/music_files.h"
 #include "../../includes/reddo/music/render.h"
 #include "../../includes/reddo/window/driven.h"
-#include "../../includes/reddo/window/shell_float.h"
 #include "base/job_ring/job_workers.h"
 #include "base/system_calls/system_calls.h"
 #include "cellularum_laboro/cellularum_laboro.h"
@@ -85,7 +84,7 @@ typedef struct
 
 static int refused(const char *id, const char *text)
 {
-    reddo_shell_said(id, text, 1);
+    studio_said(id, text, 1);
     return 0;
 }
 
@@ -241,7 +240,7 @@ int studio_opened(const char *path)
     s_studio.fits = 1;
     studio_keys_given(&s_studio);
     studio_session_noted(&s_studio, 0);
-    reddo_shell_said("music.say.opened", own, 0);
+    studio_said("music.say.opened", own, 0);
     return 1;
 }
 
@@ -264,7 +263,7 @@ static void pick_ran(void *context)
     const int chosen = EMBED_CALL(path_capacity_internal.file_pick, PathCapacityCtx, .path_out = pick->path,
                                   .capacity_bytes = EMBED_SIZEOF(pick->path), .type = PICK_FILE);
     (void)EMBED_ATOMIC_EXCHANGE_32(&pick->state, chosen ? PICK_CHOSEN : PICK_LEFT);
-    reddo_shell_woken();
+    studio_woken();
 }
 
 // a job of the ring is the pick itself
@@ -345,7 +344,7 @@ static int left(const CommandRun *run)
     {
         return 0;
     }
-    reddo_shell_closed();
+    studio_window_closed();
     return 1;
 }
 
@@ -739,7 +738,7 @@ void studio_keys_given(Studio *at)
         studio_keys_up(at, 1);
         (void)studio_answered(session_keyed(&at->session, wanted));
     }
-    reddo_float_owed();
+    studio_piano_owed();
 }
 
 static int shown(const CommandRun *run)
@@ -807,7 +806,7 @@ static int octaved(const CommandRun *run)
 {
     const int next = s_studio.piano.octave + ((run->what != 0u) ? 1 : -1);
     s_studio.piano.octave = (next < 0) ? 0 : ((next > 7) ? 7 : next);
-    reddo_float_owed();
+    studio_piano_owed();
     return 1;
 }
 
@@ -954,14 +953,14 @@ static int control_found(const PointerDrive *drive, int *to_x, int *to_y)
         unsigned int kind;
     } s_kinds[] = {{"track", SPOT_TRACK}, {"mute", SPOT_MUTE}, {"solo", SPOT_SOLO},
                    {"fader", SPOT_FADER}, {"pan", SPOT_PAN},   {"key", SPOT_KEY}};
-    ReddoShell *const shell = reddo_shell();
+    StudioWindow *const window = studio_window();
     Rect rect = {0, 0, 0, 0};
     int over_x = 0;
     int over_y = 0;
     if (name_is(drive->type, "item"))
     {
-        if (!EMBED_CALL(window_menubar_item.item_rect, WindowMenubarItemCfg, .menubar = &shell->menubar,
-                        .command = drive->name, .scale = shell->frame.scale, .rect_out = &rect))
+        if (!EMBED_CALL(window_menubar_item.item_rect, WindowMenubarItemCfg, .menubar = &window->menubar,
+                        .command = drive->name, .scale = window->frame.scale, .rect_out = &rect))
         {
             return 0;
         }
@@ -988,16 +987,16 @@ static int control_found(const PointerDrive *drive, int *to_x, int *to_y)
     else if (name_is(drive->type, "strip"))
     {
         unsigned int tool = 0u;
-        while ((tool < shell->hooks->tools_count) && !name_is(shell->hooks->tools[tool].command, drive->name))
+        while ((tool < STUDIO_TOOLS) && !name_is(g_studio_tools[tool].command, drive->name))
         {
             tool += 1u;
         }
-        if (tool == shell->hooks->tools_count)
+        if (tool == STUDIO_TOOLS)
         {
             return 0;
         }
-        rect = EMBED_CALL(window_side_menu.button, SideMenuCfg, .side_menu_read = &shell->chrome.side_menu,
-                          .frame = &shell->frame, .at = tool);
+        rect = EMBED_CALL(window_side_menu.button, SideMenuCfg, .side_menu_read = &window->chrome.side_menu,
+                          .frame = &window->frame, .at = tool);
     }
     else
     {
@@ -1013,7 +1012,7 @@ static int control_found(const PointerDrive *drive, int *to_x, int *to_y)
             return 0;
         }
         // the keyboard is over the window of the studio, and its places go first
-        const int floats = reddo_float_place(&over_x, &over_y);
+        const int floats = studio_piano_place(&over_x, &over_y);
         const StudioSpots *const lists[] = {&s_studio.piano.spots, &s_studio.spots};
         const StudioSpot *found = EMBED_NULL;
         for (unsigned int list = floats ? 0u : 1u; (list < 2u) && (found == EMBED_NULL); list += 1u)
@@ -1043,7 +1042,7 @@ static int control_found(const PointerDrive *drive, int *to_x, int *to_y)
 
 static int pointer_driven(const CommandRun *run)
 {
-    const ReddoShell *const shell = reddo_shell();
+    const StudioWindow *const window = studio_window();
     PointerDrive drive;
     int to_x = 0;
     int to_y = 0;
@@ -1054,8 +1053,8 @@ static int pointer_driven(const CommandRun *run)
     }
     EMBED_CALL(window_hands.verb, WindowHandsCfg, .hand = 0u, .pointed = &drive);
     return (drive.verb == POINTER_DRIVE_OFF) ||
-           EMBED_CALL(window_hands.drive, WindowHandsCfg, .hand = 0u, .pointed = &drive, .x = shell->pointer.x,
-                      .y = shell->pointer.y, .to_x = to_x, .to_y = to_y);
+           EMBED_CALL(window_hands.drive, WindowHandsCfg, .hand = 0u, .pointed = &drive, .x = window->pointer.x,
+                      .y = window->pointer.y, .to_x = to_x, .to_y = to_y);
 }
 
 static int input_driven(const CommandRun *run)

@@ -1,57 +1,188 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// studio_window.c: the studio in the shared window (shell.h). The strip has a button for each layout, and a press
-// changes the menus, the keys and the places of the parts at once. The layout stays in the settings for the next start.
+// studio_window.c: the window of the studio (studio.h), by the calls of the window library in the order of reddo
+// (ui/reddo/reddo.c). The chrome of the library has the bar, the strip and the status bar. The studio is a view in the
+// work of the library, and its table of calls takes the inputs there (studio_work.c).
 //
-// A song that goes on needs a frame for each pixel of its line, and at most one in FRAME_MS
+// Each frame takes the commands of the door, steps the song and ticks the chrome. It draws where the window owes it
 #include "studio.h"
 
-#include "../../includes/reddo/window/shell_float.h"
-#include "program/command_line/commands.h"
-#include "program/command_line/saved_setting.h"
+#include "../../includes/reddo/window/driven.h"
+#include "../../includes/reddo/window/pace.h"
+#include "base/arith/arith.h"
+#include "base/system_calls/query_calls.h"
+#include "base/system_calls/system_calls.h"
+#include "cellularum_laboro/cellularum_laboro.h"
+#include "platform/platform_pool.h"
 #include "program/machine/reach.h"
+#include "reddo/icon/reddo_icon.h"
+#include "reddo/icon/reddo_icons.h"
 #include "text/messages/messages.h"
+#include "window/bar_mark.h"
+#include "window/block.h"
+#include "window/controls.h"
+#include "window/faces.h"
+#include "window/glyphs.h"
+#include "window/hits.h"
+#include "window/icons.h"
+#include "window/lights.h"
+#include "window/pages.h"
+#include "window/path_icon.h"
 #include "window/side_menu.h"
+#include "window/tip.h"
+#include "window/window_ground.h"
+#include "window/window_hands.h"
 
-// the least time between two frames of a song that goes on, and the time between two looks at the sound
-#define FRAME_MS 33ULL
-#define MIXER_TALL 250
-#define MIXER_LEAST 130
-#define MIXER_MOST 900
-// the steps of a quarter note in the sequencer, and the percent of a step that a note lasts
-#define STEP_SIZE 4u
-#define STEP_LENGTH 90u
-// the first octave and the velocity of the keyboard
-#define PIANO_OCTAVE 4
-#define PIANO_VELOCITY 100u
-// the strips and the parts of a screen that a notch of the wheel goes
-#define WHEEL_STRIPS 2
-#define WHEEL_PART 8
+// the time and the distance of a double press, those of the main window of tab
+#define DOUBLE_CLICK_MS 500ULL
+#define CLICK_ADJACENT 4
+// the rectangles that the caption gives way to: the titles, the open menus and the row under them
+#define HIT_CLIENTS (MENUBAR_TITLES + MENUBAR_MENU_LEVELS + 1u)
 
-#define TOOLS 7u
-static const Tool s_tools[TOOLS] = {
-    {"music.cubase", "tool_slice", "music.layout.cubase", "layout-cubase", TOOL_TOP, 0, 0},
-    {"music.nuendo", "stage", "music.layout.nuendo", "layout-nuendo", TOOL_TOP, 0, 0},
-    {"music.reaper", "pipeline", "music.layout.reaper", "layout-reaper", TOOL_TOP, 0, 0},
-    {"music.mixer", "slider", "music.part.mixer", "show-mixer", TOOL_FOOTER, 0, 0},
-    {"music.sequencer", "grid", "music.part.sequencer", "show-sequencer", TOOL_FOOTER, 0, 0},
-    {"music.keyboard", "runs", "music.part.keyboard", "show-keyboard", TOOL_FOOTER, 0, 0},
-    {"music.transport", "play", "music.part.transport", "show-transport", TOOL_FOOTER, 0, 0},
-};
+static StudioWindow s_window;
 
-static int tool_lit(unsigned int tool)
+StudioWindow *studio_window(void)
 {
-    return studio_command_lit(s_tools[tool].command);
+    return &s_window;
 }
 
-static int item_off(const CommandLineItem *item)
+void studio_said(const char *id, const char *text, int failed)
 {
-    return studio_command_off(item->command);
+    VerbaLinea line = mmgr_line_over(s_window.said, EMBED_SIZEOF(s_window.said));
+    mmgr_line_put(&line, command_line_message(id));
+    if (text != EMBED_NULL)
+    {
+        mmgr_line_ch(&line, ' ');
+        mmgr_line_put(&line, text);
+    }
+    (void)mmgr_line_finish(&line);
+    s_window.said_failed = failed;
+    s_window.owed = 1;
 }
 
-static int item_checked(const CommandLineItem *item)
+// `text` on the errors of the terminal, as the window is not there to say it
+static int window_refused(const char *text)
 {
-    return studio_command_lit(item->command);
+    char out[ERR_MSG_MAX_LEN];
+    VerbaLinea line = mmgr_line_over(out, EMBED_SIZEOF(out));
+    mmgr_line_put(&line, text);
+    mmgr_line_ch(&line, '\n');
+    const embed_word length = mmgr_line_finish(&line);
+    EMBED_CALL(query_errors_internal.terminal_write, QueryErrorsCtx, .errors = 1, .text = out, .length = length);
+    return 0;
+}
+
+void studio_woken(void)
+{
+    if ((s_window.system != EMBED_NULL) &&
+        (EMBED_CALL(embed_atomic_word_table.load, EmbedAtomicWordLoadCfg, .word = &s_window.ended) == 0u))
+    {
+        EMBED_CALL(system_table.wake, SystemCfg, .system = s_window.system);
+    }
+}
+
+void studio_window_closed(void)
+{
+    s_window.closes = 1;
+    studio_woken();
+}
+
+// ---- the chrome ----
+
+static unsigned int chrome_hit(const Input *input)
+{
+    Rect client[HIT_CLIENTS];
+    ViewHits hits = {.client = client, .clients = studio_menus_clients(client)};
+    client[hits.clients] = s_window.frame.tool_row;
+    hits.clients += 1u;
+    EMBED_CALL(window_chrome.hits, WindowChromeCfg, .chrome_read = &s_window.chrome, .frame_read = &s_window.frame,
+               .hits = &hits, .mark = EMBED_CALL(window_bar_mark.rect, BarMarkCfg, .frame = &s_window.frame),
+               .time_ms = clock_milliseconds());
+    return EMBED_CALL(window_chrome.hit_of, WindowChromeCfg, .hits_read = &hits, .x = input->x, .y = input->y);
+}
+
+// the tool of the strip at the place of `input`: 1 with its place in `at`
+static int strip_hit(const Input *input, unsigned int *at)
+{
+    return EMBED_CALL(side_menu_frame.hit, SideMenuFrameCfg, .side_menu_read = &s_window.chrome.side_menu,
+                      .frame = &s_window.frame, .x = input->x, .y = input->y, .at_pointer = at) &&
+           (*at < STUDIO_TOOLS);
+}
+
+static void tip_cleared(void)
+{
+    s_window.owed = EMBED_CALL(tip_pointer.point, TipPointCfg, .label = EMBED_NULL, .time_ms = clock_milliseconds()) ||
+                    s_window.owed;
+}
+
+// the parts laid out for a size and the scale of the system. A size that the block refuses keeps the one before
+static int chrome_sized(unsigned int width, unsigned int height, int scale)
+{
+    if ((!EMBED_CALL(frame_buffer_framebuffer.ready, FramebufferCfg) &&
+         !EMBED_CALL(block_framebuffer.init, BlockFramebufferCfg, .width = width, .height = height)) ||
+        !EMBED_CALL(frame_buffer_framebuffer.fits, FramebufferCfg, .width = width, .height = height) ||
+        !EMBED_CALL(window_chrome.taken, WindowChromeCfg, .chrome = &s_window.chrome, .width = width, .height = height))
+    {
+        return 0;
+    }
+    studio_menus_shut();
+    (void)EMBED_CALL(block_framebuffer.fit, BlockFramebufferCfg, .width = width, .height = height);
+    (void)EMBED_CALL(
+        window_chrome.resized, WindowChromeCfg, .chrome = &s_window.chrome, .frame = &s_window.frame,
+        .ground = EMBED_CALL(frame_buffer_framebuffer.raster, FramebufferCfg, .at = FRAMEBUFFER_BACKGROUND),
+        .ground_next = EMBED_CALL(frame_buffer_framebuffer.raster, FramebufferCfg, .at = FRAMEBUFFER_BACKGROUND_NEXT),
+        .palette = s_window.palette, .menubar = &s_window.menubar, .width = width, .height = height,
+        .scale = (scale > 0) ? scale : SCALE_ONE, .time_ms = clock_milliseconds());
+    (void)EMBED_CALL(window_chrome.claim, WindowChromeCfg, .chrome = &s_window.chrome, .frame = &s_window.frame,
+                     .palette = s_window.palette, .menubar = &s_window.menubar, .on = 1,
+                     .time_ms = clock_milliseconds());
+    studio_menus_laid();
+    s_window.owed = 1;
+    return 1;
+}
+
+void studio_remade(int row)
+{
+    // a tip has the texts of the catalog before
+    tip_cleared();
+    s_window.frame.tool_row_shown = row;
+    if (s_window.frame.width != 0u)
+    {
+        (void)chrome_sized(s_window.frame.width, s_window.frame.height, s_window.frame.scale);
+    }
+}
+
+static void chrome_ticked(void)
+{
+    if (s_window.frame.width == 0u)
+    {
+        return;
+    }
+    const unsigned long long now_ms = clock_milliseconds();
+    studio_menus_ticked();
+    s_window.owed =
+        EMBED_CALL(window_chrome_ground_table.shown, WindowChromeCfg, .chrome = &s_window.chrome) || s_window.owed;
+    const unsigned int bits =
+        EMBED_CALL(window_chrome.tick, WindowChromeCfg, .chrome = &s_window.chrome, .frame = &s_window.frame,
+                   .palette = s_window.palette, .menubar = &s_window.menubar, .buttons_more_read = EMBED_NULL,
+                   .menu_open = menus_levels() > 0u, .time_ms = now_ms);
+    s_window.owed = ((bits & WINDOW_CHROME_OWED) != 0u) || s_window.owed;
+    s_window.owed = EMBED_CALL(tip_time.tick, TipCfg, .time_ms = now_ms) || s_window.owed;
+}
+
+// the tools with their part or their layout on show have their light
+static void strip_lit(void)
+{
+    SideMenu *const strip = &s_window.chrome.side_menu;
+    strip->panes->collapsed = 0;
+    strip->panes->displayed = SIDE_MENU_NONE;
+    strip->panes->foot = SIDE_MENU_NONE;
+    strip->panes->right = SIDE_MENU_NONE;
+    strip->window_lit = 0u;
+    for (unsigned int at = 0u; at < STUDIO_TOOLS; at += 1u)
+    {
+        strip->window_lit |= studio_command_lit(g_studio_tools[at].command) ? (1u << at) : 0u;
+    }
 }
 
 static const char *title_read(void)
@@ -69,412 +200,574 @@ static const char *title_read(void)
     return s_title;
 }
 
-// the layout `which` in place of the one on show
-static int laid(Studio *at, unsigned int which)
+static void window_drawn(void)
 {
-    StudioLayout next;
-    at->wanted = STUDIO_LAYOUTS;
-    if (!studio_layout_read(which, &next))
+    const unsigned long long now_ms = clock_milliseconds();
+    s_window.owed = 0;
+    s_window.chrome.covered = s_window.frame.editor;
+    (void)EMBED_CALL(window_chrome.ground, WindowChromeCfg, .chrome = &s_window.chrome, .frame_read = &s_window.frame,
+                     .palette = s_window.palette, .raster = s_window.raster, .time_ms = now_ms);
+    EMBED_CALL(window_chrome.panes, WindowChromeCfg, .chrome = &s_window.chrome, .frame_read = &s_window.frame,
+               .palette = s_window.palette, .raster = s_window.raster, .time_ms = now_ms);
+    strip_lit();
+    const WindowStatus status = {.path = "",
+                                 .indent_tabs = -1,
+                                 .notice = (s_window.said[0] != '\0') ? s_window.said : EMBED_NULL,
+                                 .notice_failed = s_window.said_failed,
+                                 .notice_alone = 1};
+    EMBED_CALL(window_chrome.parts, WindowChromeCfg, .chrome = &s_window.chrome, .frame_read = &s_window.frame,
+               .palette = s_window.palette, .raster = s_window.raster, .title = title_read(), .top_tools = EMBED_NULL,
+               .marked = TOP_MENU_TOOL_NONE, .focused = 1, .status = &status, .time_ms = now_ms);
+    EMBED_CALL(window_menubar_glyphs_frame.titles_draw, WindowMenubarGlyphsFrameCfg, .menubar_read = &s_window.menubar,
+               .raster = s_window.raster, .palette = s_window.palette, .frame = &s_window.frame);
+    EMBED_CALL(window_work.draw, WorkCfg, .work_read = &s_window.work, .frame = &s_window.frame,
+               .raster = s_window.raster, .palette = s_window.palette);
+    // the open menus go over every part, and the tip over them
+    EMBED_CALL(window_menubar_glyphs_frame.menus_draw, WindowMenubarGlyphsFrameCfg, .menubar_read = &s_window.menubar,
+               .raster = s_window.raster, .palette = s_window.palette, .frame = &s_window.frame);
+    // the frame's size is pixels, well inside an int
+    const Rect whole = {0, 0, (int)s_window.frame.width, (int)s_window.frame.height};
+    EMBED_CALL(tip_raster.draw, TipRasterCfg, .raster = s_window.raster, .palette = s_window.palette, .bounds = whole,
+               .scale = s_window.frame.scale);
+    reddo_raster_sent(&(ReddoSentCfg){.system = s_window.system,
+                                      .raster = s_window.raster,
+                                      .kept = &s_window.kept,
+                                      .part = whole,
+                                      .border_active = STUDIO_BORDER_ACTIVE,
+                                      .border_inactive = s_window.palette->line});
+}
+
+// ---- the frame ----
+
+static int door_run(const char *command, const char *const *words, unsigned int count)
+{
+    s_window.owed = 1;
+    return studio_command_ran(command, words, count, 0);
+}
+
+static unsigned long long sooner(unsigned long long one, unsigned long long other)
+{
+    return ((other != 0ULL) && ((one == 0ULL) || (other < one))) ? other : one;
+}
+
+static void window_paced(void)
+{
+    if (s_window.chrome.autohide_moving || s_window.chrome.buttons_moving)
+    {
+        reddo_pace_given(REDDO_PACER_REFRESH);
+        return;
+    }
+    const unsigned long long now_ms = clock_milliseconds();
+    unsigned long long deadlines[WINDOW_CHROME_WAKES];
+    EMBED_CALL(window_chrome.deadlines, WindowChromeCfg, .chrome_read = &s_window.chrome,
+               .buttons_more_read = EMBED_NULL, .deadlines_out = deadlines, .time_ms = now_ms);
+    unsigned long long next_ms = sooner(EMBED_CALL(window_tip_read.deadline_ms, TipCfg), menus_rest_due());
+    next_ms = sooner(next_ms, window_hands.due_ms());
+    next_ms = sooner(next_ms, s_window.step_due_ms);
+    for (unsigned int at = 0u; at < WINDOW_CHROME_WAKES; at += 1u)
+    {
+        next_ms = sooner(next_ms, deadlines[at]);
+    }
+    reddo_pace_given(reddo_pace_until(next_ms, now_ms));
+}
+
+static void window_framed(void)
+{
+    // The frame of the last input of a command takes the commands that wait. A press must land where the pointer goes,
+    // and thus they wait for the end of its glide too
+    if (!reddo_drive_waits() && (window_hands.due_ms() == 0ULL))
+    {
+        (void)reach_take(&(ReachCfg){.run = door_run});
+    }
+    s_window.step_due_ms = studio_stepped(clock_milliseconds());
+    chrome_ticked();
+    if (s_window.owed && (s_window.frame.width != 0u) && (s_window.raster != EMBED_NULL) &&
+        (s_window.raster->pixels != EMBED_NULL))
+    {
+        window_drawn();
+    }
+    studio_piano_framed();
+    // the keyboard closes before the window that it is over
+    if (s_window.closes && (s_window.system != EMBED_NULL) && studio_piano_ended())
+    {
+        s_window.closes = 0;
+        EMBED_CALL(system_table.close, SystemCfg, .system = s_window.system);
+        return;
+    }
+    window_paced();
+}
+
+// ---- the pointer ----
+
+static void pointer_placed(const Input *input)
+{
+    Pointer *const pointer = &s_window.pointer;
+    const int off = input->type == INPUT_LEFT;
+    unsigned int shape = pointer->shape;
+    // a drag keeps the shape that it began with
+    if (!off && (studio()->held == STUDIO_NONE))
+    {
+        unsigned int at = 0u;
+        shape = studio_menus_holds(input)
+                    ? POINTER_ARROW
+                    : EMBED_CALL(window_chrome.pointer_shape, WindowChromeCfg, .hit = chrome_hit(input));
+        shape = (shape == POINTER_SHAPES) ? (strip_hit(input, &at) ? POINTER_HAND : studio_shape(input->x, input->y))
+                                          : shape;
+    }
+    (void)EMBED_CALL(pointer_place_table.place, PointerPlaceCfg, .pointer = pointer, .x = off ? pointer->x : input->x,
+                     .y = off ? pointer->y : input->y, .shape = shape, .shown = !off);
+}
+
+void studio_pointer_sent(void)
+{
+    const System *floating = EMBED_NULL;
+    Pointer *const over = studio_piano_pointed(&floating);
+    Pointer *const pointer = (over != EMBED_NULL) ? over : &s_window.pointer;
+    const System *const system = (over != EMBED_NULL) ? floating : s_window.system;
+    const int scale = s_window.frame.scale;
+    const Rect part = EMBED_CALL(window_pointer_read.rect, PointerReadCfg, .pointer_read = pointer, .scale = scale);
+    if (!pointer->shown || (part.width <= 0) || (part.height <= 0))
+    {
+        if (s_window.shown_sent)
+        {
+            EMBED_CALL(window_system_pointer.put, SystemPointerCfg, .at = 0u, .system_read = system, .shown = 0);
+            s_window.shown_sent = 0;
+        }
+        return;
+    }
+    const Color *const picture = EMBED_CALL(pointer_raster.picture, PointerRasterCfg, .pointer = pointer,
+                                            .palette = s_window.palette, .scale = scale);
+    const int pictured = s_window.shown_sent && (s_window.pointer_sent == pointer) &&
+                         (s_window.shape_sent == pointer->shape) && (s_window.bakes_sent == pointer->sheet.bakes) &&
+                         (s_window.scale_sent == scale);
+    // the sides of a picture are a few dozen pixels
+    EMBED_CALL(window_system_pointer.put, SystemPointerCfg, .at = 0u, .system_read = system,
+               .picture = pictured ? EMBED_NULL : picture, .width = (unsigned int)part.width,
+               .height = (unsigned int)part.height, .x = part.x, .y = part.y, .shown = 1);
+    s_window.pointer_sent = pointer;
+    s_window.shape_sent = pointer->shape;
+    s_window.bakes_sent = pointer->sheet.bakes;
+    s_window.scale_sent = scale;
+    s_window.shown_sent = 1;
+}
+
+// the tip of a tool of the strip: the label of its command with its keys
+static void tip_pointed(const Input *input)
+{
+    unsigned int at = 0u;
+    CommandLineItem item;
+    if ((menus_levels() != 0u) || !strip_hit(input, &at) ||
+        !menus_named(&(MenusCfg){.name = g_studio_tools[at].command, .item = &item}))
+    {
+        tip_cleared();
+        return;
+    }
+    const Rect anchor = EMBED_CALL(window_side_menu.button, SideMenuCfg, .side_menu_read = &s_window.chrome.side_menu,
+                                   .frame = &s_window.frame, .at = at);
+    s_window.owed = EMBED_CALL(tip_pointer.point, TipPointCfg, .label = item.label, .keys = item.keys, .anchor = anchor,
+                               .beside = 1, .time_ms = clock_milliseconds()) ||
+                    s_window.owed;
+}
+
+static void chrome_moved(const Input *input)
+{
+    const Rect mark = EMBED_CALL(window_bar_mark.rect, BarMarkCfg, .frame = &s_window.frame);
+    const unsigned int bits =
+        EMBED_CALL(window_chrome.move, WindowChromeCfg, .chrome = &s_window.chrome, .frame = &s_window.frame,
+                   .palette = s_window.palette, .menubar = &s_window.menubar, .menu_open = menus_levels() > 0u,
+                   .mark = mark, .x = input->x, .y = input->y, .time_ms = clock_milliseconds());
+    s_window.owed = (bits != 0u) || s_window.owed;
+    tip_pointed(input);
+    studio_menus_moved(input);
+}
+
+// a press where the chrome takes it: a control, the caption, a border, or a tool of the strip
+static int chrome_pressed(const Input *input)
+{
+    const unsigned int hit = chrome_hit(input);
+    (void)EMBED_CALL(window_chrome.press, WindowChromeCfg, .chrome = &s_window.chrome, .frame_read = &s_window.frame,
+                     .hit = hit, .x = input->x, .y = input->y, .time_ms = clock_milliseconds());
+    unsigned int at = 0u;
+    if (hit != HIT_CLIENT)
+    {
+        return 1;
+    }
+    if ((input->button != BUTTON_LEFT) || !strip_hit(input, &at))
     {
         return 0;
     }
-    // a key of the computer that is down has another note in the next layout
-    studio_keys_up(at, 1);
-    at->layout = next;
-    at->which = which;
-    at->tall = next.tall;
-    reddo_shell_remade(next.row);
-    reddo_float_owed();
+    // the tools are fewer than an int counts
+    EMBED_CALL(window_chrome.tool_press, WindowChromeCfg, .chrome = &s_window.chrome, .frame_read = &s_window.frame,
+               .at = (int)at, .time_ms = clock_milliseconds());
+    (void)studio_command_ran(g_studio_tools[at].command, EMBED_NULL, 0u, 1);
     return 1;
 }
 
-// the song and its view at the time `now_ms`, and the time of the next step, or 0
-static unsigned long long song_stepped(ReddoShell *shell, unsigned long long now_ms)
+static void chrome_released(const Input *input)
 {
-    Studio *const at = studio();
-    if (at->state[0] != '\0')
+    const unsigned int pressed = s_window.chrome.pressed;
+    s_window.chrome.pressed = (input->button != BUTTON_RIGHT) ? HIT_CLIENT : pressed;
+    EMBED_CALL(window_chrome.release, WindowChromeCfg, .chrome = &s_window.chrome, .frame_read = &s_window.frame,
+               .buttons_more = EMBED_NULL, .time_ms = clock_milliseconds());
+    // a control pressed and let go over itself acts
+    if ((input->button != BUTTON_RIGHT) && (pressed != HIT_CLIENT) && (chrome_hit(input) == pressed))
     {
-        reach_held_answer(&(ReachCfg){.done = 1, .text = at->state});
-        at->state[0] = '\0';
+        const unsigned int act =
+            (pressed == HIT_MINIMIZE) ? ACT_MINIMIZE : ((pressed == HIT_MAXIMIZE) ? ACT_MAXIMIZE : ACT_CLOSE);
+        EMBED_CALL(system_table.act, SystemCfg, .system = s_window.system, .act = act);
     }
-    studio_picked();
-    (void)studio_record_watched(at);
-    if (at->wanted < STUDIO_LAYOUTS)
-    {
-        const unsigned int which = at->wanted;
-        if (laid(at, which))
-        {
-            // a setting is on or not there, and thus each layout has its own one
-            for (unsigned int each = 0u; each < STUDIO_LAYOUTS; each += 1u)
-            {
-                EMBED_CALL(saved_setting.save, SavedSettingCfg, .key = s_tools[each].name,
-                           .value = (each == which) ? "true" : EMBED_NULL);
-            }
-        }
-    }
-    MusicSession *const session = &at->session;
-    if (session->sounds == 0u)
-    {
-        return 0ULL;
-    }
-    const embed_u32 rolled = session->rolls;
-    const embed_u32 answer = session_watched(session);
-    if (answer != PROJECT_READ)
-    {
-        reddo_shell_said("music.render.no-output", EMBED_NULL, 1);
-    }
-    const Rect events = at->places.events;
-    const embed_u64 place = session_place(session);
-    const embed_u64 end = at->from + ((embed_u64)((events.width > 0) ? events.width : 1) * at->zoom);
-    if (at->follows && (rolled != 0u) && (at->held == STUDIO_NONE) && ((place < at->from) || (place >= end)))
-    {
-        // a page on, with a small part of the page before the line
-        const embed_u64 before = (end - at->from) / 16ULL;
-        at->from = (place > before) ? (place - before) : 0ULL;
-        shell->owed = 1;
-    }
-    // a window that has not shown a song yet has no zoom
-    const embed_u64 zoom = (at->zoom != 0ULL) ? at->zoom : 1ULL;
-    const int line = events.x + (int)((place - ((place > at->from) ? at->from : place)) / zoom);
-    // the line and the time of the transport, which has tenths of a second
-    const embed_u32 tenth = (embed_u32)(place * 10ULL / SYNTH_RATE);
-    shell->owed = studio_steps_played(at) || (session->rolls != rolled) ||
-                  ((rolled != 0u) && ((line != at->cursor) || (tenth != at->tenths))) || shell->owed;
-    at->tenths = tenth;
-    return (session->sounds != 0u) ? (now_ms + FRAME_MS) : 0ULL;
-}
-
-static unsigned long long stepped(ReddoShell *shell, unsigned long long now_ms)
-{
-    const unsigned long long next = studio_macro_stepped(studio(), now_ms);
-    const unsigned long long song = song_stepped(shell, now_ms);
-    return ((next == 0ULL) || ((song != 0ULL) && (song < next))) ? song : next;
 }
 
 // ---- the inputs ----
 
-// the value of the drag at the place of the pointer
-static void held_moved(Studio *at, const Input *input)
+// the presses in a row, as those of reddo count
+static void clicks_counted(const Input *input)
 {
-    MusicSession *const session = &at->session;
-    const Rect ruler = at->places.ruler;
-    const int scale = reddo_shell()->frame.scale;
-    switch (at->held)
-    {
-    case SPOT_FADER:
-        session_turned(session, PLAY_TURN_LEVEL, at->held_at,
-                       studio_level(studio_fader_read(at, at->held_rect, input->y + at->held_from)));
-        studio_level_noted(at, at->held_at);
-        break;
-    case SPOT_PAN: {
-        const int half = (at->held_rect.width > 1) ? (at->held_rect.width / 2) : 1;
-        const int pan = ((input->x - at->held_rect.x - half) * MIX_PAN_RIGHT) / half;
-        session_turned(session, PLAY_TURN_PAN, at->held_at,
-                       (pan > MIX_PAN_RIGHT) ? MIX_PAN_RIGHT : ((pan < -MIX_PAN_RIGHT) ? -MIX_PAN_RIGHT : pan));
-        studio_pan_noted(at, at->held_at);
-        break;
-    }
-    case SPOT_RULER:
-    case SPOT_EVENTS: {
-        const int away = (input->x > ruler.x) ? (input->x - ruler.x) : 0;
-        at->held_place = at->from + ((embed_u64)away * at->zoom);
-        // a song that plays jumps at the release alone, as each jump opens the output again
-        (void)((session->rolls == 0u) && (session_located(session, at->held_place) == PROJECT_READ));
-        break;
-    }
-    case SPOT_SPLIT: {
-        const int tall = at->held_from + (((at->held_y - input->y) * SCALE_ONE) / ((scale > 0) ? scale : SCALE_ONE));
-        at->mixer_tall = (tall < MIXER_LEAST) ? MIXER_LEAST : ((tall > MIXER_MOST) ? MIXER_MOST : tall);
-        break;
-    }
-    case SPOT_STEPS:
-        studio_steps_moved(at, input);
-        break;
-    default:
-        break;
-    }
-    reddo_shell()->owed = 1;
+    const unsigned long long now_ms = clock_milliseconds();
+    const int across = input->x - s_window.clicked_x;
+    const int down = input->y - s_window.clicked_y;
+    const int adjacent = (across <= CLICK_ADJACENT) && (across >= -CLICK_ADJACENT) && (down <= CLICK_ADJACENT) &&
+                         (down >= -CLICK_ADJACENT);
+    const int again = adjacent && (input->button == s_window.clicked_button) && (now_ms <= s_window.click_deadline_ms);
+    s_window.clicks = again ? (s_window.clicks + 1u) : 1u;
+    s_window.clicked_button = input->button;
+    s_window.clicked_x = input->x;
+    s_window.clicked_y = input->y;
+    s_window.click_deadline_ms = now_ms + DOUBLE_CLICK_MS;
 }
 
-// the click that sets a control back to its start: a second click, or Ctrl with a click as in Cubase
-static int resets(const ReddoShell *shell, const Input *input)
+// a press that neither a menu nor the chrome takes goes to the view of the studio
+static void view_pressed(const Input *input)
 {
-    return (shell->clicks > 1u) || ((input->mods & MOD_CONTROL) != 0u);
+    const unsigned int index = EMBED_CALL(window_work.hit, WorkCfg, .work_read = &s_window.work,
+                                          .frame = &s_window.frame, .x = input->x, .y = input->y);
+    if (input->button == BUTTON_LEFT)
+    {
+        // the toolbar has a row of its own over the work, and its buttons are spots of the view too
+        const int row = index == WORK_OUTSIDE;
+        (void)EMBED_CALL(window_work.press, WorkCfg, .work = &s_window.work, .frame = &s_window.frame,
+                         .index = row ? studio_spot_index(input->x, input->y) : index, .x = input->x, .y = input->y,
+                         .mods = input->mods, .clicks = s_window.clicks);
+    }
 }
 
-static void track_pressed(Studio *at, embed_u32 channel)
+// A key goes to an open menu first, then to the keys that play notes, and then to the command that has it
+static void key_given(const Input *input)
 {
-    at->channel = channel;
-    studio_keys_given(at);
-    studio_noted(at, "select-track", &(embed_i64){channel}, 1u);
+    tip_cleared();
+    if ((menus_levels() != 0u) && studio_menus_keyed(input->name))
+    {
+        return;
+    }
+    if (EMBED_CALL(window_work.key, WorkCfg, .work = &s_window.work, .frame = &s_window.frame, .name = input->name) ==
+        (int)WORK_PASSED)
+    {
+        (void)studio_menus_keyed(input->name);
+    }
 }
 
-static void pressed(ReddoShell *shell, Studio *at, const Input *input)
+void studio_input(const Input *input)
 {
-    const StudioSpot *const found = studio_spot_at(&at->spots, input->x, input->y);
-    if ((found == EMBED_NULL) || (input->button != BUTTON_LEFT))
+    // The system can give the focus while it makes the window. A leave of the system does not take away a pointer that
+    // the door drives
+    if ((s_window.system == EMBED_NULL) || ((input->type == INPUT_LEFT) && window_hands.state()->own))
     {
         return;
     }
-    const StudioSpot spot = *found;
-    MusicSession *const session = &at->session;
-    at->held = STUDIO_NONE;
-    at->held_at = spot.at;
-    at->held_rect = spot.rect;
-    at->held_x = input->x;
-    at->held_y = input->y;
-    at->held_from = 0;
-    switch (spot.kind)
+    const int held = studio()->held != STUDIO_NONE;
+    if (input->type <= INPUT_WHEEL)
     {
-    case SPOT_COMMAND:
-        (void)studio_command_ran(spot.command, EMBED_NULL, 0u, 1);
-        return;
-    case SPOT_TRACK:
-        track_pressed(at, spot.at);
-        return;
-    case SPOT_MUTE:
-    case SPOT_SOLO: {
-        const int mute = spot.kind == SPOT_MUTE;
-        const embed_u32 on = mute ? session->channel[spot.at].muted : session->channel[spot.at].soloed;
-        session_turned(session, mute ? PLAY_TURN_MUTE : PLAY_TURN_SOLO, spot.at, (on != 0u) ? 0 : 1);
-        studio_switch_noted(at, mute ? "mute" : "solo", spot.at, on == 0u);
-        return;
+        pointer_placed(input);
+        studio_pointer_sent();
     }
-    case SPOT_FADER:
-    case SPOT_PAN:
-        if (resets(shell, input))
-        {
-            session_turned(session, (spot.kind == SPOT_FADER) ? PLAY_TURN_LEVEL : PLAY_TURN_PAN, spot.at, 0);
-            if (spot.kind == SPOT_FADER)
-            {
-                studio_level_noted(at, spot.at);
-            }
-            else
-            {
-                studio_pan_noted(at, spot.at);
-            }
-            return;
-        }
-        break;
-    case SPOT_EVENTS: {
-        const int row = ((input->y - at->places.events.y) + at->down) / reddo_shell_paged(at->tall);
-        if ((row >= 0) && ((unsigned int)row < at->tracks))
-        {
-            track_pressed(at, at->track[row].channel);
-        }
-        break;
-    }
-    case SPOT_RULER:
-        // Ctrl and Alt with a click are the left and the right locator, as in Cubase
-        if ((input->mods & (MOD_CONTROL | MOD_ALT)) != 0u)
-        {
-            const int ends = (input->mods & MOD_CONTROL) == 0u;
-            const embed_u64 place = at->from + ((embed_u64)(input->x - spot.rect.x) * at->zoom);
-            at->locator[ends ? STUDIO_RIGHT : STUDIO_LEFT] = place;
-            studio_noted(at, ends ? "right-locator-frame" : "left-locator-frame", &(embed_i64){(embed_i64)place}, 1u);
-            (void)studio_cycled(at);
-            shell->owed = 1;
-            return;
-        }
-        break;
-    case SPOT_SPLIT:
-        at->held_from = at->mixer_tall;
-        break;
-    case SPOT_STEPS:
-        studio_steps_pressed(at, input);
-        break;
-    default:
-        break;
-    }
-    at->held = spot.kind;
-    shell->holds = 1;
-    held_moved(at, input);
-}
-
-static void released(ReddoShell *shell, Studio *at)
-{
-    if ((at->held == SPOT_RULER) || (at->held == SPOT_EVENTS))
-    {
-        (void)((at->session.rolls != 0u) && session_located(&at->session, at->held_place));
-        studio_place_noted(at);
-    }
-    if (at->held == SPOT_STEPS)
-    {
-        studio_steps_released(at);
-    }
-    at->held = STUDIO_NONE;
-    shell->holds = 0;
-    shell->owed = 1;
-}
-
-// The wheel over the mixer goes through its strips. Over the tracks it does what the layout says. It zooms in time in
-// REAPER, and it scrolls the tracks in Cubase. With Ctrl it does the other of the two
-static void wheeled(Studio *at, const Input *input)
-{
-    const Rect events = at->places.events;
-    if (reddo_shell_holds(at->places.mixer, input->x, input->y))
-    {
-        if (at->steps.shown)
-        {
-            studio_steps_wheeled(at, input);
-            return;
-        }
-        const int strips = (int)at->strips + (input->rows * WHEEL_STRIPS);
-        at->strips = (strips > 0) ? (unsigned int)strips : 0u;
-        return;
-    }
-    const int control = (input->mods & MOD_CONTROL) != 0u;
-    const int shift = (input->mods & MOD_SHIFT) != 0u;
-    const int alt = (input->mods & MOD_ALT) != 0u;
-    const int zooms = (at->layout.zooms != 0) ? (!control && !alt) : (control && !shift);
-    const int talls = (at->layout.zooms != 0) ? (control && !alt) : (control && shift);
-    const int across = (at->layout.zooms != 0) ? (alt && !control) : (shift && !control);
-    const int notches = (input->rows < 0) ? -1 : 1;
-    if (zooms)
-    {
-        const int x = (input->x > events.x) ? (input->x - events.x) : 0;
-        studio_zoomed(at, (notches < 0) ? ((at->zoom * 4ULL) / 5ULL) : (((at->zoom * 5ULL) + 3ULL) / 4ULL), x);
-        return;
-    }
-    if (talls)
-    {
-        (void)studio_command_ran((notches < 0) ? "zoom-in-tracks" : "zoom-out-tracks", EMBED_NULL, 0u, 0);
-        return;
-    }
-    if (across)
-    {
-        const embed_u64 step = ((embed_u64)((events.width > 0) ? events.width : 1) * at->zoom) / WHEEL_PART;
-        at->from = (notches > 0) ? (at->from + step) : ((at->from > step) ? (at->from - step) : 0ULL);
-        return;
-    }
-    at->down += notches * reddo_shell_paged(at->tall);
-}
-
-static unsigned int shape_read(const Studio *at, const Input *input)
-{
-    const StudioSpot *const spot = studio_spot_at(&at->spots, input->x, input->y);
-    if (spot == EMBED_NULL)
-    {
-        return POINTER_ARROW;
-    }
-    return (spot->kind == SPOT_SPLIT) ? POINTER_RESIZE_NS
-                                      : ((spot->kind == SPOT_COMMAND) ? POINTER_HAND : POINTER_ARROW);
-}
-
-static void input_given(ReddoShell *shell, const Input *input)
-{
-    Studio *const at = studio();
     switch (input->type)
     {
-    case INPUT_MOVED:
-        if (shell->holds)
-        {
-            held_moved(at, input);
-        }
-        shell->shape = shape_read(at, input);
-        break;
     case INPUT_DOWN:
-        pressed(shell, at, input);
+        tip_cleared();
+        clicks_counted(input);
+        if (held || !(studio_menus_pressed(input) || chrome_pressed(input)))
+        {
+            view_pressed(input);
+        }
+        s_window.owed = 1;
         break;
     case INPUT_UP:
-        released(shell, at);
+        chrome_released(input);
+        EMBED_CALL(window_work.released, WorkCfg, .work = &s_window.work, .frame = &s_window.frame, .x = input->x,
+                   .y = input->y);
+        s_window.owed = 1;
+        break;
+    case INPUT_MOVED:
+        if (held)
+        {
+            (void)EMBED_CALL(window_work.moved, WorkCfg, .work = &s_window.work, .frame = &s_window.frame,
+                             .x = input->x, .y = input->y, .mods = input->mods);
+            break;
+        }
+        chrome_moved(input);
+        break;
+    case INPUT_LEFT:
+        tip_cleared();
+        EMBED_CALL(window_chrome.leave, WindowChromeCfg, .chrome = &s_window.chrome, .frame_read = &s_window.frame,
+                   .time_ms = clock_milliseconds());
+        s_window.owed = 1;
         break;
     case INPUT_WHEEL:
-        if (at->session.read != 0u)
+        if (!studio_menus_wheeled(input))
         {
-            wheeled(at, input);
-            shell->owed = 1;
+            (void)EMBED_CALL(window_work.wheel, WorkCfg, .work = &s_window.work, .frame = &s_window.frame,
+                             .x = input->x, .y = input->y, .rows = input->rows, .mods = input->mods);
         }
         break;
-    case INPUT_KEY_PRESSED:
-    case INPUT_KEY_RELEASED: {
-        const int down = input->type == INPUT_KEY_PRESSED;
-        const embed_u32 key = at->piano.shown ? studio_piano_key(at, input->name) : STUDIO_NONE;
-        if ((key != STUDIO_NONE) && !(down && (input->repeat != 0)) && ((input->mods & (MOD_CONTROL | MOD_ALT)) == 0u))
-        {
-            studio_struck(at, key, down);
-        }
-        break;
-    }
-    case INPUT_BLUR:
-        // A window with no focus gets no release of a key. The keyboard takes the focus at a press, and that key stays
-        studio_keys_up(at, 0);
+    case INPUT_KEY:
+        key_given(input);
         break;
     default:
+        studio_key_held(input);
         break;
     }
+    window_framed();
 }
 
-// A key that plays a note runs no command. In the layout of Cubase the keyboard keeps each letter and each digit
-static int key_kept(ReddoShell *shell, const Input *input)
+static void event_input(const EachInputCfg *args)
 {
-    (void)shell;
-    const Studio *const at = studio();
-    if (!at->piano.shown)
+    studio_input(args->input);
+}
+
+static void event_woken(void *context)
+{
+    (void)context;
+    window_framed();
+    window_hands.glide();
+    Input driven;
+    while (reddo_drive_next(&driven))
+    {
+        if (studio_piano_driven(&driven))
+        {
+            // the pointer of this window shows the place over the keyboard too
+            pointer_placed(&driven);
+            studio_pointer_sent();
+            window_framed();
+        }
+        else
+        {
+            studio_input(&driven);
+        }
+    }
+    window_paced();
+}
+
+static void event_sized(const EachWidthHeightScaleCfg *args)
+{
+    (void)chrome_sized(args->width, args->height, args->scale);
+    // the window has no picture at its new size
+    reddo_kept_lost(&s_window.kept);
+    studio_pointer_sent();
+    window_framed();
+}
+
+static void event_closing(void *context)
+{
+    (void)context;
+    if (studio_leaves())
+    {
+        studio_window_closed();
+    }
+    s_window.owed = 1;
+}
+
+static unsigned int event_hit(const EachInputCfg *args)
+{
+    return chrome_hit(args->input);
+}
+
+static void event_displayed(const CallbackCfgEachDisplayedCfg *args)
+{
+    EMBED_CALL(window_chrome.shown, WindowChromeCfg, .chrome = &s_window.chrome, .on = args->displayed,
+               .time_ms = clock_milliseconds());
+    s_window.owed = 1;
+    window_framed();
+}
+
+static void motion_read(void)
+{
+    s_window.chrome.motion_system =
+        EMBED_CALL(window_system_position.motion_reduce, SystemPositionCfg, .system_read = s_window.system);
+    EMBED_CALL(window_chrome.motion, WindowChromeCfg, .chrome = &s_window.chrome, .frame = &s_window.frame,
+               .palette = s_window.palette, .menubar = &s_window.menubar, .time_ms = clock_milliseconds());
+    s_window.owed = 1;
+}
+
+static void event_motion(void *context)
+{
+    (void)context;
+    motion_read();
+    window_framed();
+}
+
+// ---- the open and the close ----
+
+static const SystemEvents s_events = {
+    .sized = event_sized,
+    .input = event_input,
+    .woken = event_woken,
+    .closing = event_closing,
+    .hit = event_hit,
+    .displayed = event_displayed,
+    .motion = event_motion,
+};
+
+static int chrome_begun(void)
+{
+    window_hands.begin();
+    EMBED_CALL(lights_table.display, LightsCfg, .width = s_window.monitor_width, .height = s_window.monitor_height);
+    s_window.raster = EMBED_CALL(frame_buffer_framebuffer.raster, FramebufferCfg, .at = 0u);
+    if (!EMBED_CALL(window_chrome.begin, WindowChromeCfg, .chrome = &s_window.chrome, .tools = g_studio_tools,
+                    .tools_count = STUDIO_TOOLS, .panes = &s_window.panes, .time_ms = clock_milliseconds()))
     {
         return 0;
     }
-    const int letter = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = input->name, .cap = STUDIO_NAME) == 1ULL;
-    return (studio_piano_key(at, input->name) != STUDIO_NONE) || ((at->layout.blocks != 0) && letter);
+    for (unsigned int at = 0u; at < STUDIO_TOOLS; at += 1u)
+    {
+        EMBED_CALL(window_side_menu.dock_set, SideMenuCfg, .side_menu = &s_window.chrome.side_menu, .at = at,
+                   .dock = TOOL_DOCK_OWN);
+    }
+    // the bar, the strip and the status bar stay on show
+    s_window.chrome.autohide_wanted = 0;
+    s_window.chrome.strip_edge = 0;
+    s_window.frame.single_view = 1;
+    s_window.frame.tool_row_shown = studio()->layout.row;
+    s_window.frame.top_menu_tools_count = 0u;
+    studio_menus_begun();
+    EMBED_CALL(window_tip.init, TipCfg);
+    EMBED_CALL(window_pointer.init, PointerCfg, .pointer = &s_window.pointer);
+    // no shape is POINTER_SHAPES. Thus the first send carries the picture
+    s_window.shape_sent = POINTER_SHAPES;
+    window_ground_waking(studio_woken);
+    return 1;
 }
 
-static const ReddoShellHooks s_hooks = {
-    .name = "music.window.name",
-    .tools = s_tools,
-    .tools_count = TOOLS,
-    .command = studio_command_ran,
-    .disabled = item_off,
-    .checked = item_checked,
-    .lit = tool_lit,
-    .title = title_read,
-    .drawn = studio_drawn,
-    .stepped = stepped,
-    .input = input_given,
-    .before = key_kept,
-    .leaves = studio_leaves,
-};
-
-// the layout of the settings, or the first one
-static unsigned int layout_saved(void)
+static int parts_taken(void)
 {
-    unsigned int which = 0u;
-    while ((which < STUDIO_LAYOUTS) && !EMBED_CALL(saved_setting.on, SavedSettingCfg, .key = s_tools[which].name))
+    EMBED_CALL(system_width.display_max, SystemWidthCfg, .width = &s_window.monitor_width,
+               .height = &s_window.monitor_height);
+    if (!EMBED_CALL(window_block_size.init, BlockSizeCfg, .pages = window_block_pages(),
+                    .width = s_window.monitor_width, .height = s_window.monitor_height))
     {
-        which += 1u;
+        return window_refused(command_line_message("window.block-not-there"));
     }
-    return (which < STUDIO_LAYOUTS) ? which : STUDIO_CUBASE;
+    char reason[ERR_MSG_MAX_LEN];
+    VerbaLinea why = mmgr_line_over(reason, EMBED_SIZEOF(reason));
+    if (!EMBED_CALL(window_glyphs.init, GlyphsCfg, .faces = window_glyph_faces(), .err_msg = &why))
+    {
+        (void)mmgr_line_finish(&why);
+        return window_refused(reason);
+    }
+    EMBED_CALL(window_icons.init, IconsCfg, .shapes = reddo_icons, .shapes_count = REDDO_ICONS_COUNT);
+    EMBED_CALL(palette_scheme.own_init, PaletteCfg, .own = &s_window.palette_own, .scheme = SCHEME_DARK);
+    s_window.palette = &s_window.palette_own.colors;
+    return chrome_begun() || window_refused(command_line_message("window.block-not-there"));
+}
+
+// the window opened over three quarters of the largest monitor, at its middle, with the view of the studio in its work
+static int system_opened(void)
+{
+    const unsigned int width = (s_window.monitor_width * 3u) / 4u;
+    const unsigned int height = (s_window.monitor_height * 3u) / 4u;
+    // a window inside a monitor has sides far below the range of an int
+    const WindowPosition place = {(int)((s_window.monitor_width - width) / 2u),
+                                  (int)((s_window.monitor_height - height) / 2u), width, height, 0};
+    char reason[ERR_MSG_MAX_LEN];
+    VerbaLinea why = mmgr_line_over(reason, EMBED_SIZEOF(reason));
+    EMBED_CALL(window_work.init, WorkCfg, .work = &s_window.work);
+    s_window.system = EMBED_CALL(system_position_title.open, SystemPositionTitleCfg, .place = &place,
+                                 .title = command_line_message("music.window.name"), .events = &s_events,
+                                 .context = &s_window, .err_msg = &why);
+    if (s_window.system == EMBED_NULL)
+    {
+        (void)mmgr_line_finish(&why);
+        return window_refused(reason);
+    }
+    motion_read();
+    // Windows gives the size while the window opens. The other systems give it with the first events
+    if ((s_window.frame.scale == 0) &&
+        !chrome_sized(width, height,
+                      EMBED_CALL(window_system_position.scale, SystemPositionCfg, .system_read = s_window.system)))
+    {
+        return window_refused(command_line_message("window.block-not-there"));
+    }
+    EMBED_CALL(window_work.open, WorkCfg, .work = &s_window.work, .table = studio_work_table(),
+               .frame = &s_window.frame);
+    return 1;
+}
+
+static int door_opened(void)
+{
+    char root[PATH_MAX_LEN] = "";
+    char reason[ERR_MSG_MAX_LEN];
+    VerbaLinea why = mmgr_line_over(reason, EMBED_SIZEOF(reason));
+    // the door finds a window by the whole path of its folder
+    (void)EMBED_CALL(query_capacity_path_internal.path_full, QueryCapacityPathCtx, .path = ".", .full = root,
+                     .capacity = EMBED_SIZEOF(root));
+    s_window.door = reach_open(&(ReachCfg){.root = root, .woken = studio_woken, .err_msg = &why});
+    if (!s_window.door)
+    {
+        (void)mmgr_line_finish(&why);
+        return window_refused(reason);
+    }
+    return 1;
+}
+
+// the icons of the program, which the system copies. The window goes on without them where the pool has no cell
+static void icon_given(void)
+{
+    Raster title;
+    Raster taskbar;
+    if (EMBED_CALL(path_icon.window, PathIconCfg, .icon = &s_reddo_icon, .title = &title, .taskbar = &taskbar,
+                   .owner = g_game_owner))
+    {
+        EMBED_CALL(system_title_icon.icon, SystemTitleIconCfg, .system = s_window.system, .title_icon = &title,
+                   .taskbar_icon = &taskbar);
+        g_platform_guard->buf_release(title.pixels, g_game_owner);
+    }
+}
+
+static void window_given(void)
+{
+    EMBED_CALL(embed_atomic_word_table.store, EmbedAtomicWordStoreCfg, .word = &s_window.ended, .value = 1u);
+    if (s_window.door)
+    {
+        reach_forget();
+        reach_close();
+    }
+    window_ground_waking(EMBED_NULL);
+    EMBED_CALL(window_chrome.end, WindowChromeCfg, .chrome = &s_window.chrome, .time_ms = clock_milliseconds());
+    reddo_kept_released(&s_window.kept);
+    EMBED_CALL(framebuffer_rings.free, FramebufferRingsCfg);
+    if (s_window.system != EMBED_NULL)
+    {
+        (void)studio_piano_ended();
+        // the surface of the pointer closes before the window that it is over
+        EMBED_CALL(window_system_pointer.close, SystemPointerCfg, .shown = 0);
+        EMBED_CALL(system_table.free, SystemCfg, .system = s_window.system);
+        s_window.system = EMBED_NULL;
+    }
+    EMBED_CALL(window_glyphs.free, GlyphsCfg);
+    EMBED_CALL(window_block_size.free, BlockSizeCfg);
 }
 
 int studio_window_ran(void)
 {
-    Studio *const at = studio();
-    at->mixer_shown = 1;
-    at->mixer_tall = MIXER_TALL;
-    at->transport_shown = 1;
-    at->follows = 1;
-    at->zoom = (at->zoom != 0ULL) ? at->zoom : SYNTH_RATE / 100ULL;
-    at->held = STUDIO_NONE;
-    at->steps = (StudioSteps){.struck = STUDIO_NONE, .size = STEP_SIZE, .length = STEP_LENGTH, .fits = 1};
-    at->piano = (StudioPiano){.octave = PIANO_OCTAVE, .velocity = PIANO_VELOCITY, .pointed = STUDIO_NONE};
-    if (at->session.time.tempos == 0u)
+    const int opened = studio_view_begun() && parts_taken() && system_opened() && door_opened();
+    if (opened)
     {
-        at->session.time.tempos = tempos_read(EMBED_NULL, at->session.time.tempo);
-        at->session.time.meters = meters_read(EMBED_NULL, at->session.time.meter);
+        (void)reddo_pacer_begun(s_window.system);
+        window_framed();
+        icon_given();
+        EMBED_CALL(system_table.run, SystemCfg, .system = s_window.system);
+        reddo_pacer_ended();
     }
-    session_clicked(&at->session, EMBED_CALL(saved_setting.on, SavedSettingCfg, .key = STUDIO_CLICKS_KEY) ? 1u : 0u);
-    at->counts = EMBED_CALL(saved_setting.on, SavedSettingCfg, .key = STUDIO_COUNTS_KEY) != 0;
-    studio_shadows_begun(at);
-    if (at->session.read != 0u)
-    {
-        // a project of the command line opened before the shadows
-        studio_session_noted(at, 0);
-    }
-    const int ran = laid(at, layout_saved()) && reddo_shell_ran(&s_hooks);
-    session_ended(&at->session);
-    studio_tracks_ended(at);
-    studio_steps_ended(at);
-    studio_history_ended(at);
-    studio_session_ended();
-    key_log_ended(&at->session.log);
-    return ran;
+    window_given();
+    studio_view_ended();
+    return opened;
 }

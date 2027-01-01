@@ -104,7 +104,7 @@ int studio_layout_read(unsigned int which, StudioLayout *layout_out)
     }
     if (file == count)
     {
-        reddo_shell_said("music.layout.unread", s_files[which], 1);
+        studio_said("music.layout.unread", s_files[which], 1);
         return 0;
     }
     const char *const text = (const char *)files[file].text;
@@ -130,7 +130,7 @@ int studio_layout_read(unsigned int which, StudioLayout *layout_out)
     (void)mmgr_line_finish(&why);
     if (!listed)
     {
-        reddo_shell_said("music.layout.unread", reason, 1);
+        studio_said("music.layout.unread", reason, 1);
     }
     return listed;
 }

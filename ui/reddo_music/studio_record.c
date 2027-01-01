@@ -17,7 +17,7 @@ static int take_refused(unsigned int answer)
 {
     if (answer == TAKE_UNREAD)
     {
-        reddo_shell_said("music.say.no-shadow", EMBED_NULL, 1);
+        studio_said("music.say.no-shadow", EMBED_NULL, 1);
         return 0;
     }
     return studio_answered((answer == TAKE_NO_CELL) ? PROJECT_NO_CELL : PROJECT_SONG);
@@ -60,7 +60,7 @@ static int take_written(Studio *at, const KeyRange *range, const MusicCycle *cyc
     VerbaLinea line = mmgr_line_over(count, EMBED_SIZEOF(count));
     mmgr_line_decimal(&line, notes, 1u);
     (void)mmgr_line_finish(&line);
-    reddo_shell_said("music.say.recorded", count, 0);
+    studio_said("music.say.recorded", count, 0);
     return 1;
 }
 
@@ -78,7 +78,7 @@ static int track_takes(const Studio *at)
                       (at->session.song[at->channel].bytes != EMBED_NULL);
     if (!takes)
     {
-        reddo_shell_said("music.say.no-steps", EMBED_NULL, 1);
+        studio_said("music.say.no-steps", EMBED_NULL, 1);
     }
     return takes;
 }
@@ -91,7 +91,7 @@ int studio_remembered(Studio *at)
     }
     if (!session_remembered(&at->session))
     {
-        reddo_shell_said("music.say.no-late", EMBED_NULL, 0);
+        studio_said("music.say.no-late", EMBED_NULL, 0);
         return 1;
     }
     return take_written(at, &at->session.late, &at->session.late_turns, at->channel);
@@ -104,12 +104,12 @@ int studio_record_watched(Studio *at)
         return 1;
     }
     at->recording = 0;
-    reddo_shell()->owed = 1;
+    studio_window()->owed = 1;
     const KeyRange *const take = &at->session.take;
     const int empty = take->to == take->from;
     if (empty)
     {
-        reddo_shell_said("music.say.no-take", EMBED_NULL, 0);
+        studio_said("music.say.no-take", EMBED_NULL, 0);
     }
     const int written = empty || take_written(at, take, &at->session.take_turns, at->record_channel);
     // the keys go away with the take, and while the song goes on they stay
@@ -131,7 +131,7 @@ int studio_recorded(Studio *at)
     }
     if (session->log.open == 0u)
     {
-        reddo_shell_said("music.say.no-shadow", EMBED_NULL, 1);
+        studio_said("music.say.no-shadow", EMBED_NULL, 1);
         return 0;
     }
     at->recording = 1;

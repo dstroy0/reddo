@@ -311,7 +311,7 @@ int studio_session_saved(Studio *at, const char *path)
     keys_noted(at, take_clock_ms());
     if (!session_settled())
     {
-        reddo_shell_said("music.say.no-shadow", EMBED_NULL, 1);
+        studio_said("music.say.no-shadow", EMBED_NULL, 1);
         return 0;
     }
     const embed_u64 size = s_macro.shadow.shadow_used - s_macro.from;
@@ -324,7 +324,7 @@ int studio_session_saved(Studio *at, const char *path)
                                   .bytes = bytes, .size = size, .at = s_macro.from) == FILE_PAGE_DONE) &&
                       platform_file_written(path, bytes, size);
     g_platform_guard->buf_release(bytes, g_game_owner);
-    reddo_shell_said(saved ? "music.say.saved" : "music.say.not-saved", path, !saved);
+    studio_said(saved ? "music.say.saved" : "music.say.not-saved", path, !saved);
     return saved;
 }
 
@@ -363,7 +363,7 @@ int studio_session_played(Studio *at)
     keys_noted(at, take_clock_ms());
     if (!session_settled())
     {
-        reddo_shell_said("music.say.no-shadow", EMBED_NULL, 1);
+        studio_said("music.say.no-shadow", EMBED_NULL, 1);
         return 0;
     }
     return macro_begun(s_macro.from, s_macro.shadow.shadow_used);
@@ -375,7 +375,7 @@ int studio_macro_played(const char *path)
     embed_u64 length = 0ULL;
     if (music_file_read(path, MACRO_MOST, 1, &bytes, &length) != MUSIC_FILE_READ)
     {
-        reddo_shell_said("music.render.unread", path, 1);
+        studio_said("music.render.unread", path, 1);
         return 0;
     }
     unsigned long long from = 0ULL;
@@ -386,7 +386,7 @@ int studio_macro_played(const char *path)
     g_platform_guard->buf_release(bytes, g_game_owner);
     if (!put)
     {
-        reddo_shell_said("music.say.no-shadow", EMBED_NULL, 1);
+        studio_said("music.say.no-shadow", EMBED_NULL, 1);
         return 0;
     }
     return macro_begun(from, from + length);
@@ -405,13 +405,13 @@ static unsigned int line_read(void)
         if (EMBED_CALL(file_paging_shadow_read, FilePagingShadowCfg, .paged = &s_macro.shadow, .bytes = s_macro.line,
                        .size = size, .at = s_macro.at) != FILE_PAGE_DONE)
         {
-            reddo_shell_said("music.say.no-shadow", EMBED_NULL, 1);
+            studio_said("music.say.no-shadow", EMBED_NULL, 1);
             return 0u;
         }
         const StatementLine line = statement_line(s_macro.line, size, 0u);
         if ((line.next > LINE_MOST) || (statement_words_split(line.text, line.length, word, &count) != REDDO2D_READ))
         {
-            reddo_shell_said("music.say.macro-line", EMBED_NULL, 1);
+            studio_said("music.say.macro-line", EMBED_NULL, 1);
             return 0u;
         }
         s_macro.at += line.next;
@@ -438,7 +438,7 @@ static int line_ran(unsigned int count)
         embed_u64 time = 0ULL;
         if ((count != 2u) || !studio_whole_read(s_macro.word[1], TIME_MOST, &time))
         {
-            reddo_shell_said("music.say.macro-line", EMBED_NULL, 1);
+            studio_said("music.say.macro-line", EMBED_NULL, 1);
             return 0;
         }
         s_macro.due = (embed_u32)time;
@@ -447,7 +447,7 @@ static int line_ran(unsigned int count)
     const int ran = studio_command_ran(s_macro.word[0], s_macro.word + 1, count - 1u, 0);
     if (ran == REACH_NONE)
     {
-        reddo_shell_said("music.say.macro-line", s_macro.word[0], 1);
+        studio_said("music.say.macro-line", s_macro.word[0], 1);
     }
     if (statement_word_is(name, "open"))
     {
@@ -475,11 +475,11 @@ unsigned long long studio_macro_stepped(Studio *at, unsigned long long now_ms)
         const int ends = count == 0u;
         if (ends && (s_macro.at == s_macro.end))
         {
-            reddo_shell_said("music.say.macro-ended", EMBED_NULL, 0);
+            studio_said("music.say.macro-ended", EMBED_NULL, 0);
         }
         // a command of the macro can end the play, and thus the end comes from both
         s_macro.plays = !ends && line_ran(count) && s_macro.plays;
-        reddo_shell()->owed = 1;
+        studio_window()->owed = 1;
     }
     return 0ULL;
 }
