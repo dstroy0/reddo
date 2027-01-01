@@ -33,9 +33,10 @@ static const char *const s_fields[] = {
 static const char *const s_tests[] = {"true", "given",   "nonzero", "other", "weighted",
                                       "code", "stepped", "bezier",  "false", "size"};
 // the words of `made` and of `as`, each in the order of its codes
-static const char *const s_makes[] = {"none",  "attribute", "image", "type",       "child",   "items",  "layers",
-                                      "shape", "points",    "text",  "properties", "tiles",   "coding", "chunks",
-                                      "left",  "top",       "wide",  "high",       "numbers", "corners"};
+static const char *const s_makes[] = {"none",  "attribute", "image",    "type",       "child",   "items",   "layers",
+                                      "shape", "points",    "text",     "properties", "tiles",   "coding",  "chunks",
+                                      "left",  "top",       "wide",     "high",       "numbers", "corners", "filled",
+                                      "own",   "same",      "numbered", "lines"};
 static const char *const s_ases[] = {"string", "number", "truth", "color"};
 // the words of the forms of a curve, in the order of their codes
 static const char *const s_curves[] = {"absolute", "share"};
@@ -119,7 +120,8 @@ static const StatementKey s_field_keys[] = {
 static const StatementKey s_flag_keys[] = {{"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u}};
 static const StatementKey s_record_keys[] = {{"at", 0u, STATEMENT_TEXT, 0u},    {"type", 1u, STATEMENT_TEXT, 0u},
                                              {"or", 2u, STATEMENT_TEXT, 0u},    {"in", 2u, STATEMENT_TEXT, 0u},
-                                             {"print", 1u, STATEMENT_TEXT, 0u}, {"bare", 3u, STATEMENT_TEXT, 0u}};
+                                             {"print", 1u, STATEMENT_TEXT, 0u}, {"bare", 3u, STATEMENT_TEXT, 0u},
+                                             {"lone", 4u, STATEMENT_TEXT, 0u},  {"body", 0u, STATEMENT_TRUTH, 0u}};
 // the keys of a member of a JSON file: its texts, its layouts as words of a table, and its truth
 #define RULES_MEMBER_KEY 0u
 #define RULES_MEMBER_IN 1u
@@ -604,11 +606,11 @@ static unsigned int rules_record_read(Reddo2dRules *rules, const char *text, con
     {
         return REDDO2D_TABLE_FULL;
     }
-    unsigned int texts[8] = {0u};
+    unsigned int texts[10] = {0u};
     unsigned int given = 0u;
     StatementRecord keys = statement_record(STATEMENT_KEYS(s_record_keys), EMBED_NULL, &given);
-    double unused = 0.0;
-    keys.value = &unused;
+    double body = 0.0;
+    keys.value = &body;
     keys.text = texts;
     Reddo2dRuleRecord *const record = &rules->records[rules->records_count];
     EMBED_CALL(memor.set, MemoriaCfg, .dst = record, .val = 0, .bytes = EMBED_SIZEOF(*record));
@@ -629,6 +631,10 @@ static unsigned int rules_record_read(Reddo2dRules *rules, const char *text, con
     answer = (answer == REDDO2D_READ)
                  ? rules_word_set(record->bare, (StatementWord){.text = text + texts[6], .length = texts[7]})
                  : answer;
+    answer = (answer == REDDO2D_READ)
+                 ? rules_word_set(record->lone, (StatementWord){.text = text + texts[8], .length = texts[9]})
+                 : answer;
+    record->body = (body != 0.0) ? 1u : 0u;
     rules->records_count += (answer == REDDO2D_READ) ? 1u : 0u;
     return answer;
 }

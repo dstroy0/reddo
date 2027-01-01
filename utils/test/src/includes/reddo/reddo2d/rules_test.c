@@ -357,10 +357,11 @@ static void limits_checked(void)
 // the keys of a member with a form in XML, and a word by its place
 static void made_checked(void)
 {
-    static const char s_ruleset[] = "rrs 1\nruleset a\nversion 1\ntyped type\nrecord a at b in c bare d\n"
-                                    "member e value made attribute named f/g as number else 7 unless h\n"
-                                    "member i value made image else \"\"\nmember j value\n"
-                                    "record k at k\nrow l l number placed true\nrow m m number default 3\n";
+    static const char s_ruleset[] =
+        "rrs 1\nruleset a\nversion 1\ntyped type\nrecord a at b in c bare d lone n body true\n"
+        "member e value made attribute named f/g as number else 7 unless h\n"
+        "member i value made image else \"\"\nmember j value\n"
+        "record k at k\nrow l l number placed true\nrow m m number default 3\n";
     static const char s_source[] = "rrs 1\nruleset a\nversion 1\nrecord a at a\nmember b value made nowhere\n";
     unsigned int line = 0u;
     const unsigned int answer = read_of(s_ruleset, (unsigned int)(EMBED_SIZEOF(s_ruleset) - 1u), &line);
@@ -373,6 +374,9 @@ static void made_checked(void)
     const Reddo2dRule *const rules = s_rules.rules;
     check_that(same(s_rules.records[0].bare, "d") && (s_rules.records[1].bare[0] == '\0'),
                "a record has the attribute of an element with no defaults");
+    check_that(same(s_rules.records[0].lone, "n") && (s_rules.records[0].body == 1u) &&
+                   (s_rules.records[1].lone[0] == '\0') && (s_rules.records[1].body == 0u),
+               "a record has a body each time, and the member of a thing with none");
     check_that((rules[0].made == REDDO2D_MADE_ATTRIBUTE) && (rules[0].as == REDDO2D_AS_NUMBER) &&
                    same(rules[0].named, "f/g") && statement_word_is(rules[0].fallen, "7") &&
                    statement_word_is(rules[0].unless, "h"),

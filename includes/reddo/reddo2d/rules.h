@@ -39,7 +39,8 @@
 //   <name>` is its name there, and `a/b` is a `b` inside an `a`. `as <kind>` is `string`, `number`, `truth` or `color`.
 //   `else <value>` is the value where the source has none, and with no `else` the member stays out. It also stays out
 //   where the element has the attribute of `unless <attribute>`.
-// - A record with `bare <attribute>` gives no `else` for an element with that attribute.
+// - A record with `bare <attribute>` gives no `else` for an element with that attribute, and leaves no `default` out.
+// - A record with `body true` has a body each time, and one with `lone <member>` has none for a thing with that member.
 //
 // A ruleset for the commands of another program has blocks of lines (rpgmaker_rule.c). `begin` opens a block, and `end`
 // closes it. Each line of a block has blanks before it, and it is a line of a `.game`. Its names of a row take the
@@ -138,6 +139,14 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_MADE_HIGH 17u
 #define REDDO2D_MADE_NUMBERS 18u
 #define REDDO2D_MADE_CORNERS 19u
+// Those of a file of JSON as a text (map_convert_tiled.c): an element that has members, and the items of the thing
+// itself. Then come a statement from the same thing, a list whose items can have their numbers as names, and the lines
+// of a text
+#define REDDO2D_MADE_FILLED 20u
+#define REDDO2D_MADE_OWN 21u
+#define REDDO2D_MADE_SAME 22u
+#define REDDO2D_MADE_NUMBERED 23u
+#define REDDO2D_MADE_LINES 24u
 // what such a value is, in the order of their words. A color has a `#` before it
 #define REDDO2D_AS_STRING 0u
 #define REDDO2D_AS_NUMBER 1u
@@ -403,7 +412,7 @@ typedef struct
 // Each is empty for none. Then the place of its first rule, the count of its rules, and its line. Last are the place of
 // its first key, the count of its keys, and the count of its values.
 //
-// `bare` is the attribute of the same name, empty for none.
+// `bare` and `lone` are the names of the same keys, empty for none, and `body` is 1 for `body true`.
 //
 // `pattern` is the whole text of `at`, in the text of the ruleset. `at` is empty for a text in quotes past
 // REDDO2D_RULE_BYTES, as a regular expression can be
@@ -415,6 +424,8 @@ typedef struct
     char type[REDDO2D_RULE_BYTES];
     char other[REDDO2D_RULE_BYTES];
     char bare[REDDO2D_RULE_BYTES];
+    char lone[REDDO2D_RULE_BYTES];
+    unsigned int body;
     unsigned int first_rule;
     unsigned int rules;
     unsigned int line;
