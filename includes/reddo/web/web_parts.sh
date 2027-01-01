@@ -63,7 +63,8 @@ web_module_built() {
         sources+=("$source")
     done < <(find "$TOP/includes/reddo/reddo2d" "$TOP/includes/reddo/physics" "$TOP/includes/reddo/audio" "$MMGR/src" \
                   "$TOP/deps/window/includes/graphics" "$TOP/deps/export/includes/graphics" \
-                  "$TOP/deps/export/includes/base/arith" "$TOP/deps/export/includes/base/ingest" \
+                  "$TOP/deps/export/includes/base/arith" "$TOP/deps/export/includes/base/exact_types" \
+                  "$TOP/deps/export/includes/base/ingest" \
                   "$TOP/deps/export/includes/codecs" "$TOP/deps/export/includes/formats/png" "$TOP/deps/export/includes/formats/jpeg" \
                   "$TOP/deps/export/includes/formats/webp" "$TOP/deps/export/includes/formats/vp8" \
                   "$TOP/deps/export/includes/formats/mp3" "$TOP/deps/export/includes/formats/ogg" \

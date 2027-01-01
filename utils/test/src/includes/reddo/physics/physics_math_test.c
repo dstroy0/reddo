@@ -7,9 +7,10 @@
 #include "../../../check/check.h"
 #include "platform/platform.h"
 
+// the products of the check of the digest, and their digest from a product of 128 bits of the compiler
+#define CHECK_PRODUCTS 100000u
+#define CHECK_PRODUCTS_DIGEST 17668492919448406754ULL
 // 0.6 and 0.8 in 2.30, toward 0: 644245094.4 and 858993459.2
-// the products of the check of the two forms
-#define CHECK_FORMS 100000u
 #define CHECK_SIX_TENTHS 644245094LL
 #define CHECK_EIGHT_TENTHS 858993459LL
 // 60 parts below 1 in 2.30
@@ -75,12 +76,12 @@ static void between_checked(void)
                "a whole turn holds each way but its own");
 }
 
-// the two forms of the wide product over a fixed sequence of values of each size, with each shift
-static void forms_checked(void)
+// the wide product over a fixed sequence of values of each size, with each shift
+static void products_checked(void)
 {
     embed_u64 state = 88172645463325252ULL;
-    unsigned int apart = 0u;
-    for (unsigned int round = 0u; round < CHECK_FORMS; round += 1u)
+    embed_u64 digest = 14695981039346656037ULL;
+    for (unsigned int round = 0u; round < CHECK_PRODUCTS; round += 1u)
     {
         embed_i64 values[2];
         const unsigned int shift = 1u + (round % 63u);
@@ -94,11 +95,9 @@ static void forms_checked(void)
             const embed_u64 size = state >> (64u - ((bits < 63u) ? bits : 63u));
             values[at] = ((state & 1ULL) != 0ULL) ? -(embed_i64)size : (embed_i64)size;
         }
-        apart += (physics_scaled(values[0], values[1], shift) != physics_scaled_parts(values[0], values[1], shift))
-                     ? 1u
-                     : 0u;
+        digest = (digest ^ (embed_u64)physics_scaled(values[0], values[1], shift)) * 1099511628211ULL;
     }
-    check_that(apart == 0u, "the two forms of a wide product give the same values");
+    check_that(digest == CHECK_PRODUCTS_DIGEST, "each of the products has the value of a product of 128 bits");
 }
 
 int program_main(int word_count, char **words)
@@ -110,6 +109,6 @@ int program_main(int word_count, char **words)
     unit_checked();
     sine_checked();
     between_checked();
-    forms_checked();
+    products_checked();
     return check_ended();
 }

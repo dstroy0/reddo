@@ -186,7 +186,8 @@ static void reach_all(const PhysicsCfg *args, int lanes)
         for (unsigned int at = first; at < end; at += 1u)
         {
             const PhysicsReach *const reach = &args->reaches[batched.order[at]];
-            reach_solved(ragdoll, reach, batched.below[reach->end]);
+            // reach_batched refuses an end past the points, and thus the bound changes no end
+            reach_solved(ragdoll, reach, batched.below[reach->end % PHYSICS_POINTS]);
         }
         first = end;
     }

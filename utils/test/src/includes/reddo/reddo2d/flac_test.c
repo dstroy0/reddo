@@ -35,7 +35,7 @@ typedef struct
 
 static short s_samples[SOUND_SAMPLES * CHANNELS];
 static int s_lanes[CHANNELS][FLAC_BLOCK];
-static _Alignas(16) unsigned char s_cell[FLAC_CELL];
+static EMBED_ALIGN(MMGR_ALIGN_BYTES) unsigned char s_cell[FLAC_CELL];
 static unsigned char s_frame[FLAC_FRAME];
 static unsigned char s_head[4096];
 

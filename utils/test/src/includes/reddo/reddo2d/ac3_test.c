@@ -38,7 +38,7 @@ typedef struct
 } Sound;
 
 static short s_samples[SOUND_SAMPLES * CHANNELS];
-static _Alignas(16) unsigned char s_cell[CELL_BYTES];
+static EMBED_ALIGN(MMGR_ALIGN_BYTES) unsigned char s_cell[CELL_BYTES];
 static unsigned char s_stream[SOUND_FRAMES * AC3_FRAME];
 static unsigned char s_again[SOUND_FRAMES * AC3_FRAME];
 static unsigned int s_sizes[VIDEO_FRAMES];

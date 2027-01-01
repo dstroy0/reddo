@@ -71,22 +71,12 @@ unsigned long long physics_compose_bytes(const PhysicsComposeCfg *args)
 // the order of the product of `one` and `one_by` and the product of `other` and `other_by`, each in 128 bits
 static int compose_products_order(embed_u64 one, embed_u64 one_by, embed_u64 other, embed_u64 other_by)
 {
-    embed_u64 high[2];
-    embed_u64 low[2];
-    const embed_u64 left[2] = {one, other};
-    const embed_u64 right[2] = {one_by, other_by};
-    for (unsigned int at = 0u; at < 2u; at += 1u)
-    {
-        const embed_u64 low_part = (left[at] & PHYSICS_LOW_MASK) * (right[at] & PHYSICS_LOW_MASK);
-        // a product of two values of 32 bits plus a value of 32 bits fits 64 bits
-        const embed_u64 first = ((left[at] >> 32u) * (right[at] & PHYSICS_LOW_MASK)) + (low_part >> 32u);
-        const embed_u64 second = ((left[at] & PHYSICS_LOW_MASK) * (right[at] >> 32u)) + (first & PHYSICS_LOW_MASK);
-        high[at] = ((left[at] >> 32u) * (right[at] >> 32u)) + (first >> 32u) + (second >> 32u);
-        low[at] = (second << 32u) | (low_part & PHYSICS_LOW_MASK);
-    }
-    const int high_order = (high[0] < high[1]) ? -1 : (int)(high[0] > high[1]);
-    const int low_order = (low[0] < low[1]) ? -1 : (int)(low[0] > low[1]);
-    return (high_order != 0) ? high_order : low_order;
+    embed_u64 left[2];
+    embed_u64 right[2];
+    physics_product(one, one_by, left);
+    physics_product(other, other_by, right);
+    const unsigned int half = (left[1] != right[1]) ? 1u : 0u;
+    return (left[half] < right[half]) ? -1 : (int)(left[half] > right[half]);
 }
 
 // the order of two shares, -1 where `one` is the lesser one

@@ -448,7 +448,8 @@ static void rigid_point_made(const PhysicsRigid *rigid, PhysicsRigidContact *con
     point.one_y = (embed_i32)place[1];
     point.other_x = (embed_i32)other_place[0];
     point.other_y = (embed_i32)other_place[1];
-    for (unsigned int before = 0u; (kept != EMBED_NULL) && (before < kept->count); before += 1u)
+    const unsigned int kept_points = (kept != EMBED_NULL) ? physics_points_kept(kept->count) : 0u;
+    for (unsigned int before = 0u; before < kept_points; before += 1u)
     {
         const int same = kept->feature[before] == point.feature;
         point.normal = same ? kept->normal[before] : point.normal;
@@ -569,7 +570,7 @@ static void rigid_contact_made(PhysicsRigid *rigid, const RigidPair *pair)
     rigid_contact_sides(rigid, contact, surface, pair->one);
     rigid_contact_sides(rigid, contact, other_surface, pair->other);
     unsigned int overlaps = 0u;
-    for (unsigned int at = 0u; at < manifold.count; at += 1u)
+    for (unsigned int at = 0u; at < physics_points_kept(manifold.count); at += 1u)
     {
         contact->state |= (manifold.point[at].separation <= 0) ? PHYSICS_CONTACT_TOUCHES : 0u;
         overlaps |= (unsigned int)(manifold.point[at].separation < 0);

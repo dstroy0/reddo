@@ -104,7 +104,7 @@ void rigid_touched_woken(PhysicsRigid *rigid)
             continue;
         }
         embed_i64 most = 0;
-        for (unsigned int point = 0u; point < contact->count; point += 1u)
+        for (unsigned int point = 0u; point < physics_points_kept(contact->count); point += 1u)
         {
             most += contact->point[point].most;
         }

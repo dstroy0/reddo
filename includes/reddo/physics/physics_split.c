@@ -238,7 +238,7 @@ static void split_walked(SplitWork *work, unsigned int paths)
         {
             const SplitCorner *const edge = &work->corners[at];
             const SplitCorner *const to = &work->corners[edge->after];
-            unsigned int last = at;
+            unsigned int last;
             unsigned int nearest = at;
             do
             {

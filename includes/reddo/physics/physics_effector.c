@@ -75,7 +75,7 @@ const PhysicsEffector *rigid_effector(const PhysicsRigid *rigid, const PhysicsSu
 embed_i64 rigid_varied(const PhysicsRigid *rigid, unsigned int effector, embed_u32 serial, embed_i64 variation)
 {
     // The low bits of the step give another number in each step. Each round takes one more value into the sequence
-    embed_u32 value = (embed_u32)(rigid->step & PHYSICS_LOW_MASK);
+    embed_u32 value = (embed_u32)rigid->step;
     value = (value * 1664525u) + 1013904223u;
     value = ((value ^ serial) * 1664525u) + 1013904223u;
     value = ((value ^ effector) * 1664525u) + 1013904223u;
@@ -391,7 +391,7 @@ unsigned int physics_effector_solid(const PhysicsEffectorCfg *args)
 void rigid_contact_passed(PhysicsRigidContact *contact)
 {
     contact->state = (contact->state | PHYSICS_CONTACT_PASSES) & ~PHYSICS_CONTACT_HIT;
-    for (unsigned int point = 0u; point < contact->count; point += 1u)
+    for (unsigned int point = 0u; point < physics_points_kept(contact->count); point += 1u)
     {
         contact->point[point].normal = 0;
         contact->point[point].tangent = 0;

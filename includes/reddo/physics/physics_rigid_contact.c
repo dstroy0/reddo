@@ -161,7 +161,7 @@ static void contact_belted(const PhysicsRigid *rigid, const PhysicsRigidContact 
     }
     const embed_i64 size = (belt->speed < 0) ? -belt->speed : belt->speed;
     const embed_i64 parts = RIGID_SUBSTEPS * (embed_i64)(contact->count + (unsigned int)(contact->count == 0u));
-    for (unsigned int point = 0u; (scale != 0) && (point < contact->count); point += 1u)
+    for (unsigned int point = 0u; (scale != 0) && (point < physics_points_kept(contact->count)); point += 1u)
     {
         const embed_i64 arm_one = (belt->centered[0] != 0u) ? 0 : contact->point[point].slide_one;
         const embed_i64 arm_other = (belt->centered[1] != 0u) ? 0 : contact->point[point].slide_other;
@@ -178,7 +178,7 @@ void rigid_contacts_prepared(PhysicsRigid *rigid)
     {
         PhysicsRigidContact *const contact = &rigid->contact[at];
         unsigned int fast = 0u;
-        for (unsigned int point = 0u; point < contact->count; point += 1u)
+        for (unsigned int point = 0u; point < physics_points_kept(contact->count); point += 1u)
         {
             contact_point_prepared(rigid, contact, &contact->point[point]);
             fast |= (unsigned int)(contact->point[point].speed_before < -(embed_i64)rigid->rules.hit_speed);
@@ -222,7 +222,7 @@ void rigid_contacts_warmed(PhysicsRigid *rigid)
     for (unsigned int at = 0u; at < rigid->contacts; at += 1u)
     {
         const PhysicsRigidContact *const contact = &rigid->contact[at];
-        const unsigned int points = contact_solves(rigid, contact) ? contact->count : 0u;
+        const unsigned int points = contact_solves(rigid, contact) ? physics_points_kept(contact->count) : 0u;
         for (unsigned int each = 0u; each < points; each += 1u)
         {
             const PhysicsRigidPoint *const point = &contact->point[each];
@@ -317,7 +317,7 @@ static void contact_roll(PhysicsRigid *rigid, PhysicsRigidContact *contact)
     embed_i64 arms[2];
     const unsigned int lever = contact_lever(rigid, contact, arms);
     embed_i64 normal = 0;
-    for (unsigned int point = 0u; point < contact->count; point += 1u)
+    for (unsigned int point = 0u; point < physics_points_kept(contact->count); point += 1u)
     {
         normal += contact->point[point].normal;
     }
@@ -336,7 +336,7 @@ void rigid_contacts_solved(PhysicsRigid *rigid, int push)
     for (unsigned int at = 0u; at < rigid->contacts; at += 1u)
     {
         PhysicsRigidContact *const contact = &rigid->contact[at];
-        const unsigned int points = contact_solves(rigid, contact) ? contact->count : 0u;
+        const unsigned int points = contact_solves(rigid, contact) ? physics_points_kept(contact->count) : 0u;
         for (unsigned int point = 0u; point < points; point += 1u)
         {
             contact_normal(rigid, contact, &contact->point[point], push);
@@ -358,7 +358,8 @@ void rigid_contacts_bounced(PhysicsRigid *rigid)
     for (unsigned int at = 0u; at < rigid->contacts; at += 1u)
     {
         const PhysicsRigidContact *const contact = &rigid->contact[at];
-        const unsigned int points = (contact_solves(rigid, contact) && (contact->bounciness > 0)) ? contact->count : 0u;
+        const int bounces = contact_solves(rigid, contact) && (contact->bounciness > 0);
+        const unsigned int points = bounces ? physics_points_kept(contact->count) : 0u;
         for (unsigned int each = 0u; each < points; each += 1u)
         {
             PhysicsRigidPoint *const point = &rigid->contact[at].point[each];
@@ -407,7 +408,7 @@ void rigid_contacts_kept(PhysicsRigid *rigid)
                                  .serial_other = contact->serial_other,
                                  .pieces = contact->pieces,
                                  .count = contact->count};
-        for (unsigned int point = 0u; point < contact->count; point += 1u)
+        for (unsigned int point = 0u; point < physics_points_kept(contact->count); point += 1u)
         {
             contact->state |= (contact->point[point].most > 0) ? PHYSICS_CONTACT_TOUCHES : 0u;
             kept.feature[point] = contact->point[point].feature;
