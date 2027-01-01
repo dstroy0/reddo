@@ -36,7 +36,7 @@ typedef struct
 // with a pattern, and `group` then has the number of a mark of a text in its place. `who` is the object of the event,
 // `actor` that of a step, and `scene` the cutscene.
 //
-// `order` is the place of the command in its list, from 1.
+// `order` is the place of the command in its list, from 1. `tileset` is the number of the tileset of the map.
 //
 // `first_line` and `lines` are the texts of a message. `number` is that of an `each`. `later` takes the cutscenes that
 // come after the one that the walk writes
@@ -54,6 +54,7 @@ typedef struct
     unsigned int patterns_count;
     unsigned int event;
     unsigned int page;
+    unsigned int tileset;
     unsigned int command;
     unsigned int order;
     unsigned int number;
@@ -74,6 +75,8 @@ typedef struct
 int rpg_record_put(RpgEvents *events, const char *name, const char *at);
 // the same for a record at the number `at`
 int rpg_number_put(RpgEvents *events, const char *name, unsigned int at);
+// the fronts of the names of an item, a weapon and an armor in a game (rpgmaker_rule.c)
+extern const char *const rpg_things[REDDO2D_RPGMAKER_THINGS];
 // the row of `record` with the key `word`, EMBED_NULL for none
 const Reddo2dRule *rpg_row_found(const RpgEvents *events, const Reddo2dRuleRecord *record, StatementWord word);
 // the word of the number `number` in the record `words` at `table`, EMBED_NULL for none

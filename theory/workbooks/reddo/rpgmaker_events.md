@@ -46,7 +46,8 @@ The manual says what a trigger is. The script alone says these things:
 | condition on a self switch | 108 | the global variable of that switch | built |
 | condition on a switch | 64, and 6 with a second one | a global variable | built |
 | condition on a variable | 12 | `at_least` of a global variable | built |
-| condition on an actor or an item | 3 | the party, C7 | open |
+| condition on an item | 0 | `global.item<n>` | built |
+| condition on an actor | 3 | the array of the party | open |
 | movement: Fixed, Random, Approach, Custom | 763, 5, 3, 7 | `move(random)`, `move(toward <object>)` and a cutscene with the route | built |
 | speed and frequency | each | `move_speed`, and `wait` between two walks | built |
 | walking, stepping, direction fix, through | each | `walk_animation`, `step_animation`, `direction_fix`, `solid` | built |
@@ -65,7 +66,7 @@ The count is that of the public files. A command with no count is in none of the
 | Input Number | 103 | 0 | `input_number` | built |
 | Select Item | 104 | 0 | the items, C7 | open |
 | Show Scrolling Text | 105, 405 | 3, 65 | a text that moves up the screen | open |
-| Conditional Branch | 111, 411, 412 | 104, 11, 104 | `if` and `else`. The 104 test a switch 81 times, a variable 9, the side of a character 8 times, the gold 1, an item 3, a script 1, and a self switch 1 | built for a switch, a variable, a self switch and a side. Open for the gold and the items. A script goes by its rules |
+| Conditional Branch | 111, 411, 412 | 104, 11, 104 | `if` and `else`. The 104 test a switch 81 times, a variable 9, the side of a character 8 times, the gold 1, an item 3, a script 1, and a self switch 1 | built for a switch, a variable, a self switch and a side. Built for the timer, the gold and the things too. A script goes by its rules |
 | Loop, Break Loop | 112, 113, 413 | 2, 2, 2 | `while` and `break` | built |
 | Exit Event Processing | 115 | 0 | `exit` | built |
 | Common Event | 117 | 0 | `cutscene.call` | built |
@@ -77,9 +78,9 @@ The count is that of the public files. A command with no count is in none of the
 | Command | Code | Count | In a `.game` | Status |
 |---|---|---|---|---|
 | Control Switches | 121 | 75 | `set` of a global variable, for each one of a range | built |
-| Control Variables | 122 | 26 | `set`, `add`, `multiply`, `divide`, `modulo`, `floor` and `random` of a global variable. The 26 are 12 sets and 14 sums, 24 of a constant and 2 of a random number | built for numbers, variables and characters. Open for the values of the party, the items and a script |
+| Control Variables | 122 | 26 | `set`, `add`, `multiply`, `divide`, `modulo`, `floor` and `random` of a global variable. The 26 are 12 sets and 14 sums, 24 of a constant and 2 of a random number | built for numbers, variables and characters. Built for the gold, the things, the timer and the number of the map too. Open for the actors, the enemies and the other counts |
 | Control Self Switch | 123 | 119 | `set` of a global variable, one for each event and letter. Thus it outlasts the room | built |
-| Control Timer | 124 | 0 | a timer on the screen | open |
+| Control Timer | 124 | 0 | `global.timer`, which goes down by one in each step while it runs | built. Open for its place on the screen |
 
 ### Movement and characters
 
@@ -115,7 +116,8 @@ The count is that of the public files. A command with no count is in none of the
 | Command | Code | Count | In a `.game` | Status |
 |---|---|---|---|---|
 | Change Map Name Display, Tileset, Battle Background, Parallax, Get Location Info | 281 to 285 | 0 | the map of a room that changes | open |
-| Change Gold, Items, Weapons, Armors, Party Member | 125 to 129 | 37, 51, 16, 24, 9 | C7 | open |
+| Change Gold, Items, Weapons, Armors | 125 to 128 | 37, 51, 16, 24 | `global.gold`, `global.item<n>`, `global.weapon<n>` and `global.armor<n>` | built. Open for the equipment that goes with a weapon or an armor |
+| Change Party Member | 129 | 9 | the party is an array, and its members are pointers to the actors | open |
 | Battle BGM, Victory ME, Save, Menu, Encounter, Formation, Window Color, Defeat ME, Vehicle BGM | 132 to 140 | 2 of Menu, 0 of the others | C7, and C4 for the color of a window | open |
 | Battle Processing, If Win, If Escape, If Lose | 301, 601 to 604 | 5, 2, 1, 2, 2 | C7 | open |
 | Shop Processing, Name Input Processing | 302, 303 | 0, 2 | C7 | open |
@@ -153,7 +155,7 @@ The count is that of the maps and the common events.
 | `\C[0]` | 115 | `{/color}` | built |
 | `\C[n]` and `\C` with no number | 14 | a color by its number, from the image of the window | open |
 | `\.`, the one with a bar, `\!`, `\>`, `\<`, `\^` | 5 each of `\>` and `\<` | `{w=0.25}`, `{w=1}`, `{w}`, `{cps=0}`, `{/cps}`, `{nw}` | built |
-| `\G` | 20 | the word of the money | open |
+| `\G` | 20 | the `currencyUnit` of `System.json` | built |
 | `\N[n]`, `\P[n]` | 1, 0 | the name of an actor and of a member, C7 | open |
 | `\I[n]`, `\{`, `\}`, `\$`, `\FS[n]`, `\PX[n]`, `\PY[n]` | 0 | an icon, the size of the letters, the window of the gold, and a place | open |
 
@@ -170,10 +172,10 @@ A game with no map has cells of 16 pixels. A check that plays an event with no m
 
 | Check | Result |
 | --- | --- |
-| `rpgmaker_event_test` | 35 checks, 0 failed |
-| `rpgmaker_js_test` | 68 checks, 0 failed |
+| `rpgmaker_event_test` | 45 checks, 0 failed |
+| `rpgmaker_js_test` | 77 checks, 0 failed |
 | `rules_test` | 46 checks, 0 failed |
-| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 26078 lines and 295 notes |
+| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 26445 lines and 70 notes |
 
 That command reads each map with the common events of its project. It does not play them. A note is a thing that the
 import loses, and thus each note is open work. The import is whole when it gives no note.
@@ -195,6 +197,19 @@ The function `setupChoices` of the script gives three rules for a menu:
 A text goes through regular expressions of the ruleset. `record text at "<expression>"` is a part of a text, and a row has the
 number of a group. The first record that matches gives its lines. `deps/export/includes/text/regexp` does the match.
 
+## The party, its things and its numbers
+
+The decisions for C7:
+
+- The gold and the things have no highest count. The script of MZ stops at 99999999 and at 99. Neither goes below 0 there, and
+  neither does here.
+- The party is an array. Each group of things with properties, as the actors, is a pointer array.
+- A number is a union of 64 bits, as a number of RPG Maker has 64 bits. A global variable of a game has 47.16 in 64 bits now,
+  and it stops at 2147483647. That is open.
+
+An event can have the image of a tile. It is the region `tiles.<tileset>_<tile>` of an atlas, which the import of a project
+must make. That is open, as it is for the characters.
+
 ## The JavaScript
 
 `rpgmaker_plugin_js.rrs` has each call of a script in the format of the script of MZ, with its lines of a `.game`. A name of a
@@ -211,19 +226,19 @@ call after a `return`.
 Each script comes back byte for byte from its lines and its `.supp`, and the import checks that for each one. The 11 scripts
 of the public maps are statements alone. The statements do not run in a game.
 
-The script reference has 523 calls and values. A record of the ruleset is there for 31 of them:
+The script reference has 523 calls and values. A record of the ruleset is there for 40 of them:
 
 | Class | Rows | With a record |
 |---|---|---|
 | `Game_Switches`, `Game_Variables` | 4 | 4 |
 | `Game_Screen`, `Game_Picture` | 41 | 9 |
 | `Game_CharacterBase`, `Game_Character`, `Game_Event`, `Game_Player`, `Game_Follower`, `Game_Vehicle` | 114 | 16 |
-| `Game_System`, `Game_Temp`, `Game_Timer`, `Game_Message`, `Game_SelfSwitches` | 83 | 2 |
+| `Game_System`, `Game_Temp`, `Game_Timer`, `Game_Message`, `Game_SelfSwitches` | 83 | 5 |
 | `Game_Map` | 58 | 0 |
-| `Game_Party`, `Game_Actor`, `Game_BattlerBase`, `Game_Battler`, `Game_Unit` | 203 | 0 |
+| `Game_Party`, `Game_Actor`, `Game_BattlerBase`, `Game_Battler`, `Game_Unit` | 203 | 6 |
 | `Game_Enemy`, `Game_Troop` | 20 | 0 |
 
-The last two lines need the party, the items and the battles of C7.
+The rest of the last two lines needs the actors and the battles of C7.
 
 ## What is open in the ruleset
 
@@ -241,7 +256,7 @@ can give each call its action of a `.game`, as the rulesets of the formats give 
 | Part | What it does | Where its truth comes from | Status |
 |---|---|---|---|
 | the reader of a script | finds the calls of a script by the records of `rpgmaker_plugin_js.rrs`, and each other statement | the script reference | built, both ways |
-| the rules of the calls | give each call its action, as `$gameVariables.setValue(3, 5)` gives `global.v3.set(5)`, and the action its call | the 523 rows of the script reference, with what each call does in the script of MZ | 31 rows, both ways, with 37 records for a script and 8 for a question. The rest is open |
+| the rules of the calls | give each call its action, as `$gameVariables.setValue(3, 5)` gives `global.v3.set(5)`, and the action its call | the 523 rows of the script reference, with what each call does in the script of MZ | 40 rows, both ways, with 47 records for a script and 18 for a question. The rest is open |
 | the rules of the commands | give each event code its actions, with its parameters in their places | the 118 rows of the event codes | built for the lines above that are `built` |
 | a command of a plugin | a step `plugin` of a cutscene, with each of its parts | the plugin specifications, and the codes 356 and 357 of the script reference | built. Open for the code 657, the lines of the arguments that the editor shows |
 | `rpgmaker_plugin_js.rrs` | the head of a plugin with its parameters, the tags of a note, and the commands as JavaScript, both ways | the plugin specifications | open |

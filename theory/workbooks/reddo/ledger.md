@@ -154,6 +154,8 @@ a game that reads. The run does not play them.
 | the marks of a text and the calls of a script by regular expressions | 96 of 96 | 25642 | 745 |
 | the colors of a text, and the calls of the script reference | 96 of 96 | 25864 | 518 |
 | the commands of plugins as steps of a cutscene | 96 of 96 | 26078 | 308 |
+| each statement of a script that is no call goes into the `.supp` | 96 of 96 | 26078 | 295 |
+| the gold, the things, the timer, the word of the money, and the image of a tile | 96 of 96 | 26445 | 70 |
 
-Each note is a thing that the import loses. Of the 308, the image from a tile has 73, the items 51, the gold 37, the armors 24,
-the word of the money 20 and the weapons 16.
+Each note is a thing that the import loses. Of the 70, the colors by a number are 14, the balloons 11, the members of the party 9
+and the battles 5.

@@ -374,6 +374,13 @@ static unsigned int line_value(unsigned int kind, StatementWord rest)
         const unsigned int event = (front != 0u) ? span_of(past(rest, 1u + map + front), JS_DIGITS) : 0u;
         return (player != 0u) ? player : ((event != 0u) ? (1u + map + front + event) : 0u);
     }
+    case REDDO2D_RULE_ITEM:
+    case REDDO2D_RULE_WEAPON:
+    case REDDO2D_RULE_ARMOR: {
+        const unsigned int front = begins(rest, rpg_things[kind - REDDO2D_RULE_ITEM]);
+        const unsigned int digits = (front != 0u) ? span_of(past(rest, front), JS_DIGITS) : 0u;
+        return (digits != 0u) ? (front + digits) : 0u;
+    }
     case REDDO2D_RULE_SWITCH:
     case REDDO2D_RULE_VARIABLE: {
         const unsigned int front = begins(rest, (kind == REDDO2D_RULE_SWITCH) ? "s" : "v");
@@ -433,6 +440,13 @@ static int value_back(const RpgEvents *events, const Reddo2dRule *row, Statement
     case REDDO2D_RULE_VARIABLE:
         (void)mmgr_line_put_n(out, word.text + 1, word.length - 1u);
         return 1;
+    case REDDO2D_RULE_ITEM:
+    case REDDO2D_RULE_WEAPON:
+    case REDDO2D_RULE_ARMOR: {
+        const StatementWord digits = past(word, begins(word, rpg_things[row->kind - REDDO2D_RULE_ITEM]));
+        (void)mmgr_line_put_n(out, digits.text, digits.length);
+        return 1;
+    }
     case REDDO2D_RULE_CELLS:
         statement_value_put(out, (side > 0.0) ? (number / side) : 0.0);
         return side > 0.0;

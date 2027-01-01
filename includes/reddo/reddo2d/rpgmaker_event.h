@@ -33,6 +33,10 @@ typedef struct Reddo2dRpgmakerEventCfg Reddo2dRpgmakerEventCfg;
 #define REDDO2D_RPGMAKER_CHARS 4u
 #define REDDO2D_RPGMAKER_FACES 5u
 #define REDDO2D_RPGMAKER_PICTURES 6u
+// an image from a tile, with the name `<tileset>_<tile>`
+#define REDDO2D_RPGMAKER_TILES 7u
+// the kinds of a thing that the party has a count of
+#define REDDO2D_RPGMAKER_THINGS 3u
 
 // an asset that a line names: its kind, and its name as the project has it
 typedef struct
@@ -41,13 +45,17 @@ typedef struct
     char name[REDDO2D_CHAIN_BYTES];
 } Reddo2dRpgmakerAsset;
 
-// What the lines of a project name. It has a bit for each switch and each variable, and one for each self switch of the
+// What the lines of a project name. `things` has a bit for each item, each weapon and each armor. `gold` and `timer`
+// are 1 where a line has them. It has a bit for each switch and each variable, and one for each self switch of the
 // events of the map. `marks` are the lines that the ruleset gave, and `errs` the things that it has no line for
 typedef struct
 {
     embed_u32 switches[REDDO2D_RPGMAKER_WORDS(REDDO2D_RPGMAKER_NUMBERS)];
     embed_u32 variables[REDDO2D_RPGMAKER_WORDS(REDDO2D_RPGMAKER_NUMBERS)];
     embed_u32 selves[REDDO2D_RPGMAKER_WORDS(REDDO2D_RPGMAKER_EVENTS * REDDO2D_RPGMAKER_SELVES)];
+    embed_u32 things[REDDO2D_RPGMAKER_THINGS][REDDO2D_RPGMAKER_WORDS(REDDO2D_RPGMAKER_NUMBERS)];
+    unsigned int gold;
+    unsigned int timer;
     Reddo2dRpgmakerAsset assets[REDDO2D_RPGMAKER_ASSETS];
     unsigned int assets_count;
     unsigned int marks;
@@ -62,6 +70,9 @@ typedef struct
 unsigned int reddo2d_rpgmaker_events_converted(const Reddo2dRpgmakerEventCfg *args);
 // The common events of a project in the same way, from the text of `CommonEvents.json`. Each is a cutscene `common1`
 unsigned int reddo2d_rpgmaker_commons_converted(const Reddo2dRpgmakerEventCfg *args);
+// `currency` is the word of the money of the project, its `currencyUnit`, or EMBED_NULL for one that the caller does
+// not know.
+//
 // A `global` line for each name in `used` of the map `map` onto `text_out`, and a `sound` line for each sound. The self
 // switches are those of the map alone
 void reddo2d_rpgmaker_globals_put(const Reddo2dRpgmakerEventCfg *args);
@@ -72,6 +83,7 @@ struct Reddo2dRpgmakerEventCfg
     unsigned int length;
     unsigned int map;
     unsigned int side;
+    const char *currency;
     PlatformText *text_out;
     PlatformText *notes_out;
     PlatformText *supp_out;

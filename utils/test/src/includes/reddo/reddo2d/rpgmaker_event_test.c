@@ -75,9 +75,9 @@ static unsigned int lines_of(const char *json)
     const char *const text = bytes_of(&s_text);
     answer = (answer == REDDO2D_READ)
                  ? EMBED_CALL(reddo2d_rpgmaker_event.converted, Reddo2dRpgmakerEventCfg, .text = text,
-                              .length = length_of(text), .map = 1u, .side = CHECK_SIDE, .text_out = &s_lines,
-                              .notes_out = &s_notes, .supp_out = &s_supp, .used = &s_used, .owner = g_view_owner,
-                              .line_out = &s_line)
+                              .length = length_of(text), .map = 1u, .side = CHECK_SIDE, .currency = "G",
+                              .text_out = &s_lines, .notes_out = &s_notes, .supp_out = &s_supp, .used = &s_used,
+                              .owner = g_view_owner, .line_out = &s_line)
                  : answer;
     (void)platform_text_bytes(&s_lines);
     return answer;
@@ -87,11 +87,11 @@ static unsigned int lines_of(const char *json)
 // the event stands in the cell next to the player
 static unsigned int game_of(void)
 {
-    static const char head[] =
-        "game rpg\nview 816 624\nspeed 60\nfont a.pen 16\natlas chars chars.atlas\n"
-        "atlas faces faces.atlas\natlas pictures pictures.atlas\nmap map1 a.map\nmap map2 b.map\n"
-        "global busy 0\nglobal never 0\nglobal before 0\nglobal operand 0\n"
-        "object player solid true persistent true\nobject nobody\n";
+    static const char head[] = "game rpg\nview 816 624\nspeed 60\nfont a.pen 16\natlas chars chars.atlas\n"
+                               "atlas faces faces.atlas\natlas tiles tiles.atlas\natlas pictures pictures.atlas\nmap "
+                               "map1 a.map\nmap map2 b.map\n"
+                               "global busy 0\nglobal never 0\nglobal before 0\nglobal operand 0\n"
+                               "object player solid true persistent true\nobject nobody\n";
     Reddo2dGameCounts counts;
     text_begun(&s_whole);
     mmgr_line_put(&s_whole.line, head);
@@ -367,6 +367,63 @@ static void calls_checked(void)
                "a command of a plugin is a step of the game with each of its parts, in the form of MV and of MZ");
 }
 
+static void party_checked(void)
+{
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("125", "0,0,200") CHECK_COMMAND("125", "1,0,50") CHECK_COMMAND(
+                   "126", "7,0,0,150") CHECK_COMMAND("127", "2,0,0,1,false") CHECK_COMMAND("127", "2,1,0,5,false")
+                                    CHECK_COMMAND("122", "1,1,0,3,7,2") CHECK_COMMAND("122", "2,2,0,3,0,7")
+                                        CHECK_COMMAND("111", "7,150,0") CHECK_COMMAND("122", "3,3,0,0,1")
+                                            CHECK_COMMAND("412", "") CHECK_COMMAND("111", "9,2,false")
+                                                CHECK_COMMAND("122", "3,3,0,0,9") CHECK_COMMAND("412", ""))),
+               "a map with gold and things is a game");
+    pressed("Right");
+    stepped(40u);
+    pressed("Z");
+    stepped(4u);
+    check_that((global_of("gold") == 150) && (global_of("v1") == 150),
+               "the gold goes up and down, and a variable takes it");
+    check_that((global_of("item7") == 150) && (global_of("v2") == 150), "a count of a thing has no highest number");
+    check_that((global_of("weapon2") == 0) && (global_of("v3") == 1),
+               "a count does not go below 0, and a branch asks for both");
+    check_that(s_used.errs == 0u, "the gold and the things lose nothing");
+}
+
+static void timer_checked(void)
+{
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("124", "0,1") CHECK_COMMAND("111", "3,1,0") CHECK_COMMAND(
+                   "122", "1,1,0,0,1") CHECK_COMMAND("412", "") CHECK_COMMAND("230", "30") CHECK_COMMAND("111", "3,0,1")
+                                    CHECK_COMMAND("122", "2,2,0,0,1") CHECK_COMMAND("412", "") CHECK_COMMAND("124", "1")
+                                        CHECK_COMMAND("111", "3,0,0") CHECK_COMMAND("122", "3,3,0,0,1")
+                                            CHECK_COMMAND("412", ""))),
+               "a map with a timer is a game");
+    pressed("Right");
+    stepped(40u);
+    pressed("Z");
+    stepped(60u);
+    const int left = global_of("timer");
+    check_that((global_of("v1") == 1) && (global_of("v2") == 1), "a timer counts its seconds down");
+    check_that((global_of("timer_runs") == 0) && (global_of("v3") == 0) && (left > 20) && (left < 40),
+               "a timer that stops keeps its time, and a branch no longer holds");
+    stepped(30u);
+    check_that(global_of("timer") == left, "a timer that stopped does not go on");
+}
+
+static void tiles_checked(void)
+{
+    static const char page[] = CHECK_DONE(CHECK_COMMAND("121", "1,1,0"));
+    static char changed[sizeof(page) + 8u];
+    static const char from[] = "\"tileId\":0";
+    const char *const at = EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = page, .cap = sizeof(page), .other = from,
+                                      .other_len = sizeof(from) - 1u, .other_cap = sizeof(from));
+    VerbaLinea line = mmgr_line_over(changed, sizeof(changed));
+    (void)mmgr_line_put_n(&line, page, (embed_word)(at - page));
+    mmgr_line_put(&line, "\"tileId\":144");
+    mmgr_line_put(&line, at + sizeof(from) - 1u);
+    (void)mmgr_line_finish(&line);
+    check_that(plays(changed) && lines_have("self.sprite_index.set(tiles.1_144)") && (s_used.errs == 0u),
+               "an event with the image of a tile shows that tile of its tileset");
+}
+
 static void notes_checked(void)
 {
     check_that(plays(CHECK_DONE(CHECK_COMMAND("355", "\"any.thing(1)\"") CHECK_COMMAND("655", "\"x\"")
@@ -380,6 +437,8 @@ static void notes_checked(void)
                "each thing with no line has a note with its place");
 }
 
+// the word of the money of the project, which comes after `currency=` as a word of the check
+static const char *s_currency;
 // the bytes of a file of a project at most
 #define CHECK_FILE (1u << 24u)
 static char s_file[CHECK_FILE];
@@ -419,7 +478,7 @@ static void file_checked(const char *commons, const char *path)
 {
     static const char *const s_heads[] = {
         "game rpg\nview 816 624\nspeed 60\nfont a.pen 16\natlas chars chars.atlas\natlas faces faces.atlas\n"
-        "atlas pictures pictures.atlas\n",
+        "atlas tiles tiles.atlas\natlas pictures pictures.atlas\n",
         "global busy 0\nglobal never 0\nglobal before 0\nglobal operand 0\n"
         "object player solid true persistent true\nobject nobody\n"};
     const unsigned int map = map_number(path);
@@ -432,18 +491,18 @@ static void file_checked(const char *commons, const char *path)
     unsigned int answer = given ? file_read(commons) : REDDO2D_READ;
     if (given && (answer == REDDO2D_READ))
     {
-        answer =
-            EMBED_CALL(reddo2d_rpgmaker_event.commons, Reddo2dRpgmakerEventCfg, .text = bytes_of(&s_text),
-                       .length = length_of(bytes_of(&s_text)), .map = map, .side = CHECK_SIDE, .text_out = &s_lines,
-                       .notes_out = &s_notes, .used = &s_used, .owner = g_view_owner, .line_out = &s_line);
+        answer = EMBED_CALL(reddo2d_rpgmaker_event.commons, Reddo2dRpgmakerEventCfg, .text = bytes_of(&s_text),
+                            .length = length_of(bytes_of(&s_text)), .map = map, .side = CHECK_SIDE,
+                            .currency = s_currency, .text_out = &s_lines, .notes_out = &s_notes, .used = &s_used,
+                            .owner = g_view_owner, .line_out = &s_line);
     }
     answer = (answer == REDDO2D_READ) ? file_read(path) : answer;
     if (answer == REDDO2D_READ)
     {
-        answer =
-            EMBED_CALL(reddo2d_rpgmaker_event.converted, Reddo2dRpgmakerEventCfg, .text = bytes_of(&s_text),
-                       .length = length_of(bytes_of(&s_text)), .map = map, .side = CHECK_SIDE, .text_out = &s_lines,
-                       .notes_out = &s_notes, .used = &s_used, .owner = g_view_owner, .line_out = &s_line);
+        answer = EMBED_CALL(reddo2d_rpgmaker_event.converted, Reddo2dRpgmakerEventCfg, .text = bytes_of(&s_text),
+                            .length = length_of(bytes_of(&s_text)), .map = map, .side = CHECK_SIDE,
+                            .currency = s_currency, .text_out = &s_lines, .notes_out = &s_notes, .used = &s_used,
+                            .owner = g_view_owner, .line_out = &s_line);
     }
     const int converted = answer == REDDO2D_READ;
     mmgr_line_put(&s_whole.line, s_heads[0]);
@@ -501,8 +560,14 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     if (word_count > 2)
     {
+        static const char said[] = "currency=";
         for (int at = 2; at < word_count; at += 1)
         {
+            if (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = words[at], .cap = 4096u, .other = said))
+            {
+                s_currency = words[at] + sizeof(said) - 1u;
+                continue;
+            }
             file_checked(words[1], words[at]);
         }
         platform_text_ended(&s_text);
@@ -519,6 +584,9 @@ int program_main(int word_count, char **words)
     routes_checked();
     scripts_checked();
     calls_checked();
+    party_checked();
+    timer_checked();
+    tiles_checked();
     notes_checked();
     platform_text_ended(&s_text);
     platform_text_ended(&s_lines);

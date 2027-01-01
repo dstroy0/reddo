@@ -12,6 +12,7 @@ rrs 1
 # The kind of a row says how the value stands on each side:
 # - `switch` and `variable` are a number in a script, and `s<n>` and `v<n>` in a game.
 # - `object` is `$gamePlayer` or `$gameMap.event(<n>)`, and it is `player` or `m<map>.e<n>` in a game.
+# - `item`, `weapon` and `armor` are a number in a script, and `item<n>`, `weapon<n>` and `armor<n>` in a game.
 # - `cells` is a count of cells, and it is pixels in a game. `alpha` is a part of 255, `speed` a speed, and `turn` the speed
 #   of a rotation.
 # - `numbers` is four numbers, with a comma and a blank in a script and blanks in a game. `rgba` is four numbers, and one color in a game.
@@ -245,7 +246,147 @@ begin
     whom.turn(away player)
 end
 
+# ---- the party and the timer ----
+# The gold and the things of the party have no highest count, and none goes below 0
+record script at "$gameParty.gainGold(amount)"
+row 1 amount number
+begin
+    global.gold.add(amount)
+    if global.gold.below(0)
+    global.gold.set(0)
+    end
+end
+record script at "$gameParty.loseGold(amount)"
+row 1 amount number
+begin
+    global.operand.set(amount)
+    global.operand.multiply(-1)
+    global.gold.add(global.operand)
+    if global.gold.below(0)
+    global.gold.set(0)
+    end
+end
+record script at "$gameParty.gainItem($dataItems[thing], amount)"
+row 1 thing item
+row 2 amount number
+begin
+    global.thing.add(amount)
+    if global.thing.below(0)
+    global.thing.set(0)
+    end
+end
+record script at "$gameParty.loseItem($dataItems[thing], amount)"
+row 1 thing item
+row 2 amount number
+begin
+    global.operand.set(amount)
+    global.operand.multiply(-1)
+    global.thing.add(global.operand)
+    if global.thing.below(0)
+    global.thing.set(0)
+    end
+end
+record script at "$gameParty.gainItem($dataWeapons[thing], amount)"
+row 1 thing weapon
+row 2 amount number
+begin
+    global.thing.add(amount)
+    if global.thing.below(0)
+    global.thing.set(0)
+    end
+end
+record script at "$gameParty.loseItem($dataWeapons[thing], amount)"
+row 1 thing weapon
+row 2 amount number
+begin
+    global.operand.set(amount)
+    global.operand.multiply(-1)
+    global.thing.add(global.operand)
+    if global.thing.below(0)
+    global.thing.set(0)
+    end
+end
+record script at "$gameParty.gainItem($dataArmors[thing], amount)"
+row 1 thing armor
+row 2 amount number
+begin
+    global.thing.add(amount)
+    if global.thing.below(0)
+    global.thing.set(0)
+    end
+end
+record script at "$gameParty.loseItem($dataArmors[thing], amount)"
+row 1 thing armor
+row 2 amount number
+begin
+    global.operand.set(amount)
+    global.operand.multiply(-1)
+    global.thing.add(global.operand)
+    if global.thing.below(0)
+    global.thing.set(0)
+    end
+end
+record script at "$gameTimer.start(steps)"
+row 1 steps number
+begin
+    global.timer.set(steps)
+    global.timer_runs.set(1)
+end
+record script at "$gameTimer.stop()"
+begin
+    global.timer_runs.set(0)
+end
+
 # ---- the questions ----
+record ask at "$gameTimer.isWorking()"
+begin
+    if global.timer_runs.equal(1)
+end
+record ask at "$gameParty.gold() === amount"
+row 1 amount number
+begin
+    if global.gold.equal(amount)
+end
+record ask at "$gameParty.gold() !== amount"
+row 1 amount number
+begin
+    if global.gold.not_equal(amount)
+end
+record ask at "$gameParty.gold() >= amount"
+row 1 amount number
+begin
+    if global.gold.at_least(amount)
+end
+record ask at "$gameParty.gold() <= amount"
+row 1 amount number
+begin
+    if global.gold.at_most(amount)
+end
+record ask at "$gameParty.gold() > amount"
+row 1 amount number
+begin
+    if global.gold.above(amount)
+end
+record ask at "$gameParty.gold() < amount"
+row 1 amount number
+begin
+    if global.gold.below(amount)
+end
+record ask at "$gameParty.hasItem($dataItems[thing])"
+row 1 thing item
+begin
+    if global.thing.above(0)
+end
+record ask at "$gameParty.hasItem($dataWeapons[thing])"
+row 1 thing weapon
+begin
+    if global.thing.above(0)
+end
+record ask at "$gameParty.hasItem($dataArmors[thing])"
+row 1 thing armor
+begin
+    if global.thing.above(0)
+end
 record ask at "$gameSwitches.value(asked)"
 row 1 asked switch
 begin

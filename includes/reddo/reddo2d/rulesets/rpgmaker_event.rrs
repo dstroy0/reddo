@@ -19,11 +19,15 @@ rrs 1
 # - `numbers` is each number of a list, and `rgba` is four numbers as one color. `turn` is the speed of a rotation.
 # - `quote` is a text with its marks, and `label` is the name of a label. `map` and `common` are a map and a common event.
 # - `words` is a text as words in quotes, and `pairs` is the name and the value of each argument of a plugin.
+# - `item`, `weapon` and `armor` are a global variable with the count of that thing. `seconds` is a time in steps.
+# - `tile` is an image from a tile of the tileset of the map.
 # - `bgm`, `bgs`, `me` and `se` are a sound, and `chars`, `faces` and `pictures` are an image. `from` is then the row
 #   with the place of the image in its file.
 # - `word` is a word of the record `words` at the key of the row.
 #
-# These names have no row. `actor` is the object that acts, and `map_object` is that of the map. `scene` is the cutscene
+# The gold and the things of the party have no highest count, and none goes below 0.
+#
+# These names have no row. `currency` is the word of the money, and `map_number` is the number of the map. `actor` is the object that acts, and `map_object` is that of the map. `scene` is the cutscene
 # of a page, `scene_run` and `scene_walk` are the two beside it, and `scene_menu` is a label for a menu. `page_number` is
 # the page, and `cell_size` is the side of a cell. `lines` are the texts of a message, and `speaks` is true where it has
 # one. `menu_cancel` is the choice that a cancel takes, and `menu_cancels` is true where there is one. `menu_leaves` is
@@ -114,6 +118,7 @@ row conditions.variableValue least number
 row conditions.variableValid has_counted text
 row conditions.selfSwitchCh own self
 row conditions.selfSwitchValid has_own text
+row conditions.itemId thing item
 row conditions.itemValid has_item text
 row conditions.actorValid has_actor text
 begin
@@ -132,8 +137,7 @@ begin has_own true
     step.actor global.own.equal(false) self.fits.set(0)
 end
 begin has_item true
-    step.actor self.fits.set(0)
-    err condition_on_an_item
+    step.actor global.thing.below(1) self.fits.set(0)
 end
 begin has_actor true
     step.actor self.fits.set(0)
@@ -151,6 +155,7 @@ end
 
 record page
 row image.tileId tile number
+row image.tileId picture tile
 row image.characterIndex place number
 row image.characterName character chars from image.characterIndex
 row image.direction side word
@@ -173,8 +178,9 @@ end
 begin character some
     step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.sprite_index.set(character.down)
 end
-begin tile some
-    err image_from_a_tile
+begin tile some character none
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.visible.set(true)
+    step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.sprite_index.set(picture)
 end
 begin
     step.actor self.page.equal(page_number) self.shown.not_equal(page_number) self.direction_fix.set(fixed)
@@ -462,7 +468,12 @@ err name_of_an_actor_in_a_text
 record text at "\\\\[Pp]\[\d+\]"
 err name_of_a_member_in_a_text
 record text at "\\\\[Gg](?![A-Za-z])"
-err currency_in_a_text
+begin currency some
+    currency
+end
+begin currency none
+    err currency_in_a_text
+end
 record text at "\\\\[Ii]\[\d+\]"
 err icon_in_a_text
 record text at "\\\\\{"
@@ -663,6 +674,10 @@ row 4 low number
 row 5 high number
 row 4 data number
 row 5 whom object
+row 5 thing_item item
+row 5 thing_weapon weapon
+row 5 thing_armor armor
+row 5 which number
 row 6 part number
 begin source 0
     global.operand.set(constant)
@@ -693,13 +708,13 @@ begin source 3 data 5 part 4
     err place_on_the_screen_down
 end
 begin source 3 data 0
-    err count_of_an_item
+    global.operand.set(global.thing_item)
 end
 begin source 3 data 1
-    err count_of_a_weapon
+    global.operand.set(global.thing_weapon)
 end
 begin source 3 data 2
-    err count_of_an_armor
+    global.operand.set(global.thing_armor)
 end
 begin source 3 data 3
     err value_of_an_actor
@@ -710,8 +725,37 @@ end
 begin source 3 data 6
     err member_of_the_party
 end
-begin source 3 data 7
-    err value_of_the_game
+begin source 3 data 7 which 0
+    global.operand.set(map_number)
+end
+begin source 3 data 7 which 1
+    err count_of_the_party
+end
+begin source 3 data 7 which 2
+    global.operand.set(global.gold)
+end
+begin source 3 data 7 which 3
+    err steps_of_the_party
+end
+begin source 3 data 7 which 4
+    err time_of_the_play
+end
+begin source 3 data 7 which 5
+    global.operand.set(global.timer)
+    global.operand.divide(60)
+    global.operand.floor
+end
+begin source 3 data 7 which 6
+    err count_of_the_saves
+end
+begin source 3 data 7 which 7
+    err count_of_the_battles
+end
+begin source 3 data 7 which 8
+    err count_of_the_wins
+end
+begin source 3 data 7 which 9
+    err count_of_the_escapes
 end
 begin source 3 data 8
     err last_action
@@ -775,17 +819,138 @@ begin
     global.own.set(turned_on)
 end
 
+# The timer counts its steps in `global.timer`. Nothing draws it yet
 record command at 124
-err timer
+row 0 way number
+row 1 time seconds
+begin way 0
+    global.timer.set(time)
+    global.timer_runs.set(1)
+    err timer_on_the_screen
+end
+begin way 1
+    global.timer_runs.set(0)
+end
 
 record command at 125
-err gold
+row 0 way number
+row 1 source number
+row 2 amount number
+row 2 other_one variable
+begin way 0 source 0
+    global.gold.add(amount)
+end
+begin way 0 source 1
+    global.gold.add(global.other_one)
+    if global.gold.below(0)
+    global.gold.set(0)
+    end
+end
+begin way 1 source 0
+    global.operand.set(amount)
+end
+begin way 1 source 1
+    global.operand.set(global.other_one)
+end
+begin way 1
+    global.operand.multiply(-1)
+    global.gold.add(global.operand)
+    if global.gold.below(0)
+    global.gold.set(0)
+    end
+end
 record command at 126
-err items
+row 0 thing item
+row 1 way number
+row 2 source number
+row 3 amount number
+row 3 other_one variable
+begin way 0 source 0
+    global.thing.add(amount)
+end
+begin way 0 source 1
+    global.thing.add(global.other_one)
+    if global.thing.below(0)
+    global.thing.set(0)
+    end
+end
+begin way 1 source 0
+    global.operand.set(amount)
+end
+begin way 1 source 1
+    global.operand.set(global.other_one)
+end
+begin way 1
+    global.operand.multiply(-1)
+    global.thing.add(global.operand)
+    if global.thing.below(0)
+    global.thing.set(0)
+    end
+end
 record command at 127
-err weapons
+row 0 thing weapon
+row 1 way number
+row 2 source number
+row 3 amount number
+row 3 other_one variable
+row 4 equips text
+begin way 0 source 0
+    global.thing.add(amount)
+end
+begin way 0 source 1
+    global.thing.add(global.other_one)
+    if global.thing.below(0)
+    global.thing.set(0)
+    end
+end
+begin way 1 source 0
+    global.operand.set(amount)
+end
+begin way 1 source 1
+    global.operand.set(global.other_one)
+end
+begin way 1
+    global.operand.multiply(-1)
+    global.thing.add(global.operand)
+    if global.thing.below(0)
+    global.thing.set(0)
+    end
+end
+begin way 1 equips true
+    err equipment_that_goes_too
+end
 record command at 128
-err armors
+row 0 thing armor
+row 1 way number
+row 2 source number
+row 3 amount number
+row 3 other_one variable
+row 4 equips text
+begin way 0 source 0
+    global.thing.add(amount)
+end
+begin way 0 source 1
+    global.thing.add(global.other_one)
+    if global.thing.below(0)
+    global.thing.set(0)
+    end
+end
+begin way 1 source 0
+    global.operand.set(amount)
+end
+begin way 1 source 1
+    global.operand.set(global.other_one)
+end
+begin way 1
+    global.operand.multiply(-1)
+    global.thing.add(global.operand)
+    if global.thing.below(0)
+    global.thing.set(0)
+    end
+end
+begin way 1 equips true
+    err equipment_that_goes_too
+end
 record command at 129
 err party
 record command at 132
@@ -1248,10 +1413,17 @@ row 2 turned_on word
 begin
     if global.own.equal(turned_on)
 end
+# a second of the timer has 60 steps, and its last one counts as a whole second less
 record branch at 3
-err timer
-begin
-    if global.never.equal(true)
+row 1 time seconds
+row 2 way number
+begin way 0
+    if global.timer_runs.equal(1) global.timer.at_least(time)
+end
+begin way 1
+    global.operand.set(time)
+    global.operand.add(59)
+    if global.timer_runs.equal(1) global.timer.at_most(global.operand)
 end
 record branch at 4
 err condition_on_an_actor
@@ -1270,24 +1442,39 @@ begin
     if whom.facing.equal(side)
 end
 record branch at 7
-err gold
-begin
-    if global.never.equal(true)
+row 1 amount number
+row 2 way number
+begin way 0
+    if global.gold.at_least(amount)
+end
+begin way 1
+    if global.gold.at_most(amount)
+end
+begin way 2
+    if global.gold.below(amount)
 end
 record branch at 8
-err condition_on_an_item
+row 1 thing item
 begin
-    if global.never.equal(true)
+    if global.thing.above(0)
 end
 record branch at 9
-err condition_on_an_item
+row 1 thing weapon
+row 2 equips text
 begin
-    if global.never.equal(true)
+    if global.thing.above(0)
+end
+begin equips true
+    err equipment_of_the_party
 end
 record branch at 10
-err condition_on_an_item
+row 1 thing armor
+row 2 equips text
 begin
-    if global.never.equal(true)
+    if global.thing.above(0)
+end
+begin equips true
+    err equipment_of_the_party
 end
 record branch at 11
 err condition_on_a_button

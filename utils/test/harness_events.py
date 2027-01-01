@@ -8,6 +8,7 @@ The program of the check `rpgmaker_event` takes the files. Each map goes through
 that reads. The command counts the notes for the things that have no line yet"""
 import collections
 import concurrent.futures
+import json
 import os
 import re
 import subprocess
@@ -22,9 +23,9 @@ NOTE = re.compile(r"code (\d+) has no line in a game yet: (.+)$", re.M)
 
 def converted(job):
     """One map through the program: its path, its state, its lines, its notes, and what the program said."""
-    program, commons, path = job
+    program, commons, currency, path = job
     try:
-        done = subprocess.run([program, commons, path], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+        done = subprocess.run([program, commons, "currency=" + currency, path], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
     except subprocess.TimeoutExpired:
         return path, "no end after 60 seconds", 0, [], ""
     said = done.stdout.decode("utf-8", "replace").replace("\r", "")
@@ -47,10 +48,14 @@ def cmd_events(args):
     for base, folders, names in os.walk(os.path.abspath(args.folder)):
         folders[:] = sorted(each for each in folders if each != ".git" and not each.startswith("_"))
         commons = os.path.join(base, "CommonEvents.json") if "CommonEvents.json" in names else "-"
+        currency = ""
+        if "System.json" in names:
+            with open(os.path.join(base, "System.json"), encoding="utf-8-sig") as handle:
+                currency = json.load(handle).get("currencyUnit", "")
         for name in sorted(names):
             path = os.path.join(base, name)
             if MAP.match(name) and args.only in path.replace("\\", "/") and os.path.getsize(path):
-                jobs.append((program, commons, path))
+                jobs.append((program, commons, currency, path))
     with concurrent.futures.ThreadPoolExecutor(max_workers=harness_spine.JOBS) as pool:
         results = list(pool.map(converted, jobs))
     faults = [each for each in results if each[1]]

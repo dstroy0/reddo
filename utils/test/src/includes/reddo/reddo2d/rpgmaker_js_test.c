@@ -109,6 +109,23 @@ static const struct
     {"$gamePlayer.turnRandom()", "player.turn(random)\n", 0u},
     {"$gameMap.event(9).turnTowardPlayer()", "m3.e9.turn(toward player)\n", 0u},
     {"$gameMap.event(9).turnAwayFromPlayer()", "m3.e9.turn(away player)\n", 0u},
+    {"$gameParty.gainGold(100)", "global.gold.add(100)\nif global.gold.below(0)\nglobal.gold.set(0)\nend\n", 0u},
+    {"$gameParty.loseGold(100);",
+     "global.operand.set(100)\nglobal.operand.multiply(-1)\nglobal.gold.add(global.operand)\nif global.gold.below(0)\n"
+     "global.gold.set(0)\nend\n",
+     0u},
+    {"$gameParty.gainItem($dataItems[7], 2)",
+     "global.item7.add(2)\nif global.item7.below(0)\nglobal.item7.set(0)\nend\n", 0u},
+    {"$gameParty.loseItem($dataArmors[7],2)",
+     "global.operand.set(2)\nglobal.operand.multiply(-1)\nglobal.armor7.add(global.operand)\nif "
+     "global.armor7.below(0)\n"
+     "global.armor7.set(0)\nend\n",
+     0u},
+    {"$gameTimer.start(600)", "global.timer.set(600)\nglobal.timer_runs.set(1)\n", 0u},
+    {"$gameTimer.stop()", "global.timer_runs.set(0)\n", 0u},
+    {"$gameTimer.isWorking()", "if global.timer_runs.equal(1)\n", 1u},
+    {"$gameParty.gold() >= 50", "if global.gold.at_least(50)\n", 1u},
+    {"$gameParty.hasItem($dataWeapons[3])", "if global.weapon3.above(0)\n", 1u},
     {"$gameSwitches.value(2)", "if global.s2.equal(true)\n", 1u},
     {"! $gameSwitches.value(2)", "if global.s2.equal(false)\n", 1u},
     {"$gameVariables.value(3) === 4", "if global.v3.equal(4)\n", 1u},

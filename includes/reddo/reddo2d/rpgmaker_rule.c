@@ -21,7 +21,10 @@
 #define RULE_PAUSE_STEPS 30
 
 // the words of the assets and the folders of their files, in the order of REDDO2D_RPGMAKER_BGM and on
-static const char *const s_assets[] = {"bgm", "bgs", "me", "se", "chars", "faces", "pictures"};
+static const char *const s_assets[] = {"bgm", "bgs", "me", "se", "chars", "faces", "pictures", "tiles"};
+
+// the fronts of the names of the things that the party has, in the order of their kinds
+const char *const rpg_things[REDDO2D_RPGMAKER_THINGS] = {"item", "weapon", "armor"};
 
 static int record_put(RpgEvents *events, const Reddo2dRuleRecord *record, int inlined, VerbaLinea *out);
 
@@ -565,6 +568,20 @@ static void pairs_put(const RpgEvents *events, VerbaLinea *out)
     }
 }
 
+// The image of the tile `tile` of the tileset of the map onto `out`, as the region `tiles.<tileset>_<tile>`
+static void tile_put(RpgEvents *events, int tile, VerbaLinea *out)
+{
+    char name[RPG_NAME_BYTES];
+    VerbaLinea line = mmgr_line_over(name, EMBED_SIZEOF(name));
+    mmgr_line_decimal(&line, events->tileset, 1u);
+    mmgr_line_ch(&line, '_');
+    mmgr_line_decimal_signed(&line, tile);
+    // the two numbers are a few bytes
+    asset_kept(events, REDDO2D_RPGMAKER_TILES, (StatementWord){name, (unsigned int)mmgr_line_finish(&line)});
+    mmgr_line_put(out, "tiles.");
+    mmgr_line_put(out, name);
+}
+
 // The value `word` by the kind of the row `row` onto `out`
 static void value_put(RpgEvents *events, const Reddo2dRule *row, StatementWord word, VerbaLinea *out)
 {
@@ -591,6 +608,20 @@ static void value_put(RpgEvents *events, const Reddo2dRule *row, StatementWord w
         marked(events, events->args->used->variables, whole, REDDO2D_RPGMAKER_NUMBERS);
         mmgr_line_ch(out, 'v');
         mmgr_line_decimal_signed(out, whole);
+        break;
+    case REDDO2D_RULE_ITEM:
+    case REDDO2D_RULE_WEAPON:
+    case REDDO2D_RULE_ARMOR:
+        marked(events, events->args->used->things[row->kind - REDDO2D_RULE_ITEM], whole, REDDO2D_RPGMAKER_NUMBERS);
+        mmgr_line_put(out, rpg_things[row->kind - REDDO2D_RULE_ITEM]);
+        mmgr_line_decimal_signed(out, whole);
+        break;
+    case REDDO2D_RULE_SECONDS:
+        // the script of MZ counts a second as 60 steps
+        statement_value_put(out, number * 60.0);
+        break;
+    case REDDO2D_RULE_TILE:
+        tile_put(events, whole, out);
         break;
     case REDDO2D_RULE_SELF:
         self_put(events, word, out);
@@ -692,6 +723,8 @@ static int named_put(const RpgEvents *events, StatementWord word, VerbaLinea *ou
                  {"map_object", "", "m", 1, (int)events->args->map},
                  {"page_number", "", "", 1, (int)events->page},
                  {"cell_size", "", "", 1, (int)events->args->side},
+                 {"map_number", "", "", 1, (int)events->args->map},
+                 {"currency", (events->args->currency != EMBED_NULL) ? events->args->currency : "", "", 0, 0},
                  {"menu_cancel", "", "", 1, cancels ? menu->cancel : -1},
                  {"menu_cancels", cancels ? "true" : "false", "", 0, 0},
                  {"menu_leaves", leaves ? "true" : "false", "", 0, 0},
@@ -759,6 +792,9 @@ static void line_put(RpgEvents *events, const Reddo2dRuleRecord *record, Stateme
         const int gone = !events->skips && statement_word_is(word, "skips") && (apart != 0u);
         (void)mmgr_line_put_n(out, rest.text, apart - (gone ? 1u : 0u));
         rest = after(behind, length);
+        // the variables of the gold and of the timer are in the game where a line has them
+        events->args->used->gold |= statement_word_is(word, "gold") ? 1u : 0u;
+        events->args->used->timer |= statement_word_is(word, "timer") ? 1u : 0u;
         const Reddo2dRule *const row = row_found(events, record, word);
         if ((row != EMBED_NULL) && (row->until != 0u))
         {
@@ -999,6 +1035,16 @@ void reddo2d_rpgmaker_globals_put(const Reddo2dRpgmakerEventCfg *args)
     const Reddo2dRpgmakerUsed *const used = args->used;
     bits_put(out, "s", used->switches, REDDO2D_RPGMAKER_NUMBERS);
     bits_put(out, "v", used->variables, REDDO2D_RPGMAKER_NUMBERS);
+    for (unsigned int kind = 0u; kind < REDDO2D_RPGMAKER_THINGS; kind += 1u)
+    {
+        bits_put(out, rpg_things[kind], used->things[kind], REDDO2D_RPGMAKER_NUMBERS);
+    }
+    mmgr_line_put(out, (used->gold != 0u) ? "global gold 0\n" : "");
+    // the timer goes down by one in each step while it runs, as in the script of MZ
+    mmgr_line_put(out, (used->timer != 0u)
+                           ? "global timer 0\nglobal timer_runs 0\n"
+                             "step global.timer_runs.equal(1) global.timer.above(0) global.timer.add(-1)\n"
+                           : "");
     for (unsigned int at = 0u; at < (REDDO2D_RPGMAKER_EVENTS * REDDO2D_RPGMAKER_SELVES); at += 1u)
     {
         if (((used->selves[at / 32u] >> (at % 32u)) & 1u) != 0u)

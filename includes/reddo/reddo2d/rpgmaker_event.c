@@ -524,6 +524,8 @@ unsigned int reddo2d_rpgmaker_events_converted(const Reddo2dRpgmakerEventCfg *ar
     {
         return answer;
     }
+    const int tileset = rpg_value_whole(&events, 0u, "tilesetId", 0);
+    events.tileset = (tileset > 0) ? (unsigned int)tileset : 0u;
     (void)rpg_record_put(&events, "map", EMBED_NULL);
     const unsigned int list = rpg_node(&events, 0u, "events");
     const unsigned int end = (list != REDDO2D_NONE) ? built.tree.nodes[list].next : 0u;
