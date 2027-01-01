@@ -12,7 +12,7 @@ HOT = ("5a1208", "b8300c", "f0701a", "ffb838", "fff2b0")
 ROCK = ("231a1c", "43343a", "6c565a", "9a8280")
 
 
-def meteor(t, frame):
+def meteor(t, frame, hot=HOT, rock_tones=ROCK, smokes=("2c2428", "4c4046", "6e6066")):
     """A stone falls from the sky with a tail of fire. It breaks on the ground and leaves a hole that glows."""
     hit, chance = 0.40, random.Random(7)
     down = part(t, 0.0, hit) ** 1.7
@@ -22,24 +22,24 @@ def meteor(t, frame):
     back = (-math.cos(way), -math.sin(way))
     falls = t < hit
     mark = smooth(part(t, 0.04, 0.3)) * (1 - part(t, hit, hit + 0.03))
-    out = layer("mark", drawn((HOT[1], [ring(MIDDLE, GROUND, 52 - 14 * mark, 15 - 4 * mark, 1.2)]), (HOT[3], [ring(MIDDLE, GROUND, 34 - 20 * part(t, 0.05, hit), 10 - 6 * part(t, 0.05, hit), 0.9)])) if mark > 0.05 else [], 210 * mark)
+    out = layer("mark", drawn((hot[1], [ring(MIDDLE, GROUND, 52 - 14 * mark, 15 - 4 * mark, 1.2)]), (hot[3], [ring(MIDDLE, GROUND, 34 - 20 * part(t, 0.05, hit), 10 - 6 * part(t, 0.05, hit), 0.9)])) if mark > 0.05 else [], 210 * mark)
     cool = part(after, 0.35, 1.0)
     hole = []
     if after >= 0:
         grow = smooth(after / 0.10)
-        hole = drawn((ROCK[0], [ellipse(MIDDLE, GROUND + 1, 50 * grow, 13 * grow, 32)]), (ROCK[1], [ellipse(MIDDLE, GROUND + 2, 43 * grow, 10 * grow, 32)]),
-                     (HOT[1] if cool < 0.6 else HOT[0], [ellipse(MIDDLE, GROUND + 3, 33 * grow * (1 - 0.25 * cool), 7 * grow * (1 - 0.25 * cool), 28)]),
-                     (HOT[2] if cool < 0.35 else HOT[1], [ellipse(MIDDLE, GROUND + 3, 24 * grow * (1 - 0.6 * cool), 4.8 * grow * (1 - 0.6 * cool), 24)] if cool < 0.9 else []),
-                     (HOT[4] if cool < 0.1 else HOT[3], [ellipse(MIDDLE, GROUND + 3, 14 * grow * (1 - cool), 2.6 * grow * (1 - cool), 20)] if cool < 0.5 else []))
+        hole = drawn((rock_tones[0], [ellipse(MIDDLE, GROUND + 1, 50 * grow, 13 * grow, 32)]), (rock_tones[1], [ellipse(MIDDLE, GROUND + 2, 43 * grow, 10 * grow, 32)]),
+                     (hot[1] if cool < 0.6 else hot[0], [ellipse(MIDDLE, GROUND + 3, 33 * grow * (1 - 0.25 * cool), 7 * grow * (1 - 0.25 * cool), 28)]),
+                     (hot[2] if cool < 0.35 else hot[1], [ellipse(MIDDLE, GROUND + 3, 24 * grow * (1 - 0.6 * cool), 4.8 * grow * (1 - 0.6 * cool), 24)] if cool < 0.9 else []),
+                     (hot[4] if cool < 0.1 else hot[3], [ellipse(MIDDLE, GROUND + 3, 14 * grow * (1 - cool), 2.6 * grow * (1 - cool), 20)] if cool < 0.5 else []))
         cracks = []
         for number in range(9):
             angle, long = 2 * math.pi * number / 9 + 0.3, 60 + 22 * (number % 3)
             cracks.append(ribbon([(MIDDLE + far * long * grow * math.cos(angle + 0.12 * math.sin(7 * far + number)), GROUND + 1 + far * 0.26 * long * grow * math.sin(angle + 0.12 * math.sin(7 * far + number))) for far in (0.5, 0.66, 0.84, 1.0)], [1.9, 1.4, 1.0, 0.3]))
-        hole = painted(HOT[1] if cool < 0.3 else ROCK[1], *cracks) + hole
+        hole = painted(hot[1] if cool < 0.3 else rock_tones[1], *cracks) + hole
     out += layer("hole", hole, 255 * (1 - part(t, 0.92, 1.0)))
     tail = []
     if falls and y > -30:
-        for tone, wide, long in ((HOT[0], 25, 150), (HOT[1], 21, 122), (HOT[2], 16, 92), (HOT[3], 10.5, 62), (HOT[4], 5.5, 36)):
+        for tone, wide, long in ((hot[0], 25, 150), (hot[1], 21, 122), (hot[2], 16, 92), (hot[3], 10.5, 62), (hot[4], 5.5, 36)):
             path, widths = [], []
             for step in range(10):
                 far = step / 9
@@ -47,15 +47,15 @@ def meteor(t, frame):
                 path.append((x + back[0] * long * far - back[1] * sway, y + back[1] * long * far + back[0] * sway))
                 widths.append(wide * (1 - far) ** 0.75 * (1 + 0.10 * math.sin(4 * frame + 6 * step)) + 0.3)
             tail += painted(tone, ribbon(path, widths))
-        tail += painted(HOT[3], *[spark(x + back[0] * far + chance.uniform(-16, 16), y + back[1] * far + chance.uniform(-16, 16), chance.uniform(1, 2.4)) for far in (20 + 14 * number + 9 * ((frame * 5 + number * 3) % 4) for number in range(9))])
+        tail += painted(hot[3], *[spark(x + back[0] * far + chance.uniform(-16, 16), y + back[1] * far + chance.uniform(-16, 16), chance.uniform(1, 2.4)) for far in (20 + 14 * number + 9 * ((frame * 5 + number * 3) % 4) for number in range(9))])
     out += layer("tail", tail)
     rock = []
     if falls:
         turn, shape = 0.45 * frame, stone(3, 11, 0.16)
-        rock = painted(ROCK[1], put(shape, x, y, 19, turn))
-        inside = painted(ROCK[2], put(shape, x - 4, y - 6, 14, turn)) + painted(ROCK[0], *[put(ellipse(0, 0, size, size * 0.8, 10), *put([(a, b)], x, y, 1, turn)[0]) for a, b, size in ((-7, 4, 4), (6, -7, 3.2), (4, 8, 2.6))])
-        inside += painted(HOT[2], *[line(put(way_of, x, y, 1, turn)) for way_of in ([(-16, -3), (-6, -6), (1, 0), (13, 3)], [(1, 0), (-2, 9), (3, 17)], [(-6, -6), (-4, -16)])])
-        rock = shaded(rock, inside + painted(HOT[3], ribbon([(x - back[0] * 15 - back[1] * s, y - back[1] * 15 + back[0] * s) for s in (-17, -9, 0, 9, 17)], [2.5, 4.5, 5.5, 4.5, 2.5])) + painted(HOT[4], ribbon([(x - back[0] * 18 - back[1] * s, y - back[1] * 18 + back[0] * s) for s in (-10, 0, 10)], [1, 2.6, 1])))
+        rock = painted(rock_tones[1], put(shape, x, y, 19, turn))
+        inside = painted(rock_tones[2], put(shape, x - 4, y - 6, 14, turn)) + painted(rock_tones[0], *[put(ellipse(0, 0, size, size * 0.8, 10), *put([(a, b)], x, y, 1, turn)[0]) for a, b, size in ((-7, 4, 4), (6, -7, 3.2), (4, 8, 2.6))])
+        inside += painted(hot[2], *[line(put(way_of, x, y, 1, turn)) for way_of in ([(-16, -3), (-6, -6), (1, 0), (13, 3)], [(1, 0), (-2, 9), (3, 17)], [(-6, -6), (-4, -16)])])
+        rock = shaded(rock, inside + painted(hot[3], ribbon([(x - back[0] * 15 - back[1] * s, y - back[1] * 15 + back[0] * s) for s in (-17, -9, 0, 9, 17)], [2.5, 4.5, 5.5, 4.5, 2.5])) + painted(hot[4], ribbon([(x - back[0] * 18 - back[1] * s, y - back[1] * 18 + back[0] * s) for s in (-10, 0, 10)], [1, 2.6, 1])))
     out += layer("rock", rock, outline=EDGE)
     blast = []
     if 0 <= after < 0.5:
@@ -65,27 +65,27 @@ def meteor(t, frame):
             angle, far = chance.uniform(-math.pi * 0.98, -math.pi * 0.02), chance.uniform(0.12, 1.0)
             reach = 92 * far * (1 - (1 - at) ** 2.6)
             places.append((MIDDLE + reach * math.cos(angle) * 1.1, GROUND - 2 + reach * math.sin(angle) * 1.15 - 12 * at, (28 - 13 * far) * (0.5 + smooth(at / 0.25) * 0.7) * (1 - smooth((at - 0.45) / 0.55))))
-        blast = puffs(places, HOT if at < 0.35 else HOT[:4] if at < 0.6 else HOT[:3])
+        blast = puffs(places, hot if at < 0.35 else hot[:4] if at < 0.6 else hot[:3])
     smoke = []
     if 0.22 < after < 1:
         at = (after - 0.22) / 0.78
         for number in range(16):
             far = random.Random(number).uniform(-1, 1)
             smoke.append((MIDDLE + 52 * far * (0.7 + 0.5 * at), GROUND - 18 - (58 + 30 * math.cos(2.2 * number)) * at ** 0.8 - 20 * (1 - abs(far)), (13 + 5 * math.sin(number)) * smooth(at / 0.2) * (1 - 0.85 * smooth((at - 0.35) / 0.65))))
-    out += layer("smoke", puffs(smoke, ("2c2428", "4c4046", "6e6066")), 190 * (1 - part(after, 0.55, 1.0)))
+    out += layer("smoke", puffs(smoke, smokes), 190 * (1 - part(after, 0.55, 1.0)))
     out += layer("blast", blast)
-    out += layer("wave on the ground", drawn((HOT[3], [ring(MIDDLE, GROUND, 24 + 96 * smooth(after / 0.35), 7 + 25 * smooth(after / 0.35), 3.2 * (1 - after / 0.35) + 0.4)]), (HOT[4], [ring(MIDDLE, GROUND, 18 + 80 * smooth(after / 0.35), 5 + 21 * smooth(after / 0.35), 1.6 * (1 - after / 0.35) + 0.3)])) if 0 <= after < 0.35 else [], 230)
+    out += layer("wave on the ground", drawn((hot[3], [ring(MIDDLE, GROUND, 24 + 96 * smooth(after / 0.35), 7 + 25 * smooth(after / 0.35), 3.2 * (1 - after / 0.35) + 0.4)]), (hot[4], [ring(MIDDLE, GROUND, 18 + 80 * smooth(after / 0.35), 5 + 21 * smooth(after / 0.35), 1.6 * (1 - after / 0.35) + 0.3)])) if 0 <= after < 0.35 else [], 230)
     bits = thrown(random.Random(3), after, 0.0, 26, (120, 330), 560.0, 1.15) if after > 0 else []
-    flying = sum((painted(ROCK[1 + number % 2], put(stone(number, 6, 0.3), px, py, (2.2 + 2.6 * ((number * 7) % 5) / 4), 9 * age + number)) for px, py, age, number in bits), [])
+    flying = sum((painted(rock_tones[1 + number % 2], put(stone(number, 6, 0.3), px, py, (2.2 + 2.6 * ((number * 7) % 5) / 4), 9 * age + number)) for px, py, age, number in bits), [])
     out += layer("stones", flying, 255 * (1 - part(after, 0.75, 1.0)), outline=EDGE if flying else None)
     flash = 1 - part(after, 0.0, 0.09)
-    return out + layer("flash", drawn((HOT[4], [ellipse(MIDDLE, GROUND - 14, 62 * flash, 46 * flash, 28)] + [spark(MIDDLE, GROUND - 14, 100 * flash)]), ("ffffff", [ellipse(MIDDLE, GROUND - 12, 38 * flash, 29 * flash, 24)])) if 0 <= after and flash > 0.05 else [], 240)
+    return out + layer("flash", drawn((hot[4], [ellipse(MIDDLE, GROUND - 14, 62 * flash, 46 * flash, 28)] + [spark(MIDDLE, GROUND - 14, 100 * flash)]), ("ffffff", [ellipse(MIDDLE, GROUND - 12, 38 * flash, 29 * flash, 24)])) if 0 <= after and flash > 0.05 else [], 240)
 
 
 EARTH = ("2e1e14", "553a26", "86603e", "b88c5c", "e6c48e")
 
 
-def stone_spikes(t, frame):
+def stone_spikes(t, frame, earth=EARTH, glow="f09030", cloud=("5c4632", "8c7050", "b89a72")):
     """Spikes of stone come out of the ground one after another, in a line to the right. Each goes back down."""
     places, chance = [], random.Random(12)
     for number in range(9):
@@ -94,7 +94,7 @@ def stone_spikes(t, frame):
     head = 22 + 20.5 * 9.2 * part(t, 0.0, 0.60)
     line_of = [(x, GROUND + 3 + 3 * math.sin(x * 0.19) + 2 * math.sin(x * 0.43)) for x in range(14, int(max(16, head)), 7)]
     if len(line_of) > 2:
-        crack = drawn((EARTH[0], [ribbon(line_of, [3.4] * (len(line_of) - 1) + [0.4])]), ("f09030", [ribbon(line_of, [1.3] * (len(line_of) - 1) + [0.3])]))
+        crack = drawn((earth[0], [ribbon(line_of, [3.4] * (len(line_of) - 1) + [0.4])]), (glow, [ribbon(line_of, [1.3] * (len(line_of) - 1) + [0.3])]))
     for x, y, high, wide, lean, start, number in places:
         up = sprung(part(t, start, start + 0.16)) * (1 - smooth(part(t, 0.74 + 0.018 * number, 0.90 + 0.018 * number)))
         if up > 0.02:
@@ -104,12 +104,12 @@ def stone_spikes(t, frame):
                 tip = (foot + tall * math.sin(tilt), y - tall * math.cos(tilt))
                 shape = [(foot - half, y + 3), (foot - half * 0.72 + (tip[0] - foot) * 0.34, y - tall * 0.36), (foot - half * 0.30 + (tip[0] - foot) * 0.72, y - tall * 0.74), tip, (foot + half * 0.42 + (tip[0] - foot) * 0.66, y - tall * 0.62), (foot + half * 0.86 + (tip[0] - foot) * 0.28, y - tall * 0.26), (foot + half, y + 3)]
                 ridge = (foot + 0.1 * half + (tip[0] - foot) * 0.45, y - tall * 0.42)
-                marks = painted(EARTH[1], [tip, ridge, (foot + half * 0.2, y + 4), (foot + half * 1.2, y + 4), (foot + half * 1.4 + (tip[0] - foot), y - tall * 0.5)])
-                marks += painted(EARTH[3], line([(foot - half * 0.52 + (tip[0] - foot) * 0.36, y - tall * 0.36), (foot - half * 0.16 + (tip[0] - foot) * 0.74, y - tall * 0.74), tip])) + painted(EARTH[4], line([(tip[0] - 1, tip[1] + 3), (tip[0], tip[1] + 1)]))
-                marks += painted(EARTH[0], line([(foot + half * 0.1, y - tall * 0.16), (foot + half * 0.55, y - tall * 0.24)]), line([(foot - half * 0.5, y - tall * 0.12), (foot - half * 0.05, y - tall * 0.2)]))
-                one = ["tool-opacity 255"] + shaded(painted(EARTH[2], shape), marks)
+                marks = painted(earth[1], [tip, ridge, (foot + half * 0.2, y + 4), (foot + half * 1.2, y + 4), (foot + half * 1.4 + (tip[0] - foot), y - tall * 0.5)])
+                marks += painted(earth[3], line([(foot - half * 0.52 + (tip[0] - foot) * 0.36, y - tall * 0.36), (foot - half * 0.16 + (tip[0] - foot) * 0.74, y - tall * 0.74), tip])) + painted(earth[4], line([(tip[0] - 1, tip[1] + 3), (tip[0], tip[1] + 1)]))
+                marks += painted(earth[0], line([(foot + half * 0.1, y - tall * 0.16), (foot + half * 0.55, y - tall * 0.24)]), line([(foot - half * 0.5, y - tall * 0.12), (foot - half * 0.05, y - tall * 0.2)]))
+                one = ["tool-opacity 255"] + shaded(painted(earth[2], shape), marks)
                 if aside:
-                    back += painted(EDGE, put([(a, b) for a, b in shape], 0, 0)) + painted(EARTH[1], shape) + painted(EARTH[2], [shape[0], shape[1], shape[2], tip, ridge])
+                    back += painted(EDGE, put([(a, b) for a, b in shape], 0, 0)) + painted(earth[1], shape) + painted(earth[2], [shape[0], shape[1], shape[2], tip, ridge])
                 else:
                     front.append((number, one))
         burst = part(t, start, start + 0.22)
@@ -121,24 +121,27 @@ def stone_spikes(t, frame):
     for number in range(9):
         lines = next((one for which, one in front if which == number), [])
         out += layer("spike %d" % (number + 1), lines, outline=EDGE if lines else None)
-    return out + layer("dust", puffs(dust, ("5c4632", "8c7050", "b89a72")), 190) + layer("pebbles", painted(EARTH[3], *pebbles) if pebbles else [], outline=EARTH[0] if pebbles else None)
+    return out + layer("dust", puffs(dust, cloud), 190) + layer("pebbles", painted(earth[3], *pebbles) if pebbles else [], outline=earth[0] if pebbles else None)
 
 
 LIGHT = ("7a5410", "d89a26", "ffd65c", "fff0ac", "ffffff")
 
 
-def light_blade(x, y, turn, size, wide=1.0, bright=0):
-    """A sword of light with its point up at a turn of 0. `wide` is how much of its flat side we see."""
-    def at(*shape):
-        return put([(a * wide, b) for a, b in shape], x, y, size, turn)
+def light_blade(x, y, turn, size, wide=1.0, bright=0, light=LIGHT, shape="sword"):
+    """A sword of light with its point up at a turn of 0. `wide` is how much of its flat side we see. `shape` is a sword, or a lance of ice."""
+    def at(*places):
+        return put([(a * wide, b) for a, b in places], x, y, size, turn)
 
-    out = painted(LIGHT[1], at((-4.4, 8), (-4.4, -26), (0, -36), (4.4, -26), (4.4, 8))) + painted(LIGHT[2 + (bright > 0)], at((-3.2, 8), (-3.2, -25.5), (0, -33.5), (3.2, -25.5), (3.2, 8)))
-    out += painted(LIGHT[4], at((-1.1, 7), (-1.1, -25), (0, -31), (1.1, -25), (1.1, 7)))
-    out += painted(LIGHT[1], at((-10, 7), (-8, 11.5), (8, 11.5), (10, 7), (4, 8.4), (-4, 8.4))) + painted(LIGHT[3], line(at((-8, 9), (8, 9))))
-    return out + painted(LIGHT[0], at((-1.9, 11), (1.9, 11), (1.9, 21), (-1.9, 21))) + painted(LIGHT[2], ellipse(*at((0, 23.5))[0], 2.8 * size, 2.8 * size, 10))
+    if shape == "lance":
+        out = painted(light[0], at((-1.2, 24), (-6.4, 2), (-4.6, -20), (0, -39), (5.2, -18), (6.0, 4), (1.6, 24))) + painted(light[2], at((-0.6, 21), (-5, 2), (-3.4, -19), (0, -35), (3.8, -17), (4.6, 4), (1.0, 21)))
+        return out + painted(light[3], at((-0.6, 21), (-5, 2), (-3.4, -19), (0, -35), (-0.8, 0))) + painted(light[4], line(at((-0.8, 16), (-0.8, 0), (0, -33)))) + painted(light[4 if bright else 1], at((1.4, 12), (3.4, 2), (2.2, -10)))
+    out = painted(light[1], at((-4.4, 8), (-4.4, -26), (0, -36), (4.4, -26), (4.4, 8))) + painted(light[2 + (bright > 0)], at((-3.2, 8), (-3.2, -25.5), (0, -33.5), (3.2, -25.5), (3.2, 8)))
+    out += painted(light[4], at((-1.1, 7), (-1.1, -25), (0, -31), (1.1, -25), (1.1, 7)))
+    out += painted(light[1], at((-10, 7), (-8, 11.5), (8, 11.5), (10, 7), (4, 8.4), (-4, 8.4))) + painted(light[3], line(at((-8, 9), (8, 9))))
+    return out + painted(light[0], at((-1.9, 11), (1.9, 11), (1.9, 21), (-1.9, 21))) + painted(light[2], ellipse(*at((0, 23.5))[0], 2.8 * size, 2.8 * size, 10))
 
 
-def spirit_blades(t, frame):
+def spirit_blades(t, frame, light=LIGHT, shape="sword"):
     """Seven swords of light come, go round in a circle, turn to the right, and fly one after another."""
     count, middle = 7, (82, 118)
     far, near, trails, hits, sparks = [], [], [], [], []
@@ -168,25 +171,25 @@ def spirit_blades(t, frame):
         if gone > 0.02:
             back = (x - math.sin(turn) * 90 * gone, y + math.cos(turn) * 90 * gone)
             trails += [ribbon([(x, y), back], (4.2, 0.3))]
-        one = light_blade(x, y, turn, 0.82 * born * (1 + 0.10 * depth * (1 - fan)), wide, gone > 0) if born > 0.05 else []
+        one = light_blade(x, y, turn, 0.82 * born * (1 + 0.10 * depth * (1 - fan)), wide, gone > 0, light, shape) if born > 0.05 else []
         (near if depth * (1 - fan) >= -0.01 else far).append((depth, one))
     circle = smooth(part(t, 0.0, 0.14)) * (1 - smooth(part(t, 0.50, 0.62)))
     floor = []
     if circle > 0.03:
-        floor = drawn((LIGHT[1], [ring(middle[0], GROUND - 10, 64 * circle, 18 * circle, 1.5)]), (LIGHT[2], [ring(middle[0], GROUND - 10, 50 * circle, 14 * circle, 0.8)] + [
+        floor = drawn((light[1], [ring(middle[0], GROUND - 10, 64 * circle, 18 * circle, 1.5)]), (light[2], [ring(middle[0], GROUND - 10, 50 * circle, 14 * circle, 0.8)] + [
             [(middle[0] + far_out * circle * math.cos(a + wide), GROUND - 10 + 0.28 * far_out * circle * math.sin(a + wide)) for far_out, wide in ((50, -0.07), (64, 0), (50, 0.07))] for a in (2 * math.pi * step / 12 + 2 * t for step in range(12))]))
     out = layer("circle", floor, 220) + layer("far blades", sum((one for _, one in sorted(far, key=lambda each: each[0])), []), 200)
     glow = [ellipse(middle[0], middle[1], 34 * circle, 50 * circle, 28), ellipse(middle[0], middle[1], 22 * circle, 36 * circle, 28)]
-    out += layer("glow", painted(LIGHT[2], *glow) if circle > 0.05 else [], 34, True)
-    out += layer("trails", drawn((LIGHT[2], trails), (LIGHT[4], [[(a + (c - a) * 0.5, b + (d - b) * 0.5) for (a, b), (c, d) in zip(each, each[::-1])] for each in trails])) if trails else [], 190)
+    out += layer("glow", painted(light[2], *glow) if circle > 0.05 else [], 34, True)
+    out += layer("trails", drawn((light[2], trails), (light[4], [[(a + (c - a) * 0.5, b + (d - b) * 0.5) for (a, b), (c, d) in zip(each, each[::-1])] for each in trails])) if trails else [], 190)
     out += layer("near blades", sum((one for _, one in sorted(near, key=lambda each: each[0])), []))
-    return out + layer("hits", drawn((LIGHT[3], hits), (LIGHT[2], sparks)) if hits else [], 235)
+    return out + layer("hits", drawn((light[3], hits), (light[2], sparks)) if hits else [], 235)
 
 
 SEA = ("0c2450", "164a8c", "2a78c8", "5cb4ec", "b4e8fc", "ffffff")
 
 
-def tidal_wave(t, frame):
+def tidal_wave(t, frame, sea=SEA, edge="08142e"):
     """A wave rises at the left, curls over, goes to the right and breaks."""
     rise, fall = smooth(part(t, 0.0, 0.34)), smooth(part(t, 0.66, 0.96))
     high = 128 * rise * (1 - 0.94 * fall)
@@ -199,16 +202,16 @@ def tidal_wave(t, frame):
         hollow = [lip, (front + 14 * curl, base - high * (0.80 - 0.02 * curl)), (front - 10 * curl, base - high * 0.68), (front - 20 * curl - 2, base - high * 0.46), (front - 14 * curl, base - high * 0.22), (front + 6, base - 0.04 * high), (front + 22, base)]
         outline = curve(back, 6) + curve(hollow, 6)
         inner = []
-        for tone, share, move in ((SEA[1], 0.94, 2), (SEA[2], 0.80, 6), (SEA[3], 0.60, 11)):
+        for tone, share, move in ((sea[1], 0.94, 2), (sea[2], 0.80, 6), (sea[3], 0.60, 11)):
             stripe = [(x + move + (front - 46 - x) * (1 - share) * 0.5, base - (base - y) * share + 3 * math.sin(0.09 * x + 0.9 * frame + move)) for x, y in curve(back[1:], 6)]
             inner += painted(tone, ribbon(stripe, [0.6 + 0.055 * high * math.sin(math.pi * step / (len(stripe) - 1)) * share for step in range(len(stripe))]))
         # the water goes up the hollow side in thin lines
         for number in range(7):
             share = (number + 0.5) / 7
             line_of = [(x - 7 - 26 * share, y + 5 * share) for x, y in curve(hollow[1:], 5)]
-            inner += painted(SEA[3] if number % 2 else SEA[2], ribbon(line_of, [0.5 + 1.1 * math.sin(math.pi * step / (len(line_of) - 1)) for step in range(len(line_of))]))
-        inner += painted(SEA[4], ribbon(curve(hollow[:4], 6), [1.6] * 19))
-        body = shaded(painted(SEA[1], outline), painted(SEA[0], [(front - 220, base + 4), (front - 220, base - 0.16 * high), (front - 60, base - 0.22 * high), (front + 24, base - 0.12 * high), (front + 30, base + 4)]) + inner)
+            inner += painted(sea[3] if number % 2 else sea[2], ribbon(line_of, [0.5 + 1.1 * math.sin(math.pi * step / (len(line_of) - 1)) for step in range(len(line_of))]))
+        inner += painted(sea[4], ribbon(curve(hollow[:4], 6), [1.6] * 19))
+        body = shaded(painted(sea[1], outline), painted(sea[0], [(front - 220, base + 4), (front - 220, base - 0.16 * high), (front - 60, base - 0.22 * high), (front + 24, base - 0.12 * high), (front + 30, base + 4)]) + inner)
         chance = random.Random(frame // 2)
         # the foam lies on the crest, from its back to its lip
         crest = curve(back[3:], 7)
@@ -229,7 +232,7 @@ def tidal_wave(t, frame):
     spread = smooth(part(t, 0.60, 0.92))
     pool = [ellipse(front - 30 + 10 * spread, base + 1, 60 + 60 * spread, 5 + 5 * spread, 30)] if t > 0.05 else []
     fade = 1 - part(t, 0.90, 1.0)
-    out += layer("pool", drawn((SEA[1], pool), (SEA[3], [ring(front - 30 + 10 * spread, base + 1, (40 + 60 * spread) * (0.7 + 0.1 * number), 3.4 + 4 * spread, 0.7, 0.2 + number, 2.4 + number) for number in range(3)])) if pool else [], 220 * smooth(t / 0.12) * fade)
-    out += layer("wave", body, 255 * (1 - part(t, 0.86, 0.97)), outline="08142e" if body else None)
-    out += layer("foam", puffs(foam, (SEA[3], SEA[4], SEA[5]), 0.2), 255 * (1 - part(t, 0.80, 0.95)))
-    return out + layer("splash", puffs(splash, (SEA[3], SEA[4], SEA[5]), 0.24), 245) + layer("drops", painted(SEA[4], *drops) if drops else [], 240 * fade)
+    out += layer("pool", drawn((sea[1], pool), (sea[3], [ring(front - 30 + 10 * spread, base + 1, (40 + 60 * spread) * (0.7 + 0.1 * number), 3.4 + 4 * spread, 0.7, 0.2 + number, 2.4 + number) for number in range(3)])) if pool else [], 220 * smooth(t / 0.12) * fade)
+    out += layer("wave", body, 255 * (1 - part(t, 0.86, 0.97)), outline=edge if body else None)
+    out += layer("foam", puffs(foam, (sea[3], sea[4], sea[5]), 0.2), 255 * (1 - part(t, 0.80, 0.95)))
+    return out + layer("splash", puffs(splash, (sea[3], sea[4], sea[5]), 0.24), 245) + layer("drops", painted(sea[4], *drops) if drops else [], 240 * fade)

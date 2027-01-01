@@ -12,7 +12,8 @@ has those commands.
 | [`wizards_with_staffs`](wizards_with_staffs) | the wizards with their staffs, as animations |
 | [`character_sheets`](character_sheets) | the wizards from each side, with their parts |
 | [`wizard_animations`](wizard_animations) | the idle, the walk and the cast of each wizard, with a sheet and its data |
-| [`magic`](magic) | fire, ice, lightning and eleven more effects of magic, fourteen novas, each a ball that bursts, and a meteor, spikes of stone, blades of light, a wave, a wall of ice, a ward, hands of bone, chains, a storm and a stop of time |
+| [`magic`](magic) | fire, ice, lightning and eleven more effects of magic, fourteen novas, each a ball that bursts, and a meteor, spikes of stone, blades of light, a wave, a wall of ice, a ward, hands of bone, chains, a storm, a stop of time, a tornado, a curse, a demon, a lotus that heals, the breath of a dragon, a trap and a jump |
+| [`magic_elements`](magic_elements) | the same kinds of magic in other elements: fire, ice, poison, holy light, the void, blood, nature and more, 76 in all |
 | [`beams`](beams) | eighteen beams |
 | [`familiars`](familiars) | the familiar of each wizard, and its shot |
 | [`animals`](animals) | dogs, frogs, snakes, a fox and an owl |
