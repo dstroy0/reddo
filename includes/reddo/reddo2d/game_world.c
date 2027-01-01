@@ -266,6 +266,10 @@ unsigned int game_world_read(const Reddo2dGame *game, const Reddo2dRule *rule, c
                                     : (action->verb == REDDO2D_VERB_AUDIO_PLAY_SOUND) ? REDDO2D_GAME_SOUND
                                                                                       : REDDO2D_GAME_OBJECT);
         return (action->object != REDDO2D_NONE) ? REDDO2D_READ : REDDO2D_NAME_UNKNOWN;
+    case REDDO2D_VERB_CUTSCENE_START:
+    case REDDO2D_VERB_CUTSCENE_CALL:
+    case REDDO2D_VERB_CUTSCENE_STOP:
+        return game_cutscene_action_read(game, rule, chain, action);
     case REDDO2D_VERB_LAYER_SET:
     case REDDO2D_VERB_LAYER_ADD:
         return world_layer_read(chain, action);

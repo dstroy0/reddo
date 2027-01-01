@@ -72,6 +72,11 @@ typedef struct
 #define REDDO2D_GLOBALS 16384u
 #define REDDO2D_GLOBAL_MOST 2147483647.0
 
+// The cutscenes of a game at most, the runs of them at once, and the calls inside one run with its first cutscene
+#define REDDO2D_CUTSCENES 4096u
+#define REDDO2D_CUTSCENE_RUNS 64u
+#define REDDO2D_CUTSCENE_CALLS 100u
+
 // The lights of a game at most, and the blend styles of the lights. A freeform light with no points is a square of
 // these points
 #define REDDO2D_LIGHTS 64u

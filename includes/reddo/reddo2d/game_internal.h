@@ -14,13 +14,20 @@ EMBED_INLINE int game_given(const Reddo2dObject *object, unsigned int value)
     return ((object->given[value / 32u] >> (value % 32u)) & 1u) != 0u;
 }
 
-// The state of the first walk: the game, the text of the file, the line, and whether the head came
+// the blocks that are open at once inside a cutscene at most
+#define GAME_BLOCKS 64u
+
+// The state of the first walk: the game, the text of the file, the line, and whether the head came. Inside a cutscene
+// it holds the place of that cutscene, and the steps whose blocks are open
 typedef struct
 {
     Reddo2dGame *game;
     const char *text;
     unsigned int line;
     int headed;
+    unsigned int cutscene;
+    unsigned int opened;
+    unsigned int open[GAME_BLOCKS];
 } GameRead;
 
 // The statements of the top of a game. A line whose first word is none of them is a rule
@@ -45,7 +52,8 @@ typedef struct
 #define GAME_STATEMENT_SNAPPING 18u
 #define GAME_STATEMENT_FILTER 19u
 #define GAME_STATEMENT_GLOBAL 20u
-#define GAME_STATEMENTS 21u
+#define GAME_STATEMENT_CUTSCENE 21u
+#define GAME_STATEMENTS 22u
 
 // the words of the statements, in the order of their codes (game_statement.c)
 const StatementWords *game_statements(void);
@@ -124,6 +132,22 @@ unsigned int game_global_sourced(const Reddo2dGame *game, const char *word, Redd
 // refusal (game_global.c)
 unsigned int game_global_action_read(const Reddo2dGame *game, const Reddo2dRule *rule, const Reddo2dChain *chain,
                                      Reddo2dAction *action);
+// The head of a cutscene from the words of one line of the first walk. The lines after it are its steps. The answer is
+// REDDO2D_READ, or a refusal of game_format.md (game_cutscene.c)
+unsigned int game_cutscene_read(GameRead *read, const StatementWord *words, unsigned int count);
+// A step of the cutscene of the walk, from the words of the line at `at`, or the `end` that closes the cutscene. The
+// answer is REDDO2D_READ, or a refusal at `read->line` (game_cutscene.c)
+unsigned int game_step_read(GameRead *read, const StatementWord *words, unsigned int count, unsigned int at);
+// The object of each cutscene found among the sorted names. The answer is REDDO2D_READ, or REDDO2D_NAME_UNKNOWN at the
+// line in `line_out` (game_cutscene.c)
+unsigned int game_cutscenes_resolved(Reddo2dGame *game, unsigned int *line_out);
+// the place of the first step of each cutscene among the sorted rules (game_cutscene.c)
+void game_cutscenes_placed(Reddo2dGame *game);
+// The cutscene of a start, a call or a stop of the rule `rule`, from the chain `chain` into `action`. A call is an
+// action of a cutscene alone. A cutscene with an object needs a `self` of that object. The answer is REDDO2D_READ, or a
+// refusal (game_cutscene.c)
+unsigned int game_cutscene_action_read(const Reddo2dGame *game, const Reddo2dRule *rule, const Reddo2dChain *chain,
+                                       Reddo2dAction *action);
 // Whether the name of a sprite begins with the name of an atlas: REDDO2D_READ, or REDDO2D_NAME_UNKNOWN. An empty name
 // names no sprite, and the answer is REDDO2D_READ (game_statement.c)
 unsigned int game_sprite_found(const Reddo2dGame *game, const char *sprite);
@@ -140,7 +164,8 @@ unsigned int game_whole(StatementWord word, double low, double high, unsigned in
 // REDDO2D_READ, or a refusal at the line in `line_out`. The text is the `length` bytes at `text` (game_statement.c)
 unsigned int game_objects_resolved(Reddo2dGame *game, const char *text, unsigned int length, const CellOwner *owner,
                                    unsigned int *line_out);
-// The rule of the line at the place `at` of the `length` bytes at `text`, read into `rule`. The answer is
+// The rule of the line at the place `at` of the `length` bytes at `text`, read into `rule`. A step of a cutscene has
+// its event, its cutscene and its flow already. The answer is
 // REDDO2D_READ, or a refusal of game_format.md (game_rule.c)
 unsigned int game_rule_read(const Reddo2dGame *game, const char *text, unsigned int length, unsigned int at,
                             Reddo2dRule *rule);

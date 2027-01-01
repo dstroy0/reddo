@@ -105,6 +105,20 @@ int world_sourced(const Reddo2dWorld *world, const Reddo2dAction *action, unsign
                   embed_i64 *value);
 // The rules of the kind `kind` of the object of the row `row`, run with `row` as `self` (world_rule.c)
 void world_kind_run(Reddo2dWorld *world, unsigned int row, unsigned int kind);
+// whether each condition of the rule `rule` holds for the row `self`, REDDO2D_NONE for none (world_rule.c)
+int world_rule_held(const Reddo2dWorld *world, unsigned int rule, unsigned int self);
+// The rule `rule` of a step of a cutscene run for the row `self`. A step of a cutscene of no object runs as a rule of
+// an event of the game (world_rule.c)
+void world_rule_run(Reddo2dWorld *world, unsigned int rule, unsigned int self);
+// A run of the cutscene `cutscene` with the row `self`, REDDO2D_NONE for none. A cutscene that runs for that row
+// already does not start again (world_cutscene.c)
+void world_cutscene_started(Reddo2dWorld *world, unsigned int cutscene, unsigned int self);
+// each run that began with the cutscene `cutscene` ended (world_cutscene.c)
+void world_cutscene_stopped(Reddo2dWorld *world, unsigned int cutscene);
+// the count of the runs that began with the cutscene `cutscene` (world_cutscene.c)
+unsigned int world_cutscene_number(const Reddo2dWorld *world, unsigned int cutscene);
+// each run of a cutscene taken on, to its next wait or to its end (world_cutscene.c)
+void world_cutscenes_run(Reddo2dWorld *world);
 // The rules of a collision of the row `row` with the row `other`, with `row` as `self` (world_rule.c)
 void world_collision_run(Reddo2dWorld *world, unsigned int row, unsigned int other);
 // The rules of the event `event` of the game, with the pads `pads` for an event of a pad (world_rule.c)

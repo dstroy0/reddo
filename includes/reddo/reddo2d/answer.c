@@ -50,7 +50,7 @@ static const char *const s_game_reasons[] = {
     "a line, a name or a chain passes its bound",
     "a name comes twice",
     "a chain or a name names nothing, or an object comes before its parent",
-    EMBED_NULL,
+    "a cutscene or a block of it stays open, or an `else` or a `break` has no block",
     EMBED_NULL,
     "the records of a table pass its bound",
     EMBED_NULL,

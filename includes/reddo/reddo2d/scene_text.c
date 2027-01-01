@@ -130,20 +130,20 @@ static unsigned int text_figures_baked(const TextBake *bake)
     return answer;
 }
 
-// The first rule of the draw of the GUI of the game into the scene, and the rule after its last. The rules of the game
-// come after the rules of each object in their event, as REDDO2D_NONE is the greatest object
+// The first rule of the draw of the GUI of the game into the scene, and the rule after its last. The sort of the rules
+// keeps them together
 static void text_gui_found(Reddo2dScene *scene, const Reddo2dGame *game)
 {
     scene->reddo_first = game->count.rules;
     scene->reddo_end = game->count.rules;
-    for (unsigned int rule = game->count.rules; rule > 0u; rule -= 1u)
+    for (unsigned int rule = 0u; rule < game->count.rules; rule += 1u)
     {
-        const Reddo2dRule *const held = &game->rules[rule - 1u];
-        if ((held->event != REDDO2D_EVENT_DRAW_GUI) || (held->object != REDDO2D_NONE))
+        const Reddo2dRule *const held = &game->rules[rule];
+        if ((held->event == REDDO2D_EVENT_DRAW_GUI) && (held->object == REDDO2D_NONE))
         {
-            return;
+            scene->reddo_first = (rule < scene->reddo_first) ? rule : scene->reddo_first;
+            scene->reddo_end = rule + 1u;
         }
-        scene->reddo_first = rule - 1u;
     }
 }
 

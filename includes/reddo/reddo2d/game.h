@@ -19,14 +19,15 @@ typedef struct Reddo2dGameCfg Reddo2dGameCfg;
 #define REDDO2D_CONDITIONS 4u
 #define REDDO2D_PATH_BYTES 256u
 
-// The kinds of a name of a game: an object, an atlas, a map, `self`, `other` or `global`, a sound, and a light. The
-// place of a name holds its kind in the top 8 bits and its index below them
+// The kinds of a name of a game: an object, an atlas, a map, `self`, `other` or `global`, a sound, a light, and a
+// cutscene. The place of a name holds its kind in the top 8 bits and its index below them
 #define REDDO2D_GAME_OBJECT 1u
 #define REDDO2D_GAME_ATLAS 2u
 #define REDDO2D_GAME_MAP 3u
 #define REDDO2D_GAME_TARGET 4u
 #define REDDO2D_GAME_SOUND 5u
 #define REDDO2D_GAME_LIGHT 6u
+#define REDDO2D_GAME_CUTSCENE 7u
 #define REDDO2D_GAME_PLACE(kind_, index_) (((kind_) << 24u) | (index_))
 #define REDDO2D_GAME_KIND(place_) ((place_) >> 24u)
 #define REDDO2D_GAME_INDEX(place_) ((place_) & 0xffffffu)
@@ -284,6 +285,21 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_EVENT_TILE 10u
 // the draw over the game in each frame, which reads the world and changes nothing in it
 #define REDDO2D_EVENT_DRAW_GUI 11u
+// a step of a cutscene, which a run of the cutscene takes
+#define REDDO2D_EVENT_CUTSCENE 12u
+
+// What a step of a cutscene does: its action, or a word of the flow. An `if` and a `while` go on where their
+// conditions hold, and else at their jump. An `else`, an `end`, a `break` and a `goto` go on at their jump. A label
+// does nothing, and an `exit` ends the cutscene
+#define REDDO2D_FLOW_ACTION 0u
+#define REDDO2D_FLOW_IF 1u
+#define REDDO2D_FLOW_ELSE 2u
+#define REDDO2D_FLOW_WHILE 3u
+#define REDDO2D_FLOW_END 4u
+#define REDDO2D_FLOW_BREAK 5u
+#define REDDO2D_FLOW_LABEL 6u
+#define REDDO2D_FLOW_GOTO 7u
+#define REDDO2D_FLOW_EXIT 8u
 
 // The state of a key or a button that an event of `key` or `pad` takes
 #define REDDO2D_PRESSED 0u
@@ -322,6 +338,12 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 // shows larger pixels
 #define REDDO2D_VERB_VIEW_SIZE_SET 20u
 #define REDDO2D_VERB_VIEW_SIZE_ADD 21u
+// The verb that holds a cutscene for a time. Then comes the verb that starts a cutscene beside what runs. The next one
+// runs a cutscene to its end inside another one, and the last one ends each run of a cutscene
+#define REDDO2D_VERB_WAIT 22u
+#define REDDO2D_VERB_CUTSCENE_START 23u
+#define REDDO2D_VERB_CUTSCENE_CALL 24u
+#define REDDO2D_VERB_CUTSCENE_STOP 25u
 // the most pixels of a side of a view, for the statement `view` and for a rule
 #define REDDO2D_VIEW_MOST 4096
 
@@ -356,6 +378,8 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_TARGET_GAME 3u
 // a global variable of the game, which is of no instance
 #define REDDO2D_TARGET_GLOBAL 4u
+// a cutscene, whose runs a condition counts
+#define REDDO2D_TARGET_CUTSCENE 5u
 
 // An object: its chain, its sprite, its mask, its light and the atlas of its skin, empty where none. Then the place of
 // its light in the table of lights and the place of its parent, REDDO2D_NONE where none. Then its values, each its own
@@ -408,6 +432,18 @@ typedef struct
     embed_i64 value;
     unsigned int line;
 } Reddo2dGlobal;
+
+// A cutscene: its name, and the name of the object that is its `self`, empty for none. Then the place of that object,
+// REDDO2D_NONE for none. Its steps are the `steps` rules from `first` on, in the order of the file. Last is its line
+typedef struct
+{
+    char name[REDDO2D_CHAIN_BYTES];
+    char owner[REDDO2D_CHAIN_BYTES];
+    unsigned int object;
+    unsigned int first;
+    unsigned int steps;
+    unsigned int line;
+} Reddo2dCutscene;
 
 // The values of an instance at the start of the game, each at its place in Reddo2dPlacement
 #define REDDO2D_PLACEMENT_DEPTH 0u
@@ -636,6 +672,9 @@ typedef struct
 // the other object of a collision, and the alarm or the button. Then the state of a key or a button, and the name of a
 // key or of the flag of a tile. The pad of an event of a pad comes next, REDDO2D_NONE for any pad.
 //
+// A step of a cutscene holds the place of its cutscene, its flow, a code of REDDO2D_FLOW_*, and the step that it jumps
+// to. Its detail is its own place among the steps. A label and a `goto` have their name in the action.
+//
 // Then comes the object of a line of an event of the game, whose instances run it, REDDO2D_NONE where none. Last are
 // its conditions, its action, its line, and the place of its line in the text
 typedef struct
@@ -647,6 +686,9 @@ typedef struct
     unsigned int state;
     char key[REDDO2D_CHAIN_BYTES];
     unsigned int pad;
+    unsigned int cutscene;
+    unsigned int flow;
+    unsigned int jump;
     unsigned int subject;
     unsigned int conditions;
     Reddo2dAction condition[REDDO2D_CONDITIONS];
@@ -671,6 +713,7 @@ typedef struct
     unsigned int caster_points;
     unsigned int tilemaps;
     unsigned int globals;
+    unsigned int cutscenes;
 } Reddo2dGameCounts;
 
 // A game as the read gives it: its name and its head, then its tables, each with its count, at the room of `room`.
@@ -717,6 +760,7 @@ typedef struct
     Reddo2dCasterPoint *caster_points;
     Reddo2dTilemap *tilemaps;
     Reddo2dGlobal *globals;
+    Reddo2dCutscene *cutscenes;
 } Reddo2dGame;
 
 // A key of a statement of a game. `key` is the word of the key, or the name of a word that the statement holds by its

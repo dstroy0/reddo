@@ -145,19 +145,27 @@ static void rule_impulse_put(Reddo2dWorld *world, const Reddo2dAction *action, u
 // whether the condition `condition` holds for the rows `self` and `other`. A source with no instance holds nothing
 static int rule_holds(const Reddo2dWorld *world, const Reddo2dAction *condition, unsigned int self, unsigned int other)
 {
-    const unsigned int row = (condition->target == REDDO2D_TARGET_SELF) ? self : other;
-    const int global = condition->target == REDDO2D_TARGET_GLOBAL;
+    const unsigned int target = condition->target;
+    const int global = target == REDDO2D_TARGET_GLOBAL;
+    const int cutscene = target == REDDO2D_TARGET_CUTSCENE;
+    const int number = (target == REDDO2D_TARGET_OBJECT) && (condition->variable == REDDO2D_VARIABLE_NUMBER);
+    // a step of a cutscene can ask for a variable of the first instance of an object
+    const int first = (target == REDDO2D_TARGET_OBJECT) && !number;
+    const unsigned int row = first                             ? rule_first(world, condition->object)
+                             : (target == REDDO2D_TARGET_SELF) ? self
+                                                               : other;
     embed_i64 sought = 0;
-    if ((!global && (condition->target != REDDO2D_TARGET_OBJECT) && (row == REDDO2D_NONE)) ||
+    if ((!global && !cutscene && !number && (row == REDDO2D_NONE)) ||
         !world_sourced(world, condition, self, other, &sought))
     {
         return 0;
     }
-    // a count of instances is below REDDO2D_INSTANCES, far below 32768
+    // a count of instances is below REDDO2D_INSTANCES, and one of cutscenes is less. Both are far below 32768
     const embed_i64 value = global ? world->global[condition->object]
-                            : (condition->target == REDDO2D_TARGET_OBJECT)
-                                ? (embed_i64)REDDO2D_FIXED((embed_i32)world->number[condition->object])
-                                : (embed_i64)world_variable(world, row, condition->variable);
+                            : cutscene
+                                ? (embed_i64)REDDO2D_FIXED((embed_i32)world_cutscene_number(world, condition->object))
+                            : number ? (embed_i64)REDDO2D_FIXED((embed_i32)world->number[condition->object])
+                                     : (embed_i64)world_variable(world, row, condition->variable);
     return (condition->verb == REDDO2D_VERB_BELOW)   ? (value < sought)
            : (condition->verb == REDDO2D_VERB_ABOVE) ? (value > sought)
                                                      : (value == sought);
@@ -375,6 +383,12 @@ static void rule_world_put(Reddo2dWorld *world, unsigned int rule, unsigned int 
             world->sounds_played += 1u;
         }
         break;
+    case REDDO2D_VERB_CUTSCENE_START:
+        world_cutscene_started(world, action->object, self);
+        break;
+    case REDDO2D_VERB_CUTSCENE_STOP:
+        world_cutscene_stopped(world, action->object);
+        break;
     case REDDO2D_VERB_LAYER_SET:
     case REDDO2D_VERB_LAYER_ADD:
         rule_layer_put(world, rule, action);
@@ -492,15 +506,20 @@ void world_collision_run(Reddo2dWorld *world, unsigned int row, unsigned int oth
     }
 }
 
-unsigned int reddo2d_world_held(const Reddo2dWorldCfg *args)
+int world_rule_held(const Reddo2dWorld *world, unsigned int rule, unsigned int self)
 {
-    const Reddo2dRule *const held = &args->world_read->game->rules[args->rule];
-    unsigned int holds = 1u;
+    const Reddo2dRule *const held = &world->game->rules[rule];
+    int holds = 1;
     for (unsigned int at = 0u; holds && (at < held->conditions); at += 1u)
     {
-        holds = rule_holds(args->world_read, &held->condition[at], args->row, REDDO2D_NONE) ? 1u : 0u;
+        holds = rule_holds(world, &held->condition[at], self, REDDO2D_NONE);
     }
     return holds;
+}
+
+unsigned int reddo2d_world_held(const Reddo2dWorldCfg *args)
+{
+    return world_rule_held(args->world_read, args->rule, args->row) ? 1u : 0u;
 }
 
 embed_i32 reddo2d_world_value(const Reddo2dWorldCfg *args)
@@ -533,6 +552,16 @@ static void rule_game_run(Reddo2dWorld *world, unsigned int rule)
             rule_run(world, rule, row, REDDO2D_NONE);
         }
     }
+}
+
+void world_rule_run(Reddo2dWorld *world, unsigned int rule, unsigned int self)
+{
+    if (world->game->rules[rule].object == REDDO2D_NONE)
+    {
+        rule_game_run(world, rule);
+        return;
+    }
+    rule_run(world, rule, self, REDDO2D_NONE);
 }
 
 void world_game_run(Reddo2dWorld *world, unsigned int event, const Reddo2dPads *pads)

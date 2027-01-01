@@ -100,6 +100,24 @@ typedef struct
 
 _Static_assert(REDDO2D_RULES <= 65535u, "the place of a rule must fit a run");
 
+// A place in a cutscene: the cutscene and the step that comes next
+typedef struct
+{
+    unsigned int cutscene;
+    unsigned int step;
+} Reddo2dCutscenePlace;
+
+// A run of a cutscene. It holds the serial of the instance that is its `self`, REDDO2D_NONE for none. Then it holds the
+// steps of the world that it still waits, in 47.16. Last are the places of the `depth` cutscenes that it is in, each
+// called by the one before it
+typedef struct
+{
+    unsigned int self;
+    unsigned int depth;
+    embed_i64 wait;
+    Reddo2dCutscenePlace place[REDDO2D_CUTSCENE_CALLS];
+} Reddo2dCutsceneRun;
+
 // A world. It holds its game, its sprites, its maps, and the tiles of its room, EMBED_NULL where none. Then its
 // instances, a table for each variable, with the count of the instances and the serial of the next. An instance also
 // keeps its place, its sprite and its image index before the step. The blend of its live limbs keeps the sprite and the
@@ -198,6 +216,8 @@ typedef struct
     embed_i32 alarm[REDDO2D_ALARMS][REDDO2D_INSTANCES];
     embed_i32 variable[REDDO2D_VARIABLES][REDDO2D_INSTANCES];
     embed_i64 global[REDDO2D_GLOBALS];
+    Reddo2dCutsceneRun cutscene[REDDO2D_CUTSCENE_RUNS];
+    unsigned int cutscenes;
     embed_i32 view_x;
     embed_i32 view_y;
     embed_i32 view_xprevious;

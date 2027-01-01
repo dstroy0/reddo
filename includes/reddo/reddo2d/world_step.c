@@ -549,6 +549,7 @@ unsigned int reddo2d_world_stepped(const Reddo2dWorldCfg *args)
             world_kind_run(world, row, REDDO2D_EVENT_STEP);
         }
     }
+    world_cutscenes_run(world);
     step_motion(world, count);
     step_layers(world);
     step_frames(world, count);

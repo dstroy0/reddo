@@ -59,7 +59,7 @@ An action or a condition is a chain: who it moves, a dot, the verb, and the valu
 | `parent.set(<who>)` | the instance gets a parent, and it stays at its place in the room |
 | `parent.set(<who> local)` | the instance gets a parent, and it keeps its values inside its parent |
 | `<variable>.below(<value>)`, `.above`, `.equal` | a condition: the variable is below, above or equal to the value |
-| `number.below(<value>)`, `.above`, `.equal` | a condition of an object: the count of its active instances |
+| `number.below(<value>)`, `.above`, `.equal` | a condition of an object: the count of its active instances. For a [cutscene](game_cutscenes.md), the count of its runs |
 
 The variables that the world keeps are `x`, `y`, `hspeed`, `vspeed`, `speed`, `direction`, `gravity`,
 `gravity_direction`, `friction`, `image_index`, `image_speed`, `image_xscale`, `image_yscale`, `image_alpha`, `depth`,
@@ -120,6 +120,8 @@ These actions name no instance.
 | `skeleton_bone_state_set(<bone> [relative] px <x> <y>)` | the limb of the `ik` whose target is the bone reaches the place for one step |
 | `room.goto(<map>)` | the game goes to the room of the map |
 | `audio_play_sound(<sound>)` | the sound plays once from its start |
+| `cutscene.start(<cutscene>)` | the [cutscene](game_cutscenes.md) starts, with `self` as its `self` |
+| `cutscene.stop(<cutscene>)` | each run of the cutscene ends |
 | `game.end` | the game ends |
 | `draw_text(<value> px <x> <y>)` | the value draws with its top left at the place in the view |
 | `draw_healthbar(<amount> px <x1> <y1> <x2> <y2>)` | a bar of the amount, from 0 to 100, draws between the corners |

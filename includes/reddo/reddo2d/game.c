@@ -74,7 +74,8 @@ unsigned int reddo2d_game_counted(const Reddo2dGameCfg *args)
     room.caster_points = counts[GAME_STATEMENT_CASTER_POINT];
     room.tilemaps = counts[GAME_STATEMENT_TILEMAP];
     room.globals = game_room(counts[GAME_STATEMENT_GLOBAL], REDDO2D_GLOBALS);
-    room.names = room.objects + room.atlases + room.maps + room.sounds + room.lights + GAME_TARGETS;
+    room.cutscenes = game_room(counts[GAME_STATEMENT_CUTSCENE], REDDO2D_CUTSCENES);
+    room.names = room.objects + room.atlases + room.maps + room.sounds + room.lights + room.cutscenes + GAME_TARGETS;
     *args->counts_out = room;
     return REDDO2D_READ;
 }
@@ -86,9 +87,10 @@ static unsigned long long game_table_bytes(unsigned int count, unsigned long lon
 }
 
 // the bytes of each table of `counts`, in the order that the lay gives them their places
-#define GAME_TABLES 13u
+#define GAME_TABLES 14u
 static void game_tables_measured(const Reddo2dGameCounts *counts, unsigned long long *bytes)
 {
+    bytes[13] = game_table_bytes(counts->cutscenes, EMBED_SIZEOF(Reddo2dCutscene));
     bytes[12] = game_table_bytes(counts->globals, EMBED_SIZEOF(Reddo2dGlobal));
     bytes[11] = game_table_bytes(counts->tilemaps, EMBED_SIZEOF(Reddo2dTilemap));
     bytes[10] = game_table_bytes(counts->caster_points, EMBED_SIZEOF(Reddo2dCasterPoint));
@@ -141,6 +143,7 @@ void reddo2d_game_laid(const Reddo2dGameCfg *args)
     game->caster_points = (Reddo2dCasterPoint *)tables[10];
     game->tilemaps = (Reddo2dTilemap *)tables[11];
     game->globals = (Reddo2dGlobal *)tables[12];
+    game->cutscenes = (Reddo2dCutscene *)tables[13];
     game->room = *args->counts;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &game->count, .val = 0, .bytes = EMBED_SIZEOF(game->count));
 }
@@ -166,8 +169,8 @@ static unsigned int game_rule_kept(GameRead *read, unsigned int at)
     return REDDO2D_READ;
 }
 
-// The lines of the `length` bytes of the text, each a statement of the top or a rule kept. The answer is
-// REDDO2D_READ, or the refusal of a line at `read->line`
+// The lines of the `length` bytes of the text, each a statement of the top, a rule kept, or a step of a cutscene. The
+// answer is REDDO2D_READ, or the refusal of a line at `read->line`
 static unsigned int game_walked(GameRead *read, unsigned int length)
 {
     unsigned int answer = REDDO2D_READ;
@@ -189,9 +192,20 @@ static unsigned int game_walked(GameRead *read, unsigned int length)
         {
             continue;
         }
+        if (read->cutscene != REDDO2D_NONE)
+        {
+            answer = game_step_read(read, words, count, line.at);
+            continue;
+        }
         answer = (statement_code(words[0], game_statements(), &code) == REDDO2D_READ)
                      ? game_statement_read(read, words, count, line.at)
                      : game_rule_kept(read, line.at);
+    }
+    if ((answer == REDDO2D_READ) && (read->cutscene != REDDO2D_NONE))
+    {
+        // a cutscene with no `end` is a refusal at its own line
+        read->line = read->game->cutscenes[read->cutscene].line;
+        return REDDO2D_BLOCK;
     }
     return answer;
 }
@@ -224,6 +238,9 @@ static const char *game_place_name(const Reddo2dGame *game, unsigned int place, 
     case REDDO2D_GAME_LIGHT:
         *line = game->lights[index].line;
         return game->lights[index].name;
+    case REDDO2D_GAME_CUTSCENE:
+        *line = game->cutscenes[index].line;
+        return game->cutscenes[index].name;
     default:
         *line = 0u;
         return s_targets[index];
@@ -232,14 +249,16 @@ static const char *game_place_name(const Reddo2dGame *game, unsigned int place, 
 
 // The names of the records and of the targets put in the table of names, and sorted. Two of one name are a refusal at
 // the later line. The answer is REDDO2D_READ, or a refusal at `line_out`
+#define GAME_NAME_KINDS 7u
 static unsigned int game_names_sorted(Reddo2dGame *game, const CellOwner *owner, unsigned int *line_out)
 {
-    const unsigned int kinds[6][2] = {
-        {REDDO2D_GAME_OBJECT, game->count.objects}, {REDDO2D_GAME_ATLAS, game->count.atlases},
-        {REDDO2D_GAME_MAP, game->count.maps},       {REDDO2D_GAME_SOUND, game->count.sounds},
-        {REDDO2D_GAME_LIGHT, game->count.lights},   {REDDO2D_GAME_TARGET, GAME_TARGETS}};
+    const unsigned int kinds[GAME_NAME_KINDS][2] = {
+        {REDDO2D_GAME_OBJECT, game->count.objects},    {REDDO2D_GAME_ATLAS, game->count.atlases},
+        {REDDO2D_GAME_MAP, game->count.maps},          {REDDO2D_GAME_SOUND, game->count.sounds},
+        {REDDO2D_GAME_LIGHT, game->count.lights},      {REDDO2D_GAME_TARGET, GAME_TARGETS},
+        {REDDO2D_GAME_CUTSCENE, game->count.cutscenes}};
     unsigned int at = 0u;
-    for (unsigned int kind = 0u; kind < 6u; kind += 1u)
+    for (unsigned int kind = 0u; kind < GAME_NAME_KINDS; kind += 1u)
     {
         for (unsigned int each = 0u; each < kinds[kind][1]; each += 1u)
         {
@@ -317,10 +336,13 @@ static unsigned int game_rules_read(Reddo2dGame *game, const char *text, unsigne
         game->view_sized = sizes ? 1u : game->view_sized;
     }
     *line_out = 0u;
-    return (statement_sorted(game->rules, game->count.rules, EMBED_SIZEOF(Reddo2dRule), game_rule_order, owner) ==
-            REDDO2D_NONE)
-               ? REDDO2D_NO_CELL
-               : REDDO2D_READ;
+    if (statement_sorted(game->rules, game->count.rules, EMBED_SIZEOF(Reddo2dRule), game_rule_order, owner) ==
+        REDDO2D_NONE)
+    {
+        return REDDO2D_NO_CELL;
+    }
+    game_cutscenes_placed(game);
+    return REDDO2D_READ;
 }
 
 unsigned int reddo2d_game_read(const Reddo2dGameCfg *args)
@@ -344,7 +366,7 @@ unsigned int reddo2d_game_read(const Reddo2dGameCfg *args)
     game->filter_mode = REDDO2D_FILTER_RETRO_AA;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = game->head, .val = 0, .bytes = EMBED_SIZEOF(game->head));
     game->view_sized = 0u;
-    GameRead read = {.game = game, .text = args->text};
+    GameRead read = {.game = game, .text = args->text, .cutscene = REDDO2D_NONE};
     unsigned int answer = game_verbs_sorted() ? REDDO2D_READ : REDDO2D_UNKNOWN;
     answer = (answer == REDDO2D_READ) ? game_walked(&read, args->length) : answer;
     unsigned int line = read.line;
@@ -355,6 +377,7 @@ unsigned int reddo2d_game_read(const Reddo2dGameCfg *args)
     }
     answer = (answer == REDDO2D_READ) ? game_names_sorted(game, args->owner, &line) : answer;
     answer = (answer == REDDO2D_READ) ? game_globals_sorted(game, args->owner, &line) : answer;
+    answer = (answer == REDDO2D_READ) ? game_cutscenes_resolved(game, &line) : answer;
     answer =
         (answer == REDDO2D_READ) ? game_objects_resolved(game, args->text, args->length, args->owner, &line) : answer;
     answer =

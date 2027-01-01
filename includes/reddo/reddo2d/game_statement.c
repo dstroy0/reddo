@@ -31,7 +31,8 @@ static const char *const s_statements[GAME_STATEMENTS] = {"game",
                                                           "crop_frame",
                                                           "grid_snapping",
                                                           "filter_mode",
-                                                          "global"};
+                                                          "global",
+                                                          "cutscene"};
 static const StatementWords s_statement_words = {s_statements, GAME_STATEMENTS};
 
 const StatementWords *game_statements(void)
@@ -40,8 +41,8 @@ const StatementWords *game_statements(void)
 }
 
 // the words that the name of an object must not begin with
-static const char *const s_kept[] = {"self", "other", "instance",  "view",  "room",
-                                     "game", "layer", "draw_text", "global"};
+static const char *const s_kept[] = {"self", "other", "instance",  "view",   "room",
+                                     "game", "layer", "draw_text", "global", "cutscene"};
 static const StatementWords s_kept_words = {s_kept, (unsigned int)(EMBED_SIZEOF(s_kept) / EMBED_SIZEOF(s_kept[0]))};
 
 // The tables of words of the keys of an object. First come the sources of the shape of a caster, in the order of
@@ -484,6 +485,8 @@ unsigned int game_statement_read(GameRead *read, const StatementWord *words, uns
         return game_tilemap_read(read, words, count, at);
     case GAME_STATEMENT_GLOBAL:
         return game_global_read(read, words, count);
+    case GAME_STATEMENT_CUTSCENE:
+        return game_cutscene_read(read, words, count);
     case GAME_STATEMENT_HDR_SCALE:
         return game_head_kept(read, REDDO2D_HEAD_HDR, at,
                               game_scale_read(words, count, 1.0, 32767.0, &game->hdr_scale));

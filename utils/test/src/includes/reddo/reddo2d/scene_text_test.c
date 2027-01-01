@@ -55,7 +55,9 @@ static const char s_text[] = "game text\n"
                              "instance hero 0 0\n"
                              "draw_gui draw_text(I px 2 2)\n"
                              "draw_gui.hero draw_text(self.score px 2 12)\n"
-                             "draw_gui.hero self.score.below(0) draw_text(I px 20 2)\n";
+                             "draw_gui.hero self.score.below(0) draw_text(I px 20 2)\n"
+                             "cutscene one hero\n  wait(1)\nend\n"
+                             "cutscene two\n  wait(1)\nend\n";
 
 // the length of a terminated text of the check, a few thousand bytes at most
 static unsigned int length_of(const char *text)
@@ -149,16 +151,16 @@ static void read_checked(void)
 {
     unsigned int line = 0u;
     check_that((game_of(s_text, &line) == REDDO2D_READ) && (s_game.font_size == 8u) && (s_game.font_line == 3u) &&
-                   (s_game.count.rules == 3u),
+                   (s_game.count.rules == 5u),
                "a game reads its font and size, and the texts of its draw of the GUI");
-    // the rules of the game come after the rules of an object in their event
+    // the rules of the game come after the rules of an object in their event, and the steps of the cutscenes come last
     const Reddo2dRule *const word = &s_game.rules[2];
-    check_that((s_game.count.rules == 3u) && (word->event == REDDO2D_EVENT_DRAW_GUI) &&
+    check_that((s_game.count.rules == 5u) && (word->event == REDDO2D_EVENT_DRAW_GUI) &&
                    (word->object == REDDO2D_NONE) && (word->action.verb == REDDO2D_VERB_DRAW_TEXT) &&
                    (word->action.variable == REDDO2D_NONE) && (word->action.name[0] == 'I') &&
                    (word->action.value[0] == REDDO2D_FIXED(2)),
                "a text of the game takes its word and its place");
-    check_that((s_game.count.rules == 3u) && (s_game.rules[0].action.variable == REDDO2D_VARIABLE_OWN),
+    check_that((s_game.count.rules == 5u) && (s_game.rules[0].action.variable == REDDO2D_VARIABLE_OWN),
                "a text of `self` takes the variable of the object of its event");
     check_that(refused("game g\nfont f.pen 8\nstep draw_text(I px 0 0)\n", REDDO2D_UNKNOWN, 3u),
                "a text draws in the draw of the GUI alone");

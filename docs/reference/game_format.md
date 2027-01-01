@@ -57,6 +57,8 @@ and the world keeps its fraction to 1/65536.
 | objects | 4096 |
 | variables of an object, with those of its parents | 8 |
 | global variables | 16384 |
+| cutscenes | 4096 |
+| cutscenes that run at once | 64 |
 | events | 32768 |
 | conditions of an event | 4 |
 | instances | 4096 |
@@ -457,6 +459,11 @@ A room can have lights, and an object can cast a shadow. [Lights of a game](game
 
 An event has conditions and actions. [Events and actions of a game](game_events.md) has each of them.
 
+## Cutscenes
+
+A cutscene is a list of steps that run one after another, with waits between them. [Cutscenes of a
+game](game_cutscenes.md) has each step.
+
 ## Texts
 
 `draw_gui` takes no action but `draw_text` and `draw_healthbar`, and they draw in no other event. The draw of the GUI
@@ -495,6 +502,7 @@ the picture does not draw.
 | `REDDO2D_TEXT_LONG` | a line, a name or a chain passes its bound |
 | `REDDO2D_TWICE` | a name comes twice |
 | `REDDO2D_NAME_UNKNOWN` | a chain or a name names nothing, or an object comes before its parent |
+| `REDDO2D_BLOCK` | a cutscene or a block of it stays open, or an `else` or a `break` has no block |
 | `REDDO2D_TABLE_FULL` | the records of a table pass its bound |
 | `REDDO2D_UNREAD` | a file does not read |
 | `REDDO2D_SOUND_FORMAT` | a sound is not a WAV file of PCM in 8 or 16 bits, an MP3 file or an OGG file of Vorbis, in 1 or 2 channels, from 8000 to 192000 frames a second |

@@ -30,7 +30,6 @@ and each condition of a rule works in a cutscene, and there is one code for both
 
 | Item | What it is | Status |
 |---|---|---|
-| C1 | `cutscene`, its start, its waits, its branches, its loops and its calls | open |
 | C2 | texts in a window, choices and the input of a number | open |
 | C3 | the moves of a character from cell to cell, with its routes | open |
 | C4 | fades, tints, flashes and shakes of the screen, and pictures | open |

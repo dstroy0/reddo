@@ -22,7 +22,7 @@ static const char s_links_end[] = " \t\r(";
 #define GAME_LAYER_VERBS 4u
 
 // The rows of the verbs, in the order of their bytes, which the check of the rows holds
-#define GAME_VERBS 25u
+#define GAME_VERBS 29u
 static const Reddo2dVerbRow s_verbs[GAME_VERBS] = {{"*.above", REDDO2D_VERB_ABOVE},
                                                    {"*.add", REDDO2D_VERB_ADD},
                                                    {"*.below", REDDO2D_VERB_BELOW},
@@ -31,6 +31,9 @@ static const Reddo2dVerbRow s_verbs[GAME_VERBS] = {{"*.above", REDDO2D_VERB_ABOV
                                                    {"*.set", REDDO2D_VERB_SET},
                                                    {"alarm.*.set", GAME_VERB_ALARM},
                                                    {"audio_play_sound", REDDO2D_VERB_AUDIO_PLAY_SOUND},
+                                                   {"cutscene.call", REDDO2D_VERB_CUTSCENE_CALL},
+                                                   {"cutscene.start", REDDO2D_VERB_CUTSCENE_START},
+                                                   {"cutscene.stop", REDDO2D_VERB_CUTSCENE_STOP},
                                                    {"destroy", REDDO2D_VERB_DESTROY},
                                                    {"draw_healthbar", REDDO2D_VERB_DRAW_HEALTHBAR},
                                                    {"draw_text", REDDO2D_VERB_DRAW_TEXT},
@@ -47,7 +50,8 @@ static const Reddo2dVerbRow s_verbs[GAME_VERBS] = {{"*.above", REDDO2D_VERB_ABOV
                                                    {"view.follow", REDDO2D_VERB_VIEW_FOLLOW},
                                                    {"view.set", REDDO2D_VERB_VIEW_SET},
                                                    {"view.size.add", REDDO2D_VERB_VIEW_SIZE_ADD},
-                                                   {"view.size.set", REDDO2D_VERB_VIEW_SIZE_SET}};
+                                                   {"view.size.set", REDDO2D_VERB_VIEW_SIZE_SET},
+                                                   {"wait", REDDO2D_VERB_WAIT}};
 
 // The variables that the world keeps, each in the order of its code
 static const char *const s_kept[] = {"x",
@@ -378,6 +382,12 @@ static unsigned int game_target_read(Reddo2dRule *rule, unsigned int name, int c
 {
     const unsigned int kind = (name == REDDO2D_NONE) ? 0u : REDDO2D_GAME_KIND(name);
     const unsigned int index = REDDO2D_GAME_INDEX(name);
+    if ((kind == REDDO2D_GAME_CUTSCENE) && condition)
+    {
+        action->target = REDDO2D_TARGET_CUTSCENE;
+        action->object = index;
+        return REDDO2D_READ;
+    }
     if ((name != REDDO2D_NONE) && (kind != REDDO2D_GAME_OBJECT) && (kind != REDDO2D_GAME_TARGET))
     {
         return REDDO2D_UNKNOWN;
@@ -456,9 +466,22 @@ static unsigned int game_action_read(const Reddo2dGame *game, Reddo2dRule *rule,
         return (action->verb == REDDO2D_VERB_DRAW_TEXT) ? game_text_read(game, rule, &chain, action)
                                                         : game_healthbar_read(game, rule, &chain, action);
     }
+    if (action->verb == REDDO2D_VERB_WAIT)
+    {
+        // a wait takes its steps or its time as an alarm does
+        action->variable = REDDO2D_VARIABLE_ALARM;
+        return (rule->event == REDDO2D_EVENT_CUTSCENE) ? game_value_read(game, rule, &chain, action) : REDDO2D_UNKNOWN;
+    }
     if (world)
     {
         return game_world_read(game, rule, &chain, action);
+    }
+    if (action->target == REDDO2D_TARGET_CUTSCENE)
+    {
+        action->variable = REDDO2D_VARIABLE_NUMBER;
+        return (game_variable_kept(game_word(chain.star)) == REDDO2D_VARIABLE_NUMBER)
+                   ? game_value_read(game, rule, &chain, action)
+                   : REDDO2D_UNKNOWN;
     }
     if (action->target == REDDO2D_TARGET_GLOBAL)
     {
@@ -484,11 +507,12 @@ static unsigned int game_action_read(const Reddo2dGame *game, Reddo2dRule *rule,
     {
         answer = game_variable_found(game, action->object, chain.star, &action->variable);
     }
-    // the count of the instances is a condition of an object alone, and a condition of an object asks for its count
+    // The count of the instances is a condition of an object alone, and a condition of an object asks for its count. In
+    // a cutscene it can also ask for a variable of the first instance
     const int number = action->variable == REDDO2D_VARIABLE_NUMBER;
-    answer = ((answer == REDDO2D_READ) && (number != (action->target == REDDO2D_TARGET_OBJECT && condition)))
-                 ? REDDO2D_UNKNOWN
-                 : answer;
+    const int asked = (action->target == REDDO2D_TARGET_OBJECT) && condition;
+    const int first = asked && (rule->event == REDDO2D_EVENT_CUTSCENE);
+    answer = ((answer == REDDO2D_READ) && !first && (number != asked)) ? REDDO2D_UNKNOWN : answer;
     return (answer == REDDO2D_READ) ? game_value_read(game, rule, &chain, action) : answer;
 }
 
@@ -498,8 +522,16 @@ unsigned int game_rule_read(const Reddo2dGame *game, const char *text, unsigned 
     const StatementLine line = statement_line(text, length, at);
     StatementWord chains[REDDO2D_CONDITIONS + 2u];
     unsigned int count = 0u;
+    const int step = rule->event == REDDO2D_EVENT_CUTSCENE;
+    const int flows = step && (rule->flow != REDDO2D_FLOW_ACTION);
+    const int asks = (rule->flow == REDDO2D_FLOW_IF) || (rule->flow == REDDO2D_FLOW_WHILE);
     unsigned int answer = game_chains_split(line.text, line.length, chains, REDDO2D_CONDITIONS + 2u, &count);
-    if ((answer != REDDO2D_READ) || (count < 2u))
+    // the event or the word of the flow comes before the conditions, and a step that acts has none of the two. The last
+    // chain is the action, and a word of the flow has none
+    const unsigned int before = (step && !flows) ? 0u : 1u;
+    const unsigned int after = flows ? 0u : 1u;
+    const unsigned int least = before + after + ((flows && (rule->flow == REDDO2D_FLOW_IF)) ? 1u : 0u);
+    if ((answer != REDDO2D_READ) || (count < least) || ((count - before - after) > REDDO2D_CONDITIONS))
     {
         return (answer != REDDO2D_READ) ? answer : REDDO2D_WORD_COUNT;
     }
@@ -507,12 +539,20 @@ unsigned int game_rule_read(const Reddo2dGame *game, const char *text, unsigned 
     rule->other = REDDO2D_NONE;
     rule->subject = REDDO2D_NONE;
     rule->pad = REDDO2D_NONE;
-    answer = game_event_read(game, rule, chains[0]);
-    answer = (answer == REDDO2D_READ) ? game_action_read(game, rule, chains[count - 1u], 0, &rule->action) : answer;
-    rule->conditions = count - 2u;
+    if (step)
+    {
+        rule->object = game->cutscenes[rule->cutscene].object;
+    }
+    answer = step ? REDDO2D_READ : game_event_read(game, rule, chains[0]);
+    answer = ((answer == REDDO2D_READ) && !flows) ? game_action_read(game, rule, chains[count - 1u], 0, &rule->action)
+                                                  : answer;
+    // the words of a label and of a `goto` are not conditions
+    rule->conditions = (flows && !asks) ? 0u : (count - before - after);
     for (unsigned int each = 0u; (answer == REDDO2D_READ) && (each < rule->conditions); each += 1u)
     {
-        answer = game_action_read(game, rule, chains[each + 1u], 1, &rule->condition[each]);
+        answer = game_action_read(game, rule, chains[each + before], 1, &rule->condition[each]);
     }
+    // the sort keeps the steps of a cutscene together
+    rule->other = step ? rule->cutscene : rule->other;
     return answer;
 }
