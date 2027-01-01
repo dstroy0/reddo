@@ -142,6 +142,19 @@ static int number_read(const CommandRun *run, unsigned int at, int low, int high
     return 1;
 }
 
+// the `count` numbers at `numbers` as the answer of a command at the door
+static int numbers_told(const embed_u64 *numbers, unsigned int count)
+{
+    VerbaLinea line = mmgr_line_over(s_studio.state, EMBED_SIZEOF(s_studio.state));
+    for (unsigned int each = 0u; each < count; each += 1u)
+    {
+        mmgr_line_put(&line, (each != 0u) ? " " : "");
+        mmgr_line_decimal(&line, numbers[each], 1u);
+    }
+    (void)mmgr_line_finish(&line);
+    return REACH_HOLD;
+}
+
 // the channel that the word `at` names, or the channel chosen where there is no such word
 static int channel_read(const CommandRun *run, unsigned int at, embed_u32 *out)
 {
@@ -380,6 +393,90 @@ static int located(const CommandRun *run)
     // a day in 1/100 s is inside 32 bits
     return number_read(run, 0u, 0, 8640000, 100, &hundredths) &&
            studio_answered(session_located(&s_studio.session, (embed_u64)hundredths * SYNTH_RATE / 100ULL));
+}
+
+// ---- the time of a scene ----
+
+// The frames in a second of a scene that names none, as on the timeline of a skeleton. Then the most of them, and the
+// beats of one answer
+#define SCENE_RATE 30
+#define SCENE_RATE_MOST 1000
+#define BEATS_MOST 16
+// the last bar that a command takes, about 5 hours at 120 quarter notes a minute
+#define BARS_MOST 9999
+
+// the frames in a second that the word `at` names, or SCENE_RATE
+static int rate_read(const CommandRun *run, unsigned int at, int *out)
+{
+    *out = SCENE_RATE;
+    return (at >= run->count) || number_read(run, at, 1, SCENE_RATE_MOST, 1, out);
+}
+
+// the frame of a scene with `rate` frames in a second that is the nearest to the frame `frame` of the song
+static embed_u64 scene_frame(embed_u64 frame, int rate)
+{
+    return ((frame * (embed_u64)rate) + (SYNTH_RATE / 2ULL)) / SYNTH_RATE;
+}
+
+// the quarter notes before the beat `beat` of the bar `bar`, both from 1 on
+static embed_u64 beat_quarters(int bar, int beat)
+{
+    return ((((embed_u64)bar - 1ULL) * TEMPO_BAR) + ((embed_u64)beat - 1ULL)) * TEMPO_QUARTER;
+}
+
+// The time of the song for a scene, as numbers. They are whether the song goes on, the bar, the beat and its parts of
+// TEMPO_QUARTER. Then come the microseconds of a beat, and the frame of the scene
+static int timed(const CommandRun *run)
+{
+    const MusicSession *const session = &s_studio.session;
+    int rate = 0;
+    if (!rate_read(run, 0u, &rate))
+    {
+        return 0;
+    }
+    const embed_u64 place = session_place(session);
+    const embed_u64 quarters = tempo_quarters(session->tempo, session->tempos, place);
+    const embed_u64 numbers[] = {session->rolls,
+                                 (quarters / (TEMPO_BAR * TEMPO_QUARTER)) + 1ULL,
+                                 ((quarters / TEMPO_QUARTER) % TEMPO_BAR) + 1ULL,
+                                 quarters % TEMPO_QUARTER,
+                                 tempo_at(session->tempo, session->tempos, place)->micros,
+                                 scene_frame(place, rate)};
+    return numbers_told(numbers, EMBED_SIZEOF(numbers) / EMBED_SIZEOF(numbers[0]));
+}
+
+// the frames of a scene for the beats from a bar on
+static int beats_told(const CommandRun *run)
+{
+    embed_u64 numbers[BEATS_MOST];
+    int bar = 0;
+    int count = 0;
+    int rate = 0;
+    if (!number_read(run, 0u, 1, BARS_MOST, 1, &bar) || !number_read(run, 1u, 1, BEATS_MOST, 1, &count) ||
+        !rate_read(run, 2u, &rate))
+    {
+        return 0;
+    }
+    // the count is at 1 or above
+    const unsigned int beats = (unsigned int)count;
+    for (unsigned int at = 0u; at < beats; at += 1u)
+    {
+        numbers[at] = scene_frame(tempo_frame(s_studio.session.tempo, s_studio.session.tempos,
+                                              beat_quarters(bar, 1) + ((embed_u64)at * TEMPO_QUARTER)),
+                                  rate);
+    }
+    return numbers_told(numbers, beats);
+}
+
+static int beat_located(const CommandRun *run)
+{
+    int bar = 0;
+    int beat = 1;
+    return number_read(run, 0u, 1, BARS_MOST, 1, &bar) &&
+           ((run->count < 2u) || number_read(run, 1u, 1, (int)TEMPO_BAR, 1, &beat)) &&
+           studio_answered(
+               session_located(&s_studio.session,
+                               tempo_frame(s_studio.session.tempo, s_studio.session.tempos, beat_quarters(bar, beat))));
 }
 
 // ---- the mixer ----
@@ -865,6 +962,9 @@ static const StudioCommand s_commands[] = {
     {"rewind", 0u, 1, gone, GO_BACK},
     {"fast-forward", 0u, 1, gone, GO_ON},
     {"locate", 1u, 1, located, 0u},
+    {"locate-beat", 1u, 1, beat_located, 0u},
+    {"time", 0u, 1, timed, 0u},
+    {"beats", 2u, 1, beats_told, 0u},
     {"select-track", 1u, 1, chosen, 0u},
     {"previous-track", 0u, 1, stepped, 0u},
     {"next-track", 0u, 1, stepped, 1u},

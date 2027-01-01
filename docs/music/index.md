@@ -129,6 +129,28 @@ second time they go on.
 A MIDI file of format 2 and a file that counts in frames of a film have no grid. The window does not save the project,
 and it records no sound from a microphone. The turns of the mixer last until you open another project.
 
+## Time a scene to the music
+
+An open window takes its commands from another program too, through the same [door](../window/door.md) as reddo. A
+script can thus put a hit of a fight on a beat:
+
+```sh
+python examples/door/reddo_door.py 35372 beats 5 4 30
+python examples/door/reddo_door.py 35372 locate-beat 5
+```
+
+| Command | What it does |
+|---|---|
+| `beats <bar> <count> [rate]` | gives the frame of the scene for each beat from a bar on, 16 beats at most |
+| `time [rate]` | gives the time of the song now, as six numbers |
+| `locate-beat <bar> [beat]` | puts the song at a beat |
+
+The rate is the count of the frames in a second of the scene. It is 30 where you name none, as on the timeline of a
+skeleton. A game goes by 60 steps in a second at the start.
+
+The numbers of `time` are 1 while the song plays, the bar, the beat and its parts of 960. The last two are the
+microseconds of a beat and the frame of the scene. A change of the tempo in the song counts in each of them.
+
 ## A project
 
 A project is a `.rson` file, a text with the channels of a mixer. A channel plays a MIDI file, a recording or an effect, or it is a group

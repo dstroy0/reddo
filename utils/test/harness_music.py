@@ -596,6 +596,23 @@ def remembered(studio, name):
     return "" if seen == [0, 2, 0, 2, 0] else "Undo and Redo give %s notes" % seen
 
 
+def timed(studio, name):
+    """The door gives the song in beats and in the frames of a scene. The song of the checks has 120 beats a minute."""
+    begun(studio, name)
+    studio.run("locate-beat", "2", "3")
+    told = [studio.run("time"), studio.run("time", "60"), studio.run("beats", "1", "5"),
+            studio.run("beats", "3", "2", "60")]
+    wanted = ["0 2 3 0 500000 90", "0 2 3 0 500000 180", "0 15 30 45 60", "240 270"]
+    if told != wanted:
+        return "the door gives the times %s" % told
+    studio.run("play")
+    time.sleep(0.5)
+    rolls, bar, beat, part, _, frame = (int(number) for number in studio.run("time").split())
+    studio.run("stop")
+    place = (((bar - 1) * 4) + (beat - 1) + (part / 960)) * 15
+    return "" if rolls == 1 and frame > 90 and abs(place - frame) <= 1 else "a song that plays is at the frame %d" % frame
+
+
 def counted(studio, name):
     """The metronome goes on and off. With its count, a record starts after two bars, and its place stands up to then."""
     begun(studio, name)
@@ -708,6 +725,7 @@ def window_checked(program, names):
                     ("the mixer follows the pointer", mixed), ("the keyboard plays", pianoed),
                     ("the step sequencer writes notes", stepped), ("a record writes the keys", recorded),
                     ("keys with no record go into the song later", remembered),
+                    ("the door gives the beats as frames of a scene", timed),
                     ("the metronome counts before a record", counted))]
                 failed, count = failed + checks_ran(checks), count + len(checks)
             checks = [("the layout stays in the settings", lambda: kept((names or LAYOUTS)[-1]))]
