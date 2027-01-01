@@ -1,7 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// map_json.c: the XML file of a map text as a tree of JSON (map_json.h). Each thing has a table of its
-// members in the order of their names, as Tiled has them. Each row tells where its value comes from.
+// map_json.c: the XML file of a map text as a tree of JSON (map_json.h). The members of each thing are in the ruleset
+// of the JSON files of Tiled, in the order of their names. Each row there tells where its value comes from (rules.h).
 //
 // The build runs two times over the file. The first run counts the nodes and makes the strings, and the second one
 // fills the nodes with them. The strings lie in one text, which can move while it grows. Thus the first run keeps the
@@ -13,321 +13,45 @@
 #include "map_text.h"
 #include "memoria_operor/memoria_operor.h"
 
-// Where a value comes from. It can be an attribute of the element, one of its image, or a word of this file. Each other
-// source is a member with a build of its own
-#define FROM_ATTRIBUTE 0u
-#define FROM_IMAGE 1u
-#define FROM_WORD 2u
-#define FROM_PROPERTIES 3u
-#define FROM_SETTINGS 4u
-#define FROM_LAYERS 5u
-#define FROM_TILESETS 6u
-#define FROM_CHILD 7u
-#define FROM_ITEMS 8u
-#define FROM_SHAPE 9u
-#define FROM_POINTS 10u
-#define FROM_TEXT 11u
-#define FROM_DATA 12u
-#define FROM_CHUNKS 13u
-#define FROM_BOUNDS 14u
-#define FROM_NUMBERS 15u
-#define FROM_CORNERS 16u
-
-// What a value is: a string, a number, a truth, or a color that TMX has with no `#`
-#define AS_STRING 0u
-#define AS_NUMBER 1u
-#define AS_TRUTH 2u
-#define AS_COLOR 3u
-
-typedef struct JsonShape JsonShape;
-
-// A member: its name, its source with the name there, and what it is. `other` is the value where the source has none,
-// and with EMBED_NULL the member then stays out. `shape` has the members of a child or of the items of a list
-typedef struct
-{
-    const char *member;
-    unsigned int from;
-    const char *name;
-    unsigned int as;
-    const char *other;
-    const JsonShape *shape;
-} JsonRow;
-struct JsonShape
-{
-    const JsonRow *rows;
-    unsigned int count;
-};
-#define JSON_SHAPE(rows_) {(rows_), (unsigned int)(EMBED_SIZEOF(rows_) / EMBED_SIZEOF((rows_)[0]))}
-#define ROW_STRING(member_, name_, other_) {member_, FROM_ATTRIBUTE, name_, AS_STRING, other_, EMBED_NULL}
-#define ROW_NUMBER(member_, name_, other_) {member_, FROM_ATTRIBUTE, name_, AS_NUMBER, other_, EMBED_NULL}
-#define ROW_TRUTH(member_, name_, other_) {member_, FROM_ATTRIBUTE, name_, AS_TRUTH, other_, EMBED_NULL}
-#define ROW_PROPERTIES {"properties", FROM_PROPERTIES, "properties", AS_STRING, EMBED_NULL, EMBED_NULL}
-
-static const JsonRow s_size_rows[] = {ROW_NUMBER("height", "height", EMBED_NULL),
-                                      ROW_NUMBER("width", "width", EMBED_NULL)};
-static const JsonShape s_size = JSON_SHAPE(s_size_rows);
-static const JsonRow s_export_rows[] = {ROW_STRING("format", "format", EMBED_NULL),
-                                        ROW_STRING("target", "target", EMBED_NULL)};
-static const JsonShape s_export = JSON_SHAPE(s_export_rows);
-static const JsonRow s_settings_rows[] = {{"chunksize", FROM_CHILD, "chunksize", AS_STRING, EMBED_NULL, &s_size},
-                                          {"export", FROM_CHILD, "export", AS_STRING, EMBED_NULL, &s_export}};
-static const JsonShape s_settings = JSON_SHAPE(s_settings_rows);
-static const JsonRow s_grid_rows[] = {ROW_NUMBER("height", "height", EMBED_NULL),
-                                      ROW_STRING("orientation", "orientation", EMBED_NULL),
-                                      ROW_NUMBER("width", "width", EMBED_NULL)};
-static const JsonShape s_grid = JSON_SHAPE(s_grid_rows);
-static const JsonRow s_offset_rows[] = {ROW_NUMBER("x", "x", "0"), ROW_NUMBER("y", "y", "0")};
-static const JsonShape s_offset = JSON_SHAPE(s_offset_rows);
-static const JsonRow s_turn_rows[] = {ROW_TRUTH("hflip", "hflip", "false"),
-                                      ROW_TRUTH("preferuntransformed", "preferuntransformed", "false"),
-                                      ROW_TRUTH("rotate", "rotate", "false"), ROW_TRUTH("vflip", "vflip", "false")};
-static const JsonShape s_turn = JSON_SHAPE(s_turn_rows);
-static const JsonRow s_frame_rows[] = {ROW_NUMBER("duration", "duration", "0"), ROW_NUMBER("tileid", "tileid", "0")};
-static const JsonShape s_frame = JSON_SHAPE(s_frame_rows);
-static const JsonRow s_terrain_rows[] = {ROW_STRING("name", "name", ""), ROW_PROPERTIES,
-                                         ROW_NUMBER("tile", "tile", "-1")};
-static const JsonShape s_terrain = JSON_SHAPE(s_terrain_rows);
-static const JsonRow s_color_rows[] = {ROW_STRING("class", "class", EMBED_NULL),
-                                       ROW_STRING("color", "color", ""),
-                                       ROW_STRING("name", "name", ""),
-                                       ROW_NUMBER("probability", "probability", "1"),
-                                       ROW_PROPERTIES,
-                                       ROW_NUMBER("tile", "tile", "-1")};
-static const JsonShape s_color = JSON_SHAPE(s_color_rows);
-static const JsonRow s_wangtile_rows[] = {ROW_TRUTH("dflip", "dflip", EMBED_NULL),
-                                          ROW_TRUTH("hflip", "hflip", EMBED_NULL),
-                                          ROW_NUMBER("tileid", "tileid", "0"),
-                                          ROW_TRUTH("vflip", "vflip", EMBED_NULL),
-                                          {"wangid", FROM_NUMBERS, "wangid", AS_NUMBER, EMBED_NULL, EMBED_NULL}};
-static const JsonShape s_wangtile = JSON_SHAPE(s_wangtile_rows);
-static const JsonRow s_wangset_rows[] = {
-    ROW_STRING("class", "class", EMBED_NULL),
-    {"colors", FROM_ITEMS, "wangcolor", AS_STRING, "", &s_color},
-    {"cornercolors", FROM_ITEMS, "wangcornercolor", AS_STRING, EMBED_NULL, &s_color},
-    {"edgecolors", FROM_ITEMS, "wangedgecolor", AS_STRING, EMBED_NULL, &s_color},
-    ROW_STRING("name", "name", ""),
-    ROW_PROPERTIES,
-    ROW_NUMBER("tile", "tile", "-1"),
-    ROW_STRING("type", "type", EMBED_NULL),
-    {"wangtiles", FROM_ITEMS, "wangtile", AS_STRING, "", &s_wangtile}};
-static const JsonShape s_wangset = JSON_SHAPE(s_wangset_rows);
-
-static const JsonRow s_text_rows[] = {ROW_TRUTH("bold", "bold", EMBED_NULL),
-                                      ROW_STRING("color", "color", EMBED_NULL),
-                                      ROW_STRING("fontfamily", "fontfamily", EMBED_NULL),
-                                      ROW_STRING("halign", "halign", EMBED_NULL),
-                                      ROW_TRUTH("italic", "italic", EMBED_NULL),
-                                      ROW_TRUTH("kerning", "kerning", EMBED_NULL),
-                                      ROW_NUMBER("pixelsize", "pixelsize", EMBED_NULL),
-                                      ROW_TRUTH("strikeout", "strikeout", EMBED_NULL),
-                                      {"text", FROM_TEXT, "", AS_STRING, "", EMBED_NULL},
-                                      ROW_TRUTH("underline", "underline", EMBED_NULL),
-                                      ROW_STRING("valign", "valign", EMBED_NULL),
-                                      ROW_TRUTH("wrap", "wrap", EMBED_NULL)};
-static const JsonShape s_text = JSON_SHAPE(s_text_rows);
-
-// The members of an object. One of a template has its own values alone, and the first table has the defaults of another
-#define OBJECT_ROWS(none_, zero_, shown_)                                                                              \
-    {{"capsule", FROM_SHAPE, "capsule", AS_TRUTH, EMBED_NULL, EMBED_NULL},                                             \
-     ROW_STRING("class", "class", EMBED_NULL),                                                                         \
-     {"ellipse", FROM_SHAPE, "ellipse", AS_TRUTH, EMBED_NULL, EMBED_NULL},                                             \
-     ROW_NUMBER("gid", "gid", EMBED_NULL),                                                                             \
-     ROW_NUMBER("height", "height", zero_),                                                                            \
-     ROW_NUMBER("id", "id", EMBED_NULL),                                                                               \
-     ROW_STRING("name", "name", none_),                                                                                \
-     ROW_NUMBER("opacity", "opacity", EMBED_NULL),                                                                     \
-     {"point", FROM_SHAPE, "point", AS_TRUTH, EMBED_NULL, EMBED_NULL},                                                 \
-     {"polygon", FROM_POINTS, "polygon", AS_NUMBER, EMBED_NULL, EMBED_NULL},                                           \
-     {"polyline", FROM_POINTS, "polyline", AS_NUMBER, EMBED_NULL, EMBED_NULL},                                         \
-     ROW_PROPERTIES,                                                                                                   \
-     ROW_NUMBER("rotation", "rotation", zero_),                                                                        \
-     ROW_STRING("template", "template", EMBED_NULL),                                                                   \
-     {"text", FROM_CHILD, "text", AS_STRING, EMBED_NULL, &s_text},                                                     \
-     ROW_STRING("type", "type", none_),                                                                                \
-     ROW_TRUTH("visible", "visible", shown_),                                                                          \
-     ROW_NUMBER("width", "width", zero_),                                                                              \
-     ROW_NUMBER("x", "x", EMBED_NULL),                                                                                 \
-     ROW_NUMBER("y", "y", EMBED_NULL)}
-static const JsonRow s_object_rows[] = OBJECT_ROWS("", "0", "true");
-static const JsonShape s_object = JSON_SHAPE(s_object_rows);
-static const JsonRow s_instance_rows[] = OBJECT_ROWS(EMBED_NULL, EMBED_NULL, EMBED_NULL);
-static const JsonShape s_instance = JSON_SHAPE(s_instance_rows);
-
-static const JsonRow s_layer_rows[] = {{"chunks", FROM_CHUNKS, "chunk", AS_STRING, EMBED_NULL, EMBED_NULL},
-                                       ROW_STRING("class", "class", EMBED_NULL),
-                                       {"compression", FROM_DATA, "compression", AS_STRING, EMBED_NULL, EMBED_NULL},
-                                       {"data", FROM_DATA, "data", AS_NUMBER, EMBED_NULL, EMBED_NULL},
-                                       {"encoding", FROM_DATA, "encoding", AS_STRING, EMBED_NULL, EMBED_NULL},
-                                       {"height", FROM_BOUNDS, "height", AS_NUMBER, EMBED_NULL, EMBED_NULL},
-                                       ROW_NUMBER("id", "id", EMBED_NULL),
-                                       ROW_TRUTH("locked", "locked", EMBED_NULL),
-                                       ROW_STRING("mode", "mode", EMBED_NULL),
-                                       ROW_STRING("name", "name", ""),
-                                       ROW_NUMBER("offsetx", "offsetx", EMBED_NULL),
-                                       ROW_NUMBER("offsety", "offsety", EMBED_NULL),
-                                       ROW_NUMBER("opacity", "opacity", "1"),
-                                       ROW_NUMBER("parallaxx", "parallaxx", EMBED_NULL),
-                                       ROW_NUMBER("parallaxy", "parallaxy", EMBED_NULL),
-                                       ROW_PROPERTIES,
-                                       {"startx", FROM_BOUNDS, "startx", AS_NUMBER, EMBED_NULL, EMBED_NULL},
-                                       {"starty", FROM_BOUNDS, "starty", AS_NUMBER, EMBED_NULL, EMBED_NULL},
-                                       ROW_STRING("tintcolor", "tintcolor", EMBED_NULL),
-                                       {"type", FROM_WORD, "", AS_STRING, "tilelayer", EMBED_NULL},
-                                       ROW_TRUTH("visible", "visible", "true"),
-                                       {"width", FROM_BOUNDS, "width", AS_NUMBER, EMBED_NULL, EMBED_NULL},
-                                       ROW_NUMBER("x", "x", "0"),
-                                       ROW_NUMBER("y", "y", "0")};
-static const JsonShape s_layer = JSON_SHAPE(s_layer_rows);
-static const JsonRow s_objects_rows[] = {ROW_STRING("class", "class", EMBED_NULL),
-                                         ROW_STRING("color", "color", EMBED_NULL),
-                                         ROW_STRING("draworder", "draworder", "topdown"),
-                                         ROW_NUMBER("height", "height", EMBED_NULL),
-                                         ROW_NUMBER("id", "id", EMBED_NULL),
-                                         ROW_TRUTH("locked", "locked", EMBED_NULL),
-                                         ROW_STRING("mode", "mode", EMBED_NULL),
-                                         ROW_STRING("name", "name", ""),
-                                         {"objects", FROM_ITEMS, "object", AS_STRING, "", &s_object},
-                                         ROW_NUMBER("offsetx", "offsetx", EMBED_NULL),
-                                         ROW_NUMBER("offsety", "offsety", EMBED_NULL),
-                                         ROW_NUMBER("opacity", "opacity", "1"),
-                                         ROW_NUMBER("parallaxx", "parallaxx", EMBED_NULL),
-                                         ROW_NUMBER("parallaxy", "parallaxy", EMBED_NULL),
-                                         ROW_PROPERTIES,
-                                         ROW_STRING("tintcolor", "tintcolor", EMBED_NULL),
-                                         {"type", FROM_WORD, "", AS_STRING, "objectgroup", EMBED_NULL},
-                                         ROW_TRUTH("visible", "visible", "true"),
-                                         ROW_NUMBER("width", "width", EMBED_NULL),
-                                         ROW_NUMBER("x", "x", "0"),
-                                         ROW_NUMBER("y", "y", "0")};
-static const JsonShape s_objects = JSON_SHAPE(s_objects_rows);
-static const JsonRow s_picture_rows[] = {ROW_STRING("class", "class", EMBED_NULL),
-                                         ROW_NUMBER("height", "height", EMBED_NULL),
-                                         ROW_NUMBER("id", "id", EMBED_NULL),
-                                         {"image", FROM_IMAGE, "source", AS_STRING, "", EMBED_NULL},
-                                         {"imageheight", FROM_IMAGE, "height", AS_NUMBER, EMBED_NULL, EMBED_NULL},
-                                         {"imagewidth", FROM_IMAGE, "width", AS_NUMBER, EMBED_NULL, EMBED_NULL},
-                                         ROW_TRUTH("locked", "locked", EMBED_NULL),
-                                         ROW_STRING("mode", "mode", EMBED_NULL),
-                                         ROW_STRING("name", "name", ""),
-                                         ROW_NUMBER("offsetx", "offsetx", EMBED_NULL),
-                                         ROW_NUMBER("offsety", "offsety", EMBED_NULL),
-                                         ROW_NUMBER("opacity", "opacity", "1"),
-                                         ROW_NUMBER("parallaxx", "parallaxx", EMBED_NULL),
-                                         ROW_NUMBER("parallaxy", "parallaxy", EMBED_NULL),
-                                         ROW_PROPERTIES,
-                                         ROW_TRUTH("repeatx", "repeatx", EMBED_NULL),
-                                         ROW_TRUTH("repeaty", "repeaty", EMBED_NULL),
-                                         ROW_STRING("tintcolor", "tintcolor", EMBED_NULL),
-                                         {"transparentcolor", FROM_IMAGE, "trans", AS_COLOR, EMBED_NULL, EMBED_NULL},
-                                         {"type", FROM_WORD, "", AS_STRING, "imagelayer", EMBED_NULL},
-                                         ROW_TRUTH("visible", "visible", "true"),
-                                         ROW_NUMBER("width", "width", EMBED_NULL),
-                                         ROW_NUMBER("x", "x", "0"),
-                                         ROW_NUMBER("y", "y", "0")};
-static const JsonShape s_picture = JSON_SHAPE(s_picture_rows);
-static const JsonRow s_group_rows[] = {ROW_STRING("class", "class", EMBED_NULL),
-                                       ROW_NUMBER("id", "id", EMBED_NULL),
-                                       {"layers", FROM_LAYERS, "", AS_STRING, "", EMBED_NULL},
-                                       ROW_TRUTH("locked", "locked", EMBED_NULL),
-                                       ROW_STRING("mode", "mode", EMBED_NULL),
-                                       ROW_STRING("name", "name", ""),
-                                       ROW_NUMBER("offsetx", "offsetx", EMBED_NULL),
-                                       ROW_NUMBER("offsety", "offsety", EMBED_NULL),
-                                       ROW_NUMBER("opacity", "opacity", "1"),
-                                       ROW_NUMBER("parallaxx", "parallaxx", EMBED_NULL),
-                                       ROW_NUMBER("parallaxy", "parallaxy", EMBED_NULL),
-                                       ROW_PROPERTIES,
-                                       ROW_STRING("tintcolor", "tintcolor", EMBED_NULL),
-                                       {"type", FROM_WORD, "", AS_STRING, "group", EMBED_NULL},
-                                       ROW_TRUTH("visible", "visible", "true"),
-                                       ROW_NUMBER("x", "x", "0"),
-                                       ROW_NUMBER("y", "y", "0")};
-static const JsonShape s_group = JSON_SHAPE(s_group_rows);
-
-static const JsonRow s_tile_rows[] = {{"animation", FROM_ITEMS, "animation/frame", AS_STRING, EMBED_NULL, &s_frame},
-                                      ROW_STRING("class", "class", EMBED_NULL),
-                                      ROW_NUMBER("height", "height", EMBED_NULL),
-                                      ROW_NUMBER("id", "id", "0"),
-                                      {"image", FROM_IMAGE, "source", AS_STRING, EMBED_NULL, EMBED_NULL},
-                                      {"imageheight", FROM_IMAGE, "height", AS_NUMBER, EMBED_NULL, EMBED_NULL},
-                                      {"imagewidth", FROM_IMAGE, "width", AS_NUMBER, EMBED_NULL, EMBED_NULL},
-                                      {"objectgroup", FROM_CHILD, "objectgroup", AS_STRING, EMBED_NULL, &s_objects},
-                                      ROW_NUMBER("probability", "probability", EMBED_NULL),
-                                      ROW_PROPERTIES,
-                                      {"terrain", FROM_CORNERS, "terrain", AS_NUMBER, EMBED_NULL, EMBED_NULL},
-                                      ROW_STRING("type", "type", EMBED_NULL),
-                                      ROW_NUMBER("width", "width", EMBED_NULL),
-                                      ROW_NUMBER("x", "x", EMBED_NULL),
-                                      ROW_NUMBER("y", "y", EMBED_NULL)};
-static const JsonShape s_tile = JSON_SHAPE(s_tile_rows);
-#define TILESET_ROWS(root_)                                                                                            \
-    ROW_STRING("backgroundcolor", "backgroundcolor", EMBED_NULL), ROW_STRING("class", "class", EMBED_NULL),            \
-        ROW_NUMBER("columns", "columns", EMBED_NULL),                                                                  \
-        {"editorsettings", FROM_CHILD, "editorsettings", AS_STRING, EMBED_NULL, &s_settings},                          \
-        ROW_STRING("fillmode", "fillmode", EMBED_NULL), ROW_NUMBER("firstgid", "firstgid", EMBED_NULL),                \
-        {"grid", FROM_CHILD, "grid", AS_STRING, EMBED_NULL, &s_grid},                                                  \
-        {"image", FROM_IMAGE, "source", AS_STRING, EMBED_NULL, EMBED_NULL},                                            \
-        {"imageheight", FROM_IMAGE, "height", AS_NUMBER, EMBED_NULL, EMBED_NULL},                                      \
-        {"imagewidth", FROM_IMAGE, "width", AS_NUMBER, EMBED_NULL, EMBED_NULL}, ROW_NUMBER("margin", "margin", "0"),   \
-        ROW_STRING("name", "name", ""), ROW_STRING("objectalignment", "objectalignment", EMBED_NULL), ROW_PROPERTIES,  \
-        ROW_NUMBER("spacing", "spacing", "0"),                                                                         \
-        {"terrains", FROM_ITEMS, "terraintypes/terrain", AS_STRING, EMBED_NULL, &s_terrain},                           \
-        ROW_NUMBER("tilecount", "tilecount", EMBED_NULL), ROW_STRING("tiledversion", "tiledversion", EMBED_NULL),      \
-        ROW_NUMBER("tileheight", "tileheight", EMBED_NULL),                                                            \
-        {"tileoffset", FROM_CHILD, "tileoffset", AS_STRING, EMBED_NULL, &s_offset},                                    \
-        ROW_STRING("tilerendersize", "tilerendersize", EMBED_NULL),                                                    \
-        {"tiles", FROM_ITEMS, "tile", AS_STRING, EMBED_NULL, &s_tile},                                                 \
-        ROW_NUMBER("tilewidth", "tilewidth", EMBED_NULL),                                                              \
-        {"transformations", FROM_CHILD, "transformations", AS_STRING, EMBED_NULL, &s_turn},                            \
-        {"transparentcolor", FROM_IMAGE, "trans", AS_COLOR, EMBED_NULL, EMBED_NULL},                                   \
-        {"type", FROM_WORD, "", AS_STRING, root_, EMBED_NULL}, ROW_STRING("version", "version", EMBED_NULL),           \
-    {                                                                                                                  \
-        "wangsets", FROM_ITEMS, "wangsets/wangset", AS_STRING, EMBED_NULL, &s_wangset                                  \
-    }
-static const JsonRow s_tileset_rows[] = {TILESET_ROWS(EMBED_NULL)};
-static const JsonShape s_tileset = JSON_SHAPE(s_tileset_rows);
-static const JsonRow s_tileset_root_rows[] = {TILESET_ROWS("tileset")};
-static const JsonShape s_tileset_root = JSON_SHAPE(s_tileset_root_rows);
-static const JsonRow s_source_rows[] = {ROW_NUMBER("firstgid", "firstgid", EMBED_NULL),
-                                        ROW_STRING("source", "source", EMBED_NULL)};
-static const JsonShape s_source = JSON_SHAPE(s_source_rows);
-static const JsonRow s_map_rows[] = {
-    ROW_STRING("backgroundcolor", "backgroundcolor", EMBED_NULL),
-    ROW_STRING("class", "class", EMBED_NULL),
-    ROW_NUMBER("compressionlevel", "compressionlevel", "-1"),
-    {"editorsettings", FROM_CHILD, "editorsettings", AS_STRING, EMBED_NULL, &s_settings},
-    ROW_NUMBER("height", "height", EMBED_NULL),
-    ROW_NUMBER("hexsidelength", "hexsidelength", EMBED_NULL),
-    ROW_TRUTH("infinite", "infinite", "false"),
-    {"layers", FROM_LAYERS, "", AS_STRING, "", EMBED_NULL},
-    ROW_NUMBER("nextlayerid", "nextlayerid", EMBED_NULL),
-    ROW_NUMBER("nextobjectid", "nextobjectid", EMBED_NULL),
-    ROW_STRING("orientation", "orientation", "orthogonal"),
-    ROW_NUMBER("parallaxoriginx", "parallaxoriginx", EMBED_NULL),
-    ROW_NUMBER("parallaxoriginy", "parallaxoriginy", EMBED_NULL),
-    ROW_PROPERTIES,
-    ROW_STRING("renderorder", "renderorder", "right-down"),
-    ROW_NUMBER("skewx", "skewx", EMBED_NULL),
-    ROW_NUMBER("skewy", "skewy", EMBED_NULL),
-    ROW_STRING("staggeraxis", "staggeraxis", EMBED_NULL),
-    ROW_STRING("staggerindex", "staggerindex", EMBED_NULL),
-    ROW_STRING("tiledversion", "tiledversion", EMBED_NULL),
-    ROW_NUMBER("tileheight", "tileheight", EMBED_NULL),
-    {"tilesets", FROM_TILESETS, "tileset", AS_STRING, "", EMBED_NULL},
-    ROW_NUMBER("tilewidth", "tilewidth", EMBED_NULL),
-    {"type", FROM_WORD, "", AS_STRING, "map", EMBED_NULL},
-    ROW_STRING("version", "version", EMBED_NULL),
-    ROW_NUMBER("width", "width", EMBED_NULL)};
-static const JsonShape s_map = JSON_SHAPE(s_map_rows);
-static const JsonRow s_template_rows[] = {{"object", FROM_CHILD, "object", AS_STRING, EMBED_NULL, &s_object},
-                                          {"tileset", FROM_CHILD, "tileset", AS_STRING, EMBED_NULL, &s_source},
-                                          {"type", FROM_WORD, "", AS_STRING, "template", EMBED_NULL}};
-static const JsonShape s_template = JSON_SHAPE(s_template_rows);
+// the words of the XML file, each at its code in the table of the ruleset
+#define TILED_ROOT 0u
+#define TILED_PROPERTIES 1u
+#define TILED_PROPERTY 2u
+#define TILED_ITEM 3u
+#define TILED_NAME 4u
+#define TILED_PROPERTYTYPE 5u
+#define TILED_TYPE 6u
+#define TILED_VALUE 7u
+#define TILED_STRING 8u
+#define TILED_CLASS 9u
+#define TILED_LIST 10u
+#define TILED_INT 11u
+#define TILED_FLOAT 12u
+#define TILED_OBJECT 13u
+#define TILED_BOOL 14u
+#define TILED_IMAGE 15u
+#define TILED_POINTS 16u
+#define TILED_DATA 17u
+#define TILED_CHUNK 18u
+#define TILED_X 19u
+#define TILED_Y 20u
+#define TILED_WIDTH 21u
+#define TILED_HEIGHT 22u
+#define TILED_ENCODING 23u
+#define TILED_BASE64 24u
+#define TILED_TILE 25u
+#define TILED_GID 26u
+#define TILED_INFINITE 27u
+#define TILED_WORDS 28u
 
 // A build: the file, the tree, the text of the strings, and the place of the end of each. `bytes` and `ends` have those
-// two in the second run, and `at` is the place of the next string. `infinite` is 1 for a map with chunks
+// two in the second run, and `at` is the place of the next string. `infinite` is 1 for a map with chunks.
+//
+// `root` is the node of the root. `coded` is the element with the encoding of the chunk that the build is in,
+// REDDO2D_NONE for none
 typedef struct
 {
+    const Reddo2dRules *rules;
     const Reddo2dXml *xml;
     JsonTree *tree;
     PlatformText words;
@@ -336,6 +60,8 @@ typedef struct
     const unsigned int *ends;
     unsigned int at;
     int infinite;
+    unsigned int root;
+    unsigned int coded;
     const CellOwner *owner;
     unsigned int answer;
 } MapJson;
@@ -350,6 +76,17 @@ static StatementWord json_constant(const char *text)
     // a word of this file is short
     return (StatementWord){
         text, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = REDDO2D_RULE_BYTES)};
+}
+
+// the word `code` of the XML file, a TILED_*
+static const char *json_word(const MapJson *json, unsigned int code)
+{
+    return json->rules->words[0].words[code];
+}
+
+static StatementWord json_key(const MapJson *json, unsigned int code)
+{
+    return json_constant(json_word(json, code));
 }
 
 // The string that ends here: its bytes in the second run, and none in the first one. The first run keeps the place of
@@ -494,6 +231,27 @@ static unsigned int json_element(const MapJson *json, unsigned int holder, unsig
     return REDDO2D_NONE;
 }
 
+// The element inside `node` that holds the last name of `path`, which is `node` for a path of one name. `a/b` is a `b`
+// inside an `a`. That last name goes into `last`. The answer is REDDO2D_NONE where an element of the path is away
+static unsigned int json_held(const MapJson *json, unsigned int node, const char *path, const char **last)
+{
+    char word[REDDO2D_RULE_BYTES];
+    *last = path;
+    const char *slash =
+        EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = path,
+                   .cap = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = path, .cap = REDDO2D_RULE_BYTES), .byte = '/');
+    if (slash == EMBED_NULL)
+    {
+        return node;
+    }
+    VerbaLinea line = mmgr_line_over(word, EMBED_SIZEOF(word));
+    // the mark lies inside the path
+    (void)mmgr_line_put_n(&line, path, (embed_word)(slash - path));
+    (void)mmgr_line_finish(&line);
+    *last = slash + 1;
+    return json_element(json, node, node, word);
+}
+
 // the text of the element at `node`, REDDO2D_NONE for one with no text
 static unsigned int json_text_node(const MapJson *json, unsigned int node)
 {
@@ -510,18 +268,18 @@ static unsigned int json_text_node(const MapJson *json, unsigned int node)
 static void json_value_put(MapJson *json, StatementWord key, Reddo2dXmlPiece piece, unsigned int as)
 {
     const StatementWord raw = json_raw(json, piece);
-    if (as == AS_NUMBER)
+    if (as == REDDO2D_AS_NUMBER)
     {
         (void)json_node_put(json->tree, JSON_VALUE, key, (raw.length != 0u) ? raw : json_constant("0"));
     }
-    else if (as == AS_TRUTH)
+    else if (as == REDDO2D_AS_TRUTH)
     {
-        const int truth = statement_word_is(raw, "1") || statement_word_is(raw, "true");
-        (void)json_node_put(json->tree, JSON_VALUE, key, json_constant(truth ? "true" : "false"));
+        const int truth = statement_word_is(raw, "1") || statement_word_is(raw, statement_truth_word(1));
+        (void)json_node_put(json->tree, JSON_VALUE, key, json_constant(statement_truth_word(truth)));
     }
     else
     {
-        const int bare = (as == AS_COLOR) && ((raw.length == 0u) || (raw.text[0] != '#'));
+        const int bare = (as == REDDO2D_AS_COLOR) && ((raw.length == 0u) || (raw.text[0] != '#'));
         (void)json_node_put(json->tree, JSON_STRING, key, json_piece(json, piece, bare ? "#" : "", 0u));
     }
 }
@@ -531,14 +289,15 @@ static void json_property_put(MapJson *json, unsigned int node, StatementWord ke
 // the members of the class at `node` as one object with the name `key`
 static void json_class_put(MapJson *json, unsigned int node, StatementWord key)
 {
-    const unsigned int list = json_element(json, node, node, "properties");
+    const unsigned int list = json_element(json, node, node, json_word(json, TILED_PROPERTIES));
     const unsigned int own = json_node_put(json->tree, JSON_OBJECT, key, json_none());
     unsigned int count = 0u;
-    for (unsigned int at = (list != REDDO2D_NONE) ? json_element(json, list, list, "property") : REDDO2D_NONE;
-         at != REDDO2D_NONE; at = json_element(json, list, at, "property"))
+    const char *const property = json_word(json, TILED_PROPERTY);
+    for (unsigned int at = (list != REDDO2D_NONE) ? json_element(json, list, list, property) : REDDO2D_NONE;
+         at != REDDO2D_NONE; at = json_element(json, list, at, property))
     {
         Reddo2dXmlPiece name = {0u, 0u, 0u};
-        (void)json_attribute(json, at, "name", &name);
+        (void)json_attribute(json, at, json_word(json, TILED_NAME), &name);
         json_property_put(json, at, json_piece(json, name, "", 0u));
         count += 1u;
     }
@@ -549,7 +308,8 @@ static void json_class_put(MapJson *json, unsigned int node, StatementWord key)
 static StatementWord json_property_type(const MapJson *json, unsigned int node)
 {
     Reddo2dXmlPiece type;
-    return json_attribute(json, node, "type", &type) ? json_raw(json, type) : json_constant("string");
+    return json_attribute(json, node, json_word(json, TILED_TYPE), &type) ? json_raw(json, type)
+                                                                          : json_key(json, TILED_STRING);
 }
 
 static void json_typed_put(MapJson *json, unsigned int node, int named);
@@ -558,17 +318,18 @@ static void json_typed_put(MapJson *json, unsigned int node, int named);
 static void json_property_put(MapJson *json, unsigned int node, StatementWord key)
 {
     const StatementWord type = json_property_type(json, node);
-    if (statement_word_is(type, "class"))
+    if (statement_word_is(type, json_word(json, TILED_CLASS)))
     {
         json_class_put(json, node, key);
         return;
     }
-    if (statement_word_is(type, "list"))
+    if (statement_word_is(type, json_word(json, TILED_LIST)))
     {
         const unsigned int own = json_node_put(json->tree, JSON_LIST, key, json_none());
         unsigned int count = 0u;
-        for (unsigned int item = json_element(json, node, node, "item"); item != REDDO2D_NONE;
-             item = json_element(json, node, item, "item"))
+        const char *const name = json_word(json, TILED_ITEM);
+        for (unsigned int item = json_element(json, node, node, name); item != REDDO2D_NONE;
+             item = json_element(json, node, item, name))
         {
             json_typed_put(json, item, 0);
             count += 1u;
@@ -576,18 +337,21 @@ static void json_property_put(MapJson *json, unsigned int node, StatementWord ke
         json_node_ended(json->tree, own, count);
         return;
     }
-    const int number =
-        statement_word_is(type, "int") || statement_word_is(type, "float") || statement_word_is(type, "object");
-    const unsigned int as = number ? AS_NUMBER : (statement_word_is(type, "bool") ? AS_TRUTH : AS_STRING);
+    const int number = statement_word_is(type, json_word(json, TILED_INT)) ||
+                       statement_word_is(type, json_word(json, TILED_FLOAT)) ||
+                       statement_word_is(type, json_word(json, TILED_OBJECT));
+    const unsigned int as =
+        number ? REDDO2D_AS_NUMBER
+               : (statement_word_is(type, json_word(json, TILED_BOOL)) ? REDDO2D_AS_TRUTH : REDDO2D_AS_STRING);
     const unsigned int text = json_text_node(json, node);
     Reddo2dXmlPiece piece = {0u, 0u, 0u};
     unsigned int cdata = 0u;
-    if (!json_attribute(json, node, "value", &piece) && (text != REDDO2D_NONE))
+    if (!json_attribute(json, node, json_word(json, TILED_VALUE), &piece) && (text != REDDO2D_NONE))
     {
         piece = json->xml->nodes[text].text;
         cdata = json->xml->nodes[text].cdata;
     }
-    if (as == AS_STRING)
+    if (as == REDDO2D_AS_STRING)
     {
         (void)json_node_put(json->tree, JSON_STRING, key, json_piece(json, piece, "", cdata));
     }
@@ -605,44 +369,38 @@ static void json_typed_put(MapJson *json, unsigned int node, int named)
     unsigned int count = 2u;
     if (named)
     {
-        (void)json_attribute(json, node, "name", &piece);
-        (void)json_node_put(json->tree, JSON_STRING, json_constant("name"), json_piece(json, piece, "", 0u));
+        (void)json_attribute(json, node, json_word(json, TILED_NAME), &piece);
+        (void)json_node_put(json->tree, JSON_STRING, json_key(json, TILED_NAME), json_piece(json, piece, "", 0u));
         count += 1u;
     }
-    if (json_attribute(json, node, "propertytype", &piece))
+    if (json_attribute(json, node, json_word(json, TILED_PROPERTYTYPE), &piece))
     {
-        (void)json_node_put(json->tree, JSON_STRING, json_constant("propertytype"), json_piece(json, piece, "", 0u));
+        (void)json_node_put(json->tree, JSON_STRING, json_key(json, TILED_PROPERTYTYPE),
+                            json_piece(json, piece, "", 0u));
         count += 1u;
     }
-    (void)json_node_put(json->tree, JSON_STRING, json_constant("type"), json_property_type(json, node));
-    json_property_put(json, node, json_constant("value"));
+    (void)json_node_put(json->tree, JSON_STRING, json_key(json, TILED_TYPE), json_property_type(json, node));
+    json_property_put(json, node, json_key(json, TILED_VALUE));
     json_node_ended(json->tree, own, count);
 }
 
-static void json_shape_put(MapJson *json, unsigned int node, StatementWord key, const JsonShape *shape);
+static void json_record_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRuleRecord *record);
 
-// The items `name` of the element at `node` as the list `key`, and `a/b` names those inside the element `a`. The answer
-// is 1, or 0 for no list. With `each` a list with no item goes in too
-static unsigned int json_items_put(MapJson *json, unsigned int node, StatementWord key, const char *name,
-                                   const JsonShape *shape, int each)
+// whether the record `record` is that of a root
+static int json_rooted(const MapJson *json, const Reddo2dRuleRecord *record)
 {
-    char word[REDDO2D_RULE_BYTES];
-    const char *const slash =
-        EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = name,
-                   .cap = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = REDDO2D_RULE_BYTES), .byte = '/');
-    unsigned int holder = node;
-    const char *item = name;
-    if (slash != EMBED_NULL)
-    {
-        VerbaLinea line = mmgr_line_over(word, EMBED_SIZEOF(word));
-        // the mark lies inside the name
-        (void)mmgr_line_put_n(&line, name, (embed_word)(slash - name));
-        (void)mmgr_line_finish(&line);
-        holder = json_element(json, node, node, word);
-        item = slash + 1;
-    }
+    return statement_word_is(json_constant(record->at), json_word(json, TILED_ROOT));
+}
+
+// The items of the member `rule` in the element at `node` as the list `key`. The answer is 1, or 0 for no list. A
+// member with an `else` has a list with no item too
+static unsigned int json_items_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRule *rule)
+{
+    const Reddo2dRuleRecord *const record = json_record_named(json->rules, rule->other);
+    const char *item = EMBED_NULL;
+    const unsigned int holder = json_held(json, node, rule->named, &item);
     unsigned int at = (holder != REDDO2D_NONE) ? json_element(json, holder, holder, item) : REDDO2D_NONE;
-    if ((at == REDDO2D_NONE) && !each)
+    if ((at == REDDO2D_NONE) && (rule->fallen.text == EMBED_NULL))
     {
         return 0u;
     }
@@ -650,9 +408,7 @@ static unsigned int json_items_put(MapJson *json, unsigned int node, StatementWo
     unsigned int count = 0u;
     while (at != REDDO2D_NONE)
     {
-        Reddo2dXmlPiece piece;
-        const int instance = (shape == &s_object) && json_attribute(json, at, "template", &piece);
-        json_shape_put(json, at, json_none(), instance ? &s_instance : shape);
+        json_record_put(json, at, json_none(), record);
         at = json_element(json, holder, at, item);
         count += 1u;
     }
@@ -660,25 +416,24 @@ static unsigned int json_items_put(MapJson *json, unsigned int node, StatementWo
     return 1u;
 }
 
-// the layers inside the element at `node` as the list `key`
+// The layers inside the element at `node` as the list `key`. A layer is an element with the name of a record that goes
+// into that list
 static void json_layers_put(MapJson *json, unsigned int node, StatementWord key)
 {
-    static const struct
-    {
-        const char *name;
-        const JsonShape *shape;
-    } s_kinds[] = {{"layer", &s_layer}, {"objectgroup", &s_objects}, {"imagelayer", &s_picture}, {"group", &s_group}};
     const Reddo2dXmlNode *const nodes = json->xml->nodes;
     const unsigned int own = json_node_put(json->tree, JSON_LIST, key, json_none());
     unsigned int count = 0u;
     for (unsigned int at = node + 1u; at < nodes[node].end; at = nodes[at].end)
     {
-        for (unsigned int each = 0u; each < (EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0])); each += 1u)
+        for (unsigned int each = 0u; (nodes[at].kind != REDDO2D_XML_TEXT) && (each < json->rules->records_count);
+             each += 1u)
         {
-            if ((nodes[at].kind != REDDO2D_XML_TEXT) && EMBED_CALL(reddo2d_xml.is, Reddo2dXmlCfg, .xml_read = json->xml,
-                                                                   .piece = nodes[at].name, .name = s_kinds[each].name))
+            const Reddo2dRuleRecord *const record = &json->rules->records[each];
+            if (statement_word_is(key, record->other) && !json_rooted(json, record) &&
+                EMBED_CALL(reddo2d_xml.is, Reddo2dXmlCfg, .xml_read = json->xml, .piece = nodes[at].name,
+                           .name = record->name))
             {
-                json_shape_put(json, at, json_none(), s_kinds[each].shape);
+                json_record_put(json, at, json_none(), record);
                 count += 1u;
             }
         }
@@ -692,7 +447,7 @@ static unsigned int json_points_put(MapJson *json, unsigned int node, StatementW
 {
     Reddo2dXmlPiece piece = {0u, 0u, 0u};
     const unsigned int shape = json_element(json, node, node, name);
-    if ((shape == REDDO2D_NONE) || !json_attribute(json, shape, "points", &piece))
+    if ((shape == REDDO2D_NONE) || !json_attribute(json, shape, json_word(json, TILED_POINTS), &piece))
     {
         return 0u;
     }
@@ -704,8 +459,8 @@ static unsigned int json_points_put(MapJson *json, unsigned int node, StatementW
     {
         const StatementWord y = json_number_next(text, &at);
         const unsigned int point = json_node_put(json->tree, JSON_OBJECT, json_none(), json_none());
-        (void)json_node_put(json->tree, JSON_VALUE, json_constant("x"), x);
-        (void)json_node_put(json->tree, JSON_VALUE, json_constant("y"), (y.length != 0u) ? y : json_constant("0"));
+        (void)json_node_put(json->tree, JSON_VALUE, json_key(json, TILED_X), x);
+        (void)json_node_put(json->tree, JSON_VALUE, json_key(json, TILED_Y), (y.length != 0u) ? y : json_constant("0"));
         json_node_ended(json->tree, point, 2u);
         count += 1u;
     }
@@ -713,13 +468,21 @@ static unsigned int json_points_put(MapJson *json, unsigned int node, StatementW
     return 1u;
 }
 
+// whether the element `data` has its tiles as packed bytes
+static int json_packed(const MapJson *json, unsigned int data)
+{
+    Reddo2dXmlPiece piece;
+    return json_attribute(json, data, json_word(json, TILED_ENCODING), &piece) &&
+           statement_word_is(json_raw(json, piece), json_word(json, TILED_BASE64));
+}
+
 // The tiles of the element at `node`, `data` or a chunk, as the member `data`. `coded` is the element with the encoding
 static void json_tiles_put(MapJson *json, unsigned int node, unsigned int coded)
 {
     Reddo2dXmlPiece piece;
     const unsigned int text = json_text_node(json, node);
-    const int coding = json_attribute(json, coded, "encoding", &piece);
-    const int packed = coding && statement_word_is(json_raw(json, piece), "base64");
+    const int coding = json_attribute(json, coded, json_word(json, TILED_ENCODING), &piece);
+    const int packed = json_packed(json, coded);
     if (coding)
     {
         StatementWord data = (text != REDDO2D_NONE) ? json_raw(json, json->xml->nodes[text].text) : json_none();
@@ -732,33 +495,38 @@ static void json_tiles_put(MapJson *json, unsigned int node, unsigned int coded)
             data.length = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = data.text,
                                                    .cap = data.length, .other = " \t\r\n");
         }
-        (void)json_node_put(json->tree, packed ? JSON_STRING : JSON_NUMBERS, json_constant("data"), data);
+        (void)json_node_put(json->tree, packed ? JSON_STRING : JSON_NUMBERS, json_key(json, TILED_DATA), data);
         return;
     }
     // the oldest form has an element for each tile
-    for (unsigned int tile = json_element(json, node, node, "tile");
-         (json->bytes == EMBED_NULL) && (tile != REDDO2D_NONE); tile = json_element(json, node, tile, "tile"))
+    const char *const name = json_word(json, TILED_TILE);
+    for (unsigned int tile = json_element(json, node, node, name);
+         (json->bytes == EMBED_NULL) && (tile != REDDO2D_NONE); tile = json_element(json, node, tile, name))
     {
         const StatementWord gid =
-            json_attribute(json, tile, "gid", &piece) ? json_raw(json, piece) : json_constant("0");
+            json_attribute(json, tile, json_word(json, TILED_GID), &piece) ? json_raw(json, piece) : json_constant("0");
         (void)mmgr_line_put_n(&json->words.line, gid.text, gid.length);
         mmgr_line_ch(&json->words.line, ' ');
     }
-    (void)json_node_put(json->tree, JSON_NUMBERS, json_constant("data"), json_made(json));
+    (void)json_node_put(json->tree, JSON_NUMBERS, json_key(json, TILED_DATA), json_made(json));
 }
 
-// The member `row` of the tile layer at `node` that its data gives: the count of it
-static unsigned int json_data_put(MapJson *json, unsigned int node, const JsonRow *row)
+// The member `rule` of the tile layer or the chunk at `node` that its data gives: the count of it. The tiles of an
+// infinite map are in its chunks alone
+static unsigned int json_data_put(MapJson *json, unsigned int node, const Reddo2dRule *rule)
 {
+    if ((rule->made == REDDO2D_MADE_TILES) && (json->coded != REDDO2D_NONE))
+    {
+        json_tiles_put(json, node, json->coded);
+        return 1u;
+    }
     Reddo2dXmlPiece piece = {0u, 0u, 0u};
-    const unsigned int data = json_element(json, node, node, "data");
+    const unsigned int data = json_element(json, node, node, json_word(json, TILED_DATA));
     if (data == REDDO2D_NONE)
     {
         return 0u;
     }
-    const int packed =
-        json_attribute(json, data, "encoding", &piece) && statement_word_is(json_raw(json, piece), "base64");
-    if (statement_word_is(json_constant(row->name), "data"))
+    if (rule->made == REDDO2D_MADE_TILES)
     {
         if (!json->infinite)
         {
@@ -766,74 +534,76 @@ static unsigned int json_data_put(MapJson *json, unsigned int node, const JsonRo
         }
         return json->infinite ? 0u : 1u;
     }
-    if (!packed)
+    if (!json_packed(json, data))
     {
         return 0u;
     }
     // Tiled has an empty compression for packed tiles with none
-    const int has = json_attribute(json, data, row->name, &piece);
-    (void)json_node_put(json->tree, JSON_STRING, json_constant(row->member),
+    const int has = json_attribute(json, data, rule->named, &piece);
+    (void)json_node_put(json->tree, JSON_STRING, json_constant(rule->member),
                         has ? json_piece(json, piece, "", 0u) : json_none());
     return 1u;
 }
 
-// the chunks of the tile layer at `node`: 1, or 0 for a map with none
-static unsigned int json_chunks_put(MapJson *json, unsigned int node, StatementWord key)
+// The next chunk of the element `data` after the node `after`, which is REDDO2D_NONE for the first one. The answer is
+// REDDO2D_NONE for none
+static unsigned int json_chunk(const MapJson *json, unsigned int data, unsigned int after)
 {
-    static const char *const s_numbers[] = {"height", "width", "x", "y"};
-    const unsigned int data = json_element(json, node, node, "data");
+    return (data != REDDO2D_NONE)
+               ? json_element(json, data, (after != REDDO2D_NONE) ? after : data, json_word(json, TILED_CHUNK))
+               : REDDO2D_NONE;
+}
+
+// the chunks of the tile layer at `node` as the member `rule`: 1, or 0 for a map with none
+static unsigned int json_chunks_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRule *rule)
+{
+    const Reddo2dRuleRecord *const record = json_record_named(json->rules, rule->other);
+    const unsigned int data = json_element(json, node, node, json_word(json, TILED_DATA));
     if (!json->infinite)
     {
         return 0u;
     }
     const unsigned int own = json_node_put(json->tree, JSON_LIST, key, json_none());
     unsigned int count = 0u;
-    for (unsigned int chunk = (data != REDDO2D_NONE) ? json_element(json, data, data, "chunk") : REDDO2D_NONE;
-         chunk != REDDO2D_NONE; chunk = json_element(json, data, chunk, "chunk"))
+    json->coded = data;
+    for (unsigned int chunk = json_chunk(json, data, REDDO2D_NONE); chunk != REDDO2D_NONE;
+         chunk = json_chunk(json, data, chunk))
     {
-        const unsigned int one = json_node_put(json->tree, JSON_OBJECT, json_none(), json_none());
-        json_tiles_put(json, chunk, data);
-        for (unsigned int each = 0u; each < 4u; each += 1u)
-        {
-            Reddo2dXmlPiece piece = {0u, 0u, 0u};
-            (void)json_attribute(json, chunk, s_numbers[each], &piece);
-            json_value_put(json, json_constant(s_numbers[each]), piece, AS_NUMBER);
-        }
-        json_node_ended(json->tree, one, 5u);
+        json_record_put(json, chunk, json_none(), record);
         count += 1u;
     }
+    json->coded = REDDO2D_NONE;
     json_node_ended(json->tree, own, count);
     return 1u;
 }
 
-// The number `row` of the size and the start of the tile layer at `node`. An infinite map has them from its chunks. The
-// answer is the count of the members
-static unsigned int json_bounds_put(MapJson *json, unsigned int node, const JsonRow *row)
+// The number `rule` of the size and the start of the tile layer at `node`. An infinite map has them from its chunks.
+// The answer is the count of the members
+static unsigned int json_bounds_put(MapJson *json, unsigned int node, const Reddo2dRule *rule)
 {
     Reddo2dXmlPiece piece = {0u, 0u, 0u};
-    const StatementWord name = json_constant(row->name);
     if (!json->infinite)
     {
-        const int has = json_attribute(json, node, row->name, &piece);
+        const int has = json_attribute(json, node, rule->named, &piece);
         if (has)
         {
-            json_value_put(json, json_constant(row->member), piece, AS_NUMBER);
+            json_value_put(json, json_constant(rule->member), piece, REDDO2D_AS_NUMBER);
         }
         return has ? 1u : 0u;
     }
-    static const char *const s_axes[2][2] = {{"x", "width"}, {"y", "height"}};
-    const unsigned int down = (statement_word_is(name, "height") || statement_word_is(name, "starty")) ? 1u : 0u;
-    const unsigned int data = json_element(json, node, node, "data");
+    static const unsigned int s_axes[2][2] = {{TILED_X, TILED_WIDTH}, {TILED_Y, TILED_HEIGHT}};
+    const unsigned int down = ((rule->made == REDDO2D_MADE_TOP) || (rule->made == REDDO2D_MADE_HIGH)) ? 1u : 0u;
+    const unsigned int data = json_element(json, node, node, json_word(json, TILED_DATA));
     double low = 0.0;
     double high = 0.0;
     int some = 0;
-    for (unsigned int chunk = (data != REDDO2D_NONE) ? json_element(json, data, data, "chunk") : REDDO2D_NONE;
-         chunk != REDDO2D_NONE; chunk = json_element(json, data, chunk, "chunk"))
+    for (unsigned int chunk = json_chunk(json, data, REDDO2D_NONE); chunk != REDDO2D_NONE;
+         chunk = json_chunk(json, data, chunk))
     {
         double numbers[2] = {0.0, 0.0};
         for (unsigned int each = 0u; each < 2u; each += 1u)
         {
-            if (json_attribute(json, chunk, s_axes[down][each], &piece))
+            if (json_attribute(json, chunk, json_word(json, s_axes[down][each]), &piece))
             {
                 (void)statement_number(json_raw(json, piece), &numbers[each]);
             }
@@ -844,10 +614,10 @@ static unsigned int json_bounds_put(MapJson *json, unsigned int node, const Json
     }
     if (json->bytes == EMBED_NULL)
     {
-        const int start = statement_word_is(name, "startx") || statement_word_is(name, "starty");
+        const int start = (rule->made == REDDO2D_MADE_LEFT) || (rule->made == REDDO2D_MADE_TOP);
         mmgr_line_general(&json->words.line, start ? low : (high - low), 15u, 0u, EMBED_FALSE);
     }
-    (void)json_node_put(json->tree, JSON_VALUE, json_constant(row->member), json_made(json));
+    (void)json_node_put(json->tree, JSON_VALUE, json_constant(rule->member), json_made(json));
     return 1u;
 }
 
@@ -870,147 +640,196 @@ static StatementWord json_corners(MapJson *json, Reddo2dXmlPiece piece)
     return json_made(json);
 }
 
-// The member `row` of the element at `node`: the count of it, 0 for one that stays out
-static unsigned int json_row_put(MapJson *json, unsigned int node, const JsonRow *row)
+// The properties of the element at `node` as the list `key`: 1, or 0 for an element with none
+static unsigned int json_properties_put(MapJson *json, unsigned int node, StatementWord key, const char *name)
 {
-    const StatementWord key = json_constant(row->member);
-    Reddo2dXmlPiece piece = {0u, 0u, 0u};
-    const unsigned int child = ((row->from == FROM_CHILD) || (row->from == FROM_SHAPE) || (row->from == FROM_IMAGE) ||
-                                (row->from == FROM_PROPERTIES))
-                                   ? json_element(json, node, node, (row->from == FROM_IMAGE) ? "image" : row->name)
-                                   : REDDO2D_NONE;
-    const unsigned int text = (row->from == FROM_TEXT) ? json_text_node(json, node) : REDDO2D_NONE;
-    switch (row->from)
+    const char *const property = json_word(json, TILED_PROPERTY);
+    const unsigned int holder = json_element(json, node, node, name);
+    unsigned int at = (holder != REDDO2D_NONE) ? json_element(json, holder, holder, property) : REDDO2D_NONE;
+    if (at == REDDO2D_NONE)
     {
-    case FROM_PROPERTIES:
-        if ((child == REDDO2D_NONE) || (json_element(json, child, child, "property") == REDDO2D_NONE))
-        {
-            return 0u;
-        }
-        {
-            const unsigned int own = json_node_put(json->tree, JSON_LIST, key, json_none());
-            unsigned int count = 0u;
-            for (unsigned int at = json_element(json, child, child, "property"); at != REDDO2D_NONE;
-                 at = json_element(json, child, at, "property"))
-            {
-                json_typed_put(json, at, 1);
-                count += 1u;
-            }
-            json_node_ended(json->tree, own, count);
-        }
+        return 0u;
+    }
+    const unsigned int own = json_node_put(json->tree, JSON_LIST, key, json_none());
+    unsigned int count = 0u;
+    while (at != REDDO2D_NONE)
+    {
+        json_typed_put(json, at, 1);
+        at = json_element(json, holder, at, property);
+        count += 1u;
+    }
+    json_node_ended(json->tree, own, count);
+    return 1u;
+}
+
+// The type of the element at `node` of the record `record`. A root has the name of its record, and the same thing
+// inside another file has no type. The answer is the count of the member
+static unsigned int json_type_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRuleRecord *record)
+{
+    const int rooted = json_rooted(json, record);
+    if (rooted && (node != json->root))
+    {
+        return 0u;
+    }
+    (void)json_node_put(json->tree, JSON_STRING, key, json_constant(rooted ? record->name : record->at));
+    return 1u;
+}
+
+// The value of the member `rule` from an attribute of the element at `node`, REDDO2D_NONE for no element. With no such
+// attribute it is the `else` of the member, which a `bare` element does not take. The answer is the count of it
+static unsigned int json_attributed_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRule *rule,
+                                        int bare)
+{
+    Reddo2dXmlPiece piece = {0u, 0u, 0u};
+    if (json_attribute(json, node, rule->named, &piece))
+    {
+        json_value_put(json, key, piece, rule->as);
         return 1u;
-    case FROM_LAYERS:
+    }
+    if (bare || (rule->fallen.text == EMBED_NULL))
+    {
+        return 0u;
+    }
+    (void)json_node_put(json->tree, (rule->as == REDDO2D_AS_STRING) ? JSON_STRING : JSON_VALUE, key, rule->fallen);
+    return 1u;
+}
+
+// The member `rule` of the element at `node`, a thing of the record `record`: the count of it, 0 for one that stays out
+static unsigned int json_member_put(MapJson *json, unsigned int node, const Reddo2dRuleRecord *record,
+                                    const Reddo2dRule *rule, int bare)
+{
+    const StatementWord key = json_constant(rule->member);
+    Reddo2dXmlPiece piece = {0u, 0u, 0u};
+    const int inside = (rule->made == REDDO2D_MADE_CHILD) || (rule->made == REDDO2D_MADE_SHAPE);
+    const unsigned int child = inside ? json_element(json, node, node, rule->named) : REDDO2D_NONE;
+    const unsigned int text = (rule->made == REDDO2D_MADE_TEXT) ? json_text_node(json, node) : REDDO2D_NONE;
+    switch (rule->made)
+    {
+    case REDDO2D_MADE_ATTRIBUTE:
+        return json_attributed_put(json, node, key, rule, bare);
+    case REDDO2D_MADE_IMAGE:
+        return json_attributed_put(json, json_element(json, node, node, json_word(json, TILED_IMAGE)), key, rule, bare);
+    case REDDO2D_MADE_TYPE:
+        return json_type_put(json, node, key, record);
+    case REDDO2D_MADE_PROPERTIES:
+        return json_properties_put(json, node, key, rule->named);
+    case REDDO2D_MADE_LAYERS:
         json_layers_put(json, node, key);
         return 1u;
-    case FROM_TILESETS:
-        return json_items_put(json, node, key, row->name, &s_tileset, 1);
-    case FROM_ITEMS:
-        return json_items_put(json, node, key, row->name, row->shape, row->other != EMBED_NULL);
-    case FROM_CHILD:
+    case REDDO2D_MADE_ITEMS:
+        return json_items_put(json, node, key, rule);
+    case REDDO2D_MADE_CHILD:
         if (child != REDDO2D_NONE)
         {
-            json_shape_put(json, child, key, row->shape);
+            json_record_put(json, child, key, json_record_named(json->rules, rule->other));
         }
         return (child != REDDO2D_NONE) ? 1u : 0u;
-    case FROM_SHAPE:
+    case REDDO2D_MADE_SHAPE:
         if (child != REDDO2D_NONE)
         {
-            (void)json_node_put(json->tree, JSON_VALUE, key, json_constant("true"));
+            (void)json_node_put(json->tree, JSON_VALUE, key, json_constant(statement_truth_word(1)));
         }
         return (child != REDDO2D_NONE) ? 1u : 0u;
-    case FROM_POINTS:
-        return json_points_put(json, node, key, row->name);
-    case FROM_TEXT:
+    case REDDO2D_MADE_POINTS:
+        return json_points_put(json, node, key, rule->named);
+    case REDDO2D_MADE_TEXT:
         (void)json_node_put(json->tree, JSON_STRING, key,
                             (text != REDDO2D_NONE)
                                 ? json_piece(json, json->xml->nodes[text].text, "", json->xml->nodes[text].cdata)
                                 : json_none());
         return 1u;
-    case FROM_DATA:
-        return json_data_put(json, node, row);
-    case FROM_CHUNKS:
-        return json_chunks_put(json, node, key);
-    case FROM_BOUNDS:
-        return json_bounds_put(json, node, row);
-    case FROM_NUMBERS:
-    case FROM_CORNERS:
-        if (!json_attribute(json, node, row->name, &piece))
+    case REDDO2D_MADE_TILES:
+    case REDDO2D_MADE_CODING:
+        return json_data_put(json, node, rule);
+    case REDDO2D_MADE_CHUNKS:
+        return json_chunks_put(json, node, key, rule);
+    case REDDO2D_MADE_LEFT:
+    case REDDO2D_MADE_TOP:
+    case REDDO2D_MADE_WIDE:
+    case REDDO2D_MADE_HIGH:
+        return json_bounds_put(json, node, rule);
+    case REDDO2D_MADE_NUMBERS:
+    case REDDO2D_MADE_CORNERS:
+        if (!json_attribute(json, node, rule->named, &piece))
         {
             return 0u;
         }
         (void)json_node_put(json->tree, JSON_NUMBERS, key,
-                            (row->from == FROM_NUMBERS) ? json_raw(json, piece) : json_corners(json, piece));
+                            (rule->made == REDDO2D_MADE_NUMBERS) ? json_raw(json, piece) : json_corners(json, piece));
         return 1u;
     default:
-        break;
-    }
-    if ((row->from != FROM_WORD) && json_attribute(json, (row->from == FROM_IMAGE) ? child : node, row->name, &piece))
-    {
-        json_value_put(json, key, piece, row->as);
-        return 1u;
-    }
-    if (row->other == EMBED_NULL)
-    {
         return 0u;
     }
-    (void)json_node_put(json->tree, (row->as == AS_STRING) ? JSON_STRING : JSON_VALUE, key, json_constant(row->other));
-    return 1u;
 }
 
-// the element at `node` as an object with the name `key` and the members of `shape`
-static void json_shape_put(MapJson *json, unsigned int node, StatementWord key, const JsonShape *shape)
+// whether the element at `node` has the attribute `name`, and an empty name is none
+static int json_given(const MapJson *json, unsigned int node, StatementWord name)
 {
+    char word[REDDO2D_RULE_BYTES];
     Reddo2dXmlPiece piece;
-    // a tileset with a file of its own has the name of that file alone
-    const int apart = (shape == &s_tileset) && json_attribute(json, node, "source", &piece);
-    const JsonShape *const own = apart ? &s_source : shape;
-    // an object of Tiled 1.9 has `class` in the place of `type`
-    const int classed = ((shape == &s_object) || (shape == &s_instance)) && json_attribute(json, node, "class", &piece);
+    if (name.length == 0u)
+    {
+        return 0;
+    }
+    VerbaLinea line = mmgr_line_over(word, EMBED_SIZEOF(word));
+    (void)mmgr_line_put_n(&line, name.text, name.length);
+    (void)mmgr_line_finish(&line);
+    return json_attribute(json, node, word, &piece);
+}
+
+// The element at `node` as an object with the name `key` and the members of `record`. A ruleset with no such record
+// gives an empty object
+static void json_record_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRuleRecord *record)
+{
+    const unsigned int rules = (record != EMBED_NULL) ? record->rules : 0u;
+    const int bare = (record != EMBED_NULL) && json_given(json, node, json_constant(record->bare));
     const unsigned int at = json_node_put(json->tree, JSON_OBJECT, key, json_none());
     unsigned int count = 0u;
-    for (unsigned int row = 0u; row < own->count; row += 1u)
+    for (unsigned int each = 0u; each < rules; each += 1u)
     {
-        const int typed = classed && statement_word_is(json_constant(own->rows[row].member), "type");
-        count += typed ? 0u : json_row_put(json, node, &own->rows[row]);
+        const Reddo2dRule *const rule = &json->rules->rules[record->first_rule + each];
+        count += json_given(json, node, rule->unless) ? 0u : json_member_put(json, node, record, rule, bare);
     }
     json_node_ended(json->tree, at, count);
 }
 
 // the root of the file as the tree of `json`
-static void json_root_put(MapJson *json, unsigned int root)
+static void json_root_put(MapJson *json)
 {
-    static const struct
-    {
-        const char *name;
-        const JsonShape *shape;
-    } s_roots[] = {{"map", &s_map}, {"tileset", &s_tileset_root}, {"template", &s_template}};
     json->at = 0u;
     json->tree->count = 0u;
-    for (unsigned int each = 0u; each < (EMBED_SIZEOF(s_roots) / EMBED_SIZEOF(s_roots[0])); each += 1u)
+    for (unsigned int each = 0u; each < json->rules->records_count; each += 1u)
     {
-        if (EMBED_CALL(reddo2d_xml.is, Reddo2dXmlCfg, .xml_read = json->xml, .piece = json->xml->nodes[root].name,
-                       .name = s_roots[each].name))
+        const Reddo2dRuleRecord *const record = &json->rules->records[each];
+        if (json_rooted(json, record) && EMBED_CALL(reddo2d_xml.is, Reddo2dXmlCfg, .xml_read = json->xml,
+                                                    .piece = json->xml->nodes[json->root].name, .name = record->name))
         {
-            json_shape_put(json, root, json_none(), s_roots[each].shape);
+            json_record_put(json, json->root, json_none(), record);
         }
     }
 }
 
-// The file of `xml`, whose root is the node `root`, as JSON onto `out`. The answer is REDDO2D_READ, or a refusal
-static unsigned int json_built(const Reddo2dXml *xml, unsigned int root, PlatformText *out, const CellOwner *owner)
+// The file of `xml`, whose root is the node `root`, as JSON onto `out` by the ruleset `rules`. The answer is
+// REDDO2D_READ, or a refusal
+static unsigned int json_ruled_put(const Reddo2dXml *xml, unsigned int root, const Reddo2dRules *rules,
+                                   PlatformText *out, const CellOwner *owner)
 {
-    Reddo2dRules rules;
-    void *cell = EMBED_NULL;
-    unsigned int line = 0u;
     JsonTree tree;
     Reddo2dXmlPiece piece;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &tree, .val = 0, .bytes = EMBED_SIZEOF(tree));
-    MapJson json = {.xml = xml, .tree = &tree, .owner = owner, .answer = REDDO2D_READ};
+    MapJson json = {.rules = rules,
+                    .xml = xml,
+                    .tree = &tree,
+                    .root = root,
+                    .coded = REDDO2D_NONE,
+                    .owner = owner,
+                    .answer = REDDO2D_READ};
     tree.entities = 1;
-    json.infinite = json_attribute(&json, root, "infinite", &piece) && statement_word_is(json_raw(&json, piece), "1");
+    json.infinite = json_attribute(&json, root, json_word(&json, TILED_INFINITE), &piece) &&
+                    statement_word_is(json_raw(&json, piece), "1");
     platform_text_begun(&json.words, REDDO2D_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&json.spans, REDDO2D_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
-    json_root_put(&json, root);
+    json_root_put(&json);
     unsigned int answer = json.answer;
     const unsigned int strings = json.at;
     const embed_word spans_size = (embed_word)strings * EMBED_SIZEOF(unsigned int);
@@ -1033,17 +852,12 @@ static unsigned int json_built(const Reddo2dXml *xml, unsigned int root, Platfor
         json.ends = ends;
         tree.nodes = nodes;
         tree.room = tree.count;
-        json_root_put(&json, root);
-        answer = EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = json_text_ruleset(REDDO2D_JSON_TILED, 0u),
-                            .rules = &rules, .owner = owner, .cell_out = &cell, .line_out = &line);
-    }
-    if (answer == REDDO2D_READ)
-    {
-        const JsonForm form = {.rules = &rules, .owner = owner};
+        json_root_put(&json);
+        const JsonForm form = {.rules = rules, .owner = owner};
         json_brace_put(&form, &tree, out, 0ULL);
         answer = mmgr_line_ok(&out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
     }
-    void *const cells[] = {cell, nodes, ends};
+    void *const cells[] = {nodes, ends};
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(cells) / EMBED_SIZEOF(cells[0])); at += 1u)
     {
         if (cells[at] != EMBED_NULL)
@@ -1053,6 +867,26 @@ static unsigned int json_built(const Reddo2dXml *xml, unsigned int root, Platfor
     }
     platform_text_ended(&json.spans);
     platform_text_ended(&json.words);
+    return answer;
+}
+
+// The same by the ruleset of the JSON files of Tiled. The answer is REDDO2D_READ, or a refusal. It is REDDO2D_UNKNOWN
+// for a ruleset without the words of the XML file
+static unsigned int json_built(const Reddo2dXml *xml, unsigned int root, PlatformText *out, const CellOwner *owner)
+{
+    Reddo2dRules rules;
+    void *cell = EMBED_NULL;
+    unsigned int line = 0u;
+    unsigned int answer =
+        EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = json_text_ruleset(REDDO2D_JSON_TILED, 0u),
+                   .rules = &rules, .owner = owner, .cell_out = &cell, .line_out = &line);
+    if (answer != REDDO2D_READ)
+    {
+        return answer;
+    }
+    const int worded = (rules.words_count == 1u) && (rules.words[0].count == TILED_WORDS);
+    answer = worded ? json_ruled_put(xml, root, &rules, out, owner) : REDDO2D_UNKNOWN;
+    g_platform_guard->buf_release(cell, owner);
     return answer;
 }
 

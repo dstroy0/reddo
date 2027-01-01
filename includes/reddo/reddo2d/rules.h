@@ -35,6 +35,11 @@
 // - `member <member> <kind>` with `key <key>`, `in <record>`, `default <value>`, `same <member>`, `columns <member>`,
 //   `path <template>`, `given true`, `print <layout>` and `other <layout>`. The members are in the order of the file.
 //   One with `given true` can be away. `other` is its layout in a variant of the file that has the bit `bit <number>`.
+// - A member of a file with a form in XML too takes `made <source>`, where its value comes from in that form. `named
+//   <name>` is its name there, and `a/b` is a `b` inside an `a`. `as <kind>` is `string`, `number`, `truth` or `color`.
+//   `else <value>` is the value where the source has none, and with no `else` the member stays out. It also stays out
+//   where the element has the attribute of `unless <attribute>`.
+// - A record with `bare <attribute>` gives no `else` for an element with that attribute.
 //
 // A ruleset for the commands of another program has blocks of lines (rpgmaker_rule.c). `begin` opens a block, and `end`
 // closes it. Each line of a block has blanks before it, and it is a line of a `.game`. Its names of a row take the
@@ -106,6 +111,38 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_LAYOUT_BLANK 5u
 #define REDDO2D_LAYOUT_WIDE 6u
 #define REDDO2D_LAYOUT_REAL 7u
+
+// Where a member comes from in the XML form of its file, in the order of their words (map_json.c). It can come from an
+// attribute, an attribute of the image, or the type of its record. It can be an element inside, or a list of them.
+//
+// Then come a truth for an element that is there, its points, its text and its properties. Then come the tiles of a
+// layer, their encoding, and its chunks. The next four are the start and the size of a layer. Last are the numbers
+// of an attribute, and the corners of a tile
+#define REDDO2D_MADE_NONE 0u
+#define REDDO2D_MADE_ATTRIBUTE 1u
+#define REDDO2D_MADE_IMAGE 2u
+#define REDDO2D_MADE_TYPE 3u
+#define REDDO2D_MADE_CHILD 4u
+#define REDDO2D_MADE_ITEMS 5u
+#define REDDO2D_MADE_LAYERS 6u
+#define REDDO2D_MADE_SHAPE 7u
+#define REDDO2D_MADE_POINTS 8u
+#define REDDO2D_MADE_TEXT 9u
+#define REDDO2D_MADE_PROPERTIES 10u
+#define REDDO2D_MADE_TILES 11u
+#define REDDO2D_MADE_CODING 12u
+#define REDDO2D_MADE_CHUNKS 13u
+#define REDDO2D_MADE_LEFT 14u
+#define REDDO2D_MADE_TOP 15u
+#define REDDO2D_MADE_WIDE 16u
+#define REDDO2D_MADE_HIGH 17u
+#define REDDO2D_MADE_NUMBERS 18u
+#define REDDO2D_MADE_CORNERS 19u
+// what such a value is, in the order of their words. A color has a `#` before it
+#define REDDO2D_AS_STRING 0u
+#define REDDO2D_AS_NUMBER 1u
+#define REDDO2D_AS_TRUTH 2u
+#define REDDO2D_AS_COLOR 3u
 
 // The numbers of `print`, in the order of their words. First are the blanks and the tabs of a depth. The gap after a
 // name is 0 for none, 1 for an object on lines alone, and 2 for each. Then comes 1 for a comma after the last member.
@@ -308,6 +345,9 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 // A member of a JSON file has its layouts in `first` and `apart`. `from` is its `same`, `columns` or `path`, and
 // `mapped` is 1 for `same`. `other` is its `in`, and `until` is 1 for a default in quotes.
 //
+// `made`, `as`, `named`, `fallen` and `unless` are the keys of a member with a form in XML. `fallen` is its `else`,
+// with a text of EMBED_NULL for none. Those two lie in the text of the ruleset, as `body` does.
+//
 // `body` is a line of a block, or the names and the values of a `begin`. It lies in the text of the ruleset, and the
 // caller keeps that text as long as the rules.
 //
@@ -352,11 +392,18 @@ typedef struct
     char from[REDDO2D_RULE_BYTES];
     char other[REDDO2D_RULE_BYTES];
     StatementWord body;
+    unsigned int made;
+    unsigned int as;
+    char named[REDDO2D_RULE_BYTES];
+    StatementWord fallen;
+    StatementWord unless;
 } Reddo2dRule;
 
 // A record: its name, the member of the file that holds it, the word of its type, and the second name of that member.
 // Each is empty for none. Then the place of its first rule, the count of its rules, and its line. Last are the place of
 // its first key, the count of its keys, and the count of its values.
+//
+// `bare` is the attribute of the same name, empty for none.
 //
 // `pattern` is the whole text of `at`, in the text of the ruleset. `at` is empty for a text in quotes past
 // REDDO2D_RULE_BYTES, as a regular expression can be
@@ -367,6 +414,7 @@ typedef struct
     char at[REDDO2D_RULE_BYTES];
     char type[REDDO2D_RULE_BYTES];
     char other[REDDO2D_RULE_BYTES];
+    char bare[REDDO2D_RULE_BYTES];
     unsigned int first_rule;
     unsigned int rules;
     unsigned int line;

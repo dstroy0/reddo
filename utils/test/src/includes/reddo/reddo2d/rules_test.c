@@ -354,6 +354,41 @@ static void limits_checked(void)
                "a number and a bound have their defaults");
 }
 
+// the keys of a member with a form in XML, and a word by its place
+static void made_checked(void)
+{
+    static const char s_ruleset[] = "rrs 1\nruleset a\nversion 1\ntyped type\nrecord a at b in c bare d\n"
+                                    "member e value made attribute named f/g as number else 7 unless h\n"
+                                    "member i value made image else \"\"\nmember j value\n"
+                                    "record k at k\nrow l l number placed true\nrow m m number default 3\n";
+    static const char s_source[] = "rrs 1\nruleset a\nversion 1\nrecord a at a\nmember b value made nowhere\n";
+    unsigned int line = 0u;
+    const unsigned int answer = read_of(s_ruleset, (unsigned int)(EMBED_SIZEOF(s_ruleset) - 1u), &line);
+    check_that((answer == REDDO2D_READ) && (s_rules.rules_count == 5u),
+               "a ruleset with the sources of its members reads");
+    if ((answer != REDDO2D_READ) || (s_rules.rules_count != 5u))
+    {
+        return;
+    }
+    const Reddo2dRule *const rules = s_rules.rules;
+    check_that(same(s_rules.records[0].bare, "d") && (s_rules.records[1].bare[0] == '\0'),
+               "a record has the attribute of an element with no defaults");
+    check_that((rules[0].made == REDDO2D_MADE_ATTRIBUTE) && (rules[0].as == REDDO2D_AS_NUMBER) &&
+                   same(rules[0].named, "f/g") && statement_word_is(rules[0].fallen, "7") &&
+                   statement_word_is(rules[0].unless, "h"),
+               "a member has its source, its name there, its kind and its value with no source");
+    check_that((rules[1].made == REDDO2D_MADE_IMAGE) && same(rules[1].named, "i") &&
+                   (rules[1].fallen.text != EMBED_NULL) && (rules[1].fallen.length == 0u),
+               "a member with no name there has its own, and an empty text is a value");
+    check_that((rules[2].made == REDDO2D_MADE_NONE) && (rules[2].fallen.text == EMBED_NULL),
+               "a member with no source has none");
+    check_that((s_rules.records[1].keys == 1u) && same(s_rules.keys[0].word, "m") && (s_rules.keys[0].place == 0u),
+               "a word by its place is no key, and it takes no place of a value");
+    check_that((read_of(s_source, (unsigned int)(EMBED_SIZEOF(s_source) - 1u), &line) == REDDO2D_UNKNOWN) &&
+                   (line == 5u),
+               "a source that the language does not have is a refusal at its line");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -363,6 +398,7 @@ int program_main(int word_count, char **words)
     timelines_checked();
     refusals_checked();
     limits_checked();
+    made_checked();
     statements_checked();
     bundled_checked();
     versions_checked();

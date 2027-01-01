@@ -32,6 +32,11 @@ static const char *const s_fields[] = {
     "uint8s",    "int16s",    "uint32s",      "commands", "moves"};
 static const char *const s_tests[] = {"true", "given",   "nonzero", "other", "weighted",
                                       "code", "stepped", "bezier",  "false", "size"};
+// the words of `made` and of `as`, each in the order of its codes
+static const char *const s_makes[] = {"none",  "attribute", "image", "type",       "child",   "items",  "layers",
+                                      "shape", "points",    "text",  "properties", "tiles",   "coding", "chunks",
+                                      "left",  "top",       "wide",  "high",       "numbers", "corners"};
+static const char *const s_ases[] = {"string", "number", "truth", "color"};
 // the words of the forms of a curve, in the order of their codes
 static const char *const s_curves[] = {"absolute", "share"};
 // the words of `negate`, each at its code less 1
@@ -112,11 +117,9 @@ static const StatementKey s_field_keys[] = {
     {"more", RULES_MORE, STATEMENT_NUMBER, 0u},     {"part", RULES_PART, STATEMENT_NUMBER, 0u},
     {"apart", RULES_APART, STATEMENT_TRUTH, 0u},    {"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u}};
 static const StatementKey s_flag_keys[] = {{"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u}};
-static const StatementKey s_record_keys[] = {{"at", 0u, STATEMENT_TEXT, 0u},
-                                             {"type", 1u, STATEMENT_TEXT, 0u},
-                                             {"or", 2u, STATEMENT_TEXT, 0u},
-                                             {"in", 2u, STATEMENT_TEXT, 0u},
-                                             {"print", 1u, STATEMENT_TEXT, 0u}};
+static const StatementKey s_record_keys[] = {{"at", 0u, STATEMENT_TEXT, 0u},    {"type", 1u, STATEMENT_TEXT, 0u},
+                                             {"or", 2u, STATEMENT_TEXT, 0u},    {"in", 2u, STATEMENT_TEXT, 0u},
+                                             {"print", 1u, STATEMENT_TEXT, 0u}, {"bare", 3u, STATEMENT_TEXT, 0u}};
 // the keys of a member of a JSON file: its texts, its layouts as words of a table, and its truth
 #define RULES_MEMBER_KEY 0u
 #define RULES_MEMBER_IN 1u
@@ -124,19 +127,27 @@ static const StatementKey s_record_keys[] = {{"at", 0u, STATEMENT_TEXT, 0u},
 #define RULES_MEMBER_SAME 3u
 #define RULES_MEMBER_COLUMNS 4u
 #define RULES_MEMBER_PATH 5u
-#define RULES_MEMBER_TEXTS 6u
+#define RULES_MEMBER_NAMED 6u
+#define RULES_MEMBER_ELSE 7u
+#define RULES_MEMBER_UNLESS 8u
+#define RULES_MEMBER_TEXTS 9u
 #define RULES_MEMBER_PRINT 0u
 #define RULES_MEMBER_OTHER 1u
 #define RULES_MEMBER_GIVEN 2u
 #define RULES_MEMBER_BIT 3u
-#define RULES_MEMBER_VALUES 4u
-static const StatementWords s_layout_words[] = {RULES_TABLE(s_layouts)};
+#define RULES_MEMBER_MADE 4u
+#define RULES_MEMBER_AS 5u
+#define RULES_MEMBER_VALUES 6u
+static const StatementWords s_layout_words[] = {RULES_TABLE(s_layouts), RULES_TABLE(s_makes), RULES_TABLE(s_ases)};
 static const StatementKey s_member_keys[] = {
     {"key", RULES_MEMBER_KEY, STATEMENT_TEXT, 0u},         {"in", RULES_MEMBER_IN, STATEMENT_TEXT, 0u},
     {"default", RULES_MEMBER_DEFAULT, STATEMENT_TEXT, 0u}, {"same", RULES_MEMBER_SAME, STATEMENT_TEXT, 0u},
     {"columns", RULES_MEMBER_COLUMNS, STATEMENT_TEXT, 0u}, {"path", RULES_MEMBER_PATH, STATEMENT_TEXT, 0u},
     {"print", RULES_MEMBER_PRINT, STATEMENT_WORD, 0u},     {"other", RULES_MEMBER_OTHER, STATEMENT_WORD, 0u},
-    {"given", RULES_MEMBER_GIVEN, STATEMENT_TRUTH, 0u},    {"bit", RULES_MEMBER_BIT, STATEMENT_NUMBER, 0u}};
+    {"given", RULES_MEMBER_GIVEN, STATEMENT_TRUTH, 0u},    {"bit", RULES_MEMBER_BIT, STATEMENT_NUMBER, 0u},
+    {"made", RULES_MEMBER_MADE, STATEMENT_WORD, 1u},       {"as", RULES_MEMBER_AS, STATEMENT_WORD, 2u},
+    {"named", RULES_MEMBER_NAMED, STATEMENT_TEXT, 0u},     {"else", RULES_MEMBER_ELSE, STATEMENT_TEXT, 0u},
+    {"unless", RULES_MEMBER_UNLESS, STATEMENT_TEXT, 0u}};
 static const StatementKey s_print_keys[] = {
     {"indent", REDDO2D_PRINT_INDENT, STATEMENT_NUMBER, 0u},   {"tabs", REDDO2D_PRINT_TABS, STATEMENT_NUMBER, 0u},
     {"gap", REDDO2D_PRINT_GAP, STATEMENT_NUMBER, 0u},         {"last", REDDO2D_PRINT_LAST, STATEMENT_NUMBER, 0u},
@@ -426,6 +437,12 @@ static unsigned int rules_member_read(Reddo2dRules *rules, const char *text, con
     rule.given = (value[RULES_MEMBER_GIVEN] != 0.0) ? 1u : 0u;
     answer = (answer == REDDO2D_READ) ? rules_bits_read(value[RULES_MEMBER_BIT], &rule.bits) : answer;
     rule.mapped = same ? 1u : 0u;
+    rule.made = (unsigned int)value[RULES_MEMBER_MADE];
+    rule.as = (unsigned int)value[RULES_MEMBER_AS];
+    rule.fallen = (texts[2u * RULES_MEMBER_ELSE] != 0u) ? read[RULES_MEMBER_ELSE] : rule.fallen;
+    rule.unless = (texts[2u * RULES_MEMBER_UNLESS] != 0u) ? read[RULES_MEMBER_UNLESS] : rule.unless;
+    const StatementWord named = (texts[2u * RULES_MEMBER_NAMED] != 0u) ? read[RULES_MEMBER_NAMED] : words[1];
+    answer = (answer == REDDO2D_READ) ? rules_word_set(rule.named, named) : answer;
     rule.defaulted = (texts[2u * RULES_MEMBER_DEFAULT] != 0u) ? 1u : 0u;
     rule.until = ((rule.defaulted != 0u) && (read[RULES_MEMBER_DEFAULT].text[-1] == '"')) ? 1u : 0u;
     answer = (answer == REDDO2D_READ) ? rules_word_set(rule.member, words[1]) : answer;
@@ -587,7 +604,7 @@ static unsigned int rules_record_read(Reddo2dRules *rules, const char *text, con
     {
         return REDDO2D_TABLE_FULL;
     }
-    unsigned int texts[6] = {0u};
+    unsigned int texts[8] = {0u};
     unsigned int given = 0u;
     StatementRecord keys = statement_record(STATEMENT_KEYS(s_record_keys), EMBED_NULL, &given);
     double unused = 0.0;
@@ -608,6 +625,9 @@ static unsigned int rules_record_read(Reddo2dRules *rules, const char *text, con
                  : answer;
     answer = (answer == REDDO2D_READ)
                  ? rules_word_set(record->other, (StatementWord){.text = text + texts[4], .length = texts[5]})
+                 : answer;
+    answer = (answer == REDDO2D_READ)
+                 ? rules_word_set(record->bare, (StatementWord){.text = text + texts[6], .length = texts[7]})
                  : answer;
     rules->records_count += (answer == REDDO2D_READ) ? 1u : 0u;
     return answer;

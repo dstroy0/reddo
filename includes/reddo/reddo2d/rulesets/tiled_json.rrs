@@ -4,219 +4,222 @@ rrs 1
 #
 # The members are those of the JSON Map Format of the manual of Tiled, with those that its versions before 1.2 have. Tiled
 # writes them in the order of their names. The text has them in the order of the file, and it leaves none out.
+#
+# The export of a map text to JSON reads `made`, `named`, `as`, `else` and `unless` (rules.h). They tell where the value
+# of a member comes from in the XML file of the same thing (map_json.c). A member with no `made` does not go out.
 ruleset tiled_json
 version 1.12
 typed type
 print braces 1 order 1
 
 record map at root in layers
-member backgroundcolor value
-member class value
-member compressionlevel value
-member editorsettings object in editorsettings
-member height value
-member hexsidelength value
-member infinite value
-member layers list
-member nextlayerid value
-member nextobjectid value
-member orientation value
-member parallaxoriginx value
-member parallaxoriginy value
-member properties list in property
+member backgroundcolor value made attribute
+member class value made attribute
+member compressionlevel value made attribute as number else -1
+member editorsettings object in editorsettings made child
+member height value made attribute as number
+member hexsidelength value made attribute as number
+member infinite value made attribute as truth else false
+member layers list made layers
+member nextlayerid value made attribute as number
+member nextobjectid value made attribute as number
+member orientation value made attribute else orthogonal
+member parallaxoriginx value made attribute as number
+member parallaxoriginy value made attribute as number
+member properties list in property made properties
 member propertytypes object
-member renderorder value
-member skewx value
-member skewy value
-member staggeraxis value
-member staggerindex value
-member tiledversion value
-member tileheight value
-member tilesets list in tileset
-member tilewidth value
-member type value
-member version value
-member width value
+member renderorder value made attribute else right-down
+member skewx value made attribute as number
+member skewy value made attribute as number
+member staggeraxis value made attribute
+member staggerindex value made attribute
+member tiledversion value made attribute
+member tileheight value made attribute as number
+member tilesets list in tileset made items named tileset else ""
+member tilewidth value made attribute as number
+member type value made type
+member version value made attribute
+member width value made attribute as number
 
 record template at root in object
-member object object in object
-member tileset object in tileset
-member type value
+member object object in object made child
+member tileset object in tileset made child
+member type value made type
 member version value
 
-record tileset at root in tilewidth
-member backgroundcolor value
-member class value
-member columns value
-member editorsettings object in editorsettings
-member fillmode value
-member firstgid value
-member grid object in grid
-member image value
-member imageheight value
-member imagewidth value
-member margin value
-member name value
-member objectalignment value
-member properties list in property
+record tileset at root in tilewidth bare source
+member backgroundcolor value made attribute
+member class value made attribute
+member columns value made attribute as number
+member editorsettings object in editorsettings made child
+member fillmode value made attribute
+member firstgid value made attribute as number
+member grid object in grid made child
+member image value made image named source
+member imageheight value made image named height as number
+member imagewidth value made image named width as number
+member margin value made attribute as number else 0
+member name value made attribute else ""
+member objectalignment value made attribute
+member properties list in property made properties
 member propertytypes object
-member source value
-member spacing value
-member terrains list in terrain
-member tilecount value
-member tiledversion value
-member tileheight value
-member tileoffset object in tileoffset
+member source value made attribute
+member spacing value made attribute as number else 0
+member terrains list in terrain made items named terraintypes/terrain
+member tilecount value made attribute as number
+member tiledversion value made attribute
+member tileheight value made attribute as number
+member tileoffset object in tileoffset made child
 member tileproperties object
 member tilepropertytypes object
-member tilerendersize value
-member tiles list in tile
-member tilewidth value
-member transformations object in transformations
-member transparentcolor value
-member type value
-member version value
-member wangsets list in wangset
+member tilerendersize value made attribute
+member tiles list in tile made items named tile
+member tilewidth value made attribute as number
+member transformations object in transformations made child
+member transparentcolor value made image named trans as color
+member type value made type
+member version value made attribute
+member wangsets list in wangset made items named wangsets/wangset
 
 record editorsettings
-member chunksize object in chunksize
-member export object in export
+member chunksize object in chunksize made child
+member export object in export made child
 
 record chunksize
-member height value
-member width value
+member height value made attribute as number
+member width value made attribute as number
 
 record export
-member format value
-member target value
+member format value made attribute
+member target value made attribute
 
 record layer at tilelayer in layers
-member chunks list in chunk
-member class value
-member compression value
-member data rows columns width
-member encoding value
-member height value
-member id value
-member locked value
-member mode value
-member name value
-member offsetx value
-member offsety value
-member opacity value
-member parallaxx value
-member parallaxy value
-member properties list in property
+member chunks list in chunk made chunks named chunk
+member class value made attribute
+member compression value made coding
+member data rows columns width made tiles
+member encoding value made coding
+member height value made high
+member id value made attribute as number
+member locked value made attribute as truth
+member mode value made attribute
+member name value made attribute else ""
+member offsetx value made attribute as number
+member offsety value made attribute as number
+member opacity value made attribute as number else 1
+member parallaxx value made attribute as number
+member parallaxy value made attribute as number
+member properties list in property made properties
 member propertytypes object
-member startx value
-member starty value
-member tintcolor value
-member type value
-member visible value
-member width value
-member x value
-member y value
+member startx value made left
+member starty value made top
+member tintcolor value made attribute
+member type value made type
+member visible value made attribute as truth else true
+member width value made wide
+member x value made attribute as number else 0
+member y value made attribute as number else 0
 
 record chunk
-member data rows columns width
-member height value
-member width value
-member x value
-member y value
+member data rows columns width made tiles
+member height value made attribute as number else 0
+member width value made attribute as number else 0
+member x value made attribute as number else 0
+member y value made attribute as number else 0
 
 record objectgroup at objectgroup in layers
-member class value
-member color value
-member draworder value
-member height value
-member id value
-member locked value
-member mode value
-member name value
-member objects list in object
-member offsetx value
-member offsety value
-member opacity value
-member parallaxx value
-member parallaxy value
-member properties list in property
+member class value made attribute
+member color value made attribute
+member draworder value made attribute else topdown
+member height value made attribute as number
+member id value made attribute as number
+member locked value made attribute as truth
+member mode value made attribute
+member name value made attribute else ""
+member objects list in object made items named object else ""
+member offsetx value made attribute as number
+member offsety value made attribute as number
+member opacity value made attribute as number else 1
+member parallaxx value made attribute as number
+member parallaxy value made attribute as number
+member properties list in property made properties
 member propertytypes object
-member tintcolor value
-member type value
-member visible value
-member width value
-member x value
-member y value
+member tintcolor value made attribute
+member type value made type
+member visible value made attribute as truth else true
+member width value made attribute as number
+member x value made attribute as number else 0
+member y value made attribute as number else 0
 
 record imagelayer at imagelayer in layers
-member class value
-member height value
-member id value
-member image value
-member imageheight value
-member imagewidth value
-member locked value
-member mode value
-member name value
-member offsetx value
-member offsety value
-member opacity value
-member parallaxx value
-member parallaxy value
-member properties list in property
+member class value made attribute
+member height value made attribute as number
+member id value made attribute as number
+member image value made image named source else ""
+member imageheight value made image named height as number
+member imagewidth value made image named width as number
+member locked value made attribute as truth
+member mode value made attribute
+member name value made attribute else ""
+member offsetx value made attribute as number
+member offsety value made attribute as number
+member opacity value made attribute as number else 1
+member parallaxx value made attribute as number
+member parallaxy value made attribute as number
+member properties list in property made properties
 member propertytypes object
-member repeatx value
-member repeaty value
-member tintcolor value
-member transparentcolor value
-member type value
-member visible value
-member width value
-member x value
-member y value
+member repeatx value made attribute as truth
+member repeaty value made attribute as truth
+member tintcolor value made attribute
+member transparentcolor value made image named trans as color
+member type value made type
+member visible value made attribute as truth else true
+member width value made attribute as number
+member x value made attribute as number else 0
+member y value made attribute as number else 0
 
 record group at group in layers
-member class value
-member id value
-member layers list
-member locked value
-member mode value
-member name value
-member offsetx value
-member offsety value
-member opacity value
-member parallaxx value
-member parallaxy value
-member properties list in property
+member class value made attribute
+member id value made attribute as number
+member layers list made layers
+member locked value made attribute as truth
+member mode value made attribute
+member name value made attribute else ""
+member offsetx value made attribute as number
+member offsety value made attribute as number
+member opacity value made attribute as number else 1
+member parallaxx value made attribute as number
+member parallaxy value made attribute as number
+member properties list in property made properties
 member propertytypes object
-member tintcolor value
-member type value
-member visible value
-member x value
-member y value
+member tintcolor value made attribute
+member type value made type
+member visible value made attribute as truth else true
+member x value made attribute as number else 0
+member y value made attribute as number else 0
 
-record object
-member capsule value
-member class value
-member ellipse value
-member gid value
-member height value
-member id value
-member name value
-member opacity value
-member point value
-member polygon list in polygon
-member polyline list in polyline
-member properties list in property
+record object bare template
+member capsule value made shape
+member class value made attribute
+member ellipse value made shape
+member gid value made attribute as number
+member height value made attribute as number else 0
+member id value made attribute as number
+member name value made attribute else ""
+member opacity value made attribute as number
+member point value made shape
+member polygon list in polygon made points
+member polyline list in polyline made points
+member properties list in property made properties
 member propertytypes object
-member rotation value
-member template value
-member text object in text
-member type value
-member visible value
-member width value
-member x value
-member y value
+member rotation value made attribute as number else 0
+member template value made attribute
+member text object in text made child
+member type value made attribute else "" unless class
+member visible value made attribute as truth else true
+member width value made attribute as number else 0
+member x value made attribute as number
+member y value made attribute as number
 
 record polygon
 member x value
@@ -227,18 +230,18 @@ member x value
 member y value
 
 record text
-member bold value
-member color value
-member fontfamily value
-member halign value
-member italic value
-member kerning value
-member pixelsize value
-member strikeout value
-member text value
-member underline value
-member valign value
-member wrap value
+member bold value made attribute as truth
+member color value made attribute
+member fontfamily value made attribute
+member halign value made attribute
+member italic value made attribute as truth
+member kerning value made attribute as truth
+member pixelsize value made attribute as number
+member strikeout value made attribute as truth
+member text value made text
+member underline value made attribute as truth
+member valign value made attribute
+member wrap value made attribute as truth
 
 record property
 member name value
@@ -247,85 +250,116 @@ member type value
 member value value
 
 record grid
-member height value
-member orientation value
-member width value
+member height value made attribute as number
+member orientation value made attribute
+member width value made attribute as number
 
 record tileoffset
-member x value
-member y value
+member x value made attribute as number else 0
+member y value made attribute as number else 0
 
 record transformations
-member hflip value
-member preferuntransformed value
-member rotate value
-member vflip value
+member hflip value made attribute as truth else false
+member preferuntransformed value made attribute as truth else false
+member rotate value made attribute as truth else false
+member vflip value made attribute as truth else false
 
 record terrain
-member name value
-member properties list in property
-member tile value
+member name value made attribute else ""
+member properties list in property made properties
+member tile value made attribute as number else -1
 
 record tile
-member animation list in frame
-member class value
-member height value
-member id value
-member image value
-member imageheight value
-member imagewidth value
-member objectgroup object in objectgroup
-member probability value
-member properties list in property
+member animation list in frame made items named animation/frame
+member class value made attribute
+member height value made attribute as number
+member id value made attribute as number else 0
+member image value made image named source
+member imageheight value made image named height as number
+member imagewidth value made image named width as number
+member objectgroup object in objectgroup made child
+member probability value made attribute as number
+member properties list in property made properties
 member propertytypes object
-member terrain value
-member type value
-member width value
-member x value
-member y value
+member terrain value made corners
+member type value made attribute
+member width value made attribute as number
+member x value made attribute as number
+member y value made attribute as number
 
 record frame
-member duration value
-member tileid value
+member duration value made attribute as number else 0
+member tileid value made attribute as number else 0
 
 record wangset
-member class value
-member colors list in wangcolor
-member cornercolors list in cornercolor
-member edgecolors list in edgecolor
-member name value
-member properties list in property
-member tile value
-member type value
-member wangtiles list in wangtile
+member class value made attribute
+member colors list in wangcolor made items named wangcolor else ""
+member cornercolors list in cornercolor made items named wangcornercolor
+member edgecolors list in edgecolor made items named wangedgecolor
+member name value made attribute else ""
+member properties list in property made properties
+member tile value made attribute as number else -1
+member type value made attribute
+member wangtiles list in wangtile made items named wangtile else ""
 
 record wangcolor
-member class value
-member color value
-member name value
-member probability value
-member properties list in property
-member tile value
+member class value made attribute
+member color value made attribute else ""
+member name value made attribute else ""
+member probability value made attribute as number else 1
+member properties list in property made properties
+member tile value made attribute as number else -1
 
 record cornercolor
-member class value
-member color value
-member name value
-member probability value
-member properties list in property
-member tile value
+member class value made attribute
+member color value made attribute else ""
+member name value made attribute else ""
+member probability value made attribute as number else 1
+member properties list in property made properties
+member tile value made attribute as number else -1
 
 record edgecolor
-member class value
-member color value
-member name value
-member probability value
-member properties list in property
-member tile value
+member class value made attribute
+member color value made attribute else ""
+member name value made attribute else ""
+member probability value made attribute as number else 1
+member properties list in property made properties
+member tile value made attribute as number else -1
 
 record wangtile
-member dflip value
-member hflip value
-member tileid value
-member vflip value
-member wangid value
+member dflip value made attribute as truth
+member hflip value made attribute as truth
+member tileid value made attribute as number else 0
+member vflip value made attribute as truth
+member wangid value made numbers
+
+# the words of the XML file that the export looks for, in the order of TILED_*
+record words at tiled
+code root 0
+code properties 1
+code property 2
+code item 3
+code name 4
+code propertytype 5
+code type 6
+code value 7
+code string 8
+code class 9
+code list 10
+code int 11
+code float 12
+code object 13
+code bool 14
+code image 15
+code points 16
+code data 17
+code chunk 18
+code x 19
+code y 20
+code width 21
+code height 22
+code encoding 23
+code base64 24
+code tile 25
+code gid 26
+code infinite 27
