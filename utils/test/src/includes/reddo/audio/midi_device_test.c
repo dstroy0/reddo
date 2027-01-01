@@ -3,7 +3,7 @@
 // midi_device_test.c: the check of the MIDI ports. Two devices of the check join each other through the system. Each
 // message that the one gives arrives at the other one as it was. A port that comes later joins by itself, and one that
 // goes away leaves no key down. A system with no MIDI opens no device and lists
-// no port
+// no port. A program of Windows has no port of its own, and the check of it there is that of a device with no port
 #include "../../../../../../includes/reddo/audio/midi_device.h"
 #include "../../../check/check.h"
 #include "cellularum_laboro/cellularum_laboro.h"
@@ -31,14 +31,9 @@ static int arrived(MidiMessage *message)
 // the id of the port of `device` in the list, or EMBED_NULL
 static const char *port_of(const MidiDevice *device, embed_u32 count)
 {
-    char id[MIDI_PORT_BYTES];
-    VerbaLinea line = mmgr_line_over(id, EMBED_SIZEOF(id));
-    mmgr_line_decimal(&line, device->client, 1u);
-    mmgr_line_put(&line, ":0");
-    (void)mmgr_line_finish(&line);
     for (embed_u32 at = 0u; at < count; at += 1u)
     {
-        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = id, .other = s_ports[at].id, .cap = MIDI_PORT_BYTES))
+        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = device->own, .other = s_ports[at].id, .cap = MIDI_PORT_BYTES))
         {
             return (s_ports[at].gives && s_ports[at].takes && (s_ports[at].name[0] != '\0')) ? s_ports[at].id
                                                                                              : EMBED_NULL;
@@ -197,6 +192,28 @@ int program_main(int word_count, char **words)
         MidiMessage message = {0};
         check_that((count == 0u) && !midi_device_taken(&s_from, &message) && !midi_device_given(&s_from, &message),
                    "a system with no MIDI opens no device and lists no port");
+        return check_ended();
+    }
+    if (s_from.own[0] == '\0')
+    {
+        MidiMessage message = {0};
+        int right = !midi_device_joined(&s_to, "no such port", 1) && !midi_device_joined(&s_to, "no such port", 0) &&
+                    !midi_device_followed(&s_to, "no such port");
+        for (embed_u32 at = 0u; at < 60u; at += 1u)
+        {
+            midi_device_watched(&s_to);
+            right = right && !midi_device_taken(&s_to, &message);
+            platform_paused(10u);
+        }
+        for (embed_u32 at = 0u; at < count; at += 1u)
+        {
+            right = right && (s_ports[at].id[0] != '\0') && (s_ports[at].name[0] != '\0') &&
+                    (s_ports[at].gives != s_ports[at].takes);
+        }
+        midi_device_closed(&s_from);
+        midi_device_closed(&s_to);
+        check_that(right && (s_to.open == 0u),
+                   "a port that is not there gives no message, and each listed one has a name");
         return check_ended();
     }
     const char *const id = port_of(&s_from, count);

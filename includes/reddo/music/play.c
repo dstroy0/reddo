@@ -232,6 +232,10 @@ static embed_u32 device_fed(MusicPlay *play, AudioDevice *device)
     while ((EMBED_ATOMIC_LOAD(&play->after) < PLAY_AFTER_FRAMES) && !music_stops())
     {
         play_filled(play);
+        if (play->midi != EMBED_NULL)
+        {
+            midi_device_watched(play->midi);
+        }
         platform_paused(PLAY_WAIT_MS);
         const int plays = EMBED_ATOMIC_LOAD(&device->playing) != 0u;
         waited += PLAY_WAIT_MS;

@@ -121,8 +121,9 @@ to Ctrl-C. A file of `mix` has no sound of a `live` line.
 `send` gives a MIDI file to a sound module at a port, at the times of the song. At the end and at Ctrl-C, each channel
 gets its pedal and its keys up.
 
-Another program can join the port of `rpro` too, such as `aconnect` and `aplaymidi` on Linux. The ports work on Linux up
-to now. On Windows and macOS the list is empty.
+On Linux another program can join the port of `rpro` too, such as `aconnect` and `aplaymidi`. A program of Windows has no
+port of its own. There, a keyboard with both ways has one line for each way in the list. The ports work on Linux and on
+Windows up to now. On macOS the list is empty.
 
 ## Sound priority
 

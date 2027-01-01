@@ -10,10 +10,9 @@
 // The kernel hands each event on at once, as no queue has it
 #if defined(__linux__)
 #include "cellularum_laboro/cellularum_laboro.h"
-#include "clz/clz.h"
 #include "linux_sound_server.h"
 #include "memoria_operor/memoria_operor.h"
-#include "midi_device.h"
+#include "midi_source.h"
 #include "platform/platform.h"
 #include "platform/posix/posix_kernel.h"
 
@@ -54,29 +53,8 @@
 #define PORT_MIDI 0x02u
 #define PORT_PROGRAM 0x100000u
 #define MIDI_CHANNELS 16
-// The controllers that the reset of a channel puts back, which are its wheel, its expression and its pedals. Then the
-// messages of its mode
-#define CONTROL_WHEEL 1u
-#define CONTROL_EXPRESSION 11u
-#define CONTROL_PEDAL 64u
-#define CONTROL_PEDAL_LAST 67u
-#define CONTROL_SOUNDS_OFF 120u
-#define CONTROL_RESET 121u
-#define CONTROL_NOTES_OFF 123u
-// the velocity of a key that goes up, for a keyboard that does not measure it
-#define VELOCITY_MIDDLE 64u
-
 // the middle of a bend, which the kernel has as 0
 #define BEND_MIDDLE 8192
-// the upper byte of that middle in a message, where the lower one is 0
-#define BEND_REST 64u
-#define EXCLUSIVE_BEGINS 0xf0u
-#define EXCLUSIVE_ENDS 0xf7u
-#define SENSING 0xfeu
-// The silence after which a port that sends the status fe is away. It is that of the SC-55, and a port sends one each
-// 300 ms
-#define SENSING_NS 420000000ULL
-
 typedef struct
 {
     embed_u8 client;
@@ -262,6 +240,10 @@ int midi_device_opened(MidiDevice *device)
     whole = whole && (kernel_ioctl(device->handle, SEQUENCER_PORT_MADE, &port) >= 0);
     // the number of a client is at 0 or above
     device->client = (embed_u32)client.client;
+    VerbaLinea own = mmgr_line_over(device->own, MIDI_PORT_BYTES);
+    mmgr_line_decimal(&own, device->client, 1u);
+    mmgr_line_put(&own, ":0");
+    (void)mmgr_line_finish(&own);
     device->open = 1u;
     if (!whole)
     {
@@ -315,150 +297,10 @@ int midi_device_followed(MidiDevice *device, const char *id)
     return ports_joined(device, device->wanted, 1, EMBED_NULL);
 }
 
-// the source of `device` at `place`, or EMBED_NULL
-static MidiSource *source_found(MidiDevice *device, SequencerPlace place)
+// the place `place` as the number of a source
+static embed_u32 place_word(SequencerPlace place)
 {
-    const embed_u32 wanted = ((embed_u32)place.client << 8u) | place.port;
-    for (embed_u32 at = 0u; at < device->sources; at += 1u)
-    {
-        if (device->source[at].place == wanted)
-        {
-            return &device->source[at];
-        }
-    }
-    return EMBED_NULL;
-}
-
-// The source at `place`, a new one where it gave no message yet. It is EMBED_NULL past MIDI_PORTS of them
-static MidiSource *source_made(MidiDevice *device, SequencerPlace place)
-{
-    MidiSource *const found = source_found(device, place);
-    if ((found != EMBED_NULL) || (device->sources == MIDI_PORTS))
-    {
-        return found;
-    }
-    MidiSource *const made = &device->source[device->sources];
-    *made = (MidiSource){.place = ((embed_u32)place.client << 8u) | place.port};
-    device->sources += 1u;
-    return made;
-}
-
-static void source_left(MidiDevice *device, MidiSource *source)
-{
-    device->lifts += (source->leaves == 0u) ? 1u : 0u;
-    source->leaves = 1u;
-}
-
-// what the message `message` of a channel changes of the keys and of the controllers of `source`
-static void source_told(MidiSource *source, const MidiMessage *message)
-{
-    const embed_u32 channel = message->status & 0x0fu;
-    embed_u64 *const keys = &source->keys[channel][message->first >> 6u];
-    const embed_u64 key = 1ULL << (message->first & 63u);
-    switch (message->status & 0xf0u)
-    {
-    case 0x80u:
-        *keys &= ~key;
-        return;
-    case 0x90u:
-        // a velocity of 0 lifts the key
-        *keys = (message->second != 0u) ? (*keys | key) : (*keys & ~key);
-        return;
-    case 0xb0u:
-        if ((message->first == CONTROL_SOUNDS_OFF) || (message->first >= CONTROL_NOTES_OFF))
-        {
-            source->keys[channel][0] = 0ULL;
-            source->keys[channel][1] = 0ULL;
-        }
-        if (message->first == CONTROL_RESET)
-        {
-            source->moved &= ~(1u << channel);
-        }
-        // the expression rests at its top, and the wheel and the pedals rest at 0
-        if (((message->first == CONTROL_EXPRESSION) && (message->second != 0x7fu)) ||
-            ((message->second != 0u) &&
-             ((message->first == CONTROL_WHEEL) ||
-              ((message->first >= CONTROL_PEDAL) && (message->first <= CONTROL_PEDAL_LAST)))))
-        {
-            source->moved |= 1u << channel;
-        }
-        return;
-    case 0xa0u:
-        source->moved |= (message->second != 0u) ? (1u << channel) : 0u;
-        return;
-    case 0xd0u:
-        source->moved |= (message->first != 0u) ? (1u << channel) : 0u;
-        return;
-    case 0xe0u:
-        source->moved |= ((message->first != 0u) || (message->second != BEND_REST)) ? (1u << channel) : 0u;
-        return;
-    default:
-        return;
-    }
-}
-
-// The next message that lifts what `source` left behind, into `message`. The answer is 0 after the last one
-static int lift_next(MidiSource *source, MidiMessage *message)
-{
-    for (embed_u32 at = 0u; at < (MIDI_SOURCE_CHANNELS * 2u); at += 1u)
-    {
-        embed_u64 *const keys = &source->keys[at >> 1u][at & 1u];
-        if (*keys != 0ULL)
-        {
-            const embed_u32 bit = 63u - (embed_u32)EMBED_CALL(clz.lead, ClzCfg, .val = *keys);
-            *keys &= ~(1ULL << bit);
-            // a channel is below 16 and a key below 128
-            *message = (MidiMessage){.status = (embed_u8)(0x80u | (at >> 1u)),
-                                     .first = (embed_u8)(((at & 1u) << 6u) | bit),
-                                     .second = VELOCITY_MIDDLE};
-            return 1;
-        }
-    }
-    if (source->moved == 0u)
-    {
-        return 0;
-    }
-    const embed_u32 channel = 63u - (embed_u32)EMBED_CALL(clz.lead, ClzCfg, .val = source->moved);
-    source->moved &= ~(1u << channel);
-    *message = (MidiMessage){.status = (embed_u8)(0xb0u | channel), .first = CONTROL_RESET};
-    return 1;
-}
-
-// The next message of the sources that go away, into `message`. One with no more of them leaves the table, and its
-// place goes to the last one. The answer is 0 where none goes away
-static int lifted(MidiDevice *device, MidiMessage *message)
-{
-    for (embed_u32 at = 0u; (device->lifts != 0u) && (at < device->sources);)
-    {
-        MidiSource *const source = &device->source[at];
-        if (source->leaves == 0u)
-        {
-            at += 1u;
-            continue;
-        }
-        if (lift_next(source, message))
-        {
-            return 1;
-        }
-        device->lifts -= 1u;
-        device->sources -= 1u;
-        *source = device->source[device->sources];
-    }
-    return 0;
-}
-
-// The sources that sent the status fe and then were silent for too long go away. No event waits at this call, and thus
-// the silence is that of the port and not of this program
-static void silent_left(MidiDevice *device)
-{
-    for (embed_u32 at = 0u; at < device->sources; at += 1u)
-    {
-        MidiSource *const source = &device->source[at];
-        if ((source->senses != 0u) && ((platform_clock_ns() - source->heard) > SENSING_NS))
-        {
-            source_left(device, source);
-        }
-    }
+    return ((embed_u32)place.client << 8u) | place.port;
 }
 
 // the news `event` of the kernel: a port that came joins, and one that left goes away
@@ -471,10 +313,10 @@ static void news_taken(MidiDevice *device, const SequencerEvent *event)
         (void)ports_joined(device, device->wanted, 1, &place);
     }
     // the news has the port that gave, and then the one that took
-    MidiSource *const source = source_found(device, place);
+    MidiSource *const source = midi_source_found(device, place_word(place));
     if ((event->type == EVENT_PORT_LEFT) && (told[2] == device->client) && (source != EMBED_NULL))
     {
-        source_left(device, source);
+        midi_source_left(device, source);
     }
 }
 
@@ -484,7 +326,7 @@ static void events_lost(MidiDevice *device)
 {
     for (embed_u32 at = 0u; at < device->sources; at += 1u)
     {
-        source_left(device, &device->source[at]);
+        midi_source_left(device, &device->source[at]);
     }
     if (device->follows != 0u)
     {
@@ -517,27 +359,6 @@ static int events_read(MidiDevice *device)
         events_lost(device);
     }
     return device->count != 0u;
-}
-
-// the `count` bytes at `bytes` of an exclusive message onto those before them. The answer is 1 where it has its end
-static int exclusive_put(MidiDevice *device, const embed_u8 *bytes, embed_u32 count)
-{
-    if (count == 0u)
-    {
-        return 0;
-    }
-    if (bytes[0] == EXCLUSIVE_BEGINS)
-    {
-        device->held = 0u;
-        device->lost = 0u;
-    }
-    device->lost = ((device->lost != 0u) || (count > (MIDI_EXCLUSIVE_BYTES - device->held))) ? 1u : 0u;
-    if (device->lost == 0u)
-    {
-        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = device->exclusive + device->held, .src = bytes, .bytes = count);
-        device->held += count;
-    }
-    return (device->lost == 0u) && (bytes[count - 1u] == EXCLUSIVE_ENDS) && (device->exclusive[0] == EXCLUSIVE_BEGINS);
 }
 
 // the low seven bits of `value`, as a byte of a message
@@ -587,13 +408,13 @@ int midi_device_taken(MidiDevice *device, MidiMessage *message)
 {
     while (device->open != 0u)
     {
-        if (lifted(device, message))
+        if (midi_source_lifted(device, message))
         {
             return 1;
         }
         if ((device->at >= device->count) && !events_read(device))
         {
-            silent_left(device);
+            midi_source_silent(device);
             if (device->lifts == 0u)
             {
                 return 0;
@@ -610,7 +431,7 @@ int midi_device_taken(MidiDevice *device, MidiMessage *message)
             news_taken(device, &event);
             continue;
         }
-        MidiSource *const source = source_made(device, event.from);
+        MidiSource *const source = midi_source_made(device, place_word(event.from));
         if (source != EMBED_NULL)
         {
             source->senses |= (event.type == EVENT_SENSING) ? 1u : 0u;
@@ -622,7 +443,7 @@ int midi_device_taken(MidiDevice *device, MidiMessage *message)
             {
                 if (source != EMBED_NULL)
                 {
-                    source_told(source, message);
+                    midi_source_told(source, message);
                 }
                 return 1;
             }
@@ -636,10 +457,10 @@ int midi_device_taken(MidiDevice *device, MidiMessage *message)
         const embed_u32 size = (embed_u32)EMBED_SIZEOF(event);
         const embed_u32 filled = ((count + size - 1u) / size) * size;
         device->at += (filled < left) ? filled : left;
-        if ((event.type == EVENT_EXCLUSIVE) && exclusive_put(device, bytes, count))
+        if ((event.type == EVENT_EXCLUSIVE) && midi_exclusive_put(device, bytes, count))
         {
             *message =
-                (MidiMessage){.status = EXCLUSIVE_BEGINS, .bytes = device->exclusive + 1, .length = device->held - 1u};
+                (MidiMessage){.status = MIDI_EXCLUSIVE, .bytes = device->exclusive + 1, .length = device->held - 1u};
             return 1;
         }
     }
@@ -654,7 +475,7 @@ static SequencerEvent event_of(const MidiMessage *message)
     SequencerEvent event = {
         .type = s_types[(message->status >> 4u) & 7u], .queue = QUEUE_DIRECT, .to = {CLIENT_JOINED, 0u}};
     event.data.note[0] = message->status & 0x0fu;
-    if (message->status == SENSING)
+    if (message->status == MIDI_SENSING)
     {
         event.type = EVENT_SENSING;
         return event;
@@ -681,7 +502,7 @@ int midi_device_given(MidiDevice *device, const MidiMessage *message)
     {
         return 0;
     }
-    if (message->status != EXCLUSIVE_BEGINS)
+    if (message->status != MIDI_EXCLUSIVE)
     {
         const SequencerEvent event = event_of(message);
         return (event.type != 0u) &&
@@ -695,12 +516,18 @@ int midi_device_given(MidiDevice *device, const MidiMessage *message)
                             .to = {CLIENT_JOINED, 0u},
                             .data = {.word = {message->length + 1u}}};
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = bytes, .src = &event, .bytes = EMBED_SIZEOF(event));
-    bytes[EMBED_SIZEOF(event)] = EXCLUSIVE_BEGINS;
+    bytes[EMBED_SIZEOF(event)] = MIDI_EXCLUSIVE;
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = bytes + EMBED_SIZEOF(event) + 1u, .src = message->bytes,
                .bytes = message->length);
     const embed_word size = EMBED_SIZEOF(event) + 1u + message->length;
     // the size is far below 2^31
     return kernel_write(device->handle, bytes, size) == (kernel_ssize)size;
+}
+
+// the news of the kernel arrive as events, and thus there is nothing to look for
+void midi_device_watched(MidiDevice *device)
+{
+    (void)device;
 }
 
 void midi_device_closed(MidiDevice *device)

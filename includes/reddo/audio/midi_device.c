@@ -3,7 +3,7 @@
 // midi_device.c: the MIDI ports of a system with no body (midi_device.h). The list is empty and no device opens
 #include "midi_device.h"
 
-#if !defined(__linux__)
+#if !defined(__linux__) && !defined(_WIN32)
 embed_u32 midi_device_listed(MidiPort *ports)
 {
     (void)ports;
@@ -29,6 +29,11 @@ int midi_device_followed(MidiDevice *device, const char *id)
     (void)device;
     (void)id;
     return 0;
+}
+
+void midi_device_watched(MidiDevice *device)
+{
+    (void)device;
 }
 
 int midi_device_taken(MidiDevice *device, MidiMessage *message)

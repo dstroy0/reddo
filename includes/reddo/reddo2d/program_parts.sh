@@ -59,7 +59,7 @@ reddo_target() {
             HOST="x86_64-pc-windows-msvc"; SUFFIX=".exe"
             window_body_of "$HOST"
             BODY_SOURCES=("${WINDOW_BODY[@]}" "$audio/windows_audio.c")
-            LIBRARIES=(-lkernel32 -lws2_32 -lsynchronization -lsecur32 -lcrypt32 -lshell32 -ladvapi32 -luser32 -lole32 -luuid "${WINDOW_LIBRARIES[@]}") ;;
+            LIBRARIES=(-lkernel32 -lws2_32 -lsynchronization -lsecur32 -lcrypt32 -lshell32 -ladvapi32 -luser32 -lole32 -luuid -lwinmm "${WINDOW_LIBRARIES[@]}") ;;
         Darwin)
             HOST="$(uname -m)-apple-darwin"; SUFFIX=""
             window_body_of "$HOST"

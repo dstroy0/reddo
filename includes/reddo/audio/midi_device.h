@@ -3,8 +3,8 @@
 // midi_device.h: the MIDI ports of the system, such as those of a keyboard or of a sound module. A program takes the
 // messages of some ports and gives messages to others.
 //
-// Linux has the sequencer of its kernel (linux_midi.c). Another system has no body yet, and it has no port there
-// (midi_device.c)
+// Linux has the sequencer of its kernel (linux_midi.c), and Windows has the ports of WinMM (windows_midi.c). Another
+// system has no body yet, and it has no port there (midi_device.c)
 #ifndef MIDI_DEVICE_H
 #define MIDI_DEVICE_H
 #include "embed_types.h"
@@ -58,9 +58,15 @@ typedef struct
 // `held` is its bytes up to now, and `lost` is 1 for one that is too long.
 //
 // `follows` is 1 from midi_device_followed on, and `wanted` has the id of that call. `source` has the ports that gave a
-// message, `sources` of them, and `lifts` counts those that go away
+// message, `sources` of them, and `lifts` counts those that go away.
+//
+// `own` is the id of the port of the program, empty on a system where a program has none. `speaks` is the place of the
+// stream whose exclusive message arrives (midi_stream.h), or 0. `system` is the record of the body of Windows
 typedef struct
 {
+    void *system;
+    embed_u32 speaks;
+    char own[MIDI_PORT_BYTES];
     int handle;
     embed_u32 open;
     embed_u32 client;
@@ -80,14 +86,18 @@ typedef struct
 // The ports of the system into `ports`, MIDI_PORTS at most, without those of this call. The answer is their count
 embed_u32 midi_device_listed(MidiPort *ports);
 // `device` opened as a client with one port, whose name is that of the program. Another program can join that port too.
+// Windows has no such port for a program.
 // The answer is 0 on a system with no MIDI
 int midi_device_opened(MidiDevice *device);
 // The port `id`, which is an id or a name, joined to `device`. `gives` is 1 to take the messages of the port, and 0 to
 // give it those of the device. With an empty id, each port that gives messages joins. The answer is 0 for no such port
 int midi_device_joined(MidiDevice *device, const char *id, int gives);
 // The port `id` joined to `device` to take its messages, as with midi_device_joined. Such a port that comes later joins
-// too, while the program takes messages. The answer is 0 where no such port is there yet
+// too, while the program takes messages and calls midi_device_watched. The answer is 0 where no such port is there yet
 int midi_device_followed(MidiDevice *device, const char *id);
+// The ports that came and those that went, on a system that gives no news of them. The thread that opened `device`
+// calls it each few milliseconds, as an open of a port can take long. Another thread can take the messages
+void midi_device_watched(MidiDevice *device);
 // the next message that arrived into `message`, with no wait. The answer is 0 where none is there.
 //
 // A port can go away with its keys down. The next takes then lift the keys of that port alone, and they reset the
