@@ -11,10 +11,11 @@ import sys
 from archer_moves import ARCHER, Kit, drawn
 from duelist_animation import frames_macro
 from duelist_figure import head_side, neck
-from hero_moves import breath, dip, free_hand, steps, walk
+from hero_moves import breath, dip, free_hand, steps
 from hero_parts import LEATHER, arm, coat_side, leg
 from macro_layers import written
 from shortbowman_dressed import DARK, FEATHER, GOLD, HORN, LIMB, TEAL, hat, moustache, quiver, sash, skin
+from walk_frames import walk
 
 WIDE, HIGH, GROUND, MIDDLE = 430, 292, 276, 244
 

@@ -12,9 +12,10 @@ import sys
 from crossbowman_dressed import BLUE, HOSE, IRON, coif, crossbow, from_below, kettle, knees, mail_arm, pavise, pavise_side, rivets, windlass
 from duelist_animation import TURN, frames_macro
 from duelist_figure import EDGE, grip, hand, head_side, neck
-from hero_moves import BODY, Stand, breath, dip, point, steps, walk
+from hero_moves import BODY, Stand, breath, dip, point, steps
 from hero_parts import arrow, coat_side, leg
 from macro_layers import ellipse, layer, line, moved, painted, ribbon, written
+from walk_frames import walk
 
 WIDE, HIGH, GROUND, MIDDLE = 430, 256, 240, 270
 

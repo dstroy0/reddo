@@ -10,11 +10,14 @@ import math
 import sys
 
 from duelist_animation import TURN, frames_macro, played
-from duelist_figure import ANKLE, EDGE, FOREARM, HEAD, HIP_HIGH, SHOULDER_HIGH, TALL, UPPER_ARM, easy_elbow, grip, hand, neck, raised_elbow, roll, shaft_arm, steady, stride, stride_drop, stride_hand, stride_surge, stride_weight
+from duelist_figure import ANKLE, EDGE, FOREARM, HEAD, HIP_HIGH, SHOULDER_HIGH, TALL, UPPER_ARM, easy_elbow, grip, hand, joint, neck, raised_elbow, roll, shaft_arm, steady, stride_weight
+from hero_parts import farther
 from legionary_dressed import IRON, IRON_DARK, IRON_LIGHT
 from macro_layers import layer, line, moved, painted, shaded, written
 from weapon_weight import bent, carried, ended, nodded, swung
 from viking_dressed import AXE, SWORD, arm, axe, body_side, fair, head_side, hilt, leg, shield_face, shield_side, sword
+from thrown_arm import Arm
+from walk_frames import LEAN, STILL, Hips, walk
 
 WIDE, HIGH, GROUND, MIDDLE = 400, 348, 332, 224
 
@@ -23,8 +26,11 @@ WIDE, HIGH, GROUND, MIDDLE = 400, 348, 332, 224
 # its height. `turn` takes the shield from his back at 0 to his front at 1
 # `twist` turns the left hip forward and the left shoulder back, and `nod` turns the head. `hit` is above 0 with the axe in
 # the ground
+#
+# `wrist` turns the left hand forward from the line of its forearm
 GUARD = {"body": 0.0, "drop": 9.0, "lean": 0.0, "twist": 0.0, "foot": (-41.0, 20.0), "angle": -0.62, "near": 14.0, "far": 84.0, "away": 1.0, "lead": (-29.0, 0.0), "rear": (33.0, 0.0),
-         "turn": 0.0, "left": (-20.0, 40.0), "right": (-10.0, 44.0), "blade": 0.0, "nod": 0.0, "hit": 0.0, "state": "axe"}
+         "turn": 0.0, "left": (-20.0, 40.0), "right": (-10.0, 44.0), "blade": 0.0, "nod": 0.0, "hit": 0.0, "wrist": 0.0, "state": "axe"}
+GUARD.update(STILL)
 
 
 def pose(base=None, **changes):
@@ -47,15 +53,11 @@ def rest():
     return out
 
 
-def walk():
+def strolled():
     """Two steps. His right hand has the axe on his shoulder, and his left arm goes with the steps."""
-    out = []
-    for frame in range(12):
-        t = frame / 12
-        feet = stride(t), stride(t + 0.5)
-        out.append((82, pose(body=stride_surge(t), drop=stride_drop(t), lean=-1, twist=math.cos(TURN * t), lead=feet[0], rear=feet[1], foot=(-41 - 3 * math.cos(TURN * t), 24 + stride_weight(t)), angle=-0.70 + 0.014 * stride_weight(t),
-                             far=16.0, left=stride_hand(t, UPPER_ARM + FOREARM), state="walk")))
-    return out
+    swung_arm = Arm(16 * 62)
+    return walk(pose(lean=LEAN, far=16.0, state="walk"), 62, foot=lambda t: (-41 - 3 * math.cos(TURN * t), 24 + stride_weight(t)), angle=lambda t: -0.70 + 0.014 * stride_weight(t),
+                left=swung_arm.wrist, wrist=swung_arm.turn)
 
 
 def heavy(frames, hit=None):
@@ -73,7 +75,7 @@ SHIELDED = pose(drop=11, state="sword", turn=1.0, left=(-47, 28), right=(13, 30)
 
 MOVES = (
     ("guard", rest()),
-    ("walk", walk()),
+    ("walk", strolled()),
     ("chop", heavy(steps(
         GUARD,
         (pose(body=-5, drop=12, lean=-4, foot=(-34, 0), angle=-0.62, near=14, far=54), 2, 80, "soft"),
@@ -168,8 +170,10 @@ def drawn(p, before):
 
     leaned = bent(p["lean"], hip, top)
 
+    hips = Hips(p, x, hip)
+
     def upper(lines):
-        return moved(lines, leaned)
+        return moved(lines, lambda px, py: leaned(*hips.clothes(px, py)))
 
     foot, angle = (shoulder_x + p["foot"][0], top + 6 + sag + p["foot"][1]), p["angle"]
 
@@ -196,6 +200,8 @@ def drawn(p, before):
         far, far_elbow, far_palm = held("right", far_shoulder, far_grip, angle, True)
     if state == "axe":
         near, near_elbow, near_palm = held("left", near_shoulder, near_grip, angle, False)
+    if state == "walk":
+        near_elbow = joint(near_shoulder, near, UPPER_ARM, FOREARM, -1)
 
     def way(shoulder, hand):
         # a hand behind the shoulder or above it has the elbow behind it. Each other hand has the elbow below it
@@ -208,10 +214,9 @@ def drawn(p, before):
         out += drawn_sword(sword_from, turned) + fair(grip("hand on the sword", far, sword_grip, turned, far_palm))
     if state in ("fall", "turn"):
         out += fair(grip("hand on the sword", far, (far[0] - 3, far[1] + 6), math.pi / 2 - 0.55, True))
-    out += stepped("rear leg", (x + 4 + 3 * p["twist"], hip), p["rear"])
-    out += stepped("lead leg", (x - 2 - 3 * p["twist"], hip), p["lead"])
+    out += farther(stepped("rear leg", hips.far, p["rear"])) + stepped("lead leg", hips.near, p["lead"])
     head_x, head_y = leaned(x, chin)
-    out += upper(fair(neck(x + 0.5, chin)) + body_side(x, top, hip)) + sword(x + 2, hip - 7, math.pi / 2 - 0.55, state == "sword")
+    out += upper(fair(neck(x + 0.5, chin)) + body_side(x, top, hip)) + moved(sword(x + 2, hip - 7, math.pi / 2 - 0.55, state == "sword"), hips.belt)
     if state == "axe":
         out += axe(foot, angle, 1 if 0 < p["angle"] < 3.3 else -1, p["away"]) + fair(grip("right hand", far, far_grip, angle, far_palm))
     elif state == "walk":
@@ -225,7 +230,9 @@ def drawn(p, before):
     out += moved(head_side(head_x - 0.5, head_y), nodded(p["nod"], head_x, head_y))
     if state == "axe":
         left_hand = grip("left hand", near, near_grip, angle, near_palm)
-    elif state in ("walk", "fall"):
+    elif state == "walk":
+        left_hand = hand("left hand", near, math.atan2(near[1] - near_elbow[1], near[0] - near_elbow[0]) + p["wrist"])
+    elif state == "fall":
         left_hand = hand("left hand", near)
     else:
         left_hand = grip("left hand", near, (near[0] - 6.5, near[1]), -math.pi / 2, False)

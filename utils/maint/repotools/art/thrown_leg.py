@@ -25,10 +25,11 @@ FALL = 9.81 * (THIGH + SHIN) / 0.9
 STEPS = 240
 
 
-def solved(start, end, hip_move, long):
+def solved(start, end, hip_move, long, fall):
     """The angles of a thrown leg at each step of its flight. `start` and `end` are its angles at the two ends.
 
-    `hip_move` gives how the hip changes its speed, forward and up, at a part of the flight. `long` is the time in seconds.
+    `hip_move` gives how the hip changes its speed, forward and up, at a part of the flight. `long` is the time in seconds,
+    and `fall` is how fast a weight falls.
     """
     step = long / STEPS
     one, both = THIGH_MASS * (THIGH_SPREAD ** 2 + THIGH_MIDDLE ** 2) + SHIN_MASS * THIGH ** 2, SHIN_MASS * THIGH * SHIN_MIDDLE
@@ -41,8 +42,8 @@ def solved(start, end, hip_move, long):
         ahead, up = pull
         bend = thigh - shin
         mixed = both * math.cos(bend)
-        push = -both * math.sin(bend) * shin_fast ** 2 - first * ((FALL + up) * math.sin(thigh) + ahead * math.cos(thigh))
-        low_push = both * math.sin(bend) * fast ** 2 - second * ((FALL + up) * math.sin(shin) + ahead * math.cos(shin))
+        push = -both * math.sin(bend) * shin_fast ** 2 - first * ((fall + up) * math.sin(thigh) + ahead * math.cos(thigh))
+        low_push = both * math.sin(bend) * fast ** 2 - second * ((fall + up) * math.sin(shin) + ahead * math.cos(shin))
         whole = one * two - mixed * mixed
         return fast, shin_fast, (two * push - mixed * low_push) / whole, (one * low_push - mixed * push) / whole
 
@@ -77,10 +78,11 @@ class Walk:
     """Two steps of a walk. `turn` is how far a hip goes forward with its leg, and `low` gives how far down a hip is at a part of them.
 
     `longer` is how much longer the steps are, `ahead` how far the feet are before the hips, and `time` the time of two steps.
+    `size` is the size of the legs, and a large leg falls slower for its size. `heel` is the size of the foot beside the legs.
     """
 
-    def __init__(self, turn, low, longer, ahead, time):
-        self.turn, self.low, self.longer, self.ahead = turn, low, longer, ahead
+    def __init__(self, turn, low, longer, ahead, time, size=1.0, heel=1.0):
+        self.turn, self.low, self.longer, self.ahead, self.heel = turn, low, longer, ahead, heel
         long = time * (1 - GAIT_DOWN) / 1000
 
         def hip_move(part):
@@ -88,7 +90,7 @@ class Walk:
             before, now, after = (self.hip(at + side * near) for side in (-1, 0, 1))
             return tuple((after[way] - 2 * now[way] + before[way]) / (near * time / 1000) ** 2 for way in (0, 1))
 
-        self.way = solved(self.bones(GAIT_DOWN), self.bones(1.0), hip_move, long)
+        self.way = solved(self.bones(GAIT_DOWN), self.bones(1.0), hip_move, long, FALL / size)
 
     def hip(self, t):
         return stride_surge(t) + self.turn * math.cos(TURN * t), HIP_HIGH - ANKLE - stride_drop(t) - self.low(t)
@@ -96,7 +98,7 @@ class Walk:
     def bones(self, t):
         """The angles of the thigh and of the shin of a leg whose foot is on the ground."""
         hip, pitch = self.hip(t), gait_angle(GAIT_FOOT, t)
-        across, down = side_foot((0.0, 0.0), -1, pitch)[0]
+        across, down = (self.heel * far for far in side_foot((0.0, 0.0), -1, pitch)[0])
         part = t if t <= GAIT_DOWN else t - 1.0
         ahead, fall = self.ahead - self.longer * (GAIT_WAY * part - GAIT_LANDS) - across - hip[0], hip[1] + down
         far = min(math.hypot(ahead, fall), 0.9995 * (THIGH + SHIN))
@@ -113,6 +115,6 @@ class Walk:
         place = (t - GAIT_DOWN) / (1 - GAIT_DOWN) * STEPS
         low = min(STEPS - 1, int(place))
         thigh, shin = (a + (b - a) * (place - low) for a, b in zip(self.way[low], self.way[low + 1]))
-        hip, (across, down) = self.hip(t), side_foot((0.0, 0.0), -1, pitch, True)[0]
+        hip, (across, down) = self.hip(t), (self.heel * far for far in side_foot((0.0, 0.0), -1, pitch, True)[0])
         return (hip[0] + THIGH * math.sin(thigh) + SHIN * math.sin(shin) + across,
                 max(0.6, hip[1] - THIGH * math.cos(thigh) - SHIN * math.cos(shin) + down), pitch)

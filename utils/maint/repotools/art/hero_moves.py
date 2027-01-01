@@ -9,22 +9,15 @@ A word is there from the first frame of its step.
 import math
 
 from duelist_animation import TURN, played
-from duelist_figure import (ANKLE, FOREARM, HEAD, HIP_HIGH, SHOULDER_HIGH, TALL, UPPER_ARM, easy_elbow, joint, roll, shaft_arm, steady, stride_drop, stride_hand,
-                            stride_surge, stride_weight)
+from duelist_figure import (ANKLE, FOREARM, HEAD, HIP_HIGH, SHOULDER_HIGH, TALL, UPPER_ARM, easy_elbow, joint, roll, shaft_arm, steady, stride_hand, stride_weight)
 from hero_parts import farther
 from macro_layers import moved
-from thrown_leg import Walk
+from walk_frames import STILL, Hips
 from weapon_weight import bent, nodded
 
 # the body of a pose: how far it is forward, down and bent, the turn of its chest and head, and its feet
-BODY = {"body": 0.0, "drop": 7.0, "lean": 0.0, "twist": 0.0, "nod": 0.0, "lead": (-26.0, 0.0), "rear": (30.0, 0.0), "hips": 0.0, "low": (0.0, 0.0)}
-# `hips` is how much the hips turn with the legs, and `low` how far down the far hip and the near hip are
-
-# the places of the far hip and of the near hip from the middle of the body
-FAR_HIP, NEAR_HIP = 4, -2
-# how far a hip goes forward with its leg, at rest and in a walk. Then how much longer that makes a step, and how far the feet are
-# before the hips. A step backward is shorter
-HIP_TURN, HIP_WALK, LONGER, AHEAD, LONG_BACK = 3.0, 5.5, 1.10, 4.0, 0.72
+BODY = {"body": 0.0, "drop": 7.0, "lean": 0.0, "twist": 0.0, "nod": 0.0, "lead": (-26.0, 0.0), "rear": (30.0, 0.0)}
+BODY.update(STILL)
 
 
 def steps(first, *moves):
@@ -49,26 +42,6 @@ def breath(pose, time=115, **lines):
     return out
 
 
-def low_hip(t):
-    """How far down a hip is in a walk. It is lowest as its foot is in the air, and highest as its leg holds the body."""
-    return 1.3 * (1 - math.cos(TURN * (t - 0.2)))
-
-
-def walk(pose, time=62, back=False, frames=16, **lines):
-    """The frames of two steps. The toes throw each leg, and it swings with its own weight.
-
-    Each foot goes from its own hip, and the two legs thus do the same. Each name in `lines` is a function of the part of two steps.
-    With `back` he faces to the left and steps to the right. The legs then do a shorter walk in the opposite order of time.
-    """
-    out, thrown = [], Walk(HIP_WALK, low_hip, LONG_BACK if back else LONGER, AHEAD, frames * time)
-    for frame in range(frames):
-        t = (-frame % frames if back else frame) / frames
-        feet = [(hip - ahead, up, pitch) for (ahead, up, pitch), hip in ((thrown.foot(t), NEAR_HIP), (thrown.foot(t + 0.5), FAR_HIP))]
-        new = {"body": stride_surge(t), "drop": stride_drop(t), "twist": math.cos(TURN * t), "lead": feet[0], "rear": feet[1], "hips": 1.0, "low": (low_hip(t + 0.5), low_hip(t))}
-        out.append((time, dict(pose, **dict(new, **{key: value(t) for key, value in lines.items()}))))
-    return out
-
-
 class Stand:
     """A body in one frame: its hips, its shoulders, its head, and the elbows of the frame before."""
 
@@ -83,26 +56,14 @@ class Stand:
         self.near = self.chest + 0.5 + 4 * p["twist"], self.top + 6 + sag
         self.leaned = bent(p["lean"], self.hip, self.top)
         self.head = self.leaned(self.x, self.chin)
-        self.turn = (HIP_TURN + (HIP_WALK - HIP_TURN) * p["hips"]) * p["twist"]
-
-    def below(self, y):
-        """How much a place goes with the hips: 0 above the waist, and 1 from the hips down."""
-        part = min(1.0, max(0.0, (y - self.hip + 24) / 24))
-        return self.p["hips"] * part * part * (3 - 2 * part)
-
-    def with_hips(self, x, y):
-        """The move of a place of the clothes. Their middle goes with the near hip, and their two edges go out over both hips."""
-        part, side = self.below(y), min(1.0, max(-1.0, (x - self.x) / 12))
-        across = 1.05 * abs(self.turn) * side - 0.8 * self.turn * (1 - abs(side))
-        return x + across * part, y + self.p["low"][1] * part
+        self.hips = Hips(p, self.x, self.hip)
 
     def upper(self, lines):
-        return moved(lines, lambda x, y: self.leaned(*self.with_hips(x, y)))
+        return moved(lines, lambda x, y: self.leaned(*self.hips.clothes(x, y)))
 
     def waist(self, lines, far=False):
         """The lines of a thing that hangs at his belt, on the near side or on the far side."""
-        across, down = (0.8 if far else -0.8) * self.turn, self.p["low"][0 if far else 1]
-        return moved(lines, lambda x, y: (x + across * self.below(y), y + down * self.below(y)))
+        return moved(lines, lambda x, y: self.hips.belt(x, y, far))
 
     def turned(self, lines):
         """The lines of the head, which are for a head at `head`."""
@@ -133,8 +94,8 @@ class Stand:
 
     def legs(self, leg):
         out = []
-        for name, across, low, foot in (("rear leg", FAR_HIP + self.turn, self.p["low"][0], self.p["rear"]), ("lead leg", NEAR_HIP - self.turn, self.p["low"][1], self.p["lead"])):
-            hip, up = (self.x + across, self.hip + low), foot[1]
+        for name, hip, foot in (("rear leg", self.hips.far, self.p["rear"]), ("lead leg", self.hips.near, self.p["lead"])):
+            up = foot[1]
             place = (self.middle + foot[0], self.ground - ANKLE - up)
             pitch = foot[2] if len(foot) > 2 else roll(hip, place, up)
             lines = leg(name, hip, place, 1, -1, pitch, up > 0.5)

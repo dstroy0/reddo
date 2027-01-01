@@ -59,7 +59,9 @@ def title():
     letters = {}
     for page, word in (("3_druid_sheet", "THEDRUID"), ("7_stormcaller_sheet", "THESTORMCALLER")):
         lines = dict(layers_of(os.path.join(SHEETS, page + ".macro")))["title"]
-        color = next(each.split()[1] for each in lines if each.startswith("foreground-color"))
+        # the color of the letters is the last one before the first stroke
+        first = next(at for at, each in enumerate(lines) if each.startswith("use-tool"))
+        color = [each.split()[1] for each in lines[:first] if each.startswith("foreground-color")][-1]
         pixels = dots(strokes_of(lines, color))
         found = glyphs(pixels, min(y for _, y in pixels))
         if len(found) != len(word):

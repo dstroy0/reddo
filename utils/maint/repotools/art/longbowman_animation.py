@@ -11,10 +11,11 @@ import sys
 from archer_moves import ARCHER, Kit, drawn
 from duelist_animation import frames_macro
 from duelist_figure import head_side, neck
-from hero_moves import breath, dip, free_hand, steps, walk
+from hero_moves import breath, dip, free_hand, steps
 from hero_parts import LEATHER, arm, coat_side, leg, sheaf
 from longbowman_dressed import HOSE, LIMB, LINEN, RED, YEW, buckler, helmet, hood
 from macro_layers import line, painted, written
+from walk_frames import walk
 
 WIDE, HIGH, GROUND, MIDDLE = 470, 352, 336, 262
 

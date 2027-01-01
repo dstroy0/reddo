@@ -10,9 +10,11 @@ import math
 import sys
 
 from duelist_animation import TURN, frames_macro, played
-from duelist_figure import ANKLE, FOREARM, HEAD, HIP_HIGH, SHOULDER_HIGH, TALL, UPPER_ARM, blade, easy_elbow, grip, hand, head_side, neck, raised_elbow, roll, shaft_arm, steady, stride, stride_drop, stride_surge, stride_weight
+from duelist_figure import ANKLE, FOREARM, HEAD, HIP_HIGH, SHOULDER_HIGH, TALL, UPPER_ARM, blade, easy_elbow, grip, hand, head_side, neck, raised_elbow, roll, shaft_arm, steady, stride_weight
+from hero_parts import farther
 from legionary_dressed import (GLADIUS, PILUM, SHIELD_HIGH, arm, body_side, helmet_side, leg, pilum, scarf, scutum_face, scutum_side, sheath, shoulder_plates, to_head)
 from macro_layers import moved, written
+from walk_frames import LEAN, STILL, Hips, walk
 
 WIDE, HIGH, GROUND, MIDDLE = 400, 312, 296, 244
 
@@ -24,6 +26,7 @@ WIDE, HIGH, GROUND, MIDDLE = 400, 312, 296, 244
 # `twist` turns the left hip forward and the left shoulder back
 GUARD = {"body": 0.0, "drop": 7.0, "lean": 0.0, "twist": 0.0, "far": (26.0, -19.0), "near": (-46.5, 30.0), "point": 0.05, "held": 0.40, "turn": 0.06,
          "lead": (-25.0, 0.0), "rear": (31.0, 0.0), "fly": 0.0, "duck": 0.0, "whip": 0.0, "elbow": (-4.0, -15.0), "weapon": "pilum"}
+GUARD.update(STILL)
 
 
 def pose(base=None, **changes):
@@ -52,13 +55,8 @@ def rest():
 
 def march():
     """Two steps. The pilum is on his shoulder, and the face of the shield is at his side."""
-    out = []
-    for frame in range(12):
-        t = frame / 12
-        feet = stride(t), stride(t + 0.5)
-        out.append((78, pose(body=stride_surge(t), drop=stride_drop(t), lean=-1, twist=math.cos(TURN * t), lead=feet[0], rear=feet[1], far=(-29 - 3 * math.cos(TURN * t), 22 + stride_weight(t)), point=math.pi - 0.72 - 0.012 * stride_weight(t),
-                             held=0.24, near=(-5, 58 + 0.8 * stride_weight(t)), turn=0.02 * math.sin(TURN * t), weapon="march")))
-    return out
+    return walk(pose(lean=LEAN, held=0.24, weapon="march"), 60, far=lambda t: (-29 - 3 * math.cos(TURN * t), 22 + stride_weight(t)), point=lambda t: math.pi - 0.72 - 0.012 * stride_weight(t),
+                near=lambda t: (-5, 58 + 0.8 * stride_weight(t)), turn=lambda t: 0.02 * math.sin(TURN * t))
 
 
 MOVES = (
@@ -127,7 +125,9 @@ def drawn(p, before):
     angle = math.pi + p["point"]
     head_x = x - slope * (hip - chin)
     weapon, marches = p["weapon"], p["weapon"] == "march"
-    out = stepped("rear leg", (x + 4 + 3 * p["twist"], hip), p["rear"])
+    hips = Hips(p, x, hip)
+    # bare skin needs less shade than cloth
+    out = farther(stepped("rear leg", hips.far, p["rear"]), 0.74)
     way = 1 if p["far"][0] > 8 and p["far"][1] < 12 else -1
     elbow = raised_elbow(far_shoulder, far, UPPER_ARM, FOREARM, way, p["whip"], p["elbow"])
     hold = (far[0] - 1, far[1] - 6)
@@ -159,8 +159,8 @@ def drawn(p, before):
         out += arm("right arm", far_shoulder, far, way, elbow) + blade("gladius", middle, angle, GLADIUS * 0.86, False) + grip("right hand", far, middle, angle, palm)
     else:
         out += arm("right arm", far_shoulder, far, way, elbow) + hand("right hand", far, 2.0)
-    out += stepped("lead leg", (x - 2 - 3 * p["twist"], hip), p["lead"])
-    out += moved(neck(x + 0.5, chin) + body_side(x, top, hip), leaned) + sheath(x + 2, hip - 9, math.pi / 2 - 0.15, GLADIUS * 0.45, "pugio")
+    out += stepped("lead leg", hips.near, p["lead"])
+    out += moved(neck(x + 0.5, chin) + body_side(x, top, hip), lambda px, py: leaned(*hips.clothes(px, py))) + moved(sheath(x + 2, hip - 9, math.pi / 2 - 0.15, GLADIUS * 0.45, "pugio"), hips.belt)
     out += arm("left arm", near_shoulder, near, -1) + (hand("left hand", near) if marches else grip("left hand", near, (near[0] - 7, near[1]), -math.pi / 2, False))
     plates = moved(shoulder_plates(x + 1, top + 1, 1), leaned)
     out += plates if marches else scutum_side(near[0] - 15, near[1] + 23, p["turn"]) + plates

@@ -17,7 +17,7 @@ has those commands.
 | [`familiars`](familiars) | the familiar of each wizard, and its shot |
 | [`animals`](animals) | dogs, frogs, snakes, a fox and an owl |
 | [`plants`](plants) | twelve plants |
-| [`warriors`](warriors) | a duelist of Portugal, a legionary of Rome, a Dane with an axe, a paladin with a hammer, and a knight of the void: their moves, and the sheet of the duelist |
+| [`warriors`](warriors) | a duelist of Portugal, a legionary of Rome, a Dane with an axe, a paladin with a hammer, a knight of the void, a longbowman of England, a crossbowman, a shortbowman, a bolaman, and a jaguar warrior with an atlatl: their moves, and the sheet of the duelist |
 | [`wizard_duel`](wizard_duel) | Wizard's Watch, a game with this art |
 
 ## The files to draw on

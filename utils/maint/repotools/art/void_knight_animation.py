@@ -11,16 +11,21 @@ import random
 import sys
 
 from duelist_animation import TURN, frames_macro, trailed
-from duelist_figure import easy_elbow, grip, hand, joint, roll, shaft_arm, steady, stride, stride_drop, stride_hand, stride_surge, stride_weight
+from duelist_figure import easy_elbow, grip, hand, joint, roll, shaft_arm, steady, stride_weight
+from hero_parts import farther
 from macro_layers import ellipse, layer, line, moved, painted, ribbon, shaded, written
 from weapon_weight import bent, carried, ended, nodded, struck
 from viking_animation import steps
 from void_knight_dressed import (ANKLE, CHIN, FOREARM, HAND_SIZE, HIP_HIGH, IRON_HAND, SHOULDER_HIGH, UPPER_ARM, VOID, VOID_DARK, VOID_LIGHT, VOID_MID,
                                  VOID_WHITE, body_side, cape, gauntlet, greave, helmet_side, pauldron, throat_side, torn, void_sword)
+from thrown_arm import Arm
+from walk_frames import HIP_WALK, LEAN, STILL, Hips, walk
 
 WIDE, HIGH, GROUND, MIDDLE = 1140, 704, 656, 680
 # his size beside the other fighters, for the parts that take their bones
 SIZE, STRIDE = 1.57, 1.42
+# the places of his near hip and of his far hip from the middle of the body
+PLACES = 0, 8
 
 # `hold` is the place of his right hand on the grip from his shoulder, and `angle` the direction of the blade. `low` is the
 # place of his left hand along the grip. `away` is the part of the blade that shows. A foot is a place from MIDDLE with its
@@ -28,8 +33,11 @@ SIZE, STRIDE = 1.57, 1.42
 # round the blade in the ground, and `swing` moves the cape.
 #
 # `twist` turns the left hip forward and the left shoulder back, and `nod` turns the head
+#
+# `wrist` turns the left hand forward from the line of its forearm
 GUARD = {"body": 0.0, "drop": 12.0, "lean": 0.0, "hold": (-50.0, 15.0), "angle": -0.60, "low": -27.0, "away": 1.0, "lead": (-38.0, 0.0), "rear": (44.0, 0.0),
-         "left": (-12.0, 88.0), "tear": 0.0, "at": -400.0, "pool": 0.0, "swing": 0.0, "twist": 0.0, "nod": 0.0, "stars": 0.0, "state": "one"}
+         "left": (-12.0, 88.0), "tear": 0.0, "at": -400.0, "pool": 0.0, "swing": 0.0, "twist": 0.0, "nod": 0.0, "stars": 0.0, "wrist": 0.0, "state": "one"}
+GUARD.update(STILL)
 
 
 def pose(base=None, **changes):
@@ -44,15 +52,11 @@ def rest():
     return out
 
 
-def walk():
+def strolled():
     """Two long steps. The hip comes down as each foot lands."""
-    out = []
-    for frame in range(12):
-        t = frame / 12
-        feet = stride(t, STRIDE, SIZE), stride(t + 0.5, STRIDE, SIZE)
-        out.append((108, pose(body=STRIDE * stride_surge(t), drop=STRIDE * stride_drop(t), lean=-1, twist=math.cos(TURN * t), lead=feet[0], rear=feet[1], hold=(-48 - 5 * math.cos(TURN * t), 15 + 1.6 * stride_weight(t)), angle=-0.60 + 0.012 * stride_weight(t),
-                              left=stride_hand(t, UPPER_ARM + FOREARM), swing=12 + 7 * math.sin(2 * TURN * t), stars=t)))
-    return out
+    swung_arm = Arm(16 * 81, STRIDE)
+    return walk(pose(lean=STRIDE * LEAN), 81, size=STRIDE, sole=SIZE / STRIDE, places=PLACES, hold=lambda t: (-48 - 5 * math.cos(TURN * t), 15 + 1.6 * stride_weight(t)), angle=lambda t: -0.60 + 0.012 * stride_weight(t),
+                left=lambda t: swung_arm.wrist(t, UPPER_ARM, FOREARM), wrist=swung_arm.turn, swing=lambda t: 12 + 7 * math.sin(2 * TURN * t), stars=lambda t: t)
 
 
 def both(**changes):
@@ -81,7 +85,7 @@ def heavy(frames, hit=None, mass=0.17):
 
 MOVES = (
     ("guard", rest()),
-    ("walk", walk()),
+    ("walk", strolled()),
     ("cleave", heavy(steps(
         both(),
         (both(body=-4, drop=16, lean=-4, hold=(-34, -14), angle=-0.62), 3, 100, "soft"),
@@ -222,8 +226,9 @@ def drawn(p, before):
     out += cape(edge, [[(shoulder_x + 22, top + 30), (x + 38 + 1.3 * swing, hem - 18)], [(shoulder_x + 32, top + 60), (x + 54 + 1.5 * swing, hem - 18)]])
     far, far_elbow, far_palm = held("right", far_shoulder, hold, True)
     out += gauntlet(far_shoulder, far, -1, far_elbow) + grip("sword hand", far, hold, angle, far_palm, IRON_HAND, HAND_SIZE)
-    out += stepped((x + 8 + 4 * p["twist"], hip), p["rear"]) + stepped((x - 4 * p["twist"], hip), p["lead"])
-    out += moved(body_side(x, top, hip) + throat_side(x, top), leaned)
+    hips = Hips(p, x, hip, STRIDE, PLACES, (4.0, STRIDE * HIP_WALK))
+    out += farther(stepped(hips.far, p["rear"])) + stepped(hips.near, p["lead"])
+    out += moved(body_side(x, top, hip) + throat_side(x, top), lambda px, py: leaned(*hips.clothes(px, py)))
     head_x, head_y = leaned(x, chin)
     out += moved(helmet_side(head_x - 5, head_y), nodded(p["nod"], head_x, head_y))
     if near_us:
@@ -235,7 +240,7 @@ def drawn(p, before):
     else:
         near = (near_shoulder[0] + p["left"][0], near_shoulder[1] + p["left"][1])
         elbow = joint(near_shoulder, near, UPPER_ARM, FOREARM, -1)
-        out += gauntlet(near_shoulder, near, -1, elbow) + hand("near hand", near, math.atan2(near[1] - elbow[1], near[0] - elbow[0]), 1, IRON_HAND, HAND_SIZE)
+        out += gauntlet(near_shoulder, near, -1, elbow) + hand("near hand", near, math.atan2(near[1] - elbow[1], near[0] - elbow[0]) + p["wrist"], 1, IRON_HAND, HAND_SIZE)
     # the skulls go with the chest, and then they come after it
     side = (shoulder_x + 4 + 6 * p["twist"], top + 10 + sag)
     return out + moved(pauldron(side[0], side[1], 1, -1, True), nodded(0.7 * p["nod"], *side)), kept

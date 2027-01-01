@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 """Write the macro of the moves of the duelist: duelist_animation.py <out.macro>
 
-The moves are the guard, the advance, the feint, the parry and the lunge. A pose has the places of the hands, of the feet
+The moves are the guard, the advance, the walk, the feint, the parry and the lunge. A pose has the places of the hands, of the feet
 and of the blades. A move is a list of poses, and each pose has the frames that lead to it. Each move begins and ends at
 the guard, and thus one move can follow another.
 """
@@ -12,8 +12,10 @@ import sys
 
 from duelist_dressed import (GOLD, beard_side, boot_and_hose, cape, doublet, hat, ruff, sleeve)
 from duelist_figure import (ANKLE, DIRK, HEAD, HIP_HIGH, HIPS, RAPIER, SHOULDER_HIGH, SHOULDERS, STEEL_LIGHT, TALL, blade, grip, head_side,
-                            knuckle_bow, neck, roll)
+                            knuckle_bow, neck, roll, stride_weight)
+from hero_parts import farther
 from macro_layers import curve, layer, line, moved, painted, written
+from walk_frames import FAR_HIP, HIP_WALK, LEAN, NEAR_HIP, STILL, Hips, walk
 
 WIDE, HIGH, GROUND, MIDDLE = 400, 312, 296, 304
 TURN = 2 * math.pi
@@ -23,6 +25,7 @@ TURN = 2 * math.pi
 # MIDDLE with its height above the ground. An angle turns a blade up from the line to the left
 GUARD = {"body": 0.0, "drop": 8.0, "lean": 2.0, "twist": 0.0, "hand": (-53.0, 9.0), "point": 0.06, "dirk": (-13.0, 21.0), "edge": 0.55,
          "lead": (-30.0, 0.0), "rear": (30.0, 0.0), "swing": 0.0}
+GUARD.update(STILL)
 
 
 def pose(**changes):
@@ -81,6 +84,12 @@ def advance():
         out.append((75, pose(drop=8 + 1.5 * math.cos(2 * TURN * t), lean=4, lead=foot(0.0, -30), rear=foot(0.4, 30), point=0.06 + 0.02 * math.sin(TURN * t),
                              hand=(-55, 8 + 1.2 * math.cos(2 * TURN * t)), swing=6 + 3 * math.sin(TURN * t))))
     return out
+
+
+def strolled():
+    """Two steps of a walk with the two blades before him. He is not in a fight yet, and his feet pass each other."""
+    return walk(pose(lean=LEAN), 62, hand=lambda t: (-48 - 1.5 * math.cos(TURN * t), 20 + stride_weight(t)), point=lambda t: 0.16 + 0.02 * stride_weight(t),
+                dirk=lambda t: (-12 + 2 * math.cos(TURN * t), 30 + stride_weight(t)), edge=lambda t: 0.50 + 0.02 * stride_weight(t), swing=lambda t: 8 + 3 * math.sin(2 * TURN * t))
 
 
 def speeds(places, times, ways):
@@ -151,9 +160,11 @@ def drawn(p, before):
     def leaned(px, py):
         return px - slope * (hip - py) if py < hip else px, py
 
-    shoulder_x = x - lean
-    lead = (shoulder_x - SHOULDERS + 4 + 9 * p["twist"], top + 5)
-    rear = (shoulder_x + SHOULDERS + 1 - 25 * p["twist"], top + 4)
+    shoulder_x, going = x - lean, p["hips"]
+    # in a walk the chest turns a little against the hips
+    twist = p["twist"] * (1 - 1.12 * going)
+    lead = (shoulder_x - SHOULDERS + 4 + 9 * twist, top + 5)
+    rear = (shoulder_x + SHOULDERS + 1 - 25 * twist, top + 4)
     wrist = (lead[0] + p["hand"][0], lead[1] + p["hand"][1])
     angle = math.pi + p["point"]
     middle = (wrist[0] + 5.5 * math.cos(angle), wrist[1] + 5.5 * math.sin(angle))
@@ -181,15 +192,21 @@ def drawn(p, before):
     folds = [[hung(26, 10), hung(43, 66)], [hung(33, 18), hung(52, 62)], [hung(20, 16), hung(29, 68)]]
     out = light + cape(edge, folds, [line([hung(30, 12), hung(48, 60)])])
 
-    def leg(hip_x, foot, way, toe):
+    # in the guard his hips are to us, and in a walk they are to the left
+    hips = Hips(p, x, hip, 1.0, [a + (b - a) * going for a, b in ((-HIPS + 1, NEAR_HIP), (HIPS, FAR_HIP))], (0.0, HIP_WALK))
+
+    def leg(start, foot, way, toe):
         place, up = (MIDDLE + foot[0], GROUND - ANKLE - foot[1]), foot[1]
+        if len(foot) > 2:
+            # the third number is the turn of the heel in a walk
+            return boot_and_hose(start, place, 1, -1, foot[2], up > 0.5)
         # the rear foot turns out to us below its knee. It stays flat as the leg pushes, and the leg becomes straight
         rear = way < 0
-        return boot_and_hose((x + hip_x, hip), place, way, toe, (0.4 if rear else 0.62) * roll((x + hip_x, hip), place, up) if up > 0.5 else 0.0, up > 0.5, rear)
+        return boot_and_hose(start, place, way, toe, (0.4 if rear else 0.62) * roll(start, place, up) if up > 0.5 else 0.0, up > 0.5, rear)
 
-    out += leg(HIPS, p["rear"], -1, 1) + leg(-HIPS + 1, p["lead"], 1, -1)
+    out += farther(leg(hips.far, p["rear"], -1, 1)) + leg(hips.near, p["lead"], 1, -1)
     down = top + SHOULDER_HIGH
-    out += moved(neck(x, chin) + doublet(x, down), leaned)
+    out += moved(neck(x, chin) + doublet(x, down), lambda px, py: leaned(*hips.clothes(px, py)))
     out += sleeve(lead, wrist, -1) + blade("rapier", middle, angle, RAPIER, True) + grip("rapier hand", wrist, middle, angle, True) + knuckle_bow(middle, angle)
     out += painted(GOLD, line([(shoulder_x + 22, top - 1), (shoulder_x + 6, top + 6), (shoulder_x - 14, top + 2)]))
     head_x = x - slope * (hip - chin)
@@ -261,7 +278,7 @@ def frames_macro(name, size, moves, draw, color, ordered=False):
 
 
 def macro():
-    moves = [("guard", rest()), ("advance", advance())] + [(name, played(steps)) for name, steps in MOVES]
+    moves = [("guard", rest()), ("advance", advance()), ("walk", strolled())] + [(name, played(steps)) for name, steps in MOVES]
     return frames_macro("duelist", (WIDE, HIGH), moves, drawn, "27533a")
 
 

@@ -10,10 +10,11 @@ import sys
 
 from duelist_animation import TURN, frames_macro
 from duelist_figure import easy_elbow, grip, head_side, neck
-from hero_moves import BODY, Stand, breath, dip, steps, walk
+from hero_moves import BODY, Stand, breath, dip, steps
 from jaguar_dressed import atlatl, chimalli_side, dart, fur_arm, fur_leg, jaguar_side, macuahuitl, paint, skin, suit_side
 from macro_layers import moved, written
 from weapon_weight import carried, nodded
+from walk_frames import walk
 
 WIDE, HIGH, GROUND, MIDDLE = 480, 336, 320, 310
 

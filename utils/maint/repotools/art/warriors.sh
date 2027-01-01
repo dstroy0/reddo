@@ -9,7 +9,7 @@ TOP="$(cd "$HERE/../../../.." && pwd)"
 cd "$TOP"
 OUT="${1:-examples/art/warriors}"
 shift || true
-[ $# -gt 0 ] || set -- duelist legionary viking paladin void_knight
+[ $# -gt 0 ] || set -- duelist legionary viking paladin void_knight longbowman crossbowman shortbowman bolaman jaguar
 TOOL=utils/maint/repotools/art
 mkdir -p "$OUT"
 RPX="$(ls build/cli/*/rpx build/cli/*/rpx.exe 2>/dev/null | head -1)"

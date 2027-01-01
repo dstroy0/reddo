@@ -12,9 +12,10 @@ import sys
 from bolaman_dressed import CORD, LINEN, beard, belt, bolas, facon, gaucho_leg, hat, knife, orbit, poncho, shirt_arm, skin, wrap
 from duelist_animation import TURN, frames_macro, trailed
 from duelist_figure import grip, hand, head_side, neck
-from hero_moves import BODY, Stand, breath, dip, free_hand, point, steps, walk
+from hero_moves import BODY, Stand, breath, dip, free_hand, point, steps
 from hero_parts import coat_side
 from macro_layers import painted, ribbon, written
+from walk_frames import walk
 
 WIDE, HIGH, GROUND, MIDDLE = 430, 300, 284, 290
 

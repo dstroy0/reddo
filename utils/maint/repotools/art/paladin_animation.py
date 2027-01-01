@@ -9,11 +9,14 @@ import math
 import sys
 
 from duelist_animation import TURN, frames_macro, trailed
-from duelist_figure import ANKLE, FOREARM, HEAD, HIP_HIGH, SHOULDER_HIGH, TALL, UPPER_ARM, easy_elbow, grip, hand, joint, roll, shaft_arm, steady, stride, stride_drop, stride_hand, stride_surge, stride_weight
+from duelist_figure import ANKLE, FOREARM, HEAD, HIP_HIGH, SHOULDER_HIGH, TALL, UPPER_ARM, easy_elbow, grip, hand, joint, roll, shaft_arm, steady, stride_weight
+from hero_parts import farther
 from macro_layers import curve, ellipse, moved, painted, ribbon, written
 from weapon_weight import bent, carried, ended, nodded, struck, swung
 from paladin_dressed import HAMMER, LIGHT, LIGHT_WARM, STEEL_HAND, arm, body_side, cape, hammer, helmet_side, leg, pauldron
 from viking_animation import steps
+from thrown_arm import Arm
+from walk_frames import LEAN, STILL, Hips, walk
 
 WIDE, HIGH, GROUND, MIDDLE = 540, 384, 368, 322
 # the size of a hand in plate, and the smallest angle of a wrist in a swing
@@ -25,8 +28,11 @@ BIG, SWING_LOW = 1.06, 12
 # its place from MIDDLE. `swing` moves the cape
 #
 # `twist` turns the left hip forward and the left shoulder back, and `nod` turns the head
+#
+# `wrist` turns the left hand forward from the line of its forearm
 GUARD = {"body": 0.0, "drop": 9.0, "lean": 0.0, "twist": 0.0, "foot": (-41.0, 20.0), "angle": -0.64, "near": 14.0, "far": 84.0, "away": 1.0, "lead": (-29.0, 0.0), "rear": (33.0, 0.0),
-         "left": (-4.0, 55.0), "light": 1.0, "burst": 0.0, "at": -200.0, "swing": 0.0, "nod": 0.0, "state": "hammer"}
+         "left": (-4.0, 55.0), "light": 1.0, "burst": 0.0, "at": -200.0, "swing": 0.0, "nod": 0.0, "wrist": 0.0, "state": "hammer"}
+GUARD.update(STILL)
 
 
 def pose(base=None, **changes):
@@ -41,15 +47,11 @@ def rest():
     return out
 
 
-def walk():
+def strolled():
     """Two steps. His right hand has the hammer on his shoulder, and his left arm goes with the steps."""
-    out = []
-    for frame in range(12):
-        t = frame / 12
-        feet = stride(t), stride(t + 0.5)
-        out.append((84, pose(body=stride_surge(t), drop=stride_drop(t), lean=-1, twist=math.cos(TURN * t), lead=feet[0], rear=feet[1], foot=(-41 - 3 * math.cos(TURN * t), 24 + stride_weight(t)), angle=-0.70 + 0.014 * stride_weight(t),
-                             far=16.0, left=stride_hand(t, UPPER_ARM + FOREARM), swing=7 + 4 * math.sin(2 * TURN * t), state="walk")))
-    return out
+    swung_arm = Arm(16 * 63)
+    return walk(pose(lean=LEAN, far=16.0, state="walk"), 63, foot=lambda t: (-41 - 3 * math.cos(TURN * t), 24 + stride_weight(t)), angle=lambda t: -0.70 + 0.014 * stride_weight(t),
+                left=swung_arm.wrist, wrist=swung_arm.turn, swing=lambda t: 7 + 4 * math.sin(2 * TURN * t))
 
 
 def heavy(frames, hit=None):
@@ -69,7 +71,7 @@ PLANTED = pose(drop=15, lean=3, foot=(-46, 133), angle=-1.57, near=98, far=124, 
 
 MOVES = (
     ("guard", rest()),
-    ("walk", walk()),
+    ("walk", strolled()),
     ("smash", heavy(steps(
         GUARD,
         (pose(body=-5, drop=12, lean=-4, foot=(-34, 0), angle=-0.62, near=14, far=54), 2, 85, "soft"),
@@ -166,15 +168,16 @@ def drawn(p, before):
     out = burst(MIDDLE + p["at"], GROUND + 2, p["burst"]) + cape(edge, folds)
     far, far_elbow, far_palm = held("right", far_shoulder, high, True)
     out += arm("right arm", far_shoulder, far, 1, far_elbow)
-    out += stepped("rear leg", (x + 4 + 3 * p["twist"], hip), p["rear"]) + stepped("lead leg", (x - 2 - 3 * p["twist"], hip), p["lead"])
-    out += moved(body_side(x, top, hip), leaned)
+    hips = Hips(p, x, hip)
+    out += farther(stepped("rear leg", hips.far, p["rear"])) + stepped("lead leg", hips.near, p["lead"])
+    out += moved(body_side(x, top, hip), lambda px, py: leaned(*hips.clothes(px, py)))
     out += hammer(foot, angle, p["away"], p["light"]) + grip("right hand", far, high, angle, far_palm, STEEL_HAND, BIG)
     head_x, head_y = leaned(x, chin)
     out += moved(helmet_side(head_x - 0.5, head_y), nodded(p["nod"], head_x, head_y))
     if state == "walk":
         near = (near_shoulder[0] + p["left"][0], near_shoulder[1] + p["left"][1])
         elbow = joint(near_shoulder, near, UPPER_ARM, FOREARM, -1)
-        out += hand("left hand", near, math.atan2(near[1] - elbow[1], near[0] - elbow[0]), colors=STEEL_HAND) + arm("left arm", near_shoulder, near, -1, elbow)
+        out += hand("left hand", near, math.atan2(near[1] - elbow[1], near[0] - elbow[0]) + p["wrist"], colors=STEEL_HAND) + arm("left arm", near_shoulder, near, -1, elbow)
     else:
         near, elbow, palm = held("left", near_shoulder, low, False)
         out += arm("left arm", near_shoulder, near, -1, elbow) + grip("left hand", near, low, angle, palm, STEEL_HAND, BIG)

@@ -174,10 +174,8 @@ def roll(hip, ankle, up):
     return min(0.80, max(0.0, (behind - 17) / 30))
 
 
-# a person who walks, at each tenth of two steps. The first is the moment that the heel lands. The tables are in degrees:
-# the thigh before the vertical, the bend of the knee, and the heel over the toes
-GAIT_THIGH = (25, 21, 12, 3, -7, -16, -12, 6, 22, 29)
-GAIT_KNEE = (4, 15, 15, 9, 5, 12, 38, 62, 52, 20)
+# a person who walks, at each tenth of two steps. The first is the moment that the heel lands. The table is in degrees:
+# the heel over the toes
 GAIT_FOOT = (-20, 0, 0, 0, 7, 28, 60, 54, 20, -14)
 # the part of the time of a foot on the ground, where its heel lands before the hip, and the way of two steps
 GAIT_DOWN, GAIT_LANDS, GAIT_WAY = 0.60, 40.0, 162.0
@@ -190,25 +188,6 @@ def gait_angle(table, t):
     at = place - low
     before, first, last, after = (table[(low + step) % len(table)] for step in (-1, 0, 1, 2))
     return math.radians(first + 0.5 * at * (last - before + at * (2 * before - 5 * first + 4 * last - after + at * (3 * (first - last) + after - before))))
-
-
-def stride(t, bones=1.0, foot=1.0):
-    """A foot of a walk to the left: its place from the hip, its height, and the turn of its heel. The place is that of a flat
-    foot.
-
-    The ground takes a foot back with one speed. In the air, the angles of the thigh and of the knee give its place. `bones`
-    is the size of the legs, and `foot` that of the foot.
-    """
-    part, pitch = t % 1.0, gait_angle(GAIT_FOOT, t)
-    if part <= GAIT_DOWN:
-        return bones * (GAIT_WAY * part - GAIT_LANDS), 0.0, pitch
-    thigh = gait_angle(GAIT_THIGH, t)
-    shin = thigh - gait_angle(GAIT_KNEE, t)
-    across = -bones * (THIGH * math.sin(thigh) + SHIN * math.sin(shin))
-    down = bones * (THIGH * math.cos(thigh) + SHIN * math.cos(shin))
-    turned = side_foot((0.0, 0.0), -1, pitch, True)[0]
-    up = bones * (THIGH + SHIN - stride_drop(t)) - down + foot * turned[1]
-    return across - foot * turned[0], max(0.6, up), pitch
 
 
 def stride_drop(t):
