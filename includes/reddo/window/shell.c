@@ -844,7 +844,7 @@ static int parts_taken(void)
     if (!EMBED_CALL(window_block_size.init, BlockSizeCfg, .pages = window_block_pages(), .width = s_shell.monitor_width,
                     .height = s_shell.monitor_height))
     {
-        return shell_refused(command_line_message("shell.block-not-there"));
+        return shell_refused(command_line_message("window.block-not-there"));
     }
     char reason[ERR_MSG_MAX_LEN];
     VerbaLinea why = mmgr_line_over(reason, EMBED_SIZEOF(reason));
@@ -856,7 +856,7 @@ static int parts_taken(void)
     EMBED_CALL(window_icons.init, IconsCfg, .shapes = reddo_icons, .shapes_count = REDDO_ICONS_COUNT);
     EMBED_CALL(palette_scheme.own_init, PaletteCfg, .own = &s_shell.palette_own, .scheme = SCHEME_DARK);
     s_shell.palette = &s_shell.palette_own.colors;
-    return chrome_begun() || shell_refused(command_line_message("shell.block-not-there"));
+    return chrome_begun() || shell_refused(command_line_message("window.block-not-there"));
 }
 
 // the window opened over three quarters of the largest monitor, at its middle
@@ -882,7 +882,7 @@ static int system_opened(void)
     return (s_shell.frame.scale != 0) ||
            chrome_sized(width, height,
                         EMBED_CALL(window_system_position.scale, SystemPositionCfg, .system_read = s_shell.system)) ||
-           shell_refused(command_line_message("shell.block-not-there"));
+           shell_refused(command_line_message("window.block-not-there"));
 }
 
 static int door_opened(void)

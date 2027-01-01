@@ -682,12 +682,14 @@ def messages_named(tops):
     for top in tops:
         for folder, _, names in os.walk(os.path.join(ROOT, *top.split("/"))):
             for name in names:
-                if not (name.endswith((".c", ".h")) or name == "commands.json"):
+                # the menus of a layout name their texts as the commands do
+                listed = name == "commands.json" or (name.endswith(".json") and os.path.basename(folder) == "layouts")
+                if not (name.endswith((".c", ".h")) or listed):
                     continue
                 path = os.path.join(folder, name)
                 with open(path, encoding="utf-8", errors="replace") as source:
                     text = source.read()
-                if name == "commands.json":
+                if listed:
                     # each text member is an ID that the read of the commands takes the text of
                     for found in COMMANDS_TEXT.finditer(text):
                         named.setdefault(found.group(1), findroot.rel(path))

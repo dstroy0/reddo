@@ -212,7 +212,6 @@
     "music.unit.part": "1/",
     "music.unit.percent": " %",
     "music.usage": "rpro --run <command> ...",
-    "music.window.name": "rpro",
-    "shell.block-not-there": "The memory for the window is not there."
+    "music.window.name": "rpro"
   }
 }
