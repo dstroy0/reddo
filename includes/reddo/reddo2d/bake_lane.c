@@ -6,7 +6,8 @@
 //
 // Each lane steps the pose of every frame, as the physics of a frame needs the frames before it. A lane draws only the
 // frames whose place modulo the count of the lanes is its own place. Thus no two lanes write one record or one place
-// of a page, and the frames are the same at each count of lanes
+// of a page, and the frames are the same at each count of lanes. The lanes of a live skeleton take whole animations in
+// place of frames (bake.c)
 #include "bake_internal.h"
 #include "base/job_ring/job_workers.h"
 #include "memoria_operor/memoria_operor.h"
@@ -29,12 +30,14 @@ typedef struct
     embed_atomic_u32 ends;
 } LanePass;
 
-// A lane as a job. It holds its pass, its bake, and its place. Then come its answer, and the place of the frame that
-// refused
+// A lane as a job. It holds its pass, its bake, and its place. Then come the parts of its cell that it clears before
+// its first frame, EMBED_NULL for the first lane. Last are its answer, and the place of the frame that refused
 typedef struct
 {
     LanePass *pass;
     Bake *bake;
+    unsigned char *unclear;
+    embed_word unclear_bytes;
     BakeLane lane;
     unsigned int answer;
     unsigned int refused_at;
@@ -64,8 +67,8 @@ static unsigned long long lane_measured(const Bake *bake, unsigned long long *pa
     return bytes + parts[LANE_PARTS_OWN];
 }
 
-// The lane bake at `cell`: a copy of `bake`, with the parts of a lane in the cell, clear. The frames of its companions
-// start with no image
+// The lane bake at `cell`: a copy of `bake`, with the parts of a lane in the cell. The parts after the bake are not
+// clear. The lane clears them on its own thread, and starts the frames of its companions with no image
 static Bake *lane_laid(const Bake *bake, unsigned char *cell, const unsigned long long *parts)
 {
     unsigned char *place[LANE_PARTS];
@@ -75,8 +78,6 @@ static Bake *lane_laid(const Bake *bake, unsigned char *cell, const unsigned lon
         place[at] = next;
         next += parts[at];
     }
-    // the parts of a lane are parts of the cell of the bake, which a size holds
-    EMBED_CALL(memor.set, MemoriaCfg, .dst = cell, .val = 0u, .bytes = (embed_word)(next - cell));
     Bake *const own = (Bake *)(void *)place[0];
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = own, .src = bake, .bytes = EMBED_SIZEOF(Bake));
     own->held_args = *bake->args;
@@ -96,7 +97,6 @@ static Bake *lane_laid(const Bake *bake, unsigned char *cell, const unsigned lon
     {
         own->companion_frame[kind].pixels = (Color *)(void *)place[10u + kind];
     }
-    bake_companions_begun(own);
     own->room = (void *)place[LANE_PARTS_OWN];
     return own;
 }
@@ -137,6 +137,12 @@ static int lane_ran(void *context)
 {
     // Explicit cast reads the context as the lane that the start gave
     LaneRun *const run = (LaneRun *)context;
+    if (run->unclear != EMBED_NULL)
+    {
+        EMBED_CALL(memor.set, MemoriaCfg, .dst = run->unclear, .val = 0u, .bytes = run->unclear_bytes);
+        // a companion with no image has a color of its own, and the clear comes before it
+        bake_companions_begun(run->bake);
+    }
     run->bake->frames_count = 0u;
     run->answer = run->pass->run(run->bake, &run->lane);
     run->refused_at = run->bake->frames_count;
@@ -156,8 +162,10 @@ static JobWorkers s_lane_workers = JOB_WORKERS_INIT(lane_ran, s_lane_jobs, LANE_
 
 // The pass of `count` lanes run, the first on the thread of the call. A lane with no worker to run it runs on
 // the thread of the call after the first. The answer is REDDO2D_READ, or the refusal of the lane whose frame came
-// first. A lane that only stopped gives its answer where no lane has a refusal
-static unsigned int lanes_ran(Bake *const *lanes, LanePass *pass)
+// first. A lane that only stopped gives its answer where no lane has a refusal.
+//
+// Each lane after the first has `bytes` bytes of parts after the `own` bytes of its bake
+static unsigned int lanes_ran(Bake *const *lanes, LanePass *pass, unsigned long long own, unsigned long long bytes)
 {
     const Bake *const bake = lanes[0];
     const unsigned int count = pass->count;
@@ -168,6 +176,9 @@ static unsigned int lanes_ran(Bake *const *lanes, LanePass *pass)
     {
         runs[at].pass = pass;
         runs[at].bake = lanes[at];
+        // the parts of a lane are parts of the cell of the bake, which a size holds
+        runs[at].unclear = (at == 0u) ? EMBED_NULL : ((unsigned char *)(void *)lanes[at] + (embed_word)own);
+        runs[at].unclear_bytes = (embed_word)bytes;
         runs[at].lane = (BakeLane){at, count, pass->page, pass->page_raster, &pass->ends};
     }
     const embed_u32 helpers = (count > 1u) ? job_workers_started(&s_lane_workers, count - 1u) : 0u;
@@ -202,14 +213,13 @@ static unsigned int lanes_ran(Bake *const *lanes, LanePass *pass)
     return answer;
 }
 
-// The lanes that a bake can use: one for each processor and one for each frame, BAKE_LANES at most. A live skeleton
-// paints no frame, and one lane fills its tables
+// the lanes that a bake can use: one for each processor and one for each frame, BAKE_LANES at most
 static unsigned int lanes_most(const Bake *bake)
 {
     const unsigned int processors = platform_processors();
     const unsigned int lanes = (processors < BAKE_LANES) ? processors : BAKE_LANES;
     const unsigned int framed = (bake->measure->frames < lanes) ? bake->measure->frames : lanes;
-    return ((bake->args->live != EMBED_NULL) || (framed == 0u)) ? 1u : framed;
+    return (framed == 0u) ? 1u : framed;
 }
 
 // The pass run on its lanes, in one cell of the temporary tier that lasts as long as the pass. The first lane is the
@@ -238,7 +248,7 @@ static unsigned int lanes_lent(Bake *bake, LanePass *pass)
         lanes[at] = lane_laid(bake, cell + (embed_word)(room + (bytes * (at - 1u))), parts);
     }
     bake->room = cell;
-    const unsigned int answer = lanes_ran(lanes, pass);
+    const unsigned int answer = lanes_ran(lanes, pass, parts[0], bytes - parts[0]);
     bake->room = EMBED_NULL;
     g_platform_guard->buf_release(cell, bake->args->owner);
     return answer;
@@ -249,11 +259,11 @@ unsigned int bake_lanes_ran(Bake *bake, unsigned int (*run)(Bake *bake, const Ba
 {
     // the count of a pass that found its cell serves the passes after it
     bake->lanes_count = (bake->lanes_count == 0u) ? lanes_most(bake) : bake->lanes_count;
-    // a live skeleton paints no frame, and its one lane needs no room
-    const int live = bake->args->live != EMBED_NULL;
-    LanePass pass = {.run = run, .page = page, .page_raster = page_raster, .count = live ? 1u : bake->lanes_count};
+    // a live skeleton paints nothing onto a page, and one lane with no room ends that pass
+    const int clear = (bake->args->live != EMBED_NULL) && (page_raster != EMBED_NULL);
+    LanePass pass = {.run = run, .page = page, .page_raster = page_raster, .count = clear ? 1u : bake->lanes_count};
     bake->kept_left = BAKE_KEPT_BYTES / pass.count;
-    unsigned int answer = live ? lanes_ran(&bake, &pass) : lanes_lent(bake, &pass);
+    unsigned int answer = clear ? lanes_ran(&bake, &pass, 0ULL, 0ULL) : lanes_lent(bake, &pass);
     // the kept frames can hold the cells that the pass lacks, and the pass runs again without them at any count
     while ((answer == REDDO2D_NO_CELL) && (bake_kept_ended(bake) || (pass.count > 1u)))
     {

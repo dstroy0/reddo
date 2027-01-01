@@ -292,10 +292,14 @@ static void bake_roots_made(Bake *bake, unsigned int first, unsigned int count)
 // The frames of one lane. The frame of the setup pose comes first, where the caller asks for it. Then come the frames
 // of each animation from its start, one step of the fps apart. The lane steps the pose of each frame, and draws only
 // its own. The physics comes to rest at the start of an animation, and a loop goes from the end back to 0. The answer
-// is REDDO2D_READ, or the refusal of a frame
+// is REDDO2D_READ, or the refusal of a frame.
+//
+// A live skeleton paints no frame, and its time goes into its poses. Thus each of its lanes takes whole animations, and
+// it steps no pose of another lane. An animation goes to the lane that the place of its middle frame gives
 static unsigned int bake_lane_drawn(Bake *bake, const BakeLane *lane)
 {
     const Reddo2dSkeleton *const skeleton = bake->skeleton;
+    const int live = bake->args->live != EMBED_NULL;
     unsigned int answer = REDDO2D_READ;
     if (bake->args->setup != 0u)
     {
@@ -306,6 +310,14 @@ static unsigned int bake_lane_drawn(Bake *bake, const BakeLane *lane)
          animation += 1u)
     {
         const unsigned int frames = bake_animation_frames(skeleton, animation);
+        // the place of a frame times the count of the lanes is far below 2^64
+        const unsigned long long middle = (unsigned long long)bake->frames_count + (frames / 2u);
+        const int other = live && (((middle * lane->count) / bake->measure->frames) != lane->at);
+        if (other)
+        {
+            bake->frames_count += frames;
+            continue;
+        }
         EMBED_CALL(reddo2d_track.begun, Reddo2dPoseCfg, .skeleton_read = skeleton, .track = &bake->track,
                    .animation = animation, .loop = 1u, .physics = &bake->physics);
         for (unsigned int index = 0u; (answer == REDDO2D_READ) && (index < frames); index += 1u)
@@ -317,7 +329,7 @@ static unsigned int bake_lane_drawn(Bake *bake, const BakeLane *lane)
             }
             // the index of a frame widens to a double, which holds it whole
             const double time = (double)index / skeleton->fps;
-            if ((bake->frames_count % lane->count) == lane->at)
+            if (live || ((bake->frames_count % lane->count) == lane->at))
             {
                 answer = bake_frame_drawn(bake, animation, index, time);
             }

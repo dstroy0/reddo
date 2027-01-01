@@ -409,6 +409,35 @@ static void frames_checked(void)
     check_that(turned, "the normals of each frame turn with the bone of that frame");
 }
 
+// The bone that turns baked on one processor and then on all of them. The two bakes have the same page, the same
+// companions and the same frames. Each lane of the second one thus starts the frames of its companions as the bake does
+static void lanes_checked(void)
+{
+    static Color pages[1u + REDDO2D_COMPANIONS][CHECK_PAGE_PIXELS];
+    static Reddo2dAtlasRegion regions[CHECK_REGIONS];
+    const Color *const made[1u + REDDO2D_COMPANIONS] = {s_page, s_companion_page[0], s_companion_page[1]};
+    platform_processors_limited(1u);
+    const unsigned int alone = baked(s_rolled);
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = regions, .src = s_regions, .bytes = EMBED_SIZEOF(regions));
+    for (unsigned int at = 0u; at < (1u + REDDO2D_COMPANIONS); at += 1u)
+    {
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = pages[at], .src = made[at], .bytes = EMBED_SIZEOF(pages[at]));
+    }
+    platform_processors_limited(0u);
+    int same = (alone == REDDO2D_READ) && (baked(s_rolled) == REDDO2D_READ);
+    for (unsigned int at = 0u; at < (1u + REDDO2D_COMPANIONS); at += 1u)
+    {
+        same = same && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = pages[at], .other = made[at],
+                                   .bytes = EMBED_SIZEOF(pages[at])) == 0);
+    }
+    for (unsigned int at = 0u; same && (at < s_atlas.regions_count); at += 1u)
+    {
+        same = (regions[at].x == s_regions[at].x) && (regions[at].y == s_regions[at].y) &&
+               (regions[at].width == s_regions[at].width) && (regions[at].height == s_regions[at].height);
+    }
+    check_that(same, "one lane and a lane for each processor bake the same colors, normals and masks");
+}
+
 static void meshes_checked(void)
 {
     check_that((baked(s_mesh) == REDDO2D_READ) && (s_regions[0].width == 8u), "a mesh with companions bakes");
@@ -529,6 +558,7 @@ int program_main(int word_count, char **words)
     mask_checked();
     covers_checked();
     frames_checked();
+    lanes_checked();
     meshes_checked();
     art_checked();
     none_checked();

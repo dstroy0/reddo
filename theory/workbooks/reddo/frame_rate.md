@@ -33,6 +33,23 @@ The intro has 42.7 frames in a second, and 9 in its slowest second.
 | The ragdolls of a step go over the workers of the job ring. A ragdoll reads and writes its own row, and the words with a bit for each ragdoll change after the last one | the steps take 0.00 (5.19). The slowest second has 80 frames | the steps take 0.00 (2.14). The slowest second has 104 frames | kept. The digests of the plays stay |
 | The dirty tiles draw straight into the frame of the window, and the texts draw over the tiles that changed. Nothing copies the view into the frame | the copy takes 1.25 (3.02). The intro has 139.0 frames in a second | the copy takes 0.00 (0.00). The intro has 143.4 frames in a second and 134 in its slowest second | kept. Each of 420 frames has the same pixels |
 | The graphics device reads the frame in its pages and shows it, in place of the processor | the processor gives 143.4 frames in a second and 134 in the slowest second. The present takes 0.81 (2.11) | 140.5 frames and 48. The present takes 3.14 (5.74), and the first one takes 674 | slower here. It is the option `--gpu`, and the processor shows the frames without it |
+| The whole pixels of a row of a capsule lie side by side, as a capsule is convex. The row makes its shares from both ends, and each pixel between them takes no root. An opaque color takes no product there | the tiles take 1.91 (5.42) | the tiles take 1.66 (4.47). The capsules take 42 % of the samples of all threads before and after | kept. The pixels are those of the scalar row and the scalar blend |
+| The columns of a row of a capsule come from one slope of the capsule, in place of two divisions of 64 bits for each row | `capsule_span` takes 7.3 % of the samples of all threads | 3.5 %. The intro has 143.8 frames in a second and 140 in its slowest second | kept. The suite of the capsule passes |
+| The present shows a box for each row of dirty tiles, in place of one box round all of them | the present takes 0.80 (2.03) | 0.89 (2.17) | refuted. Each call to the system costs more than the pixels that it leaves out |
+
+The display shows 144 frames in a second, and the intro cannot show more.
+
+## The start of a game
+
+The time is from the start of the player to the end of a play of two steps, in seconds.
+
+| Experiment | One skin of the fighter | Six skins | The demo |
+|---|---|---|---|
+| the start | 0.31 | 0.91 | 2.00 |
+| The lanes of the bake of a live skeleton take whole animations. The physics starts again with each animation, and thus no lane needs the frames of another | 0.24 | 0.54 | 1.67 |
+| Each lane clears its own cell on its own thread, in place of the thread of the call for all of them | 0.23 | 0.49 | 1.46 |
+
+A bake on one lane and a bake on all of them have the same bytes, and the suite of the companions checks that.
 
 A creation of a fighter read each frame of each animation for the limits of its joints. Each angle of them had 60 divisions of 64
 bits by a power of 2. A shift with an add gives the same numbers.

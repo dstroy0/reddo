@@ -80,7 +80,7 @@ def cmd_pace(a):
     try:
         harness_window.window_placed(process.pid, a.display, titled=False)
         if a.sample:
-            harness_sample.said(*harness_sample.sampled(process.pid, a.sample))
+            harness_sample.said(*harness_sample.sampled(process.pid, a.sample, a.threads))
         process.wait(timeout=a.steps / 20 + 60)
     finally:
         if process.poll() is None:
@@ -102,5 +102,6 @@ def add(reddo2d):
     p.add_argument("--steps", type=int, default=1800, help="the steps of the play")
     p.add_argument("--rate", type=float, default=60.0, help="the refresh of the display in a second")
     p.add_argument("--sample", type=float, default=0.0, help="the seconds to sample the functions of the busiest thread")
+    p.add_argument("--threads", action="store_true", help="the sample adds each thread up, and not the busiest one alone")
     p.add_argument("--display", default="\\\\.\\DISPLAY3", help="the display's device name")
     p.set_defaults(fn=cmd_pace)

@@ -17,7 +17,9 @@ from ctypes import wintypes
 THREADS, MODULES = 0x4, 0x18
 # the rights to stop a thread and to read its registers
 THREAD_READ = 0x0002 | 0x0008
-CONTEXT_BYTES, FLAGS_AT, RIP_AT, CONTROL = 1232, 0x30, 0xF8, 0x100001
+CONTEXT_BYTES, FLAGS_AT, RSP_AT, RIP_AT, CONTROL = 1232, 0x30, 0x98, 0xF8, 0x100001
+# the bytes at the top of the stack that a sample searches for the address of its caller
+STACK_BYTES = 512
 
 
 class ThreadEntry(ctypes.Structure):
@@ -38,6 +40,8 @@ def system():
     for call in (kernel.SuspendThread, kernel.ResumeThread, kernel.CloseHandle):
         call.argtypes = [wintypes.HANDLE]
     kernel.GetThreadContext.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.ReadProcessMemory.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p]
     kernel.Thread32First.argtypes = kernel.Thread32Next.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
     kernel.Module32FirstW.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
     return kernel
@@ -66,8 +70,9 @@ def threads_of(kernel, process):
     return found
 
 
-def sampled(process, seconds):
-    """The addresses of the thread that works the most, as offsets in the program, with None for a library."""
+def sampled(process, seconds, every=False):
+    """The addresses of the thread that works the most, as offsets in the program, with None for a library. `every` adds the
+    samples inside the program of each thread."""
     kernel = system()
     base, size, path = program_of(kernel, process)
     room = ctypes.create_string_buffer(CONTEXT_BYTES + 16)
@@ -89,7 +94,44 @@ def sampled(process, seconds):
     for handle in handles.values():
         kernel.CloseHandle(handle)
     best = max(seen.values(), key=lambda counts: sum(count for offset, count in counts.items() if offset is not None))
+    if every:
+        best = collections.Counter()
+        for counts in seen.values():
+            best.update({offset: count for offset, count in counts.items() if offset is not None})
     return best, path
+
+
+def callers(process, seconds, wanted):
+    """The functions that call the function `wanted`, from the stack of each sample inside it. The first address of the program
+    on the stack that lies in another function counts as the caller."""
+    kernel = system()
+    base, size, path = program_of(kernel, process)
+    reader = kernel.OpenProcess(0x0010, False, process)
+    room, stack = ctypes.create_string_buffer(CONTEXT_BYTES + 16), (ctypes.c_uint64 * (STACK_BYTES // 8))()
+    context = (ctypes.addressof(room) + 15) & ~15
+    handles = [kernel.OpenThread(THREAD_READ, False, thread) for thread in threads_of(kernel, process)]
+    taken = []
+    until = time.perf_counter() + seconds
+    while time.perf_counter() < until:
+        for handle in handles:
+            if kernel.SuspendThread(handle) == 0xFFFFFFFF:
+                continue
+            ctypes.c_uint32.from_address(context + FLAGS_AT).value = CONTROL
+            read = kernel.GetThreadContext(handle, context)
+            offset = ctypes.c_uint64.from_address(context + RIP_AT).value - base
+            top = ctypes.c_uint64.from_address(context + RSP_AT).value
+            if read and 0 <= offset < size and kernel.ReadProcessMemory(reader, top, stack, STACK_BYTES, None):
+                taken.append((offset, tuple(word - base for word in stack if 0 <= word - base < size)))
+            kernel.ResumeThread(handle)
+    names = {}
+    every = sorted({place for offset, above in taken for place in (offset,) + above})
+    for place, chain in zip(every, named(path, every)):
+        names[place] = chain[-1][0] if chain else "?"
+    table = collections.Counter()
+    for offset, above in taken:
+        if names[offset] == wanted:
+            table[next((names[place] for place in above if names[place] not in (wanted, "?", "??")), "?")] += 1
+    return table
 
 
 def named(path, offsets):
@@ -114,7 +156,7 @@ def said(counts, path, most=25):
             own[chain[0][0]] += counts[offset]
             lines[chain[0][1]] += counts[offset]
             held[chain[-1][0]] += counts[offset]
-    print("%d samples, %.1f %% in libraries of the system" % (whole, 100.0 * counts[None] / max(1, whole)))
+    print("%d samples, %.1f %% in libraries of the system" % (whole, 100.0 * counts.get(None, 0) / max(1, whole)))
     for title, table in (("function, with what is inline in it", held), ("function alone", own), ("line", lines)):
         print("\n  %%    %s" % title)
         for name, count in table.most_common(most):

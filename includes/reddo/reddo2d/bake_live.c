@@ -551,11 +551,15 @@ static void live_points_posed(const Bake *bake, unsigned int frame)
         targets[2u * at] = live_fixed(place[at][0]);
         targets[(2u * at) + 1u] = live_fixed(place[at][1]);
         rests[at] = live_fixed(arith_root_f32((across * across) + (down * down)));
-        const int jointed = parent != at;
-        const int above = jointed && ((rig->parent[parent] >= parent) || (rig->upright[parent] != 0u));
-        const int swings = ((rig->loose >> at) & 1u) != 0u;
-        const int up = (down < 0.0f) && (-down > arith_abs_f32(across)) && !swings;
-        rig->upright[at] = (frame == 0u) ? (unsigned char)(above && up) : rig->upright[at];
+        if (frame == 0u)
+        {
+            // the lane of the first frame alone writes the upright points
+            const int jointed = parent != at;
+            const int above = jointed && ((rig->parent[parent] >= parent) || (rig->upright[parent] != 0u));
+            const int swings = ((rig->loose >> at) & 1u) != 0u;
+            const int up = (down < 0.0f) && (-down > arith_abs_f32(across)) && !swings;
+            rig->upright[at] = (unsigned char)(above && up);
+        }
     }
 }
 
