@@ -165,8 +165,9 @@ static void refusals_checked(void)
                "a side of 0 or past the most has no bound");
     unsigned long long size = 7ULL;
     check_that((written(0u, 4u, EMBED_SIZEOF(s_file), &size) == REDDO2D_RANGE) &&
+                   (written(REDDO2D_PNG_SIDE + 1u, 1u, EMBED_SIZEOF(s_file), &size) == REDDO2D_RANGE) &&
                    (written(4u, 4u, 40u, &size) == REDDO2D_TOO_LARGE) && (size == 7ULL),
-               "a side of 0 and a room below the bound are refusals that write no size");
+               "a side of 0 or past the most and a room below the bound are refusals that write no size");
 }
 
 int program_main(int word_count, char **words)

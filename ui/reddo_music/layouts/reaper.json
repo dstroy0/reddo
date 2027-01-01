@@ -1,0 +1,99 @@
+{
+  "row": 0,
+  "foot": 0,
+  "master": 0,
+  "zooms": 1,
+  "tall": 64,
+  "wide": 300,
+  "most": 1200,
+  "blocks": 0,
+  "octave": 1,
+  "toolbar": [
+    { "command": "open", "icon": "folder" },
+    { "command": "close", "icon": "close" },
+    { "command": "", "icon": "" },
+    { "command": "mute", "icon": "mute" },
+    { "command": "solo", "icon": "hand" },
+    { "command": "auto-scroll", "icon": "scroll" },
+    { "command": "", "icon": "" },
+    { "command": "zoom-in", "icon": "expand" },
+    { "command": "zoom-out", "icon": "collapse" },
+    { "command": "zoom-full", "icon": "tool_zoom" },
+    { "command": "", "icon": "" },
+    { "command": "show-mixer", "icon": "slider" },
+    { "command": "show-keyboard", "icon": "runs" }
+  ],
+  "transport": [
+    { "command": "go-to-start", "icon": "first" },
+    { "command": "go-to-end", "icon": "last" },
+    { "command": "play", "icon": "play" },
+    { "command": "play-pause", "icon": "pause" },
+    { "command": "stop", "icon": "tool_rectangle_filled" }
+  ],
+  "plays": ["Z", "S", "X", "D", "C", "V", "G", "B", "H", "N", "J", "M",
+            "Q", "2", "W", "3", "E", "R", "5", "T", "6", "Y", "7", "U"],
+  "line": [],
+  "menus": [
+    {
+      "title": "menu.file",
+      "items": [
+        { "label": "music.menu.open-project", "command": "open", "args": "<project>", "keys": "Ctrl+O" },
+        { "label": "music.menu.close-project", "command": "close", "keys": "Ctrl+F4" },
+        "-",
+        { "label": "music.menu.quit", "command": "exit", "keys": "Ctrl+Q" }
+      ]
+    },
+    {
+      "title": "menu.view",
+      "items": [
+        { "label": "music.menu.mixer", "command": "show-mixer", "keys": "Ctrl+M", "checks": true },
+        { "label": "music.menu.transport", "command": "show-transport", "keys": "Ctrl+Alt+T", "checks": true },
+        { "label": "music.menu.virtual-keyboard", "command": "show-keyboard", "keys": "Alt+B", "checks": true },
+        "-",
+        { "label": "music.menu.zoom-in", "command": "zoom-in", "keys": "=", "also": "Up" },
+        { "label": "music.menu.zoom-out", "command": "zoom-out", "keys": "-", "also": "Down" },
+        { "label": "music.menu.zoom-in-vertical", "command": "zoom-in-tracks", "keys": "PageUp", "also": "Ctrl+Shift+Up" },
+        { "label": "music.menu.zoom-out-vertical", "command": "zoom-out-tracks", "keys": "PageDown", "also": "Ctrl+Shift+Down" },
+        { "label": "music.menu.zoom-out-project", "command": "zoom-full", "keys": "Ctrl+PageDown" },
+        "-",
+        { "label": "music.menu.to-start", "command": "go-to-start", "keys": "W", "also": "Home" },
+        { "label": "music.menu.to-end", "command": "go-to-end", "keys": "End" },
+        { "label": "music.menu.rewind", "command": "rewind", "keys": "Ctrl+Left" },
+        { "label": "music.menu.forward", "command": "fast-forward", "keys": "Ctrl+Right" }
+      ]
+    },
+    {
+      "title": "music.menu.track",
+      "items": [
+        { "label": "music.menu.mute-track", "command": "mute", "args": "[channel]", "checks": true },
+        { "label": "music.menu.solo-track", "command": "solo", "args": "[channel]", "checks": true },
+        "-",
+        { "label": "music.menu.volume-up", "command": "level-up", "keys": "Ctrl+Up" },
+        { "label": "music.menu.volume-down", "command": "level-down", "keys": "Ctrl+Down" },
+        "-",
+        { "label": "music.menu.previous-track", "command": "previous-track", "keys": "Ctrl+Alt+Up" },
+        { "label": "music.menu.next-track", "command": "next-track", "keys": "Ctrl+Alt+Down" }
+      ]
+    },
+    {
+      "title": "music.menu.options",
+      "items": [
+        { "label": "music.menu.scroll-view", "command": "auto-scroll", "checks": true },
+        "-",
+        { "label": "music.menu.layouts", "items": [
+            { "label": "music.layout.cubase", "command": "layout-cubase", "checks": true },
+            { "label": "music.layout.nuendo", "command": "layout-nuendo", "checks": true },
+            { "label": "music.layout.reaper", "command": "layout-reaper", "checks": true }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "music.menu.actions",
+      "items": [
+        { "label": "music.menu.play-stop", "command": "play-stop", "keys": "Space" },
+        { "label": "music.menu.play-pause", "command": "play-pause", "keys": "Enter", "also": "Ctrl+Space" }
+      ]
+    }
+  ]
+}

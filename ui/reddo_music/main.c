@@ -3,8 +3,11 @@
 // main.c: the entry of the music studio, its pool, and the words of its command line. A command comes after `--run`, as
 // in the pixel studio. `render` plays a MIDI file into a WAV file, and `mix` plays a project into
 // one. `play` plays a project on the output of the system, and `live` plays a sound set from a
-// keyboard. `send` gives a MIDI file to a sound module, and `ports` lists the MIDI ports.
-// `sound-priority` is a setting, which puts the studio ahead of the other programs while it plays
+// keyboard.
+//
+// `send` gives a MIDI file to a sound module, and `ports` lists the MIDI ports.
+// `sound-priority` is a setting, which puts the studio ahead of the other programs while it plays. `--window` opens the
+// window, and so does a line with no words
 #include "../../includes/reddo/audio/audio_device.h"
 #include "../../includes/reddo/music/render.h"
 #include "base/pool/pool.h"
@@ -14,6 +17,7 @@
 #include "clz/clz.h"
 #include "program/command_line/commands.h"
 #include "program/command_line/saved_setting.h"
+#include "studio.h"
 #include "text/messages/messages.h"
 
 // the pool of the studio. The frames of a song are there whole, and the system gives a page only where the studio
@@ -365,6 +369,21 @@ static void priority_taken(int word_count, char **words)
     message_said((s_raised != 0u) ? "music.priority.warning" : refused, EMBED_NULL, 0u, 0);
 }
 
+// The window, with the project `path` in it where that is not EMBED_NULL. A project that does not read leaves the
+// window open with the reason on its status bar
+static int windowed(const char *path)
+{
+    if (EMBED_CALL(saved_setting.on, SavedSettingCfg, .key = PRIORITY_KEY))
+    {
+        s_raised = audio_device.raised();
+    }
+    if (path != EMBED_NULL)
+    {
+        (void)studio_opened(path);
+    }
+    return studio_window_ran();
+}
+
 int program_main(int word_count, char **words)
 {
     (void)pool_made(POOL_BYTES);
@@ -374,6 +393,10 @@ int program_main(int word_count, char **words)
     {
         line_said(&why, reason, 1);
         return 1;
+    }
+    if ((word_count == 1) || word_is(words[1], "--window"))
+    {
+        return windowed((word_count > 2) ? words[2] : EMBED_NULL) ? 0 : 1;
     }
     priority_taken(word_count, words);
     int at = 1;

@@ -49,6 +49,13 @@ void project_message(MusicProject *project, const MidiMessage *message);
 void project_arrived(MusicProject *project);
 // The start of `project`: the frames by which its late work holds it back go away. The answer is that of project_played
 embed_u32 project_started(MusicProject *project);
+// `project` at the frame `frame` of the song, and silent. project_started comes next
+embed_u32 project_located(MusicProject *project, embed_u64 frame);
+// The song of `project` stays at its place, where `rests` is 1, or goes on. Keys still sound
+void project_rested(MusicProject *project, embed_u32 rests);
+// The instrument on the channel `channel` takes the messages of a MIDI port, next to the live instruments of the
+// project. MIX_MASTER is for none
+void project_keyed(MusicProject *project, embed_u32 channel);
 // The next `count` frames of `project` into `out`, as mix_played gives them. The answer is PROJECT_READ or
 // PROJECT_NO_CELL
 embed_u32 project_played(MusicProject *project, embed_i32 *out, embed_u32 count);

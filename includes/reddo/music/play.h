@@ -19,6 +19,25 @@
 // the frames between two looks at the messages of a live instrument, which are near 3 ms
 #define PLAY_LIVE_FRAMES 128u
 
+// The turns that wait for a play at most. Then what a turn changes: a level, a pan, a mute or a solo of a channel, or a
+// key of the live instruments
+#define PLAY_TURNS 256u
+#define PLAY_TURN_LEVEL 0u
+#define PLAY_TURN_PAN 1u
+#define PLAY_TURN_MUTE 2u
+#define PLAY_TURN_SOLO 3u
+#define PLAY_TURN_KEY 4u
+
+// A turn: what it changes, the channel of the mix, and the new value as MixChannel has it. A key has the status of its
+// message in `channel`, and then its two data bytes
+typedef struct
+{
+    embed_u32 what;
+    embed_u32 channel;
+    embed_i32 value;
+    embed_i32 second;
+} PlayTurn;
+
 // A play, with `frames` frames in a segment. `midi` is the device that gives the messages, or EMBED_NULL. The thread
 // that plays the project has `made`, the frames up to now, `quiet`, the silent ones at the end, and `answer`, a
 // PROJECT_*. `busy` is the time that it took for them, and `longest` that of its slowest segment, both in nanoseconds.
@@ -26,10 +45,14 @@
 //
 // The thread of the device has `taken`, the frames that it took from the front segment, and `noise`, the state of the
 // noise of its last bit. `after` counts the frames that it gave after the last one. `gaps` counts the frames that came
-// too late, and `clipped` the samples past the top of the output
+// too late, and `clipped` the samples past the top of the output.
+//
+// `turns` has the turns that one thread gives while the play goes on. The thread that plays the project takes them
 typedef struct
 {
     mmgr_ring ring;
+    mmgr_ring turns;
+    _Alignas(64) PlayTurn turn[PLAY_TURNS];
     MusicProject *project;
     MidiDevice *midi;
     embed_u8 *cells;
@@ -49,6 +72,10 @@ typedef struct
 
 // A play of `project`, which read, from its start, with the messages of `midi` or EMBED_NULL. The answer is a PROJECT_*
 embed_u32 play_begun(MusicPlay *play, MusicProject *project, MidiDevice *midi);
+// `turn` given to the play, for its next frames. The answer is 0 where PLAY_TURNS of them wait already
+int play_turned(MusicPlay *play, const PlayTurn *turn);
+// the turn `turn` into `project`, with no play that goes on
+void play_turn_put(MusicProject *project, const PlayTurn *turn);
 // Each free segment of the ring filled with the next frames of the project. Nothing goes in after its end, and a
 // project with a live instrument has none
 void play_filled(MusicPlay *play);

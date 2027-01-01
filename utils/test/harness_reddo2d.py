@@ -54,6 +54,7 @@ import harness_cli  # noqa: E402
 import harness_lz4  # noqa: E402
 import harness_mp4  # noqa: E402
 import harness_mpeg4  # noqa: E402
+import harness_music  # noqa: E402
 import harness_pixel  # noqa: E402
 import harness_sounds  # noqa: E402
 import harness_spine  # noqa: E402
@@ -75,6 +76,7 @@ WEB_CHECKS = os.path.join(ROOT, "utils", "test", "src", "includes", "reddo", "we
 REDDO_BUILD = os.path.join(ROOT, "ui", "reddo", "build.sh")
 GAME_BUILD = os.path.join(ROOT, "ui", "reddo_player", "build.sh")
 PIXEL_BUILD = os.path.join(ROOT, "ui", "reddo_pixel", "build.sh")
+MUSIC_BUILD = os.path.join(ROOT, "ui", "reddo_music", "build.sh")
 MUSIC_BUILD = os.path.join(ROOT, "ui", "reddo_music", "build.sh")
 DEMO_GAME = os.path.join(ROOT, "examples", "reddo2d", "demo.game")
 DEMO_FOLDER = os.path.join(ROOT, "build", "demo_try")
@@ -166,7 +168,12 @@ def cmd_pixel(a):
 
 
 def cmd_music(a):
-    """The checks of the music studio, each *_test.c under utils/test/src/includes/reddo/music, or those named"""
+    """The checks of the music studio, each *_test.c under utils/test/src/includes/reddo/music, or those named. `window`
+    builds the studio and drives its window (harness_music.py)"""
+    if a.names[:1] == ["window"]:
+        code = harness_cli.streamed([harness_cli.bash(), MUSIC_BUILD])
+        path = game_program("music", "reddo_music") if code == 0 else None
+        return harness_music.window_checked(path, a.names[1:]) if path else (code or 1)
     return checks_ran(MUSIC_CHECKS, a.names, "music check")
 
 

@@ -1,0 +1,102 @@
+{
+  "row": 1,
+  "foot": 1,
+  "master": 1,
+  "zooms": 0,
+  "tall": 52,
+  "wide": 250,
+  "most": 602,
+  "blocks": 1,
+  "octave": 2,
+  "toolbar": [
+    { "command": "open", "icon": "folder" },
+    { "command": "", "icon": "" },
+    { "command": "mute", "icon": "mute" },
+    { "command": "solo", "icon": "hand" },
+    { "command": "", "icon": "" },
+    { "command": "go-to-start", "icon": "first" },
+    { "command": "stop", "icon": "tool_rectangle_filled" },
+    { "command": "play", "icon": "play" },
+    { "command": "", "icon": "" },
+    { "command": "auto-scroll", "icon": "scroll" },
+    { "command": "zoom-in", "icon": "expand" },
+    { "command": "zoom-out", "icon": "collapse" },
+    { "command": "zoom-full", "icon": "tool_zoom" }
+  ],
+  "transport": [
+    { "command": "go-to-start", "icon": "first" },
+    { "command": "rewind", "icon": "previous" },
+    { "command": "fast-forward", "icon": "next" },
+    { "command": "go-to-end", "icon": "last" },
+    { "command": "stop", "icon": "tool_rectangle_filled" },
+    { "command": "play", "icon": "play" }
+  ],
+  "plays": ["Q", "2", "W", "3", "E", "R", "5", "T", "6", "Y", "7", "U", "I"],
+  "line": [],
+  "menus": [
+    {
+      "title": "menu.file",
+      "items": [
+        { "label": "music.menu.open", "command": "open", "args": "<project>", "keys": "Ctrl+O" },
+        { "label": "music.menu.close", "command": "close", "keys": "Ctrl+W" },
+        "-",
+        { "label": "music.menu.quit", "command": "exit", "keys": "Ctrl+Q" }
+      ]
+    },
+    {
+      "title": "menu.edit",
+      "items": [
+        { "label": "music.menu.mute", "command": "mute", "args": "[channel]", "keys": "M", "checks": true },
+        { "label": "music.menu.solo", "command": "solo", "args": "[channel]", "keys": "S", "checks": true },
+        "-",
+        { "label": "music.menu.auto-scroll", "command": "auto-scroll", "keys": "F", "checks": true },
+        "-",
+        { "label": "music.menu.zoom", "items": [
+            { "label": "music.menu.zoom-in", "command": "zoom-in", "keys": "H" },
+            { "label": "music.menu.zoom-out", "command": "zoom-out", "keys": "G" },
+            { "label": "music.menu.zoom-full", "command": "zoom-full", "keys": "Shift+F" },
+            { "label": "music.menu.zoom-in-tracks", "command": "zoom-in-tracks", "keys": "Ctrl+Down" },
+            { "label": "music.menu.zoom-out-tracks", "command": "zoom-out-tracks", "keys": "Ctrl+Up" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "music.menu.project",
+      "items": [
+        { "label": "music.menu.previous-track", "command": "previous-track", "keys": "Up" },
+        { "label": "music.menu.next-track", "command": "next-track", "keys": "Down" }
+      ]
+    },
+    {
+      "title": "music.menu.transport",
+      "items": [
+        { "label": "music.menu.transport-bar", "command": "show-transport", "keys": "Ctrl+Alt+T", "checks": true },
+        "-",
+        { "label": "music.menu.start-stop", "command": "play-stop", "keys": "Space" },
+        { "label": "music.menu.start", "command": "play", "keys": "Enter" },
+        { "label": "music.menu.stop", "command": "stop" },
+        "-",
+        { "label": "music.menu.to-start", "command": "go-to-start" },
+        { "label": "music.menu.to-end", "command": "go-to-end" },
+        { "label": "music.menu.rewind", "command": "rewind" },
+        { "label": "music.menu.forward", "command": "fast-forward" }
+      ]
+    },
+    {
+      "title": "music.menu.studio",
+      "items": [
+        { "label": "music.menu.console", "command": "show-mixer", "keys": "F3", "also": "Alt+F3", "checks": true },
+        { "label": "music.menu.screen-keyboard", "command": "show-keyboard", "keys": "Alt+K", "checks": true }
+      ]
+    },
+    {
+      "title": "music.menu.workspaces",
+      "items": [
+        { "label": "music.layout.cubase", "command": "layout-cubase", "checks": true },
+        { "label": "music.layout.nuendo", "command": "layout-nuendo", "checks": true },
+        { "label": "music.layout.reaper", "command": "layout-reaper", "checks": true }
+      ]
+    }
+  ]
+}

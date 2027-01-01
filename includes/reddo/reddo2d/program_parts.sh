@@ -15,7 +15,8 @@ source "$TOP/includes/reddo/web/web_parts.sh"
 # the rulesets of reddo2d, the web player, and the palettes and the templates of the pixel studio, which each program of
 # reddo bundles
 LIBRARY_FILES=(--files rulesets .rrs "$TOP/includes/reddo/reddo2d/rulesets" --files web_parts .part "$WEB_PARTS"
-    --files palettes .hex "$TOP/includes/reddo/pixel/palettes" --files pixel_parts .part "$TOP/includes/reddo/pixel/parts")
+    --files palettes .hex "$TOP/includes/reddo/pixel/palettes" --files pixel_parts .part "$TOP/includes/reddo/pixel/parts"
+    --files music_layouts .json "$TOP/ui/reddo_music/layouts")
 source "$TOP/includes/reddo/reddo2d/pool_words.sh"
 JOBS="${JOBS:-$(nproc 2> /dev/null || echo 4)}"
 

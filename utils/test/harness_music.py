@@ -1,0 +1,469 @@
+# reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+"""The window of the music studio driven through its door, once in each layout.
+
+    reddo2d music window [layout]...    the studio built, its window opened on the display, and the checks of this file
+
+Each layout is a file of ui/reddo_music/layouts. Each command, message and icon that it names must be there, and no key
+can have two commands. Then the window opens with a small project of its own. Its keys, its menus, its buttons and the
+pointer do what the layout says, and the command `state` tells what came of it. The master is silent, and thus no check
+makes a sound. A machine with no display checks the files of the layouts alone."""
+import json
+import os
+import re
+import shutil
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+import harness_cli
+import harness_pixel_window
+
+ROOT = harness_pixel_window.ROOT
+STUDIO = os.path.join(ROOT, "ui", "reddo_music")
+WORK = os.path.join(ROOT, "build", "harness", "music_window")
+LAYOUTS = ("cubase", "nuendo", "reaper")
+OPEN_SECONDS = 20
+LOST_SECONDS = 20
+# the numbers of the answer of `state`, in its order
+STATE = ("layout", "channel", "rolls", "place", "first", "zoom", "mixer", "transport", "keyboard", "tall", "level", "pan",
+         "muted", "soloed", "keyed", "down", "tracks", "struck", "follows")
+SECOND = 48000
+
+
+def songs_written():
+    """The project of the checks: two instruments of one song, a recording, and a group, with a silent master."""
+    os.makedirs(WORK, exist_ok=True)
+
+    def put(name, data):
+        with open(os.path.join(WORK, name), "wb") as out:
+            out.write(data)
+
+    frames = b"".join(struct.pack("<h", ((at * 441) % 20000) - 10000) for at in range(SECOND))
+    put("saw.wav", b"RIFF" + struct.pack("<I", 36 + len(frames)) + b"WAVEfmt " +
+        struct.pack("<IHHIIHH", 16, 1, 1, SECOND, SECOND * 2, 2, 16) + b"data" + struct.pack("<I", len(frames)) + frames)
+    put("saw.sfz", b"<region> sample=saw.wav lokey=0 hikey=127 pitch_keycenter=60\n")
+    put("set.txt", b"sounds 1\ntone 1 0 saw.sfz\n")
+    # 480 ticks in a quarter note at 120 a minute, and a quarter note of each channel 16 times
+    track = b"\x00\xff\x51\x03\x07\xa1\x20"
+    for at in range(16):
+        for status in (0x90, 0x91):
+            track += bytes((0, status, 60 + (at % 12), 100))
+        track += b"\x83\x60" + bytes((0x80, 60 + (at % 12), 0)) + bytes((0, 0x81, 60 + (at % 12), 0))
+    track += b"\x00\xff\x2f\x00"
+    put("song.mid", b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(track)) + track)
+    put("project.txt", b"project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1 1\ninstrument 2 song.mid 1 2\n"
+        b"audio 3 saw.wav 1\ngroup 4\nout 1 4\nlevel 2 -3\nlevel 0 -144\n")
+    return os.path.join(WORK, "project.txt")
+
+
+def layout_read(name):
+    with open(os.path.join(STUDIO, "layouts", name + ".json"), encoding="utf-8") as text:
+        return json.load(text)
+
+
+def rows_of(rows):
+    """Each row of a menu with a command, and those of the menus in it."""
+    for row in rows:
+        if isinstance(row, dict):
+            yield row
+            yield from rows_of(row.get("items", []))
+
+
+def way_of(rows, command):
+    """The rows to press from an open menu to the command `command`, or 0 where it is not in `rows`."""
+    for row in rows:
+        if isinstance(row, dict):
+            inner = way_of(row.get("items", []), command)
+            if row.get("command") == command or inner:
+                return 1 + inner
+    return 0
+
+
+def words_of(*parts):
+    with open(os.path.join(ROOT, *parts), encoding="utf-8") as text:
+        return text.read()
+
+
+def layout_whole(name):
+    """What the file of the layout `name` has that the studio does not, or an empty text."""
+    layout = layout_read(name)
+    commands = set(re.findall(r'^    \{"([a-z-]+)", \d', words_of("ui", "reddo_music", "studio_command.c"), re.M))
+    icons = set(re.findall(r'^ *\{"([a-z_]+)"', words_of("includes", "reddo", "icon", "reddo_icons.h"), re.M))
+    messages = {}
+    for catalog in (("deps", "export", "includes", "text", "messages", "catalogs"), ("ui", "reddo_music", "messages")):
+        messages.update(json.loads(words_of(*catalog, "en.json"))["messages"])
+    bad, keys = [], {}
+    for menu in layout["menus"]:
+        bad += [] if menu["title"] in messages else ["the message " + menu["title"]]
+        for row in rows_of(menu["items"]):
+            bad += [] if row["label"] in messages else ["the message " + row["label"]]
+            if "command" not in row:
+                continue
+            bad += [] if row["command"] in commands else ["the command " + row["command"]]
+            for key in (row.get("keys"), row.get("also")):
+                if key in keys:
+                    bad.append("%s for %s and %s" % (key, keys[key], row["command"]))
+                if key:
+                    keys[key] = row["command"]
+    for button in layout["toolbar"] + layout["transport"]:
+        if button["command"]:
+            bad += [] if button["command"] in commands else ["the command " + button["command"]]
+            bad += [] if button["icon"] in icons else ["the icon " + button["icon"]]
+    return ", ".join(bad)
+
+
+class Studio:
+    """The window of the studio open on the display, with its door."""
+
+    def __init__(self, program, project, surroundings=None):
+        home = os.path.join(WORK, "home")
+        os.makedirs(home, exist_ok=True)
+        for name in os.listdir(home):
+            path = os.path.join(home, name)
+            if os.path.isfile(path):
+                os.remove(path)
+        self.process = subprocess.Popen([program, "--window", project], cwd=ROOT, stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL, env=dict(os.environ, REDDO_HOME=home, **(surroundings or {})))
+        module, ends, found = harness_pixel_window.door_module(), time.monotonic() + OPEN_SECONDS, []
+        while not found and self.process.poll() is None and time.monotonic() < ends:
+            time.sleep(0.05)
+            found = [one for one in module.windows() if one[0] == str(self.process.pid)]
+        if not found:
+            self.closed()
+            raise OSError("the window did not open its door")
+        self.door = module.Door(found[0][2], found[0][3])
+
+    def run(self, command, *words):
+        done, text = self.door.run(command, list(words))
+        if not done:
+            raise OSError("the window refused %s: %s" % (" ".join((command,) + words), text))
+        return text
+
+    def state(self):
+        return dict(zip(STATE, (int(number) for number in self.run("state").split())))
+
+    def key(self, name):
+        self.run("music-input", "key " + name)
+
+    def click(self, *control):
+        self.run("music-pointer", "to", *control, "--speed", "0")
+        self.run("music-pointer", "click")
+
+    def item(self, name, command):
+        """The row of the menus of the layout `name` with the command `command`, pressed after each menu on its way."""
+        for _ in range(1 + max(way_of(menu["items"], command) for menu in layout_read(name)["menus"])):
+            self.click("item", command)
+
+    def laid(self, name):
+        """The layout `name` by its button on the strip."""
+        self.click("strip", "layout-" + name)
+        self.until("layout", LAYOUTS.index(name))
+
+    def until(self, field, value):
+        """The state once its `field` has the value, as the window changes some of them with its next frame."""
+        ends = time.monotonic() + 3
+        state = self.state()
+        while state[field] != value and time.monotonic() < ends:
+            time.sleep(0.02)
+            state = self.state()
+        if state[field] != value:
+            raise OSError("%s is %d in place of %d" % (field, state[field], value))
+        return state
+
+    def closed(self):
+        if self.process.poll() is None:
+            try:
+                self.door.run("exit", [])
+                self.process.wait(timeout=5)
+            except (AttributeError, IndexError, OSError, subprocess.TimeoutExpired):
+                self.process.kill()
+                self.process.wait()
+
+
+class SoundRelay:
+    """A sound server of its own folder, which gives each byte on to the server of the user. `cut` ends it, as a server
+    that goes away does."""
+
+    def __init__(self):
+        real = os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
+        self.folder = tempfile.mkdtemp(prefix="sound")
+        os.mkdir(os.path.join(self.folder, "pulse"))
+        for name in os.listdir(real):
+            # the window needs the display there too
+            if name.startswith("wayland"):
+                os.symlink(os.path.join(real, name), os.path.join(self.folder, name))
+        self.server = os.path.join(real, "pulse", "native")
+        self.ends = [socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)]
+        self.ends[0].bind(os.path.join(self.folder, "pulse", "native"))
+        self.ends[0].listen()
+        threading.Thread(target=self.accepted, daemon=True).start()
+
+    def accepted(self):
+        while True:
+            try:
+                near = self.ends[0].accept()[0]
+            except OSError:
+                return
+            far = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            far.connect(self.server)
+            self.ends += [near, far]
+            for one, other in ((near, far), (far, near)):
+                threading.Thread(target=self.given, args=(one, other), daemon=True).start()
+
+    @staticmethod
+    def given(one, other):
+        try:
+            while data := one.recv(65536):
+                other.sendall(data)
+        except OSError:
+            pass
+        for end in (one, other):
+            try:
+                end.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+    def cut(self):
+        for end in self.ends:
+            try:
+                end.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            end.close()
+        shutil.rmtree(self.folder)
+
+
+def lost_checked(program, project):
+    """The sound server goes away under a key that is down, and the window goes on with that key up."""
+    relay, studio, timer = SoundRelay(), None, None
+    try:
+        studio = Studio(program, project, {"XDG_RUNTIME_DIR": relay.folder})
+        # a window that hangs gives no answer, and its end gives one
+        timer = threading.Timer(LOST_SECONDS, studio.process.kill)
+        timer.start()
+        none = studio.state()["keyed"]
+        studio.run("show-keyboard")
+        # the keyboard takes the focus as it opens, and the studio lets its keys go then
+        time.sleep(1)
+        studio.run("key-down", "60")
+        time.sleep(0.5)
+        studio.until("down", 1)
+        if len(relay.ends) < 3:
+            return "the studio did not ask the server"
+        relay.cut()
+        relay = None
+        while studio.state()["keyed"] != none:
+            time.sleep(0.1)
+        studio.run("show-keyboard")
+        studio.until("down", 0)
+        return ""
+    except IndexError:
+        return "the window hangs"
+    finally:
+        if timer:
+            timer.cancel()
+        if studio:
+            studio.closed()
+        if relay:
+            relay.cut()
+
+
+def keys_checked(studio, name):
+    """Each key of the layout does its command. The command itself runs in another pass from the same state, and the two
+    states must be the same. A key that changes nothing is none of the layout's."""
+    bad = []
+    for menu in layout_read(name)["menus"]:
+        for row in rows_of(menu["items"]):
+            command = row.get("command")
+            if command in (None, "open", "close", "exit", "play", "play-stop", "play-pause"):
+                continue
+            for key in (row.get("keys"), row.get("also")):
+                if not key:
+                    continue
+                states = []
+                for way in (lambda: studio.key(key), lambda command=command: studio.run(command)):
+                    begun(studio, name)
+                    first = studio.state()
+                    way()
+                    states.append(studio.state())
+                    bad += ["%s does nothing" % key] if states[-1] == first else []
+                bad += ["%s is not %s" % (key, command)] if states[0] != states[1] else []
+    return ", ".join(bad)
+
+
+def begun(studio, name):
+    """The studio as each check finds it: the second track, a place inside the song, and each part that shows at first."""
+    studio.run("stop")
+    state = studio.state()
+    for part, command in (("mixer", "show-mixer"), ("transport", "show-transport"), ("follows", "auto-scroll")):
+        if not state[part]:
+            studio.run(command)
+    for part, command in (("keyboard", "show-keyboard"), ("muted", "mute"), ("soloed", "solo")):
+        if state[part]:
+            studio.run(command)
+    studio.run("select-track", "2")
+    state = studio.state()
+    for part, command in (("muted", "mute"), ("soloed", "solo")):
+        if state[part]:
+            studio.run(command)
+    studio.run("level", "-3")
+    studio.run("locate", "4")
+    tall = layout_read(name)["tall"]
+    while studio.state()["tall"] != tall:
+        studio.run("zoom-in-tracks" if studio.state()["tall"] < tall else "zoom-out-tracks")
+    # the zoom of these checks is not that of the whole song
+    studio.run("zoom-full")
+    studio.run("music-pointer", "to", "track", "2", "--speed", "0")
+    studio.run("zoom-in")
+
+
+def played(studio, name):
+    """Space starts and stops the song, and the line of the song goes on between."""
+    begun(studio, name)
+    studio.key("Space")
+    first = studio.until("rolls", 1)["place"]
+    time.sleep(0.4)
+    went = studio.state()["place"] - first
+    studio.key("Space")
+    studio.until("rolls", 0)
+    return "" if SECOND // 5 < went < SECOND * 2 else "the song went on by %d frames in 0.4 s" % went
+
+
+def mixed(studio, name):
+    """A strip of the mixer by the pointer: the mute, the solo, the fader and the pan, and a click back to 0 dB."""
+    begun(studio, name)
+    studio.click("mute", "2")
+    studio.click("solo", "2")
+    state = studio.state()
+    if (state["muted"], state["soloed"]) != (1, 1):
+        return "the switches are %d and %d" % (state["muted"], state["soloed"])
+    studio.run("music-pointer", "to", "fader", "2")
+    studio.run("music-pointer", "press")
+    studio.run("music-pointer", "to", "pan", "2", "--speed", "0")
+    studio.run("music-pointer", "release")
+    most = layout_read(name)["most"]
+    if studio.state()["level"] not in (most, most - 1, most + 1):
+        return "the top of the fader is %d" % studio.state()["level"]
+    studio.run("music-pointer", "to", "fader", "2")
+    studio.run("music-pointer", "click")
+    studio.run("music-pointer", "click")
+    return "" if studio.state()["level"] == 0 else "a second click leaves %d" % studio.state()["level"]
+
+
+def pianoed(studio, name):
+    """The keyboard over the studio: its keys by the pointer, and by the keys of the computer that the layout names."""
+    begun(studio, name)
+    studio.click("strip", "show-keyboard")
+    state = studio.until("keyed", 2)
+    studio.run("music-pointer", "to", "key", "60")
+    studio.run("music-pointer", "press")
+    if studio.state()["down"] != 1:
+        return "a press holds %d keys" % studio.state()["down"]
+    studio.run("music-pointer", "release")
+    after = studio.state()
+    if (after["down"], after["struck"]) != (0, state["struck"] + 1):
+        return "a press struck %d keys" % (after["struck"] - state["struck"])
+    plays = layout_read(name)["plays"]
+    if harness_cli.host_target()[0].endswith("linux-gnu"):
+        import harness_x11
+        handle = harness_x11.windows_of(studio.process.pid)
+        for key in plays:
+            harness_x11.keys_sent(handle[0], [key])
+        ends = time.monotonic() + 3
+        while studio.state()["struck"] < after["struck"] + len(plays) and time.monotonic() < ends:
+            time.sleep(0.02)
+        last = studio.state()
+        if (last["struck"] - after["struck"], last["down"]) != (len(plays), 0):
+            return "%d keys struck %d, and %d stay" % (len(plays), last["struck"] - after["struck"], last["down"])
+        # no command had one of those keys
+        if any(last[part] != after[part] for part in ("zoom", "tall", "muted", "soloed", "channel", "follows")):
+            return "a key that plays did a command too"
+    studio.click("tool", "octave-up")
+    studio.click("tool", "octave-down")
+    studio.click("tool", "show-keyboard")
+    return "" if studio.state()["keyboard"] == 0 else "the keyboard does not close"
+
+
+def menued(studio, name):
+    """A row of a menu in a menu, or of a menu, by the pointer: the track heights and the mixer."""
+    begun(studio, name)
+    first = studio.state()
+    studio.item(name, "zoom-in-tracks")
+    studio.item(name, "show-mixer")
+    state = studio.state()
+    if state["tall"] <= first["tall"]:
+        return "the tracks stay %d high" % state["tall"]
+    return "" if state["mixer"] == 0 else "the mixer stays"
+
+
+def buttoned(studio, name):
+    """Each button of the toolbar and of the transport has its place, and Start and Stop do theirs."""
+    begun(studio, name)
+    layout = layout_read(name)
+    for button in layout["toolbar"] + layout["transport"]:
+        if button["command"]:
+            studio.run("music-pointer", "to", "tool", button["command"])
+    studio.click("tool", "play")
+    studio.until("rolls", 1)
+    studio.click("tool", "stop")
+    studio.until("rolls", 0)
+    return ""
+
+
+def kept(name):
+    """The settings have the layout `name` of the last press, for the next window."""
+    home = os.path.join(WORK, "home", "state.json")
+    with open(home, encoding="utf-8") as state:
+        saved = json.load(state)
+    return "" if saved.get("music." + name) is True else "the settings have %s" % saved
+
+
+def checks_ran(checks):
+    failed = 0
+    for what, check in checks:
+        try:
+            why = check()
+        except (OSError, ValueError) as error:
+            why = str(error)
+        failed += why != ""
+        print("%s  %s%s" % ("FAIL" if why else "pass", what, ": " + why if why else ""), flush=True)
+    return failed
+
+
+def window_checked(program, names):
+    """Each check gives a line, and the last line has the count of all. `names` are the layouts to open, or none for each"""
+    checks = [("the layout %s names what the studio has" % name, lambda name=name: layout_whole(name)) for name in LAYOUTS]
+    failed, count = checks_ran(checks), len(checks)
+    if os.name == "posix" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        print("no display here, and thus no check of the window", flush=True)
+    else:
+        project = songs_written()
+        studio = Studio(program, project)
+        try:
+            for name in names or LAYOUTS:
+                studio.laid(name)
+                checks = [("%s: %s" % (name, what), lambda check=check, name=name: check(studio, name)) for what, check in (
+                    ("each key does its command", keys_checked), ("Space plays and stops", played),
+                    ("the menus do their commands", menued), ("the buttons do their commands", buttoned),
+                    ("the mixer follows the pointer", mixed), ("the keyboard plays", pianoed))]
+                failed, count = failed + checks_ran(checks), count + len(checks)
+            checks = [("the layout stays in the settings", lambda: kept((names or LAYOUTS)[-1]))]
+            failed, count = failed + checks_ran(checks), count + 1
+            # the floating keyboard is open while the window closes
+            studio.run("show-keyboard")
+            studio.until("keyboard", 1)
+        finally:
+            studio.closed()
+        ended = studio.process.returncode
+        print("%s  the window closes with the exit %s" % ("FAIL" if ended else "pass", ended), flush=True)
+        failed, count = failed + (ended != 0), count + 1
+        if sys.platform == "linux":
+            checks = [("a sound server that ends leaves no key down", lambda: lost_checked(program, project))]
+            failed, count = failed + checks_ran(checks), count + 1
+    print("%d checks, %d failed" % (count, failed), flush=True)
+    return 1 if failed else 0

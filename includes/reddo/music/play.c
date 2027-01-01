@@ -43,13 +43,61 @@ embed_u32 play_begun(MusicPlay *play, MusicProject *project, MidiDevice *midi)
         (play->cells != EMBED_NULL) &&
         EMBED_CALL(anularis.init, AnularisCfg, .ring = &play->ring, .buf = play->cells,
                    .capacity = segments * play->frames * PLAY_FRAME_BYTES, .segment_count = segments);
-    play->answer = ready ? project_started(project) : PROJECT_NO_CELL;
+    const embed_bool turns = EMBED_CALL(anularis.init, AnularisCfg, .ring = &play->turns, .buf = (embed_u8 *)play->turn,
+                                        .capacity = EMBED_SIZEOF(play->turn), .segment_count = PLAY_TURNS);
+    play->answer = (ready && turns) ? project_started(project) : PROJECT_NO_CELL;
     return play->answer;
 }
 
-// the messages that arrived into the live instruments of the project
+int play_turned(MusicPlay *play, const PlayTurn *turn)
+{
+    embed_word place = 0u;
+    if (!EMBED_CALL(anularis.seg_next, AnularisCfg, .ring = &play->turns, .out_index = &place))
+    {
+        return 0;
+    }
+    play->turn[place] = *turn;
+    EMBED_CALL(anularis.seg_publish, AnularisCfg, .ring = &play->turns);
+    return 1;
+}
+
+void play_turn_put(MusicProject *project, const PlayTurn *turn)
+{
+    if (turn->what == PLAY_TURN_KEY)
+    {
+        // a status and a data byte are below 256
+        const MidiMessage message = {
+            .status = (embed_u8)turn->channel, .first = (embed_u8)turn->value, .second = (embed_u8)turn->second};
+        project_message(project, &message);
+        return;
+    }
+    MixChannel *const channel = &project->mix.channel[turn->channel];
+    switch (turn->what)
+    {
+    case PLAY_TURN_LEVEL:
+        channel->level = turn->value;
+        break;
+    case PLAY_TURN_PAN:
+        channel->pan = turn->value;
+        break;
+    case PLAY_TURN_MUTE:
+        channel->muted = (embed_u32)turn->value;
+        break;
+    default:
+        channel->soloed = (embed_u32)turn->value;
+        break;
+    }
+}
+
+// the turns and the messages that arrived into the project
 static void messages_taken(MusicPlay *play)
 {
+    embed_word place = 0u;
+    while (EMBED_CALL(anularis.seg_front, AnularisCfg, .ring = &play->turns, .out_index = &place))
+    {
+        play_turn_put(play->project, &play->turn[place]);
+        EMBED_CALL(anularis.seg_release, AnularisCfg, .ring = &play->turns);
+    }
     MidiMessage message;
     while ((play->midi != EMBED_NULL) && midi_device_taken(play->midi, &message))
     {
@@ -79,6 +127,7 @@ void play_filled(MusicPlay *play)
         // a segment starts at a multiple of its size in a cell of the pool, and thus a sample fits there
         embed_i32 *const frames =
             (embed_i32 *)(void *)EMBED_CALL(anularis.seg_at, AnularisCfg, .ring = &play->ring, .index = segment);
+        messages_taken(play);
         int last = !project_taken(play, frames, play->frames);
         if (!last)
         {

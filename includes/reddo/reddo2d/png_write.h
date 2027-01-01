@@ -14,8 +14,10 @@
 
 typedef struct Reddo2dPngCfg Reddo2dPngCfg;
 
-// the most pixels of a side of a page that the write takes
-#define REDDO2D_PNG_SIDE PNG_WRITE_SIDE
+// The most pixels of a side of a page. The writer takes longer ones. But the files of moving images count the bytes of
+// a frame in 32 bits, and a square of this side fits there
+#define REDDO2D_PNG_SIDE 16384u
+_Static_assert(REDDO2D_PNG_SIDE <= PNG_WRITE_SIDE, "the writer takes each side of a page");
 
 // The bytes that the file of a raster of `width` by `height` takes at most. It is 0 where a side is 0 or past
 // REDDO2D_PNG_SIDE

@@ -1,0 +1,760 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// studio_command.c: the commands of the window (studio.h), one table with a row for each. A command that names no
+// channel acts on the channel chosen. `music-pointer` and `music-input` are for the door. They drive the pointer by the
+// words of pointer_words.h, and they take the lines of a macro (input_lines.h)
+#include "studio.h"
+
+#include "../../includes/reddo/music/music_files.h"
+#include "../../includes/reddo/music/render.h"
+#include "../../includes/reddo/window/driven.h"
+#include "../../includes/reddo/window/shell_float.h"
+#include "base/job_ring/job_workers.h"
+#include "base/system_calls/system_calls.h"
+#include "cellularum_laboro/cellularum_laboro.h"
+#include "memoria_operor/memoria_operor.h"
+#include "program/machine/reach.h"
+#include "window/pointer_words.h"
+#include "window/side_menu.h"
+#include "window/window_hands.h"
+
+// what the commands of one function do
+#define PLAY_TURNS_OVER 0u
+#define PLAY_STARTS 1u
+#define PLAY_STOPS 2u
+#define PLAY_PAUSES 3u
+#define GO_START 0u
+#define GO_END 1u
+#define GO_BACK 2u
+#define GO_ON 3u
+#define ZOOM_IN 0u
+#define ZOOM_OUT 1u
+#define ZOOM_FULL 2u
+#define ZOOM_TALL 3u
+#define ZOOM_LOW 4u
+#define SHOW_MIXER 0u
+#define SHOW_TRANSPORT 1u
+#define SHOW_PIANO 2u
+#define SHOW_FOLLOW 3u
+
+// a step of Rewind and of Fast Forward in quarter notes, and the steps of a fader and of the heights of the tracks
+#define GO_QUARTERS 4u
+#define LEVEL_STEP 100
+#define TALL_STEP 8
+#define TALL_LEAST 20
+#define TALL_MOST 240
+#define LEVEL_LEAST (-14400)
+// the most frames in a pixel, which show an hour in the width of a window
+#define ZOOM_MOST (1ULL << 18u)
+
+// the places of the ring of the picker, as a shift
+#define PICK_JOBS_SHIFT 2u
+
+static Studio s_studio;
+
+Studio *studio(void)
+{
+    return &s_studio;
+}
+
+static int name_is(const char *name, const char *other)
+{
+    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = name, .other = other, .cap = LABEL_MAX_LEN) != 0;
+}
+
+// a command that runs: its words, and what its row has for it
+typedef struct
+{
+    const char *const *words;
+    unsigned int count;
+    unsigned int what;
+    int asking;
+} CommandRun;
+
+static int refused(const char *id, const char *text)
+{
+    reddo_shell_said(id, text, 1);
+    return 0;
+}
+
+// the answer `answer` of the session, with its refusal on the status bar
+static int answered(embed_u32 answer)
+{
+    static const char *const s_refusals[RENDER_ANSWERS] = {
+        "",
+        "music.render.unread",
+        "music.render.line",
+        "music.render.no-cell",
+        "music.render.song",
+        "music.render.sounds",
+        "music.render.recording",
+        "music.render.rate",
+        "music.render.circle",
+        "music.render.unwritten",
+        "music.render.no-output",
+        "music.render.output-lost",
+        "music.render.no-midi",
+        "music.render.no-port",
+    };
+    if (answer == PROJECT_READ)
+    {
+        return 1;
+    }
+    const MusicProject *const project = &s_studio.session.project;
+    char text[PATH_MAX_LEN + LABEL_MAX_LEN];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, (answer < RENDER_UNWRITTEN) ? project->refused : "");
+    if (project->line != 0u)
+    {
+        mmgr_line_ch(&line, ':');
+        mmgr_line_decimal(&line, project->line, 1u);
+    }
+    (void)mmgr_line_finish(&line);
+    return refused(s_refusals[answer], text);
+}
+
+// the number of the word `at` times `scale`, from `low` to `high`
+static int number_read(const CommandRun *run, unsigned int at, int low, int high, int scale, int *out)
+{
+    const char *const word = run->words[at];
+    embed_i32 value = 0;
+    // a word of a command is far below 2^32 bytes
+    const StatementWord text = {
+        word, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = word, .cap = LABEL_MAX_LEN)};
+    if (!music_number(text, low, high, scale, &value))
+    {
+        return refused("music.say.number", word);
+    }
+    *out = value;
+    return 1;
+}
+
+// the channel that the word `at` names, or the channel chosen where there is no such word
+static int channel_read(const CommandRun *run, unsigned int at, embed_u32 *out)
+{
+    int channel = (int)s_studio.channel;
+    if ((at < run->count) && !number_read(run, at, 0, (int)MIX_CHANNELS - 1, 1, &channel))
+    {
+        return 0;
+    }
+    // the number is at 0 or above
+    *out = (embed_u32)channel;
+    return ((*out == MIX_MASTER) || (studio_track_of(&s_studio, *out) != STUDIO_NONE)) ||
+           refused("music.say.channel", EMBED_NULL);
+}
+
+// ---- the project ----
+
+static void studio_emptied(void)
+{
+    // the instrument is still there, and it gets the end of each note
+    studio_keys_up(&s_studio, 1);
+    studio_tracks_ended(&s_studio);
+    s_studio.path[0] = '\0';
+    s_studio.channel = MIX_MASTER;
+    s_studio.from = 0ULL;
+    s_studio.down = 0;
+    s_studio.strips = 0u;
+    s_studio.end = 0ULL;
+}
+
+int studio_opened(const char *path)
+{
+    char own[PATH_MAX_LEN];
+    (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = own, .src = path, .cap = PATH_MAX_LEN);
+    studio_emptied();
+    if (!answered(session_read(&s_studio.session, own)))
+    {
+        return 0;
+    }
+    if (!studio_tracks_read(&s_studio))
+    {
+        session_ended(&s_studio.session);
+        studio_emptied();
+        return answered(PROJECT_NO_CELL);
+    }
+    (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_studio.path, .src = own, .cap = PATH_MAX_LEN);
+    s_studio.channel = (s_studio.tracks != 0u) ? s_studio.track[0].channel : MIX_MASTER;
+    s_studio.fits = 1;
+    studio_keys_given(&s_studio);
+    reddo_shell_said("music.say.opened", own, 0);
+    return 1;
+}
+
+// The picker of the system, which waits for a person. It runs on a worker, and the window goes on meanwhile. `state` is
+// PICK_WAITS, then the answer of the picker, and the window takes that before a frame
+#define PICK_NONE 0u
+#define PICK_WAITS 1u
+#define PICK_CHOSEN 2u
+#define PICK_LEFT 3u
+typedef struct
+{
+    char path[PATH_MAX_LEN];
+    embed_atomic_u32 state;
+} StudioPick;
+static StudioPick s_pick;
+
+static void pick_ran(void *context)
+{
+    StudioPick *const pick = (StudioPick *)context;
+    const int chosen = EMBED_CALL(path_capacity_internal.file_pick, PathCapacityCtx, .path_out = pick->path,
+                                  .capacity_bytes = EMBED_SIZEOF(pick->path), .type = PICK_FILE);
+    (void)EMBED_ATOMIC_EXCHANGE_32(&pick->state, chosen ? PICK_CHOSEN : PICK_LEFT);
+    reddo_shell_woken();
+}
+
+// a job of the ring is the pick itself
+static int job_ran(void *job)
+{
+    pick_ran(job);
+    return 1;
+}
+
+static EmbedTicketRingSlot s_pick_jobs[1u << PICK_JOBS_SHIFT];
+static JobWorkers s_pick_workers = JOB_WORKERS_INIT(job_ran, s_pick_jobs, PICK_JOBS_SHIFT);
+
+void studio_picked(void)
+{
+    const embed_u32 state = EMBED_ATOMIC_LOAD(&s_pick.state);
+    if ((state == PICK_CHOSEN) || (state == PICK_LEFT))
+    {
+        (void)EMBED_ATOMIC_EXCHANGE_32(&s_pick.state, PICK_NONE);
+        (void)((state == PICK_CHOSEN) && studio_opened(s_pick.path));
+    }
+}
+
+static int opened(const CommandRun *run)
+{
+    if (run->count != 0u)
+    {
+        return studio_opened(run->words[0]);
+    }
+    if (!run->asking)
+    {
+        return refused("music.say.words", "open");
+    }
+    if (EMBED_ATOMIC_LOAD(&s_pick.state) != PICK_NONE)
+    {
+        return 1;
+    }
+    if (job_workers_started(&s_pick_workers, 1u) == 0u)
+    {
+        return answered(PROJECT_NO_CELL);
+    }
+    (void)EMBED_ATOMIC_EXCHANGE_32(&s_pick.state, PICK_WAITS);
+    (void)job_workers_push(&s_pick_workers, &s_pick);
+    return 1;
+}
+
+static int closed(const CommandRun *run)
+{
+    (void)run;
+    session_ended(&s_studio.session);
+    studio_emptied();
+    return 1;
+}
+
+static int left(const CommandRun *run)
+{
+    (void)run;
+    reddo_shell_closed();
+    return 1;
+}
+
+// ---- the transport ----
+
+static int played(const CommandRun *run)
+{
+    MusicSession *const session = &s_studio.session;
+    if (session->read == 0u)
+    {
+        return refused("music.say.no-project", EMBED_NULL);
+    }
+    const embed_u32 rolls = (run->what == PLAY_STARTS) ? 1u : (run->what == PLAY_STOPS) ? 0u : (1u - session->rolls);
+    if ((rolls != 0u) && (session->rolls == 0u) && (session_place(session) >= s_studio.end))
+    {
+        (void)session_located(session, 0ULL);
+    }
+    return answered(session_rolled(session, rolls));
+}
+
+static int gone(const CommandRun *run)
+{
+    MusicSession *const session = &s_studio.session;
+    const embed_u64 step = (embed_u64)GO_QUARTERS * STUDIO_QUARTER;
+    const embed_u64 now = studio_quarters(&s_studio, session_place(session));
+    embed_u64 place = 0ULL;
+    if (run->what == GO_END)
+    {
+        place = s_studio.end;
+    }
+    else if (run->what == GO_BACK)
+    {
+        place = studio_frame(&s_studio, (now > step) ? (now - step) : 0ULL);
+    }
+    else if (run->what == GO_ON)
+    {
+        place = studio_frame(&s_studio, now + step);
+    }
+    s_studio.from = (run->what == GO_START) ? 0ULL : s_studio.from;
+    return answered(session_located(session, place));
+}
+
+// the place in seconds
+static int located(const CommandRun *run)
+{
+    int hundredths = 0;
+    // a day in 1/100 s is inside 32 bits
+    return number_read(run, 0u, 0, 8640000, 100, &hundredths) &&
+           answered(session_located(&s_studio.session, (embed_u64)hundredths * SYNTH_RATE / 100ULL));
+}
+
+// ---- the mixer ----
+
+static int chosen(const CommandRun *run)
+{
+    embed_u32 channel = 0u;
+    if (!channel_read(run, 0u, &channel))
+    {
+        return 0;
+    }
+    s_studio.channel = channel;
+    studio_keys_given(&s_studio);
+    return 1;
+}
+
+// the track before or after the track chosen
+static int stepped(const CommandRun *run)
+{
+    const unsigned int track = studio_track_of(&s_studio, s_studio.channel);
+    if (s_studio.tracks == 0u)
+    {
+        return 0;
+    }
+    const unsigned int last = s_studio.tracks - 1u;
+    const unsigned int before = ((track == STUDIO_NONE) || (track == 0u)) ? 0u : (track - 1u);
+    const unsigned int after = (track == STUDIO_NONE) ? 0u : ((track < last) ? (track + 1u) : last);
+    s_studio.channel = s_studio.track[(run->what != 0u) ? after : before].channel;
+    studio_keys_given(&s_studio);
+    return 1;
+}
+
+// the mute or the solo of a channel turned over
+static int switched(const CommandRun *run)
+{
+    embed_u32 channel = 0u;
+    if (!channel_read(run, 0u, &channel))
+    {
+        return 0;
+    }
+    const MixChannel *const own = &s_studio.session.channel[channel];
+    const embed_u32 on = (run->what == PLAY_TURN_MUTE) ? own->muted : own->soloed;
+    session_turned(&s_studio.session, run->what, channel, (on != 0u) ? 0 : 1);
+    return 1;
+}
+
+static int leveled(const CommandRun *run)
+{
+    embed_u32 channel = 0u;
+    int hundredths = 0;
+    if (!channel_read(run, 1u, &channel) || !number_read(run, 0u, LEVEL_LEAST, 1200, 100, &hundredths))
+    {
+        return 0;
+    }
+    session_turned(&s_studio.session, PLAY_TURN_LEVEL, channel, studio_level(hundredths));
+    return 1;
+}
+
+// the level of the channel chosen a step up or down
+static int nudged(const CommandRun *run)
+{
+    const int now = studio_level_read(s_studio.session.channel[s_studio.channel].level);
+    const int next = now + ((run->what != 0u) ? LEVEL_STEP : -LEVEL_STEP);
+    const int most = s_studio.layout.most;
+    session_turned(&s_studio.session, PLAY_TURN_LEVEL, s_studio.channel,
+                   studio_level((next > most) ? most : ((next < LEVEL_LEAST) ? LEVEL_LEAST : next)));
+    return 1;
+}
+
+static int panned(const CommandRun *run)
+{
+    embed_u32 channel = 0u;
+    int pan = 0;
+    if (!channel_read(run, 1u, &channel) ||
+        !number_read(run, 0u, -MIX_PAN_RIGHT, MIX_PAN_RIGHT, MIX_PAN_RIGHT / 100, &pan))
+    {
+        return 0;
+    }
+    session_turned(&s_studio.session, PLAY_TURN_PAN, channel, pan);
+    return 1;
+}
+
+// ---- the view ----
+
+void studio_zoomed(Studio *at, embed_u64 zoom, int x)
+{
+    const embed_u64 next = (zoom < 1ULL) ? 1ULL : ((zoom > ZOOM_MOST) ? ZOOM_MOST : zoom);
+    // the pixel is inside the events, and thus at 0 or above
+    const embed_u64 held = at->from + ((embed_u64)x * at->zoom);
+    const embed_u64 before = (embed_u64)x * next;
+    at->from = (held > before) ? (held - before) : 0ULL;
+    at->zoom = next;
+}
+
+static int zoomed(const CommandRun *run)
+{
+    Studio *const at = &s_studio;
+    const embed_u64 place = session_place(&at->session);
+    const int wide = at->places.events.width;
+    // the zoom goes around the line of the song where it shows, and else around the middle
+    const embed_u64 away = (place > at->from) ? ((place - at->from) / at->zoom) : 0ULL;
+    const int around = ((place >= at->from) && (away < (embed_u64)wide)) ? (int)away : (wide / 2);
+    const int tall = at->tall + ((run->what == ZOOM_TALL) ? TALL_STEP : -TALL_STEP);
+    switch (run->what)
+    {
+    case ZOOM_IN:
+        studio_zoomed(at, (at->zoom * 2ULL) / 3ULL, around);
+        break;
+    case ZOOM_OUT:
+        studio_zoomed(at, ((at->zoom * 3ULL) + 1ULL) / 2ULL, around);
+        break;
+    case ZOOM_FULL:
+        studio_fitted(at);
+        break;
+    default:
+        at->tall = (tall < TALL_LEAST) ? TALL_LEAST : ((tall > TALL_MOST) ? TALL_MOST : tall);
+        break;
+    }
+    return 1;
+}
+
+void studio_keys_given(Studio *at)
+{
+    const embed_u32 wanted = at->piano.shown ? at->channel : MIX_MASTER;
+    if (wanted != at->session.keyed)
+    {
+        // the keys go up on the instrument before
+        studio_keys_up(at, 1);
+        (void)answered(session_keyed(&at->session, wanted));
+    }
+    reddo_float_owed();
+}
+
+static int shown(const CommandRun *run)
+{
+    int *const parts[] = {&s_studio.mixer_shown, &s_studio.transport_shown, &s_studio.piano.shown, &s_studio.follows};
+    *parts[run->what] = !*parts[run->what];
+    if (run->what == SHOW_PIANO)
+    {
+        studio_piano_shown(&s_studio);
+    }
+    return 1;
+}
+
+// The layout changes before the next frame, as the command can come from a row of the menus that go
+static int laid(const CommandRun *run)
+{
+    s_studio.wanted = run->what;
+    return 1;
+}
+
+// ---- the keys ----
+
+// a key of the keyboard on the screen down or up, by its number
+static int struck(const CommandRun *run)
+{
+    int key = 0;
+    if (!number_read(run, 0u, 0, (int)STUDIO_KEYS - 1, 1, &key))
+    {
+        return 0;
+    }
+    if (s_studio.session.keyed == MIX_MASTER)
+    {
+        return refused("music.say.no-keys", EMBED_NULL);
+    }
+    // the number is at 0 or above
+    studio_struck(&s_studio, (embed_u32)key, (int)run->what);
+    return 1;
+}
+
+static int octaved(const CommandRun *run)
+{
+    const int next = s_studio.piano.octave + ((run->what != 0u) ? 1 : -1);
+    s_studio.piano.octave = (next < 0) ? 0 : ((next > 7) ? 7 : next);
+    reddo_float_owed();
+    return 1;
+}
+
+static int velocitied(const CommandRun *run)
+{
+    int velocity = 0;
+    if (!number_read(run, 0u, 1, 127, 1, &velocity))
+    {
+        return 0;
+    }
+    // the number is above 0
+    s_studio.piano.velocity = (embed_u32)velocity;
+    return 1;
+}
+
+// ---- the door ----
+
+// The middle of a control. An `item` of the menus and a `tool` of the strip or of a toolbar go by their command.
+// A part goes by its kind and its number
+static int control_found(const PointerDrive *drive, int *to_x, int *to_y)
+{
+    static const struct
+    {
+        const char *type;
+        unsigned int kind;
+    } s_kinds[] = {{"track", SPOT_TRACK}, {"mute", SPOT_MUTE}, {"solo", SPOT_SOLO},
+                   {"fader", SPOT_FADER}, {"pan", SPOT_PAN},   {"key", SPOT_KEY}};
+    ReddoShell *const shell = reddo_shell();
+    Rect rect = {0, 0, 0, 0};
+    int over_x = 0;
+    int over_y = 0;
+    if (name_is(drive->type, "item"))
+    {
+        if (!EMBED_CALL(window_menubar_item.item_rect, WindowMenubarItemCfg, .menubar = &shell->menubar,
+                        .command = drive->name, .scale = shell->frame.scale, .rect_out = &rect))
+        {
+            return 0;
+        }
+    }
+    else if (name_is(drive->type, "strip"))
+    {
+        unsigned int tool = 0u;
+        while ((tool < shell->hooks->tools_count) && !name_is(shell->hooks->tools[tool].command, drive->name))
+        {
+            tool += 1u;
+        }
+        if (tool == shell->hooks->tools_count)
+        {
+            return 0;
+        }
+        rect = EMBED_CALL(window_side_menu.button, SideMenuCfg, .side_menu_read = &shell->chrome.side_menu,
+                          .frame = &shell->frame, .at = tool);
+    }
+    else
+    {
+        const int named = name_is(drive->type, "tool");
+        unsigned int kind = 0u;
+        int number = 0;
+        while (!named && (kind < 6u) && !name_is(drive->type, s_kinds[kind].type))
+        {
+            kind += 1u;
+        }
+        if (!named && ((kind == 6u) || !pointer_words_number(drive->name, &number) || (number < 0)))
+        {
+            return 0;
+        }
+        // the keyboard is over the window of the studio, and its places go first
+        const int floats = reddo_float_place(&over_x, &over_y);
+        const StudioSpots *const lists[] = {&s_studio.piano.spots, &s_studio.spots};
+        const StudioSpot *found = EMBED_NULL;
+        for (unsigned int list = floats ? 0u : 1u; (list < 2u) && (found == EMBED_NULL); list += 1u)
+        {
+            over_x = (list == 0u) ? over_x : 0;
+            over_y = (list == 0u) ? over_y : 0;
+            for (unsigned int spot = lists[list]->count; (spot != 0u) && (found == EMBED_NULL); spot -= 1u)
+            {
+                const StudioSpot *const each = &lists[list]->spot[spot - 1u];
+                const int is = named ? ((each->kind == SPOT_COMMAND) && name_is(each->command, drive->name))
+                                     : ((each->kind == s_kinds[kind].kind) && (each->at == (unsigned int)number));
+                found = is ? each : EMBED_NULL;
+            }
+        }
+        if (found == EMBED_NULL)
+        {
+            return 0;
+        }
+        rect = found->rect;
+        // a black key covers the upper part of its neighbors
+        rect.y += (found->kind == SPOT_KEY) ? ((rect.height * 2) / 5) : 0;
+    }
+    *to_x = over_x + rect.x + (rect.width / 2);
+    *to_y = over_y + rect.y + (rect.height / 2);
+    return 1;
+}
+
+static int pointer_driven(const CommandRun *run)
+{
+    const ReddoShell *const shell = reddo_shell();
+    PointerDrive drive;
+    int to_x = 0;
+    int to_y = 0;
+    if (!pointer_words_read(&(PointerWordsCfg){.drive = &drive, .words = run->words, .count = run->count}) ||
+        (drive.hand != EMBED_NULL) || ((drive.verb == POINTER_DRIVE_TO) && !control_found(&drive, &to_x, &to_y)))
+    {
+        return 0;
+    }
+    EMBED_CALL(window_hands.verb, WindowHandsCfg, .hand = 0u, .pointed = &drive);
+    return (drive.verb == POINTER_DRIVE_OFF) ||
+           EMBED_CALL(window_hands.drive, WindowHandsCfg, .hand = 0u, .pointed = &drive, .x = shell->pointer.x,
+                      .y = shell->pointer.y, .to_x = to_x, .to_y = to_y);
+}
+
+static int input_driven(const CommandRun *run)
+{
+    return reddo_drive_lines(run->words, run->count);
+}
+
+// ---- what the studio is ----
+
+static void decimal_put(VerbaLinea *line, int number)
+{
+    mmgr_line_put(line, (number < 0) ? "-" : "");
+    mmgr_line_decimal(line, (unsigned int)((number < 0) ? -number : number), 1u);
+}
+
+// The state of the studio on the status bar, for a program at the door, as numbers in this order:
+//   - the layout and the channel.
+//   - whether the song goes on, and its place.
+//   - the first frame and the zoom of the view, and the parts on show.
+//   - the level, the pan, the mute and the solo of the channel.
+//   - the channel of the keys, and the count of the keys that are down.
+//   - the counts of the tracks and of the notes struck, and whether the view follows the song.
+static int told(const CommandRun *run)
+{
+    (void)run;
+    const MusicSession *const session = &s_studio.session;
+    const MixChannel *const own = &session->channel[s_studio.channel];
+    // the place of a song of some hours is inside 31 bits
+    const int state[] = {(int)s_studio.which,
+                         (int)s_studio.channel,
+                         (int)session->rolls,
+                         (int)session_place(session),
+                         (int)s_studio.from,
+                         (int)s_studio.zoom,
+                         s_studio.mixer_shown,
+                         s_studio.transport_shown,
+                         s_studio.piano.shown,
+                         s_studio.tall,
+                         studio_level_read(own->level),
+                         own->pan,
+                         (int)own->muted,
+                         (int)own->soloed,
+                         (int)session->keyed,
+                         (int)s_studio.piano.sounding,
+                         (int)s_studio.tracks,
+                         (int)s_studio.piano.struck,
+                         s_studio.follows};
+    VerbaLinea line = mmgr_line_over(s_studio.state, EMBED_SIZEOF(s_studio.state));
+    for (unsigned int each = 0u; each < (EMBED_SIZEOF(state) / EMBED_SIZEOF(state[0])); each += 1u)
+    {
+        mmgr_line_put(&line, (each != 0u) ? " " : "");
+        decimal_put(&line, state[each]);
+    }
+    (void)mmgr_line_finish(&line);
+    return REACH_HOLD;
+}
+
+// ---- the table ----
+
+// A command: its name, the words that it needs, whether it needs a project, what it runs, and what its function does
+typedef struct
+{
+    const char *name;
+    unsigned int least;
+    int project;
+    int (*run)(const CommandRun *run);
+    unsigned int what;
+} StudioCommand;
+
+static const StudioCommand s_commands[] = {
+    {"open", 0u, 0, opened, 0u},
+    {"close", 0u, 1, closed, 0u},
+    {"exit", 0u, 0, left, 0u},
+    {"play-stop", 0u, 1, played, PLAY_TURNS_OVER},
+    {"play-pause", 0u, 1, played, PLAY_PAUSES},
+    {"play", 0u, 1, played, PLAY_STARTS},
+    {"stop", 0u, 1, played, PLAY_STOPS},
+    {"go-to-start", 0u, 1, gone, GO_START},
+    {"go-to-end", 0u, 1, gone, GO_END},
+    {"rewind", 0u, 1, gone, GO_BACK},
+    {"fast-forward", 0u, 1, gone, GO_ON},
+    {"locate", 1u, 1, located, 0u},
+    {"select-track", 1u, 1, chosen, 0u},
+    {"previous-track", 0u, 1, stepped, 0u},
+    {"next-track", 0u, 1, stepped, 1u},
+    {"mute", 0u, 1, switched, PLAY_TURN_MUTE},
+    {"solo", 0u, 1, switched, PLAY_TURN_SOLO},
+    {"level", 1u, 1, leveled, 0u},
+    {"level-down", 0u, 1, nudged, 0u},
+    {"level-up", 0u, 1, nudged, 1u},
+    {"pan", 1u, 1, panned, 0u},
+    {"zoom-in", 0u, 1, zoomed, ZOOM_IN},
+    {"zoom-out", 0u, 1, zoomed, ZOOM_OUT},
+    {"zoom-full", 0u, 1, zoomed, ZOOM_FULL},
+    {"zoom-in-tracks", 0u, 1, zoomed, ZOOM_TALL},
+    {"zoom-out-tracks", 0u, 1, zoomed, ZOOM_LOW},
+    {"show-mixer", 0u, 0, shown, SHOW_MIXER},
+    {"show-transport", 0u, 0, shown, SHOW_TRANSPORT},
+    {"show-keyboard", 0u, 0, shown, SHOW_PIANO},
+    {"auto-scroll", 0u, 0, shown, SHOW_FOLLOW},
+    {"layout-cubase", 0u, 0, laid, STUDIO_CUBASE},
+    {"layout-nuendo", 0u, 0, laid, STUDIO_NUENDO},
+    {"layout-reaper", 0u, 0, laid, STUDIO_REAPER},
+    {"key-down", 1u, 1, struck, 1u},
+    {"key-up", 1u, 1, struck, 0u},
+    {"octave-down", 0u, 0, octaved, 0u},
+    {"octave-up", 0u, 0, octaved, 1u},
+    {"velocity", 1u, 0, velocitied, 0u},
+    {"state", 0u, 0, told, 0u},
+    {"music-pointer", 1u, 0, pointer_driven, 0u},
+    {"music-input", 1u, 0, input_driven, 0u},
+};
+#define COMMANDS ((unsigned int)(EMBED_SIZEOF(s_commands) / EMBED_SIZEOF(s_commands[0])))
+
+static const StudioCommand *command_of(const char *name)
+{
+    unsigned int at = 0u;
+    while ((at < COMMANDS) && !name_is(name, s_commands[at].name))
+    {
+        at += 1u;
+    }
+    return (at < COMMANDS) ? &s_commands[at] : EMBED_NULL;
+}
+
+int studio_command_off(const char *name)
+{
+    const StudioCommand *const command = command_of(name);
+    return (command == EMBED_NULL) || ((command->project != 0) && (s_studio.session.read == 0u));
+}
+
+int studio_command_lit(const char *name)
+{
+    const StudioCommand *const command = command_of(name);
+    if (command == EMBED_NULL)
+    {
+        return 0;
+    }
+    const MixChannel *const own = &s_studio.session.channel[s_studio.channel];
+    if (command->run == shown)
+    {
+        const int parts[] = {s_studio.mixer_shown, s_studio.transport_shown, s_studio.piano.shown, s_studio.follows};
+        return parts[command->what];
+    }
+    return ((command->run == laid) && (s_studio.which == command->what)) ||
+           ((command->run == played) && (command->what == PLAY_STARTS) && (s_studio.session.rolls != 0u)) ||
+           ((command->run == switched) && (((command->what == PLAY_TURN_MUTE) ? own->muted : own->soloed) != 0u));
+}
+
+int studio_command_ran(const char *name, const char *const *words, unsigned int count, int asking)
+{
+    const StudioCommand *const command = command_of(name);
+    if (command == EMBED_NULL)
+    {
+        return REACH_NONE;
+    }
+    if (studio_command_off(name))
+    {
+        return refused("music.say.no-project", EMBED_NULL);
+    }
+    if (count < command->least)
+    {
+        return refused(asking ? "music.say.asks" : "music.say.words", name);
+    }
+    const CommandRun run = {.words = words, .count = count, .what = command->what, .asking = asking};
+    return command->run(&run);
+}

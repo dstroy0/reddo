@@ -17,6 +17,48 @@ voice goes on and moves to the new key.
 The WAV file has 24 bits at 48000 Hz in stereo. The same song and the same sounds give the same bytes on each system. A
 song that is too loud for 24 bits comes down as a whole. After the last note, the file goes on until the sound is over.
 
+## The window
+
+`rpro --window project.txt` opens a project in a window, and `rpro --window` opens a window with no project.
+
+![The music studio with its tracks, its mixer and the keyboard in front](../images/music_studio.png)
+
+| Part | What it does |
+|---|---|
+| The menus | each command with its keys |
+| The strip at the left | the layouts at the top. At the bottom, the mixer, the keyboard and the transport, which each show and hide |
+| The tracks | a click selects a track. M mutes it, and S plays it alone |
+| The events | the notes of each instrument and the loudness of each recording. A click on the ruler goes there |
+| The mixer | a fader and a pan for each channel, and the master at the right |
+| The transport | the start, the stop and the play, with the place in bars and in seconds |
+
+The first three buttons of the strip are the layouts of Cubase, Nuendo and REAPER. A layout has the menus, the keys and
+the tools of that program in their own places. You can go to another layout while the song plays, and the next window
+opens with the last one. The layouts of Cubase and Nuendo are the same for now.
+
+| Command | Cubase and Nuendo | REAPER |
+|---|---|---|
+| Open | Ctrl+O | Ctrl+O |
+| Play and stop | Space | Space |
+| Play from the place | Enter | |
+| Play and pause | | Enter |
+| Go to the start | | W |
+| Mute, solo | M, S | |
+| The track before and after | Up, Down | Ctrl+Alt+Up, Ctrl+Alt+Down |
+| Zoom in and out | H, G | =, - |
+| Zoom to the whole song | Shift+F | Ctrl+PageDown |
+| The height of the tracks | Ctrl+Down, Ctrl+Up | PageUp, PageDown |
+| The mixer | F3 | Ctrl+M |
+| The keyboard | Alt+K | Alt+B |
+
+The keyboard is a small window in front of the studio. Drag its head to move it, off the studio too. It plays the
+instrument of the selected track, while the song plays or stands still. Press its keys with the mouse, or use the keys
+of the computer that it shows. The two arrows in its head go to another octave. A MIDI keyboard plays the same
+instrument while this window is open.
+
+The window does not change a project yet, and it does not record. The turns of the mixer last until you open another
+project.
+
 ## A project
 
 A project is a text with the channels of a mixer. A channel plays a MIDI file, a recording or an effect, or it is a group

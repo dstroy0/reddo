@@ -472,6 +472,44 @@ void project_arrived(MusicProject *project)
     }
 }
 
+embed_u32 project_located(MusicProject *project, embed_u64 frame)
+{
+    for (embed_u32 at = 1u; at < project->mix.channels; at += 1u)
+    {
+        if (project->track[at] != EMBED_NULL)
+        {
+            track_located(project->track[at], frame);
+        }
+    }
+    return project_ready(project);
+}
+
+void project_rested(MusicProject *project, embed_u32 rests)
+{
+    for (embed_u32 at = 1u; at < project->mix.channels; at += 1u)
+    {
+        if (project->track[at] != EMBED_NULL)
+        {
+            project->track[at]->rests = rests;
+        }
+    }
+}
+
+void project_keyed(MusicProject *project, embed_u32 channel)
+{
+    project->live = 0u;
+    for (embed_u32 at = 1u; at < project->mix.channels; at += 1u)
+    {
+        if (project->kind[at] == TRACK_INSTRUMENT)
+        {
+            // an instrument with no song is a live one of the project
+            const int keyed = (at == channel) || (project->track[at]->text == EMBED_NULL);
+            track_keyed(project->track[at], keyed ? 1u : 0u);
+            project->live += keyed ? 1u : 0u;
+        }
+    }
+}
+
 embed_u32 project_started(MusicProject *project)
 {
     embed_i32 *const away = (embed_i32 *)g_platform_guard->temporary_buf_alloc(

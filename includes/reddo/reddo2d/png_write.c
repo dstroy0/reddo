@@ -4,8 +4,18 @@
 // reddo2d
 #include "png_write.h"
 
+// whether both sides are inside REDDO2D_PNG_SIDE, as the writer takes longer ones
+static int sides_fit(const Reddo2dPngCfg *args)
+{
+    return (args->width <= REDDO2D_PNG_SIDE) && (args->height <= REDDO2D_PNG_SIDE);
+}
+
 unsigned long long reddo2d_png_bound(const Reddo2dPngCfg *args)
 {
+    if (!sides_fit(args))
+    {
+        return 0ULL;
+    }
     return EMBED_CALL(formats_png_write.bound, PngWriteCfg, .width = args->width, .height = args->height);
 }
 
@@ -15,6 +25,10 @@ unsigned int reddo2d_png_written(const Reddo2dPngCfg *args)
                                               [PNG_WRITE_RANGE] = REDDO2D_RANGE,
                                               [PNG_WRITE_LARGE] = REDDO2D_TOO_LARGE,
                                               [PNG_WRITE_NO_CELL] = REDDO2D_NO_CELL};
+    if (!sides_fit(args))
+    {
+        return REDDO2D_RANGE;
+    }
     return s_answers[EMBED_CALL(formats_png_write.written, PngWriteCfg, .width = args->width, .height = args->height,
                                 .raster = args->raster, .out = args->out, .room = args->room,
                                 .size_out = args->size_out, .level = args->level) %

@@ -40,11 +40,13 @@
 
 // A track, and the next frame `at` that it plays. An instrument has its song with the text of it, the next event, and
 // its module. `piece` has the last block of the module, whose frames from `piece_from` up to `piece_count` did not play
-// yet. `other_port` counts the events of a port past the first. `live` is 1 for an instrument with no song, whose
-// messages come from a MIDI port.
+// yet. `other_port` counts the events of a port past the first. `live` is 1 for an instrument that takes the messages
+// of a MIDI port. Such an instrument can have a song too.
+//
+// `rests` is 1 for a track whose song stays at its place. The sounds that began still go on, and new keys sound
 //
 // An audio track has its recording, which starts at the frame `start`. An effect has a module, whose voices do not
-// play. A compressor has its settings and its gain
+// play, and `macro` is its setting. A compressor has its settings and its gain
 typedef struct
 {
     embed_u32 kind;
@@ -56,6 +58,8 @@ typedef struct
     embed_u32 event;
     embed_u32 other_port;
     embed_u32 live;
+    embed_u32 rests;
+    embed_u32 macro;
     embed_i32 piece[SYNTH_BLOCK * SYNTH_SIDES];
     embed_u32 piece_from;
     embed_u32 piece_count;
@@ -78,6 +82,12 @@ void track_message(MusicTrack *track, const MidiMessage *message);
 embed_u32 track_audio(MusicTrack *track, const char *path, embed_u64 start);
 // the effect `kind`, TRACK_REVERB or TRACK_CHORUS, with the setting `macro` of the manual, from 0 to 7
 embed_u32 track_effect(MusicTrack *track, embed_u32 kind, embed_u32 macro);
+// The instrument `track` made to take the messages of a MIDI port, where `live` is 1, or its song alone. Then
+// the read of the recordings of its programs goes ahead (project_arrived)
+void track_keyed(MusicTrack *track, embed_u32 live);
+// `track` at the frame `frame` of the song, and silent. Its module gets each message before that frame but the notes.
+// Thus it has the sounds and the controllers that the song has there. A note that began before it does not sound
+void track_located(MusicTrack *track, embed_u64 frame);
 // the work of the track `context`, as a MixWork
 int track_played(void *context, embed_i64 *const side[MIX_INPUTS], embed_u32 count, int sounds);
 // the frame of the song after the last one of `track`, with no sound that goes on after its last event

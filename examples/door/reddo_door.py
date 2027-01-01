@@ -28,9 +28,14 @@ def windows():
     names = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
     found = []
     for name in names:
-        if name.endswith(".window"):
-            with open(os.path.join(folder, name), "rb") as handle:
-                found.append([field.decode() for field in handle.read().split(b"\0")[:4]])
+        # a name with a dot at its start is a file that a window still writes
+        if name.endswith(".window") and not name.startswith("."):
+            try:
+                with open(os.path.join(folder, name), "rb") as handle:
+                    found.append([field.decode() for field in handle.read().split(b"\0")[:4]])
+            except FileNotFoundError:
+                # the window closed between the list and the read
+                continue
     return found
 
 

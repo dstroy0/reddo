@@ -292,7 +292,10 @@ static void linux_audio_run(void *context)
         linux_audio_served(device, &server);
         return;
     }
-    descriptor = (descriptor < 0) ? linux_audio_opened(&device->bits) : descriptor;
+    // A stop ends the talk with the server too, and that is no reason for a card. The server has the card for some
+    // seconds after its last sound, and the open would wait for it
+    const int stopped = EMBED_ATOMIC_LOAD(&device->stopped) != 0u;
+    descriptor = ((descriptor < 0) && !stopped) ? linux_audio_opened(&device->bits) : descriptor;
     if (descriptor < 0)
     {
         return;

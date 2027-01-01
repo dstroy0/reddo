@@ -10,8 +10,10 @@
 // the bytes of a MIDI file at most
 #define SONG_MOST (256ULL << 20u)
 #define FINER (1LL << MIX_FINER_BITS)
-// the message of a program change, with no channel
+// the message of a program change and those of a note, with no channel
 #define MIDI_PROGRAM 0xc0u
+#define MIDI_NOTE_OFF 0x80u
+#define MIDI_NOTE_ON 0x90u
 
 // a module for `track`, new and with the sounds of `set`
 static embed_u32 module_made(MusicTrack *track, ToneSet *set)
@@ -119,14 +121,20 @@ embed_u32 track_audio(MusicTrack *track, const char *path, embed_u64 start)
     return (track->sample.rate == SYNTH_RATE) ? PROJECT_READ : PROJECT_RATE;
 }
 
+// the setting of the effect `track` into its module
+static void macro_put(MusicTrack *track)
+{
+    (void)canvas_put(&track->synth->canvas, CANVAS_PAGE_PATCH,
+                     (track->kind == TRACK_REVERB) ? CANVAS_REVERB_MACRO : CANVAS_CHORUS_MACRO, track->macro);
+}
+
 embed_u32 track_effect(MusicTrack *track, embed_u32 kind, embed_u32 macro)
 {
-    *track = (MusicTrack){.kind = kind};
+    *track = (MusicTrack){.kind = kind, .macro = macro};
     const embed_u32 made = module_made(track, EMBED_NULL);
     if (made == PROJECT_READ)
     {
-        (void)canvas_put(&track->synth->canvas, CANVAS_PAGE_PATCH,
-                         (kind == TRACK_REVERB) ? CANVAS_REVERB_MACRO : CANVAS_CHORUS_MACRO, macro);
+        macro_put(track);
     }
     return made;
 }
@@ -154,11 +162,67 @@ static void event_put(MusicTrack *track, const MidiEvent *event)
     }
 }
 
+void track_keyed(MusicTrack *track, embed_u32 live)
+{
+    track->live = live;
+    track->synth->live = live;
+    if (live != 0u)
+    {
+        programs_ahead(track);
+    }
+}
+
+void track_located(MusicTrack *track, embed_u64 frame)
+{
+    track->at = frame;
+    track->event = 0u;
+    track->other_port = 0u;
+    track->piece_from = 0u;
+    track->piece_count = 0u;
+    if (track->kind == TRACK_COMPRESSOR)
+    {
+        const Compressor old = track->compressor;
+        track->compressor =
+            (Compressor){.threshold = old.threshold, .ratio = old.ratio, .attack = old.attack, .release = old.release};
+    }
+    if (track->synth == EMBED_NULL)
+    {
+        return;
+    }
+    const embed_u32 workers = track->synth->workers;
+    synth_begun(track->synth, track->synth->set);
+    track->synth->workers = workers;
+    if (track->kind != TRACK_INSTRUMENT)
+    {
+        macro_put(track);
+        return;
+    }
+    const MidiSong *const song = &track->song;
+    while ((track->event < song->count) && (song->events[track->event].time < frame))
+    {
+        const MidiEvent *const event = &song->events[track->event];
+        const embed_u32 kind = event->status & 0xf0u;
+        if ((kind != MIDI_NOTE_OFF) && (kind != MIDI_NOTE_ON))
+        {
+            event_put(track, event);
+        }
+        track->event += 1u;
+    }
+    track_keyed(track, track->live);
+}
+
 // The next block of the module of `track`. It stops at the next event and at the end of the song, and thus each block
 // has the place that the song gives it
 static void piece_made(MusicTrack *track)
 {
     const MidiSong *const song = &track->song;
+    if (track->rests != 0u)
+    {
+        track->piece_from = 0u;
+        track->piece_count = SYNTH_BLOCK;
+        synth_played(track->synth, track->piece, SYNTH_BLOCK);
+        return;
+    }
     while ((track->event < song->count) && (song->events[track->event].time <= track->at))
     {
         event_put(track, &song->events[track->event]);
@@ -204,6 +268,10 @@ static int instrument_played(MusicTrack *track, embed_i64 *const side[SYNTH_SIDE
 // the frames of the recording that are in the next `count` ones, onto the two sides
 static int audio_played(MusicTrack *track, embed_i64 *const side[SYNTH_SIDES], embed_u32 count)
 {
+    if (track->rests != 0u)
+    {
+        return 0;
+    }
     const ToneSample *const sample = &track->sample;
     const embed_u64 end = track_end(track);
     const embed_u64 stop = ((track->at + count) < end) ? (track->at + count) : end;
