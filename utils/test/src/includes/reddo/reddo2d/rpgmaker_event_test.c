@@ -95,7 +95,7 @@ static unsigned int game_of(void)
     Reddo2dGameCounts counts;
     text_begun(&s_whole);
     mmgr_line_put(&s_whole.line, head);
-    EMBED_CALL(reddo2d_rpgmaker_event.globals_put, Reddo2dRpgmakerEventCfg, .map = 1u, .used = &s_used,
+    EMBED_CALL(reddo2d_rpgmaker_event.globals_put, Reddo2dRpgmakerEventCfg, .map = 1u, .party = "1 2", .used = &s_used,
                .text_out = &s_whole);
     mmgr_line_put(&s_whole.line, bytes_of(&s_lines));
     mmgr_line_put(&s_whole.line, "instance player 0 0\ninstance m1.e1 16 0\nkey.Z.pressed player.interact\n"
@@ -388,6 +388,24 @@ static void party_checked(void)
     check_that(s_used.errs == 0u, "the gold and the things lose nothing");
 }
 
+static void members_checked(void)
+{
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("129", "4,0,false") CHECK_COMMAND("129", "4,0,false") CHECK_COMMAND(
+                   "122", "1,1,0,3,7,1") CHECK_COMMAND("129", "1,1,false") CHECK_COMMAND("122", "2,2,0,3,7,1")
+                                    CHECK_COMMAND("111", "4,4,0") CHECK_COMMAND("122", "3,3,0,0,1")
+                                        CHECK_COMMAND("412", "") CHECK_COMMAND("111", "4,1,0")
+                                            CHECK_COMMAND("122", "4,4,0,0,1") CHECK_COMMAND("412", ""))),
+               "a map with a party is a game");
+    pressed("Right");
+    stepped(40u);
+    pressed("Z");
+    stepped(4u);
+    check_that((global_of("v1") == 3) && (global_of("v2") == 2),
+               "the party has each actor once, and a remove takes one out");
+    check_that((global_of("v3") == 1) && (global_of("v4") == 0), "a branch asks whether an actor is in the party");
+    check_that(s_used.errs == 0u, "the party loses nothing");
+}
+
 static void timer_checked(void)
 {
     check_that(plays(CHECK_DONE(CHECK_COMMAND("124", "0,1") CHECK_COMMAND("111", "3,1,0") CHECK_COMMAND(
@@ -439,6 +457,8 @@ static void notes_checked(void)
 
 // the word of the money of the project, which comes after `currency=` as a word of the check
 static const char *s_currency;
+// the actors of the party at the start, which come after `party=` as a word of the check
+static const char *s_party;
 // the bytes of a file of a project at most
 #define CHECK_FILE (1u << 24u)
 static char s_file[CHECK_FILE];
@@ -513,8 +533,8 @@ static void file_checked(const char *commons, const char *path)
         mmgr_line_put(&s_whole.line, " a.map\n");
     }
     mmgr_line_put(&s_whole.line, s_heads[1]);
-    EMBED_CALL(reddo2d_rpgmaker_event.globals_put, Reddo2dRpgmakerEventCfg, .map = map, .used = &s_used,
-               .text_out = &s_whole);
+    EMBED_CALL(reddo2d_rpgmaker_event.globals_put, Reddo2dRpgmakerEventCfg, .map = map, .party = s_party,
+               .used = &s_used, .text_out = &s_whole);
     mmgr_line_put(&s_whole.line, bytes_of(&s_lines));
     const char *const text = bytes_of(&s_whole);
     unsigned long long bytes = 0ULL;
@@ -561,11 +581,17 @@ int program_main(int word_count, char **words)
     if (word_count > 2)
     {
         static const char said[] = "currency=";
+        static const char members[] = "party=";
         for (int at = 2; at < word_count; at += 1)
         {
             if (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = words[at], .cap = 4096u, .other = said))
             {
                 s_currency = words[at] + sizeof(said) - 1u;
+                continue;
+            }
+            if (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = words[at], .cap = 4096u, .other = members))
+            {
+                s_party = words[at] + sizeof(members) - 1u;
                 continue;
             }
             file_checked(words[1], words[at]);
@@ -585,6 +611,7 @@ int program_main(int word_count, char **words)
     scripts_checked();
     calls_checked();
     party_checked();
+    members_checked();
     timer_checked();
     tiles_checked();
     notes_checked();

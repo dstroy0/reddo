@@ -23,9 +23,9 @@ NOTE = re.compile(r"code (\d+) has no line in a game yet: (.+)$", re.M)
 
 def converted(job):
     """One map through the program: its path, its state, its lines, its notes, and what the program said."""
-    program, commons, currency, path = job
+    program, commons, currency, party, path = job
     try:
-        done = subprocess.run([program, commons, "currency=" + currency, path], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+        done = subprocess.run([program, commons, "currency=" + currency, "party=" + party, path], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
     except subprocess.TimeoutExpired:
         return path, "no end after 60 seconds", 0, [], ""
     said = done.stdout.decode("utf-8", "replace").replace("\r", "")
@@ -49,13 +49,16 @@ def cmd_events(args):
         folders[:] = sorted(each for each in folders if each != ".git" and not each.startswith("_"))
         commons = os.path.join(base, "CommonEvents.json") if "CommonEvents.json" in names else "-"
         currency = ""
+        party = ""
         if "System.json" in names:
             with open(os.path.join(base, "System.json"), encoding="utf-8-sig") as handle:
-                currency = json.load(handle).get("currencyUnit", "")
+                system = json.load(handle)
+            currency = system.get("currencyUnit", "")
+            party = " ".join(str(actor) for actor in system.get("partyMembers", []))
         for name in sorted(names):
             path = os.path.join(base, name)
             if MAP.match(name) and args.only in path.replace("\\", "/") and os.path.getsize(path):
-                jobs.append((program, commons, currency, path))
+                jobs.append((program, commons, currency, party, path))
     with concurrent.futures.ThreadPoolExecutor(max_workers=harness_spine.JOBS) as pool:
         results = list(pool.map(converted, jobs))
     faults = [each for each in results if each[1]]

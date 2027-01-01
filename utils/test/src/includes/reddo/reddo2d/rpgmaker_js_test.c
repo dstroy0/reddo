@@ -121,6 +121,9 @@ static const struct
      "global.armor7.below(0)\n"
      "global.armor7.set(0)\nend\n",
      0u},
+    {"$gameParty.addActor(4)", "if global.party.not_contains(4)\nglobal.party.push(4)\nend\n", 0u},
+    {"$gameParty.removeActor(4)", "global.party.remove(4)\n", 0u},
+    {"$gameParty.size() > 1", "if global.party.length.above(1)\n", 1u},
     {"$gameTimer.start(600)", "global.timer.set(600)\nglobal.timer_runs.set(1)\n", 0u},
     {"$gameTimer.stop()", "global.timer_runs.set(0)\n", 0u},
     {"$gameTimer.isWorking()", "if global.timer_runs.equal(1)\n", 1u},

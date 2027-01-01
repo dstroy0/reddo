@@ -795,6 +795,7 @@ static void line_put(RpgEvents *events, const Reddo2dRuleRecord *record, Stateme
         // the variables of the gold and of the timer are in the game where a line has them
         events->args->used->gold |= statement_word_is(word, "gold") ? 1u : 0u;
         events->args->used->timer |= statement_word_is(word, "timer") ? 1u : 0u;
+        events->args->used->party |= statement_word_is(word, "party") ? 1u : 0u;
         const Reddo2dRule *const row = row_found(events, record, word);
         if ((row != EMBED_NULL) && (row->until != 0u))
         {
@@ -1040,6 +1041,12 @@ void reddo2d_rpgmaker_globals_put(const Reddo2dRpgmakerEventCfg *args)
         bits_put(out, rpg_things[kind], used->things[kind], REDDO2D_RPGMAKER_NUMBERS);
     }
     mmgr_line_put(out, (used->gold != 0u) ? "global gold 0\n" : "");
+    if (used->party != 0u)
+    {
+        mmgr_line_put(out, "array party ");
+        mmgr_line_put(out, (args->party != EMBED_NULL) ? args->party : "");
+        mmgr_line_ch(out, '\n');
+    }
     // the timer goes down by one in each step while it runs, as in the script of MZ
     mmgr_line_put(out, (used->timer != 0u)
                            ? "global timer 0\nglobal timer_runs 0\n"

@@ -47,7 +47,7 @@ The manual says what a trigger is. The script alone says these things:
 | condition on a switch | 64, and 6 with a second one | a global variable | built |
 | condition on a variable | 12 | `at_least` of a global variable | built |
 | condition on an item | 0 | `global.item<n>` | built |
-| condition on an actor | 3 | the array of the party | open |
+| condition on an actor | 0 | `global.party.not_contains(<n>)` | built |
 | movement: Fixed, Random, Approach, Custom | 763, 5, 3, 7 | `move(random)`, `move(toward <object>)` and a cutscene with the route | built |
 | speed and frequency | each | `move_speed`, and `wait` between two walks | built |
 | walking, stepping, direction fix, through | each | `walk_animation`, `step_animation`, `direction_fix`, `solid` | built |
@@ -117,7 +117,7 @@ The count is that of the public files. A command with no count is in none of the
 |---|---|---|---|---|
 | Change Map Name Display, Tileset, Battle Background, Parallax, Get Location Info | 281 to 285 | 0 | the map of a room that changes | open |
 | Change Gold, Items, Weapons, Armors | 125 to 128 | 37, 51, 16, 24 | `global.gold`, `global.item<n>`, `global.weapon<n>` and `global.armor<n>` | built. Open for the equipment that goes with a weapon or an armor |
-| Change Party Member | 129 | 9 | the party is an array, and its members are pointers to the actors | open |
+| Change Party Member | 129 | 3 | `global.party`, an array with the numbers of the actors | built. Open for an actor that starts again |
 | Battle BGM, Victory ME, Save, Menu, Encounter, Formation, Window Color, Defeat ME, Vehicle BGM | 132 to 140 | 2 of Menu, 0 of the others | C7, and C4 for the color of a window | open |
 | Battle Processing, If Win, If Escape, If Lose | 301, 601 to 604 | 5, 2, 1, 2, 2 | C7 | open |
 | Shop Processing, Name Input Processing | 302, 303 | 0, 2 | C7 | open |
@@ -172,10 +172,10 @@ A game with no map has cells of 16 pixels. A check that plays an event with no m
 
 | Check | Result |
 | --- | --- |
-| `rpgmaker_event_test` | 45 checks, 0 failed |
-| `rpgmaker_js_test` | 77 checks, 0 failed |
+| `rpgmaker_event_test` | 49 checks, 0 failed |
+| `rpgmaker_js_test` | 80 checks, 0 failed |
 | `rules_test` | 46 checks, 0 failed |
-| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 26445 lines and 70 notes |
+| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 26468 lines and 61 notes |
 
 That command reads each map with the common events of its project. It does not play them. A note is a thing that the
 import loses, and thus each note is open work. The import is whole when it gives no note.
@@ -229,7 +229,7 @@ call after a `return`.
 Each script comes back byte for byte from its lines and its `.supp`, and the import checks that for each one. The 11 scripts
 of the public maps are statements alone. The statements do not run in a game.
 
-The script reference has 523 calls and values. A record of the ruleset is there for 40 of them:
+The script reference has 523 calls and values. A record of the ruleset is there for 43 of them:
 
 | Class | Rows | With a record |
 |---|---|---|
@@ -238,7 +238,7 @@ The script reference has 523 calls and values. A record of the ruleset is there 
 | `Game_CharacterBase`, `Game_Character`, `Game_Event`, `Game_Player`, `Game_Follower`, `Game_Vehicle` | 114 | 16 |
 | `Game_System`, `Game_Temp`, `Game_Timer`, `Game_Message`, `Game_SelfSwitches` | 83 | 5 |
 | `Game_Map` | 58 | 0 |
-| `Game_Party`, `Game_Actor`, `Game_BattlerBase`, `Game_Battler`, `Game_Unit` | 203 | 6 |
+| `Game_Party`, `Game_Actor`, `Game_BattlerBase`, `Game_Battler`, `Game_Unit` | 203 | 9 |
 | `Game_Enemy`, `Game_Troop` | 20 | 0 |
 
 The rest of the last two lines needs the actors and the battles of C7.
@@ -259,7 +259,7 @@ can give each call its action of a `.game`, as the rulesets of the formats give 
 | Part | What it does | Where its truth comes from | Status |
 |---|---|---|---|
 | the reader of a script | finds the calls of a script by the records of `rpgmaker_plugin_js.rrs`, and each other statement | the script reference | built, both ways |
-| the rules of the calls | give each call its action, as `$gameVariables.setValue(3, 5)` gives `global.v3.set(5)`, and the action its call | the 523 rows of the script reference, with what each call does in the script of MZ | 40 rows, both ways, with 47 records for a script and 18 for a question. The rest is open |
+| the rules of the calls | give each call its action, as `$gameVariables.setValue(3, 5)` gives `global.v3.set(5)`, and the action its call | the 523 rows of the script reference, with what each call does in the script of MZ | 43 rows, both ways, with 49 records for a script and 24 for a question. The rest is open |
 | the rules of the commands | give each event code its actions, with its parameters in their places | the 118 rows of the event codes | built for the lines above that are `built` |
 | a command of a plugin | a step `plugin` of a cutscene, with each of its parts | the plugin specifications, and the codes 356 and 357 of the script reference | built. Open for the code 657, the lines of the arguments that the editor shows |
 | `rpgmaker_plugin_js.rrs` | the head of a plugin with its parameters, the tags of a note, and the commands as JavaScript, both ways | the plugin specifications | open |

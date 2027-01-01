@@ -45,9 +45,9 @@ typedef struct
     char name[REDDO2D_CHAIN_BYTES];
 } Reddo2dRpgmakerAsset;
 
-// What the lines of a project name. `things` has a bit for each item, each weapon and each armor. `gold` and `timer`
-// are 1 where a line has them. It has a bit for each switch and each variable, and one for each self switch of the
-// events of the map. `marks` are the lines that the ruleset gave, and `errs` the things that it has no line for
+// What the lines of a project name. `things` has a bit for each item, each weapon and each armor. `gold`, `timer` and
+// `party` are 1 where a line has them. It has a bit for each switch and each variable, and one for each self switch of
+// the events of the map. `marks` are the lines that the ruleset gave, and `errs` the things that it has no line for
 typedef struct
 {
     embed_u32 switches[REDDO2D_RPGMAKER_WORDS(REDDO2D_RPGMAKER_NUMBERS)];
@@ -56,6 +56,7 @@ typedef struct
     embed_u32 things[REDDO2D_RPGMAKER_THINGS][REDDO2D_RPGMAKER_WORDS(REDDO2D_RPGMAKER_NUMBERS)];
     unsigned int gold;
     unsigned int timer;
+    unsigned int party;
     Reddo2dRpgmakerAsset assets[REDDO2D_RPGMAKER_ASSETS];
     unsigned int assets_count;
     unsigned int marks;
@@ -71,7 +72,8 @@ unsigned int reddo2d_rpgmaker_events_converted(const Reddo2dRpgmakerEventCfg *ar
 // The common events of a project in the same way, from the text of `CommonEvents.json`. Each is a cutscene `common1`
 unsigned int reddo2d_rpgmaker_commons_converted(const Reddo2dRpgmakerEventCfg *args);
 // `currency` is the word of the money of the project, its `currencyUnit`, or EMBED_NULL for one that the caller does
-// not know.
+// not know. `party` is the numbers of the actors of the party at the start, its `partyMembers`, with a blank between
+// two of them.
 //
 // A `global` line for each name in `used` of the map `map` onto `text_out`, and a `sound` line for each sound. The self
 // switches are those of the map alone
@@ -84,6 +86,7 @@ struct Reddo2dRpgmakerEventCfg
     unsigned int map;
     unsigned int side;
     const char *currency;
+    const char *party;
     PlatformText *text_out;
     PlatformText *notes_out;
     PlatformText *supp_out;

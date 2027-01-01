@@ -120,6 +120,7 @@ row conditions.selfSwitchCh own self
 row conditions.selfSwitchValid has_own text
 row conditions.itemId thing item
 row conditions.itemValid has_item text
+row conditions.actorId member number
 row conditions.actorValid has_actor text
 begin
     step.actor self.fits.set(1)
@@ -140,8 +141,7 @@ begin has_item true
     step.actor global.thing.below(1) self.fits.set(0)
 end
 begin has_actor true
-    step.actor self.fits.set(0)
-    err condition_on_an_actor
+    step.actor global.party.not_contains(member) self.fits.set(0)
 end
 begin
     step.actor self.fits.equal(1) self.page.set(page_number)
@@ -729,7 +729,7 @@ begin source 3 data 7 which 0
     global.operand.set(map_number)
 end
 begin source 3 data 7 which 1
-    err count_of_the_party
+    global.operand.set(global.party.length)
 end
 begin source 3 data 7 which 2
     global.operand.set(global.gold)
@@ -951,8 +951,25 @@ end
 begin way 1 equips true
     err equipment_that_goes_too
 end
+# The party is an array with the numbers of its actors, and it has each of them once
 record command at 129
-err party
+row 0 member number
+row 1 way number
+row 2 starts text
+begin way 0
+    if global.party.not_contains(member)
+    global.party.push(member)
+    end
+end
+begin way 0 starts 1
+    err start_of_an_actor
+end
+begin way 0 starts true
+    err start_of_an_actor_by_a_truth
+end
+begin way 1
+    global.party.remove(member)
+end
 record command at 132
 err music_of_a_battle
 record command at 133
@@ -1426,9 +1443,34 @@ begin way 1
     if global.timer_runs.equal(1) global.timer.at_most(global.operand)
 end
 record branch at 4
-err condition_on_an_actor
-begin
+row 1 member number
+row 2 part number
+begin part 0
+    if global.party.contains(member)
+end
+begin part 1
     if global.never.equal(true)
+    err condition_on_the_name_of_an_actor
+end
+begin part 2
+    if global.never.equal(true)
+    err condition_on_the_class_of_an_actor
+end
+begin part 3
+    if global.never.equal(true)
+    err condition_on_a_skill_of_an_actor
+end
+begin part 4
+    if global.never.equal(true)
+    err condition_on_a_weapon_of_an_actor
+end
+begin part 5
+    if global.never.equal(true)
+    err condition_on_an_armor_of_an_actor
+end
+begin part 6
+    if global.never.equal(true)
+    err condition_on_a_state_of_an_actor
 end
 record branch at 5
 err condition_on_an_enemy

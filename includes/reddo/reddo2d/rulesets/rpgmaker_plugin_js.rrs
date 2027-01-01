@@ -326,6 +326,18 @@ begin
     global.thing.set(0)
     end
 end
+record script at "$gameParty.addActor(member)"
+row 1 member number
+begin
+    if global.party.not_contains(member)
+    global.party.push(member)
+    end
+end
+record script at "$gameParty.removeActor(member)"
+row 1 member number
+begin
+    global.party.remove(member)
+end
 record script at "$gameTimer.start(steps)"
 row 1 steps number
 begin
@@ -338,6 +350,36 @@ begin
 end
 
 # ---- the questions ----
+record ask at "$gameParty.size() === amount"
+row 1 amount number
+begin
+    if global.party.length.equal(amount)
+end
+record ask at "$gameParty.size() !== amount"
+row 1 amount number
+begin
+    if global.party.length.not_equal(amount)
+end
+record ask at "$gameParty.size() >= amount"
+row 1 amount number
+begin
+    if global.party.length.at_least(amount)
+end
+record ask at "$gameParty.size() <= amount"
+row 1 amount number
+begin
+    if global.party.length.at_most(amount)
+end
+record ask at "$gameParty.size() > amount"
+row 1 amount number
+begin
+    if global.party.length.above(amount)
+end
+record ask at "$gameParty.size() < amount"
+row 1 amount number
+begin
+    if global.party.length.below(amount)
+end
 record ask at "$gameTimer.isWorking()"
 begin
     if global.timer_runs.equal(1)
