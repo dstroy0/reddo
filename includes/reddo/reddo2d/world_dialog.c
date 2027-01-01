@@ -122,7 +122,7 @@ int world_dialog_opened(Reddo2dWorld *world, unsigned int rule, int kept, int fo
     {
         most *= 10u;
     }
-    const embed_i64 value = world->global[step->action.source_object] / 65536;
+    const embed_i64 value = reddo2d_number_fixed(world->global[step->action.source_object]) / 65536;
     dialog->input = rule;
     // the value is from 0 to below 10^8, which 32 bits hold
     dialog->value = (value < 0) ? 0u : ((value >= (embed_i64)most) ? (most - 1u) : (embed_u32)value);
@@ -255,7 +255,7 @@ static void dialog_input_run(Reddo2dWorld *world, embed_u32 pressed)
     dialog->value = (dialog->value - (digit * one)) + (turned * one);
     if ((pressed & DIALOG_CONFIRM) != 0u)
     {
-        world->global[action->source_object] = (embed_i64)dialog->value * 65536;
+        world->global[action->source_object] = reddo2d_number_whole((embed_i64)dialog->value);
         dialog->done = 1u;
     }
 }

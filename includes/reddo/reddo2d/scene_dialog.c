@@ -12,7 +12,6 @@
 
 // the marks of one text that the lay takes at most, and the figures of one value
 #define DIALOG_UNITS 1024u
-#define DIALOG_FIGURES 16u
 // The steps of the world that the mark of a text that waits shows, and then not. Then those of one frame of its sprite
 #define DIALOG_BLINK 24u
 #define DIALOG_FRAME 16u
@@ -96,6 +95,7 @@ static void dialog_text_laid(DialogLay *lay, const char *text, unsigned int firs
     unsigned int word = 0u;
     embed_i32 pen = 0;
     embed_i32 reached = 0;
+    unsigned int figures[REDDO2D_NUMBER_BYTES];
     lay->glyphs = 0u;
     lay->lines = 1u;
     lay->widest = 0;
@@ -103,7 +103,6 @@ static void dialog_text_laid(DialogLay *lay, const char *text, unsigned int firs
     {
         // the read of the game took each mark of the text
         (void)reddo2d_text_mark_read(lay->world->game, text, at, &mark);
-        unsigned int figures[DIALOG_FIGURES] = {0u};
         unsigned int count = 0u;
         const int blank = (mark.kind == REDDO2D_MARK_CHARACTER) && (mark.value == ' ');
         switch (mark.kind)

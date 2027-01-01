@@ -9,6 +9,7 @@
 #define REDDO2D_GAME_H
 #include "chain.h"
 #include "embed_dispatch_layout.h"
+#include "number.h"
 #include "platform/platform_pool.h"
 #include "reddo2d.h"
 
@@ -611,11 +612,11 @@ typedef struct
     unsigned int at;
 } Reddo2dVariable;
 
-// A global variable: its name, its value at the start in 47.16, and its line
+// A global variable: its name, its number at the start, and its line
 typedef struct
 {
     char name[REDDO2D_CHAIN_BYTES];
-    embed_i64 value;
+    Reddo2dNumber value;
     unsigned int line;
 } Reddo2dGlobal;
 
@@ -828,7 +829,7 @@ typedef struct
 // place at a bone takes the bone as its name.
 //
 // An action or a condition of a global variable has its place among the sorted ones as its object. `wide` is then its
-// number in 47.16. A source of a global variable has that place as its object too.
+// number. A source of a global variable has that place as its object too.
 //
 // A `parent.set` takes its parent from its source, and REDDO2D_SOURCE_NUMBER is no parent. Its place is
 // REDDO2D_PLACE_CHILD where the instance keeps its local values, else REDDO2D_PLACE_ROOM.
@@ -853,7 +854,7 @@ typedef struct
     unsigned int second_variable;
     unsigned int place;
     embed_i32 box[4];
-    embed_i64 wide;
+    Reddo2dNumber wide;
     embed_i32 steps;
     unsigned int ease;
 } Reddo2dAction;

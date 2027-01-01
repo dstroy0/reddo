@@ -151,6 +151,9 @@ void world_walk_flags(Reddo2dWorld *world, const Reddo2dMap *map);
 // the source names no instance (world_rule.c)
 int world_sourced(const Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other,
                   embed_i64 *value);
+// The same as the number of a global variable, which has each of its digits (world_rule.c)
+int world_number(const Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other,
+                 Reddo2dNumber *number);
 // The rules of the kind `kind` of the object of the row `row`, run with `row` as `self` (world_rule.c)
 void world_kind_run(Reddo2dWorld *world, unsigned int row, unsigned int kind);
 // whether each condition of the rule `rule` holds for the row `self`, REDDO2D_NONE for none (world_rule.c)

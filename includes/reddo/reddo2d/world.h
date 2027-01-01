@@ -363,7 +363,7 @@ typedef struct
     embed_u32 reaches_planted[REDDO2D_RAGDOLLS];
     embed_i32 alarm[REDDO2D_ALARMS][REDDO2D_INSTANCES];
     embed_i32 variable[REDDO2D_VARIABLES][REDDO2D_INSTANCES];
-    embed_i64 global[REDDO2D_GLOBALS];
+    Reddo2dNumber global[REDDO2D_GLOBALS];
     embed_i32 walk[REDDO2D_WALK_VALUES][REDDO2D_INSTANCES];
     unsigned int walk_flag[REDDO2D_FACINGS];
     // the flag of a counter, which an interaction goes over
@@ -463,7 +463,7 @@ void reddo2d_world_digest(const Reddo2dWorldCfg *args);
 unsigned int reddo2d_world_held(const Reddo2dWorldCfg *args);
 // the value of the variable `variable` of the row `row` of `world_read`, in 16.16
 embed_i32 reddo2d_world_value(const Reddo2dWorldCfg *args);
-// The value of the action of the rule `rule` into `value_out` in 47.16, from its source with the row `row` as `self`.
+// The value of the action of the rule `rule` into `value_out`, from its source with the row `row` as `self`.
 // The answer is 1, or 0 where its source names no instance in the world. The call changes nothing
 unsigned int reddo2d_world_sourced(const Reddo2dWorldCfg *args);
 // The box of the mask of the row `row` of `world_read` at the place `x`, `y` in 16.16, into `box_out`, as the
@@ -500,7 +500,7 @@ struct Reddo2dWorldCfg
     unsigned int row;
     unsigned int variable;
     embed_i32 value;
-    embed_i64 *value_out;
+    Reddo2dNumber *value_out;
     PhysicsBox *box_out;
     // the start of the numbers of chance, and 0 takes the same one each time
     unsigned int chance;

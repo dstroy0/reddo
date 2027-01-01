@@ -163,7 +163,7 @@ static int global_of(const char *name)
                        .cap = REDDO2D_CHAIN_BYTES))
         {
             // a value of the check is a small number
-            return (int)(s_world.global[at] / 65536);
+            return (int)(reddo2d_number_fixed(s_world.global[at]) / 65536);
         }
     }
     return -1;

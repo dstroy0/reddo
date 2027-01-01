@@ -87,7 +87,7 @@ unsigned int game_screen_read(const Reddo2dGame *game, const Reddo2dChain *chain
         double color = 0.0;
         answer = statement_color(game_word(chain->argument[0]), 8u, &color);
         // a color has 32 bits
-        action->wide = (embed_i64)color;
+        action->wide = reddo2d_number_whole((embed_i64)color);
     }
     else if (weathers)
     {

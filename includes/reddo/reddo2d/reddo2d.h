@@ -68,9 +68,9 @@ typedef struct
 #define REDDO2D_SOUNDS 64u
 #define REDDO2D_SOUNDS_PLAYED 16u
 
-// The global variables of a game at most, and the greatest whole number that one holds, below 0 too
+// The global variables of a game at most, and the greatest number of chance that one takes, below 0 too
 #define REDDO2D_GLOBALS 16384u
-#define REDDO2D_GLOBAL_MOST 2147483647.0
+#define REDDO2D_CHANCE_MOST 2147483647.0
 
 // The cutscenes of a game at most, the runs of them at once, and the calls inside one run with its first cutscene
 #define REDDO2D_CUTSCENES 4096u

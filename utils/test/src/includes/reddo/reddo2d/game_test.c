@@ -941,7 +941,7 @@ static void globals_checked(void)
                         "step.o self.v.above(global.a) global.b.set(self.v)\n",
                         &line) == REDDO2D_READ) &&
                    (s_game.count.globals == 2u) && same(s_game.globals[0].name, "a") &&
-                   (s_game.globals[0].value == -98304) && (s_game.globals[0].line == 3u),
+                   (reddo2d_number_fixed(s_game.globals[0].value) == -98304) && (s_game.globals[0].line == 3u),
                "a game with global variables reads, and they are in the order of their names");
     const Reddo2dRule *const rule = &s_game.rules[0];
     check_that((rule->action.target == REDDO2D_TARGET_GLOBAL) && (rule->action.object == 1u) &&
@@ -952,9 +952,10 @@ static void globals_checked(void)
                "two global variables of one name are a refusal at the later line");
     check_that((read_of("game g\nglobal a.b 1\n", &line) == REDDO2D_UNKNOWN) && (line == 2u),
                "the name of a global variable has no dot");
-    check_that((read_of("game g\nglobal a 2147483648\n", &line) == REDDO2D_RANGE) &&
+    check_that((read_of("game g\nglobal a 9007199254740992\n", &line) == REDDO2D_READ) &&
+                   (s_game.globals[0].value.whole == 9007199254740992LL) &&
                    (read_of("game g\nglobal a 1 2\n", &line) == REDDO2D_WORD_COUNT),
-               "a global variable past its range, and one with two values, are refusals");
+               "a global variable takes a number past 32 bits, and one with two values is a refusal");
     check_that((read_of("game g\nglobal a 1\nstep global.b.set(1)\n", &line) == REDDO2D_NAME_UNKNOWN) &&
                    (read_of("game g\nglobal a 1\nstep global.a.set(global.b)\n", &line) == REDDO2D_NAME_UNKNOWN) &&
                    (read_of("game g\nglobal a 1\nstep global.a.set(px 1)\n", &line) == REDDO2D_UNKNOWN) &&

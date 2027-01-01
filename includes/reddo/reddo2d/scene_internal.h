@@ -8,9 +8,9 @@
 #define REDDO2D_SCENE_INTERNAL_H
 #include "scene.h"
 
-// The figures of the value `value` in 47.16 into `figures`, which has room for 16, as places in the figures of the
-// scene. The answer is their count (scene_gui.c)
-unsigned int scene_figures(embed_i64 value, unsigned int *figures);
+// The figures of the number `number` into `figures`, which has room for REDDO2D_NUMBER_BYTES, as places in the figures
+// of the scene. The answer is their count (scene_gui.c)
+unsigned int scene_figures(Reddo2dNumber number, unsigned int *figures);
 // the place of the sprite named `name` among the sprites of `scene`, REDDO2D_NONE where none has it (scene.c)
 unsigned int scene_sprite_found(const Reddo2dScene *scene, const char *name);
 // The dialog of the world of `args` laid after the texts of the frame. The answer is the count of what does not fit

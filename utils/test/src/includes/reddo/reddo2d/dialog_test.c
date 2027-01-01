@@ -77,7 +77,7 @@ static void pressed(const char *key)
 // whether the global variable `a` is the whole number `value`
 static int value_is(int value)
 {
-    return s_world.global[0] == (embed_i64)value * 65536;
+    return reddo2d_number_fixed(s_world.global[0]) == (embed_i64)value * 65536;
 }
 
 static void marks_checked(void)

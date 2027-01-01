@@ -245,10 +245,10 @@ static void along_checked(void)
     {
         (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
     }
-    check_that((s_world.global[0] == (embed_i64)40 * 65536) && (s_world.x[walker] == REDDO2D_FIXED(24)) &&
-                   (s_world.cutscenes == 0u),
+    check_that((reddo2d_number_fixed(s_world.global[0]) == (embed_i64)40 * 65536) &&
+                   (s_world.x[walker] == REDDO2D_FIXED(24)) && (s_world.cutscenes == 0u),
                "the cutscene of a persistent instance goes on in the next room, from the new place");
-    check_that(s_world.global[1] == 65536, "and the instance has no second create event");
+    check_that(reddo2d_number_fixed(s_world.global[1]) == 65536, "and the instance has no second create event");
     EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_one, .owner = g_view_owner);
     EMBED_CALL(reddo2d_map.ended, Reddo2dMapCfg, .map = &s_two, .owner = g_view_owner);
 }

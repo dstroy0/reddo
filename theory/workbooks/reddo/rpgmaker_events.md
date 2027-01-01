@@ -204,8 +204,9 @@ The decisions for C7:
 - The gold and the things have no highest count. The script of MZ stops at 99999999 and at 99. Neither goes below 0 there, and
   neither does here.
 - The party is an array. Each group of things with properties, as the actors, is a pointer array.
-- A number is a union of 64 bits, as a number of RPG Maker has 64 bits. A global variable of a game has 47.16 in 64 bits now,
-  and it stops at 2147483647. That is open.
+- A number is a union of 64 bits, as a number of RPG Maker has 64 bits. It holds a whole number or a double, and a second
+  word says which. A whole number keeps each digit to 2^62. A fraction gives the same bits as the script of MZ, as 0.1
+  plus 0.2 does. A global variable thus has no end of its range (`number.c`).
 
 An event can have the image of a tile. It is the region `tiles.<tileset>_<tile>` of an atlas, which the import of a project
 must make. That is open, as it is for the characters.

@@ -12,18 +12,6 @@
 // the front of a value that names a global variable
 static const char s_global_front[] = "global.";
 
-// the number `number` into `value` in 47.16. The answer is REDDO2D_READ, or REDDO2D_RANGE
-static unsigned int global_wide(double number, embed_i64 *value)
-{
-    if ((number < -REDDO2D_GLOBAL_MOST) || (number > REDDO2D_GLOBAL_MOST))
-    {
-        return REDDO2D_RANGE;
-    }
-    // a number of 31 bits times 65536 lies inside 64 bits
-    *value = (embed_i64)arith_round_whole(number * 65536.0);
-    return REDDO2D_READ;
-}
-
 unsigned int game_global_read(GameRead *read, const StatementWord *words, unsigned int count)
 {
     Reddo2dGame *const game = read->game;
@@ -38,7 +26,7 @@ unsigned int game_global_read(GameRead *read, const StatementWord *words, unsign
     double number = 0.0;
     Reddo2dGlobal *const global = &game->globals[game->count.globals];
     unsigned int answer = statement_number(words[2], &number);
-    answer = (answer == REDDO2D_READ) ? global_wide(number, &global->value) : answer;
+    global->value = reddo2d_number_of(number);
     answer = (answer == REDDO2D_READ) ? statement_name_set(global->name, words[1]) : answer;
     // the name is one link of a chain
     const int dotted =
@@ -118,7 +106,7 @@ unsigned int game_global_action_read(const Reddo2dGame *game, const Reddo2dRule 
     }
     if ((action->verb == REDDO2D_VERB_RANDOM) || (action->verb == REDDO2D_VERB_FLOOR))
     {
-        return game_chance_read(chain, REDDO2D_GLOBAL_MOST, action);
+        return game_chance_read(chain, REDDO2D_CHANCE_MOST, action);
     }
     if ((chain->arguments != 1u) || (chain->unit != REDDO2D_UNIT_NONE))
     {
@@ -134,6 +122,7 @@ unsigned int game_global_action_read(const Reddo2dGame *game, const Reddo2dRule 
     answer = (answer == REDDO2D_READ)
                  ? answer
                  : EMBED_CALL(reddo2d_chain.number, Reddo2dChainCfg, .chain_read = chain, .argument = 0u,
-                              .low = -REDDO2D_GLOBAL_MOST, .high = REDDO2D_GLOBAL_MOST, .value_out = &number);
-    return (answer == REDDO2D_READ) ? global_wide(number, &action->wide) : answer;
+                              .low = -ARITH_F64_MAX, .high = ARITH_F64_MAX, .value_out = &number);
+    action->wide = reddo2d_number_of(number);
+    return answer;
 }

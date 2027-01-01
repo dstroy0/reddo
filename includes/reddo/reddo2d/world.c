@@ -697,7 +697,7 @@ void reddo2d_world_digest(const Reddo2dWorldCfg *args)
     // a game with no cutscene and one with no global variable give no byte here
     blake3_taken(&hash, world->cutscene, (unsigned long long)world->cutscenes * EMBED_SIZEOF(world->cutscene[0]));
     blake3_taken(&hash, &world->dialog, (world->cutscenes != 0u) ? EMBED_SIZEOF(world->dialog) : 0u);
-    blake3_taken(&hash, world->global, (unsigned long long)world->game->count.globals * EMBED_SIZEOF(embed_i64));
+    blake3_taken(&hash, world->global, (unsigned long long)world->game->count.globals * EMBED_SIZEOF(Reddo2dNumber));
     // the size of the view is a state of the world where a rule changes it. Each other game keeps its digest
     const embed_i32 size[2] = {world->view_width, world->view_height};
     blake3_taken(&hash, size, (world->game->view_sized != 0u) ? EMBED_SIZEOF(size) : 0u);

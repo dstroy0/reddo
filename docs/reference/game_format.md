@@ -453,12 +453,21 @@ collision.hero.door global.door_open.equal(true) room.goto(cellar)
 draw_gui draw_text(global.gold px 8 8)
 ```
 
-The name has no dot. The value is a number from -2147483647 to 2147483647 with a fraction, or a truth. `true` is 1 and
-`false` is 0.
+The name has no dot. The value is a number, or a truth. `true` is 1 and `false` is 0.
 
-An action or a condition names the variable as `global.<name>`, and a value can name it in the same way. A
-sum or a product past the range stops at its end. A variable of an instance has a smaller range, from -32768 to 32767.
-Where it takes a global variable past that, it gets the nearest value of its range.
+The number has 64 bits. A whole number keeps each digit up to 4611686018427387903. A number with a fraction, or a
+greater one, is a double of IEEE 754. The game thus sets no limit of its own, and a limit is a rule of the game:
+
+```text
+global.gold.add(50)
+if global.gold.above(9999)
+  global.gold.set(9999)
+end
+```
+
+An action or a condition names the variable as `global.<name>`, and a value can name it in the same way. A variable of an
+instance has a smaller range, from -32768 to 32767. Where it takes a global variable past that, it gets the nearest
+value of its range.
 
 ## Instances
 

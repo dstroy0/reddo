@@ -567,22 +567,26 @@ static int global_begun(const char *text)
 static void globals_checked(void)
 {
     // the names are in the order of their bytes: debt, gold, open
-    check_that(global_begun(s_global_text) && (s_world.global[0] == (-3LL * 65536LL)) &&
-                   (s_world.global[1] == ((99999990LL * 65536LL) + 32768LL)) && (s_world.global[2] == 0),
+    check_that(global_begun(s_global_text) && (reddo2d_number_fixed(s_world.global[0]) == (-3LL * 65536LL)) &&
+                   (reddo2d_number_fixed(s_world.global[1]) == ((99999990LL * 65536LL) + 32768LL)) &&
+                   (reddo2d_number_fixed(s_world.global[2]) == 0),
                "the global variables begin at their values, past the range of a variable of an instance");
     stepped(&s_world, 1u, 0u);
-    check_that((s_world.global[1] == ((99999997LL * 65536LL) + 32768LL)) && (s_world.x[0] == REDDO2D_FIXED(5)),
+    check_that((reddo2d_number_fixed(s_world.global[1]) == ((99999997LL * 65536LL) + 32768LL)) &&
+                   (s_world.x[0] == REDDO2D_FIXED(5)),
                "a global variable takes a variable of an instance, and a condition reads it");
     stepped(&s_world, 2u, 0u);
-    check_that((s_world.global[1] == ((100000004LL * 65536LL) + 32768LL)) && (s_world.global[2] == 65536) &&
-                   (s_world.x[0] == REDDO2D_FIXED(-3)) && (s_world.y[0] == 2147483647),
+    check_that((reddo2d_number_fixed(s_world.global[1]) == ((100000004LL * 65536LL) + 32768LL)) &&
+                   (reddo2d_number_fixed(s_world.global[2]) == 65536) && (s_world.x[0] == REDDO2D_FIXED(-3)) &&
+                   (s_world.y[0] == 2147483647),
                "an instance takes a global variable, and one past its range gives the nearest value");
     check_that(global_begun(s_global_most_text), "a game with global variables alone begins");
     stepped(&s_world, 1u, 0u);
     // the order of the names is down, part, up
-    check_that((s_world.global[2] == (2147483647LL * 65536LL)) && (s_world.global[0] == (-2147483647LL * 65536LL)) &&
-                   (s_world.global[1] == -((2251LL * 65536LL) + 8192LL)),
-               "a global variable stops at the ends of its range, and its product keeps the fraction");
+    check_that((reddo2d_number_fixed(s_world.global[2]) == ((2147534622LL * 65536LL) + 16384LL)) &&
+                   (reddo2d_number_fixed(s_world.global[0]) == (-4000000000LL * 65536LL)) &&
+                   (reddo2d_number_fixed(s_world.global[1]) == -((2251LL * 65536LL) + 8192LL)),
+               "a global variable has no end, and its product keeps the fraction");
 }
 
 static void deep_checked(void)

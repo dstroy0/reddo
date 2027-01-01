@@ -294,13 +294,15 @@ static void scenes_checked(void)
                                 "create.hero cutscene.start(walk)\n"),
                "a cutscene with walks begins");
     stepped(32u);
-    check_that(is_at(0u, 32, 0) && (s_world.global[0] == 0), "a cutscene waits for the walk");
+    check_that(is_at(0u, 32, 0) && (reddo2d_number_fixed(s_world.global[0]) == 0), "a cutscene waits for the walk");
     stepped(16u);
-    check_that(is_at(0u, 32, 16) && (s_world.global[0] == 65536), "and the next walk begins with no stop");
+    check_that(is_at(0u, 32, 16) && (reddo2d_number_fixed(s_world.global[0]) == 65536),
+               "and the next walk begins with no stop");
     stepped(14u);
-    check_that(is_at(0u, 32, 0) && (s_world.global[0] == 131072), "a jump is a walk too");
+    check_that(is_at(0u, 32, 0) && (reddo2d_number_fixed(s_world.global[0]) == 131072), "a jump is a walk too");
     stepped(1u);
-    check_that((s_world.global[0] == 196608) && (s_world.cutscenes == 0u), "the cutscene goes on where it lands");
+    check_that((reddo2d_number_fixed(s_world.global[0]) == 196608) && (s_world.cutscenes == 0u),
+               "the cutscene goes on where it lands");
     check_that(begun(CHECK_HEAD "instance hero 0 0\nkey.Right.down hero.move(right)\n"), "a game with a key begins");
     EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = "Right", .down = 1u);
     stepped(20u);
@@ -316,7 +318,7 @@ static void scenes_checked(void)
 // whether the hero met the others `count` times
 static int is_met(int count)
 {
-    return s_world.global[0] == ((embed_i64)count * 65536);
+    return reddo2d_number_fixed(s_world.global[0]) == ((embed_i64)count * 65536);
 }
 
 static void bumps_checked(void)

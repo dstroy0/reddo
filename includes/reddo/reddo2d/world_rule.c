@@ -81,37 +81,32 @@ int world_sourced(const Reddo2dWorld *world, const Reddo2dAction *action, unsign
     const unsigned int source = action->source;
     if (source == REDDO2D_SOURCE_GLOBAL)
     {
-        *value = world->global[action->source_object];
+        *value = reddo2d_number_fixed(world->global[action->source_object]);
         return 1;
     }
     const unsigned int row = rule_source_row(world, source, action->source_object, self, other);
-    const embed_i64 number = (action->target == REDDO2D_TARGET_GLOBAL) ? action->wide : (embed_i64)action->value[0];
-    *value = (row != REDDO2D_NONE) ? (embed_i64)world_variable(world, row, action->source_variable) : number;
+    *value = (row != REDDO2D_NONE) ? (embed_i64)world_variable(world, row, action->source_variable)
+                                   : (embed_i64)action->value[0];
     return (source == REDDO2D_SOURCE_NUMBER) || (row != REDDO2D_NONE);
 }
 
-// the value `value` in 47.16, inside the range of a global variable
-static embed_i64 rule_global_kept(embed_i64 value)
+int world_number(const Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other,
+                 Reddo2dNumber *number)
 {
-    const embed_i64 most = (embed_i64)REDDO2D_GLOBAL_MOST * 65536;
-    return (value > most) ? most : ((value < -most) ? -most : value);
-}
-
-// The product of two values of a global variable in 47.16, kept inside its range. The sizes multiply, and the sign
-// comes after
-static embed_i64 rule_global_product(embed_i64 one, embed_i64 other)
-{
-    // a value keeps inside 47 bits, and its size does too
-    const embed_u64 left = (embed_u64)((one < 0) ? -one : one);
-    const embed_u64 right = (embed_u64)((other < 0) ? -other : other);
-    const embed_u64 most = (embed_u64)REDDO2D_GLOBAL_MOST * 65536ULL;
-    const embed_u64 whole = right >> 16u;
-    const embed_u64 part = right & 0xffffULL;
-    // the part of the fraction is below the left size, and the whole part is a refusal of the range first
-    const embed_u64 fraction = ((left >> 16u) * part) + (((left & 0xffffULL) * part) >> 16u);
-    const int past = (whole != 0ULL) && (left > (most / whole));
-    const embed_i64 size = past ? (embed_i64)most : rule_global_kept((embed_i64)((left * whole) + fraction));
-    return ((one < 0) != (other < 0)) ? -size : size;
+    if (action->source == REDDO2D_SOURCE_GLOBAL)
+    {
+        *number = world->global[action->source_object];
+        return 1;
+    }
+    if ((action->source == REDDO2D_SOURCE_NUMBER) && (action->target == REDDO2D_TARGET_GLOBAL))
+    {
+        *number = action->wide;
+        return 1;
+    }
+    embed_i64 value = 0;
+    const int there = world_sourced(world, action, self, other, &value);
+    *number = reddo2d_number_of_fixed(value);
+    return there;
 }
 
 // the state of the chance of the world taken on by one, into 24 bits
@@ -133,6 +128,14 @@ embed_u64 world_random(Reddo2dWorld *world, embed_u64 most)
     return number % most;
 }
 
+// the whole number of chance of the action `action`, from the first number of its box to the second
+static embed_i64 rule_chance(Reddo2dWorld *world, const Reddo2dAction *action)
+{
+    // the read holds the first number at the second one at most, and both fit 32 bits
+    const embed_u64 most = (embed_u64)((embed_i64)action->box[1] - action->box[0]) + 1ULL;
+    return (embed_i64)action->box[0] + (embed_i64)world_random(world, most);
+}
+
 // The number that the action `action` works out from the number `held` of its variable and the value `value` of its
 // source, all with 16 bits of fraction. A value of 0 does not divide, and the number stays. A size keeps inside 47 bits
 static embed_i64 rule_worked(Reddo2dWorld *world, const Reddo2dAction *action, embed_i64 held, embed_i64 value)
@@ -143,11 +146,8 @@ static embed_i64 rule_worked(Reddo2dWorld *world, const Reddo2dAction *action, e
         return (value != 0) ? ((held * 65536) / value) : held;
     case REDDO2D_VERB_MODULO:
         return (value != 0) ? (held % value) : held;
-    case REDDO2D_VERB_RANDOM: {
-        // the read holds the first number at the second one at most, and both fit 32 bits
-        const embed_u64 most = (embed_u64)((embed_i64)action->box[1] - action->box[0]) + 1ULL;
-        return ((embed_i64)action->box[0] + (embed_i64)world_random(world, most)) * 65536;
-    }
+    case REDDO2D_VERB_RANDOM:
+        return rule_chance(world, action) * 65536;
     default: {
         // the rest of a number below 0 is below 0 too
         const embed_i64 rest = held % 65536;
@@ -156,15 +156,34 @@ static embed_i64 rule_worked(Reddo2dWorld *world, const Reddo2dAction *action, e
     }
 }
 
-// the action `action` on its global variable, with the value `number` of its source in 47.16
-static void rule_global_put(Reddo2dWorld *world, const Reddo2dAction *action, embed_i64 number)
+// the action `action` on its global variable, with the number `number` of its source
+static void rule_global_put(Reddo2dWorld *world, const Reddo2dAction *action, Reddo2dNumber number)
 {
-    embed_i64 *const held = &world->global[action->object];
-    // the sum of two values inside 47 bits fits 64 bits
-    *held = (action->verb == REDDO2D_VERB_ADD)        ? rule_global_kept(*held + number)
-            : (action->verb == REDDO2D_VERB_MULTIPLY) ? rule_global_product(*held, number)
-            : REDDO2D_VERB_WORKS(action->verb)        ? rule_global_kept(rule_worked(world, action, *held, number))
-                                                      : number;
+    Reddo2dNumber *const held = &world->global[action->object];
+    switch (action->verb)
+    {
+    case REDDO2D_VERB_ADD:
+        *held = reddo2d_number_sum(*held, number);
+        break;
+    case REDDO2D_VERB_MULTIPLY:
+        *held = reddo2d_number_product(*held, number);
+        break;
+    case REDDO2D_VERB_DIVIDE:
+        *held = reddo2d_number_quotient(*held, number);
+        break;
+    case REDDO2D_VERB_MODULO:
+        *held = reddo2d_number_rest(*held, number);
+        break;
+    case REDDO2D_VERB_FLOOR:
+        *held = reddo2d_number_floor(*held);
+        break;
+    case REDDO2D_VERB_RANDOM:
+        *held = reddo2d_number_whole(rule_chance(world, action));
+        break;
+    default:
+        *held = number;
+        break;
+    }
 }
 
 // The two values of the action `action` from their sources for the rows `self` and `other`, into `value`. The answer is
@@ -197,6 +216,17 @@ static void rule_impulse_put(Reddo2dWorld *world, const Reddo2dAction *action, u
     }
 }
 
+// whether the verb `verb` of a condition holds for a value whose order against the number of the condition is `order`
+static int rule_ordered(unsigned int verb, int order)
+{
+    return (verb == REDDO2D_VERB_BELOW)       ? (order < 0)
+           : (verb == REDDO2D_VERB_ABOVE)     ? (order > 0)
+           : (verb == REDDO2D_VERB_AT_LEAST)  ? (order >= 0)
+           : (verb == REDDO2D_VERB_AT_MOST)   ? (order <= 0)
+           : (verb == REDDO2D_VERB_NOT_EQUAL) ? (order != 0)
+                                              : (order == 0);
+}
+
 // whether the condition `condition` holds for the rows `self` and `other`. A source with no instance holds nothing
 static int rule_holds(const Reddo2dWorld *world, const Reddo2dAction *condition, unsigned int self, unsigned int other)
 {
@@ -209,24 +239,28 @@ static int rule_holds(const Reddo2dWorld *world, const Reddo2dAction *condition,
     const unsigned int row = first                             ? world_first(world, condition->object)
                              : (target == REDDO2D_TARGET_SELF) ? self
                                                                : other;
-    embed_i64 sought = 0;
-    if ((!global && !cutscene && !number && (row == REDDO2D_NONE)) ||
-        !world_sourced(world, condition, self, other, &sought))
+    if (!global && !cutscene && !number && (row == REDDO2D_NONE))
     {
         return 0;
     }
     // a count of instances is below REDDO2D_INSTANCES, and one of cutscenes is less. Both are far below 32768
-    const embed_i64 value = global ? world->global[condition->object]
+    const embed_i64 value = global ? 0
                             : cutscene
                                 ? (embed_i64)REDDO2D_FIXED((embed_i32)world_cutscene_number(world, condition->object))
                             : number ? (embed_i64)REDDO2D_FIXED((embed_i32)world->number[condition->object])
                                      : (embed_i64)world_variable(world, row, condition->variable);
-    return (condition->verb == REDDO2D_VERB_BELOW)       ? (value < sought)
-           : (condition->verb == REDDO2D_VERB_ABOVE)     ? (value > sought)
-           : (condition->verb == REDDO2D_VERB_AT_LEAST)  ? (value >= sought)
-           : (condition->verb == REDDO2D_VERB_AT_MOST)   ? (value <= sought)
-           : (condition->verb == REDDO2D_VERB_NOT_EQUAL) ? (value != sought)
-                                                         : (value == sought);
+    if (global || (condition->source == REDDO2D_SOURCE_GLOBAL))
+    {
+        // a global variable compares with each of its digits
+        Reddo2dNumber other_one = {0};
+        return world_number(world, condition, self, other, &other_one) &&
+               rule_ordered(condition->verb,
+                            reddo2d_number_compared(
+                                global ? world->global[condition->object] : reddo2d_number_of_fixed(value), other_one));
+    }
+    embed_i64 sought = 0;
+    return world_sourced(world, condition, self, other, &sought) &&
+           rule_ordered(condition->verb, (value > sought) - (value < sought));
 }
 
 // The value that the action of the rule `rule` writes from its value `number`. A sprite goes as its place, and an
@@ -527,16 +561,21 @@ static int rule_run(Reddo2dWorld *world, unsigned int rule, unsigned int self, u
         rule_world_put(world, rule, self, other);
         return 1;
     }
+    if (target == REDDO2D_TARGET_GLOBAL)
+    {
+        Reddo2dNumber number = {0};
+        const int there = world_number(world, &held->action, self, other, &number);
+        if (there)
+        {
+            rule_global_put(world, &held->action, number);
+        }
+        return there;
+    }
     // the value of the source comes once, before the action moves any instance
     embed_i64 wide = 0;
     if (!rule_number(world, &held->action, self, other, &wide))
     {
         return 0;
-    }
-    if (target == REDDO2D_TARGET_GLOBAL)
-    {
-        rule_global_put(world, &held->action, wide);
-        return 1;
     }
     // a variable of an instance has 32 bits, and a global variable past them gives the nearest value
     const embed_i32 number = world_kept(wide);
@@ -627,8 +666,8 @@ embed_i32 reddo2d_world_value(const Reddo2dWorldCfg *args)
 
 unsigned int reddo2d_world_sourced(const Reddo2dWorldCfg *args)
 {
-    return world_sourced(args->world_read, &args->world_read->game->rules[args->rule].action, args->row, REDDO2D_NONE,
-                         args->value_out)
+    return world_number(args->world_read, &args->world_read->game->rules[args->rule].action, args->row, REDDO2D_NONE,
+                        args->value_out)
                ? 1u
                : 0u;
 }

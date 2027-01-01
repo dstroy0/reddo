@@ -62,7 +62,7 @@ static void stepped(Reddo2dWorld *world, unsigned int steps)
 // whether the global variable at the place `at` of the sorted ones is the whole number `value`
 static int global_is(unsigned int at, int value)
 {
-    return s_world.global[at] == (embed_i64)value * 65536;
+    return reddo2d_number_fixed(s_world.global[at]) == (embed_i64)value * 65536;
 }
 
 static void read_checked(void)
@@ -205,7 +205,8 @@ static void flow_checked(void)
                                "create cutscene.start(a)\n"),
                "a game with a while that does not end begins");
     stepped(&s_world, 2u);
-    check_that((s_world.cutscenes == 1u) && (s_world.global[0] > 0) && (s_world.global[0] < (20000LL * 65536LL)),
+    check_that((s_world.cutscenes == 1u) && (reddo2d_number_fixed(s_world.global[0]) > 0) &&
+                   (reddo2d_number_fixed(s_world.global[0]) < (20000LL * 65536LL)),
                "a while with no wait does not stop the game");
 }
 
@@ -335,7 +336,7 @@ static void plugins_checked(void)
                                "cutscene plugin.light\nglobal.met.add(1)\nend\ncreate cutscene.start(old)\n"),
                "a game with the commands of a plugin begins");
     stepped(&s_world, 2u);
-    check_that(s_world.global[0] == ((embed_i64)111 * 65536),
+    check_that(reddo2d_number_fixed(s_world.global[0]) == ((embed_i64)111 * 65536),
                "the cutscene of a command answers it once, and the steps after a command go on with no answer too");
     check_that(refused("game a\nview 480 270\nspeed 60\ncutscene old\nplugin\nend\n", REDDO2D_WORD_COUNT, 5u) &&
                    refused("game a\nview 480 270\nspeed 60\ncutscene old\nplugin \"a\" of \"b\" of \"c\"\nend\n",

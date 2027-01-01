@@ -22,7 +22,7 @@ void world_screen_put(Reddo2dScreen *screen, const Reddo2dAction *action)
 {
     const embed_i32 steps = action->value[0];
     // a color has 32 bits
-    const embed_u32 color = (embed_u32)action->wide;
+    const embed_u32 color = (embed_u32)action->wide.whole;
     switch (action->place)
     {
     case REDDO2D_SCREEN_FADE_IN:
