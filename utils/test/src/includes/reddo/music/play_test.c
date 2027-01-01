@@ -249,10 +249,12 @@ static void sent_checked(void)
     PlatformWorker worker;
     int right = platform_worker_started(&worker, song_run, EMBED_NULL) != 0;
     embed_u32 count = 0u;
+    // the song lifts the keys at its end, and so does its port as it goes away: two times two messages for 16 channels
+    const embed_u32 lifts = 64u;
     embed_u32 ends = 0u;
     embed_u64 first = 0ULL;
     embed_u64 last = 0ULL;
-    for (embed_u32 waited = 0u; right && (waited < 1000u) && (ends < 32u); waited += 1u)
+    for (embed_u32 waited = 0u; right && (waited < 1000u) && (ends < lifts); waited += 1u)
     {
         MidiMessage message;
         while (midi_device_taken(&s_keys, &message))
@@ -272,7 +274,7 @@ static void sent_checked(void)
         platform_paused(1u);
     }
     platform_worker_joined(&worker);
-    check_that(right && (s_answer == PROJECT_READ) && (count == 5u) && (ends == 32u),
+    check_that(right && (s_answer == PROJECT_READ) && (count == 5u) && (ends == lifts),
                "a song goes to a MIDI port in its order, and each channel gets its keys up at the end");
     // the clock of a busy system can be late, and no message is early
     check_that((last - first) > 90000000ULL, "the messages of a song go out at their times");

@@ -24,6 +24,13 @@ int midi_device_joined(MidiDevice *device, const char *id, int gives)
     return 0;
 }
 
+int midi_device_followed(MidiDevice *device, const char *id)
+{
+    (void)device;
+    (void)id;
+    return 0;
+}
+
 int midi_device_taken(MidiDevice *device, MidiMessage *message)
 {
     (void)device;

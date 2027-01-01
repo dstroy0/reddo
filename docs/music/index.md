@@ -103,7 +103,8 @@ rpro --run send song.mid "My Sound Module"
 
 `ports` lists the MIDI ports of the system, each with its number and its name. A command takes the one or the other.
 
-`live` is the sound module under your hands. It listens to each keyboard, or to the port that you name. A key sounds
+`live` is the sound module under your hands. It listens to each keyboard, or to the port that you name. A
+keyboard that you plug in later joins by itself, and one that you pull out leaves no key down. A key sounds
 after about 20 milliseconds. The module takes 16 parts, a program change, the controllers and the exclusive messages.
 Ctrl-C ends it.
 

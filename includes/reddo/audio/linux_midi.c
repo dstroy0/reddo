@@ -27,6 +27,9 @@
 #define EVENT_PRESSURE 12u
 #define EVENT_BEND 13u
 #define EVENT_EXCLUSIVE 130u
+// the news of the kernel: a port that came, and a port that no longer gives to another one
+#define EVENT_PORT_CAME 63u
+#define EVENT_PORT_LEFT 67u
 // the flag of an event with bytes after it, and the bits of the count of those bytes that are no flag
 #define EVENT_VARIABLE 4u
 #define EVENT_LENGTH 0x3fffffffu
@@ -35,6 +38,7 @@
 #define CLIENT_JOINED 254u
 // the client of the kernel itself, which has the clock and the news of the ports and no message
 #define CLIENT_SYSTEM 0
+#define PORT_NEWS 1u
 
 // what a port lets another client do: take and give, and join for the one and for the other. The last one is a port of
 // both ways
@@ -47,6 +51,10 @@
 #define PORT_MIDI 0x02u
 #define PORT_PROGRAM 0x100000u
 #define MIDI_CHANNELS 16
+// the two controllers that lift the keys of a channel, its pedal and then its notes
+#define CONTROL_PEDAL 64u
+#define CONTROL_NOTES_OFF 123u
+#define KEY_UPS (MIDI_CHANNELS * 2u)
 
 // the middle of a bend, which the kernel has as 0
 #define BEND_MIDDLE 8192
@@ -251,7 +259,8 @@ static int text_same(const char *text, const char *other)
     return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = text, .other = other, .cap = MIDI_PORT_BYTES) != 0;
 }
 
-int midi_device_joined(MidiDevice *device, const char *id, int gives)
+// midi_device_joined, for the port at `place` alone where it is not EMBED_NULL
+static int ports_joined(MidiDevice *device, const char *id, int gives, const SequencerPlace *place)
 {
     int joined = 0;
     const int each = id[0] == '\0';
@@ -260,7 +269,9 @@ int midi_device_joined(MidiDevice *device, const char *id, int gives)
     {
         char own[MIDI_PORT_BYTES];
         walk_id(&walk, own);
-        const int able = gives ? walk_gives(&walk) : walk_takes(&walk);
+        const int other = (place != EMBED_NULL) &&
+                          ((walk.port.place.client != place->client) || (walk.port.place.port != place->port));
+        const int able = !other && (gives ? walk_gives(&walk) : walk_takes(&walk));
         if ((walk.port.place.client == device->client) || !able ||
             (!each && !text_same(own, id) && !text_same(walk.port.name, id)))
         {
@@ -271,6 +282,46 @@ int midi_device_joined(MidiDevice *device, const char *id, int gives)
         joined = (kernel_ioctl(device->handle, SEQUENCER_JOINED, &join) >= 0) || joined;
     }
     return joined;
+}
+
+int midi_device_joined(MidiDevice *device, const char *id, int gives)
+{
+    return ports_joined(device, id, gives, EMBED_NULL);
+}
+
+int midi_device_followed(MidiDevice *device, const char *id)
+{
+    (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = device->wanted, .src = id, .cap = MIDI_PORT_BYTES);
+    // The news come before the walk. A port that comes between the two joins at its news, and a second join of a port
+    // that is there changes nothing
+    const SequencerJoin news = {.from = {CLIENT_SYSTEM, PORT_NEWS}, .to = {(embed_u8)device->client, 0u}};
+    device->follows = (kernel_ioctl(device->handle, SEQUENCER_JOINED, &news) >= 0) ? 1u : 0u;
+    return ports_joined(device, device->wanted, 1, EMBED_NULL);
+}
+
+// the news `event` of the kernel: a port that came joins, and one that left gives the lifts of its keys
+static void news_taken(MidiDevice *device, const SequencerEvent *event)
+{
+    const embed_u8 *const told = event->data.note;
+    if ((event->type == EVENT_PORT_CAME) && (device->follows != 0u))
+    {
+        const SequencerPlace place = {told[0], told[1]};
+        (void)ports_joined(device, device->wanted, 1, &place);
+    }
+    // the news has the port that gave, and then the one that took
+    if ((event->type == EVENT_PORT_LEFT) && (told[2] == device->client))
+    {
+        device->ups = KEY_UPS;
+    }
+}
+
+// the next of the messages that lift each key, into `message`
+static void key_up(MidiDevice *device, MidiMessage *message)
+{
+    device->ups -= 1u;
+    // two messages for each of the 16 channels
+    *message = (MidiMessage){.status = (embed_u8)(0xb0u | (device->ups >> 1u)),
+                             .first = ((device->ups & 1u) != 0u) ? CONTROL_PEDAL : CONTROL_NOTES_OFF};
 }
 
 // The events that wait, read into `device`. An event that does not fit there would stop each later one, and the kernel
@@ -360,13 +411,23 @@ static int event_told(const SequencerEvent *event, MidiMessage *message)
 
 int midi_device_taken(MidiDevice *device, MidiMessage *message)
 {
-    while ((device->open != 0u) && ((device->at < device->count) || events_read(device)))
+    while ((device->open != 0u) && ((device->ups != 0u) || (device->at < device->count) || events_read(device)))
     {
+        if (device->ups != 0u)
+        {
+            key_up(device, message);
+            return 1;
+        }
         // a read has whole events, and each of them starts at a multiple of 28 bytes
         SequencerEvent event;
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = &event, .src = device->read + device->at,
                    .bytes = EMBED_SIZEOF(event));
         device->at += (embed_u32)EMBED_SIZEOF(event);
+        if (event.from.client == CLIENT_SYSTEM)
+        {
+            news_taken(device, &event);
+            continue;
+        }
         if ((event.flags & EVENT_VARIABLE) == 0u)
         {
             if (event_told(&event, message))

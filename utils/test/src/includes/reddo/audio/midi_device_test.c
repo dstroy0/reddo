@@ -1,7 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // midi_device_test.c: the check of the MIDI ports. Two devices of the check join each other through the system. Each
-// message that the one gives arrives at the other one as it was. A system with no MIDI opens no device and lists
+// message that the one gives arrives at the other one as it was. A port that comes later joins by itself, and one that
+// goes away leaves no key down. A system with no MIDI opens no device and lists
 // no port
 #include "../../../../../../includes/reddo/audio/midi_device.h"
 #include "../../../check/check.h"
@@ -91,6 +92,45 @@ static void exclusive_checked(void)
                "an exclusive message that is too long is a refusal");
 }
 
+// s_to follows the port `wanted`, which is not there yet. A device that opens then gives its messages
+static int comes_later(const char *wanted)
+{
+    static MidiPort s_own[MIDI_PORTS];
+    MidiMessage message = {0};
+    int right = midi_device_opened(&s_to);
+    if (wanted != EMBED_NULL)
+    {
+        right = right && !midi_device_followed(&s_to, wanted);
+    }
+    else
+    {
+        // with no name, each port of the system joins, and a system can have none
+        (void)midi_device_followed(&s_to, "");
+    }
+    right = right && midi_device_opened(&s_from) && !midi_device_taken(&s_to, &message);
+    const MidiMessage note = {.status = 0x93u, .first = 60u, .second = 100u};
+    right = right && midi_device_given(&s_from, &note) && arrived(&message) && (message.status == 0x93u);
+    midi_device_closed(&s_from);
+    embed_u32 pedals = 0u;
+    embed_u32 notes = 0u;
+    for (embed_u32 at = 0u; right && (at < 32u); at += 1u)
+    {
+        right = arrived(&message) && ((message.status & 0xf0u) == 0xb0u) && (message.second == 0u);
+        pedals |= (message.first == 64u) ? (1u << (message.status & 0x0fu)) : 0u;
+        // the notes go up after the pedal
+        right = right && ((message.first == 64u) || ((pedals & (1u << (message.status & 0x0fu))) != 0u));
+        notes |= (message.first == 123u) ? (1u << (message.status & 0x0fu)) : 0u;
+    }
+    right = right && (pedals == 0xffffu) && (notes == 0xffffu) && !midi_device_taken(&s_to, &message);
+    // the same keyboard again, as after a plug that came out
+    right = right && midi_device_opened(&s_from) && !midi_device_taken(&s_to, &message) &&
+            midi_device_given(&s_from, &note) && arrived(&message) && (message.status == 0x93u) &&
+            (midi_device_listed(s_own) != 0u);
+    midi_device_closed(&s_from);
+    midi_device_closed(&s_to);
+    return right;
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -106,6 +146,16 @@ int program_main(int word_count, char **words)
         return check_ended();
     }
     const char *const id = port_of(&s_from, count);
+    // each device of the check has the name of the program
+    char name[MIDI_PORT_BYTES] = "";
+    for (embed_u32 at = 0u; at < count; at += 1u)
+    {
+        if (s_ports[at].id == id)
+        {
+            (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = name, .src = s_ports[at].name,
+                             .cap = MIDI_PORT_BYTES);
+        }
+    }
     check_that((id != EMBED_NULL) && (port_of(&s_to, count) != EMBED_NULL), "the list has the port of each program");
     check_that((id != EMBED_NULL) && midi_device_joined(&s_to, id, 1) && !midi_device_joined(&s_to, "no such port", 1),
                "a port joins by its id, and one that is not there is a refusal");
@@ -115,5 +165,8 @@ int program_main(int word_count, char **words)
     midi_device_closed(&s_to);
     check_that((port_of(&s_from, midi_device_listed(s_ports)) == EMBED_NULL) && (s_from.open == 0u),
                "a device that closes is not in the list");
+    check_that(comes_later(EMBED_NULL),
+               "a port that comes later joins, its keys go up as it leaves, and it can come back");
+    check_that((name[0] != '\0') && comes_later(name), "a port of one name joins as it comes");
     return check_ended();
 }

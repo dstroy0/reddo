@@ -39,7 +39,10 @@ typedef struct
 
 // The program as a client of the system, all zeros before its open. `read` has the bytes of the last read, `count` of
 // them, and `at` is the next one. `exclusive` has the exclusive message that arrives, in pieces where it is long.
-// `held` is its bytes up to now, and `lost` is 1 for one that is too long
+// `held` is its bytes up to now, and `lost` is 1 for one that is too long.
+//
+// `follows` is 1 from midi_device_followed on, and `wanted` has the id of that call. `ups` counts the messages that
+// lift the keys of a port that went away, which the next takes give
 typedef struct
 {
     int handle;
@@ -49,6 +52,9 @@ typedef struct
     embed_u32 count;
     embed_u32 held;
     embed_u32 lost;
+    embed_u32 follows;
+    embed_u32 ups;
+    char wanted[MIDI_PORT_BYTES];
     embed_u8 exclusive[MIDI_EXCLUSIVE_BYTES];
     _Alignas(8) embed_u8 read[MIDI_READ_BYTES];
 } MidiDevice;
@@ -61,7 +67,12 @@ int midi_device_opened(MidiDevice *device);
 // The port `id`, which is an id or a name, joined to `device`. `gives` is 1 to take the messages of the port, and 0 to
 // give it those of the device. With an empty id, each port that gives messages joins. The answer is 0 for no such port
 int midi_device_joined(MidiDevice *device, const char *id, int gives);
-// the next message that arrived into `message`, with no wait. The answer is 0 where none is there
+// The port `id` joined to `device` to take its messages, as with midi_device_joined. Such a port that comes later joins
+// too, while the program takes messages. The answer is 0 where no such port is there yet
+int midi_device_followed(MidiDevice *device, const char *id);
+// the next message that arrived into `message`, with no wait. The answer is 0 where none is there.
+//
+// A port that goes away can leave its keys down. Each channel then gets its pedal and its keys up
 int midi_device_taken(MidiDevice *device, MidiMessage *message);
 // `message` to each port that takes from `device`. The answer is 0 where the system refuses it
 int midi_device_given(MidiDevice *device, const MidiMessage *message);

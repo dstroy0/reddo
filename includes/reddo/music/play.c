@@ -204,7 +204,7 @@ static embed_u32 port_joined(const MusicRender *render, MidiDevice *midi)
         return RENDER_NO_MIDI;
     }
     // with no name, a system with no keyboard yet is no refusal, as another program can join the port of this one
-    return (midi_device_joined(midi, named ? render->port : "", 1) || !named) ? PROJECT_READ : RENDER_NO_PORT;
+    return (midi_device_followed(midi, named ? render->port : "") || !named) ? PROJECT_READ : RENDER_NO_PORT;
 }
 
 embed_u32 music_played(MusicRender *render, MusicProject *project)
