@@ -5,16 +5,18 @@
 // copies the row of the tabs of tab (ui/gui/src/tabs.c). A tab stands on its own ground, with a line along its top
 #include "viewpanels.h"
 
+#include "text/messages/messages.h"
 #include "window/pointer.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
 
 // The names of the panels, as the Unity editor names them. The foot and the middle have the names of the panels that
 // they hold
-static const char *const s_names[REDDO_PANELS] = {"Hierarchy", "Inspector", "", ""};
-static const char *const s_foot_names[REDDO_FOOTS] = {"Project", "Console", "Animation"};
-static const char *const s_middle_names[REDDO_MIDDLES] = {"Scene", "Game"};
-#define REDDO_PANEL_NAME_BYTES 16ULL
+static const char *const s_names[REDDO_PANELS] = {"reddo.panel.hierarchy", "reddo.panel.inspector", "", ""};
+static const char *const s_foot_names[REDDO_FOOTS] = {"reddo.panel.project", "reddo.panel.console",
+                                                      "reddo.panel.animation"};
+static const char *const s_middle_names[REDDO_MIDDLES] = {"reddo.panel.scene", "reddo.panel.game"};
+#define REDDO_PANEL_NAME_BYTES 64ULL
 
 // the size of each panel that a drag sizes, in unscaled pixels
 static int s_size[REDDO_PANEL_SIZED] = {REDDO_PANEL_HIERARCHY_WIDTH, REDDO_PANEL_INSPECTOR_WIDTH,
@@ -104,7 +106,7 @@ static unsigned int panels_row_laid(const WorkCfg *work, const PanelsRow *row, u
         {
             continue;
         }
-        const int wide = panels_tab_width(work, row->names[tab]);
+        const int wide = panels_tab_width(work, command_line_message(row->names[tab]));
         row->tabs[tab] = (Rect){x, row->head.y, (wide < left) ? wide : left, row->head.height};
         on = ((on == row->count) || (tab == row->chosen)) ? tab : on;
         x += wide;
@@ -163,7 +165,7 @@ void reddo_view_panels_laid(const ReddoViewPanelsCfg *args)
             continue;
         }
         const int high = (row < one.height) ? row : one.height;
-        const int wide = (panel < REDDO_PANEL_FOOT) ? panels_tab_width(work, s_names[panel]) : 0;
+        const int wide = (panel < REDDO_PANEL_FOOT) ? panels_tab_width(work, command_line_message(s_names[panel])) : 0;
         laid->head[panel] = (Rect){one.x, one.y, one.width, high};
         laid->tab[panel] = (Rect){one.x, one.y, (wide < one.width) ? wide : one.width, high};
         laid->body[panel] = (Rect){one.x, one.y + high, one.width, one.height - high};
@@ -228,21 +230,22 @@ void reddo_view_panels_draw(const ReddoViewPanelsCfg *args)
         panels_fill(work, (Rect){head.x, head.y + head.height - 1, head.width, 1}, palette->line);
         if (panel < REDDO_PANEL_FOOT)
         {
-            panels_tab_draw(work, laid->tab[panel], s_names[panel], 1);
+            panels_tab_draw(work, laid->tab[panel], command_line_message(s_names[panel]), 1);
         }
     }
     for (unsigned int foot = 0u; foot < REDDO_FOOTS; foot += 1u)
     {
         if (laid->foot[foot].width > 0)
         {
-            panels_tab_draw(work, laid->foot[foot], s_foot_names[foot], foot == laid->foot_on);
+            panels_tab_draw(work, laid->foot[foot], command_line_message(s_foot_names[foot]), foot == laid->foot_on);
         }
     }
     for (unsigned int middle = 0u; middle < REDDO_MIDDLES; middle += 1u)
     {
         if (laid->middle[middle].width > 0)
         {
-            panels_tab_draw(work, laid->middle[middle], s_middle_names[middle], middle == laid->middle_on);
+            panels_tab_draw(work, laid->middle[middle], command_line_message(s_middle_names[middle]),
+                            middle == laid->middle_on);
         }
     }
 }

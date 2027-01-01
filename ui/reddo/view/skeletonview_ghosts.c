@@ -12,6 +12,7 @@
 #include "skeletonview_internal.h"
 
 #include "base/arith/arith.h"
+#include "text/messages/messages.h"
 
 // the width of the pane at the scale 1, and the rows of an open section
 #define GHOSTS_WIDTH 320
@@ -22,19 +23,25 @@
 #define GHOSTS_SHARES 20
 
 // the words of the pane, as Spine names them
-static const char *const s_ghosts_sections[REDDO_SKELETON_GHOST_SECTIONS] = {"Frames", "Keys", "Motion Vectors"};
-static const char *const s_ghosts_checks[REDDO_SKELETON_GHOST_CHECKS] = {"Before", "After", "Current"};
+static const char *const s_ghosts_sections[REDDO_SKELETON_GHOST_SECTIONS] = {
+    "skeleton.ghosting.frames", "skeleton.ghosting.keys", "skeleton.ghosting.motion-vectors"};
+static const char *const s_ghosts_checks[REDDO_SKELETON_GHOST_CHECKS] = {
+    "skeleton.ghosting.before", "skeleton.ghosting.after", "skeleton.ghosting.current"};
 static const char *const s_ghosts_sliders[REDDO_SKELETON_GHOST_SLIDERS] = {
-    "Before frames", "After frames", "Frame step", "Before frames", "After frames", "Key frame step",
-    "Before frames", "After frames", "Threshold",  "X offset",      "Y offset"};
-static const char *const s_ghosts_options[REDDO_SKELETON_GHOST_OPTIONS] = {"Anchor", "On top", "Loop", "Bones"};
+    "skeleton.ghosting.before-frames", "skeleton.ghosting.after-frames", "skeleton.ghosting.frame-step",
+    "skeleton.ghosting.before-frames", "skeleton.ghosting.after-frames", "skeleton.ghosting.key-frame-step",
+    "skeleton.ghosting.before-frames", "skeleton.ghosting.after-frames", "skeleton.ghosting.threshold",
+    "skeleton.ghosting.x-offset",      "skeleton.ghosting.y-offset"};
+static const char *const s_ghosts_options[REDDO_SKELETON_GHOST_OPTIONS] = {
+    "skeleton.ghosting.anchor", "skeleton.ghosting.on-top", "skeleton.ghosting.loop", "skeleton.ghosting.bones"};
 // the ways of the select of the images, and then those of the select of the outline
-static const char *const s_ghosts_ways[2][REDDO_SKELETON_GHOST_WAYS] = {{"None", "Images", "Solid"},
-                                                                        {"None", "Silhouette", "Xray"}};
+static const char *const s_ghosts_ways[2][REDDO_SKELETON_GHOST_WAYS] = {
+    {"skeleton.ghosting.none", "skeleton.ghosting.images", "skeleton.ghosting.solid"},
+    {"skeleton.ghosting.none", "skeleton.ghosting.silhouette", "skeleton.ghosting.xray"}};
 
 const char *skeletonview_ghosts_way(unsigned int look, unsigned int way)
 {
-    return s_ghosts_ways[look % 2u][way % REDDO_SKELETON_GHOST_WAYS];
+    return command_line_message(s_ghosts_ways[look % 2u][way % REDDO_SKELETON_GHOST_WAYS]);
 }
 
 // the part of the row `row` from its share `from` on, `shares` shares wide
@@ -200,7 +207,7 @@ static void ghosts_slider_draw(const SkeletonviewCtx *args)
     const int offsets = args->at >= REDDO_SKELETON_GHOST_OFFSETS;
     char text[48];
     VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    mmgr_line_put(&line, s_ghosts_sliders[args->at]);
+    mmgr_line_put(&line, command_line_message(s_ghosts_sliders[args->at]));
     mmgr_line_put(&line, " ");
     const embed_word word = line.at;
     // two places after the point hold a typed number, and 0.0 takes the sign off a 0
@@ -234,8 +241,9 @@ void skeletonview_ghosts_draw(const SkeletonviewCtx *args)
                    .rect = (Rect){name.x, name.y, name.height, name.height}, .text = folded ? "chevron" : "down",
                    .lit = 0ULL);
         EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = name, .x = name.x + name.height,
-                   .text = s_ghosts_sections[section],
-                   .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = s_ghosts_sections[section]),
+                   .text = command_line_message(s_ghosts_sections[section]),
+                   .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx,
+                                        .text = command_line_message(s_ghosts_sections[section])),
                    .color = work->palette->text);
         for (unsigned int at = 0u; at < REDDO_SKELETON_GHOST_CHECKS; at += 1u)
         {
@@ -243,7 +251,7 @@ void skeletonview_ghosts_draw(const SkeletonviewCtx *args)
             if (check.width > 0)
             {
                 EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = check,
-                           .text = s_ghosts_checks[at],
+                           .text = command_line_message(s_ghosts_checks[at]),
                            .lit = (unsigned long long)((ghosts->checks[section] >> at) & 1u));
             }
         }
@@ -272,7 +280,8 @@ void skeletonview_ghosts_draw(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETON_GHOST_OPTIONS; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work,
-                   .rect = parts[REDDO_SKELETONVIEW_GHOST_OPTION + at], .text = s_ghosts_options[at],
+                   .rect = parts[REDDO_SKELETONVIEW_GHOST_OPTION + at],
+                   .text = command_line_message(s_ghosts_options[at]),
                    .lit = (unsigned long long)((ghosts->options >> at) & 1u));
     }
     const int locked = ((ghosts->buttons >> REDDO_SKELETON_GHOST_LOCK) & 1u) != 0u;

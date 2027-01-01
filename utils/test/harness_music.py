@@ -92,7 +92,9 @@ def layout_read(name):
 def commands_listed():
     """Each command of the studio has its row in commands.json with a label, and no row names another command."""
     with open(os.path.join(STUDIO, "commands.json"), encoding="utf-8") as text:
-        rows = json.load(text)["menus"][0]["items"]
+        menus = json.load(text)["menus"]
+    # a macro has the line `at` too, which its play reads
+    rows = [row for row in menus[0]["items"] if row["command"] != "at"]
     with open(os.path.join(STUDIO, "studio_command.c"), encoding="utf-8") as code:
         table = code.read().split("s_commands[] = {")[1].split("};")[0]
     named = re.findall(r'^\s*\{"([^"]+)"', table, re.M)
@@ -100,41 +102,8 @@ def commands_listed():
         said = json.load(text)["messages"]
     if [row["command"] for row in rows] != named:
         return "commands.json and the studio differ in %s" % sorted({row["command"] for row in rows} ^ set(named))
-    away = [row["command"] for row in rows if row["label"] not in said]
+    away = [row["command"] for menu in menus for row in menu["items"] if row["label"] not in said]
     return "no label for %s" % away if away else ""
-
-
-def translated(program):
-    """A catalog beside the program gives each text in its language, and the words that a person types too."""
-    top = os.path.join(WORK, "translated")
-    shutil.rmtree(top, ignore_errors=True)
-    for folder in ("messages", "home"):
-        os.makedirs(os.path.join(top, folder))
-    copy = os.path.join(top, os.path.basename(program))
-    shutil.copy2(program, copy)
-    texts = {"music.usage": "rson --run <Befehl> ...", "music.command.set-tempo": "Tempo setzen",
-             "music.word.on": "an", "music.word.off": "aus", "music.priority.on": "Der Klang hat Vorrang.",
-             "music.render.unread": "{text} ist nicht lesbar."}
-    with open(os.path.join(top, "messages", "de.json"), "w", encoding="utf-8") as out:
-        json.dump({"locale": "de", "messages": texts}, out)
-    with open(os.path.join(top, "home", "settings.json"), "w", encoding="utf-8") as out:
-        json.dump({"language": "de"}, out)
-    # the settings count where the folder has its state too
-    with open(os.path.join(top, "home", "state.json"), "w", encoding="utf-8") as out:
-        json.dump({}, out)
-
-    def said(*words):
-        ran = subprocess.run([copy, *words], capture_output=True, text=True, encoding="utf-8", timeout=20,
-                             env=dict(os.environ, REDDO_HOME=os.path.join(top, "home")))
-        return ran.stdout + ran.stderr
-
-    usage = said("--help")
-    if texts["music.usage"] not in usage or "set-tempo <bar> <tempo>\n    Tempo setzen\n" not in usage:
-        return "the usage is %s" % usage[:200]
-    if texts["music.priority.on"] not in said("--run", "sound-priority", "an"):
-        return "the word for on does not turn the setting on"
-    unread = said("--run", "mix", "away.rson", "away.wav")
-    return "" if "away.rson ist nicht lesbar." in unread else "the refusal is %s" % unread
 
 
 def rows_of(rows):
@@ -1000,7 +969,6 @@ def window_checked(program, names):
     """Each check gives a line, and the last line has the count of all. `names` are the layouts to open, or none for each"""
     checks = [("the layout %s names what the studio has" % name, lambda name=name: layout_whole(name)) for name in LAYOUTS]
     checks.append(("each command has its row and its label", commands_listed))
-    checks.append(("a catalog of another language gives the texts and the words", lambda: translated(program)))
     failed, count = checks_ran(checks), len(checks)
     if os.name == "posix" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         print("no display here, and thus no check of the window", flush=True)

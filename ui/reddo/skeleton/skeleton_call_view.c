@@ -71,11 +71,12 @@ int skeleton_call_clip_copied_called(const SkeletonCallCfg *args)
     }
     // a paste takes the last copy, of keys or of transforms
     skeleton_work_transforms_dropped(&(SkeletonWorkCfg){.state = args->state, .owns = args->owns});
-    skeleton_call_toasted(&(SkeletonCallCfg){
-        .state = args->state,
-        .owns = args->owns,
-        .toast = &(ReddoSkeletonToast){
-            .action = "Copy", .things = {"Keys", EMBED_NULL}, .counts = {args->owns->clipboard->count, 0u}}});
+    skeleton_call_toasted(
+        &(SkeletonCallCfg){.state = args->state,
+                           .owns = args->owns,
+                           .toast = &(ReddoSkeletonToast){.action = "skeleton.toast.copy",
+                                                          .things = {"skeleton.toast.keys", EMBED_NULL},
+                                                          .counts = {args->owns->clipboard->count, 0u}}});
     return 1;
 }
 

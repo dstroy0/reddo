@@ -12,6 +12,8 @@
 // their last word but for New Folder, which each record of a group has
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 // The properties under the tree for each set of REDDO_SKELETON_PROPERTIES_*, as Spine names them, and the count of
 // each. A path has Edit Path, then the keys of REDDO_SKELETON_SHAPE_*. The group Skins has New Skin, the group Events
 // New Event, and a `slot` has New Skin Placeholder. A skin has the buttons at its name alone.
@@ -47,34 +49,48 @@
 #define PROPERTIES_ANIMATION_LAYERED 1u
 #define PROPERTIES_ANIMATION_SLIDER 2u
 #define PROPERTIES_ANIMATION_WORDS 3u
+// the bytes of the words beside the name of a file in its title
+#define PROPERTIES_TITLE 64u
 static const char *const s_property_words[PROPERTIES_SETS][PROPERTIES_SET_WORDS] = {
     {"", "", "", "", "", "", "", ""},
-    {"Edit Path", "Closed", "Constant Speed", "", "", "", "", ""},
-    {"New Skin", "", "", "", "", "", "", ""},
-    {"New Skin Placeholder", "New Bounding Box", "New Clipping", "New Path", "New Point", "Set Parent", "", ""},
-    {"Add to Skin", "New Bounding Box", "New Clipping", "New Path", "New Point", "New Bone", "Set Parent", "Split"},
-    {"Remove", "", "", "", "", "", "", ""},
+    {"skeleton.property.edit-path", "skeleton.property.closed", "skeleton.property.constant-speed", "", "", "", "", ""},
+    {"skeleton.property.new-skin", "", "", "", "", "", "", ""},
+    {"skeleton.property.new-skin-placeholder", "skeleton.property.new-bounding-box", "skeleton.property.new-clipping",
+     "skeleton.property.new-path", "skeleton.property.new-point", "skeleton.property.set-parent", "", ""},
+    {"skeleton.property.add-to-skin", "skeleton.property.new-bounding-box", "skeleton.property.new-clipping",
+     "skeleton.property.new-path", "skeleton.property.new-point", "skeleton.property.new-bone",
+     "skeleton.property.set-parent", "skeleton.property.split"},
+    {"skeleton.property.remove", "", "", "", "", "", "", ""},
     {"", "", "", "", "", "", "", ""},
-    {"Set Parent", "New Skin Placeholder", "Mesh", "Wireframe", "Edit Mesh", "Freeze", "Reset", "New Linked Mesh"},
-    {"Edit Bounding Box", "Set Parent", "New Skin Placeholder", "", "", "", "", ""},
-    {"Edit Clipping", "Set Parent", "New Skin Placeholder", "", "", "", "", ""},
-    {"New Bounding Box", "New Clipping", "New Path", "New Point", "New Bone", "Set Parent", "Split", ""},
-    {"Mesh", "Wireframe", "Edit Mesh", "Freeze", "Reset", "New Linked Mesh", "", ""},
-    {"New Event", "", "", "", "", "", "", ""},
-    {"Reset", "", "", "", "", "", "", ""},
-    {"Clean Up", "Layered", "New Slider", "", "", "", "", ""},
-    {"New Animation", "", "", "", "", "", "", ""},
-    {"Refresh", "Browse", "", "", "", "", "", ""},
-    {"New Event", "", "", "", "", "", "", ""},
-    {"Set Parent", "", "", "", "", "", "", ""}};
+    {"skeleton.property.set-parent", "skeleton.property.new-skin-placeholder", "skeleton.property.mesh",
+     "skeleton.property.wireframe", "skeleton.property.edit-mesh", "skeleton.property.freeze",
+     "skeleton.property.reset", "skeleton.property.new-linked-mesh"},
+    {"skeleton.property.edit-bounding-box", "skeleton.property.set-parent", "skeleton.property.new-skin-placeholder",
+     "", "", "", "", ""},
+    {"skeleton.property.edit-clipping", "skeleton.property.set-parent", "skeleton.property.new-skin-placeholder", "",
+     "", "", "", ""},
+    {"skeleton.property.new-bounding-box", "skeleton.property.new-clipping", "skeleton.property.new-path",
+     "skeleton.property.new-point", "skeleton.property.new-bone", "skeleton.property.set-parent",
+     "skeleton.property.split", ""},
+    {"skeleton.property.mesh", "skeleton.property.wireframe", "skeleton.property.edit-mesh", "skeleton.property.freeze",
+     "skeleton.property.reset", "skeleton.property.new-linked-mesh", "", ""},
+    {"skeleton.property.new-event", "", "", "", "", "", "", ""},
+    {"skeleton.property.reset", "", "", "", "", "", "", ""},
+    {"skeleton.property.clean-up", "skeleton.property.layered", "skeleton.property.new-slider", "", "", "", "", ""},
+    {"skeleton.property.new-animation", "", "", "", "", "", "", ""},
+    {"skeleton.property.refresh", "skeleton.property.browse", "", "", "", "", "", ""},
+    {"skeleton.property.new-event", "", "", "", "", "", "", ""},
+    {"skeleton.property.set-parent", "", "", "", "", "", "", ""}};
 // the last words of a clip, in the order of REDDO_SKELETON_SHAPE_* from REDDO_SKELETON_SHAPE_INVERSE on
 #define PROPERTIES_CLIP_WORDS 2u
-static const char *const s_clip_words[PROPERTIES_CLIP_WORDS] = {"Inverse", "Convex"};
+static const char *const s_clip_words[PROPERTIES_CLIP_WORDS] = {"skeleton.property.inverse",
+                                                                "skeleton.property.convex"};
 // the word of a path, of a `boundingbox` and of a clip in animate mode, after their own words
-static const char s_reset_word[] = "Reset";
+static const char s_reset_word[] = "skeleton.property.reset";
 // the word of several meshes in the place of Edit Mesh
-static const char s_trace_word[] = "Trace";
-static const char *const s_linked_words[PROPERTIES_LINKED_WORDS] = {"New Linked Mesh", "Inherit timelines"};
+static const char s_trace_word[] = "skeleton.property.trace";
+static const char *const s_linked_words[PROPERTIES_LINKED_WORDS] = {"skeleton.property.new-linked-mesh",
+                                                                    "skeleton.property.inherit-timelines"};
 static const unsigned int s_property_counts[PROPERTIES_SETS] = {
     0u, PROPERTIES_PATH_WORDS,      1u, 1u, 1u, 1u, 0u, 2u, 1u, 1u, 0u, 1u, 1u,
     1u, PROPERTIES_ANIMATION_WORDS, 1u, 2u, 1u, 1u};
@@ -187,24 +203,25 @@ static const char *properties_word(const ReddoSkeletonEditorShown *shown, unsign
 {
     if (at >= properties_own(shown))
     {
-        const char *const last = (at < properties_folder(shown)) ? "Export" : "New Folder";
-        return (at < properties_export(shown)) ? "Set Parent" : last;
+        const char *const last = (at < properties_folder(shown)) ? command_line_message("skeleton.property.export")
+                                                                 : command_line_message("skeleton.property.new-folder");
+        return (at < properties_export(shown)) ? command_line_message("skeleton.property.set-parent") : last;
     }
     if ((properties_resets(shown) != 0u) && (at == properties_plain(shown)))
     {
-        return s_reset_word;
+        return command_line_message(s_reset_word);
     }
     const unsigned int clip = properties_clip_first(shown);
     if (at >= clip)
     {
-        return s_clip_words[at - clip];
+        return command_line_message(s_clip_words[at - clip]);
     }
     // a root has no Set Parent, and Split takes its place
     const unsigned int bones = PROPERTIES_BONE_WORDS + ((set == REDDO_SKELETON_PROPERTIES_LINK) ? 1u : 0u);
     const int boned = (set == REDDO_SKELETON_PROPERTIES_LINK) || (set == REDDO_SKELETON_PROPERTIES_BONE);
     if (boned && (at >= bones) && (shown->bone_parents == 0u))
     {
-        return s_property_words[set][at + 1u];
+        return command_line_message(s_property_words[set][at + 1u]);
     }
     const unsigned int first = properties_mesh_first(set);
     const int linked = (properties_meshed(set) != 0u) && (shown->mesh_offered == REDDO_SKELETON_MESH_LINKED) &&
@@ -212,8 +229,9 @@ static const char *properties_word(const ReddoSkeletonEditorShown *shown, unsign
     // several meshes have Trace in the place of Edit Mesh, as in Spine
     const int traces = (properties_meshed(set) != 0u) && !linked && (shown->mesh.several != 0u) &&
                        (at == (first + PROPERTIES_MESH_EDIT));
-    const char *const own = traces ? s_trace_word : s_property_words[set][at];
-    return linked ? s_linked_words[at - first] : own;
+    const char *const own =
+        traces ? command_line_message(s_trace_word) : command_line_message(s_property_words[set][at]);
+    return linked ? command_line_message(s_linked_words[at - first]) : own;
 }
 
 void skeletonview_properties_laid(const SkeletonviewCtx *args)
@@ -280,11 +298,27 @@ static void properties_name_draw(const SkeletonviewCtx *args)
     const int files = shown->properties == REDDO_SKELETON_PROPERTIES_FILES;
     const int images = files && EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = row->name, .other = "Images",
                                            .cap = REDDO2D_CHAIN_BYTES);
-    const char *const file = (row->kind == REDDO2D_TREE_IMAGE) ? "Image File: " : "Audio File: ";
-    char title[REDDO2D_CHAIN_BYTES + 16u];
+    const char *const file =
+        (row->kind == REDDO2D_TREE_IMAGE) ? "skeleton.property.image-file" : "skeleton.property.audio-file";
+    char title[REDDO2D_CHAIN_BYTES + PROPERTIES_TITLE];
     VerbaLinea line = mmgr_line_over(title, EMBED_SIZEOF(title));
-    mmgr_line_put(&line, (row->media != 0u) ? file : "");
-    mmgr_line_put(&line, files ? (images ? "Image Files" : "Audio Files") : row->name);
+    if (files)
+    {
+        mmgr_line_put(&line, images ? command_line_message("skeleton.property.image-files")
+                                    : command_line_message("skeleton.property.audio-files"));
+    }
+    else if (row->media != 0u)
+    {
+        command_line_message_put(&(MessageCfg){.id = file,
+                                               .out = &line,
+                                               .names = (const char *const[]){"name"},
+                                               .values = (const char *const[]){row->name},
+                                               .count = 1u});
+    }
+    else
+    {
+        mmgr_line_put(&line, row->name);
+    }
     EMBED_CALL(skeletonview_name_draw, SkeletonviewCtx, .work = work, .rect = (Rect){room.x, room.y, room.width, bar},
                .x = room.x + EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work,
                                         .pixels = 2 * REDDO_SKELETONVIEW_PAD),

@@ -99,7 +99,7 @@ int skeleton_act_transform_copied_called(const SkeletonActCfg *args)
     if (read.answer != 0u)
     {
         skeleton_call_transforms_toasted(
-            &(SkeletonCallCfg){.state = args->state, .owns = args->owns, .action = "Copy"});
+            &(SkeletonCallCfg){.state = args->state, .owns = args->owns, .action = "skeleton.toast.copy"});
     }
     return read.answer != 0u;
 }

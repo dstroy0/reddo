@@ -57,63 +57,75 @@ _Static_assert((REDDO_SKELETONVIEW_PRESET_WORDS == REDDO2D_DOPESHEET_PRESETS) &&
 // Then comes the word of Auto Key. Last come the words of the tabs, the words of the Graph, its curve buttons, and its
 // preset buttons
 static const char *const reddo_skeletonview_words[REDDO_SKELETONVIEW_WORDS] = {
-    "Rotate", "Translate", "Scale", "Shear", "Local", "Parent", "World", "Constrained"};
+    "skeleton.toolbar.rotate", "skeleton.toolbar.translate", "skeleton.toolbar.scale", "skeleton.toolbar.shear",
+    "skeleton.toolbar.local",  "skeleton.toolbar.parent",    "skeleton.toolbar.world", "skeleton.toolbar.constrained"};
 // the words of the mode switch, as Spine names its modes
-static const char *const reddo_skeletonview_modes[REDDO_SKELETONVIEW_MODES] = {"Setup", "Animate"};
+static const char *const reddo_skeletonview_modes[REDDO_SKELETONVIEW_MODES] = {"skeleton.toolbar.setup",
+                                                                               "skeleton.toolbar.animate"};
 // the icons of the controls of the playback, in the order of REDDO_SKELETON_EDITOR_FIRST and on
 static const char *const reddo_skeletonview_icons[REDDO_SKELETONVIEW_CONTROLS] = {
     "first", "previous", "reverse", "play", "next", "last", "refresh"};
 // the word of Auto Key, as Spine names it
-static const char reddo_skeletonview_auto[] = "Auto Key";
+static const char reddo_skeletonview_auto[] = "skeleton.toolbar.auto-key";
 // the word of the Pose tool, as Spine names it
-static const char reddo_skeletonview_pose[] = "Pose";
+static const char reddo_skeletonview_pose[] = "skeleton.toolbar.pose";
 // the icons of the tools in the main toolbar: Rotate, Translate, Scale and Shear, then Pose, Create and Weights
 static const char *const reddo_skeletonview_tool_icons[REDDO_SKELETONVIEW_TOOLS] = {"rotate", "move", "scale", "shear"};
 #define REDDO_SKELETONVIEW_POSE_ICON "bone_ik"
 #define REDDO_SKELETONVIEW_CREATE_ICON "plus"
 #define REDDO_SKELETONVIEW_WEIGHTS_ICON "colors"
 // the word of the Create tool, as Spine names it
-static const char reddo_skeletonview_create[] = "Create";
+static const char reddo_skeletonview_create[] = "skeleton.toolbar.create";
 // the words of Compensation, as Spine names them, in the order of the bits of REDDO2D_COMPENSATE_*
-static const char *const reddo_skeletonview_compensate[REDDO_SKELETONVIEW_COMPENSATE_WORDS] = {"Images", "Bones"};
+static const char *const reddo_skeletonview_compensate[REDDO_SKELETONVIEW_COMPENSATE_WORDS] = {
+    "skeleton.toolbar.images", "skeleton.toolbar.bones"};
 // the pink of a deformed vertex in animate mode, as in Spine
 #define REDDO_SKELETONVIEW_DEFORMED 0xffff69b4u
 // 1 where the bits `bits_`, EMBED_NULL for none, hold the bit of the vertex `vertex_`
 #define REDDO_SKELETONVIEW_VERTEX_BIT(bits_, vertex_)                                                                  \
     (((bits_) != EMBED_NULL) && ((((bits_)[(vertex_) / 64u] >> ((vertex_) % 64u)) & 1ULL) != 0ULL))
 // the word that puts regions at whole and half pixels, as Spine names it
-static const char reddo_skeletonview_pixels[] = "Pixels";
+static const char reddo_skeletonview_pixels[] = "skeleton.toolbar.pixels";
 // the word of the Weights tool in the toolbar, as Spine names it
-#define REDDO_SKELETONVIEW_WEIGHTS_WORD "Weights"
+#define REDDO_SKELETONVIEW_WEIGHTS_WORD "skeleton.toolbar.weights"
 // the words of the tabs of the foot, and the words of the Graph, as Spine names them
-static const char *const reddo_skeletonview_tabs[REDDO_SKELETONVIEW_TABS] = {"Dopesheet", "Graph"};
-static const char *const reddo_skeletonview_plot_words[REDDO_SKELETONVIEW_PLOT_WORDS] = {"Frame", "Auto"};
+static const char *const reddo_skeletonview_tabs[REDDO_SKELETONVIEW_TABS] = {"skeleton.foot.dopesheet",
+                                                                             "skeleton.foot.graph"};
+static const char *const reddo_skeletonview_plot_words[REDDO_SKELETONVIEW_PLOT_WORDS] = {"skeleton.foot.frame",
+                                                                                         "skeleton.foot.auto"};
 // the curve buttons of the Graph, as Spine names its curves, in the order of REDDO2D_CURVE_*
-static const char *const reddo_skeletonview_curve_words[REDDO_SKELETONVIEW_CURVE_WORDS] = {"Linear", "Stepped",
-                                                                                           "Bezier"};
+static const char *const reddo_skeletonview_curve_words[REDDO_SKELETONVIEW_CURVE_WORDS] = {
+    "skeleton.foot.linear", "skeleton.foot.stepped", "skeleton.foot.bezier"};
 // the preset buttons of the Graph, as Spine names them, in the order of REDDO2D_DOPESHEET_AUTOMATIC and on
 static const char *const reddo_skeletonview_preset_words[REDDO_SKELETONVIEW_PRESET_WORDS] = {
-    "Automatic", "Separate", "Flat", "Bounce", "Ease out", "Ease in"};
+    "skeleton.foot.automatic", "skeleton.foot.separate", "skeleton.foot.flat",
+    "skeleton.foot.bounce",    "skeleton.foot.ease-out", "skeleton.foot.ease-in"};
 // the axes buttons in the order of the bits of REDDO_SKELETON_GRAPH_LEFT_RIGHT and on, then Snapping
-static const char *const reddo_skeletonview_snap_words[REDDO_SKELETONVIEW_SNAP_WORDS] = {"Left/right", "Up/down",
-                                                                                         "Snapping"};
+static const char *const reddo_skeletonview_snap_words[REDDO_SKELETONVIEW_SNAP_WORDS] = {
+    "skeleton.foot.left-right", "skeleton.foot.up-down", "skeleton.foot.snapping"};
 // the handle modes, in the order of the modes of the editor
-static const char *const reddo_skeletonview_handle_words[REDDO_SKELETONVIEW_HANDLE_WORDS] = {"Value", "Shape"};
+static const char *const reddo_skeletonview_handle_words[REDDO_SKELETONVIEW_HANDLE_WORDS] = {"skeleton.foot.value",
+                                                                                             "skeleton.foot.shape"};
 // the modes of the Favor slider, as Spine names them, in the order of REDDO_SKELETON_FAVOR_*
 static const char *const reddo_skeletonview_favor_words[REDDO_SKELETONVIEW_FAVOR_WORDS] = {
-    "Favor",           "Blend",         "Shift",   "Linear", "Average (curve)",
-    "Average (frame)", "Average (all)", "Default", "Setup",  "Store"};
+    "skeleton.favor.favor",       "skeleton.favor.blend",         "skeleton.favor.shift",
+    "skeleton.favor.linear",      "skeleton.favor.average-curve", "skeleton.favor.average-frame",
+    "skeleton.favor.average-all", "skeleton.favor.default",       "skeleton.favor.setup",
+    "skeleton.favor.store"};
 // the words after the lock, as Spine names them
-static const char *const reddo_skeletonview_lock_words[REDDO_SKELETONVIEW_LOCK_WORDS] = {"Refresh", "Select",
-                                                                                         "Key shown"};
-static const char *const reddo_skeletonview_store_words[REDDO_SKELETONVIEW_STORE_WORDS] = {"Store", "Swap"};
+static const char *const reddo_skeletonview_lock_words[REDDO_SKELETONVIEW_LOCK_WORDS] = {
+    "skeleton.foot.refresh", "skeleton.foot.select", "skeleton.foot.key-shown"};
+static const char *const reddo_skeletonview_store_words[REDDO_SKELETONVIEW_STORE_WORDS] = {"skeleton.foot.store",
+                                                                                           "skeleton.foot.swap"};
 // the toggles of the bar of the Dopesheet, as Spine names them
-static const char *const reddo_skeletonview_shift_words[REDDO_SKELETONVIEW_SHIFT_WORDS] = {"Shift", "Offset", "Adjust"};
+static const char *const reddo_skeletonview_shift_words[REDDO_SKELETONVIEW_SHIFT_WORDS] = {
+    "skeleton.foot.shift", "skeleton.foot.offset", "skeleton.foot.adjust"};
 // the clipboard buttons of the bar of the Dopesheet, as Spine orders them
-static const char *const reddo_skeletonview_clip_words[REDDO_SKELETONVIEW_CLIP_WORDS] = {"Copy", "Cut", "Delete",
-                                                                                         "Paste"};
+static const char *const reddo_skeletonview_clip_words[REDDO_SKELETONVIEW_CLIP_WORDS] = {
+    "skeleton.foot.copy", "skeleton.foot.cut", "skeleton.foot.delete", "skeleton.foot.paste"};
 // the buttons of the ends of the loop range, as Spine names them
-static const char *const reddo_skeletonview_loop_words[REDDO_SKELETONVIEW_LOOP_WORDS] = {"Loop Start", "End"};
+static const char *const reddo_skeletonview_loop_words[REDDO_SKELETONVIEW_LOOP_WORDS] = {"skeleton.foot.loop-start",
+                                                                                         "skeleton.foot.end"};
 
 // The view laid out: the toolbar at the foot, each of its words, and the viewport over it. Then the box of the frame
 // in the viewport and the pixels of one unit of the pose. The box is empty where nothing shows a frame. Then come the

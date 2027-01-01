@@ -536,11 +536,12 @@ unsigned int skeleton_step_tree_put_called(const SkeletonStepCfg *args)
                : line;
     if ((line != 0u) && (read.gone_keys != 0u))
     {
-        skeleton_call_toasted(&(SkeletonCallCfg){
-            .state = args->state,
-            .owns = args->owns,
-            .toast = &(ReddoSkeletonToast){
-                .action = "Delete", .things = {"Attachment keys", EMBED_NULL}, .counts = {read.gone_keys, 0u}}});
+        skeleton_call_toasted(
+            &(SkeletonCallCfg){.state = args->state,
+                               .owns = args->owns,
+                               .toast = &(ReddoSkeletonToast){.action = "skeleton.toast.delete",
+                                                              .things = {"skeleton.toast.attachment-keys", EMBED_NULL},
+                                                              .counts = {read.gone_keys, 0u}}});
     }
     if (line != 0u)
     {

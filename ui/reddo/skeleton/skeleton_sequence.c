@@ -15,6 +15,7 @@
 
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text/messages/messages.h"
 #include "verba_scribo/verba_linea.h"
 
 // the bounds of FPS, and the decimals of a number on show
@@ -337,7 +338,9 @@ _Static_assert(REDDO_SKELETON_SEQUENCE_ROWS <= REDDO_SKELETON_CONSTRAINT_ROWS,
 
 // the modes of each of the two rows, as Spine names them
 static const char *const s_sequence_modes[2][REDDO_SKELETON_CONSTRAINT_CHOICES] = {
-    {"Hold", "Once", "Loop", "Pingpong"}, {"Once reverse", "Loop reverse", "Pingpong reverse", EMBED_NULL}};
+    {"skeleton.sequence.hold", "skeleton.sequence.once", "skeleton.sequence.loop", "skeleton.sequence.pingpong"},
+    {"skeleton.sequence.once-reverse", "skeleton.sequence.loop-reverse", "skeleton.sequence.pingpong-reverse",
+     EMBED_NULL}};
 _Static_assert((REDDO2D_SEQUENCE_HOLD == 0u) && (REDDO2D_SEQUENCE_PINGPONG == 3u) &&
                    (REDDO2D_SEQUENCE_ONCE_REVERSE == REDDO_SKELETON_CONSTRAINT_CHOICES) &&
                    (REDDO2D_SEQUENCE_PINGPONG_REVERSE == 6u),
@@ -361,7 +364,9 @@ unsigned int reddo_skeleton_sequence_moded(const ReddoSkeletonSequenceCfg *args)
 void reddo_skeleton_sequence_shown(const ReddoSkeletonSequenceCfg *args)
 {
     // the labels of the rows, and those that stand beside the row before them
-    static const char *const s_labels[REDDO_SKELETON_SEQUENCE_ROWS] = {"Sequence", "", "", "", "FPS", "Frame", "Path"};
+    static const char *const s_labels[REDDO_SKELETON_SEQUENCE_ROWS] = {
+        "skeleton.sequence.sequence", "", "", "", "skeleton.sequence.fps", "skeleton.sequence.frame",
+        "skeleton.sequence.path"};
     static const unsigned int s_types[REDDO_SKELETON_SEQUENCE_ROWS] = {
         REDDO_SKELETON_CONSTRAINT_CHECK, REDDO_SKELETON_CONSTRAINT_NUMBER, REDDO_SKELETON_CONSTRAINT_WORDS,
         REDDO_SKELETON_CONSTRAINT_WORDS, REDDO_SKELETON_CONSTRAINT_NUMBER, REDDO_SKELETON_CONSTRAINT_NUMBER,
@@ -386,7 +391,7 @@ void reddo_skeleton_sequence_shown(const ReddoSkeletonSequenceCfg *args)
         // a mode of the other row lights no word
         const unsigned int word = (mode >= first) ? (mode - first) : REDDO_SKELETON_CONSTRAINT_CHOICES;
         args->shown_out->row[at] = (ReddoSkeletonConstraintRow){
-            .label = s_labels[row],
+            .label = command_line_message(s_labels[row]),
             .type = s_types[row],
             // a path is longer than the text of a number
             .text = (row == REDDO_SKELETON_SEQUENCE_PATH) ? read->path : args->texts_read[at],

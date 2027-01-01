@@ -5,6 +5,8 @@
 #include "../reddo_word.h"
 #include "game_part.h"
 
+#include "text/messages/messages.h"
+
 // the text of a value that differs between the selected instances
 static const char s_mixed[] = "\xE2\x80\x94";
 
@@ -167,13 +169,15 @@ static void inspector_head_read(const GamePart *part, const Reddo2dGame *game, c
             part, &(ReddoGameSectionsCfg){.kind = REDDO_GAME_SECTION_NONE, .row = part->owns->inspector->count});
         part->owns->inspector->count += 1u;
     }
-    part->owns->inspector->rows[part->owns->inspector->count] = (GameInspectorRow){
-        .shown = {.key = "Current Pixel Ratio", .line = named->line, .kind = REDDO_GAME_EDITOR_ROW_VALUE},
-        .line_at = named->at,
-        .at = named_end,
-        .from = REDDO2D_NONE,
-        .end = named_end,
-        .kind = REDDO_GAME_SECTION_NONE};
+    part->owns->inspector->rows[part->owns->inspector->count] =
+        (GameInspectorRow){.shown = {.key = command_line_message("reddo.inspector.pixel-ratio"),
+                                     .line = named->line,
+                                     .kind = REDDO_GAME_EDITOR_ROW_VALUE},
+                           .line_at = named->at,
+                           .at = named_end,
+                           .from = REDDO2D_NONE,
+                           .end = named_end,
+                           .kind = REDDO_GAME_SECTION_NONE};
     game_part_sections_added(
         part, &(ReddoGameSectionsCfg){.kind = REDDO_GAME_SECTION_NONE, .row = part->owns->inspector->count});
     part->owns->inspector->count += 1u;

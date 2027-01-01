@@ -11,6 +11,7 @@
 #include "skeletonview_internal.h"
 
 #include "base/arith/arith.h"
+#include "text/messages/messages.h"
 
 // the pixels at the scale 100: a square of the checkerboard, and the length and the width of a mark at a corner
 #define PREVIEW_SQUARE 16
@@ -334,7 +335,8 @@ static void preview_size_draw(const SkeletonviewCtx *args, Rect area)
 {
     const WorkCfg *const work = args->work;
     const Reddo2dExportPreview *const frame = &args->shown->exporter.preview.frame;
-    static const char *const s_units[4] = {" bytes", " KB", " MB", " GB"};
+    static const char *const s_units[4] = {"skeleton.export-pane.bytes", "skeleton.export-pane.kilobytes",
+                                           "skeleton.export-pane.megabytes", "skeleton.export-pane.gigabytes"};
     unsigned int unit = 0u;
     // tenths of a unit, and the bytes of an export are under 2^52
     unsigned long long tenths = frame->bytes * 10ULL;
@@ -343,12 +345,8 @@ static void preview_size_draw(const SkeletonviewCtx *args, Rect area)
         tenths /= 1024ULL;
         unit += 1u;
     }
-    char text[PREVIEW_BYTES];
-    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    mmgr_line_decimal(&line, frame->width, 1u);
-    mmgr_line_ch(&line, 'x');
-    mmgr_line_decimal(&line, frame->height, 1u);
-    mmgr_line_put(&line, ", ~");
+    char size[PREVIEW_BYTES];
+    VerbaLinea line = mmgr_line_over(size, EMBED_SIZEOF(size));
     // the tenths of a unit are few, and an unsigned int holds them
     mmgr_line_decimal(&line, (unsigned int)(tenths / 10ULL), 1u);
     if ((unit != 0u) && (tenths < 100ULL))
@@ -356,7 +354,17 @@ static void preview_size_draw(const SkeletonviewCtx *args, Rect area)
         mmgr_line_ch(&line, '.');
         mmgr_line_decimal(&line, (unsigned int)(tenths % 10ULL), 1u);
     }
-    mmgr_line_put(&line, s_units[unit]);
+    (void)mmgr_line_finish(&line);
+    char text[PREVIEW_BYTES];
+    line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    command_line_message_put(&(MessageCfg){.id = s_units[unit],
+                                           .out = &line,
+                                           .names = (const char *const[]){"size"},
+                                           .values = (const char *const[]){size},
+                                           .count = 1u,
+                                           .number_names = (const char *const[]){"width", "height"},
+                                           .numbers = (const unsigned long long[]){frame->width, frame->height},
+                                           .number_count = 2u});
     (void)mmgr_line_finish(&line);
     const int bar = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_BAR);
     const int gap = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_GAP);
@@ -413,7 +421,8 @@ void skeletonview_export_preview_draw(const SkeletonviewCtx *args)
     preview_frame_draw(args);
     char text[PREVIEW_BYTES];
     VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    mmgr_line_put(&line, "Frame ");
+    mmgr_line_put(&line, command_line_message("skeleton.export-pane.frame"));
+    mmgr_line_ch(&line, ' ');
     const embed_word word = line.at;
     mmgr_line_decimal(&line, preview->at, 1u);
     const unsigned int last = (preview->frame.frames > 1u) ? (preview->frame.frames - 1u) : 1u;
@@ -432,10 +441,13 @@ void skeletonview_export_preview_draw(const SkeletonviewCtx *args)
     const int framed = !EMBED_CALL(glass_raster_rect.rect_empty, RasterRectCfg, .rect = port.box);
     char zoomed[PREVIEW_BYTES];
     line = mmgr_line_over(zoomed, EMBED_SIZEOF(zoomed));
-    mmgr_line_put(&line, "Zoom ");
     // a zoom is 64 at most, and its percentage is far inside an unsigned int
-    mmgr_line_decimal(&line, framed ? (unsigned int)arith_round_f32(port.units * 100.0f) : 100u, 1u);
-    mmgr_line_put(&line, "%");
+    const unsigned long long percent = framed ? (unsigned long long)arith_round_f32(port.units * 100.0f) : 100ULL;
+    command_line_message_put(&(MessageCfg){.id = "skeleton.export-pane.zoom",
+                                           .out = &line,
+                                           .number_names = (const char *const[]){"percent"},
+                                           .numbers = &percent,
+                                           .number_count = 1u});
     const SkeletonviewSlider zoom = {.rect = parts[REDDO_SKELETONVIEW_EXPORT_PREVIEW_ZOOM],
                                      .text = zoomed,
                                      .length = line.at,

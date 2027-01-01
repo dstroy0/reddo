@@ -9,6 +9,7 @@
 #include "skeletonview_slides.h"
 
 #include "base/arith/arith.h"
+#include "text/messages/messages.h"
 #include "window/image.h"
 
 // the word `text` in `rect` on the orange ground, in the color of the well
@@ -58,13 +59,13 @@ EMBED_INLINE void skeletonview_bar_draw(const SkeletonviewCtx *args)
                .rect = (Rect){laid->bar.x, laid->bar.y, laid->bar.width, 1}, .color = palette->line);
     // a pick is 1 or 0
     EMBED_CALL(skeletonview_tool_draw, SkeletonviewCtx, .work = work, .laid = laid, .rect = laid->posing,
-               .key = REDDO_SKELETONVIEW_POSE_ICON, .text = reddo_skeletonview_pose,
+               .key = REDDO_SKELETONVIEW_POSE_ICON, .text = command_line_message(reddo_skeletonview_pose),
                .lit = (unsigned long long)(args->shown->tool == REDDO_SKELETON_TOOL_POSE));
     EMBED_CALL(skeletonview_tool_draw, SkeletonviewCtx, .work = work, .laid = laid, .rect = laid->creating,
-               .key = REDDO_SKELETONVIEW_CREATE_ICON, .text = reddo_skeletonview_create,
+               .key = REDDO_SKELETONVIEW_CREATE_ICON, .text = command_line_message(reddo_skeletonview_create),
                .lit = (unsigned long long)(args->shown->tool == REDDO_SKELETON_TOOL_CREATE));
     EMBED_CALL(skeletonview_tool_draw, SkeletonviewCtx, .work = work, .laid = laid, .rect = laid->weighing,
-               .key = REDDO_SKELETONVIEW_WEIGHTS_ICON, .text = REDDO_SKELETONVIEW_WEIGHTS_WORD,
+               .key = REDDO_SKELETONVIEW_WEIGHTS_ICON, .text = command_line_message(REDDO_SKELETONVIEW_WEIGHTS_WORD),
                .lit = (unsigned long long)(args->shown->tool == REDDO_SKELETON_TOOL_WEIGHTS));
     // While a field of Rotate is open in World, World reminds of it. A field of Scale in World works on the scale of
     // the bone, and Local reminds of that
@@ -81,24 +82,24 @@ EMBED_INLINE void skeletonview_bar_draw(const SkeletonviewCtx *args)
         if ((reminds != REDDO2D_AXES) && (at == REDDO_SKELETONVIEW_TOOLS + reminds))
         {
             EMBED_CALL(skeletonview_orange_draw, SkeletonviewCtx, .work = work, .rect = laid->words[at],
-                       .text = reddo_skeletonview_words[at]);
+                       .text = command_line_message(reddo_skeletonview_words[at]));
             continue;
         }
         // a pick is 1 or 0
         if (at < REDDO_SKELETONVIEW_TOOLS)
         {
             EMBED_CALL(skeletonview_tool_draw, SkeletonviewCtx, .work = work, .laid = laid, .rect = laid->words[at],
-                       .key = reddo_skeletonview_tool_icons[at], .text = reddo_skeletonview_words[at],
-                       .lit = (unsigned long long)picked);
+                       .key = reddo_skeletonview_tool_icons[at],
+                       .text = command_line_message(reddo_skeletonview_words[at]), .lit = (unsigned long long)picked);
             continue;
         }
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->words[at],
-                   .text = reddo_skeletonview_words[at], .lit = (unsigned long long)picked);
+                   .text = command_line_message(reddo_skeletonview_words[at]), .lit = (unsigned long long)picked);
     }
     EMBED_CALL(skeletonview_values_draw, SkeletonviewCtx, .work = work, .shown = args->shown, .laid = laid);
     // a flag is 1 or 0
     EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->pixels,
-               .text = reddo_skeletonview_pixels, .lit = (unsigned long long)args->shown->pixels);
+               .text = command_line_message(reddo_skeletonview_pixels), .lit = (unsigned long long)args->shown->pixels);
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_COMPENSATE_WORDS; at += 1u)
     {
         const int acts = ((args->shown->compensated >> at) & 1u) != 0u;
@@ -107,11 +108,11 @@ EMBED_INLINE void skeletonview_bar_draw(const SkeletonviewCtx *args)
         if (acts)
         {
             EMBED_CALL(skeletonview_orange_draw, SkeletonviewCtx, .work = work, .rect = rect,
-                       .text = reddo_skeletonview_compensate[at]);
+                       .text = command_line_message(reddo_skeletonview_compensate[at]));
             continue;
         }
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = rect,
-                   .text = reddo_skeletonview_compensate[at],
+                   .text = command_line_message(reddo_skeletonview_compensate[at]),
                    .lit = (unsigned long long)((args->shown->compensate >> at) & 1u));
     }
     if (args->shown->mode != REDDO_SKELETON_EDITOR_ANIMATE)
@@ -125,7 +126,8 @@ EMBED_INLINE void skeletonview_bar_draw(const SkeletonviewCtx *args)
     }
     // Auto Key is on or off, and so 1 or 0
     EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->automatic,
-               .text = reddo_skeletonview_auto, .lit = (unsigned long long)(args->shown->auto_key != 0));
+               .text = command_line_message(reddo_skeletonview_auto),
+               .lit = (unsigned long long)(args->shown->auto_key != 0));
 }
 
 // the mode switch drawn at the top left of the viewport, each word on the surface and the mode on the ground of the
@@ -139,7 +141,8 @@ EMBED_INLINE void skeletonview_modes_draw(const SkeletonviewCtx *args)
                    .color = work->palette->surface);
         // a pick is 1 or 0
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = args->laid->modes[at],
-                   .text = reddo_skeletonview_modes[at], .lit = (unsigned long long)(at == args->shown->mode));
+                   .text = command_line_message(reddo_skeletonview_modes[at]),
+                   .lit = (unsigned long long)(at == args->shown->mode));
     }
     if (args->laid->problems.width > 0)
     {
@@ -286,7 +289,7 @@ EMBED_INLINE void skeletonview_favor_draw(const SkeletonviewCtx *args)
     const Rect *const favoring = args->laid->favoring;
     const unsigned int mode = (shown->graph_favor_mode < REDDO_SKELETONVIEW_FAVOR_WORDS) ? shown->graph_favor_mode : 0u;
     EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = favoring[0],
-               .text = reddo_skeletonview_favor_words[mode], .lit = 0ULL);
+               .text = command_line_message(reddo_skeletonview_favor_words[mode]), .lit = 0ULL);
     const Rect track = favoring[1];
     const int half = track.width / 2;
     const int middle = track.y + (track.height / 2);
@@ -361,14 +364,15 @@ EMBED_INLINE void skeletonview_sheet_draw(const SkeletonviewCtx *args)
     {
         // a tab on show is 1 or 0
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->tabs[at],
-                   .text = reddo_skeletonview_tabs[at], .lit = (unsigned long long)(at == shown->tab));
+                   .text = command_line_message(reddo_skeletonview_tabs[at]),
+                   .lit = (unsigned long long)(at == shown->tab));
     }
     const int plotted = shown->tab == REDDO_SKELETON_EDITOR_GRAPH;
     for (unsigned int at = 0u; plotted && (at < REDDO_SKELETONVIEW_PLOT_WORDS); at += 1u)
     {
         // Auto is on or off, and so 1 or 0. Frame is a press, and never lit
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->plotting[at],
-                   .text = reddo_skeletonview_plot_words[at],
+                   .text = command_line_message(reddo_skeletonview_plot_words[at]),
                    .lit = (unsigned long long)((at == 1u) && shown->graph_auto));
     }
     // a curve button stands lit where it has the curve that the buttons change
@@ -395,14 +399,15 @@ EMBED_INLINE void skeletonview_sheet_draw(const SkeletonviewCtx *args)
     {
         // a lit curve button is 1 or 0
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->curving[at],
-                   .text = reddo_skeletonview_curve_words[at], .lit = (unsigned long long)(at == curve));
+                   .text = command_line_message(reddo_skeletonview_curve_words[at]),
+                   .lit = (unsigned long long)(at == curve));
     }
     for (unsigned int at = 0u; plotted && (at < REDDO_SKELETONVIEW_PRESET_WORDS); at += 1u)
     {
         // the states light, 1 or 0, and the other presets are presses that never light
         const unsigned int lit = (at < 2u) && (selected != 0u) && (states[(at < 2u) ? at : 0u] != 0u);
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->shaping[at],
-                   .text = reddo_skeletonview_preset_words[at], .lit = (unsigned long long)lit);
+                   .text = command_line_message(reddo_skeletonview_preset_words[at]), .lit = (unsigned long long)lit);
     }
     // an axis on, and Snapping on, light
     const unsigned int snaps[REDDO_SKELETONVIEW_SNAP_WORDS] = {shown->graph_axes & REDDO_SKELETON_GRAPH_LEFT_RIGHT,
@@ -412,19 +417,21 @@ EMBED_INLINE void skeletonview_sheet_draw(const SkeletonviewCtx *args)
     {
         // a lit button is 1 or 0
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->snapping[at],
-                   .text = reddo_skeletonview_snap_words[at], .lit = (unsigned long long)(snaps[at] != 0u));
+                   .text = command_line_message(reddo_skeletonview_snap_words[at]),
+                   .lit = (unsigned long long)(snaps[at] != 0u));
     }
     for (unsigned int at = 0u; plotted && (at < REDDO_SKELETONVIEW_HANDLE_WORDS); at += 1u)
     {
         // the handle mode in use is lit, 1 or 0
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->handling[at],
-                   .text = reddo_skeletonview_handle_words[at], .lit = (unsigned long long)(at == shown->graph_shape));
+                   .text = command_line_message(reddo_skeletonview_handle_words[at]),
+                   .lit = (unsigned long long)(at == shown->graph_shape));
     }
     for (unsigned int at = 0u; plotted && (at < REDDO_SKELETONVIEW_STORE_WORDS); at += 1u)
     {
         // Store is lit, 1 or 0, while the store holds, and Swap is a press that never lights
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->storing[at],
-                   .text = reddo_skeletonview_store_words[at],
+                   .text = command_line_message(reddo_skeletonview_store_words[at]),
                    .lit = (unsigned long long)((at == 0u) && shown->graph_storing));
     }
     if (plotted)
@@ -440,12 +447,13 @@ EMBED_INLINE void skeletonview_sheet_draw(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_SHIFT_WORDS; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->shifting[at],
-                   .text = reddo_skeletonview_shift_words[at], .lit = (unsigned long long)(toggles[at] != 0));
+                   .text = command_line_message(reddo_skeletonview_shift_words[at]),
+                   .lit = (unsigned long long)(toggles[at] != 0));
     }
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_CLIP_WORDS; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->clipping[at],
-                   .text = reddo_skeletonview_clip_words[at], .lit = 0ULL);
+                   .text = command_line_message(reddo_skeletonview_clip_words[at]), .lit = 0ULL);
     }
     // the lock is lit, 1 or 0, and shut while it holds
     const Rect *const locking = laid->locking;
@@ -454,15 +462,16 @@ EMBED_INLINE void skeletonview_sheet_draw(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_LOCK_WORDS; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = locking[at + 1u],
-                   .text = reddo_skeletonview_lock_words[at], .lit = 0ULL);
+                   .text = command_line_message(reddo_skeletonview_lock_words[at]), .lit = 0ULL);
     }
     const int pad = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_PAD);
-    EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->current, .text = "Current",
+    EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->current,
+               .text = command_line_message("skeleton.foot.current"),
                .lit = (unsigned long long)(shown->sheet_current != 0));
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_LOOP_WORDS; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->looping[at],
-                   .text = reddo_skeletonview_loop_words[at],
+                   .text = command_line_message(reddo_skeletonview_loop_words[at]),
                    .lit = (unsigned long long)(shown->loop_ends[at] != REDDO2D_NONE));
     }
     for (unsigned int at = 0u; at < REDDO_SKELETON_FIELDS; at += 1u)

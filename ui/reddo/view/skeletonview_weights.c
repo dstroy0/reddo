@@ -22,6 +22,7 @@
 
 #include "../../../includes/reddo/reddo2d/edit_weights.h"
 #include "base/arith/arith.h"
+#include "text/messages/messages.h"
 #include "window/input_event.h"
 
 // the width of the pane at the scale 1, the actions in one row, and the colors of the bones
@@ -30,14 +31,19 @@
 #define WEIGHTS_COLORS 12u
 
 // the words of the pane, as Spine names them: the actions, the options of Weld and of Prune, and the sliders
-static const char *const s_weights_words[REDDO_SKELETON_WEIGHTS_ACTIONS] = {"Bind",  "Remove", "Auto", "Smooth",
-                                                                            "Prune", "Weld",   "Swap", "Update"};
-static const char *const s_weights_welds[2] = {"All", "Overlapping"};
-static const char *const s_weights_prunes[2] = {"OK", "Cancel"};
+static const char *const s_weights_words[REDDO_SKELETON_WEIGHTS_ACTIONS] = {
+    "skeleton.weights.bind",  "skeleton.weights.remove", "skeleton.weights.auto", "skeleton.weights.smooth",
+    "skeleton.weights.prune", "skeleton.weights.weld",   "skeleton.weights.swap", "skeleton.weights.update"};
+static const char *const s_weights_welds[2] = {"skeleton.weights.all", "skeleton.weights.overlapping"};
+static const char *const s_weights_prunes[2] = {"skeleton.weights.ok", "skeleton.weights.cancel"};
 static const char *const s_weights_sliders[REDDO_SKELETON_WEIGHTS_SLIDERS] = {
-    "Bones", "Threshold", "Weight", "Strength", "Size", "Feather", "Influence limit"};
-static const char *const s_weights_checks[REDDO_SKELETON_WEIGHTS_CHECKS] = {"Pies", "Overlay", "Selected"};
-static const char *const s_weights_brushes[REDDO_SKELETON_WEIGHTS_BRUSHES] = {"Direct", "Add", "Remove", "Replace"};
+    "skeleton.weights.bones",          "skeleton.weights.threshold", "skeleton.weights.weight",
+    "skeleton.weights.strength",       "skeleton.weights.size",      "skeleton.weights.feather",
+    "skeleton.weights.influence-limit"};
+static const char *const s_weights_checks[REDDO_SKELETON_WEIGHTS_CHECKS] = {
+    "skeleton.weights.pies", "skeleton.weights.overlay", "skeleton.weights.selected"};
+static const char *const s_weights_brushes[REDDO_SKELETON_WEIGHTS_BRUSHES] = {
+    "skeleton.weights.direct", "skeleton.weights.add", "skeleton.weights.remove", "skeleton.weights.replace"};
 _Static_assert((REDDO2D_WELD_ALL == 0u) && (REDDO2D_WELD_OVERLAPPING == 1u),
                "skeletonview_weights.c: the words of Weld stand in the order of its choices");
 
@@ -397,7 +403,7 @@ static void weights_slider_draw(const SkeletonviewCtx *args)
     const float most = (float)(REDDO2D_VERTEX_BONES - 1u);
     char text[32];
     VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    mmgr_line_put(&line, s_weights_sliders[args->at]);
+    mmgr_line_put(&line, command_line_message(s_weights_sliders[args->at]));
     mmgr_line_put(&line, " ");
     const embed_word word = line.at;
     const int counts = (args->at == 0u) || (args->at == REDDO_SKELETON_WEIGHTS_LIMIT);
@@ -446,10 +452,13 @@ void skeletonview_weights_draw(const SkeletonviewCtx *args)
     const Rect list = {parts[1].x, listed, parts[1].width + parts[2].width, action.y - listed};
     EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work, .rect = list, .color = palette->well);
     const Rect named = {action.x, tops[0].y, tops[0].x - action.x, tops[0].height};
-    EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = named, .text = "Bones:");
+    EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = named,
+               .text = command_line_message("skeleton.weights.bones-title"));
     EMBED_CALL(skeletonview_control_draw, SkeletonviewCtx, .work = work, .rect = tops[0], .text = "pointer");
-    EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = tops[1], .text = "Copy");
-    EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = tops[2], .text = "Paste");
+    EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = tops[1],
+               .text = command_line_message("skeleton.weights.copy"));
+    EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = tops[2],
+               .text = command_line_message("skeleton.weights.paste"));
     for (unsigned int at = 0u; at < weights->rows; at += 1u)
     {
         EMBED_CALL(weights_row_draw, SkeletonviewCtx, .work = work, .shown = args->shown, .laid = args->laid, .at = at);
@@ -457,8 +466,8 @@ void skeletonview_weights_draw(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETON_WEIGHTS_ACTIONS; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work,
-                   .rect = parts[REDDO_SKELETONVIEW_WEIGHTS_ACTION + at], .text = s_weights_words[at],
-                   .lit = weights_lit(weights, at) ? 1ULL : 0ULL);
+                   .rect = parts[REDDO_SKELETONVIEW_WEIGHTS_ACTION + at],
+                   .text = command_line_message(s_weights_words[at]), .lit = weights_lit(weights, at) ? 1ULL : 0ULL);
     }
     // the checks work with the Weights tool alone, and with another tool on they are dim
     const int tooled = args->shown->tool == REDDO_SKELETON_TOOL_WEIGHTS;
@@ -469,19 +478,21 @@ void skeletonview_weights_draw(const SkeletonviewCtx *args)
         if (!tooled)
         {
             EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = check, .x = check.x + pad,
-                       .text = s_weights_checks[at],
-                       .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = s_weights_checks[at]),
+                       .text = command_line_message(s_weights_checks[at]),
+                       .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx,
+                                            .text = command_line_message(s_weights_checks[at])),
                        .color = palette->text_3);
             continue;
         }
-        EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = check, .text = s_weights_checks[at],
+        EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = check,
+                   .text = command_line_message(s_weights_checks[at]),
                    .lit = (unsigned long long)((weights->checks >> at) & 1u));
     }
     for (unsigned int at = 0u; at < REDDO_SKELETON_WEIGHTS_BRUSHES; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work,
-                   .rect = parts[REDDO_SKELETONVIEW_WEIGHTS_BRUSH + at], .text = s_weights_brushes[at],
-                   .lit = (weights->brush == at) ? 1ULL : 0ULL);
+                   .rect = parts[REDDO_SKELETONVIEW_WEIGHTS_BRUSH + at],
+                   .text = command_line_message(s_weights_brushes[at]), .lit = (weights->brush == at) ? 1ULL : 0ULL);
     }
     // a slider that the pane does not show has no width, and draws nothing
     for (unsigned int at = 0u; at < REDDO_SKELETON_WEIGHTS_SLIDERS; at += 1u)
@@ -499,7 +510,9 @@ void skeletonview_weights_draw(const SkeletonviewCtx *args)
         const int lit = !prunes && (weights->mode == REDDO_SKELETON_WEIGHTS_WELDING) && (weights->weld == at);
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work,
                    .rect = parts[REDDO_SKELETONVIEW_WEIGHTS_OPTION + at],
-                   .text = prunes ? s_weights_prunes[at] : s_weights_welds[at], .lit = lit ? 1ULL : 0ULL);
+                   .text =
+                       prunes ? command_line_message(s_weights_prunes[at]) : command_line_message(s_weights_welds[at]),
+                   .lit = lit ? 1ULL : 0ULL);
     }
     if (prunes)
     {

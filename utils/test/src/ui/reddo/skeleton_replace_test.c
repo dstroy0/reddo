@@ -132,7 +132,7 @@ static void patterns_checked(void)
     check_that(!s_matches.wrong && (s_matches.count == 0u), "with no Regular expression, a bracket is a character");
     settled("o", "u", 1u << REDDO_SKELETON_REPLACE_FIRST);
     (void)found(EMBED_NULL, 0u, 0);
-    check_that(shows(0u, "root", "ruot"), "First occurence replaces one match of each name");
+    check_that(shows(0u, "root", "ruot"), "First occurrence replaces one match of each name");
 }
 
 static void replaces_checked(void)

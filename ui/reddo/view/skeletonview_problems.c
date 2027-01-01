@@ -7,6 +7,8 @@
 // While there is a problem, the viewport has a warning at its top right, and a press on it opens the pane
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 // the width of the pane at the scale 1, and the bytes of the text of a row
 #define PROBLEMS_WIDTH 620
 #define PROBLEMS_BYTES 320u
@@ -14,21 +16,21 @@
 
 // the sentence of each kind of problem. That of a weight goes on with the name of its bone
 static const char *const s_problem_words[REDDO2D_PROBLEM_KINDS] = {
-    [REDDO2D_PROBLEM_TARGET_SKIN] = "A skin has its target bone, and does not have the constraint.",
-    [REDDO2D_PROBLEM_BONES_SKIN] = "Skins have each of its bones, and none of them has the constraint.",
-    [REDDO2D_PROBLEM_IK_INHERIT] = "IK bones cannot have transform inheritance disabled.",
-    [REDDO2D_PROBLEM_CHAIN_SCALE] = "Its bones have different parents, and the first is not the parent of the others.",
-    [REDDO2D_PROBLEM_PHYSICS_IDLE] = "Each of X, Y, Rotation, Scale X and Shear X is 0.",
-    [REDDO2D_PROBLEM_PHYSICS_LENGTH] = "Rotation, Scale X or Shear X is over 0, and the bone has no length.",
-    [REDDO2D_PROBLEM_PHYSICS_RANGE] = "A spring left the range of its numbers.",
-    [REDDO2D_PROBLEM_WEIGHT_SKIN] = "Its skin does not have the bone of its weights: ",
-    [REDDO2D_PROBLEM_WEIGHT_BONE] = "It is in no skin, and has weights for a skin bone: ",
-    [REDDO2D_PROBLEM_INFLUENCES] = "A vertex has more bones than Influence limit.",
-    [REDDO2D_PROBLEM_IMAGE] = "The image is not in the folder of Images.",
-    [REDDO2D_PROBLEM_SOUND] = "The sound is not in the folder of Audio.",
-    [REDDO2D_PROBLEM_IMAGES_LIMITED] = "Limit scanning leaves files of the folder out.",
-    [REDDO2D_PROBLEM_AUDIO_LIMITED] = "Limit scanning leaves files of the folder out.",
-    [REDDO2D_PROBLEM_PSD] = "The PSD file is not at its path."};
+    [REDDO2D_PROBLEM_TARGET_SKIN] = "skeleton.problem.target-skin",
+    [REDDO2D_PROBLEM_BONES_SKIN] = "skeleton.problem.bones-skin",
+    [REDDO2D_PROBLEM_IK_INHERIT] = "skeleton.problem.ik-inherit",
+    [REDDO2D_PROBLEM_CHAIN_SCALE] = "skeleton.problem.chain-scale",
+    [REDDO2D_PROBLEM_PHYSICS_IDLE] = "skeleton.problem.physics-idle",
+    [REDDO2D_PROBLEM_PHYSICS_LENGTH] = "skeleton.problem.physics-length",
+    [REDDO2D_PROBLEM_PHYSICS_RANGE] = "skeleton.problem.physics-range",
+    [REDDO2D_PROBLEM_WEIGHT_SKIN] = "skeleton.problem.weight-skin",
+    [REDDO2D_PROBLEM_WEIGHT_BONE] = "skeleton.problem.weight-bone",
+    [REDDO2D_PROBLEM_INFLUENCES] = "skeleton.problem.influences",
+    [REDDO2D_PROBLEM_IMAGE] = "skeleton.problem.image",
+    [REDDO2D_PROBLEM_SOUND] = "skeleton.problem.sound",
+    [REDDO2D_PROBLEM_IMAGES_LIMITED] = "skeleton.problem.limited",
+    [REDDO2D_PROBLEM_AUDIO_LIMITED] = "skeleton.problem.limited",
+    [REDDO2D_PROBLEM_PSD] = "skeleton.problem.psd"};
 
 void skeletonview_problems_laid(const SkeletonviewCtx *args)
 {
@@ -117,8 +119,11 @@ static void problems_row_draw(const SkeletonviewCtx *args, const ReddoSkeletonPr
     mmgr_line_put(&line, row->name);
     const unsigned long long named = line.at;
     mmgr_line_put(&line, " - ");
-    mmgr_line_put(&line, s_problem_words[row->problem.kind % REDDO2D_PROBLEM_KINDS]);
-    mmgr_line_put(&line, row->bone);
+    command_line_message_put(&(MessageCfg){.id = s_problem_words[row->problem.kind % REDDO2D_PROBLEM_KINDS],
+                                           .out = &line,
+                                           .names = (const char *const[]){"bone"},
+                                           .values = (const char *const[]){row->bone},
+                                           .count = 1u});
     (void)mmgr_line_finish(&line);
     const int x = EMBED_CALL(skeletonview_record_icon_draw, SkeletonviewCtx, .work = work, .rect = args->rect,
                              .x = args->rect.x, .at = row->constraint);
@@ -141,10 +146,13 @@ void skeletonview_problems_draw(const SkeletonviewCtx *args)
     const int high = bar - (2 * gap);
     if (problems->rows == 0u)
     {
-        static const char s_none[] = "No problems found.";
+        static const char s_none[] = "skeleton.problem.no-problems-found";
         const Rect row = {parts[1].x, parts[1].y + parts[1].height + gap, parts[0].width - (2 * gap), high};
-        EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = row, .x = row.x, .text = s_none,
-                   .length = EMBED_SIZEOF(s_none) - 1u, .color = work->palette->text_2);
+        EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = row, .x = row.x,
+                   .text = command_line_message(s_none),
+                   .length =
+                       EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = command_line_message(s_none)),
+                   .color = work->palette->text_2);
         return;
     }
     // the count of the problems, after the word of the title
@@ -155,7 +163,8 @@ void skeletonview_problems_draw(const SkeletonviewCtx *args)
     mmgr_line_ch(&line, ')');
     (void)mmgr_line_finish(&line);
     // the width of a word has a pad at each side
-    const int title = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = "Problems");
+    const int title = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                 .text = command_line_message("skeleton.pane.problems"));
     EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = parts[1], .x = parts[1].x + title,
                .text = text, .length = line.at, .color = work->palette->text);
     if (problems->fixes)

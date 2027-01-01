@@ -10,7 +10,7 @@
 #include "skeleton_run.h"
 
 // The options of Find and replace, each the place of its bit, and their count. In order they are `Match case`,
-// `First occurence`, `Regular expression`, `Unused`, `Missing images` and `Show folders`. With the last one off, a find
+// `First occurrence`, `Regular expression`, `Unused`, `Missing images` and `Show folders`. With the last one off, a find
 // looks at the name of a record after its folders, and the folders stay
 #define REDDO_SKELETON_REPLACE_CASE 0u
 #define REDDO_SKELETON_REPLACE_FIRST 1u

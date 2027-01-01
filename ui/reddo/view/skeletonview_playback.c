@@ -9,14 +9,17 @@
 #include "skeletonview_internal.h"
 
 #include "base/arith/arith.h"
+#include "text/messages/messages.h"
 
 // the width of the pane at the scale 1, and its rows: a slider each, the buttons and the checks
 #define PLAYBACK_WIDTH 300
 #define PLAYBACK_ROWS 4
 
 // the words of the sliders and the checks, as Spine names them, and the most of each slider
-static const char *const s_playback_sliders[REDDO_SKELETON_PLAYBACK_SLIDERS] = {"Timeline FPS", "Speed"};
-static const char *const s_playback_checks[REDDO_SKELETON_PLAYBACK_CHECKS] = {"Stepped", "Interpolated"};
+static const char *const s_playback_sliders[REDDO_SKELETON_PLAYBACK_SLIDERS] = {"skeleton.playback.timeline-fps",
+                                                                                "skeleton.playback.speed"};
+static const char *const s_playback_checks[REDDO_SKELETON_PLAYBACK_CHECKS] = {"skeleton.playback.stepped",
+                                                                              "skeleton.playback.interpolated"};
 static const unsigned int s_playback_most[REDDO_SKELETON_PLAYBACK_SLIDERS] = {REDDO_SKELETON_PLAYBACK_FPS_MOST,
                                                                               REDDO_SKELETON_PLAYBACK_SPEED_MOST};
 // the speed of each button and its word
@@ -106,7 +109,7 @@ void skeletonview_playback_draw(const SkeletonviewCtx *args)
     {
         char text[32];
         VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-        mmgr_line_put(&line, s_playback_sliders[at]);
+        mmgr_line_put(&line, command_line_message(s_playback_sliders[at]));
         mmgr_line_put(&line, " ");
         const embed_word word = line.at;
         mmgr_line_decimal(&line, playback->sliders[at], 1u);
@@ -132,7 +135,8 @@ void skeletonview_playback_draw(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETON_PLAYBACK_CHECKS; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = args->work,
-                   .rect = parts[REDDO_SKELETONVIEW_PLAYBACK_CHECK + at], .text = s_playback_checks[at],
+                   .rect = parts[REDDO_SKELETONVIEW_PLAYBACK_CHECK + at],
+                   .text = command_line_message(s_playback_checks[at]),
                    .lit = (unsigned long long)((playback->checks >> at) & 1u));
     }
 }

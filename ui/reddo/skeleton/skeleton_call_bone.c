@@ -354,10 +354,11 @@ void skeleton_call_transforms_toasted(const SkeletonCallCfg *args)
 {
     const SkeletonTransforms *const transforms = args->state->transforms;
     const int vertices = transforms->holds == TRANSFORMS_VERTICES;
-    const ReddoSkeletonToast points = {
-        .action = args->action, .things = {"Vertices", EMBED_NULL}, .counts = {transforms->vertices, 0u}};
+    const ReddoSkeletonToast points = {.action = args->action,
+                                       .things = {"skeleton.toast.vertices", EMBED_NULL},
+                                       .counts = {transforms->vertices, 0u}};
     const ReddoSkeletonToast items = {.action = args->action,
-                                      .things = {"Bones", "Attachments"},
+                                      .things = {"skeleton.toast.bones", "skeleton.toast.attachments"},
                                       .counts = {transforms->bones.count, transforms->items.count}};
     skeleton_call_toasted(
         &(SkeletonCallCfg){.state = args->state, .owns = args->owns, .toast = vertices ? &points : &items});

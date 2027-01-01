@@ -15,6 +15,7 @@
 #include "skeletonview_internal.h"
 
 #include "base/arith/arith.h"
+#include "text/messages/messages.h"
 #include "window/image.h"
 
 _Static_assert(REDDO_SKELETONVIEW_PREVIEW_TRACK_COUNT == REDDO2D_TRACKS,
@@ -27,9 +28,11 @@ _Static_assert(REDDO_SKELETONVIEW_PREVIEW_TRACK_COUNT == REDDO2D_TRACKS,
 #define PREVIEW_TRACKS_ACROSS 5u
 
 // the words of the sliders and the switches, as Spine names them, in the order of REDDO_SKELETON_PREVIEW_*
-static const char *const s_preview_sliders[REDDO_SKELETON_PREVIEW_SLIDERS] = {"Speed", "Mix", "Alpha"};
-static const char *const s_preview_switches[REDDO_SKELETON_PREVIEW_SWITCHES] = {"Repeat", "Hold Previous", "Additive",
-                                                                                "Show bones"};
+static const char *const s_preview_sliders[REDDO_SKELETON_PREVIEW_SLIDERS] = {
+    "skeleton.preview.speed", "skeleton.preview.mix", "skeleton.preview.alpha"};
+static const char *const s_preview_switches[REDDO_SKELETON_PREVIEW_SWITCHES] = {
+    "skeleton.preview.repeat", "skeleton.preview.hold-previous", "skeleton.preview.additive",
+    "skeleton.preview.show-bones"};
 static const char *const s_preview_tracks[REDDO_SKELETONVIEW_PREVIEW_TRACK_COUNT] = {
     "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"};
 // the most of each slider
@@ -78,8 +81,8 @@ void skeletonview_preview_laid(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETON_PREVIEW_SWITCHES; at += 1u)
     {
         const int shows = (at == REDDO_SKELETON_PREVIEW_REPEAT) || (at == REDDO_SKELETON_PREVIEW_BONES) || upper;
-        const int word =
-            EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_preview_switches[at]);
+        const int word = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                    .text = command_line_message(s_preview_switches[at]));
         const int across = shows ? ((word < column) ? word : column) : 0;
         const int wraps = (edge != 0) && ((edge + gap + across) > column);
         switch_rows += wraps;
@@ -301,7 +304,7 @@ static void preview_slider_draw(const SkeletonviewCtx *args)
     const float value = preview->sliders[preview->track][args->at];
     char text[32];
     VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    mmgr_line_put(&line, s_preview_sliders[args->at]);
+    mmgr_line_put(&line, command_line_message(s_preview_sliders[args->at]));
     mmgr_line_put(&line, " ");
     const embed_word word = line.at;
     // a value of a slider is from 0 to 2, and its hundredths are far inside an unsigned int
@@ -358,7 +361,8 @@ void skeletonview_preview_draw(const SkeletonviewCtx *args)
         {
             // a switch is 1 or 0
             EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work,
-                       .rect = parts[REDDO_SKELETONVIEW_PREVIEW_SWITCHES + at], .text = s_preview_switches[at],
+                       .rect = parts[REDDO_SKELETONVIEW_PREVIEW_SWITCHES + at],
+                       .text = command_line_message(s_preview_switches[at]),
                        .lit = (unsigned long long)((preview->switches[preview->track] >> at) & 1u));
         }
     }

@@ -6,11 +6,14 @@
 // each move
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 // the width of the settings in pixels at the scale 1
 #define TRACE_WIDTH 320
 
-static const char *const s_trace_words[REDDO_SKELETONVIEW_TRACE_PARTS] = {"Detail",          "Concavity", "Refinement",
-                                                                          "Alpha threshold", "Padding",   "Refresh"};
+static const char *const s_trace_words[REDDO_SKELETONVIEW_TRACE_PARTS] = {
+    "skeleton.trace.detail",          "skeleton.trace.concavity", "skeleton.trace.refinement",
+    "skeleton.trace.alpha-threshold", "skeleton.trace.padding",   "skeleton.trace.refresh"};
 
 _Static_assert(REDDO_SKELETONVIEW_TRACE_PARTS == (REDDO_SKELETON_TRACE_SETTINGS + 1u),
                "skeletonview_trace.c: each setting of Trace has one slider, and Refresh comes after them");
@@ -47,13 +50,13 @@ void skeletonview_trace_draw(const SkeletonviewCtx *args)
         EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work, .rect = rect, .color = work->palette->surface);
         if (at == REDDO_SKELETON_TRACE_REFRESH)
         {
-            EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = rect, .text = s_trace_words[at],
-                       .lit = 0ULL);
+            EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = rect,
+                       .text = command_line_message(s_trace_words[at]), .lit = 0ULL);
             continue;
         }
         char text[48];
         VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-        mmgr_line_put(&line, s_trace_words[at]);
+        mmgr_line_put(&line, command_line_message(s_trace_words[at]));
         mmgr_line_put(&line, " ");
         mmgr_line_decimal(&line, mesh->trace[at], 1u);
         const SkeletonviewSlider slider = {.rect = rect,

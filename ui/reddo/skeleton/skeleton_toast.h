@@ -11,8 +11,8 @@ typedef struct ReddoSkeletonToastCfg ReddoSkeletonToastCfg;
 #define REDDO_SKELETON_TOAST_MS 2000ULL
 #define REDDO_SKELETON_TOAST_BYTES 96u
 
-// What a toast says: the action, and the two kinds of things that it took with their counts. The second kind can be
-// EMBED_NULL
+// What a toast says, each as the ID of its message: the action, and the two kinds of things that it took with their
+// counts. The second kind can be EMBED_NULL
 typedef struct
 {
     const char *action;

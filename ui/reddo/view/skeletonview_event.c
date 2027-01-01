@@ -8,10 +8,15 @@
 // its own
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 static const char *const s_event_rows[REDDO_SKELETON_EVENT_FIELDS] = {
-    [REDDO_SKELETON_EVENT_INTEGER] = "Integer", [REDDO_SKELETON_EVENT_FLOAT] = "Float",
-    [REDDO_SKELETON_EVENT_STRING] = "String",   [REDDO_SKELETON_EVENT_AUDIO] = "Audio Path",
-    [REDDO_SKELETON_EVENT_VOLUME] = "Volume",   [REDDO_SKELETON_EVENT_BALANCE] = "Balance"};
+    [REDDO_SKELETON_EVENT_INTEGER] = "skeleton.event.integer",
+    [REDDO_SKELETON_EVENT_FLOAT] = "skeleton.event.float",
+    [REDDO_SKELETON_EVENT_STRING] = "skeleton.event.string",
+    [REDDO_SKELETON_EVENT_AUDIO] = "skeleton.event.audio-path",
+    [REDDO_SKELETON_EVENT_VOLUME] = "skeleton.event.volume",
+    [REDDO_SKELETON_EVENT_BALANCE] = "skeleton.event.balance"};
 _Static_assert((REDDO_SKELETON_EVENT_VOLUME == (REDDO_SKELETON_EVENT_AUDIO + 1u)) &&
                    (REDDO_SKELETON_EVENT_BALANCE == (REDDO_SKELETON_EVENT_VOLUME + 1u)) &&
                    (REDDO_SKELETON_EVENT_FIELDS == (REDDO_SKELETON_EVENT_BALANCE + 1u)),
@@ -45,7 +50,8 @@ void skeletonview_event_laid(const SkeletonviewCtx *args)
     int column = 0;
     for (unsigned int at = 0u; at < REDDO_SKELETON_EVENT_FIELDS; at += 1u)
     {
-        const int own = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_event_rows[at]);
+        const int own = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                   .text = command_line_message(s_event_rows[at]));
         column = (own > column) ? own : column;
     }
     const int left = pad + column + gap;
@@ -104,7 +110,7 @@ void skeletonview_event_draw(const SkeletonviewCtx *args)
             continue;
         }
         const Rect row = {laid->inspector.x, field.y - gap, laid->inspector.width, bar};
-        const char *const word = s_event_rows[at];
+        const char *const word = command_line_message(s_event_rows[at]);
         EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work, .rect = (Rect){row.x, row.y, row.width, 1},
                    .color = palette->line);
         EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = row, .x = row.x + pad, .text = word,

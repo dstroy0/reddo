@@ -256,11 +256,12 @@ int skeleton_call_constraint_copied_called(const SkeletonCallCfg *args)
         args->owns->copied->grid = read->grid;
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = args->owns->copied->values, .src = read->values,
                    .bytes = EMBED_SIZEOF(read->values));
-        skeleton_call_toasted(&(SkeletonCallCfg){
-            .state = args->state,
-            .owns = args->owns,
-            .toast =
-                &(ReddoSkeletonToast){.action = "Copy", .things = {"Constraints", EMBED_NULL}, .counts = {1u, 0u}}});
+        skeleton_call_toasted(
+            &(SkeletonCallCfg){.state = args->state,
+                               .owns = args->owns,
+                               .toast = &(ReddoSkeletonToast){.action = "skeleton.toast.copy",
+                                                              .things = {"skeleton.toast.constraints", EMBED_NULL},
+                                                              .counts = {1u, 0u}}});
     }
     return args->owns->copied->held;
 }

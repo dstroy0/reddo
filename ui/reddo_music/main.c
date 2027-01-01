@@ -94,6 +94,8 @@ static void usage_said(void)
     (void)command_line_usage_written(line_list());
     message_said("music.help.commands", EMBED_NULL, 0u, 0);
     (void)command_line_usage_written(command_line_menu_list(&(MenusCfg){.menu = 0u}));
+    message_said("music.help.controls", EMBED_NULL, 0u, 0);
+    (void)command_line_usage_written(command_line_menu_list(&(MenusCfg){.menu = 1u}));
 }
 
 // each program and each drum set that the song needed and the sounds do not have, with its number in the manual

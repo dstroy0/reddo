@@ -10,6 +10,7 @@
 #include "skeletonview_internal.h"
 
 #include "base/arith/arith.h"
+#include "text/messages/messages.h"
 
 // the width of a bar and of a field at the scale 1
 #define TINT_BAR 20
@@ -20,7 +21,9 @@
 #define TINT_SIDE 256
 #define TINT_REACH 4
 
-static const char *const s_tint_words[REDDO_SKELETON_TINT_ALPHA + 1u] = {"H", "S", "B", "R", "G", "B", "A"};
+static const char *const s_tint_words[REDDO_SKELETON_TINT_ALPHA + 1u] = {
+    "skeleton.tint.h", "skeleton.tint.s", "skeleton.tint.b", "skeleton.tint.r",
+    "skeleton.tint.g", "skeleton.tint.b", "skeleton.tint.a"};
 
 // The picture of the area: its side, its channel, the number of the bar, and its pixels with the colors multiplied by
 // their alpha
@@ -261,9 +264,12 @@ void skeletonview_tint_draw(const SkeletonviewCtx *args)
     const Rect area = parts[REDDO_SKELETONVIEW_TINT_BAR + REDDO_SKELETON_TINT_HELD_AREA];
     if (!tint->offered)
     {
-        static const char s_none[] = "Nothing selected";
-        EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = area, .x = area.x, .text = s_none,
-                   .length = EMBED_SIZEOF(s_none) - 1ULL, .color = palette->text_2);
+        static const char s_none[] = "skeleton.tint.nothing-selected";
+        EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = area, .x = area.x,
+                   .text = command_line_message(s_none),
+                   .length =
+                       EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = command_line_message(s_none)),
+                   .color = palette->text_2);
         return;
     }
     const int side = (area.width < TINT_SIDE) ? area.width : TINT_SIDE;
@@ -309,7 +315,10 @@ void skeletonview_tint_draw(const SkeletonviewCtx *args)
             // the word stands before its field, after the radio button
             const Rect word = {rect.x - rect.height, rect.y, rect.height, rect.height};
             EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = word, .x = word.x,
-                       .text = s_tint_words[at], .length = 1ULL, .color = palette->text_2);
+                       .text = command_line_message(s_tint_words[at]),
+                       .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx,
+                                            .text = command_line_message(s_tint_words[at])),
+                       .color = palette->text_2);
         }
     }
 }

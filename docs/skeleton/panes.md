@@ -23,7 +23,7 @@ game. With an attachment as the selection, the first of two numbers is for the s
 - Bone transforms counts the matrices of the bones that one pose works out. A bone that a constraint moves counts again.
 - Total counts the attachments of each skin, and Visible those on show.
 - Vertex transforms counts a vertex once for each of its bones.
-- Area is the sum of the triangles on show, in square pixels.
+- Area (sq px) is the sum of the triangles on show, in square pixels.
 - `Clipping polygons` counts the convex polygons of the clips on show, and Clipped triangles the triangles that they cut.
 - Animations applied counts the active animation, and that of each slider with a mix. Timelines, Keys, Bezier curves and
   Deform vertices are the sums of those animations. In setup mode they show while a slider applies one.

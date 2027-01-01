@@ -13,6 +13,7 @@
 
 #include "../../../includes/reddo/reddo2d/edit.h"
 #include "base/arith/arith.h"
+#include "text/messages/messages.h"
 #include "window/input_event.h"
 
 // the colors of the hull, of a manual edge and of an automatic edge
@@ -24,7 +25,9 @@
 #define MESH_DASHES 256u
 
 static const char *const s_mesh_words[REDDO_SKELETONVIEW_MESH_TOOL_WORDS] = {
-    "Modify", "Create", "Delete", "New", "Reset", "Generate", "Trace", "Triangles", "Dim", "Isolate", "Deformed"};
+    "skeleton.mesh.modify", "skeleton.mesh.create",   "skeleton.mesh.delete",  "skeleton.mesh.new",
+    "skeleton.mesh.reset",  "skeleton.mesh.generate", "skeleton.mesh.trace",   "skeleton.mesh.triangles",
+    "skeleton.mesh.dim",    "skeleton.mesh.isolate",  "skeleton.mesh.deformed"};
 
 _Static_assert(REDDO_SKELETONVIEW_MESH_TOOL_WORDS == REDDO_SKELETON_MESH_WORDS,
                "skeletonview_mesh.c: each tool and each option of Edit Mesh has one word");
@@ -44,8 +47,9 @@ void skeletonview_mesh_laid(const SkeletonviewCtx *args)
     int whole[2] = {0, 0};
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_MESH_TOOL_WORDS; at += 1u)
     {
-        widths[at] =
-            editing ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_mesh_words[at]) : 0;
+        widths[at] = editing ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                          .text = command_line_message(s_mesh_words[at]))
+                             : 0;
         whole[mesh_row(at)] += widths[at];
     }
     const int high = editing ? laid->modes[0].height : 0;
@@ -74,7 +78,7 @@ void skeletonview_mesh_draw(const SkeletonviewCtx *args)
                    .color = work->palette->surface);
         // a pick is 1 or 0
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = args->laid->mesh_tools[at],
-                   .text = s_mesh_words[at], .lit = (unsigned long long)lit);
+                   .text = command_line_message(s_mesh_words[at]), .lit = (unsigned long long)lit);
     }
     skeletonview_trace_draw(args);
 }

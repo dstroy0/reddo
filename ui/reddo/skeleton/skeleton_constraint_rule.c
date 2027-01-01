@@ -8,6 +8,7 @@
 #include "../../../includes/reddo/reddo2d/statement.h"
 #include "base/arith/arith.h"
 #include "skeleton_physics.h"
+#include "text/messages/messages.h"
 #include "text/text.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
@@ -41,148 +42,174 @@
     {"", REDDO_SKELETON_CONSTRAINT_WORDS, (value_), (word_), 1.0, 0.0, 3.0, 1.0, (rest_), REDDO2D_NONE, 0u}
 // The words of `scaleY`. An ik keeps the key where it is at its default, as a statement with `uniform` has another one
 #define CONSTRAINT_SCALES(value_, flags_)                                                                              \
-    {"Scale Y",    REDDO_SKELETON_CONSTRAINT_WORDS,   (value_), "scaleY", 1.0, 0.0, 2.0, 1.0, 0.0,                     \
-     REDDO2D_NONE, (flags_) | REDDO_CONSTRAINT_SCALED}
+    {"skeleton.constraint.scale-y",                                                                                    \
+     REDDO_SKELETON_CONSTRAINT_WORDS,                                                                                  \
+     (value_),                                                                                                         \
+     "scaleY",                                                                                                         \
+     1.0,                                                                                                              \
+     0.0,                                                                                                              \
+     2.0,                                                                                                              \
+     1.0,                                                                                                              \
+     0.0,                                                                                                              \
+     REDDO2D_NONE,                                                                                                     \
+     (flags_) | REDDO_CONSTRAINT_SCALED}
 
 // a line of the grid of a transform, for the property `value_`
 #define CONSTRAINT_MAPPED(label_, value_)                                                                              \
     {(label_), REDDO_SKELETON_CONSTRAINT_MAP, (value_), EMBED_NULL, 1.0, 0.0, 0.0, 1.0, 0.0, REDDO2D_NONE, 0u}
 
 static const ReddoSkeletonConstraintRule s_ik_rows[] = {
-    CONSTRAINT_NAMED("Parent", REDDO_CONSTRAINT_BONES, 0u),
-    CONSTRAINT_NAMED("Child", REDDO_CONSTRAINT_CHILD, 0u),
-    CONSTRAINT_NAMED("Target", REDDO_CONSTRAINT_TARGET, 0u),
-    CONSTRAINT_CHECKED("Positive", REDDO2D_IK_BEND_POSITIVE, "bendPositive", 1.0, REDDO2D_TIMELINE_MIX,
-                       REDDO_CONSTRAINT_PAIR),
-    CONSTRAINT_CHECKED("Compress", REDDO2D_IK_COMPRESS, "compress", 0.0, REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_ALONE),
-    CONSTRAINT_CHECKED("Stretch", REDDO2D_IK_STRETCH, "stretch", 0.0, REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_BESIDE),
+    CONSTRAINT_NAMED("skeleton.constraint.parent", REDDO_CONSTRAINT_BONES, 0u),
+    CONSTRAINT_NAMED("skeleton.constraint.child", REDDO_CONSTRAINT_CHILD, 0u),
+    CONSTRAINT_NAMED("skeleton.constraint.target", REDDO_CONSTRAINT_TARGET, 0u),
+    CONSTRAINT_CHECKED("skeleton.constraint.positive", REDDO2D_IK_BEND_POSITIVE, "bendPositive", 1.0,
+                       REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_PAIR),
+    CONSTRAINT_CHECKED("skeleton.constraint.compress", REDDO2D_IK_COMPRESS, "compress", 0.0, REDDO2D_TIMELINE_MIX,
+                       REDDO_CONSTRAINT_ALONE),
+    CONSTRAINT_CHECKED("skeleton.constraint.stretch", REDDO2D_IK_STRETCH, "stretch", 0.0, REDDO2D_TIMELINE_MIX,
+                       REDDO_CONSTRAINT_BESIDE),
     CONSTRAINT_SCALES(REDDO2D_IK_SCALE_Y, REDDO_CONSTRAINT_KEPT),
-    CONSTRAINT_NUMBER("Softness", REDDO2D_IK_SOFTNESS, "softness", 0.0, CONSTRAINT_FAR, 1.0, 0.0, REDDO2D_TIMELINE_MIX,
-                      REDDO_CONSTRAINT_PAIR),
-    CONSTRAINT_WEIGHT("Mix", REDDO2D_IK_MIX, "mix", 0.0, 100.0, 1.0, REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_BUTTON)};
+    CONSTRAINT_NUMBER("skeleton.constraint.softness", REDDO2D_IK_SOFTNESS, "softness", 0.0, CONSTRAINT_FAR, 1.0, 0.0,
+                      REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_PAIR),
+    CONSTRAINT_WEIGHT("skeleton.constraint.mix", REDDO2D_IK_MIX, "mix", 0.0, 100.0, 1.0, REDDO2D_TIMELINE_MIX,
+                      REDDO_CONSTRAINT_BUTTON)};
 
 static const ReddoSkeletonConstraintRule s_transform_rows[] = {
-    CONSTRAINT_NAMED("Bones", REDDO_CONSTRAINT_BONES, 0u),
-    CONSTRAINT_NAMED("Target", REDDO_CONSTRAINT_TARGET, 0u),
-    CONSTRAINT_MAPPED("Rotate", REDDO2D_PROPERTY_ROTATE),
-    CONSTRAINT_MAPPED("Translate X", REDDO2D_PROPERTY_X),
-    CONSTRAINT_MAPPED("Translate Y", REDDO2D_PROPERTY_Y),
-    CONSTRAINT_MAPPED("Scale X", REDDO2D_PROPERTY_SCALE_X),
-    CONSTRAINT_MAPPED("Scale Y", REDDO2D_PROPERTY_SCALE_Y),
-    CONSTRAINT_MAPPED("Shear Y", REDDO2D_PROPERTY_SHEAR_Y),
-    CONSTRAINT_CHECKED("Local Source", REDDO2D_TRANSFORM_LOCAL, "local", 0.0, REDDO2D_NONE, REDDO_CONSTRAINT_LEADS),
-    CONSTRAINT_CHECKED("Local Target", REDDO2D_TRANSFORM_LOCAL_TARGET, "localTarget", 0.0, REDDO2D_NONE,
-                       REDDO_CONSTRAINT_BESIDE | REDDO_CONSTRAINT_KEPT),
-    CONSTRAINT_CHECKED("Additive", REDDO2D_TRANSFORM_RELATIVE, "relative", 0.0, REDDO2D_NONE, REDDO_CONSTRAINT_BESIDE),
-    CONSTRAINT_CHECKED("Clamp", REDDO2D_TRANSFORM_CLAMP, "clamp", 0.0, REDDO2D_NONE, REDDO_CONSTRAINT_BESIDE),
-    CONSTRAINT_NUMBER("Rotate Offset", REDDO2D_TRANSFORM_ROTATION, "rotation", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0,
-                      0.0, REDDO2D_NONE, 0u),
-    CONSTRAINT_NUMBER("Translate X Offset", REDDO2D_TRANSFORM_X, "x", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0,
-                      REDDO2D_NONE, 0u),
-    CONSTRAINT_NUMBER("Y", REDDO2D_TRANSFORM_Y, "y", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0, REDDO2D_NONE,
-                      REDDO_CONSTRAINT_BESIDE),
-    CONSTRAINT_NUMBER("Scale X Offset", REDDO2D_TRANSFORM_SCALE_X, "scaleX", -CONSTRAINT_FAR, CONSTRAINT_FAR, 0.1, 0.0,
-                      REDDO2D_NONE, 0u),
-    CONSTRAINT_NUMBER("Y", REDDO2D_TRANSFORM_SCALE_Y, "scaleY", -CONSTRAINT_FAR, CONSTRAINT_FAR, 0.1, 0.0, REDDO2D_NONE,
-                      REDDO_CONSTRAINT_BESIDE),
-    CONSTRAINT_NUMBER("Shear Y Offset", REDDO2D_TRANSFORM_SHEAR_Y, "shearY", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0,
-                      REDDO2D_NONE, 0u),
-    {"Match", REDDO_SKELETON_CONSTRAINT_ACT, CONSTRAINT_MATCH, EMBED_NULL, 1.0, 0.0, 0.0, 0.0, 0.0, REDDO2D_NONE,
-     REDDO_CONSTRAINT_BESIDE},
-    CONSTRAINT_WEIGHT("Rotate Mix", REDDO2D_TRANSFORM_MIX_ROTATE, "mixRotate", -1000.0, 1000.0, 1.0,
+    CONSTRAINT_NAMED("skeleton.constraint.bones", REDDO_CONSTRAINT_BONES, 0u),
+    CONSTRAINT_NAMED("skeleton.constraint.target", REDDO_CONSTRAINT_TARGET, 0u),
+    CONSTRAINT_MAPPED("skeleton.constraint.rotate", REDDO2D_PROPERTY_ROTATE),
+    CONSTRAINT_MAPPED("skeleton.constraint.translate-x", REDDO2D_PROPERTY_X),
+    CONSTRAINT_MAPPED("skeleton.constraint.translate-y", REDDO2D_PROPERTY_Y),
+    CONSTRAINT_MAPPED("skeleton.constraint.scale-x", REDDO2D_PROPERTY_SCALE_X),
+    CONSTRAINT_MAPPED("skeleton.constraint.scale-y", REDDO2D_PROPERTY_SCALE_Y),
+    CONSTRAINT_MAPPED("skeleton.constraint.shear-y", REDDO2D_PROPERTY_SHEAR_Y),
+    CONSTRAINT_CHECKED("skeleton.constraint.local-source", REDDO2D_TRANSFORM_LOCAL, "local", 0.0, REDDO2D_NONE,
+                       REDDO_CONSTRAINT_LEADS),
+    CONSTRAINT_CHECKED("skeleton.constraint.local-target", REDDO2D_TRANSFORM_LOCAL_TARGET, "localTarget", 0.0,
+                       REDDO2D_NONE, REDDO_CONSTRAINT_BESIDE | REDDO_CONSTRAINT_KEPT),
+    CONSTRAINT_CHECKED("skeleton.constraint.additive", REDDO2D_TRANSFORM_RELATIVE, "relative", 0.0, REDDO2D_NONE,
+                       REDDO_CONSTRAINT_BESIDE),
+    CONSTRAINT_CHECKED("skeleton.constraint.clamp", REDDO2D_TRANSFORM_CLAMP, "clamp", 0.0, REDDO2D_NONE,
+                       REDDO_CONSTRAINT_BESIDE),
+    CONSTRAINT_NUMBER("skeleton.constraint.rotate-offset", REDDO2D_TRANSFORM_ROTATION, "rotation", -CONSTRAINT_FAR,
+                      CONSTRAINT_FAR, 1.0, 0.0, REDDO2D_NONE, 0u),
+    CONSTRAINT_NUMBER("skeleton.constraint.translate-x-offset", REDDO2D_TRANSFORM_X, "x", -CONSTRAINT_FAR,
+                      CONSTRAINT_FAR, 1.0, 0.0, REDDO2D_NONE, 0u),
+    CONSTRAINT_NUMBER("skeleton.constraint.y", REDDO2D_TRANSFORM_Y, "y", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0,
+                      REDDO2D_NONE, REDDO_CONSTRAINT_BESIDE),
+    CONSTRAINT_NUMBER("skeleton.constraint.scale-x-offset", REDDO2D_TRANSFORM_SCALE_X, "scaleX", -CONSTRAINT_FAR,
+                      CONSTRAINT_FAR, 0.1, 0.0, REDDO2D_NONE, 0u),
+    CONSTRAINT_NUMBER("skeleton.constraint.y", REDDO2D_TRANSFORM_SCALE_Y, "scaleY", -CONSTRAINT_FAR, CONSTRAINT_FAR,
+                      0.1, 0.0, REDDO2D_NONE, REDDO_CONSTRAINT_BESIDE),
+    CONSTRAINT_NUMBER("skeleton.constraint.shear-y-offset", REDDO2D_TRANSFORM_SHEAR_Y, "shearY", -CONSTRAINT_FAR,
+                      CONSTRAINT_FAR, 1.0, 0.0, REDDO2D_NONE, 0u),
+    {"skeleton.constraint.match", REDDO_SKELETON_CONSTRAINT_ACT, CONSTRAINT_MATCH, EMBED_NULL, 1.0, 0.0, 0.0, 0.0, 0.0,
+     REDDO2D_NONE, REDDO_CONSTRAINT_BESIDE},
+    CONSTRAINT_WEIGHT("skeleton.constraint.rotate-mix", REDDO2D_TRANSFORM_MIX_ROTATE, "mixRotate", -1000.0, 1000.0, 1.0,
                       REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_BUTTON | REDDO_CONSTRAINT_LINKED),
-    CONSTRAINT_WEIGHT("Translate X Mix", REDDO2D_TRANSFORM_MIX_X, "mixX", -1000.0, 1000.0, 1.0, REDDO2D_TIMELINE_MIX,
-                      REDDO_CONSTRAINT_LINKED | REDDO_CONSTRAINT_LEADS),
-    CONSTRAINT_WEIGHT("Y", REDDO2D_TRANSFORM_MIX_Y, "mixY", -1000.0, 1000.0, 1.0, REDDO2D_TIMELINE_MIX,
-                      REDDO_CONSTRAINT_LINKED | REDDO_CONSTRAINT_KEPT | REDDO_CONSTRAINT_BESIDE),
-    CONSTRAINT_WEIGHT("Scale X Mix", REDDO2D_TRANSFORM_MIX_SCALE_X, "mixScaleX", -1000.0, 1000.0, 1.0,
+    CONSTRAINT_WEIGHT("skeleton.constraint.translate-x-mix", REDDO2D_TRANSFORM_MIX_X, "mixX", -1000.0, 1000.0, 1.0,
                       REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_LINKED | REDDO_CONSTRAINT_LEADS),
-    CONSTRAINT_WEIGHT("Y", REDDO2D_TRANSFORM_MIX_SCALE_Y, "mixScaleY", -1000.0, 1000.0, 1.0, REDDO2D_TIMELINE_MIX,
-                      REDDO_CONSTRAINT_LINKED | REDDO_CONSTRAINT_KEPT | REDDO_CONSTRAINT_BESIDE),
-    CONSTRAINT_WEIGHT("Shear Y Mix", REDDO2D_TRANSFORM_MIX_SHEAR_Y, "mixShearY", -1000.0, 1000.0, 1.0,
-                      REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_LINKED),
-    {"Link sliders", REDDO_SKELETON_CONSTRAINT_LINK, 0u, EMBED_NULL, 1.0, 0.0, 1.0, 1.0, 0.0, REDDO2D_TIMELINE_MIX,
-     0u}};
+    CONSTRAINT_WEIGHT("skeleton.constraint.y", REDDO2D_TRANSFORM_MIX_Y, "mixY", -1000.0, 1000.0, 1.0,
+                      REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_LINKED | REDDO_CONSTRAINT_KEPT | REDDO_CONSTRAINT_BESIDE),
+    CONSTRAINT_WEIGHT("skeleton.constraint.scale-x-mix", REDDO2D_TRANSFORM_MIX_SCALE_X, "mixScaleX", -1000.0, 1000.0,
+                      1.0, REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_LINKED | REDDO_CONSTRAINT_LEADS),
+    CONSTRAINT_WEIGHT("skeleton.constraint.y", REDDO2D_TRANSFORM_MIX_SCALE_Y, "mixScaleY", -1000.0, 1000.0, 1.0,
+                      REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_LINKED | REDDO_CONSTRAINT_KEPT | REDDO_CONSTRAINT_BESIDE),
+    CONSTRAINT_WEIGHT("skeleton.constraint.shear-y-mix", REDDO2D_TRANSFORM_MIX_SHEAR_Y, "mixShearY", -1000.0, 1000.0,
+                      1.0, REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_LINKED),
+    {"skeleton.constraint.link-sliders", REDDO_SKELETON_CONSTRAINT_LINK, 0u, EMBED_NULL, 1.0, 0.0, 1.0, 1.0, 0.0,
+     REDDO2D_TIMELINE_MIX, 0u}};
 
 static const ReddoSkeletonConstraintRule s_path_rows[] = {
-    CONSTRAINT_NAMED("Bones", REDDO_CONSTRAINT_BONES, 0u),
-    CONSTRAINT_NAMED("Target", REDDO_CONSTRAINT_TARGET, 0u),
-    CONSTRAINT_NUMBER("Spacing", REDDO2D_PATH_SPACING, "spacing", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0,
-                      REDDO2D_TIMELINE_SPACING, REDDO_CONSTRAINT_BUTTON | REDDO_CONSTRAINT_MODAL),
+    CONSTRAINT_NAMED("skeleton.constraint.bones", REDDO_CONSTRAINT_BONES, 0u),
+    CONSTRAINT_NAMED("skeleton.constraint.target", REDDO_CONSTRAINT_TARGET, 0u),
+    CONSTRAINT_NUMBER("skeleton.constraint.spacing", REDDO2D_PATH_SPACING, "spacing", -CONSTRAINT_FAR, CONSTRAINT_FAR,
+                      1.0, 0.0, REDDO2D_TIMELINE_SPACING, REDDO_CONSTRAINT_BUTTON | REDDO_CONSTRAINT_MODAL),
     CONSTRAINT_CHOICE(REDDO2D_PATH_SPACING_MODE, "spacingMode", 0.0),
-    CONSTRAINT_NUMBER("Position", REDDO2D_PATH_POSITION, "position", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0,
-                      REDDO2D_TIMELINE_POSITION, REDDO_CONSTRAINT_BUTTON | REDDO_CONSTRAINT_MODAL),
+    CONSTRAINT_NUMBER("skeleton.constraint.position", REDDO2D_PATH_POSITION, "position", -CONSTRAINT_FAR,
+                      CONSTRAINT_FAR, 1.0, 0.0, REDDO2D_TIMELINE_POSITION,
+                      REDDO_CONSTRAINT_BUTTON | REDDO_CONSTRAINT_MODAL),
     CONSTRAINT_CHOICE(REDDO2D_PATH_POSITION_MODE, "positionMode", 1.0),
-    CONSTRAINT_NUMBER("Rotate Offset", REDDO2D_PATH_ROTATION, "rotation", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0,
-                      REDDO2D_NONE, 0u),
-    CONSTRAINT_WEIGHT("Rotate Mix", REDDO2D_PATH_MIX_ROTATE, "mixRotate", 0.0, 100.0, 1.0, REDDO2D_TIMELINE_MIX,
-                      REDDO_CONSTRAINT_BUTTON | REDDO_CONSTRAINT_LINKED),
+    CONSTRAINT_NUMBER("skeleton.constraint.rotate-offset", REDDO2D_PATH_ROTATION, "rotation", -CONSTRAINT_FAR,
+                      CONSTRAINT_FAR, 1.0, 0.0, REDDO2D_NONE, 0u),
+    CONSTRAINT_WEIGHT("skeleton.constraint.rotate-mix", REDDO2D_PATH_MIX_ROTATE, "mixRotate", 0.0, 100.0, 1.0,
+                      REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_BUTTON | REDDO_CONSTRAINT_LINKED),
     CONSTRAINT_CHOICE(REDDO2D_PATH_ROTATE_MODE, "rotateMode", 0.0),
-    CONSTRAINT_WEIGHT("Translate X Mix", REDDO2D_PATH_MIX_X, "mixX", 0.0, 100.0, 1.0, REDDO2D_TIMELINE_MIX,
-                      REDDO_CONSTRAINT_LINKED | REDDO_CONSTRAINT_LEADS),
-    CONSTRAINT_WEIGHT("Y", REDDO2D_PATH_MIX_Y, "mixY", 0.0, 100.0, 1.0, REDDO2D_TIMELINE_MIX,
+    CONSTRAINT_WEIGHT("skeleton.constraint.translate-x-mix", REDDO2D_PATH_MIX_X, "mixX", 0.0, 100.0, 1.0,
+                      REDDO2D_TIMELINE_MIX, REDDO_CONSTRAINT_LINKED | REDDO_CONSTRAINT_LEADS),
+    CONSTRAINT_WEIGHT("skeleton.constraint.y", REDDO2D_PATH_MIX_Y, "mixY", 0.0, 100.0, 1.0, REDDO2D_TIMELINE_MIX,
                       REDDO_CONSTRAINT_LINKED | REDDO_CONSTRAINT_KEPT | REDDO_CONSTRAINT_BESIDE),
-    {"Link sliders", REDDO_SKELETON_CONSTRAINT_LINK, 0u, EMBED_NULL, 1.0, 0.0, 1.0, 1.0, 0.0, REDDO2D_TIMELINE_MIX,
-     0u}};
+    {"skeleton.constraint.link-sliders", REDDO_SKELETON_CONSTRAINT_LINK, 0u, EMBED_NULL, 1.0, 0.0, 1.0, 1.0, 0.0,
+     REDDO2D_TIMELINE_MIX, 0u}};
 
 // the flags of a value of a physics constraint with a timeline of its own
 #define CONSTRAINT_SPRUNG (REDDO_CONSTRAINT_BUTTON | REDDO_CONSTRAINT_GLOBAL)
 static const ReddoSkeletonConstraintRule s_physics_rows[] = {
-    CONSTRAINT_NAMED("Bone", REDDO_CONSTRAINT_BONES, 0u),
-    CONSTRAINT_WEIGHT("Translate X", REDDO2D_PHYSICS_X, "x", 0.0, 100.0, 0.0, REDDO2D_NONE, 0u),
-    CONSTRAINT_WEIGHT("Y", REDDO2D_PHYSICS_Y, "y", 0.0, 100.0, 0.0, REDDO2D_NONE, REDDO_CONSTRAINT_BESIDE),
-    CONSTRAINT_WEIGHT("Rotation", REDDO2D_PHYSICS_ROTATE, "rotate", 0.0, 100.0, 0.0, REDDO2D_NONE, 0u),
-    CONSTRAINT_WEIGHT("Shear X", REDDO2D_PHYSICS_SHEAR_X, "shearX", 0.0, 100.0, 0.0, REDDO2D_NONE, 0u),
-    CONSTRAINT_WEIGHT("Scale X", REDDO2D_PHYSICS_SCALE_X, "scaleX", 0.0, 100.0, 0.0, REDDO2D_NONE, 0u),
+    CONSTRAINT_NAMED("skeleton.constraint.bone", REDDO_CONSTRAINT_BONES, 0u),
+    CONSTRAINT_WEIGHT("skeleton.constraint.translate-x", REDDO2D_PHYSICS_X, "x", 0.0, 100.0, 0.0, REDDO2D_NONE, 0u),
+    CONSTRAINT_WEIGHT("skeleton.constraint.y", REDDO2D_PHYSICS_Y, "y", 0.0, 100.0, 0.0, REDDO2D_NONE,
+                      REDDO_CONSTRAINT_BESIDE),
+    CONSTRAINT_WEIGHT("skeleton.constraint.rotation", REDDO2D_PHYSICS_ROTATE, "rotate", 0.0, 100.0, 0.0, REDDO2D_NONE,
+                      0u),
+    CONSTRAINT_WEIGHT("skeleton.constraint.shear-x", REDDO2D_PHYSICS_SHEAR_X, "shearX", 0.0, 100.0, 0.0, REDDO2D_NONE,
+                      0u),
+    CONSTRAINT_WEIGHT("skeleton.constraint.scale-x", REDDO2D_PHYSICS_SCALE_X, "scaleX", 0.0, 100.0, 0.0, REDDO2D_NONE,
+                      0u),
     CONSTRAINT_SCALES(REDDO2D_PHYSICS_SCALE_Y, 0u),
-    CONSTRAINT_NUMBER("Limit", REDDO2D_PHYSICS_LIMIT, "limit", 0.0, CONSTRAINT_FAR, 10.0, 5000.0, REDDO2D_NONE, 0u),
-    CONSTRAINT_NUMBER("FPS", REDDO2D_PHYSICS_FPS, "fps", 1.0, 240.0, 1.0, 60.0, REDDO2D_NONE, REDDO_CONSTRAINT_BESIDE),
-    CONSTRAINT_WEIGHT("Inertia", REDDO2D_PHYSICS_INERTIA, "inertia", 0.0, 100.0, 1.0, REDDO2D_TIMELINE_INERTIA,
+    CONSTRAINT_NUMBER("skeleton.constraint.limit", REDDO2D_PHYSICS_LIMIT, "limit", 0.0, CONSTRAINT_FAR, 10.0, 5000.0,
+                      REDDO2D_NONE, 0u),
+    CONSTRAINT_NUMBER("skeleton.constraint.fps", REDDO2D_PHYSICS_FPS, "fps", 1.0, 240.0, 1.0, 60.0, REDDO2D_NONE,
+                      REDDO_CONSTRAINT_BESIDE),
+    CONSTRAINT_WEIGHT("skeleton.constraint.inertia", REDDO2D_PHYSICS_INERTIA, "inertia", 0.0, 100.0, 1.0,
+                      REDDO2D_TIMELINE_INERTIA, CONSTRAINT_SPRUNG),
+    CONSTRAINT_NUMBER("skeleton.constraint.strength", REDDO2D_PHYSICS_STRENGTH, "strength", 0.0, CONSTRAINT_FAR, 1.0,
+                      100.0, REDDO2D_TIMELINE_STRENGTH, CONSTRAINT_SPRUNG),
+    CONSTRAINT_WEIGHT("skeleton.constraint.damping", REDDO2D_PHYSICS_DAMPING, "damping", 0.0, 100.0, 1.0,
+                      REDDO2D_TIMELINE_DAMPING, CONSTRAINT_SPRUNG),
+    CONSTRAINT_NUMBER("skeleton.constraint.mass", REDDO2D_PHYSICS_MASS, "mass", 0.01, CONSTRAINT_FAR, 0.1, 1.0,
+                      REDDO2D_TIMELINE_MASS, CONSTRAINT_SPRUNG),
+    CONSTRAINT_NUMBER("skeleton.constraint.wind", REDDO2D_PHYSICS_WIND, "wind", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0,
+                      0.0, REDDO2D_TIMELINE_WIND, CONSTRAINT_SPRUNG),
+    CONSTRAINT_NUMBER("skeleton.constraint.gravity", REDDO2D_PHYSICS_GRAVITY, "gravity", -CONSTRAINT_FAR,
+                      CONSTRAINT_FAR, 1.0, 0.0, REDDO2D_TIMELINE_GRAVITY, CONSTRAINT_SPRUNG),
+    CONSTRAINT_WEIGHT("skeleton.constraint.mix", REDDO2D_PHYSICS_MIX, "mix", 0.0, 100.0, 1.0, REDDO2D_TIMELINE_MIX,
                       CONSTRAINT_SPRUNG),
-    CONSTRAINT_NUMBER("Strength", REDDO2D_PHYSICS_STRENGTH, "strength", 0.0, CONSTRAINT_FAR, 1.0, 100.0,
-                      REDDO2D_TIMELINE_STRENGTH, CONSTRAINT_SPRUNG),
-    CONSTRAINT_WEIGHT("Damping", REDDO2D_PHYSICS_DAMPING, "damping", 0.0, 100.0, 1.0, REDDO2D_TIMELINE_DAMPING,
-                      CONSTRAINT_SPRUNG),
-    CONSTRAINT_NUMBER("Mass", REDDO2D_PHYSICS_MASS, "mass", 0.01, CONSTRAINT_FAR, 0.1, 1.0, REDDO2D_TIMELINE_MASS,
-                      CONSTRAINT_SPRUNG),
-    CONSTRAINT_NUMBER("Wind", REDDO2D_PHYSICS_WIND, "wind", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0,
-                      REDDO2D_TIMELINE_WIND, CONSTRAINT_SPRUNG),
-    CONSTRAINT_NUMBER("Gravity", REDDO2D_PHYSICS_GRAVITY, "gravity", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0,
-                      REDDO2D_TIMELINE_GRAVITY, CONSTRAINT_SPRUNG),
-    CONSTRAINT_WEIGHT("Mix", REDDO2D_PHYSICS_MIX, "mix", 0.0, 100.0, 1.0, REDDO2D_TIMELINE_MIX, CONSTRAINT_SPRUNG),
-    {"Reset", REDDO_SKELETON_CONSTRAINT_KEY, REDDO_CONSTRAINT_RESET_ONE, EMBED_NULL, 1.0, 0.0, 0.0, 0.0, 0.0,
-     REDDO2D_TIMELINE_RESET, REDDO_CONSTRAINT_BUTTON},
-    {"Reset All", REDDO_SKELETON_CONSTRAINT_KEY, REDDO_CONSTRAINT_RESET_ALL, EMBED_NULL, 1.0, 0.0, 0.0, 0.0, 0.0,
-     REDDO2D_TIMELINE_RESET, REDDO_CONSTRAINT_BUTTON},
-    {"Simulate", REDDO_SKELETON_CONSTRAINT_SWITCH, REDDO_SKELETON_PHYSICS_SIMULATE, EMBED_NULL, 1.0, 0.0, 1.0, 1.0, 0.0,
-     REDDO2D_NONE, 0u},
-    {"Deterministic", REDDO_SKELETON_CONSTRAINT_SWITCH, REDDO_SKELETON_PHYSICS_DETERMINISTIC, EMBED_NULL, 1.0, 0.0, 1.0,
-     1.0, 0.0, REDDO2D_NONE, REDDO_CONSTRAINT_BESIDE}};
+    {"skeleton.constraint.reset", REDDO_SKELETON_CONSTRAINT_KEY, REDDO_CONSTRAINT_RESET_ONE, EMBED_NULL, 1.0, 0.0, 0.0,
+     0.0, 0.0, REDDO2D_TIMELINE_RESET, REDDO_CONSTRAINT_BUTTON},
+    {"skeleton.constraint.reset-all", REDDO_SKELETON_CONSTRAINT_KEY, REDDO_CONSTRAINT_RESET_ALL, EMBED_NULL, 1.0, 0.0,
+     0.0, 0.0, 0.0, REDDO2D_TIMELINE_RESET, REDDO_CONSTRAINT_BUTTON},
+    {"skeleton.constraint.simulate", REDDO_SKELETON_CONSTRAINT_SWITCH, REDDO_SKELETON_PHYSICS_SIMULATE, EMBED_NULL, 1.0,
+     0.0, 1.0, 1.0, 0.0, REDDO2D_NONE, 0u},
+    {"skeleton.constraint.deterministic", REDDO_SKELETON_CONSTRAINT_SWITCH, REDDO_SKELETON_PHYSICS_DETERMINISTIC,
+     EMBED_NULL, 1.0, 0.0, 1.0, 1.0, 0.0, REDDO2D_NONE, REDDO_CONSTRAINT_BESIDE}};
 
 // A slider with no bone shows its frame. One with a bone shows the property of the bone, and the range of the property
 // that gives the range of the frames
 static const ReddoSkeletonConstraintRule s_slider_rows[] = {
-    CONSTRAINT_NAMED("Animation", REDDO_CONSTRAINT_TARGET, 0u),
-    CONSTRAINT_CHECKED("Loop", REDDO2D_SLIDER_LOOP, "loop", 0.0, REDDO2D_NONE, 0u),
-    CONSTRAINT_CHECKED("Additive", REDDO2D_SLIDER_ADDITIVE, "additive", 0.0, REDDO2D_NONE, REDDO_CONSTRAINT_BESIDE),
-    {"Frame", REDDO_SKELETON_CONSTRAINT_NUMBER, REDDO2D_SLIDER_TIME, "time", 1.0, -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0,
-     0.0, REDDO2D_TIMELINE_TIME, REDDO_CONSTRAINT_BUTTON | REDDO_CONSTRAINT_FREED | REDDO_CONSTRAINT_FRAMED},
-    CONSTRAINT_NAMED("Bone", REDDO_CONSTRAINT_BONES, 0u),
-    CONSTRAINT_CHECKED("Local", REDDO2D_SLIDER_LOCAL, "local", 0.0, REDDO2D_NONE, REDDO_CONSTRAINT_BONED),
+    CONSTRAINT_NAMED("skeleton.constraint.animation", REDDO_CONSTRAINT_TARGET, 0u),
+    CONSTRAINT_CHECKED("skeleton.constraint.loop", REDDO2D_SLIDER_LOOP, "loop", 0.0, REDDO2D_NONE, 0u),
+    CONSTRAINT_CHECKED("skeleton.constraint.additive", REDDO2D_SLIDER_ADDITIVE, "additive", 0.0, REDDO2D_NONE,
+                       REDDO_CONSTRAINT_BESIDE),
+    {"skeleton.constraint.frame", REDDO_SKELETON_CONSTRAINT_NUMBER, REDDO2D_SLIDER_TIME, "time", 1.0, -CONSTRAINT_FAR,
+     CONSTRAINT_FAR, 1.0, 0.0, REDDO2D_TIMELINE_TIME,
+     REDDO_CONSTRAINT_BUTTON | REDDO_CONSTRAINT_FREED | REDDO_CONSTRAINT_FRAMED},
+    CONSTRAINT_NAMED("skeleton.constraint.bone", REDDO_CONSTRAINT_BONES, 0u),
+    CONSTRAINT_CHECKED("skeleton.constraint.local", REDDO2D_SLIDER_LOCAL, "local", 0.0, REDDO2D_NONE,
+                       REDDO_CONSTRAINT_BONED),
     {"", REDDO_SKELETON_CONSTRAINT_WORDS, REDDO2D_SLIDER_PROPERTY, "property", 1.0, 0.0, 5.0, 1.0, 0.0, REDDO2D_NONE,
      REDDO_CONSTRAINT_BONED | REDDO_CONSTRAINT_PROPERTY},
     {"", REDDO_SKELETON_CONSTRAINT_WORDS, REDDO2D_SLIDER_PROPERTY, "property", 1.0, 0.0, 5.0, 1.0, 0.0, REDDO2D_NONE,
      REDDO_CONSTRAINT_BONED | REDDO_CONSTRAINT_PROPERTY | REDDO_CONSTRAINT_LATER},
-    CONSTRAINT_NUMBER("From", REDDO2D_SLIDER_FROM, "from", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0, REDDO2D_NONE,
-                      REDDO_CONSTRAINT_BONED | REDDO_CONSTRAINT_RANGED),
+    CONSTRAINT_NUMBER("skeleton.constraint.from", REDDO2D_SLIDER_FROM, "from", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0,
+                      0.0, REDDO2D_NONE, REDDO_CONSTRAINT_BONED | REDDO_CONSTRAINT_RANGED),
     CONSTRAINT_NUMBER("", REDDO2D_SLIDER_SCALE, "scale", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 1.0, REDDO2D_NONE,
                       REDDO_CONSTRAINT_BONED | REDDO_CONSTRAINT_REACH | REDDO_CONSTRAINT_BESIDE),
-    CONSTRAINT_NUMBER("To", REDDO2D_SLIDER_TO, "to", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0, REDDO2D_NONE,
-                      REDDO_CONSTRAINT_BONED | REDDO_CONSTRAINT_RANGED | REDDO_CONSTRAINT_FRAMED),
+    CONSTRAINT_NUMBER("skeleton.constraint.to", REDDO2D_SLIDER_TO, "to", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0,
+                      REDDO2D_NONE, REDDO_CONSTRAINT_BONED | REDDO_CONSTRAINT_RANGED | REDDO_CONSTRAINT_FRAMED),
     CONSTRAINT_NUMBER("", REDDO2D_SLIDER_MAX, "max", -CONSTRAINT_FAR, CONSTRAINT_FAR, 1.0, 0.0, REDDO2D_NONE,
                       REDDO_CONSTRAINT_BONED | REDDO_CONSTRAINT_RANGED | REDDO_CONSTRAINT_FRAMED |
                           REDDO_CONSTRAINT_BESIDE),
-    CONSTRAINT_WEIGHT("Mix", REDDO2D_SLIDER_MIX, "mix", 0.0, 100.0, 1.0, REDDO2D_TIMELINE_MIX,
+    CONSTRAINT_WEIGHT("skeleton.constraint.mix", REDDO2D_SLIDER_MIX, "mix", 0.0, 100.0, 1.0, REDDO2D_TIMELINE_MIX,
                       REDDO_CONSTRAINT_BUTTON)};
 
 #define CONSTRAINT_COUNT(rows_) ((unsigned int)(EMBED_SIZEOF(rows_) / EMBED_SIZEOF((rows_)[0])))
@@ -206,23 +233,26 @@ static const char *const s_global_words[7] = {"inertiaGlobal", "strengthGlobal",
 
 // The words of a choice by the place of its value: those of the show, then those of the text, each EMBED_NULL past the
 // last
-static const char *const s_spacing_names[REDDO_SKELETON_CONSTRAINT_CHOICES] = {"Length", "Fixed", "Percent",
-                                                                               "Proportional"};
-static const char *const s_position_names[REDDO_SKELETON_CONSTRAINT_CHOICES] = {"Fixed", "Percent", EMBED_NULL,
-                                                                                EMBED_NULL};
-static const char *const s_rotate_names[REDDO_SKELETON_CONSTRAINT_CHOICES] = {"Tangent", "Chain", "Chain Scale",
-                                                                              EMBED_NULL};
+static const char *const s_spacing_names[REDDO_SKELETON_CONSTRAINT_CHOICES] = {
+    "skeleton.constraint.length", "skeleton.constraint.fixed", "skeleton.constraint.percent",
+    "skeleton.constraint.proportional"};
+static const char *const s_position_names[REDDO_SKELETON_CONSTRAINT_CHOICES] = {
+    "skeleton.constraint.fixed", "skeleton.constraint.percent", EMBED_NULL, EMBED_NULL};
+static const char *const s_rotate_names[REDDO_SKELETON_CONSTRAINT_CHOICES] = {
+    "skeleton.constraint.tangent", "skeleton.constraint.chain", "skeleton.constraint.chain-scale", EMBED_NULL};
 static const char *const s_spacing_words[REDDO_SKELETON_CONSTRAINT_CHOICES] = {"length", "fixed", "percent",
                                                                                "proportional"};
 static const char *const s_position_words[REDDO_SKELETON_CONSTRAINT_CHOICES] = {"fixed", "percent", EMBED_NULL,
                                                                                 EMBED_NULL};
 static const char *const s_rotate_words[REDDO_SKELETON_CONSTRAINT_CHOICES] = {"tangent", "chain", "chainScale",
                                                                               EMBED_NULL};
-static const char *const s_scale_names[REDDO_SKELETON_CONSTRAINT_CHOICES] = {"None", "Uniform", "Volume", EMBED_NULL};
+static const char *const s_scale_names[REDDO_SKELETON_CONSTRAINT_CHOICES] = {
+    "skeleton.constraint.none", "skeleton.constraint.uniform", "skeleton.constraint.volume", EMBED_NULL};
 static const char *const s_scale_words[REDDO_SKELETON_CONSTRAINT_CHOICES] = {"none", "uniform", "volume", EMBED_NULL};
 // the properties of the bone of a slider in two rows, by the places of REDDO2D_PROPERTY_*
 static const char *const s_property_names[2][REDDO_SKELETON_CONSTRAINT_CHOICES] = {
-    {"Rotate", "Translate X", "Translate Y", EMBED_NULL}, {"Scale X", "Scale Y", "Shear Y", EMBED_NULL}};
+    {"skeleton.constraint.rotate", "skeleton.constraint.translate-x", "skeleton.constraint.translate-y", EMBED_NULL},
+    {"skeleton.constraint.scale-x", "skeleton.constraint.scale-y", "skeleton.constraint.shear-y", EMBED_NULL}};
 static const char *const s_property_words[2][REDDO_SKELETON_CONSTRAINT_CHOICES] = {
     {"rotate", "x", "y", EMBED_NULL}, {"scaleX", "scaleY", "shearY", EMBED_NULL}};
 _Static_assert((REDDO2D_PROPERTY_ROTATE == 0u) && (REDDO2D_PROPERTY_SCALE_X == REDDO_CONSTRAINT_PROPERTY_WORDS) &&
@@ -641,7 +671,7 @@ static ReddoSkeletonConstraintRow rule_row(const ReddoSkeletonConstraintRuleCfg 
     const int linking = rule->type == REDDO_SKELETON_CONSTRAINT_LINK;
     const int turning = rule->type == REDDO_SKELETON_CONSTRAINT_SWITCH;
     const int numbered = rule->type == REDDO_SKELETON_CONSTRAINT_NUMBER;
-    ReddoSkeletonConstraintRow row = {.label = rule->label,
+    ReddoSkeletonConstraintRow row = {.label = command_line_message(rule->label),
                                       .type = rule->type,
                                       .text = named ? read->names[rule->value] : args->texts[at],
                                       // a mode is a small whole number, and a check is 1 or 0

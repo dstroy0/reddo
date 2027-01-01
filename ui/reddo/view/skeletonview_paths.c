@@ -8,10 +8,12 @@
 // the vertices of the path in the box become the selection, and with Ctrl they join it
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
 #include "window/input_event.h"
 
 // the tools of Edit Path, as Spine names them, in the order of REDDO_SKELETON_PATH_*
-static const char *const s_path_tool_words[REDDO_SKELETONVIEW_PATH_TOOL_WORDS] = {"New", "Create", "Delete"};
+static const char *const s_path_tool_words[REDDO_SKELETONVIEW_PATH_TOOL_WORDS] = {
+    "skeleton.path-tool.new", "skeleton.path-tool.create", "skeleton.path-tool.delete"};
 _Static_assert(REDDO_SKELETONVIEW_PATH_TOOL_WORDS == REDDO_SKELETON_PATH_TOOLS,
                "skeletonview_paths.c: each tool of Edit Path has one word");
 
@@ -24,9 +26,9 @@ void skeletonview_paths_laid(const SkeletonviewCtx *args)
     int whole = 0;
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_PATH_TOOL_WORDS; at += 1u)
     {
-        widths[at] =
-            editing ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_path_tool_words[at])
-                    : 0;
+        widths[at] = editing ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                          .text = command_line_message(s_path_tool_words[at]))
+                             : 0;
         whole += widths[at];
     }
     EMBED_CALL(skeletonview_mesh_laid, SkeletonviewCtx, .work = work, .shown = args->shown, .laid_out = laid);
@@ -52,7 +54,8 @@ void skeletonview_paths_draw(const SkeletonviewCtx *args)
                    .color = work->palette->surface);
         // a pick is 1 or 0
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = args->laid->path_tools[at],
-                   .text = s_path_tool_words[at], .lit = (unsigned long long)(at == args->shown->path_tool));
+                   .text = command_line_message(s_path_tool_words[at]),
+                   .lit = (unsigned long long)(at == args->shown->path_tool));
     }
 }
 

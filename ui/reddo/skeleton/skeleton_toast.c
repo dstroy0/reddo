@@ -2,23 +2,34 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeleton_toast.c: the text and the time of a toast
 #include "skeleton_toast.h"
+#include "text/messages/messages.h"
 #include "verba_scribo/verba_linea.h"
 
 void reddo_skeleton_toast_put(const ReddoSkeletonToastCfg *args)
 {
     const ReddoSkeletonToast *const toast = args->toast;
     VerbaLinea line = mmgr_line_over(args->shown->text, EMBED_SIZEOF(args->shown->text));
-    mmgr_line_put(&line, toast->action);
-    mmgr_line_put(&line, ":");
+    command_line_message_put(&(MessageCfg){.id = "skeleton.toast.action",
+                                           .out = &line,
+                                           .names = (const char *const[]){"action"},
+                                           .values = (const char *const[]){command_line_message(toast->action)},
+                                           .count = 1u});
     for (unsigned int at = 0u; at < 2u; at += 1u)
     {
         const int alone = (at == 0u) && (toast->counts[1] == 0u);
         if ((toast->things[at] != EMBED_NULL) && ((toast->counts[at] != 0u) || alone))
         {
-            mmgr_line_put(&line, " ");
-            mmgr_line_put(&line, toast->things[at]);
-            mmgr_line_put(&line, " ");
-            mmgr_line_decimal(&line, toast->counts[at], 1u);
+            const unsigned long long count = toast->counts[at];
+            mmgr_line_ch(&line, ' ');
+            command_line_message_put(
+                &(MessageCfg){.id = "skeleton.toast.thing",
+                              .out = &line,
+                              .names = (const char *const[]){"thing"},
+                              .values = (const char *const[]){command_line_message(toast->things[at])},
+                              .count = 1u,
+                              .number_names = (const char *const[]){"count"},
+                              .numbers = &count,
+                              .number_count = 1u});
         }
     }
     (void)mmgr_line_finish(&line);

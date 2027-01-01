@@ -388,10 +388,11 @@ unsigned int skeleton_step_mesh_pressed_called(const SkeletonStepCfg *args)
                                                                      .drag = REDDO_TEXT_ALONE}) != 0;
         if (!goes)
         {
-            skeleton_call_toasted(&(SkeletonCallCfg){
-                .state = args->state,
-                .owns = args->owns,
-                .toast = &(ReddoSkeletonToast){.action = "Delete", .things = {"Edges", EMBED_NULL}}});
+            skeleton_call_toasted(
+                &(SkeletonCallCfg){.state = args->state,
+                                   .owns = args->owns,
+                                   .toast = &(ReddoSkeletonToast){.action = "skeleton.toast.delete",
+                                                                  .things = {"skeleton.toast.edges", EMBED_NULL}}});
         }
         return goes ? REDDO_SKELETON_PATH_EDITED : REDDO_SKELETON_PATH_REFUSED;
     }

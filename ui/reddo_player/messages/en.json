@@ -1,0 +1,12 @@
+{
+  "locale": "en",
+  "messages": {
+    "player.digest-differs": "The digest differs at step {steps}.",
+    "player.digest-none": "The record has no digest. Steps: {steps}",
+    "player.digest-same": "Each digest is the same. Steps: {steps}",
+    "player.no-window": "The window of the game does not open: {reason}",
+    "player.refusal": "{file}: {reason}",
+    "player.refusal-line": "{file}:{line}: {reason}",
+    "player.usage": "reddo_player <game|pack> [--record <replay> | --replay <replay>] [--speed <steps>]"
+  }
+}

@@ -8,6 +8,8 @@
 // the second one for all of them
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 // the width of a column at the scale 1, and the rows of the longest one under its name
 #define METRICS_COLUMN 200
 #define METRICS_COLUMNS 3u
@@ -16,28 +18,29 @@
 #define METRICS_BYTES 48u
 
 // the names of the columns, the first metric of each, and the end of the last
-static const char *const s_metrics_columns[METRICS_COLUMNS] = {"Skeletons", "Attachments", "Animation"};
+static const char *const s_metrics_columns[METRICS_COLUMNS] = {
+    "skeleton.metrics.skeletons", "skeleton.metrics.attachments", "skeleton.metrics.animation"};
 static const unsigned int s_metrics_first[METRICS_COLUMNS + 1u] = {REDDO2D_METRICS_BONES, REDDO2D_METRICS_TOTAL,
                                                                    REDDO2D_METRICS_ANIMATIONS, REDDO2D_METRICS_COUNT};
 // the words of the metrics, as Spine names them
 static const char *const s_metrics_words[REDDO2D_METRICS_COUNT] = {
-    [REDDO2D_METRICS_BONES] = "Bones",
-    [REDDO2D_METRICS_BONE_TRANSFORMS] = "Bone transforms",
-    [REDDO2D_METRICS_CONSTRAINTS] = "Constraints",
-    [REDDO2D_METRICS_SLOTS] = "Slots",
-    [REDDO2D_METRICS_TOTAL] = "Total",
-    [REDDO2D_METRICS_VISIBLE] = "Visible",
-    [REDDO2D_METRICS_VERTICES] = "Vertices",
-    [REDDO2D_METRICS_VERTEX_TRANSFORMS] = "Vertex transforms",
-    [REDDO2D_METRICS_TRIANGLES] = "Triangles",
-    [REDDO2D_METRICS_AREA] = "Area (sq px)",
-    [REDDO2D_METRICS_CLIPPING_POLYGONS] = "Clipping polygons",
-    [REDDO2D_METRICS_CLIPPED_TRIANGLES] = "Clipped triangles",
-    [REDDO2D_METRICS_ANIMATIONS] = "Animations applied",
-    [REDDO2D_METRICS_TIMELINES] = "Timelines",
-    [REDDO2D_METRICS_KEYS] = "Keys",
-    [REDDO2D_METRICS_BEZIERS] = "Bezier curves",
-    [REDDO2D_METRICS_DEFORM_VERTICES] = "Deform vertices"};
+    [REDDO2D_METRICS_BONES] = "skeleton.metrics.bones",
+    [REDDO2D_METRICS_BONE_TRANSFORMS] = "skeleton.metrics.bone-transforms",
+    [REDDO2D_METRICS_CONSTRAINTS] = "skeleton.metrics.constraints",
+    [REDDO2D_METRICS_SLOTS] = "skeleton.metrics.slots",
+    [REDDO2D_METRICS_TOTAL] = "skeleton.metrics.total",
+    [REDDO2D_METRICS_VISIBLE] = "skeleton.metrics.visible",
+    [REDDO2D_METRICS_VERTICES] = "skeleton.metrics.vertices",
+    [REDDO2D_METRICS_VERTEX_TRANSFORMS] = "skeleton.metrics.vertex-transforms",
+    [REDDO2D_METRICS_TRIANGLES] = "skeleton.metrics.triangles",
+    [REDDO2D_METRICS_AREA] = "skeleton.metrics.area-sq-px",
+    [REDDO2D_METRICS_CLIPPING_POLYGONS] = "skeleton.metrics.clipping-polygons",
+    [REDDO2D_METRICS_CLIPPED_TRIANGLES] = "skeleton.metrics.clipped-triangles",
+    [REDDO2D_METRICS_ANIMATIONS] = "skeleton.metrics.animations-applied",
+    [REDDO2D_METRICS_TIMELINES] = "skeleton.metrics.timelines",
+    [REDDO2D_METRICS_KEYS] = "skeleton.metrics.keys",
+    [REDDO2D_METRICS_BEZIERS] = "skeleton.metrics.bezier-curves",
+    [REDDO2D_METRICS_DEFORM_VERTICES] = "skeleton.metrics.deform-vertices"};
 
 // the columns on show: Animation shows in animate mode, and while the pose applies an animation
 static unsigned int metrics_columns(const ReddoSkeletonEditorShown *shown)
@@ -104,8 +107,9 @@ static void metrics_row_draw(const SkeletonviewCtx *args)
     (void)mmgr_line_finish(&line);
     const Rect rect = args->rect;
     EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = rect, .x = rect.x,
-               .text = s_metrics_words[args->at],
-               .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = s_metrics_words[args->at]),
+               .text = command_line_message(s_metrics_words[args->at]),
+               .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx,
+                                    .text = command_line_message(s_metrics_words[args->at])),
                .color = work->palette->text_2);
     // the width of a word has a pad at each side
     const int pad = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_PAD);
@@ -131,8 +135,9 @@ void skeletonview_metrics_draw(const SkeletonviewCtx *args)
         // a column and a row are one of a few, far inside an int
         Rect row = {parts[0].x + pad + ((int)column * across), top, across - (3 * pad), high};
         EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = row, .x = row.x,
-                   .text = s_metrics_columns[column],
-                   .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = s_metrics_columns[column]),
+                   .text = command_line_message(s_metrics_columns[column]),
+                   .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx,
+                                        .text = command_line_message(s_metrics_columns[column])),
                    .color = work->palette->link);
         EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work,
                    .rect = (Rect){row.x, row.y + row.height - 1, row.width, 1}, .color = work->palette->line);

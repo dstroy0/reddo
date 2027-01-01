@@ -9,6 +9,7 @@
 #include "skeletonview_internal.h"
 
 #include "base/arith/arith.h"
+#include "text/messages/messages.h"
 
 // the width of the pane and the height of its frame at the scale 1
 #define OUTLINE_WIDTH 340
@@ -16,7 +17,7 @@
 // the bytes of the word and the value of the slider
 #define OUTLINE_BYTES 32u
 
-static const char s_outline_ghosting[] = "Ghosting";
+static const char s_outline_ghosting[] = "skeleton.outline.ghosting";
 
 // The frame of the pane as a viewport of its own, with the box of the skeleton through the camera of the pane
 static void outline_port(const SkeletonviewCtx *args, SkeletonviewLaid *port)
@@ -39,7 +40,8 @@ void skeletonview_outline_laid(const SkeletonviewCtx *args)
                                     .laid_out = args->laid_out, .at = REDDO_SKELETON_PANE_OUTLINE,
                                     .rect = {0, 0, width, framed + gap + high});
     const int row = content.y + framed + gap;
-    const int word = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_outline_ghosting);
+    const int word = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                .text = command_line_message(s_outline_ghosting));
     const int buttons = content.x + content.width - ((2 * high) + gap);
     const int slider = content.x + word + gap;
     parts[REDDO_SKELETONVIEW_OUTLINE_FRAME] = (Rect){content.x, content.y, content.width, framed};
@@ -166,14 +168,17 @@ void skeletonview_outline_draw(const SkeletonviewCtx *args)
     }
     // a flag is 1 or 0
     EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work,
-               .rect = parts[REDDO_SKELETONVIEW_OUTLINE_GHOSTING], .text = s_outline_ghosting,
+               .rect = parts[REDDO_SKELETONVIEW_OUTLINE_GHOSTING], .text = command_line_message(s_outline_ghosting),
                .lit = (unsigned long long)outline->ghosts);
     char text[OUTLINE_BYTES];
     VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    mmgr_line_put(&line, "Zoom ");
     // a zoom is 64 at most, and its percentage is far inside an unsigned int
-    mmgr_line_decimal(&line, framed ? (unsigned int)arith_round_f32(port.units * 100.0f) : 100u, 1u);
-    mmgr_line_put(&line, "%");
+    const unsigned long long percent = framed ? (unsigned long long)arith_round_f32(port.units * 100.0f) : 100ULL;
+    command_line_message_put(&(MessageCfg){.id = "skeleton.outline.zoom",
+                                           .out = &line,
+                                           .number_names = (const char *const[]){"percent"},
+                                           .numbers = &percent,
+                                           .number_count = 1u});
     const SkeletonviewSlider slider = {.rect = parts[REDDO_SKELETONVIEW_OUTLINE_SLIDER],
                                        .text = text,
                                        .length = line.at,

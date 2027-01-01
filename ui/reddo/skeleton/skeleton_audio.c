@@ -59,7 +59,7 @@ typedef struct
     int choosing;
 } SkeletonAudioOutputs;
 
-static SkeletonAudioOutputs s_outputs = {.outputs = {{"", "Default audio device"}}, .count = 1u};
+static SkeletonAudioOutputs s_outputs = {.outputs = {{"", "skeleton.audio.default-audio-device"}}, .count = 1u};
 _Static_assert((REDDO2D_EVENTS % 64u) == 0u, "skeleton_audio.c: the bits of the events fill whole words");
 
 // the peaks of a sound of `frames` frames

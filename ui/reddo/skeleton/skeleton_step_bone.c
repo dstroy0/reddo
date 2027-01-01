@@ -835,10 +835,12 @@ static void value_turn_toasted(const SkeletonStepCfg *args, float turn)
         (skeleton_read_values_axes(&(SkeletonReadCfg){.state = args->state, .at = args->at}) == REDDO2D_AXES_WORLD);
     if (turns && (arith_abs_f32(turn) > 360.0f))
     {
-        skeleton_call_toasted(&(SkeletonCallCfg){
-            .state = args->state,
-            .owns = args->owns,
-            .toast = &(ReddoSkeletonToast){.action = "Rotate", .things = {"World", EMBED_NULL}, .counts = {360u, 0u}}});
+        skeleton_call_toasted(
+            &(SkeletonCallCfg){.state = args->state,
+                               .owns = args->owns,
+                               .toast = &(ReddoSkeletonToast){.action = "skeleton.toast.rotate",
+                                                              .things = {"skeleton.toast.world", EMBED_NULL},
+                                                              .counts = {360u, 0u}}});
     }
 }
 

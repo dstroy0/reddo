@@ -12,6 +12,7 @@
 
 #include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "text/messages/messages.h"
 
 // the pixels of a mark of the split to each side of its bone
 #define SPLIT_MARK 5
@@ -19,10 +20,17 @@
 #define SPLIT_TITLE 64ULL
 
 // the title of the pane, and the words of its options and its buttons as Spine names them
-static const char *const s_split_titles[REDDO_SKELETON_SPLIT_NUMBERS] = {"Enter the number of bones for the split:",
-                                                                         "Percentage:"};
-static const char *const s_split_words[REDDO_SKELETONVIEW_SPLIT_PARTS] = {"",       "",          "",   "",      "",
-                                                                          "Nested", "Fibonacci", "OK", "Cancel"};
+static const char *const s_split_titles[REDDO_SKELETON_SPLIT_NUMBERS] = {
+    "skeleton.split.enter-the-number-of-bones-for-the-split", "skeleton.split.percentage"};
+static const char *const s_split_words[REDDO_SKELETONVIEW_SPLIT_PARTS] = {"",
+                                                                          "",
+                                                                          "",
+                                                                          "",
+                                                                          "",
+                                                                          "skeleton.split.nested",
+                                                                          "skeleton.split.fibonacci",
+                                                                          "skeleton.split.ok",
+                                                                          "skeleton.split.cancel"};
 _Static_assert((REDDO_SKELETONVIEW_SPLIT_NESTED ==
                 (REDDO_SKELETONVIEW_SPLIT_SLIDER + (REDDO_SKELETON_SPLIT_NUMBERS * REDDO_SKELETONVIEW_SPLIT_STEP))) &&
                    (REDDO_SKELETONVIEW_SPLIT_FIBONACCI == (REDDO_SKELETONVIEW_SPLIT_NESTED + 1u)) &&
@@ -109,7 +117,7 @@ void skeletonview_split_laid(const SkeletonviewCtx *args)
     const int gap = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_GAP);
     const int high = bar - (2 * gap);
     const int inner = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                 .text = s_split_titles[REDDO_SKELETON_SPLIT_COUNT]);
+                                 .text = command_line_message(s_split_titles[REDDO_SKELETON_SPLIT_COUNT]));
     // the pane is one title wide. Each number has a row for its title and one for its field
     const int width = inner + (2 * pad);
     const int rows = (2 * (int)REDDO_SKELETON_SPLIT_NUMBERS) + 2;
@@ -230,9 +238,9 @@ unsigned int skeletonview_split_moved(const SkeletonviewCtx *args)
 void skeletonview_split_checks(const SkeletonviewCtx *args)
 {
     args->checks->box = REDDO_SKELETONVIEW_SPLIT_FIELD;
-    skeletonview_check_put(args->checks, s_split_words[REDDO_SKELETONVIEW_SPLIT_NESTED],
+    skeletonview_check_put(args->checks, command_line_message(s_split_words[REDDO_SKELETONVIEW_SPLIT_NESTED]),
                            REDDO_SKELETONVIEW_SPLIT_NESTED);
-    skeletonview_check_put(args->checks, s_split_words[REDDO_SKELETONVIEW_SPLIT_FIBONACCI],
+    skeletonview_check_put(args->checks, command_line_message(s_split_words[REDDO_SKELETONVIEW_SPLIT_FIBONACCI]),
                            REDDO_SKELETONVIEW_SPLIT_FIBONACCI);
 }
 
@@ -275,7 +283,7 @@ static void split_number_draw(const SkeletonviewCtx *args, unsigned int field)
     const Rect slider = args->laid->split_parts[REDDO_SKELETONVIEW_SPLIT_SLIDER + part];
     const int gap = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_GAP);
     const Rect title = {slider.x, slider.y - slider.height - gap, slider.width, slider.height};
-    const char *const word = s_split_titles[field];
+    const char *const word = command_line_message(s_split_titles[field]);
     EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = title, .x = title.x, .text = word,
                .length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = word, .cap = SPLIT_TITLE),
                .color = work->palette->text);
@@ -316,7 +324,7 @@ void skeletonview_split_draw(const SkeletonviewCtx *args)
     for (unsigned int at = REDDO_SKELETONVIEW_SPLIT_NESTED; at < REDDO_SKELETONVIEW_SPLIT_PARTS; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->split_parts[at],
-                   .text = s_split_words[at], .lit = (on[at] != 0u) ? 1ULL : 0ULL);
+                   .text = command_line_message(s_split_words[at]), .lit = (on[at] != 0u) ? 1ULL : 0ULL);
     }
     EMBED_CALL(skeletonview_checks_draw, SkeletonviewCtx, .work = work, .shown = shown,
                .at = REDDO_SKELETONVIEW_DIALOG_SPLIT, .from_parts = laid->split_parts);

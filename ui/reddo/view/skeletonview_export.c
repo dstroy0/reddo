@@ -18,6 +18,8 @@
 
 #include "../skeleton/skeleton_export.h"
 
+#include "text/messages/messages.h"
+
 // The widths in pixels of the page: the pane, the formats, the name of a line, the field of a number and its slider.
 // Then come the field of a text, the field of a color, and a button
 #define EXPORT_WIDTH 640
@@ -34,8 +36,9 @@
 #define EXPORT_WARNING_BYTES 512u
 #define EXPORT_BYTES 256u
 
-static const char *const s_export_buttons[REDDO_SKELETONVIEW_EXPORT_BUTTONS] = {"Defaults", "Preview", "Load",
-                                                                                "Save",     "Export",  "Cancel"};
+static const char *const s_export_buttons[REDDO_SKELETONVIEW_EXPORT_BUTTONS] = {
+    "skeleton.export-pane.defaults", "skeleton.export-pane.preview", "skeleton.export-pane.load",
+    "skeleton.export-pane.save",     "skeleton.export-pane.export",  "skeleton.export-pane.cancel"};
 // the places of the buttons
 #define EXPORT_DEFAULTS 0u
 #define EXPORT_PREVIEW 1u
@@ -44,16 +47,21 @@ static const char *const s_export_buttons[REDDO_SKELETONVIEW_EXPORT_BUTTONS] = {
 #define EXPORT_RUN 4u
 #define EXPORT_CANCEL 5u
 // the output of a data format, of one file and of more files
-static const char *const s_export_outputs[] = {"Output folder", "Output file", "Output prefix"};
+static const char *const s_export_outputs[] = {"skeleton.export-pane.output-folder", "skeleton.export-pane.output-file",
+                                               "skeleton.export-pane.output-prefix"};
 // the head of each format, and the head over the first format of a group
 static const char *const s_export_titles[REDDO2D_FORMATS] = {
-    "Export JSON",          "Export Binary",        "Export GIF", "Export PNG",  "Export Animated PNG",
-    "Export WebP",          "Export Animated WebP", "Export PSD", "Export JPEG", "Export AVI",
-    "Export QuickTime MOV", "Export WebM",          "Export MP4", "Export HTML"};
-static const char *const s_export_heads[REDDO2D_FORMATS] = {[REDDO2D_FORMAT_JSON] = "Data",
-                                                            [REDDO2D_FORMAT_GIF] = "Image",
-                                                            [REDDO2D_FORMAT_AVI] = "Video",
-                                                            [REDDO2D_FORMAT_HTML] = "Web"};
+    "skeleton.export-pane.export-json",          "skeleton.export-pane.export-binary",
+    "skeleton.export-pane.export-gif",           "skeleton.export-pane.export-png",
+    "skeleton.export-pane.export-animated-png",  "skeleton.export-pane.export-webp",
+    "skeleton.export-pane.export-animated-webp", "skeleton.export-pane.export-psd",
+    "skeleton.export-pane.export-jpeg",          "skeleton.export-pane.export-avi",
+    "skeleton.export-pane.export-quicktime-mov", "skeleton.export-pane.export-webm",
+    "skeleton.export-pane.export-mp4",           "skeleton.export-pane.export-html"};
+static const char *const s_export_heads[REDDO2D_FORMATS] = {[REDDO2D_FORMAT_JSON] = "skeleton.export-pane.data",
+                                                            [REDDO2D_FORMAT_GIF] = "skeleton.export-pane.image",
+                                                            [REDDO2D_FORMAT_AVI] = "skeleton.export-pane.video",
+                                                            [REDDO2D_FORMAT_HTML] = "skeleton.export-pane.web"};
 #define EXPORT_HEADS 4
 
 // the sizes of the pane in pixels of the window: the step of a row, its height, the room between two parts, and the
@@ -724,7 +732,7 @@ static void export_rows_draw(const SkeletonviewCtx *args)
         const int outputs = export_form(rows[at]) == REDDO_SKELETON_EXPORT_OUTPUT;
         const Rect rect = outputs ? output : parts[REDDO_SKELETONVIEW_EXPORT_ROW + at];
         const char *const label = outputs
-                                      ? s_export_outputs[kind]
+                                      ? command_line_message(s_export_outputs[kind])
                                       : EMBED_CALL(reddo_skeleton_export.label, ReddoSkeletonExportCfg, .at = rows[at]);
         if ((place.foot == 0u) && !export_same(place.line, line))
         {
@@ -785,8 +793,8 @@ static void export_formats_draw(const SkeletonviewCtx *args)
         const char *const name = EMBED_CALL(reddo_skeleton_export.format, ReddoSkeletonExportCfg, .format = format);
         if (s_export_heads[format] != EMBED_NULL)
         {
-            export_text_draw(work, (Rect){rect.x, rect.y - step, rect.width, rect.height}, s_export_heads[format],
-                             palette->link);
+            export_text_draw(work, (Rect){rect.x, rect.y - step, rect.width, rect.height},
+                             command_line_message(s_export_heads[format]), palette->link);
         }
         if (name != EMBED_NULL)
         {
@@ -795,7 +803,7 @@ static void export_formats_draw(const SkeletonviewCtx *args)
         }
     }
     export_text_draw(work, (Rect){left, first.y - step, right - left, first.height},
-                     s_export_titles[(shown < REDDO2D_FORMATS) ? shown : 0u], palette->link);
+                     command_line_message(s_export_titles[(shown < REDDO2D_FORMATS) ? shown : 0u]), palette->link);
     const int ends = save.y - sizes.gap;
     EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work,
                .rect = {left - sizes.pad, first.y - step, 1, ends - sizes.gap - (first.y - step)},
@@ -836,8 +844,8 @@ static void export_buttons_draw(const SkeletonviewCtx *args)
                              ? (exporter->preview.open != 0u)
                              : ((s_tasks[at] != REDDO_SKELETON_EXPORTER_NONE) && (exporter->task == s_tasks[at]));
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = args->work,
-                   .rect = parts[REDDO_SKELETONVIEW_EXPORT_BUTTON + at], .text = s_export_buttons[at],
-                   .lit = runs ? 1ULL : 0ULL);
+                   .rect = parts[REDDO_SKELETONVIEW_EXPORT_BUTTON + at],
+                   .text = command_line_message(s_export_buttons[at]), .lit = runs ? 1ULL : 0ULL);
     }
 }
 

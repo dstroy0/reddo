@@ -10,22 +10,27 @@
 // and a press on it changes nothing
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 #define BONE_KEYS_ROWS 4
 // the width of the field of Length
 #define BONE_KEYS_FIELD 72
 
 // the word before each row, and the word of each property
-static const char *const s_bone_rows[BONE_KEYS_ROWS] = {"Inherit", "Length", "Icon", "Color"};
+static const char *const s_bone_rows[BONE_KEYS_ROWS] = {"skeleton.bone.inherit", "skeleton.bone.length",
+                                                        "skeleton.bone.icon", "skeleton.bone.color"};
 // the word before the row of Separate, and the words of its checks in the order of the tools from Translate on
 #define BONE_KEYS_SEPARATES 3u
-static const char s_bone_separate[] = "Separate";
-static const char *const s_bone_separates[BONE_KEYS_SEPARATES] = {"Translate", "Scale", "Shear"};
+static const char s_bone_separate[] = "skeleton.bone.separate";
+static const char *const s_bone_separates[BONE_KEYS_SEPARATES] = {"skeleton.bone.translate", "skeleton.bone.scale",
+                                                                  "skeleton.bone.shear"};
 _Static_assert(((REDDO_SKELETONVIEW_BONE_SEPARATE + BONE_KEYS_SEPARATES) == REDDO_SKELETONVIEW_BONE_PARTS) &&
                    (REDDO2D_TOOL_SCALE == (REDDO2D_TOOL_TRANSLATE + 1u)) &&
                    (REDDO2D_TOOL_SHEAR == (REDDO2D_TOOL_TRANSLATE + 2u)),
                "skeletonview_bone_keys.c: the checks of Separate are the last parts, in the order of the tools");
-static const char *const s_bone_words[REDDO_SKELETON_BONE_TURNS] = {"Rotation", "Scale", "Reflection", "Name",
-                                                                    "Select"};
+static const char *const s_bone_words[REDDO_SKELETON_BONE_TURNS] = {"skeleton.bone.rotation", "skeleton.bone.scale",
+                                                                    "skeleton.bone.reflection", "skeleton.bone.name",
+                                                                    "skeleton.bone.select"};
 static const int s_bone_row_of[REDDO_SKELETON_BONE_TURNS] = {0, 0, 0, 2, 2};
 _Static_assert((REDDO_SKELETON_BONE_ROTATION == 0u) && (REDDO_SKELETON_BONE_SCALE == 1u) &&
                    (REDDO_SKELETON_BONE_REFLECTION == 2u) && (REDDO_SKELETON_BONE_NAME == 3u) &&
@@ -52,10 +57,12 @@ int skeletonview_bone_keys_height(const SkeletonviewCtx *args)
 // places
 static int bone_keys_column(const WorkCfg *work)
 {
-    int most = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_bone_separate);
+    int most = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                          .text = command_line_message(s_bone_separate));
     for (unsigned int row = 0u; row < BONE_KEYS_ROWS; row += 1u)
     {
-        const int own = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_bone_rows[row]);
+        const int own = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                   .text = command_line_message(s_bone_rows[row]));
         most = (own > most) ? own : most;
     }
     return most;
@@ -80,7 +87,8 @@ void skeletonview_bone_keys_laid(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETON_BONE_TURNS; at += 1u)
     {
         const int row = s_bone_row_of[at];
-        const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_bone_words[at]);
+        const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                     .text = command_line_message(s_bone_words[at]));
         laid->bone_keys[at] =
             (height != 0) ? (Rect){places[row], top + (row * bar) + gap, width, bar - (2 * gap)} : (Rect){0, 0, 0, 0};
         places[row] += width + gap;
@@ -95,8 +103,8 @@ void skeletonview_bone_keys_laid(const SkeletonviewCtx *args)
     int across = left;
     for (unsigned int at = 0u; at < BONE_KEYS_SEPARATES; at += 1u)
     {
-        const int width =
-            EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_bone_separates[at]);
+        const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                     .text = command_line_message(s_bone_separates[at]));
         laid->bone_keys[REDDO_SKELETONVIEW_BONE_SEPARATE + at] =
             separating ? (Rect){across, first + gap, width, high} : none;
         across += width + gap;
@@ -182,7 +190,9 @@ void skeletonview_bone_keys_draw(const SkeletonviewCtx *args)
     {
         const Rect rect = {laid->inspector.x, top, laid->inspector.width, bar};
         // the row of Separate comes first where it shows
-        const char *const word = (separating && (row == 0)) ? s_bone_separate : s_bone_rows[row - (separating ? 1 : 0)];
+        const char *const word = (separating && (row == 0))
+                                     ? command_line_message(s_bone_separate)
+                                     : command_line_message(s_bone_rows[row - (separating ? 1 : 0)]);
         EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work, .rect = (Rect){rect.x, rect.y, rect.width, 1},
                    .color = palette->line);
         EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = rect, .x = rect.x + pad, .text = word,
@@ -194,7 +204,8 @@ void skeletonview_bone_keys_draw(const SkeletonviewCtx *args)
     {
         // a check is on or off, and so 1 or 0
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work,
-                   .rect = laid->bone_keys[REDDO_SKELETONVIEW_BONE_SEPARATE + at], .text = s_bone_separates[at],
+                   .rect = laid->bone_keys[REDDO_SKELETONVIEW_BONE_SEPARATE + at],
+                   .text = command_line_message(s_bone_separates[at]),
                    .lit = (unsigned long long)((shown->bone.separate >> (REDDO2D_TOOL_TRANSLATE + at)) & 1u));
     }
     for (unsigned int at = 0u; at < REDDO_SKELETON_BONE_TURNS; at += 1u)
@@ -205,16 +216,17 @@ void skeletonview_bone_keys_draw(const SkeletonviewCtx *args)
         if (!locked)
         {
             // a property is on or off, and so 1 or 0
-            EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = rect, .text = s_bone_words[at],
-                       .lit = (unsigned long long)on);
+            EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = rect,
+                       .text = command_line_message(s_bone_words[at]), .lit = (unsigned long long)on);
             continue;
         }
         EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work, .rect = rect,
                    .color = on ? palette->selection_idle : palette->surface);
-        EMBED_CALL(
-            skeletonview_text, SkeletonviewCtx, .work = work, .rect = rect, .x = rect.x + pad, .text = s_bone_words[at],
-            .length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = s_bone_words[at], .cap = REDDO2D_CHAIN_BYTES),
-            .color = palette->text_3);
+        EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = rect, .x = rect.x + pad,
+                   .text = command_line_message(s_bone_words[at]),
+                   .length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = command_line_message(s_bone_words[at]),
+                                        .cap = REDDO2D_CHAIN_BYTES),
+                   .color = palette->text_3);
     }
     if (shown->bone.inherit_state != REDDO_SKELETON_EDITOR_KEY_OFF)
     {

@@ -12,6 +12,8 @@
 // A press on an icon gives it to each selected bone. A press outside the pane closes it, and the press then goes on
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 #define PANE_COLUMNS 6
 #define PANE_ROWS 4
 // the side of the square, the width of the bar, and the side of a cell of one color
@@ -559,10 +561,13 @@ void skeletonview_bone_pane_draw(const SkeletonviewCtx *args)
         }
         char text[REDDO_SKELETON_FIELD_BYTES * 2u];
         VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-        mmgr_line_put(&line, "Size ");
         // a size of 4 at most gives a small whole number
-        mmgr_line_decimal(&line, (unsigned long long)((shown->bone.icon_size * 100.0f) + 0.5f), 1u);
-        mmgr_line_put(&line, "%");
+        const unsigned long long percent = (unsigned long long)((shown->bone.icon_size * 100.0f) + 0.5f);
+        command_line_message_put(&(MessageCfg){.id = "skeleton.bone.size",
+                                               .out = &line,
+                                               .number_names = (const char *const[]){"percent"},
+                                               .numbers = &percent,
+                                               .number_count = 1u});
         const SkeletonviewSlider slider = {
             .rect = laid->bone_pane[REDDO_SKELETONVIEW_BONE_PANE_SIZE],
             .text = text,

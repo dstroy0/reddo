@@ -605,10 +605,12 @@ int skeleton_call_weights_bones_copied(const SkeletonCallCfg *args)
     (*args->owns->weights_copies) = (count != 0u) ? WEIGHTS_COPY_BONES : (*args->owns->weights_copies);
     if (count != 0u)
     {
-        skeleton_call_toasted(&(SkeletonCallCfg){
-            .state = args->state,
-            .owns = args->owns,
-            .toast = &(ReddoSkeletonToast){.action = "Copy", .things = {"Bones", EMBED_NULL}, .counts = {count, 0u}}});
+        skeleton_call_toasted(
+            &(SkeletonCallCfg){.state = args->state,
+                               .owns = args->owns,
+                               .toast = &(ReddoSkeletonToast){.action = "skeleton.toast.copy",
+                                                              .things = {"skeleton.toast.bones", EMBED_NULL},
+                                                              .counts = {count, 0u}}});
     }
     return count != 0u;
 }

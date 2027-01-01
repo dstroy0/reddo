@@ -6,9 +6,12 @@
 // color
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 // the words of the kinds, in the order of REDDO2D_CONSTRAINT_*
 static const char *const s_choose_words[REDDO_SKELETONVIEW_CHOOSE_WORDS] = {
-    "New IK Constraint", "New Transform Constraint", "New Path Constraint", "New Physics Constraint"};
+    "skeleton.choose.new-ik-constraint", "skeleton.choose.new-transform-constraint",
+    "skeleton.choose.new-path-constraint", "skeleton.choose.new-physics-constraint"};
 
 void skeletonview_choose_laid(const SkeletonviewCtx *args)
 {
@@ -21,8 +24,8 @@ void skeletonview_choose_laid(const SkeletonviewCtx *args)
     int top = laid->properties_bar.y + laid->properties_bar.height;
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_CHOOSE_WORDS; at += 1u)
     {
-        const int width =
-            EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_choose_words[at]);
+        const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                     .text = command_line_message(s_choose_words[at]));
         const int shows = (args->shown->constraint_kinds != 0u) && ((top + bar) <= (inspector.y + inspector.height));
         laid->choose[at] = shows ? (Rect){inspector.x + pad, top + gap, width, bar - (2 * gap)} : (Rect){0, 0, 0, 0};
         top += bar;
@@ -114,7 +117,7 @@ void skeletonview_choose_draw(const SkeletonviewCtx *args)
         void (*const word)(const SkeletonviewCtx *) =
             (((shown->constraint_kinds >> at) & 1u) != 0u) ? skeletonview_word_draw : skeletonview_word_locked_draw;
         // a word is lit or not, and so 1 or 0
-        EMBED_CALL(word, SkeletonviewCtx, .work = args->work, .rect = rect, .text = s_choose_words[at],
-                   .lit = (unsigned long long)lit);
+        EMBED_CALL(word, SkeletonviewCtx, .work = args->work, .rect = rect,
+                   .text = command_line_message(s_choose_words[at]), .lit = (unsigned long long)lit);
     }
 }

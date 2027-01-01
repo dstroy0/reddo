@@ -1103,7 +1103,7 @@ static void tree_replace_checked(Work *work, const WindowFrame *frame, const cha
     const int each = replace_shows(0u, "zone", "ze", 1);
     replace_pressed(work, frame, option + REDDO_SKELETON_REPLACE_FIRST, 0u);
     check_that(grouped && wrong && each && replace_shows(0u, "zone", "zne", 1) && (shown_read().replace.count == 1u),
-               "a regular expression puts its groups, First occurence takes one match, and a type leaves the others");
+               "a regular expression puts its groups, First occurrence takes one match, and a type leaves the others");
     replace_pressed(work, frame, option + REDDO_SKELETON_REPLACE_FIRST, 0u);
     replace_pressed(work, frame, option + REDDO_SKELETON_REPLACE_REGEX, 0u);
     replace_pressed(work, frame, type + REDDO2D_FIND_SLOTS, 0u);

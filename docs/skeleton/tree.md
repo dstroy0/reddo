@@ -161,7 +161,7 @@ of the filters, the tree shows the matches alone.
 ## Find and replace
 
 The button at the right of the search box opens the pane of Find and replace. It looks at the names of the nodes, or at
-the paths of the images. Its options are Match case, First occurence, Regular expression, Unused and `Missing images`. Its
+the paths of the images. Its options are Match case, First occurrence, Regular expression, Unused and `Missing images`. Its
 scopes are Entire project, Tree selection and Current skin. A press on a type takes that type alone, and with Ctrl or
 Shift it turns the type.
 

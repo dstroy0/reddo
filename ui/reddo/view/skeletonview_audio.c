@@ -11,6 +11,7 @@
 #include "skeletonview_internal.h"
 
 #include "base/arith/arith.h"
+#include "text/messages/messages.h"
 
 // the width of the pane at the scale 1
 #define AUDIO_VIEW_WIDTH 640
@@ -179,13 +180,15 @@ static void audio_outputs_draw(const SkeletonviewCtx *args)
     const ReddoSkeletonAudioShown *const audio = &args->shown->audio;
     const Rect *const parts = args->laid->panes[REDDO_SKELETON_PANE_AUDIO];
     // the first one is the default, and it shows for an output that the system has no more
-    const char *named = audio->outputs[0].name;
+    const char *const plain = command_line_message(audio->outputs[0].name);
+    const char *named = plain;
     for (unsigned int at = 0u; at < audio->output_count; at += 1u)
     {
         const AudioOutput *const output = &audio->outputs[at];
         const int own = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = output->id, .other = audio->output,
                                    .cap = AUDIO_OUTPUT_BYTES);
-        named = own ? output->name : named;
+        const char *const name = (at == 0u) ? plain : output->name;
+        named = own ? name : named;
         const unsigned int row = at - audio->output_first;
         if (!audio->choosing || (at < audio->output_first) || (row >= REDDO_SKELETON_AUDIO_ROWS))
         {
@@ -193,7 +196,7 @@ static void audio_outputs_draw(const SkeletonviewCtx *args)
         }
         const Rect rect = parts[REDDO_SKELETONVIEW_AUDIO_ROW + row];
         EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work, .rect = rect, .color = work->palette->well);
-        EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = rect, .text = output->name,
+        EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = rect, .text = name,
                    .lit = own ? 1ULL : 0ULL);
     }
     EMBED_CALL(skeletonview_box_draw, SkeletonviewCtx, .work = work, .rect = parts[REDDO_SKELETONVIEW_AUDIO_OUTPUT],

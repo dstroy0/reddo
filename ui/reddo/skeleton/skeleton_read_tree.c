@@ -3,6 +3,8 @@
 // skeleton_read_tree.c: what the tree and the picks in it show
 #include "skeleton_read.h"
 
+#include "text/messages/messages.h"
+
 unsigned int skeleton_read_tree_row_placed(const SkeletonReadCfg *args)
 {
     return SKELETON_READ_FOUND(reddo_skeleton_tree_find.placed, .kind = args->kind, .place = args->place);
@@ -54,21 +56,25 @@ void skeleton_read_files_shown(const SkeletonReadCfg *args)
         return;
     }
     *args->shown_out = (ReddoSkeletonConstraintShown){.rows = FILES_ROWS};
-    args->shown_out->row[FILES_LIMIT] = (ReddoSkeletonConstraintRow){.label = "Limit scanning",
-                                                                     .type = REDDO_SKELETON_CONSTRAINT_CHECK,
-                                                                     .text = "",
-                                                                     .lit = media.limited[kind],
-                                                                     .state = REDDO_SKELETON_EDITOR_KEY_OFF};
-    args->shown_out->row[FILES_PATH] = (ReddoSkeletonConstraintRow){.label = "Path",
-                                                                    .type = REDDO_SKELETON_CONSTRAINT_NUMBER,
-                                                                    .text = media.paths[kind],
-                                                                    .state = REDDO_SKELETON_EDITOR_KEY_OFF};
+    args->shown_out->row[FILES_LIMIT] =
+        (ReddoSkeletonConstraintRow){.label = command_line_message("skeleton.files.limit-scanning"),
+                                     .type = REDDO_SKELETON_CONSTRAINT_CHECK,
+                                     .text = "",
+                                     .lit = media.limited[kind],
+                                     .state = REDDO_SKELETON_EDITOR_KEY_OFF};
+    args->shown_out->row[FILES_PATH] =
+        (ReddoSkeletonConstraintRow){.label = command_line_message("skeleton.files.path"),
+                                     .type = REDDO_SKELETON_CONSTRAINT_NUMBER,
+                                     .text = media.paths[kind],
+                                     .state = REDDO_SKELETON_EDITOR_KEY_OFF};
     const unsigned int psds = (kind == REDDO2D_MEDIA_IMAGES) ? media.psds_count : 0u;
     for (unsigned int at = 0u; at < psds; at += 1u)
     {
         ReddoSkeletonConstraintRow *const rows = &args->shown_out->row[args->shown_out->rows];
-        rows[0] = (ReddoSkeletonConstraintRow){
-            .label = "Sync", .type = REDDO_SKELETON_CONSTRAINT_ACT, .text = "", .state = REDDO_SKELETON_EDITOR_KEY_OFF};
+        rows[0] = (ReddoSkeletonConstraintRow){.label = command_line_message("skeleton.files.sync"),
+                                               .type = REDDO_SKELETON_CONSTRAINT_ACT,
+                                               .text = "",
+                                               .state = REDDO_SKELETON_EDITOR_KEY_OFF};
         rows[1] = (ReddoSkeletonConstraintRow){.label = "",
                                                .type = REDDO_SKELETON_CONSTRAINT_NAME,
                                                .text = media.psds[at].path,

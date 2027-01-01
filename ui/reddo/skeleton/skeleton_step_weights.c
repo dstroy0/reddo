@@ -358,8 +358,8 @@ int skeleton_step_weights_copied_called(const SkeletonStepCfg *args)
     skeleton_call_toasted(
         &(SkeletonCallCfg){.state = args->state,
                            .owns = args->owns,
-                           .toast = &(ReddoSkeletonToast){.action = "Copy",
-                                                          .things = {"Vertices", EMBED_NULL},
+                           .toast = &(ReddoSkeletonToast){.action = "skeleton.toast.copy",
+                                                          .things = {"skeleton.toast.vertices", EMBED_NULL},
                                                           .counts = {args->owns->transforms_order->count, 0u}}});
     return 1;
 }
@@ -374,10 +374,12 @@ int skeleton_step_weights_pasted_called(const SkeletonStepCfg *args)
                                .key = args->args->key,
                                .work = &(ReddoSkeletonWeightsWork){.action = REDDO_SKELETON_WEIGHTS_BONES_PASTE}});
         const unsigned int bones = bound ? args->state->weights_copied->bones : 0u;
-        skeleton_call_toasted(&(SkeletonCallCfg){
-            .state = args->state,
-            .owns = args->owns,
-            .toast = &(ReddoSkeletonToast){.action = "Paste", .things = {"Bones", EMBED_NULL}, .counts = {bones, 0u}}});
+        skeleton_call_toasted(
+            &(SkeletonCallCfg){.state = args->state,
+                               .owns = args->owns,
+                               .toast = &(ReddoSkeletonToast){.action = "skeleton.toast.paste",
+                                                              .things = {"skeleton.toast.bones", EMBED_NULL},
+                                                              .counts = {bones, 0u}}});
         return bound ? 2 : 1;
     }
     if (!skeleton_read_weighing(&(SkeletonReadCfg){.state = args->state}) ||
@@ -393,11 +395,12 @@ int skeleton_step_weights_pasted_called(const SkeletonStepCfg *args)
                            .owns = args->owns,
                            .key = args->args->key,
                            .work = &(ReddoSkeletonWeightsWork){.action = REDDO_SKELETON_WEIGHTS_PASTE}});
-    skeleton_call_toasted(&(SkeletonCallCfg){.state = args->state,
-                                             .owns = args->owns,
-                                             .toast = &(ReddoSkeletonToast){.action = "Paste",
-                                                                            .things = {"Vertices", EMBED_NULL},
-                                                                            .counts = {pasted ? vertices : 0u, 0u}}});
+    skeleton_call_toasted(
+        &(SkeletonCallCfg){.state = args->state,
+                           .owns = args->owns,
+                           .toast = &(ReddoSkeletonToast){.action = "skeleton.toast.paste",
+                                                          .things = {"skeleton.toast.vertices", EMBED_NULL},
+                                                          .counts = {pasted ? vertices : 0u, 0u}}});
     return pasted ? 2 : 1;
 }
 
@@ -646,11 +649,12 @@ int skeleton_step_weights_pressed_called(const SkeletonStepCfg *args)
                 .key = args->args->key,
                 .work = &(ReddoSkeletonWeightsWork){.action = REDDO_SKELETON_WEIGHTS_WELD, .slot = slot}});
         // with no overlap or no common bones the count is 0
-        skeleton_call_toasted(&(SkeletonCallCfg){
-            .state = args->state,
-            .owns = args->owns,
-            .toast = &(ReddoSkeletonToast){
-                .action = "Weld", .things = {"Vertices", EMBED_NULL}, .counts = {(*args->owns->weights_welds), 0u}}});
+        skeleton_call_toasted(
+            &(SkeletonCallCfg){.state = args->state,
+                               .owns = args->owns,
+                               .toast = &(ReddoSkeletonToast){.action = "skeleton.toast.weld",
+                                                              .things = {"skeleton.toast.vertices", EMBED_NULL},
+                                                              .counts = {(*args->owns->weights_welds), 0u}}});
         return welded;
     }
     skeleton_act_vertices_shaped_called(

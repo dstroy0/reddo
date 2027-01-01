@@ -8,7 +8,10 @@
 // selects the item
 #include "skeletonview_internal.h"
 
-static const char *const s_options_words[REDDO_SKELETON_OPTION_KINDS] = {"Bones", "Images", "Others"};
+#include "text/messages/messages.h"
+
+static const char *const s_options_words[REDDO_SKELETON_OPTION_KINDS] = {
+    "skeleton.options.bones", "skeleton.options.images", "skeleton.options.others"};
 static const char *const s_options_icons[REDDO_SKELETON_OPTION_COLUMNS] = {"pointer", "view", "tag"};
 _Static_assert((REDDO_SKELETON_OPTION_BONES == 0u) && (REDDO_SKELETON_OPTION_IMAGES == 1u) &&
                    (REDDO_SKELETON_OPTION_OTHERS == 2u) && (REDDO_SKELETON_OPTION_NAME == 2u),
@@ -27,8 +30,8 @@ void skeletonview_options_laid(const SkeletonviewCtx *args)
     int word = 0;
     for (unsigned int kind = 0u; kind < REDDO_SKELETON_OPTION_KINDS; kind += 1u)
     {
-        const int own =
-            EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_options_words[kind]);
+        const int own = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                   .text = command_line_message(s_options_words[kind]));
         word = (own > word) ? own : word;
     }
     // the kinds and the columns are 3 each, far inside an int
@@ -151,7 +154,7 @@ void skeletonview_options_draw(const SkeletonviewCtx *args)
         {
             EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = args->work,
                        .rect = (Rect){ground.x, rect.y, rect.x - ground.x, rect.height},
-                       .text = s_options_words[at / REDDO_SKELETON_OPTION_COLUMNS], .lit = 0ULL);
+                       .text = command_line_message(s_options_words[at / REDDO_SKELETON_OPTION_COLUMNS]), .lit = 0ULL);
         }
         // an option is 1 or 0
         EMBED_CALL(skeletonview_control_draw, SkeletonviewCtx, .work = args->work, .rect = rect,

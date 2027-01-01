@@ -20,6 +20,7 @@
 #include "skeletonview_internal.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "text/messages/messages.h"
 #include "window/input_event.h"
 
 // the keys of the edits, and the one that shows the pane of Delete while Delete confirmation is off
@@ -29,20 +30,22 @@
 // the icons of the buttons and the titles of the panes, in the order of REDDO_SKELETON_TREE_DUPLICATE
 static const char *const s_tree_icons[REDDO_SKELETONVIEW_TREE_BUTTON_COUNT + REDDO_SKELETON_RELATED_TYPES] = {
     "copy", "pencil", "trash", "slot", "bone_bone", "bone_ik", "move", "path", "spring", "slider", "skin", "link"};
-static const char *const s_tree_titles[REDDO_SKELETON_TREE_ACTIONS] = {"", "Duplicate", "Rename", "Delete"};
+static const char *const s_tree_titles[REDDO_SKELETON_TREE_ACTIONS] = {
+    "", "skeleton.tree-edit.duplicate", "skeleton.tree-edit.rename", "skeleton.tree-edit.delete"};
 // the words of the parts as Spine names them, the options in the order of REDDO_SKELETON_TREE_OPTIONS
-static const char *const s_tree_words[REDDO_SKELETONVIEW_TREE_EDIT_PARTS] = {"",
-                                                                             "",
-                                                                             "Delete placeholders",
-                                                                             "Rename slot",
-                                                                             "Rename attachment",
-                                                                             "Keep image path",
-                                                                             "Duplicate keys",
-                                                                             "Duplicate constraints",
-                                                                             "Duplicate bones and targets",
-                                                                             "Keep current attachment",
-                                                                             "OK",
-                                                                             "Cancel"};
+static const char *const s_tree_words[REDDO_SKELETONVIEW_TREE_EDIT_PARTS] = {
+    "",
+    "",
+    "skeleton.tree-edit.delete-placeholders",
+    "skeleton.tree-edit.rename-slot",
+    "skeleton.tree-edit.rename-attachment",
+    "skeleton.tree-edit.keep-image-path",
+    "skeleton.tree-edit.duplicate-keys",
+    "skeleton.tree-edit.duplicate-constraints",
+    "skeleton.tree-edit.duplicate-bones-and-targets",
+    "skeleton.tree-edit.keep-current-attachment",
+    "skeleton.tree-edit.ok",
+    "skeleton.tree-edit.cancel"};
 _Static_assert((REDDO_SKELETON_TREE_DUPLICATE == 1u) &&
                    (REDDO_SKELETONVIEW_TREE_BUTTON_COUNT == (REDDO_SKELETON_TREE_ACTIONS - 1u)),
                "skeletonview_tree_edit.c: each edit has a button, in the order of the edits");
@@ -102,9 +105,9 @@ void skeletonview_tree_edit_laid(const SkeletonviewCtx *args)
     const int noted = shown->note[0] != '\0';
     const int least =
         EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_TREE_EDIT_WIDTH);
-    const int titled =
-        EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_tree_titles[shown->action]) +
-        EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = shown->name);
+    const int titled = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                  .text = command_line_message(s_tree_titles[shown->action])) +
+                       EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = shown->name);
     const int noting = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = shown->note);
     int widest = (titled > least) ? titled : least;
     widest = (noting > widest) ? noting : widest;
@@ -114,8 +117,9 @@ void skeletonview_tree_edit_laid(const SkeletonviewCtx *args)
     {
         // a bit of the offers is 0 or 1
         const int offered = (int)((shown->offers >> at) & 1u);
-        const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                     .text = s_tree_words[REDDO_SKELETONVIEW_TREE_EDIT_OPTION + at]);
+        const int width =
+            EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                       .text = command_line_message(s_tree_words[REDDO_SKELETONVIEW_TREE_EDIT_OPTION + at]));
         widest = ((offered != 0) && (width > widest)) ? width : widest;
         rows += offered;
     }
@@ -145,7 +149,7 @@ void skeletonview_tree_edit_laid(const SkeletonviewCtx *args)
         row_y += offered * (high + gap);
     }
     const int side = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                .text = s_tree_words[REDDO_SKELETONVIEW_TREE_EDIT_OK + 1u]);
+                                .text = command_line_message(s_tree_words[REDDO_SKELETONVIEW_TREE_EDIT_OK + 1u]));
     const int right = x + width - pad - side;
     laid->tree_edit_parts[REDDO_SKELETONVIEW_TREE_EDIT_OK] = (Rect){right - gap - side, row_y, side, high};
     laid->tree_edit_parts[REDDO_SKELETONVIEW_TREE_EDIT_OK + 1u] = (Rect){right, row_y, side, high};
@@ -369,7 +373,7 @@ void skeletonview_tree_edit_draw(const SkeletonviewCtx *args)
     const int pad = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_PAD);
     const int gap = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_GAP);
     const int high = laid->tree_edit_parts[REDDO_SKELETONVIEW_TREE_EDIT_OK].height;
-    const char *const titled = s_tree_titles[edit->action];
+    const char *const titled = command_line_message(s_tree_titles[edit->action]);
     const Rect title = {pane.x + pad, pane.y + pad, pane.width - (2 * pad), high};
     EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = title, .x = title.x, .text = titled,
                .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = titled), .color = palette->text);
@@ -401,7 +405,8 @@ void skeletonview_tree_edit_draw(const SkeletonviewCtx *args)
         if (!EMBED_CALL(glass_raster_rect.rect_empty, RasterRectCfg, .rect = part))
         {
             // an option is a bit of the options, and the bits past them are 0
-            EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = part, .text = s_tree_words[at],
+            EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = part,
+                       .text = command_line_message(s_tree_words[at]),
                        .lit = (unsigned long long)((edit->options >> (at - REDDO_SKELETONVIEW_TREE_EDIT_OPTION)) & 1u));
         }
     }

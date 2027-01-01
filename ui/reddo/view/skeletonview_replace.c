@@ -12,48 +12,51 @@
 
 #include "../../../includes/reddo/reddo2d/edit_tree.h"
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "text/messages/messages.h"
 #include "window/input_event.h"
 
 // the words of the parts, as Spine names them. The ground, the fields and the matches have none
 static const char *const s_replace_words[REDDO_SKELETONVIEW_REPLACE_ROW] = {"",
                                                                             "",
                                                                             "",
-                                                                            "Match case",
-                                                                            "First occurence",
-                                                                            "Regular expression",
-                                                                            "Unused",
-                                                                            "Missing images",
-                                                                            "Show folders",
-                                                                            "Entire project",
-                                                                            "Tree selection",
-                                                                            "Current skin",
-                                                                            "Name",
-                                                                            "Path",
-                                                                            "Bones",
-                                                                            "Slots",
-                                                                            "Skin placeholders",
-                                                                            "Region",
-                                                                            "Mesh",
-                                                                            "Bounding box",
-                                                                            "Clipping",
-                                                                            "Path",
-                                                                            "Point",
-                                                                            "Constraints",
-                                                                            "Events",
-                                                                            "Skins",
-                                                                            "Animations",
-                                                                            "All",
-                                                                            "None",
-                                                                            "Select",
-                                                                            "Replace",
-                                                                            "Cancel"};
+                                                                            "skeleton.replace.match-case",
+                                                                            "skeleton.replace.first-occurrence",
+                                                                            "skeleton.replace.regular-expression",
+                                                                            "skeleton.replace.unused",
+                                                                            "skeleton.replace.missing-images",
+                                                                            "skeleton.replace.show-folders",
+                                                                            "skeleton.replace.entire-project",
+                                                                            "skeleton.replace.tree-selection",
+                                                                            "skeleton.replace.current-skin",
+                                                                            "skeleton.replace.name",
+                                                                            "skeleton.replace.path",
+                                                                            "skeleton.replace.bones",
+                                                                            "skeleton.replace.slots",
+                                                                            "skeleton.replace.skin-placeholders",
+                                                                            "skeleton.replace.region",
+                                                                            "skeleton.replace.mesh",
+                                                                            "skeleton.replace.bounding-box",
+                                                                            "skeleton.replace.clipping",
+                                                                            "skeleton.replace.path",
+                                                                            "skeleton.replace.point",
+                                                                            "skeleton.replace.constraints",
+                                                                            "skeleton.replace.events",
+                                                                            "skeleton.replace.skins",
+                                                                            "skeleton.replace.animations",
+                                                                            "skeleton.replace.all",
+                                                                            "skeleton.replace.none",
+                                                                            "skeleton.replace.select",
+                                                                            "skeleton.replace.replace",
+                                                                            "skeleton.replace.cancel"};
 _Static_assert(REDDO_SKELETONVIEW_REPLACE_ACTION == (REDDO_SKELETONVIEW_REPLACE_TYPE + REDDO2D_FIND_TYPES),
                "skeletonview_replace.c: a word for each type stands before the actions");
 
 // The labels at the left of the rows of the pane, and the title
-static const char s_replace_title[] = "Find and replace";
+static const char s_replace_title[] = "skeleton.replace.find-and-replace";
 #define REPLACE_LABELS 6u
-static const char *const s_replace_labels[REPLACE_LABELS] = {"Find", "Replace", "", "Scope", "Field", "Types"};
+static const char *const s_replace_labels[REPLACE_LABELS] = {
+    "skeleton.replace.find",  "skeleton.replace.replace", "",
+    "skeleton.replace.scope", "skeleton.replace.field",   "skeleton.replace.types"};
 
 // the rows of the left half: the title, the fields, the options, the scopes, the field and the types
 #define REPLACE_ROW_FIND 1
@@ -230,7 +233,7 @@ void skeletonview_replace_checks(const SkeletonviewCtx *args)
                           (part < (REDDO_SKELETONVIEW_REPLACE_SCOPE + REDDO_SKELETON_REPLACE_SCOPES));
         if (!scope)
         {
-            skeletonview_check_put(args->checks, s_replace_words[part], part);
+            skeletonview_check_put(args->checks, command_line_message(s_replace_words[part]), part);
         }
     }
 }
@@ -352,13 +355,13 @@ void skeletonview_replace_draw(const SkeletonviewCtx *args)
     EMBED_CALL(skeletonview_panel_draw, SkeletonviewCtx, .work = work, .rect = ground);
     const int pad = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_PAD);
     const Rect title = {ground.x + pad, ground.y + pad, ground.width - (2 * pad), laid->row};
-    replace_text_draw(work, title, s_replace_title, palette->text);
+    replace_text_draw(work, title, command_line_message(s_replace_title), palette->text);
     static const int s_rows[REPLACE_LABELS] = {REPLACE_ROW_FIND,   REPLACE_ROW_REPLACE, REPLACE_ROW_OPTIONS,
                                                REPLACE_ROW_SCOPES, REPLACE_ROW_FIELD,   REPLACE_ROW_TYPES};
     for (unsigned int at = 0u; at < REPLACE_LABELS; at += 1u)
     {
         const Rect label = {title.x, title.y + (s_rows[at] * laid->row), title.width, laid->row};
-        replace_text_draw(work, label, s_replace_labels[at], palette->text_2);
+        replace_text_draw(work, label, command_line_message(s_replace_labels[at]), palette->text_2);
     }
     for (unsigned int field = 0u; field < 2u; field += 1u)
     {
@@ -380,7 +383,7 @@ void skeletonview_replace_draw(const SkeletonviewCtx *args)
     {
         const int lit = (part < REDDO_SKELETONVIEW_REPLACE_ACTION) && replace_lit(pane, part);
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->replace_parts[part],
-                   .text = s_replace_words[part], .lit = lit ? 1ULL : 0ULL);
+                   .text = command_line_message(s_replace_words[part]), .lit = lit ? 1ULL : 0ULL);
     }
     EMBED_CALL(skeletonview_checks_draw, SkeletonviewCtx, .work = work, .shown = shown,
                .at = REDDO_SKELETONVIEW_DIALOG_REPLACE, .from_parts = laid->replace_parts);

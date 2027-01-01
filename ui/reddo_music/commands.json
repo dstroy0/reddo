@@ -45,6 +45,7 @@
     {
       "title": "music.help.commands",
       "items": [
+        { "label": "music.command.at", "command": "at", "args": "<milliseconds>" },
         { "label": "music.menu.open-project", "command": "open", "args": "<project>" },
         { "label": "music.menu.close-project", "command": "close" },
         { "label": "music.menu.quit", "command": "exit" },
@@ -128,6 +129,21 @@
         { "label": "music.command.state", "command": "state" },
         { "label": "music.command.music-pointer", "command": "music-pointer", "args": "<input> [word]..." },
         { "label": "music.command.music-input", "command": "music-input", "args": "<line>..." }
+      ]
+    },
+    {
+      "title": "music.help.controls",
+      "items": [
+        { "label": "music.control.track", "command": "track", "args": "<channel>" },
+        { "label": "music.control.mute", "command": "mute", "args": "<channel>" },
+        { "label": "music.control.solo", "command": "solo", "args": "<channel>" },
+        { "label": "music.control.fader", "command": "fader", "args": "<channel>" },
+        { "label": "music.control.pan", "command": "pan", "args": "<channel>" },
+        { "label": "music.control.key", "command": "key", "args": "<key>" },
+        { "label": "music.control.step", "command": "step", "args": "<key*100000+step>" },
+        { "label": "music.control.row", "command": "row", "args": "<key>" },
+        { "label": "music.control.strip", "command": "strip", "args": "<command>" },
+        { "label": "music.control.tool", "command": "tool", "args": "<command>" }
       ]
     }
   ]

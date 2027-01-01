@@ -52,6 +52,8 @@ processor.
 
 - With VP8 and no background, the video has an alpha, and the page shows round the skeleton.
 - Quality goes from 1 to 100 and rules the colors. The alpha takes a better quality than the colors.
+- The line of Audio is `Vorbis, 44.1 kHz, stereo` for a WEBM. It is `FLAC, 44.1 kHz, 16-bit, stereo` for an MP4, and
+  `PCM, 44.1 kHz, 16-bit, stereo` for the others.
 - The file cannot ask a player to repeat it. The page says so, with `loop`:
 
 ```html

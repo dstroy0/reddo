@@ -10,14 +10,21 @@
 #include "skeletonview_internal.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "text/messages/messages.h"
 
 // the title of the pane, and the words of its options and its buttons as Spine names them
-static const char s_duplicate_title[] = "Duplicate";
-static const char s_merge_title[] = "Merge";
+static const char s_duplicate_title[] = "skeleton.duplicate.duplicate";
+static const char s_merge_title[] = "skeleton.duplicate.merge";
 // the bytes of the names of two skins with an arrow between them
 #define DUPLICATE_NAME_BYTES ((2u * REDDO2D_CHAIN_BYTES) + 8u)
 static const char *const s_duplicate_words[REDDO_SKELETONVIEW_DUPLICATE_PARTS] = {
-    "", "Linked meshes", "Inherit deform", "Duplicate keys", "Rename attachments", "OK", "Cancel"};
+    "",
+    "skeleton.duplicate.linked-meshes",
+    "skeleton.duplicate.inherit-deform",
+    "skeleton.duplicate.duplicate-keys",
+    "skeleton.duplicate.rename-attachments",
+    "skeleton.duplicate.ok",
+    "skeleton.duplicate.cancel"};
 _Static_assert((REDDO_SKELETONVIEW_DUPLICATE_OK == (1u + REDDO_SKELETON_DUPLICATE_OPTIONS)) &&
                    (REDDO_SKELETONVIEW_DUPLICATE_PARTS == (REDDO_SKELETONVIEW_DUPLICATE_OK + 2u)),
                "skeletonview_duplicate.c: the options stand after the ground, and OK and Cancel after the options");
@@ -25,7 +32,8 @@ _Static_assert((REDDO_SKELETONVIEW_DUPLICATE_OK == (1u + REDDO_SKELETON_DUPLICAT
 // the title of the pane: that of a duplicate, or that of a drop on a skin
 static const char *duplicate_title(const ReddoSkeletonEditorShown *shown)
 {
-    return (shown->duplicate_into[0] != '\0') ? s_merge_title : s_duplicate_title;
+    return (shown->duplicate_into[0] != '\0') ? command_line_message(s_merge_title)
+                                              : command_line_message(s_duplicate_title);
 }
 
 // the name of the skin of the pane into `name`, of DUPLICATE_NAME_BYTES. A drop has the name of its skin after it
@@ -65,8 +73,8 @@ void skeletonview_duplicate_laid(const SkeletonviewCtx *args)
     int rows = 0;
     for (unsigned int at = 0u; at < REDDO_SKELETON_DUPLICATE_OPTIONS; at += 1u)
     {
-        const int width =
-            EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_duplicate_words[1u + at]);
+        const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                     .text = command_line_message(s_duplicate_words[1u + at]));
         widest = (width > widest) ? width : widest;
         rows += (int)((shown->duplicate_offers >> at) & 1u);
     }
@@ -88,7 +96,7 @@ void skeletonview_duplicate_laid(const SkeletonviewCtx *args)
         row_y += row;
     }
     const int side = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                .text = s_duplicate_words[REDDO_SKELETONVIEW_DUPLICATE_OK + 1u]);
+                                .text = command_line_message(s_duplicate_words[REDDO_SKELETONVIEW_DUPLICATE_OK + 1u]));
     const int right = x + width - pad - side;
     laid->duplicate_parts[REDDO_SKELETONVIEW_DUPLICATE_OK] = (Rect){right - gap - side, row_y + gap, side, high};
     laid->duplicate_parts[REDDO_SKELETONVIEW_DUPLICATE_OK + 1u] = (Rect){right, row_y + gap, side, high};
@@ -198,7 +206,7 @@ void skeletonview_duplicate_draw(const SkeletonviewCtx *args)
         {
             // an option is a bit of the options, and the bits past them are 0
             EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = part,
-                       .text = s_duplicate_words[at],
+                       .text = command_line_message(s_duplicate_words[at]),
                        .lit = (unsigned long long)((shown->duplicate_options >> (at - 1u)) & 1u));
         }
     }

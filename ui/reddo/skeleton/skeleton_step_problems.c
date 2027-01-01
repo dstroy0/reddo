@@ -5,6 +5,8 @@
 // record or takes one out, and thus the place of each problem stays while Fix All walks the list
 #include "skeleton_step.h"
 
+#include "text/messages/messages.h"
+
 // the bones of a two-bone `ik`, and the two names of the key of their inherit in the grammar
 #define PROBLEM_IK_BONES 2u
 #define PROBLEM_INHERIT_KEYS 2u
@@ -52,7 +54,8 @@ void skeleton_step_problems_read(const SkeletonStepCfg *args, const Reddo2dSkele
     {
         const Reddo2dProblem problem = list[at];
         ReddoSkeletonProblemRow *const row = &problems->row[at];
-        const char *name = (problem.place == REDDO2D_TREE_IMAGES) ? "Images" : "Audio";
+        const char *name = (problem.place == REDDO2D_TREE_IMAGES) ? command_line_message("skeleton.problem.images")
+                                                                  : command_line_message("skeleton.problem.audio");
         *row = (ReddoSkeletonProblemRow){.problem = problem, .constraint = REDDO2D_NONE, .skin = REDDO2D_NONE};
         name = (problem.kind == REDDO2D_PROBLEM_PSD) ? media->psds[problem.psd].path : name;
         if (problem.row == REDDO2D_TREE_CONSTRAINT)

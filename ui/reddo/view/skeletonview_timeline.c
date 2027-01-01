@@ -10,13 +10,14 @@
 #include "skeletonview_internal.h"
 
 #include "base/arith/arith.h"
+#include "text/messages/messages.h"
 
 // the width of the pane at the scale 1
 #define TIMELINE_WIDTH 640
 // the bytes of the number of a frame
 #define TIMELINE_BYTES 24u
 
-static const char s_timeline_zoom[] = "Zoom";
+static const char s_timeline_zoom[] = "skeleton.timeline.zoom";
 
 void skeletonview_ruled_port(const SkeletonviewCtx *args)
 {
@@ -284,11 +285,12 @@ void skeletonview_ruled_draw(const SkeletonviewCtx *args)
                    .rect = parts[REDDO_SKELETONVIEW_TIMELINE_CONTROL + at], .text = reddo_skeletonview_icons[at],
                    .lit = (unsigned long long)(lit[at] != 0));
     }
-    const SkeletonviewSlider slider = {.rect = parts[REDDO_SKELETONVIEW_TIMELINE_SLIDER],
-                                       .text = s_timeline_zoom,
-                                       .length = EMBED_SIZEOF(s_timeline_zoom) - 1u,
-                                       .share = shown->timeline.share,
-                                       .held = slides};
+    const SkeletonviewSlider slider = {
+        .rect = parts[REDDO_SKELETONVIEW_TIMELINE_SLIDER],
+        .text = command_line_message(s_timeline_zoom),
+        .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = command_line_message(s_timeline_zoom)),
+        .share = shown->timeline.share,
+        .held = slides};
     skeletonview_slider_draw(work, &slider);
     EMBED_CALL(skeletonview_control_draw, SkeletonviewCtx, .work = work,
                .rect = parts[REDDO_SKELETONVIEW_TIMELINE_KEYS], .text = "maximize", .lit = 0ULL);

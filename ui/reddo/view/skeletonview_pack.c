@@ -7,13 +7,16 @@
 
 #include "../skeleton/skeleton_export.h"
 
+#include "text/messages/messages.h"
+
 // the widths in pixels of the page: the pane, the name of a setting, and a button
 #define PACK_WIDTH 640
 #define PACK_LABEL 120
 #define PACK_BUTTON 84
 #define PACK_COLUMNS 2u
 
-static const char *const s_pack_buttons[REDDO_SKELETONVIEW_PACK_BUTTONS] = {"Defaults", "Load", "Save"};
+static const char *const s_pack_buttons[REDDO_SKELETONVIEW_PACK_BUTTONS] = {"skeleton.pack.defaults",
+                                                                            "skeleton.pack.load", "skeleton.pack.save"};
 
 // the rows of the settings on show into `rows`, and their count
 static unsigned int pack_rows(const SkeletonviewCtx *args, unsigned int *rows)
@@ -127,8 +130,8 @@ void skeletonview_pack_draw(const SkeletonviewCtx *args)
     {
         const int runs = (at != 0u) && (args->shown->exporter.task == s_tasks[at]);
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = args->work,
-                   .rect = parts[REDDO_SKELETONVIEW_PACK_DEFAULTS + at], .text = s_pack_buttons[at],
-                   .lit = runs ? 1ULL : 0ULL);
+                   .rect = parts[REDDO_SKELETONVIEW_PACK_DEFAULTS + at],
+                   .text = command_line_message(s_pack_buttons[at]), .lit = runs ? 1ULL : 0ULL);
     }
     const Rect first = parts[REDDO_SKELETONVIEW_PACK_DEFAULTS];
     const Rect ground = parts[0];

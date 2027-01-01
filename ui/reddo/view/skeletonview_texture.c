@@ -12,6 +12,8 @@
 // project off, the import goes into the open skeleton, and Replace attachments counts
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 // the width of the pane, of the label of a row and of a button of the foot, in pixels of the page
 #define TEXTURE_WIDTH 420
 #define TEXTURE_LABEL 110
@@ -38,31 +40,32 @@ typedef struct
 } TexturePane;
 
 static const TexturePane s_packer_pane = {
-    {{"Input folder", REDDO_SKELETON_EXPORTER_INPUT, REDDO_SKELETON_EXPORTER_PACK_INPUT},
-     {"Output folder", REDDO_SKELETON_EXPORTER_PACKED, REDDO_SKELETON_EXPORTER_PACK_OUTPUT},
-     {"Atlas name", REDDO_SKELETON_EXPORTER_NAME, REDDO_SKELETON_EXPORTER_NONE}},
+    {{"skeleton.texture.input-folder", REDDO_SKELETON_EXPORTER_INPUT, REDDO_SKELETON_EXPORTER_PACK_INPUT},
+     {"skeleton.texture.output-folder", REDDO_SKELETON_EXPORTER_PACKED, REDDO_SKELETON_EXPORTER_PACK_OUTPUT},
+     {"skeleton.texture.atlas-name", REDDO_SKELETON_EXPORTER_NAME, REDDO_SKELETON_EXPORTER_NONE}},
     3u,
-    {"Settings"},
-    "Pack",
+    {"skeleton.texture.settings"},
+    "skeleton.texture.pack",
     REDDO_SKELETON_EXPORTER_PACK,
     REDDO_SKELETON_EXPORTER_PACKS};
 
 static const TexturePane s_unpacker_pane = {
-    {{"Atlas file", REDDO_SKELETON_EXPORTER_ATLAS, REDDO_SKELETON_EXPORTER_UNPACK_ATLAS},
-     {"Output folder", REDDO_SKELETON_EXPORTER_UNPACKED, REDDO_SKELETON_EXPORTER_UNPACK_OUTPUT}},
+    {{"skeleton.texture.atlas-file", REDDO_SKELETON_EXPORTER_ATLAS, REDDO_SKELETON_EXPORTER_UNPACK_ATLAS},
+     {"skeleton.texture.output-folder", REDDO_SKELETON_EXPORTER_UNPACKED, REDDO_SKELETON_EXPORTER_UNPACK_OUTPUT}},
     2u,
-    {"Unpremultiply alpha"},
-    "Unpack",
+    {"skeleton.texture.unpremultiply-alpha"},
+    "skeleton.texture.unpack",
     REDDO_SKELETON_EXPORTER_UNPACK,
     REDDO_SKELETON_EXPORTER_UNPACKS};
 
 static const TexturePane s_psd_pane = {
-    {{"PSD file", REDDO_SKELETON_EXPORTER_PSD_PATH, REDDO_SKELETON_EXPORTER_PSD_FILE},
-     {"Scale", REDDO_SKELETON_EXPORTER_PSD_SCALE, REDDO_SKELETON_EXPORTER_NONE},
-     {"Padding", REDDO_SKELETON_EXPORTER_PSD_PAD, REDDO_SKELETON_EXPORTER_NONE}},
+    {{"skeleton.texture.psd-file", REDDO_SKELETON_EXPORTER_PSD_PATH, REDDO_SKELETON_EXPORTER_PSD_FILE},
+     {"skeleton.texture.scale", REDDO_SKELETON_EXPORTER_PSD_SCALE, REDDO_SKELETON_EXPORTER_NONE},
+     {"skeleton.texture.padding", REDDO_SKELETON_EXPORTER_PSD_PAD, REDDO_SKELETON_EXPORTER_NONE}},
     3u,
-    {"Trim whitespace", "Ignore hidden layers", "New project", "Replace attachments", "Delete previous PNG files"},
-    "Import",
+    {"skeleton.texture.trim-whitespace", "skeleton.texture.ignore-hidden-layers", "skeleton.texture.new-project",
+     "skeleton.texture.replace-attachments", "skeleton.texture.delete-previous-png-files"},
+    "skeleton.texture.import",
     REDDO_SKELETON_EXPORTER_PSD,
     REDDO_SKELETON_EXPORTER_PSDS};
 
@@ -169,7 +172,8 @@ void skeletonview_texture_checks(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; checks && (at < REDDO_SKELETONVIEW_TEXTURE_OPTIONS) && (own->options[at] != EMBED_NULL);
          at += 1u)
     {
-        skeletonview_check_put(args->checks, own->options[at], REDDO_SKELETONVIEW_TEXTURE_OPTION + at);
+        skeletonview_check_put(args->checks, command_line_message(own->options[at]),
+                               REDDO_SKELETONVIEW_TEXTURE_OPTION + at);
     }
 }
 
@@ -185,7 +189,8 @@ static void texture_draw(const SkeletonviewCtx *args, unsigned int pane)
         const TextureRow *const entry = &own->rows[row];
         const Rect field = parts[REDDO_SKELETONVIEW_TEXTURE_ROW + row];
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work,
-                   .rect = (Rect){field.x - label, field.y, label, field.height}, .text = entry->label, .lit = 0ULL);
+                   .rect = (Rect){field.x - label, field.y, label, field.height},
+                   .text = command_line_message(entry->label), .lit = 0ULL);
         EMBED_CALL(skeletonview_typed_draw, SkeletonviewCtx, .work = work, .shown = args->shown, .rect = field,
                    .text = exporter->texts[entry->text - REDDO_SKELETON_EXPORTER_INPUT],
                    .at = REDDO_SKELETON_FIELD_EXPORT + entry->text);
@@ -209,8 +214,8 @@ static void texture_draw(const SkeletonviewCtx *args, unsigned int pane)
                    .lit = on[at] ? 1ULL : 0ULL);
     }
     const Rect run = parts[REDDO_SKELETONVIEW_TEXTURE_RUN];
-    EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = run, .text = own->button,
-               .lit = (exporter->task == own->task) ? 1ULL : 0ULL);
+    EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = run,
+               .text = command_line_message(own->button), .lit = (exporter->task == own->task) ? 1ULL : 0ULL);
     const Rect option = parts[REDDO_SKELETONVIEW_TEXTURE_OPTION];
     EMBED_CALL(skeletonview_refusal_draw, SkeletonviewCtx, .work = work, .shown = args->shown, .at = own->dialog,
                .rect = (Rect){option.x, run.y, run.x + run.width - option.x, option.height});

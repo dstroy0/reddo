@@ -10,13 +10,20 @@
 // lit while the filters are on. A press outside the menu closes it, and the press then goes on
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
 #include "window/input_event.h"
 
 // the words of the menu, as Spine names its filters, in the order of REDDO_SKELETON_FILTER_*. Filter and Reset follow
 static const char *const s_filter_words[REDDO_SKELETONVIEW_FILTER_WORDS] = {
-    "Rotate", "Translate",    "X",    "Y",       "Scale",  "X",      "Y",      "Shear", "X",
-    "Y",      "Current tool", "RGBA", "RGB",     "Alpha",  "Attach", "Deform", "Event", "Draw order",
-    "IK",     "Transform",    "Path", "Physics", "Slider", "Filter", "Reset"};
+    "skeleton.filter.rotate",  "skeleton.filter.translate",    "skeleton.filter.x",
+    "skeleton.filter.y",       "skeleton.filter.scale",        "skeleton.filter.x",
+    "skeleton.filter.y",       "skeleton.filter.shear",        "skeleton.filter.x",
+    "skeleton.filter.y",       "skeleton.filter.current-tool", "skeleton.filter.rgba",
+    "skeleton.filter.rgb",     "skeleton.filter.alpha",        "skeleton.filter.attach",
+    "skeleton.filter.deform",  "skeleton.filter.event",        "skeleton.filter.draw-order",
+    "skeleton.filter.ik",      "skeleton.filter.transform",    "skeleton.filter.path",
+    "skeleton.filter.physics", "skeleton.filter.slider",       "skeleton.filter.filter",
+    "skeleton.filter.reset"};
 
 _Static_assert((REDDO_SKELETONVIEW_FILTER_WORDS == REDDO_SKELETON_FILTERS + 2u) &&
                    (REDDO_SKELETONVIEW_PLOT_HANDLES + (4u * REDDO_SKELETON_GRAPH_KEYS) <= REDDO_SKELETONVIEW_FILTER),
@@ -66,8 +73,8 @@ void skeletonview_filter_laid(const SkeletonviewCtx *args)
     int widest = 0;
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_FILTER_WORDS; at += 1u)
     {
-        const int width =
-            EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_filter_words[at]);
+        const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                     .text = command_line_message(s_filter_words[at]));
         widest = (width > widest) ? width : widest;
     }
     // the menu stands over the viewport, its foot at the top of the bar, and the viewport clips it
@@ -159,6 +166,6 @@ void skeletonview_filter_draw(const SkeletonviewCtx *args)
         const int lit = (at < REDDO_SKELETON_FILTERS) ? ((shown->filter & bits) == bits)
                                                       : ((at == REDDO_SKELETON_FILTERS) && shown->filtering);
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->filters[at],
-                   .text = s_filter_words[at], .lit = (unsigned long long)(lit != 0));
+                   .text = command_line_message(s_filter_words[at]), .lit = (unsigned long long)(lit != 0));
     }
 }

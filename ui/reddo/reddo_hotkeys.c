@@ -13,6 +13,7 @@
 #include "skeleton/skeleton_editor_pane.h"
 #include "skeleton/skeleton_editor_tree.h"
 #include "skeleton/skeleton_physics.h"
+#include "text/messages/messages.h"
 
 // A hotkey: its command, and the key or the text that the view knows it by. A command that the view has no key for has
 // a call of its own, `act`, which takes `at`. `animates` is 1 for a command of animate mode alone. `shared` is 1 where
@@ -156,9 +157,9 @@ static void act_sequenced(unsigned int at)
 {
     (void)at;
     const ReddoSkeletonEditorShown shown = hotkey_view();
-    if ((shown.constraint.rows != 0u) && (shown.constraint.row[0].label != EMBED_NULL) &&
-        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = shown.constraint.row[0].label, .other = "Sequence",
-                   .cap = LABEL_MAX_LEN))
+    // the row has the text of its message, which is one text for the program
+    if ((shown.constraint.rows != 0u) &&
+        (shown.constraint.row[0].label == command_line_message("skeleton.sequence.sequence")))
     {
         (void)EMBED_CALL(reddo_skeleton_constraint.pressed, ReddoSkeletonEditorCfg, .at = 0u, .to = 0u);
     }

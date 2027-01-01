@@ -9,6 +9,7 @@
 #include "skeletonview_internal.h"
 
 #include "base/arith/arith.h"
+#include "text/messages/messages.h"
 
 // the width of the pane at the scale 1, the lines of a ring, and one turn in radians
 #define SOFT_WIDTH 240
@@ -21,8 +22,9 @@
 #define SOFT_NONE 0xff8a8a8au
 
 // the words of the checks and of the sliders, as Spine names them
-static const char *const s_soft_checks[REDDO_SKELETON_SOFT_CHECKS] = {"Soft selection", "Hull vertices"};
-static const char *const s_soft_sliders[REDDO_SKELETON_SOFT_SLIDERS] = {"Size", "Feather"};
+static const char *const s_soft_checks[REDDO_SKELETON_SOFT_CHECKS] = {"skeleton.soft.soft-selection",
+                                                                      "skeleton.soft.hull-vertices"};
+static const char *const s_soft_sliders[REDDO_SKELETON_SOFT_SLIDERS] = {"skeleton.soft.size", "skeleton.soft.feather"};
 
 void skeletonview_soft_laid(const SkeletonviewCtx *args)
 {
@@ -86,7 +88,7 @@ void skeletonview_soft_draw(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETON_SOFT_CHECKS; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = args->work,
-                   .rect = parts[REDDO_SKELETONVIEW_SOFT_CHECK + at], .text = s_soft_checks[at],
+                   .rect = parts[REDDO_SKELETONVIEW_SOFT_CHECK + at], .text = command_line_message(s_soft_checks[at]),
                    .lit = (unsigned long long)((soft->checks >> at) & 1u));
     }
     for (unsigned int at = 0u; at < REDDO_SKELETON_SOFT_SLIDERS; at += 1u)
@@ -94,7 +96,7 @@ void skeletonview_soft_draw(const SkeletonviewCtx *args)
         const int sizes = at == REDDO_SKELETON_SOFT_SIZE;
         char text[32];
         VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-        mmgr_line_put(&line, s_soft_sliders[at]);
+        mmgr_line_put(&line, command_line_message(s_soft_sliders[at]));
         mmgr_line_put(&line, " ");
         const embed_word word = line.at;
         // a size is from 1 to a few thousand units, and a feather is from 0 to 100

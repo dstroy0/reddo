@@ -6,20 +6,23 @@
 #include "skeletonview_internal.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "text/messages/messages.h"
 
 // The title of the pane, and the words of its buttons. While the toolbar has the axes Constrained, the
 // second button has that word in place of Local
-static const char s_paste_title[] = "Paste";
-static const char *const s_paste_words[REDDO_SKELETONVIEW_PASTE_PARTS] = {"", "World", "Local"};
+static const char s_paste_title[] = "skeleton.paste.paste";
+static const char *const s_paste_words[REDDO_SKELETONVIEW_PASTE_PARTS] = {"", "skeleton.paste.world",
+                                                                          "skeleton.paste.local"};
 _Static_assert((REDDO_SKELETONVIEW_PASTE_WORLD == 1u) && (REDDO_SKELETONVIEW_PASTE_PARTS == 3u),
                "skeletonview_paste.c: World and Local stand after the ground of the pane");
-static const char s_paste_constrained[] = "Constrained";
+static const char s_paste_constrained[] = "skeleton.paste.constrained";
 
 // the word of the button `part` for the axes of the toolbar
 static const char *paste_word(const SkeletonviewCtx *args, unsigned int part)
 {
     const int constrained = args->shown->axes == REDDO2D_AXES_CONSTRAINED;
-    return (constrained && (part == (REDDO_SKELETONVIEW_PASTE_WORLD + 1u))) ? s_paste_constrained : s_paste_words[part];
+    return (constrained && (part == (REDDO_SKELETONVIEW_PASTE_WORLD + 1u))) ? command_line_message(s_paste_constrained)
+                                                                            : command_line_message(s_paste_words[part]);
 }
 
 void skeletonview_paste_laid(const SkeletonviewCtx *args)
@@ -39,7 +42,7 @@ void skeletonview_paste_laid(const SkeletonviewCtx *args)
     const int gap = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_GAP);
     const int high = bar - (2 * gap);
     const int world = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                 .text = s_paste_words[REDDO_SKELETONVIEW_PASTE_WORLD]);
+                                 .text = command_line_message(s_paste_words[REDDO_SKELETONVIEW_PASTE_WORLD]));
     const int other = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
                                  .text = paste_word(args, REDDO_SKELETONVIEW_PASTE_WORLD + 1u));
     const int side = (world > other) ? world : other;
@@ -145,8 +148,11 @@ void skeletonview_paste_draw(const SkeletonviewCtx *args)
     const int pad = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_PAD);
     const int high = laid->paste_parts[REDDO_SKELETONVIEW_PASTE_WORLD].height;
     const Rect title = {pane.x + pad, pane.y + pad, pane.width - (2 * pad), high};
-    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = title, .x = title.x, .text = s_paste_title,
-               .length = EMBED_SIZEOF(s_paste_title) - 1u, .color = work->palette->text);
+    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = title, .x = title.x,
+               .text = command_line_message(s_paste_title),
+               .length =
+                   EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = command_line_message(s_paste_title)),
+               .color = work->palette->text);
     for (unsigned int at = REDDO_SKELETONVIEW_PASTE_WORLD; at < REDDO_SKELETONVIEW_PASTE_PARTS; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->paste_parts[at],

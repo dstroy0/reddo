@@ -23,6 +23,8 @@
 #include "base/system_calls/system_calls.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "game_compositor.h"
+#include "program/command_line/saved_setting.h"
+#include "text/messages/messages.h"
 
 // The pool of the game compositor, the regions of the temporary tier among them. The frames of a skeleton bake at the
 // scale of the window, and thus they take the square of the scale times their pixels. A game on a large monitor needs
@@ -41,10 +43,16 @@ unsigned long long program_pool_bytes(int count, char **words)
     return ((budget > GAME_POOL_BYTES) ? budget : GAME_POOL_BYTES) - (unsigned long long)MMGR_CARCER_REGION_AREA;
 }
 
-// the text `text` written to the standard output
-static void game_said(const char *text)
+// the message `args` with a line end, written to the standard output
+static void game_said(const MessageCfg *args)
 {
-    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 4096u);
+    char text[REDDO2D_MAP_PATH_BYTES + ERR_MSG_MAX_LEN];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    MessageCfg message = *args;
+    message.out = &line;
+    command_line_message_put(&message);
+    mmgr_line_ch(&line, '\n');
+    const embed_word length = mmgr_line_finish(&line);
     EMBED_CALL(query_errors_internal.terminal_write, QueryErrorsCtx, .errors = 0, .text = text, .length = length);
 }
 
@@ -57,19 +65,14 @@ static int game_refused(const char *path, unsigned int line, unsigned int answer
     const unsigned int game =
         ((dot != EMBED_NULL) && EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = dot, .other = ".game", .cap = 6u)) ? 1u
                                                                                                                  : 0u;
-    char text[REDDO2D_MAP_PATH_BYTES + 256u];
-    VerbaLinea said = mmgr_line_over(text, EMBED_SIZEOF(text));
-    mmgr_line_put(&said, path);
-    if (line != 0u)
-    {
-        mmgr_line_ch(&said, ':');
-        mmgr_line_decimal(&said, line, 1u);
-    }
-    mmgr_line_put(&said, ": ");
-    mmgr_line_put(&said, EMBED_CALL(reddo2d_answer.reason, Reddo2dAnswerCfg, .answer = answer, .game = game));
-    mmgr_line_ch(&said, '\n');
-    (void)mmgr_line_finish(&said);
-    game_said(text);
+    const char *const reason = EMBED_CALL(reddo2d_answer.reason, Reddo2dAnswerCfg, .answer = answer, .game = game);
+    game_said(&(MessageCfg){.id = (line != 0u) ? "player.refusal-line" : "player.refusal",
+                            .names = (const char *const[]){"file", "reason"},
+                            .values = (const char *const[]){path, reason},
+                            .count = 2u,
+                            .number_names = (const char *const[]){"line"},
+                            .numbers = (const unsigned long long[]){line},
+                            .number_count = 1u});
     return 1;
 }
 
@@ -240,9 +243,11 @@ static int game_window_opened(GameCompositor *game)
                    .title = game->runner.play.game.name, .events = game_events(), .context = game, .err_msg = &why);
     if (game->system == EMBED_NULL)
     {
-        mmgr_line_ch(&why, '\n');
         (void)mmgr_line_finish(&why);
-        game_said(reason);
+        game_said(&(MessageCfg){.id = "player.no-window",
+                                .names = (const char *const[]){"reason"},
+                                .values = (const char *const[]){reason},
+                                .count = 1u});
         return 0;
     }
     EMBED_CALL(system_table.act, SystemCfg, .system = game->system, .act = ACT_DECORATED);
@@ -358,15 +363,12 @@ static int game_replay_ended(GameCompositor *game)
     }
     if (game->replay_mode == GAME_REPLAY_PLAY)
     {
-        char text[128];
-        VerbaLinea said = mmgr_line_over(text, EMBED_SIZEOF(text));
-        mmgr_line_put(&said, (game->differs != 0u)          ? "the digest differs at step "
-                             : (game->replay.digests == 0u) ? "the record has no digest, steps "
-                                                            : "each digest is the same, steps ");
-        mmgr_line_decimal(&said, (game->differs != 0u) ? game->differs_step : game->runner.steps, 1u);
-        mmgr_line_ch(&said, '\n');
-        (void)mmgr_line_finish(&said);
-        game_said(text);
+        const unsigned long long steps = (game->differs != 0u) ? game->differs_step : game->runner.steps;
+        const char *const whole = (game->replay.digests == 0u) ? "player.digest-none" : "player.digest-same";
+        game_said(&(MessageCfg){.id = (game->differs != 0u) ? "player.digest-differs" : whole,
+                                .number_names = (const char *const[]){"steps"},
+                                .numbers = &steps,
+                                .number_count = 1u});
         EMBED_CALL(reddo2d_replay.ended, Reddo2dReplayCfg, .replay = &game->replay, .owner = g_game_owner);
         return (game->differs != 0u) ? 1 : 0;
     }
@@ -416,10 +418,14 @@ int program_main(int word_count, char **words)
 {
     GameCompositor *const game = &s_game;
     (void)pool_made(POOL_BYTES);
+    char why[ERR_MSG_MAX_LEN];
+    VerbaLinea err_msg = mmgr_line_over(why, EMBED_SIZEOF(why));
+    // a list that does not read leaves the messages in English, and the game plays
+    (void)saved_setting_language(&(SavedSettingCfg){.err_msg = &err_msg});
     const int own = game_own_pack_opened(game);
     if ((!own && (word_count < 2)) || !game_words_read(game, word_count, words, own ? 1 : 2))
     {
-        game_said("reddo_player <game|pack> [--record <replay> | --replay <replay>] [--speed <steps>]\n");
+        game_said(&(MessageCfg){.id = "player.usage"});
         reddo2d_game_pack.closed();
         return 2;
     }

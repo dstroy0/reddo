@@ -9,6 +9,8 @@
 // three. The calls of the pane get a part of their own in `at`
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 // A pane. `press` and `right_press` answer with WORK_*, and `wheel` and `dragged` answer 1 where the pane took them. A
 // pane with no list and no slider has no `wheel` or no `dragged`
 typedef struct
@@ -29,53 +31,56 @@ typedef struct
 
 // the panes in the order of REDDO_SKELETON_PANE_*
 static const SkeletonviewPane s_view_panes[REDDO_SKELETON_PANES] = {
-    {"Preview", REDDO_SKELETONVIEW_PREVIEW_PARTS, 0, skeletonview_preview_laid, skeletonview_preview_press,
-     skeletonview_preview_right_press, skeletonview_preview_wheel, skeletonview_preview_dragged,
-     skeletonview_preview_draw, REDDO_SKELETONVIEW_PREVIEW_SLIDERS, REDDO_SKELETON_PREVIEW_SLIDERS},
-    {"Weights", REDDO_SKELETONVIEW_WEIGHTS_PARTS, 1, skeletonview_weights_laid, skeletonview_weights_press,
-     skeletonview_weights_right_press, skeletonview_weights_wheel, skeletonview_weights_dragged,
-     skeletonview_weights_draw, REDDO_SKELETONVIEW_WEIGHTS_SLIDER, REDDO_SKELETON_WEIGHTS_SLIDERS},
-    {"Mesh Tools", REDDO_SKELETONVIEW_SOFT_PARTS, 0, skeletonview_soft_laid, skeletonview_soft_press, EMBED_NULL,
-     EMBED_NULL, skeletonview_soft_dragged, skeletonview_soft_draw, REDDO_SKELETONVIEW_SOFT_SLIDER,
+    {"skeleton.pane.preview", REDDO_SKELETONVIEW_PREVIEW_PARTS, 0, skeletonview_preview_laid,
+     skeletonview_preview_press, skeletonview_preview_right_press, skeletonview_preview_wheel,
+     skeletonview_preview_dragged, skeletonview_preview_draw, REDDO_SKELETONVIEW_PREVIEW_SLIDERS,
+     REDDO_SKELETON_PREVIEW_SLIDERS},
+    {"skeleton.pane.weights", REDDO_SKELETONVIEW_WEIGHTS_PARTS, 1, skeletonview_weights_laid,
+     skeletonview_weights_press, skeletonview_weights_right_press, skeletonview_weights_wheel,
+     skeletonview_weights_dragged, skeletonview_weights_draw, REDDO_SKELETONVIEW_WEIGHTS_SLIDER,
+     REDDO_SKELETON_WEIGHTS_SLIDERS},
+    {"skeleton.pane.mesh-tools", REDDO_SKELETONVIEW_SOFT_PARTS, 0, skeletonview_soft_laid, skeletonview_soft_press,
+     EMBED_NULL, EMBED_NULL, skeletonview_soft_dragged, skeletonview_soft_draw, REDDO_SKELETONVIEW_SOFT_SLIDER,
      REDDO_SKELETON_SOFT_SLIDERS},
-    {"Animations", REDDO_SKELETONVIEW_LIST_PIN, 0, skeletonview_animations_laid, skeletonview_animations_press,
-     skeletonview_animations_right_press, skeletonview_animations_wheel, EMBED_NULL, skeletonview_animations_draw, 0u,
-     0u},
-    {"Skins", REDDO_SKELETONVIEW_LIST_PARTS, 0, skeletonview_skins_laid, skeletonview_skins_press,
+    {"skeleton.pane.animations", REDDO_SKELETONVIEW_LIST_PIN, 0, skeletonview_animations_laid,
+     skeletonview_animations_press, skeletonview_animations_right_press, skeletonview_animations_wheel, EMBED_NULL,
+     skeletonview_animations_draw, 0u, 0u},
+    {"skeleton.pane.skins", REDDO_SKELETONVIEW_LIST_PARTS, 0, skeletonview_skins_laid, skeletonview_skins_press,
      skeletonview_skins_right_press, skeletonview_skins_wheel, skeletonview_skins_dragged, skeletonview_skins_draw, 0u,
      0u},
-    {"Playback", REDDO_SKELETONVIEW_PLAYBACK_PARTS, 0, skeletonview_playback_laid, skeletonview_playback_press,
-     EMBED_NULL, EMBED_NULL, skeletonview_playback_dragged, skeletonview_playback_draw,
+    {"skeleton.pane.playback", REDDO_SKELETONVIEW_PLAYBACK_PARTS, 0, skeletonview_playback_laid,
+     skeletonview_playback_press, EMBED_NULL, EMBED_NULL, skeletonview_playback_dragged, skeletonview_playback_draw,
      REDDO_SKELETONVIEW_PLAYBACK_SLIDER, REDDO_SKELETON_PLAYBACK_SLIDERS},
-    {"Color", REDDO_SKELETONVIEW_TINT_PARTS, 0, skeletonview_tint_laid, skeletonview_tint_press, EMBED_NULL, EMBED_NULL,
-     EMBED_NULL, skeletonview_tint_draw, 0u, 0u},
-    {"Ghosting", REDDO_SKELETONVIEW_GHOST_PARTS, 0, skeletonview_ghosts_laid, skeletonview_ghosts_press, EMBED_NULL,
-     EMBED_NULL, skeletonview_ghosts_dragged, skeletonview_ghosts_draw, REDDO_SKELETONVIEW_GHOST_SLIDER,
+    {"skeleton.pane.color", REDDO_SKELETONVIEW_TINT_PARTS, 0, skeletonview_tint_laid, skeletonview_tint_press,
+     EMBED_NULL, EMBED_NULL, EMBED_NULL, skeletonview_tint_draw, 0u, 0u},
+    {"skeleton.pane.ghosting", REDDO_SKELETONVIEW_GHOST_PARTS, 0, skeletonview_ghosts_laid, skeletonview_ghosts_press,
+     EMBED_NULL, EMBED_NULL, skeletonview_ghosts_dragged, skeletonview_ghosts_draw, REDDO_SKELETONVIEW_GHOST_SLIDER,
      REDDO_SKELETON_GHOST_SLIDERS},
-    {"Metrics", REDDO_SKELETONVIEW_METRICS_PARTS, 0, skeletonview_metrics_laid, skeletonview_metrics_press, EMBED_NULL,
-     EMBED_NULL, EMBED_NULL, skeletonview_metrics_draw, 0u, 0u},
-    {"Outline", REDDO_SKELETONVIEW_OUTLINE_PARTS, 1, skeletonview_outline_laid, skeletonview_outline_press,
-     skeletonview_outline_right_press, skeletonview_outline_wheel, skeletonview_outline_dragged,
-     skeletonview_outline_draw, 0u, 0u},
-    {"Timeline", REDDO_SKELETONVIEW_TIMELINE_PARTS, 0, skeletonview_timeline_laid, skeletonview_timeline_press,
-     skeletonview_timeline_right_press, skeletonview_timeline_wheel, skeletonview_timeline_dragged,
-     skeletonview_timeline_draw, 0u, 0u},
-    {"Export", REDDO_SKELETONVIEW_EXPORT_PARTS, 0, skeletonview_export_laid, skeletonview_export_press,
+    {"skeleton.pane.metrics", REDDO_SKELETONVIEW_METRICS_PARTS, 0, skeletonview_metrics_laid,
+     skeletonview_metrics_press, EMBED_NULL, EMBED_NULL, EMBED_NULL, skeletonview_metrics_draw, 0u, 0u},
+    {"skeleton.pane.outline", REDDO_SKELETONVIEW_OUTLINE_PARTS, 1, skeletonview_outline_laid,
+     skeletonview_outline_press, skeletonview_outline_right_press, skeletonview_outline_wheel,
+     skeletonview_outline_dragged, skeletonview_outline_draw, 0u, 0u},
+    {"skeleton.pane.timeline", REDDO_SKELETONVIEW_TIMELINE_PARTS, 0, skeletonview_timeline_laid,
+     skeletonview_timeline_press, skeletonview_timeline_right_press, skeletonview_timeline_wheel,
+     skeletonview_timeline_dragged, skeletonview_timeline_draw, 0u, 0u},
+    {"skeleton.pane.export", REDDO_SKELETONVIEW_EXPORT_PARTS, 0, skeletonview_export_laid, skeletonview_export_press,
      skeletonview_export_right_press, skeletonview_export_wheel, skeletonview_export_dragged, skeletonview_export_draw,
      REDDO_SKELETONVIEW_EXPORT_PREVIEW + REDDO_SKELETONVIEW_EXPORT_PREVIEW_SLIDER, 1u},
-    {"Pack Settings", REDDO_SKELETONVIEW_PACK_PARTS, 0, skeletonview_pack_laid, skeletonview_pack_press, EMBED_NULL,
-     EMBED_NULL, EMBED_NULL, skeletonview_pack_draw, 0u, 0u},
-    {"Texture Packer", REDDO_SKELETONVIEW_TEXTURE_PARTS, 0, skeletonview_packer_laid, skeletonview_packer_press,
-     EMBED_NULL, EMBED_NULL, EMBED_NULL, skeletonview_packer_draw, 0u, 0u},
-    {"Texture Unpacker", REDDO_SKELETONVIEW_TEXTURE_PARTS, 0, skeletonview_unpacker_laid, skeletonview_unpacker_press,
-     EMBED_NULL, EMBED_NULL, EMBED_NULL, skeletonview_unpacker_draw, 0u, 0u},
-    {"Audio", REDDO_SKELETONVIEW_AUDIO_PARTS, 0, skeletonview_audio_laid, skeletonview_audio_press,
+    {"skeleton.pane.pack-settings", REDDO_SKELETONVIEW_PACK_PARTS, 0, skeletonview_pack_laid, skeletonview_pack_press,
+     EMBED_NULL, EMBED_NULL, EMBED_NULL, skeletonview_pack_draw, 0u, 0u},
+    {"skeleton.pane.texture-packer", REDDO_SKELETONVIEW_TEXTURE_PARTS, 0, skeletonview_packer_laid,
+     skeletonview_packer_press, EMBED_NULL, EMBED_NULL, EMBED_NULL, skeletonview_packer_draw, 0u, 0u},
+    {"skeleton.pane.texture-unpacker", REDDO_SKELETONVIEW_TEXTURE_PARTS, 0, skeletonview_unpacker_laid,
+     skeletonview_unpacker_press, EMBED_NULL, EMBED_NULL, EMBED_NULL, skeletonview_unpacker_draw, 0u, 0u},
+    {"skeleton.pane.audio", REDDO_SKELETONVIEW_AUDIO_PARTS, 0, skeletonview_audio_laid, skeletonview_audio_press,
      skeletonview_audio_right_press, skeletonview_audio_wheel, skeletonview_audio_dragged, skeletonview_audio_draw,
      REDDO_SKELETONVIEW_AUDIO_VOLUME, 1u},
-    {"Problems", REDDO_SKELETONVIEW_PROBLEMS_PARTS, 1, skeletonview_problems_laid, skeletonview_problems_press,
-     EMBED_NULL, skeletonview_problems_wheel, EMBED_NULL, skeletonview_problems_draw, 0u, 0u},
-    {"Import PSD", REDDO_SKELETONVIEW_TEXTURE_PARTS, 0, skeletonview_psd_laid, skeletonview_psd_press, EMBED_NULL,
-     EMBED_NULL, EMBED_NULL, skeletonview_psd_draw, 0u, 0u},
+    {"skeleton.pane.problems", REDDO_SKELETONVIEW_PROBLEMS_PARTS, 1, skeletonview_problems_laid,
+     skeletonview_problems_press, EMBED_NULL, skeletonview_problems_wheel, EMBED_NULL, skeletonview_problems_draw, 0u,
+     0u},
+    {"skeleton.pane.import-psd", REDDO_SKELETONVIEW_TEXTURE_PARTS, 0, skeletonview_psd_laid, skeletonview_psd_press,
+     EMBED_NULL, EMBED_NULL, EMBED_NULL, skeletonview_psd_draw, 0u, 0u},
 };
 _Static_assert((REDDO_SKELETONVIEW_PREVIEW_PARTS <= REDDO_SKELETONVIEW_PANE_PARTS) &&
                    (REDDO_SKELETONVIEW_WEIGHTS_PARTS <= REDDO_SKELETONVIEW_PANE_PARTS) &&
@@ -258,7 +263,7 @@ void skeletonview_panes_draw(const SkeletonviewCtx *args)
             continue;
         }
         EMBED_CALL(skeletonview_panel_draw, SkeletonviewCtx, .work = work, .rect = parts[0]);
-        const char *const title = s_view_panes[pane].title;
+        const char *const title = command_line_message(s_view_panes[pane].title);
         EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = parts[1], .x = parts[1].x, .text = title,
                    .length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = title, .cap = NAME_MAX_LEN),
                    .color = work->palette->text);

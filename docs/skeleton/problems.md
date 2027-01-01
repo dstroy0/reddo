@@ -27,7 +27,9 @@ viewport, which shows while there is a problem. The list also has these problems
 - The image of an attachment is not in the folder of Images.
 - The sound of an event is not in the folder of Audio.
 - Limit scanning leaves files of one of these folders out.
-- A PSD file of the skeleton is not at its path. The node Images has a warning icon too.
+- The PSD file is not at its path. The node Images has a warning icon too.
+
+With nothing wrong the pane says `No problems found.`
 
 A press on a problem selects its record, and makes the skin of an attachment active where the tree does not show it. In
 animate mode a press on a problem of a folder does nothing.

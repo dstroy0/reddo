@@ -460,11 +460,12 @@ unsigned int skeleton_step_constraint_pasted_called(const SkeletonStepCfg *args)
         }
     }
     args->owns->picked->constraint_picked = picked;
-    skeleton_call_toasted(&(SkeletonCallCfg){
-        .state = args->state,
-        .owns = args->owns,
-        .toast =
-            &(ReddoSkeletonToast){.action = "Paste", .things = {"Constraints", EMBED_NULL}, .counts = {takes, 0u}}});
+    skeleton_call_toasted(
+        &(SkeletonCallCfg){.state = args->state,
+                           .owns = args->owns,
+                           .toast = &(ReddoSkeletonToast){.action = "skeleton.toast.paste",
+                                                          .things = {"skeleton.toast.constraints", EMBED_NULL},
+                                                          .counts = {takes, 0u}}});
     if (!setup && written)
     {
         // each change then takes its key in one step of undo

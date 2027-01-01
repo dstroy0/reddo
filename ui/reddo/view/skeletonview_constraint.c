@@ -9,6 +9,8 @@
 // for each of them
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 // the property of a row comes first among its parts, and its label, which takes no press, comes last
 #define CONSTRAINT_MAIN 0u
 #define CONSTRAINT_LABEL 7u
@@ -18,7 +20,7 @@ _Static_assert(((REDDO_SKELETONVIEW_CONSTRAINT_CHOICE + REDDO_SKELETON_CONSTRAIN
 // the lines that stay free of the rows: the name of the constraint, and one line of words under them
 #define CONSTRAINT_FREE 2
 
-static const char s_constraint_global[] = "Global";
+static const char s_constraint_global[] = "skeleton.constraint.global";
 // the first line on show, as the wheel moved it
 static int s_constraint_top;
 
@@ -86,7 +88,8 @@ static int constraint_words_laid(const SkeletonviewCtx *args)
     }
     for (unsigned int word = 0u; word < count; word += 1u)
     {
-        const char *const text = chooses ? row->words[word] : row->label;
+        const char *const text = (chooses && (row->words[word] != EMBED_NULL)) ? command_line_message(row->words[word])
+                                                                               : (chooses ? EMBED_NULL : row->label);
         if (text != EMBED_NULL)
         {
             const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = args->work, .text = text);
@@ -126,8 +129,8 @@ static int constraint_property_laid(const SkeletonviewCtx *args)
     }
     if (row->global != 0u)
     {
-        const int width =
-            EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_constraint_global);
+        const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                     .text = command_line_message(s_constraint_global));
         parts[REDDO_SKELETONVIEW_CONSTRAINT_GLOBAL] = (Rect){right - width, line.y, width, line.height};
         right -= width + gap;
     }
@@ -349,7 +352,8 @@ void skeletonview_constraint_draw(const SkeletonviewCtx *args)
             {
                 // the word of the mode on show is lit
                 EMBED_CALL(constraint_word_draw, SkeletonviewCtx, .work = work, .shown = args->shown, .at = at,
-                           .rect = parts[REDDO_SKELETONVIEW_CONSTRAINT_CHOICE + word], .text = row->words[word],
+                           .rect = parts[REDDO_SKELETONVIEW_CONSTRAINT_CHOICE + word],
+                           .text = command_line_message(row->words[word]),
                            .lit = (unsigned long long)(row->lit == word));
             }
         }
@@ -405,7 +409,8 @@ void skeletonview_constraint_draw(const SkeletonviewCtx *args)
                                                               ? skeletonview_word_draw
                                                               : skeletonview_word_locked_draw;
             EMBED_CALL(word, SkeletonviewCtx, .work = work, .rect = parts[REDDO_SKELETONVIEW_CONSTRAINT_GLOBAL],
-                       .text = s_constraint_global, .lit = (unsigned long long)(row->global == 2u));
+                       .text = command_line_message(s_constraint_global),
+                       .lit = (unsigned long long)(row->global == 2u));
         }
         if (row->state != REDDO_SKELETON_EDITOR_KEY_OFF)
         {

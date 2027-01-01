@@ -7,12 +7,23 @@
 // the menu closes it, and the press then goes on
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
 #include "window/input_event.h"
 
 // the words of the menu, the types in the order of REDDO_SKELETON_TREE_FILTER_*
 static const char *const s_filter_words[REDDO_SKELETONVIEW_TREE_FILTER_WORDS] = {
-    "Bones", "Slots", "Skin placeholders",   "Region", "Mesh", "Bounding box", "Clipping",
-    "Path",  "Point", "Text search filters", "Filter", "Reset"};
+    "skeleton.tree-filter.bones",
+    "skeleton.tree-filter.slots",
+    "skeleton.tree-filter.skin-placeholders",
+    "skeleton.tree-filter.region",
+    "skeleton.tree-filter.mesh",
+    "skeleton.tree-filter.bounding-box",
+    "skeleton.tree-filter.clipping",
+    "skeleton.tree-filter.path",
+    "skeleton.tree-filter.point",
+    "skeleton.tree-filter.text-search-filters",
+    "skeleton.tree-filter.filter",
+    "skeleton.tree-filter.reset"};
 // the places of the last three words
 #define TREE_FILTER_SEARCH REDDO_SKELETON_TREE_FILTERS
 #define TREE_FILTER_TURN (REDDO_SKELETON_TREE_FILTERS + 1u)
@@ -30,8 +41,8 @@ void skeletonview_tree_filter_laid(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_TREE_FILTER_WORDS; at += 1u)
     {
         laid->tree_filters[at] = (Rect){0, 0, 0, 0};
-        const int width =
-            EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_filter_words[at]);
+        const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                     .text = command_line_message(s_filter_words[at]));
         widest = (width > widest) ? width : widest;
     }
     const Rect tree = laid->tree;
@@ -148,6 +159,6 @@ void skeletonview_tree_filter_draw(const SkeletonviewCtx *args)
                            ((at == TREE_FILTER_TURN) && shown->tree_filtering);
         const int lit = (at < REDDO_SKELETON_TREE_FILTERS) ? (((shown->tree_filter >> at) & 1u) != 0u) : turned;
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = args->laid->tree_filters[at],
-                   .text = s_filter_words[at], .lit = lit ? 1ULL : 0ULL);
+                   .text = command_line_message(s_filter_words[at]), .lit = lit ? 1ULL : 0ULL);
     }
 }

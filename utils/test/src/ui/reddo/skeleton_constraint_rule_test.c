@@ -11,6 +11,7 @@
 
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text/messages/messages.h"
 
 void reddo_said(const ReddoCfg *args)
 {
@@ -221,7 +222,7 @@ static void values_checked(void)
                      .text_out = word);
     const char *const *const shown =
         EMBED_CALL(reddo_skeleton_constraint_rule.words, ReddoSkeletonConstraintRuleCfg, .rule = mode);
-    check_that(word_is(word, "percent") && word_is(shown[2], "Percent"),
+    check_that(word_is(word, "percent") && word_is(command_line_message(shown[2]), "Percent"),
                "a mode has a word on show and one in the text");
     const ReddoSkeletonConstraintRule *const spacing = rule_found(&path, "spacing");
     path.values[REDDO2D_PATH_SPACING_MODE] = 0.0;

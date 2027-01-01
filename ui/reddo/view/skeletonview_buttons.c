@@ -15,6 +15,7 @@
 // Adjust follow them, each lit while it is on
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
 #include "window/input_event.h"
 
 // the width of a tool of the toolbar: the square of its icon, with its text label after it where the toolbar shows them
@@ -38,21 +39,21 @@ EMBED_INLINE int skeletonview_toolbar_measured(const SkeletonviewCtx *args)
     const int button = animate ? high : 0;
     laid->posing = (Rect){0, 0,
                           EMBED_CALL(skeletonview_tool_width, SkeletonviewCtx, .work = work, .laid = laid,
-                                     .pixels = high, .text = reddo_skeletonview_pose),
+                                     .pixels = high, .text = command_line_message(reddo_skeletonview_pose)),
                           high};
     laid->creating = (Rect){0, 0,
                             EMBED_CALL(skeletonview_tool_width, SkeletonviewCtx, .work = work, .laid = laid,
-                                       .pixels = high, .text = reddo_skeletonview_create),
+                                       .pixels = high, .text = command_line_message(reddo_skeletonview_create)),
                             high};
     laid->weighing = (Rect){0, 0,
                             EMBED_CALL(skeletonview_tool_width, SkeletonviewCtx, .work = work, .laid = laid,
-                                       .pixels = high, .text = REDDO_SKELETONVIEW_WEIGHTS_WORD),
+                                       .pixels = high, .text = command_line_message(REDDO_SKELETONVIEW_WEIGHTS_WORD)),
                             high};
-    laid->automatic = (Rect){
-        0, 0,
-        animate ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = reddo_skeletonview_auto)
-                : 0,
-        animate ? high : 0};
+    laid->automatic = (Rect){0, 0,
+                             animate ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                                  .text = command_line_message(reddo_skeletonview_auto))
+                                     : 0,
+                             animate ? high : 0};
     const int column = (laid->creating.width > laid->posing.width) ? laid->creating.width : laid->posing.width;
     // the parts take their widths first, and the number fields then share the rest of the toolbar
     int used = (7 * pad) + column + (2 * gap) + laid->weighing.width + laid->automatic.width;
@@ -60,9 +61,9 @@ EMBED_INLINE int skeletonview_toolbar_measured(const SkeletonviewCtx *args)
     {
         const int tool = at < REDDO_SKELETONVIEW_TOOLS;
         const int width = tool ? EMBED_CALL(skeletonview_tool_width, SkeletonviewCtx, .work = work, .laid = laid,
-                                            .pixels = high, .text = reddo_skeletonview_words[at])
+                                            .pixels = high, .text = command_line_message(reddo_skeletonview_words[at]))
                                : EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                            .text = reddo_skeletonview_words[at]);
+                                            .text = command_line_message(reddo_skeletonview_words[at]));
         laid->words[at] = (Rect){0, 0, width, high};
         used += width + gap + (tool ? button : 0);
     }
@@ -165,20 +166,20 @@ void skeletonview_rows_laid(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_COMPENSATE_WORDS; at += 1u)
     {
         const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                     .text = reddo_skeletonview_compensate[at]);
+                                     .text = command_line_message(reddo_skeletonview_compensate[at]));
         laid->compensating[at] = (Rect){under, axes.y + axes.height + gap, width, high};
         under += width + gap;
     }
     // a region changes in setup mode alone, and so Pixels stands there alone
-    const int snapping =
-        animate ? 0
-                : EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = reddo_skeletonview_pixels);
+    const int snapping = animate ? 0
+                                 : EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                              .text = command_line_message(reddo_skeletonview_pixels));
     laid->pixels = (Rect){under, axes.y + axes.height + gap, snapping, animate ? 0 : high};
     x = laid->viewport.x + pad;
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_MODES; at += 1u)
     {
-        const int width =
-            EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = reddo_skeletonview_modes[at]);
+        const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                     .text = command_line_message(reddo_skeletonview_modes[at]));
         laid->modes[at] = (Rect){x, laid->viewport.y + gap, width, high};
         x += width;
     }
@@ -199,7 +200,7 @@ void skeletonview_rows_laid(const SkeletonviewCtx *args)
     for (unsigned int at = REDDO_SKELETONVIEW_TABS; at > 0u; at -= 1u)
     {
         const int width = (side != 0) ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                                   .text = reddo_skeletonview_tabs[at - 1u])
+                                                   .text = command_line_message(reddo_skeletonview_tabs[at - 1u]))
                                       : 0;
         x -= width;
         laid->tabs[at - 1u] = (Rect){x, laid->sheet.y + gap, width, side};
@@ -208,7 +209,7 @@ void skeletonview_rows_laid(const SkeletonviewCtx *args)
     for (unsigned int at = REDDO_SKELETONVIEW_PLOT_WORDS; at > 0u; at -= 1u)
     {
         const int width = graph ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                             .text = reddo_skeletonview_plot_words[at - 1u])
+                                             .text = command_line_message(reddo_skeletonview_plot_words[at - 1u]))
                                 : 0;
         x -= width;
         laid->plotting[at - 1u] = (Rect){x, laid->sheet.y + gap, width, graph ? side : 0};
@@ -243,7 +244,7 @@ void skeletonview_strip_laid(const SkeletonviewCtx *args)
         for (unsigned int at = 0u; at < groups[group].count; at += 1u)
         {
             const int width = footed ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                                  .text = groups[group].words[at])
+                                                  .text = command_line_message(groups[group].words[at]))
                                      : 0;
             groups[group].rects[at] = (Rect){x, laid->foot.y + gap, width, footed ? high : 0};
             x += width;
@@ -255,7 +256,7 @@ void skeletonview_strip_laid(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; footed && (at < REDDO_SKELETONVIEW_FAVOR_WORDS); at += 1u)
     {
         const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                     .text = reddo_skeletonview_favor_words[at]);
+                                     .text = command_line_message(reddo_skeletonview_favor_words[at]));
         widest = (width > widest) ? width : widest;
     }
     const int slider = footed ? EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work,
@@ -282,17 +283,18 @@ void skeletonview_strip_laid(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_LOCK_WORDS; at += 1u)
     {
         const int width = (lock > 0) ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                                  .text = reddo_skeletonview_lock_words[at])
+                                                  .text = command_line_message(reddo_skeletonview_lock_words[at]))
                                      : 0;
         laid->locking[at + 1u] = (Rect){place, last.y, width, lock};
         place += width;
     }
     // Current follows the lock in the bar of the Dopesheet alone, and the frame on show follows it
     const int sheet = (side > 0) && (args->shown->tab == REDDO_SKELETON_EDITOR_DOPESHEET);
-    laid->current =
-        (Rect){place + (2 * pad), last.y,
-               sheet ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = "Current") : 0,
-               sheet ? side : 0};
+    laid->current = (Rect){place + (2 * pad), last.y,
+                           sheet ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                              .text = command_line_message("skeleton.foot.current"))
+                                 : 0,
+                           sheet ? side : 0};
     // The frame field follows Current, or the lock in the Graph. Loop Start and End follow it in the Dopesheet, each
     // with its box
     const int digits = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = "00000");
@@ -302,7 +304,7 @@ void skeletonview_strip_laid(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_LOOP_WORDS; at += 1u)
     {
         const int width = sheet ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                             .text = reddo_skeletonview_loop_words[at])
+                                             .text = command_line_message(reddo_skeletonview_loop_words[at]))
                                 : 0;
         laid->looping[at] = (Rect){field, last.y, width, sheet ? side : 0};
         laid->fields[REDDO_SKELETON_FIELD_START + at] =
@@ -315,7 +317,7 @@ void skeletonview_strip_laid(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_CLIP_WORDS; at += 1u)
     {
         const int width = sheet_footed ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                                    .text = reddo_skeletonview_clip_words[at])
+                                                    .text = command_line_message(reddo_skeletonview_clip_words[at]))
                                        : 0;
         laid->clipping[at] = (Rect){place, laid->foot.y + gap, width, sheet_footed ? high : 0};
         place += width;
@@ -324,7 +326,7 @@ void skeletonview_strip_laid(const SkeletonviewCtx *args)
     for (unsigned int at = 0u; at < REDDO_SKELETONVIEW_SHIFT_WORDS; at += 1u)
     {
         const int width = sheet_footed ? EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                                    .text = reddo_skeletonview_shift_words[at])
+                                                    .text = command_line_message(reddo_skeletonview_shift_words[at]))
                                        : 0;
         laid->shifting[at] = (Rect){place, laid->foot.y + gap, width, sheet_footed ? high : 0};
         place += width;

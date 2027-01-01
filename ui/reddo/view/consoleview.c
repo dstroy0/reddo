@@ -8,12 +8,15 @@
 #include "gameview.h"
 #include "gameview_inspector.h"
 #include "projectview.h"
+#include "text/messages/messages.h"
 
 // the width of the count of a row and of Clear, in unscaled pixels
 #define CONSOLEVIEW_COUNT 48
 #define CONSOLEVIEW_CLEAR 56
+// the bytes of the word of the button at most
+#define CONSOLEVIEW_WORD_BYTES 64u
 
-static const char s_clear[] = "Clear";
+static const char s_clear[] = "reddo.console.clear";
 
 // The rows under the last row on show, as the wheel moved them. At 0 a new row comes on show
 static unsigned int s_under;
@@ -95,8 +98,10 @@ void reddo_consoleview_draw(const WorkCfg *args, const ReddoViewPanels *laid)
     {
         return;
     }
-    gameview_text_draw(args, consoleview_clear(args, laid), s_clear, EMBED_SIZEOF(s_clear) - 1u, args->palette->text_2,
-                       laid->head[REDDO_PANEL_FOOT]);
+    gameview_text_draw(
+        args, consoleview_clear(args, laid), command_line_message(s_clear),
+        EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = command_line_message(s_clear), .cap = CONSOLEVIEW_WORD_BYTES),
+        args->palette->text_2, laid->head[REDDO_PANEL_FOOT]);
     const int height = gameview_row_height(args);
     Rect line = {inside.rect.x, inside.rect.y, inside.rect.width, height};
     const ReddoConsoleRow *row = EMBED_NULL;

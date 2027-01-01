@@ -9,6 +9,8 @@
 #include "../skeleton/skeleton_key_type.h"
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 // the numbers of a line stand at the parts of its row round the two nodes
 #define GRID_NODE_FROM 2u
 #define GRID_NODE_TO 3u
@@ -267,7 +269,7 @@ void skeletonview_grid_draw(const SkeletonviewCtx *args)
     const ReddoSkeletonEditorShown *const shown = args->shown;
     const ReddoSkeletonConstraintRow *const row = &shown->constraint.row[args->at];
     const Rect *const parts = &args->laid->constraint[args->at * REDDO_SKELETONVIEW_CONSTRAINT_PARTS];
-    static const char *const s_ends[2] = {"Min", "Max"};
+    static const char *const s_ends[2] = {"skeleton.grid.min", "skeleton.grid.max"};
     for (unsigned int part = 0u; part <= (GRID_NODE_TO + 2u); part += 1u)
     {
         const unsigned int number = grid_number(part);
@@ -283,7 +285,7 @@ void skeletonview_grid_draw(const SkeletonviewCtx *args)
         {
             // a number with no wire shows its word, and takes no press
             EMBED_CALL(skeletonview_word_locked_draw, SkeletonviewCtx, .work = work, .rect = parts[part],
-                       .text = (held[0] == '\0') ? s_ends[number % 2u] : held);
+                       .text = (held[0] == '\0') ? command_line_message(s_ends[number % 2u]) : held);
             continue;
         }
         const int open = shown->field_open && (shown->field == (REDDO_SKELETON_FIELD_GRID + field));

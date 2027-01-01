@@ -10,6 +10,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 #include "skeleton_number.h"
+#include "text/messages/messages.h"
 #include "verba_scribo/verba_linea.h"
 
 // the sets of formats that share their notes
@@ -41,19 +42,20 @@ typedef struct
 } ExportNote;
 
 static const ExportNote s_notes[] = {
-    {EXPORT_IMAGES, EXPORT_AT(smoothing), 11.0, 11.0, "Bicubic"},
-    {EXPORT_IMAGES, EXPORT_AT(pause), 0.0, 3600.0, "seconds"},
-    {EXPORT_IMAGES & ~(EXPORT_WEBP | EXPORT_WEBM), EXPORT_AT(compression), 6.0, 6.0, "Medium (default)"},
-    {EXPORT_IMAGES, EXPORT_AT(compression), 9.0, 9.0, "Maximum (slowest)"},
-    {EXPORT_WEBP | EXPORT_WEBM, EXPORT_AT(compression), 4.0, 4.0, "Medium (default)"},
-    {EXPORT_WEBP | EXPORT_WEBM, EXPORT_AT(compression), 6.0, 6.0, "Maximum (slowest)"},
-    {EXPORT_BIT(REDDO2D_FORMAT_GIF), EXPORT_AT(quality), 8.0, 8.0, "High (default)"},
-    {EXPORT_IMAGES & ~EXPORT_BIT(REDDO2D_FORMAT_GIF), EXPORT_AT(quality), 65.0, 70.0, "Medium"},
+    {EXPORT_IMAGES, EXPORT_AT(smoothing), 11.0, 11.0, "skeleton.export-note.bicubic"},
+    {EXPORT_IMAGES, EXPORT_AT(pause), 0.0, 3600.0, "skeleton.export-note.seconds"},
+    {EXPORT_IMAGES & ~(EXPORT_WEBP | EXPORT_WEBM), EXPORT_AT(compression), 6.0, 6.0,
+     "skeleton.export-note.medium-default"},
+    {EXPORT_IMAGES, EXPORT_AT(compression), 9.0, 9.0, "skeleton.export-note.maximum-slowest"},
+    {EXPORT_WEBP | EXPORT_WEBM, EXPORT_AT(compression), 4.0, 4.0, "skeleton.export-note.medium-default"},
+    {EXPORT_WEBP | EXPORT_WEBM, EXPORT_AT(compression), 6.0, 6.0, "skeleton.export-note.maximum-slowest"},
+    {EXPORT_BIT(REDDO2D_FORMAT_GIF), EXPORT_AT(quality), 8.0, 8.0, "skeleton.export-note.high-default"},
+    {EXPORT_IMAGES & ~EXPORT_BIT(REDDO2D_FORMAT_GIF), EXPORT_AT(quality), 65.0, 70.0, "skeleton.export-note.medium"},
     {EXPORT_BIT(REDDO2D_FORMAT_PSD), EXPORT_AT(encoding), REDDO2D_ENCODING_RLE, REDDO2D_ENCODING_RLE,
-     "Fast, small (default)"},
-    {EXPORT_VIDEO, EXPORT_AT(audio), 0.0, 1.0, "PCM, 44.1 kHz, 16-bit, stereo"},
-    {EXPORT_BIT(REDDO2D_FORMAT_WEBM), EXPORT_AT(audio), 0.0, 1.0, "Vorbis, 44.1 kHz, stereo"},
-    {EXPORT_BIT(REDDO2D_FORMAT_MP4), EXPORT_AT(audio), 0.0, 1.0, "FLAC, 44.1 kHz, 16-bit, stereo"},
+     "skeleton.export-note.fast-small-default"},
+    {EXPORT_VIDEO, EXPORT_AT(audio), 0.0, 1.0, "skeleton.export-note.pcm-44-1-khz-16-bit-stereo"},
+    {EXPORT_BIT(REDDO2D_FORMAT_WEBM), EXPORT_AT(audio), 0.0, 1.0, "skeleton.export-note.vorbis-44-1-khz-stereo"},
+    {EXPORT_BIT(REDDO2D_FORMAT_MP4), EXPORT_AT(audio), 0.0, 1.0, "skeleton.export-note.flac-44-1-khz-16-bit-stereo"},
 };
 #define EXPORT_NOTES ((unsigned int)(EMBED_SIZEOF(s_notes) / EMBED_SIZEOF(s_notes[0])))
 // the least Smoothing and the most one that have a linear filter, and the percent of each step
@@ -63,8 +65,12 @@ static const ExportNote s_notes[] = {
 // the digits of the seconds of a frame
 #define EXPORT_SECONDS_DIGITS 3u
 
-static const char *const s_formats[REDDO2D_FORMATS] = {"JSON", "Binary", "GIF", "PNG", "APNG", "WEBP", "AWEBP",
-                                                       "PSD",  "JPEG",   "AVI", "MOV", "WEBM", "MP4",  "HTML"};
+static const char *const s_formats[REDDO2D_FORMATS] = {
+    "skeleton.export-format.json",  "skeleton.export-format.binary", "skeleton.export-format.gif",
+    "skeleton.export-format.png",   "skeleton.export-format.apng",   "skeleton.export-format.webp",
+    "skeleton.export-format.awebp", "skeleton.export-format.psd",    "skeleton.export-format.jpeg",
+    "skeleton.export-format.avi",   "skeleton.export-format.mov",    "skeleton.export-format.webm",
+    "skeleton.export-format.mp4",   "skeleton.export-format.html"};
 
 // the row `at` of the table or of the texture packer, and the first row for a place past the table
 static const ExportRow *export_row(unsigned int at)
@@ -163,7 +169,7 @@ static void *export_place(Reddo2dExportSettings *settings, const ExportRow *row)
 
 const char *reddo_skeleton_export_format(const ReddoSkeletonExportCfg *args)
 {
-    return (args->format < REDDO2D_FORMATS) ? s_formats[args->format] : EMBED_NULL;
+    return (args->format < REDDO2D_FORMATS) ? command_line_message(s_formats[args->format]) : EMBED_NULL;
 }
 
 unsigned int reddo_skeleton_export_rows(const ReddoSkeletonExportCfg *args)
@@ -189,7 +195,7 @@ unsigned int reddo_skeleton_export_rows(const ReddoSkeletonExportCfg *args)
 
 const char *reddo_skeleton_export_label(const ReddoSkeletonExportCfg *args)
 {
-    return export_row(args->at)->label;
+    return command_line_message(export_row(args->at)->label);
 }
 
 unsigned int reddo_skeleton_export_form(const ReddoSkeletonExportCfg *args)
@@ -208,17 +214,19 @@ int reddo_skeleton_export_checked(const ReddoSkeletonExportCfg *args)
 void reddo_skeleton_export_placed(const ReddoSkeletonExportCfg *args)
 {
     const ExportRow *const row = export_row(args->at);
-    *args->place_out = (ReddoSkeletonExportPlace){.line = row->line,
-                                                  .group = row->group,
-                                                  .spread = row->spread,
-                                                  .foot = row->foot,
-                                                  .derived = row->derived,
-                                                  .names = row->names};
+    *args->place_out =
+        (ReddoSkeletonExportPlace){.line = (row->line != EMBED_NULL) ? command_line_message(row->line) : EMBED_NULL,
+                                   .group = row->group,
+                                   .spread = row->spread,
+                                   .foot = row->foot,
+                                   .derived = row->derived,
+                                   .names = row->names};
 }
 
 const char *reddo_skeleton_export_word(const ReddoSkeletonExportCfg *args)
 {
-    return (args->word < EXPORT_WORDS) ? export_row(args->at)->words[args->word] : EMBED_NULL;
+    const char *const word = (args->word < EXPORT_WORDS) ? export_row(args->at)->words[args->word] : EMBED_NULL;
+    return (word != EMBED_NULL) ? command_line_message(word) : EMBED_NULL;
 }
 
 unsigned int reddo_skeleton_export_chosen(const ReddoSkeletonExportCfg *args)
@@ -312,7 +320,7 @@ void reddo_skeleton_export_text(const ReddoSkeletonExportCfg *args)
     {
         const unsigned int word = export_word(settings, row);
         const char *const text = (word < EXPORT_WORDS) ? row->words[word] : EMBED_NULL;
-        mmgr_line_put(&line, (text != EMBED_NULL) ? text : "");
+        mmgr_line_put(&line, (text != EMBED_NULL) ? command_line_message(text) : "");
     }
     else if (row->form == REDDO_SKELETON_EXPORT_NUMBER)
     {
@@ -335,6 +343,20 @@ void reddo_skeleton_export_text(const ReddoSkeletonExportCfg *args)
         mmgr_line_hex(&line, (color << 8u) | (color >> 24u), 8u);
     }
     (void)mmgr_line_finish(&line);
+}
+
+// the note `id` put on `line`, with the number `number` of `digits` digits at most in it
+static void export_note_put(VerbaLinea *line, const char *id, double number, unsigned int digits)
+{
+    char text[REDDO_SKELETON_FIELD_BYTES];
+    VerbaLinea shown = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_general(&shown, number, digits, 0u, EMBED_FALSE);
+    (void)mmgr_line_finish(&shown);
+    command_line_message_put(&(MessageCfg){.id = id,
+                                           .out = line,
+                                           .names = (const char *const[]){"number"},
+                                           .values = (const char *const[]){text},
+                                           .count = 1u});
 }
 
 void reddo_skeleton_export_note(const ReddoSkeletonExportCfg *args)
@@ -363,17 +385,14 @@ void reddo_skeleton_export_note(const ReddoSkeletonExportCfg *args)
                         (value <= note->most);
         text = own ? note->text : text;
     }
-    mmgr_line_put(&line, text);
+    mmgr_line_put(&line, command_line_message(text));
     if ((row->place == EXPORT_AT(smoothing)) && (value >= EXPORT_LINEAR_LEAST) && (value <= EXPORT_LINEAR_MOST))
     {
-        mmgr_line_put(&line, "Bilinear ");
-        mmgr_line_general(&line, value * EXPORT_LINEAR_STEP, EXPORT_DIGITS, 0u, EMBED_FALSE);
-        mmgr_line_ch(&line, '%');
+        export_note_put(&line, "skeleton.export-note.bilinear", value * EXPORT_LINEAR_STEP, EXPORT_DIGITS);
     }
     if ((row->place == EXPORT_AT(fps)) && (value > 0.0))
     {
-        mmgr_line_general(&line, 1.0 / value, EXPORT_SECONDS_DIGITS, 0u, EMBED_FALSE);
-        mmgr_line_put(&line, " seconds/frame");
+        export_note_put(&line, "skeleton.export-note.seconds-frame", 1.0 / value, EXPORT_SECONDS_DIGITS);
     }
     (void)mmgr_line_finish(&line);
 }

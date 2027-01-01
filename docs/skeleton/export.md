@@ -84,6 +84,8 @@ and the frame follow it.
   translucent pixels.
 - Compression of a PNG goes from 0 to 9, and that of a WebP, a WEBM or an MP4 from 0 to 6. A greater number takes more
   time and gives a smaller file. The compression alone changes no pixel.
+- A line under some settings says what the number means. Compression has `Fast, small (default)`, `Medium (default)` and
+  `Maximum (slowest)`, and Quality has `Medium` and `High (default)`.
 - Lossless keeps each pixel of a WebP. With Lossless off, Quality goes from 0 to 100, and the colors come near those of
   the skeleton. The alpha stays exact. Painted images get much smaller that way. Flat shapes often take fewer bytes with
   Lossless on.

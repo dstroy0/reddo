@@ -14,6 +14,7 @@
 
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text/messages/messages.h"
 #include "verba_scribo/verba_linea.h"
 
 // the options of the panes in the order of their rows, and those of each edit
@@ -194,7 +195,9 @@ static int tree_deleted(const Reddo2dSkeleton *skeleton, ReddoSkeletonTreeEditRe
 // the line of the pane of Delete, with the count of each kind of thing that goes besides the nodes
 static void tree_note_put(const Reddo2dEditTreeGone *gone, ReddoSkeletonTreeEditRead *read)
 {
-    const char *const words[3] = {"Constraints ", "Linked meshes ", "Attachment keys "};
+    static const char *const s_gone[3] = {"skeleton.tree-edit.gone-constraints",
+                                          "skeleton.tree-edit.gone-linked-meshes",
+                                          "skeleton.tree-edit.gone-attachment-keys"};
     const unsigned int counts[3] = {gone->constraints, gone->linked_meshes, gone->attachment_keys};
     VerbaLinea line = {read->note, EMBED_SIZEOF(read->note), 0u, EMBED_NULL, EMBED_NULL, 0u};
     for (unsigned int at = 0u; at < 3u; at += 1u)
@@ -202,10 +205,12 @@ static void tree_note_put(const Reddo2dEditTreeGone *gone, ReddoSkeletonTreeEdit
         if (counts[at] != 0u)
         {
             (void)mmgr_line_put_n(&line, "  ", (line.at != 0u) ? 2u : 0u);
-            (void)mmgr_line_put_n(
-                &line, words[at],
-                EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = words[at], .cap = REDDO_SKELETON_TREE_NOTE));
-            mmgr_line_decimal(&line, counts[at], 1u);
+            const unsigned long long count = counts[at];
+            command_line_message_put(&(MessageCfg){.id = s_gone[at],
+                                                   .out = &line,
+                                                   .number_names = (const char *const[]){"count"},
+                                                   .numbers = &count,
+                                                   .number_count = 1u});
         }
     }
     read->note[line.at] = '\0';

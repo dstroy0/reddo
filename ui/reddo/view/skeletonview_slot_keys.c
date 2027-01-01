@@ -13,21 +13,24 @@
 // them changes nothing
 #include "skeletonview_internal.h"
 
+#include "text/messages/messages.h"
+
 #define SLOT_KEYS_ROWS 2
 // the width of a button of a color, and the side of a square of the clear ground
 #define SLOT_KEYS_COLOR 26
 #define SLOT_KEYS_SQUARE 4
 
-static const char s_slot_separate[] = "Separate";
-static const char s_slot_alpha[] = "Alpha";
-static const char s_slot_tint[] = "Tint Black";
-static const char *const s_slot_rows[SLOT_KEYS_ROWS] = {"Color", "Blending"};
+static const char s_slot_separate[] = "skeleton.slot.separate";
+static const char s_slot_alpha[] = "skeleton.slot.alpha";
+static const char s_slot_tint[] = "skeleton.slot.tint-black";
+static const char *const s_slot_rows[SLOT_KEYS_ROWS] = {"skeleton.slot.color", "skeleton.slot.blending"};
 // the names of the blends as Spine shows them, in the order of their codes
-static const char *const s_slot_blends[REDDO_SKELETON_SLOT_BLENDS] = {"Normal", "Additive", "Multiply", "Screen"};
+static const char *const s_slot_blends[REDDO_SKELETON_SLOT_BLENDS] = {"skeleton.slot.normal", "skeleton.slot.additive",
+                                                                      "skeleton.slot.multiply", "skeleton.slot.screen"};
 
 const char *skeletonview_slot_blend(const SkeletonviewCtx *args)
 {
-    return s_slot_blends[(args->at < REDDO_SKELETON_SLOT_BLENDS) ? args->at : 0u];
+    return command_line_message(s_slot_blends[(args->at < REDDO_SKELETON_SLOT_BLENDS) ? args->at : 0u]);
 }
 
 // the count of the rows, with the row of Separate where it shows
@@ -49,10 +52,12 @@ int skeletonview_slot_keys_height(const SkeletonviewCtx *args)
 // the width of the widest word before a row
 static int slot_keys_column(const WorkCfg *work)
 {
-    int most = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_slot_separate);
+    int most = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                          .text = command_line_message(s_slot_separate));
     for (unsigned int row = 0u; row < SLOT_KEYS_ROWS; row += 1u)
     {
-        const int own = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_slot_rows[row]);
+        const int own = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                   .text = command_line_message(s_slot_rows[row]));
         most = (own > most) ? own : most;
     }
     return most;
@@ -80,7 +85,8 @@ void skeletonview_slot_keys_laid(const SkeletonviewCtx *args)
     int top = laid->inspector.y + bar + gap;
     if (slot->animates)
     {
-        const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_slot_alpha);
+        const int width = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                     .text = command_line_message(s_slot_alpha));
         laid->slot_keys[REDDO_SKELETONVIEW_SLOT_SEPARATE] = (Rect){left, top, width, high};
         top += bar;
     }
@@ -104,14 +110,16 @@ void skeletonview_slot_keys_laid(const SkeletonviewCtx *args)
         }
     }
     // Tint Black keeps its place at the right end, or comes after the last part in a narrow Inspector
-    const int tint = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_slot_tint);
+    const int tint =
+        EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = command_line_message(s_slot_tint));
     const int right = (laid->inspector.x + laid->inspector.width) - pad - tint;
     laid->slot_keys[REDDO_SKELETONVIEW_SLOT_TINT] = (Rect){(right > across) ? right : across, top, tint, high};
     top += bar;
     int blend = 0;
     for (unsigned int at = 0u; at < REDDO_SKELETON_SLOT_BLENDS; at += 1u)
     {
-        const int own = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_slot_blends[at]);
+        const int own = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                   .text = command_line_message(s_slot_blends[at]));
         blend = (own > blend) ? own : blend;
     }
     laid->slot_keys[REDDO_SKELETONVIEW_SLOT_BLEND] = (Rect){left, top, blend, high};
@@ -250,7 +258,8 @@ void skeletonview_slot_keys_draw(const SkeletonviewCtx *args)
         const Rect rect = {laid->inspector.x, top, laid->inspector.width, bar};
         // the row of Separate comes first where it shows
         const int own = row - (rows - SLOT_KEYS_ROWS);
-        const char *const word = (own < 0) ? s_slot_separate : s_slot_rows[own];
+        const char *const word =
+            (own < 0) ? command_line_message(s_slot_separate) : command_line_message(s_slot_rows[own]);
         EMBED_CALL(skeletonview_fill, SkeletonviewCtx, .work = work, .rect = (Rect){rect.x, rect.y, rect.width, 1},
                    .color = palette->line);
         EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = rect, .x = rect.x + pad, .text = word,
@@ -262,8 +271,8 @@ void skeletonview_slot_keys_draw(const SkeletonviewCtx *args)
     {
         // a check is on or off, and so 1 or 0
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work,
-                   .rect = laid->slot_keys[REDDO_SKELETONVIEW_SLOT_SEPARATE], .text = s_slot_alpha,
-                   .lit = (unsigned long long)(slot->separate != 0));
+                   .rect = laid->slot_keys[REDDO_SKELETONVIEW_SLOT_SEPARATE],
+                   .text = command_line_message(s_slot_alpha), .lit = (unsigned long long)(slot->separate != 0));
         EMBED_CALL(skeletonview_key_draw, SkeletonviewCtx, .work = work,
                    .rect = laid->slot_keys[REDDO_SKELETONVIEW_SLOT_KEYING],
                    .at = slot->states[slot->separate ? REDDO_SKELETON_SLOT_ALPHA : REDDO_SKELETON_SLOT_COLOR]);
@@ -294,6 +303,6 @@ void skeletonview_slot_keys_draw(const SkeletonviewCtx *args)
                .text = EMBED_CALL(skeletonview_slot_blend, SkeletonviewCtx, .at = slot->blend),
                .lit = (unsigned long long)(args->shown->picker.pane == REDDO_SKELETON_BONE_PANE_BLEND));
     EMBED_CALL(slot_word_draw, SkeletonviewCtx, .work = work, .shown = args->shown,
-               .rect = laid->slot_keys[REDDO_SKELETONVIEW_SLOT_TINT], .text = s_slot_tint,
+               .rect = laid->slot_keys[REDDO_SKELETONVIEW_SLOT_TINT], .text = command_line_message(s_slot_tint),
                .lit = (unsigned long long)(slot->tinted != 0));
 }

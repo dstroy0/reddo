@@ -8,14 +8,15 @@
 #include "skeletonview_internal.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "text/messages/messages.h"
 
 // the title of the pane, its question, and the words of its buttons
-static const char s_resize_title[] = "Image resize";
-static const char s_resize_question[] = "Scale the texture coordinates to keep the image contents the same size?";
-static const char *const s_resize_words[REDDO_SKELETONVIEW_RESIZE_PARTS] = {"", "Yes", "No"};
+static const char s_resize_title[] = "skeleton.resize.image-resize";
+static const char s_resize_question[] = "skeleton.resize.scale-the-texture-coordinates-to-keep-the-image";
+static const char *const s_resize_words[REDDO_SKELETONVIEW_RESIZE_PARTS] = {"", "skeleton.resize.yes",
+                                                                            "skeleton.resize.no"};
 _Static_assert((REDDO_SKELETONVIEW_RESIZE_YES == 1u) && (REDDO_SKELETONVIEW_RESIZE_PARTS == 3u),
                "skeletonview_resize.c: Yes and No stand after the ground of the pane");
-_Static_assert(EMBED_SIZEOF(s_resize_question) <= SKELETONVIEW_WORD_BYTES, "a word of the view holds the question");
 
 void skeletonview_resize_laid(const SkeletonviewCtx *args)
 {
@@ -34,9 +35,11 @@ void skeletonview_resize_laid(const SkeletonviewCtx *args)
     const int pad = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_PAD);
     const int gap = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_GAP);
     const int high = bar - (2 * gap);
-    const int titled = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_resize_title) +
+    const int titled = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                  .text = command_line_message(s_resize_title)) +
                        EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = name);
-    const int asked = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_resize_question);
+    const int asked = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                 .text = command_line_message(s_resize_question));
     // the rows of the pane are few, and the pane is a few hundred pixels at most
     const int width = ((titled > asked) ? titled : asked) + (2 * pad);
     const int height = (3 * high) + (2 * pad) + gap;
@@ -48,7 +51,7 @@ void skeletonview_resize_laid(const SkeletonviewCtx *args)
     const int y = (top > view.y) ? top : view.y;
     laid->resize_parts[0] = (Rect){x, y, width, height};
     const int side = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
-                                .text = s_resize_words[REDDO_SKELETONVIEW_RESIZE_YES]);
+                                .text = command_line_message(s_resize_words[REDDO_SKELETONVIEW_RESIZE_YES]));
     const int right = x + width - pad - side;
     const int row_y = y + pad + (2 * high) + gap;
     laid->resize_parts[REDDO_SKELETONVIEW_RESIZE_YES] = (Rect){right - gap - side, row_y, side, high};
@@ -127,19 +130,26 @@ void skeletonview_resize_draw(const SkeletonviewCtx *args)
     }
     EMBED_CALL(skeletonview_panel_draw, SkeletonviewCtx, .work = work, .rect = pane);
     const int pad = EMBED_CALL(skeletonview_scaled, SkeletonviewCtx, .work = work, .pixels = REDDO_SKELETONVIEW_PAD);
-    const int named = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work, .text = s_resize_title);
+    const int named = EMBED_CALL(skeletonview_word_width, SkeletonviewCtx, .work = work,
+                                 .text = command_line_message(s_resize_title));
     const int high = laid->resize_parts[REDDO_SKELETONVIEW_RESIZE_YES].height;
     const Rect title = {pane.x + pad, pane.y + pad, pane.width - (2 * pad), high};
     const Rect question = {title.x, title.y + high, title.width, high};
-    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = title, .x = title.x, .text = s_resize_title,
-               .length = EMBED_SIZEOF(s_resize_title) - 1u, .color = palette->text);
+    EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = title, .x = title.x,
+               .text = command_line_message(s_resize_title),
+               .length =
+                   EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = command_line_message(s_resize_title)),
+               .color = palette->text);
     EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = title, .x = title.x + named, .text = name,
                .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx, .text = name), .color = palette->text_2);
     EMBED_CALL(skeletonview_text, SkeletonviewCtx, .work = work, .rect = question, .x = question.x,
-               .text = s_resize_question, .length = EMBED_SIZEOF(s_resize_question) - 1u, .color = palette->text);
+               .text = command_line_message(s_resize_question),
+               .length = EMBED_CALL(skeletonview_word_length, SkeletonviewCtx,
+                                    .text = command_line_message(s_resize_question)),
+               .color = palette->text);
     for (unsigned int at = REDDO_SKELETONVIEW_RESIZE_YES; at < REDDO_SKELETONVIEW_RESIZE_PARTS; at += 1u)
     {
         EMBED_CALL(skeletonview_word_draw, SkeletonviewCtx, .work = work, .rect = laid->resize_parts[at],
-                   .text = s_resize_words[at], .lit = 0ULL);
+                   .text = command_line_message(s_resize_words[at]), .lit = 0ULL);
     }
 }

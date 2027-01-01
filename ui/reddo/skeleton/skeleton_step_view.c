@@ -263,11 +263,12 @@ int skeleton_step_clip_pasted_called(const SkeletonStepCfg *args)
                                                                      .factor = 1.0});
     reddo_skeleton_held.released();
     // the toast counts the keys that went in
-    skeleton_call_toasted(&(SkeletonCallCfg){.state = args->state,
-                                             .owns = args->owns,
-                                             .toast = &(ReddoSkeletonToast){.action = "Paste",
-                                                                            .things = {"Keys", EMBED_NULL},
-                                                                            .counts = {written ? made : 0u, 0u}}});
+    skeleton_call_toasted(
+        &(SkeletonCallCfg){.state = args->state,
+                           .owns = args->owns,
+                           .toast = &(ReddoSkeletonToast){.action = "skeleton.toast.paste",
+                                                          .things = {"skeleton.toast.keys", EMBED_NULL},
+                                                          .counts = {written ? made : 0u, 0u}}});
     return written;
 }
 
@@ -622,7 +623,7 @@ int skeleton_step_transform_pasted_called(const SkeletonStepCfg *args)
         }
         const int world = args->args->axes == REDDO2D_AXES_WORLD;
         skeleton_call_transforms_toasted(
-            &(SkeletonCallCfg){.state = args->state, .owns = args->owns, .action = "Paste"});
+            &(SkeletonCallCfg){.state = args->state, .owns = args->owns, .action = "skeleton.toast.paste"});
         return skeleton_step_vertices_pasted(&(SkeletonStepCfg){
             .state = args->state,
             .owns = args->owns,
@@ -647,8 +648,8 @@ int skeleton_step_transform_pasted_called(const SkeletonStepCfg *args)
         .state = args->state,
         .owns = args->owns,
         .toast =
-            &(ReddoSkeletonToast){.action = "Paste",
-                                  .things = {"Bones", "Attachments"},
+            &(ReddoSkeletonToast){.action = "skeleton.toast.paste",
+                                  .things = {"skeleton.toast.bones", "skeleton.toast.attachments"},
                                   .counts = {args->owns->transforms_set->count, args->owns->transforms_set->items}}});
     const int changed = skeleton_step_bones_changed(&(SkeletonStepCfg){.state = args->state,
                                                                        .owns = args->owns,

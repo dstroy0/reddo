@@ -30,6 +30,7 @@
 #include "skeleton/skeleton_editor_tree.h"
 #include "skeleton/skeleton_number.h"
 #include "skeleton/skeleton_run.h"
+#include "text/messages/messages.h"
 
 // The ends of the names of a binary, of a JSON, of a skeleton and of a record, and the bytes of the first two
 static const char s_binary_end[] = ".skel";
@@ -304,9 +305,12 @@ static unsigned int reddo_import_found(ReddoImport *import)
                        .bytes = REDDO_SPINE_END_BYTES);
             char instead[ERR_MSG_MAX_LEN];
             VerbaLinea line = mmgr_line_over(instead, EMBED_SIZEOF(instead));
-            mmgr_line_put(&line, EMBED_CALL(reddo2d_answer.reason, Reddo2dAnswerCfg, .answer = answer));
-            mmgr_line_put(&line, ", and the import takes ");
-            mmgr_line_put(&line, import->source);
+            const char *const reason = EMBED_CALL(reddo2d_answer.reason, Reddo2dAnswerCfg, .answer = answer);
+            command_line_message_put(&(MessageCfg){.id = "reddo.import-instead",
+                                                   .out = &line,
+                                                   .names = (const char *const[]){"reason", "file"},
+                                                   .values = (const char *const[]){reason, import->source},
+                                                   .count = 2u});
             reddo_import_note_put(binary, "0", 1u, instead, mmgr_line_finish(&line));
             platform_text_cut(&import->notes, 0ULL);
             // the read of a version gave these bytes, and thus they are there
