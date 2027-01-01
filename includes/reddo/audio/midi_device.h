@@ -15,6 +15,7 @@
 // The bytes of one read, and those of an exclusive message at most. A longer one does not arrive
 #define MIDI_READ_BYTES 8192u
 #define MIDI_EXCLUSIVE_BYTES 4096u
+#define MIDI_SOURCE_CHANNELS 16u
 
 // A port of the system: its id, and its name for a person. `gives` is 1 for a port with messages to take, and `takes`
 // is 1 for a port that messages go to
@@ -37,12 +38,27 @@ typedef struct
     embed_u32 length;
 } MidiMessage;
 
+// What a port that gives messages leaves behind where it goes away. `keys` has a bit for each key that is down, and
+// `moved` has one for each channel whose controllers it moved from their rest. `place` is the port. `leaves` is 1 until
+// the program took the messages that lift all that.
+//
+// `senses` is 1 for a port that sends the status fe, its sign of life, and `heard` is the clock at its last message
+typedef struct
+{
+    embed_u32 place;
+    embed_u32 moved;
+    embed_u32 leaves;
+    embed_u32 senses;
+    embed_u64 heard;
+    embed_u64 keys[MIDI_SOURCE_CHANNELS][2];
+} MidiSource;
+
 // The program as a client of the system, all zeros before its open. `read` has the bytes of the last read, `count` of
 // them, and `at` is the next one. `exclusive` has the exclusive message that arrives, in pieces where it is long.
 // `held` is its bytes up to now, and `lost` is 1 for one that is too long.
 //
-// `follows` is 1 from midi_device_followed on, and `wanted` has the id of that call. `ups` counts the messages that
-// lift the keys of a port that went away, which the next takes give
+// `follows` is 1 from midi_device_followed on, and `wanted` has the id of that call. `source` has the ports that gave a
+// message, `sources` of them, and `lifts` counts those that go away
 typedef struct
 {
     int handle;
@@ -53,8 +69,10 @@ typedef struct
     embed_u32 held;
     embed_u32 lost;
     embed_u32 follows;
-    embed_u32 ups;
+    embed_u32 sources;
+    embed_u32 lifts;
     char wanted[MIDI_PORT_BYTES];
+    MidiSource source[MIDI_PORTS];
     embed_u8 exclusive[MIDI_EXCLUSIVE_BYTES];
     _Alignas(8) embed_u8 read[MIDI_READ_BYTES];
 } MidiDevice;
@@ -72,9 +90,11 @@ int midi_device_joined(MidiDevice *device, const char *id, int gives);
 int midi_device_followed(MidiDevice *device, const char *id);
 // the next message that arrived into `message`, with no wait. The answer is 0 where none is there.
 //
-// A port that goes away can leave its keys down. Each channel then gets its pedal and its keys up
+// A port can go away with its keys down. The next takes then lift the keys of that port alone, and they reset the
+// controllers that it moved. A port that sends the status fe goes away with the silence of its cable too
 int midi_device_taken(MidiDevice *device, MidiMessage *message);
-// `message` to each port that takes from `device`. The answer is 0 where the system refuses it
+// `message` to each port that takes from `device`. The status fe is a sign of life, which the other side does not get
+// as a message. The answer is 0 where the system refuses it
 int midi_device_given(MidiDevice *device, const MidiMessage *message);
 void midi_device_closed(MidiDevice *device);
 

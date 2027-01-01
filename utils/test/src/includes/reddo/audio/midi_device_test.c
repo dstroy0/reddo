@@ -92,40 +92,94 @@ static void exclusive_checked(void)
                "an exclusive message that is too long is a refusal");
 }
 
-// s_to follows the port `wanted`, which is not there yet. A device that opens then gives its messages
+static MidiDevice s_other;
+
+static int given(MidiDevice *device, embed_u32 status, embed_u32 first, embed_u32 second)
+{
+    const MidiMessage message = {.status = (embed_u8)status, .first = (embed_u8)first, .second = (embed_u8)second};
+    return midi_device_given(device, &message);
+}
+
+// whether the next message at s_to is this one
+static int comes(embed_u32 status, embed_u32 first)
+{
+    MidiMessage message = {0};
+    return arrived(&message) && (message.status == status) && (message.first == first);
+}
+
+static int none_comes(void)
+{
+    MidiMessage message = {0};
+    return !midi_device_taken(&s_to, &message);
+}
+
+// s_to follows the port `wanted`, which is not there yet. A device that opens then gives its messages. It goes away and
+// comes back many times, as with a plug that is loose, and another keyboard holds its keys all the time
 static int comes_later(const char *wanted)
 {
-    static MidiPort s_own[MIDI_PORTS];
-    MidiMessage message = {0};
     int right = midi_device_opened(&s_to);
-    if (wanted != EMBED_NULL)
+    // with no name, each port of the system joins, and a system can have some
+    right = right && (!midi_device_followed(&s_to, wanted) || (wanted[0] == '\0'));
+    right = right && midi_device_opened(&s_other) && none_comes() && given(&s_other, 0x93u, 60u, 9u) &&
+            given(&s_other, 0xb3u, 64u, 127u) && comes(0x93u, 60u) && comes(0xb3u, 64u);
+    for (embed_u32 at = 0u; right && (at < 40u); at += 1u)
     {
-        right = right && !midi_device_followed(&s_to, wanted);
+        const embed_u32 key = (at * 29u) & 127u;
+        right = midi_device_opened(&s_from) && none_comes() && given(&s_from, 0x93u, key, 100u) &&
+                given(&s_from, 0x95u, 5u, 100u) && given(&s_from, 0x95u, 5u, 0u) && given(&s_from, 0xe5u, 0u, 99u) &&
+                comes(0x93u, key) && comes(0x95u, 5u) && comes(0x95u, 5u) && comes(0xe5u, 0u);
+        midi_device_closed(&s_from);
+        // its one key that is down goes up, and its bend goes back. The other keyboard keeps its key and its pedal
+        right = right && comes(0x83u, key) && comes(0xb5u, 121u) && none_comes();
     }
-    else
+    midi_device_closed(&s_other);
+    right = right && comes(0x83u, 60u) && comes(0xb3u, 121u) && none_comes();
+    midi_device_closed(&s_to);
+    return right;
+}
+
+// A port that sends the status fe and then goes silent loses its keys, as after a cable that came out behind it. One
+// with no such status can be silent for as long as it wants
+static int goes_silent(const char *name)
+{
+    int right = midi_device_opened(&s_to) && !midi_device_followed(&s_to, name) && midi_device_opened(&s_other) &&
+                midi_device_opened(&s_from) && none_comes() && given(&s_other, 0x90u, 50u, 9u) && comes(0x90u, 50u) &&
+                given(&s_from, 0x90u, 70u, 9u) && comes(0x90u, 70u);
+    for (embed_u32 at = 0u; right && (at < 7u); at += 1u)
     {
-        // with no name, each port of the system joins, and a system can have none
-        (void)midi_device_followed(&s_to, "");
+        right = given(&s_from, 0xfeu, 0u, 0u) && none_comes();
+        platform_paused(100u);
     }
-    right = right && midi_device_opened(&s_from) && !midi_device_taken(&s_to, &message);
-    const MidiMessage note = {.status = 0x93u, .first = 60u, .second = 100u};
-    right = right && midi_device_given(&s_from, &note) && arrived(&message) && (message.status == 0x93u);
+    right = right && none_comes();
+    platform_paused(400u);
+    right = right && comes(0x80u, 70u) && none_comes();
+    // the port is still there, and its next message is as before
+    right = right && given(&s_from, 0x90u, 71u, 9u) && comes(0x90u, 71u) && none_comes();
     midi_device_closed(&s_from);
-    embed_u32 pedals = 0u;
-    embed_u32 notes = 0u;
-    for (embed_u32 at = 0u; right && (at < 32u); at += 1u)
+    right = right && comes(0x80u, 71u) && none_comes();
+    midi_device_closed(&s_other);
+    midi_device_closed(&s_to);
+    return right;
+}
+
+// more messages than the system keeps for a program, with the end of a note among them
+static int floods(const char *name)
+{
+    int right = midi_device_opened(&s_to) && !midi_device_followed(&s_to, name) && midi_device_opened(&s_from) &&
+                none_comes() && given(&s_from, 0x90u, 40u, 9u) && comes(0x90u, 40u);
+    for (embed_u32 at = 0u; at < 5000u; at += 1u)
     {
-        right = arrived(&message) && ((message.status & 0xf0u) == 0xb0u) && (message.second == 0u);
-        pedals |= (message.first == 64u) ? (1u << (message.status & 0x0fu)) : 0u;
-        // the notes go up after the pedal
-        right = right && ((message.first == 64u) || ((pedals & (1u << (message.status & 0x0fu))) != 0u));
-        notes |= (message.first == 123u) ? (1u << (message.status & 0x0fu)) : 0u;
+        // the system refuses some of them
+        (void)given(&s_from, 0xb0u, 7u, at & 127u);
     }
-    right = right && (pedals == 0xffffu) && (notes == 0xffffu) && !midi_device_taken(&s_to, &message);
-    // the same keyboard again, as after a plug that came out
-    right = right && midi_device_opened(&s_from) && !midi_device_taken(&s_to, &message) &&
-            midi_device_given(&s_from, &note) && arrived(&message) && (message.status == 0x93u) &&
-            (midi_device_listed(s_own) != 0u);
+    (void)given(&s_from, 0x80u, 40u, 0u);
+    MidiMessage message = {0};
+    embed_u32 ups = 0u;
+    while (right && arrived(&message))
+    {
+        ups += ((message.status == 0x80u) && (message.first == 40u)) ? 1u : 0u;
+    }
+    right = right && (ups == 1u) && given(&s_from, 0x90u, 41u, 9u) && comes(0x90u, 41u);
     midi_device_closed(&s_from);
     midi_device_closed(&s_to);
     return right;
@@ -165,8 +219,9 @@ int program_main(int word_count, char **words)
     midi_device_closed(&s_to);
     check_that((port_of(&s_from, midi_device_listed(s_ports)) == EMBED_NULL) && (s_from.open == 0u),
                "a device that closes is not in the list");
-    check_that(comes_later(EMBED_NULL),
-               "a port that comes later joins, its keys go up as it leaves, and it can come back");
+    check_that(comes_later(""), "a port that comes and goes joins each time, and it lifts its own keys alone");
     check_that((name[0] != '\0') && comes_later(name), "a port of one name joins as it comes");
+    check_that(goes_silent(name), "a port whose sign of life stops lifts its own keys alone");
+    check_that(floods(name), "a flood of messages leaves no key down");
     return check_ended();
 }
