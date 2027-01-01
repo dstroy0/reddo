@@ -27,7 +27,11 @@
 // Then the frames of the file and the largest sample before the sound came down, where 2^23 is the top. `absent` is
 // that of all modules, and `other_port` counts the events of a port past the first.
 //
-// A play has `gaps`, the frames that came too late, and `clipped`, the samples past the top of the output
+// A play has `gaps`, the frames that came too late, and `clipped`, the samples past the top of the output. `empty`
+// counts the times that the output ran out of frames.
+//
+// `load` is the time that the sound took in percent of its length, and `load_most` is that of its slowest part. From
+// 100 on, a part takes longer than its own sound, and the frames ahead of it have to cover that
 typedef struct
 {
     const char *project;
@@ -42,7 +46,10 @@ typedef struct
     embed_u64 absent[2][SYNTH_ABSENT_WORDS];
     embed_u32 other_port;
     embed_u64 gaps;
+    embed_u32 empty;
     embed_u64 clipped;
+    embed_u32 load;
+    embed_u32 load_most;
 } MusicRender;
 
 // the sound of `render` into its WAV file or on the output. The answer is a PROJECT_* or a RENDER_*

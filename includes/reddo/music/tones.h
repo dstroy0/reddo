@@ -72,7 +72,9 @@ typedef struct
 
 // A recording: the place and the length of its folder and of its name in the text of its file. Then its samples, which
 // are there once `tried` is 1 and `answer` is TONES_READ. The samples of all channels lie side by side, in 24 bits. The
-// first and the last frame of its own loop are both 0 where it has none
+// first and the last frame of its own loop are both 0 where it has none.
+//
+// `asked` is 1 for a recording that a live note asked for. `file` has it, and `ticket` is that of its read
 typedef struct
 {
     embed_u32 folder;
@@ -87,6 +89,9 @@ typedef struct
     embed_u32 loop_end;
     embed_atomic_word tried;
     embed_u32 answer;
+    embed_atomic_u32 asked;
+    embed_u32 ticket;
+    void *file;
 } ToneSample;
 
 // An SFZ file, whose zones, recordings and text are in one cell. Its path is in the set. `ahead` is 1 for a file whose
@@ -144,6 +149,9 @@ embed_u32 tones_recording(const char *path, ToneSample *sample);
 // The recording of the zone `zone` of the file `file`, or EMBED_NULL where it does not read. More than one thread can
 // ask for it, and one of them reads it while the others wait
 const ToneSample *tones_sample(ToneSet *set, embed_u32 file, const ToneZone *zone);
+// Whether the recording of `zone` is there or refused to read, and thus tones_sample gives it with no wait. Where it is
+// not, this call puts its read on a ring and returns at once
+int tones_asked(ToneSet *set, embed_u32 file, const ToneZone *zone);
 // The recordings of the file `file` read ahead on a thread of their own, and the wait for all of these of `set`. A note
 // that comes before its recording reads it. One thread at a time asks.
 //

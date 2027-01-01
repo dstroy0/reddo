@@ -2,9 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // synth.c: the voices of the module follow its partials (synth.h). After each message, a partial with a new note gives
 // its voice that note. The note that the voice played before goes to the tail of the partial, where it fades. Thus a
-// note that loses its partial makes no click
+// note that loses its partial makes no click.
+//
+// Each voice is a job of a ring. The call pushes them one after the other, and the workers play them as they come. Each
+// job has buses of its own, and the sum of whole numbers is the same in each order
 #include "synth.h"
 
+#include "../reddo2d/game_files.h"
+#include "base/job_ring/job_workers.h"
 #include "clz/clz.h"
 #include "memoria_operor/memoria_operor.h"
 #include "synth_tables.h"
@@ -123,6 +128,33 @@ static embed_u32 first_partial(const Synth *synth, embed_u32 at)
     return first;
 }
 
+// The recording of the voice of the partial `at`, which begins to play with it. A live note whose recording is not
+// there yet waits for a later call. A voice with no recording gives its partial back
+static void voice_arrived(Synth *synth, embed_u32 at)
+{
+    SynthVoice *const voice = &synth->voice[at];
+    const ToneZone *const zone = voice->waits;
+    if ((zone != EMBED_NULL) && (synth->live != 0u) && !tones_asked(synth->set, voice->file, zone))
+    {
+        return;
+    }
+    const ToneSample *const sample = (zone != EMBED_NULL) ? tones_sample(synth->set, voice->file, zone) : EMBED_NULL;
+    voice->waits = EMBED_NULL;
+    if (sample != EMBED_NULL)
+    {
+        voice->zone = zone;
+        voice->sample = sample;
+        voice->at = (embed_u64)zone->from << 32u;
+        return;
+    }
+    if ((zone != EMBED_NULL) && (synth->unread == EMBED_NULL))
+    {
+        synth->unread = &synth->set->files[voice->file]->samples[zone->sample];
+        synth->unread_file = voice->file;
+    }
+    canvas_partial_ended(&synth->canvas, at);
+}
+
 // the note of the partial `at` into its voice. A note with no zone or no recording gives its partial back
 static void voice_begun(Synth *synth, embed_u32 at)
 {
@@ -136,17 +168,11 @@ static void voice_begun(Synth *synth, embed_u32 at)
                                      ? tones_zone(synth->set, file, partial->key, partial->velocity,
                                                   (first != at) ? 1u : 0u, &synth->turn[file][partial->key])
                                      : EMBED_NULL;
-    const ToneSample *const sample = (zone != EMBED_NULL) ? tones_sample(synth->set, file, zone) : EMBED_NULL;
     SynthVoice *const voice = &synth->voice[at];
     *voice = (SynthVoice){.begun = partial->begun};
     const int own = (file != TONE_NONE) && (synth->set->files[file]->program == page[CANVAS_PROGRAM]);
     synth->absent[drums][page[CANVAS_PROGRAM] / 64u] |= own ? 0ULL : ((1ULL << 63u) >> (page[CANVAS_PROGRAM] % 64u));
-    if ((zone != EMBED_NULL) && (sample == EMBED_NULL) && (synth->unread == EMBED_NULL))
-    {
-        synth->unread = &synth->set->files[file]->samples[zone->sample];
-        synth->unread_file = file;
-    }
-    if (sample == EMBED_NULL)
+    if (zone == EMBED_NULL)
     {
         canvas_partial_ended(&synth->canvas, at);
         return;
@@ -159,9 +185,8 @@ static void voice_begun(Synth *synth, embed_u32 at)
     const embed_i32 apart = ((embed_i32)before - (embed_i32)partial->key) * 100 * SYNTH_CENT;
     // a number that looks like chance, for a drum or a part with a random pan
     const embed_u64 chance = (partial->begun * 0x9e3779b97f4a7c15ULL) >> 57u;
-    voice->zone = zone;
-    voice->sample = sample;
-    voice->at = (embed_u64)zone->from << 32u;
+    voice->waits = zone;
+    voice->file = file;
     voice->part = partial->part;
     voice->key = partial->key;
     voice->velocity = partial->velocity;
@@ -173,6 +198,7 @@ static void voice_begun(Synth *synth, embed_u32 at)
     // the chance has 7 bits
     voice->pan = (embed_i32)chance;
     synth->key[partial->part] = partial->key;
+    voice_arrived(synth, at);
 }
 
 // Each voice in step with its partial. A voice whose partial is free or has another note goes to the tail
@@ -187,6 +213,9 @@ static void voices_followed(Synth *synth)
         if (!own && (voice->zone != EMBED_NULL))
         {
             synth->tail[at] = *voice;
+        }
+        if (!own)
+        {
             *voice = (SynthVoice){0};
         }
         if (plays && !own)
@@ -231,27 +260,135 @@ int synth_sounds(const Synth *synth)
     return sounds;
 }
 
-void synth_played(Synth *synth, embed_i32 *out, embed_u32 count)
+// the places of the ring of the voices as a shift, and the voices of a module at most
+#define VOICES_SHIFT 6u
+#define VOICES_MOST (CANVAS_PARTIALS * 2u)
+// The frames that a job plays at most, and the blocks in them
+#define RUN_FRAMES 512u
+
+typedef embed_i64 VoiceBus[SYNTH_BUSES][SYNTH_SIDES][SYNTH_BLOCK];
+
+// A voice as a job of the ring, with its ticket there. It plays `count` frames onto the blocks at `bus`, which are its
+// own. `fades` is 1 for a voice of a tail. `plays` is 0 from the end of the voice on
+typedef struct
 {
-    embed_u32 done = 0u;
-    while (done < count)
+    const Synth *synth;
+    SynthVoice *voice;
+    VoiceBus *bus;
+    embed_u32 count;
+    embed_u32 ticket;
+    int fades;
+    int plays;
+} VoiceJob;
+
+static int voice_job(void *job)
+{
+    VoiceJob *const one = (VoiceJob *)job;
+    for (embed_u32 done = 0u; done < one->count; done += SYNTH_BLOCK)
     {
-        const embed_u32 left = count - done;
-        const embed_u32 run = (left < SYNTH_BLOCK) ? left : SYNTH_BLOCK;
-        EMBED_CALL(memor.set, MemoriaCfg, .dst = synth->bus, .val = 0, .bytes = EMBED_SIZEOF(synth->bus));
-        for (embed_u32 at = 0u; at < CANVAS_PARTIALS; at += 1u)
+        const embed_u32 left = one->count - done;
+        VoiceBus *const bus = &one->bus[done / SYNTH_BLOCK];
+        EMBED_CALL(memor.set, MemoriaCfg, .dst = bus, .val = 0, .bytes = EMBED_SIZEOF(*bus));
+        one->plays = one->plays && synth_voice_played(one->synth, one->voice, *bus,
+                                                      (left < SYNTH_BLOCK) ? left : SYNTH_BLOCK, one->fades);
+    }
+    return 1;
+}
+
+static EmbedTicketRingSlot s_slots[1u << VOICES_SHIFT];
+static JobWorkers s_voices = JOB_WORKERS_INIT(voice_job, s_slots, VOICES_SHIFT);
+
+// The voices of `synth` that sound, each as a job for `count` frames, into `jobs`. The answer is their count
+static embed_u32 jobs_made(Synth *synth, embed_u32 count, VoiceJob *jobs)
+{
+    embed_u32 made = 0u;
+    for (embed_u32 at = 0u; at < VOICES_MOST; at += 1u)
+    {
+        const int fades = (at & 1u) != 0u;
+        SynthVoice *const voice = fades ? &synth->tail[at >> 1u] : &synth->voice[at >> 1u];
+        if (voice->zone != EMBED_NULL)
         {
-            SynthVoice *const voice = &synth->voice[at];
-            SynthVoice *const tail = &synth->tail[at];
-            if ((voice->zone != EMBED_NULL) && !synth_voice_played(synth, voice, run, 0))
-            {
-                *voice = (SynthVoice){0};
-                canvas_partial_ended(&synth->canvas, at);
-            }
-            if ((tail->zone != EMBED_NULL) && !synth_voice_played(synth, tail, run, 1))
-            {
-                *tail = (SynthVoice){0};
-            }
+            jobs[made] = (VoiceJob){.synth = synth, .voice = voice, .count = count, .fades = fades, .plays = 1};
+            made += 1u;
+        }
+    }
+    return made;
+}
+
+// The `made` jobs at `jobs` pushed and then waited for, each on the `blocks` blocks of its own at `bus`
+static void jobs_played(VoiceJob *jobs, embed_u32 made, VoiceBus *bus, embed_u32 blocks)
+{
+    for (embed_u32 at = 0u; at < made; at += 1u)
+    {
+        jobs[at].bus = bus + ((embed_u64)at * blocks);
+        jobs[at].ticket = job_workers_push(&s_voices, &jobs[at]);
+    }
+    for (embed_u32 at = 0u; at < made; at += 1u)
+    {
+        job_workers_waited(&s_voices, jobs[at].ticket);
+    }
+}
+
+// the block `block` of each job onto the buses of `synth`
+static void blocks_added(Synth *synth, const VoiceJob *jobs, embed_u32 made, embed_u32 block)
+{
+    // the buses lie side by side
+    embed_i64 *const sum = &synth->bus[0][0][0];
+    for (embed_u32 at = 0u; at < made; at += 1u)
+    {
+        const embed_i64 *const from = &jobs[at].bus[block][0][0][0];
+        for (embed_u32 one = 0u; one < (EMBED_SIZEOF(VoiceBus) / EMBED_SIZEOF(embed_i64)); one += 1u)
+        {
+            sum[one] += from[one];
+        }
+    }
+}
+
+// the voices that came to their end, given back
+static void voices_ended(Synth *synth, const VoiceJob *jobs, embed_u32 made)
+{
+    for (embed_u32 at = 0u; at < made; at += 1u)
+    {
+        if (jobs[at].plays)
+        {
+            continue;
+        }
+        *jobs[at].voice = (SynthVoice){0};
+        if (!jobs[at].fades)
+        {
+            // the voices lie in one table, in the order of their partials
+            canvas_partial_ended(&synth->canvas, (embed_u32)(jobs[at].voice - synth->voice));
+        }
+    }
+}
+
+// the next `count` frames, RUN_FRAMES at most, as synth_played gives them
+static void run_played(Synth *synth, embed_i32 *out, embed_u32 count)
+{
+    VoiceJob jobs[VOICES_MOST];
+    const embed_u32 made = jobs_made(synth, count, jobs);
+    const embed_u32 blocks = (count + SYNTH_BLOCK - 1u) / SYNTH_BLOCK;
+    const int shared = (made > 1u) && (synth->workers > 1u) && (job_workers_started(&s_voices, synth->workers) != 0u);
+    // the blocks of all voices are for this call alone. With no cell for them, the voices play here
+    VoiceBus *const bus = shared ? (VoiceBus *)g_platform_guard->temporary_buf_alloc(
+                                       (embed_word)made * blocks * EMBED_SIZEOF(VoiceBus), g_game_owner)
+                                 : EMBED_NULL;
+    if (bus != EMBED_NULL)
+    {
+        jobs_played(jobs, made, bus, blocks);
+    }
+    for (embed_u32 done = 0u; done < count; done += SYNTH_BLOCK)
+    {
+        const embed_u32 run = ((count - done) < SYNTH_BLOCK) ? (count - done) : SYNTH_BLOCK;
+        EMBED_CALL(memor.set, MemoriaCfg, .dst = synth->bus, .val = 0, .bytes = EMBED_SIZEOF(synth->bus));
+        if (bus != EMBED_NULL)
+        {
+            blocks_added(synth, jobs, made, done / SYNTH_BLOCK);
+        }
+        for (embed_u32 at = 0u; (bus == EMBED_NULL) && (at < made); at += 1u)
+        {
+            VoiceJob *const one = &jobs[at];
+            one->plays = one->plays && synth_voice_played(synth, one->voice, synth->bus, run, one->fades);
         }
         synth_effects_played(synth, run);
         for (embed_u32 at = 0u; at < run; at += 1u)
@@ -260,6 +397,26 @@ void synth_played(Synth *synth, embed_i32 *out, embed_u32 count)
             out[(done + at) * 2u] = (embed_i32)synth->bus[SYNTH_BUS_OUT][0][at];
             out[((done + at) * 2u) + 1u] = (embed_i32)synth->bus[SYNTH_BUS_OUT][1][at];
         }
-        done += run;
+    }
+    voices_ended(synth, jobs, made);
+    if (bus != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(bus, g_game_owner);
+    }
+}
+
+void synth_played(Synth *synth, embed_i32 *out, embed_u32 count)
+{
+    for (embed_u32 at = 0u; at < CANVAS_PARTIALS; at += 1u)
+    {
+        if (synth->voice[at].waits != EMBED_NULL)
+        {
+            voice_arrived(synth, at);
+        }
+    }
+    for (embed_u32 done = 0u; done < count; done += RUN_FRAMES)
+    {
+        const embed_u32 left = count - done;
+        run_played(synth, out + ((embed_u64)done * 2ULL), (left < RUN_FRAMES) ? left : RUN_FRAMES);
     }
 }

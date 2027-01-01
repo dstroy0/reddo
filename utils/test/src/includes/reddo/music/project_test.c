@@ -188,6 +188,8 @@ static void live_checked(void)
         const MidiMessage message = {
             .status = s_messages[at][0], .first = s_messages[at][1], .second = s_messages[at][2]};
         project_message(&s_project, &message);
+        // a note of a live instrument waits for its recording, and the one of a song does not
+        project_arrived(&s_project);
     }
     right = right && played(s_out, 0u) && same();
     embed_i32 loud = 0;

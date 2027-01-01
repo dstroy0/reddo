@@ -7,13 +7,15 @@
 #define LINUX_SOUND_SERVER_H
 #include "audio_device.h"
 
-// A stream on a server: its socket, the channel that its frames go to, and the bytes that the server waits for. A wait
+// A stream on a server: its socket, the channel that its frames go to, and the bytes that the server waits for. `empty`
+// counts the times that the server had no frame of the stream to play. A wait
 // on the socket ends where the word `stopped` is not 0
 typedef struct
 {
     int socket;
     embed_u32 channel;
     embed_u32 wanted;
+    embed_u32 empty;
     const embed_atomic_u32 *stopped;
 } SoundServer;
 

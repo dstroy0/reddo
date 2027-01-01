@@ -27,7 +27,8 @@ typedef struct AudioDeviceCfg AudioDeviceCfg;
 #define AUDIO_WIDE_BITS 32u
 
 // A source of a device: `count` frames of AUDIO_CHANNELS into `out`, with samples of `bits` bits, AUDIO_BITS or
-// AUDIO_WIDE_BITS. The thread of the device calls it, and thus it does not wait and it asks for no memory
+// AUDIO_WIDE_BITS. The thread of the device calls it, and the output has less than its buffer until
+// the answer
 typedef void (*AudioSource)(void *context, void *out, unsigned int count, unsigned int bits);
 
 // The outputs of a list at most, and the bytes of the id and of the name of one, each with its terminator
@@ -50,7 +51,9 @@ typedef struct
 // gave to the output, and the count wraps at 32 bits. An open sets both to 0.
 //
 // `id` is the id of the output that the open names, empty for the default one. `frames` is the wish of the open for the
-// buffer of the output. `bits` is the bits of a sample that the output takes
+// buffer of the output. `bits` is the bits of a sample that the output takes.
+//
+// `empty` counts the times that the output had no frame to play, where the system tells of them
 typedef struct
 {
     AudioMixer *mixer;
@@ -60,6 +63,7 @@ typedef struct
     embed_atomic_u32 stopped;
     embed_atomic_u32 playing;
     embed_atomic_u32 given;
+    embed_atomic_u32 empty;
     void *output;
     unsigned int open;
     unsigned int frames;
@@ -101,6 +105,7 @@ EMBED_INLINE void audio_device_named(const AudioDeviceCfg *args)
     args->device->context = args->context;
     args->device->frames = args->frames;
     args->device->bits = AUDIO_BITS;
+    (void)EMBED_ATOMIC_EXCHANGE_32(&args->device->empty, 0u);
     args->device->id[0] = '\0';
     if (args->id != EMBED_NULL)
     {

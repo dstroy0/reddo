@@ -5,6 +5,7 @@
 #include "track.h"
 
 #include "memoria_operor/memoria_operor.h"
+#include "platform/platform.h"
 
 // the bytes of a MIDI file at most
 #define SONG_MOST (256ULL << 20u)
@@ -21,6 +22,7 @@ static embed_u32 module_made(MusicTrack *track, ToneSet *set)
         return PROJECT_NO_CELL;
     }
     synth_begun(track->synth, set);
+    track->synth->workers = platform_processors();
     return PROJECT_READ;
 }
 
@@ -83,6 +85,7 @@ embed_u32 track_live(MusicTrack *track, ToneSet *set, embed_u32 channel)
     const embed_u32 made = module_made(track, set);
     if (made == PROJECT_READ)
     {
+        track->synth->live = 1u;
         programs_ahead(track);
     }
     return made;

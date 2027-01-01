@@ -116,6 +116,14 @@ static int ahead_job(void *job);
 static EmbedTicketRingSlot s_ahead_slots[1u << AHEAD_SHIFT];
 static JobWorkers s_ahead = JOB_WORKERS_INIT(ahead_job, s_ahead_slots, AHEAD_SHIFT);
 
+// The worker that reads the recording of a live note. It has a ring of its own, as the files ahead can take long
+#define ASKED_SHIFT 6u
+
+static int asked_job(void *job);
+
+static EmbedTicketRingSlot s_asked_slots[1u << ASKED_SHIFT];
+static JobWorkers s_asked = JOB_WORKERS_INIT(asked_job, s_asked_slots, ASKED_SHIFT);
+
 static const char *word_of(embed_u32 table, embed_u32 code)
 {
     return music_words(table)->words[code];
@@ -751,6 +759,34 @@ const ToneSample *tones_sample(ToneSet *set, embed_u32 file, const ToneZone *zon
     return (sample->answer == TONES_READ) ? sample : EMBED_NULL;
 }
 
+// the read of the ToneSample that a live note asked for
+static int asked_job(void *job)
+{
+    ToneSample *const sample = (ToneSample *)job;
+    ToneFile *const file = (ToneFile *)sample->file;
+    // the recordings of a file lie in one table
+    SampleAsked asked = {file, (embed_u32)(sample - file->samples)};
+    job_ring_run(&s_jobs, sample_filled, &asked);
+    return 1;
+}
+
+int tones_asked(ToneSet *set, embed_u32 file, const ToneZone *zone)
+{
+    ToneSample *const sample = &set->files[file]->samples[zone->sample];
+    embed_u32 before = 0u;
+    if (sample_tried(sample) || (job_workers_started(&s_asked, 1u) == 0u))
+    {
+        return 1;
+    }
+    // one compare-and-swap makes one note the one that pushes the read
+    if (EMBED_ATOMIC_CAS_32(&sample->asked, &before, 1u))
+    {
+        sample->file = set->files[file];
+        sample->ticket = job_workers_push(&s_asked, sample);
+    }
+    return 0;
+}
+
 // the recordings of a ToneFile, one after the other
 static int ahead_job(void *job)
 {
@@ -785,6 +821,14 @@ void tones_arrived(ToneSet *set)
         if (set->files[at]->ahead != 0u)
         {
             job_workers_waited(&s_ahead, set->files[at]->ticket);
+        }
+        for (embed_u32 sample = 0u; sample < set->files[at]->samples_count; sample += 1u)
+        {
+            const ToneSample *const one = &set->files[at]->samples[sample];
+            if (EMBED_ATOMIC_LOAD(&one->asked) != 0u)
+            {
+                job_workers_waited(&s_asked, one->ticket);
+            }
         }
     }
 }

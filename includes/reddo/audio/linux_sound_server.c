@@ -36,6 +36,7 @@
 #define SERVER_NAME 9u
 #define SERVER_OUTPUTS 22u
 #define SERVER_REQUEST 61u
+#define SERVER_EMPTY 63u
 #define SERVER_STREAM_ENDED 64u
 
 // the bytes that tell the type of an item
@@ -473,7 +474,7 @@ int sound_server_waited(SoundServer *server)
     }
     const embed_u32 command = number_next(&text);
     (void)number_next(&text);
-    if ((command != SERVER_REQUEST) && (command != SERVER_STREAM_ENDED))
+    if ((command != SERVER_REQUEST) && (command != SERVER_EMPTY) && (command != SERVER_STREAM_ENDED))
     {
         return 1;
     }
@@ -481,6 +482,11 @@ int sound_server_waited(SoundServer *server)
     if (command == SERVER_STREAM_ENDED)
     {
         return !own;
+    }
+    if (command == SERVER_EMPTY)
+    {
+        server->empty += own ? 1u : 0u;
+        return 1;
     }
     const embed_u32 wanted = number_next(&text);
     server->wanted += (own && text.whole) ? wanted : 0u;

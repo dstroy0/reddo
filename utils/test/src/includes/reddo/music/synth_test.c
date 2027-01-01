@@ -686,6 +686,88 @@ static embed_u32 rendered(const char *song, const char *sounds, const char *out)
     return music_rendered(&s_render);
 }
 
+// a multiple of the length of each call below
+#define RING_FRAMES 7680u
+
+// the sound of a chord with a tail, whose voices `workers` threads play, in calls of `run` frames
+static void chord_played(embed_u32 workers, embed_u32 run, embed_i32 *out)
+{
+    begun(0u);
+    s_synth.workers = workers;
+    control(91u, 90u);
+    for (embed_u32 key = 40u; key < 76u; key += 3u)
+    {
+        note(key, 100u);
+    }
+    for (embed_u32 done = 0u; done < RING_FRAMES; done += run)
+    {
+        if (done == (run * 2u))
+        {
+            // more notes than partials, and thus some voices go to their tails
+            for (embed_u32 key = 41u; key < 90u; key += 2u)
+            {
+                note(key, 90u);
+            }
+        }
+        synth_played(&s_synth, out + (done * 2u), run);
+    }
+}
+
+static void rings_checked(void)
+{
+    static embed_i32 s_here[RING_FRAMES * 2u];
+    static embed_i32 s_shared[RING_FRAMES * 2u];
+    static const embed_u32 s_runs[] = {64u, 120u, 960u};
+    int right = 1;
+    for (embed_u32 at = 0u; at < 3u; at += 1u)
+    {
+        chord_played(0u, s_runs[at], s_here);
+        chord_played(4u, s_runs[at], s_shared);
+        right = right && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = s_here, .other = s_shared,
+                                     .bytes = EMBED_SIZEOF(s_here)) == 0);
+    }
+    embed_i32 loud = 0;
+    for (embed_u32 at = 0u; at < (RING_FRAMES * 2u); at += 1u)
+    {
+        loud |= s_shared[at];
+    }
+    check_that(right && (loud != 0), "the voices on the ring give the samples of the voices on one thread");
+
+    // a set of its own, whose recordings no note read yet
+    static ToneSet s_new;
+    embed_u32 line = 0u;
+    char path[PATH_MAX_LEN];
+    right = tones_read(&s_new, file_path("set.txt", path), s_refused, &line) == TONES_READ;
+    synth_begun(&s_synth, &s_new);
+    s_synth.live = 1u;
+    note(60u, 100u);
+    // the recording comes while the module plays, and the note then begins at its start
+    embed_i32 first = 0;
+    for (embed_u32 waited = 0u; right && (waited < 1000u) && (first == 0); waited += 1u)
+    {
+        synth_played(&s_synth, s_shared, 64u);
+        for (embed_u32 at = 0u; at < 128u; at += 1u)
+        {
+            first |= s_shared[at];
+        }
+        platform_paused((first == 0) ? 1u : 0u);
+    }
+    synth_begun(&s_synth, &s_new);
+    note(60u, 100u);
+    synth_played(&s_synth, s_here, 64u);
+    check_that(right && (first != 0) &&
+                   (EMBED_CALL(memor.cmp, MemoriaCfg, .src = s_here, .other = s_shared, .bytes = 512u) == 0),
+               "a live note waits for its recording without the module, and then it plays from its start");
+    // the end of the set waits for a read that a note asked for
+    tones_ended(&s_new);
+    (void)tones_read(&s_new, file_path("set.txt", path), s_refused, &line);
+    synth_begun(&s_synth, &s_new);
+    s_synth.live = 1u;
+    note(60u, 100u);
+    tones_ended(&s_new);
+    synth_begun(&s_synth, &s_set);
+}
+
 static void render_checked(void)
 {
     static const embed_u8 s_song[] = {0u,  0xb0u, 7u,  127u, 0u,    91u,   0u,  0u, 0xffu, 0x21u, 1u,    0u,
@@ -774,6 +856,7 @@ int program_main(int word_count, char **words)
     clicks_checked();
     lost_checked();
     effects_checked();
+    rings_checked();
     tones_ended(&s_set);
     render_checked();
     loud_checked();

@@ -87,6 +87,9 @@ static void frames_checked(void)
         done += run;
     }
     right = right && ((done - EMBED_ATOMIC_LOAD(&s_play.after)) == s_play.made);
+    check_that(right && (s_play.longest != 0ULL) && (s_play.longest <= s_play.busy) &&
+                   (s_play.busy <= (s_play.longest * (s_play.made / PLAY_FRAMES))),
+               "a play has the time that it took, and that of its slowest segment");
     check_that(right && (s_play.made > (SOUND_FRAMES + 4800u + PROJECT_QUIET_FRAMES)) && (s_play.gaps == 0ULL),
                "a play gives each frame of the project and of its tail, and then it ends");
     check_that(right && near(s_out, 0ULL, s_play.made) && (s_play.clipped == 0ULL),
@@ -208,13 +211,13 @@ static void live_checked(void)
                 midi_device_joined(&s_module, port_of(&s_keys, id), 1) &&
                 (play_begun(&s_play, &s_project, &s_module) == PROJECT_READ);
     project_arrived(&s_project);
-    const embed_u32 whole = PLAY_LIVE_FRAMES * PLAY_LIVE_SEGMENTS;
+    // no multiple of the frames between two looks at the messages
+    const embed_u32 whole = (PLAY_LIVE_FRAMES * 3u) + 96u;
     embed_i32 loud[2] = {0, 0};
     for (embed_u32 each = 0u; right && (each < 2u); each += 1u)
     {
         const MidiMessage note = {.status = 0x90u, .first = 60u, .second = 100u};
         right = (each == 0u) || midi_device_given(&s_keys, &note);
-        play_filled(&s_play);
         play_given(&s_play, s_out, whole, AUDIO_BITS);
         for (embed_u32 at = 0u; at < (whole * 2u); at += 1u)
         {

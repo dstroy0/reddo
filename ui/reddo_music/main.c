@@ -183,7 +183,10 @@ static int answer_said(embed_u32 answer)
             message_said("music.render.other-port", EMBED_NULL, 0u, 0);
         }
         count_said("music.render.gaps", s_render.gaps);
+        count_said("music.render.empty", s_render.empty);
         count_said("music.render.clipped", s_render.clipped);
+        count_said("music.render.load", s_render.load);
+        count_said("music.render.load-most", s_render.load_most);
         done_said();
         return 1;
     }

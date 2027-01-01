@@ -257,7 +257,9 @@ static void linux_audio_served(AudioDevice *device, SoundServer *server)
         const embed_u32 count = (wanted < LINUX_AUDIO_PERIOD) ? wanted : LINUX_AUDIO_PERIOD;
         if (count == 0u)
         {
+            const embed_u32 empty = server->empty;
             going = sound_server_waited(server);
+            (void)EMBED_ATOMIC_ADD_32(&device->empty, server->empty - empty);
             continue;
         }
         audio_device_mixed(device, frames, count);

@@ -34,7 +34,9 @@ quarter of a second longer.
 A file that is too loud comes down as a whole, but a play can not know its loudest sample. Such samples stay at the top,
 and `rpro` prints their count. Pull the master down then, as in `level 0 -3`.
 
-A project that is too much work for the processors makes gaps. `rpro` prints the count of the late frames.
+A project that is too much work for the processors makes gaps. `rpro` prints the count of the late frames, and the time
+that the sound took in percent of its length. A song at 20 percent leaves room for four more like it. The percent of the
+slowest part can be far above that, as the frames ahead of it cover a short delay.
 
 On Linux the sound goes to the sound server of the desktop, which is PipeWire or PulseAudio. With no server it goes to
 the first device of ALSA that takes 32 or 16 bits at 48000 Hz.
@@ -104,7 +106,7 @@ rpro --run send song.mid "My Sound Module"
 `ports` lists the MIDI ports of the system, each with its number and its name. A command takes the one or the other.
 
 `live` is the sound module under your hands. It listens to each keyboard, or to the port that you name. A key sounds
-after about 20 milliseconds. The module takes 16 parts, a program change, the controllers and the exclusive messages.
+after about 10 milliseconds. The module takes 16 parts, a program change, the controllers and the exclusive messages.
 Ctrl-C ends it.
 
 A keyboard that you plug in later joins by itself. One that you pull out leaves no key down. A bad cable can not cut the

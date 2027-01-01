@@ -484,7 +484,8 @@ static void glide_stepped(const Synth *synth, SynthVoice *voice, embed_u32 count
     voice->glide = (embed_i32)((voice->glide > 0) ? now : -now);
 }
 
-int synth_voice_played(Synth *synth, SynthVoice *voice, embed_u32 count, int fades)
+int synth_voice_played(const Synth *synth, SynthVoice *voice, embed_i64 (*bus)[SYNTH_SIDES][SYNTH_BLOCK],
+                       embed_u32 count, int fades)
 {
     const embed_u8 *const page = part_page(synth, voice);
     const int first = voice->sound_for == 0ULL;
@@ -513,12 +514,12 @@ int synth_voice_played(Synth *synth, SynthVoice *voice, embed_u32 count, int fad
     // a recording with no attack begins at its level, and thus its first moment is whole
     const int whole = first && (attack == 0ULL);
     embed_i64 change[SYNTH_BUSES][SYNTH_SIDES];
-    for (embed_u32 bus = 0u; bus < SYNTH_BUSES; bus += 1u)
+    for (embed_u32 to = 0u; to < SYNTH_BUSES; to += 1u)
     {
         for (embed_u32 side = 0u; side < SYNTH_SIDES; side += 1u)
         {
-            voice->gain[bus][side] = whole ? next[bus][side] : voice->gain[bus][side];
-            change[bus][side] = (next[bus][side] - voice->gain[bus][side]) / (embed_i64)count;
+            voice->gain[to][side] = whole ? next[to][side] : voice->gain[to][side];
+            change[to][side] = (next[to][side] - voice->gain[to][side]) / (embed_i64)count;
         }
     }
 
@@ -569,10 +570,10 @@ int synth_voice_played(Synth *synth, SynthVoice *voice, embed_u32 count, int fad
                 voice->kept[one][0] = 0;
                 voice->kept[one][1] = side[one] * 64;
             }
-            for (embed_u32 bus = 0u; bus < SYNTH_BUSES; bus += 1u)
+            for (embed_u32 to = 0u; to < SYNTH_BUSES; to += 1u)
             {
-                voice->gain[bus][one] += change[bus][one];
-                synth->bus[bus][one][at] += (value * voice->gain[bus][one]) >> SYNTH_ONE_BITS;
+                voice->gain[to][one] += change[to][one];
+                bus[to][one][at] += (value * voice->gain[to][one]) >> SYNTH_ONE_BITS;
             }
         }
         voice->at += step;

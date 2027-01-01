@@ -44,7 +44,10 @@
 // `fall` is how far the envelope is below its top, in cents. `sound_for` counts the frames of the voice, and
 // `risen` those before its end. The gains are those at the end of the last block, and the next block goes from them to
 // its own. `glide` is the way to the pitch of the key, in cents. The last are the values that the filter keeps for each
-// side
+// side.
+//
+// `waits` is the zone of a live note whose recording is not there yet, in the file `file`. Its voice begins when the
+// recording comes
 typedef struct
 {
     const ToneZone *zone;
@@ -67,6 +70,8 @@ typedef struct
     embed_i32 pan;
     embed_i64 gain[SYNTH_BUSES][SYNTH_SIDES];
     embed_i64 kept[SYNTH_SIDES][2];
+    const ToneZone *waits;
+    embed_u32 file;
 } SynthVoice;
 
 // the reverb and the chorus: their lines, the place of the next frame in each of them, and what their filters keep
@@ -88,7 +93,10 @@ typedef struct
 //
 // `absent` has a bit for each program, and then for each drum set, that a note needed and the set does not have. The
 // program 0 is the top bit of the first word. `turn` counts the notes of each key of each file of the set. `unread` is
-// the first recording that did not read, in the file `unread_file`
+// the first recording that did not read, in the file `unread_file`.
+//
+// `live` is 1 for a module under the hands of a person, which never waits for a file. `workers` is the count of the
+// threads that play its voices, where 0 and 1 are the thread of the call. The sound is the same for each count
 typedef struct
 {
     Canvas canvas;
@@ -100,6 +108,8 @@ typedef struct
     embed_u32 turn[TONE_FILES][TONE_KEYS];
     const ToneSample *unread;
     embed_u32 unread_file;
+    embed_u32 live;
+    embed_u32 workers;
     SynthEffect effect;
     embed_i64 bus[SYNTH_BUSES][SYNTH_SIDES][SYNTH_BLOCK];
 } Synth;
@@ -124,9 +134,10 @@ embed_i32 synth_level(embed_u64 value);
 embed_i32 synth_sine(embed_u32 angle);
 // the cutoff `hertz` as cents above 16 Hz
 embed_i32 synth_cutoff(embed_u32 hertz);
-// The next `count` frames of `voice` onto the buses of `synth`. `fades` is 1 for a voice that stops at once. The answer
-// is 0 for a voice that came to its end
-int synth_voice_played(Synth *synth, SynthVoice *voice, embed_u32 count, int fades);
+// The next `count` frames of `voice` of `synth` onto the buses `bus`, SYNTH_BLOCK at most. `fades` is 1 for a voice
+// that stops at once. The answer is 0 for a voice that came to its end
+int synth_voice_played(const Synth *synth, SynthVoice *voice, embed_i64 (*bus)[SYNTH_SIDES][SYNTH_BLOCK],
+                       embed_u32 count, int fades);
 // the two effects with what the voices put on their buses, onto the bus of the output
 void synth_effects_played(Synth *synth, embed_u32 count);
 

@@ -18,19 +18,20 @@
 #define PLAY_WIDE_FINER 8
 // the noise never has the state 0, where it would stay
 #define PLAY_NOISE 0x2545f491u
-// the wait for a free segment, which is a small part of the ring, and the milliseconds that an output has to start
+// the wait for a free segment, which is a small part of the ring, or for the end of a live play. Then the milliseconds
+// that an output has to start
 #define PLAY_WAIT_MS 10u
-#define PLAY_LIVE_WAIT_MS 1u
 // the frames of the buffer of the output under a live instrument, 10 ms
 #define PLAY_LIVE_BUFFER (SYNTH_RATE / 100u)
 #define PLAY_START_MS 5000u
+#define PLAY_SECOND_NS 1000000000ULL
 // the frames past the last one after which that one is over on the output. They are twice the buffer of an output
 #define PLAY_AFTER_FRAMES (SYNTH_RATE / 10u)
 
 embed_u32 play_begun(MusicPlay *play, MusicProject *project, MidiDevice *midi)
 {
     const int live = project->live != 0u;
-    const embed_word segments = live ? PLAY_LIVE_SEGMENTS : PLAY_SEGMENTS;
+    const embed_word segments = live ? 1u : PLAY_SEGMENTS;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = play, .val = 0, .bytes = EMBED_SIZEOF(*play));
     play->project = project;
     play->midi = midi;
@@ -56,27 +57,35 @@ static void messages_taken(MusicPlay *play)
     }
 }
 
+// the next `count` frames of the project into `frames`, with the time that they took. The answer is 0 where it refuses
+static int project_taken(MusicPlay *play, embed_i32 *frames, embed_u32 count)
+{
+    const embed_u64 begun = platform_clock_ns();
+    play->answer = project_played(play->project, frames, count);
+    const embed_u64 took = platform_clock_ns() - begun;
+    play->busy += took;
+    play->longest = (took > play->longest) ? took : play->longest;
+    play->made += (play->answer == PROJECT_READ) ? count : 0u;
+    return play->answer == PROJECT_READ;
+}
+
 void play_filled(MusicPlay *play)
 {
     const embed_u64 end = project_end(play->project);
-    const int live = play->project->live != 0u;
     embed_word segment = 0u;
-    while ((EMBED_ATOMIC_LOAD(&play->ended) == 0u) &&
+    while ((play->project->live == 0u) && (EMBED_ATOMIC_LOAD(&play->ended) == 0u) &&
            EMBED_CALL(anularis.seg_next, AnularisCfg, .ring = &play->ring, .out_index = &segment))
     {
         // a segment starts at a multiple of its size in a cell of the pool, and thus a sample fits there
         embed_i32 *const frames =
             (embed_i32 *)(void *)EMBED_CALL(anularis.seg_at, AnularisCfg, .ring = &play->ring, .index = segment);
-        messages_taken(play);
-        play->answer = project_played(play->project, frames, play->frames);
-        int last = play->answer != PROJECT_READ;
+        int last = !project_taken(play, frames, play->frames);
         if (!last)
         {
             EMBED_CALL(anularis.seg_publish, AnularisCfg, .ring = &play->ring);
-            play->made += play->frames;
             const int silent = mix_peak(frames, (embed_u64)play->frames * MIX_SIDES) < PROJECT_QUIET_PEAK;
             play->quiet = (silent && (play->made > end)) ? (play->quiet + play->frames) : 0ULL;
-            last = !live && ((play->quiet >= PROJECT_QUIET_FRAMES) || (play->made >= (end + PROJECT_TAIL_FRAMES)));
+            last = (play->quiet >= PROJECT_QUIET_FRAMES) || (play->made >= (end + PROJECT_TAIL_FRAMES));
         }
         if (last)
         {
@@ -122,9 +131,60 @@ static embed_i32 wide_given(MusicPlay *play, embed_i32 value)
     return (past ? ((value > 0) ? PLAY_WIDE_TOP : (-PLAY_WIDE_TOP - 1)) : value) * (1 << PLAY_WIDE_FINER);
 }
 
+// the `count` frames at `frames` into `out` after the `done` ones there
+static void frames_given(MusicPlay *play, void *out, unsigned int done, const embed_i32 *frames, unsigned int count,
+                         unsigned int bits)
+{
+    embed_i32 *const wide = (embed_i32 *)out + ((embed_u64)done * MIX_SIDES);
+    for (unsigned int at = 0u; (bits == AUDIO_WIDE_BITS) && (at < (count * MIX_SIDES)); at += 1u)
+    {
+        wide[at] = wide_given(play, frames[at]);
+    }
+    embed_i16 *const narrow = (embed_i16 *)out + ((embed_u64)done * MIX_SIDES);
+    for (unsigned int at = 0u; (bits != AUDIO_WIDE_BITS) && (at < (count * MIX_SIDES)); at += 1u)
+    {
+        narrow[at] = sample_given(play, frames[at]);
+    }
+}
+
+// silence into `out` after the `done` frames there, up to the frame `count`
+static void silence_given(void *out, unsigned int done, unsigned int count, unsigned int bits)
+{
+    const embed_u64 frame = (embed_u64)MIX_SIDES * bits / 8ULL;
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = (embed_u8 *)out + (done * frame), .val = 0,
+               .bytes = (count - done) * frame);
+}
+
+// play_given for a live play. A project that refuses ends the play
+static void live_given(MusicPlay *play, void *out, unsigned int count, unsigned int bits)
+{
+    // a cell of the pool starts at a multiple of 8, and thus a sample fits there
+    embed_i32 *const frames = (embed_i32 *)(void *)play->cells;
+    unsigned int done = 0u;
+    while ((done < count) && (EMBED_ATOMIC_LOAD(&play->ended) == 0u))
+    {
+        const unsigned int run = ((count - done) < PLAY_LIVE_FRAMES) ? (count - done) : PLAY_LIVE_FRAMES;
+        messages_taken(play);
+        if (!project_taken(play, frames, run))
+        {
+            (void)EMBED_ATOMIC_EXCHANGE_32(&play->ended, 1u);
+            break;
+        }
+        frames_given(play, out, done, frames, run, bits);
+        done += run;
+    }
+    silence_given(out, done, count, bits);
+    (void)EMBED_ATOMIC_ADD_32(&play->after, count - done);
+}
+
 void play_given(void *context, void *out, unsigned int count, unsigned int bits)
 {
     MusicPlay *const play = (MusicPlay *)context;
+    if (play->project->live != 0u)
+    {
+        live_given(play, out, count, bits);
+        return;
+    }
     for (unsigned int done = 0u; done < count;)
     {
         // the word goes first. Where it is 1, the ring below has each segment up to the last one
@@ -133,8 +193,7 @@ void play_given(void *context, void *out, unsigned int count, unsigned int bits)
         if (!EMBED_CALL(anularis.seg_front, AnularisCfg, .ring = &play->ring, .out_index = &segment))
         {
             const unsigned int left = count - done;
-            const embed_u64 frame = (embed_u64)MIX_SIDES * bits / 8ULL;
-            EMBED_CALL(memor.set, MemoriaCfg, .dst = (embed_u8 *)out + (done * frame), .val = 0, .bytes = left * frame);
+            silence_given(out, done, count, bits);
             play->gaps += ended ? 0u : left;
             (void)EMBED_ATOMIC_ADD_32(&play->after, ended ? left : 0u);
             return;
@@ -144,16 +203,7 @@ void play_given(void *context, void *out, unsigned int count, unsigned int bits)
                                         ((embed_u64)play->taken * MIX_SIDES);
         const unsigned int held = play->frames - play->taken;
         const unsigned int run = ((count - done) < held) ? (count - done) : held;
-        embed_i32 *const wide = (embed_i32 *)out + ((embed_u64)done * MIX_SIDES);
-        for (unsigned int at = 0u; (bits == AUDIO_WIDE_BITS) && (at < (run * MIX_SIDES)); at += 1u)
-        {
-            wide[at] = wide_given(play, frames[at]);
-        }
-        embed_i16 *const narrow = (embed_i16 *)out + ((embed_u64)done * MIX_SIDES);
-        for (unsigned int at = 0u; (bits != AUDIO_WIDE_BITS) && (at < (run * MIX_SIDES)); at += 1u)
-        {
-            narrow[at] = sample_given(play, frames[at]);
-        }
+        frames_given(play, out, done, frames, run, bits);
         done += run;
         play->taken += run;
         if (play->taken == play->frames)
@@ -177,15 +227,14 @@ void play_ended(MusicPlay *play)
 // that the output failed
 static embed_u32 device_fed(MusicPlay *play, AudioDevice *device)
 {
-    const embed_u32 pause = (play->project->live != 0u) ? PLAY_LIVE_WAIT_MS : PLAY_WAIT_MS;
     embed_u32 waited = 0u;
     int heard = 0;
     while ((EMBED_ATOMIC_LOAD(&play->after) < PLAY_AFTER_FRAMES) && !music_stops())
     {
         play_filled(play);
-        platform_paused(pause);
+        platform_paused(PLAY_WAIT_MS);
         const int plays = EMBED_ATOMIC_LOAD(&device->playing) != 0u;
-        waited += pause;
+        waited += PLAY_WAIT_MS;
         if (!plays && (heard || (waited >= PLAY_START_MS)))
         {
             return heard ? RENDER_OUTPUT_LOST : RENDER_NO_OUTPUT;
@@ -193,6 +242,14 @@ static embed_u32 device_fed(MusicPlay *play, AudioDevice *device)
         heard = heard || plays;
     }
     return play->answer;
+}
+
+// The time `took` as the percent of the length of `frames` frames, a part of one as a whole one. No frame has no length
+static embed_u32 load_of(embed_u64 took, embed_u64 frames)
+{
+    const embed_u64 length = frames * PLAY_SECOND_NS / SYNTH_RATE;
+    // a play of a year and a load of a million percent both stay inside 64 and 32 bits
+    return (length != 0ULL) ? (embed_u32)((((took / 1000ULL) * 100ULL) + (length / 1000ULL)) / (length / 1000ULL)) : 0u;
 }
 
 // `midi` open and joined to the port of `render`, or to each port for none
@@ -225,7 +282,7 @@ embed_u32 music_played(MusicRender *render, MusicProject *project)
         if (answer == PROJECT_READ)
         {
             project_arrived(project);
-            // the ring is full before the output asks for its first frame
+            // a ring is full before the output asks for its first frame
             play_filled(play);
             const unsigned int opened =
                 EMBED_CALL(audio_device.opened, AudioDeviceCfg, .device = device, .source = play_given, .context = play,
@@ -236,6 +293,9 @@ embed_u32 music_played(MusicRender *render, MusicProject *project)
         render->frames = play->made;
         render->gaps = play->gaps;
         render->clipped = play->clipped;
+        render->empty = EMBED_ATOMIC_LOAD(&device->empty);
+        render->load = load_of(play->busy, play->made);
+        render->load_most = load_of(play->longest, play->frames);
         play_ended(play);
     }
     if (midi != EMBED_NULL)
