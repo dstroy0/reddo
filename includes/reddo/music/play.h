@@ -9,6 +9,7 @@
 // share them. Thus a key sounds soon after it goes down, and no second thread has to wake in time
 #ifndef REDDO_PLAY_H
 #define REDDO_PLAY_H
+#include "click.h"
 #include "memoria_anularis/memoria_anularis.h"
 #include "reddo/audio/audio_device.h"
 #include "render.h"
@@ -21,7 +22,7 @@
 #define PLAY_LIVE_FRAMES 128u
 
 // The turns that wait for a play at most. Then what a turn changes: a level, a pan, a mute or a solo of a channel. The
-// last two are a key of the live instruments and the song of an instrument
+// next two are a key of the live instruments and the song of an instrument. The last one is the metronome in the song
 #define PLAY_TURNS 256u
 #define PLAY_TURN_LEVEL 0u
 #define PLAY_TURN_PAN 1u
@@ -29,6 +30,7 @@
 #define PLAY_TURN_SOLO 3u
 #define PLAY_TURN_KEY 4u
 #define PLAY_TURN_SONG 5u
+#define PLAY_TURN_CLICK 6u
 
 // the keys that wait for the thread that looks at them, at most
 #define PLAY_KEYS 1024u
@@ -56,7 +58,9 @@ typedef struct
 //
 // `turns` has the turns that one thread gives while the play goes on. The thread that plays the project takes them.
 // `keys` has the messages of the keys that the play took, each with the frame of `made` where its sound begins. The
-// thread that gives the turns takes them (play_heard). `missed` counts those that found no room
+// thread that gives the turns takes them (play_heard). `missed` counts those that found no room.
+//
+// `click` is the metronome, silent until click_begun. The song of a live play rests up to the end of its `lead`
 typedef struct
 {
     mmgr_ring ring;
@@ -65,6 +69,7 @@ typedef struct
     mmgr_ring keys;
     _Alignas(64) TakeKey key[PLAY_KEYS];
     embed_atomic_u32 missed;
+    MusicClick click;
     MusicProject *project;
     MidiDevice *midi;
     embed_u8 *cells;

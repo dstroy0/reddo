@@ -20,6 +20,10 @@
 // `records` is 1 while the keys go into `take`, and `take_end` is the frame of the song where the last
 // take ended.
 //
+// `tempo` has the `tempos` tempos of the first instrument. `clicks` is 1 while the metronome clicks in the song, and
+// `click_owed` is 1 where the play had no room for that. `bars` is the count of the bars before the next start, and
+// `lead` is the count of the frames of them in the play that sounds.
+//
 // `song` is the song of each instrument as the last call gave it, for the thread of the session. The play can have an
 // older one for a moment. `given` is the first song that the play did not give back yet
 typedef struct
@@ -41,6 +45,12 @@ typedef struct
     embed_u32 owed[MIX_CHANNELS];
     MidiSong song[MIX_CHANNELS];
     TrackSong *given;
+    MusicTempo tempo[TEMPOS_MOST];
+    embed_u32 tempos;
+    embed_u32 clicks;
+    embed_u32 click_owed;
+    embed_u32 bars;
+    embed_u64 lead;
     embed_u32 records;
     embed_u64 take_end;
     MusicTake take;
@@ -61,6 +71,11 @@ embed_u32 session_keyed(MusicSession *session, embed_u32 channel);
 // file. The session copies them, and the file on the disk stays. A song that goes on has them after the frames that are
 // ahead in the ring, and its sound goes on (track_song_put). A refusal leaves each song as it was
 embed_u32 session_song_given(MusicSession *session, embed_u32 channel, const void *bytes, embed_u32 length);
+// the metronome in the song, where `clicks` is 1. A render has no click
+void session_clicked(MusicSession *session, embed_u32 clicks);
+// The next start of the song comes after `bars` bars of the metronome, where a channel takes the keys. The keys sound
+// there too. A take has those that are still down at the start, as notes from there on
+void session_counted(MusicSession *session, embed_u32 bars);
 // The keys into a take from now on, where `records` is 1. 0 ends that, and the keys that came stay in `take` up to the
 // next one. A stop of the song, another place and another channel of the keys end it too. The answer is 0 where the
 // song does not go on or no channel takes keys
@@ -72,7 +87,7 @@ void session_turned(MusicSession *session, embed_u32 what, embed_u32 channel, em
 int session_struck(MusicSession *session, embed_u32 status, embed_u32 first, embed_u32 second);
 // the frame after the last one of each track (project_end)
 embed_u64 session_end(const MusicSession *session);
-// The frame of the song that the output plays now
+// The frame of the song that the output plays now, and the one of its start while the metronome counts
 embed_u64 session_place(const MusicSession *session);
 // A look at the session, each few milliseconds while it sounds. It stops a song that came to its end, and the answer is
 // then PROJECT_READ as it is while all goes well. RENDER_NO_OUTPUT is for an output that gives no sign

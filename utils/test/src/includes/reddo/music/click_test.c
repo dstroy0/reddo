@@ -1,0 +1,200 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// click_test.c: the check of the metronome (click.h). Each click begins at the frame of its beat, over a change of the
+// tempo and after a start inside of a beat. The bars before a song end at its first frame, and the song then plays as
+// it does with no count
+#include "../../../../../../includes/reddo/music/session.h"
+#include "memoria_operor/memoria_operor.h"
+#include "platform/platform.h"
+#include "song_files.h"
+
+#define OUT_FRAMES 240000u
+// 120 and then 75 quarter notes a minute, which are 24000 and 38400 frames
+#define QUICK 24000u
+#define SLOW 38400u
+#define CHANGE (QUICK * 5u)
+#define MOST 16u
+
+static MusicClick s_click;
+static embed_i32 s_out[OUT_FRAMES * 2u];
+static embed_i32 s_plain[OUT_FRAMES * 2u];
+static MusicSession s_session;
+static const MusicTempo s_tempo[] = {{0ULL, 0ULL, 500000u}, {CHANGE, 5u * TEMPO_QUARTER, 800000u}};
+
+// The frames where a click begins among the `count` at s_out into `at`, and a 1 in `strong` for each loud one. A click
+// begins after a silent frame, and its second frame is its first one with a sound
+static embed_u32 clicks_found(embed_u32 count, embed_u32 *at, embed_u32 *strong)
+{
+    embed_u32 found = 0u;
+    embed_u32 silent = 2u;
+    for (embed_u32 frame = 0u; frame < count; frame += 1u)
+    {
+        const int sounds = s_out[frame * 2u] != 0;
+        if (sounds && (silent > 200u) && (found < MOST))
+        {
+            at[found] = frame - 1u;
+            strong[found] = (mix_peak(s_out + (frame * 2u), 400ULL) > (1u << 20u) + (3u << 18u)) ? 1u : 0u;
+            found += 1u;
+        }
+        silent = sounds ? 0u : (silent + 1u);
+        silent += (frame == 0u) ? 200u : 0u;
+    }
+    return found;
+}
+
+// the click from `place` on with `bars` bars before it, in calls of an odd length
+static embed_u32 clicked(embed_u64 place, embed_u32 bars, embed_u32 sounds, embed_u32 *at, embed_u32 *strong)
+{
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = s_out, .val = 0, .bytes = EMBED_SIZEOF(s_out));
+    click_begun(&s_click, s_tempo, 2u, place, bars);
+    s_click.sounds = sounds;
+    for (embed_u32 made = 0u; made < OUT_FRAMES; made += 127u)
+    {
+        const embed_u32 left = OUT_FRAMES - made;
+        click_played(&s_click, s_out + (made * 2u), made, (left < 127u) ? left : 127u);
+    }
+    return clicks_found(OUT_FRAMES, at, strong);
+}
+
+static void beats_checked(void)
+{
+    embed_u32 at[MOST];
+    embed_u32 strong[MOST];
+    embed_u32 count = clicked(0ULL, 0u, 1u, at, strong);
+    int right = count == 9u;
+    for (embed_u32 each = 0u; right && (each < count); each += 1u)
+    {
+        const embed_u32 wanted = (each < 5u) ? (each * QUICK) : (CHANGE + ((each - 5u) * SLOW));
+        right = (at[each] == wanted) && (strong[each] == (((each % 4u) == 0u) ? 1u : 0u));
+    }
+    check_that(right, "each click begins at its beat over a change of the tempo, and the first of a bar is loud");
+    // from the middle of the third beat on, with a bar before it. The fourth beat is half of one after the start
+    count = clicked((QUICK * 2u) + (QUICK / 2u), 1u, 1u, at, strong);
+    right = (count >= 6u) && (s_click.lead == (QUICK * 4ULL));
+    for (embed_u32 each = 0u; right && (each < 6u); each += 1u)
+    {
+        // the clicks are the beats 3, 4, 1, 2, and then 3 and 4 of the song
+        right = (at[each] == ((QUICK / 2u) + (each * QUICK))) && (strong[each] == ((each == 1u) || (each == 5u)));
+    }
+    check_that(right, "the bar before a start inside of a beat has the beats of the song");
+    count = clicked(0ULL, 2u, 0u, at, strong);
+    check_that((count == 8u) && (at[0] == 0u) && (at[7] == (QUICK * 7u)) && (strong[0] == 1u) && (strong[4] == 1u),
+               "a metronome that is off in the song still counts the bars before it");
+}
+
+// the frames of the session from its start on, with `bars` bars before it. Two keys go down in the count
+static int played(embed_i32 *out, embed_u32 bars, embed_u32 count, embed_u32 struck)
+{
+    static MusicPlay s_play;
+    MusicProject *const project = &s_session.project;
+    project_keyed(project, 1u);
+    int right = project_located(project, 0ULL) == PROJECT_READ;
+    project_rested(project, (bars != 0u) ? 1u : 0u);
+    right = right && (play_begun(&s_play, project, EMBED_NULL) == PROJECT_READ);
+    click_begun(&s_play.click, s_session.tempo, s_session.tempos, 0ULL, bars);
+    project_arrived(project);
+    const PlayTurn key = {.what = PLAY_TURN_KEY, .channel = 0x90u, .value = 72, .second = 100};
+    right = right && ((struck == 0u) || play_turned(&s_play, &key));
+    play_given(&s_play, out, count, AUDIO_WIDE_BITS);
+    // the song waits at its start for the whole count
+    const embed_u64 wanted = (count > s_play.click.lead) ? (count - s_play.click.lead) : 0ULL;
+    right = right && (s_play.gaps == 0ULL) && (project->track[1]->at == wanted);
+    play_ended(&s_play);
+    project_keyed(project, MIX_MASTER);
+    return right;
+}
+
+static int same(const embed_i32 *one, const embed_i32 *other, embed_u32 count)
+{
+    return EMBED_CALL(memor.cmp, MemoriaCfg, .src = one, .other = other,
+                      .bytes = (embed_word)count * 2u * EMBED_SIZEOF(embed_i32)) == 0;
+}
+
+static void counts_checked(void)
+{
+    static short s_noise[6000u * 2u];
+    embed_u32 noise = 9u;
+    for (embed_u32 at = 0u; at < (6000u * 2u); at += 1u)
+    {
+        noise = (noise * 1664525u) + 1013904223u;
+        // 14 bits with a sign
+        s_noise[at] = (short)((embed_i32)((noise >> 16u) & 0x3fffu) - 0x2000);
+    }
+    wave_file("noise.wav", s_noise, 6000u, 0u, 0u);
+    text_file("set.txt", "sounds 1\ntone 1 0 noise.sfz\n");
+    text_file("noise.sfz", "<region> sample=noise.wav lokey=0 hikey=127 pitch_keycenter=60\n");
+    // 1000000 microseconds of a quarter note at the start, 60 in a minute, and a note of 200 ms there
+    static const embed_u8 s_song[] = {0u,   0xffu, 0x51u, 3u,  0x0fu, 0x42u, 0x40u, 0u,    0x90u, 60u,
+                                      100u, 96u,   0x80u, 60u, 0u,    0u,    0xffu, 0x2fu, 0u};
+    song_file("song.mid", s_song, EMBED_SIZEOF(s_song));
+    text_file("project.txt", "project 1\nsounds 1 set.txt\ninstrument 1 song.mid 1\n");
+    char path[PATH_MAX_LEN];
+    int right = session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ;
+    check_that(right && (s_session.tempos == 1u) && (s_session.tempo[0].micros == 1000000u),
+               "a session has the tempo of its song");
+    const embed_u32 lead = 4u * SYNTH_RATE;
+    right = right && played(s_plain, 0u, 9600u, 0u) &&
+            (session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ) &&
+            played(s_out, 1u, lead + 9600u, 0u);
+    // the last click of the count is over long before the song
+    check_that(right && (mix_peak(s_plain, 19200ULL) != 0u) && same(s_out + (lead * 2u), s_plain, 9600u) &&
+                   (mix_peak(s_out + ((lead - 9600u) * 2u), 19200ULL) == 0u),
+               "the song starts at the frame after the count, with the samples that it has with no count");
+    right = right && (session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ) &&
+            played(s_plain, 1u, 4800u, 0u) &&
+            (session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ) && played(s_out, 1u, 4800u, 1u);
+    check_that(right && !same(s_out, s_plain, 4800u), "a key sounds while the metronome counts");
+}
+
+// a record of the session with a bar of count and two keys in it, on the output of the system where there is one
+static void record_checked(void)
+{
+    char path[PATH_MAX_LEN];
+    int right = (session_read(&s_session, file_path("project.txt", path)) == PROJECT_READ) &&
+                (session_located(&s_session, 4800ULL) == PROJECT_READ) &&
+                (session_keyed(&s_session, 1u) == PROJECT_READ);
+    session_counted(&s_session, 1u);
+    right = right && (session_rolled(&s_session, 1u) == PROJECT_READ) && session_recorded(&s_session, 1u);
+    for (embed_u32 at = 0u; at < 20u; at += 1u)
+    {
+        platform_paused(10u);
+        (void)session_watched(&s_session);
+    }
+    if (EMBED_ATOMIC_LOAD(&s_session.device.playing) == 0u)
+    {
+        session_ended(&s_session);
+        return;
+    }
+    // a key that comes and goes in the count, and one that stays down over its end
+    right = right && session_struck(&s_session, 0x90u, 50u, 90u) && session_struck(&s_session, 0x80u, 50u, 0u) &&
+            session_struck(&s_session, 0x90u, 52u, 91u);
+    const int waits = (session_place(&s_session) == 4800ULL) && (s_session.lead == (4ULL * SYNTH_RATE));
+    for (embed_u32 at = 0u; (at < 900u) && (session_place(&s_session) < 9600ULL); at += 1u)
+    {
+        platform_paused(10u);
+        (void)session_watched(&s_session);
+    }
+    right = right && session_struck(&s_session, 0x80u, 52u, 0u);
+    platform_paused(30u);
+    right = right && (session_rolled(&s_session, 0u) == PROJECT_READ);
+    const MusicTake *const take = &s_session.take;
+    check_that(
+        right && waits && (take->count == 2u) && (take->key[0].first == 52u) && (take->key[0].frame == 4800ULL) &&
+            (take->key[1].frame >= 9600ULL) && (take->key[1].frame < 24000ULL) && (s_session.lead == 0ULL) &&
+            (s_session.take_end >= 9600ULL),
+        "a key that stays down over the end of the count is a note from the start on, and an earlier one is none");
+    session_ended(&s_session);
+}
+
+int program_main(int word_count, char **words)
+{
+    (void)word_count;
+    (void)words;
+    (void)pool_made(POOL_BYTES);
+    check_folder("click", s_folder);
+    beats_checked();
+    counts_checked();
+    record_checked();
+    session_ended(&s_session);
+    return check_ended();
+}

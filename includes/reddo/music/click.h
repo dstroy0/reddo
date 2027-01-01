@@ -1,0 +1,41 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// click.h: the click of the metronome over the sound of a play, and the bars that it counts before the song starts
+// (click.c). A render has no click, as the click is no part of the project
+#ifndef REDDO_CLICK_H
+#define REDDO_CLICK_H
+#include "tempo.h"
+
+// A metronome, with a copy of the tempos of the song. `sounds` is 1 where it clicks in the song. The bars that it
+// counts click in each case.
+//
+// `place` is the frame of the song where the play starts, and `lead` is the count of the frames before it. The first
+// beat from `place` on is `first`. `beats` is the count of the beats before that one, whole bars of them, and each has
+// `micros` microseconds.
+//
+// `next` is the number of the next click of the play, and `due` is its frame there. `age` counts the frames of the
+// click that sounds, and `level` is its loudness there. `strong` is 1 for the first beat of a bar
+typedef struct
+{
+    MusicTempo tempo[TEMPOS_MOST];
+    embed_u32 tempos;
+    embed_u32 sounds;
+    embed_u64 place;
+    embed_u64 lead;
+    embed_u64 first;
+    embed_u32 beats;
+    embed_u32 micros;
+    embed_u64 next;
+    embed_u64 due;
+    embed_u32 age;
+    embed_i32 level;
+    embed_u32 strong;
+} MusicClick;
+
+// `click` for a play from the frame `place` of a song on, with `bars` bars before it. The song has the `tempos` tempos
+// at `tempo`
+void click_begun(MusicClick *click, const MusicTempo *tempo, embed_u32 tempos, embed_u64 place, embed_u32 bars);
+// the click into the `count` frames at `out`, which come after the first `made` ones of the play
+void click_played(MusicClick *click, embed_i32 *out, embed_u64 made, embed_u32 count);
+
+#endif

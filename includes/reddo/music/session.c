@@ -12,6 +12,7 @@
 
 // the rest of the thread that feeds the ring, a small part of the ring, and the time that an output has to start
 #define FEED_MS 10u
+#define NOTE_ON 0x90u
 #define START_NS 5000000000ULL
 // the frames of the buffer of the output under the keys, 10 ms
 #define KEYED_FRAMES (SYNTH_RATE / 100u)
@@ -67,7 +68,18 @@ static void keys_taken(MusicSession *session)
     TakeKey key;
     while (play_heard(&session->play, &key))
     {
-        key.frame += session->place;
+        const int early = key.frame < session->lead;
+        key.frame = session->place + (early ? 0ULL : (key.frame - session->lead));
+        const int down = ((key.status & 0xf0u) == NOTE_ON) && (key.second != 0u);
+        if (early && !down)
+        {
+            // a key that came and went before the song is no note of it
+            if (session->records != 0u)
+            {
+                take_lifted(&session->take, key.first);
+            }
+            continue;
+        }
         if ((session->records != 0u) && !take_put(&session->take, &key))
         {
             session->records = 0u;
@@ -112,6 +124,7 @@ static void sound_closed(MusicSession *session)
     songs_settled(session, 1);
     keys_taken(session);
     play_ended(&session->play);
+    session->lead = 0ULL;
     session->place = place;
     session->sounds = 0u;
 }
@@ -127,10 +140,18 @@ static embed_u32 sound_opened(MusicSession *session)
     }
     project_keyed(project, session->keyed);
     embed_u32 answer = project_located(project, session->place);
-    project_rested(project, (session->rolls == 0u) ? 1u : 0u);
+    const embed_u32 bars = ((session->rolls != 0u) && (project->live != 0u)) ? session->bars : 0u;
+    session->bars = 0u;
+    project_rested(project, ((session->rolls == 0u) || (bars != 0u)) ? 1u : 0u);
     answer = (answer == PROJECT_READ)
                  ? play_begun(&session->play, project, (session->midi.open != 0u) ? &session->midi : EMBED_NULL)
                  : answer;
+    if ((answer == PROJECT_READ) && (session->rolls != 0u))
+    {
+        click_begun(&session->play.click, session->tempo, session->tempos, session->place, bars);
+        session->play.click.sounds = session->clicks;
+        session->lead = session->play.click.lead;
+    }
     if (answer == PROJECT_READ)
     {
         project_arrived(project);
@@ -156,6 +177,17 @@ static embed_u32 sound_opened(MusicSession *session)
     return answer;
 }
 
+// the tempos of the first instrument of the session
+static void tempos_taken(MusicSession *session)
+{
+    embed_u32 at = 1u;
+    while ((at < MIX_CHANNELS) && (session->song[at].bytes == EMBED_NULL))
+    {
+        at += 1u;
+    }
+    session->tempos = tempos_read((at < MIX_CHANNELS) ? &session->song[at] : EMBED_NULL, session->tempo);
+}
+
 embed_u32 session_taken(MusicSession *session, embed_u32 answer)
 {
     session->place = 0ULL;
@@ -169,6 +201,7 @@ embed_u32 session_taken(MusicSession *session, embed_u32 answer)
             session->song[at] = session->project.track[at]->song;
         }
     }
+    tempos_taken(session);
     if (answer != PROJECT_READ)
     {
         project_ended(&session->project);
@@ -210,6 +243,20 @@ embed_u32 session_rolled(MusicSession *session, embed_u32 rolls)
     }
     session->rolls = rolls;
     return sound_opened(session);
+}
+
+void session_clicked(MusicSession *session, embed_u32 clicks)
+{
+    session->clicks = clicks;
+    // the two values are 0 and 1
+    const PlayTurn turn = {.what = PLAY_TURN_CLICK, .value = (embed_i32)clicks};
+    session->click_owed =
+        ((session->sounds != 0u) && (session->rolls != 0u) && !play_turned(&session->play, &turn)) ? 1u : 0u;
+}
+
+void session_counted(MusicSession *session, embed_u32 bars)
+{
+    session->bars = bars;
 }
 
 int session_recorded(MusicSession *session, embed_u32 records)
@@ -342,6 +389,7 @@ embed_u32 session_song_given(MusicSession *session, embed_u32 channel, const voi
         const PlayTurn turn = {.what = PLAY_TURN_SONG, .channel = next->channel, .song = next};
         fits = fits && play_turned(&session->play, &turn);
     }
+    tempos_taken(session);
     if (fits)
     {
         return PROJECT_READ;
@@ -411,7 +459,7 @@ embed_u64 session_place(const MusicSession *session)
 {
     const embed_u64 given =
         ((session->sounds != 0u) && (session->rolls != 0u)) ? EMBED_ATOMIC_LOAD(&session->device.given) : 0u;
-    return session->place + given;
+    return session->place + ((given > session->lead) ? (given - session->lead) : 0ULL);
 }
 
 embed_u32 session_watched(MusicSession *session)
@@ -425,6 +473,10 @@ embed_u32 session_watched(MusicSession *session)
     if (session->midi.open != 0u)
     {
         midi_device_watched(&session->midi);
+    }
+    if (session->click_owed != 0u)
+    {
+        session_clicked(session, session->clicks);
     }
     for (embed_u32 at = 0u; at < session->project.mix.channels; at += 1u)
     {

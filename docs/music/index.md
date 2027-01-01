@@ -45,6 +45,7 @@ opens with the last one. The layouts of Cubase and Nuendo are the same for now.
 | Play and pause | | Enter |
 | Stop | 0 on the number pad | |
 | Record | * on the number pad | Ctrl+R |
+| Metronome | C | |
 | Go to the start | . on the number pad | W |
 | Back and forward | - and + | Ctrl+Left, Ctrl+Right |
 | Mute, solo | M, S | |
@@ -62,7 +63,7 @@ instrument of the selected track, while the song plays or stands still. Press it
 of the computer that it shows. The two arrows in its head go to another octave. A MIDI keyboard plays the same
 instrument while this window is open, on each MIDI channel.
 
-### Record a keyboard
+## Record a keyboard
 
 1. Select an instrument track.
 2. Press the button with the round mark on the transport. The song starts at its place.
@@ -73,9 +74,23 @@ The notes join those of the track, and Undo takes all of them back at once. They
 Another place in the song and another track end the record too. Save writes the notes into the MIDI file.
 
 The record takes the notes of the keys alone for now. It does not take the pedal, the pitch wheel or the other
-controllers, and there is no metronome yet.
+controllers.
 
-### The step sequencer
+### The metronome
+
+The metronome clicks on each quarter note of the song, and the first one of a bar is higher and louder. Its button is on
+the transport, or on the toolbar with the layout of REAPER. It clicks while the song plays and while it records.
+
+The button next to it counts two bars before a record. The song waits at its place while the metronome counts, and then it
+starts. A song that goes on already starts the record at once.
+
+Your keys sound in the count too. A key that is still down when the song starts becomes a note at that place. An earlier
+one is no note of the record.
+
+The click comes out of the speakers alone, and a WAV file of the song never has it. The window keeps both buttons for the
+next time.
+
+## The step sequencer
 
 ![The step sequencer with the notes of a drum track](../images/music_steps.png)
 

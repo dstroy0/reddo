@@ -32,7 +32,8 @@ LOST_SECONDS = 20
 # the numbers of the answer of `state`, in its order
 STATE = ("layout", "channel", "rolls", "place", "first", "zoom", "mixer", "transport", "keyboard", "tall", "level", "pan",
          "muted", "soloed", "keyed", "down", "tracks", "struck", "follows", "steps", "bar", "step", "length",
-         "swing", "notes", "undo", "redo", "unsaved", "records")
+         "swing", "notes", "undo", "redo", "unsaved", "records", "clicks",
+         "counts", "lead")
 SECOND = 48000
 
 
@@ -308,7 +309,8 @@ def begun(studio, name):
     for part, command in (("mixer", "show-mixer"), ("transport", "show-transport"), ("follows", "auto-scroll")):
         if not state[part]:
             studio.run(command)
-    for part, command in (("keyboard", "show-keyboard"), ("muted", "mute"), ("soloed", "solo")):
+    for part, command in (("keyboard", "show-keyboard"), ("muted", "mute"), ("soloed", "solo"), ("clicks", "metronome"),
+                          ("counts", "count-in")):
         if state[part]:
             studio.run(command)
     studio.run("select-track", "2")
@@ -565,6 +567,54 @@ def recorded(studio, name):
     return "" if studio.state()["notes"] == first["notes"] else "Undo leaves the notes of the record"
 
 
+def counted(studio, name):
+    """The metronome goes on and off. With its count, a record starts after two bars, and its place stands up to then."""
+    begun(studio, name)
+    studio.run("locate", "1")
+    first = studio.state()
+    if (first["clicks"], first["counts"], first["lead"]) != (0, 0, 0):
+        return "the metronome is on at first"
+    row = [row for menu in layout_read(name)["menus"] for row in rows_of(menu["items"])
+           if "command" in row and row["command"] == "metronome"][0]
+    if row.get("keys"):
+        studio.key(row["keys"])
+    else:
+        studio.click("tool", "metronome")
+    studio.until("clicks", 1)
+    studio.click("tool", "count-in")
+    studio.until("counts", 1)
+    studio.run("record")
+    state = studio.until("records", 1)
+    # two bars of the song, which has 120 quarter notes a minute
+    if (state["lead"], state["place"], state["rolls"]) != (8 * 24000, first["place"], 1):
+        return "the count has %d frames at %d" % (state["lead"], state["place"])
+    time.sleep(1)
+    if studio.state()["place"] != first["place"]:
+        return "the song goes on in the count"
+    studio.run("key-down", "75")
+    for _ in range(100):
+        if studio.state()["place"] > first["place"] + 4800:
+            break
+        time.sleep(0.05)
+    studio.run("key-up", "75")
+    time.sleep(0.1)
+    studio.run("stop")
+    state = studio.until("records", 0)
+    if (state["lead"], state["notes"]) != (0, first["notes"] + 1) or state["place"] <= first["place"] + 4800:
+        return "a record with a count gives %d notes" % (state["notes"] - first["notes"])
+    studio.run("undo")
+    studio.run("save")
+    # a song that plays with no record has no count
+    studio.run("play")
+    state = studio.state()
+    studio.run("stop")
+    studio.run("metronome")
+    studio.run("count-in")
+    studio.run("locate", "1")
+    state = (state["lead"], studio.state()["clicks"], studio.state()["counts"])
+    return "" if state == (0, 0, 0) else "the metronome ends with %s" % (state,)
+
+
 def menued(studio, name):
     """A row of a menu in a menu, or of a menu, by the pointer: the track heights and the mixer."""
     begun(studio, name)
@@ -627,7 +677,8 @@ def window_checked(program, names):
                     ("each key does its command", keys_checked), ("Space plays and stops", played),
                     ("the menus do their commands", menued), ("the buttons do their commands", buttoned),
                     ("the mixer follows the pointer", mixed), ("the keyboard plays", pianoed),
-                    ("the step sequencer writes notes", stepped), ("a record writes the keys", recorded))]
+                    ("the step sequencer writes notes", stepped), ("a record writes the keys", recorded),
+                    ("the metronome counts before a record", counted))]
                 failed, count = failed + checks_ran(checks), count + len(checks)
             checks = [("the layout stays in the settings", lambda: kept((names or LAYOUTS)[-1]))]
             failed, count = failed + checks_ran(checks), count + 1

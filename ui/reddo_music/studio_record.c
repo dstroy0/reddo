@@ -9,6 +9,9 @@
 
 #include "platform/platform_pool.h"
 
+// the bars of the metronome before a record
+#define COUNT_BARS 2u
+
 // the take of the session into the file of its track
 static int take_written(Studio *at)
 {
@@ -72,6 +75,8 @@ int studio_recorded(Studio *at)
     at->recording = 1;
     at->record_channel = at->channel;
     studio_keys_given(at);
+    // a song that goes on already needs no count, as in Cubase
+    session_counted(session, (at->counts && (session->rolls == 0u)) ? COUNT_BARS : 0u);
     const embed_u32 rolled = session_rolled(session, 1u);
     at->recording = (rolled == PROJECT_READ) && session_recorded(session, 1u);
     return at->recording || studio_answered((rolled != PROJECT_READ) ? rolled : RENDER_NO_OUTPUT);

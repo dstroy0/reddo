@@ -96,15 +96,8 @@ typedef struct
     int edited;
 } StudioTrack;
 
-// A tempo from a frame on: the quarter notes before that frame in 1/STUDIO_QUARTER, and the microseconds of one
-#define STUDIO_QUARTER 960u
-#define STUDIO_TEMPOS 1024u
-typedef struct
-{
-    embed_u64 frame;
-    embed_u64 quarters;
-    embed_u32 micros;
-} StudioTempo;
+// the parts of a quarter note for a view
+#define STUDIO_QUARTER TEMPO_QUARTER
 
 // What a place of the window does at a press
 #define SPOT_COMMAND 0u
@@ -224,6 +217,8 @@ typedef struct
 // the tracks above the first one on show. `follows` is 1 for a view that follows the song. `fits` is 1 where the next
 // draw shows the whole song. `channel` is the channel chosen, and `strips` the first strip of the mixer on show.
 //
+// `counts` is 1 where the metronome counts two bars before a record that starts the song.
+//
 // `recording` is 1 while the keys go into a take for the track of `record_channel`.
 //
 // `warned` is 1 after a close that changes with no file stopped. The next close goes on.
@@ -240,8 +235,6 @@ typedef struct
     unsigned int wanted;
     StudioTrack track[MIX_CHANNELS];
     unsigned int tracks;
-    StudioTempo tempo[STUDIO_TEMPOS];
-    unsigned int tempos;
     embed_u64 end;
     embed_u64 zoom;
     embed_u64 from;
@@ -259,6 +252,7 @@ typedef struct
     StudioHistory history;
     int warned;
     int recording;
+    int counts;
     embed_u32 record_channel;
     unsigned int held;
     unsigned int held_at;
@@ -282,7 +276,7 @@ int studio_layout_read(unsigned int which, StudioLayout *layout_out);
 // the message with the name of the layout `which`
 const char *studio_layout_name(unsigned int which);
 
-// the tracks, the notes and the tempos of the project that the session read, for the view (studio_tracks.c). The answer
+// the tracks and the notes of the project that the session read, for the view (studio_tracks.c). The answer
 // is 0 where the pool has no room
 int studio_tracks_read(Studio *at);
 void studio_tracks_ended(Studio *at);
@@ -346,6 +340,10 @@ void studio_history_ended(Studio *at);
 // looks for a take that the session ended
 int studio_recorded(Studio *at);
 int studio_record_watched(Studio *at);
+
+// the settings of the metronome, which each window keeps for the next one
+#define STUDIO_CLICKS_KEY "music-metronome"
+#define STUDIO_COUNTS_KEY "music-count-in"
 
 // The step sequencer with its draw, its pointer and its wheel (studio_steps.c).
 //

@@ -71,6 +71,20 @@ int take_put(MusicTake *take, const TakeKey *key)
     return 1;
 }
 
+void take_lifted(MusicTake *take, embed_u32 first)
+{
+    embed_u32 at = take->count;
+    while ((at != 0u) && ((take->key[at - 1u].first != first) || ((take->key[at - 1u].status & 0xf0u) != NOTE_ON)))
+    {
+        at -= 1u;
+    }
+    for (; (at != 0u) && (at < take->count); at += 1u)
+    {
+        take->key[at - 1u] = take->key[at];
+    }
+    take->count -= (at != 0u) ? 1u : 0u;
+}
+
 void take_ended(MusicTake *take)
 {
     if (take->key != EMBED_NULL)

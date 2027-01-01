@@ -30,7 +30,9 @@
     { "command": "go-to-end", "icon": "last" },
     { "command": "stop", "icon": "tool_rectangle_filled" },
     { "command": "play", "icon": "play" },
-    { "command": "record", "icon": "tool_ellipse_filled" }
+    { "command": "record", "icon": "tool_ellipse_filled" },
+    { "command": "metronome", "icon": "metronome" },
+    { "command": "count-in", "icon": "count_in" }
   ],
   "plays": ["Q", "2", "W", "3", "E", "R", "5", "T", "6", "Y", "7", "U", "I"],
   "line": [],
@@ -86,7 +88,10 @@
         { "label": "music.menu.to-start", "command": "go-to-start", "keys": "NumpadDecimal" },
         { "label": "music.menu.to-end", "command": "go-to-end" },
         { "label": "music.menu.rewind", "command": "rewind", "keys": "-" },
-        { "label": "music.menu.forward", "command": "fast-forward", "keys": "+" }
+        { "label": "music.menu.forward", "command": "fast-forward", "keys": "+" },
+        "-",
+        { "label": "music.menu.metronome", "command": "metronome", "keys": "C", "checks": true },
+        { "label": "music.menu.count-in", "command": "count-in", "checks": true }
       ]
     },
     {

@@ -44,6 +44,8 @@ int take_put(MusicTake *take, const TakeKey *key);
 // `rate`, as midi_timed gives them. A key that is still down ends at the frame `end`
 unsigned int take_sung(const MusicTake *take, const MidiSong *song, embed_u32 rate, embed_u64 end, embed_u32 channel,
                        TakeSong *out);
+// the last message of `take` where the key `first` goes down, taken out of it
+void take_lifted(MusicTake *take, embed_u32 first);
 void take_ended(MusicTake *take);
 
 #endif

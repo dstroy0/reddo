@@ -1,7 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // studio_tracks.c: what the view has of each track (studio.h). It finds the notes of a song, the loudness of a
-// recording, and the tempos for the bars of the ruler. It makes them once for each project, and a draw reads them alone
+// recording. The tempos for the bars of the ruler come from the session. It makes them once for each project, and a
+// draw reads them alone
 #include "studio.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
@@ -10,9 +11,6 @@
 
 #define NOTE_OFF 0x80u
 #define NOTE_ON 0x90u
-// the microseconds of a quarter note where a song gives none, which are 120 in a minute
-#define TEMPO_FIRST 500000u
-#define MICROS 1000000ULL
 // the bits of a sample below the top 8 of its size
 #define LOUD_SHIFT 15u
 // the units of the cents of a level in 1/100 dB
@@ -41,70 +39,14 @@ embed_i32 studio_level(int hundredths)
     return (embed_i32)((embed_i64)hundredths * SYNTH_CENTIBEL_CENTS / CENTIBELS);
 }
 
-// the tempo that holds at `frame`
-static const StudioTempo *tempo_at(const Studio *at, embed_u64 frame)
-{
-    unsigned int place = 0u;
-    while (((place + 1u) < at->tempos) && (at->tempo[place + 1u].frame <= frame))
-    {
-        place += 1u;
-    }
-    return &at->tempo[place];
-}
-
 embed_u64 studio_quarters(const Studio *at, embed_u64 frame)
 {
-    const StudioTempo *const tempo = tempo_at(at, frame);
-    // a song of a day has 2^32 frames, and the product stays inside 64 bits
-    return tempo->quarters +
-           (((frame - tempo->frame) * MICROS / SYNTH_RATE) * STUDIO_QUARTER / (embed_u64)tempo->micros);
+    return tempo_quarters(at->session.tempo, at->session.tempos, frame);
 }
 
 embed_u64 studio_frame(const Studio *at, embed_u64 quarters)
 {
-    unsigned int place = 0u;
-    while (((place + 1u) < at->tempos) && (at->tempo[place + 1u].quarters <= quarters))
-    {
-        place += 1u;
-    }
-    const StudioTempo *const tempo = &at->tempo[place];
-    return tempo->frame + ((quarters - tempo->quarters) * tempo->micros / STUDIO_QUARTER * SYNTH_RATE / MICROS);
-}
-
-// the tempos of the first song of the project
-static void tempos_read(Studio *at)
-{
-    at->tempo[0] = (StudioTempo){.micros = TEMPO_FIRST};
-    at->tempos = 1u;
-    unsigned int track = 0u;
-    while ((track < at->tracks) && (at->track[track].kind != TRACK_INSTRUMENT))
-    {
-        track += 1u;
-    }
-    if (track == at->tracks)
-    {
-        return;
-    }
-    const MidiSong *const song = &at->session.song[at->track[track].channel];
-    for (embed_u32 each = 0u; each < song->count; each += 1u)
-    {
-        const MidiEvent *const event = &song->events[each];
-        if ((event->status != MIDI_TEMPO) || (event->at == 0u))
-        {
-            continue;
-        }
-        const embed_u64 quarters = studio_quarters(at, event->time);
-        StudioTempo *const last = &at->tempo[at->tempos - 1u];
-        if (last->frame == event->time)
-        {
-            last->micros = event->at;
-        }
-        else if (at->tempos < STUDIO_TEMPOS)
-        {
-            at->tempo[at->tempos] = (StudioTempo){event->time, quarters, event->at};
-            at->tempos += 1u;
-        }
-    }
+    return tempo_frame(at->session.tempo, at->session.tempos, quarters);
 }
 
 static int note_is(const MusicTrack *track, const MidiEvent *event)
@@ -269,6 +211,5 @@ int studio_tracks_read(Studio *at)
                                                 : ((out->kind != TRACK_AUDIO) || louds_read(track, out));
     }
     at->end = session_end(&at->session);
-    tempos_read(at);
     return whole;
 }

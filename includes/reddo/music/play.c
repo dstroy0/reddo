@@ -129,7 +129,14 @@ static void messages_taken(MusicPlay *play)
     while (EMBED_CALL(anularis.seg_front, AnularisCfg, .ring = &play->turns, .out_index = &place))
     {
         const PlayTurn *const turn = &play->turn[place];
-        play_turn_put(play->project, turn);
+        if (turn->what == PLAY_TURN_CLICK)
+        {
+            play->click.sounds = (embed_u32)turn->value;
+        }
+        else
+        {
+            play_turn_put(play->project, turn);
+        }
         if (turn->what == PLAY_TURN_KEY)
         {
             // a status and a data byte are below 256
@@ -175,8 +182,10 @@ void play_filled(MusicPlay *play)
         int last = !project_taken(play, frames, play->frames);
         if (!last)
         {
-            EMBED_CALL(anularis.seg_publish, AnularisCfg, .ring = &play->ring);
+            // the click is no sound of the project, and its end does not wait for it
             const int silent = mix_peak(frames, (embed_u64)play->frames * MIX_SIDES) < PROJECT_QUIET_PEAK;
+            click_played(&play->click, frames, play->made - play->frames, play->frames);
+            EMBED_CALL(anularis.seg_publish, AnularisCfg, .ring = &play->ring);
             play->quiet = (silent && (play->made > end)) ? (play->quiet + play->frames) : 0ULL;
             last = (play->quiet >= PROJECT_QUIET_FRAMES) || (play->made >= (end + PROJECT_TAIL_FRAMES));
         }
@@ -256,13 +265,21 @@ static void live_given(MusicPlay *play, void *out, unsigned int count, unsigned 
     unsigned int done = 0u;
     while ((done < count) && (EMBED_ATOMIC_LOAD(&play->ended) == 0u))
     {
-        const unsigned int run = ((count - done) < PLAY_LIVE_FRAMES) ? (count - done) : PLAY_LIVE_FRAMES;
+        const embed_u64 left = (play->click.lead > play->made) ? (play->click.lead - play->made) : PLAY_LIVE_FRAMES;
+        unsigned int run = ((count - done) < PLAY_LIVE_FRAMES) ? (count - done) : PLAY_LIVE_FRAMES;
+        // the song starts at the frame after the last one of the count
+        run = (left < run) ? (unsigned int)left : run;
+        if ((play->click.lead != 0ULL) && (play->click.lead == play->made))
+        {
+            project_rested(play->project, 0u);
+        }
         messages_taken(play);
         if (!project_taken(play, frames, run))
         {
             (void)EMBED_ATOMIC_EXCHANGE_32(&play->ended, 1u);
             break;
         }
+        click_played(&play->click, frames, play->made - run, run);
         frames_given(play, out, done, frames, run, bits);
         done += run;
     }

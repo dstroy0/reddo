@@ -13,6 +13,7 @@
 #include "base/system_calls/system_calls.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
+#include "program/command_line/saved_setting.h"
 #include "program/machine/reach.h"
 #include "window/pointer_words.h"
 #include "window/side_menu.h"
@@ -48,6 +49,9 @@
 
 // a step of Rewind and of Fast Forward in quarter notes, and the steps of a fader and of the heights of the tracks
 #define GO_QUARTERS 4u
+// the two switches of the metronome
+#define CLICK_SONG 0u
+#define CLICK_COUNT 1u
 #define LEVEL_STEP 100
 #define TALL_STEP 8
 #define TALL_LEAST 20
@@ -321,6 +325,24 @@ static int recorded(const CommandRun *run)
 {
     (void)run;
     return studio_recorded(&s_studio);
+}
+
+// the metronome in the song, or its bars before a record, on or off and saved
+static int clicked(const CommandRun *run)
+{
+    const int on = (run->what == CLICK_SONG) ? (s_studio.session.clicks == 0u) : !s_studio.counts;
+    if (run->what == CLICK_SONG)
+    {
+        session_clicked(&s_studio.session, on ? 1u : 0u);
+    }
+    else
+    {
+        s_studio.counts = on;
+    }
+    EMBED_CALL(saved_setting.save, SavedSettingCfg,
+               .key = (run->what == CLICK_SONG) ? STUDIO_CLICKS_KEY : STUDIO_COUNTS_KEY,
+               .value = on ? "true" : EMBED_NULL);
+    return 1;
 }
 
 static int gone(const CommandRun *run)
@@ -762,7 +784,7 @@ static void decimal_put(VerbaLinea *line, int number)
 //   - the counts of the tracks and of the notes struck, and whether the view follows the song.
 //   - whether the sequencer shows, its first bar, its steps of a quarter note, its length and its swing.
 //   - the notes of its track, the changes that Undo and Redo have, and whether a change has no file.
-//   - whether the keys go into a take.
+//   - whether the keys go into a take, the two switches of the metronome, and the frames that it counts first.
 static int told(const CommandRun *run)
 {
     (void)run;
@@ -798,7 +820,10 @@ static int told(const CommandRun *run)
                          (int)s_studio.history.done,
                          (int)(s_studio.history.count - s_studio.history.done),
                          studio_unsaved(&s_studio),
-                         s_studio.recording};
+                         s_studio.recording,
+                         (int)session->clicks,
+                         s_studio.counts,
+                         (int)session->lead};
     VerbaLinea line = mmgr_line_over(s_studio.state, EMBED_SIZEOF(s_studio.state));
     for (unsigned int each = 0u; each < (EMBED_SIZEOF(state) / EMBED_SIZEOF(state[0])); each += 1u)
     {
@@ -874,6 +899,8 @@ static const StudioCommand s_commands[] = {
     {"step-swing-down", 0u, 0, step_set, (2u * STEP_WAYS) + STEP_DOWN},
     {"step-swing-up", 0u, 0, step_set, (2u * STEP_WAYS) + STEP_UP},
     {"record", 0u, 1, recorded, 0u},
+    {"metronome", 0u, 0, clicked, CLICK_SONG},
+    {"count-in", 0u, 0, clicked, CLICK_COUNT},
     {"undo", 0u, 1, undone, 1u},
     {"redo", 0u, 1, undone, 0u},
     {"save", 0u, 1, saved, 0u},
@@ -916,6 +943,8 @@ int studio_command_lit(const char *name)
     return ((command->run == laid) && (s_studio.which == command->what)) ||
            ((command->run == played) && (command->what == PLAY_STARTS) && (s_studio.session.rolls != 0u)) ||
            ((command->run == recorded) && s_studio.recording) ||
+           ((command->run == clicked) &&
+            ((command->what == CLICK_SONG) ? (s_studio.session.clicks != 0u) : (s_studio.counts != 0))) ||
            ((command->run == switched) && (((command->what == PLAY_TURN_MUTE) ? own->muted : own->soloed) != 0u));
 }
 

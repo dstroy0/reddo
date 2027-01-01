@@ -20,6 +20,9 @@
     { "command": "zoom-out", "icon": "collapse" },
     { "command": "zoom-full", "icon": "tool_zoom" },
     { "command": "", "icon": "" },
+    { "command": "metronome", "icon": "metronome" },
+    { "command": "count-in", "icon": "count_in" },
+    { "command": "", "icon": "" },
     { "command": "show-mixer", "icon": "slider" },
     { "command": "show-keyboard", "icon": "runs" }
   ],
@@ -88,6 +91,9 @@
     {
       "title": "music.menu.options",
       "items": [
+        { "label": "music.menu.metronome-enabled", "command": "metronome", "checks": true },
+        { "label": "music.menu.count-in-before", "command": "count-in", "checks": true },
+        "-",
         { "label": "music.menu.scroll-view", "command": "auto-scroll", "checks": true },
         "-",
         { "label": "music.menu.layouts", "items": [
