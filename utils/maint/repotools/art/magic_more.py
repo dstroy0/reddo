@@ -6,9 +6,11 @@ and a jump.
 Each gives the layers of a frame at the part `t`. Its colors go from dark to light.
 """
 
+import functools
 import math
 import random
 
+from avatar import INK, Avatar, mixed
 from macro_layers import both_sides, curve, ellipse, line, moved, painted, ribbon, shaded
 from magic_parts import EDGE, GROUND, MIDDLE, drawn, layer, part, puffs, put, ring, smooth, spark, sprung, stone, thrown
 
@@ -476,14 +478,65 @@ def ragged(aside):
     return 0.050 * (random.Random(int(aside // COLUMN) * 31 + 7).random() - 0.5)
 
 
-def leaned(x, y, where, feet, t, first):
-    """A place of the body. He bends back before the jump, and it pulls him forward. Where he comes out, he goes on a little and stands."""
-    high = (feet - y) / 132
+def jumper(where, feet, t, first):
+    """The stick figure at a moment of the jump. He bends back, and the jump pulls him forward with his arms out.
+
+    Where he comes out, he goes on a little, and his arms come down.
+    """
     if first:
         back, pull = smooth(part(t, 0.03, 0.13)), part(t, 0.12, LEAVES + CLIMBS + 0.02) ** 2
-        return x + high * (13 * pull - 5 * back * (1 - pull)), feet - (feet - y) * (1 - 0.045 * back * (1 - pull))
-    rest = part(t, LEAVES + FLIES, 0.92)
-    return x + high * 11 * math.exp(-4.2 * rest) * math.cos(7.5 * rest) * (1 - rest), y
+        lean, sink, out = 0.11 * pull - 0.06 * back * (1 - pull), 8 * back * (1 - pull), 0.45 * back + 0.55 * pull
+        eyes, mouth = ("shut", "flat") if back > 0.5 else ("open", "flat")
+    else:
+        rest = part(t, LEAVES + FLIES, 0.92)
+        swing = math.exp(-4.2 * rest) * (1 - rest)
+        lean, sink, out = 0.10 * swing * math.cos(7.5 * rest), 7 * math.sin(math.pi * part(rest, 0.25, 0.85)), 1 - smooth(part(rest, 0.20, 0.85))
+        eyes, mouth = ("open", "smile") if rest > 0.62 else ("shut", "flat")
+    arm = (26 + 46 * out, 14 + 82 * out)
+    return Avatar(where, feet, 1.0, arms=(arm, arm), lean=lean, sink=sink, eyes=eyes, mouth=mouth, thick=2.1)
+
+
+def on_lines(who, place):
+    """A place on the lines of the figure, or in his head."""
+    kind, number, share, aside = place
+    if kind == "head":
+        return who.on_head(number * 10.5 * math.sqrt(share), aside * 10.5 * math.sqrt(share))
+    path = [who.at(0, 54), who.arms[0][0], who.on_head(0, -10)] if kind == "trunk" else (who.arms if kind == "arm" else who.legs)[number]
+    share *= 2
+    one, two = path[int(share)], path[int(share) + 1]
+    return tuple(one[k] + (share % 1) * (two[k] - one[k]) + aside * who.thick for k in (0, 1))
+
+
+@functools.lru_cache(1)
+def pieces(here, there, feet, count=330):
+    """The pieces of light: where each begins and ends, when it goes, its grain, and its height in the stream."""
+    chance, out = random.Random(13), []
+    for number in range(count):
+        kind = ("head", "trunk", "arm", "leg")[number % 4]
+        turn = chance.uniform(0, 2 * math.pi)
+        place = (kind, math.cos(turn), chance.random(), math.sin(turn)) if kind == "head" else (kind, number // 4 % 2, 0.999 * chance.random(), chance.uniform(-1, 1))
+        leaves = LEAVES
+        # the height of the place says when it goes, and the pose at that time says the height
+        for _ in range(3):
+            begin = on_lines(jumper(here, feet, leaves, True), place)
+            leaves = LEAVES + CLIMBS * (feet + 2 - begin[1]) / 134 + ragged(begin[0] - here)
+        out.append((begin, on_lines(jumper(there, feet, leaves + FLIES, False), place), leaves, chance.uniform(1.0, 2.1), chance.uniform(-1, 1)))
+    return out
+
+
+def between(lines, left, right):
+    """The strokes that have a part from `left` to `right`, each with its color."""
+    out, color = [], None
+    for each in lines:
+        words = each.split()
+        if words[0] == "foreground-color":
+            color = each
+        elif words[0] == "use-tool":
+            across = [int(word) for word in words[1::2]]
+            if min(across) < right and max(across) >= left:
+                out += [color, each] if color else [each]
+                color = None
+    return out
 
 
 def blink(t, frame, tones=JUMP):
@@ -499,43 +552,34 @@ def blink(t, frame, tones=JUMP):
         gone_to = (t - begin) / CLIMBS
         whole = gone_to < -0.2 if first else gone_to > 1.2
         nothing = gone_to > 1.2 if first else gone_to < -0.2
-        figure, light = [], []
+        figure = []
         if not nothing and on > 0.01:
-            body, head = person(where, feet)
-            shapes = [[leaned(px, py, where, feet, t, first) for px, py in shape] for shape in (body, head)]
-            inner = [[leaned(px, py, where, feet, t, first) for px, py in shape] for shape in (put(body, 0.06 * where - 1.5, 0.06 * feet - 3, 0.94), ellipse(where - 1.5, feet - 121, 8, 10, 18))]
+            who = jumper(where, feet, t, first)
 
             def cut(lines):
                 """The lines on the part of the body that is there, column by column."""
                 if whole:
-                    return lines
+                    return between(lines, 0, 240)
                 kept = []
-                for column in range(-13, 18):
+                for column in range(-16, 19):
                     aside = column * COLUMN
                     edge = feet + 2 - 134 * min(1.1, max(-0.1, gone_to - ragged(aside) / CLIMBS))
                     top, low = (0, int(edge)) if first else (int(edge), 240)
                     # a column that is not in the picture is no selection, and that would show all of him
                     if low > top and 0 <= where + aside < 240 - COLUMN and top < 239:
-                        kept += ["select-box %d %d %d %d" % (where + aside, top, COLUMN, low - top)] + lines
+                        kept += ["select-box %d %d %d %d" % (where + aside, top, COLUMN, low - top)] + between(lines, where + aside, where + aside + COLUMN)
                 return kept + ["deselect-all"] if kept else []
 
             # the light comes up in him before he goes, and it goes down in him after he comes
             bright = smooth(part(t, 0.06, LEAVES + 0.06)) if first else 1 - smooth(part(t, LEAVES + FLIES + CLIMBS * 0.7, 0.82))
-            light = cut(painted(tones[2], *shapes)) if bright > 0.02 else []
-            if bright < 0.97:
-                figure = cut(painted("26324a", *shapes)) + ["ink-lock-alpha"] + painted("3c4e70", *inner) + ["ink-simple"]
-        out += layer("%s person" % name, figure, 255 * on) + layer("light in the %s person" % name, light, (255 if bright >= 0.97 else 235 * bright) * on if light else 255)
-    chance, bits, places = random.Random(13), {tone: [] for tone in (2, 3, 4)}, []
+            figure = cut(who.lines(mixed(INK, tones[2], bright)))
+        out += layer("%s person" % name, figure, 255 * on)
+    bits, places = {tone: [] for tone in (2, 3, 4)}, []
     middle = feet - 70
-    for number in range(330):
-        high, aside = chance.random(), chance.uniform(-1, 1)
-        wide = 9 if high > 0.84 else 20 if high > 0.38 else 13
-        x, y, grain, rise = aside * wide, feet - 132 * high, chance.uniform(1.0, 2.1), chance.uniform(-1, 1)
-        leaves = LEAVES + CLIMBS * high + ragged(x)
+    for number, (begin, end, leaves, grain, rise) in enumerate(pieces(here, there, feet)):
         at = (t - leaves) / FLIES
         if not 0 <= at <= 1:
             continue
-        begin, end = leaned(here + x, y, here, feet, leaves, True), leaned(there + x, y, there, feet, leaves + FLIES, False)
         # all pieces go through one narrow stream between the two places
         one, two = (begin[0] + 34, begin[1] + (middle + 9 * rise - begin[1]) * 0.75), (end[0] - 34, end[1] + (middle + 9 * rise - end[1]) * 0.75)
 
@@ -560,7 +604,7 @@ def blink(t, frame, tones=JUMP):
     out += layer("halo of the stream", halo, 26, True)
     out += layer("stream", sum((painted(tones[tone], *shapes) for tone, shapes in bits.items() if shapes), []))
     age = part(t, LEAVES + FLIES + CLIMBS * 0.9, 0.90)
-    wave = [ring(there, feet, 24 + 30 * smooth(age), 6 + 8 * smooth(age), 1.6 * (1 - age) + 0.2)] if 0 < age < 1 else []
+    wave = [ring(there, feet, 22 + 25 * smooth(age), 6 + 6.5 * smooth(age), 1.6 * (1 - age) + 0.2)] if 0 < age < 1 else []
     motes = []
     for number in range(12):
         life = part(t, LEAVES + FLIES + CLIMBS * 0.7 + 0.012 * number, 0.80 + 0.012 * number)
