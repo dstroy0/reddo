@@ -15,6 +15,7 @@
 #include "memoria_operor/memoria_operor.h"
 #include "scene.h"
 #include "text/utf8/utf8.h"
+#include "text_mark.h"
 
 // the pen of a glyph in percent of the width of its strokes, the width that the font gives
 #define TEXT_PEN 100u
@@ -100,7 +101,7 @@ static unsigned int text_word_baked(const TextBake *bake, const Reddo2dRule *rul
             EMBED_CALL(utf8_at.character, Utf8AtCfg, .text = word, .at = at, .size = length, .length = &bytes);
         at += bytes;
         embed_u32 entry = COMPOSITOR_NO_GLYPH;
-        answer = (scene->text_glyphs_count < REDDO2D_TEXT_GLYPHS) ? text_glyph(bake, code, &entry) : REDDO2D_TABLE_FULL;
+        answer = (scene->text_glyphs_count < REDDO2D_TEXT_BAKED) ? text_glyph(bake, code, &entry) : REDDO2D_TABLE_FULL;
         if (answer == REDDO2D_READ)
         {
             pen += (bake->bitmap != EMBED_NULL)
@@ -115,6 +116,48 @@ static unsigned int text_word_baked(const TextBake *bake, const Reddo2dRule *rul
     }
     scene->text_count[rule] = scene->text_glyphs_count - scene->text_first[rule];
     return answer;
+}
+
+// The characters of the marked text `text` baked, each as a glyph of the scene. The glyphs have no place, as the lay of
+// a dialog gives them their places. `values` takes 1 where the text has a value. The answer is REDDO2D_READ, or a
+// refusal
+static unsigned int text_marks_baked(const TextBake *bake, const Reddo2dGame *game, const char *text, int *values)
+{
+    Reddo2dScene *const scene = bake->scene;
+    Reddo2dTextMark mark = {.kind = REDDO2D_MARK_LINE};
+    unsigned int answer = REDDO2D_READ;
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (mark.kind != REDDO2D_MARK_END); at += mark.bytes)
+    {
+        answer = reddo2d_text_mark_read(game, text, at, &mark);
+        *values = *values || (mark.kind == REDDO2D_MARK_VALUE);
+        if ((answer == REDDO2D_READ) && (mark.kind == REDDO2D_MARK_CHARACTER))
+        {
+            embed_u32 entry = COMPOSITOR_NO_GLYPH;
+            answer = (scene->text_glyphs_count < REDDO2D_TEXT_BAKED) ? text_glyph(bake, mark.value, &entry)
+                                                                     : REDDO2D_TABLE_FULL;
+            scene->text_glyphs[scene->text_glyphs_count % REDDO2D_TEXT_BAKED] = (CompositorGlyph){0, 0, entry};
+            scene->text_glyphs_count += (answer == REDDO2D_READ) ? 1u : 0u;
+        }
+    }
+    return answer;
+}
+
+// The texts of the step `rule` of a cutscene baked: its text, and then the name of who talks. `values` is as above, and
+// it is 1 for the input of a number too. The answer is REDDO2D_READ, or a refusal
+static unsigned int text_step_baked(const TextBake *bake, const Reddo2dGame *game, unsigned int rule, int *values)
+{
+    Reddo2dScene *const scene = bake->scene;
+    const Reddo2dRule *const step = &game->rules[rule];
+    const int says = step->flow == REDDO2D_FLOW_TEXT;
+    *values = step->action.verb == REDDO2D_VERB_INPUT_NUMBER;
+    if (!says && (step->flow != REDDO2D_FLOW_CHOICE))
+    {
+        return REDDO2D_READ;
+    }
+    scene->text_first[rule] = scene->text_glyphs_count;
+    const unsigned int answer = text_marks_baked(bake, game, step->action.name, values);
+    scene->text_count[rule] = scene->text_glyphs_count - scene->text_first[rule];
+    return ((answer == REDDO2D_READ) && says) ? text_marks_baked(bake, game, step->key, values) : answer;
 }
 
 // The figures of a value baked, with the entry and the advance of each. The answer is REDDO2D_READ, or a refusal
@@ -158,8 +201,10 @@ static unsigned int text_rules_baked(const TextBake *bake, const Reddo2dGame *ga
     {
         const Reddo2dAction *const action = &game->rules[rule].action;
         const int text = action->verb == REDDO2D_VERB_DRAW_TEXT;
-        figures = (text && (action->variable != REDDO2D_NONE) && (figures == REDDO2D_NONE)) ? rule : figures;
-        answer = (text && (action->variable == REDDO2D_NONE)) ? text_word_baked(bake, game->rules, rule) : answer;
+        int values = text && (action->variable != REDDO2D_NONE);
+        answer = (text && !values) ? text_word_baked(bake, game->rules, rule) : answer;
+        answer = text ? answer : text_step_baked(bake, game, rule, &values);
+        figures = (values && (figures == REDDO2D_NONE)) ? rule : figures;
         rule += (answer == REDDO2D_READ) ? 1u : 0u;
     }
     if ((answer == REDDO2D_READ) && (figures != REDDO2D_NONE))

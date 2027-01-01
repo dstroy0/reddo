@@ -148,6 +148,16 @@ void game_cutscenes_placed(Reddo2dGame *game);
 // refusal (game_cutscene.c)
 unsigned int game_cutscene_action_read(const Reddo2dGame *game, const Reddo2dRule *rule, const Reddo2dChain *chain,
                                        Reddo2dAction *action);
+// The words of a `text`, a `menu`, a `choice` or a `cancel` into the rule `rule`, whose flow it has. The answer is
+// REDDO2D_READ, or a refusal (game_dialog.c)
+unsigned int game_dialog_read(const StatementWord *words, unsigned int count, Reddo2dRule *rule);
+// Whether each mark of the texts of the step `rule` reads, and whether the game has a font for them. The answer is
+// REDDO2D_READ, or a refusal (game_dialog.c)
+unsigned int game_dialog_checked(const Reddo2dGame *game, const Reddo2dRule *rule);
+// The global variable and the digits of an `input_number` of the rule `rule`, from the chain `chain` into `action`. The
+// answer is REDDO2D_READ, or a refusal (game_dialog.c)
+unsigned int game_input_number_read(const Reddo2dGame *game, const Reddo2dRule *rule, const Reddo2dChain *chain,
+                                    Reddo2dAction *action);
 // Whether the name of a sprite begins with the name of an atlas: REDDO2D_READ, or REDDO2D_NAME_UNKNOWN. An empty name
 // names no sprite, and the answer is REDDO2D_READ (game_statement.c)
 unsigned int game_sprite_found(const Reddo2dGame *game, const char *sprite);

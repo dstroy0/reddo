@@ -36,7 +36,7 @@ static embed_i32 reddo_placed(embed_i32 value, embed_i32 scale, embed_i32 origin
 
 // The figures of the value `value` in 47.16 into `figures`, as places in the figures of the scene, as GameMaker writes
 // a number. A whole value has no point, and any other has two figures after its point, rounded. The answer is the count
-static unsigned int reddo_figures(embed_i64 value, unsigned int *figures)
+unsigned int scene_figures(embed_i64 value, unsigned int *figures)
 {
     const unsigned int below = (value < 0) ? 1u : 0u;
     // the size of a value of 47 bits fits 64 bits with its sign turned, and a hundred times of it does too
@@ -81,7 +81,7 @@ static void reddo_text(Lay *lay, unsigned int rule, unsigned int row)
     }
     unsigned int figures[16];
     const unsigned int count =
-        (action->variable == REDDO2D_NONE) ? scene->text_count[rule] : reddo_figures(value, figures);
+        (action->variable == REDDO2D_NONE) ? scene->text_count[rule] : scene_figures(value, figures);
     const unsigned int first = scene->laid_glyphs_count;
     if ((scene->laid_runs == REDDO2D_TEXT_RUNS) || ((first + count) > REDDO2D_TEXT_GLYPHS))
     {
@@ -108,6 +108,7 @@ static void reddo_text(Lay *lay, unsigned int rule, unsigned int row)
     }
     scene->laid_first[scene->laid_runs] = first;
     scene->laid_count[scene->laid_runs] = count;
+    scene->laid_color[scene->laid_runs] = REDDO2D_TEXT_COLOR;
     scene->laid_runs += 1u;
     scene->laid_glyphs_count += count;
 }
@@ -245,6 +246,22 @@ static CompositorRect reddo_box(const Reddo2dScene *scene, const Compositor *com
             fold = (fold ^ words[word]) * 16777619u;
         }
     }
+    for (unsigned int at = 0u; at < scene->laid_panes_count; at += 1u)
+    {
+        const Reddo2dScenePane *const pane = &scene->laid_panes[at];
+        box = reddo_joined(box, pane->box);
+        // the bits of a place go into the fold as they are
+        const embed_u32 words[5] = {(embed_u32)pane->box.x, (embed_u32)pane->box.y, (embed_u32)pane->box.width,
+                                    (embed_u32)pane->box.height, pane->color};
+        for (unsigned int word = 0u; word < 5u; word += 1u)
+        {
+            fold = (fold ^ words[word]) * 16777619u;
+        }
+    }
+    for (unsigned int run = scene->laid_dialog; run < scene->laid_runs; run += 1u)
+    {
+        fold = (fold ^ scene->laid_color[run]) * 16777619u;
+    }
     for (unsigned int at = 0u; at < scene->laid_glyphs_count; at += 1u)
     {
         const CompositorGlyph *const glyph = &scene->laid_glyphs[at];
@@ -269,6 +286,7 @@ unsigned int reddo2d_scene_laid(const Reddo2dSceneCfg *args)
     scene->laid_glyphs_count = 0u;
     scene->laid_runs = 0u;
     scene->laid_bars_count = 0u;
+    scene->laid_panes_count = 0u;
     reddo_texts(&lay, scene->reddo_first, scene->reddo_end, REDDO2D_NONE);
     for (unsigned int at = 0u; at < world->count; at += 1u)
     {
@@ -280,6 +298,8 @@ unsigned int reddo2d_scene_laid(const Reddo2dSceneCfg *args)
             reddo_texts(&lay, run.first, run.end, row);
         }
     }
+    scene->laid_dialog = scene->laid_runs;
+    lay.refused += scene_dialog_laid(args);
     embed_u32 digest = 0u;
     const CompositorRect box = reddo_box(scene, args->compositor, args->clip, &digest);
     *args->box_out = (digest != scene->laid_digest) ? reddo_joined(scene->laid_box, box) : (CompositorRect){0, 0, 0, 0};
@@ -288,11 +308,35 @@ unsigned int reddo2d_scene_laid(const Reddo2dSceneCfg *args)
     return lay.refused;
 }
 
+// The runs from `first` to `end` of the lay drawn over the raster of `args`, each in its color. A bitmap font has the
+// colors of its image. The answer is the count of the runs whose glyphs the atlas does not hold
+static unsigned int reddo_runs_shown(const Reddo2dSceneCfg *args, unsigned int first, unsigned int end)
+{
+    const Reddo2dScene *const scene = args->scene;
+    unsigned int refused = 0u;
+    for (unsigned int run = first; run < end; run += 1u)
+    {
+        const CompositorGlyph *const glyphs = &scene->laid_glyphs[scene->laid_first[run]];
+        for (unsigned int at = 0u; (scene->text_bitmap != EMBED_NULL) && (at < scene->laid_count[run]); at += 1u)
+        {
+            const CompositorRect box = reddo_glyph_box(scene, args->compositor, &glyphs[at]);
+            EMBED_CALL(reddo2d_font_bitmap.over, Reddo2dFontBitmapCfg, .font_read = scene->text_bitmap,
+                       .glyph = glyphs[at].entry, .x = box.x, .y = box.y, .clip = args->clip, .raster = args->raster);
+        }
+        const int drawn = (scene->text_bitmap != EMBED_NULL) ||
+                          EMBED_CALL(compositor_atlas.over, CompositorGlyphsCfg, .compositor = args->compositor,
+                                     .color = scene->laid_color[run], .glyphs = glyphs, .count = scene->laid_count[run],
+                                     .raster = args->raster, .clip = args->clip);
+        refused += drawn ? 0u : 1u;
+    }
+    return refused;
+}
+
 unsigned int reddo2d_scene_shown(const Reddo2dSceneCfg *args)
 {
     const Reddo2dScene *const scene = args->scene;
     unsigned int refused = 0u;
-    // the bars go under the texts, each back before its fill
+    // the bars go under the texts, each back before its fill. The panes of a dialog go over them, under its own texts
     for (unsigned int at = 0u; at < scene->laid_bars_count; at += 1u)
     {
         const Reddo2dSceneBar *const bar = &scene->laid_bars[at];
@@ -305,19 +349,13 @@ unsigned int reddo2d_scene_shown(const Reddo2dSceneCfg *args)
                        .raster = args->raster, .color = colors[part]);
         }
     }
-    for (unsigned int at = 0u; (scene->text_bitmap != EMBED_NULL) && (at < scene->laid_glyphs_count); at += 1u)
+    refused += reddo_runs_shown(args, 0u, scene->laid_dialog);
+    for (unsigned int at = 0u; at < scene->laid_panes_count; at += 1u)
     {
-        const CompositorGlyph *const glyph = &scene->laid_glyphs[at];
-        const CompositorRect box = reddo_glyph_box(scene, args->compositor, glyph);
-        EMBED_CALL(reddo2d_font_bitmap.over, Reddo2dFontBitmapCfg, .font_read = scene->text_bitmap,
-                   .glyph = glyph->entry, .x = box.x, .y = box.y, .clip = args->clip, .raster = args->raster);
+        const CompositorRect cut = reddo_cut(scene->laid_panes[at].box, args->clip);
+        EMBED_CALL(raster_fill, RasterRectColorCfg, .rect = {cut.x, cut.y, cut.width, cut.height},
+                   .raster = args->raster, .color = scene->laid_panes[at].color);
     }
-    for (unsigned int run = 0u; (scene->text_bitmap == EMBED_NULL) && (run < scene->laid_runs); run += 1u)
-    {
-        const int drawn = EMBED_CALL(compositor_atlas.over, CompositorGlyphsCfg, .compositor = args->compositor,
-                                     .color = REDDO2D_TEXT_COLOR, .glyphs = &scene->laid_glyphs[scene->laid_first[run]],
-                                     .count = scene->laid_count[run], .raster = args->raster, .clip = args->clip);
-        refused += drawn ? 0u : 1u;
-    }
+    refused += reddo_runs_shown(args, scene->laid_dialog, scene->laid_runs);
     return refused;
 }

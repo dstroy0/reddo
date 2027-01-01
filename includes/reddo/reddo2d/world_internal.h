@@ -117,8 +117,21 @@ void world_cutscene_started(Reddo2dWorld *world, unsigned int cutscene, unsigned
 void world_cutscene_stopped(Reddo2dWorld *world, unsigned int cutscene);
 // the count of the runs that began with the cutscene `cutscene` (world_cutscene.c)
 unsigned int world_cutscene_number(const Reddo2dWorld *world, unsigned int cutscene);
-// each run of a cutscene taken on, to its next wait or to its end (world_cutscene.c)
-void world_cutscenes_run(Reddo2dWorld *world);
+// the dialog taken on by one step, and then each run of a cutscene, to its next wait or to its end (world_cutscene.c)
+void world_cutscenes_run(Reddo2dWorld *world, const Reddo2dPads *pads);
+// the names of the keys that a dialog takes, in the order of their bytes (world_dialog.c)
+extern const char g_dialog_keys[REDDO2D_DIALOG_KEYS][REDDO2D_CHAIN_BYTES];
+// whether a cutscene of `game` can open a dialog (world_dialog.c)
+int world_dialog_has(const Reddo2dGame *game);
+// The dialog of the step `rule` opened: 1, or 0 where another dialog is open. `kept` is 1 for a step that goes into the
+// open one, and `follows` is 1 for a text whose next step does so (world_dialog.c)
+int world_dialog_opened(Reddo2dWorld *world, unsigned int rule, int kept, int follows);
+// the dialog closed, whatever it has (world_dialog.c)
+void world_dialog_closed(Reddo2dWorld *world);
+// the step of the cutscene that the answer of the menu of the rule `rule` goes to (world_dialog.c)
+unsigned int world_dialog_branch(const Reddo2dWorld *world, unsigned int rule);
+// the dialog taken on by one step with its keys and with `pads` (world_dialog.c)
+void world_dialog_run(Reddo2dWorld *world, const Reddo2dPads *pads);
 // The rules of a collision of the row `row` with the row `other`, with `row` as `self` (world_rule.c)
 void world_collision_run(Reddo2dWorld *world, unsigned int row, unsigned int other);
 // The rules of the event `event` of the game, with the pads `pads` for an event of a pad (world_rule.c)

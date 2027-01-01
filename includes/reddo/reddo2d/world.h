@@ -107,14 +107,57 @@ typedef struct
     unsigned int step;
 } Reddo2dCutscenePlace;
 
+// The keys that a dialog takes
+#define REDDO2D_DIALOG_KEYS 7u
+
+// The dialog of a world. It holds the steps of the world that a wait inside its text still takes, in 47.16. Then come
+// the rules of its text, its menu and its number, each REDDO2D_NONE where it has none.
+//
+// Then come the next byte of the text and the count of the marks that show. Then come the characters of one second and
+// those due, in 16.16. `held` is 1 where the text waits for the player, `whole` where all of it shows, and `passes`
+// where it does not wait at its end. `follows` is 1 where a menu or a number comes next.
+//
+// Then come the choices of the menu, whether it has a branch for no choice, and the choice or the digit that is on. A
+// menu that the player left has the choice REDDO2D_NONE. Last are the digits as one number, the steps since it opened,
+// and 1 where it has its answer
+typedef struct
+{
+    embed_i64 hold;
+    unsigned int text;
+    unsigned int menu;
+    unsigned int input;
+    unsigned int at;
+    unsigned int shown;
+    embed_i32 rate;
+    embed_i32 due;
+    unsigned int held;
+    unsigned int whole;
+    unsigned int passes;
+    unsigned int follows;
+    unsigned int choices;
+    unsigned int cancels;
+    unsigned int chosen;
+    embed_u32 value;
+    unsigned int age;
+    unsigned int done;
+    unsigned int none;
+} Reddo2dDialog;
+
+// what a run of a cutscene has of the dialog: nothing, a dialog that it waits for, or one that its next step goes into
+#define REDDO2D_RUN_FREE 0u
+#define REDDO2D_RUN_WAITS 1u
+#define REDDO2D_RUN_KEEPS 2u
+
 // A run of a cutscene. It holds the serial of the instance that is its `self`, REDDO2D_NONE for none. Then it holds the
-// steps of the world that it still waits, in 47.16. Last are the places of the `depth` cutscenes that it is in, each
-// called by the one before it
+// steps of the world that it still waits, in 47.16, and what it has of the dialog. Last are the places of the `depth`
+// cutscenes that it is in, each called by the one before it
 typedef struct
 {
     unsigned int self;
     unsigned int depth;
     embed_i64 wait;
+    unsigned int dialog;
+    unsigned int none;
     Reddo2dCutscenePlace place[REDDO2D_CUTSCENE_CALLS];
 } Reddo2dCutsceneRun;
 
@@ -218,6 +261,8 @@ typedef struct
     embed_i64 global[REDDO2D_GLOBALS];
     Reddo2dCutsceneRun cutscene[REDDO2D_CUTSCENE_RUNS];
     unsigned int cutscenes;
+    Reddo2dDialog dialog;
+    unsigned int dialog_key[REDDO2D_DIALOG_KEYS];
     embed_i32 view_x;
     embed_i32 view_y;
     embed_i32 view_xprevious;

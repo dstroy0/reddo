@@ -131,14 +131,16 @@ static unsigned int world_key_found(const Reddo2dWorld *world, const char *name)
 }
 
 // The keys of the rules of `key`, in the order of their names with none twice. The rules of each state of a key are a
-// sorted run, and one merge of the three runs gives the keys. The answer is REDDO2D_READ, or REDDO2D_TABLE_FULL
+// sorted run, and so are the keys of a dialog. One merge of the four runs gives the keys. The answer is REDDO2D_READ,
+// or REDDO2D_TABLE_FULL
+#define WORLD_KEY_RUNS 4u
 static unsigned int world_keys_merged(Reddo2dWorld *world)
 {
     const Reddo2dGame *const game = world->game;
     const unsigned int last = world_rules_bound(game, REDDO2D_EVENT_KEY, REDDO2D_NONE, REDDO2D_NONE, 0u, 1);
     unsigned int cursor = world_rules_bound(game, REDDO2D_EVENT_KEY, REDDO2D_NONE, REDDO2D_NONE, 0u, 0);
-    unsigned int at[3];
-    unsigned int end[3];
+    unsigned int at[WORLD_KEY_RUNS] = {0u};
+    unsigned int end[WORLD_KEY_RUNS] = {[3] = world_dialog_has(game) ? REDDO2D_DIALOG_KEYS : 0u};
     // the rules of a key go by their state, and each run of a state starts where the run before it ends
     for (unsigned int state = 0u; state < 3u; state += 1u)
     {
@@ -152,21 +154,23 @@ static unsigned int world_keys_merged(Reddo2dWorld *world)
     world->keys = 0u;
     for (;;)
     {
-        unsigned int least = 3u;
-        for (unsigned int state = 0u; state < 3u; state += 1u)
+        unsigned int least = WORLD_KEY_RUNS;
+        const char *name = EMBED_NULL;
+        for (unsigned int state = 0u; state < WORLD_KEY_RUNS; state += 1u)
         {
             const int open = at[state] < end[state];
+            const char *const key =
+                !open ? EMBED_NULL : ((state == 3u) ? g_dialog_keys[at[state]] : game->rules[at[state]].key);
             const int smaller =
-                open &&
-                ((least == 3u) || (EMBED_CALL(memor.cmp, MemoriaCfg, .src = game->rules[at[state]].key,
-                                              .other = game->rules[at[least]].key, .bytes = REDDO2D_CHAIN_BYTES) < 0));
+                open && ((name == EMBED_NULL) || (EMBED_CALL(memor.cmp, MemoriaCfg, .src = key, .other = name,
+                                                             .bytes = REDDO2D_CHAIN_BYTES) < 0));
             least = smaller ? state : least;
+            name = smaller ? key : name;
         }
-        if (least == 3u)
+        if (least == WORLD_KEY_RUNS)
         {
             return REDDO2D_READ;
         }
-        const char *const name = game->rules[at[least]].key;
         at[least] += 1u;
         const int fresh = (world->keys == 0u) || (EMBED_CALL(memor.cmp, MemoriaCfg, .src = world->key[world->keys - 1u],
                                                              .other = name, .bytes = REDDO2D_CHAIN_BYTES) != 0);
@@ -496,6 +500,7 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
     world->step = 0ULL;
     world->sounds_played = 0u;
     world->cutscenes = 0u;
+    world_dialog_closed(world);
     world->key_down = 0u;
     world->key_pressed = 0u;
     world->key_released = 0u;
@@ -552,6 +557,10 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
     if (checked != REDDO2D_READ)
     {
         return checked;
+    }
+    for (unsigned int key = 0u; key < REDDO2D_DIALOG_KEYS; key += 1u)
+    {
+        world->dialog_key[key] = world_key_found(world, g_dialog_keys[key]);
     }
     for (unsigned int rule = 0u; rule < game->count.rules; rule += 1u)
     {
@@ -651,6 +660,7 @@ void reddo2d_world_digest(const Reddo2dWorldCfg *args)
     }
     // a game with no cutscene and one with no global variable give no byte here
     blake3_taken(&hash, world->cutscene, (unsigned long long)world->cutscenes * EMBED_SIZEOF(world->cutscene[0]));
+    blake3_taken(&hash, &world->dialog, (world->cutscenes != 0u) ? EMBED_SIZEOF(world->dialog) : 0u);
     blake3_taken(&hash, world->global, (unsigned long long)world->game->count.globals * EMBED_SIZEOF(embed_i64));
     // the size of the view is a state of the world where a rule changes it. Each other game keeps its digest
     const embed_i32 size[2] = {world->view_width, world->view_height};

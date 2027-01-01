@@ -8,6 +8,13 @@
 #define REDDO2D_SCENE_INTERNAL_H
 #include "scene.h"
 
+// The figures of the value `value` in 47.16 into `figures`, which has room for 16, as places in the figures of the
+// scene. The answer is their count (scene_gui.c)
+unsigned int scene_figures(embed_i64 value, unsigned int *figures);
+// The dialog of the world of `args` laid after the texts of the frame. The answer is the count of what does not fit
+// (scene_dialog.c)
+unsigned int scene_dialog_laid(const Reddo2dSceneCfg *args);
+
 // the whole share of the way between two steps, and of an opacity, in 16.16
 #define SCENE_WHOLE 65536
 

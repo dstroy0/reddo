@@ -22,7 +22,7 @@ static const char s_links_end[] = " \t\r(";
 #define GAME_LAYER_VERBS 4u
 
 // The rows of the verbs, in the order of their bytes, which the check of the rows holds
-#define GAME_VERBS 29u
+#define GAME_VERBS 30u
 static const Reddo2dVerbRow s_verbs[GAME_VERBS] = {{"*.above", REDDO2D_VERB_ABOVE},
                                                    {"*.add", REDDO2D_VERB_ADD},
                                                    {"*.below", REDDO2D_VERB_BELOW},
@@ -38,6 +38,7 @@ static const Reddo2dVerbRow s_verbs[GAME_VERBS] = {{"*.above", REDDO2D_VERB_ABOV
                                                    {"draw_healthbar", REDDO2D_VERB_DRAW_HEALTHBAR},
                                                    {"draw_text", REDDO2D_VERB_DRAW_TEXT},
                                                    {"game.end", REDDO2D_VERB_GAME_END},
+                                                   {"input_number", REDDO2D_VERB_INPUT_NUMBER},
                                                    {"instance.create", REDDO2D_VERB_INSTANCE_CREATE},
                                                    {"layer.*.hspeed.add", GAME_VERB_LAYER},
                                                    {"layer.*.hspeed.set", GAME_VERB_LAYER + 1u},
@@ -525,6 +526,16 @@ unsigned int game_rule_read(const Reddo2dGame *game, const char *text, unsigned 
     const int step = rule->event == REDDO2D_EVENT_CUTSCENE;
     const int flows = step && (rule->flow != REDDO2D_FLOW_ACTION);
     const int asks = (rule->flow == REDDO2D_FLOW_IF) || (rule->flow == REDDO2D_FLOW_WHILE);
+    if (flows && !asks)
+    {
+        // the walk read the words of this step, and its texts can have a bracket that is of no chain
+        rule->object = game->cutscenes[rule->cutscene].object;
+        rule->other = rule->cutscene;
+        rule->subject = REDDO2D_NONE;
+        rule->pad = REDDO2D_NONE;
+        rule->conditions = 0u;
+        return game_dialog_checked(game, rule);
+    }
     unsigned int answer = game_chains_split(line.text, line.length, chains, REDDO2D_CONDITIONS + 2u, &count);
     // the event or the word of the flow comes before the conditions, and a step that acts has none of the two. The last
     // chain is the action, and a word of the flow has none
@@ -546,8 +557,7 @@ unsigned int game_rule_read(const Reddo2dGame *game, const char *text, unsigned 
     answer = step ? REDDO2D_READ : game_event_read(game, rule, chains[0]);
     answer = ((answer == REDDO2D_READ) && !flows) ? game_action_read(game, rule, chains[count - 1u], 0, &rule->action)
                                                   : answer;
-    // the words of a label and of a `goto` are not conditions
-    rule->conditions = (flows && !asks) ? 0u : (count - before - after);
+    rule->conditions = count - before - after;
     for (unsigned int each = 0u; (answer == REDDO2D_READ) && (each < rule->conditions); each += 1u)
     {
         answer = game_action_read(game, rule, chains[each + before], 1, &rule->condition[each]);

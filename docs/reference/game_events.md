@@ -122,6 +122,7 @@ These actions name no instance.
 | `audio_play_sound(<sound>)` | the sound plays once from its start |
 | `cutscene.start(<cutscene>)` | the [cutscene](game_cutscenes.md) starts, with `self` as its `self` |
 | `cutscene.stop(<cutscene>)` | each run of the cutscene ends |
+| `wait`, `cutscene.call`, `input_number` | actions of [a cutscene](game_cutscenes.md) alone |
 | `game.end` | the game ends |
 | `draw_text(<value> px <x> <y>)` | the value draws with its top left at the place in the view |
 | `draw_healthbar(<amount> px <x1> <y1> <x2> <y2>)` | a bar of the amount, from 0 to 100, draws between the corners |

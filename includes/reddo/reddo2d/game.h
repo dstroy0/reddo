@@ -290,7 +290,11 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 
 // What a step of a cutscene does: its action, or a word of the flow. An `if` and a `while` go on where their
 // conditions hold, and else at their jump. An `else`, an `end`, a `break` and a `goto` go on at their jump. A label
-// does nothing, and an `exit` ends the cutscene
+// does nothing, and an `exit` ends the cutscene.
+//
+// A `text` shows a text and waits for the player. A `menu` waits for a choice, and its jump is its first branch. A
+// choice and a `cancel` that the steps before them reach go on at their jump, after the menu. The object of their
+// action is the next branch, REDDO2D_NONE for none
 #define REDDO2D_FLOW_ACTION 0u
 #define REDDO2D_FLOW_IF 1u
 #define REDDO2D_FLOW_ELSE 2u
@@ -300,6 +304,19 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_FLOW_LABEL 6u
 #define REDDO2D_FLOW_GOTO 7u
 #define REDDO2D_FLOW_EXIT 8u
+#define REDDO2D_FLOW_TEXT 9u
+#define REDDO2D_FLOW_MENU 10u
+#define REDDO2D_FLOW_CHOICE 11u
+#define REDDO2D_FLOW_CANCEL 12u
+
+// The place of the window of a text. A menu takes the same codes for its side, from the right to the left. Then the
+// background of a text
+#define REDDO2D_DIALOG_BOTTOM 0
+#define REDDO2D_DIALOG_MIDDLE 1
+#define REDDO2D_DIALOG_TOP 2
+#define REDDO2D_DIALOG_WINDOW 0
+#define REDDO2D_DIALOG_DIM 1
+#define REDDO2D_DIALOG_NONE 2
 
 // The state of a key or a button that an event of `key` or `pad` takes
 #define REDDO2D_PRESSED 0u
@@ -344,6 +361,8 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_VERB_CUTSCENE_START 23u
 #define REDDO2D_VERB_CUTSCENE_CALL 24u
 #define REDDO2D_VERB_CUTSCENE_STOP 25u
+// the verb that asks the player for the digits of a global variable
+#define REDDO2D_VERB_INPUT_NUMBER 26u
 // the most pixels of a side of a view, for the statement `view` and for a rule
 #define REDDO2D_VIEW_MOST 4096
 
@@ -673,7 +692,8 @@ typedef struct
 // key or of the flag of a tile. The pad of an event of a pad comes next, REDDO2D_NONE for any pad.
 //
 // A step of a cutscene holds the place of its cutscene, its flow, a code of REDDO2D_FLOW_*, and the step that it jumps
-// to. Its detail is its own place among the steps. A label and a `goto` have their name in the action.
+// to. Its detail is its own place among the steps. A label and a `goto` have their name in the action. A
+// `text` has its text there, and the name of who talks in the key.
 //
 // Then comes the object of a line of an event of the game, whose instances run it, REDDO2D_NONE where none. Last are
 // its conditions, its action, its line, and the place of its line in the text

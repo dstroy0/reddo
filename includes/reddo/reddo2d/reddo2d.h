@@ -76,6 +76,8 @@ typedef struct
 #define REDDO2D_CUTSCENES 4096u
 #define REDDO2D_CUTSCENE_RUNS 64u
 #define REDDO2D_CUTSCENE_CALLS 100u
+// the digits of a number that a dialog takes at most
+#define REDDO2D_DIALOG_DIGITS 8u
 
 // The lights of a game at most, and the blend styles of the lights. A freeform light with no points is a square of
 // these points

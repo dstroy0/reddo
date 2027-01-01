@@ -4,6 +4,9 @@
 // step, and the steps of the world that it still waits. In each step of the world, each run goes on from its next step
 // until it waits or ends. The runs go in the order of their starts.
 //
+// A run that opens a dialog waits for its answer (world_dialog.c). One dialog is open at a time, and another run that
+// has a text waits until it closes.
+//
 // A run keeps the serial of its `self` and not its row, as a row moves where an instance before it goes. A run ends
 // with its `self`
 #include "memoria_operor/memoria_operor.h"
@@ -134,6 +137,55 @@ static void cutscene_acted(Reddo2dWorld *world, Reddo2dCutsceneRun *run, unsigne
     run->depth += 1u;
 }
 
+// whether the step `rule` opens a dialog or goes into one
+static int cutscene_talks(const Reddo2dRule *step)
+{
+    return (step->flow == REDDO2D_FLOW_TEXT) || (step->flow == REDDO2D_FLOW_MENU) ||
+           ((step->flow == REDDO2D_FLOW_ACTION) && (step->action.verb == REDDO2D_VERB_INPUT_NUMBER));
+}
+
+// The step `rule` of the run `run` that opens a dialog, which the run then waits for. Where another dialog is open, the
+// run comes back to the step in the next step of the world
+static void cutscene_asked(Reddo2dWorld *world, Reddo2dCutsceneRun *run, unsigned int rule)
+{
+    const Reddo2dGame *const game = world->game;
+    Reddo2dCutscenePlace *const place = &run->place[run->depth - 1u];
+    const Reddo2dCutscene *const cutscene = &game->cutscenes[place->cutscene];
+    const Reddo2dRule *const after = (place->step < cutscene->steps) ? &game->rules[rule + 1u] : EMBED_NULL;
+    // a number with conditions can go by, and the text before it then waits for the player itself
+    const int follows = (game->rules[rule].flow == REDDO2D_FLOW_TEXT) && (after != EMBED_NULL) &&
+                        (after->flow != REDDO2D_FLOW_TEXT) && (after->conditions == 0u) && cutscene_talks(after);
+    if (world_dialog_opened(world, rule, run->dialog == REDDO2D_RUN_KEEPS, follows))
+    {
+        run->dialog = REDDO2D_RUN_WAITS;
+        return;
+    }
+    place->step -= 1u;
+    run->wait = REDDO2D_FIXED(1);
+}
+
+// The answer of the dialog taken by the run `run` that waits for it. The steps go on at the branch of a choice. A text
+// before a menu stays open for it. The answer is 1, or 0 where the player gives none yet
+static int cutscene_answered(Reddo2dWorld *world, Reddo2dCutsceneRun *run)
+{
+    const Reddo2dDialog *const dialog = &world->dialog;
+    if (dialog->done == 0u)
+    {
+        return 0;
+    }
+    const int asks = (dialog->menu != REDDO2D_NONE) || (dialog->input != REDDO2D_NONE);
+    if (!asks && (dialog->follows != 0u))
+    {
+        run->dialog = REDDO2D_RUN_KEEPS;
+        return 1;
+    }
+    Reddo2dCutscenePlace *const place = &run->place[run->depth - 1u];
+    place->step = (dialog->menu != REDDO2D_NONE) ? world_dialog_branch(world, dialog->menu) : place->step;
+    run->dialog = REDDO2D_RUN_FREE;
+    world_dialog_closed(world);
+    return 1;
+}
+
 // The run `run` from its next step to a wait or to its end. An instance that is not active holds its run still
 static void cutscene_run(Reddo2dWorld *world, Reddo2dCutsceneRun *run)
 {
@@ -148,8 +200,14 @@ static void cutscene_run(Reddo2dWorld *world, Reddo2dCutsceneRun *run)
     {
         return;
     }
+    if ((run->dialog == REDDO2D_RUN_WAITS) && !cutscene_answered(world, run))
+    {
+        return;
+    }
     run->wait -= REDDO2D_FIXED(1);
-    for (unsigned int taken = 0u; (run->depth != 0u) && (run->wait <= 0) && (taken < CUTSCENE_BUDGET); taken += 1u)
+    for (unsigned int taken = 0u;
+         (run->depth != 0u) && (run->wait <= 0) && (run->dialog != REDDO2D_RUN_WAITS) && (taken < CUTSCENE_BUDGET);
+         taken += 1u)
     {
         run->wait = 0;
         const unsigned int depth = run->depth - 1u;
@@ -162,7 +220,14 @@ static void cutscene_run(Reddo2dWorld *world, Reddo2dCutsceneRun *run)
         }
         const unsigned int rule = cutscene->first + place->step;
         place->step += 1u;
-        if (game->rules[rule].flow == REDDO2D_FLOW_ACTION)
+        if (cutscene_talks(&game->rules[rule]))
+        {
+            if (world_rule_held(world, rule, self))
+            {
+                cutscene_asked(world, run, rule);
+            }
+        }
+        else if (game->rules[rule].flow == REDDO2D_FLOW_ACTION)
         {
             cutscene_acted(world, run, rule, self);
         }
@@ -176,8 +241,9 @@ static void cutscene_run(Reddo2dWorld *world, Reddo2dCutsceneRun *run)
     }
 }
 
-void world_cutscenes_run(Reddo2dWorld *world)
+void world_cutscenes_run(Reddo2dWorld *world, const Reddo2dPads *pads)
 {
+    world_dialog_run(world, pads);
     // a run that a step starts is after the last one, and it goes on in the same step of the world
     for (unsigned int at = 0u; at < world->cutscenes; at += 1u)
     {
@@ -188,6 +254,11 @@ void world_cutscenes_run(Reddo2dWorld *world)
     {
         if (world->cutscene[at].depth == 0u)
         {
+            if (world->cutscene[at].dialog != REDDO2D_RUN_FREE)
+            {
+                // a dialog ends with the run that has it
+                world_dialog_closed(world);
+            }
             continue;
         }
         if (kept != at)

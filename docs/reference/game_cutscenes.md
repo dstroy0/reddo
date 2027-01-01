@@ -43,12 +43,89 @@ instance of the object, as in `step`.
 | `label <name>` | names a place in the cutscene |
 | `goto <name>` | goes on at that label of the same cutscene |
 | `exit` | ends this cutscene |
+| `text "<line>"...` | shows a text and waits for the player |
+| `menu`, `choice "<text>"`, `cancel` | asks for a choice, and runs the steps of that choice |
 
 A `while` with no condition goes on until a `break`, a `goto` or an `exit` leaves it. 64 blocks can be open inside each
 other. A step has 4 conditions at most.
 
 A step can ask for more than a rule can. Its condition can name a variable of an object that is not its `self`, as in
 `if door.x.below(100)`. The first instance of the object gives the value, and the condition fails where there is none.
+
+## Texts
+
+`text` has one line or more, each in double quotes, and then its keys:
+
+```text
+text "Good evening." "You have [global.gold] gold." name "Innkeeper" position top
+```
+
+| Key | Value | Default |
+|---|---|---|
+| `name` | who talks, in a small window on the edge of the text | no name |
+| `position` | the place of the window: `bottom`, `middle` or `top` | `bottom` |
+| `background` | `window` for a window, `dim` for a dark band, `none` for the letters alone | `window` |
+
+The characters come one after another. A press shows the rest of them, and the next press goes on. A line that is wider
+than the window breaks at a blank. The window has room for 4 lines, and it grows with a longer text. The texts of a step
+have 511 bytes at most. They use the `font` of the game, and a game with no `font` line can show none.
+
+A text holds marks, which have the words of Ren'Py:
+
+| Mark | What it does |
+|---|---|
+| `[global.<name>]` | the value of a global variable |
+| `{color=#rrggbb}`, `{/color}` | gives the letters up to its end another color. A bitmap font keeps the colors of its image |
+| `{w}` | waits for a press |
+| `{w=<seconds>}` | waits that long |
+| `{cps=<number>}`, `{/cps}` | shows that many characters in a second, and 0 shows them at once. A text has 60 |
+| `{nw}` | goes on at the end of the text with no press |
+| `[[`, `{{` | a bracket and a brace |
+| `&quot;`, `&amp;` | a quote, and the character `&` |
+
+## Menus
+
+A `menu` asks the player for one of its choices. Each `choice` has its text and then its steps, and the `end` closes the
+menu:
+
+```text
+text "Stay the night?"
+menu
+  choice "Yes, for 100 gold"
+    global.gold.add(-100)
+  choice "No"
+    exit
+  cancel
+    goto again
+end
+```
+
+The first `choice` comes right after the `menu`. The steps of the choice run, and then the cutscene goes on after the
+`end`. `cancel` is the last branch, for a player who leaves the menu. Without it the player has to choose. The text of a
+choice has the same marks as a text.
+
+`menu position <place>` puts the box at the `left`, in the `middle` or at the `right`. A menu with no place is at the
+right. A text right
+before a menu stays open with it, and it needs no press.
+
+## Numbers
+
+`input_number(global.<name> <digits>)` lets the player set a number of 1 to 8 digits, as for a lock or a count. It begins
+at the value of the variable, and the number goes into the variable. A text right before it stays open with it.
+
+## The keys of a dialog
+
+| Key | Button of a pad | What it does |
+|---|---|---|
+| `Enter` or `Space` | `a` | goes on, or takes the choice or the number |
+| `Escape` | `b` | goes on, or leaves a menu that has a `cancel` |
+| `Up`, `Down` | `dpup`, `dpdown` | the next choice, or the next value of a digit |
+| `Left`, `Right` | `dpleft`, `dpright` | the next digit |
+
+The rules of the game get the same keys. Hold them while the cutscene runs, as `<cutscene>.number` shows below.
+
+One dialog is open at a time. A second cutscene with a text waits at it until the first dialog closes. The dialog of a run
+closes with the run.
 
 ## The actions of a cutscene
 
@@ -58,6 +135,7 @@ A step can ask for more than a rule can. Its condition can name a variable of an
 | `cutscene.start(<name>)` | in a rule or a cutscene | starts the cutscene beside what runs |
 | `cutscene.call(<name>)` | in a cutscene | runs the other cutscene to its end, and then goes on |
 | `cutscene.stop(<name>)` | in a rule or a cutscene | ends each run that began with the cutscene |
+| `input_number(global.<name> <digits>)` | in a cutscene | asks the player for a number |
 
 The value of a `wait` can be a variable, as in `wait(global.pause)`. A wait of 0 or less holds nothing.
 

@@ -4,17 +4,18 @@
 // until the `end` of the block. A step is a rule of the event of cutscenes. Thus an action and a condition read as
 // those of any rule do, and the world runs them with the same code.
 //
-// A step can also begin with a word of the flow: `if`, `else`, `while`, `end`, `break`, `label`, `goto` or `exit`. The
-// walk keeps the place where each of them goes on, as a step of its cutscene. A `goto` finds its label at the end of
-// the block
+// A step can also begin with a word of the flow: `if`, `else`, `while`, `end`, `break`, `label`, `goto` or `exit`. It
+// can also show a text or open a menu (game_dialog.c). The walk keeps the place where each of them goes on, as a step
+// of its cutscene. A `goto` finds its label at the end of the block
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "game_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
 // the words of the flow, in the order of REDDO2D_FLOW_* from REDDO2D_FLOW_IF on
-static const char *const s_flows[] = {"if", "else", "while", "end", "break", "label", "goto", "exit"};
+static const char *const s_flows[] = {"if",   "else", "while", "end",  "break",  "label",
+                                      "goto", "exit", "text",  "menu", "choice", "cancel"};
 static const StatementWords s_flow_words = {s_flows, (unsigned int)(EMBED_SIZEOF(s_flows) / EMBED_SIZEOF(s_flows[0]))};
-_Static_assert((EMBED_SIZEOF(s_flows) / EMBED_SIZEOF(s_flows[0])) == REDDO2D_FLOW_EXIT,
+_Static_assert((EMBED_SIZEOF(s_flows) / EMBED_SIZEOF(s_flows[0])) == REDDO2D_FLOW_CANCEL,
                "each code of the flow after the action must have its word");
 
 unsigned int game_cutscene_read(GameRead *read, const StatementWord *words, unsigned int count)
@@ -84,6 +85,43 @@ static void cutscene_closed(Reddo2dRule *steps, unsigned int open, unsigned int 
     }
 }
 
+// The `end` at the step `step` closes the menu whose last branch is at the step `branch`. Each branch had the place of
+// the one before it as its jump, and it takes the step after the `end`
+static void cutscene_menu_closed(Reddo2dRule *steps, unsigned int branch, unsigned int step)
+{
+    unsigned int at = branch;
+    while (steps[at].flow != REDDO2D_FLOW_MENU)
+    {
+        const unsigned int before = steps[at].jump;
+        steps[at].jump = step + 1u;
+        at = before;
+    }
+    steps[step].jump = step + 1u;
+}
+
+// The branch at the step `step` joined with the menu or with the branch before it, which is open at the step `top`. The
+// first branch comes right after its menu, and a `cancel` is the last one. The answer is REDDO2D_READ, or REDDO2D_BLOCK
+static unsigned int cutscene_branched(GameRead *read, Reddo2dRule *steps, unsigned int top, unsigned int step)
+{
+    const unsigned int open = (top != REDDO2D_NONE) ? steps[top].flow : REDDO2D_FLOW_ACTION;
+    const int first = (open == REDDO2D_FLOW_MENU) && (step == (top + 1u)) && (steps[step].flow == REDDO2D_FLOW_CHOICE);
+    if (!first && (open != REDDO2D_FLOW_CHOICE))
+    {
+        return REDDO2D_BLOCK;
+    }
+    if (first)
+    {
+        steps[top].jump = step;
+    }
+    else
+    {
+        steps[top].action.object = step;
+    }
+    steps[step].jump = top;
+    read->open[read->opened - 1u] = step;
+    return REDDO2D_READ;
+}
+
 // whether an open block of the walk is a `while`
 static int cutscene_looped(const GameRead *read, const Reddo2dRule *steps)
 {
@@ -104,6 +142,7 @@ static unsigned int cutscene_flowed(GameRead *read, Reddo2dRule *steps, unsigned
     {
     case REDDO2D_FLOW_IF:
     case REDDO2D_FLOW_WHILE:
+    case REDDO2D_FLOW_MENU:
         if (read->opened == GAME_BLOCKS)
         {
             return REDDO2D_TABLE_FULL;
@@ -119,10 +158,23 @@ static unsigned int cutscene_flowed(GameRead *read, Reddo2dRule *steps, unsigned
         steps[top].jump = step + 1u;
         read->open[read->opened - 1u] = step;
         return REDDO2D_READ;
+    case REDDO2D_FLOW_CHOICE:
+    case REDDO2D_FLOW_CANCEL:
+        return cutscene_branched(read, steps, top, step);
     case REDDO2D_FLOW_END:
         // the walk takes the `end` of the cutscene itself before this
-        cutscene_closed(steps, top, step);
         read->opened -= 1u;
+        if (steps[top].flow == REDDO2D_FLOW_MENU)
+        {
+            // a menu with no choice asks nothing
+            return REDDO2D_BLOCK;
+        }
+        if ((steps[top].flow == REDDO2D_FLOW_CHOICE) || (steps[top].flow == REDDO2D_FLOW_CANCEL))
+        {
+            cutscene_menu_closed(steps, top, step);
+            return REDDO2D_READ;
+        }
+        cutscene_closed(steps, top, step);
         return REDDO2D_READ;
     case REDDO2D_FLOW_BREAK:
         return cutscene_looped(read, steps) ? REDDO2D_READ : REDDO2D_BLOCK;
@@ -140,7 +192,8 @@ unsigned int game_step_read(GameRead *read, const StatementWord *words, unsigned
         (statement_code(words[0], &s_flow_words, &code) == REDDO2D_READ) ? (code + 1u) : REDDO2D_FLOW_ACTION;
     const int named = (flow == REDDO2D_FLOW_LABEL) || (flow == REDDO2D_FLOW_GOTO);
     const int asks = (flow == REDDO2D_FLOW_IF) || (flow == REDDO2D_FLOW_WHILE);
-    if ((named && (count != 2u)) || (!named && !asks && (flow != REDDO2D_FLOW_ACTION) && (count != 1u)))
+    const int talks = flow >= REDDO2D_FLOW_TEXT;
+    if ((named && (count != 2u)) || (!named && !asks && !talks && (flow != REDDO2D_FLOW_ACTION) && (count != 1u)))
     {
         return REDDO2D_WORD_COUNT;
     }
@@ -162,7 +215,9 @@ unsigned int game_step_read(GameRead *read, const StatementWord *words, unsigned
     rule->jump = REDDO2D_NONE;
     rule->at = at;
     rule->line = read->line;
-    const unsigned int answer = named ? statement_name_set(rule->action.name, words[1]) : REDDO2D_READ;
+    rule->action.object = REDDO2D_NONE;
+    unsigned int answer = named ? statement_name_set(rule->action.name, words[1]) : REDDO2D_READ;
+    answer = talks ? game_dialog_read(words, count, rule) : answer;
     game->count.rules += 1u;
     cutscene->steps += 1u;
     return (answer == REDDO2D_READ) ? cutscene_flowed(read, &game->rules[cutscene->first], rule->detail) : answer;

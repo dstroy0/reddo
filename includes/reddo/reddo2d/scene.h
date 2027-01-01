@@ -45,13 +45,16 @@ _Static_assert(REDDO2D_LAYER_FRONT < COMPOSITOR_LAYERS, "the layers of a light a
 _Static_assert(((REDDO2D_SPRITES % 32u) == 0u) && ((REDDO2D_MAPS % 32u) == 0u),
                "the words of the bits of the sprites and of the atlases hold each of them");
 
-// The glyphs of the words that the texts of a game draw, all together at most, and of the texts of one frame. Then the
-// texts of one frame at most. Then the figures of a value: the ten digits, the sign and the point. Then the face of the
+// The glyphs of the texts of one frame at most, and those of all the texts of a game. Then the texts of one frame at
+// most. Then the figures of a value: the ten digits, the sign and the point. Then the face of the
 // glyphs of a game in the atlas, and the color of a text
 #define REDDO2D_TEXT_GLYPHS 16384u
+#define REDDO2D_TEXT_BAKED 131072u
 #define REDDO2D_TEXT_RUNS 4096u
 // the health bars that one frame draws at most
 #define REDDO2D_BARS 64u
+// the panes of a dialog that one frame draws at most
+#define REDDO2D_PANES 64u
 #define REDDO2D_TEXT_FIGURES 12u
 #define REDDO2D_TEXT_FACE 0u
 #define REDDO2D_TEXT_COLOR 0xffffffffu
@@ -128,6 +131,13 @@ typedef struct
     CompositorRect fill;
     embed_u32 color;
 } Reddo2dSceneBar;
+
+// a pane of a dialog that a frame draws, at the pixels of the window, with a color that has an alpha
+typedef struct
+{
+    CompositorRect box;
+    embed_u32 color;
+} Reddo2dScenePane;
 
 // The outline of one frame at one alpha cutoff: the first of its points among the outline points of the scene, and
 // their count. A count of 0 is a frame with no outline
@@ -257,7 +267,7 @@ typedef struct
     void *light_cell;
     void *light_room;
     embed_u64 light_room_bytes;
-    CompositorGlyph text_glyphs[REDDO2D_TEXT_GLYPHS];
+    CompositorGlyph text_glyphs[REDDO2D_TEXT_BAKED];
     unsigned int text_glyphs_count;
     unsigned int text_first[REDDO2D_RULES];
     unsigned int text_count[REDDO2D_RULES];
@@ -272,7 +282,11 @@ typedef struct
     unsigned int laid_glyphs_count;
     unsigned int laid_first[REDDO2D_TEXT_RUNS];
     unsigned int laid_count[REDDO2D_TEXT_RUNS];
+    Color laid_color[REDDO2D_TEXT_RUNS];
     unsigned int laid_runs;
+    unsigned int laid_dialog;
+    Reddo2dScenePane laid_panes[REDDO2D_PANES];
+    unsigned int laid_panes_count;
     Reddo2dSceneBar laid_bars[REDDO2D_BARS];
     unsigned int laid_bars_count;
     CompositorRect laid_box;
@@ -312,7 +326,7 @@ void reddo2d_scene_ended(const Reddo2dSceneCfg *args);
 // refusals at the line of its rule in `line_out`:
 // - REDDO2D_NAME_UNKNOWN for a character that the font does not hold.
 // - REDDO2D_RANGE for a character of a bitmap font whose box passes its page.
-// - REDDO2D_TABLE_FULL for more glyphs than the atlas or REDDO2D_TEXT_GLYPHS holds.
+// - REDDO2D_TABLE_FULL for more glyphs than the atlas or REDDO2D_TEXT_BAKED holds.
 // - REDDO2D_NO_CELL where the pool has no cell for the frame.
 //
 // With `bitmap` the texts are in that font (font_bitmap.h). An entry of a glyph is then the place of its character in
@@ -335,12 +349,13 @@ unsigned int reddo2d_scene_texts(const Reddo2dSceneCfg *args);
 unsigned int reddo2d_scene_drawn(const Reddo2dSceneCfg *args);
 // The texts of the draw of the GUI of `world_read` laid into `scene` at the places of the window. The view shows at the
 // whole scale `scale` with its top left at `left`, `top`, and `clip` is the view in the window. The rules of the game
-// come first. Then the rules of each visible instance come, in the order of the last draw of the instances.
+// come first. Then the rules of each visible instance come, in the order of the last draw of the instances. The dialog
+// of the world comes last, over them (scene_dialog.c).
 //
 // Where the glyphs differ from the last frame, `box_out` takes the box of the texts of both frames inside `clip`. Else
 // it takes an empty box. The answer is the count of the texts past REDDO2D_TEXT_RUNS or REDDO2D_TEXT_GLYPHS
 unsigned int reddo2d_scene_laid(const Reddo2dSceneCfg *args);
-// The texts that the last lay put into `scene` drawn over `raster` in REDDO2D_TEXT_COLOR, inside `clip`. The answer is
+// The texts that the last lay put into `scene` drawn over `raster`, inside `clip`. The answer is
 // the count of the texts whose glyphs the atlas of `compositor` does not hold
 unsigned int reddo2d_scene_shown(const Reddo2dSceneCfg *args);
 // The frame of the atlas region `region` on the image `image` into `frame_out`. Its origin is the pivot of the region,

@@ -42,6 +42,38 @@ draw_gui global.step.equal(3) draw_text("Well done" px 8 8)
 
 Put a `wait` into each `while`. The rest of the game then goes on between two looks.
 
+## Talk with the player
+
+![An innkeeper asks a question, and a menu has the answers](../images/game_dialog.png)
+
+```text
+font latin.pen 12
+global gold 250
+
+cutscene inn
+  text "Good {color=#ffd040}evening{/color}." "You have [global.gold] gold." name "Innkeeper"
+  menu
+    choice "Stay the night"
+      global.gold.add(-100)
+      text "Sleep well." name "Innkeeper"
+    choice "Leave"
+      text "Come back soon." name "Innkeeper"
+  end
+end
+```
+
+`text` shows its lines and waits for a press. A `menu` right after it stays beside it, and the steps of the choice run.
+`input_number(global.code 4)` asks for a number in the same way. Enter and Space go on, and so does the first button of a
+pad.
+
+The keys also reach the other rules of the game. Hold the player while the cutscene runs:
+
+```text
+key.D.down inn.number.equal(0) player.x.add(2)
+```
+
+[Texts](../reference/game_cutscenes.md#texts) has each place, each color and each mark.
+
 ## Give each instance its own
 
 Name an object after the name of the cutscene. `self` is then the instance that starts it, and two guards can walk at two

@@ -21,6 +21,9 @@ draw_gui player.number.equal(0) draw_text(OVER px 166 80)
 
 A text of two words needs two lines, as a value is one word. `examples/reddo2d/latin.pen` is a font that you can use.
 
+A text that waits for the player, with the name of who talks and a menu of answers, is a step of
+[a cutscene](cutscenes.md#talk-with-the-player).
+
 ## A bitmap font
 
 A bitmap font is an image with the characters in it, and thus a text can have colors, an outline and a shadow. Programs
