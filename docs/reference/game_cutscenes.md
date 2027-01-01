@@ -45,12 +45,38 @@ instance of the object, as in `step`.
 | `exit` | ends this cutscene |
 | `text "<line>"...` | shows a text and waits for the player |
 | `menu`, `choice "<text>"`, `cancel` | asks for a choice, and runs the steps of that choice |
+| `plugin "<command>" ["<argument>"]...` | gives [the command of a plugin](#commands-of-plugins) to the cutscene that answers it |
 
 A `while` with no condition goes on until a `break`, a `goto` or an `exit` leaves it. 64 blocks can be open inside each
 other. A step has 4 conditions at most.
 
 A step can ask for more than a rule can. Its condition can name a variable of an object that is not its `self`, as in
 `if door.x.below(100)`. The first instance of the object gives the value, and the condition fails where there is none.
+
+## Commands of plugins
+
+A game of RPG Maker gives orders to its plugins. Each of them is a step `plugin` here, with its words in quotes:
+
+```text
+cutscene lamp_room
+  plugin "Flashlight" "on" "8" "12"
+  wait(s 1)
+end
+
+cutscene plugin.Flashlight
+  screen.tint(-68 -68 0 68 60)
+end
+```
+
+The cutscene with the name `plugin.` and the command answers it. Its steps run, and then the cutscene goes on after the
+command. A command with no such cutscene does nothing, and it stays in the game.
+
+A command of RPG Maker MZ has more parts. Its arguments are pairs of a name and a value. `of` gives the file of the plugin,
+and `title` gives the name that the editor of RPG Maker shows:
+
+```text
+plugin "StartEnd" "key" "start" of "SRPG_core_MZ" title "Start the battle"
+```
 
 ## Texts
 

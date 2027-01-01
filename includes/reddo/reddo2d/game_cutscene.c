@@ -12,10 +12,10 @@
 #include "memoria_operor/memoria_operor.h"
 
 // the words of the flow, in the order of REDDO2D_FLOW_* from REDDO2D_FLOW_IF on
-static const char *const s_flows[] = {"if",   "else", "while", "end",  "break",  "label",
-                                      "goto", "exit", "text",  "menu", "choice", "cancel"};
+static const char *const s_flows[] = {"if",   "else", "while", "end",    "break",  "label", "goto",
+                                      "exit", "text", "menu",  "choice", "cancel", "plugin"};
 static const StatementWords s_flow_words = {s_flows, (unsigned int)(EMBED_SIZEOF(s_flows) / EMBED_SIZEOF(s_flows[0]))};
-_Static_assert((EMBED_SIZEOF(s_flows) / EMBED_SIZEOF(s_flows[0])) == REDDO2D_FLOW_CANCEL,
+_Static_assert((EMBED_SIZEOF(s_flows) / EMBED_SIZEOF(s_flows[0])) == REDDO2D_FLOW_PLUGIN,
                "each code of the flow after the action must have its word");
 
 unsigned int game_cutscene_read(GameRead *read, const StatementWord *words, unsigned int count)
@@ -223,6 +223,18 @@ unsigned int game_step_read(GameRead *read, const StatementWord *words, unsigned
     return (answer == REDDO2D_READ) ? cutscene_flowed(read, &game->rules[cutscene->first], rule->detail) : answer;
 }
 
+// the cutscene that answers the command of a plugin of the step `step`, `plugin.` and the first word of the command
+static unsigned int cutscene_answers(const Reddo2dGame *game, const Reddo2dRule *step)
+{
+    char name[REDDO2D_CHAIN_BYTES] = {0};
+    VerbaLinea line = mmgr_line_over(name, EMBED_SIZEOF(name));
+    mmgr_line_put(&line, "plugin.");
+    (void)mmgr_line_put_n(&line, step->action.name,
+                          EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = step->action.name,
+                                     .cap = REDDO2D_CHAIN_BYTES, .other = "\n"));
+    return (mmgr_line_finish(&line) != 0u) ? game_named(game, name, REDDO2D_GAME_CUTSCENE) : REDDO2D_NONE;
+}
+
 unsigned int game_cutscenes_resolved(Reddo2dGame *game, unsigned int *line_out)
 {
     for (unsigned int at = 0u; at < game->count.cutscenes; at += 1u)
@@ -234,6 +246,12 @@ unsigned int game_cutscenes_resolved(Reddo2dGame *game, unsigned int *line_out)
         {
             *line_out = cutscene->line;
             return REDDO2D_NAME_UNKNOWN;
+        }
+        for (unsigned int step = cutscene->first; step < (cutscene->first + cutscene->steps); step += 1u)
+        {
+            Reddo2dRule *const rule = &game->rules[step];
+            rule->action.object =
+                (rule->flow == REDDO2D_FLOW_PLUGIN) ? cutscene_answers(game, rule) : rule->action.object;
         }
     }
     return REDDO2D_READ;

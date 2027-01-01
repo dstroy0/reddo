@@ -188,9 +188,9 @@ static int whole_put(RpgEvents *events, const char *name, StatementWord word)
     return (word.length != 0u) && rpg_matched_put(events, name, word, 0) && rpg_matched_put(events, name, word, 1);
 }
 
-// The command of a plugin, by its record. One with no record gives a note with its name. `named` is 1 for a command of
-// MZ, whose file, name and arguments are parameters of their own
-static void plugin_put(RpgEvents *events, int named)
+// The command of a plugin by its record: 1, or 0 for one with no record. `named` is 1 for a command of MZ, whose file,
+// name and arguments are parameters of their own
+static int plugin_put(RpgEvents *events, int named)
 {
     char text[REDDO2D_CHAIN_BYTES];
     const StatementWord first = rpg_value(events, events->params, (StatementWord){"0", 1u});
@@ -223,16 +223,7 @@ static void plugin_put(RpgEvents *events, int named)
     events->params = named ? arguments : params;
     const int applied = whole_put(events, "plugin", word);
     events->params = params;
-    if (!applied)
-    {
-        char note[REDDO2D_CHAIN_BYTES + 16u];
-        VerbaLinea line = mmgr_line_over(note, EMBED_SIZEOF(note));
-        mmgr_line_put(&line, "plugin ");
-        // a text past the bound goes without its end, as a note tells only which command it is
-        const unsigned int most = (word.length < (REDDO2D_CHAIN_BYTES - 1u)) ? word.length : (REDDO2D_CHAIN_BYTES - 1u);
-        (void)mmgr_line_put_n(&line, word.text, most);
-        rpg_event_noted(events, (StatementWord){note, (unsigned int)mmgr_line_finish(&line)});
-    }
+    return applied;
 }
 
 // the menu of the command at the node `command` open, with the choice that a cancel takes
@@ -291,7 +282,7 @@ static void scene_put(RpgEvents *events, unsigned int list)
             break;
         case EVENT_PLUGIN_TEXT:
         case EVENT_PLUGIN:
-            plugin_put(events, code == EVENT_PLUGIN);
+            applied = plugin_put(events, code == EVENT_PLUGIN) || rpg_number_put(events, "command", events->command);
             break;
         case EVENT_MENU:
             menu_opened(events, command);

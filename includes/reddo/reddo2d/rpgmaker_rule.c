@@ -526,6 +526,46 @@ static void asset_row_put(RpgEvents *events, const Reddo2dRule *row, StatementWo
     }
 }
 
+// The text `word` as words in quotes, one for each part between two blanks. A part can be empty, and thus the words
+// with one blank between them are the text again
+static void words_put(StatementWord word, VerbaLinea *out)
+{
+    StatementWord rest = word;
+    for (;;)
+    {
+        const unsigned int length = until(rest, " ");
+        mmgr_line_ch(out, '"');
+        (void)mmgr_line_put_n(out, rest.text, length);
+        mmgr_line_ch(out, '"');
+        if (length == rest.length)
+        {
+            return;
+        }
+        mmgr_line_ch(out, ' ');
+        rest = after(rest, length + 1u);
+    }
+}
+
+// the arguments of the command, the name and the value of each in quotes, with a blank before each name
+static void pairs_put(const RpgEvents *events, VerbaLinea *out)
+{
+    const JsonNode *const nodes = events->tree->nodes;
+    const unsigned int params = events->params;
+    const int listed = (params != REDDO2D_NONE) && (nodes[params].kind == JSON_LIST);
+    for (unsigned int node = params + 1u; listed && (node < nodes[params].next); node = nodes[node].next)
+    {
+        const int named = nodes[node].kind == JSON_OBJECT;
+        for (unsigned int each = node + 1u; named && (each < nodes[node].next); each = nodes[each].next)
+        {
+            mmgr_line_put(out, " \"");
+            (void)mmgr_line_put_n(out, nodes[each].key.text, nodes[each].key.length);
+            mmgr_line_put(out, "\" \"");
+            (void)mmgr_line_put_n(out, nodes[each].text.text, nodes[each].text.length);
+            mmgr_line_ch(out, '"');
+        }
+    }
+}
+
 // The value `word` by the kind of the row `row` onto `out`
 static void value_put(RpgEvents *events, const Reddo2dRule *row, StatementWord word, VerbaLinea *out)
 {
@@ -590,6 +630,12 @@ static void value_put(RpgEvents *events, const Reddo2dRule *row, StatementWord w
         break;
     case REDDO2D_RULE_QUOTE:
         quoted_put(events, word, out);
+        break;
+    case REDDO2D_RULE_WORDS:
+        words_put(word, out);
+        break;
+    case REDDO2D_RULE_PAIRS:
+        pairs_put(events, out);
         break;
     case REDDO2D_RULE_LABEL:
         mmgr_line_put(out, "l_");

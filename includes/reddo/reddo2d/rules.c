@@ -14,11 +14,11 @@ static const char *const s_statements[] = {"row",   "list", "timeline", "nop",  
 // the words of the kinds and of the layouts of a member of a JSON file, each in the order of its codes
 static const char *const s_members[] = {"value", "object", "flat", "list", "rows", "packed", "reference", "folder"};
 static const char *const s_layouts[] = {"none", "line", "lines", "column", "rows", "blank", "wide", "real"};
-static const char *const s_kinds[] = {"number",  "truth", "word",    "text",      "color",  "dark",     "bone",
-                                      "slot",    "bones", "names",   "animation", "switch", "variable", "self",
-                                      "object",  "cells", "percent", "alpha",     "speed",  "pause",    "turn",
-                                      "numbers", "rgba",  "quote",   "label",     "map",    "common",   "bgm",
-                                      "bgs",     "me",    "se",      "chars",     "faces",  "pictures"};
+static const char *const s_kinds[] = {
+    "number", "truth",     "word",   "text",     "color", "dark",   "bone",  "slot",    "bones",
+    "names",  "animation", "switch", "variable", "self",  "object", "cells", "percent", "alpha",
+    "speed",  "pause",     "turn",   "numbers",  "rgba",  "quote",  "label", "map",     "common",
+    "words",  "pairs",     "bgm",    "bgs",      "me",    "se",     "chars", "faces",   "pictures"};
 // the words of the forms of a field and of the tests of a flag, each in the order of its codes
 static const char *const s_fields[] = {
     "text",      "string",    "ref",          "count",    "signed",     "byte",   "truth",   "long",    "float",

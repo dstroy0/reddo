@@ -108,6 +108,18 @@ static unsigned int cutscene_flow(const Reddo2dWorld *world, unsigned int rule, 
     }
 }
 
+// the cutscene `cutscene` called by the run `run`, which goes on with its own steps after the end of it
+static void cutscene_called(Reddo2dWorld *world, Reddo2dCutsceneRun *run, unsigned int cutscene)
+{
+    if (run->depth == REDDO2D_CUTSCENE_CALLS)
+    {
+        world->refused += 1u;
+        return;
+    }
+    run->place[run->depth] = (Reddo2dCutscenePlace){cutscene, 0u};
+    run->depth += 1u;
+}
+
 // The action of the step `rule` of the run `run`. A wait and a call belong to the run, and the world runs each other
 // action as that of any rule
 static void cutscene_acted(Reddo2dWorld *world, Reddo2dCutsceneRun *run, unsigned int rule, unsigned int self)
@@ -137,13 +149,7 @@ static void cutscene_acted(Reddo2dWorld *world, Reddo2dCutsceneRun *run, unsigne
         run->wait = cutscene_wait(world, action, self);
         return;
     }
-    if (run->depth == REDDO2D_CUTSCENE_CALLS)
-    {
-        world->refused += 1u;
-        return;
-    }
-    run->place[run->depth] = (Reddo2dCutscenePlace){action->object, 0u};
-    run->depth += 1u;
+    cutscene_called(world, run, action->object);
 }
 
 // whether the step `rule` opens a dialog or goes into one
@@ -239,6 +245,14 @@ static void cutscene_run(Reddo2dWorld *world, Reddo2dCutsceneRun *run)
             if (world_rule_held(world, rule, self))
             {
                 cutscene_asked(world, run, rule);
+            }
+        }
+        else if (game->rules[rule].flow == REDDO2D_FLOW_PLUGIN)
+        {
+            // a command that no cutscene answers does nothing, as in RPG Maker with no such plugin
+            if (game->rules[rule].action.object != REDDO2D_NONE)
+            {
+                cutscene_called(world, run, game->rules[rule].action.object);
             }
         }
         else if (game->rules[rule].flow == REDDO2D_FLOW_ACTION)

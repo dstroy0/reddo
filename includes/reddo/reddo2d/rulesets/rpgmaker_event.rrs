@@ -18,6 +18,7 @@ rrs 1
 # - `speed` and `pause` are a speed and a frequency.
 # - `numbers` is each number of a list, and `rgba` is four numbers as one color. `turn` is the speed of a rotation.
 # - `quote` is a text with its marks, and `label` is the name of a label. `map` and `common` are a map and a common event.
+# - `words` is a text as words in quotes, and `pairs` is the name and the value of each argument of a plugin.
 # - `bgm`, `bgs`, `me` and `se` are a sound, and `chars`, `faces` and `pictures` are an image. `from` is then the row
 #   with the place of the image in its file.
 # - `word` is a word of the record `words` at the key of the row.
@@ -749,8 +750,21 @@ end
 # number of a group. In MZ the text is the file of the plugin, a blank, and the command, and a row has the name of an
 # argument.
 #
-# What a command does is in the file of its plugin. A record `plugin` gives that plugin its lines here. A command with
-# no record has a note with its name
+# A record `plugin` gives a plugin its lines here. Each other command is a step `plugin` of the game, and a cutscene of the
+# game can answer it
+record command at 356
+row 0 said words
+begin
+    plugin said
+end
+record command at 357
+row 0 file text
+row 1 order text
+row 2 shown text
+row 3 given pairs
+begin
+    plugin "order"given of "file" title "shown"
+end
 
 # ---- the commands ----
 
@@ -1457,7 +1471,7 @@ err script
 record command at 655
 nop script
 record command at 657
-nop plugin
+err line_of_an_argument
 
 # What Conditional Branch asks for. One with no answer yet goes to its `else`
 record branch at 0

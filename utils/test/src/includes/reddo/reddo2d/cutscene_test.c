@@ -327,6 +327,22 @@ static void held_checked(void)
                "the run of an instance that is not active stays where it is");
 }
 
+static void plugins_checked(void)
+{
+    check_that(begun(&s_world, "game a\nview 480 270\nspeed 60\nglobal met 0\n"
+                               "cutscene old\nplugin \"light\" \"on\" \"8\" of \"Lamp\" title \"Light on\"\n"
+                               "global.met.add(10)\nplugin \"other\"\nglobal.met.add(100)\nend\n"
+                               "cutscene plugin.light\nglobal.met.add(1)\nend\ncreate cutscene.start(old)\n"),
+               "a game with the commands of a plugin begins");
+    stepped(&s_world, 2u);
+    check_that(s_world.global[0] == ((embed_i64)111 * 65536),
+               "the cutscene of a command answers it once, and the steps after a command go on with no answer too");
+    check_that(refused("game a\nview 480 270\nspeed 60\ncutscene old\nplugin\nend\n", REDDO2D_WORD_COUNT, 5u) &&
+                   refused("game a\nview 480 270\nspeed 60\ncutscene old\nplugin \"a\" of \"b\" of \"c\"\nend\n",
+                           REDDO2D_TWICE, 5u),
+               "a command with no name and one with two files are refusals");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -338,6 +354,7 @@ int program_main(int word_count, char **words)
     flow_checked();
     calls_checked();
     selves_checked();
+    plugins_checked();
     held_checked();
     return check_ended();
 }

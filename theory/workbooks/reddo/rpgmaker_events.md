@@ -123,7 +123,7 @@ The count is that of the public files. A command with no count is in none of the
 | the commands of an enemy and of a battle | 331 to 342 | 0 | C7 | open |
 | Open Menu, Open Save, Game Over, Return to Title | 351 to 354 | 1 of Game Over, 0 of the others | C7 | open |
 | Script | 355, 655 | 11, 46 | [the rules for a script](#scripts-and-plugins) | open |
-| Plugin Command | 356, 357, 657 | 108, 4, 4 | [the rules for a plugin](#scripts-and-plugins) | open |
+| Plugin Command | 356, 357, 657 | 108, 4, 4 | `plugin` | built. Open for 657 |
 
 ## The steps of a route
 
@@ -172,7 +172,7 @@ A game with no map has cells of 16 pixels. A check that plays an event with no m
 | --- | --- |
 | `rpgmaker_event_test` | 35 checks, 0 failed |
 | `rules_test` | 46 checks, 0 failed |
-| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 25864 lines and 518 notes |
+| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 26078 lines and 308 notes |
 
 That command reads each map with the common events of its project. It does not play them. A note is a thing that the
 import loses, and thus each note is open work. The import is whole when it gives no note.
@@ -180,9 +180,10 @@ import loses, and thus each note is open work. The import is whole when it gives
 Each command must be an action that a game runs, with all of its parameters. The rules must read the lines back into the
 same command, byte for byte. The rules go one way now, and that is open work too.
 
-The command of a plugin in MV is one text, with a blank between the command and its arguments. In MZ it has the name of the
-plugin, the name of the command, and its arguments by name. The file of the plugin has its
-code, and the public projects do not have those files.
+The command of a plugin in MV is one text, with a blank between the command and its arguments. In MZ it has the file of the
+plugin, the name of the command, the name that the editor shows, and its arguments by name. Each is a step `plugin` of a
+cutscene, and the cutscene `plugin.<command>` of the game answers it. The manual settles what a plugin can have, and thus the
+import does not need the code of the plugin.
 
 The function `setupChoices` of the script gives three rules for a menu:
 
@@ -213,7 +214,8 @@ can give each call its action of a `.game`, as the rulesets of the formats give 
 | the reader of a script | finds the calls and the values by regular expressions of the ruleset | the script reference | built for a script of calls alone. Open for its own variables, its `if`, and its sums |
 | the rules of the calls | give each call and each value its action, as `$gameVariables.setValue(3, 5)` gives `global.v3.set(5)` | the 523 rows of the script reference, with what each call does in the script of MZ | 37 records for a script and 8 for a question. The rest is open |
 | the rules of the commands | give each event code its actions, with its parameters in their places | the 118 rows of the event codes | built for the lines above that are `built` |
-| a command of a plugin | its code is a script in the folder `js/plugins` of the project, and goes through the same reader and the same rules | the plugin specifications, and the script that registers it | the two forms of the command are read. Open for what it does |
+| a command of a plugin | a step `plugin` of a cutscene, with each of its parts | the plugin specifications, and the codes 356 and 357 of the script reference | built. Open for the code 657, the lines of the arguments that the editor shows |
+| `rpgmaker_plugin_js.rrs` | the JavaScript of a plugin and of a script as statements of a `.game`, and those statements back as JavaScript. It has the commands, the head of a plugin with its parameters, the tags of a note, and the 523 calls and values. The records `script` and `ask` go there | the plugin specifications and the script reference | open |
 
 The public projects have 11 scripts, one condition and one step of a route with a script. They read and set variables, play music
 by name, ask for the place of the player and move it, and keep objects of their own. Two projects call commands of plugins,

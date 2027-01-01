@@ -349,11 +349,13 @@ static void calls_checked(void)
         plays(CHECK_DONE(CHECK_COMMAND("111", "12,\"$gameVariables.value(3) >= 2 && x\"") CHECK_COMMAND("412", ""))) &&
             lines_have("if global.never.equal(true)\nend\n") && (s_used.errs == 1u),
         "a question that goes on past its pattern has a note");
-    check_that(plays(CHECK_DONE(CHECK_COMMAND("356", "\"delete_event 3\"") CHECK_COMMAND(
-                   "357", "\"Third/SRPG_core_MZ\",\"StartEnd\",\"Start\",{\"key\":\"start\"}"))) &&
-                   notes_have("plugin delete_event 3\n") && notes_have("plugin SRPG_core_MZ StartEnd\n") &&
-                   (s_used.errs == 2u),
-               "a command of a plugin with no record has a note with its name, in the form of MV and of MZ");
+    check_that(plays(CHECK_DONE(CHECK_COMMAND("356", "\"add_event 9  6\"") CHECK_COMMAND(
+                   "357", "\"Third/SRPG_core_MZ\",\"StartEnd\",\"Start it\",{\"key\":\"start\",\"at\":\"2\"}"))) &&
+                   lines_have("plugin \"add_event\" \"9\" \"\" \"6\"\n") &&
+                   lines_have("plugin \"StartEnd\" \"key\" \"start\" \"at\" \"2\" of \"Third/SRPG_core_MZ\" title "
+                              "\"Start it\"\n") &&
+                   (s_used.errs == 0u),
+               "a command of a plugin is a step of the game with each of its parts, in the form of MV and of MZ");
 }
 
 static void notes_checked(void)

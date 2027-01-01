@@ -334,6 +334,9 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_FLOW_MENU 10u
 #define REDDO2D_FLOW_CHOICE 11u
 #define REDDO2D_FLOW_CANCEL 12u
+// A command for a plugin: its words in the name of the action, and the file of the plugin in the key of the rule. The
+// object of the action is the cutscene that answers it, REDDO2D_NONE for none
+#define REDDO2D_FLOW_PLUGIN 13u
 
 // The place of the window of a text. A menu takes the same codes for its side, from the right to the left. Then the
 // background of a text

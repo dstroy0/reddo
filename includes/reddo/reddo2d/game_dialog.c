@@ -53,6 +53,22 @@ static unsigned int dialog_keys_read(const StatementWord *words, unsigned int co
     return answer;
 }
 
+// The keys of a command of a plugin from the word `at` on. `of` has the file of the plugin, and `title` has the name
+// that the editor shows. Each goes at most once. The answer is REDDO2D_READ, or a refusal
+static unsigned int plugin_keys_read(const StatementWord *words, unsigned int count, unsigned int at, Reddo2dRule *rule)
+{
+    unsigned int answer = ((count - at) % 2u == 0u) ? REDDO2D_READ : REDDO2D_WORD_COUNT;
+    for (unsigned int key = at; (answer == REDDO2D_READ) && (key < count); key += 2u)
+    {
+        const int of = statement_word_is(words[key], "of");
+        char *const out = of ? rule->key : rule->condition[0].name;
+        answer = (!of && !statement_word_is(words[key], "title"))
+                     ? REDDO2D_UNKNOWN
+                     : ((out[0] != '\0') ? REDDO2D_TWICE : statement_name_set(out, words[key + 1u]));
+    }
+    return answer;
+}
+
 unsigned int game_dialog_read(const StatementWord *words, unsigned int count, Reddo2dRule *rule)
 {
     VerbaLinea text = mmgr_line_over(rule->action.name, REDDO2D_CHAIN_BYTES);
@@ -78,6 +94,9 @@ unsigned int game_dialog_read(const StatementWord *words, unsigned int count, Re
         return (lines != 0u) ? dialog_keys_read(words, count, at, &s_place_words, rule) : REDDO2D_WORD_COUNT;
     case REDDO2D_FLOW_MENU:
         return (lines == 0u) ? dialog_keys_read(words, count, at, &s_side_words, rule) : REDDO2D_UNKNOWN;
+    case REDDO2D_FLOW_PLUGIN:
+        return ((lines != 0u) && (words[1].length != 0u)) ? plugin_keys_read(words, count, at, rule)
+                                                          : REDDO2D_WORD_COUNT;
     case REDDO2D_FLOW_CHOICE:
         return ((lines == 1u) && (count == 2u)) ? REDDO2D_READ : REDDO2D_WORD_COUNT;
     default:
