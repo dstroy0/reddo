@@ -22,12 +22,14 @@ typedef struct
     embed_u64 written;
 } KeyLog;
 
-// The messages from the number `from` to before the number `to`. Those that are still down end at the frame `end` of
-// the song
+// The messages from the number `from` to before the number `to`, as they sound from the frame `start` of the song to
+// the frame `end`. One before `start` counts as early (TakeKey), and one after `end` does not count. Those that are
+// still down end there
 typedef struct
 {
     embed_u64 from;
     embed_u64 to;
+    embed_u64 start;
     embed_u64 end;
 } KeyRange;
 

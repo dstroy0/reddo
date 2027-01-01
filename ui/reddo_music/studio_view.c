@@ -315,6 +315,12 @@ static void ruler_drawn(Studio *at)
     const Rect events = at->places.events;
     reddo_shell_box(ruler, ruler, palette->surface);
     studio_spot_put(&at->spots, ruler, SPOT_RULER, 0u, EMBED_NULL);
+    if ((at->locator[STUDIO_RIGHT] > at->locator[STUDIO_LEFT]) && (at->locator[STUDIO_RIGHT] > at->from))
+    {
+        const int left = frame_pixel(at, at->locator[STUDIO_LEFT]);
+        reddo_shell_box((Rect){left, ruler.y, frame_pixel(at, at->locator[STUDIO_RIGHT]) - left, ruler.height}, ruler,
+                        palette->selection);
+    }
     const embed_u64 end = at->from + ((embed_u64)events.width * at->zoom);
     const embed_u64 bar = (embed_u64)BAR_QUARTERS * STUDIO_QUARTER;
     const embed_u64 first = studio_quarters(at, at->from) / bar;

@@ -49,6 +49,21 @@ int key_log_put(KeyLog *log, const TakeKey *key)
     return 1;
 }
 
+// `key` of the log into `take`, as `range` has it. The answer is 0 where the pool has no room
+static int key_ranged(const KeyRange *range, MusicTake *take, TakeKey key)
+{
+    if (key.frame > range->end)
+    {
+        return 1;
+    }
+    if (key.frame < range->start)
+    {
+        key.early = 1u;
+        key.frame = range->start;
+    }
+    return take_heard(take, &key);
+}
+
 unsigned int key_log_read(KeyLog *log, const KeyRange *range, MusicTake *take)
 {
     (void)key_log_settled(log);
@@ -64,7 +79,7 @@ unsigned int key_log_read(KeyLog *log, const KeyRange *range, MusicTake *take)
         }
         for (embed_u64 each = 0ULL; each < count; each += 1ULL)
         {
-            if (!take_heard(take, &part[each]))
+            if (!key_ranged(range, take, part[each]))
             {
                 return TAKE_NO_CELL;
             }

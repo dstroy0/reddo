@@ -33,7 +33,7 @@ LOST_SECONDS = 20
 STATE = ("layout", "channel", "rolls", "place", "first", "zoom", "mixer", "transport", "keyboard", "tall", "level", "pan",
          "muted", "soloed", "keyed", "down", "tracks", "struck", "follows", "steps", "bar", "step", "length",
          "swing", "notes", "undo", "redo", "unsaved", "records", "clicks",
-         "counts", "lead")
+         "counts", "lead", "left", "right", "goes_in", "goes_out")
 SECOND = 48000
 
 
@@ -310,7 +310,7 @@ def begun(studio, name):
         if not state[part]:
             studio.run(command)
     for part, command in (("keyboard", "show-keyboard"), ("muted", "mute"), ("soloed", "solo"), ("clicks", "metronome"),
-                          ("counts", "count-in")):
+                          ("counts", "count-in"), ("goes_in", "punch-in"), ("goes_out", "punch-out")):
         if state[part]:
             studio.run(command)
     studio.run("select-track", "2")
@@ -320,6 +320,8 @@ def begun(studio, name):
             studio.run(command)
     studio.run("level", "-3")
     studio.run("locate", "4")
+    for command in ("set-left-locator", "set-right-locator"):
+        studio.run(command, "1")
     tall = layout_read(name)["tall"]
     while studio.state()["tall"] != tall:
         studio.run("zoom-in-tracks" if studio.state()["tall"] < tall else "zoom-out-tracks")
@@ -596,6 +598,34 @@ def remembered(studio, name):
     return "" if seen == [0, 2, 0, 2, 0] else "Undo and Redo give %s notes" % seen
 
 
+def punched(studio, name):
+    """A record goes in and out at the locators while the song plays on. Of three keys, the one between them goes in."""
+    begun(studio, name)
+    first = studio.state()
+    studio.run("locate", "2")
+    studio.run("set-left-locator")
+    studio.run("set-right-locator", "2", "3")
+    studio.run("auto-punch")
+    state = studio.state()
+    if [state[field] for field in ("left", "right", "goes_in", "goes_out")] != [2 * SECOND, 3 * SECOND, 1, 1]:
+        return "the locators are %d and %d" % (state["left"], state["right"])
+    studio.run("locate", "1.5")
+    studio.run("record")
+    for note, place in (("84", 1.6), ("86", 2.3), ("88", 3.2)):
+        while studio.state()["place"] < place * SECOND:
+            time.sleep(0.01)
+        studio.run("key-down", note)
+        time.sleep(0.05)
+        studio.run("key-up", note)
+    state = studio.state()
+    studio.run("stop")
+    studio.run("auto-punch")
+    if (state["rolls"], state["records"], state["notes"]) != (1, 0, first["notes"] + 1):
+        return "3 keys and a punch give %d notes, and the record is %d" % (state["notes"] - first["notes"], state["records"])
+    studio.run("undo")
+    return "" if studio.state()["notes"] == first["notes"] else "Undo leaves the notes of the punch"
+
+
 def timed(studio, name):
     """The door gives the song in beats and in the frames of a scene. The song of the checks has 120 beats a minute."""
     begun(studio, name)
@@ -726,6 +756,7 @@ def window_checked(program, names):
                     ("the step sequencer writes notes", stepped), ("a record writes the keys", recorded),
                     ("keys with no record go into the song later", remembered),
                     ("the door gives the beats as frames of a scene", timed),
+                    ("a record goes in and out at the locators", punched),
                     ("the metronome counts before a record", counted))]
                 failed, count = failed + checks_ran(checks), count + len(checks)
             checks = [("the layout stays in the settings", lambda: kept((names or LAYOUTS)[-1]))]

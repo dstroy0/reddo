@@ -240,6 +240,16 @@ static void pressed(ReddoShell *shell, Studio *at, const Input *input)
         }
         break;
     }
+    case SPOT_RULER:
+        // Ctrl and Alt with a click are the left and the right locator, as in Cubase
+        if ((input->mods & (MOD_CONTROL | MOD_ALT)) != 0u)
+        {
+            at->locator[((input->mods & MOD_CONTROL) != 0u) ? STUDIO_LEFT : STUDIO_RIGHT] =
+                at->from + ((embed_u64)(input->x - spot.rect.x) * at->zoom);
+            shell->owed = 1;
+            return;
+        }
+        break;
     case SPOT_SPLIT:
         at->held_from = at->mixer_tall;
         break;

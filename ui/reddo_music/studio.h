@@ -221,6 +221,11 @@ typedef struct
     FilePaged shadow;
 } StudioHistory;
 
+// the two locators
+#define STUDIO_LEFT 0u
+#define STUDIO_RIGHT 1u
+#define STUDIO_LOCATORS 2u
+
 // The studio: its session, the path of the project, and the view of its tracks.
 //
 // `zoom` is the frames of the song in a pixel, and `from` the frame at the left of the events. `down` is the pixels of
@@ -229,7 +234,9 @@ typedef struct
 //
 // `counts` is 1 where the metronome counts two bars before a record that starts the song.
 //
-// `recording` is 1 while the keys go into a take for the track of `record_channel`.
+// `recording` is 1 while the keys go into a take for the track of `record_channel`. `locator` has the frames of the
+// left and of the right locator. `punches` is 1 for each of the two where a record goes in or out. It
+// counts while the right one is after the left one.
 //
 // `warned` is 1 after a close that changes with no file stopped. The next close goes on.
 //
@@ -264,6 +271,8 @@ typedef struct
     int recording;
     int counts;
     embed_u32 record_channel;
+    embed_u64 locator[STUDIO_LOCATORS];
+    int punches[STUDIO_LOCATORS];
     unsigned int held;
     unsigned int held_at;
     int held_x;

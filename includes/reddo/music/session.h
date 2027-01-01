@@ -23,6 +23,9 @@
 // record, for a person who wants them after all. They are from one open output, whose number is `late_open`. `opens`
 // counts the outputs.
 //
+// `punch_in` and `punch_out` are the frames of the song where the next take begins and ends. A `punch_out` of 0 is
+// none. `take_most` is the last frame that the take can have.
+//
 // `tempo` has the `tempos` tempos of the first instrument. `clicks` is 1 while the metronome clicks in the song, and
 // `click_owed` is 1 where the play had no room for that. `bars` is the count of the bars before the next start, and
 // `lead` is the count of the frames of them in the play that sounds.
@@ -60,6 +63,9 @@ typedef struct
     KeyRange late;
     embed_u32 opens;
     embed_u32 late_open;
+    embed_u64 punch_in;
+    embed_u64 punch_out;
+    embed_u64 take_most;
 } MusicSession;
 
 // The project at `path` into `session`, in place of the one before, at its start. The answer is a PROJECT_*, with the
@@ -86,6 +92,9 @@ void session_counted(MusicSession *session, embed_u32 bars);
 // next one. A stop of the song, another place and another channel of the keys end it too. The answer is 0 where the
 // song does not go on, no channel takes keys or the log takes no more
 int session_recorded(MusicSession *session, embed_u32 records);
+// The frames where the next takes begin and end while the song goes on through them. 0 for `from` is a take from its
+// start on, and 0 for `to` is one up to its stop. A take that starts after `to` has no end there
+void session_punched(MusicSession *session, embed_u64 from, embed_u64 to);
 // Whether `late` has keys, which then end now. They are those since the song last started, stopped or moved, or since
 // the last record. A pause of 30 seconds in a song that stands still begins anew, and so does the first key after this
 // call

@@ -93,6 +93,7 @@
       "items": [
         { "label": "music.menu.metronome-enabled", "command": "metronome", "checks": true },
         { "label": "music.menu.count-in-before", "command": "count-in", "checks": true },
+        { "label": "music.menu.record-mode", "command": "auto-punch", "checks": true },
         "-",
         { "label": "music.menu.scroll-view", "command": "auto-scroll", "checks": true },
         "-",
@@ -109,6 +110,8 @@
       "items": [
         { "label": "music.menu.record", "command": "record", "keys": "Ctrl+R", "checks": true },
         { "label": "music.menu.retroactive", "command": "retrospective-record" },
+        { "label": "music.menu.selection-start", "command": "set-left-locator" },
+        { "label": "music.menu.selection-end", "command": "set-right-locator" },
         { "label": "music.menu.play-stop", "command": "play-stop", "keys": "Space" },
         { "label": "music.menu.play-pause", "command": "play-pause", "keys": "Enter", "also": "Ctrl+Space" }
       ]

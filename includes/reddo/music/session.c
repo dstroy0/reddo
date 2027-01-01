@@ -74,9 +74,13 @@ static embed_u64 heard_to(const MusicSession *session)
 // a take ended at the frame `end`. A later key with no record is none of those before it
 static void take_closed(MusicSession *session, embed_u64 end)
 {
+    KeyRange *const take = &session->take;
     session->records = 0u;
-    session->take.to = key_log_count(&session->log);
-    session->take.end = end;
+    // the last key can be ahead of the frames that the output told of
+    take->end = (end > take->end) ? end : take->end;
+    take->end = (take->end < session->take_most) ? take->end : session->take_most;
+    // a song that stopped before the place of the punch has no take
+    take->to = (take->end > take->start) ? key_log_count(&session->log) : take->from;
     session->late_open = 0u;
 }
 
@@ -112,6 +116,8 @@ static void keys_taken(MusicSession *session)
             take_closed(session, key.frame);
         }
         session->late.to = late ? key_log_count(&session->log) : session->late.to;
+        session->take.end =
+            ((session->records != 0u) && (key.frame > session->take.end)) ? key.frame : session->take.end;
     }
     if (!key_log_settled(&session->log) && (session->records != 0u))
     {
@@ -133,7 +139,8 @@ static void late_ended(MusicSession *session)
 {
     if ((session->records == 0u) && (session->late_open == session->opens))
     {
-        session->late.end = heard_to(session);
+        const embed_u64 end = heard_to(session);
+        session->late.end = (end > session->late.end) ? end : session->late.end;
     }
 }
 
@@ -314,10 +321,17 @@ int session_recorded(MusicSession *session, embed_u32 records)
     take_over(session);
     if ((records != 0u) && can)
     {
-        session->take = (KeyRange){.from = key_log_count(&session->log)};
+        session->take = (KeyRange){.from = key_log_count(&session->log), .start = session->punch_in};
+        session->take_most = (session->punch_out > session_place(session)) ? session->punch_out : ~0ULL;
     }
     session->records = ((records != 0u) && can) ? 1u : 0u;
     return can || (records == 0u);
+}
+
+void session_punched(MusicSession *session, embed_u64 from, embed_u64 to)
+{
+    session->punch_in = from;
+    session->punch_out = to;
 }
 
 int session_remembered(MusicSession *session)
@@ -528,6 +542,10 @@ embed_u32 session_watched(MusicSession *session)
     }
     songs_settled(session, 0);
     keys_taken(session);
+    if ((session->records != 0u) && (session_place(session) >= session->take_most))
+    {
+        take_over(session);
+    }
     if (session->midi.open != 0u)
     {
         midi_device_watched(&session->midi);

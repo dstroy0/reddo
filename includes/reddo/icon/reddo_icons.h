@@ -479,6 +479,8 @@ static const IconShape reddo_icons[] = {
      0,
      EMBED_NULL,
      EMBED_NULL},
+    {"punch_in", {"M3 3v10M6 8h7M10 5l3 3-3 3", EMBED_NULL, EMBED_NULL}, EMBED_NULL, 0u, 0, EMBED_NULL, EMBED_NULL},
+    {"punch_out", {"M13 3v10M3 8h7M7 5l3 3-3 3", EMBED_NULL, EMBED_NULL}, EMBED_NULL, 0u, 0, EMBED_NULL, EMBED_NULL},
     {"rect", {"M3 4h10v8H3z", EMBED_NULL, EMBED_NULL}, s_rect_dots, 4u, 0, EMBED_NULL, EMBED_NULL},
     {"refresh", {"M13 8a5 5 0 1 1-1.5-3.6", "M13 2.4v3.2H9.8", EMBED_NULL}, EMBED_NULL, 0u, 0, EMBED_NULL, EMBED_NULL},
     {"render",

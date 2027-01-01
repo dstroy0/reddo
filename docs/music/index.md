@@ -76,6 +76,16 @@ Another place in the song and another track end the record too. Save writes the 
 The record takes the keys, the pedals, the pitch wheel and the other controllers. It also takes the pressure and a
 change of the program. A pedal that is down at the end goes up there, and the pitch wheel goes to its middle.
 
+### Record a part of the song
+
+Two locators mark a part of the song, which the ruler shows. Click in the ruler with Ctrl for the left one and with Alt
+for the right one. With the layouts of Cubase and Nuendo, Ctrl and the key 1 or 2 of the number pad put a locator at
+the cursor. The keys 1 and 2 alone go to them.
+
+Press I for Punch In and O for Punch Out, then put the cursor a little before the part. The song plays as you record,
+and the keys between the locators alone go into the track. In REAPER, Record mode: time selection auto punch in the
+Options menu does both.
+
 ### Keys without a record
 
 You played something good, and no record went on. Choose MIDI Retrospective Recording in the Transport menu, or press

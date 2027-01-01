@@ -25,7 +25,7 @@ static int range_reads(embed_u32 from, embed_u32 to)
 {
     MusicTake take = {0};
     TakeKey key = {0};
-    int right = (key_log_read(&s_log, &(KeyRange){.from = from, .to = to}, &take) == TAKE_READ) &&
+    int right = (key_log_read(&s_log, &(KeyRange){.from = from, .to = to, .end = ~0ULL}, &take) == TAKE_READ) &&
                 (take.key.count == (to - from));
     for (embed_u32 at = from; right && (at < to); at += 1u)
     {
@@ -51,8 +51,8 @@ static void ranges_checked(void)
                    range_reads(1u, 129u) && range_reads(999u, KEYS) && range_reads(5u, 5u),
                "each range of the keys reads back from the file as it went in");
     MusicTake take = {0};
-    right =
-        (key_log_read(&s_log, &(KeyRange){.from = 990u, .to = 5000u}, &take) == TAKE_READ) && (take.key.count == 10ULL);
+    right = (key_log_read(&s_log, &(KeyRange){.from = 990u, .to = 5000u, .end = ~0ULL}, &take) == TAKE_READ) &&
+            (take.key.count == 10ULL);
     take_ended(&take);
     check_that(right, "a range past the last key ends with that key");
     right = platform_file_size(path, &bytes) && (bytes == (KEYS * 16ULL));
@@ -79,11 +79,41 @@ static void early_checked(void)
     {
         right = key_log_put(&s_log, &s_early[at]);
     }
-    right = right && (key_log_read(&s_log, &(KeyRange){.to = 6u}, &take) == TAKE_READ) && (take.key.count == 3ULL) &&
-            platform_array_read(&take.key, 0ULL, &pedal) && platform_array_read(&take.key, 1ULL, &down) &&
-            platform_array_read(&take.key, 2ULL, &up);
+    right = right && (key_log_read(&s_log, &(KeyRange){.to = 6u, .end = 480ULL}, &take) == TAKE_READ) &&
+            (take.key.count == 3ULL) && platform_array_read(&take.key, 0ULL, &pedal) &&
+            platform_array_read(&take.key, 1ULL, &down) && platform_array_read(&take.key, 2ULL, &up);
     check_that(right && (pedal.second == 127u) && (down.first == 52u) && (up.status == 0x80u) && (up.frame == 480ULL),
                "the log keeps each key of the count, and a take has those that are still down at its start");
+    take_ended(&take);
+    key_log_ended(&s_log);
+}
+
+// a take from the frame 1000 to the frame 2000. A key goes down before each of the two and up after it
+static void punched_checked(void)
+{
+    static const TakeKey s_played[] = {
+        {.frame = 100u, .status = 0x90u, .first = 50u, .second = 90u},  {.frame = 200u, .status = 0x80u, .first = 50u},
+        {.frame = 900u, .status = 0x90u, .first = 52u, .second = 91u},  {.frame = 1100u, .status = 0x80u, .first = 52u},
+        {.frame = 1900u, .status = 0x90u, .first = 54u, .second = 92u}, {.frame = 2100u, .status = 0x80u, .first = 54u},
+        {.frame = 2200u, .status = 0x90u, .first = 56u, .second = 93u}};
+    char path[PATH_MAX_LEN];
+    MusicTake take = {0};
+    TakeKey key[3] = {{0}};
+    int right = key_log_begun(&s_log, file_path("punch.log", path));
+    for (embed_u32 at = 0u; right && (at < 7u); at += 1u)
+    {
+        right = key_log_put(&s_log, &s_played[at]);
+    }
+    right = right &&
+            (key_log_read(&s_log, &(KeyRange){.to = 7u, .start = 1000ULL, .end = 2000ULL}, &take) == TAKE_READ) &&
+            (take.key.count == 3ULL);
+    for (embed_u32 at = 0u; right && (at < 3u); at += 1u)
+    {
+        right = platform_array_read(&take.key, at, &key[at]);
+    }
+    check_that(right && (key[0].first == 52u) && (key[0].frame == 1000ULL) && (key[1].frame == 1100ULL) &&
+                   (key[2].first == 54u) && (key[2].frame == 1900ULL),
+               "a range of the song has the keys inside it, and one that is down at its start from there on");
     take_ended(&take);
     key_log_ended(&s_log);
 }
@@ -109,6 +139,7 @@ int program_main(int word_count, char **words)
     check_folder("key_log", s_folder);
     ranges_checked();
     early_checked();
+    punched_checked();
     refused_checked();
     return check_ended();
 }

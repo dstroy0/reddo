@@ -112,6 +112,9 @@ int studio_recorded(Studio *at)
     }
     at->recording = 1;
     at->record_channel = at->channel;
+    const int ranged = at->locator[STUDIO_RIGHT] > at->locator[STUDIO_LEFT];
+    session_punched(session, (ranged && at->punches[STUDIO_LEFT]) ? at->locator[STUDIO_LEFT] : 0ULL,
+                    (ranged && at->punches[STUDIO_RIGHT]) ? at->locator[STUDIO_RIGHT] : 0ULL);
     studio_keys_given(at);
     // a song that goes on already needs no count, as in Cubase
     session_counted(session, (at->counts && (session->rolls == 0u)) ? COUNT_BARS : 0u);

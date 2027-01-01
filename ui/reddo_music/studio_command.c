@@ -186,6 +186,8 @@ static void studio_emptied(void)
     s_studio.down = 0;
     s_studio.strips = 0u;
     s_studio.end = 0ULL;
+    s_studio.locator[STUDIO_LEFT] = 0ULL;
+    s_studio.locator[STUDIO_RIGHT] = 0ULL;
 }
 
 int studio_opened(const char *path)
@@ -468,15 +470,56 @@ static int beats_told(const CommandRun *run)
     return numbers_told(numbers, beats);
 }
 
-static int beat_located(const CommandRun *run)
+// the frame of the beat that the words name, a bar and then a beat of it or its first one
+static int beat_read(const CommandRun *run, embed_u64 *out)
 {
     int bar = 0;
     int beat = 1;
-    return number_read(run, 0u, 1, BARS_MOST, 1, &bar) &&
-           ((run->count < 2u) || number_read(run, 1u, 1, (int)TEMPO_BAR, 1, &beat)) &&
-           studio_answered(
-               session_located(&s_studio.session,
-                               tempo_frame(s_studio.session.tempo, s_studio.session.tempos, beat_quarters(bar, beat))));
+    if (!number_read(run, 0u, 1, BARS_MOST, 1, &bar) ||
+        ((run->count > 1u) && !number_read(run, 1u, 1, (int)TEMPO_BAR, 1, &beat)))
+    {
+        return 0;
+    }
+    *out = tempo_frame(s_studio.session.tempo, s_studio.session.tempos, beat_quarters(bar, beat));
+    return 1;
+}
+
+static int beat_located(const CommandRun *run)
+{
+    embed_u64 place = 0ULL;
+    return beat_read(run, &place) && studio_answered(session_located(&s_studio.session, place));
+}
+
+// ---- the locators ----
+
+// a locator at the beat that the words name, or at the place of the song
+static int locator_set(const CommandRun *run)
+{
+    embed_u64 place = session_place(&s_studio.session);
+    if ((run->count != 0u) && !beat_read(run, &place))
+    {
+        return 0;
+    }
+    s_studio.locator[run->what] = place;
+    return 1;
+}
+
+static int locator_gone(const CommandRun *run)
+{
+    return studio_answered(session_located(&s_studio.session, s_studio.locator[run->what]));
+}
+
+// A record that goes in or out at its locator, on or off. STUDIO_LOCATORS is both of them, as REAPER has it
+static int punched(const CommandRun *run)
+{
+    const int both = run->what == STUDIO_LOCATORS;
+    const int on =
+        both ? !(s_studio.punches[STUDIO_LEFT] && s_studio.punches[STUDIO_RIGHT]) : !s_studio.punches[run->what];
+    for (unsigned int at = 0u; at < STUDIO_LOCATORS; at += 1u)
+    {
+        s_studio.punches[at] = (both || (at == run->what)) ? on : s_studio.punches[at];
+    }
+    return 1;
 }
 
 // ---- the mixer ----
@@ -888,6 +931,7 @@ static void decimal_put(VerbaLinea *line, int number)
 //   - whether the sequencer shows, its first bar, its steps of a quarter note, its length and its swing.
 //   - the notes of its track, the changes that Undo and Redo have, and whether a change has no file.
 //   - whether the keys go into a take, the two switches of the metronome, and the frames that it counts first.
+//   - the frames of the two locators, and whether a record goes in and out at them.
 static int told(const CommandRun *run)
 {
     (void)run;
@@ -926,7 +970,11 @@ static int told(const CommandRun *run)
                          s_studio.recording,
                          (int)session->clicks,
                          s_studio.counts,
-                         (int)session->lead};
+                         (int)session->lead,
+                         (int)s_studio.locator[STUDIO_LEFT],
+                         (int)s_studio.locator[STUDIO_RIGHT],
+                         s_studio.punches[STUDIO_LEFT],
+                         s_studio.punches[STUDIO_RIGHT]};
     VerbaLinea line = mmgr_line_over(s_studio.state, EMBED_SIZEOF(s_studio.state));
     for (unsigned int each = 0u; each < (EMBED_SIZEOF(state) / EMBED_SIZEOF(state[0])); each += 1u)
     {
@@ -963,6 +1011,13 @@ static const StudioCommand s_commands[] = {
     {"fast-forward", 0u, 1, gone, GO_ON},
     {"locate", 1u, 1, located, 0u},
     {"locate-beat", 1u, 1, beat_located, 0u},
+    {"go-to-left-locator", 0u, 1, locator_gone, STUDIO_LEFT},
+    {"go-to-right-locator", 0u, 1, locator_gone, STUDIO_RIGHT},
+    {"set-left-locator", 0u, 1, locator_set, STUDIO_LEFT},
+    {"set-right-locator", 0u, 1, locator_set, STUDIO_RIGHT},
+    {"punch-in", 0u, 0, punched, STUDIO_LEFT},
+    {"punch-out", 0u, 0, punched, STUDIO_RIGHT},
+    {"auto-punch", 0u, 0, punched, STUDIO_LOCATORS},
     {"time", 0u, 1, timed, 0u},
     {"beats", 2u, 1, beats_told, 0u},
     {"select-track", 1u, 1, chosen, 0u},
@@ -1050,6 +1105,8 @@ int studio_command_lit(const char *name)
     return ((command->run == laid) && (s_studio.which == command->what)) ||
            ((command->run == played) && (command->what == PLAY_STARTS) && (s_studio.session.rolls != 0u)) ||
            ((command->run == recorded) && s_studio.recording) ||
+           ((command->run == punched) && ((command->what == STUDIO_RIGHT) || s_studio.punches[STUDIO_LEFT]) &&
+            ((command->what == STUDIO_LEFT) || s_studio.punches[STUDIO_RIGHT])) ||
            ((command->run == clicked) &&
             ((command->what == CLICK_SONG) ? (s_studio.session.clicks != 0u) : (s_studio.counts != 0))) ||
            ((command->run == switched) && (((command->what == PLAY_TURN_MUTE) ? own->muted : own->soloed) != 0u));
