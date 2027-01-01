@@ -13,6 +13,8 @@
 // - `record <name>` with `at <member>`, `or <member>` and `type <word>`, each where the record has one.
 // - `row <member> <key> <kind>` with `negate true`, `default <value>`, `from <member>`, `away <number>`,
 //   `or <member>`, `always true` and `given true`.
+// - A row of the kind `number` or `bound` takes `least <number>`, `most <number>` and `whole true`, the limits of its
+//   value in a text. A `bound` is a number, or the name of a variable that has it.
 // - `list <member> <key>` with `negate odd` and `scale <number>`.
 // - A row, a list and a field take `nonessential true` for a value that only the editor of the other program reads.
 // - A row with `always true` takes `until <build>`, where only a build below that one has the row each time.
@@ -273,6 +275,8 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_RULE_TILE 40u
 #define REDDO2D_RULE_PLAIN 41u
 #define REDDO2D_RULE_BEFORE 42u
+// a number, or the name of a variable that has it
+#define REDDO2D_RULE_BOUND 43u
 
 // What changes its sign: nothing, the value of a row, or the numbers at the odd places of a list
 #define REDDO2D_RULE_KEPT 0u
@@ -306,6 +310,9 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 // `body` is a line of a block, or the names and the values of a `begin`. It lies in the text of the ruleset, and the
 // caller keeps that text as long as the rules.
 //
+// `limit` has the `least`, the `most` and the `whole` of the number of a row. With no limit, a row takes each
+// number.
+//
 // `type` is the STATEMENT_* of the value of a row, and `table` is the table of its words. `place` is the place of
 // that value among the values or the texts of its record
 typedef struct
@@ -334,6 +341,7 @@ typedef struct
     double vertices;
     double more;
     double part;
+    StatementLimit limit;
     char member[REDDO2D_RULE_BYTES];
     char key[REDDO2D_RULE_BYTES];
     char fallback_word[REDDO2D_RULE_BYTES];
@@ -373,8 +381,9 @@ typedef struct
 //
 // Then comes what a read of statements takes from the rows of each record (statement.h). `keys` has a key for each row
 // before the first timeline of its record, and one more for the second name of its member. `defaults` has
-// REDDO2D_RULE_VALUES defaults for each record. The place of a value is the count of the values before it in its
-// record. A record with a type shares the places of the record of its name that has none, which comes before it.
+// REDDO2D_RULE_VALUES defaults for each record, and `limits` the limits of each of those values. The place of a value
+// is the count of the values before it in its record. A record with a type shares the places of the record of its name
+// that has none, which comes before it.
 //
 // `taken` has a place for each default. A value that the text leaves out takes the value at that place, and its default
 // where the place is its own
@@ -402,6 +411,7 @@ typedef struct
     StatementKey *keys;
     unsigned int keys_count;
     double *defaults;
+    StatementLimit *limits;
     unsigned char *taken;
     StatementWords *words;
     unsigned int words_count;

@@ -54,13 +54,22 @@ typedef struct
     unsigned char words;
 } StatementKey;
 
+// The limits of a number: the least and the most that it can be, and 1 in `whole` for a number with no part
+typedef struct
+{
+    double least;
+    double most;
+    unsigned int whole;
+} StatementLimit;
+
 // The keys of a record, as the read of the keys gives them to it. `value` and `given` are its row. `given` has a word
 // for each 32 places of the table of keys. `name` takes its STATEMENT_NAME.
 //
 // The list takes each word of a STATEMENT_LIST as the place of the word in the text, in the table of links from
 // `links_count`. With `links_keyed` at 1, the bits past STATEMENT_LINK_BITS have the row of its key. `text` takes each
 // STATEMENT_TEXT as a place and a length, two for each place. `bound` takes the name of a STATEMENT_BOUND in the same
-// way, and the value of that key then keeps its default
+// way, and the value of that key then keeps its default. `limits` has the limits of each value by its place, EMBED_NULL
+// for none, and the read refuses a number past them with REDDO2D_RANGE
 typedef struct
 {
     const StatementKey *keys;
@@ -76,6 +85,7 @@ typedef struct
     int links_keyed;
     unsigned int *text;
     unsigned int *bound;
+    const StatementLimit *limits;
 } StatementRecord;
 
 // A line of a text: its bytes without the blanks at its ends, its place, and the place after its line end

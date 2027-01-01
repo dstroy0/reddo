@@ -10,6 +10,7 @@
 // Each refusal of the read has a text of its own, and comes at its line
 #include "../../../../../../includes/reddo/reddo2d/rules.h"
 #include "../../../../../../includes/reddo/reddo2d/skeleton.h"
+#include "../../../../../../includes/reddo/reddo2d/statement.h"
 #include "../../../check/check.h"
 #include "platform/platform.h"
 
@@ -275,6 +276,8 @@ static void refusals_checked(void)
         {"rrs 1\nruleset a\nversion 1\nrecord a\nrow a a\n", REDDO2D_WORD_COUNT, 5u, "a row with no kind"},
         {"rrs 1\nruleset a\nversion 1\nrecord a\nrow a a number default x\n", REDDO2D_NUMBER, 5u,
          "a default that is no number"},
+        {"rrs 1\nruleset a\nversion 1\nrecord a\nrow a a number default 2 most 1\n", REDDO2D_RANGE, 5u,
+         "a default past the limit of its row"},
         {"rrs 1\nruleset a\nversion 1\nrecord a\nrow a a color default ffffff\n", REDDO2D_NUMBER, 5u,
          "a color of 6 digits"},
         {"rrs 1\nruleset a\nversion 1\nrecord a\nrow a a number\n# b\nrow b a number\n", REDDO2D_TWICE, 7u,
@@ -303,6 +306,54 @@ static void refusals_checked(void)
     }
 }
 
+// the words of a line read by the keys of a ruleset, whose limits no code has
+typedef struct
+{
+    const char *text;
+    unsigned int answer;
+    const char *what;
+} CheckLimit;
+
+static void limits_checked(void)
+{
+    static const char s_ruleset[] = "rrs 1\nruleset a\nversion 1\nrecord a at a\n"
+                                    "row share share number default 0.5 least 0 most 1\n"
+                                    "row order order number whole true\n"
+                                    "row wide wide bound default 2 least 0\n";
+    static const CheckLimit s_lines[] = {{"share 0", REDDO2D_READ, "a number at its least"},
+                                         {"share 1", REDDO2D_READ, "a number at its most"},
+                                         {"share -0.1", REDDO2D_RANGE, "a number below its least"},
+                                         {"share 1.1", REDDO2D_RANGE, "a number past its most"},
+                                         {"order -70000", REDDO2D_READ, "a whole number with no least"},
+                                         {"order 1.5", REDDO2D_RANGE, "a number with a part where it must be whole"},
+                                         {"wide 300", REDDO2D_READ, "a number with no most"},
+                                         {"wide -1", REDDO2D_RANGE, "a number of a bound below its least"},
+                                         {"wide size", REDDO2D_READ, "the name of a variable has no limit"}};
+    unsigned int line = 0u;
+    const unsigned int answer = read_of(s_ruleset, (unsigned int)(EMBED_SIZEOF(s_ruleset) - 1u), &line);
+    check_that(answer == REDDO2D_READ, "a ruleset with limits reads");
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < (EMBED_SIZEOF(s_lines) / EMBED_SIZEOF(s_lines[0])));
+         at += 1u)
+    {
+        const char *const text = s_lines[at].text;
+        StatementWord words[REDDO2D_WORDS];
+        unsigned int count = 0u;
+        double value[3] = {0.0};
+        unsigned int given = 0u;
+        unsigned int bound[6] = {0u};
+        StatementRecord record = statement_record(s_rules.keys, s_rules.records[0].keys, value, &given);
+        record.bound = bound;
+        record.limits = s_rules.limits;
+        // a text of the check is a few bytes
+        (void)statement_words_split(
+            text, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 64u), words, &count);
+        check_that(statement_keys_read(text, EMBED_NULL, words, count, &record) == s_lines[at].answer,
+                   s_lines[at].what);
+    }
+    check_that((s_rules.defaults[0] == 0.5) && (s_rules.defaults[2] == 2.0),
+               "a number and a bound have their defaults");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -311,6 +362,7 @@ int program_main(int word_count, char **words)
     spine_checked();
     timelines_checked();
     refusals_checked();
+    limits_checked();
     statements_checked();
     bundled_checked();
     versions_checked();

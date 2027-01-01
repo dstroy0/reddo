@@ -15,10 +15,10 @@ static const char *const s_statements[] = {"row",   "list", "timeline", "nop",  
 static const char *const s_members[] = {"value", "object", "flat", "list", "rows", "packed", "reference", "folder"};
 static const char *const s_layouts[] = {"none", "line", "lines", "column", "rows", "blank", "wide", "real"};
 static const char *const s_kinds[] = {
-    "number", "truth",    "word",  "text",   "color",  "dark",    "bone",     "slot",  "bones",  "names", "animation",
-    "switch", "variable", "self",  "object", "cells",  "percent", "alpha",    "speed", "pause",  "turn",  "numbers",
-    "rgba",   "quote",    "label", "map",    "common", "words",   "pairs",    "item",  "weapon", "armor", "seconds",
-    "bgm",    "bgs",      "me",    "se",     "chars",  "faces",   "pictures", "tile",  "plain",  "before"};
+    "number", "truth",    "word",  "text",   "color",  "dark",    "bone",     "slot",  "bones",  "names",  "animation",
+    "switch", "variable", "self",  "object", "cells",  "percent", "alpha",    "speed", "pause",  "turn",   "numbers",
+    "rgba",   "quote",    "label", "map",    "common", "words",   "pairs",    "item",  "weapon", "armor",  "seconds",
+    "bgm",    "bgs",      "me",    "se",     "chars",  "faces",   "pictures", "tile",  "plain",  "before", "bound"};
 // the words of the forms of a field and of the tests of a flag, each in the order of its codes
 static const char *const s_fields[] = {
     "text",      "string",    "ref",          "count",    "signed",     "byte",   "truth",   "long",    "float",
@@ -72,7 +72,12 @@ static const StatementWords s_negate_words[] = {RULES_TABLE(s_negates)};
 #define RULES_UNTIL 13u
 #define RULES_AWAY 14u
 #define RULES_MAPPED 15u
-#define RULES_VALUES 16u
+#define RULES_LEAST 16u
+#define RULES_MOST 17u
+#define RULES_WHOLE 18u
+#define RULES_VALUES 19u
+// a row with no `least` or no `most` has this far limit there
+#define RULES_FAR 1.0e300
 #define RULES_DEFAULT 0u
 #define RULES_FROM 1u
 #define RULES_OR 2u
@@ -88,7 +93,10 @@ static const StatementKey s_row_keys[] = {{"negate", RULES_NEGATE, STATEMENT_WOR
                                           {"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u},
                                           {"pointed", RULES_POINTED, STATEMENT_NUMBER, 0u},
                                           {"until", RULES_UNTIL, STATEMENT_NUMBER, 0u},
-                                          {"away", RULES_AWAY, STATEMENT_NUMBER, 0u}};
+                                          {"away", RULES_AWAY, STATEMENT_NUMBER, 0u},
+                                          {"least", RULES_LEAST, STATEMENT_NUMBER, 0u},
+                                          {"most", RULES_MOST, STATEMENT_NUMBER, 0u},
+                                          {"whole", RULES_WHOLE, STATEMENT_TRUTH, 0u}};
 static const StatementKey s_list_keys[] = {{"negate", RULES_NEGATE, STATEMENT_WORD, 0u},
                                            {"scale", RULES_SCALE, STATEMENT_NUMBER, 0u},
                                            {"nonessential", RULES_NONESSENTIAL, STATEMENT_TRUTH, 0u},
@@ -224,6 +232,8 @@ unsigned long long reddo2d_rules_bytes(const Reddo2dRulesCfg *args)
            rules_table_bytes((unsigned long long)rules->records_room * REDDO2D_RULE_VALUES, EMBED_SIZEOF(double)) +
            rules_table_bytes((unsigned long long)rules->records_room * REDDO2D_RULE_VALUES,
                              EMBED_SIZEOF(unsigned char)) +
+           rules_table_bytes((unsigned long long)rules->records_room * REDDO2D_RULE_VALUES,
+                             EMBED_SIZEOF(StatementLimit)) +
            rules_table_bytes(rules->records_room, EMBED_SIZEOF(StatementWords)) +
            rules_table_bytes(rules->rules_room, EMBED_SIZEOF(const char *));
 }
@@ -240,6 +250,9 @@ void reddo2d_rules_laid(const Reddo2dRulesCfg *args)
     cell += rules_table_bytes(2ULL * rules->rules_room, EMBED_SIZEOF(StatementKey));
     rules->defaults = (double *)(void *)cell;
     cell += rules_table_bytes((unsigned long long)rules->records_room * REDDO2D_RULE_VALUES, EMBED_SIZEOF(double));
+    rules->limits = (StatementLimit *)(void *)cell;
+    cell +=
+        rules_table_bytes((unsigned long long)rules->records_room * REDDO2D_RULE_VALUES, EMBED_SIZEOF(StatementLimit));
     rules->taken = cell;
     cell +=
         rules_table_bytes((unsigned long long)rules->records_room * REDDO2D_RULE_VALUES, EMBED_SIZEOF(unsigned char));
@@ -273,6 +286,7 @@ static unsigned int rules_default_read(Reddo2dRule *rule, StatementWord word)
     switch (rule->kind)
     {
     case REDDO2D_RULE_NUMBER:
+    case REDDO2D_RULE_BOUND:
         return statement_number(word, &rule->fallback);
     case REDDO2D_RULE_TRUTH:
         return statement_truth(word, &rule->fallback);
@@ -477,7 +491,11 @@ static unsigned int rules_rule_read(Reddo2dRules *rules, const char *text, unsig
         rules->open = begins ? line : 0u;
         return REDDO2D_READ;
     }
-    double value[RULES_VALUES] = {[RULES_SCALE] = 1.0, [RULES_FIRST] = 1.0, [RULES_PART] = 1.0};
+    double value[RULES_VALUES] = {[RULES_SCALE] = 1.0,
+                                  [RULES_FIRST] = 1.0,
+                                  [RULES_PART] = 1.0,
+                                  [RULES_LEAST] = -RULES_FAR,
+                                  [RULES_MOST] = RULES_FAR};
     unsigned int given = 0u;
     unsigned int texts[2u * RULES_TEXTS] = {0u};
     StatementRecord keys = statement_record(form->keys, form->keys_count, value, &given);
@@ -499,6 +517,7 @@ static unsigned int rules_rule_read(Reddo2dRules *rules, const char *text, unsig
     }
     rule.scale = value[RULES_SCALE];
     rule.away = value[RULES_AWAY];
+    rule.limit = (StatementLimit){value[RULES_LEAST], value[RULES_MOST], (value[RULES_WHOLE] != 0.0) ? 1u : 0u};
     rule.mapped = (value[RULES_MAPPED] != 0.0) ? 1u : 0u;
     unsigned int build = 0u;
     answer = (answer == REDDO2D_READ) ? rules_bits_read(value[RULES_POINTED], &build) : answer;
@@ -535,6 +554,8 @@ static unsigned int rules_rule_read(Reddo2dRules *rules, const char *text, unsig
         const StatementWord from = {text + texts[2u * RULES_FROM], texts[(2u * RULES_FROM) + 1u]};
         const StatementWord other_member = {text + texts[2u * RULES_OR], texts[(2u * RULES_OR) + 1u]};
         answer = ((answer == REDDO2D_READ) && (fallback.length != 0u)) ? rules_default_read(&rule, fallback) : answer;
+        const int past = (rule.fallback < rule.limit.least) || (rule.fallback > rule.limit.most);
+        answer = ((answer == REDDO2D_READ) && (rule.defaulted != 0u) && past) ? REDDO2D_RANGE : answer;
         answer = (answer == REDDO2D_READ) ? rules_word_set(rule.from, from) : answer;
         answer = (answer == REDDO2D_READ) ? rules_word_set(rule.other, other_member) : answer;
     }
@@ -702,8 +723,14 @@ static void rules_typed(const Reddo2dRules *rules, Reddo2dRule *rule, const char
                                             STATEMENT_LIST,   STATEMENT_LIST,  STATEMENT_NAME};
     _Static_assert((EMBED_SIZEOF(s_types) / EMBED_SIZEOF(s_types[0])) == (REDDO2D_RULE_ANIMATION + 1u),
                    "rules.c: each kind of a row must have its type");
-    _Static_assert((EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0])) == (REDDO2D_RULE_BEFORE + 1u),
+    _Static_assert((EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0])) == (REDDO2D_RULE_BOUND + 1u),
                    "rules.c: each kind of a row must have its word");
+    if (rule->kind == REDDO2D_RULE_BOUND)
+    {
+        rule->type = STATEMENT_BOUND;
+        rule->table = 0u;
+        return;
+    }
     if (rule->kind > REDDO2D_RULE_ANIMATION)
     {
         // a value of a command goes into a line as text, and the record has no place for it
@@ -752,11 +779,13 @@ static unsigned int rules_keys_put(Reddo2dRules *rules, unsigned int at)
     Reddo2dRuleRecord *const record = &rules->records[at];
     double *const defaults = &rules->defaults[(embed_word)at * REDDO2D_RULE_VALUES];
     unsigned char *const taken = &rules->taken[(embed_word)at * REDDO2D_RULE_VALUES];
+    StatementLimit *const limits = &rules->limits[(embed_word)at * REDDO2D_RULE_VALUES];
     EMBED_CALL(memor.set, MemoriaCfg, .dst = defaults, .val = 0, .bytes = REDDO2D_RULE_VALUES * EMBED_SIZEOF(double));
     for (unsigned int place = 0u; place < REDDO2D_RULE_VALUES; place += 1u)
     {
         // a place is below REDDO2D_RULE_VALUES, which a byte holds
         taken[place] = (unsigned char)place;
+        limits[place] = (StatementLimit){-RULES_FAR, RULES_FAR, 0u};
     }
     // a record with a type has the places of the record of its name with no type
     const unsigned int shared = (record->type[0] == '\0')
@@ -777,7 +806,7 @@ static unsigned int rules_keys_put(Reddo2dRules *rules, unsigned int at)
             continue;
         }
         rules_typed(rules, rule, rule->key);
-        const int valued = rule->type <= STATEMENT_WORD;
+        const int valued = (rule->type <= STATEMENT_WORD) || (rule->type == STATEMENT_BOUND);
         const int text = rule->type == STATEMENT_TEXT;
         const Reddo2dRule *const same = (valued && (whole != EMBED_NULL))
                                             ? rules_row(rules, whole, whole->first_rule + whole->rules, rule->key, 0)
@@ -796,6 +825,7 @@ static unsigned int rules_keys_put(Reddo2dRules *rules, unsigned int at)
             const Reddo2dRule *const from =
                 (rule->from[0] != '\0') ? rules_row(rules, record, each, rule->from, 1) : EMBED_NULL;
             defaults[rule->place] = (from != EMBED_NULL) ? defaults[from->place] : rules_default(rules, rule);
+            limits[rule->place] = rule->limit;
             // a place is below REDDO2D_RULE_VALUES, which a byte holds
             taken[rule->place] = (unsigned char)((from != EMBED_NULL) ? from->place : rule->place);
         }

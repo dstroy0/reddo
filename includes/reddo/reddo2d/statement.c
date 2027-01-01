@@ -319,6 +319,14 @@ static unsigned int statement_value_read(const char *text, const StatementWords 
         record->text[(2u * key->place) + 1u] = word.length;
         return REDDO2D_READ;
     }
+    const int numbered = (key->type == STATEMENT_NUMBER) || (key->type == STATEMENT_BOUND);
+    if ((answer == REDDO2D_READ) && numbered && (record->limits != EMBED_NULL))
+    {
+        const StatementLimit *const limit = &record->limits[key->place];
+        const int fits = (*value >= limit->least) && (*value <= limit->most) &&
+                         ((limit->whole == 0u) || (*value == arith_floor(*value)));
+        answer = fits ? REDDO2D_READ : REDDO2D_RANGE;
+    }
     record->given[key->place / 32u] |= (answer == REDDO2D_READ) ? (1u << (key->place % 32u)) : 0u;
     return answer;
 }
