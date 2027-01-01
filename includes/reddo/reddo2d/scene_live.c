@@ -41,6 +41,17 @@ static void live_turned(const SceneLive *instance, embed_i64 x, embed_i64 y, emb
 
 int scene_line_cut(embed_i64 end[4], embed_i64 bound)
 {
+    // A line whose ends lie inside the bound stays whole. The sign of the sum is that of an end past the bound, as each
+    // place has 52 bits at most
+    embed_i64 past = 0;
+    for (unsigned int at = 0u; at < 4u; at += 1u)
+    {
+        past |= (bound - end[at]) | (bound + end[at]);
+    }
+    if (past >= 0)
+    {
+        return 1;
+    }
     // each place has 52 bits at most, and a double holds it whole
     const double most = (double)bound;
     const double from[2] = {(double)end[0], (double)end[1]};

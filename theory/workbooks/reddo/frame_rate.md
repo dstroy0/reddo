@@ -43,7 +43,10 @@ The display shows 144 frames in a second, and the intro cannot show more.
 
 The display holds the frames at 144 in a second, and thus the frame rate no longer shows a gain. The check counts the
 cycles of all threads of the player in place of it, over 900 steps of the intro. The seconds of the processors change
-with their clock from run to run, by 20 % and more. The cycles of three runs lie within 7 % of each other. The numbers
+with their clock from run to run, by 20 % and more. The cycles change less, and yet the runs of one program lie up to
+12 % apart.
+
+Thus the count shows a large gain alone. The part of the samples that a function takes shows a small one. The numbers
 are in thousand million cycles.
 
 | Experiment | Before | After | Answer |
@@ -53,6 +56,7 @@ are in thousand million cycles.
 | Each row of a capsule goes straight into the deep tile, four pixels at a time from a column that is a multiple of four. No row has a core, a copy or a rest | 200 to 201 | 180 to 193 | kept. The pixels are those of the scalar row and the scalar blend |
 | A pool tile of a kept layer says whether its pixels are all clear or all opaque. A clear one takes no blend, and an opaque one at the bottom takes no clear tile and no blend | 184 to 192 | 178 to 182 | kept. The pixels are those of the commands of the layer |
 | The margin that sends a pixel of a capsule to the exact check comes from the length of its row, in place of 64 pixels. Each row of bytes is one part again, with no core | 170 to 191 | 179 to 191 | kept. The game shows no gain. The draw of 24 capsules alone takes 1 to 3 % fewer cycles, and the file has 66 fewer lines |
+| The cut of a line to the window tests the four ends at once. A line inside takes no division | the cut takes 3.0 % of the samples of all threads | 0.6 %. The count is 188 to 192, and shows no gain | kept. The parts of the lines are the same |
 
 A count of 12.9 million rows of capsules in the demo gives the reason. Of them, 85 % are 4 to 12 pixels wide. Of their
 parts of four pixels, 17 % are whole and 13 % are clear. Thus a short way for the whole part of a row gains nothing.

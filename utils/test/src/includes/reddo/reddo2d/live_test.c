@@ -6,8 +6,9 @@
 //
 // The live bake paints no frame. Each capsule holds its ends in the units of its bone, through the place of its
 // attachment. Each frame holds the matrix of each bone from the root, its pen, its light and the draw order. Each
-// region holds the place of its frame
+// region holds the place of its frame. The cut of a line gives its part inside a bound
 #include "../../../../../../includes/reddo/reddo2d/bake.h"
+#include "../../../../../../includes/reddo/reddo2d/scene_internal.h"
 #include "../../../check/check.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
@@ -353,10 +354,46 @@ static void rig_checked(void)
                "the ik of the arm is a reach of one bone from the root to the end of the arm, toward root.target");
 }
 
+// a line from -100 to 100 on each axis: its ends, whether a part of it lies inside, and that part
+typedef struct
+{
+    embed_i64 end[4];
+    int there;
+    embed_i64 part[4];
+} LiveCut;
+
+static void cuts_checked(void)
+{
+    static const LiveCut s_cuts[] = {{{-3, 4, 50, -60}, 1, {-3, 4, 50, -60}},
+                                     {{-100, 100, 100, -100}, 1, {-100, 100, 100, -100}},
+                                     {{7, 7, 7, 7}, 1, {7, 7, 7, 7}},
+                                     {{-200, 0, 200, 0}, 1, {-100, 0, 100, 0}},
+                                     {{0, 0, 200, 100}, 1, {0, 0, 100, 50}},
+                                     {{0, -101, 0, 50}, 1, {0, -100, 0, 50}},
+                                     {{101, 0, 101, 50}, 0, {101, 0, 101, 50}},
+                                     {{-300, 0, 0, 300}, 0, {-300, 0, 0, 300}},
+                                     {{-5, -400, 5, -300}, 0, {-5, -400, 5, -300}},
+                                     {{200, 200, -200, -200}, 1, {100, 100, -100, -100}}};
+    unsigned int wrong = 0u;
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_cuts) / EMBED_SIZEOF(s_cuts[0])); at += 1u)
+    {
+        embed_i64 end[4];
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = end, .src = s_cuts[at].end, .bytes = EMBED_SIZEOF(end));
+        const int there = scene_line_cut(end, 100);
+        wrong +=
+            ((there != s_cuts[at].there) ||
+             (EMBED_CALL(memor.cmp, MemoriaCfg, .src = end, .other = s_cuts[at].part, .bytes = EMBED_SIZEOF(end)) != 0))
+                ? 1u
+                : 0u;
+    }
+    check_that(wrong == 0u, "a line gives its part inside the bound, and a line inside stays as it is");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
     (void)words;
+    cuts_checked();
     uneven_checked();
     counted_checked();
     baked_checked();
