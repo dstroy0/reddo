@@ -820,7 +820,7 @@ def cmd_icon(a):
     code = harness_cli.streamed([harness_cli.bash(), REDDO_ICON_CHECKS, "reddo_icon_file"])
     if code:
         return code
-    # The script prints the exit of the program and does not return it. An absent file is thus the failure
+    # a program that wrote nothing leaves no file
     if not os.path.exists(path):
         print("icon: not written: reddo.ico", flush=True)
         return 1

@@ -209,11 +209,21 @@ static embed_u64 late_count(void)
     return session_remembered(&s_session) ? (s_session.late.to - s_session.late.from) : 0ULL;
 }
 
+// whether the output of the session asks for frames, within 5 s, as an output has that time to start
+static int output_ran(void)
+{
+    for (embed_u32 at = 0u; (at < 500u) && (EMBED_ATOMIC_LOAD(&s_session.device.given) == 0ULL); at += 1u)
+    {
+        platform_paused(10u);
+    }
+    return EMBED_ATOMIC_LOAD(&s_session.device.given) != 0ULL;
+}
+
 // keys with no record after a take, on the song that stands still
 static void late_checked(void)
 {
     const embed_u64 none = late_count();
-    int right = session_struck(&s_session, 0x90u, 60u, 90u);
+    int right = output_ran() && session_struck(&s_session, 0x90u, 60u, 90u);
     platform_paused(50u);
     right = right && session_struck(&s_session, 0x80u, 60u, 0u);
     platform_paused(50u);

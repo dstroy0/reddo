@@ -316,7 +316,11 @@ static void session_checked(void)
     {
         right = right && (session_song_given(&s_session, 1u, s_same, length) == PROJECT_READ);
     }
-    (void)watched(6u);
+    // the last songs wait for an output that begins anew, and it has 5 s to start
+    for (embed_u32 at = 0u; (at < 500u) && (s_session.given != EMBED_NULL); at += 1u)
+    {
+        (void)watched(1u);
+    }
     check_that(right && (s_session.sounds == 1u) && (s_session.given == EMBED_NULL),
                "a session takes more songs at once than its play has room for");
     right = (session_keyed(&s_session, MIX_MASTER) == PROJECT_READ) && (s_session.rolls == 1u);

@@ -191,7 +191,9 @@ for test in "${TESTS[@]}"; do
 done
 wait
 
-# the checks run one at a time, in their order, as a check can open a window of its own
+# the checks run one at a time, in their order, as a check can open a window of its own. The script exits with 1
+# where one of them fails
+FAILED=0
 for test in "${TESTS[@]}"; do
     name="$(basename "$test" .c)"
     echo "== $name"
@@ -199,10 +201,14 @@ for test in "${TESTS[@]}"; do
         echo "  build failed: $name did not compile"
         tail -20 "$RUN/$name.log"
         echo "test exit 1"
+        FAILED=1
         continue
     fi
     rm -rf "$REDDO_HOME"
     mkdir -p "$REDDO_HOME"
     ( cd "$RUN" && "./$name$SUFFIX" )
-    echo "test exit $?"
+    EXIT=$?
+    echo "test exit $EXIT"
+    [ "$EXIT" -eq 0 ] || FAILED=1
 done
+exit "$FAILED"
