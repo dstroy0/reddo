@@ -7,7 +7,7 @@
 //
 // The raster of the view is the view of the game times the largest whole scale that the window holds. Its sprites and
 // tiles draw at the pixels of that scale. A crop of the game that is open, or its upscale, shows the picture that the
-// runner makes from that raster.
+// runner makes from that raster. In each other game the dirty tiles draw straight into the frame.
 //
 // A record puts the inputs and the digest of each step into a replay file as the game ends. A play again takes the
 // inputs from a replay file in place of the window. It stops at the first step whose digest differs.
@@ -48,9 +48,13 @@ typedef struct
 } GameTimes;
 
 // A game in its window. It holds the path of its .game, the runner of the game, and the replay with what the game does
-// with it. Then it holds the frame with the most pixels that its cell holds. The largest monitor and the steps of each
-// second that `--speed` gives come next, 0 for the speed of the game. Then it holds the window, and the end
-// of the game with the step whose digest differs.
+// with it. Then it holds the frame with the most pixels that its pages hold, and the size of the client of the window.
+// The largest monitor and the steps of each second that `--speed` gives come next, 0 for the speed of the game. Then it
+// holds the window, and the end of the game with the step whose digest differs.
+//
+// The frame lies in the pages `frame_span` of the system. Where `--gpu` sets `gpu`, the device of the graphics reads it
+// there with no copy. Else the processor gives the frame to the system, and the game needs no such device. A row of the
+// frame can be a whole count of 64 pixels, and thus wider than the client.
 //
 // The watch sets `changed` at a save, and `refused` is 1 while the files of the game refuse. `whole` is 1 where the
 // next wake draws the whole frame: at the start of a run, and after the window changes its size. `marked` is 1 after
@@ -73,6 +77,11 @@ typedef struct
     char replay_path[REDDO2D_MAP_PATH_BYTES];
     Raster frame;
     unsigned long long frame_pixels;
+    void *frame_span;
+    unsigned long long frame_bytes;
+    unsigned int gpu;
+    unsigned int client_width;
+    unsigned int client_height;
     unsigned int monitor_width;
     unsigned int monitor_height;
     unsigned int speed;

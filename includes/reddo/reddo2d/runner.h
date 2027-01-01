@@ -256,6 +256,10 @@ unsigned int reddo2d_runner_stepped(const Reddo2dRunnerCfg *args);
 //
 // The view of an editor draws without what `hidden` hides, EMBED_NULL for nothing. The view of the game draws
 // everything
+//
+// Where the picture of the runner is the view itself, a caller can give the frame of its window as `raster`. The dirty
+// tiles then draw straight into the frame, at the top left of `clip`, and the texts draw over them. The caller copies
+// nothing, and `made_out` is the box of the tiles in the frame. Each tile draws with `whole`
 void reddo2d_runner_drawn(const Reddo2dRunnerCfg *args);
 // The share of the way from the last step of `runner_read` to its next step, in 16.16 and below 1. The draw of a frame
 // poses the scene there

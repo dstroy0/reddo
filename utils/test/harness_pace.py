@@ -75,7 +75,8 @@ def cmd_pace(a):
         handle.write("\n".join(lines) + "\n")
     if os.path.exists(times):
         os.remove(times)
-    process = subprocess.Popen([program, a.game, "--replay", replay, "--profile", times], cwd=ROOT, stdin=subprocess.DEVNULL)
+    process = subprocess.Popen([program, a.game, "--replay", replay, "--profile", times] + (["--gpu"] if a.gpu else []), cwd=ROOT,
+                               stdin=subprocess.DEVNULL)
     try:
         harness_window.window_placed(process.pid, a.display, titled=False)
         if a.sample:
@@ -97,6 +98,7 @@ def add(reddo2d):
     p = reddo2d.add_parser("pace", help="a game played in its window, with the time of each part of its frames")
     p.add_argument("--game", default=DEMO)
     p.add_argument("--fight", action="store_true", help="the fight of the demo in place of its intro")
+    p.add_argument("--gpu", action="store_true", help="the frames go to the graphics device")
     p.add_argument("--steps", type=int, default=1800, help="the steps of the play")
     p.add_argument("--rate", type=float, default=60.0, help="the refresh of the display in a second")
     p.add_argument("--sample", type=float, default=0.0, help="the seconds to sample the functions of the busiest thread")

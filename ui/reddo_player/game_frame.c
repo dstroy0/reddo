@@ -17,6 +17,7 @@
 #include "../../includes/reddo/window/key.h"
 #include "../../includes/reddo/window/pace.h"
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "graphics/frame_buffer/framebuffer.h"
 #include "memoria_operor/memoria_operor.h"
 
 // the most time that one wake steps toward the step of a drag, so that the window answers in a long play
@@ -56,9 +57,9 @@ static void game_replay_input(GameCompositor *game, const Input *input)
     const int pressed = input->type == INPUT_DOWN;
     const int let_go = (input->type == INPUT_UP) || (input->type == INPUT_BLUR);
     game->dragged = pressed ? 1u : (let_go ? 0u : game->dragged);
-    if ((pressed || (input->type == INPUT_MOVED)) && (game->dragged != 0u) && (game->frame.width != 0u))
+    if ((pressed || (input->type == INPUT_MOVED)) && (game->dragged != 0u) && (game->client_width != 0u))
     {
-        const unsigned long long width = game->frame.width;
+        const unsigned long long width = game->client_width;
         // a drag past a side of the window stays at that end of the play. A place that is not below 0 fits its count
         const unsigned long long x = (input->x > 0) ? (unsigned long long)input->x : 0ULL;
         game_seek(game, ((x + 1ULL) >= width) ? ~0ULL : ((x * (game->replay.last + 1ULL)) / width));
@@ -192,11 +193,12 @@ static int game_advanced(GameCompositor *game)
 static void game_bar_drawn(GameCompositor *game)
 {
     Raster *const frame = &game->frame;
-    const unsigned long long done = (game->runner.steps * frame->width) / (game->replay.last + 1ULL);
+    const unsigned int width = game->client_width;
+    const unsigned long long done = (game->runner.steps * width) / (game->replay.last + 1ULL);
     // the sides of a frame are far inside an int
     const int top = (int)(frame->height - GAME_BAR);
-    EMBED_CALL(raster_rect_color.fill, RasterRectColorCfg, .raster = frame,
-               .rect = {0, top, (int)frame->width, (int)GAME_BAR}, .color = GAME_BAR_LINE);
+    EMBED_CALL(raster_rect_color.fill, RasterRectColorCfg, .raster = frame, .rect = {0, top, (int)width, (int)GAME_BAR},
+               .color = GAME_BAR_LINE);
     EMBED_CALL(raster_rect_color.fill, RasterRectColorCfg, .raster = frame, .rect = {0, top, (int)done, (int)GAME_BAR},
                .color = GAME_BAR_STEPS);
 }
@@ -236,6 +238,11 @@ static void game_texts_shown(GameCompositor *game, Raster *raster, CompositorRec
 static Rect game_framed(GameCompositor *game, CompositorRect clip, CompositorRect made, int whole)
 {
     Raster *const frame = &game->frame;
+    if (game->runner.fit.pictured == 0u)
+    {
+        // the tiles and the texts are in the frame already
+        return (Rect){made.x, made.y, made.width, made.height};
+    }
     if (game_fills(game))
     {
         game_texts_shown(game, &game->runner.picture, made);
@@ -248,6 +255,25 @@ static Rect game_framed(GameCompositor *game, CompositorRect clip, CompositorRec
                      .clear = GAME_CLEAR, .part = whole ? EMBED_NULL : &part, .written_out = &written);
     game_texts_shown(game, frame, whole ? clip : (CompositorRect){written.x, written.y, written.width, written.height});
     return written;
+}
+
+// The frame of `game` at the size of its client, before a draw. Where the view is the picture itself, its tiles draw
+// straight into the frame. The rows of the frame then have the pitch that the device of the graphics reads. Any other
+// picture goes into a frame as wide as the client. A `whole` that is 1 first puts the color of the bands into each
+// pixel
+static void game_frame_fitted(GameCompositor *game, int whole)
+{
+    Raster *const frame = &game->frame;
+    const int placed = game->runner.fit.pictured == 0u;
+    frame->width = placed ? EMBED_CALL(frame_buffer_raster_width.pitch, RasterWidthCfg, .width = game->client_width)
+                          : game->client_width;
+    frame->height = game->client_height;
+    if (placed && whole)
+    {
+        EMBED_CALL(raster_rect_color.fill, RasterRectColorCfg, .raster = frame,
+                   // the sides of a frame are far inside an int
+                   .rect = {0, 0, (int)frame->width, (int)frame->height}, .color = GAME_CLEAR);
+    }
 }
 
 // The view composed and shown in the frame, with the texts over it. The texts lay first, and a change of their glyphs
@@ -283,17 +309,18 @@ static void game_shown(GameCompositor *game)
     const Raster *const view = game->runner.shown;
     // The sides of a frame and a view are far inside an int. The texts of a view that fills its window lay in the
     // picture itself
-    const CompositorRect clip = {fills ? 0 : (embed_i32)((frame->width - view->width) / 2u),
-                                 fills ? 0 : (embed_i32)((frame->height - view->height) / 2u), (embed_i32)view->width,
-                                 (embed_i32)view->height};
+    const CompositorRect clip = {fills ? 0 : (embed_i32)((game->client_width - view->width) / 2u),
+                                 fills ? 0 : (embed_i32)((game->client_height - view->height) / 2u),
+                                 (embed_i32)view->width, (embed_i32)view->height};
     // the texts stand in the view of the game, which is in the middle of the picture
     const embed_i32 left = clip.x + (embed_i32)((view->width - (width * scale)) / 2u);
     const embed_i32 top = clip.y + (embed_i32)((view->height - (height * scale)) / 2u);
     const int whole = game->whole != 0u;
+    game_frame_fitted(game, whole);
     CompositorRect texts = {0, 0, 0, 0};
     CompositorRect made = {0, 0, 0, 0};
     EMBED_CALL(reddo2d_runner.drawn, Reddo2dRunnerCfg, .runner = &game->runner, .left = left, .top = top, .clip = clip,
-               .whole = whole ? 1u : 0u, .box_out = &texts, .made_out = &made);
+               .raster = frame, .whole = whole ? 1u : 0u, .box_out = &texts, .made_out = &made);
     if (!whole && ((made.width <= 0) || (made.height <= 0)))
     {
         return;
@@ -368,9 +395,10 @@ static void game_woken(void *context)
 static void game_sized(const EachWidthHeightScaleCfg *args)
 {
     GameCompositor *const game = (GameCompositor *)args->context;
-    const int fits = ((unsigned long long)args->width * args->height) <= game->frame_pixels;
-    game->frame.width = fits ? args->width : 0u;
-    game->frame.height = fits ? args->height : 0u;
+    const unsigned int pitch = EMBED_CALL(frame_buffer_raster_width.pitch, RasterWidthCfg, .width = args->width);
+    const int fits = ((unsigned long long)pitch * args->height) <= game->frame_pixels;
+    game->client_width = fits ? args->width : 0u;
+    game->client_height = fits ? args->height : 0u;
     game->whole = 1u;
 }
 

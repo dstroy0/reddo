@@ -25,6 +25,8 @@
 #include "game_compositor.h"
 #include "program/command_line/saved_setting.h"
 #include "text/messages/messages.h"
+#include "window/block.h"
+#include "window/pages.h"
 
 // The pool of the game compositor, the regions of the temporary tier among them. The frames of a skeleton bake at the
 // scale of the window, and thus they take the square of the scale times their pixels. A game on a large monitor needs
@@ -130,6 +132,13 @@ static int game_words_read(GameCompositor *game, int word_count, char **words, i
     int read = 1;
     for (int at = first; read && (at < word_count); at += 2)
     {
+        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[at], .other = "--gpu", .cap = 16u))
+        {
+            // the option stands alone, and the next word is an option again
+            game->gpu = 1u;
+            at -= 1;
+            continue;
+        }
         const int record = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[at], .other = "--record", .cap = 16u);
         const int replay = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[at], .other = "--replay", .cap = 16u);
         const int speed = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[at], .other = "--speed", .cap = 16u);
@@ -158,8 +167,8 @@ static int game_words_read(GameCompositor *game, int word_count, char **words, i
 
 void game_window(const GameCompositor *game, unsigned int *width, unsigned int *height)
 {
-    *width = (game->frame.width < game->monitor_width) ? game->frame.width : game->monitor_width;
-    *height = (game->frame.height < game->monitor_height) ? game->frame.height : game->monitor_height;
+    *width = (game->client_width < game->monitor_width) ? game->client_width : game->monitor_width;
+    *height = (game->client_height < game->monitor_height) ? game->client_height : game->monitor_height;
 }
 
 // The room of the view of `game` into `width` and `height`. It is the size of its window. Before the window has a
@@ -167,7 +176,7 @@ void game_window(const GameCompositor *game, unsigned int *width, unsigned int *
 static void game_room(const GameCompositor *game, unsigned int *width, unsigned int *height)
 {
     game_window(game, width, height);
-    const int sized = game->frame.width != 0u;
+    const int sized = game->client_width != 0u;
     *width = sized ? *width : ((game->monitor_width * 3u) / 4u);
     *height = sized ? *height : ((game->monitor_height * 3u) / 4u);
 }
@@ -384,6 +393,50 @@ static int game_replay_ended(GameCompositor *game)
     return 0;
 }
 
+// The pages of the frame of `game` taken at the size of the largest monitor, or given back. The device of the graphics
+// opens its heap over them, and it takes them from the start of a span that the system reserved. The answer of the take
+// is 1, or 0 where the system has no pages
+static int game_frame_taken(GameCompositor *game)
+{
+    const BlockPages *const pages = window_block_pages();
+    const unsigned int pitch =
+        EMBED_CALL(frame_buffer_raster_width.pitch, RasterWidthCfg, .width = game->monitor_width);
+    game->frame_pixels = (unsigned long long)pitch * game->monitor_height;
+    const unsigned long long bytes =
+        ((game->frame_pixels * EMBED_SIZEOF(Color)) + BLOCK_POSITION - 1ULL) & ~(BLOCK_POSITION - 1ULL);
+    void *const span = pages->reserve(bytes);
+    if (span == EMBED_NULL)
+    {
+        return 0;
+    }
+    if (!pages->commit(span, bytes))
+    {
+        pages->free(span, bytes);
+        return 0;
+    }
+    // Explicit cast reads the pages of the system as the pixels of the frame
+    game->frame = (Raster){.pixels = (Color *)span};
+    game->frame_span = span;
+    game->frame_bytes = bytes;
+    if (game->gpu != 0u)
+    {
+        // a raster with its pages is one that the device of the graphics reads
+        game->frame.pages = span;
+        game->frame.pages_bytes = bytes;
+    }
+    return 1;
+}
+
+static void game_frame_given(GameCompositor *game)
+{
+    if (game->frame_span != EMBED_NULL)
+    {
+        window_block_pages()->free(game->frame_span, game->frame_bytes);
+        game->frame_span = EMBED_NULL;
+        game->frame = (Raster){.width = 0u, .height = 0u};
+    }
+}
+
 // The game begun from its files and run in its window, with the frame at the largest monitor. The answer is the exit
 // of the program. The cells of the game go back before it
 static int game_played(GameCompositor *game)
@@ -397,13 +450,8 @@ static int game_played(GameCompositor *game)
     {
         return game_refused(path, line, answer);
     }
-    game->frame_pixels = (unsigned long long)game->monitor_width * game->monitor_height;
-    game->frame = (Raster){.width = 0u, .height = 0u};
-    // The frame lasts as long as the game, through each step: the persistent tier
-    game->frame.pixels =
-        (Color *)g_platform_guard->persistent_buf_alloc(game->frame_pixels * EMBED_SIZEOF(Color), g_game_owner);
     int exit = 1;
-    if (game->frame.pixels == EMBED_NULL)
+    if (!game_frame_taken(game))
     {
         exit = game_refused(game->runner.play.game_path, 0u, REDDO2D_NO_CELL);
     }
@@ -417,10 +465,7 @@ static int game_played(GameCompositor *game)
         exit = game_replay_ended(game);
         exit = game_times_written(game) ? exit : game_refused(game->times_path, 0u, REDDO2D_UNWRITTEN);
     }
-    if (game->frame.pixels != EMBED_NULL)
-    {
-        g_platform_guard->buf_release(game->frame.pixels, g_game_owner);
-    }
+    game_frame_given(game);
     if (game->refused == 0u)
     {
         EMBED_CALL(reddo2d_runner.ended, Reddo2dRunnerCfg, .runner = &game->runner);

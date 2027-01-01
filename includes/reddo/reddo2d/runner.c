@@ -679,6 +679,43 @@ embed_i32 reddo2d_runner_share(const Reddo2dRunnerCfg *args)
     return (embed_i32)((clock->remaining / clock->step) * (float)PHYSICS_ONE);
 }
 
+// The texts of the game drawn into `args->raster` over the `tiles` tiles that the compositor made last. A tile that it
+// did not make keeps the texts of the frame before. The tiles of a row that lie beside each other take one clip
+static void run_texts_over(const Reddo2dRunnerCfg *args, embed_u32 tiles)
+{
+    const Reddo2dRunner *const runner = args->runner;
+    const Reddo2dScene *const scene = &runner->play.scene;
+    const Compositor *const compositor = &runner->compositor;
+    const embed_u32 columns = compositor->surface[0].columns;
+    if ((scene->laid_bars_count | scene->laid_panes_count | scene->laid_runs) == 0u)
+    {
+        return;
+    }
+    embed_u32 first = 0u;
+    while (first < tiles)
+    {
+        const embed_u32 cell = compositor->made_cell[first];
+        embed_u32 next = first + 1u;
+        while ((next < tiles) && (compositor->made_cell[next] == (cell + (next - first))) &&
+               ((compositor->made_cell[next] % columns) != 0u))
+        {
+            next += 1u;
+        }
+        // a tile lies inside the view, whose sides are far inside an int
+        const embed_i32 left = (embed_i32)((cell % columns) * COMPOSITOR_TILE);
+        const embed_i32 top = (embed_i32)((cell / columns) * COMPOSITOR_TILE);
+        const embed_i32 wide = (embed_i32)((next - first) * COMPOSITOR_TILE);
+        const embed_i32 right = ((left + wide) < args->clip.width) ? (left + wide) : args->clip.width;
+        const embed_i32 bottom = ((top + (embed_i32)COMPOSITOR_TILE) < args->clip.height)
+                                     ? (top + (embed_i32)COMPOSITOR_TILE)
+                                     : args->clip.height;
+        (void)EMBED_CALL(reddo2d_scene.shown, Reddo2dSceneCfg, .scene = &args->runner->play.scene,
+                         .owner = runner->owner, .compositor = &args->runner->compositor, .raster = args->raster,
+                         .clip = {args->clip.x + left, args->clip.y + top, right - left, bottom - top});
+        first = next;
+    }
+}
+
 void reddo2d_runner_drawn(const Reddo2dRunnerCfg *args)
 {
     Reddo2dRunner *const runner = args->runner;
@@ -733,10 +770,26 @@ void reddo2d_runner_drawn(const Reddo2dRunnerCfg *args)
         runner_texts_damaged(runner, &zoom, texts, args->left, args->top);
     }
     const unsigned long long laid = profiled ? platform_clock_ns() : 0ULL;
+    const int placed = (args->raster != EMBED_NULL) && (runner->fit.pictured == 0u);
+    if (placed && (args->whole != 0u))
+    {
+        // the frame can hold the pixels of anything, and thus each tile draws again
+        EMBED_CALL(compositor_compositor.damage, CompositorDamageCfg, .compositor = &runner->compositor, .surface = 0u,
+                   .rect = {0, 0, args->clip.width, args->clip.height});
+    }
     runner->compositor.profile = profiled ? &lit : EMBED_NULL;
     const embed_u32 tiles =
         EMBED_CALL(compositor_compositor.compose, CompositorComposeCfg, .compositor = &runner->compositor,
-                   .surface = 0u, .raster = &runner->view, .made_out = args->made_out);
+                   .surface = 0u, .raster = placed ? args->raster : &runner->view, .placed = placed,
+                   // the view lies inside the frame, and its place is not negative
+                   .left = placed ? (embed_u32)args->clip.x : 0u, .top = placed ? (embed_u32)args->clip.y : 0u,
+                   .made_out = args->made_out);
+    if (placed)
+    {
+        run_texts_over(args, tiles);
+        args->made_out->x += args->clip.x;
+        args->made_out->y += args->clip.y;
+    }
     runner->compositor.profile = EMBED_NULL;
     const unsigned long long composed = profiled ? platform_clock_ns() : 0ULL;
     if (runner->fit.pictured != 0u)

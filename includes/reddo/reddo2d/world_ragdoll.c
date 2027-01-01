@@ -10,8 +10,13 @@
 // starts again at its pose.
 //
 // Each bone has the mass of its length at the density of the object. The row keeps the inverse mass and the inverse
-// inertia of its bones in its pose. Its pose turns by the angle of the row about the center of its mass
+// inertia of its bones in its pose. Its pose turns by the angle of the row about the center of its mass.
+//
+// The ragdolls of a step go over the workers of a job ring. A ragdoll reads and writes its own row, and no worker reads
+// the row of another. The words with a bit for each ragdoll change after the last of them, on the thread of the caller
+#include "base/job_ring/job_workers.h"
 #include "embed_lane.h"
+#include "platform/platform.h"
 #include "world_internal.h"
 
 // the whole share of the way between two frames, in 16.16
@@ -324,8 +329,6 @@ static void ragdoll_turned(Reddo2dWorld *world, unsigned int row, unsigned int a
     const int turns = kept && (world->strength[row] != 0);
     const int turned_across = turns && (across != ((world->ragdolls_across & bit) != 0u));
     const int turned_down = turns && (down != ((world->ragdolls_down & bit) != 0u));
-    world->ragdolls_across = across ? (world->ragdolls_across | bit) : (world->ragdolls_across & ~bit);
-    world->ragdolls_down = down ? (world->ragdolls_down | bit) : (world->ragdolls_down & ~bit);
     const embed_i32 axis_x = world->xprevious[row];
     const embed_i32 axis_y = world->yprevious[row];
     for (unsigned int point = 0u; (turned_across || turned_down) && (point < ragdoll->count); point += 1u)
@@ -354,8 +357,124 @@ static void ragdoll_turned(Reddo2dWorld *world, unsigned int row, unsigned int a
     world->phy_angular_velocity[row] = flipped ? -world->phy_angular_velocity[row] : world->phy_angular_velocity[row];
 }
 
+// the ways that the row `row` faces kept in the bits of its ragdoll `at`, for the next step
+static void ragdoll_way_kept(Reddo2dWorld *world, unsigned int row, unsigned int at)
+{
+    const embed_u32 bit = 1u << at;
+    world->ragdolls_across =
+        (world->image_xscale[row] < 0) ? (world->ragdolls_across | bit) : (world->ragdolls_across & ~bit);
+    world->ragdolls_down =
+        (world->image_yscale[row] < 0) ? (world->ragdolls_down | bit) : (world->ragdolls_down & ~bit);
+}
+
+// The step of the ragdoll `at` of the row `row`, whose sprite plays `live`. It writes the row and the ragdoll alone,
+// and it reads the words with a bit for each ragdoll as they were before the step
+static void ragdoll_row_stepped(Reddo2dWorld *world, unsigned int row, unsigned int at, const Reddo2dLive *live)
+{
+    PhysicsRagdoll *const ragdoll = &world->ragdolls[at];
+    ragdoll_turned(world, row, at, ragdoll, world->ragdoll_live[at] == live);
+    ragdoll_posed(world, row, live, ragdoll);
+    const embed_i32 jump_x = ragdoll->target_x[0] - ragdoll->target_x_previous[0];
+    const embed_i32 jump_y = ragdoll->target_y[0] - ragdoll->target_y_previous[0];
+    // a fast row moves its pose far in one step, and that is no jump. A speed is below 2^31, and the sum fits 64
+    // bits
+    const int jumped = ragdoll_jumped(jump_x, world->hspeed[row]) || ragdoll_jumped(jump_y, world->vspeed[row]);
+    if ((world->ragdoll_live[at] != live) || jumped)
+    {
+        ragdoll_started(ragdoll, live, &world->game->objects[world->object[row]]);
+        world->reaches_planted[at] = 0u;
+        world->ragdoll_live[at] = live;
+    }
+    const embed_u32 bit = 1u << at;
+    const int limp = world->strength[row] == 0;
+    const int fell = limp && ((world->ragdolls_limp & bit) == 0u);
+    ragdoll_risen(world, row, ragdoll, !limp && ((world->ragdolls_limp & bit) != 0u));
+    const int standing = !limp && ((world->flags[row] & REDDO2D_LANDED) != 0u);
+    ragdoll_weighed(world, row, at, ragdoll, standing, fell);
+    ragdoll_thrown(world, row, ragdoll, fell);
+    world_ragdoll_reached(world, row, at, live, ragdoll, limp);
+    const embed_i32 *const values = world->game->objects[world->object[row]].value;
+    const int mirrored = (world->image_xscale[row] < 0) != (world->image_yscale[row] < 0);
+    EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = ragdoll, .stiffness = world->strength[row],
+               .falloff = values[REDDO2D_OBJECT_FALLOFF], .damping_ratio = world->damping[row],
+               .tone = world->tone[row], .pull_x = world->gravity_x[row], .pull_y = world->gravity_y[row],
+               .static_friction = values[REDDO2D_OBJECT_STATIC_FRICTION],
+               .dynamic_friction = values[REDDO2D_OBJECT_DYNAMIC_FRICTION],
+               .restitution = values[REDDO2D_OBJECT_RESTITUTION], .mirrored = mirrored, .tiles = world->tiles,
+               .floor = world->room_height);
+    if (limp)
+    {
+        ragdoll_followed(world, row, ragdoll);
+    }
+}
+
+// the ragdolls that are worth the wake of a worker
+#define RAGDOLL_WORKER_ROWS 2u
+
+// A ragdoll of a step: its row, its place among the ragdolls, and the live limbs of its sprite
+typedef struct
+{
+    unsigned int row;
+    unsigned int at;
+    const Reddo2dLive *live;
+} RagdollRow;
+
+// what the workers of one step share: the counter of the next ragdoll, and the ragdolls of the step with their count
+typedef struct
+{
+    embed_atomic_u32 next;
+    Reddo2dWorld *world;
+    unsigned int count;
+    RagdollRow rows[REDDO2D_RAGDOLLS];
+} RagdollShare;
+
+// One worker of a step: the next ragdoll from the counter, until the ragdolls run out. The answer is always 1, and the
+// thread stays for the next job
+static int ragdoll_worker_ran(void *supplied)
+{
+    // Explicit cast takes the pointer that the step gave as the share that it holds until the job ends
+    RagdollShare *const share = (RagdollShare *)supplied;
+    for (;;)
+    {
+        const embed_u32 at = EMBED_ATOMIC_ADD_32(&share->next, 1u);
+        if (at >= share->count)
+        {
+            return 1;
+        }
+        const RagdollRow *const row = &share->rows[at];
+        ragdoll_row_stepped(share->world, row->row, row->at, row->live);
+    }
+}
+
+// the workers of the steps of each world of the program, and the places of their ring as a shift, 2^6
+#define RAGDOLL_JOBS_SHIFT 6u
+static EmbedTicketRingSlot s_ragdoll_jobs[1u << RAGDOLL_JOBS_SHIFT];
+static JobWorkers s_ragdoll_workers = JOB_WORKERS_INIT(ragdoll_worker_ran, s_ragdoll_jobs, RAGDOLL_JOBS_SHIFT);
+
+// The ragdolls of `share` stepped by the caller and its workers. Each job ends before the call returns. A system that
+// starts no worker leaves each ragdoll to the caller
+static void ragdoll_rows_stepped(RagdollShare *share)
+{
+    const unsigned int processors = platform_processors();
+    const unsigned int shares = (share->count + RAGDOLL_WORKER_ROWS - 1u) / RAGDOLL_WORKER_ROWS;
+    const unsigned int asked = (shares < processors) ? shares : processors;
+    const embed_u32 helpers = (asked > 1u) ? job_workers_started(&s_ragdoll_workers, asked - 1u) : 0u;
+    const embed_u32 pushed = ((helpers + 1u) < asked) ? helpers : ((asked > 1u) ? (asked - 1u) : 0u);
+    embed_u32 ticket[JOB_WORKERS_MOST];
+    for (embed_u32 at = 0u; at < pushed; at += 1u)
+    {
+        ticket[at] = job_workers_push(&s_ragdoll_workers, share);
+    }
+    (void)ragdoll_worker_ran(share);
+    for (embed_u32 at = 0u; at < pushed; at += 1u)
+    {
+        job_workers_waited(&s_ragdoll_workers, ticket[at]);
+    }
+}
+
 void world_ragdolls_stepped(Reddo2dWorld *world, unsigned int count)
 {
+    RagdollShare share = {.next = EMBED_ATOMIC_INIT(0u), .world = world};
     for (unsigned int row = 0u; row < count; row += 1u)
     {
         const unsigned int at = world->ragdoll[row];
@@ -371,42 +490,18 @@ void world_ragdolls_stepped(Reddo2dWorld *world, unsigned int count)
             }
             continue;
         }
-        PhysicsRagdoll *const ragdoll = &world->ragdolls[at];
-        ragdoll_turned(world, row, at, ragdoll, world->ragdoll_live[at] == live);
-        ragdoll_posed(world, row, live, ragdoll);
-        const embed_i32 jump_x = ragdoll->target_x[0] - ragdoll->target_x_previous[0];
-        const embed_i32 jump_y = ragdoll->target_y[0] - ragdoll->target_y_previous[0];
-        // a fast row moves its pose far in one step, and that is no jump. A speed is below 2^31, and the sum fits 64
-        // bits
-        const int jumped = ragdoll_jumped(jump_x, world->hspeed[row]) || ragdoll_jumped(jump_y, world->vspeed[row]);
-        if ((world->ragdoll_live[at] != live) || jumped)
-        {
-            ragdoll_started(ragdoll, live, &world->game->objects[world->object[row]]);
-            world->reaches_planted[at] = 0u;
-            world->ragdoll_live[at] = live;
-        }
-        const embed_u32 bit = 1u << at;
-        const int limp = world->strength[row] == 0;
-        const int fell = limp && ((world->ragdolls_limp & bit) == 0u);
-        ragdoll_risen(world, row, ragdoll, !limp && ((world->ragdolls_limp & bit) != 0u));
-        world->ragdolls_limp = limp ? (world->ragdolls_limp | bit) : (world->ragdolls_limp & ~bit);
-        const int standing = !limp && ((world->flags[row] & REDDO2D_LANDED) != 0u);
-        ragdoll_weighed(world, row, at, ragdoll, standing, fell);
-        ragdoll_thrown(world, row, ragdoll, fell);
-        world_ragdoll_reached(world, row, at, live, ragdoll, limp);
-        const embed_i32 *const values = world->game->objects[world->object[row]].value;
-        const int mirrored = (world->image_xscale[row] < 0) != (world->image_yscale[row] < 0);
-        EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = ragdoll, .stiffness = world->strength[row],
-                   .falloff = values[REDDO2D_OBJECT_FALLOFF], .damping_ratio = world->damping[row],
-                   .tone = world->tone[row], .pull_x = world->gravity_x[row], .pull_y = world->gravity_y[row],
-                   .static_friction = values[REDDO2D_OBJECT_STATIC_FRICTION],
-                   .dynamic_friction = values[REDDO2D_OBJECT_DYNAMIC_FRICTION],
-                   .restitution = values[REDDO2D_OBJECT_RESTITUTION], .mirrored = mirrored, .tiles = world->tiles,
-                   .floor = world->room_height);
-        if (limp)
-        {
-            ragdoll_followed(world, row, ragdoll);
-        }
+        // each ragdoll has one row, and thus the rows fit the ragdolls
+        share.rows[share.count] = (RagdollRow){row, at, live};
+        share.count += 1u;
+    }
+    ragdoll_rows_stepped(&share);
+    for (unsigned int at = 0u; at < share.count; at += 1u)
+    {
+        const RagdollRow *const row = &share.rows[at];
+        const embed_u32 bit = 1u << row->at;
+        ragdoll_way_kept(world, row->row, row->at);
+        world->ragdolls_limp =
+            (world->strength[row->row] == 0) ? (world->ragdolls_limp | bit) : (world->ragdolls_limp & ~bit);
     }
 }
 
@@ -424,6 +519,7 @@ void world_ragdolls_posed(Reddo2dWorld *world)
         }
         PhysicsRagdoll *const ragdoll = &world->ragdolls[at];
         ragdoll_turned(world, row, at, ragdoll, 0);
+        ragdoll_way_kept(world, row, at);
         ragdoll_posed(world, row, live, ragdoll);
         ragdoll_started(ragdoll, live, &world->game->objects[world->object[row]]);
         world->reaches_planted[at] = 0u;

@@ -15,6 +15,7 @@ reddo_player demo.game --replay fight.replay --speed 10
 | `--record <file>` | writes each input of the play, and a digest of the world for each step |
 | `--replay <file>` | plays the inputs of the file, and stops at the first step whose digest differs |
 | `--speed <steps>` | the steps of a second, from 1 to 240. A slow replay shows a fast move step by step |
+| `--gpu` | gives each frame to the graphics device, which reads it from the memory of the player. With no `--gpu` the processor shows the frames, and a computer with no graphics device plays the game too |
 | `--profile <file>` | writes the time of each part of each frame, as [a table](#the-times-of-the-frames) |
 
 A replay is a line as wide as the window. Drag across the window to go to any step, back or forward. The left and right

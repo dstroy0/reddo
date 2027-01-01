@@ -30,6 +30,9 @@ The intro has 42.7 frames in a second, and 9 in its slowest second.
 |---|---|---|---|
 | The tiles of a view with no lamp go over the workers of the job ring, and a tile reads the commands that reach it alone. A word for each command has its tiles, and one subtraction tests the four sides | 42.7 frames in a second. The tiles take 11.31 (69.80) | 131.5 frames. The tiles take 1.72 (4.51) | kept. The pixels are the same for 1, 2, 3 and 16 workers |
 | The range of each joint comes out of the frames once for a skeleton, at the load of the game. Each skin of the same skeleton shares it | the step that makes a fighter takes 36 to 45 | the longest step takes 7.59 | kept. The digests of the plays stay |
+| The ragdolls of a step go over the workers of the job ring. A ragdoll reads and writes its own row, and the words with a bit for each ragdoll change after the last one | the steps take 0.00 (5.19). The slowest second has 80 frames | the steps take 0.00 (2.14). The slowest second has 104 frames | kept. The digests of the plays stay |
+| The dirty tiles draw straight into the frame of the window, and the texts draw over the tiles that changed. Nothing copies the view into the frame | the copy takes 1.25 (3.02). The intro has 139.0 frames in a second | the copy takes 0.00 (0.00). The intro has 143.4 frames in a second and 134 in its slowest second | kept. Each of 420 frames has the same pixels |
+| The graphics device reads the frame in its pages and shows it, in place of the processor | the processor gives 143.4 frames in a second and 134 in the slowest second. The present takes 0.81 (2.11) | 140.5 frames and 48. The present takes 3.14 (5.74), and the first one takes 674 | slower here. It is the option `--gpu`, and the processor shows the frames without it |
 
 A creation of a fighter read each frame of each animation for the limits of its joints. Each angle of them had 60 divisions of 64
 bits by a power of 2. A shift with an add gives the same numbers.
