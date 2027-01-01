@@ -9,8 +9,8 @@ import math
 import sys
 
 import duelist_figure as figure
-from duelist_figure import (ANKLE, DIRK, EDGE, FOOT, FOREARM, HAIR, HAIR_LIGHT, HEAD, HIP_HIGH, HIPS, RAPIER, SHIN, SHOULDER_HIGH, SHOULDERS,
-                            SKIN, SKIN_DARK, STEEL, STEEL_DARK, STEEL_LIGHT, TALL, THIGH, UPPER_ARM, blade, fist, hand, head_front, head_side,
+from duelist_figure import (ANKLE, DIRK, EDGE, FOREARM, HAIR, HAIR_LIGHT, HEAD, HIP_HIGH, HIPS, RAPIER, SHIN, SHOULDER_HIGH, SHOULDERS,
+                            SKIN, SKIN_DARK, STEEL, STEEL_DARK, STEEL_LIGHT, TALL, THIGH, UPPER_ARM, blade, grip, hand, head_front, head_side,
                             joint, knuckle_bow, limb, neck)
 from macro_layers import both_sides, curve, ellipse, layer, line, moved, painted, ribbon, shaded, written
 
@@ -22,18 +22,20 @@ LEATHER_DARK, LEATHER, LEATHER_LIGHT = "3a2216", "68412a", "976443"
 LINEN_DARK, LINEN = "b6b0ae", "f3eee6"
 
 
-def boot_and_hose(hip, ankle, way, toe):
+def boot_and_hose(hip, ankle, way, toe, pitch=0.0, air=False, turned_to_us=False):
     """A leg with a full breech down to the knee, and a boot with a wide top."""
+    flat = ankle
+    if toe:
+        ankle, shape, at_foot = figure.side_foot(ankle, toe, pitch, air, turned_to_us)
     knee = joint(hip, ankle, THIGH, SHIN, way)
-    out = figure.leg("hose", hip, ankle, way)
-    x, y = ankle
-    sole = y + ANKLE
+    out = limb("hose", [hip, knee, ankle], figure.LEG, (BLACK_DARK, BLACK, BLACK_LIGHT))
     if toe == 0:
-        shape = [(x - 4.5, y - 3), (x + 4.5, y - 3), (x + 6, sole - 3), (x + 5.5, sole), (x - 5.5, sole), (x - 6, sole - 3)]
+        shape, toes = figure.front_foot(flat, 1.05)
+        x, y = flat
+        lines = painted(LEATHER_LIGHT, ribbon([(x - 3, y + ANKLE - 3), (x, y + ANKLE - 1), (x + 2, y + ANKLE - 2)], (0.8, 0.8))) + painted(LEATHER_DARK, line([(px, py + 1) for px, py in toes]))
     else:
-        shape = [(x + 5 * toe, y - 4), (x - 5 * toe, y - 4), (x - 7.5 * toe, sole - 3), (x - 7.5 * toe, sole), (x + (FOOT - 6) * toe, sole),
-                 (x + (FOOT - 6) * toe, sole - 3), (x + (FOOT - 12) * toe, sole - 6), (x + 9 * toe, sole - 8)]
-    lines = painted(LEATHER_DARK, line([(px, sole - 1) for px in (min(p[0] for p in shape), max(p[0] for p in shape))]))
+        # the sole, the fold where the toes bend, and the cap of the toes
+        lines = painted(LEATHER_DARK, line([at_foot(-7, 7), at_foot(14, 7), at_foot(23, 7)]), line([at_foot(13, 2.4), at_foot(13.5, 5)])) + painted(LEATHER_LIGHT, line([at_foot(16, 3.4), at_foot(21, 4.8)]))
     out += layer("foot of the boot", shaded(painted(LEATHER, shape), lines), EDGE)
     top = (knee[0] + (ankle[0] - knee[0]) * 0.1, knee[1] + (ankle[1] - knee[1]) * 0.1)
     out += limb("boot", [top, ankle], ([7.6, 7.8, 7.0, 5.6, 5.0],), (LEATHER_DARK, LEATHER, LEATHER_LIGHT))
@@ -170,8 +172,8 @@ def standing(x, ground, back=False):
         out += boot_and_hose((x + leg_side * HIPS, hip), (x + leg_side * (HIPS + 3), ground - ANKLE), -leg_side, 0)
     out += neck(x, chin) + doublet(x, ground, back)
     for arm_side in (-1, 1):
-        shoulder, wrist = (x + arm_side * (SHOULDERS - 1), top + 5), (x + arm_side * (SHOULDERS + 8), top + 5 + UPPER_ARM + FOREARM - 1.5)
-        out += hand("hand", wrist) + sleeve(shoulder, wrist, -arm_side)
+        shoulder, wrist = (x + arm_side * (SHOULDERS - 1), top + 5), (x + arm_side * (SHOULDERS + 9), top + 5 + UPPER_ARM + FOREARM - 3.2)
+        out += hand("hand", wrist, thumb=0 if back else arm_side) + sleeve(shoulder, wrist, -arm_side)
     if back:
         out += sheathed((x - 22, hip - 9), math.pi - 1.25, RAPIER * 0.82)
         out += cape(curve([(x - 27, top + 1), (x - 8, top - 6), (x + 10, top - 4), (x + 17, top + 14), (x + 15, hip), (x + 11, hip + 24), (x - 12, hip + 29), (x - 38, hip + 24), (x - 40, top + 50), (x - 36, top + 18)], 4),
@@ -197,10 +199,10 @@ def profile(x, ground):
     out += layer("doublet", shaded(painted(GREEN, body), lines), EDGE)
     out += layer("belt", painted(LEATHER, [(x - 10.5, hip - 17), (x + 8.5, hip - 18), (x + 8.5, hip - 13.5), (x - 10.5, hip - 12)]), EDGE)
     out += sheathed((x - 3, hip - 9), 0.95, RAPIER * 0.9)
-    wrist = (x - 4, top + 5 + UPPER_ARM + FOREARM - 2)
-    out += hand("hand", wrist, 1.72) + sleeve((x + 0.5, top + 5), wrist, -1)
     out += cape(curve([(x - 4, top - 5), (x + 8, top - 6), (x + 17, top + 12), (x + 24, top + 46), (x + 29, hip + 22), (x + 15, hip + 28), (x + 5, hip + 22), (x + 7, top + 40), (x + 2, top + 14)], 4),
                 [[(x + 10, top + 8), (x + 16, hip + 26)], [(x + 16, top + 22), (x + 25, hip + 22)]], [line([(x + 7, top + 4), (x + 11, hip + 20)])])
+    wrist = (x - 7, top + 5 + UPPER_ARM + FOREARM - 6)
+    out += hand("hand", wrist, 1.72) + sleeve((x + 0.5, top + 5), wrist, -1)
     return out + ruff(x, chin, 12.5) + head_side(x + 0.5, chin) + beard_side(x + 0.5, chin) + hat(x + 1, chin, -1)
 
 
@@ -210,18 +212,18 @@ def guard(x, ground):
     chin, lean = top - ((TALL - HEAD) - SHOULDER_HIGH), 2
     out = cape(curve([(x + 2, top - 5), (x + 24, top), (x + 42, top + 18), (x + 58, top + 46), (x + 62, top + 66), (x + 48, top + 66), (x + 40, top + 76), (x + 26, top + 70), (x + 14, top + 60)], 4),
                [[(x + 26, top + 10), (x + 46, top + 66)], [(x + 34, top + 18), (x + 57, top + 62)], [(x + 20, top + 16), (x + 30, top + 68)]], [line([(x + 30, top + 12), (x + 52, top + 60)])])
-    out += boot_and_hose((x + HIPS, hip), (x + 26, ground - ANKLE), -1, 0) + boot_and_hose((x - HIPS + 1, hip), (x - 30, ground - ANKLE), 1, -1)
+    out += boot_and_hose((x + HIPS, hip), (x + 30, ground - ANKLE), -1, 1, 0.0, False, True) + boot_and_hose((x - HIPS + 1, hip), (x - 30, ground - ANKLE), 1, -1)
     down = top + SHOULDER_HIGH
     out += neck(x + lean, chin) + doublet(x + lean * 0.6, down)
     lead, rear = (x - SHOULDERS + 4, top + 5), (x + SHOULDERS + 1, top + 4)
     wrist, angle = (x - 72, top + 14), math.pi + 0.06
     middle = (wrist[0] + 5.5 * math.cos(angle), wrist[1] + 5.5 * math.sin(angle))
-    out += sleeve(lead, wrist, -1) + blade("rapier", middle, angle, RAPIER, True) + fist("rapier hand", wrist, angle) + knuckle_bow(middle, angle)
+    out += sleeve(lead, wrist, -1) + blade("rapier", middle, angle, RAPIER, True) + grip("rapier hand", wrist, middle, angle, True) + knuckle_bow(middle, angle)
     out += painted(GOLD, line([(x + 22, top - 1), (x + 6, top + 6), (x - 14, top + 2)]))
     out += ruff(x + lean, chin, 12.5) + head_side(x + lean, chin) + beard_side(x + lean, chin) + hat(x + lean + 1, chin, -1)
-    dirk_wrist, dirk_angle = (x - 20, top + 22), math.pi + 0.55
+    dirk_wrist, dirk_angle = (x + 7, top + 25), math.pi + 0.55
     dirk_middle = (dirk_wrist[0] - 5.5, dirk_wrist[1] - 1)
-    return out + sleeve(rear, dirk_wrist, -1) + blade("dirk", dirk_middle, dirk_angle, DIRK, False) + fist("dirk hand", dirk_wrist, math.pi + 0.2)
+    return out + sleeve(rear, dirk_wrist, -1) + blade("dirk", dirk_middle, dirk_angle, DIRK, False) + grip("dirk hand", dirk_wrist, dirk_middle, dirk_angle, False)
 
 
 def dressed():

@@ -478,6 +478,8 @@
    { "name": "rapier", "opacity": 255, "blendMode": "normal" },
    { "name": "rapier grip", "opacity": 255, "blendMode": "normal" },
    { "name": "rapier hand", "opacity": 255, "blendMode": "normal" },
+   { "name": "rapier hand: thumb", "opacity": 255, "blendMode": "normal" },
+   { "name": "rapier hand: fingers", "opacity": 255, "blendMode": "normal" },
    { "name": "cup", "opacity": 255, "blendMode": "normal" },
    { "name": "ruff", "opacity": 255, "blendMode": "normal" },
    { "name": "head", "opacity": 255, "blendMode": "normal" },

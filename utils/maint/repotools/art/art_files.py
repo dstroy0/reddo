@@ -30,6 +30,16 @@ def frames_of(lines):
     return 1 + sum(line in ("new-frame", "new-empty-frame") for line in lines)
 
 
+def drawn_alone(lines, first, last):
+    """The macro with strokes in the frames from `first` to `last` alone. Each layer stays, and thus their order does."""
+    out, frame = [], 1
+    for line in lines:
+        frame += line == "new-empty-frame"
+        if first <= frame <= last or not line.startswith(("use-tool", "outline", "foreground-color")):
+            out.append(line)
+    return out
+
+
 def gif(macro, out, scale, background, first=1, last=None):
     """The frames from `first` to `last` on one color, as a GIF."""
     with open(macro, encoding="utf-8") as file:
@@ -37,6 +47,8 @@ def gif(macro, out, scale, background, first=1, last=None):
     wide, high = next(line.split()[1:3] for line in lines if line.startswith("new-sprite"))
     count = frames_of(lines)
     last = last or count
+    if "new-frame" not in lines:
+        lines = drawn_alone(lines, first, last)
     lines += ["tool-opacity 255", "ink-simple", "contour", "select-layer 0", "new-layer-below background",
               "foreground-color " + background]
     for frame in range(1, count + 1):
