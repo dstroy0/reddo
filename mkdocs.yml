@@ -60,9 +60,6 @@ plugins:
   - search
 
 markdown_extensions:
-  # The ledger is full of inline and display math. Without arithmatex it renders as literal dollars.
-  - pymdownx.arithmatex:
-      generic: true
   - admonition
   - attr_list
   - md_in_html
@@ -77,12 +74,6 @@ markdown_extensions:
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
-
-# MathJax loads beside the page and not in front of it, and nothing after it waits on the download.
-extra_javascript:
-  - javascript/mathjax.js
-  - path: https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
-    async: true
 
 # The site fetches the heading face beside its stylesheet instead of from inside it, and the two load
 # together.
