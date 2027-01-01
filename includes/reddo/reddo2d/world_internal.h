@@ -156,6 +156,12 @@ void world_arrays_begun(Reddo2dWorld *world);
 // The place of the element `element` among the items of the world. REDDO2D_NONE is for an index past its array, and for
 // a pointer with no struct (world_array.c)
 unsigned int world_element_found(const Reddo2dWorld *world, const Reddo2dElement *element);
+// The order of two numbers, as reddo2d_number_compared gives it. Two texts go by their bytes (world_array.c)
+int world_compared(const Reddo2dWorld *world, Reddo2dNumber one, Reddo2dNumber other);
+// The value of the reference of the source `source` at the place `place`, with its element `element`, into `number`.
+// The answer is 1, or 0 for an element that is not there (world_rule.c)
+int world_referenced(const Reddo2dWorld *world, unsigned int source, unsigned int place, const Reddo2dElement *element,
+                     Reddo2dNumber *number);
 // whether the array of the place `array` has the number `number` (world_array.c)
 int world_array_contains(const Reddo2dWorld *world, unsigned int array, Reddo2dNumber number);
 // The action `action` on its array, with the number `number`. A push past REDDO2D_ITEMS changes nothing, and `refused`

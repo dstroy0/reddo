@@ -105,12 +105,28 @@ static void array_moved(Reddo2dWorld *world, unsigned int array, unsigned int en
     world->items = (unsigned int)((int)world->items + by);
 }
 
+int world_compared(const Reddo2dWorld *world, Reddo2dNumber one, Reddo2dNumber other)
+{
+    if ((one.kind != REDDO2D_NUMBER_TEXT) || (other.kind != REDDO2D_NUMBER_TEXT))
+    {
+        return reddo2d_number_compared(one, other);
+    }
+    // a place of a text is below the count of the texts
+    const Reddo2dGame *const game = world->game;
+    const Reddo2dText *const left = &game->texts[(unsigned int)one.whole];
+    const Reddo2dText *const right = &game->texts[(unsigned int)other.whole];
+    const unsigned int bytes = ((left->bytes < right->bytes) ? left->bytes : right->bytes) + 1u;
+    // the 0 at the end of the shorter one is a byte of the compare, and a compare gives its sign alone
+    return (int)EMBED_CALL(memor.cmp, MemoriaCfg, .src = &game->letters[left->first],
+                           .other = &game->letters[right->first], .bytes = bytes);
+}
+
 int world_array_contains(const Reddo2dWorld *world, unsigned int array, Reddo2dNumber number)
 {
     const Reddo2dArrayRun *const run = &world->array[array];
     for (unsigned int at = run->first; at < (run->first + run->count); at += 1u)
     {
-        if (reddo2d_number_compared(world->item[at], number) == 0)
+        if (world_compared(world, world->item[at], number) == 0)
         {
             return 1;
         }
@@ -139,8 +155,7 @@ void world_array_put(Reddo2dWorld *world, const Reddo2dAction *action, Reddo2dNu
     for (unsigned int at = run->first; at < end; at += 1u)
     {
         world->item[kept] = world->item[at];
-        const int goes =
-            (action->verb == REDDO2D_VERB_CLEAR) || (reddo2d_number_compared(world->item[at], number) == 0);
+        const int goes = (action->verb == REDDO2D_VERB_CLEAR) || (world_compared(world, world->item[at], number) == 0);
         kept += goes ? 0u : 1u;
     }
     if (kept != end)

@@ -271,6 +271,8 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_RULE_BGM 33u
 #define REDDO2D_RULE_PICTURES 39u
 #define REDDO2D_RULE_TILE 40u
+#define REDDO2D_RULE_PLAIN 41u
+#define REDDO2D_RULE_BEFORE 42u
 
 // What changes its sign: nothing, the value of a row, or the numbers at the odd places of a list
 #define REDDO2D_RULE_KEPT 0u

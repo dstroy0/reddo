@@ -94,6 +94,8 @@ typedef struct
 unsigned int reddo2d_font_bitmap_read(const Reddo2dFontBitmapCfg *args);
 // the font `font` made ready for texts at `size` pixels, with no character asked for
 void reddo2d_font_bitmap_sized(const Reddo2dFontBitmapCfg *args);
+// the place of the character `code` in the table of `font_read`, REDDO2D_NONE for none
+unsigned int reddo2d_font_bitmap_found(const Reddo2dFontBitmapCfg *args);
 // The place of the character `code` in the table of `font`, and it marks the character as used. REDDO2D_NONE is
 // none
 unsigned int reddo2d_font_bitmap_asked(const Reddo2dFontBitmapCfg *args);
@@ -129,16 +131,18 @@ typedef struct
 {
     unsigned int (*read)(const Reddo2dFontBitmapCfg *args);
     void (*sized)(const Reddo2dFontBitmapCfg *args);
+    unsigned int (*found)(const Reddo2dFontBitmapCfg *args);
     unsigned int (*asked)(const Reddo2dFontBitmapCfg *args);
     embed_i32 (*kerned)(const Reddo2dFontBitmapCfg *args);
     unsigned int (*drawn)(const Reddo2dFontBitmapCfg *args);
     void (*over)(const Reddo2dFontBitmapCfg *args);
     void (*ended)(const Reddo2dFontBitmapCfg *args);
 } Reddo2dFontBitmapNs;
-EMBED_TABLE_LAYOUT(Reddo2dFontBitmapNs, read, sized, asked, kerned, drawn, over, ended);
+EMBED_TABLE_LAYOUT(Reddo2dFontBitmapNs, read, sized, found, asked, kerned, drawn, over, ended);
 EMBED_TABLE_STORAGE Reddo2dFontBitmapNs reddo2d_font_bitmap EMBED_UNUSED = {
     .read = reddo2d_font_bitmap_read,
     .sized = reddo2d_font_bitmap_sized,
+    .found = reddo2d_font_bitmap_found,
     .asked = reddo2d_font_bitmap_asked,
     .kerned = reddo2d_font_bitmap_kerned,
     .drawn = reddo2d_font_bitmap_drawn,

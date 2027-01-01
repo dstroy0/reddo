@@ -553,7 +553,15 @@ static void actors_checked(void)
                    (global_of("v1") == 1) && (global_of("v2") == 100) && (global_of("v3") == 3) &&
                    (global_of("v4") == 3) && (global_of("v5") == 550) && (global_of("v6") == 1),
                "each class has its own experience, a change can keep it, and an actor can start again");
-    check_that(s_used.errs == 0u, "the actors lose nothing");
+    check_that(
+        acted(CHECK_DONE(CHECK_COMMAND("320", "1,\"Ann\\tCo\"") CHECK_COMMAND("320", "1,\"Ann &\\\\ Co\"")
+                             CHECK_HAS("1", "1", "1", "\"Ann &\\\\ Co\"") CHECK_HAS("2", "1", "1", "\"Bob\"")
+                                 CHECK_COMMAND("101", "\"\",0,0,2") CHECK_COMMAND("401", "\"\\\\N[1] \\\\P[2]\""))) &&
+            (global_of("v1") == 1) && (global_of("v2") == 0) &&
+            lines_have("text \"[global.actors[1].name] [global.actors[global.party[1]].name]\""),
+        "an actor takes a name, a branch asks for it, and a message shows it");
+    check_that((s_used.errs == 1u) && notes_have("escape_in_a_text"),
+               "an escape with no letter is a note, and the actors lose nothing else");
 }
 
 static void timer_checked(void)

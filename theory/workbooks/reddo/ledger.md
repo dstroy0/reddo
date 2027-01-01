@@ -158,5 +158,6 @@ a game that reads. The run does not play them.
 | the gold, the things, the timer, the word of the money, and the image of a tile | 96 of 96 | 26445 | 70 |
 | the party as an array | 96 of 96 | 26468 | 61 |
 | the actors and the classes as arrays | 96 of 96 | 28193 | 54 |
+| a text as the value of a variable, and the names of the actors | 96 of 96 | 28472 | 53 |
 
-Each note is a thing that the import loses. Of the 54, the colors by a number are 14, the balloons 11 and the battles 5.
+Each note is a thing that the import loses. Of the 53, the colors by a number are 14, the balloons 11 and the battles 5.

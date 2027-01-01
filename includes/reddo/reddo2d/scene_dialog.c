@@ -95,7 +95,7 @@ static void dialog_text_laid(DialogLay *lay, const char *text, unsigned int firs
     unsigned int word = 0u;
     embed_i32 pen = 0;
     embed_i32 reached = 0;
-    unsigned int figures[REDDO2D_NUMBER_BYTES];
+    embed_u32 entries[REDDO2D_CHAIN_BYTES];
     lay->glyphs = 0u;
     lay->lines = 1u;
     lay->widest = 0;
@@ -118,9 +118,13 @@ static void dialog_text_laid(DialogLay *lay, const char *text, unsigned int firs
         case REDDO2D_MARK_COLOR_END:
             color = lay->look->color[REDDO2D_DIALOG_COLOR_TEXT];
             break;
-        case REDDO2D_MARK_VALUE:
-            count = scene_figures(lay->world->global[mark.value], figures);
+        case REDDO2D_MARK_VALUE: {
+            Reddo2dNumber value = {0};
+            (void)EMBED_CALL(reddo2d_world.referenced, Reddo2dWorldCfg, .world_read = lay->world, .source = mark.source,
+                             .place = mark.value, .element = mark.element, .value_out = &value);
+            count = scene_value(scene, lay->compositor, lay->world->game, value, entries);
             break;
+        }
         case REDDO2D_MARK_CHARACTER:
             count = 1u;
             break;
@@ -130,8 +134,16 @@ static void dialog_text_laid(DialogLay *lay, const char *text, unsigned int firs
         for (unsigned int each = 0u; each < count; each += 1u)
         {
             const int value = mark.kind == REDDO2D_MARK_VALUE;
-            const embed_u32 entry = value ? scene->figure_entry[figures[each]] : scene->text_glyphs[character].entry;
+            const embed_u32 entry = value ? entries[each] : scene->text_glyphs[character].entry;
             character += value ? 0u : 1u;
+            if (entry == SCENE_LINE_END)
+            {
+                // the end of a line in the text of a variable
+                lay->lines += 1u;
+                pen = 0;
+                word = lay->glyphs;
+                continue;
+            }
             pen = dialog_glyph_put(lay, entry, pen, color, marks);
         }
         // a word past the width goes to the next line, where a word comes before it on its own line

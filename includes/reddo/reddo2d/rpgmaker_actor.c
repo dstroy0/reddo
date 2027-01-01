@@ -131,8 +131,7 @@ static void traits_noted(RpgEvents *events, unsigned int node)
         events->params = trait;
         if ((code < 0) || !rpg_number_put(events, "trait", (unsigned int)code))
         {
-            static const char said[] = "no_rule_of_the_ruleset";
-            rpg_event_noted(events, (StatementWord){said, (unsigned int)EMBED_SIZEOF(said) - 1u});
+            (void)rpg_record_put(events, "note", "no_rule");
         }
     }
 }

@@ -122,7 +122,8 @@ The count is that of the public files. A command with no count is in none of the
 | Battle Processing, If Win, If Escape, If Lose | 301, 601 to 604 | 5, 2, 1, 2, 2 | C7 | open |
 | Shop Processing, Name Input Processing | 302, 303 | 0, 2 | C7 | open |
 | HP, MP, State, Recover All, EXP, Level, Parameter, Skill, Class, TP | 311 to 318, 321, 326 | 0 | `global.who`, `global.amount` and `global.which`, and then the `global.task` of `actors_each` | built. Open for the text of a new level |
-| Equipment, Name, Images, Nickname, Profile | 319, 320, 322, 324, 325 | 0 | C7 | open |
+| Name, Nickname, Profile | 320, 324, 325 | 0 | a text as the property of `actors` | built |
+| Equipment, Images | 319, 322 | 0 | C7 | open |
 | the commands of an enemy and of a battle | 331 to 342 | 0 | C7 | open |
 | Open Menu, Open Save, Game Over, Return to Title | 351 to 354 | 1 of Game Over, 0 of the others | C7 | open |
 | Script | 355, 655 | 11, 46 | [the rules for a script](#scripts-and-plugins) | open |
@@ -157,7 +158,7 @@ The count is that of the maps and the common events.
 | `\C[n]` and `\C` with no number | 14 | a color by its number, from the image of the window | open |
 | `\.`, the one with a bar, `\!`, `\>`, `\<`, `\^` | 5 each of `\>` and `\<` | `{w=0.25}`, `{w=1}`, `{w}`, `{cps=0}`, `{/cps}`, `{nw}` | built |
 | `\G` | 20 | the `currencyUnit` of `System.json` | built |
-| `\N[n]`, `\P[n]` | 1, 0 | the name of an actor and of a member, C7 | open |
+| `\N[n]`, `\P[n]` | 1, 0 | `[global.actors[n].name]`, and `[global.actors[global.party[n-1]].name]` | built. Open for a color inside a name |
 | `\I[n]`, `\{`, `\}`, `\$`, `\FS[n]`, `\PX[n]`, `\PY[n]` | 0 | an icon, the size of the letters, the window of the gold, and a place | open |
 
 ## The ruleset of the events
@@ -173,10 +174,10 @@ A game with no map has cells of 16 pixels. A check that plays an event with no m
 
 | Check | Result |
 | --- | --- |
-| `rpgmaker_event_test` | 57 checks, 0 failed |
+| `rpgmaker_event_test` | 58 checks, 0 failed |
 | `rpgmaker_js_test` | 80 checks, 0 failed |
 | `rules_test` | 46 checks, 0 failed |
-| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 28193 lines and 54 notes |
+| `harness.py reddo2d events` over the public projects | 96 of 96 maps are a game that reads, with 28472 lines and 53 notes |
 
 That command reads each map with the common events of its project. It does not play them. A note is a thing that the
 import loses, and thus each note is open work. The import is whole when it gives no note.

@@ -238,6 +238,27 @@ static void drawn_checked(void)
                "a text at the scale 2 lays at twice its place and draws at the pixels of the window");
 }
 
+// a variable with a text, whose second line and whose letter with no glyph draw nothing
+static const char s_named_text[] = "game named\nview 32 24\nfont check.pen 8\nglobal name \"I1ZI\"\n"
+                                   "array heroes struct name\nstruct heroes 1 name \"1\"\nobject hero\n"
+                                   "draw_gui draw_text(global.name px 2 2)\n"
+                                   "draw_gui draw_text(global.heroes[1].name px 2 12)\n";
+
+static void named_checked(void)
+{
+    unsigned int line = 0u;
+    CompositorRect box = {0, 0, 0, 0};
+    check_that((game_of(s_named_text, &line) == REDDO2D_READ) && (baked(64u, &line) == REDDO2D_READ) &&
+                   (EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &s_world, .game = &s_game,
+                               .line_out = &line) == REDDO2D_READ),
+               "a game that draws the text of a variable bakes its letters");
+    const CompositorGlyph *const laid = s_scene.laid_glyphs;
+    check_that((drawn(1u, &box) == 0u) && (s_scene.laid_runs == 2u) && (s_scene.laid_glyphs_count == 4u) &&
+                   (laid[0].entry == laid[2].entry) && (laid[1].entry == s_scene.figure_entry[1]) &&
+                   (laid[3].entry == laid[1].entry) && (laid[1].x > laid[0].x) && (laid[2].x > laid[1].x),
+               "the text of a variable and that of a struct draw their letters, and one with no glyph draws nothing");
+}
+
 // a bar of the health of the hero from left to right, and a bar of a quarter from right to left
 static const char s_bars_text[] = "game bars\n"
                                   "view 32 24\n"
@@ -310,6 +331,7 @@ int program_main(int word_count, char **words)
     check_that(read == FONT_READ, "the font of the check reads");
     read_checked();
     drawn_checked();
+    named_checked();
     bars_checked();
     refusals_checked();
     EMBED_CALL(font_program.release, FontProgramCfg, .program = &s_program);

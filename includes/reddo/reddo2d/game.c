@@ -32,6 +32,25 @@ static unsigned int game_room(unsigned int count, unsigned int bound)
     return (count < bound) ? count : bound;
 }
 
+// the quotes among the `length` bytes at `text`
+static unsigned int game_quotes(const char *text, unsigned int length)
+{
+    unsigned int count = 0u;
+    unsigned int at = 0u;
+    for (;;)
+    {
+        // a span lies inside the line
+        at += (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text + at, .cap = length - at,
+                                       .other = "\"");
+        if (at >= length)
+        {
+            return count;
+        }
+        count += 1u;
+        at += 1u;
+    }
+}
+
 unsigned int reddo2d_game_counted(const Reddo2dGameCfg *args)
 {
     if (args->length > REDDO2D_FILE_BYTES)
@@ -63,6 +82,12 @@ unsigned int reddo2d_game_counted(const Reddo2dGameCfg *args)
             const int named = listed && statement_word_is(words[2], "struct");
             room.elements += (listed && !named) ? (count - 2u) : 0u;
             room.properties += named ? (count - 3u) : 0u;
+            // a text stands between two quotes, and its 0 takes the place of one
+            const int valued = (code == GAME_STATEMENTS) || (code == GAME_STATEMENT_GLOBAL) ||
+                               (code == GAME_STATEMENT_ARRAY) || (code == GAME_STATEMENT_STRUCT);
+            const unsigned int quotes = valued ? game_quotes(line.text, line.length) : 0u;
+            room.texts += quotes / 2u;
+            room.letters += (quotes != 0u) ? line.length : 0u;
             room.fields += ((code == GAME_STATEMENT_STRUCT) && (count > 3u)) ? ((count - 3u) / 2u) : 0u;
         }
         at = line.next;
@@ -83,6 +108,7 @@ unsigned int reddo2d_game_counted(const Reddo2dGameCfg *args)
     room.cutscenes = game_room(counts[GAME_STATEMENT_CUTSCENE], REDDO2D_CUTSCENES);
     room.arrays = game_room(counts[GAME_STATEMENT_ARRAY], REDDO2D_ARRAYS);
     room.structs = game_room(counts[GAME_STATEMENT_STRUCT], REDDO2D_ITEMS);
+    room.texts = game_room(room.texts, REDDO2D_TEXTS);
     room.names = room.objects + room.atlases + room.maps + room.sounds + room.lights + room.cutscenes + GAME_TARGETS;
     *args->counts_out = room;
     return REDDO2D_READ;
@@ -95,9 +121,11 @@ static unsigned long long game_table_bytes(unsigned int count, unsigned long lon
 }
 
 // the bytes of each table of `counts`, in the order that the lay gives them their places
-#define GAME_TABLES 19u
+#define GAME_TABLES 21u
 static void game_tables_measured(const Reddo2dGameCounts *counts, unsigned long long *bytes)
 {
+    bytes[20] = game_table_bytes(counts->letters, 1ULL);
+    bytes[19] = game_table_bytes(counts->texts, EMBED_SIZEOF(Reddo2dText));
     bytes[18] = game_table_bytes(counts->fields, EMBED_SIZEOF(Reddo2dField));
     bytes[17] = game_table_bytes(counts->properties, EMBED_SIZEOF(Reddo2dProperty));
     bytes[16] = game_table_bytes(counts->elements, EMBED_SIZEOF(Reddo2dNumber));
@@ -162,6 +190,8 @@ void reddo2d_game_laid(const Reddo2dGameCfg *args)
     game->elements = (Reddo2dNumber *)tables[16];
     game->properties = (Reddo2dProperty *)tables[17];
     game->fields = (Reddo2dField *)tables[18];
+    game->texts = (Reddo2dText *)tables[19];
+    game->letters = (char *)tables[20];
     game->room = *args->counts;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &game->count, .val = 0, .bytes = EMBED_SIZEOF(game->count));
 }
@@ -343,7 +373,15 @@ static unsigned int game_rules_read(Reddo2dGame *game, const char *text, unsigne
     for (unsigned int at = 0u; at < game->count.rules; at += 1u)
     {
         Reddo2dRule *const rule = &game->rules[at];
-        const unsigned int answer = game_rule_read(game, text, length, rule->at, rule);
+        unsigned int answer = game_rule_read(game, text, length, rule->at, rule);
+        for (unsigned int each = 0u; (answer == REDDO2D_READ) && (each <= rule->conditions); each += 1u)
+        {
+            Reddo2dAction *const held = (each < rule->conditions) ? &rule->condition[each] : &rule->action;
+            // the read of a chain leaves the text of a variable in the name of its action
+            answer = (held->wide.kind == REDDO2D_NUMBER_TEXT)
+                         ? game_text_kept(game, game_word(held->name), rule->line, &held->wide)
+                         : answer;
+        }
         if (answer != REDDO2D_READ)
         {
             *line_out = rule->line;

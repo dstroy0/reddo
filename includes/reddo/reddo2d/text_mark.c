@@ -33,32 +33,84 @@ static const struct
 {
     const char *word;
     unsigned int code;
-} s_entities[] = {{"&quot;", '"'}, {"&amp;", '&'}};
+} s_entities[] = {{"&quot;", '"'}, {"&amp;", '&'}, {"&#10;", '\n'}};
 #define MARK_ENTITIES (EMBED_SIZEOF(s_entities) / EMBED_SIZEOF(s_entities[0]))
 
-// the word between the bracket or the brace at `open` and the `close` after it, with no text where it does not close
+// The word between the bracket or the brace at `open` and the one that closes it, with no text where it does not close.
+// A bracket can have the index of an array inside it
 static StatementWord mark_inside(const char *open, char close)
 {
     const embed_word room = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = open, .cap = REDDO2D_CHAIN_BYTES);
-    const char *const end = EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = open, .cap = room, .byte = close);
-    // the word lies inside a text below REDDO2D_CHAIN_BYTES
-    return (end != EMBED_NULL) ? (StatementWord){open + 1, (unsigned int)(end - open) - 1u}
-                               : (StatementWord){EMBED_NULL, 0u};
+    const char marks[3] = {open[0], close, '\0'};
+    unsigned int depth = 1u;
+    embed_word at = 1u;
+    while (at < room)
+    {
+        at += EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = open + at, .cap = room - at, .other = marks);
+        if (at >= room)
+        {
+            break;
+        }
+        depth = (open[at] == close) ? (depth - 1u) : (depth + 1u);
+        if (depth == 0u)
+        {
+            // the word lies inside a text below REDDO2D_CHAIN_BYTES
+            return (StatementWord){open + 1, (unsigned int)at - 1u};
+        }
+        at += 1u;
+    }
+    return (StatementWord){EMBED_NULL, 0u};
 }
 
 // the variable of the word `word` into `mark`
 static unsigned int mark_variable(const Reddo2dGame *game, StatementWord word, Reddo2dTextMark *mark)
 {
-    char name[REDDO2D_CHAIN_BYTES] = {0};
     if ((word.length <= MARK_GLOBAL) ||
         (EMBED_CALL(memor.cmp, MemoriaCfg, .src = word.text, .other = s_global_front, .bytes = MARK_GLOBAL) != 0))
     {
         return REDDO2D_NAME_UNKNOWN;
     }
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = name, .src = word.text + MARK_GLOBAL, .bytes = word.length - MARK_GLOBAL);
     mark->kind = REDDO2D_MARK_VALUE;
-    mark->value = game_global_found(game, name);
-    return (mark->value != REDDO2D_NONE) ? REDDO2D_READ : REDDO2D_NAME_UNKNOWN;
+    return game_reference_read(game, (StatementWord){word.text + MARK_GLOBAL, word.length - (unsigned int)MARK_GLOBAL},
+                               &mark->source, &mark->value, mark->element);
+}
+
+unsigned int reddo2d_text_plain(StatementWord word, char *plain)
+{
+    unsigned int bytes = 0u;
+    unsigned int at = 0u;
+    while (at < word.length)
+    {
+        // a span lies inside the word
+        const unsigned int run = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = word.text + at,
+                                                          .cap = word.length - at, .other = "&");
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = plain + bytes, .src = word.text + at, .bytes = run);
+        bytes += run;
+        at += run;
+        if (at >= word.length)
+        {
+            break;
+        }
+        unsigned int code = '&';
+        unsigned int length = 1u;
+        for (unsigned int each = 0u; each < MARK_ENTITIES; each += 1u)
+        {
+            if (EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = word.text + at, .cap = word.length - at,
+                           .other = s_entities[each].word))
+            {
+                code = s_entities[each].code;
+                // an entity has a few bytes
+                length = (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = s_entities[each].word,
+                                                  .cap = REDDO2D_CHAIN_BYTES);
+            }
+        }
+        // the character of an entity is of ASCII
+        plain[bytes] = (char)code;
+        bytes += 1u;
+        at += length;
+    }
+    plain[bytes] = '\0';
+    return bytes;
 }
 
 // the value `value` of the tag `tag` into `mark`

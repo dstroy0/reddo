@@ -47,7 +47,7 @@ typedef struct
 
 // A chain as the read gives it. The place of its name, REDDO2D_NONE for a verb alone, and the code of its verb. Then
 // the links that a `*` of the row took, empty where the row has none. Then the unit of the words, and the words in the
-// brackets after the unit
+// brackets after the unit. `quoted` has a bit for each of them that stands in quotes
 typedef struct
 {
     unsigned int name;
@@ -55,6 +55,7 @@ typedef struct
     char star[REDDO2D_CHAIN_BYTES];
     unsigned int unit;
     unsigned int arguments;
+    unsigned int quoted;
     char argument[REDDO2D_ARGUMENTS][REDDO2D_CHAIN_BYTES];
 } Reddo2dChain;
 

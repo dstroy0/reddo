@@ -154,11 +154,10 @@ void rpg_event_noted(RpgEvents *events, StatementWord thing)
     mmgr_line_ch(line, '\n');
 }
 
+// the note of the ruleset for the thing `thing`, whose text is the `err` of its record
 static void noted(RpgEvents *events, const char *thing)
 {
-    // a word of the code is a few bytes
-    rpg_event_noted(events, (StatementWord){thing, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = thing,
-                                                                            .cap = REDDO2D_RULE_BYTES)});
+    (void)rpg_record_put(events, "note", thing);
 }
 
 // The bit `number` of the table `words` of `count` bits set. A number past the table is a refusal
@@ -405,6 +404,33 @@ static void quoted_put(RpgEvents *events, StatementWord word, VerbaLinea *out)
     g_platform_guard->buf_release(characters, events->args->owner);
 }
 
+// The text `word` in quotes with no marks of its own, as a name. The tree has the escapes of JSON in it. The quotes
+// inside it are entities already
+static void plain_put(RpgEvents *events, StatementWord word, VerbaLinea *out)
+{
+    StatementWord rest = word;
+    mmgr_line_ch(out, '"');
+    while (rest.length != 0u)
+    {
+        const unsigned int run = until(rest, "\\");
+        (void)mmgr_line_put_n(out, rest.text, run);
+        rest = after(rest, run);
+        if (rest.length < 2u)
+        {
+            break;
+        }
+        const char code = rest.text[1];
+        const int known = (code == 'n') || (code == '\\') || (code == '/') || (code == 'r');
+        mmgr_line_put(out, (code == 'n') ? "&#10;" : ((code == '\\') ? "\\" : ((code == '/') ? "/" : "")));
+        if (!known)
+        {
+            noted(events, "escape");
+        }
+        rest = after(rest, 2u);
+    }
+    mmgr_line_ch(out, '"');
+}
+
 // ---- the kinds ----
 
 // the number of the event `number` as its object, or the player for one below 0
@@ -421,7 +447,7 @@ static void character_put(RpgEvents *events, int number, VerbaLinea *out)
         mmgr_line_put(out, events->who);
         if (events->event == 0u)
         {
-            noted(events, "character_of_a_common_event");
+            noted(events, "common_character");
         }
         return;
     }
@@ -594,7 +620,7 @@ static void value_put(RpgEvents *events, const Reddo2dRule *row, StatementWord w
         const char *const said = table_word(events, row->key, whole);
         if (said == EMBED_NULL)
         {
-            noted(events, "number_with_no_word");
+            noted(events, "number");
         }
         mmgr_line_put(out, (said != EMBED_NULL) ? said : "0");
         break;
@@ -660,6 +686,13 @@ static void value_put(RpgEvents *events, const Reddo2dRule *row, StatementWord w
         break;
     case REDDO2D_RULE_QUOTE:
         quoted_put(events, word, out);
+        break;
+    case REDDO2D_RULE_BEFORE:
+        // a project counts from 1, and an array from 0
+        mmgr_line_decimal_signed(out, (whole > 0) ? (whole - 1) : 0);
+        break;
+    case REDDO2D_RULE_PLAIN:
+        plain_put(events, word, out);
         break;
     case REDDO2D_RULE_WORDS:
         words_put(word, out);
@@ -976,7 +1009,9 @@ static int record_put(RpgEvents *events, const Reddo2dRuleRecord *record, int in
         case REDDO2D_RULE_ERR:
             if (holds)
             {
-                noted(events, rule->key);
+                rpg_event_noted(events, (StatementWord){rule->key, (unsigned int)EMBED_CALL(
+                                                                       cellul.len, CatenaFinitaCfg, .src = rule->key,
+                                                                       .cap = REDDO2D_RULE_BYTES)});
                 applied = 1;
             }
             break;

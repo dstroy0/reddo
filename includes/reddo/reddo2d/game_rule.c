@@ -214,14 +214,20 @@ static unsigned int game_chains_split(const char *text, unsigned int length, Sta
                                                          .cap = length - at, .other = s_links_end);
         if ((end < length) && (text[end] == '('))
         {
-            const char *const close =
-                EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = text + end, .cap = length - end, .byte = ')');
-            if (close == EMBED_NULL)
+            int quoted = 0;
+            do
             {
-                return REDDO2D_WORD_COUNT;
-            }
-            // the bracket lies inside the line
-            end = (unsigned int)(close - text) + 1u;
+                end += 1u;
+                // a bracket inside quotes closes nothing
+                end += (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text + end,
+                                                .cap = length - end, .other = quoted ? "\"" : "\")");
+                if (end >= length)
+                {
+                    return REDDO2D_WORD_COUNT;
+                }
+                quoted = (text[end] == '"') ? !quoted : 0;
+            } while (text[end] != ')');
+            end += 1u;
         }
         chains[*count] = (StatementWord){text + at, end - at};
         *count += 1u;

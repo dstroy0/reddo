@@ -18,7 +18,7 @@ static const char *const s_kinds[] = {
     "number", "truth",    "word",  "text",   "color",  "dark",    "bone",     "slot",  "bones",  "names", "animation",
     "switch", "variable", "self",  "object", "cells",  "percent", "alpha",    "speed", "pause",  "turn",  "numbers",
     "rgba",   "quote",    "label", "map",    "common", "words",   "pairs",    "item",  "weapon", "armor", "seconds",
-    "bgm",    "bgs",      "me",    "se",     "chars",  "faces",   "pictures", "tile"};
+    "bgm",    "bgs",      "me",    "se",     "chars",  "faces",   "pictures", "tile",  "plain",  "before"};
 // the words of the forms of a field and of the tests of a flag, each in the order of its codes
 static const char *const s_fields[] = {
     "text",      "string",    "ref",          "count",    "signed",     "byte",   "truth",   "long",    "float",
@@ -702,7 +702,7 @@ static void rules_typed(const Reddo2dRules *rules, Reddo2dRule *rule)
                                             STATEMENT_LIST,   STATEMENT_LIST,  STATEMENT_NAME};
     _Static_assert((EMBED_SIZEOF(s_types) / EMBED_SIZEOF(s_types[0])) == (REDDO2D_RULE_ANIMATION + 1u),
                    "rules.c: each kind of a row must have its type");
-    _Static_assert((EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0])) == (REDDO2D_RULE_TILE + 1u),
+    _Static_assert((EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0])) == (REDDO2D_RULE_BEFORE + 1u),
                    "rules.c: each kind of a row must have its word");
     if (rule->kind > REDDO2D_RULE_ANIMATION)
     {

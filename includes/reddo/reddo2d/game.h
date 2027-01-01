@@ -677,6 +677,15 @@ typedef struct
     Reddo2dNumber value;
 } Reddo2dField;
 
+// A text that a variable takes: its first byte among the letters of the game, and its bytes without the 0 at its end.
+// Last, its line
+typedef struct
+{
+    unsigned int first;
+    unsigned int bytes;
+    unsigned int line;
+} Reddo2dText;
+
 // An element that a reference names. It holds the place of its array, and the place of the property of its struct,
 // REDDO2D_NONE for a number array. The code of REDDO2D_SOURCE_* in `source` says what `index` is. It is a number, or
 // the place of a global variable, or that of an array whose count is the index. REDDO2D_SOURCE_ELEMENT takes the
@@ -985,6 +994,8 @@ typedef struct
     unsigned int elements;
     unsigned int properties;
     unsigned int fields;
+    unsigned int texts;
+    unsigned int letters;
 } Reddo2dGameCounts;
 
 // A game as the read gives it: its name and its head, then its tables, each with its count, at the room of `room`.
@@ -1041,6 +1052,8 @@ typedef struct
     Reddo2dNumber *elements;
     Reddo2dProperty *properties;
     Reddo2dField *fields;
+    Reddo2dText *texts;
+    char *letters;
 } Reddo2dGame;
 
 // A key of a statement of a game. `key` is the word of the key, or the name of a word that the statement holds by its

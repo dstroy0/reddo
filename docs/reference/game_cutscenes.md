@@ -103,7 +103,7 @@ A text holds marks, which have the words of Ren'Py:
 
 | Mark | What it does |
 |---|---|
-| `[global.<name>]` | the value of a global variable |
+| `[global.<name>]` | the value of a [global variable](game_variables.md#global-variables), an element or a property, as in `[global.actors[1].name]` |
 | `{color=#rrggbb}`, `{/color}` | gives the letters up to its end another color. A bitmap font keeps the colors of its image |
 | `{w}` | waits for a press |
 | `{w=<seconds>}` | waits that long |

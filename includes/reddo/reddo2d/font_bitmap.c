@@ -291,9 +291,9 @@ void reddo2d_font_bitmap_sized(const Reddo2dFontBitmapCfg *args)
     }
 }
 
-unsigned int reddo2d_font_bitmap_asked(const Reddo2dFontBitmapCfg *args)
+unsigned int reddo2d_font_bitmap_found(const Reddo2dFontBitmapCfg *args)
 {
-    Reddo2dFontBitmap *const font = args->font;
+    const Reddo2dFontBitmap *const font = args->font_read;
     unsigned int low = 0u;
     unsigned int high = font->glyphs_count;
     while (low < high)
@@ -303,7 +303,15 @@ unsigned int reddo2d_font_bitmap_asked(const Reddo2dFontBitmapCfg *args)
         low = before ? (middle + 1u) : low;
         high = before ? high : middle;
     }
-    if ((low == font->glyphs_count) || (font->glyphs[low].id != args->code))
+    return ((low < font->glyphs_count) && (font->glyphs[low].id == args->code)) ? low : REDDO2D_NONE;
+}
+
+unsigned int reddo2d_font_bitmap_asked(const Reddo2dFontBitmapCfg *args)
+{
+    Reddo2dFontBitmap *const font = args->font;
+    const unsigned int low =
+        EMBED_CALL(reddo2d_font_bitmap_found, Reddo2dFontBitmapCfg, .font_read = font, .code = args->code);
+    if (low == REDDO2D_NONE)
     {
         return REDDO2D_NONE;
     }

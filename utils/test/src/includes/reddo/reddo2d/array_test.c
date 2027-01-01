@@ -157,6 +157,45 @@ static void structs_checked(void)
                "an instance takes a property, and an element takes a variable of an instance");
 }
 
+// whether the variable of the place `place` is the text `text`
+static int says(unsigned int place, const char *text)
+{
+    const Reddo2dNumber value = s_world.global[place];
+    return (value.kind == REDDO2D_NUMBER_TEXT) &&
+           EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = &s_game.letters[s_game.texts[value.whole].first],
+                      .other = text, .cap = REDDO2D_CHAIN_BYTES);
+}
+
+static void texts_checked(void)
+{
+    check_that(
+        ran("step global.out.set(\"Ann (the 2nd) &quot;A&quot; &amp; co\")\nstep global.n.set(global.out)\n", 1u) &&
+            says(CHECK_OUT, "Ann (the 2nd) \"A\" & co") && says(CHECK_N, "Ann (the 2nd) \"A\" & co"),
+        "a variable takes a text with brackets and quotes, and another one takes it from there");
+    check_that(
+        ran("step global.out.set(\"Ann\")\nstep global.out.equal(\"Ann\") global.n.add(1)\n"
+            "step global.out.equal(\"An\") global.n.add(10)\nstep global.out.not_equal(\"Bob\") global.n.add(100)\n"
+            "step global.out.equal(0) global.n.add(1000)\nstep global.out.not_equal(0) global.n.add(10000)\n",
+            1u) &&
+            is(CHECK_N, 10101.0),
+        "two texts are the same by their bytes, and a text is the same as no number");
+    check_that(ran("array bag \"rope\" 3\narray heroes struct name\nstruct heroes 0 name \"Ann\"\n"
+                   "struct heroes 1 name \"s\"\nstep global.bag.push(\"lamp\")\nstep global.bag.remove(\"rope\")\n"
+                   "step global.bag.contains(\"lamp\") global.n.add(1)\nstep global.bag.not_contains(\"rope\") "
+                   "global.n.add(10)\n"
+                   "step global.heroes[1].name.set(global.heroes[0].name)\nstep global.out.set(global.heroes[1].name)\n"
+                   "step global.heroes[0].name.set(\"s\")\nstep global.at.set(global.heroes[0].name)\n",
+                   1u) &&
+                   is(CHECK_N, 11.0) && says(CHECK_OUT, "Ann") && says(CHECK_AT, "s"),
+               "an element and a property can be a text, and a text can have the name of a unit");
+    check_that(ran("step global.out.set(\"Ann\")\nstep global.out.add(2)\n", 1u) && is(CHECK_OUT, 2.0),
+               "a sum takes a text as 0");
+    check_that((read_of("step global.out.add(\"Ann\")\n") == REDDO2D_UNKNOWN) &&
+                   (read_of("step global.out.below(\"Ann\") global.n.set(1)\n") == REDDO2D_UNKNOWN) &&
+                   (read_of("step global.out.set(\"Ann)\n") == REDDO2D_WORD_COUNT),
+               "a text has no sum and no order, and a quote with no end is a refusal");
+}
+
 static void twins_checked(void)
 {
     static const char lines[] = "step global.party.push(global.actors[1].hp)\nstep global.actors[2].hp.add(0.1)\n";
@@ -229,6 +268,7 @@ int program_main(int word_count, char **words)
     elements_checked();
     counts_checked();
     structs_checked();
+    texts_checked();
     twins_checked();
     refusals_checked();
     return check_ended();

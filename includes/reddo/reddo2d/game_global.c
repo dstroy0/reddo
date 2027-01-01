@@ -24,7 +24,7 @@ unsigned int game_global_read(GameRead *read, const StatementWord *words, unsign
         return REDDO2D_TABLE_FULL;
     }
     Reddo2dGlobal *const global = &game->globals[game->count.globals];
-    unsigned int answer = game_number_read(words[2], &global->value);
+    unsigned int answer = game_number_read(game, words[2], read->line, &global->value);
     // the name is one link of a chain
     answer = (answer == REDDO2D_READ) ? game_plain_name_set(global->name, words[1]) : answer;
     global->line = read->line;
@@ -128,6 +128,16 @@ unsigned int game_global_action_read(const Reddo2dGame *game, const Reddo2dRule 
     if ((chain->arguments != 1u) || (chain->unit != REDDO2D_UNIT_NONE))
     {
         return (chain->arguments != 1u) ? REDDO2D_WORD_COUNT : REDDO2D_UNKNOWN;
+    }
+    if ((chain->quoted & 1u) != 0u)
+    {
+        // a text goes into a variable and into an array, and it is the same as another one or it is not
+        const int fits = (action->verb == REDDO2D_VERB_SET) || (action->verb == REDDO2D_VERB_EQUAL) ||
+                         (action->verb == REDDO2D_VERB_NOT_EQUAL) || REDDO2D_VERB_OF_ARRAY(action->verb);
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = action->name, .src = chain->argument[0], .bytes = REDDO2D_CHAIN_BYTES);
+        action->source = REDDO2D_SOURCE_NUMBER;
+        action->wide = (Reddo2dNumber){.kind = REDDO2D_NUMBER_TEXT};
+        return (fits && (action->target != REDDO2D_TARGET_LENGTH)) ? REDDO2D_READ : REDDO2D_UNKNOWN;
     }
     const unsigned int sourced = game_source_read(game, rule, chain->argument[0], action);
     if (sourced != REDDO2D_NONE)

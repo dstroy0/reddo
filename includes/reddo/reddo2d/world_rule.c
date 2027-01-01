@@ -92,24 +92,35 @@ int world_sourced(const Reddo2dWorld *world, const Reddo2dAction *action, unsign
     return (source == REDDO2D_SOURCE_NUMBER) || (row != REDDO2D_NONE);
 }
 
+int world_referenced(const Reddo2dWorld *world, unsigned int source, unsigned int place, const Reddo2dElement *element,
+                     Reddo2dNumber *number)
+{
+    if (source == REDDO2D_SOURCE_GLOBAL)
+    {
+        *number = world->global[place];
+        return 1;
+    }
+    if (source == REDDO2D_SOURCE_LENGTH)
+    {
+        *number = reddo2d_number_whole((embed_i64)world->array[place].count);
+        return 1;
+    }
+    const unsigned int item = world_element_found(world, element);
+    *number = (item != REDDO2D_NONE) ? world->item[item] : reddo2d_number_whole(0);
+    return item != REDDO2D_NONE;
+}
+
+unsigned int reddo2d_world_referenced(const Reddo2dWorldCfg *args)
+{
+    return world_referenced(args->world_read, args->source, args->place, args->element, args->value_out) ? 1u : 0u;
+}
+
 int world_number(const Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other,
                  Reddo2dNumber *number)
 {
-    if (action->source == REDDO2D_SOURCE_GLOBAL)
+    if (REDDO2D_SOURCE_WIDE(action->source))
     {
-        *number = world->global[action->source_object];
-        return 1;
-    }
-    if (action->source == REDDO2D_SOURCE_LENGTH)
-    {
-        *number = reddo2d_number_whole((embed_i64)world->array[action->source_object].count);
-        return 1;
-    }
-    if (action->source == REDDO2D_SOURCE_ELEMENT)
-    {
-        const unsigned int place = world_element_found(world, action->source_element);
-        *number = (place != REDDO2D_NONE) ? world->item[place] : reddo2d_number_whole(0);
-        return place != REDDO2D_NONE;
+        return world_referenced(world, action->source, action->source_object, action->source_element, number);
     }
     if ((action->source == REDDO2D_SOURCE_NUMBER) && REDDO2D_TARGET_WIDE(action->target))
     {
@@ -278,7 +289,7 @@ static int rule_wide_holds(const Reddo2dWorld *world, const Reddo2dAction *condi
                                 : (condition->target == REDDO2D_TARGET_LENGTH)
                                     ? reddo2d_number_whole((embed_i64)world->array[place].count)
                                     : world->global[place];
-    return rule_ordered(condition->verb, reddo2d_number_compared(value, sought));
+    return rule_ordered(condition->verb, world_compared(world, value, sought));
 }
 
 // whether the condition `condition` holds for the rows `self` and `other`. A source with no instance holds nothing

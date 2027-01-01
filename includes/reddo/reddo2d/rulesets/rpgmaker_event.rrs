@@ -21,6 +21,7 @@ rrs 1
 # - `words` is a text as words in quotes, and `pairs` is the name and the value of each argument of a plugin.
 # - `item`, `weapon` and `armor` are a global variable with the count of that thing. `seconds` is a time in steps.
 # - `tile` is an image from a tile of the tileset of the map.
+# - `plain` is a text with no marks, as a name. `before` is a number less 1, as an array begins at 0.
 # - `bgm`, `bgs`, `me` and `se` are a sound, and `chars`, `faces` and `pictures` are an image. `from` is then the row
 #   with the place of the image in its file.
 # - `word` is a word of the record `words` at the key of the row.
@@ -464,10 +465,16 @@ begin
 end
 record text at "\\\\[Cc](?:\[[^\]]*\])?(?![A-Za-z])"
 err color_of_a_text
-record text at "\\\\[Nn]\[\d+\]"
-err name_of_an_actor_in_a_text
-record text at "\\\\[Pp]\[\d+\]"
-err name_of_a_member_in_a_text
+record text at "\\\\[Nn]\[(\d+)\]"
+row 1 member number
+begin
+    [global.actors[member].name]
+end
+record text at "\\\\[Pp]\[(\d+)\]"
+row 1 member before
+begin
+    [global.actors[global.party[member]].name]
+end
 record text at "\\\\[Gg](?![A-Za-z])"
 begin currency some
     currency
@@ -1607,7 +1614,11 @@ end
 record command at 319
 err equipment_of_an_actor
 record command at 320
-err name_of_an_actor
+row 0 member number
+row 1 called plain
+begin
+    global.actors[member].name.set(called)
+end
 record command at 321
 row 0 member number
 row 1 class_number number
@@ -1632,9 +1643,17 @@ err images_of_an_actor
 record command at 323
 err image_of_a_vehicle
 record command at 324
-err nickname_of_an_actor
+row 0 member number
+row 1 called plain
+begin
+    global.actors[member].nickname.set(called)
+end
 record command at 325
-err profile_of_an_actor
+row 0 member number
+row 1 called plain
+begin
+    global.actors[member].profile.set(called)
+end
 record command at 326
 row 0 whose number
 row 1 member number
@@ -1738,12 +1757,12 @@ record branch at 4
 row 1 member number
 row 2 part number
 row 3 sought number
+row 3 named plain
 begin part 0
     if global.party.contains(member)
 end
 begin part 1
-    if global.never.equal(true)
-    err condition_on_the_name_of_an_actor
+    if global.actors[member].name.equal(named)
 end
 begin part 2
     if global.actors[member].class.equal(sought)
@@ -2056,7 +2075,7 @@ begin
     global goal 0
     global spot 0
     global owner 0
-    array actors struct level class hp mp tp mhp mmp atk def mat mdf agi luk plus_mhp plus_mmp plus_atk plus_def plus_mat plus_mdf plus_agi plus_luk
+    array actors struct name nickname profile level class hp mp tp mhp mmp atk def mat mdf agi luk plus_mhp plus_mmp plus_atk plus_def plus_mat plus_mdf plus_agi plus_luk
     array actor_starts struct level most_level class
     array actor_exps struct exp
     array actor_states
@@ -2074,9 +2093,11 @@ row equips.1 armor_one number
 row equips.2 armor_two number
 row equips.3 armor_three number
 row equips.4 armor_four number
-row name called text
+row name called plain
+row nickname called_too plain
+row profile told plain
 begin
-    struct actors number_one
+    struct actors number_one name called nickname called_too profile told
     struct actor_starts number_one level level_one most_level level_most class class_one
 end
 begin weapon_one some
@@ -2093,9 +2114,6 @@ begin armor_three some
 end
 begin armor_four some
     err armor_four_at_the_start
-end
-begin called some
-    err name_of_an_actor
 end
 
 record part at 1
@@ -2432,3 +2450,15 @@ record trait at 63
 err effect_of_a_collapse
 record trait at 64
 err ability_of_a_party
+
+# ---- the notes of the walk itself ----
+record note at no_rule
+err no_rule_of_the_ruleset
+record note at escape
+err escape_in_a_text
+record note at common_character
+err character_of_a_common_event
+record note at self_switch
+err self_switch
+record note at number
+err number_with_no_word

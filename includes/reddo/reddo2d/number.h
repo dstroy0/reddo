@@ -15,6 +15,9 @@
 // An element of an array can be the pointer to a struct. `whole` is then the place of the first number of the struct.
 // No sum and no compare takes one, as the read of a game refuses it
 #define REDDO2D_NUMBER_STRUCT 2u
+// A variable can be a text. `whole` is then its place among the texts of the game. A sum takes it as 0, and it is the
+// same as no number. The world compares two texts by their bytes
+#define REDDO2D_NUMBER_TEXT 3u
 
 // the bytes of a number as a text at most, with its terminator: a sign, the 309 digits of a double, and a fraction
 #define REDDO2D_NUMBER_BYTES 320u

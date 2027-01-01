@@ -8,9 +8,13 @@
 #define REDDO2D_SCENE_INTERNAL_H
 #include "scene.h"
 
-// The figures of the number `number` into `figures`, which has room for REDDO2D_NUMBER_BYTES, as places in the figures
-// of the scene. The answer is their count (scene_gui.c)
-unsigned int scene_figures(Reddo2dNumber number, unsigned int *figures);
+// the entry that stands for the end of a line in the text of a variable
+#define SCENE_LINE_END 0xfffffffeu
+// The glyphs of the value `value` of a variable of `game` into `entries`, which has room for REDDO2D_CHAIN_BYTES. They
+// are its figures or the characters of its text. A character that the font does not have gives none, and the text stops
+// at the room. The answer is their count (scene_gui.c)
+unsigned int scene_value(const Reddo2dScene *scene, const Compositor *compositor, const Reddo2dGame *game,
+                         Reddo2dNumber value, embed_u32 *entries);
 // the place of the sprite named `name` among the sprites of `scene`, REDDO2D_NONE where none has it (scene.c)
 unsigned int scene_sprite_found(const Reddo2dScene *scene, const char *name);
 // The dialog of the world of `args` laid after the texts of the frame. The answer is the count of what does not fit

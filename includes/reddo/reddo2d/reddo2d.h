@@ -77,6 +77,8 @@ typedef struct
 #define REDDO2D_ARRAYS 4096u
 #define REDDO2D_ITEMS 524288u
 #define REDDO2D_ELEMENT_DEPTH 4u
+// the texts that the variables of a game take at most
+#define REDDO2D_TEXTS 32768u
 
 // The cutscenes of a game at most, the runs of them at once, and the calls inside one run with its first cutscene
 #define REDDO2D_CUTSCENES 4096u

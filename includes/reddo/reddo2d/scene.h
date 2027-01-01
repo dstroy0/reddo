@@ -284,6 +284,7 @@ typedef struct
     unsigned int reddo_first;
     unsigned int reddo_end;
     unsigned int text_scale;
+    unsigned int text_size;
     CompositorGlyph laid_glyphs[REDDO2D_TEXT_GLYPHS];
     unsigned int laid_glyphs_count;
     unsigned int laid_first[REDDO2D_TEXT_RUNS];

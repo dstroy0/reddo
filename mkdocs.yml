@@ -185,6 +185,7 @@ nav:
       - Objects of a game: reference/game_objects.md
       - Events and actions of a game: reference/game_events.md
       - Cutscenes of a game: reference/game_cutscenes.md
+      - Global variables, texts and arrays: reference/game_variables.md
       - Walks from cell to cell: reference/game_walks.md
       - The screen of a game: reference/game_screen.md
       - Pictures over the room: reference/game_pictures.md

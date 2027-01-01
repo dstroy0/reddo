@@ -10,6 +10,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "game_internal.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text_mark.h"
 
 // the bytes that no name of an array, of a property or of a global variable has
 static const char s_not_name[] = ".[]";
@@ -20,8 +21,30 @@ static const char s_digits[] = "0123456789";
 // the digits of an index at most, which 32 bits hold
 #define ARRAY_DIGITS 9u
 
-unsigned int game_number_read(StatementWord word, Reddo2dNumber *number)
+unsigned int game_text_kept(Reddo2dGame *game, StatementWord word, unsigned int line, Reddo2dNumber *number)
 {
+    // the count of the game has room for each byte of its lines with a quote
+    if ((game->count.texts == game->room.texts) ||
+        ((word.length >= game->room.letters) || (game->count.letters > (game->room.letters - word.length - 1u))))
+    {
+        return REDDO2D_TABLE_FULL;
+    }
+    Reddo2dText *const text = &game->texts[game->count.texts];
+    *text = (Reddo2dText){.first = game->count.letters, .line = line};
+    text->bytes = reddo2d_text_plain(word, &game->letters[text->first]);
+    *number = (Reddo2dNumber){.whole = (embed_i64)game->count.texts, .kind = REDDO2D_NUMBER_TEXT};
+    game->count.letters += text->bytes + 1u;
+    game->count.texts += 1u;
+    return REDDO2D_READ;
+}
+
+unsigned int game_number_read(Reddo2dGame *game, StatementWord word, unsigned int line, Reddo2dNumber *number)
+{
+    // a word that is not the first of its line has a byte before it
+    if (word.text[-1] == '"')
+    {
+        return game_text_kept(game, word, line, number);
+    }
     double value = 0.0;
     unsigned int answer = statement_truth(word, &value);
     answer = (answer == REDDO2D_READ) ? answer : statement_number(word, &value);
@@ -78,7 +101,7 @@ unsigned int game_array_read(GameRead *read, const StatementWord *words, unsigne
     array->count = count - 2u;
     for (unsigned int at = 2u; (answer == REDDO2D_READ) && (at < count); at += 1u)
     {
-        answer = game_number_read(words[at], &game->elements[game->count.elements]);
+        answer = game_number_read(game, words[at], read->line, &game->elements[game->count.elements]);
         game->count.elements += 1u;
     }
     return answer;
@@ -176,8 +199,8 @@ static unsigned int struct_read(Reddo2dGame *game, const char *text, unsigned in
     {
         Reddo2dField *const field = &game->fields[game->count.fields];
         field->property = game_property_found(game, array, words[at]);
-        answer =
-            (field->property != REDDO2D_NONE) ? game_number_read(words[at + 1u], &field->value) : REDDO2D_NAME_UNKNOWN;
+        answer = (field->property != REDDO2D_NONE) ? game_number_read(game, words[at + 1u], held->line, &field->value)
+                                                   : REDDO2D_NAME_UNKNOWN;
         game->count.fields += 1u;
         held->fields += 1u;
     }

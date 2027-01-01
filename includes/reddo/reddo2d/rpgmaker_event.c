@@ -62,8 +62,7 @@ static int member_true(const RpgEvents *events, unsigned int at, const char *mem
 
 static void unruled_noted(RpgEvents *events)
 {
-    static const char said[] = "no_rule_of_the_ruleset";
-    rpg_event_noted(events, (StatementWord){said, (unsigned int)EMBED_SIZEOF(said) - 1u});
+    (void)rpg_record_put(events, "note", "no_rule");
 }
 
 // The script `script` as the lines of a game, by its own ruleset (rpgmaker_js.c). What the lines do not have goes into

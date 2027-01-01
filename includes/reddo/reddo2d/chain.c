@@ -233,10 +233,13 @@ EMBED_INLINE unsigned int chain_arguments_read(const ChainCtx *args)
         {
             return REDDO2D_TEXT_LONG;
         }
+        chain->quoted |= (quoted ? 1u : 0u) << chain->arguments;
         chain->arguments += 1u;
         at += word + (quoted ? 1u : 0u);
     }
-    for (unsigned int unit = 1u; (chain->arguments != 0u) && (unit < CHAIN_UNITS); unit += 1u)
+    // a word in quotes is no unit
+    const int unquoted = (chain->arguments != 0u) && ((chain->quoted & 1u) == 0u);
+    for (unsigned int unit = 1u; unquoted && (unit < CHAIN_UNITS); unit += 1u)
     {
         if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = chain->argument[0], .other = s_units[unit],
                        .cap = PLATFORM_TEXT_TO_TERMINATOR))
@@ -249,6 +252,7 @@ EMBED_INLINE unsigned int chain_arguments_read(const ChainCtx *args)
                            .bytes = REDDO2D_CHAIN_BYTES);
             }
             chain->arguments -= 1u;
+            chain->quoted >>= 1u;
             EMBED_CALL(memor.set, MemoriaCfg, .dst = chain->argument[chain->arguments], .val = 0,
                        .bytes = REDDO2D_CHAIN_BYTES);
             break;

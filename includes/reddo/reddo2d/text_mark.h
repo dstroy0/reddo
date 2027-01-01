@@ -8,6 +8,7 @@
 #ifndef REDDO2D_TEXT_MARK_H
 #define REDDO2D_TEXT_MARK_H
 #include "game.h"
+#include "statement.h"
 
 // The kinds of a mark. They are the end of the text, a character, the end of a line, and the value of a variable. Then
 // come a color and the end of it, a wait, a speed of the characters, and the end with no wait for the player
@@ -26,13 +27,16 @@
 
 // A mark: its kind and its bytes in the text. `value` is the character, the place of the global variable, or the color
 // with its alpha whole. `number` is in 16.16. For a wait it has the seconds, and 0 waits for the player. For a speed it
-// has the characters of one second, and 0 shows all of them at once
+// has the characters of one second, and 0 shows all of them at once. A variable is a reference of the source `source`
+// at the place `value`, and an element has its records in `element`
 typedef struct
 {
     unsigned int kind;
     unsigned int bytes;
     unsigned int value;
     embed_i32 number;
+    unsigned int source;
+    Reddo2dElement element[REDDO2D_ELEMENT_DEPTH];
 } Reddo2dTextMark;
 
 // The mark at `at` of the terminated `text` of `game`, whose bound is REDDO2D_CHAIN_BYTES, into `mark`. The answer is
@@ -41,6 +45,10 @@ typedef struct
 // - REDDO2D_NAME_UNKNOWN for a variable that the game does not have
 // - REDDO2D_NUMBER or REDDO2D_RANGE for the number or the color of a tag
 unsigned int reddo2d_text_mark_read(const Reddo2dGame *game, const char *text, unsigned int at, Reddo2dTextMark *mark);
+
+// The text `word` with each entity as its character onto `plain`, and a 0 after it. `plain` has room for the bytes of
+// the word and one more. The answer is its bytes
+unsigned int reddo2d_text_plain(StatementWord word, char *plain);
 
 // whether each mark of `text` reads: REDDO2D_READ, or the first refusal
 unsigned int reddo2d_text_marks_checked(const Reddo2dGame *game, const char *text);

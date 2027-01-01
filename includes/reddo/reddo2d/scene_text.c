@@ -173,6 +173,31 @@ static unsigned int text_figures_baked(const TextBake *bake)
     return answer;
 }
 
+// The characters of the texts that the variables of the game take, baked into the atlas. The draw finds each of them
+// there. A character that the font does not have has no glyph, as a note of a project can have any. The line of a
+// refused text goes into `line`. The answer is REDDO2D_READ, or REDDO2D_TABLE_FULL
+static unsigned int text_values_baked(const TextBake *bake, const Reddo2dGame *game, unsigned int *line)
+{
+    for (unsigned int place = 0u; place < game->count.texts; place += 1u)
+    {
+        const Reddo2dText *const text = &game->texts[place];
+        for (unsigned long long at = 0ULL; at < text->bytes;)
+        {
+            unsigned long long bytes = 0ULL;
+            embed_u32 entry = COMPOSITOR_NO_GLYPH;
+            const unsigned int code = EMBED_CALL(utf8_at.character, Utf8AtCfg, .text = &game->letters[text->first],
+                                                 .at = at, .size = text->bytes, .length = &bytes);
+            at += bytes;
+            if ((code != '\n') && (text_glyph(bake, code, &entry) == REDDO2D_TABLE_FULL))
+            {
+                *line = text->line;
+                return REDDO2D_TABLE_FULL;
+            }
+        }
+    }
+    return REDDO2D_READ;
+}
+
 // The first rule of the draw of the GUI of the game into the scene, and the rule after its last. The sort of the rules
 // keeps them together
 static void text_gui_found(Reddo2dScene *scene, const Reddo2dGame *game)
@@ -190,8 +215,8 @@ static void text_gui_found(Reddo2dScene *scene, const Reddo2dGame *game)
     }
 }
 
-// The words and the figures of the rules of the game baked through `bake`. The place of a refused rule goes into
-// `refused`. The answer is REDDO2D_READ, or a refusal
+// The words and the figures of the rules of the game baked through `bake`, and the texts of its variables after them.
+// The line of a refused rule or text goes into `refused`. The answer is REDDO2D_READ, or a refusal
 static unsigned int text_rules_baked(const TextBake *bake, const Reddo2dGame *game, unsigned int *refused)
 {
     unsigned int answer = REDDO2D_READ;
@@ -212,8 +237,8 @@ static unsigned int text_rules_baked(const TextBake *bake, const Reddo2dGame *ga
         answer = text_figures_baked(bake);
         rule = figures;
     }
-    *refused = rule;
-    return answer;
+    *refused = (rule < game->count.rules) ? game->rules[rule].line : 0u;
+    return ((answer == REDDO2D_READ) && (figures != REDDO2D_NONE)) ? text_values_baked(bake, game, refused) : answer;
 }
 
 // The texts of the game in the bitmap font of `args`. The answer is REDDO2D_READ, or a refusal at the line of its rule,
@@ -225,11 +250,11 @@ static unsigned int text_bitmap_baked(const Reddo2dSceneCfg *args)
     EMBED_CALL(reddo2d_font_bitmap.sized, Reddo2dFontBitmapCfg, .font = args->bitmap,
                .size = args->size * scene->text_scale);
     const TextBake bake = {.scene = scene, .bitmap = args->bitmap, .baseline = args->bitmap->baseline};
-    unsigned int rule = 0u;
+    unsigned int line = 0u;
     scene->text_bitmap = args->bitmap;
     scene->text_baseline = REDDO2D_FIXED(bake.baseline);
-    unsigned int answer = text_rules_baked(&bake, game, &rule);
-    *args->line_out = (answer != REDDO2D_READ) ? game->rules[rule].line : game->font_line;
+    unsigned int answer = text_rules_baked(&bake, game, &line);
+    *args->line_out = (answer != REDDO2D_READ) ? line : game->font_line;
     return (answer == REDDO2D_READ)
                ? EMBED_CALL(reddo2d_font_bitmap.drawn, Reddo2dFontBitmapCfg, .font = args->bitmap, .owner = args->owner)
                : answer;
@@ -278,11 +303,12 @@ unsigned int reddo2d_scene_texts(const Reddo2dSceneCfg *args)
                            (embed_i32)arith_round_f32((float)program->baseline * (float)size / (float)program->em),
                            EMBED_NULL};
     scene->text_baseline = REDDO2D_FIXED(bake.baseline);
-    unsigned int rule = 0u;
-    const unsigned int answer = text_rules_baked(&bake, game, &rule);
+    scene->text_size = size;
+    unsigned int line = 0u;
+    const unsigned int answer = text_rules_baked(&bake, game, &line);
     if (answer != REDDO2D_READ)
     {
-        *args->line_out = game->rules[rule].line;
+        *args->line_out = line;
     }
     g_platform_guard->buf_release(room, args->owner);
     return answer;

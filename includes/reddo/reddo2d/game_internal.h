@@ -127,8 +127,12 @@ unsigned int game_tilemaps_resolved(Reddo2dGame *game, const char *text, unsigne
 // A global variable from the words of one line of the first walk. The answer is REDDO2D_READ, or a refusal of
 // game_format.md (game_global.c)
 unsigned int game_global_read(GameRead *read, const StatementWord *words, unsigned int count);
-// The word as a number or a truth into `number`. The answer is REDDO2D_READ, or REDDO2D_NUMBER (game_array.c)
-unsigned int game_number_read(StatementWord word, Reddo2dNumber *number);
+// The word of the line `line` as a number, a truth, or a text in quotes into `number`. The answer is REDDO2D_READ, or a
+// refusal (game_array.c)
+unsigned int game_number_read(Reddo2dGame *game, StatementWord word, unsigned int line, Reddo2dNumber *number);
+// The text `word` of the line `line` kept among those of `game`, and its place into `number`. An entity goes in as its
+// character. The answer is REDDO2D_READ, or REDDO2D_TABLE_FULL (game_array.c)
+unsigned int game_text_kept(Reddo2dGame *game, StatementWord word, unsigned int line, Reddo2dNumber *number);
 // The word into `name`, where it has no dot and no bracket. The answer is REDDO2D_READ, REDDO2D_UNKNOWN for one with
 // such a byte, or REDDO2D_TEXT_LONG (game_array.c)
 unsigned int game_plain_name_set(char *name, StatementWord word);

@@ -7,6 +7,7 @@
 // glyphs is in scene_text.c
 #include "scene_image.h"
 #include "scene_internal.h"
+#include "text/utf8/utf8.h"
 
 // the farthest place of a text in the window, in pixels, which keeps each place inside 16.16
 #define REDDO_REACH 16384
@@ -35,19 +36,51 @@ static embed_i32 reddo_placed(embed_i32 value, embed_i32 scale, embed_i32 origin
     return REDDO2D_FIXED((embed_i32)kept);
 }
 
-// The figures of the number `number` into `figures`, as places in the figures of the scene, as GameMaker writes a
-// number. The answer is their count
-unsigned int scene_figures(Reddo2dNumber number, unsigned int *figures)
+// the glyph of the character `code` in the font of the scene, COMPOSITOR_NO_GLYPH for none
+static embed_u32 character_found(const Reddo2dScene *scene, const Compositor *compositor, unsigned int code)
 {
+    if (scene->text_bitmap != EMBED_NULL)
+    {
+        const unsigned int place =
+            EMBED_CALL(reddo2d_font_bitmap.found, Reddo2dFontBitmapCfg, .font_read = scene->text_bitmap, .code = code);
+        return (place != REDDO2D_NONE) ? place : COMPOSITOR_NO_GLYPH;
+    }
+    return EMBED_CALL(compositor_atlas.find, CompositorGlyphFindCfg, .compositor_read = compositor,
+                      .face = REDDO2D_TEXT_FACE, .size = scene->text_size, .glyph = code, .phase = 0u);
+}
+
+unsigned int scene_value(const Reddo2dScene *scene, const Compositor *compositor, const Reddo2dGame *game,
+                         Reddo2dNumber value, embed_u32 *entries)
+{
+    if (value.kind == REDDO2D_NUMBER_TEXT)
+    {
+        // a place of a text is below the count of the texts
+        const Reddo2dText *const held = &game->texts[(unsigned int)value.whole];
+        unsigned int count = 0u;
+        for (unsigned long long at = 0ULL; (at < held->bytes) && (count < REDDO2D_CHAIN_BYTES);)
+        {
+            unsigned long long bytes = 0ULL;
+            const unsigned int code = EMBED_CALL(utf8_at.character, Utf8AtCfg, .text = &game->letters[held->first],
+                                                 .at = at, .size = held->bytes, .length = &bytes);
+            const embed_u32 entry = (code == '\n') ? SCENE_LINE_END : character_found(scene, compositor, code);
+            at += bytes;
+            entries[count] = entry;
+            count += (entry != COMPOSITOR_NO_GLYPH) ? 1u : 0u;
+        }
+        return count;
+    }
     char text[REDDO2D_NUMBER_BYTES];
     VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    reddo2d_number_put(&line, number);
+    // GameMaker writes a number in the same way
+    reddo2d_number_put(&line, value);
     // a text of a number is below REDDO2D_NUMBER_BYTES
     const unsigned int count = (unsigned int)mmgr_line_finish(&line);
     for (unsigned int at = 0u; at < count; at += 1u)
     {
         // each other byte of the text is a digit
-        figures[at] = (text[at] == '-') ? 10u : ((text[at] == '.') ? 11u : (unsigned int)(text[at] - '0'));
+        const unsigned int figure =
+            (text[at] == '-') ? 10u : ((text[at] == '.') ? 11u : (unsigned int)(text[at] - '0'));
+        entries[at] = scene->figure_entry[figure];
     }
     return count;
 }
@@ -68,9 +101,10 @@ static void reddo_text(Lay *lay, unsigned int rule, unsigned int row)
     {
         return;
     }
-    unsigned int figures[REDDO2D_NUMBER_BYTES];
-    const unsigned int count =
-        (action->variable == REDDO2D_NONE) ? scene->text_count[rule] : scene_figures(value, figures);
+    embed_u32 entries[REDDO2D_CHAIN_BYTES];
+    const unsigned int count = (action->variable == REDDO2D_NONE)
+                                   ? scene->text_count[rule]
+                                   : scene_value(scene, lay->compositor, lay->world->game, value, entries);
     const unsigned int first = scene->laid_glyphs_count;
     if ((scene->laid_runs == REDDO2D_TEXT_RUNS) || ((first + count) > REDDO2D_TEXT_GLYPHS))
     {
@@ -81,25 +115,34 @@ static void reddo_text(Lay *lay, unsigned int rule, unsigned int row)
     const CompositorGlyph *const glyphs = &scene->text_glyphs[scene->text_first[rule]];
     embed_i32 pen = x;
     embed_u32 before = REDDO2D_NONE;
+    const int word = action->variable == REDDO2D_NONE;
+    unsigned int laid = 0u;
     for (unsigned int at = 0u; at < count; at += 1u)
     {
-        const int word = action->variable == REDDO2D_NONE;
-        const embed_u32 entry = word ? glyphs[at].entry : scene->figure_entry[figures[at]];
+        const embed_u32 entry = word ? glyphs[at].entry : entries[at];
+        if (entry == SCENE_LINE_END)
+        {
+            // a text of one line has no end of a line
+            continue;
+        }
+        const Reddo2dFontBitmap *const bitmap = scene->text_bitmap;
         // the run of a word has the kernings of its font
-        pen += (!word && (scene->text_bitmap != EMBED_NULL))
-                   ? EMBED_CALL(reddo2d_font_bitmap.kerned, Reddo2dFontBitmapCfg, .font_read = scene->text_bitmap,
-                                .before = before, .glyph = entry)
-                   : 0;
+        pen += (!word && (bitmap != EMBED_NULL)) ? EMBED_CALL(reddo2d_font_bitmap.kerned, Reddo2dFontBitmapCfg,
+                                                              .font_read = bitmap, .before = before, .glyph = entry)
+                                                 : 0;
         before = entry;
-        run[at] = word ? (CompositorGlyph){glyphs[at].x + x, glyphs[at].y + y, entry}
-                       : (CompositorGlyph){pen, y + scene->text_baseline, entry};
-        pen += word ? 0 : scene->figure_advance[figures[at]];
+        run[laid] = word ? (CompositorGlyph){glyphs[at].x + x, glyphs[at].y + y, entry}
+                         : (CompositorGlyph){pen, y + scene->text_baseline, entry};
+        const embed_i32 advance =
+            (bitmap != EMBED_NULL) ? bitmap->glyphs[entry].advance : lay->compositor->entry[entry].advance;
+        pen += word ? 0 : advance;
+        laid += 1u;
     }
     scene->laid_first[scene->laid_runs] = first;
-    scene->laid_count[scene->laid_runs] = count;
+    scene->laid_count[scene->laid_runs] = laid;
     scene->laid_color[scene->laid_runs] = REDDO2D_TEXT_COLOR;
     scene->laid_runs += 1u;
-    scene->laid_glyphs_count += count;
+    scene->laid_glyphs_count += laid;
 }
 
 // The health bar of the rule `rule` for the row `row`, laid at its corners in the window, as GameMaker draws one. The

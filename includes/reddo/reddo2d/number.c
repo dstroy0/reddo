@@ -44,7 +44,9 @@ Reddo2dNumber reddo2d_number_of_fixed(embed_i64 fixed)
 double reddo2d_number_real(Reddo2dNumber number)
 {
     // a whole number past 2^53 takes the nearest double
-    return (number.kind == REDDO2D_NUMBER_WHOLE) ? (double)number.whole : number.real;
+    return (number.kind == REDDO2D_NUMBER_WHOLE)  ? (double)number.whole
+           : (number.kind == REDDO2D_NUMBER_REAL) ? number.real
+                                                  : 0.0;
 }
 
 embed_i64 reddo2d_number_fixed(Reddo2dNumber number)
@@ -64,6 +66,11 @@ int reddo2d_number_compared(Reddo2dNumber one, Reddo2dNumber other)
     if (number_wholes(one, other))
     {
         return (one.whole > other.whole) - (one.whole < other.whole);
+    }
+    if ((one.kind > REDDO2D_NUMBER_REAL) || (other.kind > REDDO2D_NUMBER_REAL))
+    {
+        // a text or a pointer is the same as another one of its place alone
+        return ((one.kind == other.kind) && (one.whole == other.whole)) ? 0 : ((one.kind < other.kind) ? -1 : 1);
     }
     // a number with a fraction is below 2^53 in size, and the nearest double of a whole number keeps its side of it
     const double left = reddo2d_number_real(one);
@@ -135,7 +142,7 @@ Reddo2dNumber reddo2d_number_rest(Reddo2dNumber one, Reddo2dNumber other)
 
 Reddo2dNumber reddo2d_number_floor(Reddo2dNumber number)
 {
-    return (number.kind == REDDO2D_NUMBER_WHOLE) ? number : reddo2d_number_of(arith_floor(number.real));
+    return (number.kind == REDDO2D_NUMBER_WHOLE) ? number : reddo2d_number_of(arith_floor(reddo2d_number_real(number)));
 }
 
 void reddo2d_number_put(VerbaLinea *out, Reddo2dNumber number)
@@ -145,8 +152,9 @@ void reddo2d_number_put(VerbaLinea *out, Reddo2dNumber number)
         mmgr_line_decimal_signed(out, number.whole);
         return;
     }
-    const double size = arith_abs(number.real);
-    const embed_bool below = (number.real < 0.0) ? EMBED_TRUE : EMBED_FALSE;
+    const double value = reddo2d_number_real(number);
+    const double size = arith_abs(value);
+    const embed_bool below = (value < 0.0) ? EMBED_TRUE : EMBED_FALSE;
     if (size < NUMBER_WHOLE_MOST)
     {
         // a number with a fraction is below 2^53, and a hundred times of it fits 64 bits

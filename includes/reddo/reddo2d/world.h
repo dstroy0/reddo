@@ -476,6 +476,9 @@ embed_i32 reddo2d_world_value(const Reddo2dWorldCfg *args);
 // The value of the action of the rule `rule` into `value_out`, from its source with the row `row` as `self`.
 // The answer is 1, or 0 where its source names no instance in the world. The call changes nothing
 unsigned int reddo2d_world_sourced(const Reddo2dWorldCfg *args);
+// The value of the reference `source`, `place` and `element` of `world_read` into `value_out`. The answer is 1, or 0
+// and the number 0 for an element that is not there
+unsigned int reddo2d_world_referenced(const Reddo2dWorldCfg *args);
 // The box of the mask of the row `row` of `world_read` at the place `x`, `y` in 16.16, into `box_out`, as the
 // collisions take it. The mask takes its scale and then its turn, and the box holds each turned corner
 void reddo2d_world_boxed(const Reddo2dWorldCfg *args);
@@ -511,6 +514,10 @@ struct Reddo2dWorldCfg
     unsigned int variable;
     embed_i32 value;
     Reddo2dNumber *value_out;
+    // a reference of a text: its source, its place and its element, as a mark has them
+    unsigned int source;
+    unsigned int place;
+    const Reddo2dElement *element;
     PhysicsBox *box_out;
     // the start of the numbers of chance, and 0 takes the same one each time
     unsigned int chance;
@@ -526,11 +533,13 @@ typedef struct
     unsigned int (*held)(const Reddo2dWorldCfg *args);
     embed_i32 (*value)(const Reddo2dWorldCfg *args);
     unsigned int (*sourced)(const Reddo2dWorldCfg *args);
+    unsigned int (*referenced)(const Reddo2dWorldCfg *args);
     void (*boxed)(const Reddo2dWorldCfg *args);
     void (*posed)(const Reddo2dWorldCfg *args);
     void (*put)(const Reddo2dWorldCfg *args);
 } Reddo2dWorldNs;
-EMBED_TABLE_LAYOUT(Reddo2dWorldNs, begun, keyed, stepped, created, digest, held, value, sourced, boxed, posed, put);
+EMBED_TABLE_LAYOUT(Reddo2dWorldNs, begun, keyed, stepped, created, digest, held, value, sourced, referenced, boxed,
+                   posed, put);
 EMBED_TABLE_STORAGE Reddo2dWorldNs reddo2d_world EMBED_UNUSED = {
     .begun = reddo2d_world_begun,
     .keyed = reddo2d_world_keyed,
@@ -540,6 +549,7 @@ EMBED_TABLE_STORAGE Reddo2dWorldNs reddo2d_world EMBED_UNUSED = {
     .held = reddo2d_world_held,
     .value = reddo2d_world_value,
     .sourced = reddo2d_world_sourced,
+    .referenced = reddo2d_world_referenced,
     .boxed = reddo2d_world_boxed,
     .posed = reddo2d_world_posed,
     .put = reddo2d_world_put,
