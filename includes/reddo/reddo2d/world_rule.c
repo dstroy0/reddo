@@ -52,8 +52,7 @@ static int rule_reaches(const Reddo2dWorld *world, const Reddo2dAction *action, 
            world_kin(world, world->object[row], object);
 }
 
-// The first active row of `world` whose object is `object` or descends from it, REDDO2D_NONE where none
-static unsigned int rule_first(const Reddo2dWorld *world, unsigned int object)
+unsigned int world_first(const Reddo2dWorld *world, unsigned int object)
 {
     for (unsigned int row = 0u; row < world->count; row += 1u)
     {
@@ -72,7 +71,7 @@ static unsigned int rule_source_row(const Reddo2dWorld *world, unsigned int sour
 {
     return (source == REDDO2D_SOURCE_SELF)     ? self
            : (source == REDDO2D_SOURCE_OTHER)  ? other
-           : (source == REDDO2D_SOURCE_OBJECT) ? rule_first(world, object)
+           : (source == REDDO2D_SOURCE_OBJECT) ? world_first(world, object)
                                                : REDDO2D_NONE;
 }
 
@@ -151,7 +150,7 @@ static int rule_holds(const Reddo2dWorld *world, const Reddo2dAction *condition,
     const int number = (target == REDDO2D_TARGET_OBJECT) && (condition->variable == REDDO2D_VARIABLE_NUMBER);
     // a step of a cutscene can ask for a variable of the first instance of an object
     const int first = (target == REDDO2D_TARGET_OBJECT) && !number;
-    const unsigned int row = first                             ? rule_first(world, condition->object)
+    const unsigned int row = first                             ? world_first(world, condition->object)
                              : (target == REDDO2D_TARGET_SELF) ? self
                                                                : other;
     embed_i64 sought = 0;
@@ -202,6 +201,11 @@ static void rule_put(Reddo2dWorld *world, unsigned int rule, unsigned int row, e
     if (action->verb == REDDO2D_VERB_DESTROY)
     {
         world_gone(world, row);
+        return;
+    }
+    if (REDDO2D_VERB_OF_WALK(action->verb))
+    {
+        world_walk_ordered(world, row, action);
         return;
     }
     const embed_i32 value = rule_value(world, rule, number);
@@ -552,6 +556,25 @@ static void rule_game_run(Reddo2dWorld *world, unsigned int rule)
             rule_run(world, rule, row, REDDO2D_NONE);
         }
     }
+}
+
+int world_rule_walks(const Reddo2dWorld *world, unsigned int rule, unsigned int self)
+{
+    const Reddo2dRule *const held = &world->game->rules[rule];
+    const Reddo2dAction *const action = &held->action;
+    const int each = action->target == REDDO2D_TARGET_OBJECT;
+    // a step of a cutscene of no object runs for each instance of its subject
+    const unsigned int object = each ? action->object : held->subject;
+    if (!each && (held->object != REDDO2D_NONE))
+    {
+        return (self != REDDO2D_NONE) && world_walk_busy(world, self);
+    }
+    int walks = 0;
+    for (unsigned int row = 0u; !walks && (object != REDDO2D_NONE) && (row < world->count); row += 1u)
+    {
+        walks = rule_reaches(world, action, object, row) && world_walk_busy(world, row);
+    }
+    return walks;
 }
 
 void world_rule_run(Reddo2dWorld *world, unsigned int rule, unsigned int self)

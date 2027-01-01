@@ -160,7 +160,8 @@ the steps of the game, and each such tile of the map shows the same frame at a s
 its last frame, and it stays on a frame with a `duration` of 0. The flags of the tile stay those of the tile in the map.
 
 A property of a tile that is a bool and true is a flag of the tile. The flag `solid` makes the tile solid, and a
-solid instance stops at it. The event `tile.<object>.<flag>` runs for an instance over a tile with the flag. The flag
+solid instance stops at it. The flags `no_down`, `no_left`, `no_right` and `no_up` close one side of the tile for an
+instance that [walks from cell to cell](game_walks.md). The event `tile.<object>.<flag>` runs for an instance over a tile with the flag. The flag
 `shadow` makes the tile a shadow caster. Each side of the tile that no other tile with the flag covers blocks the
 light.
 

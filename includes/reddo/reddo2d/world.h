@@ -107,6 +107,32 @@ typedef struct
     unsigned int step;
 } Reddo2dCutscenePlace;
 
+// The values of the walk of an instance, each a table of the rows. They are the side that it looks to, its speed
+// in 16.16, and what it does, a code of REDDO2D_WALK_GOES or REDDO2D_WALK_JUMPS. Then come the place that it goes to,
+// the direction of its order, and the cells left of it. The object of the order follows, and whether a closed way ends
+// it.
+//
+// Then come whether it keeps its side, and whether the frames go on while it walks and while it stands. Last are the
+// steps left of a jump, the steps to its top, and the place into the scene that it began at
+#define REDDO2D_WALK_FACING 0u
+#define REDDO2D_WALK_SPEED 1u
+#define REDDO2D_WALK_MOVING 2u
+#define REDDO2D_WALK_TO_X 3u
+#define REDDO2D_WALK_TO_Y 4u
+#define REDDO2D_WALK_WAY 5u
+#define REDDO2D_WALK_LEFT 6u
+#define REDDO2D_WALK_OBJECT 7u
+#define REDDO2D_WALK_SKIPS 8u
+#define REDDO2D_WALK_FIXED 9u
+#define REDDO2D_WALK_ANIMATED 10u
+#define REDDO2D_WALK_MARKS 11u
+#define REDDO2D_WALK_COUNT 12u
+#define REDDO2D_WALK_PEAK 13u
+#define REDDO2D_WALK_GROUND 14u
+#define REDDO2D_WALK_VALUES 15u
+#define REDDO2D_WALK_GOES 1
+#define REDDO2D_WALK_JUMPS 2
+
 // The keys that a dialog takes
 #define REDDO2D_DIALOG_KEYS 7u
 
@@ -149,7 +175,8 @@ typedef struct
 #define REDDO2D_RUN_KEEPS 2u
 
 // A run of a cutscene. It holds the serial of the instance that is its `self`, REDDO2D_NONE for none. Then it holds the
-// steps of the world that it still waits, in 47.16, and what it has of the dialog. Last are the places of the `depth`
+// steps of the world that it still waits, in 47.16, and what it has of the dialog. `walk` is the rule of a
+// walk that it waits for plus 1, 0 for none. Last are the places of the `depth`
 // cutscenes that it is in, each called by the one before it
 typedef struct
 {
@@ -157,7 +184,7 @@ typedef struct
     unsigned int depth;
     embed_i64 wait;
     unsigned int dialog;
-    unsigned int none;
+    unsigned int walk;
     Reddo2dCutscenePlace place[REDDO2D_CUTSCENE_CALLS];
 } Reddo2dCutsceneRun;
 
@@ -182,7 +209,8 @@ typedef struct
 //
 // Then the view, with its place and its size before the step, the room and the step. The sounds that the step plays
 // come next, in their order, REDDO2D_SOUNDS_PLAYED at most. Last are the keys, and what the world works out once from
-// its game. That is the objects that each object descends from, and the rules of each kind of each object. `turns` is 1
+// its game. That is the objects that each object descends from, and the rules of each kind of each object. `walks` is 1
+// where an instance of the game can walk from cell to cell, and the digest then holds the walks. `turns` is 1
 // where the game can turn an instance, and the digest then holds the turns.
 //
 // Then come the parents of the instances. `nested` is 1 where the game can give an instance a parent. The pass over
@@ -259,6 +287,10 @@ typedef struct
     embed_i32 alarm[REDDO2D_ALARMS][REDDO2D_INSTANCES];
     embed_i32 variable[REDDO2D_VARIABLES][REDDO2D_INSTANCES];
     embed_i64 global[REDDO2D_GLOBALS];
+    embed_i32 walk[REDDO2D_WALK_VALUES][REDDO2D_INSTANCES];
+    unsigned int walk_flag[REDDO2D_FACINGS];
+    unsigned int walks;
+    embed_u32 random;
     Reddo2dCutsceneRun cutscene[REDDO2D_CUTSCENE_RUNS];
     unsigned int cutscenes;
     Reddo2dDialog dialog;

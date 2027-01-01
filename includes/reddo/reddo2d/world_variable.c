@@ -139,6 +139,20 @@ embed_i32 world_variable(const Reddo2dWorld *world, unsigned int row, unsigned i
         return world->depth[row];
     case REDDO2D_VARIABLE_Z:
         return world->z[row];
+    case REDDO2D_VARIABLE_FACING:
+        return REDDO2D_FIXED(world->walk[REDDO2D_WALK_FACING][row]);
+    case REDDO2D_VARIABLE_MOVE_SPEED:
+        return world->walk[REDDO2D_WALK_SPEED][row];
+    case REDDO2D_VARIABLE_MOVING:
+        return world_walk_busy(world, row) ? REDDO2D_FIXED(1) : 0;
+    case REDDO2D_VARIABLE_DIRECTION_FIX:
+        return REDDO2D_FIXED(world->walk[REDDO2D_WALK_FIXED][row]);
+    case REDDO2D_VARIABLE_WALK_ANIMATION:
+        return REDDO2D_FIXED(world->walk[REDDO2D_WALK_ANIMATED][row]);
+    case REDDO2D_VARIABLE_STEP_ANIMATION:
+        return REDDO2D_FIXED(world->walk[REDDO2D_WALK_MARKS][row]);
+    case REDDO2D_VARIABLE_SOLID:
+        return ((world->flags[row] & REDDO2D_SOLID) != 0u) ? REDDO2D_FIXED(1) : 0;
     case REDDO2D_VARIABLE_VISIBLE:
         return ((world->flags[row] & REDDO2D_VISIBLE) != 0u) ? REDDO2D_FIXED(1) : 0;
     case REDDO2D_VARIABLE_ACTIVE:
@@ -261,6 +275,28 @@ void world_variable_put(Reddo2dWorld *world, unsigned int row, unsigned int vari
     case REDDO2D_VARIABLE_Z:
         world->z[row] = value;
         break;
+    case REDDO2D_VARIABLE_FACING:
+        // a side keeps to the two low bits, and a number past them names one of the four
+        world_walk_faced(world, row, ((unsigned int)value >> REDDO2D_FIXED_SHIFT) & 3u);
+        break;
+    case REDDO2D_VARIABLE_MOVE_SPEED:
+        world->walk[REDDO2D_WALK_SPEED][row] = (value < 0) ? 0 : value;
+        break;
+    case REDDO2D_VARIABLE_MOVING:
+        // an instance moves by its orders alone
+        break;
+    case REDDO2D_VARIABLE_DIRECTION_FIX:
+        world->walk[REDDO2D_WALK_FIXED][row] = (value != 0) ? 1 : 0;
+        break;
+    case REDDO2D_VARIABLE_WALK_ANIMATION:
+        world->walk[REDDO2D_WALK_ANIMATED][row] = (value != 0) ? 1 : 0;
+        break;
+    case REDDO2D_VARIABLE_STEP_ANIMATION:
+        world->walk[REDDO2D_WALK_MARKS][row] = (value != 0) ? 1 : 0;
+        break;
+    case REDDO2D_VARIABLE_SOLID:
+        world->flags[row] = (world->flags[row] & ~REDDO2D_SOLID) | ((value != 0) ? REDDO2D_SOLID : 0u);
+        break;
     case REDDO2D_VARIABLE_VISIBLE:
         world->flags[row] = (world->flags[row] & ~REDDO2D_VISIBLE) | ((value != 0) ? REDDO2D_VISIBLE : 0u);
         break;
@@ -268,8 +304,9 @@ void world_variable_put(Reddo2dWorld *world, unsigned int row, unsigned int vari
         world_active_put(world, row, value != 0);
         break;
     case REDDO2D_VARIABLE_SPRITE_INDEX:
-        // the write of a sprite gives the place of the sprite in the table of sprites
-        world->sprite[row] = (unsigned int)value;
+        // The write of a sprite gives the place of the sprite in the table of sprites. A walker takes the one of its
+        // side
+        world->sprite[row] = world_walk_sprite(world, row, (unsigned int)value);
         break;
     case REDDO2D_VARIABLE_STRENGTH:
         world->strength[row] = (value < 0) ? 0 : ((value > REDDO2D_FIXED(1)) ? REDDO2D_FIXED(1) : value);

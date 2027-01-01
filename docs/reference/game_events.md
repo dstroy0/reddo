@@ -56,6 +56,7 @@ An action or a condition is a chain: who it moves, a dot, the verb, and the valu
 | `<variable>.multiply(<value>)` | the variable takes its product with the value, which has no unit |
 | `alarm.<n>.set(<steps>)` | the alarm counts down from the steps; `s` or `ms` before a time |
 | `destroy` | the instance goes |
+| `move(<direction> [<cells>])`, `turn(<direction>)`, `jump(<across> <down>)` | the instance [walks from cell to cell](game_walks.md) |
 | `parent.set(<who>)` | the instance gets a parent, and it stays at its place in the room |
 | `parent.set(<who> local)` | the instance gets a parent, and it keeps its values inside its parent |
 | `<variable>.below(<value>)`, `.above`, `.equal` | a condition: the variable is below, above or equal to the value |
@@ -64,8 +65,9 @@ An action or a condition is a chain: who it moves, a dot, the verb, and the valu
 The variables that the world keeps are `x`, `y`, `hspeed`, `vspeed`, `speed`, `direction`, `gravity`,
 `gravity_direction`, `friction`, `image_index`, `image_speed`, `image_xscale`, `image_yscale`, `image_alpha`, `depth`,
 `visible`, `sprite_index`, `mask_index`, `strength`, `damping`, `phy_mass`, `phy_rotation`, `phy_angular_velocity`,
-`image_angle`, `local_x`, `local_y`, `local_xscale`, `local_yscale`, `local_angle`, `active_self`, `tone`
-and `z`. `sprite_index` and `mask_index` take a sprite, and they take `set` alone. A `strength`, a `damping` or a `tone`
+`image_angle`, `local_x`, `local_y`, `local_xscale`, `local_yscale`, `local_angle`, `active_self`, `tone`, `z` and
+`solid`. A [walk from cell to cell](game_walks.md) has `facing`, `move_speed`, `moving`, `direction_fix`,
+`walk_animation` and `step_animation`. `sprite_index` and `mask_index` take a sprite, and they take `set` alone. A `strength`, a `damping` or a `tone`
 stays from 0 to 1. A place or a speed can have `px` before it, and a turn can have `deg` or `rad` before it.
 
 A scale and an `image_angle` keep the value that a rule writes. An `add` that takes an `image_angle` past 32767 or below

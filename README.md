@@ -38,7 +38,8 @@ of the regions of an atlas.
 - **The game.** A `.game` file holds the logic of one game: its objects, their variables and their
   events. Its words are the words of GameMaker, and its maps are the maps of Tiled.
   [The game](docs/reference/game_format.md) gives each statement. A cutscene is a list of steps with waits between them,
-  for [a story or a tutorial](docs/game/cutscenes.md). It talks with the player through texts, menus and numbers.
+  for [a story or a tutorial](docs/game/cutscenes.md). It talks with the player through texts, menus and numbers,
+  and characters [walk from cell to cell](docs/game/walks.md) of a map, with routes, turns and jumps.
 - **Physics** ([`includes/reddo/physics/`](includes/reddo/physics)). One fixed step moves the pose of
   a skeleton and the world of a game. The world moves in 16.16 fixed point. Thus the same inputs give
   the same places on each run. A ragdoll is points that joints link, and a joint can have limits.

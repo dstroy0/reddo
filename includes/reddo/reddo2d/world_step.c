@@ -219,7 +219,7 @@ static void step_walls(Reddo2dWorld *world, unsigned int count)
         // each difference and each sum wraps through 32 bits without a fault, as the motion adds
         embed_i32 went[2] = {(embed_i32)((embed_u32)world->x[row] - (embed_u32)world->xprevious[row]),
                              (embed_i32)((embed_u32)world->y[row] - (embed_u32)world->yprevious[row])};
-        const unsigned int hits = world_stopped(world, row, &box)
+        const unsigned int hits = (world_stopped(world, row, &box) && !world_walk_placed(world, row))
                                       ? EMBED_CALL(physics_tiles.moved, PhysicsCfg, .tiles = world->tiles, .box = &box,
                                                    .dx = went[0], .dy = went[1], .went_out = went)
                                       : 0u;
@@ -256,6 +256,11 @@ static void step_frames(Reddo2dWorld *world, unsigned int count)
         const unsigned int sprite = world->sprite[row];
         if (!step_active(world, row) || (sprite == REDDO2D_NONE))
         {
+            continue;
+        }
+        if (world_walk_still(world, row))
+        {
+            world->image_index[row] = 0;
             continue;
         }
         // a sprite has far fewer than 32768 frames
@@ -550,6 +555,7 @@ unsigned int reddo2d_world_stepped(const Reddo2dWorldCfg *args)
         }
     }
     world_cutscenes_run(world, args->pads);
+    world_walks_stepped(world, count);
     step_motion(world, count);
     step_layers(world);
     step_frames(world, count);

@@ -105,7 +105,8 @@ The tiles of a cell give one passage together, and the layer `passage` has it as
 | `terrain_1` to `terrain_15` | has that terrain tag |
 | `region_1` to `region_255` | has that region |
 
-Only `solid` stops an instance by itself. A map can have 512 flags, which is more than all the regions and the terrains
+`solid` stops each solid instance. The four closed sides stop one that
+[walks from cell to cell](game_walks.md), and the other flags are for the rules of the game. A map can have 512 flags, which is more than all the regions and the terrains
 of RPG Maker need.
 
 ### What stays out

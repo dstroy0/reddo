@@ -263,9 +263,24 @@ static const char *const reddo2d_room_layers[REDDO2D_ROOM_LAYERS] = {"far", "nea
 #define REDDO2D_VARIABLE_TONE 31u
 // the place into the scene, a greater one farther from the eye
 #define REDDO2D_VARIABLE_Z 32u
+// The side that a walker looks to, a code of REDDO2D_WAY_DOWN to REDDO2D_WAY_UP, and -1 for an instance that never
+// turned. Then its speed in pixels for each step, and whether it has an order that it still follows, which a write does
+// not change. Then come whether it keeps that side, whether its frames go on while it walks, and whether they do while
+// it stands
+#define REDDO2D_VARIABLE_FACING 33u
+#define REDDO2D_VARIABLE_MOVE_SPEED 34u
+#define REDDO2D_VARIABLE_MOVING 35u
+#define REDDO2D_VARIABLE_DIRECTION_FIX 36u
+#define REDDO2D_VARIABLE_WALK_ANIMATION 37u
+#define REDDO2D_VARIABLE_STEP_ANIMATION 38u
+// whether the solid tiles stop the instance
+#define REDDO2D_VARIABLE_SOLID 39u
+// whether the variable `variable_` is one of a walker
+#define REDDO2D_VARIABLE_OF_WALK(variable_)                                                                            \
+    (((variable_) >= REDDO2D_VARIABLE_FACING) && ((variable_) <= REDDO2D_VARIABLE_STEP_ANIMATION))
 // the codes below the alarms that no variable has are free for a variable that the world keeps
-#define REDDO2D_VARIABLE_ALARM 33u
-#define REDDO2D_VARIABLE_OWN 41u
+#define REDDO2D_VARIABLE_ALARM 40u
+#define REDDO2D_VARIABLE_OWN 48u
 #define REDDO2D_ALARMS 8u
 _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN,
                "the variables of an object must come after the alarms");
@@ -363,13 +378,36 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_VERB_CUTSCENE_STOP 25u
 // the verb that asks the player for the digits of a global variable
 #define REDDO2D_VERB_INPUT_NUMBER 26u
+// The verbs of an instance that walks from cell to cell: an order to go, a turn, and a jump. The box of a move has its
+// direction, its count of cells, and 1 where a closed way ends it. The box of a turn has its direction. That of a jump
+// has its cells across and down. A walker goes or turns to the second object
+#define REDDO2D_VERB_MOVE 27u
+#define REDDO2D_VERB_TURN 28u
+#define REDDO2D_VERB_JUMP 29u
+#define REDDO2D_VERB_OF_WALK(verb_) (((verb_) >= REDDO2D_VERB_MOVE) && ((verb_) <= REDDO2D_VERB_JUMP))
+
+// The directions of a walker. The first four are its sides too. The next four go across a corner. Then come those
+// that depend on the walker, and last are the quarters of a turn
+#define REDDO2D_WAY_DOWN 0u
+#define REDDO2D_WAY_LEFT 1u
+#define REDDO2D_WAY_RIGHT 2u
+#define REDDO2D_WAY_UP 3u
+#define REDDO2D_FACINGS 4u
+#define REDDO2D_WAY_FORWARD 8u
+#define REDDO2D_WAY_BACKWARD 9u
+#define REDDO2D_WAY_RANDOM 10u
+#define REDDO2D_WAY_TOWARD 11u
+#define REDDO2D_WAY_AWAY 12u
+#define REDDO2D_WAY_RIGHT_90 13u
+#define REDDO2D_WAY_LEFT_90 14u
+#define REDDO2D_WAY_EITHER_90 15u
 // the most pixels of a side of a view, for the statement `view` and for a rule
 #define REDDO2D_VIEW_MOST 4096
 
 // whether the verb `verb` is an action of the game, which names no instance
 #define REDDO2D_VERB_OF_GAME(verb_)                                                                                    \
     (((verb_) >= REDDO2D_VERB_INSTANCE_CREATE) && ((verb_) != REDDO2D_VERB_MULTIPLY) &&                                \
-     ((verb_) != REDDO2D_VERB_PARENT_SET))
+     ((verb_) != REDDO2D_VERB_PARENT_SET) && !REDDO2D_VERB_OF_WALK(verb_))
 
 // Where the value of an action or a condition comes from. It is a number of its line, or a variable of `self` or of
 // `other`. It is also a variable of the first instance of an object, in the order of the rows of the world

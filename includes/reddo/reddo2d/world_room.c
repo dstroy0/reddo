@@ -126,6 +126,7 @@ void world_room_entered(Reddo2dWorld *world, unsigned int room)
     world->room_width = (embed_i32)form.width;
     world->room_height = (embed_i32)form.height;
     room_layers_begun(world, map);
+    world_walk_flags(world, map);
     for (unsigned int rule = 0u; rule < game->count.rules; rule += 1u)
     {
         world->rule_flag[rule] =

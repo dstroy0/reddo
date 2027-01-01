@@ -16,6 +16,9 @@ object player sprite_index robot.robot.idle solid true gravity 0.4
 ```
 
 An object with `solid true` stops at each tile with the flag `solid`. `examples/tutorial/room.tmx` is such a room.
+A character that [walks from cell to cell](walks.md) also stops at one closed side of a tile, with the flags `no_down`,
+`no_left`, `no_right` and `no_up`.
+
 The JSON files of Tiled work too, and so do those of its early versions, which keep the properties apart from the tiles.
 
 A solid tile can also be slippery or springy for a [ragdoll](physics.md#ragdolls). Give the tile the number

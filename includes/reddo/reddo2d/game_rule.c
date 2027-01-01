@@ -22,7 +22,7 @@ static const char s_links_end[] = " \t\r(";
 #define GAME_LAYER_VERBS 4u
 
 // The rows of the verbs, in the order of their bytes, which the check of the rows holds
-#define GAME_VERBS 30u
+#define GAME_VERBS 33u
 static const Reddo2dVerbRow s_verbs[GAME_VERBS] = {{"*.above", REDDO2D_VERB_ABOVE},
                                                    {"*.add", REDDO2D_VERB_ADD},
                                                    {"*.below", REDDO2D_VERB_BELOW},
@@ -40,14 +40,17 @@ static const Reddo2dVerbRow s_verbs[GAME_VERBS] = {{"*.above", REDDO2D_VERB_ABOV
                                                    {"game.end", REDDO2D_VERB_GAME_END},
                                                    {"input_number", REDDO2D_VERB_INPUT_NUMBER},
                                                    {"instance.create", REDDO2D_VERB_INSTANCE_CREATE},
+                                                   {"jump", REDDO2D_VERB_JUMP},
                                                    {"layer.*.hspeed.add", GAME_VERB_LAYER},
                                                    {"layer.*.hspeed.set", GAME_VERB_LAYER + 1u},
                                                    {"layer.*.vspeed.add", GAME_VERB_LAYER + 2u},
                                                    {"layer.*.vspeed.set", GAME_VERB_LAYER + 3u},
+                                                   {"move", REDDO2D_VERB_MOVE},
                                                    {"parent.set", REDDO2D_VERB_PARENT_SET},
                                                    {"physics_apply_impulse", REDDO2D_VERB_PHYSICS_APPLY_IMPULSE},
                                                    {"room.goto", REDDO2D_VERB_ROOM_GOTO},
                                                    {"skeleton_bone_state_set", REDDO2D_VERB_SKELETON_BONE_STATE_SET},
+                                                   {"turn", REDDO2D_VERB_TURN},
                                                    {"view.follow", REDDO2D_VERB_VIEW_FOLLOW},
                                                    {"view.set", REDDO2D_VERB_VIEW_SET},
                                                    {"view.size.add", REDDO2D_VERB_VIEW_SIZE_ADD},
@@ -87,7 +90,14 @@ static const char *const s_kept[] = {"x",
                                      "local_angle",
                                      "active_self",
                                      "tone",
-                                     "z"};
+                                     "z",
+                                     "facing",
+                                     "move_speed",
+                                     "moving",
+                                     "direction_fix",
+                                     "walk_animation",
+                                     "step_animation",
+                                     "solid"};
 static const StatementWords s_kept_words = {s_kept, (unsigned int)(EMBED_SIZEOF(s_kept) / EMBED_SIZEOF(s_kept[0]))};
 _Static_assert((EMBED_SIZEOF(s_kept) / EMBED_SIZEOF(s_kept[0])) <= REDDO2D_VARIABLE_ALARM,
                "the codes of the variables that the world keeps must stay below the codes of the alarms");
@@ -300,7 +310,8 @@ static unsigned int game_variable_units(unsigned int variable)
 {
     const int place = (variable <= REDDO2D_VARIABLE_SPEED) || (variable == REDDO2D_VARIABLE_GRAVITY) ||
                       (variable == REDDO2D_VARIABLE_FRICTION) || (variable == REDDO2D_VARIABLE_LOCAL_X) ||
-                      (variable == REDDO2D_VARIABLE_LOCAL_Y) || (variable == REDDO2D_VARIABLE_Z);
+                      (variable == REDDO2D_VARIABLE_LOCAL_Y) || (variable == REDDO2D_VARIABLE_Z) ||
+                      (variable == REDDO2D_VARIABLE_MOVE_SPEED);
     const int turn = (variable == REDDO2D_VARIABLE_DIRECTION) || (variable == REDDO2D_VARIABLE_GRAVITY_DIRECTION) ||
                      (variable == REDDO2D_VARIABLE_IMAGE_ANGLE) || (variable == REDDO2D_VARIABLE_LOCAL_ANGLE);
     const int time = (variable >= REDDO2D_VARIABLE_ALARM) && (variable < REDDO2D_VARIABLE_OWN);
@@ -325,6 +336,13 @@ unsigned int game_variable_found(const Reddo2dGame *game, unsigned int object, c
         }
     }
     return REDDO2D_NAME_UNKNOWN;
+}
+
+// whether the variable `variable` is a truth, whose value can be a word
+static int game_variable_true(unsigned int variable)
+{
+    return (variable == REDDO2D_VARIABLE_VISIBLE) || (variable == REDDO2D_VARIABLE_ACTIVE) ||
+           ((variable >= REDDO2D_VARIABLE_MOVING) && (variable <= REDDO2D_VARIABLE_SOLID));
 }
 
 // The value of a verb of a variable. It is one number in the units of the variable, or a variable of a source. It is a
@@ -363,10 +381,10 @@ static unsigned int game_value_read(const Reddo2dGame *game, const Reddo2dRule *
         return REDDO2D_UNKNOWN;
     }
     double number = 0.0;
-    unsigned int answer =
-        ((action->variable == REDDO2D_VARIABLE_VISIBLE) || (action->variable == REDDO2D_VARIABLE_ACTIVE))
-            ? statement_truth(game_word(chain->argument[0]), &number)
-            : REDDO2D_NUMBER;
+    unsigned int answer = game_variable_true(action->variable) ? statement_truth(game_word(chain->argument[0]), &number)
+                          : (action->variable == REDDO2D_VARIABLE_FACING)
+                              ? game_facing_read(game_word(chain->argument[0]), &number)
+                              : REDDO2D_NUMBER;
     answer = (answer == REDDO2D_READ) ? answer
                                       : EMBED_CALL(reddo2d_chain.number, Reddo2dChainCfg, .chain_read = chain,
                                                    .argument = 0u, .low = (units == GAME_UNITS_TIME) ? 0.0 : -32768.0,
@@ -492,6 +510,10 @@ static unsigned int game_action_read(const Reddo2dGame *game, Reddo2dRule *rule,
     if (action->verb == REDDO2D_VERB_DESTROY)
     {
         return (chain.arguments == 0u) ? REDDO2D_READ : REDDO2D_WORD_COUNT;
+    }
+    if (REDDO2D_VERB_OF_WALK(action->verb))
+    {
+        return game_walk_read(game, &chain, action);
     }
     if (action->verb == REDDO2D_VERB_PARENT_SET)
     {

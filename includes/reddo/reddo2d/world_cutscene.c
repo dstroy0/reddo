@@ -114,9 +114,18 @@ static void cutscene_acted(Reddo2dWorld *world, Reddo2dCutsceneRun *run, unsigne
 {
     const Reddo2dAction *const action = &world->game->rules[rule].action;
     const int calls = action->verb == REDDO2D_VERB_CUTSCENE_CALL;
+    const int walks = (action->verb == REDDO2D_VERB_MOVE) || (action->verb == REDDO2D_VERB_JUMP);
+    if (walks && world_rule_walks(world, rule, self))
+    {
+        // a walker ends the order that it has before it takes this one
+        run->place[run->depth - 1u].step -= 1u;
+        run->wait = REDDO2D_FIXED(1);
+        return;
+    }
     if (!calls && (action->verb != REDDO2D_VERB_WAIT))
     {
         world_rule_run(world, rule, self);
+        run->walk = walks ? (rule + 1u) : 0u;
         return;
     }
     if (!world_rule_held(world, rule, self))
@@ -204,9 +213,14 @@ static void cutscene_run(Reddo2dWorld *world, Reddo2dCutsceneRun *run)
     {
         return;
     }
+    if ((run->walk != 0u) && world_rule_walks(world, run->walk - 1u, self))
+    {
+        return;
+    }
+    run->walk = 0u;
     run->wait -= REDDO2D_FIXED(1);
-    for (unsigned int taken = 0u;
-         (run->depth != 0u) && (run->wait <= 0) && (run->dialog != REDDO2D_RUN_WAITS) && (taken < CUTSCENE_BUDGET);
+    for (unsigned int taken = 0u; (run->depth != 0u) && (run->wait <= 0) && (run->dialog != REDDO2D_RUN_WAITS) &&
+                                  (run->walk == 0u) && (taken < CUTSCENE_BUDGET);
          taken += 1u)
     {
         run->wait = 0;

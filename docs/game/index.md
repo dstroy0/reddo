@@ -12,6 +12,8 @@ sounds, and a font. No program code is necessary.
 | The things in the room | `instance`, or the objects of a map | [objects and instances](objects.md) |
 | What happens | the lines of events | [events and actions](events.md) |
 | The rooms | `map`, `tilemap` | [maps](maps.md) |
+| The stories and the tutorials | `cutscene` | [cutscenes](cutscenes.md) |
+| The characters on a grid | `move`, `turn`, `jump` | [walks from cell to cell](walks.md) |
 | The light | `light`, `blend_style` | [lights](lights.md) |
 | The sounds | `sound` | [sounds](sounds.md) |
 | The texts | `font`, `draw_gui` | [texts and bars](texts.md) |
@@ -28,9 +30,10 @@ The game goes by steps, 60 in a second at the start. In each step:
 1. The game takes the keys and the pads.
 2. The alarms count down.
 3. The events run, in the order of the file.
-4. The instances move by their speeds, and the solid tiles stop them.
-5. The ragdolls move, and the instances with a `pushbox` push each other.
-6. The view follows its instance.
+4. The cutscenes go on, and then the walks from cell to cell.
+5. The instances move by their speeds, and the solid tiles stop them.
+6. The ragdolls move, and the instances with a `pushbox` push each other.
+7. The view follows its instance.
 
 The window draws as often as the monitor shows a picture. Between two steps it shows the places between them, and thus the
 motion is smooth at each `speed`.

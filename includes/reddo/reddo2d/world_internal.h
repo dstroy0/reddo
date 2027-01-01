@@ -31,7 +31,8 @@ EMBED_INLINE embed_i32 world_kept(embed_i64 value)
     return reddo2d_transform_kept(value);
 }
 
-// Whether the solid tiles of the room stop the row, whose mask has the box `box`. A mask with no area stops at none
+// Whether the solid tiles of the room stop the row, whose mask has the box `box`. A mask with no area stops
+// at none
 EMBED_INLINE int world_stopped(const Reddo2dWorld *world, unsigned int row, const PhysicsBox *box)
 {
     return (world->tiles != EMBED_NULL) && ((world->flags[row] & REDDO2D_SOLID) != 0u) && (box->right > box->left) &&
@@ -98,6 +99,34 @@ void world_active_followed(Reddo2dWorld *world, unsigned int row);
 void world_gone(Reddo2dWorld *world, unsigned int row);
 // The rows that went taken out of the tables, with the order of the rows kept (world.c)
 void world_compacted(Reddo2dWorld *world);
+// the place of the sprite of the terminated `name` among the sprites, REDDO2D_NONE where none has it (world.c)
+unsigned int world_sprite_found(const Reddo2dWorld *world, const char *name);
+// The first active row of `world` whose object is `object` or descends from it, REDDO2D_NONE where none (world_rule.c)
+unsigned int world_first(const Reddo2dWorld *world, unsigned int object);
+// Whether an instance that the action of the rule `rule` walks with the row `self` still follows an order
+// (world_rule.c)
+int world_rule_walks(const Reddo2dWorld *world, unsigned int rule, unsigned int self);
+// The walk of the new row `row`, which has no side and no order (world_walk.c)
+void world_walk_made(Reddo2dWorld *world, unsigned int row);
+// The sprite `sprite` for the side of the row `row`: that of the same name with the end of the side. A sprite with
+// no such end, and a row with no side, keep the sprite (world_walk.c)
+unsigned int world_walk_sprite(const Reddo2dWorld *world, unsigned int row, unsigned int sprite);
+// the row `row` turned to the side `facing`, where it does not keep its side (world_walk.c)
+void world_walk_faced(Reddo2dWorld *world, unsigned int row, unsigned int facing);
+// Whether a walk brings the row `row` to its place, or brought it there. Its cells then stop it, and not its mask,
+// which can be larger than a cell (world_walk.c)
+int world_walk_placed(const Reddo2dWorld *world, unsigned int row);
+// whether the row `row` still follows an order (world_walk.c)
+int world_walk_busy(const Reddo2dWorld *world, unsigned int row);
+// The order `action` given to the row `row`. A walker with an order takes no other one, and it can turn
+// (world_walk.c)
+void world_walk_ordered(Reddo2dWorld *world, unsigned int row, const Reddo2dAction *action);
+// the first `count` rows taken one step on along their orders (world_walk.c)
+void world_walks_stepped(Reddo2dWorld *world, unsigned int count);
+// whether the frames of the row `row` stand still, as it is a walker that stands (world_walk.c)
+int world_walk_still(const Reddo2dWorld *world, unsigned int row);
+// the flags of `map` that close a side of a cell (world_walk.c)
+void world_walk_flags(Reddo2dWorld *world, const Reddo2dMap *map);
 // The value of the action or the condition `action` into `value`, from its source for the rows `self` and `other`. A
 // number is its first value, or its wide one for a global variable. The value is in 47.16. The answer is 1, or 0 where
 // the source names no instance (world_rule.c)

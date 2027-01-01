@@ -88,8 +88,7 @@ static void world_deep_columns(Reddo2dWorld *world, embed_u32 **columns)
     columns[2] = (embed_u32 *)world->zpassed;
 }
 
-// the place of the sprite of the terminated `name` among the sprites, REDDO2D_NONE where none has it
-static unsigned int world_sprite_found(const Reddo2dWorld *world, const char *name)
+unsigned int world_sprite_found(const Reddo2dWorld *world, const char *name)
 {
     unsigned int low = 0u;
     unsigned int high = (name[0] == '\0') ? 0u : world->sprites_count;
@@ -282,6 +281,7 @@ unsigned int world_made(Reddo2dWorld *world, unsigned int object, embed_i32 x, e
     world->inverse_mass[row] = 0;
     world->inverse_inertia[row] = 0;
     world->ragdoll[row] = world_ragdoll_taken(world, object);
+    world_walk_made(world, row);
     for (unsigned int alarm = 0u; alarm < REDDO2D_ALARMS; alarm += 1u)
     {
         world->alarm[alarm][row] = -1;
@@ -373,6 +373,11 @@ void world_compacted(Reddo2dWorld *world)
     for (unsigned int column = 0u; column < WORLD_DEEP_COLUMNS; column += 1u)
     {
         (void)world_column_kept(deep[column], flags, world->count);
+    }
+    for (unsigned int value = 0u; value < REDDO2D_WALK_VALUES; value += 1u)
+    {
+        // an explicit cast reads the rows as words, as world_columns reads them
+        (void)world_column_kept((embed_u32 *)world->walk[value], flags, world->count);
     }
     world_tree_compacted(world);
     // the placements are of an editor alone, and thus the digest and world_columns do not have them
@@ -517,6 +522,12 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
     world->turns = 0u;
     world->deep = 0u;
     world->nested = 0u;
+    world->walks = 0u;
+    world->random = 2463534242u;
+    for (unsigned int side = 0u; side < REDDO2D_FACINGS; side += 1u)
+    {
+        world->walk_flag[side] = REDDO2D_NONE;
+    }
     for (unsigned int object = 0u; object < game->count.objects; object += 1u)
     {
         world->turns |= (game->objects[object].value[REDDO2D_OBJECT_IMAGE_ANGLE] != 0) ? 1u : 0u;
@@ -534,7 +545,9 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
             (action->variable == REDDO2D_VARIABLE_IMAGE_ANGLE) || (action->variable == REDDO2D_VARIABLE_LOCAL_ANGLE);
         const int made = (action->verb == REDDO2D_VERB_INSTANCE_CREATE) && (action->place == REDDO2D_PLACE_CHILD);
         world->turns |= turned ? 1u : 0u;
-        world->deep |= (action->variable == REDDO2D_VARIABLE_Z) ? 1u : 0u;
+        world->deep |= ((action->variable == REDDO2D_VARIABLE_Z) || (action->verb == REDDO2D_VERB_JUMP)) ? 1u : 0u;
+        const int walks = REDDO2D_VERB_OF_WALK(action->verb) || REDDO2D_VARIABLE_OF_WALK(action->variable);
+        world->walks |= walks ? 1u : 0u;
         world->nested |= (made || (action->verb == REDDO2D_VERB_PARENT_SET)) ? 1u : 0u;
         const int sprite =
             (action->variable == REDDO2D_VARIABLE_SPRITE_INDEX) || (action->variable == REDDO2D_VARIABLE_MASK_INDEX);
@@ -658,6 +671,11 @@ void reddo2d_world_digest(const Reddo2dWorldCfg *args)
     {
         blake3_taken(&hash, deep[column], (unsigned long long)world->count * EMBED_SIZEOF(embed_u32));
     }
+    for (unsigned int value = 0u; (world->walks != 0u) && (value < REDDO2D_WALK_VALUES); value += 1u)
+    {
+        blake3_taken(&hash, world->walk[value], (unsigned long long)world->count * EMBED_SIZEOF(embed_i32));
+    }
+    blake3_taken(&hash, &world->random, (world->walks != 0u) ? EMBED_SIZEOF(world->random) : 0u);
     // a game with no cutscene and one with no global variable give no byte here
     blake3_taken(&hash, world->cutscene, (unsigned long long)world->cutscenes * EMBED_SIZEOF(world->cutscene[0]));
     blake3_taken(&hash, &world->dialog, (world->cutscenes != 0u) ? EMBED_SIZEOF(world->dialog) : 0u);

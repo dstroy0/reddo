@@ -118,4 +118,9 @@ collision.player.fire cutscene.start(hurt)
 A start does nothing where the same cutscene still runs for the same instance. Thus the fire starts `hurt` once, and not
 in each step that the player stands in it.
 
+## Move a character
+
+`guard.move(left 3)` goes three cells of the map, and the cutscene waits for it. [Characters that walk from cell to
+cell](walks.md) has routes, turns and jumps.
+
 [Cutscenes of a game](../reference/game_cutscenes.md) has each step and each rule.

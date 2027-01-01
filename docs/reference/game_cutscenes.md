@@ -136,6 +136,7 @@ closes with the run.
 | `cutscene.call(<name>)` | in a cutscene | runs the other cutscene to its end, and then goes on |
 | `cutscene.stop(<name>)` | in a rule or a cutscene | ends each run that began with the cutscene |
 | `input_number(global.<name> <digits>)` | in a cutscene | asks the player for a number |
+| `<who>.move(...)`, `<who>.jump(...)` | in a rule or a cutscene | a [walk from cell to cell](game_walks.md), and a cutscene waits for its end |
 
 The value of a `wait` can be a variable, as in `wait(global.pause)`. A wait of 0 or less holds nothing.
 

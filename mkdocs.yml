@@ -119,6 +119,7 @@ nav:
       - Objects and instances: game/objects.md
       - Events and actions: game/events.md
       - Cutscenes and tutorials: game/cutscenes.md
+      - Characters that walk from cell to cell: game/walks.md
       - Animations from moving images: game/moving_images.md
       - Maps: game/maps.md
       - The camera: game/camera.md
@@ -184,6 +185,7 @@ nav:
       - Objects of a game: reference/game_objects.md
       - Events and actions of a game: reference/game_events.md
       - Cutscenes of a game: reference/game_cutscenes.md
+      - Walks from cell to cell: reference/game_walks.md
       - Lights of a game: reference/game_lights.md
       - Ragdolls of a game: reference/game_ragdolls.md
       - The command line: reference/command_line.md
