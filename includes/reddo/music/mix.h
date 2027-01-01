@@ -18,6 +18,9 @@
 #define MIX_FEEDS 2048u
 #define MIX_BLOCK 512u
 #define MIX_SIDES 2u
+// The sides that the work of a channel gets: those of its sound, and from MIX_KEY on those of its key
+#define MIX_KEY 2u
+#define MIX_INPUTS 4u
 // the channel whose sound is that of the mix
 #define MIX_MASTER 0u
 
@@ -37,8 +40,11 @@
 #define MIX_NO_CELL 3u
 
 // The work of a channel on the `count` frames of its two sides. They have the sum of its feeds, and a source adds its
-// own sound to them. The answer is 0 where the frames came in silent and go out silent
-typedef int (*MixWork)(void *context, embed_i64 *const side[MIX_SIDES], embed_u32 count, int sounds);
+// own sound to them. The answer is 0 where the frames came in silent and go out silent.
+//
+// The two sides from MIX_KEY on have the sum of the feeds into the key. With no such feed, they are those of the sound
+// itself. The work reads them alone
+typedef int (*MixWork)(void *context, embed_i64 *const side[MIX_INPUTS], embed_u32 count, int sounds);
 
 // A channel: its work, or EMBED_NULL for none, and the frames by which that work answers late. A level of 1200 *
 // SYNTH_CENT is 6.02 dB. The pan takes the far side away and leaves the near one as it is. `turned` is 1 for a sound
@@ -58,23 +64,28 @@ typedef struct
     embed_u32 turned;
 } MixChannel;
 
-// A feed from a channel into another one at a level. `before` is 1 for a feed from before the fader and the pan
+// A feed from a channel into another one at a level. `before` is 1 for a feed from before the fader and the pan. `key`
+// is 1 for a feed into the key of the other channel, which the work there listens to. A key has no part in a solo, and
+// it plays for each channel that a solo leaves on
 typedef struct
 {
     embed_u32 from;
     embed_u32 to;
     embed_i32 level;
     embed_u32 before;
+    embed_u32 key;
 } MixFeed;
 
 // What the mixer keeps of a channel. `line` has its last frames before and after the fader, for the feeds that wait.
-// `mask` is the frames of a line less one. `gain` is where the last call ended. `quiet` counts the silent frames up to
-// now. `feeds` is the place of its first feed in the order of the mix, and `rank` is above that of each channel before
-// it
+// `mask` is the frames of a line less one. `keyed` is 1 where a feed goes into its key.
+//
+// `gain` is where the last call ended. `quiet` counts the silent frames up to now. `feeds` is the place of its first
+// feed in the order of the mix, and `rank` is above that of each channel before it
 typedef struct
 {
     embed_i64 *line[2][MIX_SIDES];
     embed_u32 mask;
+    embed_u32 keyed;
     embed_u32 rank;
     embed_u32 feeds;
     embed_u32 feed_count;

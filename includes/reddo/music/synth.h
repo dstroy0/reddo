@@ -118,6 +118,8 @@ int synth_sounds(const Synth *synth);
 // 2^(cents / 1200) with SYNTH_ONE_BITS after the point, for `cents` in 1/SYNTH_CENT of a cent. It is 0 far below, and
 // it stays at 2^14 above
 embed_i64 synth_ratio(embed_i64 cents);
+// The way back from synth_ratio: the cents of `value` above 1, in 1/SYNTH_CENT of a cent. It is 0 for 0 too
+embed_i32 synth_level(embed_u64 value);
 // the sine of the angle `angle`, a whole turn in 32 bits, in 1/32768
 embed_i32 synth_sine(embed_u32 angle);
 // the cutoff `hertz` as cents above 16 Hz

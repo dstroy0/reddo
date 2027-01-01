@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // track.h: what a channel of a project plays, as the work of a channel of the mixer (mix.h). An instrument plays a MIDI
 // file through a module of its own (synth.h). An audio track plays a recording from a frame of the song on. An effect
-// is the reverb or the chorus of a module, and it gives its own sound alone.
+// is the reverb or the chorus of a module, and it gives its own sound alone. A compressor takes what comes in down.
 //
 // Each of them gives the same samples for calls of each length. The module looks at its controllers between two of its
 // blocks. Thus an instrument makes whole blocks ahead and keeps the rest for the next call (track.c)
 #ifndef REDDO_TRACK_H
 #define REDDO_TRACK_H
 #include "../audio/midi_device.h"
+#include "dynamics.h"
 #include "midi.h"
+#include "mix.h"
 #include "synth.h"
 
 // The answers of the read of a project and of its tracks, which go on from those of a file (music_files.h). A song that
@@ -33,6 +35,7 @@
 #define TRACK_REVERB 3u
 #define TRACK_CHORUS 4u
 #define TRACK_GROUP 5u
+#define TRACK_COMPRESSOR 6u
 #define TRACK_EACH_CHANNEL 0xffffffffu
 
 // A track, and the next frame `at` that it plays. An instrument has its song with the text of it, the next event, and
@@ -40,7 +43,8 @@
 // yet. `other_port` counts the events of a port past the first. `live` is 1 for an instrument with no song, whose
 // messages come from a MIDI port.
 //
-// An audio track has its recording, which starts at the frame `start`. An effect has a module, whose voices do not play
+// An audio track has its recording, which starts at the frame `start`. An effect has a module, whose voices do not
+// play. A compressor has its settings and its gain
 typedef struct
 {
     embed_u32 kind;
@@ -57,6 +61,7 @@ typedef struct
     embed_u32 piece_count;
     ToneSample sample;
     embed_u64 start;
+    Compressor compressor;
 } MusicTrack;
 
 // the song at `path` into `track`, with its times in frames and with no module. The answer is a PROJECT_*
@@ -74,7 +79,7 @@ embed_u32 track_audio(MusicTrack *track, const char *path, embed_u64 start);
 // the effect `kind`, TRACK_REVERB or TRACK_CHORUS, with the setting `macro` of the manual, from 0 to 7
 embed_u32 track_effect(MusicTrack *track, embed_u32 kind, embed_u32 macro);
 // the work of the track `context`, as a MixWork
-int track_played(void *context, embed_i64 *const side[SYNTH_SIDES], embed_u32 count, int sounds);
+int track_played(void *context, embed_i64 *const side[MIX_INPUTS], embed_u32 count, int sounds);
 // the frame of the song after the last one of `track`, with no sound that goes on after its last event
 embed_u64 track_end(const MusicTrack *track);
 // the cells of `track` given back

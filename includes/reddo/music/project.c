@@ -17,21 +17,29 @@
 #define PROJECT_WORD_REVERB 4u
 #define PROJECT_WORD_CHORUS 5u
 #define PROJECT_WORD_LIVE 6u
-#define PROJECT_WORD_GROUP 7u
-#define PROJECT_WORD_LEVEL 8u
-#define PROJECT_WORD_PAN 9u
-#define PROJECT_WORD_MUTE 10u
-#define PROJECT_WORD_SOLO 11u
-#define PROJECT_WORD_PHASE 12u
-#define PROJECT_WORD_OUT 13u
-#define PROJECT_WORD_SEND 14u
-#define PROJECT_WORD_PRE 15u
-#define PROJECT_WORD_NOTE 16u
+#define PROJECT_WORD_COMPRESSOR 7u
+#define PROJECT_WORD_GROUP 8u
+#define PROJECT_WORD_LEVEL 9u
+#define PROJECT_WORD_PAN 10u
+#define PROJECT_WORD_MUTE 11u
+#define PROJECT_WORD_SOLO 12u
+#define PROJECT_WORD_PHASE 13u
+#define PROJECT_WORD_OUT 14u
+#define PROJECT_WORD_SEND 15u
+#define PROJECT_WORD_KEY 16u
+#define PROJECT_WORD_PRE 17u
+#define PROJECT_WORD_NOTE 18u
 
 // the least and the most level, in 1/100 dB, and the last second that a recording can start at
 #define LEVEL_LEAST (-14400)
 #define LEVEL_MOST 1200
 #define START_MOST 86400.0
+// The most ratio of a compressor, in 1/100. Then the least and the most time of its gain, in 1/100 ms, and the units of
+// a second
+#define RATIO_MOST 10000
+#define TIME_LEAST 1
+#define TIME_MOST 500000
+#define TIME_SECOND 100000u
 
 // a read of the text of a project. `sets` is 1 in the second read
 typedef struct
@@ -203,6 +211,44 @@ static embed_u32 effect_read(ProjectRead *read, embed_u32 channel, embed_u32 kin
     return (track == EMBED_NULL) ? PROJECT_NO_CELL : track_effect(track, kind, macro);
 }
 
+// a level in dB as the cents of the mixer
+static int level_read(StatementWord word, embed_i32 *level)
+{
+    embed_i32 number = 0;
+    const int whole = music_number(word, LEVEL_LEAST, LEVEL_MOST, 100, &number);
+    // the bounds keep the product inside 64 bits and the cents inside 32
+    *level = (embed_i32)((embed_i64)number * SYNTH_CENTIBEL_CENTS / 1000);
+    return whole;
+}
+
+// The line `compressor CHANNEL THRESHOLD RATIO ATTACK RELEASE`, whose channel is free. The level is in dB and the times
+// are in milliseconds
+static embed_u32 compressor_read(ProjectRead *read, embed_u32 channel, const StatementWord *words, embed_u32 count)
+{
+    Compressor compressor = {0};
+    embed_i32 ratio = 0;
+    embed_i32 attack = 0;
+    embed_i32 release = 0;
+    if ((count != 6u) || !level_read(words[2], &compressor.threshold) ||
+        !music_number(words[3], DYNAMICS_RATIO_ONE, RATIO_MOST, 100, &ratio) ||
+        !music_number(words[4], TIME_LEAST, TIME_MOST, 100, &attack) ||
+        !music_number(words[5], TIME_LEAST, TIME_MOST, 100, &release))
+    {
+        return PROJECT_LINE;
+    }
+    // the three numbers are above 0, and 5 seconds are far below 2^32 in the product
+    compressor.ratio = (embed_u32)ratio;
+    compressor.attack = (embed_u32)((embed_u64)attack * SYNTH_RATE / TIME_SECOND);
+    compressor.release = (embed_u32)((embed_u64)release * SYNTH_RATE / TIME_SECOND);
+    MusicTrack *const track = channel_made(read->project, channel, TRACK_COMPRESSOR);
+    if (track == EMBED_NULL)
+    {
+        return PROJECT_NO_CELL;
+    }
+    track->compressor = compressor;
+    return PROJECT_READ;
+}
+
 // a line that makes a sound set or a channel
 static embed_u32 line_made(ProjectRead *read, embed_u32 code, const StatementWord *words, embed_u32 count)
 {
@@ -227,6 +273,8 @@ static embed_u32 line_made(ProjectRead *read, embed_u32 code, const StatementWor
         return effect_read(read, channel, TRACK_REVERB, words, count);
     case PROJECT_WORD_CHORUS:
         return effect_read(read, channel, TRACK_CHORUS, words, count);
+    case PROJECT_WORD_COMPRESSOR:
+        return compressor_read(read, channel, words, count);
     default:
         if (count != 2u)
         {
@@ -236,26 +284,19 @@ static embed_u32 line_made(ProjectRead *read, embed_u32 code, const StatementWor
     }
 }
 
-// a level in dB as the cents of the mixer
-static int level_read(StatementWord word, embed_i32 *level)
-{
-    embed_i32 number = 0;
-    const int whole = music_number(word, LEVEL_LEAST, LEVEL_MOST, 100, &number);
-    // the bounds keep the product inside 64 bits and the cents inside 32
-    *level = (embed_i32)((embed_i64)number * SYNTH_CENTIBEL_CENTS / 1000);
-    return whole;
-}
-
-// the line `send CHANNEL CHANNEL dB [pre]`
-static int send_read(const ProjectRead *read, embed_u32 from, const StatementWord *words, embed_u32 count)
+// The line `send CHANNEL CHANNEL dB [pre]`, or `key` with the same words, where `key` is 1. The key goes to a
+// compressor
+static int send_read(const ProjectRead *read, embed_u32 from, embed_u32 key, const StatementWord *words,
+                     embed_u32 count)
 {
     Mix *const mix = &read->project->mix;
     embed_u32 code = PROJECT_WORD_PRE;
-    MixFeed feed = {.from = from, .before = (count == 5u) ? 1u : 0u};
+    MixFeed feed = {.from = from, .before = (count == 5u) ? 1u : 0u, .key = key};
     const int whole = ((count == 4u) || (count == 5u)) && channel_read(read, words[2], 0, &feed.to) &&
                       level_read(words[3], &feed.level) &&
                       ((count == 4u) || word_read(words[4], MUSIC_WORDS_PROJECT, &code)) &&
-                      (code == PROJECT_WORD_PRE) && (mix->feeds < MIX_FEEDS);
+                      (code == PROJECT_WORD_PRE) && (mix->feeds < MIX_FEEDS) &&
+                      ((key == 0u) || (read->project->kind[feed.to] == TRACK_COMPRESSOR));
     if (whole)
     {
         mix->feed[mix->feeds] = feed;
@@ -294,7 +335,9 @@ static int line_set(const ProjectRead *read, embed_u32 code, const StatementWord
         return (count == 3u) && (channel != MIX_MASTER) &&
                channel_read(read, words[2], 0, &mix->feed[read->project->out[channel]].to);
     case PROJECT_WORD_SEND:
-        return send_read(read, channel, words, count);
+        return send_read(read, channel, 0u, words, count);
+    case PROJECT_WORD_KEY:
+        return send_read(read, channel, 1u, words, count);
     default:
         return 0;
     }

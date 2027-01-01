@@ -198,6 +198,20 @@ static void live_checked(void)
     check_that(right && (loud != 0), "a live instrument gives the samples of a song with the same messages");
 }
 
+// a compressor whose key is silent changes nothing, and a loud key takes the sound down
+static void compressor_checked(void)
+{
+    const int plain = (project_text("project 1\naudio 1 noise.wav\n") == PROJECT_READ) && played(s_again, 0u);
+    const int silent = (project_text("project 1\naudio 1 noise.wav\naudio 2 noise.wav\ncompressor 3 -40 10 1 100\n"
+                                     "out 1 3\nlevel 2 -144\nkey 2 3 0\n") == PROJECT_READ) &&
+                       played(s_out, 0u) && same();
+    check_that(plain && silent, "a compressor with a silent key leaves the sound bit for bit");
+    const embed_u32 whole = peak_of("project 1\naudio 1 noise.wav 0.1\n");
+    const embed_u32 down = peak_of("project 1\naudio 1 noise.wav 0.1\naudio 2 noise.wav\nlevel 2 -144\n"
+                                   "compressor 3 -40 10 1 5000\nout 1 3\nkey 2 3 0 pre\n");
+    check_that((down != 0u) && (down < (whole / 4u)), "a key from before its fader takes the other sound down");
+}
+
 static void instruments_checked(void)
 {
     char path[2][PATH_MAX_LEN];
@@ -247,6 +261,10 @@ static void refusals_checked(void)
         "send 1 0 0 post\n",
         "instrument 2 song.mid 2\n",
         "instrument 2 song.mid 1 17\n",
+        "compressor 2 -20 4 5\n",
+        "compressor 2 -20 0.5 5 100\n",
+        "compressor 2 -20 4 0 100\n",
+        "key 1 0 0\n",
         "live 2\n",
         "live 2 2\n",
         "live 2 1 17\n",
@@ -284,8 +302,9 @@ static void refusals_checked(void)
                    refused("project 1\nsounds 1 set.txt\ninstrument 1 set.txt 1\n", PROJECT_SONG, "set.txt", 0u),
                "a file that does not read has a refusal with its path");
     check_that(refused("project 1\ngroup 1\ngroup 2\nout 1 2\nsend 2 1 -6\n", PROJECT_CIRCLE, "project.txt", 0u) &&
-                   refused("noise\n", PROJECT_LINE, "project.txt", 1u),
-               "a circle has a refusal, and so has a text that is no project");
+                   refused("noise\n", PROJECT_LINE, "project.txt", 1u) &&
+                   refused("project 1\ngroup 1\ngroup 2\nkey 1 2 0\n", PROJECT_LINE, "project.txt", 4u),
+               "a circle has a refusal, and so have a text that is no project and a key to a group");
 }
 
 int program_main(int word_count, char **words)
@@ -300,6 +319,7 @@ int program_main(int word_count, char **words)
     plays_checked();
     instruments_checked();
     live_checked();
+    compressor_checked();
     refusals_checked();
     project_ended(&s_project);
     return check_ended();

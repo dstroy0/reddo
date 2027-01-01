@@ -87,16 +87,18 @@ code audio 3
 code reverb 4
 code chorus 5
 code live 6
-code group 7
-code level 8
-code pan 9
-code mute 10
-code solo 11
-code phase 12
-code out 13
-code send 14
-code pre 15
-code # 16
+code compressor 7
+code group 8
+code level 9
+code pan 10
+code mute 11
+code solo 12
+code phase 13
+code out 14
+code send 15
+code key 16
+code pre 17
+code # 18
 
 # the settings of the reverb and of the chorus of the module, in the order of its manual
 record words at reverb

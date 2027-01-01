@@ -98,11 +98,13 @@ static void order_put(Mix *mix)
     for (embed_u32 at = 0u; at < mix->channels; at += 1u)
     {
         mix->state[at].feeds = feeds;
+        mix->state[at].keyed = 0u;
         for (embed_u32 one = 0u; one < mix->feeds; one += 1u)
         {
             if (mix->feed[one].to == at)
             {
                 mix->feed_order[feeds] = one;
+                mix->state[at].keyed |= mix->feed[one].key;
                 feeds += 1u;
             }
         }
@@ -200,7 +202,8 @@ static void heard_put(Mix *mix)
         const MixState *const state = &mix->state[channel];
         for (embed_u32 one = 0u; one < state->feed_count; one += 1u)
         {
-            after[channel] |= after[mix->feed[mix->feed_order[state->feeds + one]].from];
+            const MixFeed *const feed = &mix->feed[mix->feed_order[state->feeds + one]];
+            after[channel] |= (feed->key == 0u) ? after[feed->from] : 0u;
         }
     }
     for (embed_u32 at = mix->channels; (solos != 0u) && (at != 0u); at -= 1u)
@@ -209,13 +212,15 @@ static void heard_put(Mix *mix)
         const MixState *const state = &mix->state[channel];
         for (embed_u32 one = 0u; one < state->feed_count; one += 1u)
         {
-            before[mix->feed[mix->feed_order[state->feeds + one]].from] |= before[channel];
+            const MixFeed *const feed = &mix->feed[mix->feed_order[state->feeds + one]];
+            before[feed->from] |= before[channel] | ((feed->key != 0u) ? after[channel] : 0u);
         }
     }
     for (embed_u32 at = 0u; at < mix->feeds; at += 1u)
     {
-        mix->feed_heard[at] =
-            ((solos == 0u) || ((after[mix->feed[at].from] | before[mix->feed[at].to]) != 0u)) ? 1u : 0u;
+        const MixFeed *const feed = &mix->feed[at];
+        const embed_u32 from = (feed->key == 0u) ? after[feed->from] : after[feed->to];
+        mix->feed_heard[at] = ((solos == 0u) || ((from | before[feed->to]) != 0u)) ? 1u : 0u;
     }
 }
 
@@ -334,7 +339,8 @@ static int channel_played(Mix *mix, embed_u32 channel)
 {
     const MixChannel *const at = &mix->channel[channel];
     MixState *const state = &mix->state[channel];
-    const embed_word bytes = (embed_word)MIX_SIDES * MIX_BLOCK * EMBED_SIZEOF(embed_i64);
+    const embed_u32 inputs = (state->keyed != 0u) ? MIX_INPUTS : MIX_SIDES;
+    const embed_word bytes = (embed_word)inputs * MIX_BLOCK * EMBED_SIZEOF(embed_i64);
     embed_i64(*const sum)[MIX_BLOCK] =
         (embed_i64(*)[MIX_BLOCK])g_platform_guard->temporary_buf_alloc(bytes, g_game_owner);
     if (sum == EMBED_NULL)
@@ -345,11 +351,15 @@ static int channel_played(Mix *mix, embed_u32 channel)
     int sounds = 0;
     for (embed_u32 one = 0u; one < state->feed_count; one += 1u)
     {
-        sounds = feed_added(mix, mix->feed_order[state->feeds + one], sum) || sounds;
+        const embed_u32 feed = mix->feed_order[state->feeds + one];
+        const int key = mix->feed[feed].key != 0u;
+        // the sound of a key is none of the channel
+        sounds = (feed_added(mix, feed, key ? (sum + MIX_KEY) : sum) && !key) || sounds;
     }
     if (at->work != EMBED_NULL)
     {
-        embed_i64 *const side[MIX_SIDES] = {sum[0], sum[1]};
+        const embed_u32 key = (state->keyed != 0u) ? MIX_KEY : 0u;
+        embed_i64 *const side[MIX_INPUTS] = {sum[0], sum[1], sum[key], sum[key + 1u]};
         sounds = at->work(at->context, side, mix->count, sounds) || sounds;
     }
     // a line that is silent in its whole length needs no more zeros

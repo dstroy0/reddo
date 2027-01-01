@@ -62,14 +62,29 @@ send 3 20 -9
 | `group CHANNEL` | a channel that plays what comes in |
 | `reverb CHANNEL TYPE` | `room1`, `room2`, `room3`, `hall1`, `hall2`, `plate`, `delay` or `panning-delay` |
 | `chorus CHANNEL TYPE` | `chorus1` to `chorus4`, `feedback-chorus`, `flanger`, `short-delay` or `short-delay-feedback` |
+| `compressor CHANNEL dB RATIO ATTACK RELEASE` | a channel that takes a loud sound down, from a level on. The times are in milliseconds |
 | `out CHANNEL CHANNEL` | where a channel goes. Without this line, it goes to the master |
 | `send CHANNEL CHANNEL dB [pre]` | a send after the fader, or before it with `pre` |
+| `key CHANNEL CHANNEL dB [pre]` | a send into the key of a compressor, which then listens to it and not to its own sound |
 | `level CHANNEL dB` | the fader, from -144 to 12 |
 | `pan CHANNEL PAN` | from -100, the left side, to 100 |
 | `mute CHANNEL`, `solo CHANNEL`, `phase CHANNEL` | the channel off, alone, or with its sign turned |
 
 The channels have the numbers 1 to 255, and the channel 0 is the master. A line that sets a channel can come before the
 line that makes it. A `sounds` line comes before its instruments. The channels can not go round in a circle.
+
+A compressor can make one sound give way to another one. Here the bass goes down at each beat of the drums, and it comes
+back in a quarter of a second:
+
+```
+compressor 30 -40 5 2 250
+out 1 30
+key 2 30 0
+```
+
+The ratio 5 leaves a fifth of what is above -40 dB. With no `key` line, the compressor listens to its own sound. In the
+time of the attack, the gain goes 63 percent of its way down. In the time of the release, it goes 63 percent of its way
+up.
 
 The mixer works in whole numbers, and the channels of a project share the processors. The same project gives the same
 bytes on each system, for each count of processors.

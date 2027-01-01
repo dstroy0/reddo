@@ -5,7 +5,6 @@
 #include "track.h"
 
 #include "memoria_operor/memoria_operor.h"
-#include "mix.h"
 
 // the bytes of a MIDI file at most
 #define SONG_MOST (256ULL << 20u)
@@ -245,7 +244,7 @@ static int effect_played(MusicTrack *track, embed_i64 *const side[SYNTH_SIDES], 
     return loud != 0;
 }
 
-int track_played(void *context, embed_i64 *const side[SYNTH_SIDES], embed_u32 count, int sounds)
+int track_played(void *context, embed_i64 *const side[MIX_INPUTS], embed_u32 count, int sounds)
 {
     MusicTrack *const track = (MusicTrack *)context;
     switch (track->kind)
@@ -257,6 +256,10 @@ int track_played(void *context, embed_i64 *const side[SYNTH_SIDES], embed_u32 co
     case TRACK_REVERB:
     case TRACK_CHORUS:
         return effect_played(track, side, count);
+    case TRACK_COMPRESSOR:
+        // the key moves the gain in a silence of the sound too
+        compressor_played(&track->compressor, side, side + MIX_KEY, count);
+        return sounds;
     default:
         return sounds;
     }

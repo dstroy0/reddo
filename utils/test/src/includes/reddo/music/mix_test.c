@@ -4,7 +4,10 @@
 // in the master, and nothing stays. Groups, sends and late work each have one.
 //
 // Then the levels, the pan, the solo and the mute each give a known answer. Last, random mixes give the same samples on
-// one thread and on many, and for calls of each length
+// one thread and on many, and for calls of each length.
+//
+// A key goes to the work of its channel and not into its sound. It waits for late work as each feed does, and it plays
+// for a channel with its solo on
 #include "../../../../../../includes/reddo/music/mix.h"
 #include "../../../../../../includes/reddo/music/synth.h"
 #include "../../../check/check.h"
@@ -232,6 +235,85 @@ static void delays_checked(void)
     check_that(starts && (peak(300u, 400u, 0u) != 0u), "the delay of the mix has that of the master");
 }
 
+// the key in place of the sound
+static int key_work(void *context, embed_i64 *const side[MIX_INPUTS], embed_u32 count, int sounds)
+{
+    (void)context;
+    (void)sounds;
+    for (embed_u32 at = 0u; at < count; at += 1u)
+    {
+        side[0][at] = side[MIX_KEY][at];
+        side[1][at] = side[MIX_KEY + 1u][at];
+    }
+    return 1;
+}
+
+static void key(embed_u32 from, embed_u32 to)
+{
+    feed(from, to, 0, 0u);
+    s_mix.feed[s_mix.feeds - 1u].key = 1u;
+}
+
+static void keys_checked(void)
+{
+    embed_u32 most = 0u;
+    // the channel 3 gives its key from the source 1, and not its sound from the source 2
+    begun(5u);
+    source(1u, 5u);
+    source(2u, 6u);
+    s_mix.channel[3].work = key_work;
+    s_mix.channel[1].level = MIX_SILENT;
+    feed(1u, 0u, 0, 0u);
+    feed(2u, 3u, 0, 0u);
+    feed(1u, 3u, 0, 1u);
+    s_mix.feed[s_mix.feeds - 1u].key = 1u;
+    feed(3u, 0u, 0, 0u);
+    source(4u, 5u);
+    s_mix.channel[4].turned = 1u;
+    feed(4u, 0u, 0, 0u);
+    check_that(ready_peak(&most) && (most == 0u), "a key comes to the work of its channel, apart from the sound");
+    // with no key, the work listens to the sound
+    begun(4u);
+    source(1u, 5u);
+    s_mix.channel[2].work = key_work;
+    feed(1u, 2u, 0, 0u);
+    feed(2u, 0u, 0, 0u);
+    source(3u, 5u);
+    s_mix.channel[3].turned = 1u;
+    feed(3u, 0u, 0, 0u);
+    check_that(ready_peak(&most) && (most == 0u), "a channel with no key listens to its sound");
+    // the sound comes 700 frames late, and the key waits for it
+    begun(6u);
+    source(1u, 5u);
+    late(2u, 700u);
+    s_mix.channel[3].work = key_work;
+    feed(1u, 2u, 0, 0u);
+    feed(2u, 3u, 0, 0u);
+    key(1u, 3u);
+    feed(3u, 0u, 0, 0u);
+    source(4u, 5u);
+    s_mix.channel[4].turned = 1u;
+    feed(4u, 0u, 0, 0u);
+    check_that(ready_peak(&most) && (most == 0u) && (s_mix.late == 700u), "a key waits for a sound that comes late");
+    // the solo of the sound leaves its key on, which comes through a group, and the source of the key does not play
+    begun(5u);
+    source(1u, 5u);
+    source(2u, 6u);
+    s_mix.channel[3].work = key_work;
+    s_mix.channel[2].soloed = 1u;
+    feed(1u, 4u, 0, 0u);
+    feed(4u, 0u, 0, 0u);
+    feed(2u, 3u, 0, 0u);
+    key(4u, 3u);
+    feed(3u, 0u, 0, 0u);
+    const int solo = ready_peak(&most);
+    const embed_u32 alone = most;
+    begun(2u);
+    source(1u, 5u);
+    feed(1u, 0u, 0, 0u);
+    check_that(solo && ready_peak(&most) && (most == alone) && (most != 0u), "a solo leaves the key of its sound on");
+}
+
 static void levels_checked(void)
 {
     embed_u32 whole = 0u;
@@ -408,6 +490,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     routes_checked();
     delays_checked();
+    keys_checked();
     levels_checked();
     switches_checked();
     random_checked();

@@ -5,12 +5,15 @@
 // note that loses its partial makes no click
 #include "synth.h"
 
+#include "clz/clz.h"
 #include "memoria_operor/memoria_operor.h"
 #include "synth_tables.h"
 
 // the least cents of a level that a gain of SYNTH_ONE_BITS has
 #define RATIO_LEAST (-28800 * SYNTH_CENT)
 #define RATIO_MOST (16800 * SYNTH_CENT)
+// the bits of a logarithm after its point, which are near a fiftieth of a cent
+#define LEVEL_BITS 16u
 
 embed_i64 synth_ratio(embed_i64 cents)
 {
@@ -32,6 +35,28 @@ embed_i64 synth_ratio(embed_i64 cents)
     // The least place is 24 octaves down. The octaves less the bits past SYNTH_ONE_BITS are the shift, either way
     const embed_u64 past = 24u + 30u - SYNTH_ONE_BITS;
     return (embed_i64)((octave < past) ? (ratio >> (past - octave)) : (ratio << (octave - past)));
+}
+
+embed_i32 synth_level(embed_u64 value)
+{
+    if (value == 0ULL)
+    {
+        return 0;
+    }
+    // the octave is the place of the first bit, which a number that is not 0 has
+    const embed_u32 octave = 63u - (embed_u32)EMBED_CALL(clz.lead, ClzCfg, .val = value);
+    embed_u64 part = (octave > 31u) ? (value >> (octave - 31u)) : (value << (31u - octave));
+    embed_u32 bits = octave;
+    // The part is from 1 up to 2, with 31 bits after the point. Each square gives the next bit of its logarithm
+    for (embed_u32 at = 0u; at < LEVEL_BITS; at += 1u)
+    {
+        part = (part * part) >> 31u;
+        const embed_u32 above = (embed_u32)(part >> 32u);
+        part >>= above;
+        bits = (bits << 1u) | above;
+    }
+    // 64 octaves of 1200 * SYNTH_CENT fit 31 bits
+    return (embed_i32)(((embed_u64)bits * 1200ULL * SYNTH_CENT) >> LEVEL_BITS);
 }
 
 embed_i32 synth_sine(embed_u32 angle)
