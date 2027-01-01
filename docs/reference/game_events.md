@@ -92,6 +92,7 @@ A value can be a variable, in place of a number:
 | `self.<variable>` | the variable of the instance of the event |
 | `other.<variable>` | the variable of the other instance of a collision |
 | `<object>.<variable>` | the variable of the first instance of the object, in the order of the instances |
+| `global.<name>` | the [global variable](game_format.md#global-variables) of the game |
 
 A value from a variable has no unit before it, and it is the variable as the world keeps it. `number`, `sprite_index`
 and `mask_index` are no value. The value comes once as the line runs, before the action moves any instance. Where the

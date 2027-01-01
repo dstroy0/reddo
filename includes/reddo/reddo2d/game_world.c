@@ -298,6 +298,11 @@ static const char s_other_front[] = "other.";
 
 unsigned int game_source_read(const Reddo2dGame *game, const Reddo2dRule *rule, const char *word, Reddo2dAction *action)
 {
+    const unsigned int global = game_global_sourced(game, word, action);
+    if (global != REDDO2D_NONE)
+    {
+        return global;
+    }
     const int self =
         EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = word, .cap = REDDO2D_CHAIN_BYTES, .other = s_self_front);
     const int other =

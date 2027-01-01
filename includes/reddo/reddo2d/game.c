@@ -12,9 +12,10 @@
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
 
-// the names of the targets, which the table of names holds beside the objects, the atlases, the maps, the sounds and
+// The names of the targets, which the table of names holds beside the objects, the atlases, the maps, the sounds and
 // the lights
-static const char *const s_targets[2] = {"self", "other"};
+#define GAME_TARGETS 3u
+static const char *const s_targets[GAME_TARGETS] = {"self", "other", "global"};
 
 // The blend styles of a game whose lines give none, those of a new 2D renderer of Unity. They are multiply, additive,
 // and each of the two with the red mask
@@ -72,7 +73,8 @@ unsigned int reddo2d_game_counted(const Reddo2dGameCfg *args)
     room.light_points = counts[GAME_STATEMENT_LIGHT_POINT] + (room.lights * REDDO2D_LIGHT_SQUARE);
     room.caster_points = counts[GAME_STATEMENT_CASTER_POINT];
     room.tilemaps = counts[GAME_STATEMENT_TILEMAP];
-    room.names = room.objects + room.atlases + room.maps + room.sounds + room.lights + 2u;
+    room.globals = game_room(counts[GAME_STATEMENT_GLOBAL], REDDO2D_GLOBALS);
+    room.names = room.objects + room.atlases + room.maps + room.sounds + room.lights + GAME_TARGETS;
     *args->counts_out = room;
     return REDDO2D_READ;
 }
@@ -84,9 +86,10 @@ static unsigned long long game_table_bytes(unsigned int count, unsigned long lon
 }
 
 // the bytes of each table of `counts`, in the order that the lay gives them their places
-#define GAME_TABLES 12u
+#define GAME_TABLES 13u
 static void game_tables_measured(const Reddo2dGameCounts *counts, unsigned long long *bytes)
 {
+    bytes[12] = game_table_bytes(counts->globals, EMBED_SIZEOF(Reddo2dGlobal));
     bytes[11] = game_table_bytes(counts->tilemaps, EMBED_SIZEOF(Reddo2dTilemap));
     bytes[10] = game_table_bytes(counts->caster_points, EMBED_SIZEOF(Reddo2dCasterPoint));
     bytes[8] = game_table_bytes(counts->lights, EMBED_SIZEOF(Reddo2dLight));
@@ -137,6 +140,7 @@ void reddo2d_game_laid(const Reddo2dGameCfg *args)
     game->light_points = (Reddo2dLightPoint *)tables[9];
     game->caster_points = (Reddo2dCasterPoint *)tables[10];
     game->tilemaps = (Reddo2dTilemap *)tables[11];
+    game->globals = (Reddo2dGlobal *)tables[12];
     game->room = *args->counts;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &game->count, .val = 0, .bytes = EMBED_SIZEOF(game->count));
 }
@@ -233,7 +237,7 @@ static unsigned int game_names_sorted(Reddo2dGame *game, const CellOwner *owner,
     const unsigned int kinds[6][2] = {
         {REDDO2D_GAME_OBJECT, game->count.objects}, {REDDO2D_GAME_ATLAS, game->count.atlases},
         {REDDO2D_GAME_MAP, game->count.maps},       {REDDO2D_GAME_SOUND, game->count.sounds},
-        {REDDO2D_GAME_LIGHT, game->count.lights},   {REDDO2D_GAME_TARGET, 2u}};
+        {REDDO2D_GAME_LIGHT, game->count.lights},   {REDDO2D_GAME_TARGET, GAME_TARGETS}};
     unsigned int at = 0u;
     for (unsigned int kind = 0u; kind < 6u; kind += 1u)
     {
@@ -350,6 +354,7 @@ unsigned int reddo2d_game_read(const Reddo2dGameCfg *args)
         line = 0u;
     }
     answer = (answer == REDDO2D_READ) ? game_names_sorted(game, args->owner, &line) : answer;
+    answer = (answer == REDDO2D_READ) ? game_globals_sorted(game, args->owner, &line) : answer;
     answer =
         (answer == REDDO2D_READ) ? game_objects_resolved(game, args->text, args->length, args->owner, &line) : answer;
     answer =

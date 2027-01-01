@@ -197,6 +197,7 @@ typedef struct
     embed_u32 reaches_planted[REDDO2D_RAGDOLLS];
     embed_i32 alarm[REDDO2D_ALARMS][REDDO2D_INSTANCES];
     embed_i32 variable[REDDO2D_VARIABLES][REDDO2D_INSTANCES];
+    embed_i64 global[REDDO2D_GLOBALS];
     embed_i32 view_x;
     embed_i32 view_y;
     embed_i32 view_xprevious;
@@ -280,8 +281,8 @@ void reddo2d_world_digest(const Reddo2dWorldCfg *args);
 unsigned int reddo2d_world_held(const Reddo2dWorldCfg *args);
 // the value of the variable `variable` of the row `row` of `world_read`, in 16.16
 embed_i32 reddo2d_world_value(const Reddo2dWorldCfg *args);
-// The value of the action of the rule `rule` into `value_out`, from its source with the row `row` as `self`. The
-// answer is 1, or 0 where its source names no instance in the world. The call changes nothing
+// The value of the action of the rule `rule` into `value_out` in 47.16, from its source with the row `row` as `self`.
+// The answer is 1, or 0 where its source names no instance in the world. The call changes nothing
 unsigned int reddo2d_world_sourced(const Reddo2dWorldCfg *args);
 // The box of the mask of the row `row` of `world_read` at the place `x`, `y` in 16.16, into `box_out`, as the
 // collisions take it. The mask takes its scale and then its turn, and the box holds each turned corner
@@ -317,7 +318,7 @@ struct Reddo2dWorldCfg
     unsigned int row;
     unsigned int variable;
     embed_i32 value;
-    embed_i32 *value_out;
+    embed_i64 *value_out;
     PhysicsBox *box_out;
 };
 

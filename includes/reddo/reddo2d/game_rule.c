@@ -388,7 +388,10 @@ static unsigned int game_target_read(Reddo2dRule *rule, unsigned int name, int c
     }
     const unsigned int self = (rule->object != REDDO2D_NONE) ? rule->object : rule->subject;
     const int collision = rule->event == REDDO2D_EVENT_COLLISION;
+    // the third name of a target is `global`, after `self` and `other`
+    const int global = (kind == REDDO2D_GAME_TARGET) && (index > REDDO2D_TARGET_OTHER);
     action->target = (name == REDDO2D_NONE)                  ? REDDO2D_TARGET_GAME
+                     : global                                ? REDDO2D_TARGET_GLOBAL
                      : (kind == REDDO2D_GAME_TARGET)         ? index
                      : (index == self)                       ? REDDO2D_TARGET_SELF
                      : (collision && (index == rule->other)) ? REDDO2D_TARGET_OTHER
@@ -456,6 +459,11 @@ static unsigned int game_action_read(const Reddo2dGame *game, Reddo2dRule *rule,
     if (world)
     {
         return game_world_read(game, rule, &chain, action);
+    }
+    if (action->target == REDDO2D_TARGET_GLOBAL)
+    {
+        const int writes = (action->verb <= REDDO2D_VERB_EQUAL) || (action->verb == REDDO2D_VERB_MULTIPLY);
+        return (writes && !alarm) ? game_global_action_read(game, rule, &chain, action) : REDDO2D_UNKNOWN;
     }
     if (action->verb == REDDO2D_VERB_DESTROY)
     {

@@ -68,6 +68,10 @@ typedef struct
 #define REDDO2D_SOUNDS 64u
 #define REDDO2D_SOUNDS_PLAYED 16u
 
+// The global variables of a game at most, and the greatest whole number that one holds, below 0 too
+#define REDDO2D_GLOBALS 16384u
+#define REDDO2D_GLOBAL_MOST 2147483647.0
+
 // The lights of a game at most, and the blend styles of the lights. A freeform light with no points is a square of
 // these points
 #define REDDO2D_LIGHTS 64u

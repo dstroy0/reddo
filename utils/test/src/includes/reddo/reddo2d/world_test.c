@@ -534,6 +534,56 @@ static void deep_stepped(const char *name, unsigned int steps, unsigned int down
     }
 }
 
+// The global variables of the check. A step adds to one of them, and an instance takes one
+static const char s_global_text[] = "game g\n"
+                                    "global gold 99999990.5\n"
+                                    "global open 0\n"
+                                    "global debt -3\n"
+                                    "object hero\n"
+                                    "variable hero coins 7\n"
+                                    "instance hero 5 0\n"
+                                    "step global.open.equal(false) global.gold.add(hero.coins)\n"
+                                    "step.hero global.gold.above(99999998) self.x.set(global.debt)\n"
+                                    "step.hero global.gold.above(99999998) global.open.set(true)\n"
+                                    "step.hero self.x.equal(global.debt) self.y.set(global.gold)\n";
+static const char s_global_most_text[] = "game g\n"
+                                         "global up 46341.5\n"
+                                         "global down -2000000000\n"
+                                         "global part 1000.5\n"
+                                         "step global.up.multiply(global.up)\n"
+                                         "step global.down.add(-2000000000)\n"
+                                         "step global.part.multiply(-2.25)\n";
+
+// the world of the game `text` with no sprites: 1, or 0 for a refusal
+static int global_begun(const char *text)
+{
+    static double s_cell[4096];
+    static Reddo2dGame s_game;
+    return (read_of(text, &s_game, s_cell, EMBED_SIZEOF(s_cell)) == REDDO2D_READ) &&
+           (EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &s_world, .game = &s_game) == REDDO2D_READ);
+}
+
+static void globals_checked(void)
+{
+    // the names are in the order of their bytes: debt, gold, open
+    check_that(global_begun(s_global_text) && (s_world.global[0] == (-3LL * 65536LL)) &&
+                   (s_world.global[1] == ((99999990LL * 65536LL) + 32768LL)) && (s_world.global[2] == 0),
+               "the global variables begin at their values, past the range of a variable of an instance");
+    stepped(&s_world, 1u, 0u);
+    check_that((s_world.global[1] == ((99999997LL * 65536LL) + 32768LL)) && (s_world.x[0] == REDDO2D_FIXED(5)),
+               "a global variable takes a variable of an instance, and a condition reads it");
+    stepped(&s_world, 2u, 0u);
+    check_that((s_world.global[1] == ((100000004LL * 65536LL) + 32768LL)) && (s_world.global[2] == 65536) &&
+                   (s_world.x[0] == REDDO2D_FIXED(-3)) && (s_world.y[0] == 2147483647),
+               "an instance takes a global variable, and one past its range gives the nearest value");
+    check_that(global_begun(s_global_most_text), "a game with global variables alone begins");
+    stepped(&s_world, 1u, 0u);
+    // the order of the names is down, part, up
+    check_that((s_world.global[2] == (2147483647LL * 65536LL)) && (s_world.global[0] == (-2147483647LL * 65536LL)) &&
+                   (s_world.global[1] == -((2251LL * 65536LL) + 8192LL)),
+               "a global variable stops at the ends of its range, and its product keeps the fraction");
+}
+
 static void deep_checked(void)
 {
     check_that(read_of(s_deep_text, &s_game_deep, s_cell_deep, EMBED_SIZEOF(s_cell_deep)) == REDDO2D_READ,
@@ -594,5 +644,6 @@ int program_main(int word_count, char **words)
     places_checked();
     large_checked();
     deep_checked();
+    globals_checked();
     return check_ended();
 }

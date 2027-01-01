@@ -934,6 +934,34 @@ static const char s_tilemaps_text[] =
     "rendering_layers 1 detect_chunk_culling_bounds manual chunk_culling_bounds_x 32 mode individual sort_offset_y -8\n"
     "tilemap one floor\n";
 
+static void globals_checked(void)
+{
+    unsigned int line = 0u;
+    check_that((read_of("game g\nglobal b 2\nglobal a -1.5\nobject o\nvariable o v 1\ninstance o 0 0\n"
+                        "step.o self.v.above(global.a) global.b.set(self.v)\n",
+                        &line) == REDDO2D_READ) &&
+                   (s_game.count.globals == 2u) && same(s_game.globals[0].name, "a") &&
+                   (s_game.globals[0].value == -98304) && (s_game.globals[0].line == 3u),
+               "a game with global variables reads, and they are in the order of their names");
+    const Reddo2dRule *const rule = &s_game.rules[0];
+    check_that((rule->action.target == REDDO2D_TARGET_GLOBAL) && (rule->action.object == 1u) &&
+                   (rule->action.source == REDDO2D_SOURCE_SELF) &&
+                   (rule->condition[0].source == REDDO2D_SOURCE_GLOBAL) && (rule->condition[0].source_object == 0u),
+               "a rule names a global variable as its target and as a value");
+    check_that((read_of("game g\nglobal a 1\nglobal a 2\n", &line) == REDDO2D_TWICE) && (line == 3u),
+               "two global variables of one name are a refusal at the later line");
+    check_that((read_of("game g\nglobal a.b 1\n", &line) == REDDO2D_UNKNOWN) && (line == 2u),
+               "the name of a global variable has no dot");
+    check_that((read_of("game g\nglobal a 2147483648\n", &line) == REDDO2D_RANGE) &&
+                   (read_of("game g\nglobal a 1 2\n", &line) == REDDO2D_WORD_COUNT),
+               "a global variable past its range, and one with two values, are refusals");
+    check_that((read_of("game g\nglobal a 1\nstep global.b.set(1)\n", &line) == REDDO2D_NAME_UNKNOWN) &&
+                   (read_of("game g\nglobal a 1\nstep global.a.set(global.b)\n", &line) == REDDO2D_NAME_UNKNOWN) &&
+                   (read_of("game g\nglobal a 1\nstep global.a.set(px 1)\n", &line) == REDDO2D_UNKNOWN) &&
+                   (read_of("game g\nglobal a 1\nstep global.destroy\n", &line) == REDDO2D_UNKNOWN),
+               "a global variable that is not there, one with a unit, and a destroy of it are refusals");
+}
+
 static void tilemaps_checked(void)
 {
     unsigned int line = 0u;
@@ -1010,6 +1038,7 @@ int program_main(int word_count, char **words)
     camera_checked();
     bound_lights_checked();
     tilemaps_checked();
+    globals_checked();
     tilemap_refusals_checked();
     placements_checked();
     parents_checked();

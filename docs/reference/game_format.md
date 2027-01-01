@@ -56,6 +56,7 @@ and the world keeps its fraction to 1/65536.
 | words in the brackets of a chain | 8 |
 | objects | 4096 |
 | variables of an object, with those of its parents | 8 |
+| global variables | 16384 |
 | events | 32768 |
 | conditions of an event | 4 |
 | instances | 4096 |
@@ -386,6 +387,26 @@ with the skins and the depth of the scene.
 `variable <object> <name> <value>` gives each instance of the object, and of each object that has it as a parent, the
 variable `<name>` at the value. An object that names a variable of its parent gives it a new value. A variable must not
 have the name of a variable that the world keeps.
+
+### Global variables
+
+`global <name> <value>` gives the game a variable that is of no instance, as GameMaker has them under `global`. It stays
+as the game goes to another room. Use it for the gold of the player, for a door that is open, or for how far a story is:
+
+```text
+global gold 100
+global door_open false
+collision.hero.coin global.gold.add(5)
+collision.hero.door global.door_open.equal(true) room.goto(cellar)
+draw_gui draw_text(global.gold px 8 8)
+```
+
+The name has no dot. The value is a number from -2147483647 to 2147483647 with a fraction, or a truth. `true` is 1 and
+`false` is 0.
+
+An action or a condition names the variable as `global.<name>`, and a value can name it in the same way. A
+sum or a product past the range stops at its end. A variable of an instance has a smaller range, from -32768 to 32767.
+Where it takes a global variable past that, it gets the nearest value of its range.
 
 ## Instances
 

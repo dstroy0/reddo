@@ -34,13 +34,13 @@ static embed_i32 reddo_placed(embed_i32 value, embed_i32 scale, embed_i32 origin
     return REDDO2D_FIXED((embed_i32)kept);
 }
 
-// The figures of the value `value` in 16.16 into `figures`, as places in the figures of the scene, as GameMaker writes
+// The figures of the value `value` in 47.16 into `figures`, as places in the figures of the scene, as GameMaker writes
 // a number. A whole value has no point, and any other has two figures after its point, rounded. The answer is the count
-static unsigned int reddo_figures(embed_i32 value, unsigned int *figures)
+static unsigned int reddo_figures(embed_i64 value, unsigned int *figures)
 {
     const unsigned int below = (value < 0) ? 1u : 0u;
-    // the size of a value of 32 bits fits 64 bits with its sign turned
-    const embed_u64 size = below ? (embed_u64)(-(embed_i64)value) : (embed_u64)value;
+    // the size of a value of 47 bits fits 64 bits with its sign turned, and a hundred times of it does too
+    const embed_u64 size = (embed_u64)(below ? -value : value);
     const embed_u64 hundredths = ((size * 100ULL) + 32768ULL) >> 16u;
     figures[0] = 10u;
     unsigned int digits = 1u;
@@ -60,7 +60,7 @@ static unsigned int reddo_figures(embed_i32 value, unsigned int *figures)
     // each figure of the fraction is below 10
     figures[count + 1u] = (unsigned int)((hundredths / 10ULL) % 10ULL);
     figures[count + 2u] = (unsigned int)(hundredths % 10ULL);
-    return count + ((((embed_u32)value & 0xffffu) != 0u) ? 3u : 0u);
+    return count + (((size & 0xffffULL) != 0ULL) ? 3u : 0u);
 }
 
 // The text of the rule `rule` for the row `row`, REDDO2D_NONE for the game, laid at its place in the window. A word
@@ -71,7 +71,7 @@ static void reddo_text(Lay *lay, unsigned int rule, unsigned int row)
     const Reddo2dAction *const action = &lay->world->game->rules[rule].action;
     const embed_i32 x = reddo_placed(action->value[0], lay->scale, lay->left);
     const embed_i32 y = reddo_placed(action->value[1], lay->scale, lay->top);
-    embed_i32 value = 0;
+    embed_i64 value = 0;
     // a variable whose source names no instance draws nothing
     if ((action->variable != REDDO2D_NONE) &&
         !EMBED_CALL(reddo2d_world.sourced, Reddo2dWorldCfg, .world_read = lay->world, .rule = rule, .row = row,
@@ -119,7 +119,7 @@ static void reddo_bar(Lay *lay, unsigned int rule, unsigned int row)
 {
     Reddo2dScene *const scene = lay->scene;
     const Reddo2dAction *const action = &lay->world->game->rules[rule].action;
-    embed_i32 amount = 0;
+    embed_i64 amount = 0;
     if (!EMBED_CALL(reddo2d_world.sourced, Reddo2dWorldCfg, .world_read = lay->world, .rule = rule, .row = row,
                     .value_out = &amount))
     {
@@ -130,7 +130,8 @@ static void reddo_bar(Lay *lay, unsigned int rule, unsigned int row)
         lay->refused += 1u;
         return;
     }
-    const embed_i32 kept = (amount < 0) ? 0 : ((amount > REDDO2D_FIXED(100)) ? REDDO2D_FIXED(100) : amount);
+    // the amount stays from 0 to 100, which 16.16 holds
+    const embed_i32 kept = (amount < 0) ? 0 : ((amount > REDDO2D_FIXED(100)) ? REDDO2D_FIXED(100) : (embed_i32)amount);
     // the amount in hundredths of 256, whole, as the parts of the fill and of its color take it
     const embed_i32 part = (embed_i32)(((embed_i64)kept * 256) / REDDO2D_FIXED(100));
     const embed_i32 x1 = COMPOSITOR_PIXEL(reddo_placed(action->box[0], lay->scale, lay->left));

@@ -19,8 +19,8 @@ typedef struct Reddo2dGameCfg Reddo2dGameCfg;
 #define REDDO2D_CONDITIONS 4u
 #define REDDO2D_PATH_BYTES 256u
 
-// The kinds of a name of a game: an object, an atlas, a map, `self` or `other`, a sound, and a light. The place of a
-// name holds its kind in the top 8 bits and its index below them
+// The kinds of a name of a game: an object, an atlas, a map, `self`, `other` or `global`, a sound, and a light. The
+// place of a name holds its kind in the top 8 bits and its index below them
 #define REDDO2D_GAME_OBJECT 1u
 #define REDDO2D_GAME_ATLAS 2u
 #define REDDO2D_GAME_MAP 3u
@@ -336,6 +336,8 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_SOURCE_SELF 1u
 #define REDDO2D_SOURCE_OTHER 2u
 #define REDDO2D_SOURCE_OBJECT 3u
+// a global variable of the game
+#define REDDO2D_SOURCE_GLOBAL 4u
 
 // Where an instance that an action makes comes. It comes at a place of the room, or at a place from `self`. It can also
 // come at the end of the limb of an `ik` of `self` that its target bone names. In a collision, it can come at the
@@ -352,6 +354,8 @@ _Static_assert((REDDO2D_VARIABLE_ALARM + REDDO2D_ALARMS) == REDDO2D_VARIABLE_OWN
 #define REDDO2D_TARGET_OTHER 1u
 #define REDDO2D_TARGET_OBJECT 2u
 #define REDDO2D_TARGET_GAME 3u
+// a global variable of the game, which is of no instance
+#define REDDO2D_TARGET_GLOBAL 4u
 
 // An object: its chain, its sprite, its mask, its light and the atlas of its skin, empty where none. Then the place of
 // its light in the table of lights and the place of its parent, REDDO2D_NONE where none. Then its values, each its own
@@ -396,6 +400,14 @@ typedef struct
     unsigned int line;
     unsigned int at;
 } Reddo2dVariable;
+
+// A global variable: its name, its value at the start in 47.16, and its line
+typedef struct
+{
+    char name[REDDO2D_CHAIN_BYTES];
+    embed_i64 value;
+    unsigned int line;
+} Reddo2dGlobal;
 
 // The values of an instance at the start of the game, each at its place in Reddo2dPlacement
 #define REDDO2D_PLACEMENT_DEPTH 0u
@@ -591,6 +603,9 @@ typedef struct
 // and `second_source`, `second_object` and `second_variable` say which. `place` says where a new instance comes. A
 // place at a bone takes the bone as its name.
 //
+// An action or a condition of a global variable has its place among the sorted ones as its object. `wide` is then its
+// number in 47.16. A source of a global variable has that place as its object too.
+//
 // A `parent.set` takes its parent from its source, and REDDO2D_SOURCE_NUMBER is no parent. Its place is
 // REDDO2D_PLACE_CHILD where the instance keeps its local values, else REDDO2D_PLACE_ROOM.
 //
@@ -614,6 +629,7 @@ typedef struct
     unsigned int second_variable;
     unsigned int place;
     embed_i32 box[4];
+    embed_i64 wide;
 } Reddo2dAction;
 
 // A rule: one line of an event. It holds the event and its object, REDDO2D_NONE for an event of the game. Then come
@@ -654,6 +670,7 @@ typedef struct
     unsigned int light_points;
     unsigned int caster_points;
     unsigned int tilemaps;
+    unsigned int globals;
 } Reddo2dGameCounts;
 
 // A game as the read gives it: its name and its head, then its tables, each with its count, at the room of `room`.
@@ -663,7 +680,8 @@ typedef struct
 // filter of its camera, each a code of REDDO2D_CROP_*, REDDO2D_SNAPPING_* or REDDO2D_FILTER_*. Then it holds the place
 // of each head statement, at its REDDO2D_HEAD_* code.
 //
-// `view_sized` is 1 where a rule changes the size of the view. The names are in the order of their bytes. The rules go
+// `view_sized` is 1 where a rule changes the size of the view. The names are in the order of their bytes, and so are
+// the global variables. The rules go
 // by their event, their object, their other object, their detail, their state and their key. Inside that, they keep the
 // order of the file
 typedef struct
@@ -698,6 +716,7 @@ typedef struct
     Reddo2dLightPoint *light_points;
     Reddo2dCasterPoint *caster_points;
     Reddo2dTilemap *tilemaps;
+    Reddo2dGlobal *globals;
 } Reddo2dGame;
 
 // A key of a statement of a game. `key` is the word of the key, or the name of a word that the statement holds by its

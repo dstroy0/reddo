@@ -29,7 +29,8 @@ static const GameKeysShape s_shapes[GAME_STATEMENTS] = {
     {{"index", "mode", EMBED_NULL}, 2u, 3u},     {{"object", "x", "y"}, 3u, 0u},
     {{"scale", EMBED_NULL, EMBED_NULL}, 1u, 0u}, {{"scale", EMBED_NULL, EMBED_NULL}, 1u, 0u},
     {{"map", "layer", EMBED_NULL}, 2u, 3u},      {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},
-    {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},  {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u}};
+    {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},  {{"mode", EMBED_NULL, EMBED_NULL}, 1u, 0u},
+    {{"name", "value", EMBED_NULL}, 2u, 0u}};
 
 // the keys of a blend style after its mode: a mask of one word, and a word alone
 static const StatementKey s_style_keys[] = {{"mask", 0u, STATEMENT_WORD, 0u}, {"inverted", 0u, STATEMENT_TRUTH, 0u}};

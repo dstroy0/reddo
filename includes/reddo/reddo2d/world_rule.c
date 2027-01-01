@@ -77,27 +77,68 @@ static unsigned int rule_source_row(const Reddo2dWorld *world, unsigned int sour
 }
 
 int world_sourced(const Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other,
-                  embed_i32 *value)
+                  embed_i64 *value)
 {
     const unsigned int source = action->source;
+    if (source == REDDO2D_SOURCE_GLOBAL)
+    {
+        *value = world->global[action->source_object];
+        return 1;
+    }
     const unsigned int row = rule_source_row(world, source, action->source_object, self, other);
-    *value = (row != REDDO2D_NONE) ? world_variable(world, row, action->source_variable) : action->value[0];
+    const embed_i64 number = (action->target == REDDO2D_TARGET_GLOBAL) ? action->wide : (embed_i64)action->value[0];
+    *value = (row != REDDO2D_NONE) ? (embed_i64)world_variable(world, row, action->source_variable) : number;
     return (source == REDDO2D_SOURCE_NUMBER) || (row != REDDO2D_NONE);
+}
+
+// the value `value` in 47.16, inside the range of a global variable
+static embed_i64 rule_global_kept(embed_i64 value)
+{
+    const embed_i64 most = (embed_i64)REDDO2D_GLOBAL_MOST * 65536;
+    return (value > most) ? most : ((value < -most) ? -most : value);
+}
+
+// The product of two values of a global variable in 47.16, kept inside its range. The sizes multiply, and the sign
+// comes after
+static embed_i64 rule_global_product(embed_i64 one, embed_i64 other)
+{
+    // a value keeps inside 47 bits, and its size does too
+    const embed_u64 left = (embed_u64)((one < 0) ? -one : one);
+    const embed_u64 right = (embed_u64)((other < 0) ? -other : other);
+    const embed_u64 most = (embed_u64)REDDO2D_GLOBAL_MOST * 65536ULL;
+    const embed_u64 whole = right >> 16u;
+    const embed_u64 part = right & 0xffffULL;
+    // the part of the fraction is below the left size, and the whole part is a refusal of the range first
+    const embed_u64 fraction = ((left >> 16u) * part) + (((left & 0xffffULL) * part) >> 16u);
+    const int past = (whole != 0ULL) && (left > (most / whole));
+    const embed_i64 size = past ? (embed_i64)most : rule_global_kept((embed_i64)((left * whole) + fraction));
+    return ((one < 0) != (other < 0)) ? -size : size;
+}
+
+// the action `action` on its global variable, with the value `number` of its source in 47.16
+static void rule_global_put(Reddo2dWorld *world, const Reddo2dAction *action, embed_i64 number)
+{
+    embed_i64 *const held = &world->global[action->object];
+    // the sum of two values inside 47 bits fits 64 bits
+    *held = (action->verb == REDDO2D_VERB_ADD)        ? rule_global_kept(*held + number)
+            : (action->verb == REDDO2D_VERB_MULTIPLY) ? rule_global_product(*held, number)
+                                                      : number;
 }
 
 // The impulse of the action `action` on `self`, at the place of `other`. Each value comes from its source, and a
 // source with no instance gives no impulse
 static void rule_impulse_put(Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other)
 {
-    embed_i32 across = 0;
-    const int first = world_sourced(world, action, self, other, &across);
-    const unsigned int source = action->second_source;
-    const unsigned int row = rule_source_row(world, source, action->second_object, self, other);
-    const embed_i32 down =
-        (row != REDDO2D_NONE) ? world_variable(world, row, action->second_variable) : action->value[1];
-    if (first && ((source == REDDO2D_SOURCE_NUMBER) || (row != REDDO2D_NONE)))
+    embed_i64 across = 0;
+    embed_i64 down = 0;
+    const Reddo2dAction second = {.target = action->target,
+                                  .source = action->second_source,
+                                  .source_object = action->second_object,
+                                  .source_variable = action->second_variable,
+                                  .value = {action->value[1], 0}};
+    if (world_sourced(world, action, self, other, &across) && world_sourced(world, &second, self, other, &down))
     {
-        world_ragdoll_pushed(world, self, other, across, down);
+        world_ragdoll_pushed(world, self, other, world_kept(across), world_kept(down));
     }
 }
 
@@ -105,16 +146,18 @@ static void rule_impulse_put(Reddo2dWorld *world, const Reddo2dAction *action, u
 static int rule_holds(const Reddo2dWorld *world, const Reddo2dAction *condition, unsigned int self, unsigned int other)
 {
     const unsigned int row = (condition->target == REDDO2D_TARGET_SELF) ? self : other;
-    embed_i32 sought = 0;
-    if (((condition->target != REDDO2D_TARGET_OBJECT) && (row == REDDO2D_NONE)) ||
+    const int global = condition->target == REDDO2D_TARGET_GLOBAL;
+    embed_i64 sought = 0;
+    if ((!global && (condition->target != REDDO2D_TARGET_OBJECT) && (row == REDDO2D_NONE)) ||
         !world_sourced(world, condition, self, other, &sought))
     {
         return 0;
     }
     // a count of instances is below REDDO2D_INSTANCES, far below 32768
-    const embed_i32 value = (condition->target == REDDO2D_TARGET_OBJECT)
-                                ? REDDO2D_FIXED((embed_i32)world->number[condition->object])
-                                : world_variable(world, row, condition->variable);
+    const embed_i64 value = global ? world->global[condition->object]
+                            : (condition->target == REDDO2D_TARGET_OBJECT)
+                                ? (embed_i64)REDDO2D_FIXED((embed_i32)world->number[condition->object])
+                                : (embed_i64)world_variable(world, row, condition->variable);
     return (condition->verb == REDDO2D_VERB_BELOW)   ? (value < sought)
            : (condition->verb == REDDO2D_VERB_ABOVE) ? (value > sought)
                                                      : (value == sought);
@@ -345,7 +388,7 @@ static void rule_world_put(Reddo2dWorld *world, unsigned int rule, unsigned int 
 // The number that the action `action` takes from its source for the rows `self` and `other`, into `number`. The number
 // of a `parent.set` is the row of the parent, and -1 for none. The answer is 1, or 0 for a source with no instance
 static int rule_number(const Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other,
-                       embed_i32 *number)
+                       embed_i64 *number)
 {
     if (action->verb != REDDO2D_VERB_PARENT_SET)
     {
@@ -353,7 +396,7 @@ static int rule_number(const Reddo2dWorld *world, const Reddo2dAction *action, u
     }
     const unsigned int up = rule_source_row(world, action->source, action->source_object, self, other);
     // a row is below REDDO2D_INSTANCES, and REDDO2D_NONE goes as -1
-    *number = (embed_i32)up;
+    *number = (embed_i64)(embed_i32)up;
     return (action->source == REDDO2D_SOURCE_NUMBER) || (up != REDDO2D_NONE);
 }
 
@@ -376,11 +419,18 @@ static void rule_run(Reddo2dWorld *world, unsigned int rule, unsigned int self, 
         return;
     }
     // the value of the source comes once, before the action moves any instance
-    embed_i32 number = 0;
-    if (!rule_number(world, &held->action, self, other, &number))
+    embed_i64 wide = 0;
+    if (!rule_number(world, &held->action, self, other, &wide))
     {
         return;
     }
+    if (target == REDDO2D_TARGET_GLOBAL)
+    {
+        rule_global_put(world, &held->action, wide);
+        return;
+    }
+    // a variable of an instance has 32 bits, and a global variable past them gives the nearest value
+    const embed_i32 number = world_kept(wide);
     if (target != REDDO2D_TARGET_OBJECT)
     {
         const unsigned int row = (target == REDDO2D_TARGET_SELF) ? self : other;

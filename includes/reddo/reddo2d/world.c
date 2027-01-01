@@ -482,6 +482,10 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
     world->view_height = REDDO2D_FIXED(game->view_height);
     world->view_wprevious = world->view_width;
     world->view_hprevious = world->view_height;
+    for (unsigned int at = 0u; at < game->count.globals; at += 1u)
+    {
+        world->global[at] = game->globals[at].value;
+    }
     world->view_follow = REDDO2D_NONE;
     const int sized = (args->room_width != 0u) && (args->room_height != 0u);
     world->room_width = sized ? REDDO2D_FIXED(args->room_width) : world->view_width;
@@ -644,6 +648,8 @@ void reddo2d_world_digest(const Reddo2dWorldCfg *args)
     {
         blake3_taken(&hash, deep[column], (unsigned long long)world->count * EMBED_SIZEOF(embed_u32));
     }
+    // a game with no global variable gives no byte here
+    blake3_taken(&hash, world->global, (unsigned long long)world->game->count.globals * EMBED_SIZEOF(embed_i64));
     // the size of the view is a state of the world where a rule changes it. Each other game keeps its digest
     const embed_i32 size[2] = {world->view_width, world->view_height};
     blake3_taken(&hash, size, (world->game->view_sized != 0u) ? EMBED_SIZEOF(size) : 0u);

@@ -99,9 +99,10 @@ void world_gone(Reddo2dWorld *world, unsigned int row);
 // The rows that went taken out of the tables, with the order of the rows kept (world.c)
 void world_compacted(Reddo2dWorld *world);
 // The value of the action or the condition `action` into `value`, from its source for the rows `self` and `other`. A
-// number is its first value. The answer is 1, or 0 where the source names no instance (world_rule.c)
+// number is its first value, or its wide one for a global variable. The value is in 47.16. The answer is 1, or 0 where
+// the source names no instance (world_rule.c)
 int world_sourced(const Reddo2dWorld *world, const Reddo2dAction *action, unsigned int self, unsigned int other,
-                  embed_i32 *value);
+                  embed_i64 *value);
 // The rules of the kind `kind` of the object of the row `row`, run with `row` as `self` (world_rule.c)
 void world_kind_run(Reddo2dWorld *world, unsigned int row, unsigned int kind);
 // The rules of a collision of the row `row` with the row `other`, with `row` as `self` (world_rule.c)

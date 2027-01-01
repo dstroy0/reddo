@@ -44,7 +44,8 @@ typedef struct
 #define GAME_STATEMENT_CROP 17u
 #define GAME_STATEMENT_SNAPPING 18u
 #define GAME_STATEMENT_FILTER 19u
-#define GAME_STATEMENTS 20u
+#define GAME_STATEMENT_GLOBAL 20u
+#define GAME_STATEMENTS 21u
 
 // the words of the statements, in the order of their codes (game_statement.c)
 const StatementWords *game_statements(void);
@@ -106,6 +107,23 @@ unsigned int game_tilemap_read(GameRead *read, const StatementWord *words, unsig
 // The map of each tilemap found among the sorted names. The answer is REDDO2D_READ, or a refusal at the line in
 // `line_out`. The text is the `length` bytes at `text` (game_tilemap.c)
 unsigned int game_tilemaps_resolved(Reddo2dGame *game, const char *text, unsigned int length, unsigned int *line_out);
+// A global variable from the words of one line of the first walk. The answer is REDDO2D_READ, or a refusal of
+// game_format.md (game_global.c)
+unsigned int game_global_read(GameRead *read, const StatementWord *words, unsigned int count);
+// The global variables sorted by their names, through a cell from `owner`. The answer is REDDO2D_READ, REDDO2D_TWICE
+// at the later line of two with one name in `line_out`, or REDDO2D_NO_CELL (game_global.c)
+unsigned int game_globals_sorted(Reddo2dGame *game, const CellOwner *owner, unsigned int *line_out);
+// The place of the global variable of the name `name`, whose REDDO2D_CHAIN_BYTES end in 0, REDDO2D_NONE where none
+// (game_global.c)
+unsigned int game_global_found(const Reddo2dGame *game, const char *name);
+// The source of the terminated `word` into `action`, where it is `global.<name>`. The answer is REDDO2D_NONE for
+// another word, REDDO2D_READ, or REDDO2D_NAME_UNKNOWN (game_global.c)
+unsigned int game_global_sourced(const Reddo2dGame *game, const char *word, Reddo2dAction *action);
+// The variable and the value of an action or a condition of `global` of the rule `rule`, from the chain `chain` into
+// `action`. The value is a number, a truth, or a variable as a source gives it. The answer is REDDO2D_READ, or a
+// refusal (game_global.c)
+unsigned int game_global_action_read(const Reddo2dGame *game, const Reddo2dRule *rule, const Reddo2dChain *chain,
+                                     Reddo2dAction *action);
 // Whether the name of a sprite begins with the name of an atlas: REDDO2D_READ, or REDDO2D_NAME_UNKNOWN. An empty name
 // names no sprite, and the answer is REDDO2D_READ (game_statement.c)
 unsigned int game_sprite_found(const Reddo2dGame *game, const char *sprite);
