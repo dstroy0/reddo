@@ -1,0 +1,65 @@
+# reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+"""Play a macro in rpx and write its files.
+
+    art_files.py <macro> <out.gif> <scale> <background> [from] [to]
+    art_files.py <macro> <out_sheet.png> <columns>
+"""
+
+import glob
+import os
+import subprocess
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
+WORK = os.path.join(ROOT, "build", "art")
+
+
+def studio(*words):
+    """Run rpx. An error of rpx ends the script."""
+    found = [path for path in glob.glob(os.path.join(ROOT, "build", "cli", "*", "rpx*"))
+             if os.path.splitext(path)[1] in ("", ".exe") and os.path.isfile(path)]
+    if not found:
+        sys.exit("rpx is not there: run ui/reddo_pixel/build.sh")
+    done = subprocess.run([found[0], *words], cwd=ROOT, capture_output=True, text=True)
+    if done.returncode:
+        sys.exit(done.stdout + done.stderr)
+
+
+def frames_of(lines):
+    return 1 + sum(line in ("new-frame", "new-empty-frame") for line in lines)
+
+
+def gif(macro, out, scale, background, first=1, last=None):
+    """The frames from `first` to `last` on one color, as a GIF."""
+    with open(macro, encoding="utf-8") as file:
+        lines = file.read().splitlines()
+    wide, high = next(line.split()[1:3] for line in lines if line.startswith("new-sprite"))
+    count = frames_of(lines)
+    last = last or count
+    lines += ["tool-opacity 255", "ink-simple", "contour", "select-layer 0", "new-layer-below background",
+              "foreground-color " + background]
+    for frame in range(1, count + 1):
+        lines += ["go-to-frame %d" % frame, "use-tool -2 -2 {0} -2 {0} {1} -2 {1}".format(int(wide) + 2, int(high) + 2)]
+    lines += ["go-to-frame %d" % count] + ["delete-frame"] * (count - last)
+    lines += ["go-to-frame 1"] + ["delete-frame"] * (first - 1)
+    os.makedirs(WORK, exist_ok=True)
+    played = os.path.join(WORK, os.path.basename(out) + ".macro")
+    with open(played, "w", encoding="utf-8", newline="\n") as file:
+        file.write("\n".join(lines) + "\n")
+    studio("--macro", played, "--run", "save-copy-as", os.path.abspath(out), str(scale))
+
+
+def sheet(macro, out, columns):
+    """All the frames in one picture, and their data in a JSON file beside it."""
+    data = os.path.splitext(os.path.abspath(out))[0] + ".json"
+    studio("--macro", os.path.abspath(macro), "--run", "export-sprite-sheet", os.path.abspath(out), data, str(columns))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 4:
+        sheet(sys.argv[1], sys.argv[2], int(sys.argv[3]))
+    elif len(sys.argv) in (5, 7):
+        gif(sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], *[int(word) for word in sys.argv[5:]])
+    else:
+        sys.exit(__doc__)

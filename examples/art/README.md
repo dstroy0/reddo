@@ -7,13 +7,13 @@ has those commands.
 
 | Folder | What it has |
 |---|---|
-| [`wizards`](wizards) | nine wizards of 1024 by 1024 pixels |
-| [`staffs`](staffs) | nine staffs that move, with eyes, claws and tentacles |
+| [`wizards`](wizards) | ten wizards of 1024 by 1024 pixels |
+| [`staffs`](staffs) | ten staffs that move, with eyes, claws and tentacles |
 | [`wizards_with_staffs`](wizards_with_staffs) | the wizards with their staffs, as animations |
 | [`character_sheets`](character_sheets) | the wizards from each side, with their parts |
 | [`wizard_animations`](wizard_animations) | the idle, the walk and the cast of each wizard, with a sheet and its data |
-| [`magic`](magic) | fire, ice, lightning and ten more effects of magic |
-| [`beams`](beams) | seventeen beams |
+| [`magic`](magic) | fire, ice, lightning and eleven more effects of magic |
+| [`beams`](beams) | eighteen beams |
 | [`familiars`](familiars) | the familiar of each wizard, and its shot |
 | [`animals`](animals) | dogs, frogs, snakes, a fox and an owl |
 | [`plants`](plants) | twelve plants |
