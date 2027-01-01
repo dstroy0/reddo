@@ -238,6 +238,54 @@
     "spriteSourceSize": { "x": 0, "y": 0, "w": 1140, "h": 704 },
     "sourceSize": { "w": 1140, "h": 704 },
     "duration": 95
+   },
+   "Sprite-1 30.": {
+    "frame": { "x": 0, "y": 3520, "w": 1140, "h": 704 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1140, "h": 704 },
+    "sourceSize": { "w": 1140, "h": 704 },
+    "duration": 80
+   },
+   "Sprite-1 31.": {
+    "frame": { "x": 1140, "y": 3520, "w": 1140, "h": 704 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1140, "h": 704 },
+    "sourceSize": { "w": 1140, "h": 704 },
+    "duration": 80
+   },
+   "Sprite-1 32.": {
+    "frame": { "x": 2280, "y": 3520, "w": 1140, "h": 704 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1140, "h": 704 },
+    "sourceSize": { "w": 1140, "h": 704 },
+    "duration": 80
+   },
+   "Sprite-1 33.": {
+    "frame": { "x": 3420, "y": 3520, "w": 1140, "h": 704 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1140, "h": 704 },
+    "sourceSize": { "w": 1140, "h": 704 },
+    "duration": 80
+   },
+   "Sprite-1 34.": {
+    "frame": { "x": 4560, "y": 3520, "w": 1140, "h": 704 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1140, "h": 704 },
+    "sourceSize": { "w": 1140, "h": 704 },
+    "duration": 80
+   },
+   "Sprite-1 35.": {
+    "frame": { "x": 5700, "y": 3520, "w": 1140, "h": 704 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1140, "h": 704 },
+    "sourceSize": { "w": 1140, "h": 704 },
+    "duration": 80
    }
  },
  "meta": {
@@ -245,7 +293,7 @@
   "version": "1",
   "image": "void_knight_void_sheet.png",
   "format": "RGBA8888",
-  "size": { "w": 6840, "h": 3520 },
+  "size": { "w": 6840, "h": 4224 },
   "scale": "1",
   "frameTags": [
   ],
@@ -311,6 +359,7 @@
    { "name": "pauldron", "opacity": 255, "blendMode": "normal" },
    { "name": "pauldron 2", "opacity": 255, "blendMode": "normal" },
    { "name": "pauldron 3", "opacity": 255, "blendMode": "normal" },
+   { "name": "hole of the blade", "opacity": 255, "blendMode": "normal" },
    { "name": "hole in the ground", "opacity": 255, "blendMode": "normal" },
    { "name": "spike of the void", "opacity": 255, "blendMode": "normal" },
    { "name": "spike of the void 2", "opacity": 255, "blendMode": "normal" },
@@ -323,8 +372,7 @@
    { "name": "spike of the void 9", "opacity": 255, "blendMode": "normal" },
    { "name": "spike of the void 10", "opacity": 255, "blendMode": "normal" },
    { "name": "spike of the void 11", "opacity": 255, "blendMode": "normal" },
-   { "name": "pieces of the ground", "opacity": 255, "blendMode": "normal" },
-   { "name": "hole of the blade", "opacity": 255, "blendMode": "normal" }
+   { "name": "pieces of the ground", "opacity": 255, "blendMode": "normal" }
   ],
   "slices": [
   ]

@@ -9,14 +9,15 @@ A word is there from the first frame of its step.
 import math
 
 from duelist_animation import TURN, played
-from duelist_figure import (ANKLE, FOREARM, HEAD, HIP_HIGH, SHOULDER_HIGH, TALL, UPPER_ARM, easy_elbow, joint, roll, shaft_arm, steady, stride_hand, stride_weight)
+from duelist_figure import (ANKLE, FOREARM, HEAD, HIP_HIGH, SHOULDER_HIGH, TALL, UPPER_ARM, easy_elbow, joint, roll, shaft_arm, steady, stride_weight)
 from hero_parts import farther
 from macro_layers import moved
 from walk_frames import STILL, Hips
 from weapon_weight import bent, nodded
 
-# the body of a pose: how far it is forward, down and bent, the turn of its chest and head, and its feet
-BODY = {"body": 0.0, "drop": 7.0, "lean": 0.0, "twist": 0.0, "nod": 0.0, "lead": (-26.0, 0.0), "rear": (30.0, 0.0)}
+# the body of a pose: how far it is forward, down and bent, the turn of its chest and head, and its feet.
+# `wrist` and `left_wrist` turn a free hand forward from the line of its forearm
+BODY = {"body": 0.0, "drop": 7.0, "lean": 0.0, "twist": 0.0, "nod": 0.0, "lead": (-26.0, 0.0), "rear": (30.0, 0.0), "wrist": 0.0, "left_wrist": 0.0}
 BODY.update(STILL)
 
 
@@ -90,7 +91,7 @@ class Stand:
         if far < 12:
             wrist = (shoulder[0] + 12 * across / (far or 1), shoulder[1] + 12 * down / (far or 1))
         elbow = easy or joint(shoulder, wrist, UPPER_ARM, FOREARM, way)
-        return self.keep(name, shoulder, steady(elbow, self.was(name, shoulder)) if self.before.get(name) else elbow)
+        return self.keep(name, shoulder, steady(elbow, self.was(name, shoulder)) if self.before.get(name) and not self.p["hips"] else elbow)
 
     def legs(self, leg):
         out = []
@@ -106,10 +107,6 @@ class Stand:
 def point(wrist, elbow):
     """The direction of a forearm."""
     return math.atan2(wrist[1] - elbow[1], wrist[0] - elbow[0])
-
-
-def free_hand(t):
-    return stride_hand(t, UPPER_ARM + FOREARM)
 
 
 def dip(t):

@@ -78,6 +78,151 @@ def carried(frames, weapon, hands, mass, size=1.0, hit=None):
     return out
 
 
+def driven(frames, size=1.0, hit=None, early=20.0):
+    """The frames of a swing whose power comes from the weight of the body.
+
+    His hips go back before the swing, and then they go forward over the front foot. They start `early` milliseconds before the arms.
+    The chest tilts into the swing and goes past the front foot. His rear leg pushes him, and its heel comes up. `hit` is the key of
+    a blow on the ground, and from the blow on the weapon stays where it is.
+    """
+    starts, now = [], 0.0
+    for time, _ in frames:
+        starts.append(now)
+        now += time
+    home = frames[-1][1]["lead"][0]
+    # the front foot lands near enough for the weight to go past it
+    feet = [home + 0.62 * (where["lead"][0] - home) for _, where in frames]
+    old = [where["body"] + where["lean"] for _, where in frames]
+    blow = next(number for number, (_, where) in enumerate(frames) if (where[hit] > 0.0 if hit else old[number] >= 0.85 * max(old)))
+    # as the blow lands, the chest is this far before the front foot
+    goal = 13 * size - feet[blow]
+    added, more = [], 0.0
+    for number, (_, where) in enumerate(frames):
+        if hit is None or where[hit] <= 0.0 or number <= blow:
+            part = max(0.0, old[number]) / old[blow]
+            more = (goal - old[blow]) * part if part < 1 else (goal - old[blow]) / part
+        added.append(more)
+    # he falls into the blow from the frames before it
+    for number in range(blow - 1, -1, -1):
+        added[number] = max(added[number], 0.55 * added[number + 1])
+    chests = [a + b for a, b in zip(old, added)]
+    # the hips have most of the way of the chest, and the tilt of the back has the remainder
+    goals = [(0.68 if chest > 0 else 0.80) * chest for chest in chests]
+    out = []
+    for number, (time, where) in enumerate(frames):
+        at, next_one = starts[number] + early, number
+        while next_one + 1 < len(frames) and starts[next_one + 1] <= at:
+            next_one += 1
+        hips = goals[next_one]
+        if next_one + 1 < len(frames):
+            hips += (goals[next_one + 1] - hips) * (at - starts[next_one]) / (starts[next_one + 1] - starts[next_one])
+        hips = min(hips, chests[number] + 3 * size)
+        lean = chests[number] - hips
+        # the knees take the change in the height of the shoulders
+        drop = where["drop"] + 0.10 * (abs(where["lean"]) - abs(lean))
+        lead = (feet[number],) + tuple(where["lead"][1:])
+        # the rear foot is on its ball, and it goes after him
+        rear = (min(where["rear"][0], 72 * size - hips),) + tuple(where["rear"][1:])
+        out.append((time, dict(where, body=hips, lean=lean, drop=drop, lead=lead, rear=rear)))
+    return out
+
+
+def eased(places, at):
+    """A number on a smooth way through `places`, each of them a moment with its number."""
+    for (start, first), (end, last) in zip(places, places[1:]):
+        if at <= end:
+            part = max(0.0, (at - start) / (end - start))
+            return first + (last - first) * part * part * (3 - 2 * part)
+    return places[-1][1]
+
+
+def recovered(frames, rest, size=1.0, leg=96.0):
+    """The frames of a swing, with a way back to the guard on which he never stands on a foot that is in the air.
+
+    The rear foot has no weight on it, and it goes back to its place first. Then he pushes from the front foot and sits back on the
+    rear leg. The front foot is now free, and it steps back. At the end his weight comes to the middle. `rest` is the pose of the guard, and `leg` is
+    the length of a leg.
+    """
+    chests = [where["body"] + where["lean"] for _, where in frames]
+    first = max(number for number, chest in enumerate(chests) if chest >= 0.92 * max(chests))
+    start, home = frames[first][1], rest
+    whole, now, out = sum(time for time, _ in frames[first + 1:]), 0.0, list(frames[:first + 1])
+    for time, where in frames[first + 1:]:
+        now += time
+        at = now / whole
+        hips = eased(((0.0, start["body"]), (0.52, -8 * size), (0.72, -8 * size), (1.0, home["body"])), at)
+        chest = eased(((0.0, chests[first]), (0.60, -8 * size), (0.75, -8 * size), (1.0, home["body"] + home["lean"])), at)
+        rear = eased(((0.0, start["rear"][0]), (0.24, home["rear"][0])), at), 3.5 * size * math.sin(math.pi * at / 0.24) if at < 0.24 else 0.0
+        lead = eased(((0.0, start["lead"][0]), (0.50, start["lead"][0]), (0.86, home["lead"][0])), at), 7 * size * math.sin(math.pi * (at - 0.50) / 0.36) if 0.50 < at < 0.86 else 0.0
+        drop = where["drop"]
+        for foot, hip in ((lead, -2 * size), (rear, 4 * size)):
+            # the hips go down as far as the leg needs to come to its foot
+            across = foot[0] + hips - hip
+            drop = max(drop, leg * size - math.sqrt(max(0.0, (0.975 * leg * size) ** 2 - across ** 2)) - foot[1])
+        out.append((time, dict(where, body=hips, lean=chest - hips, drop=drop, lead=lead, rear=rear)))
+    # the hips go down and up one time, with no step between two frames
+    for _ in range(3):
+        drops = [where["drop"] for _, where in out]
+        for number in range(first + 1, len(out) - 1):
+            out[number][1]["drop"] = max(drops[number], (drops[number - 1] + drops[number + 1]) / 2)
+    return out
+
+
+def flowing(frames, rest, hands, size=1.0, pull=False, more=4):
+    """The frames of a swing whose hands come back to the guard in one motion.
+
+    The weapon and the hands on it are a weight on a spring, and the spring goes along the way of the poses. They thus keep their
+    speed from pose to pose, go a little past the guard, and come to rest in it. `hands` are the keys of their places, and `rest` is the
+    pose of the guard. `more` is the number of frames in which they come to rest. With `pull` the way back starts after the pull.
+    """
+    chests = [where["body"] + where["lean"] for _, where in frames]
+    first = max(number for number, chest in enumerate(chests) if chest >= 0.92 * max(chests))
+    if pull:
+        first = min(range(first, len(frames)), key=lambda number: chests[number])
+    end, turn = dict(rest), 2 * math.pi
+    end["angle"] += turn * round((frames[-1][1]["angle"] - rest["angle"]) / turn)
+    frames = list(frames) + [(80, dict(end, state=frames[-1][1]["state"]))] * more
+    whole, now, moments = sum(time for time, _ in frames[first + 1:len(frames) - more]), 0.0, [0.0]
+    for time, _ in frames[first + 1:]:
+        now += time
+        moments.append(now)
+    last = frames[len(frames) - more - 1][1]
+
+    def parts(value):
+        return value if isinstance(value, tuple) else (value,)
+
+    new = [dict(where) for _, where in frames]
+    # what the weight of the weapon did to the body goes away on the way back
+    for key in ("body", "lean", "drop", "twist", "nod"):
+        for number in range(first + 1, len(frames) - more):
+            new[number][key] += (end[key] - last[key]) * (moments[number - first] / whole) ** 2
+    for key in hands:
+        tracks = []
+        for part in range(len(parts(rest[key]))):
+            way = [parts(where[key])[part] for _, where in frames[first:]]
+            before = parts(frames[first - 1][1][key])[part]
+            place, speed, at, track = way[0], (way[0] - before) / frames[first][0], 0, [way[0]]
+            pull_back, step, steps = (turn / (430.0 * math.sqrt(size))) ** 2, 4.0, int(moments[-1] / 4.0)
+            for number in range(1, steps + 1):
+                moment = number * step
+                while at + 2 < len(moments) and moments[at + 1] < moment:
+                    at += 1
+                goal = way[at] + (way[at + 1] - way[at]) * min(1.0, (moment - moments[at]) / (moments[at + 1] - moments[at]))
+                speed += step * (pull_back * (goal - place) - 2 * 0.74 * math.sqrt(pull_back) * speed)
+                place += step * speed
+                while len(track) < len(moments) and moment >= moments[len(track)] - step / 2:
+                    track.append(place)
+            track += [place] * (len(moments) - len(track))
+            # the last frame is the guard
+            for back, share in ((3, 0.25), (2, 0.6), (1, 1.0)):
+                track[-back] += share * (way[-1] - track[-back])
+            tracks.append(track)
+        for number in range(first, len(frames)):
+            value = tuple(track[number - first] for track in tracks)
+            new[number][key] = value if isinstance(rest[key], tuple) else value[0]
+    return [(time, where) for (time, _), where in zip(frames, new)]
+
+
 def ended(frames, *keys):
     """The frames with each effect of `keys` off from the moment that it becomes smaller. It does not go back to its start."""
     out, last = [], {key: 0.0 for key in keys}

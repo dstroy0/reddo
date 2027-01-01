@@ -69,7 +69,9 @@ def drawn(kit, middle, ground):
                 out += arrow((far[0] - 16 * math.cos(way), far[1] + 8 - 16 * math.sin(way)), way, kit.long, kit.feather)
                 out += kit.skin(grip("right hand", far, (far[0] - 1, far[1] + 7), way, True))
             else:
-                out += kit.skin(hand("right hand", far, point(far, elbow) * 0.6 + 0.4 * math.pi / 2 if p["hand"][1] > 10 else point(far, elbow) - 0.2))
+                # in a walk the hand swings from its wrist
+                rest = point(far, elbow) * 0.6 + 0.4 * math.pi / 2 if p["hand"][1] > 10 else point(far, elbow) - 0.2
+                out += kit.skin(hand("right hand", far, point(far, elbow) + p["wrist"] if p["hips"] else rest))
             if word == "loose":
                 away = nock[0] + p["fly"] * ahead[0], nock[1] + p["fly"] * ahead[1]
                 if away[0] > -20 and away[1] > -kit.long:

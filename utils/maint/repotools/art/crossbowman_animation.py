@@ -15,7 +15,7 @@ from duelist_figure import EDGE, grip, hand, head_side, neck
 from hero_moves import BODY, Stand, breath, dip, point, steps
 from hero_parts import arrow, coat_side, leg
 from macro_layers import ellipse, layer, line, moved, painted, ribbon, written
-from walk_frames import walk
+from walk_frames import LEAN, walk
 
 WIDE, HIGH, GROUND, MIDDLE = 430, 256, 240, 270
 
@@ -51,7 +51,7 @@ def wound():
 
 MOVES = (
     ("guard", breath(GUARD, butt=(0.0, 1.0), tilt=0.012)),
-    ("walk", walk(pose(butt=(9, 36), tilt=-0.20), 63, butt=lambda t: (9 - 1.5 * math.cos(TURN * t), 36 + dip(t)), tilt=lambda t: -0.20 + 0.012 * dip(t))),
+    ("walk", walk(pose(lean=LEAN, butt=(9, 36), tilt=-0.20), 63, butt=lambda t: (9 - 1.5 * math.cos(TURN * t), 36 + dip(t)), tilt=lambda t: -0.20 + 0.012 * dip(t))),
     ("shoot", steps(GUARD, (AIM, 5, 72, "soft"), (pose(AIM, drop=7.5), 3, 125, "soft"),
                     (pose(LOOSE, body=-3, lean=-3, butt=(5, 1), tilt=0.07, fly=60), 1, 36, "fast"), (pose(LOOSE, body=-5, lean=-5, butt=(6, 0), tilt=0.11, fly=220), 1, 42, "fast"),
                     (pose(LOOSE, body=-4, lean=-4, butt=(5, 1), tilt=0.08, fly=480), 2, 60, "soft"), (pose(AIM, string=0.0, bolt="off"), 2, 85, "soft"), (SPENT, 4, 75, "soft"))),

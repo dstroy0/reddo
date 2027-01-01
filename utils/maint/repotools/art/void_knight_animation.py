@@ -14,7 +14,7 @@ from duelist_animation import TURN, frames_macro, trailed
 from duelist_figure import easy_elbow, grip, hand, joint, roll, shaft_arm, steady, stride_weight
 from hero_parts import farther
 from macro_layers import ellipse, layer, line, moved, painted, ribbon, shaded, written
-from weapon_weight import bent, carried, ended, nodded, struck
+from weapon_weight import bent, carried, driven, ended, flowing, nodded, recovered, struck
 from viking_animation import steps
 from void_knight_dressed import (ANKLE, CHIN, FOREARM, HAND_SIZE, HIP_HIGH, IRON_HAND, SHOULDER_HIGH, UPPER_ARM, VOID, VOID_DARK, VOID_LIGHT, VOID_MID,
                                  VOID_WHITE, body_side, cape, gauntlet, greave, helmet_side, pauldron, throat_side, torn, void_sword)
@@ -71,7 +71,34 @@ LIFTED = both(drop=6, hold=(-58, -34), away=0.70, angle=TURN / 4, lead=(-34, 0),
 STABBED = both(drop=34, lean=10, hold=(-54, 26), angle=TURN / 4, lead=(-52, 0), rear=(48, 0), at=-64.0, pool=1.0)
 
 
-def heavy(frames, hit=None, mass=0.17):
+def handed(frames, take=3, leave=6):
+    """The frames with a left hand that comes up to the grip at the start, and that goes down to his side at the end."""
+    def on_grip(where):
+        along = where["away"] * where["low"]
+        # the two shoulders are not at one place
+        return (where["hold"][0] + along * math.cos(where["angle"]) - 3 - 11 * where["twist"], where["hold"][1] + along * math.sin(where["angle"]))
+
+    def between(grip, part):
+        """The hand goes round his shoulder, and thus his arm keeps its length."""
+        (far, turn), (home_far, home_turn) = ((math.hypot(*place), math.atan2(place[1], -place[0])) for place in (grip, GUARD["left"]))
+        far, turn = far + (home_far - far) * part, turn + (home_turn - turn) * part
+        return -far * math.cos(turn), far * math.sin(turn)
+
+    out = list(frames)
+    for number in range(take):
+        part = 1 - (number + 1) / (take + 1)
+        time, where = out[number]
+        out[number] = time, dict(where, state="one", left=between(on_grip(where), part * part * (3 - 2 * part)))
+    for number in range(leave):
+        part = (number + 1) / leave
+        time, where = out[number - leave]
+        # it goes a little past his side, and then it comes to rest
+        part = part * part * (3 - 2 * part) + 0.10 * math.sin(math.pi * max(0.0, 2 * part - 1))
+        out[number - leave] = time, dict(where, state="one", left=between(on_grip(where), part))
+    return out
+
+
+def heavy(frames, hit=None, mass=0.17, swing=True):
     """A move with the weight of the sword in it, and with the stars of the blade on their way. `hit` is the key of a blow on
     the ground."""
     def at(where, along):
@@ -79,6 +106,8 @@ def heavy(frames, hit=None, mass=0.17):
                 where["drop"] + where["hold"][1] + along * where["away"] * math.sin(where["angle"]))
 
     frames = carried(frames if hit is None else ended(frames, hit), lambda where: at(where, 150), "hold", mass, STRIDE, hit)
+    frames = recovered(driven(frames, STRIDE, hit), GUARD, STRIDE) if swing else frames
+    frames = handed(flowing(frames, GUARD, ("hold", "angle", "away", "low"), STRIDE, not swing, 6))
     frames = trailed(frames if hit is None else struck(frames, lambda where: at(where, 306), hit), 46.0, 620.0)
     return [(time, dict(where, stars=(number / 12) % 1.0)) for number, (time, where) in enumerate(frames)]
 
@@ -87,7 +116,7 @@ MOVES = (
     ("guard", rest()),
     ("walk", strolled()),
     ("cleave", heavy(steps(
-        both(),
+        both(hold=GUARD["hold"]),
         (both(body=-4, drop=16, lean=-4, hold=(-34, -14), angle=-0.62), 3, 100, "soft"),
         (BACK, 4, 100, "soft"), (dict(BACK, angle=-0.42, lead=(-36, 14)), 2, 130, "soft"),
         # the sword starts near him and slow. Its speed pulls his arms out and his body after it, and each part of its way is
@@ -96,8 +125,8 @@ MOVES = (
         (both(body=14, drop=14, lean=8, hold=(-70, -50), angle=-1.98, lead=(-92, 6), rear=(54, 0)), 1, 62, "fast"),
         (both(body=32, drop=28, lean=22, hold=(-90, -10), angle=-2.84, lead=(-98, 0), rear=(56, 0)), 1, 48, "fast"),
         (dict(CLEFT, tear=0.10), 1, 48, "fast"), (dict(CLEFT, drop=49, lean=33, angle=-3.53, tear=0.30), 1, 70, "soft"), (dict(CLEFT, drop=46, tear=0.97), 6, 75, "soft"),
-        (both(body=22, drop=26, lean=12, hold=(-66, 26), angle=-3.0, lead=(-78, 0), rear=(52, 0)), 3, 100, "soft"),
-        (both(body=4, drop=16, lean=2, hold=(-60, 10), angle=-1.6, lead=(-52, 7)), 3, 100, "soft"),
+        (both(body=22, drop=26, lean=12, hold=(-46, 34), angle=-3.0, lead=(-78, 0), rear=(52, 0)), 3, 100, "soft"),
+        (both(body=4, drop=16, lean=2, hold=(-50, 8), angle=-1.6, lead=(-52, 7)), 3, 100, "soft"),
         (both(), 3, 100, "soft")), "tear")),
     ("sweep", heavy(steps(
         pose(),
@@ -113,18 +142,18 @@ MOVES = (
         # he cannot stop it at once. It goes on and up, and it pulls him forward before he holds it
         (both(body=50, drop=26, lean=27, hold=(-84, 4), angle=3.34, lead=(-98, 0), rear=(48, 0)), 2, 75, "soft"),
         (both(body=46, drop=27, lean=22, hold=(-80, 8), angle=3.22, lead=(-98, 0), rear=(48, 0)), 2, 110, "soft"),
-        (both(body=18, drop=20, lean=8, hold=(-62, 14), angle=3.95, lead=(-72, 7)), 3, 95, "soft"),
+        (both(body=18, drop=20, lean=8, hold=(-50, 14), angle=3.95, lead=(-72, 7)), 3, 95, "soft"),
         (both(angle=-0.60 + TURN), 4, 95, "soft")))),
     ("void", heavy(steps(
-        both(),
+        both(hold=GUARD["hold"]),
         (both(drop=14, hold=(-56, 6), angle=-1.57), 2, 100, "soft"),
         # the point turns down before him
         (both(drop=12, hold=(-62, -8), angle=-3.30, away=0.84, at=-62.0), 2, 90, "soft"), (dict(LIFTED, angle=TURN / 4 - TURN), 3, 90, "soft"),
         (dict(LIFTED, drop=3, hold=(-58, -40), angle=TURN / 4 - TURN), 2, 110, "soft"),
-        (dict(STABBED, angle=TURN / 4 - TURN, tear=0.05), 2, 55, "fast"), (dict(STABBED, angle=TURN / 4 - TURN, drop=37, tear=0.97, swing=20), 8, 85, "soft"),
+        (dict(STABBED, angle=TURN / 4 - TURN), 2, 55, "fast"), (dict(STABBED, angle=TURN / 4 - TURN, drop=37, tear=0.97, swing=20), 8, 85, "soft"),
         (dict(STABBED, angle=TURN / 4 - TURN, drop=34), 2, 110, "soft"),
         (both(drop=10, hold=(-58, -36), away=0.70, angle=TURN / 4 - TURN, at=-62.0), 3, 90, "soft"),
-        (both(drop=13, hold=(-60, 2), angle=-1.9), 3, 90, "soft"), (both(), 3, 95, "soft")), "tear", 0.08)),
+        (both(drop=13, hold=(-60, 2), angle=-1.9), 3, 90, "soft"), (both(), 3, 95, "soft")), "tear", 0.08, False)),
 )
 
 

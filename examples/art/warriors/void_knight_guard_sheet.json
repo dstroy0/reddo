@@ -135,6 +135,7 @@
    { "name": "pauldron", "opacity": 255, "blendMode": "normal" },
    { "name": "pauldron 2", "opacity": 255, "blendMode": "normal" },
    { "name": "pauldron 3", "opacity": 255, "blendMode": "normal" },
+   { "name": "hole of the blade", "opacity": 255, "blendMode": "normal" },
    { "name": "hole in the ground", "opacity": 255, "blendMode": "normal" },
    { "name": "spike of the void", "opacity": 255, "blendMode": "normal" },
    { "name": "spike of the void 2", "opacity": 255, "blendMode": "normal" },
@@ -147,8 +148,7 @@
    { "name": "spike of the void 9", "opacity": 255, "blendMode": "normal" },
    { "name": "spike of the void 10", "opacity": 255, "blendMode": "normal" },
    { "name": "spike of the void 11", "opacity": 255, "blendMode": "normal" },
-   { "name": "pieces of the ground", "opacity": 255, "blendMode": "normal" },
-   { "name": "hole of the blade", "opacity": 255, "blendMode": "normal" }
+   { "name": "pieces of the ground", "opacity": 255, "blendMode": "normal" }
   ],
   "slices": [
   ]

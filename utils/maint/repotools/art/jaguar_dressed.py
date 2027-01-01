@@ -11,7 +11,7 @@ import math
 import random
 import sys
 
-from duelist_figure import ANKLE, side_foot, EDGE, FOREARM, HEAD, HIP_HIGH, HIPS, SHOULDER_HIGH, SHOULDERS, TALL, UPPER_ARM, grip, easy_elbow, hand, head_front, head_side, joint, limb, neck, shaft_arm
+from duelist_figure import ANKLE, side_foot, EDGE, FOREARM, HEAD, HIP_HIGH, HIPS, SHOULDER_HIGH, SHOULDERS, TALL, UPPER_ARM, grip, easy_elbow, hand, head_front, head_side, joint, limb, neck, shaft_arm, SKIN_HAND
 from hero_parts import BARE, LEATHER, arm, coat_front, coat_side, leg, page, tan
 from macro_layers import both_sides, curve, ellipse, layer, line, painted, ribbon, shaded, written
 
@@ -233,12 +233,53 @@ def chimalli(x, y):
     return out + layer("shield", shaded(painted(GOLD[1], face), lines + painted(RED[1], rim) + painted(RED[2], line([(x + 24 * math.cos(a), y + 24 * math.sin(a)) for a in (3.4 + 0.2 * step for step in range(7))]))), EDGE)
 
 
-def chimalli_side(x, y):
-    shape = curve([(x + 2, y - 25), (x - 4, y - 16), (x - 6, y), (x - 4, y + 16), (x + 2, y + 25), (x + 4, y + 16), (x + 3, y), (x + 4, y - 16), (x + 2, y - 25)], 4)
-    out = []
+def tied_shield(elbow, wrist):
+    """The shield from its edge, tied to a forearm. Its back lies along the outer side of the arm, and two straps go round the arm."""
+    long = math.hypot(wrist[0] - elbow[0], wrist[1] - elbow[1])
+    along = (wrist[0] - elbow[0]) / long, (wrist[1] - elbow[1]) / long
+    # the outer side of an arm that he holds up before him is the side away from him
+    out_x, out_y = along[1], -along[0]
+    middle = elbow[0] + 0.52 * long * along[0] + 8.0 * out_x, elbow[1] + 0.52 * long * along[1] + 8.0 * out_y
+
+    def at(aside, down):
+        """A place of the shield. `aside` is to his arm, and `down` is to his elbow."""
+        return middle[0] - aside * out_x - down * along[0], middle[1] - aside * out_y - down * along[1]
+
+    lines = []
     for number, tone in enumerate((GREEN, RED, BLUE)):
-        out += layer("feather of the shield", painted(tone[1], [(x - 3 + 3 * number, y + 20), (x + 1 + 3 * number, y + 20), (x + 1 + 4 * number, y + 42 - 2 * number), (x - 3 + 4 * number, y + 42 - 2 * number)]), EDGE)
-    return out + layer("shield", shaded(painted(GOLD[1], shape), painted(GREEN[1], [(x - 8, y - 4), (x + 6, y - 4), (x + 6, y + 8), (x - 8, y + 8)]) + painted(RED[1], line([(x + 2, y - 24), (x + 3.4, y), (x + 2, y + 24)]))), EDGE)
+        # a feather hangs straight down from the lower edge
+        x, y = at(-3 + 3 * number, 19)
+        lines += layer("feather of the shield", painted(tone[1], [(x - 2, y), (x + 2, y), (x + 2.5, y + 21 - 2 * number), (x - 1.5, y + 21 - 2 * number)]), EDGE)
+    shape = curve([at(*place) for place in ((2, -25), (-4, -16), (-6, 0), (-4, 16), (2, 25), (4, 16), (3, 0), (4, -16), (2, -25))], 4)
+    lines += layer("shield", shaded(painted(GOLD[1], shape), painted(GREEN[1], [at(-8, -4), at(6, -4), at(6, 8), at(-8, 8)]) + painted(RED[1], line([at(2, -24), at(3.4, 0), at(2, 24)]))), EDGE)
+    for part in (0.24, 0.80):
+        # a strap comes from the back of the shield, goes round the arm, and goes back to the shield
+        x, y = elbow[0] + part * long * along[0], elbow[1] + part * long * along[1]
+        ends = (x + 5.5 * out_x, y + 5.5 * out_y), (x - 6.0 * out_x, y - 6.0 * out_y)
+        lines += layer("strap of the shield", shaded(painted(LEATHER[1], ribbon(ends, (2.3, 2.3))), painted(LEATHER[2], line([(x + 4.5 * out_x + along[0], y + 4.5 * out_y + along[1]), (x - 5.0 * out_x + along[0], y - 5.0 * out_y + along[1])]))), EDGE)
+    return lines
+
+
+def tied_fist(elbow, wrist):
+    """The left hand of the arm with the shield: a closed fist with its palm to himself.
+
+    The back of the hand is on the side of the shield, and the thumb is on our side. We see the first finger go over the top and
+    curl down to the palm, and the thumb lies across it.
+    """
+    long = math.hypot(wrist[0] - elbow[0], wrist[1] - elbow[1])
+    up_x, up_y = (wrist[0] - elbow[0]) / long, (wrist[1] - elbow[1]) / long
+
+    def at(up, palm):
+        """A place of the fist. `up` is from the wrist to the knuckles, and `palm` is from the back of the hand to himself."""
+        return wrist[0] + up * up_x - palm * up_y, wrist[1] + up * up_y + palm * up_x
+
+    deep, dark, middle, bright = SKIN_HAND
+    shape = curve([at(-1, -3.2), at(4, -4.0), at(9.4, -4.4), at(12.6, -2.4), at(13.2, 1.6), at(12.4, 6.0), at(9.4, 8.6), at(5.0, 8.4), at(2.0, 6.2), at(-1, 3.4)], 4)
+    # the finger goes over the top, and its end is under the thumb. Below the thumb is the heel of the hand
+    lines = painted(dark, [at(7.4, -5), at(7.4, 9), at(-1.5, 9), at(-1.5, 2.4), at(3.0, 1.0), at(4.0, -5)]) + painted(bright, line([at(10.4, -3.0), at(11.9, -1.4), at(12.0, 2.6), at(11.2, 5.2)]))
+    lines += painted(middle, [at(7.2, -5), at(4.4, -2.0), at(-1.5, 0.6), at(-1.5, -5)]) + painted(deep, line([at(9.4, 5.2), at(11.0, 7.6)]))
+    thumb = ribbon([at(2.4, -1.6), at(4.6, 0.8), at(6.0, 3.6), at(6.3, 6.6)], [1.8, 2.0, 1.8, 1.4])
+    return skin(layer("left hand", shaded(painted(middle, shape), lines), EDGE) + layer("thumb of the fist", shaded(painted(middle, thumb), painted(bright, line([at(4.6, -0.2), at(6.8, 3.2), at(7.0, 6.0)]))), EDGE))
 
 
 def darts_at_rest(x, y, angle):
@@ -315,10 +356,10 @@ def ready(x, ground):
     out += macuahuitl((x + 9, hip - 20), math.pi / 2 - 0.62)
     out += fur_leg("rear leg", (x + 4, hip), (x + 32, ground - ANKLE), 1, -1, seed=5) + fur_leg("lead leg", (x - 2, hip), (x - 27, ground - ANKLE), 1, -1, seed=7)
     out += skin(neck(x + 0.5, chin)) + suit_side(x, top, hip) + skin(head_side(x - 1, chin)) + paint(x - 1.5, chin, True) + jaguar_side(x - 1, chin)
-    # the shield is on his forearm, which goes up before his chest. The fist is behind its upper part
-    elbow, near = (x - 27, top + 31), (x - 39, top + 6)
-    out += fur_arm("left arm", (x - 1, top + 6), near, -1, elbow, seed=14) + skin(grip("left hand", near, (near[0] - 3.5, near[1] - 6), 0.35, False))
-    return out + chimalli_side(x - 46, top + 16)
+    # two straps hold the shield on his forearm, which goes up before his chest
+    elbow, near = (x - 27, top + 31), (x - 32, top + 3)
+    out += fur_arm("left arm", (x - 1, top + 6), near, -1, elbow, seed=14) + tied_fist(elbow, near)
+    return out + tied_shield(elbow, near)
 
 
 def dressed():

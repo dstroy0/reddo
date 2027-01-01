@@ -12,10 +12,11 @@ import sys
 from bolaman_dressed import CORD, LINEN, beard, belt, bolas, facon, gaucho_leg, hat, knife, orbit, poncho, shirt_arm, skin, wrap
 from duelist_animation import TURN, frames_macro, trailed
 from duelist_figure import grip, hand, head_side, neck
-from hero_moves import BODY, Stand, breath, dip, free_hand, point, steps
+from hero_moves import BODY, Stand, breath, dip, point, steps
 from hero_parts import coat_side
 from macro_layers import painted, ribbon, written
-from walk_frames import walk
+from thrown_arm import Arm
+from walk_frames import LEAN, walk
 
 WIDE, HIGH, GROUND, MIDDLE = 430, 300, 284, 290
 
@@ -40,9 +41,12 @@ OVER = pose(drop=9, hand=(7, -52), lift=1.0, near=(-44, 18), lead=(-28, 0), rear
 EMPTY = pose(state="empty", hand=(-18, 46), turn=LOOSE, lift=0.0)
 FIGHT = pose(EMPTY, state="knife", drop=14, lean=3, hand=(-31, 40), edge=3.42, near=(-43, 6), lead=(-32, 0), rear=(33, 0))
 
+FREE_ARM = Arm(16 * 62)
+
 MOVES = (
     ("guard", breath(GUARD, hand=(0.3, 1.0), near=(0.2, 0.9), sway=0.05)),
-    ("walk", trailed(walk(GUARD, 62, hand=lambda t: free_hand(t + 0.5), near=free_hand, sway=lambda t: 0.16 * math.sin(TURN * t + 2.2) + 0.01 * dip(t)))),
+    ("walk", trailed(walk(pose(lean=LEAN), 62, hand=lambda t: FREE_ARM.wrist(t + 0.5), wrist=lambda t: FREE_ARM.turn(t + 0.5), near=FREE_ARM.wrist, left_wrist=FREE_ARM.turn,
+                         sway=lambda t: 0.16 * math.sin(TURN * t + 2.2) + 0.01 * dip(t)))),
     ("throw", trailed(steps(
         GUARD,
         (pose(drop=10, lean=-2, hand=(-2, 52), sway=-0.35), 2, 70, "soft"),
@@ -132,7 +136,7 @@ def drawn(p, before):
     low = body.free("right", body.far, far, 1 if p["hand"][0] > 8 and p["hand"][1] < 30 else -1)
     # with the hand over his head, the elbow goes out behind him
     elbow = body.keep("right", body.far, tuple(a + (body.far[at] + (22, -20)[at] - a) * up for at, a in enumerate(low)))
-    way = point(far, elbow)
+    way = point(far, elbow) + p["wrist"]
     out, front = [], []
     if state == "knife":
         # the thumb is at the guard of the knife
@@ -141,16 +145,19 @@ def drawn(p, before):
         out += facon(hold, edge) + shirt_arm("right arm", body.far, far, 1, elbow) + skin(grip("right hand", far, hold, edge, True))
     else:
         out += shirt_arm("right arm", body.far, far, 1, elbow)
-        if state == "bolas":
-            held = far[0] + 11.5 * math.cos(way), far[1] + 11.5 * math.sin(way)
+        # the cords are in his fist until he throws them
+        fist = state == "bolas"
+        if fist:
+            reach = 6.5
+            held = far[0] + reach * math.cos(way), far[1] + reach * math.sin(way)
             out += turned(p, held, False)
             front = turned(p, held, True) if p["lift"] > 0.5 else []
-        out += skin(hand("right hand", far, way, -1 if up > 0.5 else 1))
+        out += skin(grip("right hand", far, held, way + math.pi / 2, True) if fist else hand("right hand", far, way, -1 if up > 0.5 else 1))
     out += body.legs(gaucho_leg)
     out += body.upper(skin(neck(x + 0.5, body.chin)) + coat_side(x, top, hip, LINEN, 4, belt=None, name="shirt") + wrap(x, hip, True) + belt(x, hip, True) + knife(x + 6, hip - 22, 0.9, state != "knife"))
     near = body.near[0] + p["near"][0], body.near[1] + p["near"][1]
     elbow = body.free("left", body.near, near)
-    out += skin(hand("left hand", near, point(near, elbow), -1 if p["near"][0] < -28 and p["near"][1] < 30 else 1)) + shirt_arm("left arm", body.near, near, -1, elbow)
+    out += skin(hand("left hand", near, point(near, elbow) + p["left_wrist"], -1 if p["near"][0] < -28 and p["near"][1] < 30 else 1)) + shirt_arm("left arm", body.near, near, -1, elbow)
     out += body.upper(poncho(x, top, side=True, swing=max(-6.0, min(9.0, 0.5 * p["swing"]))))
     head_x, head_y = body.head
     out += body.turned(skin(head_side(head_x - 0.5, head_y)) + beard(head_x - 0.5, head_y, True) + hat(head_x - 0.5, head_y, side=True))

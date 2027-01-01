@@ -11,10 +11,10 @@ import sys
 from duelist_animation import TURN, frames_macro
 from duelist_figure import easy_elbow, grip, head_side, neck
 from hero_moves import BODY, Stand, breath, dip, steps
-from jaguar_dressed import atlatl, chimalli_side, dart, fur_arm, fur_leg, jaguar_side, macuahuitl, paint, skin, suit_side
+from jaguar_dressed import atlatl, dart, fur_arm, fur_leg, jaguar_side, macuahuitl, paint, skin, suit_side, tied_fist, tied_shield
 from macro_layers import moved, written
-from weapon_weight import carried, nodded
-from walk_frames import walk
+from weapon_weight import carried, driven, flowing, recovered
+from walk_frames import LEAN, walk
 
 WIDE, HIGH, GROUND, MIDDLE = 480, 336, 320, 310
 
@@ -25,7 +25,7 @@ WIDE, HIGH, GROUND, MIDDLE = 480, 336, 320, 310
 # `fly` is the way of the dart in the air. `whip` is the part of the throw in which the elbow goes before the hand, at `elbow`
 #
 # `state` is "club", "throw" with a dart on the atlatl, or "thrown" with the atlatl alone
-GUARD = dict(BODY, drop=10.0, hold=(17.0, 2.0), angle=-1.05, away=1.0, near=(-38.0, 2.0), line=1.25, flick=0.0, fly=0.0, whip=0.0, elbow=(-20.0, -14.0), state="club")
+GUARD = dict(BODY, drop=10.0, hold=(17.0, 2.0), angle=-1.05, away=1.0, near=(-29.0, 0.0), line=1.25, flick=0.0, fly=0.0, whip=0.0, elbow=(-20.0, -14.0), state="club")
 
 
 def pose(base=None, **changes):
@@ -39,52 +39,52 @@ def club_middle(where):
 
 
 def heavy(frames):
-    return carried(frames, club_middle, "hold", 0.085, 0.9)
+    return flowing(recovered(driven(carried(frames, club_middle, "hold", 0.085, 0.9)), GUARD), GUARD, ("hold", "angle", "away", "near"))
 
 
 # the place of the club in his sash, from his right shoulder
 SASH = {"hold": (13.0, 49.0), "angle": 0.95}
-COCKED = pose(body=-9, drop=13, lean=-7, state="throw", hold=(28, -24), line=0.13, lead=(-22, 9), near=(-40, -4))
+COCKED = pose(body=-9, drop=13, lean=-7, state="throw", hold=(28, -24), line=0.13, lead=(-22, 9), near=(-32, -5))
 
 MOVES = (
     ("guard", breath(GUARD, hold=(0.3, 1.0), angle=0.03, near=(0.0, 0.9))),
-    ("walk", walk(pose(hold=(-17, 17), angle=-0.72), 62, hold=lambda t: (-17 - 2 * math.cos(TURN * t), 17 + dip(t)), angle=lambda t: -0.72 + 0.025 * dip(t), near=lambda t: (-38 + 2 * math.cos(TURN * t), 4 + 0.6 * dip(t)))),
+    ("walk", walk(pose(lean=LEAN, hold=(-17, 17), angle=-0.72), 62, hold=lambda t: (-17 - 2 * math.cos(TURN * t), 17 + dip(t)), angle=lambda t: -0.72 + 0.025 * dip(t), near=lambda t: (-29 + 2 * math.cos(TURN * t), 1 + 0.6 * dip(t)))),
     ("throw", steps(
         GUARD,
         (pose(drop=11, lean=1, **SASH), 4, 70, "soft"),
         (pose(drop=11, lean=-1, state="throw", hold=(18, 34), line=1.25), 1, 70, "soft"),
         (COCKED, 4, 75, "soft"), (pose(COCKED, body=-11, drop=14, lean=-8, hold=(30, -23), line=0.15, lead=(-24, 10)), 2, 75, "soft"),
-        (pose(COCKED, body=8, drop=13, lean=2, hold=(8, -37), line=0.10, flick=-0.10, whip=1.0, elbow=(-16, -18), lead=(-52, 0), near=(-36, 12)), 2, 48, "fast"),
+        (pose(COCKED, body=8, drop=13, lean=2, hold=(8, -37), line=0.10, flick=-0.10, whip=1.0, elbow=(-16, -18), lead=(-52, 0), near=(-29, 0)), 2, 48, "fast"),
         # the elbow is before the hand, and the atlatl turns over the hand and throws
-        (pose(COCKED, body=19, drop=14, lean=9, hold=(-28, -40), line=0.08, flick=-0.55, whip=1.0, elbow=(-25, -14), lead=(-56, 0), near=(-30, 22)), 1, 42, "fast"),
-        (pose(COCKED, body=24, drop=16, lean=13, hold=(-50, -18), line=0.07, flick=-1.75, fly=70, whip=1.0, elbow=(-33, -10), lead=(-56, 0), near=(-26, 28)), 1, 40, "fast"),
-        (pose(COCKED, body=27, drop=17, lean=15, hold=(-50, 10), line=0.07, flick=-2.70, fly=230, whip=1.0, elbow=(-31, 0), lead=(-56, 0), near=(-26, 30)), 1, 46, "fast"),
-        (pose(COCKED, body=27, drop=17, lean=15, state="thrown", hold=(-36, 34), line=0.07, flick=-3.30, lead=(-56, 0), near=(-28, 30)), 2, 75, "soft"),
-        (pose(COCKED, body=17, drop=13, lean=7, state="thrown", hold=(-12, 52), line=0.07, flick=-4.5, lead=(-46, 3), near=(-34, 18)), 2, 75, "soft"),
+        (pose(COCKED, body=19, drop=14, lean=9, hold=(-28, -40), line=0.08, flick=-0.55, whip=1.0, elbow=(-25, -14), lead=(-56, 0), near=(-25, 3)), 1, 42, "fast"),
+        (pose(COCKED, body=24, drop=16, lean=13, hold=(-50, -18), line=0.07, flick=-1.75, fly=70, whip=1.0, elbow=(-33, -10), lead=(-56, 0), near=(-22, 5)), 1, 40, "fast"),
+        (pose(COCKED, body=27, drop=17, lean=15, hold=(-50, 10), line=0.07, flick=-2.70, fly=230, whip=1.0, elbow=(-31, 0), lead=(-56, 0), near=(-21, 6)), 1, 46, "fast"),
+        (pose(COCKED, body=27, drop=17, lean=15, state="thrown", hold=(-36, 34), line=0.07, flick=-3.30, lead=(-56, 0), near=(-22, 5)), 2, 75, "soft"),
+        (pose(COCKED, body=17, drop=13, lean=7, state="thrown", hold=(-12, 52), line=0.07, flick=-4.5, lead=(-46, 3), near=(-26, 2)), 2, 75, "soft"),
         (pose(drop=11, lean=1, state="thrown", hold=(13, 49), line=0.07, flick=0.92 - TURN), 2, 75, "soft"),
         (pose(drop=11, lean=1, **SASH), 1, 80, "soft"), (GUARD, 4, 70, "soft"))),
     ("chop", heavy(steps(
         GUARD,
         (pose(body=-6, drop=14, lean=-5, hold=(22, -18), angle=-0.55, lead=(-24, 6)), 3, 75, "soft"),
         (pose(body=-7, drop=14, lean=-6, hold=(22, -22), angle=-0.42, lead=(-24, 8)), 1, 110, "soft"),
-        (pose(body=6, drop=12, lean=2, hold=(0, -42), angle=-1.15, lead=(-46, 6), near=(-32, 14)), 1, 70, "fast"),
-        (pose(body=15, drop=15, lean=8, hold=(-32, -38), angle=-1.95, lead=(-58, 0), near=(-26, 22)), 1, 48, "fast"),
-        (pose(body=22, drop=20, lean=13, hold=(-56, -8), angle=-2.95, lead=(-60, 0), near=(-22, 28)), 1, 42, "fast"),
-        (pose(body=26, drop=24, lean=16, hold=(-50, 28), angle=-3.85, lead=(-60, 0), near=(-20, 30)), 1, 46, "fast"),
-        (pose(body=26, drop=25, lean=16, hold=(-34, 48), angle=-4.35, lead=(-60, 0), near=(-20, 30)), 3, 75, "soft"),
-        (pose(body=12, drop=15, lean=6, hold=(2, 50), angle=-5.10, lead=(-44, 4), near=(-32, 16)), 3, 75, "soft"),
+        (pose(body=6, drop=12, lean=2, hold=(0, -42), angle=-1.15, lead=(-46, 6), near=(-28, 1)), 1, 70, "fast"),
+        (pose(body=15, drop=15, lean=8, hold=(-32, -38), angle=-1.95, lead=(-58, 0), near=(-25, 3)), 1, 48, "fast"),
+        (pose(body=22, drop=20, lean=13, hold=(-56, -8), angle=-2.95, lead=(-60, 0), near=(-22, 5)), 1, 42, "fast"),
+        (pose(body=26, drop=24, lean=16, hold=(-50, 28), angle=-3.85, lead=(-60, 0), near=(-21, 6)), 1, 46, "fast"),
+        (pose(body=26, drop=25, lean=16, hold=(-34, 48), angle=-4.35, lead=(-60, 0), near=(-21, 6)), 3, 75, "soft"),
+        (pose(body=12, drop=15, lean=6, hold=(2, 50), angle=-5.10, lead=(-44, 4), near=(-27, 1)), 3, 75, "soft"),
         (pose(angle=-1.05 - TURN), 4, 75, "soft")))),
     ("sweep", heavy(steps(
         GUARD,
         (pose(body=-8, drop=16, lean=-4, hold=(24, 20), angle=0.10, lead=(-26, 0)), 3, 75, "soft"),
         (pose(body=-9, drop=17, lean=-5, hold=(25, 20), angle=0.16, lead=(-26, 0)), 1, 120, "soft"),
-        (pose(body=2, drop=18, lean=0, hold=(14, 24), angle=0.60, away=0.72, lead=(-42, 5), near=(-32, 12)), 1, 72, "fast"),
-        (pose(body=12, drop=19, lean=6, hold=(-20, 20), angle=1.50, away=0.45, lead=(-58, 0), near=(-26, 20)), 1, 48, "fast"),
-        (pose(body=20, drop=19, lean=11, hold=(-50, 10), angle=2.55, away=0.75, lead=(-60, 0), near=(-20, 26)), 1, 42, "fast"),
-        (pose(body=25, drop=18, lean=13, hold=(-58, 2), angle=3.15, lead=(-60, 0), near=(-16, 28)), 1, 44, "fast"),
+        (pose(body=2, drop=18, lean=0, hold=(14, 24), angle=0.60, away=0.72, lead=(-42, 5), near=(-28, 1)), 1, 72, "fast"),
+        (pose(body=12, drop=19, lean=6, hold=(-20, 20), angle=1.50, away=0.45, lead=(-58, 0), near=(-25, 3)), 1, 48, "fast"),
+        (pose(body=20, drop=19, lean=11, hold=(-50, 10), angle=2.55, away=0.75, lead=(-60, 0), near=(-22, 5)), 1, 42, "fast"),
+        (pose(body=25, drop=18, lean=13, hold=(-58, 2), angle=3.15, lead=(-60, 0), near=(-21, 6)), 1, 44, "fast"),
         # the club goes on round before him, and it turns his chest
-        (pose(body=26, drop=17, lean=13, hold=(-48, -2), angle=3.45, away=0.62, lead=(-60, 0), near=(-18, 28)), 2, 75, "soft"),
-        (pose(body=14, drop=14, lean=5, hold=(-26, -4), angle=4.10, away=0.85, lead=(-46, 4), near=(-32, 14)), 3, 75, "soft"),
+        (pose(body=26, drop=17, lean=13, hold=(-48, -2), angle=3.45, away=0.62, lead=(-60, 0), near=(-21, 6)), 2, 75, "soft"),
+        (pose(body=14, drop=14, lean=5, hold=(-26, -4), angle=4.10, away=0.85, lead=(-46, 4), near=(-28, 1)), 3, 75, "soft"),
         (pose(angle=-1.05 + TURN), 4, 75, "soft")))),
 )
 
@@ -115,13 +115,10 @@ def drawn(p, before):
     out += body.upper(skin(neck(body.x + 0.5, body.chin)) + suit_side(body.x, body.top, body.hip))
     head_x, head_y = body.head
     out += body.turned(skin(head_side(head_x - 1, head_y)) + paint(head_x - 1.5, head_y, True) + jaguar_side(head_x - 1, head_y))
-    # the shield is on his forearm, and it turns with it
+    # two straps hold the shield on his forearm, and it turns with the arm
     near = body.near[0] + p["near"][0], body.near[1] + p["near"][1]
     elbow = body.free("left", body.near, near)
-    out += fur_arm("left arm", body.near, near, -1, elbow, seed=14) + skin(grip("left hand", near, (near[0] - 3.5, near[1] - 6), 0.35, False))
-    place = (near[0] + elbow[0]) / 2 - 13, (near[1] + elbow[1]) / 2 - 2.5
-    forward = math.atan2(elbow[0] - near[0], elbow[1] - near[1])
-    return out + moved(chimalli_side(*place), nodded(0.6 * (forward - 0.45), *place)), body.kept
+    return out + fur_arm("left arm", body.near, near, -1, elbow, seed=14) + tied_fist(elbow, near) + tied_shield(elbow, near), body.kept
 
 
 def shorter(hold, angle, part):

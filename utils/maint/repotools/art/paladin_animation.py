@@ -12,13 +12,13 @@ from duelist_animation import TURN, frames_macro, trailed
 from duelist_figure import ANKLE, FOREARM, HEAD, HIP_HIGH, SHOULDER_HIGH, TALL, UPPER_ARM, easy_elbow, grip, hand, joint, roll, shaft_arm, steady, stride_weight
 from hero_parts import farther
 from macro_layers import curve, ellipse, moved, painted, ribbon, written
-from weapon_weight import bent, carried, ended, nodded, struck, swung
+from weapon_weight import bent, carried, driven, ended, flowing, nodded, recovered, struck, swung
 from paladin_dressed import HAMMER, LIGHT, LIGHT_WARM, STEEL_HAND, arm, body_side, cape, hammer, helmet_side, leg, pauldron
 from viking_animation import steps
 from thrown_arm import Arm
 from walk_frames import LEAN, STILL, Hips, walk
 
-WIDE, HIGH, GROUND, MIDDLE = 540, 384, 368, 322
+WIDE, HIGH, GROUND, MIDDLE = 570, 384, 368, 352
 # the size of a hand in plate, and the smallest angle of a wrist in a swing
 BIG, SWING_LOW = 1.06, 12
 
@@ -60,7 +60,8 @@ def heavy(frames, hit=None):
         return (-where["body"] - where["lean"] + where["foot"][0] + along * where["away"] * math.cos(where["angle"]),
                 where["drop"] + where["foot"][1] + along * where["away"] * math.sin(where["angle"]))
 
-    frames = carried(frames if hit is None else ended(frames, hit), lambda where: at(where, HAMMER - 25), "foot", 0.15, 1.0, hit)
+    frames = recovered(driven(carried(frames if hit is None else ended(frames, hit), lambda where: at(where, HAMMER - 25), "foot", 0.15, 1.0, hit), 1.0, hit), GUARD)
+    frames = flowing(frames, GUARD, ("foot", "angle", "near", "far", "away"))
     return trailed(frames if hit is None else struck(frames, lambda where: at(where, HAMMER - 13), hit))
 
 
@@ -81,7 +82,7 @@ MOVES = (
         (pose(body=9, drop=12, lean=5, **swung(57, -2.30, -2.05), lead=(-58, 4), light=1.5), 1, 58, "fast"),
         (pose(body=19, drop=20, lean=13, **swung(62, -3.08, -2.90), lead=(-62, 0), rear=(37, 0), light=1.6), 1, 46, "fast"),
         (dict(DOWN, burst=0.12), 1, 48, "fast"), (dict(DOWN, drop=31, burst=0.34), 1, 60, "soft"), (dict(DOWN, drop=30, burst=0.95, light=1.2), 5, 65, "soft"),
-        (pose(body=14, drop=17, lean=8, foot=(-20, 27), angle=-3.0, near=14, far=36, lead=(-56, 0), rear=(36, 0)), 2, 85, "soft"),
+        (pose(body=14, drop=17, lean=8, foot=(-2, 34), angle=-3.0, near=14, far=36, lead=(-56, 0), rear=(36, 0)), 2, 85, "soft"),
         (pose(body=3, drop=11, lean=1, foot=(-26, 16), angle=-1.7, near=14, far=40, lead=(-36, 5)), 2, 85, "soft"),
         (GUARD, 4, 80, "soft")), "burst")),
     ("sweep", heavy(steps(

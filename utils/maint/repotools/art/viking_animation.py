@@ -14,12 +14,12 @@ from duelist_figure import ANKLE, EDGE, FOREARM, HEAD, HIP_HIGH, SHOULDER_HIGH, 
 from hero_parts import farther
 from legionary_dressed import IRON, IRON_DARK, IRON_LIGHT
 from macro_layers import layer, line, moved, painted, shaded, written
-from weapon_weight import bent, carried, ended, nodded, swung
+from weapon_weight import bent, carried, driven, ended, flowing, nodded, recovered, swung
 from viking_dressed import AXE, SWORD, arm, axe, body_side, fair, head_side, hilt, leg, shield_face, shield_side, sword
 from thrown_arm import Arm
 from walk_frames import LEAN, STILL, Hips, walk
 
-WIDE, HIGH, GROUND, MIDDLE = 400, 348, 332, 224
+WIDE, HIGH, GROUND, MIDDLE = 440, 348, 332, 264
 
 # `foot` is the end of the haft from his shoulders, and `angle` is its direction. `near` and `far` are the places of the left
 # and the right hand on the haft, and `away` is the part of the haft that shows. A foot of his is a place from MIDDLE with
@@ -60,13 +60,14 @@ def strolled():
                 left=swung_arm.wrist, wrist=swung_arm.turn)
 
 
-def heavy(frames, hit=None):
-    """A move with the weight of the axe in it. `hit` is the key of a blow on the ground."""
+def heavy(frames, hit=None, pull=False):
+    """A move with the weight of the axe in it. `hit` is the key of a blow on the ground. With `pull` his weight goes back with the axe."""
     def middle(where):
         along = 0.82 * AXE * where["away"]
         return (-where["body"] - where["lean"] + where["foot"][0] + along * math.cos(where["angle"]), where["drop"] + where["foot"][1] + along * math.sin(where["angle"]))
 
-    return carried(frames if hit is None else ended(frames, hit), middle, "foot", 0.11, 1.0, hit)
+    frames = driven(carried(frames if hit is None else ended(frames, hit), middle, "foot", 0.11, 1.0, hit), 1.0, hit)
+    return flowing(frames if pull else recovered(frames, GUARD), GUARD, ("foot", "angle", "near", "far", "away"), pull=pull)
 
 
 HIGH_BACK = pose(body=-9, drop=9, lean=-9, **swung(40, -1.107, -0.42, 12), lead=(-22, 8))
@@ -85,7 +86,7 @@ MOVES = (
         (pose(body=10, drop=12, lean=5, **swung(57, -2.30, -2.05), lead=(-60, 4)), 1, 52, "fast"),
         (pose(body=21, drop=20, lean=13, **swung(62, -3.08, -2.90), lead=(-64, 0), rear=(37, 0)), 1, 42, "fast"),
         (dict(DOWN, hit=0.12), 1, 44, "fast"), (dict(DOWN, drop=31, hit=0.34), 1, 60, "soft"), (dict(DOWN, drop=30, hit=0.95), 4, 65, "soft"),
-        (pose(body=14, drop=17, lean=8, foot=(-20, 27), angle=-3.0, near=14, far=36, lead=(-56, 0), rear=(36, 0)), 2, 80, "soft"),
+        (pose(body=14, drop=17, lean=8, foot=(-2, 34), angle=-3.0, near=14, far=36, lead=(-56, 0), rear=(36, 0)), 2, 80, "soft"),
         (pose(body=3, drop=11, lean=1, foot=(-26, 16), angle=-1.7, near=14, far=40, lead=(-36, 5)), 2, 80, "soft"),
         (GUARD, 4, 75, "soft")), "hit")),
     ("sweep", heavy(steps(
@@ -111,7 +112,7 @@ MOVES = (
         (pose(body=-6, drop=20, lean=-8, foot=(16, 40), angle=-3.40, near=14, far=46, lead=(-58, 0), rear=(36, 0)), 3, 55, "fast"),
         (pose(body=-7, drop=21, lean=-9, foot=(17, 41), angle=-3.42, near=14, far=46, lead=(-58, 0), rear=(36, 0)), 1, 130, "soft"),
         (pose(body=0, drop=13, lean=-1, foot=(-20, 16), angle=-1.9, near=14, far=40, lead=(-38, 5)), 2, 75, "soft"),
-        (GUARD, 3, 75, "soft")))),
+        (GUARD, 3, 75, "soft")), pull=True)),
     ("sword", steps(
         pose(state="fall"),
         (pose(body=2, drop=11, left=(-16, 42), right=(6, 40), state="fall", blade=-1.0), 1, 70, "soft"),

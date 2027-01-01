@@ -205,12 +205,6 @@ def stride_weight(t):
     return 2.4 * math.cos(4 * math.pi * (t - 0.10))
 
 
-def stride_hand(t, reach):
-    """The free hand of a walk, from its shoulder. It goes against the leg on its side, and its elbow bends before him."""
-    turned, far = math.radians(26) * math.cos(2 * math.pi * t) - 0.05, reach * (0.945 + 0.035 * math.cos(2 * math.pi * t))
-    return far * math.sin(turned), far * math.cos(turned)
-
-
 def limb(name, points, widths, colors, light=-1):
     """A limb through its joints, with a width at each tenth of each bone."""
     path, wide = [], []

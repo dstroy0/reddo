@@ -11,11 +11,12 @@ import sys
 from archer_moves import ARCHER, Kit, drawn
 from duelist_animation import frames_macro
 from duelist_figure import head_side, neck
-from hero_moves import breath, dip, free_hand, steps
+from hero_moves import breath, dip, steps
 from hero_parts import LEATHER, arm, coat_side, leg, sheaf
 from longbowman_dressed import HOSE, LIMB, LINEN, RED, YEW, buckler, helmet, hood
 from macro_layers import line, painted, written
-from walk_frames import walk
+from thrown_arm import Arm
+from walk_frames import LEAN, walk
 
 WIDE, HIGH, GROUND, MIDDLE = 470, 352, 336, 262
 
@@ -63,9 +64,11 @@ def shot(full, loose):
             (dict(loose, fly=900.0, shake=0.0, hand=(back[0] + 4, back[1] + 3)), 2, 110, "soft")]
 
 
+FREE_ARM = Arm(16 * 62)
+
 MOVES = (
     ("guard", breath(GUARD, hold=(0.4, 1.0), aim=0.012)),
-    ("walk", walk(pose(string="off", hold=(-10, 52), aim=-math.pi / 2), 62, hold=lambda t: (-10 - 2 * math.cos(6.283 * t), 52 + dip(t)), aim=lambda t: -math.pi / 2 + 0.02 * dip(t), hand=lambda t: free_hand(t + 0.5))),
+    ("walk", walk(pose(lean=LEAN, string="off", hold=(-10, 52), aim=-math.pi / 2), 62, hold=lambda t: (-10 - 2 * math.cos(6.283 * t), 52 + dip(t)), aim=lambda t: -math.pi / 2 + 0.02 * dip(t), hand=lambda t: FREE_ARM.wrist(t + 0.5), wrist=lambda t: FREE_ARM.turn(t + 0.5))),
     ("shoot", steps(GUARD, (RAISED, 4, 70, "soft"), (FULL, 6, 75, "soft"), (pose(FULL, lean=-4.5, drop=6.4), 3, 120, "soft"), *shot(FULL, SHOT),
                     (DOWN, 3, 75, "soft"), (TAKEN, 2, 80, "soft"), (OVER, 4, 75, "soft"), (GUARD, 3, 80, "soft"))),
     ("volley", steps(GUARD, (HIGH_UP, 4, 70, "soft"), (HIGH_FULL, 6, 70, "soft"), (pose(HIGH_FULL, drop=9.5), 2, 110, "soft"), *shot(HIGH_FULL, HIGH_SHOT)[:4],

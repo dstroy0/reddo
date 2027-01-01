@@ -11,11 +11,12 @@ import sys
 from archer_moves import ARCHER, Kit, drawn
 from duelist_animation import frames_macro
 from duelist_figure import head_side, neck
-from hero_moves import breath, dip, free_hand, steps
+from hero_moves import breath, dip, steps
 from hero_parts import LEATHER, arm, coat_side, leg
 from macro_layers import written
 from shortbowman_dressed import DARK, FEATHER, GOLD, HORN, LIMB, TEAL, hat, moustache, quiver, sash, skin
-from walk_frames import walk
+from thrown_arm import Arm
+from walk_frames import LEAN, walk
 
 WIDE, HIGH, GROUND, MIDDLE = 430, 292, 276, 244
 
@@ -73,9 +74,11 @@ def retreat():
     return frames
 
 
+FREE_ARM = Arm(16 * 62)
+
 MOVES = (
     ("guard", breath(GUARD, hold=(0.4, 1.0), aim=0.014)),
-    ("walk", walk(pose(string="off", hold=(-12, 48), aim=-1.15), 62, hold=lambda t: (-12 - 3 * math.cos(6.283 * t), 48 + dip(t)), aim=lambda t: -1.15 + 0.03 * dip(t), hand=lambda t: free_hand(t + 0.5))),
+    ("walk", walk(pose(lean=LEAN, string="off", hold=(-12, 48), aim=-1.15), 62, hold=lambda t: (-12 - 3 * math.cos(6.283 * t), 48 + dip(t)), aim=lambda t: -1.15 + 0.03 * dip(t), hand=lambda t: FREE_ARM.wrist(t + 0.5), wrist=lambda t: FREE_ARM.turn(t + 0.5))),
     ("shoot", steps(GUARD, (RAISED, 3, 60, "soft"), (FULL, 4, 58, "soft"), (pose(FULL, drop=9.4), 1, 90, "soft"), *quick(),
                     (NEXT, 2, 50, "soft"), (RAISED, 1, 45, "soft"), (FULL, 3, 50, "soft"), (pose(FULL, drop=9.4), 1, 60, "soft"), *quick(),
                     (NEXT, 2, 50, "soft"), (RAISED, 1, 45, "soft"), (FULL, 3, 50, "soft"), (pose(FULL, drop=9.4), 1, 90, "soft"), *quick(last=True),
