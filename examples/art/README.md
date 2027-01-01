@@ -16,6 +16,8 @@ has those commands.
 | [`magic_elements`](magic_elements) | the same kinds of magic in other elements: fire, ice, poison, holy light, the void, blood, nature and more, 76 in all |
 | [`magic_states`](magic_states) | what magic does to a person, as loops: fire, ice, poison, sleep, stone, a shield and thirteen more |
 | [`magic_blows`](magic_blows) | fourteen blows of a blade and fourteen missiles, in steel, fire, ice, blood, light and more |
+| [`magic_auras`](magic_auras) | eight auras that stand round a person, as loops: fire, ice, storm, light with wings, the void, vines, blood and water |
+| [`magic_travel`](magic_travel) | six pairs of rifts that a person walks through, and five dashes |
 | [`magic_casts`](magic_casts) | the ten wizards and the ten warriors use magic on a stick figure: missiles, arrows of fire and ice, a bolt of a storm, a beam of light, a bola, a jaguar and a blade of the void |
 | [`beams`](beams) | eighteen beams |
 | [`familiars`](familiars) | the familiar of each wizard, and its shot |

@@ -4,7 +4,8 @@
 
 The names are those of EFFECTS below, and those of magic_elements.py, which are the same kinds in other elements. Each is a kind of its own: one falls, one is a wall, one holds, one is the weather.
 
-magic_status.py has the states of a person, and magic_attack.py has the blows and the missiles.
+magic_status.py has the states of a person, magic_attack.py has the blows and the missiles, and magic_travel.py has the auras,
+the rifts and the dashes.
 """
 
 import sys
@@ -14,11 +15,13 @@ import magic_hold as hold
 import magic_more as more
 import magic_status as status
 import magic_strike as strike
+import magic_travel as travel
 from macro_layers import written
 from magic_attack import MISSILES, SLASHES
 from magic_elements import ELEMENTS
 from magic_parts import SIDE
 from magic_status import STATES
+from magic_travel import AURAS, DASHES, RIFTS
 
 # each effect with its frames, and the time of a frame in milliseconds
 EFFECTS = {
@@ -39,6 +42,12 @@ def found(name):
         return attack.slash, {"cross": 20, "three": 28}.get(kind, 14), 40, (attack.SLASH, attack.SLASH), False, SLASHES[name]
     if name in MISSILES:
         return attack.missile, 34, 45, (attack.LONG, attack.LOW), False, MISSILES[name]
+    if name in AURAS:
+        return travel.aura, 24, 70, (status.WIDE, status.HIGH), True, AURAS[name]
+    if name in RIFTS:
+        return travel.rifts, 72, 45, (travel.RIFT_WIDE, travel.RIFT_HIGH), False, RIFTS[name]
+    if name in DASHES:
+        return travel.dash, 56, 36, (travel.DASH_WIDE, travel.DASH_HIGH), False, DASHES[name]
     kind, different = ELEMENTS.get(name, (name, {}))
     return (*EFFECTS[kind], (SIDE, SIDE), False, different)
 
@@ -62,7 +71,7 @@ def macro(name):
 
 
 if __name__ == "__main__":
-    ALL = {**EFFECTS, **ELEMENTS, **STATES, **SLASHES, **MISSILES}
+    ALL = {**EFFECTS, **ELEMENTS, **STATES, **SLASHES, **MISSILES, **AURAS, **RIFTS, **DASHES}
     if len(sys.argv) != 3 or sys.argv[1] not in ALL:
         sys.exit(__doc__ + "\n" + " ".join(ALL))
     written(sys.argv[2], macro(sys.argv[1]))

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 # Write each macro and each picture of the effects of magic.py: magic.sh [folder] [name...]. The kinds go into the folder, which is
 # examples/art/magic where the caller names none. Their elements go into the folder beside it, whose name ends in _elements. The states of a person go into _states, and the blows
-# and the missiles into _blows. An effect with a person also has the sheets _behind, _player, _color and _front.
+# and the missiles into _blows. The auras go into _auras, and the rifts and the dashes into _travel. An effect with a person also has the sheets _behind, _player, _color and _front.
 set -eu
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOP="$(cd "$HERE/../../../.." && pwd)"
@@ -14,15 +14,19 @@ TOOL=utils/maint/repotools/art
 KINDS="meteor stone_spikes spirit_blades tidal_wave ice_wall arcane_ward grave_hands void_chains storm_cloud time_stop tornado curse summoning healing_lotus dragon_breath rune_trap blink"
 STATES="burning frozen poisoned stunned asleep bleeding healed stronger weaker hasted slowed shocked shielded silenced charmed petrified unseen marked doomed"
 BLOWS="slash rising_slash round_slash cross_slash three_slashes fire_slash ice_slash storm_slash blood_slash void_slash holy_slash poison_slash leaf_slash water_slash arcane_missile fire_missile ice_missile storm_missile death_missile void_missile holy_missile leaf_missile stone_missile blood_missile water_missile wind_missile bone_missile poison_missile"
+AURAS="fire_aura ice_aura storm_aura holy_aura void_aura nature_aura blood_aura water_aura"
+TRAVEL="arcane_rift fire_rift ice_rift void_rift nature_rift holy_rift wind_dash fire_dash ice_dash storm_dash void_dash"
 # shellcheck disable=SC2046,SC2086
-[ $# -gt 0 ] || set -- $KINDS $(python -B -c "import sys; sys.path.insert(0, '$TOOL'); import magic_elements; print(*magic_elements.ELEMENTS)" | tr -d '\r') $STATES $BLOWS
-mkdir -p "$OUT" "${OUT}_elements" "${OUT}_states" "${OUT}_blows"
+[ $# -gt 0 ] || set -- $KINDS $(python -B -c "import sys; sys.path.insert(0, '$TOOL'); import magic_elements; print(*magic_elements.ELEMENTS)" | tr -d '\r') $STATES $BLOWS $AURAS $TRAVEL
+mkdir -p "$OUT" "${OUT}_elements" "${OUT}_states" "${OUT}_blows" "${OUT}_auras" "${OUT}_travel"
 
 one() {
     local to="${OUT}_elements" scale=2
     case " $KINDS " in *" $1 "*) to="$OUT" scale=3 ;; esac
     case " $STATES " in *" $1 "*) to="${OUT}_states" scale=3 ;; esac
     case " $BLOWS " in *" $1 "*) to="${OUT}_blows" ;; esac
+    case " $AURAS " in *" $1 "*) to="${OUT}_auras" scale=3 ;; esac
+    case " $TRAVEL " in *" $1 "*) to="${OUT}_travel" ;; esac
     python -B "$TOOL/magic.py" "$1" "$to/$1.macro"
     python -B "$TOOL/art_files.py" "$to/$1.macro" "$to/$1.gif" "$scale" 14121f < /dev/null
     python -B "$TOOL/art_files.py" "$to/$1.macro" "$to/$1_sheet.png" 9 < /dev/null

@@ -12,7 +12,8 @@ places and the time of each frame. This page counts the frames from 0.
 
 ### A person in the magic
 
-These are the sheets in `magic_states`, and those of each curse, lotus and blink in `magic` and `magic_elements`. Draw them in this order:
+These are the sheets in `magic_states`, `magic_auras` and `magic_travel`, and those of each curse, lotus and blink in `magic` and
+`magic_elements`. Draw them in this order:
 
 | Sheet | What it has |
 |---|---|
@@ -38,7 +39,9 @@ A place is from the left and from the top of a frame, in pixels.
 
 | Picture | Size of a frame | Feet of the figure | Height of the figure |
 |---|---|---|---|
-| `magic_states` | 128 by 176 | 64, 160 | 114 |
+| `magic_states`, `magic_auras` | 128 by 176 | 64, 160 | 114 |
+| a rift of `magic_travel` | 400 by 200 | 44, 178 and then 356, 178 | 133 |
+| a dash of `magic_travel` | 400 by 180 | 58, 158 and then 340, 158 | 126 |
 | a curse | 240 by 240 | 120, 202 | 119 |
 | a lotus | 240 by 240 | 120, 198 | 132 |
 | a blink | 240 by 240 | 50, 200 and then 190, 200 | 132 |
@@ -149,6 +152,27 @@ In a blink and in a curse, the light and the dust have the shape of the stick fi
 
 `<name>_player.png` shows how much of him is there in each frame. A fade in the same frames is the easy way.
 
+## A person who goes from place to place
+
+In a rift and in a dash, your game moves your person. The place is that of the middle of the feet, from the left of the frame.
+
+| Effect | Frames | What to do |
+|---|---|---|
+| a rift | 0 to 18 | your person stands at 44 |
+| | 19 to 34 | your person walks from 44 to 155. Draw only the part to the left of 128 |
+| | 35 to 38 | show no person |
+| | 39 to 50 | your person walks out of the second rift. Draw only the part to the right of 282 |
+| | 51 to 56 | your person walks to 356 |
+| | 57 to 71 | your person stands at 356 |
+| a dash | 0 to 4 | your person stands at 58 |
+| | 5 to 13 | your person bends down |
+| | 14 to 24 | your person goes from 58 to 326 at high speed |
+| | 25 to 32 | your person slides to 340, and leans back to stop |
+| | 33 to 55 | your person stands at 340 |
+
+The copies of the figure in a dash are only in the whole sheet, as in `hasted`. Draw your own person again at the places of the last
+frames, weaker each time.
+
 ## Effects that go with a pose
 
 Some effects of `magic_states` are at the hands or at the head of the figure. `<name>_player.png` shows his pose.
@@ -156,6 +180,7 @@ Some effects of `magic_states` are at the hands or at the head of the figure. `<
 - `burning` has flames on his hands, which are up, and on his elbows, a knee and a foot.
 - `asleep` has the moon and the letters lower, because he sits on the ground.
 - `charmed` has hearts on his eyes.
+- `holy_aura` has its wings at his shoulders, and its halo is over his head. He is 9 pixels above the ground there, and 6 in `void_aura`.
 - `hasted` has copies of the figure behind him. They are only in `hasted_sheet.png`. Draw your own person three more times, more to the
   left and weaker each time.
 
