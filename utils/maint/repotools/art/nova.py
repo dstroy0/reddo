@@ -5,7 +5,8 @@
 The names are those of THEMES below: one for each kind of magic, from holy to bone.
 
 A nova is a hollow ball that grows from a point. It has a far side and a near side, and it turns. Its wall is thin: we look
-along the wall at its edge, and thus the edge is brightest. At the end the wall breaks into pieces that go on outward.
+along the wall at its edge, and thus the edge is brightest. At the end the wall breaks into pieces that go on outward. The nova of
+the void first pulls all to itself.
 """
 
 import math
@@ -13,6 +14,7 @@ import random
 import sys
 
 import nova_oil
+import nova_void
 from macro_layers import ellipse, moved, painted, ribbon, shift, written
 from nova_surfaces import SURFACES, Wall, spread
 
@@ -285,13 +287,21 @@ def burning(frame):
     return below + oil + ball + above + layer("smoke", nova_oil.smoke(MIDDLE, frame), 120) + layer("spark", nova_oil.spark(MIDDLE, frame))
 
 
+def swallowed(frame):
+    """A frame of the nova of the void. It pulls all to one point, and then the ball comes out of that point."""
+    first = math.ceil(GATHER * (FRAMES - 1))
+    ball = frame_of(first + frame - nova_void.PULL, "void") if frame >= nova_void.PULL else [each for each in frame_of(FRAMES - 1, "void") if each.startswith("layer ")]
+    return nova_void.pulled(MIDDLE, frame, THEMES["void"], layer) + ball
+
+
 def macro(name):
     there = set()
-    count = nova_oil.GONE if name == "oil" else FRAMES
+    count = nova_oil.GONE if name == "oil" else nova_void.PULL + FRAMES - math.ceil(GATHER * (FRAMES - 1)) if name == "void" else FRAMES
+    drawn = {"oil": burning, "void": swallowed}.get(name, lambda frame: frame_of(frame, name))
     out = ["; %s_nova: drawn by rpx" % name, "new-sprite %d %d" % (SIDE, SIDE), "contour"]
     for frame in range(count):
-        out += (["new-empty-frame"] if frame else []) + ["frame-duration %d" % (70 if frame / FRAMES < GATHER else 55)]
-        for each in burning(frame) if name == "oil" else frame_of(frame, name):
+        out += (["new-empty-frame"] if frame else []) + ["frame-duration %d" % (70 if frame / FRAMES < GATHER and name != "void" else 55)]
+        for each in drawn(frame):
             if each.startswith("layer "):
                 out.append(("select-layer " if each in there else "new-layer ") + each[6:])
                 there.add(each)
