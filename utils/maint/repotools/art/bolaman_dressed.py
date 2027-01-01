@@ -68,12 +68,24 @@ def belt(x, hip, side=False):
     return out if side else out + layer("plate of the belt", shaded(painted(SILVER[1], ellipse(x, hip - 12.5, 5.2, 4.6, 16)), painted(SILVER[0], ellipse(x + 1, hip - 11.8, 3.2, 2.7, 12)) + painted(SILVER[2], ellipse(x - 1.4, hip - 13.6, 1.8, 1.2, 8))), EDGE)
 
 
-def knife(x, y, angle):
-    """The long knife through the back of his belt."""
+def knife(x, y, angle, full=True):
+    """The long knife through the back of his belt. With no `full` it is the sheath alone."""
     def at(along, aside):
         return x + along * math.cos(angle) - aside * math.sin(angle), y + along * math.sin(angle) + aside * math.cos(angle)
 
-    return layer("knife", painted(LEATHER[1], [at(0, -2.4), at(32, -1.3), at(35, 0), at(32, 1.3), at(0, 2.4)]) + painted(SILVER[1], [at(-13, -2), at(-1, -1.5), at(-1, 1.5), at(-13, 2)], [at(-2, -4), at(0.5, -4), at(0.5, 4), at(-2, 4)], [at(28, -1.6), at(35, 0), at(28, 1.6)]) + painted(SILVER[2], line([at(-12, -0.8), at(-2, -0.6)])), EDGE)
+    sheath = painted(LEATHER[1], [at(0, -2.4), at(32, -1.3), at(35, 0), at(32, 1.3), at(0, 2.4)]) + painted(SILVER[1], [at(28, -1.6), at(35, 0), at(28, 1.6)])
+    grip_of = painted(SILVER[1], [at(-13, -2), at(-1, -1.5), at(-1, 1.5), at(-13, 2)], [at(-2, -4), at(0.5, -4), at(0.5, 4), at(-2, 4)]) + painted(SILVER[2], line([at(-12, -0.8), at(-2, -0.6)]))
+    return layer("knife", sheath + (grip_of if full else []), EDGE)
+
+
+def facon(hold, angle):
+    """The long knife in a hand at `hold`. `angle` is the direction of its blade."""
+    def at(along, aside):
+        return hold[0] + along * math.cos(angle) - aside * math.sin(angle), hold[1] + along * math.sin(angle) + aside * math.cos(angle)
+
+    blade = [at(7, -2.0), at(38, -1.6), at(45, 0.6), at(38, 2.0), at(7, 2.2)]
+    out = layer("blade of the knife", shaded(painted(SILVER[1], blade), painted(SILVER[2], line([at(8, -1), at(40, -0.6)])) + painted(SILVER[0], line([at(8, 1.6), at(40, 1.4)]))), EDGE)
+    return out + layer("grip of the knife", painted(SILVER[1], [at(-7, -2), at(6, -1.6), at(6, 1.6), at(-7, 2)], [at(5, -4.2), at(7.6, -4.2), at(7.6, 4.2), at(5, 4.2)]) + painted(SILVER[2], line([at(-6, -0.8), at(5, -0.6)])), EDGE)
 
 
 def shirt_arm(name, shoulder, wrist, way, elbow=None, over=True):

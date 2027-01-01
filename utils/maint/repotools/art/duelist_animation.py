@@ -201,13 +201,44 @@ def drawn(p, before):
     return out, now
 
 
-def frames_macro(name, size, moves, draw, color):
+def layer_order(frames):
+    """The names of the layers of all frames, from the lowest to the highest. `frames` has the names of each frame in their order.
+
+    A name that is new goes directly above all those that are below it in its frame.
+    """
+    order = []
+    for names in frames:
+        place = 0
+        for name in names:
+            if name in order:
+                place = max(place, order.index(name) + 1)
+            else:
+                order.insert(place, name)
+                place += 1
+    return order
+
+
+def frames_macro(name, size, moves, draw, color, ordered=False):
     """The macro of some moves. Each is a name with its frames, and a frame is a time and a pose.
 
-    `draw` gives the layers of a pose, and what the next frame needs of it. `color` is that of the tags.
+    `draw` gives the layers of a pose, and what the next frame needs of it. `color` is that of the tags. With `ordered` all
+    layers are there from the first frame, and a part that comes later is thus not above all others.
     """
     out = ["; %s: drawn by rpx" % name, "new-sprite %d %d" % size, "contour"]
     there, tags, number = set(), [], 0
+    if ordered:
+        named = []
+        for _, frames in moves:
+            before = None
+            for _, each in frames:
+                lines, before = draw(each, before)
+                seen, names = {}, []
+                for part in (entry[len("new-layer "):] for entry in lines if entry.startswith("new-layer ")):
+                    seen[part] = seen.get(part, 0) + 1
+                    names.append('"%s"' % (part if seen[part] == 1 else "%s %d" % (part, seen[part])))
+                named.append(names)
+        there.update(layer_order(named))
+        out += ["new-layer " + part for part in layer_order(named)]
     for move, frames in moves:
         tags.append("new-tag %s %d %d" % (move, number + 1, number + len(frames)))
         before = None

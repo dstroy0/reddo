@@ -11,7 +11,7 @@ import math
 import random
 import sys
 
-from duelist_figure import ANKLE, EDGE, FOREARM, HEAD, HIP_HIGH, HIPS, SHOULDER_HIGH, SHOULDERS, TALL, UPPER_ARM, grip, easy_elbow, hand, head_front, head_side, joint, limb, neck, shaft_arm
+from duelist_figure import ANKLE, side_foot, EDGE, FOREARM, HEAD, HIP_HIGH, HIPS, SHOULDER_HIGH, SHOULDERS, TALL, UPPER_ARM, grip, easy_elbow, hand, head_front, head_side, joint, limb, neck, shaft_arm
 from hero_parts import BARE, LEATHER, arm, coat_front, coat_side, leg, page, tan
 from macro_layers import both_sides, curve, ellipse, layer, line, painted, ribbon, shaded, written
 
@@ -80,12 +80,13 @@ def fur_arm(name, shoulder, wrist, way, elbow=None, seed=1, over=True):
 def fur_leg(name, hip, ankle, way, toe, pitch=0.0, air=False, seed=3):
     """The suit goes to the shin. Below it are bare skin and a sandal."""
     out = leg(name, hip, ankle, way, toe, pitch, air, upper=PELT, lower=BARE, shoe=BARE)
+    at = side_foot(ankle, toe, pitch, air)[2] if toe else lambda across, down, flat=ankle: (flat[0] + across, flat[1] + down)
+    ankle = at(0, 0)
     knee = joint(hip, ankle, 48, 48.2, way)
     low = (knee[0] + (ankle[0] - knee[0]) * 0.52, knee[1] + (ankle[1] - knee[1]) * 0.52)
     out = skin(out) + limb(name + " of the suit", [hip, knee, low], ([9.6, 10.2, 9.4, 8.2, 7.8], [7.8, 8.2, 7.6, 7.0]), PELT) + marks([hip, knee, low], 4.6, seed)
     out += painted(RED[1], ribbon([(low[0] - 7, low[1]), (low[0] + 7, low[1])], (1.4, 1.4)))
-    straps = [(ankle[0] - 5, ankle[1] - 3), (ankle[0] + 5, ankle[1] - 3)]
-    return out + painted(WHITE[1], ribbon(straps, (1.2, 1.2)), ribbon([(ankle[0] - (5 if toe else 5), ankle[1] + 3), (ankle[0] + 5, ankle[1] + 3)], (1.0, 1.0)))
+    return out + painted(WHITE[1], ribbon([at(-5, -3), at(5, -3)], (1.2, 1.2)), ribbon([at(-5, 3), at(5, 3)], (1.0, 1.0)))
 
 
 def suit_front(x, ground, back=False):

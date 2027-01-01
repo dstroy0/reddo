@@ -9,7 +9,7 @@ wide rim. A tall shield is on his back. His crossbow has a bow of steel, and a w
 import math
 import sys
 
-from duelist_figure import ANKLE, EDGE, FOREARM, HEAD, HIP_HIGH, HIPS, SHIN, SHOULDER_HIGH, SHOULDERS, SKIN, SKIN_DARK, SKIN_LIGHT, TALL, THIGH, UPPER_ARM, grip, hand, head_front, head_side, joint, neck
+from duelist_figure import ANKLE, EDGE, FOREARM, HEAD, HIP_HIGH, HIPS, SHIN, SHOULDER_HIGH, SHOULDERS, SKIN, SKIN_DARK, SKIN_LIGHT, TALL, THIGH, UPPER_ARM, grip, hand, head_front, head_side, joint, neck, side_foot
 from hero_parts import BRASS, IRON, LEATHER, arm, arrow, coat_front, coat_side, leg, page, sheaf
 from macro_layers import both_sides, curve, ellipse, layer, line, painted, ribbon, shaded, written
 
@@ -36,9 +36,9 @@ def mail_arm(name, shoulder, wrist, way, elbow=None, over=True):
     return arm(name, shoulder, wrist, way, elbow, upper=MAIL, lower=MAIL, guard=IRON, over=over)
 
 
-def knees(hip, ankle, way):
-    """The cap of iron on a knee."""
-    x, y = joint(hip, ankle, THIGH, SHIN, way)
+def knees(hip, ankle, way, toe=0, pitch=0.0, air=False):
+    """The cap of iron on a knee. A heel that is up moves the ankle, and the knee moves with it."""
+    x, y = joint(hip, side_foot(ankle, toe, pitch, air)[0] if toe else ankle, THIGH, SHIN, way)
     return layer("knee", shaded(painted(IRON[1], ellipse(x, y, 8.4, 8.8, 18)), painted(IRON[0], ellipse(x + 3, y + 2, 6.4, 7.6, 16)) + painted(IRON[2], line([(x - 5, y - 3), (x - 1, y - 6)]))), EDGE)
 
 
@@ -99,7 +99,8 @@ def crossbow_down(x, foot):
 
 
 def crossbow(butt, angle, string=1.0, bolt=True):
-    """The crossbow from its left side. Its bow comes to us, and it looks short. `string` is 1 with the string on the nut."""
+    """The crossbow from its left side. Its bow comes to us, and it looks short. `string` is 1 with the string on the nut, and 0 after a
+    shot."""
     def at(along, aside=0.0):
         return butt[0] + along * math.cos(angle) - aside * math.sin(angle), butt[1] + along * math.sin(angle) + aside * math.cos(angle)
 
@@ -113,7 +114,7 @@ def crossbow(butt, angle, string=1.0, bolt=True):
     lines = painted(WOOD[0], [at(-2, -8), at(nose + 3, -8), at(nose + 3, -0.8), at(20, -1.0), at(-2, -2)]) + painted(WOOD[2], line([at(4, 3), at(nose - 4, 1.8)]))
     out += layer("stock", shaded(painted(WOOD[1], stock), lines), EDGE)
     out += layer("trigger", painted(IRON[1], ribbon([at(nut - 2, -3), at(nut - 12, -9), at(nut - 30, -9.5)], (1.3, 1.1, 0.8))), EDGE)
-    place = nut if string > 0.5 else nose - 18
+    place = nose - 18 + (nut - nose + 18) * string
     if bolt:
         out += arrow(at(nut + 1, 4.4), angle, 42, ("7a5a36", "c8a26a"), name="bolt", wide=1.3)
     out += layer("nut", painted("e6dcc0", ellipse(*at(nut, 4), 2.3, 2.3, 10)), EDGE)

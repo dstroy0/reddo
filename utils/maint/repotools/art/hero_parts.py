@@ -34,6 +34,22 @@ def tan(lines, dark, middle, bright, deep="5a3828", hair=None):
     return out
 
 
+def farther(lines, part=0.60):
+    """The lines of a limb on the far side of the body, in shade. `part` is how much of its light stays.
+
+    The two legs have the same clothes. Without the shade, a step of the one looks as a step of the other.
+    """
+    out = []
+    for each in lines:
+        words = each.split(" ")
+        if words[0] == "foreground-color":
+            red, green, blue = (int(words[1][at:at + 2], 16) for at in (0, 2, 4))
+            # the shade is a little blue
+            each = "foreground-color %02x%02x%02x" % (int(red * part), int(green * part), int(min(255, blue * (part + 0.06))))
+        out.append(each)
+    return out
+
+
 def leg(name, hip, ankle, way, toe, pitch=0.0, air=False, upper=LEATHER, lower=LEATHER, shoe=LEATHER, widths=LEG_HOSE, boot=0.0):
     """A leg with its shoe. `upper` is the cloth of the thigh and `lower` that of the shin. `boot` is the part of the shin that
     the boot covers."""
@@ -124,12 +140,15 @@ def page(name, standing, profile, ready, wide=800, places=(84, 262, 436, 644), h
     return out + standing(places[0], ground) + profile(places[1], ground) + standing(places[2], ground, True) + ready(places[3], ground)
 
 
-def bow(grip, angle, draw, half, wood, curl=0.0, thick=2.5, cord="e9dfc6"):
+def bow(grip, angle, draw, half, wood, curl=0.0, thick=2.5, cord="e9dfc6", shake=0.0):
     """A bow with its back to `angle`. It gives the layers of the stave, those of the string, and the place of the string hand.
 
     `draw` is how far the string is from the grip, and 0 is a bow at rest. `half` is the length of one limb. `curl` turns the
     ends forward, as those of a bow of horn. The string keeps its length. Thus the ends come back a part of the way alone, and
     the string makes an angle at the hand.
+
+    The string goes over each tip and lies on the horn, up to the place where a straight line to the hand leaves it. A long
+    draw lifts it off the horn. `shake` is how far the middle of the string is from its place after a shot.
     """
     def at(along, aside):
         return grip[0] + along * math.cos(angle) - aside * math.sin(angle), grip[1] + along * math.sin(angle) + aside * math.cos(angle)
@@ -144,26 +163,50 @@ def bow(grip, angle, draw, half, wood, curl=0.0, thick=2.5, cord="e9dfc6"):
             places.append((-back, aside))
         return places
 
+    def wide_at(step):
+        return 0.9 + (thick - 0.9) * (1 - step / 14) ** 0.6
+
+    def belly(places):
+        """The side of a limb that is to the archer, where the string lies."""
+        out = []
+        for step, (back, aside) in enumerate(places):
+            before, after = places[max(step - 1, 0)], places[min(step + 1, 14)]
+            far = math.hypot(after[0] - before[0], after[1] - before[1])
+            out.append((back - wide_at(step) * (after[1] - before[1]) / far, aside + wide_at(step) * (after[0] - before[0]) / far))
+        return out
+
+    def string_of(places, pull):
+        """The string on one limb: its places from the tip to where it leaves the horn, the place of the hand, and its length."""
+        side = belly(places)
+        hand = min(-pull, min(back for back, _ in side[7:]))
+        leaves = min(range(7, 15), key=lambda step: ((side[step][0] - hand) / side[step][1], -step))
+        on = side[:leaves - 1:-1]
+        long = sum(math.dist(a, b) for a, b in zip(on, on[1:])) + math.dist(on[-1], (hand, 0.0))
+        return on, hand, long
+
     low = 0.62 if curl else 0.15
-    whole = limb_of(low)[-1][1]
-    if draw > 0:
+    _, rest, whole = string_of(limb_of(low), 0.0)
+    if draw > -rest:
         # the bend at which the string, from an end to the hand, has the length that it has at rest
         high = low + 1.5
         for _ in range(30):
             middle = (low + high) / 2
-            back, aside = limb_of(middle)[-1]
-            low, high = (middle, high) if math.hypot(aside, draw + back) > whole else (low, middle)
+            low, high = (middle, high) if string_of(limb_of(middle), draw)[2] > whole else (low, middle)
     stave = [[(back, side * aside) for back, aside in limb_of(low)] for side in (-1, 1)]
-    ends = [places[-1] for places in stave]
     path = [at(*place) for place in stave[0][:0:-1] + stave[1]]
-    wide = [0.9 + (thick - 0.9) * (1 - abs(number - 14) / 14) ** 0.6 for number in range(29)]
+    wide = [wide_at(abs(number - 14)) for number in range(29)]
     shade = [(x - 0.45 * w * math.cos(angle), y - 0.45 * w * math.sin(angle)) for (x, y), w in zip(path, wide)]
     shine = [(x + 0.5 * w * math.cos(angle), y + 0.5 * w * math.sin(angle)) for (x, y), w in zip(path, wide)]
     lines = painted(wood[0], ribbon(shade, [0.6 * w for w in wide])) + painted(wood[2], line(shine[2:-2])) + painted(LEATHER[0], ribbon([at(0, -6), at(0, 6)], (thick + 0.5, thick + 0.5)))
-    rest = min(ends[0][0], ends[1][0])
-    nock = at(min(-draw, rest), 0)
-    string = layer("string", painted(cord, line([at(*ends[0]), nock, at(*ends[1])])))
-    return layer("bow", shaded(painted(wood[1], ribbon(path, wide)), lines), EDGE), string, nock
+    on, hand, _ = string_of(limb_of(low), draw)
+    nock = at(hand, 0)
+    off = [at(on[-1][0], side * on[-1][1]) for side in (-1, 1)]
+    string = layer("string", painted(cord, line([off[0], nock, off[1]]), *([line([off[0], at(hand + shake, 0), off[1]])] if abs(shake) > 0.05 else [])))
+    # the loop goes over the tip to the back of the bow
+    tip, last = limb_of(low)[-1], on[0]
+    loop = (2 * tip[0] - last[0], 2 * tip[1] - last[1])
+    horn = painted(cord, *[line([at(back, side * aside) for back, aside in [loop] + on]) for side in (-1, 1)])
+    return layer("bow", shaded(painted(wood[1], ribbon(path, wide)), lines), EDGE) + layer("string on the horn", horn), string, nock
 
 
 def arrow(nock, angle, long, feather=("b8b2a8", "f0ece2"), head=IRON, shaft=("7a5a36", "c8a26a"), name="arrow", wide=1.1):
