@@ -8,49 +8,52 @@
 #include "tree_folder.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "text/messages/messages.h"
 
 // the words of the timelines, in the order of REDDO2D_TIMELINE_*
 static const char *const s_words[REDDO2D_TIMELINES] = {
-    [REDDO2D_TIMELINE_ROTATE] = "Rotate",
-    [REDDO2D_TIMELINE_TRANSLATE] = "Translate",
-    [REDDO2D_TIMELINE_TRANSLATE_X] = "Translate X",
-    [REDDO2D_TIMELINE_TRANSLATE_Y] = "Translate Y",
-    [REDDO2D_TIMELINE_SCALE] = "Scale",
-    [REDDO2D_TIMELINE_SCALE_X] = "Scale X",
-    [REDDO2D_TIMELINE_SCALE_Y] = "Scale Y",
-    [REDDO2D_TIMELINE_SHEAR] = "Shear",
-    [REDDO2D_TIMELINE_SHEAR_X] = "Shear X",
-    [REDDO2D_TIMELINE_SHEAR_Y] = "Shear Y",
-    [REDDO2D_TIMELINE_INHERIT] = "Inherit",
-    [REDDO2D_TIMELINE_ATTACHMENT] = "Attach",
-    [REDDO2D_TIMELINE_RGBA] = "RGBA",
-    [REDDO2D_TIMELINE_RGB] = "RGB",
-    [REDDO2D_TIMELINE_ALPHA] = "Alpha",
-    [REDDO2D_TIMELINE_RGBA2] = "RGBA",
-    [REDDO2D_TIMELINE_RGB2] = "RGB",
-    [REDDO2D_TIMELINE_DRAWORDER] = "Draw Order",
-    [REDDO2D_TIMELINE_MIX] = "Mix",
-    [REDDO2D_TIMELINE_POSITION] = "Position",
-    [REDDO2D_TIMELINE_SPACING] = "Spacing",
-    [REDDO2D_TIMELINE_INERTIA] = "Inertia",
-    [REDDO2D_TIMELINE_STRENGTH] = "Strength",
-    [REDDO2D_TIMELINE_DAMPING] = "Damping",
-    [REDDO2D_TIMELINE_MASS] = "Mass",
-    [REDDO2D_TIMELINE_WIND] = "Wind",
-    [REDDO2D_TIMELINE_GRAVITY] = "Gravity",
-    [REDDO2D_TIMELINE_RESET] = "Reset",
-    [REDDO2D_TIMELINE_TIME] = "Frame",
-    [REDDO2D_TIMELINE_DEFORM] = "Deform",
-    [REDDO2D_TIMELINE_SEQUENCE] = "Sequence",
-    [REDDO2D_TIMELINE_EVENT] = "Event",
-    [REDDO2D_TIMELINE_FOLDER] = "Draw Order",
+    [REDDO2D_TIMELINE_ROTATE] = "reddo2d.timeline.rotate",
+    [REDDO2D_TIMELINE_TRANSLATE] = "reddo2d.timeline.translate",
+    [REDDO2D_TIMELINE_TRANSLATE_X] = "reddo2d.timeline.translate-x",
+    [REDDO2D_TIMELINE_TRANSLATE_Y] = "reddo2d.timeline.translate-y",
+    [REDDO2D_TIMELINE_SCALE] = "reddo2d.timeline.scale",
+    [REDDO2D_TIMELINE_SCALE_X] = "reddo2d.timeline.scale-x",
+    [REDDO2D_TIMELINE_SCALE_Y] = "reddo2d.timeline.scale-y",
+    [REDDO2D_TIMELINE_SHEAR] = "reddo2d.timeline.shear",
+    [REDDO2D_TIMELINE_SHEAR_X] = "reddo2d.timeline.shear-x",
+    [REDDO2D_TIMELINE_SHEAR_Y] = "reddo2d.timeline.shear-y",
+    [REDDO2D_TIMELINE_INHERIT] = "reddo2d.timeline.inherit",
+    [REDDO2D_TIMELINE_ATTACHMENT] = "reddo2d.timeline.attach",
+    [REDDO2D_TIMELINE_RGBA] = "reddo2d.timeline.rgba",
+    [REDDO2D_TIMELINE_RGB] = "reddo2d.timeline.rgb",
+    [REDDO2D_TIMELINE_ALPHA] = "reddo2d.timeline.alpha",
+    [REDDO2D_TIMELINE_RGBA2] = "reddo2d.timeline.rgba",
+    [REDDO2D_TIMELINE_RGB2] = "reddo2d.timeline.rgb",
+    [REDDO2D_TIMELINE_DRAWORDER] = "reddo2d.timeline.draw-order",
+    [REDDO2D_TIMELINE_MIX] = "reddo2d.timeline.mix",
+    [REDDO2D_TIMELINE_POSITION] = "reddo2d.timeline.position",
+    [REDDO2D_TIMELINE_SPACING] = "reddo2d.timeline.spacing",
+    [REDDO2D_TIMELINE_INERTIA] = "reddo2d.timeline.inertia",
+    [REDDO2D_TIMELINE_STRENGTH] = "reddo2d.timeline.strength",
+    [REDDO2D_TIMELINE_DAMPING] = "reddo2d.timeline.damping",
+    [REDDO2D_TIMELINE_MASS] = "reddo2d.timeline.mass",
+    [REDDO2D_TIMELINE_WIND] = "reddo2d.timeline.wind",
+    [REDDO2D_TIMELINE_GRAVITY] = "reddo2d.timeline.gravity",
+    [REDDO2D_TIMELINE_RESET] = "reddo2d.timeline.reset",
+    [REDDO2D_TIMELINE_TIME] = "reddo2d.timeline.frame",
+    [REDDO2D_TIMELINE_DEFORM] = "reddo2d.timeline.deform",
+    [REDDO2D_TIMELINE_SEQUENCE] = "reddo2d.timeline.sequence",
+    [REDDO2D_TIMELINE_EVENT] = "reddo2d.timeline.event",
+    [REDDO2D_TIMELINE_FOLDER] = "reddo2d.timeline.draw-order",
 };
 
 // the record of the keys that each constraint with a global value shares
-static const char s_every[] = "Global physics";
+static const char s_every[] = "reddo2d.timeline.global-physics";
 
 // the words of the mix of each kind of constraint, in the order of REDDO2D_CONSTRAINT_*
-static const char *const s_mix_words[REDDO2D_CONSTRAINT_KINDS] = {"IK", "Transform", "Mix", "Mix", "Mix"};
+static const char *const s_mix_words[REDDO2D_CONSTRAINT_KINDS] = {"reddo2d.timeline.ik", "reddo2d.timeline.transform",
+                                                                  "reddo2d.timeline.mix", "reddo2d.timeline.mix",
+                                                                  "reddo2d.timeline.mix"};
 _Static_assert((REDDO2D_CONSTRAINT_IK == 0u) && (REDDO2D_CONSTRAINT_TRANSFORM == 1u) &&
                    (REDDO2D_CONSTRAINT_PATH == 2u) && (REDDO2D_CONSTRAINT_PHYSICS == 3u) &&
                    (REDDO2D_CONSTRAINT_SLIDER == 4u),
@@ -64,9 +67,9 @@ static const char *row_word(const Reddo2dSkeleton *skeleton, const Reddo2dDopesh
         (REDDO2D_SKELETON_KIND(row->target) == REDDO2D_SKELETON_CONSTRAINT) && (index < skeleton->count.constraints))
     {
         // the read gives each constraint a kind of the table
-        return s_mix_words[skeleton->constraints[index].kind];
+        return command_line_message(s_mix_words[skeleton->constraints[index].kind]);
     }
-    return (row->timeline < REDDO2D_TIMELINES) ? s_words[row->timeline] : "";
+    return (row->timeline < REDDO2D_TIMELINES) ? command_line_message(s_words[row->timeline]) : "";
 }
 
 // the kinds of the tree for the kinds of the table of names, each record of its own kind
@@ -95,8 +98,9 @@ unsigned int reddo2d_dopesheet_row_found(const Reddo2dDopesheetRowCfg *args)
 {
     const unsigned int found = EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg,
                                           .skeleton_read = args->skeleton_read, .name = args->name);
-    const int every = (found == REDDO2D_NONE) && EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name,
-                                                            .other = s_every, .cap = EMBED_SIZEOF(s_every));
+    const int every =
+        (found == REDDO2D_NONE) && EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name,
+                                              .other = command_line_message(s_every), .cap = REDDO2D_CHAIN_BYTES);
     return every ? REDDO2D_DOPESHEET_EVERY : found;
 }
 
@@ -161,7 +165,7 @@ static void row_folder_put(const Reddo2dSkeleton *skeleton, unsigned int target,
                        : EMBED_CALL(reddo2d_tree_folder.shared, Reddo2dTreeFolderCfg, .name = first, .other = name);
         path = (own < path) ? own : path;
     }
-    (void)mmgr_line_put(out, s_words[REDDO2D_TIMELINE_FOLDER]);
+    (void)mmgr_line_put(out, command_line_message(s_words[REDDO2D_TIMELINE_FOLDER]));
     if (path != 0u)
     {
         (void)mmgr_line_put(out, ": ");
@@ -175,7 +179,7 @@ static void row_item_put(const Reddo2dSkeleton *skeleton, unsigned int target, V
     const unsigned int kind = REDDO2D_SKELETON_KIND(target);
     if (kind == REDDO2D_SKELETON_EVERY)
     {
-        (void)mmgr_line_put(out, s_every);
+        (void)mmgr_line_put(out, command_line_message(s_every));
     }
     else if (target > REDDO2D_DOPESHEET_DRAW_ORDER)
     {
@@ -183,7 +187,7 @@ static void row_item_put(const Reddo2dSkeleton *skeleton, unsigned int target, V
     }
     else if (kind > REDDO2D_SKELETON_EVENT)
     {
-        (void)mmgr_line_put(out, s_words[REDDO2D_TIMELINE_DRAWORDER]);
+        (void)mmgr_line_put(out, command_line_message(s_words[REDDO2D_TIMELINE_DRAWORDER]));
     }
     else
     {

@@ -286,6 +286,7 @@ ReddoSkeletonTreeRow reddo_skeleton_tree_row_made(const ReddoSkeletonTreeRowCfg 
     named = (from->kind == REDDO2D_TREE_FOLDER) ? (embed_word)(from->path - 1u) : named;
     row.name[named] = '\0';
     row.records = tree_records(from);
+    row.group = (from->kind == REDDO2D_TREE_GROUP) ? from->place : REDDO2D_NONE;
     // the name of the skin can stand after the name of the skeleton
     const unsigned int skeletal = tree_name_hidden(row.name, args->hidden_skeleton);
     row.hidden = skeletal + tree_name_hidden(row.name + skeletal, args->hidden_skin);

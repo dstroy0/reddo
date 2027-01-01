@@ -1,6 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // game_part_picks.c: the selection of the Scene and the texts of the editor
+#include "../../../includes/reddo/window/key.h"
 #include "../reddo_text.h"
 #include "game_part.h"
 
@@ -131,11 +132,6 @@ GameAlignCfg game_editor_align(const GamePart *part, const char *name)
                           .index = part->owns->editor->selected};
 }
 
-int game_editor_key_is(const char *name, const char *key)
-{
-    return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = name, .other = key, .cap = 16u) != 0;
-}
-
 int game_picks_instance(const GamePart *part, unsigned int row)
 {
     const ReddoGameTreeRow *const read = game_tree_at(part, row);
@@ -255,7 +251,7 @@ void game_editor_let_go(const GamePart *part)
 {
     (void)game_inspector_keyed(part, &(GameInspectorCfg){.game = &part->owns->editor->runner.play.game,
                                                          .key = part->owns->editor->key,
-                                                         .name = "Escape"});
+                                                         .name = reddo_key_command(REDDO_KEY_CANCEL)});
     game_part_editor_released(part, &(ReddoGameEditorCfg){.key = EMBED_NULL});
 }
 
@@ -556,17 +552,17 @@ int game_part_editor_keyed(const GamePart *part, const ReddoGameEditorCfg *args)
     {
         return inspected;
     }
-    if (game_editor_key_is(args->name, "L"))
+    if (reddo_key_is(args->name, REDDO_KEY_PICK_ALL))
     {
         game_part_tree_handed(part, &(ReddoGameTreeCfg){.at = REDDO2D_NONE, .every = 1});
         return REDDO_GAME_EDITOR_TAKEN;
     }
-    if (game_editor_key_is(args->name, "H"))
+    if (reddo_key_is(args->name, REDDO_KEY_HIDE))
     {
         game_part_editor_eyed(part, &(ReddoGameEditorCfg){.index = REDDO_GAME_EDITOR_NONE, .every = 1});
         return REDDO_GAME_EDITOR_TAKEN;
     }
-    if (game_editor_key_is(args->name, "Shift+H"))
+    if (reddo_key_is(args->name, REDDO_KEY_ISOLATE))
     {
         game_part_editor_isolated(part, args);
         return REDDO_GAME_EDITOR_TAKEN;

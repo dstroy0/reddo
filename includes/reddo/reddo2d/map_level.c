@@ -10,6 +10,7 @@
 #include "json_text_internal.h"
 #include "map_level_internal.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text/messages/messages.h"
 
 // the first gid of a tileset that a template alone names, past those of a map, and the space for each
 #define LEVEL_OTHER_GID 0x08000000u
@@ -29,7 +30,7 @@ void level_noted(const Level *level, const char *text)
     VerbaLinea *const line = &level->args->notes_out->line;
     mmgr_line_decimal(line, EMBED_CALL(reddo2d_xml.line, Reddo2dXmlCfg, .xml_read = &file, .at = level->at), 1u);
     mmgr_line_put(line, ": ");
-    mmgr_line_put(line, text);
+    mmgr_line_put(line, command_line_message(text));
     mmgr_line_ch(line, '\n');
 }
 
@@ -270,8 +271,7 @@ static unsigned int level_tileset_read(Level *level, unsigned int source, const 
         level_tileset_added(level, &own);
         if (!square && level->write)
         {
-            level_noted(level, known ? "LDtk has square tiles, and a tileset with others stays out"
-                                     : "the image of a tileset does not read, and the tileset stays out");
+            level_noted(level, known ? "reddo2d.note.tileset-square" : "reddo2d.note.tileset-image-unread");
             level->tilesets_count -= 1u;
         }
     }
@@ -294,7 +294,7 @@ static unsigned int level_tileset_begun(Level *level, const RoomStatement *state
     {
         if ((answer == REDDO2D_UNREAD) && level->write)
         {
-            level_noted(level, "the file of a tileset does not read, and its tiles stay out");
+            level_noted(level, "reddo2d.note.tileset-file-unread");
         }
         return (answer == REDDO2D_UNREAD) ? REDDO2D_READ : answer;
     }
@@ -671,7 +671,7 @@ static void level_object_tile(Level *level, unsigned int object, embed_u32 gid)
     {
         // the gid stays as a number where its tileset is not in the project
         field->kind = LEVEL_INT;
-        level_noted(level, "the tileset of an object is not in the project, and the object has the gid of its tile");
+        level_noted(level, "reddo2d.note.object-tileset");
     }
     // the tileset lies in the table
     field->tileset = (tileset != EMBED_NULL) ? (unsigned int)(tileset - level->tilesets) : REDDO2D_NONE;
@@ -731,7 +731,7 @@ static unsigned int level_object_read(Level *level, const RoomStatement *stateme
         based = (answer == REDDO2D_READ) && level_found(level, source, 0u, "object", &base);
         if (level->write && !based)
         {
-            level_noted(level, "the template of an object does not read, and the object has its own values alone");
+            level_noted(level, "reddo2d.note.object-template");
         }
         answer = (answer == REDDO2D_UNREAD) ? REDDO2D_READ : answer;
         level_text_added(level, object, LEVEL_PATH, "tiled_", "template", path);
@@ -833,7 +833,7 @@ static void level_image_read(Level *level, const RoomStatement *statement)
     {
         if (level->write)
         {
-            level_noted(level, "the image of a layer does not read, and it stays out");
+            level_noted(level, "reddo2d.note.layer-image-unread");
         }
         return;
     }
@@ -1045,9 +1045,8 @@ static void level_use_counted(Level *level, unsigned int layer, unsigned int col
 // take as it is
 static unsigned int level_layer_counted(Level *level, unsigned int layer)
 {
-    static const char *const s_notes[] = {
-        "tiles with no tileset in the project stay out: ", "tiles outside of the map stay out: ",
-        "LDtk has no turn of a tile, and tiles go in with their flips alone: "};
+    static const char *const s_notes[] = {"reddo2d.note.tiles-no-tileset", "reddo2d.note.tiles-outside",
+                                          "reddo2d.note.tiles-turned"};
     level->at = level->layers[layer].at;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = level->lost, .val = 0, .bytes = EMBED_SIZEOF(level->lost));
     const unsigned int answer = level_tiles(level, layer, level_use_counted, 0u);
@@ -1057,8 +1056,11 @@ static unsigned int level_layer_counted(Level *level, unsigned int layer)
         {
             char note[REDDO2D_CHAIN_BYTES];
             VerbaLinea line = mmgr_line_over(note, EMBED_SIZEOF(note));
-            mmgr_line_put(&line, s_notes[at]);
-            mmgr_line_decimal(&line, level->lost[at], 1u);
+            command_line_message_put(&(MessageCfg){.id = s_notes[at],
+                                                   .out = &line,
+                                                   .number_names = (const char *const[]){"count"},
+                                                   .numbers = (const unsigned long long[]){level->lost[at]},
+                                                   .number_count = 1u});
             (void)mmgr_line_finish(&line);
             level_noted(level, note);
         }

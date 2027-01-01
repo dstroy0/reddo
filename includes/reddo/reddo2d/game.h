@@ -83,6 +83,10 @@ typedef struct Reddo2dGameCfg Reddo2dGameCfg;
 // under a Composite Shadow Caster 2D of Unity do. A group of 0 is no group
 #define REDDO2D_OBJECT_TRIM_EDGE 28u
 #define REDDO2D_OBJECT_COMPOSITE 29u
+// the rows of the light, the shadow caster and the composite group in the table of keys of an object
+#define REDDO2D_OBJECT_KEY_LIGHT 2u
+#define REDDO2D_OBJECT_KEY_SHADOW_CASTER 8u
+#define REDDO2D_OBJECT_KEY_COMPOSITE 12u
 // the most composite group of a caster, which a value in 16.16 holds
 #define REDDO2D_COMPOSITE_MOST 32767
 // The material of the sprite, a code of REDDO2D_MATERIAL_*. Then the tint of the sprite: the bits 0x00rrggbb of a
@@ -149,6 +153,9 @@ typedef struct Reddo2dGameCfg Reddo2dGameCfg;
 #define REDDO2D_LIGHT_SPRITE 3u
 #define REDDO2D_LIGHT_MESH 4u
 #define REDDO2D_LIGHT_KINDS 5u
+// the rows of the sprite and of the blend style in the table of keys of a light
+#define REDDO2D_LIGHT_KEY_BLEND_STYLE 5u
+#define REDDO2D_LIGHT_KEY_SPRITE 15u
 
 // the layers of the room, from REDDO2D_LAYER_FAR to REDDO2D_LAYER_FRONT
 #define REDDO2D_ROOM_LAYERS 4u

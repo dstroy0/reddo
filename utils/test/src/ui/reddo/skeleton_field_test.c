@@ -7,6 +7,7 @@
 #include "../../check/check.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "program/command_line/commands.h"
 
 void reddo_said(const ReddoCfg *args)
 {
@@ -100,6 +101,12 @@ int program_main(int word_count, char **words)
 {
     (void)word_count;
     (void)words;
+    (void)pool_made(1u << 26u);
+    char error_text[1024];
+    VerbaLinea why = mmgr_line_over(error_text, EMBED_SIZEOF(error_text));
+    // the keys of the fields come from the catalog, as main.c reads it
+    check_that(EMBED_CALL(command_line_commands.read, CommandsCfg, .err_msg = &why),
+               "the catalog of the commands reads");
     owners_checked();
     typed_checked();
     steps_checked();

@@ -59,6 +59,11 @@ static const StatementWords s_object_tables[3] = {
     {s_castings, (unsigned int)(EMBED_SIZEOF(s_castings) / EMBED_SIZEOF(s_castings[0]))},
     {s_materials, (unsigned int)(EMBED_SIZEOF(s_materials) / EMBED_SIZEOF(s_materials[0]))}};
 
+const StatementWords *game_casters(void)
+{
+    return &s_object_tables[0];
+}
+
 // The words of the statements of the camera. First come the crops, in the order of REDDO2D_CROP_*. Then come the snaps,
 // in the order of REDDO2D_SNAPPING_*, and the filters, in the order of REDDO2D_FILTER_*
 static const char *const s_crops[] = {"none", "pillarbox", "letterbox", "windowbox", "stretch_fill"};

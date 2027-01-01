@@ -60,6 +60,8 @@ typedef struct
 
 // the words of the statements, in the order of their codes (game_statement.c)
 const StatementWords *game_statements(void);
+// the words of the sources of the shape of a caster, in the order of REDDO2D_CASTER_* (game_statement.c)
+const StatementWords *game_casters(void);
 // The keys of an object (game_statement.c), of an instance (game_instance.c), of a light (game_light.c) and of a
 // tilemap (game_tilemap.c), each with their count into `count`
 const StatementKey *game_object_keys(unsigned int *count);

@@ -9,6 +9,8 @@
 // `bare <tag> <key>` then tells that the file has none. A line of another form is a statement `line` with its bytes
 #include "font_text_internal.h"
 
+#include "text/messages/messages.h"
+
 #define FONT_BLANKS " \t\r"
 // the attributes of a line at most, and the attributes of a file at most that have `bare`
 #define FONT_PAIRS ((REDDO2D_WORDS - 1u) / 2u)
@@ -240,8 +242,13 @@ static void font_noted(const Reddo2dFontTextCfg *args, unsigned int number, cons
     }
     VerbaLinea *const notes = &args->notes_out->line;
     mmgr_line_decimal(notes, number, 1u);
-    mmgr_line_put(notes, text);
-    font_word_put(notes, word);
+    mmgr_line_put(notes, ": ");
+    command_line_message_put(&(MessageCfg){.id = text,
+                                           .out = notes,
+                                           .names = (const char *const[]){"name"},
+                                           .values = (const char *const[]){word.text},
+                                           .sizes = (const unsigned long long[]){word.length},
+                                           .count = 1u});
     mmgr_line_ch(notes, '\n');
 }
 
@@ -265,7 +272,7 @@ static int font_statement_put(const Reddo2dFontTextCfg *args, const Reddo2dRules
         // a line of a comment of the program that made the font needs no note
         if ((line->tag.length == 0u) || (line->tag.text[0] != '#'))
         {
-            font_noted(args, number, ": a line that is no tag with attributes", (StatementWord){"", 0u});
+            font_noted(args, number, "reddo2d.note.line-no-tag", (StatementWord){"", 0u});
         }
         mmgr_line_put(out, FONT_TEXT_LINE " \"");
         font_entities_put(out, (StatementWord){line->whole.text, line->whole.length - back});
@@ -277,7 +284,7 @@ static int font_statement_put(const Reddo2dFontTextCfg *args, const Reddo2dRules
     font_word_put(out, line->tag);
     if ((record == EMBED_NULL) && (line->tag.length != 0u))
     {
-        font_noted(args, number, ": a tag that the import does not know: ", line->tag);
+        font_noted(args, number, "reddo2d.note.unknown-tag", line->tag);
     }
     for (unsigned int at = 0u; at < line->count; at += 1u)
     {
@@ -285,7 +292,7 @@ static int font_statement_put(const Reddo2dFontTextCfg *args, const Reddo2dRules
         const int quoted = pair->quoted || font_quotes_needed(pair->value);
         if ((record != EMBED_NULL) && (map_text_row(rules, record, pair->key, 1) == EMBED_NULL))
         {
-            font_noted(args, number, ": an attribute that the import does not know: ", pair->key);
+            font_noted(args, number, "reddo2d.note.unknown-attribute", pair->key);
         }
         font_word_put(out, pair->blanks);
         font_word_put(out, pair->key);
@@ -480,7 +487,9 @@ static unsigned int font_trip_noted(const Reddo2dFontTextCfg *args, unsigned lon
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = args->text, .bytes = args->length) == 0);
     if (!same && (args->notes_out != EMBED_NULL))
     {
-        mmgr_line_put(&args->notes_out->line, "0: an export of this text does not give each byte of the file again\n");
+        mmgr_line_put(&args->notes_out->line, "0: ");
+        mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
+        mmgr_line_ch(&args->notes_out->line, '\n');
     }
     platform_text_ended(&again);
     return REDDO2D_READ;

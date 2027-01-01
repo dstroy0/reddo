@@ -192,7 +192,7 @@ static void parent_checked(Work *work, const WindowFrame *frame)
     EMBED_CALL(reddo_skeleton_sheet.setting_turned, ReddoSkeletonEditorCfg,
                .at = REDDO_SKELETON_SETTING_SKIN_ATTACHMENTS);
     (void)pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_ATTACHMENT, "rim"));
-    (void)EMBED_CALL(window_work.text, WorkCfg, .work = work, .frame = frame, .text = "p", .length = 1ULL);
+    (void)EMBED_CALL(window_work.key, WorkCfg, .work = work, .frame = frame, .name = "P");
     check_that(shown_read().parenting == 1u, "P turns Set Parent on for a path");
     const int path_moved =
         pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_PLACEHOLDER, "head"));

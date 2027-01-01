@@ -117,12 +117,12 @@ reddo_library() {
 }
 
 # What the program $1 gives the code of includes, into the C file BUNDLED: the catalog $2 of its commands, the notes $3 of
-# its release, and the messages of each folder after them
+# its release, and the messages of each folder after them. The messages of includes/reddo go into each program
 reddo_bundled() {
     local name="$1"
     shift
     BUNDLED="$OUT/${name}_bundled.c"
-    library_bundled "$BUNDLER" "$BUNDLED" "$@" ||
+    library_bundled "$BUNDLER" "$BUNDLED" "$@" "$TOP/includes/reddo/messages" ||
         { echo "  build failed: the bundler did not write ${name}_bundled.c"; return 1; }
 }
 

@@ -4,6 +4,7 @@
 #include "game_create_parent.h"
 #include "../../../includes/reddo/reddo2d/answer.h"
 #include "../../../includes/reddo/reddo2d/game.h"
+#include "../../../includes/reddo/reddo2d/game_internal.h"
 #include "../../../includes/reddo/reddo2d/play.h"
 #include "../../../includes/reddo/reddo2d/runner.h"
 #include "../../../includes/reddo/reddo2d/statement.h"
@@ -64,9 +65,13 @@ void game_parent_line_put(const GameCreateParentEntry *entry, VerbaLinea *out)
 {
     const Reddo2dGame *const game = entry->args->game;
     const unsigned int up = game->placements[entry->first].parent;
-    mmgr_line_put(out, "object ");
+    unsigned int count = 0u;
+    mmgr_line_put(out, game_statements()->words[GAME_STATEMENT_OBJECT]);
+    mmgr_line_ch(out, ' ');
     mmgr_line_put(out, entry->args->object);
-    mmgr_line_put(out, "\ninstance ");
+    mmgr_line_ch(out, '\n');
+    mmgr_line_put(out, game_statements()->words[GAME_STATEMENT_INSTANCE]);
+    mmgr_line_ch(out, ' ');
     mmgr_line_put(out, entry->args->object);
     mmgr_line_ch(out, ' ');
     statement_value_put(out, (double)entry->x / 65536.0);
@@ -74,10 +79,10 @@ void game_parent_line_put(const GameCreateParentEntry *entry, VerbaLinea *out)
     statement_value_put(out, (double)entry->y / 65536.0);
     if (up != REDDO2D_NONE)
     {
-        mmgr_line_put(out, " parent ");
+        game_nest_key_put(out, game_instance_keys(&count)[REDDO2D_PLACEMENT_PARENT].word);
         statement_name_put(out, game->placements[up].name);
     }
-    mmgr_line_put(out, " name ");
+    game_nest_key_put(out, game_instance_keys(&count)[REDDO2D_PLACEMENT_NAME].word);
     mmgr_line_put(out, entry->name);
     mmgr_line_ch(out, '\n');
 }

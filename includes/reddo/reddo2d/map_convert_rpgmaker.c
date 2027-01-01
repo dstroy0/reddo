@@ -16,6 +16,7 @@
 #include "map.h"
 #include "map_convert_rpgmaker_internal.h"
 #include "png_write.h"
+#include "text/messages/messages.h"
 
 // the tile of a map with no size of its own, and the side of a tile at most
 #define RPG_SIDE 48u
@@ -744,9 +745,13 @@ void rpg_object_put(const RpgMap *map, unsigned int number, StatementWord name, 
     else if ((name.length != 0u) && (map->args->notes_out != EMBED_NULL))
     {
         VerbaLinea *const notes = &map->args->notes_out->line;
-        mmgr_line_put(notes, "0: the name of the event ");
-        mmgr_line_decimal(notes, number, 1u);
-        mmgr_line_put(notes, " is too long for a map of a game, which has its number alone\n");
+        mmgr_line_put(notes, "0: ");
+        command_line_message_put(&(MessageCfg){.id = "reddo2d.note.event-name-long",
+                                               .out = notes,
+                                               .number_names = (const char *const[]){"number"},
+                                               .numbers = (const unsigned long long[]){number},
+                                               .number_count = 1u});
+        mmgr_line_ch(notes, '\n');
     }
     // a place is a number of 16 bits, and a side is RPG_SIDE_MOST at most
     const int places[2] = {column * (int)map->side, row * (int)map->side};
@@ -843,9 +848,9 @@ unsigned int reddo2d_map_rpgmaker_converted(const Reddo2dAtlasConvertCfg *args)
     {
         if (!rpg_slots(&map) && (args->notes_out != EMBED_NULL))
         {
-            mmgr_line_put(&args->notes_out->line,
-                          "0: the map has more regions or terrains than a game can hold flags, and thus the "
-                          "map of the game has none\n");
+            mmgr_line_put(&args->notes_out->line, "0: ");
+            mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.flags-regions"));
+            mmgr_line_ch(&args->notes_out->line, '\n');
         }
         answer = (map.tiles != 0u) ? rpg_page_put(&map) : REDDO2D_READ;
         if ((answer == REDDO2D_READ) && (map.tiles != 0u))

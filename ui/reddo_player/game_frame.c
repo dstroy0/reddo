@@ -14,6 +14,7 @@
 // inputs up to that step. Thus each step is the step of the play, bit for bit
 #include "game_compositor.h"
 
+#include "../../includes/reddo/window/key.h"
 #include "../../includes/reddo/window/pace.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
@@ -33,11 +34,10 @@ void game_input_applied(void *context, const Input *input)
     EMBED_CALL(reddo2d_runner.input, Reddo2dRunnerCfg, .runner = &game->runner, .input = input);
 }
 
-// 1 where the name of the key of `input` is `name`
-static int game_key_is(const Input *input, const char *name)
+// 1 where the input `input` presses the key `key`
+static int game_key_is(const Input *input, unsigned int key)
 {
-    return (input->type == INPUT_KEY_PRESSED) &&
-           EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = input->name, .other = name, .cap = 16u);
+    return (input->type == INPUT_KEY_PRESSED) && reddo_key_is(input->name, key);
 }
 
 // The reader takes hold of the play again of `game`. It pauses, on its way to the step `step`, at most the one after
@@ -64,15 +64,15 @@ static void game_replay_input(GameCompositor *game, const Input *input)
         game_seek(game, ((x + 1ULL) >= width) ? ~0ULL : ((x * (game->replay.last + 1ULL)) / width));
     }
     const unsigned long long here = (game->paused != 0u) ? game->sought : game->runner.steps;
-    if (game_key_is(input, "Left"))
+    if (game_key_is(input, REDDO_KEY_PLAY_BACK))
     {
         game_seek(game, (here != 0ULL) ? (here - 1ULL) : 0ULL);
     }
-    if (game_key_is(input, "Right"))
+    if (game_key_is(input, REDDO_KEY_PLAY_FORWARD))
     {
         game_seek(game, here + 1ULL);
     }
-    if (game_key_is(input, "Space") && (input->repeat == 0u))
+    if (game_key_is(input, REDDO_KEY_PLAY_PAUSE) && (input->repeat == 0u))
     {
         const unsigned int goes_on = game->paused;
         // a play at its end goes on from its start

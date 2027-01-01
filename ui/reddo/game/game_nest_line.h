@@ -44,6 +44,9 @@ struct GameNestLineCfg
     GameNestEdit *edit_out;
 };
 
+// the key `key` with the blanks round it onto `out`
+void game_nest_key_put(VerbaLinea *out, const char *key);
+
 // The place past the last byte of the line that begins at `at`, before its line end
 unsigned int game_nest_line_end(const GameNestLineCfg *args);
 

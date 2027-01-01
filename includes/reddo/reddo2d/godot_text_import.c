@@ -8,6 +8,8 @@
 // fewest differences names the format, and each difference is a statement `blank`
 #include "godot_text_internal.h"
 
+#include "text/messages/messages.h"
+
 // the kinds of a word of the file
 #define GODOT_TOKEN_END 0u
 #define GODOT_TOKEN_MARK 1u
@@ -895,7 +897,9 @@ static unsigned int read_trip_noted(const Reddo2dGodotTextCfg *args, unsigned lo
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = args->text, .bytes = args->length) == 0);
     if (!same && (args->notes_out != EMBED_NULL))
     {
-        mmgr_line_put(&args->notes_out->line, "0: an export of this text does not give each byte of the file again\n");
+        mmgr_line_put(&args->notes_out->line, "0: ");
+        mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
+        mmgr_line_ch(&args->notes_out->line, '\n');
     }
     platform_text_ended(&again);
     return REDDO2D_READ;

@@ -11,6 +11,7 @@
 #include "atlas_convert_internal.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "godot_text_internal.h"
+#include "text/messages/messages.h"
 
 // The atlas on its way: its files and its regions, whose tables are not there in the first walks. `images` is the place
 // of the ends of an image file in the ruleset
@@ -72,9 +73,13 @@ static void renpy_noted(const RenpyAtlas *atlas, const RenpyImage *image, const 
     if ((atlas->atlas.regions != EMBED_NULL) && (atlas->args->notes_out != EMBED_NULL))
     {
         VerbaLinea *const out = &atlas->args->notes_out->line;
-        mmgr_line_put(out, "0: the image `");
-        mmgr_line_put(out, image->name);
-        mmgr_line_put(out, text);
+        mmgr_line_put(out, "0: ");
+        command_line_message_put(&(MessageCfg){.id = text,
+                                               .out = out,
+                                               .names = (const char *const[]){"name"},
+                                               .values = (const char *const[]){image->name},
+                                               .count = 1u});
+        mmgr_line_ch(out, '\n');
     }
 }
 
@@ -185,11 +190,11 @@ static void renpy_animation_put(RenpyAtlas *atlas, AtlasWalk *walk, RenpyImage *
     const int is = (image->frames != 0u) && !image->moved;
     if ((image->frames != 0u) && image->moved)
     {
-        renpy_noted(atlas, image, "` moves or changes in its block, and it is not in the atlas\n");
+        renpy_noted(atlas, image, "reddo2d.note.image-moves");
     }
     if (is && image->missing)
     {
-        renpy_noted(atlas, image, "` names a file that is not there, and it is not in the atlas\n");
+        renpy_noted(atlas, image, "reddo2d.note.image-missing");
     }
     StatementWord shown = {"", 0u};
     embed_i32 index = 0;
@@ -251,7 +256,7 @@ static void renpy_walked(RenpyAtlas *atlas)
             if ((atlas->atlas.regions != EMBED_NULL) &&
                 (atlas_file_page(atlas->files, atlas->files_count, path) == REDDO2D_NONE))
             {
-                renpy_noted(atlas, &own, "` names a file that is not there, and it is not in the atlas\n");
+                renpy_noted(atlas, &own, "reddo2d.note.image-missing");
                 continue;
             }
             renpy_frame_put(atlas, &own, path, REDDO2D_ATLAS_NO_INDEX, 0.0);
@@ -290,8 +295,9 @@ static unsigned int renpy_written(RenpyAtlas *atlas, unsigned char *cell, unsign
     {
         if (atlas->args->notes_out != EMBED_NULL)
         {
-            mmgr_line_put(&atlas->args->notes_out->line,
-                          "0: two images of the script have one name, and the import writes no atlas\n");
+            mmgr_line_put(&atlas->args->notes_out->line, "0: ");
+            mmgr_line_put(&atlas->args->notes_out->line, command_line_message("reddo2d.note.images-one-name"));
+            mmgr_line_ch(&atlas->args->notes_out->line, '\n');
         }
         return REDDO2D_READ;
     }

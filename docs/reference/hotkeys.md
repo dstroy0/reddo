@@ -207,3 +207,41 @@ This menu has 102 commands. [Commands of the menu Skeleton](hotkeys_skeleton.md)
 | Spine > Graph: Jump to frame |  | `graph-jump-to-frame [on or off]` |
 | Spine > Graph: Jump to key |  | `graph-jump-to-key [on or off]` |
 | Keyboard Shortcuts |  | `keys <command> [keys]` |
+
+## Keys of the Views
+
+| Command | Keys | Name |
+|---|---|---|
+| Accept | `Enter` | `accept` |
+| Accept for the Selection | `Ctrl+Enter` | `accept-selected` |
+| Search Back | `Shift+Enter` | `search-back` |
+| Cancel | `Escape` | `cancel` |
+| Next Field | `Tab` | `next-field` |
+| Previous Field | `Shift+Tab` | `previous-field` |
+| End the Selection | `Space` | `end-selection` |
+| Erase | `Backspace` | `erase` |
+| Erase a Word | `Ctrl+Backspace` | `erase-word` |
+| Delete with a Question | `Shift+Delete` | `delete-asking` |
+| Show the Tip | `F1` | `show-tip` |
+| Step Up | `Up` | `step-up` |
+| Step Down | `Down` | `step-down` |
+| Step Right | `Right` | `step-right` |
+| Step Left | `Left` | `step-left` |
+| Step Up with Shift | `Shift+Up` | `shift-step-up` |
+| Step Down with Shift | `Shift+Down` | `shift-step-down` |
+| Step Right with Shift | `Shift+Right` | `shift-step-right` |
+| Step Left with Shift | `Shift+Left` | `shift-step-left` |
+| Draw Later | `=` or `+` | `draw-later` |
+| Draw Much Later | `Shift+=` or `Shift++` | `draw-later-far` |
+| Draw Earlier | `-` or `_` | `draw-earlier` |
+| Draw Much Earlier | `Shift+-` or `Shift+_` | `draw-earlier-far` |
+| Toggle Pickability | `L` | `toggle-pickability` |
+| Flip the Weights Tool | `Alt` | `flip-weights` |
+| Hold to Pan | `J` | `hold-pan` |
+| Hold to Zoom | `U` | `hold-zoom` |
+| View Tool of the Scene | `Q` | `scene-view-tool` |
+| Move Tool of the Scene | `W` | `scene-move-tool` |
+| Rotate Tool of the Scene | `E` | `scene-rotate-tool` |
+| Scale Tool of the Scene | `R` | `scene-scale-tool` |
+| Rect Tool of the Scene | `T` | `scene-rect-tool` |
+| Transform Tool of the Scene | `Y` | `scene-transform-tool` |

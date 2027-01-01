@@ -11,6 +11,7 @@
 #include "map_carry.h"
 #include "map_convert_internal.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text/messages/messages.h"
 
 // the bits of a tile of LDtk: a flip across, and one down
 #define CONVERT_ACROSS 1u
@@ -117,7 +118,7 @@ void convert_noted(const Convert *convert, StatementWord name, const char *text)
     {
         (void)mmgr_line_put_n(&convert->notes->line, name.text, name.length);
         mmgr_line_put(&convert->notes->line, ": ");
-        mmgr_line_put(&convert->notes->line, text);
+        mmgr_line_put(&convert->notes->line, command_line_message(text));
         mmgr_line_ch(&convert->notes->line, '\n');
     }
 }
@@ -314,7 +315,7 @@ static unsigned int convert_tilesets(Convert *convert)
             (own_rows != 0u) ? own_rows : ((convert_count(convert, at, "imageheight") + whole - 1u) / whole);
         if ((image.length == 0u) || (size == 0u) || (columns == 0u) || (rows == 0u))
         {
-            convert_noted(convert, name, "a tileset with no image of its own stays out");
+            convert_noted(convert, name, "reddo2d.note.tileset-own-image");
             continue;
         }
         const unsigned int spacing = convert_count(convert, at, "spacing");
@@ -514,8 +515,7 @@ static unsigned int convert_tiles_put(Convert *convert, unsigned int at, unsigne
     const unsigned long long places = (unsigned long long)columns * rows;
     if ((tileset == EMBED_NULL) || (places == 0ULL))
     {
-        convert_noted(convert, convert_text(convert, at, "name"),
-                      "a layer with no tileset of the project does not show");
+        convert_noted(convert, convert_text(convert, at, "name"), "reddo2d.note.layer-tileset");
         return REDDO2D_READ;
     }
     if ((convert_count(convert, at, "tilewidth") != convert->grid) || (tileset->size != convert->grid))
@@ -578,7 +578,7 @@ static void convert_values_put(Convert *convert, unsigned int at, unsigned int d
     {
         if (text.length != 0u)
         {
-            convert_noted(convert, convert_text(convert, at, "name"), "a grid of values with no tile stays out");
+            convert_noted(convert, convert_text(convert, at, "name"), "reddo2d.note.grid-values");
         }
         return;
     }
@@ -792,7 +792,7 @@ static void convert_background_put(Convert *convert, unsigned int level)
                       (convert_number(convert, place, "cropRect", 1u, 0.0) == 0.0);
     if (!whole)
     {
-        convert_noted(convert, image, "a background that LDtk scales or cuts has the size of its image in Tiled");
+        convert_noted(convert, image, "reddo2d.note.background");
     }
     convert_traced(convert, CONVERT_BACKGROUND, convert->layer, &(ConvertTrace){.node = level, .layer = level});
     mmgr_line_put(convert->out, "  imagelayer");
@@ -817,14 +817,13 @@ static unsigned int convert_apart_put(Convert *convert, unsigned int level)
     (void)mmgr_line_put_n(&line, source.text, source.length);
     if ((source.length == 0u) || (convert->args->file == EMBED_NULL) || (mmgr_line_finish(&line) == 0u))
     {
-        convert_noted(convert, convert_text(convert, level, "name"),
-                      "a level with a file of its own needs its project beside it");
+        convert_noted(convert, convert_text(convert, level, "name"), "reddo2d.note.level-project");
         return REDDO2D_UNKNOWN;
     }
     if (!convert_file_loaded(convert, path, REDDO2D_JSON_LDTK, &file))
     {
         convert_file_ended(convert, &file);
-        convert_noted(convert, source, "the file of the level does not read");
+        convert_noted(convert, source, "reddo2d.note.level-unread");
         return REDDO2D_UNKNOWN;
     }
     Convert own = *convert;
@@ -852,8 +851,7 @@ unsigned int convert_level_put(Convert *convert, unsigned int level)
     convert->grid = some ? convert_grid(convert, list, &places) : CONVERT_SIZE;
     if (convert->grid == 0u)
     {
-        convert_noted(convert, convert_text(convert, level, "name"),
-                      "the layers of a level need the size of their tiles");
+        convert_noted(convert, convert_text(convert, level, "name"), "reddo2d.note.level-tiles");
         return REDDO2D_UNKNOWN;
     }
     if (places > REDDO2D_MAP_PLACES)
@@ -889,7 +887,7 @@ unsigned int convert_level_put(Convert *convert, unsigned int level)
     mmgr_line_put(convert->out, " :\n");
     if (((columns * (double)convert->grid) != width) || ((rows * (double)convert->grid) != height))
     {
-        convert_noted(convert, convert_text(convert, level, "name"), "the size of the level goes up to a whole tile");
+        convert_noted(convert, convert_text(convert, level, "name"), "reddo2d.note.level-size");
     }
     (void)convert_fields_put(convert, level, "fieldInstances", "  properties :\n", convert_word(""));
     // the definitions are in the project, also for a level with a file of its own

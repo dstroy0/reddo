@@ -3,6 +3,8 @@
 // skeleton_value_field.c: the numbers of the transform tools in the toolbar
 #include "skeleton_value_field.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 #include "cellularum_laboro/cellularum_laboro.h"
 
 #include "base/arith/arith.h"
@@ -88,17 +90,18 @@ ReddoSkeletonValueArrow reddo_skeleton_value_field_arrow(const ReddoSkeletonValu
     // each arrow key, with 1 for the second number of the tool, its steps, and 1 for the smaller steps of Shift
     static const struct
     {
-        const char *name;
+        unsigned int key;
         unsigned int second;
         float steps;
         int fine;
-    } s_arrows[8] = {{"Up", 1u, 1.0f, 0},          {"Down", 1u, -1.0f, 0},      {"Right", 0u, 1.0f, 0},
-                     {"Left", 0u, -1.0f, 0},       {"Shift+Up", 1u, 1.0f, 1},   {"Shift+Down", 1u, -1.0f, 1},
-                     {"Shift+Right", 0u, 1.0f, 1}, {"Shift+Left", 0u, -1.0f, 1}};
+    } s_arrows[8] = {{REDDO_KEY_UP, 1u, 1.0f, 0},          {REDDO_KEY_DOWN, 1u, -1.0f, 0},
+                     {REDDO_KEY_RIGHT, 0u, 1.0f, 0},       {REDDO_KEY_LEFT, 0u, -1.0f, 0},
+                     {REDDO_KEY_SHIFT_UP, 1u, 1.0f, 1},    {REDDO_KEY_SHIFT_DOWN, 1u, -1.0f, 1},
+                     {REDDO_KEY_SHIFT_RIGHT, 0u, 1.0f, 1}, {REDDO_KEY_SHIFT_LEFT, 0u, -1.0f, 1}};
     ReddoSkeletonValueArrow found = {0};
     for (unsigned int each = 0u; each < 8u; each += 1u)
     {
-        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = s_arrows[each].name, .cap = 16ULL))
+        if (reddo_key_is(args->name, s_arrows[each].key))
         {
             const int down = (args->tool == REDDO2D_TOOL_TRANSLATE) && (s_arrows[each].second != 0u);
             found = (ReddoSkeletonValueArrow){

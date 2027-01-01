@@ -27,6 +27,7 @@
 //
 // The tab Graph shows the curves of the bone of the cursor in a plot, and keeps the selection of the Dopesheet. A text
 // that the read refuses shows its refusal
+#include "program/command_line/commands.h"
 #include "skeleton_editor_check.h"
 
 // What the editor shows now, for a check that reads a field of it at once. The record is over 6000 bytes, and each call
@@ -2746,7 +2747,9 @@ int program_main(int word_count, char **words)
                "the block is reserved for the monitor");
     char error_text[1024];
     VerbaLinea why = mmgr_line_over(error_text, EMBED_SIZEOF(error_text));
-    if (!EMBED_CALL(window_glyphs.init, GlyphsCfg, .faces = window_glyph_faces(), .err_msg = &why))
+    // the catalog read first, as main.c reads it
+    if (!EMBED_CALL(command_line_commands.read, CommandsCfg, .err_msg = &why) ||
+        !EMBED_CALL(window_glyphs.init, GlyphsCfg, .faces = window_glyph_faces(), .err_msg = &why))
     {
         (void)mmgr_line_finish(&why);
         check_that(0, error_text);

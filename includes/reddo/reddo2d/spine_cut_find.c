@@ -10,6 +10,7 @@
 #include "game_files.h"
 #include "memoria_operor/memoria_operor.h"
 #include "spine_cut_internal.h"
+#include "text/messages/messages.h"
 
 // the end of the name of an atlas, and its bytes
 static const char s_atlas_end[] = ".atlas";
@@ -206,7 +207,9 @@ static unsigned int spine_atlases_cut(SpineCut *cut)
     {
         if (args->notes_out != EMBED_NULL)
         {
-            mmgr_line_put(&args->notes_out->line, "0: no atlas is beside the export\n");
+            mmgr_line_put(&args->notes_out->line, "0: ");
+            mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.atlas-none"));
+            mmgr_line_ch(&args->notes_out->line, '\n');
         }
         return REDDO2D_READ;
     }
@@ -285,9 +288,12 @@ static unsigned int spine_images_laid(SpineCut *cut, const char *images)
     cut->record = inside ? args->record : EMBED_NULL;
     if (!inside && (args->record != EMBED_NULL) && (args->notes_out != EMBED_NULL))
     {
-        mmgr_line_put(&args->notes_out->line,
-                      "0: the images are outside the folder of the export, and each file that is there stays: ");
-        mmgr_line_put(&args->notes_out->line, images);
+        mmgr_line_put(&args->notes_out->line, "0: ");
+        command_line_message_put(&(MessageCfg){.id = "reddo2d.note.images-outside",
+                                               .out = &args->notes_out->line,
+                                               .names = (const char *const[]){"name"},
+                                               .values = (const char *const[]){images},
+                                               .count = 1u});
         mmgr_line_ch(&args->notes_out->line, '\n');
     }
     return REDDO2D_READ;
@@ -329,10 +335,12 @@ unsigned int reddo2d_spine_cut(const Reddo2dSpineCfg *args)
     }
     if (drive && (cut->filed != 0u) && (args->notes_out != EMBED_NULL))
     {
-        mmgr_line_put(&args->notes_out->line, "0: the images are on a drive, and the cut takes ");
-        mmgr_line_put(&args->notes_out->line, s_images);
-        mmgr_line_put(&args->notes_out->line, " for them: ");
-        mmgr_line_put(&args->notes_out->line, args->images);
+        mmgr_line_put(&args->notes_out->line, "0: ");
+        command_line_message_put(&(MessageCfg){.id = "reddo2d.note.images-drive",
+                                               .out = &args->notes_out->line,
+                                               .names = (const char *const[]){"folder", "name"},
+                                               .values = (const char *const[]){s_images, args->images},
+                                               .count = 2u});
         mmgr_line_ch(&args->notes_out->line, '\n');
     }
     if (unnamed && (args->text_out != EMBED_NULL) && (cut->filed != 0u))

@@ -13,13 +13,18 @@
 #include "tree_folder.h"
 
 #include "cellularum_laboro/cellularum_laboro.h"
+#include "text/messages/messages.h"
 
 // the titles of the groups, as Spine names them, and the words of the kinds
-static const char *const s_groups[REDDO2D_TREE_GROUPS] = {"Skins",      "Constraints", "Events", "Animations",
-                                                          "Draw Order", "Images",      "Audio"};
+static const char *const s_groups[REDDO2D_TREE_GROUPS] = {
+    "reddo2d.tree.skins",      "reddo2d.tree.constraints", "reddo2d.tree.events", "reddo2d.tree.animations",
+    "reddo2d.tree.draw-order", "reddo2d.tree.images",      "reddo2d.tree.audio"};
 static const char *const s_kinds[REDDO2D_TREE_KINDS] = {
-    "bone",      "slot",        "attachment", "group", "skin",  "constraint", "event",
-    "animation", "placeholder", "attachment", "slot",  "image", "audio",      "folder"};
+    "reddo2d.tree.kind.bone",       "reddo2d.tree.kind.slot",      "reddo2d.tree.kind.attachment",
+    "reddo2d.tree.kind.group",      "reddo2d.tree.kind.skin",      "reddo2d.tree.kind.constraint",
+    "reddo2d.tree.kind.event",      "reddo2d.tree.kind.animation", "reddo2d.tree.kind.placeholder",
+    "reddo2d.tree.kind.attachment", "reddo2d.tree.kind.slot",      "reddo2d.tree.kind.image",
+    "reddo2d.tree.kind.audio",      "reddo2d.tree.kind.folder"};
 
 // The rows as the walk puts them: the skeleton, the rows and their room and count, and the deepest depth. The skin
 // `default` and the active skin follow, REDDO2D_NONE for none, and the opened skins. Then come the child bones and the
@@ -575,7 +580,7 @@ const char *reddo2d_tree_name(const Reddo2dTreeCfg *args)
     case REDDO2D_TREE_VACANT:
         return "";
     case REDDO2D_TREE_GROUP:
-        return s_groups[(row->place < REDDO2D_TREE_GROUPS) ? row->place : 0u];
+        return command_line_message(s_groups[(row->place < REDDO2D_TREE_GROUPS) ? row->place : 0u]);
     case REDDO2D_TREE_FOLDER:
         return tree_record_name(skeleton, row->records, row->place);
     case REDDO2D_TREE_IMAGE:
@@ -589,5 +594,5 @@ const char *reddo2d_tree_name(const Reddo2dTreeCfg *args)
 
 const char *reddo2d_tree_kind(const Reddo2dTreeCfg *args)
 {
-    return s_kinds[(args->row->kind < REDDO2D_TREE_KINDS) ? args->row->kind : REDDO2D_TREE_GROUP];
+    return command_line_message(s_kinds[(args->row->kind < REDDO2D_TREE_KINDS) ? args->row->kind : REDDO2D_TREE_GROUP]);
 }

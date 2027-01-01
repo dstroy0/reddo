@@ -7,6 +7,7 @@
 //
 // The members with a short value go on the line of their record, up to the first one with a body
 #include "lcf_text_internal.h"
+#include "text/messages/messages.h"
 #include "text/text.h"
 
 // the bytes of a text and the members that go on the line of a record at most
@@ -415,9 +416,13 @@ static void read_raw(const LcfRead *read, unsigned int number, LcfView part, uns
     if (read->args->notes_out != EMBED_NULL)
     {
         VerbaLinea *const notes = &read->args->notes_out->line;
-        mmgr_line_put(notes, "0: a part with the number ");
-        mmgr_line_decimal(notes, number, 1u);
-        mmgr_line_put(notes, " stays as its bytes\n");
+        mmgr_line_put(notes, "0: ");
+        command_line_message_put(&(MessageCfg){.id = "reddo2d.note.part-bytes",
+                                               .out = notes,
+                                               .number_names = (const char *const[]){"number"},
+                                               .numbers = (const unsigned long long[]){number},
+                                               .number_count = 1u});
+        mmgr_line_ch(notes, '\n');
     }
 }
 
@@ -697,7 +702,9 @@ static void read_trip_noted(const Reddo2dLcfTextCfg *args)
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = back, .other = args->text, .bytes = args->length) == 0);
     if (!same && (args->notes_out != EMBED_NULL))
     {
-        mmgr_line_put(&args->notes_out->line, "0: an export of this text does not give each byte of the file again\n");
+        mmgr_line_put(&args->notes_out->line, "0: ");
+        mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
+        mmgr_line_ch(&args->notes_out->line, '\n');
     }
     platform_text_ended(&again);
 }

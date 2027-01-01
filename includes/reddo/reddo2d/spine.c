@@ -79,8 +79,7 @@ static unsigned int spine_version_read(SpineImport *import, unsigned int root)
     import->build = (beta && (build < REDDO2D_NONE)) ? (unsigned int)build : REDDO2D_NONE;
     if (import->given > SPINE_VERSION_LAST)
     {
-        spine_note_put(import, (spine != 0u) ? spine : head,
-                       "the version is not one that the import knows, and it reads as 5.0", spine);
+        spine_note_put(import, (spine != 0u) ? spine : head, "reddo2d.note.version-unknown", spine);
     }
     import->node = (spine != 0u) ? spine : import->node;
     return (import->given < SPINE_VERSION_FIRST) ? REDDO2D_UNKNOWN : REDDO2D_READ;

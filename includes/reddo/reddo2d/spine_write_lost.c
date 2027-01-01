@@ -8,6 +8,7 @@
 // nothing where it is absent, and it gives no note
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "spine_write_internal.h"
+#include "text/messages/messages.h"
 
 // whether the terminated words `one` and `other` are the same
 static int lost_same(const char *one, const char *other)
@@ -34,8 +35,12 @@ void spine_write_lost(SpineWrite *write, const char *table, const char *word)
     write->lost[write->lost_count] = (SpineWriteLost){table, word};
     write->lost_count += 1u;
     mmgr_line_decimal(write->notes, write->line, 1u);
-    mmgr_line_put(write->notes, ": a thing that the version does not hold: ");
-    mmgr_line_put(write->notes, word);
+    mmgr_line_put(write->notes, ": ");
+    command_line_message_put(&(MessageCfg){.id = "reddo2d.note.version-lost",
+                                           .out = write->notes,
+                                           .names = (const char *const[]){"name"},
+                                           .values = (const char *const[]){word},
+                                           .count = 1u});
     mmgr_line_ch(write->notes, '\n');
 }
 

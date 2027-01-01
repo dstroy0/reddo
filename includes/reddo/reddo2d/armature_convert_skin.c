@@ -412,7 +412,7 @@ static int armature_image_put(Armature *armature, unsigned int at, double *width
     }
     else
     {
-        armature_noted(armature, path, "the texture atlas has no such image, and it goes in with no size");
+        armature_noted(armature, path, "reddo2d.note.image-unsized");
     }
     return sized;
 }
@@ -484,8 +484,7 @@ static unsigned int armature_mesh_put(Armature *armature, unsigned int at, unsig
     armature_number_put(armature, "hull", (double)hull);
     if (hull == 0u)
     {
-        armature_noted(armature, armature_text(armature->tree, at, "name"),
-                       "the first vertices of this mesh are not its hull, and it goes in with no hull");
+        armature_noted(armature, armature_text(armature->tree, at, "name"), "reddo2d.note.hull-none");
     }
     armature_mesh_ended(armature, &mesh);
     return answer;
@@ -509,7 +508,7 @@ static unsigned int armature_linked_put(Armature *armature, unsigned int at, uns
     }
     if (mesh == REDDO2D_NONE)
     {
-        armature_noted(armature, armature_text(tree, at, "name"), "the mesh that it shares is not there");
+        armature_noted(armature, armature_text(tree, at, "name"), "reddo2d.note.mesh-shared");
         return REDDO2D_NAME_UNKNOWN;
     }
     // the parent of a linked mesh of Spine is in the same slot
@@ -607,9 +606,7 @@ static unsigned int armature_display_put(Armature *armature, unsigned int at, un
         armature_number_put(armature, "y", -transform.y);
         armature_number_put(armature, "rotation", -transform.turn);
         armature_noted(armature, armature_key_word(key),
-                       (type == ARMATURE_CHILD)
-                           ? "an armature inside an armature has no match, and it goes in as a point"
-                           : "a path of DragonBones stays out, and a point has its place");
+                       (type == ARMATURE_CHILD) ? "reddo2d.note.armature-inside" : "reddo2d.note.dragonbones-path");
         break;
     }
     armature_close(armature, '}');

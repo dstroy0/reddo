@@ -237,7 +237,7 @@ static unsigned int armature_deform_keys_put(Armature *armature, unsigned int ti
         (json_child(tree, display, "vertices") == REDDO2D_NONE) ||
         (armature_display_key(armature, holder, place, key) == 0u))
     {
-        armature_noted(armature, name, "a deform with no mesh of its own stays out");
+        armature_noted(armature, name, "reddo2d.note.deform");
         return REDDO2D_READ;
     }
     ArmatureMesh mesh;
@@ -394,9 +394,7 @@ static void armature_animation_noted(const Armature *armature, unsigned int anim
     }
     if (left != 0u)
     {
-        armature_noted(
-            armature, armature_text(tree, animation, "name"),
-            "the timelines of a surface, an alpha, a depth and another animation have no match, and stay out");
+        armature_noted(armature, armature_text(tree, animation, "name"), "reddo2d.note.timelines");
     }
 }
 

@@ -295,7 +295,7 @@ static void bone_checked(Raster *raster, Work *work, const WindowFrame *frame, c
                      .index = REDDO_SKELETONVIEW_VIEWPORT, .x = arm_pixel(box, -6.0f), .y = arm_row(box, 6.0f));
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     check_that(shown_read().tool == REDDO2D_TOOL_ROTATE, "a press of the right button goes back to the tool before");
-    (void)EMBED_CALL(window_work.text, WorkCfg, .work = work, .frame = frame, .text = "n", .length = 1ULL);
+    (void)EMBED_CALL(window_work.key, WorkCfg, .work = work, .frame = frame, .name = "N");
     check_that((arm_pressed(work, frame, -4.0f, -4.0f, 0u) == WORK_EDITED) &&
                    view_holds(key, "bone root.hand x 4 y 4 length 3\nbone root.bone x -4 y -4\n"),
                "a press with Create makes a bone under the selected bone");
@@ -319,7 +319,7 @@ static void bone_checked(Raster *raster, Work *work, const WindowFrame *frame, c
                                    "-90\n"),
                "with Alt the selected bone takes a new place, and its child bone stays");
     arm_undone(work, frame, key);
-    (void)EMBED_CALL(window_work.text, WorkCfg, .work = work, .frame = frame, .text = "c", .length = 1ULL);
+    (void)EMBED_CALL(window_work.key, WorkCfg, .work = work, .frame = frame, .name = "C");
     check_that((arm_pressed(work, frame, 4.0f, 0.0f, 0u) == WORK_TAKEN) &&
                    (arm_moved(work, frame, 6.0f, 1.0f) == WORK_EDITED) &&
                    view_holds(key, "bone root length 6\nbone root.hand x 4 y 4 length 3\n"),
@@ -1641,7 +1641,7 @@ static void slot_parent_checked(Work *work, const WindowFrame *frame)
     baked("skel/pegs.skeleton", s_pegs, 7ULL);
     (void)editor_stepped(key, "skel/pegs.skeleton");
     (void)loom_pressed(work, frame, REDDO2D_TREE_ATTACHMENT, "coat", 1u);
-    (void)EMBED_CALL(window_work.text, WorkCfg, .work = work, .frame = frame, .text = "p", .length = 1ULL);
+    (void)EMBED_CALL(window_work.key, WorkCfg, .work = work, .frame = frame, .name = "P");
     check_that((shown_read().parenting == REDDO_SKELETON_PARENTING_ATTACHMENT) &&
                    (pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_BONE, "right")) ==
                     (int)WORK_EDITED) &&
@@ -1695,7 +1695,7 @@ static void bone_parent_checked(Work *work, const WindowFrame *frame)
                    (key_typed(work, frame, "Escape") == (int)WORK_TAKEN) && (shown_read().parenting == 0u) &&
                    view_holds(key, s_joint),
                "a press on Set Parent turns it on for a bone, and Escape ends it");
-    (void)EMBED_CALL(window_work.text, WorkCfg, .work = work, .frame = frame, .text = "p", .length = 1ULL);
+    (void)EMBED_CALL(window_work.key, WorkCfg, .work = work, .frame = frame, .name = "P");
     (void)pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_SLOT, "tag"));
     check_that((shown_read().parenting == REDDO_SKELETON_PARENTING_BONE) && view_holds(key, s_joint),
                "P turns it on too, and a press on a row that is no bone changes nothing");
@@ -1767,7 +1767,7 @@ static void bone_parent_checked(Work *work, const WindowFrame *frame)
     // two bones
     (void)pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_BONE, "turn"));
     row_added(work, frame, tree_row_found(REDDO2D_TREE_BONE, "reach"));
-    (void)EMBED_CALL(window_work.text, WorkCfg, .work = work, .frame = frame, .text = "p", .length = 1ULL);
+    (void)EMBED_CALL(window_work.key, WorkCfg, .work = work, .frame = frame, .name = "P");
     check_that((pressed(work, frame, REDDO_SKELETONVIEW_ROWS + tree_row_found(REDDO2D_TREE_BONE, "goal")) ==
                 (int)WORK_EDITED) &&
                    view_holds(key, "bone root x -6 y -6 length 4\n"

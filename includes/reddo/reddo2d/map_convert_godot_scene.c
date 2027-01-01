@@ -12,6 +12,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "codecs/base64/base64.h"
 #include "map_convert_godot_internal.h"
+#include "text/messages/messages.h"
 
 // The forms of the data: 8 bytes for a cell of Godot 3, 12 bytes for one with a place in its source, and 12 bytes of
 // Godot 4. GRID_DATA_LAYER is the last one after two bytes for its version
@@ -36,9 +37,13 @@ void grid_noted(const GridMap *map, StatementWord name, const char *text)
     if (map->args->notes_out != EMBED_NULL)
     {
         VerbaLinea *const out = &map->args->notes_out->line;
-        mmgr_line_put(out, "0: the layer ");
-        (void)mmgr_line_put_n(out, name.text, name.length);
-        mmgr_line_put(out, text);
+        mmgr_line_put(out, "0: ");
+        command_line_message_put(&(MessageCfg){.id = text,
+                                               .out = out,
+                                               .names = (const char *const[]){"name"},
+                                               .values = (const char *const[]){name.text},
+                                               .sizes = (const unsigned long long[]){name.length},
+                                               .count = 1u});
         mmgr_line_ch(out, '\n');
     }
 }
@@ -413,13 +418,13 @@ static const char *scene_refused(const SceneNode *node, const GridLayer *layer)
     const int custom = old && ((node->mode > GRID_OLD_ISOMETRIC) ||
                                ((node->mode == GRID_OLD_ISOMETRIC) && (node->offset != GRID_OLD_NO_OFFSET)));
     const int turned = (layer->place.turned != 0u) || !(layer->place.scale[0] > 0.0) || !(layer->place.scale[1] > 0.0);
-    return (layer->old == GRID_EARLY)       ? " is of Godot 2, and it is not in the map"
-           : (node->set.length == 0u)       ? " has its tile set in another scene, and it is not in the map"
-           : turned                         ? " has a turn or a mirror, and it is not in the map"
-           : custom                         ? " has a grid of its own form, and it is not in the map"
-           : (old && (node->strange != 0u)) ? " has the textures of an old version of Godot, and it is not in the map"
+    return (layer->old == GRID_EARLY)       ? "reddo2d.note.layer-godot-2"
+           : (node->set.length == 0u)       ? "reddo2d.note.layer-set-scene"
+           : turned                         ? "reddo2d.note.layer-turned"
+           : custom                         ? "reddo2d.note.layer-grid-form"
+           : (old && (node->strange != 0u)) ? "reddo2d.note.layer-textures-old"
            : (!old && (layer->format == GRID_DATA_LONG) && (node->format < GRID_FORMAT_NEW))
-               ? " has the cells of an early Godot 4, and it is not in the map"
+               ? "reddo2d.note.layer-cells-early"
                : EMBED_NULL;
 }
 

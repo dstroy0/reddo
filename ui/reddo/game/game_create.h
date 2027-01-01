@@ -41,12 +41,13 @@ struct GameCreateCfg
 // the most replaces of a command
 #define GAME_CREATE_WRITES 2u
 
-// a command: its name, the name of its new object or light, and the kind of its light. Each is EMBED_NULL for none
+// A command: its name, the message with the name of its new object or light, and the REDDO2D_LIGHT_* of its light. The
+// name is EMBED_NULL for none, and the kind is REDDO2D_LIGHT_KINDS
 typedef struct
 {
     const char *command;
     const char *name;
-    const char *kind;
+    unsigned int kind;
 } GameCreateRow;
 
 // one replace: the text that goes in and its bytes, then the span that it replaces
@@ -72,16 +73,16 @@ typedef struct
 } GameCreateEntry;
 
 static const GameCreateRow s_create_commands[GAME_CREATE_COMMANDS] = {
-    {"create-empty", "game_object", EMBED_NULL},
-    {"create-empty-child", "game_object", EMBED_NULL},
-    {"freeform-light-2d", "freeform_light_2d", "freeform"},
-    {"sprite-light-2d", "sprite_light_2d", "sprite"},
-    {"spot-light-2d", "spot_light_2d", "spot"},
-    {"global-light-2d", "global_light_2d", "global"},
-    {"light-2d", EMBED_NULL, "spot"},
-    {"shadow-caster-2d", EMBED_NULL, EMBED_NULL},
-    {"composite-shadow-caster-2d", EMBED_NULL, EMBED_NULL},
-    {"create-empty-parent", "game_object", EMBED_NULL},
+    {"create-empty", "game.create.object", REDDO2D_LIGHT_KINDS},
+    {"create-empty-child", "game.create.object", REDDO2D_LIGHT_KINDS},
+    {"freeform-light-2d", "game.create.freeform-light", REDDO2D_LIGHT_FREEFORM},
+    {"sprite-light-2d", "game.create.sprite-light", REDDO2D_LIGHT_SPRITE},
+    {"spot-light-2d", "game.create.spot-light", REDDO2D_LIGHT_SPOT},
+    {"global-light-2d", "game.create.global-light", REDDO2D_LIGHT_GLOBAL},
+    {"light-2d", EMBED_NULL, REDDO2D_LIGHT_SPOT},
+    {"shadow-caster-2d", EMBED_NULL, REDDO2D_LIGHT_KINDS},
+    {"composite-shadow-caster-2d", EMBED_NULL, REDDO2D_LIGHT_KINDS},
+    {"create-empty-parent", "game.create.object", REDDO2D_LIGHT_KINDS},
 };
 
 // the place of the command `name` among the commands, GAME_CREATE_COMMANDS where it is none of them
@@ -127,10 +128,11 @@ int game_create_parent_name(const GameCreateEntry *entry, char *name, unsigned i
 // a new global light before the first light, or after the statement `game` of a file with no light
 void game_create_global(GameCreateEntry *entry, const EachTextLengthCfg *args);
 
-// The key `key` of the line of `object` set to `value` in the next replace of `entry`. A value that the line gives
-// goes away for it. A key that the line does not give goes after the last word of the line
+// The key at the row `row`, a REDDO2D_OBJECT_KEY_*, of the line of `object` set to `value` in the next replace of
+// `entry`. A value that the line gives goes away for it. A key that the line does not give goes after the last word of
+// the line
 void game_create_key(GameCreateEntry *entry, const EachTextLengthCfg *args, const Reddo2dObject *object,
-                     const char *key, const char *value);
+                     unsigned int row, const char *value);
 
 // a new spot on `object`, on a line of its own before that of the object
 void game_create_light(GameCreateEntry *entry, const EachTextLengthCfg *args, const Reddo2dObject *object);

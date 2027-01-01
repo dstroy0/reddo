@@ -1,6 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // game_part_inspector.c: the Inspector of one instance and of a group
+#include "../../../includes/reddo/window/key.h"
 #include "../reddo_text.h"
 #include "../reddo_word.h"
 #include "game_part.h"
@@ -954,18 +955,18 @@ int game_inspector_keyed(const GamePart *part, const GameInspectorCfg *args)
     {
         return REDDO_GAME_EDITOR_PASSED;
     }
-    const int words = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = REDDO_WORD_KEY, .cap = 16u);
-    if (words || EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Backspace", .cap = 16u))
+    const int words = reddo_key_is(args->name, REDDO_KEY_ERASE_WORD);
+    if (words || reddo_key_is(args->name, REDDO_KEY_ERASE))
     {
         game_inspector_erased(part, words);
         return REDDO_GAME_EDITOR_TAKEN;
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Escape", .cap = 16u))
+    if (reddo_key_is(args->name, REDDO_KEY_CANCEL))
     {
         game_inspector_edit_ended(part);
         return REDDO_GAME_EDITOR_TAKEN;
     }
-    if (!EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Enter", .cap = 16u))
+    if (!reddo_key_is(args->name, REDDO_KEY_ACCEPT))
     {
         return REDDO_GAME_EDITOR_TAKEN;
     }

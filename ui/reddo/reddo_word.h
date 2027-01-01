@@ -4,9 +4,6 @@
 #ifndef REDDO_WORD_H
 #define REDDO_WORD_H
 
-// the key that takes the last word out of a text field
-#define REDDO_WORD_KEY "Mod+Backspace"
-
 // the length of the `length` bytes at `text` with no last word, and with none of the bytes after it
 unsigned int reddo_word_erased(const char *text, unsigned int length);
 

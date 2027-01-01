@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeleton_field.c: the fields of the skeleton editor that take a typed text
 #include "skeleton_field.h"
+#include "../../../includes/reddo/window/key.h"
 #include "../reddo_word.h"
 
 #include "skeleton_editor.h"
@@ -115,11 +116,11 @@ unsigned int reddo_skeleton_field_erased(const ReddoSkeletonFieldCfg *args)
 
 ReddoSkeletonFieldStep reddo_skeleton_field_stepped(const ReddoSkeletonFieldCfg *args)
 {
-    static const char *const s_keys[4] = {"Up", "Down", "Shift+Up", "Shift+Down"};
+    static const unsigned int s_keys[4] = {REDDO_KEY_UP, REDDO_KEY_DOWN, REDDO_KEY_SHIFT_UP, REDDO_KEY_SHIFT_DOWN};
     ReddoSkeletonFieldStep step = {0.0f, 0};
     for (unsigned int at = 0u; at < 4u; at += 1u)
     {
-        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->text, .other = s_keys[at], .cap = FIELD_KEY))
+        if (reddo_key_is(args->text, s_keys[at]))
         {
             step = (ReddoSkeletonFieldStep){.steps = ((at % 2u) == 0u) ? 1.0f : -1.0f, .fine = at >= 2u};
         }

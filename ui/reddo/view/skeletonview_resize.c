@@ -7,6 +7,8 @@
 // text goes to the statement of the mesh
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "text/messages/messages.h"
 
@@ -106,11 +108,11 @@ unsigned int skeletonview_resize_key(const SkeletonviewCtx *args)
     {
         return WORK_PASSED;
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Enter", .cap = 16ULL))
+    if (reddo_key_is(args->work->name, REDDO_KEY_ACCEPT))
     {
         return resize_answered(&shown, 1u);
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Escape", .cap = 16ULL))
+    if (reddo_key_is(args->work->name, REDDO_KEY_CANCEL))
     {
         return resize_answered(&shown, 0u);
     }

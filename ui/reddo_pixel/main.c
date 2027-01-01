@@ -81,7 +81,8 @@ static int commanded(const char *name, const char *const *words, unsigned int co
 // the answer for the keys of a macro, which thus run the commands that they run in the window
 static int key_disabled(const CommandLineItem *item)
 {
-    return pixel_command_disabled(&s_studio, item->command);
+    // a hidden row has a key of the view, and no command runs by it
+    return item->hidden || pixel_command_disabled(&s_studio, item->command);
 }
 
 // the lines of the macro that plays, each after the one before. A key runs the command that the catalog gives it, and a

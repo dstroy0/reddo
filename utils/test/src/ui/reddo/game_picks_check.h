@@ -20,6 +20,7 @@
 #include "../../../../../ui/reddo/game/game_hierarchy.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
+#include "program/command_line/commands.h"
 
 // The editor of the check gives no text of reddo, and thus a text is a failure
 void reddo_said(const ReddoCfg *args)
@@ -262,7 +263,9 @@ static inline int picks_begun(const char *folder)
                "the block is reserved for the monitor");
     char error_text[1024];
     VerbaLinea why = mmgr_line_over(error_text, EMBED_SIZEOF(error_text));
-    if (!EMBED_CALL(window_glyphs.init, GlyphsCfg, .faces = window_glyph_faces(), .err_msg = &why))
+    // the catalog read first, as main.c reads it
+    if (!EMBED_CALL(command_line_commands.read, CommandsCfg, .err_msg = &why) ||
+        !EMBED_CALL(window_glyphs.init, GlyphsCfg, .faces = window_glyph_faces(), .err_msg = &why))
     {
         (void)mmgr_line_finish(&why);
         check_that(0, error_text);

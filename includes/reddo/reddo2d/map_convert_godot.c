@@ -14,6 +14,7 @@
 #include "map_convert_godot_internal.h"
 #include "memoria_operor/memoria_operor.h"
 #include "png_write.h"
+#include "text/messages/messages.h"
 
 // The side of a box of the image, and of a cell, at most. Then the width of the image where one box does not pass it
 #define TILES_SIDE 4096u
@@ -241,9 +242,9 @@ static int tiles_grid(TilesMap *tiles)
         if (!fits || !same)
         {
             grid_noted(map, own.name,
-                       !read   ? " has a tile set that is not in the project, and it is not in the map"
-                       : !fits ? " has a cell with no whole size, and it is not in the map"
-                               : " has another grid than the first one, and it is not in the map");
+                       !read   ? "reddo2d.note.layer-set-missing"
+                       : !fits ? "reddo2d.note.layer-cell-size"
+                               : "reddo2d.note.layer-grid-other");
             continue;
         }
         map->layers[kept] = own;
@@ -699,7 +700,9 @@ static void tiles_noted(const Reddo2dAtlasConvertCfg *args, const char *text)
 {
     if (args->notes_out != EMBED_NULL)
     {
-        mmgr_line_put(&args->notes_out->line, text);
+        mmgr_line_put(&args->notes_out->line, "0: ");
+        mmgr_line_put(&args->notes_out->line, command_line_message(text));
+        mmgr_line_ch(&args->notes_out->line, '\n');
     }
 }
 
@@ -751,15 +754,12 @@ static unsigned int tiles_converted(TilesMap *tiles)
     tiles->named = tiles_names_fit(map);
     if (!tiles->named)
     {
-        tiles_noted(map->args, "0: the tile sets have more custom data than a map can hold flags, and the map has none "
-                               "of them\n");
+        tiles_noted(map->args, "reddo2d.note.flags-sets");
     }
     const double line = tiles->grid.cell[(tiles->grid.axis == 0u) ? 1u : 0u];
     if ((tiles->grid.form == GRID_HEXAGON) && ((double)tiles_floor(line * 0.25) != (line * 0.25)))
     {
-        tiles_noted(map->args,
-                    "0: the lines of the hexagons are not a whole number of pixels apart, and the map rounds "
-                    "that way down\n");
+        tiles_noted(map->args, "reddo2d.note.hexagon-lines");
     }
     answer = tiles_page_put(tiles);
     return (answer == REDDO2D_READ) ? tiles_text_put(tiles) : answer;

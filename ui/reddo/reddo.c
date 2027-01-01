@@ -12,6 +12,7 @@
 #include "reddo.h"
 #include "../../includes/reddo/icon/reddo_icon.h"
 #include "../../includes/reddo/icon/reddo_icons.h"
+#include "../../includes/reddo/window/key.h"
 #include "base/job_ring/job_ring.h"
 #include "base/job_ring/job_workers.h"
 #include "base/pool/pool.h"
@@ -657,7 +658,7 @@ static int reddo_played_drawn(Reddo *reddo)
     // the title shows the count of the frames, and the title is no part of the view
     reddo->owed = (rate != reddo->rate.shown) && EMBED_CALL(reddo_skeleton_sheet.setting, ReddoSkeletonEditorCfg,
                                                             .at = REDDO_SKELETON_SETTING_SHOW_FPS);
-    for (unsigned int at = 0u; at < count; at += 1u)
+    for (unsigned int at = 0u; (at < count) && (at < REDDO_PLAYED_PARTS); at += 1u)
     {
         reddo_part_painted(reddo, parts[at]);
         reddo_part_sent(reddo, parts[at]);
@@ -1006,7 +1007,7 @@ static void reddo_input(const EachInputCfg *args)
     // F1 shows the tip with no rest, as in Spine. A press or another key takes the tip away, as in tab
     // (ui/gui/src/window.c)
     const int asks = (input->type == INPUT_KEY) && (EMBED_CALL(window_tip_read.state, TipCfg)->label != EMBED_NULL) &&
-                     EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = input->name, .other = "F1", .cap = 8ULL);
+                     reddo_key_is(input->name, REDDO_KEY_TIP);
     if (asks)
     {
         (void)EMBED_CALL(tip_time.tick, TipCfg, .at_once = 1, .time_ms = clock_milliseconds());

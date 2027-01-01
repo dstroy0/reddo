@@ -6,6 +6,7 @@
 #include "gameview_camera.h"
 #include "gameview_inspector.h"
 
+#include "../../../includes/reddo/window/key.h"
 #include "../game/game_editor.h"
 #include "../game/game_scene.h"
 #include "cellularum_laboro/cellularum_laboro.h"
@@ -47,21 +48,20 @@ typedef struct
 
 static GameviewCamera s_camera;
 
-// an arrow key, and the way that the room moves on the Scene with it
+// an arrow key alone and with Shift, and the way that the room moves on the Scene with it
 typedef struct
 {
-    const char *name;
+    unsigned int key;
+    unsigned int fast;
     int across;
     int down;
 } CameraArrow;
 
-static const CameraArrow s_arrows[] = {
-    {"Left", CAMERA_KEY, 0}, {"Right", -CAMERA_KEY, 0}, {"Up", 0, CAMERA_KEY}, {"Down", 0, -CAMERA_KEY}};
+static const CameraArrow s_arrows[] = {{REDDO_KEY_LEFT, REDDO_KEY_SHIFT_LEFT, CAMERA_KEY, 0},
+                                       {REDDO_KEY_RIGHT, REDDO_KEY_SHIFT_RIGHT, -CAMERA_KEY, 0},
+                                       {REDDO_KEY_UP, REDDO_KEY_SHIFT_UP, 0, CAMERA_KEY},
+                                       {REDDO_KEY_DOWN, REDDO_KEY_SHIFT_DOWN, 0, -CAMERA_KEY}};
 #define CAMERA_ARROWS ((unsigned int)(EMBED_SIZEOF(s_arrows) / EMBED_SIZEOF(s_arrows[0])))
-
-// the bytes of the word of Shift before the name of a key
-#define CAMERA_SHIFT "Shift+"
-#define CAMERA_SHIFT_BYTES (EMBED_SIZEOF(CAMERA_SHIFT) - 1u)
 
 int gameview_camera_pressed(const GameviewCameraCfg *args)
 {
@@ -137,14 +137,12 @@ void gameview_camera_wheel(const GameviewCameraCfg *args)
 
 int gameview_camera_keyed(const GameviewCameraCfg *args)
 {
-    const int fast =
-        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = args->name, .cap = LABEL_MAX_LEN, .other = CAMERA_SHIFT);
-    const char *const name = args->name + (fast ? CAMERA_SHIFT_BYTES : 0u);
-    const int times = fast ? CAMERA_FAST : 1;
     for (unsigned int at = 0u; at < CAMERA_ARROWS; at += 1u)
     {
-        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = name, .other = s_arrows[at].name, .cap = LABEL_MAX_LEN))
+        const int fast = reddo_key_is(args->name, s_arrows[at].fast);
+        if (fast || reddo_key_is(args->name, s_arrows[at].key))
         {
+            const int times = fast ? CAMERA_FAST : 1;
             EMBED_CALL(reddo_game_camera.panned, ReddoGameEditorCfg, .x = s_arrows[at].across * times,
                        .y = s_arrows[at].down * times);
             return 1;

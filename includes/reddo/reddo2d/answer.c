@@ -1,35 +1,20 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// answer.c: the reasons of the answers, a static table in the order of their codes
+// answer.c: the reasons of the answers, a static table of their messages in the order of the codes
 #include "answer.h"
+
+#include "text/messages/messages.h"
 
 // the reason of each answer, at the place of its code
 static const char *const s_reasons[] = {
-    "the file reads whole",
-    "the pool has no cell",
-    "the file passes 64 MiB",
-    "the file holds a 0 byte",
-    "a statement comes before `skeleton`, a key before `time`, or a shape before its attachment",
-    "a statement, a key, a word or a timeline has no meaning here",
-    "a statement or a key has too many or too few words",
-    "a word is not a number, a truth or a color",
-    "a number is past its range, or a time comes before the time before it",
-    "a line, a name or a chain passes its bound",
-    "a name, or an attachment of a `slot` in a skin, comes twice",
-    "a chain or a name names nothing, or a bone comes before its parent",
-    "a block stays open, or `end` comes at the top",
-    "a result passes its budget",
-    "the records of a table pass its bound",
-    "markup does not close, or an end tag names another element",
-    "a file does not write",
-    "a file does not read",
-    ("a sound is not a WAV file of PCM in 8 or 16 bits, an MP3 file or an OGG file of Vorbis, in 1 or 2 channels, from "
-     "8000 to 192000 frames a second"),
-    "the caller stopped the bake",
-    "this program has no web player, as its build had no WebAssembly",
-    ("a region draws shapes and has no image, and an export of data makes the image with Pack alone: `json+pack` or "
-     "`binary+pack`"),
-    "a frame of the skeleton is too large, past 65535 pixels on a side or past 67108864 pixels in all",
+    "reddo2d.answer.read",         "reddo2d.answer.no-cell",     "reddo2d.answer.too-large",
+    "reddo2d.answer.not-text",     "reddo2d.answer.no-head",     "reddo2d.answer.unknown",
+    "reddo2d.answer.word-count",   "reddo2d.answer.number",      "reddo2d.answer.range",
+    "reddo2d.answer.text-long",    "reddo2d.answer.twice",       "reddo2d.answer.name-unknown",
+    "reddo2d.answer.block",        "reddo2d.answer.budget",      "reddo2d.answer.table-full",
+    "reddo2d.answer.markup",       "reddo2d.answer.unwritten",   "reddo2d.answer.unread",
+    "reddo2d.answer.sound-format", "reddo2d.answer.stopped",     "reddo2d.answer.web-missing",
+    "reddo2d.answer.no-image",     "reddo2d.answer.frame-large",
 };
 
 _Static_assert((EMBED_SIZEOF(s_reasons) / EMBED_SIZEOF(s_reasons[0])) == (REDDO2D_FRAME_LARGE + 1u),
@@ -38,24 +23,24 @@ _Static_assert((EMBED_SIZEOF(s_reasons) / EMBED_SIZEOF(s_reasons[0])) == (REDDO2
 // The reason of each answer of the read of a game, as the answers table of game_format.md gives it. EMBED_NULL is an
 // answer that the table does not hold, which takes its reason from the first table
 static const char *const s_game_reasons[] = {
-    "the file reads whole",
-    "the pool has no cell",
-    "the file passes 64 MiB",
-    "the file holds a 0 byte",
-    "a statement comes before `game`",
-    "a statement, a key, an event, a verb or a word has no meaning here",
-    "a statement, a key or a chain has too many or too few words",
-    "a word is not a number or a truth",
-    "a number is past its range",
-    "a line, a name or a chain passes its bound",
-    "a name comes twice",
-    "a chain or a name names nothing, or an object comes before its parent",
-    "a cutscene or a block of it stays open, or an `else` or a `break` has no block",
+    "reddo2d.answer.game.read",
+    "reddo2d.answer.game.no-cell",
+    "reddo2d.answer.game.too-large",
+    "reddo2d.answer.game.not-text",
+    "reddo2d.answer.game.no-head",
+    "reddo2d.answer.game.unknown",
+    "reddo2d.answer.game.word-count",
+    "reddo2d.answer.game.number",
+    "reddo2d.answer.game.range",
+    "reddo2d.answer.game.text-long",
+    "reddo2d.answer.game.twice",
+    "reddo2d.answer.game.name-unknown",
+    "reddo2d.answer.game.block",
     EMBED_NULL,
-    "the records of a table pass its bound",
+    "reddo2d.answer.game.table-full",
     EMBED_NULL,
     EMBED_NULL,
-    "a file does not read",
+    "reddo2d.answer.game.unread",
     EMBED_NULL,
     EMBED_NULL,
     EMBED_NULL,
@@ -71,5 +56,5 @@ const char *reddo2d_answer_reason(const Reddo2dAnswerCfg *args)
     const unsigned int count = (unsigned int)(EMBED_SIZEOF(s_reasons) / EMBED_SIZEOF(s_reasons[0]));
     const unsigned int answer = (args->answer < count) ? args->answer : REDDO2D_UNKNOWN;
     const char *const game = (args->game != 0u) ? s_game_reasons[answer] : EMBED_NULL;
-    return (game != EMBED_NULL) ? game : s_reasons[answer];
+    return command_line_message((game != EMBED_NULL) ? game : s_reasons[answer]);
 }

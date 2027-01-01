@@ -214,7 +214,7 @@ unsigned int room_tiles_put(Room *room, const RoomStatement *statement)
     const int empty = (used == 0u) && (bare.text != EMBED_NULL);
     if ((answer == REDDO2D_READ) && (used == 0u) && !empty)
     {
-        room_noted(room, statement->at, "a layer with no tile stays out, as a layer of a room has a tileset");
+        room_noted(room, statement->at, "reddo2d.note.layer-no-tile");
     }
     const unsigned int turns = empty ? 1u : room->tilesets_count;
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < turns); at += 1u)
@@ -243,7 +243,7 @@ unsigned int room_tiles_put(Room *room, const RoomStatement *statement)
         mmgr_line_put(room->out, "    end\n  end\n");
         if (walk.lost != 0u)
         {
-            room_noted(room, statement->at, "the first tile of a tileset is empty in GameMaker, and the layer has it");
+            room_noted(room, statement->at, "reddo2d.note.tile-first");
         }
     }
     return answer;

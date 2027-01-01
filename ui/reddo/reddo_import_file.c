@@ -165,7 +165,9 @@ static void reddo_import_note_put(const char *path, const char *line, embed_word
     mmgr_line_put(&out, path);
     mmgr_line_put(&out, lined ? ":" : "");
     (void)mmgr_line_put_n(&out, line, lined ? line_length : 0u);
-    mmgr_line_put(&out, ": note: ");
+    mmgr_line_put(&out, ": ");
+    mmgr_line_put(&out, command_line_message("import.note"));
+    mmgr_line_put(&out, ": ");
     (void)mmgr_line_put_n(&out, text, whole ? length : REDDO_NOTE_BYTES);
     mmgr_line_put(&out, whole ? "\n" : "...\n");
     const embed_word shown_length = mmgr_line_finish(&out);

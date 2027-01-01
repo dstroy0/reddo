@@ -7,6 +7,7 @@
 #include "map_merge_internal.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
+#include "text/messages/messages.h"
 
 void merge_noted(const Merge *merge, StatementWord name, const char *text)
 {
@@ -20,7 +21,7 @@ void merge_noted(const Merge *merge, StatementWord name, const char *text)
     mmgr_line_put(line, ": ");
     (void)mmgr_line_put_n(line, name.text, name.length);
     mmgr_line_put(line, (name.length != 0u) ? ": " : "");
-    mmgr_line_put(line, text);
+    mmgr_line_put(line, command_line_message(text));
     mmgr_line_ch(line, '\n');
 }
 
@@ -292,8 +293,7 @@ static void merge_layer_keys(Merge *merge, const ConvertTrace *trace, const Room
                       !merge_near(room_number(own, "parallaxy", 1.0), room_number(given, "parallaxy", 1.0));
     if (moved)
     {
-        merge_noted(merge, name,
-                    "the place, the opacity and the parallax of a layer are in its definition, and they stay");
+        merge_noted(merge, name, "reddo2d.note.layer-definition");
     }
     const int hidden = statement_word_is(room_value(given, "visible"), "0");
     const int values = (trace->kind == CONVERT_VALUES) || (trace->kind == CONVERT_BACKGROUND);
@@ -303,7 +303,7 @@ static void merge_layer_keys(Merge *merge, const ConvertTrace *trace, const Room
         const unsigned int node = json_child(merge->convert->tree, trace->layer, "visible");
         if (node == REDDO2D_NONE)
         {
-            merge_noted(merge, name, "a project of this version has each layer on, and it stays");
+            merge_noted(merge, name, "reddo2d.note.layer-on");
             return;
         }
         merge_edit(merge, node, MERGE_PLACE);
@@ -358,7 +358,7 @@ static unsigned int merge_compared(Merge *merge)
         answer = (one != EMBED_NULL) ? room_statement(&merge->own.room, one->at, &own) : REDDO2D_UNKNOWN;
         if ((answer == REDDO2D_READ) && (other == EMBED_NULL))
         {
-            merge_noted(merge, room_value(&own, "name"), "a level of LDtk has each layer of its project, and it stays");
+            merge_noted(merge, room_value(&own, "name"), "reddo2d.note.layer-stays");
             continue;
         }
         answer = (answer == REDDO2D_READ) ? room_statement(&merge->given.room, other->at, &given) : answer;
@@ -398,8 +398,7 @@ static unsigned int merge_compared(Merge *merge)
         if ((merge_layer_trace(merge, entry->id) == EMBED_NULL) &&
             (room_statement(&merge->given.room, entry->at, &given) == REDDO2D_READ))
         {
-            merge_noted(merge, room_value(&given, "name"),
-                        "the project does not have this layer, and it stays out. Make it in LDtk first");
+            merge_noted(merge, room_value(&given, "name"), "reddo2d.note.layer-unknown");
         }
     }
     // the size and the color of the level are on the first statement of a map
@@ -412,7 +411,7 @@ static unsigned int merge_compared(Merge *merge)
     if ((room_number(&own, "width", 0.0) != room_number(&given, "width", 0.0)) ||
         (room_number(&own, "height", 0.0) != room_number(&given, "height", 0.0)))
     {
-        merge_noted(merge, none, "the level keeps its size. Change the size in LDtk first");
+        merge_noted(merge, none, "reddo2d.note.level-keeps-size");
     }
     const StatementWord color = room_value(&given, "backgroundcolor");
     if (room_color(color, -1.0) != room_color(room_value(&own, "backgroundcolor"), -1.0))
@@ -494,7 +493,7 @@ static unsigned int merge_level(const Reddo2dMapMergeCfg *args, const Convert *c
     if ((answer == REDDO2D_READ) && merge.given.infinite)
     {
         const StatementWord none = {"", 0u};
-        merge_noted(&merge, none, "a level has a size, and an infinite map stays out");
+        merge_noted(&merge, none, "reddo2d.note.level-infinite");
     }
     else
     {

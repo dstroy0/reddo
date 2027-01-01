@@ -651,9 +651,9 @@ def byte_loop_plain(text):
     return ""
 
 
-# The catalogs of the messages. The first is that of the code of includes, which each program joins with its own. Each
-# other has the folders of its program. An empty text is a program with no catalog of its own
-MESSAGES_SHARED = "deps/export/includes/text/messages/catalogs"
+# The catalogs of the messages. The first two are those of the code of export and of includes, which each program joins
+# with its own. Each other has the folders of its program. An empty text is a program with no catalog of its own
+MESSAGES_SHARED = ("deps/export/includes/text/messages/catalogs", "includes/reddo/messages")
 MESSAGES_PROGRAMS = (("ui/reddo/messages", ("ui/reddo",)), ("ui/reddo_player/messages", ("ui/reddo_player",)),
                      ("ui/reddo_pixel/messages", ("ui/reddo_pixel",)),
                      ("ui/reddo_music/messages", ("ui/reddo_music",)))
@@ -729,12 +729,15 @@ def cmd_source_messages(a):
 
     The listing goes to build/harness/out/messages.txt. The answer is 1 for any fault but `unused`."""
     os.makedirs(OUT, exist_ok=True)
-    shared = message_catalog(os.path.join(ROOT, *MESSAGES_SHARED.split("/"), "en.json"))
+    shared = {}
+    for folder in MESSAGES_SHARED:
+        shared.update(message_catalog(os.path.join(ROOT, *folder.split("/"), "en.json")))
     named, used = messages_named(["deps/export/includes", "deps/window/includes", "includes"])
     count = len(named)
     lines = ["absent\t%s\t%s" % (ident, named[ident]) for ident in sorted(named) if ident not in shared]
     used |= set(named)
-    lines += messages_translated(MESSAGES_SHARED, shared)
+    for folder in MESSAGES_SHARED:
+        lines += messages_translated(folder, shared)
     unused = []
     total = len(shared)
     for folder, tops in MESSAGES_PROGRAMS:

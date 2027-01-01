@@ -6,6 +6,7 @@
 #include "box_select.h"
 #include "export_internal.h"
 #include "platform/platform.h"
+#include "text/messages/messages.h"
 
 // the square of the distance from the hull at which a vertex still is on it, in sides of the image
 #define EXPORT_NEAR (0.0005f * 0.0005f)
@@ -56,8 +57,12 @@ void export_meshes_noted(const Reddo2dSkeleton *skeleton, PlatformText *notes)
         if (!held)
         {
             mmgr_line_decimal(&notes->line, mesh->line, 1u);
-            mmgr_line_put(&notes->line, ": a mesh with an internal vertex outside the hull: ");
-            mmgr_line_put(&notes->line, mesh->name);
+            mmgr_line_put(&notes->line, ": ");
+            command_line_message_put(&(MessageCfg){.id = "reddo2d.note.vertex-outside",
+                                                   .out = &notes->line,
+                                                   .names = (const char *const[]){"name"},
+                                                   .values = (const char *const[]){mesh->name},
+                                                   .count = 1u});
             mmgr_line_ch(&notes->line, '\n');
         }
     }
@@ -80,11 +85,16 @@ void export_hulls_noted(const Reddo2dSkeleton *skeleton, const Reddo2dRules *rul
         if ((mesh->type == REDDO2D_ATTACHMENT_MESH) && (hull != held) && (hull >= 0.0))
         {
             mmgr_line_decimal(&notes->line, mesh->line, 1u);
-            mmgr_line_put(&notes->line, ": the triangles of a mesh give the binary a hull of ");
+            mmgr_line_put(&notes->line, ": ");
             // the hull is below the vertices of a mesh, which an unsigned int counts
-            mmgr_line_decimal(&notes->line, (unsigned int)hull, 1u);
-            mmgr_line_put(&notes->line, " vertices: ");
-            mmgr_line_put(&notes->line, mesh->name);
+            command_line_message_put(&(MessageCfg){.id = "reddo2d.note.hull-binary",
+                                                   .out = &notes->line,
+                                                   .names = (const char *const[]){"name"},
+                                                   .values = (const char *const[]){mesh->name},
+                                                   .count = 1u,
+                                                   .number_names = (const char *const[]){"count"},
+                                                   .numbers = (const unsigned long long[]){(unsigned int)hull},
+                                                   .number_count = 1u});
             mmgr_line_ch(&notes->line, '\n');
         }
     }

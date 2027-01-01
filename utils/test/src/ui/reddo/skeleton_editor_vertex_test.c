@@ -46,13 +46,12 @@ static void pose_checked(Raster *raster, Work *work, const WindowFrame *frame, c
                    (shown_read().tool == REDDO_SKELETON_TOOL_POSE),
                "a press on Pose picks the Pose tool");
     // the keys of Spine for its tools, each with the tool that it picks
-    static const char *const s_keys[5] = {"V", "x", "Z", "c", "b"};
+    static const char *const s_keys[5] = {"V", "X", "Z", "C", "B"};
     static const unsigned int s_tools[5] = {1u, 2u, 3u, 0u, REDDO_SKELETON_TOOL_POSE};
     int picks = 1;
     for (unsigned int at = 0u; at < 5u; at += 1u)
     {
-        const int answer =
-            EMBED_CALL(window_work.text, WorkCfg, .work = work, .frame = frame, .text = s_keys[at], .length = 1ULL);
+        const int answer = EMBED_CALL(window_work.key, WorkCfg, .work = work, .frame = frame, .name = s_keys[at]);
         picks = picks && (answer == (int)WORK_TAKEN) && (shown_read().tool == s_tools[at]);
     }
     check_that(picks, "V, X, Z, C and B pick Translate, Scale, Shear, Rotate and Pose, as in Spine");
@@ -944,7 +943,7 @@ static void weights_actions_checked(Work *work, const WindowFrame *frame, const 
 // a letter typed in the view, as the key of a tool
 static void weights_letter(Work *work, const WindowFrame *frame, const char *letter)
 {
-    (void)EMBED_CALL(window_work.text, WorkCfg, .work = work, .frame = frame, .text = letter, .length = 1ULL);
+    (void)EMBED_CALL(window_work.key, WorkCfg, .work = work, .frame = frame, .name = letter);
 }
 
 // The bones list of the mesh with its two bones. A press takes a bone out of the selection, and a drag moves two bones.
@@ -1108,7 +1107,7 @@ static void weights_helps_checked(Raster *raster, Work *work, const WindowFrame 
                      .at = REDDO_SKELETON_WEIGHTS_LIMIT, .place = 1.0f);
     EMBED_CALL(window_work.released, WorkCfg, .work = work, .frame = frame);
     (void)key_typed(work, frame, "Escape");
-    weights_letter(work, frame, "c");
+    weights_letter(work, frame, "C");
     EMBED_CALL(reddo_skeleton_mesh.edited, ReddoSkeletonEditorCfg, .key = key);
     const int made =
         EMBED_CALL(reddo_skeleton_mesh.picked, ReddoSkeletonEditorCfg, .key = key, .at = REDDO_SKELETON_MESH_RESET);
@@ -1124,7 +1123,7 @@ static void weights_helps_checked(Raster *raster, Work *work, const WindowFrame 
 // and paste of weights
 static void weights_tool_checked(Work *work, const WindowFrame *frame, const char *key)
 {
-    weights_letter(work, frame, "g");
+    weights_letter(work, frame, "G");
     check_that((shown_read().tool == REDDO_SKELETON_TOOL_WEIGHTS) && (shown_read().weights.table != EMBED_NULL),
                "G picks the Weights tool on the mesh");
     weights_clicked(work, frame, 6.0f, -1.0f, 0u);
@@ -1181,15 +1180,15 @@ static void weights_tool_checked(Work *work, const WindowFrame *frame, const cha
     arm_undone(work, frame, key);
     check_that(weights_near(weights_first(2u), before), "one undo takes back the paste, and one the stroke");
     weights_clicked(work, frame, 6.0f, -1.0f, 0u);
-    weights_letter(work, frame, "c");
+    weights_letter(work, frame, "C");
     (void)weights_row_pressed(work, frame, REDDO2D_TREE_BONE, "upper", 0u);
     check_that((shown_read().tool == REDDO2D_TOOL_ROTATE) && (shown_read().weights.table == EMBED_NULL),
                "another tool selects a bone");
-    weights_letter(work, frame, "g");
+    weights_letter(work, frame, "G");
     check_that((weights_vertex_picks() == 4ULL) && (shown_read().weights.table != EMBED_NULL),
                "the Weights tool takes back its mesh and its vertices");
     (void)weights_pressed(work, frame, REDDO_SKELETONVIEW_WEIGHTS_BRUSH + REDDO_SKELETON_WEIGHTS_DIRECT, 0u);
-    weights_letter(work, frame, "c");
+    weights_letter(work, frame, "C");
     (void)key_typed(work, frame, "Escape");
 }
 
@@ -1198,7 +1197,7 @@ static void weights_tool_checked(Work *work, const WindowFrame *frame, const cha
 static void soft_checked(Work *work, const WindowFrame *frame, const char *key)
 {
     EMBED_CALL(reddo_skeleton_panes.turned, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_PANE_MESH_TOOLS);
-    weights_letter(work, frame, "v");
+    weights_letter(work, frame, "V");
     (void)weights_row_pressed(work, frame, REDDO2D_TREE_ATTACHMENT, "skin", 0u);
     // the skeleton is 16 units wide, and the half of the way is a size of 4 units
     EMBED_CALL(reddo_skeleton_soft.slid, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_SOFT_SIZE, .place = 0.5f);
@@ -1368,7 +1367,7 @@ static void weights_several_checked(Work *work, const WindowFrame *frame, const 
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
     const int three = weights_list_is("upper lower root ");
     (void)weights_row_pressed(work, frame, REDDO2D_TREE_ATTACHMENT, "cut", MOD_CONTROL);
-    weights_letter(work, frame, "g");
+    weights_letter(work, frame, "G");
     (void)EMBED_CALL(reddo_skeleton_editor.step, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
     check_that(three && weights_list_is("upper lower ") && (shown_read().weights.meshes == 2u),
                "with a mesh and a clip selected, the list has the bones that both have");
@@ -1406,7 +1405,7 @@ static void weights_several_checked(Work *work, const WindowFrame *frame, const 
     arm_undone(work, frame, key);
     check_that((shown_read().weights.meshes == 2u) && weights_list_is("upper lower "),
                "an undo keeps both in the selection");
-    weights_letter(work, frame, "c");
+    weights_letter(work, frame, "C");
     (void)key_typed(work, frame, "Escape");
     (void)weights_row_pressed(work, frame, REDDO2D_TREE_ATTACHMENT, "skin", 0u);
 }

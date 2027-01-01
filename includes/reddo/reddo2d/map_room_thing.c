@@ -213,8 +213,7 @@ static unsigned int thing_put(Room *room, const RoomStatement *statement, unsign
     {
         room_kept_put(room, properties, "colour", color, 0.0, 0);
     }
-    room_words_put(room, properties, s_own_keys,
-                   "a room has this property in the object of the instance, and it stays out");
+    room_words_put(room, properties, s_own_keys, "reddo2d.note.room-property");
     const int body = room_body_put(room, properties, 0) != 0u;
     mmgr_line_put(room->out, body ? " :\n" : "\n");
     (void)room_body_put(room, properties, 1);
@@ -271,7 +270,7 @@ static unsigned int things_walked(Room *room, const RoomStatement *statement, un
         }
         else if (write && (kind == THING_NONE))
         {
-            room_noted(room, inside.at, "an object with no type stays out, as an instance has an object");
+            room_noted(room, inside.at, "reddo2d.note.object-no-type");
         }
         else if (write)
         {

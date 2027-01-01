@@ -5,6 +5,8 @@
 // them pastes, and Escape closes the pane
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "text/messages/messages.h"
 
@@ -101,13 +103,12 @@ unsigned int skeletonview_paste_key(const SkeletonviewCtx *args)
 {
     ReddoSkeletonEditorShown shown;
     EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
-    if (shown.pasting &&
-        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Escape", .cap = 16ULL))
+    if (shown.pasting && reddo_key_is(args->work->name, REDDO_KEY_CANCEL))
     {
         EMBED_CALL(reddo_skeleton_transform.closed, ReddoSkeletonEditorCfg, .key = shown.key);
         return WORK_TAKEN;
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Mod+C", .cap = 16ULL))
+    if (reddo_key_is(args->work->name, REDDO_KEY_COPY))
     {
         // over the Dopesheet the keys go first, and over the viewport or in setup mode the transforms do
         const int keys = (shown.mode == REDDO_SKELETON_EDITOR_ANIMATE) && !shown.pointed;
@@ -122,7 +123,7 @@ unsigned int skeletonview_paste_key(const SkeletonviewCtx *args)
         }
         return WORK_TAKEN;
     }
-    const int pastes = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Mod+V", .cap = 16ULL);
+    const int pastes = reddo_key_is(args->work->name, REDDO_KEY_PASTE);
     const unsigned int settings =
         pastes ? EMBED_CALL(reddo_skeleton_constraint.pasted, ReddoSkeletonEditorCfg, .key = EMBED_NULL)
                : REDDO_SKELETON_PASTE_NONE;

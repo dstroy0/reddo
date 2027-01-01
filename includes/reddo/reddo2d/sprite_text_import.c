@@ -6,6 +6,7 @@
 // image that another encoder packed
 #include "codecs/inflate/inflate.h"
 #include "sprite_text_internal.h"
+#include "text/messages/messages.h"
 
 // A part of the file: its bytes with their count, and the place of the next one. `failed` is 1 after a read past the
 // end
@@ -578,8 +579,16 @@ static void import_chunk_put(const SpriteForm *form, const Reddo2dSpriteTextCfg 
         if (args->notes_out != EMBED_NULL)
         {
             mmgr_line_decimal(&args->notes_out->line, place, 1u);
-            mmgr_line_put(&args->notes_out->line, ": a chunk that stays as its bytes: ");
-            mmgr_line_hex(&args->notes_out->line, type, 4u);
+            char named[8];
+            VerbaLinea number = mmgr_line_over(named, EMBED_SIZEOF(named));
+            mmgr_line_hex(&number, type, 4u);
+            (void)mmgr_line_finish(&number);
+            mmgr_line_put(&args->notes_out->line, ": ");
+            command_line_message_put(&(MessageCfg){.id = "reddo2d.note.chunk-bytes",
+                                                   .out = &args->notes_out->line,
+                                                   .names = (const char *const[]){"name"},
+                                                   .values = (const char *const[]){named},
+                                                   .count = 1u});
             mmgr_line_ch(&args->notes_out->line, '\n');
         }
     }
@@ -658,7 +667,9 @@ static unsigned int import_trip_noted(const Reddo2dSpriteTextCfg *args, unsigned
     platform_text_ended(&again);
     if (!same)
     {
-        mmgr_line_put(&args->notes_out->line, "0: an export of this text does not give each byte of the file again\n");
+        mmgr_line_put(&args->notes_out->line, "0: ");
+        mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
+        mmgr_line_ch(&args->notes_out->line, '\n');
     }
     return REDDO2D_READ;
 }

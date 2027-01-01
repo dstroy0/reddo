@@ -71,12 +71,12 @@ static int tile_fits(const Merge *merge, const ConvertTrace *trace, embed_u32 gi
     const StatementWord name = convert_text(merge->convert, trace->layer, "name");
     if ((tileset == EMBED_NULL) || (tileset != convert_tileset(merge->convert, trace->layer)))
     {
-        merge_noted(merge, name, "a layer of LDtk has one tileset, and a tile of another one stays out");
+        merge_noted(merge, name, "reddo2d.note.layer-one-tileset");
         return 0;
     }
     if ((gid & REDDO2D_MAP_FLIP_DIAGONAL) != 0u)
     {
-        merge_noted(merge, name, "LDtk has no turn of a tile, and a tile with one goes in with its flips alone");
+        merge_noted(merge, name, "reddo2d.note.tile-turn");
     }
     return 1;
 }
@@ -195,8 +195,7 @@ static void tile_added(Merge *merge, const ConvertTrace *trace, embed_u32 gid, d
     }
     if ((last == REDDO2D_NONE) && !json_word_is(convert_text(merge->convert, trace->layer, "type"), "Tiles"))
     {
-        merge_noted(merge, convert_text(merge->convert, trace->layer, "name"),
-                    "LDtk draws the tiles of this layer by its rules, and it drops one with no rule");
+        merge_noted(merge, convert_text(merge->convert, trace->layer, "name"), "reddo2d.note.layer-rules");
         return;
     }
     merge_edit(merge, trace->node, MERGE_NEW);
@@ -218,8 +217,7 @@ static int value_of(const Merge *merge, const ConvertTrace *trace, embed_u32 gid
     }
     if ((gid == REDDO2D_NONE) || (merge_tileset(merge, gid) != tileset))
     {
-        merge_noted(merge, convert_text(convert, trace->layer, "name"),
-                    "a layer of values takes the tiles of its own values alone");
+        merge_noted(merge, convert_text(convert, trace->layer, "name"), "reddo2d.note.layer-values");
         return 0;
     }
     unsigned int node = tileset->values + 1u;
@@ -473,8 +471,7 @@ void merge_tile_new(Merge *merge, const ConvertTrace *trace, const MergeEntry *g
     double y = 0.0;
     if (!tile_object(&merge->given, given, &gid, &x, &y) || (gid < 1.0))
     {
-        merge_noted(merge, convert_text(merge->convert, trace->layer, "name"),
-                    "a layer of tiles takes objects with a tile alone");
+        merge_noted(merge, convert_text(merge->convert, trace->layer, "name"), "reddo2d.note.layer-objects");
         return;
     }
     // the read of the object holds the gid

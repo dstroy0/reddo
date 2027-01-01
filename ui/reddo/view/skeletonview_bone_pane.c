@@ -12,6 +12,8 @@
 // A press on an icon gives it to each selected bone. A press outside the pane closes it, and the press then goes on
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 #include "text/messages/messages.h"
 
 #define PANE_COLUMNS 6
@@ -338,8 +340,7 @@ unsigned int skeletonview_bone_pane_key(const SkeletonviewCtx *args)
 {
     ReddoSkeletonEditorShown shown;
     EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
-    if ((shown.picker.pane != REDDO_SKELETON_BONE_PANE_NONE) &&
-        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Escape", .cap = 16ULL))
+    if ((shown.picker.pane != REDDO_SKELETON_BONE_PANE_NONE) && reddo_key_is(args->work->name, REDDO_KEY_CANCEL))
     {
         EMBED_CALL(reddo_skeleton_bone_color.opened, ReddoSkeletonEditorCfg, .at = REDDO_SKELETON_BONE_PANE_NONE);
         return WORK_TAKEN;

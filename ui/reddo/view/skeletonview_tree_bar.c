@@ -15,6 +15,8 @@
 // after
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 #include "cellularum_laboro/cellularum_laboro.h"
 
 // the buttons from the left: their icons, and the place of each
@@ -182,10 +184,11 @@ unsigned int skeletonview_row_taken(const SkeletonviewCtx *args)
 
 unsigned int skeletonview_tree_bar_key(const SkeletonviewCtx *args)
 {
-    static const char *const s_keys[4] = {"Alt+Up", "Alt+Down", "Alt+Left", "Alt+Right"};
+    static const unsigned int s_keys[4] = {REDDO_KEY_ROW_BEFORE, REDDO_KEY_ROW_AFTER, REDDO_KEY_COLLAPSE,
+                                           REDDO_KEY_EXPAND};
     const WorkCfg *const work = args->work;
     unsigned int key = 0u;
-    while ((key < 4u) && !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = work->name, .other = s_keys[key], .cap = 16ULL))
+    while ((key < 4u) && !reddo_key_is(work->name, s_keys[key]))
     {
         key += 1u;
     }

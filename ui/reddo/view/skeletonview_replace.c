@@ -11,6 +11,7 @@
 #include "skeletonview_internal.h"
 
 #include "../../../includes/reddo/reddo2d/edit_tree.h"
+#include "../../../includes/reddo/window/key.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "text/messages/messages.h"
 #include "window/input_event.h"
@@ -240,7 +241,8 @@ void skeletonview_replace_checks(const SkeletonviewCtx *args)
 
 unsigned int skeletonview_replace_key(const SkeletonviewCtx *args)
 {
-    static const char *const s_keys[5] = {"Enter", "Mod+Enter", "Escape", "Tab", "Shift+Tab"};
+    static const unsigned int s_keys[5] = {REDDO_KEY_ACCEPT, REDDO_KEY_ACCEPT_SELECTED, REDDO_KEY_CANCEL,
+                                           REDDO_KEY_FIELD_NEXT, REDDO_KEY_FIELD_PREVIOUS};
     ReddoSkeletonEditorShown shown;
     EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
     const int finds = shown.field == REDDO_SKELETON_FIELD_FIND;
@@ -251,8 +253,7 @@ unsigned int skeletonview_replace_key(const SkeletonviewCtx *args)
         return WORK_PASSED;
     }
     unsigned int key = 0u;
-    while ((key < 5u) &&
-           !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = s_keys[key], .cap = 16ULL))
+    while ((key < 5u) && !reddo_key_is(args->work->name, s_keys[key]))
     {
         key += 1u;
     }

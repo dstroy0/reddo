@@ -10,6 +10,7 @@
 #include "json_text_internal.h"
 #include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text/messages/messages.h"
 
 // The bytes of a file that the first look at a ruleset writes. A ruleset that differs in them does not write the rest
 #define IMPORT_LOOK 4096ULL
@@ -919,12 +920,15 @@ static unsigned int import_checked_put(const Reddo2dJsonTextCfg *args, const Jso
         }
         if (same && (plain != 0) && (args->notes_out != EMBED_NULL))
         {
-            mmgr_line_put(&args->notes_out->line, "1: this file goes with no record of its ruleset\n");
+            mmgr_line_put(&args->notes_out->line, "1: ");
+            mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.no-record"));
+            mmgr_line_ch(&args->notes_out->line, '\n');
         }
         if (same && blanked && (args->notes_out != EMBED_NULL))
         {
-            mmgr_line_put(&args->notes_out->line,
-                          "1: this file has blanks of its own, and the text has a line for each\n");
+            mmgr_line_put(&args->notes_out->line, "1: ");
+            mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.blanks-own"));
+            mmgr_line_ch(&args->notes_out->line, '\n');
         }
         platform_text_ended(&text);
     }
@@ -932,7 +936,9 @@ static unsigned int import_checked_put(const Reddo2dJsonTextCfg *args, const Jso
     platform_text_ended(&blanks[1]);
     if (!same && (args->notes_out != EMBED_NULL))
     {
-        mmgr_line_put(&args->notes_out->line, "1: an export of this text does not give each byte of the file again\n");
+        mmgr_line_put(&args->notes_out->line, "1: ");
+        mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
+        mmgr_line_ch(&args->notes_out->line, '\n');
     }
     return answer;
 }

@@ -1000,10 +1000,10 @@ static void reddo_hotkeys_checked(Reddo *reddo)
     check_that(reddo_hotkey_pressed(reddo, "V") && reddo->text_taken && (reddo->shown.tool == REDDO2D_TOOL_TRANSLATE),
                "V picks Translate, and the view does not take its text again");
     check_that(!reddo_hotkey_pressed(reddo, "Q") && !reddo->text_taken, "a key with no hotkey goes on to the view");
-    check_that(!reddo_hotkey_pressed(reddo, "Shift+C") && reddo->text_taken,
-               "Shift with the letter of a hotkey goes on, and its text picks no tool");
+    check_that(!reddo_hotkey_pressed(reddo, "Shift+C") && (reddo->shown.tool == REDDO2D_TOOL_TRANSLATE),
+               "Shift with the letter of a hotkey is not that hotkey");
     commands_keys_own(&(MenusCfg){.command = "rotate-tool", .keys = "R"});
-    check_that(reddo_hotkey_pressed(reddo, "C") && reddo->text_taken && (reddo->shown.tool == REDDO2D_TOOL_TRANSLATE),
+    check_that(!reddo_hotkey_pressed(reddo, "C") && (reddo->shown.tool == REDDO2D_TOOL_TRANSLATE),
                "the first key of a hotkey does nothing after a person gives it another key");
     check_that(reddo_hotkey_pressed(reddo, "R") && (reddo->shown.tool == REDDO2D_TOOL_ROTATE),
                "the key that a person gives runs the hotkey");

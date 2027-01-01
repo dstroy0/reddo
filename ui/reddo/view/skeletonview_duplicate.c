@@ -9,6 +9,8 @@
 // The same pane asks for the options of a drop on a skin. Its title is then Merge, with the names of the two skins
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "text/messages/messages.h"
 
@@ -162,11 +164,11 @@ unsigned int skeletonview_duplicate_key(const SkeletonviewCtx *args)
     {
         return WORK_PASSED;
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Enter", .cap = 16ULL))
+    if (reddo_key_is(args->work->name, REDDO_KEY_ACCEPT))
     {
         return duplicate_taken(&shown);
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Escape", .cap = 16ULL))
+    if (reddo_key_is(args->work->name, REDDO_KEY_CANCEL))
     {
         EMBED_CALL(reddo_skeleton_duplicate.closed, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
         return WORK_TAKEN;

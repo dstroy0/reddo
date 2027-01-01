@@ -543,6 +543,22 @@
         { "label": "menu.preferences.freeze-lattice", "command": "freeze-lattice", "args": "[on|off]", "setting": true },
         { "label": "menu.preferences.keys", "command": "keys", "args": "<command> [keys]", "setting": true, "each": true }
       ]
+    },
+    {
+      "title": "menu.keys",
+      "popup": true,
+      "items": [
+        { "label": "menu.keys.accept", "command": "accept", "keys": "Enter", "hidden": true },
+        { "label": "menu.keys.cancel", "command": "cancel", "keys": "Escape", "hidden": true },
+        { "label": "menu.keys.erase", "command": "erase", "keys": "Backspace", "hidden": true },
+        { "label": "menu.keys.hold-tiles", "command": "hold-tiles", "keys": "Space", "hidden": true },
+        { "label": "menu.keys.zoom-100", "command": "zoom-100", "keys": "1", "hidden": true },
+        { "label": "menu.keys.zoom-200", "command": "zoom-200", "keys": "2", "hidden": true },
+        { "label": "menu.keys.zoom-400", "command": "zoom-400", "keys": "3", "hidden": true },
+        { "label": "menu.keys.zoom-800", "command": "zoom-800", "keys": "4", "hidden": true },
+        { "label": "menu.keys.zoom-1600", "command": "zoom-1600", "keys": "5", "hidden": true },
+        { "label": "menu.keys.zoom-3200", "command": "zoom-3200", "keys": "6", "hidden": true }
+      ]
     }
   ]
 }

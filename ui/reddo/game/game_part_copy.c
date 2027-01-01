@@ -187,12 +187,13 @@ static void create_moved(const GamePart *part, const GameCreateCfg *args)
 static int create_parent(const GamePart *part, const GameCreateCfg *args, unsigned int command)
 {
     char object[REDDO2D_CHAIN_BYTES];
-    const int written = game_create_names(args->game, s_create_commands[command].name, object, EMBED_NULL) &&
-                        game_create_parent_written(part, &(GameCreateParentCfg){.game = args->game,
-                                                                                .key = args->key,
-                                                                                .object = object,
-                                                                                .index = args->selected,
-                                                                                .index_out = args->index_out});
+    const int written =
+        game_create_names(args->game, command_line_message(s_create_commands[command].name), object, EMBED_NULL) &&
+        game_create_parent_written(part, &(GameCreateParentCfg){.game = args->game,
+                                                                .key = args->key,
+                                                                .object = object,
+                                                                .index = args->selected,
+                                                                .index_out = args->index_out});
     *args->kind_out = written ? REDDO_GAME_TREE_INSTANCE : *args->kind_out;
     return written;
 }
@@ -214,7 +215,7 @@ int game_create_written(const GamePart *part, const GameCreateCfg *args)
         .args = args, .command = command, .near = game_create_near(args, command), .frames = game_frames_view(part)};
     (void)EMBED_CALL(reddo_text.whole, ReddoTextCfg, .key = args->key, .each = game_create_read, .context = &entry);
     int taken = entry.count != 0u;
-    for (unsigned int at = 0u; (at < entry.count) && taken; at += 1u)
+    for (unsigned int at = 0u; (at < entry.count) && (at < GAME_CREATE_WRITES) && taken; at += 1u)
     {
         const GameCreateWrite *const write = &entry.writes[at];
         taken = EMBED_CALL(reddo_text.replaced, ReddoTextCfg, .key = args->key, .text = write->text,

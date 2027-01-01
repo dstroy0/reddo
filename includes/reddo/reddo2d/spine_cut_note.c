@@ -8,6 +8,7 @@
 #include "memoria_operor/memoria_operor.h"
 #include "spine_cut_internal.h"
 #include "statement.h"
+#include "text/messages/messages.h"
 
 // a pair of an atlas: its name in the text of the atlas, and the line of its page or its region
 typedef struct
@@ -52,9 +53,12 @@ static void spine_cut_note_put(const SpineCut *cut, unsigned int line, const cha
     mmgr_line_ch(out, ':');
     mmgr_line_decimal(out, line, 1u);
     mmgr_line_put(out, ": ");
-    mmgr_line_put(out, text);
-    mmgr_line_put(out, ": ");
-    mmgr_line_put_n(out, name, length);
+    command_line_message_put(&(MessageCfg){.id = text,
+                                           .out = out,
+                                           .names = (const char *const[]){"name"},
+                                           .values = (const char *const[]){name},
+                                           .sizes = (const unsigned long long[]){length},
+                                           .count = 1u});
     mmgr_line_ch(out, '\n');
 }
 
@@ -101,8 +105,7 @@ static unsigned int spine_cut_pairs_noted(const SpineCut *cut, const char *text)
                  : answer;
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < kept); at += 1u)
     {
-        spine_cut_note_put(cut, pairs[at].line, "a value that the import does not know", pairs[at].word,
-                           pairs[at].length);
+        spine_cut_note_put(cut, pairs[at].line, "reddo2d.note.unknown-value", pairs[at].word, pairs[at].length);
     }
     g_platform_guard->buf_release(pairs, owner);
     return answer;
@@ -121,7 +124,7 @@ unsigned int spine_cut_noted(const SpineCut *cut, const char *text)
         if (spine_cut_unsized(region))
         {
             spine_cut_note_put(
-                cut, region->line, "a region with no size has no image", region->name,
+                cut, region->line, "reddo2d.note.region-unsized", region->name,
                 EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = region->name, .cap = REDDO2D_CHAIN_BYTES));
         }
     }

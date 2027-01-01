@@ -278,3 +278,18 @@ This menu has 100 commands. [Commands of the menu Tool](pixel_commands_tool.md) 
 | Opacity > Editor |  | `editor <percent>` |
 | Freeze Lattice |  | `freeze-lattice [on or off]` |
 | Keyboard Shortcuts |  | `keys <command> [keys]` |
+
+## Keys of the Views
+
+| Command | Keys | Name |
+|---|---|---|
+| Accept | `Enter` | `accept` |
+| Cancel | `Escape` | `cancel` |
+| Erase | `Backspace` | `erase` |
+| Hold for the Tiles | `Space` | `hold-tiles` |
+| Zoom 100% | `1` | `zoom-100` |
+| Zoom 200% | `2` | `zoom-200` |
+| Zoom 400% | `3` | `zoom-400` |
+| Zoom 800% | `4` | `zoom-800` |
+| Zoom 1600% | `5` | `zoom-1600` |
+| Zoom 3200% | `6` | `zoom-3200` |

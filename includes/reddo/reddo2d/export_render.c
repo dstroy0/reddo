@@ -27,6 +27,7 @@
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
 #include "png_write.h"
+#include "text/messages/messages.h"
 
 // a count of frames that gives the samples of one frame as a quotient
 #define RENDER_SECOND 65536u
@@ -233,7 +234,9 @@ static void render_skins_noted(const ExportRender *render)
     }
     VerbaLinea *const out = &render->args->notes_out->line;
     mmgr_line_decimal(out, skeleton->bones[bone].line, 1u);
-    mmgr_line_put(out, ": the export has no skin, and the skin bones do not show\n");
+    mmgr_line_put(out, ": ");
+    mmgr_line_put(out, command_line_message("reddo2d.note.skin-none"));
+    mmgr_line_ch(out, '\n');
 }
 
 // The skins and the animations of the settings found. The answer is REDDO2D_READ, or REDDO2D_NAME_UNKNOWN for a name of

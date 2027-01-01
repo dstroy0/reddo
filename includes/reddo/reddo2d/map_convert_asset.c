@@ -107,7 +107,7 @@ unsigned int convert_sprites_begun(Convert *convert)
         }
         else if (words[at].length != 0u)
         {
-            convert_noted(convert, words[at], "a sprite that is not in the project has no picture");
+            convert_noted(convert, words[at], "reddo2d.note.sprite-missing");
         }
     }
     g_platform_guard->buf_release(words, convert->args->owner);

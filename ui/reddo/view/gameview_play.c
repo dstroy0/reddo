@@ -5,6 +5,7 @@
 #include "gameview_play.h"
 #include "viewpanels.h"
 
+#include "../../../includes/reddo/window/key.h"
 #include "../game/game_editor.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "program/command_line/commands.h"
@@ -82,9 +83,8 @@ int gameview_play_given(const GameviewPlayCfg *args)
 
 int gameview_play_keyed(const GameviewPlayCfg *args)
 {
-    const int editor =
-        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = args->name, .cap = LABEL_MAX_LEN, .other = "Mod+") ||
-        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = args->name, .cap = LABEL_MAX_LEN, .other = "Alt+");
+    char letter = 0;
+    const int editor = (reddo_key_mods(args->name, &letter) & (REDDO_KEY_CONTROL | REDDO_KEY_ALT)) != 0u;
     return !editor && !s_play.shortcuts && gameview_play_listens(args);
 }
 

@@ -9,6 +9,7 @@
 // A song that goes on needs a frame for each pixel of its line, and at most one in FRAME_MS
 #include "studio.h"
 
+#include "../../includes/reddo/window/key.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "program/command_line/commands.h"
 #include "program/command_line/saved_setting.h"
@@ -350,9 +351,7 @@ static unsigned int view_key(const WorkCfg *args)
     const int letter = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = args->name, .cap = STUDIO_NAME) == 1ULL;
     const int plays =
         at->piano.shown && ((studio_piano_key(at, args->name) != STUDIO_NONE) || ((at->layout.blocks != 0) && letter));
-    const int escapes =
-        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Escape", .cap = STUDIO_NAME);
-    return (plays || escapes) ? WORK_TAKEN : WORK_PASSED;
+    return (plays || reddo_key_is(args->name, REDDO_KEY_CANCEL)) ? WORK_TAKEN : WORK_PASSED;
 }
 
 const WorkTable *studio_work_table(void)

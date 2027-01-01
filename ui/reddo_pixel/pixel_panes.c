@@ -4,6 +4,8 @@
 // the timeline under it. The preview floats in its corner, and the prompt stands over all of them. Each press runs a
 // command of the catalog with its words, and thus a macro and the door do the same
 #include "pixel_macro.h"
+
+#include "../../includes/reddo/window/key.h"
 #include "pixel_window.h"
 
 #include "base/arith/arith.h"
@@ -981,11 +983,11 @@ int pixel_prompt_keyed(PixelWindow *window, const char *name)
     {
         return 0;
     }
-    if (pixel_name_is(name, "Escape"))
+    if (reddo_key_is(name, REDDO_KEY_CANCEL))
     {
         prompt->open = 0;
     }
-    else if (pixel_name_is(name, "Backspace"))
+    else if (reddo_key_is(name, REDDO_KEY_ERASE))
     {
         // a character of UTF-8 goes with each byte of it
         while ((prompt->length > 0u) && (((unsigned char)prompt->text[prompt->length - 1u] & 0xc0u) == 0x80u))
@@ -995,7 +997,7 @@ int pixel_prompt_keyed(PixelWindow *window, const char *name)
         prompt->length -= (prompt->length > 0u) ? 1u : 0u;
         prompt->text[prompt->length] = '\0';
     }
-    else if (pixel_name_is(name, "Enter"))
+    else if (reddo_key_is(name, REDDO_KEY_ACCEPT))
     {
         prompt->open = 0;
         pixel_prompt_run(prompt);

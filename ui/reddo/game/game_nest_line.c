@@ -68,7 +68,6 @@ static NestSpan nest_span(const GameNestLineCfg *args, const Reddo2dGameKey *key
 static void nest_value_put(const GameNestLineCfg *args, unsigned int change);
 static unsigned int nest_spans(const GameNestLineCfg *args, const Reddo2dGameKey *keys, NestSpan *spans);
 static unsigned int nest_last(const GameNestLineCfg *args, const Reddo2dGameKey *keys, unsigned int count);
-static void nest_key_put(VerbaLinea *out, const char *key);
 
 // 1 where `edit` has the change `change`
 static int nest_changes(const GameNestEdit *edit, unsigned int change)
@@ -149,8 +148,7 @@ static unsigned int nest_last(const GameNestLineCfg *args, const Reddo2dGameKey 
     return last;
 }
 
-// the key `key` with the blanks round it onto `out`
-static void nest_key_put(VerbaLinea *out, const char *key)
+void game_nest_key_put(VerbaLinea *out, const char *key)
 {
     mmgr_line_ch(out, ' ');
     mmgr_line_put(out, key);
@@ -192,12 +190,12 @@ int game_nest_line_put(const GameNestLineCfg *args)
     mmgr_line_put_n(args->out, args->text + at, last - at);
     if ((args->edit->name != EMBED_NULL) && (keys[NEST_NAME].at == REDDO2D_NONE))
     {
-        nest_key_put(args->out, keys[NEST_NAME].key);
+        game_nest_key_put(args->out, keys[NEST_NAME].key);
         statement_name_put(args->out, args->edit->name);
     }
     if ((args->edit->parented != 0u) && (args->edit->parent != EMBED_NULL) && (keys[NEST_PARENT].at == REDDO2D_NONE))
     {
-        nest_key_put(args->out, keys[NEST_PARENT].key);
+        game_nest_key_put(args->out, keys[NEST_PARENT].key);
         statement_name_put(args->out, args->edit->parent);
     }
     // the place across and the place down are words of each line
@@ -205,7 +203,7 @@ int game_nest_line_put(const GameNestLineCfg *args)
     {
         if (nest_changes(args->edit, value) && (keys[s_rows[value]].at == REDDO2D_NONE))
         {
-            nest_key_put(args->out, keys[s_rows[value]].key);
+            game_nest_key_put(args->out, keys[s_rows[value]].key);
             nest_value_put(args, value);
         }
     }

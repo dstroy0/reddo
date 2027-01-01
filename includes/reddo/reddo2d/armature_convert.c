@@ -9,6 +9,7 @@
 #include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text/messages/messages.h"
 
 // the radians of one degree
 #define ARMATURE_RADIANS (ARITH_PI / 180.0)
@@ -206,7 +207,7 @@ void armature_noted(const Armature *armature, StatementWord name, const char *te
     {
         (void)mmgr_line_put_n(&armature->notes->line, name.text, name.length);
         mmgr_line_put(&armature->notes->line, ": ");
-        mmgr_line_put(&armature->notes->line, text);
+        mmgr_line_put(&armature->notes->line, command_line_message(text));
         mmgr_line_ch(&armature->notes->line, '\n');
     }
 }
@@ -406,11 +407,11 @@ static void armature_bone_put(Armature *armature, unsigned int at)
     armature_close(armature, '}');
     if (json_word_is(armature_text(tree, bone, "type"), "surface"))
     {
-        armature_noted(armature, name, "a surface has no match, and it goes in as a bone");
+        armature_noted(armature, name, "reddo2d.note.surface");
     }
     if (!armature_truth(tree, bone, "inheritTranslation", 1))
     {
-        armature_noted(armature, name, "a bone that does not move with its parent has no match, and it moves with it");
+        armature_noted(armature, name, "reddo2d.note.bone-alone");
     }
 }
 
@@ -544,7 +545,7 @@ static void armature_slots_put(Armature *armature)
         armature_close(armature, '}');
         if (blend == EMBED_NULL)
         {
-            armature_noted(armature, name, "this blend mode has no match, and the slot has the normal one");
+            armature_noted(armature, name, "reddo2d.note.blend");
         }
     }
     armature_close(armature, ']');
@@ -564,7 +565,7 @@ static void armature_ik_put(Armature *armature)
         const unsigned int own = armature_named(tree, armature->armature, "bone", bone);
         if ((own == REDDO2D_NONE) || (armature_named(tree, armature->armature, "bone", target) == REDDO2D_NONE))
         {
-            armature_noted(armature, name, "an IK with no bone or no target stays out");
+            armature_noted(armature, name, "reddo2d.note.ik");
             continue;
         }
         const StatementWord parent = armature_text(tree, own, "parent");

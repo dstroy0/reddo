@@ -1000,22 +1000,46 @@ static int macro_ran(const CommandRun *run)
 
 // ---- the door ----
 
+// the types of a control that a door names, each as the place of its word. The first ones are parts with a number
+enum
+{
+    CONTROL_TRACK,
+    CONTROL_MUTE,
+    CONTROL_SOLO,
+    CONTROL_FADER,
+    CONTROL_PAN,
+    CONTROL_KEY,
+    CONTROL_TOOL,
+    CONTROL_STEP,
+    CONTROL_ROW,
+    CONTROL_STRIP,
+    CONTROLS
+};
+
+// the type of the word `type`, CONTROLS where none is
+static unsigned int control_typed(const char *type)
+{
+    static const char *const s_types[CONTROLS] = {"track", "mute", "solo", "fader", "pan",
+                                                  "key",   "tool", "step", "row",   "strip"};
+    unsigned int at = 0u;
+    while ((at < CONTROLS) && !name_is(type, s_types[at]))
+    {
+        at += 1u;
+    }
+    return at;
+}
+
 // The middle of a control. A tool of the `strip` and a `tool` of a toolbar go by their command. A part goes by its kind
 // and its number
 static int control_found(void *context, const PointerDrive *drive, int *to_x, int *to_y)
 {
-    static const struct
-    {
-        const char *type;
-        unsigned int kind;
-    } s_kinds[] = {{"track", SPOT_TRACK}, {"mute", SPOT_MUTE}, {"solo", SPOT_SOLO},
-                   {"fader", SPOT_FADER}, {"pan", SPOT_PAN},   {"key", SPOT_KEY}};
+    const unsigned int type = control_typed(drive->type);
     // Explicit cast reads the context as the window that pointer_driven gave
     const StudioWindow *const window = (const StudioWindow *)context;
     Rect rect = {0, 0, 0, 0};
     int over_x = 0;
     int over_y = 0;
-    if (name_is(drive->type, "step"))
+    if (type == CONTROL_STEP)
     {
         // the key and the step as one number, KEY * STEP_KEY + STEP
         int number = 0;
@@ -1025,7 +1049,7 @@ static int control_found(void *context, const PointerDrive *drive, int *to_x, in
             return 0;
         }
     }
-    else if (name_is(drive->type, "row"))
+    else if (type == CONTROL_ROW)
     {
         int key = 0;
         if (!pointer_words_number(drive->name, &key) || (key < 0) ||
@@ -1034,7 +1058,7 @@ static int control_found(void *context, const PointerDrive *drive, int *to_x, in
             return 0;
         }
     }
-    else if (name_is(drive->type, "strip"))
+    else if (type == CONTROL_STRIP)
     {
         unsigned int tool = 0u;
         while ((tool < STUDIO_TOOLS) && !name_is(g_studio_tools[tool].command, drive->name))
@@ -1050,14 +1074,11 @@ static int control_found(void *context, const PointerDrive *drive, int *to_x, in
     }
     else
     {
-        const int named = name_is(drive->type, "tool");
-        unsigned int kind = 0u;
+        static const unsigned int s_kinds[CONTROL_TOOL] = {SPOT_TRACK, SPOT_MUTE, SPOT_SOLO,
+                                                           SPOT_FADER, SPOT_PAN,  SPOT_KEY};
+        const int named = type == CONTROL_TOOL;
         int number = 0;
-        while (!named && (kind < 6u) && !name_is(drive->type, s_kinds[kind].type))
-        {
-            kind += 1u;
-        }
-        if (!named && ((kind == 6u) || !pointer_words_number(drive->name, &number) || (number < 0)))
+        if (!named && ((type == CONTROLS) || !pointer_words_number(drive->name, &number) || (number < 0)))
         {
             return 0;
         }
@@ -1073,7 +1094,7 @@ static int control_found(void *context, const PointerDrive *drive, int *to_x, in
             {
                 const StudioSpot *const each = &lists[list]->spot[spot - 1u];
                 const int is = named ? ((each->kind == SPOT_COMMAND) && name_is(each->command, drive->name))
-                                     : ((each->kind == s_kinds[kind].kind) && (each->at == (unsigned int)number));
+                                     : ((each->kind == s_kinds[type]) && (each->at == (unsigned int)number));
                 found = is ? each : EMBED_NULL;
             }
         }

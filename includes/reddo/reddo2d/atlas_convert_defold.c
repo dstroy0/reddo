@@ -13,6 +13,7 @@
 #include "atlas_convert_internal.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "godot_text_internal.h"
+#include "text/messages/messages.h"
 
 // the orders of the frames of an animation
 #define DEFOLD_FORWARD 0u
@@ -330,9 +331,14 @@ static void defold_flip_noted(const DefoldAtlas *atlas, const DefoldAnimation *a
         return;
     }
     VerbaLinea *const out = &atlas->args->notes_out->line;
-    mmgr_line_put(out, "0: the animation `");
-    (void)mmgr_line_put_n(out, animation->name.text, animation->name.length);
-    mmgr_line_put(out, "` has a flip, and its regions in the atlas have none\n");
+    mmgr_line_put(out, "0: ");
+    command_line_message_put(&(MessageCfg){.id = "reddo2d.note.animation-flip",
+                                           .out = out,
+                                           .names = (const char *const[]){"name"},
+                                           .values = (const char *const[]){animation->name.text},
+                                           .sizes = (const unsigned long long[]){animation->name.length},
+                                           .count = 1u});
+    mmgr_line_ch(out, '\n');
 }
 
 // The animation at the place of `walk`, up to the end of its body, as its regions

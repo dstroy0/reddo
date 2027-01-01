@@ -10,6 +10,7 @@
 #include "gameview_tool.h"
 
 #include "../../../includes/reddo/reddo2d/statement.h"
+#include "../../../includes/reddo/window/key.h"
 #include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
@@ -428,9 +429,9 @@ int gameview_snap_keyed(const GameviewSnapCfg *args)
     {
         return 0;
     }
-    const int enter = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Enter", .cap = 16u);
-    const int words = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = REDDO_WORD_KEY, .cap = 16u);
-    if (words || EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Backspace", .cap = 16u))
+    const int enter = reddo_key_is(args->name, REDDO_KEY_ACCEPT);
+    const int words = reddo_key_is(args->name, REDDO_KEY_ERASE_WORD);
+    if (words || reddo_key_is(args->name, REDDO_KEY_ERASE))
     {
         // the field holds the characters of a number alone, one byte each
         s_field.length = words ? reddo_word_erased(s_field.text, s_field.length)
@@ -442,7 +443,7 @@ int gameview_snap_keyed(const GameviewSnapCfg *args)
     {
         snap_entered();
     }
-    if (enter || EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Escape", .cap = 16u))
+    if (enter || reddo_key_is(args->name, REDDO_KEY_CANCEL))
     {
         s_field.control = REDDO_GAMEVIEW_SNAP_CONTROLS;
     }

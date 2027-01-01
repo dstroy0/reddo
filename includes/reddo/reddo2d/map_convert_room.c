@@ -326,7 +326,7 @@ static unsigned int room_tileset_put(Convert *convert, StatementWord word, int w
     if (room_empty(word) || !room_path(convert, "tilesets/", word, path, name) ||
         !convert_file_loaded(convert, path, REDDO2D_JSON_GAMEMAKER, &file))
     {
-        convert_noted(convert, word, "a tileset that is not in the project stays out");
+        convert_noted(convert, word, "reddo2d.note.tileset-missing");
         return REDDO2D_READ;
     }
     const Convert of = room_of(convert, &file);
@@ -341,7 +341,7 @@ static unsigned int room_tileset_put(Convert *convert, StatementWord word, int w
     convert_file_ended(convert, &file);
     if (!drawn)
     {
-        convert_noted(convert, word, "a tileset with no image stays out");
+        convert_noted(convert, word, "reddo2d.note.tileset-no-image");
         return REDDO2D_READ;
     }
     const unsigned int columns = ((sprite.width - margin) + gap) / (across + gap);
@@ -364,7 +364,7 @@ static unsigned int room_tileset_put(Convert *convert, StatementWord word, int w
     }
     if (!square)
     {
-        convert_noted(convert, word, "Tiled has one gap and one margin, and those across go in");
+        convert_noted(convert, word, "reddo2d.note.tileset-gap");
     }
     mmgr_line_put(convert->out, "  tileset");
     convert_number_put(convert, "firstgid", first);
@@ -530,8 +530,7 @@ static void room_tiles_put(Convert *convert, unsigned int at, unsigned int down)
     if ((tileset == EMBED_NULL) || (tileset->size != convert->grid) || (tileset->down != down) || (columns == 0u) ||
         (data == REDDO2D_NONE))
     {
-        convert_noted(convert, convert_text(convert, at, "name"),
-                      "a layer with another tile size than the map, or with no tileset, does not show");
+        convert_noted(convert, convert_text(convert, at, "name"), "reddo2d.note.layer-tile-size");
         room_whole_put(convert, at);
         return;
     }
@@ -742,7 +741,7 @@ static void room_image_layer_put(Convert *convert, unsigned int at)
     const int drawn = !bare && convert_room_sprite(convert, word, &sprite);
     if (!bare && !drawn)
     {
-        convert_noted(convert, word, "a sprite that is not in the project has no picture");
+        convert_noted(convert, word, "reddo2d.note.sprite-missing");
     }
     const int ground = bare && (room_ground(convert) == at);
     room_head_put(convert, at, "imagelayer");
@@ -796,8 +795,7 @@ static unsigned int room_layers_put(Convert *convert, unsigned int list, unsigne
         const int folder = !plain && convert_room_is(convert, at, "layerfolder");
         if (plain)
         {
-            convert_noted(convert, convert_text(convert, at, "name"),
-                          "a layer with other members than its kind has does not show, and it goes along whole");
+            convert_noted(convert, convert_text(convert, at, "name"), "reddo2d.note.layer-members");
             room_whole_put(convert, at);
             continue;
         }
@@ -944,7 +942,7 @@ unsigned int convert_room_put(Convert *convert)
     mmgr_line_put(convert->out, " :\n");
     if (((width % across) != 0u) || ((height % down) != 0u))
     {
-        convert_noted(convert, convert_text(convert, 0u, "name"), "the size of the room goes up to a whole tile");
+        convert_noted(convert, convert_text(convert, 0u, "name"), "reddo2d.note.room-size");
     }
     answer = convert_orders_begun(convert);
     if ((answer == REDDO2D_READ) && convert->carried)

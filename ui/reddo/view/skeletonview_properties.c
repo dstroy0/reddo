@@ -296,8 +296,7 @@ static void properties_name_draw(const SkeletonviewCtx *args)
     // the nodes of the files have titles of their own, and so have the files
     const ReddoSkeletonTreeRow *const row = &shown->tree[at];
     const int files = shown->properties == REDDO_SKELETON_PROPERTIES_FILES;
-    const int images = files && EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = row->name, .other = "Images",
-                                           .cap = REDDO2D_CHAIN_BYTES);
+    const int images = files && (row->group == REDDO2D_TREE_IMAGES);
     const char *const file =
         (row->kind == REDDO2D_TREE_IMAGE) ? "skeleton.property.image-file" : "skeleton.property.audio-file";
     char title[REDDO2D_CHAIN_BYTES + PROPERTIES_TITLE];

@@ -371,6 +371,45 @@
         },
         { "label": "menu.preferences.keys", "command": "keys", "args": "<command> [keys]", "setting": true, "each": true }
       ]
+    },
+    {
+      "title": "menu.keys",
+      "popup": true,
+      "items": [
+        { "label": "menu.keys.accept", "command": "accept", "keys": "Enter", "hidden": true },
+        { "label": "menu.keys.accept-selected", "command": "accept-selected", "keys": "Ctrl+Enter", "hidden": true },
+        { "label": "menu.keys.search-back", "command": "search-back", "keys": "Shift+Enter", "hidden": true },
+        { "label": "menu.keys.cancel", "command": "cancel", "keys": "Escape", "hidden": true },
+        { "label": "menu.keys.next-field", "command": "next-field", "keys": "Tab", "hidden": true },
+        { "label": "menu.keys.previous-field", "command": "previous-field", "keys": "Shift+Tab", "hidden": true },
+        { "label": "menu.keys.end-selection", "command": "end-selection", "keys": "Space", "hidden": true },
+        { "label": "menu.keys.erase", "command": "erase", "keys": "Backspace", "hidden": true },
+        { "label": "menu.keys.erase-word", "command": "erase-word", "keys": "Ctrl+Backspace", "hidden": true },
+        { "label": "menu.keys.delete-asking", "command": "delete-asking", "keys": "Shift+Delete", "hidden": true },
+        { "label": "menu.keys.show-tip", "command": "show-tip", "keys": "F1", "hidden": true },
+        { "label": "menu.keys.step-up", "command": "step-up", "keys": "Up", "hidden": true },
+        { "label": "menu.keys.step-down", "command": "step-down", "keys": "Down", "hidden": true },
+        { "label": "menu.keys.step-right", "command": "step-right", "keys": "Right", "hidden": true },
+        { "label": "menu.keys.step-left", "command": "step-left", "keys": "Left", "hidden": true },
+        { "label": "menu.keys.shift-step-up", "command": "shift-step-up", "keys": "Shift+Up", "hidden": true },
+        { "label": "menu.keys.shift-step-down", "command": "shift-step-down", "keys": "Shift+Down", "hidden": true },
+        { "label": "menu.keys.shift-step-right", "command": "shift-step-right", "keys": "Shift+Right", "hidden": true },
+        { "label": "menu.keys.shift-step-left", "command": "shift-step-left", "keys": "Shift+Left", "hidden": true },
+        { "label": "menu.keys.draw-later", "command": "draw-later", "keys": "=", "also": "+", "hidden": true },
+        { "label": "menu.keys.draw-later-far", "command": "draw-later-far", "keys": "Shift+=", "also": "Shift++", "hidden": true },
+        { "label": "menu.keys.draw-earlier", "command": "draw-earlier", "keys": "-", "also": "_", "hidden": true },
+        { "label": "menu.keys.draw-earlier-far", "command": "draw-earlier-far", "keys": "Shift+-", "also": "Shift+_", "hidden": true },
+        { "label": "menu.keys.toggle-pickability", "command": "toggle-pickability", "keys": "L", "hidden": true },
+        { "label": "menu.keys.flip-weights", "command": "flip-weights", "keys": "Alt", "hidden": true },
+        { "label": "menu.keys.hold-pan", "command": "hold-pan", "keys": "J", "hidden": true },
+        { "label": "menu.keys.hold-zoom", "command": "hold-zoom", "keys": "U", "hidden": true },
+        { "label": "menu.keys.scene-view-tool", "command": "scene-view-tool", "keys": "Q", "hidden": true },
+        { "label": "menu.keys.scene-move-tool", "command": "scene-move-tool", "keys": "W", "hidden": true },
+        { "label": "menu.keys.scene-rotate-tool", "command": "scene-rotate-tool", "keys": "E", "hidden": true },
+        { "label": "menu.keys.scene-scale-tool", "command": "scene-scale-tool", "keys": "R", "hidden": true },
+        { "label": "menu.keys.scene-rect-tool", "command": "scene-rect-tool", "keys": "T", "hidden": true },
+        { "label": "menu.keys.scene-transform-tool", "command": "scene-transform-tool", "keys": "Y", "hidden": true }
+      ]
     }
   ]
 }

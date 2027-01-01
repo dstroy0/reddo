@@ -874,7 +874,7 @@ static void tiled_unknown_noted(const Convert *convert)
         {
             if (nodes[child].rule == EMBED_NULL)
             {
-                convert_noted(convert, nodes[child].key, "Tiled has no such member, and it stays out");
+                convert_noted(convert, nodes[child].key, "reddo2d.note.tiled-member");
             }
         }
     }

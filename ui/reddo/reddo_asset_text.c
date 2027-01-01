@@ -51,6 +51,7 @@
 #include "base/system_calls/command_line_base_calls.h"
 #include "reddo.h"
 #include "reddo_started.h"
+#include "text/messages/messages.h"
 
 // the ends of the names of a program at most
 #define ASSET_ENDS 24u
@@ -640,7 +641,8 @@ void reddo_asset_notes_said(const char *path, PlatformText *notes)
         mmgr_line_put(&line, path);
         mmgr_line_put(&line, lined ? ":" : "");
         (void)mmgr_line_put_n(&line, text + at, lined ? digits : 0u);
-        mmgr_line_put(&line, ": note");
+        mmgr_line_put(&line, ": ");
+        mmgr_line_put(&line, command_line_message("import.note"));
         // the rest of the note begins at its colon
         (void)mmgr_line_put_n(&line, text + at + digits, length - digits);
         mmgr_line_ch(&line, '\n');
@@ -926,6 +928,14 @@ static unsigned int asset_page_put(void *context, const Raster *page)
     return reddo_png_made(page, &folder->page, &folder->page_size);
 }
 
+// the message `id` as a note with no line of the file
+static void asset_noted(PlatformText *notes, const char *id)
+{
+    mmgr_line_put(&notes->line, "0: ");
+    mmgr_line_put(&notes->line, command_line_message(id));
+    mmgr_line_ch(&notes->line, '\n');
+}
+
 // The atlas of a game from the text `text` of the atlas at `path` onto `atlas`, which stays empty for another text.
 // `converted` is the conversion of its program. An image that is not there is a note onto `notes`. 1, or 0 with the
 // refusal said
@@ -966,26 +976,21 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
     }
     if (answer == REDDO2D_NO_IMAGE)
     {
-        mmgr_line_put(&notes->line,
-                      mapped
-                          ? "0: a tileset of the map or its image is not in the project, and the import writes no map\n"
-                          : "0: an image of the animations is not in the project, and the import writes no atlas\n");
+        asset_noted(notes, mapped ? "import.map-image-missing" : "import.atlas-image-missing");
         answer = REDDO2D_READ;
     }
     const int named_out = (answer == REDDO2D_TWICE) || (answer == REDDO2D_TEXT_LONG) || (answer == REDDO2D_TABLE_FULL);
     if (!mapped && named_out && (converted == reddo2d_atlas_godot_converted))
     {
         // the text of the scene is whole, and an atlas that cannot hold its animations is no refusal of it
-        mmgr_line_put(
-            &notes->line,
-            "0: an atlas cannot hold the names or the count of the animations, and the import writes no atlas\n");
+        asset_noted(notes, "import.atlas-names");
         answer = REDDO2D_READ;
     }
     const int bound = (answer == REDDO2D_TOO_LARGE) || (answer == REDDO2D_TABLE_FULL) || (answer == REDDO2D_RANGE);
     if (mapped && bound)
     {
         // the text of the file is whole, and a map that a game cannot hold is no refusal of it
-        mmgr_line_put(&notes->line, "0: the map passes a bound of a map for a game, and the import writes no map\n");
+        asset_noted(notes, "import.map-bound");
         answer = REDDO2D_READ;
     }
     return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);

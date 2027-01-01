@@ -1,4 +1,14 @@
 {
   "line": [],
-  "menus": []
+  "menus": [
+    {
+      "title": "menu.keys",
+      "popup": true,
+      "items": [
+        { "label": "menu.keys.pause", "command": "pause", "keys": "Space", "hidden": true },
+        { "label": "menu.keys.step-back", "command": "step-back", "keys": "Left", "hidden": true },
+        { "label": "menu.keys.step-forward", "command": "step-forward", "keys": "Right", "hidden": true }
+      ]
+    }
+  ]
 }

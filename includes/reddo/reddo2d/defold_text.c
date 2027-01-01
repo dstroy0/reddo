@@ -10,6 +10,8 @@
 #include "font_text_internal.h"
 #include "godot_text_internal.h"
 
+#include "text/messages/messages.h"
+
 // the messages inside each other at most
 #define DEFOLD_DEPTH 48u
 // the marks of a file, each a word of its own. The last one begins a comment
@@ -840,7 +842,9 @@ static unsigned int read_checked_put(const Reddo2dDefoldTextCfg *args, const Def
     const int same = alike && (answer == REDDO2D_READ);
     if (!same && (args->notes_out != EMBED_NULL))
     {
-        mmgr_line_put(&args->notes_out->line, "0: an export of this text does not give each byte of the file again\n");
+        mmgr_line_put(&args->notes_out->line, "0: ");
+        mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
+        mmgr_line_ch(&args->notes_out->line, '\n');
     }
     platform_text_ended(&blanks);
     platform_text_ended(&made);

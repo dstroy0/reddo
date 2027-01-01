@@ -20,6 +20,7 @@
 // right button that ends with no pan is a click, and the view then picks the tool before
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/window/key.h"
 #include "base/arith/arith.h"
 
 // the zooms of the wheel and the slider, the pixels of one unit of the pose
@@ -369,14 +370,14 @@ int reddo_skeletonview_camera_given(const Input *input)
         camera_keys_ended();
     }
     const int hovered = !down && EMBED_CALL(reddo_skeleton_bone.hovers, ReddoSkeletonEditorCfg, .on = 0);
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = input->name, .other = "Alt", .cap = 16ULL))
+    if (reddo_key_is(input->name, REDDO_KEY_FLIP))
     {
         return EMBED_CALL(reddo_skeleton_weights.flipped, ReddoSkeletonEditorCfg, .flips = down) || hovered;
     }
     // a key with a modifier is a shortcut, and its release ends the hold as each release does
     const int holds = down && ((input->mods & (MOD_CONTROL | MOD_ALT | MOD_SHIFT)) == 0u);
-    const int pans = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = input->name, .other = "J", .cap = 16ULL);
-    const int zooms = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = input->name, .other = "U", .cap = 16ULL);
+    const int pans = reddo_key_is(input->name, REDDO_KEY_HOLD_PAN);
+    const int zooms = reddo_key_is(input->name, REDDO_KEY_HOLD_ZOOM);
     s_hold.pan_key = pans ? holds : s_hold.pan_key;
     s_hold.zoom_key = zooms ? holds : s_hold.zoom_key;
     return hovered;

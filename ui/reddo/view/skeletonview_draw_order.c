@@ -9,6 +9,8 @@
 // or the folder of the selection by one place toward the front or the back, and with Shift by 5
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 // how far the pointer goes from the press before a drag begins, and the thickness of the line
 #define DRAWN_GRIP 4
 #define DRAWN_LINE 2
@@ -257,19 +259,19 @@ void skeletonview_drawn_draw(const SkeletonviewCtx *args)
 
 unsigned int skeletonview_drawn_key(const SkeletonviewCtx *args)
 {
-    // the names of the two keys on each system, with the places that each moves
+    // the two keys with Shift and without it, and the places that each moves
     static const struct
     {
-        const char *name;
+        unsigned int key;
         int steps;
-    } s_keys[8] = {{"=", 1},  {"+", 1},  {"Shift+=", DRAWN_JUMP},  {"Shift++", DRAWN_JUMP},
-                   {"-", -1}, {"_", -1}, {"Shift+-", -DRAWN_JUMP}, {"Shift+_", -DRAWN_JUMP}};
+    } s_keys[4] = {{REDDO_KEY_DRAWN_LATER, 1},
+                   {REDDO_KEY_DRAWN_LATER_FAR, DRAWN_JUMP},
+                   {REDDO_KEY_DRAWN_EARLIER, -1},
+                   {REDDO_KEY_DRAWN_EARLIER_FAR, -DRAWN_JUMP}};
     int steps = 0;
-    for (unsigned int at = 0u; at < 8u; at += 1u)
+    for (unsigned int at = 0u; at < 4u; at += 1u)
     {
-        steps = cellul.eq(&(CatenaFinitaCfg){.src = args->work->name, .other = s_keys[at].name, .cap = 16ULL})
-                    ? s_keys[at].steps
-                    : steps;
+        steps = reddo_key_is(args->work->name, s_keys[at].key) ? s_keys[at].steps : steps;
     }
     if ((steps == 0) || !EMBED_CALL(reddo_skeleton_draw_order.offered, ReddoSkeletonEditorCfg, .key = EMBED_NULL))
     {

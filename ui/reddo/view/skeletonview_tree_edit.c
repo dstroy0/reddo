@@ -19,13 +19,14 @@
 // Escape closes the pane
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "text/messages/messages.h"
 #include "window/input_event.h"
 
-// the keys of the edits, and the one that shows the pane of Delete while Delete confirmation is off
+// the keys of the edits. The last one shows the pane of Delete while Delete confirmation is off
 #define TREE_EDIT_KEYS 5u
-#define TREE_EDIT_ASKED "Shift+Delete"
 
 // the icons of the buttons and the titles of the panes, in the order of REDDO_SKELETON_TREE_DUPLICATE
 static const char *const s_tree_icons[REDDO_SKELETONVIEW_TREE_BUTTON_COUNT + REDDO_SKELETON_RELATED_TYPES] = {
@@ -205,9 +206,8 @@ unsigned int skeletonview_tree_edit_begun(const SkeletonviewCtx *args)
     ReddoSkeletonEditorShown shown;
     EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
     const char *const name = args->work->name;
-    const int asked = ((args->work->mods & MOD_SHIFT) != 0u) ||
-                      ((name != EMBED_NULL) &&
-                       EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = name, .other = TREE_EDIT_ASKED, .cap = 16ULL));
+    const int asked =
+        ((args->work->mods & MOD_SHIFT) != 0u) || ((name != EMBED_NULL) && reddo_key_is(name, REDDO_KEY_DELETE_ASKING));
     const int confirms = asked || shown.view_settings[REDDO_SKELETON_SETTING_CONFIRM];
     const int asks = (shown.tree_edit.action == REDDO_SKELETON_TREE_DUPLICATE)
                          ? (shown.tree_edit.offers != 0u)
@@ -278,14 +278,15 @@ unsigned int skeletonview_tree_edit_press(const SkeletonviewCtx *args)
 // the edit that the key `name` begins, REDDO_SKELETON_TREE_NONE for none
 static unsigned int tree_edit_named(const char *name)
 {
-    static const char *const s_keys[TREE_EDIT_KEYS] = {"Mod+D", "F2", "Delete", "Backspace", TREE_EDIT_ASKED};
+    static const unsigned int s_keys[TREE_EDIT_KEYS] = {REDDO_KEY_DUPLICATE, REDDO_KEY_RENAME, REDDO_KEY_DELETE,
+                                                        REDDO_KEY_ERASE, REDDO_KEY_DELETE_ASKING};
     static const unsigned int s_actions[TREE_EDIT_KEYS] = {REDDO_SKELETON_TREE_DUPLICATE, REDDO_SKELETON_TREE_RENAME,
                                                            REDDO_SKELETON_TREE_DELETE, REDDO_SKELETON_TREE_DELETE,
                                                            REDDO_SKELETON_TREE_DELETE};
     unsigned int action = REDDO_SKELETON_TREE_NONE;
     for (unsigned int at = 0u; at < TREE_EDIT_KEYS; at += 1u)
     {
-        const int same = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = name, .other = s_keys[at], .cap = 16ULL);
+        const int same = reddo_key_is(name, s_keys[at]);
         action = same ? s_actions[at] : action;
     }
     return action;
@@ -301,12 +302,12 @@ unsigned int skeletonview_tree_edit_key(const SkeletonviewCtx *args)
     {
         return WORK_PASSED;
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Enter", .cap = 16ULL))
+    if (reddo_key_is(args->work->name, REDDO_KEY_ACCEPT))
     {
         (void)EMBED_CALL(reddo_skeleton_field.key, ReddoSkeletonEditorCfg, .name = args->work->name);
         return tree_edit_taken(args->work, shown.key);
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Escape", .cap = 16ULL))
+    if (reddo_key_is(args->work->name, REDDO_KEY_CANCEL))
     {
         EMBED_CALL(reddo_skeleton_tree.closed, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
         return WORK_TAKEN;

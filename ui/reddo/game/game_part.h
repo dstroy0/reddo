@@ -633,8 +633,6 @@ GameCopyCfg game_editor_copy(const GamePart *part, const char *name);
 int game_editor_isolates(const char *name);
 // the commands that place the selected instance, for the command `name`
 GameAlignCfg game_editor_align(const GamePart *part, const char *name);
-// 1 where `name` is the key `key`
-int game_editor_key_is(const char *name, const char *key);
 // 1 where the command `name` has a use for the instance `index` of the game of `runner`. A runner of EMBED_NULL has
 // none
 int game_align_offered(const GamePart *part, const GameAlignCfg *args);

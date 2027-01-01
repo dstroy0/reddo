@@ -3,6 +3,8 @@
 // game_part_shape.c: the shapes, the light batches, the bodies and the profiler
 #include "game_part.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 // the message of the name of each row
 static const char *const s_profile_names[] = {
     "reddo.profile-frame",
@@ -517,8 +519,7 @@ int game_shape_moved(const GamePart *part, const GameShapeCfg *args)
 
 int game_shape_keyed(const GamePart *part, const GameShapeCfg *args)
 {
-    const int cut = (args->name != EMBED_NULL) &&
-                    EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Delete", .cap = 16u);
+    const int cut = (args->name != EMBED_NULL) && reddo_key_is(args->name, REDDO_KEY_DELETE);
     if (!cut || (part->state->shape->selected == REDDO_GAME_EDITOR_NONE))
     {
         return REDDO_GAME_EDITOR_PASSED;

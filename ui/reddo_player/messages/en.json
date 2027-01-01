@@ -1,6 +1,10 @@
 {
   "locale": "en",
   "messages": {
+    "menu.keys": "Keys of the Views",
+    "menu.keys.pause": "Pause",
+    "menu.keys.step-back": "Step Back",
+    "menu.keys.step-forward": "Step Forward",
     "player.digest-differs": "The digest differs at step {steps}.",
     "player.digest-none": "The record has no digest. Steps: {steps}",
     "player.digest-same": "Each digest is the same. Steps: {steps}",

@@ -6,6 +6,7 @@
 // The shape copies the game of the preview (ui/cli/src/preview/preview_game.c): the refusal, the scale and the draw.
 // The read of the text copies the bake of reddo (ui/reddo/reddo.c): the serial of the text tells a change
 #include "game_editor.h"
+#include "../../../includes/reddo/window/key.h"
 #include "../reddo_text.h"
 #include "game_part.h"
 
@@ -1297,8 +1298,9 @@ static int game_texts_each(const char *path, void (*each)(const EachTextLengthCf
            EMBED_CALL(reddo_text.whole, ReddoTextCfg, .key = key, .each = each, .context = context);
 }
 
-// the keys of the tools, in their order
-static const char *const s_tool_keys[REDDO_SCENE_TOOLS] = {"Q", "W", "E", "R", "T", "Y"};
+// the keys of the tools stand in the order of the tools
+_Static_assert(REDDO_KEY_SCENE_TRANSFORM == (REDDO_KEY_SCENE_VIEW + REDDO_SCENE_TOOL_TRANSFORM),
+               "each tool of the Scene has its key");
 
 unsigned int reddo_scene_tool_picked(const ReddoSceneToolCfg *args)
 {
@@ -1314,7 +1316,7 @@ int reddo_scene_tool_keyed(const ReddoSceneToolCfg *args)
 {
     for (unsigned int tool = 0u; tool < REDDO_SCENE_TOOLS; tool += 1u)
     {
-        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = s_tool_keys[tool], .cap = 16u))
+        if (reddo_key_is(args->name, REDDO_KEY_SCENE_VIEW + tool))
         {
             s_tool.tool = tool;
             return 1;

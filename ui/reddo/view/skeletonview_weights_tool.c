@@ -10,6 +10,8 @@
 // its disc
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 #include "base/arith/arith.h"
 #include "window/input_event.h"
 
@@ -490,17 +492,17 @@ unsigned int skeletonview_weights_key(const SkeletonviewCtx *args)
         return WORK_PASSED;
     }
     const char *const name = args->work->name;
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = name, .other = "Mod+A", .cap = 16ULL))
+    if (reddo_key_is(name, REDDO_KEY_SELECT_ALL))
     {
         EMBED_CALL(reddo_skeleton_weights.all, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
         return WORK_TAKEN;
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = name, .other = "Mod+C", .cap = 16ULL) &&
+    if (reddo_key_is(name, REDDO_KEY_COPY) &&
         EMBED_CALL(reddo_skeleton_weights.copied, ReddoSkeletonEditorCfg, .key = EMBED_NULL))
     {
         return WORK_TAKEN;
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = name, .other = "Mod+V", .cap = 16ULL))
+    if (reddo_key_is(name, REDDO_KEY_PASTE))
     {
         const int pasted = EMBED_CALL(reddo_skeleton_weights.pasted, ReddoSkeletonEditorCfg, .key = shown.key);
         return (pasted == 0) ? WORK_PASSED : ((pasted == 2) ? WORK_EDITED : WORK_TAKEN);

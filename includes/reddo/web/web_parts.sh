@@ -35,16 +35,29 @@ web_linker_found() {
     [ -x "$WEB_LINKER" ] || WEB_LINKER="$(command -v "$WEB_LINKER" 2> /dev/null || true)"
 }
 
-# The ruleset of a skeleton as a table of one file, into the source $1. The module reads no other ruleset.
-# The source keeps its time where the ruleset is the same
+# The ruleset of a skeleton as a table of one file, into the source $1. The module reads no other ruleset. The catalogs
+# of the messages of includes/reddo follow it, in the order of their tags. The source keeps its time where the files are
+# the same
 web_rulesets_written() {
+    local catalog count=0 rows=""
     {
         printf '#include "program/bundle/bundled_file.h"\n#include "reddo/reddo2d/rules.h"\n'
+        printf '#include "text/messages/messages.h"\n'
         printf 'static const unsigned char s_skeleton[] = {\n'
         od -An -v -tx1 "$TOP/includes/reddo/reddo2d/rulesets/skeleton.rrs" | sed 's/\([0-9a-f][0-9a-f]\)/0x\1,/g'
         printf '};\nstatic const BundledFile s_rulesets[] = {{"skeleton", s_skeleton, sizeof(s_skeleton)}};\n'
         printf 'const BundledFile *bundled_rulesets(void)\n{\n    return s_rulesets;\n}\n'
         printf 'unsigned int bundled_rulesets_count(void)\n{\n    return 1u;\n}\n'
+        for catalog in "$TOP"/includes/reddo/messages/*.json; do
+            printf 'static const unsigned char s_catalog_%s[] = {\n' "$count"
+            od -An -v -tx1 "$catalog" | sed 's/\([0-9a-f][0-9a-f]\)/0x\1,/g'
+            printf '};\n'
+            rows+="{\"$(basename "$catalog" .json)\", s_catalog_$count, sizeof(s_catalog_$count)}, "
+            count=$((count + 1))
+        done
+        printf 'static const MessagesBundled s_messages[] = {%s};\n' "${rows%, }"
+        printf 'const MessagesBundled *bundled_messages(void)\n{\n    return s_messages;\n}\n'
+        printf 'unsigned int bundled_messages_count(void)\n{\n    return %su;\n}\n' "$count"
     } > "$1.now"
     cmp -s "$1.now" "$1" || cp "$1.now" "$1"
 }
@@ -64,7 +77,8 @@ web_module_built() {
     done < <(find "$TOP/includes/reddo/reddo2d" "$TOP/includes/reddo/physics" "$TOP/includes/reddo/audio" "$MMGR/src" \
                   "$TOP/deps/window/includes/graphics" "$TOP/deps/export/includes/graphics" \
                   "$TOP/deps/export/includes/base/arith" "$TOP/deps/export/includes/base/exact_types" \
-                  "$TOP/deps/export/includes/base/ingest" \
+                  "$TOP/deps/export/includes/base/ingest" "$TOP/deps/export/includes/text/messages" \
+                  "$TOP/deps/export/includes/text/utf8" "$TOP/deps/export/includes/formats/cfg_json" \
                   "$TOP/deps/export/includes/codecs" "$TOP/deps/export/includes/formats/png" "$TOP/deps/export/includes/formats/jpeg" \
                   "$TOP/deps/export/includes/formats/webp" "$TOP/deps/export/includes/formats/vp8" \
                   "$TOP/deps/export/includes/formats/mp3" "$TOP/deps/export/includes/formats/ogg" \

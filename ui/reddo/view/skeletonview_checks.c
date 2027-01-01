@@ -9,14 +9,11 @@
 // The keys go to the dialog in front. The Split pane and the Find and replace pane stand over the floating panes
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 #include "ascii_persona_bitorum/ascii_persona_bitorum.h"
 #include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
-
-// the keys before the letter of a check, and the bytes of the name of a key and of a check at most
-static const char s_checks_alt[] = "Alt+";
-#define CHECKS_ALT 4u
-#define CHECKS_KEY 16ULL
 
 // the bit of the letter `byte`, 0 for a byte that is no letter
 static unsigned int checks_bit(char byte)
@@ -97,15 +94,14 @@ static unsigned int checks_part(const ReddoSkeletonEditorShown *shown, unsigned 
 {
     SkeletonviewChecks list;
     checks_read(shown, dialog, &list);
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = name, .other = "Tab", .cap = CHECKS_KEY))
+    if (reddo_key_is(name, REDDO_KEY_FIELD_NEXT))
     {
         // an open field has its own Tab
         return shown->field_open ? 0u : list.box;
     }
-    const int alted =
-        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = name, .cap = CHECKS_KEY, .other = s_checks_alt) &&
-        (EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = CHECKS_KEY) == (CHECKS_ALT + 1u));
-    const unsigned int bit = alted ? checks_bit(name[CHECKS_ALT]) : 0u;
+    char letter = 0;
+    const int alted = reddo_key_mods(name, &letter) == REDDO_KEY_ALT;
+    const unsigned int bit = alted ? checks_bit(letter) : 0u;
     unsigned int at = 0u;
     while ((at < list.count) && ((list.checks[at].bit & bit) == 0u))
     {

@@ -149,6 +149,27 @@ int platform_file_read(const char *path, void *out, unsigned long long capacity,
     return 1;
 }
 
+// a page has no program in a folder, and the catalogs of its messages are those of the module alone
+embed_word platform_program_path(char *path, embed_word room)
+{
+    (void)path;
+    (void)room;
+    return 0u;
+}
+
+const unsigned char *platform_file_mapped(const char *path, unsigned long long *size)
+{
+    (void)path;
+    *size = 0ULL;
+    return EMBED_NULL;
+}
+
+void platform_file_unmapped(const unsigned char *bytes, unsigned long long size)
+{
+    (void)bytes;
+    (void)size;
+}
+
 int platform_folder_listed(const char *path, PlatformFolderEntry each, void *context)
 {
     return EMBED_CALL(web_files.listed, WebFilesCfg, .path = path, .each = each, .context = context);

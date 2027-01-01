@@ -1,6 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // skeleton_move_view.c: the changes of the view and its fields
+#include "../../../includes/reddo/window/key.h"
 #include "../reddo_word.h"
 #include "skeleton_move.h"
 
@@ -170,12 +171,11 @@ int skeleton_move_field_key_called(const SkeletonMoveCfg *args)
     {
         return 0;
     }
-    const int words = cellul.eq(&(CatenaFinitaCfg){.src = args->args->name, .other = REDDO_WORD_KEY, .cap = 16ULL});
-    const int erases =
-        words || cellul.eq(&(CatenaFinitaCfg){.src = args->args->name, .other = "Backspace", .cap = 16ULL});
-    const int puts = cellul.eq(&(CatenaFinitaCfg){.src = args->args->name, .other = "Enter", .cap = 16ULL}) ||
-                     cellul.eq(&(CatenaFinitaCfg){.src = args->args->name, .other = "Tab", .cap = 16ULL});
-    if (cellul.eq(&(CatenaFinitaCfg){.src = args->args->name, .other = "Escape", .cap = 16ULL}))
+    const int words = reddo_key_is(args->args->name, REDDO_KEY_ERASE_WORD);
+    const int erases = words || reddo_key_is(args->args->name, REDDO_KEY_ERASE);
+    const int puts =
+        reddo_key_is(args->args->name, REDDO_KEY_ACCEPT) || reddo_key_is(args->args->name, REDDO_KEY_FIELD_NEXT);
+    if (reddo_key_is(args->args->name, REDDO_KEY_CANCEL))
     {
         args->owns->field->field_open = 0;
     }

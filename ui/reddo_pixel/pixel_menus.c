@@ -29,7 +29,8 @@ static void menus_chosen_run(const CommandLineItem *chosen)
 
 static int row_disabled(const CommandLineItem *item)
 {
-    return pixel_command_disabled(pixel_window()->studio, item->command);
+    // a hidden row has a key of the view, and no command runs by it
+    return item->hidden || pixel_command_disabled(pixel_window()->studio, item->command);
 }
 
 static int row_checked(const CommandLineItem *item)

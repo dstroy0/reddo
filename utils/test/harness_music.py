@@ -135,7 +135,8 @@ def layout_whole(name):
     commands = set(re.findall(r'^    \{"([a-z-]+)", \d', words_of("ui", "reddo_music", "studio_command.c"), re.M))
     icons = set(re.findall(r'^ *\{"([a-z_]+)"', words_of("includes", "reddo", "icon", "reddo_icons.h"), re.M))
     messages = {}
-    for catalog in (("deps", "export", "includes", "text", "messages", "catalogs"), ("ui", "reddo_music", "messages")):
+    for catalog in (("deps", "export", "includes", "text", "messages", "catalogs"),
+                    ("includes", "reddo", "messages"), ("ui", "reddo_music", "messages")):
         messages.update(json.loads(words_of(*catalog, "en.json"))["messages"])
     bad, keys = [], {}
     for menu in layout["menus"]:

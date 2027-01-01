@@ -190,6 +190,29 @@ static int place_read(const char *name, int *across, int *down)
     return (comma < length) && pointer_words_number(first, across) && pointer_words_number(name + comma + 1u, down);
 }
 
+// the types of a control that a door names, each as the place of its word
+enum
+{
+    CONTROL_TOOL,
+    CONTROL_COLOR,
+    CONTROL_PIXEL,
+    CONTROL_CEL,
+    CONTROL_CEL_BORDER,
+    CONTROLS
+};
+
+// the type of the word `type`, CONTROLS where none is
+static unsigned int control_typed(const char *type)
+{
+    static const char *const s_types[CONTROLS] = {"tool", "color", "pixel", "cel", "cel-border"};
+    unsigned int at = 0u;
+    while ((at < CONTROLS) && !pixel_name_is(type, s_types[at]))
+    {
+        at += 1u;
+    }
+    return at;
+}
+
 // The middle of the control `name` of the type `type`. An `item` is the next control on the way to a row of the menus,
 // by the command of the row. A `tool` is a tool of the strip or an option of the row, by its command. A `pixel` is a
 // pixel of the sprite, by its place `x,y`, and a `color` is a color of the palette by its place. A `cel` is a
@@ -200,8 +223,9 @@ static int control_found(void *context, const PointerDrive *drive, int *to_x, in
 {
     // Explicit cast reads the context as the window that pointer_driven gave
     PixelWindow *const window = (PixelWindow *)context;
+    const unsigned int type = control_typed(drive->type);
     Rect rect = {0, 0, 0, 0};
-    if (pixel_name_is(drive->type, "tool"))
+    if (type == CONTROL_TOOL)
     {
         unsigned int count = 0u;
         (void)pixel_strip_tools(&count);
@@ -220,15 +244,13 @@ static int control_found(void *context, const PointerDrive *drive, int *to_x, in
                                          .side_menu_read = &window->chrome.side_menu, .frame = &window->frame, .at = at)
                             : window->spot[spot].rect;
     }
-    else if (pixel_name_is(drive->type, "color"))
+    else if (type == CONTROL_COLOR)
     {
         int at = 0;
         return pointer_words_number(drive->name, &at) && (at >= 0) &&
                pixel_color_point(window, (unsigned int)at, to_x, to_y);
     }
-    else if ((pixel_name_is(drive->type, "pixel") || pixel_name_is(drive->type, "cel") ||
-              pixel_name_is(drive->type, "cel-border")) &&
-             (studio_doc(window->studio) != EMBED_NULL))
+    else if ((type < CONTROLS) && (studio_doc(window->studio) != EMBED_NULL))
     {
         int across = 0;
         int down = 0;
@@ -236,11 +258,11 @@ static int control_found(void *context, const PointerDrive *drive, int *to_x, in
         {
             return 0;
         }
-        if (!pixel_name_is(drive->type, "pixel"))
+        if (type != CONTROL_PIXEL)
         {
             return (across > 0) && (down >= 0) &&
-                   pixel_cel_point(window, (unsigned int)across - 1u, (unsigned int)down,
-                                   pixel_name_is(drive->type, "cel-border"), to_x, to_y);
+                   pixel_cel_point(window, (unsigned int)across - 1u, (unsigned int)down, type == CONTROL_CEL_BORDER,
+                                   to_x, to_y);
         }
         // the panes of the command before this one show in the next frame, and their place counts now
         (void)pixel_canvas_place(window);

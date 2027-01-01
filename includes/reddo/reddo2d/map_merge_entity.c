@@ -74,7 +74,7 @@ static int field_same(const Merge *merge, StatementWord type, StatementWord one,
     char *const cells = (char *)g_platform_guard->temporary_buf_alloc(bound * 3u, owner);
     if (cells == EMBED_NULL)
     {
-        merge_noted(merge, type, "a value has no memory, and it stays");
+        merge_noted(merge, type, "reddo2d.note.value-memory");
         return 1;
     }
     VerbaLinea shown = mmgr_line_over(cells, bound);
@@ -284,7 +284,7 @@ static void fields_noted(const Merge *merge, unsigned int from, unsigned int lis
         }
         if (!known)
         {
-            merge_noted(merge, name, "the project has no field for this property, and it stays out");
+            merge_noted(merge, name, "reddo2d.note.field-missing");
         }
     }
 }
@@ -441,11 +441,11 @@ void merge_entity(Merge *merge, const ConvertTrace *trace, const MergeEntry *own
     if ((type.length != name.length) ||
         (EMBED_CALL(memor.cmp, MemoriaCfg, .src = type.text, .other = name.text, .bytes = name.length) != 0))
     {
-        merge_noted(merge, name, "an entity keeps its type. Add another object for another type");
+        merge_noted(merge, name, "reddo2d.note.entity-type");
     }
     if (room_number(&statement, "rotation", 0.0) != 0.0)
     {
-        merge_noted(merge, name, "LDtk has no turn of an entity, and it stays out");
+        merge_noted(merge, name, "reddo2d.note.entity-turn");
     }
     const unsigned int from = room_properties(&merge->given.room, &statement);
     const JsonNode *const nodes = merge->convert->tree->nodes;
@@ -465,7 +465,7 @@ void merge_entity(Merge *merge, const ConvertTrace *trace, const MergeEntry *own
     }
     if (json_child(merge->convert->tree, trace->node, "px") == REDDO2D_NONE)
     {
-        merge_noted(merge, name, "a project of this version has another place for an entity. Save it in LDtk first");
+        merge_noted(merge, name, "reddo2d.note.entity-place");
         return;
     }
     merge_edit(merge, trace->node, MERGE_PLACE);
@@ -606,8 +606,7 @@ void merge_entity_new(Merge *merge, const ConvertTrace *trace, const MergeEntry 
     const unsigned int definition = entity_definition(defs, type);
     if (definition == REDDO2D_NONE)
     {
-        merge_noted(merge, (type.length != 0u) ? type : room_value(&statement, "name"),
-                    "the project has no entity of this type, and the object stays out");
+        merge_noted(merge, (type.length != 0u) ? type : room_value(&statement, "name"), "reddo2d.note.entity-missing");
         return;
     }
     merge_edit(merge, trace->node, MERGE_NEW);

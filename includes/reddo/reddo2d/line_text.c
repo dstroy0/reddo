@@ -8,6 +8,8 @@
 #include "line_text.h"
 #include "font_text_internal.h"
 
+#include "text/messages/messages.h"
+
 // the first statement of the text, and the statement for a line that no record fits
 #define LINE_ROOT "format"
 #define LINE_ROOT_KEY "pct"
@@ -201,7 +203,9 @@ static unsigned int line_statement_put(const Reddo2dLineTextCfg *args, const Red
         if (args->notes_out != EMBED_NULL)
         {
             mmgr_line_decimal(&args->notes_out->line, number, 1u);
-            mmgr_line_put(&args->notes_out->line, ": a line that no record of the format fits\n");
+            mmgr_line_put(&args->notes_out->line, ": ");
+            mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.line-no-record"));
+            mmgr_line_ch(&args->notes_out->line, '\n');
         }
     }
     const unsigned long long size = platform_text_size(spare);
@@ -242,7 +246,9 @@ static unsigned int line_trip_noted(const Reddo2dLineTextCfg *args, unsigned lon
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = args->text, .bytes = args->length) == 0);
     if (!same && (args->notes_out != EMBED_NULL))
     {
-        mmgr_line_put(&args->notes_out->line, "0: an export of this text does not give each byte of the file again\n");
+        mmgr_line_put(&args->notes_out->line, "0: ");
+        mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
+        mmgr_line_ch(&args->notes_out->line, '\n');
     }
     platform_text_ended(&again);
     return REDDO2D_READ;

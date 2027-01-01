@@ -6,14 +6,22 @@
 
 #include "pose.h"
 
+#include "text/messages/messages.h"
+
 // The names of the curves of each timeline with more than one curve, as the JSON of Spine names them. The names of
 // the colors serve the light and the dark colors of rgba, rgb, rgba2 and rgb2
-static const char *const s_axes[2] = {"X", "Y"};
-static const char *const s_light[4] = {"red", "green", "blue", "alpha"};
-static const char *const s_dark[6] = {"red", "green", "blue", "dark red", "dark green", "dark blue"};
-static const char *const s_dark_alpha[7] = {"red", "green", "blue", "alpha", "dark red", "dark green", "dark blue"};
-static const char *const s_ik[2] = {"mix", "softness"};
-static const char *const s_transform[6] = {"mixRotate", "mixX", "mixY", "mixScaleX", "mixScaleY", "mixShearY"};
+static const char *const s_axes[2] = {"reddo2d.curve.x", "reddo2d.curve.y"};
+static const char *const s_light[4] = {"reddo2d.curve.red", "reddo2d.curve.green", "reddo2d.curve.blue",
+                                       "reddo2d.curve.alpha"};
+static const char *const s_dark[6] = {"reddo2d.curve.red",      "reddo2d.curve.green",      "reddo2d.curve.blue",
+                                      "reddo2d.curve.dark-red", "reddo2d.curve.dark-green", "reddo2d.curve.dark-blue"};
+static const char *const s_dark_alpha[7] = {
+    "reddo2d.curve.red",      "reddo2d.curve.green",      "reddo2d.curve.blue",     "reddo2d.curve.alpha",
+    "reddo2d.curve.dark-red", "reddo2d.curve.dark-green", "reddo2d.curve.dark-blue"};
+static const char *const s_ik[2] = {"reddo2d.curve.mix", "reddo2d.curve.softness"};
+static const char *const s_transform[6] = {"reddo2d.curve.mix-rotate",  "reddo2d.curve.mix-x",
+                                           "reddo2d.curve.mix-y",       "reddo2d.curve.mix-scale-x",
+                                           "reddo2d.curve.mix-scale-y", "reddo2d.curve.mix-shear-y"};
 
 // A walk of the points of a curve: the points with their room and count. The table is full where a point passes its
 // room
@@ -146,17 +154,18 @@ const char *reddo2d_graph_name(const Reddo2dGraphCfg *args)
     {
     case REDDO2D_TIMELINE_RGBA:
     case REDDO2D_TIMELINE_RGB:
-        return s_light[value];
+        return command_line_message(s_light[value]);
     case REDDO2D_TIMELINE_RGBA2:
-        return s_dark_alpha[value];
+        return command_line_message(s_dark_alpha[value]);
     case REDDO2D_TIMELINE_RGB2:
-        return s_dark[value];
+        return command_line_message(s_dark[value]);
     case REDDO2D_TIMELINE_MIX:
-        return ((REDDO2D_SKELETON_KIND(key->target) == REDDO2D_SKELETON_CONSTRAINT) &&
-                (args->skeleton_read->constraints[REDDO2D_SKELETON_INDEX(key->target)].kind == REDDO2D_CONSTRAINT_IK))
-                   ? s_ik[value]
-                   : s_transform[value];
+        return command_line_message(
+            ((REDDO2D_SKELETON_KIND(key->target) == REDDO2D_SKELETON_CONSTRAINT) &&
+             (args->skeleton_read->constraints[REDDO2D_SKELETON_INDEX(key->target)].kind == REDDO2D_CONSTRAINT_IK))
+                ? s_ik[value]
+                : s_transform[value]);
     default:
-        return s_axes[value];
+        return command_line_message(s_axes[value]);
     }
 }

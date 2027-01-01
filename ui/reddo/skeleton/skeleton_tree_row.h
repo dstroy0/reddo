@@ -122,6 +122,8 @@ typedef struct
     unsigned int elided;
     unsigned int pathed;
     unsigned int records;
+    // the group of the row, one of REDDO2D_TREE_SKINS to REDDO2D_TREE_AUDIO, REDDO2D_NONE for a row of another kind
+    unsigned int group;
     // the place of the bone of the row, REDDO2D_NONE for a row of another kind
     unsigned int bone;
     char name[REDDO2D_CHAIN_BYTES];

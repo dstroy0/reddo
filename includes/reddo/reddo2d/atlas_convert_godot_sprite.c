@@ -13,6 +13,7 @@
 #include "atlas_convert_godot_internal.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text/messages/messages.h"
 
 // the keys of a track, the frames of a sprite and the milliseconds of an animation at most
 #define SPRITE_KEYS 1024u
@@ -74,9 +75,13 @@ static void sprite_noted(const SheetAtlas *atlas, StatementWord name, const char
     if ((atlas->args->notes_out != EMBED_NULL) && (atlas->page == REDDO2D_NONE))
     {
         VerbaLinea *const out = &atlas->args->notes_out->line;
-        mmgr_line_put(out, "0: the animation ");
-        (void)mmgr_line_put_n(out, name.text, name.length);
-        mmgr_line_put(out, text);
+        mmgr_line_put(out, "0: ");
+        command_line_message_put(&(MessageCfg){.id = text,
+                                               .out = out,
+                                               .names = (const char *const[]){"name"},
+                                               .values = (const char *const[]){name.text},
+                                               .sizes = (const unsigned long long[]){name.length},
+                                               .count = 1u});
         mmgr_line_ch(out, '\n');
     }
 }
@@ -608,9 +613,9 @@ static void sprite_track_put(SheetAtlas *atlas, const SheetTrack *track)
     if (!whole || (!holds && ((keys.eased != 0u) || (keys.way > SPRITE_LINEAR))) || !(time < SPRITE_TIME))
     {
         sprite_noted(atlas, track->name,
-                     !whole                  ? " has no whole keys for its frames, and it is not in the atlas"
-                     : !(time < SPRITE_TIME) ? " is longer than ten minutes, and it is not in the atlas"
-                                             : " has a curve between its frames, and it is not in the atlas");
+                     !whole                  ? "reddo2d.note.animation-keys"
+                     : !(time < SPRITE_TIME) ? "reddo2d.note.animation-long"
+                                             : "reddo2d.note.animation-curve");
         return;
     }
     // the name of a library goes before the name of its animation, as Godot has it

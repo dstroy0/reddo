@@ -145,6 +145,13 @@
         { "label": "music.control.strip", "command": "strip", "args": "<command>" },
         { "label": "music.control.tool", "command": "tool", "args": "<command>" }
       ]
+    },
+    {
+      "title": "music.keys",
+      "popup": true,
+      "items": [
+        { "label": "music.keys.cancel", "command": "cancel", "keys": "Escape", "hidden": true }
+      ]
     }
   ]
 }

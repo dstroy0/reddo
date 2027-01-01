@@ -6,10 +6,11 @@
 //
 // The code holds no command of RPG Maker. It holds the ways that a value goes out, as the number of a switch or the
 // pixels of a cell
-#include "number.h"
 #include "rpgmaker_rule.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
+#include "number.h"
+#include "text/messages/messages.h"
 
 // the bytes of a value of a `begin` at most
 #define RULE_VALUE_BYTES 512u
@@ -145,16 +146,17 @@ void rpg_event_noted(RpgEvents *events, StatementWord thing)
         return;
     }
     VerbaLinea *const line = &events->args->notes_out->line;
-    mmgr_line_put(line, "0: map ");
-    mmgr_line_decimal(line, events->args->map, 1u);
-    mmgr_line_put(line, " event ");
-    mmgr_line_decimal(line, events->event, 1u);
-    mmgr_line_put(line, " page ");
-    mmgr_line_decimal(line, events->page, 1u);
-    mmgr_line_put(line, " code ");
-    mmgr_line_decimal(line, events->command, 1u);
-    mmgr_line_put(line, " has no line in a game yet: ");
-    (void)mmgr_line_put_n(line, thing.text, thing.length);
+    mmgr_line_put(line, "0: ");
+    command_line_message_put(&(MessageCfg){
+        .id = "reddo2d.note.event-command",
+        .out = line,
+        .names = (const char *const[]){"name"},
+        .values = (const char *const[]){thing.text},
+        .sizes = (const unsigned long long[]){thing.length},
+        .count = 1u,
+        .number_names = (const char *const[]){"map", "event", "page", "code"},
+        .numbers = (const unsigned long long[]){events->args->map, events->event, events->page, events->command},
+        .number_count = 4u});
     mmgr_line_ch(line, '\n');
 }
 

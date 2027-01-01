@@ -20,6 +20,7 @@
 #include "base/system_calls/command_line_base_calls.h"
 #include "reddo.h"
 #include "reddo_pattern.h"
+#include "text/messages/messages.h"
 
 // the owner of the cells of the export, the owner of reddo
 #define REDDO_EXPORT_OWNER g_reddo_owner
@@ -131,7 +132,8 @@ static void export_warned(const char *path, PlatformText *notes)
         const embed_word digits =
             EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = bytes + at, .cap = length, .other = "0123456789");
         (void)mmgr_line_put_n(&line, bytes + at, digits);
-        mmgr_line_put(&line, ": warning");
+        mmgr_line_put(&line, ": ");
+        mmgr_line_put(&line, command_line_message("export.warning"));
         (void)mmgr_line_put_n(&line, bytes + at + digits, length - digits);
         mmgr_line_ch(&line, '\n');
         (void)mmgr_line_finish(&line);

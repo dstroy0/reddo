@@ -10,6 +10,8 @@
 // Cancel or Escape closes the pane
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 #include "base/arith/arith.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "text/messages/messages.h"
@@ -260,12 +262,12 @@ unsigned int skeletonview_split_key(const SkeletonviewCtx *args)
     {
         return WORK_PASSED;
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Enter", .cap = 16ULL))
+    if (reddo_key_is(args->work->name, REDDO_KEY_ACCEPT))
     {
         (void)EMBED_CALL(reddo_skeleton_field.key, ReddoSkeletonEditorCfg, .name = args->work->name);
         return split_taken(shown.key);
     }
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Escape", .cap = 16ULL))
+    if (reddo_key_is(args->work->name, REDDO_KEY_CANCEL))
     {
         EMBED_CALL(reddo_skeleton_field.closed, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
         EMBED_CALL(reddo_skeleton_split.closed, ReddoSkeletonEditorCfg, .key = EMBED_NULL);

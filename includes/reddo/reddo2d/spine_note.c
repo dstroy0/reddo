@@ -8,6 +8,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 #include "spine_internal.h"
+#include "text/messages/messages.h"
 
 // the count of the line ends of the JSON from the byte `from` to the byte `to`
 static unsigned int spine_line_ends(const SpineImport *import, embed_word from, embed_word to)
@@ -43,7 +44,7 @@ static void spine_note_line_put(const SpineImport *import, unsigned int number, 
     const embed_bool named = (word != 0u) && ((token->type == CFG_JSON_STRING) || (token->type == CFG_JSON_NUMBER));
     mmgr_line_decimal(line, import->binary ? 0u : number, 1u);
     mmgr_line_put(line, ": ");
-    mmgr_line_put(line, text);
+    mmgr_line_put(line, command_line_message(text));
     if (named)
     {
         // the bytes of a text of the JSON hold no line end, and thus a note is one line
@@ -221,7 +222,7 @@ unsigned int spine_unknown_noted(SpineImport *import)
         const embed_word start = import->tokens[unknown[at].node].start;
         line += spine_line_ends(import, from, start);
         from = start;
-        spine_note_line_put(import, line, "a member that the import does not know", unknown[at].node);
+        spine_note_line_put(import, line, "reddo2d.note.unknown-member", unknown[at].node);
     }
     g_platform_guard->buf_release(import->unknown, import->owner);
     import->unknown = EMBED_NULL;

@@ -10,6 +10,7 @@
 
 #include "../../includes/reddo/icon/reddo_icon.h"
 #include "../../includes/reddo/icon/reddo_icons.h"
+#include "../../includes/reddo/window/key.h"
 #include "base/system_calls/query_calls.h"
 #include "base/system_calls/system_calls.h"
 #include "pixel_macro.h"
@@ -627,7 +628,13 @@ static int space_keyed(const char *name, CommandLineItem *item)
 {
     char keys[LABEL_MAX_LEN];
     VerbaLinea line = mmgr_line_over(keys, EMBED_SIZEOF(keys));
-    mmgr_line_put(&line, "Space+");
+    CommandLineItem held;
+    if (!menus_named(&(MenusCfg){.name = reddo_key_command(REDDO_KEY_HOLD), .item = &held}))
+    {
+        return 0;
+    }
+    mmgr_line_put(&line, held.keys);
+    mmgr_line_ch(&line, '+');
     mmgr_line_put(&line, name);
     return mmgr_line_finish(&line) && menus_keyed(&(MenusCfg){.name = keys, .item = item});
 }
@@ -636,11 +643,11 @@ static int space_keyed(const char *name, CommandLineItem *item)
 // and another key runs the command that the catalog gives it
 static void key_passed(PixelWindow *window, const char *name)
 {
-    static const char *const s_zoom_keys[] = {"1", "2", "3", "4", "5", "6"};
     static const char *const s_zooms[] = {"100", "200", "400", "800", "1600", "3200"};
     Studio *const studio = window->studio;
-    const int leaves = pixel_name_is(name, "Escape");
-    if ((leaves || pixel_name_is(name, "Enter")) && ((studio->stroke.active != 0u) || (studio->floating.active != 0u)))
+    const int leaves = reddo_key_is(name, REDDO_KEY_CANCEL);
+    if ((leaves || reddo_key_is(name, REDDO_KEY_ACCEPT)) &&
+        ((studio->stroke.active != 0u) || (studio->floating.active != 0u)))
     {
         leaves ? pixel_work_dropped(studio) : pixel_work_ended(studio);
         window->stale = 1;
@@ -653,7 +660,7 @@ static void key_passed(PixelWindow *window, const char *name)
     }
     for (unsigned int at = 0u; !window->space && (at < (EMBED_SIZEOF(s_zooms) / EMBED_SIZEOF(s_zooms[0]))); at += 1u)
     {
-        if (pixel_name_is(name, s_zoom_keys[at]))
+        if (reddo_key_is(name, REDDO_KEY_ZOOM_100 + at))
         {
             (void)pixel_window_command("zoom-level", &s_zooms[at], 1u, 1);
             return;
@@ -748,7 +755,7 @@ static void window_input(const EachInputCfg *args)
     }
     else if ((input->type == INPUT_KEY_PRESSED) || (input->type == INPUT_KEY_RELEASED))
     {
-        window->space = pixel_name_is(input->name, "Space") ? (input->type == INPUT_KEY_PRESSED) : window->space;
+        window->space = reddo_key_is(input->name, REDDO_KEY_HOLD) ? (input->type == INPUT_KEY_PRESSED) : window->space;
         return;
     }
     else if (input->type == INPUT_FOCUS)

@@ -132,6 +132,8 @@
     "music.key.8": "G#",
     "music.key.9": "A",
     "music.key.octave": "{key}{octave}",
+    "music.keys": "Keys",
+    "music.keys.cancel": "Cancel",
     "music.layout.cubase": "Cubase",
     "music.layout.nuendo": "Nuendo",
     "music.layout.reaper": "REAPER",

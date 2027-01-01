@@ -9,6 +9,8 @@
 // not read (skeleton_editor.c)
 #include "skeletonview_internal.h"
 
+#include "../../../includes/reddo/window/key.h"
+
 #include "cellularum_laboro/cellularum_laboro.h"
 
 // the parts of the row of the search
@@ -95,12 +97,13 @@ unsigned int skeletonview_search_press(const SkeletonviewCtx *args)
 
 unsigned int skeletonview_search_key(const SkeletonviewCtx *args)
 {
-    static const char *const s_keys[4] = {"F3", "Enter", "Shift+F3", "Shift+Enter"};
+    static const unsigned int s_keys[4] = {REDDO_KEY_MATCH_NEXT, REDDO_KEY_ACCEPT, REDDO_KEY_MATCH_PREVIOUS,
+                                           REDDO_KEY_SEARCH_BACK};
     const WorkCfg *const work = args->work;
     ReddoSkeletonEditorShown shown;
     EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
     const int open = shown.field_open && (shown.field == REDDO_SKELETON_FIELD_SEARCH);
-    if (open && EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = work->name, .other = "Escape", .cap = 16ULL))
+    if (open && reddo_key_is(work->name, REDDO_KEY_CANCEL))
     {
         SkeletonviewLaid laid;
         EMBED_CALL(reddo_skeleton_search.cleared, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
@@ -109,7 +112,7 @@ unsigned int skeletonview_search_key(const SkeletonviewCtx *args)
         return WORK_TAKEN;
     }
     unsigned int key = 0u;
-    while ((key < 4u) && !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = work->name, .other = s_keys[key], .cap = 16ULL))
+    while ((key < 4u) && !reddo_key_is(work->name, s_keys[key]))
     {
         key += 1u;
     }
@@ -128,7 +131,7 @@ unsigned int skeletonview_search_key(const SkeletonviewCtx *args)
 
 unsigned int skeletonview_search_hotkey(const SkeletonviewCtx *args)
 {
-    if (!EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->work->name, .other = "Enter", .cap = 16ULL))
+    if (!reddo_key_is(args->work->name, REDDO_KEY_ACCEPT))
     {
         return WORK_PASSED;
     }

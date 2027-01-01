@@ -3,6 +3,7 @@
 // skeletonview_keys.c: the keys and the typed text of the skeleton editor, with the hotkeys of Spine. A key that edits
 // a text does nothing over the view, and the text under the view stays as it is. An open field of the bar takes each
 // key and each typed text first. Space and Escape end the selection of a bone, and the Dopesheet then shows each row
+#include "../../../includes/reddo/window/key.h"
 #include "../reddo_text.h"
 #include "skeletonview_internal.h"
 
@@ -131,23 +132,21 @@ static unsigned int keys_nodes_all(const ReddoSkeletonEditorShown *shown)
 // WORK_PASSED for another key
 static unsigned int keys_selection(const WorkCfg *work)
 {
-    static const char *const s_groups[REDDO_SKELETON_SELECT_GROUPS] = {"Mod+0", "Mod+1", "Mod+2", "Mod+3", "Mod+4",
-                                                                       "Mod+5", "Mod+6", "Mod+7", "Mod+8", "Mod+9"};
-    if (cellul.eq(&(CatenaFinitaCfg){.src = work->name, .other = "PageUp", .cap = 16ULL}))
+    if (reddo_key_is(work->name, REDDO_KEY_SELECTION_BACK))
     {
         return keys_selected(work, REDDO_SKELETON_SELECT_BACK);
     }
-    if (cellul.eq(&(CatenaFinitaCfg){.src = work->name, .other = "PageDown", .cap = 16ULL}))
+    if (reddo_key_is(work->name, REDDO_KEY_SELECTION_FORWARD))
     {
         return keys_selected(work, REDDO_SKELETON_SELECT_FORWARD);
     }
-    for (unsigned int at = 0u; at < REDDO_SKELETON_SELECT_GROUPS; at += 1u)
+    char letter = 0;
+    if ((reddo_key_mods(work->name, &letter) == REDDO_KEY_CONTROL) &&
+        ascii.in(&(AsciiCfg){.type = MMGR_ASCII_NUM, .byte = (embed_u8)letter}))
     {
-        if (cellul.eq(&(CatenaFinitaCfg){.src = work->name, .other = s_groups[at], .cap = 16ULL}))
-        {
-            EMBED_CALL(reddo_skeleton_select.stored, ReddoSkeletonEditorCfg, .at = at);
-            return WORK_TAKEN;
-        }
+        // a digit less the digit 0 is from 0 to 9
+        EMBED_CALL(reddo_skeleton_select.stored, ReddoSkeletonEditorCfg, .at = (unsigned int)(letter - '0'));
+        return WORK_TAKEN;
     }
     return WORK_PASSED;
 }
@@ -173,7 +172,7 @@ unsigned int skeletonview_key(const WorkCfg *args)
         return edited;
     }
     // F1 shows the image of the row under the pointer, as in Spine
-    if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "F1", .cap = 8ULL) &&
+    if (reddo_key_is(args->name, REDDO_KEY_TIP) &&
         EMBED_CALL(reddo_skeleton_picture.asked, ReddoSkeletonEditorCfg, .key = EMBED_NULL))
     {
         return WORK_TAKEN;
@@ -240,14 +239,14 @@ unsigned int skeletonview_key(const WorkCfg *args)
     {
         return ordered;
     }
-    const int deselects = cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "Space", .cap = 16ULL}) ||
-                          cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "Escape", .cap = 16ULL});
+    const int deselects =
+        reddo_key_is(args->name, REDDO_KEY_SELECTION_END) || reddo_key_is(args->name, REDDO_KEY_CANCEL);
     if (deselects)
     {
         return EMBED_CALL(skeletonview_deselected, SkeletonviewCtx, .work = args);
     }
     // F puts the selection in the middle of the viewport, or the whole frame with no selection
-    if (cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "F", .cap = 16ULL}))
+    if (reddo_key_is(args->name, REDDO_KEY_FRAME))
     {
         ReddoSkeletonEditorShown shown;
         SkeletonviewLaid laid;
@@ -259,8 +258,8 @@ unsigned int skeletonview_key(const WorkCfg *args)
         return WORK_TAKEN;
     }
     // Mod+F puts the zoom at 100%, and Mod+Shift+F fits the skeleton in the viewport
-    const int actual = cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "Mod+F", .cap = 16ULL});
-    if (actual || cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "Mod+Shift+F", .cap = 16ULL}))
+    const int actual = reddo_key_is(args->name, REDDO_KEY_ZOOM_WHOLE);
+    if (actual || reddo_key_is(args->name, REDDO_KEY_ZOOM_FIT))
     {
         ReddoSkeletonEditorShown shown;
         SkeletonviewLaid laid;
@@ -268,8 +267,7 @@ unsigned int skeletonview_key(const WorkCfg *args)
         EMBED_CALL(skeletonview_camera_buttoned, SkeletonviewCtx, .laid = &laid, .start = actual);
         return WORK_TAKEN;
     }
-    const int removes = cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "Delete", .cap = 16ULL}) ||
-                        cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "Backspace", .cap = 16ULL});
+    const int removes = reddo_key_is(args->name, REDDO_KEY_DELETE) || reddo_key_is(args->name, REDDO_KEY_ERASE);
     if (removes)
     {
         ReddoSkeletonEditorShown shown;
@@ -290,28 +288,28 @@ unsigned int skeletonview_key(const WorkCfg *args)
     {
         return begun;
     }
-    if (cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "Mod+H", .cap = 16ULL}))
+    if (reddo_key_is(args->name, REDDO_KEY_SHOW_ALL))
     {
         EMBED_CALL(reddo_skeleton_hide.none, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
         return WORK_TAKEN;
     }
 
-    if (cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "Mod+X", .cap = 16ULL}))
+    if (reddo_key_is(args->name, REDDO_KEY_CUT))
     {
         return EMBED_CALL(reddo_skeleton_clip.cut, ReddoSkeletonEditorCfg, .key = EMBED_NULL) ? WORK_EDITED
                                                                                               : WORK_TAKEN;
     }
-    if (cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "Mod+V", .cap = 16ULL}))
+    if (reddo_key_is(args->name, REDDO_KEY_PASTE))
     {
         return EMBED_CALL(reddo_skeleton_clip.pasted, ReddoSkeletonEditorCfg, .key = EMBED_NULL) ? WORK_EDITED
                                                                                                  : WORK_TAKEN;
     }
-    if (cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "Mod+Shift+L", .cap = 16ULL}))
+    if (reddo_key_is(args->name, REDDO_KEY_KEY_SHOWN))
     {
         return EMBED_CALL(reddo_skeleton_key.shown, ReddoSkeletonEditorCfg, .key = EMBED_NULL) ? WORK_EDITED
                                                                                                : WORK_TAKEN;
     }
-    if (cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = "Mod+A", .cap = 16ULL}))
+    if (reddo_key_is(args->name, REDDO_KEY_SELECT_ALL))
     {
         ReddoSkeletonEditorShown shown;
         EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
@@ -330,16 +328,39 @@ unsigned int skeletonview_key(const WorkCfg *args)
         }
         return WORK_TAKEN;
     }
+    // the tools stand in the order of their keys
+    for (unsigned int tool = 0u; tool <= REDDO_SKELETON_TOOL_WEIGHTS; tool += 1u)
+    {
+        if (reddo_key_is(args->name, REDDO_KEY_TOOL_ROTATE + tool))
+        {
+            ReddoSkeletonEditorShown shown;
+            EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
+            EMBED_CALL(reddo_skeleton_editor.picked, ReddoSkeletonEditorCfg, .tool = tool, .axes = shown.axes);
+            return WORK_TAKEN;
+        }
+    }
+    // Set Parent turned on or off, and a path as the selection has it too
+    if (reddo_key_is(args->name, REDDO_KEY_SET_PARENT))
+    {
+        EMBED_CALL(reddo_skeleton_parent.turned, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
+        return WORK_TAKEN;
+    }
+    if (reddo_key_is(args->name, REDDO_KEY_KEY_EDITED))
+    {
+        return EMBED_CALL(reddo_skeleton_key.changes, ReddoSkeletonEditorCfg, .key = EMBED_NULL) ? WORK_EDITED
+                                                                                                 : WORK_TAKEN;
+    }
     // Enter opens the search box of the tree
     const unsigned int searched = EMBED_CALL(skeletonview_search_hotkey, SkeletonviewCtx, .work = args);
     if (searched != WORK_PASSED)
     {
         return searched;
     }
-    static const char *const s_edits[4] = {"Backspace", "Delete", "Tab", "Shift+Tab"};
+    static const unsigned int s_edits[4] = {REDDO_KEY_ERASE, REDDO_KEY_DELETE, REDDO_KEY_FIELD_NEXT,
+                                            REDDO_KEY_FIELD_PREVIOUS};
     for (unsigned int at = 0u; at < 4u; at += 1u)
     {
-        if (cellul.eq(&(CatenaFinitaCfg){.src = args->name, .other = s_edits[at], .cap = 16ULL}))
+        if (reddo_key_is(args->name, s_edits[at]))
         {
             return WORK_TAKEN;
         }
@@ -359,31 +380,5 @@ unsigned int skeletonview_text_typed(const WorkCfg *args)
         // a digit less the digit 0 is from 0 to 9
         return keys_selected(args, (unsigned int)(args->text[0] - '0'));
     }
-    // The keys of Spine for its tools, in the order of the tools. They are C Rotate, V Translate, X Scale, Z Shear,
-    // then B Pose, N Create and G Weights. The bit 0x20 folds a capital letter to its small letter, and the fold of a
-    // byte stays inside a byte
-    static const char s_tool_keys[REDDO_SKELETON_TOOL_WEIGHTS + 1u] = {'c', 'v', 'x', 'z', 'b', 'n', 'g'};
-    const char *const tool =
-        (args->length == 1ULL)
-            ? cellul.chr(&(CatenaFinitaCfg){
-                  .src = s_tool_keys, .cap = EMBED_SIZEOF(s_tool_keys), .byte = (unsigned char)(args->text[0] | 0x20)})
-            : EMBED_NULL;
-    if (tool != EMBED_NULL)
-    {
-        ReddoSkeletonEditorShown shown;
-        EMBED_CALL(reddo_skeleton_editor.view, ReddoSkeletonEditorCfg, .shown_out = &shown);
-        // the place of the key in the table is the tool, at most 6
-        EMBED_CALL(reddo_skeleton_editor.picked, ReddoSkeletonEditorCfg, .tool = (unsigned int)(tool - s_tool_keys),
-                   .axes = shown.axes);
-        return WORK_TAKEN;
-    }
-    // P turns Set Parent on or off, and a path as the selection has it too
-    if ((args->length == 1ULL) && ((args->text[0] == 'p') || (args->text[0] == 'P')))
-    {
-        EMBED_CALL(reddo_skeleton_parent.turned, ReddoSkeletonEditorCfg, .key = EMBED_NULL);
-        return WORK_TAKEN;
-    }
-    const int keys = (args->length == 1ULL) && ((args->text[0] == 'k') || (args->text[0] == 'K'));
-    return (keys && EMBED_CALL(reddo_skeleton_key.changes, ReddoSkeletonEditorCfg, .key = EMBED_NULL)) ? WORK_EDITED
-                                                                                                       : WORK_TAKEN;
+    return WORK_TAKEN;
 }

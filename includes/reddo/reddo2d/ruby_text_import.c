@@ -12,6 +12,7 @@
 #include "codecs/deflate/deflate.h"
 #include "codecs/inflate/inflate.h"
 #include "ruby_text_internal.h"
+#include "text/messages/messages.h"
 #include "text/text.h"
 #include "text/utf8/utf8.h"
 
@@ -1109,7 +1110,9 @@ static void read_trip_noted(const Reddo2dRubyTextCfg *args, unsigned long long f
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = back, .other = args->text, .bytes = args->length) == 0);
     if (!same && (args->notes_out != EMBED_NULL))
     {
-        mmgr_line_put(&args->notes_out->line, "0: an export of this text does not give each byte of the file again\n");
+        mmgr_line_put(&args->notes_out->line, "0: ");
+        mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
+        mmgr_line_ch(&args->notes_out->line, '\n');
     }
     platform_text_ended(&again);
 }

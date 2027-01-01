@@ -3,6 +3,7 @@
 // reddo_import.c: Import Spine Skeleton with its picker, the open of a file, and the Help menu
 #include "reddo_parts.h"
 #include "skeleton/skeleton_number.h"
+#include "text/messages/messages.h"
 
 // The commands of the Help menu of reddo. Keyboard Shortcuts opens Preferences at its shortcuts. Report Issue
 // opens the page of a new issue in the browser. Show Release Notes opens the notes of this release in the window of
@@ -12,9 +13,6 @@
 #define REDDO_COMMAND_REPORT "report-issue"
 #define REDDO_COMMAND_NOTES "show-release-notes"
 #define REDDO_COMMAND_ABOUT "about"
-
-// the name and the version of reddo, as About shows them
-static const char s_about[] = "reddo " VERSION;
 
 // Preferences on show at its shortcuts. Where it is open already, it stays open and shows them
 static void help_keys_shown(const ReddoCfg *args)
@@ -100,8 +98,16 @@ int reddo_help_run(const ReddoCfg *args)
     {
         return REACH_NONE;
     }
-    EMBED_CALL(reddo_console.put, ReddoConsoleCfg, .text = s_about, .length = EMBED_SIZEOF(s_about) - 1u,
-               .type = REDDO_CONSOLE_LOG);
+    // the name and the version of reddo
+    char about[LABEL_MAX_LEN];
+    VerbaLinea line = mmgr_line_over(about, EMBED_SIZEOF(about));
+    command_line_message_put(&(MessageCfg){.id = "about.version",
+                                           .out = &line,
+                                           .names = (const char *const[]){"version"},
+                                           .values = (const char *const[]){VERSION},
+                                           .count = 1u});
+    const embed_word length = mmgr_line_finish(&line);
+    EMBED_CALL(reddo_console.put, ReddoConsoleCfg, .text = about, .length = length, .type = REDDO_CONSOLE_LOG);
     EMBED_CALL(reddo_view_panels.footed, ReddoViewPanelsCfg, .at = REDDO_FOOT_CONSOLE);
     return 1;
 }

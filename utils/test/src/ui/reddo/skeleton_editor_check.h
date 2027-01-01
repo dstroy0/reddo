@@ -16,6 +16,7 @@
 #include "../../../../../ui/reddo/view/viewpanels.h"
 #include "../../check/check.h"
 #include "program/command_line/command_line.h"
+#include "program/command_line/commands.h"
 #include "window/block.h"
 #include "window/input_event.h"
 #include "window/tree_rows.h"
@@ -350,7 +351,7 @@ EMBED_UNUSED static unsigned int key_state(unsigned int tool)
 // K typed over the view
 EMBED_UNUSED static int k_typed(Work *work, const WindowFrame *frame)
 {
-    return EMBED_CALL(window_work.text, WorkCfg, .work = work, .frame = frame, .text = "k", .length = 1ULL);
+    return EMBED_CALL(window_work.key, WorkCfg, .work = work, .frame = frame, .name = "K");
 }
 
 // A square with a straight path three units under the root, from six units left to six units right. A green
@@ -733,7 +734,9 @@ EMBED_UNUSED static int room_begun(CheckRoom *room, const char *tree)
                "the block is reserved for the monitor");
     char error_text[1024];
     VerbaLinea why = mmgr_line_over(error_text, EMBED_SIZEOF(error_text));
-    if (!EMBED_CALL(window_glyphs.init, GlyphsCfg, .faces = window_glyph_faces(), .err_msg = &why))
+    // the catalog read first, as main.c reads it
+    if (!EMBED_CALL(command_line_commands.read, CommandsCfg, .err_msg = &why) ||
+        !EMBED_CALL(window_glyphs.init, GlyphsCfg, .faces = window_glyph_faces(), .err_msg = &why))
     {
         (void)mmgr_line_finish(&why);
         check_that(0, error_text);

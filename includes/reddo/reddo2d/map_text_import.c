@@ -7,6 +7,7 @@
 // the quotes of a word. The tiles of a layer come out of their packed form, a line for each row of the layer
 #include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text/messages/messages.h"
 
 // An import: the parse of the file, the ruleset, the texts, and the node of the last read for the line of a refusal
 typedef struct
@@ -35,8 +36,13 @@ static void import_noted(const MapTextImport *import, unsigned int node, const c
     }
     VerbaLinea *const notes = &import->notes->line;
     mmgr_line_decimal(notes, map_line(import->source, node), 1u);
-    mmgr_line_put(notes, text);
-    (void)mmgr_line_put_n(notes, word.text, word.length);
+    mmgr_line_put(notes, ": ");
+    command_line_message_put(&(MessageCfg){.id = text,
+                                           .out = notes,
+                                           .names = (const char *const[]){"name"},
+                                           .values = (const char *const[]){word.text},
+                                           .sizes = (const unsigned long long[]){word.length},
+                                           .count = 1u});
     mmgr_line_ch(notes, '\n');
 }
 
@@ -206,7 +212,7 @@ static unsigned int import_element_put(const MapTextImport *import, unsigned int
     import_depth_put(import, depth);
     if (record == EMBED_NULL)
     {
-        import_noted(import, node, ": an element that the import does not know: ", name);
+        import_noted(import, node, "reddo2d.note.unknown-element", name);
         (void)mmgr_line_put_n(import->out, name.text, name.length);
     }
     else
@@ -224,7 +230,7 @@ static unsigned int import_element_put(const MapTextImport *import, unsigned int
             // an element with no record gave its note above
             if (record != EMBED_NULL)
             {
-                import_noted(import, node, ": an attribute that the import does not know: ", key);
+                import_noted(import, node, "reddo2d.note.unknown-attribute", key);
             }
             (void)mmgr_line_put_n(import->out, key.text, key.length);
         }
@@ -377,7 +383,9 @@ static unsigned int import_trip_kept(const Reddo2dMapTextCfg *args, unsigned lon
     }
     if ((answer == REDDO2D_READ) && !same && (args->notes_out != EMBED_NULL))
     {
-        mmgr_line_put(&args->notes_out->line, "0: an export of this text does not give each byte of the file again\n");
+        mmgr_line_put(&args->notes_out->line, "0: ");
+        mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
+        mmgr_line_ch(&args->notes_out->line, '\n');
     }
     platform_text_ended(&again);
     return answer;

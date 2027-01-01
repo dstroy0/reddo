@@ -12,6 +12,7 @@
 #include "map_room_internal.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
+#include "text/messages/messages.h"
 #include "xml.h"
 
 // The views that each room has
@@ -76,7 +77,7 @@ void room_noted(const Room *room, unsigned int at, const char *text)
         VerbaLinea *const line = &room->args->notes_out->line;
         mmgr_line_decimal(line, EMBED_CALL(reddo2d_xml.line, Reddo2dXmlCfg, .xml_read = &file, .at = at), 1u);
         mmgr_line_put(line, ": ");
-        mmgr_line_put(line, text);
+        mmgr_line_put(line, command_line_message(text));
         mmgr_line_ch(line, '\n');
     }
 }
@@ -450,9 +451,7 @@ static unsigned int room_head(Room *room, const RoomStatement *statement)
     const int flat = (orientation.length == 0u) || statement_word_is(orientation, "orthogonal");
     if (!flat || statement_word_is(infinite, "1"))
     {
-        room_noted(room, statement->at,
-                   flat ? "a room has a size, and this map is infinite"
-                        : "a room has square cells, and this map does not");
+        room_noted(room, statement->at, flat ? "reddo2d.note.room-infinite" : "reddo2d.note.room-square");
         return REDDO2D_UNKNOWN;
     }
     room->columns = room_number(statement, "width", 0.0);

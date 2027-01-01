@@ -1,12 +1,13 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // reddo_hotkeys.c: the hotkeys of the skeleton view as commands of the catalog. Each has its keys there, and a person
-// changes them in Preferences, as in the hotkeys file of Spine. The view knows each command by its first keys. A press
-// of the keys of a command gives the view those first keys, whatever the keys are now. The menus and the door run a
-// command in the same way.
+// changes them in Preferences, as in the hotkeys file of Spine. A press of the keys of a command gives the view the
+// command, whatever the keys are now. The menus and the door run a command in the same way.
 //
 // A field of the view that is open takes each key and each text as it is
 #include "reddo_parts.h"
+
+#include "../../includes/reddo/window/key.h"
 #include "skeleton/skeleton_editor_bone.h"
 #include "skeleton/skeleton_editor_keys.h"
 #include "skeleton/skeleton_editor_mesh.h"
@@ -15,14 +16,11 @@
 #include "skeleton/skeleton_physics.h"
 #include "text/messages/messages.h"
 
-// A hotkey: its command, and the key or the text that the view knows it by. A command that the view has no key for has
-// a call of its own, `act`, which takes `at`. `animates` is 1 for a command of animate mode alone. `shared` is 1 where
-// a game has the command too
+// A hotkey: its command. A command that the view does not know has a call of its own, `act`, which takes `at`.
+// `animates` is 1 for a command of animate mode alone. `shared` is 1 where a game has the command too
 typedef struct
 {
     const char *command;
-    const char *key;
-    const char *text;
     void (*act)(unsigned int at);
     unsigned int at;
     int animates;
@@ -302,27 +300,27 @@ static void act_key_shown(unsigned int at)
 }
 
 static const Hotkey s_hotkeys[] = {
-    {.command = "rotate-tool", .key = "C", .text = "c"},
-    {.command = "translate-tool", .key = "V", .text = "v"},
-    {.command = "scale-tool", .key = "X", .text = "x"},
-    {.command = "shear-tool", .key = "Z", .text = "z"},
-    {.command = "pose-tool", .key = "B", .text = "b"},
-    {.command = "create-tool", .key = "N", .text = "n"},
-    {.command = "weights-tool", .key = "G", .text = "g"},
-    {.command = "set-parent", .key = "P", .text = "p"},
-    {.command = "key-edited", .key = "K", .text = "k"},
-    {.command = "key-shown", .key = "Mod+Shift+L"},
-    {.command = "previous-selection", .key = "PageUp"},
-    {.command = "next-selection", .key = "PageDown"},
-    {.command = "row-before", .key = "Alt+Up"},
-    {.command = "row-after", .key = "Alt+Down"},
-    {.command = "collapse", .key = "Alt+Left"},
-    {.command = "expand", .key = "Alt+Right"},
-    {.command = "next-match", .key = "F3"},
-    {.command = "previous-match", .key = "Shift+F3"},
-    {.command = "show-all-bones-slots", .key = "Mod+H"},
-    {.command = "zoom-whole", .key = "Mod+F"},
-    {.command = "zoom-fit", .key = "Mod+Shift+F"},
+    {.command = "rotate-tool"},
+    {.command = "translate-tool"},
+    {.command = "scale-tool"},
+    {.command = "shear-tool"},
+    {.command = "pose-tool"},
+    {.command = "create-tool"},
+    {.command = "weights-tool"},
+    {.command = "set-parent"},
+    {.command = "key-edited"},
+    {.command = "key-shown"},
+    {.command = "previous-selection"},
+    {.command = "next-selection"},
+    {.command = "row-before"},
+    {.command = "row-after"},
+    {.command = "collapse"},
+    {.command = "expand"},
+    {.command = "next-match"},
+    {.command = "previous-match"},
+    {.command = "show-all-bones-slots"},
+    {.command = "zoom-whole"},
+    {.command = "zoom-fit"},
     {.command = "flip-viewport", .act = act_viewport_flipped},
     {.command = "pan-move", .act = act_camera, .at = REDDO_SKELETONVIEW_PAN_MOVE},
     {.command = "zoom-move", .act = act_camera, .at = REDDO_SKELETONVIEW_ZOOM_MOVE},
@@ -404,20 +402,17 @@ static const Hotkey s_hotkeys[] = {
     {.command = "export-webm", .act = act_exported, .at = REDDO2D_FORMAT_WEBM},
     {.command = "export-mp4", .act = act_exported, .at = REDDO2D_FORMAT_MP4},
     {.command = "export-html", .act = act_exported, .at = REDDO2D_FORMAT_HTML},
-    {.command = "cut", .key = "Mod+X", .shared = 1},
-    {.command = "copy", .key = "Mod+C", .shared = 1},
-    {.command = "paste", .key = "Mod+V", .shared = 1},
-    {.command = "select-all", .key = "Mod+A", .shared = 1},
-    {.command = "rename", .key = "F2", .shared = 1},
-    {.command = "duplicate", .key = "Mod+D", .shared = 1},
-    {.command = "delete", .key = "Delete", .shared = 1},
-    {.command = "frame-selected", .key = "F", .shared = 1},
+    {.command = "cut", .shared = 1},
+    {.command = "copy", .shared = 1},
+    {.command = "paste", .shared = 1},
+    {.command = "select-all", .shared = 1},
+    {.command = "rename", .shared = 1},
+    {.command = "duplicate", .shared = 1},
+    {.command = "delete", .shared = 1},
+    {.command = "frame-selected", .shared = 1},
 };
 _Static_assert(REDDO_SKELETON_FILTERS == 23u, "reddo_hotkeys.c: each filter has a command");
 #define HOTKEYS ((unsigned int)(EMBED_SIZEOF(s_hotkeys) / EMBED_SIZEOF(s_hotkeys[0])))
-
-// the start of the name of a key that Shift is down for
-#define HOTKEY_SHIFT "Shift+"
 
 // the place of the hotkey whose command is `name`, HOTKEYS where none is
 static unsigned int hotkey_commanded(const char *name)
@@ -425,19 +420,6 @@ static unsigned int hotkey_commanded(const char *name)
     unsigned int at = 0u;
     while ((at < HOTKEYS) &&
            !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = name, .other = s_hotkeys[at].command, .cap = LABEL_MAX_LEN))
-    {
-        at += 1u;
-    }
-    return at;
-}
-
-// the place of the hotkey that the view knows by the key `name`, HOTKEYS where none is
-static unsigned int hotkey_known(const char *name)
-{
-    unsigned int at = 0u;
-    while ((at < HOTKEYS) &&
-           ((s_hotkeys[at].key == EMBED_NULL) ||
-            !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = name, .other = s_hotkeys[at].key, .cap = LABEL_MAX_LEN)))
     {
         at += 1u;
     }
@@ -478,13 +460,8 @@ static int hotkey_given(Reddo *reddo, const Hotkey *hotkey)
         hotkey->act(hotkey->at);
         return 1;
     }
-    if (hotkey->text == EMBED_NULL)
-    {
-        return EMBED_CALL(window_work.key, WorkCfg, .work = &reddo->work, .frame = &reddo->frame,
-                          .name = hotkey->key) != (int)WORK_PASSED;
-    }
-    return !hotkey_typing() && (EMBED_CALL(window_work.text, WorkCfg, .work = &reddo->work, .frame = &reddo->frame,
-                                           .text = hotkey->text, .length = 1ULL) != (int)WORK_PASSED);
+    return EMBED_CALL(window_work.key, WorkCfg, .work = &reddo->work, .frame = &reddo->frame,
+                      .name = hotkey->command) != (int)WORK_PASSED;
 }
 
 int reddo_hotkey_barred(const Reddo *reddo, const char *command)
@@ -528,27 +505,14 @@ int reddo_hotkey_keyed(const ReddoCfg *args)
     const unsigned int animating = hotkey_animating(args->text);
     const int keyed = (animating == HOTKEYS) && menus_keyed(&(MenusCfg){.name = args->text, .item = &item});
     const unsigned int at = keyed ? hotkey_commanded(item.command) : animating;
-    // The text of the same press comes after the key. The view does not take it where the press is a hotkey, and Shift
-    // with the letter of a hotkey is not that hotkey. A key with another modifier types nothing, and a longer name is
-    // no character
-    const int shifted =
-        EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = args->text, .cap = LABEL_MAX_LEN, .other = HOTKEY_SHIFT);
-    const char *const bare = args->text + (shifted ? (EMBED_SIZEOF(HOTKEY_SHIFT) - 1u) : 0u);
-    const int letter = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = bare, .cap = LABEL_MAX_LEN) == 1u;
-    reddo->text_taken = letter && ((at != HOTKEYS) || (hotkey_known(bare) != HOTKEYS));
-    if ((at == HOTKEYS) && (hotkey_known(args->text) == HOTKEYS))
+    // the text of the same press comes after the key, and the view does not take it where the press is a hotkey
+    char letter = 0;
+    const int plain = (reddo_key_mods(args->text, &letter) & (REDDO_KEY_CONTROL | REDDO_KEY_ALT)) == 0u;
+    reddo->text_taken = plain && (at != HOTKEYS);
+    if (at == HOTKEYS)
     {
         return 0;
     }
-    if (at != HOTKEYS)
-    {
-        (void)hotkey_given(reddo, &s_hotkeys[at]);
-        return 1;
-    }
-    // the key is that of another command now, or of none
-    if (keyed)
-    {
-        (void)EMBED_CALL(reddo_command_run, ReddoCfg, .reddo = reddo, .text = item.command, .asking = 1);
-    }
+    (void)hotkey_given(reddo, &s_hotkeys[at]);
     return 1;
 }

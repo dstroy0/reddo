@@ -19,6 +19,7 @@
 #include "gameview_tree.h"
 #include "viewpanels.h"
 
+#include "../../../includes/reddo/window/key.h"
 #include "../game/game_editor.h"
 #include "../game/game_hierarchy.h"
 #include "cellularum_laboro/cellularum_laboro.h"
@@ -614,8 +615,7 @@ static unsigned int gameview_key(const WorkCfg *args)
     {
         return WORK_TAKEN;
     }
-    if ((answer == REDDO_GAME_EDITOR_PASSED) &&
-        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = args->name, .other = "Escape", .cap = 16u))
+    if ((answer == REDDO_GAME_EDITOR_PASSED) && reddo_key_is(args->name, REDDO_KEY_CANCEL))
     {
         return WORK_TAKEN;
     }
