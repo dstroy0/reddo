@@ -20,7 +20,7 @@ that falls comes back at once. Enter, F or start skips to the fight.
 
 | Action | Player 1 | Player 2 | A pad |
 |---|---|---|---|
-| Walk | A and D | Left and Right | the dpad |
+| Run ahead, walk back | A and D | Left and Right | the dpad |
 | Jump, crouch | W, S | Up, Down | the dpad |
 | Jab | F | J | a |
 | Heavy | G | K | x |
@@ -80,6 +80,14 @@ A blow that lands on a fighter ends its charge.
   seconds, and each of its blows is then harder.
 - **The depth.** The floor goes into the scene. A blow reaches only a thing at nearly the same depth, and thus you can step
   past a ray or walk round the table.
+
+## How the fighters move
+
+- **The feet stay where they stand.** Ahead is a run and back is a walk. The foot on the floor carries the body, as
+  `root_motion true` of [the object](../reference/game_objects.md) does.
+- **The toes bend.** The foot has a bone for its toes. The heel goes up, and the toes stay flat on the floor.
+- **The run of the intro follows the speed.** A rule sets `image_speed` to the speed of the fighter divided by 3.6, the
+  pixels that one step of the animation covers.
 
 ## Make it yours
 

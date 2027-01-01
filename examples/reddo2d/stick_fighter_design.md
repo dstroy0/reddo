@@ -99,6 +99,12 @@ mechanics, and high-skill arcade combat.
   - The way up starts from the way that the body lies: a sit-up from the back, or a push-up from the front.
   - Each blow has a windup, a fast strike and a slow return. The feet stay planted, and the spine bends.
   - A foot on the floor is flat, or stands on its ball with the heel up. Each knee bends forward.
+  - The foot has a bone for its toes. The heel goes up, and the toes stay flat on the floor and bend at the ball of the
+    foot.
+  - A fighter runs toward the way that it faces, and it walks back. The foot on the floor stays where it stands, and the
+    body goes past it. In the intro each fighter runs, and the speed of its animation comes from its speed.
+  - The walk swings each leg by its own weight, as the walk of the warriors does.
+    `utils/maint/repotools/art/fighter_moves.py` writes the walk, the two runs and the toes into `raze.skeleton`.
   - The hit that ends a round throws the body harder than the same hit before it.
 - Combo & Juggle System:
   - Chains of normals (`Light → Light → Heavy → Special`).

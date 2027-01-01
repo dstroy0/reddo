@@ -162,3 +162,16 @@ a game that reads. The run does not play them.
 | the items, the weapons, the armors and the states as arrays, and the equipment | 96 of 96 | 39066 | 53 |
 
 Each note is a thing that the import loses. Of the 53, the colors by a number are 14, the balloons 11 and the battles 5.
+
+### The feet of the fighters
+
+`demo_test` takes the way across of the ball of the foot that stands, and the way of the body, in each step on the floor.
+
+| Movement | Body, pixels a step | Foot that stands, pixels a step |
+|---|---|---|
+| the run of the intro | 3.55 | 0.58 |
+| the run ahead in the fight | 1.26 | 0.21 |
+| the walk back in the fight | 0.86 | 0.19 |
+
+The animation `stride` has its feet in one place, and a body that goes across in it slides at its whole speed. An animation
+that ends gives way to `idle`, and a run longer than the animation then goes on in `idle`. The variable `runs` keeps the run.

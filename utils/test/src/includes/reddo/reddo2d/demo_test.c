@@ -31,6 +31,17 @@
 #define DEMO_MOVE 2u
 // the move of a fighter that a heavy hit stops, before its speed goes into its variables
 #define DEMO_STRUCK 9
+// the most bytes of the name of an animation that the check reads
+#define DEMO_MOVE_BYTES 32u
+// the height in 16.16 of the ball of a foot over the floor, under which the foot is on the floor. The ball of a foot
+// that stands is at 2 pixels
+#define DEMO_BALL (REDDO2D_FIXED(5) / 2)
+// more in 16.16 than a foot goes across in a step
+#define DEMO_FAR REDDO2D_FIXED(1000)
+// the way in 16.16 of a body in a step that the eye sees as a slide
+#define DEMO_IDLE_WAY (REDDO2D_FIXED(1) / 2)
+// the steps of a walk of the check
+#define DEMO_WALK_STEPS 80u
 
 // A key of a round: the step of the round that it goes down or up at, its name, and 1 where it goes down
 typedef struct
@@ -1131,8 +1142,125 @@ static void texts_checked(void)
                "each object with a text of its own is visible, and thus the text draws");
 }
 
+// The feet of a ragdoll at the last step: the instance that has the ragdoll, its sprite, and the balls of its two feet
+typedef struct
+{
+    unsigned int id;
+    unsigned int sprite;
+    embed_i32 place[2][2];
+} DemoFeet;
+static DemoFeet s_feet[REDDO2D_RAGDOLLS];
+
+// The steps of a foot on the floor, and the way in 16.16 that the feet go across in them. Then come the steps of a body
+// on the floor, and its way. Last are the steps of a body that goes across in the animation idle
+typedef struct
+{
+    embed_i64 foot_steps;
+    embed_i64 foot_way;
+    embed_i64 body_steps;
+    embed_i64 body_way;
+    unsigned int idle;
+} DemoGait;
+
+// The size of `value`
+static embed_i32 size_of(embed_i32 value)
+{
+    return (value < 0) ? -value : value;
+}
+
+// Whether the sprite of the row `row` is the animation `name` of an atlas
+static int plays(unsigned int row, const char *name)
+{
+    const unsigned int sprite = s_world.sprite[row];
+    const char *const whole = (sprite < s_world.sprites_count) ? s_world.sprites[sprite].name : "";
+    const char *const dot =
+        EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = whole, .cap = REDDO2D_CHAIN_BYTES, .byte = '.');
+    return (dot != EMBED_NULL) &&
+           EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = dot + 1, .other = name, .cap = DEMO_MOVE_BYTES);
+}
+
+// The point at the ball of the foot whose ankle is the point `ankle`: the first point of `rig` under it
+static unsigned int ball_of(const Reddo2dLiveRig *rig, unsigned int ankle)
+{
+    unsigned int ball = ankle;
+    for (unsigned int point = rig->points; point > ankle; point -= 1u)
+    {
+        ball = (rig->parent[point - 1u] == ankle) ? (point - 1u) : ball;
+    }
+    return ball;
+}
+
+// The step of the row `row` in `gait`. The row must play the animation `name`, or idle, on the floor. A foot is on the
+// floor where its ball is low at the two ends of the step
+static void gait_taken(DemoGait *gait, unsigned int row, const char *name)
+{
+    const unsigned int at = s_world.ragdoll[row];
+    if ((at == REDDO2D_NONE) || (s_world.ragdoll_live[at] == EMBED_NULL))
+    {
+        return;
+    }
+    const Reddo2dLiveRig *const rig = s_world.ragdoll_live[at]->rig;
+    const PhysicsRagdoll *const ragdoll = &s_world.ragdolls[at];
+    DemoFeet *const feet = &s_feet[at];
+    const int same = (feet->id == s_world.id[row]) && (feet->sprite == s_world.sprite[row]);
+    const int landed = (s_world.flags[row] & REDDO2D_LANDED) != 0u;
+    const int counted = same && landed && plays(row, name);
+    const embed_i32 way = size_of(s_world.x[row] - s_world.xprevious[row]);
+    gait->idle += (same && landed && (size_of(s_world.hspeed[row]) > DEMO_IDLE_WAY) && plays(row, "idle")) ? 1u : 0u;
+    gait->body_steps += counted ? 1 : 0;
+    gait->body_way += counted ? way : 0;
+    // the way of the foot on the floor that goes the least, and DEMO_FAR where no foot is on the floor
+    embed_i32 least = DEMO_FAR;
+    for (unsigned int leg = 0u; leg < 2u; leg += 1u)
+    {
+        const unsigned int ball = ball_of(rig, rig->reach[leg].end);
+        const embed_i32 low = s_world.y[row] - DEMO_BALL;
+        const int down = counted && (ragdoll->y[ball] > low) && (feet->place[leg][1] > low);
+        const embed_i32 gone = size_of(ragdoll->x[ball] - feet->place[leg][0]);
+        least = (down && (gone < least)) ? gone : least;
+        feet->place[leg][0] = ragdoll->x[ball];
+        feet->place[leg][1] = ragdoll->y[ball];
+    }
+    gait->foot_steps += (least < DEMO_FAR) ? 1 : 0;
+    gait->foot_way += (least < DEMO_FAR) ? least : 0;
+    feet->id = s_world.id[row];
+    feet->sprite = s_world.sprite[row];
+}
+
+// Whether the feet of `gait` stay where they stand: a foot on the floor goes across less than a fourth of what the
+// body goes
+static int stood(const DemoGait *gait)
+{
+    return (gait->foot_steps > 20) && (gait->body_way > REDDO2D_FIXED(20)) &&
+           ((gait->foot_way * 4 * gait->body_steps) < (gait->body_way * gait->foot_steps));
+}
+
+// Player 1 runs ahead in the fight and walks back, and the foot on the floor stays where it is
+static void walk_checked(void)
+{
+    static const char *const keys[2] = {"D", "A"};
+    for (unsigned int way = 0u; way < 2u; way += 1u)
+    {
+        if (world_begun() != REDDO2D_READ)
+        {
+            return;
+        }
+        DemoGait gait = {0};
+        steps_taken(20u);
+        EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = keys[way], .down = 1u);
+        for (unsigned int step = 0u; step < DEMO_WALK_STEPS; step += 1u)
+        {
+            steps_taken(1u);
+            gait_taken(&gait, row_of("fighter.p1"), (way == 0u) ? "advance" : "walk");
+        }
+        EMBED_CALL(reddo2d_world.keyed, Reddo2dWorldCfg, .world = &s_world, .name = keys[way], .down = 0u);
+        check_that(stood(&gait), (way == 0u) ? "the feet of a fighter that runs ahead stand on the floor"
+                                             : "the feet of a fighter that walks back stand on the floor");
+    }
+}
+
 // The intro with no key. The lives of its fighters never pass the ragdolls that a world has, and most of them fall. The
-// fight begins at its end
+// foot of a fighter that runs stays where it stands. The fight begins at its end
 static void intro_checked(void)
 {
     if (house_begun() != REDDO2D_READ)
@@ -1144,6 +1272,7 @@ static void intro_checked(void)
     unsigned int most = 0u;
     unsigned int fallen = 0u;
     unsigned int fight = REDDO2D_NONE;
+    DemoGait gait = {0};
     for (unsigned int step = 0u; (step < DEMO_INTRO_STEPS) && (fight == REDDO2D_NONE); step += 1u)
     {
         (void)EMBED_CALL(reddo2d_world.stepped, Reddo2dWorldCfg, .world = &s_world);
@@ -1153,12 +1282,18 @@ static void intro_checked(void)
         {
             const unsigned int life = (s_world.kin[s_world.object[row]][stunt / 32u] >> (stunt % 32u)) & 1u;
             lives += life;
+            if (life != 0u)
+            {
+                gait_taken(&gait, row, "run");
+            }
             down += ((life != 0u) && (s_world.strength[row] == 0)) ? 1u : 0u;
         }
         most = (lives > most) ? lives : most;
         fallen = (down > fallen) ? down : fallen;
         fight = row_of("fighter.p1");
     }
+    check_that(stood(&gait), "the feet of a fighter that runs stand on the floor");
+    check_that(gait.idle == 0u, "no fighter of the intro goes across in the animation idle");
     check_that((most > 6u) && (most <= REDDO2D_RAGDOLLS), "the lives of the intro have a ragdoll each");
     check_that(fallen > 6u, "the fighters of the intro fall");
     check_that((fight != REDDO2D_NONE) && (row_of("stunt") == REDDO2D_NONE), "the intro ends in the fight");
@@ -1303,6 +1438,7 @@ int program_main(int word_count, char **words)
     leapt_checked();
     gloved_checked();
     intro_checked();
+    walk_checked();
     deep_checked();
     texts_checked();
     thrown_checked();

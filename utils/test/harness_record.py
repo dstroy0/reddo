@@ -192,7 +192,8 @@ def cmd_window_record(a):
     import harness_window as hw
     import harness_win32 as win
 
-    if not hw.windows_only():
+    if os.name != "nt":
+        print("the recorder takes its frames from the desktop of Windows")
         return 1
     program = ffmpeg()
     if not program:

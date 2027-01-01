@@ -56,11 +56,11 @@ static const DigestKey s_lights[] = {{20u, "A", 1u}, {40u, "A", 0u}, {50u, "D", 
 
 static const DigestPlay s_plays[] = {
     {"demo", "../../examples/reddo2d/demo.game", s_demo, EMBED_SIZEOF(s_demo) / EMBED_SIZEOF(s_demo[0]), 640u, 2u,
-     13438354450118063408ULL},
+     7891476395279843955ULL},
     // the whole intro with no key, to the first steps of the fight
-    {"intro", "../../examples/reddo2d/demo.game", EMBED_NULL, 0u, 1810u, 1u, 4976251926557017942ULL},
+    {"intro", "../../examples/reddo2d/demo.game", EMBED_NULL, 0u, 1810u, 1u, 12930137642315508758ULL},
     {"lights", "../../examples/reddo2d/lights.game", s_lights, EMBED_SIZEOF(s_lights) / EMBED_SIZEOF(s_lights[0]), 400u,
-     1u, 8481033332315073692ULL},
+     1u, 12097172140203278692ULL},
 };
 
 // `hash` with the digest of the world of the runner after its step
