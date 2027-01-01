@@ -14,6 +14,8 @@ has those commands.
 | [`wizard_animations`](wizard_animations) | the idle, the walk and the cast of each wizard, with a sheet and its data |
 | [`magic`](magic) | fire, ice, lightning and eleven more effects of magic, fourteen novas, each a ball that bursts, and a meteor, spikes of stone, blades of light, a wave, a wall of ice, a ward, hands of bone, chains, a storm, a stop of time, a tornado, a curse, a demon, a lotus that heals, the breath of a dragon, a trap and a jump |
 | [`magic_elements`](magic_elements) | the same kinds of magic in other elements: fire, ice, poison, holy light, the void, blood, nature and more, 76 in all |
+| [`magic_states`](magic_states) | what magic does to a person, as loops: fire, ice, poison, sleep, stone, a shield and thirteen more |
+| [`magic_blows`](magic_blows) | fourteen blows of a blade and fourteen missiles, in steel, fire, ice, blood, light and more |
 | [`beams`](beams) | eighteen beams |
 | [`familiars`](familiars) | the familiar of each wizard, and its shot |
 | [`animals`](animals) | dogs, frogs, snakes, a fox and an owl |

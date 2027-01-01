@@ -3,16 +3,22 @@
 """Write the macro of an effect of magic: magic.py <name> <out.macro>
 
 The names are those of EFFECTS below, and those of magic_elements.py, which are the same kinds in other elements. Each is a kind of its own: one falls, one is a wall, one holds, one is the weather.
+
+magic_status.py has the states of a person, and magic_attack.py has the blows and the missiles.
 """
 
 import sys
 
+import magic_attack as attack
 import magic_hold as hold
 import magic_more as more
+import magic_status as status
 import magic_strike as strike
 from macro_layers import written
+from magic_attack import MISSILES, SLASHES
 from magic_elements import ELEMENTS
 from magic_parts import SIDE
+from magic_status import STATES
 
 # each effect with its frames, and the time of a frame in milliseconds
 EFFECTS = {
@@ -24,13 +30,25 @@ EFFECTS = {
 }
 
 
-def macro(name):
+def found(name):
+    """The function of an effect, its frames, the time of a frame, the size of the picture, whether it is a loop, and its words."""
+    if name in STATES:
+        return STATES[name], 24, 70, (status.WIDE, status.HIGH), True, {}
+    if name in SLASHES:
+        kind = SLASHES[name]["kind"]
+        return attack.slash, {"cross": 20, "three": 28}.get(kind, 14), 40, (attack.SLASH, attack.SLASH), False, SLASHES[name]
+    if name in MISSILES:
+        return attack.missile, 34, 45, (attack.LONG, attack.LOW), False, MISSILES[name]
     kind, different = ELEMENTS.get(name, (name, {}))
-    draw, count, time = EFFECTS[kind]
-    out, there = ["; %s: drawn by rpx" % name, "new-sprite %d %d" % (SIDE, SIDE), "contour"], []
+    return (*EFFECTS[kind], (SIDE, SIDE), False, different)
+
+
+def macro(name):
+    draw, count, time, size, loops, different = found(name)
+    out, there = ["; %s: drawn by rpx" % name, "new-sprite %d %d" % size, "contour"], []
     for frame in range(count):
         out += (["new-empty-frame"] if frame else []) + ["frame-duration %d" % time]
-        lines = draw(frame / (count - 1), frame, **different)
+        lines = draw(frame / (count if loops else count - 1), frame, **different)
         names = [each[6:] for each in lines if each.startswith("layer ")]
         if frame and names != there:
             raise ValueError("the layers of frame %d of %s are not those of its first frame" % (frame, name))
@@ -43,6 +61,7 @@ def macro(name):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in {**EFFECTS, **ELEMENTS}:
-        sys.exit(__doc__ + "\n" + " ".join({**EFFECTS, **ELEMENTS}))
+    ALL = {**EFFECTS, **ELEMENTS, **STATES, **SLASHES, **MISSILES}
+    if len(sys.argv) != 3 or sys.argv[1] not in ALL:
+        sys.exit(__doc__ + "\n" + " ".join(ALL))
     written(sys.argv[2], macro(sys.argv[1]))
