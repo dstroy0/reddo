@@ -82,8 +82,8 @@ def without_label(name):
                                                                             and len(set(each.split()[2::2])) == 1)], COLORS)
 
 
-def mood_on(mood, x, chin):
-    """The brows, the eyes and the mouth of a mood, over the calm face."""
+def eyes_on(mood, x, chin):
+    """The brows and the eyes of a mood, over the calm face. The calm mouth goes away."""
     if mood == "calm":
         return []
     clean = painted(SKIN, [(x - 9, chin - 21), (x - 2, chin - 21), (x - 2, chin - 15), (x - 9, chin - 15)], [(x + 2, chin - 21), (x + 7, chin - 21), (x + 7, chin - 15), (x + 2, chin - 15)])
@@ -97,13 +97,19 @@ def mood_on(mood, x, chin):
             continue
         high = 2.4 if mood == "shocked" else 0.6
         clean += painted("f4ece4", ellipse(x + 5 * side, chin - 17, 2.4, high, 12)) + painted("241a1c", [(x + 5 * side - (2 if mood == "casting" else 0), chin - 17)], [(x + 5 * side - (1 if mood == "casting" else 0), chin - 17)])
+    return clean
+
+
+def mouth_on(mood, x, chin):
+    if mood == "calm":
+        return []
     if mood == "angry":
-        return clean + painted("4a1c1c", [(x - 4, chin - 5), (x + 4, chin - 5), (x + 3, chin - 3), (x - 3, chin - 3)]) + painted("f4ece4", line([(x - 3, chin - 5), (x + 3, chin - 5)]))
+        return painted("4a1c1c", [(x - 4, chin - 5), (x + 4, chin - 5), (x + 3, chin - 3), (x - 3, chin - 3)]) + painted("f4ece4", line([(x - 3, chin - 5), (x + 3, chin - 5)]))
     if mood == "shocked":
-        return clean + painted("4a1c1c", ellipse(x, chin - 4, 2.2, 2, 12))
+        return painted("4a1c1c", ellipse(x, chin - 4, 2.2, 2, 12))
     if mood == "laughing":
-        return clean + painted("4a1c1c", [(x - 5, chin - 6), (x + 5, chin - 6), (x + 3, chin - 2), (x - 3, chin - 2)]) + painted("f4ece4", line([(x - 4, chin - 6), (x + 4, chin - 6)]))
-    return clean + painted("7c3f38", line([(x - 3, chin - 4), (x + 2, chin - 5), (x + 5, chin - 7)]))
+        return painted("4a1c1c", [(x - 5, chin - 6), (x + 5, chin - 6), (x + 3, chin - 2), (x - 3, chin - 2)]) + painted("f4ece4", line([(x - 4, chin - 6), (x + 4, chin - 6)]))
+    return painted("7c3f38", line([(x - 3, chin - 4), (x + 2, chin - 5), (x + 5, chin - 7)]))
 
 
 def mood_panel(at, mood):
@@ -113,7 +119,7 @@ def mood_panel(at, mood):
     def place(x, y):
         return middle + x * 1.75, chin + y * 1.75
 
-    lines = neck(0, 0) + dressed.ruff(0, 0) + head_front(0, 0) + mood_on(mood, 0, 0)
+    lines = neck(0, 0) + dressed.ruff(0, 0) + head_front(0, 0) + eyes_on(mood, 0, 0) + mouth_on(mood, 0, 0)
     if mood != "laughing":
         lines += painted(HAIR, line([(-5, -7), (-2, -8), (2, -8), (5, -7)]), line([(-7, -9), (-5, -7)]), line([(5, -7), (7, -9)]))
     lines += painted(HAIR, [(-2.5, -2), (2.5, -2), (1.5, 1), (0, 3), (-1.5, 1)]) + painted(HAIR_LIGHT, line([(-1, -1), (-1, 1)]))

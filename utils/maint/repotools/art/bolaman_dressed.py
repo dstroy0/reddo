@@ -9,7 +9,7 @@ with lace. His boots are of soft pale hide, and he has a low hat over a scarf. T
 import math
 import sys
 
-from duelist_figure import ANKLE, EDGE, FOREARM, HEAD, HIP_HIGH, HIPS, SHOULDER_HIGH, SHOULDERS, TALL, UPPER_ARM, hand, head_front, head_side, neck
+from duelist_figure import ANKLE, EDGE, FOREARM, HEAD, HIP_HIGH, HIPS, SHOULDER_HIGH, SHOULDERS, TALL, UPPER_ARM, grip, hand, head_front, head_side, neck
 from hero_parts import LEATHER, arm, coat_front, coat_side, leg, page, tan
 from macro_layers import both_sides, curve, ellipse, layer, line, painted, ribbon, shaded, written
 
@@ -156,9 +156,9 @@ def standing(x, ground, back=False):
         out += gaucho_leg("leg", (x + side * HIPS, hip), (x + side * (HIPS + 5), ground - ANKLE), -side, 0)
     out += skin(neck(x, chin)) + coat_front(x, ground, LINEN, 4, 18, belt=None, name="shirt") + wrap(x, hip) + belt(x, hip)
     wrist = (x + right * (SHOULDERS + 12), top + 5 + UPPER_ARM + FOREARM - 6)
-    held = (wrist[0] + right * 1, wrist[1] + 12)
-    out += bolas(held, [(held[0] - 6, held[1] + CORD - 6, 5.6), (held[0] + 7, held[1] + CORD - 1, 5.6), (held[0] + right * 1, held[1] + 27, 4.6)])
-    out += skin(hand("right hand", wrist, thumb=0 if back else -right)) + shirt_arm("right arm", (x + right * (SHOULDERS + 1), top + 6), wrist, -right, over=not back)
+    held = (wrist[0] + right * 1, wrist[1] + 6.5)
+    out += bolas(held, [(held[0] - 6, held[1] + CORD - 1, 5.6), (held[0] + 7, held[1] + CORD + 4, 5.6), (held[0] + right * 1, held[1] + 32, 4.6)])
+    out += skin(grip("right hand", wrist, held, 0.0 if right < 0 else math.pi, back)) + shirt_arm("right arm", (x + right * (SHOULDERS + 1), top + 6), wrist, -right, over=not back)
     free = (x - right * (SHOULDERS + 11), top + 5 + UPPER_ARM + FOREARM - 4)
     out += skin(hand("left hand", free, thumb=0 if back else right)) + shirt_arm("left arm", (x - right * (SHOULDERS + 1), top + 6), free, right, over=not back)
     out += poncho(x, top, back)
@@ -171,9 +171,9 @@ def standing(x, ground, back=False):
 def profile(x, ground):
     top, hip, chin = ground - SHOULDER_HIGH, ground - HIP_HIGH, ground - TALL + HEAD
     far = (x - 24, top + 52)
-    held = (far[0] - 3, far[1] + 11)
-    out = bolas(held, [(held[0] - 6, held[1] + CORD - 4, 5.6), (held[0] + 6, held[1] + CORD + 1, 5.6), (held[0], held[1] + 28, 4.6)])
-    out += skin(hand("right hand", far, 1.75)) + shirt_arm("right arm", (x + 1, top + 6), far, -1)
+    held = (far[0] - 1, far[1] + 6.5)
+    out = bolas(held, [(held[0] - 7, held[1] + CORD, 5.6), (held[0] + 5, held[1] + CORD + 5, 5.6), (held[0] - 1, held[1] + 32, 4.6)])
+    out += skin(grip("right hand", far, held, math.pi, True)) + shirt_arm("right arm", (x + 1, top + 6), far, -1)
     for across in (4, 0):
         out += gaucho_leg("leg", (x + across, hip), (x + across + 1, ground - ANKLE), 1, -1)
     out += skin(neck(x + 0.5, chin)) + coat_side(x, top, hip, LINEN, 4, belt=None, name="shirt") + wrap(x, hip, True) + belt(x, hip, True) + knife(x + 6, hip - 22, 0.9)

@@ -16,10 +16,12 @@ RPX="$(ls build/cli/*/rpx build/cli/*/rpx.exe 2>/dev/null | head -1)"
 
 for name in "$@"; do
     jobs=()
-    if [ -f "$TOOL/${name}_sheet.py" ]; then
-        python -B "$TOOL/${name}_sheet.py" "$OUT/${name}_character.macro"
-        "$RPX" --macro "$OUT/${name}_character.macro" --run save-copy-as "$OUT/${name}_character.png" 2 & jobs+=($!)
+    if [ "$name" = duelist ]; then
+        python -B "$TOOL/duelist_sheet.py" "$OUT/${name}_character.macro"
+    else
+        python -B "$TOOL/warrior_sheets.py" "$name" "$OUT/${name}_character.macro"
     fi
+    "$RPX" --macro "$OUT/${name}_character.macro" --run save-copy-as "$OUT/${name}_character.png" 2 & jobs+=($!)
     python -B "$TOOL/${name}_animation.py" "$OUT/$name.macro"
     # the knight is large. His pictures have their own size, and each of his moves has a sheet of its own
     scale=2 ground=cdc7c0

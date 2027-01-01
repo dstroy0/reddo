@@ -1,0 +1,304 @@
+# reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+"""Write the macro of the character sheet of a warrior: warrior_sheets.py <name> <out.macro>
+
+The page is that of the duelist: three views, five moods, a large weapon, two small things, and seven colors. The names are those
+of SHEETS at the end of this file.
+"""
+
+import math
+import os
+import sys
+
+import bolaman_dressed as bolaman
+import crossbowman_dressed as crossbowman
+import jaguar_dressed as jaguar
+import legionary_dressed as legionary
+import longbowman_dressed as longbowman
+import paladin_dressed as paladin
+import shortbowman_dressed as shortbowman
+import viking_dressed as viking
+import void_knight_dressed as void_knight
+from duelist_figure import EDGE, HAIR, SKIN, SKIN_DARK, SKIN_LIGHT, blade, head_front, neck
+from duelist_sheet import COLORS, GROUND, INK_NEW, PANEL, SMALL, eyes_on, mouth_on, prefixed
+from hemomancer_sheet import INK, OLD, SHEETS as WIZARDS, dots, glyphs, rows, strokes_of, text_lines
+from hero_parts import BRASS, IRON, LEATHER, arrow, bow
+from macro_layers import curve, ellipse, layer, layers_of, line, moved, painted, recolored, ribbon, shaded, written
+from viking_animation import drawn_sword
+
+DARK_PANEL = "1a211f"
+UP = -math.pi / 2
+
+
+def drawn_letter(*picture):
+    """A letter from a picture with one text for each row."""
+    return {(x, y) for y, row in enumerate(picture) for x, dot in enumerate(row) if dot == "#"}, max(map(len, picture))
+
+
+# the letters that the pages of the wizards do not have, in the same two shapes
+TALL_LETTERS = {
+    "B": drawn_letter("############...", "..####....###..", "..####....####.", "..####....####.", "..####....####.", "..####....###..", "..####...###...", "..##########...", "..####....####.",
+                      "..####.....####", "..####.....####", "..####.....####", "..####.....####", "..####....####.", "############..."),
+    "J": drawn_letter("....########", "......####..", "......####..", "......####..", "......####..", "......####..", "......####..", "......####..", "......####..", "......####..", "......####..",
+                      "###...####..", "####..####..", "###...###...", ".#######...."),
+    "K": drawn_letter("########..######.", "..####......##...", "..####.....##....", "..####....##.....", "..####...##......", "..####..###......", "..####.####......", "..##########.....", "..####..#####....",
+                      "..####..#####....", "..####...#####...", "..####....####...", "..####....#####..", "..####.....####..", "########..#######"),
+    "V": drawn_letter("########...#####", "..####.......#..", "..####.......#..", "...####.....#...", "...####.....#...", "...####.....#...", "....####...#....", "....####...#....", "....####...#....",
+                      ".....####.#.....", ".....####.#.....", ".....####.#.....", "......####......", "......####......", ".......##......."),
+}
+SMALL_LETTERS = dict(SMALL, **{
+    "U": drawn_letter("###.###", ".##..#.", ".##..#.", ".##..#.", ".##..#.", "..###.."), "V": drawn_letter("###.###", ".##..#.", ".##..#.", "..##.#.", "..###..", "...#..."),
+    "W": drawn_letter("##.#.##", "##.#..#", "##.#..#", "##.#..#", ".#####.", ".##.#.."), "X": drawn_letter("###.##", ".##.#.", "..##..", "..##..", ".#.##.", "##.###"),
+    "Y": drawn_letter("###.##", ".##.#.", "..###.", "..##..", "..##..", ".####."), "Q": drawn_letter(".###..", "##.##.", "##.##.", "##.##.", ".###..", "...###"),
+})
+
+
+def label(word, middle, top):
+    _, wide = text_lines(word, SMALL_LETTERS, 0, 0, 1)
+    return ["new-layer label"] + painted(INK_NEW) + text_lines(word, SMALL_LETTERS, middle - wide // 2, top, 1)[0]
+
+
+def title(words, color):
+    """The title, in the letters of the titles of the wizards, with a line of the color of the warrior below it."""
+    letters = dict(TALL_LETTERS)
+    for page, word in (("7_stormcaller_sheet", "THESTORMCALLER"), ("9_hedge_wizard_sheet", "THEHEDGEWIZARD"), ("5_necromancer_sheet", "THENECROMANCER"), ("2_pyromancer_sheet", "THEPYROMANCER"),
+                       ("3_druid_sheet", "THEDRUID")):
+        lines = dict(layers_of(os.path.join(WIZARDS, page + ".macro")))["title"]
+        first = next(at for at, each in enumerate(lines) if each.startswith("use-tool"))
+        pixels = dots(strokes_of(lines, [each.split()[1] for each in lines[:first] if each.startswith("foreground-color")][-1]))
+        found = glyphs(pixels, min(y for _, y in pixels))
+        if len(found) != len(word):
+            raise ValueError("the title of %s shows %d letters" % (page, len(found)))
+        for letter, glyph in zip(word, found):
+            letters.setdefault(letter, glyph)
+    old = dict(OLD)["title"]
+    bar, left, top = rows(strokes_of(old, "34244e")), 20, min(y for _, y in dots(strokes_of(old, INK)))
+    new, wide = text_lines(words, letters, left, top, 2)
+    return ["new-layer title"] + painted(INK_NEW) + new + painted(color, [(left, min(bar)), (left + wide, min(bar)), (left + wide, max(bar)), (left, max(bar))])
+
+
+def box(name, left, top, right, bottom, color):
+    """A panel with its frame. What comes after it shows only in the panel, up to the next deselect-all."""
+    return (["new-layer " + name] + painted(INK_NEW, [(left, top), (right, top), (right, bottom), (left, bottom)])
+            + painted(color, [(left + 2, top + 2), (right - 2, top + 2), (right - 2, bottom - 2), (left + 2, bottom - 2)]) + ["select-box %d %d %d %d" % (left + 2, top + 2, right - left - 3, bottom - top - 3)])
+
+
+def fitted(lines, left, top, right, bottom, most=1.7):
+    """The lines of a thing at the largest size that goes into a box, in the middle of the box."""
+    places = []
+    for each in lines:
+        if each.startswith("use-tool"):
+            numbers = [float(word) for word in each.split()[1:]]
+            places += zip(numbers[::2], numbers[1::2])
+    low_x, high_x, low_y, high_y = (pick(place[at] for place in places) for at in (0, 1) for pick in (min, max))
+    size = min(most, (right - left) / (high_x - low_x), (bottom - top) / (high_y - low_y))
+    return moved(lines, lambda x, y: ((left + right) / 2 + size * (x - (low_x + high_x) / 2), (top + bottom) / 2 + size * (y - (low_y + high_y) / 2)))
+
+
+def things(large, first, second):
+    """The large weapon and the two small things. Each is its name and its lines, or its name and the three tones of a cloth."""
+    out = []
+    for (word, thing), (left, top, right, bottom) in zip((large, first, second), ((542, 300, 641, 479), (648, 300, 749, 381), (648, 398, 749, 479))):
+        name = "panel " + word.lower()
+        if isinstance(thing, tuple):
+            dark, middle, bright = thing
+            out += box(name, left, top, right, bottom, middle) + painted(bright, [(left, top), (left + 24, top), (left + 18, bottom), (left, bottom)], [(left + 28, top), (left + 31, top), (left + 25, bottom), (left + 22, bottom)])
+            out += painted(dark, *[[(left + x, top), (left + x + wide, top), (left + x + wide - 7, bottom), (left + x - 7, bottom)] for x, wide in ((25, 3), (44, 5), (63, 4), (76, 4), (88, 20))])
+        else:
+            out += box(name, left, top, right, bottom, DARK_PANEL) + prefixed(fitted(thing, left + 9, top + 9, right - 9, bottom - 9), "thing")
+        out += ["deselect-all"] + label(word, (left + right) // 2, bottom + 6)
+    return out
+
+
+def swatches(tones):
+    out = ["new-layer colors"]
+    for at, (word, *three) in enumerate(tones):
+        left = 18 + 74 * at
+        out += painted(INK_NEW, [(left, 432), (left + 69, 432), (left + 69, 475), (left, 475)])
+        for place, tone in enumerate(three):
+            start = left + 2 + 22 * place
+            out += painted(tone, [(start, 434), (start + 21, 434), (start + 21, 473), (start, 473)])
+        out += label(word, left + 35, 483)
+    return out
+
+
+def moods(words, head, cloth, size, chin=382):
+    """The five panels of his head. `head` gives the lines of a mood, with the chin at (0, 0)."""
+    out = []
+    for at, (mood, word) in enumerate(zip(("calm", "angry", "shocked", "laughing", "casting"), words)):
+        left = 18 + 104 * at
+        middle = left + 50
+        out += box("panel " + word.lower(), left, 300, left + 99, 407, PANEL)
+        out += painted(cloth, curve([(middle - 48, 410), (middle - 40, 399), (middle - 24, 391), (middle, 388), (middle + 24, 391), (middle + 40, 399), (middle + 48, 410)], 4))
+        out += prefixed(moved(head(mood), lambda x, y: (middle + size * x, chin + size * y)), word.lower()) + ["deselect-all"] + label(word, middle, 413)
+    return out
+
+
+# the heads. Each has the face of its mood, and what the warrior has on his head
+def legionary_head(mood):
+    return neck(0, 0) + legionary.scarf(0, 0) + head_front(0, 0) + eyes_on(mood, 0, 0) + mouth_on(mood, 0, 0) + legionary.helmet_front(0, 0)
+
+
+def viking_head(mood):
+    # the beard goes up to the guard of the helmet. The mouth is in the beard, and it is thus nearer to us than the beard
+    cheeks = ["new-layer cheeks"] + painted(viking.BEARD, [(-9.5, -14), (4, -14), (4, -8.4), (-9.5, -7)]) + painted(viking.BEARD_DARK, [(4, -14), (9.5, -14), (9.5, -7), (4, -8.4)])
+    return viking.fair(head_front(0, 0) + eyes_on(mood, 0, 0)) + viking.beard_front(0, 0) + cheeks + mouth_on(mood, 0, 1) + viking.helmet_front(0, 0)
+
+
+def longbowman_head(mood):
+    return neck(0, 0) + head_front(0, 0) + eyes_on(mood, 0, 0) + mouth_on(mood, 0, 0) + longbowman.hood(0, 0) + longbowman.helmet(0, 0)
+
+
+def crossbowman_head(mood):
+    return head_front(0, 0) + eyes_on(mood, 0, 0) + mouth_on(mood, 0, 0) + crossbowman.coif(0, 0) + crossbowman.kettle(0, -2 if mood == "shocked" else 0)
+
+
+def shortbowman_head(mood):
+    return shortbowman.skin(neck(0, 0) + head_front(0, 0) + eyes_on(mood, 0, 0)) + shortbowman.moustache(0, 0) + mouth_on(mood, 0, 0) + shortbowman.hat(0, -3 if mood == "shocked" else 0)
+
+
+def bolaman_head(mood):
+    return bolaman.skin(neck(0, 0) + head_front(0, 0) + eyes_on(mood, 0, 0)) + bolaman.beard(0, 0) + mouth_on(mood, 0, 0) + bolaman.hat(0, -3 if mood == "shocked" else 0)
+
+
+def jaguar_head(mood):
+    return jaguar.skin(neck(0, 0) + head_front(0, 0) + eyes_on(mood, 0, 0)) + jaguar.paint(0, 0) + mouth_on(mood, 0, 0) + jaguar.jaguar_front(0, 0)
+
+
+def paladin_head(mood):
+    """His helmet hides his face. The light in the openings for the eyes shows the mood, and he lowers his head to pray."""
+    low = 4 if mood == "casting" else 0
+    out = paladin.helmet(0, low) + ["new-layer eyes"]
+    for side in (-1, 1):
+        def at(*places):
+            return [(side * x, y + low) for x, y in places]
+
+        out += painted(paladin.GOLD, at((1.5, -22), (12.5, -22), (12.5, -14), (1.5, -14)))
+        opening, light = {
+            "calm": (at((2, -19.4), (11, -19.8), (11, -15.8), (2, -16.2)), at((4, -18.4), (9, -18.6), (9, -17.2), (4, -17.0))),
+            "angry": (at((2, -17.6), (11.4, -22), (11, -15.4), (2, -15)), at((3.4, -16.8), (10, -19.8), (9.6, -16.6), (3.4, -16))),
+            "shocked": (ellipse(side * 6.6, -18 + low, 4.9, 4.4, 16), ellipse(side * 6.6, -18 + low, 2.7, 2.6, 12)),
+            "laughing": (at((2, -16), (4, -20), (9, -20), (11.4, -16), (9, -17.4), (4.4, -17.4)), at((4, -17.9), (5, -19.2), (8.4, -19.2), (9.6, -17.9))),
+            "casting": (at((2, -17.6), (11, -17.4), (11, -16.2), (2, -16.4)), None),
+        }[mood]
+        out += painted("14161e", opening) + (painted(paladin.LIGHT if mood in ("angry", "shocked") else paladin.LIGHT_WARM, light) if light else [])
+    return out
+
+
+def void_knight_head(mood):
+    """His helmet hides his face. The light of the void in the openings for the eyes shows the mood."""
+    out = void_knight.helmet_front(0, 0) + ["new-layer eyes"]
+    for side in (-1, 1):
+        def at(*places):
+            return [(side * x, y) for x, y in places]
+
+        opening, light, core = {
+            "calm": (at((2, -17), (14, -22), (13, -16), (3.5, -13)), at((4, -15.6), (11.5, -18.6), (10.6, -16.4), (4.6, -14.6)), at((5.5, -15.8), (9, -17.2))),
+            "angry": (at((1.5, -15), (15, -26), (14, -15), (3.5, -11)), at((3, -14), (13.4, -22.6), (12, -15.4), (4.4, -12.4)), at((5, -14), (11.4, -19.6))),
+            "shocked": (ellipse(side * 8, -18, 6.6, 6.2, 18), ellipse(side * 8, -18, 4.0, 3.8, 14), at((7, -18.6), (9, -18.6))),
+            "laughing": (at((2, -14), (4.6, -21), (11, -22.4), (14.6, -16), (11, -18), (5, -16.6)), at((4, -16.2), (5.6, -19.6), (10.6, -20.6), (12.6, -17.6), (10.4, -18.9), (6, -17.8)), at((6, -18.9), (10, -19.8))),
+            "casting": (at((1.5, -16), (15, -24), (14, -13), (3.5, -10)), at((2.6, -15.4), (14, -22.4), (13, -13.8), (4, -11)), at((5, -15), (9, -17.6), (12, -19), (11, -15.4), (6, -13.4))),
+        }[mood]
+        out += painted(void_knight.PLATE_DARK, at((1, -19), (16, -27), (16, -12), (3, -9))) + painted(void_knight.VOID, opening) + painted(void_knight.VOID_LIGHT, light)
+        out += painted(void_knight.VOID_WHITE, core if len(core) > 2 else line(core))
+    if mood in ("angry", "casting"):
+        out += void_knight.light_round("light of the mood", [ellipse(-9, -17, 15, 11, 18), ellipse(9, -17, 15, 11, 18)], void_knight.VOID_MID, 110 if mood == "casting" else 70)
+    return out
+
+
+def sun_sign():
+    return layer("sun", paladin.sun(0, 0, 16))
+
+
+def long_bow():
+    stave, string, _ = bow((0, 0), 0.0, 0.0, longbowman.LIMB, longbowman.YEW)
+    return stave + string
+
+
+def short_bow():
+    stave, string, _ = bow((0, 0), 0.0, 0.0, shortbowman.LIMB, shortbowman.HORN, 0.95, 2.7)
+    return stave + string
+
+
+def hung_bolas():
+    return bolaman.bolas((0, 0), [(-13, bolaman.CORD - 4, 5.6), (13, bolaman.CORD - 1, 5.6), (1, 34, 4.6)])
+
+
+def atlatl_and_dart():
+    """The dart is above the thrower, and the hook of the thrower thus shows."""
+    return jaguar.atlatl((0, 0), 0.35)[0] + jaguar.dart((62, 2), math.pi + 0.35, 0.46 * jaguar.DART)
+
+
+SKINS = ("SKIN", SKIN_DARK, SKIN, SKIN_LIGHT)
+# Each warrior has his title with its color, and the functions of his front, his side and his back. The back is None where the front
+# draws it too. Then come his head, its size, and the color of his shoulders. The last parts are the word for the fifth mood, the three
+# things, and the seven colors
+SHEETS = {
+    "legionary": ("THE LEGIONARY", legionary.RED, legionary.standing, legionary.profile, None, legionary_head, 1.6, legionary.RED, "MARCHING",
+                  (("PILUM", lambda: legionary.pilum(0, 0, UP, 0.4)), ("GLADIUS", lambda: blade("gladius", (0, 0), math.pi + 0.45, legionary.GLADIUS, False)), ("SCUTUM", lambda: legionary.scutum_face(0, 0))),
+                  (("CLOTH", legionary.RED_DARK, legionary.RED, legionary.RED_LIGHT), ("IRON", legionary.IRON_DARK, legionary.IRON, legionary.IRON_LIGHT), ("BRASS", legionary.BRASS_DARK, legionary.BRASS, legionary.BRASS_LIGHT),
+                   ("LEATHER", legionary.LEATHER_DARK, legionary.LEATHER, legionary.LEATHER_LIGHT), ("WOOD", legionary.WOOD_DARK, legionary.WOOD, legionary.WOOD_LIGHT), SKINS, ("PAINT", legionary.RED_DARK, legionary.RED, legionary.BRASS_LIGHT))),
+    "viking": ("THE DANE", viking.BLUE, viking.standing, viking.profile, None, viking_head, 1.6, viking.MAIL, "RAIDING",
+               (("AXE", lambda: viking.axe((0, 0), UP, -1)), ("SWORD", lambda: drawn_sword((0, 0), math.pi + 0.45)), ("SHIELD", lambda: viking.shield_face(0, 0))),
+               (("CLOTH", viking.BLUE_DARK, viking.BLUE, viking.BLUE_LIGHT), ("MAIL", viking.MAIL_DARK, viking.MAIL, viking.MAIL_LIGHT), ("BEARD", viking.BEARD_DARK, viking.BEARD, viking.BEARD_LIGHT),
+                ("HOSE", viking.CLOTH_DARK, viking.CLOTH, viking.CLOTH_LIGHT), ("LINEN", "8c7f66", viking.CREAM_DARK, viking.CREAM), ("SKIN", "a8735c", "e0ae90", "f8d6c0"), ("LEATHER", legionary.LEATHER_DARK, legionary.LEATHER, legionary.LEATHER_LIGHT))),
+    "paladin": ("THE PALADIN", paladin.GOLD, paladin.standing, paladin.profile, None, paladin_head, 1.6, paladin.STEEL, "PRAYING",
+                (("HAMMER", lambda: paladin.hammer((0, 0), UP)), ("SUN", sun_sign), ("CAPE", (paladin.BLUE_DARK, paladin.BLUE, paladin.BLUE_LIGHT))),
+                (("STEEL", paladin.STEEL_DARK, paladin.STEEL, paladin.STEEL_LIGHT), ("GOLD", paladin.GOLD_DARK, paladin.GOLD, paladin.GOLD_LIGHT), ("TABARD", paladin.WHITE_DARK, paladin.WHITE, paladin.WHITE_LIGHT),
+                 ("CAPE", paladin.BLUE_DARK, paladin.BLUE, paladin.BLUE_LIGHT), ("WOOD", paladin.WOOD_DARK, paladin.WOOD, paladin.WOOD_LIGHT), ("LIGHT", paladin.GOLD, paladin.LIGHT_WARM, paladin.LIGHT), ("SHINE", paladin.STEEL_DEEP, paladin.STEEL_DARK, paladin.STEEL_SHINE))),
+    "void_knight": ("THE VOID KNIGHT", void_knight.VOID_MID, void_knight.front, void_knight.profile, void_knight.rear, void_knight_head, 1.35, void_knight.PLATE, "HUNTING",
+                    (("SWORD", lambda: void_knight.void_sword((0, 0), UP)), ("SKULL", lambda: void_knight.skull(0, 0, 2.2)), ("CAPE", (void_knight.CLOTH_DEEP, void_knight.CLOTH, void_knight.CLOTH_LIGHT))),
+                    (("PLATE", void_knight.PLATE_DARK, void_knight.PLATE, void_knight.PLATE_LIGHT), ("SHINE", void_knight.PLATE, void_knight.PLATE_LIGHT, void_knight.PLATE_SHINE), ("VOID", void_knight.VOID, void_knight.VOID_DARK, void_knight.VOID_MID),
+                     ("GLOW", void_knight.VOID_MID, void_knight.VOID_LIGHT, void_knight.VOID_WHITE), ("BONE", void_knight.BONE_DARK, void_knight.BONE, void_knight.BONE_LIGHT), ("CAPE", void_knight.CLOTH_DEEP, void_knight.CLOTH, void_knight.CLOTH_LIGHT),
+                     ("GRIP", "1c0f12", "3a1c20", "5c2f30"))),
+    "longbowman": ("THE LONGBOWMAN", longbowman.RED[1], longbowman.standing, longbowman.profile, None, longbowman_head, 1.6, longbowman.LINEN[1], "AIMING",
+                   (("LONGBOW", long_bow), ("ARROW", lambda: arrow((0, 0), math.pi + 0.45, 0.62 * longbowman.ARROW, wide=1.4)), ("BUCKLER", lambda: longbowman.buckler(0, 0))),
+                   (("LINEN",) + longbowman.LINEN, ("HOOD",) + longbowman.RED, ("HOSE",) + longbowman.HOSE, ("YEW",) + longbowman.YEW, ("STEEL",) + tuple(IRON), ("LEATHER",) + tuple(LEATHER), SKINS)),
+    "crossbowman": ("THE CROSSBOWMAN", crossbowman.GOLD[1], crossbowman.standing, crossbowman.profile, None, crossbowman_head, 1.6, crossbowman.BLUE[1], "AIMING",
+                    (("CROSSBOW", lambda: crossbowman.crossbow_down(0, 0)), ("WINDLASS", lambda: crossbowman.windlass(0, 0)), ("PAVISE", lambda: crossbowman.pavise(0, 0))),
+                    (("CLOTH",) + crossbowman.BLUE, ("MAIL",) + crossbowman.MAIL, ("GOLD",) + crossbowman.GOLD, ("HOSE",) + crossbowman.HOSE, ("WOOD",) + crossbowman.WOOD, ("LEATHER",) + tuple(LEATHER), SKINS)),
+    "shortbowman": ("THE SHORTBOWMAN", shortbowman.SASH[1], shortbowman.standing, shortbowman.profile, None, shortbowman_head, 1.6, shortbowman.TEAL[1], "AIMING",
+                    (("BOW", short_bow), ("ARROW", lambda: arrow((0, 0), math.pi + 0.45, 0.72 * shortbowman.ARROW, shortbowman.FEATHER, wide=1.4)), ("QUIVER", lambda: shortbowman.quiver(0, 0))),
+                    (("COAT",) + shortbowman.TEAL, ("GOLD",) + shortbowman.GOLD, ("SASH",) + shortbowman.SASH, ("FUR",) + shortbowman.FUR, ("HORN",) + shortbowman.HORN, ("LEATHER",) + tuple(LEATHER), ("SKIN",) + shortbowman.SKIN[:3])),
+    "bolaman": ("THE BOLAMAN", bolaman.RED[1], bolaman.standing, bolaman.profile, None, bolaman_head, 1.6, bolaman.RED[1], "THROWING",
+                (("BOLAS", hung_bolas), ("KNIFE", lambda: bolaman.facon((0, 0), math.pi + 0.45)), ("PONCHO", lambda: bolaman.poncho(0, 0))),
+                (("PONCHO",) + bolaman.RED, ("SHIRT",) + bolaman.LINEN, ("WRAP",) + bolaman.DARK, ("BOOTS",) + bolaman.HIDE, ("SILVER",) + bolaman.SILVER, ("LEATHER",) + tuple(LEATHER), ("SKIN",) + bolaman.SKIN[:3])),
+    "jaguar": ("THE JAGUAR WARRIOR", jaguar.PELT[1], jaguar.standing, jaguar.profile, None, jaguar_head, 1.45, jaguar.PELT[1], "HUNTING",
+               (("CLUB", lambda: jaguar.macuahuitl((0, 0), UP)), ("ATLATL", atlatl_and_dart), ("SHIELD", lambda: jaguar.chimalli(0, 0))),
+               (("PELT",) + jaguar.PELT, ("OBSIDIAN",) + jaguar.GLASS, ("BONE",) + jaguar.BONE, ("WOOD",) + jaguar.WOOD, ("GREEN",) + jaguar.GREEN, ("BLUE",) + jaguar.BLUE, ("SKIN",) + jaguar.SKIN[:3])),
+}
+# the knight is larger than the page. His views have another size and other places, and room for the sword
+KNIGHT, KNIGHT_PLACES = 0.585, (262, 446, 660)
+# these two are as high as the title, and their views are a little smaller
+SMALLER = {"legionary": 0.965, "jaguar": 0.895}
+
+
+def views(name, front, side, back):
+    page = dict(OLD)
+    if back is None:
+        size = SMALLER.get(name, 1.0)
+        out = ["new-layer heights"] + moved(recolored(page["heights"], COLORS), lambda x, y: (x, GROUND + size * (y - GROUND))) + ["new-layer ground"] + recolored(page["ground"], COLORS)
+        for place, word, lines in ((140, "front", front(0, 0)), (384, "side", side(0, 0)), (628, "back", front(0, 0, True))):
+            out += prefixed(moved(lines, lambda x, y: (place + size * x, GROUND + size * y)), word)
+        return out
+    out = ["new-layer heights"] + recolored(page["heights"], COLORS) + ["new-layer ground"]
+    for place, word, wide in zip(KNIGHT_PLACES, ("FRONT", "SIDE", "BACK"), (74, 58, 74)):
+        out += painted("a0977f", ellipse(place, GROUND + 1, wide, 7, 30)) + label(word, place, 286)
+    for place, word, drawn in zip(KNIGHT_PLACES, ("front", "side", "back"), (front, side, back)):
+        out += prefixed(moved(drawn(0, 0), lambda x, y: (place + KNIGHT * x, GROUND + KNIGHT * y)), word)
+    return out
+
+
+def sheet(name):
+    words, color, front, side, back, head, size, cloth, fifth, three, tones = SHEETS[name]
+    page = dict(OLD)
+    out = ["; %s: drawn by rpx" % name] + [each for each in page[""] if not each.startswith(";")]
+    out += ["new-layer paper"] + recolored(page["paper"], COLORS) + title(words, color) + views(name, front, side, back)
+    out += moods(("CALM", "ANGRY", "SHOCKED", "LAUGHING", fifth), head, cloth, size)
+    return out + things(*[(word, thing() if callable(thing) else thing) for word, thing in three]) + swatches(tones)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or sys.argv[1] not in SHEETS:
+        sys.exit(__doc__ + "\n" + " ".join(SHEETS))
+    written(sys.argv[2], sheet(sys.argv[1]))
