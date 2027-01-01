@@ -112,10 +112,19 @@ static embed_u32 peak(embed_u32 from, embed_u32 end, embed_u32 side)
     return most;
 }
 
+// a play that found no cell, which no play of this check can be
+static void check_whole(embed_u32 answer)
+{
+    if (answer != MIX_READY)
+    {
+        check_that(0, "a play has a cell for its work");
+    }
+}
+
 // the largest sample of the mix as it is now, on both sides
 static embed_u32 played_peak(void)
 {
-    mix_played(&s_mix, s_out, FRAMES);
+    check_whole(mix_played(&s_mix, s_out, FRAMES));
     const embed_u32 left = peak(0u, FRAMES, 0u);
     const embed_u32 right = peak(0u, FRAMES, 1u);
     return (left > right) ? left : right;
@@ -364,7 +373,7 @@ static void random_checked(void)
     {
         random_mix(at + 100u);
         threads = (mix_ready(&s_mix) == MIX_READY) && threads;
-        mix_played(&s_mix, s_again, FRAMES);
+        check_whole(mix_played(&s_mix, s_again, FRAMES));
         random_mix(at + 100u);
         s_mix.workers = 4u;
         embed_u32 most = 0u;
@@ -380,7 +389,7 @@ static void random_checked(void)
         {
             const embed_u32 wanted = (random_next(&s_random) % 1500u) + 1u;
             const embed_u32 run = (wanted < (FRAMES - done)) ? wanted : (FRAMES - done);
-            mix_played(&s_mix, s_out + (done * MIX_SIDES), run);
+            check_whole(mix_played(&s_mix, s_out + (done * MIX_SIDES), run));
             done += run;
         }
         for (embed_u32 one = 0u; one < (FRAMES * MIX_SIDES); one += 1u)

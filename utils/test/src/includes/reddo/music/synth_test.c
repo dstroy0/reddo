@@ -201,11 +201,31 @@ static void sounds_made(void)
     text_file("pair.sfz", "<global> pitch_keycenter=60 loop_mode=loop_continuous loop_start=100 loop_end=1299\n"
                           "<region> sample=tone.flac pan=-100\n<region> sample=tone.flac tune=1200 pan=100\n");
     text_file("absent.sfz", "<region> sample=none.flac\n");
-    text_file("set.txt", "sounds 1\ntone 1 0 plain.sfz\ntone 2 0 loop.sfz\ntone 3 0 shot.sfz\ntone 4 0 flat.sfz\n"
-                         "tone 5 0 absent.sfz\ntone 6 0 falls.sfz\ntone 7 0 fades.sfz\ntone 8 0 pair.sfz\n");
+    text_file("turns.sfz", "<global> pitch_keycenter=60 seq_length=2\n<region> sample=tone.flac seq_position=1\n"
+                           "<region> sample=rise.flac seq_position=2\n");
+    text_file("set.txt",
+              "sounds 1\ntone 1 0 plain.sfz\ntone 2 0 loop.sfz\ntone 3 0 shot.sfz\ntone 4 0 flat.sfz\n"
+              "tone 5 0 absent.sfz\ntone 6 0 falls.sfz\ntone 7 0 fades.sfz\ntone 8 0 pair.sfz\ntone 9 0 turns.sfz\n");
     char path[PATH_MAX_LEN];
     embed_u32 line = 0u;
     check_that(tones_read(&s_set, file_path("set.txt", path), s_refused, &line) == TONES_READ, "the set reads");
+}
+
+// The module begins a song with the first of the zones that take turns. Another song with the same set left no turn
+static void turns_checked(void)
+{
+    int right = 1;
+    for (embed_u32 song = 0u; song < 3u; song += 1u)
+    {
+        begun(8u);
+        note(60u, 127u);
+        synth_played(&s_synth, s_out, 64u);
+        for (embed_u32 at = 0u; at < 64u; at += 1u)
+        {
+            right = right && (s_out[at * 2u] == middled(sound_at(at, 0u)));
+        }
+    }
+    check_that(right, "each song begins with the first of the zones that take turns");
 }
 
 static void pitch_checked(void)
@@ -780,6 +800,7 @@ int program_main(int word_count, char **words)
     tables_checked();
     sounds_made();
     pitch_checked();
+    turns_checked();
     levels_checked();
     loops_checked();
     moves_checked();

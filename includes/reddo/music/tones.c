@@ -12,6 +12,7 @@
 #include "../audio/flac_read.h"
 #include "../reddo2d/game_files.h"
 #include "../reddo2d/statement.h"
+#include "base/job_ring/job_ring.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "memoria_operor/memoria_operor.h"
 #include "music_rules.h"
@@ -90,6 +91,15 @@ typedef struct
     StatementWord key;
     StatementWord value;
 } SfzRead;
+
+// a recording that a voice needs: its file and its place there
+typedef struct
+{
+    ToneFile *file;
+    embed_u32 sample;
+} SampleAsked;
+
+static JobRing s_jobs = JOB_RING_INIT(s_jobs);
 
 static const char *word_of(embed_u32 table, embed_u32 code)
 {
@@ -690,19 +700,18 @@ static const ToneZone *layer_found(const ToneFile *file, embed_u32 key, embed_u3
     return EMBED_NULL;
 }
 
-embed_u32 tones_layers(const ToneSet *set, embed_u32 file, embed_u32 key, embed_u32 velocity)
+embed_u32 tones_layers(const ToneSet *set, embed_u32 file, embed_u32 key, embed_u32 velocity, embed_u32 turn)
 {
-    const ToneFile *const from = set->files[file];
-    return (layer_found(from, key, velocity, from->turn[key], 1u) != EMBED_NULL) ? 2u : 1u;
+    return (layer_found(set->files[file], key, velocity, turn, 1u) != EMBED_NULL) ? 2u : 1u;
 }
 
-const ToneZone *tones_zone(ToneSet *set, embed_u32 file, embed_u32 key, embed_u32 velocity, embed_u32 layer)
+const ToneZone *tones_zone(const ToneSet *set, embed_u32 file, embed_u32 key, embed_u32 velocity, embed_u32 layer,
+                           embed_u32 *turn)
 {
-    ToneFile *const from = set->files[file];
     // the first layer takes the turn, and the second one has the same turn
-    const embed_u32 turn = from->turn[key] - ((layer != 0u) ? 1u : 0u);
-    const ToneZone *const zone = layer_found(from, key, velocity, turn, layer);
-    from->turn[key] += ((layer == 0u) && (zone != EMBED_NULL)) ? 1u : 0u;
+    const embed_u32 now = *turn - ((layer != 0u) ? 1u : 0u);
+    const ToneZone *const zone = layer_found(set->files[file], key, velocity, now, layer);
+    *turn += ((layer == 0u) && (zone != EMBED_NULL)) ? 1u : 0u;
     return zone;
 }
 
@@ -803,14 +812,31 @@ static void loops_given(const ToneFile *file, embed_u32 sample)
     }
 }
 
+static int sample_tried(const ToneSample *sample)
+{
+    return EMBED_CALL(embed_atomic_word_table.load, EmbedAtomicWordLoadCfg, .word = &sample->tried) != 0u;
+}
+
+// the recording of a SampleAsked read, where no thread read it before
+static void sample_filled(void *context)
+{
+    const SampleAsked *const asked = (const SampleAsked *)context;
+    ToneSample *const sample = &asked->file->samples[asked->sample];
+    if (!sample_tried(sample))
+    {
+        sample->answer = sample_read(asked->file, sample);
+        loops_given(asked->file, asked->sample);
+        EMBED_CALL(embed_atomic_word_table.store, EmbedAtomicWordStoreCfg, .word = &sample->tried, .value = 1u);
+    }
+}
+
 const ToneSample *tones_sample(ToneSet *set, embed_u32 file, const ToneZone *zone)
 {
     ToneSample *const sample = &set->files[file]->samples[zone->sample];
-    if (sample->tried == 0u)
+    if (!sample_tried(sample))
     {
-        sample->answer = sample_read(set->files[file], sample);
-        loops_given(set->files[file], zone->sample);
-        sample->tried = 1u;
+        SampleAsked asked = {set->files[file], zone->sample};
+        job_ring_run(&s_jobs, sample_filled, &asked);
     }
     return (sample->answer == TONES_READ) ? sample : EMBED_NULL;
 }

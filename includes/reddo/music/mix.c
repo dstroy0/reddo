@@ -24,25 +24,19 @@
 // the places of the ring of the jobs, as a shift
 #define JOBS_SHIFT 6u
 
-// the channels of one rank: the place in the order of the next one that a thread takes, and the end of them
+// a channel as a job of the ring, with its ticket there. `whole` is 0 where the work found no cell
 typedef struct
 {
     Mix *mix;
-    embed_atomic_u32 next;
-    embed_u32 end;
-} MixRank;
-
-// the share of a worker in a rank
-typedef struct
-{
-    MixRank *rank;
+    embed_u32 channel;
     embed_u32 ticket;
+    int whole;
 } MixJob;
 
-static int rank_job(void *job);
+static int channel_job(void *job);
 
 static EmbedTicketRingSlot s_slots[1u << JOBS_SHIFT];
-static JobWorkers s_workers = JOB_WORKERS_INIT(rank_job, s_slots, JOBS_SHIFT);
+static JobWorkers s_workers = JOB_WORKERS_INIT(channel_job, s_slots, JOBS_SHIFT);
 
 // the gain of the level `level`
 static embed_i64 gain_of(embed_i32 level)
@@ -334,13 +328,20 @@ static int feed_added(Mix *mix, embed_u32 feed, embed_i64 sum[MIX_SIDES][MIX_BLO
     return 1;
 }
 
-// the next frames of `channel`, from its feeds through its work into its lines
-static void channel_played(Mix *mix, embed_u32 channel)
+// The next frames of `channel`, from its feeds through its work into its lines. The sums are in a cell of the temporary
+// tier, where each thread has its own region. The answer is 0 where it has no cell
+static int channel_played(Mix *mix, embed_u32 channel)
 {
     const MixChannel *const at = &mix->channel[channel];
     MixState *const state = &mix->state[channel];
-    embed_i64 sum[MIX_SIDES][MIX_BLOCK];
-    EMBED_CALL(memor.set, MemoriaCfg, .dst = sum, .val = 0, .bytes = EMBED_SIZEOF(sum));
+    const embed_word bytes = (embed_word)MIX_SIDES * MIX_BLOCK * EMBED_SIZEOF(embed_i64);
+    embed_i64(*const sum)[MIX_BLOCK] =
+        (embed_i64(*)[MIX_BLOCK])g_platform_guard->temporary_buf_alloc(bytes, g_game_owner);
+    if (sum == EMBED_NULL)
+    {
+        return 0;
+    }
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = sum, .val = 0, .bytes = bytes);
     int sounds = 0;
     for (embed_u32 one = 0u; one < state->feed_count; one += 1u)
     {
@@ -370,51 +371,51 @@ static void channel_played(Mix *mix, embed_u32 channel)
             }
         }
     }
-}
-
-// channels of `rank` up to its end. A thread with a short channel thus takes the next one
-static void rank_shared(MixRank *rank)
-{
-    for (;;)
-    {
-        const embed_u32 at = EMBED_ATOMIC_ADD_32(&rank->next, 1u);
-        if (at >= rank->end)
-        {
-            return;
-        }
-        channel_played(rank->mix, rank->mix->order[at]);
-    }
-}
-
-static int rank_job(void *job)
-{
-    rank_shared(((const MixJob *)job)->rank);
+    g_platform_guard->buf_release(sum, g_game_owner);
     return 1;
 }
 
-// the channels from the place `from` of the order up to `end`, which have one rank, on `threads` threads
-static void rank_played(Mix *mix, embed_u32 from, embed_u32 end, embed_u32 threads)
+static int channel_job(void *job)
 {
-    MixRank rank = {.mix = mix, .next = {from}, .end = end};
-    // the caller has no job, as it takes channels itself
-    MixJob jobs[JOB_WORKERS_MOST];
-    const embed_u32 most = (threads < (end - from)) ? threads : (end - from);
-    for (embed_u32 at = 1u; at < most; at += 1u)
+    MixJob *const one = (MixJob *)job;
+    one->whole = channel_played(one->mix, one->channel);
+    return 1;
+}
+
+// The channels from the place `from` of the order up to `end`, which have one rank. Each of them is a job of the ring,
+// or it plays on the thread of the call where `workers` is 0
+static int rank_played(Mix *mix, embed_u32 from, embed_u32 end, embed_u32 workers, MixJob *jobs)
+{
+    const int shared = (workers != 0u) && ((end - from) > 1u);
+    for (embed_u32 at = from; at < end; at += 1u)
     {
-        jobs[at - 1u].rank = &rank;
-        jobs[at - 1u].ticket = job_workers_push(&s_workers, &jobs[at - 1u]);
+        jobs[at] = (MixJob){.mix = mix, .channel = mix->order[at]};
+        if (shared)
+        {
+            jobs[at].ticket = job_workers_push(&s_workers, &jobs[at]);
+        }
+        else
+        {
+            (void)channel_job(&jobs[at]);
+        }
     }
-    rank_shared(&rank);
-    for (embed_u32 at = 1u; at < most; at += 1u)
+    int whole = 1;
+    for (embed_u32 at = from; at < end; at += 1u)
     {
-        job_workers_waited(&s_workers, jobs[at - 1u].ticket);
+        if (shared)
+        {
+            job_workers_waited(&s_workers, jobs[at].ticket);
+        }
+        whole = whole && jobs[at].whole;
     }
+    return whole;
 }
 
 // the next `mix->count` frames of each channel
-static void block_played(Mix *mix, embed_u32 threads)
+static int block_played(Mix *mix, embed_u32 workers, MixJob *jobs)
 {
     heard_put(mix);
+    int whole = 1;
     embed_u32 from = 0u;
     while (from < mix->channels)
     {
@@ -423,36 +424,48 @@ static void block_played(Mix *mix, embed_u32 threads)
         {
             end += 1u;
         }
-        rank_played(mix, from, end, threads);
+        whole = rank_played(mix, from, end, workers, jobs) && whole;
         from = end;
+    }
+    return whole;
+}
+
+// the block of the master into `out`
+static void master_put(const Mix *mix, embed_i32 *out)
+{
+    const MixState *const master = &mix->state[MIX_MASTER];
+    for (embed_u32 at = 0u; at < mix->count; at += 1u)
+    {
+        for (embed_u32 side = 0u; side < MIX_SIDES; side += 1u)
+        {
+            const embed_i64 value = master->line[LINE_AFTER][side][(mix->at + at) & master->mask];
+            const embed_i64 whole = (value + (1LL << (MIX_FINER_BITS - 1u))) >> MIX_FINER_BITS;
+            // a sample goes past the top of 24 bits, and it stays inside 32 bits
+            const embed_i64 low = (whole < -0x7fffffffLL) ? -0x7fffffffLL : whole;
+            out[(at * MIX_SIDES) + side] = (embed_i32)((low > 0x7fffffffLL) ? 0x7fffffffLL : low);
+        }
     }
 }
 
-void mix_played(Mix *mix, embed_i32 *out, embed_u32 count)
+embed_u32 mix_played(Mix *mix, embed_i32 *out, embed_u32 count)
 {
-    // the caller is one of the threads, and the workers that another mix started do not count
-    const embed_u32 wanted = (mix->workers > 1u) ? (mix->workers - 1u) : 0u;
-    const embed_u32 helpers = (wanted < JOB_WORKERS_MOST) ? wanted : JOB_WORKERS_MOST;
-    const embed_u32 running = (helpers != 0u) ? job_workers_started(&s_workers, helpers) : 0u;
-    const embed_u32 threads = 1u + ((running < helpers) ? running : helpers);
-    const MixState *const master = &mix->state[MIX_MASTER];
+    MixJob *const jobs =
+        (MixJob *)g_platform_guard->temporary_buf_alloc((embed_word)mix->channels * EMBED_SIZEOF(MixJob), g_game_owner);
+    if (jobs == EMBED_NULL)
+    {
+        return MIX_NO_CELL;
+    }
+    const embed_u32 workers = (mix->workers > 1u) ? job_workers_started(&s_workers, mix->workers) : 0u;
+    int whole = 1;
     for (embed_u32 done = 0u; done < count; done += mix->count)
     {
         mix->count = ((count - done) < MIX_BLOCK) ? (count - done) : MIX_BLOCK;
-        block_played(mix, threads);
-        for (embed_u32 at = 0u; at < mix->count; at += 1u)
-        {
-            for (embed_u32 side = 0u; side < MIX_SIDES; side += 1u)
-            {
-                const embed_i64 value = master->line[LINE_AFTER][side][(mix->at + at) & master->mask];
-                const embed_i64 whole = (value + (1LL << (MIX_FINER_BITS - 1u))) >> MIX_FINER_BITS;
-                // a sample goes past the top of 24 bits, and it stays inside 32 bits
-                const embed_i64 low = (whole < -0x7fffffffLL) ? -0x7fffffffLL : whole;
-                out[((done + at) * MIX_SIDES) + side] = (embed_i32)((low > 0x7fffffffLL) ? 0x7fffffffLL : low);
-            }
-        }
+        whole = block_played(mix, workers, jobs) && whole;
+        master_put(mix, out + ((embed_u64)done * MIX_SIDES));
         mix->at += mix->count;
     }
+    g_platform_guard->buf_release(jobs, g_game_owner);
+    return whole ? MIX_READY : MIX_NO_CELL;
 }
 
 void mix_ended(Mix *mix)

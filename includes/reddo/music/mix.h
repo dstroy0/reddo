@@ -110,9 +110,9 @@ typedef struct
 // `mix` with its order, its delays and silent lines, from the channels and the feeds that the caller wrote. The answer
 // is a MIX_*
 embed_u32 mix_ready(Mix *mix);
-// the next `count` frames of the master into `out`, the left and then the right sample of each, as synth_played gives
-// them
-void mix_played(Mix *mix, embed_i32 *out, embed_u32 count);
+// The next `count` frames of the master into `out`, the left and then the right sample of each, as synth_played gives
+// them. The answer is MIX_READY, or MIX_NO_CELL where the temporary tier has no cell for the work of the call
+embed_u32 mix_played(Mix *mix, embed_i32 *out, embed_u32 count);
 // the lines of `mix` back to the pool
 void mix_ended(Mix *mix);
 

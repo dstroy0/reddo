@@ -80,7 +80,8 @@ static void partials_told(Synth *synth, embed_u32 key, embed_u32 velocity)
         const embed_u32 file = tones_found(synth->set, drums, page[CANVAS_PROGRAM], page[CANVAS_BANK]);
         // the count is 1 or 2
         synth->canvas.part[each].partials =
-            (embed_u8)((file != TONE_NONE) ? tones_layers(synth->set, file, key, velocity) : 1u);
+            (embed_u8)((file != TONE_NONE) ? tones_layers(synth->set, file, key, velocity, synth->turn[file][key])
+                                           : 1u);
     }
 }
 
@@ -106,9 +107,10 @@ static void voice_begun(Synth *synth, embed_u32 at)
     const embed_u32 first = first_partial(synth, at);
     const embed_u32 drums = (page[CANVAS_RHYTHM] != 0u) ? 1u : 0u;
     const embed_u32 file = tones_found(synth->set, drums, page[CANVAS_PROGRAM], page[CANVAS_BANK]);
-    const ToneZone *const zone =
-        (file != TONE_NONE) ? tones_zone(synth->set, file, partial->key, partial->velocity, (first != at) ? 1u : 0u)
-                            : EMBED_NULL;
+    const ToneZone *const zone = (file != TONE_NONE)
+                                     ? tones_zone(synth->set, file, partial->key, partial->velocity,
+                                                  (first != at) ? 1u : 0u, &synth->turn[file][partial->key])
+                                     : EMBED_NULL;
     const ToneSample *const sample = (zone != EMBED_NULL) ? tones_sample(synth->set, file, zone) : EMBED_NULL;
     SynthVoice *const voice = &synth->voice[at];
     *voice = (SynthVoice){.begun = partial->begun};

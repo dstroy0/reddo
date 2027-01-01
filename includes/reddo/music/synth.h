@@ -85,8 +85,8 @@ typedef struct
 // `key` is the last key of each part, for the glide of the next one.
 //
 // `absent` has a bit for each program, and then for each drum set, that a note needed and the set does not have. The
-// program 0 is the top bit of the first word. `unread` is the first recording that did not read, in the file
-// `unread_file`
+// program 0 is the top bit of the first word. `turn` counts the notes of each key of each file of the set. `unread` is
+// the first recording that did not read, in the file `unread_file`
 typedef struct
 {
     Canvas canvas;
@@ -95,6 +95,7 @@ typedef struct
     SynthVoice tail[CANVAS_PARTIALS];
     embed_u32 key[CANVAS_PARTS];
     embed_u64 absent[2][SYNTH_ABSENT_WORDS];
+    embed_u32 turn[TONE_FILES][TONE_KEYS];
     const ToneSample *unread;
     embed_u32 unread_file;
     SynthEffect effect;
