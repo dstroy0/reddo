@@ -131,6 +131,29 @@ static void exclusives_checked(void)
     check_that(right, "an exclusive message that breaks off is not there, and the next one is");
 }
 
+// A port with a sign of life, then one more sign, and then none. `timely` gets 1 where each wait before the end was
+// short enough for the sign to last, which is SIGN_NS
+#define SIGN_NS 420000000ULL
+static int sense_ends(int *timely)
+{
+    begun();
+    embed_u64 sign = platform_clock_ns();
+    PUT(0, 0xfeu, 0x90u, 60u, 9u);
+    PUT(1, 0x90u, 61u, 9u);
+    int right = comes(0x90u, 60u, 9u) && comes(0x90u, 61u, 9u) && none_comes();
+    platform_paused(300u);
+    const embed_u64 next = platform_clock_ns();
+    PUT(0, 0xfeu);
+    right = right && none_comes();
+    *timely = (platform_clock_ns() - sign) < SIGN_NS;
+    sign = next;
+    platform_paused(300u);
+    right = right && none_comes();
+    *timely = *timely && ((platform_clock_ns() - sign) < SIGN_NS);
+    platform_paused(200u);
+    return right && comes(0x80u, 60u, 64u) && none_comes();
+}
+
 static void leaves_checked(void)
 {
     begun();
@@ -158,18 +181,13 @@ static void leaves_checked(void)
     right = right && comes(0x80u, 60u, 64u) && none_comes();
     check_that(right, "a port that goes away lifts its own keys alone, and another one can take its stream");
 
-    begun();
-    PUT(0, 0xfeu, 0x90u, 60u, 9u);
-    PUT(1, 0x90u, 61u, 9u);
-    right = comes(0x90u, 60u, 9u) && comes(0x90u, 61u, 9u) && none_comes();
-    platform_paused(300u);
-    PUT(0, 0xfeu);
-    right = right && none_comes();
-    platform_paused(300u);
-    right = right && none_comes();
-    platform_paused(200u);
-    right = right && comes(0x80u, 60u, 64u) && none_comes();
-    check_that(right, "a port whose sign of life stops lifts its own keys alone");
+    // A busy machine can sleep past the end of the sign of life. Such a try says nothing, and another one comes
+    int timely = 0;
+    for (embed_u32 tries = 0u; !timely && (tries < 20u); tries += 1u)
+    {
+        right = sense_ends(&timely);
+    }
+    check_that(right && timely, "a port whose sign of life stops lifts its own keys alone");
 }
 
 // the notes that go over from the one thread to the other, and 1 where the first thread has to end

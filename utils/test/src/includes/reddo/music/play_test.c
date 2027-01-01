@@ -5,7 +5,7 @@
 // can take them while another one plays.
 //
 // A live instrument plays the notes of a MIDI port, and a song goes out to a port with its messages in their order.
-// Both need a system with MIDI.
+// Both need a system where a program has a MIDI port.
 //
 // Frames that come too late are silent, and the play counts them and loses none. A sound past the top stays at the top
 #include "../../../../../../includes/reddo/music/play.h"
@@ -188,27 +188,16 @@ static void threads_checked(void)
                "a thread takes the frames of a play while another one makes them");
 }
 
-// the id of the port of `device` into `out`
-static const char *port_of(const MidiDevice *device, char *out)
-{
-    VerbaLinea line = mmgr_line_over(out, MIDI_PORT_BYTES);
-    mmgr_line_decimal(&line, device->client, 1u);
-    mmgr_line_put(&line, ":0");
-    (void)mmgr_line_finish(&line);
-    return out;
-}
-
 static MidiDevice s_keys;
 static MidiDevice s_module;
 
 static void live_checked(void)
 {
-    char id[MIDI_PORT_BYTES];
     char path[PATH_MAX_LEN];
     play_ended(&s_play);
     project_ended(&s_project);
     int right = (project_live(&s_project, file_path("set.txt", path)) == PROJECT_READ) &&
-                midi_device_joined(&s_module, port_of(&s_keys, id), 1) &&
+                midi_device_joined(&s_module, s_keys.own, 1) &&
                 (play_begun(&s_play, &s_project, &s_module) == PROJECT_READ);
     project_arrived(&s_project);
     // no multiple of the frames between two looks at the messages
@@ -245,10 +234,9 @@ static void sent_checked(void)
                                       0x42u, 0x12u, 0xf7u, 0u,    0xffu, 0x51u, 3u,   0x07u, 0xa1u, 0x20u, 0u,    0x90u,
                                       64u,   90u,   48u,   0x80u, 60u,   0u,    0u,   0xffu, 0x2fu, 0u};
     static const embed_u8 s_wanted[][2] = {{0xc0u, 5u}, {0x90u, 60u}, {0xf0u, 0u}, {0x90u, 64u}, {0x80u, 60u}};
-    char id[MIDI_PORT_BYTES];
     char path[PATH_MAX_LEN];
     song_file("sent.mid", s_song, EMBED_SIZEOF(s_song));
-    s_sent = (MusicRender){.song = file_path("sent.mid", path), .port = port_of(&s_keys, id)};
+    s_sent = (MusicRender){.song = file_path("sent.mid", path), .port = s_keys.own};
     PlatformWorker worker;
     int right = platform_worker_started(&worker, song_run, EMBED_NULL) != 0;
     embed_u32 count = 0u;
@@ -295,13 +283,14 @@ int program_main(int word_count, char **words)
     gaps_checked();
     tops_checked();
     threads_checked();
-    if (midi_device_opened(&s_keys) && midi_device_opened(&s_module))
+    // on Windows a program has no port of its own, and nothing there plays into the check
+    if (midi_device_opened(&s_keys) && midi_device_opened(&s_module) && (s_keys.own[0] != '\0'))
     {
         live_checked();
         sent_checked();
-        midi_device_closed(&s_module);
-        midi_device_closed(&s_keys);
     }
+    midi_device_closed(&s_module);
+    midi_device_closed(&s_keys);
     play_ended(&s_play);
     project_ended(&s_project);
     return check_ended();

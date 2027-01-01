@@ -27,16 +27,6 @@
 #define TEMPO_AT_START 500000u
 #define MICROSECONDS 1000000u
 
-// A track in its read: its end in the file, its next byte and its time. Then the running status and the port
-typedef struct
-{
-    embed_u32 end;
-    embed_u32 at;
-    embed_u64 time;
-    embed_u32 running;
-    embed_u32 port;
-} MidiTrack;
-
 // A number of the file with 7 bits in each byte, and the bytes that it takes, 0 for a number that has no end
 typedef struct
 {
@@ -127,16 +117,17 @@ static unsigned int long_event_read(MidiSong *song, MidiTrack *track, embed_u32 
     return MIDI_READ;
 }
 
-// the next event of `track` into `song`, and `ended` gets 1 at the end of the track
-static unsigned int event_read(MidiSong *song, MidiTrack *track, int *ended)
+unsigned int midi_stepped(MidiSong *song, MidiTrack *track, int *ended)
 {
     embed_u64 word = bytes_at(song, track->at);
+    track->from = track->at;
     const MidiNumber delta = number_of(word);
     if (delta.bytes == 0u)
     {
         return MIDI_DAMAGED;
     }
     word <<= 8u * delta.bytes;
+    track->body = track->at + delta.bytes;
     track->time += delta.value;
     if (track->time > MIDI_TICKS_MOST)
     {
@@ -147,6 +138,8 @@ static unsigned int event_read(MidiSong *song, MidiTrack *track, int *ended)
     track->at += delta.bytes + (stated ? 1u : 0u);
     status = stated ? status : track->running;
     word <<= stated ? 8u : 0u;
+    track->status = status;
+    track->stated = stated ? 1u : 0u;
     if ((status == MIDI_EXCLUSIVE) || (status == MIDI_ESCAPE) || (status == MIDI_TEMPO))
     {
         return long_event_read(song, track, status, ended);
@@ -162,10 +155,13 @@ static unsigned int event_read(MidiSong *song, MidiTrack *track, int *ended)
     }
     track->at += data;
     track->running = status;
+    track->first = (embed_u32)(word >> 56u);
+    track->second = (data == 2u) ? (embed_u32)((word >> 48u) & 0xffu) : 0u;
+    // the data bytes are below 128
     event_put(song, (MidiEvent){.time = track->time,
                                 .status = (embed_u8)status,
-                                .first = (embed_u8)(word >> 56u),
-                                .second = (data == 2u) ? (embed_u8)((word >> 48u) & 0xffu) : 0u,
+                                .first = (embed_u8)track->first,
+                                .second = (embed_u8)track->second,
                                 .port = (embed_u8)track->port});
     return MIDI_READ;
 }
@@ -180,7 +176,7 @@ static unsigned int track_read(MidiSong *song, embed_u32 at, embed_u32 end)
     // a track with no event for its end stops at the end of its chunk
     while ((answer == MIDI_READ) && !ended && (track.at < end))
     {
-        answer = event_read(song, &track, &ended);
+        answer = midi_stepped(song, &track, &ended);
     }
     song->end = (track.time > song->end) ? track.time : song->end;
     return answer;
@@ -253,6 +249,27 @@ static int event_order(const void *one, const void *other)
         return (a->time < b->time) ? -1 : 1;
     }
     return (a->order < b->order) ? -1 : (int)(a->order > b->order);
+}
+
+int midi_chunk(const MidiSong *song, embed_u32 *at, embed_u32 *body_out, embed_u32 *end_out)
+{
+    const embed_u32 mark = music_mark(MUSIC_WORDS_MIDI, MUSIC_MIDI_TRACK);
+    int found = 0;
+    while (!found && (((embed_u64)*at + MIDI_CHUNK) <= song->length))
+    {
+        const embed_u64 chunk = bytes_at(song, *at);
+        const embed_u64 end = (embed_u64)*at + MIDI_CHUNK + (chunk & 0xffffffffULL);
+        if (end > song->length)
+        {
+            return 0;
+        }
+        found = (mark != 0u) && ((embed_u32)(chunk >> 32u) == mark);
+        *body_out = *at + MIDI_CHUNK;
+        // the end is inside the file, whose length has 32 bits
+        *end_out = (embed_u32)end;
+        *at = *end_out;
+    }
+    return found;
 }
 
 unsigned int midi_counted(MidiSong *song)

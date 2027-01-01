@@ -69,4 +69,31 @@ unsigned int midi_read(MidiSong *song);
 // two frames goes to the frame before it
 void midi_timed(MidiSong *song, embed_u32 rate);
 
+// A track in a walk over its bytes: its end in the file, its next byte and its time in ticks. Then the running status
+// and the port.
+//
+// After a step come the places of its last event. `from` is that of its delta time, and `body` that of its status, or
+// of its data where `stated` is 0 for a running status. `at` is the place after it. `status`, `first` and `second` are
+// those of the event, and a long event has no data there
+typedef struct
+{
+    embed_u32 end;
+    embed_u32 at;
+    embed_u64 time;
+    embed_u32 running;
+    embed_u32 port;
+    embed_u32 from;
+    embed_u32 body;
+    embed_u32 stated;
+    embed_u32 status;
+    embed_u32 first;
+    embed_u32 second;
+} MidiTrack;
+
+// The chunk of the next track of `song` from the place `at` on, which starts at 0 for the first one: its first byte and
+// its end. 0 where no track follows
+int midi_chunk(const MidiSong *song, embed_u32 *at, embed_u32 *body_out, embed_u32 *end_out);
+// The next event of `track`, and into the table of `song` where it has one. `ended` gets 1 at the end of the track
+unsigned int midi_stepped(MidiSong *song, MidiTrack *track, int *ended);
+
 #endif
