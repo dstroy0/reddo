@@ -111,37 +111,43 @@ class Avatar:
         return painted(value, *[ribbon([one, two], (half, half)) for path in paths for one, two in zip(path, path[1:])], *[ellipse(*joint, half, half, 10) for path in paths for joint in path])
 
     def face(self, tone, dark):
+        # a large figure has large pixels in its face
+        grain = 2 if self.size >= 1.9 else 1
+
         def spot(across, up):
             px, py = self.on_head(across + 1.3 * self.look, up - 3.0 * self.bow)
             return round(px), round(py)
+
+        def dots(left, top, wide, high):
+            return box(px + (left - px) * grain, py + (top - py) * grain, wide * grain, high * grain)
 
         out = []
         for side in (-1, 1):
             px, py = spot(side * 4.1, 1.5)
             shapes = {
-                "open": [box(px - 1, py - 1, 2, 3)],
-                "wide": [box(px - 1, py - 2, 3, 5), box(px - 2, py - 1, 5, 3)],
-                "shut": [box(px - 1, py + 1, 3, 1), box(px - 2, py, 1, 1), box(px + 2, py, 1, 1)],
-                "pain": [box(px - side * k, py + j, 1, 1) for k, j in ((-1, -2), (0, -1), (1, 0), (0, 1), (-1, 2))],
-                "dizzy": [box(px + k, py + j, 1, 1) for k, j in ((-1, -1), (1, -1), (0, 0), (-1, 1), (1, 1))],
-                "sad": [box(px - 1, py, 2, 2), box(px - side, py - 3, 1, 1), box(px, py - 2, 1, 1), box(px + side, py - 2, 1, 1)],
-                "angry": [box(px - 1, py, 2, 2), box(px - side, py - 1, 1, 1), box(px, py - 2, 1, 1), box(px + side, py - 2, 1, 1), box(px + 2 * side, py - 3, 1, 1)],
+                "open": [dots(px - 1, py - 1, 2, 3)],
+                "wide": [dots(px - 1, py - 2, 3, 5), dots(px - 2, py - 1, 5, 3)],
+                "shut": [dots(px - 1, py + 1, 3, 1), dots(px - 2, py, 1, 1), dots(px + 2, py, 1, 1)],
+                "pain": [dots(px - side * k, py + j, 1, 1) for k, j in ((-1, -2), (0, -1), (1, 0), (0, 1), (-1, 2))],
+                "dizzy": [dots(px + k, py + j, 1, 1) for k, j in ((-1, -1), (1, -1), (0, 0), (-1, 1), (1, 1))],
+                "sad": [dots(px - 1, py, 2, 2), dots(px - side, py - 3, 1, 1), dots(px, py - 2, 1, 1), dots(px + side, py - 2, 1, 1)],
+                "angry": [dots(px - 1, py, 2, 2), dots(px - side, py - 1, 1, 1), dots(px, py - 2, 1, 1), dots(px + side, py - 2, 1, 1), dots(px + 2 * side, py - 3, 1, 1)],
                 "none": [],
             }[self.eyes]
             out += painted(dark, *shapes) if shapes else []
             if self.eyes == "wide":
-                out += painted(tone, box(px + round(0.5 * self.look), py - 1, 1, 2))
+                out += painted(tone, dots(px + round(0.5 * self.look), py - 1, 1, 2))
         px, py = spot(0, -5.0)
         shapes = {
-            "flat": [box(px - 1, py, 3, 1)],
-            "smile": [box(px - 1, py + 1, 3, 1), box(px - 2, py, 1, 1), box(px + 2, py, 1, 1)],
-            "frown": [box(px - 1, py, 3, 1), box(px - 2, py + 1, 1, 1), box(px + 2, py + 1, 1, 1)],
-            "open": [ellipse(px, py + 0.4, 2.0, 2.2, 12)],
-            "grit": [box(px - 3, py - 1, 7, 3)],
+            "flat": [dots(px - 1, py, 3, 1)],
+            "smile": [dots(px - 1, py + 1, 3, 1), dots(px - 2, py, 1, 1), dots(px + 2, py, 1, 1)],
+            "frown": [dots(px - 1, py, 3, 1), dots(px - 2, py + 1, 1, 1), dots(px + 2, py + 1, 1, 1)],
+            "open": [ellipse(px, py + 0.4, 2.0 * grain, 2.2 * grain, 12)],
+            "grit": [dots(px - 3, py - 1, 7, 3)],
             "none": [],
         }[self.mouth]
         out += painted(dark, *shapes) if shapes else []
-        return out + (painted(tone, *[box(px + k, py, 1, 1) for k in (-2, 0, 2)]) if self.mouth == "grit" else [])
+        return out + (painted(tone, *[dots(px + k, py, 1, 1) for k in (-2, 0, 2)]) if self.mouth == "grit" else [])
 
     def lines(self, tone=INK, marks=()):
         """The lines of the figure in one color. `marks` go on the figure alone."""

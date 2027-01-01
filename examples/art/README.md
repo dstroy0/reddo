@@ -16,6 +16,7 @@ has those commands.
 | [`magic_elements`](magic_elements) | the same kinds of magic in other elements: fire, ice, poison, holy light, the void, blood, nature and more, 76 in all |
 | [`magic_states`](magic_states) | what magic does to a person, as loops: fire, ice, poison, sleep, stone, a shield and thirteen more |
 | [`magic_blows`](magic_blows) | fourteen blows of a blade and fourteen missiles, in steel, fire, ice, blood, light and more |
+| [`magic_casts`](magic_casts) | each wizard sends a missile of his own magic at a stick figure, and the knight of the void throws the figure with a blade of the void |
 | [`beams`](beams) | eighteen beams |
 | [`familiars`](familiars) | the familiar of each wizard, and its shot |
 | [`animals`](animals) | dogs, frogs, snakes, a fox and an owl |
