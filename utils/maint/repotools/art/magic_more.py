@@ -466,61 +466,104 @@ def rune_trap(t, frame, tones=TRAP):
 JUMP = ("0c2a4a", "1f6ac0", "58b4ff", "b8e8ff", "ffffff")
 
 
+# when the feet begin to go, the time from the feet to the head, and the time of the flight of one piece
+LEAVES, CLIMBS, FLIES = 0.15, 0.17, 0.27
+COLUMN = 3
+
+
+def ragged(aside):
+    """How much later a narrow column of the body goes than the one at its middle. The edge of a body that comes apart is thus not a line."""
+    return 0.050 * (random.Random(int(aside // COLUMN) * 31 + 7).random() - 0.5)
+
+
+def leaned(x, y, where, feet, t, first):
+    """A place of the body. He bends back before the jump, and it pulls him forward. Where he comes out, he goes on a little and stands."""
+    high = (feet - y) / 132
+    if first:
+        back, pull = smooth(part(t, 0.03, 0.13)), part(t, 0.12, LEAVES + CLIMBS + 0.02) ** 2
+        return x + high * (13 * pull - 5 * back * (1 - pull)), feet - (feet - y) * (1 - 0.045 * back * (1 - pull))
+    rest = part(t, LEAVES + FLIES, 0.92)
+    return x + high * 11 * math.exp(-4.2 * rest) * math.cos(7.5 * rest) * (1 - rest), y
+
+
 def blink(t, frame, tones=JUMP):
-    """A person comes apart into light, goes to the right as a line, and comes together there."""
+    """A person comes apart into light from the feet up. The light goes to the right as one stream, and each piece comes to its own place."""
     here, there, feet = 50, 190, GROUND + 4
-    goes, comes = part(t, 0.16, 0.42), part(t, 0.50, 0.76)
     out = []
-    for where, name, whole in ((here, "first", 1 - smooth(part(t, 0.16, 0.36))), (there, "second", smooth(part(t, 0.56, 0.76)))):
-        on = smooth(part(t, 0.0, 0.08)) if name == "first" else 1 - smooth(part(t, 0.92, 1.0))
-        glow = smooth(part(t, 0.06, 0.20)) if name == "first" else 1 - smooth(part(t, 0.74, 0.88))
-        wide = 44 * (math.sin(math.pi * part(t, 0.06, 0.48)) if name == "first" else math.sin(math.pi * part(t, 0.44, 0.92)))
-        out += layer("%s ring" % name, drawn((tones[1], [ring(where, feet, wide, wide * 0.26, 1.9)]), (tones[2], [ring(where, feet, wide * 0.72, wide * 0.19, 1.0)])) if wide > 3 else [], 235)
-        figure = []
-        if whole > 0.02 and on > 0.02:
+    for where, name, opens, closes in ((here, "first", 0.03, 0.44), (there, "second", 0.34, 0.86)):
+        wide = 40 * smooth(part(t, opens, opens + 0.14)) * (1 - smooth(part(t, closes - 0.16, closes)))
+        out += layer("%s ring" % name, drawn((tones[1], [ring(where, feet, wide, wide * 0.26, 1.8)]), (tones[2], [ring(where, feet, wide * 0.72, wide * 0.19, 0.9)])) if wide > 2 else [], 225)
+    for where, name, first in ((here, "first", True), (there, "second", False)):
+        on = smooth(part(t, 0.0, 0.05)) if first else 1 - smooth(part(t, 0.95, 1.0))
+        begin = LEAVES if first else LEAVES + FLIES
+        gone_to = (t - begin) / CLIMBS
+        whole = gone_to < -0.2 if first else gone_to > 1.2
+        nothing = gone_to > 1.2 if first else gone_to < -0.2
+        figure, light = [], []
+        if not nothing and on > 0.01:
             body, head = person(where, feet)
-            # the light eats the body from the feet up, and it builds the body in the same way
-            edge = feet + 3 - 140 * (1 - whole) if name == "first" else feet - 140 * whole
-            keep = (0, int(edge)) if name == "first" else (int(edge), 240)
-            clothes = painted("26324a", body, head) + painted("3c4e70", put(body, 0.06 * where - 1, 0.06 * feet - 3, 0.94), ellipse(where - 1.5, feet - 121, 8, 10, 18))
-            band = [(where - 40, edge - 9), (where + 40, edge - 9), (where + 40, edge + 9), (where - 40, edge + 9)]
-            figure = ["select-box 0 %d 240 %d" % (keep[0], max(1, keep[1] - keep[0]))] + shaded(clothes, painted(tones[2], *([[(where - 40, 0), (where + 40, 0), (where + 40, 240), (where - 40, 240)]] if glow > 0.85 and name == "first" and whole < 0.98 else [])) + (painted(tones[3], band) if 0.02 < whole < 0.985 else [])) + ["deselect-all"]
-        out += layer("%s person" % name, figure, 255 * on)
-    bits = []
-    chance = random.Random(13)
-    for number in range(130):
-        high, aside, late = chance.random(), chance.uniform(-1, 1), chance.random()
-        home = (aside * (20 if high < 0.84 else 9), feet - 130 * high)
-        start = 0.16 + 0.15 * high + 0.03 * late
-        end = 0.50 + 0.17 * high + 0.05 * late
-        at = part(t, start, end)
-        if not 0 < at < 1:
+            shapes = [[leaned(px, py, where, feet, t, first) for px, py in shape] for shape in (body, head)]
+            inner = [[leaned(px, py, where, feet, t, first) for px, py in shape] for shape in (put(body, 0.06 * where - 1.5, 0.06 * feet - 3, 0.94), ellipse(where - 1.5, feet - 121, 8, 10, 18))]
+
+            def cut(lines):
+                """The lines on the part of the body that is there, column by column."""
+                if whole:
+                    return lines
+                kept = []
+                for column in range(-13, 18):
+                    aside = column * COLUMN
+                    edge = feet + 2 - 134 * min(1.1, max(-0.1, gone_to - ragged(aside) / CLIMBS))
+                    top, low = (0, int(edge)) if first else (int(edge), 240)
+                    # a column that is not in the picture is no selection, and that would show all of him
+                    if low > top and 0 <= where + aside < 240 - COLUMN and top < 239:
+                        kept += ["select-box %d %d %d %d" % (where + aside, top, COLUMN, low - top)] + lines
+                return kept + ["deselect-all"] if kept else []
+
+            # the light comes up in him before he goes, and it goes down in him after he comes
+            bright = smooth(part(t, 0.06, LEAVES + 0.06)) if first else 1 - smooth(part(t, LEAVES + FLIES + CLIMBS * 0.7, 0.82))
+            light = cut(painted(tones[2], *shapes)) if bright > 0.02 else []
+            if bright < 0.97:
+                figure = cut(painted("26324a", *shapes)) + ["ink-lock-alpha"] + painted("3c4e70", *inner) + ["ink-simple"]
+        out += layer("%s person" % name, figure, 255 * on) + layer("light in the %s person" % name, light, (255 if bright >= 0.97 else 235 * bright) * on if light else 255)
+    chance, bits, places = random.Random(13), {tone: [] for tone in (2, 3, 4)}, []
+    middle = feet - 70
+    for number in range(330):
+        high, aside = chance.random(), chance.uniform(-1, 1)
+        wide = 9 if high > 0.84 else 20 if high > 0.38 else 13
+        x, y, grain, rise = aside * wide, feet - 132 * high, chance.uniform(1.0, 2.1), chance.uniform(-1, 1)
+        leaves = LEAVES + CLIMBS * high + ragged(x)
+        at = (t - leaves) / FLIES
+        if not 0 <= at <= 1:
             continue
-        # it goes up and round first, and then along the line to its new place
-        mid = feet - 66 + 8 * math.sin(number)
-        way = smooth(at) ** 1.15
-        px = here + home[0] * (1 - math.sin(math.pi * at) * 0.6) + (there - here) * way
-        py = home[1] + (mid - home[1]) * math.sin(math.pi * at) ** 0.7 + 7 * math.sin(7 * at + number) * (1 - at)
-        quick = 15 * math.sin(math.pi * at) ** 2
-        bits.append((number % 3, ribbon([(px, py), (px - quick * 0.5, py), (px - quick, py)], [1.6 + 0.9 * late, 1.1, 0.2]) if quick > 3 else put(((-1, 0), (0, -1), (1, 0), (0, 1)), px, py, 1.9 + late)))
-    out += layer("bits of light", sum((painted(tones[2 + tone], *[each for which, each in bits if which == tone]) for tone in range(3) if any(which == tone for which, _ in bits)), []))
-    trail = math.sin(math.pi * part(t, 0.34, 0.66))
-    streak = []
-    if trail > 0.04:
-        front, end = here + (there - here) * smooth(part(t, 0.34, 0.54)), here + (there - here) * smooth(part(t, 0.44, 0.66))
-        streak = drawn((tones[1], [ribbon([(end, feet - 66), ((front + end) / 2, feet - 67), (front, feet - 66)], [0.5, 7 * trail, 2.5])]), (tones[3], [ribbon([(end, feet - 66), ((front + end) / 2, feet - 67), (front, feet - 66)], [0.3, 3.6 * trail, 1.4])]), (tones[4], [spark(front, feet - 66, 15 * trail)]))
-    out += layer("line of light", streak, 235)
-    ghosts = []
-    for number in range(5):
-        at = 0.16 + 0.17 * number
-        shown = max(0.0, 1 - abs(t - (0.34 + 0.34 * at)) / 0.05)
-        if shown > 0.05:
-            body, head = person(here + (there - here) * at, feet)
-            ghosts += [body, head]
-    out += layer("ghosts", painted(tones[1], *ghosts) if ghosts else [], 80)
-    flash = []
-    for where, at in ((here, 0.30), (there, 0.72)):
-        age = part(t, at, at + 0.12)
-        if 0 < age < 1:
-            flash += [ring(where, feet - 62, 10 + 40 * age, 14 + 62 * age, 2.4 * (1 - age) + 0.3), spark(where, feet - 62, 26 * (1 - age))]
-    return out + layer("flash", painted(tones[3], *flash) if flash else [], 225)
+        begin, end = leaned(here + x, y, here, feet, leaves, True), leaned(there + x, y, there, feet, leaves + FLIES, False)
+        # all pieces go through one narrow stream between the two places
+        one, two = (begin[0] + 34, begin[1] + (middle + 9 * rise - begin[1]) * 0.75), (end[0] - 34, end[1] + (middle + 9 * rise - end[1]) * 0.75)
+
+        def on_way(share):
+            share = min(1.0, max(0.0, share))
+            share, less = smooth(share), 1 - smooth(share)
+            return tuple(less ** 3 * begin[k] + 3 * less * less * share * one[k] + 3 * less * share * share * two[k] + share ** 3 * end[k] for k in (0, 1))
+
+        front, tail = on_way(at), on_way(at - 0.055)
+        quick = math.hypot(front[0] - tail[0], front[1] - tail[1])
+        tone = 4 if quick > 9 and number % 2 else 3 if quick > 4 or number % 3 else 2
+        size = grain * (0.75 + 0.5 * math.sin(math.pi * at))
+        bits[tone].append(ribbon([front, ((front[0] + tail[0]) / 2, (front[1] + tail[1]) / 2), tail], [size, size * 0.75, 0.25]) if quick > 2.5 else put(((-1, 0), (0, -1), (1, 0), (0, 1)), *front, size * 1.2))
+        places.append(front)
+    halo = []
+    if len(places) > 12:
+        count = len(places)
+        cx, cy = sum(p[0] for p in places) / count, sum(p[1] for p in places) / count
+        sx, sy = (sum(abs(p[0] - cx) for p in places) / count, sum(abs(p[1] - cy) for p in places) / count)
+        strong = min(1.0, count / 120)
+        halo = painted(tones[2], ellipse(cx, cy, (2.1 * sx + 12) * strong, (2.0 * sy + 10) * strong, 30), ellipse(cx, cy, (1.5 * sx + 8) * strong, (1.4 * sy + 7) * strong, 30))
+    out += layer("halo of the stream", halo, 26, True)
+    out += layer("stream", sum((painted(tones[tone], *shapes) for tone, shapes in bits.items() if shapes), []))
+    age = part(t, LEAVES + FLIES + CLIMBS * 0.9, 0.90)
+    wave = [ring(there, feet, 24 + 30 * smooth(age), 6 + 8 * smooth(age), 1.6 * (1 - age) + 0.2)] if 0 < age < 1 else []
+    motes = []
+    for number in range(12):
+        life = part(t, LEAVES + FLIES + CLIMBS * 0.7 + 0.012 * number, 0.80 + 0.012 * number)
+        if 0 < life < 1:
+            motes.append(spark(there + 25 * math.sin(2.4 * number) * (1 + 0.3 * life), feet - 10 - 104 * ((number * 0.618) % 1) - 16 * life, 2.4 * math.sin(math.pi * life) + 0.2))
+    return out + layer("wave on the ground", painted(tones[3], *wave) if wave else [], 210) + layer("motes", painted(tones[3], *motes) if motes else [], 230)

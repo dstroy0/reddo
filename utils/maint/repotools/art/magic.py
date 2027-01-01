@@ -26,7 +26,7 @@ EFFECTS = {
     "ice_wall": (hold.ice_wall, 38, 60), "arcane_ward": (hold.arcane_ward, 42, 60), "grave_hands": (hold.grave_hands, 42, 60), "void_chains": (hold.void_chains, 42, 55),
     "storm_cloud": (hold.storm_cloud, 44, 60), "time_stop": (hold.time_stop, 46, 60),
     "tornado": (more.tornado, 40, 50), "curse": (more.curse, 50, 60), "summoning": (more.summoning, 52, 60), "healing_lotus": (more.healing_lotus, 46, 60),
-    "dragon_breath": (more.dragon_breath, 44, 55), "rune_trap": (more.rune_trap, 46, 50), "blink": (more.blink, 36, 50),
+    "dragon_breath": (more.dragon_breath, 44, 55), "rune_trap": (more.rune_trap, 46, 50), "blink": (more.blink, 50, 33),
 }
 
 
