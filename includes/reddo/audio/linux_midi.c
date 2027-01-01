@@ -244,6 +244,7 @@ int midi_device_opened(MidiDevice *device)
     mmgr_line_decimal(&own, device->client, 1u);
     mmgr_line_put(&own, ":0");
     (void)mmgr_line_finish(&own);
+    (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = device->hears, .src = device->own, .cap = MIDI_PORT_BYTES);
     device->open = 1u;
     if (!whole)
     {

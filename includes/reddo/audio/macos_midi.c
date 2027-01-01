@@ -220,8 +220,10 @@ int midi_device_opened(MidiDevice *device)
                 (MIDISourceCreate(s_midi.client, name, &midi->gives) == noErr) &&
                 (MIDIDestinationCreate(s_midi.client, name, packets_heard, midi, &midi->takes) == noErr);
         MidiPort own;
-        whole = whole && port_read(midi->gives, 1, &own) &&
-                EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = device->own, .src = own.id, .cap = MIDI_PORT_BYTES);
+        MidiPort hears;
+        whole = whole && port_read(midi->gives, 1, &own) && port_read(midi->takes, 0, &hears) &&
+                EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = device->own, .src = own.id, .cap = MIDI_PORT_BYTES) &&
+                EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = device->hears, .src = hears.id, .cap = MIDI_PORT_BYTES);
     }
     if (name != EMBED_NULL)
     {

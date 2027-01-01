@@ -236,7 +236,7 @@ static void sent_checked(void)
     static const embed_u8 s_wanted[][2] = {{0xc0u, 5u}, {0x90u, 60u}, {0xf0u, 0u}, {0x90u, 64u}, {0x80u, 60u}};
     char path[PATH_MAX_LEN];
     song_file("sent.mid", s_song, EMBED_SIZEOF(s_song));
-    s_sent = (MusicRender){.song = file_path("sent.mid", path), .port = s_keys.own};
+    s_sent = (MusicRender){.song = file_path("sent.mid", path), .port = s_keys.hears};
     PlatformWorker worker;
     int right = platform_worker_started(&worker, song_run, EMBED_NULL) != 0;
     embed_u32 count = 0u;

@@ -60,14 +60,17 @@ typedef struct
 // `follows` is 1 from midi_device_followed on, and `wanted` has the id of that call. `source` has the ports that gave a
 // message, `sources` of them, and `lifts` counts those that go away.
 //
-// `own` is the id of the port of the program, empty on a system where a program has none. `speaks` is the place of the
-// stream whose exclusive message arrives (midi_stream.h), or 0. `system` is the record of the body of Windows and of
-// macOS
+// `own` is the id of the port of the program that gives messages, and `hears` is the id of the one that takes them.
+// Both are empty on a system where a program has none. Linux has one port for both, and macOS has two.
+//
+// `speaks` is the place of the stream whose exclusive message arrives (midi_stream.h), or 0. `system` is the record of
+// the body of Windows and of macOS
 typedef struct
 {
     void *system;
     embed_u32 speaks;
     char own[MIDI_PORT_BYTES];
+    char hears[MIDI_PORT_BYTES];
     int handle;
     embed_u32 open;
     embed_u32 client;
